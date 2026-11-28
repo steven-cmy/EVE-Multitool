@@ -1,4 +1,4 @@
-import { fetchRegionOrders } from '../esi/market';
+import { fetchMarketHistory, fetchRegionOrders } from '../esi/market';
 import { marketLimiter } from '../limit';
 import { computeStats, type MarketStats } from './stats';
 import type {
@@ -50,8 +50,8 @@ export const esiMarketSource: MarketDataSource = {
     return result;
   },
 
-  async getHistory(): Promise<HistoryEntry[]> {
-    throw new Error('not implemented');
+  async getHistory(regionId: number, typeId: number): Promise<HistoryEntry[]> {
+    return fetchMarketHistory(regionId, typeId);
   },
 
   async getReferencePrices(): Promise<Map<number, ReferencePrice>> {

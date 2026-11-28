@@ -1,4 +1,4 @@
-import type { MarketOrder, MarketStats } from './stats';
+import type { MarketOrder, MarketSideStats, MarketStats } from './stats';
 
 /**
  * 市场数据源接口：页面只依赖这一层，以后换成自建后端时不用改页面。
@@ -53,4 +53,4 @@ export interface MarketDataSource {
 export const isAbortError = (error: unknown): boolean =>
   error instanceof Error && error.name === 'AbortError';
 
-export type { MarketOrder, MarketStats };
+export type { MarketOrder, MarketSideStats, MarketStats };

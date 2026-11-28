@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { getImageUrl } from '@/api/eis';
 
 const { typeid } = defineProps({
@@ -8,13 +9,22 @@ const { typeid } = defineProps({
   },
   alt: String,
 });
-// const render = getImageUrl({ id: typeid, variation: 'render', category: 'types' });
-const icon = getImageUrl({ id: typeid, variation: 'icon', category: 'types' });
+
+const FALLBACK = '/images/0_64.png';
+
+// typeID 0 等非正数会让 getImageUrl 抛错（/type/0 是 SDE 里的 #System）；回退到占位图
+const icon = computed(() => {
+  try {
+    return getImageUrl({ id: typeid, variation: 'icon', category: 'types' });
+  } catch {
+    return FALLBACK;
+  }
+});
 </script>
 <template>
   <n-image
     :src="icon"
-    fallback-src="/images/0_64.png"
+    :fallback-src="FALLBACK"
     preview-disabled
     :alt="alt ?? `Image for type ${typeid}`"
   />

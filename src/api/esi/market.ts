@@ -2,9 +2,10 @@ import {
   type GetMarketsRegionIdOrdersOrderTypeEnum,
 } from 'eve-esi-client-ts';
 import { COMPAT_DATE, marketApi } from './client';
+import type { HistoryEntry } from '../market/source';
 
 /**
- * 这个模块**只负责**调 ESI 取市场订单，不做统计、不碰缓存表。
+ * 这个模块**只负责**调 ESI 取市场数据（订单 + 历史），不做统计、不碰缓存表。
  * 统计逻辑在 `src/api/market/stats.ts`，页面请用 `src/api/market` 的门面。
  */
 
@@ -74,4 +75,36 @@ export async function fetchRegionOrders(
   }
 
   return orders;
+}
+
+export interface EsiHistoryEntry {
+  average: number;
+  date: string;
+  highest: number;
+  lowest: number;
+  order_count: number;
+  volume: number;
+}
+
+/**
+ * 日线历史（最近约 13 个月），按日期升序返回。
+ * 注意：ESI 只有星域级历史，没有按空间站的历史。
+ */
+export async function fetchMarketHistory(
+  regionId: number,
+  typeId: number,
+): Promise<HistoryEntry[]> {
+  const response = await marketApi.getMarketsRegionIdHistory(regionId, typeId, COMPAT_DATE);
+  const rows = response.data as unknown as EsiHistoryEntry[];
+
+  return rows
+    .map((row) => ({
+      date: row.date,
+      average: row.average,
+      highest: row.highest,
+      lowest: row.lowest,
+      volume: row.volume,
+      orderCount: row.order_count,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }

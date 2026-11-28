@@ -49,6 +49,8 @@ declare module 'vue' {
     NPagination: typeof import('naive-ui')['NPagination']
     NPopover: typeof import('naive-ui')['NPopover']
     NPopselect: typeof import('naive-ui')['NPopselect']
+    NRadioButton: typeof import('naive-ui')['NRadioButton']
+    NRadioGroup: typeof import('naive-ui')['NRadioGroup']
     NResult: typeof import('naive-ui')['NResult']
     NSelect: typeof import('naive-ui')['NSelect']
     NSkeleton: typeof import('naive-ui')['NSkeleton']
@@ -61,6 +63,7 @@ declare module 'vue' {
     NTabs: typeof import('naive-ui')['NTabs']
     NText: typeof import('naive-ui')['NText']
     NTime: typeof import('naive-ui')['NTime']
+    PriceHistoryChart: typeof import('./src/components/Market/PriceHistoryChart.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SSOLogin: typeof import('./src/components/SSOLogin.vue')['default']
@@ -69,6 +72,7 @@ declare module 'vue' {
     TypeAttributes: typeof import('./src/components/Type/TypeAttributes.vue')['default']
     TypeImage: typeof import('./src/components/Type/TypeImage.vue')['default']
     TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
+    TypeMarketPanel: typeof import('./src/components/Market/TypeMarketPanel.vue')['default']
     TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
   }
 }
@@ -112,6 +116,8 @@ declare global {
   const NPagination: typeof import('naive-ui')['NPagination']
   const NPopover: typeof import('naive-ui')['NPopover']
   const NPopselect: typeof import('naive-ui')['NPopselect']
+  const NRadioButton: typeof import('naive-ui')['NRadioButton']
+  const NRadioGroup: typeof import('naive-ui')['NRadioGroup']
   const NResult: typeof import('naive-ui')['NResult']
   const NSelect: typeof import('naive-ui')['NSelect']
   const NSkeleton: typeof import('naive-ui')['NSkeleton']
@@ -124,6 +130,7 @@ declare global {
   const NTabs: typeof import('naive-ui')['NTabs']
   const NText: typeof import('naive-ui')['NText']
   const NTime: typeof import('naive-ui')['NTime']
+  const PriceHistoryChart: typeof import('./src/components/Market/PriceHistoryChart.vue')['default']
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const SSOLogin: typeof import('./src/components/SSOLogin.vue')['default']
@@ -132,5 +139,6 @@ declare global {
   const TypeAttributes: typeof import('./src/components/Type/TypeAttributes.vue')['default']
   const TypeImage: typeof import('./src/components/Type/TypeImage.vue')['default']
   const TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
+  const TypeMarketPanel: typeof import('./src/components/Market/TypeMarketPanel.vue')['default']
   const TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
 }
