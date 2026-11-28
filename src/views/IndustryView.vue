@@ -131,6 +131,58 @@
           </div>
         </div>
 
+        <div class="industry-tree" v-if="productType">
+          <div class="industry-tree-head">
+            <h3>{{ i18n.t('industry.tree.title') }}</h3>
+            <span v-if="tree" class="industry-tree-total num">{{ formatIsk(tree.totalCost) }}</span>
+            <n-button v-if="tree" size="tiny" @click="copyPurchases">{{ i18n.t('industry.tree.copy') }}</n-button>
+            <span v-if="treeCopied" class="industry-card-note">{{ i18n.t('industry.tree.copied') }}</span>
+          </div>
+
+          <div class="industry-tree-controls">
+            <label>{{ i18n.t('industry.tree.depth') }}
+              <n-input-number v-model:value="treeDepth" size="tiny" :min="1" :max="6" />
+            </label>
+            <label>ME
+              <n-input-number v-model:value="treeMe" size="tiny" :min="0" :max="10" />
+            </label>
+            <label>TE
+              <n-input-number v-model:value="treeTe" size="tiny" :min="0" :max="20" />
+            </label>
+            <n-button size="tiny" type="primary" :loading="treeLoading" @click="buildManufacturingTree">
+              {{ i18n.t('industry.tree.build') }}
+            </n-button>
+            <span v-if="treeError" class="industry-card-note is-negative">{{ treeError }}</span>
+          </div>
+
+          <div v-if="tree" class="industry-tree-list">
+            <div
+              v-for="row in treeRows"
+              :key="row.key"
+              class="industry-tree-row"
+              :style="{ paddingLeft: `${row.depth * 18}px` }"
+            >
+              <span class="industry-tree-name">
+                {{ row.leaf ? '🛒' : '🏭' }} {{ treeName(row.typeID) }}
+              </span>
+              <span class="num">×{{ row.quantity }}</span>
+              <span v-if="row.extra > 0" class="industry-tree-extra">
+                {{ i18n.t('industry.tree.extra', { count: row.extra }) }}
+              </span>
+              <span class="num industry-tree-cost">{{ formatIsk(row.cost) }}</span>
+            </div>
+          </div>
+
+          <div v-if="tree && tree.purchases.length > 0" class="industry-tree-purchases">
+            <h4>{{ i18n.t('industry.tree.purchases') }}</h4>
+            <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
+              <span class="industry-tree-name">{{ treeName(entry.typeID) }}</span>
+              <span class="num">×{{ entry.quantity }}</span>
+              <span class="num industry-tree-cost">{{ formatIsk(entry.cost) }}</span>
+            </div>
+          </div>
+        </div>
+
         <div class="industry-materials">
           <h3>{{ i18n.t('industry.materials') }}</h3>
           <div class="industry-material-grid">
@@ -185,7 +237,8 @@ import {
   STRUCTURE_TYPE_IDS,
   type StructureKind,
 } from '@/tools/industry/constants';
-import { computeManufacturing } from '@/tools/industry/manufacturing';
+import { computeManufacturing, jobCost } from '@/tools/industry/manufacturing';
+import { buildTree, formatPurchaseLine, type BuildNode, type BuildTreeResult, type TreeBlueprint } from '@/tools/industry/buildTree';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -523,6 +576,148 @@ watch(
   },
 );
 
+const treeDepth = ref(3);
+const treeMe = ref(10);
+const treeTe = ref(20);
+const tree = ref<BuildTreeResult>();
+const treeLoading = ref(false);
+const treeError = ref<string>();
+const treeCopied = ref(false);
+const treeNames = ref<Map<number, string>>(new Map());
+
+const treeName = (typeID: number): string => treeNames.value.get(typeID) ?? String(typeID);
+
+const collectBlueprints = async (
+  typeID: number,
+  depth: number,
+  map: Map<number, TreeBlueprint[]>,
+  visited: Set<number>,
+) => {
+  if (depth > treeDepth.value || visited.has(typeID)) {
+    return;
+  }
+  visited.add(typeID);
+
+  let activity: 'manufacturing' | 'reaction' = 'manufacturing';
+  let refs = await getBlueprintByProduct(typeID, activity);
+  if (refs.length === 0) {
+    activity = 'reaction';
+    refs = await getBlueprintByProduct(typeID, activity);
+  }
+  if (refs.length === 0) {
+    return;
+  }
+
+  const record = await getBlueprint(refs[0]!.blueprintTypeID);
+  const act = record?.activities[activity];
+  if (!act) {
+    return;
+  }
+
+  map.set(typeID, [
+    {
+      blueprintTypeID: refs[0]!.blueprintTypeID,
+      productTypeID: typeID,
+      activity,
+      outputQuantity: act.products?.[0]?.quantity ?? 1,
+      materials: act.materials ?? [],
+      timeSeconds: act.time ?? 0,
+    },
+  ]);
+
+  for (const material of act.materials ?? []) {
+    await collectBlueprints(material.typeID, depth + 1, map, visited);
+  }
+};
+
+const buildManufacturingTree = async () => {
+  if (!productType.value) {
+    return;
+  }
+  treeLoading.value = true;
+  treeError.value = undefined;
+  try {
+    const blueprints = new Map<number, TreeBlueprint[]>();
+    await collectBlueprints(productType.value.typeID, 0, blueprints, new Set());
+
+    const prices = new Map<number, number>([...adjustedPrices.value, ...materialPrices.value]);
+    tree.value = buildTree({
+      rootTypeID: productType.value.typeID,
+      runs: runs.value,
+      blueprints,
+      prices,
+      me: treeMe.value,
+      te: treeTe.value,
+      depthLimit: treeDepth.value,
+      jobCost: (eiv) =>
+        jobCost(
+          eiv,
+          costIndex.value,
+          structureBonuses.value.cost,
+          taxPercent.value / 100,
+          SCC_SURCHARGE,
+          ALPHA_TAX,
+          alpha.value,
+        ).total,
+    });
+
+    const ids = new Set<number>();
+    const walk = (node: BuildNode) => {
+      ids.add(node.typeID);
+      node.children.forEach(walk);
+    };
+    walk(tree.value.root);
+
+    const names = new Map(treeNames.value);
+    await Promise.all(
+      [...ids].map(async (id) => {
+        if (names.has(id)) {
+          return;
+        }
+        const type = await getType(id);
+        if (type) {
+          names.set(id, pickLocale(type.name, lang.value));
+        }
+      }),
+    );
+    treeNames.value = names;
+  } catch (err) {
+    treeError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    treeLoading.value = false;
+  }
+};
+
+interface TreeRow extends BuildNode {
+  key: string;
+  depth: number;
+}
+
+const treeRows = computed<TreeRow[]>(() => {
+  if (!tree.value) {
+    return [];
+  }
+  const rows: TreeRow[] = [];
+  const walk = (node: BuildNode, depth: number, path: string) => {
+    rows.push({ ...node, key: `${path}-${node.typeID}`, depth });
+    node.children.forEach((child, index) => walk(child, depth + 1, `${path}-${index}`));
+  };
+  walk(tree.value.root, 0, 'r');
+  return rows;
+});
+
+const copyPurchases = async () => {
+  if (!tree.value) {
+    return;
+  }
+  const text = tree.value.purchases
+    .map((entry) => formatPurchaseLine(treeName(entry.typeID), entry.quantity))
+    .join('\n');
+  await navigator.clipboard.writeText(text);
+  treeCopied.value = true;
+  setTimeout(() => (treeCopied.value = false), 2000);
+};
+
 onMounted(async () => {
   const [industry, advanced] = await Promise.all([
     getSkillBonus(INDUSTRY_SKILL_TYPE_ID, INDUSTRY_TIME_ATTRIBUTE_ID).catch(() => -4),
@@ -605,6 +800,89 @@ onMounted(async () => {
 .industry-card-title {
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.industry-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.industry-tree-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+
+.industry-tree-head h3,
+.industry-tree-purchases h4 {
+  margin: 0;
+  font-size: var(--t-md);
+}
+
+.industry-tree-total {
+  margin-left: auto;
+  font-size: var(--t-md);
+}
+
+.industry-tree-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.industry-tree-controls label {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.industry-tree-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow: auto;
+  border-top: 1px solid var(--line-soft);
+}
+
+.industry-tree-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  padding: var(--s1) 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--t-sm);
+}
+
+.industry-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.industry-tree-extra {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.industry-tree-cost {
+  color: var(--text-soft);
+}
+
+.industry-tree-purchases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
 }
 
 .industry-stat {
