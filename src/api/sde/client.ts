@@ -13,6 +13,7 @@ export const SMALL_TABLES = [
   'mapRegions',
   'typeMaterials',
   'compressibleTypes',
+  'blueprints',
 ] as const;
 
 export type SmallTable = (typeof SMALL_TABLES)[number];

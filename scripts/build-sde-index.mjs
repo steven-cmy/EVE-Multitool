@@ -17,8 +17,10 @@ const SDE_BASE = 'https://sde.evetech.net';
 const TENANT = 'tranquility';
 const OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'index.json');
 const SEARCH_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'types-search.json');
+const SYSTEMS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'systems-search.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
+const MIN_SYSTEM_COUNT = 4000;
 
 async function fetchOk(url) {
   const response = await fetch(url);
@@ -132,6 +134,62 @@ console.log(
   `[sde:index] wrote ${SEARCH_OUT_FILE} (${searchSizeKb} KB, ${publishedCount} published types)`,
 );
 
+// 星系搜索索引：工业计算器的设施选择、跳数排序都要用
+const systemsUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapSolarSystems.jsonl`;
+console.log(`[sde:index] downloading ${systemsUrl}`);
+const systemsResponse = await fetchOk(systemsUrl);
+
+/** @type {[number, string, string, number, number][]} solarSystemID, en, zh, regionID, securityStatus */
+const systems = [];
+let systemCount = 0;
+let badSystemLines = 0;
+
+const systemsReader = readline.createInterface({
+  input: Readable.fromWeb(systemsResponse.body),
+  crlfDelay: Infinity,
+});
+
+for await (const line of systemsReader) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  let record;
+  try {
+    record = JSON.parse(trimmed);
+  } catch {
+    badSystemLines++;
+    continue;
+  }
+  if (typeof record.solarSystemID !== 'number' || typeof record.regionID !== 'number') {
+    badSystemLines++;
+    continue;
+  }
+  const names = record.name ?? {};
+  systems.push([
+    record.solarSystemID,
+    cleanName(names.en),
+    cleanName(names.zh),
+    record.regionID,
+    typeof record.securityStatus === 'number' ? record.securityStatus : 0,
+  ]);
+  systemCount++;
+}
+
+if (badSystemLines > 0) {
+  console.warn(`[sde:index] skipped ${badSystemLines} malformed system lines`);
+}
+
+systems.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  SYSTEMS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, systems }),
+);
+const systemsSizeKb = (fs.statSync(SYSTEMS_OUT_FILE).size / 1024).toFixed(1);
+console.log(
+  `[sde:index] wrote ${SYSTEMS_OUT_FILE} (${systemsSizeKb} KB, ${systemCount} systems)`,
+);
+
 if (typeCount < MIN_TYPE_COUNT) {
   console.error(`[sde:index] type count ${typeCount} < ${MIN_TYPE_COUNT}, looks like a broken download`);
   process.exit(1);
@@ -140,6 +198,13 @@ if (typeCount < MIN_TYPE_COUNT) {
 if (publishedCount < MIN_PUBLISHED_COUNT) {
   console.error(
     `[sde:index] published type count ${publishedCount} < ${MIN_PUBLISHED_COUNT}, looks like a broken download`,
+  );
+  process.exit(1);
+}
+
+if (systemCount < MIN_SYSTEM_COUNT) {
+  console.error(
+    `[sde:index] system count ${systemCount} < ${MIN_SYSTEM_COUNT}, looks like a broken download`,
   );
   process.exit(1);
 }
