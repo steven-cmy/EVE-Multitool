@@ -1,0 +1,71 @@
+{
+  "id": "03-ishtar-drones",
+  "ship": {
+    "name": "Ishtar",
+    "typeID": 12005
+  },
+  "source": {
+    "tool": "pyfa desktop",
+    "pyfaVersion": "v2.70.1",
+    "providedBy": "Steven",
+    "date": "2026-11-28"
+  },
+  "files": [
+    "fit.eft",
+    "efs.json",
+    "stats.txt"
+  ],
+  "skills": {
+    "preset": "all5",
+    "levels": {}
+  },
+  "conditions": {
+    "damagePattern": {
+      "em": 0.25,
+      "thermal": 0.25,
+      "kinetic": 0.25,
+      "explosive": 0.25,
+      "confirmed": true
+    },
+    "moduleStates": null,
+    "activeDrones": [
+      {
+        "typeID": 2195,
+        "count": 5
+      }
+    ],
+    "boosterSideEffects": [],
+    "reactiveArmorHardenerSimulated": null,
+    "confirmed": "5 架 Praetor II 放出、增效剂不生效（Steven 2026-11-28 确认）",
+    "boosterActive": false
+  },
+  "covers": [
+    "无人机 DPS / Volley（只算放出去的）",
+    "无人机伤害放大器叠加惩罚",
+    "损伤控制",
+    "特大型护盾维修器",
+    "只有无人机段 + 货柜",
+    "装配名以 * 开头、含全角标点"
+  ],
+  "notes": [
+    "用 dogma-engine 反推：放出 5 架 Praetor II 时无人机 DPS 659.36（pyfa 659）；电容量只有在增效剂 Synth Mindflood 不生效时才是 2576（pyfa 2.58k），生效时是 2730.6。（已确认增效剂当时关着）",
+    "以上条件是用引擎反推的，Steven 2026-11-28 已确认。",
+    "2026-11-28 收到 EFS（只列出放出的 5 架 Praetor II）；按已确认条件（增效剂不生效），dogma-engine 和 EFS 的 40 个字段全部一致。伤害类型是 Uniform。"
+  ],
+  "status": "ready",
+  "openQuestions": [],
+  "engineReference": {
+    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 15.2.0 + @eveshipfit/sde 14.3754864.0 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
+    "engine": "15.2.0",
+    "sde": "14.3754864.0",
+    "values": {
+      "capacitorStablePercentage": 46.205140676190545,
+      "capacitorDepletesIn": -1.0,
+      "shieldEffectiveRepairRate": 822.4898010641909
+    },
+    "pyfaForReference": {
+      "capacitor": "Stable at 42%",
+      "repair": "Self shield repair: 822 EHP/s"
+    }
+  }
+}

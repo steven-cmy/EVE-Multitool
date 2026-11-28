@@ -22,7 +22,7 @@ export default defineConfigWithVueTs(
   {
     name: 'app/market-imports',
     files: ['src/**/*.{ts,mts,tsx,vue}'],
-    ignores: ['src/api/market/**'],
+    ignores: ['src/api/market/**', 'src/api/industry/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -36,11 +36,15 @@ export default defineConfigWithVueTs(
               name: '@/api/market/esiSource',
               message: 'Use the @/api/market facade instead of a concrete market source.',
             },
+            {
+              name: '@/api/esi/industry',
+              message: 'Use the @/api/industry facade instead of calling ESI industry directly.',
+            },
           ],
           patterns: [
             {
-              group: ['**/api/esi/market', '**/esi/market', '**/market/esiSource'],
-              message: 'Use the @/api/market facade instead of calling ESI market directly.',
+              group: ['**/api/esi/market', '**/esi/market', '**/market/esiSource', '**/esi/industry'],
+              message: 'Use the @/api/market (or @/api/industry) facade instead of ESI directly.',
             },
           ],
         },

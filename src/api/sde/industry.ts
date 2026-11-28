@@ -1,0 +1,186 @@
+import { useSdeStore } from '@/stores/SdeStore';
+import type {
+  BlueprintActivity,
+  SdeBlueprint,
+  SdeBlueprintActivity,
+  SdeSystemSearchIndex,
+  SdeSystemSearchRow,
+} from './types';
+
+/**
+ * 工业计算器用的 SDE 查询。
+ *
+ * 蓝图整表（gzip 约 180KB）只在第一次建反向索引时下载；之后再查都是内存操作。
+ */
+
+const client = () => useSdeStore().client;
+
+export interface BlueprintRef {
+  blueprintTypeID: number;
+  activity: BlueprintActivity;
+}
+
+const productMaps = new WeakMap<object, Promise<Map<string, BlueprintRef[]>>>();
+
+const productKey = (activity: BlueprintActivity, typeID: number) => `${activity}:${typeID}`;
+
+const loadProductMap = (): Promise<Map<string, BlueprintRef[]>> => {
+  const instance = client();
+  const existing = productMaps.get(instance);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = instance.getTable('blueprints').then((rows) => {
+    const map = new Map<string, BlueprintRef[]>();
+
+    for (const blueprint of rows as SdeBlueprint[]) {
+      const activities = blueprint.activities ?? {};
+      for (const [activity, data] of Object.entries(activities) as [
+        BlueprintActivity,
+        SdeBlueprintActivity,
+      ][]) {
+        for (const product of data.products ?? []) {
+          const key = productKey(activity, product.typeID);
+          const list = map.get(key) ?? [];
+          if (!list.some((entry) => entry.blueprintTypeID === blueprint.blueprintTypeID)) {
+            list.push({ blueprintTypeID: blueprint.blueprintTypeID, activity });
+            list.sort((a, b) => a.blueprintTypeID - b.blueprintTypeID);
+          }
+          map.set(key, list);
+        }
+      }
+    }
+
+    return map;
+  });
+
+  productMaps.set(instance, promise);
+  return promise;
+};
+
+/** 产物 → 能生产它的蓝图（同一产物可能有原版和派系版），按 blueprintTypeID 升序 */
+export async function getBlueprintByProduct(
+  typeID: number,
+  activity: BlueprintActivity,
+): Promise<BlueprintRef[]> {
+  const map = await loadProductMap();
+  return (map.get(productKey(activity, typeID)) ?? []).map((entry) => ({ ...entry }));
+}
+
+export const getBlueprint = (id: number): Promise<SdeBlueprint | undefined> =>
+  client().getRecord('blueprints', id);
+
+// ---- 星系搜索（public/sde/systems-search.json） ----
+
+let systemsIndex: Promise<SdeSystemSearchIndex> | null = null;
+
+export const loadSystemsIndex = (): Promise<SdeSystemSearchIndex> => {
+  if (!systemsIndex) {
+    // 注意用 BASE_URL：GitHub Pages 部署在子路径下
+    const url = `${import.meta.env.BASE_URL}sde/systems-search.json`;
+    systemsIndex = fetch(url)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('SDE systems index missing, run npm run sde:index');
+        }
+        return response.json() as Promise<SdeSystemSearchIndex>;
+      })
+      .catch((error) => {
+        systemsIndex = null;
+        throw error;
+      });
+  }
+  return systemsIndex;
+};
+
+const normalizeSystemQuery = (query: string) => query.replace(/\u3000/g, ' ').trim().toLowerCase();
+
+/** 按 中文名 / 英文名 / 星系 ID 搜索，前缀优先，再按名称长度和 ID 排序 */
+export async function searchSystems(query: string, limit = 20): Promise<SdeSystemSearchRow[]> {
+  const normalized = normalizeSystemQuery(query);
+  if (!normalized) {
+    return [];
+  }
+
+  const index = await loadSystemsIndex();
+  const numeric = /^\d+$/.test(normalized) ? Number(normalized) : undefined;
+
+  const matches: { row: SdeSystemSearchRow; rank: number; length: number }[] = [];
+
+  for (const row of index.systems) {
+    if (numeric !== undefined && row[0] === numeric) {
+      matches.push({ row, rank: 0, length: 0 });
+      continue;
+    }
+    const names = [row[1], row[2]].map((name) => name.toLowerCase()).filter(Boolean);
+    if (names.some((name) => name === normalized)) {
+      matches.push({ row, rank: 1, length: 0 });
+    } else if (names.some((name) => name.startsWith(normalized))) {
+      matches.push({ row, rank: 2, length: Math.min(...names.filter((n) => n.startsWith(normalized)).map((n) => n.length)) });
+    } else if (names.some((name) => name.includes(normalized))) {
+      matches.push({ row, rank: 3, length: Math.min(...names.filter((n) => n.includes(normalized)).map((n) => n.length)) });
+    }
+  }
+
+  matches.sort((a, b) => a.rank - b.rank || a.length - b.length || a.row[0] - b.row[0]);
+  return matches.slice(0, Math.max(1, Math.floor(limit))).map((match) => match.row);
+}
+
+// ---- 建筑 / 改装件 / 技能加成（全部从 SDE 的属性读取，不写死数值） ----
+
+const getAttributeMap = async (typeID: number): Promise<Map<number, number>> => {
+  const dogma = await client().getRecord('typeDogma', typeID);
+  return new Map((dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
+};
+
+export interface EngineeringBonuses {
+  /** 材料系数（2600），NPC 站为 1 */
+  material: number;
+  /** 费用系数（2601），NPC 站为 1 */
+  cost: number;
+  /** 时间系数（2602），NPC 站为 1 */
+  time: number;
+}
+
+const ATTRIBUTE_STR_ENG_MAT_BONUS = 2600;
+const ATTRIBUTE_STR_ENG_COST_BONUS = 2601;
+const ATTRIBUTE_STR_ENG_TIME_BONUS = 2602;
+
+export async function getEngineeringBonuses(structureTypeID: number): Promise<EngineeringBonuses> {
+  const values = await getAttributeMap(structureTypeID);
+  return {
+    material: values.get(ATTRIBUTE_STR_ENG_MAT_BONUS) ?? 1,
+    cost: values.get(ATTRIBUTE_STR_ENG_COST_BONUS) ?? 1,
+    time: values.get(ATTRIBUTE_STR_ENG_TIME_BONUS) ?? 1,
+  };
+}
+
+export interface RigBonuses {
+  /** 材料加成百分比（2594，负数），例如 -2 表示 -2% */
+  materialPercent: number;
+  timePercent: number;
+  costPercent: number;
+  /** 安全等级系数（2355 / 2356 / 2357），无该属性时为 1 */
+  hiSec: number;
+  lowSec: number;
+  nullSec: number;
+}
+
+export async function getRigBonuses(rigTypeID: number): Promise<RigBonuses> {
+  const values = await getAttributeMap(rigTypeID);
+  return {
+    materialPercent: values.get(2594) ?? 0,
+    timePercent: values.get(2593) ?? 0,
+    costPercent: values.get(2595) ?? 0,
+    hiSec: values.get(2355) ?? 1,
+    lowSec: values.get(2356) ?? 1,
+    nullSec: values.get(2357) ?? 1,
+  };
+}
+
+/** 某个技能对工业属性的每级加成（例如 Industry 440 = -4 表示每级 -4%） */
+export async function getSkillBonus(skillTypeID: number, attributeID: number): Promise<number> {
+  const values = await getAttributeMap(skillTypeID);
+  return values.get(attributeID) ?? 0;
+}

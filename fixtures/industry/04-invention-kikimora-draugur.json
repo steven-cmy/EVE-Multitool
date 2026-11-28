@@ -1,0 +1,59 @@
+{
+  "id": "04-invention-kikimora-draugur",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-11-28",
+    "screenshots": [
+      "04-invention-kikimora-draugur.png"
+    ],
+    "providedBy": "Steven"
+  },
+  "activity": "invention",
+  "blueprintTypeID": 49714,
+  "productTypeID": 52255,
+  "runs": 1,
+  "facility": {
+    "name": "Jita IV - Moon 4 - Caldari Navy Assembly Plant",
+    "kind": "npc-station",
+    "solarSystemID": 30000142
+  },
+  "decryptorTypeID": 34201,
+  "skills": {
+    "known": false,
+    "note": "技能等级未知（Steven：等级不满）。时间类数值不作为硬性期望值，而是用 implied 字段反推技能/加成系数，测试只检查反推结果是否在合理范围内。"
+  },
+  "hardChecks": {
+    "materials": {
+      "20172": 4,
+      "52309": 4
+    },
+    "outputBlueprint": {
+      "me": 4,
+      "te": 14,
+      "runs": 2
+    },
+    "explanation": "发明出的蓝图 ME = 2 + 解码器 2 = 4，TE = 4 + 10 = 14，流程 = 1 + 1 = 2；和截图一致。这些不受技能影响。"
+  },
+  "implied": {
+    "probabilityDisplay": "36.0%",
+    "baseProbability": 0.3,
+    "decryptorMultiplier": 1.2,
+    "impliedSkillMultiplier": 1.0,
+    "explanation": "0.3 × 1.2 = 0.36，反推技能系数 1 + 加密/40 + (科学1+科学2)/30 = 1.0，即三项技能都按 0 计算。要求的技能 11433、11445、52308 至少 1 级，如果真有 1 级，应该是 39.3%。等 Steven 确认这三个技能的等级。",
+    "timeSeconds": 96000,
+    "timeDisplay": "1D 02:40:00",
+    "impliedTimeFactor": 1.0,
+    "timeExplanation": "蓝图发明基础时间 96000 秒，没有任何减少（Advanced Industry 也会减发明时间，说明它是 0 级，和 01～03 的结论一致）。"
+  },
+  "jobCost": {
+    "display": "-",
+    "note": "截图里任务费显示为「-」，可能是缺技能无法开工。发明任务费的公式（EIV × 2%）暂时无法用这组数据核对。"
+  },
+  "notes": [
+    "左下角 1 个物品按产出反推是 Accelerant Decryptor（34201：概率 ×1.2、ME +2、TE +10、流程 +1），等 Steven 确认。",
+    "Kikimora 和 Draugur 都是三神裔舰船，发明用 Minmatar 星舰工程和三神裔量子工程数据核心。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [],
+  "purpose": "Steven 2026-11-28：截图主要用作界面参考，数值只作可选的合理性检查，对不上不阻塞开发。"
+}

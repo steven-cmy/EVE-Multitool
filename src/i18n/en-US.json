@@ -104,6 +104,14 @@
         "title": "Appraisal",
         "desc": "Paste a list of items and value it at the selected market or CCP reference prices."
       },
+      "industry": {
+        "title": "Industry",
+        "desc": "Manufacturing job materials, time, job cost and profit for a blueprint."
+      },
+      "fitting": {
+        "title": "Fitting",
+        "desc": "Paste an EFT fit and inspect slots, drones and implants (read-only)."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
@@ -187,6 +195,74 @@
       "subtotal": "Subtotal",
       "reference": "Reference",
       "volume": "Volume"
+    }
+  },
+  "industry": {
+    "title": "Industry",
+    "kicker": "INDUSTRY",
+    "subtitle": "Materials, time, job cost and profit for a single manufacturing job.",
+    "pickProduct": "Search a product…",
+    "runs": "Runs",
+    "me": "ME",
+    "te": "TE",
+    "facility": "Facility",
+    "facilityNpc": "NPC station",
+    "system": "Solar system",
+    "systemPlaceholder": "Search a system…",
+    "tax": "Facility tax",
+    "industrySkill": "Industry",
+    "advancedIndustrySkill": "Advanced Industry",
+    "alpha": "Alpha clone",
+    "materialPrice": "Material price",
+    "sellBest": "Sell best",
+    "buyBest": "Buy best",
+    "noBlueprint": "This item has no manufacturing blueprint.",
+    "output": "Output",
+    "jobTime": "Job time",
+    "baseTime": "Base",
+    "jobCost": "Job cost",
+    "breakdown": "Breakdown",
+    "costIndex": "System cost index",
+    "facilityTax": "Facility tax",
+    "scc": "SCC surcharge",
+    "alphaTax": "Alpha tax",
+    "profit": "Profit",
+    "materialCost": "Material cost",
+    "materials": "Materials"
+  },
+  "fitting": {
+    "title": "Fitting",
+    "kicker": "FITTING",
+    "subtitle": "Paste an EFT fit to see the ship, slots, drones and implants. Bonuses are not calculated yet.",
+    "placeholder": "[Rifter, My fit]\\n\\n200mm AutoCannon II, EMP S\\n...",
+    "parse": "Parse",
+    "loading": "Parsing…",
+    "parseFailed": "Could not parse the fit",
+    "retry": "Retry",
+    "baseOnly": "Base ship attributes — skills and modules are not applied yet",
+    "emptySlot": "No items in this group",
+    "mutated": "mutated",
+    "drones": "Drones",
+    "implants": "Implants",
+    "boosters": "Boosters",
+    "cargo": "Cargo",
+    "slots": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystems",
+      "unknown": "Unknown slot"
+    },
+    "stats": {
+      "shield": "Shield HP",
+      "armor": "Armor HP",
+      "hull": "Structure HP",
+      "speed": "Max velocity",
+      "cpu": "CPU output",
+      "power": "Powergrid output",
+      "calibration": "Calibration",
+      "slots": "Slots H/M/L/R"
     }
   },
   "epoch": {
