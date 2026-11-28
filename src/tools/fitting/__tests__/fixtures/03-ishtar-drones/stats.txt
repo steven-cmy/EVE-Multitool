@@ -1,0 +1,17 @@
+*完蛋！我被冬眠者包围了！ (Ishtar)
+
+DPS: 659 (Weapon: 0, Drone: 659, Volley: 2637)
+
+EHP: 21.3k (Em: 19.2k, Th: 21.8k, Kin: 41.4k, Exp: 18.3k)
+Shield: 9.14k (Em: 76%, Th: 76%, Kin: 91%, Exp: 80%)
+Armor: 4.99k (Em: 57%, Th: 72%, Kin: 86%, Exp: 24%)
+Hull: 7.15k (Em: 60%, Th: 60%, Kin: 60%, Exp: 60%)
+
+Self shield repair: 822 EHP/s
+
+Speed: 219 m/s
+Signature: 152 m
+Capacitor: 2.58k GJ (Stable at 42%)
+Targeting range: 75 km
+Scan resolution: 368 mm
+Sensor strength: 27.6

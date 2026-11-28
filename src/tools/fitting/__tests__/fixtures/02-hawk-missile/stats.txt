@@ -1,0 +1,17 @@
+我命由天不由我 (Hawk)
+
+DPS: 255 (Weapon: 255, Drone: 0, Volley: 1213)
+
+EHP: 4.79k (Em: 3.71k, Th: 10.3k, Kin: 6.13k, Exp: 3.82k)
+Shield: 2.83k (Em: 35%, Th: 80%, Kin: 70%, Exp: 50%)
+Armor: 1.01k (Em: 50%, Th: 86%, Kin: 62%, Exp: 10%)
+Hull: 944 (Em: 33%, Th: 33%, Kin: 33%, Exp: 33%)
+
+Self shield repair: 60 EHP/s
+
+Speed: 947 m/s
+Signature: 41 m
+Capacitor: 673 GJ (Stable at 50%)
+Targeting range: 56.2 km
+Scan resolution: 719 mm
+Sensor strength: 19.2

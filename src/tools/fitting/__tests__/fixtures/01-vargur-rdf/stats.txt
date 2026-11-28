@@ -1,0 +1,15 @@
+RDF (Vargur)
+
+EHP: 222k (Em: 211k, Th: 241k, Kin: 60.7k, Exp: 62.2k)
+Shield: 19.1k (Em: 48%, Th: 51%, Kin: 58%, Exp: 65%)
+Armor: 185k (Em: 94%, Th: 95%, Kin: 48%, Exp: 37%)
+Hull: 18.4k (Em: 53%, Th: 53%, Kin: 53%, Exp: 53%)
+
+Self armor repair: 16.3k EHP/s
+
+Speed: 0 m/s
+Signature: 360 m
+Capacitor: 16.8k GJ (Stable at 63%)
+Targeting range: 132 km
+Scan resolution: 236 mm
+Sensor strength: 48
