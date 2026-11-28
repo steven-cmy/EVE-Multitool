@@ -35,12 +35,11 @@ export interface ESIMarketStatRow {
  * 全项目唯一的 Dexie 实例。
  *
  * 每个 `version(n)` 都要声明该版本的完整表结构，旧版本声明必须保留（Dexie 文档要求）。
+ * 只使用 CCP 官方数据源，所以缓存表只有 ESI 与 ESIMarket（后者 F2 会删除）。
  */
 export const db = new Dexie('EVEMultitool') as Dexie & {
   ESI: EntityTable<CachedHttpEntry, 'query'>;
   ESIMarket: EntityTable<ESIMarketStatRow, 'typeId'>;
-  Fuzzwork: EntityTable<CachedHttpEntry, 'query'>;
-  EVETycoon: EntityTable<CachedHttpEntry, 'query'>;
 };
 
 db.version(1).stores({
@@ -59,6 +58,14 @@ db.version(2)
     await Promise.all(['ESI', 'ESIMarket', 'Fuzzwork', 'EVETycoon'].map((t) => tx.table(t).clear()));
   });
 
+// v3：只保留 CCP 官方数据源，删除第三方 API（fuzzwork / EVE Tycoon）的缓存表
+db.version(3).stores({
+  ESI: 'query, cachedAt',
+  ESIMarket: 'typeId, expires',
+  Fuzzwork: null,
+  EVETycoon: null,
+});
+
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** 清理 7 天前写入的 HTTP 缓存，以及已过期的市场统计。 */
@@ -66,8 +73,6 @@ export async function evictOldCache() {
   const cutoff = Date.now() - MAX_AGE_MS;
   await Promise.all([
     db.ESI.where('cachedAt').below(cutoff).delete(),
-    db.Fuzzwork.where('cachedAt').below(cutoff).delete(),
-    db.EVETycoon.where('cachedAt').below(cutoff).delete(),
     db.ESIMarket.where('expires').below(Date.now()).delete(),
   ]);
 }
