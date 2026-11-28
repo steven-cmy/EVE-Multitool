@@ -17,11 +17,22 @@
       />
 
       <div class="fitting-actions">
-        <n-button type="primary" size="small" :loading="loading" @click="parse">
+        <n-button type="primary" size="small" :loading="loading" :disabled="engineStatus !== 'ready'" @click="parse">
           {{ i18n.t('fitting.parse') }}
         </n-button>
         <span v-if="loading" class="fitting-status">{{ i18n.t('fitting.loading') }}</span>
       </div>
+
+      <div v-if="engineStatus === 'loading'" class="fitting-engine">
+        <n-progress type="line" :percentage="engineProgress" :show-indicator="false" />
+        <span class="fitting-status">
+          {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
+        </span>
+      </div>
+      <n-alert v-else-if="engineStatus === 'error'" type="warning" :title="i18n.t('fitting.engine.failed')">
+        {{ engineError }}
+        <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
+      </n-alert>
 
       <n-alert v-if="error" type="error" :title="i18n.t('fitting.parseFailed')">
         {{ error }}
@@ -33,12 +44,14 @@
           <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
           <div>
             <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
-            <span class="fitting-meta">{{ i18n.t('fitting.baseOnly') }}</span>
+            <span class="fitting-meta">
+              {{ engineStats ? i18n.t('fitting.calculated') : i18n.t('fitting.baseOnly') }}
+            </span>
           </div>
         </div>
 
         <div class="fitting-stats">
-          <div v-for="stat in baseStats" :key="stat.key" class="fitting-stat">
+          <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
             <span>{{ stat.label }}</span>
             <b class="num">{{ stat.value }}</b>
           </div>
@@ -72,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   findTypeByExactName,
@@ -82,6 +95,16 @@ import {
   type SdeTypeDogma,
 } from '@/api/sde';
 import { parseEft, type EftFit } from '@/tools/fitting/eft';
+import {
+  buildFitFromEft,
+  calculateFit,
+  initEngine,
+  post_load,
+  readStats,
+  resetDroneStates,
+  type FitStats,
+} from '@/tools/fitting/engine/esf';
+import type { Fit as EsfFit, FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -113,6 +136,13 @@ const implantItems = ref<DisplayItem[]>([]);
 const boosterItems = ref<DisplayItem[]>([]);
 const cargoItems = ref<DisplayItem[]>([]);
 
+const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
+const engineStage = ref<'engine' | 'data' | 'init'>('engine');
+const engineProgress = ref(0);
+const engineError = ref<string>();
+const engineStats = ref<FitStats>();
+const skillIDs = ref<number[]>([]);
+
 let fittingIndex: Map<number, number> | null = null;
 
 const loadFittingIndex = async () => {
@@ -126,6 +156,34 @@ const loadFittingIndex = async () => {
   const data = (await response.json()) as { types: [number, number, number, number, number][] };
   fittingIndex = new Map(data.types.map((row) => [row[0], row[1]]));
   return fittingIndex;
+};
+
+const loadSkills = async () => {
+  try {
+    const index = await loadFittingIndex();
+    skillIDs.value = [...index.entries()]
+      .filter(([, categoryID]) => categoryID === 16)
+      .map(([typeID]) => typeID);
+  } catch {
+    skillIDs.value = [];
+  }
+};
+
+const loadEngine = async () => {
+  engineStatus.value = 'loading';
+  engineError.value = undefined;
+  engineProgress.value = 0;
+  try {
+    await initEngine((stage, loaded, total) => {
+      engineStage.value = stage;
+      engineProgress.value =
+        stage === 'init' ? 100 : total > 0 ? Math.round((loaded / total) * 100) : 0;
+    });
+    engineStatus.value = 'ready';
+  } catch (err) {
+    engineStatus.value = 'error';
+    engineError.value = err instanceof Error ? err.message : String(err);
+  }
 };
 
 const slotTitle = (key: SlotGroupKey): string => i18n.t(`fitting.slots.${key}`);
@@ -207,6 +265,10 @@ const parse = async () => {
     const cargo: DisplayItem[] = [];
 
     let itemIndex = 0;
+    const engineItems: FitItem[] = [];
+    const slotCounters: Record<string, number> = {};
+    let implantIndex = 1;
+    let boosterIndex = 1;
 
     for (const block of parsed.blocks) {
       for (const item of block) {
@@ -246,15 +308,46 @@ const parse = async () => {
         }
 
         if (categoryID === 18) {
+          if (typeID) {
+            engineItems.push({
+              type_id: typeID,
+              slot: { type: 'drone_bay' },
+              quantity: baseItem.count,
+              state: 'online',
+            });
+          }
           drones.push(baseItem);
           continue;
         }
         if (categoryID === 8) {
+          if (typeID) {
+            engineItems.push({
+              type_id: typeID,
+              slot: { type: 'cargo' },
+              quantity: baseItem.count,
+              state: 'offline',
+            });
+          }
           cargo.push(baseItem);
           continue;
         }
         if (categoryID === 20) {
           const isBooster = /booster|dose/i.test(item.name);
+          if (typeID) {
+            engineItems.push(
+              isBooster
+                ? {
+                    type_id: typeID,
+                    slot: { type: 'booster', index: boosterIndex++ },
+                    state: 'online',
+                  }
+                : {
+                    type_id: typeID,
+                    slot: { type: 'implant', index: implantIndex++ },
+                    state: 'online',
+                  },
+            );
+          }
           (isBooster ? boosters : implants).push(baseItem);
           continue;
         }
@@ -266,6 +359,25 @@ const parse = async () => {
           const effects = (dogma?.dogmaEffects ?? []).map((effect) => effect.effectID);
           slot = moduleSlotKind(effects) as SlotGroupKey;
         }
+
+        if (typeID && slot !== 'unknown') {
+          const engineKind = (
+            slot === 'mid' ? 'medium' : slot
+          ) as 'high' | 'medium' | 'low' | 'rig' | 'subsystem';
+          const slotIndex = slotCounters[engineKind] ?? 0;
+          slotCounters[engineKind] = slotIndex + 1;
+          const chargeTypeID = item.charge
+            ? await resolveTypeID(item.charge, cache)
+            : undefined;
+
+          engineItems.push({
+            type_id: typeID,
+            slot: { type: engineKind, index: slotIndex } as Slot,
+            state: 'online',
+            ...(chargeTypeID ? { charge: { type_id: chargeTypeID } } : {}),
+          });
+        }
+
         const list = slotMap.get(slot) ?? [];
         list.push(baseItem);
         slotMap.set(slot, list);
@@ -277,6 +389,36 @@ const parse = async () => {
     implantItems.value = mergeDisplayCounts(implants);
     boosterItems.value = mergeDisplayCounts(boosters);
     cargoItems.value = mergeDisplayCounts(cargo);
+
+    if (engineStatus.value === 'ready' && shipTypeID.value) {
+      try {
+        const skills = Object.fromEntries(skillIDs.value.map((id) => [id, 5]));
+        // 英文 EFT 优先交给引擎自己的 load_eft（突变、弹药、状态都处理得最完整）；
+        // 中文物品名时退回我们自己的转换结果。
+        let engineFit: EsfFit | undefined;
+        try {
+          engineFit = buildFitFromEft(text.value, skills, {
+            damageProfile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
+          });
+        } catch {
+          engineFit = undefined;
+        }
+
+        if (!engineFit) {
+          const baseFit: EsfFit = {
+            name: parsed.fitName,
+            ship: { type_id: shipTypeID.value },
+            items: engineItems,
+          };
+          engineFit = post_load({ ...baseFit, character: { skills } });
+        }
+
+        engineStats.value = readStats(calculateFit(resetDroneStates(engineFit)));
+      } catch (err) {
+        engineStats.value = undefined;
+        engineError.value = err instanceof Error ? err.message : String(err);
+      }
+    }
   } catch (err) {
     fit.value = undefined;
     error.value = err instanceof Error ? err.message : String(err);
@@ -297,6 +439,50 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
   }
   return [...merged.values()];
 };
+
+const engineRows = computed(() => {
+  const stats = engineStats.value;
+  if (!stats) {
+    return [];
+  }
+  const format = (value: number, digits = 1) =>
+    value.toLocaleString(lang.value, { maximumFractionDigits: digits });
+  const isStable = stats.capacitor.stable > 99.9;
+
+  return [
+    { key: 'cpu', label: i18n.t('fitting.rows.cpu'), value: `${format(stats.cpuUsed)} / ${format(stats.cpuOutput)}` },
+    { key: 'power', label: i18n.t('fitting.rows.power'), value: `${format(stats.powerUsed)} / ${format(stats.powerOutput)}` },
+    { key: 'calibration', label: i18n.t('fitting.rows.calibration'), value: `${format(stats.calibrationUsed)} / ${format(stats.calibration)}` },
+    { key: 'shield', label: i18n.t('fitting.stats.shield'), value: format(stats.shieldHp) },
+    { key: 'armor', label: i18n.t('fitting.stats.armor'), value: format(stats.armorHp) },
+    { key: 'hull', label: i18n.t('fitting.stats.hull'), value: format(stats.hullHp) },
+    { key: 'ehp', label: i18n.t('fitting.rows.ehp'), value: format(stats.ehp.total) },
+    { key: 'speed', label: i18n.t('fitting.stats.speed'), value: `${format(stats.maxSpeed)} m/s` },
+    { key: 'align', label: i18n.t('fitting.rows.align'), value: `${format(stats.alignTime, 2)} s` },
+    { key: 'signature', label: i18n.t('fitting.rows.signature'), value: `${format(stats.signatureRadius)} m` },
+    { key: 'lockRange', label: i18n.t('fitting.rows.lockRange'), value: `${format(stats.maxTargetRange / 1000)} km` },
+    { key: 'scanRes', label: i18n.t('fitting.rows.scanRes'), value: `${format(stats.scanResolution, 2)} mm` },
+    { key: 'sensor', label: i18n.t('fitting.rows.sensor'), value: format(stats.scanStrength, 2) },
+    { key: 'maxTargets', label: i18n.t('fitting.rows.maxTargets'), value: format(stats.maxTargets, 0) },
+    { key: 'weaponDps', label: i18n.t('fitting.rows.weaponDps'), value: format(stats.weaponDps, 2) },
+    { key: 'droneDps', label: i18n.t('fitting.rows.droneDps'), value: format(stats.droneDps, 2) },
+    {
+      key: 'capacitor',
+      label: i18n.t('fitting.rows.capacitor'),
+      value: isStable
+        ? i18n.t('fitting.rows.capStable', { percent: format(stats.capacitor.stable, 1) })
+        : i18n.t('fitting.rows.capDepletes', { seconds: format(stats.capacitor.depletesIn, 0) }),
+    },
+  ];
+});
+
+const displayStats = computed(() => (engineStats.value ? engineRows.value : baseStats.value));
+
+onMounted(() => {
+  void loadEngine();
+  void loadSkills();
+});
+
 </script>
 
 <style scoped>
