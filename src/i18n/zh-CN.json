@@ -104,7 +104,20 @@
     "attributes": {
       "description": "描述",
       "attributes": "属性",
-      "other": "其他"
+      "other": "其他",
+      "skills": "技能需求",
+      "bonuses": "加成",
+      "roleBonuses": "特有加成",
+      "miscBonuses": "其它加成",
+      "yes": "是",
+      "no": "否",
+      "level": "等级 {level}",
+      "size": {
+        "small": "小",
+        "medium": "中",
+        "large": "大",
+        "extraLarge": "超大"
+      }
     }
   },
   "epoch": {

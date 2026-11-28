@@ -70,10 +70,12 @@ declare module 'vue' {
     TimeCalculator: typeof import('./src/components/Epoch/TimeCalculator.vue')['default']
     TimeCard: typeof import('./src/components/Epoch/TimeCard.vue')['default']
     TypeAttributes: typeof import('./src/components/Type/TypeAttributes.vue')['default']
+    TypeBonuses: typeof import('./src/components/Type/TypeBonuses.vue')['default']
     TypeImage: typeof import('./src/components/Type/TypeImage.vue')['default']
     TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
     TypeMarketPanel: typeof import('./src/components/Market/TypeMarketPanel.vue')['default']
     TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
+    TypeSkills: typeof import('./src/components/Type/TypeSkills.vue')['default']
   }
 }
 
@@ -137,8 +139,10 @@ declare global {
   const TimeCalculator: typeof import('./src/components/Epoch/TimeCalculator.vue')['default']
   const TimeCard: typeof import('./src/components/Epoch/TimeCard.vue')['default']
   const TypeAttributes: typeof import('./src/components/Type/TypeAttributes.vue')['default']
+  const TypeBonuses: typeof import('./src/components/Type/TypeBonuses.vue')['default']
   const TypeImage: typeof import('./src/components/Type/TypeImage.vue')['default']
   const TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
   const TypeMarketPanel: typeof import('./src/components/Market/TypeMarketPanel.vue')['default']
   const TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
+  const TypeSkills: typeof import('./src/components/Type/TypeSkills.vue')['default']
 }

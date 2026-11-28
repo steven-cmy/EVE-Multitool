@@ -104,6 +104,28 @@ export interface SdeNpcStation {
   reprocessingStationsTake?: number;
 }
 
+/** typeBonus 记录（按记录请求，不进整表白名单） */
+export interface SdeBonusEntry {
+  bonus?: number;
+  bonusText?: Localized;
+  importance?: number;
+  unitID?: number;
+}
+
+export interface SdeTypeBonusGroup {
+  typeID: number;
+  bonuses?: SdeBonusEntry[];
+}
+
+export interface SdeTypeBonus {
+  typeID: number;
+  types?: SdeTypeBonusGroup[];
+  roleBonuses?: SdeBonusEntry[];
+  miscBonuses?: SdeBonusEntry[];
+  /** 可能还有其它数组键，遇到时显示原始文本并 warn */
+  [key: string]: unknown;
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
@@ -116,6 +138,7 @@ export interface SdeTableMap {
   mapRegions: SdeRegion;
   mapSolarSystems: SdeSolarSystem;
   npcStations: SdeNpcStation;
+  typeBonus: SdeTypeBonus;
 }
 
 export type SdeTable = keyof SdeTableMap;

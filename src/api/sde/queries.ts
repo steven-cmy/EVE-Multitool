@@ -11,6 +11,7 @@ import type {
   SdeRegion,
   SdeSolarSystem,
   SdeType,
+  SdeTypeBonus,
   SdeTypeDogma,
 } from './types';
 
@@ -52,6 +53,43 @@ export const getMarketGroup = (id: number): Promise<SdeMarketGroup | undefined> 
 
 export const getTypeDogma = (id: number): Promise<SdeTypeDogma | undefined> =>
   client().getRecord('typeDogma', id);
+
+export const getTypeBonus = (id: number): Promise<SdeTypeBonus | undefined> =>
+  client().getRecord('typeBonus', id);
+
+/** 技能属性 ↔ 等级属性（SDE 里是成对出现的） */
+const SKILL_PAIRS: [number, number][] = [
+  [182, 277],
+  [183, 278],
+  [184, 279],
+  [1285, 1286],
+  [1289, 1287],
+  [1290, 1288],
+];
+
+export interface RequiredSkill {
+  skillID: number;
+  level: number;
+}
+
+/** 只取直接技能需求，不递归前置技能 */
+export function getRequiredSkills(dogma: SdeTypeDogma | undefined): RequiredSkill[] {
+  if (!dogma) {
+    return [];
+  }
+  const values = new Map(dogma.dogmaAttributes.map((entry) => [entry.attributeID, entry.value]));
+  const skills: RequiredSkill[] = [];
+
+  for (const [skillAttribute, levelAttribute] of SKILL_PAIRS) {
+    const skillID = values.get(skillAttribute);
+    const level = values.get(levelAttribute);
+    if (skillID !== undefined && level !== undefined) {
+      skills.push({ skillID, level });
+    }
+  }
+
+  return skills;
+}
 
 export async function listCategories(): Promise<SdeCategory[]> {
   const rows = await client().getTable('categories');
