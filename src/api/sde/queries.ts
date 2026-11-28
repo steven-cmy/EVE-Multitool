@@ -13,6 +13,7 @@ import type {
   SdeType,
   SdeTypeBonus,
   SdeTypeDogma,
+  SdeTypeMaterial,
 } from './types';
 
 /** 市场分组向上找根的层数上限，防止数据成环导致死循环 */
@@ -56,6 +57,25 @@ export const getTypeDogma = (id: number): Promise<SdeTypeDogma | undefined> =>
 
 export const getTypeBonus = (id: number): Promise<SdeTypeBonus | undefined> =>
   client().getRecord('typeBonus', id);
+
+export const getTypeMaterials = (id: number): Promise<SdeTypeMaterial | undefined> =>
+  client().getRecord('typeMaterials', id);
+
+let compressibleMap: Promise<Map<number, number>> | null = null;
+
+/** 原矿 typeID → 压缩矿 typeID */
+export const getCompressedTypeMap = (): Promise<Map<number, number>> => {
+  if (!compressibleMap) {
+    compressibleMap = client()
+      .getTable('compressibleTypes')
+      .then((rows) => new Map(rows.map((row) => [row.typeID, row.compressedTypeID])))
+      .catch((error) => {
+        compressibleMap = null;
+        throw error;
+      });
+  }
+  return compressibleMap;
+};
 
 /** 技能属性 ↔ 等级属性（SDE 里是成对出现的） */
 const SKILL_PAIRS: [number, number][] = [
@@ -121,7 +141,8 @@ export const getMarketGroupMap = (): Promise<Map<number, SdeMarketGroup>> => {
   return current.marketGroups;
 };
 
-/** 从根到当前分组的路径；数据成环时依靠 visited + 层数上限停下 */export async function getMarketGroupPath(marketGroupID: number): Promise<SdeMarketGroup[]> {
+/** 从根到当前分组的路径；数据成环时依靠 visited + 层数上限停下 */
+export async function getMarketGroupPath(marketGroupID: number): Promise<SdeMarketGroup[]> {
   const map = await getMarketGroupMap();
   const path: SdeMarketGroup[] = [];
   const visited = new Set<number>();

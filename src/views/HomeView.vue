@@ -16,11 +16,12 @@ const cards = [
   { name: 'categories', title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
   { name: 'epoch', title: 'home.cards.epoch.title', desc: 'home.cards.epoch.desc' },
   { name: 'harvest', title: 'home.cards.harvest.title', desc: 'home.cards.harvest.desc' },
+  { name: 'reprocess', title: 'home.cards.reprocess.title', desc: 'home.cards.reprocess.desc' },
   { name: 'rdf', title: 'home.cards.rdf.title', desc: 'home.cards.rdf.desc' },
 ] as const;
 
 const stats = [
-  { value: '04', key: 'home.stats.tools' },
+  { value: '05', key: 'home.stats.tools' },
   { value: '02', key: 'home.stats.locales' },
   { value: COMPAT_DATE, key: 'home.stats.esi' },
 ] as const;

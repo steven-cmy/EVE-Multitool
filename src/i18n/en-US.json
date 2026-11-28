@@ -34,6 +34,39 @@
       "sellBest": "Sell best"
     }
   },
+  "reprocess": {
+    "title": "Reprocessing",
+    "kicker": "INDUSTRY",
+    "subtitle": "Compare the refined value of ore with selling it raw. Prices come from the selected market.",
+    "facility": "Facility",
+    "facilityNpc": "NPC station",
+    "facilityAthanor": "Athanor",
+    "facilityTatara": "Tatara",
+    "facilityUpwell": "Other Upwell",
+    "rig": "Rig",
+    "rigNone": "No rig",
+    "rigT1": "T1 rig",
+    "rigT2": "T2 rig",
+    "security": "Security",
+    "securityHigh": "High sec",
+    "securityLow": "Low sec",
+    "securityNull": "Null / WH",
+    "reprocessing": "Reprocessing",
+    "efficiency": "Reprocessing Efficiency",
+    "oreProcessing": "Ore Processing",
+    "implant": "Implant",
+    "implantNone": "None",
+    "tax": "Tax",
+    "yield": "Yield",
+    "wholePortion": "Only whole batches (portionSize) are counted; leftover ore is ignored.",
+    "column": {
+      "ore": "Ore",
+      "unitPrice": "Price / unit",
+      "refinedValue": "Refined / unit",
+      "diff": "Difference",
+      "perM3": "ISK / m³"
+    }
+  },
   "search": {
     "placeholder": "Search items…",
     "indexMissing": "Search index missing. Run npm run sde:index."
@@ -62,6 +95,10 @@
       "harvest": {
         "title": "Harvest",
         "desc": "Gas cloud prices and ISK per m³, grouped by market group."
+      },
+      "reprocess": {
+        "title": "Reprocessing",
+        "desc": "Compare ore refine value with direct sale, using your skills, structure and tax."
       },
       "rdf": {
         "title": "RDF",
