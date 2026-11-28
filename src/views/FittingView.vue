@@ -37,6 +37,9 @@
         {{ engineError }}
         <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
       </n-alert>
+      <n-alert v-else-if="engineError" type="warning" :title="i18n.t('fitting.engine.failed')">
+        {{ engineError }}
+      </n-alert>
 
       <div class="fitting-skills">
         <span class="fitting-skills-label">{{ i18n.t('fitting.skills.label') }}</span>
@@ -200,19 +203,9 @@ import {
   type SdeTypeDogma,
 } from '@/api/sde';
 import { parseEft, type EftFit } from '@/tools/fitting/eft';
-import {
-  applyActiveDrones,
-  applyBoosterSideEffects,
-  buildFitFromEft,
-  calculateFit,
-  initEngine,
-  post_load,
-  readStats,
-  resetDroneStates,
-  type EsfConditions,
-  type FitStats,
-} from '@/tools/fitting/engine/esf';
-import type { Fit as EsfFit, FitItem, Slot } from '@eveshipfit/dogma-engine';
+import type { FitStats, EsfConditions } from '@/tools/fitting/engine/esf';
+import { getEngineClient } from '@/tools/fitting/engine/client';
+import type { FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
@@ -430,11 +423,11 @@ const loadEngine = async () => {
   engineError.value = undefined;
   engineProgress.value = 0;
   try {
-    await initEngine((stage, loaded, total) => {
+    await getEngineClient().init((stage) => {
       engineStage.value = stage;
-      engineProgress.value =
-        stage === 'init' ? 100 : total > 0 ? Math.round((loaded / total) * 100) : 0;
+      engineProgress.value = stage === 'engine' ? 33 : stage === 'data' ? 66 : 100;
     });
+    engineProgress.value = 100;
     engineStatus.value = 'ready';
   } catch (err) {
     engineStatus.value = 'error';
@@ -709,7 +702,7 @@ const resourceRows = computed(() => {
   ];
 });
 
-const recalculateEngine = () => {
+const recalculateEngine = async () => {
   if (engineStatus.value !== 'ready' || !shipTypeID.value || !fit.value) {
     return;
   }
@@ -721,51 +714,43 @@ const recalculateEngine = () => {
       security: security.value,
     } as EsfConditions;
 
-    // 英文 EFT 优先交给引擎自己的 load_eft（突变、弹药、状态都处理得最完整）；
-    // 中文物品名时退回我们自己的转换结果。
-    let engineFit: EsfFit | undefined;
-    try {
-      engineFit = buildFitFromEft(text.value, skills, conditions);
-    } catch {
-      engineFit = undefined;
-    }
-
-    if (!engineFit) {
-      engineFit = post_load({
-        name: fit.value.fitName,
-        ship: { type_id: shipTypeID.value },
-        items: engineItemsRef.value,
-        character: { skills },
-        environment: {
-          damage_profile: conditions.damageProfile,
-          reactive_armor: conditions.reactiveArmor,
-          security: conditions.security,
-        },
-      });
-    }
-
-    engineFit = resetDroneStates(engineFit);
-
+    // 计算在 Web Worker 里跑：主线程只传 EFT / Fit 与条件，避免主线程加载 WASM
     const drones = Object.entries(activeDrones.value)
       .map(([typeID, count]) => ({ typeID: Number(typeID), count: Number(count) }))
       .filter((drone) => Number.isFinite(drone.typeID) && drone.count > 0);
-    if (drones.length > 0) {
-      engineFit = applyActiveDrones(engineFit, drones);
-    }
 
+    let boosterEffects: { typeID: number; effects: number[] }[] = [];
     if (sideEffectIDs.value.length > 0) {
-      const booster = engineFit.items.find((item) => item.slot.type === 'booster');
+      const booster = engineItemsRef.value.find((item) => item.slot.type === 'booster');
       if (booster) {
-        engineFit = applyBoosterSideEffects(engineFit, [
-          { typeID: booster.type_id, effects: sideEffectIDs.value },
-        ]);
+        boosterEffects = [{ typeID: booster.type_id, effects: sideEffectIDs.value }];
       }
     }
 
-    engineStats.value = readStats(calculateFit(engineFit));
+    const result = await getEngineClient().calculate({
+      fit: {
+        name: fit.value.fitName,
+        ship: { type_id: shipTypeID.value },
+        // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
+        items: JSON.parse(JSON.stringify(engineItemsRef.value)) as FitItem[],
+      },
+      eft: text.value,
+      skills,
+      environment: {
+        damage_profile: conditions.damageProfile,
+        reactive_armor: conditions.reactiveArmor,
+        security: conditions.security,
+      },
+      drones,
+      boosterEffects,
+      validate: false,
+    });
+    engineStats.value = result.stats;
+    engineError.value = undefined;
   } catch (err) {
     engineStats.value = undefined;
     engineError.value = err instanceof Error ? err.message : String(err);
+    console.error('[fitting] calculation failed', err);
   }
 };
 
