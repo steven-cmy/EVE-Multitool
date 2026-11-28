@@ -230,6 +230,22 @@
       "extra": "多余 {count}",
       "purchases": "采购清单"
     },
+    "invention": {
+      "title": "发明",
+      "chance": "成功率",
+      "encryption": "加密技能",
+      "science1": "科学技能 1",
+      "science2": "科学技能 2",
+      "decryptor": "解码器",
+      "runs": "蓝图流程",
+      "attempt": "单次成本",
+      "expected": "每张蓝图期望成本"
+    },
+    "esiBp": {
+      "title": "从 ESI 导入蓝图",
+      "fetch": "拉取蓝图",
+      "use": "使用"
+    },
     "breakdown": "费用明细",
     "costIndex": "星系成本指数",
     "facilityTax": "设施税",
@@ -278,7 +294,9 @@
       "all0": "全 0",
       "all5": "全 5",
       "custom": "自定义",
-      "search": "搜索技能…"
+      "search": "搜索技能…",
+      "importEsi": "从 ESI 导入技能",
+      "imported": "已导入 {count} 个技能"
     },
     "editor": {
       "title": "装配编辑器",

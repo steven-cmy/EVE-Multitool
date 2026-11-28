@@ -131,6 +131,79 @@
           </div>
         </div>
 
+        <div class="industry-tree industry-invention" v-if="inventionData?.products?.length">
+          <div class="industry-tree-head">
+            <h3>{{ i18n.t('industry.invention.title') }}</h3>
+            <span v-if="inventionResult" class="industry-tree-total num">
+              {{ i18n.t('industry.invention.chance') }}
+              {{ (inventionResult.probability * 100).toFixed(1) }}%
+            </span>
+          </div>
+
+          <div class="industry-tree-controls">
+            <label :title="invSkillNames[0]">
+              {{ i18n.t('industry.invention.encryption') }}
+              <n-input-number v-model:value="invEncryption" size="tiny" :min="0" :max="5" />
+            </label>
+            <label :title="invSkillNames[1]">
+              {{ i18n.t('industry.invention.science1') }}
+              <n-input-number v-model:value="invScience1" size="tiny" :min="0" :max="5" />
+            </label>
+            <label :title="invSkillNames[2]">
+              {{ i18n.t('industry.invention.science2') }}
+              <n-input-number v-model:value="invScience2" size="tiny" :min="0" :max="5" />
+            </label>
+            <TypePicker
+              :value="decryptorTypeID"
+              :filter="(row: SdeSearchRow) => row[4] === 35"
+              :placeholder="i18n.t('industry.invention.decryptor')"
+              class="industry-decryptor"
+              @select="selectDecryptor"
+            />
+          </div>
+
+          <div v-if="inventionResult" class="industry-invention-grid">
+            <div class="industry-card">
+              <span class="industry-card-title">{{ i18n.t('industry.invention.runs') }}</span>
+              <b class="industry-stat num">{{ inventionResult.runs }}</b>
+            </div>
+            <div class="industry-card">
+              <span class="industry-card-title">ME / TE</span>
+              <b class="industry-stat num">{{ inventionResult.me }} / {{ inventionResult.te }}</b>
+            </div>
+            <div class="industry-card">
+              <span class="industry-card-title">{{ i18n.t('industry.invention.attempt') }}</span>
+              <b class="industry-stat num">{{ formatIsk(inventionResult.attemptCost) }}</b>
+            </div>
+            <div class="industry-card">
+              <span class="industry-card-title">{{ i18n.t('industry.invention.expected') }}</span>
+              <b class="industry-stat num">{{ formatIsk(inventionResult.expectedCostPerBpc) }}</b>
+            </div>
+          </div>
+        </div>
+
+        <div class="industry-tree industry-esi-bp">
+          <div class="industry-tree-head">
+            <h3>{{ i18n.t('industry.esiBp.title') }}</h3>
+          </div>
+          <div class="industry-tree-controls">
+            <n-input v-model:value="esiBpToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" class="industry-token" />
+            <n-input-number v-model:value="esiBpCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
+            <n-button size="tiny" :loading="esiBpLoading" @click="fetchEsiBlueprints">
+              {{ i18n.t('industry.esiBp.fetch') }}
+            </n-button>
+            <span v-if="esiBpError" class="industry-card-note is-negative">{{ esiBpError }}</span>
+          </div>
+          <div v-if="esiBpList.length > 0" class="industry-tree-list">
+            <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
+              <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
+              <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
+              <span class="num">runs {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
+              <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
+            </div>
+          </div>
+        </div>
+
         <div class="industry-tree" v-if="productType">
           <div class="industry-tree-head">
             <h3>{{ i18n.t('industry.tree.title') }}</h3>
@@ -219,7 +292,7 @@ import {
   type SdeSystemSearchRow,
 } from '@/api/industry';
 import type { SdeSearchRow } from '@/api/sde';
-import { getType, pickLocale, type SdeType } from '@/api/sde';
+import { getType, getTypeDogma, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, getReferencePrices, type MarketStats } from '@/api/market';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
@@ -239,6 +312,15 @@ import {
 } from '@/tools/industry/constants';
 import { computeManufacturing, jobCost } from '@/tools/industry/manufacturing';
 import { buildTree, formatPurchaseLine, type BuildNode, type BuildTreeResult, type TreeBlueprint } from '@/tools/industry/buildTree';
+import {
+  computeInvention,
+  DECRYPTOR_ATTRIBUTES,
+  type Decryptor,
+} from '@/tools/industry/invention';
+import {
+  fetchCharacterBlueprints,
+  type EsiBlueprint,
+} from '@/api/esi/character';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -431,6 +513,26 @@ const loadProduct = async (typeID: number) => {
     baseTimeSeconds.value = activity?.time ?? 0;
     baseQuantity.value = activity?.products?.[0]?.quantity ?? 1;
     maxRuns.value = record.maxProductionLimit ?? 1;
+
+    inventionData.value = record.activities.invention;
+    invSkillIDs.value =
+      record.activities.invention?.skills?.map((skill) => skill.typeID) ?? [];
+    invEncryption.value = 5;
+    invScience1.value = 5;
+    invScience2.value = 5;
+    decryptorTypeID.value = null;
+    decryptor.value = undefined;
+    if (invSkillIDs.value.length > 0) {
+      const skillTypes = await Promise.all(invSkillIDs.value.map((id) => getType(id)));
+      const names = new Map(
+        skillTypes
+          .filter((type): type is NonNullable<typeof type> => Boolean(type))
+          .map((type) => [type.typeID, type.name.en]),
+      );
+      invSkillNames.value = invSkillIDs.value.map((id) => names.get(id) ?? String(id));
+    } else {
+      invSkillNames.value = [];
+    }
     if (runs.value > maxRuns.value) {
       runs.value = maxRuns.value;
     }
@@ -718,6 +820,107 @@ const copyPurchases = async () => {
   setTimeout(() => (treeCopied.value = false), 2000);
 };
 
+const inventionData = ref<{
+  skills?: { typeID: number; level: number }[];
+  products?: { typeID: number; quantity: number; probability?: number }[];
+}>();
+const invSkillIDs = ref<number[]>([]);
+const invSkillNames = ref<string[]>([]);
+const invEncryption = ref(5);
+const invScience1 = ref(5);
+const invScience2 = ref(5);
+const decryptorTypeID = ref<number | null>(null);
+const decryptor = ref<Decryptor>();
+
+const esiBpToken = ref('');
+const esiBpCharacterID = ref<number>();
+const esiBpList = ref<EsiBlueprint[]>([]);
+const esiBpNames = ref<Map<number, string>>(new Map());
+const esiBpLoading = ref(false);
+const esiBpError = ref<string>();
+
+const fetchEsiBlueprints = async () => {
+  if (!esiBpToken.value.trim() || !esiBpCharacterID.value) {
+    esiBpError.value = i18n.t('fitting.editor.esi.needInput');
+    return;
+  }
+  esiBpLoading.value = true;
+  esiBpError.value = undefined;
+  try {
+    esiBpList.value = await fetchCharacterBlueprints(esiBpCharacterID.value, esiBpToken.value);
+    const names = new Map(esiBpNames.value);
+    await Promise.all(
+      esiBpList.value.slice(0, 200).map(async (entry) => {
+        if (names.has(entry.type_id)) {
+          return;
+        }
+        const type = await getType(entry.type_id);
+        if (type) {
+          names.set(entry.type_id, pickLocale(type.name, lang.value));
+        }
+      }),
+    );
+    esiBpNames.value = names;
+  } catch (err) {
+    esiBpError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    esiBpLoading.value = false;
+  }
+};
+
+const useEsiBlueprint = async (entry: EsiBlueprint) => {
+  const record = await getBlueprint(entry.type_id);
+  const product = record?.activities.manufacturing?.products?.[0]?.typeID;
+  if (!product) {
+    esiBpError.value = i18n.t('industry.noBlueprint');
+    return;
+  }
+  me.value = entry.material_efficiency;
+  te.value = entry.time_efficiency;
+  await loadProduct(product);
+};
+
+const selectDecryptor = async (row: SdeSearchRow) => {
+  decryptorTypeID.value = row[0];
+  const dogma = await getTypeDogma(row[0]);
+  const attrs = new Map(
+    (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+  );
+  decryptor.value = {
+    typeID: row[0],
+    name: row[1],
+    probabilityMultiplier: attrs.get(DECRYPTOR_ATTRIBUTES.probability) ?? 1,
+    meModifier: attrs.get(DECRYPTOR_ATTRIBUTES.me) ?? 0,
+    teModifier: attrs.get(DECRYPTOR_ATTRIBUTES.te) ?? 0,
+    runsModifier: attrs.get(DECRYPTOR_ATTRIBUTES.runs) ?? 0,
+  };
+};
+
+const inventionResult = computed(() => {
+  const product = inventionData.value?.products?.[0];
+  const base = result.value;
+  if (!product || !base) {
+    return undefined;
+  }
+  return computeInvention({
+    baseProbability: product.probability ?? 0,
+    baseRuns: product.quantity ?? 1,
+    skills: {
+      encryption: invEncryption.value,
+      science1: invScience1.value,
+      science2: invScience2.value,
+    },
+    decryptor: decryptor.value,
+    eiv: base.eiv,
+    costIndex: costIndex.value,
+    costBonus: structureBonuses.value.cost,
+    facilityTax: taxPercent.value / 100,
+    sccSurcharge: SCC_SURCHARGE,
+    alphaTax: ALPHA_TAX,
+    alpha: alpha.value,
+  });
+});
+
 onMounted(async () => {
   const [industry, advanced] = await Promise.all([
     getSkillBonus(INDUSTRY_SKILL_TYPE_ID, INDUSTRY_TIME_ATTRIBUTE_ID).catch(() => -4),
@@ -883,6 +1086,28 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: var(--s1);
+}
+
+.industry-invention {
+  margin-top: var(--s4);
+}
+
+.industry-invention-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+
+.industry-decryptor {
+  min-width: 220px;
+}
+
+.industry-esi-bp {
+  margin-top: var(--s4);
+}
+
+.industry-token {
+  min-width: 220px;
 }
 
 .industry-stat {

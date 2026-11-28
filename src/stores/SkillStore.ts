@@ -109,6 +109,12 @@ export const useSkillStore = defineStore('SkillStore', () => {
     preset.value = 'custom';
   };
 
+  /** 把 ESI 导入的技能等级合并进自定义配置 */
+  const applyEsiSkills = (levels: Record<number, number>) => {
+    custom.value = { ...custom.value, ...levels };
+    preset.value = 'custom';
+  };
+
   watch(
     [preset, custom],
     () => {
@@ -127,5 +133,5 @@ export const useSkillStore = defineStore('SkillStore', () => {
     { deep: true },
   );
 
-  return { preset, custom, skillIDs, loading, skills, setPreset, setLevel, ensureSkillIDs };
+  return { preset, custom, skillIDs, loading, skills, setPreset, setLevel, setSkills: applyEsiSkills, ensureSkillIDs };
 });

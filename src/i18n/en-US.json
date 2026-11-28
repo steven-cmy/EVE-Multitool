@@ -230,6 +230,22 @@
       "extra": "surplus {count}",
       "purchases": "Purchase list"
     },
+    "invention": {
+      "title": "Invention",
+      "chance": "Success chance",
+      "encryption": "Encryption",
+      "science1": "Science 1",
+      "science2": "Science 2",
+      "decryptor": "Decryptor",
+      "runs": "BPC runs",
+      "attempt": "Cost per attempt",
+      "expected": "Expected cost per BPC"
+    },
+    "esiBp": {
+      "title": "Blueprints from ESI",
+      "fetch": "Fetch blueprints",
+      "use": "Use"
+    },
     "breakdown": "Breakdown",
     "costIndex": "System cost index",
     "facilityTax": "Facility tax",
@@ -278,7 +294,9 @@
       "all0": "All 0",
       "all5": "All V",
       "custom": "Custom",
-      "search": "Search skills…"
+      "search": "Search skills…",
+      "importEsi": "Import skills from ESI",
+      "imported": "Imported {count} skills"
     },
     "editor": {
       "title": "Fit editor",
