@@ -219,8 +219,17 @@
     "noBlueprint": "This item has no manufacturing blueprint.",
     "output": "Output",
     "jobTime": "Job time",
-    "baseTime": "Base",
     "jobCost": "Job cost",
+    "baseTime": "Base",
+    "tree": {
+      "title": "Manufacturing tree",
+      "depth": "Depth",
+      "build": "Expand tree",
+      "copy": "Copy purchase list",
+      "copied": "Copied",
+      "extra": "surplus {count}",
+      "purchases": "Purchase list"
+    },
     "breakdown": "Breakdown",
     "costIndex": "System cost index",
     "facilityTax": "Facility tax",
@@ -288,7 +297,20 @@
       "violations": "Fitting violations",
       "export": "Copy EFT",
       "exported": "EFT copied",
-      "import": "Import EFT",
+      "import": "Import",
+      "importFormat": {
+        "eft": "EFT",
+        "dna": "DNA",
+        "esi": "ESI JSON"
+      },
+      "esi": {
+        "title": "Import from ESI",
+        "token": "Access token (memory only)",
+        "character": "Character ID",
+        "fetch": "Fetch fittings",
+        "import": "Import",
+        "needInput": "Enter a token and character ID first"
+      },
       "state": {
         "online": "Online",
         "active": "Active",

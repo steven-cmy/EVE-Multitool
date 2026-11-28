@@ -12,7 +12,7 @@
     <div class="panel-body editor-body">
       <div v-if="engineStatus === 'loading'" class="editor-engine">
         <n-progress type="line" :percentage="engineProgress" :show-indicator="false" />
-        <span>{{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%</span>
+        <span>{{ i18n.t(`fitting.engine.${engineStage}`) }} 鈥?{{ engineProgress }}%</span>
       </div>
       <n-alert v-else-if="engineStatus === 'error'" type="warning" :title="i18n.t('fitting.engine.failed')">
         {{ engineError }}
@@ -60,7 +60,7 @@
             @update:value="(value: string) => setState(kind, index - 1, value)"
           />
           <n-button v-if="itemAt(kind, index - 1)" size="tiny" @click="clearSlot(kind, index - 1)">
-            ×
+            脳
           </n-button>
         </div>
       </div>
@@ -77,7 +77,7 @@
             class="editor-state"
             @update:value="(value: number | null) => setDroneQuantity(drone.item, value ?? 1)"
           />
-          <n-button size="tiny" @click="removeItem(drone.item)">×</n-button>
+          <n-button size="tiny" @click="removeItem(drone.item)">脳</n-button>
         </div>
         <TypePicker class="editor-picker" :placeholder="i18n.t('fitting.editor.addDrone')" @select="addDrone" />
       </div>
@@ -88,7 +88,7 @@
           <span class="editor-slot-label">{{ index }}</span>
           <TypePicker class="editor-picker" :placeholder="i18n.t('fitting.editor.pickImplant')" @select="(row: SdeSearchRow) => setImplant(index - 1, row)" />
           <span class="editor-name">{{ itemNameByKind('implant', index - 1) }}</span>
-          <n-button v-if="itemByKind('implant', index - 1)" size="tiny" @click="clearKind('implant', index - 1)">×</n-button>
+          <n-button v-if="itemByKind('implant', index - 1)" size="tiny" @click="clearKind('implant', index - 1)">脳</n-button>
         </div>
       </div>
 
@@ -98,7 +98,7 @@
           <span class="editor-slot-label">{{ index }}</span>
           <TypePicker class="editor-picker" :placeholder="i18n.t('fitting.editor.pickBooster')" @select="(row: SdeSearchRow) => setBooster(index - 1, row)" />
           <span class="editor-name">{{ itemNameByKind('booster', index - 1) }}</span>
-          <n-button v-if="itemByKind('booster', index - 1)" size="tiny" @click="clearKind('booster', index - 1)">×</n-button>
+          <n-button v-if="itemByKind('booster', index - 1)" size="tiny" @click="clearKind('booster', index - 1)">脳</n-button>
         </div>
       </div>
 
@@ -113,7 +113,7 @@
             class="editor-state"
             @update:value="(value: number | null) => setCargoQuantity(entry.item, value ?? 1)"
           />
-          <n-button size="tiny" @click="removeItem(entry.item)">×</n-button>
+          <n-button size="tiny" @click="removeItem(entry.item)">脳</n-button>
         </div>
         <TypePicker class="editor-picker" :placeholder="i18n.t('fitting.editor.addCargo')" @select="addCargo" />
       </div>
@@ -138,8 +138,27 @@
       </div>
 
       <div class="editor-import">
-        <n-input v-model:value="importText" type="textarea" :rows="4" :placeholder="i18n.t('fitting.placeholder')" />
-        <n-button size="small" @click="importEft">{{ i18n.t('fitting.editor.import') }}</n-button>
+        <div class="editor-row">
+          <n-select v-model:value="importFormat" :options="importFormatOptions" size="small" class="editor-format" />
+          <n-button size="small" @click="importFit">{{ i18n.t('fitting.editor.import') }}</n-button>
+        </div>
+        <n-input v-model:value="importText" type="textarea" :rows="4" :placeholder="importPlaceholder" />
+      </div>
+
+      <div class="editor-esi">
+        <h3>{{ i18n.t('fitting.editor.esi.title') }}</h3>
+        <div class="editor-row">
+          <n-input v-model:value="esiToken" size="small" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" class="editor-saved" />
+          <n-input-number v-model:value="esiCharacterID" size="small" :min="1" :placeholder="i18n.t('fitting.editor.esi.character')" />
+          <n-button size="small" :loading="esiLoading" @click="fetchEsiFittings">{{ i18n.t('fitting.editor.esi.fetch') }}</n-button>
+        </div>
+        <div v-if="esiError" class="editor-hint editor-error">{{ esiError }}</div>
+        <div v-if="esiFittings.length > 0" class="editor-esi-list">
+          <div v-for="fitting in esiFittings" :key="fitting.fitting_id" class="editor-slot">
+            <span class="editor-name">{{ fitting.name }}</span>
+            <n-button size="tiny" @click="importEsiFitting(fitting)">{{ i18n.t('fitting.editor.esi.import') }}</n-button>
+          </div>
+        </div>
       </div>
 
       <pre v-if="exportedText" class="raw-block editor-export">{{ exportedText }}</pre>
@@ -155,6 +174,8 @@ import { getType, getTypeDogma, pickLocale, type SdeSearchRow, type SdeTypeDogma
 import { type FitStats } from '@/tools/fitting/engine/esf';
 import { getEngineClient } from '@/tools/fitting/engine/client';
 import { parseEft } from '@/tools/fitting/eft';
+import { normalizeDna } from '@/tools/fitting/dna';
+import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/character';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -178,6 +199,12 @@ const error = ref<string>();
 const exportedText = ref('');
 const exported = ref(false);
 const importText = ref('');
+const importFormat = ref<'eft' | 'dna' | 'esi'>('eft');
+const esiToken = ref('');
+const esiCharacterID = ref<number>();
+const esiFittings = ref<EsiFittingSummary[]>([]);
+const esiLoading = ref(false);
+const esiError = ref<string>();
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -504,18 +531,71 @@ const copyEft = async () => {
   }
 };
 
-const importEft = async () => {
+const importFit = async () => {
+  let payload: string | object = importText.value;
+  if (importFormat.value === 'dna') {
+    payload = normalizeDna(importText.value);
+  } else if (importFormat.value === 'esi') {
+    payload = JSON.parse(importText.value) as object;
+  }
+
+  const parsed = importFormat.value === 'eft' ? parseEft(importText.value) : undefined;
+  if (parsed?.fitName) {
+    fitName.value = parsed.fitName;
+  }
+
+  fit.value = await getEngineClient().importEft(
+    importFormat.value,
+    payload as string,
+    { ...skillStore.skills },
+  );
+
+  await ensureFitNames();
+  void recalculate();
+  error.value = undefined;
+};
+
+const importFormatOptions = computed(() => [
+  { value: 'eft', label: i18n.t('fitting.editor.importFormat.eft') },
+  { value: 'dna', label: i18n.t('fitting.editor.importFormat.dna') },
+  { value: 'esi', label: i18n.t('fitting.editor.importFormat.esi') },
+]);
+
+const importPlaceholder = computed(() =>
+  importFormat.value === 'eft'
+    ? i18n.t('fitting.placeholder')
+    : importFormat.value === 'dna'
+      ? '[Rifter, DNA] 鈥?paste DNA or a fitting:鈥?link'
+      : '{"name":"鈥?,"ship_type_id":587,"items":[鈥}',
+);
+
+const fetchEsiFittings = async () => {
+  if (!esiToken.value.trim() || !esiCharacterID.value) {
+    esiError.value = i18n.t('fitting.editor.esi.needInput');
+    return;
+  }
+  esiLoading.value = true;
+  esiError.value = undefined;
   try {
-    const parsed = parseEft(importText.value);
-    fitName.value = parsed.fitName || fitName.value;
-    const skills = { ...skillStore.skills };
-    // 解析在 Worker 里做（主线程不加载 WASM）
-    fit.value = await getEngineClient().importEft(importText.value, skills);
+    esiFittings.value = await fetchCharacterFittings(
+      esiCharacterID.value,
+      esiToken.value,
+    );
+  } catch (err) {
+    esiError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    esiLoading.value = false;
+  }
+};
+
+const importEsiFitting = async (fitting: EsiFittingSummary) => {
+  try {
+    fit.value = await getEngineClient().importEft('esi', fitting, { ...skillStore.skills });
+    fitName.value = fitting.name;
     await ensureFitNames();
     void recalculate();
-    error.value = undefined;
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    esiError.value = err instanceof Error ? err.message : String(err);
   }
 };
 
@@ -646,6 +726,31 @@ onMounted(async () => {
   gap: var(--s2);
 }
 
+.editor-format {
+  width: 160px;
+}
+
+.editor-esi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.editor-esi h3 {
+  margin: 0;
+  font-size: var(--t-md);
+}
+
+.editor-esi-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s1) var(--s3);
+}
+
 .editor-export {
   max-height: 220px;
   overflow: auto;
@@ -664,3 +769,4 @@ onMounted(async () => {
   }
 }
 </style>
+

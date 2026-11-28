@@ -1,5 +1,10 @@
-import type { Environment, Fit as EsfFit } from '@eveshipfit/dogma-engine';
-import { load_eft, post_load } from '@eveshipfit/dogma-engine';
+import type { Environment, EsiFitting, Fit as EsfFit } from '@eveshipfit/dogma-engine';
+import {
+  load_dna,
+  load_eft,
+  load_esi_fitting,
+  post_load,
+} from '@eveshipfit/dogma-engine';
 import {
   applyActiveDrones,
   applyBoosterSideEffects,
@@ -23,7 +28,13 @@ export type EngineRequest =
       boosterEffects?: { typeID: number; effects: number[] }[];
       validate?: boolean;
     }
-  | { type: 'import'; id: number; eft: string; skills?: Record<number, number> };
+  | {
+      type: 'import';
+      id: number;
+      format: 'eft' | 'dna' | 'esi';
+      payload: string | EsiFitting;
+      skills?: Record<number, number>;
+    };
 
 /** Worker → 主线程 */
 export type EngineResponse =
@@ -60,7 +71,12 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
 
   if (data.type === 'import') {
     try {
-      const loaded = load_eft(data.eft);
+      const loaded =
+        data.format === 'dna'
+          ? load_dna(data.payload as string)
+          : data.format === 'esi'
+            ? load_esi_fitting(data.payload as EsiFitting)
+            : load_eft(data.payload as string);
       const fit = post_load({
         ...loaded,
         character: { skills: data.skills ?? {} },

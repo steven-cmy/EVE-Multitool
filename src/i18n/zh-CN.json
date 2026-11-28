@@ -221,6 +221,15 @@
     "jobTime": "任务时间",
     "baseTime": "基础",
     "jobCost": "任务费",
+    "tree": {
+      "title": "制造树",
+      "depth": "层数",
+      "build": "展开制造树",
+      "copy": "复制采购清单",
+      "copied": "已复制",
+      "extra": "多余 {count}",
+      "purchases": "采购清单"
+    },
     "breakdown": "费用明细",
     "costIndex": "星系成本指数",
     "facilityTax": "设施税",
@@ -288,7 +297,20 @@
       "violations": "装配限制",
       "export": "复制 EFT",
       "exported": "已复制 EFT",
-      "import": "导入 EFT",
+      "import": "导入",
+      "importFormat": {
+        "eft": "EFT",
+        "dna": "DNA",
+        "esi": "ESI JSON"
+      },
+      "esi": {
+        "title": "从 ESI 导入",
+        "token": "访问令牌（仅内存）",
+        "character": "角色 ID",
+        "fetch": "拉取装配",
+        "import": "导入",
+        "needInput": "请先填令牌和角色 ID"
+      },
       "state": {
         "online": "在线",
         "active": "开启",

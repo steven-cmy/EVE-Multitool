@@ -135,7 +135,11 @@ class EngineClient {
     });
   }
 
-  importEft(eft: string, skills: Record<number, number>): Promise<EsfFit> {
+  importEft(
+    format: 'eft' | 'dna' | 'esi',
+    payload: string | import('@eveshipfit/dogma-engine').EsiFitting,
+    skills: Record<number, number>,
+  ): Promise<EsfFit> {
     return new Promise<EsfFit>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {
@@ -143,7 +147,13 @@ class EngineClient {
         reject(new Error('engine import timed out'));
       }, 10000);
       this.importPending.set(id, { resolve, reject, timer });
-      this.ensureWorker().postMessage({ type: 'import', id, eft, skills } satisfies EngineRequest);
+      this.ensureWorker().postMessage({
+        type: 'import',
+        id,
+        format,
+        payload,
+        skills,
+      } satisfies EngineRequest);
     });
   }
 
