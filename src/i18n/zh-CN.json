@@ -100,6 +100,10 @@
         "title": "精炼",
         "desc": "按技能、建筑与税率比较矿石精炼价值与直接卖出的差额。"
       },
+      "appraisal": {
+        "title": "粘贴估价",
+        "desc": "粘贴物品清单，按所选市场或 CCP 参考价估价。"
+      },
       "rdf": {
         "title": "猖獗无人机",
         "desc": "据点收益、EHP 与每小时 ISK 估算。"
@@ -155,6 +159,34 @@
         "large": "大",
         "extraLarge": "超大"
       }
+    }
+  },
+  "appraisal": {
+    "title": "粘贴估价",
+    "kicker": "市场",
+    "subtitle": "粘贴物品清单，按当前选择的市场估价。",
+    "placeholder": "粘贴清单，例如 10 x Tritanium 或 三钛合金 500",
+    "estimate": "估价",
+    "modeExact": "精确",
+    "modeQuick": "快速",
+    "progress": "已估价 {done} / {total}",
+    "exactNote": "精确：所选市场的实时买卖单，每个物品一个请求。",
+    "quickNote": "快速：CCP 参考价（全宇宙近期成交均价），不是某个市场的价格。",
+    "capWarning": "超过 300 个物品，只计算前 300 个。",
+    "unrecognized": "无法识别的行",
+    "noReference": "无参考价",
+    "totalBuy": "买单合计",
+    "totalSell": "卖单合计",
+    "totalReference": "参考价合计",
+    "totalVolume": "总体积",
+    "column": {
+      "name": "物品",
+      "quantity": "数量",
+      "buy": "买单",
+      "sell": "卖单",
+      "subtotal": "小计",
+      "reference": "参考价",
+      "volume": "体积"
     }
   },
   "epoch": {

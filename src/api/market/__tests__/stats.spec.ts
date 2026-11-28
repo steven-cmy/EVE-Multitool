@@ -90,10 +90,6 @@ describe('esiMarketSource（F2 阶段）', () => {
     });
   });
 
-  it('参考价在 F2 阶段尚未实现，会抛错', async () => {
-    await expect(esiMarketSource.getReferencePrices()).rejects.toThrow('not implemented');
-  });
-
   it('结构市场暂不支持', async () => {
     await expect(
       esiMarketSource.getStats({ regionId: 10000002, structureId: 1028858195912 }, [34]),

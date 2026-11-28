@@ -1,4 +1,4 @@
-import { fetchMarketHistory, fetchRegionOrders } from '../esi/market';
+import { fetchMarketHistory, fetchReferencePrices, fetchRegionOrders } from '../esi/market';
 import { marketLimiter } from '../limit';
 import { computeStats, type MarketStats } from './stats';
 import type {
@@ -7,6 +7,8 @@ import type {
   MarketLocation,
   ReferencePrice,
 } from './source';
+
+let referenceCache: { expires: number; prices: Map<number, ReferencePrice> } | undefined;
 
 /**
  * 现在的实现：浏览器直接调 ESI。
@@ -55,6 +57,12 @@ export const esiMarketSource: MarketDataSource = {
   },
 
   async getReferencePrices(): Promise<Map<number, ReferencePrice>> {
-    throw new Error('not implemented');
+    // HTTP 层已经按 Expires 缓存；这里再按同一个 expires 缓存解析后的 Map，避免重复解析 1.1MB 响应
+    if (referenceCache && referenceCache.expires > Date.now()) {
+      return referenceCache.prices;
+    }
+    const { prices, expires } = await fetchReferencePrices();
+    referenceCache = { prices, expires };
+    return prices;
   },
 };

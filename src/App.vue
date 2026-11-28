@@ -23,6 +23,7 @@ const nav = [
   { name: 'epoch', label: 'epoch.title' },
   { name: 'harvest', label: 'harvest.title' },
   { name: 'reprocess', label: 'reprocess.title' },
+  { name: 'appraisal', label: 'appraisal.title' },
   { name: 'rdf', label: 'rdf.title' },
 ] as const;
 
