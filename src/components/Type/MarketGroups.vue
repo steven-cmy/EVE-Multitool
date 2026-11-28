@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref, watch, toRefs } from 'vue';
 import {
-  Configuration,
   GetMarketsGroupsMarketGroupIdAcceptLanguageEnum,
   type MarketsGroupsMarketGroupIdGet,
-  GetMarketsGroupsMarketGroupIdXCompatibilityDateEnum,
   type UniverseTypesTypeIdGet,
-  MarketApi,
 } from 'eve-esi-client-ts';
-import { axiosInstance } from '@/api/esi';
+import { COMPAT_DATE, TENANT, marketApi } from '@/api/esi/client';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
-const xCompatibilityDate = GetMarketsGroupsMarketGroupIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const langStore = useLanguageStore();
 const loading = ref(true);
 const props = defineProps({
@@ -23,7 +18,6 @@ const props = defineProps({
 });
 const { type } = toRefs(props);
 const groups = reactive<MarketsGroupsMarketGroupIdGet[]>([]);
-const api = new MarketApi(new Configuration(), undefined, axiosInstance);
 
 watch(
   [() => type.value.market_group_id, () => langStore.getShortLocale()],
@@ -33,13 +27,13 @@ watch(
       if (newId) {
         groups.length = 0;
         const fetchGroupHierarchy = async (groupId: number): Promise<void> => {
-          const data = await api
+          const data = await marketApi
             .getMarketsGroupsMarketGroupId(
               groupId,
-              xCompatibilityDate,
+              COMPAT_DATE,
               newLocale as GetMarketsGroupsMarketGroupIdAcceptLanguageEnum,
               undefined,
-              xTenant,
+              TENANT,
               undefined,
             )
             .catch((err) => {

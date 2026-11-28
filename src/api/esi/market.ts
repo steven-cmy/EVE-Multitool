@@ -1,14 +1,6 @@
-import {
-  Configuration,
-  GetMarketsRegionIdOrdersAcceptLanguageEnum,
-  GetMarketsRegionIdOrdersXCompatibilityDateEnum,
-  MarketApi,
-} from 'eve-esi-client-ts';
-import { axiosInstance } from '../esi';
+import { GetMarketsRegionIdOrdersAcceptLanguageEnum } from 'eve-esi-client-ts';
+import { COMPAT_DATE, marketApi } from './client';
 import { db, type ESIMarketStatRow, type ESIMarketStatsRow } from '../db';
-
-const marketApi = new MarketApi(new Configuration(), undefined, axiosInstance);
-const xCompatibilityDate = GetMarketsRegionIdOrdersXCompatibilityDateEnum._20260721;
 
 const percentilePercentage = 0.05; // 5%
 
@@ -49,7 +41,7 @@ export async function updatePrice(
     const response = await marketApi.getMarketsRegionIdOrders(
       orderType,
       regionId,
-      xCompatibilityDate,
+      COMPAT_DATE,
       page,
       typeId,
       acceptLanguage as GetMarketsRegionIdOrdersAcceptLanguageEnum,

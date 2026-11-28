@@ -4,12 +4,9 @@ import EVEMarkup from '@/components/EVEMarkup.vue';
 import MarketGroups from '@/components/Type/MarketGroups.vue';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
-import { axiosInstance } from '@/api/esi';
+import { COMPAT_DATE, TENANT, universeApi } from '@/api/esi/client';
 import {
-  UniverseApi,
-  Configuration,
   GetUniverseTypesTypeIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdXCompatibilityDateEnum,
   type UniverseTypesTypeIdGet,
 } from 'eve-esi-client-ts';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -22,9 +19,6 @@ const { typeid } = defineProps({
 });
 const loading = ref(true);
 const type = reactive<UniverseTypesTypeIdGet>({} as UniverseTypesTypeIdGet);
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
-const xCompatibilityDate = GetUniverseTypesTypeIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const langStore = useLanguageStore();
 
 watch(
@@ -33,13 +27,13 @@ watch(
     const newTypeId = parseInt(newId as string);
     if (newTypeId || newLocale) {
       loading.value = true;
-      const data = await api
+      const data = await universeApi
         .getUniverseTypesTypeId(
           newTypeId,
-          xCompatibilityDate,
+          COMPAT_DATE,
           newLocale as GetUniverseTypesTypeIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {

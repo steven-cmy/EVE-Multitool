@@ -8,18 +8,14 @@
 </template>
 
 <script setup lang="ts">
-import { axiosInstance } from '@/api/esi';
 import { getPrice, type ESIMarketStat } from '@/api/esi/market';
 // import { aggregates } from '@/api/fuzzwork/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
+import { COMPAT_DATE, TENANT, marketApi, universeApi } from '@/api/esi/client';
 import {
-  Configuration,
   GetUniverseGroupsGroupIdAcceptLanguageEnum,
   GetUniverseTypesTypeIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdXCompatibilityDateEnum,
-  MarketApi,
-  UniverseApi,
 } from 'eve-esi-client-ts';
 import type { DataTableBaseColumn, DataTableColumns, DataTableFilterState } from 'naive-ui';
 import { onMounted, reactive, ref, watch } from 'vue';
@@ -41,10 +37,6 @@ const {
   // },
 });
 
-const universeApi = new UniverseApi(new Configuration(), undefined, axiosInstance);
-const marketApi = new MarketApi(new Configuration(), undefined, axiosInstance);
-const xCompatibilityDate = GetUniverseTypesTypeIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const langStore = useLanguageStore();
 
 const gasCloudGroup = 711;
@@ -62,10 +54,10 @@ const refreshGasPrice = async (
       const data = await universeApi
         .getUniverseTypesTypeId(
           typeId,
-          xCompatibilityDate,
+          COMPAT_DATE,
           locale as GetUniverseTypesTypeIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {
@@ -113,10 +105,10 @@ onMounted(async () => {
   const response = await universeApi
     .getUniverseGroupsGroupId(
       gasCloudGroup,
-      xCompatibilityDate,
+      COMPAT_DATE,
       langStore.getShortLocale() as GetUniverseGroupsGroupIdAcceptLanguageEnum,
       undefined,
-      xTenant,
+      TENANT,
       undefined,
     )
     .catch((err) => {
@@ -164,10 +156,10 @@ const updateGasFilterOptions = async () => {
       const response = await marketApi
         .getMarketsGroupsMarketGroupId(
           marketGroupId,
-          xCompatibilityDate,
+          COMPAT_DATE,
           langStore.getShortLocale() as GetUniverseGroupsGroupIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {
@@ -216,7 +208,7 @@ function handleUpdateFilter(filters: DataTableFilterState, sourceColumn: DataTab
 
 <style lang="css">
 td.volume::after {
-  content: ' m³';
+  content: ' m鲁';
 }
 td.volume {
   text-align: end !important;

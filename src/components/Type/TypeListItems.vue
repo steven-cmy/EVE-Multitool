@@ -2,23 +2,17 @@
 import { ref, watch } from 'vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import {
-  Configuration,
   GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
   GetUniverseGroupsGroupIdAcceptLanguageEnum,
   GetUniverseTypesTypeIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdXCompatibilityDateEnum,
-  UniverseApi,
   type UniverseCategoriesCategoryIdGet,
   type UniverseGroupsGroupIdGet,
   type UniverseTypesTypeIdGet,
 } from 'eve-esi-client-ts';
-import { axiosInstance } from '@/api/esi';
+import { COMPAT_DATE, TENANT, universeApi } from '@/api/esi/client';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
-const xCompatibilityDate = GetUniverseTypesTypeIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const loading = ref(true);
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
 const langStore = useLanguageStore();
 const data = ref<
   UniverseTypesTypeIdGet | UniverseGroupsGroupIdGet | UniverseCategoriesCategoryIdGet
@@ -44,30 +38,30 @@ watch(
       const request = () => {
         switch (type) {
           case 'type':
-            return api.getUniverseTypesTypeId(
+            return universeApi.getUniverseTypesTypeId(
               id,
-              xCompatibilityDate,
+              COMPAT_DATE,
               newLocale as GetUniverseTypesTypeIdAcceptLanguageEnum,
               undefined,
-              xTenant,
+              TENANT,
               undefined,
             );
           case 'group':
-            return api.getUniverseGroupsGroupId(
+            return universeApi.getUniverseGroupsGroupId(
               id,
-              xCompatibilityDate,
+              COMPAT_DATE,
               newLocale as GetUniverseGroupsGroupIdAcceptLanguageEnum,
               undefined,
-              xTenant,
+              TENANT,
               undefined,
             );
           case 'category':
-            return api.getUniverseCategoriesCategoryId(
+            return universeApi.getUniverseCategoriesCategoryId(
               id,
-              xCompatibilityDate,
+              COMPAT_DATE,
               newLocale as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
               undefined,
-              xTenant,
+              TENANT,
               undefined,
             );
         }

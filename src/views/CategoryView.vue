@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import { axiosInstance } from '@/api/esi';
+import { COMPAT_DATE, TENANT, universeApi } from '@/api/esi/client';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import {
-  Configuration,
   GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
-  GetUniverseTypesXCompatibilityDateEnum,
-  UniverseApi,
   type UniverseCategoriesCategoryIdGet,
 } from 'eve-esi-client-ts';
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import TypeListItems from '@/components/Type/TypeListItems.vue';
 
-const xCompatibilityDate = GetUniverseTypesXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const langStore = useLanguageStore();
 const loading = ref(true);
 const route = useRoute();
@@ -23,7 +18,6 @@ const { categoryid } = defineProps({
     type: String,
   },
 });
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
 const category = ref<UniverseCategoriesCategoryIdGet>();
 const categories = ref<number[]>();
 const page = ref<number>(route.query.page ? parseInt(route.query.page as string) : 1);
@@ -39,13 +33,13 @@ watch(
     categories.value = [];
 
     if (newId) {
-      category.value = await api
+      category.value = await universeApi
         .getUniverseCategoriesCategoryId(
           parseInt(newId),
-          xCompatibilityDate,
+          COMPAT_DATE,
           newLocale as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {
@@ -54,12 +48,12 @@ watch(
         .then((response) => response?.data);
       loading.value = category.value === undefined || Object.keys(category.value).length === 0;
     } else {
-      categories.value = await api
+      categories.value = await universeApi
         .getUniverseCategories(
-          xCompatibilityDate,
+          COMPAT_DATE,
           newLocale as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {
