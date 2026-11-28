@@ -154,46 +154,54 @@
       </details>
 
       <template v-if="fit">
-        <div class="fitting-ship">
-          <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
-          <div>
-            <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
-            <span class="fitting-meta">
-              {{ engineStats ? i18n.t('fitting.calculated') : i18n.t('fitting.baseOnly') }}
-            </span>
-          </div>
-        </div>
+        <div class="fitting-grid">
+          <aside class="fitting-col fitting-col-left">
+            <div class="fitting-ship">
+              <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
+              <div>
+                <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
+                <span class="fitting-meta">
+                  {{ engineStats ? i18n.t('fitting.calculated') : i18n.t('fitting.baseOnly') }}
+                </span>
+              </div>
+            </div>
 
-        <div class="fitting-stats">
-          <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
-            <span>{{ stat.label }}</span>
-            <b class="num" :class="{ 'is-over': 'over' in stat && stat.over }">{{ stat.value }}</b>
-          </div>
-        </div>
+            <div class="fitting-stats">
+              <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
+                <span>{{ stat.label }}</span>
+                <b class="num" :class="{ 'is-over': 'over' in stat && stat.over }">{{ stat.value }}</b>
+              </div>
+            </div>
+          </aside>
 
-        <StatsPanel v-if="engineStats" :stats="engineStats" />
+          <div class="fitting-col fitting-col-center">
+            <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
+              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
+              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
+              <div v-for="item in group.items" :key="item.key" class="fitting-item">
+                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
+                <span class="fitting-item-name">{{ item.name }}</span>
+                <span v-if="item.charge" class="fitting-item-charge">+ {{ item.charge }}</span>
+                <span v-if="item.mutation" class="fitting-item-mutation">
+                  {{ i18n.t('fitting.mutated') }}
+                </span>
+              </div>
+            </div>
 
-        <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
-          <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-          <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-          <div v-for="item in group.items" :key="item.key" class="fitting-item">
-            <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-            <span class="fitting-item-name">{{ item.name }}</span>
-            <span v-if="item.charge" class="fitting-item-charge">+ {{ item.charge }}</span>
-            <span v-if="item.mutation" class="fitting-item-mutation">
-              {{ i18n.t('fitting.mutated') }}
-            </span>
+            <div v-for="group in otherGroups" :key="group.key" class="fitting-group">
+              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
+              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
+              <div v-for="item in group.items" :key="item.key" class="fitting-item">
+                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
+                <span class="fitting-item-name">{{ item.name }}</span>
+                <span v-if="item.count > 1" class="fitting-item-count num">× {{ item.count }}</span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div v-for="group in otherGroups" :key="group.key" class="fitting-group">
-          <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-          <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-          <div v-for="item in group.items" :key="item.key" class="fitting-item">
-            <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-            <span class="fitting-item-name">{{ item.name }}</span>
-            <span v-if="item.count > 1" class="fitting-item-count num">× {{ item.count }}</span>
-          </div>
+          <aside class="fitting-col fitting-col-right">
+            <StatsPanel v-if="engineStats" :stats="engineStats" />
+          </aside>
         </div>
       </template>
     </div>
@@ -836,6 +844,44 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--s4);
+}
+
+.fitting-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 360px;
+  gap: var(--s4);
+  align-items: start;
+}
+
+.fitting-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.fitting-col-left .fitting-ship {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.fitting-col-right {
+  position: sticky;
+  top: var(--s3);
+}
+
+@media (max-width: 1180px) {
+  .fitting-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fitting-col-right {
+    position: static;
+  }
 }
 
 .fitting-ship h2 {
