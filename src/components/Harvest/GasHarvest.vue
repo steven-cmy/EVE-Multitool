@@ -21,27 +21,26 @@ import {
   type Localized,
   type SdeMarketGroup,
 } from '@/api/sde';
-import { getMarketStatsBatch } from '@/api/market';
+import { getMarketStatsBatch, type MarketStats } from '@/api/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns, DataTableFilterState } from 'naive-ui';
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch, type PropType } from 'vue';
+import { priceForBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
 
-const {
-  regionId,
-  // systemId,
-  // locationId
-} = defineProps({
+const props = defineProps({
   regionId: {
     type: Number,
     required: true,
   },
-  // systemId: {
-  //   type: Number,
-  // },
-  // locationId: {
-  //   type: Number,
-  // },
+  stationId: {
+    type: Number,
+    required: false,
+  },
+  priceBasis: {
+    type: String as PropType<PriceBasis>,
+    required: true,
+  },
 });
 
 const gasCloudGroup = 711;
@@ -73,13 +72,13 @@ interface Gas {
 // SDE 里的静态数据，只请求一次
 const gasSources = ref<GasSource[]>([]);
 // 单价，来自 ESI 市场统计；与语言无关，切换语言不重新请求
-const prices = ref<Record<number, number>>({});
+const marketStats = ref<Map<number, MarketStats>>(new Map());
 // 市场分组记录（用于筛选项文案）
 const marketGroupRecords = ref<Map<number, SdeMarketGroup>>(new Map());
 
 const gases = computed<Gas[]>(() =>
   gasSources.value.map((source) => {
-    const unitPrice = prices.value[source.typeId] ?? 0;
+    const unitPrice = priceForBasis(marketStats.value.get(source.typeId), props.priceBasis);
     return {
       typeId: source.typeId,
       marketGroup: source.marketGroup,
@@ -135,13 +134,16 @@ const loadStaticData = async () => {
 
 const loadPrices = async () => {
   const typeIds = gasSources.value.map((gas) => gas.typeId);
-  const stats = await getMarketStatsBatch({ regionId }, typeIds).catch(() => new Map());
-
-  const next: Record<number, number> = {};
-  for (const typeId of typeIds) {
-    next[typeId] = stats.get(typeId)?.buy.percentile ?? 0;
+  if (typeIds.length === 0) {
+    return;
   }
-  prices.value = next;
+
+  const result = await getMarketStatsBatch(
+    { regionId: props.regionId, stationId: props.stationId },
+    typeIds,
+  ).catch(() => new Map<number, MarketStats>());
+
+  marketStats.value = result;
 };
 
 onMounted(async () => {
@@ -154,6 +156,18 @@ onMounted(async () => {
     loading.value = false;
   }
 });
+
+// 市场位置变化：只重新请求价格，不动 SDE 静态数据
+watch(
+  () => [props.regionId, props.stationId],
+  () => {
+    if (gasSources.value.length > 0) {
+      void loadPrices();
+    }
+  },
+);
+
+// 价格口径变化不发请求：gases 是 computed，会直接用已有的 marketStats 重算
 
 // 语言切换只更新名称与筛选项文案，不重新请求任何数据
 watch(lang, () => updateFilterOptions());

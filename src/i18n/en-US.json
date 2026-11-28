@@ -26,7 +26,13 @@
     "rangeAll": "All",
     "noHistory": "No price history for this item.",
     "scopeHub": "Order stats: selected station. History: whole region.",
-    "scopeRegion": "Order stats and history: whole region."
+    "scopeRegion": "Order stats and history: whole region.",
+    "basis": {
+      "buyPercentile": "Buy 5%",
+      "buyBest": "Buy best",
+      "sellPercentile": "Sell 5%",
+      "sellBest": "Sell best"
+    }
   },
   "search": {
     "placeholder": "Search items…",
@@ -124,6 +130,7 @@
     "title": "Harvest",
     "kicker": "GAS CLOUDS",
     "subtitle": "Live gas cloud prices from the Forge, with ISK per m³ so you can compare clouds of different volume.",
+    "priceAt": "Price: {location} / {basis}",
     "showUnpublished": "Show Unpublished",
     "hideUnpublished": "Hide Unpublished",
     "gas": {
