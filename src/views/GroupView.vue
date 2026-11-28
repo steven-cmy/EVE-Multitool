@@ -85,6 +85,7 @@ watch(showUnpublished, (value) => {
   router.replace({ query });
 });
 </script>
+
 <template>
   <CategoryGroup :group_id="groupid" />
   <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
@@ -94,33 +95,43 @@ watch(showUnpublished, (value) => {
     :title="$t('types.notFound.title')"
     :description="$t('types.notFound.description')"
   />
-  <main v-else>
-    <n-list hoverable>
-      <template #header>
-        <n-flex justify="space-between" align="center">
-          <n-h1 style="margin: 0">
-            <n-skeleton v-if="loading" text style="width: 10%" />
-            <template v-else>{{ title }}</template>
-          </n-h1>
-          <n-flex align="center" :size="8" style="white-space: nowrap">
-            <n-text depth="3">{{ $t('types.showUnpublished') }}</n-text>
-            <n-switch v-model:value="showUnpublished" />
-          </n-flex>
-        </n-flex>
-      </template>
-      <template #footer>
-        <n-pagination
-          :item-count="typeIds.length"
-          :page-sizes="[10, 25, 50, 100]"
-          show-quick-jumper
-          show-size-picker
-          @update:page="page = $event"
-          @update:page-size="pageSize = $event"
-          :page="page"
-          :page-size="pageSize"
-        />
-      </template>
+  <section v-else class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ $t('types.dossier') }}</span>
+      <h1>{{ title }}</h1>
+      <span v-if="!loading" class="panel-sub">{{ $t('types.itemsCount', { count: typeIds.length }) }}</span>
+      <span class="spacer"></span>
+      <span class="kicker">{{ $t('types.showUnpublished') }}</span>
+      <n-switch v-model:value="showUnpublished" size="small" />
+    </header>
+
+    <div v-if="loading" class="data-list">
+      <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
+        <n-skeleton text style="width: 30%" />
+      </div>
+    </div>
+    <div v-else-if="pagedIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
+    <div v-else class="data-list">
       <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
-    </n-list>
-  </main>
+    </div>
+
+    <footer class="panel-foot">
+      <n-pagination
+        :item-count="typeIds.length"
+        :page-sizes="[10, 25, 50, 100]"
+        show-quick-jumper
+        show-size-picker
+        @update:page="page = $event"
+        @update:page-size="pageSize = $event"
+        :page="page"
+        :page-size="pageSize"
+      />
+    </footer>
+  </section>
 </template>
+
+<style scoped>
+.spacer {
+  flex: 1;
+}
+</style>

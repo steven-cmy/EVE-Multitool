@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router';
+import { darkTheme, type NDateLocale, type NLocale } from 'naive-ui';
+import { ref, watch } from 'vue';
 import SSOLogin from '@/components/SSOLogin.vue';
 import EVExcel from '@/components/icons/IconEvexcel.vue';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
-import { computed, ref, watch } from 'vue';
-import { darkTheme, lightTheme, type NLocale, type NDateLocale } from 'naive-ui';
-import LightSwitch from '@/components/LightSwitch.vue';
-import { useDarkmodeStore } from '@/stores/DarkmodeStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import { themeOverrides } from '@/theme/naive';
+import { COMPAT_DATE } from '@/api/esi/client';
 
 const langStore = useLanguageStore();
-const darkmodeStore = useDarkmodeStore();
-const theme = computed(() => (darkmodeStore.isDarkmode() ? darkTheme : lightTheme));
 const loc = ref<NLocale | null>(null);
 const dLoc = ref<NDateLocale | null>(null);
+
+const version = __APP_VERSION__;
+const esiCompat = COMPAT_DATE;
+
+const nav = [
+  { name: 'home', label: 'home.title' },
+  { name: 'categories', label: 'types.category' },
+  { name: 'epoch', label: 'epoch.title' },
+  { name: 'harvest', label: 'harvest.title' },
+  { name: 'rdf', label: 'rdf.title' },
+] as const;
 
 watch(
   () => langStore.getLocale(),
@@ -32,66 +41,58 @@ watch(
 </script>
 
 <template>
-  <n-config-provider :theme="theme" :locale="loc" :date-locale="dLoc">
-    <n-layout position="absolute">
-      <n-layout-header bordered>
-        <n-flex justify="space-between" align="center" style="height: 100%" :wrap="false">
-          <n-flex align="center" style="height: 100%" :wrap="false">
-            <RouterLink to="/" style="height: 100%; padding: 0"><EVExcel /></RouterLink>
-            <nav>
-              <RouterLink :to="{ name: 'home' }">{{ $t('home.title') }}</RouterLink>
-              <RouterLink :to="{ name: 'categories' }">{{ $t('types.category') }}</RouterLink>
-              <RouterLink :to="{ name: 'epoch' }">{{ $t('epoch.title') }}</RouterLink>
-              <RouterLink :to="{ name: 'harvest' }">{{ $t('harvest.title') }}</RouterLink>
-              <RouterLink :to="{ name: 'rdf' }">{{ $t('rdf.title') }}</RouterLink>
-            </nav>
-          </n-flex>
+  <n-config-provider
+    :theme="darkTheme"
+    :theme-overrides="themeOverrides"
+    :locale="loc"
+    :date-locale="dLoc"
+  >
+    <div class="shell">
+      <header class="topbar">
+        <RouterLink to="/" class="brand" :aria-label="$t('home.title')">
+          <span class="brand-mark" aria-hidden="true"><EVExcel /></span>
+          <span class="brand-copy">
+            <span class="brand-name">EVE MULTITOOL</span>
+            <span class="brand-sub">{{ $t('app.brandSub') }}</span>
+          </span>
+        </RouterLink>
 
-          <n-flex justify="end" align="center" style="height: 100%" :wrap="false">
-            <SSOLogin />
-            <LanguageSwitch />
-            <LightSwitch />
-          </n-flex>
-        </n-flex>
-      </n-layout-header>
-      <n-layout id="main" position="absolute" content-style="padding: 5vw;">
+        <nav class="nav">
+          <RouterLink
+            v-for="item in nav"
+            :key="item.name"
+            :to="{ name: item.name }"
+            class="nav-item"
+          >
+            {{ $t(item.label) }}
+          </RouterLink>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="status-chip">
+            <span class="status-dot" aria-hidden="true"></span>
+            ESI {{ esiCompat }}
+          </span>
+          <SSOLogin size="small" />
+          <LanguageSwitch />
+        </div>
+      </header>
+
+      <main class="content">
         <RouterView />
-        <n-back-top :bottom="70" />
-      </n-layout>
-      <n-layout-footer bordered position="absolute">
-        <n-flex justify="end" align="center" style="height: 100%" :wrap="false">
-          <RouterLink to="/about">About</RouterLink>
-        </n-flex>
-      </n-layout-footer>
-    </n-layout>
+      </main>
+
+      <footer class="footer">
+        <span class="footer-meta">EVE MULTITOOL · v{{ version }}</span>
+        <span class="footer-meta">{{ $t('app.dataSource') }}</span>
+        <span class="footer-spacer"></span>
+        <span class="footer-links">
+          <RouterLink :to="{ name: 'about' }">{{ $t('about.title') }}</RouterLink>
+        </span>
+        <span class="footer-disclaimer">{{ $t('app.disclaimer') }}</span>
+      </footer>
+    </div>
+    <n-back-top :bottom="70" />
     <n-global-style />
   </n-config-provider>
 </template>
-
-<style>
-:root {
-  --header-height: clamp(50px, 6vw, 100px);
-  --footer-height: clamp(50px, 2vw, 100px);
-}
-</style>
-
-<style scoped>
-.n-config-provider {
-  font-family: 'Eve Sans Neue', sans-serif;
-}
-
-.n-layout-header {
-  height: var(--header-height);
-  padding: 1vw;
-}
-
-.n-layout#main {
-  top: var(--header-height);
-  bottom: var(--footer-height);
-}
-
-.n-layout-footer {
-  height: var(--footer-height);
-  padding: 1vh;
-}
-</style>

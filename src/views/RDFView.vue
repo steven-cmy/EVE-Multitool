@@ -1,5 +1,11 @@
 <template>
-  <n-grid x-gap="12" :cols="6">
+  <section class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ $t('rdf.kicker') }}</span>
+      <h1>{{ $t('rdf.title') }}</h1>
+    </header>
+    <div class="panel-body rdf-body">
+  <n-grid x-gap="12" y-gap="8" cols="2 s:3 m:4 l:6" responsive="screen">
     <n-gi>
       <n-statistic :label="$t('rdf.waves')" :value="waves" tabular-nums>
         <template #suffix> / 100</template>
@@ -65,7 +71,7 @@
       </n-statistic>
     </n-gi>
   </n-grid>
-  <n-grid x-gap="12" :cols="6">
+  <n-grid x-gap="12" y-gap="8" cols="2 s:3 m:4 l:6" responsive="screen">
     <n-gi>
       <n-statistic
         :label="$t('rdf.threat_tier.title')"
@@ -193,6 +199,8 @@
       </n-table>
     </n-collapse-item>
   </n-collapse>
+    </div>
+  </section>
 </template>
 
 <style lang="css" scoped>

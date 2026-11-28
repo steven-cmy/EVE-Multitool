@@ -1,10 +1,10 @@
 <template>
-  <n-flex align="center">
-    <n-switch v-model:value="isUtc" size="large">
+  <n-flex align="center" :size="8" :wrap="false">
+    <n-switch v-model:value="isUtc" size="small">
       <template #checked>{{ $t('epoch.UTC') }}</template>
       <template #unchecked>{{ $t('epoch.local') }}</template>
     </n-switch>
-    <n-date-picker v-model:value="picked" type="datetime" clearable />
+    <n-date-picker v-model:value="picked" type="datetime" clearable size="small" />
   </n-flex>
 </template>
 <script setup lang="ts">

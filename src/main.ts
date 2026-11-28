@@ -1,4 +1,5 @@
-import '@/assets/main.css';
+import '@/assets/theme.css';
+import '@/assets/eve-fonts.css';
 
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
@@ -7,8 +8,6 @@ import App from '@/App.vue';
 import router from '@/router';
 import i18n from '@/i18n';
 import { evictOldCache } from '@/api/db';
-
-import '@/assets/eve-fonts.css';
 
 const app = createApp(App);
 

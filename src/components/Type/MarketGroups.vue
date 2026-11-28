@@ -19,6 +19,7 @@ const groups = ref<SdeMarketGroup[]>([]);
 const groupName = (group: SdeMarketGroup) => pickLocale(group.name, lang.value);
 const groupDescription = (group: SdeMarketGroup) => pickLocale(group.description, lang.value);
 const typeName = computed(() => (props.type ? pickLocale(props.type.name, lang.value) : ''));
+const visible = computed(() => groups.value.length > 0 || Boolean(props.type?.marketGroupID));
 
 const load = async () => {
   loading.value = true;
@@ -37,21 +38,25 @@ const load = async () => {
 
 watch(() => props.type?.marketGroupID, load, { immediate: true });
 </script>
+
 <template>
-  <div v-if="loading"><n-skeleton text style="width: 30%"></n-skeleton></div>
-  <n-breadcrumb v-else separator=">">
-    <n-breadcrumb-item>
-      <!-- 市场分组浏览不在本次范围内，暂时不可点击 -->
-      <RouterLink to="#">{{ $t('types.market') }}</RouterLink>
-    </n-breadcrumb-item>
-    <n-breadcrumb-item v-for="group in groups" :key="group.marketGroupID">
-      <n-popover :delay="1000" trigger="hover">
+  <div v-if="loading && type?.marketGroupID" class="data-row-skeleton">
+    <n-skeleton text style="width: 24%" />
+  </div>
+  <nav v-else-if="visible" class="pathbar">
+    <span>{{ $t('types.market') }}</span>
+    <template v-for="group in groups" :key="group.marketGroupID">
+      <span class="sep" aria-hidden="true">/</span>
+      <n-popover :delay="600" trigger="hover">
         <template #trigger>
-          <RouterLink to="#">{{ groupName(group) }}</RouterLink>
+          <span class="current">{{ groupName(group) }}</span>
         </template>
-        <span>{{ groupDescription(group) }}</span>
+        {{ groupDescription(group) }}
       </n-popover>
-    </n-breadcrumb-item>
-    <n-breadcrumb-item v-if="typeName">{{ typeName }}</n-breadcrumb-item>
-  </n-breadcrumb>
+    </template>
+    <template v-if="typeName">
+      <span class="sep" aria-hidden="true">/</span>
+      <span class="current">{{ typeName }}</span>
+    </template>
+  </nav>
 </template>

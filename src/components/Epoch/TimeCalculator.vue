@@ -1,35 +1,33 @@
 <template>
-  <n-flex align="center">
-    <n-form ref="formRef" inline :label-width="80" :model="formValue">
+  <div class="calc">
+    <n-form ref="formRef" inline :model="formValue" class="calc-form">
       <n-form-item v-for="value in values" :key="value" :path="value">
         <n-input-number
           v-model:value="formValue[value]"
           :min="0"
           :precision="0"
           :show-button="false"
-          style="min-width: 100px"
+          size="small"
         >
           <template #suffix>
             {{ $t(`epoch.calc.${value}`) }}
           </template>
         </n-input-number>
       </n-form-item>
-      <n-form-item>
-        <n-button-group>
-          <n-button @click="plus(true)">
-            <template #icon>
-              <n-icon><Minus /></n-icon>
-            </template>
-          </n-button>
-          <n-button @click="plus()">
-            <template #icon>
-              <n-icon><Plus /></n-icon>
-            </template>
-          </n-button>
-        </n-button-group>
-      </n-form-item>
     </n-form>
-  </n-flex>
+    <n-button-group size="small">
+      <n-button @click="plus(true)">
+        <template #icon>
+          <n-icon><Minus /></n-icon>
+        </template>
+      </n-button>
+      <n-button @click="plus()">
+        <template #icon>
+          <n-icon><Plus /></n-icon>
+        </template>
+      </n-button>
+    </n-button-group>
+  </div>
 </template>
 <script setup lang="ts">
 import type { FormInst } from 'naive-ui';
@@ -71,7 +69,33 @@ function plus(minus: boolean = false) {
 }
 </script>
 <style lang="css" scoped>
-.n-input-number {
-  width: 50px;
+.calc {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.calc-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.calc-form :deep(.n-form-item) {
+  margin: 0;
+  padding: 0;
+}
+
+.calc-form :deep(.n-input-number) {
+  width: 96px;
+}
+
+@media (max-width: 600px) {
+  .calc-form :deep(.n-input-number) {
+    width: 78px;
+  }
 }
 </style>
