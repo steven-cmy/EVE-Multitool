@@ -22,7 +22,7 @@
     "eve-esi-client-ts": "1.1.43",
     "jose": "^6.2.7",
     "pinia": "^4.1.0",
-    "pkce-challenge": "^5.0.1",
+    "pkce-challenge": "^6.0.1",
     "vue": "^3.5.40",
     "vue-i18n": "^11.4.8",
     "vue-router": "^5.5.3"
