@@ -1,0 +1,384 @@
+import wasmUrl from '@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url';
+import wasmInit, {
+  calculate,
+  load_eft,
+  load_sde,
+  post_load,
+  type Calculation,
+  type DamageProfile,
+  type Environment,
+  type Fit as EsfFit,
+  type FitItem,
+} from '@eveshipfit/dogma-engine';
+import { ATTRIBUTES, esfAttribute } from './esfAttributes';
+
+/**
+ * dogma-engine 适配层。
+ *
+ * 浏览器：`initEngine` 加载 wasm、下载 `esf/sde.dat.gz` 并解压，再 `load_sde`（只能调用一次）。
+ * 测试：`initEngineFromBytes` 直接喂 wasm 与未压缩的 `sde.dat`。
+ */
+
+export type EngineStage = 'engine' | 'data' | 'init';
+export type EngineProgress = (stage: EngineStage, loaded: number, total: number) => void;
+
+let initPromise: Promise<void> | null = null;
+let sdeBuildNumber: number | undefined;
+
+const readBody = async (
+  response: Response,
+  onProgress?: (loaded: number) => void,
+): Promise<Uint8Array> => {
+  if (!response.body) {
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    chunks.push(value);
+    loaded += value.length;
+    onProgress?.(loaded);
+  }
+
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+};
+
+export { post_load };
+
+const gunzip = async (bytes: Uint8Array): Promise<Uint8Array> => {
+  // Vite dev 会把 .gz 当成预压缩文件并自动加 Content-Encoding: gzip，
+  // 浏览器解压后拿到的已经是原始数据；用 gzip 魔数判断，避免二次解压报 "Failed to fetch"。
+  const isGzip = bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+  if (!isGzip) {
+    return bytes;
+  }
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('This browser does not support DecompressionStream');
+  }
+  const stream = new Blob([bytes as unknown as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+};
+
+export function initEngine(onProgress?: EngineProgress): Promise<void> {
+  if (!initPromise) {
+    initPromise = (async () => {
+      onProgress?.('engine', 0, 1);
+      // 显式传 wasm URL：默认的 import.meta.url 在 Vite 预打包后会失效（Failed to fetch）
+      try {
+        await wasmInit({ module_or_path: wasmUrl });
+      } catch (error) {
+        throw new Error(`wasm init failed (${wasmUrl}): ${String(error)}`);
+      }
+      onProgress?.('engine', 1, 1);
+
+      // 相对路径：vite.config.ts 的 base 是 './'
+      const sdeUrl = `${import.meta.env.BASE_URL}esf/sde.dat.gz`;
+      let response: Response;
+      try {
+        response = await fetch(sdeUrl);
+      } catch (error) {
+        throw new Error(`sde download failed (${sdeUrl}): ${String(error)}`);
+      }
+      if (!response.ok) {
+        throw new Error(`failed to load ${sdeUrl}: HTTP ${response.status}`);
+      }
+      const total = Number(response.headers.get('content-length') ?? 0);
+      const compressed = await readBody(response, (loaded) =>
+        onProgress?.('data', loaded, total),
+      );
+      const sde = await gunzip(compressed);
+      sdeBuildNumber = load_sde(sde);
+      onProgress?.('init', 1, 1);
+    })().catch((error) => {
+      initPromise = null;
+      throw error;
+    });
+  }
+  return initPromise;
+}
+
+/** 测试专用：直接给 wasm 与 sde.dat 的字节 */
+export async function initEngineFromBytes(
+  wasm: Uint8Array,
+  sde: Uint8Array,
+): Promise<void> {
+  if (initPromise) {
+    return initPromise;
+  }
+  initPromise = (async () => {
+    await wasmInit({ module_or_path: wasm });
+    sdeBuildNumber = load_sde(sde);
+  })();
+  return initPromise;
+}
+
+export const getSdeBuildNumber = (): number | undefined => sdeBuildNumber;
+
+export interface EsfConditions {
+  damageProfile?: DamageProfile;
+  reactiveArmor?: Environment['reactive_armor'];
+  security?: Environment['security'];
+}
+
+/** EFT → 引擎 Fit（只认英文物品名），按 all5/自定义技能与条件准备 */
+export function buildFitFromEft(
+  eft: string,
+  skills: Record<number, number>,
+  conditions: EsfConditions = {},
+): EsfFit {
+  const base = load_eft(eft);
+  const environment: Environment = {};
+  if (conditions.damageProfile) {
+    environment.damage_profile = conditions.damageProfile;
+  }
+  if (conditions.reactiveArmor) {
+    environment.reactive_armor = conditions.reactiveArmor;
+  }
+  if (conditions.security) {
+    environment.security = conditions.security;
+  }
+
+  return post_load({
+    ...base,
+    character: { ...(base.character ?? {}), skills },
+    environment,
+  });
+}
+
+/** 把无人机全部放回舱里（post_load 会把默认放出的无人机设成 active） */
+export function resetDroneStates(fit: EsfFit): EsfFit {
+  return {
+    ...fit,
+    items: fit.items.map((item) =>
+      item.slot.type === 'drone_bay' ? { ...item, state: 'offline' } : item,
+    ),
+  };
+}
+
+/** 把指定增效剂设为未生效（导入后状态是 active） */
+export function deactivateBoosters(fit: EsfFit, typeIDs: number[]): EsfFit {
+  return {
+    ...fit,
+    items: fit.items.map((item) =>
+      typeIDs.includes(item.type_id) && item.slot.type === 'booster'
+        ? { ...item, state: 'offline', booster_side_effects: [] }
+        : item,
+    ),
+  };
+}
+
+/**
+ * 把指定增效剂从引擎输入里彻底移除。
+ *
+ * 引擎对"状态为 offline 的增效剂"仍然会应用它的加成（实测 Ishtar 的 Synth Mindflood
+ * 让电容量从 2576 变成 2730），所以"增效剂不生效"时必须移除这一条。
+ */
+export function removeBoosters(fit: EsfFit, typeIDs: number[]): EsfFit {
+  return {
+    ...fit,
+    items: fit.items.filter(
+      (item) => !(typeIDs.includes(item.type_id) && item.slot.type === 'booster'),
+    ),
+  };
+}
+
+/** 把指定数量的无人机从舱里改成已放出（引擎要求放出的和留在舱里的分开成两条） */
+export function applyActiveDrones(
+  fit: EsfFit,
+  active: { typeID: number; count: number }[],
+): EsfFit {
+  if (active.length === 0) {
+    return fit;
+  }
+
+  const items: FitItem[] = [];
+  for (const item of fit.items) {
+    const entry = active.find(
+      (drone) => drone.typeID === item.type_id && item.slot.type === 'drone_bay',
+    );
+    if (!entry || entry.count <= 0) {
+      items.push(item);
+      continue;
+    }
+
+    const quantity = item.quantity ?? 1;
+    const launched = Math.min(entry.count, quantity);
+    items.push({ ...item, quantity: launched, state: 'active' });
+    if (quantity > launched) {
+      items.push({ ...item, quantity: quantity - launched, state: 'online' });
+    }
+    entry.count -= launched;
+  }
+
+  return { ...fit, items };
+}
+
+/** 给某个增效剂设置副作用（按 typeID 匹配） */
+export function applyBoosterSideEffects(
+  fit: EsfFit,
+  sideEffects: { typeID: number; effects: number[] }[],
+): EsfFit {
+  if (sideEffects.length === 0) {
+    return fit;
+  }
+  return {
+    ...fit,
+    items: fit.items.map((item) => {
+      const entry = sideEffects.find(
+        (sideEffect) => sideEffect.typeID === item.type_id && item.slot.type === 'booster',
+      );
+      return entry
+        ? { ...item, state: 'active', booster_side_effects: entry.effects }
+        : item;
+    }),
+  };
+}
+
+export function calculateFit(fit: EsfFit, options?: { validate?: boolean }): Calculation {
+  return calculate(fit, options ?? null);
+}
+
+export interface FitStats {
+  shieldHp: number;
+  armorHp: number;
+  hullHp: number;
+  ehp: { shield: number; armor: number; hull: number; total: number };
+  resonance: {
+    shield: DamageProfile;
+    armor: DamageProfile;
+    hull: DamageProfile;
+  };
+  maxSpeed: number;
+  signatureRadius: number;
+  maxTargetRange: number;
+  scanResolution: number;
+  scanStrength: number;
+  maxTargets: number;
+  mass: number;
+  inertia: number;
+  alignTime: number;
+  capacitor: {
+    capacity: number;
+    rechargeRate: number;
+    used: number;
+    recharge: number;
+    stable: number;
+    depletesIn: number;
+  };
+  cpuOutput: number;
+  powerOutput: number;
+  calibration: number;
+  cpuUsed: number;
+  powerUsed: number;
+  calibrationUsed: number;
+  repairs: {
+    armorEffectiveRepairRate: number;
+    shieldEffectiveRepairRate: number;
+    hullEffectiveRepairRate: number;
+  };
+  slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number };
+  weaponDps: number;
+  weaponVolley: number;
+  droneDps: number;
+  totalVolley: number;
+}
+
+export function readStats(calculation: Calculation): FitStats {
+  const attr = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
+  const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
+
+  const shieldEm = attr(ATTRIBUTES.shieldEmResonance);
+
+  return {
+    shieldHp: attr(ATTRIBUTES.shieldCapacity),
+    armorHp: attr(ATTRIBUTES.armorHP),
+    hullHp: attr(ATTRIBUTES.hp),
+    ehp: {
+      shield: derived('shieldEhp'),
+      armor: derived('armorEhp'),
+      hull: derived('hullEhp'),
+      total: derived('ehp'),
+    },
+    resonance: {
+      shield: {
+        em: shieldEm,
+        thermal: attr(ATTRIBUTES.shieldThermalResonance),
+        kinetic: attr(ATTRIBUTES.shieldKineticResonance),
+        explosive: attr(ATTRIBUTES.shieldExplosiveResonance),
+      },
+      armor: {
+        em: attr(ATTRIBUTES.armorEmResonance),
+        thermal: attr(ATTRIBUTES.armorThermalResonance),
+        kinetic: attr(ATTRIBUTES.armorKineticResonance),
+        explosive: attr(ATTRIBUTES.armorExplosiveResonance),
+      },
+      hull: {
+        em: attr(ATTRIBUTES.hullEmResonance),
+        thermal: attr(ATTRIBUTES.hullThermalResonance),
+        kinetic: attr(ATTRIBUTES.hullKineticResonance),
+        explosive: attr(ATTRIBUTES.hullExplosiveResonance),
+      },
+    },
+    maxSpeed: attr(ATTRIBUTES.maxVelocity),
+    signatureRadius: attr(ATTRIBUTES.signatureRadius),
+    maxTargetRange: attr(ATTRIBUTES.maxTargetRange),
+    scanResolution: attr(ATTRIBUTES.scanResolution),
+    scanStrength: Math.max(
+      attr(ATTRIBUTES.sensorStrengthRadar),
+      attr(ATTRIBUTES.sensorStrengthLadar),
+      attr(ATTRIBUTES.sensorStrengthMagnetometric),
+      attr(ATTRIBUTES.sensorStrengthGravimetric),
+    ),
+    maxTargets: derived('maxTargets'),
+    mass: attr(4),
+    inertia: attr(ATTRIBUTES.agility),
+    alignTime: derived('alignTime'),
+    capacitor: {
+      capacity: attr(ATTRIBUTES.capacitorCapacity),
+      rechargeRate: attr(ATTRIBUTES.rechargeRate),
+      used: derived('capacitorPeakLoad'),
+      recharge: derived('capacitorPeakRecharge'),
+      stable: derived('capacitorStablePercentage'),
+      depletesIn: derived('capacitorDepletesIn'),
+    },
+    cpuOutput: attr(ATTRIBUTES.cpuOutput),
+    powerOutput: attr(ATTRIBUTES.powerOutput),
+    calibration: attr(ATTRIBUTES.calibration),
+    cpuUsed: attr(ATTRIBUTES.cpuOutput) - derived('cpuFree'),
+    powerUsed: attr(ATTRIBUTES.powerOutput) - derived('powerFree'),
+    calibrationUsed: attr(ATTRIBUTES.calibration) - derived('upgradeFree'),
+    repairs: {
+      armorEffectiveRepairRate: derived('armorEffectiveRepairRate'),
+      shieldEffectiveRepairRate: derived('shieldEffectiveBoostRate'),
+      hullEffectiveRepairRate: derived('hullEffectiveRepairRate'),
+    },
+    slots: {
+      high: attr(ATTRIBUTES.hiSlots),
+      mid: attr(ATTRIBUTES.medSlots),
+      low: attr(ATTRIBUTES.lowSlots),
+      rig: attr(ATTRIBUTES.rigSlots),
+      turret: attr(ATTRIBUTES.turretSlots),
+      launcher: attr(ATTRIBUTES.launcherSlots),
+    },
+    // -12 是"舰船总 DPS"（武器 + 已放出无人机）；EFS 的 weaponDPS 只算武器
+    weaponDps: Math.max(0, derived('damagePerSecondWithoutReload') - derived('droneDamagePerSecond')),
+    weaponVolley: derived('damageAlpha'),
+    droneDps: derived('droneDamagePerSecond'),
+    totalVolley: derived('damageAlpha'),
+  };
+}
