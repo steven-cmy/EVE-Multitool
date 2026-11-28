@@ -1,24 +1,31 @@
 <template>
+  <n-alert v-if="error" type="error" :title="$t('types.loadFailed')" style="margin-bottom: 1rem">
+    {{ error }}
+  </n-alert>
   <n-data-table
+    v-else
     :single-line="false"
     :columns="columns"
-    :data="gases.filter((row) => showUnpublish || row.published)"
+    :data="visibleGases"
+    :loading="loading"
     @update:filters="handleUpdateFilter"
   />
 </template>
 
 <script setup lang="ts">
-import { getPrice, type ESIMarketStat } from '@/api/esi/market';
-// import { aggregates } from '@/api/fuzzwork/market';
+import {
+  getMarketGroup,
+  getType,
+  listTypeIdsByGroup,
+  pickLocale,
+  type Localized,
+  type SdeMarketGroup,
+} from '@/api/sde';
+import { getPrice } from '@/api/esi/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
-import { COMPAT_DATE, TENANT, marketApi, universeApi } from '@/api/esi/client';
-import {
-  GetUniverseGroupsGroupIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdAcceptLanguageEnum,
-} from 'eve-esi-client-ts';
 import type { DataTableBaseColumn, DataTableColumns, DataTableFilterState } from 'naive-ui';
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 const {
   regionId,
@@ -37,96 +44,21 @@ const {
   // },
 });
 
-const langStore = useLanguageStore();
-
 const gasCloudGroup = 711;
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const loading = ref(true);
+const error = ref<string>();
 const showUnpublish = ref<boolean>(false);
-const gasIds = ref<number[]>();
-const gases = ref<Gas[]>([]);
-const marketGroups = new Set<number>();
 
-const refreshGasPrice = async (
-  gasIds: number[],
-  locale: GetUniverseTypesTypeIdAcceptLanguageEnum,
-) => {
-  const gasData = await Promise.all(
-    gasIds.map(async (typeId) => {
-      const data = await universeApi
-        .getUniverseTypesTypeId(
-          typeId,
-          COMPAT_DATE,
-          locale as GetUniverseTypesTypeIdAcceptLanguageEnum,
-          undefined,
-          TENANT,
-          undefined,
-        )
-        .catch((err) => {
-          console.error('ESI API call failed:', err.message);
-        })
-        .then((response) => response?.data);
-      return data;
-    }),
-  );
-  // const priceData = await aggregates(gasIds, locationId ?? systemId ?? regionId).catch(() => null);
-  const priceDataEntries = await Promise.all(
-    gasIds.map(
-      async (typeId) =>
-        [
-          typeId,
-          await getPrice(regionId, typeId, 'all', langStore.getShortLocale()).catch(() => null),
-        ] as const,
-    ),
-  );
-  const priceData = Object.fromEntries(priceDataEntries) as Record<number, ESIMarketStat>;
-  gases.value = await Promise.all(
-    gasData.map(async (data) => {
-      const typeId = data?.type_id ?? 0;
-      const volume = data?.volume ?? 0;
-      const marketGroup = data?.market_group_id ?? 0;
-      if (marketGroup > 0) marketGroups.add(marketGroup);
-
-      const unitPrice = priceData[typeId]?.buy.percentile ?? 0;
-
-      return {
-        typeId,
-        marketGroup,
-        name: data?.name || '',
-        volume,
-        published: data?.published || false,
-        unitPrice,
-        pricePerVolume: volume > 0 ? unitPrice / volume : 0,
-      };
-    }),
-  );
-  await updateGasFilterOptions();
-};
-
-onMounted(async () => {
-  const response = await universeApi
-    .getUniverseGroupsGroupId(
-      gasCloudGroup,
-      COMPAT_DATE,
-      langStore.getShortLocale() as GetUniverseGroupsGroupIdAcceptLanguageEnum,
-      undefined,
-      TENANT,
-      undefined,
-    )
-    .catch((err) => {
-      console.error('ESI API call failed:', err.message);
-    })
-    .then((response) => response?.data);
-  gasIds.value = response?.types || [];
-});
-
-watch(
-  [gasIds, () => langStore.getShortLocale()],
-  async ([, newLocale]) => {
-    if (gasIds.value && newLocale) {
-      await refreshGasPrice(gasIds.value, newLocale as GetUniverseTypesTypeIdAcceptLanguageEnum);
-    }
-  },
-  { immediate: true },
-);
+interface GasSource {
+  typeId: number;
+  marketGroup: number;
+  volume: number;
+  published: boolean;
+  name: Localized;
+}
 
 interface Gas {
   typeId: number;
@@ -137,6 +69,102 @@ interface Gas {
   unitPrice: number;
   pricePerVolume: number;
 }
+
+// SDE 里的静态数据，只请求一次
+const gasSources = ref<GasSource[]>([]);
+// 单价，来自 ESI 市场统计；与语言无关，切换语言不重新请求
+const prices = ref<Record<number, number>>({});
+// 市场分组记录（用于筛选项文案）
+const marketGroupRecords = ref<Map<number, SdeMarketGroup>>(new Map());
+
+const gases = computed<Gas[]>(() =>
+  gasSources.value.map((source) => {
+    const unitPrice = prices.value[source.typeId] ?? 0;
+    return {
+      typeId: source.typeId,
+      marketGroup: source.marketGroup,
+      name: pickLocale(source.name, lang.value),
+      volume: source.volume,
+      published: source.published,
+      unitPrice,
+      pricePerVolume: source.volume > 0 ? unitPrice / source.volume : 0,
+    };
+  }),
+);
+
+const visibleGases = computed(() =>
+  gases.value.filter((row) => showUnpublish.value || row.published),
+);
+
+const updateFilterOptions = () => {
+  gasColumn.filterOptions = [...marketGroupRecords.value.values()]
+    .sort((a, b) => a.marketGroupID - b.marketGroupID)
+    .map((record) => ({
+      label: pickLocale(record.name, lang.value),
+      value: record.marketGroupID,
+    }));
+};
+
+const loadStaticData = async () => {
+  // 分组 711 是气云；界面上用 showUnpublish 过滤，所以这里连未发布一起取
+  const typeIds = await listTypeIdsByGroup(gasCloudGroup, true);
+  const types = await Promise.all(typeIds.map((typeId) => getType(typeId)));
+
+  gasSources.value = types
+    .filter((type): type is NonNullable<typeof type> => Boolean(type))
+    .map((type) => ({
+      typeId: type.typeID,
+      marketGroup: type.marketGroupID ?? 0,
+      volume: type.volume ?? 0,
+      published: type.published,
+      name: type.name,
+    }));
+
+  const groupIds = [
+    ...new Set(gasSources.value.map((gas) => gas.marketGroup).filter((id) => id > 0)),
+  ];
+  const records = await Promise.all(groupIds.map((id) => getMarketGroup(id)));
+  marketGroupRecords.value = new Map(
+    records
+      .filter((record): record is SdeMarketGroup => Boolean(record))
+      .map((record) => [record.marketGroupID, record]),
+  );
+
+  updateFilterOptions();
+};
+
+const loadPrices = async () => {
+  const typeIds = gasSources.value.map((gas) => gas.typeId);
+  const entries = await Promise.all(
+    typeIds.map(
+      async (typeId) =>
+        [
+          typeId,
+          await getPrice(regionId, typeId, 'all', lang.value).catch(() => null),
+        ] as const,
+    ),
+  );
+
+  const next: Record<number, number> = {};
+  for (const [typeId, priceData] of entries) {
+    next[typeId] = priceData && 'buy' in priceData ? (priceData.buy.percentile ?? 0) : 0;
+  }
+  prices.value = next;
+};
+
+onMounted(async () => {
+  try {
+    await loadStaticData();
+    await loadPrices();
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loading.value = false;
+  }
+});
+
+// 语言切换只更新名称与筛选项文案，不重新请求任何数据
+watch(lang, () => updateFilterOptions());
 
 const gasColumn = reactive<DataTableBaseColumn<Gas>>({
   title: () => i18n.global.t('harvest.gas.gasType'),
@@ -149,29 +177,6 @@ const gasColumn = reactive<DataTableBaseColumn<Gas>>({
     return value === row.marketGroup;
   },
 });
-
-const updateGasFilterOptions = async () => {
-  const options = await Promise.all(
-    Array.from(marketGroups).map(async (marketGroupId: number) => {
-      const response = await marketApi
-        .getMarketsGroupsMarketGroupId(
-          marketGroupId,
-          COMPAT_DATE,
-          langStore.getShortLocale() as GetUniverseGroupsGroupIdAcceptLanguageEnum,
-          undefined,
-          TENANT,
-          undefined,
-        )
-        .catch((err) => {
-          console.error('ESI API call failed:', err.message);
-        })
-        .then((response) => response?.data);
-      return { label: response?.name ?? '', value: response?.market_group_id ?? 0 };
-    }),
-  );
-
-  gasColumn.filterOptions = options;
-};
 
 const columns = reactive<DataTableColumns<Gas>>([
   gasColumn,
@@ -208,7 +213,7 @@ function handleUpdateFilter(filters: DataTableFilterState, sourceColumn: DataTab
 
 <style lang="css">
 td.volume::after {
-  content: ' m鲁';
+  content: ' m³';
 }
 td.volume {
   text-align: end !important;
