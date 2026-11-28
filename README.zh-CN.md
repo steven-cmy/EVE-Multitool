@@ -57,6 +57,15 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 npm install
 ```
 
+### 生成 SDE 索引
+
+物品浏览器与采气页依赖 `public/sde/index.json`，它由构建时从 EVE SDE 生成，不提交到仓库。
+首次构建或启动开发服务器前运行一次；SDE 更新后需要重新运行：
+
+```sh
+npm run sde:index
+```
+
 ### 启动开发服务器
 
 ```sh

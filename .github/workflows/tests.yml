@@ -17,6 +17,8 @@ jobs:
           node-version: lts/*
       - name: Install dependencies
         run: npm ci
+      - name: Build SDE index
+        run: npm run sde:index
       - name: Build the project
         run: npm run build
       - name: Run Vitest unit tests

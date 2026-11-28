@@ -8,6 +8,10 @@ RUN npm ci
 
 # 拷贝源码并构建
 COPY . .
+
+# 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
+RUN npm run sde:index
+
 RUN npm run build
 
 # ---- 运行阶段 ----
