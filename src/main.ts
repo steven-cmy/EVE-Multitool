@@ -1,5 +1,6 @@
 import '@/assets/theme.css';
 import '@/assets/eve-fonts.css';
+import '@/assets/game.css';
 
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';

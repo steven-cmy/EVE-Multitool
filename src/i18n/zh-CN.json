@@ -201,6 +201,17 @@
     "title": "工业",
     "kicker": "工业",
     "subtitle": "单个制造任务的材料、时间、任务费与利润。",
+    "tabs": {
+      "blueprints": "蓝图",
+      "facilities": "设施",
+      "jobs": "任务",
+      "research": "研究"
+    },
+    "outcome": "产物",
+    "runsRemaining": "剩余流程",
+    "jobRuns": "任务流程数",
+    "start": "开始",
+    "noInvention": "该蓝图没有发明活动。",
     "pickProduct": "搜索产物…",
     "runs": "流程数",
     "me": "ME",
@@ -259,6 +270,12 @@
     "title": "装配",
     "kicker": "装配",
     "subtitle": "粘贴 EFT 装配，查看舰船、槽位、无人机与植入体。加成暂未计算。",
+    "placeholderShort": "EFT 导入",
+    "assembly": "装配",
+    "options": "技能与条件",
+    "game": {
+      "depletes": "耗尽倒计时"
+    },
     "placeholder": "[Rifter, 我的装配]\\n\\n200mm 自动加农炮 II, EMP S\\n...",
     "parse": "解析",
     "loading": "正在解析…",

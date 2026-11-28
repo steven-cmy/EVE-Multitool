@@ -1,211 +1,217 @@
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ i18n.t('fitting.kicker') }}</span>
+  <div class="eve-window fitting-window">
+    <header class="eve-titlebar">
+      <span class="eve-mark">◈</span>
       <h1>{{ i18n.t('fitting.title') }}</h1>
-      <span class="spacer"></span>
-      <RouterLink class="fitting-editor-link" :to="{ name: 'fitting-editor' }">
+      <span class="eve-tab is-muted">Personalization</span>
+      <span class="eve-spacer"></span>
+      <RouterLink class="eve-title-link" :to="{ name: 'fitting-editor' }">
         {{ i18n.t('fitting.editor.title') }}
       </RouterLink>
     </header>
 
-    <div class="panel-body fitting-body">
-      <p class="panel-sub">{{ i18n.t('fitting.subtitle') }}</p>
+    <div class="fitting-eve-layout">
+      <aside class="eve-pane eve-left">
+        <div class="eve-tabs">
+          <button type="button" class="eve-tab">Hulls &amp; Fits</button>
+          <button type="button" class="eve-tab is-active">Modules</button>
+          <button type="button" class="eve-tab">Charges</button>
+        </div>
 
-      <n-input
-        v-model:value="text"
-        type="textarea"
-        :rows="10"
-        :placeholder="i18n.t('fitting.placeholder')"
-        :disabled="loading"
-      />
+        <div class="eve-search">
+          <n-input v-model:value="itemFilter" size="small" placeholder="Search" clearable />
+        </div>
 
-      <div class="fitting-actions">
-        <n-button type="primary" size="small" :loading="loading" :disabled="engineStatus !== 'ready'" @click="parse">
-          {{ i18n.t('fitting.parse') }}
-        </n-button>
-        <span v-if="loading" class="fitting-status">{{ i18n.t('fitting.loading') }}</span>
-      </div>
+        <div class="eve-browser">
+          <div v-for="group in filteredSlotGroups" :key="group.key" class="eve-tree">
+            <div class="eve-tree-head">
+              <span>{{ group.title }}</span>
+              <span class="eve-tree-count">{{ group.items.length }}</span>
+            </div>
+            <div v-for="item in group.items" :key="item.key" class="eve-tree-row">
+              <TypeImage v-if="item.typeID" :typeid="item.typeID" class="eve-tree-icon" />
+              <span class="eve-tree-name">{{ item.name }}</span>
+              <span v-if="item.charge" class="eve-tree-charge">+ {{ item.charge }}</span>
+              <span v-if="item.count > 1" class="eve-tree-charge">× {{ item.count }}</span>
+            </div>
+          </div>
+          <div v-if="filteredItemCount === 0" class="eve-empty">No modules</div>
+        </div>
 
-      <div v-if="engineStatus === 'loading'" class="fitting-engine">
-        <n-progress type="line" :percentage="engineProgress" :show-indicator="false" />
-        <span class="fitting-status">
+        <div class="eve-left-foot">
+          <button type="button" class="eve-button is-primary" :disabled="engineStatus !== 'ready'" @click="parse">
+            {{ engineStatus === 'loading' ? `${engineProgress}%` : 'Fit Ship' }}
+          </button>
+          <RouterLink class="eve-button" :to="{ name: 'fitting-editor' }">Save As…</RouterLink>
+          <RouterLink class="eve-button" :to="{ name: 'fitting-editor' }">Browse</RouterLink>
+        </div>
+
+        <details class="eve-import" :open="!fit">
+          <summary>{{ i18n.t('fitting.placeholderShort') }}</summary>
+          <n-input
+            v-model:value="text"
+            type="textarea"
+            :rows="8"
+            :placeholder="i18n.t('fitting.placeholder')"
+            :disabled="loading"
+          />
+        </details>
+      </aside>
+
+      <main class="eve-bay">
+        <div class="eve-bay-head">
+          <span class="eve-fit-name">{{ fit?.fitName || i18n.t('fitting.assembly') }}</span>
+          <span class="eve-warn" :class="{ 'is-bad': warningCount > 0 }">▲ {{ warningCount }}</span>
+          <span class="eve-spacer"></span>
+          <span class="eve-ship-name">{{ fit?.shipName }}</span>
+        </div>
+
+        <div class="eve-orbit">
+          <div class="eve-orbit-ring is-outer"></div>
+          <div class="eve-orbit-ring is-inner"></div>
+          <div class="eve-ship-render">
+            <TypeRender v-if="shipTypeID" :typeid="shipTypeID" :size="512" />
+            <span v-else class="eve-empty">EFT → Fit Ship</span>
+          </div>
+          <button
+            v-for="slot in ringSlots"
+            :key="slot.key"
+            type="button"
+            class="eve-slot-icon"
+            :class="`is-${slot.kind}`"
+            :style="slot.style"
+            :title="slot.name"
+          >
+            <TypeImage v-if="slot.typeID" :typeid="slot.typeID" class="eve-slot-image" />
+            <span v-else class="eve-slot-plus">+</span>
+          </button>
+        </div>
+
+        <div class="eve-bay-foot">
+          <div class="eve-meter">
+            <span>CPU</span>
+            <b :class="{ 'is-bad': resourceOver.cpu }">{{ cpuText }}</b>
+          </div>
+          <div class="eve-meter">
+            <span>Power Grid</span>
+            <b :class="{ 'is-bad': resourceOver.power }">{{ powerText }}</b>
+          </div>
+          <div class="eve-meter">
+            <span>Calibration</span>
+            <b :class="{ 'is-bad': resourceOver.calibration }">{{ calibrationText }}</b>
+          </div>
+          <div class="eve-meter">
+            <span>Drones</span>
+            <b>{{ droneText }}</b>
+          </div>
+        </div>
+
+        <div v-if="engineStatus === 'loading'" class="eve-engine-status">
           {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
-        </span>
-      </div>
-      <n-alert v-else-if="engineStatus === 'error'" type="warning" :title="i18n.t('fitting.engine.failed')">
-        {{ engineError }}
-        <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
-      </n-alert>
-      <n-alert v-else-if="engineError" type="warning" :title="i18n.t('fitting.engine.failed')">
-        {{ engineError }}
-      </n-alert>
-
-      <div class="fitting-skills">
-        <span class="fitting-skills-label">{{ i18n.t('fitting.skills.label') }}</span>
-        <n-radio-group :value="skillStore.preset" size="small" @update:value="skillStore.setPreset">
-          <n-radio-button value="all0">{{ i18n.t('fitting.skills.all0') }}</n-radio-button>
-          <n-radio-button value="all5">{{ i18n.t('fitting.skills.all5') }}</n-radio-button>
-          <n-radio-button value="custom">{{ i18n.t('fitting.skills.custom') }}</n-radio-button>
-        </n-radio-group>
-        <span class="fitting-esi-skills">
-          <n-input v-model:value="esiSkillToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" />
-          <n-input-number v-model:value="esiSkillCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
-          <n-button size="tiny" :loading="esiSkillLoading" @click="importEsiSkills">
-            {{ i18n.t('fitting.skills.importEsi') }}
-          </n-button>
-        </span>
-        <span v-if="esiSkillMessage" class="fitting-status">{{ esiSkillMessage }}</span>
-      </div>
-
-      <div v-if="skillStore.preset === 'custom'" class="fitting-skill-editor">
-        <n-input
-          v-model:value="skillQuery"
-          size="small"
-          :placeholder="i18n.t('fitting.skills.search')"
-        />
-        <div class="fitting-skill-list">
-          <div v-for="skill in filteredSkills" :key="skill.typeID" class="fitting-skill-row">
-            <span class="fitting-skill-name">{{ skill.name }}</span>
-            <n-input-number
-              :value="levelOf(skill.typeID)"
-              :min="0"
-              :max="5"
-              size="tiny"
-              @update:value="(value: number | null) => skillStore.setLevel(skill.typeID, value ?? 0)"
-            />
-          </div>
         </div>
-      </div>
-
-      <n-alert v-if="error" type="error" :title="i18n.t('fitting.parseFailed')">
-        {{ error }}
-        <n-button text size="small" @click="parse">{{ i18n.t('fitting.retry') }}</n-button>
-      </n-alert>
-
-      <details v-if="fit" class="fitting-conditions">
-        <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
-        <div class="fitting-conditions-body">
-          <label class="fitting-condition">
-            <span>{{ i18n.t('fitting.conditions.damage') }}</span>
-            <n-select
-              :value="damagePreset"
-              :options="damagePresetOptions"
-              size="small"
-              @update:value="setDamagePreset"
-            />
-          </label>
-
-          <div class="fitting-damage-sliders">
-            <label v-for="type in ['em', 'thermal', 'kinetic', 'explosive']" :key="type">
-              <span>
-                {{ i18n.t(`fitting.conditions.${type}`) }}
-                {{ Math.round((damage[type] ?? 0) * 100) }}%
-              </span>
-              <n-slider
-                :value="Math.round((damage[type] ?? 0) * 1000)"
-                :min="0"
-                :max="1000"
-                :step="10"
-                @update:value="(value: number) => setDamageShare(type, value / 10)"
-              />
-            </label>
-          </div>
-
-          <label class="fitting-condition">
-            <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
-            <n-switch v-model:value="reactiveAdapt" size="small" />
-          </label>
-
-          <label class="fitting-condition">
-            <span>{{ i18n.t('fitting.conditions.security') }}</span>
-            <n-select
-              :value="security"
-              :options="securityOptions"
-              size="small"
-              @update:value="(value: SecurityLevel) => (security = value)"
-            />
-          </label>
-
-          <label class="fitting-condition fitting-condition-wide">
-            <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
-            <n-input
-              v-model:value="sideEffectText"
-              size="small"
-              placeholder="2735, 2745"
-            />
-            <small class="fitting-condition-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
-          </label>
-
-          <div v-if="droneItems.length > 0" class="fitting-condition fitting-condition-wide">
-            <span>{{ i18n.t('fitting.conditions.drones') }}</span>
-            <div v-for="drone in droneItems" :key="drone.typeID" class="fitting-drone-row">
-              <span class="fitting-skill-name">{{ drone.name }}</span>
-              <n-input-number
-                :value="activeDrones[drone.typeID ?? 0] ?? 0"
-                :min="0"
-                :max="drone.count"
-                size="tiny"
-                @update:value="(value: number | null) => setDroneActive(drone.typeID ?? 0, value ?? 0)"
-              />
-            </div>
-          </div>
+        <div v-else-if="engineStatus === 'error' || engineError" class="eve-engine-status is-bad">
+          {{ engineError }}
+          <button type="button" class="eve-button" @click="loadEngine">{{ i18n.t('fitting.retry') }}</button>
         </div>
-      </details>
+        <div v-if="error" class="eve-engine-status is-bad">{{ error }}</div>
 
-      <template v-if="fit">
-        <div class="fitting-grid">
-          <aside class="fitting-col fitting-col-left">
-            <div class="fitting-ship">
-              <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
-              <div>
-                <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
-                <span class="fitting-meta">
-                  {{ engineStats ? i18n.t('fitting.calculated') : i18n.t('fitting.baseOnly') }}
-                </span>
-              </div>
-            </div>
+        <details class="eve-options">
+          <summary>{{ i18n.t('fitting.options') }}</summary>
 
-            <div class="fitting-stats">
-              <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
-                <span>{{ stat.label }}</span>
-                <b class="num" :class="{ 'is-over': 'over' in stat && stat.over }">{{ stat.value }}</b>
-              </div>
-            </div>
-          </aside>
+          <div class="fitting-skills">
+            <span class="fitting-skills-label">{{ i18n.t('fitting.skills.label') }}</span>
+            <n-radio-group :value="skillStore.preset" size="small" @update:value="skillStore.setPreset">
+              <n-radio-button value="all0">{{ i18n.t('fitting.skills.all0') }}</n-radio-button>
+              <n-radio-button value="all5">{{ i18n.t('fitting.skills.all5') }}</n-radio-button>
+              <n-radio-button value="custom">{{ i18n.t('fitting.skills.custom') }}</n-radio-button>
+            </n-radio-group>
+            <span class="fitting-esi-skills">
+              <n-input v-model:value="esiSkillToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" />
+              <n-input-number v-model:value="esiSkillCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
+              <n-button size="tiny" :loading="esiSkillLoading" @click="importEsiSkills">
+                {{ i18n.t('fitting.skills.importEsi') }}
+              </n-button>
+            </span>
+            <span v-if="esiSkillMessage" class="fitting-status">{{ esiSkillMessage }}</span>
+          </div>
 
-          <div class="fitting-col fitting-col-center">
-            <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
-              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-              <div v-for="item in group.items" :key="item.key" class="fitting-item">
-                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-                <span class="fitting-item-name">{{ item.name }}</span>
-                <span v-if="item.charge" class="fitting-item-charge">+ {{ item.charge }}</span>
-                <span v-if="item.mutation" class="fitting-item-mutation">
-                  {{ i18n.t('fitting.mutated') }}
-                </span>
-              </div>
-            </div>
-
-            <div v-for="group in otherGroups" :key="group.key" class="fitting-group">
-              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-              <div v-for="item in group.items" :key="item.key" class="fitting-item">
-                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-                <span class="fitting-item-name">{{ item.name }}</span>
-                <span v-if="item.count > 1" class="fitting-item-count num">× {{ item.count }}</span>
+          <div v-if="skillStore.preset === 'custom'" class="fitting-skill-editor">
+            <n-input v-model:value="skillQuery" size="small" :placeholder="i18n.t('fitting.skills.search')" />
+            <div class="fitting-skill-list">
+              <div v-for="skill in filteredSkills" :key="skill.typeID" class="fitting-skill-row">
+                <span class="fitting-skill-name">{{ skill.name }}</span>
+                <n-input-number
+                  :value="levelOf(skill.typeID)"
+                  :min="0"
+                  :max="5"
+                  size="tiny"
+                  @update:value="(value: number | null) => skillStore.setLevel(skill.typeID, value ?? 0)"
+                />
               </div>
             </div>
           </div>
 
-          <aside class="fitting-col fitting-col-right">
-            <StatsPanel v-if="engineStats" :stats="engineStats" />
-          </aside>
-        </div>
-      </template>
+          <details v-if="fit" class="fitting-conditions" open>
+            <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
+            <div class="fitting-conditions-body">
+              <label class="fitting-condition">
+                <span>{{ i18n.t('fitting.conditions.damage') }}</span>
+                <n-select :value="damagePreset" :options="damagePresetOptions" size="small" @update:value="setDamagePreset" />
+              </label>
+
+              <div class="fitting-damage-sliders">
+                <label v-for="type in ['em', 'thermal', 'kinetic', 'explosive']" :key="type">
+                  <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
+                  <n-slider
+                    :value="Math.round((damage[type] ?? 0) * 1000)"
+                    :min="0"
+                    :max="1000"
+                    :step="10"
+                    @update:value="(value: number) => setDamageShare(type, value / 10)"
+                  />
+                </label>
+              </div>
+
+              <label class="fitting-condition">
+                <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
+                <n-switch v-model:value="reactiveAdapt" size="small" />
+              </label>
+
+              <label class="fitting-condition">
+                <span>{{ i18n.t('fitting.conditions.security') }}</span>
+                <n-select :value="security" :options="securityOptions" size="small" @update:value="(value: SecurityLevel) => (security = value)" />
+              </label>
+
+              <label class="fitting-condition fitting-condition-wide">
+                <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
+                <n-input v-model:value="sideEffectText" size="small" placeholder="2735, 2745" />
+                <small class="fitting-condition-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
+              </label>
+
+              <div v-if="droneItems.length > 0" class="fitting-condition fitting-condition-wide">
+                <span>{{ i18n.t('fitting.conditions.drones') }}</span>
+                <div v-for="drone in droneItems" :key="drone.typeID" class="fitting-drone-row">
+                  <span class="fitting-skill-name">{{ drone.name }}</span>
+                  <n-input-number
+                    :value="activeDrones[drone.typeID ?? 0] ?? 0"
+                    :min="0"
+                    :max="drone.count"
+                    size="tiny"
+                    @update:value="(value: number | null) => setDroneActive(drone.typeID ?? 0, value ?? 0)"
+                  />
+                </div>
+              </div>
+            </div>
+          </details>
+        </details>
+      </main>
+
+      <aside class="eve-pane eve-right">
+        <GameStatsPanel v-if="engineStats" :stats="engineStats" />
+        <div v-else class="eve-empty eve-right-empty">{{ i18n.t('fitting.baseOnly') }}</div>
+      </aside>
     </div>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -216,16 +222,16 @@ import {
   getType,
   getTypeDogma,
   pickLocale,
-  type SdeTypeDogma,
 } from '@/api/sde';
 import { parseEft, type EftFit } from '@/tools/fitting/eft';
 import type { FitStats, EsfConditions } from '@/tools/fitting/engine/esf';
 import { getEngineClient } from '@/tools/fitting/engine/client';
 import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
 import type { FitItem, Slot } from '@eveshipfit/dogma-engine';
-import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
+import { moduleSlotKind } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
-import StatsPanel from '@/components/Fitting/StatsPanel.vue';
+import TypeRender from '@/components/Type/TypeRender.vue';
+import GameStatsPanel from '@/components/Fitting/GameStatsPanel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 
@@ -250,7 +256,6 @@ const loading = ref(false);
 const error = ref<string>();
 const fit = ref<EftFit>();
 const shipTypeID = ref<number>();
-const shipDogma = ref<SdeTypeDogma>();
 const groups = ref<Map<SlotGroupKey, DisplayItem[]>>(new Map());
 const droneItems = ref<DisplayItem[]>([]);
 const implantItems = ref<DisplayItem[]>([]);
@@ -473,27 +478,80 @@ const otherGroups = computed(() => [
   { key: 'cargo', title: i18n.t('fitting.cargo'), items: cargoItems.value },
 ]);
 
-const baseStats = computed(() => {
-  if (!shipDogma.value) {
-    return [];
-  }
-  const attr = (id: number) => {
-    const entry = shipDogma.value?.dogmaAttributes.find((item) => item.attributeID === id);
-    return entry?.value ?? 0;
-  };
-  const slots = shipSlots(shipDogma.value);
-  const format = (value: number) => value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
+const itemFilter = ref('');
 
-  return [
-    { key: 'shield', label: i18n.t('fitting.stats.shield'), value: format(attr(263)) },
-    { key: 'armor', label: i18n.t('fitting.stats.armor'), value: format(attr(265)) },
-    { key: 'hull', label: i18n.t('fitting.stats.hull'), value: format(attr(9)) },
-    { key: 'speed', label: i18n.t('fitting.stats.speed'), value: `${format(attr(37))} m/s` },
-    { key: 'cpu', label: i18n.t('fitting.stats.cpu'), value: format(attr(48)) },
-    { key: 'power', label: i18n.t('fitting.stats.power'), value: format(attr(11)) },
-    { key: 'calibration', label: i18n.t('fitting.stats.calibration'), value: format(attr(1132)) },
-    { key: 'slots', label: i18n.t('fitting.stats.slots'), value: `${slots.high}/${slots.mid}/${slots.low}/${slots.rig}` },
-  ];
+const filteredSlotGroups = computed(() => {
+  const query = itemFilter.value.trim().toLowerCase();
+  return [...slotGroups.value, ...otherGroups.value]
+    .map((group) => ({
+      ...group,
+      items: query
+        ? group.items.filter((item) => item.name.toLowerCase().includes(query))
+        : group.items,
+    }))
+    .filter((group) => group.items.length > 0);
+});
+
+const filteredItemCount = computed(() =>
+  filteredSlotGroups.value.reduce((sum, group) => sum + group.items.length, 0),
+);
+
+const ringSlots = computed(() => {
+  const list = slotGroups.value
+    .flatMap((group) => group.items.map((item) => ({ ...item, kind: group.key })))
+    .slice(0, 14);
+  const count = Math.max(list.length, 10);
+
+  return list.map((item, index) => {
+    const angle = (index / count) * 360 - 90;
+    return {
+      ...item,
+      key: `ring-${item.key}`,
+      style: {
+        transform: `rotate(${angle}deg) translate(258px) rotate(${-angle}deg)`,
+      },
+    };
+  });
+});
+
+const resourceOver = computed(() => {
+  const stats = engineStats.value;
+  return {
+    cpu: Boolean(stats && stats.cpuUsed > stats.cpuOutput),
+    power: Boolean(stats && stats.powerUsed > stats.powerOutput),
+    calibration: Boolean(stats && stats.calibrationUsed > stats.calibration),
+  };
+});
+
+const warningCount = computed(
+  () => Number(resourceOver.value.cpu) + Number(resourceOver.value.power) + Number(resourceOver.value.calibration),
+);
+
+const formatMeter = (value: number): string =>
+  value.toLocaleString(lang.value, { maximumFractionDigits: 1 });
+
+const cpuText = computed(() => {
+  const stats = engineStats.value;
+  return stats ? `${formatMeter(stats.cpuUsed)} / ${formatMeter(stats.cpuOutput)}` : '—';
+});
+
+const powerText = computed(() => {
+  const stats = engineStats.value;
+  return stats ? `${formatMeter(stats.powerUsed)} / ${formatMeter(stats.powerOutput)}` : '—';
+});
+
+const calibrationText = computed(() => {
+  const stats = engineStats.value;
+  return stats
+    ? `${formatMeter(stats.calibrationUsed)} / ${formatMeter(stats.calibration)}`
+    : '—';
+});
+
+const droneText = computed(() => {
+  const stats = engineStats.value;
+  return stats
+    ? `${formatMeter(stats.drones.bandwidthUsed)} / ${formatMeter(stats.drones.bandwidth)} Mbit`
+    : '—';
 });
 
 const resolveTypeID = async (name: string, cache: Map<string, number | undefined>) => {
@@ -525,7 +583,7 @@ const parse = async () => {
 
     shipTypeID.value = await resolveTypeID(parsed.shipName, cache);
     if (shipTypeID.value) {
-      shipDogma.value = await getTypeDogma(shipTypeID.value);
+      // 基础属性由引擎计算，这里只保留类型 ID
     }
 
     const slotMap = new Map<SlotGroupKey, DisplayItem[]>();
@@ -693,36 +751,6 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
   return [...merged.values()];
 };
 
-const resourceRows = computed(() => {
-  const stats = engineStats.value;
-  if (!stats) {
-    return [];
-  }
-  const format = (value: number) =>
-    value.toLocaleString(lang.value, { maximumFractionDigits: 1 });
-
-  return [
-    {
-      key: 'cpu',
-      label: i18n.t('fitting.rows.cpu'),
-      value: `${format(stats.cpuUsed)} / ${format(stats.cpuOutput)}`,
-      over: stats.cpuUsed > stats.cpuOutput,
-    },
-    {
-      key: 'power',
-      label: i18n.t('fitting.rows.power'),
-      value: `${format(stats.powerUsed)} / ${format(stats.powerOutput)}`,
-      over: stats.powerUsed > stats.powerOutput,
-    },
-    {
-      key: 'calibration',
-      label: i18n.t('fitting.rows.calibration'),
-      value: `${format(stats.calibrationUsed)} / ${format(stats.calibration)}`,
-      over: stats.calibrationUsed > stats.calibration,
-    },
-  ];
-});
-
 const recalculateEngine = async () => {
   if (engineStatus.value !== 'ready' || !shipTypeID.value || !fit.value) {
     return;
@@ -790,7 +818,7 @@ watch(
   { deep: true },
 );
 
-const displayStats = computed(() => (engineStats.value ? resourceRows.value : baseStats.value));
+
 
 const importEsiSkills = async () => {
   if (!esiSkillToken.value.trim() || !esiSkillCharacterID.value) {
