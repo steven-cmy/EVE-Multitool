@@ -4,6 +4,12 @@
   "types": {
     "market": "市场",
     "category": "分类",
+    "showUnpublished": "显示未发布",
+    "loadFailed": "加载失败",
+    "notFound": {
+      "title": "未找到",
+      "description": "EVE 静态数据中没有这个条目。"
+    },
     "attributes": {
       "description": "描述"
     }

@@ -4,6 +4,12 @@
   "types": {
     "market": "Market",
     "category": "Category",
+    "showUnpublished": "Show unpublished",
+    "loadFailed": "Failed to load",
+    "notFound": {
+      "title": "Not found",
+      "description": "This item does not exist in the EVE static data export."
+    },
     "attributes": {
       "description": "Description"
     }
