@@ -5,8 +5,7 @@ import {
   MarketApi,
 } from 'eve-esi-client-ts';
 import { axiosInstance } from '../esi';
-import Dexie from 'dexie';
-import type { EntityTable } from 'dexie';
+import { db, type ESIMarketStatRow, type ESIMarketStatsRow } from '../db';
 
 const marketApi = new MarketApi(new Configuration(), undefined, axiosInstance);
 const xCompatibilityDate = GetMarketsRegionIdOrdersXCompatibilityDateEnum._20260721;
@@ -19,32 +18,10 @@ export enum OrderType {
   Sell = 'sell',
 }
 
-export interface ESIMarketStats {
-  weightedAverage: number;
-  max: number;
-  min: number;
-  stddev: number;
-  median: number;
-  volume: number;
-  orderCount: number;
-  percentile: number;
-}
+export type ESIMarketStats = ESIMarketStatsRow;
+export type ESIMarketStat = ESIMarketStatRow;
 
-export interface ESIMarketStat {
-  typeId: number;
-  buy: ESIMarketStats;
-  sell: ESIMarketStats;
-  expires: number;
-  pages?: number;
-}
-
-const db = new Dexie('EVEMultitool') as Dexie & {
-  ESIMarket: EntityTable<ESIMarketStat, 'typeId'>;
-};
-db.version(1).stores({
-  ESIMarket: 'typeId',
-});
-const cache = db.table('ESIMarket');
+const cache = db.ESIMarket;
 
 interface ESIMarketOrder {
   duration: number;
@@ -168,12 +145,14 @@ export async function updatePrice(
   }
 }
 
+export type ESIMarketPrice = ESIMarketStat | ESIMarketStats;
+
 export async function getPrice(
   regionId: number,
   typeId: number,
   orderType: OrderType | string = OrderType.All,
   lang?: string,
-): Promise<ESIMarketStat | undefined> {
+): Promise<ESIMarketPrice | undefined> {
   updatePrice(regionId, orderType as OrderType, 1, typeId, lang).catch((error) => {
     console.error('updatePrice failed', error);
   });
