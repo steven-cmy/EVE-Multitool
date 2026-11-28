@@ -1,0 +1,70 @@
+{
+  "id": "04-loki-command",
+  "ship": {
+    "name": "Loki",
+    "typeID": 29990
+  },
+  "source": {
+    "tool": "pyfa desktop",
+    "pyfaVersion": "v2.70.1",
+    "providedBy": "Steven",
+    "date": "2026-11-28"
+  },
+  "files": [
+    "fit.eft",
+    "efs.json"
+  ],
+  "skills": {
+    "preset": "all5",
+    "levels": {}
+  },
+  "conditions": {
+    "damagePattern": {
+      "em": 0.6,
+      "thermal": 0.4,
+      "kinetic": 0,
+      "explosive": 0,
+      "confirmed": false
+    },
+    "moduleStates": null,
+    "activeDrones": [
+      {
+        "typeID": 92039,
+        "count": 2,
+        "note": "fit.eft 里有两组 Inshore EC-300-I（x8 和 x2），放出的是 x2 那组"
+      }
+    ],
+    "boosterSideEffects": [
+      2735,
+      2745
+    ],
+    "reactiveArmorHardenerSimulated": null,
+    "confirmed": "Strong Exile 副作用 2735、2745 打开，2 架 Inshore EC-300-I 放出（Steven 2026-11-28 确认）"
+  },
+  "covers": [
+    "T3 子系统（槽位、硬点来自子系统）",
+    "指挥脉冲对自己生效 + 指挥链接植入体",
+    "隐形装置、扫描器发射器",
+    "空高槽",
+    "反应式装甲硬化器",
+    "无人机 DPS"
+  ],
+  "notes": [
+    "用 dogma-engine 反推：打开 Strong Exile 的 boosterArmorHpPenalty(2735) 和 boosterCapacitorCapacityPenalty(2745) 后，37 个字段和 EFS 全部一致（装甲 HP 3271.953125、电容 5350.40625）；不打开时装甲 4221.875、电容 6903.75。（已确认）",
+    "以上条件是用引擎反推的，Steven 2026-11-28 已确认。",
+    "2026-11-28 fit.eft 换成 Steven 发来的 pyfa 原文（无突变装备）；dogma-engine 和 EFS 的 40 个字段全部一致。"
+  ],
+  "status": "ready",
+  "openQuestions": [],
+  "engineReference": {
+    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 15.2.0 + @eveshipfit/sde 14.3754864.0 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
+    "engine": "15.2.0",
+    "sde": "14.3754864.0",
+    "values": {
+      "capacitorStablePercentage": 63.43062281637726,
+      "capacitorDepletesIn": -1.0,
+      "armorEffectiveRepairRate": 16160.502444145795
+    },
+    "pyfaForReference": null
+  }
+}

@@ -1,0 +1,66 @@
+[Vargur, RDF]
+
+Corpus X-Type Large Armor Repairer [1]
+Core X-Type Thermal Armor Hardener
+Reactive Armor Hardener
+Core X-Type EM Armor Hardener
+Core X-Type Thermal Armor Hardener
+Centus X-Type Large Armor Repairer [2]
+
+Thukker Large Cap Battery [3]
+Republic Fleet Large Cap Battery [4]
+Republic Fleet Large Cap Battery [5]
+Imperial Navy Cap Recharger
+Imperial Navy Cap Recharger
+Imperial Navy Cap Recharger
+
+800mm Repeating Cannon II
+Auto Targeting System II
+800mm Repeating Cannon II
+Bastion Module I
+800mm Repeating Cannon II
+Auto Targeting System II
+800mm Repeating Cannon II
+
+Large Nanobot Accelerator II
+Large Nanobot Accelerator II
+
+
+Acolyte II x5
+Vespa EC-600 x5
+
+
+High-grade Asklepian Alpha
+High-grade Asklepian Beta
+High-grade Asklepian Gamma
+High-grade Asklepian Delta
+High-grade Asklepian Epsilon
+High-grade Asklepian Omega
+Zainou 'Gypsy' Signature Analysis SA-705
+Inherent Implants 'Squire' Capacitor Management EM-806
+Inherent Implants 'Noble' Repair Proficiency RP-906
+Imperial Navy Modified 'Noble' Implant
+
+Strong Exile Booster
+Agency 'Hardshell' TB9 Dose IV
+
+
+Republic Fleet EMP L x30480
+Sisters Core Scanner Probe x8
+
+
+[1] Corpus X-Type Large Armor Repairer
+  Unstable Large Armor Repairer Mutaplasmid
+  armorDamageAmount 1646.644, capacitorNeed 415.44, cpu 58.9214, duration 16185.0, power 2786.868
+[2] Centus X-Type Large Armor Repairer
+  Unstable Large Armor Repairer Mutaplasmid
+  armorDamageAmount 1579.99, capacitorNeed 406.44, cpu 62.9464, duration 15468.0, power 2880.36
+[3] Thukker Large Cap Battery
+  Glorified Unstable Large Cap Battery Mutaplasmid
+  capacitorBonus 2256.228, cpu 55.9272, energyWarfareResistanceBonus -28.2156, power 388.752
+[4] Republic Fleet Large Cap Battery
+  Gravid Large Cap Battery Mutaplasmid
+  capacitorBonus 2119.026, cpu 36.376, energyWarfareResistanceBonus -30.9015, power 409.664
+[5] Republic Fleet Large Cap Battery
+  Gravid Large Cap Battery Mutaplasmid
+  capacitorBonus 2109.744, cpu 43.81, energyWarfareResistanceBonus -31.2498, power 371.504

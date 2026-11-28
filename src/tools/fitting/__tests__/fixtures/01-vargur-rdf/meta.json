@@ -1,0 +1,74 @@
+{
+  "id": "01-vargur-rdf",
+  "ship": {
+    "name": "Vargur",
+    "typeID": 28665
+  },
+  "source": {
+    "tool": "pyfa desktop",
+    "pyfaVersion": "v2.70.1",
+    "providedBy": "Steven",
+    "date": "2026-11-28"
+  },
+  "files": [
+    "fit.eft",
+    "efs.json",
+    "stats.txt",
+    "esi.json",
+    "dna.txt"
+  ],
+  "skills": {
+    "preset": "all5",
+    "levels": {}
+  },
+  "conditions": {
+    "damagePattern": {
+      "em": 0.6,
+      "thermal": 0.4,
+      "kinetic": 0,
+      "explosive": 0,
+      "confirmed": false
+    },
+    "moduleStates": null,
+    "activeDrones": [],
+    "boosterSideEffects": [],
+    "reactiveArmorHardenerSimulated": null
+  },
+  "covers": [
+    "突变装备（EFT [n] 突变块）",
+    "反应式装甲硬化器",
+    "堡垒模块",
+    "装甲维修",
+    "植入体整套",
+    "增效剂",
+    "炮台没装弹药 → 武器 DPS 为 0"
+  ],
+  "notes": [
+    "EFS 和 stats.txt 已逐项核对一致，是同一个状态。",
+    "EFS 里突变装备显示为结果物品（47777 Large Abyssal Armor Repairer、48439 Large Abyssal Cap Battery），没有原始名称和突变后属性；突变值只能从 EFT 的 [n] 块读。EFS repairs[] 里两台维修器的数值是加成后的，比值和 [1]/[2] 一致（倍率 3.3547，循环时间 ×0.384，电容 ×0.8）。",
+    "EFS 没有列出 Acolyte II / Vespa EC-600，droneDPS 为 0：说明当时没有放出无人机。",
+    "cargoItemIDs 21894 = Republic Fleet EMP L、30488 = Sisters Core Scanner Probe，和 EFT 货柜一致（EFS 不带数量）。",
+    "esi.json 是 pyfa 的『ESI』导出：flag 是数字（旧的库存位置编号），而现在 ESI 接口要求字符串（HiSlot0 等）。导入两种都要认，保存回游戏时必须用字符串。",
+    "esi.json 和 dna.txt 的物品 ID、数量与 efs.json 的 modTypeIDs 逐个对上；另外两者都带了无人机舱 Acolyte II ×5（2205）、Vespa EC-600 ×5（23705）和货柜数量（30480、8）。",
+    "ESI 和 DNA 都不带植入体、增效剂和突变属性；突变装备只剩结果物品 ID（47777、48439）。",
+    "dna.txt 是带 HTML 转义的聊天链接（&lt; &gt;），导入时要先按 EVE HTML 规则解码四种实体。DNA 里同类物品合并成『ID;数量』，顺序是 低槽 → 中槽 → 高槽 → 改装件 → 无人机 → 货柜弹药，以两个冒号结尾。",
+    "dogma-engine 实测：37 个 EFS 字段全部一致（反应式硬化器按伤害类型调整）。电容稳定（引擎 455 秒耗尽，pyfa 稳定 63%）和装甲维修 EHP/s（引擎 46,401，pyfa 16.3k）不一致，等 Steven 决定以谁为准。",
+    "2026-11-28 复核：dogma-engine 和 EFS 的 40 个字段全部一致。"
+  ],
+  "status": "ready",
+  "openQuestions": [],
+  "engineReference": {
+    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 15.2.0 + @eveshipfit/sde 14.3754864.0 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
+    "engine": "15.2.0",
+    "sde": "14.3754864.0",
+    "values": {
+      "capacitorStablePercentage": 0.0,
+      "capacitorDepletesIn": 455.0,
+      "armorEffectiveRepairRate": 46401.12011608001
+    },
+    "pyfaForReference": {
+      "capacitor": "Stable at 63%",
+      "repair": "Self armor repair: 16.3k EHP/s"
+    }
+  }
+}

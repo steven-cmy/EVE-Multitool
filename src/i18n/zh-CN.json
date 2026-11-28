@@ -108,6 +108,10 @@
         "title": "工业",
         "desc": "按蓝图计算制造任务的材料、时间、任务费与利润。"
       },
+      "fitting": {
+        "title": "装配",
+        "desc": "粘贴 EFT 装配，查看槽位、无人机与植入体（只读）。"
+      },
       "rdf": {
         "title": "猖獗无人机",
         "desc": "据点收益、EHP 与每小时 ISK 估算。"
@@ -225,6 +229,41 @@
     "profit": "利润",
     "materialCost": "材料成本",
     "materials": "材料"
+  },
+  "fitting": {
+    "title": "装配",
+    "kicker": "装配",
+    "subtitle": "粘贴 EFT 装配，查看舰船、槽位、无人机与植入体。加成暂未计算。",
+    "placeholder": "[Rifter, 我的装配]\\n\\n200mm 自动加农炮 II, EMP S\\n...",
+    "parse": "解析",
+    "loading": "正在解析…",
+    "parseFailed": "无法解析该装配",
+    "retry": "重试",
+    "baseOnly": "舰船基础属性——尚未应用技能与装备加成",
+    "emptySlot": "该分组没有物品",
+    "mutated": "突变",
+    "drones": "无人机",
+    "implants": "植入体",
+    "boosters": "增效剂",
+    "cargo": "货柜",
+    "slots": {
+      "high": "高槽",
+      "mid": "中槽",
+      "low": "低槽",
+      "rig": "改装件",
+      "subsystem": "子系统",
+      "unknown": "未知槽位"
+    },
+    "stats": {
+      "shield": "护盾值",
+      "armor": "装甲值",
+      "hull": "结构值",
+      "speed": "最大速度",
+      "cpu": "CPU 输出",
+      "power": "能量栅格输出",
+      "calibration": "校准值",
+      "slots": "槽位 高/中/低/改"
+    }
   },
   "epoch": {
     "title": "时间",

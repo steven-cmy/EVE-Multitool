@@ -8,6 +8,7 @@ import market from '@/router/market';
 import reprocess from '@/router/reprocess';
 import appraisal from '@/router/appraisal';
 import industry from '@/router/industry';
+import fitting from '@/router/fitting';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -31,6 +32,7 @@ const router = createRouter({
     ...reprocess,
     ...appraisal,
     ...industry,
+    ...fitting,
     // 兜底 404：history 模式下刷新未知路径不能白屏
     // https://router.vuejs.org/guide/essentials/history-mode
     {

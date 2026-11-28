@@ -1,0 +1,64 @@
+{
+  "id": "02-hawk-missile",
+  "ship": {
+    "name": "Hawk",
+    "typeID": 11379
+  },
+  "source": {
+    "tool": "pyfa desktop",
+    "pyfaVersion": "v2.70.1",
+    "providedBy": "Steven",
+    "date": "2026-11-28"
+  },
+  "files": [
+    "fit.eft",
+    "efs.json",
+    "stats.txt"
+  ],
+  "skills": {
+    "preset": "all5",
+    "levels": {}
+  },
+  "conditions": {
+    "damagePattern": {
+      "em": 0.25,
+      "thermal": 0.25,
+      "kinetic": 0.25,
+      "explosive": 0.25,
+      "confirmed": true
+    },
+    "moduleStates": null,
+    "activeDrones": null,
+    "boosterSideEffects": [],
+    "reactiveArmorHardenerSimulated": null
+  },
+  "covers": [
+    "导弹 DPS / Volley",
+    "护盾维修",
+    "加力燃烧器",
+    "电容注入器 + 弹药",
+    "EFT『装备, 弹药』行",
+    "[Empty High slot]",
+    "中文装配名"
+  ],
+  "notes": [
+    "dogma-engine 实测：属性面板里 DPS、Volley、EHP、抗性、速度、信号、电容量、锁定、扫描分辨率、传感器全部一致；电容稳定（引擎 100%，pyfa 50%）和护盾维修（引擎 120，pyfa 60）不一致。",
+    "2026-11-28 收到 EFS；dogma-engine 和 EFS 的 40 个字段全部一致。伤害类型是 Uniform。"
+  ],
+  "status": "ready",
+  "openQuestions": [],
+  "engineReference": {
+    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 15.2.0 + @eveshipfit/sde 14.3754864.0 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
+    "engine": "15.2.0",
+    "sde": "14.3754864.0",
+    "values": {
+      "capacitorStablePercentage": 100.0,
+      "capacitorDepletesIn": -1.0,
+      "shieldEffectiveRepairRate": 119.999998916266
+    },
+    "pyfaForReference": {
+      "capacitor": "Stable at 50%",
+      "repair": "Self shield repair: 60 EHP/s"
+    }
+  }
+}

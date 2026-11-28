@@ -19,11 +19,12 @@ const cards = [
   { name: 'reprocess', title: 'home.cards.reprocess.title', desc: 'home.cards.reprocess.desc' },
   { name: 'appraisal', title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },
   { name: 'industry', title: 'home.cards.industry.title', desc: 'home.cards.industry.desc' },
+  { name: 'fitting', title: 'home.cards.fitting.title', desc: 'home.cards.fitting.desc' },
   { name: 'rdf', title: 'home.cards.rdf.title', desc: 'home.cards.rdf.desc' },
 ] as const;
 
 const stats = [
-  { value: '07', key: 'home.stats.tools' },
+  { value: '08', key: 'home.stats.tools' },
   { value: '02', key: 'home.stats.locales' },
   { value: COMPAT_DATE, key: 'home.stats.esi' },
 ] as const;
