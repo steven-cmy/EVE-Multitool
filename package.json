@@ -14,9 +14,15 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "sde:index": "node scripts/build-sde-index.mjs",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "esf:data": "node scripts/copy-esf-data.mjs",
+    "predev": "node scripts/copy-esf-data.mjs",
+    "prebuild": "node scripts/copy-esf-data.mjs",
+    "prebuild-only": "node scripts/copy-esf-data.mjs"
   },
   "dependencies": {
+    "@eveshipfit/dogma-engine": "15.2.0",
+    "@eveshipfit/sde": "14.3754864.0",
     "axios": "^1.19.0",
     "chart.js": "4.6.1",
     "dexie": "^4.4.4",

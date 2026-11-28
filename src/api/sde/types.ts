@@ -187,6 +187,15 @@ export interface SdeSystemSearchIndex {
   systems: SdeSystemSearchRow[];
 }
 
+/** [typeID, categoryID, groupID, metaGroupID, marketGroupID] */
+export type SdeFittingRow = [number, number, number, number, number];
+
+export interface SdeFittingIndex {
+  release: string;
+  generatedAt: string;
+  types: SdeFittingRow[];
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
