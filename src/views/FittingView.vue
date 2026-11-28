@@ -152,9 +152,11 @@
         <div class="fitting-stats">
           <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
             <span>{{ stat.label }}</span>
-            <b class="num">{{ stat.value }}</b>
+            <b class="num" :class="{ 'is-over': 'over' in stat && stat.over }">{{ stat.value }}</b>
           </div>
         </div>
+
+        <StatsPanel v-if="engineStats" :stats="engineStats" />
 
         <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
           <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
@@ -209,6 +211,7 @@ import {
 import type { Fit as EsfFit, FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
+import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 
@@ -672,38 +675,32 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
   return [...merged.values()];
 };
 
-const engineRows = computed(() => {
+const resourceRows = computed(() => {
   const stats = engineStats.value;
   if (!stats) {
     return [];
   }
-  const format = (value: number, digits = 1) =>
-    value.toLocaleString(lang.value, { maximumFractionDigits: digits });
-  const isStable = stats.capacitor.stable > 99.9;
+  const format = (value: number) =>
+    value.toLocaleString(lang.value, { maximumFractionDigits: 1 });
 
   return [
-    { key: 'cpu', label: i18n.t('fitting.rows.cpu'), value: `${format(stats.cpuUsed)} / ${format(stats.cpuOutput)}` },
-    { key: 'power', label: i18n.t('fitting.rows.power'), value: `${format(stats.powerUsed)} / ${format(stats.powerOutput)}` },
-    { key: 'calibration', label: i18n.t('fitting.rows.calibration'), value: `${format(stats.calibrationUsed)} / ${format(stats.calibration)}` },
-    { key: 'shield', label: i18n.t('fitting.stats.shield'), value: format(stats.shieldHp) },
-    { key: 'armor', label: i18n.t('fitting.stats.armor'), value: format(stats.armorHp) },
-    { key: 'hull', label: i18n.t('fitting.stats.hull'), value: format(stats.hullHp) },
-    { key: 'ehp', label: i18n.t('fitting.rows.ehp'), value: format(stats.ehp.total) },
-    { key: 'speed', label: i18n.t('fitting.stats.speed'), value: `${format(stats.maxSpeed)} m/s` },
-    { key: 'align', label: i18n.t('fitting.rows.align'), value: `${format(stats.alignTime, 2)} s` },
-    { key: 'signature', label: i18n.t('fitting.rows.signature'), value: `${format(stats.signatureRadius)} m` },
-    { key: 'lockRange', label: i18n.t('fitting.rows.lockRange'), value: `${format(stats.maxTargetRange / 1000)} km` },
-    { key: 'scanRes', label: i18n.t('fitting.rows.scanRes'), value: `${format(stats.scanResolution, 2)} mm` },
-    { key: 'sensor', label: i18n.t('fitting.rows.sensor'), value: format(stats.scanStrength, 2) },
-    { key: 'maxTargets', label: i18n.t('fitting.rows.maxTargets'), value: format(stats.maxTargets, 0) },
-    { key: 'weaponDps', label: i18n.t('fitting.rows.weaponDps'), value: format(stats.weaponDps, 2) },
-    { key: 'droneDps', label: i18n.t('fitting.rows.droneDps'), value: format(stats.droneDps, 2) },
     {
-      key: 'capacitor',
-      label: i18n.t('fitting.rows.capacitor'),
-      value: isStable
-        ? i18n.t('fitting.rows.capStable', { percent: format(stats.capacitor.stable, 1) })
-        : i18n.t('fitting.rows.capDepletes', { seconds: format(stats.capacitor.depletesIn, 0) }),
+      key: 'cpu',
+      label: i18n.t('fitting.rows.cpu'),
+      value: `${format(stats.cpuUsed)} / ${format(stats.cpuOutput)}`,
+      over: stats.cpuUsed > stats.cpuOutput,
+    },
+    {
+      key: 'power',
+      label: i18n.t('fitting.rows.power'),
+      value: `${format(stats.powerUsed)} / ${format(stats.powerOutput)}`,
+      over: stats.powerUsed > stats.powerOutput,
+    },
+    {
+      key: 'calibration',
+      label: i18n.t('fitting.rows.calibration'),
+      value: `${format(stats.calibrationUsed)} / ${format(stats.calibration)}`,
+      over: stats.calibrationUsed > stats.calibration,
     },
   ];
 });
@@ -783,7 +780,7 @@ watch(
   { deep: true },
 );
 
-const displayStats = computed(() => (engineStats.value ? engineRows.value : baseStats.value));
+const displayStats = computed(() => (engineStats.value ? resourceRows.value : baseStats.value));
 
 onMounted(() => {
   restoreConditions();
@@ -848,6 +845,10 @@ onMounted(() => {
 .fitting-stat b {
   color: var(--text);
   font-size: var(--t-md);
+}
+
+.fitting-stat b.is-over {
+  color: var(--danger, #d76a6a);
 }
 
 .fitting-group h3 {

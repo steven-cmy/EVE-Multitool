@@ -279,6 +279,7 @@ export interface FitStats {
     recharge: number;
     stable: number;
     depletesIn: number;
+    delta: number;
   };
   cpuOutput: number;
   powerOutput: number;
@@ -292,6 +293,8 @@ export interface FitStats {
     hullEffectiveRepairRate: number;
   };
   slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number };
+  navigation: { warpSpeed: number };
+  drones: { bandwidth: number; bandwidthUsed: number; bayCapacity: number; active: number };
   weaponDps: number;
   weaponVolley: number;
   droneDps: number;
@@ -355,6 +358,16 @@ export function readStats(calculation: Calculation): FitStats {
       recharge: derived('capacitorPeakRecharge'),
       stable: derived('capacitorStablePercentage'),
       depletesIn: derived('capacitorDepletesIn'),
+      delta: derived('capacitorPeakDelta'),
+    },
+    navigation: {
+      warpSpeed: attr(ATTRIBUTES.warpSpeedMultiplier),
+    },
+    drones: {
+      bandwidth: attr(ATTRIBUTES.droneBandwidth),
+      bandwidthUsed: attr(ATTRIBUTES.droneBandwidthUsed),
+      bayCapacity: attr(ATTRIBUTES.droneBayCapacity),
+      active: derived('droneActive'),
     },
     cpuOutput: attr(ATTRIBUTES.cpuOutput),
     powerOutput: attr(ATTRIBUTES.powerOutput),

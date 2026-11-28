@@ -125,4 +125,8 @@ export const ATTRIBUTES = {
   cpuUsed: 50,
   powerUsed: 30,
   calibrationUsed: 1153,
+  warpSpeedMultiplier: 600,
+  droneBandwidth: 1271,
+  droneBandwidthUsed: 1273,
+  droneBayCapacity: 283,
 } as const;
