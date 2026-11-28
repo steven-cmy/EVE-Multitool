@@ -57,6 +57,16 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 npm install
 ```
 
+### Generate the SDE index
+
+Item browsing and the gas harvesting page read `public/sde/index.json`, which is generated
+from the EVE SDE at build time (it is not committed). Run this once before the first build
+or dev session, and re-run it when the SDE is updated:
+
+```sh
+npm run sde:index
+```
+
 ### Start development server
 
 ```sh

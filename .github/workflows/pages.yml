@@ -4,6 +4,9 @@ name: Deploy static content to Pages
 on:
   push:
     branches: [master]
+  # SDE 一般 11:00 UTC 左右发布，12:30 UTC 重新生成索引并部署
+  schedule:
+    - cron: '30 12 * * *'
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
@@ -31,6 +34,8 @@ jobs:
           node-version: lts/*
       - name: Install dependencies
         run: npm ci
+      - name: Build SDE index
+        run: npm run sde:index
       - name: Build the project
         run: npm run build -- -- --base=/${{ github.event.repository.name }}/
       - name: Setup Pages
