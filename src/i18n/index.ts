@@ -13,7 +13,7 @@ const localeFiles: Record<string, { default: LocaleMessages<VueMessageType> }> =
 const short = (locale: string) => locale.split('-')[0];
 
 // Process the imported files
-Object.entries(localeFiles).forEach(async ([key, value]) => {
+Object.entries(localeFiles).forEach(([key, value]) => {
   // Extract language code from file path
   // '../locales/en.json' -> 'en'
   const lang = key.replace('./', '').replace('.json', '');

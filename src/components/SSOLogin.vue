@@ -37,7 +37,7 @@ const loginUrl = computed(() => ({
   name: 'sso-login',
   query: {
     scope: props.scope,
-    redirect: props.redirect ?? route.fullPath,
+    redirect: props.redirect || route.fullPath,
   },
 }));
 </script>

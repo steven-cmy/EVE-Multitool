@@ -58,22 +58,36 @@ const parseAggregates = (
     return result;
   }, {});
 
+/** Fuzzwork 只认 region / system / station，regionlimit 会被服务器忽略 */
+export interface AggregateScope {
+  region?: number;
+  system?: number;
+  station?: number;
+}
+
 export const aggregates = async (
   typeIds: number[],
-  regionLimit?: number,
+  scope: AggregateScope = {},
 ): Promise<Record<string, FuzzworkMarketAggregates>> => {
   if (typeIds.length === 0) {
     throw new Error('At least one typeId is required to fetch aggregates.');
   }
 
-  const query = `${
-    regionLimit !== undefined ? `regionlimit=${regionLimit}` : ''
-  }&types=${typeIds.join(',')}`;
+  const params: Record<string, string | number> = { types: typeIds.join(',') };
+  if (scope.region !== undefined) {
+    params.region = scope.region;
+  }
+  if (scope.system !== undefined) {
+    params.system = scope.system;
+  }
+  if (scope.station !== undefined) {
+    params.station = scope.station;
+  }
 
   try {
-    const response = await axiosInstance.get<RawFuzzworkMarketAggregatesResponse>(
-      `${endpoint}?${query}`,
-    );
+    const response = await axiosInstance.get<RawFuzzworkMarketAggregatesResponse>(endpoint, {
+      params,
+    });
 
     return parseAggregates(response.data);
   } catch (error) {
@@ -84,8 +98,8 @@ export const aggregates = async (
 
 export const aggregate = async (
   typeId: number,
-  regionLimit?: number,
+  scope: AggregateScope = {},
 ): Promise<FuzzworkMarketAggregates | undefined> => {
-  const response = await aggregates([typeId], regionLimit);
+  const response = await aggregates([typeId], scope);
   return response[String(typeId)];
 };

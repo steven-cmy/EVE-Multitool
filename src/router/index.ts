@@ -23,6 +23,13 @@ const router = createRouter({
     ...epoch,
     ...harvest,
     ...rdf,
+    // 兜底 404：history 模式下刷新未知路径不能白屏
+    // https://router.vuejs.org/guide/essentials/history-mode
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('../views/NotFoundView.vue'),
+    },
   ],
 });
 
