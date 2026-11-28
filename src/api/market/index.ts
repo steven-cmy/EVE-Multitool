@@ -148,7 +148,14 @@ export const clearMarketStatsCache = (): void => {
   inflight.clear();
 };
 
-export type { HistoryEntry, MarketDataSource, MarketLocation, MarketStats, ReferencePrice };
+export type {
+  HistoryEntry,
+  MarketDataSource,
+  MarketLocation,
+  MarketSideStats,
+  MarketStats,
+  ReferencePrice,
+} from './source';
 
 /** 历史走势（F3 实装；现在会抛错） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>

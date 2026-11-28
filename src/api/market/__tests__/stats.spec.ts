@@ -90,8 +90,7 @@ describe('esiMarketSource（F2 阶段）', () => {
     });
   });
 
-  it('历史与参考价在 F2 阶段尚未实现，会抛错', async () => {
-    await expect(esiMarketSource.getHistory(10000002, 34)).rejects.toThrow('not implemented');
+  it('参考价在 F2 阶段尚未实现，会抛错', async () => {
     await expect(esiMarketSource.getReferencePrices()).rejects.toThrow('not implemented');
   });
 

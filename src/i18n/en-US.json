@@ -6,10 +6,27 @@
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf."
   },
   "market": {
-    "mode": {
-      "hub": "Trade hub",
-      "region": "Region"
-    }
+    "kicker": "Market",
+    "title": "Market",
+    "hub": "Trade hub",
+    "region": "Region",
+    "sell": "Sell orders",
+    "buy": "Buy orders",
+    "best": "Best price",
+    "percentile": "5% percentile",
+    "weightedAverage": "Weighted average",
+    "volume": "Volume",
+    "orders": "Orders",
+    "history": "Price history",
+    "average": "Average",
+    "lowest": "Lowest",
+    "highest": "Highest",
+    "range30": "30 days",
+    "range90": "90 days",
+    "rangeAll": "All",
+    "noHistory": "No price history for this item.",
+    "scopeHub": "Order stats: selected station. History: whole region.",
+    "scopeRegion": "Order stats and history: whole region."
   },
   "search": {
     "placeholder": "Search items…",

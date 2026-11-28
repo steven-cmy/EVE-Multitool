@@ -1,11 +1,11 @@
-<template>
+﻿<template>
   <div class="market-location">
     <n-radio-group :value="marketStore.mode" size="small" @update:value="onMode">
       <n-radio-button value="hub">
-        {{ i18n.t('market.mode.hub') }}
+        {{ i18n.t('market.hub') }}
       </n-radio-button>
       <n-radio-button value="region">
-        {{ i18n.t('market.mode.region') }}
+        {{ i18n.t('market.region') }}
       </n-radio-button>
     </n-radio-group>
 
@@ -60,7 +60,7 @@ const hubOptions = computed(() =>
   TRADE_HUBS.map((hub) => {
     const system = hubSystemName(hub);
     const region = regionName(hub.regionId);
-    return { value: hub.key, label: region ? `${system} · ${region}` : system };
+    return { value: hub.key, label: region ? `${system} 路 ${region}` : system };
   }),
 );
 

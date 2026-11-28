@@ -6,10 +6,27 @@
     "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。"
   },
   "market": {
-    "mode": {
-      "hub": "交易中心",
-      "region": "整个星域"
-    }
+    "kicker": "市场",
+    "title": "市场价格",
+    "hub": "交易中心",
+    "region": "整个星域",
+    "sell": "卖单",
+    "buy": "买单",
+    "best": "最优价",
+    "percentile": "5% 价格",
+    "weightedAverage": "加权平均",
+    "volume": "挂单量",
+    "orders": "订单数",
+    "history": "价格走势",
+    "average": "均价",
+    "lowest": "最低",
+    "highest": "最高",
+    "range30": "30 天",
+    "range90": "90 天",
+    "rangeAll": "全部",
+    "noHistory": "该物品没有历史价格。",
+    "scopeHub": "订单统计：所选空间站；历史走势：整个星域。",
+    "scopeRegion": "订单统计与历史走势：整个星域。"
   },
   "search": {
     "placeholder": "搜索物品…",

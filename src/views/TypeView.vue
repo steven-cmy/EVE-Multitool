@@ -5,6 +5,7 @@ import MarketGroups from '@/components/Type/MarketGroups.vue';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
+import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 const props = defineProps({
@@ -88,6 +89,8 @@ watch(() => props.typeid, load, { immediate: true });
         <TypeAttributes :type="type" />
       </div>
     </section>
+
+    <TypeMarketPanel :type="type" />
   </template>
 </template>
 
