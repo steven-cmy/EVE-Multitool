@@ -1,0 +1,67 @@
+{
+  "id": "01-drekavac-npc-jita",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-11-28",
+    "screenshots": [
+      "01-drekavac-npc-jita.png"
+    ],
+    "providedBy": "Steven"
+  },
+  "activity": "manufacturing",
+  "blueprintTypeID": 49715,
+  "productTypeID": 49711,
+  "runs": 1,
+  "me": 0,
+  "te": 0,
+  "facility": {
+    "name": "Jita IV - Moon 4 - Caldari Navy Assembly Plant",
+    "kind": "npc-station",
+    "structureTypeID": null,
+    "rigTypeIDs": [],
+    "solarSystemID": 30000142,
+    "taxPercent": 0.25
+  },
+  "skills": {
+    "known": false,
+    "note": "技能等级未知（Steven：等级不满）。时间类数值不作为硬性期望值，而是用 implied 字段反推技能/加成系数，测试只检查反推结果是否在合理范围内。"
+  },
+  "alpha": false,
+  "notes": [
+    "材料：截图显示的是缩写（3.08M 等），和 SDE 蓝图 49715 的 ME0 基础数量完全吻合（1 个流程、NPC 空间站不减材料），所以 materials 用 SDE 的精确值。",
+    "任务费：用 2026-11-28 的 ESI 数据，EIV（ME0 材料 × adjusted_price）= 58,251,120，吉他制造指数 0.1714：EIV × (0.1714 + SCC 4% + NPC 设施税 0.25%) = 12,459,915，和截图 12,459,708 相差 207 ISK（0.0017%）。差异来自 ESI 指数只给 4 位小数、以及 adjusted_price 随时间变化。公式成立；没有 Alpha 税。",
+    "Drekavac 是三神裔（Triglavian）T1 战列巡洋舰，不是 T2/T3；它的蓝图除了矿物还用三神裔材料和两种组件，适合测试多级制造树（I3）。",
+    "任务费测试必须在测试里固定 EIV 和成本指数（不能实时请求 ESI）：用 eiv=58251120、costIndex=0.1714 算出 12,459,915，误差允许 0.01%；截图值 12,459,708 作参考。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [],
+  "hardChecks": {
+    "materials": {
+      "34": 3080000,
+      "35": 1100000,
+      "36": 198000,
+      "37": 22000,
+      "38": 13200,
+      "39": 7700,
+      "40": 3850,
+      "47975": 635,
+      "48112": 560,
+      "57478": 110,
+      "57486": 55
+    },
+    "jobCost": {
+      "total": 12459708,
+      "eivAtFixtureDate": 58251120,
+      "costIndexAtFixtureDate": 0.1714,
+      "computed": 12459915,
+      "tolerancePercent": 0.1
+    }
+  },
+  "implied": {
+    "timeSeconds": 9600,
+    "timeDisplay": "02:40:00",
+    "impliedSkillFactor": 0.8,
+    "explanation": "9600 ÷ 12000 = 0.8（相当于 Industry 5、Advanced Industry 0），不作硬性断言。"
+  },
+  "purpose": "Steven 2026-11-28：截图主要用作界面参考，数值只作可选的合理性检查，对不上不阻塞开发。"
+}

@@ -104,6 +104,10 @@
         "title": "Appraisal",
         "desc": "Paste a list of items and value it at the selected market or CCP reference prices."
       },
+      "industry": {
+        "title": "Industry",
+        "desc": "Manufacturing job materials, time, job cost and profit for a blueprint."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
@@ -188,6 +192,39 @@
       "reference": "Reference",
       "volume": "Volume"
     }
+  },
+  "industry": {
+    "title": "Industry",
+    "kicker": "INDUSTRY",
+    "subtitle": "Materials, time, job cost and profit for a single manufacturing job.",
+    "pickProduct": "Search a product…",
+    "runs": "Runs",
+    "me": "ME",
+    "te": "TE",
+    "facility": "Facility",
+    "facilityNpc": "NPC station",
+    "system": "Solar system",
+    "systemPlaceholder": "Search a system…",
+    "tax": "Facility tax",
+    "industrySkill": "Industry",
+    "advancedIndustrySkill": "Advanced Industry",
+    "alpha": "Alpha clone",
+    "materialPrice": "Material price",
+    "sellBest": "Sell best",
+    "buyBest": "Buy best",
+    "noBlueprint": "This item has no manufacturing blueprint.",
+    "output": "Output",
+    "jobTime": "Job time",
+    "baseTime": "Base",
+    "jobCost": "Job cost",
+    "breakdown": "Breakdown",
+    "costIndex": "System cost index",
+    "facilityTax": "Facility tax",
+    "scc": "SCC surcharge",
+    "alphaTax": "Alpha tax",
+    "profit": "Profit",
+    "materialCost": "Material cost",
+    "materials": "Materials"
   },
   "epoch": {
     "title": "Time",

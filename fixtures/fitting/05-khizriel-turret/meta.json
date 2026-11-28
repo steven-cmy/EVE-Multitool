@@ -1,0 +1,64 @@
+{
+  "id": "05-khizriel-turret",
+  "ship": {
+    "name": "Khizriel",
+    "typeID": 78369
+  },
+  "source": {
+    "tool": "pyfa desktop",
+    "pyfaVersion": "v2.70.1",
+    "providedBy": "Steven",
+    "date": "2026-11-28"
+  },
+  "files": [
+    "fit.eft",
+    "efs.json"
+  ],
+  "skills": {
+    "preset": "all5",
+    "levels": {}
+  },
+  "conditions": {
+    "damagePattern": {
+      "em": 0.25,
+      "thermal": 0.25,
+      "kinetic": 0.25,
+      "explosive": 0.25,
+      "confirmed": false
+    },
+    "moduleStates": null,
+    "activeDrones": [],
+    "boosterSideEffects": [],
+    "reactiveArmorHardenerSimulated": null
+  },
+  "covers": [
+    "炮台 DPS / Volley（dps_spread 分伤害类型）",
+    "微型跃迁推进器开启（usingMWD 1）",
+    "跟踪电脑 + 脚本（『装备, 脚本』行）",
+    "结构抗性装甲（损伤控制、加固舱壁、横向舱壁改装件）",
+    "指挥脉冲没装弹药",
+    "货柜里的植入体、增效剂、弹药不能生效",
+    "无人机只在舱里没放出"
+  ],
+  "notes": [
+    "EFT 和 EFS 的装备、弹药、脚本逐个一致；货柜物品的 ID 集合和 cargoItemIDs 完全一致。",
+    "EFS 没有无人机，droneDPS 0：Infiltrator II / Vespa II 只在无人机舱里。",
+    "伤害类型是 Uniform：8437.5 ÷ 平均共振 0.634375 = 13300.49，和 ehp.shield 一致。（Vargur / Loki 是 60% EM + 40% 热能。）",
+    "weaponDPS 674.33 = volley 1498.785 ÷ cycleTime 2.2226 秒，不计装弹时间。",
+    "alignTime = ln2 × shipinertia × mass ÷ 500,000（Vargur 和这个都对得上）。",
+    "dogma-engine 实测：37 个 EFS 字段全部一致，DPS 674.3313、Volley 1498.785。",
+    "2026-11-28 复核：dogma-engine 和 EFS 的 40 个字段全部一致。"
+  ],
+  "status": "ready",
+  "openQuestions": [],
+  "engineReference": {
+    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 15.2.0 + @eveshipfit/sde 14.3754864.0 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
+    "engine": "15.2.0",
+    "sde": "14.3754864.0",
+    "values": {
+      "capacitorStablePercentage": 0.0,
+      "capacitorDepletesIn": 410.0
+    },
+    "pyfaForReference": null
+  }
+}
