@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { COMPAT_DATE } from '@/api/esi/client';
+import TypePicker from '@/components/Type/TypePicker.vue';
+import type { SdeSearchRow } from '@/api/sde';
 
 const i18n = useI18n();
+const router = useRouter();
+
+const openType = (row: SdeSearchRow) => {
+  void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
+};
 
 const cards = [
   { name: 'categories', title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
@@ -19,6 +27,12 @@ const stats = [
 </script>
 
 <template>
+  <section class="panel search-panel">
+    <div class="panel-body">
+      <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
+    </div>
+  </section>
+
   <section class="panel hero">
     <div class="hero-copy">
       <span class="panel-kicker">{{ i18n.t('home.kicker') }}</span>

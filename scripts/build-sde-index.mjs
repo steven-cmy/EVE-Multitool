@@ -16,7 +16,9 @@ import { Readable } from 'node:stream';
 const SDE_BASE = 'https://sde.evetech.net';
 const TENANT = 'tranquility';
 const OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'index.json');
+const SEARCH_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'types-search.json');
 const MIN_TYPE_COUNT = 10000;
+const MIN_PUBLISHED_COUNT = 10000;
 
 async function fetchOk(url) {
   const response = await fetch(url);
@@ -42,8 +44,14 @@ const typesResponse = await fetchOk(typesUrl);
 
 /** @type {Record<string, {published: number[], unpublished: number[]}>} */
 const groupTypes = {};
+/** @type {[number, string, string, number, number][]} typeID, en, zh, groupID, marketGroupID */
+const searchTypes = [];
 let typeCount = 0;
+let publishedCount = 0;
 let badLines = 0;
+
+const cleanName = (value) =>
+  typeof value === 'string' ? value.replace(/[\t\n\r]+/g, ' ').trim() : '';
 
 const reader = readline.createInterface({
   input: Readable.fromWeb(typesResponse.body),
@@ -70,6 +78,15 @@ for await (const line of reader) {
   const entry = (groupTypes[key] ??= { published: [], unpublished: [] });
   if (record.published === true) {
     entry.published.push(record.typeID);
+    publishedCount++;
+    const names = record.name ?? {};
+    searchTypes.push([
+      record.typeID,
+      cleanName(names.en),
+      cleanName(names.zh),
+      record.groupID,
+      typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
+    ]);
   } else {
     entry.unpublished.push(record.typeID);
   }
@@ -85,10 +102,12 @@ for (const key of Object.keys(groupTypes)) {
   groupTypes[key].unpublished.sort((a, b) => a - b);
 }
 
+const generatedAt = new Date().toISOString();
+
 const payload = {
   release: info.release,
   buildNumber: info.buildNumber,
-  generatedAt: new Date().toISOString(),
+  generatedAt,
   groupTypes,
 };
 
@@ -100,7 +119,27 @@ console.log(
   `[sde:index] wrote ${OUT_FILE} (${sizeKb} KB, ${typeCount} types, ${Object.keys(groupTypes).length} groups)`,
 );
 
+searchTypes.sort((a, b) => a[0] - b[0]);
+const searchPayload = {
+  release: info.release,
+  generatedAt,
+  types: searchTypes,
+};
+
+fs.writeFileSync(SEARCH_OUT_FILE, JSON.stringify(searchPayload));
+const searchSizeKb = (fs.statSync(SEARCH_OUT_FILE).size / 1024).toFixed(1);
+console.log(
+  `[sde:index] wrote ${SEARCH_OUT_FILE} (${searchSizeKb} KB, ${publishedCount} published types)`,
+);
+
 if (typeCount < MIN_TYPE_COUNT) {
   console.error(`[sde:index] type count ${typeCount} < ${MIN_TYPE_COUNT}, looks like a broken download`);
+  process.exit(1);
+}
+
+if (publishedCount < MIN_PUBLISHED_COUNT) {
+  console.error(
+    `[sde:index] published type count ${publishedCount} < ${MIN_PUBLISHED_COUNT}, looks like a broken download`,
+  );
   process.exit(1);
 }

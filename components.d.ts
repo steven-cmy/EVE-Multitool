@@ -58,6 +58,7 @@ declare module 'vue' {
     NTable: typeof import('naive-ui')['NTable']
     NTabPane: typeof import('naive-ui')['NTabPane']
     NTabs: typeof import('naive-ui')['NTabs']
+    NText: typeof import('naive-ui')['NText']
     NTime: typeof import('naive-ui')['NTime']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
@@ -67,6 +68,7 @@ declare module 'vue' {
     TypeAttributes: typeof import('./src/components/Type/TypeAttributes.vue')['default']
     TypeImage: typeof import('./src/components/Type/TypeImage.vue')['default']
     TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
+    TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
   }
 }
 
@@ -118,6 +120,7 @@ declare global {
   const NTable: typeof import('naive-ui')['NTable']
   const NTabPane: typeof import('naive-ui')['NTabPane']
   const NTabs: typeof import('naive-ui')['NTabs']
+  const NText: typeof import('naive-ui')['NText']
   const NTime: typeof import('naive-ui')['NTime']
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
@@ -127,4 +130,5 @@ declare global {
   const TypeAttributes: typeof import('./src/components/Type/TypeAttributes.vue')['default']
   const TypeImage: typeof import('./src/components/Type/TypeImage.vue')['default']
   const TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
+  const TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
 }

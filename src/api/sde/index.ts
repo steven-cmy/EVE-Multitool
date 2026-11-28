@@ -2,3 +2,4 @@ export * from './types';
 export * from './locale';
 export * from './client';
 export * from './queries';
+export * from './search';
