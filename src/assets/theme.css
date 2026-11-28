@@ -1048,6 +1048,18 @@ hr {
   gap: var(--s8);
 }
 
+@media (max-width: 430px) {
+  /* 极窄屏下统计数字允许换行，避免撑破面板 */
+  .n-statistic-value {
+    font-size: var(--t-lg);
+  }
+
+  .n-statistic-value__content {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* ---------- 无障碍 / 动效 ---------- */
 
 .sr-only {
