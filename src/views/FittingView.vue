@@ -68,6 +68,76 @@
         <n-button text size="small" @click="parse">{{ i18n.t('fitting.retry') }}</n-button>
       </n-alert>
 
+      <details v-if="fit" class="fitting-conditions">
+        <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
+        <div class="fitting-conditions-body">
+          <label class="fitting-condition">
+            <span>{{ i18n.t('fitting.conditions.damage') }}</span>
+            <n-select
+              :value="damagePreset"
+              :options="damagePresetOptions"
+              size="small"
+              @update:value="setDamagePreset"
+            />
+          </label>
+
+          <div class="fitting-damage-sliders">
+            <label v-for="type in ['em', 'thermal', 'kinetic', 'explosive']" :key="type">
+              <span>
+                {{ i18n.t(`fitting.conditions.${type}`) }}
+                {{ Math.round((damage[type] ?? 0) * 100) }}%
+              </span>
+              <n-slider
+                :value="Math.round((damage[type] ?? 0) * 1000)"
+                :min="0"
+                :max="1000"
+                :step="10"
+                @update:value="(value: number) => setDamageShare(type, value / 10)"
+              />
+            </label>
+          </div>
+
+          <label class="fitting-condition">
+            <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
+            <n-switch v-model:value="reactiveAdapt" size="small" />
+          </label>
+
+          <label class="fitting-condition">
+            <span>{{ i18n.t('fitting.conditions.security') }}</span>
+            <n-select
+              :value="security"
+              :options="securityOptions"
+              size="small"
+              @update:value="(value: SecurityLevel) => (security = value)"
+            />
+          </label>
+
+          <label class="fitting-condition fitting-condition-wide">
+            <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
+            <n-input
+              v-model:value="sideEffectText"
+              size="small"
+              placeholder="2735, 2745"
+            />
+            <small class="fitting-condition-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
+          </label>
+
+          <div v-if="droneItems.length > 0" class="fitting-condition fitting-condition-wide">
+            <span>{{ i18n.t('fitting.conditions.drones') }}</span>
+            <div v-for="drone in droneItems" :key="drone.typeID" class="fitting-drone-row">
+              <span class="fitting-skill-name">{{ drone.name }}</span>
+              <n-input-number
+                :value="activeDrones[drone.typeID ?? 0] ?? 0"
+                :min="0"
+                :max="drone.count"
+                size="tiny"
+                @update:value="(value: number | null) => setDroneActive(drone.typeID ?? 0, value ?? 0)"
+              />
+            </div>
+          </div>
+        </div>
+      </details>
+
       <template v-if="fit">
         <div class="fitting-ship">
           <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
@@ -125,12 +195,15 @@ import {
 } from '@/api/sde';
 import { parseEft, type EftFit } from '@/tools/fitting/eft';
 import {
+  applyActiveDrones,
+  applyBoosterSideEffects,
   buildFitFromEft,
   calculateFit,
   initEngine,
   post_load,
   readStats,
   resetDroneStates,
+  type EsfConditions,
   type FitStats,
 } from '@/tools/fitting/engine/esf';
 import type { Fit as EsfFit, FitItem, Slot } from '@eveshipfit/dogma-engine';
@@ -175,6 +248,126 @@ const engineStats = ref<FitStats>();
 const engineItemsRef = ref<FitItem[]>([]);
 const skillQuery = ref('');
 const skillNames = ref<Map<number, string>>(new Map());
+
+type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
+type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
+
+const DAMAGE_PRESETS: Record<Exclude<DamagePreset, 'custom'>, Record<string, number>> = {
+  uniform: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
+  em: { em: 1, thermal: 0, kinetic: 0, explosive: 0 },
+  thermal: { em: 0, thermal: 1, kinetic: 0, explosive: 0 },
+  kinetic: { em: 0, thermal: 0, kinetic: 1, explosive: 0 },
+  explosive: { em: 0, thermal: 0, kinetic: 0, explosive: 1 },
+};
+
+const damagePreset = ref<DamagePreset>('uniform');
+const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
+const reactiveAdapt = ref(true);
+const security = ref<SecurityLevel>('high_sec');
+const sideEffectText = ref('');
+const activeDrones = ref<Record<number, number>>({});
+
+const restoreConditions = () => {  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  try {
+    const raw = localStorage.getItem('fitting-conditions');
+    if (!raw) {
+      return;
+    }
+    const parsed = JSON.parse(raw) as {
+      damagePreset?: DamagePreset;
+      damage?: Record<string, number>;
+      reactiveAdapt?: boolean;
+      security?: SecurityLevel;
+      sideEffectText?: string;
+      activeDrones?: Record<string, number>;
+    };
+    if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
+    if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
+    if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
+    if (parsed.security) security.value = parsed.security;
+    if (typeof parsed.sideEffectText === 'string') sideEffectText.value = parsed.sideEffectText;
+    if (parsed.activeDrones) {
+      activeDrones.value = Object.fromEntries(
+        Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
+      );
+    }
+  } catch {
+    // 忽略损坏的本地存储
+  }
+};
+
+const saveConditions = () => {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  try {
+    localStorage.setItem(
+      'fitting-conditions',
+      JSON.stringify({
+        damagePreset: damagePreset.value,
+        damage: damage.value,
+        reactiveAdapt: reactiveAdapt.value,
+        security: security.value,
+        sideEffectText: sideEffectText.value,
+        activeDrones: activeDrones.value,
+      }),
+    );
+  } catch {
+    // 忽略存储错误
+  }
+};
+
+const setDamagePreset = (preset: DamagePreset) => {
+  damagePreset.value = preset;
+  if (preset !== 'custom') {
+    damage.value = { ...DAMAGE_PRESETS[preset] };
+  }
+};
+
+const damageProfile = computed(() => ({
+  em: Number(damage.value.em ?? 0),
+  thermal: Number(damage.value.thermal ?? 0),
+  kinetic: Number(damage.value.kinetic ?? 0),
+  explosive: Number(damage.value.explosive ?? 0),
+}));
+
+const sideEffectIDs = computed(() =>
+  sideEffectText.value
+    .split(/[,\s]+/)
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isFinite(value) && value > 0),
+);
+
+const setDamageShare = (type: string, percent: number | null) => {
+  damage.value = { ...damage.value, [type]: Math.max(0, Math.min(100, percent ?? 0)) / 100 };
+  damagePreset.value = 'custom';
+};
+
+const setDroneActive = (typeID: number, count: number) => {
+  activeDrones.value = { ...activeDrones.value, [typeID]: Math.max(0, Math.round(count)) };
+};
+
+const damagePresetOptions = computed(() =>
+  [
+    ['uniform', 'uniform'],
+    ['em', 'em'],
+    ['thermal', 'thermal'],
+    ['kinetic', 'kinetic'],
+    ['explosive', 'explosive'],
+    ['custom', 'custom'],
+  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
+);
+
+const securityOptions = computed(() =>
+  [
+    ['high_sec', 'high'],
+    ['low_sec', 'low'],
+    ['null_sec', 'null'],
+    ['wormhole', 'wormhole'],
+  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
+);
 
 let fittingIndex: Map<number, number> | null = null;
 
@@ -446,6 +639,14 @@ const parse = async () => {
     boosterItems.value = mergeDisplayCounts(boosters);
     cargoItems.value = mergeDisplayCounts(cargo);
 
+    const droneCounts: Record<number, number> = {};
+    for (const drone of droneItems.value) {
+      if (drone.typeID) {
+        droneCounts[drone.typeID] = activeDrones.value[drone.typeID] ?? 0;
+      }
+    }
+    activeDrones.value = droneCounts;
+
     if (engineStatus.value === 'ready' && shipTypeID.value) {
       engineItemsRef.value = engineItems;
       recalculateEngine();
@@ -513,13 +714,17 @@ const recalculateEngine = () => {
   }
   try {
     const skills = { ...skillStore.skills };
+    const conditions = {
+      damageProfile: damageProfile.value,
+      reactiveArmor: reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
+      security: security.value,
+    } as EsfConditions;
+
     // 英文 EFT 优先交给引擎自己的 load_eft（突变、弹药、状态都处理得最完整）；
     // 中文物品名时退回我们自己的转换结果。
     let engineFit: EsfFit | undefined;
     try {
-      engineFit = buildFitFromEft(text.value, skills, {
-        damageProfile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
-      });
+      engineFit = buildFitFromEft(text.value, skills, conditions);
     } catch {
       engineFit = undefined;
     }
@@ -530,15 +735,47 @@ const recalculateEngine = () => {
         ship: { type_id: shipTypeID.value },
         items: engineItemsRef.value,
         character: { skills },
+        environment: {
+          damage_profile: conditions.damageProfile,
+          reactive_armor: conditions.reactiveArmor,
+          security: conditions.security,
+        },
       });
     }
 
-    engineStats.value = readStats(calculateFit(resetDroneStates(engineFit)));
+    engineFit = resetDroneStates(engineFit);
+
+    const drones = Object.entries(activeDrones.value)
+      .map(([typeID, count]) => ({ typeID: Number(typeID), count: Number(count) }))
+      .filter((drone) => Number.isFinite(drone.typeID) && drone.count > 0);
+    if (drones.length > 0) {
+      engineFit = applyActiveDrones(engineFit, drones);
+    }
+
+    if (sideEffectIDs.value.length > 0) {
+      const booster = engineFit.items.find((item) => item.slot.type === 'booster');
+      if (booster) {
+        engineFit = applyBoosterSideEffects(engineFit, [
+          { typeID: booster.type_id, effects: sideEffectIDs.value },
+        ]);
+      }
+    }
+
+    engineStats.value = readStats(calculateFit(engineFit));
   } catch (err) {
     engineStats.value = undefined;
     engineError.value = err instanceof Error ? err.message : String(err);
   }
 };
+
+watch(
+  () => [damageProfile.value, reactiveAdapt.value, security.value, sideEffectText.value, activeDrones.value],
+  () => {
+    saveConditions();
+    recalculateEngine();
+  },
+  { deep: true },
+);
 
 watch(
   () => skillStore.skills,
@@ -549,6 +786,7 @@ watch(
 const displayStats = computed(() => (engineStats.value ? engineRows.value : baseStats.value));
 
 onMounted(() => {
+  restoreConditions();
   void loadEngine();
   void loadSkills();
 });
@@ -698,5 +936,64 @@ onMounted(() => {
 .fitting-skill-name {
   font-size: var(--t-sm);
   color: var(--text-soft);
+}
+
+.fitting-conditions {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s3);
+}
+
+.fitting-conditions summary {
+  cursor: pointer;
+  color: var(--text-soft);
+  font-size: var(--t-sm);
+}
+
+.fitting-conditions-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+
+.fitting-condition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.fitting-condition-wide {
+  grid-column: 1 / -1;
+}
+
+.fitting-condition-hint {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.fitting-damage-sliders {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+
+.fitting-damage-sliders label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.fitting-drone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s1) 0;
 }
 </style>
