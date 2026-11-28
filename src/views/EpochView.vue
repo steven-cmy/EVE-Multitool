@@ -18,7 +18,7 @@
     <div class="panel-body epoch-body">
       <div class="epoch-head">
         <span class="epoch-clock num">
-          <n-time :time="parseInt(ts) || now" time-zone="UTC" format="HH:mm:ss" />
+          <n-time :time="clockTime" time-zone="UTC" format="HH:mm:ss" />
           <span class="epoch-tz">UTC</span>
         </span>
         <Transition name="slide-fade">
@@ -33,7 +33,7 @@
 
       <div class="epoch-tools">
         <CopyToDiscord :timestamp="ts" />
-        <TimeCalculator :timestamp="ts" />
+        <TimeCalculator @apply="applyDelta" />
       </div>
 
       <n-grid x-gap="12" y-gap="8" cols="1 s:2 m:3 l:5" responsive="screen">
@@ -54,9 +54,14 @@ import { Clock, Lock, LockOpen } from '@vicons/tabler';
 import TimeCard from '@/components/Epoch/TimeCard.vue';
 import TimeCalculator from '@/components/Epoch/TimeCalculator.vue';
 import CopyToDiscord from '@/components/Epoch/CopyToDiscord.vue';
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import DatePicker from '@/components/Epoch/DatePicker.vue';
+import {
+  applyDelta as applyTimeDelta,
+  parseSeconds,
+  type TimeDelta,
+} from '@/components/Epoch/time';
 
 const timezones = [
   'US/Pacific',
@@ -79,30 +84,60 @@ const { timestamp } = defineProps({
   },
 });
 
-const locked = ref<boolean>((timestamp ?? '') !== '');
-const picked = ref<number>();
 const now = ref<number>(Date.now());
-const ts = ref<string>(now.value.toString());
+/** 路由参数解析出的秒级时间戳；无效/缺失时为 undefined */
+const seconds = computed(() => parseSeconds(timestamp));
+const locked = ref<boolean>(seconds.value !== undefined);
+const picked = ref<number>();
+const ts = ref<string>(((seconds.value ?? Math.floor(now.value / 1000)) * 1000).toString());
 const timer = ref<number>();
+
+/** 头部时钟显示用：ts 是毫秒字符串，无效时回退到 now（但 0 必须保留） */
+const clockTime = computed(() => {
+  const value = Number(ts.value);
+  return Number.isFinite(value) ? value : now.value;
+});
 
 function goTo(time?: number) {
   locked.value = time !== undefined;
-  if (time) {
+  if (time !== undefined) {
     ts.value = time.toString();
   }
 
-  const routeConfig =
-    time !== undefined
-      ? { name: 'epoch', params: { timestamp: Math.floor(time / 1000).toString() } }
-      : { name: 'epoch', params: { timestamp: '' } };
+  router.replace({
+    name: 'epoch',
+    params: { timestamp: time !== undefined ? Math.floor(time / 1000).toString() : '' },
+  });
+}
 
-  router.replace(routeConfig);
+/** 计算器加减：同步更新 ts，再写路由，避免连点时按旧值计算 */
+function applyDelta(delta: TimeDelta) {
+  const baseMs = Number(ts.value);
+  const baseSeconds = Number.isFinite(baseMs)
+    ? Math.floor(baseMs / 1000)
+    : Math.floor(now.value / 1000);
+
+  const target = applyTimeDelta(baseSeconds, delta);
+  if (!Number.isFinite(target)) {
+    console.warn('[epoch] time delta out of range, ignoring', { baseSeconds, delta });
+    return;
+  }
+
+  ts.value = (target * 1000).toString();
+  locked.value = true;
+  router.push({ name: 'epoch', params: { timestamp: target.toString() } });
 }
 
 watch(
   () => timestamp,
-  (newTs) => {
-    picked.value = newTs ? parseInt(newTs) * 1000 : undefined;
+  (raw) => {
+    const parsed = parseSeconds(raw);
+    picked.value = parsed !== undefined ? parsed * 1000 : undefined;
+
+    if (raw !== undefined && raw !== '' && parsed === undefined) {
+      console.warn('[epoch] invalid timestamp parameter, falling back to live clock:', raw);
+      goTo(undefined);
+    }
   },
   { immediate: true },
 );
@@ -110,25 +145,33 @@ watch(
 watch(
   () => picked.value,
   (newPick) => {
-    if (newPick) {
+    if (newPick !== undefined && newPick !== null) {
       goTo(newPick);
     }
   },
 );
 
+// 关闭「锁定」时同步清理 URL，避免刷新后又回到旧时间
+watch(locked, (value) => {
+  if (!value) {
+    goTo(undefined);
+  }
+});
+
 onMounted(() => {
   timer.value = setInterval(() => {
     now.value = Date.now();
     if (locked.value) {
-      if (timestamp) {
-        ts.value = (parseInt(timestamp) * 1000).toString();
+      const routeSeconds = seconds.value;
+      if (routeSeconds !== undefined) {
+        ts.value = (routeSeconds * 1000).toString();
       } else {
         goTo(now.value);
       }
     } else {
       ts.value = now.value.toString();
     }
-  }, 100);
+  }, 1000);
 });
 
 onUnmounted(() => {

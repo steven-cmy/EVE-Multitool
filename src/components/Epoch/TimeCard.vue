@@ -1,12 +1,14 @@
 <template>
   <div class="time-card">
     <span class="time-card-label">{{ label }}</span>
-    <span class="time-card-clock num">
+    <span v-if="now !== undefined" class="time-card-clock num">
       <n-time :time-zone="timezone" :time="now" format="HH:mm:ss" />
     </span>
-    <span class="time-card-date">
+    <span v-else class="time-card-clock num">—</span>
+    <span v-if="now !== undefined" class="time-card-date">
       <n-time :time-zone="timezone" :time="now" format="PPPP BBBBB" />
     </span>
+    <span v-else class="time-card-date">—</span>
   </div>
 </template>
 <script setup lang="ts">
@@ -41,7 +43,8 @@ const label = computed(() => {
 watch(
   timestamp,
   (newTs) => {
-    now.value = parseInt(newTs);
+    const parsed = Number(newTs);
+    now.value = Number.isFinite(parsed) ? parsed : undefined;
   },
   { immediate: true },
 );
@@ -49,7 +52,7 @@ watch(
 function getTimezoneDisplayName(
   style: 'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric' = 'long',
   timeZoneCode: string | undefined = timezone?.value,
-  locale = langStore.getShortLocale(),
+  locale = langStore.getShortLocale() ?? 'en',
 ) {
   try {
     const formatter = new Intl.DateTimeFormat(locale, {
