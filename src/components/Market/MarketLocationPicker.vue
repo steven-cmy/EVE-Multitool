@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="market-location">
     <n-radio-group :value="marketStore.mode" size="small" @update:value="onMode">
       <n-radio-button value="hub">
@@ -103,6 +103,7 @@ onMounted(async () => {
   align-items: center;
   gap: var(--s3);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .market-location-select {
@@ -113,11 +114,14 @@ onMounted(async () => {
 @media (max-width: 600px) {
   .market-location {
     width: 100%;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .market-location-select {
     width: 100%;
     max-width: none;
+    min-width: 0;
   }
 }
 </style>
