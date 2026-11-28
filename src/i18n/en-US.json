@@ -5,6 +5,12 @@
     "dataSource": "Data: EVE SDE + ESI",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf."
   },
+  "market": {
+    "mode": {
+      "hub": "Trade hub",
+      "region": "Region"
+    }
+  },
   "search": {
     "placeholder": "Search items…",
     "indexMissing": "Search index missing. Run npm run sde:index."

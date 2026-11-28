@@ -5,6 +5,12 @@
     "dataSource": "数据：EVE SDE + ESI",
     "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。"
   },
+  "market": {
+    "mode": {
+      "hub": "交易中心",
+      "region": "整个星域"
+    }
+  },
   "search": {
     "placeholder": "搜索物品…",
     "indexMissing": "缺少搜索索引，请运行 npm run sde:index"

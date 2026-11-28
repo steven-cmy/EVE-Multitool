@@ -76,6 +76,34 @@ export interface SdeDogmaUnit {
   description?: Localized;
 }
 
+export interface SdeRegion {
+  regionID: number;
+  name: Localized;
+  description?: Localized;
+  constellationIDs?: number[];
+  factionID?: number;
+  nebulaID?: number;
+  wormholeClassID?: number;
+}
+
+export interface SdeSolarSystem {
+  solarSystemID: number;
+  name: Localized;
+  regionID: number;
+  constellationID?: number;
+}
+
+/** 实测 npcStations 没有名称字段 */
+export interface SdeNpcStation {
+  stationID: number;
+  solarSystemID: number;
+  ownerID?: number;
+  operationID?: number;
+  typeID?: number;
+  reprocessingEfficiency?: number;
+  reprocessingStationsTake?: number;
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
@@ -85,6 +113,9 @@ export interface SdeTableMap {
   dogmaAttributes: SdeDogmaAttribute;
   dogmaAttributeCategories: SdeDogmaAttributeCategory;
   dogmaUnits: SdeDogmaUnit;
+  mapRegions: SdeRegion;
+  mapSolarSystems: SdeSolarSystem;
+  npcStations: SdeNpcStation;
 }
 
 export type SdeTable = keyof SdeTableMap;

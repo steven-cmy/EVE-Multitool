@@ -18,6 +18,36 @@ export default defineConfigWithVueTs(
 
   globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
 
+  // 市场数据只能通过门面 `@/api/market` 取；数据源内部的 import 不受限制
+  {
+    name: 'app/market-imports',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ignores: ['src/api/market/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@/api/esi/market',
+              message: 'Use the @/api/market facade instead of calling ESI market directly.',
+            },
+            {
+              name: '@/api/market/esiSource',
+              message: 'Use the @/api/market facade instead of a concrete market source.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['**/api/esi/market', '**/esi/market', '**/market/esiSource'],
+              message: 'Use the @/api/market facade instead of calling ESI market directly.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
 

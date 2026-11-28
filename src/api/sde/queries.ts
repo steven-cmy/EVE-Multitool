@@ -7,6 +7,9 @@ import type {
   SdeGroup,
   SdeGroupTypesIndex,
   SdeMarketGroup,
+  SdeNpcStation,
+  SdeRegion,
+  SdeSolarSystem,
   SdeType,
   SdeTypeDogma,
 } from './types';
@@ -59,6 +62,18 @@ export async function listGroupsByCategory(categoryID: number): Promise<SdeGroup
   const rows = await client().getTable('groups');
   return rows.filter((group) => group.categoryID === categoryID).sort((a, b) => a.groupID - b.groupID);
 }
+
+/** 全部星域（114 条）；排序交给调用方 */
+export async function listRegions(): Promise<SdeRegion[]> {
+  const rows = await client().getTable('mapRegions');
+  return [...rows].sort((a, b) => a.regionID - b.regionID);
+}
+
+export const getSolarSystem = (id: number): Promise<SdeSolarSystem | undefined> =>
+  client().getRecord('mapSolarSystems', id);
+
+export const getNpcStation = (id: number): Promise<SdeNpcStation | undefined> =>
+  client().getRecord('npcStations', id);
 
 export const getMarketGroupMap = (): Promise<Map<number, SdeMarketGroup>> => {
   const current = memo();
