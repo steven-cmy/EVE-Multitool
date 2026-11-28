@@ -34,6 +34,35 @@
         <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
       </n-alert>
 
+      <div class="fitting-skills">
+        <span class="fitting-skills-label">{{ i18n.t('fitting.skills.label') }}</span>
+        <n-radio-group :value="skillStore.preset" size="small" @update:value="skillStore.setPreset">
+          <n-radio-button value="all0">{{ i18n.t('fitting.skills.all0') }}</n-radio-button>
+          <n-radio-button value="all5">{{ i18n.t('fitting.skills.all5') }}</n-radio-button>
+          <n-radio-button value="custom">{{ i18n.t('fitting.skills.custom') }}</n-radio-button>
+        </n-radio-group>
+      </div>
+
+      <div v-if="skillStore.preset === 'custom'" class="fitting-skill-editor">
+        <n-input
+          v-model:value="skillQuery"
+          size="small"
+          :placeholder="i18n.t('fitting.skills.search')"
+        />
+        <div class="fitting-skill-list">
+          <div v-for="skill in filteredSkills" :key="skill.typeID" class="fitting-skill-row">
+            <span class="fitting-skill-name">{{ skill.name }}</span>
+            <n-input-number
+              :value="levelOf(skill.typeID)"
+              :min="0"
+              :max="5"
+              size="tiny"
+              @update:value="(value: number | null) => skillStore.setLevel(skill.typeID, value ?? 0)"
+            />
+          </div>
+        </div>
+      </div>
+
       <n-alert v-if="error" type="error" :title="i18n.t('fitting.parseFailed')">
         {{ error }}
         <n-button text size="small" @click="parse">{{ i18n.t('fitting.retry') }}</n-button>
@@ -85,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   findTypeByExactName,
@@ -108,6 +137,7 @@ import type { Fit as EsfFit, FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import { useSkillStore } from '@/stores/SkillStore';
 
 type SlotGroupKey = 'high' | 'mid' | 'low' | 'rig' | 'subsystem' | 'unknown';
 
@@ -122,6 +152,7 @@ interface DisplayItem {
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
+const skillStore = useSkillStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const text = ref('');
@@ -141,7 +172,9 @@ const engineStage = ref<'engine' | 'data' | 'init'>('engine');
 const engineProgress = ref(0);
 const engineError = ref<string>();
 const engineStats = ref<FitStats>();
-const skillIDs = ref<number[]>([]);
+const engineItemsRef = ref<FitItem[]>([]);
+const skillQuery = ref('');
+const skillNames = ref<Map<number, string>>(new Map());
 
 let fittingIndex: Map<number, number> | null = null;
 
@@ -159,15 +192,38 @@ const loadFittingIndex = async () => {
 };
 
 const loadSkills = async () => {
+  await skillStore.ensureSkillIDs().catch(() => undefined);
+  if (skillNames.value.size > 0) {
+    return;
+  }
   try {
-    const index = await loadFittingIndex();
-    skillIDs.value = [...index.entries()]
-      .filter(([, categoryID]) => categoryID === 16)
-      .map(([typeID]) => typeID);
+    const response = await fetch(`${import.meta.env.BASE_URL}sde/types-search.json`);
+    if (!response.ok) {
+      return;
+    }
+    const data = (await response.json()) as { types: [number, string, string, number, number][] };
+    const skillSet = new Set(skillStore.skillIDs);
+    const names = new Map<number, string>();
+    for (const row of data.types) {
+      if (skillSet.has(row[0])) {
+        names.set(row[0], pickLocale({ en: row[1], zh: row[2] }, lang.value));
+      }
+    }
+    skillNames.value = names;
   } catch {
-    skillIDs.value = [];
+    // 名称加载失败时退回 typeID
   }
 };
+
+const filteredSkills = computed(() => {
+  const query = skillQuery.value.trim().toLowerCase();
+  const rows = skillStore.skillIDs
+    .map((id) => ({ typeID: id, name: skillNames.value.get(id) ?? String(id) }))
+    .filter((row) => !query || row.name.toLowerCase().includes(query));
+  return rows.slice(0, 40);
+});
+
+const levelOf = (skillID: number): number => skillStore.custom[skillID] ?? 0;
 
 const loadEngine = async () => {
   engineStatus.value = 'loading';
@@ -391,33 +447,8 @@ const parse = async () => {
     cargoItems.value = mergeDisplayCounts(cargo);
 
     if (engineStatus.value === 'ready' && shipTypeID.value) {
-      try {
-        const skills = Object.fromEntries(skillIDs.value.map((id) => [id, 5]));
-        // 英文 EFT 优先交给引擎自己的 load_eft（突变、弹药、状态都处理得最完整）；
-        // 中文物品名时退回我们自己的转换结果。
-        let engineFit: EsfFit | undefined;
-        try {
-          engineFit = buildFitFromEft(text.value, skills, {
-            damageProfile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
-          });
-        } catch {
-          engineFit = undefined;
-        }
-
-        if (!engineFit) {
-          const baseFit: EsfFit = {
-            name: parsed.fitName,
-            ship: { type_id: shipTypeID.value },
-            items: engineItems,
-          };
-          engineFit = post_load({ ...baseFit, character: { skills } });
-        }
-
-        engineStats.value = readStats(calculateFit(resetDroneStates(engineFit)));
-      } catch (err) {
-        engineStats.value = undefined;
-        engineError.value = err instanceof Error ? err.message : String(err);
-      }
+      engineItemsRef.value = engineItems;
+      recalculateEngine();
     }
   } catch (err) {
     fit.value = undefined;
@@ -475,6 +506,45 @@ const engineRows = computed(() => {
     },
   ];
 });
+
+const recalculateEngine = () => {
+  if (engineStatus.value !== 'ready' || !shipTypeID.value || !fit.value) {
+    return;
+  }
+  try {
+    const skills = { ...skillStore.skills };
+    // 英文 EFT 优先交给引擎自己的 load_eft（突变、弹药、状态都处理得最完整）；
+    // 中文物品名时退回我们自己的转换结果。
+    let engineFit: EsfFit | undefined;
+    try {
+      engineFit = buildFitFromEft(text.value, skills, {
+        damageProfile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
+      });
+    } catch {
+      engineFit = undefined;
+    }
+
+    if (!engineFit) {
+      engineFit = post_load({
+        name: fit.value.fitName,
+        ship: { type_id: shipTypeID.value },
+        items: engineItemsRef.value,
+        character: { skills },
+      });
+    }
+
+    engineStats.value = readStats(calculateFit(resetDroneStates(engineFit)));
+  } catch (err) {
+    engineStats.value = undefined;
+    engineError.value = err instanceof Error ? err.message : String(err);
+  }
+};
+
+watch(
+  () => skillStore.skills,
+  () => recalculateEngine(),
+  { deep: true },
+);
 
 const displayStats = computed(() => (engineStats.value ? engineRows.value : baseStats.value));
 
@@ -585,5 +655,48 @@ onMounted(() => {
 .fitting-item-count {
   margin-left: auto;
   color: var(--muted);
+}
+
+.fitting-skills {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+
+.fitting-skills-label {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.fitting-skill-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.fitting-skill-list {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.fitting-skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s1) var(--s3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.fitting-skill-row:first-child {
+  border-top: 0;
+}
+
+.fitting-skill-name {
+  font-size: var(--t-sm);
+  color: var(--text-soft);
 }
 </style>

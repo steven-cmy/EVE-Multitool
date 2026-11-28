@@ -264,6 +264,13 @@
       "capStable": "Stable at {percent}%",
       "capDepletes": "Depletes in {seconds} s"
     },
+    "skills": {
+      "label": "Skills",
+      "all0": "All 0",
+      "all5": "All V",
+      "custom": "Custom",
+      "search": "Search skills…"
+    },
     "emptySlot": "No items in this group",
     "mutated": "mutated",
     "drones": "Drones",
