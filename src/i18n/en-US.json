@@ -271,6 +271,43 @@
       "custom": "Custom",
       "search": "Search skills…"
     },
+    "editor": {
+      "title": "Fit editor",
+      "viewer": "Open viewer",
+      "name": "Fit name",
+      "save": "Save",
+      "saved": "Saved fits",
+      "delete": "Delete",
+      "ship": "Ship",
+      "pickShip": "Pick a ship…",
+      "pickModule": "Pick a module…",
+      "addDrone": "Add drone",
+      "pickImplant": "Pick an implant…",
+      "pickBooster": "Pick a booster…",
+      "addCargo": "Add cargo",
+      "violations": "Fitting violations",
+      "export": "Copy EFT",
+      "exported": "EFT copied",
+      "import": "Import EFT",
+      "state": {
+        "online": "Online",
+        "active": "Active",
+        "offline": "Offline",
+        "overload": "Overload"
+      },
+      "rules": {
+        "resource": "Not enough resources",
+        "slots": "Not enough slots",
+        "wrong_slot": "Wrong slot",
+        "skill": "Skill requirement not met",
+        "rig_size": "Wrong rig size",
+        "ship_restricted": "Cannot be fitted to this ship",
+        "charge_group": "Wrong charge group",
+        "charge_size": "Wrong charge size",
+        "slot_taken": "Slot already taken",
+        "not_a_module": "Not a module"
+      }
+    },
     "conditions": {
       "title": "Conditions",
       "damage": "Damage profile",
