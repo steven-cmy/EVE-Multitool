@@ -264,6 +264,13 @@
       "capStable": "稳定在 {percent}%",
       "capDepletes": "{seconds} 秒后耗尽"
     },
+    "skills": {
+      "label": "技能",
+      "all0": "全 0",
+      "all5": "全 5",
+      "custom": "自定义",
+      "search": "搜索技能…"
+    },
     "emptySlot": "该分组没有物品",
     "mutated": "突变",
     "drones": "无人机",
