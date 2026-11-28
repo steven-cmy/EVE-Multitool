@@ -5,15 +5,24 @@ import {
   getDogmaAttributeCategories,
   getDogmaAttributes,
   getDogmaUnits,
+  getGroup,
+  getRequiredSkills,
+  getType,
+  getTypeBonus,
   getTypeDogma,
   pickLocale,
+  type Localized,
   type SdeDogmaAttribute,
   type SdeDogmaUnit,
   type SdeType,
+  type SdeTypeBonus,
   type SdeTypeDogma,
 } from '@/api/sde';
+import { formatAttributeValue, type AttributeLink } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EVEMarkup from '../EVEMarkup.vue';
+import TypeBonuses from './TypeBonuses.vue';
+import TypeSkills from './TypeSkills.vue';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -33,15 +42,23 @@ const description = computed(() =>
 
 const loading = ref(false);
 const dogma = ref<SdeTypeDogma>();
+const bonus = ref<SdeTypeBonus>();
 const attributes = ref<Map<number, SdeDogmaAttribute>>(new Map());
 const units = ref<Map<number, SdeDogmaUnit>>(new Map());
 const categoryNames = ref<Map<number, string>>(new Map());
+
+interface ResolvedLabel {
+  localized?: Localized;
+  fallback?: string;
+}
+
+const resolvedLabels = ref<Map<string, ResolvedLabel>>(new Map());
 
 interface AttributeRow {
   attributeID: number;
   name: string;
   value: string;
-  unit: string;
+  link?: AttributeLink;
 }
 
 interface AttributeGroup {
@@ -51,6 +68,25 @@ interface AttributeGroup {
 }
 
 const hasAttributes = computed(() => (dogma.value?.dogmaAttributes.length ?? 0) > 0);
+const hasSkills = computed(() => getRequiredSkills(dogma.value).length > 0);
+const hasBonuses = computed(() => {
+  const data = bonus.value;
+  if (!data) {
+    return false;
+  }
+  return Boolean(
+    data.types?.length || data.roleBonuses?.length || data.miscBonuses?.length,
+  );
+});
+
+const labelFor = (key: string, fallback: string): string => {
+  const resolved = resolvedLabels.value.get(key);
+  if (!resolved) {
+    return fallback;
+  }
+  const localized = pickLocale(resolved.localized, lang.value);
+  return localized || resolved.fallback || fallback;
+};
 
 const groups = computed<AttributeGroup[]>(() => {
   const byCategory = new Map<number, AttributeRow[]>();
@@ -60,17 +96,25 @@ const groups = computed<AttributeGroup[]>(() => {
     if (!attribute || !attribute.published) {
       continue;
     }
+
     const categoryID = attribute.attributeCategoryID ?? OTHER_CATEGORY;
     const rows = byCategory.get(categoryID) ?? [];
+    const unitName = pickLocale(units.value.get(attribute.unitID ?? -1)?.displayName, lang.value);
+    const formatted = formatAttributeValue(
+      entry.value,
+      attribute.unitID,
+      lang.value,
+      unitName,
+    );
+    const needsName =
+      attribute.unitID === 115 || attribute.unitID === 116 || attribute.unitID === 119;
+    const valueKey = attribute.unitID ? `${attribute.unitID}:${entry.value}` : '';
+
     rows.push({
       attributeID: attribute.attributeID,
       name: pickLocale(attribute.displayName, lang.value) || attribute.name,
-      value: Number.isFinite(entry.value)
-        ? entry.value.toLocaleString(lang.value)
-        : String(entry.value),
-      unit: attribute.unitID
-        ? pickLocale(units.value.get(attribute.unitID)?.displayName, lang.value)
-        : '',
+      value: needsName ? labelFor(valueKey, formatted.text) : formatted.text,
+      link: needsName ? formatted.link : undefined,
     });
     byCategory.set(categoryID, rows);
   }
@@ -91,26 +135,77 @@ const groups = computed<AttributeGroup[]>(() => {
     }));
 });
 
+const resolveLinkedNames = async (
+  typeDogma: SdeTypeDogma | undefined,
+  attributeMap: Map<number, SdeDogmaAttribute>,
+): Promise<Map<string, ResolvedLabel>> => {
+  const resolved = new Map<string, ResolvedLabel>();
+  if (!typeDogma) {
+    return resolved;
+  }
+
+  const tasks: Promise<void>[] = [];
+
+  for (const entry of typeDogma.dogmaAttributes) {
+    const attribute = attributeMap.get(entry.attributeID);
+    if (!attribute?.published || !attribute.unitID) {
+      continue;
+    }
+    const key = `${attribute.unitID}:${entry.value}`;
+
+    if (attribute.unitID === 115) {
+      tasks.push(
+        getGroup(entry.value).then((group) => {
+          if (group) {
+            resolved.set(key, { localized: group.name });
+          }
+        }),
+      );
+    } else if (attribute.unitID === 116) {
+      tasks.push(
+        getType(entry.value).then((type) => {
+          if (type) {
+            resolved.set(key, { localized: type.name });
+          }
+        }),
+      );
+    } else if (attribute.unitID === 119) {
+      const target = attributeMap.get(entry.value);
+      if (target) {
+        resolved.set(key, { localized: target.displayName, fallback: target.name });
+      }
+    }
+  }
+
+  await Promise.all(tasks);
+  return resolved;
+};
+
 const load = async () => {
   dogma.value = undefined;
+  bonus.value = undefined;
+  resolvedLabels.value = new Map();
   if (!props.type) {
     return;
   }
   loading.value = true;
   try {
     const typeID = props.type.typeID;
-    const [typeDogma, attributeMap, unitMap, categoryMap] = await Promise.all([
+    const [typeDogma, typeBonus, attributeMap, unitMap, categoryMap] = await Promise.all([
       getTypeDogma(typeID),
+      getTypeBonus(typeID),
       getDogmaAttributes(),
       getDogmaUnits(),
       getDogmaAttributeCategories(),
     ]);
     dogma.value = typeDogma;
+    bonus.value = typeBonus;
     attributes.value = attributeMap;
     units.value = unitMap;
     categoryNames.value = new Map(
       [...categoryMap.values()].map((category) => [category.categoryID, category.name]),
     );
+    resolvedLabels.value = await resolveLinkedNames(typeDogma, attributeMap);
   } catch (error) {
     console.error('SDE doctrine query failed:', error);
   } finally {
@@ -127,9 +222,12 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <div class="prose"><EVEMarkup :html="description" /></div>
     </n-tab-pane>
 
-    <n-tab-pane name="attributes" :tab="i18n.t('types.attributes.attributes')">
+    <n-tab-pane
+      v-if="hasAttributes"
+      name="attributes"
+      :tab="i18n.t('types.attributes.attributes')"
+    >
       <n-spin v-if="loading" size="small" />
-      <n-empty v-else-if="!hasAttributes" :description="i18n.t('types.attributes.attributes')" />
       <div v-else class="attr-groups">
         <div v-for="group in groups" :key="group.key" class="attr-group">
           <div class="attr-group-title">
@@ -142,17 +240,44 @@ watch(() => props.type?.typeID, load, { immediate: true });
             class="field-row"
           >
             <span class="field-label">{{ row.name }}</span>
-            <span class="field-value num">{{ row.value }}</span>
-            <span class="field-unit">{{ row.unit }}</span>
+            <RouterLink
+              v-if="row.link"
+              class="field-value num attr-link"
+              :to="{ name: row.link.name, params: row.link.params }"
+            >
+              {{ row.value }}
+            </RouterLink>
+            <span v-else class="field-value num">{{ row.value }}</span>
           </div>
         </div>
       </div>
+    </n-tab-pane>
+
+    <n-tab-pane v-if="hasSkills" name="skills" :tab="i18n.t('types.attributes.skills')">
+      <TypeSkills :dogma="dogma" />
+    </n-tab-pane>
+
+    <n-tab-pane v-if="hasBonuses" name="bonuses" :tab="i18n.t('types.attributes.bonuses')">
+      <TypeBonuses :bonus="bonus" :units="units" />
     </n-tab-pane>
 
     <n-tab-pane name="raw" tab="RAW">
       <pre class="raw-block">{{ JSON.stringify(type, null, 2) }}</pre>
       <hr />
       <pre class="raw-block">{{ JSON.stringify(dogma, null, 2) }}</pre>
+      <hr />
+      <pre class="raw-block">{{ JSON.stringify(bonus, null, 2) }}</pre>
     </n-tab-pane>
   </n-tabs>
 </template>
+
+<style scoped>
+.attr-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.attr-link:hover {
+  text-decoration: underline;
+}
+</style>

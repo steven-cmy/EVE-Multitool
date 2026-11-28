@@ -104,7 +104,20 @@
     "attributes": {
       "description": "Description",
       "attributes": "Attributes",
-      "other": "Other"
+      "other": "Other",
+      "skills": "Required skills",
+      "bonuses": "Bonuses",
+      "roleBonuses": "Role bonuses",
+      "miscBonuses": "Other bonuses",
+      "yes": "Yes",
+      "no": "No",
+      "level": "Level {level}",
+      "size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "extraLarge": "Extra Large"
+      }
     }
   },
   "epoch": {

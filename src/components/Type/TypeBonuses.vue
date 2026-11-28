@@ -1,0 +1,171 @@
+<template>
+  <div v-if="groups.length > 0" class="attr-groups">
+    <div v-for="group in groups" :key="group.key" class="attr-group">
+      <div class="attr-group-title">
+        <span>{{ group.title }}</span>
+        <span class="attr-group-count">{{ group.rows.length }}</span>
+      </div>
+      <div v-for="row in group.rows" :key="row.key" class="field-row bonus-row">
+        <span v-if="row.value" class="field-value num">{{ row.value }}</span>
+        <EVEMarkup :html="row.html" class="bonus-text" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+  getType,
+  pickLocale,
+  type SdeBonusEntry,
+  type SdeDogmaUnit,
+  type SdeTypeBonus,
+} from '@/api/sde';
+import { formatAttributeValue } from '@/api/sde/format';
+import { useLanguageStore } from '@/stores/LanguageStore';
+import EVEMarkup from '../EVEMarkup.vue';
+
+const props = defineProps<{
+  bonus?: SdeTypeBonus;
+  units?: Map<number, SdeDogmaUnit>;
+}>();
+
+const i18n = useI18n();
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const KNOWN_KEYS = new Set(['typeID', 'types', 'roleBonuses', 'miscBonuses']);
+const warnedKeys = new Set<string>();
+
+interface BonusRow {
+  key: string;
+  value?: string;
+  html?: string;
+}
+
+interface BonusGroup {
+  key: string;
+  title: string;
+  rows: BonusRow[];
+}
+
+const skillNames = ref<Map<number, string>>(new Map());
+
+const unitName = (unitID?: number): string | undefined => {
+  if (!unitID) {
+    return undefined;
+  }
+  return pickLocale(props.units?.get(unitID)?.displayName, lang.value);
+};
+
+const toRow = (entry: SdeBonusEntry, prefix: string, index: number): BonusRow => {
+  const html = pickLocale(entry.bonusText, lang.value);
+  const hasBonus = typeof entry.bonus === 'number' && Number.isFinite(entry.bonus);
+  return {
+    key: `${prefix}-${index}`,
+    value: hasBonus
+      ? formatAttributeValue(entry.bonus!, entry.unitID, lang.value, unitName(entry.unitID)).text
+      : undefined,
+    html,
+  };
+};
+
+const skillTitle = (skillID: number): string =>
+  skillNames.value.get(skillID) ?? `#${skillID}`;
+
+const groups = computed<BonusGroup[]>(() => {
+  const bonus = props.bonus;
+  if (!bonus) {
+    return [];
+  }
+
+  const result: BonusGroup[] = [];
+
+  for (const group of bonus.types ?? []) {
+    if (!group.bonuses?.length) {
+      continue;
+    }
+    result.push({
+      key: `skill-${group.typeID}`,
+      title: skillTitle(group.typeID),
+      rows: group.bonuses.map((entry, index) => toRow(entry, `skill-${group.typeID}`, index)),
+    });
+  }
+
+  if (bonus.roleBonuses?.length) {
+    result.push({
+      key: 'role',
+      title: i18n.t('types.attributes.roleBonuses'),
+      rows: bonus.roleBonuses.map((entry, index) => toRow(entry, 'role', index)),
+    });
+  }
+
+  if (bonus.miscBonuses?.length) {
+    result.push({
+      key: 'misc',
+      title: i18n.t('types.attributes.miscBonuses'),
+      rows: bonus.miscBonuses.map((entry, index) => toRow(entry, 'misc', index)),
+    });
+  }
+
+  // 未知数组键：显示原文并 warn 一次
+  for (const [key, value] of Object.entries(bonus)) {
+    if (KNOWN_KEYS.has(key) || !Array.isArray(value)) {
+      continue;
+    }
+    if (!warnedKeys.has(key)) {
+      warnedKeys.add(key);
+      console.warn('[typeBonus] unknown bonus group key:', key);
+    }
+    result.push({
+      key: `unknown-${key}`,
+      title: key,
+      rows: (value as SdeBonusEntry[]).map((entry, index) => ({
+        key: `unknown-${key}-${index}`,
+        html: pickLocale(entry.bonusText, lang.value),
+      })),
+    });
+  }
+
+  return result;
+});
+
+const loadSkillNames = async () => {
+  const ids = (props.bonus?.types ?? []).map((group) => group.typeID);
+  if (ids.length === 0) {
+    skillNames.value = new Map();
+    return;
+  }
+  const types = await Promise.all(ids.map((id) => getType(id)));
+  skillNames.value = new Map(
+    types
+      .filter((type): type is NonNullable<typeof type> => Boolean(type))
+      .map((type) => [type.typeID, pickLocale(type.name, lang.value)]),
+  );
+};
+
+watch(
+  [() => props.bonus, lang],
+  () => {
+    void loadSkillNames();
+  },
+  { immediate: true },
+);
+</script>
+
+<style scoped>
+.bonus-row {
+  align-items: flex-start;
+}
+
+.bonus-text {
+  min-width: 0;
+  color: var(--text-soft);
+}
+
+.bonus-text :deep(a) {
+  color: var(--accent);
+}
+</style>
