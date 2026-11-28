@@ -1,125 +1,158 @@
 <script setup lang="ts">
-import { axiosInstance } from '@/api/esi';
-import CategoryGroup from '@/components/Type/CategoryGroup.vue';
-import { useLanguageStore } from '@/stores/LanguageStore';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import {
-  Configuration,
-  GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
-  GetUniverseTypesXCompatibilityDateEnum,
-  UniverseApi,
-  type UniverseCategoriesCategoryIdGet,
-} from 'eve-esi-client-ts';
-import { ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+  getCategory,
+  listCategories,
+  listGroupsByCategory,
+  pickLocale,
+  type SdeCategory,
+  type SdeGroup,
+} from '@/api/sde';
+import { useLanguageStore } from '@/stores/LanguageStore';
+import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeListItems from '@/components/Type/TypeListItems.vue';
 
-const xCompatibilityDate = GetUniverseTypesXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
-const langStore = useLanguageStore();
-const loading = ref(true);
-const route = useRoute();
-const { categoryid } = defineProps({
+const props = defineProps({
   categoryid: {
     type: String,
   },
 });
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
-const category = ref<UniverseCategoriesCategoryIdGet>();
-const categories = ref<number[]>();
+
+const i18n = useI18n();
+const route = useRoute();
+const router = useRouter();
+const langStore = useLanguageStore();
+
+const loading = ref(true);
+const error = ref<string>();
+const notFound = ref(false);
+const category = ref<SdeCategory>();
+const categories = ref<SdeCategory[]>([]);
+const groups = ref<SdeGroup[]>([]);
 const page = ref<number>(route.query.page ? parseInt(route.query.page as string) : 1);
-const page_size = ref<number>(
+const pageSize = ref<number>(
   route.query.page_size ? parseInt(route.query.page_size as string) : 10,
 );
+const showUnpublished = ref(route.query.unpublished === '1');
+
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const listingType = computed(() => (props.categoryid ? 'group' : 'category'));
+
+const title = computed(() =>
+  category.value ? pickLocale(category.value.name, lang.value) : i18n.t('types.category'),
+);
+
+// 关闭「显示未发布」时只保留 published === true 的条目
+const ids = computed<number[]>(() => {
+  if (props.categoryid) {
+    return groups.value
+      .filter((group) => showUnpublished.value || group.published)
+      .map((group) => group.groupID);
+  }
+  return categories.value
+    .filter((entry) => showUnpublished.value || entry.published)
+    .map((entry) => entry.categoryID);
+});
+
+const pagedIds = computed(() =>
+  ids.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
+);
+
+const load = async () => {
+  loading.value = true;
+  error.value = undefined;
+  notFound.value = false;
+  try {
+    if (props.categoryid) {
+      const id = Number(props.categoryid);
+      const [entry, groupList] = await Promise.all([getCategory(id), listGroupsByCategory(id)]);
+      if (!entry) {
+        notFound.value = true;
+        category.value = undefined;
+        groups.value = [];
+        return;
+      }
+      category.value = entry;
+      groups.value = groupList;
+    } else {
+      categories.value = await listCategories();
+    }
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loading.value = false;
+  }
+};
 
 watch(
-  [() => categoryid, () => langStore.getShortLocale()],
-  async ([newId, newLocale]) => {
-    loading.value = true;
-    category.value = {} as UniverseCategoriesCategoryIdGet;
-    categories.value = [];
-
-    if (newId) {
-      category.value = await api
-        .getUniverseCategoriesCategoryId(
-          parseInt(newId),
-          xCompatibilityDate,
-          newLocale as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
-          undefined,
-          xTenant,
-          undefined,
-        )
-        .catch((err) => {
-          console.error('ESI API call failed:', err.message);
-        })
-        .then((response) => response?.data);
-      loading.value = category.value === undefined || Object.keys(category.value).length === 0;
-    } else {
-      categories.value = await api
-        .getUniverseCategories(
-          xCompatibilityDate,
-          newLocale as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
-          undefined,
-          xTenant,
-          undefined,
-        )
-        .catch((err) => {
-          console.error('ESI API call failed:', err.message);
-        })
-        .then((response) => response?.data.sort((n1, n2) => n1 - n2));
-      loading.value = Array.isArray(categories.value) ? categories.value.length === 0 : true;
-    }
+  () => props.categoryid,
+  async () => {
+    page.value = 1;
+    await load();
   },
   { immediate: true },
 );
+
+// 开关状态放进 query，链接可以分享
+watch(showUnpublished, (value) => {
+  const query = { ...route.query };
+  if (value) {
+    query.unpublished = '1';
+  } else {
+    delete query.unpublished;
+  }
+  router.replace({ query });
+});
 </script>
 <template>
   <CategoryGroup :category_id="categoryid" />
-  <main v-if="loading">
-    <n-list hoverable>
-      <template #header>
-        <n-h1><n-skeleton text style="width: 10%"></n-skeleton></n-h1>
-      </template>
-      <template #footer>
-        <n-pagination
-          :item-count="0"
-          :page-sizes="[10, 25, 50, 100]"
-          show-quick-jumper
-          show-size-picker
-          @update:page="page = $event"
-          @update:page-size="page_size = $event"
-          :page="page"
-          :page-size="page_size"
-        />
-      </template>
-      <TypeListItems />
-    </n-list>
-  </main>
+  <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
+  <n-result
+    v-else-if="notFound"
+    status="404"
+    :title="$t('types.notFound.title')"
+    :description="$t('types.notFound.description')"
+  />
   <main v-else>
     <n-list hoverable>
       <template #header>
-        <n-h1>{{ category?.name ? category.name : $t('types.category') }}</n-h1>
+        <n-flex justify="space-between" align="center">
+          <n-h1 style="margin: 0">
+            <n-skeleton v-if="loading" text style="width: 10%" />
+            <template v-else>{{ title }}</template>
+          </n-h1>
+          <n-flex align="center" :size="8" style="white-space: nowrap">
+            <n-text depth="3">{{ $t('types.showUnpublished') }}</n-text>
+            <n-switch v-model:value="showUnpublished" />
+          </n-flex>
+        </n-flex>
       </template>
       <template #footer>
         <n-pagination
-          :item-count="(category?.groups ? category.groups : categories)?.length"
+          :item-count="ids.length"
           :page-sizes="[10, 25, 50, 100]"
           show-quick-jumper
           show-size-picker
           @update:page="page = $event"
-          @update:page-size="page_size = $event"
+          @update:page-size="pageSize = $event"
           :page="page"
-          :page-size="page_size"
+          :page-size="pageSize"
         />
       </template>
-      <TypeListItems
-        v-for="id in (category?.groups ? category.groups : categories)?.slice(
-          (page - 1) * page_size,
-          page * page_size,
-        )"
-        :key="id"
-        :id="id"
-        :type="$props.categoryid ? 'group' : 'category'"
-      />
+      <template v-if="loading">
+        <n-list-item v-for="index in 5" :key="`skeleton-${index}`">
+          <n-thing>
+            <template #header>
+              <n-skeleton text style="width: 30%" />
+            </template>
+          </n-thing>
+        </n-list-item>
+      </template>
+      <template v-else>
+        <TypeListItems v-for="id in pagedIds" :key="id" :id="id" :type="listingType" />
+      </template>
     </n-list>
   </main>
 </template>

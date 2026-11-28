@@ -1,5 +1,5 @@
 # ---- 构建阶段 ----
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # 先拷依赖清单，利用 Docker 层缓存（package.json 没变时 npm ci 不会重跑）
@@ -8,7 +8,14 @@ RUN npm ci
 
 # 拷贝源码并构建
 COPY . .
-RUN npm run build
+
+# 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
+RUN npm run sde:index
+
+# 必须用绝对 base：vite.config.ts 里的 base 是 './'，nginx 下直接刷新 /type/587 这类
+# 深链接时，index.html 里的 ./assets/... 会被解析成 /type/assets/...，被 try_files
+# 回退成 HTML，导致白屏。Pages 构建时也会用 --base=/仓库名/ 覆盖，互不影响。
+RUN npm run build -- -- --base=/
 
 # ---- 运行阶段 ----
 FROM nginx:alpine

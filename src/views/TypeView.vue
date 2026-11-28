@@ -1,90 +1,91 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { getType, pickLocale, type SdeType } from '@/api/sde';
 import EVEMarkup from '@/components/EVEMarkup.vue';
 import MarketGroups from '@/components/Type/MarketGroups.vue';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
-import { axiosInstance } from '@/api/esi';
-import {
-  UniverseApi,
-  Configuration,
-  GetUniverseTypesTypeIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdXCompatibilityDateEnum,
-  type UniverseTypesTypeIdGet,
-} from 'eve-esi-client-ts';
-import { useLanguageStore } from '@/stores/LanguageStore';
-import { useRouter } from 'vue-router';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
+import { useLanguageStore } from '@/stores/LanguageStore';
 
-const router = useRouter();
-const { typeid } = defineProps({
+const props = defineProps({
   typeid: String,
 });
-const loading = ref(true);
-const type = reactive<UniverseTypesTypeIdGet>({} as UniverseTypesTypeIdGet);
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
-const xCompatibilityDate = GetUniverseTypesTypeIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
-const langStore = useLanguageStore();
 
-watch(
-  [() => typeid, () => langStore.getShortLocale()],
-  async ([newId, newLocale]) => {
-    const newTypeId = parseInt(newId as string);
-    if (newTypeId || newLocale) {
-      loading.value = true;
-      const data = await api
-        .getUniverseTypesTypeId(
-          newTypeId,
-          xCompatibilityDate,
-          newLocale as GetUniverseTypesTypeIdAcceptLanguageEnum,
-          undefined,
-          xTenant,
-          undefined,
-        )
-        .catch((err) => {
-          console.error('ESI API call failed:', err.message);
-          router.push({
-            // name: 'not-found',
-          });
-        })
-        .then((response) => {
-          return response?.data;
-        });
-      Object.assign(type, data);
-      loading.value = Object.keys(type).length === 0;
-    }
-  },
-  { immediate: true },
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const loading = ref(true);
+const error = ref<string>();
+const notFound = ref(false);
+const type = ref<SdeType>();
+
+const name = computed(() => (type.value ? pickLocale(type.value.name, lang.value) : ''));
+const description = computed(() =>
+  type.value ? pickLocale(type.value.description, lang.value) : '',
 );
+
+const load = async () => {
+  loading.value = true;
+  error.value = undefined;
+  notFound.value = false;
+  type.value = undefined;
+  const id = Number(props.typeid);
+  if (!Number.isFinite(id)) {
+    notFound.value = true;
+    loading.value = false;
+    return;
+  }
+  try {
+    const entry = await getType(id);
+    if (!entry) {
+      notFound.value = true;
+      return;
+    }
+    type.value = entry;
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.typeid, load, { immediate: true });
 </script>
 
 <template>
-  <CategoryGroup :type="type" />
-  <MarketGroups :type="type" />
-  <main>
-    <n-card embedded style="margin-top: 2vh">
-      <n-thing>
-        <template #avatar>
-          <n-skeleton v-if="loading" height="64px" width="64px" />
-          <TypeImage v-else :typeid="type.type_id" />
-        </template>
-        <template #header>
-          <n-skeleton v-if="loading" text style="width: 20%" />
-          <n-h1 v-else>
-            {{ type.name }}
-          </n-h1>
-        </template>
-        <template #header-extra>
-          {{ type.type_id }}
-        </template>
-        <template #description>
-          <n-text>
-            <EVEMarkup :html="type.description" />
-          </n-text>
-        </template>
-        <TypeAttributes :type="type" />
-      </n-thing>
-    </n-card>
-  </main>
+  <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
+  <n-result
+    v-else-if="notFound"
+    status="404"
+    :title="$t('types.notFound.title')"
+    :description="$t('types.notFound.description')"
+  />
+  <template v-else>
+    <CategoryGroup :type="type" />
+    <MarketGroups :type="type" />
+    <main>
+      <n-card embedded style="margin-top: 2vh">
+        <n-thing>
+          <template #avatar>
+            <n-skeleton v-if="loading || !type" height="64px" width="64px" />
+            <TypeImage v-else :typeid="type.typeID" />
+          </template>
+          <template #header>
+            <n-skeleton v-if="loading" text style="width: 20%" />
+            <n-h1 v-else>{{ name }}</n-h1>
+          </template>
+          <template #header-extra>
+            {{ type?.typeID }}
+          </template>
+          <template #description>
+            <n-text>
+              <EVEMarkup :html="description" />
+            </n-text>
+          </template>
+          <TypeAttributes :type="type" />
+        </n-thing>
+      </n-card>
+    </main>
+  </template>
 </template>

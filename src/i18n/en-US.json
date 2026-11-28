@@ -1,11 +1,27 @@
 {
   "languageName": "English",
-  "test": "Hello",
+  "home": {
+    "title": "Home",
+    "items": "Item browser"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist.",
+    "backHome": "Back to home"
+  },
   "types": {
     "market": "Market",
     "category": "Category",
+    "showUnpublished": "Show unpublished",
+    "loadFailed": "Failed to load",
+    "notFound": {
+      "title": "Not found",
+      "description": "This item does not exist in the EVE static data export."
+    },
     "attributes": {
-      "description": "Description"
+      "description": "Description",
+      "attributes": "Attributes",
+      "other": "Other"
     }
   },
   "epoch": {

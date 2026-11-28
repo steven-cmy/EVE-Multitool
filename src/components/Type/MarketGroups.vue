@@ -1,83 +1,57 @@
 <script setup lang="ts">
-import { reactive, ref, watch, toRefs } from 'vue';
-import {
-  Configuration,
-  GetMarketsGroupsMarketGroupIdAcceptLanguageEnum,
-  type MarketsGroupsMarketGroupIdGet,
-  GetMarketsGroupsMarketGroupIdXCompatibilityDateEnum,
-  type UniverseTypesTypeIdGet,
-  MarketApi,
-} from 'eve-esi-client-ts';
-import { axiosInstance } from '@/api/esi';
+import { computed, ref, watch } from 'vue';
+import { getMarketGroupPath, pickLocale, type SdeMarketGroup, type SdeType } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
-const xCompatibilityDate = GetMarketsGroupsMarketGroupIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
-const langStore = useLanguageStore();
-const loading = ref(true);
 const props = defineProps({
   type: {
-    type: Object as () => UniverseTypesTypeIdGet,
-    default: {} as UniverseTypesTypeIdGet,
+    type: Object as () => SdeType | undefined,
+    default: undefined,
   },
 });
-const { type } = toRefs(props);
-const groups = reactive<MarketsGroupsMarketGroupIdGet[]>([]);
-const api = new MarketApi(new Configuration(), undefined, axiosInstance);
 
-watch(
-  [() => type.value.market_group_id, () => langStore.getShortLocale()],
-  async ([newId, newLocale]) => {
-    loading.value = true;
-    if (newId) {
-      if (newId) {
-        groups.length = 0;
-        const fetchGroupHierarchy = async (groupId: number): Promise<void> => {
-          const data = await api
-            .getMarketsGroupsMarketGroupId(
-              groupId,
-              xCompatibilityDate,
-              newLocale as GetMarketsGroupsMarketGroupIdAcceptLanguageEnum,
-              undefined,
-              xTenant,
-              undefined,
-            )
-            .catch((err) => {
-              console.error('ESI API call failed:', err.message);
-              return null;
-            })
-            .then((response) => response?.data);
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-          if (data) groups.unshift(data);
+const loading = ref(true);
+const groups = ref<SdeMarketGroup[]>([]);
 
-          if (data?.parent_group_id) {
-            await fetchGroupHierarchy(data.parent_group_id);
-          }
-        };
+const groupName = (group: SdeMarketGroup) => pickLocale(group.name, lang.value);
+const groupDescription = (group: SdeMarketGroup) => pickLocale(group.description, lang.value);
+const typeName = computed(() => (props.type ? pickLocale(props.type.name, lang.value) : ''));
 
-        await fetchGroupHierarchy(newId);
-      }
-
-      loading.value = groups.length === 0;
+const load = async () => {
+  loading.value = true;
+  groups.value = [];
+  try {
+    const marketGroupID = props.type?.marketGroupID;
+    if (marketGroupID) {
+      groups.value = await getMarketGroupPath(marketGroupID);
     }
-  },
-  { immediate: true },
-);
+  } catch (error) {
+    console.error('SDE query failed:', error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.type?.marketGroupID, load, { immediate: true });
 </script>
 <template>
   <div v-if="loading"><n-skeleton text style="width: 30%"></n-skeleton></div>
   <n-breadcrumb v-else separator=">">
     <n-breadcrumb-item>
+      <!-- 市场分组浏览不在本次范围内，暂时不可点击 -->
       <RouterLink to="#">{{ $t('types.market') }}</RouterLink>
     </n-breadcrumb-item>
-    <n-breadcrumb-item v-for="group in groups" v-bind:key="group.market_group_id">
+    <n-breadcrumb-item v-for="group in groups" :key="group.marketGroupID">
       <n-popover :delay="1000" trigger="hover">
         <template #trigger>
-          <RouterLink to="#">{{ group.name }}</RouterLink>
+          <RouterLink to="#">{{ groupName(group) }}</RouterLink>
         </template>
-        <span>{{ group.description }}</span>
+        <span>{{ groupDescription(group) }}</span>
       </n-popover>
     </n-breadcrumb-item>
-    <n-breadcrumb-item>{{ type.name }}</n-breadcrumb-item>
+    <n-breadcrumb-item v-if="typeName">{{ typeName }}</n-breadcrumb-item>
   </n-breadcrumb>
 </template>

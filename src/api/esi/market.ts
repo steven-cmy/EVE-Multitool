@@ -1,15 +1,6 @@
-import {
-  Configuration,
-  GetMarketsRegionIdOrdersAcceptLanguageEnum,
-  GetMarketsRegionIdOrdersXCompatibilityDateEnum,
-  MarketApi,
-} from 'eve-esi-client-ts';
-import { axiosInstance } from '../esi';
-import Dexie from 'dexie';
-import type { EntityTable } from 'dexie';
-
-const marketApi = new MarketApi(new Configuration(), undefined, axiosInstance);
-const xCompatibilityDate = GetMarketsRegionIdOrdersXCompatibilityDateEnum._20260721;
+import { GetMarketsRegionIdOrdersAcceptLanguageEnum } from 'eve-esi-client-ts';
+import { COMPAT_DATE, marketApi } from './client';
+import { db, type ESIMarketStatRow, type ESIMarketStatsRow } from '../db';
 
 const percentilePercentage = 0.05; // 5%
 
@@ -19,32 +10,10 @@ export enum OrderType {
   Sell = 'sell',
 }
 
-export interface ESIMarketStats {
-  weightedAverage: number;
-  max: number;
-  min: number;
-  stddev: number;
-  median: number;
-  volume: number;
-  orderCount: number;
-  percentile: number;
-}
+export type ESIMarketStats = ESIMarketStatsRow;
+export type ESIMarketStat = ESIMarketStatRow;
 
-export interface ESIMarketStat {
-  typeId: number;
-  buy: ESIMarketStats;
-  sell: ESIMarketStats;
-  expires: number;
-  pages?: number;
-}
-
-const db = new Dexie('EVEMultitool') as Dexie & {
-  ESIMarket: EntityTable<ESIMarketStat, 'typeId'>;
-};
-db.version(1).stores({
-  ESIMarket: 'typeId',
-});
-const cache = db.table('ESIMarket');
+const cache = db.ESIMarket;
 
 interface ESIMarketOrder {
   duration: number;
@@ -72,7 +41,7 @@ export async function updatePrice(
     const response = await marketApi.getMarketsRegionIdOrders(
       orderType,
       regionId,
-      xCompatibilityDate,
+      COMPAT_DATE,
       page,
       typeId,
       acceptLanguage as GetMarketsRegionIdOrdersAcceptLanguageEnum,
@@ -168,23 +137,38 @@ export async function updatePrice(
   }
 }
 
+export type ESIMarketPrice = ESIMarketStat | ESIMarketStats;
+
+/** 按 orderType 从缓存行里取要返回的那份统计 */
+const pickPrice = (cached: ESIMarketStat, orderType: OrderType | string): ESIMarketPrice => {
+  if (orderType === OrderType.Sell) {
+    return cached.sell;
+  }
+  if (orderType === OrderType.Buy) {
+    return cached.buy;
+  }
+  return cached;
+};
+
 export async function getPrice(
   regionId: number,
   typeId: number,
   orderType: OrderType | string = OrderType.All,
   lang?: string,
-): Promise<ESIMarketStat | undefined> {
-  updatePrice(regionId, orderType as OrderType, 1, typeId, lang).catch((error) => {
-    console.error('updatePrice failed', error);
-  });
+): Promise<ESIMarketPrice | undefined> {
   const cached = await cache.get(typeId);
+
+  // 缓存新鲜：直接返回，不再每次都在后台发请求
   if (cached && cached.expires > Date.now()) {
-    if (orderType === OrderType.Sell) {
-      return cached.sell;
-    } else if (orderType === OrderType.Buy) {
-      return cached.buy;
-    }
-    return cached;
+    return pickPrice(cached, orderType);
+  }
+
+  // 缓存缺失或过期：必须等请求完成后再读缓存，否则第一次打开页面价格是 0
+  await updatePrice(regionId, orderType as OrderType, 1, typeId, lang);
+
+  const refreshed = await cache.get(typeId);
+  if (refreshed && refreshed.expires > Date.now()) {
+    return pickPrice(refreshed, orderType);
   }
   return undefined;
 }

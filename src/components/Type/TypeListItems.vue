@@ -1,115 +1,119 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import TypeImage from '@/components/Type/TypeImage.vue';
+import { computed, ref, watch } from 'vue';
 import {
-  Configuration,
-  GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
-  GetUniverseGroupsGroupIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdAcceptLanguageEnum,
-  GetUniverseTypesTypeIdXCompatibilityDateEnum,
-  UniverseApi,
-  type UniverseCategoriesCategoryIdGet,
-  type UniverseGroupsGroupIdGet,
-  type UniverseTypesTypeIdGet,
-} from 'eve-esi-client-ts';
-import { axiosInstance } from '@/api/esi';
+  getCategory,
+  getGroup,
+  getType,
+  listGroupsByCategory,
+  listTypeIdsByGroup,
+  pickLocale,
+  type SdeCategory,
+  type SdeGroup,
+  type SdeType,
+} from '@/api/sde';
+import TypeImage from '@/components/Type/TypeImage.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
-const xCompatibilityDate = GetUniverseTypesTypeIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
-const loading = ref(true);
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
-const langStore = useLanguageStore();
-const data = ref<
-  UniverseTypesTypeIdGet | UniverseGroupsGroupIdGet | UniverseCategoriesCategoryIdGet
->();
+type ItemType = 'type' | 'group' | 'category';
+
 const props = defineProps({
   id: {
     type: Number,
   },
   type: {
-    type: String,
+    type: String as () => ItemType,
     validator: (value: string) => ['type', 'group', 'category'].includes(value),
   },
 });
 
-watch(
-  () => langStore.getShortLocale(),
-  async (newLocale) => {
-    loading.value = true;
-    const id = props.id;
-    const type = props.type;
-    if (id && type) {
-      data.value = undefined;
-      const request = () => {
-        switch (type) {
-          case 'type':
-            return api.getUniverseTypesTypeId(
-              id,
-              xCompatibilityDate,
-              newLocale as GetUniverseTypesTypeIdAcceptLanguageEnum,
-              undefined,
-              xTenant,
-              undefined,
-            );
-          case 'group':
-            return api.getUniverseGroupsGroupId(
-              id,
-              xCompatibilityDate,
-              newLocale as GetUniverseGroupsGroupIdAcceptLanguageEnum,
-              undefined,
-              xTenant,
-              undefined,
-            );
-          case 'category':
-            return api.getUniverseCategoriesCategoryId(
-              id,
-              xCompatibilityDate,
-              newLocale as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
-              undefined,
-              xTenant,
-              undefined,
-            );
-        }
-      };
-      data.value = await request()
-        ?.catch((err) => {
-          console.error('ESI API call failed:', err.message);
-        })
-        .then((response) => response?.data);
-      loading.value = data.value === undefined;
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const loading = ref(true);
+const data = ref<SdeType | SdeGroup | SdeCategory>();
+const childCount = ref<number>();
+const typeId = computed(() => props.id ?? 0);
+
+const linkName = computed(() => {
+  switch (props.type) {
+    case 'type':
+      return 'types-showinfo';
+    case 'group':
+      return 'group';
+    default:
+      return 'category';
+  }
+});
+
+const linkParams = computed(() => {
+  switch (props.type) {
+    case 'type':
+      return { typeid: props.id };
+    case 'group':
+      return { groupid: props.id };
+    default:
+      return { categoryid: props.id };
+  }
+});
+
+const name = computed(() => (data.value ? pickLocale(data.value.name, lang.value) : ''));
+
+const description = computed(() => {
+  const entry = data.value;
+  if (entry && 'description' in entry && entry.description) {
+    return pickLocale(entry.description, lang.value).replace(/<[^>]+>/g, '');
+  }
+  return '';
+});
+
+const load = async () => {
+  loading.value = true;
+  data.value = undefined;
+  childCount.value = undefined;
+  const id = props.id;
+  if (!id || !props.type) {
+    loading.value = false;
+    return;
+  }
+  try {
+    if (props.type === 'type') {
+      data.value = await getType(id);
+    } else if (props.type === 'group') {
+      data.value = await getGroup(id);
+      childCount.value = (await listTypeIdsByGroup(id, true)).length;
+    } else {
+      data.value = await getCategory(id);
+      childCount.value = (await listGroupsByCategory(id)).length;
     }
-  },
-  { immediate: true },
-);
+  } catch (error) {
+    console.error('SDE query failed:', error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch([() => props.id, () => props.type], load, { immediate: true });
 </script>
 <template>
   <n-list-item v-if="data">
     <n-thing content-indented>
       <template #avatar>
-        <TypeImage v-if="'type_id' in data" :typeid="data.type_id" />
+        <TypeImage v-if="type === 'type'" :typeid="typeId" />
       </template>
       <template #header>
         <n-h2 v-if="loading"><n-skeleton text style="width: 30%"></n-skeleton></n-h2>
         <n-h2 v-else>
-          <RouterLink
-            :to="{ name: type === 'type' ? 'types-showinfo' : type, params: { [`${type}id`]: id } }"
-          >
-            {{ data.name }}
+          <RouterLink :to="{ name: linkName, params: linkParams }">
+            {{ name }}
           </RouterLink>
         </n-h2>
       </template>
-      <template v-if="'category_id' in data" #header-extra>
-        <span v-if="'types' in data">{{ data.types.length }}</span>
-        <span v-if="'groups' in data">{{ data.groups.length }}</span>
+      <template v-if="childCount !== undefined" #header-extra>
+        <span>{{ childCount }}</span>
       </template>
-      <template v-if="'description' in data" #description>
-        <n-ellipsis style="max-width: 70vw" :tooltip="false">{{
-          data.description.replace(/<[^>]+>/g, '')
-        }}</n-ellipsis>
+      <template v-if="description" #description>
+        <n-ellipsis style="max-width: 70vw" :tooltip="false">{{ description }}</n-ellipsis>
       </template>
-      <!-- <template #footer> Footer </template>
-        <template #action> </template> -->
     </n-thing>
   </n-list-item>
 </template>

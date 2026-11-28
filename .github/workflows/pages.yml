@@ -4,6 +4,9 @@ name: Deploy static content to Pages
 on:
   push:
     branches: [master]
+  # SDE 一般 11:00 UTC 左右发布，12:30 UTC 重新生成索引并部署
+  schedule:
+    - cron: '30 12 * * *'
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
@@ -25,18 +28,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+        uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: lts/*
+          node-version-file: .nvmrc
       - name: Install dependencies
         run: npm ci
+      - name: Build SDE index
+        run: npm run sde:index
       - name: Build the project
         run: npm run build -- -- --base=/${{ github.event.repository.name }}/
+      # history 模式在 Pages 上刷新子路径会 404，GitHub Pages 不支持 200.html 兜底
+      # 代价：这些页面返回的 HTTP 状态是 404，搜索引擎可能不收录（工具站可接受）
+      - name: Copy index.html to 404.html
+        run: cp dist/index.html dist/404.html
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           # Upload dist directory
           path: './dist'
@@ -51,4 +60,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

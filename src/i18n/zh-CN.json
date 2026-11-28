@@ -1,11 +1,27 @@
 {
   "languageName": "中文",
-  "test": "你好",
+  "home": {
+    "title": "首页",
+    "items": "物品浏览器"
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "description": "你访问的页面不存在。",
+    "backHome": "返回首页"
+  },
   "types": {
     "market": "市场",
     "category": "分类",
+    "showUnpublished": "显示未发布",
+    "loadFailed": "加载失败",
+    "notFound": {
+      "title": "未找到",
+      "description": "EVE 静态数据中没有这个条目。"
+    },
     "attributes": {
-      "description": "描述"
+      "description": "描述",
+      "attributes": "属性",
+      "other": "其他"
     }
   },
   "epoch": {

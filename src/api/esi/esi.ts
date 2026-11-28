@@ -1,43 +1,27 @@
-import axios, {
-  type AxiosResponse,
-  type AxiosResponseHeaders,
-  type InternalAxiosRequestConfig,
-  type RawAxiosResponseHeaders,
-} from 'axios';
-import Dexie, { type EntityTable } from 'dexie';
+import { type AxiosResponseHeaders, type RawAxiosResponseHeaders } from 'axios';
+import { createCachedAxios } from '../cachedAxios';
+import { log } from '../log';
 
-export const axiosInstance = axios.create();
-
-const DEBUG = false || import.meta.env.VITE_DEBUG; // Set to false in production
-const log = (...args: unknown[]) => {
-  if (DEBUG) {
-    console.log(...args);
-  }
-};
-
-interface ESIResponse {
-  query: string;
-  response: {
-    [lang: string]: {
-      data: object;
-      headers: {
-        [key: string]: unknown;
-      };
-    };
-  };
-}
-
-const db = new Dexie('EVEMultitool') as Dexie & {
-  ESI: EntityTable<ESIResponse, 'query'>;
-};
-db.version(1).stores({
-  ESI: 'query',
+export const axiosInstance = createCachedAxios({
+  table: 'ESI',
+  freshness: 'expires',
+  langAware: true,
+  etag: true,
+  logErrors: false,
 });
-const cache = db.table('ESI');
 
-// ESI Error Limit state
+// CCP 要求浏览器应用发送 X-User-Agent（Chrome 会丢弃 User-Agent 头）。
+// 见 https://developers.eveonline.com/docs/services/esi/best-practices/
+axiosInstance.defaults.headers.common['X-User-Agent'] =
+  `EVE-Multitool/${__APP_VERSION__} (+https://github.com/steven-cmy/EVE-Multitool)`;
+
+// ESI Error Limit state（旧限流，超限返回 420）
 let errorLimitRemaining: number = NaN;
 let errorLimitResetTime: number = NaN;
+
+// 新限流（429 + Retry-After）状态
+let rateLimitedUntil: number = 0;
+let rateLimitedRetryAfterSeconds: number = 0;
 
 // Check if we should block requests due to error limit
 const shouldBlockRequest = () => {
@@ -74,63 +58,30 @@ const updateErrorLimitState = (headers: RawAxiosResponseHeaders | AxiosResponseH
   }
 };
 
-const getQuery = (config: InternalAxiosRequestConfig<unknown>) => {
-  if (config.method === 'get') {
-    const params = new URLSearchParams(config.params ? config.params : {}).toString();
-    return params ? `${config.url}?${params}` : `${config.url}`;
-  } else if (config.method === 'post') {
-    return `${config.url}?${JSON.stringify(config.data)}`;
+// 新限流头只打日志，不参与拦截逻辑
+const logRateLimitHeaders = (headers: RawAxiosResponseHeaders | AxiosResponseHeaders) => {
+  const remaining = headers['x-ratelimit-remaining'];
+  if (remaining !== undefined) {
+    log(`ESI rate limit remaining: ${remaining} (group ${headers['x-ratelimit-group'] ?? '?'})`);
   }
-  return `${config.url}`;
 };
 
-const getCachedResponse = async (cacheKey: string, lang: string) => {
-  try {
-    const q = await cache.get(cacheKey);
-    if (q && q.response[lang]) {
-      return q.response[lang];
-    }
-  } catch (error) {
-    console.warn('Cache read failed:', error);
-  }
-  return null;
-};
+const isRateLimited = () => Date.now() < rateLimitedUntil;
 
-const cacheResponse = async (cacheKey: string, response: AxiosResponse) => {
-  const lang = String(response.headers['content-language'] ?? 'en');
-  const esiResponse = {
-    data: response.data,
-    headers: {
-      ...response.headers,
-    },
-  };
+const secondsUntilRateLimitReset = () =>
+  Math.max(1, Math.ceil((rateLimitedUntil - Date.now()) / 1000));
 
-  try {
-    const existing = await cache.get(cacheKey);
-    if (existing?.response) {
-      log(`Updating cache for ${cacheKey} with language ${lang}`, esiResponse);
-      await cache.update(cacheKey, (entry) => {
-        entry.response = {
-          ...entry.response,
-          [lang]: esiResponse,
-        };
-      });
-      return;
-    }
-
-    log(`Creating new cache entry for ${cacheKey} with language ${lang}`, esiResponse);
-    await cache.put({
-      query: cacheKey,
-      response: {
-        [lang]: esiResponse,
-      },
+axiosInstance.interceptors.request.use((config) => {
+  // 429 之后在 Retry-After 到期前直接拒绝，不发请求
+  if (isRateLimited()) {
+    const retryAfterSeconds = secondsUntilRateLimitReset();
+    return Promise.reject({
+      __rateLimited: true,
+      retryAfterSeconds,
+      message: `ESI rate limited. Retry in ${retryAfterSeconds} seconds.`,
     });
-  } catch (error) {
-    console.warn('Cache write failed:', error);
   }
-};
 
-axiosInstance.interceptors.request.use(async (config) => {
   // Check error limit before making any request
   if (shouldBlockRequest()) {
     const secondsUntilReset = Math.ceil((errorLimitResetTime - Date.now()) / 1000);
@@ -142,110 +93,43 @@ axiosInstance.interceptors.request.use(async (config) => {
     });
   }
 
-  const cacheKey = getQuery(config);
-  const cached = await getCachedResponse(cacheKey, config.headers['Accept-Language'] || 'en');
-
-  if (cached) {
-    config.headers.set('If-None-Match', cached.headers.etag);
-    const expirationDate = new Date(cached.headers.expires);
-    if (!isNaN(expirationDate.getTime()) && expirationDate > new Date()) {
-      log(`Cache HIT for ${cacheKey} in ${config.headers['Accept-Language']}!`, cached);
-      // Return cached response
-      return Promise.reject({
-        __cached: true,
-        data: cached.data,
-        headers: cached.headers,
-        config: config,
-      });
-    }
-  } else {
-    log(`Cache MISS for ${cacheKey} in ${config.headers['Accept-Language']}!`);
-    config.headers.set('If-None-Match', '');
-  }
   return config;
 });
 
 axiosInstance.interceptors.response.use(
-  async (response) => {
+  (response) => {
     // Update error limit state from all responses
     updateErrorLimitState(response.headers);
-
-    // Cache responses
-    const cacheKey = getQuery(response.config);
-    await cacheResponse(cacheKey, response);
+    logRateLimitHeaders(response.headers);
     return response;
   },
-  async (error) => {
-    // Handle special error cases first
-    if (error.__cached) {
-      return Promise.resolve({
-        status: 200,
-        statusText: 'OK',
-        data: error.data,
-        headers: error.headers || {},
-        config: error.config,
-      });
-    }
-
-    if (error.status === 304) {
-      const response = error.response;
-      const cacheKey = getQuery(response.config);
-      const lang = String(response.headers['content-language'] ?? 'en');
-
-      updateErrorLimitState(response.headers);
-
-      let cachedEntry = null;
-      try {
-        cachedEntry = await cache.get(cacheKey);
-      } catch (e) {
-        console.warn('Cache read failed:', e);
-        return Promise.reject({
-          ...error,
-          message: `Cache read failed: ${e}`,
-        });
-      }
-
-      const cached = cachedEntry?.response?.[lang];
-      if (cached) {
-        if (response.headers.expires) {
-          try {
-            await cache.update(cacheKey, (entry) => {
-              entry.response = {
-                ...entry.response,
-                [lang]: {
-                  ...entry.response[lang],
-                  headers: {
-                    ...entry.response[lang]?.headers,
-                    expires: response.headers.expires,
-                  },
-                },
-              };
-            });
-          } catch (updateError) {
-            console.warn('Cache update failed:', updateError);
-          }
-        }
-        log(`Cache HIT (304) for ${cacheKey} in ${lang}!`, cached);
-        return Promise.resolve({
-          data: cached.data,
-          status: 200,
-          statusText: 'OK',
-          headers: {
-            ...cached.headers,
-            ...response.headers,
-          },
-          config: response.config,
-        });
-      }
-    }
-
-    if (error.__errorLimitExceeded) {
+  (error) => {
+    if (error?.__errorLimitExceeded || error?.__rateLimited) {
       return Promise.reject(error);
     }
 
+    const response = error?.response;
+
+    if (response?.status === 429) {
+      const retryAfterHeader = response.headers?.['retry-after'];
+      const retryAfter = parseInt(retryAfterHeader, 10);
+      // 没有 Retry-After 时保守地等 60 秒
+      rateLimitedRetryAfterSeconds = Number.isNaN(retryAfter) || retryAfter <= 0 ? 60 : retryAfter;
+      rateLimitedUntil = Date.now() + rateLimitedRetryAfterSeconds * 1000;
+      logRateLimitHeaders(response.headers);
+
+      return Promise.reject({
+        __rateLimited: true,
+        retryAfterSeconds: rateLimitedRetryAfterSeconds,
+        message: `ESI rate limited. Retry in ${rateLimitedRetryAfterSeconds} seconds.`,
+        originalError: error,
+      });
+    }
+
     // Update error limit state from error responses too
-    if (error.response?.headers) {
-      updateErrorLimitState(error.response.headers);
+    if (response?.headers) {
+      updateErrorLimitState(response.headers);
+      logRateLimitHeaders(response.headers);
     }
 
     return Promise.reject(error);
@@ -260,8 +144,17 @@ export const getErrorLimitState = () => ({
   isBlocked: shouldBlockRequest(),
 });
 
+// Optional: Export functions to check current rate limit state
+export const getRateLimitState = () => ({
+  isBlocked: isRateLimited(),
+  retryAfterSeconds: isRateLimited() ? secondsUntilRateLimitReset() : 0,
+  resetTime: rateLimitedUntil || null,
+});
+
 // Optional: Export function to manually reset error limit (for testing or manual intervention)
 export const resetErrorLimit = () => {
   errorLimitRemaining = NaN;
   errorLimitResetTime = NaN;
+  rateLimitedUntil = 0;
+  rateLimitedRetryAfterSeconds = 0;
 };

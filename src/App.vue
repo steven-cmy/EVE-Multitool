@@ -39,7 +39,7 @@ watch(
           <n-flex align="center" style="height: 100%" :wrap="false">
             <RouterLink to="/" style="height: 100%; padding: 0"><EVExcel /></RouterLink>
             <nav>
-              <RouterLink :to="{ name: 'home' }">{{ $t('test') }}</RouterLink>
+              <RouterLink :to="{ name: 'home' }">{{ $t('home.title') }}</RouterLink>
               <RouterLink :to="{ name: 'categories' }">{{ $t('types.category') }}</RouterLink>
               <RouterLink :to="{ name: 'epoch' }">{{ $t('epoch.title') }}</RouterLink>
               <RouterLink :to="{ name: 'harvest' }">{{ $t('harvest.title') }}</RouterLink>
