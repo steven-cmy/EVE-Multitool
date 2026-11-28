@@ -11,7 +11,9 @@
       "description": "EVE 静态数据中没有这个条目。"
     },
     "attributes": {
-      "description": "描述"
+      "description": "描述",
+      "attributes": "属性",
+      "other": "其他"
     }
   },
   "epoch": {

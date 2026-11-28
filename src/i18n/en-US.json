@@ -11,7 +11,9 @@
       "description": "This item does not exist in the EVE static data export."
     },
     "attributes": {
-      "description": "Description"
+      "description": "Description",
+      "attributes": "Attributes",
+      "other": "Other"
     }
   },
   "epoch": {
