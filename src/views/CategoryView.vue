@@ -9,10 +9,12 @@ import {
   pickLocale,
   type SdeCategory,
   type SdeGroup,
+  type SdeSearchRow,
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeListItems from '@/components/Type/TypeListItems.vue';
+import TypePicker from '@/components/Type/TypePicker.vue';
 
 const props = defineProps({
   categoryid: {
@@ -59,6 +61,10 @@ const ids = computed<number[]>(() => {
 const pagedIds = computed(() =>
   ids.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
 );
+
+const openType = (row: SdeSearchRow) => {
+  void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
+};
 
 const load = async () => {
   loading.value = true;
@@ -121,6 +127,7 @@ watch(showUnpublished, (value) => {
       <span class="panel-kicker">{{ $t('types.browse') }}</span>
       <h1>{{ title }}</h1>
       <span v-if="!loading" class="panel-sub">{{ $t('types.itemsCount', { count: ids.length }) }}</span>
+      <TypePicker class="head-search" :placeholder="$t('search.placeholder')" @select="openType" />
       <span class="spacer"></span>
       <span class="kicker">{{ $t('types.showUnpublished') }}</span>
       <n-switch v-model:value="showUnpublished" size="small" />
@@ -158,6 +165,19 @@ watch(showUnpublished, (value) => {
 
 .panel-head h1 {
   white-space: nowrap;
+}
+
+.head-search {
+  width: 260px;
+  flex: 0 1 260px;
+  min-width: 160px;
+}
+
+@media (max-width: 860px) {
+  .head-search {
+    flex-basis: 100%;
+    width: 100%;
+  }
 }
 
 .spacer {

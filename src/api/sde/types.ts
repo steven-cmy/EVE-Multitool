@@ -96,3 +96,13 @@ export interface SdeGroupTypesIndex {
   generatedAt: string;
   groupTypes: Record<string, { published: number[]; unpublished: number[] }>;
 }
+
+/** [typeID, en, zh, groupID, marketGroupID(0 表示没有)] */
+export type SdeSearchRow = [number, string, string, number, number];
+
+/** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */
+export interface SdeSearchIndex {
+  release: string;
+  generatedAt: string;
+  types: SdeSearchRow[];
+}

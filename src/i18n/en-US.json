@@ -5,6 +5,10 @@
     "dataSource": "Data: EVE SDE + ESI",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf."
   },
+  "search": {
+    "placeholder": "Search items…",
+    "indexMissing": "Search index missing. Run npm run sde:index."
+  },
   "home": {
     "title": "Home",
     "items": "Item browser",
