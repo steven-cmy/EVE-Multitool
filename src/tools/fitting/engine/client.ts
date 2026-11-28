@@ -1,0 +1,162 @@
+import type { Environment, Fit as EsfFit } from '@eveshipfit/dogma-engine';
+import type { EngineRequest, EngineResponse } from './worker';
+import type { FitStats } from './esf';
+
+export type EngineStage = 'engine' | 'data' | 'init';
+export type EngineProgress = (stage: EngineStage) => void;
+
+export interface CalcRequest {
+  fit: EsfFit;
+  eft?: string;
+  skills?: Record<number, number>;
+  environment?: Environment;
+  drones?: { typeID: number; count: number }[];
+  boosterEffects?: { typeID: number; effects: number[] }[];
+  validate?: boolean;
+}
+
+export interface CalcResult {
+  stats: FitStats;
+  violations: unknown[];
+}
+
+/**
+ * 引擎 Worker 客户端：主线程只负责发 Fit、收统计，WASM 计算在 Worker 里跑。
+ * 计算请求按 id 配对，超时（5s）会 reject。
+ */
+
+const CALC_TIMEOUT_MS = 5000;
+
+class EngineClient {
+  private worker: Worker | undefined;
+  private readyPromise: Promise<void> | undefined;
+  private onProgress: ((stage: EngineStage) => void) | undefined;
+  private nextId = 1;
+  private pending = new Map<
+    number,
+    { resolve: (result: CalcResult) => void; reject: (error: Error) => void; timer: number }
+  >();
+  private importPending = new Map<
+    number,
+    { resolve: (fit: EsfFit) => void; reject: (error: Error) => void; timer: number }
+  >();
+
+  private ensureWorker(): Worker {
+    if (this.worker) {
+      return this.worker;
+    }
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (event: MessageEvent<EngineResponse>) => {
+      const data = event.data;
+      if (data.type === 'progress') {
+        this.onProgress?.(data.stage);
+        return;
+      }
+      if (data.type === 'ready') {
+        this.readyResolve?.();
+        return;
+      }
+      if (data.type === 'error') {
+        if (data.id === undefined) {
+          this.readyReject?.(new Error(data.message));
+        } else {
+          const entry = this.pending.get(data.id);
+          if (entry) {
+            window.clearTimeout(entry.timer);
+            this.pending.delete(data.id);
+            entry.reject(new Error(data.message));
+          }
+          const importEntry = this.importPending.get(data.id);
+          if (importEntry) {
+            window.clearTimeout(importEntry.timer);
+            this.importPending.delete(data.id);
+            importEntry.reject(new Error(data.message));
+          }
+        }
+        return;
+      }
+      if (data.type === 'imported') {
+        const entry = this.importPending.get(data.id);
+        if (entry) {
+          window.clearTimeout(entry.timer);
+          this.importPending.delete(data.id);
+          entry.resolve(data.fit);
+        }
+        return;
+      }
+      if (data.type === 'result') {
+        const entry = this.pending.get(data.id);
+        if (entry) {
+          window.clearTimeout(entry.timer);
+          this.pending.delete(data.id);
+          entry.resolve({ stats: data.stats, violations: data.violations });
+        }
+      }
+    };
+    worker.onerror = (event) => {
+      this.readyReject?.(new Error(event.message || 'engine worker failed'));
+    };
+    this.worker = worker;
+    return worker;
+  }
+
+  private readyResolve: (() => void) | undefined;
+  private readyReject: ((error: Error) => void) | undefined;
+
+  init(onProgress?: (stage: EngineStage) => void): Promise<void> {
+    this.onProgress = onProgress;
+    if (!this.readyPromise) {
+      this.readyPromise = new Promise<void>((resolve, reject) => {
+        this.readyResolve = resolve;
+        this.readyReject = reject;
+        this.ensureWorker().postMessage({ type: 'init' } satisfies EngineRequest);
+      }).catch((error) => {
+        this.readyPromise = undefined;
+        throw error;
+      });
+    }
+    return this.readyPromise;
+  }
+
+  calculate(request: CalcRequest): Promise<CalcResult> {
+    return new Promise<CalcResult>((resolve, reject) => {
+      const id = this.nextId++;
+      const timer = window.setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error('engine calculation timed out'));
+      }, CALC_TIMEOUT_MS);
+
+      this.pending.set(id, { resolve, reject, timer });
+      // Vue reactive 代理不能 structured-clone，统一转纯数据
+      const payload = JSON.parse(
+        JSON.stringify({ type: 'calc', id, ...request }),
+      ) as EngineRequest;
+      this.ensureWorker().postMessage(payload);
+    });
+  }
+
+  importEft(eft: string, skills: Record<number, number>): Promise<EsfFit> {
+    return new Promise<EsfFit>((resolve, reject) => {
+      const id = this.nextId++;
+      const timer = window.setTimeout(() => {
+        this.importPending.delete(id);
+        reject(new Error('engine import timed out'));
+      }, 10000);
+      this.importPending.set(id, { resolve, reject, timer });
+      this.ensureWorker().postMessage({ type: 'import', id, eft, skills } satisfies EngineRequest);
+    });
+  }
+
+  dispose(): void {
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.readyPromise = undefined;
+  }
+}
+
+let client: EngineClient | undefined;
+
+export const getEngineClient = (): EngineClient => {
+  client ??= new EngineClient();
+  return client;
+};

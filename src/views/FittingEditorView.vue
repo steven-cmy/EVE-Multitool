@@ -152,14 +152,8 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, FitItem, Violation } from '@eveshipfit/dogma-engine';
 import { getType, getTypeDogma, pickLocale, type SdeSearchRow, type SdeTypeDogma } from '@/api/sde';
-import {
-  buildFitFromEft,
-  calculateFit,
-  initEngine,
-  post_load,
-  readStats,
-  type FitStats,
-} from '@/tools/fitting/engine/esf';
+import { type FitStats } from '@/tools/fitting/engine/esf';
+import { getEngineClient } from '@/tools/fitting/engine/client';
 import { parseEft } from '@/tools/fitting/eft';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import { useFittingStore } from '@/stores/FittingStore';
@@ -274,29 +268,32 @@ const loadEngine = async () => {
   engineStatus.value = 'loading';
   engineProgress.value = 0;
   try {
-    await initEngine((stage, loaded, total) => {
+    await getEngineClient().init((stage) => {
       engineStage.value = stage;
-      engineProgress.value =
-        stage === 'init' ? 100 : total > 0 ? Math.round((loaded / total) * 100) : 0;
+      engineProgress.value = stage === 'engine' ? 33 : stage === 'data' ? 66 : 100;
     });
+    engineProgress.value = 100;
     engineStatus.value = 'ready';
-    recalculate();
+    void recalculate();
   } catch (err) {
     engineStatus.value = 'error';
     engineError.value = err instanceof Error ? err.message : String(err);
   }
 };
 
-const recalculate = () => {
+const recalculate = async () => {
   if (engineStatus.value !== 'ready') {
     return;
   }
   try {
     const skills = { ...skillStore.skills };
-    const settled = post_load({ ...fit.value, character: { skills } });
-    const calculation = calculateFit(settled, { validate: true });
-    stats.value = readStats(calculation);
-    violations.value = calculation.violations ?? [];
+    const result = await getEngineClient().calculate({
+      fit: fit.value,
+      skills,
+      validate: true,
+    });
+    stats.value = result.stats;
+    violations.value = (result.violations ?? []) as Violation[];
     error.value = undefined;
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -512,7 +509,8 @@ const importEft = async () => {
     const parsed = parseEft(importText.value);
     fitName.value = parsed.fitName || fitName.value;
     const skills = { ...skillStore.skills };
-    fit.value = buildFitFromEft(importText.value, skills);
+    // 解析在 Worker 里做（主线程不加载 WASM）
+    fit.value = await getEngineClient().importEft(importText.value, skills);
     await ensureFitNames();
     void recalculate();
     error.value = undefined;
