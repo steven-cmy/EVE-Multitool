@@ -3,6 +3,10 @@
     <header class="panel-head">
       <span class="panel-kicker">{{ i18n.t('fitting.kicker') }}</span>
       <h1>{{ i18n.t('fitting.title') }}</h1>
+      <span class="spacer"></span>
+      <RouterLink class="fitting-editor-link" :to="{ name: 'fitting-editor' }">
+        {{ i18n.t('fitting.editor.title') }}
+      </RouterLink>
     </header>
 
     <div class="panel-body fitting-body">
@@ -17,10 +21,61 @@
       />
 
       <div class="fitting-actions">
-        <n-button type="primary" size="small" :loading="loading" @click="parse">
+        <n-button type="primary" size="small" :loading="loading" :disabled="engineStatus !== 'ready'" @click="parse">
           {{ i18n.t('fitting.parse') }}
         </n-button>
         <span v-if="loading" class="fitting-status">{{ i18n.t('fitting.loading') }}</span>
+      </div>
+
+      <div v-if="engineStatus === 'loading'" class="fitting-engine">
+        <n-progress type="line" :percentage="engineProgress" :show-indicator="false" />
+        <span class="fitting-status">
+          {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
+        </span>
+      </div>
+      <n-alert v-else-if="engineStatus === 'error'" type="warning" :title="i18n.t('fitting.engine.failed')">
+        {{ engineError }}
+        <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
+      </n-alert>
+      <n-alert v-else-if="engineError" type="warning" :title="i18n.t('fitting.engine.failed')">
+        {{ engineError }}
+      </n-alert>
+
+      <div class="fitting-skills">
+        <span class="fitting-skills-label">{{ i18n.t('fitting.skills.label') }}</span>
+        <n-radio-group :value="skillStore.preset" size="small" @update:value="skillStore.setPreset">
+          <n-radio-button value="all0">{{ i18n.t('fitting.skills.all0') }}</n-radio-button>
+          <n-radio-button value="all5">{{ i18n.t('fitting.skills.all5') }}</n-radio-button>
+          <n-radio-button value="custom">{{ i18n.t('fitting.skills.custom') }}</n-radio-button>
+        </n-radio-group>
+        <span class="fitting-esi-skills">
+          <n-input v-model:value="esiSkillToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" />
+          <n-input-number v-model:value="esiSkillCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
+          <n-button size="tiny" :loading="esiSkillLoading" @click="importEsiSkills">
+            {{ i18n.t('fitting.skills.importEsi') }}
+          </n-button>
+        </span>
+        <span v-if="esiSkillMessage" class="fitting-status">{{ esiSkillMessage }}</span>
+      </div>
+
+      <div v-if="skillStore.preset === 'custom'" class="fitting-skill-editor">
+        <n-input
+          v-model:value="skillQuery"
+          size="small"
+          :placeholder="i18n.t('fitting.skills.search')"
+        />
+        <div class="fitting-skill-list">
+          <div v-for="skill in filteredSkills" :key="skill.typeID" class="fitting-skill-row">
+            <span class="fitting-skill-name">{{ skill.name }}</span>
+            <n-input-number
+              :value="levelOf(skill.typeID)"
+              :min="0"
+              :max="5"
+              size="tiny"
+              @update:value="(value: number | null) => skillStore.setLevel(skill.typeID, value ?? 0)"
+            />
+          </div>
+        </div>
       </div>
 
       <n-alert v-if="error" type="error" :title="i18n.t('fitting.parseFailed')">
@@ -28,43 +83,125 @@
         <n-button text size="small" @click="parse">{{ i18n.t('fitting.retry') }}</n-button>
       </n-alert>
 
+      <details v-if="fit" class="fitting-conditions">
+        <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
+        <div class="fitting-conditions-body">
+          <label class="fitting-condition">
+            <span>{{ i18n.t('fitting.conditions.damage') }}</span>
+            <n-select
+              :value="damagePreset"
+              :options="damagePresetOptions"
+              size="small"
+              @update:value="setDamagePreset"
+            />
+          </label>
+
+          <div class="fitting-damage-sliders">
+            <label v-for="type in ['em', 'thermal', 'kinetic', 'explosive']" :key="type">
+              <span>
+                {{ i18n.t(`fitting.conditions.${type}`) }}
+                {{ Math.round((damage[type] ?? 0) * 100) }}%
+              </span>
+              <n-slider
+                :value="Math.round((damage[type] ?? 0) * 1000)"
+                :min="0"
+                :max="1000"
+                :step="10"
+                @update:value="(value: number) => setDamageShare(type, value / 10)"
+              />
+            </label>
+          </div>
+
+          <label class="fitting-condition">
+            <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
+            <n-switch v-model:value="reactiveAdapt" size="small" />
+          </label>
+
+          <label class="fitting-condition">
+            <span>{{ i18n.t('fitting.conditions.security') }}</span>
+            <n-select
+              :value="security"
+              :options="securityOptions"
+              size="small"
+              @update:value="(value: SecurityLevel) => (security = value)"
+            />
+          </label>
+
+          <label class="fitting-condition fitting-condition-wide">
+            <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
+            <n-input
+              v-model:value="sideEffectText"
+              size="small"
+              placeholder="2735, 2745"
+            />
+            <small class="fitting-condition-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
+          </label>
+
+          <div v-if="droneItems.length > 0" class="fitting-condition fitting-condition-wide">
+            <span>{{ i18n.t('fitting.conditions.drones') }}</span>
+            <div v-for="drone in droneItems" :key="drone.typeID" class="fitting-drone-row">
+              <span class="fitting-skill-name">{{ drone.name }}</span>
+              <n-input-number
+                :value="activeDrones[drone.typeID ?? 0] ?? 0"
+                :min="0"
+                :max="drone.count"
+                size="tiny"
+                @update:value="(value: number | null) => setDroneActive(drone.typeID ?? 0, value ?? 0)"
+              />
+            </div>
+          </div>
+        </div>
+      </details>
+
       <template v-if="fit">
-        <div class="fitting-ship">
-          <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
-          <div>
-            <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
-            <span class="fitting-meta">{{ i18n.t('fitting.baseOnly') }}</span>
-          </div>
-        </div>
+        <div class="fitting-grid">
+          <aside class="fitting-col fitting-col-left">
+            <div class="fitting-ship">
+              <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
+              <div>
+                <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
+                <span class="fitting-meta">
+                  {{ engineStats ? i18n.t('fitting.calculated') : i18n.t('fitting.baseOnly') }}
+                </span>
+              </div>
+            </div>
 
-        <div class="fitting-stats">
-          <div v-for="stat in baseStats" :key="stat.key" class="fitting-stat">
-            <span>{{ stat.label }}</span>
-            <b class="num">{{ stat.value }}</b>
-          </div>
-        </div>
+            <div class="fitting-stats">
+              <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
+                <span>{{ stat.label }}</span>
+                <b class="num" :class="{ 'is-over': 'over' in stat && stat.over }">{{ stat.value }}</b>
+              </div>
+            </div>
+          </aside>
 
-        <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
-          <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-          <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-          <div v-for="item in group.items" :key="item.key" class="fitting-item">
-            <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-            <span class="fitting-item-name">{{ item.name }}</span>
-            <span v-if="item.charge" class="fitting-item-charge">+ {{ item.charge }}</span>
-            <span v-if="item.mutation" class="fitting-item-mutation">
-              {{ i18n.t('fitting.mutated') }}
-            </span>
-          </div>
-        </div>
+          <div class="fitting-col fitting-col-center">
+            <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
+              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
+              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
+              <div v-for="item in group.items" :key="item.key" class="fitting-item">
+                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
+                <span class="fitting-item-name">{{ item.name }}</span>
+                <span v-if="item.charge" class="fitting-item-charge">+ {{ item.charge }}</span>
+                <span v-if="item.mutation" class="fitting-item-mutation">
+                  {{ i18n.t('fitting.mutated') }}
+                </span>
+              </div>
+            </div>
 
-        <div v-for="group in otherGroups" :key="group.key" class="fitting-group">
-          <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-          <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-          <div v-for="item in group.items" :key="item.key" class="fitting-item">
-            <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-            <span class="fitting-item-name">{{ item.name }}</span>
-            <span v-if="item.count > 1" class="fitting-item-count num">× {{ item.count }}</span>
+            <div v-for="group in otherGroups" :key="group.key" class="fitting-group">
+              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
+              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
+              <div v-for="item in group.items" :key="item.key" class="fitting-item">
+                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
+                <span class="fitting-item-name">{{ item.name }}</span>
+                <span v-if="item.count > 1" class="fitting-item-count num">× {{ item.count }}</span>
+              </div>
+            </div>
           </div>
+
+          <aside class="fitting-col fitting-col-right">
+            <StatsPanel v-if="engineStats" :stats="engineStats" />
+          </aside>
         </div>
       </template>
     </div>
@@ -72,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   findTypeByExactName,
@@ -82,9 +219,15 @@ import {
   type SdeTypeDogma,
 } from '@/api/sde';
 import { parseEft, type EftFit } from '@/tools/fitting/eft';
+import type { FitStats, EsfConditions } from '@/tools/fitting/engine/esf';
+import { getEngineClient } from '@/tools/fitting/engine/client';
+import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
+import type { FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
+import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import { useSkillStore } from '@/stores/SkillStore';
 
 type SlotGroupKey = 'high' | 'mid' | 'low' | 'rig' | 'subsystem' | 'unknown';
 
@@ -99,6 +242,7 @@ interface DisplayItem {
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
+const skillStore = useSkillStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const text = ref('');
@@ -113,6 +257,139 @@ const implantItems = ref<DisplayItem[]>([]);
 const boosterItems = ref<DisplayItem[]>([]);
 const cargoItems = ref<DisplayItem[]>([]);
 
+const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
+const engineStage = ref<'engine' | 'data' | 'init'>('engine');
+const engineProgress = ref(0);
+const engineError = ref<string>();
+const engineStats = ref<FitStats>();
+const engineItemsRef = ref<FitItem[]>([]);
+const skillQuery = ref('');
+const skillNames = ref<Map<number, string>>(new Map());
+const esiSkillToken = ref('');
+const esiSkillCharacterID = ref<number>();
+const esiSkillLoading = ref(false);
+const esiSkillMessage = ref<string>();
+
+type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
+type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
+
+const DAMAGE_PRESETS: Record<Exclude<DamagePreset, 'custom'>, Record<string, number>> = {
+  uniform: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
+  em: { em: 1, thermal: 0, kinetic: 0, explosive: 0 },
+  thermal: { em: 0, thermal: 1, kinetic: 0, explosive: 0 },
+  kinetic: { em: 0, thermal: 0, kinetic: 1, explosive: 0 },
+  explosive: { em: 0, thermal: 0, kinetic: 0, explosive: 1 },
+};
+
+const damagePreset = ref<DamagePreset>('uniform');
+const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
+const reactiveAdapt = ref(true);
+const security = ref<SecurityLevel>('high_sec');
+const sideEffectText = ref('');
+const activeDrones = ref<Record<number, number>>({});
+
+const restoreConditions = () => {  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  try {
+    const raw = localStorage.getItem('fitting-conditions');
+    if (!raw) {
+      return;
+    }
+    const parsed = JSON.parse(raw) as {
+      damagePreset?: DamagePreset;
+      damage?: Record<string, number>;
+      reactiveAdapt?: boolean;
+      security?: SecurityLevel;
+      sideEffectText?: string;
+      activeDrones?: Record<string, number>;
+    };
+    if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
+    if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
+    if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
+    if (parsed.security) security.value = parsed.security;
+    if (typeof parsed.sideEffectText === 'string') sideEffectText.value = parsed.sideEffectText;
+    if (parsed.activeDrones) {
+      activeDrones.value = Object.fromEntries(
+        Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
+      );
+    }
+  } catch {
+    // 忽略损坏的本地存储
+  }
+};
+
+const saveConditions = () => {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  try {
+    localStorage.setItem(
+      'fitting-conditions',
+      JSON.stringify({
+        damagePreset: damagePreset.value,
+        damage: damage.value,
+        reactiveAdapt: reactiveAdapt.value,
+        security: security.value,
+        sideEffectText: sideEffectText.value,
+        activeDrones: activeDrones.value,
+      }),
+    );
+  } catch {
+    // 忽略存储错误
+  }
+};
+
+const setDamagePreset = (preset: DamagePreset) => {
+  damagePreset.value = preset;
+  if (preset !== 'custom') {
+    damage.value = { ...DAMAGE_PRESETS[preset] };
+  }
+};
+
+const damageProfile = computed(() => ({
+  em: Number(damage.value.em ?? 0),
+  thermal: Number(damage.value.thermal ?? 0),
+  kinetic: Number(damage.value.kinetic ?? 0),
+  explosive: Number(damage.value.explosive ?? 0),
+}));
+
+const sideEffectIDs = computed(() =>
+  sideEffectText.value
+    .split(/[,\s]+/)
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isFinite(value) && value > 0),
+);
+
+const setDamageShare = (type: string, percent: number | null) => {
+  damage.value = { ...damage.value, [type]: Math.max(0, Math.min(100, percent ?? 0)) / 100 };
+  damagePreset.value = 'custom';
+};
+
+const setDroneActive = (typeID: number, count: number) => {
+  activeDrones.value = { ...activeDrones.value, [typeID]: Math.max(0, Math.round(count)) };
+};
+
+const damagePresetOptions = computed(() =>
+  [
+    ['uniform', 'uniform'],
+    ['em', 'em'],
+    ['thermal', 'thermal'],
+    ['kinetic', 'kinetic'],
+    ['explosive', 'explosive'],
+    ['custom', 'custom'],
+  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
+);
+
+const securityOptions = computed(() =>
+  [
+    ['high_sec', 'high'],
+    ['low_sec', 'low'],
+    ['null_sec', 'null'],
+    ['wormhole', 'wormhole'],
+  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
+);
+
 let fittingIndex: Map<number, number> | null = null;
 
 const loadFittingIndex = async () => {
@@ -126,6 +403,57 @@ const loadFittingIndex = async () => {
   const data = (await response.json()) as { types: [number, number, number, number, number][] };
   fittingIndex = new Map(data.types.map((row) => [row[0], row[1]]));
   return fittingIndex;
+};
+
+const loadSkills = async () => {
+  await skillStore.ensureSkillIDs().catch(() => undefined);
+  if (skillNames.value.size > 0) {
+    return;
+  }
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}sde/types-search.json`);
+    if (!response.ok) {
+      return;
+    }
+    const data = (await response.json()) as { types: [number, string, string, number, number][] };
+    const skillSet = new Set(skillStore.skillIDs);
+    const names = new Map<number, string>();
+    for (const row of data.types) {
+      if (skillSet.has(row[0])) {
+        names.set(row[0], pickLocale({ en: row[1], zh: row[2] }, lang.value));
+      }
+    }
+    skillNames.value = names;
+  } catch {
+    // 名称加载失败时退回 typeID
+  }
+};
+
+const filteredSkills = computed(() => {
+  const query = skillQuery.value.trim().toLowerCase();
+  const rows = skillStore.skillIDs
+    .map((id) => ({ typeID: id, name: skillNames.value.get(id) ?? String(id) }))
+    .filter((row) => !query || row.name.toLowerCase().includes(query));
+  return rows.slice(0, 40);
+});
+
+const levelOf = (skillID: number): number => skillStore.custom[skillID] ?? 0;
+
+const loadEngine = async () => {
+  engineStatus.value = 'loading';
+  engineError.value = undefined;
+  engineProgress.value = 0;
+  try {
+    await getEngineClient().init((stage) => {
+      engineStage.value = stage;
+      engineProgress.value = stage === 'engine' ? 33 : stage === 'data' ? 66 : 100;
+    });
+    engineProgress.value = 100;
+    engineStatus.value = 'ready';
+  } catch (err) {
+    engineStatus.value = 'error';
+    engineError.value = err instanceof Error ? err.message : String(err);
+  }
 };
 
 const slotTitle = (key: SlotGroupKey): string => i18n.t(`fitting.slots.${key}`);
@@ -207,6 +535,10 @@ const parse = async () => {
     const cargo: DisplayItem[] = [];
 
     let itemIndex = 0;
+    const engineItems: FitItem[] = [];
+    const slotCounters: Record<string, number> = {};
+    let implantIndex = 1;
+    let boosterIndex = 1;
 
     for (const block of parsed.blocks) {
       for (const item of block) {
@@ -246,15 +578,46 @@ const parse = async () => {
         }
 
         if (categoryID === 18) {
+          if (typeID) {
+            engineItems.push({
+              type_id: typeID,
+              slot: { type: 'drone_bay' },
+              quantity: baseItem.count,
+              state: 'online',
+            });
+          }
           drones.push(baseItem);
           continue;
         }
         if (categoryID === 8) {
+          if (typeID) {
+            engineItems.push({
+              type_id: typeID,
+              slot: { type: 'cargo' },
+              quantity: baseItem.count,
+              state: 'offline',
+            });
+          }
           cargo.push(baseItem);
           continue;
         }
         if (categoryID === 20) {
           const isBooster = /booster|dose/i.test(item.name);
+          if (typeID) {
+            engineItems.push(
+              isBooster
+                ? {
+                    type_id: typeID,
+                    slot: { type: 'booster', index: boosterIndex++ },
+                    state: 'online',
+                  }
+                : {
+                    type_id: typeID,
+                    slot: { type: 'implant', index: implantIndex++ },
+                    state: 'online',
+                  },
+            );
+          }
           (isBooster ? boosters : implants).push(baseItem);
           continue;
         }
@@ -266,6 +629,25 @@ const parse = async () => {
           const effects = (dogma?.dogmaEffects ?? []).map((effect) => effect.effectID);
           slot = moduleSlotKind(effects) as SlotGroupKey;
         }
+
+        if (typeID && slot !== 'unknown') {
+          const engineKind = (
+            slot === 'mid' ? 'medium' : slot
+          ) as 'high' | 'medium' | 'low' | 'rig' | 'subsystem';
+          const slotIndex = slotCounters[engineKind] ?? 0;
+          slotCounters[engineKind] = slotIndex + 1;
+          const chargeTypeID = item.charge
+            ? await resolveTypeID(item.charge, cache)
+            : undefined;
+
+          engineItems.push({
+            type_id: typeID,
+            slot: { type: engineKind, index: slotIndex } as Slot,
+            state: 'online',
+            ...(chargeTypeID ? { charge: { type_id: chargeTypeID } } : {}),
+          });
+        }
+
         const list = slotMap.get(slot) ?? [];
         list.push(baseItem);
         slotMap.set(slot, list);
@@ -277,6 +659,19 @@ const parse = async () => {
     implantItems.value = mergeDisplayCounts(implants);
     boosterItems.value = mergeDisplayCounts(boosters);
     cargoItems.value = mergeDisplayCounts(cargo);
+
+    const droneCounts: Record<number, number> = {};
+    for (const drone of droneItems.value) {
+      if (drone.typeID) {
+        droneCounts[drone.typeID] = activeDrones.value[drone.typeID] ?? 0;
+      }
+    }
+    activeDrones.value = droneCounts;
+
+    if (engineStatus.value === 'ready' && shipTypeID.value) {
+      engineItemsRef.value = engineItems;
+      recalculateEngine();
+    }
   } catch (err) {
     fit.value = undefined;
     error.value = err instanceof Error ? err.message : String(err);
@@ -297,6 +692,134 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
   }
   return [...merged.values()];
 };
+
+const resourceRows = computed(() => {
+  const stats = engineStats.value;
+  if (!stats) {
+    return [];
+  }
+  const format = (value: number) =>
+    value.toLocaleString(lang.value, { maximumFractionDigits: 1 });
+
+  return [
+    {
+      key: 'cpu',
+      label: i18n.t('fitting.rows.cpu'),
+      value: `${format(stats.cpuUsed)} / ${format(stats.cpuOutput)}`,
+      over: stats.cpuUsed > stats.cpuOutput,
+    },
+    {
+      key: 'power',
+      label: i18n.t('fitting.rows.power'),
+      value: `${format(stats.powerUsed)} / ${format(stats.powerOutput)}`,
+      over: stats.powerUsed > stats.powerOutput,
+    },
+    {
+      key: 'calibration',
+      label: i18n.t('fitting.rows.calibration'),
+      value: `${format(stats.calibrationUsed)} / ${format(stats.calibration)}`,
+      over: stats.calibrationUsed > stats.calibration,
+    },
+  ];
+});
+
+const recalculateEngine = async () => {
+  if (engineStatus.value !== 'ready' || !shipTypeID.value || !fit.value) {
+    return;
+  }
+  try {
+    const skills = { ...skillStore.skills };
+    const conditions = {
+      damageProfile: damageProfile.value,
+      reactiveArmor: reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
+      security: security.value,
+    } as EsfConditions;
+
+    // 计算在 Web Worker 里跑：主线程只传 EFT / Fit 与条件，避免主线程加载 WASM
+    const drones = Object.entries(activeDrones.value)
+      .map(([typeID, count]) => ({ typeID: Number(typeID), count: Number(count) }))
+      .filter((drone) => Number.isFinite(drone.typeID) && drone.count > 0);
+
+    let boosterEffects: { typeID: number; effects: number[] }[] = [];
+    if (sideEffectIDs.value.length > 0) {
+      const booster = engineItemsRef.value.find((item) => item.slot.type === 'booster');
+      if (booster) {
+        boosterEffects = [{ typeID: booster.type_id, effects: sideEffectIDs.value }];
+      }
+    }
+
+    const result = await getEngineClient().calculate({
+      fit: {
+        name: fit.value.fitName,
+        ship: { type_id: shipTypeID.value },
+        // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
+        items: JSON.parse(JSON.stringify(engineItemsRef.value)) as FitItem[],
+      },
+      eft: text.value,
+      skills,
+      environment: {
+        damage_profile: conditions.damageProfile,
+        reactive_armor: conditions.reactiveArmor,
+        security: conditions.security,
+      },
+      drones,
+      boosterEffects,
+      validate: false,
+    });
+    engineStats.value = result.stats;
+    engineError.value = undefined;
+  } catch (err) {
+    engineStats.value = undefined;
+    engineError.value = err instanceof Error ? err.message : String(err);
+    console.error('[fitting] calculation failed', err);
+  }
+};
+
+watch(
+  () => [damageProfile.value, reactiveAdapt.value, security.value, sideEffectText.value, activeDrones.value],
+  () => {
+    saveConditions();
+    recalculateEngine();
+  },
+  { deep: true },
+);
+
+watch(
+  () => skillStore.skills,
+  () => recalculateEngine(),
+  { deep: true },
+);
+
+const displayStats = computed(() => (engineStats.value ? resourceRows.value : baseStats.value));
+
+const importEsiSkills = async () => {
+  if (!esiSkillToken.value.trim() || !esiSkillCharacterID.value) {
+    esiSkillMessage.value = i18n.t('fitting.editor.esi.needInput');
+    return;
+  }
+  esiSkillLoading.value = true;
+  esiSkillMessage.value = undefined;
+  try {
+    const skills = await fetchCharacterSkills(esiSkillCharacterID.value, esiSkillToken.value);
+    const levels = esiSkillsToLevels(skills);
+    skillStore.setSkills(levels);
+    await recalculateEngine();
+    esiSkillMessage.value = i18n.t('fitting.skills.imported', {
+      count: Object.keys(levels).length,
+    });
+  } catch (err) {
+    esiSkillMessage.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    esiSkillLoading.value = false;
+  }
+};
+
+onMounted(() => {
+  restoreConditions();
+  void loadEngine();
+  void loadSkills();
+});
+
 </script>
 
 <style scoped>
@@ -321,6 +844,44 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
   display: flex;
   align-items: center;
   gap: var(--s4);
+}
+
+.fitting-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 360px;
+  gap: var(--s4);
+  align-items: start;
+}
+
+.fitting-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.fitting-col-left .fitting-ship {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.fitting-col-right {
+  position: sticky;
+  top: var(--s3);
+}
+
+@media (max-width: 1180px) {
+  .fitting-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fitting-col-right {
+    position: static;
+  }
 }
 
 .fitting-ship h2 {
@@ -354,6 +915,10 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
 .fitting-stat b {
   color: var(--text);
   font-size: var(--t-md);
+}
+
+.fitting-stat b.is-over {
+  color: var(--danger, #d76a6a);
 }
 
 .fitting-group h3 {
@@ -399,5 +964,120 @@ const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
 .fitting-item-count {
   margin-left: auto;
   color: var(--muted);
+}
+
+.fitting-skills {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+
+.fitting-editor-link {
+  color: var(--accent);
+  font-size: var(--t-sm);
+  text-decoration: none;
+}
+
+.fitting-skills-label {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.fitting-esi-skills {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex-wrap: wrap;
+}
+
+.fitting-skill-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.fitting-skill-list {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.fitting-skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s1) var(--s3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.fitting-skill-row:first-child {
+  border-top: 0;
+}
+
+.fitting-skill-name {
+  font-size: var(--t-sm);
+  color: var(--text-soft);
+}
+
+.fitting-conditions {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s3);
+}
+
+.fitting-conditions summary {
+  cursor: pointer;
+  color: var(--text-soft);
+  font-size: var(--t-sm);
+}
+
+.fitting-conditions-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+
+.fitting-condition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.fitting-condition-wide {
+  grid-column: 1 / -1;
+}
+
+.fitting-condition-hint {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.fitting-damage-sliders {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+
+.fitting-damage-sliders label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.fitting-drone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s1) 0;
 }
 </style>

@@ -1,0 +1,138 @@
+import type { Environment, EsiFitting, Fit as EsfFit } from '@eveshipfit/dogma-engine';
+import {
+  load_dna,
+  load_eft,
+  load_esi_fitting,
+  post_load,
+} from '@eveshipfit/dogma-engine';
+import {
+  applyActiveDrones,
+  applyBoosterSideEffects,
+  calculateFit,
+  initEngine,
+  readStats,
+  resetDroneStates,
+} from './esf';
+
+/** 主线程 → Worker */
+export type EngineRequest =
+  | { type: 'init' }
+  | {
+      type: 'calc';
+      id: number;
+      fit: EsfFit;
+      eft?: string;
+      skills?: Record<number, number>;
+      environment?: Environment;
+      drones?: { typeID: number; count: number }[];
+      boosterEffects?: { typeID: number; effects: number[] }[];
+      validate?: boolean;
+    }
+  | {
+      type: 'import';
+      id: number;
+      format: 'eft' | 'dna' | 'esi';
+      payload: string | EsiFitting;
+      skills?: Record<number, number>;
+    };
+
+/** Worker → 主线程 */
+export type EngineResponse =
+  | { type: 'progress'; stage: 'engine' | 'data' | 'init'; loaded: number; total: number }
+  | { type: 'ready' }
+  | { type: 'result'; id: number; stats: ReturnType<typeof readStats>; violations: unknown[] }
+  | { type: 'imported'; id: number; fit: EsfFit }
+  | { type: 'error'; id?: number; message: string };
+
+let ready = false;
+
+self.onmessage = async (event: MessageEvent<EngineRequest>) => {
+  const data = event.data;
+
+  if (data.type === 'init') {
+    if (ready) {
+      self.postMessage({ type: 'ready' } satisfies EngineResponse);
+      return;
+    }
+    try {
+      await initEngine((stage, loaded, total) => {
+        self.postMessage({ type: 'progress', stage, loaded, total } satisfies EngineResponse);
+      });
+      ready = true;
+      self.postMessage({ type: 'ready' } satisfies EngineResponse);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies EngineResponse);
+    }
+    return;
+  }
+
+  if (data.type === 'import') {
+    try {
+      const loaded =
+        data.format === 'dna'
+          ? load_dna(data.payload as string)
+          : data.format === 'esi'
+            ? load_esi_fitting(data.payload as EsiFitting)
+            : load_eft(data.payload as string);
+      const fit = post_load({
+        ...loaded,
+        character: { skills: data.skills ?? {} },
+      });
+      self.postMessage({ type: 'imported', id: data.id, fit } satisfies EngineResponse);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        id: data.id,
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies EngineResponse);
+    }
+    return;
+  }
+
+  if (data.type === 'calc') {
+    try {
+      const skills = data.skills ?? {};
+      const environment = data.environment ?? {};
+      let fit: EsfFit;
+
+      // 英文 EFT 优先用引擎自己的 load_eft（弹药/突变/状态最完整）
+      try {
+        if (!data.eft) {
+          throw new Error('no eft');
+        }
+        const loaded = load_eft(data.eft);
+        fit = post_load({ ...loaded, character: { skills }, environment });
+      } catch {
+        fit = post_load({ ...data.fit, character: { skills }, environment });
+      }
+
+      fit = resetDroneStates(fit);
+
+      const drones = (data.drones ?? []).filter((drone) => drone.count > 0);
+      if (drones.length > 0) {
+        fit = applyActiveDrones(fit, drones.map((drone) => ({ ...drone })));
+      }
+
+      if ((data.boosterEffects ?? []).length > 0) {
+        fit = applyBoosterSideEffects(fit, data.boosterEffects ?? []);
+      }
+
+      const calculation = calculateFit(fit, { validate: data.validate ?? true });
+      self.postMessage({
+        type: 'result',
+        id: data.id,
+        stats: readStats(calculation),
+        violations: calculation.violations ?? [],
+      } satisfies EngineResponse);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        id: data.id,
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies EngineResponse);
+    }
+  }
+};
