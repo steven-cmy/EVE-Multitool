@@ -65,7 +65,9 @@ const groups = computed<AttributeGroup[]>(() => {
     rows.push({
       attributeID: attribute.attributeID,
       name: pickLocale(attribute.displayName, lang.value) || attribute.name,
-      value: Number.isFinite(entry.value) ? entry.value.toLocaleString(lang.value) : String(entry.value),
+      value: Number.isFinite(entry.value)
+        ? entry.value.toLocaleString(lang.value)
+        : String(entry.value),
       unit: attribute.unitID
         ? pickLocale(units.value.get(attribute.unitID)?.displayName, lang.value)
         : '',
@@ -118,46 +120,39 @@ const load = async () => {
 
 watch(() => props.type?.typeID, load, { immediate: true });
 </script>
+
 <template>
-  <n-tabs type="card" animated>
+  <n-tabs type="line" animated>
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.description')">
-      <EVEMarkup :html="description" />
+      <div class="prose"><EVEMarkup :html="description" /></div>
     </n-tab-pane>
+
     <n-tab-pane name="attributes" :tab="i18n.t('types.attributes.attributes')">
       <n-spin v-if="loading" size="small" />
-      <n-empty
-        v-else-if="!hasAttributes"
-        :description="i18n.t('types.attributes.attributes')"
-      />
-      <n-collapse v-else :default-expanded-names="groups.map((group) => group.key)">
-        <n-collapse-item v-for="group in groups" :key="group.key" :title="group.title" :name="group.key">
-          <div v-for="row in group.rows" :key="row.attributeID" class="attribute-row">
-            <span>{{ row.name }}</span>
-            <span class="attribute-value">{{ row.value }}</span>
-            <span class="attribute-unit">{{ row.unit }}</span>
+      <n-empty v-else-if="!hasAttributes" :description="i18n.t('types.attributes.attributes')" />
+      <div v-else class="attr-groups">
+        <div v-for="group in groups" :key="group.key" class="attr-group">
+          <div class="attr-group-title">
+            <span>{{ group.title }}</span>
+            <span class="attr-group-count">{{ group.rows.length }}</span>
           </div>
-        </n-collapse-item>
-      </n-collapse>
+          <div
+            v-for="row in group.rows"
+            :key="row.attributeID"
+            class="field-row"
+          >
+            <span class="field-label">{{ row.name }}</span>
+            <span class="field-value num">{{ row.value }}</span>
+            <span class="field-unit">{{ row.unit }}</span>
+          </div>
+        </div>
+      </div>
     </n-tab-pane>
+
     <n-tab-pane name="raw" tab="RAW">
-      <pre>{{ JSON.stringify(type, null, 2) }}</pre>
+      <pre class="raw-block">{{ JSON.stringify(type, null, 2) }}</pre>
       <hr />
-      <pre>{{ JSON.stringify(dogma, null, 2) }}</pre>
+      <pre class="raw-block">{{ JSON.stringify(dogma, null, 2) }}</pre>
     </n-tab-pane>
   </n-tabs>
 </template>
-
-<style scoped>
-.attribute-row {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 1rem;
-  padding: 2px 0;
-}
-.attribute-value {
-  text-align: end;
-}
-.attribute-unit {
-  opacity: 0.7;
-}
-</style>

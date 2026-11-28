@@ -1,13 +1,13 @@
 <template>
-  <n-card :title="`${name || longName}`.concat(shortName ? ` (${shortName})` : '')" hoverable>
-    <n-h2>
+  <div class="time-card">
+    <span class="time-card-label">{{ label }}</span>
+    <span class="time-card-clock num">
       <n-time :time-zone="timezone" :time="now" format="HH:mm:ss" />
-    </n-h2>
-    <br />
-    <n-h3><n-time :time-zone="timezone" :time="now" format="PPPP BBBBB" /></n-h3>
-    <!-- <br />
-    {{ now }} -->
-  </n-card>
+    </span>
+    <span class="time-card-date">
+      <n-time :time-zone="timezone" :time="now" format="PPPP BBBBB" />
+    </span>
+  </div>
 </template>
 <script setup lang="ts">
 import { computed, ref, toRefs, watch } from 'vue';
@@ -27,11 +27,16 @@ const props = defineProps({
     required: false,
   },
 });
-const { timestamp, timezone, name } = toRefs(props);
+const { timestamp, timezone } = toRefs(props);
 const langStore = useLanguageStore();
 const now = ref<number>();
 const longName = computed(() => getTimezoneDisplayName());
 const shortName = computed(() => getTimezoneDisplayName('short'));
+const label = computed(() => {
+  const base = props.name || longName.value || '';
+  const suffix = shortName.value ? ` (${shortName.value})` : '';
+  return `${base}${suffix}`;
+});
 
 watch(
   timestamp,
@@ -61,4 +66,38 @@ function getTimezoneDisplayName(
   }
 }
 </script>
-<style lang="css" scoped></style>
+<style lang="css" scoped>
+.time-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  height: 100%;
+  padding: var(--s6);
+  background: var(--panel-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.time-card-label {
+  font-size: var(--t-sm);
+  color: var(--muted);
+  line-height: 1.35;
+  min-height: 2.4em;
+  overflow-wrap: anywhere;
+}
+
+.time-card-clock {
+  font-size: var(--t-xl);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-card-date {
+  font-size: var(--t-md);
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+</style>

@@ -1,4 +1,10 @@
 <template>
+  <section class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ $t('rdf.kicker') }}</span>
+      <h1>{{ $t('rdf.title') }}</h1>
+    </header>
+    <div class="panel-body rdf-body">
   <n-grid x-gap="12" :cols="6">
     <n-gi>
       <n-statistic :label="$t('rdf.waves')" :value="waves" tabular-nums>
@@ -193,6 +199,8 @@
       </n-table>
     </n-collapse-item>
   </n-collapse>
+    </div>
+  </section>
 </template>
 
 <style lang="css" scoped>

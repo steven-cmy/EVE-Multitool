@@ -9,7 +9,6 @@ import {
   type SdeType,
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { Eye, EyeOff } from '@vicons/tabler';
 
 const props = defineProps({
   type: {
@@ -52,24 +51,38 @@ watch([() => props.type?.groupID, () => props.group_id, () => props.category_id]
   immediate: true,
 });
 </script>
+
 <template>
-  <div v-if="loading"><n-skeleton text style="width: 30%"></n-skeleton></div>
-  <n-breadcrumb v-else separator=">">
-    <n-breadcrumb-item>
-      <RouterLink :to="{ name: 'categories' }">{{ $t('types.category') }}</RouterLink>
-    </n-breadcrumb-item>
-    <n-breadcrumb-item v-if="category">
-      <RouterLink :to="{ name: 'category', params: { categoryid: category.categoryID } }">
-        <n-icon v-if="category.published" :component="Eye" /><n-icon v-else :component="EyeOff" />
+  <div v-if="loading" class="data-row-skeleton"><n-skeleton text style="width: 30%" /></div>
+  <nav v-else class="pathbar">
+    <RouterLink :to="{ name: 'categories' }">{{ $t('types.category') }}</RouterLink>
+    <template v-if="category">
+      <span class="sep" aria-hidden="true">/</span>
+      <RouterLink
+        :to="{ name: 'category', params: { categoryid: category.categoryID } }"
+        :class="{ 'is-unpublished': !category.published }"
+      >
         {{ categoryName }}
       </RouterLink>
-    </n-breadcrumb-item>
-    <n-breadcrumb-item v-if="group">
-      <RouterLink :to="{ name: 'group', params: { groupid: group.groupID } }">
-        <n-icon v-if="group.published" :component="Eye" /><n-icon v-else :component="EyeOff" />
+    </template>
+    <template v-if="group">
+      <span class="sep" aria-hidden="true">/</span>
+      <RouterLink
+        :to="{ name: 'group', params: { groupid: group.groupID } }"
+        :class="{ 'is-unpublished': !group.published }"
+      >
         {{ groupName }}
       </RouterLink>
-    </n-breadcrumb-item>
-    <n-breadcrumb-item v-if="typeName">{{ typeName }}</n-breadcrumb-item>
-  </n-breadcrumb>
+    </template>
+    <template v-if="typeName">
+      <span class="sep" aria-hidden="true">/</span>
+      <span class="current">{{ typeName }}</span>
+    </template>
+  </nav>
 </template>
+
+<style scoped>
+.pathbar .is-unpublished {
+  color: var(--warn);
+}
+</style>

@@ -1,17 +1,67 @@
 {
   "languageName": "中文",
+  "app": {
+    "brandSub": "工具集 // 新伊甸",
+    "dataSource": "数据：EVE SDE + ESI",
+    "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。"
+  },
   "home": {
     "title": "首页",
-    "items": "物品浏览器"
+    "items": "物品浏览器",
+    "kicker": "新伊甸工具终端",
+    "headline": "一个终端，装下物品、时间与工业。",
+    "subtitle": "物品数据库、EVE 时间工具、采气收益与猖獗无人机收益计算——数据取自官方静态数据导出，并在本地缓存。",
+    "open": "打开",
+    "stats": {
+      "tools": "工具",
+      "locales": "语言",
+      "esi": "ESI 兼容日期"
+    },
+    "cards": {
+      "items": {
+        "title": "物品浏览器",
+        "desc": "分类、分组与完整物品档案，直接来自静态数据导出。"
+      },
+      "epoch": {
+        "title": "时间",
+        "desc": "EVE 时间、本地时间与 Discord 时间戳工具。"
+      },
+      "harvest": {
+        "title": "采气",
+        "desc": "气云价格与每立方米收益，可按市场分组筛选。"
+      },
+      "rdf": {
+        "title": "猖獗无人机",
+        "desc": "据点收益、EHP 与每小时 ISK 估算。"
+      }
+    }
   },
   "notFound": {
     "title": "页面不存在",
     "description": "你访问的页面不存在。",
     "backHome": "返回首页"
   },
+  "about": {
+    "title": "关于",
+    "kicker": "版本信息",
+    "headline": "一个轻量、可离线使用的飞行员工具箱。",
+    "intro": "EVE Multitool 把我反复切换的几个查询收在一处：某个物品到底是什么、新伊甸现在几点、一团气云值多少钱、一个猖獗无人机据点能带来多少收益。它是纯静态站点——公共数据不需要登录，缓存只留在你自己的浏览器里。",
+    "dataTitle": "数据来源",
+    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI 以及社区接口。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
+    "buildTitle": "构建",
+    "buildBody": "Vue 3 + Vite + Naive UI，Dexie / IndexedDB 做请求缓存，SDE 记录依赖浏览器 HTTP 缓存。",
+    "sourceTitle": "源码",
+    "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。"
+  },
   "types": {
     "market": "市场",
     "category": "分类",
+    "browse": "浏览",
+    "dossier": "档案",
+    "itemsCount": "{count} 项",
+    "empty": "没有可显示的条目",
+    "published": "已发布",
+    "unpublished": "未发布",
     "showUnpublished": "显示未发布",
     "loadFailed": "加载失败",
     "notFound": {
@@ -26,6 +76,7 @@
   },
   "epoch": {
     "title": "时间",
+    "kicker": "时钟",
     "live": "现在时间",
     "copyDiscord": "复制Discord时间戳",
     "UTC": "EVE时间/UTC",
@@ -42,6 +93,8 @@
   },
   "harvest": {
     "title": "采集",
+    "kicker": "气云",
+    "subtitle": "取自 The Forge 的实时气云价格，并换算成每立方米收益，方便比较不同体积的气云。",
     "showUnpublished": "显示未发布",
     "hideUnpublished": "隐藏未发布",
     "gas": {
@@ -53,6 +106,7 @@
   },
   "rdf": {
     "title": "猖獗无人机",
+    "kicker": "猖獗无人机据点",
     "rampancy": "猖獗度",
     "location": {
       "title": "位置",
