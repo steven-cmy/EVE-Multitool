@@ -1,21 +1,16 @@
 <script setup lang="ts">
 import { ref, toRefs, watch } from 'vue';
 import {
-  Configuration,
   GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
   type UniverseCategoriesCategoryIdGet,
-  GetUniverseCategoriesCategoryIdXCompatibilityDateEnum,
   GetUniverseGroupsGroupIdAcceptLanguageEnum,
   type UniverseGroupsGroupIdGet,
   type UniverseTypesTypeIdGet,
-  UniverseApi,
 } from 'eve-esi-client-ts';
-import { axiosInstance } from '@/api/esi';
+import { COMPAT_DATE, TENANT, universeApi } from '@/api/esi/client';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { Eye, EyeOff } from '@vicons/tabler';
 
-const xCompatibilityDate = GetUniverseCategoriesCategoryIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const langStore = useLanguageStore();
 const loading = ref(true);
 const props = defineProps({
@@ -26,7 +21,6 @@ const props = defineProps({
 const { type, group_id, category_id } = toRefs(props);
 const group = ref<UniverseGroupsGroupIdGet>();
 const category = ref<UniverseCategoriesCategoryIdGet>();
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
 
 watch(
   [() => type?.value?.group_id, group_id, category_id, () => langStore.getShortLocale()],
@@ -39,13 +33,13 @@ watch(
     const rawGroupId = newGroupId ?? newTypeGroupId;
     const targetGroupId = typeof rawGroupId === 'function' ? rawGroupId() : rawGroupId;
     if (targetGroupId) {
-      group.value = await api
+      group.value = await universeApi
         .getUniverseGroupsGroupId(
           Number(targetGroupId),
-          xCompatibilityDate,
+          COMPAT_DATE,
           newLocale as unknown as GetUniverseGroupsGroupIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {
@@ -68,13 +62,13 @@ watch(
     }
 
     if (targetCategoryId) {
-      category.value = await api
+      category.value = await universeApi
         .getUniverseCategoriesCategoryId(
           targetCategoryId,
-          xCompatibilityDate,
+          COMPAT_DATE,
           newLocale as unknown as GetUniverseCategoriesCategoryIdAcceptLanguageEnum,
           undefined,
-          xTenant,
+          TENANT,
           undefined,
         )
         .catch((err) => {

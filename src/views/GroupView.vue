@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import { axiosInstance } from '@/api/esi';
+import { COMPAT_DATE, TENANT, universeApi } from '@/api/esi/client';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import {
-  Configuration,
   GetUniverseGroupsGroupIdAcceptLanguageEnum,
-  GetUniverseGroupsGroupIdXCompatibilityDateEnum,
-  UniverseApi,
   type UniverseGroupsGroupIdGet,
 } from 'eve-esi-client-ts';
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import TypeListItems from '@/components/Type/TypeListItems.vue';
 
-const xCompatibilityDate = GetUniverseGroupsGroupIdXCompatibilityDateEnum._20260721;
-const xTenant = 'tranquility';
 const langStore = useLanguageStore();
 const loading = ref(true);
 const route = useRoute();
@@ -24,7 +19,6 @@ const { groupid } = defineProps({
     required: true,
   },
 });
-const api = new UniverseApi(new Configuration(), undefined, axiosInstance);
 const group = ref<UniverseGroupsGroupIdGet>();
 const page = ref<number>(route.query.page ? parseInt(route.query.page as string) : 1);
 const page_size = ref<number>(
@@ -36,13 +30,13 @@ watch(
   async ([newId, newLocale]) => {
     loading.value = true;
     group.value = {} as UniverseGroupsGroupIdGet;
-    group.value = await api
+    group.value = await universeApi
       .getUniverseGroupsGroupId(
         parseInt(newId),
-        xCompatibilityDate,
+        COMPAT_DATE,
         newLocale as GetUniverseGroupsGroupIdAcceptLanguageEnum,
         undefined,
-        xTenant,
+        TENANT,
         undefined,
       )
       .catch((err) => {
