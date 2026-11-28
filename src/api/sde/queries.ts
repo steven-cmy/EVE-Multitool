@@ -83,8 +83,7 @@ export const getMarketGroupMap = (): Promise<Map<number, SdeMarketGroup>> => {
   return current.marketGroups;
 };
 
-/** 从根到当前分组的路径；数据成环时依靠 visited + 层数上限停下 */
-export async function getMarketGroupPath(marketGroupID: number): Promise<SdeMarketGroup[]> {
+/** 从根到当前分组的路径；数据成环时依靠 visited + 层数上限停下 */export async function getMarketGroupPath(marketGroupID: number): Promise<SdeMarketGroup[]> {
   const map = await getMarketGroupMap();
   const path: SdeMarketGroup[] = [];
   const visited = new Set<number>();
@@ -99,6 +98,15 @@ export async function getMarketGroupPath(marketGroupID: number): Promise<SdeMark
   }
 
   return path;
+}
+
+/** 某个市场分组的直接子分组；parentID 为 null 时返回根分组。排序交给组件（语言会变化） */
+export async function listMarketGroupChildren(parentID: number | null): Promise<SdeMarketGroup[]> {
+  const map = await getMarketGroupMap();
+  const rows = [...map.values()];
+  return parentID === null
+    ? rows.filter((row) => row.parentGroupID === undefined)
+    : rows.filter((row) => row.parentGroupID === parentID);
 }
 
 export const getDogmaAttributes = (): Promise<Map<number, SdeDogmaAttribute>> => {

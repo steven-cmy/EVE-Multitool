@@ -164,3 +164,6 @@ export const getMarketHistory = (regionId: number, typeId: number): Promise<Hist
 /** 参考价（F3 实装；现在会抛错） */
 export const getReferencePrices = (): Promise<Map<number, ReferencePrice>> =>
   source.getReferencePrices();
+
+/** 市场分组下的物品 id（ESI 的 market groups 路由；SDE 没有反向关系） */
+export { getMarketGroupTypeIds } from '../esi/market';

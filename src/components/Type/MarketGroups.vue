@@ -44,12 +44,16 @@ watch(() => props.type?.marketGroupID, load, { immediate: true });
     <n-skeleton text style="width: 24%" />
   </div>
   <nav v-else-if="visible" class="pathbar">
-    <span>{{ $t('types.market') }}</span>
+    <RouterLink :to="{ name: 'market' }">{{ $t('types.market') }}</RouterLink>
     <template v-for="group in groups" :key="group.marketGroupID">
       <span class="sep" aria-hidden="true">/</span>
       <n-popover :delay="600" trigger="hover">
         <template #trigger>
-          <span class="current">{{ groupName(group) }}</span>
+          <RouterLink
+            :to="{ name: 'market-group', params: { marketgroupid: group.marketGroupID } }"
+          >
+            {{ groupName(group) }}
+          </RouterLink>
         </template>
         {{ groupDescription(group) }}
       </n-popover>
@@ -60,3 +64,14 @@ watch(() => props.type?.marketGroupID, load, { immediate: true });
     </template>
   </nav>
 </template>
+
+<style scoped>
+.pathbar a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.pathbar a:hover {
+  color: var(--accent);
+}
+</style>
