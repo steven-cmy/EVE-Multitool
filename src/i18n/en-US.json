@@ -100,6 +100,10 @@
         "title": "Reprocessing",
         "desc": "Compare ore refine value with direct sale, using your skills, structure and tax."
       },
+      "appraisal": {
+        "title": "Appraisal",
+        "desc": "Paste a list of items and value it at the selected market or CCP reference prices."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
@@ -155,6 +159,34 @@
         "large": "Large",
         "extraLarge": "Extra Large"
       }
+    }
+  },
+  "appraisal": {
+    "title": "Appraisal",
+    "kicker": "MARKET",
+    "subtitle": "Paste items to value them against the selected market.",
+    "placeholder": "Paste a list, e.g. 10 x Tritanium or 三钛合金 500",
+    "estimate": "Estimate",
+    "modeExact": "Exact",
+    "modeQuick": "Quick",
+    "progress": "Priced {done} / {total}",
+    "exactNote": "Exact: live buy/sell orders in the selected market; one request per item.",
+    "quickNote": "Quick: CCP reference average price across all of New Eden, not a local market price.",
+    "capWarning": "More than 300 items; only the first 300 were priced.",
+    "unrecognized": "Unrecognized lines",
+    "noReference": "No reference",
+    "totalBuy": "Total buy",
+    "totalSell": "Total sell",
+    "totalReference": "Total reference",
+    "totalVolume": "Total volume",
+    "column": {
+      "name": "Item",
+      "quantity": "Qty",
+      "buy": "Buy",
+      "sell": "Sell",
+      "subtotal": "Subtotal",
+      "reference": "Reference",
+      "volume": "Volume"
     }
   },
   "epoch": {

@@ -2,7 +2,7 @@ import {
   type GetMarketsRegionIdOrdersOrderTypeEnum,
 } from 'eve-esi-client-ts';
 import { COMPAT_DATE, marketApi } from './client';
-import type { HistoryEntry } from '../market/source';
+import type { HistoryEntry, ReferencePrice } from '../market/source';
 
 /**
  * 这个模块**只负责**调 ESI 取市场数据（订单 + 历史），不做统计、不碰缓存表。
@@ -85,6 +85,39 @@ export async function getMarketGroupTypeIds(marketGroupId: number): Promise<numb
   const response = await marketApi.getMarketsGroupsMarketGroupId(marketGroupId, COMPAT_DATE);
   const data = response.data as unknown as { types?: number[] };
   return data.types ?? [];
+}
+
+export interface EsiReferencePriceRow {
+  type_id: number;
+  adjusted_price?: number;
+  average_price?: number;
+}
+
+/**
+ * CCP 参考价（`/markets/prices`，全宇宙）。
+ * `average_price` 是近期成交均价，`adjusted_price` 只用于工业任务费，不要当市场价。
+ */
+export async function fetchReferencePrices(): Promise<{
+  prices: Map<number, ReferencePrice>;
+  expires: number;
+}> {
+  const response = await marketApi.getMarketsPrices(COMPAT_DATE);
+  const rows = response.data as unknown as EsiReferencePriceRow[];
+  const prices = new Map<number, ReferencePrice>();
+
+  for (const row of rows) {
+    prices.set(row.type_id, {
+      typeId: row.type_id,
+      averagePrice: row.average_price ?? 0,
+      adjustedPrice: row.adjusted_price ?? 0,
+    });
+  }
+
+  const headers = response.headers as Record<string, string | undefined>;
+  const expiresAt = new Date(headers['expires'] ?? headers['Expires'] ?? '').getTime();
+  const expires = Number.isFinite(expiresAt) ? expiresAt : Date.now() + 20 * 60_000;
+
+  return { prices, expires };
 }
 
 export interface EsiHistoryEntry {
