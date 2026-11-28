@@ -1,81 +1,86 @@
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ i18n.t('industry.kicker') }}</span>
+  <div class="eve-window industry-window">
+    <header class="eve-titlebar">
+      <span class="eve-mark">▤</span>
       <h1>{{ i18n.t('industry.title') }}</h1>
-      <span class="spacer"></span>
-      <MarketLocationPicker />
+      <span class="eve-tab is-muted">{{ i18n.t('industry.kicker') }}</span>
+      <span class="eve-spacer"></span>
+      <RouterLink class="eve-title-link" to="/">EVE Multitool</RouterLink>
     </header>
 
-    <div class="panel-body industry-body">
-      <p class="panel-sub">{{ i18n.t('industry.subtitle') }}</p>
-
-      <div class="industry-controls">
-        <TypePicker
-          class="industry-product"
-          :placeholder="i18n.t('industry.pickProduct')"
-          @select="onProductSelected"
-        />
-
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.runs') }}</span>
-          <n-input-number v-model:value="runs" :min="1" :max="maxRuns" size="small" />
-        </label>
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.me') }}</span>
-          <n-input-number v-model:value="me" :min="0" :max="10" size="small" />
-        </label>
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.te') }}</span>
-          <n-input-number v-model:value="te" :min="0" :max="20" size="small" />
-        </label>
+    <div class="industry-eve-body">
+      <div class="industry-schematic">
+  <div class="industry-schematic-left">
+    <div class="industry-bp-title">⚙ {{ productType ? productName : i18n.t('industry.pickProduct') }}</div>
+    <div class="industry-mat-grid">
+      <div v-for="material in (result?.materials ?? []).slice(0, 12)" :key="material.typeID" class="industry-mat-tile">
+        <TypeImage :typeid="material.typeID" />
+        <span class="num">{{ formatCompact(material.quantity) }}</span>
       </div>
+      <div v-if="!result" class="eve-empty">{{ i18n.t('industry.pickProduct') }}</div>
+    </div>
+  </div>
 
-      <div class="industry-controls">
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.facility') }}</span>
-          <n-select v-model:value="structureKind" :options="structureOptions" size="small" />
-        </label>
-        <label class="industry-field industry-field-wide">
-          <span>{{ i18n.t('industry.system') }}</span>
-          <n-select
-            v-model:value="systemId"
-            :options="systemOptions"
-            size="small"
-            filterable
-            remote
-            :loading="systemLoading"
-            :placeholder="i18n.t('industry.systemPlaceholder')"
-            @search="onSystemSearch"
-          />
-        </label>
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.tax') }}</span>
-          <n-input-number v-model:value="taxPercent" :min="0" :max="100" :precision="4" size="small">
-            <template #suffix>%</template>
-          </n-input-number>
-        </label>
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.industrySkill') }}</span>
-          <n-input-number v-model:value="industrySkill" :min="0" :max="5" size="small" />
-        </label>
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.advancedIndustrySkill') }}</span>
-          <n-input-number v-model:value="advancedIndustrySkill" :min="0" :max="5" size="small" />
-        </label>
-        <label class="industry-field industry-check">
-          <span>{{ i18n.t('industry.alpha') }}</span>
-          <n-switch v-model:value="alpha" size="small" />
-        </label>
-        <label class="industry-field">
-          <span>{{ i18n.t('industry.materialPrice') }}</span>
-          <n-radio-group v-model:value="materialBasis" size="small">
-            <n-radio-button value="sellBest">{{ i18n.t('industry.sellBest') }}</n-radio-button>
-            <n-radio-button value="buyBest">{{ i18n.t('industry.buyBest') }}</n-radio-button>
-          </n-radio-group>
-        </label>
+  <div class="industry-schematic-center">
+    <div class="industry-job-ring">
+      <span class="industry-ring-cap">{{ i18n.t('industry.runsRemaining') }}</span>
+      <b class="industry-ring-runs num">{{ maxRuns }}</b>
+      <div class="industry-ring-outcome">
+        <TypeImage v-if="productType" :typeid="productType.typeID" />
+        <span v-else>◇</span>
       </div>
+      <label class="industry-ring-jobs">
+        <span>{{ i18n.t('industry.jobRuns') }}</span>
+        <n-input-number v-model:value="runs" :min="1" :max="maxRuns" size="tiny" />
+      </label>
+      <button type="button" class="eve-button is-primary" :disabled="!result">{{ i18n.t('industry.start') }}</button>
+    </div>
+  </div>
 
+  <div class="industry-schematic-side">
+    <div class="industry-side-block">
+      <span class="industry-side-label">{{ i18n.t('industry.facility') }}</span>
+      <b>{{ facilityLabel }}</b>
+    </div>
+    <div class="industry-side-block">
+      <span class="industry-side-label">{{ i18n.t('industry.system') }}</span>
+      <b>{{ systemLabel }}</b>
+    </div>
+    <div class="industry-side-outcome">
+      <span class="industry-side-label">{{ i18n.t('industry.outcome') }}</span>
+      <div class="industry-outcome-row">
+        <div>
+          <b>{{ productName || '—' }}</b>
+          <span v-if="result" class="num"> × {{ baseQuantity * runs }}</span>
+        </div>
+        <TypeRender v-if="productType" :typeid="productType.typeID" :size="128" class="industry-outcome-render" />
+      </div>
+    </div>
+    <div class="industry-side-block">
+      <span class="industry-side-label">{{ i18n.t('industry.jobTime') }}</span>
+      <b class="num">{{ result ? formatDuration(result.timeSeconds) : '—' }}</b>
+    </div>
+    <div class="industry-side-block">
+      <span class="industry-side-label">{{ i18n.t('industry.jobCost') }}</span>
+      <b class="num">{{ result ? formatIsk(result.jobCost) : '—' }}</b>
+    </div>
+  </div>
+</div>
+
+      <nav class="industry-tabs">
+  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'blueprints' }" @click="industryTab = 'blueprints'">{{ i18n.t('industry.tabs.blueprints') }}</button>
+  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'facilities' }" @click="industryTab = 'facilities'">{{ i18n.t('industry.tabs.facilities') }}</button>
+  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'jobs' }" @click="industryTab = 'jobs'">{{ i18n.t('industry.tabs.jobs') }}</button>
+  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'research' }" @click="industryTab = 'research'">{{ i18n.t('industry.tabs.research') }}</button>
+</nav>
+
+<section v-show="industryTab === 'blueprints'" class="industry-tab-panel">
+<div class="industry-controls">
+  <TypePicker class="industry-product" :placeholder="i18n.t('industry.pickProduct')" @select="onProductSelected" />
+  <label class="industry-field"><span>{{ i18n.t('industry.runs') }}</span><n-input-number v-model:value="runs" :min="1" :max="maxRuns" size="small" /></label>
+  <label class="industry-field"><span>{{ i18n.t('industry.me') }}</span><n-input-number v-model:value="me" :min="0" :max="10" size="small" /></label>
+  <label class="industry-field"><span>{{ i18n.t('industry.te') }}</span><n-input-number v-model:value="te" :min="0" :max="20" size="small" /></label>
+</div>
       <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
       <n-alert v-else-if="!loadingProduct && !blueprint" type="info">
         {{ i18n.t('industry.noBlueprint') }}
@@ -83,7 +88,7 @@
 
       <n-skeleton v-if="loadingProduct" text :repeat="4" />
 
-      <template v-else-if="result && blueprint">
+        <template v-if="result && blueprint">
         <div class="industry-cards">
           <div class="industry-card">
             <span class="industry-card-title">{{ i18n.t('industry.output') }}</span>
@@ -130,80 +135,74 @@
             </span>
           </div>
         </div>
-
-        <div class="industry-tree industry-invention" v-if="inventionData?.products?.length">
-          <div class="industry-tree-head">
-            <h3>{{ i18n.t('industry.invention.title') }}</h3>
-            <span v-if="inventionResult" class="industry-tree-total num">
-              {{ i18n.t('industry.invention.chance') }}
-              {{ (inventionResult.probability * 100).toFixed(1) }}%
-            </span>
-          </div>
-
-          <div class="industry-tree-controls">
-            <label :title="invSkillNames[0]">
-              {{ i18n.t('industry.invention.encryption') }}
-              <n-input-number v-model:value="invEncryption" size="tiny" :min="0" :max="5" />
-            </label>
-            <label :title="invSkillNames[1]">
-              {{ i18n.t('industry.invention.science1') }}
-              <n-input-number v-model:value="invScience1" size="tiny" :min="0" :max="5" />
-            </label>
-            <label :title="invSkillNames[2]">
-              {{ i18n.t('industry.invention.science2') }}
-              <n-input-number v-model:value="invScience2" size="tiny" :min="0" :max="5" />
-            </label>
-            <TypePicker
-              :value="decryptorTypeID"
-              :filter="(row: SdeSearchRow) => row[4] === 35"
-              :placeholder="i18n.t('industry.invention.decryptor')"
-              class="industry-decryptor"
-              @select="selectDecryptor"
-            />
-          </div>
-
-          <div v-if="inventionResult" class="industry-invention-grid">
-            <div class="industry-card">
-              <span class="industry-card-title">{{ i18n.t('industry.invention.runs') }}</span>
-              <b class="industry-stat num">{{ inventionResult.runs }}</b>
-            </div>
-            <div class="industry-card">
-              <span class="industry-card-title">ME / TE</span>
-              <b class="industry-stat num">{{ inventionResult.me }} / {{ inventionResult.te }}</b>
-            </div>
-            <div class="industry-card">
-              <span class="industry-card-title">{{ i18n.t('industry.invention.attempt') }}</span>
-              <b class="industry-stat num">{{ formatIsk(inventionResult.attemptCost) }}</b>
-            </div>
-            <div class="industry-card">
-              <span class="industry-card-title">{{ i18n.t('industry.invention.expected') }}</span>
-              <b class="industry-stat num">{{ formatIsk(inventionResult.expectedCostPerBpc) }}</b>
+        <div class="industry-materials">
+          <h3>{{ i18n.t('industry.materials') }}</h3>
+          <div class="industry-material-grid">
+            <div
+              v-for="material in result.materials"
+              :key="material.typeID"
+              class="industry-material"
+              :class="{ 'is-missing': !materialPrices.has(material.typeID) }"
+              :title="materialTooltip(material)"
+            >
+              <TypeImage :typeid="material.typeID" />
+              <span class="industry-material-qty num">{{ formatCompact(material.quantity) }}</span>
+              <span class="industry-material-name">{{ materialName(material.typeID) }}</span>
             </div>
           </div>
         </div>
+        </template>
+</section>
 
-        <div class="industry-tree industry-esi-bp">
-          <div class="industry-tree-head">
-            <h3>{{ i18n.t('industry.esiBp.title') }}</h3>
-          </div>
-          <div class="industry-tree-controls">
-            <n-input v-model:value="esiBpToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" class="industry-token" />
-            <n-input-number v-model:value="esiBpCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
-            <n-button size="tiny" :loading="esiBpLoading" @click="fetchEsiBlueprints">
-              {{ i18n.t('industry.esiBp.fetch') }}
-            </n-button>
-            <span v-if="esiBpError" class="industry-card-note is-negative">{{ esiBpError }}</span>
-          </div>
-          <div v-if="esiBpList.length > 0" class="industry-tree-list">
-            <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
-              <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
-              <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
-              <span class="num">runs {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
-              <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
-            </div>
-          </div>
-        </div>
+<section v-show="industryTab === 'facilities'" class="industry-tab-panel">
+      <MarketLocationPicker />
+      <div class="industry-controls">
+        <label class="industry-field">
+          <span>{{ i18n.t('industry.facility') }}</span>
+          <n-select v-model:value="structureKind" :options="structureOptions" size="small" />
+        </label>
+        <label class="industry-field industry-field-wide">
+          <span>{{ i18n.t('industry.system') }}</span>
+          <n-select
+            v-model:value="systemId"
+            :options="systemOptions"
+            size="small"
+            filterable
+            remote
+            :loading="systemLoading"
+            :placeholder="i18n.t('industry.systemPlaceholder')"
+            @search="onSystemSearch"
+          />
+        </label>
+        <label class="industry-field">
+          <span>{{ i18n.t('industry.tax') }}</span>
+          <n-input-number v-model:value="taxPercent" :min="0" :max="100" :precision="4" size="small">
+            <template #suffix>%</template>
+          </n-input-number>
+        </label>
+        <label class="industry-field">
+          <span>{{ i18n.t('industry.industrySkill') }}</span>
+          <n-input-number v-model:value="industrySkill" :min="0" :max="5" size="small" />
+        </label>
+        <label class="industry-field">
+          <span>{{ i18n.t('industry.advancedIndustrySkill') }}</span>
+          <n-input-number v-model:value="advancedIndustrySkill" :min="0" :max="5" size="small" />
+        </label>
+        <label class="industry-field industry-check">
+          <span>{{ i18n.t('industry.alpha') }}</span>
+          <n-switch v-model:value="alpha" size="small" />
+        </label>
+        <label class="industry-field">
+          <span>{{ i18n.t('industry.materialPrice') }}</span>
+          <n-radio-group v-model:value="materialBasis" size="small">
+            <n-radio-button value="sellBest">{{ i18n.t('industry.sellBest') }}</n-radio-button>
+            <n-radio-button value="buyBest">{{ i18n.t('industry.buyBest') }}</n-radio-button>
+          </n-radio-group>
+        </label>
+      </div>
+</section>
 
+<section v-show="industryTab === 'jobs'" class="industry-tab-panel">
         <div class="industry-tree" v-if="productType">
           <div class="industry-tree-head">
             <h3>{{ i18n.t('industry.tree.title') }}</h3>
@@ -256,25 +255,86 @@
           </div>
         </div>
 
-        <div class="industry-materials">
-          <h3>{{ i18n.t('industry.materials') }}</h3>
-          <div class="industry-material-grid">
-            <div
-              v-for="material in result.materials"
-              :key="material.typeID"
-              class="industry-material"
-              :class="{ 'is-missing': !materialPrices.has(material.typeID) }"
-              :title="materialTooltip(material)"
-            >
-              <TypeImage :typeid="material.typeID" />
-              <span class="industry-material-qty num">{{ formatCompact(material.quantity) }}</span>
-              <span class="industry-material-name">{{ materialName(material.typeID) }}</span>
+</section>
+
+<section v-show="industryTab === 'research'" class="industry-tab-panel">
+        <div class="industry-tree industry-invention" v-if="inventionData?.products?.length">
+          <div class="industry-tree-head">
+            <h3>{{ i18n.t('industry.invention.title') }}</h3>
+            <span v-if="inventionResult" class="industry-tree-total num">
+              {{ i18n.t('industry.invention.chance') }}
+              {{ (inventionResult.probability * 100).toFixed(1) }}%
+            </span>
+          </div>
+
+          <div class="industry-tree-controls">
+            <label :title="invSkillNames[0]">
+              {{ i18n.t('industry.invention.encryption') }}
+              <n-input-number v-model:value="invEncryption" size="tiny" :min="0" :max="5" />
+            </label>
+            <label :title="invSkillNames[1]">
+              {{ i18n.t('industry.invention.science1') }}
+              <n-input-number v-model:value="invScience1" size="tiny" :min="0" :max="5" />
+            </label>
+            <label :title="invSkillNames[2]">
+              {{ i18n.t('industry.invention.science2') }}
+              <n-input-number v-model:value="invScience2" size="tiny" :min="0" :max="5" />
+            </label>
+            <TypePicker
+              :value="decryptorTypeID"
+              :filter="(row: SdeSearchRow) => row[4] === 35"
+              :placeholder="i18n.t('industry.invention.decryptor')"
+              class="industry-decryptor"
+              @select="selectDecryptor"
+            />
+          </div>
+
+          <div v-if="inventionResult" class="industry-invention-grid">
+            <div class="industry-card">
+              <span class="industry-card-title">{{ i18n.t('industry.invention.runs') }}</span>
+              <b class="industry-stat num">{{ inventionResult.runs }}</b>
+            </div>
+            <div class="industry-card">
+              <span class="industry-card-title">ME / TE</span>
+              <b class="industry-stat num">{{ inventionResult.me }} / {{ inventionResult.te }}</b>
+            </div>
+            <div class="industry-card">
+              <span class="industry-card-title">{{ i18n.t('industry.invention.attempt') }}</span>
+              <b class="industry-stat num">{{ formatIsk(inventionResult.attemptCost) }}</b>
+            </div>
+            <div class="industry-card">
+              <span class="industry-card-title">{{ i18n.t('industry.invention.expected') }}</span>
+              <b class="industry-stat num">{{ formatIsk(inventionResult.expectedCostPerBpc) }}</b>
             </div>
           </div>
         </div>
-      </template>
+        <div v-else class="eve-empty">{{ i18n.t('industry.noInvention') }}</div>
+
+        <div class="industry-tree industry-esi-bp">
+          <div class="industry-tree-head">
+            <h3>{{ i18n.t('industry.esiBp.title') }}</h3>
+          </div>
+          <div class="industry-tree-controls">
+            <n-input v-model:value="esiBpToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" class="industry-token" />
+            <n-input-number v-model:value="esiBpCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
+            <n-button size="tiny" :loading="esiBpLoading" @click="fetchEsiBlueprints">
+              {{ i18n.t('industry.esiBp.fetch') }}
+            </n-button>
+            <span v-if="esiBpError" class="industry-card-note is-negative">{{ esiBpError }}</span>
+          </div>
+          <div v-if="esiBpList.length > 0" class="industry-tree-list">
+            <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
+              <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
+              <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
+              <span class="num">runs {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
+              <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
+            </div>
+          </div>
+        </div>
+
+</section>
     </div>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -296,6 +356,7 @@ import { getType, getTypeDogma, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, getReferencePrices, type MarketStats } from '@/api/market';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
+import TypeRender from '@/components/Type/TypeRender.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
@@ -342,7 +403,9 @@ const me = ref(0);
 const te = ref(0);
 const structureKind = ref<StructureKind>('npc');
 const systemId = ref<number>(30000142);
-const systemRows = ref<SdeSystemSearchRow[]>([]);
+const systemRows = ref<SdeSystemSearchRow[]>([
+  [30000142, 'Jita', '吉他', 10000002, 0.945913],
+]);
 const systemLoading = ref(false);
 const taxPercent = ref(FACILITY_TAX_NPC_DEFAULT * 100);
 const alpha = ref(false);
@@ -435,6 +498,16 @@ const result = computed(() => {
     profit: productValue - computedResult.materialCost - computedResult.jobCost,
   };
 });
+
+const industryTab = ref<'blueprints' | 'facilities' | 'jobs' | 'research'>('blueprints');
+
+const facilityLabel = computed(
+  () => structureOptions.value.find((option) => option.value === structureKind.value)?.label ?? '—',
+);
+
+const systemLabel = computed(
+  () => systemOptions.value.find((option) => option.value === systemId.value)?.label ?? '—',
+);
 
 const formatIsk = (value: number): string =>
   value.toLocaleString(lang.value, { maximumFractionDigits: 2 });

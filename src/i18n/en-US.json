@@ -201,6 +201,17 @@
     "title": "Industry",
     "kicker": "INDUSTRY",
     "subtitle": "Materials, time, job cost and profit for a single manufacturing job.",
+    "tabs": {
+      "blueprints": "Blueprints",
+      "facilities": "Facilities",
+      "jobs": "Jobs",
+      "research": "Research"
+    },
+    "outcome": "Outcome",
+    "runsRemaining": "Runs remaining",
+    "jobRuns": "Job runs",
+    "start": "Start",
+    "noInvention": "This blueprint has no invention activity.",
     "pickProduct": "Search a product…",
     "runs": "Runs",
     "me": "ME",
@@ -259,6 +270,12 @@
     "title": "Fitting",
     "kicker": "FITTING",
     "subtitle": "Paste an EFT fit to see the ship, slots, drones and implants. Bonuses are not calculated yet.",
+    "placeholderShort": "EFT import",
+    "assembly": "Assembly",
+    "options": "Skills & conditions",
+    "game": {
+      "depletes": "Depletes in"
+    },
     "placeholder": "[Rifter, My fit]\\n\\n200mm AutoCannon II, EMP S\\n...",
     "parse": "Parse",
     "loading": "Parsing…",

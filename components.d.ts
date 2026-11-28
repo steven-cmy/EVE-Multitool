@@ -16,6 +16,7 @@ declare module 'vue' {
     CopyToDiscord: typeof import('./src/components/Epoch/CopyToDiscord.vue')['default']
     DatePicker: typeof import('./src/components/Epoch/DatePicker.vue')['default']
     EVEMarkup: typeof import('./src/components/EVEMarkup.vue')['default']
+    GameStatsPanel: typeof import('./src/components/Fitting/GameStatsPanel.vue')['default']
     GasHarvest: typeof import('./src/components/Harvest/GasHarvest.vue')['default']
     IconEOLAnimated: typeof import('./src/components/icons/IconEOLAnimated.vue')['default']
     IconEvexcel: typeof import('./src/components/icons/IconEvexcel.vue')['default']
@@ -78,6 +79,7 @@ declare module 'vue' {
     TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
     TypeMarketPanel: typeof import('./src/components/Market/TypeMarketPanel.vue')['default']
     TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
+    TypeRender: typeof import('./src/components/Type/TypeRender.vue')['default']
     TypeSkills: typeof import('./src/components/Type/TypeSkills.vue')['default']
   }
 }
@@ -88,6 +90,7 @@ declare global {
   const CopyToDiscord: typeof import('./src/components/Epoch/CopyToDiscord.vue')['default']
   const DatePicker: typeof import('./src/components/Epoch/DatePicker.vue')['default']
   const EVEMarkup: typeof import('./src/components/EVEMarkup.vue')['default']
+  const GameStatsPanel: typeof import('./src/components/Fitting/GameStatsPanel.vue')['default']
   const GasHarvest: typeof import('./src/components/Harvest/GasHarvest.vue')['default']
   const IconEOLAnimated: typeof import('./src/components/icons/IconEOLAnimated.vue')['default']
   const IconEvexcel: typeof import('./src/components/icons/IconEvexcel.vue')['default']
@@ -150,5 +153,6 @@ declare global {
   const TypeListItems: typeof import('./src/components/Type/TypeListItems.vue')['default']
   const TypeMarketPanel: typeof import('./src/components/Market/TypeMarketPanel.vue')['default']
   const TypePicker: typeof import('./src/components/Type/TypePicker.vue')['default']
+  const TypeRender: typeof import('./src/components/Type/TypeRender.vue')['default']
   const TypeSkills: typeof import('./src/components/Type/TypeSkills.vue')['default']
 }
