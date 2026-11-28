@@ -62,3 +62,11 @@ export const fetchCharacterBlueprints = (
     `/characters/${characterID}/blueprints/?datasource=tranquility`,
     token,
   );
+
+/** ESI 技能列表 → 引擎/SkillStore 需要的 { typeID: 等级 } */
+export const esiSkillsToLevels = (skills: EsiSkill[]): Record<number, number> =>
+  Object.fromEntries(
+    skills
+      .map((skill) => [skill.type_id, skill.active_skill_level] as const)
+      .filter(([typeID, level]) => Number.isFinite(typeID) && level > 0),
+  );

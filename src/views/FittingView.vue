@@ -48,6 +48,14 @@
           <n-radio-button value="all5">{{ i18n.t('fitting.skills.all5') }}</n-radio-button>
           <n-radio-button value="custom">{{ i18n.t('fitting.skills.custom') }}</n-radio-button>
         </n-radio-group>
+        <span class="fitting-esi-skills">
+          <n-input v-model:value="esiSkillToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" />
+          <n-input-number v-model:value="esiSkillCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
+          <n-button size="tiny" :loading="esiSkillLoading" @click="importEsiSkills">
+            {{ i18n.t('fitting.skills.importEsi') }}
+          </n-button>
+        </span>
+        <span v-if="esiSkillMessage" class="fitting-status">{{ esiSkillMessage }}</span>
       </div>
 
       <div v-if="skillStore.preset === 'custom'" class="fitting-skill-editor">
@@ -205,6 +213,7 @@ import {
 import { parseEft, type EftFit } from '@/tools/fitting/eft';
 import type { FitStats, EsfConditions } from '@/tools/fitting/engine/esf';
 import { getEngineClient } from '@/tools/fitting/engine/client';
+import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
 import type { FitItem, Slot } from '@eveshipfit/dogma-engine';
 import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
 import TypeImage from '@/components/Type/TypeImage.vue';
@@ -248,6 +257,10 @@ const engineStats = ref<FitStats>();
 const engineItemsRef = ref<FitItem[]>([]);
 const skillQuery = ref('');
 const skillNames = ref<Map<number, string>>(new Map());
+const esiSkillToken = ref('');
+const esiSkillCharacterID = ref<number>();
+const esiSkillLoading = ref(false);
+const esiSkillMessage = ref<string>();
 
 type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
 type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
@@ -771,6 +784,28 @@ watch(
 
 const displayStats = computed(() => (engineStats.value ? resourceRows.value : baseStats.value));
 
+const importEsiSkills = async () => {
+  if (!esiSkillToken.value.trim() || !esiSkillCharacterID.value) {
+    esiSkillMessage.value = i18n.t('fitting.editor.esi.needInput');
+    return;
+  }
+  esiSkillLoading.value = true;
+  esiSkillMessage.value = undefined;
+  try {
+    const skills = await fetchCharacterSkills(esiSkillCharacterID.value, esiSkillToken.value);
+    const levels = esiSkillsToLevels(skills);
+    skillStore.setSkills(levels);
+    await recalculateEngine();
+    esiSkillMessage.value = i18n.t('fitting.skills.imported', {
+      count: Object.keys(levels).length,
+    });
+  } catch (err) {
+    esiSkillMessage.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    esiSkillLoading.value = false;
+  }
+};
+
 onMounted(() => {
   restoreConditions();
   void loadEngine();
@@ -901,6 +936,13 @@ onMounted(() => {
 .fitting-skills-label {
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.fitting-esi-skills {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex-wrap: wrap;
 }
 
 .fitting-skill-editor {
