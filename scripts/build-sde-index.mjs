@@ -18,9 +18,12 @@ const TENANT = 'tranquility';
 const OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'index.json');
 const SEARCH_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'types-search.json');
 const SYSTEMS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'systems-search.json');
+const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
+/** 装配用得到的分类：舰船 6、装备 7、弹药 8、技能 16、无人机 18、增效剂 20、子系统 32、改装件 87 */
+const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 32, 87]);
 
 async function fetchOk(url) {
   const response = await fetch(url);
@@ -41,6 +44,31 @@ console.log(`[sde:index] release ${info.release} (build ${info.buildNumber})`);
 
 // 用具体 release，避免和上一步之间刚好跨了一个 release
 const typesUrl = `${SDE_BASE}/${TENANT}/${info.release}/types.jsonl`;
+
+// 分组 → 分类，用于给装配索引筛选物品（types 记录里只有 groupID）
+const groupsUrl = `${SDE_BASE}/${TENANT}/${info.release}/groups.jsonl`;
+console.log(`[sde:index] downloading ${groupsUrl}`);
+const groupsResponse = await fetchOk(groupsUrl);
+const groupCategory = new Map();
+for await (const line of readline.createInterface({
+  input: Readable.fromWeb(groupsResponse.body),
+  crlfDelay: Infinity,
+})) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  try {
+    const record = JSON.parse(trimmed);
+    if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
+      groupCategory.set(record.groupID, record.categoryID);
+    }
+  } catch {
+    // 单个坏行不影响整体
+  }
+}
+console.log(`[sde:index] loaded ${groupCategory.size} groups`);
+
 console.log(`[sde:index] downloading ${typesUrl}`);
 const typesResponse = await fetchOk(typesUrl);
 
@@ -48,6 +76,8 @@ const typesResponse = await fetchOk(typesUrl);
 const groupTypes = {};
 /** @type {[number, string, string, number, number][]} typeID, en, zh, groupID, marketGroupID */
 const searchTypes = [];
+/** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
+const fittingTypes = [];
 let typeCount = 0;
 let publishedCount = 0;
 let badLines = 0;
@@ -89,6 +119,17 @@ for await (const line of reader) {
       record.groupID,
       typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
     ]);
+
+    const categoryID = groupCategory.get(record.groupID);
+    if (categoryID !== undefined && FITTING_CATEGORIES.has(categoryID)) {
+      fittingTypes.push([
+        record.typeID,
+        categoryID,
+        record.groupID,
+        typeof record.metaGroupID === 'number' ? record.metaGroupID : 0,
+        typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
+      ]);
+    }
   } else {
     entry.unpublished.push(record.typeID);
   }
@@ -188,6 +229,17 @@ fs.writeFileSync(
 const systemsSizeKb = (fs.statSync(SYSTEMS_OUT_FILE).size / 1024).toFixed(1);
 console.log(
   `[sde:index] wrote ${SYSTEMS_OUT_FILE} (${systemsSizeKb} KB, ${systemCount} systems)`,
+);
+
+// 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
+fittingTypes.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  FITTING_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes }),
+);
+const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
+console.log(
+  `[sde:index] wrote ${FITTING_OUT_FILE} (${fittingSizeKb} KB, ${fittingTypes.length} fitting types)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {
