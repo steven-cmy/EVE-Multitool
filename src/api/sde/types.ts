@@ -91,6 +91,8 @@ export interface SdeSolarSystem {
   name: Localized;
   regionID: number;
   constellationID?: number;
+  securityStatus?: number;
+  securityClass?: string;
 }
 
 /** 实测 npcStations 没有名称字段 */
@@ -138,6 +140,53 @@ export interface SdeCompressibleType {
   compressedTypeID: number;
 }
 
+/** 蓝图活动键 */
+export type BlueprintActivity =
+  | 'copying'
+  | 'invention'
+  | 'manufacturing'
+  | 'research_material'
+  | 'research_time'
+  | 'reaction';
+
+export interface SdeBlueprintMaterial {
+  typeID: number;
+  quantity: number;
+}
+
+export interface SdeBlueprintProduct {
+  typeID: number;
+  quantity: number;
+  probability?: number;
+}
+
+export interface SdeBlueprintSkill {
+  typeID: number;
+  level: number;
+}
+
+export interface SdeBlueprintActivity {
+  time?: number;
+  materials?: SdeBlueprintMaterial[];
+  products?: SdeBlueprintProduct[];
+  skills?: SdeBlueprintSkill[];
+}
+
+export interface SdeBlueprint {
+  blueprintTypeID: number;
+  maxProductionLimit?: number;
+  activities: Partial<Record<BlueprintActivity, SdeBlueprintActivity>>;
+}
+
+/** [solarSystemID, en, zh, regionID, securityStatus] */
+export type SdeSystemSearchRow = [number, string, string, number, number];
+
+export interface SdeSystemSearchIndex {
+  release: string;
+  generatedAt: string;
+  systems: SdeSystemSearchRow[];
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
@@ -153,6 +202,7 @@ export interface SdeTableMap {
   typeBonus: SdeTypeBonus;
   typeMaterials: SdeTypeMaterial;
   compressibleTypes: SdeCompressibleType;
+  blueprints: SdeBlueprint;
 }
 
 export type SdeTable = keyof SdeTableMap;

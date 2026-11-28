@@ -157,11 +157,11 @@ export type {
   ReferencePrice,
 } from './source';
 
-/** 历史走势（F3 实装；现在会抛错） */
+/** 历史走势（星域级日线，按日期升序） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>
   source.getHistory(regionId, typeId);
 
-/** 参考价（F3 实装；现在会抛错） */
+/** CCP 参考价（全宇宙 `/markets/prices`，`average_price` 才是可用的市场参考价） */
 export const getReferencePrices = (): Promise<Map<number, ReferencePrice>> =>
   source.getReferencePrices();
 

@@ -1,4 +1,4 @@
-import { Configuration, MarketApi } from 'eve-esi-client-ts';
+import { Configuration, IndustryApi, MarketApi } from 'eve-esi-client-ts';
 import { axiosInstance } from './esi';
 
 /**
@@ -16,3 +16,5 @@ export const TENANT = 'tranquility' as const;
 const config = new Configuration();
 
 export const marketApi = new MarketApi(config, undefined, axiosInstance);
+
+export const industryApi = new IndustryApi(config, undefined, axiosInstance);

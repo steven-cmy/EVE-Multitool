@@ -1,0 +1,32 @@
+/**
+ * 工业数据的唯一入口：页面只能从这里取工业数据。
+ *
+ * - SDE 部分（蓝图、星系搜索、建筑/改装件/技能加成）来自 `@/api/sde/industry`；
+ * - ESI 部分（各星系成本指数）来自 `@/api/esi/industry`，按 `expires` 在内存里缓存。
+ */
+
+export {
+  getBlueprint,
+  getBlueprintByProduct,
+  getEngineeringBonuses,
+  getRigBonuses,
+  getSkillBonus,
+  loadSystemsIndex,
+  searchSystems,
+  type BlueprintRef,
+  type EngineeringBonuses,
+  type RigBonuses,
+} from '@/api/sde/industry';
+
+export type {
+  BlueprintActivity,
+  SdeBlueprint,
+  SdeBlueprintActivity,
+  SdeBlueprintMaterial,
+  SdeBlueprintProduct,
+  SdeBlueprintSkill,
+  SdeSystemSearchIndex,
+  SdeSystemSearchRow,
+} from '@/api/sde/types';
+
+export { fetchIndustrySystems as getIndustrySystems, type SystemCostIndices } from '@/api/esi/industry';
