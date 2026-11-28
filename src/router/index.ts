@@ -5,6 +5,7 @@ import epoch from '@/router/epoch';
 import harvest from '@/router/harvest';
 import rdf from '@/router/rdf';
 import market from '@/router/market';
+import reprocess from '@/router/reprocess';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -25,6 +26,7 @@ const router = createRouter({
     ...harvest,
     ...rdf,
     ...market,
+    ...reprocess,
     // 兜底 404：history 模式下刷新未知路径不能白屏
     // https://router.vuejs.org/guide/essentials/history-mode
     {

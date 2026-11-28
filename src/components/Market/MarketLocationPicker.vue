@@ -60,7 +60,7 @@ const hubOptions = computed(() =>
   TRADE_HUBS.map((hub) => {
     const system = hubSystemName(hub);
     const region = regionName(hub.regionId);
-    return { value: hub.key, label: region ? `${system} 路 ${region}` : system };
+    return { value: hub.key, label: region ? `${system} · ${region}` : system };
   }),
 );
 

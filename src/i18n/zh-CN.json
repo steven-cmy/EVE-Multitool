@@ -34,6 +34,39 @@
       "sellBest": "卖单最优"
     }
   },
+  "reprocess": {
+    "title": "精炼",
+    "kicker": "工业",
+    "subtitle": "比较矿石精炼后的价值与直接卖出，价格取自当前选择的市场。",
+    "facility": "设施",
+    "facilityNpc": "NPC 空间站",
+    "facilityAthanor": "Athanor",
+    "facilityTatara": "Tatara",
+    "facilityUpwell": "其它 Upwell 建筑",
+    "rig": "改装件",
+    "rigNone": "无",
+    "rigT1": "T1",
+    "rigT2": "T2",
+    "security": "安全等级",
+    "securityHigh": "高安",
+    "securityLow": "低安",
+    "securityNull": "00 / 虫洞",
+    "reprocessing": "精炼",
+    "efficiency": "精炼效率",
+    "oreProcessing": "矿石处理",
+    "implant": "植入体",
+    "implantNone": "无",
+    "tax": "税率",
+    "yield": "产率",
+    "wholePortion": "只按整份（portionSize）计算，不足一份的部分不计算。",
+    "column": {
+      "ore": "矿石",
+      "unitPrice": "单价",
+      "refinedValue": "精炼后单价",
+      "diff": "差额",
+      "perM3": "每 m³ 收益"
+    }
+  },
   "search": {
     "placeholder": "搜索物品…",
     "indexMissing": "缺少搜索索引，请运行 npm run sde:index"
@@ -62,6 +95,10 @@
       "harvest": {
         "title": "采气",
         "desc": "气云价格与每立方米收益，可按市场分组筛选。"
+      },
+      "reprocess": {
+        "title": "精炼",
+        "desc": "按技能、建筑与税率比较矿石精炼价值与直接卖出的差额。"
       },
       "rdf": {
         "title": "猖獗无人机",

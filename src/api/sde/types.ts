@@ -126,6 +126,18 @@ export interface SdeTypeBonus {
   [key: string]: unknown;
 }
 
+/** typeMaterials 记录：一份 portionSize 的原矿产出 */
+export interface SdeTypeMaterial {
+  typeID: number;
+  materials: { materialTypeID: number; quantity: number }[];
+}
+
+/** compressibleTypes 记录 */
+export interface SdeCompressibleType {
+  typeID: number;
+  compressedTypeID: number;
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
@@ -139,6 +151,8 @@ export interface SdeTableMap {
   mapSolarSystems: SdeSolarSystem;
   npcStations: SdeNpcStation;
   typeBonus: SdeTypeBonus;
+  typeMaterials: SdeTypeMaterial;
+  compressibleTypes: SdeCompressibleType;
 }
 
 export type SdeTable = keyof SdeTableMap;

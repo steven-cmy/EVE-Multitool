@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeYield,
+  refinedValuePerUnit,
+  reprocessOutput,
+  skillMultiplier,
+  type ReprocessParams,
+} from '../yield';
+
+const npcParams: ReprocessParams = {
+  facility: 'npc',
+  stationEfficiency: 0.5,
+  rig: 'none',
+  security: 'high',
+  reprocessing: 5,
+  efficiency: 5,
+  oreProcessing: 5,
+  implant: 0,
+};
+
+describe('computeYield / NPC 空间站', () => {
+  it('0.5 站、R5/Re5/Op5、无植入体 = 69.575%', () => {
+    // Wiki 正文写成 69.9%，但同页表格是 69.57%，且 1200 份斜长岩 ×175×69.575% ≈ 146,107 与截图一致
+    expect(computeYield(npcParams)).toBeCloseTo(0.69575, 6);
+  });
+
+  it('植入体 RX-804（+4%）再乘 1.04', () => {
+    expect(computeYield({ ...npcParams, implant: 0.04 })).toBeCloseTo(0.69575 * 1.04, 6);
+  });
+
+  it('零技能时等于设备效率', () => {
+    expect(
+      computeYield({ ...npcParams, reprocessing: 0, efficiency: 0, oreProcessing: 0 }),
+    ).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe('computeYield / Upwell', () => {
+  it('T2 改装件 + Tatara + 00 安全等级 + 满技能 + RX-804 = 90.628%', () => {
+    const params: ReprocessParams = {
+      facility: 'tatara',
+      stationEfficiency: 0.5,
+      rig: 't2',
+      security: 'null',
+      reprocessing: 5,
+      efficiency: 5,
+      oreProcessing: 5,
+      implant: 0.04,
+    };
+    expect(computeYield(params)).toBeCloseTo(0.90628, 5);
+  });
+
+  it('安全等级加成只在有改装件时生效', () => {
+    const base = { ...npcParams, facility: 'athanor' as const, security: 'null' as const };
+    expect(computeYield({ ...base, rig: 'none' })).toBeCloseTo(
+      (50 / 100) * 1.02 * skillMultiplier(base),
+      6,
+    );
+    expect(computeYield({ ...base, rig: 't1' })).toBeCloseTo(
+      (51 / 100) * 1.12 * 1.02 * skillMultiplier(base),
+      6,
+    );
+  });
+
+  it('Athanor 结构加成 2%，Tatara 5.5%', () => {
+    const common = { ...npcParams, rig: 'none' as const };
+    const athanor = computeYield({ ...common, facility: 'athanor' });
+    const tatara = computeYield({ ...common, facility: 'tatara' });
+    expect(athanor / (0.5 * skillMultiplier(common))).toBeCloseTo(1.02, 6);
+    expect(tatara / (0.5 * skillMultiplier(common))).toBeCloseTo(1.055, 6);
+  });
+});
+
+describe('reprocessOutput', () => {
+  it('按产出向下取整', () => {
+    // 400 × 0.69575 = 278.3 → 278
+    expect(reprocessOutput([{ materialTypeID: 34, quantity: 400 }], 0.69575)).toEqual([
+      { typeID: 34, quantity: 278 },
+    ]);
+  });
+
+  it('多种矿物分别取整', () => {
+    expect(
+      reprocessOutput(
+        [
+          { materialTypeID: 34, quantity: 175 },
+          { materialTypeID: 35, quantity: 70 },
+        ],
+        0.69575,
+      ),
+    ).toEqual([
+      { typeID: 34, quantity: 121 },
+      { typeID: 35, quantity: 48 },
+    ]);
+  });
+});
+
+describe('refinedValuePerUnit', () => {
+  const materials = [{ materialTypeID: 34, quantity: 400 }];
+  const prices = new Map([
+    [34, 5],
+    [35, 10],
+  ]);
+  const priceOf = (typeID: number) => prices.get(typeID) ?? 0;
+
+  it('不含税：floor(400×0.69575)=278 × 5 / 100 = 13.9', () => {
+    expect(refinedValuePerUnit(materials, 0.69575, 100, 0, priceOf)).toBeCloseTo(13.9, 6);
+  });
+
+  it('5% 税后乘 0.95', () => {
+    expect(refinedValuePerUnit(materials, 0.69575, 100, 0.05, priceOf)).toBeCloseTo(
+      13.9 * 0.95,
+      6,
+    );
+  });
+
+  it('portionSize 为 0 时按 1 处理，避免除零', () => {
+    expect(refinedValuePerUnit(materials, 0.69575, 0, 0, priceOf)).toBeCloseTo(1390, 6);
+  });
+
+  it('缺少价格时按 0 计算', () => {
+    expect(refinedValuePerUnit(materials, 0.69575, 100, 0, () => 0)).toBe(0);
+  });
+});
