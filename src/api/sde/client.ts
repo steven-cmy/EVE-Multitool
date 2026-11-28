@@ -10,6 +10,9 @@ export const SMALL_TABLES = [
   'dogmaAttributes',
   'dogmaAttributeCategories',
   'dogmaUnits',
+  'mapRegions',
+  'typeMaterials',
+  'compressibleTypes',
 ] as const;
 
 export type SmallTable = (typeof SMALL_TABLES)[number];

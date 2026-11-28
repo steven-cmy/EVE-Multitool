@@ -5,6 +5,72 @@
     "dataSource": "数据：EVE SDE + ESI",
     "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。"
   },
+  "market": {
+    "kicker": "市场",
+    "title": "市场价格",
+    "hub": "交易中心",
+    "region": "整个星域",
+    "sell": "卖单",
+    "buy": "买单",
+    "best": "最优价",
+    "percentile": "5% 价格",
+    "weightedAverage": "加权平均",
+    "volume": "挂单量",
+    "orders": "订单数",
+    "history": "价格走势",
+    "average": "均价",
+    "lowest": "最低",
+    "highest": "最高",
+    "range30": "30 天",
+    "range90": "90 天",
+    "rangeAll": "全部",
+    "noHistory": "该物品没有历史价格。",
+    "scopeHub": "订单统计：所选空间站；历史走势：整个星域。",
+    "scopeRegion": "订单统计与历史走势：整个星域。",
+    "basis": {
+      "buyPercentile": "买单 5%",
+      "buyBest": "买单最优",
+      "sellPercentile": "卖单 5%",
+      "sellBest": "卖单最优"
+    }
+  },
+  "reprocess": {
+    "title": "精炼",
+    "kicker": "工业",
+    "subtitle": "比较矿石精炼后的价值与直接卖出，价格取自当前选择的市场。",
+    "facility": "设施",
+    "facilityNpc": "NPC 空间站",
+    "facilityAthanor": "Athanor",
+    "facilityTatara": "Tatara",
+    "facilityUpwell": "其它 Upwell 建筑",
+    "rig": "改装件",
+    "rigNone": "无",
+    "rigT1": "T1",
+    "rigT2": "T2",
+    "security": "安全等级",
+    "securityHigh": "高安",
+    "securityLow": "低安",
+    "securityNull": "00 / 虫洞",
+    "reprocessing": "精炼",
+    "efficiency": "精炼效率",
+    "oreProcessing": "矿石处理",
+    "implant": "植入体",
+    "implantNone": "无",
+    "tax": "税率",
+    "yield": "产率",
+    "wholePortion": "只按整份（portionSize）计算，不足一份的部分不计算。",
+    "column": {
+      "ore": "矿石",
+      "unitPrice": "单价",
+      "refinedValue": "精炼后单价",
+      "diff": "差额",
+      "perM3": "每 m³ 收益"
+    }
+  },
+  "search": {
+    "placeholder": "搜索物品…",
+    "indexMissing": "缺少搜索索引，请运行 npm run sde:index"
+  },
   "home": {
     "title": "首页",
     "items": "物品浏览器",
@@ -29,6 +95,14 @@
       "harvest": {
         "title": "采气",
         "desc": "气云价格与每立方米收益，可按市场分组筛选。"
+      },
+      "reprocess": {
+        "title": "精炼",
+        "desc": "按技能、建筑与税率比较矿石精炼价值与直接卖出的差额。"
+      },
+      "appraisal": {
+        "title": "粘贴估价",
+        "desc": "粘贴物品清单，按所选市场或 CCP 参考价估价。"
       },
       "rdf": {
         "title": "猖獗无人机",
@@ -71,7 +145,48 @@
     "attributes": {
       "description": "描述",
       "attributes": "属性",
-      "other": "其他"
+      "other": "其他",
+      "skills": "技能需求",
+      "bonuses": "加成",
+      "roleBonuses": "特有加成",
+      "miscBonuses": "其它加成",
+      "yes": "是",
+      "no": "否",
+      "level": "等级 {level}",
+      "size": {
+        "small": "小",
+        "medium": "中",
+        "large": "大",
+        "extraLarge": "超大"
+      }
+    }
+  },
+  "appraisal": {
+    "title": "粘贴估价",
+    "kicker": "市场",
+    "subtitle": "粘贴物品清单，按当前选择的市场估价。",
+    "placeholder": "粘贴清单，例如 10 x Tritanium 或 三钛合金 500",
+    "estimate": "估价",
+    "modeExact": "精确",
+    "modeQuick": "快速",
+    "progress": "已估价 {done} / {total}",
+    "exactNote": "精确：所选市场的实时买卖单，每个物品一个请求。",
+    "quickNote": "快速：CCP 参考价（全宇宙近期成交均价），不是某个市场的价格。",
+    "capWarning": "超过 300 个物品，只计算前 300 个。",
+    "unrecognized": "无法识别的行",
+    "noReference": "无参考价",
+    "totalBuy": "买单合计",
+    "totalSell": "卖单合计",
+    "totalReference": "参考价合计",
+    "totalVolume": "总体积",
+    "column": {
+      "name": "物品",
+      "quantity": "数量",
+      "buy": "买单",
+      "sell": "卖单",
+      "subtotal": "小计",
+      "reference": "参考价",
+      "volume": "体积"
     }
   },
   "epoch": {
@@ -88,13 +203,16 @@
       "day": "日",
       "hour": "小时",
       "minute": "分钟",
-      "second": "秒"
+      "second": "秒",
+      "add": "加上",
+      "subtract": "减去"
     }
   },
   "harvest": {
     "title": "采集",
     "kicker": "气云",
     "subtitle": "取自 The Forge 的实时气云价格，并换算成每立方米收益，方便比较不同体积的气云。",
+    "priceAt": "价格：{location} / {basis}",
     "showUnpublished": "显示未发布",
     "hideUnpublished": "隐藏未发布",
     "gas": {

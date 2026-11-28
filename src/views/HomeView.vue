@@ -1,24 +1,40 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { COMPAT_DATE } from '@/api/esi/client';
+import TypePicker from '@/components/Type/TypePicker.vue';
+import type { SdeSearchRow } from '@/api/sde';
 
 const i18n = useI18n();
+const router = useRouter();
+
+const openType = (row: SdeSearchRow) => {
+  void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
+};
 
 const cards = [
   { name: 'categories', title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
   { name: 'epoch', title: 'home.cards.epoch.title', desc: 'home.cards.epoch.desc' },
   { name: 'harvest', title: 'home.cards.harvest.title', desc: 'home.cards.harvest.desc' },
+  { name: 'reprocess', title: 'home.cards.reprocess.title', desc: 'home.cards.reprocess.desc' },
+  { name: 'appraisal', title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },
   { name: 'rdf', title: 'home.cards.rdf.title', desc: 'home.cards.rdf.desc' },
 ] as const;
 
 const stats = [
-  { value: '04', key: 'home.stats.tools' },
+  { value: '06', key: 'home.stats.tools' },
   { value: '02', key: 'home.stats.locales' },
   { value: COMPAT_DATE, key: 'home.stats.esi' },
 ] as const;
 </script>
 
 <template>
+  <section class="panel search-panel">
+    <div class="panel-body">
+      <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
+    </div>
+  </section>
+
   <section class="panel hero">
     <div class="hero-copy">
       <span class="panel-kicker">{{ i18n.t('home.kicker') }}</span>

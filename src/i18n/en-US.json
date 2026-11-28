@@ -5,6 +5,72 @@
     "dataSource": "Data: EVE SDE + ESI",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf."
   },
+  "market": {
+    "kicker": "Market",
+    "title": "Market",
+    "hub": "Trade hub",
+    "region": "Region",
+    "sell": "Sell orders",
+    "buy": "Buy orders",
+    "best": "Best price",
+    "percentile": "5% percentile",
+    "weightedAverage": "Weighted average",
+    "volume": "Volume",
+    "orders": "Orders",
+    "history": "Price history",
+    "average": "Average",
+    "lowest": "Lowest",
+    "highest": "Highest",
+    "range30": "30 days",
+    "range90": "90 days",
+    "rangeAll": "All",
+    "noHistory": "No price history for this item.",
+    "scopeHub": "Order stats: selected station. History: whole region.",
+    "scopeRegion": "Order stats and history: whole region.",
+    "basis": {
+      "buyPercentile": "Buy 5%",
+      "buyBest": "Buy best",
+      "sellPercentile": "Sell 5%",
+      "sellBest": "Sell best"
+    }
+  },
+  "reprocess": {
+    "title": "Reprocessing",
+    "kicker": "INDUSTRY",
+    "subtitle": "Compare the refined value of ore with selling it raw. Prices come from the selected market.",
+    "facility": "Facility",
+    "facilityNpc": "NPC station",
+    "facilityAthanor": "Athanor",
+    "facilityTatara": "Tatara",
+    "facilityUpwell": "Other Upwell",
+    "rig": "Rig",
+    "rigNone": "No rig",
+    "rigT1": "T1 rig",
+    "rigT2": "T2 rig",
+    "security": "Security",
+    "securityHigh": "High sec",
+    "securityLow": "Low sec",
+    "securityNull": "Null / WH",
+    "reprocessing": "Reprocessing",
+    "efficiency": "Reprocessing Efficiency",
+    "oreProcessing": "Ore Processing",
+    "implant": "Implant",
+    "implantNone": "None",
+    "tax": "Tax",
+    "yield": "Yield",
+    "wholePortion": "Only whole batches (portionSize) are counted; leftover ore is ignored.",
+    "column": {
+      "ore": "Ore",
+      "unitPrice": "Price / unit",
+      "refinedValue": "Refined / unit",
+      "diff": "Difference",
+      "perM3": "ISK / m³"
+    }
+  },
+  "search": {
+    "placeholder": "Search items…",
+    "indexMissing": "Search index missing. Run npm run sde:index."
+  },
   "home": {
     "title": "Home",
     "items": "Item browser",
@@ -30,6 +96,14 @@
         "title": "Harvest",
         "desc": "Gas cloud prices and ISK per m³, grouped by market group."
       },
+      "reprocess": {
+        "title": "Reprocessing",
+        "desc": "Compare ore refine value with direct sale, using your skills, structure and tax."
+      },
+      "appraisal": {
+        "title": "Appraisal",
+        "desc": "Paste a list of items and value it at the selected market or CCP reference prices."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
@@ -54,11 +128,6 @@
     "backHome": "Back to home"
   },
   "types": {
-    "title": "Page not found",
-    "description": "The page you are looking for does not exist.",
-    "backHome": "Back to home"
-  },
-  "types": {
     "market": "Market",
     "category": "Category",
     "browse": "Browse",
@@ -76,7 +145,48 @@
     "attributes": {
       "description": "Description",
       "attributes": "Attributes",
-      "other": "Other"
+      "other": "Other",
+      "skills": "Required skills",
+      "bonuses": "Bonuses",
+      "roleBonuses": "Role bonuses",
+      "miscBonuses": "Other bonuses",
+      "yes": "Yes",
+      "no": "No",
+      "level": "Level {level}",
+      "size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "extraLarge": "Extra Large"
+      }
+    }
+  },
+  "appraisal": {
+    "title": "Appraisal",
+    "kicker": "MARKET",
+    "subtitle": "Paste items to value them against the selected market.",
+    "placeholder": "Paste a list, e.g. 10 x Tritanium or 三钛合金 500",
+    "estimate": "Estimate",
+    "modeExact": "Exact",
+    "modeQuick": "Quick",
+    "progress": "Priced {done} / {total}",
+    "exactNote": "Exact: live buy/sell orders in the selected market; one request per item.",
+    "quickNote": "Quick: CCP reference average price across all of New Eden, not a local market price.",
+    "capWarning": "More than 300 items; only the first 300 were priced.",
+    "unrecognized": "Unrecognized lines",
+    "noReference": "No reference",
+    "totalBuy": "Total buy",
+    "totalSell": "Total sell",
+    "totalReference": "Total reference",
+    "totalVolume": "Total volume",
+    "column": {
+      "name": "Item",
+      "quantity": "Qty",
+      "buy": "Buy",
+      "sell": "Sell",
+      "subtotal": "Subtotal",
+      "reference": "Reference",
+      "volume": "Volume"
     }
   },
   "epoch": {
@@ -93,13 +203,16 @@
       "day": "Day(s)",
       "hour": "Hour(s)",
       "minute": "Min(s)",
-      "second": "Sec(s)"
+      "second": "Sec(s)",
+      "add": "Add",
+      "subtract": "Subtract"
     }
   },
   "harvest": {
     "title": "Harvest",
     "kicker": "GAS CLOUDS",
     "subtitle": "Live gas cloud prices from the Forge, with ISK per m³ so you can compare clouds of different volume.",
+    "priceAt": "Price: {location} / {basis}",
     "showUnpublished": "Show Unpublished",
     "hideUnpublished": "Hide Unpublished",
     "gas": {

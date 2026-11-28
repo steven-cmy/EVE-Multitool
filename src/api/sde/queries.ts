@@ -7,8 +7,13 @@ import type {
   SdeGroup,
   SdeGroupTypesIndex,
   SdeMarketGroup,
+  SdeNpcStation,
+  SdeRegion,
+  SdeSolarSystem,
   SdeType,
+  SdeTypeBonus,
   SdeTypeDogma,
+  SdeTypeMaterial,
 } from './types';
 
 /** 市场分组向上找根的层数上限，防止数据成环导致死循环 */
@@ -50,6 +55,62 @@ export const getMarketGroup = (id: number): Promise<SdeMarketGroup | undefined> 
 export const getTypeDogma = (id: number): Promise<SdeTypeDogma | undefined> =>
   client().getRecord('typeDogma', id);
 
+export const getTypeBonus = (id: number): Promise<SdeTypeBonus | undefined> =>
+  client().getRecord('typeBonus', id);
+
+export const getTypeMaterials = (id: number): Promise<SdeTypeMaterial | undefined> =>
+  client().getRecord('typeMaterials', id);
+
+let compressibleMap: Promise<Map<number, number>> | null = null;
+
+/** 原矿 typeID → 压缩矿 typeID */
+export const getCompressedTypeMap = (): Promise<Map<number, number>> => {
+  if (!compressibleMap) {
+    compressibleMap = client()
+      .getTable('compressibleTypes')
+      .then((rows) => new Map(rows.map((row) => [row.typeID, row.compressedTypeID])))
+      .catch((error) => {
+        compressibleMap = null;
+        throw error;
+      });
+  }
+  return compressibleMap;
+};
+
+/** 技能属性 ↔ 等级属性（SDE 里是成对出现的） */
+const SKILL_PAIRS: [number, number][] = [
+  [182, 277],
+  [183, 278],
+  [184, 279],
+  [1285, 1286],
+  [1289, 1287],
+  [1290, 1288],
+];
+
+export interface RequiredSkill {
+  skillID: number;
+  level: number;
+}
+
+/** 只取直接技能需求，不递归前置技能 */
+export function getRequiredSkills(dogma: SdeTypeDogma | undefined): RequiredSkill[] {
+  if (!dogma) {
+    return [];
+  }
+  const values = new Map(dogma.dogmaAttributes.map((entry) => [entry.attributeID, entry.value]));
+  const skills: RequiredSkill[] = [];
+
+  for (const [skillAttribute, levelAttribute] of SKILL_PAIRS) {
+    const skillID = values.get(skillAttribute);
+    const level = values.get(levelAttribute);
+    if (skillID !== undefined && level !== undefined) {
+      skills.push({ skillID, level });
+    }
+  }
+
+  return skills;
+}
+
 export async function listCategories(): Promise<SdeCategory[]> {
   const rows = await client().getTable('categories');
   return [...rows].sort((a, b) => a.categoryID - b.categoryID);
@@ -59,6 +120,18 @@ export async function listGroupsByCategory(categoryID: number): Promise<SdeGroup
   const rows = await client().getTable('groups');
   return rows.filter((group) => group.categoryID === categoryID).sort((a, b) => a.groupID - b.groupID);
 }
+
+/** 全部星域（114 条）；排序交给调用方 */
+export async function listRegions(): Promise<SdeRegion[]> {
+  const rows = await client().getTable('mapRegions');
+  return [...rows].sort((a, b) => a.regionID - b.regionID);
+}
+
+export const getSolarSystem = (id: number): Promise<SdeSolarSystem | undefined> =>
+  client().getRecord('mapSolarSystems', id);
+
+export const getNpcStation = (id: number): Promise<SdeNpcStation | undefined> =>
+  client().getRecord('npcStations', id);
 
 export const getMarketGroupMap = (): Promise<Map<number, SdeMarketGroup>> => {
   const current = memo();
@@ -84,6 +157,15 @@ export async function getMarketGroupPath(marketGroupID: number): Promise<SdeMark
   }
 
   return path;
+}
+
+/** 某个市场分组的直接子分组；parentID 为 null 时返回根分组。排序交给组件（语言会变化） */
+export async function listMarketGroupChildren(parentID: number | null): Promise<SdeMarketGroup[]> {
+  const map = await getMarketGroupMap();
+  const rows = [...map.values()];
+  return parentID === null
+    ? rows.filter((row) => row.parentGroupID === undefined)
+    : rows.filter((row) => row.parentGroupID === parentID);
 }
 
 export const getDogmaAttributes = (): Promise<Map<number, SdeDogmaAttribute>> => {

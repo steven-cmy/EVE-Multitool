@@ -76,6 +76,68 @@ export interface SdeDogmaUnit {
   description?: Localized;
 }
 
+export interface SdeRegion {
+  regionID: number;
+  name: Localized;
+  description?: Localized;
+  constellationIDs?: number[];
+  factionID?: number;
+  nebulaID?: number;
+  wormholeClassID?: number;
+}
+
+export interface SdeSolarSystem {
+  solarSystemID: number;
+  name: Localized;
+  regionID: number;
+  constellationID?: number;
+}
+
+/** 实测 npcStations 没有名称字段 */
+export interface SdeNpcStation {
+  stationID: number;
+  solarSystemID: number;
+  ownerID?: number;
+  operationID?: number;
+  typeID?: number;
+  reprocessingEfficiency?: number;
+  reprocessingStationsTake?: number;
+}
+
+/** typeBonus 记录（按记录请求，不进整表白名单） */
+export interface SdeBonusEntry {
+  bonus?: number;
+  bonusText?: Localized;
+  importance?: number;
+  unitID?: number;
+}
+
+export interface SdeTypeBonusGroup {
+  typeID: number;
+  bonuses?: SdeBonusEntry[];
+}
+
+export interface SdeTypeBonus {
+  typeID: number;
+  types?: SdeTypeBonusGroup[];
+  roleBonuses?: SdeBonusEntry[];
+  miscBonuses?: SdeBonusEntry[];
+  /** 可能还有其它数组键，遇到时显示原始文本并 warn */
+  [key: string]: unknown;
+}
+
+/** typeMaterials 记录：一份 portionSize 的原矿产出 */
+export interface SdeTypeMaterial {
+  typeID: number;
+  materials: { materialTypeID: number; quantity: number }[];
+}
+
+/** compressibleTypes 记录 */
+export interface SdeCompressibleType {
+  typeID: number;
+  compressedTypeID: number;
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
@@ -85,6 +147,12 @@ export interface SdeTableMap {
   dogmaAttributes: SdeDogmaAttribute;
   dogmaAttributeCategories: SdeDogmaAttributeCategory;
   dogmaUnits: SdeDogmaUnit;
+  mapRegions: SdeRegion;
+  mapSolarSystems: SdeSolarSystem;
+  npcStations: SdeNpcStation;
+  typeBonus: SdeTypeBonus;
+  typeMaterials: SdeTypeMaterial;
+  compressibleTypes: SdeCompressibleType;
 }
 
 export type SdeTable = keyof SdeTableMap;
@@ -95,4 +163,14 @@ export interface SdeGroupTypesIndex {
   buildNumber: number;
   generatedAt: string;
   groupTypes: Record<string, { published: number[]; unpublished: number[] }>;
+}
+
+/** [typeID, en, zh, groupID, marketGroupID(0 表示没有)] */
+export type SdeSearchRow = [number, string, string, number, number];
+
+/** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */
+export interface SdeSearchIndex {
+  release: string;
+  generatedAt: string;
+  types: SdeSearchRow[];
 }

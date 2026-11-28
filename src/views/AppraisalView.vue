@@ -1,0 +1,370 @@
+<template>
+  <section class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ i18n.t('appraisal.kicker') }}</span>
+      <h1>{{ i18n.t('appraisal.title') }}</h1>
+      <span class="spacer"></span>
+      <MarketLocationPicker />
+    </header>
+
+    <div class="panel-body appraisal-body">
+      <p class="panel-sub">{{ i18n.t('appraisal.subtitle') }}</p>
+
+      <n-input
+        v-model:value="text"
+        type="textarea"
+        :rows="8"
+        :placeholder="i18n.t('appraisal.placeholder')"
+      />
+
+      <div class="appraisal-actions">
+        <n-button type="primary" size="small" :loading="busy" @click="estimate">
+          {{ i18n.t('appraisal.estimate') }}
+        </n-button>
+        <n-radio-group v-model:value="mode" size="small" @update:value="onModeChange">
+          <n-radio-button value="exact">{{ i18n.t('appraisal.modeExact') }}</n-radio-button>
+          <n-radio-button value="quick">{{ i18n.t('appraisal.modeQuick') }}</n-radio-button>
+        </n-radio-group>
+        <span v-if="progress" class="appraisal-progress num">
+          {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
+        </span>
+      </div>
+
+      <p class="appraisal-note">
+        {{ mode === 'exact' ? i18n.t('appraisal.exactNote') : i18n.t('appraisal.quickNote') }}
+      </p>
+
+      <n-alert v-if="capHit" type="warning" :title="i18n.t('appraisal.capWarning')" />
+      <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
+
+      <template v-if="rows.length > 0">
+        <div class="appraisal-totals">
+          <div class="appraisal-total">
+            <span>{{ i18n.t('appraisal.totalBuy') }}</span>
+            <b class="num">{{ formatIsk(totalBuy) }}</b>
+          </div>
+          <div class="appraisal-total">
+            <span>{{ i18n.t('appraisal.totalSell') }}</span>
+            <b class="num">{{ formatIsk(totalSell) }}</b>
+          </div>
+          <div v-if="mode === 'quick'" class="appraisal-total">
+            <span>{{ i18n.t('appraisal.totalReference') }}</span>
+            <b class="num">{{ formatIsk(totalReference) }}</b>
+          </div>
+          <div class="appraisal-total">
+            <span>{{ i18n.t('appraisal.totalVolume') }}</span>
+            <b class="num">{{ totalVolume.toLocaleString(lang, { maximumFractionDigits: 2 }) }} m³</b>
+          </div>
+        </div>
+
+        <n-data-table
+          :columns="columns"
+          :data="rows"
+          :row-key="(row: AppraisalRow) => row.typeID"
+          size="small"
+          :bordered="false"
+          :single-line="false"
+        />
+      </template>
+
+      <div v-if="unrecognized.length > 0" class="appraisal-unrecognized">
+        <h3>{{ i18n.t('appraisal.unrecognized') }}</h3>
+        <pre class="raw-block">{{ unrecognized.join('\n') }}</pre>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, h, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
+import {
+  getMarketStatsBatch,
+  getReferencePrices,
+  type MarketStats,
+} from '@/api/market';
+import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
+import { parseLines } from '@/tools/appraisal/parse';
+import TypeImage from '@/components/Type/TypeImage.vue';
+import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
+import { useLanguageStore } from '@/stores/LanguageStore';
+import { useMarketStore } from '@/stores/MarketStore';
+
+const MAX_ITEMS = 300;
+
+const i18n = useI18n();
+const langStore = useLanguageStore();
+const marketStore = useMarketStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+type Mode = 'exact' | 'quick';
+
+interface AppraisalRow {
+  typeID: number;
+  name: string;
+  quantity: number;
+  volume: number;
+  buy: number;
+  sell: number;
+  reference?: number;
+}
+
+const text = ref('');
+const mode = ref<Mode>('exact');
+const busy = ref(false);
+const error = ref<string>();
+const progress = ref<{ done: number; total: number }>();
+const rows = ref<AppraisalRow[]>([]);
+const unrecognized = ref<string[]>([]);
+const capHit = ref(false);
+
+const totalBuy = computed(() => rows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0));
+const totalSell = computed(() => rows.value.reduce((sum, row) => sum + row.sell * row.quantity, 0));
+const totalReference = computed(() =>
+  rows.value.reduce((sum, row) => sum + (row.reference ?? 0) * row.quantity, 0),
+);
+const totalVolume = computed(() =>
+  rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
+);
+
+const formatIsk = (value: number): string =>
+  value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
+
+const columns = computed(() => [
+  {
+    title: '',
+    key: 'icon',
+    width: 48,
+    render: (row: AppraisalRow) => h(TypeImage, { typeid: row.typeID }),
+  },
+  {
+    title: i18n.t('appraisal.column.name'),
+    key: 'name',
+    sorter: (a: AppraisalRow, b: AppraisalRow) => a.name.localeCompare(b.name),
+    render: (row: AppraisalRow) =>
+      h(
+        RouterLink,
+        { to: { name: 'types-showinfo', params: { typeid: row.typeID } } },
+        { default: () => row.name },
+      ),
+  },
+  {
+    title: i18n.t('appraisal.column.quantity'),
+    key: 'quantity',
+    sorter: (a: AppraisalRow, b: AppraisalRow) => a.quantity - b.quantity,
+    render: (row: AppraisalRow) => row.quantity.toLocaleString(lang.value),
+  },
+  {
+    title: i18n.t('appraisal.column.buy'),
+    key: 'buy',
+    sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
+    render: (row: AppraisalRow) => formatIsk(row.buy),
+  },
+  {
+    title: i18n.t('appraisal.column.sell'),
+    key: 'sell',
+    sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
+    render: (row: AppraisalRow) => formatIsk(row.sell),
+  },
+  {
+    title: i18n.t('appraisal.column.subtotal'),
+    key: 'subtotal',
+    sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell * a.quantity - b.sell * b.quantity,
+    render: (row: AppraisalRow) => formatIsk(row.sell * row.quantity),
+  },
+  {
+    title: i18n.t('appraisal.column.reference'),
+    key: 'reference',
+    render: (row: AppraisalRow) =>
+      row.reference === undefined
+        ? i18n.t('appraisal.noReference')
+        : formatIsk(row.reference * row.quantity),
+  },
+  {
+    title: i18n.t('appraisal.column.volume'),
+    key: 'volume',
+    sorter: (a: AppraisalRow, b: AppraisalRow) => a.volume * a.quantity - b.volume * b.quantity,
+    render: (row: AppraisalRow) =>
+      `${(row.volume * row.quantity).toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
+  },
+]);
+
+const refreshPrices = async () => {
+  if (rows.value.length === 0) {
+    return;
+  }
+
+  error.value = undefined;
+
+  try {
+    if (mode.value === 'quick') {
+      progress.value = undefined;
+      const references = await getReferencePrices();
+      rows.value = rows.value.map((row) => ({
+        ...row,
+        reference: references.get(row.typeID)?.averagePrice || undefined,
+      }));
+      return;
+    }
+
+    progress.value = { done: 0, total: rows.value.length };
+    const stats = await getMarketStatsBatch(
+      marketStore.location,
+      rows.value.map((row) => row.typeID),
+      (done, total) => {
+        progress.value = { done, total };
+      },
+    );
+    rows.value = rows.value.map((row) => {
+      const entry: MarketStats | undefined = stats.get(row.typeID);
+      return {
+        ...row,
+        buy: entry?.buy.best ?? 0,
+        sell: entry?.sell.best ?? 0,
+        reference: undefined,
+      };
+    });
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    progress.value = undefined;
+  }
+};
+
+const estimate = async () => {
+  busy.value = true;
+  error.value = undefined;
+  rows.value = [];
+  unrecognized.value = [];
+  capHit.value = false;
+
+  try {
+    const { lines } = parseLines(text.value);
+    const unresolved: string[] = [];
+    const quantities = new Map<number, number>();
+    const nameCache = new Map<string, number | undefined>();
+
+    for (const line of lines) {
+      if (line.error || !line.name) {
+        unresolved.push(line.raw);
+        continue;
+      }
+
+      const cacheKey = line.name.toLowerCase();
+      if (!nameCache.has(cacheKey)) {
+        nameCache.set(cacheKey, await findTypeByExactName(line.name));
+      }
+      const typeID = nameCache.get(cacheKey);
+      if (typeID === undefined) {
+        unresolved.push(line.raw);
+        continue;
+      }
+      quantities.set(typeID, (quantities.get(typeID) ?? 0) + (line.quantity ?? 1));
+    }
+
+    let ids = [...quantities.keys()];
+    if (ids.length > MAX_ITEMS) {
+      capHit.value = true;
+      ids = ids.slice(0, MAX_ITEMS);
+    }
+
+    const types = await Promise.all(ids.map((id) => getType(id)));
+    rows.value = types
+      .filter((type): type is NonNullable<typeof type> => Boolean(type))
+      .map((type) => ({
+        typeID: type.typeID,
+        name: pickLocale(type.name, lang.value),
+        quantity: quantities.get(type.typeID) ?? 0,
+        volume: type.volume ?? 0,
+        buy: 0,
+        sell: 0,
+      }));
+    unrecognized.value = unresolved;
+
+    await refreshPrices();
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    busy.value = false;
+  }
+};
+
+const onModeChange = () => {
+  void refreshPrices();
+};
+
+watch(
+  () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],
+  () => {
+    if (rows.value.length > 0) {
+      void refreshPrices();
+    }
+  },
+);
+</script>
+
+<style scoped>
+.spacer {
+  flex: 1;
+}
+
+.appraisal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.appraisal-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+
+.appraisal-progress {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.appraisal-note {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.appraisal-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s4);
+}
+
+.appraisal-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.appraisal-total b {
+  font-size: var(--t-lg);
+  color: var(--text);
+}
+
+.appraisal-unrecognized h3 {
+  margin: 0 0 var(--s2);
+  font-size: var(--t-md);
+}
+
+@media (max-width: 600px) {
+  .appraisal-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+</style>

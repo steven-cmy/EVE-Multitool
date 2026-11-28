@@ -1,174 +1,153 @@
-import { GetMarketsRegionIdOrdersAcceptLanguageEnum } from 'eve-esi-client-ts';
+import {
+  type GetMarketsRegionIdOrdersOrderTypeEnum,
+} from 'eve-esi-client-ts';
 import { COMPAT_DATE, marketApi } from './client';
-import { db, type ESIMarketStatRow, type ESIMarketStatsRow } from '../db';
+import type { HistoryEntry, ReferencePrice } from '../market/source';
 
-const percentilePercentage = 0.05; // 5%
+/**
+ * 这个模块**只负责**调 ESI 取市场数据（订单 + 历史），不做统计、不碰缓存表。
+ * 统计逻辑在 `src/api/market/stats.ts`，页面请用 `src/api/market` 的门面。
+ */
 
-export enum OrderType {
-  All = 'all',
-  Buy = 'buy',
-  Sell = 'sell',
-}
-
-export type ESIMarketStats = ESIMarketStatsRow;
-export type ESIMarketStat = ESIMarketStatRow;
-
-const cache = db.ESIMarket;
-
-interface ESIMarketOrder {
-  duration: number;
-  is_buy_order: boolean;
-  issued: string;
-  location_id: number;
-  min_volume: number;
+export interface EsiMarketOrder {
   order_id: number;
+  type_id: number;
+  location_id: number;
   price: number;
+  volume_remain: number;
+  is_buy_order: boolean;
+  duration: number;
+  issued: string;
+  min_volume: number;
   range: string;
   system_id: number;
-  type_id: number;
-  volume_remain: number;
   volume_total: number;
 }
 
-export async function updatePrice(
-  regionId: number,
-  orderType: OrderType = OrderType.All,
-  page?: number,
-  typeId?: number,
-  acceptLanguage?: string,
-): Promise<boolean> {
-  try {
-    const response = await marketApi.getMarketsRegionIdOrders(
-      orderType,
-      regionId,
-      COMPAT_DATE,
-      page,
-      typeId,
-      acceptLanguage as GetMarketsRegionIdOrdersAcceptLanguageEnum,
-    );
-    const orders = response.data as ESIMarketOrder[];
+/** 单个物品在交易密集星域最多几页；超过说明请求参数有问题，不要继续翻 */
+const MAX_PAGES = 20;
 
-    if (!orders?.length) {
-      return false;
-    }
+const ORDER_TYPE_ALL = 'all' as GetMarketsRegionIdOrdersOrderTypeEnum;
 
-    const pages = Number(response.headers['x-pages'] ?? response.headers['X-Pages'] ?? 1) || 1;
-
-    const calculateStats = (
-      ordersToCalculate: ESIMarketOrder[],
-      orderSide: 'buy' | 'sell',
-    ): ESIMarketStats => {
-      const stats: ESIMarketStats = {
-        weightedAverage: 0,
-        max: 0,
-        min: 0,
-        stddev: 0,
-        median: 0,
-        volume: 0,
-        orderCount: ordersToCalculate.length,
-        percentile: 0,
-      };
-
-      if (!ordersToCalculate.length) {
-        return stats;
-      }
-
-      const prices = ordersToCalculate.map((order) => order.price).sort((a, b) => a - b);
-      const volume = ordersToCalculate.reduce((sum, order) => sum + order.volume_remain, 0);
-      const weightedAverage = volume
-        ? ordersToCalculate.reduce((sum, order) => sum + order.price * order.volume_remain, 0) /
-          volume
-        : 0;
-
-      stats.weightedAverage = weightedAverage;
-      stats.max = prices[prices.length - 1]!;
-      stats.min = prices[0]!;
-      stats.stddev = Math.sqrt(
-        prices.reduce((sum, price) => sum + Math.pow(price - weightedAverage, 2), 0) /
-          prices.length,
-      );
-      stats.median = prices[Math.floor(prices.length / 2)]!;
-      stats.volume = volume;
-
-      const percentileIndex =
-        orderSide === 'buy'
-          ? Math.min(
-              prices.length - 1,
-              Math.max(0, Math.ceil((prices.length - 1) * (1 - percentilePercentage))),
-            )
-          : Math.max(0, Math.floor((prices.length - 1) * percentilePercentage));
-      stats.percentile = prices[percentileIndex]!;
-
-      return stats;
-    };
-
-    const groups = orders.reduce((groupMap, order) => {
-      const entry = groupMap.get(order.type_id) ?? {
-        buy: [] as ESIMarketOrder[],
-        sell: [] as ESIMarketOrder[],
-      };
-      if (order.is_buy_order) {
-        entry.buy.push(order);
-      } else {
-        entry.sell.push(order);
-      }
-      groupMap.set(order.type_id, entry);
-      return groupMap;
-    }, new Map<number, { buy: ESIMarketOrder[]; sell: ESIMarketOrder[] }>());
-
-    const promises = Array.from(groups.entries()).map(async ([typeId, groupedOrders]) => {
-      const buy = calculateStats(groupedOrders.buy, 'buy');
-      const sell = calculateStats(groupedOrders.sell, 'sell');
-      await cache.put({
-        typeId,
-        buy,
-        sell,
-        pages,
-        expires: Date.now() + 24 * 60 * 60 * 1000,
-      });
-    });
-
-    await Promise.all(promises);
-
-    return true;
-  } catch (error) {
-    console.error('updatePrice failed', error);
-    return false;
-  }
-}
-
-export type ESIMarketPrice = ESIMarketStat | ESIMarketStats;
-
-/** 按 orderType 从缓存行里取要返回的那份统计 */
-const pickPrice = (cached: ESIMarketStat, orderType: OrderType | string): ESIMarketPrice => {
-  if (orderType === OrderType.Sell) {
-    return cached.sell;
-  }
-  if (orderType === OrderType.Buy) {
-    return cached.buy;
-  }
-  return cached;
-};
-
-export async function getPrice(
+async function requestPage(
   regionId: number,
   typeId: number,
-  orderType: OrderType | string = OrderType.All,
-  lang?: string,
-): Promise<ESIMarketPrice | undefined> {
-  const cached = await cache.get(typeId);
+  page: number,
+): Promise<{ orders: EsiMarketOrder[]; pages: number }> {
+  const response = await marketApi.getMarketsRegionIdOrders(
+    ORDER_TYPE_ALL,
+    regionId,
+    COMPAT_DATE,
+    page,
+    typeId,
+  );
 
-  // 缓存新鲜：直接返回，不再每次都在后台发请求
-  if (cached && cached.expires > Date.now()) {
-    return pickPrice(cached, orderType);
+  const headers = response.headers as Record<string, string | undefined>;
+  const pages = Number(headers['x-pages'] ?? headers['X-Pages'] ?? 1) || 1;
+
+  return {
+    orders: response.data as unknown as EsiMarketOrder[],
+    pages,
+  };
+}
+
+/**
+ * 取某个物品在星域内的全部订单。
+ * 带 `type_id` 时通常只有 1 页；`x-pages > MAX_PAGES` 直接抛错，避免误发几百个请求。
+ */
+export async function fetchRegionOrders(
+  regionId: number,
+  typeId: number,
+): Promise<EsiMarketOrder[]> {
+  const first = await requestPage(regionId, typeId, 1);
+
+  if (first.pages > MAX_PAGES) {
+    throw new Error(
+      `ESI returned ${first.pages} pages for type ${typeId} in region ${regionId}; refusing to fetch all`,
+    );
   }
 
-  // 缓存缺失或过期：必须等请求完成后再读缓存，否则第一次打开页面价格是 0
-  await updatePrice(regionId, orderType as OrderType, 1, typeId, lang);
+  const orders = [...first.orders];
 
-  const refreshed = await cache.get(typeId);
-  if (refreshed && refreshed.expires > Date.now()) {
-    return pickPrice(refreshed, orderType);
+  for (let page = 2; page <= first.pages; page++) {
+    const next = await requestPage(regionId, typeId, page);
+    orders.push(...next.orders);
   }
-  return undefined;
+
+  return orders;
+}
+
+/**
+ * 某个市场分组下的物品 id（SDE 没有这个反向关系，只能问 ESI）。
+ * 返回里可能包含未发布的物品，调用方需要自己过滤。
+ */
+export async function getMarketGroupTypeIds(marketGroupId: number): Promise<number[]> {
+  const response = await marketApi.getMarketsGroupsMarketGroupId(marketGroupId, COMPAT_DATE);
+  const data = response.data as unknown as { types?: number[] };
+  return data.types ?? [];
+}
+
+export interface EsiReferencePriceRow {
+  type_id: number;
+  adjusted_price?: number;
+  average_price?: number;
+}
+
+/**
+ * CCP 参考价（`/markets/prices`，全宇宙）。
+ * `average_price` 是近期成交均价，`adjusted_price` 只用于工业任务费，不要当市场价。
+ */
+export async function fetchReferencePrices(): Promise<{
+  prices: Map<number, ReferencePrice>;
+  expires: number;
+}> {
+  const response = await marketApi.getMarketsPrices(COMPAT_DATE);
+  const rows = response.data as unknown as EsiReferencePriceRow[];
+  const prices = new Map<number, ReferencePrice>();
+
+  for (const row of rows) {
+    prices.set(row.type_id, {
+      typeId: row.type_id,
+      averagePrice: row.average_price ?? 0,
+      adjustedPrice: row.adjusted_price ?? 0,
+    });
+  }
+
+  const headers = response.headers as Record<string, string | undefined>;
+  const expiresAt = new Date(headers['expires'] ?? headers['Expires'] ?? '').getTime();
+  const expires = Number.isFinite(expiresAt) ? expiresAt : Date.now() + 20 * 60_000;
+
+  return { prices, expires };
+}
+
+export interface EsiHistoryEntry {
+  average: number;
+  date: string;
+  highest: number;
+  lowest: number;
+  order_count: number;
+  volume: number;
+}
+
+/**
+ * 日线历史（最近约 13 个月），按日期升序返回。
+ * 注意：ESI 只有星域级历史，没有按空间站的历史。
+ */
+export async function fetchMarketHistory(
+  regionId: number,
+  typeId: number,
+): Promise<HistoryEntry[]> {
+  const response = await marketApi.getMarketsRegionIdHistory(regionId, typeId, COMPAT_DATE);
+  const rows = response.data as unknown as EsiHistoryEntry[];
+
+  return rows
+    .map((row) => ({
+      date: row.date,
+      average: row.average,
+      highest: row.highest,
+      lowest: row.lowest,
+      volume: row.volume,
+      orderCount: row.order_count,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }

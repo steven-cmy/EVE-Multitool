@@ -69,7 +69,7 @@ const pastDate = () => new Date(Date.now() - 60_000).toUTCString();
 
 describe('createCachedAxios', () => {
   beforeEach(async () => {
-    await Promise.all([db.ESI.clear(), db.Fuzzwork.clear(), db.EVETycoon.clear(), db.ESIMarket.clear()]);
+    await db.ESI.clear();
   });
 
   it('(a) 第一次请求走网络并写入缓存', async () => {
@@ -149,7 +149,7 @@ describe('createCachedAxios', () => {
       headers: { 'cache-control': 'public, max-age=60' },
     }));
     const client = createCachedAxios({
-      table: 'Fuzzwork',
+      table: 'ESI',
       freshness: 'max-age',
       langAware: false,
       etag: false,
@@ -163,11 +163,11 @@ describe('createCachedAxios', () => {
     expect(server.calls).toHaveLength(1);
     expect(getHeader(server.calls[0]!, 'If-None-Match')).toBeUndefined();
 
-    const entry = await db.Fuzzwork.get(URL);
+    const entry = await db.ESI.get(URL);
     expect(entry?.response.default?.data).toEqual({ agg: 1 });
 
     // 把 cachedAt 拨回过去，max-age 过期后必须重新请求
-    await db.Fuzzwork.update(URL, { cachedAt: Date.now() - 120_000 });
+    await db.ESI.update(URL, { cachedAt: Date.now() - 120_000 });
     await client.get(URL);
     expect(server.calls).toHaveLength(2);
   });
