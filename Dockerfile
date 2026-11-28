@@ -12,7 +12,10 @@ COPY . .
 # 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
 RUN npm run sde:index
 
-RUN npm run build
+# 必须用绝对 base：vite.config.ts 里的 base 是 './'，nginx 下直接刷新 /type/587 这类
+# 深链接时，index.html 里的 ./assets/... 会被解析成 /type/assets/...，被 try_files
+# 回退成 HTML，导致白屏。Pages 构建时也会用 --base=/仓库名/ 覆盖，互不影响。
+RUN npm run build -- -- --base=/
 
 # ---- 运行阶段 ----
 FROM nginx:alpine
