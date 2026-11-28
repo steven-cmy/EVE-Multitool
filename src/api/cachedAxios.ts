@@ -3,7 +3,7 @@ import { type EntityTable } from 'dexie';
 import { db, type CachedHttpEntry } from './db';
 import { log } from './log';
 
-export type CacheTable = 'ESI' | 'Fuzzwork' | 'EVETycoon';
+export type CacheTable = 'ESI';
 
 export interface CachedAxiosOptions {
   /** 缓存写到哪张表 */
@@ -51,9 +51,9 @@ const parseMaxAge = (headers: Record<string, unknown>) => {
 };
 
 /**
- * 把三份几乎相同的 axios 缓存拦截器合成一个工厂。
+ * 把原先重复的 axios 缓存拦截器合成一个工厂。
  *
- * 行为与旧的 `esi.ts` / `fuzzwork/base.ts` / `evetycoon/base.ts` 一致，只是参数化：
+ * 行为与旧的拦截器一致，只是参数化：
  * - 命中新鲜缓存 → request 拦截器 reject `{ __cached: true, ... }`，response 错误拦截器转成 200。
  * - `etag` 模式：有缓存但过期时发送 `If-None-Match`；没有缓存时**不发送**该头。
  * - 304 → 用缓存数据，并更新缓存里的 `expires`。
