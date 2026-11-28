@@ -77,6 +77,16 @@ export async function fetchRegionOrders(
   return orders;
 }
 
+/**
+ * 某个市场分组下的物品 id（SDE 没有这个反向关系，只能问 ESI）。
+ * 返回里可能包含未发布的物品，调用方需要自己过滤。
+ */
+export async function getMarketGroupTypeIds(marketGroupId: number): Promise<number[]> {
+  const response = await marketApi.getMarketsGroupsMarketGroupId(marketGroupId, COMPAT_DATE);
+  const data = response.data as unknown as { types?: number[] };
+  return data.types ?? [];
+}
+
 export interface EsiHistoryEntry {
   average: number;
   date: string;

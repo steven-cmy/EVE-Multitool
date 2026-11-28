@@ -19,6 +19,7 @@ const esiCompat = COMPAT_DATE;
 const nav = [
   { name: 'home', label: 'home.title' },
   { name: 'categories', label: 'types.category' },
+  { name: 'market', label: 'market.title' },
   { name: 'epoch', label: 'epoch.title' },
   { name: 'harvest', label: 'harvest.title' },
   { name: 'rdf', label: 'rdf.title' },
