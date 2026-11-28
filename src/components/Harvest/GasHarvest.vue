@@ -21,7 +21,7 @@ import {
   type Localized,
   type SdeMarketGroup,
 } from '@/api/sde';
-import { getPrice } from '@/api/esi/market';
+import { getMarketStatsBatch } from '@/api/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns, DataTableFilterState } from 'naive-ui';
@@ -135,19 +135,11 @@ const loadStaticData = async () => {
 
 const loadPrices = async () => {
   const typeIds = gasSources.value.map((gas) => gas.typeId);
-  const entries = await Promise.all(
-    typeIds.map(
-      async (typeId) =>
-        [
-          typeId,
-          await getPrice(regionId, typeId, 'all', lang.value).catch(() => null),
-        ] as const,
-    ),
-  );
+  const stats = await getMarketStatsBatch({ regionId }, typeIds).catch(() => new Map());
 
   const next: Record<number, number> = {};
-  for (const [typeId, priceData] of entries) {
-    next[typeId] = priceData && 'buy' in priceData ? (priceData.buy.percentile ?? 0) : 0;
+  for (const typeId of typeIds) {
+    next[typeId] = stats.get(typeId)?.buy.percentile ?? 0;
   }
   prices.value = next;
 };

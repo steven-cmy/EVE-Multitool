@@ -69,7 +69,7 @@ const pastDate = () => new Date(Date.now() - 60_000).toUTCString();
 
 describe('createCachedAxios', () => {
   beforeEach(async () => {
-    await Promise.all([db.ESI.clear(), db.ESIMarket.clear()]);
+    await db.ESI.clear();
   });
 
   it('(a) 第一次请求走网络并写入缓存', async () => {

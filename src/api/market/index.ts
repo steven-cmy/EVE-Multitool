@@ -1,0 +1,159 @@
+import { esiMarketSource } from './esiSource';
+import type {
+  HistoryEntry,
+  MarketDataSource,
+  MarketLocation,
+  MarketStats,
+  ReferencePrice,
+} from './source';
+
+/**
+ * 市场数据门面：**页面/组件只允许通过这里取市场数据**，
+ * 这样以后换成自建后端时只需要替换 `source`，页面不用改。
+ */
+
+let source: MarketDataSource = esiMarketSource;
+
+export const getMarketSource = (): MarketDataSource => source;
+
+/** 给测试或未来的自建后端用；页面不要直接调 */
+export const setMarketSource = (next: MarketDataSource): void => {
+  source = next;
+};
+
+/** 统计缓存有效期：5 分钟（与 ESI 订单的更新频率一致） */
+export const MARKET_STATS_TTL_MS = 5 * 60_000;
+
+interface CacheEntry {
+  expires: number;
+  value: MarketStats;
+}
+
+const cache = new Map<string, CacheEntry>();
+const inflight = new Map<string, Promise<MarketStats | undefined>>();
+
+const cacheKey = (location: MarketLocation, typeId: number): string =>
+  [
+    location.regionId,
+    location.stationId ?? 0,
+    location.structureId ?? 0,
+    typeId,
+  ].join('|');
+
+const readFresh = (key: string): MarketStats | undefined => {
+  const entry = cache.get(key);
+  if (!entry) {
+    return undefined;
+  }
+  if (entry.expires <= Date.now()) {
+    cache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+};
+
+const write = (key: string, value: MarketStats): void => {
+  cache.set(key, { value, expires: Date.now() + MARKET_STATS_TTL_MS });
+};
+
+/** 单个物品的统计；同 key 的并发请求会合并成一次 */
+export async function getMarketStats(
+  location: MarketLocation,
+  typeId: number,
+): Promise<MarketStats | undefined> {
+  const key = cacheKey(location, typeId);
+  const fresh = readFresh(key);
+  if (fresh) {
+    return fresh;
+  }
+
+  const running = inflight.get(key);
+  if (running) {
+    return running;
+  }
+
+  const request = source
+    .getStats(location, [typeId])
+    .then((stats) => {
+      const value = stats.get(typeId);
+      if (value) {
+        write(key, value);
+      }
+      return value;
+    })
+    .finally(() => {
+      inflight.delete(key);
+    });
+
+  inflight.set(key, request);
+  return request;
+}
+
+/**
+ * 批量统计。命中缓存的直接返回，剩下的交给数据源；
+ * 数据源不支持批量时逐个调 `getMarketStats`（仍然受缓存与并发合并保护）。
+ */
+export async function getMarketStatsBatch(
+  location: MarketLocation,
+  typeIds: number[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Map<number, MarketStats>> {
+  const unique = [...new Set(typeIds)];
+  const result = new Map<number, MarketStats>();
+  const missing: number[] = [];
+
+  for (const typeId of unique) {
+    const fresh = readFresh(cacheKey(location, typeId));
+    if (fresh) {
+      result.set(typeId, fresh);
+    } else {
+      missing.push(typeId);
+    }
+  }
+
+  const total = unique.length;
+  let done = result.size;
+  if (done > 0) {
+    onProgress?.(done, total);
+  }
+
+  if (missing.length > 0 && source.capabilities.batchStats) {
+    const stats = await source.getStats(location, missing, (stepDone, stepTotal) => {
+      onProgress?.(done + stepDone, Math.max(total, done + stepTotal));
+    });
+    for (const [typeId, value] of stats) {
+      result.set(typeId, value);
+      write(cacheKey(location, typeId), value);
+    }
+    return result;
+  }
+
+  await Promise.all(
+    missing.map(async (typeId) => {
+      const value = await getMarketStats(location, typeId);
+      if (value) {
+        result.set(typeId, value);
+      }
+      done++;
+      onProgress?.(done, total);
+    }),
+  );
+
+  return result;
+}
+
+/** 清空门面缓存（切换数据源或测试时使用） */
+export const clearMarketStatsCache = (): void => {
+  cache.clear();
+  inflight.clear();
+};
+
+export type { HistoryEntry, MarketDataSource, MarketLocation, MarketStats, ReferencePrice };
+
+/** 历史走势（F3 实装；现在会抛错） */
+export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>
+  source.getHistory(regionId, typeId);
+
+/** 参考价（F3 实装；现在会抛错） */
+export const getReferencePrices = (): Promise<Map<number, ReferencePrice>> =>
+  source.getReferencePrices();
