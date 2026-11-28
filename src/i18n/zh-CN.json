@@ -271,6 +271,43 @@
       "custom": "自定义",
       "search": "搜索技能…"
     },
+    "editor": {
+      "title": "装配编辑器",
+      "viewer": "打开查看器",
+      "name": "装配名称",
+      "save": "保存",
+      "saved": "已保存的装配",
+      "delete": "删除",
+      "ship": "舰船",
+      "pickShip": "选择舰船…",
+      "pickModule": "选择装备…",
+      "addDrone": "添加无人机",
+      "pickImplant": "选择植入体…",
+      "pickBooster": "选择增效剂…",
+      "addCargo": "添加货柜物品",
+      "violations": "装配限制",
+      "export": "复制 EFT",
+      "exported": "已复制 EFT",
+      "import": "导入 EFT",
+      "state": {
+        "online": "在线",
+        "active": "开启",
+        "offline": "离线",
+        "overload": "过载"
+      },
+      "rules": {
+        "resource": "资源不足",
+        "slots": "槽位不足",
+        "wrong_slot": "槽位不对",
+        "skill": "技能不满足",
+        "rig_size": "改装件尺寸不对",
+        "ship_restricted": "该舰船不能装备",
+        "charge_group": "弹药组不对",
+        "charge_size": "弹药尺寸不对",
+        "slot_taken": "槽位已被占用",
+        "not_a_module": "不是装备"
+      }
+    },
     "conditions": {
       "title": "计算条件",
       "damage": "伤害类型",

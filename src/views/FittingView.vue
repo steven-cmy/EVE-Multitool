@@ -3,6 +3,10 @@
     <header class="panel-head">
       <span class="panel-kicker">{{ i18n.t('fitting.kicker') }}</span>
       <h1>{{ i18n.t('fitting.title') }}</h1>
+      <span class="spacer"></span>
+      <RouterLink class="fitting-editor-link" :to="{ name: 'fitting-editor' }">
+        {{ i18n.t('fitting.editor.title') }}
+      </RouterLink>
     </header>
 
     <div class="panel-body fitting-body">
@@ -901,6 +905,12 @@ onMounted(() => {
   align-items: center;
   gap: var(--s3);
   flex-wrap: wrap;
+}
+
+.fitting-editor-link {
+  color: var(--accent);
+  font-size: var(--t-sm);
+  text-decoration: none;
 }
 
 .fitting-skills-label {
