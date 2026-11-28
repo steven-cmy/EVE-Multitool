@@ -24,6 +24,7 @@ const nav = [
   { name: 'harvest', label: 'harvest.title' },
   { name: 'reprocess', label: 'reprocess.title' },
   { name: 'appraisal', label: 'appraisal.title' },
+  { name: 'industry', label: 'industry.title' },
   { name: 'rdf', label: 'rdf.title' },
 ] as const;
 

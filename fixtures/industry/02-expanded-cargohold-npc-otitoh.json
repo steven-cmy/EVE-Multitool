@@ -1,0 +1,64 @@
+{
+  "id": "02-expanded-cargohold-npc-otitoh",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-11-28",
+    "screenshots": [
+      "02-expanded-cargohold-npc-otitoh.png"
+    ],
+    "providedBy": "Steven"
+  },
+  "activity": "manufacturing",
+  "blueprintTypeID": 1320,
+  "productTypeID": 1319,
+  "runs": 20,
+  "me": 10,
+  "te": 18,
+  "facility": {
+    "name": "Otitoh IV - Moon 1 - Lai Dai Corporation",
+    "kind": "npc-station",
+    "structureTypeID": null,
+    "rigTypeIDs": [],
+    "solarSystemID": 30000171,
+    "securityStatus": 0.5,
+    "taxPercent": 0.25
+  },
+  "skills": {
+    "known": false,
+    "note": "技能等级未知（Steven：等级不满）。时间类数值不作为硬性期望值，而是用 implied 字段反推技能/加成系数，测试只检查反推结果是否在合理范围内。"
+  },
+  "alpha": false,
+  "hardChecks": {
+    "materials": {
+      "1317": 20,
+      "11399": 20,
+      "11538": 20,
+      "11475": 20,
+      "3828": 144,
+      "11545": 20
+    },
+    "jobCost": {
+      "total": 132120,
+      "eivAtFixtureDate": 1841734,
+      "costIndexAtFixtureDate": 0.0292,
+      "computed": 132052,
+      "tolerancePercent": 0.1
+    }
+  },
+  "implied": {
+    "timeSeconds": 30701,
+    "timeDisplay": "08:31:41",
+    "baseTimeTotal": 46800,
+    "afterTE": 38376,
+    "impliedSkillFactor": 0.8,
+    "explanation": "30701 ÷ (2340 × 20 × 0.82) = 0.8000，相当于 Industry 5（-20%）、Advanced Industry 0。不作硬性断言。"
+  },
+  "notes": [
+    "材料：ME10、20 个流程，Construction Blocks 8 × 20 × 0.9 = 144，其它每种 1 × 20 × 0.9 = 18 → 每流程至少 1 个，取 20。和截图一致。",
+    "任务费：EIV（ME0 材料 × adjusted_price × 20）= 1,841,734，Otitoh 制造指数 0.0292，EIV × (0.0292 + 4% + 0.25%) = 132,052，截图 132,120，差 0.05%（指数 4 位小数和价格变化）。",
+    "测试中必须固定 EIV 和指数，不能实时请求 ESI。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [],
+  "purpose": "Steven 2026-11-28：截图主要用作界面参考，数值只作可选的合理性检查，对不上不阻塞开发。"
+}

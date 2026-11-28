@@ -1,0 +1,64 @@
+{
+  "id": "03-expanded-cargohold-raitaru-ikami",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-11-28",
+    "screenshots": [
+      "03-expanded-cargohold-raitaru-ikami.png"
+    ],
+    "providedBy": "Steven"
+  },
+  "activity": "manufacturing",
+  "blueprintTypeID": 1320,
+  "productTypeID": 1319,
+  "runs": 20,
+  "me": 10,
+  "te": 18,
+  "facility": {
+    "name": "Ikami - 0002",
+    "kind": "structure",
+    "structureTypeID": 35825,
+    "owner": "E R E B E L L I O N",
+    "rigTypeIDs": null,
+    "solarSystemID": 30000159,
+    "securityStatus": 0.5,
+    "taxPercent": null
+  },
+  "skills": {
+    "known": false,
+    "note": "技能等级未知（Steven：等级不满）。时间类数值不作为硬性期望值，而是用 implied 字段反推技能/加成系数，测试只检查反推结果是否在合理范围内。"
+  },
+  "alpha": false,
+  "hardChecks": {
+    "materials": {
+      "1317": 20,
+      "11399": 20,
+      "11538": 20,
+      "11475": 20,
+      "3828": 143,
+      "11545": 20
+    },
+    "jobCost": {
+      "total": 136276,
+      "eivAtFixtureDate": 1841734,
+      "costIndexAtFixtureDate": 0.0325,
+      "structureCostBonus": 0.97,
+      "tolerancePercent": 0.1,
+      "impliedTaxPercent": 0.247,
+      "explanation": "136,276 ÷ 1,841,734 - 4% SCC - 0.0325 × 0.97 = 0.247% → 设施税约 0.25%（等 Steven 确认实际税率）"
+    }
+  },
+  "implied": {
+    "timeSeconds": 26096,
+    "timeDisplay": "07:14:56",
+    "ratioToNpc": 0.85,
+    "explanation": "26096 ÷ 30701 = 0.8500，正好是 Raitaru 的时间系数 0.85（属性 2602），说明没有时间改装件生效（或在高安加成为 0）。"
+  },
+  "notes": [
+    "材料：Construction Blocks 8 × 20 × 0.9 × 0.99（Raitaru 材料系数 2600）= 142.56 → 143，和截图一致；其它仍是 20。",
+    "这一组和 02 是同一张蓝图、同样的 ME/TE/流程，只换设施，正好用来单独测试建筑加成。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [],
+  "purpose": "Steven 2026-11-28：截图主要用作界面参考，数值只作可选的合理性检查，对不上不阻塞开发。"
+}

@@ -104,6 +104,10 @@
         "title": "粘贴估价",
         "desc": "粘贴物品清单，按所选市场或 CCP 参考价估价。"
       },
+      "industry": {
+        "title": "工业",
+        "desc": "按蓝图计算制造任务的材料、时间、任务费与利润。"
+      },
       "rdf": {
         "title": "猖獗无人机",
         "desc": "据点收益、EHP 与每小时 ISK 估算。"
@@ -188,6 +192,39 @@
       "reference": "参考价",
       "volume": "体积"
     }
+  },
+  "industry": {
+    "title": "工业",
+    "kicker": "工业",
+    "subtitle": "单个制造任务的材料、时间、任务费与利润。",
+    "pickProduct": "搜索产物…",
+    "runs": "流程数",
+    "me": "ME",
+    "te": "TE",
+    "facility": "设施",
+    "facilityNpc": "NPC 空间站",
+    "system": "星系",
+    "systemPlaceholder": "搜索星系…",
+    "tax": "设施税",
+    "industrySkill": "工业理论",
+    "advancedIndustrySkill": "高级工业理论",
+    "alpha": "Alpha 克隆",
+    "materialPrice": "材料价格",
+    "sellBest": "卖单最优",
+    "buyBest": "买单最优",
+    "noBlueprint": "该物品没有制造蓝图。",
+    "output": "产出",
+    "jobTime": "任务时间",
+    "baseTime": "基础",
+    "jobCost": "任务费",
+    "breakdown": "费用明细",
+    "costIndex": "星系成本指数",
+    "facilityTax": "设施税",
+    "scc": "SCC 附加费",
+    "alphaTax": "Alpha 税",
+    "profit": "利润",
+    "materialCost": "材料成本",
+    "materials": "材料"
   },
   "epoch": {
     "title": "时间",
