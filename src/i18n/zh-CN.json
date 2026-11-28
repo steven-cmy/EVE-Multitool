@@ -88,7 +88,9 @@
       "day": "日",
       "hour": "小时",
       "minute": "分钟",
-      "second": "秒"
+      "second": "秒",
+      "add": "加上",
+      "subtract": "减去"
     }
   },
   "harvest": {

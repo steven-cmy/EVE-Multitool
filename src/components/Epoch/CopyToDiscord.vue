@@ -1,7 +1,7 @@
 <template>
   <n-popover>
     <template #trigger>
-      <n-button text>
+      <n-button text :disabled="tsMs === undefined">
         <template #icon>
           <NIcon>
             <Code />
@@ -12,8 +12,11 @@
     </template>
     <n-flex v-for="format in discordTimestampFormats" :key="format.code">
       <n-button text icon-placement="right" @click="discordCopy(format.code)">
-        <n-time :time="parseInt(timestamp)" :to="now" type="relative" v-if="format.code === 'R'" />
-        <n-time :time="parseInt(timestamp)" :format="format.format" v-else />
+        <template v-if="tsMs !== undefined">
+          <n-time :time="tsMs" :to="now" type="relative" v-if="format.code === 'R'" />
+          <n-time :time="tsMs" :format="format.format" v-else />
+        </template>
+        <span v-else>—</span>
         <template #icon>
           <NIcon>
             <Copy />
@@ -24,7 +27,7 @@
   </n-popover>
 </template>
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Code, Copy } from '@vicons/tabler';
 
 const now = ref<number>(Date.now());
@@ -36,6 +39,13 @@ const { timestamp } = defineProps({
     required: true,
   },
 });
+
+/** 无效时间戳（NaN / 空）时返回 undefined，避免 n-time 抛 Invalid time value */
+const tsMs = computed(() => {
+  const parsed = Number(timestamp);
+  return Number.isFinite(parsed) ? parsed : undefined;
+});
+
 const discordTimestampFormats = [
   { code: 't', format: 'HH:mm' },
   { code: 'T', format: 'HH:mm:ss' },
@@ -45,10 +55,17 @@ const discordTimestampFormats = [
   { code: 'F', format: 'PPPP HH:mm' },
   { code: 'R', format: 'relative' },
 ];
-function discordCopy(style: string) {
-  navigator.clipboard.writeText(
-    `<t:${Math.floor(parseInt(timestamp) / 1000).toString()}:${style}>`,
-  );
+
+async function discordCopy(style: string) {
+  if (tsMs.value === undefined) {
+    return;
+  }
+  const value = `<t:${Math.floor(tsMs.value / 1000).toString()}:${style}>`;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch (error) {
+    console.warn('[epoch] clipboard write failed:', error);
+  }
 }
 
 onMounted(() => {

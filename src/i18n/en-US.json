@@ -54,11 +54,6 @@
     "backHome": "Back to home"
   },
   "types": {
-    "title": "Page not found",
-    "description": "The page you are looking for does not exist.",
-    "backHome": "Back to home"
-  },
-  "types": {
     "market": "Market",
     "category": "Category",
     "browse": "Browse",
@@ -93,7 +88,9 @@
       "day": "Day(s)",
       "hour": "Hour(s)",
       "minute": "Min(s)",
-      "second": "Sec(s)"
+      "second": "Sec(s)",
+      "add": "Add",
+      "subtract": "Subtract"
     }
   },
   "harvest": {
