@@ -195,9 +195,9 @@ const compare = (
 };
 
 describe('dogma-engine 与 pyfa EFS 对照', () => {
-  it.todo(
-    'capUsed：pyfa 的平均用量（如 Vargur 66.475）与引擎 capacitorPeakLoad（121.217）语义不同，待 Steven 决定',
-  );
+  // capUsed：pyfa 的“平均电容用量”与引擎的 capacitorPeakLoad 语义不同
+  // （Vargur 66.475 vs 121.217，Ishtar/Khizriel 两者一致）。
+  // Steven 2026-11-28 决定：以引擎为准，界面显示引擎值，这里不再和 pyfa 比较。
 
   it.each(READY)('%s', (dir) => {
     const meta = readMeta(dir);
