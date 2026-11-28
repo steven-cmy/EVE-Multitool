@@ -1,27 +1,10 @@
 <template>
-  <n-flex justify="space-between" align="center">
-    <n-h1>
-      <Transition name="fade">
-        <n-time v-if="locked" :time="parseInt(ts)" :to="now" type="relative" />
-      </Transition>
-      &nbsp;
-    </n-h1>
-    <n-flex align="center">
-      <Transition name="slide-fade">
-        <span v-if="locked">
-          <n-button text @click="goTo(now)">
-            <template #icon>
-              <NIcon>
-                <Clock />
-              </NIcon>
-            </template>
-            {{ $t('epoch.live') }}
-          </n-button>
-          <n-divider vertical />
-        </span>
-      </Transition>
-
-      <n-switch v-model:value="locked" size="large">
+  <section class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ $t('epoch.kicker') }}</span>
+      <h1>{{ $t('epoch.title') }}</h1>
+      <span class="spacer"></span>
+      <n-switch v-model:value="locked" size="small">
         <template #checked-icon>
           <n-icon :component="Lock" />
         </template>
@@ -30,23 +13,42 @@
         </template>
       </n-switch>
       <DatePicker v-model="picked" />
-    </n-flex>
-  </n-flex>
+    </header>
 
-  <n-flex justify="space-between" align="center">
-    <CopyToDiscord :timestamp="ts" />
-    <TimeCalculator :timestamp="ts" />
-  </n-flex>
-  <n-grid x-gap="12" y-gap="8" :cols="5">
-    <n-grid-item>
-      <TimeCard :timestamp="ts" timezone="UTC" :name="$t('epoch.UTC')" />
-    </n-grid-item>
-    <n-grid-item><TimeCard :timestamp="ts" :name="$t('epoch.local')" /></n-grid-item>
-    <n-grid-item v-for="tz in timezones" :key="tz">
-      <TimeCard :timezone="tz" :timestamp="ts" />
-    </n-grid-item>
-  </n-grid>
+    <div class="panel-body epoch-body">
+      <div class="epoch-head">
+        <span class="epoch-clock num">
+          <n-time :time="parseInt(ts) || now" time-zone="UTC" format="HH:mm:ss" />
+          <span class="epoch-tz">UTC</span>
+        </span>
+        <Transition name="slide-fade">
+          <n-button v-if="locked" text class="epoch-live" @click="goTo(now)">
+            <template #icon>
+              <NIcon><Clock /></NIcon>
+            </template>
+            {{ $t('epoch.live') }}
+          </n-button>
+        </Transition>
+      </div>
+
+      <div class="epoch-tools">
+        <CopyToDiscord :timestamp="ts" />
+        <TimeCalculator :timestamp="ts" />
+      </div>
+
+      <n-grid x-gap="12" y-gap="8" cols="1 s:2 m:3 l:5" responsive="screen">
+        <n-grid-item>
+          <TimeCard :timestamp="ts" timezone="UTC" :name="$t('epoch.UTC')" />
+        </n-grid-item>
+        <n-grid-item><TimeCard :timestamp="ts" :name="$t('epoch.local')" /></n-grid-item>
+        <n-grid-item v-for="tz in timezones" :key="tz">
+          <TimeCard :timezone="tz" :timestamp="ts" />
+        </n-grid-item>
+      </n-grid>
+    </div>
+  </section>
 </template>
+
 <script setup lang="ts">
 import { Clock, Lock, LockOpen } from '@vicons/tabler';
 import TimeCard from '@/components/Epoch/TimeCard.vue';
@@ -137,8 +139,46 @@ onUnmounted(() => {
 </script>
 
 <style lang="css" scoped>
-.n-card {
-  height: 100%;
+.spacer {
+  flex: 1;
+}
+
+.epoch-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s7);
+}
+
+.epoch-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  flex-wrap: wrap;
+}
+
+.epoch-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s4);
+  font-size: var(--t-display);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.epoch-tz {
+  font-size: var(--t-sm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.epoch-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s6);
 }
 
 .fade-enter-active,

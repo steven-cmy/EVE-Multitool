@@ -94,26 +94,22 @@ const load = async () => {
 
 watch([() => props.id, () => props.type], load, { immediate: true });
 </script>
+
 <template>
-  <n-list-item v-if="data">
-    <n-thing content-indented>
-      <template #avatar>
-        <TypeImage v-if="type === 'type'" :typeid="typeId" />
-      </template>
-      <template #header>
-        <n-h2 v-if="loading"><n-skeleton text style="width: 30%"></n-skeleton></n-h2>
-        <n-h2 v-else>
-          <RouterLink :to="{ name: linkName, params: linkParams }">
-            {{ name }}
-          </RouterLink>
-        </n-h2>
-      </template>
-      <template v-if="childCount !== undefined" #header-extra>
-        <span>{{ childCount }}</span>
-      </template>
-      <template v-if="description" #description>
-        <n-ellipsis style="max-width: 70vw" :tooltip="false">{{ description }}</n-ellipsis>
-      </template>
-    </n-thing>
-  </n-list-item>
+  <div v-if="loading" class="data-row-skeleton">
+    <n-skeleton text style="width: 42%" />
+  </div>
+  <RouterLink v-else-if="data" :to="{ name: linkName, params: linkParams }" class="data-row">
+    <span v-if="type === 'type'" class="data-row-icon" aria-hidden="true">
+      <TypeImage :typeid="typeId" />
+    </span>
+    <span class="data-row-main">
+      <span class="data-row-name">{{ name }}</span>
+      <span v-if="description" class="data-row-desc">{{ description }}</span>
+    </span>
+    <span class="data-row-side">
+      <span v-if="childCount !== undefined" class="data-row-count">{{ childCount }}</span>
+      <span class="data-row-arrow" aria-hidden="true">→</span>
+    </span>
+  </RouterLink>
 </template>

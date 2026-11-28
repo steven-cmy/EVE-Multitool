@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getType, pickLocale, type SdeType } from '@/api/sde';
-import EVEMarkup from '@/components/EVEMarkup.vue';
 import MarketGroups from '@/components/Type/MarketGroups.vue';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
@@ -21,9 +20,6 @@ const notFound = ref(false);
 const type = ref<SdeType>();
 
 const name = computed(() => (type.value ? pickLocale(type.value.name, lang.value) : ''));
-const description = computed(() =>
-  type.value ? pickLocale(type.value.description, lang.value) : '',
-);
 
 const load = async () => {
   loading.value = true;
@@ -64,28 +60,39 @@ watch(() => props.typeid, load, { immediate: true });
   <template v-else>
     <CategoryGroup :type="type" />
     <MarketGroups :type="type" />
-    <main>
-      <n-card embedded style="margin-top: 2vh">
-        <n-thing>
-          <template #avatar>
-            <n-skeleton v-if="loading || !type" height="64px" width="64px" />
+
+    <section class="panel">
+      <header class="panel-head type-panel-head">
+        <div class="type-head">
+          <span class="type-avatar">
+            <n-skeleton v-if="loading || !type" height="56px" width="56px" />
             <TypeImage v-else :typeid="type.typeID" />
-          </template>
-          <template #header>
-            <n-skeleton v-if="loading" text style="width: 20%" />
-            <n-h1 v-else>{{ name }}</n-h1>
-          </template>
-          <template #header-extra>
-            {{ type?.typeID }}
-          </template>
-          <template #description>
-            <n-text>
-              <EVEMarkup :html="description" />
-            </n-text>
-          </template>
-          <TypeAttributes :type="type" />
-        </n-thing>
-      </n-card>
-    </main>
+          </span>
+          <div class="type-titles">
+            <n-skeleton v-if="loading" text style="width: 14rem" />
+            <template v-else-if="type">
+              <h1>{{ name }}</h1>
+              <div class="type-meta">
+                <span class="chip">TYPE {{ type.typeID }}</span>
+                <span v-if="type.groupID" class="chip">GROUP {{ type.groupID }}</span>
+                <span v-if="type.marketGroupID" class="chip">MARKET {{ type.marketGroupID }}</span>
+                <span v-if="type.published" class="chip chip-ok">{{ $t('types.published') }}</span>
+                <span v-else class="chip chip-warn">{{ $t('types.unpublished') }}</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </header>
+
+      <div class="panel-body">
+        <TypeAttributes :type="type" />
+      </div>
+    </section>
   </template>
 </template>
+
+<style scoped>
+.type-panel-head {
+  padding: var(--s6) var(--s7);
+}
+</style>
