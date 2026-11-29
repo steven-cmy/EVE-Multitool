@@ -503,6 +503,23 @@
       "imported": "Imported {format} fit",
       "notHeatable": "This module cannot be overheated",
       "variants": "Variants",
+      "dock": {
+        "implants": "Implants",
+        "boosters": "Boosters",
+        "fighters": "Fighter Bay",
+        "cargo": "Cargo",
+        "drones": "Drones",
+        "activeShort": "On",
+        "remove": "Remove",
+        "empty": "Empty",
+        "addImplant": "Add implant…",
+        "addBooster": "Add booster…",
+        "addFighter": "Add fighter…",
+        "addCargo": "Add to cargo…",
+        "addDrone": "Add drone…",
+        "fullImplants": "All implant slots are taken",
+        "fullBoosters": "All booster slots are taken"
+      },
       "cloakActive": "A cloaking device is active — deactivate it first"
     },
     "browser": {

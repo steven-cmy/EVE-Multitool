@@ -25,6 +25,7 @@
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
           :resources="browserResources"
+          :ship="browserShip"
           @ship="onShip"
           @module="onModule"
           @charge="onCharge"
@@ -41,6 +42,18 @@
             {{ i18n.t('fitting.editor.delete') }}
           </button>
         </div>
+        <FitDock
+          :fit="fit"
+          :names="names"
+          :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
+          :capacities="{
+            cargo: bays.cargoCapacity,
+            drone: bays.droneCapacity,
+            fighter: bays.fighterCapacity,
+          }"
+          :drone-active="droneActiveCount"
+          @action="onDockAction"
+        />
       </aside>
 
       <!-- 中栏：装配名、校验、圆环槽位、资源 -->
@@ -133,6 +146,19 @@
           <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
           <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
         </div>
+        <FitDock
+          v-if="mode !== 'desktop'"
+          :fit="fit"
+          :names="names"
+          :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
+          :capacities="{
+            cargo: bays.cargoCapacity,
+            drone: bays.droneCapacity,
+            fighter: bays.fighterCapacity,
+          }"
+          :drone-active="droneActiveCount"
+          @action="onDockAction"
+        />
         <div v-if="history.entries.value.length > 1" class="fw-history-strip">
           <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
           <button
@@ -172,6 +198,7 @@
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
           :resources="browserResources"
+          :ship="browserShip"
           @ship="onShip"
           @module="onModule"
           @charge="onCharge"
@@ -287,6 +314,7 @@ import {
   type SdeTypeDogma,
 } from '@/api/sde';
 import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
+import FitDock, { type DockAction } from '@/components/Fitting/FitDock.vue';
 import SlotRing from '@/components/Fitting/SlotRing.vue';
 import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
@@ -301,15 +329,26 @@ import { getEngineClient } from '@/tools/fitting/engine/client';
 import type { FitStats } from '@/tools/fitting/engine/esf';
 import { fixedNumber } from '@/tools/fitting/gameFormat';
 import {
+  addCargo,
   addDrone,
+  addFighter,
   chargeFits,
+  clearBoosterToCargo,
+  clearImplantToCargo,
   clearSlot,
   droneStacks,
   firstEmptyIndex,
   fitsEqual,
   itemAt,
+  removeCargo,
   removeDrone,
+  removeFighter,
+  setBooster,
+  setCargoQuantity,
   setCharge,
+  setDroneQuantity,
+  setFighterQuantity,
+  setImplant,
   setModule,
   setShip,
   setState,
@@ -319,6 +358,7 @@ import {
   type RackKind,
 } from '@/tools/fitting/model';
 import { blockingViolation } from '@/tools/fitting/placement';
+import type { ShipInfo } from '@/tools/fitting/shipFilter';
 import { moduleSlotKind } from '@/tools/fitting/slots';
 import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -502,6 +542,16 @@ const browserResources = computed(() => {
   };
 });
 
+/** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */
+const browserShip = computed<ShipInfo | undefined>(() => {
+  const row = indexByType.value.get(fit.value.ship.type_id);
+  if (!row) {
+    return undefined;
+  }
+  const rigSize = shipDogma.value?.dogmaAttributes.find((entry) => entry.attributeID === 1547)?.value;
+  return { typeID: fit.value.ship.type_id, groupID: row[2], rigSize };
+});
+
 /* ---------- 圆环外的资源弧、硬点点阵、货舱容量 ---------- */
 /**
  * 资源弧：已用 ÷ 舰船总量。总量用引擎算出的当前舰船属性（含技能）；
@@ -586,27 +636,34 @@ watch(
 /** 圆环和槽位列表显示用的装配：被动装备不会显示成“开启” */
 const displayFit = computed(() => withDisplayStates(fit.value, caps.value));
 
-/** 无人机舱 / 货舱已用体积（物品体积 × 数量，体积来自 SDE） */
-const bayUsed = ref({ drone: 0, cargo: 0 });
+/** 无人机舱 / 货舱 / 舰载机仓已用体积（物品体积 × 数量，体积来自 SDE） */
+const bayUsed = ref({ drone: 0, cargo: 0, fighter: 0 });
 
 watch(
   () => fit.value.items,
   async (items) => {
     let drone = 0;
     let cargo = 0;
+    let fighter = 0;
     for (const item of items) {
-      if (item.slot.type !== 'drone_bay' && item.slot.type !== 'cargo') {
+      if (
+        item.slot.type !== 'drone_bay' &&
+        item.slot.type !== 'cargo' &&
+        item.slot.type !== 'fighter_bay'
+      ) {
         continue;
       }
       const type = await getType(item.type_id);
       const volume = (type?.volume ?? 0) * (item.quantity ?? 1);
       if (item.slot.type === 'drone_bay') {
         drone += volume;
+      } else if (item.slot.type === 'fighter_bay') {
+        fighter += volume;
       } else {
         cargo += volume;
       }
     }
-    bayUsed.value = { drone, cargo };
+    bayUsed.value = { drone, cargo, fighter };
   },
   { immediate: true },
 );
@@ -614,8 +671,10 @@ watch(
 const bays = computed(() => ({
   drone: bayUsed.value.drone,
   cargo: bayUsed.value.cargo,
+  fighter: bayUsed.value.fighter,
   droneCapacity: stats.value?.drones.bayCapacity ?? attrOf(shipDogma.value, 283),
   cargoCapacity: shipCapacity.value,
+  fighterCapacity: attrOf(shipDogma.value, 2055),
 }));
 
 /* ---------- 无人机 ---------- */
@@ -624,8 +683,108 @@ const DEFAULT_ACTIVE_DRONES = 5;
 const activeOf = (drone: { typeID: number; quantity: number }): number =>
   conditions.activeDrones.value[drone.typeID] ?? Math.min(drone.quantity, DEFAULT_ACTIVE_DRONES);
 
+const droneActiveCount = (typeID: number): number => {
+  const drone = drones.value.find((entry) => entry.typeID === typeID);
+  return drone ? activeOf(drone) : 0;
+};
+
 const removeDroneStack = (typeID: number) => {
   updateFit((current) => removeDrone(current, typeID));
+};
+
+/** 第一个空脑插/增效剂槽；满了返回 -1 */
+const freeImplantIndex = (): number => {
+  for (let index = 1; index <= 10; index++) {
+    if (
+      !fit.value.items.some(
+        (item) => item.slot.type === 'implant' && 'index' in item.slot && item.slot.index === index,
+      )
+    ) {
+      return index;
+    }
+  }
+  return -1;
+};
+
+const freeBoosterIndex = (): number => {
+  for (let index = 1; index <= 3; index++) {
+    if (
+      !fit.value.items.some(
+        (item) => item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === index,
+      )
+    ) {
+      return index;
+    }
+  }
+  return -1;
+};
+
+const onDockAction = (action: DockAction) => {
+  switch (action.type) {
+    case 'addCargo':
+      updateFit((current) => addCargo(current, action.typeID), 'cargo');
+      break;
+    case 'setCargo':
+      updateFit(
+        (current) => setCargoQuantity(current, action.typeID, action.quantity),
+        'cargo quantity',
+      );
+      break;
+    case 'removeCargo':
+      updateFit((current) => removeCargo(current, action.typeID), 'cargo');
+      break;
+    case 'addDrone':
+      updateFit((current) => addDrone(current, action.typeID), 'drone');
+      break;
+    case 'setDrone':
+      updateFit(
+        (current) => setDroneQuantity(current, action.typeID, action.quantity),
+        'drone quantity',
+      );
+      break;
+    case 'setDroneActive':
+      conditions.setDroneActive(action.typeID, action.quantity);
+      break;
+    case 'removeDrone':
+      removeDroneStack(action.typeID);
+      break;
+    case 'addImplant': {
+      const index = freeImplantIndex();
+      if (index < 0) {
+        flash(i18n.t('fitting.window.dock.fullImplants'));
+        return;
+      }
+      updateFit((current) => setImplant(current, index, action.typeID), 'implant');
+      break;
+    }
+    case 'removeImplant':
+      updateFit((current) => clearImplantToCargo(current, action.index), 'implant to cargo');
+      break;
+    case 'addBooster': {
+      const index = freeBoosterIndex();
+      if (index < 0) {
+        flash(i18n.t('fitting.window.dock.fullBoosters'));
+        return;
+      }
+      updateFit((current) => setBooster(current, index, action.typeID), 'booster');
+      break;
+    }
+    case 'removeBooster':
+      updateFit((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
+      break;
+    case 'addFighter':
+      updateFit((current) => addFighter(current, action.typeID), 'fighter');
+      break;
+    case 'setFighter':
+      updateFit(
+        (current) => setFighterQuantity(current, action.typeID, action.quantity),
+        'fighter quantity',
+      );
+      break;
+    case 'removeFighter':
+      updateFit((current) => removeFighter(current, action.typeID), 'fighter');
+      break;
+  }
 };
 
 /* ---------- 计算 ---------- */
@@ -735,13 +894,19 @@ const flash = (text: string) => {
 };
 
 /** 所有对装配的修改都走这里：没有实际变化就不记历史、不重算 */
-const updateFit = (mutate: (current: EsfFit) => EsfFit, label = 'edit') => {
+const updateFit = (
+  mutate: (current: EsfFit) => EsfFit,
+  label = 'edit',
+  options: { recordHistory?: boolean } = {},
+) => {
   const next = mutate(fit.value);
   if (fitsEqual(next, fit.value)) {
     return;
   }
   fit.value = next;
-  history.record(fit.value, label);
+  if (options.recordHistory !== false) {
+    history.record(fit.value, label);
+  }
   fittingStore.markDirty();
   persist();
   void recalculate();
@@ -952,11 +1117,14 @@ const applySlotState = (kind: RackKind, index: number, next: State) => {
         }),
       }),
       'cloak',
+      { recordHistory: false },
     );
     return;
   }
 
-  updateFit((current) => setState(current, kind, index, next), 'state');
+  updateFit((current) => setState(current, kind, index, next), 'state', {
+    recordHistory: false,
+  });
 };
 
 let slotTimer: number | undefined;
@@ -988,7 +1156,6 @@ const cycleSlotState = (kind: RackKind, index: number) => {
 
 /** 单击：延迟 220ms 执行开关，避免和双击选中冲突 */
 const onSlotActivate = (kind: RackKind, index: number, event: MouseEvent) => {
-  selected.value = { kind, index };
   const item = itemAt(fit.value, kind, index);
   if (!item) {
     return;
@@ -1178,7 +1345,9 @@ const onMenuSelect = async (key: string) => {
   menu.show = false;
   const { kind, index } = menu;
   if (key.startsWith('state:')) {
-    updateFit((current) => setState(current, kind, index, key.slice(6) as State));
+    updateFit((current) => setState(current, kind, index, key.slice(6) as State), 'state', {
+      recordHistory: false,
+    });
   } else if (key === 'charge:remove') {
     updateFit((current) => setCharge(current, kind, index, undefined));
   } else if (key === 'charge:pick') {
@@ -1552,7 +1721,9 @@ onBeforeUnmount(() => {
 .fw-title {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--s5);
+  row-gap: 6px;
   padding: 8px var(--s6);
   border-bottom: 1px solid var(--line);
   background: var(--panel-inset);
@@ -1612,6 +1783,16 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--s4);
+}
+
+.fw-left :deep(.browser) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fw-left :deep(.dock) {
+  flex: 0 0 auto;
+  max-height: 46%;
 }
 
 .fw-right {

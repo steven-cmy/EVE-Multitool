@@ -173,11 +173,21 @@ for await (const line of readline.createInterface({
   const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
   const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : 0;
   const attributes = new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
+  const shipTypes = [1302, 1303, 1304, 1305]
+    .map((id) => attributes.get(id))
+    .filter((value) => typeof value === 'number' && value > 0);
+  const shipGroups = [1298, 1299, 1300, 1301]
+    .map((id) => attributes.get(id))
+    .filter((value) => typeof value === 'number' && value > 0);
+  const rigSize = attributes.get(1547) ?? 0;
   typeStats.set(record.typeID, [
     slot,
     attributes.get(50) ?? 0,
     attributes.get(30) ?? 0,
     attributes.get(1153) ?? 0,
+    shipTypes.length > 0 ? shipTypes : 0,
+    shipGroups.length > 0 ? shipGroups : 0,
+    rigSize,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);

@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import {
+  addCargo,
   addDrone,
+  addFighter,
+  cargoStacks,
   chargeFits,
   clearSlot,
+  droneStacks,
+  fighterStacks,
   firstEmptyIndex,
   fitsEqual,
+  implantItems,
   itemAt,
   nextState,
+  setBooster,
+  setCargoQuantity,
   setCharge,
+  setDroneQuantity,
+  setImplant,
   setModule,
   setShip,
   setState,
@@ -85,6 +95,39 @@ describe('fitting model', () => {
     expect(stripped.items).toHaveLength(1);
     expect(stripped.items[0]?.type_id).toBe(2);
     expect(stripOffline(base())).toEqual(base());
+  });
+
+  it('脑插每槽一个，替换时旧脑插进入货柜', () => {
+    let fit = setImplant(base(), 1, 1);
+    fit = setImplant(fit, 1, 2);
+    expect(implantItems(fit).map((item) => item.type_id)).toEqual([2]);
+    expect(cargoStacks(fit)).toEqual([{ typeID: 1, quantity: 1 }]);
+  });
+
+  it('增效剂每槽一个且默认生效，替换时旧件进入货柜', () => {
+    let fit = setBooster(base(), 2, 1);
+    expect(fit.items.find((item) => item.slot.type === 'booster')?.state).toBe('active');
+    fit = setBooster(fit, 2, 2);
+    const boosters = fit.items.filter((item) => item.slot.type === 'booster');
+    expect(boosters).toHaveLength(1);
+    expect(boosters[0]?.type_id).toBe(2);
+    expect(cargoStacks(fit)).toEqual([{ typeID: 1, quantity: 1 }]);
+  });
+
+  it('货柜/舰载机/无人机数量合并与夹取', () => {
+    let fit = addCargo(base(), 1, 5);
+    fit = addCargo(fit, 1, 2);
+    expect(cargoStacks(fit)).toEqual([{ typeID: 1, quantity: 7 }]);
+    fit = setCargoQuantity(fit, 1, 3);
+    expect(cargoStacks(fit)).toEqual([{ typeID: 1, quantity: 3 }]);
+
+    fit = addFighter(fit, 4, 2);
+    fit = addFighter(fit, 4, 3);
+    expect(fighterStacks(fit)).toEqual([{ typeID: 4, quantity: 5 }]);
+
+    fit = addDrone(fit, 3);
+    fit = setDroneQuantity(fit, 3, 4);
+    expect(droneStacks(fit)).toEqual([{ typeID: 3, quantity: 4 }]);
   });
 
   it('同一种无人机累加数量', () => {
