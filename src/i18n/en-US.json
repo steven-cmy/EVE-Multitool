@@ -502,6 +502,7 @@
       "importBadLink": "Could not find an esf link in the text.",
       "imported": "Imported {format} fit",
       "notHeatable": "This module cannot be overheated",
+      "variants": "Variants",
       "cloakActive": "A cloaking device is active — deactivate it first"
     },
     "browser": {
@@ -516,7 +517,10 @@
       "chargesFor": "Charges for {module}",
       "chargeHint": "Select a fitted module to see its charges, or search by name.",
       "filterSlot": "Showing modules for {slot}",
-      "slotHint": "Type to search modules that fit the {slot}."
+      "slotHint": "No modules fit this slot with the current filters.",
+      "fitsRemaining": "Only show modules that fit remaining resources",
+      "fitsTotal": "Show modules that fit total resources",
+      "showingFirst": "Showing first {count} modules"
     }
   },
   "epoch": {

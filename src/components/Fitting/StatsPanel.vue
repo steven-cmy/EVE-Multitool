@@ -77,6 +77,7 @@ import type { FitStats } from '@/tools/fitting/engine/esf';
 import { resistance } from '@/tools/fitting/format';
 import {
   capDeltaPercent,
+  capacitorStatus,
   clock,
   distanceKm,
   fixedNumber,
@@ -176,7 +177,7 @@ interface Group {
 const groups = computed<Group[]>(() => {
   const stats = props.stats;
   const cap = stats.capacitor;
-  const stable = cap.stable > 99.9;
+  const capState = capacitorStatus(cap);
   const rechargeSeconds = cap.rechargeRate / 1000;
   const totalDps = stats.weaponDps + stats.droneDps;
   const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
@@ -185,10 +186,10 @@ const groups = computed<Group[]>(() => {
     {
       key: 'capacitor',
       title: i18n.t('fitting.panel.capacitor'),
-      summary: stable
-        ? i18n.t('fitting.rows.capStable', { percent: fixedNumber(cap.stable, 1) })
-        : `${i18n.t('fitting.panel.depletes')} ${clock(cap.depletesIn)}`,
-      danger: !stable,
+      summary: capState.stable
+        ? i18n.t('fitting.rows.capStable', { percent: fixedNumber(capState.percent, 1) })
+        : `${i18n.t('fitting.panel.depletes')} ${clock(capState.seconds)}`,
+      danger: !capState.stable,
       rows: [
         {
           key: 'capacity',

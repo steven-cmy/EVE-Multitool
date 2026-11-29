@@ -106,6 +106,17 @@ export function nextState(state: State): State {
   return STATE_CYCLE[(at + 1) % STATE_CYCLE.length] ?? 'online';
 }
 
+/** 两个装配在数据上是否完全相同（用于跳过“没有实际变化”的历史记录） */
+export function fitsEqual(a: Fit, b: Fit): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** 计算用装配：去掉离线装备（只影响计算，不影响界面上的槽位显示） */
+export function stripOffline(fit: Fit): Fit {
+  const items = fit.items.filter((item) => item.state !== 'offline');
+  return items.length === fit.items.length ? fit : { ...fit, items };
+}
+
 export function setCharge(
   fit: Fit,
   kind: RackKind,

@@ -5,12 +5,14 @@ import {
   chargeFits,
   clearSlot,
   firstEmptyIndex,
+  fitsEqual,
   itemAt,
   nextState,
   setCharge,
   setModule,
   setShip,
   setState,
+  stripOffline,
   toEft,
 } from '../model';
 
@@ -66,6 +68,23 @@ describe('fitting model', () => {
     const next = setShip(fit, 600);
     expect(next.ship.type_id).toBe(600);
     expect(next.items.map((item) => item.type_id)).toEqual([4]);
+  });
+
+  it('fitsEqual 只比较数据，相等的复制品也算相同', () => {
+    const fit = setModule(base(), 'high', 0, 1);
+    expect(fitsEqual(fit, JSON.parse(JSON.stringify(fit)) as Fit)).toBe(true);
+    expect(fitsEqual(fit, setState(fit, 'high', 0, 'offline'))).toBe(false);
+  });
+
+  it('stripOffline 只移除离线装备，不修改原对象', () => {
+    let fit = setModule(base(), 'high', 0, 1);
+    fit = setModule(fit, 'high', 1, 2);
+    fit = setState(fit, 'high', 0, 'offline');
+    const stripped = stripOffline(fit);
+    expect(fit.items).toHaveLength(2);
+    expect(stripped.items).toHaveLength(1);
+    expect(stripped.items[0]?.type_id).toBe(2);
+    expect(stripOffline(base())).toEqual(base());
   });
 
   it('同一种无人机累加数量', () => {

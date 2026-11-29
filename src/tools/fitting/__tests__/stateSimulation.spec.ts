@@ -62,6 +62,28 @@ describe('模块状态影响计算（检查数据/抗性）', () => {
     );
   });
 
+  it('离线装备与移除该装备后的统计一致', () => {
+    const base = vargur();
+    const lows = base.items.filter((item) => item.slot.type === 'low');
+    const target = lows[0];
+    expect(target).toBeDefined();
+
+    const offline = {
+      ...base,
+      items: base.items.map((item) =>
+        item === target ? { ...item, state: 'offline' as const } : item,
+      ),
+    };
+    const removed = {
+      ...base,
+      items: base.items.filter((item) => item !== target),
+    };
+
+    expect(readStats(calculateFit(offline, { validate: false }))).toEqual(
+      readStats(calculateFit(removed, { validate: false })),
+    );
+  });
+
   it('维修装备 offline 与 active 的维修速度不同', () => {
     const base = vargur();
     const repair = base.items.filter((item) => item.slot.type === 'low')[0];
