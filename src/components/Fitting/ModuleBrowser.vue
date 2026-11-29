@@ -105,7 +105,8 @@
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"
-                @click="choose(row.id)"
+                @click="onRowClick(row.id)"
+                @dblclick="onRowDblClick(row.id)"
               >
                 <img class="browser-icon" :src="iconUrl(row.id)" alt="" loading="lazy" />
                 <span class="browser-row-name">{{ row.label }}</span>
@@ -178,7 +179,7 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
   hulls: [6],
-  modules: [7, 18, 32],
+  modules: [7, 18, 20, 22, 23, 32, 65, 66, 87],
   charges: [8],
 };
 
@@ -552,6 +553,26 @@ const toggle = (groupID: number) => {
     next.add(groupID);
   }
   expanded.value = next;
+};
+
+let rowClickTimer: number | undefined;
+
+const onRowClick = (typeID: number) => {
+  if (rowClickTimer !== undefined) {
+    window.clearTimeout(rowClickTimer);
+  }
+  rowClickTimer = window.setTimeout(() => {
+    rowClickTimer = undefined;
+    choose(typeID);
+  }, 220);
+};
+
+const onRowDblClick = (typeID: number) => {
+  if (rowClickTimer !== undefined) {
+    window.clearTimeout(rowClickTimer);
+    rowClickTimer = undefined;
+  }
+  choose(typeID);
 };
 
 const choose = (typeID: number) => {

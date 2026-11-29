@@ -1,13 +1,13 @@
 <template>
   <div class="dock">
     <section v-for="section in sections" :key="section.key" class="dock-section">
-      <button type="button" class="dock-head" :aria-expanded="open[section.key]" @click="toggle(section.key)">
+      <button v-if="!only" type="button" class="dock-head" :aria-expanded="open[section.key]" @click="toggle(section.key)">
         <span class="dock-caret" :class="{ 'is-open': open[section.key] }">▸</span>
         <span class="dock-title">{{ section.title }}</span>
         <span class="dock-summary num">{{ section.summary }}</span>
       </button>
 
-      <div v-show="open[section.key]" class="dock-body">
+      <div v-show="only === section.key || open[section.key]" class="dock-body">
         <div v-for="row in section.rows" :key="row.key" class="dock-row">
           <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" />
           <span class="dock-name">
@@ -92,6 +92,7 @@ const props = defineProps<{
   bays: { cargo: number; drone: number; fighter: number };
   capacities: { cargo: number; drone: number; fighter: number };
   droneActive: (typeID: number) => number;
+  only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
 }>();
 
 const emit = defineEmits<{ action: [action: DockAction] }>();
@@ -283,7 +284,12 @@ const sections = computed(() => ([
         emit('action', { type: 'addDrone', typeID: row[0] }),
     },
   },
-]).filter((section) => section.key !== 'fighters' || props.capacities.fighter > 0));
+]).filter((section) => {
+  if (props.only) {
+    return section.key === props.only;
+  }
+  return section.key !== 'fighters' || props.capacities.fighter > 0;
+}));
 </script>
 
 <style scoped>

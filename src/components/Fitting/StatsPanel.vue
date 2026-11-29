@@ -22,12 +22,44 @@
         <div v-if="group.key === 'defense'" class="stats-defense-head">
           <div class="stats-cell">
             <span class="stats-label">{{ i18n.t('fitting.panel.repair') }}</span>
-            <span class="stats-value num">{{ repairText }}</span>
+            <div class="stats-repair-controls">
+              <n-select
+                v-model:value="repairLayer"
+                :options="repairOptions"
+                size="tiny"
+                class="stats-repair-select"
+              />
+              <button type="button" class="stats-repair-value num" @click="repairEhp = !repairEhp">
+                {{ repairText }}
+              </button>
+            </div>
           </div>
           <div class="stats-resist-row stats-resist-legend" aria-hidden="true">
-            <span v-for="damage in DAMAGE_TYPES" :key="damage.key" :class="`is-${damage.key}`">
-              {{ damage.label }}
+            <span v-for="damageType in DAMAGE_TYPES" :key="damageType.key" :class="`is-${damageType.key}`">
+              {{ damageType.label }}
             </span>
+          </div>
+        </div>
+
+        <div v-if="group.key === 'defense'" class="stats-damage">
+          <n-select
+            :value="damagePreset"
+            :options="damageOptions"
+            size="tiny"
+            class="stats-damage-preset"
+            @update:value="setDamagePreset"
+          />
+          <div class="stats-damage-sliders">
+            <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
+              <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
+              <n-slider
+                :value="Math.round((damage[type] ?? 0) * 1000)"
+                :min="0"
+                :max="1000"
+                :step="10"
+                @update:value="(value: number) => setDamageShare(type, value / 10)"
+              />
+            </label>
           </div>
         </div>
 
@@ -74,9 +106,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/tools/fitting/engine/esf';
+import { useConditions } from '@/components/Fitting/useConditions';
 import { resistance } from '@/tools/fitting/format';
 import {
   capDeltaPercent,
@@ -117,6 +150,28 @@ const DAMAGE_TYPES = [
   { key: 'explosive', label: 'EX' },
 ] as const;
 
+const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
+
+const conditions = useConditions();
+const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
+
+const damageOptions = computed(() =>
+  ['uniform', 'em', 'thermal', 'kinetic', 'explosive', 'custom'].map((key) => ({
+    value: key,
+    label: i18n.t(`fitting.conditions.${key}`),
+  })),
+);
+
+const repairLayer = ref<'shield' | 'armor' | 'hull' | 'passiveShield'>('shield');
+const repairEhp = ref(false);
+
+const repairOptions = computed(() => [
+  { value: 'shield', label: i18n.t('fitting.window.repairShield') },
+  { value: 'armor', label: i18n.t('fitting.window.repairArmor') },
+  { value: 'hull', label: i18n.t('fitting.window.repairStructure') },
+  { value: 'passiveShield', label: i18n.t('fitting.window.repairPassiveShield') },
+]);
+
 const resists = (layer: 'shield' | 'armor' | 'hull') =>
   DAMAGE_TYPES.map((damage) => {
     const value = resistance(props.stats.resonance[layer][damage.key]);
@@ -153,12 +208,12 @@ const layers = computed(() => [
 ]);
 
 const repairText = computed(() => {
-  const repairs = props.stats.repairs;
-  const total =
-    repairs.shieldEffectiveRepairRate +
-    repairs.armorEffectiveRepairRate +
-    repairs.hullEffectiveRepairRate;
-  return total > 0 ? `${fixedNumber(total, 1)} hp/s` : i18n.t('fitting.panel.noRepair');
+  const data = props.stats.repairs[repairLayer.value];
+  const value = repairEhp.value ? data.ehp : data.hp;
+  if (value <= 0) {
+    return i18n.t('fitting.panel.noRepair');
+  }
+  return `${fixedNumber(value, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
 });
 
 interface Row {
@@ -426,6 +481,57 @@ const groups = computed<Group[]>(() => {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
+}
+
+.stats-repair-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.stats-repair-select {
+  width: 96px;
+}
+
+.stats-repair-value {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.stats-repair-value:hover {
+  color: var(--accent);
+}
+
+.stats-damage {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s4);
+  padding: 4px 0 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.stats-damage-preset {
+  width: 112px;
+}
+
+.stats-damage-sliders {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 10px;
+}
+
+.stats-damage-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--muted);
+  font-size: var(--t-xs);
 }
 
 .stats-resist-legend span {

@@ -291,6 +291,10 @@ export interface FitStats {
     armorEffectiveRepairRate: number;
     shieldEffectiveRepairRate: number;
     hullEffectiveRepairRate: number;
+    armor: { hp: number; ehp: number };
+    shield: { hp: number; ehp: number };
+    hull: { hp: number; ehp: number };
+    passiveShield: { hp: number; ehp: number };
   };
   slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number };
   navigation: { warpSpeed: number };
@@ -379,6 +383,22 @@ export function readStats(calculation: Calculation): FitStats {
       armorEffectiveRepairRate: derived('armorEffectiveRepairRate'),
       shieldEffectiveRepairRate: derived('shieldEffectiveBoostRate'),
       hullEffectiveRepairRate: derived('hullEffectiveRepairRate'),
+      armor: {
+        hp: derived('armorRepairRate'),
+        ehp: derived('armorEffectiveRepairRate'),
+      },
+      shield: {
+        hp: derived('shieldBoostRate'),
+        ehp: derived('shieldEffectiveBoostRate'),
+      },
+      hull: {
+        hp: derived('hullRepairRate'),
+        ehp: derived('hullEffectiveRepairRate'),
+      },
+      passiveShield: {
+        hp: derived('passiveShieldRechargeRate'),
+        ehp: derived('passiveShieldEffectiveRechargeRate'),
+      },
     },
     slots: {
       high: attr(ATTRIBUTES.hiSlots),
