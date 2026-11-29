@@ -3,6 +3,7 @@
     class="ring"
     role="group"
     :aria-label="shipName"
+    @click="onRingClick"
     @dragover.prevent="onRingDragOver"
     @drop.prevent="onRingDrop"
   >
@@ -101,7 +102,7 @@
         @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
         @dragleave="onDragLeave(rack.kind, slot.index)"
         @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
-        @click="emit('activate', rack.kind, slot.index, $event)"
+        @click.stop="emit('activate', rack.kind, slot.index, $event)"
         @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
       >
@@ -227,7 +228,7 @@ const props = defineProps<{
   names: Map<number, string>;
   shipName: string;
   emptyLabels: Record<RackKind, string>;
-  selected?: { kind: RackKind; index: number };
+  selected?: { kind: RackKind; index: number }[];
   gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
   hardpoints?: { turret: RingGauge; launcher: RingGauge };
   /** T3 驱逐舰的模式（其它舰船为空） */
@@ -246,6 +247,7 @@ const emit = defineEmits<{
   drop: [kind: RackKind, index: number, payload: SlotDropPayload];
   'drop-ring': [payload: SlotDropPayload];
   unfit: [payload: SlotDropPayload];
+  'clear-selection': [];
 }>();
 
 const dragOver = ref<string>();
@@ -606,8 +608,16 @@ const modeSlots = computed(() =>
   }),
 );
 
+const onRingClick = (event: MouseEvent) => {
+  const target = event.target as HTMLElement | null;
+  if (target?.closest('.slot, .slot-mode')) {
+    return;
+  }
+  emit('clear-selection');
+};
+
 const isSelected = (kind: RackKind, index: number): boolean =>
-  props.selected?.kind === kind && props.selected.index === index;
+  props.selected?.some((slot) => slot.kind === kind && slot.index === index) ?? false;
 </script>
 
 <style scoped>
@@ -719,18 +729,9 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke: #858c90;
 }
 
-/* 超出总量：整段亮红呼吸，外圈轻微发光 */
-.ring-gauge.is-over {
-  filter: drop-shadow(0 0 6px rgba(220, 70, 55, 0.75));
-}
-
+/* 超出总量：只让色带呼吸闪烁，不改变颜色 */
 .ring-gauge.is-over .gauge-band {
-  fill: #b8382c;
   animation: gauge-breathe 1.1s ease-in-out infinite;
-}
-
-.ring-gauge.is-over .gauge-base {
-  animation: gauge-base-breathe 1.1s ease-in-out infinite;
 }
 
 @keyframes gauge-breathe {
@@ -744,26 +745,10 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   }
 }
 
-@keyframes gauge-base-breathe {
-  0%,
-  100% {
-    fill: rgba(190, 60, 45, 0.35);
-  }
-
-  50% {
-    fill: rgba(190, 60, 45, 0.08);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ring-gauge.is-over .gauge-band {
     animation: none;
     opacity: 1;
-  }
-
-  .ring-gauge.is-over .gauge-base {
-    animation: none;
-    fill: rgba(190, 60, 45, 0.3);
   }
 }
 

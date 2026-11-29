@@ -298,7 +298,8 @@
       "datacores": "数据核心",
       "optional": "可选物品",
       "price": "预估总价",
-      "volume": "体积"
+      "volume": "体积",
+      "appraise": "估价"
     }
   },
   "fitting": {
@@ -473,6 +474,8 @@
       "browse": "浏览",
       "import": "导入",
       "newFit": "新装配",
+      "emptyShipTitle": "尚未选择舰船",
+      "emptyShipHint": "从左侧「舰船与装配」里选择一艘舰船。",
       "addModule": "添加装备",
       "waitEngine": "正在等待计算引擎…",
       "powerGrid": "能量栅格",
@@ -503,6 +506,11 @@
       "imported": "已导入 {format} 装配",
       "notHeatable": "这个装备不能过热",
       "variants": "变种",
+      "similar": "相似",
+      "dockTitle": "货柜与仓储",
+      "noCompatibleCharge": "没有能使用这种弹药的已装装备",
+      "shipBonuses": "加成",
+      "roleBonus": "角色加成",
       "dock": {
         "implants": "脑插",
         "boosters": "增效剂",
@@ -537,7 +545,8 @@
       "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
       "fitsRemaining": "只显示资源还够装上去的",
       "fitsTotal": "显示总资源够装的",
-      "showingFirst": "只显示前 {count} 个装备"
+      "showingFirst": "只显示前 {count} 个装备",
+      "fittedShipsOnly": "只显示有装配的舰船"
     }
   },
   "epoch": {

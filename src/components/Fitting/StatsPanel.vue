@@ -9,7 +9,10 @@
       >
         <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
         <span class="stats-group-title">{{ group.title }}</span>
-        <span class="stats-group-summary num" :class="{ 'is-danger': group.danger }">
+        <span
+          class="stats-group-summary num"
+          :class="{ 'is-danger': group.danger, 'is-success': group.success }"
+        >
           {{ group.summary }}
         </span>
       </button>
@@ -171,6 +174,7 @@ interface Group {
   title: string;
   summary: string;
   danger?: boolean;
+  success?: boolean;
   rows: Row[];
 }
 
@@ -190,6 +194,7 @@ const groups = computed<Group[]>(() => {
         ? i18n.t('fitting.rows.capStable', { percent: fixedNumber(capState.percent, 1) })
         : `${i18n.t('fitting.panel.depletes')} ${clock(capState.seconds)}`,
       danger: !capState.stable,
+      success: capState.stable,
       rows: [
         {
           key: 'capacity',
@@ -360,6 +365,10 @@ const groups = computed<Group[]>(() => {
 
 .is-danger {
   color: #ff4a3d;
+}
+
+.is-success {
+  color: var(--ok);
 }
 
 .stats-group-body {

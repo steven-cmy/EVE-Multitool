@@ -220,7 +220,7 @@ const fighterRows = computed<DockRow[]>(() =>
   })),
 );
 
-const sections = computed(() => [
+const sections = computed(() => ([
   {
     key: 'implants',
     title: i18n.t('fitting.window.dock.implants'),
@@ -283,7 +283,7 @@ const sections = computed(() => [
         emit('action', { type: 'addDrone', typeID: row[0] }),
     },
   },
-]);
+]).filter((section) => section.key !== 'fighters' || props.capacities.fighter > 0));
 </script>
 
 <style scoped>

@@ -43,6 +43,27 @@ describe('useFitHistory', () => {
     expect(history.entries.value[0]!.fit.ship.type_id).toBe(9);
   });
 
+  it('导出/恢复持久化历史', () => {
+    const history = useFitHistory(fit(1));
+    history.record(fit(2), 'a');
+    history.record(fit(3), 'b');
+    history.undo();
+
+    const state = history.exportState(30);
+    const restored = useFitHistory(fit(99));
+    expect(restored.restoreState(state)).toBe(true);
+    expect(restored.entries.value.map((entry) => entry.fit.ship.type_id)).toEqual([1, 2, 3]);
+    expect(restored.index.value).toBe(1);
+    expect(restored.undo()?.ship.type_id).toBe(1);
+  });
+
+  it('恢复非法历史时保持原状', () => {
+    const history = useFitHistory(fit(1));
+    expect(history.restoreState(undefined)).toBe(false);
+    expect(history.restoreState({ entries: [], index: 0 })).toBe(false);
+    expect(history.entries.value[0]!.fit.ship.type_id).toBe(1);
+  });
+
   it('最多保留 100 条', () => {
     const history = useFitHistory(fit(0));
     for (let i = 1; i <= 130; i++) {

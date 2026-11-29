@@ -61,11 +61,48 @@ export function useFitHistory(initial: Fit) {
     index.value = 0;
   };
 
+  /** 持久化用：只保留最近 limit 条，避免 localStorage 过大 */
+  const exportState = (limit = 30): { entries: FitHistoryEntry[]; index: number } => {
+    const start = Math.max(0, entries.value.length - limit);
+    const sliced = entries.value.slice(start).map((entry) => ({ ...entry, fit: clone(entry.fit) }));
+    return { entries: sliced, index: Math.min(index.value - start, sliced.length - 1) };
+  };
+
+  /** 恢复持久化历史；数据不合法时保持当前历史 */
+  const restoreState = (state: { entries?: FitHistoryEntry[]; index?: number } | undefined): boolean => {
+    if (!state || !Array.isArray(state.entries) || state.entries.length === 0) {
+      return false;
+    }
+    const valid = state.entries.filter(
+      (entry) => entry && entry.fit && Array.isArray(entry.fit.items) && entry.fit.ship,
+    );
+    if (valid.length === 0) {
+      return false;
+    }
+    entries.value = valid.slice(-40).map((entry) => ({ ...entry, fit: clone(entry.fit) }));
+    const target = typeof state.index === 'number' ? state.index : valid.length - 1;
+    index.value = Math.min(Math.max(0, target), entries.value.length - 1);
+    return true;
+  };
+
   const historyList = computed(() =>
     entries.value
       .map((entry, at) => ({ ...entry, at: entry.at, index: at }))
       .reverse(),
   );
 
-  return { entries, index, canUndo, canRedo, record, undo, redo, jump, reset, historyList };
+  return {
+    entries,
+    index,
+    canUndo,
+    canRedo,
+    record,
+    undo,
+    redo,
+    jump,
+    reset,
+    exportState,
+    restoreState,
+    historyList,
+  };
 }

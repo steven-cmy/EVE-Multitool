@@ -298,7 +298,8 @@
       "datacores": "Datacores",
       "optional": "Optional items",
       "price": "Total estimated price",
-      "volume": "Volume"
+      "volume": "Volume",
+      "appraise": "Appraise"
     }
   },
   "fitting": {
@@ -473,6 +474,8 @@
       "browse": "Browse",
       "import": "Import",
       "newFit": "New fit",
+      "emptyShipTitle": "No ship selected",
+      "emptyShipHint": "Pick a ship from Hulls & Fits on the left.",
       "addModule": "Add module",
       "waitEngine": "Waiting for the calculation engine…",
       "powerGrid": "Power Grid",
@@ -503,6 +506,11 @@
       "imported": "Imported {format} fit",
       "notHeatable": "This module cannot be overheated",
       "variants": "Variants",
+      "similar": "Similar",
+      "dockTitle": "Cargo & Bays",
+      "noCompatibleCharge": "No fitted module can use this charge",
+      "shipBonuses": "Bonuses",
+      "roleBonus": "Role bonus",
       "dock": {
         "implants": "Implants",
         "boosters": "Boosters",
@@ -537,7 +545,8 @@
       "slotHint": "No modules fit this slot with the current filters.",
       "fitsRemaining": "Only show modules that fit remaining resources",
       "fitsTotal": "Show modules that fit total resources",
-      "showingFirst": "Showing first {count} modules"
+      "showingFirst": "Showing first {count} modules",
+      "fittedShipsOnly": "Only ships with saved fits"
     }
   },
   "epoch": {
