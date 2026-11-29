@@ -369,9 +369,11 @@
       "exported": "EFT copied",
       "import": "Import",
       "importFormat": {
+        "auto": "Auto-detect",
         "eft": "EFT",
         "dna": "DNA",
-        "esi": "ESI JSON"
+        "esi": "ESI JSON",
+        "esf": "ESF link"
       },
       "esi": {
         "title": "Import from ESI",
@@ -490,7 +492,15 @@
       "noDrones": "No drones in the bay. Add some from the Modules tab.",
       "droneHint": "Choose how many of each stack are launched; bandwidth is checked by the engine.",
       "cargoBay": "Cargo bay",
-      "droneBay": "Drone bay"
+      "droneBay": "Drone bay",
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Shift+Z)",
+      "history": "Simulation History",
+      "share": "Share",
+      "shareCopied": "Share link copied",
+      "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
+      "importBadLink": "Could not find an esf link in the text.",
+      "imported": "Imported {format} fit"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -502,7 +512,9 @@
       "loading": "Loading…",
       "empty": "Nothing found",
       "chargesFor": "Charges for {module}",
-      "chargeHint": "Select a fitted module to see its charges, or search by name."
+      "chargeHint": "Select a fitted module to see its charges, or search by name.",
+      "filterSlot": "Showing modules for {slot}",
+      "slotHint": "Type to search modules that fit the {slot}."
     }
   },
   "epoch": {
