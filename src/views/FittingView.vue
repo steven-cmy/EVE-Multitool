@@ -71,6 +71,21 @@
       <main class="fw-center">
         <div class="fw-head">
           <input v-model="fitName" class="fw-name" :placeholder="i18n.t('fitting.editor.name')" @input="persist" />
+          <div class="fw-head-conditions">
+            <label class="fw-head-condition" :title="i18n.t('fitting.conditions.securityHint')">
+              <span>{{ i18n.t('fitting.conditions.security') }}</span>
+              <n-select
+                v-model:value="security"
+                :options="securityOptions"
+                size="tiny"
+                class="fw-security-select"
+              />
+            </label>
+            <label class="fw-head-condition" :title="i18n.t('fitting.conditions.reactiveHint')">
+              <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
+              <n-switch v-model:value="reactiveAdapt" size="small" />
+            </label>
+          </div>
           <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
             <template #trigger>
               <button type="button" class="fw-violations" :aria-label="i18n.t('fitting.editor.violations')">
@@ -205,6 +220,8 @@
                   }"
                   :drone-active="droneActiveCount"
                   :fighter-active="fighterActiveCount"
+                  :drone-max-active="droneMaxActive"
+                  :fighter-max-active="fighterMaxActive"
                   :booster-effects-enabled="boosterEffectsEnabled"
                   :only="chip.key"
                   @action="onDockAction"
@@ -282,11 +299,11 @@
 
       <!-- 右栏：属性面板 -->
       <aside class="fw-right">
-        <StatsPanel v-if="stats" :stats="stats" @manage-drones="showDrones = true" />
+        <StatsPanel v-if="stats" :stats="stats" :conditions="conditions" @manage-drones="showDrones = true" />
         <div v-else class="fw-banner">
           {{ engineStatus === 'ready' ? i18n.t('fitting.loading') : i18n.t('fitting.window.waitEngine') }}
         </div>
-        <FittingSettings :conditions="conditions" />
+        <FittingSettings />
       </aside>
     </div>
 
@@ -401,7 +418,7 @@
         <img :src="iconUrl(drone.typeID)" alt="" />
         <span class="fw-drone-name">{{ typeName(drone.typeID) }} × {{ drone.quantity }}</span>
         <n-input-number
-          :value="activeOf(drone)"
+          :value="droneRequested(drone)"
           :min="0"
           :max="drone.quantity"
           size="tiny"
@@ -533,6 +550,16 @@ const fittingStore = useFittingStore();
 const marketStore = useMarketStore();
 const router = useRouter();
 const conditions = useConditions();
+const security = conditions.security;
+const reactiveAdapt = conditions.reactiveAdapt;
+const securityOptions = computed(() =>
+  [
+    ['high_sec', 'high'],
+    ['low_sec', 'low'],
+    ['null_sec', 'null'],
+    ['wormhole', 'wormhole'],
+  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
+);
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
@@ -1112,21 +1139,79 @@ const toggleViewMode = () => {
 /* ---------- 无人机 ---------- */
 const drones = computed(() => droneStacks(fit.value));
 const fighters = computed(() => fighterStacks(fit.value));
-const DEFAULT_ACTIVE_DRONES = 5;
-const fighterActiveCount = (typeID: number): number =>
-  Math.min(
-    fighters.value.find((fighter) => fighter.typeID === typeID)?.quantity ?? 0,
-    conditions.activeFighters.value[typeID] ?? 0,
-  );
+const droneBandwidthOf = (typeID: number): number => {
+  const value = indexByType.value.get(typeID)?.[14] ?? 0;
+  return typeof value === 'number' ? value : 0;
+};
+const fighterActiveLimit = (): number => {
+  if (!stats.value) {
+    return Number.POSITIVE_INFINITY;
+  }
+  return Math.max(0, stats.value.slots.fighterTubes ?? 0);
+};
+const fighterActiveCounts = computed<Record<number, number>>(() => {
+  let remaining = fighterActiveLimit();
+  const result: Record<number, number> = {};
+  for (const fighter of fighters.value) {
+    const requested = Math.max(0, Math.round(conditions.activeFighters.value[fighter.typeID] ?? 0));
+    const count = Math.min(fighter.quantity, requested, remaining);
+    result[fighter.typeID] = count;
+    remaining -= count;
+  }
+  return result;
+});
+const fighterActiveCount = (typeID: number): number => fighterActiveCounts.value[typeID] ?? 0;
+
+const droneActiveCounts = computed<Record<number, number>>(() => {
+  let remaining = stats.value?.drones.bandwidth ?? Number.POSITIVE_INFINITY;
+  const result: Record<number, number> = {};
+  for (const drone of drones.value) {
+    const requested = Math.max(0, Math.round(conditions.activeDrones.value[drone.typeID] ?? 0));
+    const bandwidth = droneBandwidthOf(drone.typeID);
+    const maxByBandwidth =
+      bandwidth > 0 && Number.isFinite(remaining)
+        ? Math.floor(remaining / bandwidth)
+        : drone.quantity;
+    const count = Math.min(drone.quantity, requested, maxByBandwidth);
+    result[drone.typeID] = Math.max(0, count);
+    if (bandwidth > 0 && Number.isFinite(remaining)) {
+      remaining -= count * bandwidth;
+    }
+  }
+  return result;
+});
+const droneActiveCount = (typeID: number): number => droneActiveCounts.value[typeID] ?? 0;
+const droneMaxCounts = computed<Record<number, number>>(() => {
+  let remaining = stats.value?.drones.bandwidth ?? Number.POSITIVE_INFINITY;
+  const result: Record<number, number> = {};
+  for (const drone of drones.value) {
+    const bandwidth = droneBandwidthOf(drone.typeID);
+    const max =
+      bandwidth > 0 && Number.isFinite(remaining)
+        ? Math.floor(remaining / bandwidth)
+        : drone.quantity;
+    result[drone.typeID] = Math.max(0, Math.min(drone.quantity, max));
+    if (bandwidth > 0 && Number.isFinite(remaining)) {
+      remaining -= result[drone.typeID]! * bandwidth;
+    }
+  }
+  return result;
+});
+const droneMaxActive = (typeID: number): number => droneMaxCounts.value[typeID] ?? 0;
+const fighterMaxCounts = computed<Record<number, number>>(() => {
+  let remaining = fighterActiveLimit();
+  const result: Record<number, number> = {};
+  for (const fighter of fighters.value) {
+    result[fighter.typeID] = Math.max(0, Math.min(fighter.quantity, remaining));
+    remaining -= result[fighter.typeID]!;
+  }
+  return result;
+});
+const fighterMaxActive = (typeID: number): number => fighterMaxCounts.value[typeID] ?? 0;
+const droneRequested = (drone: { typeID: number }): number =>
+  Math.max(0, Math.round(conditions.activeDrones.value[drone.typeID] ?? 0));
 const boosterEffectsEnabled = (typeID: number): boolean =>
   conditions.boosterEffectsEnabled.value[typeID] !== false;
-const activeOf = (drone: { typeID: number; quantity: number }): number =>
-  conditions.activeDrones.value[drone.typeID] ?? Math.min(drone.quantity, DEFAULT_ACTIVE_DRONES);
-
-const droneActiveCount = (typeID: number): number => {
-  const drone = drones.value.find((entry) => entry.typeID === typeID);
-  return drone ? activeOf(drone) : 0;
-};
 
 const removeDroneStack = (typeID: number) => {
   updateFit((current) => removeDrone(current, typeID));
@@ -1250,7 +1335,7 @@ const recalculate = async () => {
   const token = ++calcToken;
   try {
     const activeDrones = drones.value
-      .map((drone) => ({ typeID: drone.typeID, count: Math.min(drone.quantity, activeOf(drone)) }))
+      .map((drone) => ({ typeID: drone.typeID, count: droneActiveCount(drone.typeID) }))
       .filter((drone) => drone.count > 0);
     const activeFighters = fighters.value
       .map((fighter) => ({
@@ -3152,6 +3237,25 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--s4);
+}
+
+.fw-head-conditions {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-left: auto;
+}
+
+.fw-head-condition {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.fw-security-select {
+  width: 110px;
 }
 
 .fw-name {

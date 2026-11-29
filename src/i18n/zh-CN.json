@@ -416,6 +416,8 @@
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
       "security": "安全等级",
+      "securityHint": "影响模块上线限制，不影响 EHP/DPS。",
+      "reactiveHint": "只有装备反应式装甲硬化器时才会改变抗性。",
       "high": "高安",
       "low": "低安",
       "null": "00",

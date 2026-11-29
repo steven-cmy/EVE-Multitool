@@ -27,6 +27,7 @@ export function useConditions() {
   const activeDrones = ref<Record<number, number>>({});
   const activeFighters = ref<Record<number, number>>({});
   const boosterEffectsEnabled = ref<Record<number, boolean>>({});
+  const boosterSideEffectIDs = ref<Record<number, number[]>>({});
 
   const restore = () => {
     if (typeof localStorage === 'undefined') {
@@ -46,6 +47,7 @@ export function useConditions() {
         activeDrones?: Record<string, number>;
         activeFighters?: Record<number, number>;
         boosterEffectsEnabled?: Record<number, boolean>;
+        boosterSideEffectIDs?: Record<number, number[]>;
       };
       if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
       if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
@@ -70,6 +72,14 @@ export function useConditions() {
           ]),
         );
       }
+      if (parsed.boosterSideEffectIDs) {
+        boosterSideEffectIDs.value = Object.fromEntries(
+          Object.entries(parsed.boosterSideEffectIDs).map(([id, effects]) => [
+            Number(id),
+            (effects as number[]).filter((effect) => Number.isFinite(effect)),
+          ]),
+        );
+      }
     } catch {
       // 忽略损坏的本地存储
     }
@@ -91,6 +101,7 @@ export function useConditions() {
           activeDrones: activeDrones.value,
           activeFighters: activeFighters.value,
           boosterEffectsEnabled: boosterEffectsEnabled.value,
+          boosterSideEffectIDs: boosterSideEffectIDs.value,
         }),
       );
     } catch {
@@ -139,6 +150,7 @@ export function useConditions() {
     activeDrones,
     activeFighters,
     boosterEffectsEnabled,
+    boosterSideEffectIDs,
     damageProfile,
     sideEffectIDs,
     setDamagePreset,

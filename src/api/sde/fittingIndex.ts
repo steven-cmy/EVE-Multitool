@@ -25,6 +25,7 @@ export type FittingIndexRow = [
   number?,
   number?,
   number?,
+  number?,
 ];
 
 let fittingIndex: Promise<FittingIndexRow[]> | null = null;

@@ -138,7 +138,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/tools/fitting/engine/esf';
-import { useConditions } from '@/components/Fitting/useConditions';
+import type { Conditions } from '@/components/Fitting/useConditions';
 import { resistance } from '@/tools/fitting/format';
 import {
   capDeltaPercent,
@@ -154,7 +154,10 @@ import {
   wholeNumber,
 } from '@/tools/fitting/gameFormat';
 
-const props = defineProps<{ stats: FitStats }>();
+const props = defineProps<{
+  stats: FitStats;
+  conditions: Conditions;
+}>();
 const emit = defineEmits<{ 'manage-drones': [] }>();
 
 const i18n = useI18n();
@@ -181,7 +184,7 @@ const DAMAGE_TYPES = [
 
 const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 
-const conditions = useConditions();
+const conditions = props.conditions;
 const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
 
 const damageOptions = computed(() =>

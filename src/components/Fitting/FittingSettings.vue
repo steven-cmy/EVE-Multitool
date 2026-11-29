@@ -45,27 +45,6 @@
         </div>
       </div>
     </details>
-
-    <details class="settings-block">
-      <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
-      <div class="settings-body">
-        <label class="settings-field is-row">
-          <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
-          <n-switch v-model:value="reactiveAdapt" size="small" />
-        </label>
-
-        <label class="settings-field">
-          <span>{{ i18n.t('fitting.conditions.security') }}</span>
-          <n-select v-model:value="security" :options="securityOptions" size="small" />
-        </label>
-
-        <label class="settings-field">
-          <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
-          <n-input v-model:value="sideEffectText" size="small" placeholder="2735, 2745" />
-          <small class="settings-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
-        </label>
-      </div>
-    </details>
   </div>
 </template>
 
@@ -76,12 +55,6 @@ import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
 import { getSearchRowMap } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
-import type { Conditions } from './useConditions';
-
-const props = defineProps<{ conditions: Conditions }>();
-
-// 解构出 ref，模板里才能直接 v-model（不会触发"修改 prop"的 lint）
-const { reactiveAdapt, security, sideEffectText } = props.conditions;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -94,15 +67,6 @@ const esiToken = ref('');
 const esiCharacterID = ref<number | null>(null);
 const esiLoading = ref(false);
 const esiMessage = ref<string>();
-
-const securityOptions = computed(() =>
-  [
-    ['high_sec', 'high'],
-    ['low_sec', 'low'],
-    ['null_sec', 'null'],
-    ['wormhole', 'wormhole'],
-  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
-);
 
 const filteredSkills = computed(() => {
   const query = skillQuery.value.trim().toLowerCase();

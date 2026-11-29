@@ -416,6 +416,8 @@
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
       "security": "Security",
+      "securityHint": "Affects module online restrictions, not EHP or DPS.",
+      "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
       "high": "High sec",
       "low": "Low sec",
       "null": "Null sec",

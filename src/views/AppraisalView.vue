@@ -112,6 +112,7 @@ interface AppraisalRow {
 }
 
 const text = ref('');
+let autoTimer: ReturnType<typeof setTimeout> | undefined;
 const mode = ref<Mode>('exact');
 const busy = ref(false);
 const error = ref<string>();
@@ -234,8 +235,7 @@ const refreshPrices = async () => {
 };
 
 const estimate = async () => {
-  busy.value = true;
-  error.value = undefined;
+  busy.value = true;  error.value = undefined;
   rows.value = [];
   unrecognized.value = [];
   capHit.value = false;
@@ -302,6 +302,20 @@ onMounted(() => {
   }
   text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
   void estimate();
+});
+
+watch(text, (value) => {
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+  }
+  if (!value.trim()) {
+    rows.value = [];
+    unrecognized.value = [];
+    return;
+  }
+  autoTimer = setTimeout(() => {
+    void estimate();
+  }, 400);
 });
 
 watch(
