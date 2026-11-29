@@ -133,17 +133,14 @@
         <div v-if="history.entries.value.length > 1" class="fw-history-strip">
           <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
           <button
-            v-for="entry in history.historyList.value.slice(0, 12)"
+            v-for="entry in history.historyList.value.slice(0, 24)"
             :key="entry.index"
             type="button"
             class="fw-history-card"
             :class="{ 'is-current': entry.index === history.index.value }"
-            :title="entry.label"
+            :title="`${new Date(entry.at).toLocaleTimeString()} · ${entry.label}`"
             @click="jumpHistory(entry.index)"
-          >
-            <img :src="iconUrl(entry.fit.ship.type_id)" alt="" />
-            <span>{{ new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</span>
-          </button>
+          ></button>
         </div>
       </main>
 
@@ -278,6 +275,7 @@ import {
   getType,
   getTypeDogma,
   listTypeIdsByGroup,
+  loadFittingIndexRows,
   pickLocale,
   type SdeSearchRow,
   type SdeType,
@@ -345,6 +343,8 @@ const selectedDogma = ref<SdeTypeDogma>();
 const requestedTab = ref<BrowserTab>();
 const slotFilter = ref<RackKind>();
 const showHistory = ref(false);
+/** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
+const cloakTypes = ref<Set<number>>(new Set());
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -855,6 +855,51 @@ const onCharge = (typeID: number) => {
   }
 };
 
+const sameSlot = (item: { slot: { type: string; index?: number } }, kind: RackKind, index: number) =>
+  item.slot.type === kind && item.slot.index === index;
+
+/** 应用槽位状态；隐身逻辑：开隐身会关掉其它装备，隐身期间其它装备不能开启 */
+const applySlotState = (kind: RackKind, index: number, next: State) => {
+  const item = itemAt(fit.value, kind, index);
+  if (!item) {
+    return;
+  }
+  const isCloak = cloakTypes.value.has(item.type_id);
+  const activating = next === 'active' || next === 'overload';
+  const otherCloakActive = fit.value.items.some(
+    (entry) =>
+      !sameSlot(entry, kind, index) &&
+      (entry.state === 'active' || entry.state === 'overload') &&
+      cloakTypes.value.has(entry.type_id),
+  );
+
+  if (!isCloak && activating && otherCloakActive) {
+    flash(i18n.t('fitting.window.cloakActive'));
+    return;
+  }
+
+  if (isCloak && activating) {
+    // 开隐身：其它正在运行的装备全部转为 online（关闭但不离线）
+    updateFit(
+      (current) => ({
+        ...current,
+        items: current.items.map((entry) => {
+          if (sameSlot(entry, kind, index)) {
+            return { ...entry, state: next };
+          }
+          return entry.state === 'active' || entry.state === 'overload'
+            ? { ...entry, state: 'online' }
+            : entry;
+        }),
+      }),
+      'cloak',
+    );
+    return;
+  }
+
+  updateFit((current) => setState(current, kind, index, next), 'state');
+};
+
 const onSelectSlot = (kind: RackKind, index: number, event?: MouseEvent) => {
   selected.value = { kind, index };
   const item = itemAt(fit.value, kind, index);
@@ -871,11 +916,7 @@ const onSelectSlot = (kind: RackKind, index: number, event?: MouseEvent) => {
 
   // 有装备：左键循环开关，Shift+左键切过热（和游戏一致）
   if (event?.shiftKey) {
-    updateFit(
-      (current) =>
-        setState(current, kind, index, item.state === 'overload' ? 'active' : 'overload'),
-      'overload',
-    );
+    applySlotState(kind, index, item.state === 'overload' ? 'active' : 'overload');
     return;
   }
 
@@ -892,7 +933,7 @@ const onSelectSlot = (kind: RackKind, index: number, event?: MouseEvent) => {
         ? 'active'
         : 'offline';
   }
-  updateFit((current) => setState(current, kind, index, next), 'state');
+  applySlotState(kind, index, next);
 };
 
 /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
@@ -1308,6 +1349,11 @@ onMounted(async () => {
 
   restoreCurrent();
   window.addEventListener('keydown', onKeydown);
+  void loadFittingIndexRows()
+    .then((rows) => {
+      cloakTypes.value = new Set(rows.filter((row) => row[2] === 330).map((row) => row[0]));
+    })
+    .catch(() => undefined);
   void skillStore.ensureSkillIDs().catch(() => undefined);
   void getSearchRowMap().then((rows) => {
     searchRows = rows;
@@ -1516,22 +1562,12 @@ onBeforeUnmount(() => {
 }
 
 .fw-history-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 5px;
-  border: 1px solid var(--line-soft);
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
   background: var(--panel-inset);
-  color: var(--muted);
-  font: inherit;
-  font-size: 10px;
   cursor: pointer;
-}
-
-.fw-history-card img {
-  width: 32px;
-  height: 32px;
 }
 
 .fw-history-card:hover {
@@ -1540,7 +1576,7 @@ onBeforeUnmount(() => {
 
 .fw-history-card.is-current {
   border-color: var(--fw-amber);
-  color: var(--text);
+  background: var(--fw-amber);
 }
 
 .fw-head {

@@ -501,7 +501,8 @@
       "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
       "imported": "Imported {format} fit",
-      "notHeatable": "This module cannot be overheated"
+      "notHeatable": "This module cannot be overheated",
+      "cloakActive": "A cloaking device is active — deactivate it first"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
