@@ -15,6 +15,7 @@ import {
   readStats,
   resetDroneStates,
 } from './esf';
+import { stripOffline } from '../model';
 
 /** 主线程 → Worker */
 export type EngineRequest =
@@ -156,7 +157,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         fit = applyBoosterSideEffects(fit, data.boosterEffects ?? []);
       }
 
-      const calculation = calculateFit(fit, { validate: data.validate ?? true });
+      const calculation = calculateFit(stripOffline(fit), { validate: data.validate ?? true });
       self.postMessage({
         type: 'result',
         id: data.id,

@@ -145,6 +145,48 @@ for (const key of Object.keys(groupTypes)) {
   groupTypes[key].unpublished.sort((a, b) => a - b);
 }
 
+// 装配索引补充槽位类型和 CPU/PG/校准需求。
+// 槽位标记效果：12 high / 13 mid / 11 low / 2663 rig / 3772 subsystem。
+// 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
+const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
+const typeStats = new Map();
+const typeDogmaUrl = `${SDE_BASE}/${TENANT}/${info.release}/typeDogma.jsonl`;
+console.log(`[sde:index] downloading ${typeDogmaUrl}`);
+const typeDogmaResponse = await fetchOk(typeDogmaUrl);
+for await (const line of readline.createInterface({
+  input: Readable.fromWeb(typeDogmaResponse.body),
+  crlfDelay: Infinity,
+})) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  let record;
+  try {
+    record = JSON.parse(trimmed);
+  } catch {
+    continue;
+  }
+  if (typeof record.typeID !== 'number' || !fittingIDs.has(record.typeID)) {
+    continue;
+  }
+  const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
+  const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : 0;
+  const attributes = new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
+  typeStats.set(record.typeID, [
+    slot,
+    attributes.get(50) ?? 0,
+    attributes.get(30) ?? 0,
+    attributes.get(1153) ?? 0,
+  ]);
+}
+console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
+
+for (let i = 0; i < fittingTypes.length; i++) {
+  const row = fittingTypes[i];
+  fittingTypes[i] = [...row, ...(typeStats.get(row[0]) ?? [0, 0, 0, 0])];
+}
+
 const generatedAt = new Date().toISOString();
 
 const payload = {

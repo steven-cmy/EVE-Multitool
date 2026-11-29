@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   capDeltaPercent,
+  capacitorStatus,
   clock,
   distanceKm,
   fixedNumber,
@@ -49,5 +50,19 @@ describe('gameFormat（游戏截图里的数字）', () => {
   it('非数值显示 —', () => {
     expect(fixedNumber(Number.NaN)).toBe('—');
     expect(clock(-1)).toBe('—');
+  });
+
+  it('电容状态：depletesIn < 0 表示稳定（可能只有部分稳定）', () => {
+    expect(capacitorStatus({ stable: 0, depletesIn: 455 })).toEqual({
+      stable: false,
+      percent: 0,
+      seconds: 455,
+    });
+    expect(capacitorStatus({ stable: 46.205, depletesIn: -1 })).toEqual({
+      stable: true,
+      percent: 46.205,
+      seconds: -1,
+    });
+    expect(capacitorStatus({ stable: 100, depletesIn: -1 }).stable).toBe(true);
   });
 });

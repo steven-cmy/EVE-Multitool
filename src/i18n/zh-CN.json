@@ -502,6 +502,7 @@
       "importBadLink": "文本里没有找到 esf 链接。",
       "imported": "已导入 {format} 装配",
       "notHeatable": "这个装备不能过热",
+      "variants": "变种",
       "cloakActive": "隐身装置已开启，先关掉它才能开其它装备"
     },
     "browser": {
@@ -516,7 +517,10 @@
       "chargesFor": "{module} 可用的弹药",
       "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。",
       "filterSlot": "只显示可装入{slot}的装备",
-      "slotHint": "输入名称搜索可装入{slot}的装备。"
+      "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
+      "fitsRemaining": "只显示资源还够装上去的",
+      "fitsTotal": "显示总资源够装的",
+      "showingFirst": "只显示前 {count} 个装备"
     }
   },
   "epoch": {

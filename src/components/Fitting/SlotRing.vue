@@ -1,5 +1,11 @@
 <template>
-  <div class="ring" role="group" :aria-label="shipName">
+  <div
+    class="ring"
+    role="group"
+    :aria-label="shipName"
+    @dragover.prevent="onRingDragOver"
+    @drop.prevent="onRingDrop"
+  >
     <svg class="ring-svg" viewBox="-3 -3 106 106" aria-hidden="true">
       <defs>
         <radialGradient id="ring-disc" cx="50%" cy="46%" r="60%">
@@ -91,10 +97,12 @@
         :aria-label="slot.name"
         :draggable="Boolean(slot.item)"
         @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
+        @dragend="onDragEnd"
         @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
         @dragleave="onDragLeave(rack.kind, slot.index)"
         @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
-        @click="emit('select', rack.kind, slot.index, $event)"
+        @click="emit('activate', rack.kind, slot.index, $event)"
+        @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
       >
         <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格） -->
@@ -230,13 +238,26 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [kind: RackKind, index: number, event?: MouseEvent];
+  activate: [kind: RackKind, index: number, event: MouseEvent];
+  inspect: [kind: RackKind, index: number];
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   mode: [typeID: number];
   drop: [kind: RackKind, index: number, payload: SlotDropPayload];
+  'drop-ring': [payload: SlotDropPayload];
+  unfit: [payload: SlotDropPayload];
 }>();
 
 const dragOver = ref<string>();
+const dragHandled = ref(false);
+const dragCancelled = ref(false);
+const dragging = ref<SlotDropPayload>();
+
+const onEscape = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    dragCancelled.value = true;
+  }
+};
 
 /** 拖拽预览只显示装备图标，不显示格子底板 */
 const setIconDragImage = (event: DragEvent, typeID: number) => {
@@ -270,6 +291,10 @@ const onDragStart = (
     fromKind: kind,
     fromIndex: index,
   };
+  dragging.value = payload;
+  dragHandled.value = false;
+  dragCancelled.value = false;
+  window.addEventListener('keydown', onEscape);
   event.dataTransfer?.setData('application/x-eve-fit', JSON.stringify(payload));
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
@@ -295,6 +320,8 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   }
   try {
     const payload = JSON.parse(raw) as SlotDropPayload;
+    // 落在槽位（哪怕是错误的槽位）就算一次有效放置，不触发 dragend 卸下
+    dragHandled.value = true;
     // 不能装配的物品不允许落到槽位上
     if (payload.slotKind && payload.slotKind !== kind) {
       return;
@@ -306,6 +333,38 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   } catch {
     // 忽略非本应用的拖放数据
   }
+};
+
+/** 拖到圆环空白处：浏览器装备自动放置；已装装备卸下 */
+const onRingDragOver = () => {
+  dragOver.value = undefined;
+};
+
+const onRingDrop = (event: DragEvent) => {
+  dragOver.value = undefined;
+  const raw = event.dataTransfer?.getData('application/x-eve-fit');
+  if (!raw) {
+    return;
+  }
+  try {
+    const payload = JSON.parse(raw) as SlotDropPayload;
+    dragHandled.value = true;
+    emit('drop-ring', payload);
+  } catch {
+    // 忽略
+  }
+};
+
+/** 拖拽结束但没落在槽位/圆环上：卸下（Esc 取消除外） */
+const onDragEnd = () => {
+  window.removeEventListener('keydown', onEscape);
+  const payload = dragging.value;
+  if (payload && payload.kind === 'slot' && !dragHandled.value && !dragCancelled.value) {
+    emit('unfit', payload);
+  }
+  dragging.value = undefined;
+  dragHandled.value = false;
+  dragCancelled.value = false;
 };
 
 /**
@@ -660,9 +719,18 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke: #858c90;
 }
 
-/* 超出总量：整段填满，填充色呼吸闪烁 */
+/* 超出总量：整段亮红呼吸，外圈轻微发光 */
+.ring-gauge.is-over {
+  filter: drop-shadow(0 0 6px rgba(220, 70, 55, 0.75));
+}
+
 .ring-gauge.is-over .gauge-band {
-  animation: gauge-breathe 1.6s ease-in-out infinite;
+  fill: #b8382c;
+  animation: gauge-breathe 1.1s ease-in-out infinite;
+}
+
+.ring-gauge.is-over .gauge-base {
+  animation: gauge-base-breathe 1.1s ease-in-out infinite;
 }
 
 @keyframes gauge-breathe {
@@ -672,7 +740,18 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   }
 
   50% {
-    opacity: 0.25;
+    opacity: 0.35;
+  }
+}
+
+@keyframes gauge-base-breathe {
+  0%,
+  100% {
+    fill: rgba(190, 60, 45, 0.35);
+  }
+
+  50% {
+    fill: rgba(190, 60, 45, 0.08);
   }
 }
 
@@ -680,6 +759,11 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   .ring-gauge.is-over .gauge-band {
     animation: none;
     opacity: 1;
+  }
+
+  .ring-gauge.is-over .gauge-base {
+    animation: none;
+    fill: rgba(190, 60, 45, 0.3);
   }
 }
 

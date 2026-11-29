@@ -24,6 +24,7 @@
           :charge-context="chargeContext"
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
+          :resources="browserResources"
           @ship="onShip"
           @module="onModule"
           @charge="onCharge"
@@ -80,10 +81,12 @@
           :modes="shipModes"
           :ammo="ammo"
           @mode="onSelectMode"
-          @select="onSelectSlot"
-          @toggle="onToggleSlot"
+          @activate="onSlotActivate"
+          @inspect="onSlotInspect"
           @menu="onMenuSlot"
           @drop="onSlotDrop"
+          @drop-ring="onLooseDrop"
+          @unfit="onUnfitDrop"
         />
 
         <template v-else>
@@ -168,6 +171,7 @@
           :charge-context="chargeContext"
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
+          :resources="browserResources"
           @ship="onShip"
           @module="onModule"
           @charge="onCharge"
@@ -277,6 +281,7 @@ import {
   listTypeIdsByGroup,
   loadFittingIndexRows,
   pickLocale,
+  type FittingIndexRow,
   type SdeSearchRow,
   type SdeType,
   type SdeTypeDogma,
@@ -297,11 +302,12 @@ import type { FitStats } from '@/tools/fitting/engine/esf';
 import { fixedNumber } from '@/tools/fitting/gameFormat';
 import {
   addDrone,
+  chargeFits,
   clearSlot,
   droneStacks,
   firstEmptyIndex,
+  fitsEqual,
   itemAt,
-  nextState,
   removeDrone,
   setCharge,
   setModule,
@@ -312,6 +318,7 @@ import {
   withDisplayStates,
   type RackKind,
 } from '@/tools/fitting/model';
+import { blockingViolation } from '@/tools/fitting/placement';
 import { moduleSlotKind } from '@/tools/fitting/slots';
 import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -345,6 +352,8 @@ const slotFilter = ref<RackKind>();
 const showHistory = ref(false);
 /** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
 const cloakTypes = ref<Set<number>>(new Set());
+const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
+const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -478,6 +487,19 @@ const resources = computed(() => {
     row('power', i18n.t('fitting.window.powerGrid'), s.powerUsed, s.powerOutput),
     row('calibration', i18n.t('fitting.stats.calibration'), s.calibrationUsed, s.calibration, 0),
   ];
+});
+
+/** 浏览器资源过滤用：当前已用 / 总量 */
+const browserResources = computed(() => {
+  const s = stats.value;
+  if (!s) {
+    return undefined;
+  }
+  return {
+    cpu: { used: s.cpuUsed, total: s.cpuOutput },
+    power: { used: s.powerUsed, total: s.powerOutput },
+    calibration: { used: s.calibrationUsed, total: s.calibration },
+  };
 });
 
 /* ---------- 圆环外的资源弧、硬点点阵、货舱容量 ---------- */
@@ -712,9 +734,13 @@ const flash = (text: string) => {
   }, 2500);
 };
 
-/** 所有对装配的修改都走这里：生成新对象、记录历史、持久化、重新计算 */
+/** 所有对装配的修改都走这里：没有实际变化就不记历史、不重算 */
 const updateFit = (mutate: (current: EsfFit) => EsfFit, label = 'edit') => {
-  fit.value = mutate(fit.value);
+  const next = mutate(fit.value);
+  if (fitsEqual(next, fit.value)) {
+    return;
+  }
+  fit.value = next;
   history.record(fit.value, label);
   fittingStore.markDirty();
   persist();
@@ -782,6 +808,41 @@ const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
   return kind === 'mid' ? 'medium' : undefined;
 };
 
+/** 放置前用引擎校验船体/槽位/改装件限制；resource/skill 只警告不阻断 */
+const validateCandidate = async (candidate: EsfFit): Promise<Violation | undefined> => {
+  try {
+    const result = await getEngineClient().calculate({
+      fit: JSON.parse(JSON.stringify(candidate)) as EsfFit,
+      skills: { ...skillStore.skills },
+      validate: true,
+    });
+    return blockingViolation((result.violations ?? []) as Violation[]);
+  } catch {
+    return undefined;
+  }
+};
+
+const placeModule = async (
+  kind: RackKind,
+  index: number,
+  typeID: number,
+  label = 'place module',
+): Promise<boolean> => {
+  const dogma = await getTypeDogma(typeID);
+  const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault)
+    ? 'active'
+    : 'online';
+  const candidate = setModule(fit.value, kind, index, typeID, state);
+  const blocked = await validateCandidate(candidate);
+  if (blocked) {
+    flash(violationText(blocked));
+    return false;
+  }
+  updateFit(() => candidate, label);
+  selected.value = { kind, index };
+  return true;
+};
+
 const onModule = async (typeID: number, categoryID: number) => {
   if (categoryID === 18) {
     updateFit((current) => addDrone(current, typeID));
@@ -803,11 +864,8 @@ const onModule = async (typeID: number, categoryID: number) => {
     flash(i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }));
     return;
   }
-  // 有默认效果的才是需要开启的主动装备；装甲板、改装件等被动装备保持在线
-  const dogma = await getTypeDogma(typeID);
-  const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault) ? 'active' : 'online';
-  updateFit((current) => setModule(current, kind, index, typeID, state));
-  if (mode.value === 'mobile') {
+  const placed = await placeModule(kind, index, typeID, 'fit module');
+  if (placed && mode.value === 'mobile') {
     showBrowser.value = false;
   }
 };
@@ -858,6 +916,7 @@ const onCharge = (typeID: number) => {
 const sameSlot = (item: { slot: { type: string; index?: number } }, kind: RackKind, index: number) =>
   item.slot.type === kind && item.slot.index === index;
 
+
 /** 应用槽位状态；隐身逻辑：开隐身会关掉其它装备，隐身期间其它装备不能开启 */
 const applySlotState = (kind: RackKind, index: number, next: State) => {
   const item = itemAt(fit.value, kind, index);
@@ -900,26 +959,20 @@ const applySlotState = (kind: RackKind, index: number, next: State) => {
   updateFit((current) => setState(current, kind, index, next), 'state');
 };
 
-const onSelectSlot = (kind: RackKind, index: number, event?: MouseEvent) => {
-  selected.value = { kind, index };
+let slotTimer: number | undefined;
+
+const cancelSlotTimer = () => {
+  if (slotTimer !== undefined) {
+    window.clearTimeout(slotTimer);
+    slotTimer = undefined;
+  }
+};
+
+const cycleSlotState = (kind: RackKind, index: number) => {
   const item = itemAt(fit.value, kind, index);
-
-  // 空槽：点一下就按槽位类型过滤浏览器
   if (!item) {
-    slotFilter.value = kind;
-    openBrowser('modules');
-    if (mode.value !== 'desktop') {
-      showBrowser.value = true;
-    }
     return;
   }
-
-  // 有装备：左键循环开关，Shift+左键切过热（和游戏一致）
-  if (event?.shiftKey) {
-    applySlotState(kind, index, item.state === 'overload' ? 'active' : 'overload');
-    return;
-  }
-
   let next: State;
   if (item.state === 'offline') {
     next = 'online';
@@ -928,12 +981,39 @@ const onSelectSlot = (kind: RackKind, index: number, event?: MouseEvent) => {
   } else if (item.state === 'active') {
     next = 'online';
   } else {
-    next =
-      caps.value && caps.value.activatable.has(item.type_id)
-        ? 'active'
-        : 'offline';
+    next = caps.value && caps.value.activatable.has(item.type_id) ? 'active' : 'offline';
   }
   applySlotState(kind, index, next);
+};
+
+/** 单击：延迟 220ms 执行开关，避免和双击选中冲突 */
+const onSlotActivate = (kind: RackKind, index: number, event: MouseEvent) => {
+  selected.value = { kind, index };
+  const item = itemAt(fit.value, kind, index);
+  if (!item) {
+    return;
+  }
+  if (event.shiftKey) {
+    cancelSlotTimer();
+    applySlotState(kind, index, item.state === 'overload' ? 'active' : 'overload');
+    return;
+  }
+  cancelSlotTimer();
+  slotTimer = window.setTimeout(() => {
+    slotTimer = undefined;
+    cycleSlotState(kind, index);
+  }, 220);
+};
+
+/** 双击：选中槽位并只显示这个槽位能装的装备 */
+const onSlotInspect = (kind: RackKind, index: number) => {
+  cancelSlotTimer();
+  selected.value = { kind, index };
+  slotFilter.value = kind;
+  openBrowser('modules');
+  if (mode.value !== 'desktop') {
+    showBrowser.value = true;
+  }
 };
 
 /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
@@ -951,15 +1031,7 @@ const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayloa
       flash(i18n.t('fitting.window.cannotFit'));
       return;
     }
-    const dogma = await getTypeDogma(payload.typeID);
-    const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault)
-      ? 'active'
-      : 'online';
-    updateFit(
-      (current) => setModule(current, kind, index, payload.typeID, state),
-      'drop module',
-    );
-    selected.value = { kind, index };
+    await placeModule(kind, index, payload.typeID, 'drop module');
     return;
   }
 
@@ -973,19 +1045,39 @@ const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayloa
   selected.value = { kind, index };
 };
 
-const onToggleSlot = (kind: RackKind, index: number) => {
-  const item = itemAt(displayFit.value, kind, index);
-  if (!item) {
+/** 拖到圆环空白 / 拖离槽位：浏览器装备自动进第一个可用槽，已装装备卸下 */
+const onLooseDrop = async (payload: SlotDropPayload) => {
+  if (payload.kind === 'slot') {
+    onUnfitDrop(payload);
     return;
   }
-  // 被动装备只能在线 / 离线；不能过载的装备跳过过载
-  let state = nextState(item.state);
-  if (caps.value && !caps.value.activatable.has(item.type_id) && (state === 'active' || state === 'overload')) {
-    state = 'offline';
-  } else if (caps.value && state === 'overload' && !caps.value.heatable.has(item.type_id)) {
-    state = 'offline';
+  if (payload.categoryID === 18) {
+    updateFit((current) => addDrone(current, payload.typeID), 'add drone');
+    return;
   }
-  updateFit((current) => setState(current, kind, index, state));
+  const kind = payload.slotKind ?? (await slotKindOf(payload.typeID));
+  if (!kind) {
+    flash(i18n.t('fitting.window.cannotFit'));
+    return;
+  }
+  const total = counts.value[kind];
+  const index = firstEmptyIndex(fit.value, kind, total);
+  if (index < 0) {
+    flash(i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }));
+    return;
+  }
+  await placeModule(kind, index, payload.typeID, 'drop module');
+};
+
+const onUnfitDrop = (payload: SlotDropPayload) => {
+  if (payload.fromKind === undefined || payload.fromIndex === undefined) {
+    return;
+  }
+  updateFit(
+    (current) => clearSlot(current, payload.fromKind!, payload.fromIndex!),
+    'unfit module',
+  );
+  selected.value = undefined;
 };
 
 const openMenu = (kind: RackKind, index: number, x: number, y: number) => {
@@ -999,9 +1091,44 @@ const openMenu = (kind: RackKind, index: number, x: number, y: number) => {
   menu.show = true;
 };
 
-const onMenuSlot = (kind: RackKind, index: number, event: MouseEvent) => {
+const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
   selected.value = { kind, index };
-  openMenu(kind, index, event.clientX, event.clientY);
+  const item = itemAt(fit.value, kind, index);
+  if (!item) {
+    return;
+  }
+  variants.value = [];
+  menu.kind = kind;
+  menu.index = index;
+  menu.x = event.clientX;
+  menu.y = event.clientY;
+  menu.show = false;
+
+  const row = indexByType.value.get(item.type_id);
+  if (row) {
+    const ids = await listTypeIdsByGroup(row[2], false).catch(() => [] as number[]);
+    const currentSlot = row[5];
+    const candidates = ids
+      .filter((id) => id !== item.type_id)
+      .map((id) => indexByType.value.get(id))
+      .filter((entry): entry is FittingIndexRow => Boolean(entry) && entry![1] === 7)
+      .filter((entry) => currentSlot === undefined || entry[5] === currentSlot)
+      .slice(0, 40);
+
+    const named = await Promise.all(
+      candidates.map(async (entry) => {
+        const type = await getType(entry[0]).catch(() => undefined);
+        return {
+          typeID: entry[0],
+          name: type ? pickLocale(type.name, lang.value) : String(entry[0]),
+          meta: entry[3] ?? 0,
+        };
+      }),
+    );
+    named.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
+    variants.value = named;
+  }
+  menu.show = true;
 };
 
 const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
@@ -1016,9 +1143,12 @@ const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
 
 const menuOptions = computed(() => {
   const item = itemAt(displayFit.value, menu.kind, menu.index);
-  const options: { label: string; key: string; disabled?: boolean }[] = (
-    ['online', 'active', 'overload', 'offline'] as State[]
-  ).map((state) => ({
+  const options: {
+    label: string;
+    key: string;
+    disabled?: boolean;
+    children?: { label: string; key: string }[];
+  }[] = (['online', 'active', 'overload', 'offline'] as State[]).map((state) => ({
     label: `${stateLabels.value[state]}${item?.state === state ? ' ✓' : ''}`,
     key: `state:${state}`,
   }));
@@ -1027,6 +1157,16 @@ const menuOptions = computed(() => {
     key: 'charge:remove',
     disabled: !item?.charge,
   });
+  if (variants.value.length > 0) {
+    options.push({
+      label: i18n.t('fitting.window.variants'),
+      key: 'variants',
+      children: variants.value.map((variant) => ({
+        label: variant.name,
+        key: `variant:${variant.typeID}`,
+      })),
+    });
+  }
   options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
   if (mode.value === 'mobile') {
     options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
@@ -1034,7 +1174,7 @@ const menuOptions = computed(() => {
   return options;
 });
 
-const onMenuSelect = (key: string) => {
+const onMenuSelect = async (key: string) => {
   menu.show = false;
   const { kind, index } = menu;
   if (key.startsWith('state:')) {
@@ -1045,6 +1185,36 @@ const onMenuSelect = (key: string) => {
     openBrowser('charges');
   } else if (key === 'unfit') {
     updateFit((current) => clearSlot(current, kind, index));
+  } else if (key.startsWith('variant:')) {
+    const current = itemAt(fit.value, kind, index);
+    if (!current) {
+      return;
+    }
+    const variantID = Number(key.slice('variant:'.length));
+    const variantDogma = await getTypeDogma(variantID);
+    const attributes = new Map(
+      (variantDogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+    );
+    let candidate = setModule(fit.value, kind, index, variantID, current.state);
+
+    if (current.charge?.type_id) {
+      const chargeType = await getType(current.charge.type_id).catch(() => undefined);
+      const chargeDogma = await getTypeDogma(current.charge.type_id).catch(() => undefined);
+      const size = chargeDogma?.dogmaAttributes.find((entry) => entry.attributeID === 128)?.value;
+      if (
+        chargeType &&
+        chargeFits({ attributes }, { groupID: chargeType.groupID, size })
+      ) {
+        candidate = setCharge(candidate, kind, index, current.charge.type_id);
+      }
+    }
+
+    const blocked = await validateCandidate(candidate);
+    if (blocked) {
+      flash(violationText(blocked));
+      return;
+    }
+    updateFit(() => candidate, 'variant');
   }
 };
 
@@ -1351,6 +1521,7 @@ onMounted(async () => {
   window.addEventListener('keydown', onKeydown);
   void loadFittingIndexRows()
     .then((rows) => {
+      indexByType.value = new Map(rows.map((row) => [row[0], row]));
       cloakTypes.value = new Set(rows.filter((row) => row[2] === 330).map((row) => row[0]));
     })
     .catch(() => undefined);
