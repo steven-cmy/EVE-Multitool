@@ -130,6 +130,21 @@
           <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
           <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
         </div>
+        <div v-if="history.entries.value.length > 1" class="fw-history-strip">
+          <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
+          <button
+            v-for="entry in history.historyList.value.slice(0, 12)"
+            :key="entry.index"
+            type="button"
+            class="fw-history-card"
+            :class="{ 'is-current': entry.index === history.index.value }"
+            :title="entry.label"
+            @click="jumpHistory(entry.index)"
+          >
+            <img :src="iconUrl(entry.fit.ship.type_id)" alt="" />
+            <span>{{ new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</span>
+          </button>
+        </div>
       </main>
 
       <!-- 右栏：属性面板 -->
@@ -294,6 +309,7 @@ import {
   setModule,
   setShip,
   setState,
+  swapSlots,
   toEft,
   withDisplayStates,
   type RackKind,
@@ -531,10 +547,12 @@ watch(
         continue;
       }
       const dogma = await getTypeDogma(item.type_id);
-      if (dogma?.dogmaEffects.some((effect) => effect.isDefault)) {
+      const isActive = dogma?.dogmaEffects.some((effect) => effect.isDefault) ?? false;
+      if (isActive) {
         activatable.add(item.type_id);
       }
-      if (dogma?.dogmaAttributes.some((entry) => entry.attributeID === 1211)) {
+      // 能开启的装备和带 heatDamage(1211) 的装备都可以过热
+      if (isActive || dogma?.dogmaAttributes.some((entry) => entry.attributeID === 1211)) {
         heatable.add(item.type_id);
       }
     }
@@ -837,14 +855,44 @@ const onCharge = (typeID: number) => {
   }
 };
 
-const onSelectSlot = (kind: RackKind, index: number) => {
+const onSelectSlot = (kind: RackKind, index: number, event?: MouseEvent) => {
   selected.value = { kind, index };
-  // 点槽位 → 浏览器切到装备标签并按该槽位类型过滤
-  slotFilter.value = kind;
-  openBrowser('modules');
-  if (mode.value !== 'desktop') {
-    showBrowser.value = true;
+  const item = itemAt(fit.value, kind, index);
+
+  // 空槽：点一下就按槽位类型过滤浏览器
+  if (!item) {
+    slotFilter.value = kind;
+    openBrowser('modules');
+    if (mode.value !== 'desktop') {
+      showBrowser.value = true;
+    }
+    return;
   }
+
+  // 有装备：左键循环开关，Shift+左键切过热（和游戏一致）
+  if (event?.shiftKey) {
+    updateFit(
+      (current) =>
+        setState(current, kind, index, item.state === 'overload' ? 'active' : 'overload'),
+      'overload',
+    );
+    return;
+  }
+
+  let next: State;
+  if (item.state === 'offline') {
+    next = 'online';
+  } else if (item.state === 'overload') {
+    next = 'active';
+  } else if (item.state === 'active') {
+    next = 'online';
+  } else {
+    next =
+      caps.value && caps.value.activatable.has(item.type_id)
+        ? 'active'
+        : 'offline';
+  }
+  updateFit((current) => setState(current, kind, index, next), 'state');
 };
 
 /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
@@ -852,6 +900,9 @@ const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayloa
   if (payload.kind === 'type') {
     if (payload.categoryID === 18) {
       updateFit((current) => addDrone(current, payload.typeID), 'add drone');
+      return;
+    }
+    if (payload.slotKind && payload.slotKind !== kind) {
       return;
     }
     const actual = await slotKindOf(payload.typeID);
@@ -874,21 +925,10 @@ const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayloa
   const fromKind = payload.fromKind;
   const fromIndex = payload.fromIndex;
   if (fromKind === undefined || fromIndex === undefined || fromKind !== kind) {
-    flash(i18n.t('fitting.window.cannotFit'));
     return;
   }
-  const source = itemAt(fit.value, fromKind, fromIndex);
-  if (!source) {
-    return;
-  }
-  updateFit((current) => {
-    let next = setModule(current, kind, index, source.type_id, source.state);
-    next = setCharge(next, kind, index, source.charge?.type_id);
-    if (!(fromKind === kind && fromIndex === index)) {
-      next = clearSlot(next, fromKind, fromIndex);
-    }
-    return next;
-  }, 'move module');
+  // 同类型槽位：目标有装备就交换，目标为空就移动（状态和弹药一起走）
+  updateFit((current) => swapSlots(current, fromKind, fromIndex, kind, index), 'swap module');
   selected.value = { kind, index };
 };
 
@@ -1458,6 +1498,49 @@ onBeforeUnmount(() => {
 
 .fw-history-ship {
   color: var(--muted);
+}
+
+.fw-history-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--s6);
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.fw-history-strip-title {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+}
+
+.fw-history-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 5px;
+  border: 1px solid var(--line-soft);
+  background: var(--panel-inset);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.fw-history-card img {
+  width: 32px;
+  height: 32px;
+}
+
+.fw-history-card:hover {
+  border-color: var(--fw-amber);
+}
+
+.fw-history-card.is-current {
+  border-color: var(--fw-amber);
+  color: var(--text);
 }
 
 .fw-head {
