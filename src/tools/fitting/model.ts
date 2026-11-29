@@ -73,6 +73,34 @@ export function setState(fit: Fit, kind: RackKind, index: number, state: State):
   );
 }
 
+/** 交换两个槽位的装备（同类型槽位；目标为空时等于移动） */
+export function swapSlots(
+  fit: Fit,
+  aKind: RackKind,
+  aIndex: number,
+  bKind: RackKind,
+  bIndex: number,
+): Fit {
+  if (aKind === bKind && aIndex === bIndex) {
+    return fit;
+  }
+  const a = itemAt(fit, aKind, aIndex);
+  const b = itemAt(fit, bKind, bIndex);
+  if (!a && !b) {
+    return fit;
+  }
+  const rest = fit.items.filter(
+    (item) => !isRack(item, aKind, aIndex) && !isRack(item, bKind, bIndex),
+  );
+  if (b) {
+    rest.push({ ...b, slot: { type: aKind, index: aIndex } as FitItem['slot'] });
+  }
+  if (a) {
+    rest.push({ ...a, slot: { type: bKind, index: bIndex } as FitItem['slot'] });
+  }
+  return withItems(fit, rest);
+}
+
 export function nextState(state: State): State {
   const at = STATE_CYCLE.indexOf(state);
   return STATE_CYCLE[(at + 1) % STATE_CYCLE.length] ?? 'online';

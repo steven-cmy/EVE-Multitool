@@ -500,7 +500,8 @@
       "shareCopied": "Share link copied",
       "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
-      "imported": "Imported {format} fit"
+      "imported": "Imported {format} fit",
+      "notHeatable": "This module cannot be overheated"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",

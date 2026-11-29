@@ -320,12 +320,20 @@ const dragStart = (event: DragEvent, typeID: number) => {
   if (!row) {
     return;
   }
+  const slotKind = slotKindCache.get(typeID);
   event.dataTransfer?.setData(
     'application/x-eve-fit',
-    JSON.stringify({ kind: 'type', typeID, categoryID: row[1], name: typeName(typeID) }),
+    JSON.stringify({ kind: 'type', typeID, categoryID: row[1], slotKind, name: typeName(typeID) }),
   );
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy';
+    const icon = new Image();
+    icon.src = iconUrl(typeID);
+    icon.style.cssText =
+      'position:fixed;top:-200px;left:-200px;width:40px;height:40px;pointer-events:none;';
+    document.body.appendChild(icon);
+    event.dataTransfer.setDragImage(icon, 20, 20);
+    window.setTimeout(() => icon.remove(), 0);
   }
 };
 

@@ -50,6 +50,21 @@ export type EngineResponse =
 
 let ready = false;
 
+/** post_load 会按默认效果重设状态；用主线程传入的槽位状态覆盖回去 */
+const slotKey = (item: EsfFit['items'][number]): string =>
+  `${item.slot.type}:${'index' in item.slot ? item.slot.index : ''}`;
+
+const restoreStates = (settled: EsfFit, source: EsfFit): EsfFit => {
+  const wanted = new Map(source.items.map((item) => [slotKey(item), item.state]));
+  return {
+    ...settled,
+    items: settled.items.map((item) => {
+      const state = wanted.get(slotKey(item));
+      return state ? { ...item, state } : item;
+    }),
+  };
+};
+
 self.onmessage = async (event: MessageEvent<EngineRequest>) => {
   const data = event.data;
 
@@ -129,6 +144,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         fit = post_load({ ...data.fit, character: { skills }, environment });
       }
 
+      fit = restoreStates(fit, data.fit);
       fit = resetDroneStates(fit);
 
       const drones = (data.drones ?? []).filter((drone) => drone.count > 0);

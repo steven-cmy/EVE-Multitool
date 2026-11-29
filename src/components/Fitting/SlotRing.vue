@@ -94,8 +94,7 @@
         @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
         @dragleave="onDragLeave(rack.kind, slot.index)"
         @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
-        @click="emit('select', rack.kind, slot.index)"
-        @dblclick.prevent="slot.item && emit('toggle', rack.kind, slot.index)"
+        @click="emit('select', rack.kind, slot.index, $event)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
       >
         <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格） -->
@@ -209,6 +208,7 @@ export interface SlotDropPayload {
   kind: 'type' | 'slot';
   typeID: number;
   categoryID?: number;
+  slotKind?: RackKind;
   fromKind?: RackKind;
   fromIndex?: number;
 }
@@ -229,7 +229,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  select: [kind: RackKind, index: number];
+  select: [kind: RackKind, index: number, event?: MouseEvent];
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   mode: [typeID: number];
@@ -237,6 +237,21 @@ const emit = defineEmits<{
 }>();
 
 const dragOver = ref<string>();
+
+/** 拖拽预览只显示装备图标，不显示格子底板 */
+const setIconDragImage = (event: DragEvent, typeID: number) => {
+  const icon = iconUrl(typeID);
+  if (!icon || !event.dataTransfer) {
+    return;
+  }
+  const image = new Image();
+  image.src = icon;
+  image.style.cssText =
+    'position:fixed;top:-200px;left:-200px;width:40px;height:40px;pointer-events:none;';
+  document.body.appendChild(image);
+  event.dataTransfer.setDragImage(image, 20, 20);
+  window.setTimeout(() => image.remove(), 0);
+};
 
 const onDragStart = (
   event: DragEvent,
@@ -251,6 +266,7 @@ const onDragStart = (
   const payload: SlotDropPayload = {
     kind: 'slot',
     typeID: item.type_id,
+    slotKind: kind,
     fromKind: kind,
     fromIndex: index,
   };
@@ -258,6 +274,7 @@ const onDragStart = (
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
   }
+  setIconDragImage(event, item.type_id);
 };
 
 const onDragOver = (kind: RackKind, index: number) => {
@@ -277,7 +294,15 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
     return;
   }
   try {
-    emit('drop', kind, index, JSON.parse(raw) as SlotDropPayload);
+    const payload = JSON.parse(raw) as SlotDropPayload;
+    // 不能装配的物品不允许落到槽位上
+    if (payload.slotKind && payload.slotKind !== kind) {
+      return;
+    }
+    if (payload.kind === 'slot' && payload.fromKind !== kind) {
+      return;
+    }
+    emit('drop', kind, index, payload);
   } catch {
     // 忽略非本应用的拖放数据
   }
