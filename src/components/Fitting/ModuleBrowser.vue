@@ -28,6 +28,15 @@
 
     <div v-if="loadError" class="browser-note is-error">{{ loadError }}</div>
 
+    <div v-if="slotFilter" class="browser-filter">
+      <span>{{ i18n.t('fitting.browser.filterSlot', { slot: slotLabel }) }}</span>
+      <button type="button" class="browser-filter-clear" @click="emit('clear-slot-filter')">×</button>
+    </div>
+
+    <div v-if="slotFilter && !query && tab === 'modules'" class="browser-note">
+      {{ i18n.t('fitting.browser.slotHint', { slot: slotLabel }) }}
+    </div>
+
     <div class="browser-list">
       <!-- 已保存的装配（舰船和装配标签） -->
       <template v-if="tab === 'hulls' && !query && savedFits.length > 0">
@@ -65,17 +74,24 @@
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
-        <button
-          v-else
-          type="button"
-          class="browser-row browser-type"
-          :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
-          :title="row.label"
-          @click="choose(row.id)"
-        >
-          <img class="browser-icon" :src="iconUrl(row.id)" alt="" loading="lazy" />
-          <span class="browser-row-name">{{ row.label }}</span>
-        </button>
+        <template v-else>
+          <n-tooltip trigger="hover" :delay="400" placement="right">
+            <template #trigger>
+              <button
+                type="button"
+                class="browser-row browser-type"
+                :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
+                draggable="true"
+                @dragstart="dragStart($event, row.id)"
+                @click="choose(row.id)"
+              >
+                <img class="browser-icon" :src="iconUrl(row.id)" alt="" loading="lazy" />
+                <span class="browser-row-name">{{ row.label }}</span>
+              </button>
+            </template>
+            <ItemTooltip :typeID="row.id" />
+          </n-tooltip>
+        </template>
       </template>
 
       <div v-if="!loading && rows.length === 0 && (query || tab === 'charges')" class="browser-note">
@@ -92,6 +108,7 @@ import { getImageUrl } from '@/api/eis';
 import {
   getMarketGroupMap,
   getSearchRowMap,
+  getTypeDogma,
   loadFittingIndexRows,
   pickLocale,
   searchTypes,
@@ -99,6 +116,9 @@ import {
   type SdeMarketGroup,
   type SdeSearchRow,
 } from '@/api/sde';
+import { moduleSlotKind } from '@/tools/fitting/slots';
+import type { RackKind } from '@/tools/fitting/model';
+import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
@@ -109,6 +129,8 @@ const props = defineProps<{
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
   /** 外部要求切换标签（例如选中了装备后切到弹药） */
   requestedTab?: BrowserTab;
+  /** 选中槽位后只显示该槽位能装的装备 */
+  slotFilter?: RackKind;
 }>();
 
 const emit = defineEmits<{
@@ -116,6 +138,7 @@ const emit = defineEmits<{
   module: [typeID: number, categoryID: number];
   charge: [typeID: number];
   'load-saved': [id: string];
+  'clear-slot-filter': [];
 }>();
 
 const i18n = useI18n();
@@ -256,7 +279,57 @@ const flatTypes = (ids: number[], depth: number): BrowserRow[] =>
 const searchResults = ref<number[]>([]);
 let searchToken = 0;
 
-watch([query, tab], async () => {
+const SLOT_LABEL_KEY: Record<RackKind, string> = {
+  high: 'high',
+  medium: 'mid',
+  low: 'low',
+  rig: 'rig',
+  subsystem: 'subsystem',
+};
+
+const slotLabel = computed(() =>
+  props.slotFilter ? i18n.t(`fitting.slots.${SLOT_LABEL_KEY[props.slotFilter]}`) : '',
+);
+
+const slotKindCache = new Map<number, RackKind | undefined>();
+
+const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
+  if (slotKindCache.has(typeID)) {
+    return slotKindCache.get(typeID);
+  }
+  const dogma = await getTypeDogma(typeID).catch(() => undefined);
+  const kind = moduleSlotKind((dogma?.dogmaEffects ?? []).map((effect) => effect.effectID));
+  const mapped: RackKind | undefined =
+    kind === 'mid' ? 'medium' : (kind as RackKind | undefined);
+  slotKindCache.set(typeID, mapped);
+  return mapped;
+};
+
+const filterBySlot = async (ids: number[]): Promise<number[]> => {
+  if (!props.slotFilter) {
+    return ids;
+  }
+  const checks = await Promise.all(
+    ids.slice(0, 120).map(async (id) => ((await slotKindOf(id)) === props.slotFilter ? id : 0)),
+  );
+  return checks.filter((id) => id > 0);
+};
+
+const dragStart = (event: DragEvent, typeID: number) => {
+  const row = rowByType.get(typeID);
+  if (!row) {
+    return;
+  }
+  event.dataTransfer?.setData(
+    'application/x-eve-fit',
+    JSON.stringify({ kind: 'type', typeID, categoryID: row[1], name: typeName(typeID) }),
+  );
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'copy';
+  }
+};
+
+watch([query, tab, () => props.slotFilter], async () => {
   const text = query.value.trim();
   const token = ++searchToken;
   if (!text) {
@@ -268,13 +341,14 @@ watch([query, tab], async () => {
     return;
   }
   const categories = new Set(TAB_CATEGORIES[tab.value]);
-  searchResults.value = found
+  const ids = found
     .map((row) => row[0])
     .filter((id) => {
       const row = rowByType.get(id);
       return row !== undefined && categories.has(row[1]) && (tab.value !== 'charges' || chargeAllowed(id));
-    })
-    .slice(0, 120);
+    });
+  const filtered = props.slotFilter && tab.value === 'modules' ? await filterBySlot(ids) : ids;
+  searchResults.value = filtered.slice(0, 120);
 });
 
 const rows = computed<BrowserRow[]>(() => {
@@ -289,6 +363,11 @@ const rows = computed<BrowserRow[]>(() => {
       depth: 0,
       label: typeName(id),
     }));
+  }
+
+  // 选中槽位时不再铺整棵市场树，要求用户搜索（结果会按槽位类型过滤）
+  if (props.slotFilter && tab.value === 'modules') {
+    return [];
   }
 
   // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开
@@ -424,6 +503,35 @@ onMounted(async () => {
 
 .browser-search-icon {
   color: var(--muted);
+}
+
+.browser-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 var(--s4);
+  padding: 3px 6px;
+  border: 1px solid #5e5230;
+  background: rgba(94, 82, 48, 0.35);
+  color: #e6d6a8;
+  font-size: var(--t-sm);
+}
+
+.browser-filter span {
+  flex: 1;
+}
+
+.browser-filter-clear {
+  border: 0;
+  background: transparent;
+  color: #e6d6a8;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.browser-row[draggable='true'] {
+  cursor: grab;
 }
 
 .browser-search input {

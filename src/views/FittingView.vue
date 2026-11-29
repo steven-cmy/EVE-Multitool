@@ -4,6 +4,10 @@
       <span class="fw-logo" aria-hidden="true">◈</span>
       <span class="fw-tab is-active">{{ i18n.t('fitting.title') }}</span>
       <span class="fw-spacer"></span>
+      <button type="button" class="fw-btn is-icon" :disabled="!history.canUndo.value" :title="i18n.t('fitting.window.undo')" @click="undoFit">↶</button>
+      <button type="button" class="fw-btn is-icon" :disabled="!history.canRedo.value" :title="i18n.t('fitting.window.redo')" @click="redoFit">↷</button>
+      <button type="button" class="fw-btn" @click="showHistory = true">{{ i18n.t('fitting.window.history') }}</button>
+      <button type="button" class="fw-btn" @click="shareLink">{{ i18n.t('fitting.window.share') }}</button>
       <span v-if="engineStatus === 'loading'" class="fw-engine">
         {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
       </span>
@@ -19,10 +23,12 @@
           :saved-fits="savedFits"
           :charge-context="chargeContext"
           :requested-tab="requestedTab"
+          :slot-filter="slotFilter"
           @ship="onShip"
           @module="onModule"
           @charge="onCharge"
           @load-saved="loadSaved"
+          @clear-slot-filter="slotFilter = undefined"
         />
         <div class="fw-actions">
           <button type="button" class="fw-btn" @click="showImport = true">
@@ -77,6 +83,7 @@
           @select="onSelectSlot"
           @toggle="onToggleSlot"
           @menu="onMenuSlot"
+          @drop="onSlotDrop"
         />
 
         <template v-else>
@@ -148,10 +155,12 @@
           :saved-fits="savedFits"
           :charge-context="chargeContext"
           :requested-tab="requestedTab"
+          :slot-filter="slotFilter"
           @ship="onShip"
           @module="onModule"
           @charge="onCharge"
           @load-saved="loadSaved"
+          @clear-slot-filter="slotFilter = undefined"
         />
       </n-drawer-content>
     </n-drawer>
@@ -222,6 +231,24 @@
       </div>
       <p class="fw-hint">{{ i18n.t('fitting.window.droneHint') }}</p>
     </n-modal>
+
+    <!-- 模拟历史：撤销/重做共用的快照栈 -->
+    <n-modal v-model:show="showHistory" preset="card" :title="i18n.t('fitting.window.history')" class="fw-modal">
+      <div class="fw-history">
+        <button
+          v-for="entry in history.historyList.value"
+          :key="entry.index"
+          type="button"
+          class="fw-history-row"
+          :class="{ 'is-current': entry.index === history.index.value }"
+          @click="jumpHistory(entry.index)"
+        >
+          <span class="fw-history-time">{{ new Date(entry.at).toLocaleTimeString() }}</span>
+          <span class="fw-history-label">{{ entry.label }}</span>
+          <span class="fw-history-ship">{{ typeName(entry.fit.ship.type_id) }}</span>
+        </button>
+      </div>
+    </n-modal>
   </section>
 </template>
 
@@ -247,7 +274,10 @@ import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FittingSettings from '@/components/Fitting/FittingSettings.vue';
 import { useConditions } from '@/components/Fitting/useConditions';
+import { useFitHistory } from '@/components/Fitting/useFitHistory';
+import type { SlotDropPayload } from '@/components/Fitting/SlotRing.vue';
 import { normalizeDna } from '@/tools/fitting/dna';
+import { detectImportFormat, extractEsfLink } from '@/tools/fitting/importDetect';
 import { parseEft } from '@/tools/fitting/eft';
 import { getEngineClient } from '@/tools/fitting/engine/client';
 import type { FitStats } from '@/tools/fitting/engine/esf';
@@ -285,6 +315,7 @@ const conditions = useConditions();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const fit = ref<EsfFit>({ ship: { type_id: DEFAULT_SHIP }, items: [] } as EsfFit);
+const history = useFitHistory(fit.value);
 const fitName = ref(i18n.t('fitting.window.newFit'));
 const activeId = ref<string>();
 const stats = ref<FitStats>();
@@ -296,6 +327,8 @@ const shipCapacity = ref(0);
 const selected = ref<{ kind: RackKind; index: number }>();
 const selectedDogma = ref<SdeTypeDogma>();
 const requestedTab = ref<BrowserTab>();
+const slotFilter = ref<RackKind>();
+const showHistory = ref(false);
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -305,7 +338,7 @@ const engineError = ref<string>();
 const showBrowser = ref(false);
 const showImport = ref(false);
 const showDrones = ref(false);
-const importFormat = ref<'eft' | 'dna' | 'esi'>('eft');
+const importFormat = ref<'auto' | 'eft' | 'dna' | 'esi' | 'esf'>('auto');
 const importText = ref('');
 const importError = ref<string>();
 const esiToken = ref('');
@@ -645,6 +678,7 @@ const restoreCurrent = () => {
     if (parsed.fit?.ship?.type_id && Array.isArray(parsed.fit.items)) {
       fit.value = parsed.fit;
       fitName.value = parsed.name || fitName.value;
+      history.reset(fit.value, 'restore');
     }
   } catch {
     // 忽略损坏的本地存储
@@ -660,12 +694,48 @@ const flash = (text: string) => {
   }, 2500);
 };
 
-/** 所有对装配的修改都走这里：生成新对象、持久化、重新计算 */
-const updateFit = (mutate: (current: EsfFit) => EsfFit) => {
+/** 所有对装配的修改都走这里：生成新对象、记录历史、持久化、重新计算 */
+const updateFit = (mutate: (current: EsfFit) => EsfFit, label = 'edit') => {
   fit.value = mutate(fit.value);
+  history.record(fit.value, label);
   fittingStore.markDirty();
   persist();
   void recalculate();
+};
+
+const applyHistoryFit = (next: EsfFit | undefined) => {
+  if (!next) {
+    return;
+  }
+  fit.value = next;
+  fittingStore.markDirty();
+  persist();
+  void recalculate();
+};
+
+const undoFit = () => applyHistoryFit(history.undo());
+const redoFit = () => applyHistoryFit(history.redo());
+const jumpHistory = (index: number) => {
+  applyHistoryFit(history.jump(index));
+  showHistory.value = false;
+};
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (!(event.ctrlKey || event.metaKey)) {
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (key === 'z') {
+    event.preventDefault();
+    if (event.shiftKey) {
+      redoFit();
+    } else {
+      undoFit();
+    }
+  } else if (key === 'y') {
+    event.preventDefault();
+    redoFit();
+  }
 };
 
 /* ---------- 浏览器 / 槽位交互 ---------- */
@@ -769,16 +839,57 @@ const onCharge = (typeID: number) => {
 
 const onSelectSlot = (kind: RackKind, index: number) => {
   selected.value = { kind, index };
-  const item = itemAt(fit.value, kind, index);
-  if (!item) {
-    openBrowser('modules');
+  // 点槽位 → 浏览器切到装备标签并按该槽位类型过滤
+  slotFilter.value = kind;
+  openBrowser('modules');
+  if (mode.value !== 'desktop') {
+    showBrowser.value = true;
+  }
+};
+
+/** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
+const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {
+  if (payload.kind === 'type') {
+    if (payload.categoryID === 18) {
+      updateFit((current) => addDrone(current, payload.typeID), 'add drone');
+      return;
+    }
+    const actual = await slotKindOf(payload.typeID);
+    if (actual !== kind) {
+      flash(i18n.t('fitting.window.cannotFit'));
+      return;
+    }
+    const dogma = await getTypeDogma(payload.typeID);
+    const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault)
+      ? 'active'
+      : 'online';
+    updateFit(
+      (current) => setModule(current, kind, index, payload.typeID, state),
+      'drop module',
+    );
+    selected.value = { kind, index };
     return;
   }
-  void getTypeDogma(item.type_id).then((dogma) => {
-    if (chargeAttributes(dogma).groups.length > 0) {
-      openBrowser('charges');
+
+  const fromKind = payload.fromKind;
+  const fromIndex = payload.fromIndex;
+  if (fromKind === undefined || fromIndex === undefined || fromKind !== kind) {
+    flash(i18n.t('fitting.window.cannotFit'));
+    return;
+  }
+  const source = itemAt(fit.value, fromKind, fromIndex);
+  if (!source) {
+    return;
+  }
+  updateFit((current) => {
+    let next = setModule(current, kind, index, source.type_id, source.state);
+    next = setCharge(next, kind, index, source.charge?.type_id);
+    if (!(fromKind === kind && fromIndex === index)) {
+      next = clearSlot(next, fromKind, fromIndex);
     }
-  });
+    return next;
+  }, 'move module');
+  selected.value = { kind, index };
 };
 
 const onToggleSlot = (kind: RackKind, index: number) => {
@@ -814,6 +925,7 @@ const onMenuSlot = (kind: RackKind, index: number, event: MouseEvent) => {
 
 const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
   selected.value = { kind, index };
+  slotFilter.value = kind;
   if (!itemAt(fit.value, kind, index)) {
     openBrowser('modules');
     return;
@@ -877,6 +989,7 @@ const loadSaved = (id: string) => {
     return;
   }
   fit.value = loaded;
+  history.reset(loaded, 'saved');
   activeId.value = id;
   fitName.value = fittingStore.saved.find((entry) => entry.id === id)?.name ?? fitName.value;
   selected.value = undefined;
@@ -903,27 +1016,59 @@ const copyEft = async () => {
   }
 };
 
+/** 分享链接：esf/1 链接，和 eveship.fit 的 ?fit= 参数兼容 */
+const shareLink = async () => {
+  try {
+    const link = await getEngineClient().exportLink(fit.value);
+    const url = new URL(window.location.href);
+    url.searchParams.set('fit', link.startsWith('esf1:') ? link : `esf1:${link}`);
+    await navigator.clipboard.writeText(url.toString());
+    flash(i18n.t('fitting.window.shareCopied'));
+  } catch (err) {
+    flash(err instanceof Error ? err.message : String(err));
+  }
+};
+
+const importFromQuery = async () => {
+  const raw = new URLSearchParams(window.location.search).get('fit');
+  if (!raw) {
+    return;
+  }
+  const link = extractEsfLink(raw) ?? raw.replace(/^esf1:/i, '');
+  try {
+    const imported = await getEngineClient().importEft('esf', link, { ...skillStore.skills });
+    applyImported(imported);
+    flash(i18n.t('fitting.window.imported', { format: 'ESF' }));
+  } catch (err) {
+    flash(err instanceof Error ? err.message : String(err));
+  }
+};
+
 const importFormatOptions = computed(() => [
+  { value: 'auto', label: i18n.t('fitting.editor.importFormat.auto') },
   { value: 'eft', label: i18n.t('fitting.editor.importFormat.eft') },
   { value: 'dna', label: i18n.t('fitting.editor.importFormat.dna') },
   { value: 'esi', label: i18n.t('fitting.editor.importFormat.esi') },
+  { value: 'esf', label: i18n.t('fitting.editor.importFormat.esf') },
 ]);
 
 const importPlaceholder = computed(() =>
-  importFormat.value === 'eft'
-    ? i18n.t('fitting.placeholder')
+  importFormat.value === 'esi'
+    ? '{"name":"…","ship_type_id":587,"items":[…]}'
     : importFormat.value === 'dna'
       ? '[Rifter, DNA] — paste DNA or a fitting:… link'
-      : '{"name":"…","ship_type_id":587,"items":[…]}',
+      : i18n.t('fitting.window.importHint'),
 );
 
 const applyImported = (imported: EsfFit, name?: string) => {
   fit.value = imported;
+  history.reset(imported, 'import');
   if (name) {
     fitName.value = name;
   }
   activeId.value = undefined;
   selected.value = undefined;
+  slotFilter.value = undefined;
   persist();
   void recalculate();
 };
@@ -931,19 +1076,39 @@ const applyImported = (imported: EsfFit, name?: string) => {
 const importFit = async () => {
   importError.value = undefined;
   try {
-    let payload: string | object = importText.value;
-    if (importFormat.value === 'dna') {
-      payload = normalizeDna(importText.value);
-    } else if (importFormat.value === 'esi') {
-      payload = JSON.parse(importText.value) as object;
+    const text = importText.value;
+    const format = (importFormat.value === 'auto'
+      ? detectImportFormat(text)
+      : importFormat.value) as 'eft' | 'dna' | 'esi' | 'esf';
+
+    let payload: string | object = text;
+    if (format === 'esf') {
+      const link = extractEsfLink(text);
+      if (!link) {
+        throw new Error(i18n.t('fitting.window.importBadLink'));
+      }
+      payload = link;
+    } else if (format === 'dna') {
+      payload = normalizeDna(text);
+    } else if (format === 'esi') {
+      payload = JSON.parse(text) as object;
     }
-    const parsed = importFormat.value === 'eft' ? parseEft(importText.value) : undefined;
-    const imported = await getEngineClient().importEft(importFormat.value, payload as string, {
-      ...skillStore.skills,
-    });
-    applyImported(imported, parsed?.fitName);
+
+    const parsed = format === 'eft' ? parseEft(text) : undefined;
+    const imported = await getEngineClient().importEft(
+      format,
+      payload as string,
+      { ...skillStore.skills },
+    );
+    const importedName =
+      parsed?.fitName ??
+      (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
+        ? imported.name
+        : undefined);
+    applyImported(imported, importedName);
     showImport.value = false;
     importText.value = '';
+    flash(i18n.t('fitting.window.imported', { format: format.toUpperCase() }));
   } catch (err) {
     importError.value = err instanceof Error ? err.message : String(err);
   }
@@ -1102,16 +1267,19 @@ onMounted(async () => {
   queries.forEach((query) => query.addEventListener('change', updateMode));
 
   restoreCurrent();
+  window.addEventListener('keydown', onKeydown);
   void skillStore.ensureSkillIDs().catch(() => undefined);
   void getSearchRowMap().then((rows) => {
     searchRows = rows;
     nameTick.value++;
   });
   await loadEngine();
+  await importFromQuery();
 });
 
 onBeforeUnmount(() => {
   queries.forEach((query) => query.removeEventListener('change', updateMode));
+  window.removeEventListener('keydown', onKeydown);
 });
 </script>
 
@@ -1240,6 +1408,56 @@ onBeforeUnmount(() => {
 .fw-btn.is-primary {
   border-color: var(--fw-amber);
   color: #f2e9c9;
+}
+
+.fw-btn.is-icon {
+  min-height: 28px;
+  padding: 2px 8px;
+  line-height: 1;
+}
+
+.fw-history {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.fw-history-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--t-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fw-history-row:hover {
+  background: var(--accent-soft);
+}
+
+.fw-history-row.is-current {
+  color: var(--text);
+  border-left: 2px solid var(--fw-amber);
+}
+
+.fw-history-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-history-label {
+  flex: 1;
+}
+
+.fw-history-ship {
+  color: var(--muted);
 }
 
 .fw-head {

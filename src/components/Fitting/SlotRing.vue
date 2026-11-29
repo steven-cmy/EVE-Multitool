@@ -74,20 +74,26 @@
     </svg>
 
     <template v-for="rack in racks" :key="rack.kind">
-      <button
-        v-for="slot in rack.slots"
-        :key="`${rack.kind}-${slot.index}`"
+      <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
+      <n-tooltip trigger="hover" :delay="350" placement="top" :disabled="!slot.item">
+        <template #trigger>
+        <button
         type="button"
         class="slot"
         :class="[
           `is-${slot.item ? slot.item.state : 'empty'}`,
           `kind-${rack.kind}`,
           rack.frame ? 'is-frame' : 'is-tile',
-          { 'is-selected': isSelected(rack.kind, slot.index) },
+          { 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
         ]"
         :style="slot.style"
         :title="slot.name"
         :aria-label="slot.name"
+        :draggable="Boolean(slot.item)"
+        @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
+        @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
+        @dragleave="onDragLeave(rack.kind, slot.index)"
+        @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
         @click="emit('select', rack.kind, slot.index)"
         @dblclick.prevent="slot.item && emit('toggle', rack.kind, slot.index)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
@@ -138,6 +144,15 @@
         />
         <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
       </button>
+        </template>
+        <ItemTooltip
+          v-if="slot.item"
+          :typeID="slot.item.type_id"
+          :chargeTypeID="slot.item.charge?.type_id"
+          :stateLabel="slot.item.state"
+        />
+      </n-tooltip>
+      </template>
     </template>
 
     <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
@@ -159,10 +174,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/api/eis';
 import { itemAt, type RackKind } from '@/tools/fitting/model';
+import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import {
   RING,
   annularSector,
@@ -188,6 +204,15 @@ export interface RingMode {
   name: string;
 }
 
+/** 拖放负载：从浏览器拖新装备，或把已有槽位的装备拖到另一个槽位 */
+export interface SlotDropPayload {
+  kind: 'type' | 'slot';
+  typeID: number;
+  categoryID?: number;
+  fromKind?: RackKind;
+  fromIndex?: number;
+}
+
 const props = defineProps<{
   fit: Fit;
   counts: Record<RackKind, number>;
@@ -208,7 +233,55 @@ const emit = defineEmits<{
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   mode: [typeID: number];
+  drop: [kind: RackKind, index: number, payload: SlotDropPayload];
 }>();
+
+const dragOver = ref<string>();
+
+const onDragStart = (
+  event: DragEvent,
+  kind: RackKind,
+  index: number,
+  item: FitItem | undefined,
+) => {
+  if (!item) {
+    event.preventDefault();
+    return;
+  }
+  const payload: SlotDropPayload = {
+    kind: 'slot',
+    typeID: item.type_id,
+    fromKind: kind,
+    fromIndex: index,
+  };
+  event.dataTransfer?.setData('application/x-eve-fit', JSON.stringify(payload));
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move';
+  }
+};
+
+const onDragOver = (kind: RackKind, index: number) => {
+  dragOver.value = `${kind}-${index}`;
+};
+
+const onDragLeave = (kind: RackKind, index: number) => {
+  if (dragOver.value === `${kind}-${index}`) {
+    dragOver.value = undefined;
+  }
+};
+
+const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
+  dragOver.value = undefined;
+  const raw = event.dataTransfer?.getData('application/x-eve-fit');
+  if (!raw) {
+    return;
+  }
+  try {
+    emit('drop', kind, index, JSON.parse(raw) as SlotDropPayload);
+  } catch {
+    // 忽略非本应用的拖放数据
+  }
+};
 
 /**
  * 坐标系：SVG viewBox 是 -3..103，圆心 (50, 50)，外沿半径 RIM。
@@ -619,6 +692,20 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   /* 装备格：外侧朝上，沿切线旋转；八角框不转 */
   transform: translate(-50%, -50%) rotate(var(--turn));
   transition: filter 0.12s var(--ease);
+}
+
+.slot[draggable='true'] {
+  cursor: grab;
+}
+
+.slot.is-dragover {
+  filter: drop-shadow(0 0 8px var(--accent));
+}
+
+.slot.is-dragover .tile-plate,
+.slot.is-dragover .slot-plate {
+  stroke: var(--accent);
+  stroke-width: 2;
 }
 
 .slot-plate,
