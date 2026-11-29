@@ -299,7 +299,7 @@
 
       <!-- 右栏：属性面板 -->
       <aside class="fw-right">
-        <StatsPanel v-if="stats" :stats="stats" :conditions="conditions" @manage-drones="showDrones = true" />
+        <StatsPanel v-if="stats" :stats="stats" :conditions="conditions" />
         <div v-else class="fw-banner">
           {{ engineStatus === 'ready' ? i18n.t('fitting.loading') : i18n.t('fitting.window.waitEngine') }}
         </div>
@@ -409,24 +409,6 @@
           </div>
         </details>
       </div>
-    </n-modal>
-
-    <!-- 无人机管理 -->
-    <n-modal v-model:show="showDrones" preset="card" :title="i18n.t('fitting.panel.manageDrones')" class="fw-modal">
-      <div v-if="drones.length === 0" class="fw-banner">{{ i18n.t('fitting.window.noDrones') }}</div>
-      <div v-for="drone in drones" :key="drone.typeID" class="fw-drone">
-        <img :src="iconUrl(drone.typeID)" alt="" />
-        <span class="fw-drone-name">{{ typeName(drone.typeID) }} × {{ drone.quantity }}</span>
-        <n-input-number
-          :value="droneRequested(drone)"
-          :min="0"
-          :max="drone.quantity"
-          size="tiny"
-          @update:value="(value: number | null) => conditions.setDroneActive(drone.typeID, value ?? 0)"
-        />
-        <n-button size="tiny" @click="removeDroneStack(drone.typeID)">×</n-button>
-      </div>
-      <p class="fw-hint">{{ i18n.t('fitting.window.droneHint') }}</p>
     </n-modal>
 
     <!-- 模拟历史：撤销/重做共用的快照栈 -->
@@ -614,7 +596,6 @@ let baySnapshot: EsfFit | undefined;
 const viewMode = ref<'ring' | 'list'>('ring');
 const showImport = ref(false);
 const showExport = ref(false);
-const showDrones = ref(false);
 const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf'>('auto');
 const importText = ref('');
 const importError = ref<string>();
@@ -737,13 +718,6 @@ const loadShipInfo = async (typeID: number) => {
     Object.assign(shipInfo, info, { loading: false });
   } catch {
     shipInfo.loading = false;
-  }
-};
-
-const iconUrl = (typeID: number): string => {  try {
-    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 32 });
-  } catch {
-    return '';
   }
 };
 
@@ -1208,14 +1182,8 @@ const fighterMaxCounts = computed<Record<number, number>>(() => {
   return result;
 });
 const fighterMaxActive = (typeID: number): number => fighterMaxCounts.value[typeID] ?? 0;
-const droneRequested = (drone: { typeID: number }): number =>
-  Math.max(0, Math.round(conditions.activeDrones.value[drone.typeID] ?? 0));
 const boosterEffectsEnabled = (typeID: number): boolean =>
   conditions.boosterEffectsEnabled.value[typeID] !== false;
-
-const removeDroneStack = (typeID: number) => {
-  updateFit((current) => removeDrone(current, typeID));
-};
 
 /** 第一个空脑插/增效剂槽；满了返回 -1 */
 const freeImplantIndex = (): number => {

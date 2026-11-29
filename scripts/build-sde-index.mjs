@@ -192,7 +192,7 @@ for await (const line of readline.createInterface({
     .filter((value) => typeof value === 'number' && value > 0);
   const rigSize = attributes.get(1547) ?? 0;
   const boosterSlot = attributes.get(1087) ?? 0;
-  const droneBandwidth = attributes.get(1271) ?? 0;
+  const droneBandwidth = attributes.get(1272) ?? 0;
   typeStats.set(record.typeID, [
     slot,
     attributes.get(50) ?? 0,
