@@ -35,6 +35,7 @@
         @update:te="(value: number) => (te = value)"
         @select-outcome="(value: number) => (outcomeIndex = value)"
         @select-activity="onActivitySelect"
+        @appraise="onAppraise"
       />
 
       <nav class="industry-tabs">
@@ -288,6 +289,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { setPendingAppraisal } from '@/tools/appraisal/queue';
 import {
   getBlueprint,
   getBlueprintByProduct,
@@ -338,6 +341,15 @@ import {
 } from '@/api/esi/character';
 
 const i18n = useI18n();
+const router = useRouter();
+
+const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]) => {
+  if (items.length === 0) {
+    return;
+  }
+  setPendingAppraisal(items);
+  void router.push({ name: 'appraisal' });
+};
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');

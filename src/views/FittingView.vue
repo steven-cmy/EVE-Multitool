@@ -42,18 +42,6 @@
             {{ i18n.t('fitting.editor.delete') }}
           </button>
         </div>
-        <FitDock
-          :fit="fit"
-          :names="names"
-          :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
-          :capacities="{
-            cargo: bays.cargoCapacity,
-            drone: bays.droneCapacity,
-            fighter: bays.fighterCapacity,
-          }"
-          :drone-active="droneActiveCount"
-          @action="onDockAction"
-        />
       </aside>
 
       <!-- 中栏：装配名、校验、圆环槽位、资源 -->
@@ -70,7 +58,29 @@
               <div v-for="(violation, index) in violations" :key="index">{{ violationText(violation) }}</div>
             </div>
           </n-popover>
-          <span v-if="mode !== 'mobile'" class="fw-ship-name">{{ typeName(fit.ship.type_id) }}</span>
+          <n-popover
+            v-if="hasShip && mode !== 'mobile'"
+            trigger="hover"
+            :delay="260"
+            placement="bottom-start"
+            @update:show="(show: boolean) => show && loadShipInfo(fit.ship.type_id)"
+          >
+            <template #trigger>
+              <span class="fw-ship-name">{{ typeName(fit.ship.type_id) }}</span>
+            </template>
+            <div class="fw-ship-info">
+              <b>{{ typeName(fit.ship.type_id) }}</b>
+              <p v-if="shipInfo.loading">{{ i18n.t('fitting.loading') }}</p>
+              <p v-else-if="shipInfo.description">{{ shipInfo.description }}</p>
+              <template v-if="shipInfo.bonuses.length > 0">
+                <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
+                <div v-for="(bonus, index) in shipInfo.bonuses" :key="index" class="fw-ship-bonus">
+                  <span v-if="bonus.title" class="fw-ship-bonus-title">{{ bonus.title }}</span>
+                  <span>{{ bonus.text }}</span>
+                </div>
+              </template>
+            </div>
+          </n-popover>
           <span class="fw-spacer"></span>
           <span v-if="notice" class="fw-notice" role="status">{{ notice }}</span>
         </div>
@@ -82,7 +92,7 @@
         <div v-else-if="calcError" class="fw-banner is-error">{{ calcError }}</div>
 
         <SlotRing
-          v-if="mode !== 'mobile'"
+          v-if="mode !== 'mobile' && hasShip"
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -100,25 +110,67 @@
           @drop="onSlotDrop"
           @drop-ring="onLooseDrop"
           @unfit="onUnfitDrop"
+          @clear-selection="clearSelection"
         />
 
-        <template v-else>
-          <div class="fw-ship-card">
+        <template v-else-if="mode === 'mobile'">
+          <div v-if="hasShip" class="fw-ship-card">
             <img :src="shipRender" alt="" />
             <b>{{ typeName(fit.ship.type_id) }}</b>
           </div>
         </template>
 
+        <div v-if="!hasShip" class="fw-empty-ship">
+          <b>{{ i18n.t('fitting.window.emptyShipTitle') }}</b>
+          <span>{{ i18n.t('fitting.window.emptyShipHint') }}</span>
+        </div>
+
         <!-- CPU / 电网 / 校准：剩余/总量，超出时红色（游戏里是 -44.0/408.0） -->
         <div v-if="stats" class="fw-resources">
           <div class="fw-bays">
-            <div class="fw-bay" :title="i18n.t('fitting.window.cargoBay')">
+            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
               <span class="fw-bay-icon" aria-hidden="true">▣</span>
               <span class="num">{{ fixedNumber(bays.cargo, 1) }} / {{ fixedNumber(bays.cargoCapacity, 1) }} m³</span>
-            </div>
-            <div class="fw-bay" :title="i18n.t('fitting.window.droneBay')">
+            </button>
+            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
               <span class="fw-bay-icon" aria-hidden="true">✈</span>
               <span class="num">{{ fixedNumber(bays.drone, 1) }} / {{ fixedNumber(bays.droneCapacity, 1) }} m³</span>
+            </button>
+            <button
+              v-if="bays.fighterCapacity > 0"
+              type="button"
+              class="fw-bay"
+              @click="showBayDock = !showBayDock"
+            >
+              <span class="fw-bay-icon" aria-hidden="true">✦</span>
+              <span class="num">{{ fixedNumber(bays.fighter, 1) }} / {{ fixedNumber(bays.fighterCapacity, 1) }} m³</span>
+            </button>
+            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
+              <span class="fw-bay-icon" aria-hidden="true">◇</span>
+              <span class="num">{{ implantCount }}/10</span>
+            </button>
+            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
+              <span class="fw-bay-icon" aria-hidden="true">✧</span>
+              <span class="num">{{ boosterCount }}/3</span>
+            </button>
+
+            <div v-if="showBayDock" class="fw-bay-popover">
+              <header class="fw-bay-popover-head">
+                <b>{{ i18n.t('fitting.window.dockTitle') }}</b>
+                <button type="button" class="fw-bay-popover-close" @click="showBayDock = false">×</button>
+              </header>
+              <FitDock
+                :fit="fit"
+                :names="names"
+                :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
+                :capacities="{
+                  cargo: bays.cargoCapacity,
+                  drone: bays.droneCapacity,
+                  fighter: bays.fighterCapacity,
+                }"
+                :drone-active="droneActiveCount"
+                @action="onDockAction"
+              />
             </div>
           </div>
           <div v-for="res in resources" :key="res.key" class="fw-resource" :class="{ 'is-over': res.over }">
@@ -128,7 +180,7 @@
         </div>
 
         <SlotList
-          v-if="mode === 'mobile'"
+          v-if="mode === 'mobile' && hasShip"
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -146,19 +198,6 @@
           <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
           <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
         </div>
-        <FitDock
-          v-if="mode !== 'desktop'"
-          :fit="fit"
-          :names="names"
-          :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
-          :capacities="{
-            cargo: bays.cargoCapacity,
-            drone: bays.droneCapacity,
-            fighter: bays.fighterCapacity,
-          }"
-          :drone-active="droneActiveCount"
-          @action="onDockAction"
-        />
         <div v-if="history.entries.value.length > 1" class="fw-history-strip">
           <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
           <button
@@ -304,6 +343,7 @@ import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/charac
 import {
   getSearchRowMap,
   getType,
+  getTypeBonus,
   getTypeDogma,
   listTypeIdsByGroup,
   loadFittingIndexRows,
@@ -351,7 +391,6 @@ import {
   setImplant,
   setModule,
   setShip,
-  setState,
   swapSlots,
   toEft,
   withDisplayStates,
@@ -366,7 +405,7 @@ import { useSkillStore } from '@/stores/SkillStore';
 
 const CURRENT_KEY = 'fitting-current';
 
-const DEFAULT_SHIP = 587; // 裂谷级，新手最常见的起点
+const EMPTY_SHIP = 0; // 未选择舰船：不默认裂谷级
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -375,8 +414,9 @@ const fittingStore = useFittingStore();
 const conditions = useConditions();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const fit = ref<EsfFit>({ ship: { type_id: DEFAULT_SHIP }, items: [] } as EsfFit);
+const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
 const history = useFitHistory(fit.value);
+const hasShip = computed(() => fit.value.ship.type_id > 0);
 const fitName = ref(i18n.t('fitting.window.newFit'));
 const activeId = ref<string>();
 const stats = ref<FitStats>();
@@ -385,7 +425,8 @@ const calcError = ref<string>();
 const notice = ref<string>();
 const shipDogma = ref<SdeTypeDogma>();
 const shipCapacity = ref(0);
-const selected = ref<{ kind: RackKind; index: number }>();
+const selected = ref<{ kind: RackKind; index: number }[]>([]);
+const primarySelected = computed(() => selected.value[selected.value.length - 1]);
 const selectedDogma = ref<SdeTypeDogma>();
 const requestedTab = ref<BrowserTab>();
 const slotFilter = ref<RackKind>();
@@ -394,6 +435,7 @@ const showHistory = ref(false);
 const cloakTypes = ref<Set<number>>(new Set());
 const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
 const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
+const similar = ref<{ typeID: number; name: string; meta: number }[]>([]);
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -401,6 +443,7 @@ const engineProgress = ref(0);
 const engineError = ref<string>();
 
 const showBrowser = ref(false);
+const showBayDock = ref(false);
 const showImport = ref(false);
 const showDrones = ref(false);
 const importFormat = ref<'auto' | 'eft' | 'dna' | 'esi' | 'esf'>('auto');
@@ -453,8 +496,63 @@ const names = computed(() => {
   return map;
 });
 
-const iconUrl = (typeID: number): string => {
+const shipInfo = reactive({
+  loading: false,
+  description: '',
+  bonuses: [] as { title?: string; text: string }[],
+});
+const shipInfoCache = new Map<
+  number,
+  { description: string; bonuses: { title?: string; text: string }[] }
+>();
+
+const loadShipInfo = async (typeID: number) => {
+  if (typeID <= 0 || shipInfo.loading) {
+    return;
+  }
+  const cached = shipInfoCache.get(typeID);
+  if (cached) {
+    Object.assign(shipInfo, cached, { loading: false });
+    return;
+  }
+  shipInfo.loading = true;
   try {
+    const [type, bonus] = await Promise.all([
+      getType(typeID).catch(() => undefined),
+      getTypeBonus(typeID).catch(() => undefined),
+    ]);
+    const bonuses: { title?: string; text: string }[] = [];
+    const clean = (value: string): string => value.replace(/<[^>]*>/g, '');
+    const pushBonus = (text: string | undefined, title?: string) => {
+      if (text) {
+        bonuses.push({ title, text: clean(text) });
+      }
+    };
+    for (const entry of bonus?.roleBonuses ?? []) {
+      pushBonus(pickLocale(entry.bonusText, lang.value), i18n.t('fitting.window.roleBonus'));
+    }
+    for (const group of bonus?.types ?? []) {
+      const groupType = await getType(group.typeID).catch(() => undefined);
+      const title = groupType ? pickLocale(groupType.name, lang.value) : String(group.typeID);
+      for (const entry of group.bonuses ?? []) {
+        pushBonus(pickLocale(entry.bonusText, lang.value), title);
+      }
+    }
+    for (const entry of bonus?.miscBonuses ?? []) {
+      pushBonus(pickLocale(entry.bonusText, lang.value));
+    }
+    const info = {
+      description: type ? clean(pickLocale(type.description, lang.value)) : '',
+      bonuses,
+    };
+    shipInfoCache.set(typeID, info);
+    Object.assign(shipInfo, info, { loading: false });
+  } catch {
+    shipInfo.loading = false;
+  }
+};
+
+const iconUrl = (typeID: number): string => {  try {
     return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 32 });
   } catch {
     return '';
@@ -677,6 +775,13 @@ const bays = computed(() => ({
   fighterCapacity: attrOf(shipDogma.value, 2055),
 }));
 
+const implantCount = computed(
+  () => fit.value.items.filter((item) => item.slot.type === 'implant').length,
+);
+const boosterCount = computed(
+  () => fit.value.items.filter((item) => item.slot.type === 'booster').length,
+);
+
 /* ---------- 无人机 ---------- */
 const drones = computed(() => droneStacks(fit.value));
 const DEFAULT_ACTIVE_DRONES = 5;
@@ -791,6 +896,12 @@ const onDockAction = (action: DockAction) => {
 let calcToken = 0;
 
 const recalculate = async () => {
+  if (!hasShip.value) {
+    stats.value = undefined;
+    violations.value = [];
+    calcError.value = undefined;
+    return;
+  }
   if (engineStatus.value !== 'ready') {
     return;
   }
@@ -854,11 +965,18 @@ const loadEngine = async () => {
 
 /* ---------- 持久化当前装配 ---------- */
 const persist = () => {
-  if (typeof localStorage === 'undefined') {
+  if (!hasShip.value || typeof localStorage === 'undefined') {
     return;
   }
   try {
-    localStorage.setItem(CURRENT_KEY, JSON.stringify({ fit: fit.value, name: fitName.value }));
+    localStorage.setItem(
+      CURRENT_KEY,
+      JSON.stringify({
+        fit: fit.value,
+        name: fitName.value,
+        history: history.exportState(30),
+      }),
+    );
   } catch {
     // 忽略存储错误
   }
@@ -873,11 +991,17 @@ const restoreCurrent = () => {
     if (!raw) {
       return;
     }
-    const parsed = JSON.parse(raw) as { fit?: EsfFit; name?: string };
+    const parsed = JSON.parse(raw) as {
+      fit?: EsfFit;
+      name?: string;
+      history?: { entries?: { fit: EsfFit; label: string; at: number }[]; index?: number };
+    };
     if (parsed.fit?.ship?.type_id && Array.isArray(parsed.fit.items)) {
       fit.value = parsed.fit;
       fitName.value = parsed.name || fitName.value;
-      history.reset(fit.value, 'restore');
+      if (!parsed.history || !history.restoreState(parsed.history)) {
+        history.reset(fit.value, 'restore');
+      }
     }
   } catch {
     // 忽略损坏的本地存储
@@ -958,7 +1082,7 @@ const openBrowser = (tab: BrowserTab) => {
 
 const onShip = async (typeID: number) => {
   updateFit((current) => setShip(current, typeID));
-  selected.value = undefined;
+  selected.value = [];
   if (mode.value !== 'desktop') {
     showBrowser.value = false;
   }
@@ -993,6 +1117,10 @@ const placeModule = async (
   typeID: number,
   label = 'place module',
 ): Promise<boolean> => {
+  if (!hasShip.value) {
+    flash(i18n.t('fitting.window.emptyShipTitle'));
+    return false;
+  }
   const dogma = await getTypeDogma(typeID);
   const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault)
     ? 'active'
@@ -1004,11 +1132,15 @@ const placeModule = async (
     return false;
   }
   updateFit(() => candidate, label);
-  selected.value = { kind, index };
+  selected.value = [{ kind, index }];
   return true;
 };
 
 const onModule = async (typeID: number, categoryID: number) => {
+  if (!hasShip.value) {
+    flash(i18n.t('fitting.window.emptyShipTitle'));
+    return;
+  }
   if (categoryID === 18) {
     updateFit((current) => addDrone(current, typeID));
     flash(i18n.t('fitting.window.droneAdded', { name: typeName(typeID) }));
@@ -1022,8 +1154,8 @@ const onModule = async (typeID: number, categoryID: number) => {
   const total = counts.value[kind];
   // 选中了同类型的槽位就装在那里，否则装进第一个空槽
   const index =
-    selected.value?.kind === kind && selected.value.index < total
-      ? selected.value.index
+    primarySelected.value?.kind === kind && primarySelected.value.index < total
+      ? primarySelected.value.index
       : firstEmptyIndex(fit.value, kind, total);
   if (index < 0) {
     flash(i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }));
@@ -1047,9 +1179,68 @@ const chargeAttributes = (dogma: SdeTypeDogma | undefined) => {
   };
 };
 
+/** 弹药自身的 group/size，用于批量装载 */
+const chargeSpecOf = async (typeID: number) => {
+  const [type, dogma] = await Promise.all([getType(typeID), getTypeDogma(typeID)]);
+  if (!type) {
+    return undefined;
+  }
+  const size = dogma?.dogmaAttributes.find((entry) => entry.attributeID === 128)?.value;
+  return { groupID: type.groupID, size };
+};
+
+/** 拖到大圈空白：装进所有兼容的已装武器 */
+const applyChargeToAll = async (typeID: number) => {
+  const spec = await chargeSpecOf(typeID);
+  if (!spec) {
+    return;
+  }
+  const moduleIDs = [
+    ...new Set(
+      fit.value.items
+        .filter((item) => ['high', 'medium', 'low'].includes(item.slot.type))
+        .map((item) => item.type_id),
+    ),
+  ];
+  const dogmas = new Map<number, SdeTypeDogma | undefined>();
+  await Promise.all(
+    moduleIDs.map(async (id) => {
+      dogmas.set(id, await getTypeDogma(id).catch(() => undefined));
+    }),
+  );
+  const fits = (id: number): boolean => {
+    const dogma = dogmas.get(id);
+    const attributes = new Map(
+      (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+    );
+    return groupsOf(attributes).length > 0 && chargeFits({ attributes }, spec);
+  };
+  let applied = 0;
+  const next = {
+    ...fit.value,
+    items: fit.value.items.map((item) => {
+      if (!['high', 'medium', 'low'].includes(item.slot.type) || !fits(item.type_id)) {
+        return item;
+      }
+      applied += 1;
+      return { ...item, charge: { type_id: typeID } };
+    }),
+  };
+  if (applied === 0) {
+    flash(i18n.t('fitting.window.noCompatibleCharge'));
+    return;
+  }
+  updateFit(() => next, 'load charge');
+};
+
+const groupsOf = (attributes: Map<number, number>): number[] =>
+  [604, 605, 606, 607, 608]
+    .map((id) => attributes.get(id))
+    .filter((value): value is number => value !== undefined);
+
 /** 当前选中的装备能装的弹药（用来过滤弹药标签） */
 const chargeContext = computed(() => {
-  const slot = selected.value;
+  const slot = primarySelected.value;
   const item = slot ? itemAt(fit.value, slot.kind, slot.index) : undefined;
   if (!item || !selectedDogma.value) {
     return undefined;
@@ -1059,7 +1250,10 @@ const chargeContext = computed(() => {
 });
 
 watch(
-  () => (selected.value ? itemAt(fit.value, selected.value.kind, selected.value.index)?.type_id : undefined),
+  () =>
+    primarySelected.value
+      ? itemAt(fit.value, primarySelected.value.kind, primarySelected.value.index)?.type_id
+      : undefined,
   async (typeID) => {
     selectedDogma.value = typeID ? await getTypeDogma(typeID) : undefined;
   },
@@ -1067,7 +1261,7 @@ watch(
 );
 
 const onCharge = (typeID: number) => {
-  const slot = selected.value;
+  const slot = primarySelected.value;
   if (!slot || !itemAt(fit.value, slot.kind, slot.index)) {
     flash(i18n.t('fitting.window.pickModuleFirst'));
     return;
@@ -1078,53 +1272,73 @@ const onCharge = (typeID: number) => {
   }
 };
 
-const sameSlot = (item: { slot: { type: string; index?: number } }, kind: RackKind, index: number) =>
-  item.slot.type === kind && item.slot.index === index;
+const slotKeyOf = (slot: { kind: RackKind; index: number }) => `${slot.kind}-${slot.index}`;
 
+const isSlotSelected = (kind: RackKind, index: number): boolean =>
+  selected.value.some((slot) => slot.kind === kind && slot.index === index);
 
-/** 应用槽位状态；隐身逻辑：开隐身会关掉其它装备，隐身期间其它装备不能开启 */
-const applySlotState = (kind: RackKind, index: number, next: State) => {
-  const item = itemAt(fit.value, kind, index);
-  if (!item) {
+const clampState = (item: { type_id: number }, next: State): State => {
+  if (next === 'active' && !caps.value?.activatable.has(item.type_id)) {
+    return 'online';
+  }
+  if (next === 'overload') {
+    if (caps.value?.heatable.has(item.type_id)) {
+      return 'overload';
+    }
+    return caps.value?.activatable.has(item.type_id) ? 'active' : 'online';
+  }
+  return next;
+};
+
+/** 应用状态到一组槽位；隐身逻辑：开隐身会关掉其它装备，隐身期间其它装备不能开启 */
+const applyStateToSlots = (slots: { kind: RackKind; index: number }[], next: State) => {
+  const entries = slots
+    .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
+    .filter((entry): entry is { slot: { kind: RackKind; index: number }; item: NonNullable<typeof entry.item> } =>
+      Boolean(entry.item),
+    );
+  if (entries.length === 0) {
     return;
   }
-  const isCloak = cloakTypes.value.has(item.type_id);
+  const keys = new Set(entries.map((entry) => slotKeyOf(entry.slot)));
   const activating = next === 'active' || next === 'overload';
+  const cloakTarget = entries.some((entry) => cloakTypes.value.has(entry.item.type_id));
   const otherCloakActive = fit.value.items.some(
-    (entry) =>
-      !sameSlot(entry, kind, index) &&
-      (entry.state === 'active' || entry.state === 'overload') &&
-      cloakTypes.value.has(entry.type_id),
+    (item) =>
+      !keys.has(`${item.slot.type}-${'index' in item.slot ? item.slot.index : ''}`) &&
+      (item.state === 'active' || item.state === 'overload') &&
+      cloakTypes.value.has(item.type_id),
   );
-
-  if (!isCloak && activating && otherCloakActive) {
+  if (!cloakTarget && activating && otherCloakActive) {
     flash(i18n.t('fitting.window.cloakActive'));
     return;
   }
-
-  if (isCloak && activating) {
-    // 开隐身：其它正在运行的装备全部转为 online（关闭但不离线）
-    updateFit(
-      (current) => ({
-        ...current,
-        items: current.items.map((entry) => {
-          if (sameSlot(entry, kind, index)) {
-            return { ...entry, state: next };
-          }
-          return entry.state === 'active' || entry.state === 'overload'
-            ? { ...entry, state: 'online' }
-            : entry;
-        }),
-      }),
-      'cloak',
-      { recordHistory: false },
-    );
-    return;
+  const wanted = new Map<string, State>();
+  for (const entry of entries) {
+    wanted.set(slotKeyOf(entry.slot), clampState(entry.item, next));
   }
-
-  updateFit((current) => setState(current, kind, index, next), 'state', {
-    recordHistory: false,
-  });
+  const cloakActivating = cloakTarget && activating;
+  updateFit(
+    (current) => ({
+      ...current,
+      items: current.items.map((item) => {
+        const key = `${item.slot.type}-${'index' in item.slot ? item.slot.index : ''}`;
+        const state = wanted.get(key);
+        if (state) {
+          return { ...item, state };
+        }
+        if (
+          cloakActivating &&
+          (item.state === 'active' || item.state === 'overload')
+        ) {
+          return { ...item, state: 'online' };
+        }
+        return item;
+      }),
+    }),
+    cloakActivating ? 'cloak' : 'state',
+    { recordHistory: false },
+  );
 };
 
 let slotTimer: number | undefined;
@@ -1136,46 +1350,95 @@ const cancelSlotTimer = () => {
   }
 };
 
-const cycleSlotState = (kind: RackKind, index: number) => {
+const nextStateFor = (item: { type_id: number; state: State }, reverse: boolean): State => {
+  const order: State[] = ['offline', 'online', 'active', 'overload'];
+  let index = order.indexOf(item.state);
+  for (let step = 0; step < order.length; step++) {
+    index = (index + (reverse ? -1 : 1) + order.length) % order.length;
+    const candidate = order[index]!;
+    if (candidate === 'active' && !caps.value?.activatable.has(item.type_id)) {
+      continue;
+    }
+    if (candidate === 'overload' && !caps.value?.heatable.has(item.type_id)) {
+      continue;
+    }
+    return candidate;
+  }
+  return item.state;
+};
+
+const cycleState = (kind: RackKind, index: number, reverse: boolean) => {
   const item = itemAt(fit.value, kind, index);
   if (!item) {
     return;
   }
-  let next: State;
-  if (item.state === 'offline') {
-    next = 'online';
-  } else if (item.state === 'overload') {
-    next = 'active';
-  } else if (item.state === 'active') {
-    next = 'online';
-  } else {
-    next = caps.value && caps.value.activatable.has(item.type_id) ? 'active' : 'offline';
-  }
-  applySlotState(kind, index, next);
+  const slots = selected.value.some((slot) => slot.kind === kind && slot.index === index)
+    ? selected.value
+    : [{ kind, index }];
+  applyStateToSlots(slots, nextStateFor(item, reverse));
+};
+
+const cycleSlotState = (kind: RackKind, index: number, reverse: boolean) => {
+  cycleState(kind, index, reverse);
 };
 
 /** 单击：延迟 220ms 执行开关，避免和双击选中冲突 */
 const onSlotActivate = (kind: RackKind, index: number, event: MouseEvent) => {
   const item = itemAt(fit.value, kind, index);
+  const inSelection = isSlotSelected(kind, index);
+
+  if (selected.value.length > 0 && !inSelection) {
+    cancelSlotTimer();
+    selected.value = [...selected.value, { kind, index }];
+    slotFilter.value = kind;
+    return;
+  }
+
   if (!item) {
     return;
   }
   if (event.shiftKey) {
     cancelSlotTimer();
-    applySlotState(kind, index, item.state === 'overload' ? 'active' : 'overload');
+    cycleSlotState(kind, index, true);
     return;
   }
   cancelSlotTimer();
   slotTimer = window.setTimeout(() => {
     slotTimer = undefined;
-    cycleSlotState(kind, index);
+    cycleSlotState(kind, index, false);
   }, 220);
 };
 
-/** 双击：选中槽位并只显示这个槽位能装的装备 */
+const clearSelection = () => {
+  cancelSlotTimer();
+  selected.value = [];
+};
+
+/** 双击：进入选择模式；再次双击已选中项则全选同型装备/槽位 */
 const onSlotInspect = (kind: RackKind, index: number) => {
   cancelSlotTimer();
-  selected.value = { kind, index };
+  const item = itemAt(fit.value, kind, index);
+  const wasSelected = isSlotSelected(kind, index);
+  if (wasSelected) {
+    if (item) {
+      const ids = new Set(
+        fit.value.items
+          .filter((entry) => entry.type_id === item.type_id && 'index' in entry.slot)
+          .map((entry) => ({
+            kind: entry.slot.type as RackKind,
+            index: (entry.slot as { index: number }).index,
+          })),
+      );
+      selected.value = ids.size > 0 ? [...ids] : [{ kind, index }];
+    } else {
+      selected.value = Array.from({ length: counts.value[kind] }, (_, slotIndex) => ({
+        kind,
+        index: slotIndex,
+      })).filter((slot) => !itemAt(fit.value, slot.kind, slot.index));
+    }
+  } else {
+    selected.value = [{ kind, index }];
+  }
   slotFilter.value = kind;
   openBrowser('modules');
   if (mode.value !== 'desktop') {
@@ -1186,6 +1449,24 @@ const onSlotInspect = (kind: RackKind, index: number) => {
 /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
 const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {
   if (payload.kind === 'type') {
+    if (payload.categoryID === 8) {
+      const target = itemAt(fit.value, kind, index);
+      const spec = await chargeSpecOf(payload.typeID);
+      if (!target || !spec) {
+        flash(i18n.t('fitting.window.noCompatibleCharge'));
+        return;
+      }
+      const dogma = await getTypeDogma(target.type_id);
+      const attributes = new Map(
+        (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+      );
+      if (groupsOf(attributes).length === 0 || !chargeFits({ attributes }, spec)) {
+        flash(i18n.t('fitting.window.noCompatibleCharge'));
+        return;
+      }
+      updateFit((current) => setCharge(current, kind, index, payload.typeID), 'load charge');
+      return;
+    }
     if (payload.categoryID === 18) {
       updateFit((current) => addDrone(current, payload.typeID), 'add drone');
       return;
@@ -1209,13 +1490,17 @@ const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayloa
   }
   // 同类型槽位：目标有装备就交换，目标为空就移动（状态和弹药一起走）
   updateFit((current) => swapSlots(current, fromKind, fromIndex, kind, index), 'swap module');
-  selected.value = { kind, index };
+  selected.value = [{ kind, index }];
 };
 
 /** 拖到圆环空白 / 拖离槽位：浏览器装备自动进第一个可用槽，已装装备卸下 */
 const onLooseDrop = async (payload: SlotDropPayload) => {
   if (payload.kind === 'slot') {
     onUnfitDrop(payload);
+    return;
+  }
+  if (payload.categoryID === 8) {
+    await applyChargeToAll(payload.typeID);
     return;
   }
   if (payload.categoryID === 18) {
@@ -1244,7 +1529,7 @@ const onUnfitDrop = (payload: SlotDropPayload) => {
     (current) => clearSlot(current, payload.fromKind!, payload.fromIndex!),
     'unfit module',
   );
-  selected.value = undefined;
+  selected.value = [];
 };
 
 const openMenu = (kind: RackKind, index: number, x: number, y: number) => {
@@ -1259,47 +1544,77 @@ const openMenu = (kind: RackKind, index: number, x: number, y: number) => {
 };
 
 const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
-  selected.value = { kind, index };
-  const item = itemAt(fit.value, kind, index);
-  if (!item) {
+  if (!isSlotSelected(kind, index)) {
+    selected.value = [{ kind, index }];
+  }
+  const selectedEntries = selected.value
+    .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
+    .filter((entry): entry is { slot: { kind: RackKind; index: number }; item: NonNullable<typeof entry.item> } =>
+      Boolean(entry.item),
+    );
+  if (selectedEntries.length === 0) {
     return;
   }
   variants.value = [];
+  similar.value = [];
   menu.kind = kind;
   menu.index = index;
   menu.x = event.clientX;
   menu.y = event.clientY;
   menu.show = false;
 
-  const row = indexByType.value.get(item.type_id);
-  if (row) {
-    const ids = await listTypeIdsByGroup(row[2], false).catch(() => [] as number[]);
-    const currentSlot = row[5];
-    const candidates = ids
-      .filter((id) => id !== item.type_id)
-      .map((id) => indexByType.value.get(id))
-      .filter((entry): entry is FittingIndexRow => Boolean(entry) && entry![1] === 7)
-      .filter((entry) => currentSlot === undefined || entry[5] === currentSlot)
-      .slice(0, 40);
+  const first = selectedEntries[0]!.item;
+  const sameType = selectedEntries.every((entry) => entry.item.type_id === first.type_id);
+  if (sameType) {
+    const row = indexByType.value.get(first.type_id);
+    if (row) {
+      const slotCode = row[5];
+      const family = row[12] ?? row[0];
+      const base = [...indexByType.value.values()].filter(
+        (entry) =>
+          entry[1] === 7 &&
+          entry[0] !== first.type_id &&
+          (slotCode === undefined || entry[5] === slotCode),
+      );
+      const variantsRows = base
+        .filter((entry) => (entry[12] ?? entry[0]) === family && entry[3] !== row[3])
+        .slice(0, 40);
+      const similarRows = base
+        .filter(
+          (entry) =>
+            entry[3] === row[3] &&
+            entry[2] !== row[2] &&
+            (row[4] <= 0 || entry[4] === row[4]),
+        )
+        .slice(0, 40);
 
-    const named = await Promise.all(
-      candidates.map(async (entry) => {
-        const type = await getType(entry[0]).catch(() => undefined);
-        return {
-          typeID: entry[0],
-          name: type ? pickLocale(type.name, lang.value) : String(entry[0]),
-          meta: entry[3] ?? 0,
-        };
-      }),
-    );
-    named.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
-    variants.value = named;
+      const named = async (entries: FittingIndexRow[]) =>
+        Promise.all(
+          entries.map(async (entry) => {
+            const type = await getType(entry[0]).catch(() => undefined);
+            return {
+              typeID: entry[0],
+              name: type ? pickLocale(type.name, lang.value) : String(entry[0]),
+              meta: entry[3] ?? 0,
+            };
+          }),
+        );
+
+      const [variantList, similarList] = await Promise.all([
+        named(variantsRows),
+        named(similarRows),
+      ]);
+      variantList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
+      similarList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
+      variants.value = variantList;
+      similar.value = similarList;
+    }
   }
   menu.show = true;
 };
 
 const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
-  selected.value = { kind, index };
+  selected.value = [{ kind, index }];
   slotFilter.value = kind;
   if (!itemAt(fit.value, kind, index)) {
     openBrowser('modules');
@@ -1308,23 +1623,61 @@ const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
   openMenu(kind, index, event.clientX, event.clientY);
 };
 
+const menuSelectedEntries = computed(() =>
+  selected.value
+    .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
+    .filter((entry): entry is { slot: { kind: RackKind; index: number }; item: NonNullable<typeof entry.item> } =>
+      Boolean(entry.item),
+    ),
+);
+
+const menuSameType = computed(() => {
+  const items = menuSelectedEntries.value;
+  return items.length > 0 && items.every((entry) => entry.item.type_id === items[0]!.item.type_id);
+});
+
+const supportsState = (item: { type_id: number }, state: State): boolean => {
+  if (state === 'offline' || state === 'online') {
+    return true;
+  }
+  if (state === 'active') {
+    return caps.value?.activatable.has(item.type_id) ?? false;
+  }
+  return caps.value?.heatable.has(item.type_id) ?? false;
+};
+
 const menuOptions = computed(() => {
-  const item = itemAt(displayFit.value, menu.kind, menu.index);
+  const items = menuSelectedEntries.value.map((entry) => entry.item);
   const options: {
     label: string;
     key: string;
     disabled?: boolean;
     children?: { label: string; key: string }[];
-  }[] = (['online', 'active', 'overload', 'offline'] as State[]).map((state) => ({
-    label: `${stateLabels.value[state]}${item?.state === state ? ' ✓' : ''}`,
-    key: `state:${state}`,
-  }));
-  options.push({
-    label: i18n.t('fitting.window.removeCharge'),
-    key: 'charge:remove',
-    disabled: !item?.charge,
-  });
-  if (variants.value.length > 0) {
+  }[] = [];
+
+  for (const state of ['online', 'active', 'overload', 'offline'] as State[]) {
+    if (!items.every((item) => supportsState(item, state))) {
+      continue;
+    }
+    const checked = items.every((item) => {
+      if (state === 'online') {
+        return item.state !== 'offline';
+      }
+      if (state === 'active') {
+        return item.state === 'active' || item.state === 'overload';
+      }
+      return item.state === state;
+    });
+    options.push({
+      label: `${stateLabels.value[state]}${checked ? ' ✓' : ''}`,
+      key: `state:${state}`,
+    });
+  }
+
+  if (items.length > 0 && items.every((item) => Boolean(item.charge))) {
+    options.push({ label: i18n.t('fitting.window.removeCharge'), key: 'charge:remove' });
+  }
+  if (menuSameType.value && variants.value.length > 0) {
     options.push({
       label: i18n.t('fitting.window.variants'),
       key: 'variants',
@@ -1334,56 +1687,82 @@ const menuOptions = computed(() => {
       })),
     });
   }
+  if (menuSameType.value && similar.value.length > 0) {
+    options.push({
+      label: i18n.t('fitting.window.similar'),
+      key: 'similar',
+      children: similar.value.map((variant) => ({
+        label: variant.name,
+        key: `variant:${variant.typeID}`,
+      })),
+    });
+  }
   options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
-  if (mode.value === 'mobile') {
+  if (mode.value === 'mobile' && menuSameType.value) {
     options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
   }
   return options;
 });
 
+const applyTypeToSelection = async (typeID: number) => {
+  const entries = menuSelectedEntries.value;
+  if (entries.length === 0) {
+    return;
+  }
+  const dogma = await getTypeDogma(typeID);
+  const attributes = new Map(
+    (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+  );
+  let candidate = fit.value;
+  for (const entry of entries) {
+    candidate = setModule(candidate, entry.slot.kind, entry.slot.index, typeID, entry.item.state);
+    if (entry.item.charge?.type_id) {
+      const chargeType = await getType(entry.item.charge.type_id).catch(() => undefined);
+      const chargeDogma = await getTypeDogma(entry.item.charge.type_id).catch(() => undefined);
+      const size = chargeDogma?.dogmaAttributes.find((entry) => entry.attributeID === 128)?.value;
+      if (chargeType && chargeFits({ attributes }, { groupID: chargeType.groupID, size })) {
+        candidate = setCharge(candidate, entry.slot.kind, entry.slot.index, entry.item.charge.type_id);
+      }
+    }
+  }
+  const blocked = await validateCandidate(candidate);
+  if (blocked) {
+    flash(violationText(blocked));
+    return;
+  }
+  updateFit(() => candidate, 'variant');
+};
+
 const onMenuSelect = async (key: string) => {
   menu.show = false;
-  const { kind, index } = menu;
   if (key.startsWith('state:')) {
-    updateFit((current) => setState(current, kind, index, key.slice(6) as State), 'state', {
-      recordHistory: false,
-    });
+    applyStateToSlots(selected.value, key.slice(6) as State);
   } else if (key === 'charge:remove') {
-    updateFit((current) => setCharge(current, kind, index, undefined));
+    const keys = new Set(selected.value.map(slotKeyOf));
+    updateFit(
+      (current) => ({
+        ...current,
+        items: current.items.map((item) => {
+          const key = `${item.slot.type}-${'index' in item.slot ? item.slot.index : ''}`;
+          return keys.has(key) ? { ...item, charge: undefined } : item;
+        }),
+      }),
+      'remove charge',
+    );
   } else if (key === 'charge:pick') {
     openBrowser('charges');
   } else if (key === 'unfit') {
-    updateFit((current) => clearSlot(current, kind, index));
-  } else if (key.startsWith('variant:')) {
-    const current = itemAt(fit.value, kind, index);
-    if (!current) {
-      return;
-    }
-    const variantID = Number(key.slice('variant:'.length));
-    const variantDogma = await getTypeDogma(variantID);
-    const attributes = new Map(
-      (variantDogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+    updateFit(
+      (current) =>
+        selected.value.reduce(
+          (next, slot) => clearSlot(next, slot.kind, slot.index),
+          current,
+        ),
+      'unfit module',
     );
-    let candidate = setModule(fit.value, kind, index, variantID, current.state);
-
-    if (current.charge?.type_id) {
-      const chargeType = await getType(current.charge.type_id).catch(() => undefined);
-      const chargeDogma = await getTypeDogma(current.charge.type_id).catch(() => undefined);
-      const size = chargeDogma?.dogmaAttributes.find((entry) => entry.attributeID === 128)?.value;
-      if (
-        chargeType &&
-        chargeFits({ attributes }, { groupID: chargeType.groupID, size })
-      ) {
-        candidate = setCharge(candidate, kind, index, current.charge.type_id);
-      }
-    }
-
-    const blocked = await validateCandidate(candidate);
-    if (blocked) {
-      flash(violationText(blocked));
-      return;
-    }
-    updateFit(() => candidate, 'variant');
+    selected.value = [];
+  } else if (key.startsWith('variant:')) {
+    await applyTypeToSelection(Number(key.slice('variant:'.length)));
   }
 };
 
@@ -1395,9 +1774,19 @@ const violationText = (violation: Violation): string => {
 };
 
 /* ---------- 保存 / 载入 / 导出 / 导入 ---------- */
-const savedFits = computed(() => fittingStore.sorted.map((entry) => ({ id: entry.id, name: entry.name })));
+const savedFits = computed(() =>
+  fittingStore.sorted.map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    shipTypeID: entry.fit?.ship?.type_id,
+  })),
+);
 
 const saveFit = () => {
+  if (!hasShip.value) {
+    flash(i18n.t('fitting.window.emptyShipTitle'));
+    return;
+  }
   const record = fittingStore.save(fitName.value, fit.value);
   activeId.value = record.id;
   flash(i18n.t('fitting.window.saved'));
@@ -1412,7 +1801,7 @@ const loadSaved = (id: string) => {
   history.reset(loaded, 'saved');
   activeId.value = id;
   fitName.value = fittingStore.saved.find((entry) => entry.id === id)?.name ?? fitName.value;
-  selected.value = undefined;
+  selected.value = [];
   persist();
   void recalculate();
   if (mode.value !== 'desktop') {
@@ -1487,7 +1876,7 @@ const applyImported = (imported: EsfFit, name?: string) => {
     fitName.value = name;
   }
   activeId.value = undefined;
-  selected.value = undefined;
+  selected.value = [];
   slotFilter.value = undefined;
   persist();
   void recalculate();
@@ -1564,6 +1953,11 @@ const importEsiFitting = async (fitting: EsiFittingSummary) => {
 watch(
   () => fit.value.ship.type_id,
   async (typeID) => {
+    if (typeID <= 0) {
+      shipDogma.value = undefined;
+      shipCapacity.value = 0;
+      return;
+    }
     shipDogma.value = await getTypeDogma(typeID);
     const shipType = await getType(typeID);
     shipCapacity.value = shipType?.capacity ?? 0;
@@ -1958,6 +2352,64 @@ onBeforeUnmount(() => {
 .fw-ship-name {
   color: var(--muted);
   font-size: var(--t-md);
+  cursor: help;
+}
+
+.fw-ship-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 380px;
+  font-size: var(--t-sm);
+  color: var(--text-soft);
+}
+
+.fw-ship-info b {
+  color: var(--text);
+  font-size: var(--t-md);
+}
+
+.fw-ship-info p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.fw-ship-info h4 {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fw-ship-bonus {
+  display: flex;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.fw-ship-bonus-title {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.fw-empty-ship {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 360px;
+  margin: 0 auto;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  background: var(--panel-inset);
+}
+
+.fw-empty-ship b {
+  color: var(--text);
+  font-size: var(--t-lg);
+  font-weight: 500;
 }
 
 .fw-violations {
@@ -1995,9 +2447,12 @@ onBeforeUnmount(() => {
 }
 
 .fw-bays {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
   margin-right: auto;
   color: var(--text-soft);
   font-size: var(--t-md);
@@ -2007,6 +2462,53 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: var(--s3);
+  padding: 1px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fw-bay:hover {
+  color: var(--accent);
+}
+
+.fw-bay-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: min(380px, calc(100vw - 24px));
+  max-height: 62vh;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.fw-bay-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  font-size: var(--t-md);
+}
+
+.fw-bay-popover-close {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.fw-bay-popover-close:hover {
+  color: var(--danger);
 }
 
 .fw-bay-icon {

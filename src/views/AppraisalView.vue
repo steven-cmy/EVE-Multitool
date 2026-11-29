@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref, watch } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
@@ -86,6 +86,7 @@ import {
 } from '@/api/market';
 import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
+import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -293,6 +294,15 @@ const estimate = async () => {
 const onModeChange = () => {
   void refreshPrices();
 };
+
+onMounted(() => {
+  const pending = takePendingAppraisal();
+  if (pending.length === 0) {
+    return;
+  }
+  text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
+  void estimate();
+});
 
 watch(
   () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],

@@ -26,6 +26,13 @@
       />
     </label>
 
+    <div v-if="tab === 'hulls'" class="browser-toggles">
+      <label :class="{ 'is-disabled': savedShipIDs.size === 0 }">
+        <input v-model="fittedShipsOnly" type="checkbox" :disabled="savedShipIDs.size === 0" />
+        {{ i18n.t('fitting.browser.fittedShipsOnly') }}
+      </label>
+    </div>
+
     <div v-if="loadError" class="browser-note is-error">{{ loadError }}</div>
 
     <div v-if="tab === 'modules'" class="browser-toggles">
@@ -140,7 +147,7 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
 
 const props = defineProps<{
-  savedFits: { id: string; name: string }[];
+  savedFits: { id: string; name: string; shipTypeID?: number }[];
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
   /** 外部要求切换标签（例如选中了装备后切到弹药） */
@@ -175,7 +182,16 @@ const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
   charges: [8],
 };
 
-const tab = ref<BrowserTab>('modules');
+const tab = ref<BrowserTab>('hulls');
+const fittedShipsOnly = ref(false);
+const savedShipIDs = computed(
+  () =>
+    new Set(
+      props.savedFits
+        .map((fit) => fit.shipTypeID)
+        .filter((id): id is number => typeof id === 'number' && id > 0),
+    ),
+);
 const query = ref('');
 const loading = ref(true);
 const loadError = ref<string>();
@@ -223,6 +239,13 @@ const typesByGroup = computed(() => {
       continue;
     }
     if (!shipAllowed(row, props.ship, rackFromCode(row[5]))) {
+      continue;
+    }
+    if (
+      tab.value === 'hulls' &&
+      fittedShipsOnly.value &&
+      !savedShipIDs.value.has(row[0])
+    ) {
       continue;
     }
     const list = map.get(row[4]) ?? [];
@@ -461,6 +484,9 @@ watch(
           (tab.value !== 'charges' || chargeAllowed(id)) &&
           (tab.value === 'charges' ||
             shipAllowed(row, props.ship, rackFromCode(row[5]))) &&
+          (!fittedShipsOnly.value ||
+            tab.value !== 'hulls' ||
+            savedShipIDs.value.has(id)) &&
           passesResource(id)
         );
       });

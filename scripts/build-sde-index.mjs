@@ -78,6 +78,8 @@ const groupTypes = {};
 const searchTypes = [];
 /** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
 const fittingTypes = [];
+/** typeID → variationParentTypeID（SDE types 记录自带） */
+const variationParent = new Map();
 let typeCount = 0;
 let publishedCount = 0;
 let badLines = 0;
@@ -105,6 +107,9 @@ for await (const line of reader) {
   if (typeof record.typeID !== 'number' || typeof record.groupID !== 'number') {
     badLines++;
     continue;
+  }
+  if (typeof record.variationParentTypeID === 'number' && record.variationParentTypeID > 0) {
+    variationParent.set(record.typeID, record.variationParentTypeID);
   }
   const key = String(record.groupID);
   const entry = (groupTypes[key] ??= { published: [], unpublished: [] });
@@ -192,9 +197,23 @@ for await (const line of readline.createInterface({
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
 
+const familyRoot = (typeID) => {
+  let current = typeID;
+  const seen = new Set();
+  while (variationParent.has(current) && !seen.has(current)) {
+    seen.add(current);
+    current = variationParent.get(current);
+  }
+  return current;
+};
+
 for (let i = 0; i < fittingTypes.length; i++) {
   const row = fittingTypes[i];
-  fittingTypes[i] = [...row, ...(typeStats.get(row[0]) ?? [0, 0, 0, 0])];
+  fittingTypes[i] = [
+    ...row,
+    ...(typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0]),
+    familyRoot(row[0]),
+  ];
 }
 
 const generatedAt = new Date().toISOString();

@@ -12,6 +12,7 @@
  * 所有位置都由下面的常量和行布局算法计算，不是逐元素硬编码。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeRender from '@/components/Type/TypeRender.vue';
@@ -85,6 +86,7 @@ const emit = defineEmits<{
   'update:te': [value: number];
   'select-outcome': [index: number];
   'select-activity': [activity: IndustryActivity];
+  appraise: [items: { typeID?: number; name: string; quantity: number }[]];
 }>();
 const i18n = useI18n();
 
@@ -366,11 +368,40 @@ const tipStyle = computed(() => {
 });
 
 const showTip = (key: string, x: number, y: number) => {
+  cancelTipHide();
   hovered.value = { key, x, y };
 };
-const hideTip = () => {
-  hovered.value = undefined;
+let tipHideTimer: number | undefined;
+const cancelTipHide = () => {
+  if (tipHideTimer !== undefined) {
+    window.clearTimeout(tipHideTimer);
+    tipHideTimer = undefined;
+  }
 };
+
+const hideTipLater = () => {
+  cancelTipHide();
+  tipHideTimer = window.setTimeout(() => {
+    tipHideTimer = undefined;
+    hovered.value = undefined;
+  }, 180);
+};
+
+const tipItems = computed(() => {
+  const grouped = new Map<string, { typeID?: number; name: string; quantity: number }>();
+  for (const group of tip.value?.groups ?? []) {
+    for (const item of group.items) {
+      const key = `${item.typeID}:${item.name}`;
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.quantity += item.need;
+      } else {
+        grouped.set(key, { typeID: item.typeID || undefined, name: item.name, quantity: item.need });
+      }
+    }
+  }
+  return [...grouped.values()];
+});
 
 const fmtNumber = (value: number, digits = 2) =>
   value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -491,7 +522,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             :key="placed.row.key"
             class="isc-node"
             @mouseenter="showTip(placed.row.key, placed.nodeX, placed.nodeY)"
-            @mouseleave="hideTip"
+            @mouseleave="hideTipLater"
           >
             <circle class="isc-node-hit" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R + 4" />
             <circle class="isc-node-bg" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R - 3" />
@@ -504,7 +535,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <g
             class="isc-node is-marker"
             @mouseenter="showTip('all', CX - MARKER_R, CY)"
-            @mouseleave="hideTip"
+            @mouseleave="hideTipLater"
           >
             <circle class="isc-node-hit" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R + 4" />
             <circle class="isc-node-bg" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R - 3" />
@@ -522,7 +553,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           class="isc-center-icon"
           :style="{ left: `${CX}px`, top: `${CY}px` }"
           @mouseenter="showTip('product', CX, CY - 40)"
-          @mouseleave="hideTip"
+          @mouseleave="hideTipLater"
         >
           <i class="isc-corner is-tl" /><i class="isc-corner is-tr" /><i class="isc-corner is-bl" /><i class="isc-corner is-br" />
           <img v-if="blueprintIcon" :src="blueprintIcon" alt="" />
@@ -552,7 +583,14 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </div>
 
         <!-- 悬停提示框 -->
-        <div v-if="tip && tip.groups.length > 0" class="isc-tip" :class="{ 'is-below': tipStyle['--caret-below'] === '1' }" :style="tipStyle">
+        <div
+          v-if="tip && tip.groups.length > 0"
+          class="isc-tip"
+          :class="{ 'is-below': tipStyle['--caret-below'] === '1' }"
+          :style="tipStyle"
+          @mouseenter="cancelTipHide"
+          @mouseleave="hideTipLater"
+        >
           <template v-for="group in tip.groups" :key="group.label">
             <div class="isc-tip-head">
               <svg v-if="group.icon === 'datacores'" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" /></svg>
@@ -574,6 +612,11 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <div class="isc-tip-total">
             <span>{{ i18n.t('industry.tip.volume') }}</span>
             <b class="num">{{ fmtVolume(tip.volume) }} m³</b>
+          </div>
+          <div class="isc-tip-actions">
+            <button type="button" class="isc-tip-appraise" @click="emit('appraise', tipItems)">
+              {{ i18n.t('industry.tip.appraise') }}
+            </button>
           </div>
         </div>
 
@@ -604,11 +647,22 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <div class="isc-outcome-grid" />
           <div class="isc-outcome-head">{{ i18n.t('industry.outcome') }}</div>
           <div class="isc-outcome-name">
-            {{ activity === 'manufacturing' ? product.name || '—' : outcomeTitle }}
+            <RouterLink
+              v-if="product.typeID || selectedOutcome?.typeID"
+              :to="{
+                name: 'types-showinfo',
+                params: { typeid: product.typeID || selectedOutcome?.typeID },
+              }"
+            >
+              {{ activity === 'manufacturing' ? product.name || '—' : outcomeTitle }}
+            </RouterLink>
+            <template v-else>
+              {{ activity === 'manufacturing' ? product.name || '—' : outcomeTitle }}
+            </template>
           </div>
 
           <template v-if="activity === 'manufacturing'">
-            <div v-if="!product.isShip" class="isc-outcome-box" @mouseenter="showTip('product', PANEL_X + 204, 123 + 86)" @mouseleave="hideTip">
+            <div v-if="!product.isShip" class="isc-outcome-box" @mouseenter="showTip('product', PANEL_X + 204, 123 + 86)" @mouseleave="hideTipLater">
               <TypeImage v-if="product.typeID" :typeid="product.typeID" />
             </div>
             <div class="isc-outcome-qty num">x {{ product.quantity.toLocaleString('en-US') }}</div>
@@ -687,10 +741,10 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   --accent-ring: #f59300;
   --accent-dim: #3a2300;
   --blue: #3c8fe0;
-  background: #111013;
-  border: 1px solid #1d1b20;
+  background: var(--panel-inset);
+  border: 1px solid var(--line);
   font-family: 'Eve Sans Neue', var(--font-ui);
-  color: #d7d6da;
+  color: var(--text);
 }
 
 .isc.is-science {
@@ -708,8 +762,8 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   left: 0;
   top: 0;
   transform-origin: top left;
-  background-color: #171619;
-  background-image: radial-gradient(circle, #26242a 1px, transparent 1.4px);
+  background-color: var(--panel-sub);
+  background-image: radial-gradient(circle, var(--line-soft) 1px, transparent 1.4px);
   background-size: 22px 22px;
 }
 
@@ -1061,11 +1115,11 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   min-width: 380px;
   max-width: 580px;
   padding: 8px 12px 10px;
-  color: #dcdcdf;
-  background: #010101;
-  border: 1px solid #302927;
+  color: var(--text);
+  background: var(--panel-sub);
+  border: 1px solid var(--line);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .isc-tip::after {
@@ -1075,9 +1129,9 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   bottom: -7px;
   width: 12px;
   height: 12px;
-  background: #010101;
-  border-right: 1px solid #302927;
-  border-bottom: 1px solid #302927;
+  background: var(--panel-sub);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   transform: rotate(45deg);
 }
 
@@ -1140,6 +1194,28 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 .isc-tip-total b {
   font-weight: 400;
   color: #efeff1;
+}
+
+.isc-tip-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.isc-tip-appraise {
+  padding: 4px 14px;
+  border: 1px solid var(--accent-ring);
+  background: rgba(255, 153, 0, 0.12);
+  color: var(--accent-ring);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+
+.isc-tip-appraise:hover {
+  background: rgba(255, 153, 0, 0.22);
 }
 
 /* 右侧面板 */
@@ -1307,6 +1383,16 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   z-index: 1;
   font-size: 19px;
   color: #efeff1;
+}
+
+.isc-outcome-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.isc-outcome-name a:hover {
+  color: var(--accent-ring);
+  text-decoration: underline;
 }
 
 .isc-outcome-prob {
