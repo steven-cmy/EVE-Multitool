@@ -1,11 +1,10 @@
 <template>
-  <div class="eve-window industry-window">
-    <header class="eve-titlebar">
-      <span class="eve-mark">▤</span>
-      <h1>{{ i18n.t('industry.title') }}</h1>
-      <span class="eve-tab is-muted">{{ i18n.t('industry.kicker') }}</span>
-      <span class="eve-spacer"></span>
-      <RouterLink class="eve-title-link" to="/">EVE Multitool</RouterLink>
+  <section class="panel industry-page">
+    <header class="industry-page-head">
+      <div class="industry-page-title">
+        <span class="industry-kicker">{{ i18n.t('industry.kicker') }}</span>
+        <h1>{{ i18n.t('industry.title') }}</h1>
+      </div>
     </header>
 
     <div class="industry-eve-body">
@@ -283,7 +282,7 @@
 
 </section>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -1184,6 +1183,50 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.industry-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.industry-page-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s4);
+  padding: var(--s5) var(--s6) var(--s3);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.industry-page-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.industry-kicker {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.industry-page-title h1 {
+  margin: 0;
+  font-size: var(--t-xl);
+  letter-spacing: 0.04em;
+}
+
+.industry-page .industry-eve-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: visible;
+  padding: var(--s4) var(--s6) var(--s6);
+}
+
+.industry-page .industry-tabs {
+  flex-wrap: wrap;
+}
+
 .spacer {
   flex: 1;
 }

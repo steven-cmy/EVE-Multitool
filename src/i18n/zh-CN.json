@@ -503,6 +503,23 @@
       "imported": "已导入 {format} 装配",
       "notHeatable": "这个装备不能过热",
       "variants": "变种",
+      "dock": {
+        "implants": "脑插",
+        "boosters": "增效剂",
+        "fighters": "舰载机仓",
+        "cargo": "货柜",
+        "drones": "无人机",
+        "activeShort": "启用",
+        "remove": "移除",
+        "empty": "空",
+        "addImplant": "添加脑插…",
+        "addBooster": "添加增效剂…",
+        "addFighter": "添加舰载机…",
+        "addCargo": "放入货柜…",
+        "addDrone": "添加无人机…",
+        "fullImplants": "脑插槽已满",
+        "fullBoosters": "增效剂槽已满"
+      },
       "cloakActive": "隐身装置已开启，先关掉它才能开其它装备"
     },
     "browser": {

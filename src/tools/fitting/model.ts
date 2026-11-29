@@ -138,7 +138,7 @@ export function setCharge(
 
 /** 换舰船：保留 implant / booster / cargo / drone，丢弃按槽位装的装备 */
 export function setShip(fit: Fit, shipTypeID: number): Fit {
-  const keep = new Set(['implant', 'booster', 'cargo', 'drone_bay']);
+  const keep = new Set(['implant', 'booster', 'cargo', 'drone_bay', 'fighter_bay']);
   return {
     ...fit,
     ship: { ...fit.ship, type_id: shipTypeID },
@@ -180,6 +180,206 @@ export function removeDrone(fit: Fit, typeID: number): Fit {
     fit,
     fit.items.filter((item) => !(item.slot.type === 'drone_bay' && item.type_id === typeID)),
   );
+}
+
+/** 修改无人机库存数量（0 表示移除） */
+export function setDroneQuantity(fit: Fit, typeID: number, quantity: number): Fit {
+  const next = Math.max(0, Math.round(quantity));
+  if (next <= 0) {
+    return removeDrone(fit, typeID);
+  }
+  return withItems(
+    fit,
+    fit.items.map((item) => {
+      if (item.slot.type === 'drone_bay' && item.type_id === typeID) {
+        return { ...item, quantity: next };
+      }
+      return item;
+    }),
+  );
+}
+
+/** 货柜里的物品，同类型合并 */
+export function cargoStacks(fit: Fit): { typeID: number; quantity: number }[] {
+  const stacks = new Map<number, number>();
+  for (const item of fit.items) {
+    if (item.slot.type === 'cargo') {
+      stacks.set(item.type_id, (stacks.get(item.type_id) ?? 0) + (item.quantity ?? 1));
+    }
+  }
+  return [...stacks].map(([typeID, quantity]) => ({ typeID, quantity }));
+}
+
+/** 把物品放进货柜（同类型合并），用于卸下脑插/增效剂 */
+export function moveItemToCargo(fit: Fit, typeID: number, quantity = 1): Fit {
+  const existing = fit.items.find(
+    (item) => item.slot.type === 'cargo' && item.type_id === typeID,
+  );
+  if (existing) {
+    return withItems(
+      fit,
+      fit.items.map((item) =>
+        item === existing ? { ...item, quantity: (item.quantity ?? 1) + quantity } : item,
+      ),
+    );
+  }
+  return withItems(fit, [
+    ...fit.items,
+    { type_id: typeID, slot: { type: 'cargo' }, quantity, state: 'offline' },
+  ]);
+}
+
+export function addCargo(fit: Fit, typeID: number, quantity = 1): Fit {
+  return moveItemToCargo(fit, typeID, Math.max(1, Math.round(quantity)));
+}
+
+export function setCargoQuantity(fit: Fit, typeID: number, quantity: number): Fit {
+  const next = Math.max(0, Math.round(quantity));
+  if (next <= 0) {
+    return withItems(
+      fit,
+      fit.items.filter((item) => !(item.slot.type === 'cargo' && item.type_id === typeID)),
+    );
+  }
+  const items = fit.items.filter(
+    (item) => !(item.slot.type === 'cargo' && item.type_id === typeID),
+  );
+  items.push({ type_id: typeID, slot: { type: 'cargo' }, quantity: next, state: 'offline' });
+  return withItems(fit, items);
+}
+
+export function removeCargo(fit: Fit, typeID: number): Fit {
+  return withItems(
+    fit,
+    fit.items.filter((item) => !(item.slot.type === 'cargo' && item.type_id === typeID)),
+  );
+}
+
+/** 舰载机仓，同类型合并 */
+export function fighterStacks(fit: Fit): { typeID: number; quantity: number }[] {
+  const stacks = new Map<number, number>();
+  for (const item of fit.items) {
+    if (item.slot.type === 'fighter_bay') {
+      stacks.set(item.type_id, (stacks.get(item.type_id) ?? 0) + (item.quantity ?? 1));
+    }
+  }
+  return [...stacks].map(([typeID, quantity]) => ({ typeID, quantity }));
+}
+
+export function addFighter(fit: Fit, typeID: number, quantity = 1): Fit {
+  const existing = fit.items.find(
+    (item) => item.slot.type === 'fighter_bay' && item.type_id === typeID,
+  );
+  if (existing) {
+    return withItems(
+      fit,
+      fit.items.map((item) =>
+        item === existing ? { ...item, quantity: (item.quantity ?? 1) + quantity } : item,
+      ),
+    );
+  }
+  return withItems(fit, [
+    ...fit.items,
+    { type_id: typeID, slot: { type: 'fighter_bay' }, quantity, state: 'offline' },
+  ]);
+}
+
+export function setFighterQuantity(fit: Fit, typeID: number, quantity: number): Fit {
+  const next = Math.max(0, Math.round(quantity));
+  if (next <= 0) {
+    return withItems(
+      fit,
+      fit.items.filter((item) => !(item.slot.type === 'fighter_bay' && item.type_id === typeID)),
+    );
+  }
+  const items = fit.items.filter(
+    (item) => !(item.slot.type === 'fighter_bay' && item.type_id === typeID),
+  );
+  items.push({ type_id: typeID, slot: { type: 'fighter_bay' }, quantity: next, state: 'offline' });
+  return withItems(fit, items);
+}
+
+export function removeFighter(fit: Fit, typeID: number): Fit {
+  return withItems(
+    fit,
+    fit.items.filter((item) => !(item.slot.type === 'fighter_bay' && item.type_id === typeID)),
+  );
+}
+
+/** 脑插槽（引擎 index 1–10），每槽只有一个 */
+export function implantItems(fit: Fit): FitItem[] {
+  return fit.items
+    .filter((item) => item.slot.type === 'implant')
+    .sort((a, b) => ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0));
+}
+
+export function setImplant(fit: Fit, index: number, typeID: number): Fit {
+  let next = fit;
+  const existing = fit.items.find(
+    (item) => item.slot.type === 'implant' && 'index' in item.slot && item.slot.index === index,
+  );
+  if (existing && existing.type_id !== typeID) {
+    next = moveItemToCargo(next, existing.type_id, 1);
+  }
+  const items = next.items.filter(
+    (item) => !(item.slot.type === 'implant' && 'index' in item.slot && item.slot.index === index),
+  );
+  items.push({ type_id: typeID, slot: { type: 'implant', index }, state: 'online' });
+  return withItems(next, items);
+}
+
+export function clearImplantToCargo(fit: Fit, index: number): Fit {
+  const item = fit.items.find(
+    (entry) => entry.slot.type === 'implant' && 'index' in entry.slot && entry.slot.index === index,
+  );
+  if (!item) {
+    return fit;
+  }
+  const removed = withItems(
+    fit,
+    fit.items.filter(
+      (entry) => !(entry.slot.type === 'implant' && 'index' in entry.slot && entry.slot.index === index),
+    ),
+  );
+  return moveItemToCargo(removed, item.type_id, 1);
+}
+
+/** 增效剂槽（引擎 index 1–3），每槽只有一个；默认生效（active） */
+export function boosterItems(fit: Fit): FitItem[] {
+  return fit.items
+    .filter((item) => item.slot.type === 'booster')
+    .sort((a, b) => ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0));
+}
+
+export function setBooster(fit: Fit, index: number, typeID: number): Fit {
+  let next = fit;
+  const existing = fit.items.find(
+    (item) => item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === index,
+  );
+  if (existing && existing.type_id !== typeID) {
+    next = moveItemToCargo(next, existing.type_id, 1);
+  }
+  const items = next.items.filter(
+    (item) => !(item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === index),
+  );
+  items.push({ type_id: typeID, slot: { type: 'booster', index }, state: 'active' });
+  return withItems(next, items);
+}
+
+export function clearBoosterToCargo(fit: Fit, index: number): Fit {
+  const item = fit.items.find(
+    (entry) => entry.slot.type === 'booster' && 'index' in entry.slot && entry.slot.index === index,
+  );
+  if (!item) {
+    return fit;
+  }
+  const removed = withItems(
+    fit,
+    fit.items.filter(
+      (entry) => !(entry.slot.type === 'booster' && 'index' in entry.slot && entry.slot.index === index),
+    ),
+  );
+  return moveItemToCargo(removed, item.type_id, 1);
 }
 
 /** 校验：弹药能否装进某个装备（chargeGroup1..5 = 604..608，chargeSize = 128） */
@@ -240,6 +440,11 @@ export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => str
   const drones = droneStacks(fit);
   if (drones.length > 0) {
     lines.push('', ...drones.map((drone) => `${nameOf(drone.typeID)} x${drone.quantity}`));
+  }
+
+  const fighters = fighterStacks(fit);
+  if (fighters.length > 0) {
+    lines.push('', ...fighters.map((fighter) => `${nameOf(fighter.typeID)} x${fighter.quantity}`));
   }
 
   const implants = fit.items

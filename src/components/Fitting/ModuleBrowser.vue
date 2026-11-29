@@ -132,6 +132,7 @@ import {
   type SdeSearchRow,
 } from '@/api/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
+import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -152,6 +153,8 @@ const props = defineProps<{
     power: { used: number; total: number };
     calibration: { used: number; total: number };
   };
+  /** 当前舰船（用于隐藏装不上这艘船的装备） */
+  ship?: ShipInfo;
 }>();
 
 const emit = defineEmits<{
@@ -217,6 +220,9 @@ const typesByGroup = computed(() => {
   const categories = new Set(TAB_CATEGORIES[tab.value]);
   for (const row of indexRows) {
     if (!categories.has(row[1]) || row[4] <= 0) {
+      continue;
+    }
+    if (!shipAllowed(row, props.ship, rackFromCode(row[5]))) {
       continue;
     }
     const list = map.get(row[4]) ?? [];
@@ -398,6 +404,7 @@ const slotModuleIDs = computed(() => {
       (row) =>
         (row[1] === 7 || row[1] === 32) &&
         rackFromCode(row[5]) === kind &&
+        shipAllowed(row, props.ship, kind) &&
         passesResource(row[0]),
     )
     .map((row) => row[0])
@@ -452,6 +459,8 @@ watch(
           row !== undefined &&
           categories.has(row[1]) &&
           (tab.value !== 'charges' || chargeAllowed(id)) &&
+          (tab.value === 'charges' ||
+            shipAllowed(row, props.ship, rackFromCode(row[5]))) &&
           passesResource(id)
         );
       });
