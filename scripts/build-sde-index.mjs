@@ -192,6 +192,7 @@ for await (const line of readline.createInterface({
     .filter((value) => typeof value === 'number' && value > 0);
   const rigSize = attributes.get(1547) ?? 0;
   const boosterSlot = attributes.get(1087) ?? 0;
+  const droneBandwidth = attributes.get(1271) ?? 0;
   typeStats.set(record.typeID, [
     slot,
     attributes.get(50) ?? 0,
@@ -201,6 +202,7 @@ for await (const line of readline.createInterface({
     shipGroups.length > 0 ? shipGroups : 0,
     rigSize,
     boosterSlot,
+    droneBandwidth,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
@@ -217,12 +219,13 @@ const familyRoot = (typeID) => {
 
 for (let i = 0; i < fittingTypes.length; i++) {
   const row = fittingTypes[i];
-  const stats = typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0, 0];
+  const stats = typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0, 0, 0];
   fittingTypes[i] = [
     ...row,
     ...stats.slice(0, 7),
     familyRoot(row[0]),
     stats[7] ?? 0,
+    stats[8] ?? 0,
   ];
 }
 

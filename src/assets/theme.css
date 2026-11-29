@@ -35,6 +35,10 @@
 
   /* 语义色 */
   --accent: #55b7d4;
+  --state-active: #78c021;
+  --state-overload: #e0352b;
+  --state-offline: #5f7684;
+  --state-empty: #5f7684;
   --accent-dim: #2d7187;
   --accent-soft: rgba(85, 183, 212, 0.12);
   --accent-glow: rgba(85, 183, 212, 0.14);

@@ -29,13 +29,16 @@
             <n-input-number
               :value="row.active"
               :min="0"
-              :max="row.quantity ?? row.active"
+              :max="row.maxActive ?? row.quantity ?? row.active"
               size="tiny"
               class="dock-qty"
               @update:value="(value: number | null) => row.onActive?.(value ?? 0)"
             />
           </template>
 
+          <span v-if="row.enabled !== undefined" class="dock-effect-label">
+            {{ i18n.t('fitting.conditions.sideEffects') }}
+          </span>
           <n-switch
             v-if="row.enabled !== undefined"
             size="tiny"
@@ -102,6 +105,8 @@ const props = defineProps<{
   capacities: { cargo: number; drone: number; fighter: number };
   droneActive: (typeID: number) => number;
   fighterActive: (typeID: number) => number;
+  droneMaxActive: (typeID: number) => number;
+  fighterMaxActive: (typeID: number) => number;
   boosterEffectsEnabled: (typeID: number) => boolean;
   only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
 }>();
@@ -164,6 +169,7 @@ interface DockRow {
   typeID: number;
   quantity?: number;
   active?: number;
+  maxActive?: number;
   slotLabel?: string;
   onQuantity?: (value: number) => void;
   onActive?: (value: number) => void;
@@ -218,6 +224,7 @@ const droneRows = computed<DockRow[]>(() =>
     typeID: stack.typeID,
     quantity: stack.quantity,
     active: Math.min(stack.quantity, props.droneActive(stack.typeID)),
+    maxActive: props.droneMaxActive(stack.typeID),
     onQuantity: (value) =>
       emit('action', { type: 'setDrone', typeID: stack.typeID, quantity: value }),
     onActive: (value) =>
@@ -232,6 +239,7 @@ const fighterRows = computed<DockRow[]>(() =>
     typeID: stack.typeID,
     quantity: stack.quantity,
     active: Math.min(stack.quantity, props.fighterActive(stack.typeID)),
+    maxActive: props.fighterMaxActive(stack.typeID),
     onQuantity: (value) =>
       emit('action', { type: 'setFighter', typeID: stack.typeID, quantity: value }),
     onActive: (value) =>
@@ -400,6 +408,11 @@ const sections = computed(() => ([
 }
 
 .dock-active-label {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.dock-effect-label {
   color: var(--muted);
   font-size: var(--t-xs);
 }

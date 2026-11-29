@@ -51,6 +51,14 @@ export interface SdeTypeDogma {
   dogmaEffects: { effectID: number; isDefault: boolean }[];
 }
 
+export interface SdeDogmaEffect {
+  effectID: number;
+  name?: string;
+  effectCategoryID?: number;
+  isOffensive?: boolean;
+  published?: boolean;
+}
+
 export interface SdeDogmaAttribute {
   attributeID: number;
   name: string;
@@ -203,6 +211,7 @@ export interface SdeTableMap {
   marketGroups: SdeMarketGroup;
   typeDogma: SdeTypeDogma;
   dogmaAttributes: SdeDogmaAttribute;
+  dogmaEffects: SdeDogmaEffect;
   dogmaAttributeCategories: SdeDogmaAttributeCategory;
   dogmaUnits: SdeDogmaUnit;
   mapRegions: SdeRegion;

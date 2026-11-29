@@ -161,15 +161,15 @@ const racks = computed(() =>
 }
 
 .fit-list-row.is-active {
-  color: #8bd59a;
+  color: var(--state-active);
 }
 
 .fit-list-row.is-overload {
-  color: #e4b36b;
+  color: var(--state-overload);
 }
 
 .fit-list-row.is-offline {
-  color: var(--dim);
+  color: var(--state-offline);
 }
 
 .fit-list-slot {

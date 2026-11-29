@@ -20,14 +20,14 @@ const hecate = { high: 6, medium: 4, low: 4, rig: 3, mode: 3 };
 describe('ringGeometry', () => {
   it('装备格和弹药小格（扇环）完整落在环带内', () => {
     const shape = tileShape();
-    expect(shape.ammoOuter).toBeLessThanOrEqual(RING.TRACK_OUTER + 1e-9);
+    expect(shape.ammoOuter).toBeLessThanOrEqual(RING.SLOT_BAND_OUTER + 1e-9);
     expect(shape.ammoInner - shape.outer).toBeCloseTo(RING.AMMO_GAP, 9);
     expect(shape.outer - shape.inner).toBeCloseTo(RING.TILE_H, 9);
     // 扇环离圆心最近的是内弧
     expect(shape.inner).toBeGreaterThan(bandInner());
     // 八角框和模式按钮
     expect(frameRadius() - RING.FRAME / 2).toBeGreaterThan(bandInner());
-    expect(Math.hypot(frameRadius() + RING.FRAME / 2, RING.FRAME / 2)).toBeLessThan(RING.TRACK_OUTER + 0.02);
+    expect(Math.hypot(frameRadius() + RING.FRAME / 2, RING.FRAME / 2)).toBeLessThan(RING.SLOT_BAND_OUTER + 0.02);
   });
 
   it('格子是扇环、紧密排列：相邻格只隔一条窄缝', () => {

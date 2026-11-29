@@ -199,7 +199,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
       self.postMessage({
         type: 'result',
         id: data.id,
-        stats: readStats(calculation),
+        stats: readStats(calculation, environment.damage_profile),
         violations: calculation.violations ?? [],
       } satisfies EngineResponse);
     } catch (error) {
