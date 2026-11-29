@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import type { Fit } from '@eveshipfit/dogma-engine';
+import {
+  addDrone,
+  chargeFits,
+  clearSlot,
+  firstEmptyIndex,
+  itemAt,
+  nextState,
+  setCharge,
+  setModule,
+  setShip,
+  setState,
+  toEft,
+} from '../model';
+
+const base = (): Fit => ({ ship: { type_id: 587 }, items: [] }) as Fit;
+const names: Record<number, string> = {
+  587: 'Rifter',
+  1: 'Mod A',
+  2: 'Mod B',
+  3: 'Charge C',
+  4: 'Hobgoblin I',
+  5: 'Rig R',
+};
+const nameOf = (id: number) => names[id] ?? String(id);
+
+describe('fitting model', () => {
+  it('setModule 替换同一槽位且不改原对象', () => {
+    const fit = base();
+    const a = setModule(fit, 'high', 0, 1);
+    const b = setModule(a, 'high', 0, 2);
+    expect(fit.items).toHaveLength(0);
+    expect(b.items).toHaveLength(1);
+    expect(itemAt(b, 'high', 0)?.type_id).toBe(2);
+  });
+
+  it('中槽 slot.type 用 medium（不是 mid）', () => {
+    const fit = setModule(base(), 'medium', 1, 1);
+    expect(fit.items[0]?.slot).toEqual({ type: 'medium', index: 1 });
+  });
+
+  it('firstEmptyIndex 找到第一个空位，满了返回 -1', () => {
+    let fit = setModule(base(), 'low', 0, 1);
+    fit = setModule(fit, 'low', 2, 2);
+    expect(firstEmptyIndex(fit, 'low', 3)).toBe(1);
+    fit = setModule(fit, 'low', 1, 1);
+    expect(firstEmptyIndex(fit, 'low', 3)).toBe(-1);
+  });
+
+  it('状态与弹药', () => {
+    let fit = setModule(base(), 'high', 0, 1);
+    fit = setCharge(fit, 'high', 0, 3);
+    expect(itemAt(fit, 'high', 0)?.charge?.type_id).toBe(3);
+    fit = setState(fit, 'high', 0, 'offline');
+    expect(itemAt(fit, 'high', 0)?.state).toBe('offline');
+    fit = setCharge(fit, 'high', 0, undefined);
+    expect(itemAt(fit, 'high', 0)?.charge).toBeUndefined();
+    expect(nextState('overload')).toBe('offline');
+    expect(nextState('offline')).toBe('online');
+  });
+
+  it('换舰船保留无人机，清掉槽位装备', () => {
+    let fit = setModule(base(), 'high', 0, 1);
+    fit = addDrone(fit, 4);
+    const next = setShip(fit, 600);
+    expect(next.ship.type_id).toBe(600);
+    expect(next.items.map((item) => item.type_id)).toEqual([4]);
+  });
+
+  it('同一种无人机累加数量', () => {
+    const fit = addDrone(addDrone(base(), 4), 4);
+    expect(fit.items).toHaveLength(1);
+    expect(fit.items[0]?.quantity).toBe(2);
+  });
+
+  it('chargeFits：按弹药组和尺寸判断', () => {
+    const module = {
+      attributes: new Map([
+        [604, 85],
+        [605, 86],
+        [128, 2],
+      ]),
+    };
+    expect(chargeFits(module, { groupID: 85, size: 2 })).toBe(true);
+    expect(chargeFits(module, { groupID: 85, size: 3 })).toBe(false);
+    expect(chargeFits(module, { groupID: 99 })).toBe(false);
+  });
+
+  it('toEft：空位写成 [Empty … slot]，离线加 /OFFLINE，弹药跟在后面', () => {
+    let fit = setModule(base(), 'high', 0, 1);
+    fit = setCharge(fit, 'high', 0, 3);
+    fit = setModule(fit, 'low', 1, 2);
+    fit = setState(fit, 'low', 1, 'offline');
+    fit = addDrone(fit, 4);
+    fit = setModule(fit, 'rig', 0, 5);
+    const text = toEft(fit, 'Test', nameOf);
+    expect(text).toBe(
+      [
+        '[Rifter, Test]',
+        '',
+        '[Empty Low slot]',
+        'Mod B /OFFLINE',
+        '',
+        'Mod A, Charge C',
+        '',
+        'Rig R',
+        '',
+        'Hobgoblin I x1',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('clearSlot 移除装备', () => {
+    const fit = clearSlot(setModule(base(), 'high', 0, 1), 'high', 0);
+    expect(fit.items).toHaveLength(0);
+  });
+});

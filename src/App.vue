@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router';
+import { RouterLink, RouterView, useRoute } from 'vue-router';
 import { darkTheme, type NDateLocale, type NLocale } from 'naive-ui';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import SSOLogin from '@/components/SSOLogin.vue';
 import EVExcel from '@/components/icons/IconEvexcel.vue';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
@@ -10,8 +10,11 @@ import { themeOverrides } from '@/theme/naive';
 import { COMPAT_DATE } from '@/api/esi/client';
 
 const langStore = useLanguageStore();
+const route = useRoute();
 const loc = ref<NLocale | null>(null);
 const dLoc = ref<NDateLocale | null>(null);
+
+const isGameRoute = computed(() => route.name === 'industry');
 
 const version = __APP_VERSION__;
 const esiCompat = COMPAT_DATE;
@@ -52,8 +55,8 @@ watch(
     :locale="loc"
     :date-locale="dLoc"
   >
-    <div class="shell">
-      <header class="topbar">
+    <div class="shell" :class="{ 'shell-game': isGameRoute }">
+      <header v-if="!isGameRoute" class="topbar">
         <RouterLink to="/" class="brand" :aria-label="$t('home.title')">
           <span class="brand-mark" aria-hidden="true"><EVExcel /></span>
           <span class="brand-copy">
@@ -87,7 +90,7 @@ watch(
         <RouterView />
       </main>
 
-      <footer class="footer">
+      <footer v-if="!isGameRoute" class="footer">
         <span class="footer-meta">EVE MULTITOOL · v{{ version }}</span>
         <span class="footer-meta">{{ $t('app.dataSource') }}</span>
         <span class="footer-spacer"></span>
@@ -97,7 +100,7 @@ watch(
         <span class="footer-disclaimer">{{ $t('app.disclaimer') }}</span>
       </footer>
     </div>
-    <n-back-top :bottom="70" />
+    <n-back-top v-if="!isGameRoute" :bottom="70" />
     <n-global-style />
   </n-config-provider>
 </template>

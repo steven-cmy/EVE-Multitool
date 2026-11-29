@@ -1,443 +1,606 @@
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ i18n.t('fitting.kicker') }}</span>
-      <h1>{{ i18n.t('fitting.title') }}</h1>
-      <span class="spacer"></span>
-      <RouterLink class="fitting-editor-link" :to="{ name: 'fitting-editor' }">
-        {{ i18n.t('fitting.editor.title') }}
-      </RouterLink>
+  <section class="fw" :class="`mode-${mode}`">
+    <header class="fw-title">
+      <span class="fw-logo" aria-hidden="true">◈</span>
+      <span class="fw-tab is-active">{{ i18n.t('fitting.title') }}</span>
+      <span class="fw-spacer"></span>
+      <span v-if="engineStatus === 'loading'" class="fw-engine">
+        {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
+      </span>
+      <n-button v-if="mode !== 'desktop'" size="tiny" @click="showBrowser = true">
+        {{ i18n.t('fitting.window.browse') }}
+      </n-button>
     </header>
 
-    <div class="panel-body fitting-body">
-      <p class="panel-sub">{{ i18n.t('fitting.subtitle') }}</p>
-
-      <n-input
-        v-model:value="text"
-        type="textarea"
-        :rows="10"
-        :placeholder="i18n.t('fitting.placeholder')"
-        :disabled="loading"
-      />
-
-      <div class="fitting-actions">
-        <n-button type="primary" size="small" :loading="loading" :disabled="engineStatus !== 'ready'" @click="parse">
-          {{ i18n.t('fitting.parse') }}
-        </n-button>
-        <span v-if="loading" class="fitting-status">{{ i18n.t('fitting.loading') }}</span>
-      </div>
-
-      <div v-if="engineStatus === 'loading'" class="fitting-engine">
-        <n-progress type="line" :percentage="engineProgress" :show-indicator="false" />
-        <span class="fitting-status">
-          {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
-        </span>
-      </div>
-      <n-alert v-else-if="engineStatus === 'error'" type="warning" :title="i18n.t('fitting.engine.failed')">
-        {{ engineError }}
-        <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
-      </n-alert>
-      <n-alert v-else-if="engineError" type="warning" :title="i18n.t('fitting.engine.failed')">
-        {{ engineError }}
-      </n-alert>
-
-      <div class="fitting-skills">
-        <span class="fitting-skills-label">{{ i18n.t('fitting.skills.label') }}</span>
-        <n-radio-group :value="skillStore.preset" size="small" @update:value="skillStore.setPreset">
-          <n-radio-button value="all0">{{ i18n.t('fitting.skills.all0') }}</n-radio-button>
-          <n-radio-button value="all5">{{ i18n.t('fitting.skills.all5') }}</n-radio-button>
-          <n-radio-button value="custom">{{ i18n.t('fitting.skills.custom') }}</n-radio-button>
-        </n-radio-group>
-        <span class="fitting-esi-skills">
-          <n-input v-model:value="esiSkillToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" />
-          <n-input-number v-model:value="esiSkillCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
-          <n-button size="tiny" :loading="esiSkillLoading" @click="importEsiSkills">
-            {{ i18n.t('fitting.skills.importEsi') }}
-          </n-button>
-        </span>
-        <span v-if="esiSkillMessage" class="fitting-status">{{ esiSkillMessage }}</span>
-      </div>
-
-      <div v-if="skillStore.preset === 'custom'" class="fitting-skill-editor">
-        <n-input
-          v-model:value="skillQuery"
-          size="small"
-          :placeholder="i18n.t('fitting.skills.search')"
+    <div class="fw-body">
+      <!-- 左栏：舰船和装配 / 装备 / 弹药 -->
+      <aside v-if="mode === 'desktop'" class="fw-left">
+        <ModuleBrowser
+          :saved-fits="savedFits"
+          :charge-context="chargeContext"
+          :requested-tab="requestedTab"
+          @ship="onShip"
+          @module="onModule"
+          @charge="onCharge"
+          @load-saved="loadSaved"
         />
-        <div class="fitting-skill-list">
-          <div v-for="skill in filteredSkills" :key="skill.typeID" class="fitting-skill-row">
-            <span class="fitting-skill-name">{{ skill.name }}</span>
-            <n-input-number
-              :value="levelOf(skill.typeID)"
-              :min="0"
-              :max="5"
-              size="tiny"
-              @update:value="(value: number | null) => skillStore.setLevel(skill.typeID, value ?? 0)"
-            />
+        <div class="fw-actions">
+          <button type="button" class="fw-btn" @click="showImport = true">
+            {{ i18n.t('fitting.window.import') }}
+          </button>
+          <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
+          <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
+          <button type="button" class="fw-btn" :disabled="!activeId" @click="removeSaved">
+            {{ i18n.t('fitting.editor.delete') }}
+          </button>
+        </div>
+      </aside>
+
+      <!-- 中栏：装配名、校验、圆环槽位、资源 -->
+      <main class="fw-center">
+        <div class="fw-head">
+          <input v-model="fitName" class="fw-name" :placeholder="i18n.t('fitting.editor.name')" @input="persist" />
+          <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
+            <template #trigger>
+              <button type="button" class="fw-violations" :aria-label="i18n.t('fitting.editor.violations')">
+                <span aria-hidden="true">⚠</span> {{ violations.length }}
+              </button>
+            </template>
+            <div class="fw-violation-list">
+              <div v-for="(violation, index) in violations" :key="index">{{ violationText(violation) }}</div>
+            </div>
+          </n-popover>
+          <span v-if="mode !== 'mobile'" class="fw-ship-name">{{ typeName(fit.ship.type_id) }}</span>
+          <span class="fw-spacer"></span>
+          <span v-if="notice" class="fw-notice" role="status">{{ notice }}</span>
+        </div>
+
+        <div v-if="engineStatus === 'error'" class="fw-banner is-error">
+          {{ engineError }}
+          <n-button text size="small" @click="loadEngine">{{ i18n.t('fitting.retry') }}</n-button>
+        </div>
+        <div v-else-if="calcError" class="fw-banner is-error">{{ calcError }}</div>
+
+        <SlotRing
+          v-if="mode !== 'mobile'"
+          :fit="displayFit"
+          :counts="counts"
+          :names="names"
+          :ship-name="typeName(fit.ship.type_id)"
+          :empty-labels="emptyLabels"
+          :selected="selected"
+          :gauges="gauges"
+          :hardpoints="hardpoints"
+          :modes="shipModes"
+          :ammo="ammo"
+          @mode="onSelectMode"
+          @select="onSelectSlot"
+          @toggle="onToggleSlot"
+          @menu="onMenuSlot"
+        />
+
+        <template v-else>
+          <div class="fw-ship-card">
+            <img :src="shipRender" alt="" />
+            <b>{{ typeName(fit.ship.type_id) }}</b>
+          </div>
+        </template>
+
+        <!-- CPU / 电网 / 校准：剩余/总量，超出时红色（游戏里是 -44.0/408.0） -->
+        <div v-if="stats" class="fw-resources">
+          <div class="fw-bays">
+            <div class="fw-bay" :title="i18n.t('fitting.window.cargoBay')">
+              <span class="fw-bay-icon" aria-hidden="true">▣</span>
+              <span class="num">{{ fixedNumber(bays.cargo, 1) }} / {{ fixedNumber(bays.cargoCapacity, 1) }} m³</span>
+            </div>
+            <div class="fw-bay" :title="i18n.t('fitting.window.droneBay')">
+              <span class="fw-bay-icon" aria-hidden="true">✈</span>
+              <span class="num">{{ fixedNumber(bays.drone, 1) }} / {{ fixedNumber(bays.droneCapacity, 1) }} m³</span>
+            </div>
+          </div>
+          <div v-for="res in resources" :key="res.key" class="fw-resource" :class="{ 'is-over': res.over }">
+            <span class="fw-resource-label">{{ res.label }}</span>
+            <span class="fw-resource-value num"><b class="fw-resource-left">{{ res.left }}</b>/{{ res.total }}</span>
           </div>
         </div>
-      </div>
 
-      <n-alert v-if="error" type="error" :title="i18n.t('fitting.parseFailed')">
-        {{ error }}
-        <n-button text size="small" @click="parse">{{ i18n.t('fitting.retry') }}</n-button>
-      </n-alert>
+        <SlotList
+          v-if="mode === 'mobile'"
+          :fit="displayFit"
+          :counts="counts"
+          :names="names"
+          :titles="rackTitles"
+          :empty-labels="emptyLabels"
+          :state-labels="stateLabels"
+          @select="onSelectRow"
+        />
 
-      <details v-if="fit" class="fitting-conditions">
-        <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
-        <div class="fitting-conditions-body">
-          <label class="fitting-condition">
-            <span>{{ i18n.t('fitting.conditions.damage') }}</span>
-            <n-select
-              :value="damagePreset"
-              :options="damagePresetOptions"
-              size="small"
-              @update:value="setDamagePreset"
-            />
-          </label>
-
-          <div class="fitting-damage-sliders">
-            <label v-for="type in ['em', 'thermal', 'kinetic', 'explosive']" :key="type">
-              <span>
-                {{ i18n.t(`fitting.conditions.${type}`) }}
-                {{ Math.round((damage[type] ?? 0) * 100) }}%
-              </span>
-              <n-slider
-                :value="Math.round((damage[type] ?? 0) * 1000)"
-                :min="0"
-                :max="1000"
-                :step="10"
-                @update:value="(value: number) => setDamageShare(type, value / 10)"
-              />
-            </label>
-          </div>
-
-          <label class="fitting-condition">
-            <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
-            <n-switch v-model:value="reactiveAdapt" size="small" />
-          </label>
-
-          <label class="fitting-condition">
-            <span>{{ i18n.t('fitting.conditions.security') }}</span>
-            <n-select
-              :value="security"
-              :options="securityOptions"
-              size="small"
-              @update:value="(value: SecurityLevel) => (security = value)"
-            />
-          </label>
-
-          <label class="fitting-condition fitting-condition-wide">
-            <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
-            <n-input
-              v-model:value="sideEffectText"
-              size="small"
-              placeholder="2735, 2745"
-            />
-            <small class="fitting-condition-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
-          </label>
-
-          <div v-if="droneItems.length > 0" class="fitting-condition fitting-condition-wide">
-            <span>{{ i18n.t('fitting.conditions.drones') }}</span>
-            <div v-for="drone in droneItems" :key="drone.typeID" class="fitting-drone-row">
-              <span class="fitting-skill-name">{{ drone.name }}</span>
-              <n-input-number
-                :value="activeDrones[drone.typeID ?? 0] ?? 0"
-                :min="0"
-                :max="drone.count"
-                size="tiny"
-                @update:value="(value: number | null) => setDroneActive(drone.typeID ?? 0, value ?? 0)"
-              />
-            </div>
-          </div>
+        <div v-if="mode !== 'desktop'" class="fw-actions is-row">
+          <button type="button" class="fw-btn is-primary" @click="openBrowser('modules')">
+            {{ i18n.t('fitting.window.addModule') }}
+          </button>
+          <button type="button" class="fw-btn" @click="showImport = true">{{ i18n.t('fitting.window.import') }}</button>
+          <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
+          <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
         </div>
-      </details>
+      </main>
 
-      <template v-if="fit">
-        <div class="fitting-grid">
-          <aside class="fitting-col fitting-col-left">
-            <div class="fitting-ship">
-              <TypeImage v-if="shipTypeID" :typeid="shipTypeID" />
-              <div>
-                <h2>{{ fit.shipName }}<span v-if="fit.fitName"> — {{ fit.fitName }}</span></h2>
-                <span class="fitting-meta">
-                  {{ engineStats ? i18n.t('fitting.calculated') : i18n.t('fitting.baseOnly') }}
-                </span>
-              </div>
-            </div>
-
-            <div class="fitting-stats">
-              <div v-for="stat in displayStats" :key="stat.key" class="fitting-stat">
-                <span>{{ stat.label }}</span>
-                <b class="num" :class="{ 'is-over': 'over' in stat && stat.over }">{{ stat.value }}</b>
-              </div>
-            </div>
-          </aside>
-
-          <div class="fitting-col fitting-col-center">
-            <div v-for="group in slotGroups" :key="group.key" class="fitting-group">
-              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-              <div v-for="item in group.items" :key="item.key" class="fitting-item">
-                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-                <span class="fitting-item-name">{{ item.name }}</span>
-                <span v-if="item.charge" class="fitting-item-charge">+ {{ item.charge }}</span>
-                <span v-if="item.mutation" class="fitting-item-mutation">
-                  {{ i18n.t('fitting.mutated') }}
-                </span>
-              </div>
-            </div>
-
-            <div v-for="group in otherGroups" :key="group.key" class="fitting-group">
-              <h3>{{ group.title }} <span class="fitting-count">{{ group.items.length }}</span></h3>
-              <div v-if="group.items.length === 0" class="fitting-empty">{{ i18n.t('fitting.emptySlot') }}</div>
-              <div v-for="item in group.items" :key="item.key" class="fitting-item">
-                <TypeImage v-if="item.typeID" :typeid="item.typeID" />
-                <span class="fitting-item-name">{{ item.name }}</span>
-                <span v-if="item.count > 1" class="fitting-item-count num">× {{ item.count }}</span>
-              </div>
-            </div>
-          </div>
-
-          <aside class="fitting-col fitting-col-right">
-            <StatsPanel v-if="engineStats" :stats="engineStats" />
-          </aside>
+      <!-- 右栏：属性面板 -->
+      <aside class="fw-right">
+        <StatsPanel v-if="stats" :stats="stats" @manage-drones="showDrones = true" />
+        <div v-else class="fw-banner">
+          {{ engineStatus === 'ready' ? i18n.t('fitting.loading') : i18n.t('fitting.window.waitEngine') }}
         </div>
-      </template>
+        <FittingSettings :conditions="conditions" />
+      </aside>
     </div>
+
+    <!-- 平板 / 手机：装备树放进抽屉 -->
+    <n-drawer
+      v-if="mode !== 'desktop'"
+      v-model:show="showBrowser"
+      :placement="mode === 'mobile' ? 'bottom' : 'left'"
+      :height="mode === 'mobile' ? '88%' : undefined"
+      :width="mode === 'mobile' ? undefined : 340"
+    >
+      <n-drawer-content :title="i18n.t('fitting.window.browse')" closable :body-content-style="{ padding: '8px' }">
+        <ModuleBrowser
+          :saved-fits="savedFits"
+          :charge-context="chargeContext"
+          :requested-tab="requestedTab"
+          @ship="onShip"
+          @module="onModule"
+          @charge="onCharge"
+          @load-saved="loadSaved"
+        />
+      </n-drawer-content>
+    </n-drawer>
+
+    <n-dropdown
+      trigger="manual"
+      placement="bottom-start"
+      :show="menu.show"
+      :x="menu.x"
+      :y="menu.y"
+      :options="menuOptions"
+      @select="onMenuSelect"
+      @clickoutside="menu.show = false"
+    />
+
+    <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
+    <n-modal v-model:show="showImport" preset="card" :title="i18n.t('fitting.window.import')" class="fw-modal">
+      <div class="fw-import">
+        <n-select v-model:value="importFormat" :options="importFormatOptions" size="small" />
+        <n-input v-model:value="importText" type="textarea" :rows="9" :placeholder="importPlaceholder" />
+        <div class="fw-import-actions">
+          <n-button type="primary" size="small" @click="importFit">{{ i18n.t('fitting.editor.import') }}</n-button>
+          <span v-if="importError" class="fw-import-error">{{ importError }}</span>
+        </div>
+
+        <details class="fw-esi">
+          <summary>{{ i18n.t('fitting.editor.esi.title') }}</summary>
+          <div class="fw-esi-row">
+            <n-input
+              v-model:value="esiToken"
+              size="small"
+              type="password"
+              :placeholder="i18n.t('fitting.editor.esi.token')"
+            />
+            <n-input-number
+              v-model:value="esiCharacterID"
+              size="small"
+              :show-button="false"
+              :placeholder="i18n.t('fitting.editor.esi.character')"
+            />
+            <n-button size="small" :loading="esiLoading" @click="fetchEsiFittings">
+              {{ i18n.t('fitting.editor.esi.fetch') }}
+            </n-button>
+          </div>
+          <div v-if="esiError" class="fw-import-error">{{ esiError }}</div>
+          <div v-for="fitting in esiFittings" :key="fitting.fitting_id" class="fw-esi-item">
+            <span>{{ fitting.name }}</span>
+            <n-button size="tiny" @click="importEsiFitting(fitting)">{{ i18n.t('fitting.editor.esi.import') }}</n-button>
+          </div>
+        </details>
+      </div>
+    </n-modal>
+
+    <!-- 无人机管理 -->
+    <n-modal v-model:show="showDrones" preset="card" :title="i18n.t('fitting.panel.manageDrones')" class="fw-modal">
+      <div v-if="drones.length === 0" class="fw-banner">{{ i18n.t('fitting.window.noDrones') }}</div>
+      <div v-for="drone in drones" :key="drone.typeID" class="fw-drone">
+        <img :src="iconUrl(drone.typeID)" alt="" />
+        <span class="fw-drone-name">{{ typeName(drone.typeID) }} × {{ drone.quantity }}</span>
+        <n-input-number
+          :value="activeOf(drone)"
+          :min="0"
+          :max="drone.quantity"
+          size="tiny"
+          @update:value="(value: number | null) => conditions.setDroneActive(drone.typeID, value ?? 0)"
+        />
+        <n-button size="tiny" @click="removeDroneStack(drone.typeID)">×</n-button>
+      </div>
+      <p class="fw-hint">{{ i18n.t('fitting.window.droneHint') }}</p>
+    </n-modal>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
+import { getImageUrl } from '@/api/eis';
+import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/character';
 import {
-  findTypeByExactName,
+  getSearchRowMap,
   getType,
   getTypeDogma,
+  listTypeIdsByGroup,
   pickLocale,
+  type SdeSearchRow,
+  type SdeType,
   type SdeTypeDogma,
 } from '@/api/sde';
-import { parseEft, type EftFit } from '@/tools/fitting/eft';
-import type { FitStats, EsfConditions } from '@/tools/fitting/engine/esf';
-import { getEngineClient } from '@/tools/fitting/engine/client';
-import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
-import type { FitItem, Slot } from '@eveshipfit/dogma-engine';
-import { moduleSlotKind, shipSlots } from '@/tools/fitting/slots';
-import TypeImage from '@/components/Type/TypeImage.vue';
+import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
+import SlotRing from '@/components/Fitting/SlotRing.vue';
+import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
+import FittingSettings from '@/components/Fitting/FittingSettings.vue';
+import { useConditions } from '@/components/Fitting/useConditions';
+import { normalizeDna } from '@/tools/fitting/dna';
+import { parseEft } from '@/tools/fitting/eft';
+import { getEngineClient } from '@/tools/fitting/engine/client';
+import type { FitStats } from '@/tools/fitting/engine/esf';
+import { fixedNumber } from '@/tools/fitting/gameFormat';
+import {
+  addDrone,
+  clearSlot,
+  droneStacks,
+  firstEmptyIndex,
+  itemAt,
+  nextState,
+  removeDrone,
+  setCharge,
+  setModule,
+  setShip,
+  setState,
+  toEft,
+  withDisplayStates,
+  type RackKind,
+} from '@/tools/fitting/model';
+import { moduleSlotKind } from '@/tools/fitting/slots';
+import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 
-type SlotGroupKey = 'high' | 'mid' | 'low' | 'rig' | 'subsystem' | 'unknown';
+const CURRENT_KEY = 'fitting-current';
 
-interface DisplayItem {
-  key: string;
-  name: string;
-  typeID?: number;
-  charge?: string;
-  mutation?: boolean;
-  count: number;
-}
+const DEFAULT_SHIP = 587; // 裂谷级，新手最常见的起点
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
 const skillStore = useSkillStore();
+const fittingStore = useFittingStore();
+const conditions = useConditions();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const text = ref('');
-const loading = ref(false);
-const error = ref<string>();
-const fit = ref<EftFit>();
-const shipTypeID = ref<number>();
+const fit = ref<EsfFit>({ ship: { type_id: DEFAULT_SHIP }, items: [] } as EsfFit);
+const fitName = ref(i18n.t('fitting.window.newFit'));
+const activeId = ref<string>();
+const stats = ref<FitStats>();
+const violations = ref<Violation[]>([]);
+const calcError = ref<string>();
+const notice = ref<string>();
 const shipDogma = ref<SdeTypeDogma>();
-const groups = ref<Map<SlotGroupKey, DisplayItem[]>>(new Map());
-const droneItems = ref<DisplayItem[]>([]);
-const implantItems = ref<DisplayItem[]>([]);
-const boosterItems = ref<DisplayItem[]>([]);
-const cargoItems = ref<DisplayItem[]>([]);
+const shipCapacity = ref(0);
+const selected = ref<{ kind: RackKind; index: number }>();
+const selectedDogma = ref<SdeTypeDogma>();
+const requestedTab = ref<BrowserTab>();
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
 const engineProgress = ref(0);
 const engineError = ref<string>();
-const engineStats = ref<FitStats>();
-const engineItemsRef = ref<FitItem[]>([]);
-const skillQuery = ref('');
-const skillNames = ref<Map<number, string>>(new Map());
-const esiSkillToken = ref('');
-const esiSkillCharacterID = ref<number>();
-const esiSkillLoading = ref(false);
-const esiSkillMessage = ref<string>();
 
-type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
-type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
+const showBrowser = ref(false);
+const showImport = ref(false);
+const showDrones = ref(false);
+const importFormat = ref<'eft' | 'dna' | 'esi'>('eft');
+const importText = ref('');
+const importError = ref<string>();
+const esiToken = ref('');
+const esiCharacterID = ref<number | null>(null);
+const esiFittings = ref<EsiFittingSummary[]>([]);
+const esiLoading = ref(false);
+const esiError = ref<string>();
 
-const DAMAGE_PRESETS: Record<Exclude<DamagePreset, 'custom'>, Record<string, number>> = {
-  uniform: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
-  em: { em: 1, thermal: 0, kinetic: 0, explosive: 0 },
-  thermal: { em: 0, thermal: 1, kinetic: 0, explosive: 0 },
-  kinetic: { em: 0, thermal: 0, kinetic: 1, explosive: 0 },
-  explosive: { em: 0, thermal: 0, kinetic: 0, explosive: 1 },
+const menu = reactive({ show: false, x: 0, y: 0, kind: 'high' as RackKind, index: 0 });
+
+/* ---------- 响应式布局：≥1100 三栏，768–1099 两栏（左栏变抽屉），<768 单栏 ---------- */
+const mode = ref<'desktop' | 'tablet' | 'mobile'>('desktop');
+let queries: MediaQueryList[] = [];
+const updateMode = () => {
+  mode.value = window.matchMedia('(min-width: 1100px)').matches
+    ? 'desktop'
+    : window.matchMedia('(min-width: 768px)').matches
+      ? 'tablet'
+      : 'mobile';
 };
 
-const damagePreset = ref<DamagePreset>('uniform');
-const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
-const reactiveAdapt = ref(true);
-const security = ref<SecurityLevel>('high_sec');
-const sideEffectText = ref('');
-const activeDrones = ref<Record<number, number>>({});
+/* ---------- 名称 ---------- */
+let searchRows = new Map<number, SdeSearchRow>();
+const nameTick = ref(0);
 
-const restoreConditions = () => {  if (typeof localStorage === 'undefined') {
-    return;
+const typeName = (typeID: number): string => {
+  void nameTick.value;
+  const row = searchRows.get(typeID);
+  if (!row) {
+    return String(typeID);
   }
-  try {
-    const raw = localStorage.getItem('fitting-conditions');
-    if (!raw) {
-      return;
+  return (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) || String(typeID);
+};
+
+const englishName = (typeID: number): string => searchRows.get(typeID)?.[1] || String(typeID);
+
+/** 给圆环用的 typeID → 名称表（随语言和名称加载刷新） */
+const names = computed(() => {
+  void nameTick.value;
+  const map = new Map<number, string>();
+  for (const item of fit.value.items) {
+    map.set(item.type_id, typeName(item.type_id));
+    if (item.charge) {
+      map.set(item.charge.type_id, typeName(item.charge.type_id));
     }
-    const parsed = JSON.parse(raw) as {
-      damagePreset?: DamagePreset;
-      damage?: Record<string, number>;
-      reactiveAdapt?: boolean;
-      security?: SecurityLevel;
-      sideEffectText?: string;
-      activeDrones?: Record<string, number>;
-    };
-    if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
-    if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
-    if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
-    if (parsed.security) security.value = parsed.security;
-    if (typeof parsed.sideEffectText === 'string') sideEffectText.value = parsed.sideEffectText;
-    if (parsed.activeDrones) {
-      activeDrones.value = Object.fromEntries(
-        Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
-      );
-    }
-  } catch {
-    // 忽略损坏的本地存储
   }
-};
-
-const saveConditions = () => {
-  if (typeof localStorage === 'undefined') {
-    return;
-  }
-  try {
-    localStorage.setItem(
-      'fitting-conditions',
-      JSON.stringify({
-        damagePreset: damagePreset.value,
-        damage: damage.value,
-        reactiveAdapt: reactiveAdapt.value,
-        security: security.value,
-        sideEffectText: sideEffectText.value,
-        activeDrones: activeDrones.value,
-      }),
-    );
-  } catch {
-    // 忽略存储错误
-  }
-};
-
-const setDamagePreset = (preset: DamagePreset) => {
-  damagePreset.value = preset;
-  if (preset !== 'custom') {
-    damage.value = { ...DAMAGE_PRESETS[preset] };
-  }
-};
-
-const damageProfile = computed(() => ({
-  em: Number(damage.value.em ?? 0),
-  thermal: Number(damage.value.thermal ?? 0),
-  kinetic: Number(damage.value.kinetic ?? 0),
-  explosive: Number(damage.value.explosive ?? 0),
-}));
-
-const sideEffectIDs = computed(() =>
-  sideEffectText.value
-    .split(/[,\s]+/)
-    .map((value) => Number(value.trim()))
-    .filter((value) => Number.isFinite(value) && value > 0),
-);
-
-const setDamageShare = (type: string, percent: number | null) => {
-  damage.value = { ...damage.value, [type]: Math.max(0, Math.min(100, percent ?? 0)) / 100 };
-  damagePreset.value = 'custom';
-};
-
-const setDroneActive = (typeID: number, count: number) => {
-  activeDrones.value = { ...activeDrones.value, [typeID]: Math.max(0, Math.round(count)) };
-};
-
-const damagePresetOptions = computed(() =>
-  [
-    ['uniform', 'uniform'],
-    ['em', 'em'],
-    ['thermal', 'thermal'],
-    ['kinetic', 'kinetic'],
-    ['explosive', 'explosive'],
-    ['custom', 'custom'],
-  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
-);
-
-const securityOptions = computed(() =>
-  [
-    ['high_sec', 'high'],
-    ['low_sec', 'low'],
-    ['null_sec', 'null'],
-    ['wormhole', 'wormhole'],
-  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
-);
-
-let fittingIndex: Map<number, number> | null = null;
-
-const loadFittingIndex = async () => {
-  if (fittingIndex) {
-    return fittingIndex;
-  }
-  const response = await fetch(`${import.meta.env.BASE_URL}sde/fitting-index.json`);
-  if (!response.ok) {
-    throw new Error('fitting index missing, run npm run sde:index');
-  }
-  const data = (await response.json()) as { types: [number, number, number, number, number][] };
-  fittingIndex = new Map(data.types.map((row) => [row[0], row[1]]));
-  return fittingIndex;
-};
-
-const loadSkills = async () => {
-  await skillStore.ensureSkillIDs().catch(() => undefined);
-  if (skillNames.value.size > 0) {
-    return;
-  }
-  try {
-    const response = await fetch(`${import.meta.env.BASE_URL}sde/types-search.json`);
-    if (!response.ok) {
-      return;
-    }
-    const data = (await response.json()) as { types: [number, string, string, number, number][] };
-    const skillSet = new Set(skillStore.skillIDs);
-    const names = new Map<number, string>();
-    for (const row of data.types) {
-      if (skillSet.has(row[0])) {
-        names.set(row[0], pickLocale({ en: row[1], zh: row[2] }, lang.value));
-      }
-    }
-    skillNames.value = names;
-  } catch {
-    // 名称加载失败时退回 typeID
-  }
-};
-
-const filteredSkills = computed(() => {
-  const query = skillQuery.value.trim().toLowerCase();
-  const rows = skillStore.skillIDs
-    .map((id) => ({ typeID: id, name: skillNames.value.get(id) ?? String(id) }))
-    .filter((row) => !query || row.name.toLowerCase().includes(query));
-  return rows.slice(0, 40);
+  return map;
 });
 
-const levelOf = (skillID: number): number => skillStore.custom[skillID] ?? 0;
+const iconUrl = (typeID: number): string => {
+  try {
+    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 32 });
+  } catch {
+    return '';
+  }
+};
+
+const shipRender = computed(() => {
+  try {
+    return getImageUrl({ id: fit.value.ship.type_id, category: 'types', variation: 'render', size: 128 });
+  } catch {
+    return '';
+  }
+});
+
+/* ---------- 槽位数量 ---------- */
+const attrOf = (dogma: SdeTypeDogma | undefined, id: number): number =>
+  dogma?.dogmaAttributes.find((entry) => entry.attributeID === id)?.value ?? 0;
+
+const counts = computed<Record<RackKind, number>>(() => {
+  const slots = stats.value?.slots;
+  const dogma = shipDogma.value;
+  return {
+    high: Math.min(8, slots?.high ?? attrOf(dogma, 14)),
+    medium: Math.min(8, slots?.mid ?? attrOf(dogma, 13)),
+    low: Math.min(8, slots?.low ?? attrOf(dogma, 12)),
+    rig: Math.min(3, slots?.rig ?? attrOf(dogma, 1137)),
+    // 游戏里 T3 巡洋舰只有 4 个子系统位（核心 / 防御 / 攻击 / 推进）；SDE 的 maxSubSystems 还是旧值 5
+    subsystem: Math.min(4, attrOf(dogma, 1367)),
+  };
+});
+
+const rackTitles = computed<Record<RackKind, string>>(() => ({
+  high: i18n.t('fitting.slots.high'),
+  medium: i18n.t('fitting.slots.mid'),
+  low: i18n.t('fitting.slots.low'),
+  rig: i18n.t('fitting.slots.rig'),
+  subsystem: i18n.t('fitting.slots.subsystem'),
+}));
+
+const emptyLabels = computed<Record<RackKind, string>>(() => ({
+  high: i18n.t('fitting.window.emptyHigh'),
+  medium: i18n.t('fitting.window.emptyMid'),
+  low: i18n.t('fitting.window.emptyLow'),
+  rig: i18n.t('fitting.window.emptyRig'),
+  subsystem: i18n.t('fitting.window.emptySub'),
+}));
+
+const stateLabels = computed<Record<State, string>>(() => ({
+  offline: i18n.t('fitting.editor.state.offline'),
+  online: i18n.t('fitting.editor.state.online'),
+  active: i18n.t('fitting.editor.state.active'),
+  overload: i18n.t('fitting.editor.state.overload'),
+}));
+
+/* ---------- 资源 ---------- */
+const resources = computed(() => {
+  const s = stats.value;
+  if (!s) {
+    return [];
+  }
+  const row = (key: string, label: string, used: number, total: number, digits = 1) => ({
+    key,
+    label,
+    over: used > total,
+    left: fixedNumber(total - used, digits),
+    total: fixedNumber(total, digits),
+  });
+  return [
+    row('cpu', 'CPU', s.cpuUsed, s.cpuOutput),
+    row('power', i18n.t('fitting.window.powerGrid'), s.powerUsed, s.powerOutput),
+    row('calibration', i18n.t('fitting.stats.calibration'), s.calibrationUsed, s.calibration, 0),
+  ];
+});
+
+/* ---------- 圆环外的资源弧、硬点点阵、货舱容量 ---------- */
+/**
+ * 资源弧：已用 ÷ 舰船总量。总量用引擎算出的当前舰船属性（含技能）；
+ * 引擎还没算完时先用舰船 SDE 属性（cpuOutput 48 / powerOutput 11 / upgradeCapacity 1132）。
+ */
+const gauges = computed(() => {
+  const s = stats.value;
+  if (s) {
+    return {
+      cpu: { used: s.cpuUsed, total: s.cpuOutput },
+      power: { used: s.powerUsed, total: s.powerOutput },
+      calibration: { used: s.calibrationUsed, total: s.calibration },
+    };
+  }
+  const dogma = shipDogma.value;
+  return dogma
+    ? {
+        cpu: { used: 0, total: attrOf(dogma, 48) },
+        power: { used: 0, total: attrOf(dogma, 11) },
+        calibration: { used: 0, total: attrOf(dogma, 1132) },
+      }
+    : undefined;
+});
+
+/** 已占用的炮台 / 发射器硬点：看高槽装备带的 turretFitted(42) / launcherFitted(40) 效果 */
+const hardpointsUsed = ref({ turret: 0, launcher: 0 });
+
+watch(
+  () => fit.value.items,
+  async (items) => {
+    let turret = 0;
+    let launcher = 0;
+    for (const item of items) {
+      if (item.slot.type !== 'high') {
+        continue;
+      }
+      const dogma = await getTypeDogma(item.type_id);
+      const effects = (dogma?.dogmaEffects ?? []).map((effect) => effect.effectID);
+      if (effects.includes(42)) {
+        turret++;
+      } else if (effects.includes(40)) {
+        launcher++;
+      }
+    }
+    hardpointsUsed.value = { turret, launcher };
+  },
+  { immediate: true },
+);
+
+const hardpoints = computed(() => ({
+  turret: { used: hardpointsUsed.value.turret, total: stats.value?.slots.turret ?? 0 },
+  launcher: { used: hardpointsUsed.value.launcher, total: stats.value?.slots.launcher ?? 0 },
+}));
+
+/** 能开启的装备（有默认效果）和能过载的装备（有 heatDamage(1211) 属性） */
+const caps = ref<{ activatable: Set<number>; heatable: Set<number> }>();
+
+watch(
+  () => fit.value.items,
+  async (items) => {
+    const activatable = new Set<number>();
+    const heatable = new Set<number>();
+    for (const item of items) {
+      if (item.slot.type !== 'high' && item.slot.type !== 'medium' && item.slot.type !== 'low') {
+        continue;
+      }
+      const dogma = await getTypeDogma(item.type_id);
+      if (dogma?.dogmaEffects.some((effect) => effect.isDefault)) {
+        activatable.add(item.type_id);
+      }
+      if (dogma?.dogmaAttributes.some((entry) => entry.attributeID === 1211)) {
+        heatable.add(item.type_id);
+      }
+    }
+    caps.value = { activatable, heatable };
+  },
+  { immediate: true },
+);
+
+/** 圆环和槽位列表显示用的装配：被动装备不会显示成“开启” */
+const displayFit = computed(() => withDisplayStates(fit.value, caps.value));
+
+/** 无人机舱 / 货舱已用体积（物品体积 × 数量，体积来自 SDE） */
+const bayUsed = ref({ drone: 0, cargo: 0 });
+
+watch(
+  () => fit.value.items,
+  async (items) => {
+    let drone = 0;
+    let cargo = 0;
+    for (const item of items) {
+      if (item.slot.type !== 'drone_bay' && item.slot.type !== 'cargo') {
+        continue;
+      }
+      const type = await getType(item.type_id);
+      const volume = (type?.volume ?? 0) * (item.quantity ?? 1);
+      if (item.slot.type === 'drone_bay') {
+        drone += volume;
+      } else {
+        cargo += volume;
+      }
+    }
+    bayUsed.value = { drone, cargo };
+  },
+  { immediate: true },
+);
+
+const bays = computed(() => ({
+  drone: bayUsed.value.drone,
+  cargo: bayUsed.value.cargo,
+  droneCapacity: stats.value?.drones.bayCapacity ?? attrOf(shipDogma.value, 283),
+  cargoCapacity: shipCapacity.value,
+}));
+
+/* ---------- 无人机 ---------- */
+const drones = computed(() => droneStacks(fit.value));
+const DEFAULT_ACTIVE_DRONES = 5;
+const activeOf = (drone: { typeID: number; quantity: number }): number =>
+  conditions.activeDrones.value[drone.typeID] ?? Math.min(drone.quantity, DEFAULT_ACTIVE_DRONES);
+
+const removeDroneStack = (typeID: number) => {
+  updateFit((current) => removeDrone(current, typeID));
+};
+
+/* ---------- 计算 ---------- */
+let calcToken = 0;
+
+const recalculate = async () => {
+  if (engineStatus.value !== 'ready') {
+    return;
+  }
+  const token = ++calcToken;
+  try {
+    const activeDrones = drones.value
+      .map((drone) => ({ typeID: drone.typeID, count: Math.min(drone.quantity, activeOf(drone)) }))
+      .filter((drone) => drone.count > 0);
+
+    let boosterEffects: { typeID: number; effects: number[] }[] = [];
+    if (conditions.sideEffectIDs.value.length > 0) {
+      const booster = fit.value.items.find((item) => item.slot.type === 'booster');
+      if (booster) {
+        boosterEffects = [{ typeID: booster.type_id, effects: conditions.sideEffectIDs.value }];
+      }
+    }
+
+    const result = await getEngineClient().calculate({
+      // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
+      fit: JSON.parse(JSON.stringify(fit.value)) as EsfFit,
+      skills: { ...skillStore.skills },
+      environment: {
+        damage_profile: conditions.damageProfile.value,
+        reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
+        security: conditions.security.value,
+      },
+      drones: activeDrones,
+      boosterEffects,
+      validate: true,
+    });
+    if (token !== calcToken) {
+      return;
+    }
+    stats.value = result.stats;
+    violations.value = (result.violations ?? []) as Violation[];
+    calcError.value = undefined;
+  } catch (err) {
+    if (token === calcToken) {
+      calcError.value = err instanceof Error ? err.message : String(err);
+    }
+  }
+};
 
 const loadEngine = async () => {
   engineStatus.value = 'loading';
@@ -450,634 +613,832 @@ const loadEngine = async () => {
     });
     engineProgress.value = 100;
     engineStatus.value = 'ready';
+    void recalculate();
   } catch (err) {
     engineStatus.value = 'error';
     engineError.value = err instanceof Error ? err.message : String(err);
   }
 };
 
-const slotTitle = (key: SlotGroupKey): string => i18n.t(`fitting.slots.${key}`);
-
-const slotGroups = computed(() =>
-  (['high', 'mid', 'low', 'rig', 'subsystem', 'unknown'] as SlotGroupKey[]).map((key) => ({
-    key,
-    title: slotTitle(key),
-    items: groups.value.get(key) ?? [],
-  })),
-);
-
-const otherGroups = computed(() => [
-  { key: 'drones', title: i18n.t('fitting.drones'), items: droneItems.value },
-  { key: 'implants', title: i18n.t('fitting.implants'), items: implantItems.value },
-  { key: 'boosters', title: i18n.t('fitting.boosters'), items: boosterItems.value },
-  { key: 'cargo', title: i18n.t('fitting.cargo'), items: cargoItems.value },
-]);
-
-const baseStats = computed(() => {
-  if (!shipDogma.value) {
-    return [];
-  }
-  const attr = (id: number) => {
-    const entry = shipDogma.value?.dogmaAttributes.find((item) => item.attributeID === id);
-    return entry?.value ?? 0;
-  };
-  const slots = shipSlots(shipDogma.value);
-  const format = (value: number) => value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
-
-  return [
-    { key: 'shield', label: i18n.t('fitting.stats.shield'), value: format(attr(263)) },
-    { key: 'armor', label: i18n.t('fitting.stats.armor'), value: format(attr(265)) },
-    { key: 'hull', label: i18n.t('fitting.stats.hull'), value: format(attr(9)) },
-    { key: 'speed', label: i18n.t('fitting.stats.speed'), value: `${format(attr(37))} m/s` },
-    { key: 'cpu', label: i18n.t('fitting.stats.cpu'), value: format(attr(48)) },
-    { key: 'power', label: i18n.t('fitting.stats.power'), value: format(attr(11)) },
-    { key: 'calibration', label: i18n.t('fitting.stats.calibration'), value: format(attr(1132)) },
-    { key: 'slots', label: i18n.t('fitting.stats.slots'), value: `${slots.high}/${slots.mid}/${slots.low}/${slots.rig}` },
-  ];
-});
-
-const resolveTypeID = async (name: string, cache: Map<string, number | undefined>) => {
-  const key = name.toLowerCase();
-  if (!cache.has(key)) {
-    cache.set(key, await findTypeByExactName(name));
-  }
-  return cache.get(key);
-};
-
-const displayName = async (name: string, typeID: number | undefined): Promise<string> => {
-  if (!typeID) {
-    return name;
-  }
-  const type = await getType(typeID);
-  return type ? pickLocale(type.name, lang.value) : name;
-};
-
-const parse = async () => {
-  loading.value = true;
-  error.value = undefined;
-
-  try {
-    const parsed = parseEft(text.value);
-    fit.value = parsed;
-
-    const index = await loadFittingIndex();
-    const cache = new Map<string, number | undefined>();
-
-    shipTypeID.value = await resolveTypeID(parsed.shipName, cache);
-    if (shipTypeID.value) {
-      shipDogma.value = await getTypeDogma(shipTypeID.value);
-    }
-
-    const slotMap = new Map<SlotGroupKey, DisplayItem[]>();
-    const drones: DisplayItem[] = [];
-    const implants: DisplayItem[] = [];
-    const boosters: DisplayItem[] = [];
-    const cargo: DisplayItem[] = [];
-
-    let itemIndex = 0;
-    const engineItems: FitItem[] = [];
-    const slotCounters: Record<string, number> = {};
-    let implantIndex = 1;
-    let boosterIndex = 1;
-
-    for (const block of parsed.blocks) {
-      for (const item of block) {
-        const quantityMatch = /\s+x(\d+)$/i.exec(item.name);
-        const lookupName = quantityMatch
-          ? item.name.replace(/\s+x\d+$/i, '').trim()
-          : item.name;
-        const typeID = await resolveTypeID(lookupName, cache);
-        const categoryID = typeID ? (index.get(typeID) ?? 0) : 0;
-        const resolvedName = await displayName(lookupName, typeID);
-        const mutation = item.mutationIndex
-          ? parsed.mutations.find((entry) => entry.index === item.mutationIndex)
-          : undefined;
-
-        const baseItem: DisplayItem = {
-          key: `item-${itemIndex++}`,
-          name: resolvedName,
-          typeID: typeID ?? undefined,
-          charge: item.charge,
-          mutation: Boolean(mutation),
-          count: quantityMatch ? Number(quantityMatch[1]) : 1,
-        };
-
-        // `[Empty High slot]` 这类占位行：按名字归到对应槽位
-        const emptySlot = /^\[Empty (\w+) slot\]$/i.exec(item.name);
-        if (emptySlot) {
-          const key = emptySlot[1]!.toLowerCase();
-          const target = (
-            key === 'high' || key === 'mid' || key === 'low' || key === 'rig' || key === 'subsystem'
-              ? key
-              : 'unknown'
-          ) as SlotGroupKey;
-          const list = slotMap.get(target) ?? [];
-          list.push({ ...baseItem, name: i18n.t('fitting.emptySlot') });
-          slotMap.set(target, list);
-          continue;
-        }
-
-        if (categoryID === 18) {
-          if (typeID) {
-            engineItems.push({
-              type_id: typeID,
-              slot: { type: 'drone_bay' },
-              quantity: baseItem.count,
-              state: 'online',
-            });
-          }
-          drones.push(baseItem);
-          continue;
-        }
-        if (categoryID === 8) {
-          if (typeID) {
-            engineItems.push({
-              type_id: typeID,
-              slot: { type: 'cargo' },
-              quantity: baseItem.count,
-              state: 'offline',
-            });
-          }
-          cargo.push(baseItem);
-          continue;
-        }
-        if (categoryID === 20) {
-          const isBooster = /booster|dose/i.test(item.name);
-          if (typeID) {
-            engineItems.push(
-              isBooster
-                ? {
-                    type_id: typeID,
-                    slot: { type: 'booster', index: boosterIndex++ },
-                    state: 'online',
-                  }
-                : {
-                    type_id: typeID,
-                    slot: { type: 'implant', index: implantIndex++ },
-                    state: 'online',
-                  },
-            );
-          }
-          (isBooster ? boosters : implants).push(baseItem);
-          continue;
-        }
-
-        // 装备：按 dogma 效果判断槽位
-        let slot: SlotGroupKey = 'unknown';
-        if (typeID) {
-          const dogma = await getTypeDogma(typeID);
-          const effects = (dogma?.dogmaEffects ?? []).map((effect) => effect.effectID);
-          slot = moduleSlotKind(effects) as SlotGroupKey;
-        }
-
-        if (typeID && slot !== 'unknown') {
-          const engineKind = (
-            slot === 'mid' ? 'medium' : slot
-          ) as 'high' | 'medium' | 'low' | 'rig' | 'subsystem';
-          const slotIndex = slotCounters[engineKind] ?? 0;
-          slotCounters[engineKind] = slotIndex + 1;
-          const chargeTypeID = item.charge
-            ? await resolveTypeID(item.charge, cache)
-            : undefined;
-
-          engineItems.push({
-            type_id: typeID,
-            slot: { type: engineKind, index: slotIndex } as Slot,
-            state: 'online',
-            ...(chargeTypeID ? { charge: { type_id: chargeTypeID } } : {}),
-          });
-        }
-
-        const list = slotMap.get(slot) ?? [];
-        list.push(baseItem);
-        slotMap.set(slot, list);
-      }
-    }
-
-    groups.value = slotMap;
-    droneItems.value = mergeDisplayCounts(drones);
-    implantItems.value = mergeDisplayCounts(implants);
-    boosterItems.value = mergeDisplayCounts(boosters);
-    cargoItems.value = mergeDisplayCounts(cargo);
-
-    const droneCounts: Record<number, number> = {};
-    for (const drone of droneItems.value) {
-      if (drone.typeID) {
-        droneCounts[drone.typeID] = activeDrones.value[drone.typeID] ?? 0;
-      }
-    }
-    activeDrones.value = droneCounts;
-
-    if (engineStatus.value === 'ready' && shipTypeID.value) {
-      engineItemsRef.value = engineItems;
-      recalculateEngine();
-    }
-  } catch (err) {
-    fit.value = undefined;
-    error.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    loading.value = false;
-  }
-};
-
-const mergeDisplayCounts = (items: DisplayItem[]): DisplayItem[] => {
-  const merged = new Map<string, DisplayItem>();
-  for (const item of items) {
-    const existing = merged.get(item.name);
-    if (existing) {
-      existing.count += item.count;
-    } else {
-      merged.set(item.name, { ...item });
-    }
-  }
-  return [...merged.values()];
-};
-
-const resourceRows = computed(() => {
-  const stats = engineStats.value;
-  if (!stats) {
-    return [];
-  }
-  const format = (value: number) =>
-    value.toLocaleString(lang.value, { maximumFractionDigits: 1 });
-
-  return [
-    {
-      key: 'cpu',
-      label: i18n.t('fitting.rows.cpu'),
-      value: `${format(stats.cpuUsed)} / ${format(stats.cpuOutput)}`,
-      over: stats.cpuUsed > stats.cpuOutput,
-    },
-    {
-      key: 'power',
-      label: i18n.t('fitting.rows.power'),
-      value: `${format(stats.powerUsed)} / ${format(stats.powerOutput)}`,
-      over: stats.powerUsed > stats.powerOutput,
-    },
-    {
-      key: 'calibration',
-      label: i18n.t('fitting.rows.calibration'),
-      value: `${format(stats.calibrationUsed)} / ${format(stats.calibration)}`,
-      over: stats.calibrationUsed > stats.calibration,
-    },
-  ];
-});
-
-const recalculateEngine = async () => {
-  if (engineStatus.value !== 'ready' || !shipTypeID.value || !fit.value) {
+/* ---------- 持久化当前装配 ---------- */
+const persist = () => {
+  if (typeof localStorage === 'undefined') {
     return;
   }
   try {
-    const skills = { ...skillStore.skills };
-    const conditions = {
-      damageProfile: damageProfile.value,
-      reactiveArmor: reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
-      security: security.value,
-    } as EsfConditions;
-
-    // 计算在 Web Worker 里跑：主线程只传 EFT / Fit 与条件，避免主线程加载 WASM
-    const drones = Object.entries(activeDrones.value)
-      .map(([typeID, count]) => ({ typeID: Number(typeID), count: Number(count) }))
-      .filter((drone) => Number.isFinite(drone.typeID) && drone.count > 0);
-
-    let boosterEffects: { typeID: number; effects: number[] }[] = [];
-    if (sideEffectIDs.value.length > 0) {
-      const booster = engineItemsRef.value.find((item) => item.slot.type === 'booster');
-      if (booster) {
-        boosterEffects = [{ typeID: booster.type_id, effects: sideEffectIDs.value }];
-      }
-    }
-
-    const result = await getEngineClient().calculate({
-      fit: {
-        name: fit.value.fitName,
-        ship: { type_id: shipTypeID.value },
-        // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-        items: JSON.parse(JSON.stringify(engineItemsRef.value)) as FitItem[],
-      },
-      eft: text.value,
-      skills,
-      environment: {
-        damage_profile: conditions.damageProfile,
-        reactive_armor: conditions.reactiveArmor,
-        security: conditions.security,
-      },
-      drones,
-      boosterEffects,
-      validate: false,
-    });
-    engineStats.value = result.stats;
-    engineError.value = undefined;
-  } catch (err) {
-    engineStats.value = undefined;
-    engineError.value = err instanceof Error ? err.message : String(err);
-    console.error('[fitting] calculation failed', err);
+    localStorage.setItem(CURRENT_KEY, JSON.stringify({ fit: fit.value, name: fitName.value }));
+  } catch {
+    // 忽略存储错误
   }
 };
 
+const restoreCurrent = () => {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  try {
+    const raw = localStorage.getItem(CURRENT_KEY);
+    if (!raw) {
+      return;
+    }
+    const parsed = JSON.parse(raw) as { fit?: EsfFit; name?: string };
+    if (parsed.fit?.ship?.type_id && Array.isArray(parsed.fit.items)) {
+      fit.value = parsed.fit;
+      fitName.value = parsed.name || fitName.value;
+    }
+  } catch {
+    // 忽略损坏的本地存储
+  }
+};
+
+const flash = (text: string) => {
+  notice.value = text;
+  window.setTimeout(() => {
+    if (notice.value === text) {
+      notice.value = undefined;
+    }
+  }, 2500);
+};
+
+/** 所有对装配的修改都走这里：生成新对象、持久化、重新计算 */
+const updateFit = (mutate: (current: EsfFit) => EsfFit) => {
+  fit.value = mutate(fit.value);
+  fittingStore.markDirty();
+  persist();
+  void recalculate();
+};
+
+/* ---------- 浏览器 / 槽位交互 ---------- */
+const openBrowser = (tab: BrowserTab) => {
+  requestedTab.value = undefined;
+  requestedTab.value = tab;
+  if (mode.value !== 'desktop') {
+    showBrowser.value = true;
+  }
+};
+
+const onShip = async (typeID: number) => {
+  updateFit((current) => setShip(current, typeID));
+  selected.value = undefined;
+  if (mode.value !== 'desktop') {
+    showBrowser.value = false;
+  }
+};
+
+const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
+  const dogma = await getTypeDogma(typeID);
+  const kind = moduleSlotKind((dogma?.dogmaEffects ?? []).map((effect) => effect.effectID));
+  if (kind === 'high' || kind === 'low' || kind === 'rig' || kind === 'subsystem') {
+    return kind;
+  }
+  return kind === 'mid' ? 'medium' : undefined;
+};
+
+const onModule = async (typeID: number, categoryID: number) => {
+  if (categoryID === 18) {
+    updateFit((current) => addDrone(current, typeID));
+    flash(i18n.t('fitting.window.droneAdded', { name: typeName(typeID) }));
+    return;
+  }
+  const kind = await slotKindOf(typeID);
+  if (!kind) {
+    flash(i18n.t('fitting.window.cannotFit'));
+    return;
+  }
+  const total = counts.value[kind];
+  // 选中了同类型的槽位就装在那里，否则装进第一个空槽
+  const index =
+    selected.value?.kind === kind && selected.value.index < total
+      ? selected.value.index
+      : firstEmptyIndex(fit.value, kind, total);
+  if (index < 0) {
+    flash(i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }));
+    return;
+  }
+  // 有默认效果的才是需要开启的主动装备；装甲板、改装件等被动装备保持在线
+  const dogma = await getTypeDogma(typeID);
+  const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault) ? 'active' : 'online';
+  updateFit((current) => setModule(current, kind, index, typeID, state));
+  if (mode.value === 'mobile') {
+    showBrowser.value = false;
+  }
+};
+
+const chargeAttributes = (dogma: SdeTypeDogma | undefined) => {
+  const attributes = new Map<number, number>(
+    (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+  );
+  return {
+    groups: [604, 605, 606, 607, 608]
+      .map((id) => attributes.get(id))
+      .filter((value): value is number => value !== undefined),
+    size: attributes.get(128),
+  };
+};
+
+/** 当前选中的装备能装的弹药（用来过滤弹药标签） */
+const chargeContext = computed(() => {
+  const slot = selected.value;
+  const item = slot ? itemAt(fit.value, slot.kind, slot.index) : undefined;
+  if (!item || !selectedDogma.value) {
+    return undefined;
+  }
+  const { groups, size } = chargeAttributes(selectedDogma.value);
+  return groups.length > 0 ? { groups, size, moduleName: typeName(item.type_id) } : undefined;
+});
+
 watch(
-  () => [damageProfile.value, reactiveAdapt.value, security.value, sideEffectText.value, activeDrones.value],
+  () => (selected.value ? itemAt(fit.value, selected.value.kind, selected.value.index)?.type_id : undefined),
+  async (typeID) => {
+    selectedDogma.value = typeID ? await getTypeDogma(typeID) : undefined;
+  },
+  { immediate: true },
+);
+
+const onCharge = (typeID: number) => {
+  const slot = selected.value;
+  if (!slot || !itemAt(fit.value, slot.kind, slot.index)) {
+    flash(i18n.t('fitting.window.pickModuleFirst'));
+    return;
+  }
+  updateFit((current) => setCharge(current, slot.kind, slot.index, typeID));
+  if (mode.value === 'mobile') {
+    showBrowser.value = false;
+  }
+};
+
+const onSelectSlot = (kind: RackKind, index: number) => {
+  selected.value = { kind, index };
+  const item = itemAt(fit.value, kind, index);
+  if (!item) {
+    openBrowser('modules');
+    return;
+  }
+  void getTypeDogma(item.type_id).then((dogma) => {
+    if (chargeAttributes(dogma).groups.length > 0) {
+      openBrowser('charges');
+    }
+  });
+};
+
+const onToggleSlot = (kind: RackKind, index: number) => {
+  const item = itemAt(displayFit.value, kind, index);
+  if (!item) {
+    return;
+  }
+  // 被动装备只能在线 / 离线；不能过载的装备跳过过载
+  let state = nextState(item.state);
+  if (caps.value && !caps.value.activatable.has(item.type_id) && (state === 'active' || state === 'overload')) {
+    state = 'offline';
+  } else if (caps.value && state === 'overload' && !caps.value.heatable.has(item.type_id)) {
+    state = 'offline';
+  }
+  updateFit((current) => setState(current, kind, index, state));
+};
+
+const openMenu = (kind: RackKind, index: number, x: number, y: number) => {
+  if (!itemAt(fit.value, kind, index)) {
+    return;
+  }
+  menu.kind = kind;
+  menu.index = index;
+  menu.x = x;
+  menu.y = y;
+  menu.show = true;
+};
+
+const onMenuSlot = (kind: RackKind, index: number, event: MouseEvent) => {
+  selected.value = { kind, index };
+  openMenu(kind, index, event.clientX, event.clientY);
+};
+
+const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
+  selected.value = { kind, index };
+  if (!itemAt(fit.value, kind, index)) {
+    openBrowser('modules');
+    return;
+  }
+  openMenu(kind, index, event.clientX, event.clientY);
+};
+
+const menuOptions = computed(() => {
+  const item = itemAt(displayFit.value, menu.kind, menu.index);
+  const options: { label: string; key: string; disabled?: boolean }[] = (
+    ['online', 'active', 'overload', 'offline'] as State[]
+  ).map((state) => ({
+    label: `${stateLabels.value[state]}${item?.state === state ? ' ✓' : ''}`,
+    key: `state:${state}`,
+  }));
+  options.push({
+    label: i18n.t('fitting.window.removeCharge'),
+    key: 'charge:remove',
+    disabled: !item?.charge,
+  });
+  options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
+  if (mode.value === 'mobile') {
+    options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
+  }
+  return options;
+});
+
+const onMenuSelect = (key: string) => {
+  menu.show = false;
+  const { kind, index } = menu;
+  if (key.startsWith('state:')) {
+    updateFit((current) => setState(current, kind, index, key.slice(6) as State));
+  } else if (key === 'charge:remove') {
+    updateFit((current) => setCharge(current, kind, index, undefined));
+  } else if (key === 'charge:pick') {
+    openBrowser('charges');
+  } else if (key === 'unfit') {
+    updateFit((current) => clearSlot(current, kind, index));
+  }
+};
+
+/* ---------- 校验提示 ---------- */
+const violationText = (violation: Violation): string => {
+  const rule = violation.rule;
+  const key = `fitting.editor.rules.${rule.type}`;
+  return i18n.te(key) ? i18n.t(key) : rule.type;
+};
+
+/* ---------- 保存 / 载入 / 导出 / 导入 ---------- */
+const savedFits = computed(() => fittingStore.sorted.map((entry) => ({ id: entry.id, name: entry.name })));
+
+const saveFit = () => {
+  const record = fittingStore.save(fitName.value, fit.value);
+  activeId.value = record.id;
+  flash(i18n.t('fitting.window.saved'));
+};
+
+const loadSaved = (id: string) => {
+  const loaded = fittingStore.load(id);
+  if (!loaded) {
+    return;
+  }
+  fit.value = loaded;
+  activeId.value = id;
+  fitName.value = fittingStore.saved.find((entry) => entry.id === id)?.name ?? fitName.value;
+  selected.value = undefined;
+  persist();
+  void recalculate();
+  if (mode.value !== 'desktop') {
+    showBrowser.value = false;
+  }
+};
+
+const removeSaved = () => {
+  if (activeId.value) {
+    fittingStore.remove(activeId.value);
+    activeId.value = undefined;
+  }
+};
+
+const copyEft = async () => {
+  try {
+    await navigator.clipboard.writeText(toEft(fit.value, fitName.value, englishName));
+    flash(i18n.t('fitting.editor.exported'));
+  } catch (err) {
+    flash(err instanceof Error ? err.message : String(err));
+  }
+};
+
+const importFormatOptions = computed(() => [
+  { value: 'eft', label: i18n.t('fitting.editor.importFormat.eft') },
+  { value: 'dna', label: i18n.t('fitting.editor.importFormat.dna') },
+  { value: 'esi', label: i18n.t('fitting.editor.importFormat.esi') },
+]);
+
+const importPlaceholder = computed(() =>
+  importFormat.value === 'eft'
+    ? i18n.t('fitting.placeholder')
+    : importFormat.value === 'dna'
+      ? '[Rifter, DNA] — paste DNA or a fitting:… link'
+      : '{"name":"…","ship_type_id":587,"items":[…]}',
+);
+
+const applyImported = (imported: EsfFit, name?: string) => {
+  fit.value = imported;
+  if (name) {
+    fitName.value = name;
+  }
+  activeId.value = undefined;
+  selected.value = undefined;
+  persist();
+  void recalculate();
+};
+
+const importFit = async () => {
+  importError.value = undefined;
+  try {
+    let payload: string | object = importText.value;
+    if (importFormat.value === 'dna') {
+      payload = normalizeDna(importText.value);
+    } else if (importFormat.value === 'esi') {
+      payload = JSON.parse(importText.value) as object;
+    }
+    const parsed = importFormat.value === 'eft' ? parseEft(importText.value) : undefined;
+    const imported = await getEngineClient().importEft(importFormat.value, payload as string, {
+      ...skillStore.skills,
+    });
+    applyImported(imported, parsed?.fitName);
+    showImport.value = false;
+    importText.value = '';
+  } catch (err) {
+    importError.value = err instanceof Error ? err.message : String(err);
+  }
+};
+
+const fetchEsiFittings = async () => {
+  if (!esiToken.value.trim() || !esiCharacterID.value) {
+    esiError.value = i18n.t('fitting.editor.esi.needInput');
+    return;
+  }
+  esiLoading.value = true;
+  esiError.value = undefined;
+  try {
+    esiFittings.value = await fetchCharacterFittings(esiCharacterID.value, esiToken.value);
+  } catch (err) {
+    esiError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    esiLoading.value = false;
+  }
+};
+
+const importEsiFitting = async (fitting: EsiFittingSummary) => {
+  try {
+    const imported = await getEngineClient().importEft('esi', fitting, { ...skillStore.skills });
+    applyImported(imported, fitting.name);
+    showImport.value = false;
+  } catch (err) {
+    esiError.value = err instanceof Error ? err.message : String(err);
+  }
+};
+
+/* ---------- 联动 ---------- */
+watch(
+  () => fit.value.ship.type_id,
+  async (typeID) => {
+    shipDogma.value = await getTypeDogma(typeID);
+    const shipType = await getType(typeID);
+    shipCapacity.value = shipType?.capacity ?? 0;
+    void loadShipModes(typeID, shipType);
+  },
+  { immediate: true },
+);
+
+/* ---------- 弹药装载比例：装进去的弹药体积 / 装备容量 ---------- */
+interface AmmoInfo {
+  capacity: number;
+  takesCharges: boolean;
+}
+const moduleAmmo = reactive(new Map<number, AmmoInfo>());
+const chargeVolume = reactive(new Map<number, number>());
+
+watch(
+  () => fit.value.items.map((item) => `${item.type_id}:${item.charge?.type_id ?? ''}`).join(','),
+  async () => {
+    for (const item of fit.value.items) {
+      if (!moduleAmmo.has(item.type_id) && ['high', 'medium', 'low'].includes(item.slot.type)) {
+        const [type, dogma] = await Promise.all([getType(item.type_id), getTypeDogma(item.type_id)]);
+        moduleAmmo.set(item.type_id, {
+          capacity: type?.capacity ?? 0,
+          // chargeGroup1：能装弹药的装备才有
+          takesCharges: attrOf(dogma, 604) > 0,
+        });
+      }
+      const chargeID = item.charge?.type_id;
+      if (chargeID !== undefined && !chargeVolume.has(chargeID)) {
+        chargeVolume.set(chargeID, (await getType(chargeID))?.volume ?? 0);
+      }
+    }
+  },
+  { immediate: true },
+);
+
+/** 每个槽位的弹药：比例 0..1 与发数；不能装弹药的装备没有 */
+const ammo = computed(() => {
+  const map = new Map<string, { ratio: number; count: number }>();
+  for (const item of fit.value.items) {
+    const info = moduleAmmo.get(item.type_id);
+    if (!info?.takesCharges || !('index' in item.slot)) {
+      continue;
+    }
+    const key = `${item.slot.type}-${item.slot.index}`;
+    const volume = item.charge ? (chargeVolume.get(item.charge.type_id) ?? 0) : 0;
+    if (!item.charge || volume <= 0 || info.capacity <= 0) {
+      map.set(key, { ratio: 0, count: 0 });
+      continue;
+    }
+    const count = Math.floor(info.capacity / volume + 1e-9);
+    map.set(key, { ratio: Math.min(1, (count * volume) / info.capacity), count });
+  }
+  return map;
+});
+
+/* ---------- T3 驱逐舰模式：Ship Modifiers 分组里以舰船英文名开头的类型 ---------- */
+const SHIP_MODE_GROUP = 1306;
+const shipModeTypes = ref<SdeType[]>([]);
+
+const loadShipModes = async (typeID: number, shipType: SdeType | undefined) => {
+  shipModeTypes.value = [];
+  const shipName = shipType?.name.en;
+  if (!shipName) {
+    return;
+  }
+  try {
+    const ids = await listTypeIdsByGroup(SHIP_MODE_GROUP, true);
+    const types = await Promise.all(ids.map((id) => getType(id)));
+    if (fit.value.ship.type_id !== typeID) {
+      return;
+    }
+    shipModeTypes.value = types
+      .filter((type): type is SdeType => Boolean(type?.name.en?.startsWith(`${shipName} `)))
+      .sort((a, b) => a.typeID - b.typeID);
+  } catch {
+    // 没有 SDE 索引时不显示模式
+  }
+};
+
+const shipModes = computed(() =>
+  shipModeTypes.value.map((type) => ({
+    typeID: type.typeID,
+    name: pickLocale(type.name, lang.value),
+  })),
+);
+
+const onSelectMode = (typeID: number) => {
+  updateFit((current) => ({ ...current, ship: { ...current.ship, mode: typeID } }));
+};
+
+watch(
+  () => [
+    conditions.damageProfile.value,
+    conditions.reactiveAdapt.value,
+    conditions.security.value,
+    conditions.sideEffectText.value,
+    conditions.activeDrones.value,
+  ],
   () => {
-    saveConditions();
-    recalculateEngine();
+    conditions.save();
+    void recalculate();
   },
   { deep: true },
 );
 
 watch(
   () => skillStore.skills,
-  () => recalculateEngine(),
+  () => void recalculate(),
   { deep: true },
 );
 
-const displayStats = computed(() => (engineStats.value ? resourceRows.value : baseStats.value));
-
-const importEsiSkills = async () => {
-  if (!esiSkillToken.value.trim() || !esiSkillCharacterID.value) {
-    esiSkillMessage.value = i18n.t('fitting.editor.esi.needInput');
-    return;
-  }
-  esiSkillLoading.value = true;
-  esiSkillMessage.value = undefined;
-  try {
-    const skills = await fetchCharacterSkills(esiSkillCharacterID.value, esiSkillToken.value);
-    const levels = esiSkillsToLevels(skills);
-    skillStore.setSkills(levels);
-    await recalculateEngine();
-    esiSkillMessage.value = i18n.t('fitting.skills.imported', {
-      count: Object.keys(levels).length,
-    });
-  } catch (err) {
-    esiSkillMessage.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    esiSkillLoading.value = false;
-  }
-};
-
-onMounted(() => {
-  restoreConditions();
-  void loadEngine();
-  void loadSkills();
+watch(lang, () => {
+  nameTick.value++;
 });
 
+onMounted(async () => {
+  updateMode();
+  queries = ['(min-width: 1100px)', '(min-width: 768px)'].map((query) => window.matchMedia(query));
+  queries.forEach((query) => query.addEventListener('change', updateMode));
+
+  restoreCurrent();
+  void skillStore.ensureSkillIDs().catch(() => undefined);
+  void getSearchRowMap().then((rows) => {
+    searchRows = rows;
+    nameTick.value++;
+  });
+  await loadEngine();
+});
+
+onBeforeUnmount(() => {
+  queries.forEach((query) => query.removeEventListener('change', updateMode));
+});
 </script>
 
 <style scoped>
-.fitting-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
+/* 游戏装配窗口：深色底，琥珀色高亮，三栏。颜色沿用 theme.css 的变量。 */
+.fw {
+  --fw-amber: #d7a34a;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
 }
 
-.fitting-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-}
-
-.fitting-status {
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.fitting-ship {
+.fw-title {
   display: flex;
   align-items: center;
-  gap: var(--s4);
-}
-
-.fitting-grid {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 360px;
-  gap: var(--s4);
-  align-items: start;
-}
-
-.fitting-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-  min-width: 0;
-}
-
-.fitting-col-left .fitting-ship {
-  flex-direction: column;
-  align-items: flex-start;
-  padding: var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: var(--s5);
+  padding: 8px var(--s6);
+  border-bottom: 1px solid var(--line);
   background: var(--panel-inset);
 }
 
-.fitting-col-right {
-  position: sticky;
-  top: var(--s3);
+.fw-logo {
+  color: var(--text-soft);
+  font-size: 1.3rem;
 }
 
-@media (max-width: 1180px) {
-  .fitting-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .fitting-col-right {
-    position: static;
-  }
-}
-
-.fitting-ship h2 {
-  margin: 0 0 var(--s1);
+.fw-tab {
+  padding: 2px 0;
   font-size: var(--t-lg);
 }
 
-.fitting-meta {
-  font-size: var(--t-sm);
-  color: var(--muted);
+.fw-tab.is-active {
+  border-bottom: 2px solid var(--fw-amber);
+  color: var(--text);
 }
 
-.fitting-stats {
+.fw-spacer {
+  flex: 1;
+}
+
+.fw-engine {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.fw-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--s3);
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  gap: var(--s6);
+  padding: var(--s6);
+  height: clamp(640px, calc(100vh - 170px), 900px);
 }
 
-.fitting-stat {
+.mode-tablet .fw-body {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.mode-mobile .fw-body {
   display: flex;
   flex-direction: column;
-  gap: var(--s1);
-  padding: var(--s3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-inset);
-  font-size: var(--t-sm);
-  color: var(--muted);
+  height: auto;
+  padding: var(--s4);
 }
 
-.fitting-stat b {
-  color: var(--text);
-  font-size: var(--t-md);
+.fw-left,
+.fw-right,
+.fw-center {
+  min-width: 0;
+  min-height: 0;
 }
 
-.fitting-stat b.is-over {
-  color: var(--danger, #d76a6a);
-}
-
-.fitting-group h3 {
-  margin: 0 0 var(--s2);
-  font-size: var(--t-md);
-  display: flex;
-  gap: var(--s2);
-  align-items: baseline;
-}
-
-.fitting-count {
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
-.fitting-empty {
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
-.fitting-item {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  padding: var(--s2) 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.fitting-item-name {
-  color: var(--text);
-}
-
-.fitting-item-charge {
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
-.fitting-item-mutation {
-  color: var(--accent);
-  font-size: var(--t-xs);
-}
-
-.fitting-item-count {
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.fitting-skills {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  flex-wrap: wrap;
-}
-
-.fitting-editor-link {
-  color: var(--accent);
-  font-size: var(--t-sm);
-  text-decoration: none;
-}
-
-.fitting-skills-label {
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.fitting-esi-skills {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-  flex-wrap: wrap;
-}
-
-.fitting-skill-editor {
+.fw-left {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
+  gap: var(--s4);
 }
 
-.fitting-skill-list {
-  max-height: 240px;
+.fw-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  scrollbar-width: thin;
 }
 
-.fitting-skill-row {
+.fw-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.fw-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+.fw-actions.is-row {
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+}
+
+.fw-btn {
+  min-height: 32px;
+  padding: 4px var(--s5);
+  border: 1px solid var(--line-strong);
+  background: var(--button-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-md);
+  cursor: pointer;
+}
+
+.fw-btn:hover:not(:disabled) {
+  border-color: var(--fw-amber);
+  background: var(--button-bg-hover);
+}
+
+.fw-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fw-btn.is-primary {
+  border-color: var(--fw-amber);
+  color: #f2e9c9;
+}
+
+.fw-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding: var(--s1) var(--s3);
-  border-top: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+  gap: var(--s4);
 }
 
-.fitting-skill-row:first-child {
-  border-top: 0;
+.fw-name {
+  width: min(260px, 100%);
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-lg);
 }
 
-.fitting-skill-name {
+.fw-name:hover,
+.fw-name:focus {
+  border-color: var(--line);
+  outline: none;
+  background: var(--panel-inset);
+}
+
+.fw-ship-name {
+  color: var(--muted);
+  font-size: var(--t-md);
+}
+
+.fw-violations {
+  padding: 2px 8px;
+  border: 1px solid #b53a34;
+  background: rgba(181, 58, 52, 0.15);
+  color: #ff6a5e;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fw-violation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
   font-size: var(--t-sm);
-  color: var(--text-soft);
 }
 
-.fitting-conditions {
+.fw-notice {
+  color: var(--fw-amber);
+  font-size: var(--t-sm);
+}
+
+.fw-banner {
+  padding: var(--s4);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--s3);
+  color: var(--muted);
+  font-size: var(--t-sm);
 }
 
-.fitting-conditions summary {
+.fw-banner.is-error {
+  border-color: #b53a34;
+  color: #ff8a80;
+}
+
+.fw-bays {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: auto;
+  color: var(--text-soft);
+  font-size: var(--t-md);
+}
+
+.fw-bay {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.fw-bay-icon {
+  width: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.fw-resources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--s6);
+  padding: var(--s3) var(--s4);
+  margin-top: auto;
+}
+
+.fw-resource {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 100px;
+}
+
+.fw-resource-label {
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--t-md);
+}
+
+.fw-resource-value {
+  color: var(--text-soft);
+  font-size: var(--t-md);
+}
+
+.fw-resource-left {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.fw-resource.is-over .fw-resource-left {
+  color: var(--fw-over, #ff3b2f);
+}
+
+.fw-resource-value {
+  color: var(--fw-resource, #8b949a);
+}
+
+.fw-ship-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+}
+
+.fw-ship-card img {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--line);
+}
+
+.fw-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.fw-import-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.fw-import-error {
+  color: #ff8a80;
+  font-size: var(--t-sm);
+}
+
+.fw-esi summary {
   cursor: pointer;
   color: var(--text-soft);
   font-size: var(--t-sm);
 }
 
-.fitting-conditions-body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--s3);
-  margin-top: var(--s3);
-}
-
-.fitting-condition {
+.fw-esi-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.fitting-condition-wide {
-  grid-column: 1 / -1;
-}
-
-.fitting-condition-hint {
-  color: var(--muted);
-  font-size: var(--t-xs);
-}
-
-.fitting-damage-sliders {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  flex-wrap: wrap;
   gap: var(--s3);
+  margin: var(--s3) 0;
 }
 
-.fitting-damage-sliders label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.fitting-drone-row {
+.fw-esi-item,
+.fw-drone {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding: var(--s1) 0;
+  gap: var(--s4);
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.fw-drone img {
+  width: 28px;
+  height: 28px;
+}
+
+.fw-drone-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-hint {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+</style>
+
+<style>
+.fw-modal {
+  width: min(560px, 94vw);
 }
 </style>

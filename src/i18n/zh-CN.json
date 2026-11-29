@@ -201,6 +201,17 @@
     "title": "工业",
     "kicker": "工业",
     "subtitle": "单个制造任务的材料、时间、任务费与利润。",
+    "tabs": {
+      "blueprints": "蓝图",
+      "facilities": "设施",
+      "jobs": "任务",
+      "research": "研究"
+    },
+    "outcome": "产物",
+    "runsRemaining": "剩余流程",
+    "jobRuns": "任务流程数",
+    "start": "开始",
+    "noInvention": "该蓝图没有发明活动。",
     "pickProduct": "搜索产物…",
     "runs": "流程数",
     "me": "ME",
@@ -239,7 +250,8 @@
       "decryptor": "解码器",
       "runs": "蓝图流程",
       "attempt": "单次成本",
-      "expected": "每张蓝图期望成本"
+      "expected": "每张蓝图期望成本",
+      "runsLabel": "流程"
     },
     "esiBp": {
       "title": "从 ESI 导入蓝图",
@@ -253,12 +265,52 @@
     "alphaTax": "Alpha 税",
     "profit": "利润",
     "materialCost": "材料成本",
-    "materials": "材料"
+    "materials": "材料",
+    "inputLocation": "材料来源位置",
+    "outputLocation": "产出位置",
+    "itemHangar": "物品机库",
+    "jobDuration": "任务时长",
+    "totalJobCost": "任务总费用",
+    "successPerRun": "每流程成功率",
+    "blueprintSuffix": "蓝图",
+    "manufacturingJobs": "制造任务",
+    "scienceJobs": "科学任务",
+    "controlRange": "控制范围",
+    "currentSystem": "当前星系",
+    "startHint": "本工具只做计算，不会真的开工",
+    "activities": {
+      "manufacturing": "制造",
+      "te": "时间效率研究（未支持）",
+      "me": "材料效率研究（未支持）",
+      "copying": "复制（未支持）",
+      "invention": "发明",
+      "reaction": "反应（未支持）"
+    },
+    "maxRuns": "最大流程数",
+    "noOutcome": "未选择产物",
+    "selectOutcome": "选择产物",
+    "unsupported": "本工具暂不支持",
+    "tip": {
+      "items": "物品",
+      "minerals": "材料",
+      "planetary": "行星商品",
+      "components": "组件",
+      "datacores": "数据核心",
+      "optional": "可选物品",
+      "price": "预估总价",
+      "volume": "体积"
+    }
   },
   "fitting": {
     "title": "装配",
     "kicker": "装配",
     "subtitle": "粘贴 EFT 装配，查看舰船、槽位、无人机与植入体。加成暂未计算。",
+    "placeholderShort": "EFT 导入",
+    "assembly": "装配",
+    "options": "技能与条件",
+    "game": {
+      "depletes": "耗尽倒计时"
+    },
     "placeholder": "[Rifter, 我的装配]\\n\\n200mm 自动加农炮 II, EMP S\\n...",
     "parse": "解析",
     "loading": "正在解析…",
@@ -384,7 +436,12 @@
       "warp": "跃迁速度",
       "bandwidth": "无人机带宽",
       "bay": "无人机舱",
-      "active": "放出数量"
+      "active": "放出数量",
+      "repair": "维修",
+      "depletes": "耗尽于",
+      "manageDrones": "管理无人机",
+      "activeSuffix": "已放出",
+      "noRepair": "无维修模块"
     },
     "emptySlot": "该分组没有物品",
     "mutated": "突变",
@@ -409,6 +466,43 @@
       "power": "能量栅格输出",
       "calibration": "校准值",
       "slots": "槽位 高/中/低/改"
+    },
+    "window": {
+      "browse": "浏览",
+      "import": "导入",
+      "newFit": "新装配",
+      "addModule": "添加装备",
+      "waitEngine": "正在等待计算引擎…",
+      "powerGrid": "能量栅格",
+      "emptyHigh": "空的高槽",
+      "emptyMid": "空的中槽",
+      "emptyLow": "空的低槽",
+      "emptyRig": "空的改装件槽",
+      "emptySub": "空的子系统槽",
+      "droneAdded": "已把 {name} 放入无人机舱",
+      "cannotFit": "这个物品不能装进槽位",
+      "noFreeSlot": "{slot}没有空位了",
+      "pickModuleFirst": "请先点选一个已装的装备，再选弹药",
+      "removeCharge": "卸下弹药",
+      "chooseCharge": "选择弹药…",
+      "unfit": "卸下",
+      "saved": "已保存",
+      "noDrones": "无人机舱是空的，请在“装备”标签里添加。",
+      "droneHint": "选择每种无人机放出几架；带宽由计算引擎校验。",
+      "cargoBay": "货舱",
+      "droneBay": "无人机舱"
+    },
+    "browser": {
+      "hullsTab": "舰船和装配",
+      "modulesTab": "装备",
+      "chargesTab": "弹药",
+      "search": "搜索",
+      "saved": "已保存的装配",
+      "hulls": "舰船",
+      "loading": "加载中…",
+      "empty": "没有找到",
+      "chargesFor": "{module} 可用的弹药",
+      "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。"
     }
   },
   "epoch": {

@@ -1,0 +1,257 @@
+import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
+
+/**
+ * 装配数据的纯函数操作（不依赖 Vue / Pinia / axios）。
+ *
+ * 引擎的 `Fit` 是唯一的数据源：槽位里的装备、弹药、状态都在 `fit.items` 里，
+ * 界面只读它、用这里的函数产生新的 `Fit`（不修改传入的对象）。
+ */
+
+export type RackKind = 'high' | 'medium' | 'low' | 'rig' | 'subsystem';
+
+export const RACKS: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+
+/** 状态循环：离线 → 在线 → 开启 → 过载 → 离线（和游戏里点击图标的顺序一致） */
+export const STATE_CYCLE: State[] = ['offline', 'online', 'active', 'overload'];
+
+const isRack = (item: FitItem, kind: RackKind, index: number): boolean =>
+  item.slot.type === kind && 'index' in item.slot && item.slot.index === index;
+
+export function itemAt(fit: Fit, kind: RackKind, index: number): FitItem | undefined {
+  return fit.items.find((item) => isRack(item, kind, index));
+}
+
+export function itemsOf(fit: Fit, kind: RackKind): FitItem[] {
+  return fit.items
+    .filter((item) => item.slot.type === kind)
+    .sort(
+      (a, b) =>
+        ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0),
+    );
+}
+
+/** 第一个空槽位的序号；没有空位返回 -1 */
+export function firstEmptyIndex(fit: Fit, kind: RackKind, count: number): number {
+  for (let index = 0; index < count; index++) {
+    if (!itemAt(fit, kind, index)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+const withItems = (fit: Fit, items: FitItem[]): Fit => ({ ...fit, items });
+
+/** 把装备放进槽位（替换原有装备，保留不了弹药） */
+export function setModule(
+  fit: Fit,
+  kind: RackKind,
+  index: number,
+  typeID: number,
+  state: State = 'online',
+): Fit {
+  const rest = fit.items.filter((item) => !isRack(item, kind, index));
+  const next: FitItem = {
+    type_id: typeID,
+    slot: { type: kind, index } as FitItem['slot'],
+    state,
+  };
+  return withItems(fit, [...rest, next]);
+}
+
+export function clearSlot(fit: Fit, kind: RackKind, index: number): Fit {
+  return withItems(
+    fit,
+    fit.items.filter((item) => !isRack(item, kind, index)),
+  );
+}
+
+export function setState(fit: Fit, kind: RackKind, index: number, state: State): Fit {
+  return withItems(
+    fit,
+    fit.items.map((item) => (isRack(item, kind, index) ? { ...item, state } : item)),
+  );
+}
+
+export function nextState(state: State): State {
+  const at = STATE_CYCLE.indexOf(state);
+  return STATE_CYCLE[(at + 1) % STATE_CYCLE.length] ?? 'online';
+}
+
+export function setCharge(
+  fit: Fit,
+  kind: RackKind,
+  index: number,
+  chargeTypeID: number | undefined,
+): Fit {
+  return withItems(
+    fit,
+    fit.items.map((item) => {
+      if (!isRack(item, kind, index)) {
+        return item;
+      }
+      const next: FitItem = { ...item };
+      delete next.charge;
+      return chargeTypeID ? { ...next, charge: { type_id: chargeTypeID } } : next;
+    }),
+  );
+}
+
+/** 换舰船：保留 implant / booster / cargo / drone，丢弃按槽位装的装备 */
+export function setShip(fit: Fit, shipTypeID: number): Fit {
+  const keep = new Set(['implant', 'booster', 'cargo', 'drone_bay']);
+  return {
+    ...fit,
+    ship: { ...fit.ship, type_id: shipTypeID },
+    items: fit.items.filter((item) => keep.has(item.slot.type)),
+  };
+}
+
+/** 无人机舱里的物品，同类型合并显示 */
+export function droneStacks(fit: Fit): { typeID: number; quantity: number }[] {
+  const stacks = new Map<number, number>();
+  for (const item of fit.items) {
+    if (item.slot.type === 'drone_bay') {
+      stacks.set(item.type_id, (stacks.get(item.type_id) ?? 0) + (item.quantity ?? 1));
+    }
+  }
+  return [...stacks].map(([typeID, quantity]) => ({ typeID, quantity }));
+}
+
+export function addDrone(fit: Fit, typeID: number): Fit {
+  const existing = fit.items.find(
+    (item) => item.slot.type === 'drone_bay' && item.type_id === typeID,
+  );
+  if (existing) {
+    return withItems(
+      fit,
+      fit.items.map((item) =>
+        item === existing ? { ...item, quantity: (item.quantity ?? 1) + 1 } : item,
+      ),
+    );
+  }
+  return withItems(fit, [
+    ...fit.items,
+    { type_id: typeID, slot: { type: 'drone_bay' }, quantity: 1, state: 'online' },
+  ]);
+}
+
+export function removeDrone(fit: Fit, typeID: number): Fit {
+  return withItems(
+    fit,
+    fit.items.filter((item) => !(item.slot.type === 'drone_bay' && item.type_id === typeID)),
+  );
+}
+
+/** 校验：弹药能否装进某个装备（chargeGroup1..5 = 604..608，chargeSize = 128） */
+export function chargeFits(
+  module: { attributes: Map<number, number> },
+  charge: { groupID: number; size?: number },
+): boolean {
+  const groups = [604, 605, 606, 607, 608]
+    .map((id) => module.attributes.get(id))
+    .filter((value): value is number => value !== undefined);
+  if (!groups.includes(charge.groupID)) {
+    return false;
+  }
+  const size = module.attributes.get(128);
+  return size === undefined || charge.size === undefined || size === charge.size;
+}
+
+/** 状态 → 边框颜色的 CSS 类名后缀 */
+export const stateClass = (state: State | undefined): string =>
+  state === undefined ? 'empty' : state;
+
+const EFT_RACKS: { kind: RackKind; empty: string }[] = [
+  { kind: 'low', empty: 'Low' },
+  { kind: 'medium', empty: 'Med' },
+  { kind: 'high', empty: 'High' },
+  { kind: 'rig', empty: 'Rig' },
+  { kind: 'subsystem', empty: 'Subsystem' },
+];
+
+/**
+ * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统，然后无人机、植入体与增效剂、货舱。
+ * 槽位中间的空位写成 `[Empty Low slot]`，重新导入时槽位序号才不会错位。
+ * `nameOf` 必须返回**英文**名（EFT 只认英文）。
+ */
+export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => string): string {
+  const lines: string[] = [`[${nameOf(fit.ship.type_id)}, ${fitName}]`];
+
+  for (const { kind, empty } of EFT_RACKS) {
+    const items = itemsOf(fit, kind);
+    if (items.length === 0) {
+      continue;
+    }
+    const last = Math.max(...items.map((item) => ('index' in item.slot ? item.slot.index : 0)));
+    const block: string[] = [];
+    for (let index = 0; index <= last; index++) {
+      const item = itemAt(fit, kind, index);
+      if (!item) {
+        block.push(`[Empty ${empty} slot]`);
+        continue;
+      }
+      const charge = item.charge ? `, ${nameOf(item.charge.type_id)}` : '';
+      const offline = item.state === 'offline' ? ' /OFFLINE' : '';
+      block.push(`${nameOf(item.type_id)}${charge}${offline}`);
+    }
+    lines.push('', ...block);
+  }
+
+  const drones = droneStacks(fit);
+  if (drones.length > 0) {
+    lines.push('', ...drones.map((drone) => `${nameOf(drone.typeID)} x${drone.quantity}`));
+  }
+
+  const implants = fit.items
+    .filter((item) => item.slot.type === 'implant' || item.slot.type === 'booster')
+    .map((item) => nameOf(item.type_id));
+  if (implants.length > 0) {
+    lines.push('', ...implants);
+  }
+
+  const cargo = fit.items
+    .filter((item) => item.slot.type === 'cargo')
+    .map((item) => `${nameOf(item.type_id)} x${item.quantity ?? 1}`);
+  if (cargo.length > 0) {
+    lines.push('', ...cargo);
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * 界面上显示的状态：引擎里的状态是“请求的状态”，被动装备（没有默认效果）只能在线，
+ * 不能开启；没有过载属性的装备不能过载。这样被动装备不会显示成绿色。
+ */
+export function displayState(
+  state: State,
+  typeID: number,
+  caps: { activatable: Set<number>; heatable: Set<number> },
+): State {
+  if ((state === 'active' || state === 'overload') && !caps.activatable.has(typeID)) {
+    return 'online';
+  }
+  if (state === 'overload' && !caps.heatable.has(typeID)) {
+    return 'active';
+  }
+  return state;
+}
+
+export function withDisplayStates(
+  fit: Fit,
+  caps: { activatable: Set<number>; heatable: Set<number> } | undefined,
+): Fit {
+  if (!caps) {
+    return fit;
+  }
+  const racks = new Set(['high', 'medium', 'low']);
+  return {
+    ...fit,
+    items: fit.items.map((item) =>
+      racks.has(item.slot.type)
+        ? { ...item, state: displayState(item.state, item.type_id, caps) }
+        : item,
+    ),
+  };
+}
