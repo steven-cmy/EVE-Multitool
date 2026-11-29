@@ -11,6 +11,7 @@ export interface CalcRequest {
   skills?: Record<number, number>;
   environment?: Environment;
   drones?: { typeID: number; count: number }[];
+  fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
   validate?: boolean;
 }
@@ -91,6 +92,15 @@ class EngineClient {
           window.clearTimeout(entry.timer);
           this.importPending.delete(data.id);
           entry.resolve(data.fit);
+        }
+        return;
+      }
+      if (data.type === 'exported') {
+        const entry = this.exportPending.get(data.id);
+        if (entry) {
+          window.clearTimeout(entry.timer);
+          this.exportPending.delete(data.id);
+          entry.resolve(data.text);
         }
         return;
       }
@@ -189,6 +199,24 @@ class EngineClient {
       }, 5000);
       this.exportPending.set(id, { resolve, reject, timer });
       const payload = JSON.parse(JSON.stringify({ type: 'export-link', id, fit })) as EngineRequest;
+      this.ensureWorker().postMessage(payload);
+    });
+  }
+
+  exportFit(
+    fit: EsfFit,
+    format: 'eft' | 'esf' | 'esf-link' | 'esi',
+  ): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      const id = this.nextId++;
+      const timer = window.setTimeout(() => {
+        this.exportPending.delete(id);
+        reject(new Error('engine export timed out'));
+      }, 5000);
+      this.exportPending.set(id, { resolve, reject, timer });
+      const payload = JSON.parse(
+        JSON.stringify({ type: 'export', id, fit, format }),
+      ) as EngineRequest;
       this.ensureWorker().postMessage(payload);
     });
   }

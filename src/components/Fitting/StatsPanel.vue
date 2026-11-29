@@ -1,34 +1,44 @@
 <template>
   <div class="stats-panel">
     <section v-for="group in groups" :key="group.key" class="stats-group">
-      <button
+      <div
         class="stats-group-head"
-        type="button"
+        role="button"
+        tabindex="0"
         :aria-expanded="open[group.key]"
         @click="toggle(group.key)"
+        @keydown.enter="toggle(group.key)"
       >
         <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
         <span class="stats-group-title">{{ group.title }}</span>
+        <n-select
+          v-if="group.key === 'defense'"
+          :value="damagePreset"
+          :options="damageOptions"
+          size="tiny"
+          class="stats-head-preset"
+          @click.stop
+          @mousedown.stop
+          @update:value="onDamagePreset"
+        />
         <span
           class="stats-group-summary num"
           :class="{ 'is-danger': group.danger, 'is-success': group.success }"
         >
           {{ group.summary }}
         </span>
-      </button>
+      </div>
 
       <div v-show="open[group.key]" class="stats-group-body">
         <!-- 防御：第一行是维修速度 + 四种伤害类型表头 -->
         <div v-if="group.key === 'defense'" class="stats-defense-head">
           <div class="stats-cell">
-            <span class="stats-label">{{ i18n.t('fitting.panel.repair') }}</span>
             <div class="stats-repair-controls">
-              <n-select
-                v-model:value="repairLayer"
-                :options="repairOptions"
-                size="tiny"
-                class="stats-repair-select"
-              />
+              <n-dropdown trigger="click" :options="repairOptions" @select="onRepairLayer">
+                <button type="button" class="stats-repair-label">
+                  {{ i18n.t('fitting.panel.repair') }} · {{ repairLabel }} ▾
+                </button>
+              </n-dropdown>
               <button type="button" class="stats-repair-value num" @click="repairEhp = !repairEhp">
                 {{ repairText }}
               </button>
@@ -41,15 +51,28 @@
           </div>
         </div>
 
-        <div v-if="group.key === 'defense'" class="stats-damage">
-          <n-select
-            :value="damagePreset"
-            :options="damageOptions"
-            size="tiny"
-            class="stats-damage-preset"
-            @update:value="setDamagePreset"
-          />
-          <div class="stats-damage-sliders">
+        <n-popover
+          v-if="group.key === 'defense'"
+          :show="showCustomDamage"
+          trigger="manual"
+          placement="bottom-end"
+          @update:show="(value: boolean) => (showCustomDamage = value)"
+        >
+          <template #trigger>
+            <div class="stats-damage-profile">
+              <span
+                v-for="type in DAMAGE_TYPES"
+                :key="type.key"
+                class="stats-damage-segment"
+                :class="`is-${type.key}`"
+                :style="{ flexGrow: Math.max(0.02, damage[type.key] ?? 0), opacity: damagePreset === 'custom' ? 1 : 0.85 }"
+                :title="`${i18n.t(`fitting.conditions.${type.key}`)} ${Math.round((damage[type.key] ?? 0) * 100)}%`"
+              >
+                {{ type.label }} {{ Math.round((damage[type.key] ?? 0) * 100) }}%
+              </span>
+            </div>
+          </template>
+          <div class="stats-damage-custom">
             <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
               <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
               <n-slider
@@ -60,8 +83,11 @@
                 @update:value="(value: number) => setDamageShare(type, value / 10)"
               />
             </label>
+            <n-button size="tiny" @click="showCustomDamage = false">
+              {{ i18n.t('fitting.window.close') }}
+            </n-button>
           </div>
-        </div>
+        </n-popover>
 
         <template v-if="group.key === 'defense'">
           <div v-for="layer in layers" :key="layer.key" class="stats-layer">
@@ -88,7 +114,7 @@
         <div v-else class="stats-grid">
           <div v-for="row in group.rows" :key="row.key" class="stats-cell" :class="{ 'is-wide': row.wide }">
             <span class="stats-label">{{ row.label }}</span>
-            <span class="stats-value num" :class="{ 'is-danger': row.danger }">{{ row.value }}</span>
+            <span class="stats-value num" :class="[{ 'is-danger': row.danger }, row.tone]">{{ row.value }}</span>
           </div>
         </div>
 
@@ -164,6 +190,20 @@ const damageOptions = computed(() =>
 
 const repairLayer = ref<'shield' | 'armor' | 'hull' | 'passiveShield'>('shield');
 const repairEhp = ref(false);
+const showCustomDamage = ref(false);
+
+const repairLabel = computed(
+  () => repairOptions.value.find((option) => option.value === repairLayer.value)?.label ?? '',
+);
+
+const onRepairLayer = (value: string) => {
+  repairLayer.value = value as typeof repairLayer.value;
+};
+
+const onDamagePreset = (value: string) => {
+  setDamagePreset(value as Parameters<typeof setDamagePreset>[0]);
+  showCustomDamage.value = value === 'custom';
+};
 
 const repairOptions = computed(() => [
   { value: 'shield', label: i18n.t('fitting.window.repairShield') },
@@ -222,6 +262,7 @@ interface Row {
   value: string;
   wide?: boolean;
   danger?: boolean;
+  tone?: string;
 }
 
 interface Group {
@@ -238,7 +279,7 @@ const groups = computed<Group[]>(() => {
   const cap = stats.capacitor;
   const capState = capacitorStatus(cap);
   const rechargeSeconds = cap.rechargeRate / 1000;
-  const totalDps = stats.weaponDps + stats.droneDps;
+  const totalDps = stats.weaponDps + stats.droneDps + stats.fighterDps;
   const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
 
   return [
@@ -277,6 +318,16 @@ const groups = computed<Group[]>(() => {
           value: `${fixedNumber(stats.weaponDps, 1)} dps`,
         },
         {
+          key: 'droneDps',
+          label: i18n.t('fitting.rows.droneDps'),
+          value: `${fixedNumber(stats.droneDps, 1)} dps`,
+        },
+        {
+          key: 'fighterDps',
+          label: i18n.t('fitting.rows.fighterDps'),
+          value: `${fixedNumber(stats.fighterDps, 1)} dps`,
+        },
+        {
           key: 'volley',
           label: i18n.t('fitting.panel.volley'),
           value: `${wholeNumber(stats.weaponVolley)} hp`,
@@ -296,8 +347,9 @@ const groups = computed<Group[]>(() => {
       rows: [
         {
           key: 'sensor',
-          label: i18n.t('fitting.rows.sensor'),
+          label: `${i18n.t('fitting.rows.sensor')} · ${stats.sensorType}`,
           value: `${fixedNumber(stats.scanStrength, 2)} points`,
+          tone: `sensor-${stats.sensorType}`,
         },
         {
           key: 'scanRes',
@@ -426,6 +478,22 @@ const groups = computed<Group[]>(() => {
   color: var(--ok);
 }
 
+.sensor-radar {
+  color: #e06a6a;
+}
+
+.sensor-ladar {
+  color: #d7a34a;
+}
+
+.sensor-magnetometric {
+  color: #5a8de0;
+}
+
+.sensor-gravimetric {
+  color: var(--ok);
+}
+
 .stats-group-body {
   display: flex;
   flex-direction: column;
@@ -486,12 +554,22 @@ const groups = computed<Group[]>(() => {
 .stats-repair-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin-top: 2px;
 }
 
-.stats-repair-select {
-  width: 96px;
+.stats-repair-label {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
+  text-align: left;
+}
+
+.stats-repair-label:hover {
+  color: var(--accent);
 }
 
 .stats-repair-value {
@@ -507,23 +585,51 @@ const groups = computed<Group[]>(() => {
   color: var(--accent);
 }
 
-.stats-damage {
+.stats-head-preset {
+  width: 96px;
+  margin-left: auto;
+}
+
+.stats-damage-profile {
   display: flex;
-  align-items: flex-start;
-  gap: var(--s4);
-  padding: 4px 0 6px;
-  border-bottom: 1px solid var(--line-soft);
+  gap: 2px;
+  margin: 2px 0 6px;
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
 }
 
-.stats-damage-preset {
-  width: 112px;
+.stats-damage-segment {
+  min-width: 0;
+  padding: 2px 4px;
+  overflow: hidden;
+  color: #0b1116;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
 }
 
-.stats-damage-sliders {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 10px;
+.stats-damage-segment.is-em {
+  background: #d46a78;
+}
+
+.stats-damage-segment.is-thermal {
+  background: #d89a62;
+}
+
+.stats-damage-segment.is-kinetic {
+  background: #b9b96b;
+}
+
+.stats-damage-segment.is-explosive {
+  background: #7c9bc9;
+}
+
+.stats-damage-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
 }
 
 .stats-damage-slider {

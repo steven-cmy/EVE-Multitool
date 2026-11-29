@@ -352,17 +352,20 @@ export function boosterItems(fit: Fit): FitItem[] {
 }
 
 export function setBooster(fit: Fit, index: number, typeID: number): Fit {
+  const slotIndex = Math.min(3, Math.max(1, Math.round(index)));
   let next = fit;
   const existing = fit.items.find(
-    (item) => item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === index,
+    (item) =>
+      item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === slotIndex,
   );
   if (existing && existing.type_id !== typeID) {
     next = moveItemToCargo(next, existing.type_id, 1);
   }
   const items = next.items.filter(
-    (item) => !(item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === index),
+    (item) =>
+      !(item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === slotIndex),
   );
-  items.push({ type_id: typeID, slot: { type: 'booster', index }, state: 'active' });
+  items.push({ type_id: typeID, slot: { type: 'booster', index: slotIndex }, state: 'active' });
   return withItems(next, items);
 }
 

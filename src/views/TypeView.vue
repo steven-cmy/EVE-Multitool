@@ -5,6 +5,7 @@ import MarketGroups from '@/components/Type/MarketGroups.vue';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
+import EveHtml from '@/components/EveHtml.vue';
 import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
@@ -21,6 +22,9 @@ const notFound = ref(false);
 const type = ref<SdeType>();
 
 const name = computed(() => (type.value ? pickLocale(type.value.name, lang.value) : ''));
+const description = computed(() =>
+  type.value?.description ? pickLocale(type.value.description, lang.value) : '',
+);
 
 const load = async () => {
   loading.value = true;
@@ -86,6 +90,9 @@ watch(() => props.typeid, load, { immediate: true });
       </header>
 
       <div class="panel-body">
+        <section v-if="description" class="type-description">
+          <EveHtml :text="description" />
+        </section>
         <TypeAttributes :type="type" />
       </div>
     </section>
@@ -97,5 +104,14 @@ watch(() => props.typeid, load, { immediate: true });
 <style scoped>
 .type-panel-head {
   padding: var(--s6) var(--s7);
+}
+
+.type-description {
+  margin-bottom: var(--s5);
+  padding: var(--s4) var(--s5);
+  border: 1px solid var(--line-soft);
+  background: var(--panel-inset);
+  color: var(--text-soft);
+  font-size: var(--t-md);
 }
 </style>

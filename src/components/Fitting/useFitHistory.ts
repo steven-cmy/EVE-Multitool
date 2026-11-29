@@ -7,6 +7,7 @@ export interface FitHistoryEntry {
   fit: Fit;
   label: string;
   at: number;
+  snapshot?: boolean;
 }
 
 const clone = (fit: Fit): Fit => JSON.parse(JSON.stringify(fit)) as Fit;
@@ -61,6 +62,16 @@ export function useFitHistory(initial: Fit) {
     index.value = 0;
   };
 
+  const recordSnapshot = (fit: Fit, name: string) => {
+    const next = entries.value.slice(0, index.value + 1);
+    next.push({ fit: clone(fit), label: name, at: Date.now(), snapshot: true });
+    while (next.length > MAX_ENTRIES) {
+      next.shift();
+    }
+    entries.value = next;
+    index.value = next.length - 1;
+  };
+
   /** 持久化用：只保留最近 limit 条，避免 localStorage 过大 */
   const exportState = (limit = 30): { entries: FitHistoryEntry[]; index: number } => {
     const start = Math.max(0, entries.value.length - limit);
@@ -97,6 +108,7 @@ export function useFitHistory(initial: Fit) {
     canUndo,
     canRedo,
     record,
+    recordSnapshot,
     undo,
     redo,
     jump,

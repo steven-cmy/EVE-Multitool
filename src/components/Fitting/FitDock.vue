@@ -36,6 +36,13 @@
             />
           </template>
 
+          <n-switch
+            v-if="row.enabled !== undefined"
+            size="tiny"
+            :value="row.enabled"
+            @update:value="(value: boolean) => row.onToggle?.(value)"
+          />
+
           <button type="button" class="dock-remove" :title="i18n.t('fitting.window.dock.remove')" @click="row.onRemove?.()">
             ×
           </button>
@@ -82,8 +89,10 @@ export type DockAction =
   | { type: 'removeImplant'; index: number }
   | { type: 'addBooster'; typeID: number }
   | { type: 'removeBooster'; index: number }
+  | { type: 'setBoosterEffects'; typeID: number; enabled: boolean }
   | { type: 'addFighter'; typeID: number }
   | { type: 'setFighter'; typeID: number; quantity: number }
+  | { type: 'setFighterActive'; typeID: number; quantity: number }
   | { type: 'removeFighter'; typeID: number };
 
 const props = defineProps<{
@@ -92,6 +101,8 @@ const props = defineProps<{
   bays: { cargo: number; drone: number; fighter: number };
   capacities: { cargo: number; drone: number; fighter: number };
   droneActive: (typeID: number) => number;
+  fighterActive: (typeID: number) => number;
+  boosterEffectsEnabled: (typeID: number) => boolean;
   only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
 }>();
 
@@ -156,6 +167,8 @@ interface DockRow {
   slotLabel?: string;
   onQuantity?: (value: number) => void;
   onActive?: (value: number) => void;
+  enabled?: boolean;
+  onToggle?: (value: boolean) => void;
   onRemove?: () => void;
 }
 
@@ -182,6 +195,9 @@ const boosterRows = computed<DockRow[]>(() =>
         type: 'removeBooster',
         index: 'index' in item.slot ? item.slot.index : 0,
       }),
+    enabled: props.boosterEffectsEnabled(item.type_id),
+    onToggle: (value: boolean) =>
+      emit('action', { type: 'setBoosterEffects', typeID: item.type_id, enabled: value }),
   })),
 );
 
@@ -215,8 +231,11 @@ const fighterRows = computed<DockRow[]>(() =>
     key: `fighter-${stack.typeID}`,
     typeID: stack.typeID,
     quantity: stack.quantity,
+    active: Math.min(stack.quantity, props.fighterActive(stack.typeID)),
     onQuantity: (value) =>
       emit('action', { type: 'setFighter', typeID: stack.typeID, quantity: value }),
+    onActive: (value) =>
+      emit('action', { type: 'setFighterActive', typeID: stack.typeID, quantity: value }),
     onRemove: () => emit('action', { type: 'removeFighter', typeID: stack.typeID }),
   })),
 );
