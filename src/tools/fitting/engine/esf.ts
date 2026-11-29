@@ -74,7 +74,7 @@ const gunzip = async (bytes: Uint8Array): Promise<Uint8Array> => {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 };
 
-export function initEngine(onProgress?: EngineProgress): Promise<void> {
+export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       onProgress?.('engine', 0, 1);
@@ -87,15 +87,15 @@ export function initEngine(onProgress?: EngineProgress): Promise<void> {
       onProgress?.('engine', 1, 1);
 
       // 相对路径：vite.config.ts 的 base 是 './'
-      const sdeUrl = `${import.meta.env.BASE_URL}esf/sde.dat.gz`;
+      const url = sdeUrl ?? `${import.meta.env.BASE_URL}esf/sde.dat.gz`;
       let response: Response;
       try {
-        response = await fetch(sdeUrl);
+        response = await fetch(url);
       } catch (error) {
-        throw new Error(`sde download failed (${sdeUrl}): ${String(error)}`);
+        throw new Error(`sde download failed (${url}): ${String(error)}`);
       }
       if (!response.ok) {
-        throw new Error(`failed to load ${sdeUrl}: HTTP ${response.status}`);
+        throw new Error(`failed to load ${url}: HTTP ${response.status}`);
       }
       const total = Number(response.headers.get('content-length') ?? 0);
       const compressed = await readBody(response, (loaded) =>

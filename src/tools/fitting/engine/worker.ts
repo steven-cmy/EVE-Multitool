@@ -18,7 +18,7 @@ import {
 
 /** 主线程 → Worker */
 export type EngineRequest =
-  | { type: 'init' }
+  | { type: 'init'; sdeUrl?: string }
   | {
       type: 'calc';
       id: number;
@@ -76,7 +76,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
     try {
       await initEngine((stage, loaded, total) => {
         self.postMessage({ type: 'progress', stage, loaded, total } satisfies EngineResponse);
-      });
+      }, data.sdeUrl);
       ready = true;
       self.postMessage({ type: 'ready' } satisfies EngineResponse);
     } catch (error) {
