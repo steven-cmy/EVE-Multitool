@@ -32,21 +32,13 @@
     </div>
 
     <div v-else-if="children.length > 0" class="panel-body data-list">
-      <RouterLink
+      <MarketGroupRow
         v-for="child in sortedChildren"
         :key="child.marketGroupID"
         :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
-        class="market-group-row"
-      >
-        <span class="market-group-icon" aria-hidden="true">
-          <n-icon size="20"><Package /></n-icon>
-        </span>
-        <span class="market-group-text">
-          <span class="market-group-name">{{ groupName(child) }}</span>
-          <span class="market-group-desc">{{ firstLine(child) }}</span>
-        </span>
-      </RouterLink>
-    </div>
+        :name="groupName(child)"
+        :description="firstLine(child)"
+      />    </div>
 
     <template v-else-if="pagedIds.length > 0">
       <div class="panel-body data-list">
@@ -75,7 +67,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Package } from '@vicons/tabler';
+import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';
 import {
   getMarketGroup,
   getMarketGroupPath,

@@ -636,10 +636,11 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   height: 100%;
 }
 
-/* 槽位环带：半透明深蓝灰，能透出下面的渲染图 */
+/* 槽位环带：实体深色底，外圈底色不能透没 */
 .ring-track {
   fill: none;
-  stroke: rgba(14, 24, 31, 0.72);
+  stroke: #0c151c;
+  opacity: 0.96;
 }
 
 /* 全息圆盘的渐变 */
@@ -664,8 +665,8 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .ring-band-edge {
   fill: none;
-  stroke: rgba(150, 190, 215, 0.22);
-  stroke-width: 0.25;
+  stroke: rgba(150, 190, 215, 0.32);
+  stroke-width: 0.35;
 }
 
 .ring-ship {

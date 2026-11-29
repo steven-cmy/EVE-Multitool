@@ -13,8 +13,8 @@ import {
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
-import TypeListItems from '@/components/Type/TypeListItems.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
+import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';
 
 const props = defineProps({
   categoryid: {
@@ -40,7 +40,6 @@ const pageSize = ref<number>(
 const showUnpublished = ref(route.query.unpublished === '1');
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
-const listingType = computed(() => (props.categoryid ? 'group' : 'category'));
 
 const title = computed(() =>
   category.value ? pickLocale(category.value.name, lang.value) : i18n.t('types.category'),
@@ -140,7 +139,21 @@ watch(showUnpublished, (value) => {
     </div>
     <div v-else-if="pagedIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
     <div v-else class="data-list">
-      <TypeListItems v-for="id in pagedIds" :key="id" :id="id" :type="listingType" />
+      <MarketGroupRow
+        v-for="id in pagedIds"
+        :key="id"
+        :to="
+          categoryid
+            ? { name: 'group', params: { groupid: id } }
+            : { name: 'category', params: { categoryid: id } }
+        "
+        :name="
+          categoryid
+            ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
+            : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) || String(id)
+        "
+        :description="categoryid ? `Group ${id}` : `Category ${id}`"
+      />
     </div>
 
     <footer class="panel-foot">

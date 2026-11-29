@@ -39,6 +39,7 @@ import {
   type ChartOptions,
 } from 'chart.js';
 import type { HistoryEntry } from '@/api/market';
+import { fillHistoryGaps } from '@/tools/market/history';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 // 按需注册，绝不 import 'chart.js/auto'
@@ -70,23 +71,7 @@ const onRange = (next: '30' | '90' | 'all') => {
   range.value = next;
 };
 
-const DAY_MS = 86_400_000;
-
-const rows = computed(() => {
-  const entries = props.entries;
-  if (entries.length === 0 || range.value === 'all') {
-    return entries;
-  }
-
-  // 用数据里的最后一天做基准，避免数据滞后时把最近一段截掉
-  const lastDate = new Date(`${entries[entries.length - 1]!.date}T00:00:00Z`).getTime();
-  const days = range.value === '30' ? 29 : 89;
-  const cutoff = lastDate - days * DAY_MS;
-
-  return entries.filter(
-    (entry) => new Date(`${entry.date}T00:00:00Z`).getTime() >= cutoff,
-  );
-});
+const rows = computed(() => fillHistoryGaps(props.entries, range.value));
 
 const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();

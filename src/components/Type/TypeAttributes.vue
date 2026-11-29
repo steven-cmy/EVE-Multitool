@@ -20,7 +20,7 @@ import {
 } from '@/api/sde';
 import { formatAttributeValue, type AttributeLink } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import EVEMarkup from '../EVEMarkup.vue';
+import EveHtml from '@/components/EveHtml.vue';
 import TypeBonuses from './TypeBonuses.vue';
 import TypeSkills from './TypeSkills.vue';
 
@@ -218,8 +218,11 @@ watch(() => props.type?.typeID, load, { immediate: true });
 
 <template>
   <n-tabs type="line" animated>
-    <n-tab-pane name="description" :tab="i18n.t('types.attributes.description')">
-      <div class="prose"><EVEMarkup :html="description" /></div>
+    <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
+      <div class="type-overview">
+        <div class="prose"><EveHtml :text="description" /></div>
+        <TypeBonuses v-if="hasBonuses" class="type-overview-bonuses" :bonus="bonus" :units="units" />
+      </div>
     </n-tab-pane>
 
     <n-tab-pane
@@ -257,10 +260,6 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <TypeSkills :dogma="dogma" />
     </n-tab-pane>
 
-    <n-tab-pane v-if="hasBonuses" name="bonuses" :tab="i18n.t('types.attributes.bonuses')">
-      <TypeBonuses :bonus="bonus" :units="units" />
-    </n-tab-pane>
-
     <n-tab-pane name="raw" tab="RAW">
       <pre class="raw-block">{{ JSON.stringify(type, null, 2) }}</pre>
       <hr />
@@ -275,6 +274,17 @@ watch(() => props.type?.typeID, load, { immediate: true });
 .attr-link {
   color: var(--accent);
   text-decoration: none;
+}
+
+.type-overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.type-overview-bonuses {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-soft);
 }
 
 .attr-link:hover {

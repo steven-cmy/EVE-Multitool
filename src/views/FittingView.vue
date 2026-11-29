@@ -108,7 +108,8 @@
                 <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
                 <div v-for="(bonus, index) in shipInfo.bonuses" :key="index" class="fw-ship-bonus">
                   <span v-if="bonus.title" class="fw-ship-bonus-title">{{ bonus.title }}</span>
-                  <span>{{ bonus.text }}</span>
+                  <span v-if="bonus.value" class="fw-ship-bonus-value num">{{ bonus.value }}</span>
+                  <EveHtml v-if="bonus.text" :text="bonus.text" class="fw-ship-bonus-text" />
                 </div>
               </template>
             </div>
@@ -233,6 +234,9 @@
                 <span class="num">×{{ row.quantity }}</span>
                 <span class="num">{{ formatIsk(row.total) }}</span>
               </div>
+              <n-button size="tiny" :disabled="priceRows.length === 0" @click="copyMultibuy">
+                {{ i18n.t('fitting.window.copyMultibuy') }}
+              </n-button>
               <n-button size="tiny" :disabled="priceRows.length === 0" @click="openPriceAppraisal">
                 {{ i18n.t('fitting.window.openAppraisal') }}
               </n-button>
@@ -446,6 +450,7 @@ import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/charac
 import {
   getSearchRowMap,
   getType,
+  findTypeByExactName,
   getTypeBonus,
   getTypeDogma,
   listTypeIdsByGroup,
@@ -469,6 +474,7 @@ import { useFitHistory, type FitHistoryEntry } from '@/components/Fitting/useFit
 import type { SlotDropPayload } from '@/components/Fitting/SlotRing.vue';
 import { normalizeDna } from '@/tools/fitting/dna';
 import { detectImportFormat, extractEsfLink } from '@/tools/fitting/importDetect';
+import { buildDna, buildFittingXml, parseFittingXml, xmlSlots } from '@/tools/fitting/formats';
 import { parseEft } from '@/tools/fitting/eft';
 import { getEngineClient } from '@/tools/fitting/engine/client';
 import type { FitStats } from '@/tools/fitting/engine/esf';
@@ -511,6 +517,8 @@ import { useSkillStore } from '@/stores/SkillStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import { useRouter } from 'vue-router';
 import { getMarketStatsBatch, getReferencePrices } from '@/api/market';
+import { formatAttributeValue } from '@/api/sde/format';
+import { getDogmaUnits } from '@/api/sde/queries';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
 
 const CURRENT_KEY = 'fitting-current';
@@ -580,7 +588,7 @@ const viewMode = ref<'ring' | 'list'>('ring');
 const showImport = ref(false);
 const showExport = ref(false);
 const showDrones = ref(false);
-const importFormat = ref<'auto' | 'eft' | 'dna' | 'esi' | 'esf'>('auto');
+const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf'>('auto');
 const importText = ref('');
 const importError = ref<string>();
 const esiToken = ref('');
@@ -612,7 +620,11 @@ const typeName = (typeID: number): string => {
   if (!row) {
     return String(typeID);
   }
-  return (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) || String(typeID);
+  return (
+    row[5]?.[lang.value] ||
+    (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
+    String(typeID)
+  );
 };
 
 const englishName = (typeID: number): string => searchRows.get(typeID)?.[1] || String(typeID);
@@ -633,11 +645,11 @@ const names = computed(() => {
 const shipInfo = reactive({
   loading: false,
   description: '',
-  bonuses: [] as { title?: string; text: string }[],
+  bonuses: [] as { title?: string; text: string; value?: string }[],
 });
 const shipInfoCache = new Map<
   number,
-  { description: string; bonuses: { title?: string; text: string }[] }
+  { description: string; bonuses: { title?: string; text: string; value?: string }[] }
 >();
 
 const loadShipInfo = async (typeID: number) => {
@@ -651,29 +663,44 @@ const loadShipInfo = async (typeID: number) => {
   }
   shipInfo.loading = true;
   try {
-    const [type, bonus] = await Promise.all([
+    const [type, bonus, units] = await Promise.all([
       getType(typeID).catch(() => undefined),
       getTypeBonus(typeID).catch(() => undefined),
+      getDogmaUnits().catch(() => new Map()),
     ]);
-    const bonuses: { title?: string; text: string }[] = [];
-    const clean = (value: string): string => value.replace(/<[^>]*>/g, '');
-    const pushBonus = (text: string | undefined, title?: string) => {
-      if (text) {
-        bonuses.push({ title, text: clean(text) });
+    const bonuses: { title?: string; text: string; value?: string }[] = [];
+    const pushBonus = (
+      text: string | undefined,
+      title?: string,
+      value?: string,
+    ) => {
+      if (text || value) {
+        bonuses.push({ title, text: text ?? '', value });
       }
     };
+    const bonusRow = (entry: { bonus?: number; bonusText?: unknown; unitID?: number }, title?: string) => {
+      const text = pickLocale(entry.bonusText as never, lang.value);
+      const unitName = entry.unitID
+        ? pickLocale(units.get(entry.unitID)?.displayName, lang.value)
+        : undefined;
+      const value =
+        typeof entry.bonus === 'number' && Number.isFinite(entry.bonus)
+          ? formatAttributeValue(entry.bonus, entry.unitID, lang.value, unitName).text
+          : undefined;
+      pushBonus(text, title, value);
+    };
     for (const entry of bonus?.roleBonuses ?? []) {
-      pushBonus(pickLocale(entry.bonusText, lang.value), i18n.t('fitting.window.roleBonus'));
+      bonusRow(entry, i18n.t('fitting.window.roleBonus'));
     }
     for (const group of bonus?.types ?? []) {
       const groupType = await getType(group.typeID).catch(() => undefined);
       const title = groupType ? pickLocale(groupType.name, lang.value) : String(group.typeID);
       for (const entry of group.bonuses ?? []) {
-        pushBonus(pickLocale(entry.bonusText, lang.value), title);
+        bonusRow(entry, title);
       }
     }
     for (const entry of bonus?.miscBonuses ?? []) {
-      pushBonus(pickLocale(entry.bonusText, lang.value));
+      bonusRow(entry);
     }
     const info = {
       description: type ? pickLocale(type.description, lang.value) : '',
@@ -829,6 +856,21 @@ const loadPrice = async () => {
     priceCacheKey = key;
   } finally {
     priceLoading.value = false;
+  }
+};
+
+const copyMultibuy = async () => {
+  if (priceRows.value.length === 0) {
+    return;
+  }
+  const text = priceRows.value
+    .map((row) => `${row.name} ${row.quantity}`)
+    .join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    flash(i18n.t('fitting.window.multibuyCopied'));
+  } catch (err) {
+    flash(err instanceof Error ? err.message : String(err));
   }
 };
 
@@ -1024,7 +1066,7 @@ const bayChips = computed<{ key: BayKey; icon: string; label: string; value: str
       key: 'boosters',
       icon: '✧',
       label: i18n.t('fitting.window.dock.boosters'),
-      value: `${boosterCount.value}/3`,
+      value: `${boosterCount.value}`,
     },
   );
   return chips;
@@ -1104,17 +1146,9 @@ const freeImplantIndex = (): number => {
   return -1;
 };
 
-const freeBoosterIndex = (): number => {
-  for (let index = 1; index <= 3; index++) {
-    if (
-      !fit.value.items.some(
-        (item) => item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === index,
-      )
-    ) {
-      return index;
-    }
-  }
-  return -1;
+const boosterSlotOf = (typeID: number): number => {
+  const slot = indexByType.value.get(typeID)?.[13] ?? 0;
+  return typeof slot === 'number' && slot > 0 ? slot : 1;
 };
 
 const bayUpdate = (
@@ -1164,11 +1198,7 @@ const onDockAction = (action: DockAction) => {
       bayUpdate((current) => clearImplantToCargo(current, action.index), 'implant to cargo');
       break;
     case 'addBooster': {
-      const index = freeBoosterIndex();
-      if (index < 0) {
-        flash(i18n.t('fitting.window.dock.fullBoosters'));
-        return;
-      }
+      const index = boosterSlotOf(action.typeID);
       bayUpdate((current) => setBooster(current, index, action.typeID), 'booster');
       break;
     }
@@ -1639,11 +1669,7 @@ const onModule = async (typeID: number, categoryID: number) => {
   if (categoryID === 20) {
     const groupID = indexByType.value.get(typeID)?.[2];
     if (groupID === 303) {
-      const index = freeBoosterIndex();
-      if (index < 0) {
-        flash(i18n.t('fitting.window.dock.fullBoosters'));
-        return;
-      }
+      const index = boosterSlotOf(typeID);
       updateFit((current) => setBooster(current, index, typeID), 'booster');
     } else {
       const index = freeImplantIndex();
@@ -2386,7 +2412,7 @@ const removeSaved = () => {
   }
 };
 
-const exportFormat = ref<'eft' | 'esf' | 'esf-link' | 'esi'>('eft');
+const exportFormat = ref<'eft' | 'dna' | 'xml' | 'esf' | 'esf-link' | 'esi'>('eft');
 const exportText = ref('');
 const exportBusy = ref(false);
 
@@ -2396,10 +2422,15 @@ const generateExport = async () => {
   }
   exportBusy.value = true;
   try {
-    exportText.value =
-      exportFormat.value === 'eft'
-        ? toEft(fit.value, fitName.value, englishName)
-        : await getEngineClient().exportFit(fit.value, exportFormat.value);
+    if (exportFormat.value === 'eft') {
+      exportText.value = toEft(fit.value, fitName.value, englishName);
+    } else if (exportFormat.value === 'dna') {
+      exportText.value = buildDna(fit.value);
+    } else if (exportFormat.value === 'xml') {
+      exportText.value = buildFittingXml(fit.value, fitName.value || 'Fitting', typeName);
+    } else {
+      exportText.value = await getEngineClient().exportFit(fit.value, exportFormat.value);
+    }
   } catch (err) {
     flash(err instanceof Error ? err.message : String(err));
     exportText.value = '';
@@ -2415,6 +2446,8 @@ const openExport = () => {
 
 const exportFormats = [
   { value: 'eft', label: 'EFT' },
+  { value: 'dna', label: 'DNA' },
+  { value: 'xml', label: 'XML' },
   { value: 'esf', label: 'ESF' },
   { value: 'esf-link', label: 'ESF link' },
   { value: 'esi', label: 'ESI JSON' },
@@ -2436,7 +2469,14 @@ const copyExport = async () => {
 };
 
 const downloadExport = () => {
-  const extensions = { eft: 'eft', esf: 'esf', 'esf-link': 'txt', esi: 'json' };
+  const extensions = {
+    eft: 'eft',
+    dna: 'dna',
+    xml: 'xml',
+    esf: 'esf',
+    'esf-link': 'txt',
+    esi: 'json',
+  };
   const blob = new Blob([exportText.value], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -2478,6 +2518,7 @@ const importFormatOptions = computed(() => [
   { value: 'auto', label: i18n.t('fitting.editor.importFormat.auto') },
   { value: 'eft', label: i18n.t('fitting.editor.importFormat.eft') },
   { value: 'dna', label: i18n.t('fitting.editor.importFormat.dna') },
+  { value: 'xml', label: 'XML' },
   { value: 'esi', label: i18n.t('fitting.editor.importFormat.esi') },
   { value: 'esf', label: i18n.t('fitting.editor.importFormat.esf') },
 ]);
@@ -2507,13 +2548,58 @@ const applyImported = (imported: EsfFit, name?: string) => {
   void recalculate();
 };
 
+const buildXmlFit = async (text: string): Promise<EsfFit> => {
+  const parsed = parseFittingXml(text)[0];
+  if (!parsed) {
+    throw new Error('No fitting in XML');
+  }
+  const shipID = await findTypeByExactName(parsed.ship);
+  if (!shipID) {
+    throw new Error(`Unknown ship: ${parsed.ship}`);
+  }
+  const items: EsfFit['items'] = [];
+  for (const entry of xmlSlots(parsed).items) {
+    const typeID = await findTypeByExactName(entry.typeName);
+    if (!typeID) {
+      continue;
+    }
+    const slot = entry.kind
+      ? { type: entry.kind, index: entry.index ?? 0 }
+      : entry.special === 'drone'
+        ? { type: 'drone_bay' as const }
+        : entry.special === 'fighter'
+          ? { type: 'fighter_bay' as const }
+          : { type: 'cargo' as const };
+    items.push({
+      type_id: typeID,
+      slot,
+      state: 'active',
+      quantity: entry.quantity,
+    } as EsfFit['items'][number]);
+  }
+  return { ship: { type_id: shipID }, name: parsed.name, items } as EsfFit;
+};
+
 const importFit = async () => {
   importError.value = undefined;
   try {
     const text = importText.value;
-    const format = (importFormat.value === 'auto'
-      ? detectImportFormat(text)
-      : importFormat.value) as 'eft' | 'dna' | 'esi' | 'esf';
+    const rawFormat =
+      importFormat.value === 'auto'
+        ? /^\s*(<\?xml|<fittings)/i.test(text)
+          ? 'xml'
+          : detectImportFormat(text)
+        : importFormat.value;
+    const format = rawFormat as 'eft' | 'dna' | 'xml' | 'esi' | 'esf';
+
+    if (format === 'xml') {
+      const imported = await buildXmlFit(text);
+      applyImported(imported, imported.name);
+      showImport.value = false;
+      importText.value = '';
+      flash(i18n.t('fitting.window.imported', { format: 'XML' }));
+      return;
+    }
 
     let payload: string | object = text;
     if (format === 'esf') {
@@ -3127,6 +3213,15 @@ onBeforeUnmount(() => {
 .fw-ship-bonus-title {
   flex: 0 0 auto;
   color: var(--accent);
+}
+
+.fw-ship-bonus-value {
+  flex: 0 0 auto;
+  color: var(--text);
+}
+
+.fw-ship-bonus-text {
+  flex: 1 1 auto;
 }
 
 .fw-empty-ship {

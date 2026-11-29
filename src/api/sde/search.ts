@@ -33,8 +33,10 @@ export const preloadSearchIndex = (): Promise<void> => loadSearchIndex().then(()
 /** 统一的大小写 / 全角空格处理 */
 const normalize = (value: string) => value.replace(/\u3000/g, ' ').trim().toLowerCase();
 
-const rowNames = (row: SdeSearchRow): string[] =>
-  [row[1], row[2]].map((name) => normalize(name)).filter((name) => name.length > 0);
+const rowNames = (row: SdeSearchRow): string[] => {
+  const names = [row[1], row[2], ...Object.values(row[5] ?? {})];
+  return names.map((name) => normalize(name ?? '')).filter((name) => name.length > 0);
+};
 
 /** 0 = typeID 完全相等，1 = 名称完全相等，2 = 前缀，3 = 包含，Infinity = 不匹配 */
 const rankOf = (row: SdeSearchRow, query: string, numeric: number | undefined): number => {
@@ -97,8 +99,8 @@ const buildExactNameMap = (): Promise<Map<string, number>> => {
       .then((index) => {
         const map = new Map<string, number>();
         for (const row of index.types) {
-          for (const raw of [row[1], row[2]]) {
-            const key = normalize(raw);
+          for (const raw of [row[1], row[2], ...Object.values(row[5] ?? {})]) {
+            const key = normalize(raw ?? '');
             if (!key) {
               continue;
             }

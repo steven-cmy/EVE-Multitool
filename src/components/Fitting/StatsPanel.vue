@@ -11,16 +11,6 @@
       >
         <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
         <span class="stats-group-title">{{ group.title }}</span>
-        <n-select
-          v-if="group.key === 'defense'"
-          :value="damagePreset"
-          :options="damageOptions"
-          size="tiny"
-          class="stats-head-preset"
-          @click.stop
-          @mousedown.stop
-          @update:value="onDamagePreset"
-        />
         <span
           class="stats-group-summary num"
           :class="{ 'is-danger': group.danger, 'is-success': group.success }"
@@ -30,7 +20,58 @@
       </div>
 
       <div v-show="open[group.key]" class="stats-group-body">
-        <!-- 防御：第一行是维修速度 + 四种伤害类型表头 -->
+        <div v-if="group.key === 'defense'" class="stats-profile-row">
+          <div class="stats-cell">
+            <n-popover
+              :show="showCustomDamage"
+              trigger="manual"
+              placement="bottom-start"
+              @update:show="(value: boolean) => (showCustomDamage = value)"
+            >
+              <template #trigger>
+                <div class="stats-profile-control">
+                  <span class="stats-label">{{ i18n.t('fitting.conditions.damage') }}</span>
+                  <n-select
+                    :value="damagePreset"
+                    :options="damageOptions"
+                    size="tiny"
+                    class="stats-profile-select"
+                    @click.stop
+                    @update:value="onDamagePreset"
+                  />
+                </div>
+              </template>
+              <div class="stats-damage-custom">
+                <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
+                  <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
+                  <n-slider
+                    :value="Math.round((damage[type] ?? 0) * 1000)"
+                    :min="0"
+                    :max="1000"
+                    :step="10"
+                    @update:value="(value: number) => setDamageShare(type, value / 10)"
+                  />
+                </label>
+                <n-button size="tiny" @click="showCustomDamage = false">
+                  {{ i18n.t('fitting.window.close') }}
+                </n-button>
+              </div>
+            </n-popover>
+          </div>
+          <div class="stats-resist-row">
+            <span
+              v-for="type in DAMAGE_TYPES"
+              :key="type.key"
+              class="stats-resist num"
+              :class="`is-${type.key}`"
+              :style="{ '--fill': `${Math.round((damage[type.key] ?? 0) * 100)}%` }"
+              :title="`${i18n.t(`fitting.conditions.${type.key}`)} ${Math.round((damage[type.key] ?? 0) * 100)}%`"
+            >
+              {{ Math.round((damage[type.key] ?? 0) * 100) }}%
+            </span>
+          </div>
+        </div>
+
         <div v-if="group.key === 'defense'" class="stats-defense-head">
           <div class="stats-cell">
             <div class="stats-repair-controls">
@@ -50,44 +91,6 @@
             </span>
           </div>
         </div>
-
-        <n-popover
-          v-if="group.key === 'defense'"
-          :show="showCustomDamage"
-          trigger="manual"
-          placement="bottom-end"
-          @update:show="(value: boolean) => (showCustomDamage = value)"
-        >
-          <template #trigger>
-            <div class="stats-damage-profile">
-              <span
-                v-for="type in DAMAGE_TYPES"
-                :key="type.key"
-                class="stats-damage-segment"
-                :class="`is-${type.key}`"
-                :style="{ flexGrow: Math.max(0.02, damage[type.key] ?? 0), opacity: damagePreset === 'custom' ? 1 : 0.85 }"
-                :title="`${i18n.t(`fitting.conditions.${type.key}`)} ${Math.round((damage[type.key] ?? 0) * 100)}%`"
-              >
-                {{ type.label }} {{ Math.round((damage[type.key] ?? 0) * 100) }}%
-              </span>
-            </div>
-          </template>
-          <div class="stats-damage-custom">
-            <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
-              <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
-              <n-slider
-                :value="Math.round((damage[type] ?? 0) * 1000)"
-                :min="0"
-                :max="1000"
-                :step="10"
-                @update:value="(value: number) => setDamageShare(type, value / 10)"
-              />
-            </label>
-            <n-button size="tiny" @click="showCustomDamage = false">
-              {{ i18n.t('fitting.window.close') }}
-            </n-button>
-          </div>
-        </n-popover>
 
         <template v-if="group.key === 'defense'">
           <div v-for="layer in layers" :key="layer.key" class="stats-layer">
@@ -585,44 +588,22 @@ const groups = computed<Group[]>(() => {
   color: var(--accent);
 }
 
-.stats-head-preset {
-  width: 96px;
-  margin-left: auto;
+.stats-profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: 4px;
 }
 
-.stats-damage-profile {
+.stats-profile-control {
   display: flex;
+  flex-direction: column;
   gap: 2px;
-  margin: 2px 0 6px;
-  border: 1px solid var(--line-soft);
-  cursor: pointer;
 }
 
-.stats-damage-segment {
-  min-width: 0;
-  padding: 2px 4px;
-  overflow: hidden;
-  color: #0b1116;
-  font-size: var(--t-xs);
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.stats-damage-segment.is-em {
-  background: #d46a78;
-}
-
-.stats-damage-segment.is-thermal {
-  background: #d89a62;
-}
-
-.stats-damage-segment.is-kinetic {
-  background: #b9b96b;
-}
-
-.stats-damage-segment.is-explosive {
-  background: #7c9bc9;
+.stats-profile-select {
+  width: 128px;
 }
 
 .stats-damage-custom {
