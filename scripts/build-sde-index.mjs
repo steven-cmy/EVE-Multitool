@@ -23,7 +23,7 @@ const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
 /** 装配用得到的分类：舰船 6、装备 7、弹药 8、技能 16、无人机 18、增效剂 20、子系统 32、改装件 87 */
-const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 32, 87]);
+const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 22, 23, 32, 65, 66, 87]);
 
 async function fetchOk(url) {
   const response = await fetch(url);

@@ -83,6 +83,14 @@
           </n-popover>
           <span class="fw-spacer"></span>
           <span v-if="notice" class="fw-notice" role="status">{{ notice }}</span>
+          <button
+            v-if="hasShip && mode !== 'mobile'"
+            type="button"
+            class="fw-view-toggle"
+            @click="toggleViewMode"
+          >
+            {{ viewMode === 'ring' ? i18n.t('fitting.window.listView') : i18n.t('fitting.window.ringView') }}
+          </button>
         </div>
 
         <div v-if="engineStatus === 'error'" class="fw-banner is-error">
@@ -92,7 +100,7 @@
         <div v-else-if="calcError" class="fw-banner is-error">{{ calcError }}</div>
 
         <SlotRing
-          v-if="mode !== 'mobile' && hasShip"
+          v-if="mode !== 'mobile' && hasShip && viewMode === 'ring'"
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -112,6 +120,20 @@
           @unfit="onUnfitDrop"
           @clear-selection="clearSelection"
         />
+        <FitListView
+          v-else-if="mode !== 'mobile' && hasShip"
+          :fit="displayFit"
+          :counts="counts"
+          :names="names"
+          :titles="rackTitles"
+          :empty-labels="emptyLabels"
+          :state-labels="stateLabels"
+          :selected="selected"
+          @activate="onSlotActivate"
+          @inspect="onSlotInspect"
+          @menu="onMenuSlot"
+          @drop="onListDrop"
+        />
 
         <template v-else-if="mode === 'mobile'">
           <div v-if="hasShip" class="fw-ship-card">
@@ -128,49 +150,31 @@
         <!-- CPU / 电网 / 校准：剩余/总量，超出时红色（游戏里是 -44.0/408.0） -->
         <div v-if="stats" class="fw-resources">
           <div class="fw-bays">
-            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
-              <span class="fw-bay-icon" aria-hidden="true">▣</span>
-              <span class="num">{{ fixedNumber(bays.cargo, 1) }} / {{ fixedNumber(bays.cargoCapacity, 1) }} m³</span>
-            </button>
-            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
-              <span class="fw-bay-icon" aria-hidden="true">✈</span>
-              <span class="num">{{ fixedNumber(bays.drone, 1) }} / {{ fixedNumber(bays.droneCapacity, 1) }} m³</span>
-            </button>
-            <button
-              v-if="bays.fighterCapacity > 0"
-              type="button"
-              class="fw-bay"
-              @click="showBayDock = !showBayDock"
-            >
-              <span class="fw-bay-icon" aria-hidden="true">✦</span>
-              <span class="num">{{ fixedNumber(bays.fighter, 1) }} / {{ fixedNumber(bays.fighterCapacity, 1) }} m³</span>
-            </button>
-            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
-              <span class="fw-bay-icon" aria-hidden="true">◇</span>
-              <span class="num">{{ implantCount }}/10</span>
-            </button>
-            <button type="button" class="fw-bay" @click="showBayDock = !showBayDock">
-              <span class="fw-bay-icon" aria-hidden="true">✧</span>
-              <span class="num">{{ boosterCount }}/3</span>
-            </button>
+            <div v-for="chip in bayChips" :key="chip.key" class="fw-bay-wrap">
+              <button type="button" class="fw-bay" @click="toggleBay(chip.key)">
+                <span class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
+                <span class="num">{{ chip.value }}</span>
+              </button>
 
-            <div v-if="showBayDock" class="fw-bay-popover">
-              <header class="fw-bay-popover-head">
-                <b>{{ i18n.t('fitting.window.dockTitle') }}</b>
-                <button type="button" class="fw-bay-popover-close" @click="showBayDock = false">×</button>
-              </header>
-              <FitDock
-                :fit="fit"
-                :names="names"
-                :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
-                :capacities="{
-                  cargo: bays.cargoCapacity,
-                  drone: bays.droneCapacity,
-                  fighter: bays.fighterCapacity,
-                }"
-                :drone-active="droneActiveCount"
-                @action="onDockAction"
-              />
+              <div v-if="bayPopup === chip.key" class="fw-bay-popover">
+                <header class="fw-bay-popover-head">
+                  <b>{{ chip.label }}</b>
+                  <button type="button" class="fw-bay-popover-close" @click="closeBay">×</button>
+                </header>
+                <FitDock
+                  :fit="fit"
+                  :names="names"
+                  :bays="{ cargo: bays.cargo, drone: bays.drone, fighter: bays.fighter }"
+                  :capacities="{
+                    cargo: bays.cargoCapacity,
+                    drone: bays.droneCapacity,
+                    fighter: bays.fighterCapacity,
+                  }"
+                  :drone-active="droneActiveCount"
+                  :only="chip.key"
+                  @action="onDockAction"
+                />
+              </div>
             </div>
           </div>
           <div v-for="res in resources" :key="res.key" class="fw-resource" :class="{ 'is-over': res.over }">
@@ -355,6 +359,7 @@ import {
 } from '@/api/sde';
 import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
 import FitDock, { type DockAction } from '@/components/Fitting/FitDock.vue';
+import FitListView from '@/components/Fitting/FitListView.vue';
 import SlotRing from '@/components/Fitting/SlotRing.vue';
 import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
@@ -443,7 +448,10 @@ const engineProgress = ref(0);
 const engineError = ref<string>();
 
 const showBrowser = ref(false);
-const showBayDock = ref(false);
+type BayKey = 'cargo' | 'drones' | 'fighters' | 'implants' | 'boosters';
+const bayPopup = ref<BayKey>();
+let baySnapshot: EsfFit | undefined;
+const viewMode = ref<'ring' | 'list'>('ring');
 const showImport = ref(false);
 const showDrones = ref(false);
 const importFormat = ref<'auto' | 'eft' | 'dna' | 'esi' | 'esf'>('auto');
@@ -782,6 +790,83 @@ const boosterCount = computed(
   () => fit.value.items.filter((item) => item.slot.type === 'booster').length,
 );
 
+const bayChips = computed<{ key: BayKey; icon: string; label: string; value: string }[]>(() => {
+  const chips: { key: BayKey; icon: string; label: string; value: string }[] = [
+    {
+      key: 'cargo',
+      icon: '▣',
+      label: i18n.t('fitting.window.dock.cargo'),
+      value: `${fixedNumber(bays.value.cargo, 1)} / ${fixedNumber(bays.value.cargoCapacity, 1)} m³`,
+    },
+    {
+      key: 'drones',
+      icon: '✈',
+      label: i18n.t('fitting.window.dock.drones'),
+      value: `${fixedNumber(bays.value.drone, 1)} / ${fixedNumber(bays.value.droneCapacity, 1)} m³`,
+    },
+  ];
+  if (bays.value.fighterCapacity > 0) {
+    chips.push({
+      key: 'fighters',
+      icon: '✦',
+      label: i18n.t('fitting.window.dock.fighters'),
+      value: `${fixedNumber(bays.value.fighter, 1)} / ${fixedNumber(bays.value.fighterCapacity, 1)} m³`,
+    });
+  }
+  chips.push(
+    {
+      key: 'implants',
+      icon: '◇',
+      label: i18n.t('fitting.window.dock.implants'),
+      value: `${implantCount.value}/10`,
+    },
+    {
+      key: 'boosters',
+      icon: '✧',
+      label: i18n.t('fitting.window.dock.boosters'),
+      value: `${boosterCount.value}/3`,
+    },
+  );
+  return chips;
+});
+
+const openBay = (key: BayKey) => {
+  bayPopup.value = key;
+  baySnapshot = JSON.parse(JSON.stringify(fit.value)) as EsfFit;
+};
+
+const closeBay = () => {
+  if (
+    bayPopup.value &&
+    baySnapshot &&
+    !fitsEqual(fit.value, baySnapshot)
+  ) {
+    history.record(fit.value, 'bay edit');
+    persist();
+  }
+  bayPopup.value = undefined;
+  baySnapshot = undefined;
+};
+
+const toggleBay = (key: BayKey) => {
+  if (bayPopup.value === key) {
+    closeBay();
+    return;
+  }
+  closeBay();
+  openBay(key);
+};
+
+const toggleViewMode = () => {
+  closeBay();
+  viewMode.value = viewMode.value === 'ring' ? 'list' : 'ring';
+  try {
+    localStorage.setItem('fitting-view-mode', viewMode.value);
+  } catch {
+    // 忽略存储失败
+  }
+};
+
 /* ---------- 无人机 ---------- */
 const drones = computed(() => droneStacks(fit.value));
 const DEFAULT_ACTIVE_DRONES = 5;
@@ -824,25 +909,30 @@ const freeBoosterIndex = (): number => {
   return -1;
 };
 
+const bayUpdate = (
+  mutate: (current: EsfFit) => EsfFit,
+  label: string,
+) => updateFit(mutate, label, { recordHistory: !bayPopup.value });
+
 const onDockAction = (action: DockAction) => {
   switch (action.type) {
     case 'addCargo':
-      updateFit((current) => addCargo(current, action.typeID), 'cargo');
+      bayUpdate((current) => addCargo(current, action.typeID), 'cargo');
       break;
     case 'setCargo':
-      updateFit(
+      bayUpdate(
         (current) => setCargoQuantity(current, action.typeID, action.quantity),
         'cargo quantity',
       );
       break;
     case 'removeCargo':
-      updateFit((current) => removeCargo(current, action.typeID), 'cargo');
+      bayUpdate((current) => removeCargo(current, action.typeID), 'cargo');
       break;
     case 'addDrone':
-      updateFit((current) => addDrone(current, action.typeID), 'drone');
+      bayUpdate((current) => addDrone(current, action.typeID), 'drone');
       break;
     case 'setDrone':
-      updateFit(
+      bayUpdate(
         (current) => setDroneQuantity(current, action.typeID, action.quantity),
         'drone quantity',
       );
@@ -851,7 +941,7 @@ const onDockAction = (action: DockAction) => {
       conditions.setDroneActive(action.typeID, action.quantity);
       break;
     case 'removeDrone':
-      removeDroneStack(action.typeID);
+      bayUpdate((current) => removeDrone(current, action.typeID), 'drone');
       break;
     case 'addImplant': {
       const index = freeImplantIndex();
@@ -859,11 +949,11 @@ const onDockAction = (action: DockAction) => {
         flash(i18n.t('fitting.window.dock.fullImplants'));
         return;
       }
-      updateFit((current) => setImplant(current, index, action.typeID), 'implant');
+      bayUpdate((current) => setImplant(current, index, action.typeID), 'implant');
       break;
     }
     case 'removeImplant':
-      updateFit((current) => clearImplantToCargo(current, action.index), 'implant to cargo');
+      bayUpdate((current) => clearImplantToCargo(current, action.index), 'implant to cargo');
       break;
     case 'addBooster': {
       const index = freeBoosterIndex();
@@ -871,23 +961,23 @@ const onDockAction = (action: DockAction) => {
         flash(i18n.t('fitting.window.dock.fullBoosters'));
         return;
       }
-      updateFit((current) => setBooster(current, index, action.typeID), 'booster');
+      bayUpdate((current) => setBooster(current, index, action.typeID), 'booster');
       break;
     }
     case 'removeBooster':
-      updateFit((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
+      bayUpdate((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
       break;
     case 'addFighter':
-      updateFit((current) => addFighter(current, action.typeID), 'fighter');
+      bayUpdate((current) => addFighter(current, action.typeID), 'fighter');
       break;
     case 'setFighter':
-      updateFit(
+      bayUpdate(
         (current) => setFighterQuantity(current, action.typeID, action.quantity),
         'fighter quantity',
       );
       break;
     case 'removeFighter':
-      updateFit((current) => removeFighter(current, action.typeID), 'fighter');
+      bayUpdate((current) => removeFighter(current, action.typeID), 'fighter');
       break;
   }
 };
@@ -1081,6 +1171,7 @@ const openBrowser = (tab: BrowserTab) => {
 };
 
 const onShip = async (typeID: number) => {
+  closeBay();
   updateFit((current) => setShip(current, typeID));
   selected.value = [];
   if (mode.value !== 'desktop') {
@@ -1141,9 +1232,41 @@ const onModule = async (typeID: number, categoryID: number) => {
     flash(i18n.t('fitting.window.emptyShipTitle'));
     return;
   }
+  if (bayPopup.value) {
+    closeBay();
+  }
   if (categoryID === 18) {
     updateFit((current) => addDrone(current, typeID));
     flash(i18n.t('fitting.window.droneAdded', { name: typeName(typeID) }));
+    return;
+  }
+  if ([22, 23, 65, 66].includes(categoryID)) {
+    updateFit((current) => addCargo(current, typeID), 'cargo');
+    flash(i18n.t('fitting.window.cargoAdded', { name: typeName(typeID) }));
+    return;
+  }
+  if (categoryID === 87) {
+    updateFit((current) => addFighter(current, typeID), 'fighter');
+    flash(i18n.t('fitting.window.fighterAdded', { name: typeName(typeID) }));
+    return;
+  }
+  if (categoryID === 20) {
+    const groupID = indexByType.value.get(typeID)?.[2];
+    if (groupID === 303) {
+      const index = freeBoosterIndex();
+      if (index < 0) {
+        flash(i18n.t('fitting.window.dock.fullBoosters'));
+        return;
+      }
+      updateFit((current) => setBooster(current, index, typeID), 'booster');
+    } else {
+      const index = freeImplantIndex();
+      if (index < 0) {
+        flash(i18n.t('fitting.window.dock.fullImplants'));
+        return;
+      }
+      updateFit((current) => setImplant(current, index, typeID), 'implant');
+    }
     return;
   }
   const kind = await slotKindOf(typeID);
@@ -1447,8 +1570,7 @@ const onSlotInspect = (kind: RackKind, index: number) => {
 };
 
 /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
-const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {
-  if (payload.kind === 'type') {
+const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {  if (payload.kind === 'type') {
     if (payload.categoryID === 8) {
       const target = itemAt(fit.value, kind, index);
       const spec = await chargeSpecOf(payload.typeID);
@@ -1491,6 +1613,10 @@ const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayloa
   // 同类型槽位：目标有装备就交换，目标为空就移动（状态和弹药一起走）
   updateFit((current) => swapSlots(current, fromKind, fromIndex, kind, index), 'swap module');
   selected.value = [{ kind, index }];
+};
+
+const onListDrop = (kind: RackKind, index: number, payload: unknown) => {
+  void onSlotDrop(kind, index, payload as SlotDropPayload);
 };
 
 /** 拖到圆环空白 / 拖离槽位：浏览器装备自动进第一个可用槽，已装装备卸下 */
@@ -1793,6 +1919,7 @@ const saveFit = () => {
 };
 
 const loadSaved = (id: string) => {
+  closeBay();
   const loaded = fittingStore.load(id);
   if (!loaded) {
     return;
@@ -1870,6 +1997,7 @@ const importPlaceholder = computed(() =>
 );
 
 const applyImported = (imported: EsfFit, name?: string) => {
+  closeBay();
   fit.value = imported;
   history.reset(imported, 'import');
   if (name) {
@@ -2081,6 +2209,14 @@ onMounted(async () => {
   queries.forEach((query) => query.addEventListener('change', updateMode));
 
   restoreCurrent();
+  try {
+    const savedView = localStorage.getItem('fitting-view-mode');
+    if (savedView === 'list' || savedView === 'ring') {
+      viewMode.value = savedView;
+    }
+  } catch {
+    // 忽略存储错误
+  }
   window.addEventListener('keydown', onKeydown);
   void loadFittingIndexRows()
     .then((rows) => {
@@ -2412,6 +2548,21 @@ onBeforeUnmount(() => {
   font-weight: 500;
 }
 
+.fw-view-toggle {
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--button-bg);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+
+.fw-view-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .fw-violations {
   padding: 2px 8px;
   border: 1px solid #b53a34;
@@ -2449,13 +2600,16 @@ onBeforeUnmount(() => {
 .fw-bays {
   position: relative;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   margin-right: auto;
   color: var(--text-soft);
   font-size: var(--t-md);
+}
+
+.fw-bay-wrap {
+  position: relative;
 }
 
 .fw-bay {
@@ -2477,8 +2631,8 @@ onBeforeUnmount(() => {
 
 .fw-bay-popover {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 8px);
+  left: calc(100% + 10px);
+  bottom: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -2509,6 +2663,13 @@ onBeforeUnmount(() => {
 
 .fw-bay-popover-close:hover {
   color: var(--danger);
+}
+
+@media (max-width: 700px) {
+  .fw-bay-popover {
+    left: 0;
+    bottom: calc(100% + 8px);
+  }
 }
 
 .fw-bay-icon {
