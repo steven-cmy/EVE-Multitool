@@ -2,8 +2,10 @@ import type { Environment, EsiFitting, Fit as EsfFit } from '@eveshipfit/dogma-e
 import {
   load_dna,
   load_eft,
+  load_esf_link,
   load_esi_fitting,
   post_load,
+  save_esf_link,
 } from '@eveshipfit/dogma-engine';
 import {
   applyActiveDrones,
@@ -31,10 +33,11 @@ export type EngineRequest =
   | {
       type: 'import';
       id: number;
-      format: 'eft' | 'dna' | 'esi';
+      format: 'eft' | 'dna' | 'esi' | 'esf';
       payload: string | EsiFitting;
       skills?: Record<number, number>;
-    };
+    }
+  | { type: 'export-link'; id: number; fit: EsfFit };
 
 /** Worker → 主线程 */
 export type EngineResponse =
@@ -42,6 +45,7 @@ export type EngineResponse =
   | { type: 'ready' }
   | { type: 'result'; id: number; stats: ReturnType<typeof readStats>; violations: unknown[] }
   | { type: 'imported'; id: number; fit: EsfFit }
+  | { type: 'exported-link'; id: number; link: string }
   | { type: 'error'; id?: number; message: string };
 
 let ready = false;
@@ -76,12 +80,28 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
           ? load_dna(data.payload as string)
           : data.format === 'esi'
             ? load_esi_fitting(data.payload as EsiFitting)
-            : load_eft(data.payload as string);
+            : data.format === 'esf'
+              ? load_esf_link(data.payload as string)
+              : load_eft(data.payload as string);
       const fit = post_load({
         ...loaded,
         character: { skills: data.skills ?? {} },
       });
       self.postMessage({ type: 'imported', id: data.id, fit } satisfies EngineResponse);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        id: data.id,
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies EngineResponse);
+    }
+    return;
+  }
+
+  if (data.type === 'export-link') {
+    try {
+      const link = save_esf_link(data.fit);
+      self.postMessage({ type: 'exported-link', id: data.id, link } satisfies EngineResponse);
     } catch (error) {
       self.postMessage({
         type: 'error',

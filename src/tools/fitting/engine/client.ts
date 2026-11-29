@@ -40,6 +40,10 @@ class EngineClient {
     number,
     { resolve: (fit: EsfFit) => void; reject: (error: Error) => void; timer: number }
   >();
+  private exportPending = new Map<
+    number,
+    { resolve: (link: string) => void; reject: (error: Error) => void; timer: number }
+  >();
 
   private ensureWorker(): Worker {
     if (this.worker) {
@@ -72,6 +76,12 @@ class EngineClient {
             this.importPending.delete(data.id);
             importEntry.reject(new Error(data.message));
           }
+          const exportEntry = this.exportPending.get(data.id);
+          if (exportEntry) {
+            window.clearTimeout(exportEntry.timer);
+            this.exportPending.delete(data.id);
+            exportEntry.reject(new Error(data.message));
+          }
         }
         return;
       }
@@ -81,6 +91,15 @@ class EngineClient {
           window.clearTimeout(entry.timer);
           this.importPending.delete(data.id);
           entry.resolve(data.fit);
+        }
+        return;
+      }
+      if (data.type === 'exported-link') {
+        const entry = this.exportPending.get(data.id);
+        if (entry) {
+          window.clearTimeout(entry.timer);
+          this.exportPending.delete(data.id);
+          entry.resolve(data.link);
         }
         return;
       }
@@ -136,7 +155,7 @@ class EngineClient {
   }
 
   importEft(
-    format: 'eft' | 'dna' | 'esi',
+    format: 'eft' | 'dna' | 'esi' | 'esf',
     payload: string | import('@eveshipfit/dogma-engine').EsiFitting,
     skills: Record<number, number>,
   ): Promise<EsfFit> {
@@ -154,6 +173,20 @@ class EngineClient {
         payload,
         skills,
       } satisfies EngineRequest);
+    });
+  }
+
+  /** 生成 esf/1 分享链接（二进制 base64url，和 eveship.fit 的 ?fit= 兼容） */
+  exportLink(fit: EsfFit): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      const id = this.nextId++;
+      const timer = window.setTimeout(() => {
+        this.exportPending.delete(id);
+        reject(new Error('engine export timed out'));
+      }, 5000);
+      this.exportPending.set(id, { resolve, reject, timer });
+      const payload = JSON.parse(JSON.stringify({ type: 'export-link', id, fit })) as EngineRequest;
+      this.ensureWorker().postMessage(payload);
     });
   }
 
