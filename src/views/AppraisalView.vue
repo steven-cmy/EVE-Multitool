@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref, watch } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
@@ -86,6 +86,7 @@ import {
 } from '@/api/market';
 import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
+import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -111,6 +112,7 @@ interface AppraisalRow {
 }
 
 const text = ref('');
+let autoTimer: ReturnType<typeof setTimeout> | undefined;
 const mode = ref<Mode>('exact');
 const busy = ref(false);
 const error = ref<string>();
@@ -233,8 +235,7 @@ const refreshPrices = async () => {
 };
 
 const estimate = async () => {
-  busy.value = true;
-  error.value = undefined;
+  busy.value = true;  error.value = undefined;
   rows.value = [];
   unrecognized.value = [];
   capHit.value = false;
@@ -293,6 +294,29 @@ const estimate = async () => {
 const onModeChange = () => {
   void refreshPrices();
 };
+
+onMounted(() => {
+  const pending = takePendingAppraisal();
+  if (pending.length === 0) {
+    return;
+  }
+  text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
+  void estimate();
+});
+
+watch(text, (value) => {
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+  }
+  if (!value.trim()) {
+    rows.value = [];
+    unrecognized.value = [];
+    return;
+  }
+  autoTimer = setTimeout(() => {
+    void estimate();
+  }, 400);
+});
 
 watch(
   () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],

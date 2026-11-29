@@ -74,7 +74,7 @@ const gunzip = async (bytes: Uint8Array): Promise<Uint8Array> => {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 };
 
-export function initEngine(onProgress?: EngineProgress): Promise<void> {
+export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       onProgress?.('engine', 0, 1);
@@ -87,15 +87,15 @@ export function initEngine(onProgress?: EngineProgress): Promise<void> {
       onProgress?.('engine', 1, 1);
 
       // 相对路径：vite.config.ts 的 base 是 './'
-      const sdeUrl = `${import.meta.env.BASE_URL}esf/sde.dat.gz`;
+      const url = sdeUrl ?? `${import.meta.env.BASE_URL}esf/sde.dat.gz`;
       let response: Response;
       try {
-        response = await fetch(sdeUrl);
+        response = await fetch(url);
       } catch (error) {
-        throw new Error(`sde download failed (${sdeUrl}): ${String(error)}`);
+        throw new Error(`sde download failed (${url}): ${String(error)}`);
       }
       if (!response.ok) {
-        throw new Error(`failed to load ${sdeUrl}: HTTP ${response.status}`);
+        throw new Error(`failed to load ${url}: HTTP ${response.status}`);
       }
       const total = Number(response.headers.get('content-length') ?? 0);
       const compressed = await readBody(response, (loaded) =>
@@ -160,12 +160,16 @@ export function buildFitFromEft(
   });
 }
 
-/** 把无人机全部放回舱里（post_load 会把默认放出的无人机设成 active） */
+/** 把无人机/舰载机全部放回舱里（post_load 会把默认放出的设成 active） */
 export function resetDroneStates(fit: EsfFit): EsfFit {
   return {
     ...fit,
     items: fit.items.map((item) =>
-      item.slot.type === 'drone_bay' ? { ...item, state: 'offline' } : item,
+      item.slot.type === 'drone_bay' ||
+      item.slot.type === 'fighter_bay' ||
+      item.slot.type === 'fighter_tube'
+        ? { ...item, state: 'offline' }
+        : item,
     ),
   };
 }
@@ -228,6 +232,46 @@ export function applyActiveDrones(
   return { ...fit, items };
 }
 
+/** 把指定数量的舰载机从机库移到发射管；每个中队一条 fighter_tube */
+export function applyActiveFighters(
+  fit: EsfFit,
+  active: { typeID: number; count: number }[],
+): EsfFit {
+  if (active.length === 0) {
+    return fit;
+  }
+  let tubeIndex = 0;
+  const items: FitItem[] = [];
+  for (const item of fit.items) {
+    if (item.slot.type !== 'fighter_bay') {
+      items.push(item);
+      continue;
+    }
+    const entry = active.find(
+      (fighter) => fighter.typeID === item.type_id,
+    );
+    if (!entry || entry.count <= 0) {
+      items.push({ ...item, state: 'offline' });
+      continue;
+    }
+    const quantity = item.quantity ?? 1;
+    const launched = Math.min(entry.count, quantity);
+    for (let index = 0; index < launched; index++) {
+      items.push({
+        type_id: item.type_id,
+        slot: { type: 'fighter_tube', index: tubeIndex++ },
+        quantity: 1,
+        state: 'active',
+      });
+    }
+    if (quantity > launched) {
+      items.push({ ...item, quantity: quantity - launched, state: 'offline' });
+    }
+    entry.count -= launched;
+  }
+  return { ...fit, items };
+}
+
 /** 给某个增效剂设置副作用（按 typeID 匹配） */
 export function applyBoosterSideEffects(
   fit: EsfFit,
@@ -268,6 +312,13 @@ export interface FitStats {
   maxTargetRange: number;
   scanResolution: number;
   scanStrength: number;
+  sensorType: 'radar' | 'ladar' | 'magnetometric' | 'gravimetric';
+  sensors: {
+    radar: number;
+    ladar: number;
+    magnetometric: number;
+    gravimetric: number;
+  };
   maxTargets: number;
   mass: number;
   inertia: number;
@@ -291,62 +342,135 @@ export interface FitStats {
     armorEffectiveRepairRate: number;
     shieldEffectiveRepairRate: number;
     hullEffectiveRepairRate: number;
+    armor: { hp: number; ehp: number };
+    shield: { hp: number; ehp: number };
+    hull: { hp: number; ehp: number };
+    passiveShield: { hp: number; ehp: number };
   };
-  slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number };
+  slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number; fighterTubes: number };
   navigation: { warpSpeed: number };
   drones: { bandwidth: number; bandwidthUsed: number; bayCapacity: number; active: number };
   weaponDps: number;
   weaponVolley: number;
   droneDps: number;
+  fighterDps: number;
   totalVolley: number;
 }
 
-export function readStats(calculation: Calculation): FitStats {
+/** 把 UI 的 0..1 比例归一化；全 0 返回 undefined（使用引擎默认）。 */
+function normalizeProfile(profile?: DamageProfile): Required<DamageProfile> | undefined {
+  if (!profile) {
+    return undefined;
+  }
+  const values = {
+    em: Math.max(0, profile.em ?? 0),
+    thermal: Math.max(0, profile.thermal ?? 0),
+    kinetic: Math.max(0, profile.kinetic ?? 0),
+    explosive: Math.max(0, profile.explosive ?? 0),
+  };
+  const total = values.em + values.thermal + values.kinetic + values.explosive;
+  if (total <= 0) {
+    return undefined;
+  }
+  return {
+    em: values.em / total,
+    thermal: values.thermal / total,
+    kinetic: values.kinetic / total,
+    explosive: values.explosive / total,
+  };
+}
+
+export function readStats(
+  calculation: Calculation,
+  damageProfile?: DamageProfile,
+): FitStats {
   const attr = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
   const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
 
   const shieldEm = attr(ATTRIBUTES.shieldEmResonance);
+  const sensors = {
+    radar: attr(ATTRIBUTES.sensorStrengthRadar),
+    ladar: attr(ATTRIBUTES.sensorStrengthLadar),
+    magnetometric: attr(ATTRIBUTES.sensorStrengthMagnetometric),
+    gravimetric: attr(ATTRIBUTES.sensorStrengthGravimetric),
+  };
+  const sensorType = (Object.entries(sensors).sort((a, b) => b[1] - a[1])[0]?.[0] ??
+    'radar') as FitStats['sensorType'];
+
+  const resonance = {
+    shield: {
+      em: shieldEm,
+      thermal: attr(ATTRIBUTES.shieldThermalResonance),
+      kinetic: attr(ATTRIBUTES.shieldKineticResonance),
+      explosive: attr(ATTRIBUTES.shieldExplosiveResonance),
+    },
+    armor: {
+      em: attr(ATTRIBUTES.armorEmResonance),
+      thermal: attr(ATTRIBUTES.armorThermalResonance),
+      kinetic: attr(ATTRIBUTES.armorKineticResonance),
+      explosive: attr(ATTRIBUTES.armorExplosiveResonance),
+    },
+    hull: {
+      em: attr(ATTRIBUTES.hullEmResonance),
+      thermal: attr(ATTRIBUTES.hullThermalResonance),
+      kinetic: attr(ATTRIBUTES.hullKineticResonance),
+      explosive: attr(ATTRIBUTES.hullExplosiveResonance),
+    },
+  };
+  const profile = normalizeProfile(damageProfile);
+  const multiplier = (layer: keyof typeof resonance): number => {
+    if (!profile) {
+      return 1;
+    }
+    const values = resonance[layer];
+    return Math.max(
+      0.0001,
+      profile.em * values.em +
+        profile.thermal * values.thermal +
+        profile.kinetic * values.kinetic +
+        profile.explosive * values.explosive,
+    );
+  };
+  const shieldHp = attr(ATTRIBUTES.shieldCapacity);
+  const armorHp = attr(ATTRIBUTES.armorHP);
+  const hullHp = attr(ATTRIBUTES.hp);
+  const shieldMultiplier = multiplier('shield');
+  const armorMultiplier = multiplier('armor');
+  const hullMultiplier = multiplier('hull');
+  const ehp = profile
+    ? {
+        shield: shieldHp / shieldMultiplier,
+        armor: armorHp / armorMultiplier,
+        hull: hullHp / hullMultiplier,
+        total:
+          shieldHp / shieldMultiplier +
+          armorHp / armorMultiplier +
+          hullHp / hullMultiplier,
+      }
+    : {
+        shield: derived('shieldEhp'),
+        armor: derived('armorEhp'),
+        hull: derived('hullEhp'),
+        total: derived('ehp'),
+      };
+  const armorRepair = derived('armorRepairRate');
+  const shieldRepair = derived('shieldBoostRate');
+  const hullRepair = derived('hullRepairRate');
+  const passiveShield = derived('passiveShieldRechargeRate');
 
   return {
-    shieldHp: attr(ATTRIBUTES.shieldCapacity),
-    armorHp: attr(ATTRIBUTES.armorHP),
-    hullHp: attr(ATTRIBUTES.hp),
-    ehp: {
-      shield: derived('shieldEhp'),
-      armor: derived('armorEhp'),
-      hull: derived('hullEhp'),
-      total: derived('ehp'),
-    },
-    resonance: {
-      shield: {
-        em: shieldEm,
-        thermal: attr(ATTRIBUTES.shieldThermalResonance),
-        kinetic: attr(ATTRIBUTES.shieldKineticResonance),
-        explosive: attr(ATTRIBUTES.shieldExplosiveResonance),
-      },
-      armor: {
-        em: attr(ATTRIBUTES.armorEmResonance),
-        thermal: attr(ATTRIBUTES.armorThermalResonance),
-        kinetic: attr(ATTRIBUTES.armorKineticResonance),
-        explosive: attr(ATTRIBUTES.armorExplosiveResonance),
-      },
-      hull: {
-        em: attr(ATTRIBUTES.hullEmResonance),
-        thermal: attr(ATTRIBUTES.hullThermalResonance),
-        kinetic: attr(ATTRIBUTES.hullKineticResonance),
-        explosive: attr(ATTRIBUTES.hullExplosiveResonance),
-      },
-    },
+    shieldHp,
+    armorHp,
+    hullHp,
+    ehp,
+    resonance,
     maxSpeed: attr(ATTRIBUTES.maxVelocity),
     signatureRadius: attr(ATTRIBUTES.signatureRadius),
     maxTargetRange: attr(ATTRIBUTES.maxTargetRange),
     scanResolution: attr(ATTRIBUTES.scanResolution),
-    scanStrength: Math.max(
-      attr(ATTRIBUTES.sensorStrengthRadar),
-      attr(ATTRIBUTES.sensorStrengthLadar),
-      attr(ATTRIBUTES.sensorStrengthMagnetometric),
-      attr(ATTRIBUTES.sensorStrengthGravimetric),
-    ),
+    scanStrength: Math.max(sensors.radar, sensors.ladar, sensors.magnetometric, sensors.gravimetric),
+    sensorType,
+    sensors,
     maxTargets: derived('maxTargets'),
     mass: attr(4),
     inertia: attr(ATTRIBUTES.agility),
@@ -376,9 +500,33 @@ export function readStats(calculation: Calculation): FitStats {
     powerUsed: attr(ATTRIBUTES.powerOutput) - derived('powerFree'),
     calibrationUsed: attr(ATTRIBUTES.calibration) - derived('upgradeFree'),
     repairs: {
-      armorEffectiveRepairRate: derived('armorEffectiveRepairRate'),
-      shieldEffectiveRepairRate: derived('shieldEffectiveBoostRate'),
-      hullEffectiveRepairRate: derived('hullEffectiveRepairRate'),
+      armorEffectiveRepairRate: profile
+        ? armorRepair / armorMultiplier
+        : derived('armorEffectiveRepairRate'),
+      shieldEffectiveRepairRate: profile
+        ? shieldRepair / shieldMultiplier
+        : derived('shieldEffectiveBoostRate'),
+      hullEffectiveRepairRate: profile
+        ? hullRepair / hullMultiplier
+        : derived('hullEffectiveRepairRate'),
+      armor: {
+        hp: armorRepair,
+        ehp: profile ? armorRepair / armorMultiplier : derived('armorEffectiveRepairRate'),
+      },
+      shield: {
+        hp: shieldRepair,
+        ehp: profile ? shieldRepair / shieldMultiplier : derived('shieldEffectiveBoostRate'),
+      },
+      hull: {
+        hp: hullRepair,
+        ehp: profile ? hullRepair / hullMultiplier : derived('hullEffectiveRepairRate'),
+      },
+      passiveShield: {
+        hp: passiveShield,
+        ehp: profile
+          ? passiveShield / shieldMultiplier
+          : derived('passiveShieldEffectiveRechargeRate'),
+      },
     },
     slots: {
       high: attr(ATTRIBUTES.hiSlots),
@@ -387,11 +535,18 @@ export function readStats(calculation: Calculation): FitStats {
       rig: attr(ATTRIBUTES.rigSlots),
       turret: attr(ATTRIBUTES.turretSlots),
       launcher: attr(ATTRIBUTES.launcherSlots),
+      fighterTubes: attr(2216),
     },
-    // -12 是"舰船总 DPS"（武器 + 已放出无人机）；EFS 的 weaponDPS 只算武器
-    weaponDps: Math.max(0, derived('damagePerSecondWithoutReload') - derived('droneDamagePerSecond')),
+    // 舰船总 DPS 包含武器 + 已放出无人机 + 舰载机
+    weaponDps: Math.max(
+      0,
+      derived('damagePerSecondWithoutReload') -
+        derived('droneDamagePerSecond') -
+        derived('fighterDamagePerSecond'),
+    ),
     weaponVolley: derived('damageAlpha'),
     droneDps: derived('droneDamagePerSecond'),
+    fighterDps: derived('fighterDamagePerSecond'),
     totalVolley: derived('damageAlpha'),
   };
 }

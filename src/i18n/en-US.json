@@ -152,6 +152,7 @@
     },
     "attributes": {
       "description": "Description",
+      "overview": "Description & bonuses",
       "attributes": "Attributes",
       "other": "Other",
       "skills": "Required skills",
@@ -298,7 +299,8 @@
       "datacores": "Datacores",
       "optional": "Optional items",
       "price": "Total estimated price",
-      "volume": "Volume"
+      "volume": "Volume",
+      "appraise": "Appraise"
     }
   },
   "fitting": {
@@ -337,6 +339,7 @@
       "maxTargets": "Max locked targets",
       "weaponDps": "Weapon DPS",
       "droneDps": "Drone DPS",
+      "fighterDps": "Fighter DPS",
       "capacitor": "Capacitor",
       "capStable": "Stable at {percent}%",
       "capDepletes": "Depletes in {seconds} s"
@@ -365,7 +368,7 @@
       "pickBooster": "Pick a booster…",
       "addCargo": "Add cargo",
       "violations": "Fitting violations",
-      "export": "Copy EFT",
+      "export": "Export",
       "exported": "EFT copied",
       "import": "Import",
       "importFormat": {
@@ -413,6 +416,8 @@
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
       "security": "Security",
+      "securityHint": "Affects module online restrictions, not EHP or DPS.",
+      "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
       "high": "High sec",
       "low": "Low sec",
       "null": "Null sec",
@@ -443,7 +448,7 @@
       "depletes": "Depletes in",
       "manageDrones": "Manage Drones",
       "activeSuffix": "Active",
-      "noRepair": "No Module"
+      "noRepair": "No repair"
     },
     "emptySlot": "No items in this group",
     "mutated": "mutated",
@@ -463,6 +468,7 @@
       "shield": "Shield HP",
       "armor": "Armor HP",
       "hull": "Structure HP",
+      "passiveShield": "Passive Shield",
       "speed": "Max velocity",
       "cpu": "CPU output",
       "power": "Powergrid output",
@@ -473,6 +479,23 @@
       "browse": "Browse",
       "import": "Import",
       "newFit": "New fit",
+      "newTab": "New tab",
+      "closeTab": "Close tab",
+      "close": "Close",
+      "copy": "Copy",
+      "download": "Download",
+      "appraisal": "Estimated value",
+      "openAppraisal": "Open appraisal",
+      "copyMultibuy": "Copy to Multibuy",
+      "multibuyCopied": "Copied to Multibuy",
+      "snapshot": "Snapshot",
+      "snapshotName": "Snapshot name",
+      "maxTabs": "At most 8 fitting tabs",
+      "snapshotSaved": "Snapshot saved",
+      "noTabs": "No fitting open",
+      "noTabsHint": "Create a new fitting tab to start.",
+      "emptyShipTitle": "No ship selected",
+      "emptyShipHint": "Pick a ship from Hulls & Fits on the left.",
       "addModule": "Add module",
       "waitEngine": "Waiting for the calculation engine…",
       "powerGrid": "Power Grid",
@@ -501,7 +524,39 @@
       "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
       "imported": "Imported {format} fit",
-      "notHeatable": "This module cannot be overheated"
+      "notHeatable": "This module cannot be overheated",
+      "variants": "Variants",
+      "similar": "Similar",
+      "dockTitle": "Cargo & Bays",
+      "listView": "List",
+      "ringView": "Ring",
+      "repairShield": "Shield",
+      "repairArmor": "Armor",
+      "repairStructure": "Structure",
+      "repairPassiveShield": "Passive Shield",
+      "cargoAdded": "{name} added to cargo",
+      "fighterAdded": "{name} added to fighter bay",
+      "noCompatibleCharge": "No fitted module can use this charge",
+      "shipBonuses": "Bonuses",
+      "roleBonus": "Role bonus",
+      "dock": {
+        "implants": "Implants",
+        "boosters": "Boosters",
+        "fighters": "Fighter Bay",
+        "cargo": "Cargo",
+        "drones": "Drones",
+        "activeShort": "On",
+        "remove": "Remove",
+        "empty": "Empty",
+        "addImplant": "Add implant…",
+        "addBooster": "Add booster…",
+        "addFighter": "Add fighter…",
+        "addCargo": "Add to cargo…",
+        "addDrone": "Add drone…",
+        "fullImplants": "All implant slots are taken",
+        "fullBoosters": "All booster slots are taken"
+      },
+      "cloakActive": "A cloaking device is active — deactivate it first"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -515,7 +570,11 @@
       "chargesFor": "Charges for {module}",
       "chargeHint": "Select a fitted module to see its charges, or search by name.",
       "filterSlot": "Showing modules for {slot}",
-      "slotHint": "Type to search modules that fit the {slot}."
+      "slotHint": "No modules fit this slot with the current filters.",
+      "fitsRemaining": "Only show modules that fit remaining resources",
+      "fitsTotal": "Show modules that fit total resources",
+      "showingFirst": "Showing first {count} modules",
+      "fittedShipsOnly": "Only ships with saved fits"
     }
   },
   "epoch": {
@@ -546,6 +605,8 @@
     "hideUnpublished": "Hide Unpublished",
     "gas": {
       "gasType": "Gas Type",
+      "filter": "Filter",
+      "allGroups": "All gas groups",
       "unitPrice": "Unit Price",
       "volume": "Volume",
       "pricePerVolume": "Price per Volume"

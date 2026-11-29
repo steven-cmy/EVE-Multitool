@@ -27,6 +27,7 @@ import type { SelectOption } from 'naive-ui';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import { preloadSearchIndex, searchTypes, type SdeSearchRow } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import { resolveLocalized } from '@/i18n/community';
 
 const props = defineProps<{
   value?: number | null;
@@ -54,9 +55,16 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let requestId = 0;
 
 const primaryName = (row: SdeSearchRow): string =>
-  (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) || String(row[0]);
+  resolveLocalized({
+    official: row[5]?.[lang.value],
+    communityKey: `type:${row[0]}`,
+    own: lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2],
+    language: lang.value,
+    fallback: String(row[0]),
+  });
 
-const secondaryName = (row: SdeSearchRow): string => (lang.value === 'zh' ? row[1] : row[2]);
+const secondaryName = (row: SdeSearchRow): string =>
+  (lang.value === 'zh' ? row[1] : row[2]) || row[5]?.en || row[5]?.zh || '';
 
 const options = computed<TypePickerOption[]>(() =>
   rows.value.map((row) => ({

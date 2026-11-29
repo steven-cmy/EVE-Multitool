@@ -1,29 +1,93 @@
 <template>
   <div class="stats-panel">
     <section v-for="group in groups" :key="group.key" class="stats-group">
-      <button
+      <div
         class="stats-group-head"
-        type="button"
+        role="button"
+        tabindex="0"
         :aria-expanded="open[group.key]"
         @click="toggle(group.key)"
+        @keydown.enter="toggle(group.key)"
       >
         <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
         <span class="stats-group-title">{{ group.title }}</span>
-        <span class="stats-group-summary num" :class="{ 'is-danger': group.danger }">
+        <span
+          class="stats-group-summary num"
+          :class="{ 'is-danger': group.danger, 'is-success': group.success }"
+        >
           {{ group.summary }}
         </span>
-      </button>
+      </div>
 
       <div v-show="open[group.key]" class="stats-group-body">
-        <!-- 防御：第一行是维修速度 + 四种伤害类型表头 -->
+        <div v-if="group.key === 'defense'" class="stats-profile-row">
+          <div class="stats-cell">
+            <n-popover
+              :show="showCustomDamage"
+              trigger="manual"
+              placement="bottom-start"
+              @update:show="(value: boolean) => (showCustomDamage = value)"
+            >
+              <template #trigger>
+                <div class="stats-profile-control">
+                  <span class="stats-label">{{ i18n.t('fitting.conditions.damage') }}</span>
+                  <n-select
+                    :value="damagePreset"
+                    :options="damageOptions"
+                    size="tiny"
+                    class="stats-profile-select"
+                    @click.stop
+                    @update:value="onDamagePreset"
+                  />
+                </div>
+              </template>
+              <div class="stats-damage-custom">
+                <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
+                  <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
+                  <n-slider
+                    :value="Math.round((damage[type] ?? 0) * 1000)"
+                    :min="0"
+                    :max="1000"
+                    :step="10"
+                    @update:value="(value: number) => setDamageShare(type, value / 10)"
+                  />
+                </label>
+                <n-button size="tiny" @click="showCustomDamage = false">
+                  {{ i18n.t('fitting.window.close') }}
+                </n-button>
+              </div>
+            </n-popover>
+          </div>
+          <div class="stats-resist-row">
+            <span
+              v-for="type in DAMAGE_TYPES"
+              :key="type.key"
+              class="stats-resist num"
+              :class="`is-${type.key}`"
+              :style="{ '--fill': `${Math.round((damage[type.key] ?? 0) * 100)}%` }"
+              :title="`${i18n.t(`fitting.conditions.${type.key}`)} ${Math.round((damage[type.key] ?? 0) * 100)}%`"
+            >
+              {{ Math.round((damage[type.key] ?? 0) * 100) }}%
+            </span>
+          </div>
+        </div>
+
         <div v-if="group.key === 'defense'" class="stats-defense-head">
           <div class="stats-cell">
-            <span class="stats-label">{{ i18n.t('fitting.panel.repair') }}</span>
-            <span class="stats-value num">{{ repairText }}</span>
+            <div class="stats-repair-controls">
+              <n-dropdown trigger="click" :options="repairOptions" @select="onRepairLayer">
+                <button type="button" class="stats-repair-label">
+                  {{ i18n.t('fitting.panel.repair') }} · {{ repairLabel }} ▾
+                </button>
+              </n-dropdown>
+              <button type="button" class="stats-repair-value num" @click="repairEhp = !repairEhp">
+                {{ repairText }}
+              </button>
+            </div>
           </div>
           <div class="stats-resist-row stats-resist-legend" aria-hidden="true">
-            <span v-for="damage in DAMAGE_TYPES" :key="damage.key" :class="`is-${damage.key}`">
-              {{ damage.label }}
+            <span v-for="damageType in DAMAGE_TYPES" :key="damageType.key" :class="`is-${damageType.key}`">
+              {{ damageType.label }}
             </span>
           </div>
         </div>
@@ -53,30 +117,23 @@
         <div v-else class="stats-grid">
           <div v-for="row in group.rows" :key="row.key" class="stats-cell" :class="{ 'is-wide': row.wide }">
             <span class="stats-label">{{ row.label }}</span>
-            <span class="stats-value num" :class="{ 'is-danger': row.danger }">{{ row.value }}</span>
+            <span class="stats-value num" :class="[{ 'is-danger': row.danger }, row.tone]">{{ row.value }}</span>
           </div>
         </div>
-
-        <button
-          v-if="group.key === 'drones'"
-          type="button"
-          class="stats-manage"
-          @click="emit('manage-drones')"
-        >
-          {{ i18n.t('fitting.panel.manageDrones') }}
-        </button>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/tools/fitting/engine/esf';
+import type { Conditions } from '@/components/Fitting/useConditions';
 import { resistance } from '@/tools/fitting/format';
 import {
   capDeltaPercent,
+  capacitorStatus,
   clock,
   distanceKm,
   fixedNumber,
@@ -88,9 +145,10 @@ import {
   wholeNumber,
 } from '@/tools/fitting/gameFormat';
 
-const props = defineProps<{ stats: FitStats }>();
-const emit = defineEmits<{ 'manage-drones': [] }>();
-
+const props = defineProps<{
+  stats: FitStats;
+  conditions: Conditions;
+}>();
 const i18n = useI18n();
 
 const open = reactive<Record<string, boolean>>({
@@ -112,6 +170,42 @@ const DAMAGE_TYPES = [
   { key: 'kinetic', label: 'KI' },
   { key: 'explosive', label: 'EX' },
 ] as const;
+
+const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
+
+const conditions = props.conditions;
+const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
+
+const damageOptions = computed(() =>
+  ['uniform', 'em', 'thermal', 'kinetic', 'explosive', 'custom'].map((key) => ({
+    value: key,
+    label: i18n.t(`fitting.conditions.${key}`),
+  })),
+);
+
+const repairLayer = ref<'shield' | 'armor' | 'hull' | 'passiveShield'>('shield');
+const repairEhp = ref(false);
+const showCustomDamage = ref(false);
+
+const repairLabel = computed(
+  () => repairOptions.value.find((option) => option.value === repairLayer.value)?.label ?? '',
+);
+
+const onRepairLayer = (value: string) => {
+  repairLayer.value = value as typeof repairLayer.value;
+};
+
+const onDamagePreset = (value: string) => {
+  setDamagePreset(value as Parameters<typeof setDamagePreset>[0]);
+  showCustomDamage.value = value === 'custom';
+};
+
+const repairOptions = computed(() => [
+  { value: 'shield', label: i18n.t('fitting.window.repairShield') },
+  { value: 'armor', label: i18n.t('fitting.window.repairArmor') },
+  { value: 'hull', label: i18n.t('fitting.window.repairStructure') },
+  { value: 'passiveShield', label: i18n.t('fitting.window.repairPassiveShield') },
+]);
 
 const resists = (layer: 'shield' | 'armor' | 'hull') =>
   DAMAGE_TYPES.map((damage) => {
@@ -149,12 +243,12 @@ const layers = computed(() => [
 ]);
 
 const repairText = computed(() => {
-  const repairs = props.stats.repairs;
-  const total =
-    repairs.shieldEffectiveRepairRate +
-    repairs.armorEffectiveRepairRate +
-    repairs.hullEffectiveRepairRate;
-  return total > 0 ? `${fixedNumber(total, 1)} hp/s` : i18n.t('fitting.panel.noRepair');
+  const data = props.stats.repairs[repairLayer.value];
+  const value = repairEhp.value ? data.ehp : data.hp;
+  if (value <= 0) {
+    return i18n.t('fitting.panel.noRepair');
+  }
+  return `${fixedNumber(value, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
 });
 
 interface Row {
@@ -163,6 +257,7 @@ interface Row {
   value: string;
   wide?: boolean;
   danger?: boolean;
+  tone?: string;
 }
 
 interface Group {
@@ -170,25 +265,27 @@ interface Group {
   title: string;
   summary: string;
   danger?: boolean;
+  success?: boolean;
   rows: Row[];
 }
 
 const groups = computed<Group[]>(() => {
   const stats = props.stats;
   const cap = stats.capacitor;
-  const stable = cap.stable > 99.9;
+  const capState = capacitorStatus(cap);
   const rechargeSeconds = cap.rechargeRate / 1000;
-  const totalDps = stats.weaponDps + stats.droneDps;
+  const totalDps = stats.weaponDps + stats.droneDps + stats.fighterDps;
   const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
 
   return [
     {
       key: 'capacitor',
       title: i18n.t('fitting.panel.capacitor'),
-      summary: stable
-        ? i18n.t('fitting.rows.capStable', { percent: fixedNumber(cap.stable, 1) })
-        : `${i18n.t('fitting.panel.depletes')} ${clock(cap.depletesIn)}`,
-      danger: !stable,
+      summary: capState.stable
+        ? i18n.t('fitting.rows.capStable', { percent: fixedNumber(capState.percent, 1) })
+        : `${i18n.t('fitting.panel.depletes')} ${clock(capState.seconds)}`,
+      danger: !capState.stable,
+      success: capState.stable,
       rows: [
         {
           key: 'capacity',
@@ -216,6 +313,16 @@ const groups = computed<Group[]>(() => {
           value: `${fixedNumber(stats.weaponDps, 1)} dps`,
         },
         {
+          key: 'droneDps',
+          label: i18n.t('fitting.rows.droneDps'),
+          value: `${fixedNumber(stats.droneDps, 1)} dps`,
+        },
+        {
+          key: 'fighterDps',
+          label: i18n.t('fitting.rows.fighterDps'),
+          value: `${fixedNumber(stats.fighterDps, 1)} dps`,
+        },
+        {
           key: 'volley',
           label: i18n.t('fitting.panel.volley'),
           value: `${wholeNumber(stats.weaponVolley)} hp`,
@@ -235,8 +342,9 @@ const groups = computed<Group[]>(() => {
       rows: [
         {
           key: 'sensor',
-          label: i18n.t('fitting.rows.sensor'),
+          label: `${i18n.t('fitting.rows.sensor')} · ${stats.sensorType}`,
           value: `${fixedNumber(stats.scanStrength, 2)} points`,
+          tone: `sensor-${stats.sensorType}`,
         },
         {
           key: 'scanRes',
@@ -361,6 +469,26 @@ const groups = computed<Group[]>(() => {
   color: #ff4a3d;
 }
 
+.is-success {
+  color: var(--ok);
+}
+
+.sensor-radar {
+  color: #e06a6a;
+}
+
+.sensor-ladar {
+  color: #d7a34a;
+}
+
+.sensor-magnetometric {
+  color: #5a8de0;
+}
+
+.sensor-gravimetric {
+  color: var(--ok);
+}
+
 .stats-group-body {
   display: flex;
   flex-direction: column;
@@ -416,6 +544,73 @@ const groups = computed<Group[]>(() => {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
+}
+
+.stats-repair-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.stats-repair-label {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
+  text-align: left;
+}
+
+.stats-repair-label:hover {
+  color: var(--accent);
+}
+
+.stats-repair-value {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.stats-repair-value:hover {
+  color: var(--accent);
+}
+
+.stats-profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: 4px;
+}
+
+.stats-profile-control {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stats-profile-select {
+  width: 128px;
+}
+
+.stats-damage-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+}
+
+.stats-damage-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--muted);
+  font-size: var(--t-xs);
 }
 
 .stats-resist-legend span {

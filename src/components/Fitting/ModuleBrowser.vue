@@ -26,14 +26,36 @@
       />
     </label>
 
+    <div v-if="tab === 'hulls'" class="browser-toggles">
+      <label :class="{ 'is-disabled': savedShipIDs.size === 0 }">
+        <input v-model="fittedShipsOnly" type="checkbox" :disabled="savedShipIDs.size === 0" />
+        {{ i18n.t('fitting.browser.fittedShipsOnly') }}
+      </label>
+    </div>
+
     <div v-if="loadError" class="browser-note is-error">{{ loadError }}</div>
+
+    <div v-if="tab === 'modules'" class="browser-toggles">
+      <label :class="{ 'is-disabled': !resources }">
+        <input v-model="remainingOnly" type="checkbox" :disabled="!resources" />
+        {{ i18n.t('fitting.browser.fitsRemaining') }}
+      </label>
+      <label :class="{ 'is-disabled': !resources }">
+        <input v-model="totalOnly" type="checkbox" :disabled="!resources" />
+        {{ i18n.t('fitting.browser.fitsTotal') }}
+      </label>
+    </div>
 
     <div v-if="slotFilter" class="browser-filter">
       <span>{{ i18n.t('fitting.browser.filterSlot', { slot: slotLabel }) }}</span>
       <button type="button" class="browser-filter-clear" @click="emit('clear-slot-filter')">×</button>
     </div>
 
-    <div v-if="slotFilter && !query && tab === 'modules'" class="browser-note">
+    <div v-if="slotFilter && slotListTruncated" class="browser-note">
+      {{ i18n.t('fitting.browser.showingFirst', { count: 250 }) }}
+    </div>
+
+    <div v-if="slotFilter && !query && tab === 'modules' && rows.length === 0" class="browser-note">
       {{ i18n.t('fitting.browser.slotHint', { slot: slotLabel }) }}
     </div>
 
@@ -83,7 +105,8 @@
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"
-                @click="choose(row.id)"
+                @click="onRowClick(row.id)"
+                @dblclick="onRowDblClick(row.id)"
               >
                 <img class="browser-icon" :src="iconUrl(row.id)" alt="" loading="lazy" />
                 <span class="browser-row-name">{{ row.label }}</span>
@@ -116,7 +139,8 @@ import {
   type SdeMarketGroup,
   type SdeSearchRow,
 } from '@/api/sde';
-import { moduleSlotKind } from '@/tools/fitting/slots';
+import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
+import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -124,13 +148,21 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
 
 const props = defineProps<{
-  savedFits: { id: string; name: string }[];
+  savedFits: { id: string; name: string; shipTypeID?: number }[];
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
   /** 外部要求切换标签（例如选中了装备后切到弹药） */
   requestedTab?: BrowserTab;
   /** 选中槽位后只显示该槽位能装的装备 */
   slotFilter?: RackKind;
+  /** 当前装配的 CPU/PG/校准 已用与总量；用于资源过滤开关 */
+  resources?: {
+    cpu: { used: number; total: number };
+    power: { used: number; total: number };
+    calibration: { used: number; total: number };
+  };
+  /** 当前舰船（用于隐藏装不上这艘船的装备） */
+  ship?: ShipInfo;
 }>();
 
 const emit = defineEmits<{
@@ -147,11 +179,20 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
   hulls: [6],
-  modules: [7, 18],
+  modules: [7, 18, 20, 22, 23, 32, 65, 66, 87],
   charges: [8],
 };
 
-const tab = ref<BrowserTab>('modules');
+const tab = ref<BrowserTab>('hulls');
+const fittedShipsOnly = ref(false);
+const savedShipIDs = computed(
+  () =>
+    new Set(
+      props.savedFits
+        .map((fit) => fit.shipTypeID)
+        .filter((id): id is number => typeof id === 'number' && id > 0),
+    ),
+);
 const query = ref('');
 const loading = ref(true);
 const loadError = ref<string>();
@@ -174,7 +215,11 @@ const typeName = (typeID: number): string => {
   if (!row) {
     return String(typeID);
   }
-  return (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) || String(typeID);
+  return (
+    row[5]?.[lang.value] ||
+    (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
+    String(typeID)
+  );
 };
 
 const groupName = (group: SdeMarketGroup): string => pickLocale(group.name, lang.value);
@@ -196,6 +241,16 @@ const typesByGroup = computed(() => {
   const categories = new Set(TAB_CATEGORIES[tab.value]);
   for (const row of indexRows) {
     if (!categories.has(row[1]) || row[4] <= 0) {
+      continue;
+    }
+    if (!shipAllowed(row, props.ship, rackFromCode(row[5]))) {
+      continue;
+    }
+    if (
+      tab.value === 'hulls' &&
+      fittedShipsOnly.value &&
+      !savedShipIDs.value.has(row[0])
+    ) {
       continue;
     }
     const list = map.get(row[4]) ?? [];
@@ -293,7 +348,16 @@ const slotLabel = computed(() =>
 
 const slotKindCache = new Map<number, RackKind | undefined>();
 
+const rackFromCode = (code: number | undefined): RackKind | undefined => {
+  const kind = slotKindFromCode(code);
+  return kind === 'mid' ? 'medium' : (kind as RackKind | undefined);
+};
+
 const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
+  const cached = rackFromCode(rowByType.get(typeID)?.[5]);
+  if (cached) {
+    return cached;
+  }
   if (slotKindCache.has(typeID)) {
     return slotKindCache.get(typeID);
   }
@@ -310,17 +374,81 @@ const filterBySlot = async (ids: number[]): Promise<number[]> => {
     return ids;
   }
   const checks = await Promise.all(
-    ids.slice(0, 120).map(async (id) => ((await slotKindOf(id)) === props.slotFilter ? id : 0)),
+    ids.slice(0, 150).map(async (id) => ((await slotKindOf(id)) === props.slotFilter ? id : 0)),
   );
   return checks.filter((id) => id > 0);
 };
+
+/** 两个资源过滤开关：剩余资源 / 总资源（独立开关，同时开启取交集） */
+const remainingOnly = ref(false);
+const totalOnly = ref(false);
+
+const resourceBasis = (basis: 'remaining' | 'total') => {
+  const resources = props.resources;
+  if (!resources) {
+    return undefined;
+  }
+  if (basis === 'total') {
+    return {
+      cpu: resources.cpu.total,
+      power: resources.power.total,
+      calibration: resources.calibration.total,
+    };
+  }
+  return {
+    cpu: resources.cpu.total - resources.cpu.used,
+    power: resources.power.total - resources.power.used,
+    calibration: resources.calibration.total - resources.calibration.used,
+  };
+};
+
+const rowFitsResources = (typeID: number, basis: 'remaining' | 'total'): boolean => {
+  const row = rowByType.get(typeID);
+  const limits = resourceBasis(basis);
+  if (!row || !limits) {
+    return true;
+  }
+  const cpu = row[6] ?? 0;
+  const power = row[7] ?? 0;
+  const calibration = row[8] ?? 0;
+  return (
+    cpu <= limits.cpu + 1e-9 &&
+    power <= limits.power + 1e-9 &&
+    calibration <= limits.calibration + 1e-9
+  );
+};
+
+const passesResource = (typeID: number): boolean =>
+  (!remainingOnly.value || rowFitsResources(typeID, 'remaining')) &&
+  (!totalOnly.value || rowFitsResources(typeID, 'total'));
+
+const slotModuleIDs = computed(() => {
+  if (!props.slotFilter || tab.value !== 'modules' || !ready.value) {
+    return [];
+  }
+  const kind = props.slotFilter;
+  const ids = indexRows
+    .filter(
+      (row) =>
+        (row[1] === 7 || row[1] === 32) &&
+        rackFromCode(row[5]) === kind &&
+        shipAllowed(row, props.ship, kind) &&
+        passesResource(row[0]),
+    )
+    .map((row) => row[0])
+    .sort((a, b) => typeName(a).localeCompare(typeName(b), lang.value));
+  return ids;
+});
+
+const SLOT_LIST_LIMIT = 250;
+const slotListTruncated = computed(() => slotModuleIDs.value.length > SLOT_LIST_LIMIT);
 
 const dragStart = (event: DragEvent, typeID: number) => {
   const row = rowByType.get(typeID);
   if (!row) {
     return;
   }
-  const slotKind = slotKindCache.get(typeID);
+  const slotKind = rackFromCode(row[5]) ?? slotKindCache.get(typeID);
   event.dataTransfer?.setData(
     'application/x-eve-fit',
     JSON.stringify({ kind: 'type', typeID, categoryID: row[1], slotKind, name: typeName(typeID) }),
@@ -337,27 +465,40 @@ const dragStart = (event: DragEvent, typeID: number) => {
   }
 };
 
-watch([query, tab, () => props.slotFilter], async () => {
-  const text = query.value.trim();
-  const token = ++searchToken;
-  if (!text) {
-    searchResults.value = [];
-    return;
-  }
-  const found = await searchTypes(text, 400).catch(() => [] as SdeSearchRow[]);
-  if (token !== searchToken) {
-    return;
-  }
-  const categories = new Set(TAB_CATEGORIES[tab.value]);
-  const ids = found
-    .map((row) => row[0])
-    .filter((id) => {
-      const row = rowByType.get(id);
-      return row !== undefined && categories.has(row[1]) && (tab.value !== 'charges' || chargeAllowed(id));
-    });
-  const filtered = props.slotFilter && tab.value === 'modules' ? await filterBySlot(ids) : ids;
-  searchResults.value = filtered.slice(0, 120);
-});
+watch(
+  [query, tab, () => props.slotFilter, remainingOnly, totalOnly, () => props.resources],
+  async () => {
+    const text = query.value.trim();
+    const token = ++searchToken;
+    if (!text) {
+      searchResults.value = [];
+      return;
+    }
+    const found = await searchTypes(text, 400).catch(() => [] as SdeSearchRow[]);
+    if (token !== searchToken) {
+      return;
+    }
+    const categories = new Set(TAB_CATEGORIES[tab.value]);
+    const ids = found
+      .map((row) => row[0])
+      .filter((id) => {
+        const row = rowByType.get(id);
+        return (
+          row !== undefined &&
+          categories.has(row[1]) &&
+          (tab.value !== 'charges' || chargeAllowed(id)) &&
+          (tab.value === 'charges' ||
+            shipAllowed(row, props.ship, rackFromCode(row[5]))) &&
+          (!fittedShipsOnly.value ||
+            tab.value !== 'hulls' ||
+            savedShipIDs.value.has(id)) &&
+          passesResource(id)
+        );
+      });
+    const filtered = props.slotFilter && tab.value === 'modules' ? await filterBySlot(ids) : ids;
+    searchResults.value = filtered.slice(0, 150);
+  },
+);
 
 const rows = computed<BrowserRow[]>(() => {
   if (!ready.value) {
@@ -373,9 +514,9 @@ const rows = computed<BrowserRow[]>(() => {
     }));
   }
 
-  // 选中槽位时不再铺整棵市场树，要求用户搜索（结果会按槽位类型过滤）
+  // 选中槽位：直接列出该槽位所有可装模块（受资源开关过滤）
   if (props.slotFilter && tab.value === 'modules') {
-    return [];
+    return flatTypes(slotModuleIDs.value.slice(0, SLOT_LIST_LIMIT), 0);
   }
 
   // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开
@@ -416,6 +557,26 @@ const toggle = (groupID: number) => {
     next.add(groupID);
   }
   expanded.value = next;
+};
+
+let rowClickTimer: number | undefined;
+
+const onRowClick = (typeID: number) => {
+  if (rowClickTimer !== undefined) {
+    window.clearTimeout(rowClickTimer);
+  }
+  rowClickTimer = window.setTimeout(() => {
+    rowClickTimer = undefined;
+    choose(typeID);
+  }, 220);
+};
+
+const onRowDblClick = (typeID: number) => {
+  if (rowClickTimer !== undefined) {
+    window.clearTimeout(rowClickTimer);
+    rowClickTimer = undefined;
+  }
+  choose(typeID);
 };
 
 const choose = (typeID: number) => {
@@ -523,6 +684,27 @@ onMounted(async () => {
   background: rgba(94, 82, 48, 0.35);
   color: #e6d6a8;
   font-size: var(--t-sm);
+}
+
+.browser-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 var(--s4);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.browser-toggles label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.browser-toggles label.is-disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .browser-filter span {

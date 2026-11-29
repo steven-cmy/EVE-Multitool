@@ -11,6 +11,7 @@ export interface CalcRequest {
   skills?: Record<number, number>;
   environment?: Environment;
   drones?: { typeID: number; count: number }[];
+  fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
   validate?: boolean;
 }
@@ -94,6 +95,15 @@ class EngineClient {
         }
         return;
       }
+      if (data.type === 'exported') {
+        const entry = this.exportPending.get(data.id);
+        if (entry) {
+          window.clearTimeout(entry.timer);
+          this.exportPending.delete(data.id);
+          entry.resolve(data.text);
+        }
+        return;
+      }
       if (data.type === 'exported-link') {
         const entry = this.exportPending.get(data.id);
         if (entry) {
@@ -128,7 +138,10 @@ class EngineClient {
       this.readyPromise = new Promise<void>((resolve, reject) => {
         this.readyResolve = resolve;
         this.readyReject = reject;
-        this.ensureWorker().postMessage({ type: 'init' } satisfies EngineRequest);
+        // 由主线程算绝对地址：Worker 在 /assets/ 下，不能用相对路径
+        const base = new URL(import.meta.env.BASE_URL, window.location.origin);
+        const sdeUrl = new URL('esf/sde.dat.gz', base).href;
+        this.ensureWorker().postMessage({ type: 'init', sdeUrl } satisfies EngineRequest);
       }).catch((error) => {
         this.readyPromise = undefined;
         throw error;
@@ -186,6 +199,24 @@ class EngineClient {
       }, 5000);
       this.exportPending.set(id, { resolve, reject, timer });
       const payload = JSON.parse(JSON.stringify({ type: 'export-link', id, fit })) as EngineRequest;
+      this.ensureWorker().postMessage(payload);
+    });
+  }
+
+  exportFit(
+    fit: EsfFit,
+    format: 'eft' | 'esf' | 'esf-link' | 'esi',
+  ): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      const id = this.nextId++;
+      const timer = window.setTimeout(() => {
+        this.exportPending.delete(id);
+        reject(new Error('engine export timed out'));
+      }, 5000);
+      this.exportPending.set(id, { resolve, reject, timer });
+      const payload = JSON.parse(
+        JSON.stringify({ type: 'export', id, fit, format }),
+      ) as EngineRequest;
       this.ensureWorker().postMessage(payload);
     });
   }

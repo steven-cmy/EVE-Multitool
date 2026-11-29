@@ -1,12 +1,35 @@
 import { defineStore } from 'pinia';
 import { useI18n } from 'vue-i18n';
-import { enUS, zhCN, dateEnUS, dateZhCN, type NLocale, type NDateLocale } from 'naive-ui';
+import {
+  enUS,
+  zhCN,
+  deDE,
+  esES,
+  frFR,
+  jaJP,
+  koKR,
+  ruRU,
+  dateEnUS,
+  dateZhCN,
+  dateDeDE,
+  dateEsES,
+  dateFrFR,
+  dateJaJP,
+  dateKoKR,
+  dateRuRU,
+  type NLocale,
+  type NDateLocale,
+} from 'naive-ui';
 
 const uiLocaleMap: Record<string, UILocale> = {
   enUS: { locale: enUS, dateLocale: dateEnUS },
   zhCN: { locale: zhCN, dateLocale: dateZhCN },
-  // 若 i18n 还启用了日文/韩文等，按此追加：
-  // jaJP: { locale: jaJP, dateLocale: dateJaJP },
+  deDE: { locale: deDE, dateLocale: dateDeDE },
+  esES: { locale: esES, dateLocale: dateEsES },
+  frFR: { locale: frFR, dateLocale: dateFrFR },
+  jaJP: { locale: jaJP, dateLocale: dateJaJP },
+  koKR: { locale: koKR, dateLocale: dateKoKR },
+  ruRU: { locale: ruRU, dateLocale: dateRuRU },
 };
 
 type UILocale = {

@@ -2,14 +2,25 @@
   <n-alert v-if="error" type="error" :title="$t('types.loadFailed')" style="margin-bottom: 1rem">
     {{ error }}
   </n-alert>
-  <n-data-table
-    v-else
-    :single-line="false"
-    :columns="columns"
-    :data="visibleGases"
-    :loading="loading"
-    @update:filters="handleUpdateFilter"
-  />
+  <template v-else>
+    <div class="harvest-filter">
+      <span class="harvest-filter-label">{{ $t('harvest.gas.filter') }}</span>
+      <n-select
+        v-model:value="gasGroup"
+        :options="filterOptions"
+        clearable
+        size="small"
+        :placeholder="$t('harvest.gas.allGroups')"
+        class="harvest-filter-select"
+      />
+    </div>
+    <n-data-table
+      :single-line="false"
+      :columns="columns"
+      :data="visibleGases"
+      :loading="loading"
+    />
+  </template>
 </template>
 
 <script setup lang="ts">
@@ -24,7 +35,7 @@ import {
 import { getMarketStatsBatch, type MarketStats } from '@/api/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
-import type { DataTableBaseColumn, DataTableColumns, DataTableFilterState } from 'naive-ui';
+import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
 import { computed, onMounted, reactive, ref, watch, type PropType } from 'vue';
 import { priceForBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
 
@@ -92,16 +103,43 @@ const gases = computed<Gas[]>(() =>
 );
 
 const visibleGases = computed(() =>
-  gases.value.filter((row) => showUnpublish.value || row.published),
+  gases.value.filter(
+    (row) =>
+      (showUnpublish.value || row.published) &&
+      (gasGroup.value === null || row.marketGroup === gasGroup.value),
+  ),
 );
 
-const updateFilterOptions = () => {
-  gasColumn.filterOptions = [...marketGroupRecords.value.values()]
+const STORAGE_KEY = 'harvest-gas-filter';
+const gasGroup = ref<number | null>(null);
+const filterOptions = ref<{ label: string; value: number }[]>([]);
+
+const restoreFilter = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return;
+    }
+    const value = Number(raw);
+    if (Number.isFinite(value) && value > 0) {
+      gasGroup.value = value;
+    }
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const refreshFilterOptions = () => {
+  const options = [...marketGroupRecords.value.values()]
     .sort((a, b) => a.marketGroupID - b.marketGroupID)
     .map((record) => ({
       label: pickLocale(record.name, lang.value),
       value: record.marketGroupID,
     }));
+  filterOptions.value = options;
+  if (gasGroup.value !== null && !options.some((option) => option.value === gasGroup.value)) {
+    gasGroup.value = null;
+  }
 };
 
 const loadStaticData = async () => {
@@ -129,7 +167,7 @@ const loadStaticData = async () => {
       .map((record) => [record.marketGroupID, record]),
   );
 
-  updateFilterOptions();
+  refreshFilterOptions();
 };
 
 const loadPrices = async () => {
@@ -147,6 +185,7 @@ const loadPrices = async () => {
 };
 
 onMounted(async () => {
+  restoreFilter();
   try {
     await loadStaticData();
     await loadPrices();
@@ -156,6 +195,8 @@ onMounted(async () => {
     loading.value = false;
   }
 });
+
+watch(lang, () => refreshFilterOptions());
 
 // 市场位置变化：只重新请求价格，不动 SDE 静态数据
 watch(
@@ -170,18 +211,22 @@ watch(
 // 价格口径变化不发请求：gases 是 computed，会直接用已有的 marketStats 重算
 
 // 语言切换只更新名称与筛选项文案，不重新请求任何数据
-watch(lang, () => updateFilterOptions());
+watch(gasGroup, (value) => {
+  try {
+    if (value === null) {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, String(value));
+    }
+  } catch {
+    // ignore storage errors
+  }
+});
 
 const gasColumn = reactive<DataTableBaseColumn<Gas>>({
   title: () => i18n.global.t('harvest.gas.gasType'),
   key: 'name',
-  filterMultiple: false,
-  filterOptionValue: null,
-  filterOptions: [],
   sorter: 'default',
-  filter(value, row) {
-    return value === row.marketGroup;
-  },
 });
 
 const columns = reactive<DataTableColumns<Gas>>([
@@ -212,12 +257,22 @@ const columns = reactive<DataTableColumns<Gas>>([
   },
 ]);
 
-function handleUpdateFilter(filters: DataTableFilterState, sourceColumn: DataTableBaseColumn) {
-  gasColumn.filterOptionValue = filters[sourceColumn.key] as string;
-}
 </script>
 
 <style lang="css">
+.harvest-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.harvest-filter-select {
+  width: 260px;
+}
+
 td.volume::after {
   content: ' m³';
 }

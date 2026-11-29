@@ -23,7 +23,7 @@ const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
 /** 装配用得到的分类：舰船 6、装备 7、弹药 8、技能 16、无人机 18、增效剂 20、子系统 32、改装件 87 */
-const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 32, 87]);
+const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 22, 23, 32, 65, 66, 87]);
 
 async function fetchOk(url) {
   const response = await fetch(url);
@@ -78,6 +78,8 @@ const groupTypes = {};
 const searchTypes = [];
 /** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
 const fittingTypes = [];
+/** typeID → variationParentTypeID（SDE types 记录自带） */
+const variationParent = new Map();
 let typeCount = 0;
 let publishedCount = 0;
 let badLines = 0;
@@ -106,18 +108,27 @@ for await (const line of reader) {
     badLines++;
     continue;
   }
+  if (typeof record.variationParentTypeID === 'number' && record.variationParentTypeID > 0) {
+    variationParent.set(record.typeID, record.variationParentTypeID);
+  }
   const key = String(record.groupID);
   const entry = (groupTypes[key] ??= { published: [], unpublished: [] });
   if (record.published === true) {
     entry.published.push(record.typeID);
     publishedCount++;
     const names = record.name ?? {};
+    const localizedNames = Object.fromEntries(
+      Object.entries(names)
+        .map(([lang, value]) => [lang, cleanName(value)])
+        .filter(([, value]) => Boolean(value)),
+    );
     searchTypes.push([
       record.typeID,
       cleanName(names.en),
       cleanName(names.zh),
       record.groupID,
       typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
+      localizedNames,
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
@@ -143,6 +154,79 @@ if (badLines > 0) {
 for (const key of Object.keys(groupTypes)) {
   groupTypes[key].published.sort((a, b) => a - b);
   groupTypes[key].unpublished.sort((a, b) => a - b);
+}
+
+// 装配索引补充槽位类型和 CPU/PG/校准需求。
+// 槽位标记效果：12 high / 13 mid / 11 low / 2663 rig / 3772 subsystem。
+// 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
+const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
+const typeStats = new Map();
+const typeDogmaUrl = `${SDE_BASE}/${TENANT}/${info.release}/typeDogma.jsonl`;
+console.log(`[sde:index] downloading ${typeDogmaUrl}`);
+const typeDogmaResponse = await fetchOk(typeDogmaUrl);
+for await (const line of readline.createInterface({
+  input: Readable.fromWeb(typeDogmaResponse.body),
+  crlfDelay: Infinity,
+})) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  let record;
+  try {
+    record = JSON.parse(trimmed);
+  } catch {
+    continue;
+  }
+  if (typeof record.typeID !== 'number' || !fittingIDs.has(record.typeID)) {
+    continue;
+  }
+  const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
+  const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : 0;
+  const attributes = new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
+  const shipTypes = [1302, 1303, 1304, 1305]
+    .map((id) => attributes.get(id))
+    .filter((value) => typeof value === 'number' && value > 0);
+  const shipGroups = [1298, 1299, 1300, 1301]
+    .map((id) => attributes.get(id))
+    .filter((value) => typeof value === 'number' && value > 0);
+  const rigSize = attributes.get(1547) ?? 0;
+  const boosterSlot = attributes.get(1087) ?? 0;
+  const droneBandwidth = attributes.get(1272) ?? 0;
+  typeStats.set(record.typeID, [
+    slot,
+    attributes.get(50) ?? 0,
+    attributes.get(30) ?? 0,
+    attributes.get(1153) ?? 0,
+    shipTypes.length > 0 ? shipTypes : 0,
+    shipGroups.length > 0 ? shipGroups : 0,
+    rigSize,
+    boosterSlot,
+    droneBandwidth,
+  ]);
+}
+console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
+
+const familyRoot = (typeID) => {
+  let current = typeID;
+  const seen = new Set();
+  while (variationParent.has(current) && !seen.has(current)) {
+    seen.add(current);
+    current = variationParent.get(current);
+  }
+  return current;
+};
+
+for (let i = 0; i < fittingTypes.length; i++) {
+  const row = fittingTypes[i];
+  const stats = typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  fittingTypes[i] = [
+    ...row,
+    ...stats.slice(0, 7),
+    familyRoot(row[0]),
+    stats[7] ?? 0,
+    stats[8] ?? 0,
+  ];
 }
 
 const generatedAt = new Date().toISOString();

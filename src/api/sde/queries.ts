@@ -3,6 +3,7 @@ import type {
   SdeCategory,
   SdeDogmaAttribute,
   SdeDogmaAttributeCategory,
+  SdeDogmaEffect,
   SdeDogmaUnit,
   SdeGroup,
   SdeGroupTypesIndex,
@@ -54,6 +55,10 @@ export const getMarketGroup = (id: number): Promise<SdeMarketGroup | undefined> 
 
 export const getTypeDogma = (id: number): Promise<SdeTypeDogma | undefined> =>
   client().getRecord('typeDogma', id);
+
+/** effect 定义（按记录请求，用于增效剂副作用名称） */
+export const getDogmaEffect = (id: number): Promise<SdeDogmaEffect | undefined> =>
+  client().getRecord('dogmaEffects', id);
 
 export const getTypeBonus = (id: number): Promise<SdeTypeBonus | undefined> =>
   client().getRecord('typeBonus', id);

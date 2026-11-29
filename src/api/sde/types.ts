@@ -51,6 +51,14 @@ export interface SdeTypeDogma {
   dogmaEffects: { effectID: number; isDefault: boolean }[];
 }
 
+export interface SdeDogmaEffect {
+  effectID: number;
+  name?: string;
+  effectCategoryID?: number;
+  isOffensive?: boolean;
+  published?: boolean;
+}
+
 export interface SdeDogmaAttribute {
   attributeID: number;
   name: string;
@@ -203,6 +211,7 @@ export interface SdeTableMap {
   marketGroups: SdeMarketGroup;
   typeDogma: SdeTypeDogma;
   dogmaAttributes: SdeDogmaAttribute;
+  dogmaEffects: SdeDogmaEffect;
   dogmaAttributeCategories: SdeDogmaAttributeCategory;
   dogmaUnits: SdeDogmaUnit;
   mapRegions: SdeRegion;
@@ -225,7 +234,14 @@ export interface SdeGroupTypesIndex {
 }
 
 /** [typeID, en, zh, groupID, marketGroupID(0 表示没有)] */
-export type SdeSearchRow = [number, string, string, number, number];
+export type SdeSearchRow = [
+  number,
+  string,
+  string,
+  number,
+  number,
+  Record<string, string>?,
+];
 
 /** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */
 export interface SdeSearchIndex {

@@ -152,6 +152,7 @@
     },
     "attributes": {
       "description": "描述",
+      "overview": "描述与加成",
       "attributes": "属性",
       "other": "其他",
       "skills": "技能需求",
@@ -298,7 +299,8 @@
       "datacores": "数据核心",
       "optional": "可选物品",
       "price": "预估总价",
-      "volume": "体积"
+      "volume": "体积",
+      "appraise": "估价"
     }
   },
   "fitting": {
@@ -337,6 +339,7 @@
       "maxTargets": "最大锁定数",
       "weaponDps": "武器 DPS",
       "droneDps": "无人机 DPS",
+      "fighterDps": "舰载机 DPS",
       "capacitor": "电容",
       "capStable": "稳定在 {percent}%",
       "capDepletes": "{seconds} 秒后耗尽"
@@ -365,7 +368,7 @@
       "pickBooster": "选择增效剂…",
       "addCargo": "添加货柜物品",
       "violations": "装配限制",
-      "export": "复制 EFT",
+      "export": "导出",
       "exported": "已复制 EFT",
       "import": "导入",
       "importFormat": {
@@ -413,6 +416,8 @@
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
       "security": "安全等级",
+      "securityHint": "影响模块上线限制，不影响 EHP/DPS。",
+      "reactiveHint": "只有装备反应式装甲硬化器时才会改变抗性。",
       "high": "高安",
       "low": "低安",
       "null": "00",
@@ -463,6 +468,7 @@
       "shield": "护盾值",
       "armor": "装甲值",
       "hull": "结构值",
+      "passiveShield": "被动回盾",
       "speed": "最大速度",
       "cpu": "CPU 输出",
       "power": "能量栅格输出",
@@ -473,6 +479,23 @@
       "browse": "浏览",
       "import": "导入",
       "newFit": "新装配",
+      "newTab": "新建标签",
+      "closeTab": "关闭标签",
+      "close": "关闭",
+      "copy": "复制",
+      "download": "下载",
+      "appraisal": "估价",
+      "openAppraisal": "打开估价",
+      "copyMultibuy": "复制到 Multibuy",
+      "multibuyCopied": "已复制到 Multibuy",
+      "maxTabs": "最多打开 8 个装配标签",
+      "snapshot": "快照",
+      "snapshotName": "快照名称",
+      "snapshotSaved": "快照已保存",
+      "noTabs": "没有打开的装配",
+      "noTabsHint": "新建一个装配标签开始。",
+      "emptyShipTitle": "尚未选择舰船",
+      "emptyShipHint": "从左侧「舰船与装配」里选择一艘舰船。",
       "addModule": "添加装备",
       "waitEngine": "正在等待计算引擎…",
       "powerGrid": "能量栅格",
@@ -501,7 +524,39 @@
       "importHint": "粘贴 EFT / DNA / ESI JSON / eveship.fit 分享链接，会自动识别格式。",
       "importBadLink": "文本里没有找到 esf 链接。",
       "imported": "已导入 {format} 装配",
-      "notHeatable": "这个装备不能过热"
+      "notHeatable": "这个装备不能过热",
+      "variants": "变种",
+      "similar": "相似",
+      "dockTitle": "货柜与仓储",
+      "listView": "列表",
+      "ringView": "圆环",
+      "repairShield": "护盾",
+      "repairArmor": "装甲",
+      "repairStructure": "结构",
+      "repairPassiveShield": "被动回盾",
+      "cargoAdded": "{name} 已放入货柜",
+      "fighterAdded": "{name} 已放入舰载机仓",
+      "noCompatibleCharge": "没有能使用这种弹药的已装装备",
+      "shipBonuses": "加成",
+      "roleBonus": "角色加成",
+      "dock": {
+        "implants": "脑插",
+        "boosters": "增效剂",
+        "fighters": "舰载机仓",
+        "cargo": "货柜",
+        "drones": "无人机",
+        "activeShort": "启用",
+        "remove": "移除",
+        "empty": "空",
+        "addImplant": "添加脑插…",
+        "addBooster": "添加增效剂…",
+        "addFighter": "添加舰载机…",
+        "addCargo": "放入货柜…",
+        "addDrone": "添加无人机…",
+        "fullImplants": "脑插槽已满",
+        "fullBoosters": "增效剂槽已满"
+      },
+      "cloakActive": "隐身装置已开启，先关掉它才能开其它装备"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -515,7 +570,11 @@
       "chargesFor": "{module} 可用的弹药",
       "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。",
       "filterSlot": "只显示可装入{slot}的装备",
-      "slotHint": "输入名称搜索可装入{slot}的装备。"
+      "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
+      "fitsRemaining": "只显示资源还够装上去的",
+      "fitsTotal": "显示总资源够装的",
+      "showingFirst": "只显示前 {count} 个装备",
+      "fittedShipsOnly": "只显示有装配的舰船"
     }
   },
   "epoch": {
@@ -546,6 +605,8 @@
     "hideUnpublished": "隐藏未发布",
     "gas": {
       "gasType": "气云种类",
+      "filter": "过滤",
+      "allGroups": "全部气云组",
       "unitPrice": "单位价格",
       "volume": "体积",
       "pricePerVolume": "每体积价格"

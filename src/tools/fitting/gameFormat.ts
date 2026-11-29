@@ -67,6 +67,18 @@ export function capDeltaPercent(delta: number, capacity: number, rechargeSeconds
 export const signedPercent = (value: number): string =>
   finite(value) ? `${value > 0 ? '+' : ''}${fixed(value, 1)}%` : '—';
 
+/** 电容状态：引擎用 depletesIn < 0 表示稳定（stable 是稳定时的百分比） */
+export interface CapacitorStatus {
+  stable: boolean;
+  percent: number;
+  seconds: number;
+}
+
+export function capacitorStatus(cap: { stable: number; depletesIn: number }): CapacitorStatus {
+  const stable = cap.depletesIn < 0 || cap.stable > 99.9;
+  return { stable, percent: cap.stable, seconds: cap.depletesIn };
+}
+
 /** 剩余 / 总量，例如 CPU `-44.0/408.0`：剩余为负时界面标红 */
 export function remaining(used: number, total: number, digits = 1): { text: string; over: boolean } {
   const left = total - used;

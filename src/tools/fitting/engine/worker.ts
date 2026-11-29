@@ -5,20 +5,25 @@ import {
   load_esf_link,
   load_esi_fitting,
   post_load,
+  save_eft,
+  save_esf,
   save_esf_link,
+  save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
 import {
   applyActiveDrones,
+  applyActiveFighters,
   applyBoosterSideEffects,
   calculateFit,
   initEngine,
   readStats,
   resetDroneStates,
 } from './esf';
+import { stripOffline } from '../model';
 
 /** 主线程 → Worker */
 export type EngineRequest =
-  | { type: 'init' }
+  | { type: 'init'; sdeUrl?: string }
   | {
       type: 'calc';
       id: number;
@@ -27,6 +32,7 @@ export type EngineRequest =
       skills?: Record<number, number>;
       environment?: Environment;
       drones?: { typeID: number; count: number }[];
+      fighters?: { typeID: number; count: number }[];
       boosterEffects?: { typeID: number; effects: number[] }[];
       validate?: boolean;
     }
@@ -37,7 +43,13 @@ export type EngineRequest =
       payload: string | EsiFitting;
       skills?: Record<number, number>;
     }
-  | { type: 'export-link'; id: number; fit: EsfFit };
+  | { type: 'export-link'; id: number; fit: EsfFit }
+  | {
+      type: 'export';
+      id: number;
+      fit: EsfFit;
+      format: 'eft' | 'esf' | 'esf-link' | 'esi';
+    };
 
 /** Worker → 主线程 */
 export type EngineResponse =
@@ -46,6 +58,7 @@ export type EngineResponse =
   | { type: 'result'; id: number; stats: ReturnType<typeof readStats>; violations: unknown[] }
   | { type: 'imported'; id: number; fit: EsfFit }
   | { type: 'exported-link'; id: number; link: string }
+  | { type: 'exported'; id: number; text: string }
   | { type: 'error'; id?: number; message: string };
 
 let ready = false;
@@ -76,7 +89,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
     try {
       await initEngine((stage, loaded, total) => {
         self.postMessage({ type: 'progress', stage, loaded, total } satisfies EngineResponse);
-      });
+      }, data.sdeUrl);
       ready = true;
       self.postMessage({ type: 'ready' } satisfies EngineResponse);
     } catch (error) {
@@ -103,6 +116,27 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         character: { skills: data.skills ?? {} },
       });
       self.postMessage({ type: 'imported', id: data.id, fit } satisfies EngineResponse);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        id: data.id,
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies EngineResponse);
+    }
+    return;
+  }
+
+  if (data.type === 'export') {
+    try {
+      const text =
+        data.format === 'eft'
+          ? save_eft(data.fit)
+          : data.format === 'esf'
+            ? save_esf(data.fit)
+            : data.format === 'esf-link'
+              ? save_esf_link(data.fit)
+              : JSON.stringify(save_esi_fitting(data.fit), null, 2);
+      self.postMessage({ type: 'exported', id: data.id, text } satisfies EngineResponse);
     } catch (error) {
       self.postMessage({
         type: 'error',
@@ -152,15 +186,20 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         fit = applyActiveDrones(fit, drones.map((drone) => ({ ...drone })));
       }
 
+      const fighters = (data.fighters ?? []).filter((fighter) => fighter.count > 0);
+      if (fighters.length > 0) {
+        fit = applyActiveFighters(fit, fighters.map((fighter) => ({ ...fighter })));
+      }
+
       if ((data.boosterEffects ?? []).length > 0) {
         fit = applyBoosterSideEffects(fit, data.boosterEffects ?? []);
       }
 
-      const calculation = calculateFit(fit, { validate: data.validate ?? true });
+      const calculation = calculateFit(stripOffline(fit), { validate: data.validate ?? true });
       self.postMessage({
         type: 'result',
         id: data.id,
-        stats: readStats(calculation),
+        stats: readStats(calculation, environment.damage_profile),
         violations: calculation.violations ?? [],
       } satisfies EngineResponse);
     } catch (error) {

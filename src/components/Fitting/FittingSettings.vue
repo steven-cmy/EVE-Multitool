@@ -45,51 +45,6 @@
         </div>
       </div>
     </details>
-
-    <details class="settings-block">
-      <summary>{{ i18n.t('fitting.conditions.title') }}</summary>
-      <div class="settings-body">
-        <label class="settings-field">
-          <span>{{ i18n.t('fitting.conditions.damage') }}</span>
-          <n-select
-            :value="damagePreset"
-            :options="damageOptions"
-            size="small"
-            @update:value="setDamagePreset"
-          />
-        </label>
-
-        <label v-for="type in DAMAGE_KEYS" :key="type" class="settings-field">
-          <span>
-            {{ i18n.t(`fitting.conditions.${type}`) }}
-            {{ Math.round((damage[type] ?? 0) * 100) }}%
-          </span>
-          <n-slider
-            :value="Math.round((damage[type] ?? 0) * 1000)"
-            :min="0"
-            :max="1000"
-            :step="10"
-            @update:value="(value: number) => setDamageShare(type, value / 10)"
-          />
-        </label>
-
-        <label class="settings-field is-row">
-          <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
-          <n-switch v-model:value="reactiveAdapt" size="small" />
-        </label>
-
-        <label class="settings-field">
-          <span>{{ i18n.t('fitting.conditions.security') }}</span>
-          <n-select v-model:value="security" :options="securityOptions" size="small" />
-        </label>
-
-        <label class="settings-field">
-          <span>{{ i18n.t('fitting.conditions.sideEffects') }}</span>
-          <n-input v-model:value="sideEffectText" size="small" placeholder="2735, 2745" />
-          <small class="settings-hint">{{ i18n.t('fitting.conditions.sideEffectsHint') }}</small>
-        </label>
-      </div>
-    </details>
   </div>
 </template>
 
@@ -100,15 +55,6 @@ import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
 import { getSearchRowMap } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
-import type { Conditions } from './useConditions';
-
-const props = defineProps<{ conditions: Conditions }>();
-
-// 解构出 ref，模板里才能直接 v-model（不会触发"修改 prop"的 lint）
-const { damagePreset, damage, reactiveAdapt, security, sideEffectText, setDamagePreset, setDamageShare } =
-  props.conditions;
-
-const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -121,22 +67,6 @@ const esiToken = ref('');
 const esiCharacterID = ref<number | null>(null);
 const esiLoading = ref(false);
 const esiMessage = ref<string>();
-
-const damageOptions = computed(() =>
-  ['uniform', 'em', 'thermal', 'kinetic', 'explosive', 'custom'].map((key) => ({
-    value: key,
-    label: i18n.t(`fitting.conditions.${key}`),
-  })),
-);
-
-const securityOptions = computed(() =>
-  [
-    ['high_sec', 'high'],
-    ['low_sec', 'low'],
-    ['null_sec', 'null'],
-    ['wormhole', 'wormhole'],
-  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
-);
 
 const filteredSkills = computed(() => {
   const query = skillQuery.value.trim().toLowerCase();
