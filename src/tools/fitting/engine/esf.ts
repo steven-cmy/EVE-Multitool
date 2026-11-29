@@ -228,6 +228,42 @@ export function applyActiveDrones(
   return { ...fit, items };
 }
 
+/** 把指定数量的舰载机从机库移到发射管；每个中队一条 fighter_tube */
+export function applyActiveFighters(
+  fit: EsfFit,
+  active: { typeID: number; count: number }[],
+): EsfFit {
+  if (active.length === 0) {
+    return fit;
+  }
+  let tubeIndex = 0;
+  const items: FitItem[] = [];
+  for (const item of fit.items) {
+    const entry = active.find(
+      (fighter) => fighter.typeID === item.type_id && item.slot.type === 'fighter_bay',
+    );
+    if (!entry || entry.count <= 0) {
+      items.push(item);
+      continue;
+    }
+    const quantity = item.quantity ?? 1;
+    const launched = Math.min(entry.count, quantity);
+    for (let index = 0; index < launched; index++) {
+      items.push({
+        type_id: item.type_id,
+        slot: { type: 'fighter_tube', index: tubeIndex++ },
+        quantity: 1,
+        state: 'active',
+      });
+    }
+    if (quantity > launched) {
+      items.push({ ...item, quantity: quantity - launched });
+    }
+    entry.count -= launched;
+  }
+  return { ...fit, items };
+}
+
 /** 给某个增效剂设置副作用（按 typeID 匹配） */
 export function applyBoosterSideEffects(
   fit: EsfFit,
@@ -268,6 +304,13 @@ export interface FitStats {
   maxTargetRange: number;
   scanResolution: number;
   scanStrength: number;
+  sensorType: 'radar' | 'ladar' | 'magnetometric' | 'gravimetric';
+  sensors: {
+    radar: number;
+    ladar: number;
+    magnetometric: number;
+    gravimetric: number;
+  };
   maxTargets: number;
   mass: number;
   inertia: number;
@@ -302,6 +345,7 @@ export interface FitStats {
   weaponDps: number;
   weaponVolley: number;
   droneDps: number;
+  fighterDps: number;
   totalVolley: number;
 }
 
@@ -310,6 +354,14 @@ export function readStats(calculation: Calculation): FitStats {
   const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
 
   const shieldEm = attr(ATTRIBUTES.shieldEmResonance);
+  const sensors = {
+    radar: attr(ATTRIBUTES.sensorStrengthRadar),
+    ladar: attr(ATTRIBUTES.sensorStrengthLadar),
+    magnetometric: attr(ATTRIBUTES.sensorStrengthMagnetometric),
+    gravimetric: attr(ATTRIBUTES.sensorStrengthGravimetric),
+  };
+  const sensorType = (Object.entries(sensors).sort((a, b) => b[1] - a[1])[0]?.[0] ??
+    'radar') as FitStats['sensorType'];
 
   return {
     shieldHp: attr(ATTRIBUTES.shieldCapacity),
@@ -345,12 +397,9 @@ export function readStats(calculation: Calculation): FitStats {
     signatureRadius: attr(ATTRIBUTES.signatureRadius),
     maxTargetRange: attr(ATTRIBUTES.maxTargetRange),
     scanResolution: attr(ATTRIBUTES.scanResolution),
-    scanStrength: Math.max(
-      attr(ATTRIBUTES.sensorStrengthRadar),
-      attr(ATTRIBUTES.sensorStrengthLadar),
-      attr(ATTRIBUTES.sensorStrengthMagnetometric),
-      attr(ATTRIBUTES.sensorStrengthGravimetric),
-    ),
+    scanStrength: Math.max(sensors.radar, sensors.ladar, sensors.magnetometric, sensors.gravimetric),
+    sensorType,
+    sensors,
     maxTargets: derived('maxTargets'),
     mass: attr(4),
     inertia: attr(ATTRIBUTES.agility),
@@ -412,6 +461,7 @@ export function readStats(calculation: Calculation): FitStats {
     weaponDps: Math.max(0, derived('damagePerSecondWithoutReload') - derived('droneDamagePerSecond')),
     weaponVolley: derived('damageAlpha'),
     droneDps: derived('droneDamagePerSecond'),
+    fighterDps: derived('fighterDamagePerSecond'),
     totalVolley: derived('damageAlpha'),
   };
 }

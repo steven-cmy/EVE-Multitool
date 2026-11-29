@@ -16,7 +16,30 @@
       </n-button>
     </header>
 
-    <div class="fw-body">
+    <div v-if="tabs.length > 0" class="fw-tabs">
+      <div
+        v-for="tab in tabs"
+        :key="tab.id"
+        class="fw-tab-item"
+        :class="{ 'is-active': tab.id === activeTabId }"
+        @click="activateTab(tab.id)"
+      >
+        <span class="fw-tab-name">{{ tab.name || i18n.t('fitting.window.newFit') }}</span>
+        <button
+          type="button"
+          class="fw-tab-close"
+          :aria-label="i18n.t('fitting.window.closeTab')"
+          @click.stop="closeTab(tab.id)"
+        >
+          ×
+        </button>
+      </div>
+      <button type="button" class="fw-tab-add" :title="i18n.t('fitting.window.newTab')" @click="newTab()">
+        +
+      </button>
+    </div>
+
+    <div v-if="activeTab" class="fw-body">
       <!-- 左栏：舰船和装配 / 装备 / 弹药 -->
       <aside v-if="mode === 'desktop'" class="fw-left">
         <ModuleBrowser
@@ -37,7 +60,7 @@
             {{ i18n.t('fitting.window.import') }}
           </button>
           <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
-          <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
+          <button type="button" class="fw-btn" @click="openExport">{{ i18n.t('fitting.editor.export') }}</button>
           <button type="button" class="fw-btn" :disabled="!activeId" @click="removeSaved">
             {{ i18n.t('fitting.editor.delete') }}
           </button>
@@ -55,7 +78,16 @@
               </button>
             </template>
             <div class="fw-violation-list">
-              <div v-for="(violation, index) in violations" :key="index">{{ violationText(violation) }}</div>
+              <div v-for="group in groupedViolations" :key="group.key" class="fw-violation-group">
+                <div class="fw-violation-title">
+                  <span>{{ group.label }}</span>
+                  <b v-if="group.count > 1" class="num">×{{ group.count }}</b>
+                </div>
+                <details v-if="group.details.length > 0">
+                  <summary>{{ i18n.t('fitting.editor.detail') }}</summary>
+                  <div v-for="(detail, index) in group.details" :key="index">{{ detail }}</div>
+                </details>
+              </div>
             </div>
           </n-popover>
           <n-popover
@@ -71,7 +103,7 @@
             <div class="fw-ship-info">
               <b>{{ typeName(fit.ship.type_id) }}</b>
               <p v-if="shipInfo.loading">{{ i18n.t('fitting.loading') }}</p>
-              <p v-else-if="shipInfo.description">{{ shipInfo.description }}</p>
+              <EveHtml v-else-if="shipInfo.description" :text="shipInfo.description" />
               <template v-if="shipInfo.bonuses.length > 0">
                 <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
                 <div v-for="(bonus, index) in shipInfo.bonuses" :key="index" class="fw-ship-bonus">
@@ -171,6 +203,8 @@
                     fighter: bays.fighterCapacity,
                   }"
                   :drone-active="droneActiveCount"
+                  :fighter-active="fighterActiveCount"
+                  :booster-effects-enabled="boosterEffectsEnabled"
                   :only="chip.key"
                   @action="onDockAction"
                 />
@@ -181,6 +215,29 @@
             <span class="fw-resource-label">{{ res.label }}</span>
             <span class="fw-resource-value num"><b class="fw-resource-left">{{ res.left }}</b>/{{ res.total }}</span>
           </div>
+
+          <n-popover trigger="hover" placement="top-end" @update:show="(show: boolean) => show && loadPrice()">
+            <template #trigger>
+              <button type="button" class="fw-price">
+                ≈ {{ priceLoading ? '…' : `${formatIsk(priceTotal)} ISK` }}
+              </button>
+            </template>
+            <div class="fw-price-pop">
+              <div class="fw-price-head">
+                <b>{{ i18n.t('fitting.window.appraisal') }}</b>
+                <span class="num">{{ formatIsk(priceTotal) }} ISK</span>
+              </div>
+              <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
+              <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
+                <span class="fw-price-name">{{ row.name }}</span>
+                <span class="num">×{{ row.quantity }}</span>
+                <span class="num">{{ formatIsk(row.total) }}</span>
+              </div>
+              <n-button size="tiny" :disabled="priceRows.length === 0" @click="openPriceAppraisal">
+                {{ i18n.t('fitting.window.openAppraisal') }}
+              </n-button>
+            </div>
+          </n-popover>
         </div>
 
         <SlotList
@@ -200,19 +257,22 @@
           </button>
           <button type="button" class="fw-btn" @click="showImport = true">{{ i18n.t('fitting.window.import') }}</button>
           <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
-          <button type="button" class="fw-btn" @click="copyEft">{{ i18n.t('fitting.editor.export') }}</button>
+          <button type="button" class="fw-btn" @click="openExport">{{ i18n.t('fitting.editor.export') }}</button>
         </div>
-        <div v-if="history.entries.value.length > 1" class="fw-history-strip">
+        <div v-if="activeTab" class="fw-history-strip">
           <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
           <button
             v-for="entry in history.historyList.value.slice(0, 24)"
             :key="entry.index"
             type="button"
             class="fw-history-card"
-            :class="{ 'is-current': entry.index === history.index.value }"
+            :class="{ 'is-current': entry.index === history.index.value, 'is-snapshot': entry.snapshot }"
             :title="`${new Date(entry.at).toLocaleTimeString()} · ${entry.label}`"
             @click="jumpHistory(entry.index)"
           ></button>
+          <button type="button" class="fw-history-snapshot" @click="openSnapshot">
+            {{ i18n.t('fitting.window.snapshot') }}
+          </button>
         </div>
       </main>
 
@@ -224,6 +284,14 @@
         </div>
         <FittingSettings :conditions="conditions" />
       </aside>
+    </div>
+
+    <div v-else class="fw-empty-tabs">
+      <b>{{ i18n.t('fitting.window.noTabs') }}</b>
+      <span>{{ i18n.t('fitting.window.noTabsHint') }}</span>
+      <button type="button" class="fw-btn is-primary" @click="newTab()">
+        {{ i18n.t('fitting.window.newTab') }}
+      </button>
     </div>
 
     <!-- 平板 / 手机：装备树放进抽屉 -->
@@ -261,6 +329,28 @@
       @select="onMenuSelect"
       @clickoutside="menu.show = false"
     />
+
+    <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
+    <n-modal v-model:show="showExport" preset="card" :title="i18n.t('fitting.editor.export')" class="fw-modal">
+      <div class="fw-import">
+        <n-select v-model:value="exportFormat" :options="exportFormats" size="small" />
+        <n-input
+          :value="exportText"
+          type="textarea"
+          :rows="10"
+          readonly
+          :placeholder="exportBusy ? i18n.t('fitting.loading') : ''"
+        />
+        <div class="fw-import-actions">
+          <n-button size="small" :disabled="!exportText" @click="copyExport">
+            {{ i18n.t('fitting.window.copy') }}
+          </n-button>
+          <n-button size="small" :disabled="!exportText" @click="downloadExport">
+            {{ i18n.t('fitting.window.download') }}
+          </n-button>
+        </div>
+      </div>
+    </n-modal>
 
     <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
     <n-modal v-model:show="showImport" preset="card" :title="i18n.t('fitting.window.import')" class="fw-modal">
@@ -335,6 +425,15 @@
         </button>
       </div>
     </n-modal>
+
+    <n-modal v-model:show="showSnapshot" preset="card" :title="i18n.t('fitting.window.snapshot')" class="fw-modal">
+      <div class="fw-import">
+        <n-input v-model:value="snapshotName" :placeholder="i18n.t('fitting.window.snapshotName')" />
+        <n-button type="primary" size="small" @click="saveSnapshot">
+          {{ i18n.t('fitting.window.snapshot') }}
+        </n-button>
+      </div>
+    </n-modal>
   </section>
 </template>
 
@@ -360,12 +459,13 @@ import {
 import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
 import FitDock, { type DockAction } from '@/components/Fitting/FitDock.vue';
 import FitListView from '@/components/Fitting/FitListView.vue';
+import EveHtml from '@/components/EveHtml.vue';
 import SlotRing from '@/components/Fitting/SlotRing.vue';
 import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FittingSettings from '@/components/Fitting/FittingSettings.vue';
 import { useConditions } from '@/components/Fitting/useConditions';
-import { useFitHistory } from '@/components/Fitting/useFitHistory';
+import { useFitHistory, type FitHistoryEntry } from '@/components/Fitting/useFitHistory';
 import type { SlotDropPayload } from '@/components/Fitting/SlotRing.vue';
 import { normalizeDna } from '@/tools/fitting/dna';
 import { detectImportFormat, extractEsfLink } from '@/tools/fitting/importDetect';
@@ -384,6 +484,7 @@ import {
   droneStacks,
   firstEmptyIndex,
   fitsEqual,
+  fighterStacks,
   itemAt,
   removeCargo,
   removeDrone,
@@ -407,8 +508,13 @@ import { moduleSlotKind } from '@/tools/fitting/slots';
 import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
+import { useMarketStore } from '@/stores/MarketStore';
+import { useRouter } from 'vue-router';
+import { getMarketStatsBatch, getReferencePrices } from '@/api/market';
+import { setPendingAppraisal } from '@/tools/appraisal/queue';
 
 const CURRENT_KEY = 'fitting-current';
+const TABS_KEY = 'fitting-tabs-v1';
 
 const EMPTY_SHIP = 0; // 未选择舰船：不默认裂谷级
 
@@ -416,11 +522,28 @@ const i18n = useI18n();
 const langStore = useLanguageStore();
 const skillStore = useSkillStore();
 const fittingStore = useFittingStore();
+const marketStore = useMarketStore();
+const router = useRouter();
 const conditions = useConditions();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
 const history = useFitHistory(fit.value);
+
+interface FitTab {
+  id: string;
+  name: string;
+  fit: EsfFit;
+  history: { entries: FitHistoryEntry[]; index: number };
+  savedId?: string;
+  activeDrones: Record<number, number>;
+  activeFighters: Record<number, number>;
+  boosterEffectsEnabled: Record<number, boolean>;
+}
+
+const tabs = ref<FitTab[]>([]);
+const activeTabId = ref<string>();
+const activeTab = computed(() => tabs.value.find((tab) => tab.id === activeTabId.value));
 const hasShip = computed(() => fit.value.ship.type_id > 0);
 const fitName = ref(i18n.t('fitting.window.newFit'));
 const activeId = ref<string>();
@@ -436,6 +559,8 @@ const selectedDogma = ref<SdeTypeDogma>();
 const requestedTab = ref<BrowserTab>();
 const slotFilter = ref<RackKind>();
 const showHistory = ref(false);
+const showSnapshot = ref(false);
+const snapshotName = ref('');
 /** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
 const cloakTypes = ref<Set<number>>(new Set());
 const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
@@ -453,6 +578,7 @@ const bayPopup = ref<BayKey>();
 let baySnapshot: EsfFit | undefined;
 const viewMode = ref<'ring' | 'list'>('ring');
 const showImport = ref(false);
+const showExport = ref(false);
 const showDrones = ref(false);
 const importFormat = ref<'auto' | 'eft' | 'dna' | 'esi' | 'esf'>('auto');
 const importText = ref('');
@@ -550,7 +676,7 @@ const loadShipInfo = async (typeID: number) => {
       pushBonus(pickLocale(entry.bonusText, lang.value));
     }
     const info = {
-      description: type ? clean(pickLocale(type.description, lang.value)) : '',
+      description: type ? pickLocale(type.description, lang.value) : '',
       bonuses,
     };
     shipInfoCache.set(typeID, info);
@@ -648,8 +774,82 @@ const browserResources = computed(() => {
   };
 });
 
-/** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */
-const browserShip = computed<ShipInfo | undefined>(() => {
+const priceRows = ref<{ typeID: number; name: string; quantity: number; unit: number; total: number }[]>([]);
+const priceTotal = ref(0);
+const priceLoading = ref(false);
+let priceCacheKey = '';
+
+const priceItems = computed(() => {
+  const map = new Map<number, number>();
+  const add = (typeID: number, quantity = 1) => {
+    map.set(typeID, (map.get(typeID) ?? 0) + quantity);
+  };
+  if (hasShip.value) {
+    add(fit.value.ship.type_id);
+  }
+  for (const item of fit.value.items) {
+    add(item.type_id, item.quantity ?? 1);
+    if (item.charge?.type_id) {
+      add(item.charge.type_id);
+    }
+  }
+  return [...map].map(([typeID, quantity]) => ({ typeID, quantity }));
+});
+
+const loadPrice = async () => {
+  if (!hasShip.value || priceItems.value.length === 0) {
+    return;
+  }
+  const key = `${JSON.stringify(marketStore.location)}:${JSON.stringify(priceItems.value)}`;
+  if (key === priceCacheKey && priceRows.value.length > 0) {
+    return;
+  }
+  priceLoading.value = true;
+  try {
+    const ids = priceItems.value.map((item) => item.typeID);
+    const [stats, references] = await Promise.all([
+      getMarketStatsBatch(marketStore.location, ids).catch(() => new Map()),
+      getReferencePrices().catch(() => new Map()),
+    ]);
+    priceRows.value = priceItems.value.map((item) => {
+      const market = stats.get(item.typeID);
+      const reference = references.get(item.typeID);
+      const unit =
+        market?.sell?.best && market.sell.best > 0
+          ? market.sell.best
+          : (reference?.averagePrice ?? 0);
+      return {
+        ...item,
+        name: typeName(item.typeID),
+        unit,
+        total: unit * item.quantity,
+      };
+    });
+    priceTotal.value = priceRows.value.reduce((sum, row) => sum + row.total, 0);
+    priceCacheKey = key;
+  } finally {
+    priceLoading.value = false;
+  }
+};
+
+const openPriceAppraisal = () => {
+  if (priceRows.value.length === 0) {
+    return;
+  }
+  setPendingAppraisal(
+    priceRows.value.map((row) => ({ typeID: row.typeID, name: row.name, quantity: row.quantity })),
+  );
+  void router.push({ name: 'appraisal' });
+};
+
+const formatIsk = (value: number): string => {
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2)}B`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return value.toFixed(0);
+};
+
+/** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */const browserShip = computed<ShipInfo | undefined>(() => {
   const row = indexByType.value.get(fit.value.ship.type_id);
   if (!row) {
     return undefined;
@@ -869,7 +1069,15 @@ const toggleViewMode = () => {
 
 /* ---------- 无人机 ---------- */
 const drones = computed(() => droneStacks(fit.value));
+const fighters = computed(() => fighterStacks(fit.value));
 const DEFAULT_ACTIVE_DRONES = 5;
+const fighterActiveCount = (typeID: number): number =>
+  Math.min(
+    fighters.value.find((fighter) => fighter.typeID === typeID)?.quantity ?? 0,
+    conditions.activeFighters.value[typeID] ?? 0,
+  );
+const boosterEffectsEnabled = (typeID: number): boolean =>
+  conditions.boosterEffectsEnabled.value[typeID] !== false;
 const activeOf = (drone: { typeID: number; quantity: number }): number =>
   conditions.activeDrones.value[drone.typeID] ?? Math.min(drone.quantity, DEFAULT_ACTIVE_DRONES);
 
@@ -967,6 +1175,13 @@ const onDockAction = (action: DockAction) => {
     case 'removeBooster':
       bayUpdate((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
       break;
+    case 'setBoosterEffects':
+      conditions.boosterEffectsEnabled.value = {
+        ...conditions.boosterEffectsEnabled.value,
+        [action.typeID]: action.enabled,
+      };
+      void recalculate();
+      break;
     case 'addFighter':
       bayUpdate((current) => addFighter(current, action.typeID), 'fighter');
       break;
@@ -975,6 +1190,13 @@ const onDockAction = (action: DockAction) => {
         (current) => setFighterQuantity(current, action.typeID, action.quantity),
         'fighter quantity',
       );
+      break;
+    case 'setFighterActive':
+      conditions.activeFighters.value = {
+        ...conditions.activeFighters.value,
+        [action.typeID]: Math.max(0, Math.round(action.quantity)),
+      };
+      void recalculate();
       break;
     case 'removeFighter':
       bayUpdate((current) => removeFighter(current, action.typeID), 'fighter');
@@ -1000,13 +1222,23 @@ const recalculate = async () => {
     const activeDrones = drones.value
       .map((drone) => ({ typeID: drone.typeID, count: Math.min(drone.quantity, activeOf(drone)) }))
       .filter((drone) => drone.count > 0);
+    const activeFighters = fighters.value
+      .map((fighter) => ({
+        typeID: fighter.typeID,
+        count: fighterActiveCount(fighter.typeID),
+      }))
+      .filter((fighter) => fighter.count > 0);
 
     let boosterEffects: { typeID: number; effects: number[] }[] = [];
     if (conditions.sideEffectIDs.value.length > 0) {
-      const booster = fit.value.items.find((item) => item.slot.type === 'booster');
-      if (booster) {
-        boosterEffects = [{ typeID: booster.type_id, effects: conditions.sideEffectIDs.value }];
-      }
+      boosterEffects = fit.value.items
+        .filter(
+          (item) =>
+            item.slot.type === 'booster' &&
+            item.state !== 'offline' &&
+            conditions.boosterEffectsEnabled.value[item.type_id] !== false,
+        )
+        .map((item) => ({ typeID: item.type_id, effects: conditions.sideEffectIDs.value }));
     }
 
     const result = await getEngineClient().calculate({
@@ -1019,6 +1251,7 @@ const recalculate = async () => {
         security: conditions.security.value,
       },
       drones: activeDrones,
+      fighters: activeFighters,
       boosterEffects,
       validate: true,
     });
@@ -1053,18 +1286,34 @@ const loadEngine = async () => {
   }
 };
 
-/* ---------- 持久化当前装配 ---------- */
-const persist = () => {
-  if (!hasShip.value || typeof localStorage === 'undefined') {
+/* ---------- 多 Tab 持久化 ---------- */
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+const syncActiveTab = () => {
+  const tab = activeTab.value;
+  if (!tab) {
     return;
   }
+  tab.name = fitName.value;
+  tab.fit = clone(fit.value);
+  tab.history = history.exportState(30);
+  tab.savedId = activeId.value;
+  tab.activeDrones = { ...conditions.activeDrones.value };
+  tab.activeFighters = { ...conditions.activeFighters.value };
+  tab.boosterEffectsEnabled = { ...conditions.boosterEffectsEnabled.value };
+};
+
+const persistTabs = () => {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  syncActiveTab();
   try {
     localStorage.setItem(
-      CURRENT_KEY,
+      TABS_KEY,
       JSON.stringify({
-        fit: fit.value,
-        name: fitName.value,
-        history: history.exportState(30),
+        tabs: tabs.value.map((tab) => ({ ...tab, fit: clone(tab.fit) })),
+        activeTabId: activeTabId.value,
       }),
     );
   } catch {
@@ -1072,29 +1321,146 @@ const persist = () => {
   }
 };
 
-const restoreCurrent = () => {
+const persist = () => persistTabs();
+const flushTabs = () => persistTabs();
+
+const loadTab = (tab: FitTab) => {
+  fit.value = clone(tab.fit);
+  fitName.value = tab.name;
+  activeId.value = tab.savedId;
+  if (!history.restoreState(tab.history)) {
+    history.reset(fit.value, 'restore');
+  }
+  conditions.activeDrones.value = { ...tab.activeDrones };
+  conditions.activeFighters.value = { ...tab.activeFighters };
+  conditions.boosterEffectsEnabled.value = { ...tab.boosterEffectsEnabled };
+  selected.value = [];
+  slotFilter.value = undefined;
+  void recalculate();
+};
+
+const activateTab = (id: string) => {
+  if (id === activeTabId.value) {
+    return;
+  }
+  closeBay();
+  const target = tabs.value.find((tab) => tab.id === id);
+  if (!target) {
+    return;
+  }
+  syncActiveTab();
+  activeTabId.value = id;
+  loadTab(target);
+  persistTabs();
+};
+
+const createTabId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+const newTab = (initial?: { fit?: EsfFit; name?: string; savedId?: string; history?: FitHistoryEntry[] }) => {
+  closeBay();
+  if (tabs.value.length >= 8) {
+    flash(i18n.t('fitting.window.maxTabs'));
+    return undefined;
+  }
+  syncActiveTab();
+  const emptyFit = initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
+  const tab: FitTab = {
+    id: createTabId(),
+    name: initial?.name ?? i18n.t('fitting.window.newFit'),
+    fit: clone(emptyFit),
+    history: {
+      entries: initial?.history ?? [
+        { fit: clone(emptyFit), label: 'initial', at: Date.now() },
+      ],
+      index: (initial?.history?.length ?? 1) - 1,
+    },
+    savedId: initial?.savedId,
+    activeDrones: {},
+    activeFighters: {},
+    boosterEffectsEnabled: {},
+  };
+  tabs.value = [...tabs.value, tab];
+  activeTabId.value = tab.id;
+  loadTab(tab);
+  persistTabs();
+  return tab;
+};
+
+const closeTab = (id: string) => {
+  closeBay();
+  syncActiveTab();
+  const index = tabs.value.findIndex((tab) => tab.id === id);
+  if (index < 0) {
+    return;
+  }
+  const wasActive = id === activeTabId.value;
+  const next = tabs.value[index + 1] ?? tabs.value[index - 1];
+  tabs.value = tabs.value.filter((tab) => tab.id !== id);
+  if (tabs.value.length === 0) {
+    activeTabId.value = undefined;
+    fit.value = { ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit;
+    fitName.value = i18n.t('fitting.window.newFit');
+    activeId.value = undefined;
+    selected.value = [];
+    history.reset(fit.value, 'empty');
+    stats.value = undefined;
+    persistTabs();
+    return;
+  }
+  if (wasActive) {
+    activeTabId.value = next!.id;
+    loadTab(next!);
+  }
+  persistTabs();
+};
+
+const restoreTabs = () => {
   if (typeof localStorage === 'undefined') {
     return;
   }
   try {
-    const raw = localStorage.getItem(CURRENT_KEY);
-    if (!raw) {
+    const raw = localStorage.getItem(TABS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { tabs?: FitTab[]; activeTabId?: string };
+      const restored = (parsed.tabs ?? []).filter(
+        (tab) => tab && typeof tab.id === 'string' && tab.fit?.ship && Array.isArray(tab.fit.items),
+      );
+      if (restored.length > 0) {
+        tabs.value = restored.map((tab) => ({
+          ...tab,
+          history: tab.history ?? { entries: [], index: 0 },
+          activeDrones: tab.activeDrones ?? {},
+          activeFighters: tab.activeFighters ?? {},
+          boosterEffectsEnabled: tab.boosterEffectsEnabled ?? {},
+        }));
+        const active = restored.find((tab) => tab.id === parsed.activeTabId) ?? restored[0]!;
+        activeTabId.value = active.id;
+        loadTab(active);
+      }
       return;
     }
-    const parsed = JSON.parse(raw) as {
+    // 兼容旧版单装配
+    const legacy = localStorage.getItem(CURRENT_KEY);
+    if (!legacy) {
+      return;
+    }
+    const parsed = JSON.parse(legacy) as {
       fit?: EsfFit;
       name?: string;
-      history?: { entries?: { fit: EsfFit; label: string; at: number }[]; index?: number };
+      history?: { entries?: FitHistoryEntry[]; index?: number };
     };
     if (parsed.fit?.ship?.type_id && Array.isArray(parsed.fit.items)) {
-      fit.value = parsed.fit;
-      fitName.value = parsed.name || fitName.value;
-      if (!parsed.history || !history.restoreState(parsed.history)) {
-        history.reset(fit.value, 'restore');
-      }
+      newTab({
+        fit: parsed.fit,
+        name: parsed.name,
+        history: parsed.history?.entries,
+      });
     }
   } catch {
-    // 忽略损坏的本地存储
+    // 忽略损坏存储
   }
 };
 
@@ -1143,6 +1509,21 @@ const jumpHistory = (index: number) => {
   showHistory.value = false;
 };
 
+const openSnapshot = () => {
+  snapshotName.value = `Snapshot ${new Date().toLocaleTimeString()}`;
+  showSnapshot.value = true;
+};
+
+const saveSnapshot = () => {
+  if (!activeTab.value) {
+    return;
+  }
+  history.recordSnapshot(fit.value, snapshotName.value.trim() || 'Snapshot');
+  showSnapshot.value = false;
+  persistTabs();
+  flash(i18n.t('fitting.window.snapshotSaved'));
+};
+
 const onKeydown = (event: KeyboardEvent) => {
   if (!(event.ctrlKey || event.metaKey)) {
     return;
@@ -1172,6 +1553,11 @@ const openBrowser = (tab: BrowserTab) => {
 
 const onShip = async (typeID: number) => {
   closeBay();
+  if (!activeTab.value) {
+    newTab();
+  } else if (hasShip.value || fit.value.items.length > 0) {
+    newTab();
+  }
   updateFit((current) => setShip(current, typeID));
   selected.value = [];
   if (mode.value !== 'desktop') {
@@ -1899,6 +2285,52 @@ const violationText = (violation: Violation): string => {
   return i18n.te(key) ? i18n.t(key) : rule.type;
 };
 
+const groupedViolations = computed(() => {
+  const map = new Map<
+    string,
+    { key: string; label: string; count: number; details: string[] }
+  >();
+  for (const violation of violations.value) {
+    const rule = violation.rule as {
+      type: string;
+      resource?: string;
+      type_id?: number;
+      required?: number;
+      level?: number;
+    };
+    const key =
+      rule.type === 'resource'
+        ? `resource:${rule.resource}`
+        : rule.type === 'skill'
+          ? `skill:${rule.type_id}`
+          : rule.type;
+    const group = map.get(key) ?? {
+      key,
+      label:
+        rule.type === 'resource' && rule.resource
+          ? `${violationText(violation)}: ${rule.resource}`
+          : violationText(violation),
+      count: 0,
+      details: [],
+    };
+    group.count += 1;
+    const target = violation.target as { index?: number };
+    if (target.index !== undefined) {
+      const item = fit.value.items[target.index];
+      if (item) {
+        group.details.push(typeName(item.type_id));
+      }
+    }
+    if (rule.type === 'skill' && rule.type_id) {
+      group.details.push(
+        `${typeName(rule.type_id)} L${rule.level ?? 0}/${rule.required ?? 0}`,
+      );
+    }
+    map.set(key, group);
+  }
+  return [...map.values()];
+});
+
 /* ---------- 保存 / 载入 / 导出 / 导入 ---------- */
 const savedFits = computed(() =>
   fittingStore.sorted.map((entry) => ({
@@ -1915,6 +2347,10 @@ const saveFit = () => {
   }
   const record = fittingStore.save(fitName.value, fit.value);
   activeId.value = record.id;
+  if (activeTab.value) {
+    activeTab.value.savedId = record.id;
+  }
+  persistTabs();
   flash(i18n.t('fitting.window.saved'));
 };
 
@@ -1924,13 +2360,16 @@ const loadSaved = (id: string) => {
   if (!loaded) {
     return;
   }
-  fit.value = loaded;
-  history.reset(loaded, 'saved');
-  activeId.value = id;
-  fitName.value = fittingStore.saved.find((entry) => entry.id === id)?.name ?? fitName.value;
-  selected.value = [];
-  persist();
-  void recalculate();
+  const existing = tabs.value.find((tab) => tab.savedId === id);
+  if (existing) {
+    activateTab(existing.id);
+  } else {
+    newTab({
+      fit: loaded,
+      name: fittingStore.saved.find((entry) => entry.id === id)?.name,
+      savedId: id,
+    });
+  }
   if (mode.value !== 'desktop') {
     showBrowser.value = false;
   }
@@ -1940,16 +2379,71 @@ const removeSaved = () => {
   if (activeId.value) {
     fittingStore.remove(activeId.value);
     activeId.value = undefined;
+    if (activeTab.value) {
+      activeTab.value.savedId = undefined;
+    }
+    persistTabs();
   }
 };
 
-const copyEft = async () => {
+const exportFormat = ref<'eft' | 'esf' | 'esf-link' | 'esi'>('eft');
+const exportText = ref('');
+const exportBusy = ref(false);
+
+const generateExport = async () => {
+  if (!activeTab.value) {
+    return;
+  }
+  exportBusy.value = true;
   try {
-    await navigator.clipboard.writeText(toEft(fit.value, fitName.value, englishName));
+    exportText.value =
+      exportFormat.value === 'eft'
+        ? toEft(fit.value, fitName.value, englishName)
+        : await getEngineClient().exportFit(fit.value, exportFormat.value);
+  } catch (err) {
+    flash(err instanceof Error ? err.message : String(err));
+    exportText.value = '';
+  } finally {
+    exportBusy.value = false;
+  }
+};
+
+const openExport = () => {
+  showExport.value = true;
+  void generateExport();
+};
+
+const exportFormats = [
+  { value: 'eft', label: 'EFT' },
+  { value: 'esf', label: 'ESF' },
+  { value: 'esf-link', label: 'ESF link' },
+  { value: 'esi', label: 'ESI JSON' },
+];
+
+watch(exportFormat, () => {
+  if (showExport.value) {
+    void generateExport();
+  }
+});
+
+const copyExport = async () => {
+  try {
+    await navigator.clipboard.writeText(exportText.value);
     flash(i18n.t('fitting.editor.exported'));
   } catch (err) {
     flash(err instanceof Error ? err.message : String(err));
   }
+};
+
+const downloadExport = () => {
+  const extensions = { eft: 'eft', esf: 'esf', 'esf-link': 'txt', esi: 'json' };
+  const blob = new Blob([exportText.value], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${fitName.value || 'fitting'}.${extensions[exportFormat.value]}`;
+  link.click();
+  URL.revokeObjectURL(url);
 };
 
 /** 分享链接：esf/1 链接，和 eveship.fit 的 ?fit= 参数兼容 */
@@ -1998,6 +2492,9 @@ const importPlaceholder = computed(() =>
 
 const applyImported = (imported: EsfFit, name?: string) => {
   closeBay();
+  if (!activeTab.value) {
+    newTab();
+  }
   fit.value = imported;
   history.reset(imported, 'import');
   if (name) {
@@ -2185,6 +2682,8 @@ watch(
     conditions.security.value,
     conditions.sideEffectText.value,
     conditions.activeDrones.value,
+    conditions.activeFighters.value,
+    conditions.boosterEffectsEnabled.value,
   ],
   () => {
     conditions.save();
@@ -2208,7 +2707,8 @@ onMounted(async () => {
   queries = ['(min-width: 1100px)', '(min-width: 768px)'].map((query) => window.matchMedia(query));
   queries.forEach((query) => query.addEventListener('change', updateMode));
 
-  restoreCurrent();
+  restoreTabs();
+  window.addEventListener('pagehide', flushTabs);
   try {
     const savedView = localStorage.getItem('fitting-view-mode');
     if (savedView === 'list' || savedView === 'ring') {
@@ -2236,6 +2736,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   queries.forEach((query) => query.removeEventListener('change', updateMode));
   window.removeEventListener('keydown', onKeydown);
+  window.removeEventListener('pagehide', flushTabs);
 });
 </script>
 
@@ -2257,6 +2758,84 @@ onBeforeUnmount(() => {
   padding: 8px var(--s6);
   border-bottom: 1px solid var(--line);
   background: var(--panel-inset);
+}
+
+.fw-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 var(--s6);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-sub);
+}
+
+.fw-tab-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fw-tab-item.is-active {
+  border-color: var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.fw-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fw-tab-close {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.fw-tab-close:hover {
+  color: var(--danger);
+}
+
+.fw-tab-add {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.fw-tab-add:hover {
+  color: var(--accent);
+}
+
+.fw-empty-tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 420px;
+  margin: var(--s6);
+  border: 1px dashed var(--line);
+  background: var(--panel-inset);
+  color: var(--muted);
+}
+
+.fw-empty-tabs b {
+  color: var(--text);
+  font-size: var(--t-lg);
 }
 
 .fw-logo {
@@ -2461,6 +3040,27 @@ onBeforeUnmount(() => {
   background: var(--fw-amber);
 }
 
+.fw-history-card.is-snapshot {
+  border-color: var(--ok);
+  transform: rotate(45deg);
+}
+
+.fw-history-snapshot {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
+}
+
+.fw-history-snapshot:hover {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
 .fw-head {
   display: flex;
   align-items: center;
@@ -2575,9 +3175,24 @@ onBeforeUnmount(() => {
 .fw-violation-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: 320px;
+  gap: 6px;
+  min-width: 220px;
+}
+
+.fw-violation-group {
   font-size: var(--t-sm);
+}
+
+.fw-violation-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--danger);
+}
+
+.fw-violation-group details {
+  color: var(--muted);
+  font-size: var(--t-xs);
 }
 
 .fw-notice {
@@ -2676,6 +3291,49 @@ onBeforeUnmount(() => {
   width: 18px;
   color: var(--muted);
   text-align: center;
+}
+
+.fw-price {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-inset);
+  color: var(--fw-amber);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+
+.fw-price-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 340px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.fw-price-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fw-price-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 80px;
+  gap: 6px;
+  font-size: var(--t-sm);
+}
+
+.fw-price-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-price-loading {
+  color: var(--muted);
 }
 
 .fw-resources {

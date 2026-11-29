@@ -5,10 +5,14 @@ import {
   load_esf_link,
   load_esi_fitting,
   post_load,
+  save_eft,
+  save_esf,
   save_esf_link,
+  save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
 import {
   applyActiveDrones,
+  applyActiveFighters,
   applyBoosterSideEffects,
   calculateFit,
   initEngine,
@@ -28,6 +32,7 @@ export type EngineRequest =
       skills?: Record<number, number>;
       environment?: Environment;
       drones?: { typeID: number; count: number }[];
+      fighters?: { typeID: number; count: number }[];
       boosterEffects?: { typeID: number; effects: number[] }[];
       validate?: boolean;
     }
@@ -38,7 +43,13 @@ export type EngineRequest =
       payload: string | EsiFitting;
       skills?: Record<number, number>;
     }
-  | { type: 'export-link'; id: number; fit: EsfFit };
+  | { type: 'export-link'; id: number; fit: EsfFit }
+  | {
+      type: 'export';
+      id: number;
+      fit: EsfFit;
+      format: 'eft' | 'esf' | 'esf-link' | 'esi';
+    };
 
 /** Worker → 主线程 */
 export type EngineResponse =
@@ -47,6 +58,7 @@ export type EngineResponse =
   | { type: 'result'; id: number; stats: ReturnType<typeof readStats>; violations: unknown[] }
   | { type: 'imported'; id: number; fit: EsfFit }
   | { type: 'exported-link'; id: number; link: string }
+  | { type: 'exported'; id: number; text: string }
   | { type: 'error'; id?: number; message: string };
 
 let ready = false;
@@ -114,6 +126,27 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
     return;
   }
 
+  if (data.type === 'export') {
+    try {
+      const text =
+        data.format === 'eft'
+          ? save_eft(data.fit)
+          : data.format === 'esf'
+            ? save_esf(data.fit)
+            : data.format === 'esf-link'
+              ? save_esf_link(data.fit)
+              : JSON.stringify(save_esi_fitting(data.fit), null, 2);
+      self.postMessage({ type: 'exported', id: data.id, text } satisfies EngineResponse);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        id: data.id,
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies EngineResponse);
+    }
+    return;
+  }
+
   if (data.type === 'export-link') {
     try {
       const link = save_esf_link(data.fit);
@@ -151,6 +184,11 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
       const drones = (data.drones ?? []).filter((drone) => drone.count > 0);
       if (drones.length > 0) {
         fit = applyActiveDrones(fit, drones.map((drone) => ({ ...drone })));
+      }
+
+      const fighters = (data.fighters ?? []).filter((fighter) => fighter.count > 0);
+      if (fighters.length > 0) {
+        fit = applyActiveFighters(fit, fighters.map((fighter) => ({ ...fighter })));
       }
 
       if ((data.boosterEffects ?? []).length > 0) {

@@ -25,6 +25,8 @@ export function useConditions() {
   const security = ref<SecurityLevel>('high_sec');
   const sideEffectText = ref('');
   const activeDrones = ref<Record<number, number>>({});
+  const activeFighters = ref<Record<number, number>>({});
+  const boosterEffectsEnabled = ref<Record<number, boolean>>({});
 
   const restore = () => {
     if (typeof localStorage === 'undefined') {
@@ -42,6 +44,8 @@ export function useConditions() {
         security?: SecurityLevel;
         sideEffectText?: string;
         activeDrones?: Record<string, number>;
+        activeFighters?: Record<number, number>;
+        boosterEffectsEnabled?: Record<number, boolean>;
       };
       if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
       if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
@@ -51,6 +55,19 @@ export function useConditions() {
       if (parsed.activeDrones) {
         activeDrones.value = Object.fromEntries(
           Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
+        );
+      }
+      if (parsed.activeFighters) {
+        activeFighters.value = Object.fromEntries(
+          Object.entries(parsed.activeFighters).map(([id, count]) => [Number(id), Number(count)]),
+        );
+      }
+      if (parsed.boosterEffectsEnabled) {
+        boosterEffectsEnabled.value = Object.fromEntries(
+          Object.entries(parsed.boosterEffectsEnabled).map(([id, enabled]) => [
+            Number(id),
+            Boolean(enabled),
+          ]),
         );
       }
     } catch {
@@ -72,6 +89,8 @@ export function useConditions() {
           security: security.value,
           sideEffectText: sideEffectText.value,
           activeDrones: activeDrones.value,
+          activeFighters: activeFighters.value,
+          boosterEffectsEnabled: boosterEffectsEnabled.value,
         }),
       );
     } catch {
@@ -118,6 +137,8 @@ export function useConditions() {
     security,
     sideEffectText,
     activeDrones,
+    activeFighters,
+    boosterEffectsEnabled,
     damageProfile,
     sideEffectIDs,
     setDamagePreset,

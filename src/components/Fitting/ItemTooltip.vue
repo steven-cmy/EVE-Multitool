@@ -8,7 +8,9 @@
       </div>
     </div>
 
-    <p v-if="description" class="item-tip-desc">{{ description }}</p>
+    <p v-if="description" class="item-tip-desc">
+      <EveHtml :text="description" />
+    </p>
 
     <div v-if="attrs.length > 0" class="item-tip-attrs">
       <span v-for="attr in attrs" :key="attr.key" class="item-tip-attr">
@@ -25,6 +27,7 @@
 import { computed, ref, watch } from 'vue';
 import { getImageUrl } from '@/api/eis';
 import { getType, getTypeDogma, pickLocale } from '@/api/sde';
+import EveHtml from '@/components/EveHtml.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 const props = defineProps<{
@@ -52,16 +55,6 @@ const icon = computed(() => {
   }
 });
 
-const tidy = (text: string | undefined): string => {
-  if (!text) {
-    return '';
-  }
-  return text
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
 const loadType = async (typeID: number) => {
   if (!typeID) {
     return undefined;
@@ -75,7 +68,7 @@ const reload = async () => {
     getTypeDogma(props.typeID).catch(() => undefined),
   ]);
   name.value = type ? pickLocale(type.name, lang.value) : String(props.typeID);
-  description.value = tidy(type?.description ? pickLocale(type.description, lang.value) : '');
+  description.value = type?.description ? pickLocale(type.description, lang.value) : '';
   typeVolume.value = type?.volume ?? 0;
   typeMass.value = type?.mass ?? 0;
   attributes.value = new Map(
@@ -220,8 +213,8 @@ const attrs = computed(() => {
   margin: 6px 0 4px;
   color: #9fb0ba;
   line-height: 1.4;
-  max-height: 96px;
-  overflow: hidden;
+  max-height: 120px;
+  overflow: auto;
 }
 
 .item-tip-attrs {
