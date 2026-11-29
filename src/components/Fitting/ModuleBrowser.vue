@@ -1,0 +1,517 @@
+<template>
+  <div class="browser">
+    <div class="browser-tabs" role="tablist">
+      <button
+        v-for="item in tabs"
+        :key="item.key"
+        type="button"
+        role="tab"
+        class="browser-tab"
+        :class="{ 'is-active': tab === item.key }"
+        :aria-selected="tab === item.key"
+        @click="tab = item.key"
+      >
+        {{ item.label }}
+      </button>
+    </div>
+
+    <label class="browser-search">
+      <span class="browser-search-icon" aria-hidden="true">⌕</span>
+      <input
+        v-model="query"
+        type="search"
+        :placeholder="i18n.t('fitting.browser.search')"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+
+    <div v-if="loadError" class="browser-note is-error">{{ loadError }}</div>
+
+    <div class="browser-list">
+      <!-- 已保存的装配（舰船和装配标签） -->
+      <template v-if="tab === 'hulls' && !query && savedFits.length > 0">
+        <div class="browser-heading">{{ i18n.t('fitting.browser.saved') }}</div>
+        <button
+          v-for="saved in savedFits"
+          :key="saved.id"
+          type="button"
+          class="browser-row"
+          @click="emit('load-saved', saved.id)"
+        >
+          <span class="browser-row-name">{{ saved.name }}</span>
+        </button>
+        <div class="browser-heading">{{ i18n.t('fitting.browser.hulls') }}</div>
+      </template>
+
+      <div v-if="tab === 'charges' && chargeContext" class="browser-heading">
+        {{ i18n.t('fitting.browser.chargesFor', { module: chargeContext.moduleName }) }}
+      </div>
+      <div v-else-if="tab === 'charges' && !query" class="browser-note">
+        {{ i18n.t('fitting.browser.chargeHint') }}
+      </div>
+
+      <div v-if="loading" class="browser-note">{{ i18n.t('fitting.browser.loading') }}</div>
+
+      <template v-for="row in rows" :key="row.key">
+        <button
+          v-if="row.kind === 'group'"
+          type="button"
+          class="browser-row browser-group"
+          :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
+          :aria-expanded="row.open"
+          @click="toggle(row.id)"
+        >
+          <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
+          <span class="browser-row-name">{{ row.label }}</span>
+        </button>
+        <button
+          v-else
+          type="button"
+          class="browser-row browser-type"
+          :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
+          :title="row.label"
+          @click="choose(row.id)"
+        >
+          <img class="browser-icon" :src="iconUrl(row.id)" alt="" loading="lazy" />
+          <span class="browser-row-name">{{ row.label }}</span>
+        </button>
+      </template>
+
+      <div v-if="!loading && rows.length === 0 && (query || tab === 'charges')" class="browser-note">
+        {{ i18n.t('fitting.browser.empty') }}
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { getImageUrl } from '@/api/eis';
+import {
+  getMarketGroupMap,
+  getSearchRowMap,
+  loadFittingIndexRows,
+  pickLocale,
+  searchTypes,
+  type FittingIndexRow,
+  type SdeMarketGroup,
+  type SdeSearchRow,
+} from '@/api/sde';
+import { useLanguageStore } from '@/stores/LanguageStore';
+
+export type BrowserTab = 'hulls' | 'modules' | 'charges';
+
+const props = defineProps<{
+  savedFits: { id: string; name: string }[];
+  /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
+  chargeContext?: { groups: number[]; size?: number; moduleName: string };
+  /** 外部要求切换标签（例如选中了装备后切到弹药） */
+  requestedTab?: BrowserTab;
+}>();
+
+const emit = defineEmits<{
+  ship: [typeID: number];
+  module: [typeID: number, categoryID: number];
+  charge: [typeID: number];
+  'load-saved': [id: string];
+}>();
+
+const i18n = useI18n();
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
+  hulls: [6],
+  modules: [7, 18],
+  charges: [8],
+};
+
+const tab = ref<BrowserTab>('modules');
+const query = ref('');
+const loading = ref(true);
+const loadError = ref<string>();
+const expanded = ref<Set<number>>(new Set());
+
+let indexRows: FittingIndexRow[] = [];
+let rowByType = new Map<number, FittingIndexRow>();
+let searchRows = new Map<number, SdeSearchRow>();
+let marketGroups = new Map<number, SdeMarketGroup>();
+const ready = ref(false);
+
+const tabs = computed(() => [
+  { key: 'hulls' as const, label: i18n.t('fitting.browser.hullsTab') },
+  { key: 'modules' as const, label: i18n.t('fitting.browser.modulesTab') },
+  { key: 'charges' as const, label: i18n.t('fitting.browser.chargesTab') },
+]);
+
+const typeName = (typeID: number): string => {
+  const row = searchRows.get(typeID);
+  if (!row) {
+    return String(typeID);
+  }
+  return (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) || String(typeID);
+};
+
+const groupName = (group: SdeMarketGroup): string => pickLocale(group.name, lang.value);
+
+const iconUrl = (typeID: number): string => {
+  try {
+    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 32 });
+  } catch {
+    return '';
+  }
+};
+
+/** 当前标签里每个市场分组下的 typeID */
+const typesByGroup = computed(() => {
+  const map = new Map<number, number[]>();
+  if (!ready.value) {
+    return map;
+  }
+  const categories = new Set(TAB_CATEGORIES[tab.value]);
+  for (const row of indexRows) {
+    if (!categories.has(row[1]) || row[4] <= 0) {
+      continue;
+    }
+    const list = map.get(row[4]) ?? [];
+    list.push(row[0]);
+    map.set(row[4], list);
+  }
+  return map;
+});
+
+/** 含有可显示物品的分组（包括它们的所有上级） */
+const usedGroups = computed(() => {
+  const used = new Set<number>();
+  for (const groupID of typesByGroup.value.keys()) {
+    let current: SdeMarketGroup | undefined = marketGroups.get(groupID);
+    let depth = 0;
+    while (current && !used.has(current.marketGroupID) && depth < 20) {
+      used.add(current.marketGroupID);
+      current = current.parentGroupID === undefined ? undefined : marketGroups.get(current.parentGroupID);
+      depth++;
+    }
+  }
+  return used;
+});
+
+const childGroups = computed(() => {
+  const children = new Map<number | undefined, SdeMarketGroup[]>();
+  for (const id of usedGroups.value) {
+    const group = marketGroups.get(id);
+    if (!group) {
+      continue;
+    }
+    const parent = group.parentGroupID !== undefined && usedGroups.value.has(group.parentGroupID)
+      ? group.parentGroupID
+      : undefined;
+    const list = children.get(parent) ?? [];
+    list.push(group);
+    children.set(parent, list);
+  }
+  for (const list of children.values()) {
+    list.sort((a, b) => groupName(a).localeCompare(groupName(b), lang.value));
+  }
+  return children;
+});
+
+interface BrowserRow {
+  key: string;
+  kind: 'group' | 'type';
+  id: number;
+  depth: number;
+  label: string;
+  open?: boolean;
+}
+
+/** 弹药能否装进当前选中的装备（按弹药组；尺寸只在名称带 S/M/L/XL 后缀时比较） */
+const SIZE_BY_SUFFIX: Record<string, number> = { S: 1, M: 2, L: 3, XL: 4 };
+
+const chargeAllowed = (typeID: number): boolean => {
+  const context = props.chargeContext;
+  if (!context) {
+    return true;
+  }
+  const row = rowByType.get(typeID);
+  if (!row || !context.groups.includes(row[2])) {
+    return false;
+  }
+  if (context.size !== undefined) {
+    const suffix = /\s(S|M|L|XL)$/.exec(searchRows.get(typeID)?.[1] ?? '')?.[1];
+    if (suffix && SIZE_BY_SUFFIX[suffix] !== context.size) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const flatTypes = (ids: number[], depth: number): BrowserRow[] =>
+  ids
+    .map((id) => ({ id, label: typeName(id) }))
+    .sort((a, b) => a.label.localeCompare(b.label, lang.value))
+    .map(({ id, label }) => ({ key: `t${id}`, kind: 'type' as const, id, depth, label }));
+
+const searchResults = ref<number[]>([]);
+let searchToken = 0;
+
+watch([query, tab], async () => {
+  const text = query.value.trim();
+  const token = ++searchToken;
+  if (!text) {
+    searchResults.value = [];
+    return;
+  }
+  const found = await searchTypes(text, 400).catch(() => [] as SdeSearchRow[]);
+  if (token !== searchToken) {
+    return;
+  }
+  const categories = new Set(TAB_CATEGORIES[tab.value]);
+  searchResults.value = found
+    .map((row) => row[0])
+    .filter((id) => {
+      const row = rowByType.get(id);
+      return row !== undefined && categories.has(row[1]) && (tab.value !== 'charges' || chargeAllowed(id));
+    })
+    .slice(0, 120);
+});
+
+const rows = computed<BrowserRow[]>(() => {
+  if (!ready.value) {
+    return [];
+  }
+  if (query.value.trim()) {
+    return searchResults.value.map((id) => ({
+      key: `s${id}`,
+      kind: 'type' as const,
+      id,
+      depth: 0,
+      label: typeName(id),
+    }));
+  }
+
+  // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开
+  if (tab.value === 'charges' && props.chargeContext) {
+    const ids = indexRows
+      .filter((row) => row[1] === 8 && chargeAllowed(row[0]))
+      .map((row) => row[0]);
+    return flatTypes(ids, 0);
+  }
+
+  const result: BrowserRow[] = [];
+  const walk = (parent: number | undefined, depth: number) => {
+    for (const group of childGroups.value.get(parent) ?? []) {
+      const open = expanded.value.has(group.marketGroupID);
+      result.push({
+        key: `g${group.marketGroupID}`,
+        kind: 'group',
+        id: group.marketGroupID,
+        depth,
+        label: groupName(group),
+        open,
+      });
+      if (open) {
+        walk(group.marketGroupID, depth + 1);
+        result.push(...flatTypes(typesByGroup.value.get(group.marketGroupID) ?? [], depth + 1));
+      }
+    }
+  };
+  walk(undefined, 0);
+  return result;
+});
+
+const toggle = (groupID: number) => {
+  const next = new Set(expanded.value);
+  if (next.has(groupID)) {
+    next.delete(groupID);
+  } else {
+    next.add(groupID);
+  }
+  expanded.value = next;
+};
+
+const choose = (typeID: number) => {
+  const row = rowByType.get(typeID);
+  if (!row) {
+    return;
+  }
+  if (row[1] === 6) {
+    emit('ship', typeID);
+  } else if (row[1] === 8) {
+    emit('charge', typeID);
+  } else {
+    emit('module', typeID, row[1]);
+  }
+};
+
+watch(
+  () => props.requestedTab,
+  (value) => {
+    if (value) {
+      tab.value = value;
+    }
+  },
+);
+
+onMounted(async () => {
+  try {
+    const [index, names, groups] = await Promise.all([
+      loadFittingIndexRows(),
+      getSearchRowMap(),
+      getMarketGroupMap(),
+    ]);
+    indexRows = index;
+    rowByType = new Map(index.map((row) => [row[0], row]));
+    searchRows = names;
+    marketGroups = groups;
+    ready.value = true;
+  } catch (err) {
+    loadError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loading.value = false;
+  }
+});
+</script>
+
+<style scoped>
+.browser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-height: 0;
+  height: 100%;
+}
+
+.browser-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.browser-tab {
+  padding: 7px 4px;
+  border: 0;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-md);
+  cursor: pointer;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%);
+}
+
+.browser-tab:hover {
+  color: var(--text);
+}
+
+.browser-tab.is-active {
+  background: #5e5230;
+  color: #f2e9c9;
+}
+
+.browser-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  background: var(--panel-inset);
+}
+
+.browser-search:focus-within {
+  border-color: var(--accent-dim);
+}
+
+.browser-search-icon {
+  color: var(--muted);
+}
+
+.browser-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-md);
+}
+
+.browser-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.browser-heading {
+  padding: var(--s4) var(--s4) var(--s2);
+  color: var(--muted);
+  font-size: var(--t-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.browser-note {
+  padding: var(--s4);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.browser-note.is-error {
+  color: var(--danger);
+}
+
+.browser-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--t-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.browser-row:hover,
+.browser-row:focus-visible {
+  background: var(--row-hover);
+  color: var(--text);
+  outline: none;
+}
+
+.browser-group {
+  color: var(--text);
+}
+
+.browser-caret {
+  display: inline-block;
+  width: 10px;
+  color: var(--muted);
+  font-size: 10px;
+  transition: transform 0.12s var(--ease);
+}
+
+.browser-caret.is-open {
+  transform: rotate(90deg);
+}
+
+.browser-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.browser-row-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

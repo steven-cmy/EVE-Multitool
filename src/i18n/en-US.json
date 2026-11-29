@@ -250,7 +250,8 @@
       "decryptor": "Decryptor",
       "runs": "BPC runs",
       "attempt": "Cost per attempt",
-      "expected": "Expected cost per BPC"
+      "expected": "Expected cost per BPC",
+      "runsLabel": "Runs"
     },
     "esiBp": {
       "title": "Blueprints from ESI",
@@ -264,7 +265,41 @@
     "alphaTax": "Alpha tax",
     "profit": "Profit",
     "materialCost": "Material cost",
-    "materials": "Materials"
+    "materials": "Materials",
+    "inputLocation": "Input material location",
+    "outputLocation": "Output location",
+    "itemHangar": "Item hangar",
+    "jobDuration": "Job duration",
+    "totalJobCost": "Total job cost",
+    "successPerRun": "success probability per run",
+    "blueprintSuffix": "Blueprint",
+    "manufacturingJobs": "Manufacturing jobs",
+    "scienceJobs": "Science jobs",
+    "controlRange": "Control range",
+    "currentSystem": "Current System",
+    "startHint": "This tool only calculates; it cannot start jobs",
+    "activities": {
+      "manufacturing": "Manufacturing",
+      "te": "Time efficiency research (not supported)",
+      "me": "Material efficiency research (not supported)",
+      "copying": "Copying (not supported)",
+      "invention": "Invention",
+      "reaction": "Reactions (not supported)"
+    },
+    "maxRuns": "Maximum runs",
+    "noOutcome": "No outcome selected",
+    "selectOutcome": "Select outcome",
+    "unsupported": "not supported here",
+    "tip": {
+      "items": "Items",
+      "minerals": "Materials",
+      "planetary": "Planetary commodities",
+      "components": "Components",
+      "datacores": "Datacores",
+      "optional": "Optional items",
+      "price": "Total estimated price",
+      "volume": "Volume"
+    }
   },
   "fitting": {
     "title": "Fitting",
@@ -401,7 +436,12 @@
       "warp": "Warp speed",
       "bandwidth": "Drone bandwidth",
       "bay": "Drone bay",
-      "active": "Active drones"
+      "active": "Active drones",
+      "repair": "Repair",
+      "depletes": "Depletes in",
+      "manageDrones": "Manage Drones",
+      "activeSuffix": "Active",
+      "noRepair": "No Module"
     },
     "emptySlot": "No items in this group",
     "mutated": "mutated",
@@ -426,6 +466,43 @@
       "power": "Powergrid output",
       "calibration": "Calibration",
       "slots": "Slots H/M/L/R"
+    },
+    "window": {
+      "browse": "Browse",
+      "import": "Import",
+      "newFit": "New fit",
+      "addModule": "Add module",
+      "waitEngine": "Waiting for the calculation engine…",
+      "powerGrid": "Power Grid",
+      "emptyHigh": "Empty high slot",
+      "emptyMid": "Empty mid slot",
+      "emptyLow": "Empty low slot",
+      "emptyRig": "Empty rig slot",
+      "emptySub": "Empty subsystem slot",
+      "droneAdded": "Added {name} to the drone bay",
+      "cannotFit": "This item cannot be fitted to a slot",
+      "noFreeSlot": "No free slot in {slot}",
+      "pickModuleFirst": "Click a fitted module first, then pick its charge",
+      "removeCharge": "Remove charge",
+      "chooseCharge": "Choose charge…",
+      "unfit": "Unfit",
+      "saved": "Saved",
+      "noDrones": "No drones in the bay. Add some from the Modules tab.",
+      "droneHint": "Choose how many of each stack are launched; bandwidth is checked by the engine.",
+      "cargoBay": "Cargo bay",
+      "droneBay": "Drone bay"
+    },
+    "browser": {
+      "hullsTab": "Hulls & Fits",
+      "modulesTab": "Modules",
+      "chargesTab": "Charges",
+      "search": "Search",
+      "saved": "Saved fits",
+      "hulls": "Hulls",
+      "loading": "Loading…",
+      "empty": "Nothing found",
+      "chargesFor": "Charges for {module}",
+      "chargeHint": "Select a fitted module to see its charges, or search by name."
     }
   },
   "epoch": {

@@ -1,0 +1,188 @@
+<template>
+  <div class="slot-list">
+    <section v-for="rack in racks" :key="rack.kind" class="slot-rack">
+      <h3>{{ rack.title }} <span class="slot-rack-count">{{ rack.fitted }}/{{ rack.slots.length }}</span></h3>
+      <button
+        v-for="slot in rack.slots"
+        :key="`${rack.kind}-${slot.index}`"
+        type="button"
+        class="slot-row"
+        :class="`is-${slot.item ? slot.item.state : 'empty'}`"
+        @click="emit('select', rack.kind, slot.index, $event)"
+      >
+        <span class="slot-box">
+          <img
+            v-if="slot.item"
+            :src="iconUrl(slot.item.type_id)"
+            alt=""
+            loading="lazy"
+            draggable="false"
+          />
+          <span v-else aria-hidden="true">＋</span>
+        </span>
+        <span class="slot-text">
+          <span class="slot-name">{{ slot.name }}</span>
+          <span v-if="slot.item?.charge" class="slot-charge">
+            {{ names.get(slot.item.charge.type_id) ?? slot.item.charge.type_id }}
+          </span>
+        </span>
+        <span v-if="slot.item" class="slot-state">{{ stateLabels[slot.item.state] }}</span>
+      </button>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { Fit, State } from '@eveshipfit/dogma-engine';
+import { getImageUrl } from '@/api/eis';
+import { itemAt, type RackKind } from '@/tools/fitting/model';
+
+const props = defineProps<{
+  fit: Fit;
+  counts: Record<RackKind, number>;
+  names: Map<number, string>;
+  titles: Record<RackKind, string>;
+  emptyLabels: Record<RackKind, string>;
+  stateLabels: Record<State, string>;
+}>();
+
+const emit = defineEmits<{
+  select: [kind: RackKind, index: number, event: MouseEvent];
+}>();
+
+const ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+
+const iconUrl = (typeID: number): string => {
+  try {
+    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 64 });
+  } catch {
+    return '';
+  }
+};
+
+const racks = computed(() =>
+  ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
+    const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
+      const item = itemAt(props.fit, kind, index);
+      return {
+        index,
+        item,
+        name: item ? (props.names.get(item.type_id) ?? String(item.type_id)) : props.emptyLabels[kind],
+      };
+    });
+    return {
+      kind,
+      title: props.titles[kind],
+      slots,
+      fitted: slots.filter((slot) => slot.item).length,
+    };
+  }),
+);
+</script>
+
+<style scoped>
+.slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+}
+
+.slot-rack h3 {
+  margin: 0 0 var(--s2);
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.slot-rack-count {
+  color: var(--dim);
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+  min-height: 44px;
+  padding: 4px var(--s4);
+  border: 0;
+  border-left: 3px solid var(--line-strong);
+  background: var(--panel-sub);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot-row + .slot-row {
+  margin-top: 2px;
+}
+
+.slot-row.is-empty {
+  border-left-color: var(--line);
+  color: var(--muted);
+}
+
+.slot-row.is-offline {
+  border-left-color: #4c5760;
+  color: var(--muted);
+}
+
+.slot-row.is-online {
+  border-left-color: #e4edf3;
+}
+
+.slot-row.is-active {
+  border-left-color: #61d17b;
+}
+
+.slot-row.is-overload {
+  border-left-color: #ee5a4f;
+}
+
+.slot-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: var(--panel-inset);
+  color: var(--dim);
+}
+
+.slot-box img {
+  width: 30px;
+  height: 30px;
+}
+
+.slot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.slot-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-md);
+}
+
+.slot-charge {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-state {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+</style>

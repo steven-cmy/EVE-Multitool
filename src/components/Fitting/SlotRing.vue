@@ -1,0 +1,851 @@
+<template>
+  <div class="ring" role="group" :aria-label="shipName">
+    <svg class="ring-svg" viewBox="-3 -3 106 106" aria-hidden="true">
+      <defs>
+        <radialGradient id="ring-disc" cx="50%" cy="46%" r="60%">
+          <stop offset="0%" class="disc-stop-0" />
+          <stop offset="55%" class="disc-stop-1" />
+          <stop offset="100%" class="disc-stop-2" />
+        </radialGradient>
+        <clipPath id="ring-clip"><circle cx="50" cy="50" :r="geo.outer" /></clipPath>
+      </defs>
+
+      <!-- 全息圆盘铺满整个圆：渐变 + 舰船渲染图（不画网格） -->
+      <circle cx="50" cy="50" :r="geo.outer" fill="url(#ring-disc)" />
+      <image
+        v-if="renderUrl"
+        :href="renderUrl"
+        :x="50 - geo.outer"
+        :y="50 - geo.outer"
+        :width="geo.outer * 2"
+        :height="geo.outer * 2"
+        clip-path="url(#ring-clip)"
+        preserveAspectRatio="xMidYMid slice"
+        class="ring-ship"
+      />
+
+      <!-- 半透明的槽位环带：盖在渲染图外圈，格子完整落在里面 -->
+      <circle cx="50" cy="50" :r="geo.trackMid" :stroke-width="geo.trackWidth" class="ring-track" />
+      <circle cx="50" cy="50" :r="geo.bandInner" class="ring-band-edge" />
+      <circle cx="50" cy="50" :r="geo.rim" class="ring-rim" />
+
+      <!-- 最外圈：资源弧（电网 / CPU 在右下，校准值在左上）和硬点（左上炮台、右上发射器），规则见 ringGeometry.ts -->
+      <g
+        v-for="gauge in gaugeArcs"
+        :key="gauge.key"
+        class="ring-gauge"
+        :class="[`gauge-${gauge.key}`, { 'is-over': gauge.over }]"
+      >
+        <path :d="gauge.base" class="gauge-base" />
+        <path v-if="gauge.band" :d="gauge.band" class="gauge-band" />
+        <line
+          v-for="tick in gauge.ticks"
+          :key="tick.i"
+          :x1="tick.x1"
+          :y1="tick.y1"
+          :x2="tick.x2"
+          :y2="tick.y2"
+          :class="{ 'is-lit': tick.lit, 'is-long': tick.long }"
+        />
+      </g>
+
+      <g v-for="group in hardpointGroups" :key="group.key" class="ring-hardpoints">
+        <g class="hardpoint-icon" :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale})`">
+          <!-- 炮台：底座 + 炮管；发射器：带三个孔的发射舱 -->
+          <path v-if="group.key === 'turret'" d="M-1.6 0.4 H1.2 V1.4 H-1.6 Z M-0.9 -0.8 H1 V0.4 H-0.9 Z M-2 -0.55 H-0.9 V-0.05 H-2 Z" />
+          <template v-else>
+            <rect x="-1.9" y="-0.9" width="3.8" height="1.5" rx="0.6" />
+            <rect x="-1.1" y="0.6" width="2.2" height="0.6" />
+            <circle cx="-1" cy="-0.15" r="0.32" class="hardpoint-hole" />
+            <circle cx="0" cy="-0.15" r="0.32" class="hardpoint-hole" />
+            <circle cx="1" cy="-0.15" r="0.32" class="hardpoint-hole" />
+          </template>
+        </g>
+        <circle
+          v-for="dot in group.dots"
+          :key="dot.i"
+          :cx="dot.x"
+          :cy="dot.y"
+          :r="hpDotR"
+          class="hardpoint-dot"
+          :class="{ 'is-used': dot.used }"
+        />
+      </g>
+    </svg>
+
+    <template v-for="rack in racks" :key="rack.kind">
+      <button
+        v-for="slot in rack.slots"
+        :key="`${rack.kind}-${slot.index}`"
+        type="button"
+        class="slot"
+        :class="[
+          `is-${slot.item ? slot.item.state : 'empty'}`,
+          `kind-${rack.kind}`,
+          rack.frame ? 'is-frame' : 'is-tile',
+          { 'is-selected': isSelected(rack.kind, slot.index) },
+        ]"
+        :style="slot.style"
+        :title="slot.name"
+        :aria-label="slot.name"
+        @click="emit('select', rack.kind, slot.index)"
+        @dblclick.prevent="slot.item && emit('toggle', rack.kind, slot.index)"
+        @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
+      >
+        <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格） -->
+        <svg v-if="!rack.frame" class="slot-shape" :viewBox="tileArt.viewBox" aria-hidden="true">
+          <path :d="tileArt.plate" class="tile-plate" />
+          <path :d="tileArt.fill" class="tile-fill" />
+          <template v-if="slot.studs">
+            <path v-for="(d, n) in tileArt.studs" :key="`s${n}`" :d="d" class="tile-stud" />
+          </template>
+          <path v-if="slot.lit" :d="tileArt.tab" class="tile-tab" />
+          <template v-if="slot.ammo">
+            <path
+              v-for="(d, n) in tileArt.cells"
+              :key="`c${n}`"
+              :d="d"
+              class="tile-cell"
+              :class="{ 'is-loaded': n < slot.cells }"
+            />
+          </template>
+        </svg>
+        <template v-else>
+          <span class="slot-ghost" aria-hidden="true"></span>
+          <span class="slot-plate"><span class="slot-fill"></span></span>
+        </template>
+        <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
+          <img
+            v-if="slot.item"
+            class="slot-icon"
+            :src="iconUrl(slot.item.type_id)"
+            :alt="slot.name"
+            loading="lazy"
+            draggable="false"
+          />
+          <span v-else class="slot-glyph">{{ rack.glyph }}</span>
+        </span>
+        <!-- 弹药图标：装备图标放大后格子上放不下，放到内圈（格子内弧往里），同样正立 -->
+        <img
+          v-if="slot.item?.charge"
+          class="slot-charge"
+          :class="{ 'is-inner': !rack.frame }"
+          :style="rack.frame ? undefined : tileArt.chargeStyle"
+          :src="iconUrl(slot.item.charge.type_id)"
+          alt=""
+          loading="lazy"
+          draggable="false"
+        />
+        <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
+      </button>
+    </template>
+
+    <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
+    <button
+      v-for="mode in modeSlots"
+      :key="`mode-${mode.typeID}`"
+      type="button"
+      class="slot-mode"
+      :class="{ 'is-current': mode.current }"
+      :style="mode.style"
+      :title="mode.name"
+      :aria-label="mode.name"
+      :aria-pressed="mode.current"
+      @click="emit('mode', mode.typeID)"
+    >
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2 L7.6 7.4 L5 6.1 L2.4 7.4 Z" /></svg>
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
+import { getImageUrl } from '@/api/eis';
+import { itemAt, type RackKind } from '@/tools/fitting/model';
+import {
+  RING,
+  annularSector,
+  bandInner,
+  chargePlacement,
+  tileIconSize,
+  tileShape,
+  gaugeArc,
+  hardpointLayout,
+  hardpointRadius,
+  placeSlot,
+  polar,
+  type GaugeKey,
+} from './ringGeometry';
+
+export interface RingGauge {
+  used: number;
+  total: number;
+}
+
+export interface RingMode {
+  typeID: number;
+  name: string;
+}
+
+const props = defineProps<{
+  fit: Fit;
+  counts: Record<RackKind, number>;
+  names: Map<number, string>;
+  shipName: string;
+  emptyLabels: Record<RackKind, string>;
+  selected?: { kind: RackKind; index: number };
+  gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
+  hardpoints?: { turret: RingGauge; launcher: RingGauge };
+  /** T3 驱逐舰的模式（其它舰船为空） */
+  modes?: RingMode[];
+  /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
+  ammo?: Map<string, { ratio: number; count: number }>;
+}>();
+
+const emit = defineEmits<{
+  select: [kind: RackKind, index: number];
+  toggle: [kind: RackKind, index: number];
+  menu: [kind: RackKind, index: number, event: MouseEvent];
+  mode: [typeID: number];
+}>();
+
+/**
+ * 坐标系：SVG viewBox 是 -3..103，圆心 (50, 50)，外沿半径 RIM。
+ * 几何规则都在 ringGeometry.ts 里，以 R = 1 计算，这里只负责换算成画布单位和百分比。
+ */
+const RIM = 49.9;
+const BOX = 106;
+/** 环带外沿（资源刻度压在环带上，外面只剩外沿线） */
+const BAND_OUTER = 0.985;
+const geo = {
+  rim: RIM,
+  outer: BAND_OUTER * RIM,
+  bandInner: bandInner() * RIM,
+  trackMid: ((bandInner() + BAND_OUTER) / 2) * RIM,
+  trackWidth: (BAND_OUTER - bandInner()) * RIM,
+};
+
+/** 画布单位 → 容器百分比 */
+const pct = (value: number): number => ((value + 3) * 100) / BOX;
+/** R 的分数 → 容器宽度百分比 */
+const span = (fraction: number): number => (fraction * RIM * 100) / BOX;
+
+const point = (angle: number, radius: number) => {
+  const p = polar(angle, radius / RIM);
+  return { x: 50 + p.x * RIM, y: 50 + p.y * RIM };
+};
+
+const RACK_GLYPH: Record<RackKind, string> = { high: 'H', medium: 'M', low: 'L', rig: 'R', subsystem: 'S' };
+const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem']);
+
+const iconUrl = (typeID: number): string => {
+  try {
+    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 64 });
+  } catch {
+    return '';
+  }
+};
+
+const renderUrl = computed(() => {
+  try {
+    return getImageUrl({
+      id: props.fit.ship.type_id,
+      category: 'types',
+      variation: 'render',
+      size: 512,
+    });
+  } catch {
+    return '';
+  }
+});
+
+const GAUGE_KEYS: GaugeKey[] = ['cpu', 'power', 'calibration'];
+const OUT_IN = RING.OUTER_IN * RIM;
+const OUT_OUT = RING.OUTER_OUT * RIM;
+const OUT_SPAN = OUT_OUT - OUT_IN;
+
+/** 环形扇面的 SVG 路径（角度从 a0 顺时针到 a1，a0 < a1） */
+const sector = (a0: number, a1: number, r0: number, r1: number): string => {
+  const p = (angle: number, r: number) => {
+    const { x, y } = point(angle, r);
+    return `${x.toFixed(3)} ${y.toFixed(3)}`;
+  };
+  const large = a1 - a0 > 180 ? 1 : 0;
+  return `M ${p(a0, r1)} A ${r1} ${r1} 0 ${large} 1 ${p(a1, r1)} L ${p(a1, r0)} A ${r0} ${r0} 0 ${large} 0 ${p(a0, r0)} Z`;
+};
+
+const gaugeArcs = computed(() =>
+  GAUGE_KEYS.map((key) => {
+    const arc = gaugeArc(key);
+    const gauge = props.gauges?.[key];
+    const total = gauge?.total ?? 0;
+    const raw = total > 0 ? (gauge?.used ?? 0) / total : (gauge?.used ?? 0) > 0 ? Infinity : 0;
+    const over = raw > 1 + 1e-9;
+    const ratio = Math.min(1, Math.max(0, raw));
+    const litEnd = arc.from + (arc.to - arc.from) * ratio;
+    const base = sector(Math.min(arc.from, arc.to), Math.max(arc.from, arc.to), OUT_IN, OUT_OUT);
+    const band =
+      gauge && ratio > 0 ? sector(Math.min(arc.from, litEnd), Math.max(arc.from, litEnd), OUT_IN, OUT_OUT) : '';
+    const count = Math.round(Math.abs(arc.to - arc.from) / RING.TICK_PITCH) + 1;
+    const ticks = Array.from({ length: count }, (_, i) => {
+      const at = i / (count - 1);
+      const angle = arc.from + (arc.to - arc.from) * at;
+      const long = i % 5 === 0;
+      const a = point(angle, OUT_IN + OUT_SPAN * (long ? 0.12 : 0.28));
+      const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.88 : 0.72));
+      return { i, long, x1: a.x, y1: a.y, x2: b.x, y2: b.y, lit: gauge !== undefined && at <= ratio + 1e-9 };
+    });
+    return { key, ticks, base, band, over };
+  }),
+);
+
+/** 硬点图标的缩放：图标路径按 4 个单位宽画 */
+const hpIconScale = (RING.HP_ICON * RIM) / 4;
+const hpDotR = (RING.HP_DOT * RIM) / 2;
+
+const hardpointGroups = computed(() =>
+  (['turret', 'launcher'] as const)
+    .map((key) => ({ key, gauge: props.hardpoints?.[key] }))
+    .filter((group) => group.gauge && group.gauge.total > 0)
+    .map(({ key, gauge }) => {
+      const layout = hardpointLayout(key);
+      const r = hardpointRadius() * RIM;
+      const dots = Array.from({ length: Math.min(gauge!.total, 8) }, (_, i) => {
+        const { x, y } = point(layout.dot(i), r);
+        return { i, x, y, used: i < gauge!.used };
+      });
+      return { key, icon: point(layout.icon, r), dots };
+    }),
+);
+
+const AMMO_CELLS = 4;
+
+/**
+ * 装备格的 SVG：在“格子轴朝上”的局部坐标里画（圆心在原点，格子中点在 (0, −radius)），
+ * viewBox 以格子中点为中心，按钮也以格子中点定位、绕它旋转。坐标放大 100 倍。
+ */
+const K = 100;
+const tileArt = (() => {
+  const shape = tileShape();
+  const half = shape.span / 2;
+  const border = 0.006;
+  const bAngle = (border / shape.radius) * (180 / Math.PI);
+  const halfW = Math.max(
+    shape.outer * Math.sin((half * Math.PI) / 180),
+    shape.ammoOuter * Math.sin(((shape.ammoSpan / 2) * Math.PI) / 180),
+  );
+  const halfH = Math.max(
+    shape.ammoOuter - shape.radius,
+    shape.radius - shape.inner * Math.cos((half * Math.PI) / 180),
+  );
+  const viewBox = [-halfW, -shape.radius - halfH, 2 * halfW, 2 * halfH].map((v) => (v * K).toFixed(3)).join(' ');
+  // 四角浅灰块：沿内外弧、紧贴两侧边
+  const studLen = (0.022 / shape.radius) * (180 / Math.PI);
+  const studT = 0.011;
+  const a0 = -half + bAngle + 0.6;
+  const a1 = half - bAngle - 0.6;
+  const rOut = shape.outer - border - 0.006;
+  const rIn = shape.inner + border + 0.006;
+  const studs = [
+    annularSector(a0, a0 + studLen, rOut - studT, rOut, K),
+    annularSector(a1 - studLen, a1, rOut - studT, rOut, K),
+    annularSector(a0, a0 + studLen, rIn, rIn + studT, K),
+    annularSector(a1 - studLen, a1, rIn, rIn + studT, K),
+  ];
+  // 外侧弹药小格：四段同心圆弧
+  const cellGap = shape.ammoSpan * 0.05;
+  const cellSpan = (shape.ammoSpan - cellGap * (AMMO_CELLS - 1)) / AMMO_CELLS;
+  const cells = Array.from({ length: AMMO_CELLS }, (_, n) => {
+    const from = -shape.ammoSpan / 2 + n * (cellSpan + cellGap);
+    return annularSector(from, from + cellSpan, shape.ammoInner, shape.ammoOuter, K);
+  });
+  // 装备图标：比格子大，以格子中心为中心，可以超出格子
+  const face = tileIconSize();
+  // 内圈弹药图标：在格子局部坐标里位于中心正下方（朝圆心）
+  const charge = chargePlacement();
+  const chargeDown = shape.radius - charge.radius;
+  return {
+    viewBox,
+    width: 2 * halfW,
+    height: 2 * halfH,
+    plate: annularSector(-half, half, shape.inner, shape.outer, K),
+    fill: annularSector(-half + bAngle, half - bAngle, shape.inner + border, shape.outer - border, K),
+    studs,
+    // 开启 / 过热：内弧中间的小块
+    tab: annularSector(-half * 0.3, half * 0.3, shape.inner + border, shape.inner + border + 0.014, K),
+    cells,
+    chargeStyle: {
+      left: `${50 - (charge.size / (4 * halfW)) * 100}%`,
+      top: `${50 + ((chargeDown - charge.size / 2) / (2 * halfH)) * 100}%`,
+      width: `${(charge.size / (2 * halfW)) * 100}%`,
+      height: `${(charge.size / (2 * halfH)) * 100}%`,
+    },
+    faceStyle: {
+      left: `${50 - (face / (4 * halfW)) * 100}%`,
+      top: `${50 - (face / (4 * halfH)) * 100}%`,
+      width: `${(face / (2 * halfW)) * 100}%`,
+      height: `${(face / (2 * halfH)) * 100}%`,
+      right: 'auto',
+      bottom: 'auto',
+    },
+  };
+})();
+const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+
+/** 槽位数量（含模式），给几何计算用 */
+const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
+
+const racks = computed(() =>
+  RACK_ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
+    const frame = FRAME_RACKS.has(kind);
+    const size = frame ? RING.FRAME : tileArt.width;
+    const ratio = frame ? 1 : tileArt.width / tileArt.height;
+    const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
+      const place = placeSlot(kind, index, ringCounts.value);
+      const { x, y } = point(place.angle, place.radius * RIM);
+      const item: FitItem | undefined = itemAt(props.fit, kind, index);
+      const itemName = item ? (props.names.get(item.type_id) ?? String(item.type_id)) : props.emptyLabels[kind];
+      const chargeName = item?.charge ? props.names.get(item.charge.type_id) : undefined;
+      const lit = item?.state === 'active' || item?.state === 'overload';
+      const load = frame || !item ? undefined : props.ammo?.get(`${kind}-${index}`);
+      // 外侧四个小格按装载比例点亮（向上取整，装了一点也至少亮一格）
+      const cells = load ? Math.min(AMMO_CELLS, Math.ceil(load.ratio * AMMO_CELLS - 1e-9)) : 0;
+      const loadText = load && chargeName ? ` ×${load.count}（${Math.round(load.ratio * 100)}%）` : '';
+      return {
+        index,
+        item,
+        name: chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName,
+        ammo: load !== undefined,
+        cells,
+        // 开启 / 过热的格子没有四角的浅灰折角
+        lit,
+        studs: !lit,
+        style: {
+          left: `${pct(x)}%`,
+          top: `${pct(y)}%`,
+          width: `${span(size)}%`,
+          aspectRatio: String(ratio),
+          '--turn': `${place.turn}deg`,
+          '--icon-turn': `${place.iconTurn}deg`,
+          '--ghost-turn': `${place.angle}deg`,
+        },
+      };
+    });
+    return { kind, glyph: RACK_GLYPH[kind], frame, slots };
+  }),
+);
+
+const modeSlots = computed(() =>
+  (props.modes ?? []).map((mode, index) => {
+    const place = placeSlot('mode', index, ringCounts.value);
+    const { x, y } = point(place.angle, place.radius * RIM);
+    return {
+      typeID: mode.typeID,
+      name: mode.name,
+      current: props.fit.ship.mode === mode.typeID,
+      style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(RING.MODE_D)}%` },
+    };
+  }),
+);
+
+const isSelected = (kind: RackKind, index: number): boolean =>
+  props.selected?.kind === kind && props.selected.index === index;
+</script>
+
+<style scoped>
+.ring {
+  position: relative;
+  width: 100%;
+  max-width: 660px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 槽位环带：半透明深蓝灰，能透出下面的渲染图 */
+.ring-track {
+  fill: none;
+  stroke: rgba(14, 24, 31, 0.72);
+}
+
+/* 全息圆盘的渐变 */
+.disc-stop-0 {
+  stop-color: #4b7391;
+}
+
+.disc-stop-1 {
+  stop-color: #27465d;
+}
+
+.disc-stop-2 {
+  stop-color: #101d29;
+}
+
+/* 外沿细线 */
+.ring-rim {
+  fill: none;
+  stroke: #3a3c46;
+  stroke-width: 0.35;
+}
+
+.ring-band-edge {
+  fill: none;
+  stroke: rgba(150, 190, 215, 0.22);
+  stroke-width: 0.25;
+}
+
+.ring-ship {
+  opacity: 1;
+}
+
+/* 资源弧：颜色取自游戏截图（亮度较低）。整段先铺一层很淡的底，按用量点亮色带和刻度 */
+.gauge-base {
+  fill: rgba(150, 165, 175, 0.05);
+}
+
+.ring-gauge line {
+  stroke: #2b3135;
+  stroke-width: 0.3;
+}
+
+.ring-gauge line.is-long {
+  stroke-width: 0.45;
+}
+
+.gauge-band {
+  stroke: none;
+}
+
+/* 电网：底 #233d41，刻度 #6a7f82 */
+.gauge-power .gauge-band {
+  fill: #233d41;
+}
+
+.gauge-power line.is-lit {
+  stroke: #6a7f82;
+}
+
+.gauge-power line.is-long.is-lit {
+  stroke: #7d8f91;
+}
+
+/* CPU：底 #430d0a，刻度 #6a2a24 */
+.gauge-cpu .gauge-band {
+  fill: #430d0a;
+}
+
+.gauge-cpu line.is-lit {
+  stroke: #6a2a24;
+}
+
+.gauge-cpu line.is-long.is-lit {
+  stroke: #7a3a33;
+}
+
+/* 校准值：底 #3d4448，刻度 #6b7378 */
+.gauge-calibration .gauge-band {
+  fill: #3d4448;
+}
+
+.gauge-calibration line.is-lit {
+  stroke: #6b7378;
+}
+
+.gauge-calibration line.is-long.is-lit {
+  stroke: #858c90;
+}
+
+/* 超出总量：整段填满，填充色呼吸闪烁 */
+.ring-gauge.is-over .gauge-band {
+  animation: gauge-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes gauge-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-gauge.is-over .gauge-band {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* 硬点：图标浅灰；点阵已用实心、空的空心 */
+.hardpoint-icon {
+  fill: #c9cdd0;
+}
+
+.hardpoint-hole {
+  fill: #1a2127;
+}
+
+.hardpoint-dot {
+  fill: none;
+  stroke: #c9cdd0;
+  stroke-width: 0.3;
+}
+
+.hardpoint-dot.is-used {
+  fill: #9a9da3;
+  stroke: #d4d7da;
+}
+
+/* ---------- 槽位：几何见 ringGeometry.ts，颜色取自游戏截图 ---------- */
+.slot {
+  --plate: #575b5d;
+  --fill: rgba(36, 39, 41, 0.94);
+  --tab: transparent;
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  /* 装备格：外侧朝上，沿切线旋转；八角框不转 */
+  transform: translate(-50%, -50%) rotate(var(--turn));
+  transition: filter 0.12s var(--ease);
+}
+
+.slot-plate,
+.slot-fill {
+  position: absolute;
+  display: block;
+}
+
+.slot-plate {
+  inset: 0;
+  background: var(--plate);
+}
+
+.slot-fill {
+  inset: 1.5px;
+  overflow: hidden;
+  background: var(--fill);
+}
+
+/* 装备格：SVG 扇环。按钮本身不接收点击，只有扇环底板接收，避免相邻格的包围盒互相遮挡 */
+.slot.is-tile {
+  pointer-events: none;
+}
+
+.slot-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tile-plate {
+  fill: var(--plate);
+  pointer-events: visiblePainted;
+}
+
+.tile-fill {
+  fill: var(--fill);
+}
+
+/* 被动 / 未开启：四角浅灰小块 */
+.tile-stud {
+  fill: #a3a5a4;
+  opacity: 0.85;
+}
+
+/* 开启 / 过热：内弧中间的小块 */
+.tile-tab {
+  fill: var(--tab);
+}
+
+/* 外侧的弹药小格：深色 + 灰色细边，已装载的格子白色 */
+.tile-cell {
+  fill: #0e1215;
+  stroke: #5d6266;
+  stroke-width: 0.25;
+}
+
+.tile-cell.is-loaded {
+  fill: #e9ecee;
+  stroke: #c9ced2;
+}
+
+/* 弹药图标：八角框里放右下角；装备格的放到内圈（位置由 chargeStyle 给出），抵消旋转保持正立 */
+.slot-charge {
+  position: absolute;
+  right: 3%;
+  bottom: 3%;
+  width: 38%;
+  height: 38%;
+  border: 1px solid rgba(201, 206, 210, 0.7);
+  background: #12181c;
+  pointer-events: none;
+}
+
+.slot-charge.is-inner {
+  right: auto;
+  bottom: auto;
+  transform: rotate(var(--icon-turn));
+}
+
+/* 图标始终正立（抵消格子的旋转） */
+.slot-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--icon-turn));
+  pointer-events: none;
+}
+
+/* 开启：亮绿描边 + 深绿底 + 内沿绿色小梯形 */
+.slot.is-active {
+  --plate: #78c021;
+  --fill: rgba(31, 48, 24, 0.96);
+  --tab: #6aa81e;
+}
+
+/* 过热：红色 */
+.slot.is-overload {
+  --plate: #e0352b;
+  --fill: rgba(74, 21, 18, 0.96);
+  --tab: #d8392c;
+}
+
+/* 下线：底板几乎透明，图标暗淡 */
+.slot.is-offline {
+  --plate: rgba(255, 255, 255, 0.14);
+  --fill: rgba(20, 24, 27, 0.55);
+}
+
+.slot.is-offline .slot-icon {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+
+.slot.is-offline .tile-stud {
+  opacity: 0.3;
+}
+
+/* 空槽：更暗的底板 + 字母 */
+.slot.is-empty {
+  --plate: #343c41;
+  --fill: rgba(22, 28, 32, 0.85);
+}
+
+.slot.is-empty .tile-stud {
+  opacity: 0.35;
+}
+
+/* 改装件 / 子系统：金属斜边的八角形，不旋转，后面垫一块随角度倾斜的淡色方块 */
+.slot.is-frame {
+  --plate: linear-gradient(150deg, #e2e6e9 0%, #7c858b 42%, #2a3136 100%);
+  --fill: linear-gradient(180deg, #3d464c, #1c2226);
+  transform: translate(-50%, -50%);
+}
+
+.slot.is-frame .slot-plate,
+.slot.is-frame .slot-fill {
+  clip-path: polygon(24% 0, 76% 0, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0 76%, 0 24%);
+}
+
+.slot.is-frame .slot-fill {
+  inset: 2.5px;
+}
+
+.slot.is-frame.is-empty {
+  --plate: linear-gradient(150deg, #8c959a 0%, #4a545a 45%, #22292d 100%);
+  --fill: linear-gradient(180deg, #2b3338, #171d21);
+}
+
+.slot.is-frame.is-offline {
+  --plate: linear-gradient(150deg, #8c959a 0%, #4a545a 45%, #22292d 100%);
+}
+
+.slot-ghost {
+  position: absolute;
+  inset: 8%;
+  transform: rotate(var(--ghost-turn)) scale(1.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.slot:hover,
+.slot:focus-visible {
+  filter: brightness(1.2);
+  outline: none;
+}
+
+.slot.is-selected {
+  filter: drop-shadow(0 0 3px #d7a34a) drop-shadow(0 0 1px #d7a34a);
+}
+
+.slot-icon {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.slot-glyph {
+  position: relative;
+  font-size: clamp(8px, 1.4vw, 13px);
+  letter-spacing: 0.04em;
+  opacity: 0.45;
+}
+
+.slot-mutated {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+/* T3 驱逐舰模式：圆形按钮，当前模式红底 */
+.slot-mode {
+  position: absolute;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #7a848a;
+  border-radius: 50%;
+  background: rgba(20, 28, 34, 0.85);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+
+.slot-mode svg {
+  width: 62%;
+  height: 62%;
+  fill: #e8ecee;
+}
+
+.slot-mode.is-current {
+  border-color: #e98a77;
+  background: radial-gradient(circle at 50% 40%, #d0644f, #9a3a2b);
+}
+
+.slot-mode:hover,
+.slot-mode:focus-visible {
+  filter: brightness(1.2);
+  outline: none;
+}
+</style>

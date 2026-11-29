@@ -14,9 +14,7 @@ const route = useRoute();
 const loc = ref<NLocale | null>(null);
 const dLoc = ref<NDateLocale | null>(null);
 
-const isGameRoute = computed(() =>
-  ['fitting', 'fitting-editor', 'industry'].includes(String(route.name)),
-);
+const isGameRoute = computed(() => route.name === 'industry');
 
 const version = __APP_VERSION__;
 const esiCompat = COMPAT_DATE;

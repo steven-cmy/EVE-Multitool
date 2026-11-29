@@ -135,3 +135,9 @@ export async function findTypeByExactName(name: string): Promise<number | undefi
   const map = await buildExactNameMap();
   return map.get(key);
 }
+
+/** typeID → 搜索行（名称、分组等），用于给已知 typeID 的列表补名称 */
+export async function getSearchRowMap(): Promise<Map<number, SdeSearchRow>> {
+  const index = await loadSearchIndex();
+  return new Map(index.types.map((row) => [row[0], row]));
+}

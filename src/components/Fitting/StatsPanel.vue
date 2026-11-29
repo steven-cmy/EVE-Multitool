@@ -1,25 +1,70 @@
 <template>
   <div class="stats-panel">
     <section v-for="group in groups" :key="group.key" class="stats-group">
-      <button class="stats-group-head" type="button" @click="toggle(group.key)">
+      <button
+        class="stats-group-head"
+        type="button"
+        :aria-expanded="open[group.key]"
+        @click="toggle(group.key)"
+      >
+        <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
         <span class="stats-group-title">{{ group.title }}</span>
-        <span class="stats-group-summary num">{{ group.summary }}</span>
-        <span class="stats-chevron" :class="{ 'is-open': open[group.key] }">▾</span>
+        <span class="stats-group-summary num" :class="{ 'is-danger': group.danger }">
+          {{ group.summary }}
+        </span>
       </button>
 
       <div v-show="open[group.key]" class="stats-group-body">
-        <div v-for="row in group.rows" :key="row.key" class="stats-row">
-          <span class="stats-label">{{ row.label }}</span>
-          <span class="stats-value num">{{ row.value }}</span>
-        </div>
-
-        <div v-for="block in group.resistBlocks" :key="block.key" class="stats-resists">
-          <div v-for="res in block.items" :key="res.key" class="stats-resist">
-            <span class="stats-resist-label">{{ res.label }}</span>
-            <span class="stats-resist-bar"><i :style="{ width: res.width }" :class="`is-${res.key}`"></i></span>
-            <span class="stats-resist-value num">{{ res.text }}</span>
+        <!-- 防御：第一行是维修速度 + 四种伤害类型表头 -->
+        <div v-if="group.key === 'defense'" class="stats-defense-head">
+          <div class="stats-cell">
+            <span class="stats-label">{{ i18n.t('fitting.panel.repair') }}</span>
+            <span class="stats-value num">{{ repairText }}</span>
+          </div>
+          <div class="stats-resist-row stats-resist-legend" aria-hidden="true">
+            <span v-for="damage in DAMAGE_TYPES" :key="damage.key" :class="`is-${damage.key}`">
+              {{ damage.label }}
+            </span>
           </div>
         </div>
+
+        <template v-if="group.key === 'defense'">
+          <div v-for="layer in layers" :key="layer.key" class="stats-layer">
+            <div class="stats-cell">
+              <span class="stats-label">{{ layer.label }}</span>
+              <span class="stats-value num">{{ layer.hp }}</span>
+              <span v-if="layer.extra" class="stats-extra num">{{ layer.extra }}</span>
+            </div>
+            <div class="stats-resist-row">
+              <span
+                v-for="res in layer.resists"
+                :key="res.key"
+                class="stats-resist num"
+                :class="`is-${res.key}`"
+                :style="{ '--fill': res.width }"
+                :title="`${res.title}: ${res.text}`"
+              >
+                {{ res.text }}
+              </span>
+            </div>
+          </div>
+        </template>
+
+        <div v-else class="stats-grid">
+          <div v-for="row in group.rows" :key="row.key" class="stats-cell" :class="{ 'is-wide': row.wide }">
+            <span class="stats-label">{{ row.label }}</span>
+            <span class="stats-value num" :class="{ 'is-danger': row.danger }">{{ row.value }}</span>
+          </div>
+        </div>
+
+        <button
+          v-if="group.key === 'drones'"
+          type="button"
+          class="stats-manage"
+          @click="emit('manage-drones')"
+        >
+          {{ i18n.t('fitting.panel.manageDrones') }}
+        </button>
       </div>
     </section>
   </div>
@@ -29,9 +74,22 @@
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/tools/fitting/engine/esf';
-import { formatStat, resistance } from '@/tools/fitting/format';
+import { resistance } from '@/tools/fitting/format';
+import {
+  capDeltaPercent,
+  clock,
+  distanceKm,
+  fixedNumber,
+  minutesSeconds,
+  multiplier,
+  seconds2,
+  signedPercent,
+  speedMs,
+  wholeNumber,
+} from '@/tools/fitting/gameFormat';
 
 const props = defineProps<{ stats: FitStats }>();
+const emit = defineEmits<{ 'manage-drones': [] }>();
 
 const i18n = useI18n();
 
@@ -51,194 +109,201 @@ const toggle = (key: string) => {
 const DAMAGE_TYPES = [
   { key: 'em', label: 'EM' },
   { key: 'thermal', label: 'TH' },
-  { key: 'kinetic', label: 'KIN' },
-  { key: 'explosive', label: 'EXP' },
+  { key: 'kinetic', label: 'KI' },
+  { key: 'explosive', label: 'EX' },
 ] as const;
 
-const resistItems = (layer: 'shield' | 'armor' | 'hull') =>
+const resists = (layer: 'shield' | 'armor' | 'hull') =>
   DAMAGE_TYPES.map((damage) => {
     const value = resistance(props.stats.resonance[layer][damage.key]);
     return {
       key: damage.key,
-      label: damage.label,
+      title: damage.label,
       width: `${Math.round(value * 100)}%`,
-      text: formatStat(value, 'percent'),
+      text: `${Math.round(value * 100)} %`,
     };
   });
 
-const groups = computed(() => {
+const layers = computed(() => [
+  {
+    key: 'shield',
+    label: i18n.t('fitting.stats.shield'),
+    hp: `${wholeNumber(props.stats.shieldHp)} hp`,
+    extra: '',
+    resists: resists('shield'),
+  },
+  {
+    key: 'armor',
+    label: i18n.t('fitting.stats.armor'),
+    hp: `${wholeNumber(props.stats.armorHp)} hp`,
+    extra: '',
+    resists: resists('armor'),
+  },
+  {
+    key: 'hull',
+    label: i18n.t('fitting.stats.hull'),
+    hp: `${wholeNumber(props.stats.hullHp)} hp`,
+    extra: '',
+    resists: resists('hull'),
+  },
+]);
+
+const repairText = computed(() => {
+  const repairs = props.stats.repairs;
+  const total =
+    repairs.shieldEffectiveRepairRate +
+    repairs.armorEffectiveRepairRate +
+    repairs.hullEffectiveRepairRate;
+  return total > 0 ? `${fixedNumber(total, 1)} hp/s` : i18n.t('fitting.panel.noRepair');
+});
+
+interface Row {
+  key: string;
+  label: string;
+  value: string;
+  wide?: boolean;
+  danger?: boolean;
+}
+
+interface Group {
+  key: string;
+  title: string;
+  summary: string;
+  danger?: boolean;
+  rows: Row[];
+}
+
+const groups = computed<Group[]>(() => {
   const stats = props.stats;
-  const stable = stats.capacitor.stable > 99.9;
+  const cap = stats.capacitor;
+  const stable = cap.stable > 99.9;
+  const rechargeSeconds = cap.rechargeRate / 1000;
   const totalDps = stats.weaponDps + stats.droneDps;
+  const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
 
   return [
     {
       key: 'capacitor',
       title: i18n.t('fitting.panel.capacitor'),
       summary: stable
-        ? i18n.t('fitting.rows.capStable', {
-            percent: formatStat(stats.capacitor.stable / 100, 'percent').replace('%', ''),
-          })
-        : i18n.t('fitting.rows.capDepletes', {
-            seconds: formatStat(stats.capacitor.depletesIn, 'integer'),
-          }),
+        ? i18n.t('fitting.rows.capStable', { percent: fixedNumber(cap.stable, 1) })
+        : `${i18n.t('fitting.panel.depletes')} ${clock(cap.depletesIn)}`,
+      danger: !stable,
       rows: [
         {
           key: 'capacity',
           label: i18n.t('fitting.panel.capacity'),
-          value: `${formatStat(stats.capacitor.capacity, 'number')} GJ`,
-        },
-        {
-          key: 'recharge',
-          label: i18n.t('fitting.panel.recharge'),
-          value: formatStat(stats.capacitor.rechargeRate / 1000, 'time'),
+          value: `${fixedNumber(cap.capacity, 1)} GJ / ${minutesSeconds(rechargeSeconds)}`,
+          wide: true,
         },
         {
           key: 'delta',
           label: i18n.t('fitting.panel.delta'),
-          value: `${formatStat(stats.capacitor.delta, 'number')} GJ/s`,
+          value: `Δ ${fixedNumber(cap.delta, 1)} GJ/s (${signedPercent(percent).replace('+', '')})`,
+          wide: true,
+          danger: cap.delta < 0,
         },
       ],
-      resistBlocks: [],
     },
     {
       key: 'attack',
       title: i18n.t('fitting.panel.attack'),
-      summary: `${formatStat(totalDps, 'integer')} DPS`,
+      summary: `${fixedNumber(totalDps, 1)} dps`,
       rows: [
         {
           key: 'weaponDps',
           label: i18n.t('fitting.rows.weaponDps'),
-          value: formatStat(stats.weaponDps, 'number'),
-        },
-        {
-          key: 'droneDps',
-          label: i18n.t('fitting.rows.droneDps'),
-          value: formatStat(stats.droneDps, 'number'),
+          value: `${fixedNumber(stats.weaponDps, 1)} dps`,
         },
         {
           key: 'volley',
           label: i18n.t('fitting.panel.volley'),
-          value: formatStat(stats.weaponVolley, 'integer'),
+          value: `${wholeNumber(stats.weaponVolley)} hp`,
         },
       ],
-      resistBlocks: [],
     },
     {
       key: 'defense',
       title: i18n.t('fitting.panel.defense'),
-      summary: formatStat(stats.ehp.total, 'hp'),
-      rows: [
-        {
-          key: 'shieldHp',
-          label: i18n.t('fitting.stats.shield'),
-          value: formatStat(stats.shieldHp, 'hp'),
-        },
-        {
-          key: 'armorHp',
-          label: i18n.t('fitting.stats.armor'),
-          value: formatStat(stats.armorHp, 'hp'),
-        },
-        {
-          key: 'hullHp',
-          label: i18n.t('fitting.stats.hull'),
-          value: formatStat(stats.hullHp, 'hp'),
-        },
-        {
-          key: 'shieldRepair',
-          label: i18n.t('fitting.panel.shieldRepair'),
-          value: formatStat(stats.repairs.shieldEffectiveRepairRate, 'rate'),
-        },
-        {
-          key: 'armorRepair',
-          label: i18n.t('fitting.panel.armorRepair'),
-          value: formatStat(stats.repairs.armorEffectiveRepairRate, 'rate'),
-        },
-      ],
-      resistBlocks: [
-        { key: 'shield', items: resistItems('shield') },
-        { key: 'armor', items: resistItems('armor') },
-        { key: 'hull', items: resistItems('hull') },
-      ],
+      summary: `${wholeNumber(stats.ehp.total)} ehp`,
+      rows: [],
     },
     {
       key: 'locking',
       title: i18n.t('fitting.panel.locking'),
-      summary: formatStat(stats.maxTargetRange, 'distance'),
+      summary: distanceKm(stats.maxTargetRange),
       rows: [
         {
           key: 'sensor',
           label: i18n.t('fitting.rows.sensor'),
-          value: formatStat(stats.scanStrength, 'number'),
+          value: `${fixedNumber(stats.scanStrength, 2)} points`,
         },
         {
           key: 'scanRes',
           label: i18n.t('fitting.rows.scanRes'),
-          value: `${formatStat(stats.scanResolution, 'integer')} mm`,
+          value: `${wholeNumber(stats.scanResolution)} mm`,
         },
         {
           key: 'signature',
           label: i18n.t('fitting.rows.signature'),
-          value: formatStat(stats.signatureRadius, 'distance'),
+          value: `${wholeNumber(stats.signatureRadius)} m`,
         },
         {
           key: 'maxTargets',
           label: i18n.t('fitting.rows.maxTargets'),
-          value: formatStat(stats.maxTargets, 'integer'),
+          value: `${wholeNumber(stats.maxTargets)}x`,
         },
       ],
-      resistBlocks: [],
     },
     {
       key: 'navigation',
       title: i18n.t('fitting.panel.navigation'),
-      summary: formatStat(stats.maxSpeed, 'speed'),
+      summary: speedMs(stats.maxSpeed),
       rows: [
         {
           key: 'mass',
           label: i18n.t('fitting.panel.mass'),
-          value: `${formatStat(stats.mass / 1000, 'number')} t`,
+          value: `${fixedNumber(stats.mass / 1000, 2)} t`,
         },
         {
           key: 'inertia',
           label: i18n.t('fitting.panel.inertia'),
-          value: formatStat(stats.inertia, 'multiplier'),
-        },
-        {
-          key: 'align',
-          label: i18n.t('fitting.rows.align'),
-          value: formatStat(stats.alignTime, 'time'),
+          value: multiplier(stats.inertia),
         },
         {
           key: 'warp',
           label: i18n.t('fitting.panel.warp'),
-          value: formatStat(stats.navigation.warpSpeed, 'multiplier'),
+          value: `${fixedNumber(stats.navigation.warpSpeed, 2)} AU/s`,
+        },
+        {
+          key: 'align',
+          label: i18n.t('fitting.rows.align'),
+          value: seconds2(stats.alignTime),
         },
       ],
-      resistBlocks: [],
     },
     {
       key: 'drones',
       title: i18n.t('fitting.drones'),
-      summary: `${formatStat(stats.droneDps, 'number')} DPS`,
+      summary: `${fixedNumber(stats.droneDps, 1)} dps`,
       rows: [
         {
           key: 'bandwidth',
           label: i18n.t('fitting.panel.bandwidth'),
-          value: `${formatStat(stats.drones.bandwidthUsed, 'number')} / ${formatStat(stats.drones.bandwidth, 'number')} Mbit/s`,
+          value: `${wholeNumber(stats.drones.bandwidthUsed)}/${wholeNumber(stats.drones.bandwidth)} Mbit/sec`,
+          danger: stats.drones.bandwidthUsed > stats.drones.bandwidth,
         },
         {
           key: 'bay',
           label: i18n.t('fitting.panel.bay'),
-          value: `${formatStat(stats.drones.bayCapacity, 'number')} m³`,
+          value: `${fixedNumber(stats.drones.bayCapacity, 1)} m³`,
         },
         {
           key: 'active',
           label: i18n.t('fitting.panel.active'),
-          value: formatStat(stats.drones.active, 'integer'),
+          value: `${wholeNumber(stats.drones.active)} ${i18n.t('fitting.panel.activeSuffix')}`,
         },
       ],
-      resistBlocks: [],
     },
   ];
 });
@@ -248,121 +313,169 @@ const groups = computed(() => {
 .stats-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
+  gap: 2px;
 }
 
 .stats-group {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-inset);
+  background: var(--panel-sub);
 }
 
 .stats-group-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--s3);
   width: 100%;
-  padding: var(--s3) var(--s4);
-  background: none;
+  padding: 7px var(--s4);
   border: 0;
-  color: inherit;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
   cursor: pointer;
   text-align: left;
 }
 
-.stats-group-title {
-  font-size: var(--t-sm);
+.stats-group-head:hover {
+  background: var(--button-bg-hover);
+}
+
+.stats-caret {
   color: var(--muted);
+  font-size: 10px;
+  transition: transform 0.12s var(--ease);
+}
+
+.stats-caret.is-open {
+  transform: rotate(90deg);
+}
+
+.stats-group-title {
+  font-size: var(--t-md);
 }
 
 .stats-group-summary {
   margin-left: auto;
-  color: var(--text);
   font-size: var(--t-md);
 }
 
-.stats-chevron {
-  color: var(--muted);
-  transition: transform 0.15s ease;
-}
-
-.stats-chevron.is-open {
-  transform: rotate(180deg);
+.is-danger {
+  color: #ff4a3d;
 }
 
 .stats-group-body {
-  padding: 0 var(--s4) var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s3) var(--s4) var(--s4);
 }
 
-.stats-row {
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--s6);
+}
+
+.stats-cell {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--s3);
-  padding: var(--s1) 0;
-  border-top: 1px solid var(--line-soft);
+  min-width: 0;
+  padding: 3px 0;
+}
+
+.stats-cell.is-wide {
+  grid-column: 1 / -1;
 }
 
 .stats-label {
-  font-size: var(--t-sm);
-  color: var(--muted);
+  color: var(--dim);
+  font-size: var(--t-xs);
+  white-space: nowrap;
 }
 
 .stats-value {
+  margin-left: auto;
   color: var(--text);
+  font-size: var(--t-md);
+  white-space: nowrap;
 }
 
-.stats-resists {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  padding: var(--s2) 0;
-  border-top: 1px solid var(--line-soft);
+.stats-extra {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.stats-defense-head,
+.stats-layer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.stats-resist-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+.stats-resist-legend span {
+  padding: 2px 0;
+  border-bottom: 2px solid currentColor;
+  font-size: var(--t-xs);
+  text-align: center;
 }
 
 .stats-resist {
-  display: grid;
-  grid-template-columns: 42px 1fr 48px;
-  align-items: center;
-  gap: var(--s2);
-  font-size: var(--t-xs);
+  --c: #888;
+  --fill: 0%;
+  padding: 2px 0;
+  background: linear-gradient(to right, var(--c) var(--fill), #1c2329 var(--fill));
+  color: #fff;
+  font-size: var(--t-sm);
+  text-align: center;
+  text-shadow: 0 0 2px #000;
 }
 
-.stats-resist-label {
-  color: var(--muted);
+.is-em {
+  --c: #1f76b8;
+  color: #4aa3e8;
 }
 
-.stats-resist-bar {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--line-soft);
-  overflow: hidden;
+.is-thermal {
+  --c: #b53a34;
+  color: #e5564e;
 }
 
-.stats-resist-bar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
+.is-kinetic {
+  --c: #6e757b;
+  color: #aab2b8;
 }
 
-.stats-resist-bar i.is-em {
-  background: #6ab0f3;
+.is-explosive {
+  --c: #b7791f;
+  color: #e8a33a;
 }
 
-.stats-resist-bar i.is-thermal {
-  background: #d76a6a;
+.stats-resist.is-em,
+.stats-resist.is-thermal,
+.stats-resist.is-kinetic,
+.stats-resist.is-explosive {
+  color: #fff;
 }
 
-.stats-resist-bar i.is-kinetic {
-  background: #9aa7b0;
+.stats-manage {
+  align-self: flex-end;
+  margin-top: var(--s3);
+  padding: 4px 12px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
 }
 
-.stats-resist-bar i.is-explosive {
-  background: #d7a34a;
-}
-
-.stats-resist-value {
-  color: var(--text-soft);
-  text-align: right;
+.stats-manage:hover {
+  border-color: var(--accent);
 }
 </style>
