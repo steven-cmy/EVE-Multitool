@@ -215,7 +215,11 @@ const typeName = (typeID: number): string => {
   if (!row) {
     return String(typeID);
   }
-  return (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) || String(typeID);
+  return (
+    row[5]?.[lang.value] ||
+    (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
+    String(typeID)
+  );
 };
 
 const groupName = (group: SdeMarketGroup): string => pickLocale(group.name, lang.value);

@@ -152,6 +152,7 @@
     },
     "attributes": {
       "description": "Description",
+      "overview": "Description & bonuses",
       "attributes": "Attributes",
       "other": "Other",
       "skills": "Required skills",
@@ -483,6 +484,8 @@
       "download": "Download",
       "appraisal": "Estimated value",
       "openAppraisal": "Open appraisal",
+      "copyMultibuy": "Copy to Multibuy",
+      "multibuyCopied": "Copied to Multibuy",
       "snapshot": "Snapshot",
       "snapshotName": "Snapshot name",
       "maxTabs": "At most 8 fitting tabs",
@@ -600,6 +603,8 @@
     "hideUnpublished": "Hide Unpublished",
     "gas": {
       "gasType": "Gas Type",
+      "filter": "Filter",
+      "allGroups": "All gas groups",
       "unitPrice": "Unit Price",
       "volume": "Volume",
       "pricePerVolume": "Price per Volume"

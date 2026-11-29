@@ -4,7 +4,7 @@ import type { SdeSearchRow } from '../types';
 const TYPES: SdeSearchRow[] = [
   [34, 'Tritanium', '三钛合金', 18, 1857],
   [35, 'Tritanium Bar', '三钛合金棒', 18, 0],
-  [587, 'Rifter', '裂谷级', 25, 64],
+  [587, 'Rifter', '裂谷级', 25, 64, { de: 'Rifter', ja: 'リフター', ru: 'Рифтер' }],
   [1230, 'Veldspar', '凡晶石', 462, 516],
 ];
 
@@ -38,6 +38,12 @@ describe('searchTypes', () => {
     const rows = await searchTypes('trit');
     expect(rows[0]?.[0]).toBe(34);
     expect(rows[1]?.[0]).toBe(35);
+  });
+
+  it('SDE 其他官方语言名称也能命中', async () => {
+    const { searchTypes, findTypeByExactName } = await load();
+    expect((await searchTypes('リフ'))[0]?.[0]).toBe(587);
+    expect(await findTypeByExactName('Рифтер')).toBe(587);
   });
 
   it('纯数字时 typeID 完全相等的那条排第一', async () => {

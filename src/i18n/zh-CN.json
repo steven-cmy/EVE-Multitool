@@ -152,6 +152,7 @@
     },
     "attributes": {
       "description": "描述",
+      "overview": "描述与加成",
       "attributes": "属性",
       "other": "其他",
       "skills": "技能需求",
@@ -367,7 +368,7 @@
       "pickBooster": "选择增效剂…",
       "addCargo": "添加货柜物品",
       "violations": "装配限制",
-      "export": "复制 EFT",
+      "export": "导出",
       "exported": "已复制 EFT",
       "import": "导入",
       "importFormat": {
@@ -483,6 +484,8 @@
       "download": "下载",
       "appraisal": "估价",
       "openAppraisal": "打开估价",
+      "copyMultibuy": "复制到 Multibuy",
+      "multibuyCopied": "已复制到 Multibuy",
       "maxTabs": "最多打开 8 个装配标签",
       "snapshot": "快照",
       "snapshotName": "快照名称",
@@ -600,6 +603,8 @@
     "hideUnpublished": "隐藏未发布",
     "gas": {
       "gasType": "气云种类",
+      "filter": "过滤",
+      "allGroups": "全部气云组",
       "unitPrice": "单位价格",
       "volume": "体积",
       "pricePerVolume": "每体积价格"

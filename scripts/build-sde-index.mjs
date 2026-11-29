@@ -117,12 +117,18 @@ for await (const line of reader) {
     entry.published.push(record.typeID);
     publishedCount++;
     const names = record.name ?? {};
+    const localizedNames = Object.fromEntries(
+      Object.entries(names)
+        .map(([lang, value]) => [lang, cleanName(value)])
+        .filter(([, value]) => Boolean(value)),
+    );
     searchTypes.push([
       record.typeID,
       cleanName(names.en),
       cleanName(names.zh),
       record.groupID,
       typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
+      localizedNames,
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
@@ -185,6 +191,7 @@ for await (const line of readline.createInterface({
     .map((id) => attributes.get(id))
     .filter((value) => typeof value === 'number' && value > 0);
   const rigSize = attributes.get(1547) ?? 0;
+  const boosterSlot = attributes.get(1087) ?? 0;
   typeStats.set(record.typeID, [
     slot,
     attributes.get(50) ?? 0,
@@ -193,6 +200,7 @@ for await (const line of readline.createInterface({
     shipTypes.length > 0 ? shipTypes : 0,
     shipGroups.length > 0 ? shipGroups : 0,
     rigSize,
+    boosterSlot,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
@@ -209,10 +217,12 @@ const familyRoot = (typeID) => {
 
 for (let i = 0; i < fittingTypes.length; i++) {
   const row = fittingTypes[i];
+  const stats = typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0, 0];
   fittingTypes[i] = [
     ...row,
-    ...(typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0]),
+    ...stats.slice(0, 7),
     familyRoot(row[0]),
+    stats[7] ?? 0,
   ];
 }
 

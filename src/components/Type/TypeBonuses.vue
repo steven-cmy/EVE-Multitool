@@ -7,7 +7,7 @@
       </div>
       <div v-for="row in group.rows" :key="row.key" class="field-row bonus-row">
         <span v-if="row.value" class="field-value num">{{ row.value }}</span>
-        <EVEMarkup :html="row.html" class="bonus-text" />
+        <EveHtml v-if="row.html" :text="row.html" class="bonus-text" />
       </div>
     </div>
   </div>
@@ -25,7 +25,7 @@ import {
 } from '@/api/sde';
 import { formatAttributeValue } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import EVEMarkup from '../EVEMarkup.vue';
+import EveHtml from '@/components/EveHtml.vue';
 
 const props = defineProps<{
   bonus?: SdeTypeBonus;

@@ -67,7 +67,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/api/eis';
-import { loadFittingIndexRows, type FittingIndexRow } from '@/api/sde';
+import { loadFittingIndexRows, type FittingIndexRow, type SdeSearchRow } from '@/api/sde';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import {
   boosterItems,
@@ -143,17 +143,17 @@ const iconUrl = (typeID: number): string => {
   }
 };
 
-const isCategory = (row: [number, string, string, number, number], category: number): boolean =>
+const isCategory = (row: SdeSearchRow, category: number): boolean =>
   categoryByType.value.get(row[0]) === category;
 
 const isCopy = (typeID: number): boolean => props.fit.ship.type_id === typeID;
 
 /** 脑插：category 20 且不是增效剂组（303） */
-const implantFilter = (row: [number, string, string, number, number]): boolean =>
+const implantFilter = (row: SdeSearchRow): boolean =>
   isCategory(row, 20) && row[3] !== 303 && !isCopy(row[0]);
 
 /** 增效剂：category 20，group 303 */
-const boosterFilter = (row: [number, string, string, number, number]): boolean =>
+const boosterFilter = (row: SdeSearchRow): boolean =>
   isCategory(row, 20) && row[3] === 303;
 
 const capacityText = (used: number, total: number): string =>
@@ -249,19 +249,19 @@ const sections = computed(() => ([
     add: {
       filter: implantFilter,
       placeholder: i18n.t('fitting.window.dock.addImplant'),
-      onSelect: (row: [number, string, string, number, number]) =>
+      onSelect: (row: SdeSearchRow) =>
         emit('action', { type: 'addImplant', typeID: row[0] }),
     },
   },
   {
     key: 'boosters',
     title: i18n.t('fitting.window.dock.boosters'),
-    summary: `${boosterRows.value.length}/3`,
+    summary: `${boosterRows.value.length}`,
     rows: boosterRows.value,
     add: {
       filter: boosterFilter,
       placeholder: i18n.t('fitting.window.dock.addBooster'),
-      onSelect: (row: [number, string, string, number, number]) =>
+      onSelect: (row: SdeSearchRow) =>
         emit('action', { type: 'addBooster', typeID: row[0] }),
     },
   },
@@ -271,10 +271,10 @@ const sections = computed(() => ([
     summary: capacityText(props.bays.fighter, props.capacities.fighter),
     rows: fighterRows.value,
     add: {
-      filter: (row: [number, string, string, number, number]) =>
+      filter: (row: SdeSearchRow) =>
         isCategory(row, 87) && !isCopy(row[0]),
       placeholder: i18n.t('fitting.window.dock.addFighter'),
-      onSelect: (row: [number, string, string, number, number]) =>
+      onSelect: (row: SdeSearchRow) =>
         emit('action', { type: 'addFighter', typeID: row[0] }),
     },
   },
@@ -286,7 +286,7 @@ const sections = computed(() => ([
     add: {
       filter: undefined,
       placeholder: i18n.t('fitting.window.dock.addCargo'),
-      onSelect: (row: [number, string, string, number, number]) =>
+      onSelect: (row: SdeSearchRow) =>
         emit('action', { type: 'addCargo', typeID: row[0] }),
     },
   },
@@ -296,10 +296,10 @@ const sections = computed(() => ([
     summary: capacityText(props.bays.drone, props.capacities.drone),
     rows: droneRows.value,
     add: {
-      filter: (row: [number, string, string, number, number]) =>
+      filter: (row: SdeSearchRow) =>
         isCategory(row, 18) && !isCopy(row[0]),
       placeholder: i18n.t('fitting.window.dock.addDrone'),
-      onSelect: (row: [number, string, string, number, number]) =>
+      onSelect: (row: SdeSearchRow) =>
         emit('action', { type: 'addDrone', typeID: row[0] }),
     },
   },

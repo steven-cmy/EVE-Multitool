@@ -352,7 +352,7 @@ export function boosterItems(fit: Fit): FitItem[] {
 }
 
 export function setBooster(fit: Fit, index: number, typeID: number): Fit {
-  const slotIndex = Math.min(3, Math.max(1, Math.round(index)));
+  const slotIndex = Math.max(1, Math.round(index));
   let next = fit;
   const existing = fit.items.find(
     (item) =>
