@@ -128,7 +128,10 @@ class EngineClient {
       this.readyPromise = new Promise<void>((resolve, reject) => {
         this.readyResolve = resolve;
         this.readyReject = reject;
-        this.ensureWorker().postMessage({ type: 'init' } satisfies EngineRequest);
+        // 由主线程算绝对地址：Worker 在 /assets/ 下，不能用相对路径
+        const base = new URL(import.meta.env.BASE_URL, window.location.origin);
+        const sdeUrl = new URL('esf/sde.dat.gz', base).href;
+        this.ensureWorker().postMessage({ type: 'init', sdeUrl } satisfies EngineRequest);
       }).catch((error) => {
         this.readyPromise = undefined;
         throw error;
