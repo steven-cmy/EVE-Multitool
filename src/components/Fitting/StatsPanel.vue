@@ -120,15 +120,6 @@
             <span class="stats-value num" :class="[{ 'is-danger': row.danger }, row.tone]">{{ row.value }}</span>
           </div>
         </div>
-
-        <button
-          v-if="group.key === 'drones'"
-          type="button"
-          class="stats-manage"
-          @click="emit('manage-drones')"
-        >
-          {{ i18n.t('fitting.panel.manageDrones') }}
-        </button>
       </div>
     </section>
   </div>
@@ -158,8 +149,6 @@ const props = defineProps<{
   stats: FitStats;
   conditions: Conditions;
 }>();
-const emit = defineEmits<{ 'manage-drones': [] }>();
-
 const i18n = useI18n();
 
 const open = reactive<Record<string, boolean>>({
