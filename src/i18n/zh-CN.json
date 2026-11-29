@@ -501,7 +501,8 @@
       "importHint": "粘贴 EFT / DNA / ESI JSON / eveship.fit 分享链接，会自动识别格式。",
       "importBadLink": "文本里没有找到 esf 链接。",
       "imported": "已导入 {format} 装配",
-      "notHeatable": "这个装备不能过热"
+      "notHeatable": "这个装备不能过热",
+      "cloakActive": "隐身装置已开启，先关掉它才能开其它装备"
     },
     "browser": {
       "hullsTab": "舰船和装配",
