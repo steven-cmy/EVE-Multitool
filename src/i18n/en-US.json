@@ -6,6 +6,13 @@
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
     "ssoLogin": "Log in with EVE Online"
   },
+  "nav": {
+    "label": "Main navigation",
+    "menu": "Menu",
+    "market": "Trade",
+    "production": "Production",
+    "combat": "Combat"
+  },
   "market": {
     "kicker": "Market",
     "title": "Market",
@@ -225,6 +232,10 @@
       "items": {
         "title": "Item browser",
         "desc": "Categories, groups and full item dossiers straight from the static data export."
+      },
+      "market": {
+        "title": "Market",
+        "desc": "Regional and trade hub orders, price history and market analysis."
       },
       "epoch": {
         "title": "Time",

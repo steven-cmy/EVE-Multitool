@@ -69,7 +69,7 @@ async function discordCopy(style: string) {
 }
 
 onMounted(() => {
-  timer.value = setInterval(() => {
+  timer.value = window.setInterval(() => {
     now.value = Date.now();
   }, 1000);
 });

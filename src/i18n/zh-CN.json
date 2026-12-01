@@ -6,6 +6,13 @@
     "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。",
     "ssoLogin": "使用 EVE Online 登录"
   },
+  "nav": {
+    "label": "主导航",
+    "menu": "菜单",
+    "market": "市场与估价",
+    "production": "工业与资源",
+    "combat": "装配与战斗"
+  },
   "market": {
     "kicker": "市场",
     "title": "市场价格",
@@ -225,6 +232,10 @@
       "items": {
         "title": "物品浏览器",
         "desc": "分类、分组与完整物品档案，直接来自静态数据导出。"
+      },
+      "market": {
+        "title": "市场",
+        "desc": "星域与贸易中心订单、价格历史和市场分析。"
       },
       "epoch": {
         "title": "时间",

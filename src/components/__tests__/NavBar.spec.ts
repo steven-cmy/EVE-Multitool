@@ -1,0 +1,112 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import NavBar from '@/components/NavBar.vue';
+import i18n from '@/i18n';
+import appRouter from '@/router';
+import { groups, toolForRoute, tools } from '@/tools/registry';
+
+const page = { template: '<div />' };
+
+const render = async (path: string) => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: appRouter.getRoutes().map((route) => ({
+      path: route.path,
+      name: route.name,
+      component: page,
+    })),
+  });
+  await router.push(path);
+  const wrapper = mount(NavBar, {
+    attachTo: document.body,
+    global: { plugins: [router, i18n], stubs: { 'n-icon': true } },
+  });
+  return { wrapper, router };
+};
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('工具注册表', () => {
+  it('每个工具都有路由、分组和文案', () => {
+    const routes = appRouter.getRoutes().map((route) => route.name);
+    for (const tool of tools) {
+      expect(routes).toContain(tool.route);
+      for (const sub of tool.subRoutes ?? []) expect(routes).toContain(sub);
+      expect(groups.map((group) => group.id)).toContain(tool.group);
+      for (const key of [tool.title, tool.card.title, tool.card.desc]) {
+        expect([key, i18n.global.te(key, 'en-US')]).toEqual([key, true]);
+      }
+    }
+    const menus = groups.flatMap((group) => (group.menu ? [group.title] : []));
+    expect(menus.filter((key) => !i18n.global.te(key, 'en-US'))).toEqual([]);
+  });
+
+  it('子页面归到所属工具', () => {
+    expect(toolForRoute('types-showinfo')?.route).toBe('categories');
+    expect(toolForRoute('market-group')?.route).toBe('market');
+    expect(toolForRoute('home')).toBeUndefined();
+  });
+});
+
+describe('NavBar', () => {
+  it('列出全部工具的链接', async () => {
+    const { wrapper } = await render('/');
+    const hrefs = wrapper.findAll('a').map((link) => link.attributes('href'));
+    expect(hrefs).toHaveLength(tools.length + 1);
+  });
+
+  it('当前页所在分组高亮', async () => {
+    const { wrapper } = await render('/appraisal');
+    expect(wrapper.get('[data-group="market"]').classes()).toContain('is-active');
+    expect(wrapper.get('[data-group="combat"]').classes()).not.toContain('is-active');
+    expect(wrapper.get('a[href="/appraisal"]').classes()).toContain('is-active');
+  });
+
+  it('下拉一次只开一个，Esc 收起并把焦点还给分组按钮', async () => {
+    const { wrapper } = await render('/');
+    const market = wrapper.get('[data-group="market"]');
+    const combat = wrapper.get('[data-group="combat"]');
+    await market.trigger('click');
+    await combat.trigger('click');
+    expect(market.attributes('aria-expanded')).toBe('false');
+    expect(combat.attributes('aria-expanded')).toBe('true');
+    await wrapper.get('a[href="/fitting"]').trigger('keydown', { key: 'Escape' });
+    expect(combat.attributes('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(combat.element);
+  });
+
+  it('焦点移出分组时收起下拉', async () => {
+    const { wrapper } = await render('/');
+    const market = wrapper.get('[data-group="market"]');
+    await market.trigger('click');
+    await market.trigger('focusout', { relatedTarget: wrapper.get('a[href="/time"]').element });
+    expect(market.attributes('aria-expanded')).toBe('false');
+  });
+
+  it('点击外部和切换页面时收起', async () => {
+    const { wrapper, router } = await render('/');
+    const market = wrapper.get('[data-group="market"]');
+    await market.trigger('click');
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await flushPromises();
+    expect(market.attributes('aria-expanded')).toBe('false');
+    await market.trigger('click');
+    await router.push('/rdf');
+    await flushPromises();
+    expect(market.attributes('aria-expanded')).toBe('false');
+  });
+
+  it('菜单打开时展开当前分组，Esc 关闭整个菜单', async () => {
+    const { wrapper } = await render('/reprocess');
+    const toggle = wrapper.get('.nav-toggle');
+    await toggle.trigger('click');
+    expect(wrapper.get('[data-group="production"]').attributes('aria-expanded')).toBe('true');
+    await toggle.trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle.element);
+  });
+});
