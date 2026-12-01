@@ -179,5 +179,5 @@ fixtures/       reference data for fitting and industry
 
 1. Add the page in `src/views/`, with components in `src/components/<Tool>/` and logic in `src/tools/<tool>/`.
 2. Add `src/router/<tool>.ts` and spread it into the routes in `src/router/index.ts`.
-3. Add it to `nav` in `src/App.vue` and to `cards` in `src/views/HomeView.vue`.
+3. Register it in `tools` in `src/tools/registry.ts` with its group; the navigation bar and the home page are built from that list.
 4. Add the strings to every file in `src/i18n/`; unit tests check that all languages have the same keys.

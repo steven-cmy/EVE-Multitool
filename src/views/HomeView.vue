@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { COMPAT_DATE } from '@/api/esi/client';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import type { SdeSearchRow } from '@/api/sde';
+import { tools } from '@/tools/registry';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -12,19 +13,8 @@ const openType = (row: SdeSearchRow) => {
   void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
 };
 
-const cards = [
-  { name: 'categories', title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
-  { name: 'epoch', title: 'home.cards.epoch.title', desc: 'home.cards.epoch.desc' },
-  { name: 'harvest', title: 'home.cards.harvest.title', desc: 'home.cards.harvest.desc' },
-  { name: 'reprocess', title: 'home.cards.reprocess.title', desc: 'home.cards.reprocess.desc' },
-  { name: 'appraisal', title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },
-  { name: 'industry', title: 'home.cards.industry.title', desc: 'home.cards.industry.desc' },
-  { name: 'fitting', title: 'home.cards.fitting.title', desc: 'home.cards.fitting.desc' },
-  { name: 'rdf', title: 'home.cards.rdf.title', desc: 'home.cards.rdf.desc' },
-] as const;
-
 const stats = [
-  { value: '08', key: 'home.stats.tools' },
+  { value: String(tools.length).padStart(2, '0'), key: 'home.stats.tools' },
   { value: String(i18n.availableLocales.length).padStart(2, '0'), key: 'home.stats.locales' },
   { value: COMPAT_DATE, key: 'home.stats.esi' },
 ] as const;
@@ -53,17 +43,17 @@ const stats = [
 
   <section class="tool-grid">
     <RouterLink
-      v-for="(card, index) in cards"
-      :key="card.name"
-      :to="{ name: card.name }"
+      v-for="(tool, index) in tools"
+      :key="tool.route"
+      :to="{ name: tool.route }"
       class="panel tool-card"
     >
       <div class="tool-top">
         <span class="panel-kicker">{{ String(index + 1).padStart(2, '0') }}</span>
         <span class="tool-open">{{ i18n.t('home.open') }} →</span>
       </div>
-      <h2 class="tool-title">{{ i18n.t(card.title) }}</h2>
-      <p class="tool-desc">{{ i18n.t(card.desc) }}</p>
+      <h2 class="tool-title">{{ i18n.t(tool.card.title) }}</h2>
+      <p class="tool-desc">{{ i18n.t(tool.card.desc) }}</p>
     </RouterLink>
   </section>
 </template>

@@ -6,6 +6,13 @@
     "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。",
     "ssoLogin": "EVE Onlineでログイン"
   },
+  "nav": {
+    "label": "メインナビゲーション",
+    "menu": "メニュー",
+    "market": "取引",
+    "production": "生産",
+    "combat": "戦闘"
+  },
   "market": {
     "kicker": "マーケット",
     "title": "マーケット",
@@ -225,6 +232,10 @@
       "items": {
         "title": "アイテムブラウザ",
         "desc": "カテゴリー、グループ、アイテム詳細を静的データエクスポートから直接表示します。"
+      },
+      "market": {
+        "title": "マーケット",
+        "desc": "リージョンと交易拠点の注文、価格履歴、市場分析。"
       },
       "epoch": {
         "title": "時間",
