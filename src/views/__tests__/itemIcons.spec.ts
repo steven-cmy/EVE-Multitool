@@ -1,0 +1,46 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { describe, expect, it, vi } from 'vitest';
+import i18n from '@/i18n';
+import ReprocessView from '../ReprocessView.vue';
+import GasHarvest from '@/components/Harvest/GasHarvest.vue';
+
+vi.mock('@/api/sde', async (original) => ({
+  ...(await original<typeof import('@/api/sde')>()),
+  listGroupsByCategory: async () => [{ groupID: 462, published: true, name: { en: 'Veldspar' } }],
+  listTypeIdsByGroup: async () => [1230],
+  getType: async () => ({
+    typeID: 1230,
+    published: true,
+    volume: 0.1,
+    portionSize: 100,
+    name: { en: 'Veldspar' },
+  }),
+  getTypeMaterials: async () => undefined,
+  getMarketGroup: async () => undefined,
+}));
+vi.mock('@/api/market', async (original) => ({
+  ...(await original<typeof import('@/api/market')>()),
+  getMarketStatsBatch: async () => new Map(),
+}));
+
+const iconSrc = async (component: Parameters<typeof mount>[0], props = {}) => {
+  const wrapper = mount(component, {
+    props,
+    global: { plugins: [createPinia(), i18n], stubs: { MarketLocationPicker: true } },
+  });
+  await flushPromises();
+  return wrapper.find('.type-label-icon').attributes('src');
+};
+
+describe('物品图标', () => {
+  it('精炼表格的矿石名前有图标', async () => {
+    expect(await iconSrc(ReprocessView)).toContain('/types/1230/icon');
+  });
+
+  it('采集表格的物品名前有图标', async () => {
+    expect(await iconSrc(GasHarvest, { regionId: 10000002, priceBasis: 'sellBest' })).toContain(
+      '/types/1230/icon',
+    );
+  });
+});
