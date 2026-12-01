@@ -34,6 +34,18 @@ const repoUrl = 'https://github.com/steven-cmy/EVE-Multitool';
             <a :href="repoUrl" target="_blank" rel="noopener">github.com/steven-cmy/EVE-Multitool</a>
           </p>
         </section>
+        <section class="about-block">
+          <h3 class="kicker">{{ i18n.t('about.chartsTitle') }}</h3>
+          <p class="prose">{{ i18n.t('about.chartsBody') }}</p>
+          <!-- 图表库 NOTICE 要求的署名原文，不翻译 -->
+          <p class="prose">
+            TradingView Lightweight Charts™<br />
+            Copyright (с) 2025 TradingView, Inc.
+            <a href="https://www.tradingview.com/" target="_blank" rel="noopener">
+              https://www.tradingview.com/
+            </a>
+          </p>
+        </section>
       </div>
     </div>
   </section>
@@ -53,7 +65,7 @@ const repoUrl = 'https://github.com/steven-cmy/EVE-Multitool';
 
 .about-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s8);
   border-top: 1px solid var(--line-soft);
   padding-top: var(--s7);
