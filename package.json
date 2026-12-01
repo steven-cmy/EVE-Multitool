@@ -65,5 +65,9 @@
     "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.9"
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.9"
   }
 }
