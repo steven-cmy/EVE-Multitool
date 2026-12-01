@@ -42,3 +42,6 @@ export function createLimiter(concurrency: number): Limiter {
  * 官方限流：market-order 组 12000 令牌 / 15 分钟，每个成功请求消耗 2 个；并发 6 足够且安全。
  */
 export const marketLimiter = createLimiter(6);
+
+/** SDE 是静态文件服务，没有公开配额；限制并发避免一次打出几百个请求 */
+export const sdeLimiter = createLimiter(8);

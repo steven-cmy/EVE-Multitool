@@ -1,3 +1,4 @@
+import { sdeLimiter } from '../limit';
 import type { SdeTable, SdeTableMap } from './types';
 
 export const SDE_BASE = 'https://sde.evetech.net';
@@ -47,6 +48,26 @@ export interface SdeClient {
  *   一旦加了自定义头（包括 If-None-Match）浏览器就会 Failed to fetch。
  * - 整表下载只允许 SMALL_TABLES 里的表。
  */
+/** 429 / 503 时的退避间隔（Retry-After 没有对浏览器暴露，拿不到时按这里等） */
+const SDE_RETRY_DELAYS_MS = [2_000, 8_000];
+
+/** 限并发 + 退避重试；仍然只传 URL（见下面的硬性要求） */
+const sdeFetch = (url: string): Promise<Response> =>
+  sdeLimiter.run(async () => {
+    let response = await fetch(url);
+    for (const delay of SDE_RETRY_DELAYS_MS) {
+      if (response.status !== 429 && response.status !== 503) {
+        break;
+      }
+      const retryAfter = Number(response.headers?.get('retry-after'));
+      await new Promise((resolve) =>
+        setTimeout(resolve, retryAfter > 0 ? retryAfter * 1000 : delay),
+      );
+      response = await fetch(url);
+    }
+    return response;
+  });
+
 export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
   const tenant = opts.tenant ?? 'tranquility';
   const release = opts.release ?? 'latest';
@@ -57,7 +78,7 @@ export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
   const tableCache = new Map<string, Promise<unknown[]>>();
 
   const fetchJson = async (url: string) => {
-    const response = await fetch(url);
+    const response = await sdeFetch(url);
     if (response.status === 404) {
       return undefined;
     }
@@ -93,7 +114,7 @@ export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
 
     const url = `${base}/${table}.jsonl`;
     const promise = (async () => {
-      const response = await fetch(url);
+      const response = await sdeFetch(url);
       if (!response.ok) {
         throw new Error(`SDE request failed: ${url} -> HTTP ${response.status}`);
       }

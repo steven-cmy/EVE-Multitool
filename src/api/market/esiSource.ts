@@ -10,6 +10,18 @@ import type {
 
 let referenceCache: { expires: number; prices: Map<number, ReferencePrice> } | undefined;
 
+/** 同时发起的相同请求合并成一次（HTTP 缓存要等第一个响应回来才生效） */
+const pending = new Map<string, Promise<unknown>>();
+
+const shared = <T>(key: string, task: () => Promise<T>): Promise<T> => {
+  let running = pending.get(key) as Promise<T> | undefined;
+  if (!running) {
+    running = task().finally(() => pending.delete(key));
+    pending.set(key, running);
+  }
+  return running;
+};
+
 /**
  * 现在的实现：浏览器直接调 ESI。
  *
@@ -53,7 +65,7 @@ export const esiMarketSource: MarketDataSource = {
   },
 
   async getHistory(regionId: number, typeId: number): Promise<HistoryEntry[]> {
-    return fetchMarketHistory(regionId, typeId);
+    return shared(`history|${regionId}|${typeId}`, () => fetchMarketHistory(regionId, typeId));
   },
 
   async getReferencePrices(): Promise<Map<number, ReferencePrice>> {
@@ -61,7 +73,7 @@ export const esiMarketSource: MarketDataSource = {
     if (referenceCache && referenceCache.expires > Date.now()) {
       return referenceCache.prices;
     }
-    const { prices, expires } = await fetchReferencePrices();
+    const { prices, expires } = await shared('reference', fetchReferencePrices);
     referenceCache = { prices, expires };
     return prices;
   },

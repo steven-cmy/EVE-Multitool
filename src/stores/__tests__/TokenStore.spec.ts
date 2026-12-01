@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { createPinia, setActivePinia } from 'pinia';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
+import axios, { AxiosError } from 'axios';
 import { useTokenStore } from '../TokenStore';
 
 const CLIENT_ID = 'test-client-id';
@@ -128,5 +129,41 @@ describe('TokenStore.validateToken', () => {
     store.accessToken = await signToken({ issuer: 'https://login.eveonline.com' });
 
     expect(await store.validateToken()).toBeDefined();
+  });
+});
+
+describe('TokenStore 刷新失败', () => {
+  const failWith = (status: number) =>
+    vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('failed', 'ERR', undefined, null, {
+        status,
+        headers: { 'retry-after': '30' },
+      } as never),
+    );
+
+  const expiringStore = async () => {
+    localStorage.setItem('sso-refresh-token', 'refresh');
+    const store = useTokenStore();
+    store.refreshToken = 'refresh';
+    store.accessToken = await signToken({ expiresInSeconds: 1 });
+    return store;
+  };
+
+  it('429 保留 token，Retry-After 到期前不再请求', async () => {
+    const post = failWith(429);
+    const store = await expiringStore();
+    await store.getValidAccessToken();
+    await store.getValidAccessToken();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(store.refreshToken).toBe('refresh');
+    post.mockRestore();
+  });
+
+  it('400（refresh token 失效）清掉 token', async () => {
+    const post = failWith(400);
+    const store = await expiringStore();
+    await store.getValidAccessToken();
+    expect(store.refreshToken).toBe('');
+    post.mockRestore();
   });
 });
