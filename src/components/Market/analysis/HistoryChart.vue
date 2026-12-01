@@ -15,24 +15,29 @@
     </div>
     <div class="history-stage">
       <div ref="container" class="history-canvas" :style="{ '--panes': subPanes }"></div>
-      <div class="history-releases" aria-hidden="false">
-        <button
+      <div class="history-releases">
+        <div
           v-for="item in releaseLines"
-          :key="releaseKey(item.release)"
-          type="button"
+          :key="item.key"
           class="history-release"
-          :class="{
-            'is-active': activeRelease === releaseKey(item.release),
-            'is-patch': item.release.kind === 'patch',
-          }"
+          :class="[`is-${item.top.kind}`, { 'is-active': activeRelease === item.key, 'is-right': item.x > plotWidth / 2 }]"
           :style="{ left: `${item.x}px` }"
-          :title="releaseLabel(item.release)"
-          @click="activeRelease = activeRelease === releaseKey(item.release) ? undefined : releaseKey(item.release)"
-          @mouseenter="activeRelease = releaseKey(item.release)"
+          role="button"
+          tabindex="0"
+          :title="item.items.map(releaseLabel).join('\n')"
+          @click="activeRelease = activeRelease === item.key ? undefined : item.key"
+          @keydown.enter="activeRelease = activeRelease === item.key ? undefined : item.key"
+          @mouseenter="activeRelease = item.key"
           @mouseleave="activeRelease = undefined"
         >
-          <span class="history-release-tag">{{ releaseLabel(item.release) }}</span>
-        </button>
+          <ul class="history-release-tag">
+            <li v-for="entry in item.items" :key="releaseKey(entry)">
+              <i :class="`is-${entry.kind}`" aria-hidden="true"></i>
+              <a v-if="entry.url" :href="entry.url" target="_blank" rel="noopener">{{ releaseLabel(entry) }}</a>
+              <span v-else>{{ releaseLabel(entry) }}</span>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -58,7 +63,7 @@ import {
 } from 'lightweight-charts';
 import type { Analysis, AnalysisRow, LineKey } from '@/tools/market/analysis';
 import type { ChartSettings } from '@/tools/market/chartSettings';
-import { releasesInRange, type GameRelease } from '@/tools/market/releases';
+import { releasesInRange, type GameRelease, type ReleaseKind } from '@/tools/market/releases';
 import { cssVar, LINE_COLORS, useMarketFormat } from './format';
 
 const props = defineProps<{ analysis: Analysis; settings: ChartSettings }>();
@@ -73,25 +78,67 @@ const activeRelease = ref<string>();
 /** 资料片竖线在图内的横坐标（像素），随缩放/平移更新 */
 const releaseKey = (release: GameRelease) => `${release.kind}|${release.date}|${release.name}`;
 const releaseLabel = (release: GameRelease) =>
-  `${release.kind === 'patch' ? `${i18n.t('market.chart.patch')} ` : ''}${release.name} · ${release.date}`;
+  `${i18n.t(`market.chart.kind.${release.kind}`)} · ${release.name} · ${release.date}`;
+/** 同一天靠得太近的节点合并成一条竖线（像素） */
+const CLUSTER_GAP = 8;
+/** 合并后竖线的样式取最重要的那类 */
+const KIND_ORDER: ReleaseKind[] = ['expansion', 'patch', 'balance', 'event', 'offer'];
 const releaseX = ref<Map<string, number>>(new Map());
-const releaseLines = computed(() =>
-  props.settings.releases.enabled
-    ? releasesInRange(props.analysis.rows.map((row) => row.date))
-        .map((item) => ({ ...item, x: releaseX.value.get(item.release.date) }))
-        .filter((item): item is typeof item & { x: number } => item.x !== undefined)
-    : [],
-);
+const plotWidth = ref(0);
+
+const enabledKinds = (): ReleaseKind[] => {
+  const { enabled, events, balance, offers } = props.settings.releases;
+  if (!enabled) {
+    return [];
+  }
+  return [
+    'expansion',
+    'patch',
+    ...(events ? (['event'] as const) : []),
+    ...(balance ? (['balance'] as const) : []),
+    ...(offers ? (['offer'] as const) : []),
+  ];
+};
+
+const visibleReleases = () =>
+  releasesInRange(
+    props.analysis.rows.map((row) => row.date),
+    undefined,
+    enabledKinds(),
+  );
+
+const releaseLines = computed(() => {
+  const placed = visibleReleases()
+    .map(({ release }) => ({ release, x: releaseX.value.get(releaseKey(release)) }))
+    .filter((item): item is { release: GameRelease; x: number } => item.x !== undefined)
+    .sort((a, b) => a.x - b.x);
+  const groups: { x: number; items: GameRelease[] }[] = [];
+  for (const { release, x } of placed) {
+    const last = groups[groups.length - 1];
+    if (last && x - last.x < CLUSTER_GAP) {
+      last.items.push(release);
+    } else {
+      groups.push({ x, items: [release] });
+    }
+  }
+  return groups.map((group) => {
+    const items = [...group.items].sort(
+      (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.date.localeCompare(b.date),
+    );
+    return { key: items.map(releaseKey).join('+'), x: group.x, items, top: items[0]! };
+  });
+});
 
 const updateReleaseX = () => {
   const api = chart.value;
   const next = new Map<string, number>();
   if (api) {
     const width = api.timeScale().width();
-    for (const { release, index } of releasesInRange(props.analysis.rows.map((row) => row.date))) {
+    plotWidth.value = width;
+    for (const { release, index } of visibleReleases()) {
       const x = api.timeScale().logicalToCoordinate(index as Logical);
       if (x !== null && x >= 0 && x <= width) {
-        next.set(release.date, x);
+        next.set(releaseKey(release), x);
       }
     }
   }
@@ -460,16 +507,30 @@ defineExpose({
 }
 
 .history-release {
+  --rel-color: var(--accent);
   position: absolute;
   top: 0;
   bottom: 0;
   width: 11px;
   margin-left: -5px;
-  padding: 0;
-  border: 0;
-  background: none;
   cursor: help;
   pointer-events: auto;
+}
+
+.history-release.is-patch {
+  --rel-color: var(--muted);
+}
+
+.history-release.is-balance {
+  --rel-color: #c58bd8;
+}
+
+.history-release.is-event {
+  --rel-color: #e0b04a;
+}
+
+.history-release.is-offer {
+  --rel-color: #6bb0e0;
 }
 
 .history-release::before {
@@ -478,36 +539,90 @@ defineExpose({
   left: 5px;
   top: 0;
   bottom: 0;
-  border-left: 1px dashed var(--accent);
+  border-left: 1px dashed var(--rel-color);
   opacity: 0.55;
 }
 
-.history-release.is-patch::before {
+.history-release.is-patch::before,
+.history-release.is-offer::before {
   border-left-style: dotted;
-  border-left-color: var(--muted);
 }
 
 .history-release.is-active::before {
   opacity: 1;
 }
 
+/* 顶端一个小菱形当节点图标 */
+.history-release::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--rel-color);
+  transform: rotate(45deg);
+}
+
 .history-release-tag {
   display: none;
   position: absolute;
-  top: 2px;
+  top: 10px;
   left: 50%;
-  transform: translateX(-50%);
-  padding: 1px 6px;
+  z-index: 2;
+  margin: 0;
+  padding: 3px 8px;
   border: 1px solid var(--accent-dim);
   background: var(--panel);
   color: var(--text);
   font-size: var(--t-xs);
-  white-space: nowrap;
+  list-style: none;
+  width: max-content;
+  max-width: min(320px, 78vw);
+  white-space: normal;
+  transform: none;
+}
+
+.history-release.is-right .history-release-tag {
+  left: auto;
+  right: -5px;
+}
+
+.history-release:not(.is-right) .history-release-tag {
+  left: -5px;
 }
 
 .history-release.is-active .history-release-tag {
   display: block;
-  z-index: 2;
+}
+
+.history-release-tag a {
+  color: inherit;
+}
+
+.history-release-tag i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  background: #e0b04a;
+  transform: rotate(45deg);
+}
+
+.history-release-tag i.is-expansion {
+  background: var(--accent);
+}
+
+.history-release-tag i.is-patch {
+  background: var(--muted);
+}
+
+.history-release-tag i.is-balance {
+  background: #c58bd8;
+}
+
+.history-release-tag i.is-offer {
+  background: #6bb0e0;
 }
 
 .history-canvas {

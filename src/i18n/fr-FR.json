@@ -86,8 +86,14 @@
       "logScale": "Échelle log",
       "markers": "Pics de volume",
       "releases": "Extensions et correctifs",
-      "releasesHint": "Marque les extensions (tirets) et les correctifs (pointillés) ; la date d'un correctif est celle du billet officiel, pas forcément du déploiement",
-      "patch": "Correctif",
+      "releasesHint": "Extensions (tirets) et correctifs (pointillés) ; ajoutez ci-dessous les évènements, changements d'équilibrage et offres des actualités officielles. La liste est statique et intégrée, les entrées anciennes peuvent manquer (évènements depuis 2026-05, offres depuis 2026-09) ; la date d'un correctif est celle du billet",
+      "kind": {
+        "expansion": "Extension",
+        "patch": "Correctif",
+        "event": "Évènement",
+        "balance": "Changement d'équilibrage",
+        "offer": "Offre"
+      },
       "markerMultiplier": "Multiple de la moyenne",
       "line": {
         "bollingerUpper": "Bande haute",

@@ -189,6 +189,10 @@
           <n-switch v-model:value="s.releases.enabled" size="small" />
         </label>
         <p class="knobs-hint">{{ i18n.t('market.chart.releasesHint') }}</p>
+        <label v-for="item in NEWS_KINDS" :key="item.key" class="knobs-row">
+          <span>{{ i18n.t(`market.chart.kind.${item.kind}`) }}</span>
+          <n-switch v-model:value="s.releases[item.key]" :disabled="!s.releases.enabled" size="small" />
+        </label>
       </section>
 
       <LiquidityKnobs />
@@ -347,6 +351,12 @@ const emit = defineEmits<{ 'export-csv': []; 'export-png': [] }>();
 const i18n = useI18n();
 const store = useChartSettingsStore();
 const s = computed(() => store.settings);
+
+const NEWS_KINDS = [
+  { key: 'events', kind: 'event' },
+  { key: 'balance', kind: 'balance' },
+  { key: 'offers', kind: 'offer' },
+] as const;
 
 const options = (group: 'style' | 'basis' | 'metric' | 'mode', values: readonly string[]) =>
   values.map((value) => ({ value, label: i18n.t(`market.chart.${group}.${value}`) }));

@@ -86,8 +86,14 @@
       "logScale": "Log scale",
       "markers": "Volume spikes",
       "releases": "Expansion and patch releases",
-      "releasesHint": "Mark expansions (dashed) and patches (dotted) on the chart; patch dates are the official patch notes post dates, not necessarily the deploy day",
-      "patch": "Patch",
+      "releasesHint": "Expansions (dashed) and patches (dotted); you can add official news events, balance changes and offers below. News is a built-in static list and older entries may be missing (events from 2026-05, offers from 2026-09); patch dates are official post dates, not necessarily the deploy day",
+      "kind": {
+        "expansion": "Expansion",
+        "patch": "Patch",
+        "event": "Event",
+        "balance": "Balance change",
+        "offer": "Offer"
+      },
       "markerMultiplier": "Times the average",
       "line": {
         "bollingerUpper": "Upper band",
