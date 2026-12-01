@@ -1,0 +1,127 @@
+/**
+ * 放出无人机 / 舰载机的限制分配（纯函数，Worker 和界面共用）。
+ *
+ * 数量单位统一是“架”：无人机受带宽和可控数量限制；舰载机按中队占发射管，
+ * 一个发射管最多放一个中队（`squadronSize` 架），轻型 / 支援 / 重型各有发射管上限。
+ * 多种类型按装配里的顺序分配。
+ */
+
+export type FighterClass = 'light' | 'support' | 'heavy';
+
+export interface LaunchLimits {
+  /** 舰船无人机带宽 */
+  bandwidth: number;
+  /** 角色可同时控制的无人机数量（Drones 技能） */
+  maxDrones: number;
+  /** 舰载机发射管数量 */
+  tubes: number;
+  /** typeID → 每架无人机占用带宽 */
+  droneBandwidth: Record<number, number>;
+  /** typeID → 一个中队的最大架数 */
+  squadronSize: Record<number, number>;
+  /** 舰船对每类舰载机开放的发射管数量 */
+  classTubes: Record<FighterClass, number>;
+  /** typeID → 舰载机类别 */
+  fighterClass: Record<number, FighterClass>;
+}
+
+export interface Stack {
+  typeID: number;
+  quantity: number;
+}
+
+export interface Allocation {
+  /** typeID → 实际放出的架数 */
+  counts: Record<number, number>;
+  /** typeID → 其它类型保持不变时，这一类型最多能放出的架数 */
+  max: Record<number, number>;
+}
+
+const wanted = (requested: Record<number, number>, typeID: number): number =>
+  Math.max(0, Math.round(requested[typeID] ?? 0));
+
+/** `limits` 未知（引擎还没算完）时只按库存限制 */
+const unlimited = (stacks: Stack[], requested: Record<number, number>): Allocation => ({
+  counts: Object.fromEntries(
+    stacks.map((s) => [s.typeID, Math.min(s.quantity, wanted(requested, s.typeID))]),
+  ),
+  max: Object.fromEntries(stacks.map((s) => [s.typeID, s.quantity])),
+});
+
+export function allocateDrones(
+  stacks: Stack[],
+  requested: Record<number, number>,
+  limits: LaunchLimits | undefined,
+): Allocation {
+  if (!limits) {
+    return unlimited(stacks, requested);
+  }
+  const perDrone = (typeID: number): number => limits.droneBandwidth[typeID] ?? 0;
+  const fit = (stack: Stack, slots: number, bandwidth: number): number => {
+    const each = perDrone(stack.typeID);
+    const byBandwidth = each > 0 ? Math.floor(bandwidth / each + 1e-9) : stack.quantity;
+    return Math.max(0, Math.min(stack.quantity, slots, byBandwidth));
+  };
+
+  const counts: Record<number, number> = {};
+  let slots = limits.maxDrones;
+  let bandwidth = limits.bandwidth;
+  for (const stack of stacks) {
+    const count = Math.min(wanted(requested, stack.typeID), fit(stack, slots, bandwidth));
+    counts[stack.typeID] = count;
+    slots -= count;
+    bandwidth -= count * perDrone(stack.typeID);
+  }
+
+  const max: Record<number, number> = {};
+  for (const stack of stacks) {
+    const own = counts[stack.typeID]!;
+    max[stack.typeID] = fit(stack, slots + own, bandwidth + own * perDrone(stack.typeID));
+  }
+  return { counts, max };
+}
+
+export function allocateFighters(
+  stacks: Stack[],
+  requested: Record<number, number>,
+  limits: LaunchLimits | undefined,
+): Allocation {
+  if (!limits) {
+    return unlimited(stacks, requested);
+  }
+  const size = (typeID: number): number => Math.max(1, limits.squadronSize[typeID] ?? 1);
+
+  const counts: Record<number, number> = {};
+  let tubes = limits.tubes;
+  const classTubes = { ...limits.classTubes };
+  const free = (typeID: number): number => {
+    const group = limits.fighterClass[typeID];
+    return group ? Math.min(tubes, classTubes[group]) : tubes;
+  };
+  const occupy = (typeID: number, used: number) => {
+    tubes -= used;
+    const group = limits.fighterClass[typeID];
+    if (group) {
+      classTubes[group] -= used;
+    }
+  };
+  for (const stack of stacks) {
+    const each = size(stack.typeID);
+    const count = Math.max(
+      0,
+      Math.min(stack.quantity, wanted(requested, stack.typeID), free(stack.typeID) * each),
+    );
+    counts[stack.typeID] = count;
+    occupy(stack.typeID, Math.ceil(count / each));
+  }
+
+  const max: Record<number, number> = {};
+  for (const stack of stacks) {
+    const each = size(stack.typeID);
+    const own = Math.ceil(counts[stack.typeID]! / each);
+    occupy(stack.typeID, -own);
+    max[stack.typeID] = Math.max(0, Math.min(stack.quantity, free(stack.typeID) * each));
+    occupy(stack.typeID, own);
+  }
+  return { counts, max };
+}

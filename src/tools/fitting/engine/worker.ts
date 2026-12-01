@@ -10,16 +10,8 @@ import {
   save_esf_link,
   save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
-import {
-  applyActiveDrones,
-  applyActiveFighters,
-  applyBoosterSideEffects,
-  calculateFit,
-  initEngine,
-  readStats,
-  resetDroneStates,
-} from './esf';
-import { stripOffline } from '../model';
+import { initEngine } from './esf';
+import { computeFit, type ComputeResult } from './compute';
 
 /** 主线程 → Worker */
 export type EngineRequest =
@@ -55,7 +47,7 @@ export type EngineRequest =
 export type EngineResponse =
   | { type: 'progress'; stage: 'engine' | 'data' | 'init'; loaded: number; total: number }
   | { type: 'ready' }
-  | { type: 'result'; id: number; stats: ReturnType<typeof readStats>; violations: unknown[] }
+  | ({ type: 'result'; id: number } & ComputeResult)
   | { type: 'imported'; id: number; fit: EsfFit }
   | { type: 'exported-link'; id: number; link: string }
   | { type: 'exported'; id: number; text: string }
@@ -178,30 +170,14 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         fit = post_load({ ...data.fit, character: { skills }, environment });
       }
 
-      fit = restoreStates(fit, data.fit);
-      fit = resetDroneStates(fit);
-
-      const drones = (data.drones ?? []).filter((drone) => drone.count > 0);
-      if (drones.length > 0) {
-        fit = applyActiveDrones(fit, drones.map((drone) => ({ ...drone })));
-      }
-
-      const fighters = (data.fighters ?? []).filter((fighter) => fighter.count > 0);
-      if (fighters.length > 0) {
-        fit = applyActiveFighters(fit, fighters.map((fighter) => ({ ...fighter })));
-      }
-
-      if ((data.boosterEffects ?? []).length > 0) {
-        fit = applyBoosterSideEffects(fit, data.boosterEffects ?? []);
-      }
-
-      const calculation = calculateFit(stripOffline(fit), { validate: data.validate ?? true });
-      self.postMessage({
-        type: 'result',
-        id: data.id,
-        stats: readStats(calculation, environment.damage_profile),
-        violations: calculation.violations ?? [],
-      } satisfies EngineResponse);
+      const result = computeFit(restoreStates(fit, data.fit), {
+        drones: data.drones,
+        fighters: data.fighters,
+        boosterEffects: data.boosterEffects,
+        damageProfile: environment.damage_profile,
+        validate: data.validate,
+      });
+      self.postMessage({ type: 'result', id: data.id, ...result } satisfies EngineResponse);
     } catch (error) {
       self.postMessage({
         type: 'error',

@@ -306,6 +306,43 @@ export function removeFighter(fit: Fit, typeID: number): Fit {
   );
 }
 
+/**
+ * 导入 / 载入的装配整理成界面使用的形式：发射管里的舰载机并回舰载机仓
+ * （放出数量单独返回），同类型的无人机 / 舰载机合并成一条。
+ */
+export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, number> } {
+  const launched: Record<number, number> = {};
+  const stacks = new Map<string, FitItem>();
+  const items: FitItem[] = [];
+  let changed = false;
+  for (const item of fit.items) {
+    const tube = item.slot.type === 'fighter_tube';
+    if (!tube && item.slot.type !== 'fighter_bay' && item.slot.type !== 'drone_bay') {
+      items.push(item);
+      continue;
+    }
+    const quantity = item.quantity ?? 1;
+    const type = item.slot.type === 'drone_bay' ? 'drone_bay' : 'fighter_bay';
+    if (tube) {
+      launched[item.type_id] = (launched[item.type_id] ?? 0) + quantity;
+      changed = true;
+    }
+    const key = `${type}:${item.type_id}`;
+    const stack = stacks.get(key);
+    if (stack) {
+      stack.quantity = (stack.quantity ?? 1) + quantity;
+      changed = true;
+      continue;
+    }
+    const next: FitItem = tube
+      ? { ...item, slot: { type: 'fighter_bay' }, quantity, state: 'offline' }
+      : { ...item };
+    stacks.set(key, next);
+    items.push(next);
+  }
+  return { fit: changed ? { ...fit, items } : fit, launched };
+}
+
 /** 脑插槽（引擎 index 1–10），每槽只有一个 */
 export function implantItems(fit: Fit): FitItem[] {
   return fit.items
