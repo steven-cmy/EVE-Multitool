@@ -86,8 +86,14 @@
       "logScale": "Escala logarítmica",
       "markers": "Picos de volumen",
       "releases": "Expansiones y parches",
-      "releasesHint": "Marca expansiones (discontinua) y parches (punteada); las fechas de parche son las de las notas oficiales, no necesariamente las del despliegue",
-      "patch": "Parche",
+      "releasesHint": "Expansiones (discontinua) y parches (punteada); abajo puedes añadir eventos, cambios de equilibrio y ofertas de las noticias oficiales. Las noticias son una lista estática integrada y pueden faltar entradas antiguas (eventos desde 2026-05, ofertas desde 2026-09); las fechas de parche son las de la publicación",
+      "kind": {
+        "expansion": "Expansión",
+        "patch": "Parche",
+        "event": "Evento",
+        "balance": "Cambio de equilibrio",
+        "offer": "Oferta"
+      },
       "markerMultiplier": "Veces la media",
       "line": {
         "bollingerUpper": "Banda superior",

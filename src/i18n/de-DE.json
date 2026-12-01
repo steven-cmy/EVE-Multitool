@@ -86,8 +86,14 @@
       "logScale": "Log-Skala",
       "markers": "Volumenspitzen",
       "releases": "Erweiterungen und Patches",
-      "releasesHint": "Markiert Erweiterungen (gestrichelt) und Patches (gepunktet); Patch-Daten sind die Veröffentlichungstage der offiziellen Patchnotes, nicht unbedingt der Einspieltag",
-      "patch": "Patch",
+      "releasesHint": "Erweiterungen (gestrichelt) und Patches (gepunktet); unten lassen sich offizielle Ereignisse, Balance-Änderungen und Angebote hinzufügen. Die Nachrichten sind eine eingebaute statische Liste, ältere Einträge können fehlen (Ereignisse ab 2026-05, Angebote ab 2026-09); Patch-Daten sind Veröffentlichungstage der Beiträge",
+      "kind": {
+        "expansion": "Erweiterung",
+        "patch": "Patch",
+        "event": "Ereignis",
+        "balance": "Balance-Änderung",
+        "offer": "Angebot"
+      },
       "markerMultiplier": "Vielfaches des Schnitts",
       "line": {
         "bollingerUpper": "Oberes Band",
