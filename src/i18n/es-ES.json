@@ -28,6 +28,12 @@
     "noHistory": "No hay historial de precios para este objeto.",
     "scopeHub": "Estadísticas de órdenes: estación seleccionada. Historial: toda la región.",
     "scopeRegion": "Estadísticas e historial: toda la región.",
+    "priceMethod": {
+      "label": "Método de precio",
+      "best": "Mejor precio",
+      "fivePercent": "Precio 5 %",
+      "note": "Mejor precio: venta más baja y compra más alta. Precio 5 %: media ponderada por volumen del mejor 5 % del volumen de órdenes."
+    },
     "basis": {
       "buyPercentile": "Compra 5 %",
       "buyBest": "Mejor compra",

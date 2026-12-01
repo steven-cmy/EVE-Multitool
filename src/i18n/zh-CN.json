@@ -28,6 +28,12 @@
     "noHistory": "该物品没有历史价格。",
     "scopeHub": "订单统计：所选空间站；历史走势：整个星域。",
     "scopeRegion": "订单统计与历史走势：整个星域。",
+    "priceMethod": {
+      "label": "取价方式",
+      "best": "最优单价",
+      "fivePercent": "5% 价",
+      "note": "最优单价：卖单取最低价，买单取最高价。5% 价：从最优价起取挂单数量的前 5%，计算加权平均价。"
+    },
     "basis": {
       "buyPercentile": "买单 5%",
       "buyBest": "买单最优",

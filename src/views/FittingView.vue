@@ -236,6 +236,8 @@
                 <b>{{ i18n.t('fitting.window.appraisal') }}</b>
                 <span class="num">{{ formatIsk(priceTotal) }} ISK</span>
               </div>
+              <PriceMethodPicker />
+              <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
               <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
                 <span class="fw-price-name">{{ typeName(row.typeID) }}</span>
@@ -432,7 +434,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
 import type { FitViolation } from '@/tools/fitting/engine/compute';
@@ -511,7 +513,14 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import { useRoute, useRouter } from 'vue-router';
-import { getMarketStatsBatch, getReferencePrices } from '@/api/market';
+import {
+  getMarketStatsBatch,
+  getReferencePrices,
+  type MarketStats,
+  type ReferencePrice,
+} from '@/api/market';
+import PriceMethodPicker from '@/components/Market/PriceMethodPicker.vue';
+import { sidePrice } from '@/tools/market/priceMethod';
 import { formatAttributeValue } from '@/api/sde/format';
 import { getDogmaUnits } from '@/api/sde/queries';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
@@ -792,8 +801,25 @@ const browserResources = computed(() => {
   };
 });
 
-const priceRows = ref<{ typeID: number; name: string; quantity: number; unit: number; total: number }[]>([]);
-const priceTotal = ref(0);
+/** 最近一次取到的原始价格；切换取价方式时只重算，不再请求 */
+const priceData = shallowRef<{
+  items: { typeID: number; quantity: number }[];
+  stats: Map<number, MarketStats>;
+  references: Map<number, ReferencePrice>;
+}>();
+const priceRows = computed(() => {
+  const data = priceData.value;
+  if (!data) {
+    return [];
+  }
+  return data.items.map((item) => {
+    const market = sidePrice(data.stats.get(item.typeID)?.sell, marketStore.priceMethod);
+    // 市场上没有卖单时退回 CCP 参考价
+    const unit = market > 0 ? market : (data.references.get(item.typeID)?.averagePrice ?? 0);
+    return { ...item, name: typeName(item.typeID), unit, total: unit * item.quantity };
+  });
+});
+const priceTotal = computed(() => priceRows.value.reduce((sum, row) => sum + row.total, 0));
 const priceLoading = ref(false);
 let priceCacheKey = '';
 const PRICE_DELAY_MS = 400;
@@ -824,8 +850,7 @@ const loadPrice = async () => {
   const key = priceKey.value;
   if (priceItems.value.length === 0) {
     priceToken++;
-    priceRows.value = [];
-    priceTotal.value = 0;
+    priceData.value = undefined;
     priceCacheKey = '';
     priceLoading.value = false;
     return;
@@ -839,28 +864,14 @@ const loadPrice = async () => {
   try {
     const ids = items.map((item) => item.typeID);
     const [stats, references] = await Promise.all([
-      getMarketStatsBatch(marketStore.location, ids).catch(() => new Map()),
-      getReferencePrices().catch(() => new Map()),
+      getMarketStatsBatch(marketStore.location, ids).catch(() => new Map<number, MarketStats>()),
+      getReferencePrices().catch(() => new Map<number, ReferencePrice>()),
     ]);
     // 请求期间装配又变了，旧结果丢掉
     if (token !== priceToken) {
       return;
     }
-    priceRows.value = items.map((item) => {
-      const market = stats.get(item.typeID);
-      const reference = references.get(item.typeID);
-      const unit =
-        market?.sell?.best && market.sell.best > 0
-          ? market.sell.best
-          : (reference?.averagePrice ?? 0);
-      return {
-        ...item,
-        name: typeName(item.typeID),
-        unit,
-        total: unit * item.quantity,
-      };
-    });
-    priceTotal.value = priceRows.value.reduce((sum, row) => sum + row.total, 0);
+    priceData.value = { items, stats, references };
     // 两个来源都没拿到价格时不缓存，下次打开估价时重试
     priceCacheKey = stats.size > 0 || references.size > 0 ? key : '';
   } finally {
@@ -3513,6 +3524,11 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.fw-price-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
 }
 
 .fw-price-loading {

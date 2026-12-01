@@ -21,6 +21,7 @@ const ZERO_SIDE = {
   weightedAverage: 0,
   median: 0,
   percentile: 0,
+  fivePercent: 0,
   volume: 0,
   orderCount: 0,
 };

@@ -28,6 +28,12 @@
     "noHistory": "Kein Preisverlauf für diesen Gegenstand.",
     "scopeHub": "Auftragsstatistik: ausgewählte Station. Verlauf: gesamte Region.",
     "scopeRegion": "Auftragsstatistik und Verlauf: gesamte Region.",
+    "priceMethod": {
+      "label": "Preisermittlung",
+      "best": "Bester Preis",
+      "fivePercent": "5-%-Preis",
+      "note": "Bester Preis: niedrigster Verkauf, höchster Kauf. 5-%-Preis: volumengewichteter Durchschnitt der besten 5 % des Ordervolumens."
+    },
     "basis": {
       "buyPercentile": "Kauf 5 %",
       "buyBest": "Bester Kauf",
