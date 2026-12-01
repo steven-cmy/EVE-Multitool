@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   getCategory,
+  getRepresentativeTypes,
   listCategories,
   listGroupsByCategory,
   pickLocale,
+  type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
   type SdeSearchRow,
@@ -33,6 +35,7 @@ const notFound = ref(false);
 const category = ref<SdeCategory>();
 const categories = ref<SdeCategory[]>([]);
 const groups = ref<SdeGroup[]>([]);
+const representatives = ref<RepresentativeTypes>();
 const showUnpublished = ref(route.query.unpublished === '1');
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
@@ -85,6 +88,11 @@ const load = async () => {
 
 watch(() => props.categoryid, load, { immediate: true });
 
+// 图标是锦上添花：索引加载失败时保持通用图标，不影响列表
+getRepresentativeTypes()
+  .then((value) => (representatives.value = value))
+  .catch(() => undefined);
+
 // 开关状态放进 query，链接可以分享
 watch(showUnpublished, (value) => {
   const query = { ...route.query };
@@ -136,6 +144,9 @@ watch(showUnpublished, (value) => {
           categoryid
             ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
             : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) || String(id)
+        "
+        :icon-type-id="
+          categoryid ? representatives?.byGroup.get(id) : representatives?.byCategory.get(id)
         "
         :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
       />

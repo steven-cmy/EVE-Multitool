@@ -1,7 +1,16 @@
 <template>
   <RouterLink :to="to" class="market-group-row">
     <span class="market-group-icon" aria-hidden="true">
-      <n-icon size="20"><Package /></n-icon>
+      <img
+        v-if="iconUrl && !failed"
+        :src="iconUrl"
+        alt=""
+        width="32"
+        height="32"
+        loading="lazy"
+        @error="failed = true"
+      />
+      <n-icon v-else size="20"><Package /></n-icon>
     </span>
     <span class="market-group-text">
       <span class="market-group-name">{{ name }}</span>
@@ -12,15 +21,28 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue';
 import { Package } from '@vicons/tabler';
 import type { RouteLocationRaw } from 'vue-router';
+import { getImageUrl } from '@/api/eis';
 
-defineProps<{
+const props = defineProps<{
   to: RouteLocationRaw;
   name: string;
   description?: string;
   count?: number;
+  /** 用这个物品的图标代表分组；没有或加载失败时显示通用图标 */
+  iconTypeId?: number;
 }>();
+
+const failed = ref(false);
+watch(() => props.iconTypeId, () => (failed.value = false));
+
+const iconUrl = computed(() =>
+  props.iconTypeId
+    ? getImageUrl({ id: props.iconTypeId, category: 'types', variation: 'icon', size: 32 })
+    : undefined,
+);
 </script>
 
 <style scoped>
@@ -49,6 +71,13 @@ defineProps<{
   border: 1px solid var(--line-soft);
   background: var(--panel-sub);
   color: var(--accent);
+  overflow: hidden;
+}
+
+.market-group-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .market-group-text {
