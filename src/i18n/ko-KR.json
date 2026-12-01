@@ -11,7 +11,8 @@
     "menu": "메뉴",
     "market": "거래",
     "production": "생산",
-    "combat": "전투"
+    "combat": "전투",
+    "reference": "데이터베이스 및 시간"
   },
   "market": {
     "kicker": "거래소",
@@ -220,9 +221,8 @@
   "home": {
     "title": "홈",
     "kicker": "NEW EDEN 유틸리티 터미널",
-    "headline": "아이템, 시간, 산업을 하나의 터미널에서.",
-    "subtitle": "아이템 데이터베이스, EVE 시간 도구, 가스 시세, Rampancy 전리품 계산. 공식 정적 데이터를 사용하며 로컬에 캐시합니다.",
-    "open": "열기",
+    "headline": "뉴 에덴 도구 모음",
+    "recent": "최근 사용",
     "stats": {
       "tools": "도구",
       "locales": "언어",

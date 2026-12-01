@@ -11,7 +11,8 @@
     "menu": "Menu",
     "market": "Trade",
     "production": "Production",
-    "combat": "Combat"
+    "combat": "Combat",
+    "reference": "Database & time"
   },
   "market": {
     "kicker": "Market",
@@ -220,9 +221,8 @@
   "home": {
     "title": "Home",
     "kicker": "NEW EDEN UTILITY TERMINAL",
-    "headline": "One terminal for items, time and industry.",
-    "subtitle": "Item database, EVE time tools, gas harvesting prices and Rampancy loot maths — served from the official static data export and cached locally.",
-    "open": "Open",
+    "headline": "Tools for New Eden",
+    "recent": "Recently used",
     "stats": {
       "tools": "Tools",
       "locales": "Locales",
