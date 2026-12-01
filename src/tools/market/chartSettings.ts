@@ -28,6 +28,18 @@ export type TradeMode = (typeof TRADE_MODES)[number];
 export const TRADE_SIDES = ['buy', 'sell'] as const;
 export type TradeSide = (typeof TRADE_SIDES)[number];
 
+export const LIQUIDITY_PARTS = ['turnover', 'orders', 'activity', 'spread'] as const;
+export type LiquidityPart = (typeof LIQUIDITY_PARTS)[number];
+/** 各项的相对权重，计算时按总和归一化，不要求加起来等于 100 */
+export type LiquidityWeights = Record<LiquidityPart, number>;
+
+export const DEFAULT_LIQUIDITY_WEIGHTS: Readonly<LiquidityWeights> = {
+  turnover: 40,
+  orders: 20,
+  activity: 20,
+  spread: 20,
+};
+
 export interface MaSetting {
   enabled: boolean;
   type: MaType;
@@ -49,7 +61,7 @@ export interface ChartSettings {
   volatility: { enabled: boolean; window: number; annualized: boolean };
   dailyRange: { enabled: boolean };
   markers: { enabled: boolean; window: number; multiplier: number };
-  liquidity: { window: number };
+  liquidity: { window: number; weights: LiquidityWeights };
   orders: { filterOutliers: boolean; outlierFactor: number };
   depth: { windowPercent: number; levels: number; logScale: boolean };
   slippage: { side: TradeSide; quantity: number };
@@ -87,7 +99,7 @@ export const defaultChartSettings = (): ChartSettings => ({
   volatility: { enabled: false, window: 30, annualized: false },
   dailyRange: { enabled: false },
   markers: { enabled: false, window: 20, multiplier: 3 },
-  liquidity: { window: 30 },
+  liquidity: { window: 30, weights: { ...DEFAULT_LIQUIDITY_WEIGHTS } },
   orders: { filterOutliers: true, outlierFactor: 10 },
   depth: { windowPercent: 25, levels: 50, logScale: false },
   slippage: { side: 'buy', quantity: 1000 },
@@ -110,6 +122,7 @@ export const LIMITS = {
   multiplier: [0.5, 5],
   markerMultiplier: [1.1, 50],
   liquidityWindow: [7, 365],
+  weight: [0, 100],
   outlierFactor: [1.1, 1000],
   windowPercent: [0, 1000],
   levels: [0, 500],
@@ -156,6 +169,8 @@ export function sanitizeChartSettings(raw: unknown): ChartSettings {
   const slippage = group('slippage');
   const compare = group('compare');
   const arbitrage = group('arbitrage');
+  const liquidity = group('liquidity');
+  const weights = asRecord(liquidity.weights);
 
   const period = (value: unknown, fallback: number) => num(value, fallback, 'period', true);
 
@@ -201,7 +216,10 @@ export function sanitizeChartSettings(raw: unknown): ChartSettings {
       multiplier: num(markers.multiplier, d.markers.multiplier, 'markerMultiplier'),
     },
     liquidity: {
-      window: num(group('liquidity').window, d.liquidity.window, 'liquidityWindow', true),
+      window: num(liquidity.window, d.liquidity.window, 'liquidityWindow', true),
+      weights: Object.fromEntries(
+        LIQUIDITY_PARTS.map((part) => [part, num(weights[part], d.liquidity.weights[part], 'weight')]),
+      ) as LiquidityWeights,
     },
     orders: {
       filterOutliers: bool(orders.filterOutliers, d.orders.filterOutliers),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketOrder } from '@/api/market/stats';
 import { findArbitrage, type ArbitrageOptions } from '../arbitrage';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '../depth';
+import { stationScope } from '../orderScope';
 
 const order = (price: number, volume: number, isBuy = false, location = 1): MarketOrder => ({
   price,
@@ -23,14 +24,14 @@ describe('订单簿', () => {
   ];
 
   it('按空间站过滤、排序，并剔除异常单', () => {
-    const book = buildBook(orders, { stationId: 1, outlierFactor: 10 });
+    const book = buildBook(orders, { scope: stationScope(1), outlierFactor: 10 });
     expect(book.sell.map((item) => item.price)).toEqual([10, 10, 12]);
     expect(book.buy.map((item) => item.price)).toEqual([9]);
     expect(buildBook(orders).sell[0]!.price).toBe(1);
   });
 
   it('同价合并并累计，受价格范围与档位数限制', () => {
-    const { sell } = buildBook(orders, { stationId: 1 });
+    const { sell } = buildBook(orders, { scope: stationScope(1) });
     expect(depthLevels(sell, { windowPercent: 25, levels: 0 })).toEqual([
       { price: 10, volume: 8, cumulative: 8, total: 80 },
       { price: 12, volume: 5, cumulative: 13, total: 140 },
@@ -40,7 +41,7 @@ describe('订单簿', () => {
   });
 
   it('吃单滑点', () => {
-    const { sell } = buildBook(orders, { stationId: 1, outlierFactor: 10 });
+    const { sell } = buildBook(orders, { scope: stationScope(1), outlierFactor: 10 });
     expect(simulateFill(sell, 10)).toMatchObject({
       filled: 10,
       total: 104,

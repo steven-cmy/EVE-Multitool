@@ -55,6 +55,7 @@ import { useI18n } from 'vue-i18n';
 import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '@/tools/market/depth';
+import { stationScope } from '@/tools/market/orderScope';
 import DepthChart from './DepthChart.vue';
 import NumberKnob from './NumberKnob.vue';
 import { useMarketFormat } from './format';
@@ -72,7 +73,7 @@ const orders = shallowRef<MarketOrder[]>([]);
 
 const book = computed(() =>
   buildBook(orders.value, {
-    stationId: props.location.stationId,
+    scope: stationScope(props.location.stationId),
     outlierFactor: settings.value.orders.filterOutliers
       ? settings.value.orders.outlierFactor
       : undefined,

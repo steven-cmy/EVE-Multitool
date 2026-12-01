@@ -8,19 +8,17 @@
 import { computeSideStats } from '@/api/market/stats';
 import type { QuoteBasis, TradeMode } from './chartSettings';
 import { simulateFill, type OrderBook } from './depth';
+import type { TradeFees } from './fees';
 
 export interface HubBook {
   key: string;
   book: OrderBook;
 }
 
-export interface ArbitrageOptions {
+export interface ArbitrageOptions extends TradeFees {
   mode: TradeMode;
   /** `list` 模式的挂单价口径 */
   quoteBasis: QuoteBasis;
-  /** 百分比 */
-  salesTax: number;
-  brokerFee: number;
   /** 货舱 m³；0 = 不限 */
   cargo: number;
   /** 单个物品的打包体积 m³ */

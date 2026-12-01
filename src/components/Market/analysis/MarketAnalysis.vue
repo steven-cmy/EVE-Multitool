@@ -29,10 +29,10 @@
           <dd class="num">
             <n-popover trigger="click">
               <template #trigger>
-                <button type="button" class="analysis-score">{{ liquidity.score }} / 100</button>
+                <button type="button" class="analysis-score">{{ liquidity.score ?? '—' }} / 100</button>
               </template>
               <div class="analysis-score-detail">
-                <p>{{ i18n.t('market.chart.liquidityNote') }}</p>
+                <p>{{ i18n.t('market.chart.liquidityNote', shares) }}</p>
                 <div v-for="part in liquidityParts" :key="part.key">
                   <span>{{ part.label }}</span>
                   <span class="num">{{ part.value }}</span>
@@ -134,9 +134,9 @@ import { useI18n } from 'vue-i18n';
 import type { HistoryEntry, MarketLocation } from '@/api/market';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { analyseHistory, analysisToCsv } from '@/tools/market/analysis';
-import { RANGES } from '@/tools/market/chartSettings';
+import { LIQUIDITY_PARTS, RANGES } from '@/tools/market/chartSettings';
 import { isoDate } from '@/tools/market/indicators';
-import { liquidityOf } from '@/tools/market/liquidity';
+import { liquidityOf, weightShares } from '@/tools/market/liquidity';
 import ChartSettingsPanel from './ChartSettingsPanel.vue';
 import ComparePanel from './ComparePanel.vue';
 import DepthPanel from './DepthPanel.vue';
@@ -181,8 +181,19 @@ const latestDate = computed(() => {
 });
 
 const liquidity = computed(() =>
-  liquidityOf(props.history, settings.value.liquidity.window, props.spread, latestDate.value),
+  liquidityOf(
+    props.history,
+    settings.value.liquidity.window,
+    props.spread,
+    latestDate.value,
+    settings.value.liquidity.weights,
+  ),
 );
+
+const shares = computed(() => {
+  const raw = weightShares(settings.value.liquidity.weights);
+  return Object.fromEntries(LIQUIDITY_PARTS.map((part) => [part, Math.round(raw[part])]));
+});
 
 const liquidityParts = computed(() => {
   const { parts } = liquidity.value;

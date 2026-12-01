@@ -8,7 +8,7 @@ import {
   SETTINGS_STORAGE_KEY,
   writeChartSettings,
 } from '../chartSettings';
-import { liquidityOf } from '../liquidity';
+import { liquidityOf, weightShares } from '../liquidity';
 
 /** 40 天，缺第 36 天（2026-02-05） */
 const history: HistoryEntry[] = Array.from({ length: 40 }, (_, index) => ({
@@ -76,8 +76,41 @@ describe('流动性评分', () => {
     expect(result.score).toBeLessThanOrEqual(100);
   });
 
+  it('默认权重是 40/20/20/20，按总和归一化', () => {
+    const weights = defaultChartSettings().liquidity.weights;
+    expect(weightShares(weights)).toEqual({ turnover: 40, orders: 20, activity: 20, spread: 20 });
+    const doubled = { turnover: 80, orders: 40, activity: 40, spread: 40 };
+    expect(liquidityOf(history, 10, 10, undefined, doubled).score).toBe(
+      liquidityOf(history, 10, 10).score,
+    );
+  });
+
+  it('只给一项权重时分数就是该项；缺价差时该项不参与', () => {
+    const only = { turnover: 0, orders: 0, activity: 100, spread: 0 };
+    expect(liquidityOf(history, 10, 10, undefined, only).score).toBe(90);
+    const spreadOnly = { turnover: 0, orders: 0, activity: 0, spread: 5 };
+    expect(liquidityOf(history, 10, 10, undefined, spreadOnly).score).toBe(80);
+    expect(liquidityOf(history, 10, undefined, undefined, spreadOnly).score).toBeUndefined();
+  });
+
+  it('权重随设置保存，越界夹到范围内，旧设置补默认值', () => {
+    const settings = defaultChartSettings();
+    settings.liquidity.weights.turnover = 70;
+    writeChartSettings(settings);
+    expect(readChartSettings().liquidity.weights.turnover).toBe(70);
+    const loaded = sanitizeChartSettings({ liquidity: { weights: { orders: -5, spread: 500 } } });
+    expect(loaded.liquidity.weights).toEqual({
+      turnover: 40,
+      orders: 0,
+      activity: 20,
+      spread: 100,
+    });
+    const old = sanitizeChartSettings({ liquidity: { window: 60 } });
+    expect(old.liquidity.weights.activity).toBe(20);
+  });
+
   it('没有数据是 0 分；价差越大分越低', () => {
     expect(liquidityOf([], 30).score).toBe(0);
-    expect(liquidityOf(history, 10, 50).score).toBeLessThan(liquidityOf(history, 10).score);
+    expect(liquidityOf(history, 10, 50).score).toBeLessThan(liquidityOf(history, 10).score!);
   });
 });

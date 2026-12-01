@@ -48,7 +48,7 @@
               <td class="num">{{ percent(row.spread) }}</td>
               <td class="num">{{ compact(row.liquidity.dailyVolume) }}</td>
               <td class="num">{{ compact(row.liquidity.dailyTurnover) }}</td>
-              <td class="num">{{ row.liquidity.score }}</td>
+              <td class="num">{{ row.liquidity.score ?? '—' }}</td>
             </tr>
           </tbody>
         </table>
@@ -107,8 +107,10 @@ import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/api/sde';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { findArbitrage } from '@/tools/market/arbitrage';
 import { buildBook, spreadOf } from '@/tools/market/depth';
+import { manualFees } from '@/tools/market/fees';
 import { priceOf, rangeStart, trimSpikes } from '@/tools/market/indicators';
 import { liquidityOf } from '@/tools/market/liquidity';
+import { stationScope } from '@/tools/market/orderScope';
 import CompareChart, { type CompareSeries } from './CompareChart.vue';
 import { HUB_COLORS, useMarketFormat } from './format';
 
@@ -144,7 +146,7 @@ const active = computed(() =>
       hub,
       history: data.history,
       book: buildBook(data.orders, {
-        stationId: hub.stationId,
+        scope: stationScope(hub.stationId),
         outlierFactor: settings.value.orders.filterOutliers
           ? settings.value.orders.outlierFactor
           : undefined,
@@ -164,7 +166,13 @@ const rows = computed(() =>
       sell,
       buy,
       spread,
-      liquidity: liquidityOf(history, settings.value.liquidity.window, spread, props.latestDate),
+      liquidity: liquidityOf(
+        history,
+        settings.value.liquidity.window,
+        spread,
+        props.latestDate,
+        settings.value.liquidity.weights,
+      ),
     };
   }),
 );
@@ -194,6 +202,7 @@ const opportunities = computed(() =>
     active.value.map(({ hub, book }) => ({ key: hub.key, book })),
     {
       ...settings.value.arbitrage,
+      ...manualFees(settings.value.arbitrage).resolve(),
       quoteBasis: settings.value.compare.quoteBasis,
       itemVolume: props.itemVolume,
     },

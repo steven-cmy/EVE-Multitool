@@ -178,14 +178,7 @@
         />
       </section>
 
-      <section class="knobs-group">
-        <h4>{{ i18n.t('market.chart.liquidity') }}</h4>
-        <NumberKnob
-          v-model:value="s.liquidity.window"
-          :label="i18n.t('market.chart.window')"
-          limit="liquidityWindow"
-        />
-      </section>
+      <LiquidityKnobs />
     </template>
 
     <template v-else>
@@ -249,12 +242,9 @@
               class="knobs-select"
             />
           </label>
-          <NumberKnob
-            v-model:value="s.liquidity.window"
-            :label="i18n.t('market.chart.window')"
-            limit="liquidityWindow"
-          />
         </section>
+
+        <LiquidityKnobs />
 
         <section class="knobs-group">
           <h4>{{ i18n.t('market.chart.arbitrage') }}</h4>
@@ -324,6 +314,7 @@ import {
   type ChartSettings,
 } from '@/tools/market/chartSettings';
 import { LINE_COLORS } from './format';
+import LiquidityKnobs from './LiquidityKnobs.vue';
 import NumberKnob from './NumberKnob.vue';
 
 const props = defineProps<{ tab: 'history' | 'depth' | 'compare' }>();
