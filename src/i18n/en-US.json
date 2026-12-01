@@ -28,6 +28,12 @@
     "noHistory": "No price history for this item.",
     "scopeHub": "Order stats: selected station. History: whole region.",
     "scopeRegion": "Order stats and history: whole region.",
+    "priceMethod": {
+      "label": "Price method",
+      "best": "Best price",
+      "fivePercent": "5% price",
+      "note": "Best price: lowest sell, highest buy. 5% price: volume-weighted average of the best 5% of order volume."
+    },
     "basis": {
       "buyPercentile": "Buy 5%",
       "buyBest": "Buy best",

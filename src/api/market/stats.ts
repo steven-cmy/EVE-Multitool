@@ -19,6 +19,8 @@ export interface MarketSideStats {
   median: number;
   /** 去除极端后的价格：买 5% / 卖 5% */
   percentile: number;
+  /** 5% 价：最优的 5% 挂单**数量**的加权平均价（见 `bestVolumeAverage`） */
+  fivePercent: number;
   volume: number;
   orderCount: number;
 }
@@ -38,6 +40,7 @@ const emptySide = (): MarketSideStats => ({
   weightedAverage: 0,
   median: 0,
   percentile: 0,
+  fivePercent: 0,
   volume: 0,
   orderCount: 0,
 });
@@ -51,6 +54,29 @@ const medianOfSorted = (values: number[]): number => {
   return count % 2 === 1
     ? values[middle]!
     : (values[middle - 1]! + values[middle]!) / 2;
+};
+
+/**
+ * 5% 价（Janice / Fuzzwork 一类估价工具的常见口径）：订单按最优价在前排好
+ * （卖单升序、买单降序），从最优价开始累计挂单数量到该侧总量的 5%
+ * （最后一单只算够数的部分），取这批数量的加权平均价。不额外剔除异常单。
+ */
+const bestVolumeAverage = (byBestPrice: MarketOrder[], volume: number): number => {
+  const target = volume * PERCENTILE;
+  if (target <= 0) {
+    return 0;
+  }
+  let remaining = target;
+  let total = 0;
+  for (const order of byBestPrice) {
+    const taken = Math.min(order.volume_remain, remaining);
+    total += order.price * taken;
+    remaining -= taken;
+    if (remaining <= 0) {
+      break;
+    }
+  }
+  return total / target;
 };
 
 /**
@@ -81,6 +107,7 @@ export function computeSideStats(orders: MarketOrder[], side: 'buy' | 'sell'): M
     weightedAverage,
     median: medianOfSorted(ascending),
     percentile: prices[percentileIndex]!,
+    fivePercent: bestVolumeAverage(byBestPrice, volume),
     volume,
     orderCount: orders.length,
   };

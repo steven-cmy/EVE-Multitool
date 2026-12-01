@@ -1,4 +1,5 @@
 import type { BattleKillmail } from '@/tools/br/types';
+import { esiFetch } from './rateLimit';
 
 interface EsiKillmail {
   killmail_id: number;
@@ -30,7 +31,7 @@ const ESI_BASE = 'https://esi.evetech.net/latest';
 /** 前期准备：只做 ESI 公开 killmail 适配，不负责列表发现/分页。 */
 export const esiKillmailSource: KillmailSource = {
   async fetchKillmail(id, hash) {
-    const response = await fetch(`${ESI_BASE}/killmails/${id}/${hash}/?datasource=tranquility`);
+    const response = await esiFetch(`${ESI_BASE}/killmails/${id}/${hash}/?datasource=tranquility`);
     if (!response.ok) {
       throw new Error(`killmail ${id} HTTP ${response.status}`);
     }

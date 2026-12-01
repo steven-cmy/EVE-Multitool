@@ -11,7 +11,7 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
 - **Harvest**: gas cloud prices and ISK per m³
 - **Reprocessing**: ore refine value versus direct sale, based on facility, rig, security, skills, implant and tax
-- **Appraisal**: paste an item list and value it at market or CCP reference prices
+- **Appraisal**: paste an item list and value it at market (best price or 5% price) or CCP reference prices
 - **Industry**: manufacturing materials, job cost and profit, manufacturing tree, invention, blueprints from ESI (research, copying and reactions are not supported)
 - **Fitting**:
   - up to 8 tabs, ring and list views, drag and drop, undo/redo, simulation history and snapshots

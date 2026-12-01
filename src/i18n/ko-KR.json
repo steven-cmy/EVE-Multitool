@@ -28,6 +28,12 @@
     "noHistory": "이 아이템의 가격 기록이 없습니다.",
     "scopeHub": "주문 통계: 선택한 정거장. 기록: 지역 전체.",
     "scopeRegion": "주문 통계와 기록: 지역 전체.",
+    "priceMethod": {
+      "label": "가격 산정 방식",
+      "best": "최적가",
+      "fivePercent": "5% 가격",
+      "note": "최적가: 판매는 최저가, 구매는 최고가. 5% 가격: 유리한 가격부터 주문 수량의 5%를 가중 평균한 가격."
+    },
     "basis": {
       "buyPercentile": "구매 5%",
       "buyBest": "최고 구매가",

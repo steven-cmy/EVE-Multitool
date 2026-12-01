@@ -9,6 +9,7 @@ import ModuleBrowser from '@/components/Fitting/ModuleBrowser.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FitDock from '@/components/Fitting/FitDock.vue';
 import { useFittingStore } from '@/stores/FittingStore';
+import { useMarketStore } from '@/stores/MarketStore';
 
 /** 界面层回归测试：引擎和 SDE 用桩，只看 FittingView 的行为 */
 
@@ -306,6 +307,29 @@ describe('估价', () => {
       await vi.advanceTimersByTimeAsync(500);
       await flushPromises();
       expect(wrapper.find('.fw-price').text()).toContain('3.0K');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('切换取价方式只重算价格，不再请求，并记住选择', async () => {
+    vi.useFakeTimers();
+    try {
+      market.stats.mockImplementation(
+        async (_location, ids) =>
+          new Map(ids.map((id) => [id, { sell: { best: 1000, fivePercent: 2000 } }])),
+      );
+      seedTabs([fitOf(RIFTER)]);
+      const { wrapper } = await open();
+      await vi.advanceTimersByTimeAsync(500);
+      await flushPromises();
+      const requests = market.stats.mock.calls.length;
+      useMarketStore().priceMethod = 'fivePercent';
+      await flushPromises();
+      expect(wrapper.find('.fw-price').text()).toContain('2.0K');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(market.stats).toHaveBeenCalledTimes(requests);
+      expect(localStorage.getItem('market-price-method')).toBe('fivePercent');
     } finally {
       vi.useRealTimers();
     }

@@ -90,6 +90,8 @@ export const useTokenStore = defineStore('TokenStore', () => {
 
   /** 共享的刷新 Promise：并发的 getValidAccessToken 只触发一次刷新 */
   let refreshInFlight: Promise<string | undefined> | null = null;
+  /** token 端点返回 429 后，在这个时刻之前不再请求 */
+  let refreshBlockedUntil = 0;
 
   const getSpec = async (): Promise<AuthServerSpec> => {
     const cached = readCachedSpec();
@@ -269,6 +271,9 @@ export const useTokenStore = defineStore('TokenStore', () => {
       clearTokens();
       return undefined;
     }
+    if (Date.now() < refreshBlockedUntil) {
+      return undefined;
+    }
     try {
       const response = await axios.post(
         await tokenEndpointUrl.value,
@@ -290,9 +295,16 @@ export const useTokenStore = defineStore('TokenStore', () => {
       saveTokens(response.data.access_token, response.data.refresh_token);
       return accessToken.value;
     } catch (error) {
-      // token 端点也可能返回 429 + Retry-After，这里只记录，不做自动重试
       console.error('Error refreshing token:', error);
-      clearTokens();
+      const response = axios.isAxiosError(error) ? error.response : undefined;
+      if (response?.status === 429) {
+        const retryAfter = Number(response.headers?.['retry-after']);
+        refreshBlockedUntil = Date.now() + (retryAfter > 0 ? retryAfter : 60) * 1000;
+      }
+      // 只有服务器明确拒绝（refresh token 失效）才登出；限流、5xx、断网保留 token
+      if (response?.status === 400 || response?.status === 401) {
+        clearTokens();
+      }
       return undefined;
     }
   }

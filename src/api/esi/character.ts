@@ -6,6 +6,8 @@
  * token 只保存在内存里，不写 localStorage。
  */
 
+import { esiFetch } from './rateLimit';
+
 const ESI_BASE = 'https://esi.evetech.net/latest';
 
 export interface EsiFittingSummary {
@@ -35,7 +37,8 @@ export interface EsiBlueprint {
 }
 
 const request = async <T>(path: string, token: string): Promise<T> => {
-  const response = await fetch(`${ESI_BASE}${path}`, {
+  // 缓存交给浏览器 HTTP 缓存（遵守 Expires / ETag，且不会混进公共缓存表）
+  const response = await esiFetch(`${ESI_BASE}${path}`, {
     headers: { Authorization: `Bearer ${token.trim()}` },
   });
   if (!response.ok) {
