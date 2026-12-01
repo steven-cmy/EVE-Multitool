@@ -85,6 +85,8 @@
       "volumeMa": "Ligne moyenne",
       "logScale": "Échelle log",
       "markers": "Pics de volume",
+      "releases": "Sorties des extensions",
+      "releasesHint": "Trace une ligne verticale à la date de sortie de chaque extension (survol ou toucher pour le nom et la date)",
       "markerMultiplier": "Multiple de la moyenne",
       "line": {
         "bollingerUpper": "Bande haute",

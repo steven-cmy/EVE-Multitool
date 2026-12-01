@@ -183,6 +183,14 @@
         />
       </section>
 
+      <section class="knobs-group">
+        <label class="knobs-row knobs-title">
+          <span>{{ i18n.t('market.chart.releases') }}</span>
+          <n-switch v-model:value="s.releases.expansions" size="small" />
+        </label>
+        <p class="knobs-hint">{{ i18n.t('market.chart.releasesHint') }}</p>
+      </section>
+
       <LiquidityKnobs />
     </template>
 
@@ -364,6 +372,7 @@ const TAB_KEYS: Record<typeof props.tab, (keyof ChartSettings)[]> = {
     'volatility',
     'dailyRange',
     'markers',
+    'releases',
     'liquidity',
   ],
   depth: ['orders', 'depth', 'slippage'],
