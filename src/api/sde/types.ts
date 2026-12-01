@@ -189,8 +189,8 @@ export interface SdeBlueprint {
   activities: Partial<Record<BlueprintActivity, SdeBlueprintActivity>>;
 }
 
-/** [solarSystemID, en, zh, regionID, securityStatus] */
-export type SdeSystemSearchRow = [number, string, string, number, number];
+/** [solarSystemID, en, zh, regionID, securityStatus, 其它语言里与 en 不同的名称] */
+export type SdeSystemSearchRow = [number, string, string, number, number, Localized?];
 
 export interface SdeSystemSearchIndex {
   release: string;
