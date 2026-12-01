@@ -42,7 +42,8 @@ const draw = () => {
     layout: {
       background: { type: ColorType.Solid, color: cssVar('--panel', '#0d151d') },
       textColor: cssVar('--muted', '#7e94a2'),
-      attributionLogo: true,
+      // 署名链接放在图表下方（MarketAnalysis）和关于页
+      attributionLogo: false,
     },
     grid: { vertLines: { color: grid }, horzLines: { color: grid } },
     rightPriceScale: {

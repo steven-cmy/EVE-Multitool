@@ -117,6 +117,13 @@
           @close="showSettings = false"
         />
       </div>
+
+      <!-- 图内 logo 已关闭，图表库的许可要求页面上保留指向 tradingview.com 的署名链接 -->
+      <p v-if="tab !== 'depth'" class="analysis-note analysis-credit">
+        <a href="https://www.tradingview.com/" target="_blank" rel="noopener">
+          TradingView Lightweight Charts™
+        </a>
+      </p>
     </div>
   </Teleport>
 </template>
@@ -365,6 +372,14 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: var(--t-xs);
   color: var(--dim);
+}
+
+.analysis-credit {
+  text-align: right;
+}
+
+.analysis-credit a {
+  color: inherit;
 }
 
 .analysis-score {
