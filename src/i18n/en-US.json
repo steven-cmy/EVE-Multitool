@@ -85,6 +85,8 @@
       "volumeMa": "Average line",
       "logScale": "Log scale",
       "markers": "Volume spikes",
+      "releases": "Expansion releases",
+      "releasesHint": "Draw a vertical line on each expansion release date (hover or tap for name and date)",
       "markerMultiplier": "Times the average",
       "line": {
         "bollingerUpper": "Upper band",

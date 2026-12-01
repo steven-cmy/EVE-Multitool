@@ -85,6 +85,8 @@
       "volumeMa": "Durchschnittslinie",
       "logScale": "Log-Skala",
       "markers": "Volumenspitzen",
+      "releases": "Erweiterungs-Releases",
+      "releasesHint": "Zeigt das Erscheinungsdatum jeder Erweiterung als senkrechte Linie (Name und Datum per Hover oder Tippen)",
       "markerMultiplier": "Vielfaches des Schnitts",
       "line": {
         "bollingerUpper": "Oberes Band",

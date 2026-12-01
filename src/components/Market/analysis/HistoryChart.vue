@@ -13,7 +13,25 @@
         </span>
       </template>
     </div>
-    <div ref="container" class="history-canvas" :style="{ '--panes': subPanes }"></div>
+    <div class="history-stage">
+      <div ref="container" class="history-canvas" :style="{ '--panes': subPanes }"></div>
+      <div class="history-releases" aria-hidden="false">
+        <button
+          v-for="item in releaseLines"
+          :key="item.release.date"
+          type="button"
+          class="history-release"
+          :class="{ 'is-active': activeRelease === item.release.date }"
+          :style="{ left: `${item.x}px` }"
+          :title="`${item.release.name} · ${item.release.date}`"
+          @click="activeRelease = activeRelease === item.release.date ? undefined : item.release.date"
+          @mouseenter="activeRelease = item.release.date"
+          @mouseleave="activeRelease = undefined"
+        >
+          <span class="history-release-tag">{{ item.release.name }} · {{ item.release.date }}</span>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -31,11 +49,13 @@ import {
   PriceScaleMode,
   type IChartApi,
   type ISeriesApi,
+  type Logical,
   type SeriesType,
   type Time,
 } from 'lightweight-charts';
 import type { Analysis, AnalysisRow, LineKey } from '@/tools/market/analysis';
 import type { ChartSettings } from '@/tools/market/chartSettings';
+import { releasesInRange } from '@/tools/market/releases';
 import { cssVar, LINE_COLORS, useMarketFormat } from './format';
 
 const props = defineProps<{ analysis: Analysis; settings: ChartSettings }>();
@@ -46,6 +66,31 @@ const { lang, isk, int, compact, percent } = useMarketFormat();
 const container = ref<HTMLDivElement>();
 const chart = shallowRef<IChartApi>();
 const hoverDate = ref<string>();
+const activeRelease = ref<string>();
+/** 资料片竖线在图内的横坐标（像素），随缩放/平移更新 */
+const releaseX = ref<Map<string, number>>(new Map());
+const releaseLines = computed(() =>
+  props.settings.releases.expansions
+    ? releasesInRange(props.analysis.rows.map((row) => row.date))
+        .map((item) => ({ ...item, x: releaseX.value.get(item.release.date) }))
+        .filter((item): item is typeof item & { x: number } => item.x !== undefined)
+    : [],
+);
+
+const updateReleaseX = () => {
+  const api = chart.value;
+  const next = new Map<string, number>();
+  if (api) {
+    const width = api.timeScale().width();
+    for (const { release, index } of releasesInRange(props.analysis.rows.map((row) => row.date))) {
+      const x = api.timeScale().logicalToCoordinate(index as Logical);
+      if (x !== null && x >= 0 && x <= width) {
+        next.set(release.date, x);
+      }
+    }
+  }
+  releaseX.value = next;
+};
 /** 当前画面对应的日期范围；没变时重画保留缩放位置 */
 let drawnRange = '';
 
@@ -338,10 +383,14 @@ const draw = () => {
   } else {
     next.timeScale().fitContent();
   }
+  next.timeScale().subscribeVisibleLogicalRangeChange(updateReleaseX);
+  next.timeScale().subscribeSizeChange(updateReleaseX);
+  updateReleaseX();
 };
 
 onMounted(draw);
 watch(() => [props.analysis, props.settings.priceStyle, props.settings.logScale, lang.value], draw);
+watch(() => props.settings.releases.expansions, updateReleaseX);
 onBeforeUnmount(destroy);
 
 defineExpose({
@@ -388,6 +437,66 @@ defineExpose({
 
 .history-readout-label {
   color: var(--muted);
+}
+
+.history-stage {
+  position: relative;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+
+/* 竖线只盖在图的绘图区高度内；整层不挡鼠标，只有线上的细按钮可点 */
+.history-releases {
+  position: absolute;
+  inset: 0 var(--price-axis, 64px) 26px 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.history-release {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 11px;
+  margin-left: -5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: help;
+  pointer-events: auto;
+}
+
+.history-release::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--accent);
+  opacity: 0.55;
+}
+
+.history-release.is-active::before {
+  opacity: 1;
+}
+
+.history-release-tag {
+  display: none;
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border: 1px solid var(--accent-dim);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+
+.history-release.is-active .history-release-tag {
+  display: block;
+  z-index: 2;
 }
 
 .history-canvas {

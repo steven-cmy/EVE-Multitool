@@ -85,6 +85,8 @@
       "volumeMa": "평균선",
       "logScale": "로그 눈금",
       "markers": "거래량 급증",
+      "releases": "확장팩 출시일",
+      "releasesHint": "확장팩 출시일에 세로선을 표시합니다(마우스를 올리거나 탭하면 이름과 날짜 표시)",
       "markerMultiplier": "평균 대비 배수",
       "line": {
         "bollingerUpper": "상단 밴드",
