@@ -93,7 +93,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useI18n } from 'vue-i18n';
 import {
   getMarketStatsBatch,
@@ -273,6 +274,7 @@ const columns = computed(() => [
     title: i18n.t('reprocess.column.ore'),
     key: 'name',
     sorter: (a: OreRow, b: OreRow) => a.name.localeCompare(b.name),
+    render: (row: OreRow) => h(TypeLabel, { typeId: row.typeID, name: row.name }),
   },
   {
     title: i18n.t('reprocess.column.unitPrice'),
