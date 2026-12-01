@@ -4,7 +4,8 @@
       <span class="panel-kicker">{{ i18n.t('market.kicker') }}</span>
       <h2>{{ i18n.t('market.title') }}</h2>
       <span class="spacer"></span>
-      <MarketLocationPicker />
+      <span v-if="global" class="market-global">{{ i18n.t('market.globalMarket') }}</span>
+      <MarketLocationPicker v-else />
     </header>
 
     <div class="panel-body market-body">
@@ -34,7 +35,8 @@
           :type-id="type.typeID"
           :item-volume="type.packagedVolume ?? type.volume ?? 0"
           :location="shownLocation"
-          :region-name="regionName"
+          :region-name="global ? i18n.t('market.globalMarket') : regionName"
+          :single-market="global"
           :history="history"
           :history-error="historyError"
           :spread="spread"
@@ -55,6 +57,7 @@ import {
   type MarketSideStats,
   type MarketStats,
 } from '@/api/market';
+import { isGlobalMarketType, marketLocationFor } from '@/api/market/globalMarket';
 import { listRegions, pickLocale, type SdeType } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
@@ -87,9 +90,15 @@ const spread = computed(
 
 const tradable = computed(() => Boolean(props.type?.marketGroupID) && props.type?.published === true);
 
-const scopeNote = computed(() =>
-  marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion'),
-);
+/** PLEX 之类的全宇宙市场：没有星域和交易中心可选 */
+const global = computed(() => props.type !== undefined && isGlobalMarketType(props.type.typeID));
+
+const scopeNote = computed(() => {
+  if (global.value) {
+    return i18n.t('market.scopeGlobal');
+  }
+  return marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion');
+});
 
 const formatIsk = (value?: number): string =>
   value === undefined ? '—' : value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
@@ -137,8 +146,8 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
 
-  const location = marketStore.location;
   const typeId = props.type.typeID;
+  const location = marketLocationFor(marketStore.location, typeId);
   let failedHistory: string | undefined;
 
   try {
@@ -186,6 +195,11 @@ watch(
 <style scoped>
 .market-panel-head {
   flex-wrap: wrap;
+}
+
+.market-global {
+  font-size: var(--t-sm);
+  color: var(--text);
 }
 
 .market-panel-head h2 {

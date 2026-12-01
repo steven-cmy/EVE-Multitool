@@ -24,6 +24,8 @@
     "lowest": "Plus bas",
     "highest": "Plus haut",
     "noHistory": "Aucun historique de prix pour cet objet.",
+    "globalMarket": "Marché universel",
+    "scopeGlobal": "Un seul marché pour tout l'univers, sans régions ni pôles commerciaux. Les ordres et l'historique couvrent l'ensemble du marché.",
     "scopeHub": "Statistiques des ordres : station choisie. Historique : toute la région.",
     "scopeRegion": "Statistiques et historique : toute la région.",
     "priceMethod": {
@@ -66,6 +68,7 @@
         "all": "Tout"
       },
       "historyNote": "Données quotidiennes de toute la région. ESI ne fournit ni ouverture ni clôture : chaque barre va du plus bas au plus haut du jour avec un repère à la moyenne. Les jours sans échange restent vides.",
+      "historyNoteGlobal": "Données quotidiennes du marché universel. ESI ne fournit ni ouverture ni clôture : chaque barre va du plus bas au plus haut du jour avec un repère à la moyenne. Les jours sans échange restent vides.",
       "noTrade": "Aucun échange",
       "bollinger": "Bandes de Bollinger",
       "channel": "Canal haut/bas",

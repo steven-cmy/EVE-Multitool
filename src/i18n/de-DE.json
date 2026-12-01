@@ -24,6 +24,8 @@
     "lowest": "Tiefstwert",
     "highest": "Höchstwert",
     "noHistory": "Kein Preisverlauf für diesen Gegenstand.",
+    "globalMarket": "Universumsweiter Markt",
+    "scopeGlobal": "Ein Markt für das gesamte Universum, ohne Regionen oder Handelszentren. Orderstatistik und Verlauf umfassen den ganzen Markt.",
     "scopeHub": "Auftragsstatistik: ausgewählte Station. Verlauf: gesamte Region.",
     "scopeRegion": "Auftragsstatistik und Verlauf: gesamte Region.",
     "priceMethod": {
@@ -66,6 +68,7 @@
         "all": "Alle"
       },
       "historyNote": "Tagesdaten der gesamten Region. ESI liefert keinen Eröffnungs- oder Schlusskurs: Jeder Strich reicht vom Tagestief bis zum Tageshoch mit einer Marke beim Durchschnitt. Tage ohne Handel bleiben leer.",
+      "historyNoteGlobal": "Tagesdaten des universumsweiten Marktes. ESI liefert keinen Eröffnungs- oder Schlusskurs: Jeder Strich reicht vom Tagestief bis zum Tageshoch mit einer Marke beim Durchschnitt. Tage ohne Handel bleiben leer.",
       "noTrade": "Kein Handel",
       "bollinger": "Bollinger-Bänder",
       "channel": "Hoch-Tief-Kanal",

@@ -68,7 +68,7 @@
       <n-tabs v-model:value="tab" type="line" size="small">
         <n-tab name="history">{{ i18n.t('market.history') }}</n-tab>
         <n-tab name="depth">{{ i18n.t('market.chart.depthTab') }}</n-tab>
-        <n-tab name="compare">{{ i18n.t('market.chart.compareTab') }}</n-tab>
+        <n-tab v-if="!singleMarket" name="compare">{{ i18n.t('market.chart.compareTab') }}</n-tab>
       </n-tabs>
 
       <div class="analysis-body" :class="{ 'has-settings': showSettings }">
@@ -88,7 +88,7 @@
             <n-empty v-else-if="history.length === 0" :description="i18n.t('market.noHistory')" />
             <template v-else>
               <HistoryChart ref="chart" :analysis="analysis" :settings="settings" />
-              <p class="analysis-note">{{ i18n.t('market.chart.historyNote') }}</p>
+              <p class="analysis-note">{{ i18n.t(`market.chart.historyNote${singleMarket ? 'Global' : ''}`) }}</p>
             </template>
           </template>
 
@@ -149,6 +149,8 @@ const props = defineProps<{
   regionName: string;
   history: HistoryEntry[];
   historyError?: string;
+  /** 全宇宙只有一个市场时没有中心对比 */
+  singleMarket?: boolean;
   /** 当前买卖价差（%） */
   spread?: number;
 }>();
