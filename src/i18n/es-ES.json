@@ -342,7 +342,8 @@
       "fighterDps": "DPS de cazas",
       "capacitor": "Condensador",
       "capStable": "Estable al {percent} %",
-      "capDepletes": "Se agota en {seconds} s"
+      "capDepletes": "Se agota en {seconds} s",
+      "reloadHint": "El valor entre paréntesis incluye el tiempo de recarga"
     },
     "skills": {
       "label": "Habilidades",
@@ -415,16 +416,9 @@
       "explosive": "Explosivo",
       "custom": "Personalizado",
       "reactive": "El blindaje reactivo se adapta",
-      "security": "Seguridad",
-      "securityHint": "Afecta a qué módulos pueden estar en línea, no al EHP ni al DPS.",
       "reactiveHint": "Solo cambia las resistencias si hay un Reactive Armor Hardener equipado.",
-      "high": "Alta seguridad",
-      "low": "Baja seguridad",
-      "null": "Seguridad nula",
-      "wormhole": "Agujero de gusano",
-      "sideEffects": "ID de efectos secundarios de potenciadores",
-      "sideEffectsHint": "Se aplica al primer potenciador del equipamiento",
-      "drones": "Drones activos"
+      "drones": "Drones activos",
+      "noSideEffects": "Sin efectos secundarios"
     },
     "panel": {
       "capacitor": "Condensador",
@@ -575,6 +569,12 @@
       "fitsTotal": "Mostrar módulos que caben en los recursos totales",
       "showingFirst": "Mostrando los primeros {count} módulos",
       "fittedShipsOnly": "Solo naves con equipamientos guardados"
+    },
+    "sensors": {
+      "radar": "Radar",
+      "ladar": "Ladar",
+      "magnetometric": "Magnetométrico",
+      "gravimetric": "Gravimétrico"
     }
   },
   "epoch": {

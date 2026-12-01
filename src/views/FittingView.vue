@@ -72,15 +72,6 @@
         <div class="fw-head">
           <input v-model="fitName" class="fw-name" :placeholder="i18n.t('fitting.editor.name')" @input="persist" />
           <div class="fw-head-conditions">
-            <label class="fw-head-condition" :title="i18n.t('fitting.conditions.securityHint')">
-              <span>{{ i18n.t('fitting.conditions.security') }}</span>
-              <n-select
-                v-model:value="security"
-                :options="securityOptions"
-                size="tiny"
-                class="fw-security-select"
-              />
-            </label>
             <label class="fw-head-condition" :title="i18n.t('fitting.conditions.reactiveHint')">
               <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
               <n-switch v-model:value="reactiveAdapt" size="small" />
@@ -222,7 +213,7 @@
                   :fighter-active="fighterActiveCount"
                   :drone-max-active="droneMaxActive"
                   :fighter-max-active="fighterMaxActive"
-                  :booster-effects-enabled="boosterEffectsEnabled"
+                  :booster-side-effects="boosterSideEffects"
                   :only="chip.key"
                   @action="onDockAction"
                 />
@@ -247,7 +238,7 @@
               </div>
               <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
-                <span class="fw-price-name">{{ row.name }}</span>
+                <span class="fw-price-name">{{ typeName(row.typeID) }}</span>
                 <span class="num">×{{ row.quantity }}</span>
                 <span class="num">{{ formatIsk(row.total) }}</span>
               </div>
@@ -469,7 +460,7 @@ import SlotRing from '@/components/Fitting/SlotRing.vue';
 import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FittingSettings from '@/components/Fitting/FittingSettings.vue';
-import { useConditions } from '@/components/Fitting/useConditions';
+import { useConditions, FITTING_SECURITY } from '@/components/Fitting/useConditions';
 import { useFitHistory, type FitHistoryEntry } from '@/components/Fitting/useFitHistory';
 import type { SlotDropPayload } from '@/components/Fitting/SlotRing.vue';
 import { normalizeDna } from '@/tools/fitting/dna';
@@ -538,16 +529,7 @@ const marketStore = useMarketStore();
 const router = useRouter();
 const route = useRoute();
 const conditions = useConditions();
-const security = conditions.security;
 const reactiveAdapt = conditions.reactiveAdapt;
-const securityOptions = computed(() =>
-  [
-    ['high_sec', 'high'],
-    ['low_sec', 'low'],
-    ['null_sec', 'null'],
-    ['wormhole', 'wormhole'],
-  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
-);
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
@@ -561,7 +543,7 @@ interface FitTab {
   savedId?: string;
   activeDrones: Record<number, number>;
   activeFighters: Record<number, number>;
-  boosterEffectsEnabled: Record<number, boolean>;
+  boosterSideEffectIDs: Record<number, number[]>;
 }
 
 const tabs = ref<FitTab[]>([]);
@@ -814,6 +796,7 @@ const priceRows = ref<{ typeID: number; name: string; quantity: number; unit: nu
 const priceTotal = ref(0);
 const priceLoading = ref(false);
 let priceCacheKey = '';
+const PRICE_DELAY_MS = 400;
 
 const priceItems = computed(() => {
   const map = new Map<number, number>();
@@ -832,22 +815,38 @@ const priceItems = computed(() => {
   return [...map].map(([typeID, quantity]) => ({ typeID, quantity }));
 });
 
+const priceKey = computed(
+  () => `${JSON.stringify(marketStore.location)}:${JSON.stringify(priceItems.value)}`,
+);
+let priceToken = 0;
+
 const loadPrice = async () => {
-  if (!hasShip.value || priceItems.value.length === 0) {
+  const key = priceKey.value;
+  if (priceItems.value.length === 0) {
+    priceToken++;
+    priceRows.value = [];
+    priceTotal.value = 0;
+    priceCacheKey = '';
+    priceLoading.value = false;
     return;
   }
-  const key = `${JSON.stringify(marketStore.location)}:${JSON.stringify(priceItems.value)}`;
   if (key === priceCacheKey && priceRows.value.length > 0) {
     return;
   }
+  const token = ++priceToken;
+  const items = priceItems.value;
   priceLoading.value = true;
   try {
-    const ids = priceItems.value.map((item) => item.typeID);
+    const ids = items.map((item) => item.typeID);
     const [stats, references] = await Promise.all([
       getMarketStatsBatch(marketStore.location, ids).catch(() => new Map()),
       getReferencePrices().catch(() => new Map()),
     ]);
-    priceRows.value = priceItems.value.map((item) => {
+    // 请求期间装配又变了，旧结果丢掉
+    if (token !== priceToken) {
+      return;
+    }
+    priceRows.value = items.map((item) => {
       const market = stats.get(item.typeID);
       const reference = references.get(item.typeID);
       const unit =
@@ -862,11 +861,22 @@ const loadPrice = async () => {
       };
     });
     priceTotal.value = priceRows.value.reduce((sum, row) => sum + row.total, 0);
-    priceCacheKey = key;
+    // 两个来源都没拿到价格时不缓存，下次打开估价时重试
+    priceCacheKey = stats.size > 0 || references.size > 0 ? key : '';
   } finally {
-    priceLoading.value = false;
+    if (token === priceToken) {
+      priceLoading.value = false;
+    }
   }
 };
+
+/** 装配或市场地点变化后自动估价；连续修改只请求最后一次 */
+let priceTimer: ReturnType<typeof setTimeout> | undefined;
+watch(priceKey, () => {
+  clearTimeout(priceTimer);
+  priceTimer = setTimeout(() => void loadPrice(), PRICE_DELAY_MS);
+});
+onBeforeUnmount(() => clearTimeout(priceTimer));
 
 const copyMultibuy = async () => {
   if (priceRows.value.length === 0) {
@@ -1131,8 +1141,12 @@ const droneActiveCount = (typeID: number): number => droneAllocation.value.count
 const droneMaxActive = (typeID: number): number => droneAllocation.value.max[typeID] ?? 0;
 const fighterActiveCount = (typeID: number): number => fighterAllocation.value.counts[typeID] ?? 0;
 const fighterMaxActive = (typeID: number): number => fighterAllocation.value.max[typeID] ?? 0;
-const boosterEffectsEnabled = (typeID: number): boolean =>
-  conditions.boosterEffectsEnabled.value[typeID] !== false;
+/** 某个增效剂打开的副作用：用户没动过时沿用装配自带的（ESF 链接可以带副作用） */
+const boosterSideEffects = (typeID: number): number[] =>
+  conditions.boosterSideEffectIDs.value[typeID] ??
+  fit.value.items.find((item) => item.slot.type === 'booster' && item.type_id === typeID)
+    ?.booster_side_effects ??
+  [];
 
 /** 第一个空脑插/增效剂槽；满了返回 -1 */
 const freeImplantIndex = (): number => {
@@ -1207,13 +1221,15 @@ const onDockAction = (action: DockAction) => {
     case 'removeBooster':
       bayUpdate((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
       break;
-    case 'setBoosterEffects':
-      conditions.boosterEffectsEnabled.value = {
-        ...conditions.boosterEffectsEnabled.value,
-        [action.typeID]: action.enabled,
+    case 'setBoosterSideEffect': {
+      const others = boosterSideEffects(action.typeID).filter((id) => id !== action.effectID);
+      conditions.boosterSideEffectIDs.value = {
+        ...conditions.boosterSideEffectIDs.value,
+        [action.typeID]: action.enabled ? [...others, action.effectID] : others,
       };
-      void recalculate();
+      persist();
       break;
+    }
     case 'addFighter':
       bayUpdate((current) => addFighter(current, action.typeID), 'fighter');
       break;
@@ -1264,17 +1280,12 @@ const recalculate = async () => {
     const activeDrones = requested(drones.value, conditions.activeDrones.value);
     const activeFighters = requested(fighters.value, conditions.activeFighters.value);
 
-    let boosterEffects: { typeID: number; effects: number[] }[] = [];
-    if (conditions.sideEffectIDs.value.length > 0) {
-      boosterEffects = fit.value.items
-        .filter(
-          (item) =>
-            item.slot.type === 'booster' &&
-            item.state !== 'offline' &&
-            conditions.boosterEffectsEnabled.value[item.type_id] !== false,
-        )
-        .map((item) => ({ typeID: item.type_id, effects: conditions.sideEffectIDs.value }));
-    }
+    const boosterEffects = fit.value.items
+      .filter((item) => item.slot.type === 'booster' && item.state !== 'offline')
+      .map((item) => ({
+        typeID: item.type_id,
+        effects: [...boosterSideEffects(item.type_id)],
+      }));
 
     const result = await getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
@@ -1283,7 +1294,7 @@ const recalculate = async () => {
       environment: {
         damage_profile: conditions.damageProfile.value,
         reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
-        security: conditions.security.value,
+        security: FITTING_SECURITY,
       },
       drones: activeDrones,
       fighters: activeFighters,
@@ -1336,7 +1347,7 @@ const syncActiveTab = () => {
   tab.savedId = activeId.value;
   tab.activeDrones = { ...conditions.activeDrones.value };
   tab.activeFighters = { ...conditions.activeFighters.value };
-  tab.boosterEffectsEnabled = { ...conditions.boosterEffectsEnabled.value };
+  tab.boosterSideEffectIDs = { ...conditions.boosterSideEffectIDs.value };
 };
 
 const persistTabs = () => {
@@ -1376,7 +1387,7 @@ const loadTab = (tab: FitTab) => {
   }
   conditions.activeDrones.value = { ...tab.activeDrones };
   conditions.activeFighters.value = { ...tab.activeFighters, ...launched };
-  conditions.boosterEffectsEnabled.value = { ...tab.boosterEffectsEnabled };
+  conditions.boosterSideEffectIDs.value = { ...tab.boosterSideEffectIDs };
   selected.value = [];
   slotFilter.value = undefined;
   void recalculate();
@@ -1431,7 +1442,7 @@ const newTab = (initial?: {
     savedId: initial?.savedId,
     activeDrones: {},
     activeFighters: { ...launched, ...initial?.activeFighters },
-    boosterEffectsEnabled: {},
+    boosterSideEffectIDs: {},
   };
   tabs.value = [...tabs.value, tab];
   activeTabId.value = tab.id;
@@ -1487,7 +1498,7 @@ const restoreTabs = () => {
           history: tab.history ?? { entries: [], index: 0 },
           activeDrones: tab.activeDrones ?? {},
           activeFighters: tab.activeFighters ?? {},
-          boosterEffectsEnabled: tab.boosterEffectsEnabled ?? {},
+          boosterSideEffectIDs: tab.boosterSideEffectIDs ?? {},
         }));
         const active = restored.find((tab) => tab.id === parsed.activeTabId) ?? restored[0]!;
         activeTabId.value = active.id;
@@ -2820,11 +2831,9 @@ watch(
   () => [
     conditions.damageProfile.value,
     conditions.reactiveAdapt.value,
-    conditions.security.value,
-    conditions.sideEffectText.value,
     conditions.activeDrones.value,
     conditions.activeFighters.value,
-    conditions.boosterEffectsEnabled.value,
+    conditions.boosterSideEffectIDs.value,
   ],
   () => {
     conditions.save();
@@ -3222,10 +3231,6 @@ onBeforeUnmount(() => {
   gap: 4px;
   color: var(--muted);
   font-size: var(--t-xs);
-}
-
-.fw-security-select {
-  width: 110px;
 }
 
 .fw-name {

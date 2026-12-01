@@ -342,7 +342,8 @@
       "fighterDps": "함재기 DPS",
       "capacitor": "캐패시터",
       "capStable": "{percent}%에서 안정",
-      "capDepletes": "{seconds}초 후 소진"
+      "capDepletes": "{seconds}초 후 소진",
+      "reloadHint": "괄호 안은 재장전 시간을 포함한 값"
     },
     "skills": {
       "label": "스킬",
@@ -415,16 +416,9 @@
       "explosive": "폭발",
       "custom": "사용자 지정",
       "reactive": "반응형 장갑 적응",
-      "security": "보안 등급",
-      "securityHint": "모듈을 온라인할 수 있는지에만 영향을 주며 EHP나 DPS는 바뀌지 않습니다.",
       "reactiveHint": "Reactive Armor Hardener를 장착한 경우에만 저항이 변합니다.",
-      "high": "하이 시큐",
-      "low": "로우 시큐",
-      "null": "널 시큐",
-      "wormhole": "웜홀",
-      "sideEffects": "부스터 부작용 ID",
-      "sideEffectsHint": "피팅의 첫 번째 부스터에 적용됩니다",
-      "drones": "출격 중인 드론"
+      "drones": "출격 중인 드론",
+      "noSideEffects": "부작용 없음"
     },
     "panel": {
       "capacitor": "캐패시터",
@@ -575,6 +569,12 @@
       "fitsTotal": "전체 자원에 맞는 모듈 표시",
       "showingFirst": "처음 {count}개 모듈 표시",
       "fittedShipsOnly": "저장한 피팅이 있는 함선만"
+    },
+    "sensors": {
+      "radar": "레이더",
+      "ladar": "라이다",
+      "magnetometric": "자기",
+      "gravimetric": "중력"
     }
   },
   "epoch": {

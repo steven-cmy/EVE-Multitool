@@ -342,7 +342,8 @@
       "fighterDps": "戦闘機DPS",
       "capacitor": "キャパシタ",
       "capStable": "{percent}%で安定",
-      "capDepletes": "{seconds}秒で枯渇"
+      "capDepletes": "{seconds}秒で枯渇",
+      "reloadHint": "括弧内はリロード時間込みの値"
     },
     "skills": {
       "label": "スキル",
@@ -415,16 +416,9 @@
       "explosive": "爆発",
       "custom": "カスタム",
       "reactive": "リアクティブアーマーの適応",
-      "security": "セキュリティ",
-      "securityHint": "モジュールをオンラインにできるかに影響します。EHPやDPSには影響しません。",
       "reactiveHint": "Reactive Armor Hardenerを装備している場合のみ耐性が変化します。",
-      "high": "ハイセク",
-      "low": "ローセク",
-      "null": "ヌルセク",
-      "wormhole": "ワームホール",
-      "sideEffects": "ブースター副作用ID",
-      "sideEffectsHint": "装備構成の最初のブースターに適用されます",
-      "drones": "展開中のドローン"
+      "drones": "展開中のドローン",
+      "noSideEffects": "副作用なし"
     },
     "panel": {
       "capacitor": "キャパシタ",
@@ -575,6 +569,12 @@
       "fitsTotal": "総リソースに収まるモジュールを表示",
       "showingFirst": "最初の{count}件を表示",
       "fittedShipsOnly": "保存済み装備のある艦船のみ"
+    },
+    "sensors": {
+      "radar": "レーダー",
+      "ladar": "ラダー",
+      "magnetometric": "磁気",
+      "gravimetric": "重力"
     }
   },
   "epoch": {

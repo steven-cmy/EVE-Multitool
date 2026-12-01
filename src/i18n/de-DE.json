@@ -342,7 +342,8 @@
       "fighterDps": "Jäger-DPS",
       "capacitor": "Energiespeicher",
       "capStable": "Stabil bei {percent} %",
-      "capDepletes": "Leer in {seconds} s"
+      "capDepletes": "Leer in {seconds} s",
+      "reloadHint": "Wert in Klammern inklusive Nachladezeit"
     },
     "skills": {
       "label": "Skills",
@@ -415,16 +416,9 @@
       "explosive": "Explosiv",
       "custom": "Benutzerdefiniert",
       "reactive": "Reaktive Panzerung passt sich an",
-      "security": "Sicherheit",
-      "securityHint": "Beeinflusst, welche Module online sein dürfen, nicht EHP oder DPS.",
       "reactiveHint": "Verschiebt Resistenzen nur, wenn ein Reactive Armor Hardener eingebaut ist.",
-      "high": "Hochsicherheit",
-      "low": "Niedrigsicherheit",
-      "null": "Nullsicherheit",
-      "wormhole": "Wurmloch",
-      "sideEffects": "IDs der Booster-Nebenwirkungen",
-      "sideEffectsHint": "Wird auf den ersten Booster im Fitting angewendet",
-      "drones": "Aktive Drohnen"
+      "drones": "Aktive Drohnen",
+      "noSideEffects": "Keine Nebenwirkungen"
     },
     "panel": {
       "capacitor": "Energiespeicher",
@@ -575,6 +569,12 @@
       "fitsTotal": "Module zeigen, die in die Gesamtressourcen passen",
       "showingFirst": "Erste {count} Module werden angezeigt",
       "fittedShipsOnly": "Nur Schiffe mit gespeicherten Fittings"
+    },
+    "sensors": {
+      "radar": "Radar",
+      "ladar": "Ladar",
+      "magnetometric": "Magnetometrisch",
+      "gravimetric": "Gravimetrisch"
     }
   },
   "epoch": {

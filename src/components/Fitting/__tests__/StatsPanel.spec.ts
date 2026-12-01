@@ -17,6 +17,10 @@ const stats = {
   navigation: { warpSpeed: 3 },
   sensorType: 'magnetometric',
   scanStrength: 120,
+  weaponDps: 100,
+  droneDps: 20,
+  fighterDps: 0,
+  withReload: { total: 110, weapon: 90, fighter: 0 },
 } as unknown as FitStats;
 
 const render = () => {
@@ -36,11 +40,40 @@ describe('StatsPanel', () => {
     );
   });
 
-  it('传感器强度单独占一行，不和扫描分辨率挤在一起', () => {
-    const cell = render()
+  it('传感器强度和其他属性同宽，信号类型用带颜色的图标表示', () => {
+    const wrapper = render();
+    const icon = wrapper.find('.stats-sensor');
+    expect(icon.classes()).toContain('sensor-magnetometric');
+    expect(icon.attributes('aria-label')).toBe('Magnetometric');
+    const cell = wrapper
       .findAll('.stats-cell')
-      .find((entry) => entry.text().includes('magnetometric'))!;
-    expect(cell.classes()).toContain('is-wide');
+      .find((entry) => entry.find('.stats-sensor').exists())!;
+    expect(cell.classes()).not.toContain('is-wide');
+    expect(cell.text()).not.toMatch(/magnetometric/i);
+  });
+
+  it('DPS 括号里显示计入换弹的数值', () => {
+    const text = render().text();
+    expect(text).toContain('120.0 (110.0) dps');
+    expect(text).toContain('100.0 (90.0) dps');
+  });
+
+  it('可以切换维修量显示的层', async () => {
+    const wrapper = render();
+    const dropdown = wrapper.findComponent({ name: 'Dropdown' });
+    const options = dropdown.props('options') as { key: string }[];
+    expect(options.map((option) => option.key)).toEqual([
+      'shield',
+      'armor',
+      'hull',
+      'passiveShield',
+    ]);
+    (dropdown.props('onSelect') as (key: string) => void)('passiveShield');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.stats-repair-value').text()).toBe('5.0 hp/s');
+    expect(wrapper.find('.stats-repair-label').text()).toContain(
+      i18n.global.t('fitting.window.repairPassiveShield'),
+    );
   });
 
   it('折叠状态在面板重新挂载后保持', async () => {

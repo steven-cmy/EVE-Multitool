@@ -115,9 +115,35 @@
         </template>
 
         <div v-else class="stats-grid">
-          <div v-for="row in group.rows" :key="row.key" class="stats-cell" :class="{ 'is-wide': row.wide }">
+          <div
+            v-for="row in group.rows"
+            :key="row.key"
+            class="stats-cell"
+            :class="{ 'is-wide': row.wide }"
+            :title="row.hint"
+          >
             <span class="stats-label">{{ row.label }}</span>
-            <span class="stats-value num" :class="[{ 'is-danger': row.danger }, row.tone]">{{ row.value }}</span>
+            <span class="stats-value num" :class="{ 'is-danger': row.danger }">
+              <n-tooltip v-if="row.sensor" trigger="hover">
+                <template #trigger>
+                  <span
+                    class="stats-sensor"
+                    :class="`sensor-${row.sensor}`"
+                    role="img"
+                    tabindex="0"
+                    :aria-label="i18n.t(`fitting.sensors.${row.sensor}`)"
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <circle cx="8" cy="8" r="6.5" />
+                      <circle cx="8" cy="8" r="3" />
+                      <path d="M8 8 L13 3.4" />
+                    </svg>
+                  </span>
+                </template>
+                {{ i18n.t(`fitting.sensors.${row.sensor}`) }}
+              </n-tooltip>
+              {{ row.value }}
+            </span>
           </div>
         </div>
       </div>
@@ -198,7 +224,7 @@ const repairEhp = ref(false);
 const showCustomDamage = ref(false);
 
 const repairLabel = computed(
-  () => repairOptions.value.find((option) => option.value === repairLayer.value)?.label ?? '',
+  () => repairOptions.value.find((option) => option.key === repairLayer.value)?.label ?? '',
 );
 
 const onRepairLayer = (value: string) => {
@@ -211,10 +237,10 @@ const onDamagePreset = (value: string) => {
 };
 
 const repairOptions = computed(() => [
-  { value: 'shield', label: i18n.t('fitting.window.repairShield') },
-  { value: 'armor', label: i18n.t('fitting.window.repairArmor') },
-  { value: 'hull', label: i18n.t('fitting.window.repairStructure') },
-  { value: 'passiveShield', label: i18n.t('fitting.window.repairPassiveShield') },
+  { key: 'shield', label: i18n.t('fitting.window.repairShield') },
+  { key: 'armor', label: i18n.t('fitting.window.repairArmor') },
+  { key: 'hull', label: i18n.t('fitting.window.repairStructure') },
+  { key: 'passiveShield', label: i18n.t('fitting.window.repairPassiveShield') },
 ]);
 
 const resists = (layer: 'shield' | 'armor' | 'hull') =>
@@ -267,7 +293,8 @@ interface Row {
   value: string;
   wide?: boolean;
   danger?: boolean;
-  tone?: string;
+  hint?: string;
+  sensor?: FitStats['sensorType'];
 }
 
 interface Group {
@@ -278,6 +305,10 @@ interface Group {
   success?: boolean;
   rows: Row[];
 }
+
+/** 括号里是计入换弹时间的 DPS */
+const dpsText = (burst: number, sustained: number): string =>
+  `${fixedNumber(burst, 1)} (${fixedNumber(sustained, 1)}) dps`;
 
 const groups = computed<Group[]>(() => {
   const stats = props.stats;
@@ -315,12 +346,13 @@ const groups = computed<Group[]>(() => {
     {
       key: 'attack',
       title: i18n.t('fitting.panel.attack'),
-      summary: `${fixedNumber(totalDps, 1)} dps`,
+      summary: dpsText(totalDps, stats.withReload.total),
       rows: [
         {
           key: 'weaponDps',
           label: i18n.t('fitting.rows.weaponDps'),
-          value: `${fixedNumber(stats.weaponDps, 1)} dps`,
+          value: dpsText(stats.weaponDps, stats.withReload.weapon),
+          hint: i18n.t('fitting.rows.reloadHint'),
         },
         {
           key: 'droneDps',
@@ -330,7 +362,8 @@ const groups = computed<Group[]>(() => {
         {
           key: 'fighterDps',
           label: i18n.t('fitting.rows.fighterDps'),
-          value: `${fixedNumber(stats.fighterDps, 1)} dps`,
+          value: dpsText(stats.fighterDps, stats.withReload.fighter),
+          hint: i18n.t('fitting.rows.reloadHint'),
         },
         {
           key: 'volley',
@@ -352,10 +385,9 @@ const groups = computed<Group[]>(() => {
       rows: [
         {
           key: 'sensor',
-          label: `${i18n.t('fitting.rows.sensor')} · ${stats.sensorType}`,
-          value: `${fixedNumber(stats.scanStrength, 2)} points`,
-          tone: `sensor-${stats.sensorType}`,
-          wide: true,
+          label: i18n.t('fitting.rows.sensor'),
+          value: fixedNumber(stats.scanStrength, 2),
+          sensor: stats.sensorType,
         },
         {
           key: 'scanRes',
@@ -484,20 +516,39 @@ const groups = computed<Group[]>(() => {
   color: var(--ok);
 }
 
+.stats-sensor {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  cursor: help;
+}
+
+.stats-sensor svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* 信号类型对应的种族颜色：雷达 艾玛、光雷达 米玛塔尔、磁力 盖伦特、引力 加达里 */
 .sensor-radar {
-  color: #e06a6a;
+  color: #e3bd5a;
 }
 
 .sensor-ladar {
-  color: #d7a34a;
+  color: #d0604a;
 }
 
 .sensor-magnetometric {
-  color: #5a8de0;
+  color: #5fb878;
 }
 
 .sensor-gravimetric {
-  color: var(--ok);
+  color: #5aa7e0;
 }
 
 .stats-group-body {
@@ -560,6 +611,7 @@ const groups = computed<Group[]>(() => {
 
 .stats-repair-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-top: 2px;
@@ -573,6 +625,7 @@ const groups = computed<Group[]>(() => {
   font-size: var(--t-xs);
   cursor: pointer;
   text-align: left;
+  white-space: nowrap;
 }
 
 .stats-repair-label:hover {

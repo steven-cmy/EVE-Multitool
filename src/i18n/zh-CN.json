@@ -342,7 +342,8 @@
       "fighterDps": "舰载机 DPS",
       "capacitor": "电容",
       "capStable": "稳定在 {percent}%",
-      "capDepletes": "{seconds} 秒后耗尽"
+      "capDepletes": "{seconds} 秒后耗尽",
+      "reloadHint": "括号内为计入换弹时间的 DPS"
     },
     "skills": {
       "label": "技能",
@@ -415,16 +416,9 @@
       "explosive": "爆炸",
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
-      "security": "安全等级",
-      "securityHint": "影响模块上线限制，不影响 EHP/DPS。",
       "reactiveHint": "只有装备反应式装甲硬化器时才会改变抗性。",
-      "high": "高安",
-      "low": "低安",
-      "null": "00",
-      "wormhole": "虫洞",
-      "sideEffects": "增效剂副作用效果 ID",
-      "sideEffectsHint": "应用到装配里的第一个增效剂",
-      "drones": "放出的无人机"
+      "drones": "放出的无人机",
+      "noSideEffects": "无副作用"
     },
     "panel": {
       "capacitor": "电容",
@@ -575,6 +569,12 @@
       "fitsTotal": "显示总资源够装的",
       "showingFirst": "只显示前 {count} 个装备",
       "fittedShipsOnly": "只显示有装配的舰船"
+    },
+    "sensors": {
+      "radar": "雷达",
+      "ladar": "光雷达",
+      "magnetometric": "磁力",
+      "gravimetric": "引力"
     }
   },
   "epoch": {
