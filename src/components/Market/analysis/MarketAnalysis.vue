@@ -71,7 +71,7 @@
         <n-tab v-if="!singleMarket" name="compare">{{ i18n.t('market.chart.compareTab') }}</n-tab>
       </n-tabs>
 
-      <div class="analysis-body" :class="{ 'has-settings': showSettings }">
+      <div class="analysis-body">
         <div class="analysis-main">
           <div v-if="tab !== 'depth'" class="analysis-toolbar">
             <n-radio-group v-model:value="settings.range" size="small">
@@ -102,24 +102,21 @@
             :latest-date="latestDate"
           />
         </div>
+      </div>
 
+      <n-modal
+        v-model:show="showSettings"
+        preset="card"
+        :title="i18n.t('market.chart.settings')"
+        class="analysis-modal"
+      >
         <ChartSettingsPanel
-          v-if="showSettings"
           :tab="tab"
           :can-export="analysis.rows.length > 0"
-          class="analysis-settings"
-          @close="showSettings = false"
           @export-csv="exportCsv"
           @export-png="exportPng"
         />
-      </div>
-
-      <!-- 图内 logo 已关闭，图表库的许可要求页面上保留指向 tradingview.com 的署名链接 -->
-      <p v-if="tab !== 'depth'" class="analysis-note analysis-credit">
-        <a href="https://www.tradingview.com/" target="_blank" rel="noopener">
-          TradingView Lightweight Charts™
-        </a>
-      </p>
+      </n-modal>
     </div>
   </Teleport>
 </template>
@@ -301,14 +298,7 @@ onBeforeUnmount(() => {
 }
 
 .analysis-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s6);
-  align-items: start;
-}
-
-.analysis-body.has-settings {
-  grid-template-columns: minmax(0, 1fr) 21rem;
+  min-width: 0;
 }
 
 .analysis-main {
@@ -318,23 +308,10 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.analysis-settings {
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
 .analysis-note {
   margin: 0;
   font-size: var(--t-xs);
   color: var(--dim);
-}
-
-.analysis-credit {
-  text-align: right;
-}
-
-.analysis-credit a {
-  color: inherit;
 }
 
 .analysis-score {
@@ -362,28 +339,23 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: var(--s6);
 }
-
-@media (max-width: 900px) {
-  /* 窄屏：设置固定在屏幕下半部，上面仍看得到图；留白让图能滚到面板上方 */
-  .analysis-body.has-settings {
-    grid-template-columns: minmax(0, 1fr);
-    padding-bottom: 45vh;
-  }
-
-  .analysis-settings {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 1600;
-    max-height: 45vh;
-    padding: var(--s5);
-    border-top: 1px solid var(--accent-dim);
-    background: var(--panel);
-  }
-}
 </style>
 <style>
+.analysis-modal {
+  width: min(480px, 94vw);
+}
+
+.analysis-modal {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.analysis-modal .n-card-content {
+  min-height: 0;
+  overflow-y: auto;
+}
+
 /* 走势、深度、对比三个子面板共用 */
 .analysis-stats {
   display: grid;

@@ -1,9 +1,6 @@
 <template>
   <aside class="knobs" :aria-label="i18n.t('market.chart.settings')">
     <div class="knobs-head">
-      <n-button size="tiny" class="knobs-close" @click="emit('close')">
-        {{ i18n.t('market.chart.close') }}
-      </n-button>
       <n-button size="tiny" secondary @click="resetTab">
         {{ i18n.t('market.chart.resetTab') }}
       </n-button>
@@ -305,6 +302,13 @@
         </section>
       </template>
     </template>
+
+    <!-- 图内 logo 已关闭，图表库的许可要求页面上保留指向 tradingview.com 的署名链接 -->
+    <p class="knobs-credit">
+      <a href="https://www.tradingview.com/" target="_blank" rel="noopener">
+        TradingView Lightweight Charts™
+      </a>
+    </p>
   </aside>
 </template>
 
@@ -330,7 +334,7 @@ const props = defineProps<{
   /** 有历史数据时才能导出 */
   canExport?: boolean;
 }>();
-const emit = defineEmits<{ close: []; 'export-csv': []; 'export-png': [] }>();
+const emit = defineEmits<{ 'export-csv': []; 'export-png': [] }>();
 
 const i18n = useI18n();
 const store = useChartSettingsStore();
@@ -384,16 +388,15 @@ const resetTab = () => store.reset(TAB_KEYS[props.tab]);
   justify-content: flex-end;
 }
 
-/* 宽屏用工具栏的「设置」按钮开关；窄屏面板盖住下半屏，需要自带关闭按钮 */
-.knobs-close {
-  display: none;
-  margin-right: auto;
+.knobs-credit {
+  margin: 0;
+  font-size: var(--t-xs);
+  text-align: right;
+  color: var(--dim);
 }
 
-@media (max-width: 900px) {
-  .knobs-close {
-    display: inline-flex;
-  }
+.knobs-credit a {
+  color: inherit;
 }
 
 .knobs-group {
