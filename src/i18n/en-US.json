@@ -342,7 +342,8 @@
       "fighterDps": "Fighter DPS",
       "capacitor": "Capacitor",
       "capStable": "Stable at {percent}%",
-      "capDepletes": "Depletes in {seconds} s"
+      "capDepletes": "Depletes in {seconds} s",
+      "reloadHint": "Value in brackets includes reload time"
     },
     "skills": {
       "label": "Skills",
@@ -415,16 +416,9 @@
       "explosive": "Explosive",
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
-      "security": "Security",
-      "securityHint": "Affects module online restrictions, not EHP or DPS.",
       "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
-      "high": "High sec",
-      "low": "Low sec",
-      "null": "Null sec",
-      "wormhole": "Wormhole",
-      "sideEffects": "Booster side effect IDs",
-      "sideEffectsHint": "Applied to the first booster in the fit",
-      "drones": "Active drones"
+      "drones": "Active drones",
+      "noSideEffects": "No side effects"
     },
     "panel": {
       "capacitor": "Capacitor",
@@ -575,6 +569,12 @@
       "fitsTotal": "Show modules that fit total resources",
       "showingFirst": "Showing first {count} modules",
       "fittedShipsOnly": "Only ships with saved fits"
+    },
+    "sensors": {
+      "radar": "Radar",
+      "ladar": "Ladar",
+      "magnetometric": "Magnetometric",
+      "gravimetric": "Gravimetric"
     }
   },
   "epoch": {

@@ -10,6 +10,7 @@ import {
   resetDroneStates,
   type FitStats,
 } from './esf';
+import { esfAttribute } from './esfAttributes';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
 
@@ -131,8 +132,18 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
 
   const calculated = stripOffline(fit);
   const calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  const reloadAttribute = esfAttribute('damagePerSecondWithReload');
+  const fighterReloadDps = calculated.items.reduce(
+    (sum, item, index) =>
+      item.slot.type === 'fighter_tube'
+        ? sum +
+          (calculation.items[index]?.attributes.get(reloadAttribute)?.value ?? 0) *
+            (item.quantity ?? 1)
+        : sum,
+    0,
+  );
   return {
-    stats: readStats(calculation, input.damageProfile),
+    stats: readStats(calculation, input.damageProfile, fighterReloadDps),
     violations: describeViolations(calculation, calculated),
     limits,
   };

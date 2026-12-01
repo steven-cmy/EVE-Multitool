@@ -57,6 +57,9 @@ export interface SdeDogmaEffect {
   effectCategoryID?: number;
   isOffensive?: boolean;
   published?: boolean;
+  displayName?: Localized;
+  /** 增效剂副作用才有：出现几率所在的属性 */
+  fittingUsageChanceAttributeID?: number;
 }
 
 export interface SdeDogmaAttribute {

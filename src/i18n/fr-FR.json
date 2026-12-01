@@ -342,7 +342,8 @@
       "fighterDps": "DPS des chasseurs",
       "capacitor": "Capaciteur",
       "capStable": "Stable à {percent} %",
-      "capDepletes": "Épuisé dans {seconds} s"
+      "capDepletes": "Épuisé dans {seconds} s",
+      "reloadHint": "La valeur entre parenthèses inclut le rechargement"
     },
     "skills": {
       "label": "Compétences",
@@ -415,16 +416,9 @@
       "explosive": "Explosif",
       "custom": "Personnalisé",
       "reactive": "Le blindage réactif s'adapte",
-      "security": "Sécurité",
-      "securityHint": "Affecte les modules pouvant être en ligne, pas les PV effectifs ni le DPS.",
       "reactiveHint": "Ne modifie les résistances que si un Reactive Armor Hardener est équipé.",
-      "high": "Haute sécurité",
-      "low": "Basse sécurité",
-      "null": "Sécurité nulle",
-      "wormhole": "Trou de ver",
-      "sideEffects": "ID des effets secondaires de boosters",
-      "sideEffectsHint": "Appliqué au premier booster de l'équipement",
-      "drones": "Drones actifs"
+      "drones": "Drones actifs",
+      "noSideEffects": "Aucun effet secondaire"
     },
     "panel": {
       "capacitor": "Capaciteur",
@@ -575,6 +569,12 @@
       "fitsTotal": "Afficher les modules compatibles avec les ressources totales",
       "showingFirst": "{count} premiers modules affichés",
       "fittedShipsOnly": "Uniquement les vaisseaux avec des équipements enregistrés"
+    },
+    "sensors": {
+      "radar": "Radar",
+      "ladar": "Ladar",
+      "magnetometric": "Magnétométrique",
+      "gravimetric": "Gravimétrique"
     }
   },
   "epoch": {

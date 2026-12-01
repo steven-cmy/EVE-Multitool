@@ -1,12 +1,15 @@
 import { computed, ref } from 'vue';
 
 /**
- * 装配的计算条件：伤害类型占比、反应式装甲、星域安全等级、增效剂副作用、放出的无人机。
+ * 装配的计算条件：伤害类型占比、反应式装甲、增效剂副作用、放出的无人机。
  * 写进 localStorage（只保存这些条件，不含装配本身）。
  */
 
 export type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
 export type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
+
+/** 界面不提供安全等级选项：按 0.0 计算，这里什么装备都能开启 */
+export const FITTING_SECURITY: SecurityLevel = 'null_sec';
 
 export const DAMAGE_PRESETS: Record<Exclude<DamagePreset, 'custom'>, Record<string, number>> = {
   uniform: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
@@ -22,11 +25,9 @@ export function useConditions() {
   const damagePreset = ref<DamagePreset>('uniform');
   const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
   const reactiveAdapt = ref(true);
-  const security = ref<SecurityLevel>('high_sec');
-  const sideEffectText = ref('');
   const activeDrones = ref<Record<number, number>>({});
   const activeFighters = ref<Record<number, number>>({});
-  const boosterEffectsEnabled = ref<Record<number, boolean>>({});
+  /** 每种增效剂打开的副作用 effectID；没有记录时沿用装配自带的 */
   const boosterSideEffectIDs = ref<Record<number, number[]>>({});
 
   const restore = () => {
@@ -42,18 +43,13 @@ export function useConditions() {
         damagePreset?: DamagePreset;
         damage?: Record<string, number>;
         reactiveAdapt?: boolean;
-        security?: SecurityLevel;
-        sideEffectText?: string;
         activeDrones?: Record<string, number>;
         activeFighters?: Record<number, number>;
-        boosterEffectsEnabled?: Record<number, boolean>;
         boosterSideEffectIDs?: Record<number, number[]>;
       };
       if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
       if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
       if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
-      if (parsed.security) security.value = parsed.security;
-      if (typeof parsed.sideEffectText === 'string') sideEffectText.value = parsed.sideEffectText;
       if (parsed.activeDrones) {
         activeDrones.value = Object.fromEntries(
           Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
@@ -62,14 +58,6 @@ export function useConditions() {
       if (parsed.activeFighters) {
         activeFighters.value = Object.fromEntries(
           Object.entries(parsed.activeFighters).map(([id, count]) => [Number(id), Number(count)]),
-        );
-      }
-      if (parsed.boosterEffectsEnabled) {
-        boosterEffectsEnabled.value = Object.fromEntries(
-          Object.entries(parsed.boosterEffectsEnabled).map(([id, enabled]) => [
-            Number(id),
-            Boolean(enabled),
-          ]),
         );
       }
       if (parsed.boosterSideEffectIDs) {
@@ -96,11 +84,8 @@ export function useConditions() {
           damagePreset: damagePreset.value,
           damage: damage.value,
           reactiveAdapt: reactiveAdapt.value,
-          security: security.value,
-          sideEffectText: sideEffectText.value,
           activeDrones: activeDrones.value,
           activeFighters: activeFighters.value,
-          boosterEffectsEnabled: boosterEffectsEnabled.value,
           boosterSideEffectIDs: boosterSideEffectIDs.value,
         }),
       );
@@ -132,27 +117,16 @@ export function useConditions() {
     explosive: Number(damage.value.explosive ?? 0),
   }));
 
-  const sideEffectIDs = computed(() =>
-    sideEffectText.value
-      .split(/[,\s]+/)
-      .map((value) => Number(value.trim()))
-      .filter((value) => Number.isFinite(value) && value > 0),
-  );
-
   restore();
 
   return {
     damagePreset,
     damage,
     reactiveAdapt,
-    security,
-    sideEffectText,
     activeDrones,
     activeFighters,
-    boosterEffectsEnabled,
     boosterSideEffectIDs,
     damageProfile,
-    sideEffectIDs,
     setDamagePreset,
     setDamageShare,
     setDroneActive,

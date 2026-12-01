@@ -7,6 +7,7 @@ import i18n from '@/i18n';
 import FittingView from '../FittingView.vue';
 import ModuleBrowser from '@/components/Fitting/ModuleBrowser.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
+import FitDock from '@/components/Fitting/FitDock.vue';
 import { useFittingStore } from '@/stores/FittingStore';
 
 /** 界面层回归测试：引擎和 SDE 用桩，只看 FittingView 的行为 */
@@ -25,6 +26,14 @@ vi.mock('@/api/sde', async (original) => ({
   getTypeDogma: async () => undefined,
   listTypeIdsByGroup: async () => [],
   loadFittingIndexRows: async () => [],
+}));
+const market = vi.hoisted(() => ({
+  stats: vi.fn<(location: unknown, ids: number[]) => Promise<Map<number, unknown>>>(),
+}));
+vi.mock('@/api/market', async (original) => ({
+  ...(await original<typeof import('@/api/market')>()),
+  getMarketStatsBatch: market.stats,
+  getReferencePrices: async () => new Map(),
 }));
 vi.mock('@/stores/SkillStore', () => ({
   useSkillStore: () => ({ skills: {}, ensureSkillIDs: async () => undefined }),
@@ -70,7 +79,7 @@ const seedTabs = (fits: Fit[], extra: Record<string, unknown>[] = []) => {
         history: { entries: [], index: 0 },
         activeDrones: {},
         activeFighters: {},
-        boosterEffectsEnabled: {},
+        boosterSideEffectIDs: {},
         ...extra[index],
       })),
     }),
@@ -124,6 +133,11 @@ beforeEach(() => {
   engine.init.mockReset().mockResolvedValue(undefined);
   engine.calculate.mockReset().mockResolvedValue(result);
   engine.importEft.mockReset().mockResolvedValue(fitOf(DOMINIX));
+  market.stats
+    .mockReset()
+    .mockImplementation(
+      async (_location, ids) => new Map(ids.map((id) => [id, { sell: { best: 1000 } }])),
+    );
 });
 
 describe('分享链接 / 导入', () => {
@@ -241,5 +255,59 @@ describe('快捷键', () => {
     expect(press(document.body)).toBe(true);
     input.remove();
     wrapper.unmount();
+  });
+});
+
+describe('计算条件', () => {
+  it('不提供安全等级选项，按 0.0 计算，反应装甲默认自适应', async () => {
+    seedTabs([fitOf(RIFTER)]);
+    const { wrapper } = await open();
+    expect(wrapper.find('.fw-security-select').exists()).toBe(false);
+    expect(engine.calculate.mock.calls.slice(-1)[0]![0]).toMatchObject({
+      environment: { security: 'null_sec', reactive_armor: 'damage_profile' },
+    });
+  });
+
+  it('增效剂副作用开关传给引擎并随标签页保存', async () => {
+    seedTabs([
+      fitOf(RIFTER, [{ type_id: 7, slot: { type: 'booster', index: 1 }, state: 'active' }]),
+    ]);
+    const { wrapper } = await open();
+    await wrapper.findAll('.fw-bay').slice(-1)[0]!.trigger('click');
+    wrapper.findComponent(FitDock).vm.$emit('action', {
+      type: 'setBoosterSideEffect',
+      typeID: 7,
+      effectID: 2737,
+      enabled: true,
+    });
+    await flushPromises();
+    expect(engine.calculate.mock.calls.slice(-1)[0]![0]).toMatchObject({
+      boosterEffects: [{ typeID: 7, effects: [2737] }],
+    });
+    wrapper.unmount();
+    expect(stored().tabs[0]).toMatchObject({ boosterSideEffectIDs: { 7: [2737] } });
+  });
+});
+
+describe('估价', () => {
+  it('打开装配后不用悬停就显示价格，换装配后更新', async () => {
+    vi.useFakeTimers();
+    try {
+      seedTabs([
+        fitOf(RIFTER),
+        fitOf(DOMINIX, [{ type_id: 7, slot: { type: 'cargo' }, quantity: 2, state: 'offline' }]),
+      ]);
+      const { wrapper } = await open();
+      await vi.advanceTimersByTimeAsync(500);
+      await flushPromises();
+      expect(wrapper.find('.fw-price').text()).toContain('1.0K');
+      await wrapper.findAll('.fw-tab-item')[1]!.trigger('click');
+      await flushPromises();
+      await vi.advanceTimersByTimeAsync(500);
+      await flushPromises();
+      expect(wrapper.find('.fw-price').text()).toContain('3.0K');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

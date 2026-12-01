@@ -183,6 +183,9 @@ const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
   charges: [8],
 };
 
+/** 市场树里“舰船”根分组的 id */
+const SHIPS_MARKET_GROUP = 4;
+
 const tab = ref<BrowserTab>('hulls');
 const fittedShipsOnly = ref(false);
 const savedShipIDs = computed(
@@ -288,6 +291,18 @@ const childGroups = computed(() => {
     const list = children.get(parent) ?? [];
     list.push(group);
     children.set(parent, list);
+  }
+  // 舰船标签不显示顶层的“舰船”大分类，直接从各舰船分类开始
+  if (tab.value === 'hulls') {
+    const roots = children.get(undefined) ?? [];
+    children.set(
+      undefined,
+      roots.flatMap((group) =>
+        group.marketGroupID === SHIPS_MARKET_GROUP
+          ? (children.get(group.marketGroupID) ?? [group])
+          : [group],
+      ),
+    );
   }
   for (const list of children.values()) {
     list.sort((a, b) => groupName(a).localeCompare(groupName(b), lang.value));

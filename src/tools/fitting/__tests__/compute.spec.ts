@@ -108,3 +108,36 @@ describe('computeFit 校验详情', () => {
     }
   });
 });
+
+describe('computeFit 换弹 DPS', () => {
+  it('弹药类武器计入换弹后更低，无人机不受影响', () => {
+    const { fit } = normalizeBays(
+      load('[Dominix, test]\n\nNeutron Blaster Cannon II, Void L\n\nWarrior II x5\n'),
+    );
+    const { stats } = computeFit(fit, { drones: requestAll(droneStacks(fit)) });
+    expect(stats.withReload.weapon).toBeGreaterThan(0);
+    expect(stats.withReload.weapon).toBeLessThan(stats.weaponDps);
+    expect(stats.withReload.total).toBeCloseTo(stats.withReload.weapon + stats.droneDps, 3);
+  });
+
+  it('舰载机按中队架数汇总', () => {
+    const { fit, launched } = normalizeBays(load('[Thanatos, test]\n\nTemplar II x27\n'));
+    const { stats } = computeFit(fit, {
+      fighters: Object.entries(launched).map(([id, count]) => ({ typeID: Number(id), count })),
+    });
+    expect(stats.withReload.fighter).toBeGreaterThan(0);
+    expect(stats.withReload.fighter).toBeLessThan(stats.fighterDps);
+    expect(stats.withReload.total).toBeCloseTo(stats.withReload.fighter, 3);
+  });
+});
+
+describe('computeFit 增效剂副作用', () => {
+  it('打开哪个副作用才生效', () => {
+    const fit = load('[Dominix, test]\n\nStrong Blue Pill Booster\n');
+    const typeID = fit.items[0]!.type_id;
+    const shield = (effects: number[]) =>
+      computeFit(fit, { boosterEffects: [{ typeID, effects }] }).stats.shieldHp;
+    // 2737 = 护盾容量惩罚
+    expect(shield([2737])).toBeLessThan(shield([]));
+  });
+});
