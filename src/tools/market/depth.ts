@@ -1,5 +1,6 @@
 /** 订单簿计算：异常单过滤、累计深度、吃单滑点。纯函数。 */
 import type { MarketOrder } from '@/api/market/stats';
+import type { OrderScope } from './orderScope';
 
 export interface OrderBook {
   /** 卖单，价格升序（最优在前） */
@@ -9,8 +10,8 @@ export interface OrderBook {
 }
 
 export interface BookOptions {
-  /** 只看某个空间站（交易中心模式）；不传 = 整个星域 */
-  stationId?: number;
+  /** 哪些订单可以成交；不传 = 整个星域 */
+  scope?: OrderScope;
   /** 剔除偏离同侧最优价超过这个倍数的订单；不传 = 不剔除 */
   outlierFactor?: number;
 }
@@ -24,10 +25,8 @@ const dropOutliers = (sorted: MarketOrder[], factor: number | undefined): Market
 };
 
 export function buildBook(orders: MarketOrder[], options: BookOptions = {}): OrderBook {
-  const scoped =
-    options.stationId === undefined
-      ? orders
-      : orders.filter((order) => order.location_id === options.stationId);
+  const { scope } = options;
+  const scoped = scope ? orders.filter(scope) : orders;
   const side = (isBuy: boolean) =>
     dropOutliers(
       scoped
