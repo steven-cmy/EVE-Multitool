@@ -298,6 +298,8 @@ import {
   getIndustrySystems,
   getSkillBonus,
   searchSystems,
+  getSystemRow,
+  systemRowName,
   type BlueprintActivity,
   type SdeBlueprint,
   type SdeSystemSearchRow,
@@ -369,9 +371,8 @@ const me = ref(0);
 const te = ref(0);
 const structureKind = ref<StructureKind>('npc');
 const systemId = ref<number>(30000142);
-const systemRows = ref<SdeSystemSearchRow[]>([
-  [30000142, 'Jita', '吉他', 10000002, 0.945913],
-]);
+const systemRows = ref<SdeSystemSearchRow[]>([]);
+const selectedSystemRow = ref<SdeSystemSearchRow>();
 const systemLoading = ref(false);
 const taxPercent = ref(FACILITY_TAX_NPC_DEFAULT * 100);
 const alpha = ref(false);
@@ -398,9 +399,16 @@ const structureOptions = computed(() => [
 ]);
 
 const systemOptions = computed(() =>
-  systemRows.value.map((row) => ({
+  // 搜索结果里不一定包含当前选中的星系，补上它，否则选择框只能显示 ID
+  [
+    ...(selectedSystemRow.value &&
+    !systemRows.value.some((row) => row[0] === selectedSystemRow.value?.[0])
+      ? [selectedSystemRow.value]
+      : []),
+    ...systemRows.value,
+  ].map((row) => ({
     value: row[0],
-    label: `${pickLocale({ en: row[1], zh: row[2] }, lang.value)} (${row[4].toFixed(2)})`,
+    label: `${systemRowName(row, lang.value)} (${row[4].toFixed(2)})`,
   })),
 );
 
@@ -648,8 +656,8 @@ const onActivitySelect = (next: IndustryActivity) => {
 };
 
 const systemLabel = computed(() => {
-  const row = systemRows.value.find((entry) => entry[0] === systemId.value);
-  return row ? pickLocale({ en: row[1], zh: row[2] }, lang.value) : '';
+  const row = selectedSystemRow.value;
+  return row ? systemRowName(row, lang.value) : '';
 });
 
 const facilityLabel = computed(() => {
@@ -804,6 +812,20 @@ const loadProduct = async (typeID: number) => {
 const onProductSelected = (row: SdeSearchRow) => {
   void loadProduct(row[0]);
 };
+
+watch(
+  systemId,
+  async (id) => {
+    const row =
+      systemRows.value.find((entry) => entry[0] === id) ??
+      (await getSystemRow(id).catch(() => undefined));
+    // 等待期间可能又换了星系
+    if (id === systemId.value) {
+      selectedSystemRow.value = row;
+    }
+  },
+  { immediate: true },
+);
 
 let systemTimer: ReturnType<typeof setTimeout> | undefined;
 const onSystemSearch = (query: string) => {
