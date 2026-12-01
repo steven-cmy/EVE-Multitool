@@ -85,8 +85,9 @@
       "volumeMa": "Ligne moyenne",
       "logScale": "Échelle log",
       "markers": "Pics de volume",
-      "releases": "Sorties des extensions",
-      "releasesHint": "Trace une ligne verticale à la date de sortie de chaque extension (survol ou toucher pour le nom et la date)",
+      "releases": "Extensions et correctifs",
+      "releasesHint": "Marque les extensions (tirets) et les correctifs (pointillés) ; la date d'un correctif est celle du billet officiel, pas forcément du déploiement",
+      "patch": "Correctif",
       "markerMultiplier": "Multiple de la moyenne",
       "line": {
         "bollingerUpper": "Bande haute",

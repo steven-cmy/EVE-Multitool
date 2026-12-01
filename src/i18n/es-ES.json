@@ -85,8 +85,9 @@
       "volumeMa": "Línea media",
       "logScale": "Escala logarítmica",
       "markers": "Picos de volumen",
-      "releases": "Lanzamientos de expansiones",
-      "releasesHint": "Dibuja una línea vertical en la fecha de cada expansión (pasa el cursor o toca para ver nombre y fecha)",
+      "releases": "Expansiones y parches",
+      "releasesHint": "Marca expansiones (discontinua) y parches (punteada); las fechas de parche son las de las notas oficiales, no necesariamente las del despliegue",
+      "patch": "Parche",
       "markerMultiplier": "Veces la media",
       "line": {
         "bollingerUpper": "Banda superior",

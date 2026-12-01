@@ -17,3 +17,14 @@ describe('releasesInRange', () => {
     expect(releasesInRange([], list)).toEqual([]);
   });
 });
+
+describe('releasesInRange kinds', () => {
+  it('filters by kind', () => {
+    const mixed: GameRelease[] = [
+      { date: '2026-06-09', name: 'B', kind: 'expansion' },
+      { date: '2026-06-10', name: 'P', kind: 'patch' },
+    ];
+    const dates = ['2026-06-01', '2026-06-20'];
+    expect(releasesInRange(dates, mixed, ['patch']).map((r) => r.release.name)).toEqual(['P']);
+  });
+});

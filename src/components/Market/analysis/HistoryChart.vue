@@ -18,17 +18,20 @@
       <div class="history-releases" aria-hidden="false">
         <button
           v-for="item in releaseLines"
-          :key="item.release.date"
+          :key="releaseKey(item.release)"
           type="button"
           class="history-release"
-          :class="{ 'is-active': activeRelease === item.release.date }"
+          :class="{
+            'is-active': activeRelease === releaseKey(item.release),
+            'is-patch': item.release.kind === 'patch',
+          }"
           :style="{ left: `${item.x}px` }"
-          :title="`${item.release.name} · ${item.release.date}`"
-          @click="activeRelease = activeRelease === item.release.date ? undefined : item.release.date"
-          @mouseenter="activeRelease = item.release.date"
+          :title="releaseLabel(item.release)"
+          @click="activeRelease = activeRelease === releaseKey(item.release) ? undefined : releaseKey(item.release)"
+          @mouseenter="activeRelease = releaseKey(item.release)"
           @mouseleave="activeRelease = undefined"
         >
-          <span class="history-release-tag">{{ item.release.name }} · {{ item.release.date }}</span>
+          <span class="history-release-tag">{{ releaseLabel(item.release) }}</span>
         </button>
       </div>
     </div>
@@ -55,7 +58,7 @@ import {
 } from 'lightweight-charts';
 import type { Analysis, AnalysisRow, LineKey } from '@/tools/market/analysis';
 import type { ChartSettings } from '@/tools/market/chartSettings';
-import { releasesInRange } from '@/tools/market/releases';
+import { releasesInRange, type GameRelease } from '@/tools/market/releases';
 import { cssVar, LINE_COLORS, useMarketFormat } from './format';
 
 const props = defineProps<{ analysis: Analysis; settings: ChartSettings }>();
@@ -68,9 +71,12 @@ const chart = shallowRef<IChartApi>();
 const hoverDate = ref<string>();
 const activeRelease = ref<string>();
 /** 资料片竖线在图内的横坐标（像素），随缩放/平移更新 */
+const releaseKey = (release: GameRelease) => `${release.kind}|${release.date}|${release.name}`;
+const releaseLabel = (release: GameRelease) =>
+  `${release.kind === 'patch' ? `${i18n.t('market.chart.patch')} ` : ''}${release.name} · ${release.date}`;
 const releaseX = ref<Map<string, number>>(new Map());
 const releaseLines = computed(() =>
-  props.settings.releases.expansions
+  props.settings.releases.enabled
     ? releasesInRange(props.analysis.rows.map((row) => row.date))
         .map((item) => ({ ...item, x: releaseX.value.get(item.release.date) }))
         .filter((item): item is typeof item & { x: number } => item.x !== undefined)
@@ -390,7 +396,7 @@ const draw = () => {
 
 onMounted(draw);
 watch(() => [props.analysis, props.settings.priceStyle, props.settings.logScale, lang.value], draw);
-watch(() => props.settings.releases.expansions, updateReleaseX);
+watch(() => props.settings.releases, updateReleaseX, { deep: true });
 onBeforeUnmount(destroy);
 
 defineExpose({
@@ -474,6 +480,11 @@ defineExpose({
   bottom: 0;
   border-left: 1px dashed var(--accent);
   opacity: 0.55;
+}
+
+.history-release.is-patch::before {
+  border-left-style: dotted;
+  border-left-color: var(--muted);
 }
 
 .history-release.is-active::before {

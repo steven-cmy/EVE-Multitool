@@ -85,8 +85,9 @@
       "volumeMa": "Average line",
       "logScale": "Log scale",
       "markers": "Volume spikes",
-      "releases": "Expansion releases",
-      "releasesHint": "Draw a vertical line on each expansion release date (hover or tap for name and date)",
+      "releases": "Expansion and patch releases",
+      "releasesHint": "Mark expansions (dashed) and patches (dotted) on the chart; patch dates are the official patch notes post dates, not necessarily the deploy day",
+      "patch": "Patch",
       "markerMultiplier": "Times the average",
       "line": {
         "bollingerUpper": "Upper band",
