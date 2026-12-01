@@ -54,9 +54,10 @@ export const useFittingStore = defineStore('FittingStore', () => {
     }
   };
 
-  const save = (name: string, fit: EsfFit): SavedFit => {
+  /** `targetId` 是要覆盖的已存装配（当前标签页对应的那条）；没有就新建 */
+  const save = (name: string, fit: EsfFit, targetId?: string): SavedFit => {
     const now = Date.now();
-    const existing = saved.value.find((entry) => entry.id === activeId.value);
+    const existing = saved.value.find((entry) => entry.id === targetId);
     const record: SavedFit = {
       id: existing?.id ?? `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       name: name.trim() || 'Untitled fit',

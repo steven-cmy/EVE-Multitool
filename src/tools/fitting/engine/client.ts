@@ -1,6 +1,6 @@
 import type { Environment, Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import type { EngineRequest, EngineResponse } from './worker';
-import type { FitStats } from './esf';
+import type { ComputeResult } from './compute';
 
 export type EngineStage = 'engine' | 'data' | 'init';
 export type EngineProgress = (stage: EngineStage) => void;
@@ -16,10 +16,7 @@ export interface CalcRequest {
   validate?: boolean;
 }
 
-export interface CalcResult {
-  stats: FitStats;
-  violations: unknown[];
-}
+export type CalcResult = ComputeResult;
 
 /**
  * 引擎 Worker 客户端：主线程只负责发 Fit、收统计，WASM 计算在 Worker 里跑。
@@ -118,7 +115,7 @@ class EngineClient {
         if (entry) {
           window.clearTimeout(entry.timer);
           this.pending.delete(data.id);
-          entry.resolve({ stats: data.stats, violations: data.violations });
+          entry.resolve({ stats: data.stats, violations: data.violations, limits: data.limits });
         }
       }
     };

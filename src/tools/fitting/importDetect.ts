@@ -28,6 +28,10 @@ export function extractEsfLink(input: string): string | undefined {
   return undefined;
 }
 
+/** 引擎只认小写的 `/offline`；游戏、pyfa 和本站导出写的是 `/OFFLINE` */
+export const normalizeEft = (text: string): string =>
+  text.replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline');
+
 export function detectImportFormat(input: string): ImportFormat {
   const text = input
     .trim()
