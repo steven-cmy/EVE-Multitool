@@ -3,6 +3,7 @@ import type {
   HistoryEntry,
   MarketDataSource,
   MarketLocation,
+  MarketOrder,
   MarketStats,
   ReferencePrice,
 } from './source';
@@ -152,10 +153,15 @@ export type {
   HistoryEntry,
   MarketDataSource,
   MarketLocation,
+  MarketOrder,
   MarketSideStats,
   MarketStats,
   ReferencePrice,
 } from './source';
+
+/** 星域内某物品的全部订单；缓存在 HTTP 层（按 ESI 的 Expires） */
+export const getMarketOrders = (regionId: number, typeId: number): Promise<MarketOrder[]> =>
+  source.getOrders(regionId, typeId);
 
 /** 历史走势（星域级日线，按日期升序） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>

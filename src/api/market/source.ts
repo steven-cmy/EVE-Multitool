@@ -47,6 +47,8 @@ export interface MarketDataSource {
   ) => Promise<Map<number, MarketStats>>;
   getHistory: (regionId: number, typeId: number) => Promise<HistoryEntry[]>;
   getReferencePrices: () => Promise<Map<number, ReferencePrice>>;
+  /** 一个物品在星域内的全部原始订单（深度、滑点、跨中心对比用） */
+  getOrders: (regionId: number, typeId: number) => Promise<MarketOrder[]>;
 }
 
 /** 供 `fetchRegionOrders` 这类纯 ESI 调用失败时使用 */

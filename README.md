@@ -7,7 +7,11 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
 ## Features
 
 - **Item browser**: categories, groups and item details from the EVE SDE, with item search
-- **Market**: browse market groups; item pages show order stats and price history for a trade hub or region
+- **Market**: browse market groups; item pages show order stats and price analysis for a trade hub or region:
+  - price history (range bars, SMA/EMA, Bollinger bands, high/low channel, volume or turnover, volatility, volume spikes, log scale, fullscreen, CSV and PNG export), with adjustable settings saved in the browser
+  - liquidity score, order depth chart and slippage calculator
+  - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
+  - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
 - **Harvest**: gas cloud prices and ISK per m³
 - **Reprocessing**: ore refine value versus direct sale, based on facility, rig, security, skills, implant and tax

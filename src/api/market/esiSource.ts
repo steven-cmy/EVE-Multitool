@@ -22,6 +22,12 @@ const shared = <T>(key: string, task: () => Promise<T>): Promise<T> => {
   return running;
 };
 
+/** 一个物品在星域内的全部订单；统计、深度图、对比共用同一个在途请求 */
+const regionOrders = (regionId: number, typeId: number) =>
+  shared(`orders|${regionId}|${typeId}`, () =>
+    marketLimiter.run(() => fetchRegionOrders(regionId, typeId)),
+  );
+
 /**
  * 现在的实现：浏览器直接调 ESI。
  *
@@ -51,22 +57,24 @@ export const esiMarketSource: MarketDataSource = {
     let done = 0;
 
     await Promise.all(
-      uniqueTypeIds.map((typeId) =>
-        marketLimiter.run(async () => {
-          const orders = await fetchRegionOrders(location.regionId, typeId);
-          result.set(typeId, computeStats(typeId, orders, location.stationId));
-          done++;
-          onProgress?.(done, uniqueTypeIds.length);
-        }),
-      ),
+      uniqueTypeIds.map(async (typeId) => {
+        const orders = await regionOrders(location.regionId, typeId);
+        result.set(typeId, computeStats(typeId, orders, location.stationId));
+        done++;
+        onProgress?.(done, uniqueTypeIds.length);
+      }),
     );
 
     return result;
   },
 
   async getHistory(regionId: number, typeId: number): Promise<HistoryEntry[]> {
-    return shared(`history|${regionId}|${typeId}`, () => fetchMarketHistory(regionId, typeId));
+    return shared(`history|${regionId}|${typeId}`, () =>
+      marketLimiter.run(() => fetchMarketHistory(regionId, typeId)),
+    );
   },
+
+  getOrders: regionOrders,
 
   async getReferencePrices(): Promise<Map<number, ReferencePrice>> {
     // HTTP 层已经按 Expires 缓存；这里再按同一个 expires 缓存解析后的 Map，避免重复解析 1.1MB 响应
