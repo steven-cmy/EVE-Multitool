@@ -24,6 +24,8 @@
     "lowest": "最低",
     "highest": "最高",
     "noHistory": "该物品没有历史价格。",
+    "globalMarket": "全宇宙市场",
+    "scopeGlobal": "全宇宙统一市场，不分星域和交易中心；订单与历史都是全部市场。",
     "scopeHub": "订单统计：所选空间站；历史走势：整个星域。",
     "scopeRegion": "订单统计与历史走势：整个星域。",
     "priceMethod": {
@@ -66,6 +68,7 @@
         "all": "全部"
       },
       "historyNote": "历史为整个星域的日线。ESI 没有开盘价和收盘价：每根竖线从当日最低到最高，横线标出均价。无成交的日子留空。",
+      "historyNoteGlobal": "历史为全宇宙市场的日线。ESI 没有开盘价和收盘价：每根竖线从当日最低到最高，横线标出均价。无成交的日子留空。",
       "noTrade": "无成交",
       "bollinger": "布林带",
       "channel": "高低通道",

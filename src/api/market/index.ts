@@ -1,4 +1,5 @@
 import { esiMarketSource } from './esiSource';
+import { isGlobalMarketType, marketLocationFor, marketRegionFor } from './globalMarket';
 import type {
   HistoryEntry,
   MarketDataSource,
@@ -33,13 +34,10 @@ interface CacheEntry {
 const cache = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<MarketStats | undefined>>();
 
-const cacheKey = (location: MarketLocation, typeId: number): string =>
-  [
-    location.regionId,
-    location.stationId ?? 0,
-    location.structureId ?? 0,
-    typeId,
-  ].join('|');
+const cacheKey = (location: MarketLocation, typeId: number): string => {
+  const actual = marketLocationFor(location, typeId);
+  return [actual.regionId, actual.stationId ?? 0, actual.structureId ?? 0, typeId].join('|');
+};
 
 const readFresh = (key: string): MarketStats | undefined => {
   const entry = cache.get(key);
@@ -74,7 +72,7 @@ export async function getMarketStats(
   }
 
   const request = source
-    .getStats(location, [typeId])
+    .getStats(marketLocationFor(location, typeId), [typeId])
     .then((stats) => {
       const value = stats.get(typeId);
       if (value) {
@@ -118,13 +116,21 @@ export async function getMarketStatsBatch(
     onProgress?.(done, total);
   }
 
-  if (missing.length > 0 && source.capabilities.batchStats) {
-    const stats = await source.getStats(location, missing, (stepDone, stepTotal) => {
+  // 全宇宙市场的物品地点不同，不能混在同一批里
+  const batch = missing.filter((typeId) => !isGlobalMarketType(typeId));
+  if (batch.length > 0 && source.capabilities.batchStats) {
+    const stats = await source.getStats(location, batch, (stepDone, stepTotal) => {
       onProgress?.(done + stepDone, Math.max(total, done + stepTotal));
     });
     for (const [typeId, value] of stats) {
       result.set(typeId, value);
       write(cacheKey(location, typeId), value);
+    }
+    for (const typeId of missing.filter(isGlobalMarketType)) {
+      const value = await getMarketStats(location, typeId);
+      if (value) {
+        result.set(typeId, value);
+      }
     }
     return result;
   }
@@ -161,11 +167,11 @@ export type {
 
 /** 星域内某物品的全部订单；缓存在 HTTP 层（按 ESI 的 Expires） */
 export const getMarketOrders = (regionId: number, typeId: number): Promise<MarketOrder[]> =>
-  source.getOrders(regionId, typeId);
+  source.getOrders(marketRegionFor(regionId, typeId), typeId);
 
 /** 历史走势（星域级日线，按日期升序） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>
-  source.getHistory(regionId, typeId);
+  source.getHistory(marketRegionFor(regionId, typeId), typeId);
 
 /** CCP 参考价（全宇宙 `/markets/prices`，`average_price` 才是可用的市场参考价） */
 export const getReferencePrices = (): Promise<Map<number, ReferencePrice>> =>
