@@ -85,8 +85,9 @@
       "volumeMa": "均量线",
       "logScale": "对数坐标",
       "markers": "放量标记",
-      "releases": "资料片发布时间",
-      "releasesHint": "在图上用竖线标出资料片发布日（悬停或点击查看名称和日期）",
+      "releases": "资料片和补丁发布时间",
+      "releasesHint": "在图上标出资料片（虚线）和补丁（点线）的发布日；补丁以官方补丁说明帖的发布日期为准，不一定是部署当天",
+      "patch": "补丁",
       "markerMultiplier": "相对均量倍数",
       "line": {
         "bollingerUpper": "布林上轨",

@@ -85,8 +85,9 @@
       "volumeMa": "Durchschnittslinie",
       "logScale": "Log-Skala",
       "markers": "Volumenspitzen",
-      "releases": "Erweiterungs-Releases",
-      "releasesHint": "Zeigt das Erscheinungsdatum jeder Erweiterung als senkrechte Linie (Name und Datum per Hover oder Tippen)",
+      "releases": "Erweiterungen und Patches",
+      "releasesHint": "Markiert Erweiterungen (gestrichelt) und Patches (gepunktet); Patch-Daten sind die Veröffentlichungstage der offiziellen Patchnotes, nicht unbedingt der Einspieltag",
+      "patch": "Patch",
       "markerMultiplier": "Vielfaches des Schnitts",
       "line": {
         "bollingerUpper": "Oberes Band",

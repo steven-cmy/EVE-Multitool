@@ -85,8 +85,9 @@
       "volumeMa": "平均線",
       "logScale": "対数目盛",
       "markers": "出来高急増",
-      "releases": "拡張パックの公開日",
-      "releasesHint": "拡張パックの公開日に縦線を表示します（ホバーまたはタップで名称と日付）",
+      "releases": "拡張パックとパッチの公開日",
+      "releasesHint": "拡張パック（破線）とパッチ（点線）の公開日を表示します。パッチは公式パッチノート記事の日付で、適用日とは限りません",
+      "patch": "パッチ",
       "markerMultiplier": "平均の倍率",
       "line": {
         "bollingerUpper": "上限バンド",

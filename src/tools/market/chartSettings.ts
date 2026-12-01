@@ -61,7 +61,7 @@ export interface ChartSettings {
   volatility: { enabled: boolean; window: number; annualized: boolean };
   dailyRange: { enabled: boolean };
   markers: { enabled: boolean; window: number; multiplier: number };
-  releases: { expansions: boolean };
+  releases: { enabled: boolean };
   liquidity: { window: number; weights: LiquidityWeights };
   orders: { filterOutliers: boolean; outlierFactor: number };
   depth: { windowPercent: number; levels: number; logScale: boolean };
@@ -100,7 +100,7 @@ export const defaultChartSettings = (): ChartSettings => ({
   volatility: { enabled: false, window: 30, annualized: false },
   dailyRange: { enabled: false },
   markers: { enabled: false, window: 20, multiplier: 3 },
-  releases: { expansions: true },
+  releases: { enabled: true },
   liquidity: { window: 30, weights: { ...DEFAULT_LIQUIDITY_WEIGHTS } },
   orders: { filterOutliers: true, outlierFactor: 10 },
   depth: { windowPercent: 25, levels: 50, logScale: false },
@@ -218,7 +218,7 @@ export function sanitizeChartSettings(raw: unknown): ChartSettings {
       window: period(markers.window, d.markers.window),
       multiplier: num(markers.multiplier, d.markers.multiplier, 'markerMultiplier'),
     },
-    releases: { expansions: bool(releases.expansions, d.releases.expansions) },
+    releases: { enabled: bool(releases.enabled, d.releases.enabled) },
     liquidity: {
       window: num(liquidity.window, d.liquidity.window, 'liquidityWindow', true),
       weights: Object.fromEntries(
