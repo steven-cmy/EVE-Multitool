@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
+import LazyRow from '@/components/Type/LazyRow.vue';
 import TypeListItems from '@/components/Type/TypeListItems.vue';
 
 const props = defineProps({
@@ -24,18 +25,11 @@ const error = ref<string>();
 const notFound = ref(false);
 const group = ref<SdeGroup>();
 const typeIds = ref<number[]>([]);
-const page = ref<number>(route.query.page ? parseInt(route.query.page as string) : 1);
-const pageSize = ref<number>(
-  route.query.page_size ? parseInt(route.query.page_size as string) : 10,
-);
 const showUnpublished = ref(route.query.unpublished === '1');
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const title = computed(() =>
   group.value ? pickLocale(group.value.name, lang.value) : i18n.t('types.category'),
-);
-const pagedIds = computed(() =>
-  typeIds.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
 );
 
 const load = async () => {
@@ -60,19 +54,9 @@ const load = async () => {
   }
 };
 
-watch(
-  () => props.groupid,
-  async () => {
-    page.value = 1;
-    await load();
-  },
-  { immediate: true },
-);
+watch(() => props.groupid, load, { immediate: true });
 
-watch(showUnpublished, async () => {
-  page.value = 1;
-  await load();
-});
+watch(showUnpublished, load);
 
 // 开关状态放进 query，链接可以分享
 watch(showUnpublished, (value) => {
@@ -110,23 +94,12 @@ watch(showUnpublished, (value) => {
         <n-skeleton text style="width: 30%" />
       </div>
     </div>
-    <div v-else-if="pagedIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
+    <div v-else-if="typeIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
     <div v-else class="data-list">
-      <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
+      <LazyRow v-for="id in typeIds" :key="id">
+        <TypeListItems :id="id" type="type" />
+      </LazyRow>
     </div>
-
-    <footer class="panel-foot">
-      <n-pagination
-        :item-count="typeIds.length"
-        :page-sizes="[10, 25, 50, 100]"
-        show-quick-jumper
-        show-size-picker
-        @update:page="page = $event"
-        @update:page-size="pageSize = $event"
-        :page="page"
-        :page-size="pageSize"
-      />
-    </footer>
   </section>
 </template>
 

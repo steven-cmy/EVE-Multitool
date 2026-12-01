@@ -33,10 +33,6 @@ const notFound = ref(false);
 const category = ref<SdeCategory>();
 const categories = ref<SdeCategory[]>([]);
 const groups = ref<SdeGroup[]>([]);
-const page = ref<number>(route.query.page ? parseInt(route.query.page as string) : 1);
-const pageSize = ref<number>(
-  route.query.page_size ? parseInt(route.query.page_size as string) : 10,
-);
 const showUnpublished = ref(route.query.unpublished === '1');
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
@@ -56,10 +52,6 @@ const ids = computed<number[]>(() => {
     .filter((entry) => showUnpublished.value || entry.published)
     .map((entry) => entry.categoryID);
 });
-
-const pagedIds = computed(() =>
-  ids.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
-);
 
 const openType = (row: SdeSearchRow) => {
   void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
@@ -91,14 +83,7 @@ const load = async () => {
   }
 };
 
-watch(
-  () => props.categoryid,
-  async () => {
-    page.value = 1;
-    await load();
-  },
-  { immediate: true },
-);
+watch(() => props.categoryid, load, { immediate: true });
 
 // 开关状态放进 query，链接可以分享
 watch(showUnpublished, (value) => {
@@ -137,10 +122,10 @@ watch(showUnpublished, (value) => {
         <n-skeleton text style="width: 30%" />
       </div>
     </div>
-    <div v-else-if="pagedIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
+    <div v-else-if="ids.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
     <div v-else class="data-list">
       <MarketGroupRow
-        v-for="id in pagedIds"
+        v-for="id in ids"
         :key="id"
         :to="
           categoryid
@@ -155,19 +140,6 @@ watch(showUnpublished, (value) => {
         :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
       />
     </div>
-
-    <footer class="panel-foot">
-      <n-pagination
-        :item-count="ids.length"
-        :page-sizes="[10, 25, 50, 100]"
-        show-quick-jumper
-        show-size-picker
-        @update:page="page = $event"
-        @update:page-size="pageSize = $event"
-        :page="page"
-        :page-size="pageSize"
-      />
-    </footer>
   </section>
 </template>
 
