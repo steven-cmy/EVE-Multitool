@@ -14,7 +14,7 @@
  *    角距按它们自己的大小加间隙计算。
  * 3. 径向：全息圆盘（舰船渲染图）铺满整个圆，外圈盖一条半透明的槽位轨道（环带），
  *    环带外面是资源刻度和外沿线。格子要完整落在环带里：
- *    - 外侧：弹药小格也是同心圆弧，外弧半径 = SLOT_BAND_OUTER；往里依次是间隙、格子外弧；
+ *    - 外侧：弹药小格也是同心圆弧，外弧半径 = TRACK_OUTER；往里依次是间隙、格子外弧；
  *    - 内侧：格子内弧半径 = 外弧 − 格高；环带内沿 = 格子内弧再往里留 BAND_MARGIN。
  *    改装件 / 子系统 / 模式的中心半径 = 轨道外沿 − 边距 − 自身大小/2。
  * 4. 装备格的“上”永远朝外（弹药小格在外侧，开启标记在内侧），只有底板旋转，图标始终正立。
@@ -34,16 +34,14 @@ export type RingRack = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'mode';
 export const RING = {
   /** 环带内沿比格子内沿再往里留的距离 */
   BAND_MARGIN: 0.012,
-  /** 内层装备环带外沿（外层细环只放资源/硬点） */
-  SLOT_BAND_OUTER: 0.92,
-  /** 内层装备环带内沿 */
-  SLOT_BAND_INNER: 0.74,
+  /** 槽位轨道外沿，外面是资源刻度 */
+  TRACK_OUTER: 0.96,
   /** 每个象限的位置数 */
   QUADRANT_SLOTS: 8,
   /** 装备格：切向宽、径向高、相邻格的间隙 */
-  TILE_W: 0.134,
+  TILE_W: 0.138,
   TILE_H: 0.152,
-  TILE_GAP: 0.016,
+  TILE_GAP: 0.02,
   /** 装备图标边长相对格宽的倍数（游戏里图标比格子大、叠在格子上） */
   TILE_ICON_SCALE: 1.2,
   /** 内圈弹药图标边长、到格子内弧的间隙 */
@@ -94,7 +92,7 @@ export interface TileShape {
 
 /** 装备格形状（扇环）：从轨道外沿往里依次是弹药小格、间隙、格子 */
 export const tileShape = (): TileShape => {
-  const ammoOuter = RING.SLOT_BAND_OUTER;
+  const ammoOuter = RING.TRACK_OUTER;
   const ammoInner = ammoOuter - RING.AMMO_H;
   const outer = ammoInner - RING.AMMO_GAP;
   const inner = outer - RING.TILE_H;
@@ -132,7 +130,7 @@ export function annularSector(a0: number, a1: number, r0: number, r1: number, sc
 }
 
 /** 改装件 / 子系统 / 模式中心半径 */
-export const frameRadius = (): number => RING.SLOT_BAND_OUTER - RING.FRAME_MARGIN - RING.FRAME / 2;
+export const frameRadius = (): number => RING.TRACK_OUTER - RING.FRAME_MARGIN - RING.FRAME / 2;
 
 /** 半径 r 上，大小 size、间隙 gap 的相邻元素角距 */
 export const pitch = (size: number, gap: number, r: number): number => deg((size + gap) / r);

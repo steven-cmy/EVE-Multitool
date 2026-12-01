@@ -33,7 +33,6 @@
 
       <!-- 半透明的槽位环带：盖在渲染图外圈，格子完整落在里面 -->
       <circle cx="50" cy="50" :r="geo.trackMid" :stroke-width="geo.trackWidth" class="ring-track" />
-      <circle cx="50" cy="50" :r="geo.outerTrack" :stroke-width="geo.outerWidth" class="ring-outer-track" />
       <circle cx="50" cy="50" :r="geo.bandInner" class="ring-band-edge" />
       <circle cx="50" cy="50" :r="geo.rim" class="ring-rim" />
 
@@ -376,16 +375,14 @@ const onDragEnd = () => {
  */
 const RIM = 49.9;
 const BOX = 106;
-/** 内层装备环带外沿（外层细环只放资源/硬点） */
-const BAND_OUTER = RING.SLOT_BAND_OUTER;
+/** 环带外沿（资源刻度压在环带上，外面只剩外沿线） */
+const BAND_OUTER = 0.985;
 const geo = {
   rim: RIM,
   outer: BAND_OUTER * RIM,
   bandInner: bandInner() * RIM,
   trackMid: ((bandInner() + BAND_OUTER) / 2) * RIM,
   trackWidth: (BAND_OUTER - bandInner()) * RIM,
-  outerTrack: ((RING.OUTER_IN + RING.OUTER_OUT) / 2) * RIM,
-  outerWidth: (RING.OUTER_OUT - RING.OUTER_IN) * RIM,
 };
 
 /** 画布单位 → 容器百分比 */
@@ -639,17 +636,11 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   height: 100%;
 }
 
-/* 内层装备环带：宽的半透明深色底 */
+/* 槽位环带：实体深色底，外圈底色不能透没 */
 .ring-track {
   fill: none;
-  stroke: rgba(12, 22, 30, 0.78);
-}
-
-/* 外层细环：资源弧 / 硬点 */
-.ring-outer-track {
-  fill: none;
-  stroke: #0b141b;
-  opacity: 0.98;
+  stroke: #0c151c;
+  opacity: 0.96;
 }
 
 /* 全息圆盘的渐变 */
