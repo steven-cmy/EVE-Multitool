@@ -10,7 +10,7 @@ const { typeid } = defineProps({
   alt: String,
 });
 
-const FALLBACK = '/images/0_64.png';
+const FALLBACK = `${import.meta.env.BASE_URL}images/0_64.png`;
 
 // typeID 0 等非正数会让 getImageUrl 抛错（/type/0 是 SDE 里的 #System）；回退到占位图
 const icon = computed(() => {
