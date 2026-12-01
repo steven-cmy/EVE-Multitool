@@ -25,7 +25,7 @@ const cards = [
 
 const stats = [
   { value: '08', key: 'home.stats.tools' },
-  { value: '02', key: 'home.stats.locales' },
+  { value: String(i18n.availableLocales.length).padStart(2, '0'), key: 'home.stats.locales' },
   { value: COMPAT_DATE, key: 'home.stats.esi' },
 ] as const;
 </script>
