@@ -16,44 +16,55 @@
         <template #label> {{ $t('rdf.total_ehp') }}<sup>*</sup> </template>
         <template #prefix>~</template>
         <n-number-animation
+          v-if="Number.isFinite(total_ehp)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
           :from="0"
           :to="total_ehp"
-        /> </n-statistic
+        />
+        <template v-else>-</template> </n-statistic
     ></n-gi>
     <n-gi>
       <n-statistic>
         <template #label> {{ $t('rdf.isk_per_ehp') }}<sup>*</sup> </template>
         <template #prefix>~ ISK</template>
         <n-number-animation
+          v-if="Number.isFinite(isk_per_ehp)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
           :from="0"
           :to="isk_per_ehp"
           :precision="3"
-        /> </n-statistic
+        />
+        <template v-else>-</template> </n-statistic
     ></n-gi>
     <n-gi>
       <n-statistic :label="$t('rdf.total_loot')">
         <template #prefix>ISK</template>
         <n-number-animation
+          v-if="Number.isFinite(total_loot_value)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
           :from="0"
           :to="total_loot_value"
         />
-        ({{ total_rdd }})
+        <template v-else>-</template>
+        ({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})
       </n-statistic></n-gi
     >
     <n-gi>
       <n-statistic>
         <template #label> {{ $t('rdf.total_clear_time') }}<sup>*</sup> </template>
         <template #prefix>~</template>
-        <n-countdown :duration="total_clear_time * 1000" :active="false" />
+        <n-countdown
+          v-if="Number.isFinite(total_clear_time)"
+          :duration="total_clear_time * 1000"
+          :active="false"
+        />
+        <template v-else>-</template>
       </n-statistic>
     </n-gi>
     <n-gi>
@@ -61,6 +72,7 @@
         <template #label> {{ $t('rdf.isk_per_hour') }}<sup>*</sup> </template>
         <template #prefix>~ ISK</template>
         <n-number-animation
+          v-if="Number.isFinite(isk_per_hour)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
@@ -68,6 +80,7 @@
           :to="isk_per_hour"
           :precision="2"
         />
+        <template v-else>-</template>
       </n-statistic>
     </n-gi>
   </n-grid>
@@ -84,43 +97,54 @@
         <template #label> {{ $t('rdf.wave_ehp') }}<sup>*</sup> </template>
         <template #prefix>~</template>
         <n-number-animation
+          v-if="Number.isFinite(wave_ehp)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
           :from="0"
           :to="wave_ehp"
-        /> </n-statistic
+        />
+        <template v-else>-</template> </n-statistic
     ></n-gi>
     <n-gi>
       <n-statistic>
         <template #label> {{ $t('rdf.peak_dps') }}<sup>*</sup> </template>
         <template #prefix>~</template>
         <n-number-animation
+          v-if="Number.isFinite(peak_dps)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
           :from="0"
           :to="peak_dps"
-        /> </n-statistic
+        />
+        <template v-else>-</template> </n-statistic
     ></n-gi>
     <n-gi>
       <n-statistic :label="$t('rdf.wave_loot')">
         <template #prefix>ISK</template>
         <n-number-animation
+          v-if="Number.isFinite(last_loot_value)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
           :from="0"
           :to="last_loot_value"
         />
-        ({{ last_rdd }})
+        <template v-else>-</template>
+        ({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})
       </n-statistic></n-gi
     >
     <n-gi>
       <n-statistic>
         <template #label> {{ $t('rdf.wave_clear_time') }}<sup>*</sup> </template>
         <template #prefix>~</template>
-        <n-countdown :duration="wave_clear_time * 1000" :active="false" />
+        <n-countdown
+          v-if="Number.isFinite(wave_clear_time)"
+          :duration="wave_clear_time * 1000"
+          :active="false"
+        />
+        <template v-else>-</template>
       </n-statistic>
     </n-gi>
     <n-gi>
@@ -128,6 +152,7 @@
         <template #label> {{ $t('rdf.isk_per_tick') }}<sup>*</sup> </template>
         <template #prefix>~ ISK</template>
         <n-number-animation
+          v-if="Number.isFinite(isk_per_tick)"
           ref="numberAnimationInstRef"
           :duration="1000"
           show-separator
@@ -135,6 +160,7 @@
           :to="isk_per_tick"
           :precision="2"
         />
+        <template v-else>-</template>
       </n-statistic>
     </n-gi>
   </n-grid>
@@ -182,17 +208,13 @@
         <tbody>
           <tr v-for="wave in 100" :key="wave">
             <td>{{ wave }}</td>
-            <td>{{ new Intl.NumberFormat().format(FE * wave * (wave + 1)) }}</td>
-            <td>{{ new Intl.NumberFormat().format(2 * FE * wave) }}</td>
-            <td>{{ new Intl.NumberFormat().format(FE * wave * (wave + 1) * rdd_price) }}</td>
-            <td>{{ new Intl.NumberFormat().format(2 * FE * wave * rdd_price) }}</td>
-            <td>{{ new Intl.NumberFormat().format(diff_points * wave * ehp_per_dp) }}</td>
+            <td>{{ formatNumber(FE * wave * (wave + 1)) }}</td>
+            <td>{{ formatNumber(2 * FE * wave) }}</td>
+            <td>{{ formatNumber(FE * wave * (wave + 1) * rdd_price) }}</td>
+            <td>{{ formatNumber(2 * FE * wave * rdd_price) }}</td>
+            <td>{{ formatNumber(diff_points * wave * ehp_per_dp) }}</td>
             <td>
-              {{
-                new Intl.NumberFormat().format(
-                  diff_points * dps_per_dp * wave * (location_modifier * capital_modifier),
-                )
-              }}
+              {{ formatNumber(diff_points * dps_per_dp * wave * (location_modifier * capital_modifier)) }}
             </td>
           </tr>
         </tbody>
@@ -223,7 +245,7 @@ const { t } = useI18n();
 const dps_per_dp = 135;
 const ehp_per_dp = 4200;
 const wave_interval = 20;
-const focus_fire_efficiency = ref(100);
+const focus_fire_efficiency = ref<number | null>(100);
 const rdd_price = ref(200000);
 
 const location_tier = [
@@ -255,11 +277,15 @@ const capital_usage = [
   },
 ];
 
-const rampancy = ref();
+/** 输入没填全时结果是 NaN / Infinity，表格里显示 - */
+const formatNumber = (value: number) =>
+  Number.isFinite(value) ? new Intl.NumberFormat().format(value) : '-';
+
+const rampancy = ref<number | null>();
 const location_modifier = ref();
 const capital_modifier = ref(1);
 const threat_tier = computed(() => {
-  if (isNaN(rampancy.value)) {
+  if (typeof rampancy.value !== 'number') {
     return NaN;
   } else if (rampancy.value < 12) {
     return 0;
@@ -322,15 +348,17 @@ const isk_per_hour = computed(() => {
 const isk_per_tick = computed(() => {
   return isk_per_hour.value / 3;
 });
-const dps = ref();
+const dps = ref<number | null>();
+/** 实际打到目标上的 DPS；DPS 或集火效率留空、为 0 时没法算清场时间 */
+const effective_dps = computed(() => {
+  const value = (dps.value ?? 0) * ((focus_fire_efficiency.value ?? 0) / 100);
+  return value > 0 ? value : NaN;
+});
 const wave_clear_time = computed(() => {
-  return wave_ehp.value / (dps.value * (focus_fire_efficiency.value / 100));
+  return wave_ehp.value / effective_dps.value;
 });
 const total_clear_time = computed(() => {
-  return (
-    total_ehp.value / (dps.value * (focus_fire_efficiency.value / 100)) +
-    wave_interval * waves.value
-  );
+  return total_ehp.value / effective_dps.value + wave_interval * waves.value;
 });
 // watch([modifier, diff_points, waves], () => {
 //   const total_dp = diff_points.value * waves.value;
