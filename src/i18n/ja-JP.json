@@ -46,6 +46,7 @@
       "fullscreen": "全画面",
       "exitFullscreen": "全画面を終了",
       "liquidity": "流動性",
+      "export": "エクスポート",
       "liquidityNote": "このツール独自のスコアで、ゲーム内の指標ではありません。現在の重み：1日あたり取引額 {turnover}%、1日あたり注文数 {orders}%、取引があった日の割合 {activity}%、現在のスプレッド {spread}%。",
       "weightHint": "重みは合計で正規化されます。右側が実際の割合です。",
       "weightAllZero": "計算対象の重みがすべて0の場合、スコアは表示されません。",

@@ -13,6 +13,14 @@
     </div>
 
     <template v-if="tab === 'history'">
+      <section v-if="canExport" class="knobs-group">
+        <h4>{{ i18n.t('market.chart.export') }}</h4>
+        <div class="knobs-export">
+          <n-button size="small" @click="emit('export-csv')">CSV</n-button>
+          <n-button size="small" @click="emit('export-png')">PNG</n-button>
+        </div>
+      </section>
+
       <section class="knobs-group">
         <h4>{{ i18n.t('market.chart.group.price') }}</h4>
         <label class="knobs-row">
@@ -317,8 +325,12 @@ import { LINE_COLORS } from './format';
 import LiquidityKnobs from './LiquidityKnobs.vue';
 import NumberKnob from './NumberKnob.vue';
 
-const props = defineProps<{ tab: 'history' | 'depth' | 'compare' }>();
-const emit = defineEmits<{ close: [] }>();
+const props = defineProps<{
+  tab: 'history' | 'depth' | 'compare';
+  /** 有历史数据时才能导出 */
+  canExport?: boolean;
+}>();
+const emit = defineEmits<{ close: []; 'export-csv': []; 'export-png': [] }>();
 
 const i18n = useI18n();
 const store = useChartSettingsStore();
@@ -435,6 +447,11 @@ const resetTab = () => store.reset(TAB_KEYS[props.tab]);
 
 .knobs-ma :deep(.knob) {
   grid-column: 1 / -1;
+}
+
+.knobs-export {
+  display: flex;
+  gap: var(--s3);
 }
 
 .knobs-hint {

@@ -9,14 +9,14 @@
           </n-checkbox>
         </span>
       </n-checkbox-group>
-      <n-button
-        size="small"
+      <IconButton
+        :icon="Refresh"
+        :label="i18n.t(loaded.size > 0 ? 'market.chart.refreshCompare' : 'market.chart.loadCompare')"
+        class="compare-load"
         :loading="loading"
         :disabled="settings.compare.hubs.length === 0"
         @click="load"
-      >
-        {{ i18n.t(loaded.size > 0 ? 'market.chart.refreshCompare' : 'market.chart.loadCompare') }}
-      </n-button>
+      />
     </div>
     <p class="compare-note">{{ i18n.t('market.chart.compareNote') }}</p>
 
@@ -95,6 +95,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Refresh } from '@vicons/tabler';
 import {
   getMarketHistory,
   getMarketOrders,
@@ -113,6 +114,7 @@ import { liquidityOf } from '@/tools/market/liquidity';
 import { stationScope } from '@/tools/market/orderScope';
 import CompareChart, { type CompareSeries } from './CompareChart.vue';
 import { HUB_COLORS, useMarketFormat } from './format';
+import IconButton from './IconButton.vue';
 
 const props = defineProps<{ typeId: number; itemVolume: number; latestDate: string }>();
 

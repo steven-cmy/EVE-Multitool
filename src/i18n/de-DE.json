@@ -46,6 +46,7 @@
       "fullscreen": "Vollbild",
       "exitFullscreen": "Vollbild beenden",
       "liquidity": "Liquidität",
+      "export": "Export",
       "liquidityNote": "Eine von diesem Tool definierte Bewertung, keine Spieldaten. Aktuelle Gewichte: Tagesumsatz {turnover} %, Orderanzahl pro Tag {orders} %, Handelstage {activity} %, aktueller Spread {spread} %.",
       "weightHint": "Gewichte werden auf ihre Summe normiert; rechts steht der tatsächliche Anteil.",
       "weightAllZero": "Keine Bewertung, wenn alle relevanten Gewichte 0 sind.",
