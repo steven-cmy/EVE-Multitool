@@ -3,7 +3,8 @@
   "app": {
     "brandSub": "工具集 // 新伊甸",
     "dataSource": "数据：EVE SDE + ESI",
-    "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。"
+    "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。",
+    "ssoLogin": "使用 EVE Online 登录"
   },
   "market": {
     "kicker": "市场",
@@ -73,7 +74,6 @@
   },
   "home": {
     "title": "首页",
-    "items": "物品浏览器",
     "kicker": "新伊甸工具终端",
     "headline": "一个终端，装下物品、时间与工业。",
     "subtitle": "物品数据库、EVE 时间工具、采气收益与猖獗无人机收益计算——数据取自官方静态数据导出，并在本地缓存。",
@@ -110,7 +110,7 @@
       },
       "fitting": {
         "title": "装配",
-        "desc": "粘贴 EFT 装配，查看槽位、无人机与植入体（只读）。"
+        "desc": "模拟舰船装配，实时查看属性和估价，支持 EFT、DNA、ESI 导入导出。"
       },
       "rdf": {
         "title": "猖獗无人机",
@@ -129,7 +129,7 @@
     "headline": "一个轻量、可离线使用的飞行员工具箱。",
     "intro": "EVE Multitool 把我反复切换的几个查询收在一处：某个物品到底是什么、新伊甸现在几点、一团气云值多少钱、一个猖獗无人机据点能带来多少收益。它是纯静态站点——公共数据不需要登录，缓存只留在你自己的浏览器里。",
     "dataTitle": "数据来源",
-    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI 以及社区接口。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
+    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
     "buildTitle": "构建",
     "buildBody": "Vue 3 + Vite + Naive UI，Dexie / IndexedDB 做请求缓存，SDE 记录依赖浏览器 HTTP 缓存。",
     "sourceTitle": "源码",
@@ -151,12 +151,10 @@
       "description": "EVE 静态数据中没有这个条目。"
     },
     "attributes": {
-      "description": "描述",
       "overview": "描述与加成",
       "attributes": "属性",
       "other": "其他",
       "skills": "技能需求",
-      "bonuses": "加成",
       "roleBonuses": "特有加成",
       "miscBonuses": "其它加成",
       "yes": "是",
@@ -167,8 +165,18 @@
         "medium": "中",
         "large": "大",
         "extraLarge": "超大"
-      }
-    }
+      },
+      "raw": "原始数据"
+    },
+    "chip": {
+      "type": "物品 {id}",
+      "group": "分组 {id}",
+      "market": "市场分组 {id}"
+    },
+    "groupId": "分组 {id}",
+    "categoryId": "分类 {id}",
+    "iconAlt": "物品 {id} 的图标",
+    "renderAlt": "物品 {id} 的渲染图"
   },
   "appraisal": {
     "title": "粘贴估价",
@@ -201,7 +209,6 @@
   "industry": {
     "title": "工业",
     "kicker": "工业",
-    "subtitle": "单个制造任务的材料、时间、任务费与利润。",
     "tabs": {
       "blueprints": "蓝图",
       "facilities": "设施",
@@ -229,9 +236,6 @@
     "sellBest": "卖单最优",
     "buyBest": "买单最优",
     "noBlueprint": "该物品没有制造蓝图。",
-    "output": "产出",
-    "jobTime": "任务时间",
-    "baseTime": "基础",
     "jobCost": "任务费",
     "tree": {
       "title": "制造树",
@@ -305,21 +309,11 @@
   },
   "fitting": {
     "title": "装配",
-    "kicker": "装配",
-    "subtitle": "粘贴 EFT 装配，查看舰船、槽位、无人机与植入体。加成暂未计算。",
-    "placeholderShort": "EFT 导入",
-    "assembly": "装配",
-    "options": "技能与条件",
     "game": {
       "depletes": "耗尽倒计时"
     },
-    "placeholder": "[Rifter, 我的装配]\\n\\n200mm 自动加农炮 II, EMP S\\n...",
-    "parse": "解析",
     "loading": "正在解析…",
-    "parseFailed": "无法解析该装配",
     "retry": "重试",
-    "baseOnly": "舰船基础属性——尚未应用技能与装备加成",
-    "calculated": "按全 5 技能与当前条件计算",
     "engine": {
       "engine": "正在下载计算引擎",
       "data": "正在下载装配数据",
@@ -327,22 +321,15 @@
       "failed": "计算引擎加载失败"
     },
     "rows": {
-      "cpu": "CPU 已用",
-      "power": "能量栅格已用",
-      "calibration": "校准值已用",
-      "ehp": "有效 HP",
       "align": "起跳时间",
       "signature": "信号半径",
-      "lockRange": "锁定距离",
       "scanRes": "扫描分辨率",
       "sensor": "传感器强度",
       "maxTargets": "最大锁定数",
       "weaponDps": "武器 DPS",
       "droneDps": "无人机 DPS",
       "fighterDps": "舰载机 DPS",
-      "capacitor": "电容",
       "capStable": "稳定在 {percent}%",
-      "capDepletes": "{seconds} 秒后耗尽",
       "reloadHint": "括号内为计入换弹时间的 DPS"
     },
     "skills": {
@@ -355,19 +342,9 @@
       "imported": "已导入 {count} 个技能"
     },
     "editor": {
-      "title": "装配编辑器",
-      "viewer": "打开查看器",
       "name": "装配名称",
       "save": "保存",
-      "saved": "已保存的装配",
       "delete": "删除",
-      "ship": "舰船",
-      "pickShip": "选择舰船…",
-      "pickModule": "选择装备…",
-      "addDrone": "添加无人机",
-      "pickImplant": "选择植入体…",
-      "pickBooster": "选择增效剂…",
-      "addCargo": "添加货柜物品",
       "violations": "装配限制",
       "export": "导出",
       "exported": "已复制 EFT",
@@ -403,11 +380,42 @@
         "charge_group": "弹药组不对",
         "charge_size": "弹药尺寸不对",
         "slot_taken": "槽位已被占用",
-        "not_a_module": "不是装备"
+        "not_a_module": "不是装备",
+        "not_a_drone": "不是无人机",
+        "not_a_fighter": "不是舰载机",
+        "not_an_implant": "不是植入体或增效剂",
+        "wrong_slot_index": "槽位编号错误",
+        "subsystem_taken": "同类子系统已装配",
+        "capital_item": "只能装在旗舰上",
+        "structure_item": "建筑装备，不能装在舰船上",
+        "ship_item": "舰船装备，不能装在建筑上",
+        "max_group": "同组装备数量超限",
+        "max_type": "该装备数量超限",
+        "not_a_hull": "不是舰船船体",
+        "not_a_mode": "不是舰船形态",
+        "not_a_skill": "不是技能"
+      },
+      "detail": "详情",
+      "exportFormat": {
+        "esfLink": "ESF 链接"
+      },
+      "resources": {
+        "cpu": "CPU",
+        "powergrid": "能量栅格",
+        "calibration": "校准值",
+        "drone_bay": "无人机舱",
+        "drone_bandwidth": "无人机带宽",
+        "launched_drones": "放出的无人机",
+        "fighter_bay": "舰载机仓",
+        "fighter_tubes": "舰载机发射管",
+        "light_fighter_tubes": "轻型舰载机发射管",
+        "support_fighter_tubes": "支援舰载机发射管",
+        "heavy_fighter_tubes": "重型舰载机发射管",
+        "cargo_bay": "货舱",
+        "charge_capacity": "弹药容量"
       }
     },
     "conditions": {
-      "title": "计算条件",
       "damage": "伤害类型",
       "uniform": "均匀",
       "em": "电磁",
@@ -417,7 +425,6 @@
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
       "reactiveHint": "只有装备反应式装甲硬化器时才会改变抗性。",
-      "drones": "放出的无人机",
       "noSideEffects": "无副作用"
     },
     "panel": {
@@ -440,16 +447,10 @@
       "active": "放出数量",
       "repair": "维修",
       "depletes": "耗尽于",
-      "manageDrones": "管理无人机",
       "activeSuffix": "已放出",
       "noRepair": "无维修模块"
     },
-    "emptySlot": "该分组没有物品",
-    "mutated": "突变",
     "drones": "无人机",
-    "implants": "植入体",
-    "boosters": "增效剂",
-    "cargo": "货柜",
     "slots": {
       "high": "高槽",
       "mid": "中槽",
@@ -462,12 +463,7 @@
       "shield": "护盾值",
       "armor": "装甲值",
       "hull": "结构值",
-      "passiveShield": "被动回盾",
-      "speed": "最大速度",
-      "cpu": "CPU 输出",
-      "power": "能量栅格输出",
-      "calibration": "校准值",
-      "slots": "槽位 高/中/低/改"
+      "calibration": "校准值"
     },
     "window": {
       "browse": "浏览",
@@ -506,10 +502,6 @@
       "chooseCharge": "选择弹药…",
       "unfit": "卸下",
       "saved": "已保存",
-      "noDrones": "无人机舱是空的，请在“装备”标签里添加。",
-      "droneHint": "选择每种无人机放出几架；带宽由计算引擎校验。",
-      "cargoBay": "货舱",
-      "droneBay": "无人机舱",
       "undo": "撤销（Ctrl+Z）",
       "redo": "重做（Ctrl+Shift+Z）",
       "history": "模拟历史",
@@ -518,10 +510,8 @@
       "importHint": "粘贴 EFT / DNA / ESI JSON / eveship.fit 分享链接，会自动识别格式。",
       "importBadLink": "文本里没有找到 esf 链接。",
       "imported": "已导入 {format} 装配",
-      "notHeatable": "这个装备不能过热",
       "variants": "变种",
       "similar": "相似",
-      "dockTitle": "货柜与仓储",
       "listView": "列表",
       "ringView": "圆环",
       "repairShield": "护盾",
@@ -547,10 +537,11 @@
         "addFighter": "添加舰载机…",
         "addCargo": "放入货柜…",
         "addDrone": "添加无人机…",
-        "fullImplants": "脑插槽已满",
-        "fullBoosters": "增效剂槽已满"
+        "fullImplants": "脑插槽已满"
       },
-      "cloakActive": "隐身装置已开启，先关掉它才能开其它装备"
+      "cloakActive": "隐身装置已开启，先关掉它才能开其它装备",
+      "importDnaHint": "粘贴 DNA 或 fitting:… 链接",
+      "snapshotDefault": "快照 {time}"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -575,6 +566,64 @@
       "ladar": "光雷达",
       "magnetometric": "磁力",
       "gravimetric": "引力"
+    },
+    "errors": {
+      "eftHeader": "缺少 EFT 首行：应为 [舰船, 装配名]",
+      "xmlInvalid": "装配 XML 无效",
+      "xmlEmpty": "XML 里没有装配",
+      "unknownShip": "无法识别的舰船：{name}"
+    },
+    "historyLabels": {
+      "initial": "初始",
+      "restore": "恢复",
+      "empty": "空装配",
+      "edit": "修改",
+      "bayEdit": "修改舱室",
+      "cargo": "货舱物品",
+      "cargoQuantity": "货舱数量",
+      "drone": "无人机",
+      "droneQuantity": "无人机数量",
+      "addDrone": "添加无人机",
+      "implant": "植入体",
+      "implantToCargo": "植入体移到货舱",
+      "booster": "增效剂",
+      "boosterToCargo": "增效剂移到货舱",
+      "fighter": "舰载机",
+      "fighterQuantity": "舰载机数量",
+      "import": "导入",
+      "fitModule": "装上装备",
+      "placeModule": "放置装备",
+      "dropModule": "拖入装备",
+      "swapModule": "交换装备",
+      "unfitModule": "卸下装备",
+      "loadCharge": "装填弹药",
+      "variant": "更换型号"
+    },
+    "tooltip": {
+      "cpu": "CPU",
+      "power": "能量栅格",
+      "calibration": "校准值",
+      "chargeSize": "弹药尺寸",
+      "techLevel": "科技等级",
+      "metaLevel": "衍生等级",
+      "damageMultiplier": "伤害倍增系数",
+      "rateOfFire": "射速",
+      "optimalRange": "最佳射程",
+      "falloff": "失准范围",
+      "tracking": "跟踪速度",
+      "neutralizer": "能量中和量",
+      "capUse": "电容消耗",
+      "cycleTime": "循环时间",
+      "shieldBoost": "护盾回充量",
+      "shieldBoostRate": "每秒护盾回充",
+      "armorRepair": "装甲维修量",
+      "armorRepairRate": "每秒装甲维修",
+      "speedFactor": "速度系数",
+      "massAddition": "质量增加",
+      "damage": "{type}伤害",
+      "chargeDps": "DPS（含弹药）",
+      "volume": "体积",
+      "mass": "质量"
     }
   },
   "epoch": {
@@ -599,10 +648,8 @@
   "harvest": {
     "title": "采集",
     "kicker": "气云",
-    "subtitle": "取自 The Forge 的实时气云价格，并换算成每立方米收益，方便比较不同体积的气云。",
+    "subtitle": "取自所选市场的实时气云价格，并换算成每立方米收益，方便比较不同体积的气云。",
     "priceAt": "价格：{location} / {basis}",
-    "showUnpublished": "显示未发布",
-    "hideUnpublished": "隐藏未发布",
     "gas": {
       "gasType": "气云种类",
       "filter": "过滤",
@@ -645,12 +692,16 @@
     "isk_per_tick": "ISK/刻(20分钟)",
     "disclaimer": "注意：这些数据是根据从玩家那里收集的平均数据计算得出的。尽管我们努力使其尽可能准确，但由于不同因素的影响，实际数据可能会有所变化。请仅将其作为参考使用。",
     "threat_tier": {
-      "title": "威胁等级",
-      "NaN": "-",
       "0": "最低",
       "1": "中等",
       "2": "严重",
-      "3": "危急"
+      "3": "危急",
+      "title": "威胁等级",
+      "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",
+    "esiErrorLimit": "ESI 错误次数超限（剩余 {remaining} 次），请在 {seconds} 秒后重试。"
   }
 }

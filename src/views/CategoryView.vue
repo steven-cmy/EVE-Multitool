@@ -152,7 +152,7 @@ watch(showUnpublished, (value) => {
             ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
             : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) || String(id)
         "
-        :description="categoryid ? `Group ${id}` : `Category ${id}`"
+        :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
       />
     </div>
 

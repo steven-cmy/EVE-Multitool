@@ -52,7 +52,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
-import { getSearchRowMap } from '@/api/sde';
+import { getSearchRowMap, searchRowName, type SdeSearchRow } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 
@@ -62,16 +62,21 @@ const skillStore = useSkillStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const skillQuery = ref('');
-const skillNames = ref<Map<number, string>>(new Map());
+const searchRows = ref<Map<number, SdeSearchRow>>(new Map());
 const esiToken = ref('');
 const esiCharacterID = ref<number | null>(null);
 const esiLoading = ref(false);
 const esiMessage = ref<string>();
 
+const skillName = (id: number): string => {
+  const row = searchRows.value.get(id);
+  return row ? searchRowName(row, lang.value) : String(id);
+};
+
 const filteredSkills = computed(() => {
   const query = skillQuery.value.trim().toLowerCase();
   return skillStore.skillIDs
-    .map((id) => ({ typeID: id, name: skillNames.value.get(id) ?? String(id) }))
+    .map((id) => ({ typeID: id, name: skillName(id) }))
     .filter((row) => !query || row.name.toLowerCase().includes(query))
     .slice(0, 40);
 });
@@ -100,15 +105,7 @@ const importEsiSkills = async () => {
 onMounted(async () => {
   await skillStore.ensureSkillIDs().catch(() => undefined);
   try {
-    const rows = await getSearchRowMap();
-    const names = new Map<number, string>();
-    for (const id of skillStore.skillIDs) {
-      const row = rows.get(id);
-      if (row) {
-        names.set(id, lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]);
-      }
-    }
-    skillNames.value = names;
+    searchRows.value = await getSearchRowMap();
   } catch {
     // 名称加载失败时退回 typeID
   }

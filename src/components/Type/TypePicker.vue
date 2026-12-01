@@ -25,7 +25,7 @@ import { computed, h, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';
 import TypeImage from '@/components/Type/TypeImage.vue';
-import { preloadSearchIndex, searchTypes, type SdeSearchRow } from '@/api/sde';
+import { preloadSearchIndex, searchRowName, searchTypes, type SdeSearchRow } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { resolveLocalized } from '@/i18n/community';
 
@@ -58,7 +58,7 @@ const primaryName = (row: SdeSearchRow): string =>
   resolveLocalized({
     official: row[5]?.[lang.value],
     communityKey: `type:${row[0]}`,
-    own: lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2],
+    own: searchRowName(row, lang.value),
     language: lang.value,
     fallback: String(row[0]),
   });

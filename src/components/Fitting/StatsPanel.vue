@@ -106,7 +106,7 @@
                 class="stats-resist num"
                 :class="`is-${res.key}`"
                 :style="{ '--fill': res.width }"
-                :title="`${res.title}: ${res.text}`"
+                :title="`${i18n.t(`fitting.conditions.${res.key}`)}: ${res.text}`"
               >
                 {{ res.text }}
               </span>
@@ -248,7 +248,6 @@ const resists = (layer: 'shield' | 'armor' | 'hull') =>
     const value = resistance(props.stats.resonance[layer][damage.key]);
     return {
       key: damage.key,
-      title: damage.label,
       width: `${Math.round(value * 100)}%`,
       text: `${Math.round(value * 100)} %`,
     };

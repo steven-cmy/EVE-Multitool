@@ -275,7 +275,7 @@
             <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
               <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
               <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
-              <span class="num">runs {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
+              <span class="num">{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
               <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
             </div>
           </div>
@@ -736,14 +736,9 @@ const loadProduct = async (typeID: number) => {
     decryptor.value = undefined;
     if (invSkillIDs.value.length > 0) {
       const skillTypes = await Promise.all(invSkillIDs.value.map((id) => getType(id)));
-      const names = new Map(
-        skillTypes
-          .filter((type): type is NonNullable<typeof type> => Boolean(type))
-          .map((type) => [type.typeID, type.name.en]),
-      );
-      invSkillNames.value = invSkillIDs.value.map((id) => names.get(id) ?? String(id));
+      invSkillTypes.value = skillTypes.filter((type): type is SdeType => Boolean(type));
     } else {
-      invSkillNames.value = [];
+      invSkillTypes.value = [];
     }
     if (runs.value > maxRuns.value) {
       runs.value = maxRuns.value;
@@ -1073,7 +1068,13 @@ const inventionData = ref<{
   products?: { typeID: number; quantity: number; probability?: number }[];
 }>();
 const invSkillIDs = ref<number[]>([]);
-const invSkillNames = ref<string[]>([]);
+const invSkillTypes = ref<SdeType[]>([]);
+const invSkillNames = computed(() =>
+  invSkillIDs.value.map((id) => {
+    const type = invSkillTypes.value.find((entry) => entry.typeID === id);
+    return type ? pickLocale(type.name, lang.value) : String(id);
+  }),
+);
 const invEncryption = ref(5);
 const invScience1 = ref(5);
 const invScience2 = ref(5);

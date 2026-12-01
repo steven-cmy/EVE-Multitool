@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { type AxiosResponseHeaders, type RawAxiosResponseHeaders } from 'axios';
 import { createCachedAxios } from '../cachedAxios';
 import { log } from '../log';
@@ -78,7 +79,7 @@ axiosInstance.interceptors.request.use((config) => {
     return Promise.reject({
       __rateLimited: true,
       retryAfterSeconds,
-      message: `ESI rate limited. Retry in ${retryAfterSeconds} seconds.`,
+      message: i18n.global.t('errors.esiRateLimited', { seconds: retryAfterSeconds }),
     });
   }
 
@@ -87,7 +88,10 @@ axiosInstance.interceptors.request.use((config) => {
     const secondsUntilReset = Math.ceil((errorLimitResetTime - Date.now()) / 1000);
     return Promise.reject({
       __errorLimitExceeded: true,
-      message: `ESI error limit exceeded. ${errorLimitRemaining} errors remaining. Retry in ${secondsUntilReset} seconds.`,
+      message: i18n.global.t('errors.esiErrorLimit', {
+        remaining: errorLimitRemaining,
+        seconds: secondsUntilReset,
+      }),
       remainingErrors: errorLimitRemaining,
       retryAfterSeconds: secondsUntilReset,
     });
@@ -121,7 +125,9 @@ axiosInstance.interceptors.response.use(
       return Promise.reject({
         __rateLimited: true,
         retryAfterSeconds: rateLimitedRetryAfterSeconds,
-        message: `ESI rate limited. Retry in ${rateLimitedRetryAfterSeconds} seconds.`,
+        message: i18n.global.t('errors.esiRateLimited', {
+          seconds: rateLimitedRetryAfterSeconds,
+        }),
         originalError: error,
       });
     }

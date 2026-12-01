@@ -3,7 +3,8 @@
   "app": {
     "brandSub": "WERKZEUGE // NEW EDEN",
     "dataSource": "Daten: EVE SDE + ESI",
-    "disclaimer": "EVE Online und alle zugehörigen Logos und Designs sind geistiges Eigentum von CCP hf. Dieses Werkzeug ist weder mit CCP hf. verbunden noch von CCP hf. unterstützt."
+    "disclaimer": "EVE Online und alle zugehörigen Logos und Designs sind geistiges Eigentum von CCP hf. Dieses Werkzeug ist weder mit CCP hf. verbunden noch von CCP hf. unterstützt.",
+    "ssoLogin": "Mit EVE Online anmelden"
   },
   "market": {
     "kicker": "Markt",
@@ -73,7 +74,6 @@
   },
   "home": {
     "title": "Start",
-    "items": "Gegenstandsbrowser",
     "kicker": "NEW-EDEN-DIENSTTERMINAL",
     "headline": "Ein Terminal für Gegenstände, Zeit und Industrie.",
     "subtitle": "Gegenstandsdatenbank, EVE-Zeitwerkzeuge, Gaspreise und Rampancy-Beuteberechnung – aus dem offiziellen statischen Datenexport und lokal zwischengespeichert.",
@@ -110,7 +110,7 @@
       },
       "fitting": {
         "title": "Schiffsausrüstung",
-        "desc": "Füge ein EFT-Fitting ein und prüfe Slots, Drohnen und Implantate (nur Ansicht)."
+        "desc": "Fittings bauen mit Live-Werten und Preis, Import und Export als EFT, DNA und ESI."
       },
       "rdf": {
         "title": "RDF",
@@ -124,7 +124,7 @@
     "headline": "Eine kleine, offlinefreundliche Werkzeugkiste für Kapselpiloten.",
     "intro": "EVE Multitool bündelt die Nachschlagewerke, zwischen denen ich ständig gewechselt habe: was ein Gegenstand wirklich ist, wie spät es in New Eden ist, was eine Gaswolke wert ist und was eine Rampancy-Anlage einbringt. Es ist eine statische Website – für öffentliche Daten ist kein Konto nötig, und alles Zwischengespeicherte bleibt in deinem Browser.",
     "dataTitle": "Datenquellen",
-    "dataBody": "Gegenstands-, Gruppen-, Kategorie- und Dogma-Daten stammen aus dem offiziellen statischen EVE-Datenexport (SDE) über HTTP. Marktstatistiken und Preise kommen von ESI und Community-Schnittstellen. Der SDE-Gruppenindex wird beim Build neu erzeugt, sodass die Anzahlen immer dem aktuellen Stand entsprechen.",
+    "dataBody": "Gegenstands-, Gruppen-, Kategorie- und Dogma-Daten stammen aus dem offiziellen statischen EVE-Datenexport (SDE) über HTTP. Marktstatistiken und Preise kommen von ESI. Der SDE-Gruppenindex wird beim Build neu erzeugt, sodass die Anzahlen immer dem aktuellen Stand entsprechen.",
     "buildTitle": "Technik",
     "buildBody": "Vue 3 + Vite + Naive UI. Zwischengespeichert mit Dexie / IndexedDB; SDE-Datensätze nutzen den HTTP-Cache des Browsers.",
     "sourceTitle": "Quellcode",
@@ -151,12 +151,10 @@
       "description": "Dieser Gegenstand existiert nicht im statischen EVE-Datenexport."
     },
     "attributes": {
-      "description": "Beschreibung",
       "overview": "Beschreibung & Boni",
       "attributes": "Attribute",
       "other": "Sonstiges",
       "skills": "Benötigte Skills",
-      "bonuses": "Boni",
       "roleBonuses": "Rollenboni",
       "miscBonuses": "Weitere Boni",
       "yes": "Ja",
@@ -167,14 +165,24 @@
         "medium": "Mittel",
         "large": "Groß",
         "extraLarge": "Extragroß"
-      }
-    }
+      },
+      "raw": "Rohdaten"
+    },
+    "chip": {
+      "type": "TYP {id}",
+      "group": "GRUPPE {id}",
+      "market": "MARKT {id}"
+    },
+    "groupId": "Gruppe {id}",
+    "categoryId": "Kategorie {id}",
+    "iconAlt": "Symbol von Gegenstand {id}",
+    "renderAlt": "Rendering von Gegenstand {id}"
   },
   "appraisal": {
     "title": "Bewertung",
     "kicker": "MARKT",
     "subtitle": "Gegenstände einfügen und zum ausgewählten Markt bewerten.",
-    "placeholder": "Liste einfügen, z. B. 10 x Tritanium oder 三钛合金 500",
+    "placeholder": "Liste einfügen, z. B. 10 x Tritanium oder Pyerite 500",
     "estimate": "Schätzen",
     "modeExact": "Genau",
     "modeQuick": "Schnell",
@@ -201,7 +209,6 @@
   "industry": {
     "title": "Industrie",
     "kicker": "INDUSTRIE",
-    "subtitle": "Materialien, Zeit, Auftragskosten und Gewinn eines einzelnen Fertigungsauftrags.",
     "tabs": {
       "blueprints": "Blaupausen",
       "facilities": "Einrichtungen",
@@ -229,10 +236,7 @@
     "sellBest": "Bester Verkauf",
     "buyBest": "Bester Kauf",
     "noBlueprint": "Für diesen Gegenstand gibt es keine Fertigungsblaupause.",
-    "output": "Ausstoß",
-    "jobTime": "Auftragsdauer",
     "jobCost": "Auftragskosten",
-    "baseTime": "Basis",
     "tree": {
       "title": "Fertigungsbaum",
       "depth": "Tiefe",
@@ -305,21 +309,11 @@
   },
   "fitting": {
     "title": "Schiffsausrüstung",
-    "kicker": "AUSRÜSTUNG",
-    "subtitle": "Füge ein EFT-Fitting ein, um Schiff, Slots, Drohnen und Implantate zu sehen. Boni werden noch nicht berechnet.",
-    "placeholderShort": "EFT-Import",
-    "assembly": "Zusammenbau",
-    "options": "Skills & Bedingungen",
     "game": {
       "depletes": "Leer in"
     },
-    "placeholder": "[Rifter, Mein Fitting]\n\n200mm AutoCannon II, EMP S\n...",
-    "parse": "Einlesen",
     "loading": "Wird eingelesen…",
-    "parseFailed": "Fitting konnte nicht gelesen werden",
     "retry": "Erneut versuchen",
-    "baseOnly": "Grundwerte des Schiffs – Skills und Module sind noch nicht angewendet",
-    "calculated": "Berechnet mit allen Skills auf V gemäß den gewählten Bedingungen",
     "engine": {
       "engine": "Berechnungsmodul wird heruntergeladen",
       "data": "Ausrüstungsdaten werden heruntergeladen",
@@ -327,22 +321,15 @@
       "failed": "Berechnungsmodul konnte nicht geladen werden"
     },
     "rows": {
-      "cpu": "Genutzte CPU",
-      "power": "Genutztes Energienetz",
-      "calibration": "Genutzte Kalibrierung",
-      "ehp": "EHP",
       "align": "Ausrichtzeit",
       "signature": "Signaturradius",
-      "lockRange": "Aufschaltreichweite",
       "scanRes": "Scanauflösung",
       "sensor": "Sensorstärke",
       "maxTargets": "Max. aufgeschaltete Ziele",
       "weaponDps": "Waffen-DPS",
       "droneDps": "Drohnen-DPS",
       "fighterDps": "Jäger-DPS",
-      "capacitor": "Energiespeicher",
       "capStable": "Stabil bei {percent} %",
-      "capDepletes": "Leer in {seconds} s",
       "reloadHint": "Wert in Klammern inklusive Nachladezeit"
     },
     "skills": {
@@ -355,19 +342,9 @@
       "imported": "{count} Skills importiert"
     },
     "editor": {
-      "title": "Fitting-Editor",
-      "viewer": "Betrachter öffnen",
       "name": "Name des Fittings",
       "save": "Speichern",
-      "saved": "Gespeichert",
       "delete": "Löschen",
-      "ship": "Schiff",
-      "pickShip": "Schiff wählen…",
-      "pickModule": "Modul wählen…",
-      "addDrone": "Drohne hinzufügen",
-      "pickImplant": "Implantat wählen…",
-      "pickBooster": "Booster wählen…",
-      "addCargo": "Fracht hinzufügen",
       "violations": "Verstöße beim Ausrüsten",
       "export": "Exportieren",
       "exported": "EFT kopiert",
@@ -403,11 +380,42 @@
         "charge_group": "Falsche Munitionsgruppe",
         "charge_size": "Falsche Munitionsgröße",
         "slot_taken": "Slot bereits belegt",
-        "not_a_module": "Kein Modul"
+        "not_a_module": "Kein Modul",
+        "not_a_drone": "Keine Drohne",
+        "not_a_fighter": "Kein Jäger",
+        "not_an_implant": "Kein Implantat oder Booster",
+        "wrong_slot_index": "Falsche Slotnummer",
+        "subsystem_taken": "Subsystemtyp bereits eingebaut",
+        "capital_item": "Nur für Großkampfschiffe",
+        "structure_item": "Strukturmodul, nicht für Schiffe",
+        "ship_item": "Schiffsmodul, nicht für Strukturen",
+        "max_group": "Zu viele Module dieser Gruppe",
+        "max_type": "Zu viele dieses Moduls",
+        "not_a_hull": "Kein Schiffsrumpf",
+        "not_a_mode": "Kein Schiffsmodus",
+        "not_a_skill": "Kein Skill"
+      },
+      "detail": "Details anzeigen",
+      "exportFormat": {
+        "esfLink": "ESF-Link"
+      },
+      "resources": {
+        "cpu": "CPU-Leistung",
+        "powergrid": "Energienetz",
+        "calibration": "Kalibrierung",
+        "drone_bay": "Drohnenhangar",
+        "drone_bandwidth": "Drohnenbandbreite",
+        "launched_drones": "Aktive Drohnen",
+        "fighter_bay": "Jägerhangar",
+        "fighter_tubes": "Jägerstartrohre",
+        "light_fighter_tubes": "Startrohre für leichte Jäger",
+        "support_fighter_tubes": "Startrohre für Unterstützungsjäger",
+        "heavy_fighter_tubes": "Startrohre für schwere Jäger",
+        "cargo_bay": "Frachtraum",
+        "charge_capacity": "Ladungskapazität"
       }
     },
     "conditions": {
-      "title": "Bedingungen",
       "damage": "Schadensprofil",
       "uniform": "Gleichverteilt",
       "em": "EM",
@@ -417,7 +425,6 @@
       "custom": "Benutzerdefiniert",
       "reactive": "Reaktive Panzerung passt sich an",
       "reactiveHint": "Verschiebt Resistenzen nur, wenn ein Reactive Armor Hardener eingebaut ist.",
-      "drones": "Aktive Drohnen",
       "noSideEffects": "Keine Nebenwirkungen"
     },
     "panel": {
@@ -440,16 +447,10 @@
       "active": "Aktive Drohnen",
       "repair": "Reparatur",
       "depletes": "Leer in",
-      "manageDrones": "Drohnen verwalten",
       "activeSuffix": "aktiv",
       "noRepair": "Keine Reparatur"
     },
-    "emptySlot": "Keine Gegenstände in dieser Gruppe",
-    "mutated": "mutiert",
     "drones": "Drohnen",
-    "implants": "Implantate",
-    "boosters": "Booster",
-    "cargo": "Fracht",
     "slots": {
       "high": "Hochslots",
       "mid": "Mittelslots",
@@ -462,12 +463,7 @@
       "shield": "Schild-HP",
       "armor": "Panzerungs-HP",
       "hull": "Struktur-HP",
-      "passiveShield": "Passiver Schild",
-      "speed": "Höchstgeschwindigkeit",
-      "cpu": "CPU-Leistung",
-      "power": "Energienetzleistung",
-      "calibration": "Kalibrierung",
-      "slots": "Slots H/M/N/Mod"
+      "calibration": "Kalibrierung"
     },
     "window": {
       "browse": "Durchsuchen",
@@ -506,10 +502,6 @@
       "chooseCharge": "Munition wählen…",
       "unfit": "Ausbauen",
       "saved": "Gespeichert",
-      "noDrones": "Keine Drohnen im Hangar. Füge welche im Reiter „Module“ hinzu.",
-      "droneHint": "Wähle, wie viele Drohnen jedes Stapels starten; die Bandbreite prüft das Berechnungsmodul.",
-      "cargoBay": "Frachtraum",
-      "droneBay": "Drohnenhangar",
       "undo": "Rückgängig (Strg+Z)",
       "redo": "Wiederholen (Strg+Umschalt+Z)",
       "history": "Simulationsverlauf",
@@ -518,10 +510,8 @@
       "importHint": "Füge EFT, DNA, ESI JSON oder einen eveship.fit-Link ein – das Format wird automatisch erkannt.",
       "importBadLink": "Kein ESF-Link im Text gefunden.",
       "imported": "{format}-Fitting importiert",
-      "notHeatable": "Dieses Modul kann nicht überhitzt werden",
       "variants": "Varianten",
       "similar": "Ähnliche",
-      "dockTitle": "Frachtraum & Hangars",
       "listView": "Liste",
       "ringView": "Ring",
       "repairShield": "Schild",
@@ -547,10 +537,11 @@
         "addFighter": "Jäger hinzufügen…",
         "addCargo": "In den Frachtraum…",
         "addDrone": "Drohne hinzufügen…",
-        "fullImplants": "Alle Implantatslots sind belegt",
-        "fullBoosters": "Alle Boosterslots sind belegt"
+        "fullImplants": "Alle Implantatslots sind belegt"
       },
-      "cloakActive": "Ein Tarngerät ist aktiv – deaktiviere es zuerst"
+      "cloakActive": "Ein Tarngerät ist aktiv – deaktiviere es zuerst",
+      "importDnaHint": "DNA oder fitting:…-Link einfügen",
+      "snapshotDefault": "Schnappschuss {time}"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -575,6 +566,64 @@
       "ladar": "Ladar",
       "magnetometric": "Magnetometrisch",
       "gravimetric": "Gravimetrisch"
+    },
+    "errors": {
+      "eftHeader": "EFT-Kopfzeile fehlt: erwartet [Schiff, Fitting-Name]",
+      "xmlInvalid": "Ungültiges Fitting-XML",
+      "xmlEmpty": "Kein Fitting im XML",
+      "unknownShip": "Unbekanntes Schiff: {name}"
+    },
+    "historyLabels": {
+      "initial": "Anfangszustand",
+      "restore": "Wiederhergestellt",
+      "empty": "Leer",
+      "edit": "Änderung",
+      "bayEdit": "Laderaum geändert",
+      "cargo": "Fracht",
+      "cargoQuantity": "Frachtmenge",
+      "drone": "Drohnenänderung",
+      "droneQuantity": "Drohnenanzahl",
+      "addDrone": "Drohne hinzugefügt",
+      "implant": "Implantat",
+      "implantToCargo": "Implantat in den Frachtraum",
+      "booster": "Booster eingesetzt",
+      "boosterToCargo": "Booster in den Frachtraum",
+      "fighter": "Jäger",
+      "fighterQuantity": "Jägeranzahl",
+      "import": "Importiert",
+      "fitModule": "Modul eingebaut",
+      "placeModule": "Modul platziert",
+      "dropModule": "Modul hineingezogen",
+      "swapModule": "Module getauscht",
+      "unfitModule": "Modul ausgebaut",
+      "loadCharge": "Ladung geladen",
+      "variant": "Variante gewechselt"
+    },
+    "tooltip": {
+      "cpu": "CPU-Bedarf",
+      "power": "Energiebedarf",
+      "calibration": "Kalibrierung",
+      "chargeSize": "Ladungsgröße",
+      "techLevel": "Tech-Stufe",
+      "metaLevel": "Meta-Stufe",
+      "damageMultiplier": "Schadensmultiplikator",
+      "rateOfFire": "Feuerrate",
+      "optimalRange": "Optimale Reichweite",
+      "falloff": "Präzisionsabfall",
+      "tracking": "Nachführung",
+      "neutralizer": "Neutralisierungsmenge",
+      "capUse": "Kondensatorverbrauch",
+      "cycleTime": "Zykluszeit",
+      "shieldBoost": "Schildverstärkung",
+      "shieldBoostRate": "Schildverstärkung pro Sekunde",
+      "armorRepair": "Panzerungsreparatur",
+      "armorRepairRate": "Panzerungsreparatur pro Sekunde",
+      "speedFactor": "Geschwindigkeitsfaktor",
+      "massAddition": "Massezunahme",
+      "damage": "{type}-Schaden",
+      "chargeDps": "DPS mit Ladung",
+      "volume": "Volumen",
+      "mass": "Masse"
     }
   },
   "epoch": {
@@ -599,10 +648,8 @@
   "harvest": {
     "title": "Gasabbau",
     "kicker": "GASWOLKEN",
-    "subtitle": "Aktuelle Gaspreise aus The Forge mit ISK pro m³, um Wolken unterschiedlichen Volumens zu vergleichen.",
+    "subtitle": "Aktuelle Gaspreise vom ausgewählten Markt mit ISK pro m³, um Wolken unterschiedlichen Volumens zu vergleichen.",
     "priceAt": "Preis: {location} / {basis}",
-    "showUnpublished": "Unveröffentlichte anzeigen",
-    "hideUnpublished": "Unveröffentlichte ausblenden",
     "gas": {
       "gasType": "Gasart",
       "filter": "Filter",
@@ -652,5 +699,9 @@
       "title": "Bedrohungsstufe",
       "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "ESI-Ratenlimit erreicht. Erneut versuchen in {seconds} Sekunden.",
+    "esiErrorLimit": "ESI-Fehlerlimit überschritten ({remaining} Fehler übrig). Erneut versuchen in {seconds} Sekunden."
   }
 }

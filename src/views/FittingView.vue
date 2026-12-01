@@ -279,7 +279,7 @@
             type="button"
             class="fw-history-card"
             :class="{ 'is-current': entry.index === history.index.value, 'is-snapshot': entry.snapshot }"
-            :title="`${new Date(entry.at).toLocaleTimeString()} · ${entry.label}`"
+            :title="`${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`"
             @click="jumpHistory(entry.index)"
           ></button>
           <button type="button" class="fw-history-snapshot" @click="openSnapshot">
@@ -414,7 +414,7 @@
           @click="jumpHistory(entry.index)"
         >
           <span class="fw-history-time">{{ new Date(entry.at).toLocaleTimeString() }}</span>
-          <span class="fw-history-label">{{ entry.label }}</span>
+          <span class="fw-history-label">{{ historyLabel(entry) }}</span>
           <span class="fw-history-ship">{{ typeName(entry.fit.ship.type_id) }}</span>
         </button>
       </div>
@@ -1575,7 +1575,9 @@ const jumpHistory = (index: number) => {
 };
 
 const openSnapshot = () => {
-  snapshotName.value = `Snapshot ${new Date().toLocaleTimeString()}`;
+  snapshotName.value = i18n.t('fitting.window.snapshotDefault', {
+    time: new Date().toLocaleTimeString(),
+  });
   showSnapshot.value = true;
 };
 
@@ -2338,6 +2340,13 @@ const onMenuSelect = async (key: string) => {
   }
 };
 
+/* ---------- 历史记录的名称 ---------- */
+/** 历史里存的是固定的英文动作名，显示时翻译；手动快照是用户起的名字，原样显示 */
+const historyLabel = (entry: { label: string; snapshot?: boolean }): string => {
+  const key = `fitting.historyLabels.${entry.label.replace(/ (\w)/g, (_, letter: string) => letter.toUpperCase())}`;
+  return !entry.snapshot && i18n.te(key) ? i18n.t(key) : entry.label;
+};
+
 /* ---------- 校验提示 ---------- */
 const violationText = (violation: Violation): string => {
   const rule = violation.rule;
@@ -2368,7 +2377,7 @@ const groupedViolations = computed(() => {
       key,
       label:
         rule.type === 'resource' && rule.resource
-          ? `${violationText(violation)}: ${rule.resource}`
+          ? `${violationText(violation)}: ${i18n.t(`fitting.editor.resources.${rule.resource}`)}`
           : violationText(violation),
       count: 0,
       details: [],
@@ -2476,14 +2485,14 @@ const openExport = () => {
   void generateExport();
 };
 
-const exportFormats = [
+const exportFormats = computed(() => [
   { value: 'eft', label: 'EFT' },
   { value: 'dna', label: 'DNA' },
   { value: 'xml', label: 'XML' },
   { value: 'esf', label: 'ESF' },
-  { value: 'esf-link', label: 'ESF link' },
+  { value: 'esf-link', label: i18n.t('fitting.editor.exportFormat.esfLink') },
   { value: 'esi', label: 'ESI JSON' },
-];
+]);
 
 watch(exportFormat, () => {
   if (showExport.value) {
@@ -2566,7 +2575,7 @@ const importPlaceholder = computed(() =>
   importFormat.value === 'esi'
     ? '{"name":"…","ship_type_id":587,"items":[…]}'
     : importFormat.value === 'dna'
-      ? '[Rifter, DNA] — paste DNA or a fitting:… link'
+      ? i18n.t('fitting.window.importDnaHint')
       : i18n.t('fitting.window.importHint'),
 );
 
@@ -2602,11 +2611,11 @@ const applyImported = (imported: EsfFit, name?: string): boolean => {
 const buildXmlFit = async (text: string): Promise<EsfFit> => {
   const parsed = parseFittingXml(text)[0];
   if (!parsed) {
-    throw new Error('No fitting in XML');
+    throw new Error(i18n.t('fitting.errors.xmlEmpty'));
   }
   const shipID = await findTypeByExactName(parsed.ship);
   if (!shipID) {
-    throw new Error(`Unknown ship: ${parsed.ship}`);
+    throw new Error(i18n.t('fitting.errors.unknownShip', { name: parsed.ship }));
   }
   const items: EsfFit['items'] = [];
   for (const entry of xmlSlots(parsed).items) {
