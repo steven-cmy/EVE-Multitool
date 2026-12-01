@@ -947,10 +947,6 @@ hr {
   overflow-wrap: anywhere;
 }
 
-.prose :deep(a) {
-  color: var(--accent);
-}
-
 .raw-block {
   margin: 0;
   padding: var(--s6);

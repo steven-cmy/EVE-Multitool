@@ -153,7 +153,7 @@
   flex: none;
 }
 
-.eve-tree-icon :deep(img) {
+.eve-tree-icon img {
   width: 22px;
   height: 22px;
 }
@@ -334,7 +334,7 @@
   height: 34px;
 }
 
-.eve-slot-image :deep(img) {
+.eve-slot-image img {
   width: 34px;
   height: 34px;
 }
@@ -503,7 +503,7 @@
   min-height: 52px;
 }
 
-.industry-mat-tile :deep(img) {
+.industry-mat-tile img {
   width: 32px;
   height: 32px;
 }
@@ -568,7 +568,7 @@
   box-shadow: 0 0 24px rgba(216, 161, 90, 0.25);
 }
 
-.industry-ring-outcome :deep(img) {
+.industry-ring-outcome img {
   width: 64px;
   height: 64px;
 }

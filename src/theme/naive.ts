@@ -249,6 +249,8 @@ export const themeOverrides: GlobalThemeOverrides = {
     railColor: '#172735',
     railColorActive: '#2d7187',
     buttonColor: '#0d151d',
+    // 滑块是深色的，默认的黑色图标看不见
+    iconColor: '#cbd8e2',
     boxShadowFocus: 'none',
   },
 
