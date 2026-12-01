@@ -25,6 +25,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/api/eis';
 import { getType, getTypeDogma, pickLocale } from '@/api/sde';
 import EveHtml from '@/components/EveHtml.vue';
@@ -36,6 +37,8 @@ const props = defineProps<{
   stateLabel?: string;
 }>();
 
+const i18n = useI18n();
+const tip = (key: string) => i18n.t(`fitting.tooltip.${key}`);
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
@@ -103,46 +106,46 @@ const attrs = computed(() => {
     }
   };
 
-  add(50, 'CPU', (value) => number(value));
-  add(30, 'Power', (value) => `${number(value)} MW`);
-  add(1153, 'Calibration', (value) => number(value));
-  add(128, 'Charge size', (value) => number(value));
-  add(422, 'Tech level', (value) => number(value));
-  add(633, 'Meta level', (value) => number(value));
+  add(50, tip('cpu'), (value) => number(value));
+  add(30, tip('power'), (value) => `${number(value)} MW`);
+  add(1153, tip('calibration'), (value) => number(value));
+  add(128, tip('chargeSize'), (value) => number(value));
+  add(422, tip('techLevel'), (value) => number(value));
+  add(633, tip('metaLevel'), (value) => number(value));
 
   const damageMultiplier = attributes.value.get(64) ?? 0;
   const rateOfFire = attributes.value.get(51) ?? 0;
   if (damageMultiplier > 0) {
-    list.push({ key: 'Damage multiplier', label: 'Damage multiplier', value: `${number(damageMultiplier, 2)}x` });
+    list.push({ key: 'damageMultiplier', label: tip('damageMultiplier'), value: `${number(damageMultiplier, 2)}x` });
   }
   if (rateOfFire > 0) {
-    list.push({ key: 'Rate of fire', label: 'Rate of fire', value: `${number(rateOfFire / 1000, 2)} s` });
+    list.push({ key: 'rateOfFire', label: tip('rateOfFire'), value: `${number(rateOfFire / 1000, 2)} s` });
   }
-  add(54, 'Optimal range', (value) => `${number(value / 1000, 1)} km`);
-  add(158, 'Falloff', (value) => `${number(value / 1000, 1)} km`);
-  add(160, 'Tracking', (value) => number(value, 4));
-  add(97, 'Neutralizer amount', (value) => `${number(value)} GJ`);
-  add(6, 'Cap use', (value) => `${number(value)} GJ`);
-  add(73, 'Cycle time', (value) => `${number(value / 1000, 2)} s`);
+  add(54, tip('optimalRange'), (value) => `${number(value / 1000, 1)} km`);
+  add(158, tip('falloff'), (value) => `${number(value / 1000, 1)} km`);
+  add(160, tip('tracking'), (value) => number(value, 4));
+  add(97, tip('neutralizer'), (value) => `${number(value)} GJ`);
+  add(6, tip('capUse'), (value) => `${number(value)} GJ`);
+  add(73, tip('cycleTime'), (value) => `${number(value / 1000, 2)} s`);
 
   const shieldBoost = attributes.value.get(68) ?? 0;
   const armorRepair = attributes.value.get(1159) ?? 0;
   const cycle = (attributes.value.get(73) ?? 0) / 1000;
   if (shieldBoost > 0) {
-    list.push({ key: 'Shield boost', label: 'Shield boost', value: `${number(shieldBoost)} hp` });
+    list.push({ key: 'shieldBoost', label: tip('shieldBoost'), value: `${number(shieldBoost)} hp` });
     if (cycle > 0) {
-      list.push({ key: 'Shield boost/s', label: 'Shield boost/s', value: `${number(shieldBoost / cycle)} hp/s` });
+      list.push({ key: 'shieldBoostRate', label: tip('shieldBoostRate'), value: `${number(shieldBoost / cycle)} hp/s` });
     }
   }
   if (armorRepair > 0) {
-    list.push({ key: 'Armor repair', label: 'Armor repair', value: `${number(armorRepair)} hp` });
+    list.push({ key: 'armorRepair', label: tip('armorRepair'), value: `${number(armorRepair)} hp` });
     if (cycle > 0) {
-      list.push({ key: 'Armor repair/s', label: 'Armor repair/s', value: `${number(armorRepair / cycle)} hp/s` });
+      list.push({ key: 'armorRepairRate', label: tip('armorRepairRate'), value: `${number(armorRepair / cycle)} hp/s` });
     }
   }
 
-  add(20, 'Speed factor', (value) => `${number(value, 2)}x`);
-  add(70, 'Mass addition', (value) => `${number(value)} t`);
+  add(20, tip('speedFactor'), (value) => `${number(value, 2)}x`);
+  add(70, tip('massAddition'), (value) => `${number(value)} t`);
 
   const chargeDamage =
     (chargeAttributes.value.get(114) ?? 0) +
@@ -151,28 +154,32 @@ const attrs = computed(() => {
     (chargeAttributes.value.get(118) ?? 0);
   if (chargeDamage > 0) {
     const parts = [
-      ['EM', 114],
-      ['TH', 118],
-      ['KI', 117],
-      ['EX', 116],
+      ['em', 114],
+      ['thermal', 118],
+      ['kinetic', 117],
+      ['explosive', 116],
     ] as const;
-    for (const [label, id] of parts) {
+    for (const [type, id] of parts) {
       const value = chargeAttributes.value.get(id) ?? 0;
       if (value > 0) {
-        list.push({ key: `Damage ${label}`, label: `Damage ${label}`, value: number(value) });
+        list.push({
+          key: `damage-${type}`,
+          label: i18n.t('fitting.tooltip.damage', { type: i18n.t(`fitting.conditions.${type}`) }),
+          value: number(value),
+        });
       }
     }
     if (damageMultiplier > 0 && rateOfFire > 0) {
       const dps = (damageMultiplier * chargeDamage) / (rateOfFire / 1000);
-      list.push({ key: 'DPS', label: 'DPS (charge)', value: `${number(dps)} dps` });
+      list.push({ key: 'dps', label: tip('chargeDps'), value: `${number(dps)} dps` });
     }
   }
 
   if (list.length < 6 && typeVolume.value > 0) {
-    list.push({ key: 'Volume', label: 'Volume', value: `${number(typeVolume.value, 2)} m³` });
+    list.push({ key: 'volume', label: tip('volume'), value: `${number(typeVolume.value, 2)} m³` });
   }
   if (list.length < 6 && typeMass.value > 0) {
-    list.push({ key: 'Mass', label: 'Mass', value: `${number(typeMass.value)} kg` });
+    list.push({ key: 'mass', label: tip('mass'), value: `${number(typeMass.value)} kg` });
   }
   return list.slice(0, 16);
 });

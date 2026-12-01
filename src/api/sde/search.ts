@@ -1,5 +1,9 @@
 import type { SdeSearchIndex, SdeSearchRow } from './types';
 
+/** 搜索行在指定语言下的名称；没有该语言时中文界面回退中文名，其它语言回退英文名 */
+export const searchRowName = (row: SdeSearchRow, lang: string): string =>
+  row[5]?.[lang] || (lang === 'zh' ? row[2] || row[1] : row[1] || row[2]);
+
 /**
  * 物品名称搜索索引（public/sde/types-search.json，构建时生成）。
  *

@@ -1,0 +1,150 @@
+import type { Calculation, DamageProfile, Fit as EsfFit, Violation } from '@eveshipfit/dogma-engine';
+import { allocateDrones, allocateFighters, type FighterClass, type LaunchLimits } from '../launch';
+import { droneStacks, fighterStacks, stripOffline } from '../model';
+import {
+  applyActiveDrones,
+  applyActiveFighters,
+  applyBoosterSideEffects,
+  calculateFit,
+  readStats,
+  resetDroneStates,
+  type FitStats,
+} from './esf';
+import { esfAttribute } from './esfAttributes';
+
+/** 一次完整的装配计算（Worker 里运行；测试直接调用） */
+
+/** 可同时控制的无人机数量（角色属性 maxActiveDrones，来自 Drones 技能） */
+const MAX_ACTIVE_DRONES = 352;
+/** 每架无人机占用的带宽 */
+const DRONE_BANDWIDTH_USED = 1272;
+/** 一个舰载机中队的最大架数 */
+const SQUADRON_MAX_SIZE = 2215;
+/** 舰船发射管数量 */
+const FIGHTER_TUBES = 2216;
+/** 舰船无人机带宽 */
+const DRONE_BANDWIDTH = 1271;
+/** 舰载机类别标记，和舰船对应类别的发射管数量 */
+const FIGHTER_CLASSES: { name: FighterClass; flag: number; tubes: number }[] = [
+  { name: 'light', flag: 2212, tubes: 2217 },
+  { name: 'support', flag: 2213, tubes: 2218 },
+  { name: 'heavy', flag: 2214, tubes: 2219 },
+];
+
+/**
+ * 校验结果。引擎的 `target.index` 指向送去计算的装备列表（去掉了离线装备、拆分了无人机），
+ * 和界面上的装配对不上，所以在这里直接换成物品 typeID。
+ */
+export type FitViolation = Violation & { typeID?: number; chargeTypeID?: number };
+
+export interface ComputeInput {
+  /** 无人机 / 舰载机请求放出的架数（超限部分在这里裁掉） */
+  drones?: { typeID: number; count: number }[];
+  fighters?: { typeID: number; count: number }[];
+  boosterEffects?: { typeID: number; effects: number[] }[];
+  damageProfile?: DamageProfile;
+  validate?: boolean;
+}
+
+export interface ComputeResult {
+  stats: FitStats;
+  violations: FitViolation[];
+  limits: LaunchLimits;
+}
+
+const isBay = (type: string): boolean =>
+  type === 'drone_bay' || type === 'fighter_bay' || type === 'fighter_tube';
+
+/** 当前舰船（含子系统、技能）的放出限制，以及舱内每种无人机 / 舰载机的占用 */
+function readLimits(fit: EsfFit): LaunchLimits {
+  const probe = stripOffline({
+    ...fit,
+    items: fit.items.map((item) =>
+      isBay(item.slot.type) ? { ...item, state: 'online' as const } : item,
+    ),
+  });
+  const calculation = calculateFit(probe, { validate: false });
+  const droneBandwidth: Record<number, number> = {};
+  const squadronSize: Record<number, number> = {};
+  const fighterClass: Record<number, FighterClass> = {};
+  probe.items.forEach((item, index) => {
+    const attributes = calculation.items[index]?.attributes;
+    if (item.slot.type === 'drone_bay') {
+      droneBandwidth[item.type_id] = attributes?.get(DRONE_BANDWIDTH_USED)?.value ?? 0;
+    } else if (item.slot.type === 'fighter_bay') {
+      squadronSize[item.type_id] = attributes?.get(SQUADRON_MAX_SIZE)?.value ?? 1;
+      const group = FIGHTER_CLASSES.find((entry) => attributes?.get(entry.flag)?.value);
+      if (group) {
+        fighterClass[item.type_id] = group.name;
+      }
+    }
+  });
+  const ship = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
+  return {
+    bandwidth: ship(DRONE_BANDWIDTH),
+    maxDrones: calculation.character.attributes.get(MAX_ACTIVE_DRONES)?.value ?? 0,
+    tubes: ship(FIGHTER_TUBES),
+    droneBandwidth,
+    squadronSize,
+    classTubes: Object.fromEntries(
+      FIGHTER_CLASSES.map((entry) => [entry.name, ship(entry.tubes)]),
+    ) as Record<FighterClass, number>,
+    fighterClass,
+  };
+}
+
+const describeViolations = (calculation: Calculation, calculated: EsfFit): FitViolation[] =>
+  (calculation.violations ?? []).map((violation) => {
+    const { target } = violation;
+    if (target.type === 'ship') {
+      return violation;
+    }
+    const item = calculated.items[target.index];
+    return {
+      ...violation,
+      typeID: item?.type_id,
+      chargeTypeID: target.type === 'charge' ? item?.charge?.type_id : undefined,
+    };
+  });
+
+/** `source` 是已经 post_load 过、带角色技能和环境的装配 */
+export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeResult {
+  let fit = resetDroneStates(source);
+  const limits = readLimits(fit);
+  const requested = (entries: { typeID: number; count: number }[] | undefined) =>
+    Object.fromEntries((entries ?? []).map((entry) => [entry.typeID, entry.count]));
+
+  const drones = allocateDrones(droneStacks(fit), requested(input.drones), limits).counts;
+  fit = applyActiveDrones(
+    fit,
+    Object.entries(drones).map(([typeID, count]) => ({ typeID: Number(typeID), count })),
+  );
+  const fighters = allocateFighters(fighterStacks(fit), requested(input.fighters), limits).counts;
+  fit = applyActiveFighters(
+    fit,
+    Object.entries(fighters).map(([typeID, count]) => ({
+      typeID: Number(typeID),
+      count,
+      squadron: limits.squadronSize[Number(typeID)] ?? 1,
+    })),
+  );
+  fit = applyBoosterSideEffects(fit, input.boosterEffects ?? []);
+
+  const calculated = stripOffline(fit);
+  const calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  const reloadAttribute = esfAttribute('damagePerSecondWithReload');
+  const fighterReloadDps = calculated.items.reduce(
+    (sum, item, index) =>
+      item.slot.type === 'fighter_tube'
+        ? sum +
+          (calculation.items[index]?.attributes.get(reloadAttribute)?.value ?? 0) *
+            (item.quantity ?? 1)
+        : sum,
+    0,
+  );
+  return {
+    stats: readStats(calculation, input.damageProfile, fighterReloadDps),
+    violations: describeViolations(calculation, calculated),
+    limits,
+  };
+}

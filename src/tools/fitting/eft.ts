@@ -1,3 +1,5 @@
+import i18n from '@/i18n';
+
 /**
  * EFT 文本解析与导出（只做文本，不查名称）。
  *
@@ -98,7 +100,7 @@ export function parseEft(text: string): EftFit {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const headerMatch = HEADER.exec(lines[0]?.trim() ?? '');
   if (!headerMatch) {
-    throw new Error('EFT header missing: expected [Ship, Fit name]');
+    throw new Error(i18n.global.t('fitting.errors.eftHeader'));
   }
 
   const fit: EftFit = {

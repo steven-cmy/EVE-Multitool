@@ -1,4 +1,8 @@
-import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  type AxiosInstance,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { type EntityTable } from 'dexie';
 import { db, type CachedHttpEntry } from './db';
 import { log } from './log';
@@ -16,6 +20,15 @@ export interface CachedAxiosOptions {
   etag: boolean;
   /** 失败时是否 `console.error`，默认 true；ESI 保持旧行为（不打日志） */
   logErrors?: boolean;
+  /** 缓存没命中、马上要走网络时调用（限流检查/排队）；抛错则不发请求 */
+  beforeNetwork?: (url: string) => Promise<void>;
+  /** 只在收到网络响应时调用（含 304 和错误）；返回值非空时用它替换原错误 */
+  onNetworkResponse?: (
+    url: string,
+    status: number,
+    header: (name: string) => string | undefined,
+    error?: unknown,
+  ) => unknown;
 }
 
 const DEFAULT_LANG = 'default';
@@ -78,13 +91,6 @@ export function createCachedAxios(opts: CachedAxiosOptions): AxiosInstance {
     }
     const value = config.headers?.get?.('Accept-Language');
     return typeof value === 'string' && value.length > 0 ? value : 'en';
-  };
-
-  const responseLang = (headers: Record<string, unknown>) => {
-    if (!opts.langAware) {
-      return DEFAULT_LANG;
-    }
-    return headerString(headers, 'content-language') ?? 'en';
   };
 
   const isFresh = (entry: CachedHttpEntry, payload: CachedPayload) => {
@@ -155,14 +161,25 @@ export function createCachedAxios(opts: CachedAxiosOptions): AxiosInstance {
       log(`Cache MISS for ${query} in ${lang}!`);
     }
 
+    await opts.beforeNetwork?.(config.url ?? '');
     return config;
   });
+
+  const notify = (response: AxiosResponse, error?: unknown) =>
+    opts.onNetworkResponse?.(
+      response.config.url ?? '',
+      response.status,
+      (name) => headerString(response.headers as Record<string, unknown>, name),
+      error,
+    );
 
   instance.interceptors.response.use(
     async (response) => {
       const query = getQuery(response.config);
       const headers = { ...response.headers } as Record<string, unknown>;
-      await writeEntry(query, responseLang(headers), { data: response.data, headers });
+      notify(response);
+      // 按**请求**语言分桶：浏览器自带的 Accept-Language 会让 content-language 与读缓存时的键不一致
+      await writeEntry(query, requestLang(response.config), { data: response.data, headers });
       return response;
     },
     async (error) => {
@@ -176,11 +193,13 @@ export function createCachedAxios(opts: CachedAxiosOptions): AxiosInstance {
         });
       }
 
+      const replacement = error?.response ? notify(error.response, error) : undefined;
+
       if (error?.response?.status === 304) {
         const response = error.response;
         const query = getQuery(response.config);
         const headers = { ...response.headers } as Record<string, unknown>;
-        const lang = responseLang(headers);
+        const lang = requestLang(response.config);
         const entry = await readEntry(query);
         const payload = entry?.response?.[lang];
 
@@ -224,7 +243,7 @@ export function createCachedAxios(opts: CachedAxiosOptions): AxiosInstance {
         console.error('Failed:', error?.response?.data || error?.message || error);
       }
 
-      return Promise.reject(error);
+      return Promise.reject(replacement ?? error);
     },
   );
 

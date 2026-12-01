@@ -4,7 +4,8 @@
       <span class="panel-kicker">{{ i18n.t('market.kicker') }}</span>
       <h2>{{ i18n.t('market.title') }}</h2>
       <span class="spacer"></span>
-      <MarketLocationPicker />
+      <span v-if="global" class="market-global">{{ i18n.t('market.globalMarket') }}</span>
+      <MarketLocationPicker v-else />
     </header>
 
     <div class="panel-body market-body">
@@ -16,6 +17,7 @@
 
       <template v-else>
         <p class="market-scope">{{ scopeNote }}</p>
+        <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
 
         <div class="market-cards">
           <div v-for="side in sides" :key="side.key" class="market-card">
@@ -27,32 +29,43 @@
           </div>
         </div>
 
-        <PriceHistoryChart
-          v-if="history.length > 0"
-          :entries="history"
-          :region-name="regionName"
+        <MarketAnalysis
+          v-if="type"
+          :key="analysisKey"
+          :type-id="type.typeID"
+          :item-volume="type.packagedVolume ?? type.volume ?? 0"
+          :location="shownLocation"
+          :region-name="global ? i18n.t('market.globalMarket') : regionName"
+          :single-market="global"
+          :history="history"
+          :history-error="historyError"
+          :spread="spread"
         />
-        <n-empty v-else :description="i18n.t('market.noHistory')" />
       </template>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getMarketHistory,
   getMarketStats,
   type HistoryEntry,
+  type MarketLocation,
   type MarketSideStats,
   type MarketStats,
 } from '@/api/market';
+import { isGlobalMarketType, marketLocationFor } from '@/api/market/globalMarket';
 import { listRegions, pickLocale, type SdeType } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import MarketLocationPicker from './MarketLocationPicker.vue';
-import PriceHistoryChart from './PriceHistoryChart.vue';
+import { spreadOf } from '@/tools/market/depth';
+
+/** 图表库只在需要显示分析时加载 */
+const MarketAnalysis = defineAsyncComponent(() => import('./analysis/MarketAnalysis.vue'));
 
 const props = defineProps<{ type?: SdeType }>();
 
@@ -64,14 +77,28 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const loading = ref(false);
 const error = ref<string>();
 const stats = ref<MarketStats>();
-const history = ref<HistoryEntry[]>([]);
+const history = shallowRef<HistoryEntry[]>([]);
+const historyError = ref<string>();
 const regionName = ref('');
+/** 当前画面上这批数据对应的物品与地点 */
+const shownLocation = shallowRef<MarketLocation>(marketStore.location);
+const analysisKey = ref('');
+
+const spread = computed(
+  () => spreadOf(stats.value?.sell.best ?? 0, stats.value?.buy.best ?? 0)?.percent,
+);
 
 const tradable = computed(() => Boolean(props.type?.marketGroupID) && props.type?.published === true);
 
-const scopeNote = computed(() =>
-  marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion'),
-);
+/** PLEX 之类的全宇宙市场：没有星域和交易中心可选 */
+const global = computed(() => props.type !== undefined && isGlobalMarketType(props.type.typeID));
+
+const scopeNote = computed(() => {
+  if (global.value) {
+    return i18n.t('market.scopeGlobal');
+  }
+  return marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion');
+});
 
 const formatIsk = (value?: number): string =>
   value === undefined ? '—' : value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
@@ -104,7 +131,14 @@ const regionLabel = async (regionId: number): Promise<string> => {
   return region ? pickLocale(region.name, lang.value) : String(regionId);
 };
 
+const messageOf = (err: unknown): string =>
+  (err as { message?: string })?.message ?? String(err);
+
+/** 只认最后一次请求的结果：快速切换物品或地点时丢掉旧响应 */
+let latest = 0;
+
 const load = async () => {
+  const request = ++latest;
   if (!tradable.value || !props.type) {
     return;
   }
@@ -112,22 +146,40 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
 
+  const typeId = props.type.typeID;
+  const location = marketLocationFor(marketStore.location, typeId);
+  let failedHistory: string | undefined;
+
   try {
-    const location = marketStore.location;
     const [nextStats, nextHistory, nextRegionName] = await Promise.all([
-      getMarketStats(location, props.type.typeID),
-      getMarketHistory(location.regionId, props.type.typeID),
+      getMarketStats(location, typeId),
+      // 历史取不到时订单统计、深度和对比照常显示
+      getMarketHistory(location.regionId, typeId).catch((err: unknown) => {
+        failedHistory = messageOf(err);
+        return [];
+      }),
       regionLabel(location.regionId),
     ]);
+    if (request !== latest) {
+      return;
+    }
     stats.value = nextStats;
     history.value = nextHistory;
+    historyError.value = failedHistory;
     regionName.value = nextRegionName;
+    shownLocation.value = location;
+    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0].join('|');
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (request !== latest) {
+      return;
+    }
+    error.value = messageOf(err);
     stats.value = undefined;
     history.value = [];
   } finally {
-    loading.value = false;
+    if (request === latest) {
+      loading.value = false;
+    }
   }
 };
 
@@ -143,6 +195,11 @@ watch(
 <style scoped>
 .market-panel-head {
   flex-wrap: wrap;
+}
+
+.market-global {
+  font-size: var(--t-sm);
+  color: var(--text);
 }
 
 .market-panel-head h2 {

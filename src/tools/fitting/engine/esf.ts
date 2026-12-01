@@ -224,7 +224,8 @@ export function applyActiveDrones(
     const launched = Math.min(entry.count, quantity);
     items.push({ ...item, quantity: launched, state: 'active' });
     if (quantity > launched) {
-      items.push({ ...item, quantity: quantity - launched, state: 'online' });
+      // 留在舱里的必须是 offline：引擎把 online 的无人机也算作放出
+      items.push({ ...item, quantity: quantity - launched, state: 'offline' });
     }
     entry.count -= launched;
   }
@@ -232,10 +233,10 @@ export function applyActiveDrones(
   return { ...fit, items };
 }
 
-/** 把指定数量的舰载机从机库移到发射管；每个中队一条 fighter_tube */
+/** 把指定数量的舰载机从机库移到发射管；一个中队（最多 squadron 架）占一条 fighter_tube */
 export function applyActiveFighters(
   fit: EsfFit,
-  active: { typeID: number; count: number }[],
+  active: { typeID: number; count: number; squadron: number }[],
 ): EsfFit {
   if (active.length === 0) {
     return fit;
@@ -256,11 +257,12 @@ export function applyActiveFighters(
     }
     const quantity = item.quantity ?? 1;
     const launched = Math.min(entry.count, quantity);
-    for (let index = 0; index < launched; index++) {
+    const squadron = Math.max(1, entry.squadron);
+    for (let left = launched; left > 0; left -= squadron) {
       items.push({
         type_id: item.type_id,
         slot: { type: 'fighter_tube', index: tubeIndex++ },
-        quantity: 1,
+        quantity: Math.min(squadron, left),
         state: 'active',
       });
     }
@@ -355,6 +357,8 @@ export interface FitStats {
   droneDps: number;
   fighterDps: number;
   totalVolley: number;
+  /** 计入换弹时间的 DPS（无人机不换弹，和 droneDps 相同） */
+  withReload: { total: number; weapon: number; fighter: number };
 }
 
 /** 把 UI 的 0..1 比例归一化；全 0 返回 undefined（使用引擎默认）。 */
@@ -383,6 +387,8 @@ function normalizeProfile(profile?: DamageProfile): Required<DamageProfile> | un
 export function readStats(
   calculation: Calculation,
   damageProfile?: DamageProfile,
+  /** 舰载机计入换弹的 DPS：引擎只在单个中队上给出，由调用方按装配汇总 */
+  fighterReloadDps = 0,
 ): FitStats {
   const attr = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
   const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
@@ -548,5 +554,13 @@ export function readStats(
     droneDps: derived('droneDamagePerSecond'),
     fighterDps: derived('fighterDamagePerSecond'),
     totalVolley: derived('damageAlpha'),
+    withReload: {
+      total: derived('damagePerSecondWithReload'),
+      weapon: Math.max(
+        0,
+        derived('damagePerSecondWithReload') - derived('droneDamagePerSecond') - fighterReloadDps,
+      ),
+      fighter: fighterReloadDps,
+    },
   };
 }

@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   getCategory,
+  getRepresentativeTypes,
   listCategories,
   listGroupsByCategory,
   pickLocale,
+  type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
   type SdeSearchRow,
@@ -33,10 +35,7 @@ const notFound = ref(false);
 const category = ref<SdeCategory>();
 const categories = ref<SdeCategory[]>([]);
 const groups = ref<SdeGroup[]>([]);
-const page = ref<number>(route.query.page ? parseInt(route.query.page as string) : 1);
-const pageSize = ref<number>(
-  route.query.page_size ? parseInt(route.query.page_size as string) : 10,
-);
+const representatives = ref<RepresentativeTypes>();
 const showUnpublished = ref(route.query.unpublished === '1');
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
@@ -56,10 +55,6 @@ const ids = computed<number[]>(() => {
     .filter((entry) => showUnpublished.value || entry.published)
     .map((entry) => entry.categoryID);
 });
-
-const pagedIds = computed(() =>
-  ids.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
-);
 
 const openType = (row: SdeSearchRow) => {
   void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
@@ -91,14 +86,12 @@ const load = async () => {
   }
 };
 
-watch(
-  () => props.categoryid,
-  async () => {
-    page.value = 1;
-    await load();
-  },
-  { immediate: true },
-);
+watch(() => props.categoryid, load, { immediate: true });
+
+// 图标是锦上添花：索引加载失败时保持通用图标，不影响列表
+getRepresentativeTypes()
+  .then((value) => (representatives.value = value))
+  .catch(() => undefined);
 
 // 开关状态放进 query，链接可以分享
 watch(showUnpublished, (value) => {
@@ -137,10 +130,10 @@ watch(showUnpublished, (value) => {
         <n-skeleton text style="width: 30%" />
       </div>
     </div>
-    <div v-else-if="pagedIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
+    <div v-else-if="ids.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
     <div v-else class="data-list">
       <MarketGroupRow
-        v-for="id in pagedIds"
+        v-for="id in ids"
         :key="id"
         :to="
           categoryid
@@ -152,22 +145,12 @@ watch(showUnpublished, (value) => {
             ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
             : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) || String(id)
         "
-        :description="categoryid ? `Group ${id}` : `Category ${id}`"
+        :icon-type-id="
+          categoryid ? representatives?.byGroup.get(id) : representatives?.byCategory.get(id)
+        "
+        :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
       />
     </div>
-
-    <footer class="panel-foot">
-      <n-pagination
-        :item-count="ids.length"
-        :page-sizes="[10, 25, 50, 100]"
-        show-quick-jumper
-        show-size-picker
-        @update:page="page = $event"
-        @update:page-size="pageSize = $event"
-        :page="page"
-        :page-size="pageSize"
-      />
-    </footer>
   </section>
 </template>
 

@@ -72,15 +72,6 @@
         <div class="fw-head">
           <input v-model="fitName" class="fw-name" :placeholder="i18n.t('fitting.editor.name')" @input="persist" />
           <div class="fw-head-conditions">
-            <label class="fw-head-condition" :title="i18n.t('fitting.conditions.securityHint')">
-              <span>{{ i18n.t('fitting.conditions.security') }}</span>
-              <n-select
-                v-model:value="security"
-                :options="securityOptions"
-                size="tiny"
-                class="fw-security-select"
-              />
-            </label>
             <label class="fw-head-condition" :title="i18n.t('fitting.conditions.reactiveHint')">
               <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
               <n-switch v-model:value="reactiveAdapt" size="small" />
@@ -222,7 +213,7 @@
                   :fighter-active="fighterActiveCount"
                   :drone-max-active="droneMaxActive"
                   :fighter-max-active="fighterMaxActive"
-                  :booster-effects-enabled="boosterEffectsEnabled"
+                  :booster-side-effects="boosterSideEffects"
                   :only="chip.key"
                   @action="onDockAction"
                 />
@@ -245,9 +236,11 @@
                 <b>{{ i18n.t('fitting.window.appraisal') }}</b>
                 <span class="num">{{ formatIsk(priceTotal) }} ISK</span>
               </div>
+              <PriceMethodPicker />
+              <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
               <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
-                <span class="fw-price-name">{{ row.name }}</span>
+                <span class="fw-price-name">{{ typeName(row.typeID) }}</span>
                 <span class="num">×{{ row.quantity }}</span>
                 <span class="num">{{ formatIsk(row.total) }}</span>
               </div>
@@ -288,7 +281,7 @@
             type="button"
             class="fw-history-card"
             :class="{ 'is-current': entry.index === history.index.value, 'is-snapshot': entry.snapshot }"
-            :title="`${new Date(entry.at).toLocaleTimeString()} · ${entry.label}`"
+            :title="`${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`"
             @click="jumpHistory(entry.index)"
           ></button>
           <button type="button" class="fw-history-snapshot" @click="openSnapshot">
@@ -423,7 +416,7 @@
           @click="jumpHistory(entry.index)"
         >
           <span class="fw-history-time">{{ new Date(entry.at).toLocaleTimeString() }}</span>
-          <span class="fw-history-label">{{ entry.label }}</span>
+          <span class="fw-history-label">{{ historyLabel(entry) }}</span>
           <span class="fw-history-ship">{{ typeName(entry.fit.ship.type_id) }}</span>
         </button>
       </div>
@@ -441,9 +434,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
+import type { FitViolation } from '@/tools/fitting/engine/compute';
 import { getImageUrl } from '@/api/eis';
 import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/character';
 import {
@@ -468,11 +462,11 @@ import SlotRing from '@/components/Fitting/SlotRing.vue';
 import SlotList from '@/components/Fitting/SlotList.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FittingSettings from '@/components/Fitting/FittingSettings.vue';
-import { useConditions } from '@/components/Fitting/useConditions';
+import { useConditions, FITTING_SECURITY } from '@/components/Fitting/useConditions';
 import { useFitHistory, type FitHistoryEntry } from '@/components/Fitting/useFitHistory';
 import type { SlotDropPayload } from '@/components/Fitting/SlotRing.vue';
 import { normalizeDna } from '@/tools/fitting/dna';
-import { detectImportFormat, extractEsfLink } from '@/tools/fitting/importDetect';
+import { detectImportFormat, extractEsfLink, normalizeEft } from '@/tools/fitting/importDetect';
 import { buildDna, buildFittingXml, parseFittingXml, xmlSlots } from '@/tools/fitting/formats';
 import { parseEft } from '@/tools/fitting/eft';
 import { getEngineClient } from '@/tools/fitting/engine/client';
@@ -491,6 +485,7 @@ import {
   fitsEqual,
   fighterStacks,
   itemAt,
+  normalizeBays,
   removeCargo,
   removeDrone,
   removeFighter,
@@ -508,14 +503,24 @@ import {
   type RackKind,
 } from '@/tools/fitting/model';
 import { blockingViolation } from '@/tools/fitting/placement';
+import { isTextEditingTarget } from '@/tools/fitting/keyboard';
+import { allocateDrones, allocateFighters, type LaunchLimits } from '@/tools/fitting/launch';
+import { MAX_TABS, newFitTarget } from '@/tools/fitting/tabs';
 import type { ShipInfo } from '@/tools/fitting/shipFilter';
 import { moduleSlotKind } from '@/tools/fitting/slots';
 import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 import { useMarketStore } from '@/stores/MarketStore';
-import { useRouter } from 'vue-router';
-import { getMarketStatsBatch, getReferencePrices } from '@/api/market';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  getMarketStatsBatch,
+  getReferencePrices,
+  type MarketStats,
+  type ReferencePrice,
+} from '@/api/market';
+import PriceMethodPicker from '@/components/Market/PriceMethodPicker.vue';
+import { sidePrice } from '@/tools/market/priceMethod';
 import { formatAttributeValue } from '@/api/sde/format';
 import { getDogmaUnits } from '@/api/sde/queries';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
@@ -531,17 +536,9 @@ const skillStore = useSkillStore();
 const fittingStore = useFittingStore();
 const marketStore = useMarketStore();
 const router = useRouter();
+const route = useRoute();
 const conditions = useConditions();
-const security = conditions.security;
 const reactiveAdapt = conditions.reactiveAdapt;
-const securityOptions = computed(() =>
-  [
-    ['high_sec', 'high'],
-    ['low_sec', 'low'],
-    ['null_sec', 'null'],
-    ['wormhole', 'wormhole'],
-  ].map(([value, key]) => ({ value, label: i18n.t(`fitting.conditions.${key}`) })),
-);
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
@@ -555,7 +552,7 @@ interface FitTab {
   savedId?: string;
   activeDrones: Record<number, number>;
   activeFighters: Record<number, number>;
-  boosterEffectsEnabled: Record<number, boolean>;
+  boosterSideEffectIDs: Record<number, number[]>;
 }
 
 const tabs = ref<FitTab[]>([]);
@@ -565,7 +562,9 @@ const hasShip = computed(() => fit.value.ship.type_id > 0);
 const fitName = ref(i18n.t('fitting.window.newFit'));
 const activeId = ref<string>();
 const stats = ref<FitStats>();
-const violations = ref<Violation[]>([]);
+const violations = ref<FitViolation[]>([]);
+/** 引擎给出的放出限制；和 stats 一样只对算出它的那艘船有效 */
+const launchLimits = ref<LaunchLimits>();
 const calcError = ref<string>();
 const notice = ref<string>();
 const shipDogma = ref<SdeTypeDogma>();
@@ -802,10 +801,28 @@ const browserResources = computed(() => {
   };
 });
 
-const priceRows = ref<{ typeID: number; name: string; quantity: number; unit: number; total: number }[]>([]);
-const priceTotal = ref(0);
+/** 最近一次取到的原始价格；切换取价方式时只重算，不再请求 */
+const priceData = shallowRef<{
+  items: { typeID: number; quantity: number }[];
+  stats: Map<number, MarketStats>;
+  references: Map<number, ReferencePrice>;
+}>();
+const priceRows = computed(() => {
+  const data = priceData.value;
+  if (!data) {
+    return [];
+  }
+  return data.items.map((item) => {
+    const market = sidePrice(data.stats.get(item.typeID)?.sell, marketStore.priceMethod);
+    // 市场上没有卖单时退回 CCP 参考价
+    const unit = market > 0 ? market : (data.references.get(item.typeID)?.averagePrice ?? 0);
+    return { ...item, name: typeName(item.typeID), unit, total: unit * item.quantity };
+  });
+});
+const priceTotal = computed(() => priceRows.value.reduce((sum, row) => sum + row.total, 0));
 const priceLoading = ref(false);
 let priceCacheKey = '';
+const PRICE_DELAY_MS = 400;
 
 const priceItems = computed(() => {
   const map = new Map<number, number>();
@@ -824,41 +841,53 @@ const priceItems = computed(() => {
   return [...map].map(([typeID, quantity]) => ({ typeID, quantity }));
 });
 
+const priceKey = computed(
+  () => `${JSON.stringify(marketStore.location)}:${JSON.stringify(priceItems.value)}`,
+);
+let priceToken = 0;
+
 const loadPrice = async () => {
-  if (!hasShip.value || priceItems.value.length === 0) {
+  const key = priceKey.value;
+  if (priceItems.value.length === 0) {
+    priceToken++;
+    priceData.value = undefined;
+    priceCacheKey = '';
+    priceLoading.value = false;
     return;
   }
-  const key = `${JSON.stringify(marketStore.location)}:${JSON.stringify(priceItems.value)}`;
   if (key === priceCacheKey && priceRows.value.length > 0) {
     return;
   }
+  const token = ++priceToken;
+  const items = priceItems.value;
   priceLoading.value = true;
   try {
-    const ids = priceItems.value.map((item) => item.typeID);
+    const ids = items.map((item) => item.typeID);
     const [stats, references] = await Promise.all([
-      getMarketStatsBatch(marketStore.location, ids).catch(() => new Map()),
-      getReferencePrices().catch(() => new Map()),
+      getMarketStatsBatch(marketStore.location, ids).catch(() => new Map<number, MarketStats>()),
+      getReferencePrices().catch(() => new Map<number, ReferencePrice>()),
     ]);
-    priceRows.value = priceItems.value.map((item) => {
-      const market = stats.get(item.typeID);
-      const reference = references.get(item.typeID);
-      const unit =
-        market?.sell?.best && market.sell.best > 0
-          ? market.sell.best
-          : (reference?.averagePrice ?? 0);
-      return {
-        ...item,
-        name: typeName(item.typeID),
-        unit,
-        total: unit * item.quantity,
-      };
-    });
-    priceTotal.value = priceRows.value.reduce((sum, row) => sum + row.total, 0);
-    priceCacheKey = key;
+    // 请求期间装配又变了，旧结果丢掉
+    if (token !== priceToken) {
+      return;
+    }
+    priceData.value = { items, stats, references };
+    // 两个来源都没拿到价格时不缓存，下次打开估价时重试
+    priceCacheKey = stats.size > 0 || references.size > 0 ? key : '';
   } finally {
-    priceLoading.value = false;
+    if (token === priceToken) {
+      priceLoading.value = false;
+    }
   }
 };
+
+/** 装配或市场地点变化后自动估价；连续修改只请求最后一次 */
+let priceTimer: ReturnType<typeof setTimeout> | undefined;
+watch(priceKey, () => {
+  clearTimeout(priceTimer);
+  priceTimer = setTimeout(() => void loadPrice(), PRICE_DELAY_MS);
+});
+onBeforeUnmount(() => clearTimeout(priceTimer));
 
 const copyMultibuy = async () => {
   if (priceRows.value.length === 0) {
@@ -1113,77 +1142,22 @@ const toggleViewMode = () => {
 /* ---------- 无人机 ---------- */
 const drones = computed(() => droneStacks(fit.value));
 const fighters = computed(() => fighterStacks(fit.value));
-const droneBandwidthOf = (typeID: number): number => {
-  const value = indexByType.value.get(typeID)?.[14] ?? 0;
-  return typeof value === 'number' ? value : 0;
-};
-const fighterActiveLimit = (): number => {
-  if (!stats.value) {
-    return Number.POSITIVE_INFINITY;
-  }
-  return Math.max(0, stats.value.slots.fighterTubes ?? 0);
-};
-const fighterActiveCounts = computed<Record<number, number>>(() => {
-  let remaining = fighterActiveLimit();
-  const result: Record<number, number> = {};
-  for (const fighter of fighters.value) {
-    const requested = Math.max(0, Math.round(conditions.activeFighters.value[fighter.typeID] ?? 0));
-    const count = Math.min(fighter.quantity, requested, remaining);
-    result[fighter.typeID] = count;
-    remaining -= count;
-  }
-  return result;
-});
-const fighterActiveCount = (typeID: number): number => fighterActiveCounts.value[typeID] ?? 0;
-
-const droneActiveCounts = computed<Record<number, number>>(() => {
-  let remaining = stats.value?.drones.bandwidth ?? Number.POSITIVE_INFINITY;
-  const result: Record<number, number> = {};
-  for (const drone of drones.value) {
-    const requested = Math.max(0, Math.round(conditions.activeDrones.value[drone.typeID] ?? 0));
-    const bandwidth = droneBandwidthOf(drone.typeID);
-    const maxByBandwidth =
-      bandwidth > 0 && Number.isFinite(remaining)
-        ? Math.floor(remaining / bandwidth)
-        : drone.quantity;
-    const count = Math.min(drone.quantity, requested, maxByBandwidth);
-    result[drone.typeID] = Math.max(0, count);
-    if (bandwidth > 0 && Number.isFinite(remaining)) {
-      remaining -= count * bandwidth;
-    }
-  }
-  return result;
-});
-const droneActiveCount = (typeID: number): number => droneActiveCounts.value[typeID] ?? 0;
-const droneMaxCounts = computed<Record<number, number>>(() => {
-  let remaining = stats.value?.drones.bandwidth ?? Number.POSITIVE_INFINITY;
-  const result: Record<number, number> = {};
-  for (const drone of drones.value) {
-    const bandwidth = droneBandwidthOf(drone.typeID);
-    const max =
-      bandwidth > 0 && Number.isFinite(remaining)
-        ? Math.floor(remaining / bandwidth)
-        : drone.quantity;
-    result[drone.typeID] = Math.max(0, Math.min(drone.quantity, max));
-    if (bandwidth > 0 && Number.isFinite(remaining)) {
-      remaining -= result[drone.typeID]! * bandwidth;
-    }
-  }
-  return result;
-});
-const droneMaxActive = (typeID: number): number => droneMaxCounts.value[typeID] ?? 0;
-const fighterMaxCounts = computed<Record<number, number>>(() => {
-  let remaining = fighterActiveLimit();
-  const result: Record<number, number> = {};
-  for (const fighter of fighters.value) {
-    result[fighter.typeID] = Math.max(0, Math.min(fighter.quantity, remaining));
-    remaining -= result[fighter.typeID]!;
-  }
-  return result;
-});
-const fighterMaxActive = (typeID: number): number => fighterMaxCounts.value[typeID] ?? 0;
-const boosterEffectsEnabled = (typeID: number): boolean =>
-  conditions.boosterEffectsEnabled.value[typeID] !== false;
+const droneAllocation = computed(() =>
+  allocateDrones(drones.value, conditions.activeDrones.value, launchLimits.value),
+);
+const fighterAllocation = computed(() =>
+  allocateFighters(fighters.value, conditions.activeFighters.value, launchLimits.value),
+);
+const droneActiveCount = (typeID: number): number => droneAllocation.value.counts[typeID] ?? 0;
+const droneMaxActive = (typeID: number): number => droneAllocation.value.max[typeID] ?? 0;
+const fighterActiveCount = (typeID: number): number => fighterAllocation.value.counts[typeID] ?? 0;
+const fighterMaxActive = (typeID: number): number => fighterAllocation.value.max[typeID] ?? 0;
+/** 某个增效剂打开的副作用：用户没动过时沿用装配自带的（ESF 链接可以带副作用） */
+const boosterSideEffects = (typeID: number): number[] =>
+  conditions.boosterSideEffectIDs.value[typeID] ??
+  fit.value.items.find((item) => item.slot.type === 'booster' && item.type_id === typeID)
+    ?.booster_side_effects ??
+  [];
 
 /** 第一个空脑插/增效剂槽；满了返回 -1 */
 const freeImplantIndex = (): number => {
@@ -1258,13 +1232,15 @@ const onDockAction = (action: DockAction) => {
     case 'removeBooster':
       bayUpdate((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
       break;
-    case 'setBoosterEffects':
-      conditions.boosterEffectsEnabled.value = {
-        ...conditions.boosterEffectsEnabled.value,
-        [action.typeID]: action.enabled,
+    case 'setBoosterSideEffect': {
+      const others = boosterSideEffects(action.typeID).filter((id) => id !== action.effectID);
+      conditions.boosterSideEffectIDs.value = {
+        ...conditions.boosterSideEffectIDs.value,
+        [action.typeID]: action.enabled ? [...others, action.effectID] : others,
       };
-      void recalculate();
+      persist();
       break;
+    }
     case 'addFighter':
       bayUpdate((current) => addFighter(current, action.typeID), 'fighter');
       break;
@@ -1291,8 +1267,11 @@ const onDockAction = (action: DockAction) => {
 let calcToken = 0;
 
 const recalculate = async () => {
+  // 先换 token：切到空标签页后，上一艘船还没返回的结果要丢掉
+  const token = ++calcToken;
   if (!hasShip.value) {
     stats.value = undefined;
+    launchLimits.value = undefined;
     violations.value = [];
     calcError.value = undefined;
     return;
@@ -1300,29 +1279,24 @@ const recalculate = async () => {
   if (engineStatus.value !== 'ready') {
     return;
   }
-  const token = ++calcToken;
   try {
-    const activeDrones = drones.value
-      .map((drone) => ({ typeID: drone.typeID, count: droneActiveCount(drone.typeID) }))
-      .filter((drone) => drone.count > 0);
-    const activeFighters = fighters.value
-      .map((fighter) => ({
-        typeID: fighter.typeID,
-        count: fighterActiveCount(fighter.typeID),
-      }))
-      .filter((fighter) => fighter.count > 0);
+    // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
+    const requested = (
+      stacks: { typeID: number }[],
+      counts: Record<number, number>,
+    ): { typeID: number; count: number }[] =>
+      stacks
+        .map(({ typeID }) => ({ typeID, count: counts[typeID] ?? 0 }))
+        .filter((entry) => entry.count > 0);
+    const activeDrones = requested(drones.value, conditions.activeDrones.value);
+    const activeFighters = requested(fighters.value, conditions.activeFighters.value);
 
-    let boosterEffects: { typeID: number; effects: number[] }[] = [];
-    if (conditions.sideEffectIDs.value.length > 0) {
-      boosterEffects = fit.value.items
-        .filter(
-          (item) =>
-            item.slot.type === 'booster' &&
-            item.state !== 'offline' &&
-            conditions.boosterEffectsEnabled.value[item.type_id] !== false,
-        )
-        .map((item) => ({ typeID: item.type_id, effects: conditions.sideEffectIDs.value }));
-    }
+    const boosterEffects = fit.value.items
+      .filter((item) => item.slot.type === 'booster' && item.state !== 'offline')
+      .map((item) => ({
+        typeID: item.type_id,
+        effects: [...boosterSideEffects(item.type_id)],
+      }));
 
     const result = await getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
@@ -1331,7 +1305,7 @@ const recalculate = async () => {
       environment: {
         damage_profile: conditions.damageProfile.value,
         reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
-        security: conditions.security.value,
+        security: FITTING_SECURITY,
       },
       drones: activeDrones,
       fighters: activeFighters,
@@ -1342,7 +1316,8 @@ const recalculate = async () => {
       return;
     }
     stats.value = result.stats;
-    violations.value = (result.violations ?? []) as Violation[];
+    violations.value = result.violations;
+    launchLimits.value = result.limits;
     calcError.value = undefined;
   } catch (err) {
     if (token === calcToken) {
@@ -1383,7 +1358,7 @@ const syncActiveTab = () => {
   tab.savedId = activeId.value;
   tab.activeDrones = { ...conditions.activeDrones.value };
   tab.activeFighters = { ...conditions.activeFighters.value };
-  tab.boosterEffectsEnabled = { ...conditions.boosterEffectsEnabled.value };
+  tab.boosterSideEffectIDs = { ...conditions.boosterSideEffectIDs.value };
 };
 
 const persistTabs = () => {
@@ -1408,15 +1383,22 @@ const persist = () => persistTabs();
 const flushTabs = () => persistTabs();
 
 const loadTab = (tab: FitTab) => {
-  fit.value = clone(tab.fit);
+  const { fit: loaded, launched } = normalizeBays(clone(tab.fit));
+  // 上一艘船的统计和限制不能用在这一艘上
+  if (loaded.ship.type_id !== fit.value.ship.type_id) {
+    stats.value = undefined;
+    launchLimits.value = undefined;
+    violations.value = [];
+  }
+  fit.value = loaded;
   fitName.value = tab.name;
   activeId.value = tab.savedId;
   if (!history.restoreState(tab.history)) {
     history.reset(fit.value, 'restore');
   }
   conditions.activeDrones.value = { ...tab.activeDrones };
-  conditions.activeFighters.value = { ...tab.activeFighters };
-  conditions.boosterEffectsEnabled.value = { ...tab.boosterEffectsEnabled };
+  conditions.activeFighters.value = { ...tab.activeFighters, ...launched };
+  conditions.boosterSideEffectIDs.value = { ...tab.boosterSideEffectIDs };
   selected.value = [];
   slotFilter.value = undefined;
   void recalculate();
@@ -1442,14 +1424,22 @@ const createTabId = (): string =>
     ? crypto.randomUUID()
     : `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-const newTab = (initial?: { fit?: EsfFit; name?: string; savedId?: string; history?: FitHistoryEntry[] }) => {
+const newTab = (initial?: {
+  fit?: EsfFit;
+  name?: string;
+  savedId?: string;
+  history?: FitHistoryEntry[];
+  activeFighters?: Record<number, number>;
+}) => {
   closeBay();
-  if (tabs.value.length >= 8) {
+  if (tabs.value.length >= MAX_TABS) {
     flash(i18n.t('fitting.window.maxTabs'));
     return undefined;
   }
   syncActiveTab();
-  const emptyFit = initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
+  const { fit: emptyFit, launched } = normalizeBays(
+    initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit),
+  );
   const tab: FitTab = {
     id: createTabId(),
     name: initial?.name ?? i18n.t('fitting.window.newFit'),
@@ -1462,8 +1452,8 @@ const newTab = (initial?: { fit?: EsfFit; name?: string; savedId?: string; histo
     },
     savedId: initial?.savedId,
     activeDrones: {},
-    activeFighters: {},
-    boosterEffectsEnabled: {},
+    activeFighters: { ...launched, ...initial?.activeFighters },
+    boosterSideEffectIDs: {},
   };
   tabs.value = [...tabs.value, tab];
   activeTabId.value = tab.id;
@@ -1490,6 +1480,8 @@ const closeTab = (id: string) => {
     selected.value = [];
     history.reset(fit.value, 'empty');
     stats.value = undefined;
+    launchLimits.value = undefined;
+    violations.value = [];
     persistTabs();
     return;
   }
@@ -1517,7 +1509,7 @@ const restoreTabs = () => {
           history: tab.history ?? { entries: [], index: 0 },
           activeDrones: tab.activeDrones ?? {},
           activeFighters: tab.activeFighters ?? {},
-          boosterEffectsEnabled: tab.boosterEffectsEnabled ?? {},
+          boosterSideEffectIDs: tab.boosterSideEffectIDs ?? {},
         }));
         const active = restored.find((tab) => tab.id === parsed.activeTabId) ?? restored[0]!;
         activeTabId.value = active.id;
@@ -1579,7 +1571,8 @@ const applyHistoryFit = (next: EsfFit | undefined) => {
   if (!next) {
     return;
   }
-  fit.value = next;
+  // 旧版本记录的历史里可能还有放在发射管里的舰载机
+  fit.value = normalizeBays(next).fit;
   fittingStore.markDirty();
   persist();
   void recalculate();
@@ -1593,7 +1586,9 @@ const jumpHistory = (index: number) => {
 };
 
 const openSnapshot = () => {
-  snapshotName.value = `Snapshot ${new Date().toLocaleTimeString()}`;
+  snapshotName.value = i18n.t('fitting.window.snapshotDefault', {
+    time: new Date().toLocaleTimeString(),
+  });
   showSnapshot.value = true;
 };
 
@@ -1608,7 +1603,7 @@ const saveSnapshot = () => {
 };
 
 const onKeydown = (event: KeyboardEvent) => {
-  if (!(event.ctrlKey || event.metaKey)) {
+  if (!(event.ctrlKey || event.metaKey) || isTextEditingTarget(event.target)) {
     return;
   }
   const key = event.key.toLowerCase();
@@ -1636,10 +1631,9 @@ const openBrowser = (tab: BrowserTab) => {
 
 const onShip = async (typeID: number) => {
   closeBay();
-  if (!activeTab.value) {
-    newTab();
-  } else if (hasShip.value || fit.value.items.length > 0) {
-    newTab();
+  // 开满标签页时直接放弃，不能改到当前装配上
+  if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse' && !newTab()) {
+    return;
   }
   updateFit((current) => setShip(current, typeID));
   selected.value = [];
@@ -2357,6 +2351,13 @@ const onMenuSelect = async (key: string) => {
   }
 };
 
+/* ---------- 历史记录的名称 ---------- */
+/** 历史里存的是固定的英文动作名，显示时翻译；手动快照是用户起的名字，原样显示 */
+const historyLabel = (entry: { label: string; snapshot?: boolean }): string => {
+  const key = `fitting.historyLabels.${entry.label.replace(/ (\w)/g, (_, letter: string) => letter.toUpperCase())}`;
+  return !entry.snapshot && i18n.te(key) ? i18n.t(key) : entry.label;
+};
+
 /* ---------- 校验提示 ---------- */
 const violationText = (violation: Violation): string => {
   const rule = violation.rule;
@@ -2387,18 +2388,16 @@ const groupedViolations = computed(() => {
       key,
       label:
         rule.type === 'resource' && rule.resource
-          ? `${violationText(violation)}: ${rule.resource}`
+          ? `${violationText(violation)}: ${i18n.t(`fitting.editor.resources.${rule.resource}`)}`
           : violationText(violation),
       count: 0,
       details: [],
     };
     group.count += 1;
-    const target = violation.target as { index?: number };
-    if (target.index !== undefined) {
-      const item = fit.value.items[target.index];
-      if (item) {
-        group.details.push(typeName(item.type_id));
-      }
+    if (violation.typeID !== undefined) {
+      const charge =
+        violation.chargeTypeID !== undefined ? ` · ${typeName(violation.chargeTypeID)}` : '';
+      group.details.push(`${typeName(violation.typeID)}${charge}`);
     }
     if (rule.type === 'skill' && rule.type_id) {
       group.details.push(
@@ -2424,7 +2423,7 @@ const saveFit = () => {
     flash(i18n.t('fitting.window.emptyShipTitle'));
     return;
   }
-  const record = fittingStore.save(fitName.value, fit.value);
+  const record = fittingStore.save(fitName.value, fit.value, activeId.value);
   activeId.value = record.id;
   if (activeTab.value) {
     activeTab.value.savedId = record.id;
@@ -2497,14 +2496,14 @@ const openExport = () => {
   void generateExport();
 };
 
-const exportFormats = [
+const exportFormats = computed(() => [
   { value: 'eft', label: 'EFT' },
   { value: 'dna', label: 'DNA' },
   { value: 'xml', label: 'XML' },
   { value: 'esf', label: 'ESF' },
-  { value: 'esf-link', label: 'ESF link' },
+  { value: 'esf-link', label: i18n.t('fitting.editor.exportFormat.esfLink') },
   { value: 'esi', label: 'ESI JSON' },
-];
+]);
 
 watch(exportFormat, () => {
   if (showExport.value) {
@@ -2560,8 +2559,15 @@ const importFromQuery = async () => {
   const link = extractEsfLink(raw) ?? raw.replace(/^esf1:/i, '');
   try {
     const imported = await getEngineClient().importEft('esf', link, { ...skillStore.skills });
-    applyImported(imported);
+    if (!applyImported(imported)) {
+      // 标签页开满：保留链接，关掉一个后刷新即可导入
+      return;
+    }
     flash(i18n.t('fitting.window.imported', { format: 'ESF' }));
+    // 导入一次后从地址栏去掉，刷新不会重复导入
+    const query = { ...route.query };
+    delete query.fit;
+    await router.replace({ query, hash: route.hash });
   } catch (err) {
     flash(err instanceof Error ? err.message : String(err));
   }
@@ -2580,35 +2586,47 @@ const importPlaceholder = computed(() =>
   importFormat.value === 'esi'
     ? '{"name":"…","ship_type_id":587,"items":[…]}'
     : importFormat.value === 'dna'
-      ? '[Rifter, DNA] — paste DNA or a fitting:… link'
+      ? i18n.t('fitting.window.importDnaHint')
       : i18n.t('fitting.window.importHint'),
 );
 
-const applyImported = (imported: EsfFit, name?: string) => {
+/** 导入永远不覆盖已有装配：当前标签页非空就开新标签页；开满时返回 false */
+const applyImported = (imported: EsfFit, name?: string): boolean => {
   closeBay();
-  if (!activeTab.value) {
-    newTab();
+  const { fit: next, launched } = normalizeBays(imported);
+  if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse') {
+    return Boolean(
+      newTab({
+        fit: next,
+        name,
+        history: [{ fit: clone(next), label: 'import', at: Date.now() }],
+        activeFighters: launched,
+      }),
+    );
   }
-  fit.value = imported;
-  history.reset(imported, 'import');
+  fit.value = next;
+  history.record(next, 'import');
   if (name) {
     fitName.value = name;
   }
   activeId.value = undefined;
+  conditions.activeDrones.value = {};
+  conditions.activeFighters.value = launched;
   selected.value = [];
   slotFilter.value = undefined;
   persist();
   void recalculate();
+  return true;
 };
 
 const buildXmlFit = async (text: string): Promise<EsfFit> => {
   const parsed = parseFittingXml(text)[0];
   if (!parsed) {
-    throw new Error('No fitting in XML');
+    throw new Error(i18n.t('fitting.errors.xmlEmpty'));
   }
   const shipID = await findTypeByExactName(parsed.ship);
   if (!shipID) {
-    throw new Error(`Unknown ship: ${parsed.ship}`);
+    throw new Error(i18n.t('fitting.errors.unknownShip', { name: parsed.ship }));
   }
   const items: EsfFit['items'] = [];
   for (const entry of xmlSlots(parsed).items) {
@@ -2647,7 +2665,10 @@ const importFit = async () => {
 
     if (format === 'xml') {
       const imported = await buildXmlFit(text);
-      applyImported(imported, imported.name);
+      if (!applyImported(imported, imported.name)) {
+        importError.value = i18n.t('fitting.window.maxTabs');
+        return;
+      }
       showImport.value = false;
       importText.value = '';
       flash(i18n.t('fitting.window.imported', { format: 'XML' }));
@@ -2665,6 +2686,8 @@ const importFit = async () => {
       payload = normalizeDna(text);
     } else if (format === 'esi') {
       payload = JSON.parse(text) as object;
+    } else if (format === 'eft') {
+      payload = normalizeEft(text);
     }
 
     const parsed = format === 'eft' ? parseEft(text) : undefined;
@@ -2678,7 +2701,10 @@ const importFit = async () => {
       (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
         ? imported.name
         : undefined);
-    applyImported(imported, importedName);
+    if (!applyImported(imported, importedName)) {
+      importError.value = i18n.t('fitting.window.maxTabs');
+      return;
+    }
     showImport.value = false;
     importText.value = '';
     flash(i18n.t('fitting.window.imported', { format: format.toUpperCase() }));
@@ -2706,7 +2732,10 @@ const fetchEsiFittings = async () => {
 const importEsiFitting = async (fitting: EsiFittingSummary) => {
   try {
     const imported = await getEngineClient().importEft('esi', fitting, { ...skillStore.skills });
-    applyImported(imported, fitting.name);
+    if (!applyImported(imported, fitting.name)) {
+      esiError.value = i18n.t('fitting.window.maxTabs');
+      return;
+    }
     showImport.value = false;
   } catch (err) {
     esiError.value = err instanceof Error ? err.message : String(err);
@@ -2722,8 +2751,12 @@ watch(
       shipCapacity.value = 0;
       return;
     }
-    shipDogma.value = await getTypeDogma(typeID);
-    const shipType = await getType(typeID);
+    shipDogma.value = undefined;
+    const [dogma, shipType] = await Promise.all([getTypeDogma(typeID), getType(typeID)]);
+    if (fit.value.ship.type_id !== typeID) {
+      return;
+    }
+    shipDogma.value = dogma;
     shipCapacity.value = shipType?.capacity ?? 0;
     void loadShipModes(typeID, shipType);
   },
@@ -2818,11 +2851,9 @@ watch(
   () => [
     conditions.damageProfile.value,
     conditions.reactiveAdapt.value,
-    conditions.security.value,
-    conditions.sideEffectText.value,
     conditions.activeDrones.value,
     conditions.activeFighters.value,
-    conditions.boosterEffectsEnabled.value,
+    conditions.boosterSideEffectIDs.value,
   ],
   () => {
     conditions.save();
@@ -3222,10 +3253,6 @@ onBeforeUnmount(() => {
   font-size: var(--t-xs);
 }
 
-.fw-security-select {
-  width: 110px;
-}
-
 .fw-name {
   width: min(260px, 100%);
   padding: 4px 8px;
@@ -3497,6 +3524,11 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.fw-price-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
 }
 
 .fw-price-loading {

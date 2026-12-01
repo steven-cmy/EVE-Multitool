@@ -70,6 +70,7 @@ onMounted(async () => {
     <div class="panel-body harvest-body">
       <MarketOptions v-model="basis" />
       <p class="harvest-price-note">{{ priceNote }}</p>
+      <p class="harvest-price-note">{{ i18n.t('market.fivePercentNote') }}</p>
       <div class="harvest-table">
         <GasHarvest
           :region-id="marketStore.location.regionId"

@@ -264,7 +264,7 @@ const systemsUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapSolarSystems.jsonl`
 console.log(`[sde:index] downloading ${systemsUrl}`);
 const systemsResponse = await fetchOk(systemsUrl);
 
-/** @type {[number, string, string, number, number][]} solarSystemID, en, zh, regionID, securityStatus */
+/** @type {[number, string, string, number, number, Record<string, string>?][]} solarSystemID, en, zh, regionID, securityStatus, 其它语言 */
 const systems = [];
 let systemCount = 0;
 let badSystemLines = 0;
@@ -291,13 +291,21 @@ for await (const line of systemsReader) {
     continue;
   }
   const names = record.name ?? {};
-  systems.push([
+  const row = [
     record.solarSystemID,
     cleanName(names.en),
     cleanName(names.zh),
     record.regionID,
     typeof record.securityStatus === 'number' ? record.securityStatus : 0,
-  ]);
+  ];
+  // en / zh 已经在固定列里；其它语言大多和 en 相同，只存不同的部分，缺失时前端回退到 en
+  const otherNames = Object.entries(names)
+    .map(([lang, value]) => [lang, cleanName(value)])
+    .filter(([lang, value]) => lang !== 'en' && lang !== 'zh' && value && value !== row[1]);
+  if (otherNames.length > 0) {
+    row.push(Object.fromEntries(otherNames));
+  }
+  systems.push(row);
   systemCount++;
 }
 

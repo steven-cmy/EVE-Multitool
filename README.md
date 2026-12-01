@@ -4,12 +4,43 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
 
 [简体中文](README.zh-CN.md)
 
+## Features
+
+- **Item browser**: categories, groups and item details from the EVE SDE, with item search
+- **Market**: browse market groups; item pages show order stats and price analysis for a trade hub or region:
+  - price history (range bars, SMA/EMA, Bollinger bands, high/low channel, volume or turnover, volatility, volume spikes, log scale, fullscreen, CSV and PNG export), with adjustable settings saved in the browser
+  - liquidity score, order depth chart and slippage calculator
+  - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
+  - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
+- **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
+- **Harvest**: gas cloud prices and ISK per m³
+- **Reprocessing**: ore refine value versus direct sale, based on facility, rig, security, skills, implant and tax
+- **Appraisal**: paste an item list and value it at market (best price or 5% price) or CCP reference prices
+- **Industry**: manufacturing materials, job cost and profit, manufacturing tree, invention, blueprints from ESI (research, copying and reactions are not supported)
+- **Fitting**:
+  - up to 8 tabs, ring and list views, drag and drop, undo/redo, simulation history and snapshots
+  - live stats, skill presets or skills imported from ESI, reactive armor toggle, per-effect booster side effects
+  - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
+  - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
+- **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
+
+ESI imports (fittings, skills, blueprints) take an access token and character ID that you paste in.
+
+## Languages
+
+The UI is available in English, 简体中文, Deutsch, Español, Français, 日本語, 한국어 and Русский. Item and solar system names follow the UI language, using the names in the EVE SDE.
+
+## Requirements
+
+Node.js 26 (see `.nvmrc`).
+
 ## Deployment
 
 ### Build locally
 
 ```sh
 npm install
+npm run sde:index
 npm run build
 ```
 
@@ -39,9 +70,19 @@ docker run --rm -p 8080:80 eve-multitool
 
 If you want to rebuild after changing source files, run the build command again before rebuilding the Docker image.
 
+The Docker build generates the SDE index itself, so it needs network access.
+
 ### Custom Nginx configuration
 
 The Docker image uses `nginx.conf` from the repository to configure static file serving.
+
+### GitHub Pages
+
+`.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
+
+### EVE SSO login
+
+Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (the committed value is a placeholder). Create an application at <https://developers.eveonline.com/applications> with the callback URL `<site origin>/sso/callback`.
 
 ## Development
 
@@ -59,9 +100,10 @@ npm install
 
 ### Generate the SDE index
 
-Item browsing and the gas harvesting page read `public/sde/index.json`, which is generated
-from the EVE SDE at build time (it is not committed). Run this once before the first build
-or dev session, and re-run it when the SDE is updated:
+Item browsing, item and solar system search, harvesting and fitting read the JSON files in
+`public/sde/`, which are generated from the EVE SDE (they are not committed). Run this once
+before the first build or dev session, and re-run it when the SDE is updated or after pulling
+changes to `scripts/build-sde-index.mjs`:
 
 ```sh
 npm run sde:index
@@ -73,6 +115,8 @@ npm run sde:index
 npm run dev
 ```
 
+`npm run dev` and `npm run build` first copy the fitting engine data into `public/esf/` (`npm run esf:data`).
+
 ### Build for production
 
 ```sh
@@ -81,10 +125,10 @@ npm run build
 
 ### Type checking
 
-Use the Vue TypeScript checker for `.vue` imports:
+Use the Vue TypeScript checker for `.vue` imports (`npm run build` also runs it):
 
 ```sh
-npm run typecheck
+npm run type-check
 ```
 
 ### Linting
@@ -93,6 +137,8 @@ npm run typecheck
 npm run lint
 ```
 
+`npm run lint:fix` fixes what it can, and `npm run format` runs Prettier on `src/`.
+
 ### Run tests
 
 #### Unit tests
@@ -100,6 +146,8 @@ npm run lint
 ```sh
 npm run test:unit
 ```
+
+This starts Vitest in watch mode; use `npx vitest run` for a single run.
 
 #### End-to-end tests
 
@@ -110,3 +158,26 @@ npm run test:e2e
 ```
 
 For browser-specific or debug options, use the same flags supported by Playwright.
+
+## Project structure
+
+```text
+src/
+  views/        pages
+  components/   UI components, grouped by feature
+  router/       route files
+  tools/        feature logic (fitting, industry, appraisal, market, reprocess, br)
+  api/          ESI, SDE, market and image clients, caching
+  stores/       Pinia stores
+  i18n/         one JSON file per language
+scripts/        SDE index and fitting data scripts
+e2e/            Playwright tests
+fixtures/       reference data for fitting and industry
+```
+
+## Adding a tool
+
+1. Add the page in `src/views/`, with components in `src/components/<Tool>/` and logic in `src/tools/<tool>/`.
+2. Add `src/router/<tool>.ts` and spread it into the routes in `src/router/index.ts`.
+3. Register it in `tools` in `src/tools/registry.ts` with its group; the navigation bar and the home page are built from that list.
+4. Add the strings to every file in `src/i18n/`; unit tests check that all languages have the same keys.

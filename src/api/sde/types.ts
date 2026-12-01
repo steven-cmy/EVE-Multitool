@@ -57,6 +57,9 @@ export interface SdeDogmaEffect {
   effectCategoryID?: number;
   isOffensive?: boolean;
   published?: boolean;
+  displayName?: Localized;
+  /** 增效剂副作用才有：出现几率所在的属性 */
+  fittingUsageChanceAttributeID?: number;
 }
 
 export interface SdeDogmaAttribute {
@@ -186,8 +189,8 @@ export interface SdeBlueprint {
   activities: Partial<Record<BlueprintActivity, SdeBlueprintActivity>>;
 }
 
-/** [solarSystemID, en, zh, regionID, securityStatus] */
-export type SdeSystemSearchRow = [number, string, string, number, number];
+/** [solarSystemID, en, zh, regionID, securityStatus, 其它语言里与 en 不同的名称] */
+export type SdeSystemSearchRow = [number, string, string, number, number, Localized?];
 
 export interface SdeSystemSearchIndex {
   release: string;

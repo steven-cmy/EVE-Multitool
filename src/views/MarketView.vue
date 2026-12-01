@@ -38,7 +38,9 @@
         :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
         :name="groupName(child)"
         :description="firstLine(child)"
-      />    </div>
+        :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
+      />
+    </div>
 
     <template v-else-if="pagedIds.length > 0">
       <div class="panel-body data-list">
@@ -71,9 +73,11 @@ import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';
 import {
   getMarketGroup,
   getMarketGroupPath,
+  getRepresentativeTypes,
   getType,
   listMarketGroupChildren,
   pickLocale,
+  type RepresentativeTypes,
   type SdeMarketGroup,
   type SdeType,
 } from '@/api/sde';
@@ -99,6 +103,7 @@ const group = ref<SdeMarketGroup>();
 const parents = ref<SdeMarketGroup[]>([]);
 const children = ref<SdeMarketGroup[]>([]);
 const typeIds = ref<number[]>([]);
+const representatives = ref<RepresentativeTypes>();
 const page = ref(1);
 const pageSize = ref(10);
 
@@ -172,6 +177,11 @@ const load = async () => {
 };
 
 watch(groupId, load, { immediate: true });
+
+// 图标是锦上添花：索引加载失败时保持通用图标，不影响列表
+getRepresentativeTypes()
+  .then((value) => (representatives.value = value))
+  .catch(() => undefined);
 </script>
 
 <style scoped>

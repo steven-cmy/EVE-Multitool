@@ -2,6 +2,7 @@
 import { RouterLink, RouterView } from 'vue-router';
 import { darkTheme, type NDateLocale, type NLocale } from 'naive-ui';
 import { ref, watch } from 'vue';
+import NavBar from '@/components/NavBar.vue';
 import SSOLogin from '@/components/SSOLogin.vue';
 import EVExcel from '@/components/icons/IconEvexcel.vue';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
@@ -15,19 +16,6 @@ const dLoc = ref<NDateLocale | null>(null);
 
 const version = __APP_VERSION__;
 const esiCompat = COMPAT_DATE;
-
-const nav = [
-  { name: 'home', label: 'home.title' },
-  { name: 'categories', label: 'types.category' },
-  { name: 'market', label: 'market.title' },
-  { name: 'epoch', label: 'epoch.title' },
-  { name: 'harvest', label: 'harvest.title' },
-  { name: 'reprocess', label: 'reprocess.title' },
-  { name: 'appraisal', label: 'appraisal.title' },
-  { name: 'industry', label: 'industry.title' },
-  { name: 'fitting', label: 'fitting.title' },
-  { name: 'rdf', label: 'rdf.title' },
-] as const;
 
 watch(
   () => langStore.getLocale(),
@@ -62,16 +50,7 @@ watch(
           </span>
         </RouterLink>
 
-        <nav class="nav">
-          <RouterLink
-            v-for="item in nav"
-            :key="item.name"
-            :to="{ name: item.name }"
-            class="nav-item"
-          >
-            {{ $t(item.label) }}
-          </RouterLink>
-        </nav>
+        <NavBar />
 
         <div class="topbar-actions">
           <span class="status-chip">

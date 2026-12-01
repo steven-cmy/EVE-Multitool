@@ -166,3 +166,21 @@ describe('getMarketGroupPath', () => {
     expect(path.map((group) => group.marketGroupID)).toEqual([2, 1]);
   });
 });
+
+describe('SDE 限流退避', () => {
+  it('429 等一会儿重试，仍然只传 URL', async () => {
+    vi.useFakeTimers();
+    try {
+      const { calls } = installFetch((_url, call) =>
+        call === 1 ? { status: 429 } : { body: { _key: 34 } },
+      );
+      const pending = createSdeClient().getRecord('types', 34);
+      await vi.advanceTimersByTimeAsync(2_000);
+      await expect(pending).resolves.toEqual({ _key: 34 });
+      expect(calls).toHaveLength(2);
+      expect(calls[1]!.init).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

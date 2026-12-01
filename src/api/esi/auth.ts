@@ -1,4 +1,5 @@
 import { createCachedAxios } from '../cachedAxios';
+import { esiNetworkHooks } from './esi';
 import { useTokenStore } from '@/stores/TokenStore';
 
 /**
@@ -16,6 +17,7 @@ export const authAxiosInstance = createCachedAxios({
   langAware: true,
   etag: true,
   logErrors: false,
+  ...esiNetworkHooks,
 });
 
 authAxiosInstance.interceptors.request.use(async (config) => {

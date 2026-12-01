@@ -3,7 +3,16 @@
   "app": {
     "brandSub": "TOOLKIT // NEW EDEN",
     "dataSource": "Data: EVE SDE + ESI",
-    "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf."
+    "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
+    "ssoLogin": "Log in with EVE Online"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "menu": "Menu",
+    "market": "Trade",
+    "production": "Production",
+    "combat": "Combat",
+    "reference": "Database & time"
   },
   "market": {
     "kicker": "Market",
@@ -13,7 +22,8 @@
     "sell": "Sell orders",
     "buy": "Buy orders",
     "best": "Best price",
-    "percentile": "5% percentile",
+    "percentile": "5% price",
+    "fivePercentNote": "5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted.",
     "weightedAverage": "Weighted average",
     "volume": "Volume",
     "orders": "Orders",
@@ -21,17 +31,163 @@
     "average": "Average",
     "lowest": "Lowest",
     "highest": "Highest",
-    "range30": "30 days",
-    "range90": "90 days",
-    "rangeAll": "All",
     "noHistory": "No price history for this item.",
+    "globalMarket": "Universe-wide market",
+    "scopeGlobal": "One market for the whole universe, with no regions or trade hubs. Order stats and history cover all of it.",
     "scopeHub": "Order stats: selected station. History: whole region.",
     "scopeRegion": "Order stats and history: whole region.",
+    "priceMethod": {
+      "label": "Price method",
+      "best": "Best price",
+      "fivePercent": "5% price",
+      "note": "Best price: lowest sell, highest buy. 5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted."
+    },
     "basis": {
       "buyPercentile": "Buy 5%",
       "buyBest": "Buy best",
       "sellPercentile": "Sell 5%",
       "sellBest": "Sell best"
+    },
+    "chart": {
+      "close": "Close",
+      "title": "Market analysis",
+      "settings": "Settings",
+      "fit": "Fit",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "liquidity": "Liquidity",
+      "export": "Export",
+      "liquidityNote": "A score defined by this tool, not game data. Current weights: daily turnover {turnover}%, daily order count {orders}%, days with trades {activity}%, current spread {spread}%.",
+      "weightHint": "Weights are normalised by their sum; the actual share is shown on the right.",
+      "weightAllZero": "No score when every weight that applies is 0.",
+      "resetWeights": "Reset weights",
+      "dailyVolume": "Avg. daily volume",
+      "dailyTurnover": "Avg. daily turnover",
+      "activeDays": "Days with trades",
+      "spreadPercent": "Spread %",
+      "depthTab": "Depth & slippage",
+      "compareTab": "Hubs & hauling",
+      "range": {
+        "7": "7D",
+        "30": "30D",
+        "90": "90D",
+        "180": "180D",
+        "365": "1Y",
+        "all": "All"
+      },
+      "historyNote": "Daily data for the whole region. ESI has no open or close price: each bar spans the day low to high with a tick at the average. Days without trades are left blank.",
+      "historyNoteGlobal": "Daily data for the universe-wide market. ESI has no open or close price: each bar spans the day low to high with a tick at the average. Days without trades are left blank.",
+      "noTrade": "No trades",
+      "bollinger": "Bollinger bands",
+      "channel": "High/low channel",
+      "volumePane": "Volume pane",
+      "volumeMetric": "Shows",
+      "volumeMa": "Average line",
+      "logScale": "Log scale",
+      "markers": "Volume spikes",
+      "releases": "Expansion and patch releases",
+      "releasesHint": "Expansions (dashed) and patches (dotted); you can add official news events, balance changes and offers below. News is a built-in static list and older entries may be missing (events from 2026-05, offers from 2026-09); patch dates are official post dates, not necessarily the deploy day",
+      "kind": {
+        "expansion": "Expansion",
+        "patch": "Patch",
+        "event": "Event",
+        "balance": "Balance change",
+        "offer": "Offer"
+      },
+      "markerMultiplier": "Times the average",
+      "line": {
+        "bollingerUpper": "Upper band",
+        "bollingerMiddle": "Middle band",
+        "bollingerLower": "Lower band",
+        "channelUpper": "Channel high",
+        "channelLower": "Channel low",
+        "volumeMa": "Volume average",
+        "volatility": "Volatility",
+        "dailyRange": "Daily range"
+      },
+      "metric": {
+        "volume": "Volume",
+        "turnover": "Turnover (ISK)",
+        "orders": "Order count"
+      },
+      "resetTab": "Reset this tab",
+      "resetAll": "Reset all",
+      "group": {
+        "price": "Price",
+        "ma": "Moving averages",
+        "orders": "Order filter"
+      },
+      "priceStyle": "Chart style",
+      "priceBasis": "Price basis",
+      "style": {
+        "range": "Range bars",
+        "band": "Three lines",
+        "line": "Single line"
+      },
+      "basis": {
+        "average": "Average",
+        "mid": "High/low midpoint",
+        "highest": "Highest",
+        "lowest": "Lowest"
+      },
+      "trimSpikes": "Clip extreme prices",
+      "spikeFactor": "Limit (× average)",
+      "period": "Period (days)",
+      "multiplier": "Std. deviations",
+      "window": "Window (days)",
+      "annualized": "Annualized",
+      "filterOutliers": "Drop outlier orders",
+      "outlierFactor": "Max. × best price",
+      "depth": "Order depth",
+      "depthWindow": "Price range ±%",
+      "depthLevels": "Levels per side",
+      "zeroUnlimited": "0 means no limit.",
+      "compare": "Hub comparison",
+      "quoteBasis": "Quote price",
+      "percentScale": "Percent change",
+      "arbitrage": "Hauling opportunities",
+      "tradeMode": "Trade mode",
+      "mode": {
+        "instant": "Sell to buy orders",
+        "list": "List a sell order"
+      },
+      "salesTax": "Sales tax %",
+      "brokerFee": "Broker fee %",
+      "cargo": "Cargo m³",
+      "haulCost": "Haul cost per m³",
+      "budget": "Budget (ISK)",
+      "minMargin": "Min. margin %",
+      "retry": "Retry",
+      "noOrders": "No orders at this location.",
+      "bestSell": "Best sell",
+      "bestBuy": "Best buy",
+      "spread": "Spread",
+      "sellDepth": "Sell depth shown",
+      "buyDepth": "Buy depth shown",
+      "slippage": "Slippage calculator",
+      "iBuy": "I buy",
+      "iSell": "I sell",
+      "quantity": "Quantity",
+      "partialFill": "Not enough orders: only {filled} can be filled.",
+      "fillAverage": "Average fill price",
+      "fillWorst": "Worst price",
+      "fillTotal": "Total (ISK)",
+      "slippagePercent": "Slippage %",
+      "price": "Price",
+      "cumulative": "Cumulative",
+      "loadCompare": "Load comparison",
+      "refreshCompare": "Refresh comparison",
+      "compareNote": "Data is requested only when you press the button. Charts show each hub region; quotes and hauling use the hub station.",
+      "route": "Route",
+      "buyAt": "Avg. buy",
+      "sellAt": "Avg. sell (after fees)",
+      "profit": "Profit",
+      "margin": "Margin",
+      "arbitrageNote": {
+        "instant": "Walks both order books and takes only profitable volume. Ignores distance, risk and minimum order volumes.",
+        "list": "Assumes your sell order at the destination quote fills. A sale and its timing are not guaranteed."
+      },
+      "noOpportunity": "No profitable route with these settings."
     }
   },
   "reprocess": {
@@ -73,11 +229,9 @@
   },
   "home": {
     "title": "Home",
-    "items": "Item browser",
     "kicker": "NEW EDEN UTILITY TERMINAL",
-    "headline": "One terminal for items, time and industry.",
-    "subtitle": "Item database, EVE time tools, gas harvesting prices and Rampancy loot maths — served from the official static data export and cached locally.",
-    "open": "Open",
+    "headline": "Tools for New Eden",
+    "recent": "Recently used",
     "stats": {
       "tools": "Tools",
       "locales": "Locales",
@@ -87,6 +241,10 @@
       "items": {
         "title": "Item browser",
         "desc": "Categories, groups and full item dossiers straight from the static data export."
+      },
+      "market": {
+        "title": "Market",
+        "desc": "Regional and trade hub orders, price history and market analysis."
       },
       "epoch": {
         "title": "Time",
@@ -110,7 +268,7 @@
       },
       "fitting": {
         "title": "Fitting",
-        "desc": "Paste an EFT fit and inspect slots, drones and implants (read-only)."
+        "desc": "Build ship fittings with live stats and price, and import or export EFT, DNA and ESI."
       },
       "rdf": {
         "title": "RDF",
@@ -124,11 +282,13 @@
     "headline": "A small, offline-friendly toolbox for capsuleers.",
     "intro": "EVE Multitool collects the lookups I kept tabbing between: what an item actually is, what time it is in New Eden, what a gas cloud is worth, and what a Rampancy site pays out. It is a static site — no account required for public data, and everything it caches stays in your browser.",
     "dataTitle": "Data sources",
-    "dataBody": "Item, group, category and dogma data come from the official EVE static data export (SDE) over HTTP. Market statistics and prices come from ESI and from community endpoints. The SDE group index is regenerated at build time, so item counts always track the current release.",
+    "dataBody": "Item, group, category and dogma data come from the official EVE static data export (SDE) over HTTP. Market statistics and prices come from ESI. The SDE group index is regenerated at build time, so item counts always track the current release.",
     "buildTitle": "Build",
     "buildBody": "Vue 3 + Vite + Naive UI. Cached with Dexie / IndexedDB; SDE records rely on the browser HTTP cache.",
     "sourceTitle": "Source",
-    "sourceBody": "The project lives on GitHub. EVE Online, the EVE logo and all related assets belong to CCP hf.; this tool is unaffiliated fan work."
+    "sourceBody": "The project lives on GitHub. EVE Online, the EVE logo and all related assets belong to CCP hf.; this tool is unaffiliated fan work.",
+    "chartsTitle": "Charts",
+    "chartsBody": "Price charts are drawn with TradingView Lightweight Charts™, under the Apache 2.0 license."
   },
   "notFound": {
     "title": "Page not found",
@@ -151,12 +311,10 @@
       "description": "This item does not exist in the EVE static data export."
     },
     "attributes": {
-      "description": "Description",
       "overview": "Description & bonuses",
       "attributes": "Attributes",
       "other": "Other",
       "skills": "Required skills",
-      "bonuses": "Bonuses",
       "roleBonuses": "Role bonuses",
       "miscBonuses": "Other bonuses",
       "yes": "Yes",
@@ -167,14 +325,24 @@
         "medium": "Medium",
         "large": "Large",
         "extraLarge": "Extra Large"
-      }
-    }
+      },
+      "raw": "Raw data"
+    },
+    "chip": {
+      "type": "TYPE {id}",
+      "group": "GROUP {id}",
+      "market": "MARKET {id}"
+    },
+    "groupId": "Group {id}",
+    "categoryId": "Category {id}",
+    "iconAlt": "Icon of item {id}",
+    "renderAlt": "Render of item {id}"
   },
   "appraisal": {
     "title": "Appraisal",
     "kicker": "MARKET",
     "subtitle": "Paste items to value them against the selected market.",
-    "placeholder": "Paste a list, e.g. 10 x Tritanium or 三钛合金 500",
+    "placeholder": "Paste a list, e.g. 10 x Tritanium or Pyerite 500",
     "estimate": "Estimate",
     "modeExact": "Exact",
     "modeQuick": "Quick",
@@ -201,7 +369,6 @@
   "industry": {
     "title": "Industry",
     "kicker": "INDUSTRY",
-    "subtitle": "Materials, time, job cost and profit for a single manufacturing job.",
     "tabs": {
       "blueprints": "Blueprints",
       "facilities": "Facilities",
@@ -229,10 +396,7 @@
     "sellBest": "Sell best",
     "buyBest": "Buy best",
     "noBlueprint": "This item has no manufacturing blueprint.",
-    "output": "Output",
-    "jobTime": "Job time",
     "jobCost": "Job cost",
-    "baseTime": "Base",
     "tree": {
       "title": "Manufacturing tree",
       "depth": "Depth",
@@ -305,21 +469,11 @@
   },
   "fitting": {
     "title": "Fitting",
-    "kicker": "FITTING",
-    "subtitle": "Paste an EFT fit to see the ship, slots, drones and implants. Bonuses are not calculated yet.",
-    "placeholderShort": "EFT import",
-    "assembly": "Assembly",
-    "options": "Skills & conditions",
     "game": {
       "depletes": "Depletes in"
     },
-    "placeholder": "[Rifter, My fit]\\n\\n200mm AutoCannon II, EMP S\\n...",
-    "parse": "Parse",
     "loading": "Parsing…",
-    "parseFailed": "Could not parse the fit",
     "retry": "Retry",
-    "baseOnly": "Base ship attributes — skills and modules are not applied yet",
-    "calculated": "Calculated with all skills at V, per the selected conditions",
     "engine": {
       "engine": "Downloading calculation engine",
       "data": "Downloading fitting data",
@@ -327,22 +481,16 @@
       "failed": "Could not load the calculation engine"
     },
     "rows": {
-      "cpu": "CPU used",
-      "power": "Powergrid used",
-      "calibration": "Calibration used",
-      "ehp": "EHP",
       "align": "Align time",
       "signature": "Signature radius",
-      "lockRange": "Lock range",
       "scanRes": "Scan resolution",
       "sensor": "Sensor strength",
       "maxTargets": "Max locked targets",
       "weaponDps": "Weapon DPS",
       "droneDps": "Drone DPS",
       "fighterDps": "Fighter DPS",
-      "capacitor": "Capacitor",
       "capStable": "Stable at {percent}%",
-      "capDepletes": "Depletes in {seconds} s"
+      "reloadHint": "Value in brackets includes reload time"
     },
     "skills": {
       "label": "Skills",
@@ -354,19 +502,9 @@
       "imported": "Imported {count} skills"
     },
     "editor": {
-      "title": "Fit editor",
-      "viewer": "Open viewer",
       "name": "Fit name",
       "save": "Save",
-      "saved": "Saved fits",
       "delete": "Delete",
-      "ship": "Ship",
-      "pickShip": "Pick a ship…",
-      "pickModule": "Pick a module…",
-      "addDrone": "Add drone",
-      "pickImplant": "Pick an implant…",
-      "pickBooster": "Pick a booster…",
-      "addCargo": "Add cargo",
       "violations": "Fitting violations",
       "export": "Export",
       "exported": "EFT copied",
@@ -402,11 +540,42 @@
         "charge_group": "Wrong charge group",
         "charge_size": "Wrong charge size",
         "slot_taken": "Slot already taken",
-        "not_a_module": "Not a module"
+        "not_a_module": "Not a module",
+        "not_a_drone": "Not a drone",
+        "not_a_fighter": "Not a fighter",
+        "not_an_implant": "Not an implant or booster",
+        "wrong_slot_index": "Wrong slot number",
+        "subsystem_taken": "Subsystem type already fitted",
+        "capital_item": "Capital ships only",
+        "structure_item": "Structure module, cannot be fitted to a ship",
+        "ship_item": "Ship module, cannot be fitted to a structure",
+        "max_group": "Too many modules of this group",
+        "max_type": "Too many of this module",
+        "not_a_hull": "Not a ship hull",
+        "not_a_mode": "Not a ship mode",
+        "not_a_skill": "Not a skill"
+      },
+      "detail": "Details",
+      "exportFormat": {
+        "esfLink": "ESF link"
+      },
+      "resources": {
+        "cpu": "CPU",
+        "powergrid": "Powergrid",
+        "calibration": "Calibration",
+        "drone_bay": "Drone bay",
+        "drone_bandwidth": "Drone bandwidth",
+        "launched_drones": "Active drones",
+        "fighter_bay": "Fighter bay",
+        "fighter_tubes": "Fighter tubes",
+        "light_fighter_tubes": "Light fighter tubes",
+        "support_fighter_tubes": "Support fighter tubes",
+        "heavy_fighter_tubes": "Heavy fighter tubes",
+        "cargo_bay": "Cargo hold",
+        "charge_capacity": "Charge capacity"
       }
     },
     "conditions": {
-      "title": "Conditions",
       "damage": "Damage profile",
       "uniform": "Uniform",
       "em": "EM",
@@ -415,16 +584,8 @@
       "explosive": "Explosive",
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
-      "security": "Security",
-      "securityHint": "Affects module online restrictions, not EHP or DPS.",
       "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
-      "high": "High sec",
-      "low": "Low sec",
-      "null": "Null sec",
-      "wormhole": "Wormhole",
-      "sideEffects": "Booster side effect IDs",
-      "sideEffectsHint": "Applied to the first booster in the fit",
-      "drones": "Active drones"
+      "noSideEffects": "No side effects"
     },
     "panel": {
       "capacitor": "Capacitor",
@@ -446,16 +607,10 @@
       "active": "Active drones",
       "repair": "Repair",
       "depletes": "Depletes in",
-      "manageDrones": "Manage Drones",
       "activeSuffix": "Active",
       "noRepair": "No repair"
     },
-    "emptySlot": "No items in this group",
-    "mutated": "mutated",
     "drones": "Drones",
-    "implants": "Implants",
-    "boosters": "Boosters",
-    "cargo": "Cargo",
     "slots": {
       "high": "High slots",
       "mid": "Mid slots",
@@ -468,12 +623,7 @@
       "shield": "Shield HP",
       "armor": "Armor HP",
       "hull": "Structure HP",
-      "passiveShield": "Passive Shield",
-      "speed": "Max velocity",
-      "cpu": "CPU output",
-      "power": "Powergrid output",
-      "calibration": "Calibration",
-      "slots": "Slots H/M/L/R"
+      "calibration": "Calibration"
     },
     "window": {
       "browse": "Browse",
@@ -512,10 +662,6 @@
       "chooseCharge": "Choose charge…",
       "unfit": "Unfit",
       "saved": "Saved",
-      "noDrones": "No drones in the bay. Add some from the Modules tab.",
-      "droneHint": "Choose how many of each stack are launched; bandwidth is checked by the engine.",
-      "cargoBay": "Cargo bay",
-      "droneBay": "Drone bay",
       "undo": "Undo (Ctrl+Z)",
       "redo": "Redo (Ctrl+Shift+Z)",
       "history": "Simulation History",
@@ -524,10 +670,8 @@
       "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
       "imported": "Imported {format} fit",
-      "notHeatable": "This module cannot be overheated",
       "variants": "Variants",
       "similar": "Similar",
-      "dockTitle": "Cargo & Bays",
       "listView": "List",
       "ringView": "Ring",
       "repairShield": "Shield",
@@ -553,10 +697,11 @@
         "addFighter": "Add fighter…",
         "addCargo": "Add to cargo…",
         "addDrone": "Add drone…",
-        "fullImplants": "All implant slots are taken",
-        "fullBoosters": "All booster slots are taken"
+        "fullImplants": "All implant slots are taken"
       },
-      "cloakActive": "A cloaking device is active — deactivate it first"
+      "cloakActive": "A cloaking device is active — deactivate it first",
+      "importDnaHint": "Paste DNA or a fitting:… link",
+      "snapshotDefault": "Snapshot {time}"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -575,6 +720,70 @@
       "fitsTotal": "Show modules that fit total resources",
       "showingFirst": "Showing first {count} modules",
       "fittedShipsOnly": "Only ships with saved fits"
+    },
+    "sensors": {
+      "radar": "Radar",
+      "ladar": "Ladar",
+      "magnetometric": "Magnetometric",
+      "gravimetric": "Gravimetric"
+    },
+    "errors": {
+      "eftHeader": "EFT header missing: expected [Ship, Fit name]",
+      "xmlInvalid": "Invalid fitting XML",
+      "xmlEmpty": "No fitting in XML",
+      "unknownShip": "Unknown ship: {name}"
+    },
+    "historyLabels": {
+      "initial": "Initial",
+      "restore": "Restored",
+      "empty": "Empty",
+      "edit": "Edit",
+      "bayEdit": "Bay changes",
+      "cargo": "Cargo",
+      "cargoQuantity": "Cargo quantity",
+      "drone": "Drones",
+      "droneQuantity": "Drone quantity",
+      "addDrone": "Add drone",
+      "implant": "Implant",
+      "implantToCargo": "Implant moved to cargo",
+      "booster": "Booster",
+      "boosterToCargo": "Booster moved to cargo",
+      "fighter": "Fighters",
+      "fighterQuantity": "Fighter quantity",
+      "import": "Import",
+      "fitModule": "Fit module",
+      "placeModule": "Place module",
+      "dropModule": "Drag in module",
+      "swapModule": "Swap modules",
+      "unfitModule": "Unfit module",
+      "loadCharge": "Load charge",
+      "variant": "Change variant"
+    },
+    "tooltip": {
+      "cpu": "CPU",
+      "power": "Powergrid",
+      "calibration": "Calibration",
+      "chargeSize": "Charge size",
+      "techLevel": "Tech level",
+      "metaLevel": "Meta level",
+      "damageMultiplier": "Damage multiplier",
+      "rateOfFire": "Rate of fire",
+      "optimalRange": "Optimal range",
+      "falloff": "Falloff",
+      "tracking": "Tracking",
+      "neutralizer": "Neutralizer amount",
+      "capUse": "Capacitor use",
+      "cycleTime": "Cycle time",
+      "shieldBoost": "Shield boost",
+      "shieldBoostRate": "Shield boost per second",
+      "armorRepair": "Armor repair",
+      "armorRepairRate": "Armor repair per second",
+      "speedFactor": "Speed factor",
+      "massAddition": "Mass addition",
+      "damage": "{type} damage",
+      "chargeDps": "DPS with charge",
+      "volume": "Volume",
+      "mass": "Mass"
     }
   },
   "epoch": {
@@ -599,10 +808,8 @@
   "harvest": {
     "title": "Harvest",
     "kicker": "GAS CLOUDS",
-    "subtitle": "Live gas cloud prices from the Forge, with ISK per m³ so you can compare clouds of different volume.",
+    "subtitle": "Live gas cloud prices from the selected market, with ISK per m³ so you can compare clouds of different volume.",
     "priceAt": "Price: {location} / {basis}",
-    "showUnpublished": "Show Unpublished",
-    "hideUnpublished": "Hide Unpublished",
     "gas": {
       "gasType": "Gas Type",
       "filter": "Filter",
@@ -645,12 +852,16 @@
     "isk_per_tick": "ISK/Tick(20mins)",
     "disclaimer": "Note: These data are calculated by average data that are collected from players. While we try to make it as accurate as possible, the actual data may vary due to different factors. Please use it as a reference only.",
     "threat_tier": {
-      "title": "Threat Tier",
-      "NaN": "-",
       "0": "Minimal",
       "1": "Moderate",
       "2": "Severe",
-      "3": "Critical"
+      "3": "Critical",
+      "title": "Threat Tier",
+      "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "ESI rate limited. Retry in {seconds} seconds.",
+    "esiErrorLimit": "ESI error limit exceeded ({remaining} errors remaining). Retry in {seconds} seconds."
   }
 }

@@ -36,19 +36,24 @@
             />
           </template>
 
-          <span v-if="row.enabled !== undefined" class="dock-effect-label">
-            {{ i18n.t('fitting.conditions.sideEffects') }}
-          </span>
-          <n-switch
-            v-if="row.enabled !== undefined"
-            size="tiny"
-            :value="row.enabled"
-            @update:value="(value: boolean) => row.onToggle?.(value)"
-          />
-
           <button type="button" class="dock-remove" :title="i18n.t('fitting.window.dock.remove')" @click="row.onRemove?.()">
             ×
           </button>
+
+          <div v-if="row.booster" class="dock-effects">
+            <label v-for="effect in effectsOf(row.typeID)" :key="effect.effectID" class="dock-effect">
+              <span class="dock-effect-label">{{ effectName(effect) }}</span>
+              <n-switch
+                size="small"
+                :value="boosterSideEffects(row.typeID).includes(effect.effectID)"
+                :aria-label="effectName(effect)"
+                @update:value="(value: boolean) => toggleEffect(row.typeID, effect.effectID, value)"
+              />
+            </label>
+            <span v-if="sideEffects.get(row.typeID)?.length === 0" class="dock-effect-label">
+              {{ i18n.t('fitting.conditions.noSideEffects') }}
+            </span>
+          </div>
         </div>
 
         <div v-if="section.rows.length === 0" class="dock-empty">{{ i18n.t('fitting.window.dock.empty') }}</div>
@@ -66,11 +71,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/api/eis';
-import { loadFittingIndexRows, type FittingIndexRow, type SdeSearchRow } from '@/api/sde';
+import { loadFittingIndexRows, pickLocale, type FittingIndexRow, type SdeSearchRow } from '@/api/sde';
+import { useLanguageStore } from '@/stores/LanguageStore';
+import { loadSideEffects, type BoosterSideEffect } from '@/tools/fitting/boosters';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import {
   boosterItems,
@@ -92,7 +99,7 @@ export type DockAction =
   | { type: 'removeImplant'; index: number }
   | { type: 'addBooster'; typeID: number }
   | { type: 'removeBooster'; index: number }
-  | { type: 'setBoosterEffects'; typeID: number; enabled: boolean }
+  | { type: 'setBoosterSideEffect'; typeID: number; effectID: number; enabled: boolean }
   | { type: 'addFighter'; typeID: number }
   | { type: 'setFighter'; typeID: number; quantity: number }
   | { type: 'setFighterActive'; typeID: number; quantity: number }
@@ -107,7 +114,7 @@ const props = defineProps<{
   fighterActive: (typeID: number) => number;
   droneMaxActive: (typeID: number) => number;
   fighterMaxActive: (typeID: number) => number;
-  boosterEffectsEnabled: (typeID: number) => boolean;
+  boosterSideEffects: (typeID: number) => number[];
   only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
 }>();
 
@@ -161,6 +168,37 @@ const implantFilter = (row: SdeSearchRow): boolean =>
 const boosterFilter = (row: SdeSearchRow): boolean =>
   isCategory(row, 20) && row[3] === 303;
 
+const langStore = useLanguageStore();
+
+/** 舱里每种增效剂可能出现的副作用（按需从 SDE 读取） */
+const sideEffects = ref<Map<number, BoosterSideEffect[]>>(new Map());
+
+watch(
+  () => boosterItems(props.fit).map((item) => item.type_id),
+  async (typeIDs) => {
+    for (const typeID of typeIDs) {
+      if (sideEffects.value.has(typeID)) {
+        continue;
+      }
+      try {
+        const effects = await loadSideEffects(typeID);
+        sideEffects.value = new Map(sideEffects.value).set(typeID, effects);
+      } catch {
+        // 读取失败时不显示开关，下次打开再试
+      }
+    }
+  },
+  { immediate: true },
+);
+
+const effectsOf = (typeID: number): BoosterSideEffect[] => sideEffects.value.get(typeID) ?? [];
+
+const effectName = (effect: BoosterSideEffect): string =>
+  pickLocale(effect.name, langStore.getShortLocale() ?? 'en') || String(effect.effectID);
+
+const toggleEffect = (typeID: number, effectID: number, enabled: boolean) =>
+  emit('action', { type: 'setBoosterSideEffect', typeID, effectID, enabled });
+
 const capacityText = (used: number, total: number): string =>
   total > 0 ? `${used.toFixed(1)} / ${total.toFixed(1)} m³` : `${used.toFixed(1)} m³`;
 
@@ -173,8 +211,7 @@ interface DockRow {
   slotLabel?: string;
   onQuantity?: (value: number) => void;
   onActive?: (value: number) => void;
-  enabled?: boolean;
-  onToggle?: (value: boolean) => void;
+  booster?: boolean;
   onRemove?: () => void;
 }
 
@@ -201,9 +238,7 @@ const boosterRows = computed<DockRow[]>(() =>
         type: 'removeBooster',
         index: 'index' in item.slot ? item.slot.index : 0,
       }),
-    enabled: props.boosterEffectsEnabled(item.type_id),
-    onToggle: (value: boolean) =>
-      emit('action', { type: 'setBoosterEffects', typeID: item.type_id, enabled: value }),
+    booster: true,
   })),
 );
 
@@ -373,6 +408,7 @@ const sections = computed(() => ([
 
 .dock-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 2px 0;
@@ -404,12 +440,28 @@ const sections = computed(() => ([
 }
 
 .dock-qty {
-  width: 64px;
+  flex: none;
+  width: 92px;
 }
 
 .dock-active-label {
   color: var(--muted);
   font-size: var(--t-xs);
+}
+
+.dock-effects {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: 2px;
+  padding-left: 28px;
+}
+
+.dock-effect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .dock-effect-label {

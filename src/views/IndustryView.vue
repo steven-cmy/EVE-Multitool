@@ -275,7 +275,7 @@
             <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
               <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
               <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
-              <span class="num">runs {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
+              <span class="num">{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
               <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
             </div>
           </div>
@@ -298,6 +298,8 @@ import {
   getIndustrySystems,
   getSkillBonus,
   searchSystems,
+  getSystemRow,
+  systemRowName,
   type BlueprintActivity,
   type SdeBlueprint,
   type SdeSystemSearchRow,
@@ -369,9 +371,8 @@ const me = ref(0);
 const te = ref(0);
 const structureKind = ref<StructureKind>('npc');
 const systemId = ref<number>(30000142);
-const systemRows = ref<SdeSystemSearchRow[]>([
-  [30000142, 'Jita', '吉他', 10000002, 0.945913],
-]);
+const systemRows = ref<SdeSystemSearchRow[]>([]);
+const selectedSystemRow = ref<SdeSystemSearchRow>();
 const systemLoading = ref(false);
 const taxPercent = ref(FACILITY_TAX_NPC_DEFAULT * 100);
 const alpha = ref(false);
@@ -398,9 +399,16 @@ const structureOptions = computed(() => [
 ]);
 
 const systemOptions = computed(() =>
-  systemRows.value.map((row) => ({
+  // 搜索结果里不一定包含当前选中的星系，补上它，否则选择框只能显示 ID
+  [
+    ...(selectedSystemRow.value &&
+    !systemRows.value.some((row) => row[0] === selectedSystemRow.value?.[0])
+      ? [selectedSystemRow.value]
+      : []),
+    ...systemRows.value,
+  ].map((row) => ({
     value: row[0],
-    label: `${pickLocale({ en: row[1], zh: row[2] }, lang.value)} (${row[4].toFixed(2)})`,
+    label: `${systemRowName(row, lang.value)} (${row[4].toFixed(2)})`,
   })),
 );
 
@@ -648,8 +656,8 @@ const onActivitySelect = (next: IndustryActivity) => {
 };
 
 const systemLabel = computed(() => {
-  const row = systemRows.value.find((entry) => entry[0] === systemId.value);
-  return row ? pickLocale({ en: row[1], zh: row[2] }, lang.value) : '';
+  const row = selectedSystemRow.value;
+  return row ? systemRowName(row, lang.value) : '';
 });
 
 const facilityLabel = computed(() => {
@@ -736,14 +744,9 @@ const loadProduct = async (typeID: number) => {
     decryptor.value = undefined;
     if (invSkillIDs.value.length > 0) {
       const skillTypes = await Promise.all(invSkillIDs.value.map((id) => getType(id)));
-      const names = new Map(
-        skillTypes
-          .filter((type): type is NonNullable<typeof type> => Boolean(type))
-          .map((type) => [type.typeID, type.name.en]),
-      );
-      invSkillNames.value = invSkillIDs.value.map((id) => names.get(id) ?? String(id));
+      invSkillTypes.value = skillTypes.filter((type): type is SdeType => Boolean(type));
     } else {
-      invSkillNames.value = [];
+      invSkillTypes.value = [];
     }
     if (runs.value > maxRuns.value) {
       runs.value = maxRuns.value;
@@ -809,6 +812,20 @@ const loadProduct = async (typeID: number) => {
 const onProductSelected = (row: SdeSearchRow) => {
   void loadProduct(row[0]);
 };
+
+watch(
+  systemId,
+  async (id) => {
+    const row =
+      systemRows.value.find((entry) => entry[0] === id) ??
+      (await getSystemRow(id).catch(() => undefined));
+    // 等待期间可能又换了星系
+    if (id === systemId.value) {
+      selectedSystemRow.value = row;
+    }
+  },
+  { immediate: true },
+);
 
 let systemTimer: ReturnType<typeof setTimeout> | undefined;
 const onSystemSearch = (query: string) => {
@@ -1073,7 +1090,13 @@ const inventionData = ref<{
   products?: { typeID: number; quantity: number; probability?: number }[];
 }>();
 const invSkillIDs = ref<number[]>([]);
-const invSkillNames = ref<string[]>([]);
+const invSkillTypes = ref<SdeType[]>([]);
+const invSkillNames = computed(() =>
+  invSkillIDs.value.map((id) => {
+    const type = invSkillTypes.value.find((entry) => entry.typeID === id);
+    return type ? pickLocale(type.name, lang.value) : String(id);
+  }),
+);
 const invEncryption = ref(5);
 const invScience1 = ref(5);
 const invScience2 = ref(5);

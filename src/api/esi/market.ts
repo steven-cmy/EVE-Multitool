@@ -74,7 +74,10 @@ export async function fetchRegionOrders(
     orders.push(...next.orders);
   }
 
-  return orders;
+  // 翻页期间 ESI 刷新缓存时订单可能在页间移动，按 order_id 去重
+  return first.pages > 1
+    ? [...new Map(orders.map((order) => [order.order_id, order])).values()]
+    : orders;
 }
 
 /**

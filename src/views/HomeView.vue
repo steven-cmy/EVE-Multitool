@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { COMPAT_DATE } from '@/api/esi/client';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import type { SdeSearchRow } from '@/api/sde';
+import { recentTools } from '@/tools/recent';
+import { groups, tools, toolsIn } from '@/tools/registry';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -12,151 +14,186 @@ const openType = (row: SdeSearchRow) => {
   void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
 };
 
-const cards = [
-  { name: 'categories', title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
-  { name: 'epoch', title: 'home.cards.epoch.title', desc: 'home.cards.epoch.desc' },
-  { name: 'harvest', title: 'home.cards.harvest.title', desc: 'home.cards.harvest.desc' },
-  { name: 'reprocess', title: 'home.cards.reprocess.title', desc: 'home.cards.reprocess.desc' },
-  { name: 'appraisal', title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },
-  { name: 'industry', title: 'home.cards.industry.title', desc: 'home.cards.industry.desc' },
-  { name: 'fitting', title: 'home.cards.fitting.title', desc: 'home.cards.fitting.desc' },
-  { name: 'rdf', title: 'home.cards.rdf.title', desc: 'home.cards.rdf.desc' },
-] as const;
+// 顶栏的下拉分组各占一区，直接排在顶栏的工具合成最后一区
+const sections = [
+  ...groups.flatMap((group) =>
+    group.menu ? [{ id: group.id, title: group.title, tools: toolsIn(group.id) }] : [],
+  ),
+  {
+    id: 'reference',
+    title: 'nav.reference',
+    tools: groups.flatMap((group) => (group.menu ? [] : toolsIn(group.id))),
+  },
+].filter((section) => section.tools.length);
+
+const recent = recentTools();
 
 const stats = [
-  { value: '08', key: 'home.stats.tools' },
-  { value: '02', key: 'home.stats.locales' },
-  { value: COMPAT_DATE, key: 'home.stats.esi' },
+  { key: 'home.stats.tools', value: tools.length },
+  { key: 'home.stats.locales', value: i18n.availableLocales.length },
+  { key: 'home.stats.esi', value: COMPAT_DATE },
 ] as const;
 </script>
 
 <template>
-  <section class="panel search-panel">
-    <div class="panel-body">
+  <section class="panel">
+    <div class="panel-body hero">
+      <div class="hero-copy">
+        <span class="panel-kicker">{{ i18n.t('home.kicker') }}</span>
+        <h1 class="hero-title">{{ i18n.t('home.headline') }}</h1>
+      </div>
       <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
+      <ul class="hero-meta">
+        <li v-for="stat in stats" :key="stat.key" class="chip">
+          {{ i18n.t(stat.key) }} <b class="num">{{ stat.value }}</b>
+        </li>
+      </ul>
     </div>
   </section>
 
-  <section class="panel hero">
-    <div class="hero-copy">
-      <span class="panel-kicker">{{ i18n.t('home.kicker') }}</span>
-      <h1 class="hero-title">{{ i18n.t('home.headline') }}</h1>
-      <p class="hero-sub">{{ i18n.t('home.subtitle') }}</p>
-    </div>
-    <div class="stat-grid hero-stats">
-      <div v-for="stat in stats" :key="stat.key" class="stat">
-        <div class="stat-value">{{ stat.value }}</div>
-        <div class="stat-label">{{ i18n.t(stat.key) }}</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="tool-grid">
+  <nav v-if="recent.length" class="recent" aria-labelledby="home-recent">
+    <h2 id="home-recent" class="kicker">{{ i18n.t('home.recent') }}</h2>
     <RouterLink
-      v-for="(card, index) in cards"
-      :key="card.name"
-      :to="{ name: card.name }"
-      class="panel tool-card"
+      v-for="tool in recent"
+      :key="tool.route"
+      :to="{ name: tool.route }"
+      class="recent-link"
     >
-      <div class="tool-top">
-        <span class="panel-kicker">{{ String(index + 1).padStart(2, '0') }}</span>
-        <span class="tool-open">{{ i18n.t('home.open') }} →</span>
-      </div>
-      <h2 class="tool-title">{{ i18n.t(card.title) }}</h2>
-      <p class="tool-desc">{{ i18n.t(card.desc) }}</p>
+      <n-icon :component="tool.icon" size="16" aria-hidden="true" />
+      {{ i18n.t(tool.card.title) }}
     </RouterLink>
-  </section>
+  </nav>
+
+  <div class="sections">
+    <section v-for="section in sections" :key="section.id" class="panel section">
+      <header class="panel-head">
+        <h2>{{ i18n.t(section.title) }}</h2>
+      </header>
+      <div class="data-list">
+        <RouterLink
+          v-for="tool in section.tools"
+          :key="tool.route"
+          :to="{ name: tool.route }"
+          class="data-row tool"
+        >
+          <span class="tool-icon" aria-hidden="true">
+            <n-icon :component="tool.icon" size="22" />
+          </span>
+          <span class="data-row-main">
+            <span class="data-row-name">{{ i18n.t(tool.card.title) }}</span>
+            <span class="tool-desc">{{ i18n.t(tool.card.desc) }}</span>
+          </span>
+        </RouterLink>
+      </div>
+    </section>
+  </div>
 </template>
 
 <style scoped>
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
-  gap: var(--s10);
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s5) var(--s10);
+  align-items: center;
   padding: var(--s9);
 }
 
 .hero-copy {
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s5);
+  gap: var(--s3);
+  min-width: 0;
 }
 
 .hero-title {
-  font-size: var(--t-display);
-  line-height: 1.05;
-  letter-spacing: 0.02em;
-  max-width: 22ch;
+  font-size: var(--t-xl);
+  line-height: 1.2;
 }
 
-.hero-sub {
-  color: var(--muted);
-  max-width: 62ch;
-  font-size: var(--t-base);
+.hero-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hero-stats {
-  align-self: stretch;
+.hero-meta b {
+  color: var(--accent);
 }
 
-.tool-grid {
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.recent h2 {
+  margin-right: var(--s2);
+}
+
+.recent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: var(--t-md);
+  color: var(--text);
+}
+
+.recent-link:hover {
+  border-color: var(--accent-dim);
+  background: var(--panel-2);
+}
+
+.sections {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s6);
 }
 
-.tool-card {
+.section {
   display: flex;
   flex-direction: column;
-  gap: var(--s4);
-  padding: var(--s7);
-  color: inherit;
-  transition:
-    border-color 140ms var(--ease),
-    background 140ms var(--ease),
-    transform 140ms var(--ease);
 }
 
-.tool-card:hover {
-  color: inherit;
-  border-color: var(--accent-dim);
-  background: var(--panel-2);
+.tool {
+  align-items: flex-start;
+  padding-top: var(--s7);
+  padding-bottom: var(--s7);
 }
 
-.tool-card:hover .tool-open {
+.tool-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
   color: var(--accent);
+  background: var(--panel-inset);
+  border: 1px solid var(--line-strong);
+  clip-path: var(--clip-sm);
+  transition: background 120ms var(--ease);
 }
 
-.tool-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-}
-
-.tool-title {
-  font-size: var(--t-lg);
-  letter-spacing: 0.04em;
+.tool:hover .tool-icon {
+  background: var(--accent-soft);
 }
 
 .tool-desc {
   color: var(--muted);
   font-size: var(--t-md);
-  flex: 1;
-}
-
-.tool-open {
-  font-size: var(--t-xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--dim);
-  transition: color 140ms var(--ease);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1120px) {
-  .tool-grid {
+  .sections {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -164,16 +201,12 @@ const stats = [
 @media (max-width: 860px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--s7);
     padding: var(--s7);
-  }
-  .hero-title {
-    max-width: none;
   }
 }
 
 @media (max-width: 600px) {
-  .tool-grid {
+  .sections {
     grid-template-columns: minmax(0, 1fr);
   }
 }

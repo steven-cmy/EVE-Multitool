@@ -1,4 +1,5 @@
 import { useSdeStore } from '@/stores/SdeStore';
+import { pickLocale } from './locale';
 import type {
   BlueprintActivity,
   SdeBlueprint,
@@ -94,9 +95,19 @@ export const loadSystemsIndex = (): Promise<SdeSystemSearchIndex> => {
   return systemsIndex;
 };
 
+/** 当前语言的星系名，缺失时回退到英文 */
+export const systemRowName = (row: SdeSystemSearchRow, lang: string): string =>
+  pickLocale({ ...row[5], en: row[1], zh: row[2] || row[1] }, lang);
+
+/** 按星系 ID 取搜索索引里的一行 */
+export async function getSystemRow(id: number): Promise<SdeSystemSearchRow | undefined> {
+  const index = await loadSystemsIndex();
+  return index.systems.find((row) => row[0] === id);
+}
+
 const normalizeSystemQuery = (query: string) => query.replace(/\u3000/g, ' ').trim().toLowerCase();
 
-/** 按 中文名 / 英文名 / 星系 ID 搜索，前缀优先，再按名称长度和 ID 排序 */
+/** 按 任一语言的名称 / 星系 ID 搜索，前缀优先，再按名称长度和 ID 排序 */
 export async function searchSystems(query: string, limit = 20): Promise<SdeSystemSearchRow[]> {
   const normalized = normalizeSystemQuery(query);
   if (!normalized) {
@@ -113,7 +124,9 @@ export async function searchSystems(query: string, limit = 20): Promise<SdeSyste
       matches.push({ row, rank: 0, length: 0 });
       continue;
     }
-    const names = [row[1], row[2]].map((name) => name.toLowerCase()).filter(Boolean);
+    const names = [row[1], row[2], ...Object.values(row[5] ?? {})]
+      .map((name) => name.toLowerCase())
+      .filter(Boolean);
     if (names.some((name) => name === normalized)) {
       matches.push({ row, rank: 1, length: 0 });
     } else if (names.some((name) => name.startsWith(normalized))) {

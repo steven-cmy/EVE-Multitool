@@ -6,6 +6,8 @@
  * token 只保存在内存里，不写 localStorage。
  */
 
+import { esiFetch } from './rateLimit';
+
 const ESI_BASE = 'https://esi.evetech.net/latest';
 
 export interface EsiFittingSummary {
@@ -34,15 +36,42 @@ export interface EsiBlueprint {
   flag?: string;
 }
 
-const request = async <T>(path: string, token: string): Promise<T> => {
-  const response = await fetch(`${ESI_BASE}${path}`, {
+const requestResponse = async (path: string, token: string): Promise<Response> => {
+  // 缓存交给浏览器 HTTP 缓存（遵守 Expires / ETag，且不会混进公共缓存表）
+  const response = await esiFetch(`${ESI_BASE}${path}`, {
     headers: { Authorization: `Bearer ${token.trim()}` },
   });
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     throw new Error(`ESI ${path} failed: HTTP ${response.status} ${body.slice(0, 160)}`);
   }
-  return (await response.json()) as T;
+  return response;
+};
+
+const request = async <T>(path: string, token: string): Promise<T> =>
+  (await (await requestResponse(path, token)).json()) as T;
+
+/** 超过这个页数说明响应异常（每页 1000 条），不要继续翻 */
+const MAX_PAGES = 100;
+
+/**
+ * 按 `X-Pages` 逐页读完（顺序请求，限流和缓存与单页请求相同）。
+ * 翻页期间 ESI 刷新缓存时条目可能在页间移动，调用方需要按主键去重。
+ */
+const requestAllPages = async <T>(path: string, token: string): Promise<T[]> => {
+  const rows: T[] = [];
+  let pages = 1;
+  for (let page = 1; page <= pages; page++) {
+    const response = await requestResponse(`${path}&page=${page}`, token);
+    if (page === 1) {
+      pages = Number(response.headers.get('x-pages')) || 1;
+      if (pages > MAX_PAGES) {
+        throw new Error(`ESI ${path} returned ${pages} pages; refusing to fetch all`);
+      }
+    }
+    rows.push(...((await response.json()) as T[]));
+  }
+  return rows;
 };
 
 export const fetchCharacterFittings = (
@@ -54,14 +83,16 @@ export const fetchCharacterFittings = (
 export const fetchCharacterSkills = (characterID: number, token: string): Promise<EsiSkill[]> =>
   request<EsiSkill[]>(`/characters/${characterID}/skills/?datasource=tranquility`, token);
 
-export const fetchCharacterBlueprints = (
+export const fetchCharacterBlueprints = async (
   characterID: number,
   token: string,
-): Promise<EsiBlueprint[]> =>
-  request<EsiBlueprint[]>(
+): Promise<EsiBlueprint[]> => {
+  const rows = await requestAllPages<EsiBlueprint>(
     `/characters/${characterID}/blueprints/?datasource=tranquility`,
     token,
   );
+  return [...new Map(rows.map((row) => [row.item_id, row])).values()];
+};
 
 /** ESI 技能列表 → 引擎/SkillStore 需要的 { typeID: 等级 } */
 export const esiSkillsToLevels = (skills: EsiSkill[]): Record<number, number> =>

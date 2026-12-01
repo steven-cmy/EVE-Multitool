@@ -3,7 +3,16 @@
   "app": {
     "brandSub": "工具集 // 新伊甸",
     "dataSource": "数据：EVE SDE + ESI",
-    "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。"
+    "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。",
+    "ssoLogin": "使用 EVE Online 登录"
+  },
+  "nav": {
+    "label": "主导航",
+    "menu": "菜单",
+    "market": "市场与估价",
+    "production": "工业与资源",
+    "combat": "装配与战斗",
+    "reference": "资料与时间"
   },
   "market": {
     "kicker": "市场",
@@ -13,7 +22,8 @@
     "sell": "卖单",
     "buy": "买单",
     "best": "最优价",
-    "percentile": "5% 价格",
+    "percentile": "5% 价",
+    "fivePercentNote": "5% 价：剔除偏离最优价 10 倍以上的订单后，从最优价起取该侧挂单数量的前 5%，计算加权平均价。",
     "weightedAverage": "加权平均",
     "volume": "挂单量",
     "orders": "订单数",
@@ -21,17 +31,163 @@
     "average": "均价",
     "lowest": "最低",
     "highest": "最高",
-    "range30": "30 天",
-    "range90": "90 天",
-    "rangeAll": "全部",
     "noHistory": "该物品没有历史价格。",
+    "globalMarket": "全宇宙市场",
+    "scopeGlobal": "全宇宙统一市场，不分星域和交易中心；订单与历史都是全部市场。",
     "scopeHub": "订单统计：所选空间站；历史走势：整个星域。",
     "scopeRegion": "订单统计与历史走势：整个星域。",
+    "priceMethod": {
+      "label": "取价方式",
+      "best": "最优单价",
+      "fivePercent": "5% 价",
+      "note": "最优单价：卖单取最低价，买单取最高价。5% 价：剔除偏离最优价 10 倍以上的订单后，从最优价起取该侧挂单数量的前 5%，计算加权平均价。"
+    },
     "basis": {
       "buyPercentile": "买单 5%",
       "buyBest": "买单最优",
       "sellPercentile": "卖单 5%",
       "sellBest": "卖单最优"
+    },
+    "chart": {
+      "close": "关闭",
+      "title": "市场分析",
+      "settings": "设置",
+      "fit": "适应窗口",
+      "fullscreen": "全屏",
+      "exitFullscreen": "退出全屏",
+      "liquidity": "流动性",
+      "export": "导出",
+      "liquidityNote": "本工具自定义的评分，不是游戏数据。当前权重：日均成交额 {turnover}%、日均订单数 {orders}%、有成交天数占比 {activity}%、当前价差 {spread}%。",
+      "weightHint": "权重按总和归一化，右侧是实际占比。",
+      "weightAllZero": "参与计算的权重全为 0 时没有分数。",
+      "resetWeights": "恢复默认权重",
+      "dailyVolume": "日均成交量",
+      "dailyTurnover": "日均成交额",
+      "activeDays": "有成交天数",
+      "spreadPercent": "价差 %",
+      "depthTab": "深度与滑点",
+      "compareTab": "中心对比与搬运",
+      "range": {
+        "7": "7 天",
+        "30": "30 天",
+        "90": "90 天",
+        "180": "180 天",
+        "365": "1 年",
+        "all": "全部"
+      },
+      "historyNote": "历史为整个星域的日线。ESI 没有开盘价和收盘价：每根竖线从当日最低到最高，横线标出均价。无成交的日子留空。",
+      "historyNoteGlobal": "历史为全宇宙市场的日线。ESI 没有开盘价和收盘价：每根竖线从当日最低到最高，横线标出均价。无成交的日子留空。",
+      "noTrade": "无成交",
+      "bollinger": "布林带",
+      "channel": "高低通道",
+      "volumePane": "成交量副图",
+      "volumeMetric": "显示内容",
+      "volumeMa": "均量线",
+      "logScale": "对数坐标",
+      "markers": "放量标记",
+      "releases": "资料片和补丁发布时间",
+      "releasesHint": "资料片（虚线）和补丁（点线）；下面可另加官方新闻里的活动、平衡改动和优惠。新闻为内置的静态整理，较早的条目可能缺失（活动自 2026-05 起，优惠自 2026-09 起）；补丁以官方帖子发布日为准，不一定是部署当天",
+      "kind": {
+        "expansion": "资料片",
+        "patch": "补丁",
+        "event": "活动",
+        "balance": "平衡改动",
+        "offer": "优惠"
+      },
+      "markerMultiplier": "相对均量倍数",
+      "line": {
+        "bollingerUpper": "布林上轨",
+        "bollingerMiddle": "布林中轨",
+        "bollingerLower": "布林下轨",
+        "channelUpper": "通道上沿",
+        "channelLower": "通道下沿",
+        "volumeMa": "均量",
+        "volatility": "波动率",
+        "dailyRange": "日内振幅"
+      },
+      "metric": {
+        "volume": "成交量",
+        "turnover": "成交额 (ISK)",
+        "orders": "成交订单数"
+      },
+      "resetTab": "重置本页",
+      "resetAll": "全部重置",
+      "group": {
+        "price": "价格",
+        "ma": "均线",
+        "orders": "订单过滤"
+      },
+      "priceStyle": "图形样式",
+      "priceBasis": "价格口径",
+      "style": {
+        "range": "高低区间",
+        "band": "高中低三线",
+        "line": "单线"
+      },
+      "basis": {
+        "average": "均价",
+        "mid": "高低中点",
+        "highest": "最高价",
+        "lowest": "最低价"
+      },
+      "trimSpikes": "剔除异常高低价",
+      "spikeFactor": "限制倍数（相对均价）",
+      "period": "周期（天）",
+      "multiplier": "标准差倍数",
+      "window": "窗口（天）",
+      "annualized": "年化",
+      "filterOutliers": "剔除异常单",
+      "outlierFactor": "偏离最优价倍数",
+      "depth": "订单深度",
+      "depthWindow": "价格范围 ±%",
+      "depthLevels": "每侧档位数",
+      "zeroUnlimited": "填 0 表示不限。",
+      "compare": "中心对比",
+      "quoteBasis": "现价口径",
+      "percentScale": "按涨跌幅显示",
+      "arbitrage": "搬运套利",
+      "tradeMode": "成交方式",
+      "mode": {
+        "instant": "直接卖给买单",
+        "list": "挂卖单出售"
+      },
+      "salesTax": "销售税 %",
+      "brokerFee": "中介费 %",
+      "cargo": "货舱 m³",
+      "haulCost": "每 m³ 运费",
+      "budget": "本金 (ISK)",
+      "minMargin": "最低利润率 %",
+      "retry": "重试",
+      "noOrders": "该地点没有订单。",
+      "bestSell": "卖一",
+      "bestBuy": "买一",
+      "spread": "价差",
+      "sellDepth": "图内卖单金额",
+      "buyDepth": "图内买单金额",
+      "slippage": "吃单滑点计算",
+      "iBuy": "我买入",
+      "iSell": "我卖出",
+      "quantity": "数量",
+      "partialFill": "挂单不足：只能成交 {filled} 个。",
+      "fillAverage": "成交均价",
+      "fillWorst": "最差成交价",
+      "fillTotal": "总金额 (ISK)",
+      "slippagePercent": "滑点 %",
+      "price": "价格",
+      "cumulative": "累计数量",
+      "loadCompare": "加载对比",
+      "refreshCompare": "刷新对比",
+      "compareNote": "只在点击按钮后请求数据。走势是各中心所在星域，现价与套利按中心空间站计算。",
+      "route": "路线",
+      "buyAt": "买入均价",
+      "sellAt": "卖出均价（扣费后）",
+      "profit": "利润",
+      "margin": "利润率",
+      "arbitrageNote": {
+        "instant": "逐档撮合两地订单簿，只算有利润的数量。不考虑航程、风险和订单最小成交量。",
+        "list": "假设按终点现价挂出的卖单能成交，实际能否卖出、多久卖出都不保证。"
+      },
+      "noOpportunity": "当前设置下没有有利润的路线。"
     }
   },
   "reprocess": {
@@ -73,11 +229,9 @@
   },
   "home": {
     "title": "首页",
-    "items": "物品浏览器",
     "kicker": "新伊甸工具终端",
-    "headline": "一个终端，装下物品、时间与工业。",
-    "subtitle": "物品数据库、EVE 时间工具、采气收益与猖獗无人机收益计算——数据取自官方静态数据导出，并在本地缓存。",
-    "open": "打开",
+    "headline": "新伊甸工具箱",
+    "recent": "最近使用",
     "stats": {
       "tools": "工具",
       "locales": "语言",
@@ -87,6 +241,10 @@
       "items": {
         "title": "物品浏览器",
         "desc": "分类、分组与完整物品档案，直接来自静态数据导出。"
+      },
+      "market": {
+        "title": "市场",
+        "desc": "星域与贸易中心订单、价格历史和市场分析。"
       },
       "epoch": {
         "title": "时间",
@@ -110,7 +268,7 @@
       },
       "fitting": {
         "title": "装配",
-        "desc": "粘贴 EFT 装配，查看槽位、无人机与植入体（只读）。"
+        "desc": "模拟舰船装配，实时查看属性和估价，支持 EFT、DNA、ESI 导入导出。"
       },
       "rdf": {
         "title": "猖獗无人机",
@@ -129,11 +287,13 @@
     "headline": "一个轻量、可离线使用的飞行员工具箱。",
     "intro": "EVE Multitool 把我反复切换的几个查询收在一处：某个物品到底是什么、新伊甸现在几点、一团气云值多少钱、一个猖獗无人机据点能带来多少收益。它是纯静态站点——公共数据不需要登录，缓存只留在你自己的浏览器里。",
     "dataTitle": "数据来源",
-    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI 以及社区接口。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
+    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
     "buildTitle": "构建",
     "buildBody": "Vue 3 + Vite + Naive UI，Dexie / IndexedDB 做请求缓存，SDE 记录依赖浏览器 HTTP 缓存。",
     "sourceTitle": "源码",
-    "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。"
+    "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。",
+    "chartsTitle": "图表",
+    "chartsBody": "价格图表使用 TradingView Lightweight Charts™ 绘制，遵循 Apache 2.0 许可。"
   },
   "types": {
     "market": "市场",
@@ -151,12 +311,10 @@
       "description": "EVE 静态数据中没有这个条目。"
     },
     "attributes": {
-      "description": "描述",
       "overview": "描述与加成",
       "attributes": "属性",
       "other": "其他",
       "skills": "技能需求",
-      "bonuses": "加成",
       "roleBonuses": "特有加成",
       "miscBonuses": "其它加成",
       "yes": "是",
@@ -167,8 +325,18 @@
         "medium": "中",
         "large": "大",
         "extraLarge": "超大"
-      }
-    }
+      },
+      "raw": "原始数据"
+    },
+    "chip": {
+      "type": "物品 {id}",
+      "group": "分组 {id}",
+      "market": "市场分组 {id}"
+    },
+    "groupId": "分组 {id}",
+    "categoryId": "分类 {id}",
+    "iconAlt": "物品 {id} 的图标",
+    "renderAlt": "物品 {id} 的渲染图"
   },
   "appraisal": {
     "title": "粘贴估价",
@@ -201,7 +369,6 @@
   "industry": {
     "title": "工业",
     "kicker": "工业",
-    "subtitle": "单个制造任务的材料、时间、任务费与利润。",
     "tabs": {
       "blueprints": "蓝图",
       "facilities": "设施",
@@ -229,9 +396,6 @@
     "sellBest": "卖单最优",
     "buyBest": "买单最优",
     "noBlueprint": "该物品没有制造蓝图。",
-    "output": "产出",
-    "jobTime": "任务时间",
-    "baseTime": "基础",
     "jobCost": "任务费",
     "tree": {
       "title": "制造树",
@@ -305,21 +469,11 @@
   },
   "fitting": {
     "title": "装配",
-    "kicker": "装配",
-    "subtitle": "粘贴 EFT 装配，查看舰船、槽位、无人机与植入体。加成暂未计算。",
-    "placeholderShort": "EFT 导入",
-    "assembly": "装配",
-    "options": "技能与条件",
     "game": {
       "depletes": "耗尽倒计时"
     },
-    "placeholder": "[Rifter, 我的装配]\\n\\n200mm 自动加农炮 II, EMP S\\n...",
-    "parse": "解析",
     "loading": "正在解析…",
-    "parseFailed": "无法解析该装配",
     "retry": "重试",
-    "baseOnly": "舰船基础属性——尚未应用技能与装备加成",
-    "calculated": "按全 5 技能与当前条件计算",
     "engine": {
       "engine": "正在下载计算引擎",
       "data": "正在下载装配数据",
@@ -327,22 +481,16 @@
       "failed": "计算引擎加载失败"
     },
     "rows": {
-      "cpu": "CPU 已用",
-      "power": "能量栅格已用",
-      "calibration": "校准值已用",
-      "ehp": "有效 HP",
       "align": "起跳时间",
       "signature": "信号半径",
-      "lockRange": "锁定距离",
       "scanRes": "扫描分辨率",
       "sensor": "传感器强度",
       "maxTargets": "最大锁定数",
       "weaponDps": "武器 DPS",
       "droneDps": "无人机 DPS",
       "fighterDps": "舰载机 DPS",
-      "capacitor": "电容",
       "capStable": "稳定在 {percent}%",
-      "capDepletes": "{seconds} 秒后耗尽"
+      "reloadHint": "括号内为计入换弹时间的 DPS"
     },
     "skills": {
       "label": "技能",
@@ -354,19 +502,9 @@
       "imported": "已导入 {count} 个技能"
     },
     "editor": {
-      "title": "装配编辑器",
-      "viewer": "打开查看器",
       "name": "装配名称",
       "save": "保存",
-      "saved": "已保存的装配",
       "delete": "删除",
-      "ship": "舰船",
-      "pickShip": "选择舰船…",
-      "pickModule": "选择装备…",
-      "addDrone": "添加无人机",
-      "pickImplant": "选择植入体…",
-      "pickBooster": "选择增效剂…",
-      "addCargo": "添加货柜物品",
       "violations": "装配限制",
       "export": "导出",
       "exported": "已复制 EFT",
@@ -402,11 +540,42 @@
         "charge_group": "弹药组不对",
         "charge_size": "弹药尺寸不对",
         "slot_taken": "槽位已被占用",
-        "not_a_module": "不是装备"
+        "not_a_module": "不是装备",
+        "not_a_drone": "不是无人机",
+        "not_a_fighter": "不是舰载机",
+        "not_an_implant": "不是植入体或增效剂",
+        "wrong_slot_index": "槽位编号错误",
+        "subsystem_taken": "同类子系统已装配",
+        "capital_item": "只能装在旗舰上",
+        "structure_item": "建筑装备，不能装在舰船上",
+        "ship_item": "舰船装备，不能装在建筑上",
+        "max_group": "同组装备数量超限",
+        "max_type": "该装备数量超限",
+        "not_a_hull": "不是舰船船体",
+        "not_a_mode": "不是舰船形态",
+        "not_a_skill": "不是技能"
+      },
+      "detail": "详情",
+      "exportFormat": {
+        "esfLink": "ESF 链接"
+      },
+      "resources": {
+        "cpu": "CPU",
+        "powergrid": "能量栅格",
+        "calibration": "校准值",
+        "drone_bay": "无人机舱",
+        "drone_bandwidth": "无人机带宽",
+        "launched_drones": "放出的无人机",
+        "fighter_bay": "舰载机仓",
+        "fighter_tubes": "舰载机发射管",
+        "light_fighter_tubes": "轻型舰载机发射管",
+        "support_fighter_tubes": "支援舰载机发射管",
+        "heavy_fighter_tubes": "重型舰载机发射管",
+        "cargo_bay": "货舱",
+        "charge_capacity": "弹药容量"
       }
     },
     "conditions": {
-      "title": "计算条件",
       "damage": "伤害类型",
       "uniform": "均匀",
       "em": "电磁",
@@ -415,16 +584,8 @@
       "explosive": "爆炸",
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
-      "security": "安全等级",
-      "securityHint": "影响模块上线限制，不影响 EHP/DPS。",
       "reactiveHint": "只有装备反应式装甲硬化器时才会改变抗性。",
-      "high": "高安",
-      "low": "低安",
-      "null": "00",
-      "wormhole": "虫洞",
-      "sideEffects": "增效剂副作用效果 ID",
-      "sideEffectsHint": "应用到装配里的第一个增效剂",
-      "drones": "放出的无人机"
+      "noSideEffects": "无副作用"
     },
     "panel": {
       "capacitor": "电容",
@@ -446,16 +607,10 @@
       "active": "放出数量",
       "repair": "维修",
       "depletes": "耗尽于",
-      "manageDrones": "管理无人机",
       "activeSuffix": "已放出",
       "noRepair": "无维修模块"
     },
-    "emptySlot": "该分组没有物品",
-    "mutated": "突变",
     "drones": "无人机",
-    "implants": "植入体",
-    "boosters": "增效剂",
-    "cargo": "货柜",
     "slots": {
       "high": "高槽",
       "mid": "中槽",
@@ -468,12 +623,7 @@
       "shield": "护盾值",
       "armor": "装甲值",
       "hull": "结构值",
-      "passiveShield": "被动回盾",
-      "speed": "最大速度",
-      "cpu": "CPU 输出",
-      "power": "能量栅格输出",
-      "calibration": "校准值",
-      "slots": "槽位 高/中/低/改"
+      "calibration": "校准值"
     },
     "window": {
       "browse": "浏览",
@@ -512,10 +662,6 @@
       "chooseCharge": "选择弹药…",
       "unfit": "卸下",
       "saved": "已保存",
-      "noDrones": "无人机舱是空的，请在“装备”标签里添加。",
-      "droneHint": "选择每种无人机放出几架；带宽由计算引擎校验。",
-      "cargoBay": "货舱",
-      "droneBay": "无人机舱",
       "undo": "撤销（Ctrl+Z）",
       "redo": "重做（Ctrl+Shift+Z）",
       "history": "模拟历史",
@@ -524,10 +670,8 @@
       "importHint": "粘贴 EFT / DNA / ESI JSON / eveship.fit 分享链接，会自动识别格式。",
       "importBadLink": "文本里没有找到 esf 链接。",
       "imported": "已导入 {format} 装配",
-      "notHeatable": "这个装备不能过热",
       "variants": "变种",
       "similar": "相似",
-      "dockTitle": "货柜与仓储",
       "listView": "列表",
       "ringView": "圆环",
       "repairShield": "护盾",
@@ -553,10 +697,11 @@
         "addFighter": "添加舰载机…",
         "addCargo": "放入货柜…",
         "addDrone": "添加无人机…",
-        "fullImplants": "脑插槽已满",
-        "fullBoosters": "增效剂槽已满"
+        "fullImplants": "脑插槽已满"
       },
-      "cloakActive": "隐身装置已开启，先关掉它才能开其它装备"
+      "cloakActive": "隐身装置已开启，先关掉它才能开其它装备",
+      "importDnaHint": "粘贴 DNA 或 fitting:… 链接",
+      "snapshotDefault": "快照 {time}"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -575,6 +720,70 @@
       "fitsTotal": "显示总资源够装的",
       "showingFirst": "只显示前 {count} 个装备",
       "fittedShipsOnly": "只显示有装配的舰船"
+    },
+    "sensors": {
+      "radar": "雷达",
+      "ladar": "光雷达",
+      "magnetometric": "磁力",
+      "gravimetric": "引力"
+    },
+    "errors": {
+      "eftHeader": "缺少 EFT 首行：应为 [舰船, 装配名]",
+      "xmlInvalid": "装配 XML 无效",
+      "xmlEmpty": "XML 里没有装配",
+      "unknownShip": "无法识别的舰船：{name}"
+    },
+    "historyLabels": {
+      "initial": "初始",
+      "restore": "恢复",
+      "empty": "空装配",
+      "edit": "修改",
+      "bayEdit": "修改舱室",
+      "cargo": "货舱物品",
+      "cargoQuantity": "货舱数量",
+      "drone": "无人机",
+      "droneQuantity": "无人机数量",
+      "addDrone": "添加无人机",
+      "implant": "植入体",
+      "implantToCargo": "植入体移到货舱",
+      "booster": "增效剂",
+      "boosterToCargo": "增效剂移到货舱",
+      "fighter": "舰载机",
+      "fighterQuantity": "舰载机数量",
+      "import": "导入",
+      "fitModule": "装上装备",
+      "placeModule": "放置装备",
+      "dropModule": "拖入装备",
+      "swapModule": "交换装备",
+      "unfitModule": "卸下装备",
+      "loadCharge": "装填弹药",
+      "variant": "更换型号"
+    },
+    "tooltip": {
+      "cpu": "CPU",
+      "power": "能量栅格",
+      "calibration": "校准值",
+      "chargeSize": "弹药尺寸",
+      "techLevel": "科技等级",
+      "metaLevel": "衍生等级",
+      "damageMultiplier": "伤害倍增系数",
+      "rateOfFire": "射速",
+      "optimalRange": "最佳射程",
+      "falloff": "失准范围",
+      "tracking": "跟踪速度",
+      "neutralizer": "能量中和量",
+      "capUse": "电容消耗",
+      "cycleTime": "循环时间",
+      "shieldBoost": "护盾回充量",
+      "shieldBoostRate": "每秒护盾回充",
+      "armorRepair": "装甲维修量",
+      "armorRepairRate": "每秒装甲维修",
+      "speedFactor": "速度系数",
+      "massAddition": "质量增加",
+      "damage": "{type}伤害",
+      "chargeDps": "DPS（含弹药）",
+      "volume": "体积",
+      "mass": "质量"
     }
   },
   "epoch": {
@@ -599,10 +808,8 @@
   "harvest": {
     "title": "采集",
     "kicker": "气云",
-    "subtitle": "取自 The Forge 的实时气云价格，并换算成每立方米收益，方便比较不同体积的气云。",
+    "subtitle": "取自所选市场的实时气云价格，并换算成每立方米收益，方便比较不同体积的气云。",
     "priceAt": "价格：{location} / {basis}",
-    "showUnpublished": "显示未发布",
-    "hideUnpublished": "隐藏未发布",
     "gas": {
       "gasType": "气云种类",
       "filter": "过滤",
@@ -645,12 +852,16 @@
     "isk_per_tick": "ISK/刻(20分钟)",
     "disclaimer": "注意：这些数据是根据从玩家那里收集的平均数据计算得出的。尽管我们努力使其尽可能准确，但由于不同因素的影响，实际数据可能会有所变化。请仅将其作为参考使用。",
     "threat_tier": {
-      "title": "威胁等级",
-      "NaN": "-",
       "0": "最低",
       "1": "中等",
       "2": "严重",
-      "3": "危急"
+      "3": "危急",
+      "title": "威胁等级",
+      "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",
+    "esiErrorLimit": "ESI 错误次数超限（剩余 {remaining} 次），请在 {seconds} 秒后重试。"
   }
 }

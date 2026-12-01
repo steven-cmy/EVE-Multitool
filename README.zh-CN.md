@@ -4,12 +4,43 @@
 
 [English](README.md)
 
+## 功能
+
+- **物品浏览**：来自 EVE SDE 的分类、分组和物品详情，支持物品搜索
+- **市场**：按市场分组浏览；物品页显示所选交易中心或星域的订单统计和价格分析：
+  - 价格走势（高低区间、SMA/EMA 均线、布林带、高低通道、成交量/成交额、波动率、放量标记、对数坐标、全屏、导出 CSV 和 PNG），参数可调并保存在浏览器
+  - 流动性评分、订单深度图和吃单滑点计算
+  - 五大交易中心对比和搬运套利提示（点击后才请求数据）
+  - 图表使用 [TradingView](https://www.tradingview.com/) Lightweight Charts™
+- **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
+- **采集**：气云价格与每 m³ 收益
+- **精炼**：按设施、改装件、安全等级、技能、植入体和税率比较矿石精炼价值与直接出售
+- **估价**：粘贴物品清单，按市场价（最优单价或 5% 价）或 CCP 参考价估值
+- **工业**：制造材料、作业费用与利润，制造树，发明，从 ESI 读取蓝图（暂不支持研究、复制和反应）
+- **装配**：
+  - 最多 8 个标签页，圆环和列表视图，拖放，撤销/重做，模拟历史与快照
+  - 实时属性，技能预设或从 ESI 导入技能，反应装甲开关，逐项设置增效剂副作用
+  - 货舱、无人机舱、舰载机仓、植入体和增效剂；估价，可复制到批量购买（Multibuy）或打开估价页
+  - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接、ESI 角色装配）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
+- **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
+
+ESI 导入（装配、技能、蓝图）需要手动填入访问令牌和角色 ID。
+
+## 语言
+
+界面支持 English、简体中文、Deutsch、Español、Français、日本語、한국어、Русский 共 8 种语言。物品名和星系名按界面语言显示，取自 EVE SDE。
+
+## 环境要求
+
+Node.js 26（见 `.nvmrc`）。
+
 ## 部署
 
 ### 本地构建
 
 ```sh
 npm install
+npm run sde:index
 npm run build
 ```
 
@@ -39,9 +70,19 @@ docker run --rm -p 8080:80 eve-multitool
 
 若更改源代码后需要重新构建，请先运行构建命令，然后重新构建 Docker 镜像。
 
+Docker 构建过程中会自行生成 SDE 索引，因此需要能访问外网。
+
 ### 自定义 Nginx 配置
 
 Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
+
+### GitHub Pages
+
+`.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
+
+### EVE SSO 登录
+
+在 `.env.development` / `.env.production` 中设置 `VITE_EVE_ESI_CLIENT_ID`（仓库中的值只是占位符）。到 <https://developers.eveonline.com/applications> 创建应用，回调地址填 `<站点域名（origin）>/sso/callback`。
 
 ## 开发
 
@@ -59,8 +100,8 @@ npm install
 
 ### 生成 SDE 索引
 
-物品浏览器与采气页依赖 `public/sde/index.json`，它由构建时从 EVE SDE 生成，不提交到仓库。
-首次构建或启动开发服务器前运行一次；SDE 更新后需要重新运行：
+物品浏览、物品与星系搜索、采集和装配依赖 `public/sde/` 下的 JSON 文件，它们从 EVE SDE 生成，不提交到仓库。
+首次构建或启动开发服务器前运行一次；SDE 更新后，或拉取到 `scripts/build-sde-index.mjs` 的改动后，需要重新运行：
 
 ```sh
 npm run sde:index
@@ -72,6 +113,8 @@ npm run sde:index
 npm run dev
 ```
 
+`npm run dev` 和 `npm run build` 会先把装配引擎数据复制到 `public/esf/`（`npm run esf:data`）。
+
 ### 生产构建
 
 ```sh
@@ -80,10 +123,10 @@ npm run build
 
 ### 类型检查
 
-使用 Vue TypeScript 检查器处理 `.vue` 导入：
+使用 Vue TypeScript 检查器处理 `.vue` 导入（`npm run build` 也会执行）：
 
 ```sh
-npm run typecheck
+npm run type-check
 ```
 
 ### 代码风格检查
@@ -92,6 +135,8 @@ npm run typecheck
 npm run lint
 ```
 
+`npm run lint:fix` 自动修复可修复的问题，`npm run format` 用 Prettier 格式化 `src/`。
+
 ### 运行测试
 
 #### 单元测试
@@ -99,6 +144,8 @@ npm run lint
 ```sh
 npm run test:unit
 ```
+
+该命令以监听模式启动 Vitest；只运行一次请用 `npx vitest run`。
 
 #### 端到端测试
 
@@ -109,3 +156,26 @@ npm run test:e2e
 ```
 
 对于特定浏览器或调试选项，请使用 Playwright 支持的相同标志。
+
+## 项目结构
+
+```text
+src/
+  views/        页面
+  components/   按功能分组的界面组件
+  router/       路由文件
+  tools/        功能逻辑（fitting、industry、appraisal、market、reprocess、br）
+  api/          ESI、SDE、市场和图片客户端及缓存
+  stores/       Pinia store
+  i18n/         每种语言一个 JSON 文件
+scripts/        SDE 索引与装配数据脚本
+e2e/            Playwright 测试
+fixtures/       装配与工业的参考数据
+```
+
+## 新增工具
+
+1. 在 `src/views/` 添加页面，组件放 `src/components/<Tool>/`，逻辑放 `src/tools/<tool>/`。
+2. 添加 `src/router/<tool>.ts`，并在 `src/router/index.ts` 的路由中展开它。
+3. 在 `src/tools/registry.ts` 的 `tools` 中注册并指定分组；导航栏和首页都从这份列表生成。
+4. 在 `src/i18n/` 的每个文件中添加文案；单元测试会检查各语言的 key 是否一致。

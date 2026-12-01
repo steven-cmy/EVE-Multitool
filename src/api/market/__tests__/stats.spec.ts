@@ -57,15 +57,10 @@ describe('computeSideStats', () => {
     expect(sell.volume).toBe(4);
   });
 
-  it('percentile：1 条取自身，2 条取最优，21 条取第 2 优', () => {
-    expect(computeSideStats([order(7, 1, true)], 'buy').percentile).toBe(7);
-
-    const two = computeSideStats([order(10, 1, false), order(20, 1, false)], 'sell');
-    expect(two.percentile).toBe(10);
-
-    const many = Array.from({ length: 21 }, (_, index) => order(100 + index, 1, false));
-    // 卖单升序：100..120，index = floor(20*0.05) = 1 → 第二低
-    expect(computeSideStats(many, 'sell').percentile).toBe(101);
+  it('percentile 按挂单数量加权，和订单条数无关', () => {
+    // 总量 1000，前 5% = 50：1 个 @10 + 49 个 @11；按条数取分位会得到 10
+    const sell = computeSideStats([order(10, 1, false), order(11, 999, false)], 'sell');
+    expect(sell.percentile).toBeCloseTo((10 + 11 * 49) / 50);
   });
 
   it('stationId 过滤生效', () => {

@@ -159,7 +159,7 @@ watch(locked, (value) => {
 });
 
 onMounted(() => {
-  timer.value = setInterval(() => {
+  timer.value = window.setInterval(() => {
     now.value = Date.now();
     if (locked.value) {
       const routeSeconds = seconds.value;

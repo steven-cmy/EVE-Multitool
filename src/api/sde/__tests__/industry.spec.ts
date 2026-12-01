@@ -7,6 +7,8 @@ import {
   getRigBonuses,
   getSkillBonus,
   searchSystems,
+  getSystemRow,
+  systemRowName,
 } from '../industry';
 import type { SdeBlueprint } from '../types';
 
@@ -54,7 +56,7 @@ const BLUEPRINTS: SdeBlueprint[] = [
 ];
 
 const SYSTEMS = [
-  [30000142, 'Jita', '吉他', 10000002, 0.945913],
+  [30000142, 'Jita', '吉他', 10000002, 0.945913, { ja: 'ジタ', ko: '지타' }],
   [30002187, 'Amarr', '艾玛', 10000043, 0.9],
   [30002659, 'Dodixie', '多迪谢', 10000032, 0.8],
 ];
@@ -184,6 +186,19 @@ describe('searchSystems', () => {
   it('英文名不区分大小写', async () => {
     const rows = await searchSystems('JITA');
     expect(rows[0]?.[0]).toBe(30000142);
+  });
+
+  it('其它语言的名称也能搜到', async () => {
+    expect((await searchSystems('ジタ'))[0]?.[0]).toBe(30000142);
+    expect((await searchSystems('지타'))[0]?.[0]).toBe(30000142);
+  });
+
+  it('按语言取名称，缺失时回退英文', async () => {
+    const jita = (await getSystemRow(30000142))!;
+    expect(systemRowName(jita, 'ja')).toBe('ジタ');
+    expect(systemRowName(jita, 'zh')).toBe('吉他');
+    expect(systemRowName(jita, 'de')).toBe('Jita');
+    expect(systemRowName((await getSystemRow(30002187))!, 'ko')).toBe('Amarr');
   });
 
   it('纯数字按星系 ID 优先', async () => {

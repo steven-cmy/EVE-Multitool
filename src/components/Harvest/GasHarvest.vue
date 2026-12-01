@@ -36,7 +36,8 @@ import { getMarketStatsBatch, type MarketStats } from '@/api/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
-import { computed, onMounted, reactive, ref, watch, type PropType } from 'vue';
+import { computed, h, onMounted, reactive, ref, watch, type PropType } from 'vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { priceForBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
 
 const props = defineProps({
@@ -227,6 +228,7 @@ const gasColumn = reactive<DataTableBaseColumn<Gas>>({
   title: () => i18n.global.t('harvest.gas.gasType'),
   key: 'name',
   sorter: 'default',
+  render: (row) => h(TypeLabel, { typeId: row.typeId, name: row.name }),
 });
 
 const columns = reactive<DataTableColumns<Gas>>([

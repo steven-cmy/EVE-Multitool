@@ -25,6 +25,7 @@
           <n-radio-button value="exact">{{ i18n.t('appraisal.modeExact') }}</n-radio-button>
           <n-radio-button value="quick">{{ i18n.t('appraisal.modeQuick') }}</n-radio-button>
         </n-radio-group>
+        <PriceMethodPicker v-if="mode === 'exact'" />
         <span v-if="progress" class="appraisal-progress num">
           {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
         </span>
@@ -32,6 +33,9 @@
 
       <p class="appraisal-note">
         {{ mode === 'exact' ? i18n.t('appraisal.exactNote') : i18n.t('appraisal.quickNote') }}
+      </p>
+      <p v-if="mode === 'exact'" class="appraisal-note">
+        {{ i18n.t('market.priceMethod.note') }}
       </p>
 
       <n-alert v-if="capHit" type="warning" :title="i18n.t('appraisal.capWarning')" />
@@ -89,6 +93,8 @@ import { parseLines } from '@/tools/appraisal/parse';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
+import PriceMethodPicker from '@/components/Market/PriceMethodPicker.vue';
+import { sidePrice } from '@/tools/market/priceMethod';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 
@@ -109,6 +115,8 @@ interface AppraisalRow {
   buy: number;
   sell: number;
   reference?: number;
+  /** 精确模式的订单统计；切换取价方式时直接重算，不再请求 */
+  stats?: MarketStats;
 }
 
 const text = ref('');
@@ -192,6 +200,14 @@ const columns = computed(() => [
   },
 ]);
 
+const withMethodPrices = (row: AppraisalRow, stats: MarketStats | undefined): AppraisalRow => ({
+  ...row,
+  stats,
+  buy: sidePrice(stats?.buy, marketStore.priceMethod),
+  sell: sidePrice(stats?.sell, marketStore.priceMethod),
+  reference: undefined,
+});
+
 const refreshPrices = async () => {
   if (rows.value.length === 0) {
     return;
@@ -218,15 +234,7 @@ const refreshPrices = async () => {
         progress.value = { done, total };
       },
     );
-    rows.value = rows.value.map((row) => {
-      const entry: MarketStats | undefined = stats.get(row.typeID);
-      return {
-        ...row,
-        buy: entry?.buy.best ?? 0,
-        sell: entry?.sell.best ?? 0,
-        reference: undefined,
-      };
-    });
+    rows.value = rows.value.map((row) => withMethodPrices(row, stats.get(row.typeID)));
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -294,6 +302,14 @@ const estimate = async () => {
 const onModeChange = () => {
   void refreshPrices();
 };
+
+watch(
+  () => marketStore.priceMethod,
+  () => {
+    // 快速模式的行没有订单统计，只重算精确模式取到过价格的行
+    rows.value = rows.value.map((row) => (row.stats ? withMethodPrices(row, row.stats) : row));
+  },
+);
 
 onMounted(() => {
   const pending = takePendingAppraisal();
