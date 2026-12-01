@@ -317,7 +317,7 @@ describe('估价', () => {
     try {
       market.stats.mockImplementation(
         async (_location, ids) =>
-          new Map(ids.map((id) => [id, { sell: { best: 1000, fivePercent: 2000 } }])),
+          new Map(ids.map((id) => [id, { sell: { best: 1000, percentile: 2000 } }])),
       );
       seedTabs([fitOf(RIFTER)]);
       const { wrapper } = await open();

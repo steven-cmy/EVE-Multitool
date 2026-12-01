@@ -14,7 +14,8 @@
     "sell": "Ordres de vente",
     "buy": "Ordres d'achat",
     "best": "Meilleur prix",
-    "percentile": "Percentile 5 %",
+    "percentile": "Prix 5 %",
+    "fivePercentNote": "Prix 5 % : les ordres à plus de 10 fois du meilleur prix sont ignorés, puis les meilleurs 5 % du volume restant de chaque côté sont pondérés par le volume.",
     "weightedAverage": "Moyenne pondérée",
     "volume": "Volume",
     "orders": "Ordres",
@@ -32,7 +33,7 @@
       "label": "Méthode de prix",
       "best": "Meilleur prix",
       "fivePercent": "Prix 5 %",
-      "note": "Meilleur prix : vente la plus basse, achat le plus haut. Prix 5 % : moyenne pondérée des meilleurs 5 % du volume des ordres."
+      "note": "Meilleur prix : vente la plus basse, achat le plus haut. Prix 5 % : les ordres à plus de 10 fois du meilleur prix sont ignorés, puis les meilleurs 5 % du volume restant de chaque côté sont pondérés par le volume."
     },
     "basis": {
       "buyPercentile": "Achat 5 %",

@@ -14,7 +14,8 @@
     "sell": "Verkaufsaufträge",
     "buy": "Kaufaufträge",
     "best": "Bester Preis",
-    "percentile": "5-%-Perzentil",
+    "percentile": "5-%-Preis",
+    "fivePercentNote": "5-%-Preis: Orders, die mehr als das 10-Fache vom besten Preis abweichen, werden ignoriert; vom restlichen Volumen jeder Seite werden die besten 5 % volumengewichtet gemittelt.",
     "weightedAverage": "Gewichteter Durchschnitt",
     "volume": "Volumen",
     "orders": "Aufträge",
@@ -32,7 +33,7 @@
       "label": "Preisermittlung",
       "best": "Bester Preis",
       "fivePercent": "5-%-Preis",
-      "note": "Bester Preis: niedrigster Verkauf, höchster Kauf. 5-%-Preis: volumengewichteter Durchschnitt der besten 5 % des Ordervolumens."
+      "note": "Bester Preis: niedrigster Verkauf, höchster Kauf. 5-%-Preis: Orders, die mehr als das 10-Fache vom besten Preis abweichen, werden ignoriert; vom restlichen Volumen jeder Seite werden die besten 5 % volumengewichtet gemittelt."
     },
     "basis": {
       "buyPercentile": "Kauf 5 %",
