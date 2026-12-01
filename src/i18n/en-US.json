@@ -46,6 +46,7 @@
       "fullscreen": "Fullscreen",
       "exitFullscreen": "Exit fullscreen",
       "liquidity": "Liquidity",
+      "export": "Export",
       "liquidityNote": "A score defined by this tool, not game data. Current weights: daily turnover {turnover}%, daily order count {orders}%, days with trades {activity}%, current spread {spread}%.",
       "weightHint": "Weights are normalised by their sum; the actual share is shown on the right.",
       "weightAllZero": "No score when every weight that applies is 0.",

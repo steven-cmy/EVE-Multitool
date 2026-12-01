@@ -7,19 +7,25 @@
           <span class="analysis-region">{{ regionName }}</span>
         </h3>
         <div class="analysis-actions">
-          <n-button size="small" :aria-pressed="showSettings" @click="showSettings = !showSettings">
-            {{ i18n.t('market.chart.settings') }}
-          </n-button>
-          <template v-if="tab === 'history' && analysis.rows.length > 0">
-            <n-button size="small" @click="chart?.fit()">
-              {{ i18n.t('market.chart.fit') }}
-            </n-button>
-            <n-button size="small" @click="exportCsv">CSV</n-button>
-            <n-button size="small" @click="exportPng">PNG</n-button>
-          </template>
-          <n-button size="small" :aria-pressed="fullscreen" @click="fullscreen = !fullscreen">
-            {{ i18n.t(fullscreen ? 'market.chart.exitFullscreen' : 'market.chart.fullscreen') }}
-          </n-button>
+          <IconButton
+            :icon="Settings"
+            :label="i18n.t('market.chart.settings')"
+            :aria-pressed="showSettings"
+            :secondary="showSettings"
+            @click="showSettings = !showSettings"
+          />
+          <IconButton
+            v-if="tab === 'history' && analysis.rows.length > 0"
+            :icon="ArrowAutofitWidth"
+            :label="i18n.t('market.chart.fit')"
+            @click="chart?.fit()"
+          />
+          <IconButton
+            :icon="fullscreen ? ArrowsMinimize : ArrowsMaximize"
+            :label="i18n.t(fullscreen ? 'market.chart.exitFullscreen' : 'market.chart.fullscreen')"
+            :aria-pressed="fullscreen"
+            @click="fullscreen = !fullscreen"
+          />
         </div>
       </div>
 
@@ -76,19 +82,6 @@
           </div>
 
           <template v-if="tab === 'history'">
-            <div class="analysis-toggles" role="group" :aria-label="i18n.t('market.chart.settings')">
-              <button
-                v-for="toggle in toggles"
-                :key="toggle.key"
-                type="button"
-                class="analysis-toggle"
-                :class="{ 'is-on': toggle.on }"
-                :aria-pressed="toggle.on"
-                @click="toggle.flip"
-              >
-                {{ toggle.label }}
-              </button>
-            </div>
             <n-alert v-if="historyError" type="error" :title="i18n.t('types.loadFailed')">
               {{ historyError }}
             </n-alert>
@@ -113,8 +106,11 @@
         <ChartSettingsPanel
           v-if="showSettings"
           :tab="tab"
+          :can-export="analysis.rows.length > 0"
           class="analysis-settings"
           @close="showSettings = false"
+          @export-csv="exportCsv"
+          @export-png="exportPng"
         />
       </div>
 
@@ -131,6 +127,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ArrowAutofitWidth, ArrowsMaximize, ArrowsMinimize, Settings } from '@vicons/tabler';
 import type { HistoryEntry, MarketLocation } from '@/api/market';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { analyseHistory, analysisToCsv } from '@/tools/market/analysis';
@@ -141,6 +138,7 @@ import ChartSettingsPanel from './ChartSettingsPanel.vue';
 import ComparePanel from './ComparePanel.vue';
 import DepthPanel from './DepthPanel.vue';
 import HistoryChart from './HistoryChart.vue';
+import IconButton from './IconButton.vue';
 import { useMarketFormat } from './format';
 
 const props = defineProps<{
@@ -204,44 +202,6 @@ const liquidityParts = computed(() => {
     { key: 'orders', label: i18n.t('market.chart.metric.orders'), value: show(parts.orders) },
     { key: 'activity', label: i18n.t('market.chart.activeDays'), value: show(parts.activity) },
     { key: 'spread', label: i18n.t('market.chart.spreadPercent'), value: show(parts.spread) },
-  ];
-});
-
-const toggles = computed(() => {
-  const s = settings.value;
-  const item = (key: string, label: string, on: boolean, flip: () => void) => ({
-    key,
-    label,
-    on,
-    flip,
-  });
-  return [
-    ...s.ma.map((ma, index) =>
-      item(`ma${index}`, `${ma.type.toUpperCase()}${ma.period}`, ma.enabled, () => {
-        ma.enabled = !ma.enabled;
-      }),
-    ),
-    item('bollinger', i18n.t('market.chart.bollinger'), s.bollinger.enabled, () => {
-      s.bollinger.enabled = !s.bollinger.enabled;
-    }),
-    item('channel', i18n.t('market.chart.channel'), s.channel.enabled, () => {
-      s.channel.enabled = !s.channel.enabled;
-    }),
-    item('volume', i18n.t('market.chart.volumePane'), s.volume.enabled, () => {
-      s.volume.enabled = !s.volume.enabled;
-    }),
-    item('volatility', i18n.t('market.chart.line.volatility'), s.volatility.enabled, () => {
-      s.volatility.enabled = !s.volatility.enabled;
-    }),
-    item('dailyRange', i18n.t('market.chart.line.dailyRange'), s.dailyRange.enabled, () => {
-      s.dailyRange.enabled = !s.dailyRange.enabled;
-    }),
-    item('markers', i18n.t('market.chart.markers'), s.markers.enabled, () => {
-      s.markers.enabled = !s.markers.enabled;
-    }),
-    item('log', i18n.t('market.chart.logScale'), s.logScale, () => {
-      s.logScale = !s.logScale;
-    }),
   ];
 });
 
@@ -332,8 +292,7 @@ onBeforeUnmount(() => {
 }
 
 .analysis-actions,
-.analysis-toolbar,
-.analysis-toggles {
+.analysis-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s3);
@@ -360,23 +319,6 @@ onBeforeUnmount(() => {
 .analysis-settings {
   max-height: 80vh;
   overflow-y: auto;
-}
-
-.analysis-toggle {
-  padding: var(--s1) var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-inset);
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
-
-.analysis-toggle.is-on {
-  border-color: var(--accent-dim);
-  background: var(--accent-soft);
-  color: var(--text);
 }
 
 .analysis-note {

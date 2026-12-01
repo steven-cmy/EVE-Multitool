@@ -46,6 +46,7 @@
       "fullscreen": "Plein écran",
       "exitFullscreen": "Quitter le plein écran",
       "liquidity": "Liquidité",
+      "export": "Exporter",
       "liquidityNote": "Score défini par cet outil, ce ne sont pas des données du jeu. Pondérations actuelles : volume quotidien en ISK {turnover} %, ordres par jour {orders} %, jours avec échanges {activity} %, écart actuel {spread} %.",
       "weightHint": "Les pondérations sont normalisées par leur somme ; la part réelle est affichée à droite.",
       "weightAllZero": "Aucun score si toutes les pondérations applicables valent 0.",

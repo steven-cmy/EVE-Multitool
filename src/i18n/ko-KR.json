@@ -46,6 +46,7 @@
       "fullscreen": "전체 화면",
       "exitFullscreen": "전체 화면 종료",
       "liquidity": "유동성",
+      "export": "내보내기",
       "liquidityNote": "이 도구가 자체 정의한 점수이며 게임 데이터가 아닙니다. 현재 가중치: 일평균 거래액 {turnover}%, 일평균 주문 수 {orders}%, 거래가 있었던 날의 비율 {activity}%, 현재 스프레드 {spread}%.",
       "weightHint": "가중치는 합계를 기준으로 정규화되며 오른쪽에 실제 비율이 표시됩니다.",
       "weightAllZero": "계산에 포함되는 가중치가 모두 0이면 점수가 없습니다.",

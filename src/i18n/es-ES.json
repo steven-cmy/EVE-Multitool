@@ -46,6 +46,7 @@
       "fullscreen": "Pantalla completa",
       "exitFullscreen": "Salir de pantalla completa",
       "liquidity": "Liquidez",
+      "export": "Exportar",
       "liquidityNote": "Puntuación definida por esta herramienta, no son datos del juego. Pesos actuales: volumen diario en ISK {turnover} %, órdenes diarias {orders} %, días con operaciones {activity} %, diferencial actual {spread} %.",
       "weightHint": "Los pesos se normalizan según su suma; a la derecha se muestra la proporción real.",
       "weightAllZero": "No hay puntuación si todos los pesos aplicables son 0.",
