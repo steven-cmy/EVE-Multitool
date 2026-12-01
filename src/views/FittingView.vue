@@ -444,6 +444,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
+import type { FitViolation } from '@/tools/fitting/engine/compute';
 import { getImageUrl } from '@/api/eis';
 import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/character';
 import {
@@ -472,7 +473,7 @@ import { useConditions } from '@/components/Fitting/useConditions';
 import { useFitHistory, type FitHistoryEntry } from '@/components/Fitting/useFitHistory';
 import type { SlotDropPayload } from '@/components/Fitting/SlotRing.vue';
 import { normalizeDna } from '@/tools/fitting/dna';
-import { detectImportFormat, extractEsfLink } from '@/tools/fitting/importDetect';
+import { detectImportFormat, extractEsfLink, normalizeEft } from '@/tools/fitting/importDetect';
 import { buildDna, buildFittingXml, parseFittingXml, xmlSlots } from '@/tools/fitting/formats';
 import { parseEft } from '@/tools/fitting/eft';
 import { getEngineClient } from '@/tools/fitting/engine/client';
@@ -491,6 +492,7 @@ import {
   fitsEqual,
   fighterStacks,
   itemAt,
+  normalizeBays,
   removeCargo,
   removeDrone,
   removeFighter,
@@ -508,13 +510,16 @@ import {
   type RackKind,
 } from '@/tools/fitting/model';
 import { blockingViolation } from '@/tools/fitting/placement';
+import { isTextEditingTarget } from '@/tools/fitting/keyboard';
+import { allocateDrones, allocateFighters, type LaunchLimits } from '@/tools/fitting/launch';
+import { MAX_TABS, newFitTarget } from '@/tools/fitting/tabs';
 import type { ShipInfo } from '@/tools/fitting/shipFilter';
 import { moduleSlotKind } from '@/tools/fitting/slots';
 import { useFittingStore } from '@/stores/FittingStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 import { useMarketStore } from '@/stores/MarketStore';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getMarketStatsBatch, getReferencePrices } from '@/api/market';
 import { formatAttributeValue } from '@/api/sde/format';
 import { getDogmaUnits } from '@/api/sde/queries';
@@ -531,6 +536,7 @@ const skillStore = useSkillStore();
 const fittingStore = useFittingStore();
 const marketStore = useMarketStore();
 const router = useRouter();
+const route = useRoute();
 const conditions = useConditions();
 const security = conditions.security;
 const reactiveAdapt = conditions.reactiveAdapt;
@@ -565,7 +571,9 @@ const hasShip = computed(() => fit.value.ship.type_id > 0);
 const fitName = ref(i18n.t('fitting.window.newFit'));
 const activeId = ref<string>();
 const stats = ref<FitStats>();
-const violations = ref<Violation[]>([]);
+const violations = ref<FitViolation[]>([]);
+/** 引擎给出的放出限制；和 stats 一样只对算出它的那艘船有效 */
+const launchLimits = ref<LaunchLimits>();
 const calcError = ref<string>();
 const notice = ref<string>();
 const shipDogma = ref<SdeTypeDogma>();
@@ -1113,75 +1121,16 @@ const toggleViewMode = () => {
 /* ---------- 无人机 ---------- */
 const drones = computed(() => droneStacks(fit.value));
 const fighters = computed(() => fighterStacks(fit.value));
-const droneBandwidthOf = (typeID: number): number => {
-  const value = indexByType.value.get(typeID)?.[14] ?? 0;
-  return typeof value === 'number' ? value : 0;
-};
-const fighterActiveLimit = (): number => {
-  if (!stats.value) {
-    return Number.POSITIVE_INFINITY;
-  }
-  return Math.max(0, stats.value.slots.fighterTubes ?? 0);
-};
-const fighterActiveCounts = computed<Record<number, number>>(() => {
-  let remaining = fighterActiveLimit();
-  const result: Record<number, number> = {};
-  for (const fighter of fighters.value) {
-    const requested = Math.max(0, Math.round(conditions.activeFighters.value[fighter.typeID] ?? 0));
-    const count = Math.min(fighter.quantity, requested, remaining);
-    result[fighter.typeID] = count;
-    remaining -= count;
-  }
-  return result;
-});
-const fighterActiveCount = (typeID: number): number => fighterActiveCounts.value[typeID] ?? 0;
-
-const droneActiveCounts = computed<Record<number, number>>(() => {
-  let remaining = stats.value?.drones.bandwidth ?? Number.POSITIVE_INFINITY;
-  const result: Record<number, number> = {};
-  for (const drone of drones.value) {
-    const requested = Math.max(0, Math.round(conditions.activeDrones.value[drone.typeID] ?? 0));
-    const bandwidth = droneBandwidthOf(drone.typeID);
-    const maxByBandwidth =
-      bandwidth > 0 && Number.isFinite(remaining)
-        ? Math.floor(remaining / bandwidth)
-        : drone.quantity;
-    const count = Math.min(drone.quantity, requested, maxByBandwidth);
-    result[drone.typeID] = Math.max(0, count);
-    if (bandwidth > 0 && Number.isFinite(remaining)) {
-      remaining -= count * bandwidth;
-    }
-  }
-  return result;
-});
-const droneActiveCount = (typeID: number): number => droneActiveCounts.value[typeID] ?? 0;
-const droneMaxCounts = computed<Record<number, number>>(() => {
-  let remaining = stats.value?.drones.bandwidth ?? Number.POSITIVE_INFINITY;
-  const result: Record<number, number> = {};
-  for (const drone of drones.value) {
-    const bandwidth = droneBandwidthOf(drone.typeID);
-    const max =
-      bandwidth > 0 && Number.isFinite(remaining)
-        ? Math.floor(remaining / bandwidth)
-        : drone.quantity;
-    result[drone.typeID] = Math.max(0, Math.min(drone.quantity, max));
-    if (bandwidth > 0 && Number.isFinite(remaining)) {
-      remaining -= result[drone.typeID]! * bandwidth;
-    }
-  }
-  return result;
-});
-const droneMaxActive = (typeID: number): number => droneMaxCounts.value[typeID] ?? 0;
-const fighterMaxCounts = computed<Record<number, number>>(() => {
-  let remaining = fighterActiveLimit();
-  const result: Record<number, number> = {};
-  for (const fighter of fighters.value) {
-    result[fighter.typeID] = Math.max(0, Math.min(fighter.quantity, remaining));
-    remaining -= result[fighter.typeID]!;
-  }
-  return result;
-});
-const fighterMaxActive = (typeID: number): number => fighterMaxCounts.value[typeID] ?? 0;
+const droneAllocation = computed(() =>
+  allocateDrones(drones.value, conditions.activeDrones.value, launchLimits.value),
+);
+const fighterAllocation = computed(() =>
+  allocateFighters(fighters.value, conditions.activeFighters.value, launchLimits.value),
+);
+const droneActiveCount = (typeID: number): number => droneAllocation.value.counts[typeID] ?? 0;
+const droneMaxActive = (typeID: number): number => droneAllocation.value.max[typeID] ?? 0;
+const fighterActiveCount = (typeID: number): number => fighterAllocation.value.counts[typeID] ?? 0;
+const fighterMaxActive = (typeID: number): number => fighterAllocation.value.max[typeID] ?? 0;
 const boosterEffectsEnabled = (typeID: number): boolean =>
   conditions.boosterEffectsEnabled.value[typeID] !== false;
 
@@ -1291,8 +1240,11 @@ const onDockAction = (action: DockAction) => {
 let calcToken = 0;
 
 const recalculate = async () => {
+  // 先换 token：切到空标签页后，上一艘船还没返回的结果要丢掉
+  const token = ++calcToken;
   if (!hasShip.value) {
     stats.value = undefined;
+    launchLimits.value = undefined;
     violations.value = [];
     calcError.value = undefined;
     return;
@@ -1300,17 +1252,17 @@ const recalculate = async () => {
   if (engineStatus.value !== 'ready') {
     return;
   }
-  const token = ++calcToken;
   try {
-    const activeDrones = drones.value
-      .map((drone) => ({ typeID: drone.typeID, count: droneActiveCount(drone.typeID) }))
-      .filter((drone) => drone.count > 0);
-    const activeFighters = fighters.value
-      .map((fighter) => ({
-        typeID: fighter.typeID,
-        count: fighterActiveCount(fighter.typeID),
-      }))
-      .filter((fighter) => fighter.count > 0);
+    // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
+    const requested = (
+      stacks: { typeID: number }[],
+      counts: Record<number, number>,
+    ): { typeID: number; count: number }[] =>
+      stacks
+        .map(({ typeID }) => ({ typeID, count: counts[typeID] ?? 0 }))
+        .filter((entry) => entry.count > 0);
+    const activeDrones = requested(drones.value, conditions.activeDrones.value);
+    const activeFighters = requested(fighters.value, conditions.activeFighters.value);
 
     let boosterEffects: { typeID: number; effects: number[] }[] = [];
     if (conditions.sideEffectIDs.value.length > 0) {
@@ -1342,7 +1294,8 @@ const recalculate = async () => {
       return;
     }
     stats.value = result.stats;
-    violations.value = (result.violations ?? []) as Violation[];
+    violations.value = result.violations;
+    launchLimits.value = result.limits;
     calcError.value = undefined;
   } catch (err) {
     if (token === calcToken) {
@@ -1408,14 +1361,21 @@ const persist = () => persistTabs();
 const flushTabs = () => persistTabs();
 
 const loadTab = (tab: FitTab) => {
-  fit.value = clone(tab.fit);
+  const { fit: loaded, launched } = normalizeBays(clone(tab.fit));
+  // 上一艘船的统计和限制不能用在这一艘上
+  if (loaded.ship.type_id !== fit.value.ship.type_id) {
+    stats.value = undefined;
+    launchLimits.value = undefined;
+    violations.value = [];
+  }
+  fit.value = loaded;
   fitName.value = tab.name;
   activeId.value = tab.savedId;
   if (!history.restoreState(tab.history)) {
     history.reset(fit.value, 'restore');
   }
   conditions.activeDrones.value = { ...tab.activeDrones };
-  conditions.activeFighters.value = { ...tab.activeFighters };
+  conditions.activeFighters.value = { ...tab.activeFighters, ...launched };
   conditions.boosterEffectsEnabled.value = { ...tab.boosterEffectsEnabled };
   selected.value = [];
   slotFilter.value = undefined;
@@ -1442,14 +1402,22 @@ const createTabId = (): string =>
     ? crypto.randomUUID()
     : `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-const newTab = (initial?: { fit?: EsfFit; name?: string; savedId?: string; history?: FitHistoryEntry[] }) => {
+const newTab = (initial?: {
+  fit?: EsfFit;
+  name?: string;
+  savedId?: string;
+  history?: FitHistoryEntry[];
+  activeFighters?: Record<number, number>;
+}) => {
   closeBay();
-  if (tabs.value.length >= 8) {
+  if (tabs.value.length >= MAX_TABS) {
     flash(i18n.t('fitting.window.maxTabs'));
     return undefined;
   }
   syncActiveTab();
-  const emptyFit = initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
+  const { fit: emptyFit, launched } = normalizeBays(
+    initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit),
+  );
   const tab: FitTab = {
     id: createTabId(),
     name: initial?.name ?? i18n.t('fitting.window.newFit'),
@@ -1462,7 +1430,7 @@ const newTab = (initial?: { fit?: EsfFit; name?: string; savedId?: string; histo
     },
     savedId: initial?.savedId,
     activeDrones: {},
-    activeFighters: {},
+    activeFighters: { ...launched, ...initial?.activeFighters },
     boosterEffectsEnabled: {},
   };
   tabs.value = [...tabs.value, tab];
@@ -1490,6 +1458,8 @@ const closeTab = (id: string) => {
     selected.value = [];
     history.reset(fit.value, 'empty');
     stats.value = undefined;
+    launchLimits.value = undefined;
+    violations.value = [];
     persistTabs();
     return;
   }
@@ -1579,7 +1549,8 @@ const applyHistoryFit = (next: EsfFit | undefined) => {
   if (!next) {
     return;
   }
-  fit.value = next;
+  // 旧版本记录的历史里可能还有放在发射管里的舰载机
+  fit.value = normalizeBays(next).fit;
   fittingStore.markDirty();
   persist();
   void recalculate();
@@ -1608,7 +1579,7 @@ const saveSnapshot = () => {
 };
 
 const onKeydown = (event: KeyboardEvent) => {
-  if (!(event.ctrlKey || event.metaKey)) {
+  if (!(event.ctrlKey || event.metaKey) || isTextEditingTarget(event.target)) {
     return;
   }
   const key = event.key.toLowerCase();
@@ -1636,10 +1607,9 @@ const openBrowser = (tab: BrowserTab) => {
 
 const onShip = async (typeID: number) => {
   closeBay();
-  if (!activeTab.value) {
-    newTab();
-  } else if (hasShip.value || fit.value.items.length > 0) {
-    newTab();
+  // 开满标签页时直接放弃，不能改到当前装配上
+  if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse' && !newTab()) {
+    return;
   }
   updateFit((current) => setShip(current, typeID));
   selected.value = [];
@@ -2393,12 +2363,10 @@ const groupedViolations = computed(() => {
       details: [],
     };
     group.count += 1;
-    const target = violation.target as { index?: number };
-    if (target.index !== undefined) {
-      const item = fit.value.items[target.index];
-      if (item) {
-        group.details.push(typeName(item.type_id));
-      }
+    if (violation.typeID !== undefined) {
+      const charge =
+        violation.chargeTypeID !== undefined ? ` · ${typeName(violation.chargeTypeID)}` : '';
+      group.details.push(`${typeName(violation.typeID)}${charge}`);
     }
     if (rule.type === 'skill' && rule.type_id) {
       group.details.push(
@@ -2424,7 +2392,7 @@ const saveFit = () => {
     flash(i18n.t('fitting.window.emptyShipTitle'));
     return;
   }
-  const record = fittingStore.save(fitName.value, fit.value);
+  const record = fittingStore.save(fitName.value, fit.value, activeId.value);
   activeId.value = record.id;
   if (activeTab.value) {
     activeTab.value.savedId = record.id;
@@ -2560,8 +2528,15 @@ const importFromQuery = async () => {
   const link = extractEsfLink(raw) ?? raw.replace(/^esf1:/i, '');
   try {
     const imported = await getEngineClient().importEft('esf', link, { ...skillStore.skills });
-    applyImported(imported);
+    if (!applyImported(imported)) {
+      // 标签页开满：保留链接，关掉一个后刷新即可导入
+      return;
+    }
     flash(i18n.t('fitting.window.imported', { format: 'ESF' }));
+    // 导入一次后从地址栏去掉，刷新不会重复导入
+    const query = { ...route.query };
+    delete query.fit;
+    await router.replace({ query, hash: route.hash });
   } catch (err) {
     flash(err instanceof Error ? err.message : String(err));
   }
@@ -2584,21 +2559,33 @@ const importPlaceholder = computed(() =>
       : i18n.t('fitting.window.importHint'),
 );
 
-const applyImported = (imported: EsfFit, name?: string) => {
+/** 导入永远不覆盖已有装配：当前标签页非空就开新标签页；开满时返回 false */
+const applyImported = (imported: EsfFit, name?: string): boolean => {
   closeBay();
-  if (!activeTab.value) {
-    newTab();
+  const { fit: next, launched } = normalizeBays(imported);
+  if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse') {
+    return Boolean(
+      newTab({
+        fit: next,
+        name,
+        history: [{ fit: clone(next), label: 'import', at: Date.now() }],
+        activeFighters: launched,
+      }),
+    );
   }
-  fit.value = imported;
-  history.reset(imported, 'import');
+  fit.value = next;
+  history.record(next, 'import');
   if (name) {
     fitName.value = name;
   }
   activeId.value = undefined;
+  conditions.activeDrones.value = {};
+  conditions.activeFighters.value = launched;
   selected.value = [];
   slotFilter.value = undefined;
   persist();
   void recalculate();
+  return true;
 };
 
 const buildXmlFit = async (text: string): Promise<EsfFit> => {
@@ -2647,7 +2634,10 @@ const importFit = async () => {
 
     if (format === 'xml') {
       const imported = await buildXmlFit(text);
-      applyImported(imported, imported.name);
+      if (!applyImported(imported, imported.name)) {
+        importError.value = i18n.t('fitting.window.maxTabs');
+        return;
+      }
       showImport.value = false;
       importText.value = '';
       flash(i18n.t('fitting.window.imported', { format: 'XML' }));
@@ -2665,6 +2655,8 @@ const importFit = async () => {
       payload = normalizeDna(text);
     } else if (format === 'esi') {
       payload = JSON.parse(text) as object;
+    } else if (format === 'eft') {
+      payload = normalizeEft(text);
     }
 
     const parsed = format === 'eft' ? parseEft(text) : undefined;
@@ -2678,7 +2670,10 @@ const importFit = async () => {
       (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
         ? imported.name
         : undefined);
-    applyImported(imported, importedName);
+    if (!applyImported(imported, importedName)) {
+      importError.value = i18n.t('fitting.window.maxTabs');
+      return;
+    }
     showImport.value = false;
     importText.value = '';
     flash(i18n.t('fitting.window.imported', { format: format.toUpperCase() }));
@@ -2706,7 +2701,10 @@ const fetchEsiFittings = async () => {
 const importEsiFitting = async (fitting: EsiFittingSummary) => {
   try {
     const imported = await getEngineClient().importEft('esi', fitting, { ...skillStore.skills });
-    applyImported(imported, fitting.name);
+    if (!applyImported(imported, fitting.name)) {
+      esiError.value = i18n.t('fitting.window.maxTabs');
+      return;
+    }
     showImport.value = false;
   } catch (err) {
     esiError.value = err instanceof Error ? err.message : String(err);
@@ -2722,8 +2720,12 @@ watch(
       shipCapacity.value = 0;
       return;
     }
-    shipDogma.value = await getTypeDogma(typeID);
-    const shipType = await getType(typeID);
+    shipDogma.value = undefined;
+    const [dogma, shipType] = await Promise.all([getTypeDogma(typeID), getType(typeID)]);
+    if (fit.value.ship.type_id !== typeID) {
+      return;
+    }
+    shipDogma.value = dogma;
     shipCapacity.value = shipType?.capacity ?? 0;
     void loadShipModes(typeID, shipType);
   },

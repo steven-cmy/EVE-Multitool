@@ -404,7 +404,8 @@ const sections = computed(() => ([
 }
 
 .dock-qty {
-  width: 64px;
+  flex: none;
+  width: 92px;
 }
 
 .dock-active-label {

@@ -125,12 +125,27 @@
   </div>
 </template>
 
+<script lang="ts">
+import { reactive } from 'vue';
+
+/** 分组的展开状态放在模块级：切到另一艘船时面板重新挂载也保持 */
+const open = reactive<Record<string, boolean>>({
+  capacitor: true,
+  attack: true,
+  defense: true,
+  locking: true,
+  navigation: true,
+  drones: true,
+});
+</script>
+
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/tools/fitting/engine/esf';
 import type { Conditions } from '@/components/Fitting/useConditions';
 import { resistance } from '@/tools/fitting/format';
+import { dominantRepairLayer, type RepairLayer } from '@/tools/fitting/repair';
 import {
   capDeltaPercent,
   capacitorStatus,
@@ -150,15 +165,6 @@ const props = defineProps<{
   conditions: Conditions;
 }>();
 const i18n = useI18n();
-
-const open = reactive<Record<string, boolean>>({
-  capacitor: true,
-  attack: true,
-  defense: true,
-  locking: true,
-  navigation: true,
-  drones: true,
-});
 
 const toggle = (key: string) => {
   open[key] = !open[key];
@@ -183,7 +189,11 @@ const damageOptions = computed(() =>
   })),
 );
 
-const repairLayer = ref<'shield' | 'armor' | 'hull' | 'passiveShield'>('shield');
+/** 没手动选过时跟随装配：显示维修量最大的那一层 */
+const chosenRepairLayer = ref<RepairLayer>();
+const repairLayer = computed(
+  () => chosenRepairLayer.value ?? dominantRepairLayer(props.stats.repairs),
+);
 const repairEhp = ref(false);
 const showCustomDamage = ref(false);
 
@@ -192,7 +202,7 @@ const repairLabel = computed(
 );
 
 const onRepairLayer = (value: string) => {
-  repairLayer.value = value as typeof repairLayer.value;
+  chosenRepairLayer.value = value as RepairLayer;
 };
 
 const onDamagePreset = (value: string) => {
@@ -345,6 +355,7 @@ const groups = computed<Group[]>(() => {
           label: `${i18n.t('fitting.rows.sensor')} · ${stats.sensorType}`,
           value: `${fixedNumber(stats.scanStrength, 2)} points`,
           tone: `sensor-${stats.sensorType}`,
+          wide: true,
         },
         {
           key: 'scanRes',
@@ -504,6 +515,7 @@ const groups = computed<Group[]>(() => {
 
 .stats-cell {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--s3);
   min-width: 0;
@@ -574,6 +586,7 @@ const groups = computed<Group[]>(() => {
   font: inherit;
   cursor: pointer;
   text-align: left;
+  white-space: nowrap;
 }
 
 .stats-repair-value:hover {

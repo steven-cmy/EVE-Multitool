@@ -1,0 +1,110 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { load_eft, post_load, type Fit } from '@eveshipfit/dogma-engine';
+import { computeFit } from '../engine/compute';
+import { initEngineFromBytes } from '../engine/esf';
+import { normalizeEft } from '../importDetect';
+import { droneStacks, fighterStacks, normalizeBays } from '../model';
+
+const root = process.cwd();
+const engineDir = join(root, 'node_modules/@eveshipfit/dogma-engine');
+const sdeDir = join(root, 'node_modules/@eveshipfit/sde/dist');
+
+let skills: Record<number, number> = {};
+
+beforeAll(async () => {
+  await initEngineFromBytes(
+    new Uint8Array(readFileSync(join(engineDir, 'esf_dogma_engine_bg.wasm'))),
+    new Uint8Array(readFileSync(join(sdeDir, 'sde.dat'))),
+  );
+  const ids = JSON.parse(
+    readFileSync(join(root, 'src/tools/fitting/__tests__/fixtures/all-skills.json'), 'utf8'),
+  ) as number[];
+  skills = Object.fromEntries(ids.map((id) => [id, 5]));
+});
+
+const load = (eft: string): Fit => post_load({ ...load_eft(eft), character: { skills } });
+const requestAll = (stacks: { typeID: number; quantity: number }[]) =>
+  stacks.map((stack) => ({ typeID: stack.typeID, count: stack.quantity }));
+
+describe('computeFit 舰载机', () => {
+  const thanatos = () => load('[Thanatos, test]\n\nFighter Support Unit I\n\nTemplar II x27\n');
+
+  it('每个发射管放一个中队，不是一架', () => {
+    const { fit } = normalizeBays(thanatos());
+    const [stack] = fighterStacks(fit);
+    expect(stack!.quantity).toBe(27);
+
+    const one = computeFit(fit, { fighters: [{ typeID: stack!.typeID, count: 1 }] });
+    const squadron = one.limits.squadronSize[stack!.typeID]!;
+    expect(squadron).toBeGreaterThan(1);
+    const full = computeFit(fit, { fighters: [{ typeID: stack!.typeID, count: squadron }] });
+    expect(full.stats.fighterDps).toBeCloseTo(one.stats.fighterDps * squadron, 3);
+
+    // 全部请求放出时按发射管数量裁剪，且引擎不报超限
+    const all = computeFit(fit, { fighters: requestAll([stack!]) });
+    expect(all.stats.fighterDps).toBeCloseTo(
+      one.stats.fighterDps *
+        Math.min(27, squadron * Math.min(all.limits.tubes, all.limits.classTubes.light)),
+      3,
+    );
+    expect(all.violations).toEqual([]);
+  });
+
+  it('导入后的放出数量算出和引擎导入结果相同的 DPS', () => {
+    const imported = thanatos();
+    const { fit, launched } = normalizeBays(imported);
+    expect(Object.values(launched)[0]).toBeGreaterThan(0);
+    const result = computeFit(fit, {
+      fighters: Object.entries(launched).map(([id, count]) => ({ typeID: Number(id), count })),
+    });
+    const [typeID, count] = Object.entries(launched)[0]!;
+    const single = computeFit(fit, { fighters: [{ typeID: Number(typeID), count: 1 }] });
+    expect(result.stats.fighterDps).toBeCloseTo(single.stats.fighterDps * count, 3);
+  });
+});
+
+describe('computeFit 无人机', () => {
+  it('最多放出 5 架，超出的请求被裁掉', () => {
+    const { fit } = normalizeBays(load('[Dominix, test]\n\nWarrior II x10\n'));
+    const result = computeFit(fit, { drones: requestAll(droneStacks(fit)) });
+    expect(result.stats.drones.active).toBe(5);
+    expect(result.limits.maxDrones).toBe(5);
+    expect(result.violations).toEqual([]);
+  });
+
+  it('按当前舰船的带宽裁剪：先算小船再算大船不受上一艘影响', () => {
+    const rifter = normalizeBays(load('[Rifter, test]\n\nWarrior II x5\n')).fit;
+    const dominix = normalizeBays(load('[Dominix, test]\n\nWarrior II x5\n')).fit;
+    const request = requestAll(droneStacks(dominix));
+
+    const small = computeFit(rifter, { drones: request });
+    expect(small.stats.drones.active).toBe(0);
+    const big = computeFit(dominix, { drones: request });
+    expect(big.stats.drones.active).toBe(5);
+    expect(big.stats.droneDps).toBeGreaterThan(0);
+  });
+});
+
+describe('EFT 导入', () => {
+  it('大写 /OFFLINE（本站导出的写法）能导入', () => {
+    const fit = load(normalizeEft('[Rifter, test]\n\nDamage Control II /OFFLINE\n'));
+    expect(fit.items[0]!.state).toBe('offline');
+  });
+});
+
+describe('computeFit 校验详情', () => {
+  it('前面有离线装备时仍指向出问题的装备', () => {
+    const fit = load(
+      '[Rifter, test]\n\nDamage Control II /offline\n\n\n\n\n\nLarge Trimark Armor Pump I\n',
+    );
+    const result = computeFit(fit);
+    const items = result.violations.filter((violation) => violation.target.type === 'item');
+    expect(items.length).toBeGreaterThan(0);
+    const rig = fit.items.find((item) => item.slot.type === 'rig')!.type_id;
+    for (const violation of items) {
+      expect(violation.typeID).toBe(rig);
+    }
+  });
+});
