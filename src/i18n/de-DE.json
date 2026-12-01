@@ -11,7 +11,8 @@
     "menu": "Menü",
     "market": "Handel",
     "production": "Produktion",
-    "combat": "Kampf"
+    "combat": "Kampf",
+    "reference": "Datenbank & Zeit"
   },
   "market": {
     "kicker": "Markt",
@@ -220,9 +221,8 @@
   "home": {
     "title": "Start",
     "kicker": "NEW-EDEN-DIENSTTERMINAL",
-    "headline": "Ein Terminal für Gegenstände, Zeit und Industrie.",
-    "subtitle": "Gegenstandsdatenbank, EVE-Zeitwerkzeuge, Gaspreise und Rampancy-Beuteberechnung – aus dem offiziellen statischen Datenexport und lokal zwischengespeichert.",
-    "open": "Öffnen",
+    "headline": "Werkzeuge für New Eden",
+    "recent": "Zuletzt benutzt",
     "stats": {
       "tools": "Werkzeuge",
       "locales": "Sprachen",

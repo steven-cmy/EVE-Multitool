@@ -11,7 +11,8 @@
     "menu": "メニュー",
     "market": "取引",
     "production": "生産",
-    "combat": "戦闘"
+    "combat": "戦闘",
+    "reference": "データベースと時刻"
   },
   "market": {
     "kicker": "マーケット",
@@ -220,9 +221,8 @@
   "home": {
     "title": "ホーム",
     "kicker": "NEW EDEN ユーティリティ端末",
-    "headline": "アイテム、時間、産業をひとつの端末で。",
-    "subtitle": "アイテムデータベース、EVE時間ツール、ガス価格、Rampancyの戦利品計算。公式の静的データエクスポートを利用し、ローカルにキャッシュします。",
-    "open": "開く",
+    "headline": "ニューエデンのツール集",
+    "recent": "最近使ったツール",
     "stats": {
       "tools": "ツール",
       "locales": "言語",

@@ -11,7 +11,8 @@
     "menu": "Menu",
     "market": "Commerce",
     "production": "Production",
-    "combat": "Combat"
+    "combat": "Combat",
+    "reference": "Base de données et heure"
   },
   "market": {
     "kicker": "Marché",
@@ -220,9 +221,8 @@
   "home": {
     "title": "Accueil",
     "kicker": "TERMINAL UTILITAIRE DE NEW EDEN",
-    "headline": "Un seul terminal pour les objets, le temps et l'industrie.",
-    "subtitle": "Base d'objets, outils horaires EVE, prix des gaz et calcul du butin Rampancy, tirés de l'export officiel des données statiques et mis en cache localement.",
-    "open": "Ouvrir",
+    "headline": "Des outils pour New Eden",
+    "recent": "Utilisés récemment",
     "stats": {
       "tools": "Outils",
       "locales": "Langues",

@@ -11,7 +11,8 @@
     "menu": "菜单",
     "market": "市场与估价",
     "production": "工业与资源",
-    "combat": "装配与战斗"
+    "combat": "装配与战斗",
+    "reference": "资料与时间"
   },
   "market": {
     "kicker": "市场",
@@ -220,9 +221,8 @@
   "home": {
     "title": "首页",
     "kicker": "新伊甸工具终端",
-    "headline": "一个终端，装下物品、时间与工业。",
-    "subtitle": "物品数据库、EVE 时间工具、采气收益与猖獗无人机收益计算——数据取自官方静态数据导出，并在本地缓存。",
-    "open": "打开",
+    "headline": "新伊甸工具箱",
+    "recent": "最近使用",
     "stats": {
       "tools": "工具",
       "locales": "语言",

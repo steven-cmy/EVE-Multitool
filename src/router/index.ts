@@ -9,6 +9,7 @@ import reprocess from '@/router/reprocess';
 import appraisal from '@/router/appraisal';
 import industry from '@/router/industry';
 import fitting from '@/router/fitting';
+import { recordRecent } from '@/tools/recent';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -41,6 +42,10 @@ const router = createRouter({
       component: () => import('../views/NotFoundView.vue'),
     },
   ],
+});
+
+router.afterEach((to, _from, failure) => {
+  if (!failure) recordRecent(to.name);
 });
 
 export default router;
