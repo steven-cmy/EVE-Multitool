@@ -260,7 +260,7 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <TypeSkills :dogma="dogma" />
     </n-tab-pane>
 
-    <n-tab-pane name="raw" tab="RAW">
+    <n-tab-pane name="raw" :tab="i18n.t('types.attributes.raw')">
       <pre class="raw-block">{{ JSON.stringify(type, null, 2) }}</pre>
       <hr />
       <pre class="raw-block">{{ JSON.stringify(dogma, null, 2) }}</pre>

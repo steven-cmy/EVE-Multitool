@@ -44,7 +44,7 @@ const loginUrl = computed(() => ({
 
 <template>
   <RouterLink :to="loginUrl" style="display: flex"
-    ><img :src="ssoButtonUrl" alt="EVE Online SSO Log-in"
+    ><img :src="ssoButtonUrl" :alt="$t('app.ssoLogin')"
   /></RouterLink>
 </template>
 

@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
 import type { RackKind } from './model';
 
@@ -20,7 +21,7 @@ export interface XmlFitting {
 export function parseFittingXml(xml: string): XmlFitting[] {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.querySelector('parsererror')) {
-    throw new Error('Invalid fitting XML');
+    throw new Error(i18n.global.t('fitting.errors.xmlInvalid'));
   }
   return [...doc.querySelectorAll('fitting')].map((fitting) => ({
     name: fitting.getAttribute('name') ?? '',

@@ -3,7 +3,8 @@
   "app": {
     "brandSub": "ツールキット // NEW EDEN",
     "dataSource": "データ: EVE SDE + ESI",
-    "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。"
+    "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。",
+    "ssoLogin": "EVE Onlineでログイン"
   },
   "market": {
     "kicker": "マーケット",
@@ -73,7 +74,6 @@
   },
   "home": {
     "title": "ホーム",
-    "items": "アイテムブラウザ",
     "kicker": "NEW EDEN ユーティリティ端末",
     "headline": "アイテム、時間、産業をひとつの端末で。",
     "subtitle": "アイテムデータベース、EVE時間ツール、ガス価格、Rampancyの戦利品計算。公式の静的データエクスポートを利用し、ローカルにキャッシュします。",
@@ -110,7 +110,7 @@
       },
       "fitting": {
         "title": "装備構成",
-        "desc": "EFTの装備構成を貼り付けて、スロット、ドローン、インプラントを確認します（閲覧のみ）。"
+        "desc": "艦船の装備を組み、性能と価格をその場で確認。EFT・DNA・ESIの入出力に対応。"
       },
       "rdf": {
         "title": "RDF",
@@ -124,7 +124,7 @@
     "headline": "カプセラのための、オフラインにも強い小さな道具箱。",
     "intro": "EVE Multitoolは、私が何度も行き来していた調べものをまとめたものです。アイテムの正体、New Edenの現在時刻、ガス雲の価値、Rampancyサイトの収入。静的サイトなので公開データにアカウントは不要で、キャッシュはすべてブラウザ内に残ります。",
     "dataTitle": "データソース",
-    "dataBody": "アイテム、グループ、カテゴリー、dogmaのデータは公式のEVE静的データエクスポート（SDE）からHTTPで取得します。マーケット統計と価格はESIとコミュニティのエンドポイントから取得します。SDEのグループ索引はビルド時に再生成されるため、件数は常に最新版に追従します。",
+    "dataBody": "アイテム、グループ、カテゴリー、dogmaのデータは公式のEVE静的データエクスポート（SDE）からHTTPで取得します。マーケット統計と価格はESIから取得します。SDEのグループ索引はビルド時に再生成されるため、件数は常に最新版に追従します。",
     "buildTitle": "構成",
     "buildBody": "Vue 3 + Vite + Naive UI。Dexie / IndexedDBでキャッシュし、SDEレコードはブラウザのHTTPキャッシュを利用します。",
     "sourceTitle": "ソースコード",
@@ -151,12 +151,10 @@
       "description": "このアイテムはEVE静的データエクスポートに存在しません。"
     },
     "attributes": {
-      "description": "説明",
       "overview": "説明とボーナス",
       "attributes": "属性",
       "other": "その他",
       "skills": "必要スキル",
-      "bonuses": "ボーナス",
       "roleBonuses": "ロールボーナス",
       "miscBonuses": "その他のボーナス",
       "yes": "はい",
@@ -167,8 +165,18 @@
         "medium": "中型",
         "large": "大型",
         "extraLarge": "超大型"
-      }
-    }
+      },
+      "raw": "生データ"
+    },
+    "chip": {
+      "type": "タイプ {id}",
+      "group": "グループ {id}",
+      "market": "マーケット {id}"
+    },
+    "groupId": "グループ {id}",
+    "categoryId": "カテゴリー {id}",
+    "iconAlt": "アイテム{id}のアイコン",
+    "renderAlt": "アイテム{id}のレンダー画像"
   },
   "appraisal": {
     "title": "査定",
@@ -201,7 +209,6 @@
   "industry": {
     "title": "産業",
     "kicker": "産業",
-    "subtitle": "製造ジョブ1件の素材、時間、ジョブ費用と利益。",
     "tabs": {
       "blueprints": "設計図",
       "facilities": "施設",
@@ -229,10 +236,7 @@
     "sellBest": "最安売値",
     "buyBest": "最高買値",
     "noBlueprint": "このアイテムには製造設計図がありません。",
-    "output": "生産物",
-    "jobTime": "ジョブ時間",
     "jobCost": "ジョブ費用",
-    "baseTime": "基本",
     "tree": {
       "title": "製造ツリー",
       "depth": "深さ",
@@ -305,21 +309,11 @@
   },
   "fitting": {
     "title": "装備構成",
-    "kicker": "装備",
-    "subtitle": "EFTの装備構成を貼り付けると、艦船、スロット、ドローン、インプラントを表示します。ボーナスは未計算です。",
-    "placeholderShort": "EFTインポート",
-    "assembly": "組み立て",
-    "options": "スキルと条件",
     "game": {
       "depletes": "枯渇まで"
     },
-    "placeholder": "[Rifter, My fit]\n\n200mm AutoCannon II, EMP S\n...",
-    "parse": "解析",
     "loading": "解析中…",
-    "parseFailed": "装備構成を解析できませんでした",
     "retry": "再試行",
-    "baseOnly": "艦船の基本属性です。スキルとモジュールは未適用です",
-    "calculated": "全スキルV、選択した条件で計算しています",
     "engine": {
       "engine": "計算エンジンをダウンロード中",
       "data": "装備データをダウンロード中",
@@ -327,22 +321,15 @@
       "failed": "計算エンジンを読み込めませんでした"
     },
     "rows": {
-      "cpu": "CPU使用量",
-      "power": "パワーグリッド使用量",
-      "calibration": "キャリブレーション使用量",
-      "ehp": "EHP",
       "align": "アライン時間",
       "signature": "シグネチャ半径",
-      "lockRange": "ロック距離",
       "scanRes": "スキャン分解能",
       "sensor": "センサー強度",
       "maxTargets": "最大ロック数",
       "weaponDps": "武器DPS",
       "droneDps": "ドローンDPS",
       "fighterDps": "戦闘機DPS",
-      "capacitor": "キャパシタ",
       "capStable": "{percent}%で安定",
-      "capDepletes": "{seconds}秒で枯渇",
       "reloadHint": "括弧内はリロード時間込みの値"
     },
     "skills": {
@@ -355,19 +342,9 @@
       "imported": "{count}個のスキルをインポートしました"
     },
     "editor": {
-      "title": "装備エディタ",
-      "viewer": "ビューアを開く",
       "name": "装備構成名",
       "save": "保存",
-      "saved": "保存済み",
       "delete": "削除",
-      "ship": "艦船",
-      "pickShip": "艦船を選択…",
-      "pickModule": "モジュールを選択…",
-      "addDrone": "ドローンを追加",
-      "pickImplant": "インプラントを選択…",
-      "pickBooster": "ブースターを選択…",
-      "addCargo": "カーゴに追加",
       "violations": "装備の違反",
       "export": "エクスポート",
       "exported": "EFTをコピーしました",
@@ -403,11 +380,42 @@
         "charge_group": "弾薬グループが違います",
         "charge_size": "弾薬サイズが違います",
         "slot_taken": "スロットは使用中です",
-        "not_a_module": "モジュールではありません"
+        "not_a_module": "モジュールではありません",
+        "not_a_drone": "ドローンではありません",
+        "not_a_fighter": "艦載機ではありません",
+        "not_an_implant": "インプラントまたはブースターではありません",
+        "wrong_slot_index": "スロット番号が違います",
+        "subsystem_taken": "同種のサブシステムが装備済みです",
+        "capital_item": "主力艦専用です",
+        "structure_item": "ストラクチャ用で艦船には装備できません",
+        "ship_item": "艦船用でストラクチャには装備できません",
+        "max_group": "同グループの装備が多すぎます",
+        "max_type": "この装備が多すぎます",
+        "not_a_hull": "艦船の船体ではありません",
+        "not_a_mode": "艦船モードではありません",
+        "not_a_skill": "スキルではありません"
+      },
+      "detail": "詳細",
+      "exportFormat": {
+        "esfLink": "ESFリンク"
+      },
+      "resources": {
+        "cpu": "CPU",
+        "powergrid": "パワーグリッド",
+        "calibration": "キャリブレーション",
+        "drone_bay": "ドローンベイ",
+        "drone_bandwidth": "ドローン帯域幅",
+        "launched_drones": "展開中のドローン",
+        "fighter_bay": "艦載機ベイ",
+        "fighter_tubes": "艦載機発射管",
+        "light_fighter_tubes": "軽艦載機発射管",
+        "support_fighter_tubes": "支援艦載機発射管",
+        "heavy_fighter_tubes": "重艦載機発射管",
+        "cargo_bay": "カーゴホールド",
+        "charge_capacity": "弾薬容量"
       }
     },
     "conditions": {
-      "title": "条件",
       "damage": "ダメージ分布",
       "uniform": "均等",
       "em": "EM",
@@ -417,7 +425,6 @@
       "custom": "カスタム",
       "reactive": "リアクティブアーマーの適応",
       "reactiveHint": "Reactive Armor Hardenerを装備している場合のみ耐性が変化します。",
-      "drones": "展開中のドローン",
       "noSideEffects": "副作用なし"
     },
     "panel": {
@@ -440,16 +447,10 @@
       "active": "展開中のドローン",
       "repair": "修復",
       "depletes": "枯渇まで",
-      "manageDrones": "ドローン管理",
       "activeSuffix": "展開中",
       "noRepair": "修復なし"
     },
-    "emptySlot": "このグループにアイテムはありません",
-    "mutated": "変異",
     "drones": "ドローン",
-    "implants": "インプラント",
-    "boosters": "ブースター",
-    "cargo": "カーゴ",
     "slots": {
       "high": "ハイスロット",
       "mid": "ミドルスロット",
@@ -462,12 +463,7 @@
       "shield": "シールドHP",
       "armor": "アーマーHP",
       "hull": "ストラクチャHP",
-      "passiveShield": "パッシブシールド",
-      "speed": "最大速度",
-      "cpu": "CPU出力",
-      "power": "パワーグリッド出力",
-      "calibration": "キャリブレーション",
-      "slots": "スロット ハイ/ミド/ロー/リグ"
+      "calibration": "キャリブレーション"
     },
     "window": {
       "browse": "ブラウズ",
@@ -506,10 +502,6 @@
       "chooseCharge": "弾薬を選択…",
       "unfit": "取り外す",
       "saved": "保存しました",
-      "noDrones": "ベイにドローンがありません。モジュールタブから追加してください。",
-      "droneHint": "各スタックの展開数を選んでください。帯域幅はエンジンが確認します。",
-      "cargoBay": "カーゴベイ",
-      "droneBay": "ドローンベイ",
       "undo": "元に戻す（Ctrl+Z）",
       "redo": "やり直す（Ctrl+Shift+Z）",
       "history": "シミュレーション履歴",
@@ -518,10 +510,8 @@
       "importHint": "EFT、DNA、ESI JSON、eveship.fitの共有リンクを貼り付けてください。形式は自動判別されます。",
       "importBadLink": "テキスト内にESFリンクが見つかりません。",
       "imported": "{format}の装備構成をインポートしました",
-      "notHeatable": "このモジュールはオーバーロードできません",
       "variants": "バリエーション",
       "similar": "類似品",
-      "dockTitle": "カーゴと各ベイ",
       "listView": "リスト",
       "ringView": "リング",
       "repairShield": "シールド",
@@ -547,10 +537,11 @@
         "addFighter": "戦闘機を追加…",
         "addCargo": "カーゴに追加…",
         "addDrone": "ドローンを追加…",
-        "fullImplants": "インプラントスロットはすべて使用中です",
-        "fullBoosters": "ブースタースロットはすべて使用中です"
+        "fullImplants": "インプラントスロットはすべて使用中です"
       },
-      "cloakActive": "遮蔽装置が起動中です。先に停止してください"
+      "cloakActive": "遮蔽装置が起動中です。先に停止してください",
+      "importDnaHint": "DNAまたはfitting:…リンクを貼り付け",
+      "snapshotDefault": "スナップショット {time}"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
@@ -575,6 +566,64 @@
       "ladar": "ラダー",
       "magnetometric": "磁気",
       "gravimetric": "重力"
+    },
+    "errors": {
+      "eftHeader": "EFTの見出しがありません：[艦船, 装備名] が必要です",
+      "xmlInvalid": "装備XMLが不正です",
+      "xmlEmpty": "XMLに装備構成がありません",
+      "unknownShip": "不明な艦船：{name}"
+    },
+    "historyLabels": {
+      "initial": "初期状態",
+      "restore": "復元",
+      "empty": "空",
+      "edit": "編集",
+      "bayEdit": "ベイの変更",
+      "cargo": "カーゴ",
+      "cargoQuantity": "カーゴ数量",
+      "drone": "ドローン",
+      "droneQuantity": "ドローン数",
+      "addDrone": "ドローン追加",
+      "implant": "インプラント",
+      "implantToCargo": "インプラントをカーゴへ",
+      "booster": "ブースター",
+      "boosterToCargo": "ブースターをカーゴへ",
+      "fighter": "艦載機",
+      "fighterQuantity": "艦載機数",
+      "import": "インポート",
+      "fitModule": "装備を装着",
+      "placeModule": "装備を配置",
+      "dropModule": "装備をドラッグ",
+      "swapModule": "装備を入れ替え",
+      "unfitModule": "装備を取り外し",
+      "loadCharge": "弾薬を装填",
+      "variant": "バリアント変更"
+    },
+    "tooltip": {
+      "cpu": "CPU",
+      "power": "パワーグリッド",
+      "calibration": "キャリブレーション",
+      "chargeSize": "弾薬サイズ",
+      "techLevel": "テックレベル",
+      "metaLevel": "メタレベル",
+      "damageMultiplier": "ダメージ倍率",
+      "rateOfFire": "発射速度",
+      "optimalRange": "最適射程",
+      "falloff": "精度低下範囲",
+      "tracking": "追跡速度",
+      "neutralizer": "中和量",
+      "capUse": "キャパシタ消費",
+      "cycleTime": "サイクル時間",
+      "shieldBoost": "シールドブースト量",
+      "shieldBoostRate": "毎秒シールドブースト",
+      "armorRepair": "アーマー修理量",
+      "armorRepairRate": "毎秒アーマー修理",
+      "speedFactor": "速度係数",
+      "massAddition": "質量増加",
+      "damage": "{type}ダメージ",
+      "chargeDps": "DPS（弾薬込み）",
+      "volume": "体積",
+      "mass": "質量"
     }
   },
   "epoch": {
@@ -599,10 +648,8 @@
   "harvest": {
     "title": "ガス採掘",
     "kicker": "ガス雲",
-    "subtitle": "The Forgeの最新ガス価格とm³あたりのISK。体積の異なるガス雲を比較できます。",
+    "subtitle": "選択中のマーケットの最新ガス価格とm³あたりのISK。体積の異なるガス雲を比較できます。",
     "priceAt": "価格: {location} / {basis}",
-    "showUnpublished": "非公開を表示",
-    "hideUnpublished": "非公開を隠す",
     "gas": {
       "gasType": "ガスの種類",
       "filter": "絞り込み",
@@ -652,5 +699,9 @@
       "title": "脅威レベル",
       "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "ESIのレート制限中です。{seconds}秒後に再試行してください。",
+    "esiErrorLimit": "ESIのエラー上限を超えました（残り{remaining}回）。{seconds}秒後に再試行してください。"
   }
 }

@@ -3,7 +3,8 @@
   "app": {
     "brandSub": "TOOLKIT // NEW EDEN",
     "dataSource": "Data: EVE SDE + ESI",
-    "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf."
+    "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
+    "ssoLogin": "Log in with EVE Online"
   },
   "market": {
     "kicker": "Market",
@@ -73,7 +74,6 @@
   },
   "home": {
     "title": "Home",
-    "items": "Item browser",
     "kicker": "NEW EDEN UTILITY TERMINAL",
     "headline": "One terminal for items, time and industry.",
     "subtitle": "Item database, EVE time tools, gas harvesting prices and Rampancy loot maths — served from the official static data export and cached locally.",
@@ -110,7 +110,7 @@
       },
       "fitting": {
         "title": "Fitting",
-        "desc": "Paste an EFT fit and inspect slots, drones and implants (read-only)."
+        "desc": "Build ship fittings with live stats and price, and import or export EFT, DNA and ESI."
       },
       "rdf": {
         "title": "RDF",
@@ -124,7 +124,7 @@
     "headline": "A small, offline-friendly toolbox for capsuleers.",
     "intro": "EVE Multitool collects the lookups I kept tabbing between: what an item actually is, what time it is in New Eden, what a gas cloud is worth, and what a Rampancy site pays out. It is a static site — no account required for public data, and everything it caches stays in your browser.",
     "dataTitle": "Data sources",
-    "dataBody": "Item, group, category and dogma data come from the official EVE static data export (SDE) over HTTP. Market statistics and prices come from ESI and from community endpoints. The SDE group index is regenerated at build time, so item counts always track the current release.",
+    "dataBody": "Item, group, category and dogma data come from the official EVE static data export (SDE) over HTTP. Market statistics and prices come from ESI. The SDE group index is regenerated at build time, so item counts always track the current release.",
     "buildTitle": "Build",
     "buildBody": "Vue 3 + Vite + Naive UI. Cached with Dexie / IndexedDB; SDE records rely on the browser HTTP cache.",
     "sourceTitle": "Source",
@@ -151,12 +151,10 @@
       "description": "This item does not exist in the EVE static data export."
     },
     "attributes": {
-      "description": "Description",
       "overview": "Description & bonuses",
       "attributes": "Attributes",
       "other": "Other",
       "skills": "Required skills",
-      "bonuses": "Bonuses",
       "roleBonuses": "Role bonuses",
       "miscBonuses": "Other bonuses",
       "yes": "Yes",
@@ -167,14 +165,24 @@
         "medium": "Medium",
         "large": "Large",
         "extraLarge": "Extra Large"
-      }
-    }
+      },
+      "raw": "Raw data"
+    },
+    "chip": {
+      "type": "TYPE {id}",
+      "group": "GROUP {id}",
+      "market": "MARKET {id}"
+    },
+    "groupId": "Group {id}",
+    "categoryId": "Category {id}",
+    "iconAlt": "Icon of item {id}",
+    "renderAlt": "Render of item {id}"
   },
   "appraisal": {
     "title": "Appraisal",
     "kicker": "MARKET",
     "subtitle": "Paste items to value them against the selected market.",
-    "placeholder": "Paste a list, e.g. 10 x Tritanium or 三钛合金 500",
+    "placeholder": "Paste a list, e.g. 10 x Tritanium or Pyerite 500",
     "estimate": "Estimate",
     "modeExact": "Exact",
     "modeQuick": "Quick",
@@ -201,7 +209,6 @@
   "industry": {
     "title": "Industry",
     "kicker": "INDUSTRY",
-    "subtitle": "Materials, time, job cost and profit for a single manufacturing job.",
     "tabs": {
       "blueprints": "Blueprints",
       "facilities": "Facilities",
@@ -229,10 +236,7 @@
     "sellBest": "Sell best",
     "buyBest": "Buy best",
     "noBlueprint": "This item has no manufacturing blueprint.",
-    "output": "Output",
-    "jobTime": "Job time",
     "jobCost": "Job cost",
-    "baseTime": "Base",
     "tree": {
       "title": "Manufacturing tree",
       "depth": "Depth",
@@ -305,21 +309,11 @@
   },
   "fitting": {
     "title": "Fitting",
-    "kicker": "FITTING",
-    "subtitle": "Paste an EFT fit to see the ship, slots, drones and implants. Bonuses are not calculated yet.",
-    "placeholderShort": "EFT import",
-    "assembly": "Assembly",
-    "options": "Skills & conditions",
     "game": {
       "depletes": "Depletes in"
     },
-    "placeholder": "[Rifter, My fit]\\n\\n200mm AutoCannon II, EMP S\\n...",
-    "parse": "Parse",
     "loading": "Parsing…",
-    "parseFailed": "Could not parse the fit",
     "retry": "Retry",
-    "baseOnly": "Base ship attributes — skills and modules are not applied yet",
-    "calculated": "Calculated with all skills at V, per the selected conditions",
     "engine": {
       "engine": "Downloading calculation engine",
       "data": "Downloading fitting data",
@@ -327,22 +321,15 @@
       "failed": "Could not load the calculation engine"
     },
     "rows": {
-      "cpu": "CPU used",
-      "power": "Powergrid used",
-      "calibration": "Calibration used",
-      "ehp": "EHP",
       "align": "Align time",
       "signature": "Signature radius",
-      "lockRange": "Lock range",
       "scanRes": "Scan resolution",
       "sensor": "Sensor strength",
       "maxTargets": "Max locked targets",
       "weaponDps": "Weapon DPS",
       "droneDps": "Drone DPS",
       "fighterDps": "Fighter DPS",
-      "capacitor": "Capacitor",
       "capStable": "Stable at {percent}%",
-      "capDepletes": "Depletes in {seconds} s",
       "reloadHint": "Value in brackets includes reload time"
     },
     "skills": {
@@ -355,19 +342,9 @@
       "imported": "Imported {count} skills"
     },
     "editor": {
-      "title": "Fit editor",
-      "viewer": "Open viewer",
       "name": "Fit name",
       "save": "Save",
-      "saved": "Saved fits",
       "delete": "Delete",
-      "ship": "Ship",
-      "pickShip": "Pick a ship…",
-      "pickModule": "Pick a module…",
-      "addDrone": "Add drone",
-      "pickImplant": "Pick an implant…",
-      "pickBooster": "Pick a booster…",
-      "addCargo": "Add cargo",
       "violations": "Fitting violations",
       "export": "Export",
       "exported": "EFT copied",
@@ -403,11 +380,42 @@
         "charge_group": "Wrong charge group",
         "charge_size": "Wrong charge size",
         "slot_taken": "Slot already taken",
-        "not_a_module": "Not a module"
+        "not_a_module": "Not a module",
+        "not_a_drone": "Not a drone",
+        "not_a_fighter": "Not a fighter",
+        "not_an_implant": "Not an implant or booster",
+        "wrong_slot_index": "Wrong slot number",
+        "subsystem_taken": "Subsystem type already fitted",
+        "capital_item": "Capital ships only",
+        "structure_item": "Structure module, cannot be fitted to a ship",
+        "ship_item": "Ship module, cannot be fitted to a structure",
+        "max_group": "Too many modules of this group",
+        "max_type": "Too many of this module",
+        "not_a_hull": "Not a ship hull",
+        "not_a_mode": "Not a ship mode",
+        "not_a_skill": "Not a skill"
+      },
+      "detail": "Details",
+      "exportFormat": {
+        "esfLink": "ESF link"
+      },
+      "resources": {
+        "cpu": "CPU",
+        "powergrid": "Powergrid",
+        "calibration": "Calibration",
+        "drone_bay": "Drone bay",
+        "drone_bandwidth": "Drone bandwidth",
+        "launched_drones": "Active drones",
+        "fighter_bay": "Fighter bay",
+        "fighter_tubes": "Fighter tubes",
+        "light_fighter_tubes": "Light fighter tubes",
+        "support_fighter_tubes": "Support fighter tubes",
+        "heavy_fighter_tubes": "Heavy fighter tubes",
+        "cargo_bay": "Cargo hold",
+        "charge_capacity": "Charge capacity"
       }
     },
     "conditions": {
-      "title": "Conditions",
       "damage": "Damage profile",
       "uniform": "Uniform",
       "em": "EM",
@@ -417,7 +425,6 @@
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
       "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
-      "drones": "Active drones",
       "noSideEffects": "No side effects"
     },
     "panel": {
@@ -440,16 +447,10 @@
       "active": "Active drones",
       "repair": "Repair",
       "depletes": "Depletes in",
-      "manageDrones": "Manage Drones",
       "activeSuffix": "Active",
       "noRepair": "No repair"
     },
-    "emptySlot": "No items in this group",
-    "mutated": "mutated",
     "drones": "Drones",
-    "implants": "Implants",
-    "boosters": "Boosters",
-    "cargo": "Cargo",
     "slots": {
       "high": "High slots",
       "mid": "Mid slots",
@@ -462,12 +463,7 @@
       "shield": "Shield HP",
       "armor": "Armor HP",
       "hull": "Structure HP",
-      "passiveShield": "Passive Shield",
-      "speed": "Max velocity",
-      "cpu": "CPU output",
-      "power": "Powergrid output",
-      "calibration": "Calibration",
-      "slots": "Slots H/M/L/R"
+      "calibration": "Calibration"
     },
     "window": {
       "browse": "Browse",
@@ -506,10 +502,6 @@
       "chooseCharge": "Choose charge…",
       "unfit": "Unfit",
       "saved": "Saved",
-      "noDrones": "No drones in the bay. Add some from the Modules tab.",
-      "droneHint": "Choose how many of each stack are launched; bandwidth is checked by the engine.",
-      "cargoBay": "Cargo bay",
-      "droneBay": "Drone bay",
       "undo": "Undo (Ctrl+Z)",
       "redo": "Redo (Ctrl+Shift+Z)",
       "history": "Simulation History",
@@ -518,10 +510,8 @@
       "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
       "imported": "Imported {format} fit",
-      "notHeatable": "This module cannot be overheated",
       "variants": "Variants",
       "similar": "Similar",
-      "dockTitle": "Cargo & Bays",
       "listView": "List",
       "ringView": "Ring",
       "repairShield": "Shield",
@@ -547,10 +537,11 @@
         "addFighter": "Add fighter…",
         "addCargo": "Add to cargo…",
         "addDrone": "Add drone…",
-        "fullImplants": "All implant slots are taken",
-        "fullBoosters": "All booster slots are taken"
+        "fullImplants": "All implant slots are taken"
       },
-      "cloakActive": "A cloaking device is active — deactivate it first"
+      "cloakActive": "A cloaking device is active — deactivate it first",
+      "importDnaHint": "Paste DNA or a fitting:… link",
+      "snapshotDefault": "Snapshot {time}"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -575,6 +566,64 @@
       "ladar": "Ladar",
       "magnetometric": "Magnetometric",
       "gravimetric": "Gravimetric"
+    },
+    "errors": {
+      "eftHeader": "EFT header missing: expected [Ship, Fit name]",
+      "xmlInvalid": "Invalid fitting XML",
+      "xmlEmpty": "No fitting in XML",
+      "unknownShip": "Unknown ship: {name}"
+    },
+    "historyLabels": {
+      "initial": "Initial",
+      "restore": "Restored",
+      "empty": "Empty",
+      "edit": "Edit",
+      "bayEdit": "Bay changes",
+      "cargo": "Cargo",
+      "cargoQuantity": "Cargo quantity",
+      "drone": "Drones",
+      "droneQuantity": "Drone quantity",
+      "addDrone": "Add drone",
+      "implant": "Implant",
+      "implantToCargo": "Implant moved to cargo",
+      "booster": "Booster",
+      "boosterToCargo": "Booster moved to cargo",
+      "fighter": "Fighters",
+      "fighterQuantity": "Fighter quantity",
+      "import": "Import",
+      "fitModule": "Fit module",
+      "placeModule": "Place module",
+      "dropModule": "Drag in module",
+      "swapModule": "Swap modules",
+      "unfitModule": "Unfit module",
+      "loadCharge": "Load charge",
+      "variant": "Change variant"
+    },
+    "tooltip": {
+      "cpu": "CPU",
+      "power": "Powergrid",
+      "calibration": "Calibration",
+      "chargeSize": "Charge size",
+      "techLevel": "Tech level",
+      "metaLevel": "Meta level",
+      "damageMultiplier": "Damage multiplier",
+      "rateOfFire": "Rate of fire",
+      "optimalRange": "Optimal range",
+      "falloff": "Falloff",
+      "tracking": "Tracking",
+      "neutralizer": "Neutralizer amount",
+      "capUse": "Capacitor use",
+      "cycleTime": "Cycle time",
+      "shieldBoost": "Shield boost",
+      "shieldBoostRate": "Shield boost per second",
+      "armorRepair": "Armor repair",
+      "armorRepairRate": "Armor repair per second",
+      "speedFactor": "Speed factor",
+      "massAddition": "Mass addition",
+      "damage": "{type} damage",
+      "chargeDps": "DPS with charge",
+      "volume": "Volume",
+      "mass": "Mass"
     }
   },
   "epoch": {
@@ -599,10 +648,8 @@
   "harvest": {
     "title": "Harvest",
     "kicker": "GAS CLOUDS",
-    "subtitle": "Live gas cloud prices from the Forge, with ISK per m³ so you can compare clouds of different volume.",
+    "subtitle": "Live gas cloud prices from the selected market, with ISK per m³ so you can compare clouds of different volume.",
     "priceAt": "Price: {location} / {basis}",
-    "showUnpublished": "Show Unpublished",
-    "hideUnpublished": "Hide Unpublished",
     "gas": {
       "gasType": "Gas Type",
       "filter": "Filter",
@@ -645,12 +692,16 @@
     "isk_per_tick": "ISK/Tick(20mins)",
     "disclaimer": "Note: These data are calculated by average data that are collected from players. While we try to make it as accurate as possible, the actual data may vary due to different factors. Please use it as a reference only.",
     "threat_tier": {
-      "title": "Threat Tier",
-      "NaN": "-",
       "0": "Minimal",
       "1": "Moderate",
       "2": "Severe",
-      "3": "Critical"
+      "3": "Critical",
+      "title": "Threat Tier",
+      "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "ESI rate limited. Retry in {seconds} seconds.",
+    "esiErrorLimit": "ESI error limit exceeded ({remaining} errors remaining). Retry in {seconds} seconds."
   }
 }

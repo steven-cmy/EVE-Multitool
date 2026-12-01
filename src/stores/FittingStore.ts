@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import i18n from '@/i18n';
 import { defineStore } from 'pinia';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 
@@ -60,7 +61,7 @@ export const useFittingStore = defineStore('FittingStore', () => {
     const existing = saved.value.find((entry) => entry.id === targetId);
     const record: SavedFit = {
       id: existing?.id ?? `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      name: name.trim() || 'Untitled fit',
+      name: name.trim() || i18n.global.t('fitting.window.newFit'),
       updatedAt: now,
       fit,
     };

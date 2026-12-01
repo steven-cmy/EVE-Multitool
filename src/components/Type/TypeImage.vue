@@ -26,6 +26,6 @@ const icon = computed(() => {
     :src="icon"
     :fallback-src="FALLBACK"
     preview-disabled
-    :alt="alt ?? `Image for type ${typeid}`"
+    :alt="alt ?? $t('types.iconAlt', { id: typeid })"
   />
 </template>

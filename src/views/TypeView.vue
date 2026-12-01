@@ -74,9 +74,9 @@ watch(() => props.typeid, load, { immediate: true });
             <template v-else-if="type">
               <h1>{{ name }}</h1>
               <div class="type-meta">
-                <span class="chip">TYPE {{ type.typeID }}</span>
-                <span v-if="type.groupID" class="chip">GROUP {{ type.groupID }}</span>
-                <span v-if="type.marketGroupID" class="chip">MARKET {{ type.marketGroupID }}</span>
+                <span class="chip">{{ $t('types.chip.type', { id: type.typeID }) }}</span>
+                <span v-if="type.groupID" class="chip">{{ $t('types.chip.group', { id: type.groupID }) }}</span>
+                <span v-if="type.marketGroupID" class="chip">{{ $t('types.chip.market', { id: type.marketGroupID }) }}</span>
                 <span v-if="type.published" class="chip chip-ok">{{ $t('types.published') }}</span>
                 <span v-else class="chip chip-warn">{{ $t('types.unpublished') }}</span>
               </div>

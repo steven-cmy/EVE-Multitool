@@ -28,7 +28,7 @@ watch(
 </script>
 
 <template>
-  <img v-if="src && !failed" :src="src" :alt="`Render ${typeid}`" loading="lazy" @error="failed = true" />
+  <img v-if="src && !failed" :src="src" :alt="$t('types.renderAlt', { id: typeid })" loading="lazy" @error="failed = true" />
   <span v-else class="eve-render-fallback">◇</span>
 </template>
 

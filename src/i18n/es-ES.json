@@ -3,7 +3,8 @@
   "app": {
     "brandSub": "HERRAMIENTAS // NEW EDEN",
     "dataSource": "Datos: EVE SDE + ESI",
-    "disclaimer": "EVE Online y todos los logotipos y diseños relacionados son propiedad intelectual de CCP hf. Esta herramienta no está afiliada ni respaldada por CCP hf."
+    "disclaimer": "EVE Online y todos los logotipos y diseños relacionados son propiedad intelectual de CCP hf. Esta herramienta no está afiliada ni respaldada por CCP hf.",
+    "ssoLogin": "Iniciar sesión con EVE Online"
   },
   "market": {
     "kicker": "Mercado",
@@ -73,7 +74,6 @@
   },
   "home": {
     "title": "Inicio",
-    "items": "Explorador de objetos",
     "kicker": "TERMINAL DE UTILIDADES DE NEW EDEN",
     "headline": "Un solo terminal para objetos, tiempo e industria.",
     "subtitle": "Base de datos de objetos, herramientas de hora EVE, precios de gas y cálculo de botín de Rampancy, servidos desde la exportación oficial de datos estáticos y guardados en caché local.",
@@ -110,7 +110,7 @@
       },
       "fitting": {
         "title": "Equipamiento",
-        "desc": "Pega un equipamiento EFT y revisa ranuras, drones e implantes (solo lectura)."
+        "desc": "Crea equipamientos con estadísticas y precio al instante; importa y exporta EFT, DNA y ESI."
       },
       "rdf": {
         "title": "RDF",
@@ -124,7 +124,7 @@
     "headline": "Una pequeña caja de herramientas para capsulistas que funciona bien sin conexión.",
     "intro": "EVE Multitool reúne las consultas entre las que yo saltaba constantemente: qué es realmente un objeto, qué hora es en New Eden, cuánto vale una nube de gas y cuánto paga un sitio de Rampancy. Es un sitio estático: no hace falta cuenta para los datos públicos y todo lo que guarda en caché se queda en tu navegador.",
     "dataTitle": "Fuentes de datos",
-    "dataBody": "Los datos de objetos, grupos, categorías y dogma proceden de la exportación oficial de datos estáticos de EVE (SDE) por HTTP. Las estadísticas y precios de mercado vienen de ESI y de servicios de la comunidad. El índice de grupos del SDE se regenera al compilar, así que los recuentos siempre siguen la versión actual.",
+    "dataBody": "Los datos de objetos, grupos, categorías y dogma proceden de la exportación oficial de datos estáticos de EVE (SDE) por HTTP. Las estadísticas y precios de mercado vienen de ESI. El índice de grupos del SDE se regenera al compilar, así que los recuentos siempre siguen la versión actual.",
     "buildTitle": "Tecnología",
     "buildBody": "Vue 3 + Vite + Naive UI. Caché con Dexie / IndexedDB; los registros del SDE usan la caché HTTP del navegador.",
     "sourceTitle": "Código fuente",
@@ -151,12 +151,10 @@
       "description": "Este objeto no existe en la exportación de datos estáticos de EVE."
     },
     "attributes": {
-      "description": "Descripción",
       "overview": "Descripción y bonificaciones",
       "attributes": "Atributos",
       "other": "Otros",
       "skills": "Habilidades requeridas",
-      "bonuses": "Bonificaciones",
       "roleBonuses": "Bonificaciones de función",
       "miscBonuses": "Otras bonificaciones",
       "yes": "Sí",
@@ -167,14 +165,24 @@
         "medium": "Mediano",
         "large": "Grande",
         "extraLarge": "Extragrande"
-      }
-    }
+      },
+      "raw": "Datos sin procesar"
+    },
+    "chip": {
+      "type": "TIPO {id}",
+      "group": "GRUPO {id}",
+      "market": "MERCADO {id}"
+    },
+    "groupId": "Grupo {id}",
+    "categoryId": "Categoría {id}",
+    "iconAlt": "Icono del objeto {id}",
+    "renderAlt": "Render del objeto {id}"
   },
   "appraisal": {
     "title": "Tasación",
     "kicker": "MERCADO",
     "subtitle": "Pega objetos para tasarlos en el mercado seleccionado.",
-    "placeholder": "Pega una lista, p. ej. 10 x Tritanium o 三钛合金 500",
+    "placeholder": "Pega una lista, p. ej. 10 x Tritanium o Pyerite 500",
     "estimate": "Tasar",
     "modeExact": "Exacto",
     "modeQuick": "Rápido",
@@ -201,7 +209,6 @@
   "industry": {
     "title": "Industria",
     "kicker": "INDUSTRIA",
-    "subtitle": "Materiales, tiempo, coste del trabajo y beneficio de un único trabajo de fabricación.",
     "tabs": {
       "blueprints": "Planos",
       "facilities": "Instalaciones",
@@ -229,10 +236,7 @@
     "sellBest": "Mejor venta",
     "buyBest": "Mejor compra",
     "noBlueprint": "Este objeto no tiene plano de fabricación.",
-    "output": "Producción",
-    "jobTime": "Duración del trabajo",
     "jobCost": "Coste del trabajo",
-    "baseTime": "Base",
     "tree": {
       "title": "Árbol de fabricación",
       "depth": "Profundidad",
@@ -305,21 +309,11 @@
   },
   "fitting": {
     "title": "Equipamiento",
-    "kicker": "EQUIPAMIENTO",
-    "subtitle": "Pega un equipamiento EFT para ver la nave, ranuras, drones e implantes. Las bonificaciones aún no se calculan.",
-    "placeholderShort": "Importar EFT",
-    "assembly": "Ensamblaje",
-    "options": "Habilidades y condiciones",
     "game": {
       "depletes": "Se agota en"
     },
-    "placeholder": "[Rifter, Mi equipamiento]\n\n200mm AutoCannon II, EMP S\n...",
-    "parse": "Analizar",
     "loading": "Analizando…",
-    "parseFailed": "No se pudo analizar el equipamiento",
     "retry": "Reintentar",
-    "baseOnly": "Atributos base de la nave: aún no se aplican habilidades ni módulos",
-    "calculated": "Calculado con todas las habilidades a V según las condiciones elegidas",
     "engine": {
       "engine": "Descargando el motor de cálculo",
       "data": "Descargando datos de equipamiento",
@@ -327,22 +321,15 @@
       "failed": "No se pudo cargar el motor de cálculo"
     },
     "rows": {
-      "cpu": "CPU usada",
-      "power": "Red de energía usada",
-      "calibration": "Calibración usada",
-      "ehp": "EHP",
       "align": "Tiempo de alineación",
       "signature": "Radio de firma",
-      "lockRange": "Alcance de fijado",
       "scanRes": "Resolución de escaneo",
       "sensor": "Potencia de sensores",
       "maxTargets": "Objetivos fijados máx.",
       "weaponDps": "DPS de armas",
       "droneDps": "DPS de drones",
       "fighterDps": "DPS de cazas",
-      "capacitor": "Condensador",
       "capStable": "Estable al {percent} %",
-      "capDepletes": "Se agota en {seconds} s",
       "reloadHint": "El valor entre paréntesis incluye el tiempo de recarga"
     },
     "skills": {
@@ -355,19 +342,9 @@
       "imported": "{count} habilidades importadas"
     },
     "editor": {
-      "title": "Editor de equipamiento",
-      "viewer": "Abrir visor",
       "name": "Nombre del equipamiento",
       "save": "Guardar",
-      "saved": "Guardados",
       "delete": "Eliminar",
-      "ship": "Nave",
-      "pickShip": "Elige una nave…",
-      "pickModule": "Elige un módulo…",
-      "addDrone": "Añadir dron",
-      "pickImplant": "Elige un implante…",
-      "pickBooster": "Elige un potenciador…",
-      "addCargo": "Añadir carga",
       "violations": "Infracciones de equipamiento",
       "export": "Exportar",
       "exported": "EFT copiado",
@@ -403,11 +380,42 @@
         "charge_group": "Grupo de munición incorrecto",
         "charge_size": "Tamaño de munición incorrecto",
         "slot_taken": "Ranura ya ocupada",
-        "not_a_module": "No es un módulo"
+        "not_a_module": "No es un módulo",
+        "not_a_drone": "No es un dron",
+        "not_a_fighter": "No es un caza",
+        "not_an_implant": "No es un implante ni potenciador",
+        "wrong_slot_index": "Número de ranura incorrecto",
+        "subsystem_taken": "Ya hay un subsistema de ese tipo",
+        "capital_item": "Solo para naves capitales",
+        "structure_item": "Módulo de estructura, no válido en naves",
+        "ship_item": "Módulo de nave, no válido en estructuras",
+        "max_group": "Demasiados módulos de este grupo",
+        "max_type": "Demasiadas unidades de este módulo",
+        "not_a_hull": "No es un casco de nave",
+        "not_a_mode": "No es un modo de nave",
+        "not_a_skill": "No es una habilidad"
+      },
+      "detail": "Detalles",
+      "exportFormat": {
+        "esfLink": "Enlace ESF"
+      },
+      "resources": {
+        "cpu": "CPU",
+        "powergrid": "Red de energía",
+        "calibration": "Calibración",
+        "drone_bay": "Bodega de drones",
+        "drone_bandwidth": "Ancho de banda de drones",
+        "launched_drones": "Drones activos",
+        "fighter_bay": "Hangar de cazas",
+        "fighter_tubes": "Tubos de cazas",
+        "light_fighter_tubes": "Tubos de cazas ligeros",
+        "support_fighter_tubes": "Tubos de cazas de apoyo",
+        "heavy_fighter_tubes": "Tubos de cazas pesados",
+        "cargo_bay": "Bodega de carga",
+        "charge_capacity": "Capacidad de carga"
       }
     },
     "conditions": {
-      "title": "Condiciones",
       "damage": "Perfil de daño",
       "uniform": "Uniforme",
       "em": "EM",
@@ -417,7 +425,6 @@
       "custom": "Personalizado",
       "reactive": "El blindaje reactivo se adapta",
       "reactiveHint": "Solo cambia las resistencias si hay un Reactive Armor Hardener equipado.",
-      "drones": "Drones activos",
       "noSideEffects": "Sin efectos secundarios"
     },
     "panel": {
@@ -440,16 +447,10 @@
       "active": "Drones activos",
       "repair": "Reparación",
       "depletes": "Se agota en",
-      "manageDrones": "Gestionar drones",
       "activeSuffix": "activos",
       "noRepair": "Sin reparación"
     },
-    "emptySlot": "No hay objetos en este grupo",
-    "mutated": "mutado",
     "drones": "Drones",
-    "implants": "Implantes",
-    "boosters": "Potenciadores",
-    "cargo": "Carga",
     "slots": {
       "high": "Ranuras altas",
       "mid": "Ranuras medias",
@@ -462,12 +463,7 @@
       "shield": "PV de escudo",
       "armor": "PV de blindaje",
       "hull": "PV de estructura",
-      "passiveShield": "Escudo pasivo",
-      "speed": "Velocidad máxima",
-      "cpu": "Salida de CPU",
-      "power": "Salida de red de energía",
-      "calibration": "Calibración",
-      "slots": "Ranuras A/M/B/Acc"
+      "calibration": "Calibración"
     },
     "window": {
       "browse": "Explorar",
@@ -506,10 +502,6 @@
       "chooseCharge": "Elegir munición…",
       "unfit": "Desequipar",
       "saved": "Guardado",
-      "noDrones": "No hay drones en la bodega. Añádelos desde la pestaña Módulos.",
-      "droneHint": "Elige cuántos drones de cada pila se lanzan; el motor comprueba el ancho de banda.",
-      "cargoBay": "Bodega de carga",
-      "droneBay": "Bodega de drones",
       "undo": "Deshacer (Ctrl+Z)",
       "redo": "Rehacer (Ctrl+Mayús+Z)",
       "history": "Historial de simulación",
@@ -518,10 +510,8 @@
       "importHint": "Pega EFT, DNA, ESI JSON o un enlace de eveship.fit: el formato se detecta automáticamente.",
       "importBadLink": "No se encontró ningún enlace ESF en el texto.",
       "imported": "Equipamiento {format} importado",
-      "notHeatable": "Este módulo no se puede sobrecalentar",
       "variants": "Variantes",
       "similar": "Similares",
-      "dockTitle": "Carga y bodegas",
       "listView": "Lista",
       "ringView": "Anillo",
       "repairShield": "Escudo",
@@ -547,10 +537,11 @@
         "addFighter": "Añadir caza…",
         "addCargo": "Añadir a la carga…",
         "addDrone": "Añadir dron…",
-        "fullImplants": "Todas las ranuras de implante están ocupadas",
-        "fullBoosters": "Todas las ranuras de potenciador están ocupadas"
+        "fullImplants": "Todas las ranuras de implante están ocupadas"
       },
-      "cloakActive": "Hay un dispositivo de camuflaje activo: desactívalo primero"
+      "cloakActive": "Hay un dispositivo de camuflaje activo: desactívalo primero",
+      "importDnaHint": "Pega un DNA o un enlace fitting:…",
+      "snapshotDefault": "Instantánea {time}"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
@@ -575,6 +566,64 @@
       "ladar": "Ladar",
       "magnetometric": "Magnetométrico",
       "gravimetric": "Gravimétrico"
+    },
+    "errors": {
+      "eftHeader": "Falta la cabecera EFT: se esperaba [Nave, Nombre]",
+      "xmlInvalid": "XML de equipamiento no válido",
+      "xmlEmpty": "El XML no contiene equipamientos",
+      "unknownShip": "Nave desconocida: {name}"
+    },
+    "historyLabels": {
+      "initial": "Inicial",
+      "restore": "Restaurado",
+      "empty": "Vacío",
+      "edit": "Edición",
+      "bayEdit": "Cambios en bodegas",
+      "cargo": "Carga",
+      "cargoQuantity": "Cantidad de carga",
+      "drone": "Cambio de drones",
+      "droneQuantity": "Cantidad de drones",
+      "addDrone": "Añadir dron",
+      "implant": "Implante",
+      "implantToCargo": "Implante a la bodega",
+      "booster": "Potenciador",
+      "boosterToCargo": "Potenciador a la bodega",
+      "fighter": "Cazas",
+      "fighterQuantity": "Cantidad de cazas",
+      "import": "Importación",
+      "fitModule": "Equipar módulo",
+      "placeModule": "Colocar módulo",
+      "dropModule": "Arrastrar módulo",
+      "swapModule": "Intercambiar módulos",
+      "unfitModule": "Desequipar módulo",
+      "loadCharge": "Cargar munición",
+      "variant": "Cambiar variante"
+    },
+    "tooltip": {
+      "cpu": "CPU",
+      "power": "Red de energía",
+      "calibration": "Calibración",
+      "chargeSize": "Tamaño de munición",
+      "techLevel": "Nivel tecnológico",
+      "metaLevel": "Nivel meta",
+      "damageMultiplier": "Multiplicador de daño",
+      "rateOfFire": "Cadencia de fuego",
+      "optimalRange": "Alcance óptimo",
+      "falloff": "Alcance de dispersión",
+      "tracking": "Seguimiento",
+      "neutralizer": "Energía neutralizada",
+      "capUse": "Consumo de condensador",
+      "cycleTime": "Duración del ciclo",
+      "shieldBoost": "Recarga de escudo",
+      "shieldBoostRate": "Recarga de escudo por segundo",
+      "armorRepair": "Reparación de blindaje",
+      "armorRepairRate": "Reparación de blindaje por segundo",
+      "speedFactor": "Factor de velocidad",
+      "massAddition": "Masa añadida",
+      "damage": "Daño ({type})",
+      "chargeDps": "DPS con munición",
+      "volume": "Volumen",
+      "mass": "Masa"
     }
   },
   "epoch": {
@@ -599,10 +648,8 @@
   "harvest": {
     "title": "Recolección de gas",
     "kicker": "NUBES DE GAS",
-    "subtitle": "Precios en vivo de nubes de gas en The Forge, con ISK por m³ para comparar nubes de distinto volumen.",
+    "subtitle": "Precios en vivo de nubes de gas en el mercado seleccionado, con ISK por m³ para comparar nubes de distinto volumen.",
     "priceAt": "Precio: {location} / {basis}",
-    "showUnpublished": "Mostrar no publicados",
-    "hideUnpublished": "Ocultar no publicados",
     "gas": {
       "gasType": "Tipo de gas",
       "filter": "Filtrar",
@@ -652,5 +699,9 @@
       "title": "Nivel de amenaza",
       "NaN": "-"
     }
+  },
+  "errors": {
+    "esiRateLimited": "Límite de peticiones de ESI alcanzado. Reintenta en {seconds} segundos.",
+    "esiErrorLimit": "Límite de errores de ESI superado (quedan {remaining}). Reintenta en {seconds} segundos."
   }
 }
