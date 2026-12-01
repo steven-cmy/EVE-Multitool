@@ -31,4 +31,4 @@ export const writePriceMethod = (method: PriceMethod): void => {
 
 /** 按取价方式从一侧统计里取单价；缺数据时返回 0 */
 export const sidePrice = (side: MarketSideStats | undefined, method: PriceMethod): number =>
-  side?.[method] ?? 0;
+  side?.[method === 'best' ? 'best' : 'percentile'] ?? 0;

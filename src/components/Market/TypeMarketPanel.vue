@@ -16,6 +16,7 @@
 
       <template v-else>
         <p class="market-scope">{{ scopeNote }}</p>
+        <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
 
         <div class="market-cards">
           <div v-for="side in sides" :key="side.key" class="market-card">

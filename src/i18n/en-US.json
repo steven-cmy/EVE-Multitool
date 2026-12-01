@@ -14,7 +14,8 @@
     "sell": "Sell orders",
     "buy": "Buy orders",
     "best": "Best price",
-    "percentile": "5% percentile",
+    "percentile": "5% price",
+    "fivePercentNote": "5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted.",
     "weightedAverage": "Weighted average",
     "volume": "Volume",
     "orders": "Orders",
@@ -32,7 +33,7 @@
       "label": "Price method",
       "best": "Best price",
       "fivePercent": "5% price",
-      "note": "Best price: lowest sell, highest buy. 5% price: volume-weighted average of the best 5% of order volume."
+      "note": "Best price: lowest sell, highest buy. 5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted."
     },
     "basis": {
       "buyPercentile": "Buy 5%",

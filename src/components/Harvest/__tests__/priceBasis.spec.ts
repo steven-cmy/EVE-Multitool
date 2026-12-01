@@ -10,8 +10,8 @@ import {
 const stats: MarketStats = {
   typeId: 34,
   fetchedAt: 0,
-  buy: { best: 100, weightedAverage: 90, median: 91, percentile: 95, fivePercent: 0, volume: 1000, orderCount: 10 },
-  sell: { best: 110, weightedAverage: 120, median: 119, percentile: 111, fivePercent: 0, volume: 500, orderCount: 5 },
+  buy: { best: 100, weightedAverage: 90, median: 91, percentile: 95, volume: 1000, orderCount: 10 },
+  sell: { best: 110, weightedAverage: 120, median: 119, percentile: 111, volume: 500, orderCount: 5 },
 };
 
 describe('priceBasis', () => {

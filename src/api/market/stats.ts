@@ -17,10 +17,8 @@ export interface MarketSideStats {
   /** 按 remaining volume 加权 */
   weightedAverage: number;
   median: number;
-  /** 去除极端后的价格：买 5% / 卖 5% */
+  /** 5% 价：剔除垃圾单后，最优的 5% 挂单**数量**的加权平均价（见 `bestVolumeAverage`） */
   percentile: number;
-  /** 5% 价：最优的 5% 挂单**数量**的加权平均价（见 `bestVolumeAverage`） */
-  fivePercent: number;
   volume: number;
   orderCount: number;
 }
@@ -40,7 +38,6 @@ const emptySide = (): MarketSideStats => ({
   weightedAverage: 0,
   median: 0,
   percentile: 0,
-  fivePercent: 0,
   volume: 0,
   orderCount: 0,
 });
@@ -56,19 +53,27 @@ const medianOfSorted = (values: number[]): number => {
     : (values[middle - 1]! + values[middle]!) / 2;
 };
 
+/** 偏离最优价超过这个倍数的订单视为垃圾单，不计入 5% 价 */
+const OUTLIER_FACTOR = 10;
+
 /**
- * 5% 价（Janice / Fuzzwork 一类估价工具的常见口径）：订单按最优价在前排好
- * （卖单升序、买单降序），从最优价开始累计挂单数量到该侧总量的 5%
- * （最后一单只算够数的部分），取这批数量的加权平均价。不额外剔除异常单。
+ * 5% 价：订单按最优价在前排好（卖单升序、买单降序），先剔除偏离最优价 10 倍以上的
+ * 垃圾单（买单低于最高价的 1/10、卖单高于最低价的 10 倍），再从最优价开始累计挂单数量
+ * 到剩余总量的 5%（最后一单只算够数的部分），取这批数量的加权平均价。
+ * 不剔除的话，一张超大量的超低价买单会占满前 5%，把价格拉到接近 0。
  */
-const bestVolumeAverage = (byBestPrice: MarketOrder[], volume: number): number => {
-  const target = volume * PERCENTILE;
+const bestVolumeAverage = (byBestPrice: MarketOrder[]): number => {
+  const best = byBestPrice[0]?.price ?? 0;
+  const kept = byBestPrice.filter(
+    (order) => order.price * OUTLIER_FACTOR >= best && order.price <= best * OUTLIER_FACTOR,
+  );
+  const target = kept.reduce((sum, order) => sum + order.volume_remain, 0) * PERCENTILE;
   if (target <= 0) {
     return 0;
   }
   let remaining = target;
   let total = 0;
-  for (const order of byBestPrice) {
+  for (const order of kept) {
     const taken = Math.min(order.volume_remain, remaining);
     total += order.price * taken;
     remaining -= taken;
@@ -99,15 +104,11 @@ export function computeSideStats(orders: MarketOrder[], side: 'buy' | 'sell'): M
     ? orders.reduce((sum, order) => sum + order.price * order.volume_remain, 0) / volume
     : 0;
 
-  // 从最优价一侧数 5%：买 = 从最高价往下、卖 = 从最低价往上
-  const percentileIndex = Math.floor((prices.length - 1) * PERCENTILE);
-
   return {
     best: prices[0]!,
     weightedAverage,
     median: medianOfSorted(ascending),
-    percentile: prices[percentileIndex]!,
-    fivePercent: bestVolumeAverage(byBestPrice, volume),
+    percentile: bestVolumeAverage(byBestPrice),
     volume,
     orderCount: orders.length,
   };
