@@ -8,8 +8,10 @@
       <n-select
         v-model:value="groupId"
         :options="groupOptions"
+        :placeholder="$t('mining.table.allGroups')"
         size="small"
         class="mining-filter-select"
+        clearable
         filterable
       />
       <n-checkbox v-model:checked="onlyPriced">{{ $t('mining.table.onlyPriced') }}</n-checkbox>
@@ -75,31 +77,33 @@ const groupOptions = computed(() =>
     .map((group) => ({ value: group.groupID, label: pickLocale(group.name, lang.value) })),
 );
 
-const STORAGE_KEY = 'mining-group-v1';
+// 分组是过滤器（同气云）：不选＝显示该类别下的全部矿；每个类别各记一份选择
+const STORAGE_KEY = 'mining-group-v3';
 const readStored = (): Record<string, number> => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, number>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === 'number')) as Record<
+      string,
+      number
+    >;
   } catch {
     return {};
   }
 };
 const stored = ref<Record<string, number>>(readStored());
-const groupId = computed({
+const groupId = computed<number | null>({
   get: () => {
     const value = stored.value[props.mode];
-    if (groupOptions.value.some((option) => option.value === value)) return value;
-    // 默认：普通矿石从 Veldspar 开始，冰是 Ice
-    const preferred = props.mode === 'ore' ? 462 : props.mode === 'ice' ? 465 : undefined;
-    return groupOptions.value.some((option) => option.value === preferred)
-      ? preferred
-      : groupOptions.value[0]?.value;
+    return groupOptions.value.some((option) => option.value === value) ? value! : null;
   },
-  set: (value: number | undefined) => {
-    if (value === undefined) return;
-    stored.value = { ...stored.value, [props.mode]: value };
+  set: (value) => {
+    const next = { ...stored.value };
+    if (value === null) delete next[props.mode];
+    else next[props.mode] = value;
+    stored.value = next;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(stored.value));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // 忽略存储错误
     }
@@ -113,6 +117,7 @@ const priceOf = (typeID: number): number => basisPrice(stats.value.get(typeID), 
 
 interface Row {
   typeId: number;
+  groupId: number;
   name: string;
   volume: number;
   rawPrice: number;
@@ -156,6 +161,7 @@ const rows = computed<Row[]>(() => {
     });
     return {
       typeId: row.raw.typeID,
+      groupId: row.raw.type.groupID,
       name: pickLocale(row.raw.type.name, lang.value),
       volume: row.raw.volume,
       rawPrice,
@@ -175,6 +181,7 @@ const rows = computed<Row[]>(() => {
 
 const visibleRows = computed(() =>
   rows.value
+    .filter((row) => groupId.value === null || row.groupId === groupId.value)
     .filter((row) => !onlyPriced.value || row.hasPrice)
     .sort((a, b) => b.value.bestIskPerHour - a.value.bestIskPerHour),
 );
@@ -195,12 +202,13 @@ const loadPrices = async () => {
   ]).catch(() => new Map<number, MarketStats>());
 };
 
-const loadGroup = async () => {
-  const id = groupId.value;
-  if (id === undefined) return;
+// 平铺：一次载入当前类别下所有矿石组，分组只是过滤
+const loadAll = async () => {
   loading.value = true;
   try {
-    oreRows.value = (await loadOreRows(id)).sort((a, b) => a.raw.typeID - b.raw.typeID);
+    const ids = groupOptions.value.map((option) => option.value);
+    const lists = await Promise.all(ids.map((id) => loadOreRows(id)));
+    oreRows.value = lists.flat().sort((a, b) => a.raw.typeID - b.raw.typeID);
     await loadPrices();
     error.value = undefined;
   } catch (err) {
@@ -213,19 +221,16 @@ const loadGroup = async () => {
 onMounted(async () => {
   try {
     allGroups.value = await listOreGroups();
-    await loadGroup();
+    await loadAll();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
     loading.value = false;
   }
 });
 
-watch(groupId, (next, previous) => {
-  if (previous !== undefined && next !== previous) void loadGroup();
-});
 watch(
   () => props.mode,
-  () => void loadGroup(),
+  () => void loadAll(),
 );
 // 市场位置变化：只重新请求价格
 watch(

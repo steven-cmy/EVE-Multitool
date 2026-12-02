@@ -1058,7 +1058,6 @@
     "kicker": "Minerai · glace · minerai lunaire · gaz",
     "subtitle": "Choisissez un vaisseau, des modules de minage ou de récolte, des cristaux, des compétences et des implants pour obtenir les m³ et les ISK par heure de chaque minerai, glace, minerai lunaire et nuage de gaz sur le marché choisi ; pour les minerais, comparez aussi vente brute, vente compressée et raffinage.",
     "priceAt": "Prix : {location} / {basis}",
-    "filter": "Catégories",
     "mode": {
       "ore": "Minerai",
       "ice": "Glace",
@@ -1106,6 +1105,7 @@
     },
     "table": {
       "group": "Groupe",
+      "allGroups": "Tous les groupes",
       "onlyPriced": "Seulement les minerais avec un prix",
       "moonNote": "Le minerai lunaire est valorisé d'après les minéraux raffinés du SDE ; vendre le minerai brut est rarement intéressant.",
       "refineNote": "La valeur raffinée utilise un rendement de {yield} % et une taxe de {tax} % (par défaut : station PNJ, toutes compétences V, sans taxe). Adaptez-le à votre installation ou calculez-le précisément dans l'outil de raffinage.",
