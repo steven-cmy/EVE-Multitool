@@ -10,10 +10,9 @@
   "nav": {
     "label": "主导航",
     "menu": "菜单",
-    "market": "市场与估价",
     "production": "工业与资源",
     "combat": "装配与战斗",
-    "reference": "资料与时间",
+    "reference": "工具与资料",
     "sections": {
       "materials": "① 材料",
       "blueprints": "② 图纸",

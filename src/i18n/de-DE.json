@@ -10,10 +10,9 @@
   "nav": {
     "label": "Hauptnavigation",
     "menu": "Menü",
-    "market": "Handel",
     "production": "Produktion",
     "combat": "Kampf",
-    "reference": "Datenbank & Zeit",
+    "reference": "Werkzeuge & Referenz",
     "sections": {
       "materials": "1 · Materialien",
       "blueprints": "2 · Blaupausen",
