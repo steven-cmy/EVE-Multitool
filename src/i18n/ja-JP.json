@@ -1137,5 +1137,20 @@
     "modeCategory": "カテゴリ",
     "expand": "展開",
     "collapse": "折りたたむ"
+  },
+  "settings": {
+    "title": "設定",
+    "interface": "表示",
+    "language": "言語",
+    "fontSize": "文字サイズ",
+    "market": "市場",
+    "priceMethodNote": "査定とフィッティングの既定値です。各ツールの価格基準はツール内で個別に設定します。",
+    "sizes": {
+      "smallest": "最小",
+      "smaller": "小",
+      "normal": "標準",
+      "larger": "大",
+      "largest": "最大"
+    }
   }
 }

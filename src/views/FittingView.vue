@@ -2969,7 +2969,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-base);
   cursor: pointer;
 }
 
@@ -2981,7 +2981,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--t-xl);
   padding: 0 10px;
   cursor: pointer;
 }
@@ -3010,7 +3010,7 @@ onBeforeUnmount(() => {
 
 .fw-logo {
   color: var(--text-soft);
-  font-size: 1.3rem;
+  font-size: var(--t-xl);
 }
 
 .fw-tab {
@@ -3466,7 +3466,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--t-xl);
   cursor: pointer;
 }
 

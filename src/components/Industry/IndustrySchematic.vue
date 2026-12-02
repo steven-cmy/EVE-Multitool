@@ -924,7 +924,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   top: 4px;
   z-index: 2;
   color: #e3e3e6;
-  font-size: 16px;
+  font-size: var(--t-lg);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -979,7 +979,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   height: 16px;
   line-height: 14px;
   text-align: center;
-  font-size: 15px;
+  font-size: var(--t-base);
   color: #d3d2d6;
   border: 1px solid #5c2616;
   background-color: #1f1b1f;
@@ -1000,7 +1000,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font-size: 13px;
+  font-size: var(--t-md);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #a9a8ac;
@@ -1008,7 +1008,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-ring-label b {
-  font-size: 17px;
+  font-size: var(--t-lg);
   font-weight: 400;
   color: #e6e6e9;
 }
@@ -1054,7 +1054,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-runs b {
-  font-size: 19px;
+  font-size: var(--t-xl);
   font-weight: 400;
   color: #efeff1;
 }
@@ -1067,7 +1067,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 
 .isc-spin i {
   font-style: normal;
-  font-size: 8px;
+  font-size: var(--t-xs);
   line-height: 9px;
   color: #a9a8ac;
   cursor: pointer;
@@ -1096,7 +1096,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 
 .isc-bonus b {
   flex: 1;
-  font-size: 18px;
+  font-size: var(--t-xl);
   font-weight: 400;
   color: #efeff1;
 }
@@ -1104,7 +1104,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 .isc-bonus u {
   text-decoration: none;
   color: #e4120e;
-  font-size: 13px;
+  font-size: var(--t-md);
   cursor: pointer;
 }
 
@@ -1147,7 +1147,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   gap: 6px;
   margin-top: 4px;
   color: #8f8e92;
-  font-size: 13px;
+  font-size: var(--t-md);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -1161,7 +1161,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   align-items: center;
   gap: 8px;
   margin-top: 6px;
-  font-size: 17px;
+  font-size: var(--t-lg);
 }
 
 .isc-tip-icon,
@@ -1187,7 +1187,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   display: flex;
   justify-content: space-between;
   margin-top: 12px;
-  font-size: 17px;
+  font-size: var(--t-lg);
   color: #a9a8ac;
 }
 
@@ -1246,14 +1246,14 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   display: flex;
   justify-content: space-between;
   color: #8f8e92;
-  font-size: 13px;
+  font-size: var(--t-md);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
 .isc-facility-name {
   margin-top: 2px;
-  font-size: 15px;
+  font-size: var(--t-base);
   color: #d7d6da;
   white-space: nowrap;
   overflow: hidden;
@@ -1289,7 +1289,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   height: 26px;
   margin-top: 2px;
   padding: 0 8px;
-  font-size: 16px;
+  font-size: var(--t-lg);
   color: #e1e0e4;
   background: #0a090c;
 }
@@ -1297,7 +1297,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 .isc-select em {
   margin-left: auto;
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--t-sm);
   color: #bdbcc0;
 }
 
@@ -1367,7 +1367,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   top: 10px;
   z-index: 1;
   color: var(--accent);
-  font-size: 17px;
+  font-size: var(--t-lg);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -1381,7 +1381,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   left: 16px;
   top: 32px;
   z-index: 1;
-  font-size: 19px;
+  font-size: var(--t-xl);
   color: #efeff1;
 }
 
@@ -1400,7 +1400,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   left: 16px;
   top: 60px;
   z-index: 1;
-  font-size: 14px;
+  font-size: var(--t-base);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #dcdcdf;
@@ -1452,7 +1452,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   top: 170px;
   z-index: 1;
   text-align: center;
-  font-size: 19px;
+  font-size: var(--t-xl);
   color: #e6e6e9;
 }
 
@@ -1480,7 +1480,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 
 .isc-outcome-band .isc-outcome-qty {
   top: 84px;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 
 .isc-outcome-foot {
@@ -1511,7 +1511,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-stat b {
-  font-size: 17px;
+  font-size: var(--t-lg);
   font-weight: 400;
   color: var(--blue);
 }
@@ -1528,7 +1528,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--t-md);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #a9a8ac;
@@ -1539,7 +1539,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-outcome-runs b {
-  font-size: 17px;
+  font-size: var(--t-lg);
   font-weight: 400;
   color: #efeff1;
 }
@@ -1559,7 +1559,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 .isc-picker-title {
   padding: 8px 10px;
   color: #a9a8ac;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 
 .isc-picker-row {
@@ -1567,7 +1567,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   align-items: center;
   gap: 10px;
   padding: 3px 10px;
-  font-size: 16px;
+  font-size: var(--t-lg);
   cursor: pointer;
 }
 
@@ -1592,7 +1592,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   height: 14px;
   line-height: 14px;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--t-sm);
   font-style: normal;
   color: #010101;
   background: #d7d6da;
@@ -1604,7 +1604,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-total {
-  font-size: 19px;
+  font-size: var(--t-xl);
   color: #efeff1;
   white-space: nowrap;
 }
@@ -1626,7 +1626,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 
 .isc-payer em {
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--t-sm);
   color: #bdbcc0;
 }
 

@@ -1137,5 +1137,20 @@
     "modeCategory": "Categorías",
     "expand": "Expandir",
     "collapse": "Contraer"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "interface": "Interfaz",
+    "language": "Idioma",
+    "fontSize": "Tamaño de fuente",
+    "market": "Mercado",
+    "priceMethodNote": "Valor por defecto para Tasación y Fitting. Cada herramienta conserva su propia base de precio.",
+    "sizes": {
+      "smallest": "Mínimo",
+      "smaller": "Menor",
+      "normal": "Estándar",
+      "larger": "Mayor",
+      "largest": "Máximo"
+    }
   }
 }

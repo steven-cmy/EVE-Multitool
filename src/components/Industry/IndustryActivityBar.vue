@@ -125,7 +125,7 @@ const isScience = () => props.activity === 'invention';
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 14px;
+  font-size: var(--t-base);
   line-height: 20px;
   color: #a5a4a8;
 }
@@ -224,7 +224,7 @@ const isScience = () => props.activity === 'invention';
   width: 81px;
   height: 38px;
   color: #6f6e72;
-  font-size: 17px;
+  font-size: var(--t-lg);
   font-family: inherit;
   background: #1a191c;
   border: 1px solid #28272a;

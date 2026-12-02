@@ -474,7 +474,7 @@ const groups = computed<Group[]>(() => {
 
 .stats-caret {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--t-sm);
   transition: transform 0.12s var(--ease);
 }
 
