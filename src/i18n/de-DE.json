@@ -383,6 +383,10 @@
       "pi": {
         "title": "Planetare Industrie",
         "desc": "Plane P0–P4-Ketten mit Kaufen oder Herstellen, Steuern und ISK pro Stunde; sieh, was deine Planeten herstellen können; lies Kolonien und modelliere den Extraktor-Abbau."
+      },
+      "research": {
+        "title": "Forschung",
+        "desc": "ME- / TE-Forschung für Blaupausen: Dauer, Gebühr, Skills und Anlage sowie Läufe bis zur Amortisation."
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "In Industrie importieren (Fertigung)",
-        "invention": "In Industrie importieren (Erfindung)"
+        "invention": "In Industrie importieren (Erfindung)",
+        "research_material": "Im Forschungswerkzeug öffnen",
+        "research_time": "Im Forschungswerkzeug öffnen"
       }
     },
     "retry": "Erneut versuchen"
@@ -1431,6 +1437,97 @@
       "cycle": "{qty} je Zyklus; ein Zyklus dauert {minutes} Min.",
       "open": "Im Planetare-Industrie-Werkzeug öffnen",
       "openP0": "Planetare-Industrie-Werkzeug öffnen"
+    }
+  },
+  "research": {
+    "title": "Forschung",
+    "kicker": "Blaupausenforschung",
+    "subtitle": "Materialeffizienz- / Zeiteffizienzforschung: Dauer, Auftragsgebühr und Anzahl der Aufträge vom aktuellen zum Ziel-Level – und ob es sich lohnt.",
+    "blueprint": "Blaupause",
+    "setupTitle": "Einstellungen: Skills und Anlage",
+    "notResearchable": "Diese Blaupause hat keine Forschungsaktivität (z. B. Reaktionsformel oder T2-Blaupausenkopie).",
+    "empty": "Wähle eine Blaupause oder öffne sie über den Tab „Prozess“ einer Gegenstandsseite.",
+    "noEiv": "Diese Blaupause hat keine Herstellungsmaterialien; die Auftragsgebühr lässt sich nicht schätzen.",
+    "product": "Produkt",
+    "eiv": "Geschätzter Gegenstandswert EIV (ME0, 1 Lauf)",
+    "slots": "Gleichzeitige Laboraufträge",
+    "bothTime": "ME + TE gleichzeitig: Gesamtdauer",
+    "bothFee": "ME + TE Gesamtgebühr",
+    "kind": {
+      "material": "Materialeffizienz-Forschung (ME)",
+      "time": "Zeiteffizienz-Forschung (TE)"
+    },
+    "noActivity": "Diese Blaupause hat diese Forschung nicht.",
+    "currentME": "Aktuelle ME",
+    "targetME": "Ziel-ME",
+    "currentTE": "Aktuelle TE",
+    "targetTE": "Ziel-TE",
+    "totalTime": "Gesamtdauer",
+    "baseTime": "Basisdauer ohne Skills",
+    "totalFee": "Gesamtgebühr",
+    "jobs": "Aufträge (je Level)",
+    "levelTime": "Dauer des Levels",
+    "cumTime": "Kumulierte Dauer",
+    "levelFee": "Gebühr des Levels",
+    "payback": {
+      "title": "Amortisation",
+      "runs": "Läufe pro Charge",
+      "before": "Material pro Charge bei aktueller ME",
+      "after": "Material pro Charge bei Ziel-ME",
+      "saved": "Ersparnis pro Charge",
+      "breakEven": "Chargen / Läufe bis Gewinnschwelle",
+      "never": "Keine Ersparnis (Rundung frisst sie)",
+      "teSaved": "Pro {runs} Läufe sparst du {time} Herstellungszeit (ohne Skills und Struktur).",
+      "note": "Materialmengen nutzen die Herstellungsformel (inkl. Rundung „mindestens 1 pro Lauf“) mit der gewählten Preisbasis; die Forschungskosten sind nur die Auftragsgebühr, ohne Zeitkosten."
+    },
+    "sources": "Quellen: Forschungszeittabelle und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausen- und Strukturattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht im Spiel geprüft: die Zeiteinheit der Gebühr (das Wiki sagt Sekunden, was absurde Größen ergibt, hier Stunden) und das Zusammenwirken von Struktur und Rigs."
+  },
+  "blueprint": {
+    "estimate": "Schätzung",
+    "verified": "Geprüft",
+    "picker": {
+      "placeholder": "Blaupausen suchen…"
+    },
+    "owned": {
+      "title": "Meine Blaupausen (ESI)",
+      "login": "Melde dich an, um Blaupausen deines Charakters zu wählen (aktuelle ME / TE werden gelesen). Ohne Anmeldung kannst du oben suchen und Werte von Hand eingeben.",
+      "needScope": "Lesezugriff auf Blaupausen muss freigegeben werden.",
+      "refresh": "Blaupausen laden",
+      "filter": "Nach Namen filtern",
+      "none": "Keine passenden Blaupausen.",
+      "blueprint": "Blaupause",
+      "kind": "Typ",
+      "bpo": "Original",
+      "bpc": "Kopie",
+      "runs": "Läufe",
+      "use": "Wählen",
+      "more": "{count} weitere – mit dem Filter eingrenzen."
+    },
+    "setup": {
+      "facility": "Anlage",
+      "structure": "Struktur",
+      "system": "System",
+      "systemPlaceholder": "Systeme suchen…",
+      "tax": "Anlagensteuer (%)",
+      "rigTime": "Rig-Zeitbonus (%, Basiswert)",
+      "rigCost": "Rig-Kostenbonus (%, Basiswert)",
+      "alpha": "Alpha-Klon (Zusatzsteuer)",
+      "costIndex": "Kostenindex: {index}",
+      "indexMissing": "Kostenindex nicht verfügbar, 0 angenommen",
+      "structureBonus": "Strukturbonus (SDE): Kosten ×{cost}, Zeit ×{time}",
+      "security": "Systemsicherheit: {klass}; Rigs ×{mult} skaliert"
+    },
+    "security": {
+      "hi": "Hochsec",
+      "low": "Lowsec",
+      "null": "Nullsec"
+    },
+    "activity": {
+      "researching_material_efficiency": "ME-Forschung",
+      "researching_time_efficiency": "TE-Forschung",
+      "copying": "Kopieren",
+      "invention": "Invention",
+      "reverse_engineering": "Reverse Engineering"
     }
   }
 }

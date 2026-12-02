@@ -383,6 +383,10 @@
       "pi": {
         "title": "Planetary Industry",
         "desc": "Plan P0–P4 chains with buy vs make, taxes and ISK per hour; see what your planets can produce; read your colonies and model extractor decay."
+      },
+      "research": {
+        "title": "Research",
+        "desc": "Blueprint ME / TE research: time, job fee, skills and facility, and the break-even number of runs."
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "Import into Industry (manufacturing)",
-        "invention": "Import into Industry (invention)"
+        "invention": "Import into Industry (invention)",
+        "research_material": "Open in the Research tool",
+        "research_time": "Open in the Research tool"
       }
     },
     "retry": "Retry"
@@ -1431,6 +1437,97 @@
       "cycle": "{qty} per cycle; one cycle takes {minutes} min.",
       "open": "Open in the Planetary Industry tool",
       "openP0": "Open the Planetary Industry tool"
+    }
+  },
+  "research": {
+    "title": "Research",
+    "kicker": "Blueprint research",
+    "subtitle": "Material / time efficiency research: time, job fee and job count from the current level to the target, and whether it pays off.",
+    "blueprint": "Blueprint",
+    "setupTitle": "Setup: skills and facility",
+    "notResearchable": "This blueprint has no research activity (for example a reaction formula or a T2 blueprint copy).",
+    "empty": "Pick a blueprint to start, or arrive from the “Process” tab of an item page.",
+    "noEiv": "This blueprint has no manufacturing materials, so the job fee cannot be estimated.",
+    "product": "Product",
+    "eiv": "Estimated item value EIV (ME0, 1 run)",
+    "slots": "Concurrent lab jobs",
+    "bothTime": "ME + TE started together: total time",
+    "bothFee": "ME + TE total job fee",
+    "kind": {
+      "material": "Material efficiency (ME) research",
+      "time": "Time efficiency (TE) research"
+    },
+    "noActivity": "This blueprint has no such research.",
+    "currentME": "Current ME",
+    "targetME": "Target ME",
+    "currentTE": "Current TE",
+    "targetTE": "Target TE",
+    "totalTime": "Total time",
+    "baseTime": "Base time without skills",
+    "totalFee": "Total job fee",
+    "jobs": "Jobs (one per level)",
+    "levelTime": "Level time",
+    "cumTime": "Cumulative time",
+    "levelFee": "Level fee",
+    "payback": {
+      "title": "Payback",
+      "runs": "Runs per batch",
+      "before": "Materials per batch at current ME",
+      "after": "Materials per batch at target ME",
+      "saved": "Saved per batch",
+      "breakEven": "Break-even batches / runs",
+      "never": "No saving (rounding eats it)",
+      "teSaved": "Per {runs} runs you save {time} of manufacturing time (before skills and structure).",
+      "note": "Material quantities use the manufacturing formula (including the “at least 1 per run” rounding) at the chosen price basis; research cost is the job fee only, not the time cost."
+    },
+    "sources": "Sources: research time table and job-fee formula from the EVE University Wiki “Research” and “Upwell structure” pages (CC BY-SA, formulas and numbers only); blueprint and structure attributes from the SDE; cost indices and adjusted prices from ESI. Numbers marked “Estimate” are not checked against the game: the time unit of the job fee (the wiki says seconds, which gives an absurd magnitude, so hours are used here) and how structures and rigs stack."
+  },
+  "blueprint": {
+    "estimate": "Estimate",
+    "verified": "Verified",
+    "picker": {
+      "placeholder": "Search blueprints…"
+    },
+    "owned": {
+      "title": "My blueprints (ESI)",
+      "login": "Log in to pick from your character’s blueprints (current ME / TE are read). Without logging in you can still search above and type values by hand.",
+      "needScope": "Read-only blueprint access needs to be granted.",
+      "refresh": "Load blueprints",
+      "filter": "Filter by name",
+      "none": "No matching blueprints.",
+      "blueprint": "Blueprint",
+      "kind": "Type",
+      "bpo": "Original",
+      "bpc": "Copy",
+      "runs": "Runs",
+      "use": "Use",
+      "more": "{count} more — narrow it with the filter."
+    },
+    "setup": {
+      "facility": "Facility",
+      "structure": "Structure",
+      "system": "System",
+      "systemPlaceholder": "Search systems…",
+      "tax": "Facility tax (%)",
+      "rigTime": "Rig time bonus (%, base value)",
+      "rigCost": "Rig cost bonus (%, base value)",
+      "alpha": "Alpha clone (extra tax)",
+      "costIndex": "Cost index: {index}",
+      "indexMissing": "Cost index unavailable, using 0",
+      "structureBonus": "Structure bonus (SDE): cost ×{cost}, time ×{time}",
+      "security": "System security: {klass}; rigs scaled ×{mult}"
+    },
+    "security": {
+      "hi": "High-sec",
+      "low": "Low-sec",
+      "null": "Null-sec"
+    },
+    "activity": {
+      "researching_material_efficiency": "ME research",
+      "researching_time_efficiency": "TE research",
+      "copying": "Copying",
+      "invention": "Invention",
+      "reverse_engineering": "Reverse engineering"
     }
   }
 }

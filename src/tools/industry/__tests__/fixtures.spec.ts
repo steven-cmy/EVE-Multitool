@@ -83,6 +83,13 @@ const miningWikiIds = new Set(
     .map((name) => name.replace(/.json$/, '')),
 );
 
+/** 图纸类工具（研究 / 复制 / 发明 / 逆向工程）的 Wiki 文档夹具（由各工具自己的测试复算） */
+const blueprintWikiIds = new Set(
+  readdirSync(join(process.cwd(), 'fixtures/blueprint-wiki'))
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => name.replace(/.json$/, '')),
+);
+
 describe('夹具格式', () => {
   it('至少有一组夹具', () => {
     expect(fixtures.length).toBeGreaterThanOrEqual(6);
@@ -247,7 +254,7 @@ describe('文档夹具（reprocess-wiki，Wiki 数字复算）', () => {
 describe('公式口径登记', () => {
   it('每个登记的夹具都存在；verified 至少有一个夹具', () => {
     const missing = FORMULA_SOURCES.flatMap((entry) =>
-      entry.fixtures.filter((id) => !byId.has(id) && !wikiById.has(id) && !harvestWikiIds.has(id) && !miningWikiIds.has(id)).map((id) => `${entry.id} → ${id}`),
+      entry.fixtures.filter((id) => !byId.has(id) && !wikiById.has(id) && !harvestWikiIds.has(id) && !miningWikiIds.has(id) && !blueprintWikiIds.has(id)).map((id) => `${entry.id} → ${id}`),
     );
     const unbacked = FORMULA_SOURCES.filter(
       (entry) => entry.status === 'verified' && entry.fixtures.length === 0,
