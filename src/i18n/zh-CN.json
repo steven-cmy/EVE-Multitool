@@ -863,5 +863,28 @@
   "errors": {
     "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",
     "esiErrorLimit": "ESI 错误次数超限（剩余 {remaining} 次），请在 {seconds} 秒后重试。"
+  },
+  "sso": {
+    "account": "账号",
+    "active": "当前",
+    "needsLogin": "登录已失效",
+    "relogin": "重新登录",
+    "grantMore": "授权更多权限",
+    "logout": "退出",
+    "addCharacter": "添加其他角色",
+    "privacy": "只读授权。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
+    "manageApps": "到 CCP 第三方应用页面撤销授权",
+    "scopes": {
+      "skills": "读取技能",
+      "blueprints": "读取蓝图",
+      "assets": "读取资产",
+      "jobs": "读取工业任务",
+      "structures": "读取建筑名称"
+    },
+    "errors": {
+      "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",
+      "exchange": "登录失败：无法用授权码换取 token。",
+      "validate": "登录失败：token 校验未通过。"
+    }
   }
 }

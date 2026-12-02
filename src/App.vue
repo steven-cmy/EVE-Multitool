@@ -3,7 +3,7 @@ import { RouterLink, RouterView } from 'vue-router';
 import { darkTheme, type NDateLocale, type NLocale } from 'naive-ui';
 import { ref, watch } from 'vue';
 import NavBar from '@/components/NavBar.vue';
-import SSOLogin from '@/components/SSOLogin.vue';
+import AccountMenu from '@/components/AccountMenu.vue';
 import EVExcel from '@/components/icons/IconEvexcel.vue';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -57,7 +57,7 @@ watch(
             <span class="status-dot" aria-hidden="true"></span>
             ESI {{ esiCompat }}
           </span>
-          <SSOLogin size="small" />
+          <AccountMenu />
           <LanguageSwitch />
         </div>
       </header>

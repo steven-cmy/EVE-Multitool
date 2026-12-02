@@ -2,6 +2,7 @@
 import { useDarkmodeStore } from '@/stores/DarkmodeStore';
 import { computed } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
+import { DEFAULT_SCOPES } from '@/api/esi/scopes';
 
 const route = useRoute();
 
@@ -21,12 +22,15 @@ const ssoButtonUrl = computed(() => {
 const props = withDefaults(
   defineProps<{
     scope?: string;
+    /** 给已有角色追加 scope 时传入角色 ID */
+    character?: number;
     redirect?: string;
     dark?: boolean;
     size?: 'large' | 'small';
   }>(),
   {
-    scope: 'publicData',
+    scope: DEFAULT_SCOPES.join(' '),
+    character: undefined,
     size: 'large',
     redirect: '',
     dark: false,
@@ -37,6 +41,7 @@ const loginUrl = computed(() => ({
   name: 'sso-login',
   query: {
     scope: props.scope,
+    ...(props.character ? { character: props.character } : {}),
     redirect: props.redirect || route.fullPath,
   },
 }));
@@ -47,5 +52,3 @@ const loginUrl = computed(() => ({
     ><img :src="ssoButtonUrl" :alt="$t('app.ssoLogin')"
   /></RouterLink>
 </template>
-
-<style scoped></style>

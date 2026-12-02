@@ -863,5 +863,28 @@
   "errors": {
     "esiRateLimited": "ESI 요청 제한에 걸렸습니다. {seconds}초 후 다시 시도하세요.",
     "esiErrorLimit": "ESI 오류 한도를 초과했습니다(남은 횟수 {remaining}). {seconds}초 후 다시 시도하세요."
+  },
+  "sso": {
+    "account": "계정",
+    "active": "사용 중",
+    "needsLogin": "로그인 만료",
+    "relogin": "다시 로그인",
+    "grantMore": "권한 추가",
+    "logout": "로그아웃",
+    "addCharacter": "다른 캐릭터 추가",
+    "privacy": "읽기 전용 권한입니다. 토큰은 이 브라우저에만 저장됩니다. 액세스 토큰은 메모리에만 있고 리프레시 토큰은 30일간 사용하지 않으면 만료됩니다. 로그아웃하면 로컬 데이터를 지우고 토큰을 폐기합니다.",
+    "manageApps": "CCP 서드파티 앱 페이지에서 권한 해제",
+    "scopes": {
+      "skills": "스킬 읽기",
+      "blueprints": "블루프린트 읽기",
+      "assets": "자산 읽기",
+      "jobs": "산업 작업 읽기",
+      "structures": "구조물 이름 읽기"
+    },
+    "errors": {
+      "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",
+      "exchange": "로그인 실패: 코드를 토큰으로 교환하지 못했습니다.",
+      "validate": "로그인 실패: 토큰을 검증하지 못했습니다."
+    }
   }
 }

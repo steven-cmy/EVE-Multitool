@@ -863,5 +863,28 @@
   "errors": {
     "esiRateLimited": "Limite de requêtes ESI atteinte. Réessayez dans {seconds} secondes.",
     "esiErrorLimit": "Limite d’erreurs ESI dépassée ({remaining} restantes). Réessayez dans {seconds} secondes."
+  },
+  "sso": {
+    "account": "Compte",
+    "active": "Actif",
+    "needsLogin": "Connexion expirée",
+    "relogin": "Se reconnecter",
+    "grantMore": "Accorder plus d'accès",
+    "logout": "Se déconnecter",
+    "addCharacter": "Ajouter un autre personnage",
+    "privacy": "Accès en lecture seule. Les jetons restent uniquement dans ce navigateur : le jeton d'accès est en mémoire, le jeton de rafraîchissement expire après 30 jours sans utilisation. La déconnexion efface les données locales et révoque le jeton.",
+    "manageApps": "Révoquer l'accès sur la page des applications tierces de CCP",
+    "scopes": {
+      "skills": "Lire les compétences",
+      "blueprints": "Lire les plans",
+      "assets": "Lire les actifs",
+      "jobs": "Lire les travaux industriels",
+      "structures": "Lire les noms de structures"
+    },
+    "errors": {
+      "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",
+      "exchange": "Échec de connexion : impossible d'échanger le code contre un jeton.",
+      "validate": "Échec de connexion : le jeton n'a pas pu être vérifié."
+    }
   }
 }

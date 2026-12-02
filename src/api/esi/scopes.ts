@@ -1,0 +1,37 @@
+/**
+ * 本应用会向 CCP 申请的 ESI scope。全部只读，绝不申请任何写权限，也不含军团类 scope。
+ * 采用增量授权：登录时默认只要技能，其余在对应工具里点“导入”时才申请。
+ */
+
+export const SCOPE_SKILLS = 'esi-skills.read_skills.v1';
+export const SCOPE_BLUEPRINTS = 'esi-characters.read_blueprints.v1';
+export const SCOPE_ASSETS = 'esi-assets.read_assets.v1';
+export const SCOPE_JOBS = 'esi-industry.read_character_jobs.v1';
+export const SCOPE_STRUCTURES = 'esi-universe.read_structures.v1';
+
+/** 登录入口的默认 scope */
+export const DEFAULT_SCOPES = [SCOPE_SKILLS] as const;
+
+export interface ScopeInfo {
+  scope: string;
+  /** i18n 键：说明这个 scope 用来做什么 */
+  desc: string;
+}
+
+export const SCOPE_CATALOG: readonly ScopeInfo[] = [
+  { scope: SCOPE_SKILLS, desc: 'sso.scopes.skills' },
+  { scope: SCOPE_BLUEPRINTS, desc: 'sso.scopes.blueprints' },
+  { scope: SCOPE_ASSETS, desc: 'sso.scopes.assets' },
+  { scope: SCOPE_JOBS, desc: 'sso.scopes.jobs' },
+  { scope: SCOPE_STRUCTURES, desc: 'sso.scopes.structures' },
+];
+
+const ALLOWED = new Set(SCOPE_CATALOG.map((entry) => entry.scope));
+
+/** 把调用方传来的 scope 清洗成白名单内、去重、排序的列表（拒绝任何不在目录里的 scope） */
+export const normalizeScopes = (input: string | readonly string[] | undefined): string[] => {
+  const list = typeof input === 'string' ? input.split(/[\s,]+/) : [...(input ?? [])];
+  const wanted = list.filter((scope) => ALLOWED.has(scope));
+  const result = [...new Set(wanted.length > 0 ? wanted : DEFAULT_SCOPES)];
+  return result.sort();
+};

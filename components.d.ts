@@ -12,6 +12,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
     CategoryGroup: typeof import('./src/components/Type/CategoryGroup.vue')['default']
     ChartSettingsPanel: typeof import('./src/components/Market/analysis/ChartSettingsPanel.vue')['default']
     CompareChart: typeof import('./src/components/Market/analysis/CompareChart.vue')['default']
@@ -117,6 +118,7 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
   const CategoryGroup: typeof import('./src/components/Type/CategoryGroup.vue')['default']
   const ChartSettingsPanel: typeof import('./src/components/Market/analysis/ChartSettingsPanel.vue')['default']
   const CompareChart: typeof import('./src/components/Market/analysis/CompareChart.vue')['default']
