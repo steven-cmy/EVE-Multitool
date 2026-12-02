@@ -1,0 +1,80 @@
+{
+  "id": "t2-hammerhead-ii-bpc",
+  "kind": "hand-computed",
+  "formula": [
+    "manufacturing.materialQuantity",
+    "manufacturing.jobTimeSeconds",
+    "manufacturing.jobSplit"
+  ],
+  "source": {
+    "sde": "SDE tranquility 20261202T110648Z：blueprints/2186（Hammerhead II Blueprint，T2，maxProductionLimit 10）；发明产出规则见 formulaSources invention.outputBlueprint（ME 2 / TE 4 + 解码器）",
+    "method": "手算，不是游戏截图",
+    "retrievedAt": "2026-12-02"
+  },
+  "product": {
+    "productTypeID": 2185,
+    "productName": "Hammerhead II",
+    "productCategoryID": 18,
+    "productGroupID": 100,
+    "productMetaGroupID": 2,
+    "blueprintTypeID": 2186,
+    "maxProductionLimit": 10,
+    "baseTimeSeconds": 3000,
+    "baseMaterials": {
+      "2183": 1,
+      "9834": 3,
+      "9848": 3,
+      "11399": 3,
+      "11481": 1,
+      "11688": 1
+    }
+  },
+  "bpc": {
+    "me": 2,
+    "te": 4,
+    "runs": 10,
+    "note": "无解码器的 T2 发明产出：ME 2 / TE 4"
+  },
+  "skills": {
+    "industry": 5,
+    "advancedIndustry": 5,
+    "industryPerLevel": -4,
+    "advancedIndustryPerLevel": -3
+  },
+  "npc": {
+    "description": "NPC 空间站（无建筑加成、无改装件）",
+    "materials": {
+      "2183": 10,
+      "9834": 30,
+      "9848": 30,
+      "11399": 30,
+      "11481": 10,
+      "11688": 10
+    },
+    "timeSeconds": 19584,
+    "arithmetic": "基础量 3：10 × 3 × 0.98 = 29.4 → 30；基础量 1：9.8 → 10；时间 30000 × 0.96 × 0.8 × 0.85 = 19584"
+  },
+  "split": {
+    "wantedRuns": 25,
+    "secondsPerRun": 1958.4,
+    "expected": {
+      "maxRunsPerJob": 10,
+      "jobs": 3,
+      "perJob": [
+        9,
+        8,
+        8
+      ],
+      "limit": "blueprint"
+    },
+    "arithmetic": "一个 BPC 最多 10 流程（也是 SDE maxProductionLimit）；25 流程需要 ceil(25/10) = 3 个任务，平均分成 9 + 8 + 8"
+  },
+  "perJobRounding": {
+    "note": "Wiki Manufacturing：取整按任务做，不是按流程。基础量 5、ME10、无建筑：1 流程 = ceil(4.5) = 5；3 流程一个任务 = ceil(13.5) = 14，而 3 个单流程任务合计 15。",
+    "base": 5,
+    "me": 10,
+    "runs": 3,
+    "oneJob": 14,
+    "threeJobs": 15
+  }
+}

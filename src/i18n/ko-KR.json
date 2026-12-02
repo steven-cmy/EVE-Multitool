@@ -709,6 +709,35 @@
       "price": "예상 총액",
       "volume": "부피",
       "appraise": "감정"
+    },
+    "bpc": "블루프린트 복사본(BPC)",
+    "bpcRuns": "BPC 실행 횟수",
+    "salesFees": "판매세 {tax}% + 중개 수수료 {broker}%:",
+    "perHour": "슬롯 시간당 ISK",
+    "perHourNote": "이익 ÷ 전체 작업 시간 합계(가장 긴 작업 {time})",
+    "split": {
+      "blueprint": "작업 하나는 최대 {max}회까지 가능합니다(블루프린트 한도). {jobs}개 작업으로 나눠야 합니다: {runs}회, 가장 긴 작업은 {longest}. 반올림은 작업별로 하므로 아래 재료는 이 작업들의 합계입니다.",
+      "duration": "작업 하나는 최대 30일이며, 이 아이템은 최대 {max}회입니다. {jobs}개 작업으로 나눠야 합니다: {runs}회, 가장 긴 작업은 {longest}. 반올림은 작업별로 하므로 아래 재료는 이 작업들의 합계입니다."
+    },
+    "rigFactors": "이 제품의 리그 계수: 재료 ×{material}, 시간 ×{time} (리그 {count}개 적용)",
+    "copyList": "구매 목록 복사",
+    "roundingNote": "반올림: ME, 구조물, 리그 계수를 먼저 곱한 뒤 소수 둘째 자리로 반올림하고 올림하며, 실행당 최소 1개를 보장합니다. 실행별이 아니라 작업별로 한 번 적용됩니다. 어떤 리그가 어떤 제품에 적용되는지는 리그 그룹 이름으로 추정한 값입니다(추정).",
+    "setup": {
+      "preset": "스킬 프리셋",
+      "preset0": "모두 0",
+      "preset5": "모두 V",
+      "rigs": "엔지니어링 리그(최대 {max}개)",
+      "rigsPlaceholder": "리그 없음",
+      "rigsNpc": "NPC 정거장에는 리그를 달 수 없습니다",
+      "rigsApply": "이 제품에 적용",
+      "rigsOther": "기타(이 제품에는 효과 없음)",
+      "rigLine": "{name}: 재료 {material}%, 시간 {time}%, 이 성계에서 ×{mult} 적용",
+      "rigIdle": "이 제품에는 효과 없음",
+      "calibration": "캘리브레이션 {used} / {max}",
+      "calibrationOver": "한도 초과, 게임에서 장착할 수 없습니다",
+      "structureBonus": "구조물 계수(SDE): 재료 ×{material}, 작업 비용 ×{cost}, 시간 ×{time}",
+      "note": "리그 수치는 SDE에서 읽으며 성계 보안등급에 따라 커집니다(하이섹 ×1, 로섹 ×1.9, 널섹 ×2.1). 리그가 영향을 주는 제품은 그룹으로 추정합니다(추정). 여러 리그는 곱해집니다.",
+      "security": "성계 보안등급: {klass} ({status})"
     }
   },
   "fitting": {

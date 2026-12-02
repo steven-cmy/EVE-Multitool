@@ -709,6 +709,35 @@
       "price": "Prix total estimé",
       "volume": "Volume",
       "appraise": "Estimer"
+    },
+    "bpc": "Copie de plan (BPC)",
+    "bpcRuns": "Exécutions de la BPC",
+    "salesFees": "Taxe de vente {tax} % + frais de courtage {broker} % :",
+    "perHour": "ISK par heure de slot",
+    "perHourNote": "Bénéfice ÷ durée totale des tâches (la plus longue {time})",
+    "split": {
+      "blueprint": "Une tâche accepte au plus {max} exécutions (limite du plan). Il faut {jobs} tâches : {runs} exécutions ; la plus longue dure {longest}. L’arrondi se fait par tâche, les matériaux ci-dessous sont donc la somme de ces tâches.",
+      "duration": "Une tâche dure au plus 30 jours, soit {max} exécutions de cet objet. Il faut {jobs} tâches : {runs} exécutions ; la plus longue dure {longest}. L’arrondi se fait par tâche, les matériaux ci-dessous sont donc la somme de ces tâches."
+    },
+    "rigFactors": "Facteurs des rigs pour ce produit : matériaux ×{material}, temps ×{time} ({count} rig(s) actif(s))",
+    "copyList": "Copier la liste d’achats",
+    "roundingNote": "Arrondi : les facteurs ME, structure et rigs sont d’abord multipliés, arrondis à 2 décimales, arrondis au supérieur, puis au moins 1 par exécution — une fois par tâche, pas par exécution. Les rigs qui s’appliquent à un produit sont déduits des noms de groupe (estimation).",
+    "setup": {
+      "preset": "Préréglage de compétences",
+      "preset0": "Toutes à 0",
+      "preset5": "Toutes à V",
+      "rigs": "Rigs d’ingénierie (max {max})",
+      "rigsPlaceholder": "Aucun rig",
+      "rigsNpc": "Les stations NPC n’ont pas de rigs",
+      "rigsApply": "S’appliquent à ce produit",
+      "rigsOther": "Autres (sans effet sur ce produit)",
+      "rigLine": "{name} : matériaux {material} %, temps {time} %, mis à l’échelle ×{mult} ici",
+      "rigIdle": "sans effet sur ce produit",
+      "calibration": "Calibrage {used} / {max}",
+      "calibrationOver": "dépasse la limite, impossible à monter en jeu",
+      "structureBonus": "Facteurs de la structure (SDE) : matériaux ×{material}, coût de la tâche ×{cost}, temps ×{time}",
+      "note": "Les valeurs des rigs viennent du SDE et varient avec la sécurité du système (×1 en haute sécurité, ×1,9 en basse, ×2,1 en nulle). Les produits concernés par un rig sont déduits de son groupe (estimation) ; plusieurs rigs se multiplient.",
+      "security": "Sécurité du système : {klass} ({status})"
     }
   },
   "fitting": {
