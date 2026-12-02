@@ -301,7 +301,7 @@
       },
       "harvest": {
         "title": "Harvest",
-        "desc": "Gas cloud prices and ISK per m³, grouped by market group."
+        "desc": "Gas cloud prices, with harvest rate and ISK per hour by ship, module, skills, implant and command burst."
       },
       "reprocess": {
         "title": "Reprocessing",

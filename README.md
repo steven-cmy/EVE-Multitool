@@ -13,7 +13,7 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
   - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
   - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
-- **Harvest**: gas cloud prices and ISK per m³
+- **Harvest**: gas cloud prices, plus harvest rate and ISK per hour by ship, module, skills, implant and command burst
 - **Reprocessing**: ore refine value versus direct sale, based on facility, rig, security, skills, implant and tax
 - **Appraisal**: paste an item list and value it at market (best price or 5% price) or CCP reference prices
 - **Industry**: manufacturing materials, job cost and profit, manufacturing tree, invention, blueprints from ESI (research, copying and reactions are not supported)

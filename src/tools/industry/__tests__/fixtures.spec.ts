@@ -69,6 +69,12 @@ const wikiFixtures = wikiFiles.map(
   (name) => JSON.parse(readFileSync(join(wikiDir, name), 'utf8')) as WikiFixture,
 );
 const wikiById = new Map(wikiFixtures.map((fixture) => [fixture.id, fixture]));
+/** 采集工具的 Wiki 文档夹具（由 src/tools/harvest/__tests__/fixtures.spec.ts 复算） */
+const harvestWikiIds = new Set(
+  readdirSync(join(process.cwd(), 'fixtures/harvest-wiki'))
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => name.replace(/\.json$/, '')),
+);
 
 describe('夹具格式', () => {
   it('至少有一组夹具', () => {
@@ -234,7 +240,7 @@ describe('文档夹具（reprocess-wiki，Wiki 数字复算）', () => {
 describe('公式口径登记', () => {
   it('每个登记的夹具都存在；verified 至少有一个夹具', () => {
     const missing = FORMULA_SOURCES.flatMap((entry) =>
-      entry.fixtures.filter((id) => !byId.has(id) && !wikiById.has(id)).map((id) => `${entry.id} → ${id}`),
+      entry.fixtures.filter((id) => !byId.has(id) && !wikiById.has(id) && !harvestWikiIds.has(id)).map((id) => `${entry.id} → ${id}`),
     );
     const unbacked = FORMULA_SOURCES.filter(
       (entry) => entry.status === 'verified' && entry.fixtures.length === 0,

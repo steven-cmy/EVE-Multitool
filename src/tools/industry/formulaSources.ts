@@ -128,6 +128,34 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
     fixtures: [],
     note: '缺：声望在 0~6.67 之间的实际税率曲线，以及 Connections 对有效声望的具体换算。界面让用户直接填有效声望。建筑税率读取也未核对（手填）。',
   },
+  {
+    id: 'harvest.moduleYield',
+    status: 'verified',
+    source: 'EVE University Wiki /Gas cloud harvesting（CC BY-SA，2026-12-02 读取，只引用数字）；SDE 属性 77 / 73',
+    fixtures: ['wiki-gas-scoops'],
+    note: '核对了 5 种气云铲的周期、每周期采集量、每分钟量与残渣数字；这是 Wiki 文档数字交叉核对，不是游戏截图。气云采集器（Harvester）的 Wiki 表格与 SDE 当前数值对不上，以 SDE 为准、未核对。',
+  },
+  {
+    id: 'harvest.shipBonuses',
+    status: 'estimated',
+    source: 'SDE 舰船属性与 effect 的 modifierInfo（全部是 postPercent，作用于需要 Gas Cloud Harvesting 的模块）；Wiki 只有文字描述',
+    fixtures: [],
+    note: '缺：游戏内带技能的舰船采集周期/采集量截图（例如 Venture + Scoop I，Mining Frigate 不同等级），用来确认加成相乘、无堆叠惩罚和取整方式。',
+  },
+  {
+    id: 'harvest.implantAndBurst',
+    status: 'estimated',
+    source: 'SDE 植入体 durationBonus（-1/-3/-5%）与爆发弹药 warfareBuff 倍数（-15%）；爆发强度的舰船/技能放大未纳入',
+    fixtures: [],
+    note: '缺：带 Alchemist 植入体和 Mining Laser Optimization / Efficiency 爆发时的游戏内周期与残渣数字；爆发强度倍数目前由用户手填。',
+  },
+  {
+    id: 'harvest.residue',
+    status: 'estimated',
+    source: 'SDE 属性 3153 / 3154；Wiki 只给出数值，没有解释残渣如何消耗云',
+    fixtures: [],
+    note: '假设：每周期有 p% 概率额外浪费 m 倍采集量，只加快云的消耗，不改变每小时采到的量。未用游戏内数据核对。',
+  },
 ];
 
 export const formulaSource = (id: string) => FORMULA_SOURCES.find((entry) => entry.id === id);
