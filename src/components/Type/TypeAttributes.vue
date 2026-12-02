@@ -40,6 +40,10 @@ const props = defineProps({
 });
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+/** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
+const activeTab = ref('description');
+watch(() => props.type?.typeID, () => (activeTab.value = 'description'));
 const description = computed(() =>
   props.type ? pickLocale(props.type.description, lang.value) : '',
 );
@@ -113,7 +117,7 @@ watch(() => props.type?.typeID, load, { immediate: true });
 </script>
 
 <template>
-  <n-tabs type="line" animated>
+  <n-tabs v-model:value="activeTab" type="line" animated>
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
       <div class="type-overview">
         <div class="prose"><EveHtml :text="description" /></div>
@@ -157,6 +161,9 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <TypeSkills :dogma="dogma" />
     </n-tab-pane>
 
+    <!-- 注册表标签（被使用、配合使用、工业、流程…）与上面的标签并列，由 TypeView 通过插槽传入 -->
+    <slot name="extra" />
+
     <!-- 点开对比标签才挂载并读取同组变体的 dogma -->
     <n-tab-pane
       v-if="hasAttributes && type?.marketGroupID"
@@ -180,7 +187,6 @@ watch(() => props.type?.typeID, load, { immediate: true });
 </template>
 
 <style scoped>
-.attr-value {
   justify-self: end;
   text-align: right;
 }

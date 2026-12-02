@@ -6,11 +6,11 @@ import type { SdeType } from '@/api/sde';
  *
  * 加一个标签 = 新建一个组件文件 + 在下面的 TYPE_TABS 里加一行；
  * 组件只接收 `type`（和已解析好的 `context`），自己负责按需加载数据。
- * 标签内容只在点开时才挂载（见 TypeTabs.vue 的 display-directive="if"），所以不会产生多余请求。
+ * 标签内容只在点开时才挂载（n-tabs 默认 display-directive="if"），所以不会产生多余请求。
  */
 export interface TypeTabContext {
   type: SdeType;
-  /** 物品所属分类，由 TypeTabs 解析好再传入（解析失败时为 undefined） */
+  /** 物品所属分类，由 useTypeTabs 解析好再传入（解析失败时为 undefined） */
   categoryID?: number;
 }
 
