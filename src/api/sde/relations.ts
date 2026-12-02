@@ -2,7 +2,8 @@
  * 物品关系索引（构建时由 scripts/build-sde-index.mjs 生成）。
  *
  * - type-relations.json：技能 → 需要它的物品、武器 → 可用弹药组、弹药清单；
- * - industry-products.json：可制造 / 可反应的产物 typeID，用于决定是否显示「工业」标签。
+ * - type-flags.json：可制造 / 可反应的产物，以及“被使用 / 配合使用”标签非空的物品，
+ *   用于决定详情页显示哪些标签（几十 KB，所有物品页都会读）。
  *
  * 都只在需要时才下载一次（详情页点开对应标签），之后走内存。
  */
@@ -17,10 +18,28 @@ export interface TypeRelations {
   charges: number[][];
 }
 
-export interface IndustryProducts {
+export interface TypeFlags {
   release: string;
+  /** 有制造蓝图的产物 */
   manufacturing: number[];
+  /** 有反应配方的产物 */
   reaction: number[];
+  /** “被使用”标签非空的物品 */
+  usedBy: number[];
+  /** “配合使用”标签非空的物品 */
+  usedWith: number[];
+}
+
+/**
+ * 读 public/sde 下的构建产物。文件缺失时开发服务器和 SPA 回退会返回 HTML（状态 200），
+ * 直接 response.json() 只会得到 "JSON.parse: unexpected character"，所以这里自己解析并给出明确的错误。
+ * 失败不缓存，下次调用会重试。
+ */
+export class SdeIndexError extends Error {
+  constructor(public readonly file: string, detail: string) {
+    super(`${file}: ${detail}`);
+    this.name = 'SdeIndexError';
+  }
 }
 
 const loadJson = <T>(file: string): (() => Promise<T>) => {
@@ -29,15 +48,22 @@ const loadJson = <T>(file: string): (() => Promise<T>) => {
     if (!cached) {
       // 注意用 BASE_URL：GitHub Pages 部署在子路径下
       cached = fetch(`${import.meta.env.BASE_URL}sde/${file}`)
-        .then((response) => {
+        .then(async (response) => {
           if (!response.ok) {
-            throw new Error(`${file} missing, run npm run sde:index`);
+            throw new SdeIndexError(file, `HTTP ${response.status}`);
           }
-          return response.json() as Promise<T>;
+          const text = await response.text();
+          try {
+            return JSON.parse(text) as T;
+          } catch {
+            throw new SdeIndexError(file, 'not valid JSON (file missing? run npm run sde:index)');
+          }
         })
         .catch((error) => {
           cached = null;
-          throw error;
+          throw error instanceof SdeIndexError
+            ? error
+            : new SdeIndexError(file, error instanceof Error ? error.message : String(error));
         });
     }
     return cached;
@@ -46,25 +72,36 @@ const loadJson = <T>(file: string): (() => Promise<T>) => {
 
 export const loadTypeRelations = loadJson<TypeRelations>('type-relations.json');
 
-const loadIndustryProductsFile = loadJson<IndustryProducts>('industry-products.json');
+export const loadTypeFlags = loadJson<TypeFlags>('type-flags.json');
 
-let productSets: Promise<{ manufacturing: Set<number>; reaction: Set<number> }> | null = null;
+let flagSets: Promise<Record<'manufacturing' | 'reaction' | 'usedBy' | 'usedWith', Set<number>>> | null =
+  null;
 
-/** 这个物品是否有制造 / 反应蓝图 */
-export async function getIndustrySupport(
-  typeID: number,
-): Promise<{ manufacturing: boolean; reaction: boolean }> {
-  if (!productSets) {
-    productSets = loadIndustryProductsFile()
+/** 这个物品有哪些标签有内容；文件读不到时抛错（调用方决定怎么降级） */
+export async function getTypeTabFlags(typeID: number): Promise<{
+  manufacturing: boolean;
+  reaction: boolean;
+  usedBy: boolean;
+  usedWith: boolean;
+}> {
+  if (!flagSets) {
+    flagSets = loadTypeFlags()
       .then((data) => ({
         manufacturing: new Set(data.manufacturing),
         reaction: new Set(data.reaction),
+        usedBy: new Set(data.usedBy),
+        usedWith: new Set(data.usedWith),
       }))
       .catch((error) => {
-        productSets = null;
+        flagSets = null;
         throw error;
       });
   }
-  const sets = await productSets;
-  return { manufacturing: sets.manufacturing.has(typeID), reaction: sets.reaction.has(typeID) };
+  const sets = await flagSets;
+  return {
+    manufacturing: sets.manufacturing.has(typeID),
+    reaction: sets.reaction.has(typeID),
+    usedBy: sets.usedBy.has(typeID),
+    usedWith: sets.usedWith.has(typeID),
+  };
 }

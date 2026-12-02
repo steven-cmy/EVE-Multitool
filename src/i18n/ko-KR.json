@@ -533,7 +533,8 @@
         "manufacturing": "산업으로 가져오기 (제조)",
         "invention": "산업으로 가져오기 (발명)"
       }
-    }
+    },
+    "retry": "다시 시도"
   },
   "appraisal": {
     "title": "감정",

@@ -1,6 +1,6 @@
 {
   "name": "eve-multitool",
-  "version": "0.15.5",
+  "version": "0.15.6",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,9 +17,9 @@
     "icons:ui": "node scripts/build-ui-icons.mjs",
     "format": "prettier --write src/",
     "esf:data": "node scripts/copy-esf-data.mjs",
-    "predev": "node scripts/copy-esf-data.mjs",
-    "prebuild": "node scripts/copy-esf-data.mjs",
-    "prebuild-only": "node scripts/copy-esf-data.mjs"
+    "predev": "node scripts/copy-esf-data.mjs && node scripts/ensure-sde-index.mjs",
+    "prebuild": "node scripts/copy-esf-data.mjs && node scripts/ensure-sde-index.mjs",
+    "prebuild-only": "node scripts/copy-esf-data.mjs && node scripts/ensure-sde-index.mjs"
   },
   "dependencies": {
     "@eveshipfit/dogma-engine": "15.2.0",

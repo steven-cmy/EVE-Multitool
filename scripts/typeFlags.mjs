@@ -1,0 +1,79 @@
+/**
+ * 物品详情页标签的“是否有内容”标记（public/sde/type-flags.json 的计算部分）。
+ *
+ * 详情页要在不下载蓝图整表、关系索引的前提下决定显示哪些标签，所以构建时把结果算成几个 typeID 列表。
+ * 判断规则必须和前端 src/tools/typeUsage/usage.ts 一致（有测试对照）。
+ *
+ * 输入：
+ *  - skillUsers   skillID → [typeID, level, ...]
+ *  - chargeUse    [武器 typeID, 弹药尺寸, ...可用弹药组]
+ *  - charges      [弹药 typeID, groupID, 弹药尺寸]
+ *  - fittingRows  装配索引行 [typeID, categoryID, groupID, meta, market, slot, cpu, power, cal, shipTypes, shipGroups, ...]
+ *  - materialIDs  蓝图（制造 / 反应 / 发明）里出现过的材料 typeID
+ *  - manufacturing / reaction  有对应蓝图活动的产物 typeID
+ */
+const SHIP_CATEGORY_ID = 6;
+
+const asList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+
+const chargeMatches = (weaponSize, weaponGroups, charge) =>
+  weaponGroups.includes(charge[1]) && (weaponSize === 0 || weaponSize === charge[2]);
+
+export function computeTypeFlags({
+  skillUsers,
+  chargeUse,
+  charges,
+  fittingRows,
+  materialIDs,
+  manufacturing,
+  reaction,
+}) {
+  const usedBy = new Set(materialIDs);
+  const usedWith = new Set();
+
+  for (const [skillID, flat] of Object.entries(skillUsers)) {
+    if (flat.length > 0) {
+      usedBy.add(Number(skillID));
+    }
+  }
+
+  for (const weapon of chargeUse) {
+    const groups = weapon.slice(2);
+    let any = false;
+    for (const charge of charges) {
+      if (chargeMatches(weapon[1], groups, charge)) {
+        any = true;
+        usedBy.add(charge[0]);
+      }
+    }
+    if (any) {
+      usedWith.add(weapon[0]);
+    }
+  }
+
+  const ships = fittingRows.filter((row) => row[1] === SHIP_CATEGORY_ID);
+  for (const row of fittingRows) {
+    if (row[1] === SHIP_CATEGORY_ID) {
+      continue;
+    }
+    const types = asList(row[9]);
+    const groups = asList(row[10]);
+    if (types.length === 0 && groups.length === 0) {
+      continue;
+    }
+    for (const ship of ships) {
+      if (types.includes(ship[0]) || groups.includes(ship[2])) {
+        usedBy.add(row[0]);
+        usedWith.add(ship[0]);
+      }
+    }
+  }
+
+  const sorted = (set) => [...set].sort((a, b) => a - b);
+  return {
+    manufacturing: sorted(new Set(manufacturing)),
+    reaction: sorted(new Set(reaction)),
+    usedBy: sorted(usedBy),
+    usedWith: sorted(usedWith),
+  };
+}

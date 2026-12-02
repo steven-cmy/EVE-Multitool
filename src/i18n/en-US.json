@@ -533,7 +533,8 @@
         "manufacturing": "Import into Industry (manufacturing)",
         "invention": "Import into Industry (invention)"
       }
-    }
+    },
+    "retry": "Retry"
   },
   "appraisal": {
     "title": "Appraisal",

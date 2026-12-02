@@ -32,12 +32,29 @@ const SHIP_CATEGORY = 6;
 const MODULE_CATEGORY = 7;
 const BLUEPRINT_CATEGORY = 9;
 
+type TabFlags = Awaited<ReturnType<typeof import('@/api/sde/relations').getTypeTabFlags>>;
+
+/**
+ * 用构建时生成的 type-flags.json（几十 KB）判断标签是否有内容。
+ * 索引读不到时不能悄悄隐藏标签（用户会以为物品没有这项内容），所以退化为显示，
+ * 标签内容里会给出明确的错误和重试按钮。
+ */
+const byFlags = async (typeID: number, pick: (flags: TabFlags) => boolean): Promise<boolean> => {
+  try {
+    const { getTypeTabFlags } = await import('@/api/sde/relations');
+    return pick(await getTypeTabFlags(typeID));
+  } catch (error) {
+    console.error('[type tabs] cannot read type-flags.json, showing the tab anyway:', error);
+    return true;
+  }
+};
+
 export const TYPE_TABS: TypeTabDef[] = [
   {
     key: 'usedBy',
     labelKey: 'types.tabs.usedBy',
     component: () => import('./UsedByTab.vue'),
-    supported: (ctx) => ctx.type.published,
+    supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.usedBy),
   },
   {
     key: 'usedWith',
@@ -45,20 +62,16 @@ export const TYPE_TABS: TypeTabDef[] = [
     component: () => import('./UsedWithTab.vue'),
     supported: (ctx) =>
       ctx.type.published &&
-      (ctx.categoryID === SHIP_CATEGORY || ctx.categoryID === MODULE_CATEGORY),
+      (ctx.categoryID === SHIP_CATEGORY || ctx.categoryID === MODULE_CATEGORY) &&
+      byFlags(ctx.type.typeID, (flags) => flags.usedWith),
   },
   {
     key: 'industry',
     labelKey: 'types.tabs.industry',
     component: () => import('./IndustryTab.vue'),
-    supported: async (ctx) => {
-      if (ctx.categoryID === BLUEPRINT_CATEGORY) {
-        return false;
-      }
-      const { getIndustrySupport } = await import('@/api/sde/relations');
-      const support = await getIndustrySupport(ctx.type.typeID);
-      return support.manufacturing || support.reaction;
-    },
+    supported: (ctx) =>
+      ctx.categoryID !== BLUEPRINT_CATEGORY &&
+      byFlags(ctx.type.typeID, (flags) => flags.manufacturing || flags.reaction),
   },
   {
     key: 'process',

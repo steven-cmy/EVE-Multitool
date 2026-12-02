@@ -533,7 +533,8 @@
         "manufacturing": "In Industrie importieren (Fertigung)",
         "invention": "In Industrie importieren (Erfindung)"
       }
-    }
+    },
+    "retry": "Erneut versuchen"
   },
   "appraisal": {
     "title": "Bewertung",

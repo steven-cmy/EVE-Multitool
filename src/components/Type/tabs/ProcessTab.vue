@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabError from './TabError.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { getBlueprint, type BlueprintActivity, type SdeBlueprint } from '@/api/industry';
@@ -71,7 +72,7 @@ const importTo = (activity: BlueprintActivity) => {
 
 <template>
   <n-spin v-if="loading" size="small" />
-  <n-alert v-else-if="error" type="error" :show-icon="false">{{ error }}</n-alert>
+  <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="activities.length === 0" :description="$t('types.process.none')" />
   <div v-else class="process-tab">
     <section v-for="entry in activities" :key="entry.activity" class="process-section">

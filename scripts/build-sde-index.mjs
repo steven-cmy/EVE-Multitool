@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
+import { computeTypeFlags } from './typeFlags.mjs';
 
 const SDE_BASE = 'https://sde.evetech.net';
 const TENANT = 'tranquility';
@@ -25,7 +26,7 @@ const MIN_GATE_COUNT = 1000;
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
 const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-relations.json');
-const INDUSTRY_PRODUCTS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'industry-products.json');
+const TYPE_FLAGS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-flags.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
@@ -462,12 +463,13 @@ console.log(
   `[sde:index] wrote ${RELATIONS_OUT_FILE} (${(fs.statSync(RELATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(skillUsers).length} skills, ${chargeUse.length} weapons, ${charges.length} charges)`,
 );
 
-// 可制造 / 可反应的产物清单：详情页据此决定是否显示「工业」标签，避免每个物品都去下载蓝图整表
+// 标签标记：详情页据此决定是否显示「被使用 / 配合使用 / 工业」标签，避免每个物品都去下载蓝图整表和关系索引
 const blueprintsUrl = `${SDE_BASE}/${TENANT}/${info.release}/blueprints.jsonl`;
 console.log(`[sde:index] downloading ${blueprintsUrl}`);
 const blueprintsResponse = await fetchOk(blueprintsUrl);
 const manufacturingProducts = new Set();
 const reactionProducts = new Set();
+const blueprintMaterials = new Set();
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(blueprintsResponse.body),
   crlfDelay: Infinity,
@@ -484,21 +486,30 @@ for await (const line of readline.createInterface({
     for (const product of record.activities?.reaction?.products ?? []) {
       reactionProducts.add(product.typeID);
     }
+    for (const activity of ['manufacturing', 'reaction', 'invention']) {
+      for (const material of record.activities?.[activity]?.materials ?? []) {
+        blueprintMaterials.add(material.typeID);
+      }
+    }
   } catch {
     // 单个坏行不影响整体
   }
 }
+const typeFlags = computeTypeFlags({
+  skillUsers,
+  chargeUse,
+  charges,
+  fittingRows: fittingTypes,
+  materialIDs: blueprintMaterials,
+  manufacturing: manufacturingProducts,
+  reaction: reactionProducts,
+});
 fs.writeFileSync(
-  INDUSTRY_PRODUCTS_OUT_FILE,
-  JSON.stringify({
-    release: info.release,
-    generatedAt,
-    manufacturing: [...manufacturingProducts].sort((a, b) => a - b),
-    reaction: [...reactionProducts].sort((a, b) => a - b),
-  }),
+  TYPE_FLAGS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...typeFlags }),
 );
 console.log(
-  `[sde:index] wrote ${INDUSTRY_PRODUCTS_OUT_FILE} (${manufacturingProducts.size} manufacturing, ${reactionProducts.size} reaction products)`,
+  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {
