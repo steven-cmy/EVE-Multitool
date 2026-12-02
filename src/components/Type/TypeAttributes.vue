@@ -187,6 +187,7 @@ watch(() => props.type?.typeID, load, { immediate: true });
 </template>
 
 <style scoped>
+.attr-value {
   justify-self: end;
   text-align: right;
 }
