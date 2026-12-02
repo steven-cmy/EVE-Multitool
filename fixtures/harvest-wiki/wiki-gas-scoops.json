@@ -1,0 +1,19 @@
+{
+  "id": "wiki-gas-scoops",
+  "formula": "harvest.moduleYield",
+  "kind": "module",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Gas_cloud_harvesting", "retrievedAt": "2026-12-02", "usage": "只引用数字，不复制页面文字或图片" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "module 为 SDE（2026-12 release）里该模块的属性 77 / 73 / 3153 / 3154；expected 为 Wiki 气云铲表格的周期、每周期、每分钟和残渣数字。",
+    "Wiki 的气云采集器（Harvester）表格与 SDE 当前数值对不上（SDE：Harvester I 100 秒 50 m³，II 80 秒 100 m³），这里不做断言，界面以 SDE 为准。",
+    "这是 Wiki 文档数字交叉核对，不是游戏截图；舰船、植入体、指挥爆发的加成 Wiki 只有文字描述，未核对。"
+  ],
+  "cases": [
+    { "name": "Gas Cloud Scoop I", "module": { "amount": 10, "durationMs": 30000, "wasteMultiplier": 0, "wasteProbability": 0 }, "expected": { "cycleSeconds": 30, "cycleYield": 10, "perMinute": 20, "wasteMultiplier": 0, "wasteProbability": 0 } },
+    { "name": "'Crop' Gas Cloud Scoop", "module": { "amount": 20, "durationMs": 40000, "wasteMultiplier": 2, "wasteProbability": 100 }, "expected": { "cycleSeconds": 40, "cycleYield": 20, "perMinute": 30, "wasteMultiplier": 2, "wasteProbability": 100 } },
+    { "name": "'Plow' Gas Cloud Scoop", "module": { "amount": 20, "durationMs": 40000, "wasteMultiplier": 4, "wasteProbability": 100 }, "expected": { "cycleSeconds": 40, "cycleYield": 20, "perMinute": 30, "wasteMultiplier": 4, "wasteProbability": 100 } },
+    { "name": "Gas Cloud Scoop II", "module": { "amount": 20, "durationMs": 40000, "wasteMultiplier": 1, "wasteProbability": 34 }, "expected": { "cycleSeconds": 40, "cycleYield": 20, "perMinute": 30, "wasteMultiplier": 1, "wasteProbability": 34 } },
+    { "name": "Syndicate Gas Cloud Scoop", "module": { "amount": 20, "durationMs": 30000, "wasteMultiplier": 0, "wasteProbability": 0 }, "expected": { "cycleSeconds": 30, "cycleYield": 20, "perMinute": 40, "wasteMultiplier": 0, "wasteProbability": 0 } }
+  ]
+}

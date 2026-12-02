@@ -4,6 +4,7 @@
     "brandSub": "WERKZEUGE // NEW EDEN",
     "dataSource": "Daten: EVE SDE + ESI",
     "disclaimer": "EVE Online und alle zugehörigen Logos und Designs sind geistiges Eigentum von CCP hf. Dieses Werkzeug ist weder mit CCP hf. verbunden noch von CCP hf. unterstützt.",
+    "iconCredit": "Oberflächen-Symbole: von TurtleTools (SentientTurtle/EVE-TurtleTools) extrahierte Spielsymbole. Symbole © CCP hf. Alle Rechte vorbehalten; Nutzung gemäß EVE Developer License Agreement.",
     "ssoLogin": "Mit EVE Online anmelden"
   },
   "nav": {
@@ -12,7 +13,13 @@
     "market": "Handel",
     "production": "Produktion",
     "combat": "Kampf",
-    "reference": "Datenbank & Zeit"
+    "reference": "Datenbank & Zeit",
+    "sections": {
+      "materials": "1 · Materialien",
+      "blueprints": "2 · Blaupausen",
+      "manufacturing": "3 · Herstellung",
+      "planning": "4 · Planung"
+    }
   },
   "market": {
     "kicker": "Markt",
@@ -42,10 +49,15 @@
       "fivePercent": "5-%-Preis",
       "note": "Bester Preis: niedrigster Verkauf, höchster Kauf. 5-%-Preis: Orders, die mehr als das 10-Fache vom besten Preis abweichen, werden ignoriert; vom restlichen Volumen jeder Seite werden die besten 5 % volumengewichtet gemittelt."
     },
+    "priceSide": {
+      "label": "Orderseite",
+      "buy": "Kaufaufträge",
+      "sell": "Verkaufsaufträge"
+    },
     "basis": {
-      "buyPercentile": "Kauf 5 %",
       "buyBest": "Bester Kauf",
-      "sellPercentile": "Verkauf 5 %",
+      "buyFivePercent": "Kauf 5 %",
+      "sellFivePercent": "Verkauf 5 %",
       "sellBest": "Bester Verkauf"
     },
     "chart": {
@@ -143,14 +155,8 @@
       "depthLevels": "Stufen je Seite",
       "zeroUnlimited": "0 bedeutet unbegrenzt.",
       "compare": "Hub-Vergleich",
-      "quoteBasis": "Kursbasis",
       "percentScale": "Prozentuale Änderung",
       "arbitrage": "Transporthandel",
-      "tradeMode": "Handelsart",
-      "mode": {
-        "instant": "An Kaufaufträge verkaufen",
-        "list": "Verkaufsauftrag einstellen"
-      },
       "salesTax": "Verkaufssteuer %",
       "brokerFee": "Maklergebühr %",
       "cargo": "Laderaum m³",
@@ -183,11 +189,39 @@
       "sellAt": "Ø Verkauf (nach Gebühren)",
       "profit": "Gewinn",
       "margin": "Marge",
-      "arbitrageNote": {
-        "instant": "Gleicht beide Auftragsbücher ab und nimmt nur profitable Mengen. Entfernung, Risiko und Mindestmengen bleiben unberücksichtigt.",
-        "list": "Setzt voraus, dass dein Verkaufsauftrag zum Zielkurs ausgeführt wird. Verkauf und Zeitpunkt sind nicht garantiert."
-      },
-      "noOpportunity": "Keine profitable Route mit diesen Einstellungen."
+      "arbitrageNote": "Die Menge ist das Volumen zum Basispreis oder besser am Start (und am Ziel beim direkten Verkauf an Kaufaufträge), begrenzt durch Frachtraum und Budget. Verkaufsorders annehmen wird Stufe für Stufe berechnet; Kauforder einstellen kostet Maklergebühr; Verkaufsorder einstellen Verkaufssteuer und Maklergebühr; direkter Verkauf nur Verkaufssteuer. Ausführung und Dauer sind nicht garantiert; Reise, Risiko und Mindestmengen bleiben unberücksichtigt.",
+      "noOpportunity": "Keine profitable Route mit diesen Einstellungen.",
+      "fromBasis": "Einkaufspreis am Start",
+      "toBasis": "Verkaufspreis am Ziel",
+      "basisHint": "Verkaufsorder-Basis: am Start Verkaufsorders annehmen, am Ziel eine Verkaufsorder einstellen. Kauforder-Basis: am Start eine Kauforder einstellen, am Ziel direkt an Kaufaufträge verkaufen.",
+      "fromColumn": "Startpreis ({basis})",
+      "toColumn": "Zielpreis ({basis})",
+      "arbitrageBasis": "Basis: Kauf am Start zu „{from}“, Verkauf am Ziel zu „{to}“; Gewinn und Marge nutzen diese beiden Basen."
+    },
+    "tab": {
+      "orders": "Aufträge",
+      "analysis": "Analyse"
+    },
+    "orderList": {
+      "count": "{count} Aufträge",
+      "empty": "Keine Aufträge",
+      "quantity": "Menge",
+      "price": "Preis",
+      "location": "Ort",
+      "range": "Reichweite",
+      "minVolume": "Mindestmenge",
+      "expires": "Läuft ab in",
+      "showMore": "{count} weitere anzeigen",
+      "rangeStation": "Station",
+      "rangeSystem": "System",
+      "rangeRegion": "Region",
+      "rangeJumps": "{count} Sprünge",
+      "station": "Station",
+      "structure": "Struktur",
+      "structureHint": "Melde dich an und erteile den Strukturzugriff, um Strukturnamen anzuzeigen.",
+      "structureGrant": "Autorisieren",
+      "sortHint": "Spalte anklicken zum Sortieren; frühere Klicks werden zu Nebenschlüsseln",
+      "sortClear": "Sortierung löschen"
     }
   },
   "reprocess": {
@@ -214,14 +248,60 @@
     "implantNone": "Keines",
     "tax": "Steuer",
     "yield": "Ausbeute",
-    "wholePortion": "Nur vollständige Chargen (portionSize) werden gezählt; restliches Erz wird ignoriert.",
+    "wholePortion": "Nur volle Chargen (portionSize) werden aufbereitet; ein Rest unter einer Charge wird ignoriert. Das Spiel rundet nur die Gesamtmenge der ganzen Ladung ab, daher sind die Werte pro Einheit hier ungerundete Erwartungswerte.",
     "column": {
       "ore": "Erz",
       "unitPrice": "Preis / Einheit",
       "refinedValue": "Raffiniert / Einheit",
       "diff": "Differenz",
-      "perM3": "ISK / m³"
-    }
+      "advice": "Empfehlung",
+      "perM3": "ISK / m³",
+      "yield": "Ausbeute",
+      "item": "Gegenstand",
+      "quantity": "Menge",
+      "portions": "Chargen",
+      "leftover": "Rest",
+      "material": "Material",
+      "subtotal": "Zwischensumme"
+    },
+    "variantAll": "Alle",
+    "variantRaw": "Roh",
+    "variantCompressed": "Komprimiert",
+    "estimated": "Formel geschätzt (nicht mit dem Spiel abgeglichen)",
+    "character": "Fertigkeiten von",
+    "manualSkills": "Fertigkeiten manuell eingeben",
+    "skillSource": "Fertigkeitsquelle",
+    "sourceEsi": "Charakterfertigkeiten (ESI)",
+    "sourceAllV": "Nicht angemeldet, alle auf V",
+    "sourceManual": "Manuelle Eingabe",
+    "sourceProfile": "Gemeinsames Profil",
+    "notLoggedAllV": "Nicht angemeldet; Berechnung mit allen Fertigkeiten auf V (unten änderbar, oder anmelden).",
+    "needImport": "Fertigkeiten noch nicht gelesen; auf der Charakterseite importieren. Vorerst alle auf V.",
+    "goCharacter": "Zur Charakterseite",
+    "stationEfficiency": "Stationsausrüstung",
+    "standing": "Effektives Ansehen",
+    "taxFromStanding": "nach Ansehen",
+    "kind": {
+      "ore": "Erz",
+      "ice": "Eis",
+      "moon": "Mondgestein"
+    },
+    "modeBrowse": "Nach Gruppe",
+    "modePaste": "Inventar einfügen",
+    "pastePlaceholder": "Inventar oder Bewertungsliste einfügen, ein Gegenstand pro Zeile.\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "Berechnen",
+    "pasteInputTitle": "Eingabe",
+    "pasteOutputTitle": "Wiederaufbereitete Ausbeute",
+    "summaryRefined": "Wert nach Aufbereitung (nach Steuer)",
+    "summaryDirect": "Wert bei direktem Verkauf",
+    "summaryDifference": "Differenz",
+    "adviceRefine": "Raffinieren",
+    "adviceSell": "Direkt verkaufen",
+    "adviceTie": "Gleichwertig",
+    "missingPrices": "Kein Preis für {names}; wird als 0 gezählt.",
+    "unrecognizedTitle": "Nicht erkannt",
+    "unrefinableTitle": "Nicht aufbereitbar",
+    "leftoverNote": "Der Direktverkaufswert umfasst nur die aufbereiteten vollen Chargen; Reste bleiben im Hangar."
   },
   "search": {
     "placeholder": "Gegenstände suchen…",
@@ -311,7 +391,7 @@
       "description": "Dieser Gegenstand existiert nicht im statischen EVE-Datenexport."
     },
     "attributes": {
-      "overview": "Beschreibung & Boni",
+      "overview": "Beschreibung",
       "attributes": "Attribute",
       "other": "Sonstiges",
       "skills": "Benötigte Skills",
@@ -326,7 +406,9 @@
         "large": "Groß",
         "extraLarge": "Extragroß"
       },
-      "raw": "Rohdaten"
+      "raw": "Rohdaten",
+      "market": "Markt",
+      "perLevel": "Pro Stufe {skill}:"
     },
     "chip": {
       "type": "TYP {id}",
@@ -336,7 +418,16 @@
     "groupId": "Gruppe {id}",
     "categoryId": "Kategorie {id}",
     "iconAlt": "Symbol von Gegenstand {id}",
-    "renderAlt": "Rendering von Gegenstand {id}"
+    "renderAlt": "Rendering von Gegenstand {id}",
+    "path": {
+      "inventory": "Gegenstandspfad",
+      "market": "Marktpfad"
+    },
+    "skillTree": {
+      "progress": "Gelernt {current} / benötigt {required}",
+      "met": "Voraussetzung erfüllt",
+      "unmet": "Voraussetzung nicht erfüllt"
+    }
   },
   "appraisal": {
     "title": "Bewertung",
@@ -393,8 +484,7 @@
     "advancedIndustrySkill": "Fortgeschrittene Industrie",
     "alpha": "Alpha-Klon",
     "materialPrice": "Materialpreis",
-    "sellBest": "Bester Verkauf",
-    "buyBest": "Bester Kauf",
+    "productPrice": "Produktpreis",
     "noBlueprint": "Für diesen Gegenstand gibt es keine Fertigungsblaupause.",
     "jobCost": "Auftragskosten",
     "tree": {
@@ -816,7 +906,34 @@
       "allGroups": "Alle Gasgruppen",
       "unitPrice": "Stückpreis",
       "volume": "Volumen",
-      "pricePerVolume": "Preis pro Volumen"
+      "pricePerVolume": "Preis pro Volumen",
+      "unitsPerHour": "Einheiten pro Stunde",
+      "iskPerHour": "ISK pro Stunde",
+      "holdValue": "Wert bei vollem Frachtraum"
+    },
+    "setup": {
+      "ship": "Schiff",
+      "noShip": "Anderes Schiff (keine Boni)",
+      "module": "Erntemodul",
+      "count": "Anzahl Module",
+      "implant": "Implantat",
+      "implantNone": "Keines",
+      "burst": "Command Burst",
+      "burstNone": "Keiner",
+      "burstOptimization": "Mining Laser Optimization (kürzerer Zyklus)",
+      "burstEfficiency": "Mining Laser Efficiency (weniger Rückstand)",
+      "burstStrength": "Burst-Stärkefaktor",
+      "burstEstimated": "Burst-Stärke ist geschätzt und nicht im Spiel geprüft",
+      "hold": "Frachtraumgröße (m³)",
+      "cycle": "Zyklus",
+      "cycleYield": "Ertrag je Modul und Zyklus",
+      "m3PerHour": "Ernte pro Stunde",
+      "waste": "Rückstandschance · Wolkenverbrauch",
+      "wasteNote": "Rückstand ändert nicht, wie viel du pro Stunde erntest, sondern leert die Wolke schneller: Pro geerntete Einheit werden so viele Einheiten aus der Wolke verbraucht, wie der Faktor angibt.",
+      "holdFill": "Zeit bis der Frachtraum voll ist",
+      "needLevel": "{name} braucht Gas Cloud Harvesting {level}; du hast {have}, daher werden 0 Module gerechnet.",
+      "noTurret": "Dieses Schiff hat keine Turmsockel und kann keine Gaswolken-Schaufel tragen; nimm einen Harvester.",
+      "noSlot": "Dieses Schiff hat keinen nutzbaren High-Slot oder die Fertigkeit ist Stufe 0, daher passt kein Modul."
     }
   },
   "rdf": {
@@ -863,5 +980,64 @@
   "errors": {
     "esiRateLimited": "ESI-Ratenlimit erreicht. Erneut versuchen in {seconds} Sekunden.",
     "esiErrorLimit": "ESI-Fehlerlimit überschritten ({remaining} Fehler übrig). Erneut versuchen in {seconds} Sekunden."
+  },
+  "sso": {
+    "account": "Konto",
+    "active": "Aktiv",
+    "needsLogin": "Anmeldung abgelaufen",
+    "relogin": "Erneut anmelden",
+    "grantMore": "Weitere Rechte erteilen",
+    "logout": "Abmelden",
+    "addCharacter": "Weiteren Charakter hinzufügen",
+    "privacy": "Nur Lesezugriff. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
+    "manageApps": "Zugriff auf der Drittanbieter-Seite von CCP widerrufen",
+    "scopes": {
+      "skills": "Fertigkeiten lesen",
+      "blueprints": "Blaupausen lesen",
+      "assets": "Besitz lesen",
+      "jobs": "Industrieaufträge lesen",
+      "structures": "Strukturnamen lesen"
+    },
+    "errors": {
+      "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",
+      "exchange": "Anmeldung fehlgeschlagen: Der Code konnte nicht gegen ein Token getauscht werden.",
+      "validate": "Anmeldung fehlgeschlagen: Das Token konnte nicht verifiziert werden."
+    },
+    "whatIsAsked": "Welche Rechte die Anmeldung anfordert",
+    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt."
+  },
+  "character": {
+    "title": "Charakterdaten",
+    "notLoggedIn": "Melde dich mit einem EVE-Charakter an, um Fertigkeiten, Blaupausen, Besitz und Industrieaufträge zu importieren.",
+    "hint": "Die Daten liegen nur in diesem Browser und werden von Hand aktualisiert; es gibt kein Polling.",
+    "kinds": {
+      "skills": "Fertigkeiten",
+      "blueprints": "Blaupausen",
+      "assets": "Besitz",
+      "jobs": "Industrieaufträge"
+    },
+    "count": "{count} Einträge",
+    "updated": "Aktualisiert {time}",
+    "never": "Noch nicht importiert",
+    "assetsNote": "Eingebaute Module, Implantate u. ä. werden verworfen; nur Lagerbestand bleibt.",
+    "refresh": "Aktualisieren",
+    "wait": "Wieder in {minutes} Min.",
+    "grant": "Zugriff erteilen",
+    "errors": {
+      "missingScope": "Für diese Daten fehlt noch die Berechtigung.",
+      "unauthorized": "Anmeldung abgelaufen.",
+      "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
+      "server": "ESI hat Probleme, bitte später erneut versuchen.",
+      "network": "Netzwerkfehler, bitte Verbindung prüfen.",
+      "notFound": "Nicht gefunden.",
+      "http": "Die Anfrage ist fehlgeschlagen."
+    }
+  },
+  "browse": {
+    "title": "Gegenstandsbrowser",
+    "modeMarket": "Markt",
+    "modeCategory": "Kategorien",
+    "expand": "Aufklappen",
+    "collapse": "Zuklappen"
   }
 }

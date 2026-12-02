@@ -237,15 +237,15 @@
       <template v-else>
         <section class="knobs-group">
           <h4>{{ i18n.t('market.chart.compare') }}</h4>
-          <label class="knobs-row">
-            <span>{{ i18n.t('market.chart.quoteBasis') }}</span>
-            <n-select
-              v-model:value="s.compare.quoteBasis"
-              :options="quoteOptions"
-              size="small"
-              class="knobs-select"
-            />
-          </label>
+          <div class="knobs-row knobs-stack">
+            <span>{{ i18n.t('market.chart.fromBasis') }}</span>
+            <PriceBasisPicker v-model="s.compare.fromBasis" />
+          </div>
+          <div class="knobs-row knobs-stack">
+            <span>{{ i18n.t('market.chart.toBasis') }}</span>
+            <PriceBasisPicker v-model="s.compare.toBasis" />
+          </div>
+          <p class="knobs-hint">{{ i18n.t('market.chart.basisHint') }}</p>
           <label class="knobs-row">
             <span>{{ i18n.t('market.chart.percentScale') }}</span>
             <n-switch v-model:value="s.compare.percent" size="small" />
@@ -265,15 +265,6 @@
 
         <section class="knobs-group">
           <h4>{{ i18n.t('market.chart.arbitrage') }}</h4>
-          <label class="knobs-row">
-            <span>{{ i18n.t('market.chart.tradeMode') }}</span>
-            <n-select
-              v-model:value="s.arbitrage.mode"
-              :options="options('mode', TRADE_MODES)"
-              size="small"
-              class="knobs-select"
-            />
-          </label>
           <NumberKnob
             v-model:value="s.arbitrage.salesTax"
             :label="i18n.t('market.chart.salesTax')"
@@ -285,7 +276,6 @@
             :label="i18n.t('market.chart.brokerFee')"
             limit="percent"
             :step="0.1"
-            :disabled="s.arbitrage.mode === 'instant'"
           />
           <NumberKnob
             v-model:value="s.arbitrage.cargo"
@@ -332,11 +322,10 @@ import {
   MA_TYPES,
   PRICE_BASES,
   PRICE_STYLES,
-  QUOTE_BASES,
-  TRADE_MODES,
   VOLUME_METRICS,
   type ChartSettings,
 } from '@/tools/market/chartSettings';
+import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
 import { LINE_COLORS } from './format';
 import LiquidityKnobs from './LiquidityKnobs.vue';
 import NumberKnob from './NumberKnob.vue';
@@ -358,14 +347,10 @@ const NEWS_KINDS = [
   { key: 'offers', kind: 'offer' },
 ] as const;
 
-const options = (group: 'style' | 'basis' | 'metric' | 'mode', values: readonly string[]) =>
+const options = (group: 'style' | 'basis' | 'metric', values: readonly string[]) =>
   values.map((value) => ({ value, label: i18n.t(`market.chart.${group}.${value}`) }));
 
 const maOptions = MA_TYPES.map((value) => ({ value, label: value.toUpperCase() }));
-
-const quoteOptions = computed(() =>
-  QUOTE_BASES.map((value) => ({ value, label: i18n.t(`market.priceMethod.${value}`) })),
-);
 
 const TAB_KEYS: Record<typeof props.tab, (keyof ChartSettings)[]> = {
   history: [
@@ -443,6 +428,12 @@ const resetTab = () => store.reset(TAB_KEYS[props.tab]);
   gap: var(--s4);
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.knobs-row.knobs-stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
 }
 
 .knobs-title {

@@ -96,7 +96,7 @@
             >
               <TypeImage :typeid="material.typeID" />
               <span class="industry-material-qty num">{{ formatCompact(material.quantity) }}</span>
-              <span class="industry-material-name">{{ materialName(material.typeID) }}</span>
+              <TypeLabel class="industry-material-name" :type-id="material.typeID" :name="materialName(material.typeID)" :icon="false" />
             </div>
           </div>
         </div>
@@ -141,13 +141,14 @@
           <span>{{ i18n.t('industry.alpha') }}</span>
           <n-switch v-model:value="alpha" size="small" />
         </label>
-        <label class="industry-field">
+        <div class="industry-field">
           <span>{{ i18n.t('industry.materialPrice') }}</span>
-          <n-radio-group v-model:value="materialBasis" size="small">
-            <n-radio-button value="sellBest">{{ i18n.t('industry.sellBest') }}</n-radio-button>
-            <n-radio-button value="buyBest">{{ i18n.t('industry.buyBest') }}</n-radio-button>
-          </n-radio-group>
-        </label>
+          <PriceBasisPicker v-model="materialBasis" />
+        </div>
+        <div class="industry-field">
+          <span>{{ i18n.t('industry.productPrice') }}</span>
+          <PriceBasisPicker v-model="productBasis" />
+        </div>
       </div>
 </section>
 
@@ -184,7 +185,8 @@
               :style="{ paddingLeft: `${row.depth * 18}px` }"
             >
               <span class="industry-tree-name">
-                {{ row.leaf ? '🛒' : '🏭' }} {{ treeName(row.typeID) }}
+                {{ row.leaf ? '🛒' : '🏭' }}
+                <TypeLabel :type-id="row.typeID" :name="treeName(row.typeID)" :icon="false" />
               </span>
               <span class="num">×{{ row.quantity }}</span>
               <span v-if="row.extra > 0" class="industry-tree-extra">
@@ -197,7 +199,7 @@
           <div v-if="tree && tree.purchases.length > 0" class="industry-tree-purchases">
             <h4>{{ i18n.t('industry.tree.purchases') }}</h4>
             <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
-              <span class="industry-tree-name">{{ treeName(entry.typeID) }}</span>
+              <span class="industry-tree-name"><TypeLabel :type-id="entry.typeID" :name="treeName(entry.typeID)" :icon="false" /></span>
               <span class="num">×{{ entry.quantity }}</span>
               <span class="num industry-tree-cost">{{ formatIsk(entry.cost) }}</span>
             </div>
@@ -273,7 +275,7 @@
           </div>
           <div v-if="esiBpList.length > 0" class="industry-tree-list">
             <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
-              <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
+              <span class="industry-tree-name"><TypeLabel :type-id="entry.type_id" :name="String(esiBpNames.get(entry.type_id) ?? entry.type_id)" :icon="false" /></span>
               <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
               <span class="num">{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
               <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
@@ -308,8 +310,11 @@ import type { SdeSearchRow } from '@/api/sde';
 import { getGroup, getType, getTypeDogma, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, getReferencePrices, type MarketStats } from '@/api/market';
 import TypeImage from '@/components/Type/TypeImage.vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
+import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
+import { basisPrice, parsePriceBasis, type PriceBasis } from '@/tools/market/priceBasis';
 import type { ActivityKey, IndustryActivity } from '@/components/Industry/IndustryActivityBar.vue';
 import IndustrySchematic, {
   type SchematicOutcome,
@@ -358,8 +363,6 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const STORAGE_KEY = 'industry-params';
 
-type MaterialBasis = 'sellBest' | 'buyBest';
-
 const productType = ref<SdeType>();
 const blueprint = ref<SdeBlueprint>();
 const baseMaterials = ref<{ typeID: number; quantity: number }[]>([]);
@@ -378,7 +381,8 @@ const taxPercent = ref(FACILITY_TAX_NPC_DEFAULT * 100);
 const alpha = ref(false);
 const industrySkill = ref(5);
 const advancedIndustrySkill = ref(5);
-const materialBasis = ref<MaterialBasis>('sellBest');
+const materialBasis = ref<PriceBasis>('sellBest');
+const productBasis = ref<PriceBasis>('sellBest');
 
 const structureBonuses = ref({ material: 1, cost: 1, time: 1 });
 const industryPerLevel = ref(-4);
@@ -421,10 +425,7 @@ const materialPrices = computed(() => {
   for (const material of baseMaterials.value) {
     const entry = stats.value.get(material.typeID);
     if (entry) {
-      prices.set(
-        material.typeID,
-        materialBasis.value === 'buyBest' ? entry.buy.best : entry.sell.best,
-      );
+      prices.set(material.typeID, basisPrice(entry, materialBasis.value));
     }
   }
   return prices;
@@ -460,7 +461,7 @@ const result = computed(() => {
   });
 
   const productPrice = productType.value
-    ? (stats.value.get(productType.value.typeID)?.sell.best ?? 0)
+    ? basisPrice(stats.value.get(productType.value.typeID), productBasis.value)
     : 0;
   const productValue = productPrice * baseQuantity.value * runs.value;
 
@@ -515,7 +516,7 @@ const classifyMaterial = (typeID: number): ManufacturingRowKey => {
 const unitPriceOf = (typeID: number): number | undefined => {
   const entry = stats.value.get(typeID);
   if (entry) {
-    const best = materialBasis.value === 'buyBest' ? entry.buy.best : entry.sell.best;
+    const best = basisPrice(entry, materialBasis.value);
     if (best > 0) {
       return best;
     }
@@ -870,9 +871,8 @@ const readParams = (): boolean => {
     if (typeof parsed.advancedIndustrySkill === 'number') {
       advancedIndustrySkill.value = parsed.advancedIndustrySkill;
     }
-    if (parsed.materialBasis === 'buyBest' || parsed.materialBasis === 'sellBest') {
-      materialBasis.value = parsed.materialBasis;
-    }
+    materialBasis.value = parsePriceBasis(parsed.materialBasis, 'sellBest');
+    productBasis.value = parsePriceBasis(parsed.productBasis, 'sellBest');
     if (typeof parsed.productTypeID === 'number') {
       void loadProduct(parsed.productTypeID);
       return true;
@@ -899,6 +899,7 @@ const saveParams = () => {
         industrySkill: industrySkill.value,
         advancedIndustrySkill: advancedIndustrySkill.value,
         materialBasis: materialBasis.value,
+        productBasis: productBasis.value,
       }),
     );
   } catch {

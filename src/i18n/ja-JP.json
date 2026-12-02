@@ -4,6 +4,7 @@
     "brandSub": "ツールキット // NEW EDEN",
     "dataSource": "データ: EVE SDE + ESI",
     "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。",
+    "iconCredit": "UIアイコン：TurtleTools（SentientTurtle/EVE-TurtleTools）が抽出したゲーム内アイコン。アイコンの著作権は © CCP hf. All rights reserved.、EVE Developer License Agreement に基づき使用。",
     "ssoLogin": "EVE Onlineでログイン"
   },
   "nav": {
@@ -12,7 +13,13 @@
     "market": "取引",
     "production": "生産",
     "combat": "戦闘",
-    "reference": "データベースと時刻"
+    "reference": "データベースと時刻",
+    "sections": {
+      "materials": "① 素材",
+      "blueprints": "② 設計図",
+      "manufacturing": "③ 製造",
+      "planning": "④ 計画"
+    }
   },
   "market": {
     "kicker": "マーケット",
@@ -42,10 +49,15 @@
       "fivePercent": "5%価格",
       "note": "最良価格：売りは最安値、買いは最高値。5%価格：最良価格から10倍以上離れた注文を除き、売り・買いそれぞれ残りの数量の有利な5%を加重平均します。"
     },
+    "priceSide": {
+      "label": "注文の種類",
+      "buy": "買い注文",
+      "sell": "売り注文"
+    },
     "basis": {
-      "buyPercentile": "買い 5%",
       "buyBest": "最高買値",
-      "sellPercentile": "売り 5%",
+      "buyFivePercent": "買い 5%",
+      "sellFivePercent": "売り 5%",
       "sellBest": "最安売値"
     },
     "chart": {
@@ -143,14 +155,8 @@
       "depthLevels": "片側の価格帯数",
       "zeroUnlimited": "0は無制限です。",
       "compare": "ハブ比較",
-      "quoteBasis": "現在値の基準",
       "percentScale": "変化率で表示",
       "arbitrage": "輸送アービトラージ",
-      "tradeMode": "取引方式",
-      "mode": {
-        "instant": "買い注文へ即売却",
-        "list": "売り注文を出す"
-      },
       "salesTax": "売上税 %",
       "brokerFee": "仲介手数料 %",
       "cargo": "貨物容量 m³",
@@ -183,11 +189,39 @@
       "sellAt": "平均売却価格（手数料後）",
       "profit": "利益",
       "margin": "利益率",
-      "arbitrageNote": {
-        "instant": "両方の板を順に突き合わせ、利益の出る数量だけを計算します。距離、危険、最小取引量は考慮しません。",
-        "list": "到着地の現在値で出した売り注文が約定する前提です。売れることも時期も保証されません。"
-      },
-      "noOpportunity": "この設定で利益の出るルートはありません。"
+      "arbitrageNote": "数量は、出発地（と買い注文に直接売る場合の目的地）の基準価格以上に有利な価格の注文量で、貨物容量と予算で制限されます。売り注文の購入は価格帯ごとに計算し、買い注文を出すとブローカー手数料、売り注文を出すと売上税とブローカー手数料、買い注文への直接売却は売上税のみかかります。約定や所要時間は保証されず、移動・リスク・最小注文量は考慮しません。",
+      "noOpportunity": "この設定で利益の出るルートはありません。",
+      "fromBasis": "出発地の買い価格",
+      "toBasis": "目的地の売り価格",
+      "basisHint": "売り注文基準：出発地では売り注文を購入、目的地では売り注文を出します。買い注文基準：出発地では買い注文を出し、目的地では買い注文に直接売ります。",
+      "fromColumn": "出発地価格（{basis}）",
+      "toColumn": "目的地価格（{basis}）",
+      "arbitrageBasis": "基準：出発地で「{from}」で買い、目的地で「{to}」で売ります。利益と利益率はこの2つの基準で計算します。"
+    },
+    "tab": {
+      "orders": "注文",
+      "analysis": "分析"
+    },
+    "orderList": {
+      "count": "注文 {count} 件",
+      "empty": "注文はありません",
+      "quantity": "数量",
+      "price": "価格",
+      "location": "場所",
+      "range": "範囲",
+      "minVolume": "最小数量",
+      "expires": "残り時間",
+      "showMore": "さらに {count} 件を表示",
+      "rangeStation": "ステーション",
+      "rangeSystem": "星系",
+      "rangeRegion": "リージョン",
+      "rangeJumps": "{count} ジャンプ",
+      "station": "ステーション",
+      "structure": "ストラクチャ",
+      "structureHint": "ログインしてストラクチャへのアクセスを許可すると、ストラクチャ名が表示されます。",
+      "structureGrant": "許可する",
+      "sortHint": "列見出しをクリックして並べ替え。以前の列は第2キー以降になります",
+      "sortClear": "並べ替えを解除"
     }
   },
   "reprocess": {
@@ -214,14 +248,60 @@
     "implantNone": "なし",
     "tax": "税",
     "yield": "収率",
-    "wholePortion": "バッチ単位（portionSize）のみを計算し、余った鉱石は無視します。",
+    "wholePortion": "精錬されるのは整数バッチ（portionSize）のみで、1バッチ未満の端数は無視します。ゲームは全体の合計に対してのみ切り捨てるため、ここでの単価は丸めない期待値です。",
     "column": {
       "ore": "鉱石",
       "unitPrice": "単価",
       "refinedValue": "精錬価値 / 個",
       "diff": "差額",
-      "perM3": "ISK / m³"
-    }
+      "advice": "おすすめ",
+      "perM3": "ISK / m³",
+      "yield": "精製率",
+      "item": "アイテム",
+      "quantity": "数量",
+      "portions": "バッチ数",
+      "leftover": "端数",
+      "material": "素材",
+      "subtotal": "小計"
+    },
+    "variantAll": "すべて",
+    "variantRaw": "未圧縮",
+    "variantCompressed": "圧縮",
+    "estimated": "計算式による推定（ゲーム内で未検証）",
+    "character": "スキルの取得元",
+    "manualSkills": "スキルを手動入力",
+    "skillSource": "スキルの取得元",
+    "sourceEsi": "キャラクタースキルを取得 (ESI)",
+    "sourceAllV": "未ログイン、全レベルVで計算",
+    "sourceManual": "手動入力",
+    "sourceProfile": "共有プロファイル",
+    "notLoggedAllV": "未ログインのため全スキルV で計算しています（下で変更、またはログインしてください）。",
+    "needImport": "スキル未取得です。キャラクターページで取り込んでください。当面は全レベルVで計算します。",
+    "goCharacter": "キャラクターページへ",
+    "stationEfficiency": "ステーション設備",
+    "standing": "実効スタンディング",
+    "taxFromStanding": "スタンディングから算出",
+    "kind": {
+      "ore": "鉱石",
+      "ice": "氷",
+      "moon": "ムーン鉱石"
+    },
+    "modeBrowse": "グループで探す",
+    "modePaste": "在庫を貼り付け",
+    "pastePlaceholder": "在庫や査定リストを貼り付けます（1行に1アイテム）。\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "計算",
+    "pasteInputTitle": "入力明細",
+    "pasteOutputTitle": "精錬産出の合計",
+    "summaryRefined": "精錬後の価値（税引後）",
+    "summaryDirect": "そのまま売却した価値",
+    "summaryDifference": "差額",
+    "adviceRefine": "精製",
+    "adviceSell": "そのまま売る",
+    "adviceTie": "同等",
+    "missingPrices": "{names} は価格がないため 0 として計算します。",
+    "unrecognizedTitle": "認識できません",
+    "unrefinableTitle": "精錬できません",
+    "leftoverNote": "そのまま売却の価値は精錬される整数バッチ分のみ。端数は格納庫に残ります。"
   },
   "search": {
     "placeholder": "アイテムを検索…",
@@ -311,7 +391,7 @@
       "description": "このアイテムはEVE静的データエクスポートに存在しません。"
     },
     "attributes": {
-      "overview": "説明とボーナス",
+      "overview": "説明",
       "attributes": "属性",
       "other": "その他",
       "skills": "必要スキル",
@@ -326,7 +406,9 @@
         "large": "大型",
         "extraLarge": "超大型"
       },
-      "raw": "生データ"
+      "raw": "生データ",
+      "market": "マーケット",
+      "perLevel": "{skill} スキルレベルごと："
     },
     "chip": {
       "type": "タイプ {id}",
@@ -336,7 +418,16 @@
     "groupId": "グループ {id}",
     "categoryId": "カテゴリー {id}",
     "iconAlt": "アイテム{id}のアイコン",
-    "renderAlt": "アイテム{id}のレンダー画像"
+    "renderAlt": "アイテム{id}のレンダー画像",
+    "path": {
+      "inventory": "アイテムの分類パス",
+      "market": "マーケットグループのパス"
+    },
+    "skillTree": {
+      "progress": "習得 {current} / 必要 {required}",
+      "met": "要件を満たしています",
+      "unmet": "要件を満たしていません"
+    }
   },
   "appraisal": {
     "title": "査定",
@@ -393,8 +484,7 @@
     "advancedIndustrySkill": "上級産業",
     "alpha": "アルファクローン",
     "materialPrice": "素材価格",
-    "sellBest": "最安売値",
-    "buyBest": "最高買値",
+    "productPrice": "製品価格",
     "noBlueprint": "このアイテムには製造設計図がありません。",
     "jobCost": "ジョブ費用",
     "tree": {
@@ -816,7 +906,34 @@
       "allGroups": "すべてのガスグループ",
       "unitPrice": "単価",
       "volume": "体積",
-      "pricePerVolume": "体積あたり価格"
+      "pricePerVolume": "体積あたり価格",
+      "unitsPerHour": "1時間あたりの個数",
+      "iskPerHour": "1時間あたりのISK",
+      "holdValue": "満載時の価値"
+    },
+    "setup": {
+      "ship": "艦船",
+      "noShip": "その他の艦船（ボーナスなし）",
+      "module": "採集モジュール",
+      "count": "モジュール数",
+      "implant": "インプラント",
+      "implantNone": "なし",
+      "burst": "コマンドバースト",
+      "burstNone": "なし",
+      "burstOptimization": "Mining Laser Optimization（サイクル短縮）",
+      "burstEfficiency": "Mining Laser Efficiency（残滓軽減）",
+      "burstStrength": "バースト強度の倍率",
+      "burstEstimated": "バースト強度は推定値で、ゲーム内では未検証です",
+      "hold": "貨物容量 (m³)",
+      "cycle": "サイクル",
+      "cycleYield": "モジュール1基あたりの1サイクル採集量",
+      "m3PerHour": "1時間あたりの採集量",
+      "waste": "残滓確率 · ガス雲の消費倍率",
+      "wasteNote": "残滓は1時間あたりの採集量を変えず、ガス雲の消耗を早めるだけです。1単位採集するごとに、雲からは倍率の分だけ消費されます。",
+      "holdFill": "貨物が満杯になるまでの時間",
+      "needLevel": "{name} には Gas Cloud Harvesting {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
+      "noTurret": "この艦船にはタレットがなく、ガス雲スクープを装備できません。ハーベスターを使ってください。",
+      "noSlot": "この艦船には使えるハイスロットがないか、スキルがレベル0のため、モジュールを装備できません。"
     }
   },
   "rdf": {
@@ -863,5 +980,64 @@
   "errors": {
     "esiRateLimited": "ESIのレート制限中です。{seconds}秒後に再試行してください。",
     "esiErrorLimit": "ESIのエラー上限を超えました（残り{remaining}回）。{seconds}秒後に再試行してください。"
+  },
+  "sso": {
+    "account": "アカウント",
+    "active": "使用中",
+    "needsLogin": "ログイン期限切れ",
+    "relogin": "再ログイン",
+    "grantMore": "権限を追加",
+    "logout": "ログアウト",
+    "addCharacter": "別のキャラクターを追加",
+    "privacy": "読み取り専用の権限です。トークンはこのブラウザ内だけに保存されます。アクセストークンはメモリ上のみ、リフレッシュトークンは30日間未使用で失効します。ログアウトするとローカルデータを消去しトークンを取り消します。",
+    "manageApps": "CCPのサードパーティアプリ管理ページで許可を取り消す",
+    "scopes": {
+      "skills": "スキルの読み取り",
+      "blueprints": "設計図の読み取り",
+      "assets": "資産の読み取り",
+      "jobs": "産業ジョブの読み取り",
+      "structures": "ストラクチャ名の読み取り"
+    },
+    "errors": {
+      "state": "ログイン失敗：応答がこのブラウザのリクエストと一致しません。もう一度お試しください。",
+      "exchange": "ログイン失敗：コードをトークンに交換できませんでした。",
+      "validate": "ログイン失敗：トークンを検証できませんでした。"
+    },
+    "whatIsAsked": "ログインで求める権限",
+    "askedMore": "最初はこの権限だけです。設計図・資産・産業ジョブは、各ツールでインポートするときに改めて求めます。すべて読み取り専用です。"
+  },
+  "character": {
+    "title": "キャラクターデータ",
+    "notLoggedIn": "EVEキャラクターでログインすると、スキル・設計図・資産・産業ジョブを取り込めます。",
+    "hint": "データはこのブラウザ内だけに保存され、手動で更新します。自動ポーリングはしません。",
+    "kinds": {
+      "skills": "スキル",
+      "blueprints": "設計図",
+      "assets": "資産",
+      "jobs": "産業ジョブ"
+    },
+    "count": "{count} 件",
+    "updated": "更新: {time}",
+    "never": "未取得",
+    "assetsNote": "装備中のモジュールやインプラントなどは除外し、在庫のみ保存します。",
+    "refresh": "更新",
+    "wait": "あと{minutes}分",
+    "grant": "権限を付与",
+    "errors": {
+      "missingScope": "このデータの読み取り権限がまだありません。",
+      "unauthorized": "ログインの期限が切れました。",
+      "rateLimited": "ESIのレート制限中です。{seconds}秒後に再試行してください。",
+      "server": "ESIで問題が発生しています。後でもう一度お試しください。",
+      "network": "ネットワークエラーです。接続を確認してください。",
+      "notFound": "見つかりません。",
+      "http": "リクエストに失敗しました。"
+    }
+  },
+  "browse": {
+    "title": "アイテムブラウザ",
+    "modeMarket": "市場",
+    "modeCategory": "カテゴリ",
+    "expand": "展開",
+    "collapse": "折りたたむ"
   }
 }

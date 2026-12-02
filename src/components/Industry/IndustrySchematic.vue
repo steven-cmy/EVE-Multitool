@@ -15,6 +15,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import TypeImage from '@/components/Type/TypeImage.vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypeRender from '@/components/Type/TypeRender.vue';
 import { getImageUrl } from '@/api/eis';
 import IndustryActivityBar, { type ActivityKey, type IndustryActivity } from './IndustryActivityBar.vue';
@@ -599,7 +600,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             </div>
             <div v-for="item in group.items" :key="item.typeID" class="isc-tip-row">
               <TypeImage :typeid="item.typeID" class="isc-tip-icon" />
-              <span class="isc-tip-name">{{ item.name }}</span>
+              <TypeLabel class="isc-tip-name" :type-id="item.typeID" :name="item.name" :icon="false" />
               <span class="isc-tip-count num" :class="{ 'is-short': item.have < item.need }">
                 {{ item.have.toLocaleString('en-US') }} / {{ item.need.toLocaleString('en-US') }}
               </span>

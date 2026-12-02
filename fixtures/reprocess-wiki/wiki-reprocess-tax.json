@@ -1,0 +1,15 @@
+{
+  "id": "wiki-reprocess-tax",
+  "formula": "reprocess.npcTax",
+  "kind": "tax",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Reprocessing", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字或图片" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "Wiki 只给出两个端点：声望 0 时 5%，声望 6.67 时 0%。中间的线性下降与 Connections 加成口径 Wiki 没给公式，不在这里断言（登记为估算）。"
+  ],
+  "cases": [
+    { "name": "0 声望 = 5%", "standing": 0, "expected": 0.05, "tolerance": 0.000001 },
+    { "name": "6.67 声望 = 0%", "standing": 6.67, "expected": 0, "tolerance": 0.0001 },
+    { "name": "高于 6.67 不会为负", "standing": 10, "expected": 0, "tolerance": 0.000001 }
+  ]
+}

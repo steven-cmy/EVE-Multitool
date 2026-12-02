@@ -8,7 +8,7 @@
         width="32"
         height="32"
         loading="lazy"
-        @error="failed = true"
+        @error="onError"
       />
       <n-icon v-else size="20"><Package /></n-icon>
     </span>
@@ -25,24 +25,46 @@ import { computed, ref, watch } from 'vue';
 import { Package } from '@vicons/tabler';
 import type { RouteLocationRaw } from 'vue-router';
 import { getImageUrl } from '@/api/eis';
+import { pickUiIcon } from '@/api/sde/uiIcon';
 
 const props = defineProps<{
   to: RouteLocationRaw;
   name: string;
   description?: string;
   count?: number;
-  /** 用这个物品的图标代表分组；没有或加载失败时显示通用图标 */
+  /** SDE 的 iconID（市场分组、分类或分组）；有本地界面图标时优先用 */
+  iconId?: number;
+  /** 用这个物品的图标代表分组；没有本地图标、或本地图标加载失败时使用，再失败显示通用图标 */
   iconTypeId?: number;
 }>();
 
+const localFailed = ref(false);
 const failed = ref(false);
-watch(() => props.iconTypeId, () => (failed.value = false));
-
-const iconUrl = computed(() =>
-  props.iconTypeId
-    ? getImageUrl({ id: props.iconTypeId, category: 'types', variation: 'icon', size: 32 })
-    : undefined,
+watch(
+  () => [props.iconId, props.iconTypeId],
+  () => {
+    localFailed.value = false;
+    failed.value = false;
+  },
 );
+
+const iconUrl = computed(() => {
+  const source = pickUiIcon(props.iconId, props.iconTypeId);
+  if (source.kind === 'local' && !localFailed.value) return source.url;
+  const typeId = source.kind === 'type' ? source.typeId : props.iconTypeId;
+  return typeId
+    ? getImageUrl({ id: typeId, category: 'types', variation: 'icon', size: 32 })
+    : undefined;
+});
+
+const onError = () => {
+  // 本地图标坏了先退到代表物品；代表物品也坏了才显示通用图标
+  if (!localFailed.value && pickUiIcon(props.iconId, props.iconTypeId).kind === 'local') {
+    localFailed.value = true;
+  } else {
+    failed.value = true;
+  }
+};
 </script>
 
 <style scoped>

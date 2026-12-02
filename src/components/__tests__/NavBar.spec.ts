@@ -45,7 +45,7 @@ describe('工具注册表', () => {
   });
 
   it('子页面归到所属工具', () => {
-    expect(toolForRoute('types-showinfo')?.route).toBe('categories');
+    expect(toolForRoute('types-showinfo')?.route).toBe('market');
     expect(toolForRoute('market-group')?.route).toBe('market');
     expect(toolForRoute('home')).toBeUndefined();
   });

@@ -4,6 +4,7 @@
     "brandSub": "TOOLKIT // NEW EDEN",
     "dataSource": "Data: EVE SDE + ESI",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
+    "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools). Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
     "ssoLogin": "Log in with EVE Online"
   },
   "nav": {
@@ -12,7 +13,13 @@
     "market": "Trade",
     "production": "Production",
     "combat": "Combat",
-    "reference": "Database & time"
+    "reference": "Database & time",
+    "sections": {
+      "materials": "1 · Materials",
+      "blueprints": "2 · Blueprints",
+      "manufacturing": "3 · Manufacturing",
+      "planning": "4 · Planning"
+    }
   },
   "market": {
     "kicker": "Market",
@@ -42,10 +49,15 @@
       "fivePercent": "5% price",
       "note": "Best price: lowest sell, highest buy. 5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted."
     },
+    "priceSide": {
+      "label": "Order side",
+      "buy": "Buy orders",
+      "sell": "Sell orders"
+    },
     "basis": {
-      "buyPercentile": "Buy 5%",
       "buyBest": "Buy best",
-      "sellPercentile": "Sell 5%",
+      "buyFivePercent": "Buy 5%",
+      "sellFivePercent": "Sell 5%",
       "sellBest": "Sell best"
     },
     "chart": {
@@ -143,14 +155,8 @@
       "depthLevels": "Levels per side",
       "zeroUnlimited": "0 means no limit.",
       "compare": "Hub comparison",
-      "quoteBasis": "Quote price",
       "percentScale": "Percent change",
       "arbitrage": "Hauling opportunities",
-      "tradeMode": "Trade mode",
-      "mode": {
-        "instant": "Sell to buy orders",
-        "list": "List a sell order"
-      },
       "salesTax": "Sales tax %",
       "brokerFee": "Broker fee %",
       "cargo": "Cargo m³",
@@ -183,11 +189,39 @@
       "sellAt": "Avg. sell (after fees)",
       "profit": "Profit",
       "margin": "Margin",
-      "arbitrageNote": {
-        "instant": "Walks both order books and takes only profitable volume. Ignores distance, risk and minimum order volumes.",
-        "list": "Assumes your sell order at the destination quote fills. A sale and its timing are not guaranteed."
-      },
-      "noOpportunity": "No profitable route with these settings."
+      "arbitrageNote": "Quantity is the volume at or better than the basis price at the origin (and at the destination when selling straight into buy orders), capped by cargo and budget. Taking sell orders is costed level by level; placing a buy order pays broker fee; listing a sell order pays sales tax and broker fee; selling into buy orders pays sales tax only. Fills and timing are not guaranteed; travel, risk and minimum order volumes are ignored.",
+      "noOpportunity": "No profitable route with these settings.",
+      "fromBasis": "Buy price at origin",
+      "toBasis": "Sell price at destination",
+      "basisHint": "Sell-order basis: at the origin you take sell orders, at the destination you list a sell order. Buy-order basis: at the origin you place a buy order, at the destination you sell straight into buy orders.",
+      "fromColumn": "Origin price ({basis})",
+      "toColumn": "Destination price ({basis})",
+      "arbitrageBasis": "Basis: buy at the origin at \"{from}\", sell at the destination at \"{to}\"; profit and margin use these two bases."
+    },
+    "tab": {
+      "orders": "Orders",
+      "analysis": "Analysis"
+    },
+    "orderList": {
+      "count": "{count} orders",
+      "empty": "No orders",
+      "quantity": "Quantity",
+      "price": "Price",
+      "location": "Location",
+      "range": "Range",
+      "minVolume": "Min. qty",
+      "expires": "Expires in",
+      "showMore": "Show {count} more",
+      "rangeStation": "Station",
+      "rangeSystem": "System",
+      "rangeRegion": "Region",
+      "rangeJumps": "{count} jumps",
+      "station": "Station",
+      "structure": "Structure",
+      "structureHint": "Log in and grant structure access to show structure names.",
+      "structureGrant": "Authorize",
+      "sortHint": "Click a column to sort; earlier clicks become secondary keys",
+      "sortClear": "Clear sort"
     }
   },
   "reprocess": {
@@ -214,14 +248,60 @@
     "implantNone": "None",
     "tax": "Tax",
     "yield": "Yield",
-    "wholePortion": "Only whole batches (portionSize) are counted; leftover ore is ignored.",
+    "wholePortion": "Only whole portions (portionSize) are refined; a leftover below one portion is ignored. The game rounds down only on the whole batch total, so per-unit values here are unrounded expectations.",
     "column": {
       "ore": "Ore",
       "unitPrice": "Price / unit",
       "refinedValue": "Refined / unit",
       "diff": "Difference",
-      "perM3": "ISK / m³"
-    }
+      "advice": "Advice",
+      "perM3": "ISK / m³",
+      "yield": "Yield",
+      "item": "Item",
+      "quantity": "Quantity",
+      "portions": "Portions",
+      "leftover": "Leftover",
+      "material": "Material",
+      "subtotal": "Subtotal"
+    },
+    "variantAll": "All",
+    "variantRaw": "Raw",
+    "variantCompressed": "Compressed",
+    "estimated": "Formula estimated (not checked against the game)",
+    "character": "Skills from",
+    "manualSkills": "Enter skills manually",
+    "skillSource": "Skill source",
+    "sourceEsi": "Character skills (ESI)",
+    "sourceAllV": "Not logged in, all level V",
+    "sourceManual": "Manual input",
+    "sourceProfile": "Shared profile",
+    "notLoggedAllV": "Not logged in; calculated with all skills at V (edit below, or log in to use character skills).",
+    "needImport": "Skills not read yet; import them on the character page. Using all V for now.",
+    "goCharacter": "Go to character page",
+    "stationEfficiency": "Station equipment",
+    "standing": "Effective standing",
+    "taxFromStanding": "from standing",
+    "kind": {
+      "ore": "Ore",
+      "ice": "Ice",
+      "moon": "Moon ore"
+    },
+    "modeBrowse": "Browse by group",
+    "modePaste": "Paste inventory",
+    "pastePlaceholder": "Paste your inventory or an appraisal list, one item per line.\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "Calculate",
+    "pasteInputTitle": "Input",
+    "pasteOutputTitle": "Refined output",
+    "summaryRefined": "Refined value (after tax)",
+    "summaryDirect": "Sell as-is value",
+    "summaryDifference": "Difference",
+    "adviceRefine": "Refine",
+    "adviceSell": "Sell directly",
+    "adviceTie": "Even",
+    "missingPrices": "No price for {names}; counted as 0.",
+    "unrecognizedTitle": "Not recognized",
+    "unrefinableTitle": "Cannot be reprocessed",
+    "leftoverNote": "Sell-as-is value only covers the whole portions that get refined; leftovers stay in your hangar."
   },
   "search": {
     "placeholder": "Search items…",
@@ -252,7 +332,7 @@
       },
       "harvest": {
         "title": "Harvest",
-        "desc": "Gas cloud prices and ISK per m³, grouped by market group."
+        "desc": "Gas cloud prices, with harvest rate and ISK per hour by ship, module, skills, implant and command burst."
       },
       "reprocess": {
         "title": "Reprocessing",
@@ -311,7 +391,7 @@
       "description": "This item does not exist in the EVE static data export."
     },
     "attributes": {
-      "overview": "Description & bonuses",
+      "overview": "Description",
       "attributes": "Attributes",
       "other": "Other",
       "skills": "Required skills",
@@ -326,7 +406,9 @@
         "large": "Large",
         "extraLarge": "Extra Large"
       },
-      "raw": "Raw data"
+      "raw": "Raw data",
+      "market": "Market",
+      "perLevel": "Per level of {skill}:"
     },
     "chip": {
       "type": "TYPE {id}",
@@ -336,7 +418,16 @@
     "groupId": "Group {id}",
     "categoryId": "Category {id}",
     "iconAlt": "Icon of item {id}",
-    "renderAlt": "Render of item {id}"
+    "renderAlt": "Render of item {id}",
+    "path": {
+      "inventory": "Item path",
+      "market": "Market path"
+    },
+    "skillTree": {
+      "progress": "Trained {current} / needs {required}",
+      "met": "Requirement met",
+      "unmet": "Requirement not met"
+    }
   },
   "appraisal": {
     "title": "Appraisal",
@@ -393,8 +484,7 @@
     "advancedIndustrySkill": "Advanced Industry",
     "alpha": "Alpha clone",
     "materialPrice": "Material price",
-    "sellBest": "Sell best",
-    "buyBest": "Buy best",
+    "productPrice": "Product price",
     "noBlueprint": "This item has no manufacturing blueprint.",
     "jobCost": "Job cost",
     "tree": {
@@ -816,7 +906,34 @@
       "allGroups": "All gas groups",
       "unitPrice": "Unit Price",
       "volume": "Volume",
-      "pricePerVolume": "Price per Volume"
+      "pricePerVolume": "Price per Volume",
+      "unitsPerHour": "Units per hour",
+      "iskPerHour": "ISK per hour",
+      "holdValue": "Full hold value"
+    },
+    "setup": {
+      "ship": "Ship",
+      "noShip": "Other ship (no bonuses)",
+      "module": "Harvesting module",
+      "count": "Module count",
+      "implant": "Implant",
+      "implantNone": "None",
+      "burst": "Command burst",
+      "burstNone": "None",
+      "burstOptimization": "Mining Laser Optimization (shorter cycle)",
+      "burstEfficiency": "Mining Laser Efficiency (less residue)",
+      "burstStrength": "Burst strength multiplier",
+      "burstEstimated": "Burst strength is an estimate, not verified in game",
+      "hold": "Hold capacity (m³)",
+      "cycle": "Cycle",
+      "cycleYield": "Yield per module per cycle",
+      "m3PerHour": "Harvest per hour",
+      "waste": "Residue chance · cloud use factor",
+      "wasteNote": "Residue does not change how much you collect per hour; it only drains the cloud faster: each unit collected uses the factor in units from the cloud.",
+      "holdFill": "Time to fill the hold",
+      "needLevel": "{name} needs Gas Cloud Harvesting {level}; you have {have}, so 0 modules are used.",
+      "noTurret": "This ship has no turret hardpoints and cannot fit a gas cloud scoop; use a harvester instead.",
+      "noSlot": "This ship has no usable high slot, or the skill is level 0, so no module can be fitted."
     }
   },
   "rdf": {
@@ -863,5 +980,64 @@
   "errors": {
     "esiRateLimited": "ESI rate limited. Retry in {seconds} seconds.",
     "esiErrorLimit": "ESI error limit exceeded ({remaining} errors remaining). Retry in {seconds} seconds."
+  },
+  "sso": {
+    "account": "Account",
+    "active": "Active",
+    "needsLogin": "Login expired",
+    "relogin": "Log in again",
+    "grantMore": "Grant more access",
+    "logout": "Log out",
+    "addCharacter": "Add another character",
+    "privacy": "Read-only access. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
+    "manageApps": "Revoke access on CCP's third-party apps page",
+    "scopes": {
+      "skills": "Read skills",
+      "blueprints": "Read blueprints",
+      "assets": "Read assets",
+      "jobs": "Read industry jobs",
+      "structures": "Read structure names"
+    },
+    "errors": {
+      "state": "Login failed: the response did not match this browser's request. Please try again.",
+      "exchange": "Login failed: could not exchange the code for a token.",
+      "validate": "Login failed: the token could not be verified."
+    },
+    "whatIsAsked": "What login asks for",
+    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only."
+  },
+  "character": {
+    "title": "Character data",
+    "notLoggedIn": "Log in with an EVE character to import skills, blueprints, assets and industry jobs.",
+    "hint": "Data is stored only in this browser and refreshed by hand; nothing is polled.",
+    "kinds": {
+      "skills": "Skills",
+      "blueprints": "Blueprints",
+      "assets": "Assets",
+      "jobs": "Industry jobs"
+    },
+    "count": "{count} entries",
+    "updated": "Updated {time}",
+    "never": "Not imported yet",
+    "assetsNote": "Fitted modules, implants and similar entries are dropped; only stock is kept.",
+    "refresh": "Refresh",
+    "wait": "Again in {minutes} min",
+    "grant": "Grant access",
+    "errors": {
+      "missingScope": "Not authorized for this data yet.",
+      "unauthorized": "Login expired.",
+      "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
+      "server": "ESI is having problems, try again later.",
+      "network": "Network error, check your connection.",
+      "notFound": "Not found.",
+      "http": "The request failed."
+    }
+  },
+  "browse": {
+    "title": "Item browser",
+    "modeMarket": "Market",
+    "modeCategory": "Categories",
+    "expand": "Expand",
+    "collapse": "Collapse"
   }
 }

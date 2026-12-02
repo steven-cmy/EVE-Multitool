@@ -1,15 +1,19 @@
 <template>
-  <div v-if="groups.length > 0" class="attr-groups">
-    <div v-for="group in groups" :key="group.key" class="attr-group">
-      <div class="attr-group-title">
-        <span>{{ group.title }}</span>
-        <span class="attr-group-count">{{ group.rows.length }}</span>
-      </div>
-      <div v-for="row in group.rows" :key="row.key" class="field-row bonus-row">
-        <span v-if="row.value" class="field-value num">{{ row.value }}</span>
+  <div v-if="groups.length > 0" class="bonus-groups">
+    <section v-for="group in groups" :key="group.key" class="bonus-group">
+      <h3 class="bonus-title">
+        <i18n-t v-if="group.typeID" keypath="types.attributes.perLevel" tag="span">
+          <template #skill>
+            <TypeLabel :type-id="group.typeID" :name="group.title" :icon="false" />
+          </template>
+        </i18n-t>
+        <span v-else>{{ group.title }}</span>
+      </h3>
+      <p v-for="row in group.rows" :key="row.key" class="bonus-row">
+        <span v-if="row.value" class="bonus-value num">{{ row.value }}</span>
         <EveHtml v-if="row.html" :text="row.html" class="bonus-text" />
-      </div>
-    </div>
+      </p>
+    </section>
   </div>
 </template>
 
@@ -26,6 +30,7 @@ import {
 import { formatAttributeValue } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 
 const props = defineProps<{
   bonus?: SdeTypeBonus;
@@ -47,6 +52,7 @@ interface BonusRow {
 
 interface BonusGroup {
   key: string;
+  typeID?: number;
   title: string;
   rows: BonusRow[];
 }
@@ -89,6 +95,7 @@ const groups = computed<BonusGroup[]>(() => {
     }
     result.push({
       key: `skill-${group.typeID}`,
+      typeID: group.typeID,
       title: skillTitle(group.typeID),
       rows: group.bonuses.map((entry, index) => toRow(entry, `skill-${group.typeID}`, index)),
     });
@@ -156,8 +163,31 @@ watch(
 </script>
 
 <style scoped>
+.bonus-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.bonus-title {
+  margin: 0 0 var(--s2);
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--text);
+}
+
 .bonus-row {
-  align-items: flex-start;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  margin: 0 0 var(--s1, 4px);
+  padding-left: var(--s4);
+}
+
+.bonus-value {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
 }
 
 .bonus-text {

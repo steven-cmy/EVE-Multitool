@@ -13,7 +13,7 @@
   - 五大交易中心对比和搬运套利提示（点击后才请求数据）
   - 图表使用 [TradingView](https://www.tradingview.com/) Lightweight Charts™
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
-- **采集**：气云价格与每 m³ 收益
+- **采集**：气云价格，并按舰船、模块、技能、植入体、指挥爆发算每小时采集量与收益
 - **精炼**：按设施、改装件、安全等级、技能、植入体和税率比较矿石精炼价值与直接出售
 - **估价**：粘贴物品清单，按市场价（最优单价或 5% 价）或 CCP 参考价估值
 - **工业**：制造材料、作业费用与利润，制造树，发明，从 ESI 读取蓝图（暂不支持研究、复制和反应）
@@ -80,9 +80,18 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 `.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
 
-### EVE SSO 登录
+### EVE SSO 登录与隐私
 
-在 `.env.development` / `.env.production` 中设置 `VITE_EVE_ESI_CLIENT_ID`（仓库中的值只是占位符）。到 <https://developers.eveonline.com/applications> 创建应用，回调地址填 `<站点域名（origin）>/sso/callback`。
+登录是纯前端的 OAuth2 授权码 + PKCE 流程：只发送公开的 `client_id` 和 `code_verifier`，**没有 client secret**，也绝不能把 secret 放进仓库或打包产物。
+
+- 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
+- 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
+- 只申请只读 scope（技能、蓝图、资产、角色工业任务，可选建筑名称），并且增量申请：登录时只要技能，其余在工具里点“导入”时才申请。不申请任何写权限和军团权限。
+- token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
+- 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
+- 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
+- 验证状态（2026-12-02）：已用真实 EVE 角色走通登录。**待验证**（尚未观察到，不要当作已确认）：只凭 `client_id` 能否刷新 token、refresh token 是否轮换（代码在响应带新 token 时一律保存新的）、浏览器能否直接调用撤销端点（CORS；失败只记录日志，不影响本机退出）。
+- 纯前端无法彻底防住 XSS，所以设计上是“限制损失”：只读 scope、短有效期、可随时撤销。你可以随时到 CCP 的[第三方应用管理页](https://developers.eveonline.com/authorized-apps)撤销授权。
 
 ## 开发
 
@@ -157,6 +166,27 @@ npm run test:e2e
 
 对于特定浏览器或调试选项，请使用 Playwright 支持的相同标志。
 
+## 图标
+
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/api/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。物品图标不打包，见下面的“外部图标服务”。
+
+更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
+
+```sh
+npm run icons:ui -- 压缩包路径/Utility.Icons.zip
+```
+
+授权说明：图标版权归 CCP hf. 所有（© CCP hf. All rights reserved.），依 [EVE 开发者许可协议](https://developers.eveonline.com/license-agreement)使用，不适用本项目的开源许可。
+
+## 外部图标服务
+
+默认所有物品图标都用官方图片服务。也可以让应用改用一个外部图标服务：
+
+- 环境变量（构建时）：`VITE_ICON_SERVICE_BASE`，服务地址，不带结尾斜杠。不设置或为空表示关闭。
+- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。`size` 沿用官方限制（32–1024 且为 2 的幂），调用方没传时默认 64。渲染图、角色、军团和联盟仍用官方服务。
+- 回退：图标加载失败时，`<img>` 会改用官方图片服务（同一 typeID 和 size），每张图只换一次。
+- CSP：要把该服务的域名加进 CSP 的 `img-src`。CSP 定义在 `vite.config.ts`（meta 标签），并且要与 `nginx-security.conf` 保持一致，`src/__tests__/csp.spec.ts` 会检查两者是否一致。
+
 ## 项目结构
 
 ```text
@@ -179,3 +209,5 @@ fixtures/       装配与工业的参考数据
 2. 添加 `src/router/<tool>.ts`，并在 `src/router/index.ts` 的路由中展开它。
 3. 在 `src/tools/registry.ts` 的 `tools` 中注册并指定分组；导航栏和首页都从这份列表生成。
 4. 在 `src/i18n/` 的每个文件中添加文案；单元测试会检查各语言的 key 是否一致。
+5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/components/Type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
+6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/composables/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/components/Market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/tools/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/api/market/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。

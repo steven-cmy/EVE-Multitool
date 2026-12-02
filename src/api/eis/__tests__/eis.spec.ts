@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const load = async (base?: string) => {
+  vi.resetModules();
+  vi.stubEnv('VITE_ICON_SERVICE_BASE', base ?? '');
+  return import('../eis');
+};
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('getImageUrl', () => {
+  it('未配置外部图标服务时全部走官方', async () => {
+    const { getImageUrl } = await load();
+    expect(getImageUrl({ category: 'types', id: 34, size: 32 })).toBe(
+      'https://images.evetech.net/types/34/icon?size=32',
+    );
+  });
+
+  it('配置后物品图标走外部服务：路径带 size，没传默认 64', async () => {
+    const { getImageUrl } = await load('https://icons.example/t/');
+    expect(getImageUrl({ category: 'types', id: 34, size: 32 })).toBe('https://icons.example/t/34_32.png');
+    expect(getImageUrl({ category: 'types', id: 34, size: 128 })).toBe('https://icons.example/t/34_128.png');
+    expect(getImageUrl({ category: 'types', id: 34 })).toBe('https://icons.example/t/34_64.png');
+    expect(getImageUrl({ category: 'types', id: 34, variation: 'bp', size: 64 })).toBe(
+      'https://icons.example/t/34_64.png',
+    );
+  });
+
+  it('蓝图拷贝带 _bpc 后缀', async () => {
+    const { getImageUrl } = await load('https://icons.example/t');
+    expect(getImageUrl({ category: 'types', id: 34, variation: 'bpc' })).toBe(
+      'https://icons.example/t/34_64_bpc.png',
+    );
+    expect(getImageUrl({ category: 'types', id: 34, variation: 'bpc', size: 256 })).toBe(
+      'https://icons.example/t/34_256_bpc.png',
+    );
+  });
+
+  it('渲染图、其他类别和非法 size 不走外部服务', async () => {
+    const { getImageUrl } = await load('https://icons.example/t');
+    expect(getImageUrl({ category: 'types', id: 34, variation: 'render', size: 64 })).toContain(
+      'images.evetech.net',
+    );
+    expect(getImageUrl({ category: 'characters', id: 1, size: 64 })).toContain('images.evetech.net');
+    expect(() => getImageUrl({ category: 'types', id: 34, size: 48 })).toThrow();
+    expect(() => getImageUrl({ category: 'types', id: 34, size: 2048 })).toThrow();
+  });
+
+  it('外部服务地址能换回官方地址（含 size 和蓝图拷贝）', async () => {
+    const { officialFallbackFor } = await load('https://icons.example/t');
+    expect(officialFallbackFor('https://icons.example/t/587_64.png')).toBe(
+      'https://images.evetech.net/types/587/icon?size=64',
+    );
+    expect(officialFallbackFor('https://icons.example/t/587_256.png')).toBe(
+      'https://images.evetech.net/types/587/icon?size=256',
+    );
+    expect(officialFallbackFor('https://icons.example/t/587_32_bpc.png')).toBe(
+      'https://images.evetech.net/types/587/bpc?size=32',
+    );
+    expect(officialFallbackFor('https://images.evetech.net/types/587/icon')).toBeUndefined();
+    expect(officialFallbackFor('https://other.example/587_64.png')).toBeUndefined();
+  });
+
+  it('未配置时没有回退', async () => {
+    const { officialFallbackFor } = await load();
+    expect(officialFallbackFor('https://icons.example/t/587_64.png')).toBeUndefined();
+  });
+});

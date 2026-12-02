@@ -4,6 +4,7 @@
     "brandSub": "툴킷 // NEW EDEN",
     "dataSource": "데이터: EVE SDE + ESI",
     "disclaimer": "EVE Online 및 관련 로고와 디자인은 모두 CCP hf.의 지적 재산입니다. 이 도구는 CCP hf.와 제휴하거나 보증받지 않았습니다.",
+    "iconCredit": "UI 아이콘: TurtleTools(SentientTurtle/EVE-TurtleTools)가 추출한 게임 아이콘. 아이콘 저작권 © CCP hf. All rights reserved., EVE Developer License Agreement에 따라 사용.",
     "ssoLogin": "EVE Online으로 로그인"
   },
   "nav": {
@@ -12,7 +13,13 @@
     "market": "거래",
     "production": "생산",
     "combat": "전투",
-    "reference": "데이터베이스 및 시간"
+    "reference": "데이터베이스 및 시간",
+    "sections": {
+      "materials": "① 재료",
+      "blueprints": "② 블루프린트",
+      "manufacturing": "③ 제조",
+      "planning": "④ 계획"
+    }
   },
   "market": {
     "kicker": "거래소",
@@ -42,10 +49,15 @@
       "fivePercent": "5% 가격",
       "note": "최적가: 판매는 최저가, 구매는 최고가. 5% 가격: 최적가에서 10배 넘게 벗어난 주문을 제외한 뒤, 매도·매수 각각 남은 수량의 유리한 5%를 가중 평균합니다."
     },
+    "priceSide": {
+      "label": "주문 종류",
+      "buy": "구매 주문",
+      "sell": "판매 주문"
+    },
     "basis": {
-      "buyPercentile": "구매 5%",
       "buyBest": "최고 구매가",
-      "sellPercentile": "판매 5%",
+      "buyFivePercent": "구매 5%",
+      "sellFivePercent": "판매 5%",
       "sellBest": "최저 판매가"
     },
     "chart": {
@@ -143,14 +155,8 @@
       "depthLevels": "한쪽 호가 수",
       "zeroUnlimited": "0은 제한 없음입니다.",
       "compare": "허브 비교",
-      "quoteBasis": "현재가 기준",
       "percentScale": "등락률로 표시",
       "arbitrage": "운송 차익",
-      "tradeMode": "거래 방식",
-      "mode": {
-        "instant": "구매 주문에 즉시 판매",
-        "list": "판매 주문 등록"
-      },
       "salesTax": "판매세 %",
       "brokerFee": "중개 수수료 %",
       "cargo": "화물 용량 m³",
@@ -183,11 +189,39 @@
       "sellAt": "평균 판매가(수수료 후)",
       "profit": "이익",
       "margin": "이익률",
-      "arbitrageNote": {
-        "instant": "양쪽 호가를 차례로 맞춰 이익이 나는 수량만 계산합니다. 거리, 위험, 최소 거래 수량은 고려하지 않습니다.",
-        "list": "도착지 현재가로 낸 판매 주문이 체결된다고 가정합니다. 판매 여부와 시점은 보장되지 않습니다."
-      },
-      "noOpportunity": "현재 설정에서 이익이 나는 경로가 없습니다."
+      "arbitrageNote": "수량은 출발지(및 구매 주문에 바로 판매할 때의 목적지)에서 기준 가격 이상으로 유리한 주문량이며 화물칸과 예산으로 제한됩니다. 판매 주문 구매는 가격 단계별로 계산하고, 구매 주문 등록은 중개 수수료, 판매 주문 등록은 판매세와 중개 수수료, 구매 주문에 바로 판매는 판매세만 냅니다. 체결과 소요 시간은 보장되지 않으며 이동·위험·최소 주문량은 고려하지 않습니다.",
+      "noOpportunity": "현재 설정에서 이익이 나는 경로가 없습니다.",
+      "fromBasis": "출발지 구매 가격",
+      "toBasis": "목적지 판매 가격",
+      "basisHint": "판매 주문 기준: 출발지에서는 판매 주문을 사고, 목적지에서는 판매 주문을 올립니다. 구매 주문 기준: 출발지에서는 구매 주문을 올리고, 목적지에서는 구매 주문에 바로 판매합니다.",
+      "fromColumn": "출발지 가격({basis})",
+      "toColumn": "목적지 가격({basis})",
+      "arbitrageBasis": "기준: 출발지에서 \"{from}\"(으)로 사고 목적지에서 \"{to}\"(으)로 팝니다. 이익과 이익률은 이 두 기준으로 계산합니다."
+    },
+    "tab": {
+      "orders": "주문",
+      "analysis": "분석"
+    },
+    "orderList": {
+      "count": "주문 {count}건",
+      "empty": "주문 없음",
+      "quantity": "수량",
+      "price": "가격",
+      "location": "위치",
+      "range": "범위",
+      "minVolume": "최소 수량",
+      "expires": "남은 시간",
+      "showMore": "{count}건 더 보기",
+      "rangeStation": "정거장",
+      "rangeSystem": "항성계",
+      "rangeRegion": "지역",
+      "rangeJumps": "{count}점프",
+      "station": "정거장",
+      "structure": "구조물",
+      "structureHint": "로그인하고 구조물 접근을 허용하면 구조물 이름이 표시됩니다.",
+      "structureGrant": "허용하기",
+      "sortHint": "열을 클릭해 정렬합니다. 이전에 클릭한 열은 보조 정렬 기준이 됩니다",
+      "sortClear": "정렬 해제"
     }
   },
   "reprocess": {
@@ -214,14 +248,60 @@
     "implantNone": "없음",
     "tax": "세금",
     "yield": "수율",
-    "wholePortion": "완전한 묶음(portionSize)만 계산하며 남는 광석은 무시합니다.",
+    "wholePortion": "완전한 묶음(portionSize)만 정제하며 한 묶음 미만의 나머지는 무시합니다. 게임은 전체 합계에만 내림을 적용하므로 여기의 단가는 반올림하지 않은 기댓값입니다.",
     "column": {
       "ore": "광석",
       "unitPrice": "단가",
       "refinedValue": "정제 가치 / 개",
       "diff": "차액",
-      "perM3": "ISK / m³"
-    }
+      "advice": "추천",
+      "perM3": "ISK / m³",
+      "yield": "정제율",
+      "item": "아이템",
+      "quantity": "수량",
+      "portions": "묶음 수",
+      "leftover": "남는 수량",
+      "material": "재료",
+      "subtotal": "소계"
+    },
+    "variantAll": "전체",
+    "variantRaw": "원광",
+    "variantCompressed": "압축",
+    "estimated": "공식 추정치 (게임 내 미검증)",
+    "character": "스킬 출처",
+    "manualSkills": "스킬 직접 입력",
+    "skillSource": "스킬 출처",
+    "sourceEsi": "캐릭터 스킬 사용 (ESI)",
+    "sourceAllV": "로그인 안 됨, 전부 V로 계산",
+    "sourceManual": "직접 입력",
+    "sourceProfile": "공유 프로필",
+    "notLoggedAllV": "로그인하지 않아 모든 스킬을 V로 계산합니다 (아래에서 수정하거나 로그인하세요).",
+    "needImport": "스킬을 아직 읽지 않았습니다. 캐릭터 페이지에서 가져오세요. 우선 전부 V로 계산합니다.",
+    "goCharacter": "캐릭터 페이지로",
+    "stationEfficiency": "정거장 설비",
+    "standing": "유효 평판",
+    "taxFromStanding": "평판 기준",
+    "kind": {
+      "ore": "광석",
+      "ice": "얼음",
+      "moon": "달 광석"
+    },
+    "modeBrowse": "그룹으로 보기",
+    "modePaste": "인벤토리 붙여넣기",
+    "pastePlaceholder": "인벤토리나 감정 목록을 붙여넣으세요(한 줄에 아이템 하나).\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "계산",
+    "pasteInputTitle": "입력 내역",
+    "pasteOutputTitle": "정제 산출 합계",
+    "summaryRefined": "정제 후 가치(세후)",
+    "summaryDirect": "그대로 판매 가치",
+    "summaryDifference": "차액",
+    "adviceRefine": "정제",
+    "adviceSell": "그대로 판매",
+    "adviceTie": "동일",
+    "missingPrices": "{names}에 가격이 없어 0으로 계산합니다.",
+    "unrecognizedTitle": "인식 불가",
+    "unrefinableTitle": "정제 불가",
+    "leftoverNote": "그대로 판매 가치는 정제되는 완전한 묶음만 포함하며, 남는 수량은 격납고에 남습니다."
   },
   "search": {
     "placeholder": "아이템 검색…",
@@ -311,7 +391,7 @@
       "description": "EVE 정적 데이터에 없는 아이템입니다."
     },
     "attributes": {
-      "overview": "설명 및 보너스",
+      "overview": "설명",
       "attributes": "속성",
       "other": "기타",
       "skills": "필요 스킬",
@@ -326,7 +406,9 @@
         "large": "대형",
         "extraLarge": "초대형"
       },
-      "raw": "원본 데이터"
+      "raw": "원본 데이터",
+      "market": "시장",
+      "perLevel": "{skill} 스킬 레벨당:"
     },
     "chip": {
       "type": "유형 {id}",
@@ -336,7 +418,16 @@
     "groupId": "그룹 {id}",
     "categoryId": "카테고리 {id}",
     "iconAlt": "아이템 {id} 아이콘",
-    "renderAlt": "아이템 {id} 렌더 이미지"
+    "renderAlt": "아이템 {id} 렌더 이미지",
+    "path": {
+      "inventory": "아이템 분류 경로",
+      "market": "시장 그룹 경로"
+    },
+    "skillTree": {
+      "progress": "습득 {current} / 필요 {required}",
+      "met": "요구 조건 충족",
+      "unmet": "요구 조건 미충족"
+    }
   },
   "appraisal": {
     "title": "감정",
@@ -393,8 +484,7 @@
     "advancedIndustrySkill": "고급 산업",
     "alpha": "알파 클론",
     "materialPrice": "재료 가격",
-    "sellBest": "최저 판매가",
-    "buyBest": "최고 구매가",
+    "productPrice": "제품 가격",
     "noBlueprint": "이 아이템에는 제조 블루프린트가 없습니다.",
     "jobCost": "작업 비용",
     "tree": {
@@ -816,7 +906,34 @@
       "allGroups": "모든 가스 그룹",
       "unitPrice": "단가",
       "volume": "부피",
-      "pricePerVolume": "부피당 가격"
+      "pricePerVolume": "부피당 가격",
+      "unitsPerHour": "시간당 수량",
+      "iskPerHour": "시간당 ISK",
+      "holdValue": "화물 가득 찼을 때 가치"
+    },
+    "setup": {
+      "ship": "함선",
+      "noShip": "기타 함선 (보너스 없음)",
+      "module": "채집 모듈",
+      "count": "모듈 수",
+      "implant": "임플란트",
+      "implantNone": "없음",
+      "burst": "지휘 버스트",
+      "burstNone": "없음",
+      "burstOptimization": "Mining Laser Optimization (주기 단축)",
+      "burstEfficiency": "Mining Laser Efficiency (잔여물 감소)",
+      "burstStrength": "버스트 강도 배수",
+      "burstEstimated": "버스트 강도는 추정치이며 게임에서 검증되지 않았습니다",
+      "hold": "화물 용량 (m³)",
+      "cycle": "주기",
+      "cycleYield": "모듈당 주기당 채집량",
+      "m3PerHour": "시간당 채집량",
+      "waste": "잔여물 확률 · 성운 소모 배수",
+      "wasteNote": "잔여물은 시간당 채집량을 바꾸지 않고 성운만 더 빨리 소모시킵니다. 1단위를 채집할 때마다 성운에서는 배수만큼의 단위가 소모됩니다.",
+      "holdFill": "화물칸이 가득 찰 때까지",
+      "needLevel": "{name}에는 Gas Cloud Harvesting {level}이(가) 필요합니다. 현재 {have}이므로 모듈 0개로 계산합니다.",
+      "noTurret": "이 함선에는 터렛 슬롯이 없어 가스 구름 수집기를 장착할 수 없습니다. 하베스터를 사용하세요.",
+      "noSlot": "이 함선에는 사용할 수 있는 상단 슬롯이 없거나 스킬이 0레벨이라 모듈을 장착할 수 없습니다."
     }
   },
   "rdf": {
@@ -863,5 +980,64 @@
   "errors": {
     "esiRateLimited": "ESI 요청 제한에 걸렸습니다. {seconds}초 후 다시 시도하세요.",
     "esiErrorLimit": "ESI 오류 한도를 초과했습니다(남은 횟수 {remaining}). {seconds}초 후 다시 시도하세요."
+  },
+  "sso": {
+    "account": "계정",
+    "active": "사용 중",
+    "needsLogin": "로그인 만료",
+    "relogin": "다시 로그인",
+    "grantMore": "권한 추가",
+    "logout": "로그아웃",
+    "addCharacter": "다른 캐릭터 추가",
+    "privacy": "읽기 전용 권한입니다. 토큰은 이 브라우저에만 저장됩니다. 액세스 토큰은 메모리에만 있고 리프레시 토큰은 30일간 사용하지 않으면 만료됩니다. 로그아웃하면 로컬 데이터를 지우고 토큰을 폐기합니다.",
+    "manageApps": "CCP 서드파티 앱 페이지에서 권한 해제",
+    "scopes": {
+      "skills": "스킬 읽기",
+      "blueprints": "블루프린트 읽기",
+      "assets": "자산 읽기",
+      "jobs": "산업 작업 읽기",
+      "structures": "구조물 이름 읽기"
+    },
+    "errors": {
+      "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",
+      "exchange": "로그인 실패: 코드를 토큰으로 교환하지 못했습니다.",
+      "validate": "로그인 실패: 토큰을 검증하지 못했습니다."
+    },
+    "whatIsAsked": "로그인이 요청하는 권한",
+    "askedMore": "처음에는 이것만 요청합니다. 블루프린트, 자산, 산업 작업은 각 도구에서 가져올 때 따로 요청합니다. 모두 읽기 전용입니다."
+  },
+  "character": {
+    "title": "캐릭터 데이터",
+    "notLoggedIn": "EVE 캐릭터로 로그인하면 스킬, 블루프린트, 자산, 산업 작업을 가져올 수 있습니다.",
+    "hint": "데이터는 이 브라우저에만 저장되며 수동으로 새로 고칩니다. 자동 조회는 하지 않습니다.",
+    "kinds": {
+      "skills": "스킬",
+      "blueprints": "블루프린트",
+      "assets": "자산",
+      "jobs": "산업 작업"
+    },
+    "count": "{count}건",
+    "updated": "갱신: {time}",
+    "never": "아직 가져오지 않음",
+    "assetsNote": "장착된 모듈, 임플란트 등은 제외하고 재고만 보관합니다.",
+    "refresh": "새로 고침",
+    "wait": "{minutes}분 후 가능",
+    "grant": "권한 부여",
+    "errors": {
+      "missingScope": "이 데이터에 대한 권한이 아직 없습니다.",
+      "unauthorized": "로그인이 만료되었습니다.",
+      "rateLimited": "ESI 요청 제한 중입니다. {seconds}초 후 다시 시도하세요.",
+      "server": "ESI에 문제가 있습니다. 나중에 다시 시도하세요.",
+      "network": "네트워크 오류입니다. 연결을 확인하세요.",
+      "notFound": "찾을 수 없습니다.",
+      "http": "요청에 실패했습니다."
+    }
+  },
+  "browse": {
+    "title": "아이템 브라우저",
+    "modeMarket": "시장",
+    "modeCategory": "분류",
+    "expand": "펼치기",
+    "collapse": "접기"
   }
 }

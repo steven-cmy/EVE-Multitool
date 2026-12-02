@@ -1,0 +1,17 @@
+{
+  "id": "wiki-reprocess-scrap",
+  "formula": "reprocess.scrapYield",
+  "kind": "scrap",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Reprocessing", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字或图片" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "残骸只吃 Scrapmetal Processing：yield = 基础 × (1 + Scrapmetal × 0.02)；Wiki 说 NPC 站基础 30%~50%，建筑 50%，不受植入体、改装件与建筑加成影响，满技能最高 55%。"
+  ],
+  "cases": [
+    { "name": "50% 站 + Scrapmetal V = 55%（Wiki 例子）", "params": { "facility": "npc", "stationEfficiency": 0.5, "scrapmetal": 5 }, "expected": 0.55, "tolerance": 0.000001 },
+    { "name": "50% 站 + Scrapmetal 0 = 50%", "params": { "facility": "npc", "stationEfficiency": 0.5, "scrapmetal": 0 }, "expected": 0.5, "tolerance": 0.000001 },
+    { "name": "30% 站 + Scrapmetal V = 33%", "params": { "facility": "npc", "stationEfficiency": 0.3, "scrapmetal": 5 }, "expected": 0.33, "tolerance": 0.000001 },
+    { "name": "Tatara 建筑固定 50%，Scrapmetal V = 55%（不吃建筑加成）", "params": { "facility": "tatara", "stationEfficiency": 0.3, "scrapmetal": 5 }, "expected": 0.55, "tolerance": 0.000001 },
+    { "name": "其它建筑 Scrapmetal III = 53%", "params": { "facility": "upwell", "stationEfficiency": 0.5, "scrapmetal": 3 }, "expected": 0.53, "tolerance": 0.000001 }
+  ]
+}

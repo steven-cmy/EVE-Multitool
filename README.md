@@ -13,7 +13,7 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
   - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
   - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
-- **Harvest**: gas cloud prices and ISK per m³
+- **Harvest**: gas cloud prices, plus harvest rate and ISK per hour by ship, module, skills, implant and command burst
 - **Reprocessing**: ore refine value versus direct sale, based on facility, rig, security, skills, implant and tax
 - **Appraisal**: paste an item list and value it at market (best price or 5% price) or CCP reference prices
 - **Industry**: manufacturing materials, job cost and profit, manufacturing tree, invention, blueprints from ESI (research, copying and reactions are not supported)
@@ -80,9 +80,18 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 
 `.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
 
-### EVE SSO login
+### EVE SSO login and privacy
 
-Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (the committed value is a placeholder). Create an application at <https://developers.eveonline.com/applications> with the callback URL `<site origin>/sso/callback`.
+Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public `client_id` and a `code_verifier` are sent; there is **no client secret** and none must ever be added to the repository or the bundle.
+
+- Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
+- Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
+- Only read-only scopes are requested (skills, blueprints, assets, character industry jobs, optionally structure names), incrementally: login asks for skills only; the rest is requested when a tool imports that data. No write scopes, no corporation scopes.
+- Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
+- A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
+- Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
+- Verification status (2026-12-02): a real login round trip with an EVE character works. Still **to be verified** (not yet observed, do not assume): whether refreshing with only `client_id` succeeds, whether the refresh token rotates (the code always stores a new one if returned), and whether the revoke endpoint can be called from the browser (CORS; a failure is logged and does not block local sign-out).
+- A browser-only app cannot be fully safe against XSS, so the design limits the damage instead: read-only scopes, short-lived tokens, easy revocation. You can revoke access at any time on CCP's [authorized applications page](https://developers.eveonline.com/authorized-apps).
 
 ## Development
 
@@ -159,6 +168,27 @@ npm run test:e2e
 
 For browser-specific or debug options, use the same flags supported by Playwright.
 
+## Icons
+
+UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/api/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Item icons are not bundled; see "External icon service" below.
+
+To update them, download `Utility.Icons.zip` from the [icons release](https://github.com/SentientTurtle/EVE-TurtleTools/releases) manually (about 49 MB, keep it outside the repo) and run:
+
+```sh
+npm run icons:ui -- path/to/Utility.Icons.zip
+```
+
+Licensing: the icons are © CCP hf. All rights reserved, and are used under the [EVE Developer License Agreement](https://developers.eveonline.com/license-agreement). They are not covered by this project's license.
+
+## External icon service
+
+By default all item icons come from the official image service. You can point the app at an external icon service instead:
+
+- Environment variable (build time): `VITE_ICON_SERVICE_BASE`, the service address without a trailing slash. Unset or empty means disabled.
+- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. `size` follows the official limits (a power of 2 from 32 to 1024) and defaults to 64 when the caller gives none. Renders, characters, corporations and alliances still use the official service.
+- Fallback: if an icon fails to load, the `<img>` is switched once to the official image service (same typeID and size).
+- CSP: add the service's origin to `img-src` in the CSP. It is defined in `vite.config.ts` (the meta tag) and must match `nginx-security.conf`; `src/__tests__/csp.spec.ts` checks that they agree.
+
 ## Project structure
 
 ```text
@@ -181,3 +211,5 @@ fixtures/       reference data for fitting and industry
 2. Add `src/router/<tool>.ts` and spread it into the routes in `src/router/index.ts`.
 3. Register it in `tools` in `src/tools/registry.ts` with its group; the navigation bar and the home page are built from that list.
 4. Add the strings to every file in `src/i18n/`; unit tests check that all languages have the same keys.
+5. Every item name shown in a table, list or tooltip must use `TypeLabel` (`src/components/Type/TypeLabel.vue`), which links to the item detail page (`/type/:typeid`, route `types-showinfo`). Props: `typeId`, `name` (use the existing localized name), `icon` (default on), `link` (default on), `newTab`. Entries without a detail page (typeId <= 0, e.g. some NPC entries) fall back to plain text automatically. Skip the link only inside elements that are already clickable (buttons, selectable rows). Tests that mount such components need a router with the `types-showinfo` route.
+6. Any tool that uses market prices must use the shared price basis (buy/sell orders × best price/5% price): keep it in a ref from `usePriceBasis(storageKey, default)` (`src/composables/usePriceBasis.ts`, one storage key per tool), let the user change it with `PriceBasisPicker` (`src/components/Market/PriceBasisPicker.vue`, `sides` limits the choice), and read prices with `basisPrice(stats, basis)` (`src/tools/market/priceBasis.ts`). Do not write your own price lookup. The 5% price is computed only in `src/api/market/stats.ts`, and requests keep going through the existing rate-limit and cache layers. Show the basis in the UI next to the numbers; when two prices are involved (e.g. market analysis hub comparison: buy at the origin, sell at the destination) use one basis for each. Old stored values `buyPercentile` / `sellPercentile` are still understood.

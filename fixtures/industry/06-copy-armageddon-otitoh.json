@@ -1,0 +1,59 @@
+{
+  "id": "06-copy-armageddon-otitoh",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-12-02",
+    "screenshots": [
+      "06-copy-armageddon-otitoh.png"
+    ],
+    "providedBy": "Steven"
+  },
+  "activity": "copying",
+  "blueprintTypeID": 997,
+  "productTypeID": 643,
+  "copies": 8,
+  "runsPerCopy": 9,
+  "facility": {
+    "name": "Otitoh IV - Moon 1 - Lai Dai Corporation",
+    "kind": "npc-station",
+    "structureTypeID": null,
+    "rigTypeIDs": [],
+    "solarSystemID": 30000171,
+    "securityStatus": 0.5,
+    "taxPercent": null,
+    "assumedTaxPercent": 0.25
+  },
+  "skills": {
+    "known": false,
+    "note": "技能等级未知。"
+  },
+  "alpha": false,
+  "hardChecks": {
+    "jobCost": {
+      "total": 13421402,
+      "eivAtFixtureDate": 106876149,
+      "costIndexAtFixtureDate": 0.0452,
+      "tolerancePercent": 1
+    }
+  },
+  "implied": {
+    "durationSeconds": 881280,
+    "durationDisplay": "10D 04:48:00",
+    "baseTimeTotal": 1036800,
+    "impliedFactor": 0.85,
+    "explanation": "881280 ÷ (14400 × 9 × 8) = 0.85。基础时间 14400 = Armageddon 制造时间 18000 的 80%（EVE University Wiki：拷贝基础时间是制造时间的 80%，再乘每份流程数和份数），已对上。剩下的 0.85 有两种可能：Science III（每级 -5%）或 Advanced Industry V（每级 -3%，Wiki 说它缩短所有制造和研究时间，是否包含拷贝未证实）。技能等级未知，不作断言。"
+  },
+  "notes": [
+    "来源：Steven 2026-12-02 的游戏截图。Armageddon Blueprint（SDE 997）拷贝，8 个拷贝（job runs）、每份 9 流程（runs per copy），产出 x8，每份 9 流程，持续 10D 04:48:00，总任务费 13,421,402 ISK，设施 Otitoh IV - Moon 1（NPC 空间站）。",
+    "任务费公式：EIV × 0.02 × 每份流程数 × 拷贝数 × (成本指数 + 设施税 + SCC)。EIV = 制造该舰船的 ME0 基础材料（1 个流程）× 当天 ESI adjusted_price = 106,876,149。",
+    "对照：EVE University Wiki（Research 页，拷贝费）给出的公式正是 任务费 = 成本指数 × 份数 × 每份流程数 × 0.02 × EIV，EIV 用最终物品的制造材料（ME0）和 adjusted_price；设施税 NPC 固定 0.25%、SCC 附加费 4%（Manufacturing 页）。按这套数：EIV 106,876,149 × 0.02 × 72 × (指数 + 0.04 + 0.0025) = 13,421,402 反推出成本指数 4.47%（截图没显示），ESI 当天的拷贝指数是 4.52%，差 0.05 个百分点，可能是指数在截图后变过；用 4.52% 算出 13,497,175，比截图高 0.56%。公式形状与 Wiki 一致，只差这一个没读到的指数，所以数值仍算合理性检查，登记为估算。",
+    "要把它核对为已核对：需要一张同时能看到该系统拷贝成本指数和设施税的截图（设施列表的税率列、系统成本指数弹窗）。",
+    "测试中必须固定 EIV 和指数，不能实时请求 ESI。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [
+    "Otitoh 拷贝的成本指数（截图未显示；反推为 4.47%，ESI 当天 4.52%）。",
+    "时间 -15% 的来源：Science III 还是 Advanced Industry V。"
+  ],
+  "purpose": "确定拷贝任务费公式的形状，并记录数值上还差的 0.56%。"
+}

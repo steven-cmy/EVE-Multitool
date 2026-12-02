@@ -1,5 +1,6 @@
 import i18n from '@/i18n';
 import { log } from '../log';
+import { COMPAT_DATE } from './constants';
 
 /**
  * ESI 限流状态：axios 实例和裸 `fetch` 调用共用，只统计**真正打到网络**的响应
@@ -159,7 +160,11 @@ export async function esiFetch(url: string, init: RequestInit = {}): Promise<Res
   await waitForEsiSlot(url);
   const response = await fetch(url, {
     ...init,
-    headers: { ...(init.headers as Record<string, string>), 'X-User-Agent': ESI_USER_AGENT },
+    headers: {
+      ...(init.headers as Record<string, string>),
+      'X-User-Agent': ESI_USER_AGENT,
+      'X-Compatibility-Date': COMPAT_DATE,
+    },
   });
   const limited = recordEsiResponse(
     url,

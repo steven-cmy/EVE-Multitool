@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 
 /**
  * 单条 HTTP 缓存记录。
@@ -19,8 +19,45 @@ export interface CachedHttpEntry {
  * 只使用 CCP 官方数据源；市场统计从 F2 起由 `src/api/market` 的内存缓存负责，
  * 所以 ESIMarket 表在 v4 删除。
  */
+/**
+ * 需要授权的 ESI 响应缓存（按角色隔离，退出时按 characterId 清掉）。
+ * 与公共的 `ESI` 表分开，匿名请求永远读不到角色数据。
+ */
+export interface CharHttpEntry {
+  /** `${characterId}|${url}` */
+  query: string;
+  characterId: number;
+  cachedAt: number;
+  /** 响应 `Expires` 头对应的时刻（毫秒），没有则为 0 */
+  expiresAt: number;
+  etag?: string;
+  pages?: number;
+  data: unknown;
+}
+
+export type CharDataKind = 'skills' | 'blueprints' | 'assets' | 'jobs';
+
+/** 角色数据读取后的落库结果：每个角色每种数据一行 */
+export interface CharDataRow {
+  characterId: number;
+  kind: CharDataKind;
+  /** 最近一次成功读取的时刻（毫秒） */
+  updatedAt: number;
+  data: unknown;
+}
+
+/** 工业共用档案（设施 / 角色 / 价格），`data` 的形状见 `tools/industry/plan/types.ts` */
+export interface ProfileRow {
+  id: string;
+  kind: 'facility' | 'character' | 'price';
+  data: unknown;
+}
+
 export const db = new Dexie('EVEMultitool') as Dexie & {
   ESI: EntityTable<CachedHttpEntry, 'query'>;
+  ESIChar: EntityTable<CharHttpEntry, 'query'>;
+  CharData: Table<CharDataRow, [number, CharDataKind]>;
+  Profiles: Table<ProfileRow, string>;
 };
 
 db.version(1).stores({
@@ -52,10 +89,32 @@ db.version(4).stores({
   ESIMarket: null,
 });
 
+// v5：角色数据（F0）。ESIChar 是带 Authorization 的响应缓存，CharData 是读取后落库的技能/蓝图/资产/任务
+db.version(5).stores({
+  ESIChar: 'query, characterId, cachedAt',
+  CharData: '[characterId+kind], characterId',
+});
+
+// v6：工业共用档案
+db.version(6).stores({
+  Profiles: 'id, kind',
+});
+
+/** 退出角色时清掉该角色在本机的全部数据 */
+export async function clearCharacterData(characterId: number) {
+  await Promise.all([
+    db.ESIChar.where('characterId').equals(characterId).delete(),
+    db.CharData.where('characterId').equals(characterId).delete(),
+  ]);
+}
+
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** 清理 7 天前写入的 HTTP 缓存。 */
 export async function evictOldCache() {
   const cutoff = Date.now() - MAX_AGE_MS;
-  await db.ESI.where('cachedAt').below(cutoff).delete();
+  await Promise.all([
+    db.ESI.where('cachedAt').below(cutoff).delete(),
+    db.ESIChar.where('cachedAt').below(cutoff).delete(),
+  ]);
 }

@@ -5,7 +5,6 @@
 import type { Component } from 'vue';
 import {
   BuildingFactory,
-  ChartCandle,
   Clock,
   Cloud,
   Crosshair,
@@ -26,6 +25,13 @@ export const groups = [
 
 export type GroupId = (typeof groups)[number]['id'];
 
+/**
+ * 工业制造菜单按产业链分段，顺序固定：材料 → 图纸 → 制造 → 计划。
+ * 工具没上线就不注册，某一段没有已上线的工具时整段不显示。
+ */
+export const toolSections = ['materials', 'blueprints', 'manufacturing', 'planning'] as const;
+export type ToolSection = (typeof toolSections)[number];
+
 export interface Tool {
   /** 路由名，也是工具的标识 */
   route: string;
@@ -34,29 +40,27 @@ export interface Tool {
   title: string;
   card: { title: string; desc: string };
   icon: Component;
+  /** 首页和菜单优先用这个物品的游戏图标；不写或加载失败就用 `icon` */
+  eveIcon?: number;
+  /** 在所属菜单里属于哪一段；不写表示不分段 */
+  section?: ToolSection;
   /** 同属这个工具的子页面路由名，用于高亮 */
   subRoutes?: string[];
 }
 
 export const tools: Tool[] = [
   {
-    route: 'categories',
+    route: 'market',
+    eveIcon: 34,
     icon: Database,
     group: 'items',
-    title: 'types.category',
+    title: 'browse.title',
     card: { title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
-    subRoutes: ['category', 'group', 'types-showinfo'],
-  },
-  {
-    route: 'market',
-    icon: ChartCandle,
-    group: 'market',
-    title: 'market.title',
-    card: { title: 'home.cards.market.title', desc: 'home.cards.market.desc' },
-    subRoutes: ['market-group'],
+    subRoutes: ['market-group', 'categories', 'category', 'group', 'types-showinfo'],
   },
   {
     route: 'appraisal',
+    eveIcon: 40520,
     icon: Receipt,
     group: 'market',
     title: 'appraisal.title',
@@ -64,6 +68,8 @@ export const tools: Tool[] = [
   },
   {
     route: 'harvest',
+    eveIcon: 25268,
+    section: 'materials',
     icon: Cloud,
     group: 'production',
     title: 'harvest.title',
@@ -71,6 +77,8 @@ export const tools: Tool[] = [
   },
   {
     route: 'reprocess',
+    eveIcon: 1230,
+    section: 'materials',
     icon: Recycle,
     group: 'production',
     title: 'reprocess.title',
@@ -78,6 +86,8 @@ export const tools: Tool[] = [
   },
   {
     route: 'industry',
+    eveIcon: 35825,
+    section: 'manufacturing',
     icon: BuildingFactory,
     group: 'production',
     title: 'industry.title',
@@ -85,6 +95,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'fitting',
+    eveIcon: 587,
     icon: Rocket,
     group: 'combat',
     title: 'fitting.title',
@@ -92,6 +103,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'rdf',
+    eveIcon: 3300,
     icon: Crosshair,
     group: 'combat',
     title: 'rdf.title',
@@ -110,3 +122,18 @@ export const toolsIn = (group: GroupId) => tools.filter((tool) => tool.group ===
 
 export const toolForRoute = (name: unknown) =>
   tools.find((tool) => tool.route === name || tool.subRoutes?.includes(name as string));
+
+export interface ToolBlock {
+  /** null：不属于任何段，不显示段标题 */
+  section: ToolSection | null;
+  tools: Tool[];
+}
+
+/** 把一组工具按段分块：未分段的在前，其余按 `toolSections` 的固定顺序，空段不出现 */
+export const blocksOf = (list: Tool[]): ToolBlock[] => {
+  const blocks: ToolBlock[] = [{ section: null, tools: list.filter((tool) => !tool.section) }];
+  for (const section of toolSections) {
+    blocks.push({ section, tools: list.filter((tool) => tool.section === section) });
+  }
+  return blocks.filter((block) => block.tools.length > 0);
+};

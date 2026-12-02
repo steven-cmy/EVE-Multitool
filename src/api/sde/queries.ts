@@ -245,3 +245,8 @@ export async function listTypeIdsByGroup(
   }
   return [...entry.published];
 }
+
+/** 全部物品组（浏览树用）；排序交给调用方 */
+export async function listAllGroups(): Promise<SdeGroup[]> {
+  return [...(await client().getTable('groups'))];
+}

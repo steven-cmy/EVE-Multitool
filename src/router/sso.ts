@@ -12,10 +12,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/SSOView.vue'),
         beforeEnter: async (to, from) => {
           const tokenStore = useTokenStore();
-          tokenStore.clearTokens();
+          // 不清除已登录的角色：这里可能是添加另一个角色，或给已有角色追加 scope
+          const characterId = Number(to.query.character) || undefined;
           const url = await tokenStore.generateAuthUrl(
-            to.query.scope as string,
+            to.query.scope as string | undefined,
             (to.query.redirect as string) || from.fullPath,
+            characterId,
           );
           window.location.replace(url);
         },
@@ -26,10 +28,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/SSOView.vue'),
         beforeEnter: async (to) => {
           const tokenStore = useTokenStore();
-          return await tokenStore.callbackHandler(
-            to.query.code as string,
-            to.query.state as string,
+          const result = await tokenStore.callbackHandler(
+            to.query.code as string | undefined,
+            to.query.state as string | undefined,
           );
+          return result.path;
         },
       },
     ],

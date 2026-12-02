@@ -15,6 +15,18 @@ export interface IMAGE {
   tenant?: TENANT;
 }
 
+/**
+ * 外部图标服务（可选）。只有构建时设置了 VITE_ICON_SERVICE_BASE 才启用，未设置时全部走官方图片服务。
+ * 路径约定：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`，
+ * 蓝图原版与普通物品相同；size 沿用官方的 32–1024 且为 2 的幂，没传默认 64。
+ * 启用后要把该服务的域名加进 CSP 的 img-src；加载失败时回退官方图片服务。
+ */
+const ICON_SERVICE_BASE = ((import.meta.env.VITE_ICON_SERVICE_BASE as string | undefined) ?? '')
+  .trim()
+  .replace(/\/+$/, '');
+const ICON_SERVICE_DEFAULT_SIZE = 64;
+const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
+
 const DEFAULT_TENANT: TENANT = 'tranquility';
 const MIN_SIZE = 32;
 const MAX_SIZE = 1024;
@@ -27,24 +39,24 @@ const isValidId = (id: number): boolean => {
   return Number.isInteger(id) && id > 0;
 };
 
+const defaultVariant = (category: CATEGORY): VARIATION | undefined => {
+  switch (category) {
+    case 'alliances':
+    case 'corporations':
+      return 'logo';
+    case 'characters':
+      return 'portrait';
+    case 'types':
+      return 'icon';
+    default:
+      return undefined;
+  }
+};
+
 export const getImageUrl = (image: IMAGE): string => {
   const { category, id, size, variation, tenant = DEFAULT_TENANT } = image;
 
-  const variant = (() => {
-    if (variation) return variation;
-    switch (category) {
-      case 'alliances':
-        return 'logo';
-      case 'characters':
-        return 'portrait';
-      case 'corporations':
-        return 'logo';
-      case 'types':
-        return 'icon';
-      default:
-        return variation;
-    }
-  })();
+  const variant = variation ?? defaultVariant(category);
 
   if (!isValidId(id)) {
     throw new Error(`Invalid ID: ${id}. ID must be a positive integer.`);
@@ -56,6 +68,24 @@ export const getImageUrl = (image: IMAGE): string => {
     );
   }
 
+  // 物品图标优先用外部图标服务（若已配置）；渲染图等其他变体仍用官方
+  if (
+    ICON_SERVICE_BASE &&
+    category === 'types' &&
+    tenant === DEFAULT_TENANT &&
+    (variant === 'icon' || variant === 'bp' || variant === 'bpc')
+  ) {
+    const px = size ?? ICON_SERVICE_DEFAULT_SIZE;
+    return `${ICON_SERVICE_BASE}/${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
+  }
+
+  return getOfficialImageUrl(image);
+};
+
+/** 官方图片服务地址，也是外部图标服务取不到时的回退 */
+export const getOfficialImageUrl = (image: IMAGE): string => {
+  const { category, id, size, variation, tenant = DEFAULT_TENANT } = image;
+  const variant = variation ?? defaultVariant(category);
   const base = `${BASE_PATH}/${category}/${id}`;
   const queryParams = [];
 
@@ -90,4 +120,45 @@ export const getVariations = async (
     }
     throw error;
   }
+};
+
+/**
+ * 图片加载失败时，把外部图标服务的地址换回官方地址（每张图只换一次）。
+ * 返回 undefined 表示这不是外部图标服务的图，或已经换过。
+ */
+export const officialFallbackFor = (src: string): string | undefined => {
+  if (!ICON_SERVICE_BASE || !src.startsWith(`${ICON_SERVICE_BASE}/`)) {
+    return undefined;
+  }
+  const match = ICON_SERVICE_FILE.exec(src);
+  if (!match) {
+    return undefined;
+  }
+  return getOfficialImageUrl({
+    category: 'types',
+    id: Number(match[1]),
+    variation: match[3] ? 'bpc' : 'icon',
+    size: Number(match[2]),
+  });
+};
+
+/**
+ * 全局兜底：任何 <img>（含拖拽预览临时插入的）加载外部图标服务的图标失败时回退官方。
+ * error 事件不冒泡，所以用捕获阶段监听。
+ */
+export const installIconFallback = (target: Document = document): void => {
+  target.addEventListener(
+    'error',
+    (event) => {
+      const element = event.target;
+      if (!(element instanceof HTMLImageElement)) {
+        return;
+      }
+      const fallback = officialFallbackFor(element.currentSrc || element.src);
+      if (fallback) {
+        element.src = fallback;
+      }
+    },
+    true,
+  );
 };

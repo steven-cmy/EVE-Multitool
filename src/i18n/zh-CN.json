@@ -4,6 +4,7 @@
     "brandSub": "工具集 // 新伊甸",
     "dataSource": "数据：EVE SDE + ESI",
     "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。",
+    "iconCredit": "界面图标取自 TurtleTools（SentientTurtle/EVE-TurtleTools）提取的游戏图标。图标版权归 CCP hf. 所有（© CCP hf. All rights reserved.），依 EVE 开发者许可协议使用。",
     "ssoLogin": "使用 EVE Online 登录"
   },
   "nav": {
@@ -12,7 +13,13 @@
     "market": "市场与估价",
     "production": "工业与资源",
     "combat": "装配与战斗",
-    "reference": "资料与时间"
+    "reference": "资料与时间",
+    "sections": {
+      "materials": "① 材料",
+      "blueprints": "② 图纸",
+      "manufacturing": "③ 制造",
+      "planning": "④ 计划"
+    }
   },
   "market": {
     "kicker": "市场",
@@ -42,10 +49,15 @@
       "fivePercent": "5% 价",
       "note": "最优单价：卖单取最低价，买单取最高价。5% 价：剔除偏离最优价 10 倍以上的订单后，从最优价起取该侧挂单数量的前 5%，计算加权平均价。"
     },
+    "priceSide": {
+      "label": "价格方向",
+      "buy": "买单",
+      "sell": "卖单"
+    },
     "basis": {
-      "buyPercentile": "买单 5%",
       "buyBest": "买单最优",
-      "sellPercentile": "卖单 5%",
+      "buyFivePercent": "买单 5%",
+      "sellFivePercent": "卖单 5%",
       "sellBest": "卖单最优"
     },
     "chart": {
@@ -143,14 +155,8 @@
       "depthLevels": "每侧档位数",
       "zeroUnlimited": "填 0 表示不限。",
       "compare": "中心对比",
-      "quoteBasis": "现价口径",
       "percentScale": "按涨跌幅显示",
       "arbitrage": "搬运套利",
-      "tradeMode": "成交方式",
-      "mode": {
-        "instant": "直接卖给买单",
-        "list": "挂卖单出售"
-      },
       "salesTax": "销售税 %",
       "brokerFee": "中介费 %",
       "cargo": "货舱 m³",
@@ -183,11 +189,39 @@
       "sellAt": "卖出均价（扣费后）",
       "profit": "利润",
       "margin": "利润率",
-      "arbitrageNote": {
-        "instant": "逐档撮合两地订单簿，只算有利润的数量。不考虑航程、风险和订单最小成交量。",
-        "list": "假设按终点现价挂出的卖单能成交，实际能否卖出、多久卖出都不保证。"
-      },
-      "noOpportunity": "当前设置下没有有利润的路线。"
+      "arbitrageNote": "数量取起点（以及直接卖给买单时的终点）在口径价位及更优处的挂单量，再受货舱和本金限制。吃卖单按订单簿逐档计成本；挂买单要付中介费，挂卖单付销售税和中介费，直接卖给买单只付销售税。能否成交、多久成交都不保证，不考虑航程、风险和订单最小成交量。",
+      "noOpportunity": "当前设置下没有有利润的路线。",
+      "fromBasis": "起点买入价口径",
+      "toBasis": "终点卖出价口径",
+      "basisHint": "卖单口径：在起点是直接吃卖单，在终点是挂卖单出售；买单口径：在起点是挂买单收货，在终点是直接卖给买单。",
+      "fromColumn": "起点价（{basis}）",
+      "toColumn": "终点价（{basis}）",
+      "arbitrageBasis": "口径：起点按“{from}”买入，终点按“{to}”卖出；利润和利润率按这两个口径计算。"
+    },
+    "tab": {
+      "orders": "订单",
+      "analysis": "分析"
+    },
+    "orderList": {
+      "count": "{count} 张订单",
+      "empty": "没有订单",
+      "quantity": "数量",
+      "price": "价格",
+      "location": "位置",
+      "range": "范围",
+      "minVolume": "最小数量",
+      "expires": "剩余时间",
+      "showMore": "再显示 {count} 条",
+      "rangeStation": "空间站",
+      "rangeSystem": "星系",
+      "rangeRegion": "星域",
+      "rangeJumps": "{count} 跳",
+      "station": "空间站",
+      "structure": "建筑",
+      "structureHint": "登录并授权后可显示建筑名。",
+      "structureGrant": "去授权",
+      "sortHint": "点列头排序；之前点过的列退为次级排序",
+      "sortClear": "清除排序"
     }
   },
   "reprocess": {
@@ -214,14 +248,60 @@
     "implantNone": "无",
     "tax": "税率",
     "yield": "产率",
-    "wholePortion": "只按整份（portionSize）计算，不足一份的部分不计算。",
+    "wholePortion": "只精炼整份（portionSize），不足一份的部分不计算。游戏只对整批总量向下取整，所以这里的单价是不取整的期望值。",
     "column": {
       "ore": "矿石",
       "unitPrice": "单价",
       "refinedValue": "精炼后单价",
       "diff": "差额",
-      "perM3": "每 m³ 收益"
-    }
+      "advice": "建议",
+      "perM3": "每 m³ 收益",
+      "yield": "产率",
+      "item": "物品",
+      "quantity": "数量",
+      "portions": "整份数",
+      "leftover": "剩余",
+      "material": "材料",
+      "subtotal": "小计"
+    },
+    "variantAll": "全部",
+    "variantRaw": "原矿",
+    "variantCompressed": "压缩矿",
+    "estimated": "公式估算（未经游戏截图核对）",
+    "character": "技能来源",
+    "manualSkills": "手动输入技能",
+    "skillSource": "技能来源",
+    "sourceEsi": "取角色技能",
+    "sourceAllV": "未登录，按全 V 计算",
+    "sourceManual": "手动输入",
+    "sourceProfile": "共用档案",
+    "notLoggedAllV": "未登录，按全 V 计算（可在下方手改，或登录后使用角色技能）",
+    "needImport": "尚未读取技能，去角色页导入；暂按全 V 计算。",
+    "goCharacter": "前往角色页",
+    "stationEfficiency": "站点设备效率",
+    "standing": "有效声望",
+    "taxFromStanding": "按声望计算",
+    "kind": {
+      "ore": "矿石",
+      "ice": "冰矿",
+      "moon": "月矿"
+    },
+    "modeBrowse": "分组浏览",
+    "modePaste": "粘贴库存",
+    "pastePlaceholder": "粘贴游戏库存或估价列表，每行一个物品。\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "计算",
+    "pasteInputTitle": "输入明细",
+    "pasteOutputTitle": "精炼产出合计",
+    "summaryRefined": "精炼后总价值（税后）",
+    "summaryDirect": "直接卖出总价值",
+    "summaryDifference": "差额",
+    "adviceRefine": "精炼",
+    "adviceSell": "直接卖",
+    "adviceTie": "相当",
+    "missingPrices": "{names} 缺少价格，按 0 计算。",
+    "unrecognizedTitle": "无法识别",
+    "unrefinableTitle": "不可精炼",
+    "leftoverNote": "直接卖出价值只统计被精炼的整份部分；不足一份的剩余留在机库里。"
   },
   "search": {
     "placeholder": "搜索物品…",
@@ -252,7 +332,7 @@
       },
       "harvest": {
         "title": "采气",
-        "desc": "气云价格与每立方米收益，可按市场分组筛选。"
+        "desc": "气云价格，按舰船、采集模块、技能、植入体和指挥爆发算每小时采集量与收益。"
       },
       "reprocess": {
         "title": "精炼",
@@ -311,7 +391,7 @@
       "description": "EVE 静态数据中没有这个条目。"
     },
     "attributes": {
-      "overview": "描述与加成",
+      "overview": "描述",
       "attributes": "属性",
       "other": "其他",
       "skills": "技能需求",
@@ -326,7 +406,9 @@
         "large": "大",
         "extraLarge": "超大"
       },
-      "raw": "原始数据"
+      "raw": "原始数据",
+      "market": "市场",
+      "perLevel": "每级 {skill} 技能等级加成："
     },
     "chip": {
       "type": "物品 {id}",
@@ -336,7 +418,16 @@
     "groupId": "分组 {id}",
     "categoryId": "分类 {id}",
     "iconAlt": "物品 {id} 的图标",
-    "renderAlt": "物品 {id} 的渲染图"
+    "renderAlt": "物品 {id} 的渲染图",
+    "path": {
+      "inventory": "物品分类路径",
+      "market": "市场分组路径"
+    },
+    "skillTree": {
+      "progress": "已学 {current} / 需要 {required}",
+      "met": "已满足",
+      "unmet": "未满足"
+    }
   },
   "appraisal": {
     "title": "粘贴估价",
@@ -393,8 +484,7 @@
     "advancedIndustrySkill": "高级工业理论",
     "alpha": "Alpha 克隆",
     "materialPrice": "材料价格",
-    "sellBest": "卖单最优",
-    "buyBest": "买单最优",
+    "productPrice": "产品价格",
     "noBlueprint": "该物品没有制造蓝图。",
     "jobCost": "任务费",
     "tree": {
@@ -816,7 +906,34 @@
       "allGroups": "全部气云组",
       "unitPrice": "单位价格",
       "volume": "体积",
-      "pricePerVolume": "每体积价格"
+      "pricePerVolume": "每体积价格",
+      "unitsPerHour": "每小时单位",
+      "iskPerHour": "每小时收益",
+      "holdValue": "满舱价值"
+    },
+    "setup": {
+      "ship": "舰船",
+      "noShip": "其他舰船（无加成）",
+      "module": "采集模块",
+      "count": "模块数量",
+      "implant": "植入体",
+      "implantNone": "无",
+      "burst": "指挥爆发",
+      "burstNone": "无",
+      "burstOptimization": "Mining Laser Optimization（缩短周期）",
+      "burstEfficiency": "Mining Laser Efficiency（降低残渣）",
+      "burstStrength": "爆发强度倍数",
+      "burstEstimated": "爆发强度为估算，未与游戏核对",
+      "hold": "舱容量 (m³)",
+      "cycle": "周期",
+      "cycleYield": "每模块每周期采集量",
+      "m3PerHour": "每小时采集量",
+      "waste": "残渣概率 · 云消耗倍数",
+      "wasteNote": "残渣不影响每小时采到的量，只让气云消耗得更快：每采到 1 单位，云里实际消耗“倍数”个单位。",
+      "holdFill": "装满一舱需要",
+      "needLevel": "{name} 需要 Gas Cloud Harvesting {level} 级，当前 {have} 级，暂按 0 个模块计算。",
+      "noTurret": "该舰船没有炮台，不能装气云铲，请改用采集器。",
+      "noSlot": "该舰船没有可用高槽，或技能等级为 0，无法装采集模块。"
     }
   },
   "rdf": {
@@ -863,5 +980,64 @@
   "errors": {
     "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",
     "esiErrorLimit": "ESI 错误次数超限（剩余 {remaining} 次），请在 {seconds} 秒后重试。"
+  },
+  "sso": {
+    "account": "账号",
+    "active": "当前",
+    "needsLogin": "登录已失效",
+    "relogin": "重新登录",
+    "grantMore": "授权更多权限",
+    "logout": "退出",
+    "addCharacter": "添加其他角色",
+    "privacy": "只读授权。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
+    "manageApps": "到 CCP 第三方应用页面撤销授权",
+    "scopes": {
+      "skills": "读取技能",
+      "blueprints": "读取蓝图",
+      "assets": "读取资产",
+      "jobs": "读取工业任务",
+      "structures": "读取建筑名称"
+    },
+    "errors": {
+      "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",
+      "exchange": "登录失败：无法用授权码换取 token。",
+      "validate": "登录失败：token 校验未通过。"
+    },
+    "whatIsAsked": "登录会申请哪些权限",
+    "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。全部为只读。"
+  },
+  "character": {
+    "title": "角色数据",
+    "notLoggedIn": "登录 EVE 角色后可导入技能、蓝图、资产和工业任务。",
+    "hint": "数据只存在本浏览器里，手动刷新，不会自动轮询。",
+    "kinds": {
+      "skills": "技能",
+      "blueprints": "蓝图",
+      "assets": "资产",
+      "jobs": "工业任务"
+    },
+    "count": "{count} 条",
+    "updated": "更新于 {time}",
+    "never": "尚未导入",
+    "assetsNote": "装备槽里的装备、植入体等条目会丢掉，只保留库存。",
+    "refresh": "刷新",
+    "wait": "{minutes} 分钟后可再刷新",
+    "grant": "授权此功能",
+    "errors": {
+      "missingScope": "还没有授权读取这项数据。",
+      "unauthorized": "登录已失效。",
+      "rateLimited": "被 ESI 限流，请 {seconds} 秒后再试。",
+      "server": "ESI 服务暂时出错，请稍后再试。",
+      "network": "网络错误，请检查网络连接。",
+      "notFound": "没有找到数据。",
+      "http": "请求失败。"
+    }
+  },
+  "browse": {
+    "title": "物品浏览器",
+    "modeMarket": "市场",
+    "modeCategory": "分类",
+    "expand": "展开",
+    "collapse": "折叠"
   }
 }

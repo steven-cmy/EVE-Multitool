@@ -1,0 +1,164 @@
+/**
+ * 工业公式的口径来源与核对状态（纯数据，界面据此给没核对过的数字标“估算”）。
+ *
+ * - `verified`：已用夹具核对，数字在容差内对上。夹具有两种：游戏截图夹具（`fixtures/industry/<id>.json`），
+ *   以及文档夹具（`fixtures/reprocess-wiki/<id>.json`，EVE University Wiki 的公式与数字交叉核对，不是游戏截图）。
+ * - `estimated`：口径来自第三方说明或推算，还没有游戏内数据核对；界面必须标“估算”。
+ *
+ * 新增或修改公式时在这里登记；`verified` 必须列出至少一个夹具 id，测试会检查夹具文件存在。
+ * 夹具框架与新增夹具的流程见 `fixtures/industry/README.md`。
+ */
+
+export type FormulaStatus = 'verified' | 'estimated';
+
+export interface FormulaSource {
+  /** 函数名，形如 `manufacturing.jobCost` */
+  id: string;
+  status: FormulaStatus;
+  /** 口径出处 */
+  source: string;
+  /** 用来核对的夹具 id（fixtures/industry 或 fixtures/reprocess-wiki 下的文件名，不含扩展名） */
+  fixtures: string[];
+  note?: string;
+}
+
+export const FORMULA_SOURCES: readonly FormulaSource[] = [
+  {
+    id: 'manufacturing.materialQuantity',
+    status: 'verified',
+    source: 'EVE University Wiki；游戏工业窗口',
+    fixtures: ['02-expanded-cargohold-npc-otitoh', '03-expanded-cargohold-raitaru-ikami'],
+    note: 'ME10 × 20 流程，含建筑材料系数（Raitaru 0.99）与“每流程至少 1 个”。改装件加成未核对。',
+  },
+  {
+    id: 'manufacturing.jobTimeSeconds',
+    status: 'verified',
+    source: 'EVE University Wiki；游戏工业窗口',
+    fixtures: ['02-expanded-cargohold-npc-otitoh', '03-expanded-cargohold-raitaru-ikami'],
+    note: '技能等级由截图反推（Industry V）；改装件时间加成未核对。',
+  },
+  {
+    id: 'manufacturing.jobCost',
+    status: 'verified',
+    source: 'EVE University Wiki（Manufacturing 页，总任务费 = EIV × (系统成本指数 × 建筑加成 + 设施税 + SCC 附加费 + Alpha 税)）；游戏工业窗口',
+    fixtures: ['01-drekavac-npc-jita', '02-expanded-cargohold-npc-otitoh'],
+    note: '成本指数和 EIV 取截图当天的 ESI 值，误差来自指数只有 4 位小数。Alpha 税未核对。',
+  },
+  {
+    id: 'reaction.jobCost',
+    status: 'verified',
+    source: 'EVE University Wiki（Manufacturing 页，总任务费公式）；游戏工业窗口',
+    fixtures: ['05-reaction-c3ftm-oijanen'],
+    note: 'Athanor，设施税 2.5% 为界面读数；EIV 用基础材料数量（不受改装件影响）。无额外建筑费用系数。',
+  },
+  {
+    id: 'reaction.materialQuantity',
+    status: 'estimated',
+    source: '游戏工业窗口',
+    fixtures: ['05-reaction-c3ftm-oijanen'],
+    note: '显示数量等于基础数量。推断原因：该配方属 Hybrid Polymers，弹窗的 -2.0% 是 Composite 的改装件加成（Wiki：改装件只对各自反应器类型生效）。待 Composite 截图证实。',
+  },
+  {
+    id: 'reaction.jobTimeSeconds',
+    status: 'estimated',
+    source: '游戏工业窗口',
+    fixtures: ['05-reaction-c3ftm-oijanen'],
+    note: '截图持续时间与基础 10800 秒一致（无加成）；时间改装件对 Composite 的效果与 Reactions 技能的作用未能核对。',
+  },
+  {
+    id: 'copying.jobCost',
+    status: 'estimated',
+    source: 'EVE University Wiki（Research 页，拷贝费）；游戏工业窗口',
+    fixtures: ['06-copy-armageddon-otitoh'],
+    note: '公式与 Wiki 一致（指数 × 份数 × 每份流程 × 0.02 × EIV，再加设施税 0.25% 与 SCC 4%）。数值差 0.56%：截图没显示成本指数，反推为 4.47%，ESI 当天 4.52%。补一张能看到成本指数的截图即可核对。',
+  },
+  {
+    id: 'copying.jobTimeSeconds',
+    status: 'estimated',
+    source: 'EVE University Wiki（Research 页，拷贝时间）；游戏工业窗口',
+    fixtures: ['06-copy-armageddon-otitoh'],
+    note: '基础时间 = 制造时间 × 80%（Armageddon 14400 ✓）× 每份流程 × 份数，已对上。技能系数 0.85 来源未定：Science III 或 Advanced Industry V。',
+  },
+  {
+    id: 'invention.inventionProbability',
+    status: 'estimated',
+    source: '第三方工具说明（方案 I4）',
+    fixtures: [],
+    note: '成功率公式尚无游戏内数据核对。',
+  },
+  {
+    id: 'invention.outputBlueprint',
+    status: 'estimated',
+    source: '第三方工具说明；游戏发明窗口',
+    fixtures: ['04-invention-kikimora-draugur'],
+    note: '该夹具只给出输出图的 ME/TE/流程数，没有成功率，所以整体仍按估算处理。',
+  },
+  {
+    id: 'reprocess.yield',
+    status: 'verified',
+    source: 'EVE University Wiki /Reprocessing（CC BY-SA，2026-12-02 读取，只引用公式与数字）',
+    fixtures: ['wiki-reprocess-yield', 'wiki-reprocess-batch'],
+    note: '这是 Wiki 文档数字的交叉核对（NPC 乘算表、Upwell 公式与满配 90.628%、批量取整例子），不是游戏截图。Wiki 正文例子写 69.9% 是笔误，以表格 69.57% 为准。',
+  },
+  {
+    id: 'reprocess.upwellModifiers',
+    status: 'estimated',
+    source: 'EVE University Wiki /Reprocessing 给出 Rm 0/1/3、Sec 0/0.06/0.12、Sm 0.02/0.055；游戏内属性值未核对',
+    fixtures: [],
+    note: '缺：建筑精炼改装件在 SDE 里的加成属性值（是否确为 1/3 个百分点、安全等级系数）与建筑自身加成的游戏实测。另外 Wiki 正文称 Tatara 基础 52%，公式给 52.75%，口径待游戏内确认。',
+  },
+  {
+    id: 'reprocess.scrapYield',
+    status: 'verified',
+    source: 'EVE University Wiki /Reprocessing（CC BY-SA，2026-12-02 读取，只引用公式与数字）',
+    fixtures: ['wiki-reprocess-scrap'],
+    note: 'Wiki 文档数字交叉核对，不是游戏截图：只吃 Scrapmetal Processing，满技能 55%，不受植入体与改装件影响。',
+  },
+  {
+    id: 'reprocess.npcTax',
+    status: 'verified',
+    source: 'EVE University Wiki /Reprocessing（CC BY-SA，2026-12-02 读取，只引用公式与数字）',
+    fixtures: ['wiki-reprocess-tax'],
+    note: '仅核对两个端点：0 声望 5%、6.67 声望 0%。Wiki 文档数字交叉核对，不是游戏截图。',
+  },
+  {
+    id: 'reprocess.npcTaxCurve',
+    status: 'estimated',
+    source: '线性推算（Wiki 只给端点）；Connections 加成 Wiki 仅有文字描述（V 级约降 25% 税）',
+    fixtures: [],
+    note: '缺：声望在 0~6.67 之间的实际税率曲线，以及 Connections 对有效声望的具体换算。界面让用户直接填有效声望。建筑税率读取也未核对（手填）。',
+  },
+  {
+    id: 'harvest.moduleYield',
+    status: 'verified',
+    source: 'EVE University Wiki /Gas cloud harvesting（CC BY-SA，2026-12-02 读取，只引用数字）；SDE 属性 77 / 73',
+    fixtures: ['wiki-gas-scoops'],
+    note: '核对了 5 种气云铲的周期、每周期采集量、每分钟量与残渣数字；这是 Wiki 文档数字交叉核对，不是游戏截图。气云采集器（Harvester）的 Wiki 表格与 SDE 当前数值对不上，以 SDE 为准、未核对。',
+  },
+  {
+    id: 'harvest.shipBonuses',
+    status: 'estimated',
+    source: 'SDE 舰船属性与 effect 的 modifierInfo（全部是 postPercent，作用于需要 Gas Cloud Harvesting 的模块）；Wiki 只有文字描述',
+    fixtures: [],
+    note: '缺：游戏内带技能的舰船采集周期/采集量截图（例如 Venture + Scoop I，Mining Frigate 不同等级），用来确认加成相乘、无堆叠惩罚和取整方式。',
+  },
+  {
+    id: 'harvest.implantAndBurst',
+    status: 'estimated',
+    source: 'SDE 植入体 durationBonus（-1/-3/-5%）与爆发弹药 warfareBuff 倍数（-15%）；爆发强度的舰船/技能放大未纳入',
+    fixtures: [],
+    note: '缺：带 Alchemist 植入体和 Mining Laser Optimization / Efficiency 爆发时的游戏内周期与残渣数字；爆发强度倍数目前由用户手填。',
+  },
+  {
+    id: 'harvest.residue',
+    status: 'estimated',
+    source: 'SDE 属性 3153 / 3154；Wiki 只给出数值，没有解释残渣如何消耗云',
+    fixtures: [],
+    note: '假设：每周期有 p% 概率额外浪费 m 倍采集量，只加快云的消耗，不改变每小时采到的量。未用游戏内数据核对。',
+  },
+];
+
+export const formulaSource = (id: string) => FORMULA_SOURCES.find((entry) => entry.id === id);
+
+/** 界面用：这个公式的数字是否需要标“估算” */
+export const isEstimated = (id: string) => formulaSource(id)?.status !== 'verified';

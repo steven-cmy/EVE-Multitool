@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
 import { getType, pickLocale, type SdeType } from '@/api/sde';
-import MarketGroups from '@/components/Type/MarketGroups.vue';
-import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
-import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
+import TypeRawData from '@/components/Type/TypeRawData.vue';
+import { Eye, EyeOff } from '@vicons/tabler';
+import { useI18n } from 'vue-i18n';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 const props = defineProps({
@@ -15,12 +16,17 @@ const props = defineProps({
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
+const i18n = useI18n();
 const loading = ref(true);
 const error = ref<string>();
 const notFound = ref(false);
 const type = ref<SdeType>();
 
 const name = computed(() => (type.value ? pickLocale(type.value.name, lang.value) : ''));
+
+const publishedText = computed(() =>
+  type.value?.published ? i18n.t('types.published') : i18n.t('types.unpublished'),
+);
 
 const load = async () => {
   loading.value = true;
@@ -51,6 +57,7 @@ watch(() => props.typeid, load, { immediate: true });
 </script>
 
 <template>
+  <ItemBrowserLayout :market-group-id="type?.marketGroupID" :group-id="type?.groupID">
   <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
   <n-result
     v-else-if="notFound"
@@ -59,9 +66,6 @@ watch(() => props.typeid, load, { immediate: true });
     :description="$t('types.notFound.description')"
   />
   <template v-else>
-    <CategoryGroup :type="type" />
-    <MarketGroups :type="type" />
-
     <section class="panel">
       <header class="panel-head type-panel-head">
         <div class="type-head">
@@ -73,14 +77,24 @@ watch(() => props.typeid, load, { immediate: true });
             <n-skeleton v-if="loading" text style="width: 14rem" />
             <template v-else-if="type">
               <h1>{{ name }}</h1>
-              <div class="type-meta">
-                <span class="chip">{{ $t('types.chip.type', { id: type.typeID }) }}</span>
-                <span v-if="type.groupID" class="chip">{{ $t('types.chip.group', { id: type.groupID }) }}</span>
-                <span v-if="type.marketGroupID" class="chip">{{ $t('types.chip.market', { id: type.marketGroupID }) }}</span>
-                <span v-if="type.published" class="chip chip-ok">{{ $t('types.published') }}</span>
-                <span v-else class="chip chip-warn">{{ $t('types.unpublished') }}</span>
-              </div>
             </template>
+          </div>
+          <div v-if="type" class="type-tools">
+            <n-tooltip trigger="hover">
+              <template #trigger>
+                <span
+                  class="type-published"
+                  :class="type.published ? 'is-published' : 'is-unpublished'"
+                  role="img"
+                  tabindex="0"
+                  :aria-label="publishedText"
+                >
+                  <n-icon size="18"><Eye v-if="type.published" /><EyeOff v-else /></n-icon>
+                </span>
+              </template>
+              {{ publishedText }}
+            </n-tooltip>
+            <TypeRawData :type="type" />
           </div>
         </div>
       </header>
@@ -89,13 +103,45 @@ watch(() => props.typeid, load, { immediate: true });
         <TypeAttributes :type="type" />
       </div>
     </section>
-
-    <TypeMarketPanel :type="type" />
   </template>
+</ItemBrowserLayout>
 </template>
 
 <style scoped>
 .type-panel-head {
   padding: var(--s6) var(--s7);
+}
+
+.type-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+  align-self: flex-start;
+  flex: none;
+}
+
+.type-published {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  cursor: help;
+}
+
+.is-published {
+  color: var(--ok);
+}
+
+.is-unpublished {
+  color: var(--warn);
+}
+
+.type-paths {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
 }
 </style>

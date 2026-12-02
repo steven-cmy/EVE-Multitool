@@ -4,6 +4,7 @@
     "brandSub": "HERRAMIENTAS // NEW EDEN",
     "dataSource": "Datos: EVE SDE + ESI",
     "disclaimer": "EVE Online y todos los logotipos y diseños relacionados son propiedad intelectual de CCP hf. Esta herramienta no está afiliada ni respaldada por CCP hf.",
+    "iconCredit": "Iconos de la interfaz: iconos del juego extraídos por TurtleTools (SentientTurtle/EVE-TurtleTools). Iconos © CCP hf. Todos los derechos reservados; usados según el EVE Developer License Agreement.",
     "ssoLogin": "Iniciar sesión con EVE Online"
   },
   "nav": {
@@ -12,7 +13,13 @@
     "market": "Comercio",
     "production": "Producción",
     "combat": "Combate",
-    "reference": "Base de datos y hora"
+    "reference": "Base de datos y hora",
+    "sections": {
+      "materials": "1 · Materiales",
+      "blueprints": "2 · Planos",
+      "manufacturing": "3 · Fabricación",
+      "planning": "4 · Planificación"
+    }
   },
   "market": {
     "kicker": "Mercado",
@@ -42,10 +49,15 @@
       "fivePercent": "Precio 5 %",
       "note": "Mejor precio: venta más baja y compra más alta. Precio 5 %: se ignoran las órdenes que se alejan más de 10 veces del mejor precio y se pondera por volumen el mejor 5 % del volumen restante de cada lado."
     },
+    "priceSide": {
+      "label": "Tipo de orden",
+      "buy": "Órdenes de compra",
+      "sell": "Órdenes de venta"
+    },
     "basis": {
-      "buyPercentile": "Compra 5 %",
       "buyBest": "Mejor compra",
-      "sellPercentile": "Venta 5 %",
+      "buyFivePercent": "Compra 5 %",
+      "sellFivePercent": "Venta 5 %",
       "sellBest": "Mejor venta"
     },
     "chart": {
@@ -143,14 +155,8 @@
       "depthLevels": "Niveles por lado",
       "zeroUnlimited": "0 significa sin límite.",
       "compare": "Comparación de centros",
-      "quoteBasis": "Precio actual",
       "percentScale": "Variación porcentual",
       "arbitrage": "Arbitraje por transporte",
-      "tradeMode": "Modo",
-      "mode": {
-        "instant": "Vender a órdenes de compra",
-        "list": "Publicar orden de venta"
-      },
       "salesTax": "Impuesto de venta %",
       "brokerFee": "Comisión de corredor %",
       "cargo": "Bodega m³",
@@ -183,11 +189,39 @@
       "sellAt": "Venta media (neta)",
       "profit": "Beneficio",
       "margin": "Margen",
-      "arbitrageNote": {
-        "instant": "Cruza ambos libros y toma solo el volumen rentable. No considera distancia, riesgo ni volúmenes mínimos.",
-        "list": "Supone que tu orden de venta al precio de destino se completa. No se garantiza la venta ni el plazo."
-      },
-      "noOpportunity": "No hay rutas rentables con estos ajustes."
+      "arbitrageNote": "La cantidad es el volumen al precio base o mejor en origen (y en destino al vender directamente a órdenes de compra), limitado por la bodega y el presupuesto. Tomar órdenes de venta se calcula nivel a nivel; publicar una orden de compra paga comisión de corretaje; publicar una de venta paga impuesto de venta y corretaje; vender a órdenes de compra solo impuesto de venta. No se garantiza que se ejecuten ni cuándo; no se tienen en cuenta viaje, riesgo ni volúmenes mínimos.",
+      "noOpportunity": "No hay rutas rentables con estos ajustes.",
+      "fromBasis": "Precio de compra en origen",
+      "toBasis": "Precio de venta en destino",
+      "basisHint": "Base de venta: en origen se toman órdenes de venta, en destino se publica una orden de venta. Base de compra: en origen se publica una orden de compra, en destino se vende directamente a órdenes de compra.",
+      "fromColumn": "Precio de origen ({basis})",
+      "toColumn": "Precio de destino ({basis})",
+      "arbitrageBasis": "Base: compra en origen a «{from}», venta en destino a «{to}»; el beneficio y el margen usan estas dos bases."
+    },
+    "tab": {
+      "orders": "Órdenes",
+      "analysis": "Análisis"
+    },
+    "orderList": {
+      "count": "{count} órdenes",
+      "empty": "Sin órdenes",
+      "quantity": "Cantidad",
+      "price": "Precio",
+      "location": "Ubicación",
+      "range": "Alcance",
+      "minVolume": "Cant. mín.",
+      "expires": "Caduca en",
+      "showMore": "Mostrar {count} más",
+      "rangeStation": "Estación",
+      "rangeSystem": "Sistema",
+      "rangeRegion": "Región",
+      "rangeJumps": "{count} saltos",
+      "station": "Estación",
+      "structure": "Estructura",
+      "structureHint": "Inicia sesión y concede acceso a estructuras para ver sus nombres.",
+      "structureGrant": "Autorizar",
+      "sortHint": "Haz clic en una columna para ordenar; los clics anteriores pasan a criterios secundarios",
+      "sortClear": "Quitar orden"
     }
   },
   "reprocess": {
@@ -214,14 +248,60 @@
     "implantNone": "Ninguno",
     "tax": "Impuesto",
     "yield": "Rendimiento",
-    "wholePortion": "Solo se cuentan lotes completos (portionSize); el mineral sobrante se ignora.",
+    "wholePortion": "Solo se refinan lotes completos (portionSize); el sobrante menor a un lote se ignora. El juego redondea hacia abajo solo el total de toda la tanda, así que los valores por unidad aquí son esperanzas sin redondear.",
     "column": {
       "ore": "Mineral",
       "unitPrice": "Precio / unidad",
       "refinedValue": "Refinado / unidad",
       "diff": "Diferencia",
-      "perM3": "ISK / m³"
-    }
+      "advice": "Consejo",
+      "perM3": "ISK / m³",
+      "yield": "Rendimiento",
+      "item": "Objeto",
+      "quantity": "Cantidad",
+      "portions": "Lotes",
+      "leftover": "Sobrante",
+      "material": "Material",
+      "subtotal": "Subtotal"
+    },
+    "variantAll": "Todos",
+    "variantRaw": "Sin refinar",
+    "variantCompressed": "Comprimido",
+    "estimated": "Fórmula estimada (no verificada con el juego)",
+    "character": "Habilidades de",
+    "manualSkills": "Introducir habilidades manualmente",
+    "skillSource": "Origen de habilidades",
+    "sourceEsi": "Habilidades del personaje (ESI)",
+    "sourceAllV": "Sin sesión, todo en V",
+    "sourceManual": "Entrada manual",
+    "sourceProfile": "Perfil compartido",
+    "notLoggedAllV": "Sin sesión; se calcula con todas las habilidades en V (edítalas abajo o inicia sesión).",
+    "needImport": "Habilidades aún sin leer; impórtalas en la página del personaje. Por ahora todo en V.",
+    "goCharacter": "Ir a la página del personaje",
+    "stationEfficiency": "Equipamiento de la estación",
+    "standing": "Reputación efectiva",
+    "taxFromStanding": "según reputación",
+    "kind": {
+      "ore": "Mineral",
+      "ice": "Hielo",
+      "moon": "Mineral lunar"
+    },
+    "modeBrowse": "Explorar por grupo",
+    "modePaste": "Pegar inventario",
+    "pastePlaceholder": "Pega tu inventario o una lista de tasación, un objeto por línea.\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "Calcular",
+    "pasteInputTitle": "Entrada",
+    "pasteOutputTitle": "Producto refinado",
+    "summaryRefined": "Valor refinado (tras impuestos)",
+    "summaryDirect": "Valor de venta directa",
+    "summaryDifference": "Diferencia",
+    "adviceRefine": "Refinar",
+    "adviceSell": "Vender directo",
+    "adviceTie": "Igual",
+    "missingPrices": "Sin precio para {names}; se cuenta como 0.",
+    "unrecognizedTitle": "No reconocido",
+    "unrefinableTitle": "No se puede refinar",
+    "leftoverNote": "El valor de venta directa solo incluye los lotes completos que se refinan; el resto se queda en el hangar."
   },
   "search": {
     "placeholder": "Buscar objetos…",
@@ -311,7 +391,7 @@
       "description": "Este objeto no existe en la exportación de datos estáticos de EVE."
     },
     "attributes": {
-      "overview": "Descripción y bonificaciones",
+      "overview": "Descripción",
       "attributes": "Atributos",
       "other": "Otros",
       "skills": "Habilidades requeridas",
@@ -326,7 +406,9 @@
         "large": "Grande",
         "extraLarge": "Extragrande"
       },
-      "raw": "Datos sin procesar"
+      "raw": "Datos sin procesar",
+      "market": "Mercado",
+      "perLevel": "Por nivel de {skill}:"
     },
     "chip": {
       "type": "TIPO {id}",
@@ -336,7 +418,16 @@
     "groupId": "Grupo {id}",
     "categoryId": "Categoría {id}",
     "iconAlt": "Icono del objeto {id}",
-    "renderAlt": "Render del objeto {id}"
+    "renderAlt": "Render del objeto {id}",
+    "path": {
+      "inventory": "Ruta del objeto",
+      "market": "Ruta del mercado"
+    },
+    "skillTree": {
+      "progress": "Entrenado {current} / requiere {required}",
+      "met": "Requisito cumplido",
+      "unmet": "Requisito sin cumplir"
+    }
   },
   "appraisal": {
     "title": "Tasación",
@@ -393,8 +484,7 @@
     "advancedIndustrySkill": "Industria avanzada",
     "alpha": "Clon Alfa",
     "materialPrice": "Precio de materiales",
-    "sellBest": "Mejor venta",
-    "buyBest": "Mejor compra",
+    "productPrice": "Precio del producto",
     "noBlueprint": "Este objeto no tiene plano de fabricación.",
     "jobCost": "Coste del trabajo",
     "tree": {
@@ -816,7 +906,34 @@
       "allGroups": "Todos los grupos de gas",
       "unitPrice": "Precio unitario",
       "volume": "Volumen",
-      "pricePerVolume": "Precio por volumen"
+      "pricePerVolume": "Precio por volumen",
+      "unitsPerHour": "Unidades por hora",
+      "iskPerHour": "ISK por hora",
+      "holdValue": "Valor con bodega llena"
+    },
+    "setup": {
+      "ship": "Nave",
+      "noShip": "Otra nave (sin bonificaciones)",
+      "module": "Módulo de recolección",
+      "count": "Número de módulos",
+      "implant": "Implante",
+      "implantNone": "Ninguno",
+      "burst": "Ráfaga de mando",
+      "burstNone": "Ninguna",
+      "burstOptimization": "Mining Laser Optimization (ciclo más corto)",
+      "burstEfficiency": "Mining Laser Efficiency (menos residuo)",
+      "burstStrength": "Multiplicador de potencia de la ráfaga",
+      "burstEstimated": "La potencia de la ráfaga es una estimación, no verificada en el juego",
+      "hold": "Capacidad de la bodega (m³)",
+      "cycle": "Ciclo",
+      "cycleYield": "Rendimiento por módulo y ciclo",
+      "m3PerHour": "Recolección por hora",
+      "waste": "Probabilidad de residuo · consumo de la nube",
+      "wasteNote": "El residuo no cambia lo que recoges por hora, solo agota la nube más rápido: por cada unidad recogida se gastan en la nube tantas unidades como indica el factor.",
+      "holdFill": "Tiempo para llenar la bodega",
+      "needLevel": "{name} requiere Gas Cloud Harvesting {level}; tienes {have}, así que se usan 0 módulos.",
+      "noTurret": "Esta nave no tiene torretas y no puede montar un succionador de nubes de gas; usa un cosechador.",
+      "noSlot": "Esta nave no tiene ranura alta utilizable o la habilidad está en nivel 0, así que no cabe ningún módulo."
     }
   },
   "rdf": {
@@ -863,5 +980,64 @@
   "errors": {
     "esiRateLimited": "Límite de peticiones de ESI alcanzado. Reintenta en {seconds} segundos.",
     "esiErrorLimit": "Límite de errores de ESI superado (quedan {remaining}). Reintenta en {seconds} segundos."
+  },
+  "sso": {
+    "account": "Cuenta",
+    "active": "Activo",
+    "needsLogin": "Sesión caducada",
+    "relogin": "Iniciar sesión de nuevo",
+    "grantMore": "Conceder más permisos",
+    "logout": "Cerrar sesión",
+    "addCharacter": "Añadir otro personaje",
+    "privacy": "Acceso de solo lectura. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
+    "manageApps": "Revocar acceso en la página de apps de terceros de CCP",
+    "scopes": {
+      "skills": "Leer habilidades",
+      "blueprints": "Leer planos",
+      "assets": "Leer activos",
+      "jobs": "Leer trabajos industriales",
+      "structures": "Leer nombres de estructuras"
+    },
+    "errors": {
+      "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",
+      "exchange": "Error de inicio de sesión: no se pudo canjear el código por un token.",
+      "validate": "Error de inicio de sesión: no se pudo verificar el token."
+    },
+    "whatIsAsked": "Qué permisos pide el inicio de sesión",
+    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura."
+  },
+  "character": {
+    "title": "Datos del personaje",
+    "notLoggedIn": "Inicia sesión con un personaje de EVE para importar habilidades, planos, activos y trabajos industriales.",
+    "hint": "Los datos solo se guardan en este navegador y se actualizan a mano; no hay sondeo automático.",
+    "kinds": {
+      "skills": "Habilidades",
+      "blueprints": "Planos",
+      "assets": "Activos",
+      "jobs": "Trabajos industriales"
+    },
+    "count": "{count} entradas",
+    "updated": "Actualizado {time}",
+    "never": "Aún no importado",
+    "assetsNote": "Se descartan módulos montados, implantes y similares; solo se conserva el inventario.",
+    "refresh": "Actualizar",
+    "wait": "De nuevo en {minutes} min",
+    "grant": "Conceder acceso",
+    "errors": {
+      "missingScope": "Aún no hay permiso para estos datos.",
+      "unauthorized": "Sesión caducada.",
+      "rateLimited": "ESI limitó las peticiones; reintenta en {seconds} s.",
+      "server": "ESI tiene problemas; inténtalo más tarde.",
+      "network": "Error de red; revisa tu conexión.",
+      "notFound": "No encontrado.",
+      "http": "La solicitud falló."
+    }
+  },
+  "browse": {
+    "title": "Explorador de objetos",
+    "modeMarket": "Mercado",
+    "modeCategory": "Categorías",
+    "expand": "Expandir",
+    "collapse": "Contraer"
   }
 }

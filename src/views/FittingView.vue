@@ -104,7 +104,7 @@
             @update:show="(show: boolean) => show && loadShipInfo(fit.ship.type_id)"
           >
             <template #trigger>
-              <span class="fw-ship-name">{{ typeName(fit.ship.type_id) }}</span>
+              <TypeLabel class="fw-ship-name" :type-id="fit.ship.type_id" :name="typeName(fit.ship.type_id)" :icon="false" new-tab />
             </template>
             <div class="fw-ship-info">
               <b>{{ typeName(fit.ship.type_id) }}</b>
@@ -177,7 +177,7 @@
         <template v-else-if="mode === 'mobile'">
           <div v-if="hasShip" class="fw-ship-card">
             <img :src="shipRender" alt="" />
-            <b>{{ typeName(fit.ship.type_id) }}</b>
+            <b><TypeLabel :type-id="fit.ship.type_id" :name="typeName(fit.ship.type_id)" :icon="false" new-tab /></b>
           </div>
         </template>
 
@@ -236,11 +236,11 @@
                 <b>{{ i18n.t('fitting.window.appraisal') }}</b>
                 <span class="num">{{ formatIsk(priceTotal) }} ISK</span>
               </div>
-              <PriceMethodPicker />
+              <PriceBasisPicker v-model="priceBasis" />
               <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
               <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
-                <span class="fw-price-name">{{ typeName(row.typeID) }}</span>
+                <TypeLabel class="fw-price-name" :type-id="row.typeID" :name="typeName(row.typeID)" :icon="false" new-tab />
                 <span class="num">×{{ row.quantity }}</span>
                 <span class="num">{{ formatIsk(row.total) }}</span>
               </div>
@@ -454,6 +454,7 @@ import {
   type SdeType,
   type SdeTypeDogma,
 } from '@/api/sde';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
 import FitDock, { type DockAction } from '@/components/Fitting/FitDock.vue';
 import FitListView from '@/components/Fitting/FitListView.vue';
@@ -519,8 +520,10 @@ import {
   type MarketStats,
   type ReferencePrice,
 } from '@/api/market';
-import PriceMethodPicker from '@/components/Market/PriceMethodPicker.vue';
-import { sidePrice } from '@/tools/market/priceMethod';
+import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
+import { usePriceBasis } from '@/composables/usePriceBasis';
+import { basisPrice, makeBasis } from '@/tools/market/priceBasis';
+import { readPriceMethod } from '@/tools/market/priceMethod';
 import { formatAttributeValue } from '@/api/sde/format';
 import { getDogmaUnits } from '@/api/sde/queries';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
@@ -801,6 +804,9 @@ const browserResources = computed(() => {
   };
 });
 
+/** 估价口径；首次使用时沿用原来的取价方式（卖单） */
+const priceBasis = usePriceBasis('fitting-price-basis', makeBasis('sell', readPriceMethod()));
+
 /** 最近一次取到的原始价格；切换取价方式时只重算，不再请求 */
 const priceData = shallowRef<{
   items: { typeID: number; quantity: number }[];
@@ -813,7 +819,7 @@ const priceRows = computed(() => {
     return [];
   }
   return data.items.map((item) => {
-    const market = sidePrice(data.stats.get(item.typeID)?.sell, marketStore.priceMethod);
+    const market = basisPrice(data.stats.get(item.typeID), priceBasis.value);
     // 市场上没有卖单时退回 CCP 参考价
     const unit = market > 0 ? market : (data.references.get(item.typeID)?.averagePrice ?? 0);
     return { ...item, name: typeName(item.typeID), unit, total: unit * item.quantity };

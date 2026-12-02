@@ -9,7 +9,6 @@ import ModuleBrowser from '@/components/Fitting/ModuleBrowser.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FitDock from '@/components/Fitting/FitDock.vue';
 import { useFittingStore } from '@/stores/FittingStore';
-import { useMarketStore } from '@/stores/MarketStore';
 
 /** 界面层回归测试：引擎和 SDE 用桩，只看 FittingView 的行为 */
 
@@ -97,7 +96,10 @@ const open = async (url = '/fitting') => {
   window.history.replaceState({}, '', url);
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/fitting', name: 'fitting', component: { template: '<div />' } }],
+    routes: [
+      { path: '/fitting', name: 'fitting', component: { template: '<div />' } },
+      { path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } },
+    ],
   });
   await router.push(url);
   await router.isReady();
@@ -312,9 +314,13 @@ describe('估价', () => {
     }
   });
 
-  it('切换取价方式只重算价格，不再请求，并记住选择', async () => {
+  it.each([
+    ['已保存的价格口径', 'fitting-price-basis', 'sellFivePercent'],
+    ['沿用旧的取价方式', 'market-price-method', 'fivePercent'],
+  ])('估价按%s取价', async (_name, key, value) => {
     vi.useFakeTimers();
     try {
+      localStorage.setItem(key, value);
       market.stats.mockImplementation(
         async (_location, ids) =>
           new Map(ids.map((id) => [id, { sell: { best: 1000, percentile: 2000 } }])),
@@ -323,15 +329,10 @@ describe('估价', () => {
       const { wrapper } = await open();
       await vi.advanceTimersByTimeAsync(500);
       await flushPromises();
-      const requests = market.stats.mock.calls.length;
-      useMarketStore().priceMethod = 'fivePercent';
-      await flushPromises();
       expect(wrapper.find('.fw-price').text()).toContain('2.0K');
-      await vi.advanceTimersByTimeAsync(500);
-      expect(market.stats).toHaveBeenCalledTimes(requests);
-      expect(localStorage.getItem('market-price-method')).toBe('fivePercent');
     } finally {
       vi.useRealTimers();
     }
   });
+
 });

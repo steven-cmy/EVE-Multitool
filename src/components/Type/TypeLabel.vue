@@ -1,19 +1,45 @@
 <template>
-  <span class="type-label">
-    <img v-if="icon" :src="icon" alt="" loading="lazy" class="type-label-icon" />
+  <component
+    :is="linked ? RouterLink : 'span'"
+    v-bind="linked ? linkAttrs : {}"
+    class="type-label"
+    :class="{ 'type-label-link': linked }"
+  >
+    <img v-if="showIcon && icon" :src="icon" alt="" loading="lazy" class="type-label-icon" />
     <span>{{ name }}</span>
-  </span>
+  </component>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import { getImageUrl } from '@/api/eis';
 
-/** 表格里的物品名：前面带游戏内图标 */
-const props = defineProps<{
-  typeId: number;
-  name: string;
-}>();
+/**
+ * 全站统一的“物品名”组件：可选图标，默认链接到物品详情页（/type/:typeid）。
+ * 新工具里出现物品名一律用它；没有详情页的条目（typeId 非正数）自动退化为纯文本。
+ */
+const props = withDefaults(
+  defineProps<{
+    typeId: number;
+    name: string;
+    /** 是否显示游戏内图标 */
+    icon?: boolean;
+    /** 是否链接到物品详情页 */
+    link?: boolean;
+    /** 在新标签页打开 */
+    newTab?: boolean;
+  }>(),
+  { icon: true, link: true, newTab: false },
+);
+
+const showIcon = computed(() => props.icon);
+const linked = computed(() => props.link && Number.isInteger(props.typeId) && props.typeId > 0);
+
+const linkAttrs = computed(() => ({
+  to: { name: 'types-showinfo', params: { typeid: props.typeId } },
+  ...(props.newTab ? { target: '_blank', rel: 'noopener' } : {}),
+}));
 
 const icon = computed(() => {
   try {
@@ -29,6 +55,15 @@ const icon = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: var(--s3);
+}
+
+.type-label-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.type-label-link:hover > span {
+  text-decoration: underline;
 }
 
 .type-label-icon {

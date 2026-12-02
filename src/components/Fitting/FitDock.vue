@@ -11,7 +11,7 @@
         <div v-for="row in section.rows" :key="row.key" class="dock-row">
           <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" />
           <span class="dock-name">
-            {{ nameOf(row.typeID) }}
+            <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
             <small v-if="row.slotLabel" class="dock-slot">{{ row.slotLabel }}</small>
           </span>
 
@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';

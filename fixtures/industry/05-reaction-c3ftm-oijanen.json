@@ -1,0 +1,61 @@
+{
+  "id": "05-reaction-c3ftm-oijanen",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-12-02",
+    "screenshots": [
+      "05-reaction-c3ftm-oijanen.png"
+    ],
+    "providedBy": "Steven"
+  },
+  "activity": "reaction",
+  "blueprintTypeID": 46165,
+  "productTypeID": 30311,
+  "runs": 1,
+  "facility": {
+    "name": "Oijanen - Reaction House",
+    "kind": "structure",
+    "structureTypeID": 35835,
+    "rigTypeIDs": null,
+    "solarSystemID": 30000186,
+    "securityStatus": 0.4,
+    "taxPercent": 2.5
+  },
+  "skills": {
+    "known": false,
+    "note": "技能等级未知。"
+  },
+  "alpha": false,
+  "hardChecks": {
+    "materials": {
+      "4247": 5,
+      "40": 80,
+      "30374": 100,
+      "30378": 100
+    },
+    "jobCost": {
+      "total": 665799,
+      "eivAtFixtureDate": 5814423,
+      "costIndexAtFixtureDate": 0.0495,
+      "tolerancePercent": 0.1
+    }
+  },
+  "implied": {
+    "outputQuantity": 100,
+    "baseTimeSeconds": 10800,
+    "explanation": "持续时间被弹窗遮住，只能看到 3:00:00。蓝图基础时间 10800 秒正好是 3:00:00，所以显示值与“没有任何时间加成”一致。"
+  },
+  "notes": [
+    "来源：Steven 2026-12-02 的游戏截图。蓝图 C3-FTM Acid Reaction Formula（SDE 46165）：Helium Fuel Block ×5、Megacyte ×80、Fullerite-C84 ×100、Fullerite-C540 ×100 → C3-FTM Acid ×100，基础时间 10800 秒。1 个流程。",
+    "设施 Oijanen - Reaction House 是 Athanor（35835），星系 Oijanen（30000186），安全等级 0.4；界面弹窗：材料消耗 -2.0%（改装件）、任务时长 -20.0%（改装件）、系统成本指数 4.95%、反应税 2.50%（Composite/Biochemical/Hybrid 都是 2.50%）。",
+    "任务费：EIV = 基础材料数量 × 当天 ESI adjusted_price 之和 = 5,814,423；EIV × (成本指数 0.0495 + 设施税 0.025 + SCC 0.04) = 665,751，截图 665,799，差 0.007%。用 ESI 当天的反应指数 0.0496 则为 666,333，差 0.08%。两种都在 0.1% 内，公式与普通制造任务费相同（成本指数换成反应指数），没有额外的建筑费用系数。",
+    "材料数量：截图显示 5/100/100/80，等于蓝图基础数量，没有应用弹窗里的 -2.0%。解释（推断，尚未用另一张截图证实）：C3-FTM Acid 属于 Hybrid Polymers（SDE 分组 974，用 Fullerite 气体），而 EVE University Wiki 的 Reactions 页说明反应改装件只对各自的反应器类型生效；弹窗里 -2.0% / -20.0% 两行排在 Composite 之下，更可能是 Composite 反应的加成。这样既解释了材料数量没变，也解释了持续时间等于基础 10800 秒。要证实需要一张 Composite 反应（有改装件加成）的截图。",
+    "测试中必须固定 EIV 和指数，不能实时请求 ESI。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [
+    "改装件的材料 -2% / 时间 -20% 只对 Composite 生效这一推断，需要一张 Composite 反应截图证实。",
+    "Reactions 技能是否缩短反应时间（本截图的持续时间等于基础时间，被弹窗遮挡的部分未知）。"
+  ],
+  "purpose": "核对反应任务费公式，并记录反应材料与时间口径的未决问题。"
+}

@@ -1,3 +1,5 @@
+import { makeBasis, parsePriceBasis, type PriceBasis as TradeBasis } from './priceBasis';
+
 /**
  * 价格分析图的全部开关与参数：默认值、取值范围、读写 localStorage。
  * 读入的数据逐项校验，缺失或越界的项回到默认值（数字则夹到范围内）。
@@ -18,12 +20,6 @@ export type MaType = (typeof MA_TYPES)[number];
 
 export const VOLUME_METRICS = ['volume', 'turnover', 'orders'] as const;
 export type VolumeMetric = (typeof VOLUME_METRICS)[number];
-
-export const QUOTE_BASES = ['best', 'fivePercent'] as const;
-export type QuoteBasis = (typeof QUOTE_BASES)[number];
-
-export const TRADE_MODES = ['instant', 'list'] as const;
-export type TradeMode = (typeof TRADE_MODES)[number];
 
 export const TRADE_SIDES = ['buy', 'sell'] as const;
 export type TradeSide = (typeof TRADE_SIDES)[number];
@@ -66,9 +62,9 @@ export interface ChartSettings {
   orders: { filterOutliers: boolean; outlierFactor: number };
   depth: { windowPercent: number; levels: number; logScale: boolean };
   slippage: { side: TradeSide; quantity: number };
-  compare: { hubs: string[]; percent: boolean; quoteBasis: QuoteBasis };
+  /** fromBasis：起点买入价口径；toBasis：终点卖出价口径（买单/卖单 × 最优价/5% 价） */
+  compare: { hubs: string[]; percent: boolean; fromBasis: TradeBasis; toBasis: TradeBasis };
   arbitrage: {
-    mode: TradeMode;
     salesTax: number;
     brokerFee: number;
     cargo: number;
@@ -105,9 +101,8 @@ export const defaultChartSettings = (): ChartSettings => ({
   orders: { filterOutliers: true, outlierFactor: 10 },
   depth: { windowPercent: 25, levels: 50, logScale: false },
   slippage: { side: 'buy', quantity: 1000 },
-  compare: { hubs: [...HUB_KEYS], percent: false, quoteBasis: 'best' },
+  compare: { hubs: [...HUB_KEYS], percent: false, fromBasis: 'sellBest', toBasis: 'buyBest' },
   arbitrage: {
-    mode: 'instant',
     salesTax: 7.5,
     brokerFee: 3,
     cargo: 0,
@@ -154,6 +149,28 @@ const num = (value: unknown, fallback: number, key: LimitKey, integer = false): 
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
+
+/**
+ * 起点/终点口径。旧版本只有一个 quoteBasis（最优价/5% 价）和成交方式 mode：
+ * instant = 吃卖单 → 卖给买单，list = 吃卖单 → 挂卖单；把它们换算成两个口径。
+ */
+const legacyBases = (
+  compare: Record<string, unknown>,
+  arbitrage: Record<string, unknown>,
+  fallback: { fromBasis: TradeBasis; toBasis: TradeBasis },
+): { fromBasis: TradeBasis; toBasis: TradeBasis } => {
+  if (compare.fromBasis !== undefined || compare.toBasis !== undefined) {
+    return {
+      fromBasis: parsePriceBasis(compare.fromBasis, fallback.fromBasis),
+      toBasis: parsePriceBasis(compare.toBasis, fallback.toBasis),
+    };
+  }
+  const method = compare.quoteBasis === 'fivePercent' ? 'fivePercent' : 'best';
+  if (arbitrage.mode === 'list') {
+    return { fromBasis: makeBasis('sell', method), toBasis: makeBasis('sell', method) };
+  }
+  return { fromBasis: fallback.fromBasis, toBasis: fallback.toBasis };
+};
 
 export function sanitizeChartSettings(raw: unknown): ChartSettings {
   const d = defaultChartSettings();
@@ -227,7 +244,10 @@ export function sanitizeChartSettings(raw: unknown): ChartSettings {
     liquidity: {
       window: num(liquidity.window, d.liquidity.window, 'liquidityWindow', true),
       weights: Object.fromEntries(
-        LIQUIDITY_PARTS.map((part) => [part, num(weights[part], d.liquidity.weights[part], 'weight')]),
+        LIQUIDITY_PARTS.map((part) => [
+          part,
+          num(weights[part], d.liquidity.weights[part], 'weight'),
+        ]),
       ) as LiquidityWeights,
     },
     orders: {
@@ -248,10 +268,9 @@ export function sanitizeChartSettings(raw: unknown): ChartSettings {
         ? HUB_KEYS.filter((key) => (compare.hubs as unknown[]).includes(key))
         : d.compare.hubs,
       percent: bool(compare.percent, d.compare.percent),
-      quoteBasis: oneOf(compare.quoteBasis, QUOTE_BASES, d.compare.quoteBasis),
+      ...legacyBases(compare, arbitrage, d.compare),
     },
     arbitrage: {
-      mode: oneOf(arbitrage.mode, TRADE_MODES, d.arbitrage.mode),
       salesTax: num(arbitrage.salesTax, d.arbitrage.salesTax, 'percent'),
       brokerFee: num(arbitrage.brokerFee, d.arbitrage.brokerFee, 'percent'),
       cargo: num(arbitrage.cargo, d.arbitrage.cargo, 'cargo'),
