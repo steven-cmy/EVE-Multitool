@@ -427,6 +427,30 @@
       "progress": "Trained {current} / needs {required}",
       "met": "Requirement met",
       "unmet": "Requirement not met"
+    },
+    "compare": {
+      "tab": "Compare",
+      "attribute": "Attribute",
+      "onlyDiff": "Show differences only",
+      "empty": "No other variants in the same group and market group.",
+      "truncated": "Showing {count} items only.",
+      "current": "Current",
+      "failed": "Failed to load comparison data.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Faction",
+        "5": "Officer",
+        "6": "Deadspace",
+        "14": "Tech III"
+      }
+    },
+    "resist": {
+      "shield": "Shield resistances",
+      "armor": "Armor resistances",
+      "hull": "Structure resistances"
     }
   },
   "appraisal": {

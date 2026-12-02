@@ -27,6 +27,7 @@ import {
   resolveLinkedNames,
   type ResolvedLabel,
 } from './attributeModel';
+import TypeCompare from './TypeCompare.vue';
 import TypeSkills from './TypeSkills.vue';
 
 const i18n = useI18n();
@@ -154,6 +155,16 @@ watch(() => props.type?.typeID, load, { immediate: true });
 
     <n-tab-pane v-if="hasSkills" name="skills" :tab="i18n.t('types.attributes.skills')">
       <TypeSkills :dogma="dogma" />
+    </n-tab-pane>
+
+    <!-- 点开对比标签才挂载并读取同组变体的 dogma -->
+    <n-tab-pane
+      v-if="hasAttributes && type?.marketGroupID"
+      name="compare"
+      :tab="i18n.t('types.compare.tab')"
+      display-directive="show:lazy"
+    >
+      <TypeCompare :type="type" />
     </n-tab-pane>
 
     <!-- 点开市场标签才挂载（订单与统计随之加载），看过之后保留状态 -->

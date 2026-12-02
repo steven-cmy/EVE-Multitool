@@ -156,7 +156,7 @@ const resistRow = (
   const resist: ResistValues = { em, thermal, kinetic, explosive };
   return {
     id: `resist:${layer}`,
-    name: ctx.t(`types.attributes.resist.${layer}`),
+    name: ctx.t(`types.resist.${layer}`),
     kind: 'resist',
     value: [em, thermal, kinetic, explosive].map(percent).join(' / '),
     resist,
@@ -194,6 +194,8 @@ const RESIST_ID_TO_LAYER = new Map<number, ResistLayer>(
     ids.map((id) => [id, layer] as [number, ResistLayer]),
   ),
 );
+/** 结构抗性在 SDE 里还有一组重复属性（974-977），和 109-113 同值，已合并进结构抗性条时不再重复显示 */
+const HULL_DUPLICATE_IDS = new Set([974, 975, 976, 977]);
 const SENSOR_IDS = new Set<number>(Object.values(SENSOR_ATTRIBUTES));
 
 /** dogma 属性 → 分组行；抗性按层合并、感应强度只留非 0 的那一个 */
@@ -218,6 +220,13 @@ export const buildAttributeGroups = (
       continue;
     }
     const categoryID = attribute.attributeCategoryID ?? OTHER_CATEGORY;
+
+    if (
+      HULL_DUPLICATE_IDS.has(attribute.attributeID) &&
+      RESIST_ATTRIBUTES.hull.every((id) => values.has(id))
+    ) {
+      continue;
+    }
 
     const layer = RESIST_ID_TO_LAYER.get(attribute.attributeID);
     if (layer) {

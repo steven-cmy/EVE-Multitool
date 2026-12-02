@@ -25,6 +25,11 @@ const ids = [
   [210, 6],
   [211, 6],
   [552, 6],
+  [113, 4],
+  [110, 4],
+  [109, 4],
+  [111, 4],
+  [974, 4],
 ] as const;
 
 const ctx: AttributeContext = {
@@ -43,6 +48,20 @@ const dogma = (values: [number, number][]): SdeTypeDogma => ({
 });
 
 describe('buildAttributeGroups', () => {
+  it('结构抗性合并后不再重复显示 974-977 这组同义属性', () => {
+    const groups = buildAttributeGroups(
+      dogma([
+        [113, 0.67],
+        [110, 0.67],
+        [109, 0.67],
+        [111, 0.67],
+        [974, 1],
+      ]),
+      ctx,
+    );
+    expect(groups.flatMap((g) => g.rows.map((r) => r.id))).toEqual(['resist:hull']);
+  });
+
   it('同一层的四条抗性合成一行，抗性 = 1 - 共振', () => {
     const groups = buildAttributeGroups(
       dogma([
