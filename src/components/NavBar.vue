@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { ChevronDown, Menu2, X } from '@vicons/tabler';
-import { groups, toolForRoute, toolsIn, type GroupId } from '@/tools/registry';
+import { blocksOf, groups, toolForRoute, toolsIn, type GroupId } from '@/tools/registry';
 
 // 同一套结构：宽屏是一排链接加下拉，窄屏是菜单按钮展开的折叠面板
 const route = useRoute();
@@ -12,7 +12,10 @@ const menuOpen = ref(false);
 const openGroup = ref<GroupId | null>(null);
 
 const activeTool = computed(() => toolForRoute(route.name));
-const sections = groups.map((group) => ({ ...group, tools: toolsIn(group.id) }));
+const sections = groups.map((group) => {
+  const tools = toolsIn(group.id);
+  return { ...group, tools, blocks: blocksOf(tools) };
+});
 
 const close = () => {
   menuOpen.value = false;
@@ -108,16 +111,21 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
             <n-icon :component="ChevronDown" class="nav-caret" />
           </button>
           <ul v-show="openGroup === section.id" :id="`nav-group-${section.id}`" class="nav-sub">
-            <li v-for="tool in section.tools" :key="tool.route">
-              <RouterLink
-                :to="{ name: tool.route }"
-                class="nav-item"
-                :class="{ 'is-active': activeTool === tool }"
-                @click="close"
-              >
-                {{ $t(tool.title) }}
-              </RouterLink>
-            </li>
+            <template v-for="block in section.blocks" :key="block.section ?? 'none'">
+              <li v-if="block.section" class="nav-section" role="presentation">
+                {{ $t(`nav.sections.${block.section}`) }}
+              </li>
+              <li v-for="tool in block.tools" :key="tool.route">
+                <RouterLink
+                  :to="{ name: tool.route }"
+                  class="nav-item"
+                  :class="{ 'is-active': activeTool === tool }"
+                  @click="close"
+                >
+                  {{ $t(tool.title) }}
+                </RouterLink>
+              </li>
+            </template>
           </ul>
         </li>
         <template v-else>
@@ -217,6 +225,21 @@ ul {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.nav-section {
+  padding: var(--s3) var(--s5) var(--s1);
+  font-size: var(--t-xs, 11px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.nav-section:not(:first-child) {
+  margin-top: var(--s2);
+  border-top: 1px solid var(--line);
 }
 
 .nav-sub .nav-item {

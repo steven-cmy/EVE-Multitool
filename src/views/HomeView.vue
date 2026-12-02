@@ -5,7 +5,7 @@ import { COMPAT_DATE } from '@/api/esi/client';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import type { SdeSearchRow } from '@/api/sde';
 import { recentTools } from '@/tools/recent';
-import { groups, tools, toolsIn } from '@/tools/registry';
+import { blocksOf, groups, tools, toolsIn } from '@/tools/registry';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -24,7 +24,9 @@ const sections = [
     title: 'nav.reference',
     tools: groups.flatMap((group) => (group.menu ? [] : toolsIn(group.id))),
   },
-].filter((section) => section.tools.length);
+]
+  .filter((section) => section.tools.length)
+  .map((section) => ({ ...section, blocks: blocksOf(section.tools) }));
 
 const recent = recentTools();
 
@@ -69,9 +71,10 @@ const stats = [
       <header class="panel-head">
         <h2>{{ i18n.t(section.title) }}</h2>
       </header>
-      <div class="data-list">
+      <div v-for="block in section.blocks" :key="block.section ?? 'none'" class="data-list">
+        <h3 v-if="block.section" class="block-title">{{ i18n.t(`nav.sections.${block.section}`) }}</h3>
         <RouterLink
-          v-for="tool in section.tools"
+          v-for="tool in block.tools"
           :key="tool.route"
           :to="{ name: tool.route }"
           class="data-row tool"
@@ -90,6 +93,14 @@ const stats = [
 </template>
 
 <style scoped>
+.block-title {
+  margin: var(--s4) var(--s5) var(--s2);
+  font-size: var(--t-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

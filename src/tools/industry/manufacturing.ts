@@ -3,6 +3,8 @@
  *
  * 公式来源：EVE University Wiki + 游戏工业窗口截图（见 fixtures/industry）。
  * 测试数据来源见 constants.ts 与方案 I2。
+ *
+ * 各公式的核对状态（已核对 / 估算）登记在 formulaSources.ts。
  */
 
 export interface BaseMaterial {

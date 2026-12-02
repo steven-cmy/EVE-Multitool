@@ -12,7 +12,13 @@
     "market": "거래",
     "production": "생산",
     "combat": "전투",
-    "reference": "데이터베이스 및 시간"
+    "reference": "데이터베이스 및 시간",
+    "sections": {
+      "materials": "① 재료",
+      "blueprints": "② 블루프린트",
+      "manufacturing": "③ 제조",
+      "planning": "④ 계획"
+    }
   },
   "market": {
     "kicker": "거래소",

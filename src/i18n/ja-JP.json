@@ -12,7 +12,13 @@
     "market": "取引",
     "production": "生産",
     "combat": "戦闘",
-    "reference": "データベースと時刻"
+    "reference": "データベースと時刻",
+    "sections": {
+      "materials": "① 素材",
+      "blueprints": "② 設計図",
+      "manufacturing": "③ 製造",
+      "planning": "④ 計画"
+    }
   },
   "market": {
     "kicker": "マーケット",

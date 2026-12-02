@@ -12,7 +12,13 @@
     "market": "Handel",
     "production": "Produktion",
     "combat": "Kampf",
-    "reference": "Datenbank & Zeit"
+    "reference": "Datenbank & Zeit",
+    "sections": {
+      "materials": "1 · Materialien",
+      "blueprints": "2 · Blaupausen",
+      "manufacturing": "3 · Herstellung",
+      "planning": "4 · Planung"
+    }
   },
   "market": {
     "kicker": "Markt",

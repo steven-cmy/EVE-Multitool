@@ -7,6 +7,8 @@ import { jobCost, type JobCostBreakdown } from './manufacturing';
  *   P = 基础概率 × (1 + 加密技能等级/40 + (科学技能1 + 科学技能2)/30) × 解码器概率系数，最高 100%。
  * 出图：ME = 2 + 解码器 ME 修正，TE = 4 + 解码器 TE 修正，流程数 = 产物数量 + 解码器流程修正。
  * 发明任务费：EIV×0.02 × (成本指数×建筑费用系数 + 设施税 + SCC + Alpha 税)。
+ *
+ * 各公式的核对状态（已核对 / 估算）登记在 formulaSources.ts，成功率公式目前是估算。
  */
 
 export interface InventionSkills {
