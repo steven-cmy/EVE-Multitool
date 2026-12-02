@@ -19,6 +19,11 @@
       "blueprints": "② 블루프린트",
       "manufacturing": "③ 제조",
       "planning": "④ 계획"
+    },
+    "external": {
+      "label": "외부 링크",
+      "fitdle": "Fitdle",
+      "newTab": "새 탭에서 열림"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy 사이트의 전리품, EHP, 시간당 ISK 추정."
+      }
+    },
+    "external": {
+      "title": "외부 링크",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "EVE 피팅 맞히기 게임. 새 탭에서 열립니다."
       }
     }
   },

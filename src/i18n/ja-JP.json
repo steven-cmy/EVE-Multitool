@@ -19,6 +19,11 @@
       "blueprints": "② 設計図",
       "manufacturing": "③ 製造",
       "planning": "④ 計画"
+    },
+    "external": {
+      "label": "外部リンク",
+      "fitdle": "Fitdle",
+      "newTab": "新しいタブで開く"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Rampancyサイトの戦利品、EHP、時給の見積もり。"
+      }
+    },
+    "external": {
+      "title": "外部リンク",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "EVE のフィッティング当てゲーム。新しいタブで開きます。"
       }
     }
   },

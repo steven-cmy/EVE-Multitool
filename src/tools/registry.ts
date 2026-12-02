@@ -9,6 +9,7 @@ import {
   Cloud,
   Crosshair,
   Database,
+  Puzzle,
   Receipt,
   Recycle,
   Rocket,
@@ -137,3 +138,23 @@ export const blocksOf = (list: Tool[]): ToolBlock[] => {
   }
   return blocks.filter((block) => block.tools.length > 0);
 };
+
+/** 外部站点：不是本站路由，顶栏和首页各给一个入口，在新标签页打开 */
+export interface ExternalLink {
+  id: string;
+  url: string;
+  /** 顶栏里的名称 */
+  title: string;
+  card: { title: string; desc: string };
+  icon: Component;
+}
+
+export const externalLinks: ExternalLink[] = [
+  {
+    id: 'fitdle',
+    url: 'https://fitdle.itworks.cc/',
+    title: 'nav.external.fitdle',
+    card: { title: 'home.external.fitdle.title', desc: 'home.external.fitdle.desc' },
+    icon: Puzzle,
+  },
+];

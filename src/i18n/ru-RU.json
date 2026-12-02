@@ -19,6 +19,11 @@
       "blueprints": "2 · Чертежи",
       "manufacturing": "3 · Производство",
       "planning": "4 · Планирование"
+    },
+    "external": {
+      "label": "Внешние ссылки",
+      "fitdle": "Fitdle",
+      "newTab": "открывается в новой вкладке"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Оценка добычи, EHP и ISK в час на объектах Rampancy."
+      }
+    },
+    "external": {
+      "title": "Внешние ссылки",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Игра-угадайка по фитам EVE. Открывается в новой вкладке."
       }
     }
   },

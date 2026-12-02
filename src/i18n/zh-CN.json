@@ -19,6 +19,11 @@
       "blueprints": "② 图纸",
       "manufacturing": "③ 制造",
       "planning": "④ 计划"
+    },
+    "external": {
+      "label": "外部链接",
+      "fitdle": "Fitdle 猜装配",
+      "newTab": "在新标签页打开"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "猖獗无人机",
         "desc": "据点收益、EHP 与每小时 ISK 估算。"
+      }
+    },
+    "external": {
+      "title": "外部链接",
+      "fitdle": {
+        "title": "Fitdle 猜装配",
+        "desc": "EVE 装配猜谜小游戏，在新标签页打开。"
       }
     }
   },
