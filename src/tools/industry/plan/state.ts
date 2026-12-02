@@ -9,6 +9,57 @@ export const PLAN_ACTIVITIES: readonly Activity[] = ['manufacturing', 'reaction'
 export const DEFAULT_FACILITY_ID = 'default-facility';
 export const DEFAULT_REACTION_FACILITY_ID = 'plan-reaction-default';
 
+/** 多角色：哪些角色档案参与、任务手动指定、任务拆分与结转设置 */
+export interface CrewState {
+  /** 参与的角色档案 id；空 = 只用计划的基准角色。第一个是基准角色（税费与基准耗时） */
+  memberIds: string[];
+  /** 任务 key → 角色档案 id（没有 = 自动分配） */
+  manual: Record<string, string>;
+  /** 每个任务最长小时（0 = 只受蓝图流程数与 30 天限制） */
+  maxJobHours: number;
+  /** 计划窗口小时（0 = 不限）：maxIskPerHour 在窗口内的槽位秒数里挑要自造的 */
+  windowHours: number;
+  /** 把 ESI 在跑的制造 / 反应任务的产出算作库存 */
+  countRunning: boolean;
+  /** 批次数与是否把多余产物结转到下一轮 */
+  rounds: number;
+  carry: boolean;
+}
+
+export const MAX_ROUNDS = 50;
+
+export const defaultCrew = (): CrewState => ({
+  memberIds: [],
+  manual: {},
+  maxJobHours: 0,
+  windowHours: 0,
+  countRunning: false,
+  rounds: 1,
+  carry: true,
+});
+
+export function parseCrew(raw: unknown): CrewState {
+  const fallback = defaultCrew();
+  if (!raw || typeof raw !== 'object') return fallback;
+  const v = raw as Record<string, unknown>;
+  const manual: Record<string, string> = {};
+  if (v.manual && typeof v.manual === 'object') {
+    for (const [key, id] of Object.entries(v.manual)) if (key && typeof id === 'string' && id) manual[key] = id;
+  }
+  const rounds = typeof v.rounds === 'number' && Number.isFinite(v.rounds) ? Math.floor(v.rounds) : 1;
+  return {
+    memberIds: Array.isArray(v.memberIds)
+      ? [...new Set(v.memberIds.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+      : [],
+    manual,
+    maxJobHours: finiteNonNegative(v.maxJobHours),
+    windowHours: finiteNonNegative(v.windowHours),
+    countRunning: v.countRunning === true,
+    rounds: Math.min(MAX_ROUNDS, Math.max(1, rounds)),
+    carry: v.carry !== false,
+  };
+}
+
 export interface PlanState {
   version: 1;
   targets: PlanTarget[];
@@ -27,6 +78,7 @@ export interface PlanState {
   slotHourValue: number;
   /** 各 T2 产物的发明偏好 */
   inventions: Record<number, InventionPrefs>;
+  crew: CrewState;
   /** 蓝图库与库存读哪些已登录角色（空 = 只用当前角色） */
   ownedCharacterIds: number[];
   library: {
@@ -64,6 +116,7 @@ export const defaultPlanState = (): PlanState => ({
   objective: 'minCost',
   slotHourValue: 0,
   inventions: {},
+  crew: defaultCrew(),
   ownedCharacterIds: [],
   library: { useEsi: true, manual: [] },
   stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false },
@@ -165,6 +218,7 @@ export function parsePlanState(raw: unknown): PlanState {
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
     slotHourValue: finiteNonNegative(p.slotHourValue),
     inventions,
+    crew: parseCrew(p.crew),
     ownedCharacterIds: ids(p.ownedCharacterIds),
     library: { useEsi: libraryRaw.useEsi !== false, manual: parseManualBlueprints(libraryRaw.manual) },
     stock: {

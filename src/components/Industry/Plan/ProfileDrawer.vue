@@ -9,15 +9,25 @@ import { ACCOUNTING_SKILL_TYPE_ID, BROKER_RELATIONS_SKILL_TYPE_ID } from '@/tool
 import type { CharacterProfile, PriceProfile, PriceSide } from '@/tools/industry/plan/types';
 import { REACTION_SKILL } from '@/tools/reaction/reaction';
 import { SCIENCE_SKILL } from '@/tools/blueprints/science';
+import TypePicker from '@/components/Type/TypePicker.vue';
+import type { SdeSearchRow } from '@/api/sde';
 
-const props = defineProps<{ show: boolean; tab: 'character' | 'price'; nameOf: (typeID: number) => string }>();
+const props = defineProps<{
+  show: boolean;
+  tab: 'character' | 'price';
+  nameOf: (typeID: number) => string;
+  /** 槽位技能的 typeID（按名字在 SDE 查到的） */
+  slotSkillIds?: number[];
+  /** 配方 / 蓝图要求的技能：可以在「其它技能」里单独设等级，用来演示技能不足的角色 */
+  relevantSkills?: ReadonlySet<number>;
+}>();
 const emit = defineEmits<{ 'update:show': [value: boolean]; 'update:tab': [value: 'character' | 'price'] }>();
 const i18n = useI18n();
 const profiles = useProfileStore();
 const { options: hubOptions } = useHubOptions();
 
 // ---- 角色 ----
-const CHARACTER_SKILLS = [
+const BASE_SKILLS = [
   INDUSTRY_SKILL_TYPE_ID,
   ADVANCED_INDUSTRY_SKILL_TYPE_ID,
   REACTION_SKILL.reactions,
@@ -25,18 +35,40 @@ const CHARACTER_SKILLS = [
   ACCOUNTING_SKILL_TYPE_ID,
   BROKER_RELATIONS_SKILL_TYPE_ID,
 ] as const;
+const CHARACTER_SKILLS = computed<number[]>(() => [...BASE_SKILLS, ...(props.slotSkillIds ?? [])]);
 const characterId = ref(profiles.characters[0]?.id ?? '');
 const character = reactive<CharacterProfile>({ id: '', name: '', skills: {}, preset: 'all5', alpha: false, accounting: 0, brokerRelations: 0, source: 'manual' });
 const loadCharacter = (id: string) => {
   const found = profiles.characters.find((entry) => entry.id === id);
   if (found) Object.assign(character, JSON.parse(JSON.stringify(found)) as CharacterProfile);
 };
-const levelOf = (skillID: number) => character.skills[skillID] ?? (skillID === ACCOUNTING_SKILL_TYPE_ID ? character.accounting : skillID === BROKER_RELATIONS_SKILL_TYPE_ID ? character.brokerRelations : 0);
+// 没填的技能：会计 / 经纪关系取档案里的值，其余手填档案按 V、ESI 档案按 0（与计算口径 profileSkillLevel 一致）
+const levelOf = (skillID: number) =>
+  character.skills[skillID] ??
+  (skillID === ACCOUNTING_SKILL_TYPE_ID ? character.accounting : skillID === BROKER_RELATIONS_SKILL_TYPE_ID ? character.brokerRelations : character.source === 'esi' ? 0 : 5);
 const setLevel = (skillID: number, value: number | null) => {
   const level = Math.min(5, Math.max(0, Math.floor(value ?? 0)));
   character.skills = { ...character.skills, [skillID]: level };
   if (skillID === ACCOUNTING_SKILL_TYPE_ID) character.accounting = level;
   if (skillID === BROKER_RELATIONS_SKILL_TYPE_ID) character.brokerRelations = level;
+};
+// ---- 其它技能（要求技能 / 专精）：没设的手填档案按 V，ESI 档案按实际等级 ----
+const extraSkills = computed(() =>
+  Object.keys(character.skills)
+    .map(Number)
+    .filter((id) => !CHARACTER_SKILLS.value.includes(id))
+    .sort((a, b) => a - b),
+);
+const pendingSkill = ref<number | null>(null);
+const pickSkill = (row: SdeSearchRow) => {
+  pendingSkill.value = null;
+  if (!(character.skills[row[0]] !== undefined)) character.skills = { ...character.skills, [row[0]]: 5 };
+};
+const skillPickable = (row: SdeSearchRow) => props.relevantSkills?.has(row[0]) ?? false;
+const removeSkill = (skillID: number) => {
+  const next = { ...character.skills };
+  delete next[skillID];
+  character.skills = next;
 };
 const saveCharacter = async () => {
   if (!character.name.trim()) character.name = character.id;
@@ -134,6 +166,18 @@ const hubSelect = computed(() => hubOptions.value);
                   <n-input-number :value="levelOf(skillID)" :min="0" :max="5" :precision="0" size="small" @update:value="(v: number | null) => setLevel(skillID, v)" />
                 </label>
               </div>
+              <template v-if="character.preset === 'custom'">
+                <p class="bp-note">{{ i18n.t('plan.crew.extraSkillsNote') }}</p>
+                <div v-for="skillID in extraSkills" :key="skillID" class="bp-row">
+                  <span style="flex: 1">{{ nameOf(skillID) }}</span>
+                  <n-input-number :value="character.skills[skillID]" :min="0" :max="5" :precision="0" size="small" style="width: 90px" @update:value="(v: number | null) => setLevel(skillID, v)" />
+                  <n-button size="small" quaternary @click="removeSkill(skillID)">✕</n-button>
+                </div>
+                <label class="bp-field">
+                  <span>{{ i18n.t('plan.crew.addSkill') }}</span>
+                  <TypePicker :value="pendingSkill" :placeholder="i18n.t('plan.crew.addSkillPlaceholder')" :filter="skillPickable" :limit="200" @select="pickSkill" />
+                </label>
+              </template>
               <p v-else class="bp-note">{{ i18n.t('plan.profiles.presetNote') }}</p>
               <p class="bp-note">{{ i18n.t('plan.profiles.inventionSkillNote') }}</p>
               <div class="bp-row">

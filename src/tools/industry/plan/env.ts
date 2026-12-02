@@ -57,6 +57,8 @@ export interface PlanEnv {
   runJob(recipe: Recipe, runs: number, me: number, te: number): JobCalc;
   /** 反应不能在高安运行 */
   reactionBlocked: boolean;
+  /** 用户设的每任务最长秒数（0 / 缺省 = 不限，只受蓝图与 30 天限制） */
+  maxJobSeconds?: number;
   invention(source: InventionSource, decryptor?: Decryptor): InventionCalc;
   /** 拷一份 1 流程的 T1 蓝图拷贝 */
   copyOne(source: InventionSource): CopyCalc;
@@ -71,6 +73,7 @@ export interface FacilityCosts {
 }
 
 export interface EnvParams {
+  maxJobSeconds?: number;
   level: (skillID: number | undefined) => number;
   adjustedPrices: Map<number, number>;
   manufacturing: FacilityCosts & {
@@ -136,6 +139,7 @@ export function buildEnv(params: EnvParams): PlanEnv {
 
   return {
     reactionBlocked: reaction.blocked,
+    maxJobSeconds: params.maxJobSeconds,
     level,
     runJob(recipe, runs, me, te) {
       if (recipe.kind === 'reaction') {

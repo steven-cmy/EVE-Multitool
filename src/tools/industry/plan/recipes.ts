@@ -14,6 +14,9 @@ export interface RecipeBookSource {
   englishNameOf: (typeID: number) => string;
 }
 
+const skillReqs = (skills: readonly { typeID: number; level: number }[] | undefined) =>
+  (skills ?? []).map((skill) => ({ typeID: skill.typeID, level: skill.level }));
+
 /** 蓝图 → 发明来源：T2 蓝图 typeID → 能发明它的 T1 蓝图（取 typeID 最小的） */
 export function inventionSources(
   blueprints: readonly SdeBlueprint[],
@@ -41,6 +44,8 @@ export function inventionSources(
         copySeconds: blueprint.activities.copying?.time ?? 0,
         t1Materials,
         skills,
+        requiredSkills: skillReqs(invention.skills),
+        copyRequiredSkills: skillReqs(blueprint.activities.copying?.skills),
       });
     }
   }
@@ -79,6 +84,7 @@ export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
         maxProductionLimit: Math.max(1, blueprint.maxProductionLimit ?? 1),
         rigProduct: source.rigProductOf(product.typeID),
         invention: invented.get(blueprint.blueprintTypeID),
+        requiredSkills: skillReqs(manufacturing.skills),
       });
     }
     const reaction = reactionRecipeOf(blueprint, source.groupOf);
@@ -92,6 +98,7 @@ export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
         materials: reaction.materials,
         maxProductionLimit: Math.max(1, reaction.maxProductionLimit ?? 1),
         reactionKind: reaction.kind,
+        requiredSkills: skillReqs(blueprint.activities.reaction?.skills),
       });
     }
   }

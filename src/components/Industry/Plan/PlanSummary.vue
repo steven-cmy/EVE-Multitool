@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/components/Industry/format';
 import PriceText from '@/components/Price/PriceText.vue';
+import type { AssignResult } from '@/tools/industry/plan/assign';
 import type { PlanSummary } from '@/tools/industry/plan/profit';
 import type { ResolvedPlan } from '@/tools/industry/plan/resolve';
 
@@ -12,10 +13,17 @@ const props = defineProps<{
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   progress?: { done: number; total: number };
+  /** 多角色分配后的排程（槽位 + 先后约束下的完工时间） */
+  schedule?: AssignResult;
 }>();
 const i18n = useI18n();
 
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(1)}%`);
+
+/** 利润 ÷ 槽位约束下的完工小时 */
+const perMakespanHour = computed(() =>
+  props.schedule && props.schedule.makespan > 0 ? (props.summary.profit / props.schedule.makespan) * 3600 : undefined,
+);
 
 const warnings = computed(() => {
   const list: string[] = [];
@@ -76,6 +84,15 @@ const warnings = computed(() => {
         <dt>{{ i18n.t('plan.summary.critical') }}</dt>
         <dd class="num">{{ formatJobDuration(plan.criticalSeconds) }}</dd>
         <small class="bp-note">{{ i18n.t('plan.summary.criticalNote', { total: formatJobDuration(plan.totalSeconds) }) }}</small>
+      </div>
+      <div v-if="schedule && schedule.makespan > 0">
+        <dt>{{ i18n.t('plan.summary.makespan') }}</dt>
+        <dd class="num">{{ formatJobDuration(schedule.makespan) }}</dd>
+        <small class="bp-note">{{ i18n.t('plan.summary.makespanNote', { rounds: schedule.rounds }) }}</small>
+      </div>
+      <div v-if="perMakespanHour !== undefined">
+        <dt>{{ i18n.t('plan.summary.perMakespanHour') }}</dt>
+        <dd><PriceText :value="perMakespanHour" /></dd>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.jobs') }}</dt>

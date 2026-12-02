@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/api/db';
-import { PLAN_ACTIVITIES, DEFAULT_REACTION_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/tools/industry/plan/state';
+import { MAX_ROUNDS, PLAN_ACTIVITIES, DEFAULT_REACTION_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/tools/industry/plan/state';
 import {
   DEFAULT_INVENTION_PREFS,
   type NodeMethod,
@@ -183,6 +183,43 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.stock.pasted = next;
   }
 
+  // ---- 多角色 ----
+  /** 参与计划的角色档案；第一个是基准角色。已不参与的角色，手动指定也一并清掉 */
+  function setCrewMembers(ids: readonly string[]) {
+    const members = [...new Set(ids)];
+    const manual: Record<string, string> = {};
+    for (const [key, id] of Object.entries(state.value.crew.manual)) {
+      if (members.length === 0 || members.includes(id)) manual[key] = id;
+    }
+    state.value.crew.memberIds = members;
+    state.value.crew.manual = manual;
+  }
+  /** 手动指定任务的角色；不传 = 回到自动分配 */
+  function setJobMember(jobKey: string, memberId: string | undefined) {
+    const next = { ...state.value.crew.manual };
+    if (memberId) next[jobKey] = memberId;
+    else delete next[jobKey];
+    state.value.crew.manual = next;
+  }
+  function clearJobMembers() {
+    state.value.crew.manual = {};
+  }
+  function setMaxJobHours(hours: number) {
+    state.value.crew.maxJobHours = Math.max(0, Number.isFinite(hours) ? hours : 0);
+  }
+  function setWindowHours(hours: number) {
+    state.value.crew.windowHours = Math.max(0, Number.isFinite(hours) ? hours : 0);
+  }
+  function setCountRunning(value: boolean) {
+    state.value.crew.countRunning = value;
+  }
+  function setRounds(rounds: number) {
+    state.value.crew.rounds = Math.min(MAX_ROUNDS, Math.max(1, Math.floor(rounds) || 1));
+  }
+  function setCarry(value: boolean) {
+    state.value.crew.carry = value;
+  }
+
   function setFacility(activity: Activity, id: string) {
     state.value.facilities = { ...state.value.facilities, [activity]: id };
   }
@@ -228,6 +265,14 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setStockLocations,
     setPastedStock,
     setPastedStockItem,
+    setCrewMembers,
+    setJobMember,
+    clearJobMembers,
+    setMaxJobHours,
+    setWindowHours,
+    setCountRunning,
+    setRounds,
+    setCarry,
     setFacility,
     chooseCharacter,
     choosePrice,

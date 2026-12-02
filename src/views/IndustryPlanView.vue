@@ -7,6 +7,8 @@ import type { SdeSearchRow } from '@/api/sde';
 import FacilityDrawer from '@/components/Industry/Plan/FacilityDrawer.vue';
 import FacilityPanel from '@/components/Industry/Plan/FacilityPanel.vue';
 import JobTable from '@/components/Industry/Plan/JobTable.vue';
+import PlanBatches from '@/components/Industry/Plan/PlanBatches.vue';
+import PlanCrew from '@/components/Industry/Plan/PlanCrew.vue';
 import PlanLibrary from '@/components/Industry/Plan/PlanLibrary.vue';
 import PlanChainNav from '@/components/Industry/Plan/PlanChainNav.vue';
 import PlanSummary from '@/components/Industry/Plan/PlanSummary.vue';
@@ -83,7 +85,18 @@ const recipeTypes = computed(() => data.universe.value.filter((typeID) => data.b
 const setAll = (method: NodeMethod) => store.setMethods(recipeTypes.value, method);
 
 // ---- 标签与抽屉 ----
-const tab = ref<'jobs' | 'shopping' | 'facilities' | 'profiles' | 'library'>('jobs');
+const tab = ref<'jobs' | 'batches' | 'shopping' | 'facilities' | 'profiles' | 'library'>('jobs');
+
+// 配方要求的技能：自定义角色档案里可以单独设等级
+const relevantSkills = computed(() => {
+  const ids = new Set<number>();
+  for (const recipe of data.book.value.values()) {
+    for (const skill of recipe.requiredSkills ?? []) ids.add(skill.typeID);
+    for (const skill of recipe.invention?.requiredSkills ?? []) ids.add(skill.typeID);
+  }
+  return ids;
+});
+const slotSkillIds = computed(() => Object.values(data.crew.slotIds.value).filter((id): id is number => id !== undefined));
 
 // 库存抵扣省下的钱（按材料价）和涉及的物品数
 const stockUsed = computed(() => (plan.value ? [...plan.value.nodes.values()].filter((node) => node.fromStock > 0) : []));
@@ -169,6 +182,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     <div class="panel-body bp-body">
       <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{ data.bookError.value }}</n-alert>
 
+      <PlanCrew :data="data" :name-of="nameOf" @manage="(profileTab = 'character'), (profileDrawer = true)" />
+
       <div class="bp-row plan-add">
         <label class="bp-field plan-picker">
           <span>{{ i18n.t('plan.add.product') }}</span>
@@ -208,6 +223,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         :only-disagree="onlyDisagree"
         :can-reset="canReset"
         :loading="data.pricesLoading.value || !data.optimal.value"
+        :name-of="nameOf"
         @objective="(value) => store.setObjective(value)"
         @slot="(value) => store.setSlotHourValue(value)"
         @adopt="adopt"
@@ -267,16 +283,40 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :name-of="nameOf"
           :prices-loading="data.pricesLoading.value"
           :progress="data.priceProgress.value"
+          :schedule="data.assignment.value"
         />
       </div>
 
       <template v-if="plan && summary">
         <div class="eve-tabs plan-tabs" role="tablist">
-          <button v-for="name in (['jobs', 'shopping', 'facilities', 'profiles', 'library'] as const)" :key="name" type="button" role="tab" class="eve-tab" :class="{ 'is-active': tab === name }" :aria-selected="tab === name" @click="tab = name">
+          <button v-for="name in (['jobs', 'batches', 'shopping', 'facilities', 'profiles', 'library'] as const)" :key="name" type="button" role="tab" class="eve-tab" :class="{ 'is-active': tab === name }" :aria-selected="tab === name" @click="tab = name">
             {{ i18n.t(`plan.tabs.${name}`) }}
           </button>
         </div>
-        <section v-show="tab === 'jobs'"><JobTable :plan="plan" :name-of="nameOf" /></section>
+        <section v-show="tab === 'jobs'">
+          <JobTable
+            :plan="plan"
+            :name-of="nameOf"
+            :assignment="data.assignment.value"
+            :members="data.members.value"
+            :manual="store.state.crew.manual"
+            @assign="(key, id) => store.setJobMember(key, id)"
+            @clear="store.clearJobMembers()"
+          />
+        </section>
+        <section v-show="tab === 'batches'">
+          <PlanBatches
+            :surplus="data.surplus.value"
+            :rounds="store.state.crew.rounds"
+            :carry="store.state.crew.carry"
+            :preview="data.roundsPreview.value"
+            :name-of="nameOf"
+            :prices="data.materialPrices.value"
+            :prices-loading="data.pricesLoading.value"
+            @rounds="(value) => store.setRounds(value)"
+            @carry="(value) => store.setCarry(value)"
+          />
+        </section>
         <section v-show="tab === 'shopping'">
           <ShoppingList
             :lines="data.shopping.value"
@@ -325,12 +365,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     </div>
     <n-drawer v-if="plan && summary" v-model:show="summaryDrawer" placement="bottom" height="75%">
       <n-drawer-content :title="i18n.t('plan.summary.title')" closable>
-        <PlanSummary :plan="plan" :summary="summary" :name-of="nameOf" :prices-loading="data.pricesLoading.value" :progress="data.priceProgress.value" />
+        <PlanSummary :plan="plan" :summary="summary" :name-of="nameOf" :prices-loading="data.pricesLoading.value" :progress="data.priceProgress.value" :schedule="data.assignment.value" />
       </n-drawer-content>
     </n-drawer>
 
     <FacilityDrawer v-model:show="facilityDrawer" :name-of="nameOf" :system-name="systemName" />
-    <ProfileDrawer v-model:show="profileDrawer" v-model:tab="profileTab" :name-of="nameOf" />
+    <ProfileDrawer v-model:show="profileDrawer" v-model:tab="profileTab" :name-of="nameOf" :slot-skill-ids="slotSkillIds" :relevant-skills="relevantSkills" />
   </section>
 </template>
 

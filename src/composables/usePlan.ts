@@ -4,6 +4,7 @@ import { getSkillBonus } from '@/api/industry';
 import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/api/sde';
 import { loadFacility, type LoadedFacility } from '@/composables/planFacility';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
+import { usePlanCrew } from '@/composables/usePlanCrew';
 import { usePlanOwned } from '@/composables/usePlanOwned';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { useCharacterStore } from '@/stores/CharacterStore';
@@ -15,7 +16,12 @@ import {
   ADVANCED_INDUSTRY_SKILL_TYPE_ID,
   INDUSTRY_SKILL_TYPE_ID,
 } from '@/tools/industry/constants';
+import { assignJobs, type CrewMember } from '@/tools/industry/plan/assign';
+import { projectRounds, surplusOf } from '@/tools/industry/plan/carry';
 import { buildEnv, type EnvParams, type PlanEnv } from '@/tools/industry/plan/env';
+import { mergeStock } from '@/tools/industry/plan/library';
+import { findDuplicates, inProgressOutputs, occupied } from '@/tools/industry/plan/running';
+import { SLOT_POOLS, slotCounts, type SlotPool } from '@/tools/industry/plan/slots';
 import { defaultCharacter, defaultFacility, defaultPrice } from '@/tools/industry/plan/profiles';
 import { buildPriceTable, planUniverse } from '@/tools/industry/plan/pricing';
 import {
@@ -158,9 +164,14 @@ export function usePlan() {
     },
     { immediate: true },
   );
-  /** 实际使用的角色档案：未登录也没选过 → 默认档案（全 V，界面标「未登录，按全 V」） */
+  /** 参与计划的第一个角色档案（多角色时作为基准：税费技能与基准耗时） */
+  const firstMember = computed(() =>
+    store.state.crew.memberIds.map((id) => profiles.characters.find((entry) => entry.id === id)).find((entry) => !!entry),
+  );
+  /** 实际使用的角色档案：多角色时取第一个参与的角色；未登录也没选过 → 默认档案（全 V，界面标「未登录，按全 V」） */
   const character = computed<CharacterProfile>(
     () =>
+      firstMember.value ??
       (skillSource.value.id === MANUAL_SOURCE_ID
         ? profiles.characters.find((entry) => entry.id === store.state.characterId)
         : profiles.characters.find((entry) => entry.id === skillSource.value.id)) ??
@@ -210,15 +221,16 @@ export function usePlan() {
   });
 
   // ---- 计算环境 ----
-  const envParams = computed<EnvParams | undefined>(() => {
+  /** 设施 / 价格数据对所有角色共用，只有技能与 Alpha 因角色而异 */
+  const paramsFor = (level: (skillID: number | undefined) => number, alpha: boolean): EnvParams | undefined => {
     const m = loaded.value.manufacturing;
     const r = loaded.value.reaction;
     const i = loaded.value.invention;
     const c = loaded.value.copying;
     if (!m || !r || !i || !c) return undefined;
-    const alpha = character.value.alpha;
     return {
-      level: skillLevel,
+      maxJobSeconds: store.state.crew.maxJobHours * 3600,
+      level,
       adjustedPrices: adjustedPrices.value,
       manufacturing: {
         materialBonus: m.bonuses.material,
@@ -252,8 +264,38 @@ export function usePlan() {
         security: c.security,
       },
     };
-  });
+  };
+  const envParams = computed<EnvParams | undefined>(() => paramsFor(skillLevel, character.value.alpha));
   const env = computed<PlanEnv | undefined>(() => (envParams.value ? buildEnv(envParams.value) : undefined));
+
+  // ---- 多角色：每个角色自己的技能 → 自己的环境与槽位 ----
+  const crew = usePlanCrew(character);
+  const members = computed<CrewMember[]>(() =>
+    crew.memberProfiles.value.flatMap((profile) => {
+      const level = (skillID: number | undefined) => (skillID === undefined ? 0 : profileSkillLevel(profile, skillID));
+      const params = paramsFor(level, profile.alpha);
+      if (!params) return [];
+      return [
+        {
+          id: profile.id,
+          name: profile.name,
+          level: (skillID: number) => level(skillID),
+          env: buildEnv(params),
+          slots: slotCounts((skillID) => level(skillID), crew.slotIds.value),
+          running: crew.runningOf(profile),
+        },
+      ];
+    }),
+  );
+  /** 各槽位池里所有参与角色的空闲槽位（总槽位 − 在跑任务） */
+  const freeSlots = computed(() => {
+    const free: Record<SlotPool, number> = { manufacturing: 0, science: 0, reaction: 0 };
+    for (const member of members.value) {
+      const busy = occupied(member.running);
+      for (const pool of SLOT_POOLS) free[pool] += Math.max(0, member.slots[pool] - busy[pool]);
+    }
+    return free;
+  });
 
   // ---- 价格 ----
   const universe = computed(() =>
@@ -324,6 +366,12 @@ export function usePlan() {
         })
       : undefined,
   );
+  /** 库存：库存抵扣 +（可选）ESI 在制品的产出 */
+  const stock = computed(() => {
+    if (!store.state.crew.countRunning || !bookReady.value) return owned.stock.value;
+    const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
+    return mergeStock(owned.stock.value ?? {}, inProgress);
+  });
   const plan = computed(() =>
     env.value && bookReady.value && store.ready && resolvers.value
       ? resolvePlan({
@@ -333,7 +381,7 @@ export function usePlan() {
           env: env.value,
           selfSources: store.state.selfSources,
           library: owned.libraryOf,
-          stock: owned.stock.value,
+          stock: stock.value,
           inventionOption: resolvers.value.inventionOption,
           bpcPurchase: resolvers.value.bpcPurchase,
         })
@@ -369,7 +417,11 @@ export function usePlan() {
       invention: store.state.inventions,
       selfSources: store.state.selfSources,
       library: owned.libraryOf,
-      stock: owned.stock.value,
+      stock: stock.value,
+      capacity:
+        store.state.crew.windowHours > 0
+          ? Object.fromEntries(SLOT_POOLS.map((pool) => [pool, freeSlots.value[pool] * store.state.crew.windowHours * 3600]))
+          : undefined,
       score: (candidate) => {
         const s = summarize(candidate);
         return { profit: s.profit, seconds: candidate.totalSeconds };
@@ -409,9 +461,44 @@ export function usePlan() {
     return result;
   });
 
+  // ---- 分配与排程（按各角色自己的技能重算每个任务） ----
+  const assignment = computed(() =>
+    plan.value && bookReady.value && members.value.length > 0
+      ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual })
+      : undefined,
+  );
+  const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
+  const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
+  /** 多批次预览（结转 vs 不结转）；只有 1 轮时不算 */
+  const roundsPreview = computed(() => {
+    if (!plan.value || !env.value || !bookReady.value || store.state.crew.rounds < 2 || resolvers.value === undefined) return undefined;
+    const base = {
+      targets: store.state.targets,
+      overrides: store.state.overrides,
+      book: book.value,
+      env: env.value,
+      selfSources: store.state.selfSources,
+      library: owned.libraryOf,
+      stock: stock.value,
+      inventionOption: resolvers.value.inventionOption,
+      bpcPurchase: resolvers.value.bpcPurchase,
+    };
+    return {
+      carry: projectRounds(base, store.state.crew.rounds, true),
+      independent: projectRounds(base, store.state.crew.rounds, false),
+    };
+  });
+
   return {
     store,
     owned,
+    crew,
+    members,
+    freeSlots,
+    assignment,
+    duplicates,
+    surplus,
+    roundsPreview,
     profiles,
     nameOf,
     rowOf,

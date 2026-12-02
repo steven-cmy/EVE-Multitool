@@ -1851,7 +1851,10 @@
       "critical": "关键路径",
       "criticalNote": "任务总时间 {total}（槽位足够时按关键路径）",
       "jobs": "任务数",
-      "surplus": "多余未卖出：{name} × {n}"
+      "surplus": "多余未卖出：{name} × {n}",
+      "makespan": "槽位限制下完工",
+      "makespanNote": "按角色分配后；最忙的槽位要做 {rounds} 轮",
+      "perMakespanHour": "ISK / 槽位约束下的小时"
     },
     "jobs": {
       "activity": "活动",
@@ -1860,7 +1863,11 @@
       "time": "时间",
       "fee": "任务费",
       "empty": "没有任务：全部直接购买。",
-      "note": "任务费不取整（只在显示时取整）；材料按任务各取整一次，规则与制造工具相同；时间取整到秒。"
+      "note": "任务费不取整（只在显示时取整）；材料按任务各取整一次，规则与制造工具相同；时间取整到秒。",
+      "total": "{jobs} 个任务 · {rounds} 轮 · {finish} 完工",
+      "member": "角色",
+      "unassigned": "未分配",
+      "window": "开始 → 结束"
     },
     "activity": {
       "manufacturing": "制造",
@@ -1873,7 +1880,8 @@
       "shopping": "购物清单",
       "facilities": "设施",
       "profiles": "档案",
-      "library": "蓝图库与库存"
+      "library": "蓝图库与库存",
+      "batches": "批次与剩余"
     },
     "shopping": {
       "copy": "复制清单",
@@ -2036,8 +2044,11 @@
         "timeValue": "由任务小时价值决定",
         "fastest": "最短时间规则：能买就买",
         "targetBuilt": "目标产物始终推荐自造（要买请自己固定为买）",
-        "selfSupplied": "自产"
-      }
+        "selfSupplied": "自产",
+        "slotLimit": "计划窗口内的槽位小时不够，所以改为购买（每任务小时节省最少）"
+      },
+      "capacityDropped": "槽位限制：为了不超出计划窗口，这些物品改为购买：{names}",
+      "capacityOver": "仍然超出槽位小时：剩下的自造是固定的或是目标本身。"
     },
     "inv": {
       "t2": "T2 蓝图拷贝",
@@ -2122,6 +2133,78 @@
       "stockReplace": "替换库存",
       "stockClear": "清空粘贴的库存",
       "stockImported": "已加入 {n} 种物品。"
+    },
+    "crew": {
+      "title": "角色与槽位",
+      "note": "每个角色技能不同，同一个任务在各角色上耗时不同。任务在槽位限制内自动分配，也可以逐个任务指定角色。",
+      "members": "参与计划的角色",
+      "placeholder": "默认：{name}",
+      "importSkills": "导入已登录角色的技能（{n}）",
+      "maxJobHours": "每任务最长小时（0 = 不限）",
+      "windowHours": "计划窗口（0 = 不限）",
+      "countRunning": "把在跑任务的产出算作库存",
+      "settingsNote": "任务按蓝图流程上限和你设的小时上限拆分；每个任务各自对材料取整，所以总量可能略增。窗口只对「最高每小时 ISK」有用：限制计划可使用的槽位小时。",
+      "colMember": "角色",
+      "colTasks": "任务",
+      "colRounds": "轮数",
+      "colFinish": "完工",
+      "occupied": "被 ESI 在跑任务占用的槽位",
+      "slotNote": "格子：分到的任务 / 槽位总数（▣ = 被在跑任务占用）。槽位 = 1 + 技能等级（制造：Mass Production + Advanced Mass Production；科研：Laboratory Operation + Advanced Laboratory Operation；反应：Mass Reactions + Advanced Mass Reactions）。估算：游戏通行规则，这里没有在游戏里逐项核对。第一个角色决定计划的基准耗时与税费技能。",
+      "slotMissing": "有 {n} 个槽位技能在 SDE 里没查到，按 0 级计。",
+      "login": "登录后可从 ESI 只读读取角色技能与在跑任务。手填和预设角色不需要登录。",
+      "noEsiMember": "没有选择 ESI 角色：只有来自 ESI 的档案才会读取在跑任务；手填和预设角色的槽位全部空闲。",
+      "refreshJobs": "刷新在跑任务",
+      "needScope": "读取在跑任务需要「工业任务」权限：{names}。",
+      "running": "在跑任务（{n}）",
+      "remaining": "剩余",
+      "ready": "已完成（待交付）",
+      "auto": "自动",
+      "clearManual": "清除 {n} 个手动指定",
+      "extraSkillsNote": "其它技能：为蓝图要求的技能单独设等级。没设的：手填档案按 V，ESI 档案按 0。",
+      "addSkill": "添加要求技能",
+      "addSkillPlaceholder": "搜索技能…",
+      "pool": {
+        "manufacturing": "制造",
+        "science": "科研",
+        "reaction": "反应"
+      },
+      "source": {
+        "preset": "预设",
+        "manual": "手填",
+        "esi": "ESI"
+      },
+      "activity": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "copying": "拷贝",
+        "invention": "发明",
+        "research": "研究"
+      },
+      "warn": {
+        "overSlots": "超出槽位：{pool}需要 {jobs} 个任务，但所选角色只有 {slots} 个空闲槽位——约需 {rounds} 轮（槽位为估算）。",
+        "noEligible": "所选角色都无法开 {name} 的任务：缺少 {skills}。",
+        "manualIneligible": "{member} 技能不足，不能做 {name}（缺：{skills}），已改为自动分配。",
+        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程——别重复开工（或打开「把在跑任务的产出算作库存」）。"
+      }
+    },
+    "batch": {
+      "surplusTitle": "剩余产物",
+      "surplusNote": "任务按整批产出，所以会多出一些中间品（不含目标）。同一物品的需求先合并再取整一次。",
+      "noSurplus": "没有剩余。",
+      "surplusValue": "按材料价估值：",
+      "title": "批次",
+      "note": "把同一份目标连做多轮。开启结转后，上一轮多出来的产物会作为下一轮的库存，后面几轮少开任务、少买材料。",
+      "rounds": "轮数",
+      "carry": "把多余产物结转到下一轮",
+      "colRound": "轮",
+      "colJobs": "任务",
+      "colTime": "任务时间",
+      "colCarried": "结转进来",
+      "colLeftover": "剩余",
+      "savedLine": "结转比不结转少 {jobs} 个任务。",
+      "savedMaterials": "省下的材料：",
+      "savedFees": "省下的任务费：",
+      "single": "把轮数设为 2 以上才能对比。"
     }
   }
 }

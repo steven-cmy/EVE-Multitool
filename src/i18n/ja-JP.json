@@ -1851,7 +1851,10 @@
       "critical": "クリティカルパス",
       "criticalNote": "ジョブ合計時間 {total}（スロット十分な場合はクリティカルパス）",
       "jobs": "ジョブ数",
-      "surplus": "余剰（売却しない）：{name} × {n}"
+      "surplus": "余剰（売却しない）：{name} × {n}",
+      "makespan": "スロット制限下の完了",
+      "makespanNote": "キャラクター割り当て後。最も忙しいスロットで {rounds} ラウンド",
+      "perMakespanHour": "ISK / スロット制限下の時間"
     },
     "jobs": {
       "activity": "活動",
@@ -1860,7 +1863,11 @@
       "time": "時間",
       "fee": "ジョブ費用",
       "empty": "ジョブなし：すべて購入です。",
-      "note": "ジョブ費用は丸めず表示時のみ丸めます。材料は製造ツールと同じ規則でジョブごとに 1 回丸め、時間は秒に丸めます。"
+      "note": "ジョブ費用は丸めず表示時のみ丸めます。材料は製造ツールと同じ規則でジョブごとに 1 回丸め、時間は秒に丸めます。",
+      "total": "{jobs} 件のジョブ · {rounds} ラウンド · {finish} で完了",
+      "member": "キャラクター",
+      "unassigned": "未割り当て",
+      "window": "開始 → 終了"
     },
     "activity": {
       "manufacturing": "製造",
@@ -1873,7 +1880,8 @@
       "shopping": "購入リスト",
       "facilities": "施設",
       "profiles": "プロファイル",
-      "library": "ブループリントと在庫"
+      "library": "ブループリントと在庫",
+      "batches": "バッチと余り"
     },
     "shopping": {
       "copy": "リストをコピー",
@@ -2036,8 +2044,11 @@
         "timeValue": "ジョブ時間の価値で決まりました",
         "fastest": "最短時間ルール：買えるものは購入",
         "targetBuilt": "目標は常に製造を推奨します（購入にしたい場合は自分で固定してください）",
-        "selfSupplied": "自給"
-      }
+        "selfSupplied": "自給",
+        "slotLimit": "計画ウィンドウのスロット時間が足りないため購入（ジョブ時間あたりの節約が最小）"
+      },
+      "capacityDropped": "スロット制限：計画ウィンドウに収めるため、次のアイテムは製造せず購入にします：{names}",
+      "capacityOver": "スロット時間がまだ超過しています：残りの製造は固定されているか目標そのものです。"
     },
     "inv": {
       "t2": "T2 ブループリントコピー",
@@ -2122,6 +2133,78 @@
       "stockReplace": "在庫を置き換え",
       "stockClear": "貼り付けた在庫を消去",
       "stockImported": "{n} 種を在庫に追加しました。"
+    },
+    "crew": {
+      "title": "キャラクターとスロット",
+      "note": "キャラクターごとにスキルが違うため、同じジョブでも所要時間が変わります。ジョブはスロット上限内で自動的に割り当てられ、ジョブごとにキャラクターを指定することもできます。",
+      "members": "このプランのキャラクター",
+      "placeholder": "既定：{name}",
+      "importSkills": "ログイン中キャラクターのスキルを取り込む（{n}）",
+      "maxJobHours": "ジョブ 1 件の最大時間（0 = 無制限）",
+      "windowHours": "計画ウィンドウ（0 = 無制限）",
+      "countRunning": "実行中ジョブの産出を在庫として数える",
+      "settingsNote": "ジョブはブループリントの回数上限と設定した時間上限で分割され、ジョブごとに材料を丸めるため合計がわずかに増えることがあります。ウィンドウは「時間あたり ISK 最大」でのみ有効で、計画が使えるスロット時間を制限します。",
+      "colMember": "キャラクター",
+      "colTasks": "ジョブ",
+      "colRounds": "ラウンド",
+      "colFinish": "完了まで",
+      "occupied": "実行中の ESI ジョブが使用中のスロット",
+      "slotNote": "セル：割り当てジョブ数 / スロット総数（▣ = 実行中ジョブが使用中）。スロット = 1 + スキルレベル（製造：Mass Production + Advanced Mass Production、研究：Laboratory Operation + Advanced Laboratory Operation、反応：Mass Reactions + Advanced Mass Reactions）。推定：ゲームの一般的なルールで、ここではゲーム内で確認していません。最初のキャラクターが計画の基準時間と税スキルを決めます。",
+      "slotMissing": "{n} 個のスロットスキルが SDE に見つからず、レベル 0 として扱います。",
+      "login": "ログインすると ESI からキャラクターのスキルと実行中ジョブを読み取れます（読み取り専用）。手入力・プリセットのキャラクターはログイン不要です。",
+      "noEsiMember": "ESI キャラクターが選ばれていません：実行中ジョブは ESI 由来のプロファイルのみ読み取ります。手入力・プリセットのキャラクターはスロットがすべて空きです。",
+      "refreshJobs": "実行中ジョブを更新",
+      "needScope": "実行中ジョブの読み取りには「産業ジョブ」の権限が必要です：{names}。",
+      "running": "実行中ジョブ（{n}）",
+      "remaining": "残り",
+      "ready": "完了（受け取り待ち）",
+      "auto": "自動",
+      "clearManual": "手動指定 {n} 件をクリア",
+      "extraSkillsNote": "その他のスキル：ブループリントが要求するスキルのレベルを設定します。未設定は手入力プロファイルでは V、ESI プロファイルでは 0 として扱います。",
+      "addSkill": "要求スキルを追加",
+      "addSkillPlaceholder": "スキルを検索…",
+      "pool": {
+        "manufacturing": "製造",
+        "science": "研究",
+        "reaction": "反応"
+      },
+      "source": {
+        "preset": "プリセット",
+        "manual": "手入力",
+        "esi": "ESI"
+      },
+      "activity": {
+        "manufacturing": "製造",
+        "reaction": "反応",
+        "copying": "コピー",
+        "invention": "発明",
+        "research": "研究"
+      },
+      "warn": {
+        "overSlots": "スロット超過：{pool}は {jobs} 件のジョブが必要ですが、選択したキャラクターの空きスロットは {slots} 個です — 約 {rounds} ラウンド（スロットは推定）。",
+        "noEligible": "選択したキャラクターのだれも {name} のジョブを開始できません：{skills} が不足しています。",
+        "manualIneligible": "{member} は {name} に必要なスキルが足りないため（{skills}）、自動割り当てに切り替えました。",
+        "duplicate": "{name}（{activity}）：すでに {running} 回が実行中で、計画では {planned} 回必要です — 二重に開始しないでください（または実行中の産出を在庫として数えてください）。"
+      }
+    },
+    "batch": {
+      "surplusTitle": "余剰の製品",
+      "surplusNote": "ジョブは 1 バッチ単位で生産するため、中間品が余ります（目標は除く）。同じアイテムの必要量はまとめてから 1 回だけ丸めます。",
+      "noSurplus": "余りはありません。",
+      "surplusValue": "材料価格での評価額：",
+      "title": "バッチ",
+      "note": "同じ目標を複数回作ります。繰り越しを有効にすると、前のラウンドの余りが次のラウンドの在庫として使われ、後半はジョブも材料も少なくなります。",
+      "rounds": "ラウンド数",
+      "carry": "余りを次のラウンドへ繰り越す",
+      "colRound": "ラウンド",
+      "colJobs": "ジョブ",
+      "colTime": "ジョブ時間",
+      "colCarried": "繰り越し分",
+      "colLeftover": "余り",
+      "savedLine": "繰り越しにより、繰り越しなしよりジョブが {jobs} 件減ります。",
+      "savedMaterials": "節約できる材料：",
+      "savedFees": "節約できるジョブ費用：",
+      "single": "比較するにはラウンド数を 2 以上にしてください。"
     }
   }
 }

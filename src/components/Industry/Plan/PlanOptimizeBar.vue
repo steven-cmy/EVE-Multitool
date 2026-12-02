@@ -25,6 +25,7 @@ const props = defineProps<{
   /** 有任何固定 / 发明偏好可以重置 */
   canReset: boolean;
   loading: boolean;
+  nameOf?: (typeID: number) => string;
 }>();
 const emit = defineEmits<{
   objective: [value: Objective];
@@ -56,6 +57,8 @@ const column = (plan: ResolvedPlan, summary: PlanSummary): Column => ({
 const current = computed(() => column(props.plan, props.summary));
 const best = computed(() => (props.optimal && props.optimalSummary ? column(props.optimal.plan, props.optimalSummary) : undefined));
 const profitGain = computed(() => (best.value ? best.value.profit - current.value.profit : undefined));
+const capacity = computed(() => props.optimal?.capacity);
+const capacityNames = computed(() => (capacity.value?.dropped ?? []).map((id) => props.nameOf?.(id) ?? String(id)).join(', '));
 const notConverged = computed(() => props.optimal?.warnings.some((warning) => warning.kind === 'iterations') ?? false);
 </script>
 
@@ -125,6 +128,8 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </label>
       <span v-if="optimal && disagreements === 0" class="plan-gain">{{ i18n.t('plan.opt.atOptimum') }}</span>
     </div>
+    <p v-if="capacity && capacity.dropped.length" class="bp-note" role="status">{{ i18n.t('plan.opt.capacityDropped', { names: capacityNames }) }}</p>
+    <p v-if="capacity && capacity.stillOver.length" class="bp-note bp-warn" role="status">{{ i18n.t('plan.opt.capacityOver') }}</p>
     <n-alert v-if="notConverged" type="warning" :bordered="false">{{ i18n.t('plan.warn.iterations', { limit: 5 }) }}</n-alert>
   </section>
 </template>

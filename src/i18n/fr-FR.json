@@ -1851,7 +1851,10 @@
       "critical": "Chemin critique",
       "criticalNote": "Temps total des tâches {total} (avec assez d’emplacements : chemin critique)",
       "jobs": "Tâches",
-      "surplus": "Surplus non vendu : {name} × {n}"
+      "surplus": "Surplus non vendu : {name} × {n}",
+      "makespan": "Fini avec limite d’emplacements",
+      "makespanNote": "Après assignation aux personnages ; {rounds} tour(s) sur l’emplacement le plus chargé",
+      "perMakespanHour": "ISK / heure avec limite d’emplacements"
     },
     "jobs": {
       "activity": "Activité",
@@ -1860,7 +1863,11 @@
       "time": "Durée",
       "fee": "Frais",
       "empty": "Aucune tâche : tout est acheté.",
-      "note": "Les frais de tâche ne sont pas arrondis (seulement l’affichage). Les matériaux sont arrondis une fois par tâche avec les règles de l’outil Industrie ; la durée à la seconde."
+      "note": "Les frais de tâche ne sont pas arrondis (seulement l’affichage). Les matériaux sont arrondis une fois par tâche avec les règles de l’outil Industrie ; la durée à la seconde.",
+      "total": "{jobs} tâches · {rounds} tour(s) · fini dans {finish}",
+      "member": "Personnage",
+      "unassigned": "Non assignée",
+      "window": "Début → fin"
     },
     "activity": {
       "manufacturing": "Fabrication",
@@ -1873,7 +1880,8 @@
       "shopping": "Liste d’achats",
       "facilities": "Installations",
       "profiles": "Profils",
-      "library": "Blueprints et stock"
+      "library": "Blueprints et stock",
+      "batches": "Lots et excédent"
     },
     "shopping": {
       "copy": "Copier la liste",
@@ -2036,8 +2044,11 @@
         "timeValue": "Décidé par la valeur du temps de tâche",
         "fastest": "Règle de durée minimale : acheter si possible",
         "targetBuilt": "Les objectifs sont toujours à fabriquer (épinglez l’achat vous-même)",
-        "selfSupplied": "Auto-approvisionné"
-      }
+        "selfSupplied": "Auto-approvisionné",
+        "slotLimit": "Acheté car les heures d’emplacement de la fenêtre sont épuisées (plus faible économie par heure de tâche)"
+      },
+      "capacityDropped": "Limite d’emplacements : ces objets sont achetés au lieu d’être fabriqués pour rester dans la fenêtre de planification : {names}",
+      "capacityOver": "Limite d’heures d’emplacement toujours dépassée : les fabrications restantes sont fixées ou sont les cibles."
     },
     "inv": {
       "t2": "Copie de plan T2",
@@ -2122,6 +2133,78 @@
       "stockReplace": "Remplacer le stock",
       "stockClear": "Vider le stock collé",
       "stockImported": "{n} objets ajoutés au stock."
+    },
+    "crew": {
+      "title": "Personnages et emplacements",
+      "note": "Chaque personnage a ses propres compétences : une même tâche dure donc différemment selon lui. Les tâches sont réparties automatiquement dans la limite des emplacements, ou vous choisissez un personnage par tâche.",
+      "members": "Personnages de ce plan",
+      "placeholder": "Par défaut : {name}",
+      "importSkills": "Importer les compétences des personnages connectés ({n})",
+      "maxJobHours": "Heures max. par tâche (0 = illimité)",
+      "windowHours": "Fenêtre de planification (0 = illimitée)",
+      "countRunning": "Compter la production des tâches en cours comme stock",
+      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé. La fenêtre ne compte que pour « ISK par heure max. » : elle limite les heures d’emplacement utilisables.",
+      "colMember": "Personnage",
+      "colTasks": "Tâches",
+      "colRounds": "Tours",
+      "colFinish": "Fini dans",
+      "occupied": "Emplacements pris par des tâches ESI en cours",
+      "slotNote": "Cellules : tâches assignées / emplacements totaux (▣ = pris par des tâches en cours). Emplacements = 1 + niveaux de compétence (fabrication : Mass Production + Advanced Mass Production ; science : Laboratory Operation + Advanced Laboratory Operation ; réactions : Mass Reactions + Advanced Mass Reactions). Estimation : règle habituelle du jeu, non vérifiée en jeu ici. Le premier personnage fixe la durée de base et les compétences de taxes du plan.",
+      "slotMissing": "{n} compétence(s) d’emplacement introuvable(s) dans le SDE, comptée(s) niveau 0.",
+      "login": "Connectez-vous pour lire par ESI les compétences et tâches en cours de vos personnages (lecture seule). Les personnages manuels et prédéfinis fonctionnent sans connexion.",
+      "noEsiMember": "Aucun personnage ESI sélectionné : les tâches en cours ne sont lues que pour les profils ESI. Les personnages manuels et prédéfinis ont tous leurs emplacements libres.",
+      "refreshJobs": "Actualiser les tâches en cours",
+      "needScope": "Lire les tâches en cours nécessite l’autorisation « tâches industrielles » pour : {names}.",
+      "running": "Tâches en cours ({n})",
+      "remaining": "Restant",
+      "ready": "Terminée (à livrer)",
+      "auto": "Auto",
+      "clearManual": "Effacer {n} assignations manuelles",
+      "extraSkillsNote": "Autres compétences : fixez le niveau des compétences exigées par les blueprints. Non fixées, elles comptent V pour les profils manuels et 0 pour les profils ESI.",
+      "addSkill": "Ajouter une compétence requise",
+      "addSkillPlaceholder": "Rechercher une compétence…",
+      "pool": {
+        "manufacturing": "Fabrication",
+        "science": "Science",
+        "reaction": "Réactions"
+      },
+      "source": {
+        "preset": "prédéfini",
+        "manual": "manuel",
+        "esi": "ESI"
+      },
+      "activity": {
+        "manufacturing": "Fabrication",
+        "reaction": "Réaction",
+        "copying": "Copie",
+        "invention": "Invention",
+        "research": "Recherche"
+      },
+      "warn": {
+        "overSlots": "Emplacements dépassés : {pool} demande {jobs} tâches mais les personnages choisis n’ont que {slots} emplacements libres — environ {rounds} tour(s) (emplacements estimés).",
+        "noEligible": "Aucun personnage choisi ne peut lancer la tâche pour {name} : il manque {skills}.",
+        "manualIneligible": "{member} n’a pas les compétences pour {name} ({skills}) ; assignation automatique à la place.",
+        "duplicate": "{name} ({activity}) : {running} cycles sont déjà en cours, le plan en demande {planned} — ne le lancez pas deux fois (ou comptez la production en cours comme stock)."
+      }
+    },
+    "batch": {
+      "surplusTitle": "Produits excédentaires",
+      "surplusNote": "Les tâches produisent des lots entiers, il reste donc des intermédiaires (hors cibles). Les besoins d’un même objet sont d’abord fusionnés puis arrondis une fois.",
+      "noSurplus": "Rien en trop.",
+      "surplusValue": "Valeur aux prix des matériaux :",
+      "title": "Lots",
+      "note": "Fabriquer plusieurs fois les mêmes cibles. Avec le report, l’excédent d’un tour sert de stock au suivant : les tours suivants demandent moins de tâches et de matériaux.",
+      "rounds": "Tours",
+      "carry": "Reporter l’excédent au tour suivant",
+      "colRound": "Tour",
+      "colJobs": "Tâches",
+      "colTime": "Durée des tâches",
+      "colCarried": "Reporté",
+      "colLeftover": "Reste",
+      "savedLine": "Le report économise {jobs} tâche(s) par rapport à l’absence de report.",
+      "savedMaterials": "Matériaux économisés :",
+      "savedFees": "frais économisés :",
+      "single": "Mettez au moins 2 tours pour comparer."
     }
   }
 }

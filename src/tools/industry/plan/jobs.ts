@@ -23,7 +23,7 @@ export interface JobPlan {
   /** 最长的一个任务（槽位足够时的墙钟时间） */
   longestSeconds: number;
   maxRunsPerJob: number;
-  limit: 'blueprint' | 'duration' | 'none';
+  limit: 'blueprint' | 'duration' | 'hours' | 'none';
 }
 
 /** 单流程耗时（秒）：用 1000 流程的耗时折算，避免取整到秒带来的误差 */
@@ -32,19 +32,32 @@ export const secondsPerRun = (env: PlanEnv, recipe: Recipe, me: number, te: numb
 
 export function planJobs(env: PlanEnv, recipe: Recipe, runs: number, me: number, te: number, runLimit: number): JobPlan {
   const perRun = secondsPerRun(env, recipe, me, te);
+  // 用户设的「每任务最长小时」：比蓝图 / 30 天上限更紧时按它拆
+  const capSeconds = env.maxJobSeconds ?? 0;
+  const capRuns = capSeconds > 0 && perRun > 0 ? Math.max(1, Math.floor(capSeconds / perRun)) : Number.POSITIVE_INFINITY;
   let perJob: number[];
   let maxRuns: number;
   let limit: JobPlan['limit'];
   if (recipe.kind === 'reaction') {
     maxRuns = reactionMaxRuns(perRun, runLimit);
-    perJob = reactionSplit(runs, maxRuns);
     const byDuration = reactionMaxRuns(perRun, undefined);
-    limit = perJob.length === 1 ? 'none' : byDuration < Math.max(1, Math.floor(runLimit)) ? 'duration' : 'blueprint';
+    const natural = maxRuns;
+    maxRuns = Math.min(maxRuns, capRuns);
+    perJob = reactionSplit(runs, maxRuns);
+    limit =
+      perJob.length === 1
+        ? 'none'
+        : maxRuns < natural
+          ? 'hours'
+          : byDuration < Math.max(1, Math.floor(runLimit))
+            ? 'duration'
+            : 'blueprint';
   } else {
-    const split = manufacturingSplit(runs, runLimit, perRun);
+    const natural = manufacturingSplit(runs, runLimit, perRun);
+    const split = capRuns < natural.maxRunsPerJob ? manufacturingSplit(runs, capRuns, perRun) : natural;
     perJob = split.perJob;
     maxRuns = split.maxRunsPerJob;
-    limit = split.limit;
+    limit = split.jobs > 1 && capRuns < natural.maxRunsPerJob ? 'hours' : split.limit;
   }
 
   const cache = new Map<number, JobCalc>();

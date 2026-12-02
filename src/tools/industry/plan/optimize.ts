@@ -9,6 +9,8 @@
  *  - 目标：minCost 只看钱；maxProfit 把每个任务小时折成 slotHourValue 的钱（目标产出固定时收入不变，所以等价于带时间成本的最低成本）；
  *    maxIskPerHour 用 Dinkelbach 迭代最大化「利润 ÷ 任务总小时」；minTime 能买就买，时间最短；
  *  - T2 产物同时在「买 BPC / 发明」「买 T1 BPC / 拷贝」「解码器」三个维度里选期望成本最低的组合。
+ *  - 槽位约束（capacity，仅 maxIskPerHour）：给定各槽位池在计划窗口内的可用槽位秒数，超出时只保留「自造节省 ÷ 增加的任务小时」
+ *    最高的节点自造，其余改成买（小贪心背包：每次把密度最低的自造节点改成买，直到不超出或没有可改的）。
  * 全部是纯函数，不触网。
  */
 import type { Decryptor } from '../invention';
@@ -16,6 +18,7 @@ import type { InventionOption } from './chain';
 import { inventionTotalCost } from './chain';
 import type { PlanEnv } from './env';
 import type { LibraryEntry, Stock } from './library';
+import { SLOT_POOLS, poolOf, poolSeconds, type SlotCounts, type SlotPool } from './slots';
 import {
   calcBuild,
   DEFAULT_ASSUMED_BLUEPRINT,
@@ -70,6 +73,8 @@ export interface OptimizeInput {
   /** maxIskPerHour 用：给定一份展开好的计划，返回利润（含收入）与任务总秒数；缺省按「收入 0」只看成本 */
   score?: (plan: ResolvedPlan) => { profit: number; seconds: number };
   maxIterations?: number;
+  /** 各槽位池在计划窗口内可用的槽位秒数（槽位数 × 窗口秒数）；缺省 / 缺池 = 不限。maxIskPerHour 超出时按节省密度保留自造 */
+  capacity?: Partial<Record<SlotPool, number>>;
 }
 
 /** 一个 T2 产物选定的发明方案 */
@@ -89,7 +94,8 @@ export type EvaluationReason =
   | 'timeValue'
   | 'fastest'
   | 'targetBuilt'
-  | 'selfSupplied';
+  | 'selfSupplied'
+  | 'slotLimit';
 
 export interface NodeEvaluation {
   typeID: number;
@@ -122,6 +128,18 @@ export interface OptimizeResult {
   warnings: Warning[];
   /** 用这份结果展开出的计划（优化目标下的最优计划） */
   plan: ResolvedPlan;
+  /** 槽位约束的结果（只在给了 capacity 且目标为 maxIskPerHour 时有） */
+  capacity?: CapacityFit;
+}
+
+export interface CapacityFit {
+  /** 因槽位不够由造改成买的物品 */
+  dropped: number[];
+  /** 最终各池的任务秒数 / 限额 */
+  usage: SlotCounts;
+  limit: Partial<Record<SlotPool, number>>;
+  /** 还超出的池（可改的节点都改完了仍超出，通常是固定的或目标本身） */
+  stillOver: SlotPool[];
 }
 
 // ---------------------------------------------------------------------------
@@ -580,6 +598,14 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     }
   }
 
+  let capacityFit: CapacityFit | undefined;
+  if (input.objective === 'maxIskPerHour' && input.capacity) {
+    const fit = fitCapacity(input, output, plan, input.capacity);
+    output = fit.output;
+    plan = fit.plan;
+    capacityFit = fit.fit;
+  }
+
   const warnings: Warning[] = [...plan.warnings];
   if (!output.converged) warnings.push({ kind: 'iterations', limit: input.maxIterations ?? MAX_ITERATIONS });
 
@@ -597,6 +623,7 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     converged: output.converged,
     warnings,
     plan,
+    capacity: capacityFit,
   };
 }
 
@@ -616,4 +643,55 @@ function estimateCost(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): 
     }
   }
   return cost;
+}
+
+/**
+ * 槽位约束：maxIskPerHour 的最优方案如果某个槽位池的任务秒数超过限额，
+ * 就把「自造节省 ÷ 任务小时」最低的（固定的、目标本身、买价未知的不动）一个个改成买，直到不超出。
+ */
+function fitCapacity(
+  input: OptimizeInput,
+  output: SolveOutput,
+  plan: ResolvedPlan,
+  limit: Partial<Record<SlotPool, number>>,
+): { output: SolveOutput; plan: ResolvedPlan; fit: CapacityFit } {
+  const targets = new Set(input.targets.map((target) => target.typeID));
+  const methods = new Map(output.methods);
+  const evaluations = new Map(output.evaluations);
+  const dropped: number[] = [];
+  let current = plan;
+  const over = (p: ResolvedPlan) => {
+    const usage = poolSeconds(p.jobs);
+    return { usage, pools: SLOT_POOLS.filter((pool) => limit[pool] !== undefined && usage[pool] > limit[pool]!) };
+  };
+  for (let guard = 0; guard < 200; guard++) {
+    const state = over(current);
+    if (state.pools.length === 0) break;
+    let pick: { typeID: number; density: number; saved: number } | undefined;
+    for (const node of current.nodes.values()) {
+      const evaluation = evaluations.get(node.typeID);
+      if (node.method !== 'build' || !node.recipe || !evaluation || targets.has(node.typeID)) continue;
+      const pinned = input.overrides[node.typeID];
+      if (pinned === 'build' || pinned === 'buy') continue;
+      if (!state.pools.includes(poolOf(node.recipe.kind))) continue;
+      if (evaluation.buyCost === undefined) continue;
+      const saved = evaluation.delta === undefined ? 0 : -evaluation.delta;
+      const density = evaluation.iskPerHourSaved ?? saved;
+      if (!pick || density < pick.density || (density === pick.density && saved < pick.saved)) {
+        pick = { typeID: node.typeID, density, saved };
+      }
+    }
+    if (!pick) break;
+    methods.set(pick.typeID, 'buy');
+    dropped.push(pick.typeID);
+    const evaluation = evaluations.get(pick.typeID)!;
+    evaluations.set(pick.typeID, { ...evaluation, chosen: 'buy', reasons: [...evaluation.reasons, 'slotLimit'] });
+    current = resolveOptimal(input, methods, output.candidates);
+  }
+  const final = over(current);
+  return {
+    output: { ...output, methods, evaluations },
+    plan: current,
+    fit: { dropped, usage: final.usage, limit, stillOver: final.pools },
+  };
 }

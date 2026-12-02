@@ -1851,7 +1851,10 @@
       "critical": "Critical path",
       "criticalNote": "Total job time {total} (with enough slots)",
       "jobs": "Jobs",
-      "surplus": "Surplus not sold: {name} × {n}"
+      "surplus": "Surplus not sold: {name} × {n}",
+      "makespan": "Done with slot limits",
+      "makespanNote": "After assigning to characters; {rounds} round(s) on the busiest slot",
+      "perMakespanHour": "ISK / slot-limited hour"
     },
     "jobs": {
       "activity": "Activity",
@@ -1860,7 +1863,11 @@
       "time": "Time",
       "fee": "Job fee",
       "empty": "No jobs: everything is bought.",
-      "note": "Job fees are not rounded (only the display is). Materials are rounded once per job with the same rules as the Industry tool; time is rounded to the second."
+      "note": "Job fees are not rounded (only the display is). Materials are rounded once per job with the same rules as the Industry tool; time is rounded to the second.",
+      "total": "{jobs} jobs · {rounds} round(s) · done in {finish}",
+      "member": "Character",
+      "unassigned": "Unassigned",
+      "window": "Start → end"
     },
     "activity": {
       "manufacturing": "Manufacturing",
@@ -1873,7 +1880,8 @@
       "shopping": "Shopping list",
       "facilities": "Facilities",
       "profiles": "Profiles",
-      "library": "Blueprints & stock"
+      "library": "Blueprints & stock",
+      "batches": "Batches & surplus"
     },
     "shopping": {
       "copy": "Copy list",
@@ -2036,8 +2044,11 @@
         "timeValue": "Decided by the value of job time",
         "fastest": "Shortest-time rule: buy when possible",
         "targetBuilt": "Targets are always recommended to be built (pin buy yourself to override)",
-        "selfSupplied": "Self-supplied"
-      }
+        "selfSupplied": "Self-supplied",
+        "slotLimit": "Bought because the slot-hours in the planning window run out (lowest saving per job hour)"
+      },
+      "capacityDropped": "Slot limit: these items are bought instead of built to stay within the planning window: {names}",
+      "capacityOver": "Still over the slot-hour limit: the remaining builds are pinned or are the targets."
     },
     "inv": {
       "t2": "T2 blueprint copy",
@@ -2122,6 +2133,78 @@
       "stockReplace": "Replace stock",
       "stockClear": "Clear pasted stock",
       "stockImported": "Added {n} items to stock."
+    },
+    "crew": {
+      "title": "Characters & slots",
+      "note": "Each character has their own skills, so the same job takes a different time on each. Jobs are assigned automatically within slot limits, or you can pick a character per job.",
+      "members": "Characters in this plan",
+      "placeholder": "Default: {name}",
+      "importSkills": "Import skills of logged-in characters ({n})",
+      "maxJobHours": "Max hours per job (0 = no limit)",
+      "windowHours": "Planning window (0 = no limit)",
+      "countRunning": "Count output of running jobs as stock",
+      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher. The window only matters for “max ISK per hour”: it limits the slot-hours the plan may use.",
+      "colMember": "Character",
+      "colTasks": "Jobs",
+      "colRounds": "Rounds",
+      "colFinish": "Done in",
+      "occupied": "Slots taken by running ESI jobs",
+      "slotNote": "Cells: assigned jobs / total slots (▣ = taken by running jobs). Slots = 1 + skill levels (manufacturing: Mass Production + Advanced Mass Production; science: Laboratory Operation + Advanced Laboratory Operation; reactions: Mass Reactions + Advanced Mass Reactions). Estimate: the usual in-game rule, not verified in game here. The first character sets the base time and tax skills of the plan.",
+      "slotMissing": "{n} slot skill(s) were not found in the SDE and count as level 0.",
+      "login": "Log in to read your characters’ skills and running jobs from ESI (read-only). Manual and preset characters work without logging in.",
+      "noEsiMember": "No ESI character is selected: running jobs are only read for ESI-based profiles. Manual and preset characters have all slots free.",
+      "refreshJobs": "Refresh running jobs",
+      "needScope": "Reading running jobs needs the industry jobs permission for: {names}.",
+      "running": "Running jobs ({n})",
+      "remaining": "Remaining",
+      "ready": "Ready (deliver)",
+      "auto": "Auto",
+      "clearManual": "Clear {n} manual assignments",
+      "extraSkillsNote": "Other skills: set levels for skills that blueprints require. Unset skills count as V for manual profiles and 0 for ESI profiles.",
+      "addSkill": "Add a required skill",
+      "addSkillPlaceholder": "Search a skill…",
+      "pool": {
+        "manufacturing": "Manufacturing",
+        "science": "Science",
+        "reaction": "Reactions"
+      },
+      "source": {
+        "preset": "preset",
+        "manual": "manual",
+        "esi": "ESI"
+      },
+      "activity": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reaction",
+        "copying": "Copying",
+        "invention": "Invention",
+        "research": "Research"
+      },
+      "warn": {
+        "overSlots": "Over slot capacity: {pool} needs {jobs} jobs but the selected characters have {slots} free slots — about {rounds} round(s) (slots are an estimate).",
+        "noEligible": "No selected character can run the job for {name}: missing {skills}.",
+        "manualIneligible": "{member} lacks the skills for {name} ({skills}); it was assigned automatically instead.",
+        "duplicate": "{name} ({activity}): {running} runs are already running, the plan needs {planned} — don’t start it twice (or count running output as stock)."
+      }
+    },
+    "batch": {
+      "surplusTitle": "Surplus products",
+      "surplusNote": "Jobs make whole batches, so some intermediates are left over (targets excluded). Needs for the same item are merged first and rounded once.",
+      "noSurplus": "Nothing left over.",
+      "surplusValue": "Value at material prices:",
+      "title": "Batches",
+      "note": "Make the same targets several times. With carry-over, surplus from one round is used as stock in the next, so later rounds need fewer jobs and materials.",
+      "rounds": "Rounds",
+      "carry": "Carry surplus into the next round",
+      "colRound": "Round",
+      "colJobs": "Jobs",
+      "colTime": "Job time",
+      "colCarried": "Carried in",
+      "colLeftover": "Left over",
+      "savedLine": "Carry-over saves {jobs} job(s) compared with no carry-over.",
+      "savedMaterials": "Materials saved:",
+      "savedFees": "job fees saved:",
+      "single": "Set rounds to 2 or more to compare."
     }
   }
 }

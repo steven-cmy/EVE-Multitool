@@ -69,6 +69,12 @@ export type NodeMethod = 'buy' | 'build' | 'auto';
 
 export type JobKind = 'manufacturing' | 'reaction' | 'invention' | 'copying';
 
+/** 开这个任务需要的技能（SDE 蓝图活动的 skills） */
+export interface SkillReq {
+  typeID: number;
+  level: number;
+}
+
 /** 一张 T2 蓝图由哪张 T1 蓝图发明（SDE 发明活动） */
 export interface InventionSource {
   t1BlueprintTypeID: number;
@@ -86,6 +92,9 @@ export interface InventionSource {
   t1Materials: BaseMaterial[];
   /** 加密技能 + 两个科学技能的 typeID */
   skills: { encryption?: number; sciences: number[] };
+  /** 开发明 / 拷贝任务需要的技能（SDE 发明 / 拷贝活动） */
+  requiredSkills?: SkillReq[];
+  copyRequiredSkills?: SkillReq[];
 }
 
 /** 生产某个物品的一种办法（制造或反应） */
@@ -106,6 +115,8 @@ export interface Recipe {
   reactionKind?: ReactionKind;
   /** T2：能发明它的 T1 蓝图（取 typeID 最小的一张） */
   invention?: InventionSource;
+  /** 开这个制造 / 反应任务需要的技能（SDE） */
+  requiredSkills?: SkillReq[];
 }
 
 /** 产物 typeID → 配方 */

@@ -1851,7 +1851,10 @@
       "critical": "Kritischer Pfad",
       "criticalNote": "Gesamte Auftragszeit {total} (bei genug Slots gilt der kritische Pfad)",
       "jobs": "Aufträge",
-      "surplus": "Überschuss nicht verkauft: {name} × {n}"
+      "surplus": "Überschuss nicht verkauft: {name} × {n}",
+      "makespan": "Fertig mit Slot-Grenzen",
+      "makespanNote": "Nach Zuweisung an Charaktere; {rounds} Runde(n) auf dem ausgelastetsten Slot",
+      "perMakespanHour": "ISK / Stunde mit Slot-Grenzen"
     },
     "jobs": {
       "activity": "Aktivität",
@@ -1860,7 +1863,11 @@
       "time": "Zeit",
       "fee": "Auftragskosten",
       "empty": "Keine Aufträge: alles wird gekauft.",
-      "note": "Auftragskosten werden nicht gerundet (nur die Anzeige). Materialien werden pro Auftrag einmal nach den Regeln des Industrie-Werkzeugs gerundet, die Zeit auf Sekunden."
+      "note": "Auftragskosten werden nicht gerundet (nur die Anzeige). Materialien werden pro Auftrag einmal nach den Regeln des Industrie-Werkzeugs gerundet, die Zeit auf Sekunden.",
+      "total": "{jobs} Aufträge · {rounds} Runde(n) · fertig in {finish}",
+      "member": "Charakter",
+      "unassigned": "Nicht zugewiesen",
+      "window": "Start → Ende"
     },
     "activity": {
       "manufacturing": "Fertigung",
@@ -1873,7 +1880,8 @@
       "shopping": "Einkaufsliste",
       "facilities": "Anlagen",
       "profiles": "Profile",
-      "library": "Blaupausen & Lager"
+      "library": "Blaupausen & Lager",
+      "batches": "Chargen & Überschuss"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -2036,8 +2044,11 @@
         "timeValue": "Durch den Wert der Auftragszeit entschieden",
         "fastest": "Kürzeste-Zeit-Regel: kaufen, wenn möglich",
         "targetBuilt": "Ziele werden immer zum Bauen empfohlen (Kaufen selbst fixieren)",
-        "selfSupplied": "Eigenbeschaffung"
-      }
+        "selfSupplied": "Eigenbeschaffung",
+        "slotLimit": "Gekauft, weil die Slot-Stunden im Planungsfenster aufgebraucht sind (geringste Ersparnis pro Auftragsstunde)"
+      },
+      "capacityDropped": "Slot-Grenze: Diese Artikel werden gekauft statt gebaut, um im Planungsfenster zu bleiben: {names}",
+      "capacityOver": "Slot-Stunden weiter überschritten: Die übrigen Eigenbauten sind fixiert oder die Ziele selbst."
     },
     "inv": {
       "t2": "T2-Blaupausenkopie",
@@ -2122,6 +2133,78 @@
       "stockReplace": "Lager ersetzen",
       "stockClear": "Eingefügtes Lager löschen",
       "stockImported": "{n} Positionen hinzugefügt."
+    },
+    "crew": {
+      "title": "Charaktere & Slots",
+      "note": "Jeder Charakter hat eigene Skills, deshalb dauert derselbe Auftrag unterschiedlich lange. Aufträge werden innerhalb der Slot-Grenzen automatisch verteilt; pro Auftrag lässt sich ein Charakter festlegen.",
+      "members": "Charaktere in diesem Plan",
+      "placeholder": "Standard: {name}",
+      "importSkills": "Skills der angemeldeten Charaktere importieren ({n})",
+      "maxJobHours": "Max. Stunden pro Auftrag (0 = unbegrenzt)",
+      "windowHours": "Planungsfenster (0 = unbegrenzt)",
+      "countRunning": "Ausgabe laufender Aufträge als Lager zählen",
+      "settingsNote": "Aufträge werden nach Blaupausen-Durchläufen und deinem Stundenlimit geteilt; jeder Auftrag rundet seine Materialien selbst, die Summe kann daher etwas höher ausfallen. Das Fenster wirkt nur bei „Max. ISK pro Stunde“: Es begrenzt die nutzbaren Slot-Stunden.",
+      "colMember": "Charakter",
+      "colTasks": "Aufträge",
+      "colRounds": "Runden",
+      "colFinish": "Fertig in",
+      "occupied": "Von laufenden ESI-Aufträgen belegte Slots",
+      "slotNote": "Zellen: zugewiesene Aufträge / Slots gesamt (▣ = durch laufende Aufträge belegt). Slots = 1 + Skillstufen (Fertigung: Mass Production + Advanced Mass Production; Forschung: Laboratory Operation + Advanced Laboratory Operation; Reaktionen: Mass Reactions + Advanced Mass Reactions). Schätzung: übliche Spielregel, hier nicht im Spiel geprüft. Der erste Charakter bestimmt Basiszeit und Steuer-Skills des Plans.",
+      "slotMissing": "{n} Slot-Skill(s) wurden in der SDE nicht gefunden und zählen als Stufe 0.",
+      "login": "Melde dich an, um Skills und laufende Aufträge deiner Charaktere per ESI zu lesen (nur lesend). Manuelle und voreingestellte Charaktere funktionieren ohne Anmeldung.",
+      "noEsiMember": "Kein ESI-Charakter gewählt: Laufende Aufträge werden nur für ESI-Profile gelesen. Manuelle und voreingestellte Charaktere haben alle Slots frei.",
+      "refreshJobs": "Laufende Aufträge aktualisieren",
+      "needScope": "Zum Lesen laufender Aufträge wird die Berechtigung „Industrieaufträge“ benötigt für: {names}.",
+      "running": "Laufende Aufträge ({n})",
+      "remaining": "Verbleibend",
+      "ready": "Fertig (abholen)",
+      "auto": "Automatisch",
+      "clearManual": "{n} manuelle Zuweisungen löschen",
+      "extraSkillsNote": "Weitere Skills: Stufen für von Blaupausen geforderte Skills festlegen. Nicht gesetzte Skills zählen bei manuellen Profilen als V und bei ESI-Profilen als 0.",
+      "addSkill": "Geforderten Skill hinzufügen",
+      "addSkillPlaceholder": "Skill suchen…",
+      "pool": {
+        "manufacturing": "Fertigung",
+        "science": "Forschung",
+        "reaction": "Reaktionen"
+      },
+      "source": {
+        "preset": "Voreinstellung",
+        "manual": "manuell",
+        "esi": "ESI"
+      },
+      "activity": {
+        "manufacturing": "Fertigung",
+        "reaction": "Reaktion",
+        "copying": "Kopieren",
+        "invention": "Erfindung",
+        "research": "Forschung"
+      },
+      "warn": {
+        "overSlots": "Slots überschritten: {pool} braucht {jobs} Aufträge, die gewählten Charaktere haben aber nur {slots} freie Slots — etwa {rounds} Runde(n) (Slots sind eine Schätzung).",
+        "noEligible": "Kein gewählter Charakter kann den Auftrag für {name} ausführen: es fehlt {skills}.",
+        "manualIneligible": "{member} hat nicht die Skills für {name} ({skills}); stattdessen automatisch zugewiesen.",
+        "duplicate": "{name} ({activity}): {running} Durchläufe laufen bereits, der Plan braucht {planned} — nicht doppelt starten (oder laufende Ausgabe als Lager zählen)."
+      }
+    },
+    "batch": {
+      "surplusTitle": "Überschüssige Produkte",
+      "surplusNote": "Aufträge produzieren ganze Chargen, daher bleiben Zwischenprodukte übrig (ohne Ziele). Der Bedarf desselben Artikels wird zuerst zusammengeführt und einmal gerundet.",
+      "noSurplus": "Nichts übrig.",
+      "surplusValue": "Wert zu Materialpreisen:",
+      "title": "Chargen",
+      "note": "Dieselben Ziele mehrfach herstellen. Mit Übertrag dient der Überschuss einer Runde in der nächsten als Lager; spätere Runden brauchen weniger Aufträge und Material.",
+      "rounds": "Runden",
+      "carry": "Überschuss in die nächste Runde übertragen",
+      "colRound": "Runde",
+      "colJobs": "Aufträge",
+      "colTime": "Auftragszeit",
+      "colCarried": "Übernommen",
+      "colLeftover": "Übrig",
+      "savedLine": "Der Übertrag spart {jobs} Auftrag/Aufträge gegenüber keinem Übertrag.",
+      "savedMaterials": "Eingespartes Material:",
+      "savedFees": "eingesparte Auftragskosten:",
+      "single": "Für den Vergleich die Runden auf mindestens 2 setzen."
     }
   }
 }

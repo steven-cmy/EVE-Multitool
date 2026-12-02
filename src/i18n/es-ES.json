@@ -1851,7 +1851,10 @@
       "critical": "Ruta crítica",
       "criticalNote": "Tiempo total de trabajos {total} (con huecos suficientes: ruta crítica)",
       "jobs": "Trabajos",
-      "surplus": "Sobrante sin vender: {name} × {n}"
+      "surplus": "Sobrante sin vender: {name} × {n}",
+      "makespan": "Termina con límite de ranuras",
+      "makespanNote": "Tras asignar a personajes; {rounds} ronda(s) en la ranura más ocupada",
+      "perMakespanHour": "ISK / hora con límite de ranuras"
     },
     "jobs": {
       "activity": "Actividad",
@@ -1860,7 +1863,11 @@
       "time": "Tiempo",
       "fee": "Tasa",
       "empty": "Sin trabajos: todo se compra.",
-      "note": "Las tasas no se redondean (solo la visualización). Los materiales se redondean una vez por trabajo con las reglas de la herramienta de industria; el tiempo, al segundo."
+      "note": "Las tasas no se redondean (solo la visualización). Los materiales se redondean una vez por trabajo con las reglas de la herramienta de industria; el tiempo, al segundo.",
+      "total": "{jobs} trabajos · {rounds} ronda(s) · termina en {finish}",
+      "member": "Personaje",
+      "unassigned": "Sin asignar",
+      "window": "Inicio → fin"
     },
     "activity": {
       "manufacturing": "Fabricación",
@@ -1873,7 +1880,8 @@
       "shopping": "Lista de compras",
       "facilities": "Instalaciones",
       "profiles": "Perfiles",
-      "library": "Planos y existencias"
+      "library": "Planos y existencias",
+      "batches": "Lotes y sobrante"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -2036,8 +2044,11 @@
         "timeValue": "Decidido por el valor del tiempo de trabajo",
         "fastest": "Regla de menor tiempo: comprar si es posible",
         "targetBuilt": "Los objetivos siempre se recomienda fabricarlos (fija comprar tú mismo)",
-        "selfSupplied": "Autoabastecido"
-      }
+        "selfSupplied": "Autoabastecido",
+        "slotLimit": "Se compra porque se agotan las horas de ranura de la ventana (menor ahorro por hora de trabajo)"
+      },
+      "capacityDropped": "Límite de ranuras: estos objetos se compran en vez de fabricarse para no salir de la ventana de planificación: {names}",
+      "capacityOver": "Se sigue superando el límite de horas de ranura: las fabricaciones restantes están fijadas o son los objetivos."
     },
     "inv": {
       "t2": "Copia de plano T2",
@@ -2122,6 +2133,78 @@
       "stockReplace": "Reemplazar stock",
       "stockClear": "Borrar existencias pegadas",
       "stockImported": "{n} objetos añadidos al stock."
+    },
+    "crew": {
+      "title": "Personajes y ranuras",
+      "note": "Cada personaje tiene sus propias habilidades, así que el mismo trabajo tarda distinto en cada uno. Los trabajos se asignan automáticamente dentro del límite de ranuras, o puedes elegir un personaje por trabajo.",
+      "members": "Personajes de este plan",
+      "placeholder": "Predeterminado: {name}",
+      "importSkills": "Importar habilidades de los personajes conectados ({n})",
+      "maxJobHours": "Horas máximas por trabajo (0 = sin límite)",
+      "windowHours": "Ventana de planificación (0 = sin límite)",
+      "countRunning": "Contar la producción de los trabajos en curso como existencias",
+      "settingsNote": "Los trabajos se dividen por ejecuciones del plano y tu límite de horas; cada trabajo redondea sus propios materiales, por lo que el total puede subir un poco. La ventana solo importa en «máx. ISK por hora»: limita las horas de ranura que puede usar el plan.",
+      "colMember": "Personaje",
+      "colTasks": "Trabajos",
+      "colRounds": "Rondas",
+      "colFinish": "Termina en",
+      "occupied": "Ranuras ocupadas por trabajos ESI en curso",
+      "slotNote": "Celdas: trabajos asignados / ranuras totales (▣ = ocupadas por trabajos en curso). Ranuras = 1 + niveles de habilidad (fabricación: Mass Production + Advanced Mass Production; ciencia: Laboratory Operation + Advanced Laboratory Operation; reacciones: Mass Reactions + Advanced Mass Reactions). Estimación: la regla habitual del juego, no verificada aquí en el juego. El primer personaje fija el tiempo base y las habilidades de impuestos del plan.",
+      "slotMissing": "{n} habilidad(es) de ranura no se encontraron en el SDE y cuentan como nivel 0.",
+      "login": "Inicia sesión para leer por ESI las habilidades y los trabajos en curso de tus personajes (solo lectura). Los personajes manuales y predefinidos funcionan sin iniciar sesión.",
+      "noEsiMember": "No hay personaje ESI seleccionado: los trabajos en curso solo se leen para perfiles ESI. Los personajes manuales y predefinidos tienen todas las ranuras libres.",
+      "refreshJobs": "Actualizar trabajos en curso",
+      "needScope": "Leer los trabajos en curso requiere el permiso de trabajos industriales para: {names}.",
+      "running": "Trabajos en curso ({n})",
+      "remaining": "Restante",
+      "ready": "Listo (entregar)",
+      "auto": "Auto",
+      "clearManual": "Borrar {n} asignaciones manuales",
+      "extraSkillsNote": "Otras habilidades: fija el nivel de las habilidades que exigen los planos. Las no fijadas cuentan como V en perfiles manuales y 0 en perfiles ESI.",
+      "addSkill": "Añadir una habilidad requerida",
+      "addSkillPlaceholder": "Buscar una habilidad…",
+      "pool": {
+        "manufacturing": "Fabricación",
+        "science": "Ciencia",
+        "reaction": "Reacciones"
+      },
+      "source": {
+        "preset": "predefinido",
+        "manual": "manual",
+        "esi": "ESI"
+      },
+      "activity": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacción",
+        "copying": "Copia",
+        "invention": "Invención",
+        "research": "Investigación"
+      },
+      "warn": {
+        "overSlots": "Ranuras superadas: {pool} necesita {jobs} trabajos pero los personajes elegidos tienen {slots} ranuras libres — unas {rounds} ronda(s) (las ranuras son una estimación).",
+        "noEligible": "Ningún personaje elegido puede hacer el trabajo de {name}: falta {skills}.",
+        "manualIneligible": "{member} no tiene las habilidades para {name} ({skills}); se asignó automáticamente a otro.",
+        "duplicate": "{name} ({activity}): ya hay {running} ejecuciones en curso y el plan necesita {planned} — no lo inicies dos veces (o cuenta la producción en curso como existencias)."
+      }
+    },
+    "batch": {
+      "surplusTitle": "Productos sobrantes",
+      "surplusNote": "Los trabajos producen lotes enteros, así que sobran algunos intermedios (sin contar los objetivos). Las necesidades del mismo objeto se fusionan primero y se redondean una vez.",
+      "noSurplus": "No sobra nada.",
+      "surplusValue": "Valor a precios de materiales:",
+      "title": "Lotes",
+      "note": "Fabrica los mismos objetivos varias veces. Con arrastre, el sobrante de una ronda se usa como existencias en la siguiente, y las rondas posteriores necesitan menos trabajos y materiales.",
+      "rounds": "Rondas",
+      "carry": "Arrastrar el sobrante a la siguiente ronda",
+      "colRound": "Ronda",
+      "colJobs": "Trabajos",
+      "colTime": "Tiempo de trabajos",
+      "colCarried": "Arrastrado",
+      "colLeftover": "Sobrante",
+      "savedLine": "El arrastre ahorra {jobs} trabajo(s) frente a no arrastrar.",
+      "savedMaterials": "Materiales ahorrados:",
+      "savedFees": "tasas ahorradas:",
+      "single": "Pon las rondas en 2 o más para comparar."
     }
   }
 }
