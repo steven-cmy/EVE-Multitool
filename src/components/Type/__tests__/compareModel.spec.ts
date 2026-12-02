@@ -119,12 +119,12 @@ describe('rowTones 着色', () => {
     expect(tones[2]?.good).toBe(1);
   });
 
-  it('好的偏蓝、差的偏橙，越极端越浓', () => {
+  it('好的偏绿、差的偏红，越极端越浓', () => {
     const best = toneColor({ good: 1, assumed: false });
     const worst = toneColor({ good: 0, assumed: false });
     const mid = toneColor({ good: 0.5, assumed: false });
-    expect(best).toContain('40, 132, 224');
-    expect(worst).toContain('232, 122, 24');
+    expect(best).toContain('56, 142, 84');
+    expect(worst).toContain('190, 72, 64');
     const alpha = (c: string) => Number(c.slice(c.lastIndexOf(',') + 1, -1));
     expect(alpha(best)).toBeGreaterThan(alpha(mid));
   });

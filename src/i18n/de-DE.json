@@ -475,7 +475,7 @@
       "worst": "Schlechteste",
       "legendMiddle": "Zwischen bestem und schlechtestem Wert",
       "assumedHigh": "Keine Richtung im SDE, höher gilt als besser",
-      "legend": "Blau ist besser, Orange schlechter – nach der Richtung des jeweiligen Attributs im SDE (bei „niedriger ist besser“ umgekehrt; ohne Angabe zählt höher als besser). Gleiche Werte und nichtnumerische Attribute werden nicht eingefärbt."
+      "legend": "Grün ist besser, Rot schlechter – nach der Richtung des jeweiligen Attributs im SDE (bei „niedriger ist besser“ umgekehrt; ohne Angabe zählt höher als besser). ▲/▼ markieren zusätzlich den besten und schlechtesten Wert. Gleiche Werte und nichtnumerische Attribute werden nicht eingefärbt."
     },
     "resist": {
       "shield": "Schildresistenzen",

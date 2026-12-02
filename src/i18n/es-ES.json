@@ -475,7 +475,7 @@
       "worst": "Peor",
       "legendMiddle": "Entre el mejor y el peor",
       "assumedHigh": "El SDE no indica dirección; se cuenta mayor como mejor",
-      "legend": "Azul es mejor y naranja peor, según la dirección de cada atributo en el SDE (se invierte si menor es mejor; sin dirección, mayor cuenta como mejor). Los valores iguales y los atributos no numéricos no se colorean."
+      "legend": "Verde es mejor y rojo peor, según la dirección de cada atributo en el SDE (se invierte si menor es mejor; sin dirección, mayor cuenta como mejor). Las marcas ▲/▼ señalan también el mejor y el peor. Los valores iguales y los atributos no numéricos no se colorean."
     },
     "resist": {
       "shield": "Resistencias del escudo",

@@ -411,11 +411,11 @@ const metaText = (column: CompareColumn): string => {
 }
 
 .legend-chip.is-good {
-  background: rgba(40, 132, 224, 0.5);
+  background: rgba(56, 142, 84, 0.5);
 }
 
 .legend-chip.is-bad {
-  background: rgba(232, 122, 24, 0.5);
+  background: rgba(190, 72, 64, 0.5);
 }
 
 .is-horizontal .compare-head {

@@ -475,7 +475,7 @@
       "worst": "Worst",
       "legendMiddle": "Between best and worst",
       "assumedHigh": "No direction in SDE, higher counted as better",
-      "legend": "Blue is better, orange is worse, by each attribute's direction in the SDE (lower is better when marked so; with no direction given, higher counts as better). Identical values and non-numeric attributes are not colored."
+      "legend": "Green is better, red is worse, by each attribute's direction in the SDE (lower is better when marked so; with no direction given, higher counts as better). The ▲/▼ marks show the best and worst too. Identical values and non-numeric attributes are not colored."
     },
     "resist": {
       "shield": "Shield resistances",
