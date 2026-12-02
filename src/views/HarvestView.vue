@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import GasHarvest from '@/components/Harvest/GasHarvest.vue';
 import HarvestCalculator, { type HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
-import { readPriceBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
+import { usePriceBasis } from '@/composables/usePriceBasis';
 import { TRADE_HUBS } from '@/api/market/hubs';
 import { getSolarSystem, listRegions, pickLocale, type SdeRegion, type SdeSolarSystem } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -15,7 +15,7 @@ const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const basis = ref<PriceBasis>(readPriceBasis());
+const basis = usePriceBasis('harvest-price-basis', 'buyFivePercent');
 const rate = ref<HarvestRate>();
 
 const regions = ref<SdeRegion[]>([]);

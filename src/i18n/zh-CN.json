@@ -453,8 +453,7 @@
     "advancedIndustrySkill": "高级工业理论",
     "alpha": "Alpha 克隆",
     "materialPrice": "材料价格",
-    "sellBest": "卖单最优",
-    "buyBest": "买单最优",
+    "productPrice": "产品价格",
     "noBlueprint": "该物品没有制造蓝图。",
     "jobCost": "任务费",
     "tree": {

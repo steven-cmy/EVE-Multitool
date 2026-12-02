@@ -16,7 +16,8 @@ export type PriceBasis = (typeof PRICE_BASES)[number];
 export const isPriceBasis = (value: unknown): value is PriceBasis =>
   typeof value === 'string' && (PRICE_BASES as readonly string[]).includes(value);
 
-export const basisSide = (basis: PriceBasis): PriceSide => (basis.startsWith('buy') ? 'buy' : 'sell');
+export const basisSide = (basis: PriceBasis): PriceSide =>
+  basis.startsWith('buy') ? 'buy' : 'sell';
 
 export const basisMethod = (basis: PriceBasis): PriceMethod =>
   basis.endsWith('Best') ? 'best' : 'fivePercent';

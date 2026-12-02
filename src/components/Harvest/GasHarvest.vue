@@ -38,7 +38,7 @@ import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
 import { computed, h, onMounted, reactive, ref, watch, type PropType } from 'vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
-import { priceForBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
+import { basisPrice, type PriceBasis } from '@/tools/market/priceBasis';
 import type { HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 
 const props = defineProps({
@@ -101,7 +101,7 @@ const marketGroupRecords = ref<Map<number, SdeMarketGroup>>(new Map());
 
 const gases = computed<Gas[]>(() =>
   gasSources.value.map((source) => {
-    const unitPrice = priceForBasis(marketStats.value.get(source.typeId), props.priceBasis);
+    const unitPrice = basisPrice(marketStats.value.get(source.typeId), props.priceBasis);
     return {
       typeId: source.typeId,
       marketGroup: source.marketGroup,

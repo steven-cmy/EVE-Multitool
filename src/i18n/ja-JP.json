@@ -453,8 +453,7 @@
     "advancedIndustrySkill": "上級産業",
     "alpha": "アルファクローン",
     "materialPrice": "素材価格",
-    "sellBest": "最安売値",
-    "buyBest": "最高買値",
+    "productPrice": "製品価格",
     "noBlueprint": "このアイテムには製造設計図がありません。",
     "jobCost": "ジョブ費用",
     "tree": {

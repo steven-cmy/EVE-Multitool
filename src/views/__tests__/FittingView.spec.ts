@@ -315,7 +315,7 @@ describe('估价', () => {
     }
   });
 
-  it('切换取价方式只重算价格，不再请求，并记住选择', async () => {
+  it('切换价格口径只重算价格，不再请求，并记住选择', async () => {
     vi.useFakeTimers();
     try {
       market.stats.mockImplementation(
@@ -327,12 +327,18 @@ describe('估价', () => {
       await vi.advanceTimersByTimeAsync(500);
       await flushPromises();
       const requests = market.stats.mock.calls.length;
-      useMarketStore().priceMethod = 'fivePercent';
+      await wrapper.find('.fw-price').trigger('mouseenter');
+      await vi.advanceTimersByTimeAsync(500);
+      const buttons = Array.from(
+        document.body.querySelectorAll<HTMLElement>('.price-basis-picker .n-radio-button'),
+      );
+      expect(buttons.length).toBe(4);
+      buttons[3]?.click();
       await flushPromises();
       expect(wrapper.find('.fw-price').text()).toContain('2.0K');
       await vi.advanceTimersByTimeAsync(500);
       expect(market.stats).toHaveBeenCalledTimes(requests);
-      expect(localStorage.getItem('market-price-method')).toBe('fivePercent');
+      expect(localStorage.getItem('fitting-price-basis')).toBe('sellFivePercent');
     } finally {
       vi.useRealTimers();
     }

@@ -1,39 +1,16 @@
 <template>
   <div class="market-options">
     <MarketLocationPicker />
-    <n-radio-group :value="basis" size="small" @update:value="onBasis">
-      <n-radio-button v-for="option in options" :key="option.value" :value="option.value">
-        {{ option.label }}
-      </n-radio-button>
-    </n-radio-group>
+    <PriceBasisPicker v-model="basis" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
-import {
-  PRICE_BASES,
-  writePriceBasis,
-  type PriceBasis,
-} from '@/components/Harvest/priceBasis';
+import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
+import type { PriceBasis } from '@/tools/market/priceBasis';
 
 const basis = defineModel<PriceBasis>({ required: true });
-
-const i18n = useI18n();
-
-const options = computed(() =>
-  PRICE_BASES.map((value) => ({
-    value,
-    label: i18n.t(`market.basis.${value}`),
-  })),
-);
-
-const onBasis = (next: PriceBasis) => {
-  basis.value = next;
-  writePriceBasis(next);
-};
 </script>
 
 <style scoped>
