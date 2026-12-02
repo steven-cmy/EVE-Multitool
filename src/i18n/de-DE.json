@@ -472,6 +472,59 @@
       "shield": "Schildresistenzen",
       "armor": "Panzerungsresistenzen",
       "hull": "Strukturresistenzen"
+    },
+    "tabs": {
+      "overview": "Übersicht",
+      "usedBy": "Verwendet von",
+      "usedWith": "Verwendet mit",
+      "industry": "Industrie",
+      "process": "Prozess"
+    },
+    "usage": {
+      "empty": "Für diesen Gegenstand wurde nichts gefunden.",
+      "showMore": "{count} weitere anzeigen",
+      "by": {
+        "skill": "Gegenstände, die diese Fertigkeit benötigen",
+        "weapon": "Waffen, die dies abfeuern können",
+        "manufacturing": "Als Material in der Fertigung verwendet",
+        "reaction": "Als Material in Reaktionen verwendet",
+        "invention": "Als Eingabe bei der Erfindung verwendet",
+        "ship": "Schiffe, die dies ausrüsten können"
+      },
+      "with": {
+        "charge": "Kompatible Munition und Ladungen",
+        "fitting": "Auf dieses Schiff beschränkte Gegenstände"
+      }
+    },
+    "industry": {
+      "none": "Dieser Gegenstand kann weder gefertigt noch durch eine Reaktion hergestellt werden.",
+      "blueprint": "Blaupause",
+      "runs": "Durchläufe",
+      "import": "In Industrie-Werkzeug importieren",
+      "noReactionTool": "Das Industrie-Werkzeug unterstützt Reaktionen noch nicht, daher gibt es nichts zu importieren."
+    },
+    "process": {
+      "time": "Zeit",
+      "inputs": "Eingaben",
+      "outputs": "Ausgaben",
+      "skills": "Benötigte Fertigkeiten",
+      "item": "Gegenstand",
+      "baseQuantity": "Pro Durchlauf",
+      "totalQuantity": "Gesamt",
+      "none": "Diese Blaupause hat keine Aktivitäten.",
+      "noTool": "Für diese Aktivität gibt es noch keinen Rechner",
+      "activity": {
+        "manufacturing": "Fertigung",
+        "reaction": "Reaktion",
+        "invention": "Erfindung",
+        "copying": "Kopieren",
+        "research_material": "Materialeffizienz-Forschung",
+        "research_time": "Zeiteffizienz-Forschung"
+      },
+      "import": {
+        "manufacturing": "In Industrie importieren (Fertigung)",
+        "invention": "In Industrie importieren (Erfindung)"
+      }
     }
   },
   "appraisal": {

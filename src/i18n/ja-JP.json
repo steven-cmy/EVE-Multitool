@@ -472,6 +472,59 @@
       "shield": "シールド耐性",
       "armor": "アーマー耐性",
       "hull": "構造耐性"
+    },
+    "tabs": {
+      "overview": "概要",
+      "usedBy": "使用される先",
+      "usedWith": "併用",
+      "industry": "産業",
+      "process": "プロセス"
+    },
+    "usage": {
+      "empty": "このアイテムに関する情報は見つかりませんでした。",
+      "showMore": "さらに {count} 件表示",
+      "by": {
+        "skill": "このスキルを必要とするアイテム",
+        "weapon": "発射できる武器",
+        "manufacturing": "製造の素材として使用",
+        "reaction": "リアクションの素材として使用",
+        "invention": "発明の入力として使用",
+        "ship": "装備できる艦船"
+      },
+      "with": {
+        "charge": "対応する弾薬・チャージ",
+        "fitting": "この艦船専用のアイテム"
+      }
+    },
+    "industry": {
+      "none": "このアイテムは製造もリアクションでの生産もできません。",
+      "blueprint": "設計図",
+      "runs": "実行回数",
+      "import": "産業ツールにインポート",
+      "noReactionTool": "産業ツールはまだリアクションに対応していないため、インポートできるものはありません。"
+    },
+    "process": {
+      "time": "時間",
+      "inputs": "入力",
+      "outputs": "出力",
+      "skills": "必要スキル",
+      "item": "アイテム",
+      "baseQuantity": "1回あたり",
+      "totalQuantity": "合計",
+      "none": "この設計図にはアクティビティがありません。",
+      "noTool": "このアクティビティ用の計算ツールはまだありません",
+      "activity": {
+        "manufacturing": "製造",
+        "reaction": "リアクション",
+        "invention": "発明",
+        "copying": "コピー",
+        "research_material": "素材効率研究",
+        "research_time": "時間効率研究"
+      },
+      "import": {
+        "manufacturing": "産業にインポート（製造）",
+        "invention": "産業にインポート（発明）"
+      }
     }
   },
   "appraisal": {

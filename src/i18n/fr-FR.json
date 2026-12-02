@@ -472,6 +472,59 @@
       "shield": "Résistances du bouclier",
       "armor": "Résistances du blindage",
       "hull": "Résistances de la structure"
+    },
+    "tabs": {
+      "overview": "Aperçu",
+      "usedBy": "Utilisé par",
+      "usedWith": "Utilisé avec",
+      "industry": "Industrie",
+      "process": "Processus"
+    },
+    "usage": {
+      "empty": "Rien trouvé pour cet objet.",
+      "showMore": "Afficher {count} de plus",
+      "by": {
+        "skill": "Objets qui nécessitent cette compétence",
+        "weapon": "Armes pouvant le tirer",
+        "manufacturing": "Utilisé comme matériau en fabrication",
+        "reaction": "Utilisé comme matériau en réaction",
+        "invention": "Utilisé comme entrée en invention",
+        "ship": "Vaisseaux pouvant l’équiper"
+      },
+      "with": {
+        "charge": "Munitions et charges compatibles",
+        "fitting": "Objets réservés à ce vaisseau"
+      }
+    },
+    "industry": {
+      "none": "Cet objet ne peut être ni fabriqué ni produit par réaction.",
+      "blueprint": "Plan",
+      "runs": "Exécutions",
+      "import": "Importer dans l’outil Industrie",
+      "noReactionTool": "L’outil Industrie ne gère pas encore les réactions : rien à importer."
+    },
+    "process": {
+      "time": "Durée",
+      "inputs": "Entrées",
+      "outputs": "Sorties",
+      "skills": "Compétences requises",
+      "item": "Objet",
+      "baseQuantity": "Par exécution",
+      "totalQuantity": "Total",
+      "none": "Ce plan n’a aucune activité.",
+      "noTool": "Pas encore de calculateur pour cette activité",
+      "activity": {
+        "manufacturing": "Fabrication",
+        "reaction": "Réaction",
+        "invention": "Invention",
+        "copying": "Copie",
+        "research_material": "Recherche d’efficacité des matériaux",
+        "research_time": "Recherche d’efficacité du temps"
+      },
+      "import": {
+        "manufacturing": "Importer dans Industrie (fabrication)",
+        "invention": "Importer dans Industrie (invention)"
+      }
     }
   },
   "appraisal": {

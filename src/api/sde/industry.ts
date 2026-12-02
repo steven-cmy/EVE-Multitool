@@ -60,6 +60,9 @@ const loadProductMap = (): Promise<Map<string, BlueprintRef[]>> => {
   return promise;
 };
 
+/** 蓝图整表（客户端已做内存去重，和产物反向索引共用同一次下载） */
+export const getBlueprintTable = (): Promise<SdeBlueprint[]> => client().getTable('blueprints');
+
 /** 产物 → 能生产它的蓝图（同一产物可能有原版和派系版），按 blueprintTypeID 升序 */
 export async function getBlueprintByProduct(
   typeID: number,

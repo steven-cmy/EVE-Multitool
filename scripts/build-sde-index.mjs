@@ -21,6 +21,8 @@ const SYSTEMS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'systems-sear
 const GATES_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'gates.json');
 const MIN_GATE_COUNT = 1000;
 const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
+const RELATIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-relations.json');
+const INDUSTRY_PRODUCTS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'industry-products.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
@@ -80,6 +82,8 @@ const groupTypes = {};
 const searchTypes = [];
 /** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
 const fittingTypes = [];
+/** 已发布物品 typeID → groupID，给关系索引用 */
+const publishedGroup = new Map();
 /** typeID → variationParentTypeID（SDE types 记录自带） */
 const variationParent = new Map();
 let typeCount = 0;
@@ -117,6 +121,7 @@ for await (const line of reader) {
   const entry = (groupTypes[key] ??= { published: [], unpublished: [] });
   if (record.published === true) {
     entry.published.push(record.typeID);
+    publishedGroup.set(record.typeID, record.groupID);
     publishedCount++;
     const names = record.name ?? {};
     const localizedNames = Object.fromEntries(
@@ -163,6 +168,26 @@ for (const key of Object.keys(groupTypes)) {
 // 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
 const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
 const typeStats = new Map();
+
+// 物品关系索引（type-relations.json）：详情页 Used by / Used with 标签用。
+// 技能需求属性：182/183/184/1285/1289/1290，对应等级 277/278/279/1286/1287/1288。
+const SKILL_ATTRS = [
+  [182, 277],
+  [183, 278],
+  [184, 279],
+  [1285, 1286],
+  [1289, 1287],
+  [1290, 1288],
+];
+// 武器可用弹药组 604/605/606/609/610，弹药尺寸 128。
+const CHARGE_GROUP_ATTRS = [604, 605, 606, 609, 610];
+const CHARGE_SIZE_ATTR = 128;
+/** skillID → [typeID, level, typeID, level, ...] */
+const skillUsers = {};
+/** [moduleTypeID, chargeSize, ...chargeGroupIDs] */
+const chargeUse = [];
+/** typeID → chargeSize（只记录有尺寸的已发布物品） */
+const chargeSizes = new Map();
 const typeDogmaUrl = `${SDE_BASE}/${TENANT}/${info.release}/typeDogma.jsonl`;
 console.log(`[sde:index] downloading ${typeDogmaUrl}`);
 const typeDogmaResponse = await fetchOk(typeDogmaUrl);
@@ -180,7 +205,32 @@ for await (const line of readline.createInterface({
   } catch {
     continue;
   }
-  if (typeof record.typeID !== 'number' || !fittingIDs.has(record.typeID)) {
+  if (typeof record.typeID !== 'number') {
+    continue;
+  }
+  if (publishedGroup.has(record.typeID)) {
+    const attrs = new Map(
+      (record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
+    );
+    const seenSkills = new Set();
+    for (const [skillAttr, levelAttr] of SKILL_ATTRS) {
+      const skillID = attrs.get(skillAttr);
+      if (typeof skillID === 'number' && skillID > 0 && !seenSkills.has(skillID)) {
+        seenSkills.add(skillID);
+        (skillUsers[skillID] ??= []).push(record.typeID, attrs.get(levelAttr) ?? 1);
+      }
+    }
+    const groups = CHARGE_GROUP_ATTRS.map((id) => attrs.get(id)).filter(
+      (value) => typeof value === 'number' && value > 0,
+    );
+    if (groups.length > 0) {
+      chargeUse.push([record.typeID, attrs.get(CHARGE_SIZE_ATTR) ?? 0, ...groups]);
+    }
+    if (typeof attrs.get(CHARGE_SIZE_ATTR) === 'number') {
+      chargeSizes.set(record.typeID, attrs.get(CHARGE_SIZE_ATTR));
+    }
+  }
+  if (!fittingIDs.has(record.typeID)) {
     continue;
   }
   const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
@@ -372,6 +422,64 @@ fs.writeFileSync(
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(
   `[sde:index] wrote ${FITTING_OUT_FILE} (${fittingSizeKb} KB, ${fittingTypes.length} fitting types)`,
+);
+
+// 关系索引：弹药 = 组在某个武器的可用弹药组里的已发布物品
+const usedChargeGroups = new Set(chargeUse.flatMap((row) => row.slice(2)));
+/** [typeID, groupID, chargeSize] */
+const charges = [];
+for (const [typeID, groupID] of publishedGroup) {
+  if (usedChargeGroups.has(groupID)) {
+    charges.push([typeID, groupID, chargeSizes.get(typeID) ?? 0]);
+  }
+}
+charges.sort((a, b) => a[0] - b[0]);
+chargeUse.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  RELATIONS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, skillUsers, chargeUse, charges }),
+);
+console.log(
+  `[sde:index] wrote ${RELATIONS_OUT_FILE} (${(fs.statSync(RELATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(skillUsers).length} skills, ${chargeUse.length} weapons, ${charges.length} charges)`,
+);
+
+// 可制造 / 可反应的产物清单：详情页据此决定是否显示「工业」标签，避免每个物品都去下载蓝图整表
+const blueprintsUrl = `${SDE_BASE}/${TENANT}/${info.release}/blueprints.jsonl`;
+console.log(`[sde:index] downloading ${blueprintsUrl}`);
+const blueprintsResponse = await fetchOk(blueprintsUrl);
+const manufacturingProducts = new Set();
+const reactionProducts = new Set();
+for await (const line of readline.createInterface({
+  input: Readable.fromWeb(blueprintsResponse.body),
+  crlfDelay: Infinity,
+})) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  try {
+    const record = JSON.parse(trimmed);
+    for (const product of record.activities?.manufacturing?.products ?? []) {
+      manufacturingProducts.add(product.typeID);
+    }
+    for (const product of record.activities?.reaction?.products ?? []) {
+      reactionProducts.add(product.typeID);
+    }
+  } catch {
+    // 单个坏行不影响整体
+  }
+}
+fs.writeFileSync(
+  INDUSTRY_PRODUCTS_OUT_FILE,
+  JSON.stringify({
+    release: info.release,
+    generatedAt,
+    manufacturing: [...manufacturingProducts].sort((a, b) => a - b),
+    reaction: [...reactionProducts].sort((a, b) => a - b),
+  }),
+);
+console.log(
+  `[sde:index] wrote ${INDUSTRY_PRODUCTS_OUT_FILE} (${manufacturingProducts.size} manufacturing, ${reactionProducts.size} reaction products)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {
