@@ -220,14 +220,20 @@
     "implantNone": "Keines",
     "tax": "Steuer",
     "yield": "Ausbeute",
-    "wholePortion": "Nur vollständige Chargen (portionSize) werden gezählt; restliches Erz wird ignoriert.",
+    "wholePortion": "Nur volle Chargen (portionSize) werden aufbereitet; ein Rest unter einer Charge wird ignoriert. Das Spiel rundet nur die Gesamtmenge der ganzen Ladung ab, daher sind die Werte pro Einheit hier ungerundete Erwartungswerte.",
     "column": {
       "ore": "Erz",
       "unitPrice": "Preis / Einheit",
       "refinedValue": "Raffiniert / Einheit",
       "diff": "Differenz",
       "perM3": "ISK / m³",
-      "yield": "Ausbeute"
+      "yield": "Ausbeute",
+      "item": "Gegenstand",
+      "quantity": "Menge",
+      "portions": "Chargen",
+      "leftover": "Rest",
+      "material": "Material",
+      "subtotal": "Zwischensumme"
     },
     "variantAll": "Alle",
     "variantRaw": "Roh",
@@ -242,7 +248,20 @@
       "ore": "Erz",
       "ice": "Eis",
       "moon": "Mondgestein"
-    }
+    },
+    "modeBrowse": "Nach Gruppe",
+    "modePaste": "Inventar einfügen",
+    "pastePlaceholder": "Inventar oder Bewertungsliste einfügen, ein Gegenstand pro Zeile.\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "Berechnen",
+    "pasteInputTitle": "Eingabe",
+    "pasteOutputTitle": "Wiederaufbereitete Ausbeute",
+    "summaryRefined": "Wert nach Aufbereitung (nach Steuer)",
+    "summaryDirect": "Wert bei direktem Verkauf",
+    "summaryDifference": "Differenz",
+    "missingPrices": "Kein Preis für {names}; wird als 0 gezählt.",
+    "unrecognizedTitle": "Nicht erkannt",
+    "unrefinableTitle": "Nicht aufbereitbar",
+    "leftoverNote": "Der Direktverkaufswert umfasst nur die aufbereiteten vollen Chargen; Reste bleiben im Hangar."
   },
   "search": {
     "placeholder": "Gegenstände suchen…",

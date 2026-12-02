@@ -220,14 +220,20 @@
     "implantNone": "Aucun",
     "tax": "Taxe",
     "yield": "Rendement",
-    "wholePortion": "Seuls les lots complets (portionSize) sont comptés ; le minerai restant est ignoré.",
+    "wholePortion": "Seuls les lots complets (portionSize) sont raffinés ; le reste inférieur à un lot est ignoré. Le jeu n'arrondit à l'inférieur que le total de toute la fournée, donc les valeurs unitaires ici sont des espérances non arrondies.",
     "column": {
       "ore": "Minerai",
       "unitPrice": "Prix / unité",
       "refinedValue": "Raffiné / unité",
       "diff": "Différence",
       "perM3": "ISK / m³",
-      "yield": "Rendement"
+      "yield": "Rendement",
+      "item": "Objet",
+      "quantity": "Quantité",
+      "portions": "Lots",
+      "leftover": "Reste",
+      "material": "Matériau",
+      "subtotal": "Sous-total"
     },
     "variantAll": "Tous",
     "variantRaw": "Brut",
@@ -242,7 +248,20 @@
       "ore": "Minerai",
       "ice": "Glace",
       "moon": "Minerai lunaire"
-    }
+    },
+    "modeBrowse": "Parcourir par groupe",
+    "modePaste": "Coller un inventaire",
+    "pastePlaceholder": "Collez votre inventaire ou une liste d'estimation, un objet par ligne.\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "Calculer",
+    "pasteInputTitle": "Entrée",
+    "pasteOutputTitle": "Production raffinée",
+    "summaryRefined": "Valeur raffinée (après taxe)",
+    "summaryDirect": "Valeur de vente directe",
+    "summaryDifference": "Différence",
+    "missingPrices": "Pas de prix pour {names} ; compté comme 0.",
+    "unrecognizedTitle": "Non reconnu",
+    "unrefinableTitle": "Non raffinable",
+    "leftoverNote": "La valeur de vente directe ne couvre que les lots complets raffinés ; le reste demeure dans le hangar."
   },
   "search": {
     "placeholder": "Rechercher des objets…",

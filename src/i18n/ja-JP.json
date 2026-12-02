@@ -220,14 +220,20 @@
     "implantNone": "なし",
     "tax": "税",
     "yield": "収率",
-    "wholePortion": "バッチ単位（portionSize）のみを計算し、余った鉱石は無視します。",
+    "wholePortion": "精錬されるのは整数バッチ（portionSize）のみで、1バッチ未満の端数は無視します。ゲームは全体の合計に対してのみ切り捨てるため、ここでの単価は丸めない期待値です。",
     "column": {
       "ore": "鉱石",
       "unitPrice": "単価",
       "refinedValue": "精錬価値 / 個",
       "diff": "差額",
       "perM3": "ISK / m³",
-      "yield": "精製率"
+      "yield": "精製率",
+      "item": "アイテム",
+      "quantity": "数量",
+      "portions": "バッチ数",
+      "leftover": "端数",
+      "material": "素材",
+      "subtotal": "小計"
     },
     "variantAll": "すべて",
     "variantRaw": "未圧縮",
@@ -242,7 +248,20 @@
       "ore": "鉱石",
       "ice": "氷",
       "moon": "ムーン鉱石"
-    }
+    },
+    "modeBrowse": "グループで探す",
+    "modePaste": "在庫を貼り付け",
+    "pastePlaceholder": "在庫や査定リストを貼り付けます（1行に1アイテム）。\nPlagioclase 120000\nCompressed Veldspar x 5000",
+    "pasteRun": "計算",
+    "pasteInputTitle": "入力明細",
+    "pasteOutputTitle": "精錬産出の合計",
+    "summaryRefined": "精錬後の価値（税引後）",
+    "summaryDirect": "そのまま売却した価値",
+    "summaryDifference": "差額",
+    "missingPrices": "{names} は価格がないため 0 として計算します。",
+    "unrecognizedTitle": "認識できません",
+    "unrefinableTitle": "精錬できません",
+    "leftoverNote": "そのまま売却の価値は精錬される整数バッチ分のみ。端数は格納庫に残ります。"
   },
   "search": {
     "placeholder": "アイテムを検索…",
