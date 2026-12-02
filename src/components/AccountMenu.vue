@@ -94,6 +94,7 @@ const missingScopes = (granted: string[]) =>
             </button>
           </li>
         </ul>
+        <RouterLink :to="{ name: 'character' }" class="link">{{ t('character.title') }}</RouterLink>
         <div class="add"><SSOLogin size="small" :aria-label="t('sso.addCharacter')" /></div>
         <p class="note">{{ t('sso.privacy') }}</p>
         <a

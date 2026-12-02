@@ -888,5 +888,32 @@
     },
     "whatIsAsked": "Qué permisos pide el inicio de sesión",
     "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura."
+  },
+  "character": {
+    "title": "Datos del personaje",
+    "notLoggedIn": "Inicia sesión con un personaje de EVE para importar habilidades, planos, activos y trabajos industriales.",
+    "hint": "Los datos solo se guardan en este navegador y se actualizan a mano; no hay sondeo automático.",
+    "kinds": {
+      "skills": "Habilidades",
+      "blueprints": "Planos",
+      "assets": "Activos",
+      "jobs": "Trabajos industriales"
+    },
+    "count": "{count} entradas",
+    "updated": "Actualizado {time}",
+    "never": "Aún no importado",
+    "assetsNote": "Se descartan módulos montados, implantes y similares; solo se conserva el inventario.",
+    "refresh": "Actualizar",
+    "wait": "De nuevo en {minutes} min",
+    "grant": "Conceder acceso",
+    "errors": {
+      "missingScope": "Aún no hay permiso para estos datos.",
+      "unauthorized": "Sesión caducada.",
+      "rateLimited": "ESI limitó las peticiones; reintenta en {seconds} s.",
+      "server": "ESI tiene problemas; inténtalo más tarde.",
+      "network": "Error de red; revisa tu conexión.",
+      "notFound": "No encontrado.",
+      "http": "La solicitud falló."
+    }
   }
 }
