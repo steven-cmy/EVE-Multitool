@@ -217,7 +217,9 @@
       "rangeRegion": "Регион",
       "rangeJumps": "{count} прыжк.",
       "station": "Станция",
-      "structure": "Структура"
+      "structure": "Структура",
+      "structureHint": "Войдите и разрешите доступ к структурам, чтобы видеть их названия.",
+      "structureGrant": "Разрешить"
     }
   },
   "reprocess": {

@@ -217,7 +217,9 @@
       "rangeRegion": "Region",
       "rangeJumps": "{count} Sprünge",
       "station": "Station",
-      "structure": "Struktur"
+      "structure": "Struktur",
+      "structureHint": "Melde dich an und erteile den Strukturzugriff, um Strukturnamen anzuzeigen.",
+      "structureGrant": "Autorisieren"
     }
   },
   "reprocess": {

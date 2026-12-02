@@ -217,7 +217,9 @@
       "rangeRegion": "지역",
       "rangeJumps": "{count}점프",
       "station": "정거장",
-      "structure": "구조물"
+      "structure": "구조물",
+      "structureHint": "로그인하고 구조물 접근을 허용하면 구조물 이름이 표시됩니다.",
+      "structureGrant": "허용하기"
     }
   },
   "reprocess": {

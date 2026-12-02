@@ -217,7 +217,9 @@
       "rangeRegion": "星域",
       "rangeJumps": "{count} 跳",
       "station": "空间站",
-      "structure": "建筑"
+      "structure": "建筑",
+      "structureHint": "登录并授权后可显示建筑名。",
+      "structureGrant": "去授权"
     }
   },
   "reprocess": {
