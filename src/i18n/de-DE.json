@@ -391,6 +391,10 @@
       "copying": {
         "title": "Kopieren",
         "desc": "Blaupausen kopieren: Kopien und Läufe, Dauer, Gebühr, Slots und Kostenverteilung für Eigenbedarf oder Verkauf."
+      },
+      "invention": {
+        "title": "Invention",
+        "desc": "T2-Invention: Erfolgschance, Ausgabe-ME/TE/Durchläufe, erwartete Kosten und Decryptor-Vergleich, direkt zur Herstellung."
       }
     },
     "external": {
@@ -559,10 +563,11 @@
       },
       "import": {
         "manufacturing": "In Industrie importieren (Fertigung)",
-        "invention": "In Industrie importieren (Erfindung)",
+        "invention": "Im Invention-Werkzeug öffnen",
         "research_material": "Im Forschungswerkzeug öffnen",
         "research_time": "Im Forschungswerkzeug öffnen",
-        "copying": "Im Kopierwerkzeug öffnen"
+        "copying": "Im Kopierwerkzeug öffnen",
+        "inventionOf": "Diese Blaupause erfinden"
       }
     },
     "retry": "Erneut versuchen"
@@ -1568,5 +1573,48 @@
       "note": "Kopien erben ME / TE des Originals. Gebühr und Dauer wachsen linear mit Kopien und Läufen; mehrere Aufträge ändern nur die echte Dauer, nicht die Gebühr. Der Verkaufspreis ist deine Eingabe; Marktpreise für BPCs werden nicht abgefragt."
     },
     "sources": "Quellen: Kopierdauer und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausenattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht vollständig geprüft: Fixture 06 (Armageddon, Otitoh) weicht um 0,56 % von der Formel ab (der Screenshot zeigt weder Kostenindex noch Anlagensteuer), und die Herkunft des Zeitfaktors 0,85 (Science III oder Advanced Industry V) ist offen."
+  },
+  "invention": {
+    "title": "Invention",
+    "kicker": "T2-Invention",
+    "subtitle": "T2-Blaupausenkopien aus einer T1-Kopie, Datenkernen und einem Decryptor erfinden: Erfolgschance, Ausgabe-ME/TE/Durchläufe, Kosten je Versuch und erwartete Kosten, Decryptor-Vergleich und direkte Übergabe an die Herstellung.",
+    "blueprint": "T1-Blaupause",
+    "notInventable": "Diese Blaupause hat keine Invention-Aktivität.",
+    "empty": "Wähle eine T1-Blaupause oder öffne das Werkzeug von einer Gegenstandsseite.",
+    "setup": "Invention-Einstellungen",
+    "outcome": "Ergebnis (T2-Blaupause)",
+    "decryptor": "Decryptor",
+    "noDecryptor": "Kein Decryptor",
+    "bpcSource": "Eingesetzte T1-Blaupausenkopie",
+    "bpcCopy": "Selbst kopieren (BPO vorhanden)",
+    "bpcBuy": "Kaufen",
+    "bpcFree": "Vorhanden (ohne Kosten)",
+    "bpcPrice": "Preis einer 1-Durchlauf-Kopie",
+    "skillsNote": "Fertigkeitsstufen: Verschlüsselung {enc}, Wissenschaft {s1} / {s2} (aus der Fertigkeitsquelle oben; in den Einstellungen änderbar).",
+    "result": "Ergebnis",
+    "chance": "Erfolgschance",
+    "output": "Ausgabe-Blaupause ME / TE / Durchläufe",
+    "outputText": "ME {me} / TE {te} / {runs} Durchläufe",
+    "outputShort": "ME / TE / Durchläufe",
+    "attempt": "Kosten je Versuch",
+    "perBpc": "Erwartete Kosten je Kopie",
+    "perRun": "Erwartete Kosten je Durchlauf",
+    "time": "Dauer je Versuch",
+    "expectedTime": "Durchschnittsdauer je Kopie",
+    "partJob": "Invention-Auftragsgebühr",
+    "partBpc": "T1-Blaupausenkopie (1 Durchlauf)",
+    "missingPrices": "Für einige Datenkerne fehlt der Preis, die Kosten sind zu niedrig.",
+    "noEiv": "Kein geschätzter Gegenstandswert (EIV) für den T1-Gegenstand; die Gebühr kann 0 sein.",
+    "consumed": "Jeder Versuch, ob erfolgreich oder nicht, verbraucht Datenkerne und Decryptor und einen Durchlauf der eingesetzten Kopie; nur ein Erfolg liefert eine Kopie, daher erwartete Kosten = Kosten je Versuch ÷ Erfolgschance.",
+    "t2Product": "T2-Produkt",
+    "productValue": "Produktwert je Durchlauf",
+    "costShare": "Anteil der Inventionskosten (je Durchlauf)",
+    "toManufacturing": "Ausgabe-Blaupause zur Herstellung senden",
+    "compare": "Decryptor-Vergleich",
+    "decryptorPrice": "Decryptor-Preis",
+    "runsShort": "Durchl.",
+    "best": "Günstigster je Durchlauf",
+    "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Decryptoren ändern Chance, ME/TE und Durchläufe – nicht nur nach Kosten je Kopie urteilen.",
+    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot (Fixture 04 zeigt die Gebühr als „-“)."
   }
 }

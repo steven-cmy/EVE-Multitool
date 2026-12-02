@@ -391,6 +391,10 @@
       "copying": {
         "title": "复制",
         "desc": "蓝图拷贝：份数与流程数、用时、任务费、槽位，以及自用或出售的成本摊销。"
+      },
+      "invention": {
+        "title": "发明",
+        "desc": "T2 发明：成功率、产出 ME/TE/流程、期望成本与解码器对比，一键送进制造。"
       }
     },
     "external": {
@@ -559,10 +563,11 @@
       },
       "import": {
         "manufacturing": "导入工业工具（制造）",
-        "invention": "导入工业工具（发明）",
+        "invention": "在发明工具中打开",
         "research_material": "在研究工具中打开",
         "research_time": "在研究工具中打开",
-        "copying": "在复制工具中打开"
+        "copying": "在复制工具中打开",
+        "inventionOf": "用发明获得这张图"
       }
     },
     "retry": "重试"
@@ -1568,5 +1573,48 @@
       "note": "拷贝出的蓝图继承原蓝图的 ME / TE；任务费与时间对份数、流程数线性增长，拆成几个任务只改变实际用时，不改变费用。出售价格是你自己填的，工具不查蓝图拷贝的市价。"
     },
     "sources": "出处：拷贝时间与任务费公式来自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图属性来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：夹具 06（Armageddon，Otitoh）的任务费与公式相差 0.56%（截图没显示成本指数与设施税），时间技能系数 0.85 的来源（Science III 或 Advanced Industry V）未定。"
+  },
+  "invention": {
+    "title": "发明",
+    "kicker": "T2 发明",
+    "subtitle": "用 T1 蓝图拷贝、数据核心和解码器发明 T2 蓝图拷贝：成功率、产出 ME/TE/流程数、单次与期望成本、解码器对比，并可把产出直接送进制造。",
+    "blueprint": "T1 蓝图",
+    "notInventable": "这个蓝图没有发明活动。",
+    "empty": "选一个 T1 蓝图开始，或者从详情页进入。",
+    "setup": "发明设置",
+    "outcome": "发明产物（T2 蓝图）",
+    "decryptor": "解码器",
+    "noDecryptor": "不用解码器",
+    "bpcSource": "输入的 T1 蓝图拷贝",
+    "bpcCopy": "自己拷（有 BPO）",
+    "bpcBuy": "购买",
+    "bpcFree": "已有（不计成本）",
+    "bpcPrice": "每份 1 流程拷贝的价格",
+    "skillsNote": "技能等级：加密 {enc}，科学 {s1} / {s2}（来自上面的技能来源，可在“设置”里改）。",
+    "result": "结果",
+    "chance": "成功率",
+    "output": "产出蓝图 ME / TE / 流程",
+    "outputText": "ME {me} / TE {te} / {runs} 流程",
+    "outputShort": "ME / TE / 流程",
+    "attempt": "一次尝试的成本",
+    "perBpc": "每份拷贝的期望成本",
+    "perRun": "每流程的期望成本",
+    "time": "一次尝试的用时",
+    "expectedTime": "平均每份拷贝的用时",
+    "partJob": "发明任务费",
+    "partBpc": "T1 蓝图拷贝（1 流程）",
+    "missingPrices": "有数据核心没有查到价格，成本偏低。",
+    "noEiv": "没有取到 T1 物品的估算价值（EIV），任务费可能为 0。",
+    "consumed": "每次尝试（无论成败）都会消耗数据核心和解码器，并用掉输入拷贝的 1 个流程；成功才得到蓝图拷贝，所以期望成本 = 单次成本 ÷ 成功率。",
+    "t2Product": "T2 产物",
+    "productValue": "每流程产物价值",
+    "costShare": "发明成本占比（每流程）",
+    "toManufacturing": "把产出蓝图送去制造",
+    "compare": "解码器对比",
+    "decryptorPrice": "解码器价格",
+    "runsShort": "流程",
+    "best": "每流程最低",
+    "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器改变成功率、ME/TE 与流程数，不要只看每份成本。",
+    "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。"
   }
 }

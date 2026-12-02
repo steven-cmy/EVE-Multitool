@@ -391,6 +391,10 @@
       "copying": {
         "title": "Copie",
         "desc": "Copie de plans : copies et cycles, durée, frais, slots et amortissement du coût pour usage propre ou vente."
+      },
+      "invention": {
+        "title": "Invention",
+        "desc": "Invention T2 : chances, ME/TE/cycles, coût attendu et comparaison des decryptors, vers la fabrication en un clic."
       }
     },
     "external": {
@@ -559,10 +563,11 @@
       },
       "import": {
         "manufacturing": "Importer dans Industrie (fabrication)",
-        "invention": "Importer dans Industrie (invention)",
+        "invention": "Ouvrir dans Invention",
         "research_material": "Ouvrir dans Recherche",
         "research_time": "Ouvrir dans Recherche",
-        "copying": "Ouvrir dans Copie"
+        "copying": "Ouvrir dans Copie",
+        "inventionOf": "Inventer ce plan"
       }
     },
     "retry": "Réessayer"
@@ -1568,5 +1573,48 @@
       "note": "Les copies héritent du ME / TE de l’original. Frais et durée croissent linéairement avec copies et cycles ; répartir en plusieurs tâches ne change que la durée réelle, pas les frais. Le prix de vente est à saisir ; l’outil ne consulte pas les prix des BPC."
     },
     "sources": "Sources : durée de copie et formule des frais issues du wiki EVE University (« Research », « Upwell structure » ; CC BY-SA, formules et chiffres seulement) ; attributs des plans issus du SDE ; indices de coût et prix ajustés issus d’ESI. Les chiffres marqués « Estimation » ne sont pas entièrement vérifiés : la fixture 06 (Armageddon, Otitoh) s’écarte de 0,56 % de la formule (la capture n’affiche ni l’indice de coût ni la taxe d’installation) et l’origine du facteur de temps 0,85 (Science III ou Advanced Industry V) reste indécise."
+  },
+  "invention": {
+    "title": "Invention",
+    "kicker": "Invention T2",
+    "subtitle": "Inventez des copies de plans T2 à partir d’une copie T1, de noyaux de données et d’un decryptor : chances de succès, ME/TE/cycles, coût par tentative et attendu, comparaison des decryptors et envoi direct à la fabrication.",
+    "blueprint": "Plan T1",
+    "notInventable": "Ce plan n’a pas d’activité d’invention.",
+    "empty": "Choisissez un plan T1 pour commencer, ou arrivez depuis la page d’un objet.",
+    "setup": "Réglages d’invention",
+    "outcome": "Résultat (plan T2)",
+    "decryptor": "Decryptor",
+    "noDecryptor": "Sans decryptor",
+    "bpcSource": "Copie de plan T1 utilisée",
+    "bpcCopy": "La copier moi-même (j’ai le BPO)",
+    "bpcBuy": "Acheter",
+    "bpcFree": "Déjà en stock (sans coût)",
+    "bpcPrice": "Prix d’une copie de 1 cycle",
+    "skillsNote": "Niveaux de compétence : chiffrement {enc}, science {s1} / {s2} (depuis la source de compétences ci-dessus ; modifiables dans les Réglages).",
+    "result": "Résultat",
+    "chance": "Chances de succès",
+    "output": "Plan obtenu ME / TE / cycles",
+    "outputText": "ME {me} / TE {te} / {runs} cycles",
+    "outputShort": "ME / TE / cycles",
+    "attempt": "Coût par tentative",
+    "perBpc": "Coût attendu par copie",
+    "perRun": "Coût attendu par cycle",
+    "time": "Durée par tentative",
+    "expectedTime": "Durée moyenne par copie",
+    "partJob": "Frais du travail d’invention",
+    "partBpc": "Copie de plan T1 (1 cycle)",
+    "missingPrices": "Il manque le prix de certains noyaux de données ; le coût est sous-estimé.",
+    "noEiv": "Pas de valeur estimée (EIV) pour l’objet T1 ; les frais peuvent être 0.",
+    "consumed": "Chaque tentative, réussie ou non, consomme les noyaux de données et le decryptor et un cycle de la copie utilisée ; seul un succès donne une copie, donc coût attendu = coût par tentative ÷ chances de succès.",
+    "t2Product": "Produit T2",
+    "productValue": "Valeur du produit par cycle",
+    "costShare": "Part du coût d’invention (par cycle)",
+    "toManufacturing": "Envoyer le plan obtenu à la fabrication",
+    "compare": "Comparaison des decryptors",
+    "decryptorPrice": "Prix du decryptor",
+    "runsShort": "cycles",
+    "best": "Moins cher par cycle",
+    "compareNote": "Cliquez sur une ligne pour l’utiliser ; « moins cher » compare le coût attendu par cycle (prix du decryptor inclus). Les decryptors changent chances, ME/TE et cycles : ne jugez pas sur le seul coût par copie.",
+    "sources": "Sources : formules de succès et de résultat du wiki EVE University « Invention » (CC BY-SA, formules et chiffres seulement), decryptors et plans du SDE, indices de coût et prix ajustés de l’ESI. Les valeurs marquées « estimation » ne sont pas entièrement vérifiées : les diviseurs 30 / 40 sont lus dans le texte de la page, et la base EIV des frais ainsi que les bonus de compétence / structure sur la durée manquent de capture en jeu (le jeu d’essai 04 affiche les frais « - »)."
   }
 }

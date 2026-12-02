@@ -391,6 +391,10 @@
       "copying": {
         "title": "복사",
         "desc": "청사진 복사: 복사본 수와 실행 횟수, 시간, 작업 비용, 슬롯, 자가 사용 또는 판매 시 비용 분배."
+      },
+      "invention": {
+        "title": "발명",
+        "desc": "T2 발명: 성공 확률, 결과 ME/TE/실행, 기대 비용, 디크립터 비교, 제조로 바로 이동."
       }
     },
     "external": {
@@ -559,10 +563,11 @@
       },
       "import": {
         "manufacturing": "산업으로 가져오기 (제조)",
-        "invention": "산업으로 가져오기 (발명)",
+        "invention": "발명 도구에서 열기",
         "research_material": "연구 도구에서 열기",
         "research_time": "연구 도구에서 열기",
-        "copying": "복사 도구에서 열기"
+        "copying": "복사 도구에서 열기",
+        "inventionOf": "이 청사진 발명하기"
       }
     },
     "retry": "다시 시도"
@@ -1568,5 +1573,48 @@
       "note": "복사본은 원본의 ME / TE를 물려받습니다. 비용과 시간은 복사본 수와 실행 횟수에 비례하며, 작업을 나눠도 실제 시간만 바뀌고 비용은 같습니다. 판매 가격은 직접 입력하며 BPC 시세는 조회하지 않습니다."
     },
     "sources": "출처: 복사 시간과 작업 비용 공식은 EVE University Wiki “Research”, “Upwell structure”(CC BY-SA, 공식과 수치만 인용), 청사진 속성은 SDE, 비용 지수와 조정 가격은 ESI. “추정”으로 표시한 수치는 완전히 검증되지 않았습니다: 픽스처 06(Armageddon, Otitoh)은 공식과 0.56% 차이가 나며(스크린샷에 비용 지수와 시설 세금이 없음), 시간 계수 0.85의 출처(Science III 또는 Advanced Industry V)는 미정입니다."
+  },
+  "invention": {
+    "title": "발명",
+    "kicker": "T2 발명",
+    "subtitle": "T1 복사본, 데이터코어, 디크립터로 T2 청사진 복사본을 발명: 성공 확률, 결과 ME/TE/실행 횟수, 시도당·기대 비용, 디크립터 비교, 제조로 바로 보내기.",
+    "blueprint": "T1 청사진",
+    "notInventable": "이 청사진에는 발명 활동이 없습니다.",
+    "empty": "T1 청사진을 고르거나 아이템 페이지에서 들어오세요.",
+    "setup": "발명 설정",
+    "outcome": "결과물(T2 청사진)",
+    "decryptor": "디크립터",
+    "noDecryptor": "디크립터 없음",
+    "bpcSource": "투입할 T1 청사진 복사본",
+    "bpcCopy": "직접 복사(BPO 보유)",
+    "bpcBuy": "구매",
+    "bpcFree": "이미 보유(비용 없음)",
+    "bpcPrice": "1회 복사본 가격",
+    "skillsNote": "스킬 레벨: 암호 {enc}, 과학 {s1} / {s2} (위 스킬 출처 기준, 설정에서 변경 가능).",
+    "result": "결과",
+    "chance": "성공 확률",
+    "output": "결과 청사진 ME / TE / 실행",
+    "outputText": "ME {me} / TE {te} / {runs}회",
+    "outputShort": "ME / TE / 실행",
+    "attempt": "시도당 비용",
+    "perBpc": "복사본당 기대 비용",
+    "perRun": "실행당 기대 비용",
+    "time": "시도당 소요 시간",
+    "expectedTime": "복사본당 평균 시간",
+    "partJob": "발명 작업 비용",
+    "partBpc": "T1 청사진 복사본(1회)",
+    "missingPrices": "가격이 없는 데이터코어가 있어 비용이 낮게 나옵니다.",
+    "noEiv": "T1 아이템의 추정 가치(EIV)가 없어 작업 비용이 0일 수 있습니다.",
+    "consumed": "성공 여부와 관계없이 매 시도마다 데이터코어와 디크립터가 소모되고 투입 복사본의 1회가 사용됩니다. 성공해야 복사본을 얻으므로 기대 비용 = 시도당 비용 ÷ 성공 확률입니다.",
+    "t2Product": "T2 제품",
+    "productValue": "실행당 제품 가치",
+    "costShare": "발명 비용 비중(실행당)",
+    "toManufacturing": "결과 청사진을 제조로 보내기",
+    "compare": "디크립터 비교",
+    "decryptorPrice": "디크립터 가격",
+    "runsShort": "회",
+    "best": "실행당 최저",
+    "compareNote": "행을 누르면 선택됩니다. “최저”는 실행당 기대 비용(디크립터 가격 포함)으로 비교합니다. 디크립터는 확률, ME/TE, 실행 횟수를 바꾸므로 복사본당 비용만 보지 마세요.",
+    "sources": "출처: 성공 확률과 결과 공식은 EVE University Wiki “Invention”(CC BY-SA, 공식과 수치만 인용), 디크립터와 청사진은 SDE, 비용 지수와 조정 가격은 ESI. “추정” 표시 수치는 완전히 검증되지 않았습니다: 스킬 나눗수 30 / 40은 페이지 문장에서 읽은 값이고, 작업 비용의 EIV 기준과 시간에 대한 스킬·구조물 보너스는 게임 내 스크린샷이 없습니다(픽스처 04의 작업 비용은 “-”)."
   }
 }
