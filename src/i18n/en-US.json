@@ -455,6 +455,8 @@
       "tab": "Compare",
       "attribute": "Attribute",
       "onlyDiff": "Show differences only",
+      "price": "Estimated price",
+      "sortBy": "Sort by {name}",
       "empty": "No other variants in the same group and market group.",
       "truncated": "Showing {count} items only.",
       "current": "Current",

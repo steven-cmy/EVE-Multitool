@@ -455,6 +455,8 @@
       "tab": "비교",
       "attribute": "속성",
       "onlyDiff": "다른 속성만 표시",
+      "price": "예상 가격",
+      "sortBy": "{name} 기준 정렬",
       "empty": "같은 그룹 및 마켓 그룹에 다른 변종이 없습니다.",
       "truncated": "아이템 {count}개만 표시합니다.",
       "current": "현재",

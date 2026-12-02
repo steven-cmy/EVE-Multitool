@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { AttributeGroup, AttributeRow } from '../attributeModel';
 import {
   mergeColumns,
+  nextSort,
+  parseSort,
+  permuteGroups,
+  sortOrder,
   onlyDifferent,
   limitVariants,
   rowTones,
@@ -120,5 +124,46 @@ describe('rowTones 着色', () => {
     expect(percent(quarter)).toBe(50);
     expect(percent(mid)).toBe(0);
     expect(best).not.toContain('rgba');
+  });
+});
+
+describe('对比排序', () => {
+  const numRow = (id: string, num: number | undefined): AttributeRow => ({
+    ...row(id, String(num)),
+    num,
+  });
+  const cols = [
+    column(1, [group('1', [numRow('a', 30)])]),
+    column(2, [group('1', [numRow('a', 10)])]),
+    column(3, [group('1', [])]),
+    column(4, [group('1', [numRow('a', 20)])]),
+  ];
+  const groups = mergeColumns(cols);
+
+  it('升序降序，缺值永远在最后，相同值保持原顺序', () => {
+    expect(sortOrder(groups, { key: '1/a', dir: 'asc' }, 4)).toEqual([1, 3, 0, 2]);
+    expect(sortOrder(groups, { key: '1/a', dir: 'desc' }, 4)).toEqual([0, 3, 1, 2]);
+    expect(sortOrder(groups, undefined, 4)).toEqual([0, 1, 2, 3]);
+    expect(sortOrder(groups, { key: '1/none', dir: 'asc' }, 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('permuteGroups 按新顺序重排单元格', () => {
+    const permuted = permuteGroups(groups, [1, 3, 0, 2]);
+    expect(permuted[0]!.rows[0]!.cells.map((cell) => cell?.num)).toEqual([10, 20, 30, undefined]);
+  });
+
+  it('nextSort 循环：升序 → 降序 → 取消，换项从升序开始', () => {
+    const asc = nextSort(undefined, 'x');
+    expect(asc).toEqual({ key: 'x', dir: 'asc' });
+    expect(nextSort(asc, 'x')).toEqual({ key: 'x', dir: 'desc' });
+    expect(nextSort({ key: 'x', dir: 'desc' }, 'x')).toBeUndefined();
+    expect(nextSort(asc, 'y')).toEqual({ key: 'y', dir: 'asc' });
+  });
+
+  it('parseSort 容忍损坏的存储值', () => {
+    expect(parseSort('{"key":"1/a","dir":"desc"}')).toEqual({ key: '1/a', dir: 'desc' });
+    expect(parseSort('{"key":1}')).toBeUndefined();
+    expect(parseSort('oops')).toBeUndefined();
+    expect(parseSort(null)).toBeUndefined();
   });
 });

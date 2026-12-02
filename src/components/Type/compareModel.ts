@@ -149,3 +149,76 @@ export function toneColor(tone: CellTone): string {
   const target = tone.good >= 0.5 ? TONE_GOOD : TONE_BAD;
   return `color-mix(in srgb, ${target} ${strength}%, var(--text, #dbe6ec))`;
 }
+
+/** 估价行所在的分组 key（-2 排在所有属性分组之前）和行 id */
+export const PRICE_GROUP_KEY = '-2';
+export const PRICE_ROW_ID = 'price';
+
+export type SortDir = 'asc' | 'desc';
+/** key 为 `分组key/行id` */
+export interface CompareSort {
+  key: string;
+  dir: SortDir;
+}
+
+/** 点击同一项：升序 → 降序 → 取消；点击另一项：从升序开始 */
+export function nextSort(current: CompareSort | undefined, key: string): CompareSort | undefined {
+  if (!current || current.key !== key) {
+    return { key, dir: 'asc' };
+  }
+  return current.dir === 'asc' ? { key, dir: 'desc' } : undefined;
+}
+
+/** 读取存储的排序；格式不对一律当作没有排序 */
+export function parseSort(raw: string | null | undefined): CompareSort | undefined {
+  if (!raw) return undefined;
+  try {
+    const value = JSON.parse(raw) as Partial<CompareSort> | null;
+    if (value && typeof value.key === 'string' && (value.dir === 'asc' || value.dir === 'desc')) {
+      return { key: value.key, dir: value.dir };
+    }
+  } catch {
+    // 存储内容损坏：忽略
+  }
+  return undefined;
+}
+
+const sortValue = (cell: CompareRow['cells'][number]): number | string | undefined => {
+  if (!cell) return undefined;
+  return cell.num !== undefined && Number.isFinite(cell.num) ? cell.num : cell.cmpKey;
+};
+
+/**
+ * 按某一行的值给物品排序，返回新的物品顺序（原下标）。
+ * 数值按大小、文本按字典序（数字感知）；缺值的物品永远在最后；相同值保持原顺序。
+ * 找不到该行（例如被“只显示不同”隐藏）时保持原顺序。
+ */
+export function sortOrder(groups: CompareGroup[], sort: CompareSort | undefined, count: number): number[] {
+  const identity = Array.from({ length: count }, (_, index) => index);
+  if (!sort) return identity;
+  const row = groups
+    .flatMap((group) => group.rows.map((entry) => ({ key: `${group.key}/${entry.id}`, entry })))
+    .find((item) => item.key === sort.key)?.entry;
+  if (!row) return identity;
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  const values = row.cells.map(sortValue);
+  return identity.sort((a, b) => {
+    const x = values[a];
+    const y = values[b];
+    if (x === undefined || y === undefined) {
+      return x === y ? a - b : x === undefined ? 1 : -1;
+    }
+    const compare =
+      typeof x === 'number' && typeof y === 'number'
+        ? x - y
+        : String(x).localeCompare(String(y), undefined, { numeric: true });
+    return compare * sign || a - b;
+  });
+}
+
+/** 按物品新顺序重排每一行的单元格 */
+export const permuteGroups = (groups: CompareGroup[], order: number[]): CompareGroup[] =>
+  groups.map((group) => ({
+    ...group,
+    rows: group.rows.map((row) => ({ ...row, cells: order.map((index) => row.cells[index]) })),
+  }));
