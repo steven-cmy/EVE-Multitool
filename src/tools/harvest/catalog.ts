@@ -11,6 +11,8 @@ import {
 
 export interface DogmaLike {
   dogmaAttributes: { attributeID: number; value: number }[];
+  /** 舰船挂的 effect；缺省（旧数据 / 测试夹具）时不按 effect 过滤加成 */
+  dogmaEffects?: { effectID: number }[];
 }
 
 export const ATTR = {
@@ -46,7 +48,10 @@ export const SKILL = {
   miningDestroyer: 89241,
 } as const;
 
-export const attributeOf = (dogma: DogmaLike | undefined, attributeID: number): number | undefined =>
+export const attributeOf = (
+  dogma: DogmaLike | undefined,
+  attributeID: number,
+): number | undefined =>
   dogma?.dogmaAttributes.find((entry) => entry.attributeID === attributeID)?.value;
 
 /** 采集模块；没有采集量或周期（例如深渊模块的基础类型）返回 undefined */
@@ -76,6 +81,11 @@ export interface ShipBonusDef {
   attributeID: number;
   kind: 'yield' | 'duration';
   skillID?: number;
+  /**
+   * 属性是“槽位名”（shipBonusOreDestroyer3），不同舰船上的用途不同；填了 effectID 时，
+   * 只有舰船真的挂着这个 effect 才算采气加成（Outrider 的 5822 是护盾抗性，没有 effect 12331）。
+   */
+  effectID?: number;
 }
 
 export const SHIP_BONUS_DEFS: readonly ShipBonusDef[] = [
@@ -88,8 +98,8 @@ export const SHIP_BONUS_DEFS: readonly ShipBonusDef[] = [
   { attributeID: 3226, kind: 'duration', skillID: SKILL.exhumers },
   { attributeID: 3225, kind: 'duration' },
   // Pioneer 系（采矿驱逐舰）：Mining Destroyer 每级缩短周期；角色加成缩短周期
-  { attributeID: 5822, kind: 'duration', skillID: SKILL.miningDestroyer },
-  { attributeID: 5952, kind: 'duration' },
+  { attributeID: 5822, kind: 'duration', skillID: SKILL.miningDestroyer, effectID: 12331 },
+  { attributeID: 5952, kind: 'duration', effectID: 12557 },
 ];
 
 /** 用来在 SDE 里挑出采气舰船的属性：上面登记的全部舰船加成 */
@@ -121,7 +131,7 @@ export interface ShipBonus extends ShipBonusDef {
 }
 
 /**
- * SDE 里同一个属性在不同舰船上含义可能不同（Perseverance 的 5822 是 +20 的另一种加成，不是采气周期）。
+ * SDE 里同一个属性在不同舰船上含义可能不同（Perseverance 的 5822 是 +20 的另一种加成，Outrider 的 5822 是护盾抗性，都不是采气周期；parseShip 已按 effect 过滤）。
  * 采气周期加成必须是负数（缩短），采集量加成必须是正数；一个合理的加成都没有的舰船不当作采气船。
  */
 export const hasPlausibleGasBonus = (ship: Pick<HarvestShip, 'bonuses'>): boolean =>
@@ -140,6 +150,12 @@ export interface HarvestShip {
 export function parseShip(typeID: number, dogma: DogmaLike | undefined): HarvestShip {
   const bonuses: ShipBonus[] = [];
   for (const def of SHIP_BONUS_DEFS) {
+    if (
+      def.effectID !== undefined &&
+      dogma?.dogmaEffects &&
+      !dogma.dogmaEffects.some((e) => e.effectID === def.effectID)
+    )
+      continue;
     const value = attributeOf(dogma, def.attributeID);
     if (value !== undefined && value !== 0) bonuses.push({ ...def, value });
   }
@@ -160,7 +176,8 @@ export function shipPercents(
   const yieldPercents: number[] = [];
   const durationPercents: number[] = [];
   for (const bonus of ship?.bonuses ?? []) {
-    const value = bonus.skillID === undefined ? bonus.value : bonus.value * skillLevel(bonus.skillID);
+    const value =
+      bonus.skillID === undefined ? bonus.value : bonus.value * skillLevel(bonus.skillID);
     if (value === 0) continue;
     (bonus.kind === 'yield' ? yieldPercents : durationPercents).push(value);
   }
