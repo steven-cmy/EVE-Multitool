@@ -6,3 +6,4 @@ export * from './search';
 export * from './fittingIndex';
 export * from './relations';
 export * from './icons';
+export * from './lists';

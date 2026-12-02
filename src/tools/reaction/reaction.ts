@@ -64,7 +64,7 @@ export const REACTION_COST_ACTIVITY = 'reaction';
 /** 反应任务最长 30 天；夹具 05 的「最大流程数 240」= 30 天 ÷ 10800 秒，与之吻合 */
 export const MAX_JOB_SECONDS = 30 * 86_400;
 
-/** 反应改装件：typeID 与它能作用的反应类型（加成数值读 SDE，不在这里写死） */
+/** 反应改装件：typeID 与它能作用的反应类型（加成数值读 SDE） */
 export interface ReactionRigDef {
   typeID: number;
   size: 'M' | 'L';
@@ -92,6 +92,11 @@ const l = (typeID: number, tier: 1 | 2): ReactionRigDef => ({
   fallbackMaterial: tier === 1 ? -2 : -2.4,
 });
 
+/**
+ * 反应改装件的写死后备（2026-12-02 版 SDE 的 14 个）。运行时以 SDE 为准：清单索引 lists.json 的 reactionRigs
+ * 按属性 2713 / 2714 收录改装件，尺寸取 1547、档次取 422、适用的反应类型取效果名（见 scripts/sdeLists.mjs），
+ * 经 reactionRigDefsFromRows / mergeReactionRigDefs 与这份后备合并后登记到 setReactionRigDefs。
+ */
 export const REACTION_RIGS: readonly ReactionRigDef[] = [
   m(46484, 1, 'composite', 'time'),
   m(46485, 2, 'composite', 'time'),
@@ -111,6 +116,46 @@ export const REACTION_RIGS: readonly ReactionRigDef[] = [
 
 export const MAX_REACTION_RIGS = 3;
 
+let activeRigDefs: readonly ReactionRigDef[] = REACTION_RIGS;
+
+/** 当前生效的改装件清单：SDE 清单读到前是写死的后备 */
+export const getReactionRigDefs = (): readonly ReactionRigDef[] => activeRigDefs;
+export const setReactionRigDefs = (defs: readonly ReactionRigDef[]): void => {
+  activeRigDefs = defs;
+};
+
+/** 清单索引里的类型位掩码：composite 1 / hybrid 2 / biochemical 4（与 scripts/sdeLists.mjs 的 KIND_BIT 一致） */
+const KIND_BITS: readonly [ReactionKind, number][] = [
+  ['composite', 1],
+  ['hybrid', 2],
+  ['biochemical', 4],
+];
+
+/**
+ * 清单索引的改装件行 [typeID, 尺寸 1547, 档次 422, 类型位掩码, 时间加成%, 材料加成%] → 定义。
+ * 尺寸只认 M（2）/ L（3）、档次只认 I / II，其余（以后可能出现的 XL 或新档次）本工具还不支持，先跳过。
+ */
+export function reactionRigDefsFromRows(rows: readonly (readonly number[])[]): ReactionRigDef[] {
+  const defs: ReactionRigDef[] = [];
+  for (const [typeID, sizeAttr, techLevel, kindMask, time, material] of rows) {
+    const size = sizeAttr === 2 ? 'M' : sizeAttr === 3 ? 'L' : undefined;
+    const tier = techLevel === 1 ? 1 : techLevel === 2 ? 2 : undefined;
+    const kinds = KIND_BITS.filter(([, bit]) => (kindMask & bit) !== 0).map(([kind]) => kind);
+    if (!typeID || !size || !tier || kinds.length === 0) continue;
+    defs.push({ typeID, size, tier, kinds, fallbackTime: time ?? 0, fallbackMaterial: material ?? 0 });
+  }
+  return defs.sort((a, b) => a.typeID - b.typeID);
+}
+
+/** SDE 读到的改装件在前（按 typeID），SDE 里没有的写死后备接在后面，不丢任何一个 */
+export const mergeReactionRigDefs = (
+  fromSde: readonly ReactionRigDef[],
+  fallback: readonly ReactionRigDef[] = REACTION_RIGS,
+): ReactionRigDef[] => {
+  const seen = new Set(fromSde.map((def) => def.typeID));
+  return [...fromSde, ...fallback.filter((def) => !seen.has(def.typeID))];
+};
+
 /** 读到（或后备）的改装件数值 */
 export interface ReactionRigBonus {
   typeID: number;
@@ -123,6 +168,7 @@ export interface ReactionRigBonus {
   nullSec: number;
 }
 
+/** 读不到改装件属性时用定义里的后备加成 */
 export const fallbackRigBonus = (def: ReactionRigDef): ReactionRigBonus => ({
   typeID: def.typeID,
   kinds: def.kinds,
@@ -138,7 +184,18 @@ export const fallbackRigBonus = (def: ReactionRigDef): ReactionRigBonus => ({
  * Molecular-Forged（4097）归哪一类 SDE 里没有映射，返回 undefined，界面让用户手选（估算）。
  */
 export const reactionKindOfGroup = (groupID: number | undefined): ReactionKind | undefined =>
-  groupID === 1888 ? 'composite' : groupID === 1889 ? 'hybrid' : groupID === 1890 ? 'biochemical' : undefined;
+  (groupID === undefined ? undefined : formulaKinds.get(groupID)) ??
+  (groupID === 1888 ? 'composite' : groupID === 1889 ? 'hybrid' : groupID === 1890 ? 'biochemical' : undefined);
+
+/**
+ * 以 SDE 为准的配方组 → 反应类型（清单索引 reactionFormulaKinds，按组名前缀判断，新增的同名系列组自动归对）；
+ * 上面写死的 1888 / 1889 / 1890 只在索引读不到时作后备。
+ */
+const formulaKinds = new Map<number, ReactionKind>();
+export const setReactionFormulaKinds = (kinds: Record<string, ReactionKind>): void => {
+  formulaKinds.clear();
+  for (const [groupID, kind] of Object.entries(kinds)) formulaKinds.set(Number(groupID), kind);
+};
 
 /** 改装件在该安等下的放大倍数；高安不能装反应改装件，返回 undefined */
 export const rigSecurityMultiplier = (rig: ReactionRigBonus, security: SecurityClass): number | undefined =>

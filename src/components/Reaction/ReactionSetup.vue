@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/api/industry';
+import { useReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useReactionSetup } from '@/composables/useReactionSetup';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { MAX_REACTION_RIGS, REACTION_RIGS, REACTION_SKILL, REACTION_STRUCTURES, rigSecurityMultiplier } from '@/tools/reaction/reaction';
+import { MAX_REACTION_RIGS, REACTION_SKILL, REACTION_STRUCTURES, rigSecurityMultiplier } from '@/tools/reaction/reaction';
 import { MANUAL_SOURCE_ID } from '@/tools/reprocess/skills';
 import '@/components/Blueprint/blueprint.css';
 
@@ -45,8 +46,9 @@ const setLevel = (id: number, value: number | null) => {
 const structureOptions = computed(() => REACTION_STRUCTURES.map((kind) => ({ value: kind, label: kind === 'athanor' ? props.nameOf(35835) : props.nameOf(35836) })));
 
 const kindText = (kinds: readonly string[]) => (kinds.length === 3 ? i18n.t('reaction.kind.all') : i18n.t(`reaction.kind.${kinds[0]}`));
+const rigDefs = useReactionRigDefs();
 const rigOptions = computed(() =>
-  REACTION_RIGS.map((def) => ({
+  rigDefs.value.map((def) => ({
     value: def.typeID,
     label: `${props.nameOf(def.typeID)} · ${kindText(def.kinds)}`,
     disabled: !setup.rigs.includes(def.typeID) && setup.rigs.length >= MAX_REACTION_RIGS,

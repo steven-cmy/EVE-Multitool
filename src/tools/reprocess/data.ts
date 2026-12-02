@@ -9,6 +9,7 @@ import {
   type SdeGroup,
   type SdeType,
 } from '@/api/sde';
+import { loadSdeLists } from '@/api/sde/lists';
 import {
   ASTEROID_CATEGORY_ID,
   isBatchCompressedName,
@@ -32,7 +33,8 @@ export interface ReprocessItem {
 
 /** 可选的矿石分组：小行星分类里已发布的分组 */
 export async function listOreGroups(): Promise<(SdeGroup & { kind: 'ore' | 'ice' | 'moon' })[]> {
-  const groups = await listGroupsByCategory(ASTEROID_CATEGORY_ID);
+  // 先读清单索引：矿石 / 冰 / 月矿的分类以 SDE 为准（新增月矿组自动归对）
+  const [groups] = await Promise.all([listGroupsByCategory(ASTEROID_CATEGORY_ID), loadSdeLists()]);
   return groups
     .filter((group) => group.published)
     .map((group) => ({ ...group, kind: kindOfAsteroidGroup(group.groupID) }));
@@ -49,6 +51,7 @@ export async function loadReprocessItem(
     getTypeDogma(typeID),
   ]);
   if (!type || !record || record.materials.length === 0) return undefined;
+  await loadSdeLists();
   if (isBatchCompressedName(type.name.en)) return undefined;
 
   const group = await getGroup(type.groupID);

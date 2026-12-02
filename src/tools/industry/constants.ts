@@ -19,7 +19,13 @@ export const ADVANCED_INDUSTRY_SKILL_TYPE_ID = 3388;
 export const INDUSTRY_TIME_ATTRIBUTE_ID = 440;
 export const ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID = 1961;
 
-/** 工程建筑的 typeID（SDE 属性 2600/2601/2602 挂在这些物品上） */
+/**
+ * 工程建筑的 typeID（SDE 属性 2600/2601/2602 挂在这些物品上）。
+ * 这里保持写死：键（raitaru / azbel / sotiyo）是存进用户设置的建筑种类，对应界面文案和每种建筑的后备数值，
+ * 不是单纯的物品清单；属性 2601 / 2602 在 Fortizar 上也有，Athanor 没有任何可区分的属性，
+ * 所以不能靠属性筛选。2026-12-02 版 SDE 的 Engineering Complex 组（1404）正好是这三个，Refinery 组（1406）是 Athanor / Tatara。
+ * 建筑的加成数值运行时仍然读 SDE（getEngineeringBonuses）。
+ */
 export const STRUCTURE_TYPE_IDS = {
   npc: null,
   raitaru: 35825,

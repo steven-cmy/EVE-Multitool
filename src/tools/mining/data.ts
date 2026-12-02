@@ -6,13 +6,18 @@ import {
   listTypeIdsByGroup,
   type Localized,
 } from '@/api/sde';
+import { listTypeIdsByAttributes, listTypeIdsByModifier, mergeIds } from '@/api/sde/lists';
 import { loadGroupItems, type ReprocessItem } from '../reprocess/data';
 import {
   CRYSTAL_GROUP_IDS,
   DEFAULT_SKILL_BONUS,
+  DESTROYER_YIELD_ATTRIBUTE,
+  DESTROYER_YIELD_SHIPS,
   MINER_GROUP_IDS,
   MINING_IMPLANT_IDS,
+  MINING_SHIP_ATTRIBUTES,
   MINING_SHIP_IDS,
+  RESOURCE_IMPLANT_GROUP_ID,
   SKILL,
   UPGRADE_GROUP_ID,
   attributeOf,
@@ -72,17 +77,28 @@ export async function loadCrystals(): Promise<Named<MiningCrystal>[]> {
 
 /** 读取矿机、增幅器、植入体和舰船（`crystals: false` 时不读晶体）；SDE 里读不到的条目直接跳过 */
 export async function loadMiningCatalog(options: { crystals?: boolean } = {}): Promise<MiningCatalog> {
-  const [minerIds, upgradeIds] = await Promise.all([
+  const [minerIds, upgradeIds, implantGroupIds, shipsFromSde, yieldDestroyersFromSde] = await Promise.all([
     Promise.all(MINER_GROUP_IDS.map((id) => listTypeIdsByGroup(id, false))),
     listTypeIdsByGroup(UPGRADE_GROUP_ID, false),
+    listTypeIdsByGroup(RESOURCE_IMPLANT_GROUP_ID, false),
+    listTypeIdsByAttributes(MINING_SHIP_ATTRIBUTES),
+    listTypeIdsByModifier(DESTROYER_YIELD_ATTRIBUTE, ATTR.amount),
   ]);
+  // 以 SDE 为准：舰船按加成属性筛选、植入体按组 + 属性筛选；写死清单只作后备（SDE 里读不到的条目会被跳过）
+  const shipIds = mergeIds(MINING_SHIP_IDS, shipsFromSde);
+  const implantIds = mergeIds(MINING_IMPLANT_IDS, implantGroupIds);
+  const yieldDestroyers = mergeIds(DESTROYER_YIELD_SHIPS, yieldDestroyersFromSde);
 
   const [modules, crystals, upgrades, implants, ships, skillBonus] = await Promise.all([
     Promise.all(minerIds.flat().map((id) => read(id, (_type, dogma) => parseMiner(id, dogma)))),
     options.crystals === false ? Promise.resolve([]) : loadCrystals(),
     Promise.all(upgradeIds.map((id) => read(id, (_type, dogma) => parseUpgrade(id, dogma)))),
-    Promise.all(MINING_IMPLANT_IDS.map((id) => read(id, (_type, dogma) => parseImplant(id, dogma)))),
-    Promise.all(MINING_SHIP_IDS.map((id) => read(id, (type, dogma) => (dogma ? parseShip(id, type.groupID, dogma) : undefined)))),
+    Promise.all(implantIds.map((id) => read(id, (_type, dogma) => parseImplant(id, dogma)))),
+    Promise.all(
+      shipIds.map((id) =>
+        read(id, (type, dogma) => (dogma ? parseShip(id, type.groupID, dogma, yieldDestroyers) : undefined)),
+      ),
+    ),
     loadSkillBonus(),
   ]);
 

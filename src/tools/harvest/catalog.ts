@@ -79,6 +79,7 @@ export interface ShipBonusDef {
 }
 
 export const SHIP_BONUS_DEFS: readonly ShipBonusDef[] = [
+  // 注意：新增属性时同步加到 scripts/sdeLists.mjs 的 LIST_ATTRIBUTES，清单索引才会收录带它的舰船
   // Venture / Prospect 系：Mining Frigate 每级缩短周期；角色加成 +100% 采集量
   { attributeID: 3237, kind: 'duration', skillID: SKILL.miningFrigate },
   { attributeID: 3239, kind: 'yield' },
@@ -91,7 +92,14 @@ export const SHIP_BONUS_DEFS: readonly ShipBonusDef[] = [
   { attributeID: 5952, kind: 'duration' },
 ];
 
-/** 可以用来采气的舰船（SDE 里带有上述加成属性的矿船；其他有炮台的船也能装 Scoop，但没有加成） */
+/** 用来在 SDE 里挑出采气舰船的属性：上面登记的全部舰船加成 */
+export const GAS_SHIP_ATTRIBUTES: readonly number[] = SHIP_BONUS_DEFS.map((def) => def.attributeID);
+
+/**
+ * 可以用来采气的舰船：运行时以 SDE 为准（读 lists.json 里带 GAS_SHIP_ATTRIBUTES 的已发布物品，
+ * 并要求至少一个加成的正负号合理，见 hasPlausibleGasBonus）；这份写死清单只作后备
+ * （其他有炮台的船也能装 Scoop，但没有加成）。
+ */
 export const GAS_SHIP_IDS: readonly number[] = [
   32880, // Venture
   89648, // Venture Consortium Issue
@@ -111,6 +119,13 @@ export interface ShipBonus extends ShipBonusDef {
   /** SDE 里的原始数值（每级或固定，单位百分数） */
   value: number;
 }
+
+/**
+ * SDE 里同一个属性在不同舰船上含义可能不同（Perseverance 的 5822 是 +20 的另一种加成，不是采气周期）。
+ * 采气周期加成必须是负数（缩短），采集量加成必须是正数；一个合理的加成都没有的舰船不当作采气船。
+ */
+export const hasPlausibleGasBonus = (ship: Pick<HarvestShip, 'bonuses'>): boolean =>
+  ship.bonuses.some((bonus) => (bonus.kind === 'yield' ? bonus.value > 0 : bonus.value < 0));
 
 export interface HarvestShip {
   typeID: number;
@@ -152,8 +167,14 @@ export function shipPercents(
   return { yieldPercents, durationPercents };
 }
 
-/** Eifyr and Co. 'Alchemist' Gas Harvesting GH-801 / 803 / 805（槽位 8） */
+/**
+ * 采气植入体：运行时读 SDE 里 Cyber Resource Processing 组（RESOURCE_IMPLANT_GROUP_ID）带周期加成 66 的物品；
+ * 这份写死清单（Eifyr and Co. 'Alchemist' Gas Harvesting GH-801 / 803 / 805，槽位 8）只作后备。
+ */
 export const GAS_IMPLANT_IDS: readonly number[] = [27240, 27238, 27239];
+
+/** Cyber Resource Processing（与 mining/catalog.ts 的 RESOURCE_IMPLANT_GROUP_ID 同一个组） */
+export const GAS_IMPLANT_GROUP_ID = 1229;
 
 /** 植入体的周期加成（百分数，负数＝缩短） */
 export const implantDurationPercent = (dogma: DogmaLike | undefined): number =>
