@@ -9,7 +9,6 @@ import ModuleBrowser from '@/components/Fitting/ModuleBrowser.vue';
 import StatsPanel from '@/components/Fitting/StatsPanel.vue';
 import FitDock from '@/components/Fitting/FitDock.vue';
 import { useFittingStore } from '@/stores/FittingStore';
-import { useMarketStore } from '@/stores/MarketStore';
 
 /** 界面层回归测试：引擎和 SDE 用桩，只看 FittingView 的行为 */
 
