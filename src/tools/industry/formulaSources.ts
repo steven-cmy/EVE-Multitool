@@ -92,6 +92,27 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
     fixtures: ['04-invention-kikimora-draugur'],
     note: '该夹具只给出输出图的 ME/TE/流程数，没有成功率，所以整体仍按估算处理。',
   },
+  {
+    id: 'reprocess.yield',
+    status: 'estimated',
+    source: 'EVE University Wiki（Reprocessing 页：NPC 站与 Upwell 产率公式、Wiki 例表 69.57%、满配 Tatara 90.63%）',
+    fixtures: [],
+    note: '公式与 Wiki 表格数字一致，单测已覆盖；尚无游戏精炼窗口截图核对，改装件与建筑加成的属性口径待实测。',
+  },
+  {
+    id: 'reprocess.scrapYield',
+    status: 'estimated',
+    source: 'EVE University Wiki（Reprocessing 页，Scrapmetal reprocessing）',
+    fixtures: [],
+    note: '只吃 Scrapmetal Processing，基础 NPC 站 30%~50%、建筑 50%；待截图核对。',
+  },
+  {
+    id: 'reprocess.npcTax',
+    status: 'estimated',
+    source: 'EVE University Wiki（Reprocessing 页，Equipment tax：声望 0 时 5%，6.67 时 0%）',
+    fixtures: [],
+    note: '两个端点来自 Wiki，中间按线性推算；Connections 加成口径未核对，界面直接让用户填有效声望。',
+  },
 ];
 
 export const formulaSource = (id: string) => FORMULA_SOURCES.find((entry) => entry.id === id);

@@ -104,3 +104,60 @@ export function refinedValuePerUnit(
   const effectiveTax = Math.min(1, Math.max(0, Number.isFinite(tax) ? tax : 0));
   return (gross * (1 - effectiveTax)) / size;
 }
+
+/**
+ * 残骸（模块与舰船精炼出的金属废料）：只吃 Scrapmetal Processing，直接乘在设施基础产率上，
+ * 不受植入体、改装件和建筑加成影响。
+ * NPC 站基础产率 30%~50%，Upwell 建筑固定 50%。满技能最高 55%。
+ * 来源：EVE University Wiki /Reprocessing「Scrapmetal reprocessing」。
+ */
+export function computeScrapYield(params: {
+  facility: FacilityType;
+  stationEfficiency: number;
+  scrapmetal: number;
+}): number {
+  const base =
+    params.facility === 'npc'
+      ? Number.isFinite(params.stationEfficiency)
+        ? params.stationEfficiency
+        : 0.5
+      : 0.5;
+  return base * (1 + clampLevel(params.scrapmetal) * 0.02);
+}
+
+/** NPC 站默认抽成：声望为 0 时 5% */
+export const NPC_BASE_TAX = 0.05;
+
+/**
+ * NPC 站精炼税：抽成随有效声望线性下降，声望 6.67 时降到 0。
+ * 即 tax = take × (1 - 0.15 × standing)，take 缺省 5%。
+ * 端点（0 声望 5%、6.67 声望 0%）来自 Wiki；中间点按线性推算，标“估算”。
+ * 有效声望取个人与军团中较高者（含 Connections 加成），由使用者自己填。
+ */
+export function npcStationTax(standing: number, take: number = NPC_BASE_TAX): number {
+  const s = Number.isFinite(standing) ? Math.min(10, Math.max(-10, standing)) : 0;
+  const base = Number.isFinite(take) && take >= 0 ? take : NPC_BASE_TAX;
+  return Math.min(1, Math.max(0, base * (1 - 0.15 * s)));
+}
+
+/**
+ * 从物品的技能需求里挑出“具体矿石精炼技能”：
+ * 需求列表里属于 Resource Processing（processingSkillIDs）的那个技能；没有则返回 undefined。
+ */
+export function pickProcessingSkill(
+  requiredSkillIDs: number[],
+  processingSkillIDs: ReadonlySet<number>,
+): number | undefined {
+  return requiredSkillIDs.find((id) => processingSkillIDs.has(id));
+}
+
+/** 取某个技能等级；缺失时按 fallback（默认 0） */
+export function skillLevelOf(
+  levels: Record<number, number>,
+  skillID: number | undefined,
+  fallback = 0,
+): number {
+  if (skillID === undefined) return fallback;
+  const value = levels[skillID];
+  return typeof value === 'number' && Number.isFinite(value) ? clampLevel(value) : fallback;
+}

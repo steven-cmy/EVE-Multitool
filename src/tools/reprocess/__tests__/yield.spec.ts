@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeScrapYield,
   computeYield,
+  npcStationTax,
+  pickProcessingSkill,
+  skillLevelOf,
   refinedValuePerUnit,
   reprocessOutput,
   skillMultiplier,
@@ -120,5 +124,43 @@ describe('refinedValuePerUnit', () => {
 
   it('缺少价格时按 0 计算', () => {
     expect(refinedValuePerUnit(materials, 0.69575, 100, 0, () => 0)).toBe(0);
+  });
+});
+
+describe('computeScrapYield', () => {
+  it('50% 站 + Scrapmetal V = 55%', () => {
+    expect(computeScrapYield({ facility: 'npc', stationEfficiency: 0.5, scrapmetal: 5 })).toBeCloseTo(0.55, 6);
+  });
+  it('30% 站 + Scrapmetal V = 33%', () => {
+    expect(computeScrapYield({ facility: 'npc', stationEfficiency: 0.3, scrapmetal: 5 })).toBeCloseTo(0.33, 6);
+  });
+  it('建筑固定 50%，不吃改装件与建筑加成', () => {
+    expect(computeScrapYield({ facility: 'tatara', stationEfficiency: 0.3, scrapmetal: 0 })).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe('npcStationTax', () => {
+  it('0 声望 5%，6.67 声望 0%', () => {
+    expect(npcStationTax(0)).toBeCloseTo(0.05, 6);
+    expect(npcStationTax(6.67)).toBeCloseTo(0, 3);
+  });
+  it('负声望不会超过 100%，高声望不会为负', () => {
+    expect(npcStationTax(-10, 0.5)).toBeLessThanOrEqual(1);
+    expect(npcStationTax(10)).toBe(0);
+  });
+  it('站点自己的抽成（SDE reprocessingStationsTake）生效', () => {
+    expect(npcStationTax(0, 0.04)).toBeCloseTo(0.04, 6);
+  });
+});
+
+describe('技能选取', () => {
+  it('从需求里挑 Resource Processing 技能', () => {
+    expect(pickProcessingSkill([3380, 12196], new Set([12196, 12180]))).toBe(12196);
+    expect(pickProcessingSkill([3380], new Set([12196]))).toBeUndefined();
+  });
+  it('技能等级缺失走 fallback，越界会夹到 0~5', () => {
+    expect(skillLevelOf({ 1: 9 }, 1)).toBe(5);
+    expect(skillLevelOf({}, 1, 3)).toBe(3);
+    expect(skillLevelOf({}, undefined)).toBe(0);
   });
 });
