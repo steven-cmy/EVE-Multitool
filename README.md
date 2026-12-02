@@ -120,7 +120,7 @@ changes to `scripts/build-sde-index.mjs`:
 npm run sde:index
 ```
 
-`npm run dev` and `npm run build` generate any missing index file automatically (this needs network access). If an item page shows a JSON parse error or a tab is missing, an old index is the usual cause: run `npm run sde:index` again.
+`npm run dev` and `npm run build` generate any missing index file automatically, and regenerate the index when its SDE release is older than the latest one (this needs network access; offline you only get a stale-index warning; set `SDE_INDEX_NO_REFRESH=1` to skip the freshness check). If an item page shows a JSON parse error or a tab is missing, an old index is the usual cause: run `npm run sde:index` again. `public/sde/lists.json` holds the SDE-derived item lists the tools pick from (mining and gas ships, mining implants, reaction rigs, ore / ice / moon group kinds); the hard-coded lists in the code are only fallbacks for when it is missing.
 
 ### Start development server
 

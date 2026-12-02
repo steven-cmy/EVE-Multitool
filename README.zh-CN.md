@@ -119,7 +119,7 @@ npm install
 npm run sde:index
 ```
 
-`npm run dev` 和 `npm run build` 会自动生成缺失的索引文件（需要联网）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。
+`npm run dev` 和 `npm run build` 会自动生成缺失的索引文件，索引的 SDE release 比线上最新版旧时也会重新生成（需要联网；离线时只提示索引可能过期，设置 `SDE_INDEX_NO_REFRESH=1` 可跳过过期检查）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。`public/sde/lists.json` 存放各工具从 SDE 挑选物品用的清单（采矿 / 采气舰船、采矿植入体、反应改装件、矿石 / 冰 / 月矿组分类），代码里写死的清单只在它缺失时作后备。
 
 ### 启动开发服务器
 

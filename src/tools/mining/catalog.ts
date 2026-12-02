@@ -190,16 +190,23 @@ export interface ShipBonusDef {
   onlyShips?: readonly number[];
 }
 
-/** 采矿驱逐舰：Mining Destroyer 每级的采矿产量，这一类舰船的 shipBonusOreDestroyer1 才是产量加成 */
+/**
+ * 采矿驱逐舰：shipBonusOreDestroyer1（5820）只在效果里修改采矿量（77）的舰船上才是采矿产量加成
+ * （Perseverance 上它改的是冰矿暴击概率）。以 SDE 为准：运行时读 lists.json 的 "5820:77"，
+ * 这里的写死清单只在索引读不到时作后备。
+ */
+/** shipBonusOreDestroyer1 */
+export const DESTROYER_YIELD_ATTRIBUTE = 5820;
 export const DESTROYER_YIELD_SHIPS: readonly number[] = [89240, 89647, 89649];
 
 export const SHIP_BONUS_DEFS: readonly ShipBonusDef[] = [
+  // 注意：新增属性时同步加到 scripts/sdeLists.mjs 的 LIST_ATTRIBUTES，清单索引才会收录带它的舰船
   // 产量：采矿护卫舰 / 远征护卫舰 / 驳船 / 采掘者 / 采矿驱逐舰技能，以及各舰船角色加成
   { attributeID: 1842, kind: 'oreYield', skillID: SKILL.miningFrigate },
   { attributeID: 3191, kind: 'oreYield', skillID: SKILL.expeditionFrigates },
   { attributeID: 3181, kind: 'oreYield', skillID: SKILL.miningBarge },
   { attributeID: 3197, kind: 'oreYield', skillID: SKILL.exhumers },
-  { attributeID: 5820, kind: 'oreYield', skillID: SKILL.miningDestroyer, onlyShips: DESTROYER_YIELD_SHIPS },
+  { attributeID: DESTROYER_YIELD_ATTRIBUTE, kind: 'oreYield', skillID: SKILL.miningDestroyer, onlyShips: DESTROYER_YIELD_SHIPS },
   { attributeID: 3177, kind: 'oreYield' },
   { attributeID: 5986, kind: 'oreYield' },
   // 矿机周期
@@ -213,7 +220,19 @@ export const SHIP_BONUS_DEFS: readonly ShipBonusDef[] = [
   { attributeID: 3178, kind: 'iceDuration' },
 ];
 
-/** 可选的采矿舰船（SDE 里带有上述加成属性的矿船，加上 Orca / Porpoise / Rorqual 这类采矿指挥舰） */
+/** 采矿指挥舰的无人机采矿产量加成（Orca / Porpoise 3221、Rorqual 3223）：这几艘没有矿机加成属性，靠它们认出 */
+export const MINING_COMMAND_ATTRIBUTES: readonly number[] = [3221, 3223];
+
+/** 用来在 SDE 里挑出采矿舰船的属性：上面登记的全部舰船加成，加上指挥舰的无人机采矿加成 */
+export const MINING_SHIP_ATTRIBUTES: readonly number[] = [
+  ...new Set([...SHIP_BONUS_DEFS.map((def) => def.attributeID), ...MINING_COMMAND_ATTRIBUTES]),
+];
+
+/**
+ * 可选的采矿舰船：运行时以 SDE 为准（读 lists.json 里带 MINING_SHIP_ATTRIBUTES 的已发布物品），
+ * 这份写死清单只在两种情况下起作用：清单索引读不到，或索引里没有的老物品需要保底；SDE 里读不到的条目会被跳过。
+ * 2026-12-02 版 SDE 里这 17 艘全部能被属性筛选到（Orca / Porpoise / Rorqual 靠无人机采矿加成）。
+ */
 export const MINING_SHIP_IDS: readonly number[] = [
   32880, // Venture
   89648, // Venture Consortium Issue
@@ -248,10 +267,16 @@ export interface MiningShip {
   bonuses: ShipBonus[];
 }
 
-export function parseShip(typeID: number, groupID: number, dogma: DogmaLike | undefined): MiningShip {
+/** `yieldDestroyers`：采矿驱逐舰产量加成适用的舰船（SDE 读到的清单；不给就用写死的后备） */
+export function parseShip(
+  typeID: number,
+  groupID: number,
+  dogma: DogmaLike | undefined,
+  yieldDestroyers: readonly number[] = DESTROYER_YIELD_SHIPS,
+): MiningShip {
   const bonuses: ShipBonus[] = [];
   for (const def of SHIP_BONUS_DEFS) {
-    if (def.onlyShips && !def.onlyShips.includes(typeID)) continue;
+    if (def.onlyShips && !(def.onlyShips === DESTROYER_YIELD_SHIPS ? yieldDestroyers : def.onlyShips).includes(typeID)) continue;
     const value = attributeOf(dogma, def.attributeID);
     if (value !== undefined && value !== 0) bonuses.push({ ...def, value });
   }
@@ -311,7 +336,13 @@ export function skillPercents(
   };
 }
 
-/** 植入体：槽位 7 的 Michi's Excavation Augmentor 与槽位 10 的 Highwall（产量）、Yeti（冰周期）系列 */
+/** 采矿 / 冰采集 / 采气植入体所在物品组：Cyber Resource Processing（同组还有精炼、采矿增幅器植入体，靠属性区分） */
+export const RESOURCE_IMPLANT_GROUP_ID = 1229;
+
+/**
+ * 植入体：运行时读 SDE 里 Cyber Resource Processing 组的物品，带采矿产量 434 或冰周期 780 加成的才收录（parseImplant）。
+ * 这份写死清单（槽位 7 的 Michi's Excavation Augmentor 与槽位 10 的 Highwall、Yeti 系列）只作后备。
+ */
 export const MINING_IMPLANT_IDS: readonly number[] = [
   20700, // Michi's Excavation Augmentor（槽 7）
   27102, // 'Highwall' Mining MX-1001（槽 10）

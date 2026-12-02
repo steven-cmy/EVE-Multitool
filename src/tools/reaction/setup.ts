@@ -4,7 +4,7 @@
  */
 import { reactive, watch } from 'vue';
 import { MANUAL_SOURCE_ID } from '../reprocess/skills';
-import { MAX_REACTION_RIGS, REACTION_RIGS, REACTION_STRUCTURES, type ReactionStructure } from './reaction';
+import { MAX_REACTION_RIGS, REACTION_STRUCTURES, getReactionRigDefs, type ReactionStructure } from './reaction';
 
 export const REACTION_SETUP_KEY = 'reaction-setup-v1';
 /** 默认星系：夹具 05 的 Oijanen（低安）；高安不能做反应，所以默认不选 Jita */
@@ -40,8 +40,6 @@ export const DEFAULT_REACTION_SETUP: ReactionSetup = {
 const num = (value: unknown, fallback: number, min: number, max: number): number =>
   value !== null && value !== '' && Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
 
-const rigIds = new Set(REACTION_RIGS.map((def) => def.typeID));
-
 export const parseReactionSetup = (raw: unknown): ReactionSetup => {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const levels = Object.fromEntries(
@@ -49,6 +47,7 @@ export const parseReactionSetup = (raw: unknown): ReactionSetup => {
       ([key, value]) => Number.isInteger(Number(key)) && typeof value === 'number',
     ),
   ) as Record<number, number>;
+  const rigIds = new Set(getReactionRigDefs().map((def) => def.typeID));
   const rigs = Array.isArray(p.rigs)
     ? [...new Set(p.rigs.map(Number).filter((id) => rigIds.has(id)))].slice(0, MAX_REACTION_RIGS)
     : [];

@@ -6,7 +6,8 @@ import { loadManufacturingRigCatalog, structureRigSize, type RigCatalogEntry } f
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { FACILITY_TAX_NPC_DEFAULT, type StructureKind } from '@/tools/industry/constants';
-import { MAX_REACTION_RIGS, REACTION_RIGS } from '@/tools/reaction/reaction';
+import { MAX_REACTION_RIGS } from '@/tools/reaction/reaction';
+import { useReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { MAX_MANUFACTURING_RIGS } from '@/tools/industry/rigs';
 import type { Activity, FacilityProfile, FacilityStructure } from '@/tools/industry/plan/types';
 
@@ -70,9 +71,10 @@ watch(
   },
   { immediate: true },
 );
+const reactionRigDefs = useReactionRigDefs();
 const rigOptions = computed(() => {
   if (isReaction.value) {
-    return REACTION_RIGS.filter((def) => def.size === (draft.structure === 'athanor' ? 'M' : 'L')).map((def) => ({
+    return reactionRigDefs.value.filter((def) => def.size === (draft.structure === 'athanor' ? 'M' : 'L')).map((def) => ({
       value: def.typeID,
       label: props.nameOf(def.typeID),
     }));

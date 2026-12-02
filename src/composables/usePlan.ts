@@ -6,6 +6,7 @@ import { loadFacility, type LoadedFacility } from '@/composables/planFacility';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { usePlanCrew } from '@/composables/usePlanCrew';
 import { usePlanOwned } from '@/composables/usePlanOwned';
+import { ensureReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { usePlanStore } from '@/stores/PlanStore';
@@ -89,6 +90,7 @@ export function usePlan() {
     async (ready) => {
       if (!ready || bookReady.value) return;
       try {
+        await ensureReactionRigDefs();
         const [table, fitting] = await Promise.all([loadBlueprintMap(), loadFittingIndexRows().catch(() => [])]);
         const fit = new Map(fitting.map((row) => [row[0], row] as const));
         book.value = buildRecipeBook({
