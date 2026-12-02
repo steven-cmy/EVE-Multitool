@@ -1,5 +1,8 @@
 <template>
   <div class="browse-tree">
+    <div class="tree-search">
+      <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
+    </div>
     <div class="tree-modes" role="tablist">
       <button
         v-for="item in modes"
@@ -14,6 +17,11 @@
         {{ item.label }}
       </button>
     </div>
+
+    <label v-if="store.mode === 'category'" class="tree-unpublished">
+      <span>{{ i18n.t('types.showUnpublished') }}</span>
+      <n-switch v-model:value="store.showUnpublished" size="small" />
+    </label>
 
     <div v-if="loading" class="tree-skeleton">
       <n-skeleton v-for="index in 8" :key="index" text style="width: 70%" />
@@ -51,6 +59,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, ChevronRight } from '@vicons/tabler';
 import {
@@ -62,10 +71,12 @@ import {
   type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
+  type SdeSearchRow,
   type SdeMarketGroup,
 } from '@/api/sde';
 import { useBrowseStore } from '@/stores/BrowseStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import TypePicker from '@/components/Type/TypePicker.vue';
 import CrumbIcon from '@/components/Type/CrumbIcon.vue';
 import {
   buildCategoryTree,
@@ -79,6 +90,12 @@ const props = defineProps<{ selectedKey?: string }>();
 const emit = defineEmits<{ path: [text: string] }>();
 
 const i18n = useI18n();
+const router = useRouter();
+
+/** 搜索结果：打开物品页，外壳按物品所在分组定位树 */
+const openType = (row: SdeSearchRow) => {
+  void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
+};
 const store = useBrowseStore();
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
@@ -134,6 +151,7 @@ const reveal = async () => {
     store.expandAll(marketAncestorKeys(Number(key.slice(3)), marketGroups.value).slice(1));
   } else if (key.startsWith('grp:')) {
     const group = groups.value.find((entry) => entry.groupID === Number(key.slice(4)));
+    if (group && !group.published) store.showUnpublished = true;
     if (group) store.expandAll([`cat:${group.categoryID}`]);
   }
   await nextTick();
@@ -178,6 +196,22 @@ watch(pathText, (text) => emit('path', text), { immediate: true });
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.tree-search {
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tree-unpublished {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 0.85em;
 }
 
 .tree-modes {

@@ -12,10 +12,8 @@ import {
   type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
-  type SdeSearchRow,
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import TypePicker from '@/components/Type/TypePicker.vue';
 import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';
 
 const props = defineProps({
@@ -55,10 +53,6 @@ const ids = computed<number[]>(() => {
     .filter((entry) => showUnpublished.value || entry.published)
     .map((entry) => entry.categoryID);
 });
-
-const openType = (row: SdeSearchRow) => {
-  void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
-};
 
 const load = async () => {
   loading.value = true;
@@ -119,7 +113,6 @@ watch(showUnpublished, (value) => {
       <span class="panel-kicker">{{ $t('types.browse') }}</span>
       <h1>{{ title }}</h1>
       <span v-if="!loading" class="panel-sub">{{ $t('types.itemsCount', { count: ids.length }) }}</span>
-      <TypePicker class="head-search" :placeholder="$t('search.placeholder')" @select="openType" />
       <span class="spacer"></span>
       <span class="kicker">{{ $t('types.showUnpublished') }}</span>
       <n-switch v-model:value="showUnpublished" size="small" />
@@ -167,19 +160,6 @@ watch(showUnpublished, (value) => {
 
 .panel-head h1 {
   white-space: nowrap;
-}
-
-.head-search {
-  width: 260px;
-  flex: 0 1 260px;
-  min-width: 160px;
-}
-
-@media (max-width: 860px) {
-  .head-search {
-    flex-basis: 100%;
-    width: 100%;
-  }
 }
 
 .spacer {
