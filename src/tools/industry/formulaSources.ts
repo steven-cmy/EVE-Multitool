@@ -1,7 +1,8 @@
 /**
  * 工业公式的口径来源与核对状态（纯数据，界面据此给没核对过的数字标“估算”）。
  *
- * - `verified`：已用游戏截图夹具（`fixtures/industry/<id>.json`）核对，数字在容差内对上。
+ * - `verified`：已用夹具核对，数字在容差内对上。夹具有两种：游戏截图夹具（`fixtures/industry/<id>.json`），
+ *   以及文档夹具（`fixtures/reprocess-wiki/<id>.json`，EVE University Wiki 的公式与数字交叉核对，不是游戏截图）。
  * - `estimated`：口径来自第三方说明或推算，还没有游戏内数据核对；界面必须标“估算”。
  *
  * 新增或修改公式时在这里登记；`verified` 必须列出至少一个夹具 id，测试会检查夹具文件存在。
@@ -16,7 +17,7 @@ export interface FormulaSource {
   status: FormulaStatus;
   /** 口径出处 */
   source: string;
-  /** 用来核对的夹具 id（fixtures/industry 下的文件名，不含扩展名） */
+  /** 用来核对的夹具 id（fixtures/industry 或 fixtures/reprocess-wiki 下的文件名，不含扩展名） */
   fixtures: string[];
   note?: string;
 }
@@ -94,24 +95,38 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   },
   {
     id: 'reprocess.yield',
+    status: 'verified',
+    source: 'EVE University Wiki /Reprocessing（CC BY-SA，2026-12-02 读取，只引用公式与数字）',
+    fixtures: ['wiki-reprocess-yield', 'wiki-reprocess-batch'],
+    note: '这是 Wiki 文档数字的交叉核对（NPC 乘算表、Upwell 公式与满配 90.628%、批量取整例子），不是游戏截图。Wiki 正文例子写 69.9% 是笔误，以表格 69.57% 为准。',
+  },
+  {
+    id: 'reprocess.upwellModifiers',
     status: 'estimated',
-    source: 'EVE University Wiki（Reprocessing 页：NPC 站与 Upwell 产率公式、Wiki 例表 69.57%、满配 Tatara 90.63%）',
+    source: 'EVE University Wiki /Reprocessing 给出 Rm 0/1/3、Sec 0/0.06/0.12、Sm 0.02/0.055；游戏内属性值未核对',
     fixtures: [],
-    note: '公式与 Wiki 表格数字一致，单测已覆盖；尚无游戏精炼窗口截图核对，改装件与建筑加成的属性口径待实测。',
+    note: '缺：建筑精炼改装件在 SDE 里的加成属性值（是否确为 1/3 个百分点、安全等级系数）与建筑自身加成的游戏实测。另外 Wiki 正文称 Tatara 基础 52%，公式给 52.75%，口径待游戏内确认。',
   },
   {
     id: 'reprocess.scrapYield',
-    status: 'estimated',
-    source: 'EVE University Wiki（Reprocessing 页，Scrapmetal reprocessing）',
-    fixtures: [],
-    note: '只吃 Scrapmetal Processing，基础 NPC 站 30%~50%、建筑 50%；待截图核对。',
+    status: 'verified',
+    source: 'EVE University Wiki /Reprocessing（CC BY-SA，2026-12-02 读取，只引用公式与数字）',
+    fixtures: ['wiki-reprocess-scrap'],
+    note: 'Wiki 文档数字交叉核对，不是游戏截图：只吃 Scrapmetal Processing，满技能 55%，不受植入体与改装件影响。',
   },
   {
     id: 'reprocess.npcTax',
+    status: 'verified',
+    source: 'EVE University Wiki /Reprocessing（CC BY-SA，2026-12-02 读取，只引用公式与数字）',
+    fixtures: ['wiki-reprocess-tax'],
+    note: '仅核对两个端点：0 声望 5%、6.67 声望 0%。Wiki 文档数字交叉核对，不是游戏截图。',
+  },
+  {
+    id: 'reprocess.npcTaxCurve',
     status: 'estimated',
-    source: 'EVE University Wiki（Reprocessing 页，Equipment tax：声望 0 时 5%，6.67 时 0%）',
+    source: '线性推算（Wiki 只给端点）；Connections 加成 Wiki 仅有文字描述（V 级约降 25% 税）',
     fixtures: [],
-    note: '两个端点来自 Wiki，中间按线性推算；Connections 加成口径未核对，界面直接让用户填有效声望。',
+    note: '缺：声望在 0~6.67 之间的实际税率曲线，以及 Connections 对有效声望的具体换算。界面让用户直接填有效声望。建筑税率读取也未核对（手填）。',
   },
 ];
 

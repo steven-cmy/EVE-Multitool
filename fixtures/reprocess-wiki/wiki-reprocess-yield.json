@@ -1,0 +1,31 @@
+{
+  "id": "wiki-reprocess-yield",
+  "formula": "reprocess.yield",
+  "kind": "yield",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Reprocessing", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字或图片" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "NPC 表格（50% 设备）是两位小数的百分比，Wiki 对第三位似乎是截断而非四舍五入（如 V/III/Op2 表格 63.38%，精确值 63.388%），所以表格类用例容差取 0.0001（0.01 个百分点）。",
+    "Wiki 正文例子写 69.9%，同页表格是 69.57%（精确 69.575%），正文是已知笔误，这里以表格为准。",
+    "Wiki 正文说 Tatara 基础 52%，而公式里 Sm=0.055，50×1.055=52.75%；公式与满配例子（90.628）一致，代码按公式；52% 的说法不作断言。"
+  ],
+  "cases": [
+    { "name": "NPC R5 Re0 Op0", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 0, "oreProcessing": 0, "implant": 0 }, "expected": 0.575, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re5 Op0", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 5, "oreProcessing": 0, "implant": 0 }, "expected": 0.6325, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re5 Op5（表格 69.57%）", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 5, "oreProcessing": 5, "implant": 0 }, "expected": 0.6957, "tolerance": 0.0001 },
+    { "name": "NPC R4 Re0 Op0", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 4, "efficiency": 0, "oreProcessing": 0, "implant": 0 }, "expected": 0.56, "tolerance": 0.0001 },
+    { "name": "NPC R4 Re0 Op5", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 4, "efficiency": 0, "oreProcessing": 5, "implant": 0 }, "expected": 0.616, "tolerance": 0.0001 },
+    { "name": "NPC R4 Re5 Op0", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 4, "efficiency": 5, "oreProcessing": 0, "implant": 0 }, "expected": 0.616, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re1 Op0", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 1, "oreProcessing": 0, "implant": 0 }, "expected": 0.5865, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re1 Op1", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 1, "oreProcessing": 1, "implant": 0 }, "expected": 0.5982, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re5 Op1", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 5, "oreProcessing": 1, "implant": 0 }, "expected": 0.6451, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re4 Op5", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 4, "oreProcessing": 5, "implant": 0 }, "expected": 0.6831, "tolerance": 0.0001 },
+    { "name": "NPC R5 Re5 Op4", "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 5, "oreProcessing": 4, "implant": 0 }, "expected": 0.6831, "tolerance": 0.0001 },
+    { "name": "Upwell 满配 T2 Tatara 00 安全 + RX-804（Wiki 公式 90.628）", "params": { "facility": "tatara", "stationEfficiency": 0.5, "rig": "t2", "security": "null", "reprocessing": 5, "efficiency": 5, "oreProcessing": 5, "implant": 0.04 }, "expected": 0.90628, "tolerance": 0.00001 },
+    { "name": "Upwell 逐项乘开：(50+3)×1.12×1.055×1.15×1.1×1.1×1.04 / 100", "params": { "facility": "tatara", "stationEfficiency": 0.5, "rig": "t2", "security": "null", "reprocessing": 5, "efficiency": 5, "oreProcessing": 5, "implant": 0.04 }, "expected": 0.90628106, "tolerance": 0.00000001 },
+    { "name": "Athanor 基础 51%（无改装件、零技能）", "params": { "facility": "athanor", "stationEfficiency": 0.5, "rig": "none", "security": "null", "reprocessing": 0, "efficiency": 0, "oreProcessing": 0, "implant": 0 }, "expected": 0.51, "tolerance": 0.000001 },
+    { "name": "其它 Upwell 基础 50%（无改装件、零技能）", "params": { "facility": "upwell", "stationEfficiency": 0.5, "rig": "none", "security": "null", "reprocessing": 0, "efficiency": 0, "oreProcessing": 0, "implant": 0 }, "expected": 0.5, "tolerance": 0.000001 },
+    { "name": "T1 改装件 + 低安 Citadel 类（(50+1)×1.06）", "params": { "facility": "upwell", "stationEfficiency": 0.5, "rig": "t1", "security": "low", "reprocessing": 0, "efficiency": 0, "oreProcessing": 0, "implant": 0 }, "expected": 0.5406, "tolerance": 0.000001 },
+    { "name": "植入体 RX-801/802 与零技能", "params": { "facility": "upwell", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 0, "efficiency": 0, "oreProcessing": 0, "implant": 0.02 }, "expected": 0.51, "tolerance": 0.000001 }
+  ]
+}

@@ -5,6 +5,13 @@ import { FORMULA_SOURCES, isEstimated } from '../formulaSources';
 import { jobCost, jobTimeSeconds, materialQuantity, type ManufacturingInput } from '../manufacturing';
 import { SCC_SURCHARGE, ALPHA_TAX } from '../constants';
 import { copyingJobCost, copyingBaseTimeSeconds } from '../copying';
+import {
+  computeScrapYield,
+  computeYield,
+  npcStationTax,
+  reprocessBatchOutput,
+  type ReprocessParams,
+} from '../../reprocess/yield';
 
 const dir = join(process.cwd(), 'fixtures/industry');
 
@@ -37,6 +44,31 @@ interface Fixture {
 const files = readdirSync(dir).filter((name) => name.endsWith('.json'));
 const fixtures = files.map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')) as Fixture);
 const byId = new Map(fixtures.map((fixture) => [fixture.id, fixture]));
+
+/** 文档夹具：EVE University Wiki 的公式与数字，不是游戏截图 */
+const wikiDir = join(process.cwd(), 'fixtures/reprocess-wiki');
+interface WikiCase {
+  name: string;
+  params?: ReprocessParams & { scrapmetal?: number };
+  standing?: number;
+  portions?: number;
+  materials?: { materialTypeID: number; quantity: number }[];
+  expected: number | { typeID: number; quantity: number }[];
+  tolerance?: number;
+}
+interface WikiFixture {
+  id: string;
+  formula: string;
+  kind: 'yield' | 'scrap' | 'tax' | 'batch';
+  source: { wikiPage: string; retrievedAt: string };
+  licence: string;
+  cases: WikiCase[];
+}
+const wikiFiles = readdirSync(wikiDir).filter((name) => name.endsWith('.json'));
+const wikiFixtures = wikiFiles.map(
+  (name) => JSON.parse(readFileSync(join(wikiDir, name), 'utf8')) as WikiFixture,
+);
+const wikiById = new Map(wikiFixtures.map((fixture) => [fixture.id, fixture]));
 
 describe('夹具格式', () => {
   it('至少有一组夹具', () => {
@@ -166,10 +198,43 @@ describe('材料与时间公式对上截图（02 NPC / 03 Raitaru，ME10 · TE18
   });
 });
 
+describe('文档夹具（reprocess-wiki，Wiki 数字复算）', () => {
+  it.each(wikiFiles)('%s：格式齐全', (name) => {
+    const fixture = wikiFixtures[wikiFiles.indexOf(name)]!;
+    expect(fixture.id).toBe(name.replace(/\.json$/, ''));
+    expect(fixture.source.wikiPage).toMatch(/^https:\/\/wiki\.eveuniversity\.org\//);
+    expect(fixture.source.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(fixture.licence).toContain('CC BY-SA');
+    expect(fixture.cases.length).toBeGreaterThan(0);
+  });
+
+  const cases = wikiFixtures.flatMap((fixture) =>
+    fixture.cases.map((item) => [`${fixture.id} / ${item.name}`, fixture.kind, item] as const),
+  );
+  const recompute = (kind: WikiFixture['kind'], item: WikiCase): number => {
+    if (kind === 'scrap') {
+      const { facility, stationEfficiency, scrapmetal } = item.params!;
+      return computeScrapYield({ facility, stationEfficiency, scrapmetal: scrapmetal ?? 0 });
+    }
+    return kind === 'tax' ? npcStationTax(item.standing!) : computeYield(item.params!);
+  };
+  const numeric = cases.filter(([, kind]) => kind !== 'batch');
+  const batches = cases.filter(([, kind]) => kind === 'batch');
+
+  it.each(numeric)('%s', (_label, kind, item) => {
+    const error = Math.abs(recompute(kind, item) - (item.expected as number));
+    expect(error).toBeLessThanOrEqual(item.tolerance ?? 1e-6);
+  });
+
+  it.each(batches)('%s', (_label, _kind, item) => {
+    expect(reprocessBatchOutput(item.materials!, computeYield(item.params!), item.portions!)).toEqual(item.expected);
+  });
+});
+
 describe('公式口径登记', () => {
   it('每个登记的夹具都存在；verified 至少有一个夹具', () => {
     const missing = FORMULA_SOURCES.flatMap((entry) =>
-      entry.fixtures.filter((id) => !byId.has(id)).map((id) => `${entry.id} → ${id}`),
+      entry.fixtures.filter((id) => !byId.has(id) && !wikiById.has(id)).map((id) => `${entry.id} → ${id}`),
     );
     const unbacked = FORMULA_SOURCES.filter(
       (entry) => entry.status === 'verified' && entry.fixtures.length === 0,

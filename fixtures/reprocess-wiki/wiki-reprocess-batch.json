@@ -1,0 +1,19 @@
+{
+  "id": "wiki-reprocess-batch",
+  "formula": "reprocess.yield",
+  "kind": "batch",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Reprocessing", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字或图片" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "批量取整例子：120,000 个斜长岩（portionSize 100 = 1200 份），NPC 50% 站、满技能。三钛 175、类银 70 每份。页面例子文字写 69.9% 是笔误，以表格 69.57%（精确 69.575%）为准；用 69.9% 算不出 146,107。"
+  ],
+  "cases": [
+    {
+      "name": "1200 份斜长岩 → 146,107 三钛 + 58,443 类银",
+      "params": { "facility": "npc", "stationEfficiency": 0.5, "rig": "none", "security": "high", "reprocessing": 5, "efficiency": 5, "oreProcessing": 5, "implant": 0 },
+      "portions": 1200,
+      "materials": [ { "materialTypeID": 34, "quantity": 175 }, { "materialTypeID": 36, "quantity": 70 } ],
+      "expected": [ { "typeID": 34, "quantity": 146107 }, { "typeID": 36, "quantity": 58443 } ]
+    }
+  ]
+}
