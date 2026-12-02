@@ -219,7 +219,9 @@
       "station": "Station",
       "structure": "Structure",
       "structureHint": "Log in and grant structure access to show structure names.",
-      "structureGrant": "Authorize"
+      "structureGrant": "Authorize",
+      "sortHint": "Click a column to sort; earlier clicks become secondary keys",
+      "sortClear": "Clear sort"
     }
   },
   "reprocess": {

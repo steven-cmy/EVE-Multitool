@@ -219,7 +219,9 @@
       "station": "Estación",
       "structure": "Estructura",
       "structureHint": "Inicia sesión y concede acceso a estructuras para ver sus nombres.",
-      "structureGrant": "Autorizar"
+      "structureGrant": "Autorizar",
+      "sortHint": "Haz clic en una columna para ordenar; los clics anteriores pasan a criterios secundarios",
+      "sortClear": "Quitar orden"
     }
   },
   "reprocess": {

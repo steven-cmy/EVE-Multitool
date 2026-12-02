@@ -219,7 +219,9 @@
       "station": "ステーション",
       "structure": "ストラクチャ",
       "structureHint": "ログインしてストラクチャへのアクセスを許可すると、ストラクチャ名が表示されます。",
-      "structureGrant": "許可する"
+      "structureGrant": "許可する",
+      "sortHint": "列見出しをクリックして並べ替え。以前の列は第2キー以降になります",
+      "sortClear": "並べ替えを解除"
     }
   },
   "reprocess": {

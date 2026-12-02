@@ -219,7 +219,9 @@
       "station": "정거장",
       "structure": "구조물",
       "structureHint": "로그인하고 구조물 접근을 허용하면 구조물 이름이 표시됩니다.",
-      "structureGrant": "허용하기"
+      "structureGrant": "허용하기",
+      "sortHint": "열을 클릭해 정렬합니다. 이전에 클릭한 열은 보조 정렬 기준이 됩니다",
+      "sortClear": "정렬 해제"
     }
   },
   "reprocess": {
