@@ -29,7 +29,9 @@
           <n-radio-group v-model:value="params.variant" size="small">
             <n-radio-button value="all">{{ i18n.t('reprocess.variantAll') }}</n-radio-button>
             <n-radio-button value="raw">{{ i18n.t('reprocess.variantRaw') }}</n-radio-button>
-            <n-radio-button value="compressed">{{ i18n.t('reprocess.variantCompressed') }}</n-radio-button>
+            <n-radio-button value="compressed">{{
+              i18n.t('reprocess.variantCompressed')
+            }}</n-radio-button>
           </n-radio-group>
         </template>
 
@@ -110,12 +112,22 @@
       </div>
 
       <p class="reprocess-note reprocess-source">
-        <n-tag size="small" :bordered="false" :type="skillSource.kind === 'esi' ? 'success' : 'default'">
+        <n-tag
+          size="small"
+          :bordered="false"
+          :type="skillSource.kind === 'esi' ? 'success' : 'default'"
+        >
           {{ i18n.t('reprocess.skillSource') }}：{{ skillSourceLabel }}
         </n-tag>
         <template v-if="skillSource.kind === 'allV'">
-          {{ skillSource.needsImport ? i18n.t('reprocess.needImport') : i18n.t('reprocess.notLoggedAllV') }}
-          <router-link v-if="skillSource.needsImport" to="/character">{{ i18n.t('reprocess.goCharacter') }}</router-link>
+          {{
+            skillSource.needsImport
+              ? i18n.t('reprocess.needImport')
+              : i18n.t('reprocess.notLoggedAllV')
+          }}
+          <router-link v-if="skillSource.needsImport" to="/character">{{
+            i18n.t('reprocess.goCharacter')
+          }}</router-link>
         </template>
       </p>
 
@@ -170,19 +182,29 @@
 
         <template v-if="pasteLines.length > 0">
           <div class="reprocess-summary">
-            <div class="reprocess-stat">
+            <div
+              class="reprocess-stat"
+              :class="{ 'reprocess-stat-better': inventoryAdvice === 'refine' }"
+            >
               <span>{{ i18n.t('reprocess.summaryRefined') }}</span>
               <strong>{{ formatIsk(inventory.refinedValue) }}</strong>
             </div>
-            <div class="reprocess-stat">
+            <div
+              class="reprocess-stat"
+              :class="{ 'reprocess-stat-better': inventoryAdvice === 'sell' }"
+            >
               <span>{{ i18n.t('reprocess.summaryDirect') }}</span>
               <strong>{{ formatIsk(inventory.directValue) }}</strong>
             </div>
             <div class="reprocess-stat">
               <span>{{ i18n.t('reprocess.summaryDifference') }}</span>
               <strong :class="inventory.difference >= 0 ? 'gain' : 'loss'">
-                {{ formatIsk(inventory.difference) }}
+                {{ inventoryAdvice === 'unknown' ? '—' : formatIsk(inventory.difference) }}
               </strong>
+            </div>
+            <div class="reprocess-stat">
+              <span>{{ i18n.t('reprocess.column.advice') }}</span>
+              <strong>{{ adviceText(inventoryAdvice) }}</strong>
             </div>
           </div>
           <p v-if="inventory.missingPrices.length > 0" class="reprocess-note reprocess-warn">
@@ -231,7 +253,13 @@ import { computed, h, onMounted, ref, watch } from 'vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useI18n } from 'vue-i18n';
 import { getMarketStatsBatch, type MarketStats } from '@/api/market';
-import { findTypeByExactName, getCompressedTypeMap, getType, pickLocale, type Localized } from '@/api/sde';
+import {
+  findTypeByExactName,
+  getCompressedTypeMap,
+  getType,
+  pickLocale,
+  type Localized,
+} from '@/api/sde';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
@@ -246,7 +274,12 @@ import {
   listOreGroups,
   type ReprocessItem,
 } from '@/tools/reprocess/data';
-import { computeInventory, mergeInventoryLines, type InventoryLine } from '@/tools/reprocess/inventory';
+import { compareOptions, type ReprocessAdvice } from '@/tools/reprocess/compare';
+import {
+  computeInventory,
+  mergeInventoryLines,
+  type InventoryLine,
+} from '@/tools/reprocess/inventory';
 import { levelResolver, resolveSkillSource, MANUAL_SOURCE_ID } from '@/tools/reprocess/skills';
 import {
   REPROCESSING_EFFICIENCY_SKILL_ID,
@@ -430,7 +463,9 @@ const skillSourceLabel = computed(() => {
           ? 'reprocess.sourceProfile'
           : 'reprocess.sourceManual',
   );
-  return kind === 'esi' && selectedProfile.value ? `${label} · ${selectedProfile.value.name}` : label;
+  return kind === 'esi' && selectedProfile.value
+    ? `${label} · ${selectedProfile.value.name}`
+    : label;
 });
 
 // 已登录且读过 ESI 技能、还没有对应档案时，用已读到的技能生成（只写本机，不发请求）
@@ -483,8 +518,7 @@ const loading = ref(true);
 const error = ref<string>();
 
 const kindLabel = (kind: 'ore' | 'ice' | 'moon') => i18n.t(`reprocess.kind.${kind}`);
-const groupName = (group: { name: Localized }) =>
-  pickLocale(group.name, lang.value);
+const groupName = (group: { name: Localized }) => pickLocale(group.name, lang.value);
 
 const groupOptions = computed(() =>
   [...groups.value]
@@ -571,8 +605,23 @@ interface OreRow {
   refinedValue: number;
   /** 原矿或任一产出材料缺价时为 undefined，不拿 0 去算差额 */
   diff: number | undefined;
+  /** 缺价时为 unknown：不高亮、建议显示 — */
+  advice: ReprocessAdvice;
   perM3: number;
 }
+
+const adviceText = (advice: ReprocessAdvice): string =>
+  advice === 'refine'
+    ? i18n.t('reprocess.adviceRefine')
+    : advice === 'sell'
+      ? i18n.t('reprocess.adviceSell')
+      : advice === 'tie'
+        ? i18n.t('reprocess.adviceTie')
+        : '—';
+
+/** 高亮更划算的一格；其余原样输出 */
+const betterCell = (text: string, better: boolean) =>
+  better ? h('span', { class: 'reprocess-better' }, text) : text;
 
 const formatIsk = (value: number): string =>
   value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
@@ -604,17 +653,22 @@ const columns = computed(() => [
   {
     title: i18n.t('reprocess.column.unitPrice'),
     ...sortableTitle('unitPrice'),
-    render: (row: OreRow) => formatOptionalIsk(row.unitPrice),
+    render: (row: OreRow) => betterCell(formatOptionalIsk(row.unitPrice), row.advice === 'sell'),
   },
   {
     title: i18n.t('reprocess.column.refinedValue'),
     ...sortableTitle('refinedValue'),
-    render: (row: OreRow) => formatIsk(row.refinedValue),
+    render: (row: OreRow) => betterCell(formatIsk(row.refinedValue), row.advice === 'refine'),
   },
   {
     title: i18n.t('reprocess.column.diff'),
     ...sortableTitle('diff'),
     render: (row: OreRow) => formatOptionalIsk(row.diff),
+  },
+  {
+    title: i18n.t('reprocess.column.advice'),
+    key: 'advice',
+    render: (row: OreRow) => adviceText(row.advice),
   },
   {
     title: i18n.t('reprocess.column.perM3'),
@@ -662,7 +716,10 @@ const rows = computed<OreRow[]>(() =>
       );
       const price = priceOf(item.typeID);
       const unitPrice = price > 0 ? price : undefined;
-      const materialsPriced = item.materials.every((material) => priceOf(material.materialTypeID) > 0);
+      const materialsPriced = item.materials.every(
+        (material) => priceOf(material.materialTypeID) > 0,
+      );
+      const priced = unitPrice !== undefined && materialsPriced;
       return {
         typeID: item.typeID,
         name: pickLocale(item.type.name, lang.value),
@@ -671,6 +728,7 @@ const rows = computed<OreRow[]>(() =>
         unitPrice,
         refinedValue,
         diff: unitPrice !== undefined && materialsPriced ? refinedValue - unitPrice : undefined,
+        advice: compareOptions(unitPrice ?? 0, refinedValue, !priced),
         perM3: item.volume > 0 ? refinedValue / item.volume : 0,
       };
     }),
@@ -717,6 +775,14 @@ const inventory = computed(() =>
     priceOf,
     tax: effectiveTax.value,
   }),
+);
+
+const inventoryAdvice = computed(() =>
+  compareOptions(
+    inventory.value.directValue,
+    inventory.value.refinedValue,
+    inventory.value.missingPrices.length > 0,
+  ),
 );
 
 const nameOf = (typeID: number) => pasteNames.value.get(typeID) ?? String(typeID);
@@ -856,7 +922,8 @@ const runPaste = async () => {
     const nextNames = new Map<number, string>();
     await Promise.all(
       merged.map(async (line) => {
-        const type = loaded[merged.indexOf(line)]?.type ?? (await getType(line.typeID).catch(() => undefined));
+        const type =
+          loaded[merged.indexOf(line)]?.type ?? (await getType(line.typeID).catch(() => undefined));
         if (type) nextNames.set(line.typeID, pickLocale(type.name, lang.value));
       }),
     );
@@ -951,7 +1018,10 @@ const loadOres = async () => {
 const loadGroups = async () => {
   try {
     groups.value = await listOreGroups();
-    if (selectedGroupId.value === undefined || !groups.value.some((g) => g.groupID === selectedGroupId.value)) {
+    if (
+      selectedGroupId.value === undefined ||
+      !groups.value.some((g) => g.groupID === selectedGroupId.value)
+    ) {
       // 默认 Veldspar；没有就取第一个普通矿分组，再不行取列表第一项
       selectedGroupId.value =
         groups.value.find((g) => g.groupID === DEFAULT_GROUP_ID)?.groupID ??
@@ -1093,6 +1163,17 @@ onMounted(() => {
   color: var(--text);
 }
 
+.reprocess-stat-better {
+  padding: var(--s2) var(--s3);
+  border-radius: 6px;
+  background: var(--ok-soft);
+}
+
+.reprocess-stat-better strong {
+  font-weight: 700;
+  color: var(--ok);
+}
+
 .reprocess-stat .gain {
   color: var(--ok);
 }
@@ -1110,5 +1191,17 @@ onMounted(() => {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+</style>
+
+<style>
+/* 渲染函数生成的单元格不带 scoped 标记，所以这里用全局样式 */
+.reprocess-better {
+  display: inline-block;
+  padding: 0 var(--s2);
+  border-radius: 4px;
+  font-weight: 700;
+  color: var(--ok);
+  background: var(--ok-soft);
 }
 </style>
