@@ -207,7 +207,28 @@ export interface SdeFittingIndex {
   types: SdeFittingRow[];
 }
 
+/** typeLists 记录：一组物品 id（挖矿晶体靠它声明能对哪些矿石生效） */
+export interface SdeTypeList {
+  typeListID: number;
+  includedTypeIDs?: number[];
+  includedGroupIDs?: number[];
+  includedCategoryIDs?: number[];
+  excludedTypeIDs?: number[];
+  excludedGroupIDs?: number[];
+  excludedCategoryIDs?: number[];
+}
+
+/** planetSchematics 记录：行星工厂的一条配方（周期以秒计；pins 是能装这条配方的工厂建筑 typeID） */
+export interface SdePlanetSchematic {
+  schematicID: number;
+  cycleTime: number;
+  name: Localized;
+  pins: number[];
+  types: { typeID: number; isInput: boolean; quantity: number }[];
+}
+
 export interface SdeTableMap {
+  planetSchematics: SdePlanetSchematic;
   types: SdeType;
   groups: SdeGroup;
   categories: SdeCategory;
@@ -224,6 +245,7 @@ export interface SdeTableMap {
   typeMaterials: SdeTypeMaterial;
   compressibleTypes: SdeCompressibleType;
   blueprints: SdeBlueprint;
+  typeLists: SdeTypeList;
 }
 
 export type SdeTable = keyof SdeTableMap;

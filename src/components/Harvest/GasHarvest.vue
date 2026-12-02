@@ -20,6 +20,8 @@
       :data="visibleGases"
       :loading="loading"
       :scroll-x="rate ? 1080 : 630"
+      :row-key="(row: Gas) => row.typeId"
+      :row-class-name="(row: Gas) => (row.typeId === focusTypeId ? 'row-focus' : '')"
     />
   </template>
 </template>
@@ -37,7 +39,7 @@ import { getMarketStatsBatch, type MarketStats } from '@/api/market';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
-import { computed, h, onMounted, reactive, ref, watch, type PropType } from 'vue';
+import { computed, h, nextTick, onMounted, reactive, ref, watch, type PropType } from 'vue';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { basisPrice, type PriceBasis } from '@/tools/market/priceBasis';
@@ -56,6 +58,8 @@ const props = defineProps({
     type: String as PropType<PriceBasis>,
     required: true,
   },
+  /** 从物品详情页跳来时要定位的气云 typeID */
+  focusTypeId: { type: Number, required: false, default: undefined },
   /** 采集配置算出的每小时采集量；没有时只显示价格列 */
   rate: {
     type: Object as PropType<HarvestRate | undefined>,
@@ -206,11 +210,23 @@ const loadPrices = async () => {
   marketStats.value = result;
 };
 
+// 定位：清掉过滤器、必要时显示未发布，再滚动到该行
+const focusRow = async () => {
+  const id = props.focusTypeId;
+  const source = id === undefined ? undefined : gasSources.value.find((gas) => gas.typeId === id);
+  if (!source) return;
+  gasGroup.value = null;
+  if (!source.published) showUnpublish.value = true;
+  await nextTick();
+  document.querySelector('.row-focus')?.scrollIntoView({ block: 'center' });
+};
+
 onMounted(async () => {
   restoreFilter();
   try {
     await loadStaticData();
     await loadPrices();
+    await focusRow();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -316,6 +332,10 @@ const columns = computed<DataTableColumns<Gas>>(() => [
 </script>
 
 <style lang="css">
+.row-focus td {
+  background: var(--accent-soft, rgba(80, 140, 255, 0.16)) !important;
+}
+
 .harvest-filter {
   display: flex;
   align-items: center;

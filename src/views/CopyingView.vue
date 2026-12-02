@@ -1,0 +1,344 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { getBlueprint, type SdeBlueprint } from '@/api/industry';
+import type { EsiBlueprintRow } from '@/api/esi/characterData';
+import BlueprintPicker from '@/components/Blueprint/BlueprintPicker.vue';
+import BlueprintSetup from '@/components/Blueprint/BlueprintSetup.vue';
+import FormulaTag from '@/components/Blueprint/FormulaTag.vue';
+import OwnedBlueprints from '@/components/Blueprint/OwnedBlueprints.vue';
+import MarketOptions from '@/components/Harvest/MarketOptions.vue';
+import { formatJobDuration } from '@/components/Industry/format';
+import PriceText from '@/components/Price/PriceText.vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
+import { useBlueprintSetup } from '@/composables/useBlueprintSetup';
+import { useItemPrices } from '@/composables/useItemPrices';
+import { usePriceBasis } from '@/composables/usePriceBasis';
+import { useTypeNames } from '@/composables/useTypeNames';
+import { SCIENCE_SKILL, laboratorySlots } from '@/tools/blueprints/science';
+import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/tools/copying/copying';
+import { parseCopyingQuery } from '@/tools/copying/entry';
+import { estimatedItemValue, materialQuantity } from '@/tools/industry/manufacturing';
+import '@/components/Blueprint/blueprint.css';
+
+const route = useRoute();
+const { nameOf } = useTypeNames();
+const api = useBlueprintSetup();
+const basis = usePriceBasis('copying-price-basis', 'sellBest');
+
+const STORAGE_KEY = 'copying-input-v1';
+interface Input {
+  blueprint: number | null;
+  runsPerCopy: number;
+  copies: number;
+  jobs: number;
+  /** 原蓝图的 ME / TE（拷贝会继承；从“我的蓝图”带入，否则手填） */
+  me: number;
+  te: number;
+  /** 想卖出的每份拷贝的价格（0 = 不算利润） */
+  salePrice: number;
+}
+const clamp = (value: unknown, min: number, max: number, fallback: number) =>
+  Number.isFinite(Number(value)) && value !== null && value !== '' ? Math.min(max, Math.max(min, Math.round(Number(value)))) : fallback;
+const readInput = (): Input => {
+  let raw: Record<string, unknown> = {};
+  try {
+    raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') ?? {};
+  } catch {
+    // 忽略损坏的存储
+  }
+  return {
+    blueprint: Number.isInteger(Number(raw.blueprint)) && Number(raw.blueprint) > 0 ? Number(raw.blueprint) : null,
+    runsPerCopy: clamp(raw.runsPerCopy, 1, 1_000_000, 1),
+    copies: clamp(raw.copies, 1, 1_000_000, 1),
+    jobs: clamp(raw.jobs, 1, 1_000, 1),
+    me: clamp(raw.me, 0, 10, 0),
+    te: clamp(raw.te, 0, 20, 0),
+    salePrice: Math.max(0, Number(raw.salePrice) || 0),
+  };
+};
+const input = reactive<Input>(readInput());
+watch(input, () => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
+  } catch {
+    // 忽略存储错误
+  }
+});
+
+const blueprint = ref<SdeBlueprint>();
+const loading = ref(false);
+const error = ref<string>();
+const maxRuns = computed(() => maxRunsPerCopy(blueprint.value?.maxProductionLimit));
+const load = async (id: number | null) => {
+  blueprint.value = undefined;
+  error.value = undefined;
+  if (!id) return;
+  loading.value = true;
+  try {
+    const record = await getBlueprint(id);
+    if (id !== input.blueprint) return;
+    if (!record?.activities.copying) {
+      error.value = 'notCopyable';
+      return;
+    }
+    blueprint.value = record;
+    input.runsPerCopy = Math.min(input.runsPerCopy, maxRunsPerCopy(record.maxProductionLimit));
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    loading.value = false;
+  }
+};
+watch(() => input.blueprint, load, { immediate: true });
+
+const select = (id: number | null) => {
+  input.blueprint = id;
+  input.me = 0;
+  input.te = 0;
+};
+const pickOwned = (row: EsiBlueprintRow) => {
+  input.blueprint = row.type_id;
+  input.me = clamp(row.material_efficiency, 0, 10, 0);
+  input.te = clamp(row.time_efficiency, 0, 20, 0);
+};
+
+// 链接参数：?blueprint=<蓝图 id>[&runs=][&copies=]（物品详情页的入口用）
+const applyQuery = () => {
+  const query = parseCopyingQuery(route.query);
+  if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
+  if (query.runs) input.runsPerCopy = query.runs;
+  if (query.copies) input.copies = query.copies;
+};
+onMounted(applyQuery);
+watch(() => route.query, applyQuery);
+
+/** 拷贝的“最终物品”：制造蓝图取产物，反应配方取反应产物 */
+const finalActivity = computed(() => blueprint.value?.activities.manufacturing ?? blueprint.value?.activities.reaction);
+const materials = computed(() => finalActivity.value?.materials ?? []);
+const productId = computed(() => finalActivity.value?.products?.[0]?.typeID);
+const productQty = computed(() => finalActivity.value?.products?.[0]?.quantity ?? 1);
+const eiv = computed(() => estimatedItemValue(materials.value, 1, api.adjustedPrices.value));
+
+const slots = computed(() =>
+  laboratorySlots(api.level.value(SCIENCE_SKILL.laboratoryOperation), api.level.value(SCIENCE_SKILL.advancedLaboratoryOperation)),
+);
+const timeFactor = computed(() =>
+  copyTimeFactor({
+    science: api.level.value(SCIENCE_SKILL.science),
+    advancedIndustry: api.level.value(SCIENCE_SKILL.advancedIndustry),
+    structureTime: api.timeBonus.value,
+    rigTimePercent: api.rigTime.value,
+    security: api.security.value,
+  }),
+);
+const plan = computed(() =>
+  blueprint.value
+    ? computeCopying({
+        sdeSeconds: blueprint.value.activities.copying?.time ?? 0,
+        runsPerCopy: input.runsPerCopy,
+        copies: input.copies,
+        jobs: Math.min(input.jobs, slots.value),
+        timeFactor: timeFactor.value,
+        eiv: eiv.value,
+        ...api.costParams('copying'),
+      })
+    : undefined,
+);
+
+const priceIds = computed(() => [...materials.value.map((m) => m.typeID), ...(productId.value ? [productId.value] : [])]);
+const { prices } = useItemPrices(priceIds, basis);
+const materialCostPerRun = computed(
+  () =>
+    materials.value.reduce((sum, m) => sum + materialQuantity(m.quantity, input.runsPerCopy, input.me, 1) * (prices.value.get(m.typeID) ?? 0), 0) /
+    input.runsPerCopy,
+);
+const productValuePerRun = computed(() => (productId.value ? (prices.value.get(productId.value) ?? 0) * productQty.value : 0));
+const share = computed(() =>
+  plan.value ? amortize({ feePerRun: plan.value.feePerRun, materialCostPerRun: materialCostPerRun.value, productValuePerRun: productValuePerRun.value }) : undefined,
+);
+const percent = (value: number | undefined) => (value === undefined || !Number.isFinite(value) ? '—' : `${(value * 100).toFixed(2)}%`);
+
+const profit = computed(() => {
+  if (!plan.value || input.salePrice <= 0) return undefined;
+  const revenue = input.salePrice * input.copies;
+  const net = revenue - plan.value.fee;
+  const hours = plan.value.wallSeconds / 3600;
+  return { revenue, net, perHour: hours > 0 ? net / hours : 0 };
+});
+
+const skillIds = [
+  SCIENCE_SKILL.science,
+  SCIENCE_SKILL.advancedIndustry,
+  SCIENCE_SKILL.laboratoryOperation,
+  SCIENCE_SKILL.advancedLaboratoryOperation,
+];
+</script>
+
+<template>
+  <section class="panel">
+    <header class="panel-head">
+      <div class="bp-titles">
+        <span class="panel-kicker">{{ $t('copying.kicker') }}</span>
+        <h1>{{ $t('copying.title') }}</h1>
+        <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
+      </div>
+    </header>
+    <div class="panel-body bp-body">
+      <div class="bp-row">
+        <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
+          <span>{{ $t('research.blueprint') }}</span>
+          <BlueprintPicker activity="copying" @select="select" />
+        </label>
+        <TypeLabel v-if="input.blueprint" :type-id="input.blueprint" :name="nameOf(input.blueprint)" :icon="false" />
+      </div>
+
+      <n-collapse>
+        <n-collapse-item :title="$t('blueprint.owned.title')" name="owned">
+          <OwnedBlueprints activity="copying" :name-of="nameOf" redirect="/copying" @pick="pickOwned" />
+        </n-collapse-item>
+        <n-collapse-item :title="$t('research.setupTitle')" name="setup">
+          <BlueprintSetup :api="api" :skills="skillIds" :name-of="nameOf" :index-activities="['copying']" rigs />
+        </n-collapse-item>
+      </n-collapse>
+
+      <MarketOptions v-model="basis" />
+
+      <n-alert v-if="error === 'notCopyable'" type="warning">{{ $t('copying.notCopyable') }}</n-alert>
+      <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>
+      <n-skeleton v-else-if="loading" text :repeat="3" />
+      <p v-else-if="!blueprint || !plan" class="bp-note">{{ $t('copying.empty') }}</p>
+
+      <template v-else>
+        <p v-if="materials.length === 0 || (api.adjustedPrices.value.size > 0 && eiv === 0)" class="bp-note bp-warn">
+          {{ $t('research.noEiv') }}
+        </p>
+        <section class="bp-card">
+          <h2>{{ $t('copying.job') }}</h2>
+          <div class="bp-row">
+            <label class="bp-field">
+              <span>{{ $t('copying.runsPerCopy', { max: maxRuns }) }}</span>
+              <n-input-number v-model:value="input.runsPerCopy" :min="1" :max="maxRuns" :precision="0" size="small" />
+            </label>
+            <label class="bp-field">
+              <span>{{ $t('copying.copies') }}</span>
+              <n-input-number v-model:value="input.copies" :min="1" :precision="0" size="small" />
+            </label>
+            <label class="bp-field">
+              <span>{{ $t('copying.jobs', { slots }) }}</span>
+              <n-input-number v-model:value="input.jobs" :min="1" :max="Math.min(slots, input.copies)" :precision="0" size="small" />
+            </label>
+            <label class="bp-field">
+              <span>ME</span>
+              <n-input-number v-model:value="input.me" :min="0" :max="10" :precision="0" size="small" />
+            </label>
+            <label class="bp-field">
+              <span>TE</span>
+              <n-input-number v-model:value="input.te" :min="0" :max="20" :step="2" :precision="0" size="small" />
+            </label>
+          </div>
+          <div class="bp-stats">
+            <div class="bp-stat">
+              <span>{{ $t('copying.output') }}</span>
+              <strong>{{ $t('copying.outputText', { copies: input.copies, runs: input.runsPerCopy, me: input.me, te: input.te }) }}</strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.product') }}</span>
+              <strong v-if="productId"><TypeLabel :type-id="productId" :name="nameOf(productId)" /></strong>
+              <strong v-else>—</strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('research.eiv') }}</span>
+              <strong><PriceText :value="eiv" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.totalTime') }} <FormulaTag formula="copying.jobTimeSeconds" /></span>
+              <strong>{{ formatJobDuration(plan.totalSeconds) }}</strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.wallTime', { jobs: plan.jobs }) }}</span>
+              <strong>{{ formatJobDuration(plan.wallSeconds) }}</strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.baseTime') }}</span>
+              <strong>{{ formatJobDuration(plan.baseSeconds) }}</strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('research.totalFee') }} <FormulaTag formula="copying.jobCost" /></span>
+              <strong><PriceText :value="plan.fee" /></strong>
+            </div>
+          </div>
+          <p class="bp-note">{{ $t('copying.feeBreakdown') }}</p>
+          <div class="bp-table-wrap">
+            <table class="bp-table">
+              <tbody>
+                <tr>
+                  <td>{{ $t('copying.partIndex') }}</td>
+                  <td class="num"><PriceText :value="plan.feeBreakdown.costIndexPart" /></td>
+                </tr>
+                <tr>
+                  <td>{{ $t('copying.partTax') }}</td>
+                  <td class="num"><PriceText :value="plan.feeBreakdown.facilityTax" /></td>
+                </tr>
+                <tr>
+                  <td>SCC</td>
+                  <td class="num"><PriceText :value="plan.feeBreakdown.sccSurcharge" /></td>
+                </tr>
+                <tr v-if="plan.feeBreakdown.alphaTax > 0">
+                  <td>Alpha</td>
+                  <td class="num"><PriceText :value="plan.feeBreakdown.alphaTax" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="bp-card">
+          <h2>{{ $t('copying.amortize.title') }}</h2>
+          <div class="bp-stats">
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.perCopy') }}</span>
+              <strong><PriceText :value="plan.feePerCopy" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.perRun') }}</span>
+              <strong><PriceText :value="plan.feePerRun" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.materials') }}</span>
+              <strong><PriceText :value="materialCostPerRun" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.shareMaterials') }}</span>
+              <strong>{{ percent(share?.shareOfMaterials) }}</strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.shareProduct') }}</span>
+              <strong>{{ percent(share?.shareOfProduct) }}</strong>
+            </div>
+          </div>
+          <label class="bp-field" style="max-width: 260px">
+            <span>{{ $t('copying.amortize.salePrice') }}</span>
+            <n-input-number v-model:value="input.salePrice" :min="0" :show-button="false" size="small" />
+          </label>
+          <div v-if="profit" class="bp-stats">
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.revenue') }}</span>
+              <strong><PriceText :value="profit.revenue" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.net') }}</span>
+              <strong><PriceText :value="profit.net" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.perHour') }}</span>
+              <strong><PriceText :value="profit.perHour" /></strong>
+            </div>
+          </div>
+          <p class="bp-note">{{ $t('copying.amortize.note') }}</p>
+        </section>
+      </template>
+      <p class="bp-sources">{{ $t('copying.sources') }}</p>
+    </div>
+  </section>
+</template>

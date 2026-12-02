@@ -62,6 +62,22 @@ describe('parseShip / shipPercents', () => {
     const level = () => 5;
     expect(shipPercents(mackinaw, level).durationPercents.sort((a, b) => a - b)).toEqual([-15, -15, -12.5]);
   });
+  it('Pioneer：5822 挂着 effect 12331，才算 Mining Destroyer 的采气周期加成', () => {
+    const pioneer = parseShip(89240, {
+      ...dogma({ 14: 3, 102: 2, 5822: -5, 5952: -25 }),
+      dogmaEffects: [{ effectID: 12329 }, { effectID: 12331 }, { effectID: 12557 }],
+    });
+    const level = (skillID: number | undefined) => (skillID === SKILL.miningDestroyer ? 5 : 0);
+    expect(shipPercents(pioneer, level)).toEqual({ yieldPercents: [], durationPercents: [-25, -25] });
+  });
+  it('Outrider：5822 是护盾抗性（effect 12555），没有采气周期加成', () => {
+    const outrider = parseShip(89649, {
+      ...dogma({ 14: 3, 102: 2, 5822: -6 }),
+      dogmaEffects: [{ effectID: 12329 }, { effectID: 12554 }, { effectID: 12555 }],
+    });
+    expect(outrider.bonuses).toEqual([]);
+    expect(shipPercents(outrider, () => 5)).toEqual({ yieldPercents: [], durationPercents: [] });
+  });
   it('没有船（只装 Scoop 的其他舰船）时没有加成', () => {
     expect(shipPercents(undefined, () => 5)).toEqual({ yieldPercents: [], durationPercents: [] });
   });

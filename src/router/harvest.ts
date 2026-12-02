@@ -1,32 +1,8 @@
 import type { RouteRecordRaw } from 'vue-router';
 
+// 采集已并入采矿工具的「气云」页签，旧链接跳过去
 const routes: RouteRecordRaw[] = [
-  {
-    path: '/harvest',
-    component: () => import('../views/HarvestView.vue'),
-    props: true,
-    name: 'harvest',
-    children: [
-      // {
-      //   path: ':categoryid',
-      //   component: () => import('../views/CategoryView.vue'),
-      //   props: true,
-      //   name: 'category',
-      // },
-    ],
-  },
-  // {
-  //   path: '/group/:groupid',
-  //   component: () => import('../views/GroupView.vue'),
-  //   props: true,
-  //   name: 'group',
-  // },
-  // {
-  //   path: '/type/:typeid',
-  //   component: () => import('../views/TypeView.vue'),
-  //   props: true,
-  //   name: 'types-showinfo',
-  // },
+  { path: '/harvest', redirect: { name: 'mining', query: { mode: 'gas' } } },
 ];
 
 export default routes;

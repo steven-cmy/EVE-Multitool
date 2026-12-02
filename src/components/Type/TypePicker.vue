@@ -33,6 +33,8 @@ const props = defineProps<{
   value?: number | null;
   placeholder?: string;
   filter?: (row: SdeSearchRow) => boolean;
+  /** 搜索结果上限（过滤在上限之后做，过滤很严时调大），默认 50 */
+  limit?: number;
 }>();
 
 const emit = defineEmits<{
@@ -103,7 +105,7 @@ const runSearch = async (query: string) => {
   error.value = false;
 
   try {
-    const result = await searchTypes(normalized, 50);
+    const result = await searchTypes(normalized, props.limit ?? 50);
     if (id !== requestId) {
       return;
     }

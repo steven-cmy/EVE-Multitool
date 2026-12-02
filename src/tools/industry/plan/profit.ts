@@ -1,0 +1,196 @@
+/**
+ * 利润汇总：收入 = 产出 × 价格 × (1 − 销售税 − 经纪费)；
+ * 利润 = 收入 − (购买的材料 + 任务费 + 发明成本)。
+ * 材料价格与产品价格各自一张表（可以来自不同的市场中心）。
+ */
+import { inventionTotalCost } from './chain';
+import type { LibraryEntry } from './library';
+import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
+import type { PlanEnv } from './env';
+import type { InventionOption } from './chain';
+import type { Recipe } from './types';
+
+/**
+ * 交易税费：销售税 7.5%、经纪费 3% 为不加技能时的基数（与市场分析的默认一致），
+ * Accounting 每级减销售税 11%，Broker Relations 每级减经纪费 0.3 个百分点（经纪费不低于 0）。
+ * 这是估算：数值没有游戏内核对，也不含势力 / 军团声望对 NPC 站经纪费的影响。档案里手填的税费优先。
+ */
+export const SALES_TAX_BASE = 0.075;
+export const BROKER_FEE_BASE = 0.03;
+export const ACCOUNTING_REDUCTION_PER_LEVEL = 0.11;
+export const BROKER_RELATIONS_REDUCTION_PER_LEVEL = 0.003;
+
+export const ACCOUNTING_SKILL_TYPE_ID = 16622;
+export const BROKER_RELATIONS_SKILL_TYPE_ID = 3446;
+
+export interface TradeRates {
+  /** 小数（0.075 = 7.5%） */
+  salesTax: number;
+  brokerFee: number;
+}
+
+const clampLevel = (level: number) => Math.min(5, Math.max(0, Math.floor(Number.isFinite(level) ? level : 0)));
+
+export function tradeRates(
+  accounting: number,
+  brokerRelations: number,
+  override: { salesTax?: number; brokerFee?: number } = {},
+): TradeRates {
+  return {
+    salesTax: override.salesTax ?? SALES_TAX_BASE * (1 - ACCOUNTING_REDUCTION_PER_LEVEL * clampLevel(accounting)),
+    brokerFee:
+      override.brokerFee ?? Math.max(0, BROKER_FEE_BASE - BROKER_RELATIONS_REDUCTION_PER_LEVEL * clampLevel(brokerRelations)),
+  };
+}
+
+export interface PlanSummary {
+  /** 目标产出的卖出价 × 数量 */
+  gross: number;
+  /** 销售税 + 经纪费 */
+  fees: number;
+  netRevenue: number;
+  /** 买入的材料（含发明用的数据核心 / 解码器期望值；自产按手填单价） */
+  materialCost: number;
+  /** 制造 / 反应任务费 */
+  jobFees: number;
+  /** 发明成本：尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
+  inventionCost: number;
+  totalCost: number;
+  profit: number;
+  /** 利润 ÷ 总成本 */
+  margin: number | undefined;
+  /** 利润 ÷ 所有任务工作小时之和 */
+  perTaskHour: number | undefined;
+  /** 利润 ÷ 关键路径小时 */
+  perCriticalHour: number | undefined;
+  /** 缺价格的物品（材料 / 产品 / 数据核心），界面标红框并给 warning */
+  missingMaterials: number[];
+  missingProducts: number[];
+  /** 目标之外多出来的产出（不计入收入） */
+  surplus: { typeID: number; quantity: number }[];
+}
+
+export interface SummaryOptions {
+  /** 挂卖单才收经纪费；直接卖给买单传 false */
+  brokerApplies: boolean;
+}
+
+export function summarizePlan(
+  plan: ResolvedPlan,
+  materialPrices: ReadonlyMap<number, number>,
+  productPrices: ReadonlyMap<number, number>,
+  rates: TradeRates,
+  options: SummaryOptions = { brokerApplies: true },
+): PlanSummary {
+  const missingMaterials = new Set<number>();
+  const missingProducts: number[] = [];
+
+  let gross = 0;
+  for (const target of plan.targets) {
+    const price = productPrices.get(target.typeID);
+    if (price === undefined) missingProducts.push(target.typeID);
+    else gross += price * target.quantity;
+  }
+  const fees = gross * (rates.salesTax + (options.brokerApplies ? rates.brokerFee : 0));
+
+  let materialCost = 0;
+  for (const [typeID, quantity] of plan.leaves) {
+    const node = plan.nodes.get(typeID);
+    if (node?.self) {
+      materialCost += quantity * node.self.unitCost;
+      continue;
+    }
+    const price = materialPrices.get(typeID);
+    if (price === undefined) missingMaterials.add(typeID);
+    else materialCost += quantity * price;
+  }
+
+  let jobFees = 0;
+  for (const node of plan.nodes.values()) jobFees += node.jobPlan?.jobCost ?? 0;
+
+  let inventionCost = 0;
+  for (const use of plan.inventions) {
+    const cost = inventionTotalCost(use, (typeID) => materialPrices.get(typeID));
+    inventionCost += cost.cost;
+    for (const id of cost.missing) missingMaterials.add(id);
+  }
+
+  for (const node of plan.nodes.values()) inventionCost += node.bpcPurchase?.total ?? 0;
+
+  const totalCost = materialCost + jobFees + inventionCost;
+  const netRevenue = gross - fees;
+  const profit = netRevenue - totalCost;
+  const perHour = (seconds: number) => (seconds > 0 ? (profit / seconds) * 3600 : undefined);
+
+  const surplus = plan.targets.flatMap((target) => {
+    const node = plan.nodes.get(target.typeID);
+    return node && node.surplus > 0 ? [{ typeID: target.typeID, quantity: node.surplus }] : [];
+  });
+
+  return {
+    gross,
+    fees,
+    netRevenue,
+    materialCost,
+    jobFees,
+    inventionCost,
+    totalCost,
+    profit,
+    margin: totalCost > 0 ? profit / totalCost : undefined,
+    perTaskHour: perHour(plan.totalSeconds),
+    perCriticalHour: perHour(plan.criticalSeconds),
+    missingMaterials: [...missingMaterials],
+    missingProducts,
+    surplus,
+  };
+}
+
+export interface NodeCompare {
+  /** 直接买的总价；没有价格为 undefined */
+  buy: number | undefined;
+  /** 造的总价：下层材料按「直接买」计价 + 任务费 + 发明成本；材料缺价格为 undefined */
+  build: number | undefined;
+  materials: number | undefined;
+  jobFee: number;
+  invention: number;
+}
+
+/**
+ * 买造并排对比（一层，不递归、不做推荐）：造的材料全部按直接买的价格算。
+ * 多层最优在 optimize.ts。node 为已解析的节点，需求量取合并后的 demand。
+ */
+export function compareNode(
+  env: PlanEnv,
+  recipe: Recipe,
+  demand: number,
+  prices: ReadonlyMap<number, number>,
+  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry } = {},
+): NodeCompare {
+  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase, options.owned);
+  let materials: number | undefined = 0;
+  for (const material of calc.jobPlan.materials) {
+    const price = prices.get(material.typeID);
+    if (price === undefined) {
+      materials = undefined;
+      break;
+    }
+    materials += material.quantity * price;
+  }
+  let invention = calc.bpcPurchase?.total ?? 0;
+  let inventionMissing = false;
+  if (calc.invention) {
+    const cost = inventionTotalCost(calc.invention, (typeID) => prices.get(typeID));
+    invention += Number.isFinite(cost.cost) ? cost.cost : 0;
+    inventionMissing = cost.missing.length > 0;
+  }
+  const buyPrice = prices.get(recipe.productTypeID);
+  return {
+    buy: buyPrice === undefined ? undefined : buyPrice * demand,
+    build: materials === undefined || inventionMissing ? undefined : materials + calc.jobPlan.jobCost + invention,
+    materials,
+    jobFee: calc.jobPlan.jobCost,
+    invention,
+  };
+}
+
+export type { PlanNode };

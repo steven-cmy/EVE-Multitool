@@ -12,6 +12,12 @@ import { getType, pickLocale, type SdeType } from '@/api/sde';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import { reactionLocation } from '@/tools/reaction/entry';
+import { planLocation } from '@/tools/industry/plan/entry';
+import { loadBlueprintMap } from '@/composables/useBlueprintTable';
+import { useTypeNames } from '@/composables/useTypeNames';
+import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
+import { inventionSourcesOf } from '@/tools/invention/invention';
 import ActivityBlock from './ActivityBlock.vue';
 
 /**
@@ -30,7 +36,10 @@ interface Source {
   name: string;
 }
 
+const { nameOf, rowOf } = useTypeNames();
 const sources = ref<Source[]>([]);
+/** 蓝图 typeID → 能发明它的 T1 蓝图（T2 物品页的入口） */
+const inventedFrom = ref<Map<number, number[]>>(new Map());
 const loading = ref(true);
 const error = ref<string>();
 const me = ref(0);
@@ -40,6 +49,7 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
   sources.value = [];
+  inventedFrom.value = new Map();
   const typeID = props.type.typeID;
   try {
     const result: Source[] = [];
@@ -62,6 +72,12 @@ const load = async () => {
     if (typeID === props.type.typeID) {
       sources.value = result;
     }
+    const table = await loadBlueprintMap().catch(() => undefined);
+    if (table && typeID === props.type.typeID) {
+      inventedFrom.value = new Map(
+        result.map((source) => [source.blueprint.blueprintTypeID, inventionSourcesOf(source.blueprint.blueprintTypeID, table.values())]),
+      );
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -70,6 +86,14 @@ const load = async () => {
 };
 
 watch(() => props.type.typeID, load, { immediate: true });
+
+const openReaction = (blueprintTypeID: number) => {
+  void router.push(reactionLocation(blueprintTypeID, runs.value));
+};
+
+const addToPlan = () => {
+  void router.push(planLocation(props.type.typeID, runs.value > 1 ? runs.value : undefined));
+};
 
 const importToTool = () => {
   void router.push(
@@ -88,13 +112,14 @@ const importToTool = () => {
   <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="sources.length === 0" :description="$t('types.industry.none')" />
   <div v-else class="industry-tab">
-    <section v-for="source in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">
+    <section v-for="(source, index) in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">
       <header class="industry-source-head">
         <h3>{{ $t(`types.process.activity.${source.activity}`) }}</h3>
         <span class="industry-blueprint">
           {{ $t('types.industry.blueprint') }}
           <TypeLabel :type-id="source.blueprint.blueprintTypeID" :name="source.name" :icon="false" />
         </span>
+        <n-button v-if="index === 0" size="small" @click="addToPlan">{{ $t('types.industry.addToPlan') }}</n-button>
       </header>
 
       <div v-if="source.activity === 'manufacturing'" class="industry-controls">
@@ -115,7 +140,23 @@ const importToTool = () => {
           {{ $t('types.industry.import') }}
         </n-button>
       </div>
-      <p v-else class="industry-note">{{ $t('types.industry.noReactionTool') }}</p>
+      <p v-if="inventedFrom.get(source.blueprint.blueprintTypeID)?.length" class="industry-note">
+        <span v-for="from in inventedFrom.get(source.blueprint.blueprintTypeID)" :key="from" class="industry-invent">
+          <TypeLabel :type-id="from" :name="nameOf(from)" :icon="false" />
+          <n-button size="small" type="primary" @click="router.push(inventionOrReverseLocation(rowOf(from)?.[3], from, source.blueprint.blueprintTypeID))">
+            {{ $t(isRelicGroup(rowOf(from)?.[3]) ? 'types.process.import.reverseOf' : 'types.process.import.inventionOf') }}
+          </n-button>
+        </span>
+      </p>
+      <div v-if="source.activity === 'reaction'" class="industry-controls">
+        <label>
+          <span>{{ $t('types.industry.runs') }}</span>
+          <n-input-number v-model:value="runs" :min="1" :precision="0" size="small" />
+        </label>
+        <n-button type="primary" size="small" @click="openReaction(source.blueprint.blueprintTypeID)">
+          {{ $t('types.industry.openReaction') }}
+        </n-button>
+      </div>
 
       <ActivityBlock
         :activity="source.activity"

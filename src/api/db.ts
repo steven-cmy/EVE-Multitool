@@ -35,7 +35,7 @@ export interface CharHttpEntry {
   data: unknown;
 }
 
-export type CharDataKind = 'skills' | 'blueprints' | 'assets' | 'jobs';
+export type CharDataKind = 'skills' | 'blueprints' | 'assets' | 'jobs' | 'planets';
 
 /** 角色数据读取后的落库结果：每个角色每种数据一行 */
 export interface CharDataRow {
@@ -53,11 +53,18 @@ export interface ProfileRow {
   data: unknown;
 }
 
+/** 生产计划（当前计划自动保存，id = 'current'），`data` 的形状见 `tools/industry/plan/state.ts` */
+export interface PlanRow {
+  id: string;
+  data: unknown;
+}
+
 export const db = new Dexie('EVEMultitool') as Dexie & {
   ESI: EntityTable<CachedHttpEntry, 'query'>;
   ESIChar: EntityTable<CharHttpEntry, 'query'>;
   CharData: Table<CharDataRow, [number, CharDataKind]>;
   Profiles: Table<ProfileRow, string>;
+  Plans: Table<PlanRow, string>;
 };
 
 db.version(1).stores({
@@ -98,6 +105,11 @@ db.version(5).stores({
 // v6：工业共用档案
 db.version(6).stores({
   Profiles: 'id, kind',
+});
+
+// v7：生产计划
+db.version(7).stores({
+  Plans: 'id',
 });
 
 /** 退出角色时清掉该角色在本机的全部数据 */

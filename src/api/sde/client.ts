@@ -15,6 +15,7 @@ export const SMALL_TABLES = [
   'typeMaterials',
   'compressibleTypes',
   'blueprints',
+  'planetSchematics',
 ] as const;
 
 export type SmallTable = (typeof SMALL_TABLES)[number];

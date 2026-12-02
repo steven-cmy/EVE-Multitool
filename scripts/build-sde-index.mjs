@@ -13,6 +13,8 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
 import { computeTypeFlags } from './typeFlags.mjs';
+import { buildSystemPlanets } from './systemPlanets.mjs';
+import { createListsCollector } from './sdeLists.mjs';
 
 const SDE_BASE = 'https://sde.evetech.net';
 const TENANT = 'tranquility';
@@ -27,6 +29,7 @@ const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
 const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-relations.json');
 const TYPE_FLAGS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-flags.json');
+const LISTS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'lists.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
@@ -58,6 +61,8 @@ const groupsUrl = `${SDE_BASE}/${TENANT}/${info.release}/groups.jsonl`;
 console.log(`[sde:index] downloading ${groupsUrl}`);
 const groupsResponse = await fetchOk(groupsUrl);
 const groupCategory = new Map();
+/** [groupID, categoryID, 英文名]，给工具清单索引用 */
+const groupRecords = [];
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(groupsResponse.body),
   crlfDelay: Infinity,
@@ -70,12 +75,54 @@ for await (const line of readline.createInterface({
     const record = JSON.parse(trimmed);
     if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
       groupCategory.set(record.groupID, record.categoryID);
+      groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
     }
   } catch {
     // 单个坏行不影响整体
   }
 }
 console.log(`[sde:index] loaded ${groupCategory.size} groups`);
+
+/** 按行读取一个 jsonl 小表（坏行跳过） */
+async function readJsonl(name, onRecord) {
+  const url = `${SDE_BASE}/${TENANT}/${info.release}/${name}.jsonl`;
+  console.log(`[sde:index] downloading ${url}`);
+  const response = await fetchOk(url);
+  for await (const line of readline.createInterface({
+    input: Readable.fromWeb(response.body),
+    crlfDelay: Infinity,
+  })) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      continue;
+    }
+    try {
+      onRecord(JSON.parse(trimmed));
+    } catch {
+      // 单个坏行不影响整体
+    }
+  }
+}
+
+// 工具清单索引（lists.json）要用的两张小表：dogma 效果（名字与修改关系）和市场分组（父子关系）
+/** @type {Map<number, { name?: string, modifierInfo?: object[] }>} */
+const dogmaEffects = new Map();
+await readJsonl('dogmaEffects', (record) => {
+  if (typeof record.effectID === 'number') {
+    dogmaEffects.set(record.effectID, { name: record.name, modifierInfo: record.modifierInfo });
+  }
+});
+/** @type {Map<number, number | undefined>} */
+const marketGroupParent = new Map();
+await readJsonl('marketGroups', (record) => {
+  if (typeof record.marketGroupID === 'number') {
+    marketGroupParent.set(record.marketGroupID, record.parentGroupID);
+  }
+});
+const listsCollector = createListsCollector({ effects: dogmaEffects });
+for (const [groupID, categoryID, englishName] of groupRecords) {
+  listsCollector.addGroup(groupID, categoryID, englishName);
+}
 
 console.log(`[sde:index] downloading ${typesUrl}`);
 const typesResponse = await fetchOk(typesUrl);
@@ -143,6 +190,7 @@ for await (const line of reader) {
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
+    listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID);
     if (categoryID !== undefined && FITTING_CATEGORIES.has(categoryID)) {
       fittingTypes.push([
         record.typeID,
@@ -213,6 +261,7 @@ for await (const line of readline.createInterface({
     continue;
   }
   if (publishedGroup.has(record.typeID)) {
+    listsCollector.addDogma(record);
     const attrs = new Map(
       (record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
     );
@@ -432,6 +481,16 @@ if (gateCount < MIN_GATE_COUNT) {
   console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
   process.exit(1);
 }
+
+// 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
+await buildSystemPlanets(info.release, path.join(process.cwd(), 'public', 'sde', 'system-planets.json'));
+
+// 工具清单索引：采矿 / 采气舰船、反应改装件、矿石分类等“挑哪些物品”的清单，前端据此读取，不再写死
+const lists = listsCollector.finish({ marketGroupParent });
+fs.writeFileSync(LISTS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...lists }));
+console.log(
+  `[sde:index] wrote ${LISTS_OUT_FILE} (${(fs.statSync(LISTS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(lists.attrs).length} attributes, ${Object.keys(lists.asteroidKinds).length} asteroid groups, ${lists.reactionRigs.length} reaction rigs, ${Object.keys(lists.reactionFormulaKinds).length} reaction formula groups)`,
+);
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);

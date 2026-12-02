@@ -1,0 +1,150 @@
+{
+  "id": "wiki-invention",
+  "formula": "invention.outputBlueprint",
+  "kind": "invention",
+  "source": {
+    "wikiPage": "https://wiki.eveuniversity.org/Invention",
+    "retrievedAt": "2026-12-02",
+    "usage": "只引用公式与数字，不复制页面文字"
+  },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "Wiki：成功率 = 基础概率 ×（1 + (科学技能1 + 科学技能2)/30 + 加密技能/40）×（1 + 解码器概率修正/100）；30 与 40 两个除数来自页面渲染文字的推读（分数线在抓取中丢失），所以技能项仍按估算。",
+    "Wiki 没有数值例子；解码器部分用游戏截图夹具 04 核对：基础 0.3 × 加速型解码器 1.2、技能按 0 级 = 36.0%，输出蓝图 ME4 / TE14 / 2 流程。",
+    "输出蓝图基础 ME 2、TE 4、流程数 10（舰船与改装件 1），加上解码器修正；输入 T1 拷贝的 ME/TE/流程数无影响；每次尝试消耗 T1 拷贝 1 个流程、数据核心与解码器。",
+    "SDE 解码器（组 1304）属性：1112 概率系数、1113 ME、1114 TE、1124 流程。"
+  ],
+  "decryptors": {
+    "accelerant": {
+      "prob": 20,
+      "runs": 1,
+      "me": 2,
+      "te": 10
+    },
+    "attainment": {
+      "prob": 80,
+      "runs": 4,
+      "me": -1,
+      "te": 4
+    },
+    "augmentation": {
+      "prob": -40,
+      "runs": 9,
+      "me": -2,
+      "te": 2
+    },
+    "optimizedAttainment": {
+      "prob": 90,
+      "runs": 2,
+      "me": 1,
+      "te": -2
+    },
+    "optimizedAugmentation": {
+      "prob": -10,
+      "runs": 7,
+      "me": 2,
+      "te": 0
+    },
+    "parity": {
+      "prob": 50,
+      "runs": 3,
+      "me": 1,
+      "te": -2
+    },
+    "process": {
+      "prob": 10,
+      "runs": 0,
+      "me": 3,
+      "te": 6
+    },
+    "symmetry": {
+      "prob": 0,
+      "runs": 2,
+      "me": 1,
+      "te": 8
+    }
+  },
+  "baseChances": {
+    "moduleRigAmmo": 0.34,
+    "frigateDestroyer": 0.3,
+    "cruiserBcBargeHauler": 0.26,
+    "battleship": 0.22,
+    "freighter": 0.18,
+    "relicIntact": 0.26,
+    "relicMalfunctioning": 0.21,
+    "relicWrecked": 0.14
+  },
+  "cases": [
+    {
+      "name": "截图 04：Draugur，加速型，技能 0",
+      "baseProbability": 0.3,
+      "skills": [
+        0,
+        0,
+        0
+      ],
+      "decryptorMultiplier": 1.2,
+      "expectedProbability": 0.36,
+      "baseRuns": 1,
+      "expectedOutput": {
+        "me": 4,
+        "te": 14,
+        "runs": 2
+      }
+    },
+    {
+      "name": "无解码器，技能 0：等于基础概率",
+      "baseProbability": 0.34,
+      "skills": [
+        0,
+        0,
+        0
+      ],
+      "decryptorMultiplier": 1,
+      "expectedProbability": 0.34,
+      "baseRuns": 10,
+      "expectedOutput": {
+        "me": 2,
+        "te": 4,
+        "runs": 10
+      }
+    },
+    {
+      "name": "Wiki 公式，技能 5/5/5，无解码器：0.34 × 1.4583",
+      "baseProbability": 0.34,
+      "skills": [
+        5,
+        5,
+        5
+      ],
+      "decryptorMultiplier": 1,
+      "expectedProbability": 0.49583333333333335,
+      "baseRuns": 10,
+      "expectedOutput": {
+        "me": 2,
+        "te": 4,
+        "runs": 10
+      }
+    },
+    {
+      "name": "Augmentation：概率 ×0.6，+9 流程，ME −2 → 0，TE 6",
+      "baseProbability": 0.34,
+      "skills": [
+        0,
+        0,
+        0
+      ],
+      "decryptorMultiplier": 0.6,
+      "expectedProbability": 0.204,
+      "baseRuns": 10,
+      "expectedOutput": {
+        "me": 0,
+        "te": 6,
+        "runs": 19
+      }
+    }
+  ],
+  "openQuestions": [
+    "发明任务费的 EIV 基数（T1 物品还是 T2 物品）与公式、发明时长的技能 / 建筑加成：缺一张能看到任务费的发明截图（夹具 04 的任务费显示为“-”）。"
+  ]
+}

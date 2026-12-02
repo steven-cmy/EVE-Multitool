@@ -5,11 +5,20 @@ import { useRouter } from 'vue-router';
 import { getBlueprint, type BlueprintActivity, type SdeBlueprint } from '@/api/industry';
 import type { SdeType } from '@/api/sde';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import { copyingLocation, isCopyingActivity } from '@/tools/copying/entry';
+import { researchActivityKind, researchLocation } from '@/tools/research/entry';
+import { isInventionActivity } from '@/tools/invention/entry';
+import { isReactionActivity, reactionLocation } from '@/tools/reaction/entry';
+import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
+import { inventionSourcesOf } from '@/tools/invention/invention';
+import { loadBlueprintMap } from '@/composables/useBlueprintTable';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
+import { useTypeNames } from '@/composables/useTypeNames';
 import ActivityBlock from './ActivityBlock.vue';
 
 /**
  * 流程标签：蓝图 / 反应配方的每个活动（制造、反应、发明、拷贝、研究）的输入、输出、技能和时间。
- * 工业工具目前只实现制造和发明，只有这两个活动显示“导入”按钮。
+ * 活动有对应的计算工具（制造、发明进工业工具，材料 / 时间效率研究进研究工具，复制进复制工具）时显示“打开”按钮，其余显示暂无工具。
  */
 const props = defineProps<{ type: SdeType }>();
 
@@ -24,7 +33,10 @@ const ACTIVITY_ORDER: BlueprintActivity[] = [
   'research_time',
 ];
 
+const { nameOf, rowOf } = useTypeNames();
 const blueprint = ref<SdeBlueprint>();
+/** 这个蓝图本身可以由哪些 T1 蓝图发明出来（T2 蓝图页的入口） */
+const inventionSources = ref<number[]>([]);
 const loading = ref(true);
 const error = ref<string>();
 
@@ -32,11 +44,16 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
   blueprint.value = undefined;
+  inventionSources.value = [];
   const typeID = props.type.typeID;
   try {
     const record = await getBlueprint(typeID);
     if (typeID === props.type.typeID) {
       blueprint.value = record;
+    }
+    const table = await loadBlueprintMap().catch(() => undefined);
+    if (table && typeID === props.type.typeID) {
+      inventionSources.value = inventionSourcesOf(typeID, table.values());
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -60,9 +77,30 @@ const importProduct = computed(
 );
 
 const canImport = (activity: BlueprintActivity) =>
-  importableActivity(activity) && importProduct.value !== undefined;
+  isInventionActivity(activity) ||
+  (importableActivity(activity) && importProduct.value !== undefined) ||
+  researchActivityKind(activity) !== undefined ||
+  isCopyingActivity(activity) ||
+  isReactionActivity(activity);
 
 const importTo = (activity: BlueprintActivity) => {
+  if (isInventionActivity(activity)) {
+    void router.push(inventionOrReverseLocation(props.type.groupID, props.type.typeID));
+    return;
+  }
+  if (isReactionActivity(activity)) {
+    void router.push(reactionLocation(props.type.typeID));
+    return;
+  }
+  if (isCopyingActivity(activity)) {
+    void router.push(copyingLocation(props.type.typeID));
+    return;
+  }
+  const researchKind = researchActivityKind(activity);
+  if (researchKind) {
+    void router.push(researchLocation(props.type.typeID, researchKind));
+    return;
+  }
   if (!importableActivity(activity) || importProduct.value === undefined) {
     return;
   }
@@ -75,11 +113,22 @@ const importTo = (activity: BlueprintActivity) => {
   <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="activities.length === 0" :description="$t('types.process.none')" />
   <div v-else class="process-tab">
+    <section v-if="inventionSources.length" class="process-section">
+      <header class="process-head">
+        <h3>{{ $t('types.process.activity.invention') }}</h3>
+        <span v-for="source in inventionSources" :key="source" class="process-invent-source">
+          <TypeLabel :type-id="source" :name="nameOf(source)" :icon="false" />
+          <n-button type="primary" size="small" @click="router.push(inventionOrReverseLocation(rowOf(source)?.[3], source, props.type.typeID))">
+            {{ $t(isRelicGroup(rowOf(source)?.[3]) ? 'types.process.import.reverseOf' : 'types.process.import.inventionOf') }}
+          </n-button>
+        </span>
+      </header>
+    </section>
     <section v-for="entry in activities" :key="entry.activity" class="process-section">
       <header class="process-head">
         <h3>{{ $t(`types.process.activity.${entry.activity}`) }}</h3>
         <n-button v-if="canImport(entry.activity)" type="primary" size="small" @click="importTo(entry.activity)">
-          {{ $t(`types.process.import.${entry.activity}`) }}
+          {{ $t(entry.activity === 'invention' && isRelicGroup(props.type.groupID) ? 'types.process.import.reverse' : `types.process.import.${entry.activity}`) }}
         </n-button>
         <span v-else class="process-no-tool">{{ $t('types.process.noTool') }}</span>
       </header>
@@ -107,6 +156,12 @@ const importTo = (activity: BlueprintActivity) => {
   margin: 0;
   font-size: var(--t-md);
   letter-spacing: 0.06em;
+}
+
+.process-invent-source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
 }
 
 .process-no-tool {

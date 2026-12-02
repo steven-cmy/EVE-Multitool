@@ -1,0 +1,114 @@
+/* 图纸类工具（研究 / 复制 / 发明 / 逆向工程）共用的版式，类名统一用 bp- 前缀 */
+.bp-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+.bp-titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+.bp-titles h1 {
+  font-size: var(--t-xl);
+}
+.bp-note {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.bp-warn {
+  color: var(--warn, var(--muted));
+}
+.bp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s4);
+  align-items: flex-end;
+}
+.bp-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+  min-width: 0;
+}
+.bp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 240px));
+  gap: var(--s3) var(--s4);
+}
+.bp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--s4);
+}
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-radius: 6px;
+  min-width: 0;
+}
+.bp-card h2,
+.bp-card h3 {
+  margin: 0;
+  font-size: var(--t-md, 1rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: baseline;
+}
+.bp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--s3);
+}
+.bp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.bp-stat strong {
+  color: var(--text);
+}
+.bp-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.bp-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 460px;
+  font-size: var(--t-sm);
+}
+.bp-table th,
+.bp-table td {
+  padding: var(--s2) var(--s3);
+  text-align: left;
+  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  white-space: nowrap;
+}
+.bp-table .num {
+  text-align: right;
+}
+.bp-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--t-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.bp-sources {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}

@@ -8,7 +8,9 @@ import type {
   SdeGroup,
   SdeGroupTypesIndex,
   SdeMarketGroup,
+  SdeTypeList,
   SdeNpcStation,
+  SdePlanetSchematic,
   SdeRegion,
   SdeSolarSystem,
   SdeType,
@@ -62,6 +64,9 @@ export const getDogmaEffect = (id: number): Promise<SdeDogmaEffect | undefined> 
 
 export const getTypeBonus = (id: number): Promise<SdeTypeBonus | undefined> =>
   client().getRecord('typeBonus', id);
+
+export const getTypeList = (id: number): Promise<SdeTypeList | undefined> =>
+  client().getRecord('typeLists', id);
 
 export const getTypeMaterials = (id: number): Promise<SdeTypeMaterial | undefined> =>
   client().getRecord('typeMaterials', id);
@@ -250,3 +255,7 @@ export async function listTypeIdsByGroup(
 export async function listAllGroups(): Promise<SdeGroup[]> {
   return [...(await client().getTable('groups'))];
 }
+
+/** 行星工厂配方整表（68 条，约 30 KB） */
+export const getPlanetSchematics = (): Promise<SdePlanetSchematic[]> =>
+  client().getTable('planetSchematics');

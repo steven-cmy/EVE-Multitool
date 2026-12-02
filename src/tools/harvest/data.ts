@@ -4,11 +4,15 @@ import {
   listTypeIdsByGroup,
   type Localized,
 } from '@/api/sde';
+import { listTypeIdsByAttributes, mergeIds } from '@/api/sde/lists';
 import {
+  GAS_IMPLANT_GROUP_ID,
   GAS_IMPLANT_IDS,
+  GAS_SHIP_ATTRIBUTES,
   GAS_SHIP_IDS,
   HARVESTER_GROUP_ID,
   SCOOP_GROUP_ID,
+  hasPlausibleGasBonus,
   implantDurationPercent,
   parseModule,
   parseShip,
@@ -43,10 +47,15 @@ const present = <T>(value: T | undefined): value is T => value !== undefined;
 
 /** 读取采集模块（Scoop、Harvester）、可用舰船和植入体；SDE 里读不到的条目直接跳过 */
 export async function loadHarvestCatalog(): Promise<HarvestCatalog> {
-  const [scoopIds, harvesterIds] = await Promise.all([
+  const [scoopIds, harvesterIds, shipsFromSde, implantGroupIds] = await Promise.all([
     listTypeIdsByGroup(SCOOP_GROUP_ID, false),
     listTypeIdsByGroup(HARVESTER_GROUP_ID, false),
+    listTypeIdsByAttributes(GAS_SHIP_ATTRIBUTES),
+    listTypeIdsByGroup(GAS_IMPLANT_GROUP_ID, false),
   ]);
+  // 以 SDE 为准：舰船按加成属性筛选、植入体按组 + 周期加成筛选；写死清单只作后备（SDE 里读不到的条目会被跳过）
+  const fallbackShips = new Set<number>(GAS_SHIP_IDS);
+  const fallbackImplants = new Set<number>(GAS_IMPLANT_IDS);
 
   const modules = (
     await Promise.all(
@@ -64,20 +73,26 @@ export async function loadHarvestCatalog(): Promise<HarvestCatalog> {
 
   const ships = (
     await Promise.all(
-      GAS_SHIP_IDS.map(async (typeID): Promise<NamedShip | undefined> => {
+      mergeIds(GAS_SHIP_IDS, shipsFromSde).map(async (typeID): Promise<NamedShip | undefined> => {
         const [type, dogma] = await Promise.all([getType(typeID), getTypeDogma(typeID)]);
         if (!type || !dogma) return undefined;
-        return { ship: parseShip(typeID, dogma), name: type.name };
+        const ship = parseShip(typeID, dogma);
+        // SDE 筛出来的新舰船要求有合理的采气加成；写死清单里的照旧保留
+        if (!fallbackShips.has(typeID) && !hasPlausibleGasBonus(ship)) return undefined;
+        return { ship, name: type.name };
       }),
     )
   ).filter(present);
 
   const implants = (
     await Promise.all(
-      GAS_IMPLANT_IDS.map(async (typeID): Promise<NamedImplant | undefined> => {
+      mergeIds(GAS_IMPLANT_IDS, implantGroupIds).map(async (typeID): Promise<NamedImplant | undefined> => {
         const [type, dogma] = await Promise.all([getType(typeID), getTypeDogma(typeID)]);
         if (!type || !dogma) return undefined;
-        return { typeID, name: type.name, durationPercent: implantDurationPercent(dogma) };
+        const durationPercent = implantDurationPercent(dogma);
+        // 同组还有精炼 / 采矿增幅器植入体，没有采气周期加成的不收
+        if (!fallbackImplants.has(typeID) && durationPercent === 0) return undefined;
+        return { typeID, name: type.name, durationPercent };
       }),
     )
   ).filter(present);

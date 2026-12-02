@@ -31,6 +31,15 @@ describe('industry import link', () => {
     });
   });
 
+  it('T2 发明产出的蓝图副本：te 与 bpc 一并带过去', () => {
+    const location = industryImportLocation({ typeID: 2185, activity: 'manufacturing', me: 2, te: 4, runs: 10, bpc: true }) as {
+      query: Record<string, string>;
+    };
+    expect(location.query).toMatchObject({ me: '2', te: '4', runs: '10', bpc: '1' });
+    expect(parseIndustryImport(location.query)).toMatchObject({ typeID: 2185, me: 2, te: 4, runs: 10, bpc: true });
+    expect(parseIndustryImport({ type: '1', te: '99', bpc: '0' })).toMatchObject({ te: 20, bpc: undefined });
+  });
+
   it('无效 type 返回 undefined', () => {
     expect(parseIndustryImport({})).toBeUndefined();
     expect(parseIndustryImport({ type: 'abc' })).toBeUndefined();
