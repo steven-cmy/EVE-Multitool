@@ -76,8 +76,8 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
     id: 'copying.jobTimeSeconds',
     status: 'estimated',
     source: 'EVE University Wiki（Research 页，拷贝时间）；游戏工业窗口',
-    fixtures: ['06-copy-armageddon-otitoh'],
-    note: '基础时间 = 制造时间 × 80%（Armageddon 14400 ✓）× 每份流程 × 份数，已对上。技能系数 0.85 来源未定：Science III 或 Advanced Industry V。',
+    fixtures: ['06-copy-armageddon-otitoh', 'wiki-copy-time'],
+    note: '基础时间 = 制造时间 × 80%（Armageddon 14400 ✓，SDE 的 copying.time 已含 80%）× 每份流程 × 份数，已用截图夹具 06 与 Wiki 文档夹具对上。技能系数 0.85 来源未定：Science III（Wiki：每级 −5%）或 Advanced Industry V（每级 −3%，Wiki 是否包含拷贝未证实）；建筑 / 拷贝改装件的叠加未核对，所以整体仍是估算。',
   },
   {
     id: 'research.levelSeconds',

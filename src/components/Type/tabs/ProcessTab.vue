@@ -5,12 +5,13 @@ import { useRouter } from 'vue-router';
 import { getBlueprint, type BlueprintActivity, type SdeBlueprint } from '@/api/industry';
 import type { SdeType } from '@/api/sde';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import { copyingLocation, isCopyingActivity } from '@/tools/copying/entry';
 import { researchActivityKind, researchLocation } from '@/tools/research/entry';
 import ActivityBlock from './ActivityBlock.vue';
 
 /**
  * 流程标签：蓝图 / 反应配方的每个活动（制造、反应、发明、拷贝、研究）的输入、输出、技能和时间。
- * 活动有对应的计算工具（制造、发明进工业工具，材料 / 时间效率研究进研究工具）时显示“打开”按钮，其余显示暂无工具。
+ * 活动有对应的计算工具（制造、发明进工业工具，材料 / 时间效率研究进研究工具，复制进复制工具）时显示“打开”按钮，其余显示暂无工具。
  */
 const props = defineProps<{ type: SdeType }>();
 
@@ -61,9 +62,13 @@ const importProduct = computed(
 );
 
 const canImport = (activity: BlueprintActivity) =>
-  (importableActivity(activity) && importProduct.value !== undefined) || researchActivityKind(activity) !== undefined;
+  (importableActivity(activity) && importProduct.value !== undefined) || researchActivityKind(activity) !== undefined || isCopyingActivity(activity);
 
 const importTo = (activity: BlueprintActivity) => {
+  if (isCopyingActivity(activity)) {
+    void router.push(copyingLocation(props.type.typeID));
+    return;
+  }
   const researchKind = researchActivityKind(activity);
   if (researchKind) {
     void router.push(researchLocation(props.type.typeID, researchKind));

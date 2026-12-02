@@ -387,6 +387,10 @@
       "research": {
         "title": "Forschung",
         "desc": "ME- / TE-Forschung für Blaupausen: Dauer, Gebühr, Skills und Anlage sowie Läufe bis zur Amortisation."
+      },
+      "copying": {
+        "title": "Kopieren",
+        "desc": "Blaupausen kopieren: Kopien und Läufe, Dauer, Gebühr, Slots und Kostenverteilung für Eigenbedarf oder Verkauf."
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "In Industrie importieren (Fertigung)",
         "invention": "In Industrie importieren (Erfindung)",
         "research_material": "Im Forschungswerkzeug öffnen",
-        "research_time": "Im Forschungswerkzeug öffnen"
+        "research_time": "Im Forschungswerkzeug öffnen",
+        "copying": "Im Kopierwerkzeug öffnen"
       }
     },
     "retry": "Erneut versuchen"
@@ -1529,5 +1534,39 @@
       "invention": "Invention",
       "reverse_engineering": "Reverse Engineering"
     }
+  },
+  "copying": {
+    "title": "Kopieren",
+    "kicker": "Blaupausen kopieren",
+    "subtitle": "Original (BPO) in Blaupausenkopien (BPC) kopieren: Kopien und Läufe, Dauer je Kopie und gesamt, Auftragsgebühr, parallele Slots und Kostenverteilung für Eigenbedarf oder Verkauf.",
+    "notCopyable": "Diese Blaupause lässt sich nicht kopieren (keine Kopieraktivität).",
+    "empty": "Wähle eine Blaupause oder öffne sie über den Tab „Prozess“ einer Gegenstandsseite.",
+    "job": "Kopierauftrag",
+    "runsPerCopy": "Läufe pro Kopie (max. {max})",
+    "copies": "Anzahl Kopien",
+    "jobs": "Parallele Aufträge ({slots} Slots)",
+    "output": "Ergebnis",
+    "outputText": "{copies} Kopien mit je {runs} Läufen, ME {me} / TE {te}",
+    "product": "Produkt",
+    "totalTime": "Gesamte Arbeitszeit",
+    "wallTime": "Echte Dauer bei {jobs} Aufträgen",
+    "baseTime": "Basisdauer ohne Skills",
+    "feeBreakdown": "Zusammensetzung der Gebühr:",
+    "partIndex": "Kostenindex-Anteil",
+    "partTax": "Anlagensteuer",
+    "amortize": {
+      "title": "Kostenverteilung",
+      "perCopy": "Gebühr pro Kopie",
+      "perRun": "Gebühr pro Lauf",
+      "materials": "Materialkosten pro Lauf (bei ME der Kopie)",
+      "shareMaterials": "Anteil an Materialkosten",
+      "shareProduct": "Anteil am Produktwert",
+      "salePrice": "Verkaufspreis je Kopie (optional)",
+      "revenue": "Verkaufserlös",
+      "net": "Netto nach Auftragsgebühr",
+      "perHour": "Pro Stunde (echte Dauer)",
+      "note": "Kopien erben ME / TE des Originals. Gebühr und Dauer wachsen linear mit Kopien und Läufen; mehrere Aufträge ändern nur die echte Dauer, nicht die Gebühr. Der Verkaufspreis ist deine Eingabe; Marktpreise für BPCs werden nicht abgefragt."
+    },
+    "sources": "Quellen: Kopierdauer und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausenattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht vollständig geprüft: Fixture 06 (Armageddon, Otitoh) weicht um 0,56 % von der Formel ab (der Screenshot zeigt weder Kostenindex noch Anlagensteuer), und die Herkunft des Zeitfaktors 0,85 (Science III oder Advanced Industry V) ist offen."
   }
 }

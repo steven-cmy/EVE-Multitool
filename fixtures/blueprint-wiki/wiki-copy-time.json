@@ -1,0 +1,24 @@
+{
+  "id": "wiki-copy-time",
+  "formula": "copying.jobTimeSeconds",
+  "kind": "copy-time",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Research", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "Wiki：拷贝时间 = 物品制造时间的 80%（制造 5 分钟的东西，每个流程拷 4 分钟）；总任务时间 = 基础拷贝时间 × 每份流程数 × 份数（Wiki 例子：5 份 × 10 流程 和 10 份 × 5 流程都是 50 倍基础时间）；Science 每级 −5%，最多 −25%。",
+    "SDE（2026-12）里 Armageddon Blueprint（997）的 copying.time = 14400 = 制造 18000 × 0.8，和 Wiki 的 80% 对上。",
+    "这是 Wiki 文档数字交叉核对，不是游戏截图。游戏截图夹具 06 的 0.85 系数来源（Science III 或 Advanced Industry V）未定，见 openQuestions。"
+  ],
+  "cases": [
+    { "name": "Wiki 例子：制造 5 分钟 → 拷 4 分钟/流程，1 份 1 流程", "sdeSeconds": 240, "runsPerCopy": 1, "copies": 1, "factor": 1, "expectedSeconds": 240 },
+    { "name": "Wiki 例子：5 份 × 10 流程 = 50 倍基础时间", "sdeSeconds": 240, "runsPerCopy": 10, "copies": 5, "factor": 1, "expectedSeconds": 12000 },
+    { "name": "Wiki 例子：10 份 × 5 流程 = 同样 50 倍", "sdeSeconds": 240, "runsPerCopy": 5, "copies": 10, "factor": 1, "expectedSeconds": 12000 },
+    { "name": "Armageddon（SDE 14400），9 流程 × 8 份，无技能", "sdeSeconds": 14400, "runsPerCopy": 9, "copies": 8, "factor": 1, "expectedSeconds": 1036800 },
+    { "name": "Armageddon，9 流程 × 8 份，Science V（−25%）", "sdeSeconds": 14400, "runsPerCopy": 9, "copies": 8, "factor": 0.75, "expectedSeconds": 777600 }
+  ],
+  "openQuestions": [
+    "夹具 06 的持续时间 881280 秒 = 1036800 × 0.85：Science III（−15%）还是 Advanced Industry V（−15%）？需要一张能看到技能等级的截图；Wiki 对 Advanced Industry 是否缩短拷贝时间没有明说。",
+    "夹具 06 的任务费与公式差 0.56%：截图没显示成本指数与设施税。",
+    "建筑（Raitaru / Azbel / Sotiyo）与拷贝改装件对拷贝的叠加没有游戏内核对。"
+  ]
+}
