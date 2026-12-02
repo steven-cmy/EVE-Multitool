@@ -1874,7 +1874,8 @@
       "selfNote": "自分で採掘・採集・生産する材料：入力した単価（既定 0、仮定）で計算し、入力した時間あたり数量で時間を見積もります。",
       "selfCost": "単価（ISK）",
       "selfRate": "時間あたり数量",
-      "empty": "購入するものはありません。"
+      "empty": "購入するものはありません。",
+      "bpc": "BPC · 手動入力の価格"
     },
     "warn": {
       "cycle": "{name} のレシピが循環しているため、購入に固定しました。",
@@ -1965,6 +1966,94 @@
       "salesTaxOverride": "売上税の上書き（%）",
       "brokerOverride": "仲介手数料の上書き（%）",
       "feeNote": "空欄の場合は Accounting と Broker Relations スキルから推定します（推定：構造物や好感度の影響は含みません）。"
+    },
+    "opt": {
+      "title": "最適化",
+      "objectiveLabel": "目標",
+      "objective": {
+        "minCost": "最小コスト",
+        "maxProfit": "最大利益",
+        "maxIskPerHour": "時間あたり ISK 最大",
+        "minTime": "最短時間"
+      },
+      "objectiveNote": {
+        "minCost": "アイテムごとに購入か製造かを選び、総 ISK（材料 + ジョブ費用 + 発明の期待値）を最小にします。",
+        "maxProfit": "最小コストと同じですが、各ジョブ時間を下の値で換算します（目標と収入は固定）。0 なら最小コストと同じです。",
+        "maxIskPerHour": "「利益 ÷ ジョブ総時間」を最大化します（反復計算）。ジョブのない案は時間あたりの値がないため比較しません。下の値は下限です。",
+        "minTime": "最短で完成：価格のあるアイテムはすべて購入し、目標そのものは製造します。"
+      },
+      "slotValue": "ジョブ 1 時間の価値",
+      "adopt": "最適案を採用",
+      "reset": "自動に戻す",
+      "loading": "価格の取得後に最適案を計算します…",
+      "current": "現在",
+      "optimal": "最適",
+      "cost": "総コスト",
+      "onlyDisagree": "最適案と異なるアイテムのみ（{n}）",
+      "atOptimum": "現在の案はすでに最適です。",
+      "rec": {
+        "build": "推奨：製造",
+        "buy": "推奨：購入"
+      },
+      "pinned": "固定",
+      "basis": {
+        "targetBuilt": "目標そのものは製造します",
+        "fastest": "最短：購入に時間はかかりません",
+        "noBuyPrice": "購入できる市場価格がありません",
+        "noBuildCost": "材料に価格がなく、製造コストを算出できません",
+        "buildSaves": "製造で {saved} 節約",
+        "buySaves": "購入で {saved} 節約",
+        "perHour": "ジョブ時間あたり {value} ISK",
+        "timeValue": "ジョブ時間を加味"
+      },
+      "reason": {
+        "pinned": "この選択は固定されています",
+        "noRecipe": "レシピなし",
+        "noBuyPrice": "購入価格なし",
+        "noBuildCost": "製造コスト不明",
+        "buildCheaper": "製造のほうが安い",
+        "buyCheaper": "購入のほうが安い",
+        "timeValue": "ジョブ時間の価値で決まりました",
+        "fastest": "最短時間ルール：買えるものは購入",
+        "targetBuilt": "目標は常に製造を推奨します（購入にしたい場合は自分で固定してください）",
+        "selfSupplied": "自給"
+      }
+    },
+    "inv": {
+      "t2": "T2 ブループリントコピー",
+      "t1": "T1 ブループリントコピー",
+      "decryptor": "デクリプター",
+      "decryptorNone": "なし",
+      "decryptorAuto": "自動（期待コスト最小）",
+      "t2Mode": {
+        "buy": "購入",
+        "invent": "発明",
+        "auto": "自動"
+      },
+      "t2Tip": {
+        "buy": "完成品の T2 BPC を購入（価格の入力が必要）",
+        "invent": "自分で発明",
+        "auto": "既定は発明。買値を入力すると最適案が比較します"
+      },
+      "t1Mode": {
+        "buy": "購入",
+        "copy": "コピー",
+        "auto": "自動"
+      },
+      "t1Tip": {
+        "buy": "BPO なし：試行ごとに T1 BPC を購入（価格の入力が必要）",
+        "copy": "BPO 所持：先にコピー",
+        "auto": "既定はコピー。買値を入力すると最適案が比較します"
+      },
+      "t2Price": "T2 BPC 1 枚の価格",
+      "t1Price": "T1 BPC 1 枚の価格",
+      "compare": "デクリプターを比較",
+      "chance": "成功率",
+      "runs": "BPC 回数",
+      "perBpc": "BPC 1 枚あたり期待コスト",
+      "perRun": "1 回あたり",
+      "best": "最小",
+      "compareNote": "期待コスト =（発明費用 + コピー費用 + データコア + デクリプター + 購入した T1 BPC）÷ 成功率。市場価格のないデクリプターは「自動」から除外されます。"
     }
   }
 }

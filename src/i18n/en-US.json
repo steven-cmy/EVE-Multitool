@@ -1874,7 +1874,8 @@
       "selfNote": "Mined, harvested or produced yourself: priced at the unit cost you enter (default 0, an assumption) and timed at the rate you enter.",
       "selfCost": "Unit cost (ISK)",
       "selfRate": "Units per hour",
-      "empty": "Nothing to buy."
+      "empty": "Nothing to buy.",
+      "bpc": "BPC · price entered by hand"
     },
     "warn": {
       "cycle": "Circular recipe at {name}: it is forced to be bought.",
@@ -1965,6 +1966,94 @@
       "salesTaxOverride": "Sales tax override (%)",
       "brokerOverride": "Broker fee override (%)",
       "feeNote": "Leave empty to estimate from the Accounting and Broker Relations skills (an estimate: structure and standing changes are not included)."
+    },
+    "opt": {
+      "title": "Optimization",
+      "objectiveLabel": "Objective",
+      "objective": {
+        "minCost": "Lowest cost",
+        "maxProfit": "Highest profit",
+        "maxIskPerHour": "Highest ISK per hour",
+        "minTime": "Shortest time"
+      },
+      "objectiveNote": {
+        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention).",
+        "maxProfit": "Same as lowest cost, but every job hour is charged at the value below (the targets and revenue are fixed). With 0 it equals lowest cost.",
+        "maxIskPerHour": "Maximises profit ÷ total job hours (iterative). Plans with no jobs have no hourly figure and are skipped; the value below is a floor.",
+        "minTime": "Fastest finish: buy every item that has a price, but the targets themselves are still built."
+      },
+      "slotValue": "Value of a job hour",
+      "adopt": "Adopt optimum",
+      "reset": "Reset to auto",
+      "loading": "Waiting for prices before computing the optimum…",
+      "current": "Current",
+      "optimal": "Optimum",
+      "cost": "Total cost",
+      "onlyDisagree": "Only items that differ from the optimum ({n})",
+      "atOptimum": "The current plan already matches the optimum.",
+      "rec": {
+        "build": "Recommend: build",
+        "buy": "Recommend: buy"
+      },
+      "pinned": "pinned",
+      "basis": {
+        "targetBuilt": "the target itself is built",
+        "fastest": "fastest: buying takes no time",
+        "noBuyPrice": "no market price to buy at",
+        "noBuildCost": "a material has no price, so building cannot be costed",
+        "buildSaves": "building saves {saved}",
+        "buySaves": "buying saves {saved}",
+        "perHour": "{value} ISK per job hour",
+        "timeValue": "job time counted"
+      },
+      "reason": {
+        "pinned": "You pinned this choice",
+        "noRecipe": "No recipe",
+        "noBuyPrice": "No buy price",
+        "noBuildCost": "Build cost unknown",
+        "buildCheaper": "Building is cheaper",
+        "buyCheaper": "Buying is cheaper",
+        "timeValue": "Decided by the value of job time",
+        "fastest": "Shortest-time rule: buy when possible",
+        "targetBuilt": "Targets are always recommended to be built (pin buy yourself to override)",
+        "selfSupplied": "Self-supplied"
+      }
+    },
+    "inv": {
+      "t2": "T2 blueprint copy",
+      "t1": "T1 blueprint copy",
+      "decryptor": "Decryptor",
+      "decryptorNone": "None",
+      "decryptorAuto": "Auto (lowest expected cost)",
+      "t2Mode": {
+        "buy": "Buy",
+        "invent": "Invent",
+        "auto": "Auto"
+      },
+      "t2Tip": {
+        "buy": "Buy a ready-made T2 BPC (needs a price)",
+        "invent": "Invent it yourself",
+        "auto": "Invent by default; the optimum compares with the buy price if you entered one"
+      },
+      "t1Mode": {
+        "buy": "Buy",
+        "copy": "Copy",
+        "auto": "Auto"
+      },
+      "t1Tip": {
+        "buy": "No BPO: buy the T1 BPC for each attempt (needs a price)",
+        "copy": "You own the BPO: copy it first",
+        "auto": "Copy by default; the optimum compares with the buy price if you entered one"
+      },
+      "t2Price": "Price per T2 BPC",
+      "t1Price": "Price per T1 BPC",
+      "compare": "Compare decryptors",
+      "chance": "Success",
+      "runs": "BPC runs",
+      "perBpc": "Expected cost / BPC",
+      "perRun": "Per run",
+      "best": "lowest",
+      "compareNote": "Expected cost = (invention fee + copy fee + datacores + decryptor + bought T1 BPC) ÷ success chance. Decryptors without a market price are left out of Auto."
     }
   }
 }

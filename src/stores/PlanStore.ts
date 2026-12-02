@@ -2,7 +2,16 @@ import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/api/db';
 import { PLAN_ACTIVITIES, DEFAULT_REACTION_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/tools/industry/plan/state';
-import type { NodeMethod, SelfSource, Activity, FacilityProfile } from '@/tools/industry/plan/types';
+import {
+  DEFAULT_INVENTION_PREFS,
+  type NodeMethod,
+  type SelfSource,
+  type Activity,
+  type FacilityProfile,
+  type InventionPrefs,
+  type Objective,
+} from '@/tools/industry/plan/types';
+import type { InventionDecision } from '@/tools/industry/plan/optimize';
 import { useProfileStore } from '@/stores/ProfileStore';
 
 const PLAN_ID = 'current';
@@ -83,6 +92,50 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.overrides = {};
   }
 
+  function setObjective(objective: Objective) {
+    state.value.objective = objective;
+  }
+  function setSlotHourValue(value: number) {
+    state.value.slotHourValue = Math.max(0, Number.isFinite(value) ? value : 0);
+  }
+  /** 改某个 T2 产物的发明偏好（部分字段） */
+  function setInventionPrefs(typeID: number, patch: Partial<InventionPrefs>) {
+    const current = state.value.inventions[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
+    state.value.inventions = { ...state.value.inventions, [typeID]: { ...current, ...patch } };
+  }
+  /**
+   * 采用最优：只改没固定的节点（把推荐写成固定值）；发明偏好里选「自动」的，把最优里选的买 / 发明、T1 来源、解码器写进去。
+   * 已经固定的（买 / 造、T2 买 / 发明、T1 买 / 拷贝、解码器指定）保持不动。
+   */
+  function adoptOptimum(methods: ReadonlyMap<number, 'buy' | 'build'>, inventions: ReadonlyMap<number, InventionDecision>) {
+    const next = { ...state.value.overrides };
+    for (const [typeID, method] of methods) {
+      if (state.value.overrides[typeID] === undefined) next[typeID] = method;
+    }
+    state.value.overrides = next;
+    const prefs = { ...state.value.inventions };
+    for (const [typeID, decision] of inventions) {
+      const current = prefs[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
+      prefs[typeID] = {
+        ...current,
+        t2: current.t2 === 'auto' ? decision.t2 : current.t2,
+        t1: current.t1 === 'auto' && decision.t2 === 'invent' ? decision.t1 : current.t1,
+        decryptor:
+          current.decryptor === 'auto' && decision.t2 === 'invent' ? (decision.decryptorTypeID ?? 'none') : current.decryptor,
+      };
+    }
+    state.value.inventions = prefs;
+  }
+  /** 全部回到自动：买 / 造选择和发明选择（保留手填的买价） */
+  function resetAuto() {
+    state.value.overrides = {};
+    const prefs: typeof state.value.inventions = {};
+    for (const [key, value] of Object.entries(state.value.inventions)) {
+      prefs[Number(key)] = { ...DEFAULT_INVENTION_PREFS, t2Price: value.t2Price, t1Price: value.t1Price };
+    }
+    state.value.inventions = prefs;
+  }
+
   function setSelfSource(typeID: number, source: SelfSource | undefined) {
     const next = { ...state.value.selfSources };
     if (source) next[typeID] = { unitCost: Math.max(0, source.unitCost), perHour: Math.max(0, source.perHour) };
@@ -119,6 +172,11 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setMethod,
     setMethods,
     resetMethods,
+    setObjective,
+    setSlotHourValue,
+    setInventionPrefs,
+    adoptOptimum,
+    resetAuto,
     setSelfSource,
     setFacility,
     chooseCharacter,

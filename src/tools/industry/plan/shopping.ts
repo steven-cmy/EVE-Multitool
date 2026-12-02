@@ -9,6 +9,8 @@ export interface ShoppingLine {
   cost?: number;
   /** 发明消耗的数据核心 / 解码器：期望值向上取整 */
   expected?: boolean;
+  /** 买入的蓝图拷贝（T2 BPC / T1 BPC）：单价是手填的，不走市场价 */
+  bpc?: boolean;
 }
 
 /**
@@ -31,6 +33,27 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
   for (const use of plan.inventions) {
     for (const material of inventionMaterials(use)) add(material.typeID, material.quantity, true);
   }
+  const bpcLines: ShoppingLine[] = [];
+  for (const node of plan.nodes.values()) {
+    if (node.bpcPurchase && node.recipe && node.bpcPurchase.count > 0) {
+      bpcLines.push({
+        typeID: node.recipe.blueprintTypeID,
+        quantity: node.bpcPurchase.count,
+        unitPrice: node.bpcPurchase.unitPrice,
+        cost: node.bpcPurchase.total,
+        bpc: true,
+      });
+    }
+  }
+  for (const use of plan.inventions) {
+    if (use.option.t1 === 'buy' && Number.isFinite(use.attempts)) {
+      const quantity = Math.ceil(Math.round(use.attempts * 100) / 100);
+      const unitPrice = Math.max(0, use.option.t1Price ?? 0);
+      if (quantity > 0) {
+        bpcLines.push({ typeID: use.source.t1BlueprintTypeID, quantity, unitPrice, cost: quantity * unitPrice, bpc: true });
+      }
+    }
+  }
   const lines = [...quantities.values()];
   for (const line of lines) {
     const price = prices.get(line.typeID);
@@ -39,7 +62,7 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
       line.cost = line.quantity * price;
     }
   }
-  return lines.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || a.typeID - b.typeID);
+  return [...lines, ...bpcLines].sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || a.typeID - b.typeID);
 }
 
 /** 一键复制的格式：每行 “名称 x 数量”（与制造页和生产链页的采购清单同格式，估价页能直接解析） */

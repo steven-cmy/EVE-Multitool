@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import InventionRow from './InventionRow.vue';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import type { NodeCompare } from '@/tools/industry/plan/profit';
 import type { TreeRow } from '@/tools/industry/plan/tree';
-import type { NodeMethod } from '@/tools/industry/plan/types';
+import type { PlanEnv } from '@/tools/industry/plan/env';
+import type { NodeEvaluation, PricedDecryptor } from '@/tools/industry/plan/optimize';
+import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type NodeMethod } from '@/tools/industry/plan/types';
 
 /**
  * 物料树：左边是物品与用量，右边是买 / 造并排对比和三态按钮（买 | 造 | 自动，点选即固定）。
@@ -17,18 +20,50 @@ defineProps<{
   prices: Map<number, number>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
+  /** 最优推荐的逐节点评估（价格没取完时为空） */
+  evaluations?: ReadonlyMap<number, NodeEvaluation>;
+  inventions: Record<number, InventionPrefs>;
+  decryptors: PricedDecryptor[];
+  env?: PlanEnv;
 }>();
-const emit = defineEmits<{ method: [typeID: number, method: NodeMethod]; toggle: [typeID: number] }>();
+const emit = defineEmits<{
+  method: [typeID: number, method: NodeMethod];
+  toggle: [typeID: number];
+  invention: [typeID: number, patch: Partial<InventionPrefs>];
+}>();
 const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
+const short = (value: number) =>
+  Math.abs(value).toLocaleString(i18n.locale.value, { notation: 'compact', maximumFractionDigits: 1 });
+
+/** 推荐徽标：推荐的办法 + 看得见的依据（差额、每任务小时节省、没有价格等） */
+const recText = (evaluation: NodeEvaluation): { label: string; basis: string } => {
+  const label = i18n.t(evaluation.recommended === 'build' ? 'plan.opt.rec.build' : 'plan.opt.rec.buy');
+  const r = evaluation.reasons;
+  let basis = '';
+  if (r.includes('targetBuilt')) basis = i18n.t('plan.opt.basis.targetBuilt');
+  else if (r.includes('fastest')) basis = i18n.t('plan.opt.basis.fastest');
+  else if (r.includes('noBuyPrice')) basis = i18n.t('plan.opt.basis.noBuyPrice');
+  else if (r.includes('noBuildCost')) basis = i18n.t('plan.opt.basis.noBuildCost');
+  else if (evaluation.delta !== undefined) {
+    basis = i18n.t(evaluation.recommended === 'build' ? 'plan.opt.basis.buildSaves' : 'plan.opt.basis.buySaves', {
+      saved: short(evaluation.delta),
+    });
+    if (evaluation.recommended === 'build' && evaluation.iskPerHourSaved !== undefined) {
+      basis += ' · ' + i18n.t('plan.opt.basis.perHour', { value: short(evaluation.iskPerHourSaved) });
+    }
+    if (r.includes('timeValue')) basis += ' · ' + i18n.t('plan.opt.basis.timeValue');
+  }
+  return { label, basis };
+};
+const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
 const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
 </script>
 
 <template>
   <div class="plan-tree" role="tree">
+    <template v-for="row in rows" :key="row.key">
     <div
-      v-for="row in rows"
-      :key="row.key"
       class="plan-row"
       :class="{
         'is-missing': !pricesLoading && row.node.method === 'buy' && !row.node.self && !prices.has(row.typeID),
@@ -51,6 +86,19 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
         <span v-else class="plan-toggle plan-toggle-empty" />
         <TypeImage :typeid="row.typeID" class="plan-icon" />
         <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" />
+        <span
+          v-if="evaluations?.get(row.typeID) && !row.merged && row.node.recipe"
+          class="plan-rec"
+          :class="{
+            'is-disagree': evaluations.get(row.typeID)!.chosen !== row.node.method,
+            'is-pinned': row.node.requested !== 'auto',
+          }"
+          :title="evaluations.get(row.typeID)!.reasons.map((reason) => i18n.t(`plan.opt.reason.${reason}`)).join(' · ')"
+        >
+          <b>{{ recText(evaluations.get(row.typeID)!).label }}</b>
+          <span v-if="recText(evaluations.get(row.typeID)!).basis">{{ recText(evaluations.get(row.typeID)!).basis }}</span>
+          <em v-if="row.node.requested !== 'auto'">{{ i18n.t('plan.opt.pinned') }}</em>
+        </span>
         <span class="plan-badges">
           <span v-if="row.merged" class="plan-badge">{{ i18n.t('plan.tree.merged', { total: compact(row.node.demand) }) }}</span>
           <template v-else-if="row.node.method === 'build'">
@@ -115,6 +163,19 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
         <span v-else class="plan-badge">{{ i18n.t('plan.tree.methodBuy') }}</span>
       </div>
     </div>
+      <InventionRow
+        v-if="env && row.node.method === 'build' && !row.merged && row.node.recipe?.invention"
+        class="plan-inv"
+        :style="{ '--depth': row.depth }"
+        :source="row.node.recipe.invention"
+        :prefs="inventions[row.typeID] ?? defaultPrefs()"
+        :env="env"
+        :decryptors="decryptors"
+        :prices="prices"
+        :name-of="nameOf"
+        @prefs="(patch) => emit('invention', row.typeID, patch)"
+      />
+    </template>
     <p v-if="rows.length === 0" class="bp-note plan-empty">{{ i18n.t('plan.tree.empty') }}</p>
   </div>
 </template>
@@ -240,6 +301,31 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
 }
 .plan-empty {
   padding: var(--s4);
+}
+.plan-rec {
+  flex: 1 1 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: baseline;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+.plan-rec b {
+  color: var(--ok);
+  font-weight: 600;
+}
+.plan-rec.is-disagree b {
+  color: var(--warn, #e0a030);
+}
+.plan-rec em {
+  font-style: normal;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.plan-inv {
+  margin-left: calc(var(--s2) + var(--depth) * 18px + 24px);
 }
 @media (max-width: 760px) {
   .plan-row {

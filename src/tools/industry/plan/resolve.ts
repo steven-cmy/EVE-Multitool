@@ -22,6 +22,14 @@ export interface PlanTarget {
 export const DEFAULT_ASSUMED_BLUEPRINT = { me: 10, te: 20 } as const;
 export const MAX_PLAN_DEPTH = 12;
 
+/** 直接买现成的 T2 BPC：每张的价格（手填）；流程数、ME、TE 不填时按发明默认产出（ME 2 / TE 4、SDE 基础流程数）假设 */
+export interface BpcPurchase {
+  price: number;
+  runs?: number;
+  me?: number;
+  te?: number;
+}
+
 export interface ResolveInput {
   targets: readonly PlanTarget[];
   /** typeID → 买 / 造；auto 或缺省 = 交给 autoMethod */
@@ -31,7 +39,9 @@ export interface ResolveInput {
   /** auto 的取向（P2 的推荐）；缺省时有配方就造 */
   autoMethod?: (typeID: number) => 'buy' | 'build';
   /** T2 的发明选项（解码器、T1 蓝图来源）；缺省 = 无解码器、自己拷贝 */
-  inventionOption?: (productTypeID: number) => InventionOption;
+  inventionOption?: (productTypeID: number, demand: number) => InventionOption;
+  /** T2 BPC 直接买（而不是发明）：返回买价则该产物不再产生发明 / 拷贝任务 */
+  bpcPurchase?: (productTypeID: number, demand: number) => BpcPurchase | undefined;
   /** 无蓝图库时的假设：T1 蓝图 ME / TE */
   assumed?: { me: number; te: number };
   /** 标成自产的原料（买 / 造之外） */
@@ -39,7 +49,7 @@ export interface ResolveInput {
   maxDepth?: number;
 }
 
-export type BlueprintOrigin = 'assumed' | 'invented';
+export type BlueprintOrigin = 'assumed' | 'invented' | 'bought';
 
 export interface PlanJob {
   key: string;
@@ -71,6 +81,8 @@ export interface PlanNode {
   te: number;
   origin: BlueprintOrigin;
   invention?: InventionUse;
+  /** T2 BPC 直接买：张数 = 制造任务数 */
+  bpcPurchase?: { count: number; unitPrice: number; total: number };
   self?: SelfSource;
   /** 这个节点自己的任务费（不含下层）、总工作时间、关键路径完工时间 */
   jobCost: number;
@@ -101,6 +113,7 @@ export interface BuildCalc {
   origin: BlueprintOrigin;
   jobPlan: JobPlan;
   invention?: InventionUse;
+  bpcPurchase?: { count: number; unitPrice: number; total: number };
 }
 
 /**
@@ -113,9 +126,18 @@ export function calcBuild(
   quantity: number,
   assumed: { me: number; te: number } = DEFAULT_ASSUMED_BLUEPRINT,
   inventionOption?: InventionOption,
+  purchase?: BpcPurchase,
 ): BuildCalc {
   const runs = Math.max(1, Math.ceil(quantity / recipe.outputQuantity));
   const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
+  if (source && purchase) {
+    const me = purchase.me ?? 2;
+    const te = purchase.te ?? 4;
+    const jobPlan = planJobs(env, recipe, runs, me, te, Math.max(1, purchase.runs ?? source.baseRuns));
+    const count = jobPlan.jobs.length;
+    const unitPrice = Math.max(0, purchase.price);
+    return { runs, me, te, origin: 'bought', jobPlan, bpcPurchase: { count, unitPrice, total: count * unitPrice } };
+  }
   const option = source ? (inventionOption ?? DEFAULT_INVENTION_OPTION) : undefined;
   const base = source && option ? planInvention(env, source, option, 1) : undefined;
   const me = recipe.kind === 'reaction' ? 0 : (base?.me ?? assumed.me);
@@ -208,8 +230,8 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
   for (const typeID of order) {
     const recipe = book.get(typeID)!;
     const quantity = demand.get(typeID) ?? 0;
-    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID));
-    const { runs, me, te, jobPlan, invention, origin } = calc;
+    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity));
+    const { runs, me, te, jobPlan, invention, origin, bpcPurchase } = calc;
     const invented = recipe.invention;
     const option = invention?.option;
     if (invention) {
@@ -280,6 +302,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       te,
       origin,
       invention,
+      bpcPurchase,
       jobCost,
       seconds,
       finishSeconds: 0,

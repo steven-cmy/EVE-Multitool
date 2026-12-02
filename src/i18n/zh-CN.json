@@ -1874,7 +1874,8 @@
       "selfNote": "自己采矿、采集或生产的原料：按你填的单位成本计价（默认 0，属于假设），按你填的每小时产量计时。",
       "selfCost": "单位成本（ISK）",
       "selfRate": "每小时产量",
-      "empty": "没有需要购买的东西。"
+      "empty": "没有需要购买的东西。",
+      "bpc": "BPC · 手填价格"
     },
     "warn": {
       "cycle": "{name} 的配方形成循环，已强制改为购买。",
@@ -1965,6 +1966,94 @@
       "salesTaxOverride": "销售税覆盖（%）",
       "brokerOverride": "经纪费覆盖（%）",
       "feeNote": "留空则按 Accounting 与 Broker Relations 技能估算（估算：不含建筑与声望带来的变化）。"
+    },
+    "opt": {
+      "title": "优化",
+      "objectiveLabel": "优化目标",
+      "objective": {
+        "minCost": "最低成本",
+        "maxProfit": "最高利润",
+        "maxIskPerHour": "最高每小时 ISK",
+        "minTime": "最短时间"
+      },
+      "objectiveNote": {
+        "minCost": "逐个物品选买或造，使总 ISK 最低（材料 + 任务费 + 发明期望值）。",
+        "maxProfit": "与最低成本相同，但每个任务小时按下面的价值计费（目标与收入固定）。填 0 时等于最低成本。",
+        "maxIskPerHour": "最大化「利润 ÷ 任务总小时」（迭代求解）。没有任务的方案没有每小时数据，不参与比较；下面的价值是下限。",
+        "minTime": "最快完工：有价格的物品一律购买，目标产物本身仍然自造。"
+      },
+      "slotValue": "任务小时价值",
+      "adopt": "采用最优",
+      "reset": "重置为自动",
+      "loading": "等价格取完再计算最优…",
+      "current": "当前",
+      "optimal": "最优",
+      "cost": "总成本",
+      "onlyDisagree": "只看和最优有分歧的物品（{n}）",
+      "atOptimum": "当前方案已经是最优。",
+      "rec": {
+        "build": "推荐：造",
+        "buy": "推荐：买"
+      },
+      "pinned": "已固定",
+      "basis": {
+        "targetBuilt": "目标产物本身要造",
+        "fastest": "最快：购买不占时间",
+        "noBuyPrice": "没有可买的市场价格",
+        "noBuildCost": "有材料没有价格，造的成本算不出",
+        "buildSaves": "造省 {saved}",
+        "buySaves": "买省 {saved}",
+        "perHour": "每任务小时 {value} ISK",
+        "timeValue": "已计入任务时间"
+      },
+      "reason": {
+        "pinned": "你固定了这个选择",
+        "noRecipe": "没有配方",
+        "noBuyPrice": "没有买价",
+        "noBuildCost": "造的成本未知",
+        "buildCheaper": "造更便宜",
+        "buyCheaper": "买更便宜",
+        "timeValue": "由任务小时价值决定",
+        "fastest": "最短时间规则：能买就买",
+        "targetBuilt": "目标产物始终推荐自造（要买请自己固定为买）",
+        "selfSupplied": "自产"
+      }
+    },
+    "inv": {
+      "t2": "T2 蓝图拷贝",
+      "t1": "T1 蓝图拷贝",
+      "decryptor": "解码器",
+      "decryptorNone": "不用",
+      "decryptorAuto": "自动（期望成本最低）",
+      "t2Mode": {
+        "buy": "买",
+        "invent": "发明",
+        "auto": "自动"
+      },
+      "t2Tip": {
+        "buy": "直接买现成的 T2 BPC（要填价格）",
+        "invent": "自己发明",
+        "auto": "默认发明；填了买价时，最优会拿它比较"
+      },
+      "t1Mode": {
+        "buy": "买",
+        "copy": "拷贝",
+        "auto": "自动"
+      },
+      "t1Tip": {
+        "buy": "没有 BPO：每次尝试买一张 T1 BPC（要填价格）",
+        "copy": "有 BPO：先自己拷贝",
+        "auto": "默认拷贝；填了买价时，最优会拿它比较"
+      },
+      "t2Price": "每张 T2 BPC 价格",
+      "t1Price": "每张 T1 BPC 价格",
+      "compare": "对比解码器",
+      "chance": "成功率",
+      "runs": "BPC 流程",
+      "perBpc": "每张期望成本",
+      "perRun": "每流程",
+      "best": "最低",
+      "compareNote": "期望成本 =（发明任务费 + 拷贝费 + 数据核心 + 解码器 + 买来的 T1 BPC）÷ 成功率。没有市场价的解码器不参与「自动」。"
     }
   }
 }
