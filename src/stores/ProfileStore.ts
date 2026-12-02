@@ -91,6 +91,7 @@ export const useProfileStore = defineStore('ProfileStore', () => {
       name,
       preset: 'custom',
       skills: skillLevels(skills),
+      overrides: existing?.source === 'esi' ? existing.overrides : undefined,
       source: 'esi',
       characterID,
     };

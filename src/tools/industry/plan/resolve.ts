@@ -13,6 +13,7 @@ import { stockCovers, type LibraryEntry, type LibrarySource, type Stock } from '
 import { DEFAULT_INVENTION_OPTION, planInvention, type InventionOption, type InventionUse } from './chain';
 import type { PlanEnv } from './env';
 import { planJobs, type JobPlan } from './jobs';
+import { scienceJobSeconds, scienceRuns, splitAttempts } from './science';
 import type { JobKind, NodeMethod, Recipe, RecipeBook, SelfSource, Warning } from './types';
 
 export interface PlanTarget {
@@ -75,6 +76,8 @@ export interface PlanJob {
   runs: number;
   seconds: number;
   cost: number;
+  /** 发明 / 拷贝任务：这个任务分到的期望尝试次数（可为小数） */
+  attempts?: number;
 }
 
 export interface PlanNode {
@@ -107,6 +110,8 @@ export interface PlanNode {
   jobCost: number;
   seconds: number;
   finishSeconds: number;
+  /** 不限槽位时发明（含拷贝）的墙钟时间：先拷贝再发明，各取最长的一个任务 */
+  scienceSeconds?: number;
 }
 
 export interface ResolvedPlan {
@@ -321,38 +326,43 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       }),
     );
     let jobCost = jobPlan.jobCost;
+    let scienceReady = 0;
     if (invention && Number.isFinite(invention.attempts)) {
-      const tries = Math.ceil(Math.round(invention.attempts * 100) / 100);
-      const inventSeconds = Math.round(invention.attempts * invention.inventionSeconds);
-      jobs.push({
-        key: `invention:${typeID}`,
-        kind: 'invention',
-        typeID,
-        blueprintTypeID: invented!.t1BlueprintTypeID,
-        runs: tries,
-        seconds: inventSeconds,
-        cost: invention.attempts * invention.jobFee,
-      });
-      seconds += inventSeconds;
-      jobCost += invention.attempts * invention.jobFee;
-      if (option!.t1 === 'copy') {
-        const copySeconds = Math.round(invention.attempts * invention.copySeconds);
-        jobs.push({
-          key: `copying:${typeID}`,
-          kind: 'copying',
-          typeID,
-          blueprintTypeID: invented!.t1BlueprintTypeID,
-          runs: tries,
-          seconds: copySeconds,
-          cost: invention.attempts * invention.copyFee,
+      const cap = env.maxJobSeconds ?? 0;
+      const lanes: { kind: 'invention' | 'copying'; exact: number; fee: number }[] = [
+        { kind: 'invention', exact: invention.inventionSecondsExact, fee: invention.jobFee },
+      ];
+      if (option!.t1 === 'copy') lanes.push({ kind: 'copying', exact: invention.copySecondsExact, fee: invention.copyFee });
+      const longest: number[] = [];
+      for (const lane of lanes) {
+        const split = splitAttempts(invention.attempts, lane.exact, cap);
+        let laneLongest = 0;
+        split.perJob.forEach((attempts, index) => {
+          const laneSeconds = scienceJobSeconds(attempts, lane.exact);
+          laneLongest = Math.max(laneLongest, laneSeconds);
+          jobs.push({
+            // 第一个任务沿用旧键，后面的加序号
+            key: index === 0 ? `${lane.kind}:${typeID}` : `${lane.kind}:${typeID}:${index}`,
+            kind: lane.kind,
+            typeID,
+            blueprintTypeID: invented!.t1BlueprintTypeID,
+            runs: scienceRuns(attempts),
+            seconds: laneSeconds,
+            cost: attempts * lane.fee,
+            attempts,
+          });
+          seconds += laneSeconds;
+          jobCost += attempts * lane.fee;
         });
-        seconds += copySeconds;
-        jobCost += invention.attempts * invention.copyFee;
+        longest.push(laneLongest);
       }
+      // 不限槽位时：先拷贝再发明，各取最长的一个任务
+      scienceReady = longest.reduce((sum, value) => sum + value, 0);
     }
 
     nodes.set(typeID, {
       typeID,
+      scienceSeconds: scienceReady,
       demand: gross,
       method: 'build',
       requested: requestedOf(typeID),
@@ -411,10 +421,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
   }
   for (const typeID of [...order].reverse()) {
     const node = nodes.get(typeID)!;
-    let ready =
-      node.invention && Number.isFinite(node.invention.attempts)
-        ? Math.round(node.invention.attempts * node.invention.attemptSeconds)
-        : 0;
+    let ready = node.scienceSeconds ?? 0;
     for (const material of node.materials) {
       ready = Math.max(ready, nodes.get(material.typeID)?.finishSeconds ?? 0);
     }
