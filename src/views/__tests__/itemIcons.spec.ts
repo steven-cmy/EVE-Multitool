@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import ReprocessView from '../ReprocessView.vue';
@@ -27,10 +28,15 @@ vi.mock('@/api/market', async (original) => ({
   getMarketStatsBatch: async () => new Map(),
 }));
 
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } }],
+});
+
 const iconSrc = async (component: Parameters<typeof mount>[0], props = {}) => {
   const wrapper = mount(component, {
     props,
-    global: { plugins: [createPinia(), i18n], stubs: { MarketLocationPicker: true } },
+    global: { plugins: [createPinia(), i18n, router], stubs: { MarketLocationPicker: true } },
   });
   await flushPromises();
   await vi.waitFor(() => expect(wrapper.find('.type-label-icon').exists()).toBe(true));

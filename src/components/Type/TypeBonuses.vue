@@ -2,7 +2,8 @@
   <div v-if="groups.length > 0" class="attr-groups">
     <div v-for="group in groups" :key="group.key" class="attr-group">
       <div class="attr-group-title">
-        <span>{{ group.title }}</span>
+        <TypeLabel v-if="group.typeID" :type-id="group.typeID" :name="group.title" :icon="false" />
+        <span v-else>{{ group.title }}</span>
         <span class="attr-group-count">{{ group.rows.length }}</span>
       </div>
       <div v-for="row in group.rows" :key="row.key" class="field-row bonus-row">
@@ -26,6 +27,7 @@ import {
 import { formatAttributeValue } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 
 const props = defineProps<{
   bonus?: SdeTypeBonus;
@@ -47,6 +49,7 @@ interface BonusRow {
 
 interface BonusGroup {
   key: string;
+  typeID?: number;
   title: string;
   rows: BonusRow[];
 }
@@ -89,6 +92,7 @@ const groups = computed<BonusGroup[]>(() => {
     }
     result.push({
       key: `skill-${group.typeID}`,
+      typeID: group.typeID,
       title: skillTitle(group.typeID),
       rows: group.bonuses.map((entry, index) => toRow(entry, `skill-${group.typeID}`, index)),
     });

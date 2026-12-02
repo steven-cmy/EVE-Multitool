@@ -209,3 +209,4 @@ fixtures/       装配与工业的参考数据
 2. 添加 `src/router/<tool>.ts`，并在 `src/router/index.ts` 的路由中展开它。
 3. 在 `src/tools/registry.ts` 的 `tools` 中注册并指定分组；导航栏和首页都从这份列表生成。
 4. 在 `src/i18n/` 的每个文件中添加文案；单元测试会检查各语言的 key 是否一致。
+5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/components/Type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。

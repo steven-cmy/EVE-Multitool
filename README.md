@@ -211,3 +211,4 @@ fixtures/       reference data for fitting and industry
 2. Add `src/router/<tool>.ts` and spread it into the routes in `src/router/index.ts`.
 3. Register it in `tools` in `src/tools/registry.ts` with its group; the navigation bar and the home page are built from that list.
 4. Add the strings to every file in `src/i18n/`; unit tests check that all languages have the same keys.
+5. Every item name shown in a table, list or tooltip must use `TypeLabel` (`src/components/Type/TypeLabel.vue`), which links to the item detail page (`/type/:typeid`, route `types-showinfo`). Props: `typeId`, `name` (use the existing localized name), `icon` (default on), `link` (default on), `newTab`. Entries without a detail page (typeId <= 0, e.g. some NPC entries) fall back to plain text automatically. Skip the link only inside elements that are already clickable (buttons, selectable rows). Tests that mount such components need a router with the `types-showinfo` route.
