@@ -31,7 +31,8 @@ onMounted(() => {
 const count = (kind: CharDataKind) => {
   const value = character.value ? store.data[character.value.id]?.[kind] : undefined;
   if (!value) return undefined;
-  return Array.isArray(value) ? value.length : value.skills.length;
+  if (Array.isArray(value)) return value.length;
+  return 'planets' in value ? value.planets.length : value.skills.length;
 };
 
 const info = (kind: CharDataKind) => store.statusOf(character.value!.id, kind);

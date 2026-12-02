@@ -379,6 +379,10 @@
       "rdf": {
         "title": "猖獗无人机",
         "desc": "据点收益、EHP 与每小时 ISK 估算。"
+      },
+      "pi": {
+        "title": "行星开发",
+        "desc": "规划 P0–P4 生产链：买还是自产、税、每小时 ISK；看你的星球能做什么；读取殖民地并模拟提取器衰减。"
       }
     },
     "external": {
@@ -500,7 +504,9 @@
       "usedBy": "被使用",
       "usedWith": "配合使用",
       "industry": "工业",
-      "process": "流程"
+      "process": "流程",
+      "pi": "行星开发",
+      "mine": "采矿"
     },
     "usage": {
       "empty": "没有找到相关物品。",
@@ -1128,6 +1134,14 @@
       "crystalNone": "不装晶体",
       "crystal_mismatch": "不适用于这种矿石",
       "crystal_unskilled": "技能不足"
+    },
+    "entry": {
+      "ore": "矿石",
+      "ice": "冰矿",
+      "moon": "月矿",
+      "gas": "气云",
+      "text": "这个物品列在采矿工具的“{kind}”页签里，可按你的舰船、模块和技能算每小时 m³ 与 ISK。",
+      "open": "在采矿工具中打开"
     }
   },
   "rdf": {
@@ -1191,7 +1205,8 @@
       "assets": "读取资产",
       "jobs": "读取工业任务",
       "structures": "读取建筑名称",
-      "location": "读取角色位置"
+      "location": "读取角色位置",
+      "planets": "读取行星殖民地"
     },
     "errors": {
       "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",
@@ -1209,7 +1224,8 @@
       "skills": "技能",
       "blueprints": "蓝图",
       "assets": "资产",
-      "jobs": "工业任务"
+      "jobs": "工业任务",
+      "planets": "行星殖民地"
     },
     "count": "{count} 条",
     "updated": "更新于 {time}",
@@ -1248,6 +1264,173 @@
       "normal": "标准",
       "larger": "更大",
       "largest": "最大"
+    }
+  },
+  "pi": {
+    "title": "行星开发",
+    "kicker": "行星开发 PI",
+    "subtitle": "规划 P0–P4 生产链：数量、工厂、买还是自产、每小时 ISK；按手上的星球判断能做哪些配方；读取你的殖民地；模拟提取器衰减。",
+    "estimate": "估算",
+    "sources": "出处：配方来自 SDE，价格来自 ESI；表格与公式引用 EVE University Wiki（Planetary Industry、Planets、Planetary buildings、Skills:Planet Management）和 EVE 开发者文档（Planetary Industry → Extraction calculation）。",
+    "tabs": {
+      "recipe": "配方导向",
+      "planet": "星球导向",
+      "colonies": "我的殖民地",
+      "extractor": "提取器模型"
+    },
+    "verified": {
+      "sde": "已用 SDE 核实",
+      "wiki": "Wiki 值",
+      "yes": "已核实",
+      "no": "未核实"
+    },
+    "planet": {
+      "temperate": "温和",
+      "ice": "冰冻",
+      "gas": "气态",
+      "oceanic": "海洋",
+      "lava": "熔岩",
+      "barren": "贫瘠",
+      "storm": "风暴",
+      "plasma": "等离子"
+    },
+    "skills": {
+      "title": "PI 技能及其影响",
+      "cc": "指挥中心最高 {level} 级：CPU {cpu} tf，电力 {power} MW",
+      "colonies": "最多同时 {count} 个殖民地",
+      "range": "遥感可扫描 {ly} 光年内",
+      "rangeNone": "遥感 0 级：无法远程扫描",
+      "customs": "海关法规专精 {level} 级：高安海关税 −{level}%（用于“高安 POCO”税率模式）",
+      "planetology": "行星学与高级行星学只提高扫描精度，这里没有可计算的数值影响。"
+    },
+    "tax": {
+      "rate": "海关税率（%）",
+      "player": "玩家税（%）",
+      "mode": "税率方式",
+      "manual": "手填税率",
+      "highsec": "高安 POCO",
+      "viaCc": "从指挥中心发射出口（×1.5）",
+      "exportTarget": "卖出成品时缴出口税",
+      "highsecNote": "高安 POCO：10% NPC 税 + 玩家税 − 技能等级 = {rate}%（海关法规专精 {level} 级）。",
+      "note": "出口费 = 基础价 × 税率（从指挥中心发射再 ×1.5）；进口费 = 基础价 × 税率 × 0.5。每单位基础价：P0 5、P1 400、P2 7,200、P3 60,000、P4 1,200,000 ISK（与 SDE 一致）。"
+    },
+    "recipe": {
+      "target": "目标产物",
+      "pickTarget": "选择 P1–P4 产物",
+      "rate": "每小时数量（留空 = 一座工厂满负荷）",
+      "rawMarket": "自己提取的 P0 按市价估值",
+      "empty": "选择一个产物，查看完整生产链。",
+      "revenue": "收入 / 小时",
+      "purchase": "买入 / 小时",
+      "taxes": "税 / 小时",
+      "profit": "利润 / 小时",
+      "profitDay": "利润 / 天",
+      "perColony": "每殖民地利润 / 小时（估算）",
+      "missingPrice": "有些价格缺失（这个市场没有订单），这些物品没有计入。",
+      "loadingPrices": "正在读取价格…",
+      "facilities": "需要工厂：基础 {basic}、高级 {advanced}、高科技 {highTech}；提取器 ECU {ecus} 个。",
+      "load": " 负载约 CPU {cpu} tf、电力 {power} MW（不含链路）。",
+      "cover": " 能覆盖全部 P0 的最少行星类型：{planets}。",
+      "colonies": " 约需 {count} 个殖民地。",
+      "coloniesImpossible": " 算不出可行的星球组合。",
+      "extractPerEcu": "每个 ECU 每小时 P0（自己估计）",
+      "heads": "每个 ECU 的提取头数",
+      "reset": "重置买 / 自产选择",
+      "item": "物品",
+      "tier": "层级",
+      "perHour": "每小时",
+      "mode": "来源",
+      "make": "自产",
+      "extract": "提取",
+      "buy": "购买",
+      "factories": "工厂（精确 → 实建）",
+      "extractNote": "提取器",
+      "price": "单价",
+      "buyCost": "买入 / 小时",
+      "taxCol": "税 / 小时",
+      "shipped": "别的星球",
+      "star": "★ = 按成本更便宜的选项（买价 + 进口税 对比 自产；P0 提取视为零成本，除非按市价估值）。“别的星球”= 在另一颗星球上生产，要缴出口 + 进口税；P2 及以上默认勾选（估算）。"
+    },
+    "planets": {
+      "intro": "填入手里各类型星球的数量，或从星系（及其周边）载入。下表显示这些星球能提供原料的产物。",
+      "system": "星系",
+      "systemPlaceholder": "搜索星系…",
+      "rangeKind": "范围方式",
+      "jumps": "跳数",
+      "ly": "光年",
+      "rangeJumps": "最大跳数（0 = 仅本星系）",
+      "rangeLy": "最大光年（0 = 仅本星系）",
+      "load": "载入行星",
+      "useRemote": "用我的遥感范围（{ly} 光年）",
+      "gateNote": "跳数只按星门计算（不含虫洞和桥）。",
+      "summary": "共统计 {systems} 个星系；{skipped} 颗行星不能殖民（破碎 / 烧焦），已忽略。",
+      "clear": "清空",
+      "colonyLimit": "你的技能允许同时有 {count} 个殖民地。",
+      "onlyPossible": "只显示能做的",
+      "minPlanets": "最少行星类型数",
+      "single": "单星球可做",
+      "fits": "在殖民地上限内",
+      "yes": "可以",
+      "no": "不行",
+      "overLimit": "需要更多殖民地",
+      "plan": "规划",
+      "note": "只检查原料（P0）能否在这些类型的星球上采到；不检查 CPU / 电力、每种类型的殖民地数量和运输。P4 还需要一颗贫瘠或温和星球来建高科技工厂。"
+    },
+    "colonies": {
+      "login": "登录后读取你的行星殖民地。",
+      "needScope": "读取殖民地需要“行星”权限（只读）。",
+      "refresh": "刷新殖民地",
+      "wait": "请等待 {seconds} 秒",
+      "none": "这个角色没有殖民地。",
+      "extractionValue": "提取产出价值 / 小时（当前周期）",
+      "factoryValue": "工厂产出价值 / 小时（满负荷）",
+      "overlap": "两项有重叠（提取的 P0 会被工厂消耗），不要相加。",
+      "upgrade": "指挥中心 {level} 级",
+      "pins": "{count} 个建筑",
+      "extractor": "提取产物",
+      "heads": "提取头",
+      "qty": "数量 / 周期",
+      "expiry": "程序结束",
+      "remaining": "剩余",
+      "rateNow": "当前 / 小时",
+      "expired": "已过期",
+      "days": "天",
+      "hours": "小时",
+      "hourUnit": "小时",
+      "planetValue": "提取 ≈ {extraction} ISK/小时；工厂 ≈ {factories} ISK/小时",
+      "note": "当前速率来自提取器模型（尚未用实机数据核对）；工厂产出假设原料不断供。殖民地数据最多每 10 分钟刷新一次。"
+    },
+    "extractor": {
+      "intro": "模拟一次提取程序：每个周期产量随程序推进而衰减，周期内还有波动。填入勘测（或 ESI qty_per_cycle）得到的每周期基础值。",
+      "qty": "每周期基础值（ESI qty_per_cycle）",
+      "cycle": "周期长度（分钟）",
+      "duration": "程序时长（小时）",
+      "heads": "提取头数（各算一遍再相加）",
+      "cycles": "周期数",
+      "total": "总产量",
+      "band": "范围（波动取 0 … 最大）",
+      "avgHour": "平均 / 小时",
+      "startHour": "第一个周期 / 小时",
+      "endHour": "最后一个周期 / 小时",
+      "chart": "每周期产量",
+      "cycleNo": "周期",
+      "yield": "产量",
+      "perHour": "每小时",
+      "verifyTitle": "哪些验证过，哪些没有",
+      "v1": "公式和常量来自 EVE 开发者文档（衰减 {decay}、噪声 {noise}）；两个常量都与 SDE 属性默认值一致（ecuDecayFactor 1683、ecuNoiseFactor 1687）。",
+      "v2": "本实现的逐周期结果与文档里的参考算法一致（有单元测试）。",
+      "v3": "还没有用游戏实机或登录后的 ESI 殖民地数据对照过。",
+      "v4": "ESI 的 qty_per_cycle 是否已含全部提取头、多个头能否直接各算一遍相加，都是没验证过的假设。",
+      "formula": "第 i 个周期产量 = floor(w × q / (1 + t × 0.012) × (1 + 0.8 × 噪声))，其中 w = 周期秒数 / 900，t = (i + 0.5) × w；噪声 = 三个余弦项的平均值，不小于 0。"
+    },
+    "entry": {
+      "p0": "行星原材料（P0）：在行星上用提取器采集，再加工成 P1。",
+      "tier": "行星产品，层级 P{tier}。",
+      "inputs": "每个周期的输入",
+      "usedIn": "用于生产",
+      "cycle": "每周期产出 {qty} 个；一个周期 {minutes} 分钟。",
+      "open": "在行星开发工具中打开",
+      "openP0": "打开行星开发工具"
     }
   }
 }

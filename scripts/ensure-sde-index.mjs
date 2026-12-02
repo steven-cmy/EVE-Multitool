@@ -17,6 +17,7 @@ const REQUIRED = [
   'fitting-index.json',
   'type-relations.json',
   'type-flags.json',
+  'system-planets.json',
 ];
 
 const dir = path.join(process.cwd(), 'public', 'sde');

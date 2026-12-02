@@ -11,7 +11,7 @@ import {
 import { isEsiRequestError, type EsiErrorKind } from '@/api/esi/authed';
 import { onCharacterRemoved, useTokenStore } from '@/stores/TokenStore';
 
-export const KINDS: readonly CharDataKind[] = ['skills', 'blueprints', 'assets', 'jobs'];
+export const KINDS: readonly CharDataKind[] = ['skills', 'blueprints', 'assets', 'jobs', 'planets'];
 
 export interface KindStatus {
   loading: boolean;

@@ -218,7 +218,17 @@ export interface SdeTypeList {
   excludedCategoryIDs?: number[];
 }
 
+/** planetSchematics 记录：行星工厂的一条配方（周期以秒计；pins 是能装这条配方的工厂建筑 typeID） */
+export interface SdePlanetSchematic {
+  schematicID: number;
+  cycleTime: number;
+  name: Localized;
+  pins: number[];
+  types: { typeID: number; isInput: boolean; quantity: number }[];
+}
+
 export interface SdeTableMap {
+  planetSchematics: SdePlanetSchematic;
   types: SdeType;
   groups: SdeGroup;
   categories: SdeCategory;

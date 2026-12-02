@@ -379,6 +379,10 @@
       "rdf": {
         "title": "RDF",
         "desc": "Rampancyサイトの戦利品、EHP、時給の見積もり。"
+      },
+      "pi": {
+        "title": "惑星開発",
+        "desc": "P0〜P4チェーンを計画（購入／自作、税、毎時ISK）。手持ちの惑星で作れるものの判定、コロニーの読み込み、抽出機の減衰モデルも。"
       }
     },
     "external": {
@@ -500,7 +504,9 @@
       "usedBy": "使用される先",
       "usedWith": "併用",
       "industry": "産業",
-      "process": "プロセス"
+      "process": "プロセス",
+      "pi": "惑星開発",
+      "mine": "採掘"
     },
     "usage": {
       "empty": "このアイテムに関する情報は見つかりませんでした。",
@@ -1128,6 +1134,14 @@
       "crystalNone": "クリスタルなし",
       "crystal_mismatch": "この鉱石には使えません",
       "crystal_unskilled": "スキル不足"
+    },
+    "entry": {
+      "ore": "鉱石",
+      "ice": "氷",
+      "moon": "ムーン鉱石",
+      "gas": "ガス雲",
+      "text": "このアイテムは採掘ツールの「{kind}」タブにあり、あなたの艦船・モジュール・スキルでの毎時m³とISKを確認できます。",
+      "open": "採掘ツールで開く"
     }
   },
   "rdf": {
@@ -1191,7 +1205,8 @@
       "assets": "資産の読み取り",
       "jobs": "産業ジョブの読み取り",
       "structures": "ストラクチャ名の読み取り",
-      "location": "キャラクターの現在地の読み取り"
+      "location": "キャラクターの現在地の読み取り",
+      "planets": "惑星コロニーを読み取る"
     },
     "errors": {
       "state": "ログイン失敗：応答がこのブラウザのリクエストと一致しません。もう一度お試しください。",
@@ -1209,7 +1224,8 @@
       "skills": "スキル",
       "blueprints": "設計図",
       "assets": "資産",
-      "jobs": "産業ジョブ"
+      "jobs": "産業ジョブ",
+      "planets": "惑星コロニー"
     },
     "count": "{count} 件",
     "updated": "更新: {time}",
@@ -1248,6 +1264,173 @@
       "normal": "標準",
       "larger": "大",
       "largest": "最大"
+    }
+  },
+  "pi": {
+    "title": "惑星開発",
+    "kicker": "惑星開発",
+    "subtitle": "P0〜P4の生産チェーンを計画：数量、工場、購入か自作か、時間あたりISK。手持ちの惑星で作れるレシピの判定、コロニーの読み込み、抽出機の減衰モデルも。",
+    "estimate": "推定",
+    "sources": "出典：レシピはSDE、価格はESI。表と計算式はEVE University Wiki（Planetary Industry、Planets、Planetary buildings、Skills:Planet Management）とEVE開発者ドキュメント（Planetary Industry → Extraction calculation）を参照。",
+    "tabs": {
+      "recipe": "レシピ別",
+      "planet": "惑星別",
+      "colonies": "自分のコロニー",
+      "extractor": "抽出機モデル"
+    },
+    "verified": {
+      "sde": "SDEで確認済み",
+      "wiki": "Wiki値",
+      "yes": "確認済み",
+      "no": "未確認"
+    },
+    "planet": {
+      "temperate": "温帯",
+      "ice": "氷",
+      "gas": "ガス",
+      "oceanic": "海洋",
+      "lava": "溶岩",
+      "barren": "不毛",
+      "storm": "嵐",
+      "plasma": "プラズマ"
+    },
+    "skills": {
+      "title": "PIスキルとその効果",
+      "cc": "コマンドセンターはレベル{level}まで：CPU {cpu} tf、電力 {power} MW",
+      "colonies": "同時に最大{count}コロニー",
+      "range": "リモートセンシングは{ly}光年以内をスキャン可能",
+      "rangeNone": "リモートセンシングLv0：遠隔スキャン不可",
+      "customs": "関税コード専門知識 {level}：ハイセクの関税 −{level}%（「ハイセクPOCO」税モードで使用）",
+      "planetology": "惑星学と高度惑星学はスキャン精度が上がるだけで、ここでは計算できる効果はありません。"
+    },
+    "tax": {
+      "rate": "関税率（%）",
+      "player": "プレイヤー税（%）",
+      "mode": "税の方式",
+      "manual": "手入力",
+      "highsec": "ハイセクPOCO",
+      "viaCc": "コマンドセンターから打ち上げて輸出（×1.5）",
+      "exportTarget": "製品の販売時に輸出税を支払う",
+      "highsecNote": "ハイセクPOCO：NPC 10% + プレイヤー税 − スキルレベル = {rate}%（専門知識Lv{level}）。",
+      "note": "輸出手数料＝基準値×税率（コマンドセンター発射は×1.5）、輸入手数料＝基準値×税率×0.5。1個あたりの基準値：P0 5、P1 400、P2 7,200、P3 60,000、P4 1,200,000 ISK（SDEと一致）。"
+    },
+    "recipe": {
+      "target": "目標製品",
+      "pickTarget": "P1〜P4の製品を選択",
+      "rate": "毎時の数量（空欄＝工場1つのフル稼働）",
+      "rawMarket": "自分で採取したP0を市場価格で評価",
+      "empty": "製品を選ぶとチェーン全体が表示されます。",
+      "revenue": "収入 / 時",
+      "purchase": "購入 / 時",
+      "taxes": "税 / 時",
+      "profit": "利益 / 時",
+      "profitDay": "利益 / 日",
+      "perColony": "コロニーあたり利益 / 時（推定）",
+      "missingPrice": "一部の価格がありません（この市場に注文なし）。該当品目は計算に含めていません。",
+      "loadingPrices": "価格を読み込み中…",
+      "facilities": "必要な工場：基本{basic}、上級{advanced}、ハイテク{highTech}、抽出制御ユニット{ecus}基。",
+      "load": " 負荷は約CPU {cpu} tf、電力 {power} MW（リンク除く）。",
+      "cover": " すべてのP0を賄える惑星タイプ：{planets}。",
+      "colonies": " 約{count}コロニー必要。",
+      "coloniesImpossible": " 実行可能な惑星の組み合わせを算出できませんでした。",
+      "extractPerEcu": "抽出ユニット1基あたり毎時P0（自分の見積り）",
+      "heads": "抽出ユニットあたりのヘッド数",
+      "reset": "購入／自作の選択をリセット",
+      "item": "アイテム",
+      "tier": "段階",
+      "perHour": "毎時",
+      "mode": "調達",
+      "make": "自作",
+      "extract": "採取",
+      "buy": "購入",
+      "factories": "工場（正確値 → 建設数）",
+      "extractNote": "抽出機",
+      "price": "単価",
+      "buyCost": "購入 / 時",
+      "taxCol": "税 / 時",
+      "shipped": "別の惑星",
+      "star": "★＝コストが安い選択肢（購入価格＋輸入税と自作の比較。P0採取は市場価格で評価しない限り無料）。「別の惑星」＝別の惑星で生産するため輸出税と輸入税がかかる。P2以上は既定でオン（推定）。"
+    },
+    "planets": {
+      "intro": "手の届く各タイプの惑星数を入力するか、星系（と周辺）から読み込みます。表はそれらの惑星が原料を供給できる製品を示します。",
+      "system": "星系",
+      "systemPlaceholder": "星系を検索…",
+      "rangeKind": "範囲の単位",
+      "jumps": "ジャンプ数",
+      "ly": "光年",
+      "rangeJumps": "最大ジャンプ数（0＝この星系のみ）",
+      "rangeLy": "最大光年（0＝この星系のみ）",
+      "load": "惑星を読み込む",
+      "useRemote": "自分のリモートセンシング範囲を使う（{ly}光年）",
+      "gateNote": "ジャンプ数はスターゲートのみで計算します（ワームホールやブリッジは含みません）。",
+      "summary": "{systems}星系を集計。入植不可の惑星（砕けた／焼け焦げた）{skipped}個は除外。",
+      "clear": "クリア",
+      "colonyLimit": "現在のスキルでは同時に{count}コロニーまで。",
+      "onlyPossible": "作れるものだけ表示",
+      "minPlanets": "必要な惑星タイプ数",
+      "single": "単一惑星で可",
+      "fits": "コロニー上限内",
+      "yes": "可",
+      "no": "不可",
+      "overLimit": "コロニー数が不足",
+      "plan": "計画",
+      "note": "これらの惑星タイプで原料（P0）を採取できるかだけを確認します。CPU/電力、タイプごとのコロニー数、輸送は確認しません。P4はハイテク工場用に不毛または温帯の惑星も必要です。"
+    },
+    "colonies": {
+      "login": "ログインすると惑星コロニーを読み込めます。",
+      "needScope": "コロニーの読み込みには惑星の権限（読み取り専用）が必要です。",
+      "refresh": "コロニーを更新",
+      "wait": "{seconds}秒待機",
+      "none": "このキャラクターにはコロニーがありません。",
+      "extractionValue": "抽出の価値 / 時（現在のサイクル）",
+      "factoryValue": "工場生産の価値 / 時（フル稼働）",
+      "overlap": "2つの値は重複します（採取したP0は工場が消費）。合算しないでください。",
+      "upgrade": "コマンドセンターLv{level}",
+      "pins": "{count}個の建造物",
+      "extractor": "抽出物",
+      "heads": "ヘッド",
+      "qty": "数量 / サイクル",
+      "expiry": "プログラム終了",
+      "remaining": "残り",
+      "rateNow": "現在 / 時",
+      "expired": "期限切れ",
+      "days": "日",
+      "hours": "時間",
+      "hourUnit": "時",
+      "planetValue": "抽出 ≈ {extraction} ISK/時、工場 ≈ {factories} ISK/時",
+      "note": "現在の速度は抽出機モデルによるもの（実データとの照合は未実施）。工場の生産量は原料が途切れない前提です。コロニーデータの更新は最短10分間隔。"
+    },
+    "extractor": {
+      "intro": "1回の抽出プログラムのモデル：サイクルごとの産出量はプログラム中に減衰し、サイクル内にも揺らぎがあります。調査（またはESIのqty_per_cycle）で得た1サイクルの基準量を入力してください。",
+      "qty": "サイクルあたり基準量（ESI qty_per_cycle）",
+      "cycle": "サイクル長（分）",
+      "duration": "プログラム期間（時間）",
+      "heads": "ヘッド数（個別に計算して合算）",
+      "cycles": "サイクル数",
+      "total": "総産出量",
+      "band": "範囲（揺らぎ0〜最大）",
+      "avgHour": "平均 / 時",
+      "startHour": "最初のサイクル / 時",
+      "endHour": "最後のサイクル / 時",
+      "chart": "サイクルごとの産出量",
+      "cycleNo": "サイクル",
+      "yield": "産出量",
+      "perHour": "毎時",
+      "verifyTitle": "確認済みの点と未確認の点",
+      "v1": "計算式と定数はEVE開発者ドキュメント由来（減衰{decay}、ノイズ{noise}）。どちらもSDE属性の既定値と一致（ecuDecayFactor 1683、ecuNoiseFactor 1687）。",
+      "v2": "この実装はドキュメントの参照計算をサイクルごとに再現します（単体テストあり）。",
+      "v3": "ゲーム内の実データやログイン後のESIコロニーデータとは未照合です。",
+      "v4": "ESIのqty_per_cycleが全ヘッド分を含むか、ヘッドを1つずつ足してよいかは未検証の仮定です。",
+      "formula": "サイクルiの産出量＝floor(w × q / (1 + t × 0.012) × (1 + 0.8 × ノイズ))。w＝サイクル秒数/900、t＝(i+0.5)×w。ノイズは3つの余弦項の平均で0未満にはなりません。"
+    },
+    "entry": {
+      "p0": "惑星の原料（P0）：惑星で抽出機により採取し、P1に加工します。",
+      "tier": "惑星生産物、P{tier}。",
+      "inputs": "1サイクルの投入",
+      "usedIn": "製造に使用",
+      "cycle": "1サイクルで{qty}個、所要{minutes}分。",
+      "open": "惑星開発ツールで開く",
+      "openP0": "惑星開発ツールを開く"
     }
   }
 }

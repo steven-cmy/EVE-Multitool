@@ -49,6 +49,9 @@ const byFlags = async (typeID: number, pick: (flags: TabFlags) => boolean): Prom
   }
 };
 
+import { isPiCategory } from '@/tools/pi/entry';
+import { miningEntryKind } from '@/tools/mining/entry';
+
 export const TYPE_TABS: TypeTabDef[] = [
   {
     key: 'usedBy',
@@ -78,5 +81,18 @@ export const TYPE_TABS: TypeTabDef[] = [
     labelKey: 'types.tabs.process',
     component: () => import('./ProcessTab.vue'),
     supported: (ctx) => ctx.categoryID === BLUEPRINT_CATEGORY,
+  },
+  {
+    key: 'pi',
+    labelKey: 'types.tabs.pi',
+    component: () => import('./PiTab.vue'),
+    supported: (ctx) => ctx.type.published && isPiCategory(ctx.categoryID),
+  },
+  {
+    key: 'mine',
+    labelKey: 'types.tabs.mine',
+    component: () => import('./MineTab.vue'),
+    supported: (ctx) =>
+      ctx.type.published && miningEntryKind(ctx.categoryID, ctx.type.groupID) !== undefined,
   },
 ];
