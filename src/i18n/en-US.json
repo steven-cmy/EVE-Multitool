@@ -360,6 +360,10 @@
         "title": "Harvest",
         "desc": "Gas cloud prices, with harvest rate and ISK per hour by ship, module, skills, implant and command burst."
       },
+      "mining": {
+        "title": "Mining",
+        "desc": "Ore, ice and moon ore prices, with m³ and ISK per hour by ship, modules, crystals, skills, implants and command burst; compare selling and refining."
+      },
       "reprocess": {
         "title": "Reprocessing",
         "desc": "Compare ore refine value with direct sale, using your skills, structure and tax."
@@ -1055,6 +1059,81 @@
       "needLevel": "{name} needs Gas Cloud Harvesting {level}; you have {have}, so 0 modules are used.",
       "noTurret": "This ship has no turret hardpoints and cannot fit a gas cloud scoop; use a harvester instead.",
       "noSlot": "This ship has no usable high slot, or the skill is level 0, so no module can be fitted."
+    }
+  },
+  "mining": {
+    "title": "Mining",
+    "kicker": "Ore · ice · moon ore",
+    "subtitle": "Pick a ship, mining modules, crystals, skills and implants to get m³ and ISK per hour for every ore, ice and moon ore at the selected market, and compare selling raw, selling compressed and refining.",
+    "priceAt": "Prices: {location} / {basis}",
+    "mode": {
+      "ore": "Ore",
+      "ice": "Ice",
+      "moon": "Moon ore"
+    },
+    "setup": {
+      "ship": "Ship",
+      "noShip": "Other ship (no bonuses)",
+      "module": "Mining module",
+      "count": "Module count",
+      "crystal": "Mining crystal",
+      "crystalAuto": "Auto (best matching crystal)",
+      "crystalNone": "No crystal",
+      "upgrade": "Mining upgrade",
+      "upgradeNone": "None",
+      "upgradeCount": "Upgrade count",
+      "implant": "Implant (slot 10)",
+      "implantMichi": "Implant (slot 7)",
+      "implantNone": "None",
+      "burst": "Command burst",
+      "burstNone": "None",
+      "burstOptimization": "Mining Laser Optimization (shorter cycle)",
+      "burstStrength": "Burst strength multiplier",
+      "extra": "Extra yield (m³/h, drones etc.)",
+      "hold": "Ore hold (m³)",
+      "roundTrip": "Round trip to unload (minutes)",
+      "haul": "Hauler capacity (m³)",
+      "cycle": "Cycle",
+      "cycleYield": "Yield per module per cycle",
+      "m3PerHour": "Mined per hour (no crystal)",
+      "effective": "Effective per hour (with unloading)",
+      "waste": "Residue chance · rock use",
+      "holdFill": "Time to fill the hold",
+      "estimated": "Estimated: not checked against the game",
+      "note": "Crystals change per ore in the table below. Critical hits and drones are not included; use extra yield for drones. Residue only makes the asteroid deplete faster; it does not lower your yield.",
+      "noModule": "No mining module of this kind fits the selected ship.",
+      "needLevel": "{name} needs {skill} {level}; you have {have}, so 0 modules are used.",
+      "noSlot": "This ship has no usable high slots, or the skill level is 0.",
+      "upgradeSkill": "The skill requirements of {name} are not met, so it is ignored."
+    },
+    "refine": {
+      "yield": "Refining yield (%)",
+      "tax": "Refining tax (%)"
+    },
+    "table": {
+      "group": "Group",
+      "onlyPriced": "Only ores with a price",
+      "moonNote": "Moon ore is valued by its refined minerals from the SDE; selling the raw ore is rarely worthwhile.",
+      "refineNote": "Refined value uses yield {yield}% and tax {tax}% (default: NPC station, all skills V, no tax). Set it for your own facility, or work it out in the Reprocessing tool.",
+      "openReprocess": "Open Reprocessing",
+      "ore": "Ore",
+      "volume": "Volume",
+      "rawPrice": "Raw price",
+      "compressedPrice": "Compressed price",
+      "refinedPerUnit": "Refined value / unit",
+      "unitsPerHour": "Units / hour",
+      "rawIsk": "Raw ISK / hour",
+      "compressedIsk": "Compressed ISK / hour",
+      "refinedIsk": "Refined ISK / hour",
+      "best": "Best",
+      "sellRaw": "Sell raw",
+      "sellCompressed": "Sell compressed",
+      "sellRefine": "Refine",
+      "haulTrips": "Haul trips / hour",
+      "crystal": "Crystal",
+      "crystalNone": "No crystal",
+      "crystal_mismatch": "not usable on this ore",
+      "crystal_unskilled": "skill too low"
     }
   },
   "rdf": {

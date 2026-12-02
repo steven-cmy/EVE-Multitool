@@ -3,6 +3,7 @@ import sso from '@/router/sso';
 import types from '@/router/types';
 import epoch from '@/router/epoch';
 import harvest from '@/router/harvest';
+import mining from '@/router/mining';
 import rdf from '@/router/rdf';
 import market from '@/router/market';
 import reprocess from '@/router/reprocess';
@@ -29,6 +30,7 @@ const router = createRouter({
     ...types,
     ...epoch,
     ...harvest,
+    ...mining,
     ...rdf,
     ...market,
     ...reprocess,

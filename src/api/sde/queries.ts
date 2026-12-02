@@ -8,6 +8,7 @@ import type {
   SdeGroup,
   SdeGroupTypesIndex,
   SdeMarketGroup,
+  SdeTypeList,
   SdeNpcStation,
   SdeRegion,
   SdeSolarSystem,
@@ -62,6 +63,9 @@ export const getDogmaEffect = (id: number): Promise<SdeDogmaEffect | undefined> 
 
 export const getTypeBonus = (id: number): Promise<SdeTypeBonus | undefined> =>
   client().getRecord('typeBonus', id);
+
+export const getTypeList = (id: number): Promise<SdeTypeList | undefined> =>
+  client().getRecord('typeLists', id);
 
 export const getTypeMaterials = (id: number): Promise<SdeTypeMaterial | undefined> =>
   client().getRecord('typeMaterials', id);

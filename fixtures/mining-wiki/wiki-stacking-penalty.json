@@ -1,0 +1,18 @@
+{
+  "id": "wiki-stacking-penalty",
+  "formula": "mining.stackingPenalty",
+  "kind": "stacking",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Stacking_penalties", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "Wiki 公式 S(u) = e^-(u/2.67)²，第 n 个效果乘 S(n-1)；给出的取整数字为 100% / 86.9% / 57.1% / 28.3% / 10.6% / 3.0%。",
+    "例子：+10% 的加成叠 2、3、4 个，Wiki 写总加成约 +19.8% / +26.7% / +30.3%；Wiki 用四舍五入后的中间值连乘，精确值是 +19.6% / +26.4% / +29.97%，所以这里容差放到 0.004。",
+    "这是 Wiki 文档数字交叉核对，不是游戏截图。"
+  ],
+  "cases": [
+    { "name": "第 1 到 6 个有效率", "effectiveness": [1, 0.869, 0.571, 0.283, 0.106, 0.03], "tolerance": 0.0006 },
+    { "name": "两个 +10%", "percents": [10, 10], "expectedMultiplier": 1.198, "tolerance": 0.004 },
+    { "name": "三个 +10%", "percents": [10, 10, 10], "expectedMultiplier": 1.267, "tolerance": 0.004 },
+    { "name": "四个 +10%", "percents": [10, 10, 10, 10], "expectedMultiplier": 1.303, "tolerance": 0.004 }
+  ]
+}

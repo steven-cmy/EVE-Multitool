@@ -207,6 +207,17 @@ export interface SdeFittingIndex {
   types: SdeFittingRow[];
 }
 
+/** typeLists 记录：一组物品 id（挖矿晶体靠它声明能对哪些矿石生效） */
+export interface SdeTypeList {
+  typeListID: number;
+  includedTypeIDs?: number[];
+  includedGroupIDs?: number[];
+  includedCategoryIDs?: number[];
+  excludedTypeIDs?: number[];
+  excludedGroupIDs?: number[];
+  excludedCategoryIDs?: number[];
+}
+
 export interface SdeTableMap {
   types: SdeType;
   groups: SdeGroup;
@@ -224,6 +235,7 @@ export interface SdeTableMap {
   typeMaterials: SdeTypeMaterial;
   compressibleTypes: SdeCompressibleType;
   blueprints: SdeBlueprint;
+  typeLists: SdeTypeList;
 }
 
 export type SdeTable = keyof SdeTableMap;

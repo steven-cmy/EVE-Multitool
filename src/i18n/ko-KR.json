@@ -360,6 +360,10 @@
         "title": "가스 채취",
         "desc": "가스 구름 가격과 m³당 ISK를 거래소 그룹별로 보여줍니다."
       },
+      "mining": {
+        "title": "채굴",
+        "desc": "광석·얼음·위성 광석 가격과 함선, 모듈, 크리스탈, 스킬, 임플란트, 지휘 버스트별 시간당 채굴량과 수익을 계산하고 판매와 정제를 비교합니다."
+      },
       "reprocess": {
         "title": "재처리",
         "desc": "스킬, 구조물, 세금을 반영해 정제 가치와 직접 판매를 비교합니다."
@@ -1055,6 +1059,81 @@
       "needLevel": "{name}에는 Gas Cloud Harvesting {level}이(가) 필요합니다. 현재 {have}이므로 모듈 0개로 계산합니다.",
       "noTurret": "이 함선에는 터렛 슬롯이 없어 가스 구름 수집기를 장착할 수 없습니다. 하베스터를 사용하세요.",
       "noSlot": "이 함선에는 사용할 수 있는 상단 슬롯이 없거나 스킬이 0레벨이라 모듈을 장착할 수 없습니다."
+    }
+  },
+  "mining": {
+    "title": "채굴",
+    "kicker": "광석 · 얼음 · 위성 광석",
+    "subtitle": "함선, 채굴 모듈, 크리스탈, 스킬, 임플란트를 고르면 선택한 시장에서 각 광석·얼음·위성 광석의 시간당 m³와 ISK를 계산하고, 원석 판매·압축 판매·정제를 비교합니다.",
+    "priceAt": "가격: {location} / {basis}",
+    "mode": {
+      "ore": "광석",
+      "ice": "얼음",
+      "moon": "위성 광석"
+    },
+    "setup": {
+      "ship": "함선",
+      "noShip": "기타 함선(보너스 없음)",
+      "module": "채굴 모듈",
+      "count": "모듈 수",
+      "crystal": "채굴 크리스탈",
+      "crystalAuto": "자동(가장 알맞은 크리스탈)",
+      "crystalNone": "크리스탈 없음",
+      "upgrade": "채굴 업그레이드",
+      "upgradeNone": "없음",
+      "upgradeCount": "업그레이드 수",
+      "implant": "임플란트(슬롯 10)",
+      "implantMichi": "임플란트(슬롯 7)",
+      "implantNone": "없음",
+      "burst": "지휘 버스트",
+      "burstNone": "없음",
+      "burstOptimization": "Mining Laser Optimization(주기 단축)",
+      "burstStrength": "버스트 강도 배율",
+      "extra": "추가 채굴량(m³/시간, 드론 등)",
+      "hold": "광석 창고 (m³)",
+      "roundTrip": "하역 왕복 시간(분)",
+      "haul": "수송선 용량 (m³)",
+      "cycle": "주기",
+      "cycleYield": "모듈 1개 주기당 채굴량",
+      "m3PerHour": "시간당 채굴량(크리스탈 제외)",
+      "effective": "시간당 실제 채굴량(하역 포함)",
+      "waste": "잔여물 확률 · 암석 소모 배율",
+      "holdFill": "창고가 가득 찰 때까지",
+      "estimated": "추정: 게임에서 확인하지 않음",
+      "note": "크리스탈은 광석마다 달라지며 아래 표에 반영됩니다. 치명타와 드론은 포함되지 않으니 드론 채굴량은 추가 채굴량에 입력하세요. 잔여물은 소행성이 더 빨리 줄어들게 할 뿐 채굴량을 줄이지 않습니다.",
+      "noModule": "선택한 함선에 장착할 수 있는 이 종류의 채굴 모듈이 없습니다.",
+      "needLevel": "{name}에는 {skill} {level}레벨이 필요합니다(현재 {have}). 모듈 0개로 계산합니다.",
+      "noSlot": "이 함선에는 사용할 수 있는 상단 슬롯이 없거나 스킬 레벨이 0입니다.",
+      "upgradeSkill": "{name}의 스킬 요구 조건을 충족하지 못해 무시합니다."
+    },
+    "refine": {
+      "yield": "정제 수율(%)",
+      "tax": "정제 세금(%)"
+    },
+    "table": {
+      "group": "그룹",
+      "onlyPriced": "가격이 있는 광석만",
+      "moonNote": "위성 광석은 SDE의 정제 광물 기준으로 평가하며, 원석 그대로 파는 것은 대개 이득이 아닙니다.",
+      "refineNote": "정제 가치는 수율 {yield}%, 세금 {tax}%로 계산합니다(기본값: NPC 정거장, 스킬 모두 V, 세금 없음). 자신의 시설에 맞게 바꾸거나 정제 도구에서 정확히 계산하세요.",
+      "openReprocess": "정제 도구 열기",
+      "ore": "광석",
+      "volume": "부피",
+      "rawPrice": "원석 가격",
+      "compressedPrice": "압축 가격",
+      "refinedPerUnit": "정제 가치 / 개",
+      "unitsPerHour": "개 / 시간",
+      "rawIsk": "원석 ISK / 시간",
+      "compressedIsk": "압축 ISK / 시간",
+      "refinedIsk": "정제 ISK / 시간",
+      "best": "최고",
+      "sellRaw": "원석 판매",
+      "sellCompressed": "압축 판매",
+      "sellRefine": "정제",
+      "haulTrips": "수송 횟수 / 시간",
+      "crystal": "크리스탈",
+      "crystalNone": "크리스탈 없음",
+      "crystal_mismatch": "이 광석에는 사용할 수 없음",
+      "crystal_unskilled": "스킬 부족"
     }
   },
   "rdf": {
