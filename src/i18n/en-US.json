@@ -356,13 +356,9 @@
         "title": "Time",
         "desc": "EVE time, local time and Discord timestamp helpers."
       },
-      "harvest": {
-        "title": "Harvest",
-        "desc": "Gas cloud prices, with harvest rate and ISK per hour by ship, module, skills, implant and command burst."
-      },
       "mining": {
         "title": "Mining",
-        "desc": "Ore, ice and moon ore prices, with m³ and ISK per hour by ship, modules, crystals, skills, implants and command burst; compare selling and refining."
+        "desc": "Ore, ice, moon ore and gas cloud prices, with m³ and ISK per hour by ship, modules, crystals, skills, implants and command burst; compare selling and refining."
       },
       "reprocess": {
         "title": "Reprocessing",
@@ -1021,10 +1017,6 @@
     }
   },
   "harvest": {
-    "title": "Harvest",
-    "kicker": "GAS CLOUDS",
-    "subtitle": "Live gas cloud prices from the selected market, with ISK per m³ so you can compare clouds of different volume.",
-    "priceAt": "Price: {location} / {basis}",
     "gas": {
       "gasType": "Gas Type",
       "filter": "Filter",
@@ -1063,13 +1055,14 @@
   },
   "mining": {
     "title": "Mining",
-    "kicker": "Ore · ice · moon ore",
-    "subtitle": "Pick a ship, mining modules, crystals, skills and implants to get m³ and ISK per hour for every ore, ice and moon ore at the selected market, and compare selling raw, selling compressed and refining.",
+    "kicker": "Ore · ice · moon ore · gas",
+    "subtitle": "Pick a ship, mining or harvesting modules, crystals, skills and implants to get m³ and ISK per hour for every ore, ice, moon ore and gas cloud at the selected market; for ores you can also compare selling raw, selling compressed and refining.",
     "priceAt": "Prices: {location} / {basis}",
     "mode": {
       "ore": "Ore",
       "ice": "Ice",
-      "moon": "Moon ore"
+      "moon": "Moon ore",
+      "gas": "Gas"
     },
     "setup": {
       "ship": "Ship",

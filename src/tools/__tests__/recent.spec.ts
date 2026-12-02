@@ -8,10 +8,10 @@ beforeEach(() => localStorage.clear());
 
 describe('最近使用', () => {
   it('新的在前，不重复，最多四个', () => {
-    for (const name of ['market', 'fitting', 'rdf', 'epoch', 'market', 'harvest']) {
+    for (const name of ['market', 'fitting', 'rdf', 'epoch', 'market', 'mining']) {
       recordRecent(name);
     }
-    expect(routes()).toEqual(['harvest', 'market', 'epoch', 'rdf']);
+    expect(routes()).toEqual(['mining', 'market', 'epoch', 'rdf']);
   });
 
   it('子页面记到所属工具，首页等不记录', () => {

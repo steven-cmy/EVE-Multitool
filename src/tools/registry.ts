@@ -6,7 +6,6 @@ import type { Component } from 'vue';
 import {
   BuildingFactory,
   Clock,
-  Cloud,
   Crosshair,
   Database,
   Diamond,
@@ -67,15 +66,6 @@ export const tools: Tool[] = [
     group: 'appraisal',
     title: 'appraisal.title',
     card: { title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },
-  },
-  {
-    route: 'harvest',
-    eveIcon: 25268,
-    section: 'materials',
-    icon: Cloud,
-    group: 'production',
-    title: 'harvest.title',
-    card: { title: 'home.cards.harvest.title', desc: 'home.cards.harvest.desc' },
   },
   {
     route: 'mining',

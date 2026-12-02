@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import GasHarvest from '@/components/Harvest/GasHarvest.vue';
+import HarvestCalculator, { type HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
 import MiningOres, { type OreMode } from '@/components/Mining/MiningOres.vue';
 import MiningSetup, { type MiningRate } from '@/components/Mining/MiningSetup.vue';
@@ -11,25 +14,42 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 
 const i18n = useI18n();
+const route = useRoute();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const basis = usePriceBasis('mining-price-basis', 'buyFivePercent');
 const rate = ref<MiningRate>();
+const gasRate = ref<HarvestRate>();
 
 const MODE_KEY = 'mining-mode-v1';
 const REFINE_KEY = 'mining-refine-v1';
 
-const readMode = (): OreMode => {
+type ViewMode = OreMode | 'gas';
+const isMode = (value: unknown): value is ViewMode =>
+  value === 'ore' || value === 'ice' || value === 'moon' || value === 'gas';
+
+// 页签：链接里的 ?mode= 优先（旧的采集链接会跳到 ?mode=gas），其次是上次选的
+const readMode = (): ViewMode => {
+  const fromQuery = route.query.mode;
+  if (isMode(fromQuery)) return fromQuery;
   try {
     const value = localStorage.getItem(MODE_KEY);
-    return value === 'ice' || value === 'moon' ? value : 'ore';
+    return isMode(value) ? value : 'ore';
   } catch {
     return 'ore';
   }
 };
-const mode = ref<OreMode>(readMode());
+const mode = ref<ViewMode>(readMode());
+watch(
+  () => route.query.mode,
+  (value) => {
+    if (isMode(value)) mode.value = value;
+  },
+);
+const isGas = computed(() => mode.value === 'gas');
+const oreMode = computed<OreMode>(() => (mode.value === 'gas' ? 'ore' : mode.value));
 watch(mode, (value) => {
   try {
     localStorage.setItem(MODE_KEY, value);
@@ -124,10 +144,12 @@ onMounted(async () => {
         <n-radio-button value="ore">{{ i18n.t('mining.mode.ore') }}</n-radio-button>
         <n-radio-button value="ice">{{ i18n.t('mining.mode.ice') }}</n-radio-button>
         <n-radio-button value="moon">{{ i18n.t('mining.mode.moon') }}</n-radio-button>
+        <n-radio-button value="gas">{{ i18n.t('mining.mode.gas') }}</n-radio-button>
       </n-radio-group>
-      <MiningSetup v-model:rate="rate" :kind="kind" />
+      <HarvestCalculator v-if="isGas" v-model:rate="gasRate" />
+      <MiningSetup v-else v-model:rate="rate" :kind="kind" />
       <MarketOptions v-model="basis" />
-      <div class="mining-refine">
+      <div v-if="!isGas" class="mining-refine">
         <label class="mining-refine-field">
           <span>{{ i18n.t('mining.refine.yield') }}</span>
           <n-input-number
@@ -152,8 +174,16 @@ onMounted(async () => {
       <p class="mining-price-note">{{ priceNote }}</p>
       <p class="mining-price-note">{{ i18n.t('market.fivePercentNote') }}</p>
       <div class="mining-table">
+        <GasHarvest
+          v-if="isGas"
+          :region-id="marketStore.location.regionId"
+          :station-id="marketStore.location.stationId"
+          :price-basis="basis"
+          :rate="gasRate"
+        />
         <MiningOres
-          :mode="mode"
+          v-else
+          :mode="oreMode"
           :region-id="marketStore.location.regionId"
           :station-id="marketStore.location.stationId"
           :price-basis="basis"
