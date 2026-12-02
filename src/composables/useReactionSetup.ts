@@ -9,6 +9,7 @@ import {
   type SystemCostIndices,
 } from '@/api/industry';
 import { getReferencePrices } from '@/api/market';
+import { ensureReactionRigDefs, useReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { useTokenStore } from '@/stores/TokenStore';
@@ -18,7 +19,6 @@ import {
   REACTION_ATTRIBUTE,
   REACTION_COST_ACTIVITY,
   REACTION_FALLBACK,
-  REACTION_RIGS,
   REACTION_SKILL,
   REACTION_STRUCTURE_TYPE_IDS,
   fallbackRigBonus,
@@ -90,10 +90,11 @@ export function useReactionSetup() {
     const value = await getSkillBonus(REACTION_SKILL.reactions, REACTION_ATTRIBUTE.skillTimePerLevel).catch(() => 0);
     if (value !== 0) skillPercentPerLevel.value = value;
   });
-  const rigBonuses = ref<Map<number, ReactionRigBonus>>(new Map(REACTION_RIGS.map((def) => [def.typeID, fallbackRigBonus(def)])));
+  const rigDefs = useReactionRigDefs();
+  const rigBonuses = ref<Map<number, ReactionRigBonus>>(new Map(rigDefs.value.map((def) => [def.typeID, fallbackRigBonus(def)])));
   onMounted(async () => {
     const entries = await Promise.all(
-      REACTION_RIGS.map(async (def) => {
+      (await ensureReactionRigDefs()).map(async (def) => {
         const attrs = await getReactionRigBonuses(def.typeID).catch(() => undefined);
         return [
           def.typeID,

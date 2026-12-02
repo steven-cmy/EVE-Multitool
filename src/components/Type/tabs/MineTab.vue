@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import type { SdeType } from '@/api/sde';
+import { loadSdeLists, type SdeType } from '@/api/sde';
 import { GAS_CLOUD_GROUP_ID, miningEntryLocation } from '@/tools/mining/entry';
 import { kindOfAsteroidGroup } from '@/tools/reprocess/catalog';
 
@@ -9,9 +9,16 @@ import { kindOfAsteroidGroup } from '@/tools/reprocess/catalog';
 const props = defineProps<{ type: SdeType }>();
 const router = useRouter();
 
-const kind = computed(() =>
-  props.type.groupID === GAS_CLOUD_GROUP_ID ? 'gas' : kindOfAsteroidGroup(props.type.groupID),
-);
+// 矿石 / 冰 / 月矿的分类以 SDE 清单索引为准，读到后重算
+const listsLoaded = ref(false);
+onMounted(async () => {
+  await loadSdeLists();
+  listsLoaded.value = true;
+});
+const kind = computed(() => {
+  void listsLoaded.value;
+  return props.type.groupID === GAS_CLOUD_GROUP_ID ? 'gas' : kindOfAsteroidGroup(props.type.groupID);
+});
 const open = () => {
   void router.push(miningEntryLocation(kind.value, props.type.typeID));
 };

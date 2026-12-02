@@ -11,6 +11,7 @@ import {
   getSystemRow,
 } from '@/api/industry';
 import { getType } from '@/api/sde';
+import { ensureReactionRigDefs } from '@/composables/useReactionRigDefs';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,
   STRUCTURE_SCIENCE_BONUS,
@@ -22,7 +23,6 @@ import type { ManufacturingRigBonus } from '@/tools/industry/rigs';
 import type { Activity, FacilityProfile } from '@/tools/industry/plan/types';
 import {
   REACTION_FALLBACK,
-  REACTION_RIGS,
   REACTION_STRUCTURE_TYPE_IDS,
   fallbackRigBonus,
   type ReactionRigBonus,
@@ -82,7 +82,7 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
       if (value !== undefined) reactionStructureTime = value;
     }
     for (const id of facility.rigs) {
-      const def = REACTION_RIGS.find((entry) => entry.typeID === id);
+      const def = (await ensureReactionRigDefs()).find((entry) => entry.typeID === id);
       if (!def) continue;
       const attrs = await getReactionRigBonuses(id).catch(() => undefined);
       reactionRigs.push(attrs ? { typeID: id, kinds: def.kinds, ...attrs } : fallbackRigBonus(def));

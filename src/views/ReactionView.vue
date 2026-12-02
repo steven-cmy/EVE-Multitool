@@ -11,6 +11,7 @@ import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { useItemPrices } from '@/composables/useItemPrices';
 import { usePriceBasis } from '@/composables/usePriceBasis';
+import { ensureReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useReactionSetup } from '@/composables/useReactionSetup';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { parseReactionQuery } from '@/tools/reaction/entry';
@@ -70,6 +71,7 @@ const table = ref<Map<number, SdeBlueprint>>(new Map());
 const tableError = ref<string>();
 onMounted(async () => {
   try {
+    await ensureReactionRigDefs();
     table.value = await loadBlueprintMap();
   } catch (e) {
     tableError.value = (e as Error).message;
