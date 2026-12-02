@@ -8,6 +8,7 @@ export const SCOPE_BLUEPRINTS = 'esi-characters.read_blueprints.v1';
 export const SCOPE_ASSETS = 'esi-assets.read_assets.v1';
 export const SCOPE_JOBS = 'esi-industry.read_character_jobs.v1';
 export const SCOPE_STRUCTURES = 'esi-universe.read_structures.v1';
+export const SCOPE_LOCATION = 'esi-location.read_location.v1';
 
 /** 登录入口的默认 scope */
 export const DEFAULT_SCOPES = [SCOPE_SKILLS] as const;
@@ -24,6 +25,7 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_ASSETS, desc: 'sso.scopes.assets' },
   { scope: SCOPE_JOBS, desc: 'sso.scopes.jobs' },
   { scope: SCOPE_STRUCTURES, desc: 'sso.scopes.structures' },
+  { scope: SCOPE_LOCATION, desc: 'sso.scopes.location' },
 ];
 
 const ALLOWED = new Set(SCOPE_CATALOG.map((entry) => entry.scope));
