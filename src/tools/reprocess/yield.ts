@@ -70,7 +70,10 @@ export interface TypeMaterial {
   quantity: number;
 }
 
-/** 一份 portionSize 的产出：向下取整 */
+/**
+ * 一份 portionSize 的产出：每份各自向下取整。
+ * 游戏实际是对“整批”总量取整（见 reprocessBatchOutput），这个按份取整的版本会偏低，仅保留兼容。
+ */
 export function reprocessOutput(
   materials: TypeMaterial[],
   yieldRatio: number,
@@ -81,13 +84,31 @@ export function reprocessOutput(
   }));
 }
 
+/**
+ * 整批产出：floor(份数 × 每份材料数 × 产率)。游戏对整批总量取整，而不是每份各自取整。
+ * 例（EVE University Wiki）：1200 份斜长岩 ×175 三钛 ×69.575% = 146,107.5 → 146,107。
+ * 乘积先加 1e-9 再取整，避免刚好是整数的结果（如 58443）被浮点误差压低 1。
+ */
+export function reprocessBatchOutput(
+  materials: TypeMaterial[],
+  yieldRatio: number,
+  portions: number,
+): { typeID: number; quantity: number }[] {
+  const count = Number.isFinite(portions) && portions > 0 ? Math.floor(portions) : 0;
+  return materials.map((material) => ({
+    typeID: material.materialTypeID,
+    quantity: Math.floor(count * material.quantity * yieldRatio + 1e-9),
+  }));
+}
+
 export interface PriceLookup {
   (typeID: number): number;
 }
 
 /**
  * 每单位原矿（1 个，不是 1 份）的精炼价值：
- * Σ floor(qty × yield) × 矿物价格 × (1 - 税率) / portionSize
+ * Σ quantity × yield × 矿物价格 × (1 - 税率) / portionSize（期望值，不取整）
+ * 游戏只对整批总量取整，大批量下取整误差可以忽略，所以这里不取整。
  */
 export function refinedValuePerUnit(
   materials: TypeMaterial[],
@@ -97,8 +118,8 @@ export function refinedValuePerUnit(
   priceOf: PriceLookup,
 ): number {
   const size = portionSize > 0 ? portionSize : 1;
-  const gross = reprocessOutput(materials, yieldRatio).reduce(
-    (sum, output) => sum + output.quantity * priceOf(output.typeID),
+  const gross = materials.reduce(
+    (sum, material) => sum + material.quantity * yieldRatio * priceOf(material.materialTypeID),
     0,
   );
   const effectiveTax = Math.min(1, Math.max(0, Number.isFinite(tax) ? tax : 0));
