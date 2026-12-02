@@ -219,7 +219,9 @@
       "station": "Station",
       "structure": "Struktur",
       "structureHint": "Melde dich an und erteile den Strukturzugriff, um Strukturnamen anzuzeigen.",
-      "structureGrant": "Autorisieren"
+      "structureGrant": "Autorisieren",
+      "sortHint": "Spalte anklicken zum Sortieren; frühere Klicks werden zu Nebenschlüsseln",
+      "sortClear": "Sortierung löschen"
     }
   },
   "reprocess": {

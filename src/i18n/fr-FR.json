@@ -219,7 +219,9 @@
       "station": "Station",
       "structure": "Structure",
       "structureHint": "Connectez-vous et autorisez l'accès aux structures pour afficher leurs noms.",
-      "structureGrant": "Autoriser"
+      "structureGrant": "Autoriser",
+      "sortHint": "Cliquez sur une colonne pour trier ; les clics précédents deviennent des critères secondaires",
+      "sortClear": "Effacer le tri"
     }
   },
   "reprocess": {

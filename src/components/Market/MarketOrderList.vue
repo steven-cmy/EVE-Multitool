@@ -1,6 +1,6 @@
 <template>
   <div class="order-list">
-    <n-skeleton v-if="loading" text :repeat="6" />
+    <MarketSkeleton v-if="loading" kind="orders" />
 
     <n-alert v-else-if="error" type="error" :title="i18n.t('types.loadFailed')">
       {{ error }}
@@ -22,19 +22,49 @@
           <span class="order-side-count num">
             {{ i18n.t('market.orderList.count', { count: int(side.rows.length) }) }}
           </span>
+          <span class="spacer"></span>
+          <span v-if="side.rows.length > 1" class="order-sort-hint">
+            {{ i18n.t('market.orderList.sortHint') }}
+          </span>
+          <n-button
+            v-if="sorts[side.key].length > 0"
+            size="tiny"
+            secondary
+            @click="sorts[side.key] = clearSort()"
+          >
+            {{ i18n.t('market.orderList.sortClear') }}
+          </n-button>
         </h3>
 
         <n-empty v-if="side.rows.length === 0" size="small" :description="i18n.t('market.orderList.empty')" />
         <div v-else class="order-scroll">
           <table class="order-table">
+            <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
+            <colgroup>
+              <col v-for="col in COLUMNS" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
+            </colgroup>
             <thead>
               <tr>
-                <th class="num">{{ i18n.t('market.orderList.quantity') }}</th>
-                <th class="num">{{ i18n.t('market.orderList.price') }}</th>
-                <th>{{ i18n.t('market.orderList.location') }}</th>
-                <th class="opt">{{ i18n.t('market.orderList.range') }}</th>
-                <th class="num opt">{{ i18n.t('market.orderList.minVolume') }}</th>
-                <th class="num">{{ i18n.t('market.orderList.expires') }}</th>
+                <th
+                  v-for="col in COLUMNS"
+                  :key="col.column"
+                  :class="{ num: col.numeric, opt: col.optional }"
+                  :aria-sort="ariaSort(side.key, col.column)"
+                >
+                  <button
+                    type="button"
+                    class="sort-btn"
+                    :class="{ 'is-sorted': sortInfo(sorts[side.key], col.column) }"
+                    :title="i18n.t('market.orderList.sortHint')"
+                    @click="sorts[side.key] = toggleSort(sorts[side.key], col.column)"
+                  >
+                    <span class="sort-label">{{ i18n.t('market.orderList.' + col.column) }}</span>
+                    <span v-if="sortInfo(sorts[side.key], col.column)" class="sort-mark">
+                      {{ sortInfo(sorts[side.key], col.column)!.direction === 'asc' ? '▲' : '▼' }}
+                      <sup v-if="sorts[side.key].length > 1">{{ sortInfo(sorts[side.key], col.column)!.priority }}</sup>
+                    </span>
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -46,7 +76,7 @@
                     <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
                       {{ row.security }}
                     </span>
-                    <span>{{ row.location }}</span>
+                    <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                   </div>
                 </td>
@@ -84,6 +114,15 @@ import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/ma
 import { getSystemRow, systemRowName } from '@/api/sde/industry';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { stationScope } from '@/tools/market/orderScope';
+import {
+  clearSort,
+  sortInfo,
+  sortOrders,
+  toggleSort,
+  type OrderColumn,
+  type SortKey,
+} from '@/tools/market/orderSort';
+import MarketSkeleton from './MarketSkeleton.vue';
 import { useMarketFormat } from './analysis/format';
 
 /**
@@ -93,6 +132,24 @@ import { useMarketFormat } from './analysis/format';
 const props = defineProps<{ typeId: number; location: MarketLocation }>();
 
 const PAGE = 50;
+
+/** 买卖两侧共用的列定义（顺序、对齐、手机上是否隐藏） */
+const COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] = [
+  { column: 'quantity', numeric: true },
+  { column: 'price', numeric: true },
+  { column: 'location' },
+  { column: 'range', optional: true },
+  { column: 'minVolume', numeric: true, optional: true },
+  { column: 'expires', numeric: true },
+];
+
+/** 买单和卖单各自独立排序 */
+const sorts = reactive<{ sell: SortKey[]; buy: SortKey[] }>({ sell: [], buy: [] });
+
+const ariaSort = (side: 'sell' | 'buy', column: OrderColumn) => {
+  const info = sortInfo(sorts[side], column);
+  return info?.priority === 1 ? (info.direction === 'asc' ? 'ascending' : 'descending') : undefined;
+};
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -181,6 +238,11 @@ const inScope = computed(() => {
   return scope ? orders.value.filter(scope) : orders.value;
 });
 
+const locationLabel = (order: MarketOrder): string =>
+  nameOf(order.location_id) ??
+  (order.system_id === undefined ? undefined : systems.value.get(order.system_id)?.name) ??
+  String(order.system_id ?? order.location_id);
+
 const buildRow = (order: MarketOrder) => {
   const place = nameOf(order.location_id);
   const system = order.system_id === undefined ? undefined : systems.value.get(order.system_id);
@@ -212,12 +274,17 @@ const sides = computed(() => {
   void systems.value;
   void lang.value;
   void placeNames.value;
-  const sell = inScope.value
-    .filter((order) => !order.is_buy_order)
-    .sort((a, b) => a.price - b.price || (a.issued ?? '').localeCompare(b.issued ?? ''));
-  const buy = inScope.value
-    .filter((order) => order.is_buy_order)
-    .sort((a, b) => b.price - a.price);
+  const context = { locationLabel, locale: lang.value };
+  const sell = sortOrders(
+    inScope.value.filter((order) => !order.is_buy_order),
+    sorts.sell,
+    context,
+  );
+  const buy = sortOrders(
+    inScope.value.filter((order) => order.is_buy_order),
+    sorts.buy,
+    context,
+  );
   return [
     { key: 'sell' as const, title: i18n.t('market.sell'), rows: sell.map(buildRow) },
     { key: 'buy' as const, title: i18n.t('market.buy'), rows: buy.map(buildRow) },
@@ -334,6 +401,15 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
   font-size: var(--t-md);
 }
 
+.order-side-title .spacer {
+  flex: 1;
+}
+
+.order-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tone-sell {
   color: var(--danger, #e86b63);
 }
@@ -355,8 +431,71 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
 
 .order-table {
   width: 100%;
+  min-width: 700px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--t-sm);
+}
+
+.col-quantity {
+  width: 120px;
+}
+
+.col-price {
+  width: 110px;
+}
+
+.col-range {
+  width: 96px;
+}
+
+.col-minVolume {
+  width: 96px;
+}
+
+.col-expires {
+  width: 110px;
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort-btn:hover,
+.sort-btn:focus-visible,
+.sort-btn.is-sorted {
+  color: var(--accent);
+}
+
+.sort-mark {
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+.sort-mark sup {
+  font-size: 0.85em;
+  margin-left: 1px;
+}
+
+.order-sort-hint {
+  color: var(--dim);
+  font-size: var(--t-xs);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .order-sort-hint {
+    display: none;
+  }
 }
 
 .order-table th,
@@ -389,14 +528,25 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
 }
 
 .order-location {
-  width: 40%;
-  white-space: normal;
+  overflow: hidden;
 }
 
 .order-loc {
   display: flex;
   align-items: baseline;
   gap: var(--s3);
+  min-width: 0;
+}
+
+.order-loc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.order-sec,
+.order-kind {
+  flex: none;
 }
 
 .order-sec {
@@ -415,6 +565,10 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
 }
 
 @media (max-width: 640px) {
+  .order-table {
+    min-width: 540px;
+  }
+
   .order-table .opt {
     display: none;
   }

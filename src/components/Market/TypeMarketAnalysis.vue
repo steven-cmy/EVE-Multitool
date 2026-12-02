@@ -1,14 +1,19 @@
 <template>
   <div v-if="tradable" class="market-body">
-    <n-skeleton v-if="loading" text :repeat="4" />
+    <MarketSkeleton v-if="loading" kind="analysis" />
 
     <n-alert v-else-if="error" type="error" :title="i18n.t('types.loadFailed')">
       {{ error }}
+      <n-button size="tiny" class="market-retry" @click="load">
+        {{ i18n.t('market.chart.retry') }}
+      </n-button>
     </n-alert>
 
     <template v-else>
       <p class="market-scope">{{ scopeNote }}</p>
       <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
+
+      <n-empty v-if="noOrders" size="small" :description="i18n.t('market.chart.noOrders')" />
 
       <div class="market-cards">
         <div v-for="side in sides" :key="side.key" class="market-card">
@@ -51,11 +56,17 @@ import { isGlobalMarketType, marketLocationFor } from '@/api/market/globalMarket
 import { listRegions, pickLocale, type SdeType } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
+import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
 import { spreadOf } from '@/tools/market/depth';
 
 /** 图表库只在需要显示分析时加载 */
-const MarketAnalysis = defineAsyncComponent(() => import('./analysis/MarketAnalysis.vue'));
+const MarketAnalysis = defineAsyncComponent({
+  loader: () => import('./analysis/MarketAnalysis.vue'),
+  // 图表库下载期间显示和最终布局同样大小的占位
+  loadingComponent: MarketSkeleton,
+  delay: 0,
+});
 
 const props = defineProps<{ type?: SdeType }>();
 
@@ -76,6 +87,10 @@ const analysisKey = ref('');
 
 const spread = computed(
   () => spreadOf(stats.value?.sell.best ?? 0, stats.value?.buy.best ?? 0)?.percent,
+);
+
+const noOrders = computed(
+  () => (stats.value?.sell.orderCount ?? 0) + (stats.value?.buy.orderCount ?? 0) === 0,
 );
 
 const tradable = computed(() => isMarketTradable(props.type));
@@ -187,6 +202,10 @@ watch(
   display: flex;
   flex-direction: column;
   gap: var(--s5);
+}
+
+.market-retry {
+  margin-left: var(--s4);
 }
 
 .market-scope {
