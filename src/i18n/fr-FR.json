@@ -885,6 +885,8 @@
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",
       "exchange": "Échec de connexion : impossible d'échanger le code contre un jeton.",
       "validate": "Échec de connexion : le jeton n'a pas pu être vérifié."
-    }
+    },
+    "whatIsAsked": "Ce que la connexion demande",
+    "askedMore": "Seulement ceci au départ. Plans, actifs et travaux industriels sont demandés plus tard, lors de l'import dans un outil. Tout est en lecture seule."
   }
 }

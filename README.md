@@ -80,9 +80,17 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 
 `.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
 
-### EVE SSO login
+### EVE SSO login and privacy
 
-Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (the committed value is a placeholder). Create an application at <https://developers.eveonline.com/applications> with the callback URL `<site origin>/sso/callback`.
+Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public `client_id` and a `code_verifier` are sent; there is **no client secret** and none must ever be added to the repository or the bundle.
+
+- Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
+- Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
+- Only read-only scopes are requested (skills, blueprints, assets, character industry jobs, optionally structure names), incrementally: login asks for skills only; the rest is requested when a tool imports that data. No write scopes, no corporation scopes.
+- Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
+- A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
+- Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
+- A browser-only app cannot be fully safe against XSS, so the design limits the damage instead: read-only scopes, short-lived tokens, easy revocation. You can revoke access at any time on CCP's [authorized applications page](https://developers.eveonline.com/authorized-apps).
 
 ## Development
 

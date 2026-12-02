@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { characterPortraitUrl, useTokenStore } from '@/stores/TokenStore';
-import { SCOPE_CATALOG } from '@/api/esi/scopes';
+import { DEFAULT_SCOPES, SCOPE_CATALOG } from '@/api/esi/scopes';
 import SSOLogin from '@/components/SSOLogin.vue';
 
 const { t } = useI18n();
@@ -24,7 +24,30 @@ const missingScopes = (granted: string[]) =>
 <template>
   <div class="account">
     <p v-if="errorText" class="account-error" role="alert">{{ errorText }}</p>
-    <SSOLogin v-if="!active" size="small" />
+    <template v-if="!active">
+      <SSOLogin size="small" />
+      <n-popover trigger="click" placement="bottom-end" :width="320">
+        <template #trigger>
+          <button type="button" class="hint" :aria-label="t('sso.whatIsAsked')">?</button>
+        </template>
+        <div class="panel">
+          <strong>{{ t('sso.whatIsAsked') }}</strong>
+          <ul class="scopes">
+            <li>{{ scopeLabel(DEFAULT_SCOPES[0]) }}</li>
+          </ul>
+          <p class="note">{{ t('sso.askedMore') }}</p>
+          <p class="note">{{ t('sso.privacy') }}</p>
+          <a
+            class="link"
+            href="https://developers.eveonline.com/authorized-apps"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ t('sso.manageApps') }}
+          </a>
+        </div>
+      </n-popover>
+    </template>
     <n-popover v-else trigger="click" placement="bottom-end" :width="340">
       <template #trigger>
         <button type="button" class="account-button" :aria-label="t('sso.account')">
@@ -96,6 +119,17 @@ const missingScopes = (granted: string[]) =>
   margin: 0;
   color: var(--danger, #e66);
   font-size: var(--t-sm);
+}
+.hint {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line, #333);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
 }
 .account-button {
   display: flex;
