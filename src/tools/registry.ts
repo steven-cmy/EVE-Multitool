@@ -7,6 +7,7 @@ import {
   BuildingFactory,
   Clock,
   Copy,
+  Binary,
   Flask,
   Crosshair,
   Database,
@@ -124,6 +125,15 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'invention.title',
     card: { title: 'home.cards.invention.title', desc: 'home.cards.invention.desc' },
+  },
+  {
+    route: 'reverse-engineering',
+    eveIcon: 3408,
+    section: 'blueprints',
+    icon: Binary,
+    group: 'production',
+    title: 'reverse.title',
+    card: { title: 'home.cards.reverse.title', desc: 'home.cards.reverse.desc' },
   },
   {
     route: 'industry',

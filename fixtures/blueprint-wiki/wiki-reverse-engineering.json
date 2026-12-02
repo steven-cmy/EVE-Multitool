@@ -1,0 +1,20 @@
+{
+  "id": "wiki-reverse-engineering",
+  "formula": "reverse.relicTable",
+  "kind": "reverse-engineering",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Tech_3_Production", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "SDE（2026-12）：遗物是分类 34 的类型，本身带 invention 活动（产物 = T3 蓝图拷贝，材料 = 两种数据核心各 3 个，基础耗时 3600 秒，技能含 Sleeper Encryption Methods）；Wiki 的页面名「Reverse Engineering」不存在，T3 内容在 Tech_3_Production。",
+    "Wiki Tech_3_Production：完整 / 残缺 / 破损遗物基础成功率 26% / 21% / 14%，产出 T3 蓝图拷贝 20 / 10 / 3 流程；基础耗时 1 小时；遗物、数据核心、解码器每次尝试都消耗；Wiki 的 Invention 页遗物基础成功率与此一致。",
+    "Wiki 没有给出：T3 成功率里技能项的公式、解码器对 T3 的具体修正、T3 输出蓝图的 ME / TE、任务费、产物是否等概率随机。这些在工具里全部标“估算”。"
+  ],
+  "relics": [
+    { "condition": "intact", "probability": 0.26, "runs": 20, "example": { "sdeName": "Intact Thruster Sections", "typeID": 30187 } },
+    { "condition": "malfunctioning", "probability": 0.21, "runs": 10, "example": { "sdeName": "Malfunctioning Thruster Sections", "typeID": 30558 } },
+    { "condition": "wrecked", "probability": 0.14, "runs": 3, "example": { "sdeName": "Wrecked Thruster Sections", "typeID": 30562 } }
+  ],
+  "openQuestions": [
+    "T3 成功率的技能公式、解码器对 T3 的修正、输出 T3 蓝图的 ME/TE、任务费基数：缺一张逆向工程任务的游戏截图（需同时看到成功率、产出 ME/TE 与任务费）。"
+  ]
+}

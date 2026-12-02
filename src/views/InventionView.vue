@@ -251,7 +251,7 @@ const toManufacturing = () => {
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('invention.blueprint') }}</span>
-          <BlueprintPicker activity="invention" @select="select" />
+          <BlueprintPicker activity="invention" relics="exclude" @select="select" />
         </label>
         <TypeLabel v-if="input.blueprint" :type-id="input.blueprint" :name="nameOf(input.blueprint)" :icon="false" />
       </div>

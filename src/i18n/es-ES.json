@@ -395,6 +395,10 @@
       "invention": {
         "title": "Invención",
         "desc": "Invención T2: probabilidad, ME/TE/ejecuciones, coste esperado y comparación de decryptors, a fabricación con un clic."
+      },
+      "reverse": {
+        "title": "Ingeniería inversa",
+        "desc": "Ingeniería inversa T3: estado de la reliquia, probabilidad, ejecuciones, coste esperado y comparación de decryptors."
       }
     },
     "external": {
@@ -567,7 +571,9 @@
         "research_material": "Abrir en Investigación",
         "research_time": "Abrir en Investigación",
         "copying": "Abrir en Copia",
-        "inventionOf": "Inventar este plano"
+        "inventionOf": "Inventar este plano",
+        "reverse": "Abrir en Ingeniería inversa",
+        "reverseOf": "Obtener este plano por ingeniería inversa"
       }
     },
     "retry": "Reintentar"
@@ -1616,5 +1622,38 @@
     "best": "Más barato por ejecución",
     "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del decryptor). Los decryptors cambian probabilidad, ME/TE y ejecuciones; no juzgues solo por coste por copia.",
     "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), decryptors y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego (la prueba 04 muestra la tarifa como «-»)."
+  },
+  "reverse": {
+    "title": "Ingeniería inversa",
+    "kicker": "Ingeniería inversa T3",
+    "subtitle": "Obtén copias de planos T3 a partir de una reliquia antigua, núcleos de datos y un decryptor: probabilidad de éxito, ejecuciones, coste por intento y esperado, comparación de decryptors y envío a fabricación.",
+    "relic": "Reliquia",
+    "notRelic": "Esto no es una reliquia con ingeniería inversa (sin actividad correspondiente).",
+    "empty": "Elige una reliquia para empezar o entra desde la página de un objeto.",
+    "setup": "Ajustes de ingeniería inversa",
+    "condition": "Estado de la reliquia",
+    "conditions": {
+      "intact": "Intacta",
+      "malfunctioning": "Defectuosa",
+      "wrecked": "Destrozada"
+    },
+    "baseChance": "Probabilidad base de éxito",
+    "baseRuns": "Ejecuciones resultantes (base)",
+    "relicPrice": "Precio de la reliquia",
+    "priceMarket": "Mercado",
+    "priceManual": "Manual",
+    "priceFree": "Ya la tengo (sin coste)",
+    "relicPriceInput": "Precio por reliquia",
+    "noRelicPrice": "No hay precio de mercado de esta reliquia (se comercian poco y los precios suelen ser poco fiables), el coste está subestimado; pasa a manual.",
+    "output": "Plano T3 ME / TE / ejecuciones",
+    "perAny": "Coste esperado por copia de plano T3",
+    "perSpecific": "Coste esperado de un resultado concreto (de {count})",
+    "partRelic": "Reliquia (1 consumida por intento)",
+    "consumed": "Cada intento, con éxito o no, consume la reliquia, los núcleos de datos y el decryptor; solo un éxito da una copia de plano T3, así que coste esperado = coste por intento ÷ probabilidad.",
+    "outcomes": "Resultados posibles ({count})",
+    "outcomesNote": "Un éxito da una de las copias de plano T3 de abajo (el SDE da la misma probabilidad a cada una); el coste de un resultado concreto supone que todos son equiprobables.",
+    "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del decryptor). No hay fuente de que los decryptors actúen igual en T3; se usan las reglas de T2 como estimación.",
+    "sources": "Fuentes: la tabla de estado de reliquias (26 % / 21 % / 14 %, 20 / 10 / 3 ejecuciones, 1 hora base, reliquia y núcleos consumidos en cada intento) viene de la wiki de EVE University «Tech 3 Production» y del SDE (CC BY-SA, solo cifras) y está contrastada. Todo lo demás es estimación: términos de habilidad (de la invención T2), efecto de decryptors en T3, ME / TE del plano T3 (ME 2 / TE 4), tarifa e índice de coste (recurre al de invención si falta reverse_engineering) y resultados equiprobables. La wiki no tiene página «Reverse Engineering» y no hay captura de un trabajo de ingeniería inversa para comprobar.",
+    "outcomeT3": "Plano T3"
   }
 }

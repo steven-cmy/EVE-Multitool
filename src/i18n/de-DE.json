@@ -395,6 +395,10 @@
       "invention": {
         "title": "Invention",
         "desc": "T2-Invention: Erfolgschance, Ausgabe-ME/TE/Durchläufe, erwartete Kosten und Decryptor-Vergleich, direkt zur Herstellung."
+      },
+      "reverse": {
+        "title": "Reverse Engineering",
+        "desc": "T3-Reverse-Engineering: Relikt-Zustand, Erfolgschance, Ausgabe-Durchläufe, erwartete Kosten und Decryptor-Vergleich."
       }
     },
     "external": {
@@ -567,7 +571,9 @@
         "research_material": "Im Forschungswerkzeug öffnen",
         "research_time": "Im Forschungswerkzeug öffnen",
         "copying": "Im Kopierwerkzeug öffnen",
-        "inventionOf": "Diese Blaupause erfinden"
+        "inventionOf": "Diese Blaupause erfinden",
+        "reverse": "Im Reverse-Engineering-Werkzeug öffnen",
+        "reverseOf": "Diese Blaupause per Reverse Engineering gewinnen"
       }
     },
     "retry": "Erneut versuchen"
@@ -1616,5 +1622,38 @@
     "best": "Günstigster je Durchlauf",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Decryptoren ändern Chance, ME/TE und Durchläufe – nicht nur nach Kosten je Kopie urteilen.",
     "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot (Fixture 04 zeigt die Gebühr als „-“)."
+  },
+  "reverse": {
+    "title": "Reverse Engineering",
+    "kicker": "T3-Reverse-Engineering",
+    "subtitle": "T3-Blaupausenkopien aus einem antiken Relikt, Datenkernen und einem Decryptor gewinnen: Erfolgschance, Ausgabe-Durchläufe, Kosten je Versuch und erwartete Kosten, Decryptor-Vergleich und Übergabe an die Herstellung.",
+    "relic": "Relikt",
+    "notRelic": "Dies ist kein Relikt für Reverse Engineering (keine passende Aktivität).",
+    "empty": "Wähle ein Relikt oder öffne das Werkzeug von einer Gegenstandsseite.",
+    "setup": "Reverse-Engineering-Einstellungen",
+    "condition": "Zustand des Relikts",
+    "conditions": {
+      "intact": "Intakt",
+      "malfunctioning": "Defekt",
+      "wrecked": "Zerstört"
+    },
+    "baseChance": "Basis-Erfolgschance",
+    "baseRuns": "Ausgabe-Durchläufe (Basis)",
+    "relicPrice": "Relikt-Preis",
+    "priceMarket": "Markt",
+    "priceManual": "Manuell",
+    "priceFree": "Vorhanden (ohne Kosten)",
+    "relicPriceInput": "Preis je Relikt",
+    "noRelicPrice": "Kein Marktpreis für dieses Relikt gefunden (Relikte werden selten gehandelt, Preise oft unzuverlässig); Kosten sind zu niedrig – auf manuell umstellen.",
+    "output": "T3-Blaupause ME / TE / Durchläufe",
+    "perAny": "Erwartete Kosten je T3-Blaupausenkopie",
+    "perSpecific": "Erwartete Kosten für ein bestimmtes Ergebnis (von {count})",
+    "partRelic": "Relikt (1 pro Versuch verbraucht)",
+    "consumed": "Jeder Versuch, ob erfolgreich oder nicht, verbraucht Relikt, Datenkerne und Decryptor; nur ein Erfolg liefert eine T3-Blaupausenkopie, daher erwartete Kosten = Kosten je Versuch ÷ Erfolgschance.",
+    "outcomes": "Mögliche Ergebnisse ({count})",
+    "outcomesNote": "Ein Erfolg liefert eine der folgenden T3-Blaupausenkopien (das SDE nennt für jede dieselbe Wahrscheinlichkeit); die Kosten für ein bestimmtes Ergebnis nehmen gleiche Chancen an.",
+    "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Ob Decryptoren bei T3 gleich wirken, ist nicht belegt; als Schätzung gelten die T2-Regeln.",
+    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn reverse_engineering fehlt) und gleiche Chancen der Ergebnisse. Das Wiki hat keine Seite „Reverse Engineering“, und es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
+    "outcomeT3": "T3-Blaupause"
   }
 }

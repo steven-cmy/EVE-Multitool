@@ -395,6 +395,10 @@
       "invention": {
         "title": "发明",
         "desc": "T2 发明：成功率、产出 ME/TE/流程、期望成本与解码器对比，一键送进制造。"
+      },
+      "reverse": {
+        "title": "逆向工程",
+        "desc": "T3 逆向工程：遗物状态、成功率、产出流程与期望成本，解码器对比。"
       }
     },
     "external": {
@@ -567,7 +571,9 @@
         "research_material": "在研究工具中打开",
         "research_time": "在研究工具中打开",
         "copying": "在复制工具中打开",
-        "inventionOf": "用发明获得这张图"
+        "inventionOf": "用发明获得这张图",
+        "reverse": "在逆向工程工具中打开",
+        "reverseOf": "用逆向工程获得这张图"
       }
     },
     "retry": "重试"
@@ -1616,5 +1622,38 @@
     "best": "每流程最低",
     "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器改变成功率、ME/TE 与流程数，不要只看每份成本。",
     "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。"
+  },
+  "reverse": {
+    "title": "逆向工程",
+    "kicker": "T3 逆向工程",
+    "subtitle": "用古代遗物、数据核心和解码器逆向出 T3 蓝图拷贝：成功率、产出流程数、单次与期望成本、解码器对比，并可把产出送进制造。",
+    "relic": "遗物",
+    "notRelic": "这不是可逆向工程的遗物（没有对应活动）。",
+    "empty": "选一个遗物开始，或者从详情页进入。",
+    "setup": "逆向工程设置",
+    "condition": "遗物状态",
+    "conditions": {
+      "intact": "完整",
+      "malfunctioning": "残缺",
+      "wrecked": "破损"
+    },
+    "baseChance": "基础成功率",
+    "baseRuns": "产出流程数（基础）",
+    "relicPrice": "遗物价格",
+    "priceMarket": "市场价",
+    "priceManual": "手填",
+    "priceFree": "已有（不计成本）",
+    "relicPriceInput": "每个遗物的价格",
+    "noRelicPrice": "没有查到这个遗物的市场价格（遗物成交少，常常不可靠），成本偏低；可改成手填。",
+    "output": "T3 蓝图 ME / TE / 流程",
+    "perAny": "每份 T3 蓝图拷贝的期望成本",
+    "perSpecific": "指定某一种（共 {count} 种）的期望成本",
+    "partRelic": "遗物（每次尝试消耗 1 个）",
+    "consumed": "每次尝试（无论成败）都会消耗遗物、数据核心和解码器；成功才得到 T3 蓝图拷贝，所以期望成本 = 单次成本 ÷ 成功率。",
+    "outcomes": "可能的产物（{count} 种）",
+    "outcomesNote": "成功时得到下面其中一种 T3 蓝图拷贝（SDE 里每种的概率相同）；“指定某一种”的期望成本按各产物等概率估算。",
+    "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器是否同样影响 T3 缺来源，按 T2 规则估算。",
+    "sources": "出处：遗物状态表（成功率 26% / 21% / 14%，产出 20 / 10 / 3 流程，基础 1 小时，遗物与数据核心每次消耗）来自 EVE University Wiki「Tech 3 Production」与 SDE（CC BY-SA，仅引用数字），已交叉核对；以下全部是估算：技能项公式（沿用 T2 发明）、解码器对 T3 的作用、T3 输出蓝图的 ME / TE（按 ME 2 / TE 4）、任务费与成本指数（缺 reverse_engineering 时退回 invention 指数）、产物等概率。Wiki 里没有「Reverse Engineering」页面，缺一张逆向工程任务的游戏截图来核对。",
+    "outcomeT3": "T3 蓝图"
   }
 }

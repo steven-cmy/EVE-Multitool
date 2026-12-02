@@ -7,7 +7,8 @@ import type { SdeType } from '@/api/sde';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
 import { copyingLocation, isCopyingActivity } from '@/tools/copying/entry';
 import { researchActivityKind, researchLocation } from '@/tools/research/entry';
-import { inventionLocation, isInventionActivity } from '@/tools/invention/entry';
+import { isInventionActivity } from '@/tools/invention/entry';
+import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
 import { inventionSourcesOf } from '@/tools/invention/invention';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
@@ -31,7 +32,7 @@ const ACTIVITY_ORDER: BlueprintActivity[] = [
   'research_time',
 ];
 
-const { nameOf } = useTypeNames();
+const { nameOf, rowOf } = useTypeNames();
 const blueprint = ref<SdeBlueprint>();
 /** 这个蓝图本身可以由哪些 T1 蓝图发明出来（T2 蓝图页的入口） */
 const inventionSources = ref<number[]>([]);
@@ -82,7 +83,7 @@ const canImport = (activity: BlueprintActivity) =>
 
 const importTo = (activity: BlueprintActivity) => {
   if (isInventionActivity(activity)) {
-    void router.push(inventionLocation(props.type.typeID));
+    void router.push(inventionOrReverseLocation(props.type.groupID, props.type.typeID));
     return;
   }
   if (isCopyingActivity(activity)) {
@@ -111,8 +112,8 @@ const importTo = (activity: BlueprintActivity) => {
         <h3>{{ $t('types.process.activity.invention') }}</h3>
         <span v-for="source in inventionSources" :key="source" class="process-invent-source">
           <TypeLabel :type-id="source" :name="nameOf(source)" :icon="false" />
-          <n-button type="primary" size="small" @click="router.push(inventionLocation(source, props.type.typeID))">
-            {{ $t('types.process.import.inventionOf') }}
+          <n-button type="primary" size="small" @click="router.push(inventionOrReverseLocation(rowOf(source)?.[3], source, props.type.typeID))">
+            {{ $t(isRelicGroup(rowOf(source)?.[3]) ? 'types.process.import.reverseOf' : 'types.process.import.inventionOf') }}
           </n-button>
         </span>
       </header>
@@ -121,7 +122,7 @@ const importTo = (activity: BlueprintActivity) => {
       <header class="process-head">
         <h3>{{ $t(`types.process.activity.${entry.activity}`) }}</h3>
         <n-button v-if="canImport(entry.activity)" type="primary" size="small" @click="importTo(entry.activity)">
-          {{ $t(`types.process.import.${entry.activity}`) }}
+          {{ $t(entry.activity === 'invention' && isRelicGroup(props.type.groupID) ? 'types.process.import.reverse' : `types.process.import.${entry.activity}`) }}
         </n-button>
         <span v-else class="process-no-tool">{{ $t('types.process.noTool') }}</span>
       </header>
