@@ -863,5 +863,28 @@
   "errors": {
     "esiRateLimited": "Límite de peticiones de ESI alcanzado. Reintenta en {seconds} segundos.",
     "esiErrorLimit": "Límite de errores de ESI superado (quedan {remaining}). Reintenta en {seconds} segundos."
+  },
+  "sso": {
+    "account": "Cuenta",
+    "active": "Activo",
+    "needsLogin": "Sesión caducada",
+    "relogin": "Iniciar sesión de nuevo",
+    "grantMore": "Conceder más permisos",
+    "logout": "Cerrar sesión",
+    "addCharacter": "Añadir otro personaje",
+    "privacy": "Acceso de solo lectura. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
+    "manageApps": "Revocar acceso en la página de apps de terceros de CCP",
+    "scopes": {
+      "skills": "Leer habilidades",
+      "blueprints": "Leer planos",
+      "assets": "Leer activos",
+      "jobs": "Leer trabajos industriales",
+      "structures": "Leer nombres de estructuras"
+    },
+    "errors": {
+      "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",
+      "exchange": "Error de inicio de sesión: no se pudo canjear el código por un token.",
+      "validate": "Error de inicio de sesión: no se pudo verificar el token."
+    }
   }
 }

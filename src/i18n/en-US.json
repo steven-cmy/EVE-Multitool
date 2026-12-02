@@ -863,5 +863,28 @@
   "errors": {
     "esiRateLimited": "ESI rate limited. Retry in {seconds} seconds.",
     "esiErrorLimit": "ESI error limit exceeded ({remaining} errors remaining). Retry in {seconds} seconds."
+  },
+  "sso": {
+    "account": "Account",
+    "active": "Active",
+    "needsLogin": "Login expired",
+    "relogin": "Log in again",
+    "grantMore": "Grant more access",
+    "logout": "Log out",
+    "addCharacter": "Add another character",
+    "privacy": "Read-only access. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
+    "manageApps": "Revoke access on CCP's third-party apps page",
+    "scopes": {
+      "skills": "Read skills",
+      "blueprints": "Read blueprints",
+      "assets": "Read assets",
+      "jobs": "Read industry jobs",
+      "structures": "Read structure names"
+    },
+    "errors": {
+      "state": "Login failed: the response did not match this browser's request. Please try again.",
+      "exchange": "Login failed: could not exchange the code for a token.",
+      "validate": "Login failed: the token could not be verified."
+    }
   }
 }

@@ -863,5 +863,28 @@
   "errors": {
     "esiRateLimited": "ESI-Ratenlimit erreicht. Erneut versuchen in {seconds} Sekunden.",
     "esiErrorLimit": "ESI-Fehlerlimit überschritten ({remaining} Fehler übrig). Erneut versuchen in {seconds} Sekunden."
+  },
+  "sso": {
+    "account": "Konto",
+    "active": "Aktiv",
+    "needsLogin": "Anmeldung abgelaufen",
+    "relogin": "Erneut anmelden",
+    "grantMore": "Weitere Rechte erteilen",
+    "logout": "Abmelden",
+    "addCharacter": "Weiteren Charakter hinzufügen",
+    "privacy": "Nur Lesezugriff. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
+    "manageApps": "Zugriff auf der Drittanbieter-Seite von CCP widerrufen",
+    "scopes": {
+      "skills": "Fertigkeiten lesen",
+      "blueprints": "Blaupausen lesen",
+      "assets": "Besitz lesen",
+      "jobs": "Industrieaufträge lesen",
+      "structures": "Strukturnamen lesen"
+    },
+    "errors": {
+      "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",
+      "exchange": "Anmeldung fehlgeschlagen: Der Code konnte nicht gegen ein Token getauscht werden.",
+      "validate": "Anmeldung fehlgeschlagen: Das Token konnte nicht verifiziert werden."
+    }
   }
 }
