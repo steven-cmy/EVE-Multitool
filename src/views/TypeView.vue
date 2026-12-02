@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
 import { getType, pickLocale, type SdeType } from '@/api/sde';
-import MarketGroups from '@/components/Type/MarketGroups.vue';
-import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
 import TypeRawData from '@/components/Type/TypeRawData.vue';
@@ -58,6 +57,7 @@ watch(() => props.typeid, load, { immediate: true });
 </script>
 
 <template>
+  <ItemBrowserLayout :market-group-id="type?.marketGroupID" :group-id="type?.groupID">
   <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
   <n-result
     v-else-if="notFound"
@@ -66,11 +66,6 @@ watch(() => props.typeid, load, { immediate: true });
     :description="$t('types.notFound.description')"
   />
   <template v-else>
-    <div class="type-paths">
-      <CategoryGroup :type="type" />
-      <MarketGroups :type="type" />
-    </div>
-
     <section class="panel">
       <header class="panel-head type-panel-head">
         <div class="type-head">
@@ -109,6 +104,7 @@ watch(() => props.typeid, load, { immediate: true });
       </div>
     </section>
   </template>
+</ItemBrowserLayout>
 </template>
 
 <style scoped>

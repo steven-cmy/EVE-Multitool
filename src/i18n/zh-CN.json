@@ -1032,5 +1032,12 @@
       "notFound": "没有找到数据。",
       "http": "请求失败。"
     }
+  },
+  "browse": {
+    "title": "物品浏览器",
+    "modeMarket": "市场",
+    "modeCategory": "分类",
+    "expand": "展开",
+    "collapse": "折叠"
   }
 }

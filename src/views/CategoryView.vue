@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -14,7 +15,6 @@ import {
   type SdeSearchRow,
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';
 
@@ -106,7 +106,7 @@ watch(showUnpublished, (value) => {
 </script>
 
 <template>
-  <CategoryGroup v-if="categoryid" :category_id="categoryid" />
+  <ItemBrowserLayout mode="category" :category-id="Number(categoryid) || undefined">
   <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
   <n-result
     v-else-if="notFound"
@@ -157,6 +157,7 @@ watch(showUnpublished, (value) => {
       />
     </div>
   </section>
+</ItemBrowserLayout>
 </template>
 
 <style scoped>

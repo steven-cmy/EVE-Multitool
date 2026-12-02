@@ -1032,5 +1032,12 @@
       "notFound": "No encontrado.",
       "http": "La solicitud falló."
     }
+  },
+  "browse": {
+    "title": "Explorador de objetos",
+    "modeMarket": "Mercado",
+    "modeCategory": "Categorías",
+    "expand": "Expandir",
+    "collapse": "Contraer"
   }
 }

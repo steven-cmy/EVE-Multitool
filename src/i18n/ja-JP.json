@@ -1032,5 +1032,12 @@
       "notFound": "見つかりません。",
       "http": "リクエストに失敗しました。"
     }
+  },
+  "browse": {
+    "title": "アイテムブラウザ",
+    "modeMarket": "市場",
+    "modeCategory": "カテゴリ",
+    "expand": "展開",
+    "collapse": "折りたたむ"
   }
 }
