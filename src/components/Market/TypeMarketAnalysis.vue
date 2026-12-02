@@ -20,7 +20,10 @@
           <h3 class="market-card-title">{{ side.title }}</h3>
           <div v-for="row in side.rows" :key="row.key" class="market-card-row">
             <span class="market-card-label">{{ row.label }}</span>
-            <span class="market-card-value num">{{ row.value }}</span>
+            <span class="market-card-value num">
+              <PriceText v-if="row.isPrice" :value="row.amount" />
+              <template v-else>{{ row.value }}</template>
+            </span>
           </div>
         </div>
       </div>
@@ -56,6 +59,7 @@ import { isGlobalMarketType, marketLocationFor } from '@/api/market/globalMarket
 import { listRegions, pickLocale, type SdeType } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
+import PriceText from '@/components/Price/PriceText.vue';
 import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
 import { spreadOf } from '@/tools/market/depth';
@@ -105,21 +109,20 @@ const scopeNote = computed(() => {
   return marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion');
 });
 
-const formatIsk = (value?: number): string =>
-  value === undefined ? '—' : value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
-
 const formatInt = (value?: number): string =>
   value === undefined ? '—' : value.toLocaleString(lang.value);
 
 const sideRows = (
   side: MarketSideStats | undefined,
-): { key: string; label: string; value: string }[] => [
-  { key: 'best', label: i18n.t('market.best'), value: formatIsk(side?.best) },
-  { key: 'percentile', label: i18n.t('market.percentile'), value: formatIsk(side?.percentile) },
+): { key: string; label: string; value: string; isPrice?: boolean; amount?: number }[] => [
+  { key: 'best', label: i18n.t('market.best'), value: '', isPrice: true, amount: side?.best },
+  { key: 'percentile', label: i18n.t('market.percentile'), value: '', isPrice: true, amount: side?.percentile },
   {
     key: 'weightedAverage',
     label: i18n.t('market.weightedAverage'),
-    value: formatIsk(side?.weightedAverage),
+    value: '',
+    isPrice: true,
+    amount: side?.weightedAverage,
   },
   { key: 'volume', label: i18n.t('market.volume'), value: formatInt(side?.volume) },
   { key: 'orders', label: i18n.t('market.orders'), value: formatInt(side?.orderCount) },
