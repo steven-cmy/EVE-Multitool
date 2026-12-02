@@ -48,6 +48,11 @@ watch(
     if (isMode(value)) mode.value = value;
   },
 );
+// 从物品详情页跳来时的定位目标；只在进入页面时用一次
+const focusTypeId = (() => {
+  const value = Number(route.query.type);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+})();
 const isGas = computed(() => mode.value === 'gas');
 const oreMode = computed<OreMode>(() => (mode.value === 'gas' ? 'ore' : mode.value));
 watch(mode, (value) => {
@@ -180,10 +185,12 @@ onMounted(async () => {
           :station-id="marketStore.location.stationId"
           :price-basis="basis"
           :rate="gasRate"
+          :focus-type-id="focusTypeId"
         />
         <MiningOres
           v-else
           :mode="oreMode"
+          :focus-type-id="focusTypeId"
           :region-id="marketStore.location.regionId"
           :station-id="marketStore.location.stationId"
           :price-basis="basis"

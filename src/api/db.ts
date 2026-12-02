@@ -35,7 +35,7 @@ export interface CharHttpEntry {
   data: unknown;
 }
 
-export type CharDataKind = 'skills' | 'blueprints' | 'assets' | 'jobs';
+export type CharDataKind = 'skills' | 'blueprints' | 'assets' | 'jobs' | 'planets';
 
 /** 角色数据读取后的落库结果：每个角色每种数据一行 */
 export interface CharDataRow {

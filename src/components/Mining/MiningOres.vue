@@ -28,12 +28,13 @@
       :loading="loading"
       :scroll-x="scrollX"
       :row-key="(row: Row) => row.typeId"
+      :row-class-name="(row: Row) => (isFocusRow(row) ? 'row-focus' : '')"
     />
   </template>
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, ref, watch, type PropType } from 'vue';
+import { computed, h, nextTick, onMounted, ref, watch, type PropType } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NTag } from 'naive-ui';
 import { pickLocale } from '@/api/sde';
@@ -58,6 +59,8 @@ const props = defineProps({
   stationId: { type: Number, required: false, default: undefined },
   priceBasis: { type: String as PropType<PriceBasis>, required: true },
   rate: { type: Object as PropType<MiningRate | undefined>, required: false, default: undefined },
+  /** 从物品详情页跳来时要定位的矿石 typeID（压缩矿会映射到原矿那一行） */
+  focusTypeId: { type: Number, required: false, default: undefined },
   /** 精炼产率与税率（百分数） */
   yieldPercent: { type: Number, required: true },
   taxPercent: { type: Number, required: true },
@@ -179,6 +182,21 @@ const rows = computed<Row[]>(() => {
   });
 });
 
+const isFocusRow = (row: Row) =>
+  props.focusTypeId !== undefined &&
+  (row.typeId === props.focusTypeId || row.compressedTypeId === props.focusTypeId);
+
+// 定位：选中该行所在分组、必要时取消“只看有价格”，再滚动到该行
+const focusRow = async () => {
+  const row = rows.value.find(isFocusRow);
+  if (!row) return;
+  groupId.value = row.groupId;
+  if (!row.hasPrice) onlyPriced.value = false;
+  await nextTick();
+  await nextTick();
+  document.querySelector('.row-focus')?.scrollIntoView({ block: 'center' });
+};
+
 const visibleRows = computed(() =>
   rows.value
     .filter((row) => groupId.value === null || row.groupId === groupId.value)
@@ -222,6 +240,7 @@ onMounted(async () => {
   try {
     allGroups.value = await listOreGroups();
     await loadAll();
+    await focusRow();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
     loading.value = false;
@@ -369,6 +388,10 @@ const scrollX = computed(() => 1500 + (props.rate?.haulCapacity ? 110 : 0));
 </script>
 
 <style lang="css">
+.row-focus td {
+  background: var(--accent-soft, rgba(80, 140, 255, 0.16)) !important;
+}
+
 .mining-filter {
   display: flex;
   align-items: center;

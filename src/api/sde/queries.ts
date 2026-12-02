@@ -10,6 +10,7 @@ import type {
   SdeMarketGroup,
   SdeTypeList,
   SdeNpcStation,
+  SdePlanetSchematic,
   SdeRegion,
   SdeSolarSystem,
   SdeType,
@@ -254,3 +255,7 @@ export async function listTypeIdsByGroup(
 export async function listAllGroups(): Promise<SdeGroup[]> {
   return [...(await client().getTable('groups'))];
 }
+
+/** 行星工厂配方整表（68 条，约 30 KB） */
+export const getPlanetSchematics = (): Promise<SdePlanetSchematic[]> =>
+  client().getTable('planetSchematics');

@@ -1,11 +1,13 @@
 import { db, type CharDataKind } from '../db';
-import { esiAuthedGet, esiAuthedPages } from './authed';
+import { esiAuthedGet, esiAuthedPages, isEsiRequestError } from './authed';
 import {
   SCOPE_ASSETS,
   SCOPE_BLUEPRINTS,
   SCOPE_JOBS,
+  SCOPE_PLANETS,
   SCOPE_SKILLS,
 } from './scopes';
+import type { EsiPlanetDetail, EsiPlanetSummary, PlanetsData } from '@/tools/pi/colony';
 
 /**
  * 角色数据读取（只读）：技能、蓝图、资产、工业任务。
@@ -78,6 +80,7 @@ export interface CharacterDataMap {
   blueprints: EsiBlueprintRow[];
   assets: EsiAssetRow[];
   jobs: EsiJobRow[];
+  planets: PlanetsData;
 }
 
 /** 每种数据需要的 scope */
@@ -86,6 +89,7 @@ export const KIND_SCOPE: Record<CharDataKind, string> = {
   blueprints: SCOPE_BLUEPRINTS,
   assets: SCOPE_ASSETS,
   jobs: SCOPE_JOBS,
+  planets: SCOPE_PLANETS,
 };
 
 const MINUTE = 60_000;
@@ -95,6 +99,8 @@ export const MIN_REFRESH_MS: Record<CharDataKind, number> = {
   blueprints: 5 * MINUTE,
   jobs: 5 * MINUTE,
   assets: 10 * MINUTE,
+  // ESI 殖民地接口缓存 10 分钟
+  planets: 10 * MINUTE,
 };
 
 /** 距离下次允许刷新还剩多少毫秒；0 表示现在可以刷新 */
@@ -193,6 +199,24 @@ export async function importCharacterData<K extends CharDataKind>(
         })
       ).data;
       break;
+    case 'planets': {
+      // 先读殖民地列表，再逐个读详情（并发由请求层限制）；单个星球 404 说明刚被放弃，跳过
+      const planets = (await esiAuthedGet<EsiPlanetSummary[]>(`${base}/planets/`, request)).data;
+      const details: Record<number, EsiPlanetDetail> = {};
+      await Promise.all(
+        planets.map(async (planet) => {
+          try {
+            details[planet.planet_id] = (
+              await esiAuthedGet<EsiPlanetDetail>(`${base}/planets/${planet.planet_id}/`, request)
+            ).data;
+          } catch (error) {
+            if (!(isEsiRequestError(error) && error.kind === 'notFound')) throw error;
+          }
+        }),
+      );
+      data = { planets, details };
+      break;
+    }
   }
   return saveCharacterData(characterId, kind, data as unknown as CharacterDataMap[K]);
 }

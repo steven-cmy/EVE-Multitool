@@ -13,6 +13,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
 import { computeTypeFlags } from './typeFlags.mjs';
+import { buildSystemPlanets } from './systemPlanets.mjs';
 
 const SDE_BASE = 'https://sde.evetech.net';
 const TENANT = 'tranquility';
@@ -432,6 +433,9 @@ if (gateCount < MIN_GATE_COUNT) {
   console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
   process.exit(1);
 }
+
+// 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
+await buildSystemPlanets(info.release, path.join(process.cwd(), 'public', 'sde', 'system-planets.json'));
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);
