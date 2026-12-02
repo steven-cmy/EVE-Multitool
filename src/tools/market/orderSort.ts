@@ -8,7 +8,14 @@ import type { MarketOrder } from '@/api/market/stats';
  * 所有排序键都相同的订单，最后按这一侧的默认顺序（卖单价低在前、买单价高在前）排。
  */
 
-export type OrderColumn = 'quantity' | 'price' | 'location' | 'range' | 'minVolume' | 'expires';
+export type OrderColumn =
+  | 'quantity'
+  | 'price'
+  | 'location'
+  | 'distance'
+  | 'range'
+  | 'minVolume'
+  | 'expires';
 export type SortDirection = 'asc' | 'desc';
 
 export interface SortKey {
@@ -22,6 +29,7 @@ export const ORDER_COLUMNS: readonly OrderColumn[] = [
   'quantity',
   'price',
   'location',
+  'distance',
   'range',
   'minVolume',
   'expires',
@@ -87,6 +95,8 @@ export function expiryTime(order: Pick<MarketOrder, 'issued' | 'duration'>): num
 export interface SortContext {
   /** 位置列用来比较的文字（站名 / 建筑名 / 星系名） */
   locationLabel: (order: MarketOrder) => string;
+  /** 订单所在星系到角色当前星系的距离（光年）；未知返回 undefined（排在最后） */
+  distanceOf?: (order: MarketOrder) => number | undefined;
   /** 比较文字用的语言 */
   locale?: string;
 }
@@ -101,6 +111,8 @@ const valueOf = (order: MarketOrder, column: OrderColumn, context: SortContext):
       return order.price;
     case 'location':
       return context.locationLabel(order);
+    case 'distance':
+      return context.distanceOf?.(order);
     case 'range':
       return rangeRank(order.range);
     case 'minVolume':

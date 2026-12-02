@@ -208,6 +208,7 @@
       "quantity": "Cantidad",
       "price": "Precio",
       "location": "Ubicación",
+      "distance": "Distancia (al)",
       "range": "Alcance",
       "minVolume": "Cant. mín.",
       "expires": "Caduca en",
@@ -226,13 +227,12 @@
         "title": "Ajustes de la lista de órdenes",
         "rows": "Filas visibles por lado",
         "rowsNote": "Las demás órdenes se desplazan dentro de la tabla.",
-        "mark": "Marcar órdenes según la ubicación del personaje y la ruta (tras iniciar sesión)",
-        "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee cada 20 segundos aproximadamente mientras la página está abierta.",
+        "mark": "Marcar órdenes según la ubicación del personaje (tras iniciar sesión)",
+        "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee una vez al cargar las órdenes o al pulsar actualizar, y no se actualiza automáticamente. Los alcances en saltos se calculan localmente con los datos de portales del SDE (solo portales; sin agujeros de gusano ni puentes de salto).",
         "reset": "Restaurar valores"
       },
       "legend": {
         "title": "Leyenda del marcado de órdenes",
-        "path": "Nombre de sistema en amarillo: en la ruta hacia este mercado",
         "near": "Verde: orden de venta en tu sistema / orden de compra cuyo alcance te cubre",
         "far": "Rojo: orden de compra cuyo alcance no te llega",
         "dock": "Fondo amarillo: orden de venta en tu sistema pero no en tu estación"
@@ -241,7 +241,9 @@
         "login": "Inicia sesión y concede acceso a la ubicación para marcar órdenes según tu posición.",
         "scope": "Concede acceso a la ubicación para marcar órdenes según tu posición.",
         "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
-      }
+      },
+      "refresh": "Actualizar órdenes y ubicación",
+      "distanceNeed": "Disponible tras iniciar sesión y activar el marcado por ubicación (autorizar la ubicación)"
     }
   },
   "reprocess": {
@@ -481,7 +483,6 @@
       "hull": "Resistencias de la estructura"
     },
     "tabs": {
-      "overview": "Resumen",
       "usedBy": "Usado por",
       "usedWith": "Se usa con",
       "industry": "Industria",

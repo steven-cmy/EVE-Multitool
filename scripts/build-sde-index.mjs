@@ -18,6 +18,11 @@ const TENANT = 'tranquility';
 const OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'index.json');
 const SEARCH_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'types-search.json');
 const SYSTEMS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'systems-search.json');
+const GATES_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'gates.json');
+const POSITIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'system-positions.json');
+const MIN_GATE_COUNT = 1000;
+/** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/tools/market/distance.ts 保持一致） */
+const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
 const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-relations.json');
 const INDUSTRY_PRODUCTS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'industry-products.json');
@@ -316,6 +321,8 @@ const systemsResponse = await fetchOk(systemsUrl);
 
 /** @type {[number, string, string, number, number, Record<string, string>?][]} solarSystemID, en, zh, regionID, securityStatus, 其它语言 */
 const systems = [];
+/** @type {[number, number, number, number][]} solarSystemID, x, y, z（单位 0.001 光年，取整） */
+const positions = [];
 let systemCount = 0;
 let badSystemLines = 0;
 
@@ -356,6 +363,10 @@ for await (const line of systemsReader) {
     row.push(Object.fromEntries(otherNames));
   }
   systems.push(row);
+  const p = record.position;
+  if (p && [p.x, p.y, p.z].every((v) => typeof v === 'number')) {
+    positions.push([record.solarSystemID, ...[p.x, p.y, p.z].map((v) => Math.round((v / METERS_PER_LIGHT_YEAR) * 1000))]);
+  }
   systemCount++;
 }
 
@@ -372,6 +383,54 @@ const systemsSizeKb = (fs.statSync(SYSTEMS_OUT_FILE).size / 1024).toFixed(1);
 console.log(
   `[sde:index] wrote ${SYSTEMS_OUT_FILE} (${systemsSizeKb} KB, ${systemCount} systems)`,
 );
+
+// 星系坐标（订单列表的「距离（光年）」列在本地算直线距离）：单位 0.001 光年的整数，约 250 KB
+positions.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  POSITIONS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, positions }),
+);
+console.log(
+  `[sde:index] wrote ${POSITIONS_OUT_FILE} (${(fs.statSync(POSITIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions.length} systems)`,
+);
+
+// 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）
+const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;
+console.log(`[sde:index] downloading ${gatesUrl}`);
+const gatesResponse = await fetchOk(gatesUrl);
+const gateEdges = new Map();
+let gateCount = 0;
+for await (const line of readline.createInterface({
+  input: Readable.fromWeb(gatesResponse.body),
+  crlfDelay: Infinity,
+})) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  try {
+    const record = JSON.parse(trimmed);
+    const from = record.solarSystemID;
+    const to = record.destination?.solarSystemID;
+    if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
+      gateEdges.set(from < to ? `${from}-${to}` : `${to}-${from}`, from < to ? [from, to] : [to, from]);
+      gateCount++;
+    }
+  } catch {
+    // 跳过损坏的行，数量不足时下面会报错
+  }
+}
+fs.writeFileSync(
+  GATES_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, edges: [...gateEdges.values()] }),
+);
+console.log(
+  `[sde:index] wrote ${GATES_OUT_FILE} (${(fs.statSync(GATES_OUT_FILE).size / 1024).toFixed(1)} KB, ${gateEdges.size} connections from ${gateCount} gates)`,
+);
+if (gateCount < MIN_GATE_COUNT) {
+  console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
+  process.exit(1);
+}
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);

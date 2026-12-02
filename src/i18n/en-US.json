@@ -208,6 +208,7 @@
       "quantity": "Quantity",
       "price": "Price",
       "location": "Location",
+      "distance": "Distance (ly)",
       "range": "Range",
       "minVolume": "Min. qty",
       "expires": "Expires in",
@@ -226,13 +227,12 @@
         "title": "Order list settings",
         "rows": "Rows shown per side",
         "rowsNote": "More orders scroll inside the table.",
-        "mark": "Mark orders by character location and route after login",
-        "markNote": "Off by default. Needs a login and read-only location access (esi-location.read_location.v1), requested only when you turn this on and click Authorize. The character location is read about every 20 seconds while this page is open.",
+        "mark": "Mark orders by character location after login",
+        "markNote": "Off by default. Needs a login and read-only location access (esi-location.read_location.v1), requested only when you turn this on and click Authorize. The location is read once when orders load or when you click refresh, and is not updated automatically. Jump ranges are computed locally from SDE stargate data (gates only; no wormholes or jump bridges).",
         "reset": "Restore defaults"
       },
       "legend": {
         "title": "Order marking legend",
-        "path": "Yellow system name: on the route to this market",
         "near": "Green: sell order in your system / buy order whose range covers you",
         "far": "Red: buy order whose range does not reach you",
         "dock": "Yellow background: sell order in your system but not at your station"
@@ -241,7 +241,9 @@
         "login": "Log in and grant location access to mark orders by your position.",
         "scope": "Grant location access to mark orders by your position.",
         "error": "Could not read the character location right now; will retry."
-      }
+      },
+      "refresh": "Refresh orders and location",
+      "distanceNeed": "Log in and turn on location marking (authorize location access) to use this column"
     }
   },
   "reprocess": {
@@ -481,7 +483,6 @@
       "hull": "Structure resistances"
     },
     "tabs": {
-      "overview": "Overview",
       "usedBy": "Used by",
       "usedWith": "Used with",
       "industry": "Industry",

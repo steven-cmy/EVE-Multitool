@@ -208,6 +208,7 @@
       "quantity": "Menge",
       "price": "Preis",
       "location": "Ort",
+      "distance": "Entfernung (Lj)",
       "range": "Reichweite",
       "minVolume": "Mindestmenge",
       "expires": "Läuft ab in",
@@ -226,13 +227,12 @@
         "title": "Einstellungen der Auftragsliste",
         "rows": "Angezeigte Zeilen pro Seite",
         "rowsNote": "Weitere Aufträge scrollen innerhalb der Tabelle.",
-        "mark": "Aufträge nach Charakterstandort und Route markieren (nach Anmeldung)",
-        "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird bei geöffneter Seite etwa alle 20 Sekunden gelesen.",
+        "mark": "Aufträge nach Charakterstandort markieren (nach Anmeldung)",
+        "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird einmal beim Laden der Aufträge oder beim Aktualisieren gelesen und nicht automatisch erneuert. Sprungreichweiten werden lokal aus den SDE-Sternentordaten berechnet (nur Tore; keine Wurmlöcher oder Sprungbrücken).",
         "reset": "Standard wiederherstellen"
       },
       "legend": {
         "title": "Legende der Auftragsmarkierung",
-        "path": "Gelber Systemname: auf der Route zu diesem Markt",
         "near": "Grün: Verkaufsauftrag in deinem System / Kaufauftrag, dessen Reichweite dich abdeckt",
         "far": "Rot: Kaufauftrag, dessen Reichweite dich nicht erreicht",
         "dock": "Gelber Hintergrund: Verkaufsauftrag in deinem System, aber nicht an deiner Station"
@@ -241,7 +241,9 @@
         "login": "Melde dich an und erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
         "scope": "Erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
         "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
-      }
+      },
+      "refresh": "Aufträge und Standort aktualisieren",
+      "distanceNeed": "Nach Anmeldung und mit aktivierter Standortmarkierung (Standortzugriff autorisieren) verfügbar"
     }
   },
   "reprocess": {
@@ -481,7 +483,6 @@
       "hull": "Strukturresistenzen"
     },
     "tabs": {
-      "overview": "Übersicht",
       "usedBy": "Verwendet von",
       "usedWith": "Verwendet mit",
       "industry": "Industrie",
