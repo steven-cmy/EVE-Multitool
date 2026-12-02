@@ -10,6 +10,12 @@
     </n-alert>
 
     <template v-else>
+      <p v-if="showStructureHint" class="order-hint">
+        {{ i18n.t('market.orderList.structureHint') }}
+        <RouterLink :to="{ name: 'sso-login', query: grantQuery }">
+          {{ i18n.t('market.orderList.structureGrant') }}
+        </RouterLink>
+      </p>
       <section v-for="side in sides" :key="side.key" class="order-side">
         <h3 class="order-side-title">
           <span :class="side.key === 'sell' ? 'tone-sell' : 'tone-buy'">{{ side.title }}</span>
@@ -64,6 +70,16 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import {
+  getCachedStationName,
+  getCachedStructureName,
+  isStructureId,
+  resolveStationNames,
+  resolveStructureName,
+} from '@/api/esi/names';
+import { DEFAULT_SCOPES, SCOPE_STRUCTURES } from '@/api/esi/scopes';
+import { useTokenStore } from '@/stores/TokenStore';
 import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
 import { getSystemRow, systemRowName } from '@/api/sde/industry';
 import { useLanguageStore } from '@/stores/LanguageStore';
@@ -89,6 +105,36 @@ const systems = shallowRef<Map<number, { name: string; security: number }>>(new 
 const shown = reactive<{ sell: number; buy: number }>({ sell: PAGE, buy: PAGE });
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const route = useRoute();
+const tokens = useTokenStore();
+
+/** 具体站名 / 建筑名（location_id → 名称），只解析当前显示的订单 */
+const placeNames = shallowRef<Map<number, string>>(new Map());
+
+/** 能读建筑名的角色：当前角色已登录且授权了建筑名 scope */
+const structureCharacter = computed(() => {
+  const character = tokens.activeCharacter;
+  return character && !character.needsLogin && character.scopes.includes(SCOPE_STRUCTURES)
+    ? character.id
+    : undefined;
+});
+
+const grantQuery = computed(() => {
+  const character = tokens.activeCharacter;
+  return {
+    scope: [...(character?.scopes ?? DEFAULT_SCOPES), SCOPE_STRUCTURES].join(' '),
+    ...(character ? { character: character.id } : {}),
+    redirect: route.fullPath,
+  };
+});
+
+const nameOf = (locationId: number): string | undefined =>
+  placeNames.value.get(locationId) ??
+  (isStructureId(locationId)
+    ? structureCharacter.value === undefined
+      ? undefined
+      : getCachedStructureName(structureCharacter.value, locationId)
+    : getCachedStationName(locationId));
 
 /** 当前星系安全等级配色：高安绿、低安橙、null 红 */
 const secColor = (security: number): string => {
@@ -136,17 +182,23 @@ const inScope = computed(() => {
 });
 
 const buildRow = (order: MarketOrder) => {
+  const place = nameOf(order.location_id);
   const system = order.system_id === undefined ? undefined : systems.value.get(order.system_id);
   return {
+    locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
     total: order.volume_total === undefined ? '' : `${int(order.volume_remain)} / ${int(order.volume_total)}`,
     price: isk(order.price),
     security: system ? formatSecurity(system.security) : undefined,
     secColor: system ? secColor(system.security) : undefined,
-    location: system?.name ?? (order.system_id === undefined ? String(order.location_id) : String(order.system_id)),
-    kind:
-      order.location_id >= 1_000_000_000_000
+    location:
+      place ??
+      system?.name ??
+      (order.system_id === undefined ? String(order.location_id) : String(order.system_id)),
+    kind: place
+      ? ''
+      : order.location_id >= 1_000_000_000_000
         ? i18n.t('market.orderList.structure')
         : i18n.t('market.orderList.station'),
     range: rangeOf(order),
@@ -159,6 +211,7 @@ const sides = computed(() => {
   // 依赖 systems/语言，让星系名到位后重新生成
   void systems.value;
   void lang.value;
+  void placeNames.value;
   const sell = inScope.value
     .filter((order) => !order.is_buy_order)
     .sort((a, b) => a.price - b.price || (a.issued ?? '').localeCompare(b.issued ?? ''));
@@ -173,6 +226,53 @@ const sides = computed(() => {
 
 const visible = (side: { key: 'sell' | 'buy'; rows: unknown[] }) =>
   (side.rows as ReturnType<typeof buildRow>[]).slice(0, shown[side.key]);
+
+/** 当前显示的订单所在地点（去重）；只解析这些，点开订单 tab 才会走到这里 */
+const shownLocationIds = computed(() => {
+  const ids = new Set<number>();
+  for (const side of sides.value) {
+    for (const row of visible(side)) ids.add(row.locationId);
+  }
+  return [...ids].sort((a, b) => a - b);
+});
+
+const showStructureHint = computed(
+  () => structureCharacter.value === undefined && shownLocationIds.value.some(isStructureId),
+);
+
+let namesRequest = 0;
+const loadPlaceNames = async (ids: number[]) => {
+  const request = ++namesRequest;
+  const names = new Map(placeNames.value);
+  const stations = ids.filter((id) => !isStructureId(id));
+  const structures = ids.filter(isStructureId);
+  const character = structureCharacter.value;
+
+  await Promise.all([
+    resolveStationNames(stations)
+      .then((found) => found.forEach((name, id) => names.set(id, name)))
+      .catch(() => undefined),
+    ...(character === undefined
+      ? []
+      : structures.map((id) =>
+          resolveStructureName(character, id)
+            .then((name) => {
+              if (name) names.set(id, name);
+            })
+            // 需要重新登录或被限流：保留「建筑」标记即可
+            .catch(() => undefined),
+        )),
+  ]);
+  if (request === namesRequest) placeNames.value = names;
+};
+
+watch(
+  () => `${shownLocationIds.value.join(',')}|${structureCharacter.value ?? ''}`,
+  () => {
+    if (!loading.value && shownLocationIds.value.length > 0) void loadPlaceNames(shownLocationIds.value);
+  },
+  { immediate: true },
+);
 
 /** 只认最后一次请求 */
 let latest = 0;
@@ -194,6 +294,7 @@ const load = async () => {
         .map((row) => [row[0], { name: systemRowName(row, lang.value), security: row[4] }]),
     );
     orders.value = list;
+    placeNames.value = new Map();
   } catch (err) {
     if (request !== latest) return;
     error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
@@ -213,6 +314,12 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
   flex-direction: column;
   gap: var(--s6);
   min-width: 0;
+}
+
+.order-hint {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted);
 }
 
 .order-retry {
@@ -283,6 +390,7 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
 
 .order-location {
   width: 40%;
+  white-space: normal;
 }
 
 .order-loc {

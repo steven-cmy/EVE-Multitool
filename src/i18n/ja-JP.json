@@ -222,7 +222,9 @@
       "rangeRegion": "リージョン",
       "rangeJumps": "{count} ジャンプ",
       "station": "ステーション",
-      "structure": "ストラクチャ"
+      "structure": "ストラクチャ",
+      "structureHint": "ログインしてストラクチャへのアクセスを許可すると、ストラクチャ名が表示されます。",
+      "structureGrant": "許可する"
     }
   },
   "reprocess": {

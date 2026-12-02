@@ -222,7 +222,9 @@
       "rangeRegion": "Région",
       "rangeJumps": "{count} sauts",
       "station": "Station",
-      "structure": "Structure"
+      "structure": "Structure",
+      "structureHint": "Connectez-vous et autorisez l'accès aux structures pour afficher leurs noms.",
+      "structureGrant": "Autoriser"
     }
   },
   "reprocess": {
