@@ -5,6 +5,8 @@ import {
   mergeColumns,
   onlyDifferent,
   pickCompareCandidates,
+  rowTones,
+  toneColor,
   sortColumns,
   type CompareColumn,
 } from '../compareModel';
@@ -78,5 +80,52 @@ describe('mergeColumns / onlyDifferent', () => {
     const result = onlyDifferent(mergeColumns(columns));
     expect(result.map((g) => g.key)).toEqual(['1']);
     expect(result[0]!.rows.map((r) => r.id)).toEqual(['a2', 'a3']);
+  });
+});
+
+describe('rowTones 着色', () => {
+  const num = (n: number | undefined, highIsGood?: boolean): AttributeRow | undefined =>
+    n === undefined ? undefined : { ...row('x', String(n)), num: n, highIsGood };
+  const make = (cells: (AttributeRow | undefined)[]) => ({ id: 'x', name: 'x', cells, same: false });
+
+  it('越高越好：最高 good=1，最低 good=0，中间线性', () => {
+    const tones = rowTones(make([num(0, true), num(5, true), num(10, true)]));
+    expect(tones.map((t) => t?.good)).toEqual([0, 0.5, 1]);
+    expect(tones[0]?.extreme).toBe('worst');
+    expect(tones[2]?.extreme).toBe('best');
+    expect(tones[1]?.extreme).toBeUndefined();
+  });
+
+  it('highIsGood 为 false 时反转', () => {
+    const tones = rowTones(make([num(1, false), num(3, false)]));
+    expect(tones.map((t) => t?.good)).toEqual([1, 0]);
+  });
+
+  it('没有 highIsGood 时按越高越好并标记 assumed', () => {
+    const tones = rowTones(make([num(1), num(3)]));
+    expect(tones.map((t) => t?.good)).toEqual([0, 1]);
+    expect(tones.every((t) => t?.assumed)).toBe(true);
+  });
+
+  it('所有数值相同、只有一个数值、或非数值行都不着色', () => {
+    expect(rowTones(make([num(2), num(2)])).every((t) => t === undefined)).toBe(true);
+    expect(rowTones(make([num(2), undefined])).every((t) => t === undefined)).toBe(true);
+    expect(rowTones(make([row('x', 'a'), row('x', 'b')])).every((t) => t === undefined)).toBe(true);
+  });
+
+  it('缺失的格子不着色，其余照常', () => {
+    const tones = rowTones(make([num(1, true), undefined, num(9, true)]));
+    expect(tones[1]).toBeUndefined();
+    expect(tones[2]?.good).toBe(1);
+  });
+
+  it('好的偏蓝、差的偏橙，越极端越浓', () => {
+    const best = toneColor({ good: 1, assumed: false });
+    const worst = toneColor({ good: 0, assumed: false });
+    const mid = toneColor({ good: 0.5, assumed: false });
+    expect(best).toContain('40, 132, 224');
+    expect(worst).toContain('232, 122, 24');
+    const alpha = (c: string) => Number(c.slice(c.lastIndexOf(',') + 1, -1));
+    expect(alpha(best)).toBeGreaterThan(alpha(mid));
   });
 });

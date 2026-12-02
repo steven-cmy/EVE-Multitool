@@ -467,7 +467,15 @@
         "5": "Officier",
         "6": "Deadspace",
         "14": "Tech III"
-      }
+      },
+      "layoutVertical": "Objets en colonnes",
+      "layoutHorizontal": "Objets en lignes",
+      "item": "Objet",
+      "best": "Meilleur",
+      "worst": "Pire",
+      "legendMiddle": "Entre le meilleur et le pire",
+      "assumedHigh": "Pas de sens dans le SDE, plus élevé compte comme meilleur",
+      "legend": "Le bleu est meilleur, l'orange est pire, selon le sens de chaque attribut dans le SDE (inversé si plus bas est meilleur ; sans indication, plus élevé est meilleur). Les valeurs identiques et les attributs non numériques ne sont pas colorés."
     },
     "resist": {
       "shield": "Résistances du bouclier",
