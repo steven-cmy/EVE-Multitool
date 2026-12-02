@@ -1874,7 +1874,8 @@
       "selfNote": "직접 채굴·수확·생산하는 재료: 입력한 단가(기본 0, 가정)로 계산하고 입력한 시간당 생산량으로 시간을 계산합니다.",
       "selfCost": "단위 비용(ISK)",
       "selfRate": "시간당 수량",
-      "empty": "구매할 것이 없습니다."
+      "empty": "구매할 것이 없습니다.",
+      "bpc": "BPC · 직접 입력한 가격"
     },
     "warn": {
       "cycle": "{name}의 레시피가 순환하여 구매로 고정했습니다.",
@@ -1965,6 +1966,94 @@
       "salesTaxOverride": "판매세 직접 지정(%)",
       "brokerOverride": "중개 수수료 직접 지정(%)",
       "feeNote": "비워 두면 Accounting과 Broker Relations 스킬로 추정합니다(추정: 구조물·평판 영향 제외)."
+    },
+    "opt": {
+      "title": "최적화",
+      "objectiveLabel": "목표",
+      "objective": {
+        "minCost": "최저 비용",
+        "maxProfit": "최대 이익",
+        "maxIskPerHour": "시간당 ISK 최대",
+        "minTime": "최단 시간"
+      },
+      "objectiveNote": {
+        "minCost": "아이템마다 구매·제조를 골라 총 ISK(재료 + 작업 비용 + 발명 기댓값)를 최소화합니다.",
+        "maxProfit": "최저 비용과 같지만 작업 시간 1시간을 아래 값으로 환산합니다(목표와 수입은 고정). 0이면 최저 비용과 같습니다.",
+        "maxIskPerHour": "“이익 ÷ 작업 총 시간”을 최대화합니다(반복 계산). 작업이 없는 안은 시간당 값이 없어 제외하며, 아래 값은 하한입니다.",
+        "minTime": "가장 빠른 완료: 가격이 있는 아이템은 모두 구매하고 목표 자체는 제조합니다."
+      },
+      "slotValue": "작업 1시간의 가치",
+      "adopt": "최적안 적용",
+      "reset": "자동으로 초기화",
+      "loading": "가격을 모두 받은 뒤 최적안을 계산합니다…",
+      "current": "현재",
+      "optimal": "최적",
+      "cost": "총 비용",
+      "onlyDisagree": "최적안과 다른 아이템만({n})",
+      "atOptimum": "현재 계획이 이미 최적입니다.",
+      "rec": {
+        "build": "추천: 제조",
+        "buy": "추천: 구매"
+      },
+      "pinned": "고정",
+      "basis": {
+        "targetBuilt": "목표 자체는 제조합니다",
+        "fastest": "최단: 구매는 시간이 걸리지 않음",
+        "noBuyPrice": "구매할 시장 가격이 없음",
+        "noBuildCost": "재료 가격이 없어 제조 비용을 계산할 수 없음",
+        "buildSaves": "제조가 {saved} 절약",
+        "buySaves": "구매가 {saved} 절약",
+        "perHour": "작업 시간당 {value} ISK",
+        "timeValue": "작업 시간 반영"
+      },
+      "reason": {
+        "pinned": "이 선택은 고정되었습니다",
+        "noRecipe": "레시피 없음",
+        "noBuyPrice": "구매 가격 없음",
+        "noBuildCost": "제조 비용 알 수 없음",
+        "buildCheaper": "제조가 더 저렴",
+        "buyCheaper": "구매가 더 저렴",
+        "timeValue": "작업 시간 가치로 결정됨",
+        "fastest": "최단 시간 규칙: 가능하면 구매",
+        "targetBuilt": "목표는 항상 제조를 추천합니다(구매하려면 직접 고정하세요)",
+        "selfSupplied": "자체 조달"
+      }
+    },
+    "inv": {
+      "t2": "T2 블루프린트 사본",
+      "t1": "T1 블루프린트 사본",
+      "decryptor": "해독기",
+      "decryptorNone": "사용 안 함",
+      "decryptorAuto": "자동(기대 비용 최저)",
+      "t2Mode": {
+        "buy": "구매",
+        "invent": "발명",
+        "auto": "자동"
+      },
+      "t2Tip": {
+        "buy": "완성된 T2 BPC를 구매(가격 입력 필요)",
+        "invent": "직접 발명",
+        "auto": "기본은 발명. 구매가를 입력하면 최적안이 비교합니다"
+      },
+      "t1Mode": {
+        "buy": "구매",
+        "copy": "복사",
+        "auto": "자동"
+      },
+      "t1Tip": {
+        "buy": "BPO 없음: 시도마다 T1 BPC 구매(가격 입력 필요)",
+        "copy": "BPO 보유: 먼저 복사",
+        "auto": "기본은 복사. 구매가를 입력하면 최적안이 비교합니다"
+      },
+      "t2Price": "T2 BPC 1장 가격",
+      "t1Price": "T1 BPC 1장 가격",
+      "compare": "해독기 비교",
+      "chance": "성공률",
+      "runs": "BPC 횟수",
+      "perBpc": "BPC당 기대 비용",
+      "perRun": "1회당",
+      "best": "최저",
+      "compareNote": "기대 비용 = (발명 비용 + 복사 비용 + 데이터코어 + 해독기 + 구매한 T1 BPC) ÷ 성공률. 시장 가격이 없는 해독기는 “자동”에서 제외됩니다."
     }
   }
 }

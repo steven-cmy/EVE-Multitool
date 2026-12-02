@@ -115,3 +115,62 @@ export function inventionMaterials(use: InventionUse): BaseMaterial[] {
   }
   return result;
 }
+
+export interface DecryptorRow {
+  /** undefined = 不用解码器 */
+  decryptor?: Decryptor;
+  /** 解码器单价；没有价格为 undefined（此时这一行的成本也是 undefined） */
+  price: number | undefined;
+  probability: number;
+  runs: number;
+  me: number;
+  te: number;
+  /** 每张 T2 BPC 的期望成本 =（发明任务费 + 拷贝费 + 数据核心 + 解码器 + 买的 T1 BPC）÷ 成功率；缺价格为 undefined */
+  expectedPerBpc: number | undefined;
+  /** 摊到每个流程 */
+  expectedPerRun: number | undefined;
+  /** 每张 BPC 的期望耗时（秒） */
+  expectedSeconds: number;
+  best: boolean;
+}
+
+/**
+ * 解码器对比：「不用」加每种解码器各算一遍，按每流程期望成本标出最低的一行。
+ * 各行共用同一个 T1 来源（option.t1），只有解码器不同。
+ */
+export function compareDecryptorOptions(
+  env: PlanEnv,
+  source: InventionSource,
+  option: InventionOption,
+  decryptors: readonly { decryptor: Decryptor; price: number | undefined }[],
+  priceOf: (typeID: number) => number | undefined,
+): DecryptorRow[] {
+  const entries: { decryptor?: Decryptor; price: number | undefined }[] = [
+    { decryptor: undefined, price: 0 },
+    ...decryptors,
+  ];
+  const rows: DecryptorRow[] = entries.map((entry) => {
+    const use = planInvention(env, source, { ...option, decryptor: entry.decryptor }, 1);
+    const own = (typeID: number) => (entry.decryptor && typeID === entry.decryptor.typeID ? entry.price : priceOf(typeID));
+    const total = inventionTotalCost(use, own);
+    const known = total.missing.length === 0 && Number.isFinite(total.cost);
+    return {
+      decryptor: entry.decryptor,
+      price: entry.price,
+      probability: use.probability,
+      runs: use.bpcRuns,
+      me: use.me,
+      te: use.te,
+      expectedPerBpc: known ? total.cost : undefined,
+      expectedPerRun: known ? total.cost / use.bpcRuns : undefined,
+      expectedSeconds: use.attempts * use.attemptSeconds,
+      best: false,
+    };
+  });
+  let best = -1;
+  rows.forEach((row, index) => {
+    if (row.expectedPerRun !== undefined && (best < 0 || row.expectedPerRun < rows[best]!.expectedPerRun!)) best = index;
+  });
+  if (best >= 0) rows[best]!.best = true;
+  return rows;
+}

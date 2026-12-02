@@ -4,7 +4,7 @@
  * 材料价格与产品价格各自一张表（可以来自不同的市场中心）。
  */
 import { inventionTotalCost } from './chain';
-import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type PlanNode, type ResolvedPlan } from './resolve';
+import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
 import type { PlanEnv } from './env';
 import type { InventionOption } from './chain';
 import type { Recipe } from './types';
@@ -114,6 +114,8 @@ export function summarizePlan(
     for (const id of cost.missing) missingMaterials.add(id);
   }
 
+  for (const node of plan.nodes.values()) inventionCost += node.bpcPurchase?.total ?? 0;
+
   const totalCost = materialCost + jobFees + inventionCost;
   const netRevenue = gross - fees;
   const profit = netRevenue - totalCost;
@@ -161,9 +163,9 @@ export function compareNode(
   recipe: Recipe,
   demand: number,
   prices: ReadonlyMap<number, number>,
-  options: { assumed?: { me: number; te: number }; invention?: InventionOption } = {},
+  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase } = {},
 ): NodeCompare {
-  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention);
+  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase);
   let materials: number | undefined = 0;
   for (const material of calc.jobPlan.materials) {
     const price = prices.get(material.typeID);
@@ -173,11 +175,11 @@ export function compareNode(
     }
     materials += material.quantity * price;
   }
-  let invention = 0;
+  let invention = calc.bpcPurchase?.total ?? 0;
   let inventionMissing = false;
   if (calc.invention) {
     const cost = inventionTotalCost(calc.invention, (typeID) => prices.get(typeID));
-    invention = Number.isFinite(cost.cost) ? cost.cost : 0;
+    invention += Number.isFinite(cost.cost) ? cost.cost : 0;
     inventionMissing = cost.missing.length > 0;
   }
   const buyPrice = prices.get(recipe.productTypeID);

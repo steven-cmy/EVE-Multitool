@@ -1874,7 +1874,8 @@
       "selfNote": "Selbst abgebaut, geerntet oder produziert: bewertet mit den eingegebenen Stückkosten (Standard 0, eine Annahme), Zeit nach der eingegebenen Rate.",
       "selfCost": "Stückkosten (ISK)",
       "selfRate": "Einheiten pro Stunde",
-      "empty": "Nichts zu kaufen."
+      "empty": "Nichts zu kaufen.",
+      "bpc": "BPC · Preis von Hand"
     },
     "warn": {
       "cycle": "Zyklisches Rezept bei {name}: wird erzwungen gekauft.",
@@ -1965,6 +1966,94 @@
       "salesTaxOverride": "Verkaufssteuer überschreiben (%)",
       "brokerOverride": "Maklergebühr überschreiben (%)",
       "feeNote": "Leer lassen: Schätzung aus Accounting und Broker Relations (Schätzung: Struktur und Ansehen nicht enthalten)."
+    },
+    "opt": {
+      "title": "Optimierung",
+      "objectiveLabel": "Ziel",
+      "objective": {
+        "minCost": "Niedrigste Kosten",
+        "maxProfit": "Höchster Gewinn",
+        "maxIskPerHour": "Höchste ISK pro Stunde",
+        "minTime": "Kürzeste Zeit"
+      },
+      "objectiveNote": {
+        "minCost": "Wählt je Gegenstand Kaufen oder Bauen, sodass die gesamten ISK (Material + Aufträge + erwartete Erfindung) minimal sind.",
+        "maxProfit": "Wie niedrigste Kosten, aber jede Auftragsstunde wird mit dem Wert unten bewertet (Ziele und Erlös fest). Bei 0 identisch mit niedrigsten Kosten.",
+        "maxIskPerHour": "Maximiert Gewinn ÷ gesamte Auftragsstunden (iterativ). Pläne ohne Aufträge haben keinen Stundenwert und entfallen; der Wert unten ist eine Untergrenze.",
+        "minTime": "Schnellste Fertigstellung: alles mit Preis wird gekauft, die Ziele selbst werden gebaut."
+      },
+      "slotValue": "Wert einer Auftragsstunde",
+      "adopt": "Optimum übernehmen",
+      "reset": "Auf Auto zurücksetzen",
+      "loading": "Warte auf Preise, dann wird das Optimum berechnet…",
+      "current": "Aktuell",
+      "optimal": "Optimum",
+      "cost": "Gesamtkosten",
+      "onlyDisagree": "Nur Gegenstände, die vom Optimum abweichen ({n})",
+      "atOptimum": "Der aktuelle Plan entspricht bereits dem Optimum.",
+      "rec": {
+        "build": "Empfehlung: bauen",
+        "buy": "Empfehlung: kaufen"
+      },
+      "pinned": "fixiert",
+      "basis": {
+        "targetBuilt": "das Ziel selbst wird gebaut",
+        "fastest": "am schnellsten: Kaufen braucht keine Zeit",
+        "noBuyPrice": "kein Marktpreis zum Kaufen",
+        "noBuildCost": "ein Material hat keinen Preis, Baukosten nicht berechenbar",
+        "buildSaves": "Bauen spart {saved}",
+        "buySaves": "Kaufen spart {saved}",
+        "perHour": "{value} ISK pro Auftragsstunde",
+        "timeValue": "Auftragszeit berücksichtigt"
+      },
+      "reason": {
+        "pinned": "Diese Wahl wurde von Ihnen fixiert",
+        "noRecipe": "Kein Rezept",
+        "noBuyPrice": "Kein Kaufpreis",
+        "noBuildCost": "Baukosten unbekannt",
+        "buildCheaper": "Bauen ist günstiger",
+        "buyCheaper": "Kaufen ist günstiger",
+        "timeValue": "Durch den Wert der Auftragszeit entschieden",
+        "fastest": "Kürzeste-Zeit-Regel: kaufen, wenn möglich",
+        "targetBuilt": "Ziele werden immer zum Bauen empfohlen (Kaufen selbst fixieren)",
+        "selfSupplied": "Eigenbeschaffung"
+      }
+    },
+    "inv": {
+      "t2": "T2-Blaupausenkopie",
+      "t1": "T1-Blaupausenkopie",
+      "decryptor": "Decryptor",
+      "decryptorNone": "Keiner",
+      "decryptorAuto": "Auto (niedrigste erwartete Kosten)",
+      "t2Mode": {
+        "buy": "Kaufen",
+        "invent": "Erfinden",
+        "auto": "Auto"
+      },
+      "t2Tip": {
+        "buy": "Fertige T2-BPC kaufen (Preis nötig)",
+        "invent": "Selbst erfinden",
+        "auto": "Standard: erfinden; bei eingetragenem Preis vergleicht das Optimum"
+      },
+      "t1Mode": {
+        "buy": "Kaufen",
+        "copy": "Kopieren",
+        "auto": "Auto"
+      },
+      "t1Tip": {
+        "buy": "Kein BPO: pro Versuch eine T1-BPC kaufen (Preis nötig)",
+        "copy": "BPO vorhanden: zuerst kopieren",
+        "auto": "Standard: kopieren; bei eingetragenem Preis vergleicht das Optimum"
+      },
+      "t2Price": "Preis je T2-BPC",
+      "t1Price": "Preis je T1-BPC",
+      "compare": "Decryptoren vergleichen",
+      "chance": "Erfolg",
+      "runs": "BPC-Durchläufe",
+      "perBpc": "Erwartete Kosten / BPC",
+      "perRun": "Pro Durchlauf",
+      "best": "niedrigste",
+      "compareNote": "Erwartete Kosten = (Erfindung + Kopie + Datacores + Decryptor + gekaufte T1-BPC) ÷ Erfolgschance. Decryptoren ohne Marktpreis bleiben bei „Auto“ außen vor."
     }
   }
 }

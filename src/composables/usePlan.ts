@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { getReferencePrices, getMarketStatsBatch, type MarketStats } from '@/api/market';
 import { getSkillBonus } from '@/api/industry';
-import { loadFittingIndexRows } from '@/api/sde';
+import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/api/sde';
 import { loadFacility, type LoadedFacility } from '@/composables/planFacility';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { useTypeNames } from '@/composables/useTypeNames';
@@ -27,7 +27,10 @@ import {
 } from '@/tools/industry/plan/profit';
 import { buildRecipeBook } from '@/tools/industry/plan/recipes';
 import { resolvePlan } from '@/tools/industry/plan/resolve';
+import { inventionResolvers, optimize, type PricedDecryptor } from '@/tools/industry/plan/optimize';
+import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/tools/invention/invention';
 import { shoppingLines } from '@/tools/industry/plan/shopping';
+import type { ResolvedPlan } from '@/tools/industry/plan/resolve';
 import type {
   Activity,
   CharacterProfile,
@@ -95,6 +98,28 @@ export function usePlan() {
         bookReady.value = true;
       } catch (error) {
         bookError.value = error instanceof Error ? error.message : String(error);
+      }
+    },
+    { immediate: true },
+  );
+
+  // ---- 解码器（SDE 解码器组，属性 1112 / 1113 / 1114 / 1124） ----
+  const decryptors = shallowRef<Decryptor[]>([]);
+  watch(
+    namesReady,
+    async (ready) => {
+      if (!ready || decryptors.value.length) return;
+      try {
+        const rows = [...(await getSearchRowMap()).values()].filter((row) => row[3] === DECRYPTOR_GROUP_ID);
+        const parsed = await Promise.all(
+          rows.map(async (row) => {
+            const dogma = await getTypeDogma(row[0]).catch(() => undefined);
+            return parseDecryptor(row[0], row[1], dogma?.dogmaAttributes ?? []);
+          }),
+        );
+        decryptors.value = parsed.sort((a, b) => a.typeID - b.typeID);
+      } catch {
+        decryptors.value = [];
       }
     },
     { immediate: true },
@@ -228,22 +253,11 @@ export function usePlan() {
   });
   const env = computed<PlanEnv | undefined>(() => (envParams.value ? buildEnv(envParams.value) : undefined));
 
-  // ---- 计划展开 ----
-  const plan = computed(() =>
-    env.value && bookReady.value && store.ready
-      ? resolvePlan({
-          targets: store.state.targets,
-          overrides: store.state.overrides,
-          book: book.value,
-          env: env.value,
-          selfSources: store.state.selfSources,
-        })
-      : undefined,
-  );
-
   // ---- 价格 ----
   const universe = computed(() =>
-    bookReady.value ? planUniverse(store.state.targets.map((t) => t.typeID), book.value) : [],
+    bookReady.value
+      ? planUniverse(store.state.targets.map((t) => t.typeID), book.value, undefined, decryptors.value.map((d) => d.typeID))
+      : [],
   );
   const materialStats = shallowRef<Map<number, MarketStats>>(new Map());
   const productStats = shallowRef<Map<number, MarketStats>>(new Map());
@@ -289,6 +303,38 @@ export function usePlan() {
     buildPriceTable(universe.value, productStats.value, priceProfile.value.products, priceProfile.value.overrides),
   );
 
+  const pricedDecryptors = computed<PricedDecryptor[]>(() =>
+    decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
+  );
+
+  // ---- 当前计划：没固定的节点按 auto（有配方就造）；T2 的发明选择按偏好（解码器自动才挑最优） ----
+  const resolvers = computed(() =>
+    env.value && bookReady.value
+      ? inventionResolvers({
+          book: book.value,
+          env: env.value,
+          prices: materialPrices.value,
+          invention: store.state.inventions,
+          decryptors: pricedDecryptors.value,
+          slotHourValue: store.state.slotHourValue,
+          objective: store.state.objective,
+        })
+      : undefined,
+  );
+  const plan = computed(() =>
+    env.value && bookReady.value && store.ready && resolvers.value
+      ? resolvePlan({
+          targets: store.state.targets,
+          overrides: store.state.overrides,
+          book: book.value,
+          env: env.value,
+          selfSources: store.state.selfSources,
+          inventionOption: resolvers.value.inventionOption,
+          bpcPurchase: resolvers.value.bpcPurchase,
+        })
+      : undefined,
+  );
+
   const rates = computed(() =>
     tradeRates(
       profileSkillLevel(character.value, ACCOUNTING_SKILL_TYPE_ID),
@@ -299,13 +345,41 @@ export function usePlan() {
   const brokerApplies = computed(() => priceProfile.value.products.side === 'sell');
   const pricesLoading = computed(() => !!priceProgress.value);
 
-  const summary = computed(() =>
-    plan.value
-      ? summarizePlan(plan.value, materialPrices.value, productPrices.value, rates.value, {
-          brokerApplies: brokerApplies.value,
-        })
-      : undefined,
-  );
+  const summarize = (target: ResolvedPlan) =>
+    summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value });
+  const summary = computed(() => (plan.value ? summarize(plan.value) : undefined));
+
+  // ---- 最优推荐：价格取完后才算（没有价格就没有比较） ----
+  const optimal = computed(() => {
+    if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
+    return optimize({
+      targets: store.state.targets,
+      overrides: store.state.overrides,
+      book: book.value,
+      env: env.value,
+      prices: materialPrices.value,
+      objective: store.state.objective,
+      slotHourValue: store.state.slotHourValue,
+      decryptors: pricedDecryptors.value,
+      invention: store.state.inventions,
+      selfSources: store.state.selfSources,
+      score: (candidate) => {
+        const s = summarize(candidate);
+        return { profit: s.profit, seconds: candidate.totalSeconds };
+      },
+    });
+  });
+  const optimalSummary = computed(() => (optimal.value ? summarize(optimal.value.plan) : undefined));
+  /** 当前计划里的买 / 造与最优不一致的物品（固定的不算：固定就是用户的选择） */
+  const disagreements = computed(() => {
+    const result = new Set<number>();
+    if (!plan.value || !optimal.value) return result;
+    for (const [typeID, evaluation] of optimal.value.evaluations) {
+      const node = plan.value.nodes.get(typeID);
+      if (node?.recipe && node.method !== evaluation.chosen) result.add(typeID);
+    }
+    return result;
+  });
   const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value) : []));
 
   /** 买造并排对比（一层：造的材料按直接买计价），只算有配方的节点 */
@@ -313,7 +387,15 @@ export function usePlan() {
     const result = new Map<number, NodeCompare>();
     if (!plan.value || !env.value || pricesLoading.value) return result;
     for (const node of plan.value.nodes.values()) {
-      if (node.recipe) result.set(node.typeID, compareNode(env.value, node.recipe, node.demand, materialPrices.value));
+      if (node.recipe) {
+        result.set(
+          node.typeID,
+          compareNode(env.value, node.recipe, node.demand, materialPrices.value, {
+            invention: resolvers.value?.inventionOption(node.typeID, node.demand),
+            purchase: resolvers.value?.bpcPurchase(node.typeID, node.demand),
+          }),
+        );
+      }
     }
     return result;
   });
@@ -334,6 +416,11 @@ export function usePlan() {
     plan,
     env,
     summary,
+    optimal,
+    optimalSummary,
+    disagreements,
+    decryptors,
+    pricedDecryptors,
     shopping,
     compares,
     materialPrices,

@@ -20,6 +20,7 @@ import { TRADE_HUBS } from '@/api/market/hubs';
 import { copyText } from '@/composables/copyText';
 import { usePlan } from '@/composables/usePlan';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import PlanOptimizeBar from '@/components/Industry/Plan/PlanOptimizeBar.vue';
 import { parsePlanQuery } from '@/tools/industry/plan/entry';
 import { buildTreeRows } from '@/tools/industry/plan/tree';
 import type { NodeMethod, PriceProfile } from '@/tools/industry/plan/types';
@@ -63,7 +64,20 @@ const toggle = (typeID: number) => {
   else next.add(typeID);
   collapsed.value = next;
 };
-const rows = computed(() => (plan.value ? buildTreeRows(plan.value, collapsed.value) : []));
+const onlyDisagree = ref(false);
+const allRows = computed(() => (plan.value ? buildTreeRows(plan.value, collapsed.value) : []));
+const rows = computed(() =>
+  onlyDisagree.value ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID)) : allRows.value,
+);
+const canReset = computed(
+  () =>
+    Object.keys(store.state.overrides).length > 0 ||
+    Object.values(store.state.inventions).some((prefs) => prefs.t2 !== 'auto' || prefs.t1 !== 'auto' || prefs.decryptor !== 'none'),
+);
+const adopt = () => {
+  const optimal = data.optimal.value;
+  if (optimal) store.adoptOptimum(optimal.methods, optimal.inventions);
+};
 const recipeTypes = computed(() => data.universe.value.filter((typeID) => data.book.value.has(typeID)));
 const setAll = (method: NodeMethod) => store.setMethods(recipeTypes.value, method);
 
@@ -172,10 +186,29 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </li>
       </ul>
 
+      <PlanOptimizeBar
+        v-if="plan && summary && store.state.targets.length"
+        :objective="store.state.objective"
+        :slot-hour-value="store.state.slotHourValue"
+        :plan="plan"
+        :summary="summary"
+        :optimal="data.optimal.value"
+        :optimal-summary="data.optimalSummary.value"
+        :disagreements="data.disagreements.value.size"
+        :only-disagree="onlyDisagree"
+        :can-reset="canReset"
+        :loading="data.pricesLoading.value || !data.optimal.value"
+        @objective="(value) => store.setObjective(value)"
+        @slot="(value) => store.setSlotHourValue(value)"
+        @adopt="adopt"
+        @reset="store.resetAuto()"
+        @filter="(value) => (onlyDisagree = value)"
+      />
+
       <div class="bp-row plan-tools">
         <n-button size="small" :disabled="!store.state.targets.length" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
         <n-button size="small" :disabled="!store.state.targets.length" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
-        <n-button size="small" :disabled="!Object.keys(store.state.overrides).length" @click="store.resetMethods()">{{ i18n.t('plan.tools.reset') }}</n-button>
+        <n-button size="small" :disabled="!canReset" @click="store.resetAuto()">{{ i18n.t('plan.tools.reset') }}</n-button>
         <n-button size="small" quaternary @click="collapsed = new Set()">{{ i18n.t('plan.tools.expandAll') }}</n-button>
         <n-button size="small" quaternary @click="collapsed = new Set(rows.filter((r) => r.expandable).map((r) => r.typeID))">{{ i18n.t('plan.tools.collapseAll') }}</n-button>
         <span class="plan-spacer" />
@@ -206,7 +239,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :prices="data.materialPrices.value"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
+            :evaluations="data.optimal.value?.evaluations"
+            :inventions="store.state.inventions"
+            :decryptors="data.pricedDecryptors.value"
+            :env="data.env.value"
             @method="(typeID, method) => store.setMethod(typeID, method)"
+            @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
           />
           <p class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>

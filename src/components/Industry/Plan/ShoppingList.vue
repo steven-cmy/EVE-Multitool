@@ -53,12 +53,14 @@ const leafCandidates = () => [...props.plan.leaves.keys()].filter((typeID) => !p
             <td>
               <TypeLabel :type-id="line.typeID" :name="nameOf(line.typeID)" :icon="false" />
               <small v-if="line.expected" class="bp-note"> · {{ i18n.t('plan.shopping.expected') }}</small>
+              <small v-if="line.bpc" class="bp-note"> · {{ i18n.t('plan.shopping.bpc') }}</small>
             </td>
             <td class="num">{{ line.quantity.toLocaleString() }}</td>
             <td class="num">
               <div class="plan-price-cell">
                 <PriceText v-if="line.unitPrice !== undefined" :value="line.unitPrice" />
                 <n-input-number
+                  v-if="!line.bpc"
                   :value="overrides[line.typeID] ?? null"
                   :min="0"
                   :show-button="false"
@@ -72,7 +74,7 @@ const leafCandidates = () => [...props.plan.leaves.keys()].filter((typeID) => !p
             </td>
             <td class="num"><PriceText v-if="line.cost !== undefined" :value="Math.round(line.cost)" /></td>
             <td>
-              <n-button v-if="!line.expected && leafCandidates().includes(line.typeID)" size="tiny" quaternary @click="emit('self', line.typeID, { unitCost: 0, perHour: 0 })">
+              <n-button v-if="!line.expected && !line.bpc && leafCandidates().includes(line.typeID)" size="tiny" quaternary @click="emit('self', line.typeID, { unitCost: 0, perHour: 0 })">
                 {{ i18n.t('plan.shopping.markSelf') }}
               </n-button>
             </td>

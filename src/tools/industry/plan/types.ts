@@ -128,3 +128,30 @@ export type Warning =
   | { kind: 'iterations'; limit: number }
   | { kind: 'unknownSkill'; typeID: number }
   | { kind: 'zeroProbability'; typeID: number };
+
+// ---------------------------------------------------------------------------
+// P2：全链发明与最优推荐
+// ---------------------------------------------------------------------------
+
+/** 优化目标：最低成本 / 最高利润（可把任务小时折成钱）/ 最高每小时 ISK / 最短时间 */
+export type Objective = 'minCost' | 'maxProfit' | 'maxIskPerHour' | 'minTime';
+
+/** T2 BPC：买现成的 / 发明 / 交给计划决定 */
+export type T2Mode = 'buy' | 'invent' | 'auto';
+/** 输入的 T1 BPC：买 / 自己有 BPO 拷贝 / 交给计划决定（auto = 有 BPO 先拷贝，买价更便宜时买） */
+export type T1ChoiceMode = 'buy' | 'copy' | 'auto';
+/** 解码器：不用 / 自动挑期望成本最低的 / 指定某一种（typeID） */
+export type DecryptorChoice = 'none' | 'auto' | number;
+
+/** 某个 T2 产物的发明偏好（按产物 typeID 存） */
+export interface InventionPrefs {
+  t2: T2Mode;
+  t1: T1ChoiceMode;
+  decryptor: DecryptorChoice;
+  /** 买 T2 BPC 时每张的价格（手填，市场没有 BPC 价） */
+  t2Price?: number;
+  /** 买 T1 BPC 时每张的价格（手填） */
+  t1Price?: number;
+}
+
+export const DEFAULT_INVENTION_PREFS: InventionPrefs = { t2: 'auto', t1: 'auto', decryptor: 'none' };

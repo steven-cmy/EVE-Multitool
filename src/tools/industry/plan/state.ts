@@ -1,7 +1,7 @@
 /** 计划的可持久化状态（纯数据，解析时逐字段校验，损坏的存档退回默认值） */
 import type { PlanTarget } from './resolve';
-import type { Activity } from './types';
-import type { SelfSource } from './types';
+import { DEFAULT_INVENTION_PREFS } from './types';
+import type { Activity, InventionPrefs, Objective, SelfSource } from './types';
 
 export const PLAN_ACTIVITIES: readonly Activity[] = ['manufacturing', 'reaction', 'invention', 'copying'];
 
@@ -20,6 +20,12 @@ export interface PlanState {
   /** 用户手选过角色档案；没选过时已登录的 ESI 角色优先 */
   characterChosen: boolean;
   priceId: string;
+  /** 优化目标（推荐与「采用最优」按它来） */
+  objective: Objective;
+  /** 一个任务小时折多少 ISK（maxProfit / maxIskPerHour 用） */
+  slotHourValue: number;
+  /** 各 T2 产物的发明偏好 */
+  inventions: Record<number, InventionPrefs>;
 }
 
 export const defaultPlanState = (): PlanState => ({
@@ -36,7 +42,33 @@ export const defaultPlanState = (): PlanState => ({
   characterId: 'default-character',
   characterChosen: false,
   priceId: 'default-price',
+  objective: 'minCost',
+  slotHourValue: 0,
+  inventions: {},
 });
+
+const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime'];
+
+const optionalPrice = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+
+/** 单个发明偏好的校验（损坏的字段退回默认） */
+export function parseInventionPrefs(raw: unknown): InventionPrefs {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const decryptor = v.decryptor;
+  return {
+    t2: v.t2 === 'buy' || v.t2 === 'invent' || v.t2 === 'auto' ? v.t2 : DEFAULT_INVENTION_PREFS.t2,
+    t1: v.t1 === 'buy' || v.t1 === 'copy' || v.t1 === 'auto' ? v.t1 : DEFAULT_INVENTION_PREFS.t1,
+    decryptor:
+      decryptor === 'none' || decryptor === 'auto'
+        ? decryptor
+        : typeof decryptor === 'number' && Number.isInteger(decryptor) && decryptor > 0
+          ? decryptor
+          : DEFAULT_INVENTION_PREFS.decryptor,
+    t2Price: optionalPrice(v.t2Price),
+    t1Price: optionalPrice(v.t1Price),
+  };
+}
 
 const positiveInt = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
@@ -86,6 +118,14 @@ export function parsePlanState(raw: unknown): PlanState {
     }
   }
 
+  const inventions: PlanState['inventions'] = {};
+  if (p.inventions && typeof p.inventions === 'object') {
+    for (const [key, value] of Object.entries(p.inventions)) {
+      const typeID = positiveInt(Number(key));
+      if (typeID) inventions[typeID] = parseInventionPrefs(value);
+    }
+  }
+
   return {
     version: 1,
     targets,
@@ -95,5 +135,8 @@ export function parsePlanState(raw: unknown): PlanState {
     characterId: typeof p.characterId === 'string' && p.characterId ? p.characterId : fallback.characterId,
     characterChosen: p.characterChosen === true,
     priceId: typeof p.priceId === 'string' && p.priceId ? p.priceId : fallback.priceId,
+    objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
+    slotHourValue: finiteNonNegative(p.slotHourValue),
+    inventions,
   };
 }

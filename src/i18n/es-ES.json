@@ -1874,7 +1874,8 @@
       "selfNote": "Minado, recolectado o producido por ti: se valora con el coste unitario que indiques (0 por defecto, un supuesto) y el tiempo según el ritmo indicado.",
       "selfCost": "Coste unitario (ISK)",
       "selfRate": "Unidades por hora",
-      "empty": "Nada que comprar."
+      "empty": "Nada que comprar.",
+      "bpc": "BPC · precio introducido a mano"
     },
     "warn": {
       "cycle": "Receta circular en {name}: se fuerza la compra.",
@@ -1965,6 +1966,94 @@
       "salesTaxOverride": "Impuesto de ventas manual (%)",
       "brokerOverride": "Comisión de corredor manual (%)",
       "feeNote": "Vacío: se estima con Accounting y Broker Relations (estimación: sin estructuras ni reputación)."
+    },
+    "opt": {
+      "title": "Optimización",
+      "objectiveLabel": "Objetivo",
+      "objective": {
+        "minCost": "Menor coste",
+        "maxProfit": "Mayor beneficio",
+        "maxIskPerHour": "Mayor ISK por hora",
+        "minTime": "Menor tiempo"
+      },
+      "objectiveNote": {
+        "minCost": "Elige comprar o fabricar por objeto para minimizar el ISK total (materiales + trabajos + invención esperada).",
+        "maxProfit": "Igual que menor coste, pero cada hora de trabajo se valora con el valor de abajo (objetivos e ingresos fijos). Con 0 equivale a menor coste.",
+        "maxIskPerHour": "Maximiza beneficio ÷ horas de trabajo totales (iterativo). Los planes sin trabajos no tienen cifra por hora y se omiten; el valor de abajo es un mínimo.",
+        "minTime": "Finalización más rápida: se compra todo lo que tiene precio, pero los objetivos se fabrican."
+      },
+      "slotValue": "Valor de una hora de trabajo",
+      "adopt": "Adoptar el óptimo",
+      "reset": "Restablecer a auto",
+      "loading": "Esperando los precios para calcular el óptimo…",
+      "current": "Actual",
+      "optimal": "Óptimo",
+      "cost": "Coste total",
+      "onlyDisagree": "Solo objetos que difieren del óptimo ({n})",
+      "atOptimum": "El plan actual ya es el óptimo.",
+      "rec": {
+        "build": "Recomendado: fabricar",
+        "buy": "Recomendado: comprar"
+      },
+      "pinned": "fijado",
+      "basis": {
+        "targetBuilt": "el objetivo se fabrica",
+        "fastest": "más rápido: comprar no lleva tiempo",
+        "noBuyPrice": "sin precio de mercado para comprar",
+        "noBuildCost": "un material no tiene precio, no se puede calcular el coste",
+        "buildSaves": "fabricar ahorra {saved}",
+        "buySaves": "comprar ahorra {saved}",
+        "perHour": "{value} ISK por hora de trabajo",
+        "timeValue": "tiempo de trabajo incluido"
+      },
+      "reason": {
+        "pinned": "Has fijado esta elección",
+        "noRecipe": "Sin receta",
+        "noBuyPrice": "Sin precio de compra",
+        "noBuildCost": "Coste de fabricación desconocido",
+        "buildCheaper": "Fabricar es más barato",
+        "buyCheaper": "Comprar es más barato",
+        "timeValue": "Decidido por el valor del tiempo de trabajo",
+        "fastest": "Regla de menor tiempo: comprar si es posible",
+        "targetBuilt": "Los objetivos siempre se recomienda fabricarlos (fija comprar tú mismo)",
+        "selfSupplied": "Autoabastecido"
+      }
+    },
+    "inv": {
+      "t2": "Copia de plano T2",
+      "t1": "Copia de plano T1",
+      "decryptor": "Decriptor",
+      "decryptorNone": "Ninguno",
+      "decryptorAuto": "Auto (menor coste esperado)",
+      "t2Mode": {
+        "buy": "Comprar",
+        "invent": "Inventar",
+        "auto": "Auto"
+      },
+      "t2Tip": {
+        "buy": "Comprar una copia T2 hecha (requiere precio)",
+        "invent": "Inventarlo uno mismo",
+        "auto": "Inventa por defecto; el óptimo compara con el precio indicado"
+      },
+      "t1Mode": {
+        "buy": "Comprar",
+        "copy": "Copiar",
+        "auto": "Auto"
+      },
+      "t1Tip": {
+        "buy": "Sin BPO: comprar una BPC T1 por intento (requiere precio)",
+        "copy": "Tienes el BPO: copiar primero",
+        "auto": "Copia por defecto; el óptimo compara con el precio indicado"
+      },
+      "t2Price": "Precio por BPC T2",
+      "t1Price": "Precio por BPC T1",
+      "compare": "Comparar decriptores",
+      "chance": "Éxito",
+      "runs": "Ejecuciones BPC",
+      "perBpc": "Coste esperado / BPC",
+      "perRun": "Por ejecución",
+      "best": "mínimo",
+      "compareNote": "Coste esperado = (invención + copia + datacores + decriptor + BPC T1 comprada) ÷ probabilidad de éxito. Los decriptores sin precio de mercado quedan fuera de «Auto»."
     }
   }
 }
