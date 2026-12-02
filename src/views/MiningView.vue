@@ -5,12 +5,11 @@ import { useRoute } from 'vue-router';
 import GasHarvest from '@/components/Harvest/GasHarvest.vue';
 import HarvestCalculator, { type HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
-import MiningOres from '@/components/Mining/MiningOres.vue';
+import MiningOres, { type OreMode } from '@/components/Mining/MiningOres.vue';
 import MiningSetup, { type MiningRate } from '@/components/Mining/MiningSetup.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
 import { TRADE_HUBS } from '@/api/market/hubs';
 import { getSolarSystem, listRegions, pickLocale, type SdeRegion, type SdeSolarSystem } from '@/api/sde';
-import { CATEGORIES, isCategory, readFilter, writeFilter, type Category } from '@/tools/mining/filter';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 
@@ -21,30 +20,44 @@ const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const basis = usePriceBasis('mining-price-basis', 'buyFivePercent');
-const oreRate = ref<MiningRate>();
-const iceRate = ref<MiningRate>();
+const rate = ref<MiningRate>();
 const gasRate = ref<HarvestRate>();
 
+const MODE_KEY = 'mining-mode-v1';
 const REFINE_KEY = 'mining-refine-v1';
 
-const selected = ref<Category[]>(readFilter(route.query.mode));
-// 不允许一个都不选：清空时回到全选
-watch(selected, (value) => {
-  if (value.length === 0) {
-    selected.value = [...CATEGORIES];
-    return;
+type ViewMode = OreMode | 'gas';
+const isMode = (value: unknown): value is ViewMode =>
+  value === 'ore' || value === 'ice' || value === 'moon' || value === 'gas';
+
+// 页签：链接里的 ?mode= 优先（旧的采集链接会跳到 ?mode=gas），其次是上次选的
+const readMode = (): ViewMode => {
+  const fromQuery = route.query.mode;
+  if (isMode(fromQuery)) return fromQuery;
+  try {
+    const value = localStorage.getItem(MODE_KEY);
+    return isMode(value) ? value : 'ore';
+  } catch {
+    return 'ore';
   }
-  writeFilter(value);
-});
+};
+const mode = ref<ViewMode>(readMode());
 watch(
   () => route.query.mode,
   (value) => {
-    if (isCategory(value)) selected.value = [value];
+    if (isMode(value)) mode.value = value;
   },
 );
-const has = (item: Category) => selected.value.includes(item);
-const showOre = computed(() => has('ore') || has('moon'));
-const hasRefinable = computed(() => has('ore') || has('ice') || has('moon'));
+const isGas = computed(() => mode.value === 'gas');
+const oreMode = computed<OreMode>(() => (mode.value === 'gas' ? 'ore' : mode.value));
+watch(mode, (value) => {
+  try {
+    localStorage.setItem(MODE_KEY, value);
+  } catch {
+    // 忽略存储错误
+  }
+});
+const kind = computed(() => (mode.value === 'ice' ? 'ice' : 'ore'));
 
 // 精炼口径：默认 NPC 空间站、全 V 技能、无植入体的产率 69.57%（见精炼工具），税率 0；可手改
 const readRefine = (): { yieldPercent: number; taxPercent: number } => {
@@ -127,36 +140,42 @@ onMounted(async () => {
       </div>
     </header>
     <div class="panel-body mining-body">
-      <div class="mining-filter">
-        <span class="mining-filter-label">{{ i18n.t('mining.filter') }}</span>
-        <n-checkbox-group v-model:value="selected">
-          <n-space>
-            <n-checkbox v-for="item in CATEGORIES" :key="item" :value="item">
-              {{ i18n.t(`mining.mode.${item}`) }}
-            </n-checkbox>
-          </n-space>
-        </n-checkbox-group>
-      </div>
-      <MiningSetup v-if="showOre" v-model:rate="oreRate" kind="ore" />
-      <MiningSetup v-if="has('ice')" v-model:rate="iceRate" kind="ice" />
-      <HarvestCalculator v-if="has('gas')" v-model:rate="gasRate" />
+      <n-radio-group v-model:value="mode" size="small" class="mining-mode">
+        <n-radio-button value="ore">{{ i18n.t('mining.mode.ore') }}</n-radio-button>
+        <n-radio-button value="ice">{{ i18n.t('mining.mode.ice') }}</n-radio-button>
+        <n-radio-button value="moon">{{ i18n.t('mining.mode.moon') }}</n-radio-button>
+        <n-radio-button value="gas">{{ i18n.t('mining.mode.gas') }}</n-radio-button>
+      </n-radio-group>
+      <HarvestCalculator v-if="isGas" v-model:rate="gasRate" />
+      <MiningSetup v-else v-model:rate="rate" :kind="kind" />
       <MarketOptions v-model="basis" />
-      <div v-if="hasRefinable" class="mining-refine">
+      <div v-if="!isGas" class="mining-refine">
         <label class="mining-refine-field">
           <span>{{ i18n.t('mining.refine.yield') }}</span>
-          <n-input-number v-model:value="refine.yieldPercent" :min="0" :max="100" :precision="2" size="small" />
+          <n-input-number
+            v-model:value="refine.yieldPercent"
+            :min="0"
+            :max="100"
+            :precision="2"
+            size="small"
+          />
         </label>
         <label class="mining-refine-field">
           <span>{{ i18n.t('mining.refine.tax') }}</span>
-          <n-input-number v-model:value="refine.taxPercent" :min="0" :max="100" :precision="2" size="small" />
+          <n-input-number
+            v-model:value="refine.taxPercent"
+            :min="0"
+            :max="100"
+            :precision="2"
+            size="small"
+          />
         </label>
       </div>
       <p class="mining-price-note">{{ priceNote }}</p>
       <p class="mining-price-note">{{ i18n.t('market.fivePercentNote') }}</p>
-      <div v-for="item in CATEGORIES.filter(has)" :key="item" class="mining-table">
-        <h2 class="mining-section">{{ i18n.t(`mining.mode.${item}`) }}</h2>
+      <div class="mining-table">
         <GasHarvest
-          v-if="item === 'gas'"
+          v-if="isGas"
           :region-id="marketStore.location.regionId"
           :station-id="marketStore.location.stationId"
           :price-basis="basis"
@@ -164,11 +183,11 @@ onMounted(async () => {
         />
         <MiningOres
           v-else
-          :mode="item"
+          :mode="oreMode"
           :region-id="marketStore.location.regionId"
           :station-id="marketStore.location.stationId"
           :price-basis="basis"
-          :rate="item === 'ice' ? iceRate : oreRate"
+          :rate="rate"
           :yield-percent="refine.yieldPercent ?? 0"
           :tax-percent="refine.taxPercent ?? 0"
         />
@@ -211,23 +230,6 @@ onMounted(async () => {
   gap: var(--s1);
   font-size: var(--t-sm);
   color: var(--muted);
-}
-
-.mining-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s4);
-}
-
-.mining-filter-label {
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.mining-section {
-  margin: 0 0 var(--s2);
-  font-size: var(--t-lg);
 }
 
 .mining-price-note {

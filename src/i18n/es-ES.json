@@ -1058,7 +1058,6 @@
     "kicker": "Mineral · hielo · mineral lunar · gas",
     "subtitle": "Elige nave, módulos de minería o de recolección, cristales, habilidades e implantes para obtener los m³ y los ISK por hora de cada mineral, hielo, mineral lunar y nube de gas en el mercado elegido; en los minerales también puedes comparar vender en bruto, vender comprimido y refinar.",
     "priceAt": "Precios: {location} / {basis}",
-    "filter": "Categorías",
     "mode": {
       "ore": "Mineral",
       "ice": "Hielo",
@@ -1106,6 +1105,7 @@
     },
     "table": {
       "group": "Grupo",
+      "allGroups": "Todos los grupos",
       "onlyPriced": "Solo minerales con precio",
       "moonNote": "El mineral lunar se valora por los minerales refinados del SDE; vender el mineral en bruto rara vez compensa.",
       "refineNote": "El valor refinado usa un rendimiento del {yield}% y un impuesto del {tax}% (por defecto: estación NPC, todas las habilidades en V, sin impuesto). Ajústalo a tu instalación o calcúlalo con exactitud en la herramienta de refinado.",

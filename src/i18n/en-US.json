@@ -1058,7 +1058,6 @@
     "kicker": "Ore · ice · moon ore · gas",
     "subtitle": "Pick a ship, mining or harvesting modules, crystals, skills and implants to get m³ and ISK per hour for every ore, ice, moon ore and gas cloud at the selected market; for ores you can also compare selling raw, selling compressed and refining.",
     "priceAt": "Prices: {location} / {basis}",
-    "filter": "Categories",
     "mode": {
       "ore": "Ore",
       "ice": "Ice",
@@ -1106,6 +1105,7 @@
     },
     "table": {
       "group": "Group",
+      "allGroups": "All groups",
       "onlyPriced": "Only ores with a price",
       "moonNote": "Moon ore is valued by its refined minerals from the SDE; selling the raw ore is rarely worthwhile.",
       "refineNote": "Refined value uses yield {yield}% and tax {tax}% (default: NPC station, all skills V, no tax). Set it for your own facility, or work it out in the Reprocessing tool.",
