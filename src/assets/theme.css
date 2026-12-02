@@ -83,7 +83,7 @@
   --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace;
 
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
-  --topbar-h: 3.5rem;
+  --topbar-h: 5.4rem; /* 宽屏顶栏高度：fitdle 约 75.6px（14px 根字号下），上下各 10px 内边距 */
 
   color-scheme: dark;
 }
@@ -192,9 +192,11 @@ hr {
 
 /* ---------- 布局 ---------- */
 
+/* 外壳铺满视口；内容区的左右留白由 --gutter 给出：宽屏时把内容限制在 1440px 居中，
+   顶栏的背景和底线因此可以通顶全宽（和 fitdle 的顶栏一致） */
 .shell {
-  width: min(1440px, 100% - 48px);
-  margin: 0 auto;
+  --gutter: max(24px, calc((100% - 1440px) / 2));
+  width: 100%;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -202,7 +204,7 @@ hr {
 
 .content {
   flex: 1;
-  padding: var(--s9) 0 var(--s10);
+  padding: var(--s9) var(--gutter) var(--s10);
   display: flex;
   flex-direction: column;
   gap: var(--s8);
@@ -211,7 +213,7 @@ hr {
 
 @media (max-width: 860px) {
   .shell {
-    width: min(100% - 30px, 720px);
+    --gutter: max(15px, calc((100% - 720px) / 2));
   }
   .content {
     padding-top: var(--s7);
@@ -221,7 +223,7 @@ hr {
 
 @media (max-width: 600px) {
   .shell {
-    width: calc(100% - 22px);
+    --gutter: 11px;
   }
 
   /* 分页控件在窄屏换行，避免把面板撑破 */
@@ -251,7 +253,7 @@ hr {
   align-items: center;
   gap: var(--s8);
   min-height: var(--topbar-h);
-  padding: var(--s5) 0;
+  padding: var(--s5) var(--gutter);
   background: var(--topbar-bg);
   border-bottom: 1px solid var(--line);
 }
@@ -363,6 +365,7 @@ hr {
 /* 窄屏：导航收成菜单按钮，和账号、语言排在同一行 */
 @media (max-width: 860px) {
   .topbar {
+    min-height: 3.5rem;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--s4);
   }
@@ -388,7 +391,7 @@ hr {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s4) var(--s7);
-  padding: var(--s6) 0 var(--s8);
+  padding: var(--s6) var(--gutter) var(--s8);
   border-top: 1px solid var(--line);
   font-size: var(--t-sm);
   color: var(--muted);

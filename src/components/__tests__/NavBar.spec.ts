@@ -68,19 +68,26 @@ describe('NavBar', () => {
   });
 
   it('当前页所在分组高亮', async () => {
-    const { wrapper } = await render('/appraisal');
-    expect(wrapper.get('[data-group="market"]').classes()).toContain('is-active');
+    const { wrapper } = await render('/reprocess');
+    expect(wrapper.get('[data-group="production"]').classes()).toContain('is-active');
     expect(wrapper.get('[data-group="combat"]').classes()).not.toContain('is-active');
+    expect(wrapper.get('a[href="/reprocess"]').classes()).toContain('is-active');
+  });
+
+  it('估价是顶栏上的独立一项，没有市场分组', async () => {
+    const { wrapper } = await render('/appraisal');
+    expect(wrapper.find('[data-group="market"]').exists()).toBe(false);
+    expect(wrapper.find('[data-group="appraisal"]').exists()).toBe(false);
     expect(wrapper.get('a[href="/appraisal"]').classes()).toContain('is-active');
   });
 
   it('下拉一次只开一个，Esc 收起并把焦点还给分组按钮', async () => {
     const { wrapper } = await render('/');
-    const market = wrapper.get('[data-group="market"]');
+    const production = wrapper.get('[data-group="production"]');
     const combat = wrapper.get('[data-group="combat"]');
-    await market.trigger('click');
+    await production.trigger('click');
     await combat.trigger('click');
-    expect(market.attributes('aria-expanded')).toBe('false');
+    expect(production.attributes('aria-expanded')).toBe('false');
     expect(combat.attributes('aria-expanded')).toBe('true');
     await wrapper.get('a[href="/fitting"]').trigger('keydown', { key: 'Escape' });
     expect(combat.attributes('aria-expanded')).toBe('false');
@@ -89,23 +96,23 @@ describe('NavBar', () => {
 
   it('焦点移出分组时收起下拉', async () => {
     const { wrapper } = await render('/');
-    const market = wrapper.get('[data-group="market"]');
-    await market.trigger('click');
-    await market.trigger('focusout', { relatedTarget: wrapper.get('a[href="/time"]').element });
-    expect(market.attributes('aria-expanded')).toBe('false');
+    const production = wrapper.get('[data-group="production"]');
+    await production.trigger('click');
+    await production.trigger('focusout', { relatedTarget: wrapper.get('a[href="/time"]').element });
+    expect(production.attributes('aria-expanded')).toBe('false');
   });
 
   it('点击外部和切换页面时收起', async () => {
     const { wrapper, router } = await render('/');
-    const market = wrapper.get('[data-group="market"]');
-    await market.trigger('click');
+    const production = wrapper.get('[data-group="production"]');
+    await production.trigger('click');
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     await flushPromises();
-    expect(market.attributes('aria-expanded')).toBe('false');
-    await market.trigger('click');
+    expect(production.attributes('aria-expanded')).toBe('false');
+    await production.trigger('click');
     await router.push('/rdf');
     await flushPromises();
-    expect(market.attributes('aria-expanded')).toBe('false');
+    expect(production.attributes('aria-expanded')).toBe('false');
   });
 
   it('菜单打开时展开当前分组，Esc 关闭整个菜单', async () => {

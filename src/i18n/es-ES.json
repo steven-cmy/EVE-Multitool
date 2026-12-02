@@ -10,10 +10,9 @@
   "nav": {
     "label": "Navegación principal",
     "menu": "Menú",
-    "market": "Comercio",
     "production": "Producción",
     "combat": "Combate",
-    "reference": "Base de datos y hora",
+    "reference": "Herramientas y referencia",
     "sections": {
       "materials": "1 · Materiales",
       "blueprints": "2 · Planos",

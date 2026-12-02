@@ -10,10 +10,9 @@
   "nav": {
     "label": "주 메뉴",
     "menu": "메뉴",
-    "market": "거래",
     "production": "생산",
     "combat": "전투",
-    "reference": "데이터베이스 및 시간",
+    "reference": "도구 및 자료",
     "sections": {
       "materials": "① 재료",
       "blueprints": "② 블루프린트",

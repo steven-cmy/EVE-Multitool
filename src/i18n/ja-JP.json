@@ -10,10 +10,9 @@
   "nav": {
     "label": "メインナビゲーション",
     "menu": "メニュー",
-    "market": "取引",
     "production": "生産",
     "combat": "戦闘",
-    "reference": "データベースと時刻",
+    "reference": "ツールと資料",
     "sections": {
       "materials": "① 素材",
       "blueprints": "② 設計図",

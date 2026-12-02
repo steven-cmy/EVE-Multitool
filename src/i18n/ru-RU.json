@@ -10,10 +10,9 @@
   "nav": {
     "label": "Основная навигация",
     "menu": "Меню",
-    "market": "Торговля",
     "production": "Производство",
     "combat": "Бой",
-    "reference": "База данных и время",
+    "reference": "Инструменты и справка",
     "sections": {
       "materials": "1 · Материалы",
       "blueprints": "2 · Чертежи",
