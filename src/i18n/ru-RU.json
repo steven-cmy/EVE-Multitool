@@ -405,6 +405,7 @@
     "itemsCount": "Записей: {count}",
     "empty": "Нечего показать",
     "published": "Опубликовано",
+    "openInFitting": "Открыть в фитинге",
     "unpublished": "Не опубликовано",
     "showUnpublished": "Показывать неопубликованные",
     "loadFailed": "Не удалось загрузить",

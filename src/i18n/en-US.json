@@ -405,6 +405,7 @@
     "itemsCount": "{count} entries",
     "empty": "Nothing to show",
     "published": "Published",
+    "openInFitting": "Open in fitting",
     "unpublished": "Unpublished",
     "showUnpublished": "Show unpublished",
     "loadFailed": "Failed to load",

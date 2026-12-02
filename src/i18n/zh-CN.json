@@ -405,6 +405,7 @@
     "itemsCount": "{count} 项",
     "empty": "没有可显示的条目",
     "published": "已发布",
+    "openInFitting": "装配",
     "unpublished": "未发布",
     "showUnpublished": "显示未发布",
     "loadFailed": "加载失败",
