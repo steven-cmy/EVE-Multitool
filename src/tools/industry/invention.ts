@@ -22,11 +22,11 @@ export interface Decryptor {
   name?: string;
   /** 属性 1112 */
   probabilityMultiplier: number;
-  /** 属性 113 */
+  /** 属性 1113 */
   meModifier: number;
-  /** 属性 114 */
+  /** 属性 1114 */
   teModifier: number;
-  /** 属性 124 */
+  /** 属性 1124 */
   runsModifier: number;
 }
 
@@ -100,21 +100,27 @@ export function computeInvention(input: InventionInput): InventionResult {
   };
 }
 
-/** 从蓝图的 invention.skills 里分出加密技能和两个科学技能（按名字里的 "Encryption"） */
+/**
+ * 从蓝图的 invention.skills 里分出加密技能和两个科学技能。
+ * 加密技能与科学技能在 SDE 里同属技能组 270、同一市场组 375，没法按组区分，
+ * 所以按“英文名”里的 Encryption Methods 判断；调用方必须传 SDE 的英文名（不是当前界面语言的名字），
+ * 否则非英文界面会认不出来。
+ */
 export function classifyInventionSkills(
   skillIDs: number[],
-  nameOf: (typeID: number) => string,
+  englishNameOf: (typeID: number) => string,
 ): { encryption?: number; sciences: number[] } {
-  const encryption = skillIDs.find((id) => /encryption/i.test(nameOf(id)));
+  const encryption = skillIDs.find((id) => /encryption/i.test(englishNameOf(id)));
   return {
     encryption,
     sciences: skillIDs.filter((id) => id !== encryption),
   };
 }
 
+/** 解码器（组 1304）的 dogma 属性：概率系数 / ME / TE / 流程修正（2026-12 SDE 核对：加速型 1.2 / 2 / 10 / 1） */
 export const DECRYPTOR_ATTRIBUTES = {
   probability: 1112,
-  me: 113,
-  te: 114,
-  runs: 124,
+  me: 1113,
+  te: 1114,
+  runs: 1124,
 } as const;

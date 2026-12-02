@@ -7,6 +7,7 @@ import {
   BuildingFactory,
   Clock,
   Copy,
+  Flask,
   Crosshair,
   Database,
   Diamond,
@@ -114,6 +115,15 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'copying.title',
     card: { title: 'home.cards.copying.title', desc: 'home.cards.copying.desc' },
+  },
+  {
+    route: 'invention',
+    eveIcon: 3406,
+    section: 'blueprints',
+    icon: Flask,
+    group: 'production',
+    title: 'invention.title',
+    card: { title: 'home.cards.invention.title', desc: 'home.cards.invention.desc' },
   },
   {
     route: 'industry',

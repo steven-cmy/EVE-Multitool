@@ -7,6 +7,11 @@ import type { SdeType } from '@/api/sde';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
 import { copyingLocation, isCopyingActivity } from '@/tools/copying/entry';
 import { researchActivityKind, researchLocation } from '@/tools/research/entry';
+import { inventionLocation, isInventionActivity } from '@/tools/invention/entry';
+import { inventionSourcesOf } from '@/tools/invention/invention';
+import { loadBlueprintMap } from '@/composables/useBlueprintTable';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
+import { useTypeNames } from '@/composables/useTypeNames';
 import ActivityBlock from './ActivityBlock.vue';
 
 /**
@@ -26,7 +31,10 @@ const ACTIVITY_ORDER: BlueprintActivity[] = [
   'research_time',
 ];
 
+const { nameOf } = useTypeNames();
 const blueprint = ref<SdeBlueprint>();
+/** 这个蓝图本身可以由哪些 T1 蓝图发明出来（T2 蓝图页的入口） */
+const inventionSources = ref<number[]>([]);
 const loading = ref(true);
 const error = ref<string>();
 
@@ -34,11 +42,16 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
   blueprint.value = undefined;
+  inventionSources.value = [];
   const typeID = props.type.typeID;
   try {
     const record = await getBlueprint(typeID);
     if (typeID === props.type.typeID) {
       blueprint.value = record;
+    }
+    const table = await loadBlueprintMap().catch(() => undefined);
+    if (table && typeID === props.type.typeID) {
+      inventionSources.value = inventionSourcesOf(typeID, table.values());
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -62,9 +75,16 @@ const importProduct = computed(
 );
 
 const canImport = (activity: BlueprintActivity) =>
-  (importableActivity(activity) && importProduct.value !== undefined) || researchActivityKind(activity) !== undefined || isCopyingActivity(activity);
+  isInventionActivity(activity) ||
+  (importableActivity(activity) && importProduct.value !== undefined) ||
+  researchActivityKind(activity) !== undefined ||
+  isCopyingActivity(activity);
 
 const importTo = (activity: BlueprintActivity) => {
+  if (isInventionActivity(activity)) {
+    void router.push(inventionLocation(props.type.typeID));
+    return;
+  }
   if (isCopyingActivity(activity)) {
     void router.push(copyingLocation(props.type.typeID));
     return;
@@ -86,6 +106,17 @@ const importTo = (activity: BlueprintActivity) => {
   <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="activities.length === 0" :description="$t('types.process.none')" />
   <div v-else class="process-tab">
+    <section v-if="inventionSources.length" class="process-section">
+      <header class="process-head">
+        <h3>{{ $t('types.process.activity.invention') }}</h3>
+        <span v-for="source in inventionSources" :key="source" class="process-invent-source">
+          <TypeLabel :type-id="source" :name="nameOf(source)" :icon="false" />
+          <n-button type="primary" size="small" @click="router.push(inventionLocation(source, props.type.typeID))">
+            {{ $t('types.process.import.inventionOf') }}
+          </n-button>
+        </span>
+      </header>
+    </section>
     <section v-for="entry in activities" :key="entry.activity" class="process-section">
       <header class="process-head">
         <h3>{{ $t(`types.process.activity.${entry.activity}`) }}</h3>
@@ -118,6 +149,12 @@ const importTo = (activity: BlueprintActivity) => {
   margin: 0;
   font-size: var(--t-md);
   letter-spacing: 0.06em;
+}
+
+.process-invent-source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
 }
 
 .process-no-tool {

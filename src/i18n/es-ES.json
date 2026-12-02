@@ -391,6 +391,10 @@
       "copying": {
         "title": "Copia",
         "desc": "Copia de planos: copias y ejecuciones, tiempo, tarifa, ranuras y amortización del coste para uso propio o venta."
+      },
+      "invention": {
+        "title": "Invención",
+        "desc": "Invención T2: probabilidad, ME/TE/ejecuciones, coste esperado y comparación de decryptors, a fabricación con un clic."
       }
     },
     "external": {
@@ -559,10 +563,11 @@
       },
       "import": {
         "manufacturing": "Importar a Industria (fabricación)",
-        "invention": "Importar a Industria (invención)",
+        "invention": "Abrir en Invención",
         "research_material": "Abrir en Investigación",
         "research_time": "Abrir en Investigación",
-        "copying": "Abrir en Copia"
+        "copying": "Abrir en Copia",
+        "inventionOf": "Inventar este plano"
       }
     },
     "retry": "Reintentar"
@@ -1568,5 +1573,48 @@
       "note": "Las copias heredan el ME / TE del original. Tarifa y tiempo crecen linealmente con copias y ejecuciones; dividir en varios trabajos solo cambia el tiempo real, no la tarifa. El precio de venta lo introduces tú; la herramienta no consulta precios de BPC."
     },
     "sources": "Fuentes: tiempo de copia y fórmula de tarifa de la wiki de EVE University («Research», «Upwell structure»; CC BY-SA, solo fórmulas y cifras); atributos de planos del SDE; índices de coste y precios ajustados de ESI. Las cifras marcadas «Estimación» no están del todo verificadas: el fixture 06 (Armageddon, Otitoh) difiere un 0,56 % de la fórmula (la captura no muestra índice de coste ni impuesto de instalación) y el origen del factor de tiempo 0,85 (Science III o Advanced Industry V) sigue sin decidirse."
+  },
+  "invention": {
+    "title": "Invención",
+    "kicker": "Invención T2",
+    "subtitle": "Inventa copias de planos T2 a partir de una copia T1, núcleos de datos y un decryptor: probabilidad de éxito, ME/TE/ejecuciones, coste por intento y esperado, comparación de decryptors y envío directo a fabricación.",
+    "blueprint": "Plano T1",
+    "notInventable": "Este plano no tiene actividad de invención.",
+    "empty": "Elige un plano T1 para empezar o entra desde la página de un objeto.",
+    "setup": "Ajustes de invención",
+    "outcome": "Resultado (plano T2)",
+    "decryptor": "Decryptor",
+    "noDecryptor": "Sin decryptor",
+    "bpcSource": "Copia de plano T1 de entrada",
+    "bpcCopy": "Copiarla yo (tengo el BPO)",
+    "bpcBuy": "Comprar",
+    "bpcFree": "Ya la tengo (sin coste)",
+    "bpcPrice": "Precio de una copia de 1 ejecución",
+    "skillsNote": "Niveles de habilidad: encriptación {enc}, ciencia {s1} / {s2} (de la fuente de habilidades de arriba; se cambian en Ajustes).",
+    "result": "Resultado",
+    "chance": "Probabilidad de éxito",
+    "output": "Plano resultante ME / TE / ejecuciones",
+    "outputText": "ME {me} / TE {te} / {runs} ejecuciones",
+    "outputShort": "ME / TE / ejec.",
+    "attempt": "Coste por intento",
+    "perBpc": "Coste esperado por copia",
+    "perRun": "Coste esperado por ejecución",
+    "time": "Tiempo por intento",
+    "expectedTime": "Tiempo medio por copia",
+    "partJob": "Tarifa del trabajo de invención",
+    "partBpc": "Copia de plano T1 (1 ejecución)",
+    "missingPrices": "Faltan precios de algunos núcleos de datos; el coste está subestimado.",
+    "noEiv": "Sin valor estimado (EIV) del objeto T1; la tarifa puede ser 0.",
+    "consumed": "Cada intento, con éxito o no, consume los núcleos de datos y el decryptor y una ejecución de la copia de entrada; solo un éxito da una copia, así que coste esperado = coste por intento ÷ probabilidad.",
+    "t2Product": "Producto T2",
+    "productValue": "Valor del producto por ejecución",
+    "costShare": "Peso del coste de invención (por ejecución)",
+    "toManufacturing": "Enviar el plano resultante a fabricación",
+    "compare": "Comparación de decryptors",
+    "decryptorPrice": "Precio del decryptor",
+    "runsShort": "ejec.",
+    "best": "Más barato por ejecución",
+    "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del decryptor). Los decryptors cambian probabilidad, ME/TE y ejecuciones; no juzgues solo por coste por copia.",
+    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), decryptors y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego (la prueba 04 muestra la tarifa como «-»)."
   }
 }

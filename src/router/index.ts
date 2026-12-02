@@ -7,6 +7,7 @@ import mining from '@/router/mining';
 import pi from '@/router/pi';
 import research from '@/router/research';
 import copying from '@/router/copying';
+import invention from '@/router/invention';
 import rdf from '@/router/rdf';
 import market from '@/router/market';
 import reprocess from '@/router/reprocess';
@@ -37,6 +38,7 @@ const router = createRouter({
     ...pi,
     ...research,
     ...copying,
+    ...invention,
     ...rdf,
     ...market,
     ...reprocess,

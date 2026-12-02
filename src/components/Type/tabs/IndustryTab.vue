@@ -12,6 +12,10 @@ import { getType, pickLocale, type SdeType } from '@/api/sde';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import { loadBlueprintMap } from '@/composables/useBlueprintTable';
+import { useTypeNames } from '@/composables/useTypeNames';
+import { inventionLocation } from '@/tools/invention/entry';
+import { inventionSourcesOf } from '@/tools/invention/invention';
 import ActivityBlock from './ActivityBlock.vue';
 
 /**
@@ -30,7 +34,10 @@ interface Source {
   name: string;
 }
 
+const { nameOf } = useTypeNames();
 const sources = ref<Source[]>([]);
+/** 蓝图 typeID → 能发明它的 T1 蓝图（T2 物品页的入口） */
+const inventedFrom = ref<Map<number, number[]>>(new Map());
 const loading = ref(true);
 const error = ref<string>();
 const me = ref(0);
@@ -40,6 +47,7 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
   sources.value = [];
+  inventedFrom.value = new Map();
   const typeID = props.type.typeID;
   try {
     const result: Source[] = [];
@@ -61,6 +69,12 @@ const load = async () => {
     }
     if (typeID === props.type.typeID) {
       sources.value = result;
+    }
+    const table = await loadBlueprintMap().catch(() => undefined);
+    if (table && typeID === props.type.typeID) {
+      inventedFrom.value = new Map(
+        result.map((source) => [source.blueprint.blueprintTypeID, inventionSourcesOf(source.blueprint.blueprintTypeID, table.values())]),
+      );
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -115,7 +129,15 @@ const importToTool = () => {
           {{ $t('types.industry.import') }}
         </n-button>
       </div>
-      <p v-else class="industry-note">{{ $t('types.industry.noReactionTool') }}</p>
+      <p v-if="inventedFrom.get(source.blueprint.blueprintTypeID)?.length" class="industry-note">
+        <span v-for="from in inventedFrom.get(source.blueprint.blueprintTypeID)" :key="from" class="industry-invent">
+          <TypeLabel :type-id="from" :name="nameOf(from)" :icon="false" />
+          <n-button size="small" type="primary" @click="router.push(inventionLocation(from, source.blueprint.blueprintTypeID))">
+            {{ $t('types.process.import.inventionOf') }}
+          </n-button>
+        </span>
+      </p>
+      <p v-if="source.activity !== 'manufacturing'" class="industry-note">{{ $t('types.industry.noReactionTool') }}</p>
 
       <ActivityBlock
         :activity="source.activity"

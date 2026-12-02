@@ -19,7 +19,7 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
     const production = blocksOf(toolsIn('production'));
     expect(production.map((b) => [b.section, b.tools.map((t) => t.route)])).toEqual([
       ['materials', ['mining', 'reprocess', 'pi']],
-      ['blueprints', ['research', 'copying']],
+      ['blueprints', ['research', 'copying', 'invention']],
       ['manufacturing', ['industry']],
     ]);
   });
@@ -27,6 +27,6 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
   it('所有工具的 section 都是合法值，旧路由名保持不变', () => {
     const sections = tools.flatMap((tool) => (tool.section ? [tool.section] : []));
     expect(sections.filter((section) => !toolSections.includes(section))).toEqual([]);
-    expect(['mining', 'reprocess', 'pi', 'research', 'copying', 'industry'].every((r) => tools.some((t) => t.route === r))).toBe(true);
+    expect(['mining', 'reprocess', 'pi', 'research', 'copying', 'invention', 'industry'].every((r) => tools.some((t) => t.route === r))).toBe(true);
   });
 });

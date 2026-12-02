@@ -209,57 +209,6 @@
 </section>
 
 <section v-show="industryTab === 'research'" class="industry-tab-panel">
-        <div class="industry-tree industry-invention" v-if="inventionData?.products?.length">
-          <div class="industry-tree-head">
-            <h3>{{ i18n.t('industry.invention.title') }}</h3>
-            <span v-if="inventionResult" class="industry-tree-total num">
-              {{ i18n.t('industry.invention.chance') }}
-              {{ (inventionResult.probability * 100).toFixed(1) }}%
-            </span>
-          </div>
-
-          <div class="industry-tree-controls">
-            <label :title="invSkillNames[0]">
-              {{ i18n.t('industry.invention.encryption') }}
-              <n-input-number v-model:value="invEncryption" size="tiny" :min="0" :max="5" />
-            </label>
-            <label :title="invSkillNames[1]">
-              {{ i18n.t('industry.invention.science1') }}
-              <n-input-number v-model:value="invScience1" size="tiny" :min="0" :max="5" />
-            </label>
-            <label :title="invSkillNames[2]">
-              {{ i18n.t('industry.invention.science2') }}
-              <n-input-number v-model:value="invScience2" size="tiny" :min="0" :max="5" />
-            </label>
-            <TypePicker
-              :value="decryptorTypeID"
-              :filter="(row: SdeSearchRow) => row[4] === 35"
-              :placeholder="i18n.t('industry.invention.decryptor')"
-              class="industry-decryptor"
-              @select="selectDecryptor"
-            />
-          </div>
-
-          <div v-if="inventionResult" class="industry-invention-grid">
-            <div class="industry-card">
-              <span class="industry-card-title">{{ i18n.t('industry.invention.runs') }}</span>
-              <b class="industry-stat num">{{ inventionResult.runs }}</b>
-            </div>
-            <div class="industry-card">
-              <span class="industry-card-title">ME / TE</span>
-              <b class="industry-stat num">{{ inventionResult.me }} / {{ inventionResult.te }}</b>
-            </div>
-            <div class="industry-card">
-              <span class="industry-card-title">{{ i18n.t('industry.invention.attempt') }}</span>
-              <b class="industry-stat num"><PriceText :value="inventionResult.attemptCost" /></b>
-            </div>
-            <div class="industry-card">
-              <span class="industry-card-title">{{ i18n.t('industry.invention.expected') }}</span>
-              <b class="industry-stat num"><PriceText :value="inventionResult.expectedCostPerBpc" /></b>
-            </div>
-          </div>
-        </div>
-        <div v-else class="eve-empty">{{ i18n.t('industry.noInvention') }}</div>
 
         <div class="industry-tree industry-esi-bp">
           <div class="industry-tree-head">
@@ -292,6 +241,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { inventionLocation } from '@/tools/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/tools/industry/importLink';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
 import {
@@ -308,7 +258,7 @@ import {
   type SdeSystemSearchRow,
 } from '@/api/industry';
 import type { SdeSearchRow } from '@/api/sde';
-import { getGroup, getType, getTypeDogma, pickLocale, type SdeType } from '@/api/sde';
+import { getGroup, getType, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, getReferencePrices, type MarketStats } from '@/api/market';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import PriceText from '@/components/Price/PriceText.vue';
@@ -342,7 +292,6 @@ import { computeManufacturing, jobCost } from '@/tools/industry/manufacturing';
 import { buildTree, formatPurchaseLine, type BuildNode, type BuildTreeResult, type TreeBlueprint } from '@/tools/industry/buildTree';
 import {
   computeInvention,
-  DECRYPTOR_ATTRIBUTES,
   type Decryptor,
 } from '@/tools/industry/invention';
 import {
@@ -657,6 +606,11 @@ const facilityTypeID = computed(
 );
 
 const onActivitySelect = (next: IndustryActivity) => {
+  if (next === 'invention' && blueprint.value?.activities.invention) {
+    // 发明已拆成独立工具
+    void router.push(inventionLocation(blueprint.value.blueprintTypeID));
+    return;
+  }
   industryActivity.value = next;
 };
 
@@ -1098,12 +1052,6 @@ const inventionData = ref<{
 }>();
 const invSkillIDs = ref<number[]>([]);
 const invSkillTypes = ref<SdeType[]>([]);
-const invSkillNames = computed(() =>
-  invSkillIDs.value.map((id) => {
-    const type = invSkillTypes.value.find((entry) => entry.typeID === id);
-    return type ? pickLocale(type.name, lang.value) : String(id);
-  }),
-);
 const invEncryption = ref(5);
 const invScience1 = ref(5);
 const invScience2 = ref(5);
@@ -1156,26 +1104,6 @@ const useEsiBlueprint = async (entry: EsiBlueprint) => {
   me.value = entry.material_efficiency;
   te.value = entry.time_efficiency;
   await loadProduct(product);
-};
-
-const selectDecryptor = async (row: SdeSearchRow) => {
-  decryptorTypeID.value = row[0];
-  const decryptorType = await getType(row[0]);
-  if (decryptorType) {
-    inventionTypes.value = new Map(inventionTypes.value).set(row[0], decryptorType);
-  }
-  const dogma = await getTypeDogma(row[0]);
-  const attrs = new Map(
-    (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
-  );
-  decryptor.value = {
-    typeID: row[0],
-    name: row[1],
-    probabilityMultiplier: attrs.get(DECRYPTOR_ATTRIBUTES.probability) ?? 1,
-    meModifier: attrs.get(DECRYPTOR_ATTRIBUTES.me) ?? 0,
-    teModifier: attrs.get(DECRYPTOR_ATTRIBUTES.te) ?? 0,
-    runsModifier: attrs.get(DECRYPTOR_ATTRIBUTES.runs) ?? 0,
-  };
 };
 
 const inventionResult = computed(() => {
@@ -1239,8 +1167,13 @@ const applyImport = async (request: IndustryImport) => {
     runs.value = request.runs;
   }
   industryTab.value = 'blueprints';
-  industryActivity.value = request.activity;
+  industryActivity.value = 'manufacturing';
   await loadProduct(request.typeID);
+  if (request.activity === 'invention' && blueprint.value?.activities.invention) {
+    // 旧的 /industry?activity=invention 链接：转到发明工具
+    void router.replace(inventionLocation(blueprint.value.blueprintTypeID));
+    return;
+  }
   saveParams();
   void router.replace({ name: 'industry', query: {} });
 };
