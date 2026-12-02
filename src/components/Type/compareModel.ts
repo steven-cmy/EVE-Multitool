@@ -147,9 +147,9 @@ export function rowTones(row: CompareRow): (CellTone | undefined)[] {
   });
 }
 
-/** 蓝（好）/ 橙（差）发散色，色盲友好；颜色越饱和越极端，中间接近无色。深浅主题下文字色不变也可读 */
+/** 绿（好）/ 红（差）渐变，降低饱和度避免深色背景下刺眼；越极端越浓，中间接近无色。另有 ▲/▼ 标记，不只靠颜色 */
 export function toneColor(tone: CellTone): string {
   const strength = Math.abs(tone.good - 0.5) * 2;
   const alpha = (0.1 + 0.34 * strength).toFixed(2);
-  return tone.good >= 0.5 ? `rgba(40, 132, 224, ${alpha})` : `rgba(232, 122, 24, ${alpha})`;
+  return tone.good >= 0.5 ? `rgba(56, 142, 84, ${alpha})` : `rgba(190, 72, 64, ${alpha})`;
 }

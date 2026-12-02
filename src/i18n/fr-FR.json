@@ -475,7 +475,7 @@
       "worst": "Pire",
       "legendMiddle": "Entre le meilleur et le pire",
       "assumedHigh": "Pas de sens dans le SDE, plus élevé compte comme meilleur",
-      "legend": "Le bleu est meilleur, l'orange est pire, selon le sens de chaque attribut dans le SDE (inversé si plus bas est meilleur ; sans indication, plus élevé est meilleur). Les valeurs identiques et les attributs non numériques ne sont pas colorés."
+      "legend": "Le vert est meilleur, le rouge est pire, selon le sens de chaque attribut dans le SDE (inversé si plus bas est meilleur ; sans indication, plus élevé est meilleur). Les repères ▲/▼ indiquent aussi le meilleur et le pire. Les valeurs identiques et les attributs non numériques ne sont pas colorés."
     },
     "resist": {
       "shield": "Résistances du bouclier",
