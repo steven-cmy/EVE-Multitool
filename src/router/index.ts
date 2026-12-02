@@ -15,6 +15,7 @@ import market from '@/router/market';
 import reprocess from '@/router/reprocess';
 import appraisal from '@/router/appraisal';
 import industry from '@/router/industry';
+import plan from '@/router/plan';
 import fitting from '@/router/fitting';
 import character from '@/router/character';
 import { recordRecent } from '@/tools/recent';
@@ -48,6 +49,7 @@ const router = createRouter({
     ...reprocess,
     ...appraisal,
     ...industry,
+    ...plan,
     ...fitting,
     ...character,
     // 兜底 404：history 模式下刷新未知路径不能白屏

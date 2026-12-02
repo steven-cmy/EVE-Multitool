@@ -1,0 +1,345 @@
+/**
+ * 把「目标 + 买 / 造选择」展开成完整的计划：
+ *  1. 自顶向下按选择决定每个物品买还是造（防成环、深度上限），把配方展开到叶子；
+ *  2. 按物品 typeID 合并需求量 Q(t)（同一中间品被多处引用只算一个节点）；
+ *  3. 父节点先于子节点的拓扑序逐个「造」的物品：runs = ceil(Q / 每流程产量)，surplus = runs × 产量 − Q，
+ *     再调 env.runJob（computeManufacturing / computeReaction，取整规则沿用各工具），材料需求累加到下层。
+ *     合并后一次性取整，不是每个节点各自取整；
+ *  4. T2 物品带出发明链（chain.ts）。
+ * 这里不取价格：价格表与数量计算分离（pricing.ts / profit.ts），改 ME / 流程数不用重新取价。
+ */
+import type { BaseMaterial } from '../manufacturing';
+import { DEFAULT_INVENTION_OPTION, planInvention, type InventionOption, type InventionUse } from './chain';
+import type { PlanEnv } from './env';
+import { planJobs, type JobPlan } from './jobs';
+import type { JobKind, NodeMethod, Recipe, RecipeBook, SelfSource, Warning } from './types';
+
+export interface PlanTarget {
+  typeID: number;
+  quantity: number;
+}
+
+export const DEFAULT_ASSUMED_BLUEPRINT = { me: 10, te: 20 } as const;
+export const MAX_PLAN_DEPTH = 12;
+
+export interface ResolveInput {
+  targets: readonly PlanTarget[];
+  /** typeID → 买 / 造；auto 或缺省 = 交给 autoMethod */
+  overrides: Readonly<Record<number, NodeMethod>>;
+  book: RecipeBook;
+  env: PlanEnv;
+  /** auto 的取向（P2 的推荐）；缺省时有配方就造 */
+  autoMethod?: (typeID: number) => 'buy' | 'build';
+  /** T2 的发明选项（解码器、T1 蓝图来源）；缺省 = 无解码器、自己拷贝 */
+  inventionOption?: (productTypeID: number) => InventionOption;
+  /** 无蓝图库时的假设：T1 蓝图 ME / TE */
+  assumed?: { me: number; te: number };
+  /** 标成自产的原料（买 / 造之外） */
+  selfSources?: Readonly<Record<number, SelfSource>>;
+  maxDepth?: number;
+}
+
+export type BlueprintOrigin = 'assumed' | 'invented';
+
+export interface PlanJob {
+  key: string;
+  kind: JobKind;
+  /** 任务产物（发明 / 拷贝任务为对应的 T2 产物） */
+  typeID: number;
+  blueprintTypeID: number;
+  runs: number;
+  seconds: number;
+  cost: number;
+}
+
+export interface PlanNode {
+  typeID: number;
+  /** 合并后的总需求 */
+  demand: number;
+  /** 实际采取的办法 */
+  method: 'buy' | 'build';
+  /** 用户的选择（含 auto） */
+  requested: NodeMethod;
+  recipe?: Recipe;
+  runs: number;
+  produced: number;
+  surplus: number;
+  jobPlan?: JobPlan;
+  /** 各任务取整后的材料合计 */
+  materials: BaseMaterial[];
+  me: number;
+  te: number;
+  origin: BlueprintOrigin;
+  invention?: InventionUse;
+  self?: SelfSource;
+  /** 这个节点自己的任务费（不含下层）、总工作时间、关键路径完工时间 */
+  jobCost: number;
+  seconds: number;
+  finishSeconds: number;
+}
+
+export interface ResolvedPlan {
+  targets: PlanTarget[];
+  nodes: Map<number, PlanNode>;
+  /** 要造的物品，父节点在前（拓扑序） */
+  order: number[];
+  /** 买入（含自产）的叶子 → 总数量 */
+  leaves: Map<number, number>;
+  jobs: PlanJob[];
+  inventions: InventionUse[];
+  /** 所有任务的总工作时间（槽位 × 秒） */
+  totalSeconds: number;
+  /** 槽位足够时的最短墙钟时间 */
+  criticalSeconds: number;
+  warnings: Warning[];
+}
+
+export interface BuildCalc {
+  runs: number;
+  me: number;
+  te: number;
+  origin: BlueprintOrigin;
+  jobPlan: JobPlan;
+  invention?: InventionUse;
+}
+
+/**
+ * 一个物品「造」Q 个的全部计算：流程数、蓝图假设（T1 ME10 / TE20，T2 取发明产出）、拆任务、
+ * 各任务取整后的材料、T2 的发明链。resolve 和买造对比共用它。
+ */
+export function calcBuild(
+  env: PlanEnv,
+  recipe: Recipe,
+  quantity: number,
+  assumed: { me: number; te: number } = DEFAULT_ASSUMED_BLUEPRINT,
+  inventionOption?: InventionOption,
+): BuildCalc {
+  const runs = Math.max(1, Math.ceil(quantity / recipe.outputQuantity));
+  const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
+  const option = source ? (inventionOption ?? DEFAULT_INVENTION_OPTION) : undefined;
+  const base = source && option ? planInvention(env, source, option, 1) : undefined;
+  const me = recipe.kind === 'reaction' ? 0 : (base?.me ?? assumed.me);
+  const te = recipe.kind === 'reaction' ? 0 : (base?.te ?? assumed.te);
+  const runLimit = base ? base.bpcRuns : recipe.maxProductionLimit;
+  const jobPlan = planJobs(env, recipe, runs, me, te, runLimit);
+  // 每个制造任务用一张 T2 BPC：张数 = 任务数
+  const invention = source && option ? planInvention(env, source, option, jobPlan.jobs.length) : undefined;
+  return { runs, me, te, origin: base ? 'invented' : 'assumed', jobPlan, invention };
+}
+
+export function resolvePlan(input: ResolveInput): ResolvedPlan {
+  const { book, env, overrides } = input;
+  const assumed = input.assumed ?? DEFAULT_ASSUMED_BLUEPRINT;
+  const maxDepth = input.maxDepth ?? MAX_PLAN_DEPTH;
+  const warnings: Warning[] = [];
+  const warned = new Set<string>();
+  const warn = (warning: Warning) => {
+    const key = `${warning.kind}:${'typeID' in warning ? warning.typeID : ''}`;
+    if (!warned.has(key)) {
+      warned.add(key);
+      warnings.push(warning);
+    }
+  };
+
+  const targets: PlanTarget[] = [];
+  for (const target of input.targets) {
+    if (!(target.quantity > 0) || !Number.isFinite(target.quantity)) continue;
+    const existing = targets.find((entry) => entry.typeID === target.typeID);
+    if (existing) existing.quantity += target.quantity;
+    else targets.push({ typeID: target.typeID, quantity: Math.ceil(target.quantity) });
+  }
+
+  const requestedOf = (typeID: number): NodeMethod => overrides[typeID] ?? 'auto';
+  const decide = (typeID: number): 'buy' | 'build' => {
+    if (!book.has(typeID)) return 'buy';
+    const requested = requestedOf(typeID);
+    if (requested === 'buy' || requested === 'build') return requested;
+    return input.autoMethod ? input.autoMethod(typeID) : 'build';
+  };
+
+  // ---- 1. 发现要造的子图：成环、过深的节点强制买 ----
+  const forcedBuy = new Set<number>();
+  const builds = (typeID: number) => book.has(typeID) && !forcedBuy.has(typeID) && decide(typeID) === 'build';
+
+  let order: number[] = [];
+  for (let guard = 0; guard <= book.size + 1; guard++) {
+    const state = new Map<number, 'visiting' | 'done'>();
+    const post: number[] = [];
+    let restart = false;
+    const visit = (typeID: number, depth: number): void => {
+      if (restart || !builds(typeID) || state.get(typeID) === 'done') return;
+      if (depth > maxDepth) {
+        forcedBuy.add(typeID);
+        warn({ kind: 'depth', typeID });
+        restart = true;
+        return;
+      }
+      state.set(typeID, 'visiting');
+      for (const material of book.get(typeID)!.materials) {
+        if (restart) return;
+        if (state.get(material.typeID) === 'visiting') {
+          // material 是 typeID 的祖先：把闭环的这个节点改成买
+          forcedBuy.add(typeID);
+          warn({ kind: 'cycle', typeID });
+          restart = true;
+          return;
+        }
+        visit(material.typeID, depth + 1);
+      }
+      if (restart) return;
+      state.set(typeID, 'done');
+      post.push(typeID);
+    };
+    for (const target of targets) visit(target.typeID, 0);
+    if (!restart) {
+      order = post.reverse();
+      break;
+    }
+  }
+
+  // ---- 2./3. 合并需求，父节点先于子节点逐个取整 ----
+  const demand = new Map<number, number>();
+  for (const target of targets) demand.set(target.typeID, (demand.get(target.typeID) ?? 0) + target.quantity);
+
+  const nodes = new Map<number, PlanNode>();
+  const jobs: PlanJob[] = [];
+  const inventions: InventionUse[] = [];
+
+  for (const typeID of order) {
+    const recipe = book.get(typeID)!;
+    const quantity = demand.get(typeID) ?? 0;
+    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID));
+    const { runs, me, te, jobPlan, invention, origin } = calc;
+    const invented = recipe.invention;
+    const option = invention?.option;
+    if (invention) {
+      inventions.push(invention);
+      if (!Number.isFinite(invention.attempts)) warn({ kind: 'zeroProbability', typeID });
+    }
+    if (recipe.kind === 'reaction' && env.reactionBlocked) warn({ kind: 'reactionBlocked', typeID });
+
+    for (const material of jobPlan.materials) {
+      demand.set(material.typeID, (demand.get(material.typeID) ?? 0) + material.quantity);
+    }
+
+    let seconds = jobPlan.totalSeconds;
+    jobPlan.jobs.forEach((job, index) =>
+      jobs.push({
+        key: `${recipe.kind}:${typeID}:${index}`,
+        kind: recipe.kind,
+        typeID,
+        blueprintTypeID: recipe.blueprintTypeID,
+        runs: job.runs,
+        seconds: job.timeSeconds,
+        cost: job.jobCost,
+      }),
+    );
+    let jobCost = jobPlan.jobCost;
+    if (invention && Number.isFinite(invention.attempts)) {
+      const tries = Math.ceil(Math.round(invention.attempts * 100) / 100);
+      const inventSeconds = Math.round(invention.attempts * invention.inventionSeconds);
+      jobs.push({
+        key: `invention:${typeID}`,
+        kind: 'invention',
+        typeID,
+        blueprintTypeID: invented!.t1BlueprintTypeID,
+        runs: tries,
+        seconds: inventSeconds,
+        cost: invention.attempts * invention.jobFee,
+      });
+      seconds += inventSeconds;
+      jobCost += invention.attempts * invention.jobFee;
+      if (option!.t1 === 'copy') {
+        const copySeconds = Math.round(invention.attempts * invention.copySeconds);
+        jobs.push({
+          key: `copying:${typeID}`,
+          kind: 'copying',
+          typeID,
+          blueprintTypeID: invented!.t1BlueprintTypeID,
+          runs: tries,
+          seconds: copySeconds,
+          cost: invention.attempts * invention.copyFee,
+        });
+        seconds += copySeconds;
+        jobCost += invention.attempts * invention.copyFee;
+      }
+    }
+
+    nodes.set(typeID, {
+      typeID,
+      demand: quantity,
+      method: 'build',
+      requested: requestedOf(typeID),
+      recipe,
+      runs,
+      produced: runs * recipe.outputQuantity,
+      surplus: runs * recipe.outputQuantity - quantity,
+      jobPlan,
+      materials: jobPlan.materials,
+      me,
+      te,
+      origin,
+      invention,
+      jobCost,
+      seconds,
+      finishSeconds: 0,
+    });
+  }
+
+  // ---- 买入的叶子 ----
+  const leaves = new Map<number, number>();
+  for (const [typeID, quantity] of demand) {
+    if (nodes.has(typeID)) continue;
+    const recipe = book.get(typeID);
+    const self = input.selfSources?.[typeID];
+    nodes.set(typeID, {
+      typeID,
+      demand: quantity,
+      method: 'buy',
+      requested: requestedOf(typeID),
+      recipe,
+      runs: 0,
+      produced: quantity,
+      surplus: 0,
+      materials: [],
+      me: 0,
+      te: 0,
+      origin: 'assumed',
+      self,
+      jobCost: 0,
+      seconds: self && self.perHour > 0 ? Math.round((quantity / self.perHour) * 3600) : 0,
+      finishSeconds: 0,
+    });
+    leaves.set(typeID, quantity);
+  }
+
+  // ---- 关键路径：子节点先完工，再开始自己的最长任务；发明在制造之前，与下层材料并行 ----
+  for (const node of nodes.values()) {
+    if (node.method === 'buy') node.finishSeconds = node.seconds;
+  }
+  for (const typeID of [...order].reverse()) {
+    const node = nodes.get(typeID)!;
+    let ready =
+      node.invention && Number.isFinite(node.invention.attempts)
+        ? Math.round(node.invention.attempts * node.invention.attemptSeconds)
+        : 0;
+    for (const material of node.materials) {
+      ready = Math.max(ready, nodes.get(material.typeID)?.finishSeconds ?? 0);
+    }
+    node.finishSeconds = ready + (node.jobPlan?.longestSeconds ?? 0);
+  }
+  let critical = 0;
+  for (const target of targets) critical = Math.max(critical, nodes.get(target.typeID)?.finishSeconds ?? 0);
+
+  return {
+    targets,
+    nodes,
+    order,
+    leaves,
+    jobs,
+    inventions,
+    totalSeconds: [...nodes.values()].reduce((sum, node) => sum + node.seconds, 0),
+    criticalSeconds: critical,
+    warnings,
+  };
+}

@@ -403,6 +403,10 @@
       "reaction": {
         "title": "リアクション",
         "desc": "Athanor / Tatara のリアクションフォーミュラ：素材、時間、ジョブ費用、利益、リグ、多段チェーン。"
+      },
+      "plan": {
+        "title": "生産計画",
+        "desc": "製品を全工程に展開して需要を統合し、購入と製造を比較して利益と時間あたり ISK を表示します。"
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "設計図",
       "runs": "実行回数",
       "import": "産業ツールにインポート",
-      "openReaction": "リアクションツールで開く"
+      "openReaction": "リアクションツールで開く",
+      "addToPlan": "生産計画に追加"
     },
     "process": {
       "time": "時間",
@@ -1747,5 +1752,219 @@
     "security": "システムのセキュリティ：{klass}（{status}）。リアクターリグはローセクで ×1.0、ヌルセクで ×1.1 の効果になり、ハイセクには装着できません",
     "rigLine": "{name}：時間 {time}%、素材 {material}%、ここでは ×{mult}",
     "setupNote": "リグは同じ種類のリアクション（Composite / Hybrid / Biochemical）にのみ効果があります。L-Setリグは3種類すべてに効きます。"
+  },
+  "plan": {
+    "kicker": "産業 · 計画",
+    "title": "生産計画",
+    "subtitle": "製品と数量を選ぶと、T1 → T2、反応 → 部品 → 原料までの全工程を展開し、アイテムごとに需要を統合します。丸めは統合後の需要に対して各ツールと同じ規則で 1 回だけ行い、ジョブは施設ごとに計算します。アイテムごとに購入と製造を比較できます。",
+    "empty": "上で製品を追加すると計画が作成されます。",
+    "add": {
+      "product": "製品",
+      "placeholder": "製造・反応できるアイテムを検索",
+      "quantity": "数量",
+      "button": "計画に追加",
+      "remove": "削除"
+    },
+    "chain": {
+      "label": "産業チェーン",
+      "manufacturing": "製造",
+      "upstream": "上流",
+      "downstream": "下流"
+    },
+    "tools": {
+      "allBuy": "すべて購入",
+      "allBuild": "すべて製造",
+      "reset": "自動に戻す",
+      "expandAll": "すべて展開",
+      "collapseAll": "すべて折りたたむ",
+      "export": "計画 JSON をコピー",
+      "import": "JSON を読み込む",
+      "importHint": "計画 JSON を貼り付け",
+      "importApply": "適用",
+      "importError": "有効な計画ではありません。",
+      "clear": "ターゲットを消去"
+    },
+    "tree": {
+      "colItem": "アイテム",
+      "colQty": "数量",
+      "colCompare": "購入 vs 製造",
+      "colMethod": "方法",
+      "collapse": "折りたたむ",
+      "expand": "展開",
+      "merged": "統合済み · 合計 {total}",
+      "runs": "{runs} 回",
+      "assumed": "仮定",
+      "invented": "発明",
+      "meAssumed": "ブループリントライブラリがないため、T1 ブループリントは ME10 / TE20 と仮定しています（仮定値）。",
+      "meInvented": "発明の成果：ME 2 / TE 4 にデクリプターの補正を加えたもの（推定）。",
+      "inventionTip": "発明成功率 {p}%",
+      "bpc": "T2 BPC {n} 枚",
+      "surplus": "余り {n}",
+      "jobs": "{n} ジョブ",
+      "self": "自給",
+      "buy": "購入",
+      "build": "製造",
+      "noPrice": "価格なし",
+      "empty": "表示する内容がありません。",
+      "method": "購入か製造か",
+      "methodBuy": "買う",
+      "methodBuild": "作る",
+      "methodAuto": "自動",
+      "methodTip": {
+        "buy": "このアイテムは常に購入（固定）",
+        "build": "このアイテムは常に製造（固定）",
+        "auto": "計画に任せる（レシピがあれば製造）"
+      },
+      "compareNote": "「製造」は材料の直接購入価格にジョブ費用を加えた概算です（1 階層のみ、推奨なし）。複数箇所で使うアイテムは 1 つのジョブに統合されます。"
+    },
+    "summary": {
+      "title": "サマリー",
+      "loading": "価格を取得中 {done}/{total}…",
+      "revenue": "収入（税引後）",
+      "revenueNote": "総額 − 売上税と仲介手数料：",
+      "materials": "購入する材料",
+      "jobFees": "ジョブ費用",
+      "invention": "発明コスト（期待値）",
+      "profit": "利益",
+      "margin": "利益率 {value}",
+      "perTaskHour": "ISK / ジョブ時間",
+      "perCriticalHour": "ISK / クリティカルパス時間",
+      "perCriticalHourShort": "ISK/時",
+      "critical": "クリティカルパス",
+      "criticalNote": "ジョブ合計時間 {total}（スロット十分な場合はクリティカルパス）",
+      "jobs": "ジョブ数",
+      "surplus": "余剰（売却しない）：{name} × {n}"
+    },
+    "jobs": {
+      "activity": "活動",
+      "product": "製品",
+      "runs": "回数",
+      "time": "時間",
+      "fee": "ジョブ費用",
+      "empty": "ジョブなし：すべて購入です。",
+      "note": "ジョブ費用は丸めず表示時のみ丸めます。材料は製造ツールと同じ規則でジョブごとに 1 回丸め、時間は秒に丸めます。"
+    },
+    "activity": {
+      "manufacturing": "製造",
+      "reaction": "反応",
+      "invention": "発明",
+      "copying": "コピー"
+    },
+    "tabs": {
+      "jobs": "ジョブ一覧",
+      "shopping": "購入リスト",
+      "facilities": "施設",
+      "profiles": "プロファイル"
+    },
+    "shopping": {
+      "copy": "リストをコピー",
+      "copied": "コピーしました",
+      "format": "形式：名前 x 数量（査定ツールでそのまま読めます）",
+      "item": "アイテム",
+      "quantity": "数量",
+      "unit": "単価",
+      "cost": "金額",
+      "self": "自給",
+      "expected": "期待値（発明）",
+      "noPrice": "価格なし",
+      "manual": "手動価格",
+      "markSelf": "自給にする",
+      "unmarkSelf": "購入に戻す",
+      "selfTitle": "自給する材料",
+      "selfNote": "自分で採掘・採集・生産する材料：入力した単価（既定 0、仮定）で計算し、入力した時間あたり数量で時間を見積もります。",
+      "selfCost": "単価（ISK）",
+      "selfRate": "時間あたり数量",
+      "empty": "購入するものはありません。"
+    },
+    "warn": {
+      "cycle": "{name} のレシピが循環しているため、購入に固定しました。",
+      "depth": "{name} で工程が深すぎるため展開を止め、購入にしました。",
+      "missingPrice": "{name} の価格がありません。",
+      "noRecipe": "{name} にはレシピがなく、購入のみです。",
+      "reactionBlocked": "{name} は選択した施設で反応できません（Athanor/Tatara が必要）。",
+      "iterations": "需要が {limit} 回の反復で収束しませんでした。",
+      "unknownSkill": "{name} のスキルデータがありません。",
+      "zeroProbability": "{name} の発明成功率が 0 のため購入にしました。",
+      "missingMaterials": "価格のない材料：{names}",
+      "missingProducts": "価格のない製品：{names}"
+    },
+    "facility": {
+      "note": "活動ごとに施設プロファイルを 1 つ選びます。ジョブ費用・時間・材料ボーナスが決まります。",
+      "costIndex": "コスト指数",
+      "tax": "施設税",
+      "mismatch": "この構造物ではこの活動を行えません",
+      "reactionHi": "ハイセクでは反応できません",
+      "manage": "施設を管理",
+      "security": {
+        "hi": "ハイセク",
+        "low": "ローセク",
+        "null": "ヌルセク"
+      },
+      "structure": {
+        "npc": "NPC ステーション",
+        "raitaru": "ライタル",
+        "azbel": "アズベル",
+        "sotiyo": "ソティヨ",
+        "athanor": "アタノール",
+        "tatara": "タタラ"
+      },
+      "drawerTitle": "施設プロファイル",
+      "profile": "プロファイル",
+      "new": "新規",
+      "newName": "新しい施設",
+      "name": "名前",
+      "structureLabel": "構造物",
+      "system": "星系",
+      "systemSearch": "星系を検索",
+      "taxFor": "{activity}の税率（%）",
+      "rigs": "リグ（最大 {max} 個）",
+      "reactionRigNote": "反応リグは SDE から取得し、構造物ボーナスは選択した構造物に従います。",
+      "scienceNote": "発明・コピー用の研究構造物リグは計算に含めていません（推定）。",
+      "save": "保存",
+      "delete": "削除"
+    },
+    "profiles": {
+      "source": {
+        "esi": "スキルは ESI からキャラクターのデータを読み取っています。",
+        "allV": "未ログイン：スキルはすべて V と仮定しています（仮定値）。編集できます。",
+        "manual": "手動で入力したスキルです。",
+        "profile": "選択したプロファイルのスキルです。"
+      },
+      "manage": "プロファイルを管理",
+      "character": "キャラクター",
+      "price": "価格",
+      "materialsLine": "材料：{hub}、{side}、{method}",
+      "productsLine": "製品：{hub}、{side}、{method}",
+      "materials": "材料価格",
+      "products": "製品価格",
+      "side": {
+        "sell": "売り注文",
+        "buy": "買い注文"
+      },
+      "method": {
+        "best": "最良価格",
+        "fivePercent": "上位 5% 平均"
+      },
+      "drawerTitle": "プロファイル",
+      "new": "新規",
+      "newCharacter": "新しいキャラクタープロファイル",
+      "newPrice": "新しい価格プロファイル",
+      "name": "名前",
+      "preset": "スキルのプリセット",
+      "all5": "すべて V",
+      "all0": "すべて 0",
+      "custom": "カスタム",
+      "alpha": "アルファクローン",
+      "presetNote": "プリセットはすべての産業スキルに適用されます。個別に編集するには「カスタム」を選びます。",
+      "inventionSkillNote": "ここにない発明関連スキルは、手動プロファイルでは V、ESI プロファイルで欠けている場合は 0 として扱います。",
+      "save": "保存",
+      "delete": "削除",
+      "hub": "マーケットハブ",
+      "sideLabel": "注文の種類",
+      "methodLabel": "価格の取り方",
+      "salesTaxOverride": "売上税の上書き（%）",
+      "brokerOverride": "仲介手数料の上書き（%）",
+      "feeNote": "空欄の場合は Accounting と Broker Relations スキルから推定します（推定：構造物や好感度の影響は含みません）。"
+    }
   }
 }

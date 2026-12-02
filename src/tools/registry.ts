@@ -19,6 +19,7 @@ import {
   Receipt,
   Recycle,
   Rocket,
+  Sitemap,
 } from '@vicons/tabler';
 
 // 顺序就是顶栏和首页的顺序。menu 分组在顶栏是下拉菜单，其余分组的工具直接排在顶栏（估价单独一项，市场已并入物品浏览器）
@@ -153,6 +154,14 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'industry.title',
     card: { title: 'home.cards.industry.title', desc: 'home.cards.industry.desc' },
+  },
+  {
+    route: 'industry-plan',
+    section: 'planning',
+    icon: Sitemap,
+    group: 'production',
+    title: 'plan.title',
+    card: { title: 'home.cards.plan.title', desc: 'home.cards.plan.desc' },
   },
   {
     route: 'fitting',

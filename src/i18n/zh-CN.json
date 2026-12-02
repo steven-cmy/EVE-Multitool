@@ -403,6 +403,10 @@
       "reaction": {
         "title": "反应",
         "desc": "Athanor / Tatara 反应配方：材料、时间、任务费、利润、改装件与多级反应链。"
+      },
+      "plan": {
+        "title": "生产计划",
+        "desc": "把产物展开成完整产业链，合并需求，并排对比买与造，给出利润和每小时 ISK。"
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "蓝图",
       "runs": "流程数",
       "import": "导入工业工具",
-      "openReaction": "在反应工具中打开"
+      "openReaction": "在反应工具中打开",
+      "addToPlan": "加入生产计划"
     },
     "process": {
       "time": "时间",
@@ -1747,5 +1752,219 @@
     "security": "星系安等：{klass}（{status}）；反应改装件低安 ×1.0、零安 ×1.1，高安不能装",
     "rigLine": "{name}：时间 {time}%，材料 {material}%，此处放大 ×{mult}",
     "setupNote": "改装件只对自己类型的反应生效（Composite / Hybrid / Biochemical）；L-Set 三种都覆盖。"
+  },
+  "plan": {
+    "kicker": "工业 · 计划",
+    "title": "生产计划",
+    "subtitle": "选择产物和数量，完整物料树（T1 → T2、反应 → 组件 → 原料）会自动展开，并按物品合并需求。取整按合并后的需求一次完成，规则沿用各工具；每个任务按各自设施计费。逐个物品并排对比买与造。",
+    "empty": "在上方添加产物即可生成计划。",
+    "add": {
+      "product": "产物",
+      "placeholder": "搜索可制造或可反应的物品",
+      "quantity": "数量",
+      "button": "加入计划",
+      "remove": "移除"
+    },
+    "chain": {
+      "label": "产业链",
+      "manufacturing": "制造",
+      "upstream": "上游",
+      "downstream": "下游"
+    },
+    "tools": {
+      "allBuy": "全买",
+      "allBuild": "全造",
+      "reset": "重置为自动",
+      "expandAll": "全部展开",
+      "collapseAll": "全部折叠",
+      "export": "复制计划 JSON",
+      "import": "导入 JSON",
+      "importHint": "粘贴计划 JSON",
+      "importApply": "应用",
+      "importError": "这不是有效的计划。",
+      "clear": "清空目标"
+    },
+    "tree": {
+      "colItem": "物品",
+      "colQty": "用量",
+      "colCompare": "买 vs 造",
+      "colMethod": "方式",
+      "collapse": "折叠",
+      "expand": "展开",
+      "merged": "已合并 · 总需求 {total}",
+      "runs": "{runs} 流程",
+      "assumed": "假设",
+      "invented": "发明",
+      "meAssumed": "没有蓝图库：T1 蓝图按 ME10 / TE20 假设（假设值）。",
+      "meInvented": "发明产出：ME 2 / TE 4，再加解码器修正（估算）。",
+      "inventionTip": "发明成功率 {p}%",
+      "bpc": "{n} 张 T2 BPC",
+      "surplus": "剩余 {n}",
+      "jobs": "{n} 个任务",
+      "self": "自产",
+      "buy": "买",
+      "build": "造",
+      "noPrice": "无价格",
+      "empty": "没有可显示的内容。",
+      "method": "买或造",
+      "methodBuy": "买",
+      "methodBuild": "造",
+      "methodAuto": "自动",
+      "methodTip": {
+        "buy": "这个物品一律购买（固定）",
+        "build": "这个物品一律自造（固定）",
+        "auto": "交给计划决定（有配方就造）"
+      },
+      "compareNote": "「造」按材料直接购买的价格加任务费估算（只算一层，不做推荐）。同一物品在多处使用时合并成一个任务。"
+    },
+    "summary": {
+      "title": "汇总",
+      "loading": "正在取价 {done}/{total}…",
+      "revenue": "收入（扣税）",
+      "revenueNote": "总额 − 销售税与经纪费：",
+      "materials": "购买的材料",
+      "jobFees": "任务费",
+      "invention": "发明成本（期望）",
+      "profit": "利润",
+      "margin": "利润率 {value}",
+      "perTaskHour": "ISK / 任务小时",
+      "perCriticalHour": "ISK / 关键路径小时",
+      "perCriticalHourShort": "ISK/时",
+      "critical": "关键路径",
+      "criticalNote": "任务总时间 {total}（槽位足够时按关键路径）",
+      "jobs": "任务数",
+      "surplus": "多余未卖出：{name} × {n}"
+    },
+    "jobs": {
+      "activity": "活动",
+      "product": "产物",
+      "runs": "流程",
+      "time": "时间",
+      "fee": "任务费",
+      "empty": "没有任务：全部直接购买。",
+      "note": "任务费不取整（只在显示时取整）；材料按任务各取整一次，规则与制造工具相同；时间取整到秒。"
+    },
+    "activity": {
+      "manufacturing": "制造",
+      "reaction": "反应",
+      "invention": "发明",
+      "copying": "拷贝"
+    },
+    "tabs": {
+      "jobs": "任务清单",
+      "shopping": "购物清单",
+      "facilities": "设施",
+      "profiles": "档案"
+    },
+    "shopping": {
+      "copy": "复制清单",
+      "copied": "已复制",
+      "format": "格式：名称 x 数量（可直接贴进估价工具）",
+      "item": "物品",
+      "quantity": "数量",
+      "unit": "单价",
+      "cost": "金额",
+      "self": "自产",
+      "expected": "期望值（发明）",
+      "noPrice": "无价格",
+      "manual": "手填价格",
+      "markSelf": "标为自产",
+      "unmarkSelf": "改回购买",
+      "selfTitle": "自产原料",
+      "selfNote": "自己采矿、采集或生产的原料：按你填的单位成本计价（默认 0，属于假设），按你填的每小时产量计时。",
+      "selfCost": "单位成本（ISK）",
+      "selfRate": "每小时产量",
+      "empty": "没有需要购买的东西。"
+    },
+    "warn": {
+      "cycle": "{name} 的配方形成循环，已强制改为购买。",
+      "depth": "{name} 处产业链过深，已停止展开并改为购买。",
+      "missingPrice": "{name} 没有价格。",
+      "noRecipe": "{name} 没有配方，只能购买。",
+      "reactionBlocked": "{name} 无法在所选设施反应（需要 Athanor/Tatara）。",
+      "iterations": "需求在 {limit} 次迭代内没有收敛。",
+      "unknownSkill": "缺少 {name} 的技能数据。",
+      "zeroProbability": "{name} 的发明成功率为 0，改为购买。",
+      "missingMaterials": "以下材料没有价格：{names}",
+      "missingProducts": "以下产物没有价格：{names}"
+    },
+    "facility": {
+      "note": "每种活动各用一个设施档案，决定任务费、时间与材料加成。",
+      "costIndex": "成本指数",
+      "tax": "设施税",
+      "mismatch": "这种建筑不能进行该活动",
+      "reactionHi": "高安无法进行反应",
+      "manage": "管理设施",
+      "security": {
+        "hi": "高安",
+        "low": "低安",
+        "null": "零安"
+      },
+      "structure": {
+        "npc": "NPC 空间站",
+        "raitaru": "Raitaru（莱塔鲁）",
+        "azbel": "Azbel（阿兹贝尔）",
+        "sotiyo": "Sotiyo（索提尤）",
+        "athanor": "Athanor（阿萨诺）",
+        "tatara": "Tatara（塔塔拉）"
+      },
+      "drawerTitle": "设施档案",
+      "profile": "档案",
+      "new": "新建",
+      "newName": "新设施",
+      "name": "名称",
+      "structureLabel": "建筑",
+      "system": "星系",
+      "systemSearch": "搜索星系",
+      "taxFor": "{activity}税率（%）",
+      "rigs": "改装件（最多 {max} 个）",
+      "reactionRigNote": "反应改装件取自 SDE；建筑加成跟随所选建筑。",
+      "scienceNote": "发明与拷贝的科研建筑改装件未计入（估算）。",
+      "save": "保存",
+      "delete": "删除"
+    },
+    "profiles": {
+      "source": {
+        "esi": "技能来自 ESI 读取的角色数据。",
+        "allV": "未登录：技能按全 V 假设（假设值），可手动修改。",
+        "manual": "手动填写的技能。",
+        "profile": "技能来自所选档案。"
+      },
+      "manage": "管理档案",
+      "character": "角色",
+      "price": "价格",
+      "materialsLine": "材料：{hub}，{side}，{method}",
+      "productsLine": "产物：{hub}，{side}，{method}",
+      "materials": "材料价格",
+      "products": "产物价格",
+      "side": {
+        "sell": "卖单",
+        "buy": "买单"
+      },
+      "method": {
+        "best": "最优价",
+        "fivePercent": "前 5% 深度均价"
+      },
+      "drawerTitle": "档案",
+      "new": "新建",
+      "newCharacter": "新角色档案",
+      "newPrice": "新价格档案",
+      "name": "名称",
+      "preset": "技能预设",
+      "all5": "全 V",
+      "all0": "全 0",
+      "custom": "自定义",
+      "alpha": "Alpha 克隆",
+      "presetNote": "预设会应用到所有工业技能；选“自定义”可逐项修改。",
+      "inventionSkillNote": "这里没列出的发明相关技能：手填档案按 V、ESI 档案缺失时按 0。",
+      "save": "保存",
+      "delete": "删除",
+      "hub": "市场枢纽",
+      "sideLabel": "订单方向",
+      "methodLabel": "取价方式",
+      "salesTaxOverride": "销售税覆盖（%）",
+      "brokerOverride": "经纪费覆盖（%）",
+      "feeNote": "留空则按 Accounting 与 Broker Relations 技能估算（估算：不含建筑与声望带来的变化）。"
+    }
   }
 }

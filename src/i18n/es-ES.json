@@ -403,6 +403,10 @@
       "reaction": {
         "title": "Reacciones",
         "desc": "Fórmulas de reacción en Athanor / Tatara: materiales, tiempo, coste del trabajo, beneficio, rigs y cadenas de varios pasos."
+      },
+      "plan": {
+        "title": "Plan de producción",
+        "desc": "Despliega un producto en su cadena completa, fusiona la demanda, compara comprar y fabricar y muestra beneficio e ISK por hora."
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "Plano",
       "runs": "Ejecuciones",
       "import": "Importar a la herramienta de Industria",
-      "openReaction": "Abrir en Reacciones"
+      "openReaction": "Abrir en Reacciones",
+      "addToPlan": "Añadir al plan de producción"
     },
     "process": {
       "time": "Tiempo",
@@ -1747,5 +1752,219 @@
     "security": "Seguridad del sistema: {klass} ({status}); los rigs de reactor escalan ×1,0 en baja seguridad y ×1,1 en nulsec, y no se pueden montar en alta seguridad",
     "rigLine": "{name}: tiempo {time}%, materiales {material}%, escalado aquí ×{mult}",
     "setupNote": "Un rig solo ayuda a las reacciones de su tipo (Composite / Hybrid / Biochemical); los rigs L-Set cubren los tres."
+  },
+  "plan": {
+    "kicker": "Industria · Planificación",
+    "title": "Plan de producción",
+    "subtitle": "Elige productos y cantidades: se despliega toda la cadena (T1 → T2, reacciones → componentes → materias primas) y se fusiona la demanda por objeto. El redondeo se hace una sola vez sobre la demanda fusionada con las reglas de cada herramienta y cada trabajo se calcula con su instalación. Compara comprar y fabricar objeto por objeto.",
+    "empty": "Añade un producto arriba para crear un plan.",
+    "add": {
+      "product": "Producto",
+      "placeholder": "Busca un objeto fabricable",
+      "quantity": "Cantidad",
+      "button": "Añadir al plan",
+      "remove": "Quitar"
+    },
+    "chain": {
+      "label": "Cadena industrial",
+      "manufacturing": "Fabricación",
+      "upstream": "Anterior",
+      "downstream": "Posterior"
+    },
+    "tools": {
+      "allBuy": "Comprar todo",
+      "allBuild": "Fabricar todo",
+      "reset": "Restablecer a auto",
+      "expandAll": "Expandir todo",
+      "collapseAll": "Contraer todo",
+      "export": "Copiar JSON del plan",
+      "import": "Importar JSON",
+      "importHint": "Pega el JSON del plan",
+      "importApply": "Aplicar",
+      "importError": "No es un plan válido.",
+      "clear": "Vaciar objetivos"
+    },
+    "tree": {
+      "colItem": "Objeto",
+      "colQty": "Cant.",
+      "colCompare": "Comprar vs fabricar",
+      "colMethod": "Método",
+      "collapse": "Contraer",
+      "expand": "Expandir",
+      "merged": "fusionado · total {total}",
+      "runs": "{runs} ejecuciones",
+      "assumed": "supuesto",
+      "invented": "inventado",
+      "meAssumed": "Sin biblioteca de planos: los planos T1 se suponen ME 10 / TE 20 (supuesto).",
+      "meInvented": "Resultado de invención: ME 2 / TE 4 más modificadores del decriptor (estimación).",
+      "inventionTip": "Probabilidad de éxito de invención {p}%",
+      "bpc": "{n} BPC T2",
+      "surplus": "+{n} sobrante",
+      "jobs": "{n} trabajos",
+      "self": "autoabastecido",
+      "buy": "Comprar",
+      "build": "Fabricar",
+      "noPrice": "Sin precio",
+      "empty": "Nada que mostrar.",
+      "method": "Comprar o fabricar",
+      "methodBuy": "Comprar",
+      "methodBuild": "Fabricar",
+      "methodAuto": "Auto",
+      "methodTip": {
+        "buy": "Comprar siempre este objeto (fijado)",
+        "build": "Fabricar siempre este objeto (fijado)",
+        "auto": "Que decida el plan (fabrica si hay receta)"
+      },
+      "compareNote": "«Fabricar» valora los materiales a su precio de compra directo más las tasas del trabajo (un solo nivel, sin recomendación). Un objeto usado en varios sitios es un único trabajo fusionado."
+    },
+    "summary": {
+      "title": "Resumen",
+      "loading": "Cargando precios {done}/{total}…",
+      "revenue": "Ingresos (tras impuestos)",
+      "revenueNote": "Bruto − impuesto de ventas y comisión:",
+      "materials": "Materiales comprados",
+      "jobFees": "Tasas de trabajo",
+      "invention": "Invención (esperado)",
+      "profit": "Beneficio",
+      "margin": "Margen {value}",
+      "perTaskHour": "ISK / hora de trabajo",
+      "perCriticalHour": "ISK / hora de ruta crítica",
+      "perCriticalHourShort": "ISK/h",
+      "critical": "Ruta crítica",
+      "criticalNote": "Tiempo total de trabajos {total} (con huecos suficientes: ruta crítica)",
+      "jobs": "Trabajos",
+      "surplus": "Sobrante sin vender: {name} × {n}"
+    },
+    "jobs": {
+      "activity": "Actividad",
+      "product": "Producto",
+      "runs": "Ejecuciones",
+      "time": "Tiempo",
+      "fee": "Tasa",
+      "empty": "Sin trabajos: todo se compra.",
+      "note": "Las tasas no se redondean (solo la visualización). Los materiales se redondean una vez por trabajo con las reglas de la herramienta de industria; el tiempo, al segundo."
+    },
+    "activity": {
+      "manufacturing": "Fabricación",
+      "reaction": "Reacción",
+      "invention": "Invención",
+      "copying": "Copia"
+    },
+    "tabs": {
+      "jobs": "Trabajos",
+      "shopping": "Lista de compras",
+      "facilities": "Instalaciones",
+      "profiles": "Perfiles"
+    },
+    "shopping": {
+      "copy": "Copiar lista",
+      "copied": "Copiado",
+      "format": "Formato: nombre x cantidad (lo lee la herramienta de tasación)",
+      "item": "Objeto",
+      "quantity": "Cantidad",
+      "unit": "Precio unitario",
+      "cost": "Coste",
+      "self": "Autoabastecimiento",
+      "expected": "esperado (invención)",
+      "noPrice": "Sin precio",
+      "manual": "Precio manual",
+      "markSelf": "Autoabastecer",
+      "unmarkSelf": "Volver a comprar",
+      "selfTitle": "Materiales autoabastecidos",
+      "selfNote": "Minado, recolectado o producido por ti: se valora con el coste unitario que indiques (0 por defecto, un supuesto) y el tiempo según el ritmo indicado.",
+      "selfCost": "Coste unitario (ISK)",
+      "selfRate": "Unidades por hora",
+      "empty": "Nada que comprar."
+    },
+    "warn": {
+      "cycle": "Receta circular en {name}: se fuerza la compra.",
+      "depth": "Cadena demasiado profunda en {name}: se detiene y se compra.",
+      "missingPrice": "Sin precio para {name}.",
+      "noRecipe": "{name} no tiene receta: solo se puede comprar.",
+      "reactionBlocked": "{name} no se puede reaccionar en la instalación elegida (se necesita Athanor/Tatara).",
+      "iterations": "La demanda no convergió en {limit} iteraciones.",
+      "unknownSkill": "Faltan datos de habilidades para {name}.",
+      "zeroProbability": "La probabilidad de invención de {name} es 0: se compra.",
+      "missingMaterials": "Materiales sin precio: {names}",
+      "missingProducts": "Productos sin precio: {names}"
+    },
+    "facility": {
+      "note": "Un perfil de instalación por actividad; fija coste, tiempo y bonos de materiales.",
+      "costIndex": "Índice de coste",
+      "tax": "Impuesto de instalación",
+      "mismatch": "Esta estructura no puede realizar esta actividad",
+      "reactionHi": "No se pueden hacer reacciones en alta seguridad",
+      "manage": "Gestionar instalaciones",
+      "security": {
+        "hi": "Alta seguridad",
+        "low": "Baja seguridad",
+        "null": "Seguridad nula"
+      },
+      "structure": {
+        "npc": "Estación NPC",
+        "raitaru": "Raitaru",
+        "azbel": "Azbel",
+        "sotiyo": "Sotiyo",
+        "athanor": "Athanor",
+        "tatara": "Tatara"
+      },
+      "drawerTitle": "Perfiles de instalación",
+      "profile": "Perfil",
+      "new": "Nuevo",
+      "newName": "Nueva instalación",
+      "name": "Nombre",
+      "structureLabel": "Estructura",
+      "system": "Sistema solar",
+      "systemSearch": "Buscar un sistema",
+      "taxFor": "Impuesto de {activity} (%)",
+      "rigs": "Rigs (hasta {max})",
+      "reactionRigNote": "Los rigs de reacción vienen del SDE; el bono de estructura sigue a la estructura elegida.",
+      "scienceNote": "No se cuentan los rigs de estructuras científicas para invención y copia (estimación).",
+      "save": "Guardar",
+      "delete": "Eliminar"
+    },
+    "profiles": {
+      "source": {
+        "esi": "Habilidades leídas de tu personaje vía ESI.",
+        "allV": "Sin sesión: se suponen todas las habilidades al nivel V (supuesto). Puedes editarlas.",
+        "manual": "Habilidades introducidas a mano.",
+        "profile": "Habilidades del perfil seleccionado."
+      },
+      "manage": "Gestionar perfiles",
+      "character": "Personaje",
+      "price": "Precios",
+      "materialsLine": "Materiales: {hub}, {side}, {method}",
+      "productsLine": "Productos: {hub}, {side}, {method}",
+      "materials": "Precios de materiales",
+      "products": "Precios de productos",
+      "side": {
+        "sell": "Órdenes de venta",
+        "buy": "Órdenes de compra"
+      },
+      "method": {
+        "best": "Mejor precio",
+        "fivePercent": "Media del 5 % de profundidad"
+      },
+      "drawerTitle": "Perfiles",
+      "new": "Nuevo",
+      "newCharacter": "Nuevo perfil de personaje",
+      "newPrice": "Nuevo perfil de precios",
+      "name": "Nombre",
+      "preset": "Preajuste de habilidades",
+      "all5": "Todo V",
+      "all0": "Todo 0",
+      "custom": "Personalizado",
+      "alpha": "Clon Alpha",
+      "presetNote": "El preajuste se aplica a todas las habilidades de industria; elige Personalizado para editarlas una a una.",
+      "inventionSkillNote": "Las habilidades de invención no listadas valen V en perfiles manuales y 0 en perfiles ESI si faltan.",
+      "save": "Guardar",
+      "delete": "Eliminar",
+      "hub": "Centro comercial",
+      "sideLabel": "Tipo de órdenes",
+      "methodLabel": "Método de precio",
+      "salesTaxOverride": "Impuesto de ventas manual (%)",
+      "brokerOverride": "Comisión de corredor manual (%)",
+      "feeNote": "Vacío: se estima con Accounting y Broker Relations (estimación: sin estructuras ni reputación)."
+    }
   }
 }

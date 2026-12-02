@@ -5,6 +5,9 @@
 import type { MarketLocation } from '@/api/market/source';
 import type { PriceMethod } from '@/tools/market/priceMethod';
 import type { StructureKind } from '../constants';
+import type { ReactionKind } from '@/tools/reaction/reaction';
+import type { BaseMaterial } from '../manufacturing';
+import type { RigProduct } from '../rigs';
 
 /** 研究类先不做 */
 export type Activity = 'manufacturing' | 'reaction' | 'invention' | 'copying';
@@ -56,3 +59,72 @@ export interface PriceProfile {
 }
 
 export type ProfileKind = 'facility' | 'character' | 'price';
+
+// ---------------------------------------------------------------------------
+// 生产计划（plan/ 下全部是纯函数，不依赖 Vue / Pinia / axios）
+// ---------------------------------------------------------------------------
+
+/** 买 / 造 / 自动。按物品 typeID 存（同一个物品在计划里所有位置共用一个选择，不按路径） */
+export type NodeMethod = 'buy' | 'build' | 'auto';
+
+export type JobKind = 'manufacturing' | 'reaction' | 'invention' | 'copying';
+
+/** 一张 T2 蓝图由哪张 T1 蓝图发明（SDE 发明活动） */
+export interface InventionSource {
+  t1BlueprintTypeID: number;
+  t2BlueprintTypeID: number;
+  /** SDE 发明产物的基础概率 */
+  baseProbability: number;
+  /** SDE 发明产物数量 = 出图基础流程数 */
+  baseRuns: number;
+  /** 每次尝试消耗的数据核心 */
+  datacores: BaseMaterial[];
+  inventionSeconds: number;
+  /** T1 蓝图的 SDE 拷贝时间（1 个流程） */
+  copySeconds: number;
+  /** T1 产物的制造材料（ME0、1 流程），算发明 / 拷贝的 EIV */
+  t1Materials: BaseMaterial[];
+  /** 加密技能 + 两个科学技能的 typeID */
+  skills: { encryption?: number; sciences: number[] };
+}
+
+/** 生产某个物品的一种办法（制造或反应） */
+export interface Recipe {
+  kind: 'manufacturing' | 'reaction';
+  blueprintTypeID: number;
+  productTypeID: number;
+  /** 每流程产量 */
+  outputQuantity: number;
+  baseTimeSeconds: number;
+  /** 每流程基础材料（ME0） */
+  materials: BaseMaterial[];
+  /** SDE maxProductionLimit */
+  maxProductionLimit: number;
+  /** 制造：用来判断哪些工程改装件对它生效 */
+  rigProduct?: RigProduct;
+  /** 反应：配方类型（决定哪些反应改装件生效） */
+  reactionKind?: ReactionKind;
+  /** T2：能发明它的 T1 蓝图（取 typeID 最小的一张） */
+  invention?: InventionSource;
+}
+
+/** 产物 typeID → 配方 */
+export type RecipeBook = Map<number, Recipe>;
+
+/** 买 / 造之外，叶子原料也可以标成「自产」（采矿、PI、精炼、采集），按手填单位成本和产量计 */
+export interface SelfSource {
+  /** 每个的成本（ISK），默认 0 */
+  unitCost: number;
+  /** 每小时产量（个），0 = 不计时间 */
+  perHour: number;
+}
+
+export type Warning =
+  | { kind: 'cycle'; typeID: number }
+  | { kind: 'depth'; typeID: number }
+  | { kind: 'missingPrice'; typeID: number }
+  | { kind: 'noRecipe'; typeID: number }
+  | { kind: 'reactionBlocked'; typeID: number }
+  | { kind: 'iterations'; limit: number }
+  | { kind: 'unknownSkill'; typeID: number }
+  | { kind: 'zeroProbability'; typeID: number };

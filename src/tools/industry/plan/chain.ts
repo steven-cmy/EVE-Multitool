@@ -1,0 +1,117 @@
+/**
+ * T2 发明链：每张 T2 BPC 的期望成本 =（T1 蓝图拷贝 + 发明任务费 + 数据核心 + 解码器）÷ 成功率。
+ * 公式全部来自 tools/invention 与 tools/copying 的纯函数（成功率、出图 ME / TE / 流程数、拷贝费），这里只做组合。
+ * 需要的 T2 BPC 张数 = 制造任务数（每个任务用一张 BPC，流程数不超过它的流程数），
+ * 期望尝试次数 = 张数 ÷ 成功率。
+ */
+import type { Decryptor } from '../invention';
+import type { BaseMaterial } from '../manufacturing';
+import type { PlanEnv } from './env';
+import type { InventionSource } from './types';
+
+/** 输入的 T1 蓝图拷贝怎么来：自己有 BPO 先拷一份 / 买现成的 / 已经有 */
+export type T1Mode = 'copy' | 'buy' | 'free';
+
+export interface InventionOption {
+  decryptor?: Decryptor;
+  t1: T1Mode;
+  /** t1 为 buy 时每份 T1 BPC 的价格 */
+  t1Price?: number;
+}
+
+export const DEFAULT_INVENTION_OPTION: InventionOption = { t1: 'copy' };
+
+export interface InventionUse {
+  source: InventionSource;
+  option: InventionOption;
+  probability: number;
+  /** 一张 T2 BPC 的流程数 */
+  bpcRuns: number;
+  me: number;
+  te: number;
+  /** 需要的 T2 BPC 张数 */
+  bpcCount: number;
+  /** 期望尝试次数（小数，不取整） */
+  attempts: number;
+  /** 每次尝试的发明任务费 */
+  jobFee: number;
+  /** 每次尝试的 T1 拷贝任务费（t1 = copy 时） */
+  copyFee: number;
+  /** 每次尝试的耗时：发明 + 自己拷贝 */
+  attemptSeconds: number;
+  inventionSeconds: number;
+  copySeconds: number;
+  /** 每次尝试的数据核心 */
+  datacores: BaseMaterial[];
+}
+
+export function planInvention(
+  env: PlanEnv,
+  source: InventionSource,
+  option: InventionOption,
+  bpcCount: number,
+): InventionUse {
+  const base = env.invention(source, option.decryptor);
+  const copy = option.t1 === 'copy' ? env.copyOne(source) : { fee: 0, seconds: 0 };
+  return {
+    source,
+    option,
+    probability: base.probability,
+    bpcRuns: base.runs,
+    me: base.me,
+    te: base.te,
+    bpcCount,
+    attempts: base.probability > 0 ? bpcCount / base.probability : Number.POSITIVE_INFINITY,
+    jobFee: base.jobFee,
+    copyFee: copy.fee,
+    attemptSeconds: base.inventionSeconds + copy.seconds,
+    inventionSeconds: base.inventionSeconds,
+    copySeconds: copy.seconds,
+    datacores: source.datacores,
+  };
+}
+
+/** 一次尝试里的材料成本（数据核心 + 解码器 + 买的 T1 BPC），价格由调用方给；缺价格返回 undefined */
+export function attemptMaterialCost(
+  use: InventionUse,
+  priceOf: (typeID: number) => number | undefined,
+): { cost: number; missing: number[] } {
+  const missing: number[] = [];
+  let cost = 0;
+  for (const core of use.datacores) {
+    const price = priceOf(core.typeID);
+    if (price === undefined) missing.push(core.typeID);
+    else cost += core.quantity * price;
+  }
+  if (use.option.decryptor) {
+    const price = priceOf(use.option.decryptor.typeID);
+    if (price === undefined) missing.push(use.option.decryptor.typeID);
+    else cost += price;
+  }
+  if (use.option.t1 === 'buy') cost += Math.max(0, use.option.t1Price ?? 0);
+  return { cost, missing };
+}
+
+/** 全部期望尝试的总成本 = 尝试次数 × (任务费 + 拷贝费 + 材料)。期望值不取整 */
+export function inventionTotalCost(
+  use: InventionUse,
+  priceOf: (typeID: number) => number | undefined,
+): { cost: number; fee: number; materials: number; missing: number[] } {
+  const material = attemptMaterialCost(use, priceOf);
+  const fee = use.attempts * (use.jobFee + use.copyFee);
+  const materials = use.attempts * material.cost;
+  return { cost: fee + materials, fee, materials, missing: material.missing };
+}
+
+/** 期望消耗的数据核心 / 解码器数量（向上取整的整数，用在采购清单里） */
+export function inventionMaterials(use: InventionUse): BaseMaterial[] {
+  if (!Number.isFinite(use.attempts)) return [];
+  const result: BaseMaterial[] = use.datacores.map((core) => ({
+    typeID: core.typeID,
+    quantity: Math.ceil(Math.round(core.quantity * use.attempts * 100) / 100),
+  }));
+  if (use.option.decryptor) {
+    result.push({ typeID: use.option.decryptor.typeID, quantity: Math.ceil(Math.round(use.attempts * 100) / 100) });
+  }
+  return result;
+}

@@ -403,6 +403,10 @@
       "reaction": {
         "title": "Réactions",
         "desc": "Formules de réaction dans Athanor / Tatara : matériaux, durée, frais de tâche, profit, rigs et chaînes en plusieurs étapes."
+      },
+      "plan": {
+        "title": "Plan de production",
+        "desc": "Déplie un produit en chaîne complète, fusionne les besoins, compare achat et fabrication et affiche profit et ISK par heure."
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "Plan",
       "runs": "Exécutions",
       "import": "Importer dans l’outil Industrie",
-      "openReaction": "Ouvrir dans l’outil Réactions"
+      "openReaction": "Ouvrir dans l’outil Réactions",
+      "addToPlan": "Ajouter au plan de production"
     },
     "process": {
       "time": "Durée",
@@ -1747,5 +1752,219 @@
     "security": "Sécurité du système : {klass} ({status}) ; les rigs de réacteur s’appliquent ×1,0 en basse sécurité et ×1,1 en sécurité nulle, et ne s’installent pas en haute sécurité",
     "rigLine": "{name} : durée {time}%, matériaux {material}%, ×{mult} ici",
     "setupNote": "Un rig n’aide que les réactions de son type (Composite / Hybrid / Biochemical) ; les rigs L-Set couvrent les trois."
+  },
+  "plan": {
+    "kicker": "Industrie · Planification",
+    "title": "Plan de production",
+    "subtitle": "Choisissez des produits et des quantités : toute la chaîne (T1 → T2, réactions → composants → matières premières) est dépliée et la demande fusionnée par objet. L’arrondi est fait une seule fois sur la demande fusionnée avec les règles de chaque outil, puis chaque tâche est calculée avec son installation. Comparez achat et fabrication objet par objet.",
+    "empty": "Ajoutez un produit ci-dessus pour créer un plan.",
+    "add": {
+      "product": "Produit",
+      "placeholder": "Rechercher un objet fabricable",
+      "quantity": "Quantité",
+      "button": "Ajouter au plan",
+      "remove": "Retirer"
+    },
+    "chain": {
+      "label": "Chaîne industrielle",
+      "manufacturing": "Fabrication",
+      "upstream": "Amont",
+      "downstream": "Aval"
+    },
+    "tools": {
+      "allBuy": "Tout acheter",
+      "allBuild": "Tout fabriquer",
+      "reset": "Revenir à auto",
+      "expandAll": "Tout déplier",
+      "collapseAll": "Tout replier",
+      "export": "Copier le JSON du plan",
+      "import": "Importer du JSON",
+      "importHint": "Collez le JSON du plan",
+      "importApply": "Appliquer",
+      "importError": "Ce n’est pas un plan valide.",
+      "clear": "Vider les objectifs"
+    },
+    "tree": {
+      "colItem": "Objet",
+      "colQty": "Qté",
+      "colCompare": "Achat vs fabrication",
+      "colMethod": "Méthode",
+      "collapse": "Replier",
+      "expand": "Déplier",
+      "merged": "fusionné · total {total}",
+      "runs": "{runs} cycles",
+      "assumed": "supposé",
+      "invented": "inventé",
+      "meAssumed": "Pas de bibliothèque de plans : les plans T1 sont supposés ME 10 / TE 20 (hypothèse).",
+      "meInvented": "Résultat d’invention : ME 2 / TE 4 plus les modificateurs du décrypteur (estimation).",
+      "inventionTip": "Chance de réussite de l’invention {p}%",
+      "bpc": "{n} BPC T2",
+      "surplus": "+{n} en surplus",
+      "jobs": "{n} tâches",
+      "self": "auto-approvisionné",
+      "buy": "Acheter",
+      "build": "Fabriquer",
+      "noPrice": "Pas de prix",
+      "empty": "Rien à afficher.",
+      "method": "Acheter ou fabriquer",
+      "methodBuy": "Acheter",
+      "methodBuild": "Fabriquer",
+      "methodAuto": "Auto",
+      "methodTip": {
+        "buy": "Toujours acheter cet objet (épinglé)",
+        "build": "Toujours fabriquer cet objet (épinglé)",
+        "auto": "Laisser le plan décider (fabrique si une recette existe)"
+      },
+      "compareNote": "« Fabriquer » valorise les matériaux à leur prix d’achat direct plus les frais de tâche (un seul niveau, sans recommandation). Un objet utilisé à plusieurs endroits forme une seule tâche fusionnée."
+    },
+    "summary": {
+      "title": "Résumé",
+      "loading": "Chargement des prix {done}/{total}…",
+      "revenue": "Revenu (après taxes)",
+      "revenueNote": "Brut − taxe de vente et frais de courtage :",
+      "materials": "Matériaux achetés",
+      "jobFees": "Frais de tâche",
+      "invention": "Invention (espéré)",
+      "profit": "Profit",
+      "margin": "Marge {value}",
+      "perTaskHour": "ISK / heure de tâche",
+      "perCriticalHour": "ISK / heure du chemin critique",
+      "perCriticalHourShort": "ISK/h",
+      "critical": "Chemin critique",
+      "criticalNote": "Temps total des tâches {total} (avec assez d’emplacements : chemin critique)",
+      "jobs": "Tâches",
+      "surplus": "Surplus non vendu : {name} × {n}"
+    },
+    "jobs": {
+      "activity": "Activité",
+      "product": "Produit",
+      "runs": "Cycles",
+      "time": "Durée",
+      "fee": "Frais",
+      "empty": "Aucune tâche : tout est acheté.",
+      "note": "Les frais de tâche ne sont pas arrondis (seulement l’affichage). Les matériaux sont arrondis une fois par tâche avec les règles de l’outil Industrie ; la durée à la seconde."
+    },
+    "activity": {
+      "manufacturing": "Fabrication",
+      "reaction": "Réaction",
+      "invention": "Invention",
+      "copying": "Copie"
+    },
+    "tabs": {
+      "jobs": "Tâches",
+      "shopping": "Liste d’achats",
+      "facilities": "Installations",
+      "profiles": "Profils"
+    },
+    "shopping": {
+      "copy": "Copier la liste",
+      "copied": "Copié",
+      "format": "Format : nom x quantité (lisible par l’outil d’estimation)",
+      "item": "Objet",
+      "quantity": "Quantité",
+      "unit": "Prix unitaire",
+      "cost": "Coût",
+      "self": "Auto-approvisionnement",
+      "expected": "espéré (invention)",
+      "noPrice": "Pas de prix",
+      "manual": "Prix manuel",
+      "markSelf": "Auto-approvisionner",
+      "unmarkSelf": "Racheter",
+      "selfTitle": "Matériaux auto-approvisionnés",
+      "selfNote": "Extrait, récolté ou produit par vous : valorisé au coût unitaire saisi (0 par défaut, une hypothèse) et chronométré selon la cadence saisie.",
+      "selfCost": "Coût unitaire (ISK)",
+      "selfRate": "Unités par heure",
+      "empty": "Rien à acheter."
+    },
+    "warn": {
+      "cycle": "Recette circulaire pour {name} : achat forcé.",
+      "depth": "Chaîne trop profonde pour {name} : dépliage arrêté, achat.",
+      "missingPrice": "Pas de prix pour {name}.",
+      "noRecipe": "{name} n’a pas de recette : achat uniquement.",
+      "reactionBlocked": "{name} ne peut pas être réagi dans l’installation choisie (Athanor/Tatara requis).",
+      "iterations": "La demande n’a pas convergé en {limit} itérations.",
+      "unknownSkill": "Données de compétence manquantes pour {name}.",
+      "zeroProbability": "La chance d’invention de {name} est 0 : achat.",
+      "missingMaterials": "Matériaux sans prix : {names}",
+      "missingProducts": "Produits sans prix : {names}"
+    },
+    "facility": {
+      "note": "Un profil d’installation par activité ; il fixe frais, durée et bonus de matériaux.",
+      "costIndex": "Indice de coût",
+      "tax": "Taxe d’installation",
+      "mismatch": "Cette structure ne peut pas faire cette activité",
+      "reactionHi": "Pas de réactions en haute sécurité",
+      "manage": "Gérer les installations",
+      "security": {
+        "hi": "Haute sécurité",
+        "low": "Basse sécurité",
+        "null": "Sécurité nulle"
+      },
+      "structure": {
+        "npc": "Station PNJ",
+        "raitaru": "Raitaru",
+        "azbel": "Azbel",
+        "sotiyo": "Sotiyo",
+        "athanor": "Athanor",
+        "tatara": "Tatara"
+      },
+      "drawerTitle": "Profils d’installation",
+      "profile": "Profil",
+      "new": "Nouveau",
+      "newName": "Nouvelle installation",
+      "name": "Nom",
+      "structureLabel": "Structure",
+      "system": "Système solaire",
+      "systemSearch": "Rechercher un système",
+      "taxFor": "Taxe {activity} (%)",
+      "rigs": "Rigs (jusqu’à {max})",
+      "reactionRigNote": "Les rigs de réaction viennent du SDE ; le bonus de structure suit la structure choisie.",
+      "scienceNote": "Les rigs de structure scientifique pour invention et copie ne sont pas comptés (estimation).",
+      "save": "Enregistrer",
+      "delete": "Supprimer"
+    },
+    "profiles": {
+      "source": {
+        "esi": "Compétences lues depuis votre personnage via ESI.",
+        "allV": "Non connecté : toutes les compétences supposées au niveau V (hypothèse). Modifiable.",
+        "manual": "Compétences saisies manuellement.",
+        "profile": "Compétences du profil sélectionné."
+      },
+      "manage": "Gérer les profils",
+      "character": "Personnage",
+      "price": "Prix",
+      "materialsLine": "Matériaux : {hub}, {side}, {method}",
+      "productsLine": "Produits : {hub}, {side}, {method}",
+      "materials": "Prix des matériaux",
+      "products": "Prix des produits",
+      "side": {
+        "sell": "Ordres de vente",
+        "buy": "Ordres d’achat"
+      },
+      "method": {
+        "best": "Meilleur prix",
+        "fivePercent": "Moyenne des 5 % de profondeur"
+      },
+      "drawerTitle": "Profils",
+      "new": "Nouveau",
+      "newCharacter": "Nouveau profil de personnage",
+      "newPrice": "Nouveau profil de prix",
+      "name": "Nom",
+      "preset": "Préréglage de compétences",
+      "all5": "Tout V",
+      "all0": "Tout 0",
+      "custom": "Personnalisé",
+      "alpha": "Clone Alpha",
+      "presetNote": "Le préréglage s’applique à toutes les compétences industrielles ; choisissez Personnalisé pour les modifier une à une.",
+      "inventionSkillNote": "Les compétences d’invention absentes ici valent V pour un profil manuel et 0 pour un profil ESI si elles manquent.",
+      "save": "Enregistrer",
+      "delete": "Supprimer",
+      "hub": "Hub commercial",
+      "sideLabel": "Sens des ordres",
+      "methodLabel": "Méthode de prix",
+      "salesTaxOverride": "Taxe de vente imposée (%)",
+      "brokerOverride": "Frais de courtage imposés (%)",
+      "feeNote": "Vide : estimation d’après Accounting et Broker Relations (estimation : structures et réputation exclues)."
+    }
   }
 }

@@ -21,6 +21,7 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
       ['materials', ['mining', 'reprocess', 'pi']],
       ['blueprints', ['research', 'copying', 'invention', 'reverse-engineering']],
       ['manufacturing', ['reaction', 'industry']],
+      ['planning', ['industry-plan']],
     ]);
   });
 
