@@ -195,6 +195,27 @@
         "list": "Assumes your sell order at the destination quote fills. A sale and its timing are not guaranteed."
       },
       "noOpportunity": "No profitable route with these settings."
+    },
+    "tab": {
+      "orders": "Orders",
+      "analysis": "Analysis"
+    },
+    "orderList": {
+      "count": "{count} orders",
+      "empty": "No orders",
+      "quantity": "Quantity",
+      "price": "Price",
+      "location": "Location",
+      "range": "Range",
+      "minVolume": "Min. qty",
+      "expires": "Expires in",
+      "showMore": "Show {count} more",
+      "rangeStation": "Station",
+      "rangeSystem": "System",
+      "rangeRegion": "Region",
+      "rangeJumps": "{count} jumps",
+      "station": "Station",
+      "structure": "Structure"
     }
   },
   "reprocess": {
@@ -379,7 +400,8 @@
         "large": "Large",
         "extraLarge": "Extra Large"
       },
-      "raw": "Raw data"
+      "raw": "Raw data",
+      "market": "Market"
     },
     "chip": {
       "type": "TYPE {id}",
@@ -389,7 +411,11 @@
     "groupId": "Group {id}",
     "categoryId": "Category {id}",
     "iconAlt": "Icon of item {id}",
-    "renderAlt": "Render of item {id}"
+    "renderAlt": "Render of item {id}",
+    "path": {
+      "inventory": "Item path",
+      "market": "Market path"
+    }
   },
   "appraisal": {
     "title": "Appraisal",

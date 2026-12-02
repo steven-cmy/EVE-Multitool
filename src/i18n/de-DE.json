@@ -195,6 +195,27 @@
         "list": "Setzt voraus, dass dein Verkaufsauftrag zum Zielkurs ausgeführt wird. Verkauf und Zeitpunkt sind nicht garantiert."
       },
       "noOpportunity": "Keine profitable Route mit diesen Einstellungen."
+    },
+    "tab": {
+      "orders": "Aufträge",
+      "analysis": "Analyse"
+    },
+    "orderList": {
+      "count": "{count} Aufträge",
+      "empty": "Keine Aufträge",
+      "quantity": "Menge",
+      "price": "Preis",
+      "location": "Ort",
+      "range": "Reichweite",
+      "minVolume": "Mindestmenge",
+      "expires": "Läuft ab in",
+      "showMore": "{count} weitere anzeigen",
+      "rangeStation": "Station",
+      "rangeSystem": "System",
+      "rangeRegion": "Region",
+      "rangeJumps": "{count} Sprünge",
+      "station": "Station",
+      "structure": "Struktur"
     }
   },
   "reprocess": {
@@ -379,7 +400,8 @@
         "large": "Groß",
         "extraLarge": "Extragroß"
       },
-      "raw": "Rohdaten"
+      "raw": "Rohdaten",
+      "market": "Markt"
     },
     "chip": {
       "type": "TYP {id}",
@@ -389,7 +411,11 @@
     "groupId": "Gruppe {id}",
     "categoryId": "Kategorie {id}",
     "iconAlt": "Symbol von Gegenstand {id}",
-    "renderAlt": "Rendering von Gegenstand {id}"
+    "renderAlt": "Rendering von Gegenstand {id}",
+    "path": {
+      "inventory": "Gegenstandspfad",
+      "market": "Marktpfad"
+    }
   },
   "appraisal": {
     "title": "Bewertung",

@@ -195,6 +195,27 @@
         "list": "假设按终点现价挂出的卖单能成交，实际能否卖出、多久卖出都不保证。"
       },
       "noOpportunity": "当前设置下没有有利润的路线。"
+    },
+    "tab": {
+      "orders": "订单",
+      "analysis": "分析"
+    },
+    "orderList": {
+      "count": "{count} 张订单",
+      "empty": "没有订单",
+      "quantity": "数量",
+      "price": "价格",
+      "location": "位置",
+      "range": "范围",
+      "minVolume": "最小数量",
+      "expires": "剩余时间",
+      "showMore": "再显示 {count} 条",
+      "rangeStation": "空间站",
+      "rangeSystem": "星系",
+      "rangeRegion": "星域",
+      "rangeJumps": "{count} 跳",
+      "station": "空间站",
+      "structure": "建筑"
     }
   },
   "reprocess": {
@@ -379,7 +400,8 @@
         "large": "大",
         "extraLarge": "超大"
       },
-      "raw": "原始数据"
+      "raw": "原始数据",
+      "market": "市场"
     },
     "chip": {
       "type": "物品 {id}",
@@ -389,7 +411,11 @@
     "groupId": "分组 {id}",
     "categoryId": "分类 {id}",
     "iconAlt": "物品 {id} 的图标",
-    "renderAlt": "物品 {id} 的渲染图"
+    "renderAlt": "物品 {id} 的渲染图",
+    "path": {
+      "inventory": "物品分类路径",
+      "market": "市场分组路径"
+    }
   },
   "appraisal": {
     "title": "粘贴估价",

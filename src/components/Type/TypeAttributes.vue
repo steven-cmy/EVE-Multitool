@@ -21,6 +21,8 @@ import {
 import { formatAttributeValue, type AttributeLink } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
+import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
+import { isMarketTradable } from '@/components/Market/tradable';
 import TypeBonuses from './TypeBonuses.vue';
 import TypeSkills from './TypeSkills.vue';
 
@@ -67,6 +69,7 @@ interface AttributeGroup {
   rows: AttributeRow[];
 }
 
+const tradable = computed(() => isMarketTradable(props.type));
 const hasAttributes = computed(() => (dogma.value?.dogmaAttributes.length ?? 0) > 0);
 const hasSkills = computed(() => getRequiredSkills(dogma.value).length > 0);
 const hasBonuses = computed(() => {
@@ -260,12 +263,14 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <TypeSkills :dogma="dogma" />
     </n-tab-pane>
 
-    <n-tab-pane name="raw" :tab="i18n.t('types.attributes.raw')">
-      <pre class="raw-block">{{ JSON.stringify(type, null, 2) }}</pre>
-      <hr />
-      <pre class="raw-block">{{ JSON.stringify(dogma, null, 2) }}</pre>
-      <hr />
-      <pre class="raw-block">{{ JSON.stringify(bonus, null, 2) }}</pre>
+    <!-- 点开市场标签才挂载（订单与统计随之加载），看过之后保留状态 -->
+    <n-tab-pane
+      v-if="tradable"
+      name="market"
+      :tab="i18n.t('types.attributes.market')"
+      display-directive="show:lazy"
+    >
+      <TypeMarketPanel :type="type" />
     </n-tab-pane>
   </n-tabs>
 </template>

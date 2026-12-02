@@ -195,6 +195,27 @@
         "list": "Supone que tu orden de venta al precio de destino se completa. No se garantiza la venta ni el plazo."
       },
       "noOpportunity": "No hay rutas rentables con estos ajustes."
+    },
+    "tab": {
+      "orders": "Órdenes",
+      "analysis": "Análisis"
+    },
+    "orderList": {
+      "count": "{count} órdenes",
+      "empty": "Sin órdenes",
+      "quantity": "Cantidad",
+      "price": "Precio",
+      "location": "Ubicación",
+      "range": "Alcance",
+      "minVolume": "Cant. mín.",
+      "expires": "Caduca en",
+      "showMore": "Mostrar {count} más",
+      "rangeStation": "Estación",
+      "rangeSystem": "Sistema",
+      "rangeRegion": "Región",
+      "rangeJumps": "{count} saltos",
+      "station": "Estación",
+      "structure": "Estructura"
     }
   },
   "reprocess": {
@@ -379,7 +400,8 @@
         "large": "Grande",
         "extraLarge": "Extragrande"
       },
-      "raw": "Datos sin procesar"
+      "raw": "Datos sin procesar",
+      "market": "Mercado"
     },
     "chip": {
       "type": "TIPO {id}",
@@ -389,7 +411,11 @@
     "groupId": "Grupo {id}",
     "categoryId": "Categoría {id}",
     "iconAlt": "Icono del objeto {id}",
-    "renderAlt": "Render del objeto {id}"
+    "renderAlt": "Render del objeto {id}",
+    "path": {
+      "inventory": "Ruta del objeto",
+      "market": "Ruta del mercado"
+    }
   },
   "appraisal": {
     "title": "Tasación",

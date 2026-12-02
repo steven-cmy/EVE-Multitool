@@ -9,6 +9,14 @@ export interface MarketOrder {
   volume_remain: number;
   location_id: number;
   type_id: number;
+  /** 以下字段 ESI 订单都带，统计用不到，逐单列表（订单页）才读 */
+  order_id?: number;
+  issued?: string;
+  duration?: number;
+  range?: string;
+  min_volume?: number;
+  volume_total?: number;
+  system_id?: number;
 }
 
 export interface MarketSideStats {

@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { LayoutGrid } from '@vicons/tabler';
 import {
   getCategory,
   getGroup,
+  getRepresentativeTypes,
   pickLocale,
+  type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
   type SdeType,
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import PathCrumbs, { type CrumbItem } from './PathCrumbs.vue';
 
+/** 物品 / 分组 / 分类页顶部的「分类 › 分组」路径 */
 const props = defineProps({
   type: {
     type: Object as () => SdeType | undefined,
@@ -25,12 +30,32 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const loading = ref(true);
 const group = ref<SdeGroup>();
 const category = ref<SdeCategory>();
+const representatives = ref<RepresentativeTypes>();
 
-const groupName = computed(() => (group.value ? pickLocale(group.value.name, lang.value) : ''));
-const categoryName = computed(() =>
-  category.value ? pickLocale(category.value.name, lang.value) : '',
-);
-const typeName = computed(() => (props.type ? pickLocale(props.type.name, lang.value) : ''));
+const items = computed<CrumbItem[]>(() => {
+  const result: CrumbItem[] = [];
+  if (category.value) {
+    result.push({
+      key: `c${category.value.categoryID}`,
+      name: pickLocale(category.value.name, lang.value),
+      to: { name: 'category', params: { categoryid: category.value.categoryID } },
+      iconId: category.value.iconID,
+      iconTypeId: representatives.value?.byCategory.get(category.value.categoryID),
+      warn: !category.value.published,
+    });
+  }
+  if (group.value) {
+    result.push({
+      key: `g${group.value.groupID}`,
+      name: pickLocale(group.value.name, lang.value),
+      to: { name: 'group', params: { groupid: group.value.groupID } },
+      iconId: group.value.iconID,
+      iconTypeId: representatives.value?.byGroup.get(group.value.groupID),
+      warn: !group.value.published,
+    });
+  }
+  return result;
+});
 
 const load = async () => {
   loading.value = true;
@@ -45,6 +70,12 @@ const load = async () => {
   } finally {
     loading.value = false;
   }
+  // 代表物品图标只是装饰：取不到也不挡住路径
+  getRepresentativeTypes()
+    .then((value) => {
+      representatives.value = value;
+    })
+    .catch(() => undefined);
 };
 
 watch([() => props.type?.groupID, () => props.group_id, () => props.category_id], load, {
@@ -54,35 +85,12 @@ watch([() => props.type?.groupID, () => props.group_id, () => props.category_id]
 
 <template>
   <div v-if="loading" class="data-row-skeleton"><n-skeleton text style="width: 30%" /></div>
-  <nav v-else class="pathbar">
-    <RouterLink :to="{ name: 'categories' }">{{ $t('types.category') }}</RouterLink>
-    <template v-if="category">
-      <span class="sep" aria-hidden="true">/</span>
-      <RouterLink
-        :to="{ name: 'category', params: { categoryid: category.categoryID } }"
-        :class="{ 'is-unpublished': !category.published }"
-      >
-        {{ categoryName }}
-      </RouterLink>
-    </template>
-    <template v-if="group">
-      <span class="sep" aria-hidden="true">/</span>
-      <RouterLink
-        :to="{ name: 'group', params: { groupid: group.groupID } }"
-        :class="{ 'is-unpublished': !group.published }"
-      >
-        {{ groupName }}
-      </RouterLink>
-    </template>
-    <template v-if="typeName">
-      <span class="sep" aria-hidden="true">/</span>
-      <span class="current">{{ typeName }}</span>
-    </template>
-  </nav>
+  <PathCrumbs
+    v-else
+    :label="$t('types.path.inventory')"
+    :root-label="$t('types.category')"
+    :root-to="{ name: 'categories' }"
+    :root-icon="LayoutGrid"
+    :items="items"
+  />
 </template>
-
-<style scoped>
-.pathbar .is-unpublished {
-  color: var(--warn);
-}
-</style>
