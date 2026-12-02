@@ -39,8 +39,8 @@ describe('内容安全策略', () => {
     expect(header).toContain("frame-ancestors 'none'");
   });
 
-  it('nginx 的 server 和 /assets/ 都引入了安全响应头', () => {
+  it('nginx 的 server、/assets/ 和 /ui-icons/ 都引入了安全响应头', () => {
     const nginx = readFileSync(`${root}nginx.conf`, 'utf8');
-    expect(nginx.match(/security-headers\.inc/g)).toHaveLength(2);
+    expect(nginx.match(/security-headers\.inc/g)).toHaveLength(3);
   });
 });

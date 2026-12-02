@@ -38,6 +38,7 @@
         :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
         :name="groupName(child)"
         :description="firstLine(child)"
+        :icon-id="child.iconID"
         :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
       />
     </div>

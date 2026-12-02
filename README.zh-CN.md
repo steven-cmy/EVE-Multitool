@@ -166,6 +166,27 @@ npm run test:e2e
 
 对于特定浏览器或调试选项，请使用 Playwright 支持的相同标志。
 
+## 图标
+
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/api/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。物品图标不打包，见下面的“外部图标服务”。
+
+更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
+
+```sh
+npm run icons:ui -- 压缩包路径/Utility.Icons.zip
+```
+
+授权说明：图标版权归 CCP hf. 所有（© CCP hf. All rights reserved.），依 [EVE 开发者许可协议](https://developers.eveonline.com/license-agreement)使用，不适用本项目的开源许可。
+
+## 外部图标服务
+
+默认所有物品图标都用官方图片服务。也可以让应用改用一个外部图标服务：
+
+- 环境变量（构建时）：`VITE_ICON_SERVICE_BASE`，服务地址，不带结尾斜杠。不设置或为空表示关闭。
+- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。`size` 沿用官方限制（32–1024 且为 2 的幂），调用方没传时默认 64。渲染图、角色、军团和联盟仍用官方服务。
+- 回退：图标加载失败时，`<img>` 会改用官方图片服务（同一 typeID 和 size），每张图只换一次。
+- CSP：要把该服务的域名加进 CSP 的 `img-src`。CSP 定义在 `vite.config.ts`（meta 标签），并且要与 `nginx-security.conf` 保持一致，`src/__tests__/csp.spec.ts` 会检查两者是否一致。
+
 ## 项目结构
 
 ```text

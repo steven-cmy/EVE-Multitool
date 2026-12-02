@@ -4,6 +4,7 @@
     "brandSub": "HERRAMIENTAS // NEW EDEN",
     "dataSource": "Datos: EVE SDE + ESI",
     "disclaimer": "EVE Online y todos los logotipos y diseños relacionados son propiedad intelectual de CCP hf. Esta herramienta no está afiliada ni respaldada por CCP hf.",
+    "iconCredit": "Iconos de la interfaz: iconos del juego extraídos por TurtleTools (SentientTurtle/EVE-TurtleTools). Iconos © CCP hf. Todos los derechos reservados; usados según el EVE Developer License Agreement.",
     "ssoLogin": "Iniciar sesión con EVE Online"
   },
   "nav": {

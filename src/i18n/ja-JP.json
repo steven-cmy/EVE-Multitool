@@ -4,6 +4,7 @@
     "brandSub": "ツールキット // NEW EDEN",
     "dataSource": "データ: EVE SDE + ESI",
     "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。",
+    "iconCredit": "UIアイコン：TurtleTools（SentientTurtle/EVE-TurtleTools）が抽出したゲーム内アイコン。アイコンの著作権は © CCP hf. All rights reserved.、EVE Developer License Agreement に基づき使用。",
     "ssoLogin": "EVE Onlineでログイン"
   },
   "nav": {
