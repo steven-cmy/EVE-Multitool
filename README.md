@@ -168,6 +168,27 @@ npm run test:e2e
 
 For browser-specific or debug options, use the same flags supported by Playwright.
 
+## Icons
+
+UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/api/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Item icons are not bundled; see "External icon service" below.
+
+To update them, download `Utility.Icons.zip` from the [icons release](https://github.com/SentientTurtle/EVE-TurtleTools/releases) manually (about 49 MB, keep it outside the repo) and run:
+
+```sh
+npm run icons:ui -- path/to/Utility.Icons.zip
+```
+
+Licensing: the icons are © CCP hf. All rights reserved, and are used under the [EVE Developer License Agreement](https://developers.eveonline.com/license-agreement). They are not covered by this project's license.
+
+## External icon service
+
+By default all item icons come from the official image service. You can point the app at an external icon service instead:
+
+- Environment variable (build time): `VITE_ICON_SERVICE_BASE`, the service address without a trailing slash. Unset or empty means disabled.
+- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. `size` follows the official limits (a power of 2 from 32 to 1024) and defaults to 64 when the caller gives none. Renders, characters, corporations and alliances still use the official service.
+- Fallback: if an icon fails to load, the `<img>` is switched once to the official image service (same typeID and size).
+- CSP: add the service's origin to `img-src` in the CSP. It is defined in `vite.config.ts` (the meta tag) and must match `nginx-security.conf`; `src/__tests__/csp.spec.ts` checks that they agree.
+
 ## Project structure
 
 ```text

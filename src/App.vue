@@ -73,7 +73,7 @@ watch(
         <span class="footer-links">
           <RouterLink :to="{ name: 'about' }">{{ $t('about.title') }}</RouterLink>
         </span>
-        <span class="footer-disclaimer">{{ $t('app.disclaimer') }}</span>
+        <span class="footer-disclaimer">{{ $t('app.disclaimer') }} {{ $t('app.iconCredit') }}</span>
       </footer>
     </div>
     <n-back-top :bottom="70" />

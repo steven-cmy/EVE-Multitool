@@ -4,6 +4,7 @@
     "brandSub": "WERKZEUGE // NEW EDEN",
     "dataSource": "Daten: EVE SDE + ESI",
     "disclaimer": "EVE Online und alle zugehörigen Logos und Designs sind geistiges Eigentum von CCP hf. Dieses Werkzeug ist weder mit CCP hf. verbunden noch von CCP hf. unterstützt.",
+    "iconCredit": "Oberflächen-Symbole: von TurtleTools (SentientTurtle/EVE-TurtleTools) extrahierte Spielsymbole. Symbole © CCP hf. Alle Rechte vorbehalten; Nutzung gemäß EVE Developer License Agreement.",
     "ssoLogin": "Mit EVE Online anmelden"
   },
   "nav": {

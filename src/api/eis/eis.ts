@@ -16,16 +16,16 @@ export interface IMAGE {
 }
 
 /**
- * TurtleTools（SentientTurtle/EVE-TurtleTools）的替代图标，只提供按 typeID 命名的 64px PNG：
- * `{typeID}_64.png`、蓝图拷贝 `{typeID}_64_bpc.png`。它的 README 没有给出公开地址，
- * 所以这里不写死任何域名：只有构建时设置了 VITE_TURTLE_ICON_BASE（指向自行托管的图标目录）才启用，
- * 未设置时全部走官方图片服务。启用后记得把该域名加进 CSP 的 img-src。
+ * 外部图标服务（可选）。只有构建时设置了 VITE_ICON_SERVICE_BASE 才启用，未设置时全部走官方图片服务。
+ * 路径约定：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`，
+ * 蓝图原版与普通物品相同；size 沿用官方的 32–1024 且为 2 的幂，没传默认 64。
+ * 启用后要把该服务的域名加进 CSP 的 img-src；加载失败时回退官方图片服务。
  */
-const TURTLE_BASE = ((import.meta.env.VITE_TURTLE_ICON_BASE as string | undefined) ?? '')
+const ICON_SERVICE_BASE = ((import.meta.env.VITE_ICON_SERVICE_BASE as string | undefined) ?? '')
   .trim()
   .replace(/\/+$/, '');
-const TURTLE_SIZE = 64;
-const TURTLE_FILE = /\/(\d+)_64(_bpc)?\.png$/;
+const ICON_SERVICE_DEFAULT_SIZE = 64;
+const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
 
 const DEFAULT_TENANT: TENANT = 'tranquility';
 const MIN_SIZE = 32;
@@ -68,21 +68,21 @@ export const getImageUrl = (image: IMAGE): string => {
     );
   }
 
-  // 物品图标优先用 TurtleTools；它只有 64px，更大的尺寸仍用官方
+  // 物品图标优先用外部图标服务（若已配置）；渲染图等其他变体仍用官方
   if (
-    TURTLE_BASE &&
+    ICON_SERVICE_BASE &&
     category === 'types' &&
     tenant === DEFAULT_TENANT &&
-    (!size || size <= TURTLE_SIZE) &&
     (variant === 'icon' || variant === 'bp' || variant === 'bpc')
   ) {
-    return `${TURTLE_BASE}/${id}_64${variant === 'bpc' ? '_bpc' : ''}.png`;
+    const px = size ?? ICON_SERVICE_DEFAULT_SIZE;
+    return `${ICON_SERVICE_BASE}/${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
   }
 
   return getOfficialImageUrl(image);
 };
 
-/** 官方图片服务地址，也是 TurtleTools 取不到时的回退 */
+/** 官方图片服务地址，也是外部图标服务取不到时的回退 */
 export const getOfficialImageUrl = (image: IMAGE): string => {
   const { category, id, size, variation, tenant = DEFAULT_TENANT } = image;
   const variant = variation ?? defaultVariant(category);
@@ -123,27 +123,27 @@ export const getVariations = async (
 };
 
 /**
- * 图片加载失败时，把 TurtleTools 地址换回官方地址（每张图只换一次）。
- * 返回 undefined 表示这不是 TurtleTools 的图，或已经换过。
+ * 图片加载失败时，把外部图标服务的地址换回官方地址（每张图只换一次）。
+ * 返回 undefined 表示这不是外部图标服务的图，或已经换过。
  */
 export const officialFallbackFor = (src: string): string | undefined => {
-  if (!TURTLE_BASE || !src.startsWith(`${TURTLE_BASE}/`)) {
+  if (!ICON_SERVICE_BASE || !src.startsWith(`${ICON_SERVICE_BASE}/`)) {
     return undefined;
   }
-  const match = TURTLE_FILE.exec(src);
+  const match = ICON_SERVICE_FILE.exec(src);
   if (!match) {
     return undefined;
   }
   return getOfficialImageUrl({
     category: 'types',
     id: Number(match[1]),
-    variation: match[2] ? 'bpc' : 'icon',
-    size: TURTLE_SIZE,
+    variation: match[3] ? 'bpc' : 'icon',
+    size: Number(match[2]),
   });
 };
 
 /**
- * 全局兜底：任何 <img>（含拖拽预览临时插入的）加载 TurtleTools 图标失败时回退官方。
+ * 全局兜底：任何 <img>（含拖拽预览临时插入的）加载外部图标服务的图标失败时回退官方。
  * error 事件不冒泡，所以用捕获阶段监听。
  */
 export const installIconFallback = (target: Document = document): void => {

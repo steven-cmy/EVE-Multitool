@@ -145,6 +145,11 @@ watch(showUnpublished, (value) => {
             ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
             : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) || String(id)
         "
+        :icon-id="
+          categoryid
+            ? groups.find((entry) => entry.groupID === id)?.iconID
+            : categories.find((entry) => entry.categoryID === id)?.iconID
+        "
         :icon-type-id="
           categoryid ? representatives?.byGroup.get(id) : representatives?.byCategory.get(id)
         "
