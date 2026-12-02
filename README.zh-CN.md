@@ -90,6 +90,7 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 - token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
 - 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
 - 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
+- 验证状态（2026-12-02）：已用真实 EVE 角色走通登录。**待验证**（尚未观察到，不要当作已确认）：只凭 `client_id` 能否刷新 token、refresh token 是否轮换（代码在响应带新 token 时一律保存新的）、浏览器能否直接调用撤销端点（CORS；失败只记录日志，不影响本机退出）。
 - 纯前端无法彻底防住 XSS，所以设计上是“限制损失”：只读 scope、短有效期、可随时撤销。你可以随时到 CCP 的[第三方应用管理页](https://developers.eveonline.com/authorized-apps)撤销授权。
 
 ## 开发

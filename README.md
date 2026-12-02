@@ -90,6 +90,7 @@ Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public
 - Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
 - A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
 - Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
+- Verification status (2026-12-02): a real login round trip with an EVE character works. Still **to be verified** (not yet observed, do not assume): whether refreshing with only `client_id` succeeds, whether the refresh token rotates (the code always stores a new one if returned), and whether the revoke endpoint can be called from the browser (CORS; a failure is logged and does not block local sign-out).
 - A browser-only app cannot be fully safe against XSS, so the design limits the damage instead: read-only scopes, short-lived tokens, easy revocation. You can revoke access at any time on CCP's [authorized applications page](https://developers.eveonline.com/authorized-apps).
 
 ## Development
