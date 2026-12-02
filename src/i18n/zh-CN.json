@@ -226,7 +226,22 @@
       "unitPrice": "单价",
       "refinedValue": "精炼后单价",
       "diff": "差额",
-      "perM3": "每 m³ 收益"
+      "perM3": "每 m³ 收益",
+      "yield": "产率"
+    },
+    "variantAll": "全部",
+    "variantRaw": "原矿",
+    "variantCompressed": "压缩矿",
+    "estimated": "公式估算（未经游戏截图核对）",
+    "character": "技能来源",
+    "manualSkills": "手动输入技能",
+    "stationEfficiency": "站点设备效率",
+    "standing": "有效声望",
+    "taxFromStanding": "按声望计算",
+    "kind": {
+      "ore": "矿石",
+      "ice": "冰矿",
+      "moon": "月矿"
     }
   },
   "search": {

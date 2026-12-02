@@ -226,7 +226,22 @@
       "unitPrice": "Preis / Einheit",
       "refinedValue": "Raffiniert / Einheit",
       "diff": "Differenz",
-      "perM3": "ISK / m³"
+      "perM3": "ISK / m³",
+      "yield": "Ausbeute"
+    },
+    "variantAll": "Alle",
+    "variantRaw": "Roh",
+    "variantCompressed": "Komprimiert",
+    "estimated": "Formel geschätzt (nicht mit dem Spiel abgeglichen)",
+    "character": "Fertigkeiten von",
+    "manualSkills": "Fertigkeiten manuell eingeben",
+    "stationEfficiency": "Stationsausrüstung",
+    "standing": "Effektives Ansehen",
+    "taxFromStanding": "nach Ansehen",
+    "kind": {
+      "ore": "Erz",
+      "ice": "Eis",
+      "moon": "Mondgestein"
     }
   },
   "search": {

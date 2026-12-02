@@ -226,7 +226,22 @@
       "unitPrice": "Prix / unité",
       "refinedValue": "Raffiné / unité",
       "diff": "Différence",
-      "perM3": "ISK / m³"
+      "perM3": "ISK / m³",
+      "yield": "Rendement"
+    },
+    "variantAll": "Tous",
+    "variantRaw": "Brut",
+    "variantCompressed": "Compressé",
+    "estimated": "Formule estimée (non vérifiée dans le jeu)",
+    "character": "Compétences de",
+    "manualSkills": "Saisir les compétences manuellement",
+    "stationEfficiency": "Équipement de la station",
+    "standing": "Réputation effective",
+    "taxFromStanding": "selon la réputation",
+    "kind": {
+      "ore": "Minerai",
+      "ice": "Glace",
+      "moon": "Minerai lunaire"
     }
   },
   "search": {

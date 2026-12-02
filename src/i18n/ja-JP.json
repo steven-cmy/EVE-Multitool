@@ -226,7 +226,22 @@
       "unitPrice": "単価",
       "refinedValue": "精錬価値 / 個",
       "diff": "差額",
-      "perM3": "ISK / m³"
+      "perM3": "ISK / m³",
+      "yield": "精製率"
+    },
+    "variantAll": "すべて",
+    "variantRaw": "未圧縮",
+    "variantCompressed": "圧縮",
+    "estimated": "計算式による推定（ゲーム内で未検証）",
+    "character": "スキルの取得元",
+    "manualSkills": "スキルを手動入力",
+    "stationEfficiency": "ステーション設備",
+    "standing": "実効スタンディング",
+    "taxFromStanding": "スタンディングから算出",
+    "kind": {
+      "ore": "鉱石",
+      "ice": "氷",
+      "moon": "ムーン鉱石"
     }
   },
   "search": {

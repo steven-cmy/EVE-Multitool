@@ -226,7 +226,22 @@
       "unitPrice": "단가",
       "refinedValue": "정제 가치 / 개",
       "diff": "차액",
-      "perM3": "ISK / m³"
+      "perM3": "ISK / m³",
+      "yield": "정제율"
+    },
+    "variantAll": "전체",
+    "variantRaw": "원광",
+    "variantCompressed": "압축",
+    "estimated": "공식 추정치 (게임 내 미검증)",
+    "character": "스킬 출처",
+    "manualSkills": "스킬 직접 입력",
+    "stationEfficiency": "정거장 설비",
+    "standing": "유효 평판",
+    "taxFromStanding": "평판 기준",
+    "kind": {
+      "ore": "광석",
+      "ice": "얼음",
+      "moon": "달 광석"
     }
   },
   "search": {

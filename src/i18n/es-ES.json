@@ -226,7 +226,22 @@
       "unitPrice": "Precio / unidad",
       "refinedValue": "Refinado / unidad",
       "diff": "Diferencia",
-      "perM3": "ISK / m³"
+      "perM3": "ISK / m³",
+      "yield": "Rendimiento"
+    },
+    "variantAll": "Todos",
+    "variantRaw": "Sin refinar",
+    "variantCompressed": "Comprimido",
+    "estimated": "Fórmula estimada (no verificada con el juego)",
+    "character": "Habilidades de",
+    "manualSkills": "Introducir habilidades manualmente",
+    "stationEfficiency": "Equipamiento de la estación",
+    "standing": "Reputación efectiva",
+    "taxFromStanding": "según reputación",
+    "kind": {
+      "ore": "Mineral",
+      "ice": "Hielo",
+      "moon": "Mineral lunar"
     }
   },
   "search": {

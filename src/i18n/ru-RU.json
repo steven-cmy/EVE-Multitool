@@ -226,7 +226,22 @@
       "unitPrice": "Цена / шт.",
       "refinedValue": "После переработки / шт.",
       "diff": "Разница",
-      "perM3": "ISK / м³"
+      "perM3": "ISK / м³",
+      "yield": "Выход"
+    },
+    "variantAll": "Все",
+    "variantRaw": "Необработанная",
+    "variantCompressed": "Сжатая",
+    "estimated": "Оценка по формуле (не сверена с игрой)",
+    "character": "Навыки персонажа",
+    "manualSkills": "Ввести навыки вручную",
+    "stationEfficiency": "Оборудование станции",
+    "standing": "Эффективная репутация",
+    "taxFromStanding": "по репутации",
+    "kind": {
+      "ore": "Руда",
+      "ice": "Лёд",
+      "moon": "Лунная руда"
     }
   },
   "search": {

@@ -226,7 +226,22 @@
       "unitPrice": "Price / unit",
       "refinedValue": "Refined / unit",
       "diff": "Difference",
-      "perM3": "ISK / m³"
+      "perM3": "ISK / m³",
+      "yield": "Yield"
+    },
+    "variantAll": "All",
+    "variantRaw": "Raw",
+    "variantCompressed": "Compressed",
+    "estimated": "Formula estimated (not checked against the game)",
+    "character": "Skills from",
+    "manualSkills": "Enter skills manually",
+    "stationEfficiency": "Station equipment",
+    "standing": "Effective standing",
+    "taxFromStanding": "from standing",
+    "kind": {
+      "ore": "Ore",
+      "ice": "Ice",
+      "moon": "Moon ore"
     }
   },
   "search": {
