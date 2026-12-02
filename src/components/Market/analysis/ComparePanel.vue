@@ -43,8 +43,8 @@
           <tbody>
             <tr v-for="row in rows" :key="row.key">
               <th>{{ hubName(row.key) }}</th>
-              <td class="num">{{ isk(row.from) }}</td>
-              <td class="num">{{ isk(row.to) }}</td>
+              <td class="num"><PriceText :value="row.from" /></td>
+              <td class="num"><PriceText :value="row.to" /></td>
               <td class="num">{{ percent(row.spread) }}</td>
               <td class="num">{{ compact(row.liquidity.dailyVolume) }}</td>
               <td class="num">{{ compact(row.liquidity.dailyTurnover) }}</td>
@@ -86,8 +86,8 @@
             <tr v-for="item in opportunities" :key="`${item.from}-${item.to}`">
               <th>{{ hubName(item.from) }} → {{ hubName(item.to) }}</th>
               <td class="num">{{ int(item.quantity) }}</td>
-              <td class="num">{{ isk(item.buyPrice) }}</td>
-              <td class="num">{{ isk(item.sellPrice) }}</td>
+              <td class="num"><PriceText :value="item.buyPrice" /></td>
+              <td class="num"><PriceText :value="item.sellPrice" /></td>
               <td class="num">{{ compact(item.cost) }}</td>
               <td class="num compare-profit">{{ compact(item.profit) }}</td>
               <td class="num">{{ percent(item.margin) }}</td>
@@ -103,6 +103,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PriceText from '@/components/Price/PriceText.vue';
 import { Refresh } from '@vicons/tabler';
 import {
   getMarketHistory,
@@ -127,7 +128,7 @@ import IconButton from './IconButton.vue';
 const props = defineProps<{ typeId: number; itemVolume: number; latestDate: string }>();
 
 const i18n = useI18n();
-const { lang, isk, int, compact, percent } = useMarketFormat();
+const { lang, int, compact, percent } = useMarketFormat();
 const store = useChartSettingsStore();
 const settings = computed(() => store.settings);
 

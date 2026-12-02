@@ -184,19 +184,19 @@
               :class="{ 'reprocess-stat-better': inventoryAdvice === 'refine' }"
             >
               <span>{{ i18n.t('reprocess.summaryRefined') }}</span>
-              <strong>{{ formatIsk(inventory.refinedValue) }}</strong>
+              <strong><PriceText :value="inventory.refinedValue" /></strong>
             </div>
             <div
               class="reprocess-stat"
               :class="{ 'reprocess-stat-better': inventoryAdvice === 'sell' }"
             >
               <span>{{ i18n.t('reprocess.summaryDirect') }}</span>
-              <strong>{{ formatIsk(inventory.directValue) }}</strong>
+              <strong><PriceText :value="inventory.directValue" /></strong>
             </div>
             <div class="reprocess-stat">
               <span>{{ i18n.t('reprocess.summaryDifference') }}</span>
               <strong :class="inventory.difference >= 0 ? 'gain' : 'loss'">
-                {{ inventoryAdvice === 'unknown' ? '—' : formatIsk(inventory.difference) }}
+                <PriceText :value="inventoryAdvice === 'unknown' ? undefined : inventory.difference" />
               </strong>
             </div>
             <div class="reprocess-stat">
@@ -246,7 +246,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, ref, watch } from 'vue';
+import { computed, h, onMounted, ref, watch, type VNode } from 'vue';
+import PriceText from '@/components/Price/PriceText.vue';
+import { formatQuantity } from '@/components/Price/format';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useI18n } from 'vue-i18n';
 import { getMarketStatsBatch, type MarketStats } from '@/api/market';
@@ -607,15 +609,12 @@ const adviceText = (advice: ReprocessAdvice): string =>
         : '—';
 
 /** 高亮更划算的一格；其余原样输出 */
-const betterCell = (text: string, better: boolean) =>
-  better ? h('span', { class: 'reprocess-better' }, text) : text;
+const betterCell = (content: VNode | string, better: boolean) =>
+  better ? h('span', { class: 'reprocess-better' }, [content]) : content;
 
-const formatIsk = (value: number): string =>
-  value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
-
-const NO_PRICE = '—';
-const formatOptionalIsk = (value: number | undefined): string =>
-  value === undefined ? NO_PRICE : formatIsk(value);
+/** 价格单元格：会计格式（ISK 靠左、数值靠右），空值显示 — */
+const price = (value: number | undefined) => h(PriceText, { value });
+const quantity = (value: number) => formatQuantity(value, i18n.locale.value, 2);
 
 type SortOrder = 'ascend' | 'descend';
 const sortState = ref<{ key: string; order: SortOrder }>();
@@ -640,17 +639,20 @@ const columns = computed(() => [
   {
     title: i18n.t('reprocess.column.unitPrice'),
     ...sortableTitle('unitPrice'),
-    render: (row: OreRow) => betterCell(formatOptionalIsk(row.unitPrice), row.advice === 'sell'),
+    align: 'right' as const,
+    render: (row: OreRow) => betterCell(price(row.unitPrice), row.advice === 'sell'),
   },
   {
     title: i18n.t('reprocess.column.refinedValue'),
     ...sortableTitle('refinedValue'),
-    render: (row: OreRow) => betterCell(formatIsk(row.refinedValue), row.advice === 'refine'),
+    align: 'right' as const,
+    render: (row: OreRow) => betterCell(price(row.refinedValue), row.advice === 'refine'),
   },
   {
     title: i18n.t('reprocess.column.diff'),
     ...sortableTitle('diff'),
-    render: (row: OreRow) => formatOptionalIsk(row.diff),
+    align: 'right' as const,
+    render: (row: OreRow) => price(row.diff),
   },
   {
     title: i18n.t('reprocess.column.advice'),
@@ -660,7 +662,8 @@ const columns = computed(() => [
   {
     title: i18n.t('reprocess.column.perM3'),
     ...sortableTitle('perM3'),
-    render: (row: OreRow) => formatIsk(row.perM3),
+    align: 'right' as const,
+    render: (row: OreRow) => price(row.perM3),
   },
 ]);
 
@@ -829,17 +832,17 @@ const inputColumns = computed(() => [
   {
     title: i18n.t('reprocess.column.quantity'),
     key: 'quantity',
-    render: (row: InputRow) => formatIsk(row.quantity),
+    render: (row: InputRow) => quantity(row.quantity),
   },
   {
     title: i18n.t('reprocess.column.portions'),
     key: 'portions',
-    render: (row: InputRow) => formatIsk(row.portions),
+    render: (row: InputRow) => quantity(row.portions),
   },
   {
     title: i18n.t('reprocess.column.leftover'),
     key: 'leftover',
-    render: (row: InputRow) => formatIsk(row.leftover),
+    render: (row: InputRow) => quantity(row.leftover),
   },
   {
     title: i18n.t('reprocess.column.yield'),
@@ -857,17 +860,19 @@ const outputColumns = computed(() => [
   {
     title: i18n.t('reprocess.column.quantity'),
     key: 'quantity',
-    render: (row: OutputRow) => formatIsk(row.quantity),
+    render: (row: OutputRow) => quantity(row.quantity),
   },
   {
     title: i18n.t('reprocess.column.unitPrice'),
     key: 'unitPrice',
-    render: (row: OutputRow) => formatOptionalIsk(row.unitPrice),
+    align: 'right' as const,
+    render: (row: OutputRow) => price(row.unitPrice),
   },
   {
     title: i18n.t('reprocess.column.subtotal'),
     key: 'value',
-    render: (row: OutputRow) => formatIsk(row.value),
+    align: 'right' as const,
+    render: (row: OutputRow) => price(row.value),
   },
 ]);
 
@@ -1175,7 +1180,7 @@ onMounted(() => {
 <style>
 /* 渲染函数生成的单元格不带 scoped 标记，所以这里用全局样式 */
 .reprocess-better {
-  display: inline-block;
+  display: block;
   padding: 0 var(--s2);
   border-radius: 4px;
   font-weight: 700;

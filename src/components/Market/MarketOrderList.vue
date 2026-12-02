@@ -96,7 +96,7 @@
                 :class="[row.mark?.tone && 'mark-' + row.mark.tone, row.mark?.background && 'mark-' + row.mark.background]"
               >
                 <td class="num" :title="row.total">{{ row.quantity }}</td>
-                <td class="num order-price">{{ row.price }}</td>
+                <td class="num order-price"><PriceText :value="row.price" /></td>
                 <td class="order-location">
                   <div class="order-loc">
                     <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
@@ -132,6 +132,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { Settings } from '@vicons/tabler';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
+import PriceText from '@/components/Price/PriceText.vue';
 import { useRoute } from 'vue-router';
 import {
   getCachedStationName,
@@ -198,7 +199,7 @@ const ariaSort = (side: 'sell' | 'buy', column: OrderColumn) => {
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const { isk, int } = useMarketFormat();
+const { int } = useMarketFormat();
 
 const loading = ref(true);
 const error = ref<string>();
@@ -300,7 +301,7 @@ const buildRow = (order: MarketOrder) => {
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
     total: order.volume_total === undefined ? '' : `${int(order.volume_remain)} / ${int(order.volume_total)}`,
-    price: isk(order.price),
+    price: order.price,
     security: system ? formatSecurity(system.security) : undefined,
     secColor: system ? secColor(system.security) : undefined,
     location:
@@ -629,7 +630,7 @@ tr.mark-dock {
 }
 
 .col-price {
-  width: 110px;
+  width: 170px;
 }
 
 .col-range {

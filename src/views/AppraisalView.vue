@@ -45,15 +45,15 @@
         <div class="appraisal-totals">
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalBuy') }}</span>
-            <b class="num">{{ formatIsk(totalBuy) }}</b>
+            <b class="num"><PriceText :value="totalBuy" /></b>
           </div>
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalSell') }}</span>
-            <b class="num">{{ formatIsk(totalSell) }}</b>
+            <b class="num"><PriceText :value="totalSell" /></b>
           </div>
           <div v-if="mode === 'quick'" class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalReference') }}</span>
-            <b class="num">{{ formatIsk(totalReference) }}</b>
+            <b class="num"><PriceText :value="totalReference" /></b>
           </div>
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalVolume') }}</span>
@@ -91,6 +91,7 @@ import {
 import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
+import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import PriceMethodPicker from '@/components/Market/PriceMethodPicker.vue';
@@ -138,8 +139,7 @@ const totalVolume = computed(() =>
   rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
 );
 
-const formatIsk = (value: number): string =>
-  value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
+const price = (value: number) => h(PriceText, { value });
 
 const columns = computed(() => [
   {
@@ -169,27 +169,31 @@ const columns = computed(() => [
     title: i18n.t('appraisal.column.buy'),
     key: 'buy',
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
-    render: (row: AppraisalRow) => formatIsk(row.buy),
+    align: 'right' as const,
+    render: (row: AppraisalRow) => price(row.buy),
   },
   {
     title: i18n.t('appraisal.column.sell'),
     key: 'sell',
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
-    render: (row: AppraisalRow) => formatIsk(row.sell),
+    align: 'right' as const,
+    render: (row: AppraisalRow) => price(row.sell),
   },
   {
     title: i18n.t('appraisal.column.subtotal'),
     key: 'subtotal',
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell * a.quantity - b.sell * b.quantity,
-    render: (row: AppraisalRow) => formatIsk(row.sell * row.quantity),
+    align: 'right' as const,
+    render: (row: AppraisalRow) => price(row.sell * row.quantity),
   },
   {
     title: i18n.t('appraisal.column.reference'),
     key: 'reference',
+    align: 'right' as const,
     render: (row: AppraisalRow) =>
       row.reference === undefined
         ? i18n.t('appraisal.noReference')
-        : formatIsk(row.reference * row.quantity),
+        : price(row.reference * row.quantity),
   },
   {
     title: i18n.t('appraisal.column.volume'),
