@@ -49,10 +49,17 @@
       "fivePercent": "5%価格",
       "note": "最良価格：売りは最安値、買いは最高値。5%価格：最良価格から10倍以上離れた注文を除き、売り・買いそれぞれ残りの数量の有利な5%を加重平均します。"
     },
+    "priceSide": {
+      "label": "注文の種類",
+      "buy": "買い注文",
+      "sell": "売り注文"
+    },
     "basis": {
       "buyPercentile": "買い 5%",
       "buyBest": "最高買値",
       "sellPercentile": "売り 5%",
+      "buyFivePercent": "買い 5%",
+      "sellFivePercent": "売り 5%",
       "sellBest": "最安売値"
     },
     "chart": {
