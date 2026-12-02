@@ -709,6 +709,35 @@
       "price": "Total estimated price",
       "volume": "Volume",
       "appraise": "Appraise"
+    },
+    "bpc": "Blueprint copy (BPC)",
+    "bpcRuns": "BPC runs",
+    "salesFees": "Sales tax {tax}% + broker {broker}%:",
+    "perHour": "ISK per slot-hour",
+    "perHourNote": "Profit ÷ total job time (longest job {time})",
+    "split": {
+      "blueprint": "One job holds at most {max} runs (blueprint limit). This needs {jobs} jobs: {runs} runs; the longest takes {longest}. Rounding is done per job, so the materials below are summed over those jobs.",
+      "duration": "A job can run at most 30 days, i.e. {max} runs of this item. This needs {jobs} jobs: {runs} runs; the longest takes {longest}. Rounding is done per job, so the materials below are summed over those jobs."
+    },
+    "rigFactors": "Rig factors for this product: materials ×{material}, time ×{time} ({count} rig(s) apply)",
+    "copyList": "Copy shopping list",
+    "roundingNote": "Rounding: ME, structure and rig factors are multiplied first, rounded to 2 decimals, rounded up, then at least 1 per run — once per job, not per run. Which rigs apply to which product is inferred from rig group names (estimate).",
+    "setup": {
+      "preset": "Skill preset",
+      "preset0": "All 0",
+      "preset5": "All V",
+      "rigs": "Engineering rigs (max {max})",
+      "rigsPlaceholder": "No rigs",
+      "rigsNpc": "NPC stations have no rigs",
+      "rigsApply": "Apply to this product",
+      "rigsOther": "Other (no effect on this product)",
+      "rigLine": "{name}: materials {material}%, time {time}%, scaled ×{mult} here",
+      "rigIdle": "no effect on this product",
+      "calibration": "Calibration {used} / {max}",
+      "calibrationOver": "over the limit, cannot be fitted in game",
+      "structureBonus": "Structure factors (SDE): materials ×{material}, job cost ×{cost}, time ×{time}",
+      "note": "Rig numbers come from the SDE and scale with system security (×1 high-sec, ×1.9 low-sec, ×2.1 null-sec). Which products a rig affects is inferred from its group (estimate); several rigs multiply.",
+      "security": "System security: {klass} ({status})"
     }
   },
   "fitting": {

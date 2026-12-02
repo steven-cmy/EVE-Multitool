@@ -229,3 +229,29 @@ export async function getReactionStructureTime(structureTypeID: number): Promise
   const values = await getAttributeMap(structureTypeID);
   return values.get(2721) ?? 1;
 }
+
+// ---- 制造改装件：尺寸 / 校准（见 tools/industry/rigs.ts） ----
+
+export interface RigFitInfo {
+  /** 改装件尺寸（1547）：2 = M，3 = L，4 = XL；建筑只能装同尺寸 */
+  size: number;
+  /** 改装件校准值（1153） */
+  calibration: number;
+}
+
+export async function getRigFitInfo(rigTypeID: number): Promise<RigFitInfo> {
+  const values = await getAttributeMap(rigTypeID);
+  return { size: values.get(1547) ?? 0, calibration: values.get(1153) ?? 0 };
+}
+
+export interface StructureRigSlots {
+  /** 建筑可装的改装件尺寸（1547） */
+  size: number;
+  /** 校准上限（1132） */
+  calibration: number;
+}
+
+export async function getStructureRigSlots(structureTypeID: number): Promise<StructureRigSlots> {
+  const values = await getAttributeMap(structureTypeID);
+  return { size: values.get(1547) ?? 0, calibration: values.get(1132) ?? 0 };
+}

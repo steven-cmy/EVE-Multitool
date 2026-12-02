@@ -709,6 +709,35 @@
       "price": "预估总价",
       "volume": "体积",
       "appraise": "估价"
+    },
+    "bpc": "蓝图副本（BPC）",
+    "bpcRuns": "副本流程数",
+    "salesFees": "销售税 {tax}% + 经纪费 {broker}%：",
+    "perHour": "每槽位小时 ISK",
+    "perHourNote": "利润 ÷ 各任务耗时之和（最长任务 {time}）",
+    "split": {
+      "blueprint": "单个任务最多 {max} 流程（蓝图上限）。需要拆成 {jobs} 个任务：{runs} 流程，最长的耗时 {longest}。取整按任务做，下面的材料是这几个任务的合计。",
+      "duration": "单个任务最长 30 天，这个物品最多 {max} 流程。需要拆成 {jobs} 个任务：{runs} 流程，最长的耗时 {longest}。取整按任务做，下面的材料是这几个任务的合计。"
+    },
+    "rigFactors": "该产物的改装件系数：材料 ×{material}，时间 ×{time}（{count} 个改装件生效）",
+    "copyList": "复制采购清单",
+    "roundingNote": "取整：ME、建筑、改装件系数先连乘，保留两位小数后向上取整，再保证每流程至少 1 个——按任务做一次，不是按流程。改装件对哪些产物生效是按改装件组名推断的（估算）。",
+    "setup": {
+      "preset": "技能预设",
+      "preset0": "全 0",
+      "preset5": "全 V",
+      "rigs": "工程改装件（最多 {max} 个）",
+      "rigsPlaceholder": "不装改装件",
+      "rigsNpc": "NPC 空间站不能装改装件",
+      "rigsApply": "适用于当前产物",
+      "rigsOther": "其他（对当前产物无效）",
+      "rigLine": "{name}：材料 {material}%，时间 {time}%，在此星系放大 ×{mult}",
+      "rigIdle": "对当前产物不生效",
+      "calibration": "校准 {used} / {max}",
+      "calibrationOver": "超出上限，游戏里装不上",
+      "structureBonus": "建筑系数（SDE）：材料 ×{material}，任务费 ×{cost}，时间 ×{time}",
+      "note": "改装件数值读自 SDE，并随星系安等放大（高安 ×1，低安 ×1.9，零安 ×2.1）。改装件对哪些产物生效按所在组推断（估算）；多个改装件相乘。",
+      "security": "星系安等：{klass}（{status}）"
     }
   },
   "fitting": {

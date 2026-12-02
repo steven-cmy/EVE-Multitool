@@ -17,7 +17,7 @@
 - **采矿**：矿石、冰、月矿价格，并按舰船、采矿模块、晶体、增幅器、技能、植入体、指挥爆发算每小时采矿量（m³）与收益；比较直接卖、压缩后卖和精炼，含装满舱时间、往返卸货和运输船趟数（晶体、堆叠和加成数字在游戏内核对前标“估算”）
 - **精炼**：按设施、改装件、安全等级、技能、植入体和税率比较矿石精炼价值与直接出售
 - **估价**：粘贴物品清单，按市场价（最优单价或 5% 价）或 CCP 参考价估值
-- **工业**：制造材料、作业费用与利润，制造树，发明，从 ESI 读取蓝图（这里暂不支持研究和复制；反应有独立工具）
+- **工业**：制造材料、作业费用与利润（含销售税 / 经纪费与每槽位小时 ISK），NPC / Raitaru / Azbel / Sotiyo 与最多 3 个工程改装件（数值读 SDE，按星系安等放大），技能来源（登录用 ESI 技能，未登录按全 V，可手填 / 一键预设），T2 蓝图副本（BPC）与从发明工具一键带入，任务拆分提示与采购清单一键复制，制造树，从 ESI 读取蓝图（这里暂不支持研究和复制；发明、反应有独立工具）
 - **反应**：在 Athanor / Tatara 里跑反应配方（`/reaction`）：材料、时间、任务费、利润与每小时 ISK，含反应改装件（SDE 属性 2713 / 2714，低安 ×1.0、零安 ×1.1，高安不能装）、Reactions 技能与多级反应链；从配方或产物的物品详情页进入。材料取整与「配方组 → 改装件类型」的映射在游戏里核对前都是估算
 - **装配**：
   - 最多 8 个标签页，圆环和列表视图，拖放，撤销/重做，模拟历史与快照
@@ -216,5 +216,5 @@ fixtures/       装配与工业的参考数据
 5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/components/Type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
 6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/composables/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/components/Market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/tools/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/api/market/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
 7. 物品详情页的标签在 `TYPE_TABS`（`src/components/Type/tabs/registry.ts`）里注册：每个标签一个组件文件，加一行注册项和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。
-8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/tools/industry/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&runs=N]`。`type` 永远是产物，不是蓝图。目前只有制造和发明有对应工具，反应、复制、研究不要显示导入按钮；新增其它活动的计算工具时，用 `parseIndustryImport` 读同一个 query，并扩展 `importableActivity`。
+8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/tools/industry/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]`（`bpc=1` 表示蓝图副本，流程上限取传入的 runs，发明工具的“送去制造”用它）。`type` 永远是产物，不是蓝图。目前只有制造和发明有对应工具，反应、复制、研究不要显示导入按钮；新增其它活动的计算工具时，用 `parseIndustryImport` 读同一个 query，并扩展 `importableActivity`。
 9. 所有 ISK 金额都必须用 `PriceText`（`src/components/Price/PriceText.vue`）按会计格式显示：模板里写 `<PriceText :value="price" />`，表格 `render` 里写 `h(PriceText, { value })`（该列加 `align: 'right'`）。`ISK` 前缀靠左、数值靠右，固定两位小数；千分位和小数点随界面语言（`Intl.NumberFormat`，强制分组，所以西班牙语四位数也分组）；空值或非有限数显示 `—`；负数保留前置负号。前缀和千分位符号用 CSS 绘制（`user-select: none`，不在 DOM 文本里），因此复制价格得到的是纯数值，例如 `1234567.89`。属性：`compact`（M/B 紧凑写法，仅用于空间极紧处，如装配窗口的价格按钮）、`inline`（用在句子中间）、`currency`（传空字符串则不显示前缀）。价格列要留足宽度（约 170px）。放不下组件的纯文本场合（`title`、图表标签、拼接字符串）用 `src/components/Price/format.ts` 的 `formatPrice(value, locale)`，非价格的数量/体积用 `formatQuantity`。不要自己对价格调用 `toLocaleString` 或 `toFixed`。

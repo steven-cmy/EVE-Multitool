@@ -709,6 +709,35 @@
       "price": "Precio total estimado",
       "volume": "Volumen",
       "appraise": "Tasar"
+    },
+    "bpc": "Copia de plano (BPC)",
+    "bpcRuns": "Ejecuciones de la BPC",
+    "salesFees": "Impuesto de venta {tax} % + comisión {broker} %:",
+    "perHour": "ISK por hora de ranura",
+    "perHourNote": "Beneficio ÷ tiempo total de los trabajos (el más largo {time})",
+    "split": {
+      "blueprint": "Un trabajo admite como máximo {max} ejecuciones (límite del plano). Hacen falta {jobs} trabajos: {runs} ejecuciones; el más largo tarda {longest}. El redondeo se hace por trabajo, así que los materiales de abajo son la suma de esos trabajos.",
+      "duration": "Un trabajo puede durar como máximo 30 días, es decir, {max} ejecuciones de este objeto. Hacen falta {jobs} trabajos: {runs} ejecuciones; el más largo tarda {longest}. El redondeo se hace por trabajo, así que los materiales de abajo son la suma de esos trabajos."
+    },
+    "rigFactors": "Factores de los rigs para este producto: materiales ×{material}, tiempo ×{time} (afectan {count} rig(s))",
+    "copyList": "Copiar lista de la compra",
+    "roundingNote": "Redondeo: los factores de ME, estructura y rigs se multiplican primero, se redondean a 2 decimales, se redondean hacia arriba y luego se exige al menos 1 por ejecución — una vez por trabajo, no por ejecución. Qué rigs afectan a qué producto se infiere de los nombres de grupo (estimación).",
+    "setup": {
+      "preset": "Preajuste de habilidades",
+      "preset0": "Todas a 0",
+      "preset5": "Todas a V",
+      "rigs": "Rigs de ingeniería (máx. {max})",
+      "rigsPlaceholder": "Sin rigs",
+      "rigsNpc": "Las estaciones NPC no tienen rigs",
+      "rigsApply": "Afectan a este producto",
+      "rigsOther": "Otros (sin efecto en este producto)",
+      "rigLine": "{name}: materiales {material} %, tiempo {time} %, escalado ×{mult} aquí",
+      "rigIdle": "sin efecto en este producto",
+      "calibration": "Calibración {used} / {max}",
+      "calibrationOver": "supera el límite, no se puede montar en el juego",
+      "structureBonus": "Factores de la estructura (SDE): materiales ×{material}, coste del trabajo ×{cost}, tiempo ×{time}",
+      "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig se infiere de su grupo (estimación); varios rigs se multiplican.",
+      "security": "Seguridad del sistema: {klass} ({status})"
     }
   },
   "fitting": {

@@ -233,7 +233,7 @@ const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const toManufacturing = () => {
   if (!plan.value || !t2Product.value) return;
   void router.push(
-    industryImportLocation({ typeID: t2Product.value.typeID, activity: 'manufacturing', me: plan.value.me, runs: plan.value.runs }),
+    industryImportLocation({ typeID: t2Product.value.typeID, activity: 'manufacturing', me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true }),
   );
 };
 </script>

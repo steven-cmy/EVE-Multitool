@@ -1,8 +1,19 @@
 /**
  * 单个制造任务的纯计算（不依赖 Vue / Pinia / axios）。
  *
- * 公式来源：EVE University Wiki + 游戏工业窗口截图（见 fixtures/industry）。
+ * 公式来源：EVE University Wiki（只引用公式与数字）+ 游戏工业窗口截图（见 fixtures/industry）。
  * 测试数据来源见 constants.ts 与方案 I2。
+ *
+ * 取整规则（按游戏的步骤与顺序，不是只在最后取整）：
+ *  1. 材料：先把 ME、建筑材料系数、改装件系数（各改装件相乘）与流程数、基础数量连乘，
+ *     结果保留两位小数（消除浮点噪声，如 28511.000000004），再向上取整，
+ *     最后与“每流程至少 1 个 = 流程数”取较大者。取整按整个任务做一次，不是每流程一次：
+ *     3 流程的一个任务可以比 3 个单流程任务少用材料（Wiki Manufacturing 页 “Beware of rounding”）。
+ *  2. 时间：基础时间 × 流程数 × TE × 建筑 × 改装件 × 技能连乘，四舍五入到秒。
+ *     夹具 02 / 03 的 26095.68 → 26096、30700.8 → 30701 用 round 与 ceil 都对得上，无法区分，标「估算」。
+ *  3. 任务费：EIV（ME0 基础材料 × 流程数 × adjusted_price，不受 ME 影响）× 各费率，不取整
+ *     （夹具只验到 0.1%，游戏对 ISK 小数的处理未核对）。
+ *  4. 单任务最长 30 天；超过或超出蓝图流程上限时拆成多个任务（splitRuns）。
  *
  * 各公式的核对状态（已核对 / 估算）登记在 formulaSources.ts。
  */
@@ -32,6 +43,13 @@ export interface RigEffect {
   securityMultiplier: number;
 }
 
+/** 已装改装件对该产物合并后的系数（见 rigs.ts combineRigs），1 = 无 */
+export interface RigFactorsInput {
+  material: number;
+  time: number;
+  cost: number;
+}
+
 export interface ManufacturingInput {
   baseMaterials: BaseMaterial[];
   runs: number;
@@ -47,6 +65,8 @@ export interface ManufacturingInput {
   /** 建筑时间系数（属性 2602；NPC 站为 1） */
   timeBonus: number;
   rig?: RigEffect;
+  /** 多个改装件合并后的系数（与 rig 同时给时两者相乘） */
+  rigs?: RigFactorsInput;
   skills: ManufacturingSkillLevels;
   /** 设施税，例如 NPC 空间站 0.0025 */
   facilityTax: number;
@@ -98,9 +118,11 @@ export function materialQuantity(
   me: number,
   materialBonus: number,
   rig?: RigEffect,
+  rigMaterialFactor = 1,
 ): number {
   const meFactor = 1 - Math.min(10, Math.max(0, me)) / 100;
-  const rigFactor = rig ? 1 + (rig.materialPercent * rig.securityMultiplier) / 100 : 1;
+  const rigFactor =
+    (rig ? 1 + (rig.materialPercent * rig.securityMultiplier) / 100 : 1) * rigMaterialFactor;
   const raw = runs * base * meFactor * materialBonus * rigFactor;
   const total = Math.ceil(roundTo2(raw));
   return Math.max(runs, total);
@@ -109,7 +131,9 @@ export function materialQuantity(
 /** 任务时间（秒）：基础时间 × 流程 × TE × 建筑 × 改装件 × 两个技能的每级加成 */
 export function jobTimeSeconds(input: ManufacturingInput): number {
   const teFactor = 1 - Math.min(20, Math.max(0, input.te)) / 100;
-  const rigFactor = input.rig ? 1 + (input.rig.timePercent * input.rig.securityMultiplier) / 100 : 1;
+  const rigFactor =
+    (input.rig ? 1 + (input.rig.timePercent * input.rig.securityMultiplier) / 100 : 1) *
+    (input.rigs?.time ?? 1);
   const industryFactor =
     1 + (input.skills.industryPerLevel * clampLevel(input.skills.industry)) / 100;
   const advancedFactor =
@@ -148,8 +172,9 @@ export function jobCost(
   sccSurcharge: number,
   alphaTax: number,
   alpha: boolean,
+  rigCost = 1,
 ): JobCostBreakdown {
-  const costIndexPart = eiv * costIndex * costBonus;
+  const costIndexPart = eiv * costIndex * costBonus * rigCost;
   const taxPart = eiv * facilityTax;
   const sccPart = eiv * sccSurcharge;
   const alphaPart = alpha ? eiv * alphaTax : 0;
@@ -172,6 +197,7 @@ export function computeManufacturing(input: ManufacturingInput): ManufacturingRe
       input.me,
       input.materialBonus,
       input.rig,
+      input.rigs?.material ?? 1,
     ),
   }));
 
@@ -184,6 +210,7 @@ export function computeManufacturing(input: ManufacturingInput): ManufacturingRe
     input.sccSurcharge,
     input.alphaTax,
     input.alpha,
+    input.rigs?.cost ?? 1,
   );
 
   const priceOf = input.materialPrices ?? input.adjustedPrices;
@@ -200,4 +227,87 @@ export function computeManufacturing(input: ManufacturingInput): ManufacturingRe
     costBreakdown: cost,
     materialCost,
   };
+}
+
+// ---- 利润、任务拆分、采购清单 ----
+
+/** 单个任务最长 30 天（游戏任务时长上限；制造沿用反应口径，未在游戏内单独核对，标「估算」） */
+export const MAX_JOB_SECONDS = 30 * 86400;
+
+export interface ManufacturingProfit {
+  /** 产物卖出：数量 × 单价 */
+  gross: number;
+  /** 销售税 + 经纪费 */
+  fees: number;
+  /** 卖出收入扣费用 */
+  netRevenue: number;
+  /** 净收入 − 材料 − 任务费 */
+  profit: number;
+}
+
+/**
+ * 利润：卖出价 × (1 − 销售税 − 经纪费) − 材料 − 任务费。
+ * 税率用小数（0.075 = 7.5%）。经纪费只在挂卖单时收；直接卖给买单时传 0。
+ */
+export function manufacturingProfit(
+  gross: number,
+  materialCost: number,
+  jobCostTotal: number,
+  salesTax: number,
+  brokerFee: number,
+): ManufacturingProfit {
+  const fees = gross * (Math.max(0, salesTax) + Math.max(0, brokerFee));
+  const netRevenue = gross - fees;
+  return { gross, fees, netRevenue, profit: netRevenue - materialCost - jobCostTotal };
+}
+
+/** 每小时 ISK（按任务时长；时长为 0 返回 undefined） */
+export const profitPerHour = (profit: number, seconds: number): number | undefined =>
+  seconds > 0 ? (profit / seconds) * 3600 : undefined;
+
+export interface RunSplit {
+  /** 每个任务的流程数上限：min(蓝图流程上限, 30 天 ÷ 单流程时长) */
+  maxRunsPerJob: number;
+  /** 需要的任务数 */
+  jobs: number;
+  /** 每个任务的流程数（最多相差 1，总和 = runs） */
+  perJob: number[];
+  /** 拆开后最长的一个任务耗时（秒） */
+  longestSeconds: number;
+  /** 受限原因：蓝图流程上限 / 30 天 / 不受限 */
+  limit: 'blueprint' | 'duration' | 'none';
+}
+
+/**
+ * 任务拆分提示：单个任务的流程数受 ① 蓝图（BPC）剩余流程 / SDE maxProductionLimit 与 ② 30 天时长限制。
+ * 取整是按任务做的，拆开后各任务的材料取整会与合并时不同（用 computeManufacturing 逐个任务算）。
+ */
+export function splitRuns(runs: number, maxProductionLimit: number, secondsPerRun: number): RunSplit {
+  const total = Math.max(1, Math.floor(runs));
+  const byDuration = secondsPerRun > 0 ? Math.max(1, Math.floor(MAX_JOB_SECONDS / secondsPerRun)) : Infinity;
+  const byBlueprint = Math.max(1, Math.floor(maxProductionLimit));
+  const maxRunsPerJob = Math.min(byBlueprint, byDuration);
+  const jobs = Math.ceil(total / maxRunsPerJob);
+  const base = Math.floor(total / jobs);
+  const extra = total - base * jobs;
+  const perJob = Array.from({ length: jobs }, (_, index) => base + (index < extra ? 1 : 0));
+  const longest = Math.max(...perJob);
+  return {
+    maxRunsPerJob,
+    jobs,
+    perJob,
+    longestSeconds: Math.round(longest * secondsPerRun),
+    limit: jobs === 1 ? 'none' : byDuration < byBlueprint ? 'duration' : 'blueprint',
+  };
+}
+
+/** 一键复制的采购清单：每行 “名称 x 数量”（与生产链页的采购清单同格式） */
+export function shoppingListText(
+  materials: readonly BaseMaterial[],
+  nameOf: (typeID: number) => string,
+): string {
+  return materials
+    .filter((material) => material.quantity > 0)
+    .map((material) => `${nameOf(material.typeID)} x ${material.quantity}`)
+    .join('\n');
 }

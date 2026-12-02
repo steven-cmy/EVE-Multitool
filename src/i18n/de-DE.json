@@ -709,6 +709,35 @@
       "price": "Geschätzter Gesamtpreis",
       "volume": "Volumen",
       "appraise": "Bewerten"
+    },
+    "bpc": "Blaupausenkopie (BPC)",
+    "bpcRuns": "BPC-Durchläufe",
+    "salesFees": "Verkaufssteuer {tax} % + Maklergebühr {broker} %:",
+    "perHour": "ISK pro Slot-Stunde",
+    "perHourNote": "Gewinn ÷ Gesamtdauer aller Aufträge (längster Auftrag {time})",
+    "split": {
+      "blueprint": "Ein Auftrag fasst höchstens {max} Durchläufe (Blaupausenlimit). Dafür sind {jobs} Aufträge nötig: {runs} Durchläufe; der längste dauert {longest}. Gerundet wird pro Auftrag, die Materialien unten sind die Summe dieser Aufträge.",
+      "duration": "Ein Auftrag darf höchstens 30 Tage laufen, das sind {max} Durchläufe dieses Gegenstands. Dafür sind {jobs} Aufträge nötig: {runs} Durchläufe; der längste dauert {longest}. Gerundet wird pro Auftrag, die Materialien unten sind die Summe dieser Aufträge."
+    },
+    "rigFactors": "Rig-Faktoren für dieses Produkt: Materialien ×{material}, Zeit ×{time} ({count} Rig(s) wirken)",
+    "copyList": "Einkaufsliste kopieren",
+    "roundingNote": "Rundung: ME-, Struktur- und Rig-Faktoren werden zuerst multipliziert, auf 2 Dezimalstellen gerundet, aufgerundet und dann mindestens 1 pro Durchlauf – einmal pro Auftrag, nicht pro Durchlauf. Welche Rigs für welches Produkt gelten, wird aus den Rig-Gruppennamen abgeleitet (Schätzung).",
+    "setup": {
+      "preset": "Skill-Vorgabe",
+      "preset0": "Alle 0",
+      "preset5": "Alle V",
+      "rigs": "Engineering-Rigs (max. {max})",
+      "rigsPlaceholder": "Keine Rigs",
+      "rigsNpc": "NPC-Stationen haben keine Rigs",
+      "rigsApply": "Wirkt auf dieses Produkt",
+      "rigsOther": "Andere (ohne Wirkung auf dieses Produkt)",
+      "rigLine": "{name}: Materialien {material} %, Zeit {time} %, hier skaliert ×{mult}",
+      "rigIdle": "ohne Wirkung auf dieses Produkt",
+      "calibration": "Kalibrierung {used} / {max}",
+      "calibrationOver": "über dem Limit, im Spiel nicht montierbar",
+      "structureBonus": "Strukturfaktoren (SDE): Materialien ×{material}, Auftragskosten ×{cost}, Zeit ×{time}",
+      "note": "Rig-Werte stammen aus der SDE und skalieren mit der Systemsicherheit (×1 Highsec, ×1,9 Lowsec, ×2,1 Nullsec). Welche Produkte ein Rig beeinflusst, wird aus seiner Gruppe abgeleitet (Schätzung); mehrere Rigs werden multipliziert.",
+      "security": "Systemsicherheit: {klass} ({status})"
     }
   },
   "fitting": {

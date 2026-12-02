@@ -1,0 +1,234 @@
+{
+  "id": "rigs-hammerhead-ii-raitaru",
+  "kind": "hand-computed",
+  "formula": [
+    "manufacturing.rigFactors",
+    "manufacturing.rigApplicability",
+    "manufacturing.materialQuantity",
+    "manufacturing.jobTimeSeconds"
+  ],
+  "source": {
+    "sde": "SDE tranquility 20261202T110648Z：blueprints/2186、typeDogma/37156 37157 37148 37146 35825、groups",
+    "method": "手算（fixtures 脚本之外的明文算术，见各 case 的 arithmetic），不是游戏截图",
+    "retrievedAt": "2026-12-02"
+  },
+  "structure": {
+    "name": "Raitaru",
+    "typeID": 35825,
+    "materialFactor": 0.99,
+    "costFactor": 0.97,
+    "timeFactor": 0.85,
+    "attributes": "2600 / 2601 / 2602"
+  },
+  "rigsSde": {
+    "37146": {
+      "2355": 1,
+      "2356": 1.9,
+      "2357": 2.1,
+      "2593": 0,
+      "2594": -2,
+      "2595": 0,
+      "name": "Standup M-Set Basic Medium Ship Manufacturing Material Efficiency I",
+      "groupID": 1826
+    },
+    "37148": {
+      "2355": 1,
+      "2356": 1.9,
+      "2357": 2.1,
+      "2593": -20,
+      "2594": 0,
+      "2595": 0,
+      "name": "Standup M-Set Drone and Fighter Manufacturing Time Efficiency I",
+      "groupID": 1823
+    },
+    "37156": {
+      "2355": 1,
+      "2356": 1.9,
+      "2357": 2.1,
+      "2593": 0,
+      "2594": -2,
+      "2595": 0,
+      "name": "Standup M-Set Drone and Fighter Manufacturing Material Efficiency I",
+      "groupID": 1822
+    },
+    "37157": {
+      "2355": 1,
+      "2356": 1.9,
+      "2357": 2.1,
+      "2593": 0,
+      "2594": -2.4,
+      "2595": 0,
+      "name": "Standup M-Set Drone and Fighter Manufacturing Material Efficiency II",
+      "groupID": 1822
+    }
+  },
+  "product": {
+    "productTypeID": 2185,
+    "productName": "Hammerhead II",
+    "productCategoryID": 18,
+    "productGroupID": 100,
+    "productMetaGroupID": 2,
+    "blueprintTypeID": 2186,
+    "maxProductionLimit": 10,
+    "baseTimeSeconds": 3000,
+    "baseMaterials": {
+      "2183": 1,
+      "9834": 3,
+      "9848": 3,
+      "11399": 3,
+      "11481": 1,
+      "11688": 1
+    }
+  },
+  "job": {
+    "runs": 10,
+    "me": 2,
+    "te": 4,
+    "skills": {
+      "industry": 5,
+      "advancedIndustry": 5,
+      "industryPerLevel": -4,
+      "advancedIndustryPerLevel": -3
+    }
+  },
+  "arithmetic": [
+    "材料 = max(流程数, ceil(round(流程数 × 基础量 × (1 − ME/100) × 建筑材料系数 × Π(1 + 改装件材料% × 安等倍数/100), 2)))",
+    "时间 = 3000 × 10 × (1 − 0.04) × 0.85 × Π(1 + 改装件时间% × 安等倍数/100) × (1 − 4% × 5) × (1 − 3% × 5)，四舍五入到秒",
+    "例（零安，ME I + TE I）：材料系数 0.98 × 0.99 × 0.958 = 0.9294516；基础量 3 → 27.883548 → 27.88 → 28；基础量 1 → 9.294516 → 9.29 → 10（取每流程至少 1 个）；时间 28800 × 0.85 × 0.58 × 0.8 × 0.85 = 9654.912 → 9655"
+  ],
+  "coverageNote": "改装件组 1822 / 1823（Drone and Fighter）对 Hammerhead II（分类 18）生效；组 1826（Basic Medium Ship）不生效。组 → 产物的映射是推断（登记为估算），这里的“不生效”只是该推断下的期望值。",
+  "cases": [
+    {
+      "name": "null-sec，ME 改装件 I + TE 改装件 I",
+      "rigs": [
+        37156,
+        37148
+      ],
+      "security": "null",
+      "rigMaterialFactor": 0.958,
+      "rigTimeFactor": 0.58,
+      "expected": {
+        "materials": {
+          "2183": 10,
+          "9834": 28,
+          "9848": 28,
+          "11399": 28,
+          "11481": 10,
+          "11688": 10
+        },
+        "timeSeconds": 9655,
+        "rawTimeSeconds": 9654.912
+      }
+    },
+    {
+      "name": "低安，同样两个改装件",
+      "rigs": [
+        37156,
+        37148
+      ],
+      "security": "low",
+      "rigMaterialFactor": 0.962,
+      "rigTimeFactor": 0.62,
+      "expected": {
+        "materials": {
+          "2183": 10,
+          "9834": 28,
+          "9848": 28,
+          "11399": 28,
+          "11481": 10,
+          "11688": 10
+        },
+        "timeSeconds": 10321,
+        "rawTimeSeconds": 10320.768
+      }
+    },
+    {
+      "name": "高安，同样两个改装件",
+      "rigs": [
+        37156,
+        37148
+      ],
+      "security": "hi",
+      "rigMaterialFactor": 0.98,
+      "rigTimeFactor": 0.8,
+      "expected": {
+        "materials": {
+          "2183": 10,
+          "9834": 29,
+          "9848": 29,
+          "11399": 29,
+          "11481": 10,
+          "11688": 10
+        },
+        "timeSeconds": 13317,
+        "rawTimeSeconds": 13317.12
+      }
+    },
+    {
+      "name": "零安，三个改装件叠加（ME I + ME II + TE I）",
+      "rigs": [
+        37156,
+        37157,
+        37148
+      ],
+      "security": "null",
+      "rigMaterialFactor": 0.9097168,
+      "rigTimeFactor": 0.58,
+      "expected": {
+        "materials": {
+          "2183": 10,
+          "9834": 27,
+          "9848": 27,
+          "11399": 27,
+          "11481": 10,
+          "11688": 10
+        },
+        "timeSeconds": 9655,
+        "rawTimeSeconds": 9654.912
+      }
+    },
+    {
+      "name": "零安，装了中型舰船改装件：对无人机不生效",
+      "rigs": [
+        37146
+      ],
+      "security": "null",
+      "rigMaterialFactor": 1,
+      "rigTimeFactor": 1,
+      "expected": {
+        "materials": {
+          "2183": 10,
+          "9834": 30,
+          "9848": 30,
+          "11399": 30,
+          "11481": 10,
+          "11688": 10
+        },
+        "timeSeconds": 16646,
+        "rawTimeSeconds": 16646.4
+      }
+    }
+  ],
+  "cost": {
+    "note": "价格是构造出来的整数（不是市场数据），只用来演算任务费公式。",
+    "adjustedPrices": {
+      "2183": 1000,
+      "9834": 3000,
+      "9848": 4000,
+      "11399": 6000,
+      "11481": 5000,
+      "11688": 2000
+    },
+    "eiv": 470000,
+    "costIndex": 0.05,
+    "facilityTaxPercent": 1,
+    "sccSurcharge": 0.04,
+    "expected": {
+      "costIndexPart": 22795,
+      "facilityTax": 4700,
+      "scc": 18800,
+      "total": 46295
+    },
+    "arithmetic": "EIV = 10 × (1000 + 2000 + 3×3000 + 3×4000 + 5000 + 3×6000) = 470000；指数部分 = 470000 × 0.05 × 0.97 = 22795；设施税 = 470000 × 1% = 4700；SCC = 470000 × 4% = 18800"
+  }
+}
