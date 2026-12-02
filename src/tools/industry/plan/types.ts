@@ -33,6 +33,8 @@ export interface CharacterProfile {
   name: string;
   /** typeID → 等级；`preset` 不是 custom 时由预设决定，这里只在 custom 时有意义 */
   skills: Record<number, number>;
+  /** 手改的技能（只对 ESI 档案用）：叠加在 ESI 技能之上，重新同步 ESI 时保留 */
+  overrides?: Record<number, number>;
   preset: SkillPreset;
   alpha: boolean;
   /** 会计 / 经纪关系技能等级，用于销售税与经纪费 */

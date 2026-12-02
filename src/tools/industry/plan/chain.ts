@@ -41,6 +41,9 @@ export interface InventionUse {
   attemptSeconds: number;
   inventionSeconds: number;
   copySeconds: number;
+  /** 每次尝试的精确秒数（不取整），拆任务计时用 */
+  inventionSecondsExact: number;
+  copySecondsExact: number;
   /** 每次尝试的数据核心 */
   datacores: BaseMaterial[];
 }
@@ -67,6 +70,8 @@ export function planInvention(
     attemptSeconds: base.inventionSeconds + copy.seconds,
     inventionSeconds: base.inventionSeconds,
     copySeconds: copy.seconds,
+    inventionSecondsExact: base.inventionSecondsExact ?? base.inventionSeconds,
+    copySecondsExact: copy.secondsExact ?? copy.seconds,
     datacores: source.datacores,
   };
 }

@@ -4,7 +4,7 @@
  * computeInvention、singleRunCopy），不在计划层另起取整或公式。
  */
 import { SCIENCE_SKILL, type SecurityClass } from '@/tools/blueprints/science';
-import { copyTimeFactor, singleRunCopy } from '@/tools/copying/copying';
+import { copyTimeFactor, copyingBaseTimeSeconds, singleRunCopy } from '@/tools/copying/copying';
 import { inventionTimeFactor } from '@/tools/invention/invention';
 import {
   REACTION_SKILL,
@@ -45,11 +45,15 @@ export interface InventionCalc {
   /** 一次发明尝试的任务费（不含数据核心 / 解码器 / T1 蓝图） */
   jobFee: number;
   inventionSeconds: number;
+  /** 每次尝试的精确秒数（不取整）：多次尝试的耗时按它乘完再取整一次 */
+  inventionSecondsExact?: number;
 }
 
 export interface CopyCalc {
   fee: number;
   seconds: number;
+  /** 拷 1 份 1 流程的精确秒数（不取整） */
+  secondsExact?: number;
 }
 
 export interface PlanEnv {
@@ -205,19 +209,22 @@ export function buildEnv(params: EnvParams): PlanEnv {
         inventionSeconds: Math.round(
           source.inventionSeconds * inventionTimeFactor(level(SCIENCE_SKILL.advancedIndustry), inv.timeBonus),
         ),
+        inventionSecondsExact:
+          source.inventionSeconds * inventionTimeFactor(level(SCIENCE_SKILL.advancedIndustry), inv.timeBonus),
       };
     },
     copyOne(source) {
       const copy = params.copying;
-      return singleRunCopy({
+      const timeFactor = copyTimeFactor({
+        science: level(SCIENCE_SKILL.science),
+        advancedIndustry: level(SCIENCE_SKILL.advancedIndustry),
+        structureTime: copy.timeBonus,
+        rigTimePercent: copy.rigTimePercent,
+        security: copy.security,
+      });
+      const single = singleRunCopy({
         sdeSeconds: source.copySeconds,
-        timeFactor: copyTimeFactor({
-          science: level(SCIENCE_SKILL.science),
-          advancedIndustry: level(SCIENCE_SKILL.advancedIndustry),
-          structureTime: copy.timeBonus,
-          rigTimePercent: copy.rigTimePercent,
-          security: copy.security,
-        }),
+        timeFactor,
         eiv: t1Eiv(source),
         costIndex: copy.costIndex,
         costBonus: copy.costBonus,
@@ -226,6 +233,7 @@ export function buildEnv(params: EnvParams): PlanEnv {
         alphaTax: ALPHA_TAX,
         alpha: copy.alpha,
       });
+      return { ...single, secondsExact: copyingBaseTimeSeconds(source.copySeconds, 1, 1) * timeFactor };
     },
   };
 }

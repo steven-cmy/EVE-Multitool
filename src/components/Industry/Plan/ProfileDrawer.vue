@@ -6,6 +6,7 @@ import { useHubOptions } from '@/composables/useHubOptions';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { ADVANCED_INDUSTRY_SKILL_TYPE_ID, INDUSTRY_SKILL_TYPE_ID } from '@/tools/industry/constants';
 import { ACCOUNTING_SKILL_TYPE_ID, BROKER_RELATIONS_SKILL_TYPE_ID } from '@/tools/industry/plan/profit';
+import { profileSkillLevel, withSkillLevel, withoutSkill } from '@/tools/industry/plan/skills';
 import type { CharacterProfile, PriceProfile, PriceSide } from '@/tools/industry/plan/types';
 import { REACTION_SKILL } from '@/tools/reaction/reaction';
 import { SCIENCE_SKILL } from '@/tools/blueprints/science';
@@ -40,21 +41,17 @@ const characterId = ref(profiles.characters[0]?.id ?? '');
 const character = reactive<CharacterProfile>({ id: '', name: '', skills: {}, preset: 'all5', alpha: false, accounting: 0, brokerRelations: 0, source: 'manual' });
 const loadCharacter = (id: string) => {
   const found = profiles.characters.find((entry) => entry.id === id);
+  if (found) character.overrides = undefined;
   if (found) Object.assign(character, JSON.parse(JSON.stringify(found)) as CharacterProfile);
 };
-// 没填的技能：会计 / 经纪关系取档案里的值，其余手填档案按 V、ESI 档案按 0（与计算口径 profileSkillLevel 一致）
-const levelOf = (skillID: number) =>
-  character.skills[skillID] ??
-  (skillID === ACCOUNTING_SKILL_TYPE_ID ? character.accounting : skillID === BROKER_RELATIONS_SKILL_TYPE_ID ? character.brokerRelations : character.source === 'esi' ? 0 : 5);
+// 显示的等级与计算口径 profileSkillLevel 一致（手改覆盖层 > ESI / 自填技能 > 默认）
+const levelOf = (skillID: number) => profileSkillLevel(character, skillID);
 const setLevel = (skillID: number, value: number | null) => {
-  const level = Math.min(5, Math.max(0, Math.floor(value ?? 0)));
-  character.skills = { ...character.skills, [skillID]: level };
-  if (skillID === ACCOUNTING_SKILL_TYPE_ID) character.accounting = level;
-  if (skillID === BROKER_RELATIONS_SKILL_TYPE_ID) character.brokerRelations = level;
+  Object.assign(character, withSkillLevel(character, skillID, value ?? 0));
 };
 // ---- 其它技能（要求技能 / 专精）：没设的手填档案按 V，ESI 档案按实际等级 ----
 const extraSkills = computed(() =>
-  Object.keys(character.skills)
+  Object.keys({ ...character.skills, ...character.overrides })
     .map(Number)
     .filter((id) => !CHARACTER_SKILLS.value.includes(id))
     .sort((a, b) => a - b),
@@ -62,18 +59,15 @@ const extraSkills = computed(() =>
 const pendingSkill = ref<number | null>(null);
 const pickSkill = (row: SdeSearchRow) => {
   pendingSkill.value = null;
-  if (!(character.skills[row[0]] !== undefined)) character.skills = { ...character.skills, [row[0]]: 5 };
+  if (character.skills[row[0]] === undefined && character.overrides?.[row[0]] === undefined) setLevel(row[0], 5);
 };
 const skillPickable = (row: SdeSearchRow) => props.relevantSkills?.has(row[0]) ?? false;
 const removeSkill = (skillID: number) => {
-  const next = { ...character.skills };
-  delete next[skillID];
-  character.skills = next;
+  Object.assign(character, withoutSkill(character, skillID));
 };
 const saveCharacter = async () => {
   if (!character.name.trim()) character.name = character.id;
-  // 手改过就不再是 ESI 来源（下次登录会另生成 ESI 档案，不覆盖手改的）
-  if (character.source === 'esi') character.source = 'manual';
+  // ESI 档案保持 ESI 来源：手改的技能存在覆盖层里，没改的仍是 ESI 读到的等级
   await profiles.upsert('character', JSON.parse(JSON.stringify(character)) as CharacterProfile);
 };
 const newCharacter = async () => {

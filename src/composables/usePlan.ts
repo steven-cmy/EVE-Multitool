@@ -49,23 +49,10 @@ import type {
 import { PLAN_ACTIVITIES } from '@/tools/industry/plan/state';
 import { REACTION_ATTRIBUTE, REACTION_SKILL } from '@/tools/reaction/reaction';
 import { INDUSTRY_TIME_ATTRIBUTE_ID, ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID } from '@/tools/industry/constants';
+import { profileSkillLevel } from '@/tools/industry/plan/skills';
 import { MANUAL_SOURCE_ID, resolveSkillSource } from '@/tools/reprocess/skills';
 
-const clamp5 = (value: number) => Math.min(5, Math.max(0, Math.floor(value)));
-
-/**
- * 角色档案里某技能的等级：预设全 V / 全 0；自定义 / ESI 查技能表。
- * 技能表里没有的：会计 / 经纪关系取档案里手填的等级；其余 ESI 档案按没学（0），手填档案按全 V（与各工具手填口径一致）。
- */
-export const profileSkillLevel = (profile: CharacterProfile, skillID: number): number => {
-  if (profile.preset === 'all5') return 5;
-  if (profile.preset === 'all0') return 0;
-  const value = profile.skills[skillID];
-  if (typeof value === 'number') return clamp5(value);
-  if (skillID === ACCOUNTING_SKILL_TYPE_ID) return clamp5(profile.accounting);
-  if (skillID === BROKER_RELATIONS_SKILL_TYPE_ID) return clamp5(profile.brokerRelations);
-  return profile.source === 'esi' ? 0 : 5;
-};
+export { profileSkillLevel };
 
 /**
  * 生产计划页的全部数据：配方簿（SDE）、设施 / 角色 / 价格档案、市场价、计划展开、利润汇总。

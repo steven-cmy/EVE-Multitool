@@ -12,6 +12,7 @@
  *  - 输出每个任务的角色 / 起止时间，每个角色每个槽位池的负载与轮数（同一个槽位上依次做的任务数的最大值）。
  */
 import { planInvention } from './chain';
+import { scienceJobSeconds } from './science';
 import type { PlanEnv } from './env';
 import type { PlanJob, ResolvedPlan } from './resolve';
 import { occupied, type RunningJob } from './running';
@@ -110,9 +111,12 @@ export function quoteJob(member: Pick<CrewMember, 'env'>, job: PlanJob, plan: Re
   if (!use) return undefined;
   const mine = planInvention(member.env, use.source, use.option, use.bpcCount);
   if (!Number.isFinite(mine.attempts)) return { seconds: Number.POSITIVE_INFINITY, cost: Number.POSITIVE_INFINITY };
+  // 这个任务在基准角色那里占总尝试次数的比例；换成另一个角色，总次数随成功率变，任务按同样比例分
+  const share = job.attempts !== undefined && use.attempts > 0 && Number.isFinite(use.attempts) ? job.attempts / use.attempts : 1;
+  const attempts = mine.attempts * share;
   return job.kind === 'invention'
-    ? { seconds: Math.round(mine.attempts * mine.inventionSeconds), cost: mine.attempts * mine.jobFee }
-    : { seconds: Math.round(mine.attempts * mine.copySeconds), cost: mine.attempts * mine.copyFee };
+    ? { seconds: scienceJobSeconds(attempts, mine.inventionSecondsExact), cost: attempts * mine.jobFee }
+    : { seconds: scienceJobSeconds(attempts, mine.copySecondsExact), cost: attempts * mine.copyFee };
 }
 
 /** 开这个任务需要的技能 */
