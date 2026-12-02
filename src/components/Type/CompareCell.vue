@@ -6,6 +6,7 @@
     :title="title"
   >
     <template v-if="!cell">—</template>
+    <PriceText v-else-if="cell.price !== undefined" :value="cell.price" />
     <ResistBar v-else-if="cell.resist" :values="cell.resist" />
     <template v-else-if="cell.sensor">
       <SensorIcon :type="cell.sensor.type" />{{ cell.value }}
@@ -28,6 +29,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PriceText from '@/components/Price/PriceText.vue';
 import ResistBar from './ResistBar.vue';
 import SensorIcon from './SensorIcon.vue';
 import type { AttributeRow } from './attributeModel';

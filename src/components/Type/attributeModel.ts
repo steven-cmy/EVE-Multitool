@@ -67,6 +67,8 @@ export interface AttributeRow {
   num?: number;
   /** SDE 的 highIsGood；undefined 表示 SDE 没给方向 */
   highIsGood?: boolean;
+  /** 估价（ISK）：用统一的价格组件显示 */
+  price?: number;
 }
 
 export interface AttributeGroup {

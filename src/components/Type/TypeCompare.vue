@@ -15,6 +15,7 @@
           <n-radio-button value="vertical">{{ i18n.t('types.compare.layoutVertical') }}</n-radio-button>
           <n-radio-button value="horizontal">{{ i18n.t('types.compare.layoutHorizontal') }}</n-radio-button>
         </n-radio-group>
+        <PriceBasisPicker v-model="priceBasis" />
         <span v-if="truncated" class="compare-note">
           {{ i18n.t('types.compare.truncated', { count: columns.length }) }}
         </span>
@@ -51,7 +52,11 @@
               <th :colspan="columns.length + 1" scope="colgroup">{{ group.title }}</th>
             </tr>
             <tr v-for="row in group.rows" :key="row.id">
-              <th class="compare-label" scope="row">{{ row.name }}</th>
+              <th class="compare-label" scope="row" :aria-sort="ariaSort(`${group.key}/${row.id}`)">
+                <button type="button" class="compare-sort" :title="i18n.t('types.compare.sortBy', { name: row.name })" @click="toggleSort(`${group.key}/${row.id}`)">
+                  {{ row.name }}<span class="compare-sort-mark" aria-hidden="true">{{ sortMark(`${group.key}/${row.id}`) }}</span>
+                </button>
+              </th>
               <CompareCell
                 v-for="(cell, index) in row.cells"
                 :key="columns[index]!.typeID"
@@ -68,9 +73,11 @@
           <thead>
             <tr>
               <th class="compare-corner" scope="col">{{ i18n.t('types.compare.item') }}</th>
-              <th v-for="attr in flatRows" :key="attr.key" scope="col" class="compare-head">
+              <th v-for="attr in flatRows" :key="attr.key" scope="col" class="compare-head" :aria-sort="ariaSort(attr.key)">
                 <span class="compare-meta">{{ attr.groupTitle }}</span>
-                <span class="compare-attr-name">{{ attr.row.name }}</span>
+                <button type="button" class="compare-sort compare-attr-name" :title="i18n.t('types.compare.sortBy', { name: attr.row.name })" @click="toggleSort(attr.key)">
+                  {{ attr.row.name }}<span class="compare-sort-mark" aria-hidden="true">{{ sortMark(attr.key) }}</span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -113,12 +120,24 @@ import {
 } from '@/api/sde';
 import { getVariantIds } from '@/api/sde/fittingIndex';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
+import { usePriceBasis } from '@/composables/usePriceBasis';
+import { useMarketStore } from '@/stores/MarketStore';
+import { basisPrice } from '@/tools/market/priceBasis';
 import CompareCell from './CompareCell.vue';
 import TypeLabel from './TypeLabel.vue';
-import { buildAttributeGroups, resolveLinkedNames } from './attributeModel';
+import { buildAttributeGroups, resolveLinkedNames, type AttributeGroup } from './attributeModel';
 import {
   mergeColumns,
+  nextSort,
   onlyDifferent,
+  parseSort,
+  permuteGroups,
+  PRICE_GROUP_KEY,
+  PRICE_ROW_ID,
+  sortOrder,
+  type CompareSort,
   limitVariants,
   rowTones,
   sortColumns,
@@ -161,6 +180,57 @@ watch(layout, (value) => {
     // 存储不可用（隐私模式等）时只是不记住选择
   }
 });
+
+const SORT_KEY = 'compare-sort';
+const readSort = (): CompareSort | undefined => {
+  try {
+    return parseSort(localStorage.getItem(SORT_KEY));
+  } catch {
+    return undefined;
+  }
+};
+const sort = ref<CompareSort | undefined>(readSort());
+watch(sort, (value) => {
+  try {
+    if (value) {
+      localStorage.setItem(SORT_KEY, JSON.stringify(value));
+    } else {
+      localStorage.removeItem(SORT_KEY);
+    }
+  } catch {
+    // 存储不可用时只是不记住排序
+  }
+});
+const toggleSort = (key: string) => {
+  sort.value = nextSort(sort.value, key);
+};
+const sortMark = (key: string): string =>
+  sort.value?.key === key ? (sort.value.dir === 'asc' ? ' ▲' : ' ▼') : '';
+const ariaSort = (key: string): 'ascending' | 'descending' | 'none' =>
+  sort.value?.key === key ? (sort.value.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+
+/** 估价：全站统一价格口径，按需懒加载（走市场统计的缓存与限流） */
+const priceBasis = usePriceBasis('compare-price-basis', 'sellBest');
+const marketStore = useMarketStore();
+const stats = ref<Map<number, MarketStats>>(new Map());
+let priceRun = 0;
+const loadPrices = async (ids: number[]) => {
+  const current = ++priceRun;
+  if (ids.length === 0) {
+    stats.value = new Map();
+    return;
+  }
+  const result = await getMarketStatsBatch(marketStore.location, ids).catch(
+    () => new Map<number, MarketStats>(),
+  );
+  if (current === priceRun) {
+    stats.value = result;
+  }
+};
+watch(
+  () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],
+  () => void loadPrices(loaded.value.map((item) => item.typeID)),
+);
 
 interface Loaded {
   typeID: number;
@@ -217,6 +287,7 @@ const load = async () => {
       dogma: dogmas[index],
     }));
     truncated.value = picked.truncated;
+    void loadPrices(picked.ids);
   } catch (error) {
     if (current === run) {
       console.error('type compare failed:', error);
@@ -237,7 +308,33 @@ const nameOf = (item: Loaded): string =>
 const valueOf = (dogma: Loaded['dogma'], attributeID: number): number | undefined =>
   dogma?.dogmaAttributes.find((entry) => entry.attributeID === attributeID)?.value;
 
-const columns = computed<CompareColumn[]>(() => {
+const priceGroup = (typeID: number): AttributeGroup[] => {
+  const price = basisPrice(stats.value.get(typeID), priceBasis.value);
+  if (!(price > 0)) {
+    return [];
+  }
+  const name = i18n.t('types.compare.price');
+  return [
+    {
+      key: PRICE_GROUP_KEY,
+      title: name,
+      rows: [
+        {
+          id: PRICE_ROW_ID,
+          name,
+          kind: 'text',
+          value: String(price),
+          cmpKey: String(price),
+          num: price,
+          highIsGood: false,
+          price,
+        },
+      ],
+    },
+  ];
+};
+
+const baseColumns = computed<CompareColumn[]>(() => {
   const ctx = context.value;
   if (!ctx) {
     return [];
@@ -250,19 +347,23 @@ const columns = computed<CompareColumn[]>(() => {
         name: nameOf(item),
         metaLevel: valueOf(item.dogma, META_LEVEL),
         metaGroupID: item.type?.metaGroupID ?? valueOf(item.dogma, META_GROUP),
-        groups: buildAttributeGroups(item.dogma, {
+        groups: [...priceGroup(item.typeID), ...buildAttributeGroups(item.dogma, {
           attributes: ctx.attributes,
           units: ctx.units,
           categoryNames: ctx.categoryNames,
           lang: lang.value,
           labels: labelMaps.value.get(item.typeID) ?? new Map(),
           t: (key) => i18n.t(key),
-        }),
+        })],
       })),
   );
 });
 
-const groups = computed(() => mergeColumns(columns.value));
+const baseGroups = computed(() => mergeColumns(baseColumns.value));
+/** 按选中的属性给物品排序；纵向是列顺序、横向是行顺序 */
+const order = computed(() => sortOrder(baseGroups.value, sort.value, baseColumns.value.length));
+const columns = computed(() => order.value.map((index) => baseColumns.value[index]!));
+const groups = computed(() => permuteGroups(baseGroups.value, order.value));
 const visibleGroups = computed(() => (onlyDiff.value ? onlyDifferent(groups.value) : groups.value));
 
 /** 每个属性的着色在渲染两种排版时共用，按（分组, 行）缓存 */
@@ -420,6 +521,24 @@ const metaText = (column: CompareColumn): string => {
 
 .is-horizontal thead .compare-corner {
   z-index: 2;
+}
+
+.compare-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.compare-sort:hover {
+  color: var(--accent);
+}
+
+.compare-sort-mark {
+  color: var(--accent);
 }
 
 .compare-attr-name {

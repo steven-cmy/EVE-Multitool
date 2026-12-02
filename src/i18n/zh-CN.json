@@ -455,6 +455,8 @@
       "tab": "对比",
       "attribute": "属性",
       "onlyDiff": "只显示不同的属性",
+      "price": "估价",
+      "sortBy": "按「{name}」排序",
       "empty": "同物品组、同市场分组下没有其他变体。",
       "truncated": "仅显示 {count} 个物品。",
       "current": "当前",
