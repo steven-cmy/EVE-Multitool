@@ -1,0 +1,26 @@
+{
+  "id": "wiki-research-time",
+  "formula": "research.levelSeconds",
+  "kind": "research-time",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Research", "retrievedAt": "2026-12-02", "usage": "只引用公式与数字，不复制页面文字" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "Wiki 给出 rank 1 蓝图到第 1～10 级的累计秒数表，耗时 = 表值 × rank；技能 Metallurgy / Research 每级 -5%，Advanced Industry 每级 -3%。",
+    "SDE（2026-12）里 Armageddon Blueprint（997）的 research_material.time = research_time.time = 6300 = 105 × 60，战列舰 rank 60，和 Wiki 表第 1 级的 105 秒对得上。",
+    "Wiki 例子：rank 200 的蓝图 0→1 级 = 105 × 200 = 21000 秒（5 小时 50 分）。",
+    "这是 Wiki 文档数字交叉核对，不是游戏截图。技能乘法叠加、建筑 / 改装件对研究时间的叠加方式没有游戏内数据核对。"
+  ],
+  "cases": [
+    { "name": "Wiki 例子：rank 200，0→1 级", "sdeSeconds": 21000, "from": 0, "to": 1, "factor": 1, "expectedSeconds": 21000 },
+    { "name": "rank 1，0→10 级（表末值 256000 秒，约 3 天）", "sdeSeconds": 105, "from": 0, "to": 10, "factor": 1, "expectedSeconds": 256000 },
+    { "name": "Armageddon（SDE time 6300 = rank 60），ME 0→10，无技能", "sdeSeconds": 6300, "from": 0, "to": 10, "factor": 1, "expectedSeconds": 15360000 },
+    { "name": "Armageddon，ME 0→10，Metallurgy V + Advanced Industry V（0.75 × 0.85）", "sdeSeconds": 6300, "from": 0, "to": 10, "factor": 0.6375, "expectedSeconds": 9792000 },
+    { "name": "Armageddon，TE 0→20（等级 10），Research V + Advanced Industry V，Raitaru 时间 0.85", "sdeSeconds": 6300, "from": 0, "to": 10, "factor": 0.541875, "expectedSeconds": 8323200 },
+    { "name": "Armageddon，第 9→10 级，无技能（256000 − 107700）× 60", "sdeSeconds": 6300, "from": 9, "to": 10, "factor": 1, "expectedSeconds": 8898000 }
+  ],
+  "openQuestions": [
+    "研究任务费：Wiki 公式 流程价值 = (累计秒差) × 0.02105 × Σ(材料数量 × 调整价)，直接按秒代入得到 Armageddon ME 0→10 约 3 万亿 ISK，量级不对；工具里按“秒 ÷ 3600”解读，需要一张研究任务（最好能看到成本指数和设施税）的游戏截图核对。",
+    "Raitaru / Azbel / Sotiyo 的研究时间 / 费用系数 Wiki 只给了“制造和科学任务”合并的 15/20/30% 与 3/4/5%，没有单独的 ME / TE 研究数字。",
+    "研究改装件（M-set Accelerator / Cost Optimization）在研究任务上的叠加方式没有游戏内核对。"
+  ]
+}

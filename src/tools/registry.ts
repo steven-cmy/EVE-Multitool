@@ -9,6 +9,7 @@ import {
   Crosshair,
   Database,
   Diamond,
+  Microscope,
   Planet,
   Puzzle,
   Receipt,
@@ -94,6 +95,15 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'pi.title',
     card: { title: 'home.cards.pi.title', desc: 'home.cards.pi.desc' },
+  },
+  {
+    route: 'research',
+    eveIcon: 3403,
+    section: 'blueprints',
+    icon: Microscope,
+    group: 'production',
+    title: 'research.title',
+    card: { title: 'home.cards.research.title', desc: 'home.cards.research.desc' },
   },
   {
     route: 'industry',

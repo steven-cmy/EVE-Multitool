@@ -80,6 +80,27 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
     note: '基础时间 = 制造时间 × 80%（Armageddon 14400 ✓）× 每份流程 × 份数，已对上。技能系数 0.85 来源未定：Science III 或 Advanced Industry V。',
   },
   {
+    id: 'research.levelSeconds',
+    status: 'verified',
+    source: 'EVE University Wiki /Research（CC BY-SA，2026-12-02 读取，只引用公式与数字）；SDE research_material / research_time 的 time = 105 × rank',
+    fixtures: ['wiki-research-time'],
+    note: '核对了累计时间表（rank 1：105 … 256000 秒）、Wiki 的 rank 200 例子（21000 秒）与 SDE Armageddon（6300 = 105 × 60）；这是 Wiki 文档数字交叉核对，不是游戏截图。技能（Metallurgy / Research 每级 5%，Advanced Industry 每级 3%）与建筑 / 改装件的叠乘方式没有游戏内数据核对。',
+  },
+  {
+    id: 'research.jobCost',
+    status: 'estimated',
+    source: 'EVE University Wiki /Research（流程价值 = 累计秒差 × 0.02105 × Σ材料调整价）',
+    fixtures: ['wiki-research-time'],
+    note: 'Wiki 写明时间以秒计，但按秒代入得到 Armageddon ME 0→10 约 3 万亿 ISK，量级明显不对；工具里按“秒 ÷ 3600”解读（约 8.4 亿），只是让量级不离谱的推测。缺：一张研究任务的游戏截图（同时能看到成本指数与设施税）。设施税 / SCC 的叠加方式按拷贝任务费推断。',
+  },
+  {
+    id: 'blueprints.structureBonus',
+    status: 'estimated',
+    source: 'EVE University Wiki /Upwell structure（Engineering complexes：Raitaru / Azbel / Sotiyo 对制造与科学任务时间 −15% / −20% / −30%、任务费 −3% / −4% / −5%）；SDE 建筑属性 2602 / 2601 与之一致',
+    fixtures: [],
+    note: 'Wiki 只给了“制造和科学任务”合并的数字，没有区分 ME / TE 研究、拷贝、发明；游戏内未核对。研究改装件（SDE 属性 2593 / 2595，按安等 ×1 / ×1.9 / ×2.1）在这些任务上的叠加方式也未核对。',
+  },
+  {
     id: 'invention.inventionProbability',
     status: 'estimated',
     source: '第三方工具说明（方案 I4）',

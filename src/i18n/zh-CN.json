@@ -383,6 +383,10 @@
       "pi": {
         "title": "行星开发",
         "desc": "规划 P0–P4 生产链：买还是自产、税、每小时 ISK；看你的星球能做什么；读取殖民地并模拟提取器衰减。"
+      },
+      "research": {
+        "title": "研究",
+        "desc": "蓝图 ME / TE 研究：时间、任务费、技能与设施，以及回本流程数。"
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "导入工业工具（制造）",
-        "invention": "导入工业工具（发明）"
+        "invention": "导入工业工具（发明）",
+        "research_material": "在研究工具中打开",
+        "research_time": "在研究工具中打开"
       }
     },
     "retry": "重试"
@@ -1431,6 +1437,97 @@
       "cycle": "每周期产出 {qty} 个；一个周期 {minutes} 分钟。",
       "open": "在行星开发工具中打开",
       "openP0": "打开行星开发工具"
+    }
+  },
+  "research": {
+    "title": "研究",
+    "kicker": "蓝图研究",
+    "subtitle": "材料效率 / 时间效率研究：从当前等级到目标等级的时间、任务费、任务数，以及值不值得做。",
+    "blueprint": "蓝图",
+    "setupTitle": "设置：技能与设施",
+    "notResearchable": "这个蓝图没有研究活动（例如反应配方或 T2 蓝图拷贝）。",
+    "empty": "选一个蓝图开始，或者从详情页的“流程”标签进入。",
+    "noEiv": "这个蓝图没有制造材料，任务费无法估算。",
+    "product": "产物",
+    "eiv": "估算价值 EIV（ME0，1 流程）",
+    "slots": "同时可跑的实验室任务数",
+    "bothTime": "ME + TE 同时开工的总用时",
+    "bothFee": "ME + TE 总任务费",
+    "kind": {
+      "material": "材料效率（ME）研究",
+      "time": "时间效率（TE）研究"
+    },
+    "noActivity": "这个蓝图没有这项研究。",
+    "currentME": "当前 ME",
+    "targetME": "目标 ME",
+    "currentTE": "当前 TE",
+    "targetTE": "目标 TE",
+    "totalTime": "总用时",
+    "baseTime": "未计技能的基础时间",
+    "totalFee": "总任务费",
+    "jobs": "任务数（逐级）",
+    "levelTime": "本级用时",
+    "cumTime": "累计用时",
+    "levelFee": "本级任务费",
+    "payback": {
+      "title": "回本分析",
+      "runs": "每批流程数",
+      "before": "当前 ME 每批材料价值",
+      "after": "目标 ME 每批材料价值",
+      "saved": "每批节省",
+      "breakEven": "回本批数 / 流程数",
+      "never": "不节省（取整吃掉了）",
+      "teSaved": "每 {runs} 个流程可少花 {time} 制造时间（未计技能与建筑）。",
+      "note": "材料数量用制造公式（含“每流程至少 1 个”的取整）按所选价格口径计算；研究费只含任务费，不含时间成本。"
+    },
+    "sources": "出处：研究时间表与任务费公式来自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图与建筑属性来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有游戏内数据核对：任务费的时间单位（Wiki 写“秒”，量级不对，这里按小时）、建筑与改装件的叠加。"
+  },
+  "blueprint": {
+    "estimate": "估算",
+    "verified": "已核对",
+    "picker": {
+      "placeholder": "搜索蓝图…"
+    },
+    "owned": {
+      "title": "我的蓝图（ESI）",
+      "login": "登录后可以直接选用你角色名下的蓝图（读取当前 ME / TE）；不登录也可以在上面搜索并手填。",
+      "needScope": "需要授权读取蓝图（只读）。",
+      "refresh": "读取蓝图",
+      "filter": "按名称过滤",
+      "none": "没有符合条件的蓝图。",
+      "blueprint": "蓝图",
+      "kind": "类型",
+      "bpo": "原版",
+      "bpc": "拷贝",
+      "runs": "流程",
+      "use": "选用",
+      "more": "还有 {count} 个，请用过滤缩小范围。"
+    },
+    "setup": {
+      "facility": "设施",
+      "structure": "建筑",
+      "system": "星系",
+      "systemPlaceholder": "搜索星系…",
+      "tax": "设施税（%）",
+      "rigTime": "改装件时间加成（%，基础值）",
+      "rigCost": "改装件费用加成（%，基础值）",
+      "alpha": "Alpha 克隆（额外税）",
+      "costIndex": "成本指数：{index}",
+      "indexMissing": "成本指数暂时读不到，按 0 计",
+      "structureBonus": "建筑加成（SDE）：费用 ×{cost}，时间 ×{time}",
+      "security": "星系安等：{klass}，改装件按 ×{mult} 放大"
+    },
+    "security": {
+      "hi": "高安",
+      "low": "低安",
+      "null": "零星"
+    },
+    "activity": {
+      "researching_material_efficiency": "材料研究",
+      "researching_time_efficiency": "时间研究",
+      "copying": "复制",
+      "invention": "发明",
+      "reverse_engineering": "逆向工程"
     }
   }
 }

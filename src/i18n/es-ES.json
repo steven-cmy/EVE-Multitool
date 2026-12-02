@@ -383,6 +383,10 @@
       "pi": {
         "title": "Industria planetaria",
         "desc": "Planifica cadenas P0–P4 con comprar o fabricar, impuestos e ISK por hora; mira qué pueden producir tus planetas; lee tus colonias y modela el decaimiento del extractor."
+      },
+      "research": {
+        "title": "Investigación",
+        "desc": "Investigación ME / TE de planos: tiempo, tarifa, habilidades e instalación, y ejecuciones para amortizar."
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "Importar a Industria (fabricación)",
-        "invention": "Importar a Industria (invención)"
+        "invention": "Importar a Industria (invención)",
+        "research_material": "Abrir en Investigación",
+        "research_time": "Abrir en Investigación"
       }
     },
     "retry": "Reintentar"
@@ -1431,6 +1437,97 @@
       "cycle": "{qty} por ciclo; un ciclo dura {minutes} min.",
       "open": "Abrir en la herramienta de industria planetaria",
       "openP0": "Abrir la herramienta de industria planetaria"
+    }
+  },
+  "research": {
+    "title": "Investigación",
+    "kicker": "Investigación de planos",
+    "subtitle": "Investigación de eficiencia de materiales / tiempo: tiempo, tarifa y número de trabajos del nivel actual al objetivo, y si compensa.",
+    "blueprint": "Plano",
+    "setupTitle": "Ajustes: habilidades e instalación",
+    "notResearchable": "Este plano no tiene actividad de investigación (por ejemplo una fórmula de reacción o una copia de plano T2).",
+    "empty": "Elige un plano para empezar o llega desde la pestaña «Proceso» de un objeto.",
+    "noEiv": "Este plano no tiene materiales de fabricación, así que no se puede estimar la tarifa.",
+    "product": "Producto",
+    "eiv": "Valor estimado del objeto EIV (ME0, 1 ejecución)",
+    "slots": "Trabajos de laboratorio simultáneos",
+    "bothTime": "ME + TE a la vez: tiempo total",
+    "bothFee": "Tarifa total ME + TE",
+    "kind": {
+      "material": "Investigación de eficiencia de materiales (ME)",
+      "time": "Investigación de eficiencia de tiempo (TE)"
+    },
+    "noActivity": "Este plano no tiene esa investigación.",
+    "currentME": "ME actual",
+    "targetME": "ME objetivo",
+    "currentTE": "TE actual",
+    "targetTE": "TE objetivo",
+    "totalTime": "Tiempo total",
+    "baseTime": "Tiempo base sin habilidades",
+    "totalFee": "Tarifa total",
+    "jobs": "Trabajos (uno por nivel)",
+    "levelTime": "Tiempo del nivel",
+    "cumTime": "Tiempo acumulado",
+    "levelFee": "Tarifa del nivel",
+    "payback": {
+      "title": "Amortización",
+      "runs": "Ejecuciones por lote",
+      "before": "Materiales por lote con ME actual",
+      "after": "Materiales por lote con ME objetivo",
+      "saved": "Ahorro por lote",
+      "breakEven": "Lotes / ejecuciones para amortizar",
+      "never": "Sin ahorro (el redondeo lo anula)",
+      "teSaved": "Cada {runs} ejecuciones ahorras {time} de tiempo de fabricación (sin habilidades ni estructura).",
+      "note": "Las cantidades usan la fórmula de fabricación (con el redondeo «mínimo 1 por ejecución») y la base de precios elegida; el coste de investigación es solo la tarifa, sin coste de tiempo."
+    },
+    "sources": "Fuentes: tabla de tiempos y fórmula de tarifa de la wiki de EVE University («Research», «Upwell structure»; CC BY-SA, solo fórmulas y cifras); atributos de planos y estructuras del SDE; índices de coste y precios ajustados de ESI. Las cifras marcadas «Estimación» no están verificadas en el juego: la unidad de tiempo de la tarifa (la wiki dice segundos, lo que da magnitudes absurdas; aquí horas) y cómo se acumulan estructuras y rigs."
+  },
+  "blueprint": {
+    "estimate": "Estimación",
+    "verified": "Verificado",
+    "picker": {
+      "placeholder": "Buscar planos…"
+    },
+    "owned": {
+      "title": "Mis planos (ESI)",
+      "login": "Inicia sesión para elegir entre los planos de tu personaje (se leen ME / TE actuales). Sin iniciar sesión puedes buscar arriba y escribir los valores a mano.",
+      "needScope": "Hay que conceder acceso de solo lectura a los planos.",
+      "refresh": "Cargar planos",
+      "filter": "Filtrar por nombre",
+      "none": "No hay planos que coincidan.",
+      "blueprint": "Plano",
+      "kind": "Tipo",
+      "bpo": "Original",
+      "bpc": "Copia",
+      "runs": "Ejecuciones",
+      "use": "Usar",
+      "more": "Faltan {count}: acota con el filtro."
+    },
+    "setup": {
+      "facility": "Instalación",
+      "structure": "Estructura",
+      "system": "Sistema",
+      "systemPlaceholder": "Buscar sistemas…",
+      "tax": "Impuesto de instalación (%)",
+      "rigTime": "Bonificación de tiempo del rig (%, valor base)",
+      "rigCost": "Bonificación de coste del rig (%, valor base)",
+      "alpha": "Clon Alpha (impuesto extra)",
+      "costIndex": "Índice de coste: {index}",
+      "indexMissing": "Índice de coste no disponible, se usa 0",
+      "structureBonus": "Bonificación de la estructura (SDE): coste ×{cost}, tiempo ×{time}",
+      "security": "Seguridad del sistema: {klass}; rigs ×{mult}"
+    },
+    "security": {
+      "hi": "Alta seguridad",
+      "low": "Baja seguridad",
+      "null": "Nula seguridad"
+    },
+    "activity": {
+      "researching_material_efficiency": "Investigación ME",
+      "researching_time_efficiency": "Investigación TE",
+      "copying": "Copia",
+      "invention": "Invención",
+      "reverse_engineering": "Ingeniería inversa"
     }
   }
 }

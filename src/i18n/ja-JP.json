@@ -383,6 +383,10 @@
       "pi": {
         "title": "惑星開発",
         "desc": "P0〜P4チェーンを計画（購入／自作、税、毎時ISK）。手持ちの惑星で作れるものの判定、コロニーの読み込み、抽出機の減衰モデルも。"
+      },
+      "research": {
+        "title": "研究",
+        "desc": "ブループリントの ME / TE 研究：時間、ジョブ費用、スキルと施設、元が取れるラン数。"
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "産業にインポート（製造）",
-        "invention": "産業にインポート（発明）"
+        "invention": "産業にインポート（発明）",
+        "research_material": "研究ツールで開く",
+        "research_time": "研究ツールで開く"
       }
     },
     "retry": "再試行"
@@ -1431,6 +1437,97 @@
       "cycle": "1サイクルで{qty}個、所要{minutes}分。",
       "open": "惑星開発ツールで開く",
       "openP0": "惑星開発ツールを開く"
+    }
+  },
+  "research": {
+    "title": "研究",
+    "kicker": "ブループリント研究",
+    "subtitle": "素材効率 / 時間効率の研究：現在のレベルから目標までの時間・ジョブ費用・ジョブ数と、元が取れるかどうか。",
+    "blueprint": "ブループリント",
+    "setupTitle": "設定：スキルと施設",
+    "notResearchable": "このブループリントには研究アクティビティがありません（リアクションフォーミュラや T2 ブループリントコピーなど）。",
+    "empty": "ブループリントを選ぶか、アイテムページの「プロセス」タブから開いてください。",
+    "noEiv": "このブループリントには製造素材がないため、ジョブ費用を概算できません。",
+    "product": "製品",
+    "eiv": "推定アイテム価値 EIV（ME0、1 ラン）",
+    "slots": "同時に実行できるラボジョブ数",
+    "bothTime": "ME + TE を同時に開始した場合の合計時間",
+    "bothFee": "ME + TE の合計ジョブ費用",
+    "kind": {
+      "material": "素材効率（ME）研究",
+      "time": "時間効率（TE）研究"
+    },
+    "noActivity": "このブループリントにはこの研究がありません。",
+    "currentME": "現在の ME",
+    "targetME": "目標 ME",
+    "currentTE": "現在の TE",
+    "targetTE": "目標 TE",
+    "totalTime": "合計時間",
+    "baseTime": "スキルなしの基本時間",
+    "totalFee": "合計ジョブ費用",
+    "jobs": "ジョブ数（1 レベルずつ）",
+    "levelTime": "このレベルの時間",
+    "cumTime": "累計時間",
+    "levelFee": "このレベルの費用",
+    "payback": {
+      "title": "元が取れるか",
+      "runs": "1 バッチのラン数",
+      "before": "現在の ME での 1 バッチ素材価値",
+      "after": "目標 ME での 1 バッチ素材価値",
+      "saved": "1 バッチあたりの節約",
+      "breakEven": "元が取れるバッチ数 / ラン数",
+      "never": "節約なし（端数処理で消える）",
+      "teSaved": "{runs} ラン あたり製造時間を {time} 節約（スキルとストラクチャ未考慮）。",
+      "note": "素材数は製造の計算式（「1 ランにつき最低 1 個」の端数処理を含む）と選択した価格基準で計算します。研究コストはジョブ費用のみで、時間のコストは含みません。"
+    },
+    "sources": "出典：研究時間表とジョブ費用の式は EVE University Wiki「Research」「Upwell structure」（CC BY-SA、式と数値のみ引用）、ブループリントとストラクチャの属性は SDE、コストインデックスと調整価格は ESI。「概算」と表示した数値はゲーム内で未検証です：ジョブ費用の時間単位（Wiki は秒としていますが桁が合わないため、ここでは時間として計算）と、ストラクチャとリグの重ね方。"
+  },
+  "blueprint": {
+    "estimate": "概算",
+    "verified": "検証済み",
+    "picker": {
+      "placeholder": "ブループリントを検索…"
+    },
+    "owned": {
+      "title": "所持ブループリント（ESI）",
+      "login": "ログインするとキャラクターのブループリントから選べます（現在の ME / TE を読み込みます）。ログインしなくても上で検索して手入力できます。",
+      "needScope": "ブループリントの読み取り専用アクセスを許可する必要があります。",
+      "refresh": "ブループリントを読み込む",
+      "filter": "名前で絞り込み",
+      "none": "該当するブループリントがありません。",
+      "blueprint": "ブループリント",
+      "kind": "種類",
+      "bpo": "オリジナル",
+      "bpc": "コピー",
+      "runs": "ラン数",
+      "use": "使う",
+      "more": "ほか {count} 件。フィルターで絞り込んでください。"
+    },
+    "setup": {
+      "facility": "施設",
+      "structure": "ストラクチャ",
+      "system": "システム",
+      "systemPlaceholder": "システムを検索…",
+      "tax": "施設税（%）",
+      "rigTime": "リグの時間ボーナス（%、基本値）",
+      "rigCost": "リグのコストボーナス（%、基本値）",
+      "alpha": "アルファクローン（追加税）",
+      "costIndex": "コストインデックス：{index}",
+      "indexMissing": "コストインデックスを取得できないため 0 として計算",
+      "structureBonus": "ストラクチャボーナス（SDE）：コスト ×{cost}、時間 ×{time}",
+      "security": "システムセキュリティ：{klass}、リグは ×{mult} 倍"
+    },
+    "security": {
+      "hi": "ハイセク",
+      "low": "ローセク",
+      "null": "ヌルセク"
+    },
+    "activity": {
+      "researching_material_efficiency": "素材効率研究",
+      "researching_time_efficiency": "時間効率研究",
+      "copying": "コピー",
+      "invention": "インベンション",
+      "reverse_engineering": "リバースエンジニアリング"
     }
   }
 }

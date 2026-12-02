@@ -383,6 +383,10 @@
       "pi": {
         "title": "행성 산업",
         "desc": "P0–P4 체인 계획(구매/자체 생산, 세금, 시간당 ISK). 내 행성으로 만들 수 있는 것 확인, 식민지 읽기, 추출기 감쇠 모델."
+      },
+      "research": {
+        "title": "연구",
+        "desc": "청사진 ME / TE 연구: 시간, 작업 비용, 스킬과 시설, 본전 실행 횟수."
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "산업으로 가져오기 (제조)",
-        "invention": "산업으로 가져오기 (발명)"
+        "invention": "산업으로 가져오기 (발명)",
+        "research_material": "연구 도구에서 열기",
+        "research_time": "연구 도구에서 열기"
       }
     },
     "retry": "다시 시도"
@@ -1431,6 +1437,97 @@
       "cycle": "주기당 {qty}개, 1주기 {minutes}분.",
       "open": "행성 산업 도구에서 열기",
       "openP0": "행성 산업 도구 열기"
+    }
+  },
+  "research": {
+    "title": "연구",
+    "kicker": "청사진 연구",
+    "subtitle": "재료 / 시간 효율 연구: 현재 단계에서 목표 단계까지의 시간, 작업 비용, 작업 수와 본전을 뽑는지 여부.",
+    "blueprint": "청사진",
+    "setupTitle": "설정: 스킬과 시설",
+    "notResearchable": "이 청사진에는 연구 활동이 없습니다(예: 반응 공식, T2 청사진 복사본).",
+    "empty": "청사진을 고르거나 아이템 페이지의 “과정” 탭에서 들어오세요.",
+    "noEiv": "이 청사진에는 제작 재료가 없어 작업 비용을 추정할 수 없습니다.",
+    "product": "제품",
+    "eiv": "추정 아이템 가치 EIV (ME0, 1회)",
+    "slots": "동시에 돌릴 수 있는 연구소 작업 수",
+    "bothTime": "ME + TE 동시 시작 시 총 시간",
+    "bothFee": "ME + TE 총 작업 비용",
+    "kind": {
+      "material": "재료 효율(ME) 연구",
+      "time": "시간 효율(TE) 연구"
+    },
+    "noActivity": "이 청사진에는 이 연구가 없습니다.",
+    "currentME": "현재 ME",
+    "targetME": "목표 ME",
+    "currentTE": "현재 TE",
+    "targetTE": "목표 TE",
+    "totalTime": "총 시간",
+    "baseTime": "스킬 미적용 기본 시간",
+    "totalFee": "총 작업 비용",
+    "jobs": "작업 수(단계별)",
+    "levelTime": "단계 시간",
+    "cumTime": "누적 시간",
+    "levelFee": "단계 비용",
+    "payback": {
+      "title": "본전 분석",
+      "runs": "배치당 실행 횟수",
+      "before": "현재 ME의 배치당 재료 가치",
+      "after": "목표 ME의 배치당 재료 가치",
+      "saved": "배치당 절약",
+      "breakEven": "본전 배치 수 / 실행 횟수",
+      "never": "절약 없음(반올림에 먹힘)",
+      "teSaved": "{runs}회 실행마다 제작 시간 {time} 절약(스킬과 구조물 미반영).",
+      "note": "재료 수량은 제작 공식(“1회당 최소 1개” 반올림 포함)과 선택한 가격 기준으로 계산합니다. 연구 비용은 작업 비용만 포함하며 시간 비용은 포함하지 않습니다."
+    },
+    "sources": "출처: 연구 시간표와 작업 비용 공식은 EVE University Wiki “Research”, “Upwell structure”(CC BY-SA, 공식과 수치만 인용), 청사진·구조물 속성은 SDE, 비용 지수와 조정 가격은 ESI. “추정”으로 표시한 수치는 게임에서 검증하지 않았습니다: 작업 비용의 시간 단위(위키는 초라고 하지만 규모가 맞지 않아 여기서는 시간으로 계산)와 구조물·리그 중첩 방식."
+  },
+  "blueprint": {
+    "estimate": "추정",
+    "verified": "검증됨",
+    "picker": {
+      "placeholder": "청사진 검색…"
+    },
+    "owned": {
+      "title": "내 청사진 (ESI)",
+      "login": "로그인하면 캐릭터의 청사진에서 고를 수 있습니다(현재 ME / TE를 읽어 옵니다). 로그인하지 않아도 위에서 검색해 직접 입력할 수 있습니다.",
+      "needScope": "청사진 읽기 전용 권한을 허용해야 합니다.",
+      "refresh": "청사진 불러오기",
+      "filter": "이름으로 필터",
+      "none": "조건에 맞는 청사진이 없습니다.",
+      "blueprint": "청사진",
+      "kind": "종류",
+      "bpo": "원본",
+      "bpc": "복사본",
+      "runs": "실행 횟수",
+      "use": "선택",
+      "more": "{count}개 더 있습니다. 필터로 좁혀 주세요."
+    },
+    "setup": {
+      "facility": "시설",
+      "structure": "구조물",
+      "system": "항성계",
+      "systemPlaceholder": "항성계 검색…",
+      "tax": "시설 세금 (%)",
+      "rigTime": "리그 시간 보너스 (%, 기본값)",
+      "rigCost": "리그 비용 보너스 (%, 기본값)",
+      "alpha": "알파 클론 (추가 세금)",
+      "costIndex": "비용 지수: {index}",
+      "indexMissing": "비용 지수를 가져올 수 없어 0으로 계산합니다",
+      "structureBonus": "구조물 보너스 (SDE): 비용 ×{cost}, 시간 ×{time}",
+      "security": "항성계 보안 등급: {klass}, 리그 ×{mult} 배"
+    },
+    "security": {
+      "hi": "하이섹",
+      "low": "로우섹",
+      "null": "널섹"
+    },
+    "activity": {
+      "researching_material_efficiency": "재료 효율 연구",
+      "researching_time_efficiency": "시간 효율 연구",
+      "copying": "복사",
+      "invention": "발명",
+      "reverse_engineering": "리버스 엔지니어링"
     }
   }
 }

@@ -383,6 +383,10 @@
       "pi": {
         "title": "Industrie planétaire",
         "desc": "Planifiez des chaînes P0–P4 : acheter ou produire, taxes et ISK par heure ; voyez ce que vos planètes peuvent produire ; lisez vos colonies et modélisez la décroissance des extracteurs."
+      },
+      "research": {
+        "title": "Recherche",
+        "desc": "Recherche ME / TE des plans : durée, frais, compétences et installation, et nombre de cycles pour amortir."
       }
     },
     "external": {
@@ -551,7 +555,9 @@
       },
       "import": {
         "manufacturing": "Importer dans Industrie (fabrication)",
-        "invention": "Importer dans Industrie (invention)"
+        "invention": "Importer dans Industrie (invention)",
+        "research_material": "Ouvrir dans Recherche",
+        "research_time": "Ouvrir dans Recherche"
       }
     },
     "retry": "Réessayer"
@@ -1431,6 +1437,97 @@
       "cycle": "{qty} par cycle ; un cycle dure {minutes} min.",
       "open": "Ouvrir dans l’outil d’industrie planétaire",
       "openP0": "Ouvrir l’outil d’industrie planétaire"
+    }
+  },
+  "research": {
+    "title": "Recherche",
+    "kicker": "Recherche de plans",
+    "subtitle": "Recherche d’efficacité des matériaux / du temps : durée, frais et nombre de tâches du niveau actuel à l’objectif, et rentabilité.",
+    "blueprint": "Plan",
+    "setupTitle": "Réglages : compétences et installation",
+    "notResearchable": "Ce plan n’a pas d’activité de recherche (par ex. formule de réaction ou copie de plan T2).",
+    "empty": "Choisis un plan pour commencer, ou arrive depuis l’onglet « Processus » d’un objet.",
+    "noEiv": "Ce plan n’a pas de matériaux de fabrication ; les frais ne peuvent pas être estimés.",
+    "product": "Produit",
+    "eiv": "Valeur estimée EIV (ME0, 1 cycle)",
+    "slots": "Tâches de laboratoire simultanées",
+    "bothTime": "ME + TE lancés ensemble : durée totale",
+    "bothFee": "Frais totaux ME + TE",
+    "kind": {
+      "material": "Recherche d’efficacité des matériaux (ME)",
+      "time": "Recherche d’efficacité du temps (TE)"
+    },
+    "noActivity": "Ce plan n’a pas cette recherche.",
+    "currentME": "ME actuel",
+    "targetME": "ME cible",
+    "currentTE": "TE actuel",
+    "targetTE": "TE cible",
+    "totalTime": "Durée totale",
+    "baseTime": "Durée de base sans compétences",
+    "totalFee": "Frais totaux",
+    "jobs": "Tâches (une par niveau)",
+    "levelTime": "Durée du niveau",
+    "cumTime": "Durée cumulée",
+    "levelFee": "Frais du niveau",
+    "payback": {
+      "title": "Rentabilité",
+      "runs": "Cycles par lot",
+      "before": "Matériaux par lot au ME actuel",
+      "after": "Matériaux par lot au ME cible",
+      "saved": "Économie par lot",
+      "breakEven": "Lots / cycles pour amortir",
+      "never": "Aucune économie (l’arrondi l’annule)",
+      "teSaved": "Pour {runs} cycles, tu gagnes {time} de temps de fabrication (hors compétences et structure).",
+      "note": "Les quantités suivent la formule de fabrication (avec l’arrondi « au moins 1 par cycle ») et la base de prix choisie ; le coût de recherche n’est que les frais de tâche, sans coût du temps."
+    },
+    "sources": "Sources : table des durées et formule des frais issues du wiki EVE University (« Research », « Upwell structure » ; CC BY-SA, formules et chiffres seulement) ; attributs des plans et structures issus du SDE ; indices de coût et prix ajustés issus d’ESI. Les chiffres marqués « Estimation » ne sont pas vérifiés en jeu : l’unité de temps des frais (le wiki dit secondes, ce qui donne des ordres de grandeur absurdes ; ici des heures) et le cumul structures / rigs."
+  },
+  "blueprint": {
+    "estimate": "Estimation",
+    "verified": "Vérifié",
+    "picker": {
+      "placeholder": "Rechercher des plans…"
+    },
+    "owned": {
+      "title": "Mes plans (ESI)",
+      "login": "Connecte-toi pour choisir parmi les plans de ton personnage (ME / TE actuels lus). Sans connexion, tu peux chercher ci-dessus et saisir les valeurs à la main.",
+      "needScope": "L’accès en lecture seule aux plans doit être autorisé.",
+      "refresh": "Charger les plans",
+      "filter": "Filtrer par nom",
+      "none": "Aucun plan correspondant.",
+      "blueprint": "Plan",
+      "kind": "Type",
+      "bpo": "Original",
+      "bpc": "Copie",
+      "runs": "Cycles",
+      "use": "Utiliser",
+      "more": "{count} de plus — affine avec le filtre."
+    },
+    "setup": {
+      "facility": "Installation",
+      "structure": "Structure",
+      "system": "Système",
+      "systemPlaceholder": "Rechercher des systèmes…",
+      "tax": "Taxe d’installation (%)",
+      "rigTime": "Bonus de temps du rig (%, valeur de base)",
+      "rigCost": "Bonus de coût du rig (%, valeur de base)",
+      "alpha": "Clone Alpha (taxe supplémentaire)",
+      "costIndex": "Indice de coût : {index}",
+      "indexMissing": "Indice de coût indisponible, 0 utilisé",
+      "structureBonus": "Bonus de structure (SDE) : coût ×{cost}, temps ×{time}",
+      "security": "Sécurité du système : {klass} ; rigs ×{mult}"
+    },
+    "security": {
+      "hi": "Haute sécurité",
+      "low": "Basse sécurité",
+      "null": "Sécurité nulle"
+    },
+    "activity": {
+      "researching_material_efficiency": "Recherche ME",
+      "researching_time_efficiency": "Recherche TE",
+      "copying": "Copie",
+      "invention": "Invention",
+      "reverse_engineering": "Ingénierie inverse"
     }
   }
 }
