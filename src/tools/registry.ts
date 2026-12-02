@@ -41,6 +41,8 @@ export interface Tool {
   title: string;
   card: { title: string; desc: string };
   icon: Component;
+  /** 首页和菜单优先用这个物品的游戏图标；不写或加载失败就用 `icon` */
+  eveIcon?: number;
   /** 在所属菜单里属于哪一段；不写表示不分段 */
   section?: ToolSection;
   /** 同属这个工具的子页面路由名，用于高亮 */
@@ -50,6 +52,7 @@ export interface Tool {
 export const tools: Tool[] = [
   {
     route: 'categories',
+    eveIcon: 34,
     icon: Database,
     group: 'items',
     title: 'types.category',
@@ -58,6 +61,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'market',
+    eveIcon: 44992,
     icon: ChartCandle,
     group: 'market',
     title: 'market.title',
@@ -66,6 +70,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'appraisal',
+    eveIcon: 40520,
     icon: Receipt,
     group: 'market',
     title: 'appraisal.title',
@@ -73,6 +78,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'harvest',
+    eveIcon: 25268,
     section: 'materials',
     icon: Cloud,
     group: 'production',
@@ -81,6 +87,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'reprocess',
+    eveIcon: 1230,
     section: 'materials',
     icon: Recycle,
     group: 'production',
@@ -89,6 +96,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'industry',
+    eveIcon: 35825,
     section: 'manufacturing',
     icon: BuildingFactory,
     group: 'production',
@@ -97,6 +105,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'fitting',
+    eveIcon: 587,
     icon: Rocket,
     group: 'combat',
     title: 'fitting.title',
@@ -104,6 +113,7 @@ export const tools: Tool[] = [
   },
   {
     route: 'rdf',
+    eveIcon: 3300,
     icon: Crosshair,
     group: 'combat',
     title: 'rdf.title',

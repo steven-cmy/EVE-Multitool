@@ -2,6 +2,7 @@
 import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { COMPAT_DATE } from '@/api/esi/client';
+import EveIcon from '@/components/EveIcon.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import type { SdeSearchRow } from '@/api/sde';
 import { recentTools } from '@/tools/recent';
@@ -61,7 +62,7 @@ const stats = [
       :to="{ name: tool.route }"
       class="recent-link"
     >
-      <n-icon :component="tool.icon" size="16" aria-hidden="true" />
+      <EveIcon :type-id="tool.eveIcon" :fallback="tool.icon" :size="16" />
       {{ i18n.t(tool.card.title) }}
     </RouterLink>
   </nav>
@@ -80,7 +81,7 @@ const stats = [
           class="data-row tool"
         >
           <span class="tool-icon" aria-hidden="true">
-            <n-icon :component="tool.icon" size="22" />
+            <EveIcon :type-id="tool.eveIcon" :fallback="tool.icon" :size="22" />
           </span>
           <span class="data-row-main">
             <span class="data-row-name">{{ i18n.t(tool.card.title) }}</span>
