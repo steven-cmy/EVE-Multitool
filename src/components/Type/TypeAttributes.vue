@@ -5,25 +5,28 @@ import {
   getDogmaAttributeCategories,
   getDogmaAttributes,
   getDogmaUnits,
-  getGroup,
   getRequiredSkills,
-  getType,
   getTypeBonus,
   getTypeDogma,
   pickLocale,
-  type Localized,
   type SdeDogmaAttribute,
   type SdeDogmaUnit,
   type SdeType,
   type SdeTypeBonus,
   type SdeTypeDogma,
 } from '@/api/sde';
-import { formatAttributeValue, type AttributeLink } from '@/api/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
 import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
 import { isMarketTradable } from '@/components/Market/tradable';
 import TypeBonuses from './TypeBonuses.vue';
+import ResistBar from './ResistBar.vue';
+import SensorIcon from './SensorIcon.vue';
+import {
+  buildAttributeGroups,
+  resolveLinkedNames,
+  type ResolvedLabel,
+} from './attributeModel';
 import TypeSkills from './TypeSkills.vue';
 
 const i18n = useI18n();
@@ -34,8 +37,6 @@ const props = defineProps({
     default: undefined,
   },
 });
-
-const OTHER_CATEGORY = -1;
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const description = computed(() =>
@@ -49,25 +50,7 @@ const attributes = ref<Map<number, SdeDogmaAttribute>>(new Map());
 const units = ref<Map<number, SdeDogmaUnit>>(new Map());
 const categoryNames = ref<Map<number, string>>(new Map());
 
-interface ResolvedLabel {
-  localized?: Localized;
-  fallback?: string;
-}
-
 const resolvedLabels = ref<Map<string, ResolvedLabel>>(new Map());
-
-interface AttributeRow {
-  attributeID: number;
-  name: string;
-  value: string;
-  link?: AttributeLink;
-}
-
-interface AttributeGroup {
-  key: string;
-  title: string;
-  rows: AttributeRow[];
-}
 
 const tradable = computed(() => isMarketTradable(props.type));
 const hasAttributes = computed(() => (dogma.value?.dogmaAttributes.length ?? 0) > 0);
@@ -82,107 +65,16 @@ const hasBonuses = computed(() => {
   );
 });
 
-const labelFor = (key: string, fallback: string): string => {
-  const resolved = resolvedLabels.value.get(key);
-  if (!resolved) {
-    return fallback;
-  }
-  const localized = pickLocale(resolved.localized, lang.value);
-  return localized || resolved.fallback || fallback;
-};
-
-const groups = computed<AttributeGroup[]>(() => {
-  const byCategory = new Map<number, AttributeRow[]>();
-
-  for (const entry of dogma.value?.dogmaAttributes ?? []) {
-    const attribute = attributes.value.get(entry.attributeID);
-    if (!attribute || !attribute.published) {
-      continue;
-    }
-
-    const categoryID = attribute.attributeCategoryID ?? OTHER_CATEGORY;
-    const rows = byCategory.get(categoryID) ?? [];
-    const unitName = pickLocale(units.value.get(attribute.unitID ?? -1)?.displayName, lang.value);
-    const formatted = formatAttributeValue(
-      entry.value,
-      attribute.unitID,
-      lang.value,
-      unitName,
-    );
-    const needsName =
-      attribute.unitID === 115 || attribute.unitID === 116 || attribute.unitID === 119;
-    const valueKey = attribute.unitID ? `${attribute.unitID}:${entry.value}` : '';
-
-    rows.push({
-      attributeID: attribute.attributeID,
-      name: pickLocale(attribute.displayName, lang.value) || attribute.name,
-      value: needsName ? labelFor(valueKey, formatted.text) : formatted.text,
-      link: needsName ? formatted.link : undefined,
-    });
-    byCategory.set(categoryID, rows);
-  }
-
-  return [...byCategory.entries()]
-    .sort((a, b) => {
-      if (a[0] === OTHER_CATEGORY) return 1;
-      if (b[0] === OTHER_CATEGORY) return -1;
-      return a[0] - b[0];
-    })
-    .map(([categoryID, rows]) => ({
-      key: String(categoryID),
-      title:
-        categoryID === OTHER_CATEGORY
-          ? i18n.t('types.attributes.other')
-          : (categoryNames.value.get(categoryID) ?? String(categoryID)),
-      rows,
-    }));
-});
-
-const resolveLinkedNames = async (
-  typeDogma: SdeTypeDogma | undefined,
-  attributeMap: Map<number, SdeDogmaAttribute>,
-): Promise<Map<string, ResolvedLabel>> => {
-  const resolved = new Map<string, ResolvedLabel>();
-  if (!typeDogma) {
-    return resolved;
-  }
-
-  const tasks: Promise<void>[] = [];
-
-  for (const entry of typeDogma.dogmaAttributes) {
-    const attribute = attributeMap.get(entry.attributeID);
-    if (!attribute?.published || !attribute.unitID) {
-      continue;
-    }
-    const key = `${attribute.unitID}:${entry.value}`;
-
-    if (attribute.unitID === 115) {
-      tasks.push(
-        getGroup(entry.value).then((group) => {
-          if (group) {
-            resolved.set(key, { localized: group.name });
-          }
-        }),
-      );
-    } else if (attribute.unitID === 116) {
-      tasks.push(
-        getType(entry.value).then((type) => {
-          if (type) {
-            resolved.set(key, { localized: type.name });
-          }
-        }),
-      );
-    } else if (attribute.unitID === 119) {
-      const target = attributeMap.get(entry.value);
-      if (target) {
-        resolved.set(key, { localized: target.displayName, fallback: target.name });
-      }
-    }
-  }
-
-  await Promise.all(tasks);
-  return resolved;
-};
+const groups = computed(() =>
+  buildAttributeGroups(dogma.value, {
+    attributes: attributes.value,
+    units: units.value,
+    categoryNames: categoryNames.value,
+    lang: lang.value,
+    labels: resolvedLabels.value,
+    t: (key) => i18n.t(key),
+  }),
+);
 
 const load = async () => {
   dogma.value = undefined;
@@ -240,20 +132,21 @@ watch(() => props.type?.typeID, load, { immediate: true });
             <span>{{ group.title }}</span>
             <span class="attr-group-count">{{ group.rows.length }}</span>
           </div>
-          <div
-            v-for="row in group.rows"
-            :key="row.attributeID"
-            class="field-row"
-          >
+          <div v-for="row in group.rows" :key="row.id" class="field-row">
             <span class="field-label">{{ row.name }}</span>
+            <ResistBar v-if="row.resist" class="attr-value attr-resist" :values="row.resist" />
+            <span v-else-if="row.sensor" class="field-value attr-value num">
+              <SensorIcon :type="row.sensor.type" />
+              {{ row.value }}
+            </span>
             <RouterLink
-              v-if="row.link"
-              class="field-value num attr-link"
+              v-else-if="row.link"
+              class="field-value attr-value num attr-link"
               :to="{ name: row.link.name, params: row.link.params }"
             >
               {{ row.value }}
             </RouterLink>
-            <span v-else class="field-value num">{{ row.value }}</span>
+            <span v-else class="field-value attr-value num">{{ row.value }}</span>
           </div>
         </div>
       </div>
@@ -276,6 +169,16 @@ watch(() => props.type?.typeID, load, { immediate: true });
 </template>
 
 <style scoped>
+.attr-value {
+  justify-self: end;
+  text-align: right;
+}
+
+.attr-resist {
+  width: 200px;
+  max-width: 100%;
+}
+
 .attr-link {
   color: var(--accent);
   text-decoration: none;
