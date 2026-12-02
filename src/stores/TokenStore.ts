@@ -4,6 +4,7 @@ import axios from 'axios';
 import pkceChallenge from 'pkce-challenge';
 import * as jose from 'jose';
 import { normalizeScopes } from '@/api/esi/scopes';
+import { clearCharacterData } from '@/api/db';
 
 /**
  * EVE SSO（OAuth2 授权码 + PKCE，纯前端公开客户端：只发 client_id 与 code_verifier，没有 secret）。
@@ -498,7 +499,10 @@ export const useTokenStore = defineStore('TokenStore', () => {
       stored.value.activeId = characters.value[0]?.id ?? null;
     }
     persist();
-    await Promise.allSettled([...removalListeners].map((listener) => listener(characterId)));
+    await Promise.allSettled([
+      clearCharacterData(characterId),
+      ...[...removalListeners].map((listener) => listener(characterId)),
+    ]);
     if (refreshToken) {
       await revoke(refreshToken);
     }
