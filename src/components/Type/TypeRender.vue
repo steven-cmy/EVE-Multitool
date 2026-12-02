@@ -46,6 +46,6 @@ img {
   width: 100%;
   height: 100%;
   color: var(--line-strong);
-  font-size: 96px;
+  font-size: 6.857rem;
 }
 </style>

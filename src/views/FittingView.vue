@@ -228,13 +228,13 @@
           <n-popover trigger="hover" placement="top-end" @update:show="(show: boolean) => show && loadPrice()">
             <template #trigger>
               <button type="button" class="fw-price">
-                ≈ {{ priceLoading ? '…' : `${formatIsk(priceTotal)} ISK` }}
+                ≈ <template v-if="priceLoading">…</template><PriceText v-else inline compact :value="priceTotal" />
               </button>
             </template>
             <div class="fw-price-pop">
               <div class="fw-price-head">
                 <b>{{ i18n.t('fitting.window.appraisal') }}</b>
-                <span class="num">{{ formatIsk(priceTotal) }} ISK</span>
+                <PriceText inline :value="priceTotal" />
               </div>
               <PriceBasisPicker v-model="priceBasis" />
               <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
@@ -242,7 +242,7 @@
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
                 <TypeLabel class="fw-price-name" :type-id="row.typeID" :name="typeName(row.typeID)" :icon="false" new-tab />
                 <span class="num">×{{ row.quantity }}</span>
-                <span class="num">{{ formatIsk(row.total) }}</span>
+                <PriceText :value="row.total" />
               </div>
               <n-button size="tiny" :disabled="priceRows.length === 0" @click="copyMultibuy">
                 {{ i18n.t('fitting.window.copyMultibuy') }}
@@ -520,6 +520,7 @@ import {
   type MarketStats,
   type ReferencePrice,
 } from '@/api/market';
+import PriceText from '@/components/Price/PriceText.vue';
 import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
 import { basisPrice, makeBasis } from '@/tools/market/priceBasis';
@@ -918,13 +919,6 @@ const openPriceAppraisal = () => {
     priceRows.value.map((row) => ({ typeID: row.typeID, name: row.name, quantity: row.quantity })),
   );
   void router.push({ name: 'appraisal' });
-};
-
-const formatIsk = (value: number): string => {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2)}B`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
-  return value.toFixed(0);
 };
 
 /** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */const browserShip = computed<ShipInfo | undefined>(() => {
@@ -2557,6 +2551,18 @@ const shareLink = async () => {
   }
 };
 
+/** 物品详情页“装配”按钮：/fitting?ship=<typeID> 选中该舰船（空标签页复用，否则开新标签页） */
+const shipFromQuery = async () => {
+  const id = Number(new URLSearchParams(window.location.search).get('ship'));
+  if (!Number.isInteger(id) || id <= 0) {
+    return;
+  }
+  await onShip(id);
+  const query = { ...route.query };
+  delete query.ship;
+  await router.replace({ query, hash: route.hash });
+};
+
 const importFromQuery = async () => {
   const raw = new URLSearchParams(window.location.search).get('fit');
   if (!raw) {
@@ -2907,6 +2913,7 @@ onMounted(async () => {
   });
   await loadEngine();
   await importFromQuery();
+  await shipFromQuery();
 });
 
 onBeforeUnmount(() => {
@@ -2975,7 +2982,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-base);
   cursor: pointer;
 }
 
@@ -2987,7 +2994,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--t-xl);
   padding: 0 10px;
   cursor: pointer;
 }
@@ -3016,7 +3023,7 @@ onBeforeUnmount(() => {
 
 .fw-logo {
   color: var(--text-soft);
-  font-size: 1.3rem;
+  font-size: var(--t-xl);
 }
 
 .fw-tab {
@@ -3472,7 +3479,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--t-xl);
   cursor: pointer;
 }
 
@@ -3507,7 +3514,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 340px;
+  width: 440px;
+  max-width: 86vw;
   max-height: 360px;
   overflow-y: auto;
 }
@@ -3521,7 +3529,7 @@ onBeforeUnmount(() => {
 
 .fw-price-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px 80px;
+  grid-template-columns: minmax(0, 1fr) 40px 170px;
   gap: 6px;
   font-size: var(--t-sm);
 }

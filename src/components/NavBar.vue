@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { ChevronDown, Menu2, X } from '@vicons/tabler';
-import { blocksOf, groups, toolForRoute, toolsIn, type GroupId } from '@/tools/registry';
+import { ChevronDown, ExternalLink as ExternalIcon, Menu2, X } from '@vicons/tabler';
+import {
+  blocksOf,
+  externalLinks,
+  groups,
+  toolForRoute,
+  toolsIn,
+  type GroupId,
+} from '@/tools/registry';
 
 // 同一套结构：宽屏是一排链接加下拉，窄屏是菜单按钮展开的折叠面板
 const route = useRoute();
@@ -141,6 +148,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
           </li>
         </template>
       </template>
+      <li v-for="link in externalLinks" :key="link.id" class="nav-external">
+        <a
+          :href="link.url"
+          class="nav-item is-external"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="`${$t(link.title)} · ${$t('nav.external.newTab')}`"
+        >
+          {{ $t(link.title) }}
+          <n-icon :component="ExternalIcon" class="nav-ext-icon" />
+          <span class="sr-only">({{ $t('nav.external.newTab') }})</span>
+        </a>
+      </li>
     </ul>
   </nav>
 </template>
@@ -170,7 +190,7 @@ ul {
   align-items: center;
   gap: var(--s2);
   padding: var(--s3) var(--s5);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: transparent;
   font-family: inherit;
@@ -192,6 +212,30 @@ ul {
   color: var(--text);
   background: var(--row-hover);
 }
+
+/* 外链用琥珀色，和站内工具区分开（参考 fitdle 的强调色） */
+.nav-external {
+  margin-left: var(--s4);
+  padding-left: var(--s6);
+  border-left: 1px solid var(--line);
+}
+
+.nav-item.is-external {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  background: var(--warn-soft);
+}
+
+.nav-item.is-external:hover {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.nav-ext-icon {
+  flex: none;
+  opacity: 0.85;
+}
+
 
 .nav-item.is-active {
   color: #dff6ff;
@@ -244,6 +288,7 @@ ul {
 
 .nav-sub .nav-item {
   padding: var(--s4) var(--s5);
+  border-color: transparent;
 }
 
 @media (max-width: 860px) {
@@ -290,6 +335,13 @@ ul {
 
   .nav-home {
     display: block;
+  }
+
+  .nav-external {
+    margin: var(--s2) 0 0;
+    padding: var(--s4) 0 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
   }
 
   .nav-item {

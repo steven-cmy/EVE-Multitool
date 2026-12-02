@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import TabError from './TabError.vue';
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  getBlueprint,
+  getBlueprintByProduct,
+  type BlueprintActivity,
+  type SdeBlueprint,
+} from '@/api/industry';
+import { getType, pickLocale, type SdeType } from '@/api/sde';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
+import { useLanguageStore } from '@/stores/LanguageStore';
+import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import ActivityBlock from './ActivityBlock.vue';
+
+/**
+ * 工业标签：制造 / 反应这个物品需要的材料和技能。
+ * ME 只是预览用的输入，点“导入”会把物品、ME、流程数一起带进工业工具。
+ */
+const props = defineProps<{ type: SdeType }>();
+
+const router = useRouter();
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+interface Source {
+  activity: Extract<BlueprintActivity, 'manufacturing' | 'reaction'>;
+  blueprint: SdeBlueprint;
+  name: string;
+}
+
+const sources = ref<Source[]>([]);
+const loading = ref(true);
+const error = ref<string>();
+const me = ref(0);
+const runs = ref(1);
+
+const load = async () => {
+  loading.value = true;
+  error.value = undefined;
+  sources.value = [];
+  const typeID = props.type.typeID;
+  try {
+    const result: Source[] = [];
+    for (const activity of ['manufacturing', 'reaction'] as const) {
+      const refs = await getBlueprintByProduct(typeID, activity);
+      for (const bpRef of refs) {
+        const [blueprint, blueprintType] = await Promise.all([
+          getBlueprint(bpRef.blueprintTypeID),
+          getType(bpRef.blueprintTypeID),
+        ]);
+        if (blueprint?.activities[activity]) {
+          result.push({
+            activity,
+            blueprint,
+            name: blueprintType ? pickLocale(blueprintType.name, lang.value) : String(bpRef.blueprintTypeID),
+          });
+        }
+      }
+    }
+    if (typeID === props.type.typeID) {
+      sources.value = result;
+    }
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.type.typeID, load, { immediate: true });
+
+const importToTool = () => {
+  void router.push(
+    industryImportLocation({
+      typeID: props.type.typeID,
+      activity: 'manufacturing',
+      me: me.value,
+      runs: runs.value,
+    }),
+  );
+};
+</script>
+
+<template>
+  <n-spin v-if="loading" size="small" />
+  <TabError v-else-if="error" :message="error" @retry="load" />
+  <n-empty v-else-if="sources.length === 0" :description="$t('types.industry.none')" />
+  <div v-else class="industry-tab">
+    <section v-for="source in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">
+      <header class="industry-source-head">
+        <h3>{{ $t(`types.process.activity.${source.activity}`) }}</h3>
+        <span class="industry-blueprint">
+          {{ $t('types.industry.blueprint') }}
+          <TypeLabel :type-id="source.blueprint.blueprintTypeID" :name="source.name" :icon="false" />
+        </span>
+      </header>
+
+      <div v-if="source.activity === 'manufacturing'" class="industry-controls">
+        <label>
+          <span>ME</span>
+          <n-input-number v-model:value="me" :min="0" :max="10" :precision="0" size="small" />
+        </label>
+        <label>
+          <span>{{ $t('types.industry.runs') }}</span>
+          <n-input-number v-model:value="runs" :min="1" :precision="0" size="small" />
+        </label>
+        <n-button
+          v-if="importableActivity(source.activity)"
+          type="primary"
+          size="small"
+          @click="importToTool"
+        >
+          {{ $t('types.industry.import') }}
+        </n-button>
+      </div>
+      <p v-else class="industry-note">{{ $t('types.industry.noReactionTool') }}</p>
+
+      <ActivityBlock
+        :activity="source.activity"
+        :data="source.blueprint.activities[source.activity]!"
+        :me="me"
+        :runs="runs"
+      />
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.industry-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s8, 2rem);
+}
+
+.industry-source-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  margin-bottom: var(--s4);
+}
+
+.industry-source-head h3 {
+  margin: 0;
+  font-size: var(--t-md);
+  letter-spacing: 0.06em;
+}
+
+.industry-blueprint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--muted);
+  font-size: var(--t-sm, 0.875rem);
+}
+
+.industry-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s6);
+  margin-bottom: var(--s5);
+}
+
+.industry-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font-size: var(--t-xs);
+  color: var(--dim);
+}
+
+.industry-controls :deep(.n-input-number) {
+  width: 7rem;
+}
+
+.industry-note {
+  margin: 0 0 var(--s5);
+  color: var(--muted);
+  font-size: var(--t-sm, 0.875rem);
+}
+</style>

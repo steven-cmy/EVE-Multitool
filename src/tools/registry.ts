@@ -9,15 +9,16 @@ import {
   Cloud,
   Crosshair,
   Database,
+  Puzzle,
   Receipt,
   Recycle,
   Rocket,
 } from '@vicons/tabler';
 
-// 顺序就是顶栏和首页的顺序。menu 分组在顶栏是下拉菜单，其余分组的工具直接排在顶栏
+// 顺序就是顶栏和首页的顺序。menu 分组在顶栏是下拉菜单，其余分组的工具直接排在顶栏（估价单独一项，市场已并入物品浏览器）
 export const groups = [
   { id: 'items', menu: false },
-  { id: 'market', menu: true, title: 'nav.market' },
+  { id: 'appraisal', menu: false },
   { id: 'production', menu: true, title: 'nav.production' },
   { id: 'combat', menu: true, title: 'nav.combat' },
   { id: 'time', menu: false },
@@ -62,7 +63,7 @@ export const tools: Tool[] = [
     route: 'appraisal',
     eveIcon: 40520,
     icon: Receipt,
-    group: 'market',
+    group: 'appraisal',
     title: 'appraisal.title',
     card: { title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },
   },
@@ -137,3 +138,23 @@ export const blocksOf = (list: Tool[]): ToolBlock[] => {
   }
   return blocks.filter((block) => block.tools.length > 0);
 };
+
+/** 外部站点：不是本站路由，顶栏和首页各给一个入口，在新标签页打开 */
+export interface ExternalLink {
+  id: string;
+  url: string;
+  /** 顶栏里的名称 */
+  title: string;
+  card: { title: string; desc: string };
+  icon: Component;
+}
+
+export const externalLinks: ExternalLink[] = [
+  {
+    id: 'fitdle',
+    url: 'https://fitdle.itworks.cc/',
+    title: 'nav.external.fitdle',
+    card: { title: 'home.external.fitdle.title', desc: 'home.external.fitdle.desc' },
+    icon: Puzzle,
+  },
+];

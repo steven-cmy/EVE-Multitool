@@ -6,7 +6,8 @@ import EveIcon from '@/components/EveIcon.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import type { SdeSearchRow } from '@/api/sde';
 import { recentTools } from '@/tools/recent';
-import { blocksOf, groups, tools, toolsIn } from '@/tools/registry';
+import { ExternalLink as ExternalIcon } from '@vicons/tabler';
+import { blocksOf, externalLinks, groups, tools, toolsIn } from '@/tools/registry';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -91,6 +92,37 @@ const stats = [
       </div>
     </section>
   </div>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2>{{ i18n.t('home.external.title') }}</h2>
+    </header>
+    <div class="data-list external">
+      <a
+        v-for="link in externalLinks"
+        :key="link.id"
+        :href="link.url"
+        class="data-row tool"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="tool-icon" aria-hidden="true">
+          <n-icon :component="link.icon" size="22" />
+        </span>
+        <span class="data-row-main">
+          <span class="data-row-name">
+            {{ i18n.t(link.card.title) }}
+            <n-icon
+              :component="ExternalIcon"
+              class="ext-icon"
+              :aria-label="i18n.t('nav.external.newTab')"
+            />
+          </span>
+          <span class="tool-desc">{{ i18n.t(link.card.desc) }}</span>
+        </span>
+      </a>
+    </div>
+  </section>
 </template>
 
 <style scoped>
@@ -166,7 +198,7 @@ const stats = [
 
 .sections {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s6);
 }
 
@@ -196,6 +228,12 @@ const stats = [
 
 .tool:hover .tool-icon {
   background: var(--accent-soft);
+}
+
+.ext-icon {
+  margin-left: var(--s2);
+  vertical-align: -2px;
+  color: var(--warn);
 }
 
 .tool-desc {

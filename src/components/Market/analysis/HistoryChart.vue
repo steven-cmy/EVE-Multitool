@@ -1,18 +1,5 @@
 <template>
   <div class="history-chart">
-    <div class="history-readout" aria-live="off">
-      <template v-if="readout">
-        <span class="history-readout-date num">{{ readout.date }}</span>
-        <span v-for="item in readout.items" :key="item.key" class="history-readout-item">
-          <i v-if="item.color" :style="{ background: item.color }" aria-hidden="true"></i>
-          <span class="history-readout-label">{{ item.label }}</span>
-          <span class="num">{{ item.value }}</span>
-        </span>
-        <span v-if="!readout.traded" class="history-readout-label">
-          {{ i18n.t('market.chart.noTrade') }}
-        </span>
-      </template>
-    </div>
     <div class="history-stage">
       <div ref="container" class="history-canvas" :style="{ '--panes': subPanes }"></div>
       <div class="history-releases">
@@ -20,7 +7,10 @@
           v-for="item in releaseLines"
           :key="item.key"
           class="history-release"
-          :class="[`is-${item.top.kind}`, { 'is-active': activeRelease === item.key, 'is-right': item.x > plotWidth / 2 }]"
+          :class="[
+            `is-${item.top.kind}`,
+            { 'is-active': activeRelease === item.key, 'is-right': item.x > plotWidth / 2 },
+          ]"
           :style="{ left: `${item.x}px` }"
           role="button"
           tabindex="0"
@@ -33,12 +23,27 @@
           <ul class="history-release-tag">
             <li v-for="entry in item.items" :key="releaseKey(entry)">
               <i :class="`is-${entry.kind}`" aria-hidden="true"></i>
-              <a v-if="entry.url" :href="entry.url" target="_blank" rel="noopener">{{ releaseLabel(entry) }}</a>
+              <a v-if="entry.url" :href="entry.url" target="_blank" rel="noopener">{{
+                releaseLabel(entry)
+              }}</a>
               <span v-else>{{ releaseLabel(entry) }}</span>
             </li>
           </ul>
         </div>
       </div>
+    </div>
+    <div class="history-readout" aria-live="off">
+      <template v-if="readout">
+        <span class="history-readout-date num">{{ readout.date }}</span>
+        <span v-for="item in readout.items" :key="item.key" class="history-readout-item">
+          <i v-if="item.color" :style="{ background: item.color }" aria-hidden="true"></i>
+          <span class="history-readout-label">{{ item.label }}</span>
+          <span class="num">{{ item.value }}</span>
+        </span>
+        <span v-if="!readout.traded" class="history-readout-label">
+          {{ i18n.t('market.chart.noTrade') }}
+        </span>
+      </template>
     </div>
   </div>
 </template>
@@ -64,12 +69,14 @@ import {
 import type { Analysis, AnalysisRow, LineKey } from '@/tools/market/analysis';
 import type { ChartSettings } from '@/tools/market/chartSettings';
 import { releasesInRange, type GameRelease, type ReleaseKind } from '@/tools/market/releases';
-import { cssVar, LINE_COLORS, useMarketFormat } from './format';
+import { useSettingsStore } from '@/stores/SettingsStore';
+import { chartFontSize, cssVar, LINE_COLORS, useMarketFormat } from './format';
 
 const props = defineProps<{ analysis: Analysis; settings: ChartSettings }>();
 
 const i18n = useI18n();
 const { lang, isk, int, compact, percent } = useMarketFormat();
+const appearance = useSettingsStore();
 
 const container = ref<HTMLDivElement>();
 const chart = shallowRef<IChartApi>();
@@ -123,7 +130,8 @@ const releaseLines = computed(() => {
   }
   return groups.map((group) => {
     const items = [...group.items].sort(
-      (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.date.localeCompare(b.date),
+      (a, b) =>
+        KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.date.localeCompare(b.date),
     );
     return { key: items.map(releaseKey).join('+'), x: group.x, items, top: items[0]! };
   });
@@ -238,8 +246,7 @@ const draw = () => {
   const { rows, lines, marks } = props.analysis;
   const settings = props.settings;
   const range = `${rows[0]?.date}|${rows[rows.length - 1]?.date}`;
-  const keep =
-    range === drawnRange ? chart.value?.timeScale().getVisibleLogicalRange() : undefined;
+  const keep = range === drawnRange ? chart.value?.timeScale().getVisibleLogicalRange() : undefined;
   drawnRange = range;
   destroy();
   hoverDate.value = undefined;
@@ -254,6 +261,7 @@ const draw = () => {
     layout: {
       background: { type: ColorType.Solid, color: cssVar('--panel', '#0d151d') },
       textColor: cssVar('--muted', '#7e94a2'),
+      fontSize: chartFontSize(),
       // 署名链接放在图表下方（MarketAnalysis）和关于页
       attributionLogo: false,
       panes: { separatorColor: border },
@@ -379,19 +387,17 @@ const draw = () => {
   let pane = 0;
   if (settings.volume.enabled) {
     pane++;
-    next
-      .addSeries(HistogramSeries, { ...quiet, priceFormat: compactFormat }, pane)
-      .setData(
-        rows.map((row) =>
-          row.metric === undefined
-            ? { time: row.date }
-            : {
-                time: row.date,
-                value: row.metric,
-                color: rising.get(row.date) ? `${up}99` : `${down}99`,
-              },
-        ),
-      );
+    next.addSeries(HistogramSeries, { ...quiet, priceFormat: compactFormat }, pane).setData(
+      rows.map((row) =>
+        row.metric === undefined
+          ? { time: row.date }
+          : {
+              time: row.date,
+              value: row.metric,
+              color: rising.get(row.date) ? `${up}99` : `${down}99`,
+            },
+      ),
+    );
     if (lines.includes('volumeMa')) {
       next
         .addSeries(
@@ -442,7 +448,16 @@ const draw = () => {
 };
 
 onMounted(draw);
-watch(() => [props.analysis, props.settings.priceStyle, props.settings.logScale, lang.value], draw);
+watch(
+  () => [
+    props.analysis,
+    props.settings.priceStyle,
+    props.settings.logScale,
+    lang.value,
+    appearance.fontSize,
+  ],
+  draw,
+);
 watch(() => props.settings.releases, updateReleaseX, { deep: true });
 onBeforeUnmount(destroy);
 

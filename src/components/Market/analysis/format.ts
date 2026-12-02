@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import { formatPrice } from '@/components/Price/format';
 
 /** 分析面板里统一的数字格式 */
 export function useMarketFormat() {
@@ -13,7 +14,8 @@ export function useMarketFormat() {
 
   return {
     lang,
-    isk: (value?: number) => format(value, { maximumFractionDigits: 2 }),
+    /** 纯文本价格（图表标签、悬浮提示）：会计格式的数值部分；表格单元格请用 PriceText */
+    isk: (value?: number) => formatPrice(value, langStore.getLocale()),
     int: (value?: number) => format(value, { maximumFractionDigits: 0 }),
     compact: (value?: number) =>
       format(value, { notation: 'compact', maximumFractionDigits: 2 }),
@@ -50,3 +52,7 @@ export const HUB_COLORS: Record<string, string> = {
   rens: '#e86b63',
   hek: '#b48ce0',
 };
+
+/** 图表标签字号（px）：随根字号缩放，标准档为 12px */
+export const chartFontSize = (): number =>
+  Math.round((parseFloat(getComputedStyle(document.documentElement).fontSize) || 14) * (12 / 14));

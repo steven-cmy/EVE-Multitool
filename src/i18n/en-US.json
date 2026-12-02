@@ -10,15 +10,19 @@
   "nav": {
     "label": "Main navigation",
     "menu": "Menu",
-    "market": "Trade",
     "production": "Production",
     "combat": "Combat",
-    "reference": "Database & time",
+    "reference": "Tools & reference",
     "sections": {
       "materials": "1 · Materials",
       "blueprints": "2 · Blueprints",
       "manufacturing": "3 · Manufacturing",
       "planning": "4 · Planning"
+    },
+    "external": {
+      "label": "External links",
+      "fitdle": "Fitdle",
+      "newTab": "opens in a new tab"
     }
   },
   "market": {
@@ -208,10 +212,10 @@
       "quantity": "Quantity",
       "price": "Price",
       "location": "Location",
+      "distance": "Distance (ly)",
       "range": "Range",
       "minVolume": "Min. qty",
       "expires": "Expires in",
-      "showMore": "Show {count} more",
       "rangeStation": "Station",
       "rangeSystem": "System",
       "rangeRegion": "Region",
@@ -221,7 +225,29 @@
       "structureHint": "Log in and grant structure access to show structure names.",
       "structureGrant": "Authorize",
       "sortHint": "Click a column to sort; earlier clicks become secondary keys",
-      "sortClear": "Clear sort"
+      "sortReset": "Reset sort",
+      "limited": "Showing the first {shown} of {total} orders",
+      "settings": {
+        "title": "Order list settings",
+        "rows": "Rows shown per side",
+        "rowsNote": "More orders scroll inside the table.",
+        "mark": "Mark orders by character location after login",
+        "markNote": "Off by default. Needs a login and read-only location access (esi-location.read_location.v1), requested only when you turn this on and click Authorize. The location is read once when orders load or when you click refresh, and is not updated automatically. Jump ranges are computed locally from SDE stargate data (gates only; no wormholes or jump bridges).",
+        "reset": "Restore defaults"
+      },
+      "legend": {
+        "title": "Order marking legend",
+        "near": "Green: sell order in your system / buy order whose range covers you",
+        "far": "Red: buy order whose range does not reach you",
+        "dock": "Yellow background: sell order in your system but not at your station"
+      },
+      "mark": {
+        "login": "Log in and grant location access to mark orders by your position.",
+        "scope": "Grant location access to mark orders by your position.",
+        "error": "Could not read the character location right now; will retry."
+      },
+      "refresh": "Refresh orders and location",
+      "distanceNeed": "Log in and turn on location marking (authorize location access) to use this column"
     }
   },
   "reprocess": {
@@ -354,6 +380,13 @@
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
       }
+    },
+    "external": {
+      "title": "External links",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "A daily EVE fitting guessing game. Opens in a new tab."
+      }
     }
   },
   "about": {
@@ -383,6 +416,7 @@
     "itemsCount": "{count} entries",
     "empty": "Nothing to show",
     "published": "Published",
+    "openInFitting": "Open in fitting",
     "unpublished": "Unpublished",
     "showUnpublished": "Show unpublished",
     "loadFailed": "Failed to load",
@@ -427,7 +461,94 @@
       "progress": "Trained {current} / needs {required}",
       "met": "Requirement met",
       "unmet": "Requirement not met"
-    }
+    },
+    "compare": {
+      "tab": "Compare",
+      "attribute": "Attribute",
+      "onlyDiff": "Show differences only",
+      "price": "Estimated price",
+      "sortBy": "Sort by {name}",
+      "empty": "No other variants in the same group and market group.",
+      "truncated": "Showing {count} items only.",
+      "current": "Current",
+      "failed": "Failed to load comparison data.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Faction",
+        "5": "Officer",
+        "6": "Deadspace",
+        "14": "Tech III"
+      },
+      "layoutVertical": "Items as columns",
+      "layoutHorizontal": "Items as rows",
+      "item": "Item",
+      "best": "Best",
+      "worst": "Worst",
+      "legendMiddle": "Between best and worst",
+      "assumedHigh": "No direction in SDE, higher counted as better",
+      "legend": "Green is better, red is worse, by each attribute's direction in the SDE (lower is better when marked so; with no direction given, higher counts as better). The ▲/▼ marks show the best and worst too. Identical values and non-numeric attributes are not colored."
+    },
+    "resist": {
+      "shield": "Shield resistances",
+      "armor": "Armor resistances",
+      "hull": "Structure resistances"
+    },
+    "tabs": {
+      "usedBy": "Used by",
+      "usedWith": "Used with",
+      "industry": "Industry",
+      "process": "Process"
+    },
+    "usage": {
+      "empty": "Nothing found for this item.",
+      "showMore": "Show {count} more",
+      "by": {
+        "skill": "Items that require this skill",
+        "weapon": "Weapons that can fire this",
+        "manufacturing": "Used as a material in manufacturing",
+        "reaction": "Used as a material in reactions",
+        "invention": "Used as an input in invention",
+        "ship": "Ships that can fit this"
+      },
+      "with": {
+        "charge": "Compatible ammo and charges",
+        "fitting": "Items restricted to this ship"
+      }
+    },
+    "industry": {
+      "none": "This item cannot be manufactured or produced by a reaction.",
+      "blueprint": "Blueprint",
+      "runs": "Runs",
+      "import": "Import into Industry tool",
+      "noReactionTool": "The Industry tool does not support reactions yet, so there is nothing to import."
+    },
+    "process": {
+      "time": "Time",
+      "inputs": "Inputs",
+      "outputs": "Outputs",
+      "skills": "Required skills",
+      "item": "Item",
+      "baseQuantity": "Per run",
+      "totalQuantity": "Total",
+      "none": "This blueprint has no activities.",
+      "noTool": "No calculator for this activity yet",
+      "activity": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reaction",
+        "invention": "Invention",
+        "copying": "Copying",
+        "research_material": "Material efficiency research",
+        "research_time": "Time efficiency research"
+      },
+      "import": {
+        "manufacturing": "Import into Industry (manufacturing)",
+        "invention": "Import into Industry (invention)"
+      }
+    },
+    "retry": "Retry"
   },
   "appraisal": {
     "title": "Appraisal",
@@ -996,7 +1117,8 @@
       "blueprints": "Read blueprints",
       "assets": "Read assets",
       "jobs": "Read industry jobs",
-      "structures": "Read structure names"
+      "structures": "Read structure names",
+      "location": "Read character location"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",
@@ -1039,5 +1161,20 @@
     "modeCategory": "Categories",
     "expand": "Expand",
     "collapse": "Collapse"
+  },
+  "settings": {
+    "title": "Settings",
+    "interface": "Interface",
+    "language": "Language",
+    "fontSize": "Font size",
+    "market": "Market",
+    "priceMethodNote": "Default for Appraisal and Fitting. Each tool keeps its own price basis.",
+    "sizes": {
+      "smallest": "Smallest",
+      "smaller": "Smaller",
+      "normal": "Standard",
+      "larger": "Larger",
+      "largest": "Largest"
+    }
   }
 }

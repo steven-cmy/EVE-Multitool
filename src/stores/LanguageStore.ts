@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { useI18n } from 'vue-i18n';
+import { patchSettings } from '@/settings/settings';
 import {
   enUS,
   zhCN,
@@ -42,7 +43,7 @@ export const useLanguageStore = defineStore('LanguageStore', () => {
 
   function setLocale(newLocale: string) {
     if (newLocale !== i18n.locale.value) {
-      localStorage.setItem('locale', newLocale);
+      patchSettings({ locale: newLocale });
       i18n.locale.value = newLocale;
     }
     const h = document.querySelector('html');

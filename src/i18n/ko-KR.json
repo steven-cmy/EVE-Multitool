@@ -10,15 +10,19 @@
   "nav": {
     "label": "주 메뉴",
     "menu": "메뉴",
-    "market": "거래",
     "production": "생산",
     "combat": "전투",
-    "reference": "데이터베이스 및 시간",
+    "reference": "도구 및 자료",
     "sections": {
       "materials": "① 재료",
       "blueprints": "② 블루프린트",
       "manufacturing": "③ 제조",
       "planning": "④ 계획"
+    },
+    "external": {
+      "label": "외부 링크",
+      "fitdle": "Fitdle",
+      "newTab": "새 탭에서 열림"
     }
   },
   "market": {
@@ -208,10 +212,10 @@
       "quantity": "수량",
       "price": "가격",
       "location": "위치",
+      "distance": "거리(광년)",
       "range": "범위",
       "minVolume": "최소 수량",
       "expires": "남은 시간",
-      "showMore": "{count}건 더 보기",
       "rangeStation": "정거장",
       "rangeSystem": "항성계",
       "rangeRegion": "지역",
@@ -221,7 +225,29 @@
       "structureHint": "로그인하고 구조물 접근을 허용하면 구조물 이름이 표시됩니다.",
       "structureGrant": "허용하기",
       "sortHint": "열을 클릭해 정렬합니다. 이전에 클릭한 열은 보조 정렬 기준이 됩니다",
-      "sortClear": "정렬 해제"
+      "sortReset": "정렬 초기화",
+      "limited": "주문 {total}건 중 처음 {shown}건만 표시합니다",
+      "settings": {
+        "title": "주문 목록 설정",
+        "rows": "쪽당 표시 행 수",
+        "rowsNote": "초과한 주문은 표 안에서 스크롤됩니다.",
+        "mark": "로그인 후 캐릭터 위치로 주문 표시",
+        "markNote": "기본값은 꺼짐입니다. 로그인과 읽기 전용 위치 권한(esi-location.read_location.v1)이 필요하며, 이 옵션을 켜고 허용하기를 누를 때만 요청합니다. 위치는 주문을 불러올 때와 새로고침을 누를 때 한 번만 읽으며 자동으로 갱신되지 않습니다. 점프 범위는 SDE 스타게이트 데이터로 로컬에서 계산합니다(스타게이트만 해당, 웜홀·점프 브리지 제외).",
+        "reset": "기본값 복원"
+      },
+      "legend": {
+        "title": "주문 표시 범례",
+        "near": "연두: 현재 성계의 판매 주문 / 구매 범위가 나를 포함하는 구매 주문",
+        "far": "연한 빨강: 구매 범위가 나에게 닿지 않는 구매 주문",
+        "dock": "노란 배경: 현재 성계에 있지만 현재 정거장이 아닌 판매 주문"
+      },
+      "mark": {
+        "login": "로그인하고 위치 권한을 허용하면 내 위치에 따라 주문을 표시할 수 있습니다.",
+        "scope": "위치 권한을 허용하면 내 위치에 따라 주문을 표시할 수 있습니다.",
+        "error": "지금은 캐릭터 위치를 읽을 수 없습니다. 다시 시도합니다."
+      },
+      "refresh": "주문과 위치 새로고침",
+      "distanceNeed": "로그인하고 위치 표시를 켜서 위치 권한을 허용하면 사용할 수 있습니다"
     }
   },
   "reprocess": {
@@ -354,6 +380,13 @@
         "title": "RDF",
         "desc": "Rampancy 사이트의 전리품, EHP, 시간당 ISK 추정."
       }
+    },
+    "external": {
+      "title": "외부 링크",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "EVE 피팅 맞히기 게임. 새 탭에서 열립니다."
+      }
     }
   },
   "about": {
@@ -383,6 +416,7 @@
     "itemsCount": "{count}개 항목",
     "empty": "표시할 항목 없음",
     "published": "공개",
+    "openInFitting": "피팅에서 열기",
     "unpublished": "비공개",
     "showUnpublished": "비공개 항목 표시",
     "loadFailed": "불러오기 실패",
@@ -427,7 +461,94 @@
       "progress": "습득 {current} / 필요 {required}",
       "met": "요구 조건 충족",
       "unmet": "요구 조건 미충족"
-    }
+    },
+    "compare": {
+      "tab": "비교",
+      "attribute": "속성",
+      "onlyDiff": "다른 속성만 표시",
+      "price": "예상 가격",
+      "sortBy": "{name} 기준 정렬",
+      "empty": "같은 그룹 및 마켓 그룹에 다른 변종이 없습니다.",
+      "truncated": "아이템 {count}개만 표시합니다.",
+      "current": "현재",
+      "failed": "비교 데이터를 불러오지 못했습니다.",
+      "metaLevel": "메타 {level}",
+      "meta": {
+        "1": "테크 I",
+        "2": "테크 II",
+        "3": "스토리라인",
+        "4": "팩션",
+        "5": "오피서",
+        "6": "데드스페이스",
+        "14": "테크 III"
+      },
+      "layoutVertical": "아이템을 열로",
+      "layoutHorizontal": "아이템을 행으로",
+      "item": "아이템",
+      "best": "최고",
+      "worst": "최저",
+      "legendMiddle": "최고와 최저 사이",
+      "assumedHigh": "SDE에 방향 정보가 없어 높을수록 좋은 것으로 처리",
+      "legend": "초록색은 더 좋음, 빨간색은 더 나쁨이며, 방향은 SDE의 속성 설정을 따릅니다(낮을수록 좋다고 표시된 속성은 반대). 방향 정보가 없으면 높을수록 좋은 것으로 봅니다. ▲/▼ 표시로도 최고와 최저를 나타냅니다. 값이 같은 속성과 숫자가 아닌 속성은 색을 칠하지 않습니다."
+    },
+    "resist": {
+      "shield": "실드 저항",
+      "armor": "장갑 저항",
+      "hull": "구조 저항"
+    },
+    "tabs": {
+      "usedBy": "사용처",
+      "usedWith": "함께 사용",
+      "industry": "산업",
+      "process": "프로세스"
+    },
+    "usage": {
+      "empty": "이 아이템과 관련된 항목이 없습니다.",
+      "showMore": "{count}개 더 보기",
+      "by": {
+        "skill": "이 스킬이 필요한 아이템",
+        "weapon": "발사할 수 있는 무기",
+        "manufacturing": "제조 재료로 사용",
+        "reaction": "반응 재료로 사용",
+        "invention": "발명 입력으로 사용",
+        "ship": "장착할 수 있는 함선"
+      },
+      "with": {
+        "charge": "호환되는 탄약 및 충전물",
+        "fitting": "이 함선 전용 아이템"
+      }
+    },
+    "industry": {
+      "none": "이 아이템은 제조하거나 반응으로 생산할 수 없습니다.",
+      "blueprint": "블루프린트",
+      "runs": "실행 횟수",
+      "import": "산업 도구로 가져오기",
+      "noReactionTool": "산업 도구는 아직 반응을 지원하지 않아 가져올 내용이 없습니다."
+    },
+    "process": {
+      "time": "시간",
+      "inputs": "입력",
+      "outputs": "출력",
+      "skills": "필요 스킬",
+      "item": "아이템",
+      "baseQuantity": "실행당",
+      "totalQuantity": "합계",
+      "none": "이 블루프린트에는 활동이 없습니다.",
+      "noTool": "이 활동용 계산 도구는 아직 없습니다",
+      "activity": {
+        "manufacturing": "제조",
+        "reaction": "반응",
+        "invention": "발명",
+        "copying": "복사",
+        "research_material": "재료 효율 연구",
+        "research_time": "시간 효율 연구"
+      },
+      "import": {
+        "manufacturing": "산업으로 가져오기 (제조)",
+        "invention": "산업으로 가져오기 (발명)"
+      }
+    },
+    "retry": "다시 시도"
   },
   "appraisal": {
     "title": "감정",
@@ -996,7 +1117,8 @@
       "blueprints": "블루프린트 읽기",
       "assets": "자산 읽기",
       "jobs": "산업 작업 읽기",
-      "structures": "구조물 이름 읽기"
+      "structures": "구조물 이름 읽기",
+      "location": "캐릭터 위치 읽기"
     },
     "errors": {
       "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",
@@ -1039,5 +1161,20 @@
     "modeCategory": "분류",
     "expand": "펼치기",
     "collapse": "접기"
+  },
+  "settings": {
+    "title": "설정",
+    "interface": "화면",
+    "language": "언어",
+    "fontSize": "글자 크기",
+    "market": "시장",
+    "priceMethodNote": "감정과 피팅의 기본값입니다. 각 도구의 가격 기준은 도구 안에서 따로 설정합니다.",
+    "sizes": {
+      "smallest": "가장 작게",
+      "smaller": "작게",
+      "normal": "표준",
+      "larger": "크게",
+      "largest": "가장 크게"
+    }
   }
 }

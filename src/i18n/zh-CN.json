@@ -10,15 +10,19 @@
   "nav": {
     "label": "主导航",
     "menu": "菜单",
-    "market": "市场与估价",
     "production": "工业与资源",
     "combat": "装配与战斗",
-    "reference": "资料与时间",
+    "reference": "工具与资料",
     "sections": {
       "materials": "① 材料",
       "blueprints": "② 图纸",
       "manufacturing": "③ 制造",
       "planning": "④ 计划"
+    },
+    "external": {
+      "label": "外部链接",
+      "fitdle": "Fitdle 猜装配",
+      "newTab": "在新标签页打开"
     }
   },
   "market": {
@@ -208,10 +212,10 @@
       "quantity": "数量",
       "price": "价格",
       "location": "位置",
+      "distance": "距离（光年）",
       "range": "范围",
       "minVolume": "最小数量",
       "expires": "剩余时间",
-      "showMore": "再显示 {count} 条",
       "rangeStation": "空间站",
       "rangeSystem": "星系",
       "rangeRegion": "星域",
@@ -221,7 +225,29 @@
       "structureHint": "登录并授权后可显示建筑名。",
       "structureGrant": "去授权",
       "sortHint": "点列头排序；之前点过的列退为次级排序",
-      "sortClear": "清除排序"
+      "sortReset": "恢复默认排序",
+      "limited": "共 {total} 条订单，仅显示前 {shown} 条",
+      "settings": {
+        "title": "订单列表设置",
+        "rows": "每侧显示行数",
+        "rowsNote": "超出的订单在表格内滚动查看。",
+        "mark": "登录后按角色位置标记订单",
+        "markNote": "默认关闭。需要登录并授权只读的角色位置（esi-location.read_location.v1），仅在开启并点击“授权”时才申请。位置只在订单加载或点击刷新时读取一次，不会自动更新。跳数范围用 SDE 星门数据在本地计算（仅星门，不含虫洞和跳桥）。",
+        "reset": "恢复默认"
+      },
+      "legend": {
+        "title": "订单标记图例",
+        "near": "淡绿：当前星系的卖单 / 收购范围覆盖你的买单",
+        "far": "淡红：收购范围够不到你的买单",
+        "dock": "黄色背景：在当前星系但不在当前空间站的卖单"
+      },
+      "mark": {
+        "login": "登录并授权角色位置后，才能按你的位置标记订单。",
+        "scope": "授权角色位置后，才能按你的位置标记订单。",
+        "error": "暂时读不到角色位置，稍后会自动重试。"
+      },
+      "refresh": "刷新订单和位置",
+      "distanceNeed": "登录并开启位置标记（授权位置）后才可用"
     }
   },
   "reprocess": {
@@ -354,6 +380,13 @@
         "title": "猖獗无人机",
         "desc": "据点收益、EHP 与每小时 ISK 估算。"
       }
+    },
+    "external": {
+      "title": "外部链接",
+      "fitdle": {
+        "title": "Fitdle 猜装配",
+        "desc": "EVE 装配猜谜小游戏，在新标签页打开。"
+      }
     }
   },
   "notFound": {
@@ -383,6 +416,7 @@
     "itemsCount": "{count} 项",
     "empty": "没有可显示的条目",
     "published": "已发布",
+    "openInFitting": "装配",
     "unpublished": "未发布",
     "showUnpublished": "显示未发布",
     "loadFailed": "加载失败",
@@ -427,7 +461,94 @@
       "progress": "已学 {current} / 需要 {required}",
       "met": "已满足",
       "unmet": "未满足"
-    }
+    },
+    "compare": {
+      "tab": "对比",
+      "attribute": "属性",
+      "onlyDiff": "只显示不同的属性",
+      "price": "估价",
+      "sortBy": "按「{name}」排序",
+      "empty": "同物品组、同市场分组下没有其他变体。",
+      "truncated": "仅显示 {count} 个物品。",
+      "current": "当前",
+      "failed": "对比数据加载失败。",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "科技 I",
+        "2": "科技 II",
+        "3": "故事线",
+        "4": "势力",
+        "5": "官员",
+        "6": "死亡空间",
+        "14": "科技 III"
+      },
+      "layoutVertical": "物品为列",
+      "layoutHorizontal": "物品为行",
+      "item": "物品",
+      "best": "最优",
+      "worst": "最差",
+      "legendMiddle": "介于最优与最差之间",
+      "assumedHigh": "SDE 未给方向，按越高越好",
+      "legend": "绿色更好、红色更差，方向取自 SDE 中该属性的高低好坏（标明越低越好的会反转；没有方向的按越高越好）。▲/▼ 同样标出最优和最差。数值相同的属性和非数值属性不着色。"
+    },
+    "resist": {
+      "shield": "护盾抗性",
+      "armor": "装甲抗性",
+      "hull": "结构抗性"
+    },
+    "tabs": {
+      "usedBy": "被使用",
+      "usedWith": "配合使用",
+      "industry": "工业",
+      "process": "流程"
+    },
+    "usage": {
+      "empty": "没有找到相关物品。",
+      "showMore": "再显示 {count} 个",
+      "by": {
+        "skill": "需要该技能的物品",
+        "weapon": "可以发射它的武器",
+        "manufacturing": "制造时用作材料",
+        "reaction": "反应时用作材料",
+        "invention": "发明时用作输入",
+        "ship": "可以装配它的舰船"
+      },
+      "with": {
+        "charge": "可用的弹药和装药",
+        "fitting": "限定该舰船的物品"
+      }
+    },
+    "industry": {
+      "none": "该物品无法制造，也不能通过反应产出。",
+      "blueprint": "蓝图",
+      "runs": "流程数",
+      "import": "导入工业工具",
+      "noReactionTool": "工业工具暂不支持反应，没有可导入的内容。"
+    },
+    "process": {
+      "time": "时间",
+      "inputs": "输入",
+      "outputs": "输出",
+      "skills": "所需技能",
+      "item": "物品",
+      "baseQuantity": "每流程",
+      "totalQuantity": "合计",
+      "none": "该蓝图没有任何活动。",
+      "noTool": "该活动暂无对应的计算工具",
+      "activity": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "invention": "发明",
+        "copying": "复制",
+        "research_material": "材料效率研究",
+        "research_time": "时间效率研究"
+      },
+      "import": {
+        "manufacturing": "导入工业工具（制造）",
+        "invention": "导入工业工具（发明）"
+      }
+    },
+    "retry": "重试"
   },
   "appraisal": {
     "title": "粘贴估价",
@@ -574,7 +695,7 @@
       "align": "起跳时间",
       "signature": "信号半径",
       "scanRes": "扫描分辨率",
-      "sensor": "传感器强度",
+      "sensor": "感应强度",
       "maxTargets": "最大锁定数",
       "weaponDps": "武器 DPS",
       "droneDps": "无人机 DPS",
@@ -996,7 +1117,8 @@
       "blueprints": "读取蓝图",
       "assets": "读取资产",
       "jobs": "读取工业任务",
-      "structures": "读取建筑名称"
+      "structures": "读取建筑名称",
+      "location": "读取角色位置"
     },
     "errors": {
       "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",
@@ -1039,5 +1161,20 @@
     "modeCategory": "分类",
     "expand": "展开",
     "collapse": "折叠"
+  },
+  "settings": {
+    "title": "设置",
+    "interface": "界面",
+    "language": "语言",
+    "fontSize": "字体大小",
+    "market": "市场",
+    "priceMethodNote": "用于估价和装配；各工具的价格口径在工具内单独设置。",
+    "sizes": {
+      "smallest": "最小",
+      "smaller": "更小",
+      "normal": "标准",
+      "larger": "更大",
+      "largest": "最大"
+    }
   }
 }

@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router';
 import { darkTheme, type NDateLocale, type NLocale } from 'naive-ui';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import NavBar from '@/components/NavBar.vue';
 import AccountMenu from '@/components/AccountMenu.vue';
 import EVExcel from '@/components/icons/IconEvexcel.vue';
-import LanguageSwitch from '@/components/LanguageSwitch.vue';
+import SettingsMenu from '@/components/SettingsMenu.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { themeOverrides } from '@/theme/naive';
+import { scaleThemeOverrides } from '@/theme/naive';
+import { useSettingsStore } from '@/stores/SettingsStore';
+import { BASE_ROOT_PX } from '@/settings/settings';
 import { COMPAT_DATE } from '@/api/esi/client';
 
 const langStore = useLanguageStore();
+const settings = useSettingsStore();
+const themeOverrides = computed(() => scaleThemeOverrides(settings.rootFontPx / BASE_ROOT_PX));
 const loc = ref<NLocale | null>(null);
 const dLoc = ref<NDateLocale | null>(null);
 
@@ -58,7 +62,7 @@ watch(
             ESI {{ esiCompat }}
           </span>
           <AccountMenu />
-          <LanguageSwitch />
+          <SettingsMenu />
         </div>
       </header>
 

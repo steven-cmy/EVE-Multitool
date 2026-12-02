@@ -36,11 +36,11 @@
           show-separator
           :from="0"
           :to="isk_per_ehp"
-          :precision="3"
+          :precision="2"
         />
         <template v-else>-</template> </n-statistic
     ></n-gi>
-    <n-gi>
+    <n-gi class="rdf-loot">
       <n-statistic :label="$t('rdf.total_loot')">
         <template #prefix>ISK</template>
         <n-number-animation
@@ -50,9 +50,10 @@
           show-separator
           :from="0"
           :to="total_loot_value"
+          :precision="2"
         />
         <template v-else>-</template>
-        ({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})
+        <span class="rdd-note">({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})</span>
       </n-statistic></n-gi
     >
     <n-gi>
@@ -120,7 +121,7 @@
         />
         <template v-else>-</template> </n-statistic
     ></n-gi>
-    <n-gi>
+    <n-gi class="rdf-loot">
       <n-statistic :label="$t('rdf.wave_loot')">
         <template #prefix>ISK</template>
         <n-number-animation
@@ -130,9 +131,10 @@
           show-separator
           :from="0"
           :to="last_loot_value"
+          :precision="2"
         />
         <template v-else>-</template>
-        ({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})
+        <span class="rdd-note">({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})</span>
       </n-statistic></n-gi
     >
     <n-gi>
@@ -193,6 +195,7 @@
 
   <n-collapse>
     <n-collapse-item :title="$t('rdf.detail')" name="1">
+      <div class="rdf-table-scroll">
       <n-table striped size="small">
         <thead>
           <tr>
@@ -210,8 +213,8 @@
             <td>{{ wave }}</td>
             <td>{{ formatNumber(FE * wave * (wave + 1)) }}</td>
             <td>{{ formatNumber(2 * FE * wave) }}</td>
-            <td>{{ formatNumber(FE * wave * (wave + 1) * rdd_price) }}</td>
-            <td>{{ formatNumber(2 * FE * wave * rdd_price) }}</td>
+            <td><PriceText :value="FE * wave * (wave + 1) * rdd_price" /></td>
+            <td><PriceText :value="2 * FE * wave * rdd_price" /></td>
             <td>{{ formatNumber(diff_points * wave * ehp_per_dp) }}</td>
             <td>
               {{ formatNumber(diff_points * dps_per_dp * wave * (location_modifier * capital_modifier)) }}
@@ -219,6 +222,7 @@
           </tr>
         </tbody>
       </n-table>
+      </div>
     </n-collapse-item>
   </n-collapse>
     </div>
@@ -230,10 +234,29 @@
   font-style: italic;
   color: dimgray;
 }
+
+.rdf-table-scroll {
+  overflow-x: auto;
+}
+
+/* 窄屏：战利品金额位数多，独占一行；数字中间不断行，括号里的 RDD 另起一行 */
+@media (max-width: 600px) {
+  .rdf-loot {
+    grid-column: 1 / -1 !important;
+  }
+  :deep(.n-statistic-value__content) {
+    white-space: nowrap;
+  }
+  .rdd-note {
+    display: block;
+    font-size: 14px;
+  }
+}
 </style>
 
 <script setup lang="ts">
 import type { NumberAnimationInst } from 'naive-ui';
+import PriceText from '@/components/Price/PriceText.vue';
 import { computed, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';

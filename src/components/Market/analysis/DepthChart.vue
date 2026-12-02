@@ -197,7 +197,7 @@ svg {
 
 .depth-label {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: var(--t-sm);
 }
 
 .depth-area {

@@ -10,15 +10,19 @@
   "nav": {
     "label": "Hauptnavigation",
     "menu": "Menü",
-    "market": "Handel",
     "production": "Produktion",
     "combat": "Kampf",
-    "reference": "Datenbank & Zeit",
+    "reference": "Werkzeuge & Referenz",
     "sections": {
       "materials": "1 · Materialien",
       "blueprints": "2 · Blaupausen",
       "manufacturing": "3 · Herstellung",
       "planning": "4 · Planung"
+    },
+    "external": {
+      "label": "Externe Links",
+      "fitdle": "Fitdle",
+      "newTab": "öffnet in neuem Tab"
     }
   },
   "market": {
@@ -208,10 +212,10 @@
       "quantity": "Menge",
       "price": "Preis",
       "location": "Ort",
+      "distance": "Entfernung (Lj)",
       "range": "Reichweite",
       "minVolume": "Mindestmenge",
       "expires": "Läuft ab in",
-      "showMore": "{count} weitere anzeigen",
       "rangeStation": "Station",
       "rangeSystem": "System",
       "rangeRegion": "Region",
@@ -221,7 +225,29 @@
       "structureHint": "Melde dich an und erteile den Strukturzugriff, um Strukturnamen anzuzeigen.",
       "structureGrant": "Autorisieren",
       "sortHint": "Spalte anklicken zum Sortieren; frühere Klicks werden zu Nebenschlüsseln",
-      "sortClear": "Sortierung löschen"
+      "sortReset": "Sortierung zurücksetzen",
+      "limited": "Die ersten {shown} von {total} Aufträgen werden angezeigt",
+      "settings": {
+        "title": "Einstellungen der Auftragsliste",
+        "rows": "Angezeigte Zeilen pro Seite",
+        "rowsNote": "Weitere Aufträge scrollen innerhalb der Tabelle.",
+        "mark": "Aufträge nach Charakterstandort markieren (nach Anmeldung)",
+        "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird einmal beim Laden der Aufträge oder beim Aktualisieren gelesen und nicht automatisch erneuert. Sprungreichweiten werden lokal aus den SDE-Sternentordaten berechnet (nur Tore; keine Wurmlöcher oder Sprungbrücken).",
+        "reset": "Standard wiederherstellen"
+      },
+      "legend": {
+        "title": "Legende der Auftragsmarkierung",
+        "near": "Grün: Verkaufsauftrag in deinem System / Kaufauftrag, dessen Reichweite dich abdeckt",
+        "far": "Rot: Kaufauftrag, dessen Reichweite dich nicht erreicht",
+        "dock": "Gelber Hintergrund: Verkaufsauftrag in deinem System, aber nicht an deiner Station"
+      },
+      "mark": {
+        "login": "Melde dich an und erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
+        "scope": "Erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
+        "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
+      },
+      "refresh": "Aufträge und Standort aktualisieren",
+      "distanceNeed": "Nach Anmeldung und mit aktivierter Standortmarkierung (Standortzugriff autorisieren) verfügbar"
     }
   },
   "reprocess": {
@@ -354,6 +380,13 @@
         "title": "RDF",
         "desc": "Beute, EHP und ISK pro Stunde für Rampancy-Anlagen."
       }
+    },
+    "external": {
+      "title": "Externe Links",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Ein EVE-Ratespiel rund um Schiffsfittings. Öffnet in neuem Tab."
+      }
     }
   },
   "about": {
@@ -383,6 +416,7 @@
     "itemsCount": "{count} Einträge",
     "empty": "Nichts anzuzeigen",
     "published": "Veröffentlicht",
+    "openInFitting": "Im Fitting öffnen",
     "unpublished": "Unveröffentlicht",
     "showUnpublished": "Unveröffentlichte anzeigen",
     "loadFailed": "Laden fehlgeschlagen",
@@ -427,7 +461,94 @@
       "progress": "Gelernt {current} / benötigt {required}",
       "met": "Voraussetzung erfüllt",
       "unmet": "Voraussetzung nicht erfüllt"
-    }
+    },
+    "compare": {
+      "tab": "Vergleich",
+      "attribute": "Attribut",
+      "onlyDiff": "Nur Unterschiede anzeigen",
+      "price": "Geschätzter Preis",
+      "sortBy": "Nach „{name}“ sortieren",
+      "empty": "Keine weiteren Varianten in derselben Gruppe und Marktgruppe.",
+      "truncated": "Es werden nur {count} Gegenstände angezeigt.",
+      "current": "Aktuell",
+      "failed": "Vergleichsdaten konnten nicht geladen werden.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Fraktion",
+        "5": "Offizier",
+        "6": "Deadspace",
+        "14": "Tech III"
+      },
+      "layoutVertical": "Gegenstände als Spalten",
+      "layoutHorizontal": "Gegenstände als Zeilen",
+      "item": "Gegenstand",
+      "best": "Beste",
+      "worst": "Schlechteste",
+      "legendMiddle": "Zwischen bestem und schlechtestem Wert",
+      "assumedHigh": "Keine Richtung im SDE, höher gilt als besser",
+      "legend": "Grün ist besser, Rot schlechter – nach der Richtung des jeweiligen Attributs im SDE (bei „niedriger ist besser“ umgekehrt; ohne Angabe zählt höher als besser). ▲/▼ markieren zusätzlich den besten und schlechtesten Wert. Gleiche Werte und nichtnumerische Attribute werden nicht eingefärbt."
+    },
+    "resist": {
+      "shield": "Schildresistenzen",
+      "armor": "Panzerungsresistenzen",
+      "hull": "Strukturresistenzen"
+    },
+    "tabs": {
+      "usedBy": "Verwendet von",
+      "usedWith": "Verwendet mit",
+      "industry": "Industrie",
+      "process": "Prozess"
+    },
+    "usage": {
+      "empty": "Für diesen Gegenstand wurde nichts gefunden.",
+      "showMore": "{count} weitere anzeigen",
+      "by": {
+        "skill": "Gegenstände, die diese Fertigkeit benötigen",
+        "weapon": "Waffen, die dies abfeuern können",
+        "manufacturing": "Als Material in der Fertigung verwendet",
+        "reaction": "Als Material in Reaktionen verwendet",
+        "invention": "Als Eingabe bei der Erfindung verwendet",
+        "ship": "Schiffe, die dies ausrüsten können"
+      },
+      "with": {
+        "charge": "Kompatible Munition und Ladungen",
+        "fitting": "Auf dieses Schiff beschränkte Gegenstände"
+      }
+    },
+    "industry": {
+      "none": "Dieser Gegenstand kann weder gefertigt noch durch eine Reaktion hergestellt werden.",
+      "blueprint": "Blaupause",
+      "runs": "Durchläufe",
+      "import": "In Industrie-Werkzeug importieren",
+      "noReactionTool": "Das Industrie-Werkzeug unterstützt Reaktionen noch nicht, daher gibt es nichts zu importieren."
+    },
+    "process": {
+      "time": "Zeit",
+      "inputs": "Eingaben",
+      "outputs": "Ausgaben",
+      "skills": "Benötigte Fertigkeiten",
+      "item": "Gegenstand",
+      "baseQuantity": "Pro Durchlauf",
+      "totalQuantity": "Gesamt",
+      "none": "Diese Blaupause hat keine Aktivitäten.",
+      "noTool": "Für diese Aktivität gibt es noch keinen Rechner",
+      "activity": {
+        "manufacturing": "Fertigung",
+        "reaction": "Reaktion",
+        "invention": "Erfindung",
+        "copying": "Kopieren",
+        "research_material": "Materialeffizienz-Forschung",
+        "research_time": "Zeiteffizienz-Forschung"
+      },
+      "import": {
+        "manufacturing": "In Industrie importieren (Fertigung)",
+        "invention": "In Industrie importieren (Erfindung)"
+      }
+    },
+    "retry": "Erneut versuchen"
   },
   "appraisal": {
     "title": "Bewertung",
@@ -996,7 +1117,8 @@
       "blueprints": "Blaupausen lesen",
       "assets": "Besitz lesen",
       "jobs": "Industrieaufträge lesen",
-      "structures": "Strukturnamen lesen"
+      "structures": "Strukturnamen lesen",
+      "location": "Charakterstandort lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",
@@ -1039,5 +1161,20 @@
     "modeCategory": "Kategorien",
     "expand": "Aufklappen",
     "collapse": "Zuklappen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "interface": "Oberfläche",
+    "language": "Sprache",
+    "fontSize": "Schriftgröße",
+    "market": "Markt",
+    "priceMethodNote": "Standard für Bewertung und Fitting. Jedes Werkzeug behält seine eigene Preisbasis.",
+    "sizes": {
+      "smallest": "Kleinste",
+      "smaller": "Kleiner",
+      "normal": "Standard",
+      "larger": "Größer",
+      "largest": "Größte"
+    }
   }
 }

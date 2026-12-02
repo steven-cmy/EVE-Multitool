@@ -11,17 +11,18 @@ const FONT_UI =
 const FONT_MONO =
   "ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace";
 
+/** 标准档（根字号 14px）下的主题覆盖；字号与控件尺寸用 `scaleThemeOverrides` 随字体档位缩放 */
 export const themeOverrides: GlobalThemeOverrides = {
   common: {
     fontFamily: FONT_UI,
     fontFamilyMono: FONT_MONO,
     fontSize: '14px',
-    fontSizeMini: '12px',
+    fontSizeMini: '10px',
     fontSizeTiny: '12px',
-    fontSizeSmall: '13px',
+    fontSizeSmall: '12px',
     fontSizeMedium: '14px',
-    fontSizeLarge: '15px',
-    fontSizeHuge: '16px',
+    fontSizeLarge: '16px',
+    fontSizeHuge: '20px',
     lineHeight: '1.55',
     borderRadius: '2px',
     borderRadiusSmall: '2px',
@@ -274,7 +275,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     iconColorWarning: '#d7a34a',
     iconColor404: '#55b7d4',
     textColor: '#a7bec8',
-    titleFontSize: '18px',
+    titleFontSize: '20px',
     titleFontWeight: '700',
   },
 
@@ -313,7 +314,7 @@ export const themeOverrides: GlobalThemeOverrides = {
   Statistic: {
     labelFontSize: '12px',
     labelTextColor: '#7e94a2',
-    valueFontSize: '18px',
+    valueFontSize: '20px',
     valueTextColor: '#55b7d4',
     valueFontWeight: '600',
     suffixTextColor: '#7e94a2',
@@ -341,3 +342,24 @@ export const themeOverrides: GlobalThemeOverrides = {
     borderRadius: '2px',
   },
 };
+
+const SCALED_KEY = /FontSize|^fontSize|^height[A-Z]|^itemSize$/;
+
+const scaleValue = (value: string, factor: number): string => {
+  const match = /^(d+(?:.d+)?)px$/.exec(value);
+  return match ? `${+(Number(match[1]) * factor).toFixed(2)}px` : value;
+};
+
+const scaleNode = <T>(node: T, factor: number): T => {
+  if (!node || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+    if (typeof value === 'string' && SCALED_KEY.test(key)) out[key] = scaleValue(value, factor);
+    else out[key] = scaleNode(value, factor);
+  }
+  return out as T;
+};
+
+/** 按字号系数缩放 Naive 的字号和控件高度（颜色、圆角等不动） */
+export const scaleThemeOverrides = (factor: number): GlobalThemeOverrides =>
+  factor === 1 ? themeOverrides : scaleNode(themeOverrides, factor);

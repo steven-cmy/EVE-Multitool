@@ -19,6 +19,7 @@
       :columns="columns"
       :data="visibleGases"
       :loading="loading"
+      :scroll-x="rate ? 1080 : 630"
     />
   </template>
 </template>
@@ -37,6 +38,7 @@ import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
 import { computed, h, onMounted, reactive, ref, watch, type PropType } from 'vue';
+import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { basisPrice, type PriceBasis } from '@/tools/market/priceBasis';
 import type { HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
@@ -246,11 +248,12 @@ watch(gasGroup, (value) => {
 const gasColumn = reactive<DataTableBaseColumn<Gas>>({
   title: () => i18n.global.t('harvest.gas.gasType'),
   key: 'name',
+  width: 200,
   sorter: 'default',
   render: (row) => h(TypeLabel, { typeId: row.typeId, name: row.name }),
 });
 
-const formatIsk = (value: number) => Math.round(value).toLocaleString();
+const price = (value: number | undefined) => h(PriceText, { value });
 
 const columns = computed<DataTableColumns<Gas>>(() => [
   gasColumn,
@@ -258,14 +261,16 @@ const columns = computed<DataTableColumns<Gas>>(() => [
     title: () => i18n.global.t('harvest.gas.unitPrice'),
     key: 'unitPrice',
     sorter: (row1, row2) => row1.unitPrice - row2.unitPrice,
-    className: 'ISK',
+    align: 'right',
+    width: 170,
     render(row) {
-      return row.unitPrice.toFixed(2);
+      return price(row.unitPrice);
     },
   },
   {
     title: () => i18n.global.t('harvest.gas.volume'),
     key: 'volume',
+    width: 90,
     sorter: (row1, row2) => row1.volume - row2.volume,
     className: 'volume',
   },
@@ -273,9 +278,10 @@ const columns = computed<DataTableColumns<Gas>>(() => [
     title: () => i18n.global.t('harvest.gas.pricePerVolume'),
     key: 'pricePerVolume',
     sorter: (row1, row2) => row1.pricePerVolume - row2.pricePerVolume,
-    className: 'ISK',
+    align: 'right',
+    width: 170,
     render(row) {
-      return row.pricePerVolume.toFixed(2);
+      return price(row.pricePerVolume);
     },
   },
   ...(props.rate
@@ -283,6 +289,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
         {
           title: () => i18n.global.t('harvest.gas.unitsPerHour'),
           key: 'unitsPerHour',
+          width: 110,
           sorter: (row1: Gas, row2: Gas) => row1.unitsPerHour - row2.unitsPerHour,
           render: (row: Gas) => Math.round(row.unitsPerHour).toLocaleString(),
         },
@@ -290,15 +297,17 @@ const columns = computed<DataTableColumns<Gas>>(() => [
           title: () => i18n.global.t('harvest.gas.iskPerHour'),
           key: 'iskPerHour',
           sorter: (row1: Gas, row2: Gas) => row1.iskPerHour - row2.iskPerHour,
-          className: 'ISK',
-          render: (row: Gas) => formatIsk(row.iskPerHour),
+          align: 'right',
+          width: 170,
+          render: (row: Gas) => price(row.iskPerHour),
         },
         {
           title: () => i18n.global.t('harvest.gas.holdValue'),
           key: 'holdValue',
           sorter: (row1: Gas, row2: Gas) => (row1.holdValue ?? 0) - (row2.holdValue ?? 0),
-          className: 'ISK',
-          render: (row: Gas) => (row.holdValue === undefined ? '—' : formatIsk(row.holdValue)),
+          align: 'right',
+          width: 170,
+          render: (row: Gas) => price(row.holdValue),
         },
       ] as DataTableColumns<Gas>)
     : []),
@@ -325,16 +334,5 @@ td.volume::after {
 }
 td.volume {
   text-align: end !important;
-}
-td.ISK::before {
-  content: 'ISK';
-  margin-right: 0.25rem;
-}
-td.ISK {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  white-space: nowrap;
-  position: relative;
 }
 </style>

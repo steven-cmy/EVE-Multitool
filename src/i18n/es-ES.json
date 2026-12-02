@@ -10,15 +10,19 @@
   "nav": {
     "label": "Navegación principal",
     "menu": "Menú",
-    "market": "Comercio",
     "production": "Producción",
     "combat": "Combate",
-    "reference": "Base de datos y hora",
+    "reference": "Herramientas y referencia",
     "sections": {
       "materials": "1 · Materiales",
       "blueprints": "2 · Planos",
       "manufacturing": "3 · Fabricación",
       "planning": "4 · Planificación"
+    },
+    "external": {
+      "label": "Enlaces externos",
+      "fitdle": "Fitdle",
+      "newTab": "se abre en una pestaña nueva"
     }
   },
   "market": {
@@ -208,10 +212,10 @@
       "quantity": "Cantidad",
       "price": "Precio",
       "location": "Ubicación",
+      "distance": "Distancia (al)",
       "range": "Alcance",
       "minVolume": "Cant. mín.",
       "expires": "Caduca en",
-      "showMore": "Mostrar {count} más",
       "rangeStation": "Estación",
       "rangeSystem": "Sistema",
       "rangeRegion": "Región",
@@ -221,7 +225,29 @@
       "structureHint": "Inicia sesión y concede acceso a estructuras para ver sus nombres.",
       "structureGrant": "Autorizar",
       "sortHint": "Haz clic en una columna para ordenar; los clics anteriores pasan a criterios secundarios",
-      "sortClear": "Quitar orden"
+      "sortReset": "Restablecer orden",
+      "limited": "Mostrando las primeras {shown} de {total} órdenes",
+      "settings": {
+        "title": "Ajustes de la lista de órdenes",
+        "rows": "Filas visibles por lado",
+        "rowsNote": "Las demás órdenes se desplazan dentro de la tabla.",
+        "mark": "Marcar órdenes según la ubicación del personaje (tras iniciar sesión)",
+        "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee una vez al cargar las órdenes o al pulsar actualizar, y no se actualiza automáticamente. Los alcances en saltos se calculan localmente con los datos de portales del SDE (solo portales; sin agujeros de gusano ni puentes de salto).",
+        "reset": "Restaurar valores"
+      },
+      "legend": {
+        "title": "Leyenda del marcado de órdenes",
+        "near": "Verde: orden de venta en tu sistema / orden de compra cuyo alcance te cubre",
+        "far": "Rojo: orden de compra cuyo alcance no te llega",
+        "dock": "Fondo amarillo: orden de venta en tu sistema pero no en tu estación"
+      },
+      "mark": {
+        "login": "Inicia sesión y concede acceso a la ubicación para marcar órdenes según tu posición.",
+        "scope": "Concede acceso a la ubicación para marcar órdenes según tu posición.",
+        "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
+      },
+      "refresh": "Actualizar órdenes y ubicación",
+      "distanceNeed": "Disponible tras iniciar sesión y activar el marcado por ubicación (autorizar la ubicación)"
     }
   },
   "reprocess": {
@@ -354,6 +380,13 @@
         "title": "RDF",
         "desc": "Botín, EHP e ISK por hora estimados de los sitios de Rampancy."
       }
+    },
+    "external": {
+      "title": "Enlaces externos",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Un juego de adivinar fits de EVE. Se abre en una pestaña nueva."
+      }
     }
   },
   "about": {
@@ -383,6 +416,7 @@
     "itemsCount": "{count} entradas",
     "empty": "Nada que mostrar",
     "published": "Publicado",
+    "openInFitting": "Abrir en equipamiento",
     "unpublished": "No publicado",
     "showUnpublished": "Mostrar no publicados",
     "loadFailed": "Error al cargar",
@@ -427,7 +461,94 @@
       "progress": "Entrenado {current} / requiere {required}",
       "met": "Requisito cumplido",
       "unmet": "Requisito sin cumplir"
-    }
+    },
+    "compare": {
+      "tab": "Comparar",
+      "attribute": "Atributo",
+      "onlyDiff": "Mostrar solo las diferencias",
+      "price": "Precio estimado",
+      "sortBy": "Ordenar por {name}",
+      "empty": "No hay otras variantes en el mismo grupo y grupo de mercado.",
+      "truncated": "Se muestran solo {count} objetos.",
+      "current": "Actual",
+      "failed": "No se pudieron cargar los datos de comparación.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Facción",
+        "5": "Oficial",
+        "6": "Deadspace",
+        "14": "Tech III"
+      },
+      "layoutVertical": "Objetos en columnas",
+      "layoutHorizontal": "Objetos en filas",
+      "item": "Objeto",
+      "best": "Mejor",
+      "worst": "Peor",
+      "legendMiddle": "Entre el mejor y el peor",
+      "assumedHigh": "El SDE no indica dirección; se cuenta mayor como mejor",
+      "legend": "Verde es mejor y rojo peor, según la dirección de cada atributo en el SDE (se invierte si menor es mejor; sin dirección, mayor cuenta como mejor). Las marcas ▲/▼ señalan también el mejor y el peor. Los valores iguales y los atributos no numéricos no se colorean."
+    },
+    "resist": {
+      "shield": "Resistencias del escudo",
+      "armor": "Resistencias del blindaje",
+      "hull": "Resistencias de la estructura"
+    },
+    "tabs": {
+      "usedBy": "Usado por",
+      "usedWith": "Se usa con",
+      "industry": "Industria",
+      "process": "Proceso"
+    },
+    "usage": {
+      "empty": "No se encontró nada para este objeto.",
+      "showMore": "Mostrar {count} más",
+      "by": {
+        "skill": "Objetos que requieren esta habilidad",
+        "weapon": "Armas que pueden dispararlo",
+        "manufacturing": "Usado como material en fabricación",
+        "reaction": "Usado como material en reacciones",
+        "invention": "Usado como entrada en invención",
+        "ship": "Naves que pueden equiparlo"
+      },
+      "with": {
+        "charge": "Munición y cargas compatibles",
+        "fitting": "Objetos restringidos a esta nave"
+      }
+    },
+    "industry": {
+      "none": "Este objeto no se puede fabricar ni producir mediante una reacción.",
+      "blueprint": "Plano",
+      "runs": "Ejecuciones",
+      "import": "Importar a la herramienta de Industria",
+      "noReactionTool": "La herramienta de Industria aún no admite reacciones, así que no hay nada que importar."
+    },
+    "process": {
+      "time": "Tiempo",
+      "inputs": "Entradas",
+      "outputs": "Salidas",
+      "skills": "Habilidades necesarias",
+      "item": "Objeto",
+      "baseQuantity": "Por ejecución",
+      "totalQuantity": "Total",
+      "none": "Este plano no tiene actividades.",
+      "noTool": "Aún no hay calculadora para esta actividad",
+      "activity": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacción",
+        "invention": "Invención",
+        "copying": "Copia",
+        "research_material": "Investigación de eficiencia de material",
+        "research_time": "Investigación de eficiencia de tiempo"
+      },
+      "import": {
+        "manufacturing": "Importar a Industria (fabricación)",
+        "invention": "Importar a Industria (invención)"
+      }
+    },
+    "retry": "Reintentar"
   },
   "appraisal": {
     "title": "Tasación",
@@ -574,7 +695,7 @@
       "align": "Tiempo de alineación",
       "signature": "Radio de firma",
       "scanRes": "Resolución de escaneo",
-      "sensor": "Potencia de sensores",
+      "sensor": "Intensidad del sensor",
       "maxTargets": "Objetivos fijados máx.",
       "weaponDps": "DPS de armas",
       "droneDps": "DPS de drones",
@@ -996,7 +1117,8 @@
       "blueprints": "Leer planos",
       "assets": "Leer activos",
       "jobs": "Leer trabajos industriales",
-      "structures": "Leer nombres de estructuras"
+      "structures": "Leer nombres de estructuras",
+      "location": "Leer la ubicación del personaje"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",
@@ -1039,5 +1161,20 @@
     "modeCategory": "Categorías",
     "expand": "Expandir",
     "collapse": "Contraer"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "interface": "Interfaz",
+    "language": "Idioma",
+    "fontSize": "Tamaño de fuente",
+    "market": "Mercado",
+    "priceMethodNote": "Valor por defecto para Tasación y Fitting. Cada herramienta conserva su propia base de precio.",
+    "sizes": {
+      "smallest": "Mínimo",
+      "smaller": "Menor",
+      "normal": "Estándar",
+      "larger": "Mayor",
+      "largest": "Máximo"
+    }
   }
 }

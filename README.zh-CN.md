@@ -6,7 +6,7 @@
 
 ## 功能
 
-- **物品浏览**：来自 EVE SDE 的分类、分组和物品详情，支持物品搜索
+- **物品浏览**：来自 EVE SDE 的分类、分组和物品详情，支持物品搜索；详情页标签（点开才加载）：被使用（技能→需要它的物品、材料→产物、弹药→武器、限定装备→舰船）、配合使用（武器→弹药、舰船→限定它的物品）、工业（含 ME 的材料与技能，可导入工业工具）、流程（蓝图或反应配方每个活动的输入、输出、技能和时间）
 - **市场**：按市场分组浏览；物品页显示所选交易中心或星域的订单统计和价格分析：
   - 价格走势（高低区间、SMA/EMA 均线、布林带、高低通道、成交量/成交额、波动率、放量标记、对数坐标、全屏、导出 CSV 和 PNG），参数可调并保存在浏览器
   - 流动性评分、订单深度图和吃单滑点计算
@@ -116,6 +116,8 @@ npm install
 npm run sde:index
 ```
 
+`npm run dev` 和 `npm run build` 会自动生成缺失的索引文件（需要联网）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。
+
 ### 启动开发服务器
 
 ```sh
@@ -211,3 +213,6 @@ fixtures/       装配与工业的参考数据
 4. 在 `src/i18n/` 的每个文件中添加文案；单元测试会检查各语言的 key 是否一致。
 5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/components/Type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
 6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/composables/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/components/Market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/tools/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/api/market/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
+7. 物品详情页的标签在 `TYPE_TABS`（`src/components/Type/tabs/registry.ts`）里注册：每个标签一个组件文件，加一行注册项和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。
+8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/tools/industry/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&runs=N]`。`type` 永远是产物，不是蓝图。目前只有制造和发明有对应工具，反应、复制、研究不要显示导入按钮；新增其它活动的计算工具时，用 `parseIndustryImport` 读同一个 query，并扩展 `importableActivity`。
+9. 所有 ISK 金额都必须用 `PriceText`（`src/components/Price/PriceText.vue`）按会计格式显示：模板里写 `<PriceText :value="price" />`，表格 `render` 里写 `h(PriceText, { value })`（该列加 `align: 'right'`）。`ISK` 前缀靠左、数值靠右，固定两位小数；千分位和小数点随界面语言（`Intl.NumberFormat`，强制分组，所以西班牙语四位数也分组）；空值或非有限数显示 `—`；负数保留前置负号。前缀和千分位符号用 CSS 绘制（`user-select: none`，不在 DOM 文本里），因此复制价格得到的是纯数值，例如 `1234567.89`。属性：`compact`（M/B 紧凑写法，仅用于空间极紧处，如装配窗口的价格按钮）、`inline`（用在句子中间）、`currency`（传空字符串则不显示前缀）。价格列要留足宽度（约 170px）。放不下组件的纯文本场合（`title`、图表标签、拼接字符串）用 `src/components/Price/format.ts` 的 `formatPrice(value, locale)`，非价格的数量/体积用 `formatQuantity`。不要自己对价格调用 `toLocaleString` 或 `toFixed`。

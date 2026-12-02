@@ -290,7 +290,7 @@ const groups = computed(() => {
   flex-direction: column;
   gap: 2px;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--t-md);
 }
 
 .gs-group {
@@ -313,7 +313,7 @@ const groups = computed(() => {
 
 .gs-caret {
   color: #9aa4a9;
-  font-size: 10px;
+  font-size: var(--t-sm);
 }
 
 .gs-title {
@@ -383,7 +383,7 @@ const groups = computed(() => {
   text-align: center;
   padding: 1px 0;
   color: #eef3f6;
-  font-size: 12px;
+  font-size: var(--t-md);
 }
 
 .gs-pill.is-em {

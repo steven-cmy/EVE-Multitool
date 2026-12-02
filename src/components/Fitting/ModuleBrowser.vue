@@ -130,12 +130,14 @@ import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/api/eis';
 import {
   getMarketGroupMap,
+  listGroupsByCategory,
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
   pickLocale,
   searchTypes,
   type FittingIndexRow,
+  type SdeGroup,
   type SdeMarketGroup,
   type SdeSearchRow,
 } from '@/api/sde';
@@ -205,6 +207,8 @@ let indexRows: FittingIndexRow[] = [];
 let rowByType = new Map<number, FittingIndexRow>();
 let searchRows = new Map<number, SdeSearchRow>();
 let marketGroups = new Map<number, SdeMarketGroup>();
+/** 舰船分类（category 6）下的船组，按物品浏览器“分类列表”的结构显示 */
+let shipGroups: SdeGroup[] = [];
 const ready = ref(false);
 
 const tabs = computed(() => [
@@ -243,7 +247,7 @@ const typesByGroup = computed(() => {
   }
   const categories = new Set(TAB_CATEGORIES[tab.value]);
   for (const row of indexRows) {
-    if (!categories.has(row[1]) || row[4] <= 0) {
+    if (!categories.has(row[1]) || (row[4] <= 0 && tab.value !== 'hulls')) {
       continue;
     }
     if (!shipAllowed(row, props.ship, rackFromCode(row[5]))) {
@@ -256,9 +260,11 @@ const typesByGroup = computed(() => {
     ) {
       continue;
     }
-    const list = map.get(row[4]) ?? [];
+    // 舰船按船组分，其余按市场分组
+    const key = tab.value === 'hulls' ? row[2] : row[4];
+    const list = map.get(key) ?? [];
     list.push(row[0]);
-    map.set(row[4], list);
+    map.set(key, list);
   }
   return map;
 });
@@ -543,6 +549,20 @@ const rows = computed<BrowserRow[]>(() => {
   }
 
   const result: BrowserRow[] = [];
+  if (tab.value === 'hulls') {
+    const used = shipGroups
+      .filter((group) => typesByGroup.value.has(group.groupID))
+      .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value) }))
+      .sort((a, b) => a.label.localeCompare(b.label, lang.value));
+    for (const group of used) {
+      const open = expanded.value.has(group.id);
+      result.push({ key: `g${group.id}`, kind: 'group', id: group.id, depth: 0, label: group.label, open });
+      if (open) {
+        result.push(...flatTypes(typesByGroup.value.get(group.id) ?? [], 1));
+      }
+    }
+    return result;
+  }
   const walk = (parent: number | undefined, depth: number) => {
     for (const group of childGroups.value.get(parent) ?? []) {
       const open = expanded.value.has(group.marketGroupID);
@@ -619,11 +639,13 @@ watch(
 
 onMounted(async () => {
   try {
-    const [index, names, groups] = await Promise.all([
+    const [index, names, groups, hullGroups] = await Promise.all([
       loadFittingIndexRows(),
       getSearchRowMap(),
       getMarketGroupMap(),
+      listGroupsByCategory(6),
     ]);
+    shipGroups = hullGroups;
     indexRows = index;
     rowByType = new Map(index.map((row) => [row[0], row]));
     searchRows = names;
@@ -731,7 +753,7 @@ onMounted(async () => {
   background: transparent;
   color: #e6d6a8;
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--t-base);
   line-height: 1;
 }
 
@@ -807,7 +829,7 @@ onMounted(async () => {
   display: inline-block;
   width: 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--t-sm);
   transition: transform 0.12s var(--ease);
 }
 

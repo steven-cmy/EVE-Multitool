@@ -13,7 +13,14 @@ const group = (marketGroupID: number, en: string, parentGroupID?: number) => ({
 
 vi.mock('@/api/sde', async (original) => ({
   ...(await original<typeof import('@/api/sde')>()),
-  loadFittingIndexRows: async () => [[587, 6, 25, 1, 61]],
+  loadFittingIndexRows: async () => [
+    [587, 6, 25, 1, 61],
+    [600, 6, 26, 1, 0],
+  ],
+  listGroupsByCategory: async () => [
+    { groupID: 26, categoryID: 6, name: { en: 'Cruiser' }, published: true },
+    { groupID: 25, categoryID: 6, name: { en: 'Frigate' }, published: true },
+  ],
   getSearchRowMap: async () => new Map(),
   getMarketGroupMap: async () =>
     new Map(
@@ -25,13 +32,13 @@ vi.mock('@/api/sde', async (original) => ({
 }));
 
 describe('ModuleBrowser 舰船标签', () => {
-  it('不显示顶层的舰船大分类，直接列出各舰船分类', async () => {
+  it('按分类列表的船组显示（含无市场分组的舰船），不用市场分组', async () => {
     localStorage.setItem('locale', 'en-US');
     const wrapper = mount(ModuleBrowser, {
       props: { savedFits: [] },
       global: { plugins: [createPinia(), i18n] },
     });
     await flushPromises();
-    expect(wrapper.findAll('.browser-group').map((row) => row.text())).toEqual(['▸Frigates']);
+    expect(wrapper.findAll('.browser-group').map((row) => row.text())).toEqual(['▸Cruiser', '▸Frigate']);
   });
 });

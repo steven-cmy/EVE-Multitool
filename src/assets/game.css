@@ -35,12 +35,12 @@
 
 .eve-mark {
   color: #d8a15a;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 
 .eve-titlebar h1 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--t-xl);
   font-weight: 500;
   letter-spacing: 0.04em;
   color: #e5ebef;
@@ -51,7 +51,7 @@
   border: 0;
   background: transparent;
   color: #8f9aa1;
-  font-size: 13px;
+  font-size: var(--t-md);
   letter-spacing: 0.04em;
   cursor: pointer;
 }
@@ -71,7 +71,7 @@
 
 .eve-title-link {
   color: #9fb3bd;
-  font-size: 12px;
+  font-size: var(--t-md);
   text-decoration: none;
   padding: 4px 8px;
   border: 1px solid #2f353a;
@@ -124,7 +124,7 @@
   border-top: 1px solid rgba(150, 110, 60, 0.35);
   border-bottom: 1px solid rgba(0, 0, 0, 0.6);
   color: #e0c39a;
-  font-size: 12px;
+  font-size: var(--t-md);
   letter-spacing: 0.04em;
 }
 
@@ -138,7 +138,7 @@
   align-items: center;
   gap: 8px;
   padding: 2px 10px 2px 22px;
-  font-size: 13px;
+  font-size: var(--t-md);
   color: #c3ced4;
   border-bottom: 1px solid rgba(40, 44, 48, 0.4);
 }
@@ -168,7 +168,7 @@
 .eve-tree-charge {
   margin-left: auto;
   color: #86a0ad;
-  font-size: 11px;
+  font-size: var(--t-sm);
 }
 
 .eve-left-foot {
@@ -184,7 +184,7 @@
   border: 1px solid #3a4147;
   background: linear-gradient(180deg, #1b2024, #101417);
   color: #c8d2d8;
-  font-size: 12px;
+  font-size: var(--t-md);
   letter-spacing: 0.03em;
   text-decoration: none;
   cursor: pointer;
@@ -217,7 +217,7 @@
 .eve-import summary {
   cursor: pointer;
   color: #8f9aa1;
-  font-size: 12px;
+  font-size: var(--t-md);
   margin-bottom: 4px;
 }
 
@@ -237,7 +237,7 @@
   gap: 10px;
   padding: 8px 16px;
   border-bottom: 1px solid #22272b;
-  font-size: 13px;
+  font-size: var(--t-md);
 }
 
 .eve-fit-name {
@@ -247,7 +247,7 @@
 
 .eve-warn {
   color: #9aa4a9;
-  font-size: 12px;
+  font-size: var(--t-md);
 }
 
 .eve-warn.is-bad {
@@ -256,7 +256,7 @@
 
 .eve-ship-name {
   color: #9fb3bd;
-  font-size: 12px;
+  font-size: var(--t-md);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -341,7 +341,7 @@
 
 .eve-slot-plus {
   color: #4d575d;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 
 .eve-bay-foot {
@@ -357,14 +357,14 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12px;
+  font-size: var(--t-md);
   color: #8f9aa1;
 }
 
 .eve-meter b {
   color: #dfe8ed;
   font-weight: 500;
-  font-size: 14px;
+  font-size: var(--t-base);
 }
 
 .eve-meter b.is-bad {
@@ -373,7 +373,7 @@
 
 .eve-engine-status {
   padding: 4px 14px;
-  font-size: 12px;
+  font-size: var(--t-md);
   color: #8f9aa1;
 }
 
@@ -392,7 +392,7 @@
 .eve-options summary {
   cursor: pointer;
   color: #9fb3bd;
-  font-size: 12px;
+  font-size: var(--t-md);
   letter-spacing: 0.05em;
 }
 
@@ -405,7 +405,7 @@
 
 .eve-empty {
   color: #59636a;
-  font-size: 12px;
+  font-size: var(--t-md);
   padding: 8px 10px;
 }
 
@@ -480,7 +480,7 @@
 
 .industry-bp-title {
   color: #d8c9a8;
-  font-size: 15px;
+  font-size: var(--t-base);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -510,7 +510,7 @@
 
 .industry-mat-tile .num {
   color: #e3d7c0;
-  font-size: 11px;
+  font-size: var(--t-sm);
 }
 
 .industry-schematic-center {
@@ -549,13 +549,13 @@
 
 .industry-ring-cap {
   color: #b9a888;
-  font-size: 10px;
+  font-size: var(--t-sm);
   letter-spacing: 0.12em;
 }
 
 .industry-ring-runs {
   color: #f0e2c6;
-  font-size: 22px;
+  font-size: var(--t-xl);
 }
 
 .industry-ring-outcome {
@@ -578,7 +578,7 @@
   align-items: center;
   gap: 8px;
   color: #b9a888;
-  font-size: 11px;
+  font-size: var(--t-sm);
 }
 
 .industry-schematic-side {
@@ -603,7 +603,7 @@
 
 .industry-side-label {
   color: #8f9aa1;
-  font-size: 10px;
+  font-size: var(--t-sm);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }

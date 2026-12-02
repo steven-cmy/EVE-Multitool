@@ -42,12 +42,12 @@ describe('StatsPanel', () => {
 
   it('传感器强度和其他属性同宽，信号类型用带颜色的图标表示', () => {
     const wrapper = render();
-    const icon = wrapper.find('.stats-sensor');
+    const icon = wrapper.find('.sensor-icon');
     expect(icon.classes()).toContain('sensor-magnetometric');
     expect(icon.attributes('aria-label')).toBe('Magnetometric');
     const cell = wrapper
       .findAll('.stats-cell')
-      .find((entry) => entry.find('.stats-sensor').exists())!;
+      .find((entry) => entry.find('.sensor-icon').exists())!;
     expect(cell.classes()).not.toContain('is-wide');
     expect(cell.text()).not.toMatch(/magnetometric/i);
   });
