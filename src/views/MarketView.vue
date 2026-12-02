@@ -1,4 +1,5 @@
 <template>
+  <ItemBrowserLayout mode="market" :market-group-id="Number(marketgroupid) || undefined">
   <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
   <n-result
     v-else-if="notFound"
@@ -11,18 +12,6 @@
     <header class="panel-head">
       <span class="panel-kicker">{{ $t('market.kicker') }}</span>
       <h1>{{ title }}</h1>
-      <span class="spacer"></span>
-      <nav v-if="!loading" class="pathbar market-path">
-        <RouterLink :to="{ name: 'market' }">{{ $t('types.market') }}</RouterLink>
-        <template v-for="group in parents" :key="group.marketGroupID">
-          <span class="sep" aria-hidden="true">/</span>
-          <RouterLink
-            :to="{ name: 'market-group', params: { marketgroupid: group.marketGroupID } }"
-          >
-            {{ groupName(group) }}
-          </RouterLink>
-        </template>
-      </nav>
     </header>
 
     <div v-if="loading" class="panel-body data-list">
@@ -65,9 +54,11 @@
       <div class="empty-note">{{ $t('types.empty') }}</div>
     </div>
   </section>
+</ItemBrowserLayout>
 </template>
 
 <script setup lang="ts">
+import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';

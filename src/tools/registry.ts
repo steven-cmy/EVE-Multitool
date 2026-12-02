@@ -5,7 +5,6 @@
 import type { Component } from 'vue';
 import {
   BuildingFactory,
-  ChartCandle,
   Clock,
   Cloud,
   Crosshair,
@@ -51,22 +50,13 @@ export interface Tool {
 
 export const tools: Tool[] = [
   {
-    route: 'categories',
+    route: 'market',
     eveIcon: 34,
     icon: Database,
     group: 'items',
-    title: 'types.category',
+    title: 'browse.title',
     card: { title: 'home.cards.items.title', desc: 'home.cards.items.desc' },
-    subRoutes: ['category', 'group', 'types-showinfo'],
-  },
-  {
-    route: 'market',
-    eveIcon: 44992,
-    icon: ChartCandle,
-    group: 'market',
-    title: 'market.title',
-    card: { title: 'home.cards.market.title', desc: 'home.cards.market.desc' },
-    subRoutes: ['market-group'],
+    subRoutes: ['market-group', 'categories', 'category', 'group', 'types-showinfo'],
   },
   {
     route: 'appraisal',

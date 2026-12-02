@@ -18,7 +18,7 @@ describe('最近使用', () => {
     recordRecent('types-showinfo');
     recordRecent('home');
     recordRecent(undefined);
-    expect(routes()).toEqual(['categories']);
+    expect(routes()).toEqual(['market']);
   });
 
   it('存储内容损坏或工具已下线时不报错', () => {

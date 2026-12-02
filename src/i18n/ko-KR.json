@@ -1032,5 +1032,12 @@
       "notFound": "찾을 수 없습니다.",
       "http": "요청에 실패했습니다."
     }
+  },
+  "browse": {
+    "title": "아이템 브라우저",
+    "modeMarket": "시장",
+    "modeCategory": "분류",
+    "expand": "펼치기",
+    "collapse": "접기"
   }
 }

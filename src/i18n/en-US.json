@@ -1032,5 +1032,12 @@
       "notFound": "Not found.",
       "http": "The request failed."
     }
+  },
+  "browse": {
+    "title": "Item browser",
+    "modeMarket": "Market",
+    "modeCategory": "Categories",
+    "expand": "Expand",
+    "collapse": "Collapse"
   }
 }

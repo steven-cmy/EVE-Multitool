@@ -13,6 +13,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
+    BrowserTree: typeof import('./src/components/Browse/BrowserTree.vue')['default']
     CategoryGroup: typeof import('./src/components/Type/CategoryGroup.vue')['default']
     ChartSettingsPanel: typeof import('./src/components/Market/analysis/ChartSettingsPanel.vue')['default']
     CompareChart: typeof import('./src/components/Market/analysis/CompareChart.vue')['default']
@@ -37,6 +38,7 @@ declare module 'vue' {
     IconEvexcel: typeof import('./src/components/icons/IconEvexcel.vue')['default']
     IndustryActivityBar: typeof import('./src/components/Industry/IndustryActivityBar.vue')['default']
     IndustrySchematic: typeof import('./src/components/Industry/IndustrySchematic.vue')['default']
+    ItemBrowserLayout: typeof import('./src/components/Browse/ItemBrowserLayout.vue')['default']
     ItemTooltip: typeof import('./src/components/Fitting/ItemTooltip.vue')['default']
     LanguageSwitch: typeof import('./src/components/LanguageSwitch.vue')['default']
     LazyRow: typeof import('./src/components/Type/LazyRow.vue')['default']
@@ -129,6 +131,7 @@ declare module 'vue' {
 // For TSX support
 declare global {
   const AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
+  const BrowserTree: typeof import('./src/components/Browse/BrowserTree.vue')['default']
   const CategoryGroup: typeof import('./src/components/Type/CategoryGroup.vue')['default']
   const ChartSettingsPanel: typeof import('./src/components/Market/analysis/ChartSettingsPanel.vue')['default']
   const CompareChart: typeof import('./src/components/Market/analysis/CompareChart.vue')['default']
@@ -153,6 +156,7 @@ declare global {
   const IconEvexcel: typeof import('./src/components/icons/IconEvexcel.vue')['default']
   const IndustryActivityBar: typeof import('./src/components/Industry/IndustryActivityBar.vue')['default']
   const IndustrySchematic: typeof import('./src/components/Industry/IndustrySchematic.vue')['default']
+  const ItemBrowserLayout: typeof import('./src/components/Browse/ItemBrowserLayout.vue')['default']
   const ItemTooltip: typeof import('./src/components/Fitting/ItemTooltip.vue')['default']
   const LanguageSwitch: typeof import('./src/components/LanguageSwitch.vue')['default']
   const LazyRow: typeof import('./src/components/Type/LazyRow.vue')['default']
