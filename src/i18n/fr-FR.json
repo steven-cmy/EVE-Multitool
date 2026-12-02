@@ -395,6 +395,10 @@
       "invention": {
         "title": "Invention",
         "desc": "Invention T2 : chances, ME/TE/cycles, coût attendu et comparaison des decryptors, vers la fabrication en un clic."
+      },
+      "reverse": {
+        "title": "Ingénierie inverse",
+        "desc": "Ingénierie inverse T3 : état de la relique, chances, cycles, coût attendu et comparaison des decryptors."
       }
     },
     "external": {
@@ -567,7 +571,9 @@
         "research_material": "Ouvrir dans Recherche",
         "research_time": "Ouvrir dans Recherche",
         "copying": "Ouvrir dans Copie",
-        "inventionOf": "Inventer ce plan"
+        "inventionOf": "Inventer ce plan",
+        "reverse": "Ouvrir dans Ingénierie inverse",
+        "reverseOf": "Obtenir ce plan par ingénierie inverse"
       }
     },
     "retry": "Réessayer"
@@ -1616,5 +1622,38 @@
     "best": "Moins cher par cycle",
     "compareNote": "Cliquez sur une ligne pour l’utiliser ; « moins cher » compare le coût attendu par cycle (prix du decryptor inclus). Les decryptors changent chances, ME/TE et cycles : ne jugez pas sur le seul coût par copie.",
     "sources": "Sources : formules de succès et de résultat du wiki EVE University « Invention » (CC BY-SA, formules et chiffres seulement), decryptors et plans du SDE, indices de coût et prix ajustés de l’ESI. Les valeurs marquées « estimation » ne sont pas entièrement vérifiées : les diviseurs 30 / 40 sont lus dans le texte de la page, et la base EIV des frais ainsi que les bonus de compétence / structure sur la durée manquent de capture en jeu (le jeu d’essai 04 affiche les frais « - »)."
+  },
+  "reverse": {
+    "title": "Ingénierie inverse",
+    "kicker": "Ingénierie inverse T3",
+    "subtitle": "Obtenez des copies de plans T3 à partir d’une relique antique, de noyaux de données et d’un decryptor : chances de succès, cycles, coût par tentative et attendu, comparaison des decryptors et envoi à la fabrication.",
+    "relic": "Relique",
+    "notRelic": "Ce n’est pas une relique pour l’ingénierie inverse (pas d’activité correspondante).",
+    "empty": "Choisissez une relique pour commencer, ou arrivez depuis la page d’un objet.",
+    "setup": "Réglages d’ingénierie inverse",
+    "condition": "État de la relique",
+    "conditions": {
+      "intact": "Intacte",
+      "malfunctioning": "Défectueuse",
+      "wrecked": "Détruite"
+    },
+    "baseChance": "Chances de succès de base",
+    "baseRuns": "Cycles obtenus (base)",
+    "relicPrice": "Prix de la relique",
+    "priceMarket": "Marché",
+    "priceManual": "Manuel",
+    "priceFree": "Déjà en stock (sans coût)",
+    "relicPriceInput": "Prix par relique",
+    "noRelicPrice": "Pas de prix de marché pour cette relique (elles se vendent peu, prix souvent peu fiables) : coût sous-estimé ; passez en manuel.",
+    "output": "Plan T3 ME / TE / cycles",
+    "perAny": "Coût attendu par copie de plan T3",
+    "perSpecific": "Coût attendu pour un résultat précis (sur {count})",
+    "partRelic": "Relique (1 consommée par tentative)",
+    "consumed": "Chaque tentative, réussie ou non, consomme la relique, les noyaux de données et le decryptor ; seul un succès donne une copie de plan T3, donc coût attendu = coût par tentative ÷ chances de succès.",
+    "outcomes": "Résultats possibles ({count})",
+    "outcomesNote": "Un succès donne l’une des copies de plan T3 ci-dessous (le SDE indique la même probabilité pour chacune) ; le coût d’un résultat précis suppose des chances égales.",
+    "compareNote": "Cliquez sur une ligne pour l’utiliser ; « moins cher » compare le coût attendu par cycle (prix du decryptor inclus). Rien ne confirme que les decryptors agissent pareil sur T3 ; règles T2 en estimation.",
+    "sources": "Sources : le tableau d’état des reliques (26 % / 21 % / 14 %, 20 / 10 / 3 cycles, 1 heure de base, relique et noyaux consommés à chaque tentative) vient du wiki EVE University « Tech 3 Production » et du SDE (CC BY-SA, chiffres seulement) et a été recoupé. Tout le reste est une estimation : termes de compétence (repris de l’invention T2), effet des decryptors sur T3, ME / TE du plan T3 (ME 2 / TE 4), frais et indice de coût (repli sur l’indice d’invention si reverse_engineering manque) et résultats équiprobables. Le wiki n’a pas de page « Reverse Engineering » et aucune capture en jeu ne permet de vérifier.",
+    "outcomeT3": "Plan T3"
   }
 }

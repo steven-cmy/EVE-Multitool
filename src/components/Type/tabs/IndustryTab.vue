@@ -14,7 +14,7 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { useTypeNames } from '@/composables/useTypeNames';
-import { inventionLocation } from '@/tools/invention/entry';
+import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
 import { inventionSourcesOf } from '@/tools/invention/invention';
 import ActivityBlock from './ActivityBlock.vue';
 
@@ -34,7 +34,7 @@ interface Source {
   name: string;
 }
 
-const { nameOf } = useTypeNames();
+const { nameOf, rowOf } = useTypeNames();
 const sources = ref<Source[]>([]);
 /** 蓝图 typeID → 能发明它的 T1 蓝图（T2 物品页的入口） */
 const inventedFrom = ref<Map<number, number[]>>(new Map());
@@ -132,8 +132,8 @@ const importToTool = () => {
       <p v-if="inventedFrom.get(source.blueprint.blueprintTypeID)?.length" class="industry-note">
         <span v-for="from in inventedFrom.get(source.blueprint.blueprintTypeID)" :key="from" class="industry-invent">
           <TypeLabel :type-id="from" :name="nameOf(from)" :icon="false" />
-          <n-button size="small" type="primary" @click="router.push(inventionLocation(from, source.blueprint.blueprintTypeID))">
-            {{ $t('types.process.import.inventionOf') }}
+          <n-button size="small" type="primary" @click="router.push(inventionOrReverseLocation(rowOf(from)?.[3], from, source.blueprint.blueprintTypeID))">
+            {{ $t(isRelicGroup(rowOf(from)?.[3]) ? 'types.process.import.reverseOf' : 'types.process.import.inventionOf') }}
           </n-button>
         </span>
       </p>

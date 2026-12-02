@@ -395,6 +395,10 @@
       "invention": {
         "title": "Invention",
         "desc": "T2 invention: success chance, output ME/TE/runs, expected cost and a decryptor comparison, one click to manufacturing."
+      },
+      "reverse": {
+        "title": "Reverse engineering",
+        "desc": "T3 reverse engineering: relic condition, success chance, output runs, expected cost and a decryptor comparison."
       }
     },
     "external": {
@@ -567,7 +571,9 @@
         "research_material": "Open in the Research tool",
         "research_time": "Open in the Research tool",
         "copying": "Open in the Copying tool",
-        "inventionOf": "Invent this blueprint"
+        "inventionOf": "Invent this blueprint",
+        "reverse": "Open in the Reverse engineering tool",
+        "reverseOf": "Reverse-engineer this blueprint"
       }
     },
     "retry": "Retry"
@@ -1616,5 +1622,38 @@
     "best": "Lowest per run",
     "compareNote": "Click a row to use it; “lowest” compares the expected cost per run (decryptor price included). Decryptors change chance, ME/TE and runs, so do not judge by cost per copy alone.",
     "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot (fixture 04 shows the job fee as “-”)."
+  },
+  "reverse": {
+    "title": "Reverse engineering",
+    "kicker": "T3 reverse engineering",
+    "subtitle": "Reverse-engineer T3 blueprint copies from an ancient relic, datacores and a decryptor: success chance, output runs, cost per attempt and expected cost, a decryptor comparison, and a hand-off to manufacturing.",
+    "relic": "Relic",
+    "notRelic": "This is not a relic that can be reverse-engineered (no matching activity).",
+    "empty": "Pick a relic to start, or arrive from an item page.",
+    "setup": "Reverse engineering setup",
+    "condition": "Relic condition",
+    "conditions": {
+      "intact": "Intact",
+      "malfunctioning": "Malfunctioning",
+      "wrecked": "Wrecked"
+    },
+    "baseChance": "Base success chance",
+    "baseRuns": "Output runs (base)",
+    "relicPrice": "Relic price",
+    "priceMarket": "Market",
+    "priceManual": "Manual",
+    "priceFree": "Already have (no cost)",
+    "relicPriceInput": "Price per relic",
+    "noRelicPrice": "No market price found for this relic (relics trade rarely and prices are often unreliable), so the cost is understated; switch to manual.",
+    "output": "T3 blueprint ME / TE / runs",
+    "perAny": "Expected cost per T3 blueprint copy",
+    "perSpecific": "Expected cost for one specific outcome (of {count})",
+    "partRelic": "Relic (1 consumed per attempt)",
+    "consumed": "Every attempt, successful or not, consumes the relic, the datacores and the decryptor; only a success yields a T3 blueprint copy, so expected cost = cost per attempt ÷ success chance.",
+    "outcomes": "Possible outcomes ({count})",
+    "outcomesNote": "A success gives one of the T3 blueprint copies below (the SDE lists the same probability for each); the cost of one specific outcome assumes all outcomes are equally likely.",
+    "compareNote": "Click a row to use it; “lowest” compares expected cost per run (decryptor price included). Whether decryptors affect T3 the same way has no source; the T2 rules are used as an estimate.",
+    "sources": "Sources: the relic condition table (26% / 21% / 14% chance, 20 / 10 / 3 runs, 1 hour base, relic and datacores consumed each attempt) comes from the EVE University Wiki “Tech 3 Production” page and the SDE (CC BY-SA, numbers only) and was cross-checked. Everything else is an estimate: the skill terms (borrowed from T2 invention), decryptor effects on T3, the T3 output ME / TE (taken as ME 2 / TE 4), the job fee and cost index (falls back to the invention index when reverse_engineering is missing), and equal odds between outcomes. The wiki has no “Reverse Engineering” page, and no in-game screenshot of a reverse-engineering job is available to check against.",
+    "outcomeT3": "T3 blueprint"
   }
 }
