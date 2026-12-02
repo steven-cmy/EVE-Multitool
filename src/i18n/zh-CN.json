@@ -49,10 +49,17 @@
       "fivePercent": "5% 价",
       "note": "最优单价：卖单取最低价，买单取最高价。5% 价：剔除偏离最优价 10 倍以上的订单后，从最优价起取该侧挂单数量的前 5%，计算加权平均价。"
     },
+    "priceSide": {
+      "label": "价格方向",
+      "buy": "买单",
+      "sell": "卖单"
+    },
     "basis": {
       "buyPercentile": "买单 5%",
       "buyBest": "买单最优",
       "sellPercentile": "卖单 5%",
+      "buyFivePercent": "买单 5%",
+      "sellFivePercent": "卖单 5%",
       "sellBest": "卖单最优"
     },
     "chart": {

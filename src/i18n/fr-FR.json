@@ -49,10 +49,17 @@
       "fivePercent": "Prix 5 %",
       "note": "Meilleur prix : vente la plus basse, achat le plus haut. Prix 5 % : les ordres à plus de 10 fois du meilleur prix sont ignorés, puis les meilleurs 5 % du volume restant de chaque côté sont pondérés par le volume."
     },
+    "priceSide": {
+      "label": "Côté de l'ordre",
+      "buy": "Ordres d'achat",
+      "sell": "Ordres de vente"
+    },
     "basis": {
       "buyPercentile": "Achat 5 %",
       "buyBest": "Meilleur achat",
       "sellPercentile": "Vente 5 %",
+      "buyFivePercent": "Achat 5 %",
+      "sellFivePercent": "Vente 5 %",
       "sellBest": "Meilleure vente"
     },
     "chart": {

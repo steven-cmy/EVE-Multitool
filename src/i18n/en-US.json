@@ -49,10 +49,17 @@
       "fivePercent": "5% price",
       "note": "Best price: lowest sell, highest buy. 5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted."
     },
+    "priceSide": {
+      "label": "Order side",
+      "buy": "Buy orders",
+      "sell": "Sell orders"
+    },
     "basis": {
       "buyPercentile": "Buy 5%",
       "buyBest": "Buy best",
       "sellPercentile": "Sell 5%",
+      "buyFivePercent": "Buy 5%",
+      "sellFivePercent": "Sell 5%",
       "sellBest": "Sell best"
     },
     "chart": {
