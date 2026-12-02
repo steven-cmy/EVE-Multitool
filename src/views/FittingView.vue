@@ -104,7 +104,7 @@
             @update:show="(show: boolean) => show && loadShipInfo(fit.ship.type_id)"
           >
             <template #trigger>
-              <span class="fw-ship-name">{{ typeName(fit.ship.type_id) }}</span>
+              <TypeLabel class="fw-ship-name" :type-id="fit.ship.type_id" :name="typeName(fit.ship.type_id)" :icon="false" new-tab />
             </template>
             <div class="fw-ship-info">
               <b>{{ typeName(fit.ship.type_id) }}</b>
@@ -177,7 +177,7 @@
         <template v-else-if="mode === 'mobile'">
           <div v-if="hasShip" class="fw-ship-card">
             <img :src="shipRender" alt="" />
-            <b>{{ typeName(fit.ship.type_id) }}</b>
+            <b><TypeLabel :type-id="fit.ship.type_id" :name="typeName(fit.ship.type_id)" :icon="false" new-tab /></b>
           </div>
         </template>
 
@@ -240,7 +240,7 @@
               <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
               <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
-                <span class="fw-price-name">{{ typeName(row.typeID) }}</span>
+                <TypeLabel class="fw-price-name" :type-id="row.typeID" :name="typeName(row.typeID)" :icon="false" new-tab />
                 <span class="num">×{{ row.quantity }}</span>
                 <span class="num">{{ formatIsk(row.total) }}</span>
               </div>
@@ -454,6 +454,7 @@ import {
   type SdeType,
   type SdeTypeDogma,
 } from '@/api/sde';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
 import FitDock, { type DockAction } from '@/components/Fitting/FitDock.vue';
 import FitListView from '@/components/Fitting/FitListView.vue';

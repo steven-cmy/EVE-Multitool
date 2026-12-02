@@ -11,7 +11,7 @@
         <div v-for="row in section.rows" :key="row.key" class="dock-row">
           <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" />
           <span class="dock-name">
-            <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" />
+            <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
             <small v-if="row.slotLabel" class="dock-slot">{{ row.slotLabel }}</small>
           </span>
 

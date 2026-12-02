@@ -97,7 +97,10 @@ const open = async (url = '/fitting') => {
   window.history.replaceState({}, '', url);
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/fitting', name: 'fitting', component: { template: '<div />' } }],
+    routes: [
+      { path: '/fitting', name: 'fitting', component: { template: '<div />' } },
+      { path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } },
+    ],
   });
   await router.push(url);
   await router.isReady();
