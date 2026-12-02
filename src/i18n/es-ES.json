@@ -1815,7 +1815,25 @@
         "build": "Fabricar siempre este objeto (fijado)",
         "auto": "Que decida el plan (fabrica si hay receta)"
       },
-      "compareNote": "«Fabricar» valora los materiales a su precio de compra directo más las tasas del trabajo (un solo nivel, sin recomendación). Un objeto usado en varios sitios es un único trabajo fusionado."
+      "compareNote": "«Fabricar» valora los materiales a su precio de compra directo más las tasas del trabajo (un solo nivel, sin recomendación). Un objeto usado en varios sitios es un único trabajo fusionado.",
+      "src": {
+        "esi": "ESI",
+        "manual": "manual",
+        "invented": "inventado",
+        "bought": "comprado",
+        "assumed": "supuesto"
+      },
+      "srcEsiTip": "ME / TE reales de tu biblioteca de planos de ESI.",
+      "srcManualTip": "ME / TE introducidos a mano en la biblioteca de planos.",
+      "srcTip": {
+        "invented": "Resultado de invención: ME 2 / TE 4 más modificadores del decriptador (estimación).",
+        "bought": "BPC T2 comprado: ejecuciones, ME y TE son supuestos (ME 2 / TE 4, ejecuciones base del SDE).",
+        "assumed": "Sin plano en la biblioteca: los T1 se suponen ME 10 / TE 20 (supuesto)."
+      },
+      "ownedRuns": "Ejecuciones de BPC: tienes {have}, necesitas {need}",
+      "bpoOwned": "BPO (ejecuciones ilimitadas)",
+      "fromStock": "−{n} del stock",
+      "fromStockTip": "Cubierto por el stock: solo se fabrica o compra el resto."
     },
     "summary": {
       "title": "Resumen",
@@ -1854,7 +1872,8 @@
       "jobs": "Trabajos",
       "shopping": "Lista de compras",
       "facilities": "Instalaciones",
-      "profiles": "Perfiles"
+      "profiles": "Perfiles",
+      "library": "Planos y existencias"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "Faltan datos de habilidades para {name}.",
       "zeroProbability": "La probabilidad de invención de {name} es 0: se compra.",
       "missingMaterials": "Materiales sin precio: {names}",
-      "missingProducts": "Productos sin precio: {names}"
+      "missingProducts": "Productos sin precio: {names}",
+      "bpcShort": "Faltan ejecuciones de BPC para {name}: {short} más (copia o compra otro BPC)."
     },
     "facility": {
       "note": "Un perfil de instalación por actividad; fija coste, tiempo y bonos de materiales.",
@@ -2054,6 +2074,54 @@
       "perRun": "Por ejecución",
       "best": "mínimo",
       "compareNote": "Coste esperado = (invención + copia + datacores + decriptor + BPC T1 comprada) ÷ probabilidad de éxito. Los decriptores sin precio de mercado quedan fuera de «Auto»."
+    },
+    "lib": {
+      "charactersTitle": "Personajes",
+      "login": "Inicia sesión con un personaje de EVE para leer planos y activos desde ESI. También puedes introducirlo todo a mano abajo.",
+      "charactersPlaceholder": "Personaje actual",
+      "charactersNote": "Elige varios para combinar sus planos y activos. Las habilidades siguen viniendo del perfil del personaje.",
+      "title": "Biblioteca de planos",
+      "note": "Los planos que tienes usan sus ME / TE y ejecuciones de BPC reales en lugar de supuestos; un plano T2 que ya tienes omite la invención. Lo manual prevalece sobre ESI.",
+      "useEsi": "Usar planos de ESI",
+      "refresh": "Actualizar",
+      "needScope": "Aún sin autorización para planos ({names}).",
+      "needScopeAssets": "Aún sin autorización para activos ({names}).",
+      "degrade": "Puedes introducirlos a mano abajo.",
+      "blueprint": "Plano",
+      "pick": "Buscar un plano…",
+      "add": "Añadir",
+      "importTitle": "Pegar / importar y exportar JSON",
+      "importHint": "Una por línea: nombre o typeID, ME, TE, ejecuciones o BPO — p. ej. Raven Blueprint, 10, 20, BPO. O pega un JSON exportado.",
+      "importPaste": "Importar líneas",
+      "importJson": "Importar JSON",
+      "export": "Copiar la lista manual como JSON",
+      "clearManual": "Borrar entradas manuales",
+      "imported": "{n} planos importados.",
+      "importFailed": "Error al importar: JSON no válido.",
+      "skipped": "{n} líneas omitidas",
+      "unknown": "no encontrado: {names}",
+      "count": "{n} planos",
+      "empty": "La biblioteca está vacía: el plan usa los supuestos (T1 ME 10 / TE 20).",
+      "source": "Origen",
+      "sourceTip": {
+        "esi": "Leído de ESI",
+        "manual": "Introducido a mano (prevalece sobre ESI)"
+      },
+      "stockTitle": "Existencias",
+      "stockNote": "Lo que ya tienes se descuenta de la demanda antes de decidir qué fabricar o comprar. Los productos objetivo en sí nunca se descuentan.",
+      "stockEnable": "Descontar existencias del plan",
+      "stockEffect": "cubre {n} objetos",
+      "stockEsi": "Usar activos de ESI",
+      "locations": "Contar solo activos en estas ubicaciones",
+      "locationsAll": "Todas las ubicaciones",
+      "station": "Estación #{id}",
+      "structure": "Estructura #{id}",
+      "stockPasteTitle": "Pegar existencias",
+      "stockPasteHint": "Una por línea: nombre o typeID y cantidad, separados por tabulador, coma o dos espacios (sirve una copia del inventario del juego).",
+      "stockAdd": "Añadir al stock",
+      "stockReplace": "Reemplazar stock",
+      "stockClear": "Borrar existencias pegadas",
+      "stockImported": "{n} objetos añadidos al stock."
     }
   }
 }

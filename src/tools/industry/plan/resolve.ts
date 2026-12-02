@@ -9,6 +9,7 @@
  * 这里不取价格：价格表与数量计算分离（pricing.ts / profit.ts），改 ME / 流程数不用重新取价。
  */
 import type { BaseMaterial } from '../manufacturing';
+import { stockCovers, type LibraryEntry, type LibrarySource, type Stock } from './library';
 import { DEFAULT_INVENTION_OPTION, planInvention, type InventionOption, type InventionUse } from './chain';
 import type { PlanEnv } from './env';
 import { planJobs, type JobPlan } from './jobs';
@@ -44,12 +45,26 @@ export interface ResolveInput {
   bpcPurchase?: (productTypeID: number, demand: number) => BpcPurchase | undefined;
   /** 无蓝图库时的假设：T1 蓝图 ME / TE */
   assumed?: { me: number; te: number };
+  /** 蓝图库：蓝图 typeID → 拥有的那张（有则用它的真实 ME / TE / 流程数，T2 不再发明） */
+  library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  /** 库存：先抵扣需求再决定造多少 / 买多少（目标本身不抵扣） */
+  stock?: Readonly<Stock>;
   /** 标成自产的原料（买 / 造之外） */
   selfSources?: Readonly<Record<number, SelfSource>>;
   maxDepth?: number;
 }
 
-export type BlueprintOrigin = 'assumed' | 'invented' | 'bought';
+export type BlueprintOrigin = 'assumed' | 'invented' | 'bought' | 'library';
+
+/** 节点用到的是库里的蓝图（真实 ME / TE） */
+export interface BlueprintUse {
+  source: LibrarySource;
+  original: boolean;
+  /** 拥有的流程数（BPO 为 Infinity） */
+  ownedRuns: number;
+  /** 需要的流程数 */
+  neededRuns: number;
+}
 
 export interface PlanJob {
   key: string;
@@ -80,6 +95,10 @@ export interface PlanNode {
   me: number;
   te: number;
   origin: BlueprintOrigin;
+  /** origin 为 library 时：蓝图来源与流程数 */
+  blueprint?: BlueprintUse;
+  /** 库存抵扣的数量（0 = 没有） */
+  fromStock: number;
   invention?: InventionUse;
   /** T2 BPC 直接买：张数 = 制造任务数 */
   bpcPurchase?: { count: number; unitPrice: number; total: number };
@@ -111,6 +130,7 @@ export interface BuildCalc {
   me: number;
   te: number;
   origin: BlueprintOrigin;
+  blueprint?: BlueprintUse;
   jobPlan: JobPlan;
   invention?: InventionUse;
   bpcPurchase?: { count: number; unitPrice: number; total: number };
@@ -127,9 +147,23 @@ export function calcBuild(
   assumed: { me: number; te: number } = DEFAULT_ASSUMED_BLUEPRINT,
   inventionOption?: InventionOption,
   purchase?: BpcPurchase,
+  owned?: LibraryEntry,
 ): BuildCalc {
   const runs = Math.max(1, Math.ceil(quantity / recipe.outputQuantity));
   const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
+  if (owned && recipe.kind === 'manufacturing') {
+    // 库里有这张蓝图：用它的真实 ME / TE；拷贝的单个任务不能超过剩余流程数；不再发明 / 买 BPC
+    const limit = owned.original ? recipe.maxProductionLimit : Math.max(1, Math.min(recipe.maxProductionLimit, owned.runs));
+    const jobPlan = planJobs(env, recipe, runs, owned.me, owned.te, limit);
+    return {
+      runs,
+      me: owned.me,
+      te: owned.te,
+      origin: 'library',
+      blueprint: { source: owned.source, original: owned.original, ownedRuns: owned.ownedRuns, neededRuns: runs },
+      jobPlan,
+    };
+  }
   if (source && purchase) {
     const me = purchase.me ?? 2;
     const te = purchase.te ?? 4;
@@ -151,6 +185,8 @@ export function calcBuild(
 
 export function resolvePlan(input: ResolveInput): ResolvedPlan {
   const { book, env, overrides } = input;
+  const targetIds = new Set(input.targets.map((target) => target.typeID));
+  const stockOf = (typeID: number, demand: number) => (targetIds.has(typeID) ? 0 : stockCovers(input.stock, typeID, demand));
   const assumed = input.assumed ?? DEFAULT_ASSUMED_BLUEPRINT;
   const maxDepth = input.maxDepth ?? MAX_PLAN_DEPTH;
   const warnings: Warning[] = [];
@@ -229,9 +265,37 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
 
   for (const typeID of order) {
     const recipe = book.get(typeID)!;
-    const quantity = demand.get(typeID) ?? 0;
-    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity));
-    const { runs, me, te, jobPlan, invention, origin, bpcPurchase } = calc;
+    const gross = demand.get(typeID) ?? 0;
+    const fromStock = stockOf(typeID, gross);
+    const quantity = gross - fromStock;
+    if (quantity <= 0) {
+      // 库存全部抵扣：不开任务，也不再往下要材料
+      nodes.set(typeID, {
+        typeID,
+        demand: gross,
+        method: 'build',
+        requested: requestedOf(typeID),
+        recipe,
+        runs: 0,
+        produced: 0,
+        surplus: 0,
+        materials: [],
+        me: 0,
+        te: 0,
+        origin: 'assumed',
+        fromStock,
+        jobCost: 0,
+        seconds: 0,
+        finishSeconds: 0,
+      });
+      continue;
+    }
+    const owned = recipe.kind === 'manufacturing' ? input.library?.(recipe.blueprintTypeID) : undefined;
+    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity), owned);
+    const { runs, me, te, jobPlan, invention, origin, bpcPurchase, blueprint } = calc;
+    if (blueprint && Number.isFinite(blueprint.ownedRuns) && blueprint.ownedRuns < blueprint.neededRuns) {
+      warn({ kind: 'bpcShort', typeID, short: blueprint.neededRuns - blueprint.ownedRuns });
+    }
     const invented = recipe.invention;
     const option = invention?.option;
     if (invention) {
@@ -289,7 +353,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
 
     nodes.set(typeID, {
       typeID,
-      demand: quantity,
+      demand: gross,
       method: 'build',
       requested: requestedOf(typeID),
       recipe,
@@ -301,6 +365,8 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       me,
       te,
       origin,
+      blueprint,
+      fromStock,
       invention,
       bpcPurchase,
       jobCost,
@@ -311,13 +377,15 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
 
   // ---- 买入的叶子 ----
   const leaves = new Map<number, number>();
-  for (const [typeID, quantity] of demand) {
+  for (const [typeID, gross] of demand) {
     if (nodes.has(typeID)) continue;
     const recipe = book.get(typeID);
     const self = input.selfSources?.[typeID];
+    const fromStock = stockOf(typeID, gross);
+    const quantity = gross - fromStock;
     nodes.set(typeID, {
       typeID,
-      demand: quantity,
+      demand: gross,
       method: 'buy',
       requested: requestedOf(typeID),
       recipe,
@@ -328,12 +396,13 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       me: 0,
       te: 0,
       origin: 'assumed',
+      fromStock,
       self,
       jobCost: 0,
       seconds: self && self.perHour > 0 ? Math.round((quantity / self.perHour) * 3600) : 0,
       finishSeconds: 0,
     });
-    leaves.set(typeID, quantity);
+    if (quantity > 0) leaves.set(typeID, quantity);
   }
 
   // ---- 关键路径：子节点先完工，再开始自己的最长任务；发明在制造之前，与下层材料并行 ----

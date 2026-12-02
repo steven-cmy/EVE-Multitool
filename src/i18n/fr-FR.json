@@ -1815,7 +1815,25 @@
         "build": "Toujours fabriquer cet objet (épinglé)",
         "auto": "Laisser le plan décider (fabrique si une recette existe)"
       },
-      "compareNote": "« Fabriquer » valorise les matériaux à leur prix d’achat direct plus les frais de tâche (un seul niveau, sans recommandation). Un objet utilisé à plusieurs endroits forme une seule tâche fusionnée."
+      "compareNote": "« Fabriquer » valorise les matériaux à leur prix d’achat direct plus les frais de tâche (un seul niveau, sans recommandation). Un objet utilisé à plusieurs endroits forme une seule tâche fusionnée.",
+      "src": {
+        "esi": "ESI",
+        "manual": "manuel",
+        "invented": "inventé",
+        "bought": "acheté",
+        "assumed": "supposé"
+      },
+      "srcEsiTip": "ME / TE réels de votre bibliothèque de blueprints ESI.",
+      "srcManualTip": "ME / TE saisis à la main dans la bibliothèque de blueprints.",
+      "srcTip": {
+        "invented": "Résultat d’invention : ME 2 / TE 4 plus modificateurs du décrypteur (estimation).",
+        "bought": "BPC T2 acheté : exécutions, ME et TE sont des suppositions (ME 2 / TE 4, exécutions de base SDE).",
+        "assumed": "Aucun blueprint dans la bibliothèque : les T1 sont supposés ME 10 / TE 20 (supposition)."
+      },
+      "ownedRuns": "Exécutions BPC : {have} disponibles, {need} requises",
+      "bpoOwned": "BPO (exécutions illimitées)",
+      "fromStock": "−{n} du stock",
+      "fromStockTip": "Couvert par le stock : seul le reste est fabriqué ou acheté."
     },
     "summary": {
       "title": "Résumé",
@@ -1854,7 +1872,8 @@
       "jobs": "Tâches",
       "shopping": "Liste d’achats",
       "facilities": "Installations",
-      "profiles": "Profils"
+      "profiles": "Profils",
+      "library": "Blueprints et stock"
     },
     "shopping": {
       "copy": "Copier la liste",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "Données de compétence manquantes pour {name}.",
       "zeroProbability": "La chance d’invention de {name} est 0 : achat.",
       "missingMaterials": "Matériaux sans prix : {names}",
-      "missingProducts": "Produits sans prix : {names}"
+      "missingProducts": "Produits sans prix : {names}",
+      "bpcShort": "Pas assez d’exécutions BPC pour {name} : il en manque {short} (copier ou acheter un BPC)."
     },
     "facility": {
       "note": "Un profil d’installation par activité ; il fixe frais, durée et bonus de matériaux.",
@@ -2054,6 +2074,54 @@
       "perRun": "Par cycle",
       "best": "minimal",
       "compareNote": "Coût espéré = (invention + copie + datacores + décrypteur + BPC T1 achetée) ÷ chance de réussite. Les décrypteurs sans prix de marché sont exclus d’« Auto »."
+    },
+    "lib": {
+      "charactersTitle": "Personnages",
+      "login": "Connectez un personnage EVE pour lire blueprints et actifs depuis ESI. Vous pouvez aussi tout saisir à la main ci-dessous.",
+      "charactersPlaceholder": "Personnage actuel",
+      "charactersNote": "Sélection multiple : blueprints et actifs fusionnés. Les compétences viennent toujours du profil du personnage.",
+      "title": "Bibliothèque de blueprints",
+      "note": "Les blueprints possédés utilisent leurs vrais ME / TE et exécutions BPC au lieu des suppositions ; un blueprint T2 possédé évite l’invention. La saisie manuelle prime sur ESI.",
+      "useEsi": "Utiliser les blueprints ESI",
+      "refresh": "Actualiser",
+      "needScope": "Autorisation des blueprints manquante ({names}).",
+      "needScopeAssets": "Autorisation des actifs manquante ({names}).",
+      "degrade": "Vous pouvez les saisir à la main ci-dessous.",
+      "blueprint": "Blueprint",
+      "pick": "Rechercher un blueprint…",
+      "add": "Ajouter",
+      "importTitle": "Coller / import et export JSON",
+      "importHint": "Une par ligne : nom ou typeID, ME, TE, exécutions ou BPO — ex. Raven Blueprint, 10, 20, BPO. Ou collez un JSON exporté.",
+      "importPaste": "Importer les lignes",
+      "importJson": "Importer le JSON",
+      "export": "Copier la liste manuelle en JSON",
+      "clearManual": "Vider la saisie manuelle",
+      "imported": "{n} blueprints importés.",
+      "importFailed": "Échec de l’import : JSON invalide.",
+      "skipped": "{n} lignes ignorées",
+      "unknown": "introuvable : {names}",
+      "count": "{n} blueprints",
+      "empty": "La bibliothèque est vide — le plan utilise les suppositions (T1 ME 10 / TE 20).",
+      "source": "Source",
+      "sourceTip": {
+        "esi": "Lu depuis ESI",
+        "manual": "Saisi à la main (prime sur ESI)"
+      },
+      "stockTitle": "Stock",
+      "stockNote": "Les objets déjà possédés sont déduits du besoin avant de décider quoi fabriquer ou acheter. Les produits cibles eux-mêmes ne sont jamais déduits.",
+      "stockEnable": "Déduire le stock du plan",
+      "stockEffect": "couvre {n} objets",
+      "stockEsi": "Utiliser les actifs ESI",
+      "locations": "Ne compter que les actifs à ces endroits",
+      "locationsAll": "Tous les lieux",
+      "station": "Station #{id}",
+      "structure": "Structure #{id}",
+      "stockPasteTitle": "Coller le stock",
+      "stockPasteHint": "Une par ligne : nom ou typeID et quantité, séparés par une tabulation, une virgule ou deux espaces (une copie d’inventaire du jeu fonctionne).",
+      "stockAdd": "Ajouter au stock",
+      "stockReplace": "Remplacer le stock",
+      "stockClear": "Vider le stock collé",
+      "stockImported": "{n} objets ajoutés au stock."
     }
   }
 }

@@ -1815,7 +1815,25 @@
         "build": "Diesen Gegenstand immer bauen (fixiert)",
         "auto": "Der Plan entscheidet (baut, wenn ein Rezept existiert)"
       },
-      "compareNote": "„Bauen“ bewertet die Materialien zum direkten Kaufpreis plus Auftragskosten (nur eine Ebene, keine Empfehlung). Ein an mehreren Stellen benötigter Gegenstand ist ein zusammengefasster Auftrag."
+      "compareNote": "„Bauen“ bewertet die Materialien zum direkten Kaufpreis plus Auftragskosten (nur eine Ebene, keine Empfehlung). Ein an mehreren Stellen benötigter Gegenstand ist ein zusammengefasster Auftrag.",
+      "src": {
+        "esi": "ESI",
+        "manual": "manuell",
+        "invented": "erfunden",
+        "bought": "gekauft",
+        "assumed": "angenommen"
+      },
+      "srcEsiTip": "Echte ME / TE aus Ihrer ESI-Blaupausenbibliothek.",
+      "srcManualTip": "Von Hand in der Blaupausenbibliothek eingetragene ME / TE.",
+      "srcTip": {
+        "invented": "Invention-Ergebnis: ME 2 / TE 4 plus Decryptor-Modifikatoren (Schätzung).",
+        "bought": "Gekaufte T2-BPC: Läufe, ME und TE sind Annahmen (ME 2 / TE 4, SDE-Basisläufe).",
+        "assumed": "Keine Blaupause in der Bibliothek: T1 wird mit ME 10 / TE 20 angenommen (Annahme)."
+      },
+      "ownedRuns": "BPC-Läufe: vorhanden {have}, benötigt {need}",
+      "bpoOwned": "BPO (unbegrenzte Läufe)",
+      "fromStock": "−{n} aus Lager",
+      "fromStockTip": "Durch Lagerbestand gedeckt: nur der Rest wird gebaut oder gekauft."
     },
     "summary": {
       "title": "Zusammenfassung",
@@ -1854,7 +1872,8 @@
       "jobs": "Aufträge",
       "shopping": "Einkaufsliste",
       "facilities": "Anlagen",
-      "profiles": "Profile"
+      "profiles": "Profile",
+      "library": "Blaupausen & Lager"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "Fertigkeitsdaten für {name} fehlen.",
       "zeroProbability": "Erfindungschance für {name} ist 0, daher wird gekauft.",
       "missingMaterials": "Materialien ohne Preis: {names}",
-      "missingProducts": "Produkte ohne Preis: {names}"
+      "missingProducts": "Produkte ohne Preis: {names}",
+      "bpcShort": "Zu wenige BPC-Läufe für {name}: {short} weitere nötig (kopieren oder BPC kaufen)."
     },
     "facility": {
       "note": "Pro Aktivität ein Anlagenprofil; es bestimmt Kosten, Zeit und Materialboni.",
@@ -2054,6 +2074,54 @@
       "perRun": "Pro Durchlauf",
       "best": "niedrigste",
       "compareNote": "Erwartete Kosten = (Erfindung + Kopie + Datacores + Decryptor + gekaufte T1-BPC) ÷ Erfolgschance. Decryptoren ohne Marktpreis bleiben bei „Auto“ außen vor."
+    },
+    "lib": {
+      "charactersTitle": "Charaktere",
+      "login": "Mit einem EVE-Charakter anmelden, um Blaupausen und Assets aus ESI zu lesen. Unten geht auch Handeingabe.",
+      "charactersPlaceholder": "Aktueller Charakter",
+      "charactersNote": "Mehrere wählbar: Blaupausen und Assets werden zusammengeführt. Skills kommen weiter aus dem Charakterprofil.",
+      "title": "Blaupausenbibliothek",
+      "note": "Vorhandene Blaupausen nutzen ihre echten ME / TE und BPC-Läufe statt Annahmen; eine vorhandene T2-Blaupause entfällt in der Invention. Handeingaben haben Vorrang vor ESI.",
+      "useEsi": "ESI-Blaupausen verwenden",
+      "refresh": "Aktualisieren",
+      "needScope": "Noch keine Berechtigung für Blaupausen ({names}).",
+      "needScopeAssets": "Noch keine Berechtigung für Assets ({names}).",
+      "degrade": "Alternativ unten von Hand eintragen.",
+      "blueprint": "Blaupause",
+      "pick": "Blaupause suchen…",
+      "add": "Hinzufügen",
+      "importTitle": "Einfügen / JSON-Import und -Export",
+      "importHint": "Je Zeile eine: Name oder typeID, ME, TE, Läufe oder BPO — z. B. Raven Blueprint, 10, 20, BPO. Oder exportiertes JSON einfügen.",
+      "importPaste": "Zeilen importieren",
+      "importJson": "JSON importieren",
+      "export": "Manuelle Liste als JSON kopieren",
+      "clearManual": "Manuelle Einträge löschen",
+      "imported": "{n} Blaupausen importiert.",
+      "importFailed": "Import fehlgeschlagen: kein gültiges JSON.",
+      "skipped": "{n} Zeilen übersprungen",
+      "unknown": "nicht gefunden: {names}",
+      "count": "{n} Blaupausen",
+      "empty": "Die Bibliothek ist leer — der Plan nutzt Annahmen (T1 ME 10 / TE 20).",
+      "source": "Quelle",
+      "sourceTip": {
+        "esi": "Aus ESI gelesen",
+        "manual": "Von Hand eingetragen (Vorrang vor ESI)"
+      },
+      "stockTitle": "Lagerbestand",
+      "stockNote": "Vorhandene Gegenstände werden vom Bedarf abgezogen, bevor über Bauen oder Kaufen entschieden wird. Die Zielprodukte selbst werden nie abgezogen.",
+      "stockEnable": "Lager vom Plan abziehen",
+      "stockEffect": "deckt {n} Positionen",
+      "stockEsi": "ESI-Assets verwenden",
+      "locations": "Nur Assets an diesen Orten zählen",
+      "locationsAll": "Alle Orte",
+      "station": "Station #{id}",
+      "structure": "Struktur #{id}",
+      "stockPasteTitle": "Lager einfügen",
+      "stockPasteHint": "Je Zeile eine: Name oder typeID und Menge, getrennt durch Tab, Komma oder zwei Leerzeichen (Inventar-Kopie aus dem Spiel geht).",
+      "stockAdd": "Zum Lager hinzufügen",
+      "stockReplace": "Lager ersetzen",
+      "stockClear": "Eingefügtes Lager löschen",
+      "stockImported": "{n} Positionen hinzugefügt."
     }
   }
 }

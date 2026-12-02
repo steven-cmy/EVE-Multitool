@@ -1815,7 +1815,25 @@
         "build": "这个物品一律自造（固定）",
         "auto": "交给计划决定（有配方就造）"
       },
-      "compareNote": "「造」按材料直接购买的价格加任务费估算（只算一层，不做推荐）。同一物品在多处使用时合并成一个任务。"
+      "compareNote": "「造」按材料直接购买的价格加任务费估算（只算一层，不做推荐）。同一物品在多处使用时合并成一个任务。",
+      "src": {
+        "esi": "ESI",
+        "manual": "手填",
+        "invented": "发明产出",
+        "bought": "购入",
+        "assumed": "假设"
+      },
+      "srcEsiTip": "使用 ESI 蓝图库里的真实 ME / TE。",
+      "srcManualTip": "使用你在蓝图库里手填的 ME / TE。",
+      "srcTip": {
+        "invented": "发明产出：ME 2 / TE 4 加解码器修正（估算）。",
+        "bought": "购入的 T2 BPC：流程数、ME、TE 为假设值（ME 2 / TE 4、SDE 基础流程数）。",
+        "assumed": "蓝图库里没有这张蓝图：T1 蓝图按 ME 10 / TE 20 假设（假设值）。"
+      },
+      "ownedRuns": "BPC 流程数：拥有 {have}，需要 {need}",
+      "bpoOwned": "原版 BPO（流程数不限）",
+      "fromStock": "库存抵扣 {n}",
+      "fromStockTip": "由库存抵扣：只对剩余部分安排制造或购买。"
     },
     "summary": {
       "title": "汇总",
@@ -1854,7 +1872,8 @@
       "jobs": "任务清单",
       "shopping": "购物清单",
       "facilities": "设施",
-      "profiles": "档案"
+      "profiles": "档案",
+      "library": "蓝图库与库存"
     },
     "shopping": {
       "copy": "复制清单",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "缺少 {name} 的技能数据。",
       "zeroProbability": "{name} 的发明成功率为 0，改为购买。",
       "missingMaterials": "以下材料没有价格：{names}",
-      "missingProducts": "以下产物没有价格：{names}"
+      "missingProducts": "以下产物没有价格：{names}",
+      "bpcShort": "{name} 的 BPC 流程数不够：还差 {short} 个流程（需要再拷贝或购买 BPC）。"
     },
     "facility": {
       "note": "每种活动各用一个设施档案，决定任务费、时间与材料加成。",
@@ -2054,6 +2074,54 @@
       "perRun": "每流程",
       "best": "最低",
       "compareNote": "期望成本 =（发明任务费 + 拷贝费 + 数据核心 + 解码器 + 买来的 T1 BPC）÷ 成功率。没有市场价的解码器不参与「自动」。"
+    },
+    "lib": {
+      "charactersTitle": "角色",
+      "login": "登录 EVE 角色后可从 ESI 读取蓝图和资产；也可以直接在下面手填。",
+      "charactersPlaceholder": "当前角色",
+      "charactersNote": "可多选，合并这些角色的蓝图和资产。技能仍取自角色档案。",
+      "title": "蓝图库",
+      "note": "库里有的蓝图按真实 ME / TE 与 BPC 流程数计算，不再用假设值；已有的 T2 蓝图不再发明。同一张蓝图手填优先于 ESI。",
+      "useEsi": "使用 ESI 蓝图",
+      "refresh": "刷新",
+      "needScope": "尚未授权读取蓝图（{names}）。",
+      "needScopeAssets": "尚未授权读取资产（{names}）。",
+      "degrade": "也可以在下面手填。",
+      "blueprint": "蓝图",
+      "pick": "搜索蓝图…",
+      "add": "添加",
+      "importTitle": "粘贴 / JSON 导入与导出",
+      "importHint": "每行一张：名称或 typeID, ME, TE, 流程数 或 BPO，例如 Raven Blueprint, 10, 20, BPO。也可粘贴导出的 JSON。",
+      "importPaste": "导入粘贴的行",
+      "importJson": "导入 JSON",
+      "export": "复制手填蓝图（JSON）",
+      "clearManual": "清空手填蓝图",
+      "imported": "已导入 {n} 张蓝图。",
+      "importFailed": "导入失败：不是合法的 JSON。",
+      "skipped": "跳过 {n} 行",
+      "unknown": "未识别：{names}",
+      "count": "共 {n} 张蓝图",
+      "empty": "蓝图库是空的：计划按假设值计算（T1 ME 10 / TE 20）。",
+      "source": "来源",
+      "sourceTip": {
+        "esi": "从 ESI 读取",
+        "manual": "手填（优先于 ESI）"
+      },
+      "stockTitle": "库存",
+      "stockNote": "已有的物品会先从需求里扣掉，再决定造多少、买多少。目标产物本身不抵扣。",
+      "stockEnable": "用库存抵扣计划",
+      "stockEffect": "抵扣 {n} 种物品",
+      "stockEsi": "使用 ESI 资产",
+      "locations": "只统计这些位置的资产",
+      "locationsAll": "所有位置",
+      "station": "空间站 #{id}",
+      "structure": "建筑 #{id}",
+      "stockPasteTitle": "粘贴库存",
+      "stockPasteHint": "每行一项：名称或 typeID 加数量，用制表符、逗号或两个空格分隔（可直接粘贴游戏里复制的库存）。",
+      "stockAdd": "加入库存",
+      "stockReplace": "替换库存",
+      "stockClear": "清空粘贴的库存",
+      "stockImported": "已加入 {n} 种物品。"
     }
   }
 }

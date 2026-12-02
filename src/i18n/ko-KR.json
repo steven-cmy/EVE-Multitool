@@ -1815,7 +1815,25 @@
         "build": "이 아이템은 항상 제조(고정)",
         "auto": "계획에 맡김(레시피가 있으면 제조)"
       },
-      "compareNote": "“제조”는 재료를 바로 구매하는 가격에 작업 비용을 더해 계산합니다(한 단계만, 추천 없음). 여러 곳에서 쓰는 아이템은 하나의 작업으로 합쳐집니다."
+      "compareNote": "“제조”는 재료를 바로 구매하는 가격에 작업 비용을 더해 계산합니다(한 단계만, 추천 없음). 여러 곳에서 쓰는 아이템은 하나의 작업으로 합쳐집니다.",
+      "src": {
+        "esi": "ESI",
+        "manual": "직접 입력",
+        "invented": "발명 결과",
+        "bought": "구매",
+        "assumed": "가정"
+      },
+      "srcEsiTip": "ESI 블루프린트 라이브러리의 실제 ME / TE를 사용합니다.",
+      "srcManualTip": "블루프린트 라이브러리에 직접 입력한 ME / TE를 사용합니다.",
+      "srcTip": {
+        "invented": "발명 결과: ME 2 / TE 4에 해독기 보정을 더한 값(추정).",
+        "bought": "구매한 T2 BPC: 런 수·ME·TE는 가정값입니다(ME 2 / TE 4, SDE 기본 런 수).",
+        "assumed": "라이브러리에 블루프린트가 없습니다: T1은 ME 10 / TE 20으로 가정합니다(가정값)."
+      },
+      "ownedRuns": "BPC 런 수: 보유 {have}, 필요 {need}",
+      "bpoOwned": "BPO(런 수 무제한)",
+      "fromStock": "재고 {n} 차감",
+      "fromStockTip": "재고로 충당: 나머지만 제작하거나 구매합니다."
     },
     "summary": {
       "title": "요약",
@@ -1854,7 +1872,8 @@
       "jobs": "작업 목록",
       "shopping": "구매 목록",
       "facilities": "시설",
-      "profiles": "프로필"
+      "profiles": "프로필",
+      "library": "블루프린트·재고"
     },
     "shopping": {
       "copy": "목록 복사",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "{name}의 스킬 데이터가 없습니다.",
       "zeroProbability": "{name}의 발명 성공률이 0이라 구매로 처리했습니다.",
       "missingMaterials": "가격이 없는 재료: {names}",
-      "missingProducts": "가격이 없는 제품: {names}"
+      "missingProducts": "가격이 없는 제품: {names}",
+      "bpcShort": "{name}의 BPC 런 수가 부족합니다: {short}회 더 필요합니다(복사하거나 BPC를 구매하세요)."
     },
     "facility": {
       "note": "활동마다 시설 프로필 하나를 사용하며 작업 비용·시간·재료 보너스를 결정합니다.",
@@ -2054,6 +2074,54 @@
       "perRun": "1회당",
       "best": "최저",
       "compareNote": "기대 비용 = (발명 비용 + 복사 비용 + 데이터코어 + 해독기 + 구매한 T1 BPC) ÷ 성공률. 시장 가격이 없는 해독기는 “자동”에서 제외됩니다."
+    },
+    "lib": {
+      "charactersTitle": "캐릭터",
+      "login": "EVE 캐릭터로 로그인하면 ESI에서 블루프린트와 자산을 불러옵니다. 아래에서 직접 입력할 수도 있습니다.",
+      "charactersPlaceholder": "현재 캐릭터",
+      "charactersNote": "여러 명을 선택하면 블루프린트와 자산을 합칩니다. 스킬은 캐릭터 프로필에서 가져옵니다.",
+      "title": "블루프린트 라이브러리",
+      "note": "라이브러리에 있는 블루프린트는 가정값 대신 실제 ME / TE와 BPC 런 수로 계산합니다. 보유한 T2 블루프린트는 발명하지 않습니다. 직접 입력이 ESI보다 우선합니다.",
+      "useEsi": "ESI 블루프린트 사용",
+      "refresh": "새로고침",
+      "needScope": "블루프린트 읽기 권한이 아직 없습니다({names}).",
+      "needScopeAssets": "자산 읽기 권한이 아직 없습니다({names}).",
+      "degrade": "대신 아래에서 직접 입력할 수 있습니다.",
+      "blueprint": "블루프린트",
+      "pick": "블루프린트 검색…",
+      "add": "추가",
+      "importTitle": "붙여넣기 / JSON 가져오기·내보내기",
+      "importHint": "한 줄에 하나: 이름 또는 typeID, ME, TE, 런 수 또는 BPO (예: Raven Blueprint, 10, 20, BPO). 내보낸 JSON도 붙여넣을 수 있습니다.",
+      "importPaste": "붙여넣은 줄 가져오기",
+      "importJson": "JSON 가져오기",
+      "export": "직접 입력 목록을 JSON으로 복사",
+      "clearManual": "직접 입력 비우기",
+      "imported": "블루프린트 {n}개를 가져왔습니다.",
+      "importFailed": "가져오기 실패: 올바른 JSON이 아닙니다.",
+      "skipped": "{n}줄 건너뜀",
+      "unknown": "찾지 못함: {names}",
+      "count": "블루프린트 {n}개",
+      "empty": "라이브러리가 비어 있습니다: 계획은 가정값(T1 ME 10 / TE 20)으로 계산합니다.",
+      "source": "출처",
+      "sourceTip": {
+        "esi": "ESI에서 읽음",
+        "manual": "직접 입력(ESI보다 우선)"
+      },
+      "stockTitle": "재고",
+      "stockNote": "이미 가진 물품은 제작·구매를 정하기 전에 수요에서 차감합니다. 목표 제품 자체는 차감하지 않습니다.",
+      "stockEnable": "계획에서 재고 차감",
+      "stockEffect": "{n}종 차감",
+      "stockEsi": "ESI 자산 사용",
+      "locations": "이 위치의 자산만 집계",
+      "locationsAll": "모든 위치",
+      "station": "정거장 #{id}",
+      "structure": "구조물 #{id}",
+      "stockPasteTitle": "재고 붙여넣기",
+      "stockPasteHint": "한 줄에 하나: 이름 또는 typeID와 수량을 탭, 쉼표 또는 공백 두 칸으로 구분(게임 내 인벤토리 복사도 가능).",
+      "stockAdd": "재고에 추가",
+      "stockReplace": "재고 교체",
+      "stockClear": "붙여넣은 재고 비우기",
+      "stockImported": "{n}종을 재고에 추가했습니다."
     }
   }
 }

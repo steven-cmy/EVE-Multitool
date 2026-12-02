@@ -11,6 +11,7 @@ import {
   type InventionPrefs,
   type Objective,
 } from '@/tools/industry/plan/types';
+import { mergeStock, type ManualBlueprint, type Stock } from '@/tools/industry/plan/library';
 import type { InventionDecision } from '@/tools/industry/plan/optimize';
 import { useProfileStore } from '@/stores/ProfileStore';
 
@@ -143,6 +144,45 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.selfSources = next;
   }
 
+  // ---- 蓝图库与库存 ----
+  function setOwnedCharacters(ids: readonly number[]) {
+    state.value.ownedCharacterIds = [...new Set(ids)];
+  }
+  function setLibraryEsi(use: boolean) {
+    state.value.library.useEsi = use;
+  }
+  /** 手填 / 导入蓝图：同一张蓝图（typeID）只留最后一条 */
+  function upsertBlueprints(entries: readonly ManualBlueprint[]) {
+    const map = new Map(state.value.library.manual.map((entry) => [entry.blueprintTypeID, entry] as const));
+    for (const entry of entries) map.set(entry.blueprintTypeID, { ...entry });
+    state.value.library.manual = [...map.values()];
+  }
+  function removeBlueprint(blueprintTypeID: number) {
+    state.value.library.manual = state.value.library.manual.filter((entry) => entry.blueprintTypeID !== blueprintTypeID);
+  }
+  function clearBlueprints() {
+    state.value.library.manual = [];
+  }
+  function setStockEnabled(enabled: boolean) {
+    state.value.stock.enabled = enabled;
+  }
+  function setStockEsi(use: boolean) {
+    state.value.stock.useEsi = use;
+  }
+  function setStockLocations(ids: readonly number[]) {
+    state.value.stock.locationIds = [...new Set(ids)];
+  }
+  /** 粘贴库存：add = 与已有相加，否则整体替换 */
+  function setPastedStock(stock: Stock, add = false) {
+    state.value.stock.pasted = add ? mergeStock(state.value.stock.pasted, stock) : { ...stock };
+  }
+  function setPastedStockItem(typeID: number, quantity: number) {
+    const next = { ...state.value.stock.pasted };
+    if (quantity > 0) next[typeID] = Math.floor(quantity);
+    else delete next[typeID];
+    state.value.stock.pasted = next;
+  }
+
   function setFacility(activity: Activity, id: string) {
     state.value.facilities = { ...state.value.facilities, [activity]: id };
   }
@@ -178,6 +218,16 @@ export const usePlanStore = defineStore('PlanStore', () => {
     adoptOptimum,
     resetAuto,
     setSelfSource,
+    setOwnedCharacters,
+    setLibraryEsi,
+    upsertBlueprints,
+    removeBlueprint,
+    clearBlueprints,
+    setStockEnabled,
+    setStockEsi,
+    setStockLocations,
+    setPastedStock,
+    setPastedStockItem,
     setFacility,
     chooseCharacter,
     choosePrice,

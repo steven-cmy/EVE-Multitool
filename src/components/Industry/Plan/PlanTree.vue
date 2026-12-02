@@ -6,6 +6,7 @@ import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import type { NodeCompare } from '@/tools/industry/plan/profit';
 import type { TreeRow } from '@/tools/industry/plan/tree';
+import type { PlanNode } from '@/tools/industry/plan/resolve';
 import type { PlanEnv } from '@/tools/industry/plan/env';
 import type { NodeEvaluation, PricedDecryptor } from '@/tools/industry/plan/optimize';
 import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type NodeMethod } from '@/tools/industry/plan/types';
@@ -56,6 +57,24 @@ const recText = (evaluation: NodeEvaluation): { label: string; basis: string } =
   }
   return { label, basis };
 };
+/** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
+const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
+  node.origin === 'library' ? (node.blueprint?.source ?? 'manual') : node.origin;
+const ICONS = { esi: '◉', manual: '✎', invented: '⚗', bought: '$', assumed: '≈' } as const;
+const originIcon = (node: PlanNode) => ICONS[originKey(node)];
+const originLabel = (node: PlanNode) => i18n.t(`plan.tree.src.${originKey(node)}`);
+const originTip = (node: PlanNode) => {
+  const key = originKey(node);
+  if (key === 'esi' || key === 'manual') {
+    const bp = node.blueprint;
+    const runs =
+      bp && !bp.original && Number.isFinite(bp.ownedRuns)
+        ? i18n.t('plan.tree.ownedRuns', { have: compact(bp.ownedRuns), need: compact(bp.neededRuns) })
+        : i18n.t('plan.tree.bpoOwned');
+    return i18n.t(key === 'esi' ? 'plan.tree.srcEsiTip' : 'plan.tree.srcManualTip') + ' · ' + runs;
+  }
+  return i18n.t(`plan.tree.srcTip.${key}`);
+};
 const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
 const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
 </script>
@@ -102,12 +121,12 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
         <span class="plan-badges">
           <span v-if="row.merged" class="plan-badge">{{ i18n.t('plan.tree.merged', { total: compact(row.node.demand) }) }}</span>
           <template v-else-if="row.node.method === 'build'">
-            <span class="plan-badge plan-badge-build">
+            <span v-if="row.node.runs > 0" class="plan-badge plan-badge-build">
               {{ i18n.t('plan.tree.runs', { runs: compact(row.node.runs) }) }}
             </span>
-            <span v-if="row.node.recipe?.kind === 'manufacturing'" class="plan-badge" :title="i18n.t(row.node.origin === 'invented' ? 'plan.tree.meInvented' : 'plan.tree.meAssumed')">
+            <span v-if="row.node.runs > 0 && row.node.recipe?.kind === 'manufacturing'" class="plan-badge" :class="{ 'plan-badge-owned': row.node.origin === 'library' }" :title="originTip(row.node)">
               ME{{ row.node.me }}/TE{{ row.node.te }}
-              <em>{{ i18n.t(row.node.origin === 'invented' ? 'plan.tree.invented' : 'plan.tree.assumed') }}</em>
+              <em>{{ originIcon(row.node) }} {{ originLabel(row.node) }}</em>
             </span>
             <span v-if="row.node.invention" class="plan-badge" :title="i18n.t('plan.tree.inventionTip', { p: (row.node.invention.probability * 100).toFixed(1) })">
               {{ i18n.t('plan.tree.bpc', { n: row.node.invention.bpcCount }) }}
@@ -120,6 +139,9 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
             </span>
           </template>
           <span v-else-if="row.node.self" class="plan-badge plan-badge-self">{{ i18n.t('plan.tree.self') }}</span>
+          <span v-if="!row.merged && row.node.fromStock > 0" class="plan-badge plan-badge-stock" :title="i18n.t('plan.tree.fromStockTip')">
+            {{ i18n.t('plan.tree.fromStock', { n: compact(row.node.fromStock) }) }}
+          </span>
         </span>
       </div>
 
@@ -164,7 +186,7 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
       </div>
     </div>
       <InventionRow
-        v-if="env && row.node.method === 'build' && !row.merged && row.node.recipe?.invention"
+        v-if="env && row.node.method === 'build' && row.node.origin !== 'library' && row.node.runs > 0 && !row.merged && row.node.recipe?.invention"
         class="plan-inv"
         :style="{ '--depth': row.depth }"
         :source="row.node.recipe.invention"
@@ -249,6 +271,13 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
 }
 .plan-badge-build {
   color: var(--accent);
+}
+.plan-badge-owned {
+  border-color: var(--ok);
+}
+.plan-badge-stock {
+  color: var(--ok);
+  border-color: var(--ok);
 }
 .plan-badge-self {
   color: var(--ok);

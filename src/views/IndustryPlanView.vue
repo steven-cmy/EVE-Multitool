@@ -7,6 +7,7 @@ import type { SdeSearchRow } from '@/api/sde';
 import FacilityDrawer from '@/components/Industry/Plan/FacilityDrawer.vue';
 import FacilityPanel from '@/components/Industry/Plan/FacilityPanel.vue';
 import JobTable from '@/components/Industry/Plan/JobTable.vue';
+import PlanLibrary from '@/components/Industry/Plan/PlanLibrary.vue';
 import PlanChainNav from '@/components/Industry/Plan/PlanChainNav.vue';
 import PlanSummary from '@/components/Industry/Plan/PlanSummary.vue';
 import PlanTree from '@/components/Industry/Plan/PlanTree.vue';
@@ -82,7 +83,16 @@ const recipeTypes = computed(() => data.universe.value.filter((typeID) => data.b
 const setAll = (method: NodeMethod) => store.setMethods(recipeTypes.value, method);
 
 // ---- 标签与抽屉 ----
-const tab = ref<'jobs' | 'shopping' | 'facilities' | 'profiles'>('jobs');
+const tab = ref<'jobs' | 'shopping' | 'facilities' | 'profiles' | 'library'>('jobs');
+
+// 库存抵扣省下的钱（按材料价）和涉及的物品数
+const stockUsed = computed(() => (plan.value ? [...plan.value.nodes.values()].filter((node) => node.fromStock > 0) : []));
+const stockValue = computed(() => {
+  if (data.pricesLoading.value) return undefined;
+  let total = 0;
+  for (const node of stockUsed.value) total += node.fromStock * (data.materialPrices.value.get(node.typeID) ?? 0);
+  return total;
+});
 const facilityDrawer = ref(false);
 const profileDrawer = ref(false);
 const profileTab = ref<'character' | 'price'>('character');
@@ -262,7 +272,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
 
       <template v-if="plan && summary">
         <div class="eve-tabs plan-tabs" role="tablist">
-          <button v-for="name in (['jobs', 'shopping', 'facilities', 'profiles'] as const)" :key="name" type="button" role="tab" class="eve-tab" :class="{ 'is-active': tab === name }" :aria-selected="tab === name" @click="tab = name">
+          <button v-for="name in (['jobs', 'shopping', 'facilities', 'profiles', 'library'] as const)" :key="name" type="button" role="tab" class="eve-tab" :class="{ 'is-active': tab === name }" :aria-selected="tab === name" @click="tab = name">
             {{ i18n.t(`plan.tabs.${name}`) }}
           </button>
         </div>
@@ -300,6 +310,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @price="(id) => store.choosePrice(id)"
             @manage="profileDrawer = true"
           />
+        </section>
+        <section v-show="tab === 'library'">
+          <PlanLibrary :owned="data.owned" :name-of="nameOf" :stock-value="stockValue" :stock-items="stockUsed.length" />
         </section>
       </template>
     </div>

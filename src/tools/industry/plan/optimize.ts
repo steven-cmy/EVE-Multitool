@@ -15,6 +15,7 @@ import type { Decryptor } from '../invention';
 import type { InventionOption } from './chain';
 import { inventionTotalCost } from './chain';
 import type { PlanEnv } from './env';
+import type { LibraryEntry, Stock } from './library';
 import {
   calcBuild,
   DEFAULT_ASSUMED_BLUEPRINT,
@@ -60,6 +61,10 @@ export interface OptimizeInput {
   /** 各 T2 产物的发明偏好（缺省 = DEFAULT_INVENTION_PREFS） */
   invention?: Readonly<Record<number, InventionPrefs>>;
   assumed?: { me: number; te: number };
+  /** 蓝图库：拥有的蓝图用真实 ME / TE，T2 不再发明 */
+  library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  /** 库存：抵扣需求（目标除外） */
+  stock?: Readonly<Stock>;
   selfSources?: Readonly<Record<number, SelfSource>>;
   maxDepth?: number;
   /** maxIskPerHour 用：给定一份展开好的计划，返回利润（含收入）与任务总秒数；缺省按「收入 0」只看成本 */
@@ -138,6 +143,7 @@ export interface EvalContext {
   lambda: number;
   objective: Objective;
   assumed: { me: number; te: number };
+  library?: (blueprintTypeID: number) => LibraryEntry | undefined;
 }
 
 export interface Candidate {
@@ -164,7 +170,7 @@ export function evaluateBuild(
   ctx: EvalContext,
   candidate: Candidate,
 ): BuildEval {
-  const calc = calcBuild(env, recipe, quantity, ctx.assumed, candidate.option, candidate.purchase);
+  const calc = calcBuild(env, recipe, quantity, ctx.assumed, candidate.option, candidate.purchase, ctx.library?.(recipe.blueprintTypeID));
   let cost: number | undefined = calc.jobPlan.jobCost;
   let seconds = calc.jobPlan.totalSeconds;
   for (const material of calc.jobPlan.materials) {
@@ -203,9 +209,11 @@ export function inventionCandidates(
   recipe: Recipe,
   prefsInput: InventionPrefs | undefined,
   decryptors: readonly PricedDecryptor[],
+  owned?: LibraryEntry,
 ): Candidate[] {
   const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
-  if (!source) return [{}];
+  // 蓝图库里已有这张蓝图：不发明也不买，只有一种办法
+  if (!source || owned) return [{}];
   const prefs = prefsInput ?? DEFAULT_INVENTION_PREFS;
   const result: Candidate[] = [];
 
@@ -271,6 +279,7 @@ export function inventionResolvers(input: {
   invention?: Readonly<Record<number, InventionPrefs>>;
   decryptors?: readonly PricedDecryptor[];
   assumed?: { me: number; te: number };
+  library?: (blueprintTypeID: number) => LibraryEntry | undefined;
   slotHourValue?: number;
   objective?: Objective;
 }): {
@@ -287,6 +296,7 @@ export function inventionResolvers(input: {
     lambda: input.objective === 'maxProfit' ? (input.slotHourValue ?? 0) : 0,
     objective: input.objective === 'minTime' ? 'minTime' : 'minCost',
     assumed: input.assumed ?? DEFAULT_ASSUMED_BLUEPRINT,
+    library: input.library,
   };
   const cache = new Map<string, BuildEval>();
   const pick = (typeID: number, demand: number): BuildEval | undefined => {
@@ -302,7 +312,7 @@ export function inventionResolvers(input: {
         t2: prefs.t2 === 'auto' ? 'invent' : prefs.t2,
         t1: prefs.t1 === 'auto' ? 'copy' : prefs.t1,
       };
-      hit = bestCandidate(input.env, recipe, demand, ctx, inventionCandidates(recipe, current, input.decryptors ?? []));
+      hit = bestCandidate(input.env, recipe, demand, ctx, inventionCandidates(recipe, current, input.decryptors ?? [], input.library?.(recipe.blueprintTypeID)));
       cache.set(key, hit);
     }
     return hit;
@@ -379,6 +389,8 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       env,
       assumed,
       selfSources: input.selfSources,
+      library: input.library,
+      stock: input.stock,
       maxDepth,
       inventionOption: (typeID) => candidates.get(typeID)?.option ?? { t1: 'copy' },
       bpcPurchase: (typeID) => candidates.get(typeID)?.purchase,
@@ -390,7 +402,10 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
   let candidates = new Map<number, Candidate>();
   // 潜在需求：所有节点（含固定为买的）都造时的合并需求，用来评估没有被展开的节点
   const potential = resolveWith(new Map(order.map((typeID) => [typeID, 'build' as const])), candidates, true);
-  const potentialDemand = (typeID: number) => potential.nodes.get(typeID)?.demand ?? 1;
+  const potentialDemand = (typeID: number) => {
+    const node = potential.nodes.get(typeID);
+    return node && node.demand - node.fromStock > 0 ? node.demand - node.fromStock : (node?.demand ?? 1);
+  };
 
   const free = new Map<number, 'buy' | 'build'>();
   const evaluations = new Map<number, NodeEvaluation>();
@@ -401,8 +416,9 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
     iterations = iteration;
     const plan = resolveWith(methods, candidates);
     const quantityOf = (typeID: number) => {
-      const demand = plan.nodes.get(typeID)?.demand;
-      return demand && demand > 0 ? demand : potentialDemand(typeID);
+      const node = plan.nodes.get(typeID);
+      const net = node ? node.demand - node.fromStock : 0;
+      return net > 0 ? net : potentialDemand(typeID);
     };
 
     const units = new Map<number, Unit>();
@@ -417,6 +433,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       lambda,
       objective: input.objective,
       assumed,
+      library: input.library,
     };
 
     for (const typeID of order) {
@@ -424,7 +441,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       const quantity = quantityOf(typeID);
       const buyUnitOfNode = buyUnit(typeID);
       const buyCost = buyUnitOfNode === undefined ? undefined : buyUnitOfNode.cost * quantity;
-      const candidateList = inventionCandidates(recipe, input.invention?.[typeID], decryptors);
+      const candidateList = inventionCandidates(recipe, input.invention?.[typeID], decryptors, input.library?.(recipe.blueprintTypeID));
       const build = bestCandidate(env, recipe, quantity, ctx, candidateList);
       const buildCost = build.cost;
       const reasons: EvaluationReason[] = [];
@@ -521,6 +538,8 @@ export function resolveOptimal(
     env: input.env,
     assumed: input.assumed,
     selfSources: input.selfSources,
+    library: input.library,
+    stock: input.stock,
     maxDepth: input.maxDepth,
     inventionOption: (typeID) => candidates.get(typeID)?.option ?? { t1: 'copy' },
     bpcPurchase: (typeID) => candidates.get(typeID)?.purchase,
