@@ -1,12 +1,16 @@
 /**
  * 交易中心之间的搬运价差。纯函数，只用订单数据；不考虑航程、风险和订单最小成交量。
  *
- * - `instant`：在起点吃卖单，到终点直接卖给买单。逐档撮合，只吃还有利润的部分；付销售税。
- * - `list`：在起点按最优卖价买入，到终点按当地最优卖价挂单；付销售税和中介费。
- *   数量受起点最优价的挂单量限制，能否卖出、多久卖出都不保证。
+ * 起点和终点各有一个价格口径（买单/卖单 × 最优价/5% 价）：
+ * - 起点卖单：直接吃卖单，成本按订单簿逐档撮合；起点买单：挂买单，按口径价格买入，付中介费。
+ * - 终点买单：直接卖给买单，付销售税；终点卖单：挂卖单，按口径价格卖出，付销售税和中介费。
+ * 数量取起点（和直接成交的终点）在口径价位及更优处的挂单量，再受货舱和本金限制；
+ * 挂单卖出能否成交、多久成交都不保证。
  */
 import { computeSideStats } from '@/api/market/stats';
-import type { QuoteBasis, TradeMode } from './chartSettings';
+import type { MarketOrder } from '@/api/market/stats';
+import { basisMethod, basisSide, type PriceBasis } from './priceBasis';
+import { sidePrice } from './priceMethod';
 import { simulateFill, type OrderBook } from './depth';
 import type { TradeFees } from './fees';
 
@@ -16,9 +20,10 @@ export interface HubBook {
 }
 
 export interface ArbitrageOptions extends TradeFees {
-  mode: TradeMode;
-  /** `list` 模式的挂单价口径 */
-  quoteBasis: QuoteBasis;
+  /** 起点买入的价格口径 */
+  fromBasis: PriceBasis;
+  /** 终点卖出的价格口径 */
+  toBasis: PriceBasis;
   /** 货舱 m³；0 = 不限 */
   cargo: number;
   /** 单个物品的打包体积 m³ */
@@ -80,78 +85,60 @@ const finish = (
   };
 };
 
-const instant = (from: HubBook, to: HubBook, options: ArbitrageOptions) => {
-  const keep = 1 - options.salesTax / 100;
-  const haulPerUnit = options.itemVolume * options.haulCost;
-  const asks = from.book.sell.map((order) => ({ price: order.price, left: order.volume_remain }));
-  const bids = to.book.buy.map((order) => ({ price: order.price, left: order.volume_remain }));
-
-  let room = capacity(options);
-  let money = options.budget > 0 ? options.budget : Number.POSITIVE_INFINITY;
-  let quantity = 0;
-  let cost = 0;
-  let revenue = 0;
-  let a = 0;
-  let b = 0;
-
-  while (a < asks.length && b < bids.length && room > 0) {
-    const ask = asks[a]!;
-    const bid = bids[b]!;
-    if (bid.price * keep - ask.price - haulPerUnit <= 0) {
-      break;
-    }
-    const affordable = Math.floor(money / ask.price);
-    const taken = Math.min(ask.left, bid.left, room, affordable);
-    if (taken <= 0) {
-      break;
-    }
-    quantity += taken;
-    cost += taken * ask.price;
-    revenue += taken * bid.price * keep;
-    room -= taken;
-    money -= taken * ask.price;
-    ask.left -= taken;
-    bid.left -= taken;
-    if (ask.left <= 0) a++;
-    if (bid.left <= 0) b++;
-  }
-  return finish(from.key, to.key, quantity, cost, revenue, options);
+/** 订单簿在某个口径下的单价；该侧没有订单时为 0 */
+export const bookPrice = (book: OrderBook, basis: PriceBasis): number => {
+  const side = basisSide(basis);
+  return sidePrice(computeSideStats(book[side], side), basisMethod(basis));
 };
 
-const list = (from: HubBook, to: HubBook, options: ArbitrageOptions) => {
-  const source = from.book.sell;
-  const target = computeSideStats(to.book.sell, 'sell');
-  const price = options.quoteBasis === 'best' ? target.best : target.percentile;
-  const ask = computeSideStats(source, 'sell');
-  const buyAt = options.quoteBasis === 'best' ? ask.best : ask.percentile;
-  if (price <= 0 || buyAt <= 0) {
+/** 该侧在 price 及更优价位上的挂单总量 */
+const depthAt = (orders: MarketOrder[], side: 'buy' | 'sell', price: number): number =>
+  orders
+    .filter((order) => (side === 'sell' ? order.price <= price : order.price >= price))
+    .reduce((sum, order) => sum + order.volume_remain, 0);
+
+const route = (from: HubBook, to: HubBook, options: ArbitrageOptions) => {
+  const fromSide = basisSide(options.fromBasis);
+  const toSide = basisSide(options.toBasis);
+  const buyAt = bookPrice(from.book, options.fromBasis);
+  const sellAt = bookPrice(to.book, options.toBasis);
+  if (buyAt <= 0 || sellAt <= 0) {
     return undefined;
   }
-  // 起点能按这个价位附近买到的数量
-  const available = source
-    .filter((order) => order.price <= buyAt)
-    .reduce((sum, order) => sum + order.volume_remain, 0);
   const affordable =
     options.budget > 0 ? Math.floor(options.budget / buyAt) : Number.POSITIVE_INFINITY;
-  const quantity = Math.min(available, capacity(options), affordable);
+  const takerOut = toSide === 'buy';
+  const quantity = Math.min(
+    depthAt(from.book[fromSide], fromSide, buyAt),
+    takerOut ? depthAt(to.book.buy, 'buy', sellAt) : Number.POSITIVE_INFINITY,
+    capacity(options),
+    affordable,
+  );
   if (!Number.isFinite(quantity) || quantity <= 0) {
     return undefined;
   }
-  const fill = simulateFill(source, quantity);
-  const keep = 1 - (options.salesTax + options.brokerFee) / 100;
-  return finish(from.key, to.key, fill.filled, fill.total, fill.filled * price * keep, options);
+  const brokerIn = fromSide === 'buy' ? options.brokerFee / 100 : 0;
+  const brokerOut = takerOut ? 0 : options.brokerFee / 100;
+  let filled = quantity;
+  let cost = quantity * buyAt;
+  if (fromSide === 'sell') {
+    const fill = simulateFill(from.book.sell, quantity);
+    filled = fill.filled;
+    cost = fill.total;
+  }
+  const keep = 1 - options.salesTax / 100 - brokerOut;
+  return finish(from.key, to.key, filled, cost * (1 + brokerIn), filled * sellAt * keep, options);
 };
 
 /** 所有起点 → 终点组合里有利润的，按利润从高到低 */
 export function findArbitrage(hubs: HubBook[], options: ArbitrageOptions): Opportunity[] {
-  const run = options.mode === 'instant' ? instant : list;
   const found: Opportunity[] = [];
   for (const from of hubs) {
     for (const to of hubs) {
       if (from.key === to.key) {
         continue;
       }
-      const result = run(from, to, options);
+      const result = route(from, to, options);
       if (result) {
         found.push(result);
       }

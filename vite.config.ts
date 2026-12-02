@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url';
+import path from 'node:path';
 
 import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -40,6 +41,25 @@ const cspPlugin = (): Plugin => ({
   },
 });
 
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+
+/**
+ * 并行开发留下的临时文件（与 .gitignore 对应）：工作树目录、构建临时目录、截图目录、
+ * 根目录的图片/压缩包、抓包文件。按相对项目根目录判断，这样项目自己位于 .wt-* 目录里时不会被误伤。
+ */
+const isTempFile = (file: string): boolean => {
+  const rel = path.relative(ROOT, file).split(path.sep).join('/');
+  if (rel.startsWith('..')) {
+    return false;
+  }
+  return (
+    /^\.wt-[^/]*(\/|$)/.test(rel) ||
+    /^(\.tmp-build|shots)(\/|$)/.test(rel) ||
+    /^[^/]+\.(png|jpe?g|zip)$/i.test(rel) ||
+    /\.har$/i.test(rel)
+  );
+};
+
 // import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vite.dev/config/
@@ -68,6 +88,9 @@ export default defineConfig({
       resolvers: [NaiveUiResolver()],
     }),
   ],
+  // 依赖预构建只从 index.html 扫描，避免扫进 .wt-* 里的源码
+  optimizeDeps: { entries: ['index.html'] },
+  server: { watch: { ignored: isTempFile } },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

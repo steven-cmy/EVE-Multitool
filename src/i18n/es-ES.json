@@ -55,9 +55,7 @@
       "sell": "Órdenes de venta"
     },
     "basis": {
-      "buyPercentile": "Compra 5 %",
       "buyBest": "Mejor compra",
-      "sellPercentile": "Venta 5 %",
       "buyFivePercent": "Compra 5 %",
       "sellFivePercent": "Venta 5 %",
       "sellBest": "Mejor venta"
@@ -157,14 +155,8 @@
       "depthLevels": "Niveles por lado",
       "zeroUnlimited": "0 significa sin límite.",
       "compare": "Comparación de centros",
-      "quoteBasis": "Precio actual",
       "percentScale": "Variación porcentual",
       "arbitrage": "Arbitraje por transporte",
-      "tradeMode": "Modo",
-      "mode": {
-        "instant": "Vender a órdenes de compra",
-        "list": "Publicar orden de venta"
-      },
       "salesTax": "Impuesto de venta %",
       "brokerFee": "Comisión de corredor %",
       "cargo": "Bodega m³",
@@ -197,11 +189,14 @@
       "sellAt": "Venta media (neta)",
       "profit": "Beneficio",
       "margin": "Margen",
-      "arbitrageNote": {
-        "instant": "Cruza ambos libros y toma solo el volumen rentable. No considera distancia, riesgo ni volúmenes mínimos.",
-        "list": "Supone que tu orden de venta al precio de destino se completa. No se garantiza la venta ni el plazo."
-      },
-      "noOpportunity": "No hay rutas rentables con estos ajustes."
+      "arbitrageNote": "La cantidad es el volumen al precio base o mejor en origen (y en destino al vender directamente a órdenes de compra), limitado por la bodega y el presupuesto. Tomar órdenes de venta se calcula nivel a nivel; publicar una orden de compra paga comisión de corretaje; publicar una de venta paga impuesto de venta y corretaje; vender a órdenes de compra solo impuesto de venta. No se garantiza que se ejecuten ni cuándo; no se tienen en cuenta viaje, riesgo ni volúmenes mínimos.",
+      "noOpportunity": "No hay rutas rentables con estos ajustes.",
+      "fromBasis": "Precio de compra en origen",
+      "toBasis": "Precio de venta en destino",
+      "basisHint": "Base de venta: en origen se toman órdenes de venta, en destino se publica una orden de venta. Base de compra: en origen se publica una orden de compra, en destino se vende directamente a órdenes de compra.",
+      "fromColumn": "Precio de origen ({basis})",
+      "toColumn": "Precio de destino ({basis})",
+      "arbitrageBasis": "Base: compra en origen a «{from}», venta en destino a «{to}»; el beneficio y el margen usan estas dos bases."
     },
     "tab": {
       "orders": "Órdenes",

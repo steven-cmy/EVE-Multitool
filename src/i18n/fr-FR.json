@@ -55,9 +55,7 @@
       "sell": "Ordres de vente"
     },
     "basis": {
-      "buyPercentile": "Achat 5 %",
       "buyBest": "Meilleur achat",
-      "sellPercentile": "Vente 5 %",
       "buyFivePercent": "Achat 5 %",
       "sellFivePercent": "Vente 5 %",
       "sellBest": "Meilleure vente"
@@ -157,14 +155,8 @@
       "depthLevels": "Niveaux par côté",
       "zeroUnlimited": "0 signifie sans limite.",
       "compare": "Comparaison des pôles",
-      "quoteBasis": "Prix courant",
       "percentScale": "Variation en %",
       "arbitrage": "Arbitrage de transport",
-      "tradeMode": "Mode",
-      "mode": {
-        "instant": "Vendre aux ordres d'achat",
-        "list": "Placer un ordre de vente"
-      },
       "salesTax": "Taxe de vente %",
       "brokerFee": "Frais de courtage %",
       "cargo": "Soute m³",
@@ -197,11 +189,14 @@
       "sellAt": "Vente moyenne (nette)",
       "profit": "Bénéfice",
       "margin": "Marge",
-      "arbitrageNote": {
-        "instant": "Croise les deux carnets et ne retient que le volume rentable. Distance, risque et volumes minimaux ignorés.",
-        "list": "Suppose que votre ordre de vente au prix d'arrivée est exécuté. Ni la vente ni son délai ne sont garantis."
-      },
-      "noOpportunity": "Aucun trajet rentable avec ces réglages."
+      "arbitrageNote": "La quantité est le volume au prix de base ou mieux à l'origine (et à la destination en vendant directement aux ordres d'achat), limité par la soute et le budget. Prendre des ordres de vente est calculé niveau par niveau ; publier un ordre d'achat paie des frais de courtage ; publier un ordre de vente paie taxe de vente et courtage ; vendre aux ordres d'achat ne paie que la taxe de vente. Exécution et délai non garantis ; trajet, risque et volumes minimaux ignorés.",
+      "noOpportunity": "Aucun trajet rentable avec ces réglages.",
+      "fromBasis": "Prix d'achat à l'origine",
+      "toBasis": "Prix de vente à la destination",
+      "basisHint": "Base ordres de vente : à l'origine on prend des ordres de vente, à la destination on publie un ordre de vente. Base ordres d'achat : à l'origine on publie un ordre d'achat, à la destination on vend directement aux ordres d'achat.",
+      "fromColumn": "Prix d'origine ({basis})",
+      "toColumn": "Prix de destination ({basis})",
+      "arbitrageBasis": "Base : achat à l’origine à « {from} », vente à la destination à « {to} » ; le profit et la marge utilisent ces deux bases."
     },
     "tab": {
       "orders": "Ordres",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketOrder } from '@/api/market/stats';
-import { findArbitrage, type ArbitrageOptions } from '../arbitrage';
+import { bookPrice, findArbitrage, type ArbitrageOptions } from '../arbitrage';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '../depth';
 import { stationScope } from '../orderScope';
 
@@ -66,8 +66,8 @@ describe('套利', () => {
     { key: 'b', book: buildBook([order(30, 50), order(20, 60, true), order(15, 100, true)]) },
   ];
   const options: ArbitrageOptions = {
-    mode: 'instant',
-    quoteBasis: 'best',
+    fromBasis: 'sellBest',
+    toBasis: 'buyBest',
     salesTax: 0,
     brokerFee: 0,
     cargo: 0,
@@ -77,16 +77,17 @@ describe('套利', () => {
     minMargin: 0,
   };
 
-  it('直接成交只吃有利润的档位', () => {
+  it('起点卖单最优 → 终点买单最优：直接成交，数量受两边挂单量限制', () => {
     const found = findArbitrage(hubs, options);
-    // 100 个 @10 卖给 60@20 + 40@15；18 的卖单对剩下的买单无利可图
+    // 起点 100 个 @10，终点买单最优价 20 只有 60 个
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({
       from: 'a',
       to: 'b',
-      quantity: 100,
-      cost: 1000,
-      profit: 800,
+      quantity: 60,
+      cost: 600,
+      profit: 600,
+      margin: 100,
     });
   });
 
@@ -94,11 +95,31 @@ describe('套利', () => {
     expect(findArbitrage(hubs, { ...options, cargo: 20, itemVolume: 2 })[0]!.quantity).toBe(10);
     expect(findArbitrage(hubs, { ...options, budget: 55 })[0]!.quantity).toBe(5);
     expect(findArbitrage(hubs, { ...options, salesTax: 60 })).toEqual([]);
-    expect(findArbitrage(hubs, { ...options, minMargin: 90 })).toEqual([]);
+    expect(findArbitrage(hubs, { ...options, minMargin: 150 })).toEqual([]);
   });
 
-  it('挂单模式按终点卖价并扣中介费', () => {
-    const [best] = findArbitrage(hubs, { ...options, mode: 'list', brokerFee: 10 });
+  it('终点卖单口径：挂单出售，扣销售税和中介费', () => {
+    const [best] = findArbitrage(hubs, { ...options, toBasis: 'sellBest', brokerFee: 10 });
     expect(best).toMatchObject({ from: 'a', to: 'b', quantity: 100, sellPrice: 27, profit: 1700 });
+  });
+
+  it('起点买单口径：挂买单收货，付中介费', () => {
+    const found = findArbitrage(hubs, { ...options, fromBasis: 'buyBest', brokerFee: 10 });
+    // 起点买单最优价 5、10 个；终点买单最优价 20 吃得下
+    expect(found[0]).toMatchObject({
+      from: 'a',
+      to: 'b',
+      quantity: 10,
+      cost: expect.closeTo(55),
+      profit: expect.closeTo(145),
+    });
+  });
+
+  it('口径里的 5% 价与最优价分开计算', () => {
+    const book = buildBook([order(10, 10), order(12, 90), order(40, 1, true)]);
+    expect(bookPrice(book, 'sellBest')).toBe(10);
+    expect(bookPrice(book, 'sellFivePercent')).toBe(10);
+    expect(bookPrice(book, 'buyBest')).toBe(40);
+    expect(bookPrice(buildBook([]), 'sellBest')).toBe(0);
   });
 });

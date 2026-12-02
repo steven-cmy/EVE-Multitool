@@ -32,8 +32,8 @@
           <thead>
             <tr>
               <th>{{ i18n.t('market.hub') }}</th>
-              <th>{{ i18n.t('market.sell') }}</th>
-              <th>{{ i18n.t('market.buy') }}</th>
+              <th>{{ i18n.t('market.chart.fromColumn', { basis: basisLabel(settings.compare.fromBasis) }) }}</th>
+              <th>{{ i18n.t('market.chart.toColumn', { basis: basisLabel(settings.compare.toBasis) }) }}</th>
               <th>{{ i18n.t('market.chart.spreadPercent') }}</th>
               <th>{{ i18n.t('market.chart.dailyVolume') }}</th>
               <th>{{ i18n.t('market.chart.dailyTurnover') }}</th>
@@ -43,8 +43,8 @@
           <tbody>
             <tr v-for="row in rows" :key="row.key">
               <th>{{ hubName(row.key) }}</th>
-              <td class="num">{{ isk(row.sell) }}</td>
-              <td class="num">{{ isk(row.buy) }}</td>
+              <td class="num">{{ isk(row.from) }}</td>
+              <td class="num">{{ isk(row.to) }}</td>
               <td class="num">{{ percent(row.spread) }}</td>
               <td class="num">{{ compact(row.liquidity.dailyVolume) }}</td>
               <td class="num">{{ compact(row.liquidity.dailyTurnover) }}</td>
@@ -55,7 +55,15 @@
       </div>
 
       <h4 class="compare-heading">{{ i18n.t('market.chart.arbitrage') }}</h4>
-      <p class="compare-note">{{ i18n.t(`market.chart.arbitrageNote.${settings.arbitrage.mode}`) }}</p>
+      <p class="compare-note">
+        {{
+          i18n.t('market.chart.arbitrageBasis', {
+            from: basisLabel(settings.compare.fromBasis),
+            to: basisLabel(settings.compare.toBasis),
+          })
+        }}
+      </p>
+      <p class="compare-note">{{ i18n.t('market.chart.arbitrageNote') }}</p>
       <n-empty
         v-if="opportunities.length === 0"
         :description="i18n.t('market.chart.noOpportunity')"
@@ -103,10 +111,10 @@ import {
   type MarketOrder,
 } from '@/api/market';
 import { getTradeHub, TRADE_HUBS } from '@/api/market/hubs';
-import { computeSideStats } from '@/api/market/stats';
 import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/api/sde';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
-import { findArbitrage } from '@/tools/market/arbitrage';
+import { bookPrice, findArbitrage } from '@/tools/market/arbitrage';
+import type { PriceBasis } from '@/tools/market/priceBasis';
 import { buildBook, spreadOf } from '@/tools/market/depth';
 import { manualFees } from '@/tools/market/fees';
 import { priceOf, rangeStart, trimSpikes } from '@/tools/market/indicators';
@@ -132,6 +140,9 @@ const loading = ref(false);
 const errors = ref<string[]>([]);
 const loaded = shallowRef(new Map<string, HubData>());
 const systems = shallowRef(new Map<string, SdeSolarSystem>());
+
+/** 口径的显示名，如“卖单 5%” */
+const basisLabel = (basis: PriceBasis): string => i18n.t(`market.basis.${basis}`);
 
 const hubName = (key: string): string => {
   const system = systems.value.get(key);
@@ -159,14 +170,13 @@ const active = computed(() =>
 
 const rows = computed(() =>
   active.value.map(({ hub, history, book }) => {
-    const field = settings.value.compare.quoteBasis === 'best' ? 'best' : 'percentile';
-    const sell = computeSideStats(book.sell, 'sell')[field] || undefined;
-    const buy = computeSideStats(book.buy, 'buy')[field] || undefined;
+    const from = bookPrice(book, settings.value.compare.fromBasis) || undefined;
+    const to = bookPrice(book, settings.value.compare.toBasis) || undefined;
     const spread = spreadOf(book.sell[0]?.price ?? 0, book.buy[0]?.price ?? 0)?.percent;
     return {
       key: hub.key,
-      sell,
-      buy,
+      from,
+      to,
       spread,
       liquidity: liquidityOf(
         history,
@@ -205,7 +215,8 @@ const opportunities = computed(() =>
     {
       ...settings.value.arbitrage,
       ...manualFees(settings.value.arbitrage).resolve(),
-      quoteBasis: settings.value.compare.quoteBasis,
+      fromBasis: settings.value.compare.fromBasis,
+      toBasis: settings.value.compare.toBasis,
       itemVolume: props.itemVolume,
     },
   ),

@@ -55,9 +55,7 @@
       "sell": "Verkaufsaufträge"
     },
     "basis": {
-      "buyPercentile": "Kauf 5 %",
       "buyBest": "Bester Kauf",
-      "sellPercentile": "Verkauf 5 %",
       "buyFivePercent": "Kauf 5 %",
       "sellFivePercent": "Verkauf 5 %",
       "sellBest": "Bester Verkauf"
@@ -157,14 +155,8 @@
       "depthLevels": "Stufen je Seite",
       "zeroUnlimited": "0 bedeutet unbegrenzt.",
       "compare": "Hub-Vergleich",
-      "quoteBasis": "Kursbasis",
       "percentScale": "Prozentuale Änderung",
       "arbitrage": "Transporthandel",
-      "tradeMode": "Handelsart",
-      "mode": {
-        "instant": "An Kaufaufträge verkaufen",
-        "list": "Verkaufsauftrag einstellen"
-      },
       "salesTax": "Verkaufssteuer %",
       "brokerFee": "Maklergebühr %",
       "cargo": "Laderaum m³",
@@ -197,11 +189,14 @@
       "sellAt": "Ø Verkauf (nach Gebühren)",
       "profit": "Gewinn",
       "margin": "Marge",
-      "arbitrageNote": {
-        "instant": "Gleicht beide Auftragsbücher ab und nimmt nur profitable Mengen. Entfernung, Risiko und Mindestmengen bleiben unberücksichtigt.",
-        "list": "Setzt voraus, dass dein Verkaufsauftrag zum Zielkurs ausgeführt wird. Verkauf und Zeitpunkt sind nicht garantiert."
-      },
-      "noOpportunity": "Keine profitable Route mit diesen Einstellungen."
+      "arbitrageNote": "Die Menge ist das Volumen zum Basispreis oder besser am Start (und am Ziel beim direkten Verkauf an Kaufaufträge), begrenzt durch Frachtraum und Budget. Verkaufsorders annehmen wird Stufe für Stufe berechnet; Kauforder einstellen kostet Maklergebühr; Verkaufsorder einstellen Verkaufssteuer und Maklergebühr; direkter Verkauf nur Verkaufssteuer. Ausführung und Dauer sind nicht garantiert; Reise, Risiko und Mindestmengen bleiben unberücksichtigt.",
+      "noOpportunity": "Keine profitable Route mit diesen Einstellungen.",
+      "fromBasis": "Einkaufspreis am Start",
+      "toBasis": "Verkaufspreis am Ziel",
+      "basisHint": "Verkaufsorder-Basis: am Start Verkaufsorders annehmen, am Ziel eine Verkaufsorder einstellen. Kauforder-Basis: am Start eine Kauforder einstellen, am Ziel direkt an Kaufaufträge verkaufen.",
+      "fromColumn": "Startpreis ({basis})",
+      "toColumn": "Zielpreis ({basis})",
+      "arbitrageBasis": "Basis: Kauf am Start zu „{from}“, Verkauf am Ziel zu „{to}“; Gewinn und Marge nutzen diese beiden Basen."
     },
     "tab": {
       "orders": "Aufträge",
