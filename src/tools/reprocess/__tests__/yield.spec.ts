@@ -3,7 +3,7 @@ import {
   computeScrapYield,
   computeYield,
   npcStationTax,
-  pickProcessingSkill,
+  reprocessingSkillOf,
   skillLevelOf,
   refinedValuePerUnit,
   reprocessOutput,
@@ -154,9 +154,15 @@ describe('npcStationTax', () => {
 });
 
 describe('技能选取', () => {
-  it('从需求里挑 Resource Processing 技能', () => {
-    expect(pickProcessingSkill([3380, 12196], new Set([12196, 12180]))).toBe(12196);
-    expect(pickProcessingSkill([3380], new Set([12196]))).toBeUndefined();
+  it('从 dogma 属性 790 读出具体精炼技能', () => {
+    expect(
+      reprocessingSkillOf([
+        { attributeID: 182, value: 3386 },
+        { attributeID: 790, value: 60377 },
+      ]),
+    ).toBe(60377);
+    expect(reprocessingSkillOf([{ attributeID: 182, value: 3386 }])).toBeUndefined();
+    expect(reprocessingSkillOf(undefined)).toBeUndefined();
   });
   it('技能等级缺失走 fallback，越界会夹到 0~5', () => {
     expect(skillLevelOf({ 1: 9 }, 1)).toBe(5);

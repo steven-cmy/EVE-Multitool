@@ -140,15 +140,22 @@ export function npcStationTax(standing: number, take: number = NPC_BASE_TAX): nu
   return Math.min(1, Math.max(0, base * (1 - 0.15 * s)));
 }
 
+/** 物品的“精炼技能”属性（reprocessingSkillType）：矿石、冰、月矿都靠它指向具体的精炼技能 */
+export const REPROCESSING_SKILL_ATTRIBUTE_ID = 790;
+/** 技能 typeID：Reprocessing / Reprocessing Efficiency / Scrapmetal Processing（SDE 实测） */
+export const REPROCESSING_SKILL_ID = 3385;
+export const REPROCESSING_EFFICIENCY_SKILL_ID = 3389;
+export const SCRAPMETAL_SKILL_ID = 12196;
+
 /**
- * 从物品的技能需求里挑出“具体矿石精炼技能”：
- * 需求列表里属于 Resource Processing（processingSkillIDs）的那个技能；没有则返回 undefined。
+ * 读出物品的具体精炼技能 typeID（dogma 属性 790）。
+ * 注意：矿石的“技能需求”是 Mining，不是精炼技能，所以不能从需求里挑。没有该属性返回 undefined。
  */
-export function pickProcessingSkill(
-  requiredSkillIDs: number[],
-  processingSkillIDs: ReadonlySet<number>,
+export function reprocessingSkillOf(
+  attributes: readonly { attributeID: number; value: number }[] | undefined,
 ): number | undefined {
-  return requiredSkillIDs.find((id) => processingSkillIDs.has(id));
+  const entry = attributes?.find((item) => item.attributeID === REPROCESSING_SKILL_ATTRIBUTE_ID);
+  return entry && entry.value > 0 ? entry.value : undefined;
 }
 
 /** 取某个技能等级；缺失时按 fallback（默认 0） */
