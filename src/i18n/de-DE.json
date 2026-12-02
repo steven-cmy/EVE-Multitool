@@ -391,7 +391,7 @@
       "description": "Dieser Gegenstand existiert nicht im statischen EVE-Datenexport."
     },
     "attributes": {
-      "overview": "Beschreibung & Boni",
+      "overview": "Beschreibung",
       "attributes": "Attribute",
       "other": "Sonstiges",
       "skills": "Benötigte Skills",
@@ -407,7 +407,8 @@
         "extraLarge": "Extragroß"
       },
       "raw": "Rohdaten",
-      "market": "Markt"
+      "market": "Markt",
+      "perLevel": "Pro Stufe {skill}:"
     },
     "chip": {
       "type": "TYP {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "Gegenstandspfad",
       "market": "Marktpfad"
+    },
+    "skillTree": {
+      "progress": "Gelernt {current} / benötigt {required}",
+      "met": "Voraussetzung erfüllt",
+      "unmet": "Voraussetzung nicht erfüllt"
     }
   },
   "appraisal": {

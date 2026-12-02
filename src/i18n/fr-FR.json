@@ -391,7 +391,7 @@
       "description": "Cet objet n'existe pas dans l'export des données statiques d'EVE."
     },
     "attributes": {
-      "overview": "Description et bonus",
+      "overview": "Description",
       "attributes": "Attributs",
       "other": "Autres",
       "skills": "Compétences requises",
@@ -407,7 +407,8 @@
         "extraLarge": "Très grand"
       },
       "raw": "Données brutes",
-      "market": "Marché"
+      "market": "Marché",
+      "perLevel": "Par niveau de {skill} :"
     },
     "chip": {
       "type": "TYPE {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "Chemin de l'objet",
       "market": "Chemin du marché"
+    },
+    "skillTree": {
+      "progress": "Acquis {current} / requis {required}",
+      "met": "Prérequis rempli",
+      "unmet": "Prérequis non rempli"
     }
   },
   "appraisal": {

@@ -391,7 +391,7 @@
       "description": "EVE 静态数据中没有这个条目。"
     },
     "attributes": {
-      "overview": "描述与加成",
+      "overview": "描述",
       "attributes": "属性",
       "other": "其他",
       "skills": "技能需求",
@@ -407,7 +407,8 @@
         "extraLarge": "超大"
       },
       "raw": "原始数据",
-      "market": "市场"
+      "market": "市场",
+      "perLevel": "每级 {skill} 技能等级加成："
     },
     "chip": {
       "type": "物品 {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "物品分类路径",
       "market": "市场分组路径"
+    },
+    "skillTree": {
+      "progress": "已学 {current} / 需要 {required}",
+      "met": "已满足",
+      "unmet": "未满足"
     }
   },
   "appraisal": {

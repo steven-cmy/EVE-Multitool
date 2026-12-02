@@ -391,7 +391,7 @@
       "description": "このアイテムはEVE静的データエクスポートに存在しません。"
     },
     "attributes": {
-      "overview": "説明とボーナス",
+      "overview": "説明",
       "attributes": "属性",
       "other": "その他",
       "skills": "必要スキル",
@@ -407,7 +407,8 @@
         "extraLarge": "超大型"
       },
       "raw": "生データ",
-      "market": "マーケット"
+      "market": "マーケット",
+      "perLevel": "{skill} スキルレベルごと："
     },
     "chip": {
       "type": "タイプ {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "アイテムの分類パス",
       "market": "マーケットグループのパス"
+    },
+    "skillTree": {
+      "progress": "習得 {current} / 必要 {required}",
+      "met": "要件を満たしています",
+      "unmet": "要件を満たしていません"
     }
   },
   "appraisal": {
