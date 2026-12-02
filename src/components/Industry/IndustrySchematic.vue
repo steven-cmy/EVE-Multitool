@@ -14,6 +14,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypeRender from '@/components/Type/TypeRender.vue';
@@ -77,7 +78,7 @@ const props = defineProps<{
   outcomeMe?: number;
   outcomeTe?: number;
   durationText: string;
-  costText: string;
+  cost: number | undefined;
   available: Record<ActivityKey, boolean>;
 }>();
 
@@ -404,8 +405,6 @@ const tipItems = computed(() => {
   return [...grouped.values()];
 });
 
-const fmtNumber = (value: number, digits = 2) =>
-  value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 // ---- 产物 ----
@@ -608,7 +607,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           </template>
           <div class="isc-tip-total">
             <span>{{ i18n.t('industry.tip.price') }}</span>
-            <b class="num">{{ fmtNumber(tip.price) }} ISK</b>
+            <b class="num"><PriceText inline :value="tip.price" /></b>
           </div>
           <div class="isc-tip-total">
             <span>{{ i18n.t('industry.tip.volume') }}</span>
@@ -722,7 +721,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         <div class="isc-total num" :style="{ left: '800px', top: '466px' }">{{ durationText }}</div>
         <div class="isc-label isc-total-label" :style="{ left: '973px', top: '452px' }">{{ i18n.t('industry.totalJobCost') }}</div>
         <div class="isc-payer" :style="{ left: '973px', top: '468px' }"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5" r="3.2" /><path d="M2 15 Q2 9 8 9 Q14 9 14 15 Z" /></svg><em>▾</em></div>
-        <div class="isc-total num isc-cost" :style="{ left: '1032px', top: '466px' }">{{ costText }}<small> ISK</small></div>
+        <div class="isc-total num isc-cost" :style="{ left: '1032px', top: '466px' }"><PriceText inline :value="cost" /></div>
 
         <div class="isc-bar">
           <IndustryActivityBar
@@ -1608,11 +1607,6 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   font-size: var(--t-xl);
   color: #efeff1;
   white-space: nowrap;
-}
-
-.isc-total small {
-  font-size: var(--t-xl);
-  color: #d7d6da;
 }
 
 .isc-payer {

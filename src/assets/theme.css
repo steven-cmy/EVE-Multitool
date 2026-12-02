@@ -98,7 +98,7 @@
 
 /* 根字号由设置里的字体大小写入 html 的 style（见 settings/settings.ts），所有 rem 随之缩放 */
 html {
-  font-size: 14px;
+  font-size: var(--t-base);
   background: var(--bg);
 }
 

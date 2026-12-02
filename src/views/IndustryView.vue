@@ -28,7 +28,7 @@
         :outcome-me="inventionResult?.me"
         :outcome-te="inventionResult?.te"
         :duration-text="schematicDuration"
-        :cost-text="schematicCost"
+        :cost="schematicCost"
         :available="activityAvailable"
         @update:runs="(value: number) => (runs = value)"
         @update:me="(value: number) => (me = value)"
@@ -63,24 +63,24 @@
         <div class="industry-cards">
           <div class="industry-card">
             <span class="industry-card-title">{{ i18n.t('industry.jobCost') }}</span>
-            <b class="industry-stat num">{{ formatIsk(result.jobCost) }}</b>
+            <b class="industry-stat num"><PriceText :value="result.jobCost" /></b>
             <details class="industry-breakdown">
               <summary>{{ i18n.t('industry.breakdown') }}</summary>
-              <div class="industry-breakdown-row"><span>EIV</span><span class="num">{{ formatIsk(result.eiv) }}</span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.costIndex') }}</span><span class="num">{{ formatIsk(result.costBreakdown.costIndexPart) }}</span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.facilityTax') }}</span><span class="num">{{ formatIsk(result.costBreakdown.facilityTax) }}</span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.scc') }}</span><span class="num">{{ formatIsk(result.costBreakdown.sccSurcharge) }}</span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.alphaTax') }}</span><span class="num">{{ formatIsk(result.costBreakdown.alphaTax) }}</span></div>
+              <div class="industry-breakdown-row"><span>EIV</span><span class="num"><PriceText :value="result.eiv" /></span></div>
+              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.costIndex') }}</span><span class="num"><PriceText :value="result.costBreakdown.costIndexPart" /></span></div>
+              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.facilityTax') }}</span><span class="num"><PriceText :value="result.costBreakdown.facilityTax" /></span></div>
+              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.scc') }}</span><span class="num"><PriceText :value="result.costBreakdown.sccSurcharge" /></span></div>
+              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.alphaTax') }}</span><span class="num"><PriceText :value="result.costBreakdown.alphaTax" /></span></div>
             </details>
           </div>
 
           <div class="industry-card">
             <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
             <b class="industry-stat num" :class="{ 'is-negative': result.profit < 0 }">
-              {{ formatIsk(result.profit) }}
+              <PriceText :value="result.profit" />
             </b>
             <span class="industry-card-note">
-              {{ i18n.t('industry.materialCost') }} {{ formatIsk(result.materialCost) }}
+              {{ i18n.t('industry.materialCost') }} <PriceText inline :value="result.materialCost" />
             </span>
           </div>
         </div>
@@ -156,7 +156,7 @@
         <div class="industry-tree" v-if="productType">
           <div class="industry-tree-head">
             <h3>{{ i18n.t('industry.tree.title') }}</h3>
-            <span v-if="tree" class="industry-tree-total num">{{ formatIsk(tree.totalCost) }}</span>
+            <span v-if="tree" class="industry-tree-total num"><PriceText :value="tree.totalCost" /></span>
             <n-button v-if="tree" size="tiny" @click="copyPurchases">{{ i18n.t('industry.tree.copy') }}</n-button>
             <span v-if="treeCopied" class="industry-card-note">{{ i18n.t('industry.tree.copied') }}</span>
           </div>
@@ -192,7 +192,7 @@
               <span v-if="row.extra > 0" class="industry-tree-extra">
                 {{ i18n.t('industry.tree.extra', { count: row.extra }) }}
               </span>
-              <span class="num industry-tree-cost">{{ formatIsk(row.cost) }}</span>
+              <span class="num industry-tree-cost"><PriceText :value="row.cost" /></span>
             </div>
           </div>
 
@@ -201,7 +201,7 @@
             <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
               <span class="industry-tree-name"><TypeLabel :type-id="entry.typeID" :name="treeName(entry.typeID)" :icon="false" /></span>
               <span class="num">×{{ entry.quantity }}</span>
-              <span class="num industry-tree-cost">{{ formatIsk(entry.cost) }}</span>
+              <span class="num industry-tree-cost"><PriceText :value="entry.cost" /></span>
             </div>
           </div>
         </div>
@@ -251,11 +251,11 @@
             </div>
             <div class="industry-card">
               <span class="industry-card-title">{{ i18n.t('industry.invention.attempt') }}</span>
-              <b class="industry-stat num">{{ formatIsk(inventionResult.attemptCost) }}</b>
+              <b class="industry-stat num"><PriceText :value="inventionResult.attemptCost" /></b>
             </div>
             <div class="industry-card">
               <span class="industry-card-title">{{ i18n.t('industry.invention.expected') }}</span>
-              <b class="industry-stat num">{{ formatIsk(inventionResult.expectedCostPerBpc) }}</b>
+              <b class="industry-stat num"><PriceText :value="inventionResult.expectedCostPerBpc" /></b>
             </div>
           </div>
         </div>
@@ -311,6 +311,8 @@ import type { SdeSearchRow } from '@/api/sde';
 import { getGroup, getType, getTypeDogma, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, getReferencePrices, type MarketStats } from '@/api/market';
 import TypeImage from '@/components/Type/TypeImage.vue';
+import PriceText from '@/components/Price/PriceText.vue';
+import { formatPrice } from '@/components/Price/format';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
@@ -644,9 +646,9 @@ const schematicDuration = computed(() => {
 
 const schematicCost = computed(() => {
   if (industryActivity.value === 'invention') {
-    return inventionResult.value ? formatIsk(inventionResult.value.attemptCost) : '—';
+    return inventionResult.value?.attemptCost;
   }
-  return result.value ? formatIsk(result.value.jobCost) : '—';
+  return result.value?.jobCost;
 });
 
 const FACILITY_NPC_RENDER_TYPE_ID = 1529;
@@ -668,8 +670,8 @@ const facilityLabel = computed(() => {
   return systemLabel.value ? `${systemLabel.value} - ${kind}` : kind;
 });
 
-const formatIsk = (value: number): string =>
-  value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
+/** 纯文本价格（title、示意图等不能放组件的地方）；页面里的价格一律用 PriceText */
+const formatIsk = (value: number): string => formatPrice(value, i18n.locale.value);
 
 const formatCompact = (value: number): string => {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
