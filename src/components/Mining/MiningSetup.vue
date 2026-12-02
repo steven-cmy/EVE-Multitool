@@ -151,52 +151,13 @@ export interface MiningRate {
   /** 晶体名称，用于表格里显示 */
   crystalName: (typeID: number) => string;
 }
-</script>
-
-<script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch, type PropType } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { getType, pickLocale, type Localized } from '@/api/sde';
-import { formatJobDuration } from '@/components/Industry/format';
-import { useCharacterStore } from '@/stores/CharacterStore';
-import { useLanguageStore } from '@/stores/LanguageStore';
-import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
-import { SKILL, canFitModule, type MiningImplant } from '@/tools/mining/catalog';
-import {
-  loadCrystals,
-  loadMiningCatalog,
-  loadOreSet,
-  type MiningCatalog,
-  type OreSet,
-} from '@/tools/mining/data';
-import {
-  meetsRequirements,
-  mineOre,
-  type CrystalCandidate,
-  type CrystalChoice,
-  type SetupInput,
-} from '@/tools/mining/setup';
+import { reactive } from 'vue';
 import type { BurstId } from '@/tools/harvest/catalog';
-import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
-
-const props = defineProps({
-  kind: { type: String as PropType<MinerKind>, required: true },
-});
-const rate = defineModel<MiningRate | undefined>('rate');
-
-const i18n = useI18n();
-const langStore = useLanguageStore();
-const profileStore = useProfileStore();
-const tokenStore = useTokenStore();
-const characterStore = useCharacterStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+import { MANUAL_SOURCE_ID } from '@/tools/reprocess/skills';
 
 const STORAGE_KEY = 'mining-setup-v1';
-const NO_SHIP = 0;
-const DEFAULT_SLOTS = 8;
 
-interface Setup {
+export interface Setup {
   profileId: string;
   profileChosen: boolean;
   manualLevels: Record<number, number>;
@@ -286,7 +247,54 @@ const readSetup = (): Setup => {
   }
 };
 
-const setup = reactive<Setup>(readSetup());
+
+// 矿石与冰可能同时显示，两个面板共用同一份配置，避免互相覆盖本地存储
+let shared: Setup | undefined;
+const sharedSetup = (): Setup => (shared ??= reactive<Setup>(readSetup()) as Setup);
+</script>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch, type PropType } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { getType, pickLocale, type Localized } from '@/api/sde';
+import { formatJobDuration } from '@/components/Industry/format';
+import { useCharacterStore } from '@/stores/CharacterStore';
+import { useLanguageStore } from '@/stores/LanguageStore';
+import { useProfileStore } from '@/stores/ProfileStore';
+import { useTokenStore } from '@/stores/TokenStore';
+import { SKILL, canFitModule, type MiningImplant } from '@/tools/mining/catalog';
+import {
+  loadCrystals,
+  loadMiningCatalog,
+  loadOreSet,
+  type MiningCatalog,
+  type OreSet,
+} from '@/tools/mining/data';
+import {
+  meetsRequirements,
+  mineOre,
+  type CrystalCandidate,
+  type CrystalChoice,
+  type SetupInput,
+} from '@/tools/mining/setup';
+import { levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
+
+const props = defineProps({
+  kind: { type: String as PropType<MinerKind>, required: true },
+});
+const rate = defineModel<MiningRate | undefined>('rate');
+
+const i18n = useI18n();
+const langStore = useLanguageStore();
+const profileStore = useProfileStore();
+const tokenStore = useTokenStore();
+const characterStore = useCharacterStore();
+const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const NO_SHIP = 0;
+const DEFAULT_SLOTS = 8;
+
+const setup = sharedSetup();
 watch(
   setup,
   () => {
