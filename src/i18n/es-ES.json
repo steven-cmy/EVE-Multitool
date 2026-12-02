@@ -19,6 +19,11 @@
       "blueprints": "2 · Planos",
       "manufacturing": "3 · Fabricación",
       "planning": "4 · Planificación"
+    },
+    "external": {
+      "label": "Enlaces externos",
+      "fitdle": "Fitdle",
+      "newTab": "se abre en una pestaña nueva"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Botín, EHP e ISK por hora estimados de los sitios de Rampancy."
+      }
+    },
+    "external": {
+      "title": "Enlaces externos",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Un juego de adivinar fits de EVE. Se abre en una pestaña nueva."
       }
     }
   },

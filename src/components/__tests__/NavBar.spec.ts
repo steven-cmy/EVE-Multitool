@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import NavBar from '@/components/NavBar.vue';
 import i18n from '@/i18n';
 import appRouter from '@/router';
-import { groups, toolForRoute, tools } from '@/tools/registry';
+import { externalLinks, groups, toolForRoute, tools } from '@/tools/registry';
 
 const page = { template: '<div />' };
 
@@ -55,7 +55,16 @@ describe('NavBar', () => {
   it('列出全部工具的链接', async () => {
     const { wrapper } = await render('/');
     const hrefs = wrapper.findAll('a').map((link) => link.attributes('href'));
-    expect(hrefs).toHaveLength(tools.length + 1);
+    expect(hrefs).toHaveLength(tools.length + 1 + externalLinks.length);
+  });
+
+  it('外链在新标签页打开并带 noopener', async () => {
+    const { wrapper } = await render('/');
+    for (const link of externalLinks) {
+      const a = wrapper.get(`a[href="${link.url}"]`);
+      expect(a.attributes('target')).toBe('_blank');
+      expect(a.attributes('rel')).toBe('noopener noreferrer');
+    }
   });
 
   it('当前页所在分组高亮', async () => {

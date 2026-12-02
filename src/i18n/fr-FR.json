@@ -19,6 +19,11 @@
       "blueprints": "2 · Plans",
       "manufacturing": "3 · Fabrication",
       "planning": "4 · Planification"
+    },
+    "external": {
+      "label": "Liens externes",
+      "fitdle": "Fitdle",
+      "newTab": "s'ouvre dans un nouvel onglet"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Butin, PV effectifs et ISK par heure estimés des sites Rampancy."
+      }
+    },
+    "external": {
+      "title": "Liens externes",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Un jeu de devinettes sur les fits EVE. S'ouvre dans un nouvel onglet."
       }
     }
   },

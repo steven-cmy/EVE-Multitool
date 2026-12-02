@@ -19,6 +19,11 @@
       "blueprints": "2 · Blueprints",
       "manufacturing": "3 · Manufacturing",
       "planning": "4 · Planning"
+    },
+    "external": {
+      "label": "External links",
+      "fitdle": "Fitdle",
+      "newTab": "opens in a new tab"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
+      }
+    },
+    "external": {
+      "title": "External links",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "A daily EVE fitting guessing game. Opens in a new tab."
       }
     }
   },

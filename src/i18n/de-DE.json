@@ -19,6 +19,11 @@
       "blueprints": "2 · Blaupausen",
       "manufacturing": "3 · Herstellung",
       "planning": "4 · Planung"
+    },
+    "external": {
+      "label": "Externe Links",
+      "fitdle": "Fitdle",
+      "newTab": "öffnet in neuem Tab"
     }
   },
   "market": {
@@ -375,6 +380,13 @@
       "rdf": {
         "title": "RDF",
         "desc": "Beute, EHP und ISK pro Stunde für Rampancy-Anlagen."
+      }
+    },
+    "external": {
+      "title": "Externe Links",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Ein EVE-Ratespiel rund um Schiffsfittings. Öffnet in neuem Tab."
       }
     }
   },
