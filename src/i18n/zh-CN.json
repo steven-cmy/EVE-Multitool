@@ -888,5 +888,32 @@
     },
     "whatIsAsked": "登录会申请哪些权限",
     "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。全部为只读。"
+  },
+  "character": {
+    "title": "角色数据",
+    "notLoggedIn": "登录 EVE 角色后可导入技能、蓝图、资产和工业任务。",
+    "hint": "数据只存在本浏览器里，手动刷新，不会自动轮询。",
+    "kinds": {
+      "skills": "技能",
+      "blueprints": "蓝图",
+      "assets": "资产",
+      "jobs": "工业任务"
+    },
+    "count": "{count} 条",
+    "updated": "更新于 {time}",
+    "never": "尚未导入",
+    "assetsNote": "装备槽里的装备、植入体等条目会丢掉，只保留库存。",
+    "refresh": "刷新",
+    "wait": "{minutes} 分钟后可再刷新",
+    "grant": "授权此功能",
+    "errors": {
+      "missingScope": "还没有授权读取这项数据。",
+      "unauthorized": "登录已失效。",
+      "rateLimited": "被 ESI 限流，请 {seconds} 秒后再试。",
+      "server": "ESI 服务暂时出错，请稍后再试。",
+      "network": "网络错误，请检查网络连接。",
+      "notFound": "没有找到数据。",
+      "http": "请求失败。"
+    }
   }
 }

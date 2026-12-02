@@ -888,5 +888,32 @@
     },
     "whatIsAsked": "What login asks for",
     "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only."
+  },
+  "character": {
+    "title": "Character data",
+    "notLoggedIn": "Log in with an EVE character to import skills, blueprints, assets and industry jobs.",
+    "hint": "Data is stored only in this browser and refreshed by hand; nothing is polled.",
+    "kinds": {
+      "skills": "Skills",
+      "blueprints": "Blueprints",
+      "assets": "Assets",
+      "jobs": "Industry jobs"
+    },
+    "count": "{count} entries",
+    "updated": "Updated {time}",
+    "never": "Not imported yet",
+    "assetsNote": "Fitted modules, implants and similar entries are dropped; only stock is kept.",
+    "refresh": "Refresh",
+    "wait": "Again in {minutes} min",
+    "grant": "Grant access",
+    "errors": {
+      "missingScope": "Not authorized for this data yet.",
+      "unauthorized": "Login expired.",
+      "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
+      "server": "ESI is having problems, try again later.",
+      "network": "Network error, check your connection.",
+      "notFound": "Not found.",
+      "http": "The request failed."
+    }
   }
 }
