@@ -40,7 +40,9 @@ export const useProfileStore = defineStore('ProfileStore', () => {
       value: ProfileMap[ProfileKind][];
     };
 
-  async function upsert<K extends ProfileKind>(kind: K, profile: ProfileMap[K]) {
+  async function upsert<K extends ProfileKind>(kind: K, input: ProfileMap[K]) {
+    // 档案可能来自响应式对象（含 Proxy），IndexedDB 无法克隆 Proxy，先转成纯数据
+    const profile = JSON.parse(JSON.stringify(input)) as ProfileMap[K];
     await db.Profiles.put({ id: `${kind}:${profile.id}`, kind, data: profile });
     const target = list(kind);
     const index = target.value.findIndex((entry) => entry.id === profile.id);
