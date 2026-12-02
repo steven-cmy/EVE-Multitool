@@ -244,7 +244,7 @@
     "manualSkills": "Introducir habilidades manualmente",
     "skillSource": "Origen de habilidades",
     "sourceEsi": "Habilidades del personaje (ESI)",
-    "sourceAllV": "Todo en V (por defecto)",
+    "sourceAllV": "Sin sesión, todo en V",
     "sourceManual": "Entrada manual",
     "sourceProfile": "Perfil compartido",
     "notLoggedAllV": "Sin sesión; se calcula con todas las habilidades en V (edítalas abajo o inicia sesión).",

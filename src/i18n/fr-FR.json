@@ -244,7 +244,7 @@
     "manualSkills": "Saisir les compétences manuellement",
     "skillSource": "Source des compétences",
     "sourceEsi": "Compétences du personnage (ESI)",
-    "sourceAllV": "Tout niveau V (par défaut)",
+    "sourceAllV": "Non connecté, tout niveau V",
     "sourceManual": "Saisie manuelle",
     "sourceProfile": "Profil partagé",
     "notLoggedAllV": "Non connecté ; calcul avec toutes les compétences au niveau V (modifiables ci-dessous, ou connectez-vous).",
