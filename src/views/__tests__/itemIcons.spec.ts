@@ -16,7 +16,10 @@ vi.mock('@/api/sde', async (original) => ({
     portionSize: 100,
     name: { en: 'Veldspar' },
   }),
-  getTypeMaterials: async () => undefined,
+  getTypeMaterials: async () => ({ typeID: 1230, materials: [{ materialTypeID: 34, quantity: 400 }] }),
+  getTypeDogma: async () => undefined,
+  getGroup: async () => ({ groupID: 462, categoryID: 25, published: true, name: { en: 'Veldspar' } }),
+  getCompressedTypeMap: async () => new Map<number, number>(),
   getMarketGroup: async () => undefined,
 }));
 vi.mock('@/api/market', async (original) => ({
@@ -30,6 +33,7 @@ const iconSrc = async (component: Parameters<typeof mount>[0], props = {}) => {
     global: { plugins: [createPinia(), i18n], stubs: { MarketLocationPicker: true } },
   });
   await flushPromises();
+  await vi.waitFor(() => expect(wrapper.find('.type-label-icon').exists()).toBe(true));
   return wrapper.find('.type-label-icon').attributes('src');
 };
 

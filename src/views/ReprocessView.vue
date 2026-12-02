@@ -11,61 +11,92 @@
       <p class="panel-sub">{{ i18n.t('reprocess.subtitle') }}</p>
 
       <div class="reprocess-controls">
-        <n-select
-          v-model:value="selectedGroupId"
-          :options="groupOptions"
-          size="small"
-          filterable
-          class="reprocess-group"
-        />
+        <n-radio-group v-model:value="mode" size="small" @update:value="saveMode">
+          <n-radio-button value="browse">{{ i18n.t('reprocess.modeBrowse') }}</n-radio-button>
+          <n-radio-button value="paste">{{ i18n.t('reprocess.modePaste') }}</n-radio-button>
+        </n-radio-group>
+
+        <template v-if="mode === 'browse'">
+          <n-select
+            v-model:value="selectedGroupId"
+            :options="groupOptions"
+            size="small"
+            filterable
+            class="reprocess-group"
+            @update:value="saveGroup"
+          />
+
+          <n-radio-group v-model:value="params.variant" size="small">
+            <n-radio-button value="all">{{ i18n.t('reprocess.variantAll') }}</n-radio-button>
+            <n-radio-button value="raw">{{ i18n.t('reprocess.variantRaw') }}</n-radio-button>
+            <n-radio-button value="compressed">{{ i18n.t('reprocess.variantCompressed') }}</n-radio-button>
+          </n-radio-group>
+        </template>
 
         <n-radio-group v-model:value="priceBasis" size="small" @update:value="savePriceBasis">
           <n-radio-button value="sellBest">{{ i18n.t('market.basis.sellBest') }}</n-radio-button>
           <n-radio-button value="buyBest">{{ i18n.t('market.basis.buyBest') }}</n-radio-button>
         </n-radio-group>
 
-        <span class="reprocess-yield">
-          {{ i18n.t('reprocess.yield') }}
-          <b class="num">{{ (yieldRatio * 100).toFixed(2) }} %</b>
-        </span>
+        <n-tag v-if="yieldEstimated" size="small" type="warning" :bordered="false">
+          {{ i18n.t('reprocess.estimated') }}
+        </n-tag>
       </div>
 
       <div class="reprocess-params">
         <label class="reprocess-field">
+          <span>{{ i18n.t('reprocess.character') }}</span>
+          <n-select v-model:value="params.profileId" :options="profileOptions" size="small" />
+        </label>
+        <label class="reprocess-field">
           <span>{{ i18n.t('reprocess.facility') }}</span>
           <n-select v-model:value="params.facility" :options="facilityOptions" size="small" />
         </label>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.rig') }}</span>
-          <n-select v-model:value="params.rig" :options="rigOptions" size="small" />
+        <label v-if="params.facility === 'npc'" class="reprocess-field">
+          <span>{{ i18n.t('reprocess.stationEfficiency') }}</span>
+          <n-select
+            v-model:value="params.stationEfficiency"
+            :options="stationEfficiencyOptions"
+            size="small"
+          />
         </label>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.security') }}</span>
-          <n-select v-model:value="params.security" :options="securityOptions" size="small" />
-        </label>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.reprocessing') }}</span>
-          <n-input-number v-model:value="params.reprocessing" :min="0" :max="5" size="small" />
-        </label>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.efficiency') }}</span>
-          <n-input-number v-model:value="params.efficiency" :min="0" :max="5" size="small" />
-        </label>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.oreProcessing') }}</span>
-          <n-input-number v-model:value="params.oreProcessing" :min="0" :max="5" size="small" />
-        </label>
+        <template v-else>
+          <label class="reprocess-field">
+            <span>{{ i18n.t('reprocess.rig') }}</span>
+            <n-select v-model:value="params.rig" :options="rigOptions" size="small" />
+          </label>
+          <label class="reprocess-field">
+            <span>{{ i18n.t('reprocess.security') }}</span>
+            <n-select v-model:value="params.security" :options="securityOptions" size="small" />
+          </label>
+        </template>
         <label class="reprocess-field">
           <span>{{ i18n.t('reprocess.implant') }}</span>
           <n-select v-model:value="params.implant" :options="implantOptions" size="small" />
         </label>
+        <label v-if="params.facility === 'npc'" class="reprocess-field">
+          <span>{{ i18n.t('reprocess.standing') }}</span>
+          <n-input-number
+            v-model:value="params.standing"
+            :min="-10"
+            :max="10"
+            :precision="2"
+            size="small"
+          />
+        </label>
         <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.tax') }}</span>
+          <span>
+            {{ i18n.t('reprocess.tax') }}
+            <template v-if="params.facility === 'npc'">
+              ({{ i18n.t('reprocess.taxFromStanding') }})
+            </template>
+          </span>
           <n-input-number
             v-model:value="taxPercent"
             :min="0"
             :max="100"
             :precision="2"
+            :disabled="params.facility === 'npc'"
             size="small"
           >
             <template #suffix>%</template>
@@ -73,21 +104,109 @@
         </label>
       </div>
 
+      <div v-if="!selectedProfile" class="reprocess-params">
+        <label v-for="skill in manualSkills" :key="skill.id" class="reprocess-field">
+          <span>{{ skill.name }}</span>
+          <n-input-number
+            :value="params.manualLevels[skill.id] ?? 5"
+            :min="0"
+            :max="5"
+            size="small"
+            @update:value="(value: number | null) => setManualLevel(skill.id, value)"
+          />
+        </label>
+      </div>
+
       <p class="reprocess-note">{{ i18n.t('reprocess.wholePortion') }}</p>
 
-      <n-skeleton v-if="loading" text :repeat="5" />
-      <n-alert v-else-if="error" type="error" :title="i18n.t('types.loadFailed')">
-        {{ error }}
-      </n-alert>
-      <n-data-table
-        v-else
-        :columns="columns"
-        :data="rows"
-        :row-key="(row: OreRow) => row.typeID"
-        size="small"
-        :bordered="false"
-        :single-line="false"
-      />
+      <template v-if="mode === 'browse'">
+        <n-skeleton v-if="loading" text :repeat="5" />
+        <n-alert v-else-if="error" type="error" :title="i18n.t('types.loadFailed')">
+          {{ error }}
+        </n-alert>
+        <n-data-table
+          v-else
+          :columns="columns"
+          :data="sortedRows"
+          :scroll-x="760"
+          :row-key="(row: OreRow) => row.typeID"
+          size="small"
+          :bordered="false"
+          :single-line="false"
+          @update:sorter="onSorter"
+        />
+      </template>
+
+      <template v-else>
+        <n-input
+          v-model:value="pasteText"
+          type="textarea"
+          :rows="6"
+          :placeholder="i18n.t('reprocess.pastePlaceholder')"
+        />
+        <div>
+          <n-button type="primary" size="small" :loading="pasteBusy" @click="runPaste">
+            {{ i18n.t('reprocess.pasteRun') }}
+          </n-button>
+        </div>
+        <n-alert v-if="pasteError" type="error" :title="i18n.t('types.loadFailed')">
+          {{ pasteError }}
+        </n-alert>
+
+        <template v-if="pasteLines.length > 0">
+          <div class="reprocess-summary">
+            <div class="reprocess-stat">
+              <span>{{ i18n.t('reprocess.summaryRefined') }}</span>
+              <strong>{{ formatIsk(inventory.refinedValue) }}</strong>
+            </div>
+            <div class="reprocess-stat">
+              <span>{{ i18n.t('reprocess.summaryDirect') }}</span>
+              <strong>{{ formatIsk(inventory.directValue) }}</strong>
+            </div>
+            <div class="reprocess-stat">
+              <span>{{ i18n.t('reprocess.summaryDifference') }}</span>
+              <strong :class="inventory.difference >= 0 ? 'gain' : 'loss'">
+                {{ formatIsk(inventory.difference) }}
+              </strong>
+            </div>
+          </div>
+          <p v-if="inventory.missingPrices.length > 0" class="reprocess-note reprocess-warn">
+            {{ i18n.t('reprocess.missingPrices', { names: missingNames }) }}
+          </p>
+          <p class="reprocess-note">{{ i18n.t('reprocess.leftoverNote') }}</p>
+
+          <h3 class="reprocess-h">{{ i18n.t('reprocess.pasteInputTitle') }}</h3>
+          <n-data-table
+            :columns="inputColumns"
+            :data="inputRows"
+            :scroll-x="640"
+            :row-key="(row: InputRow) => row.typeID"
+            size="small"
+            :bordered="false"
+            :single-line="false"
+          />
+
+          <h3 class="reprocess-h">{{ i18n.t('reprocess.pasteOutputTitle') }}</h3>
+          <n-data-table
+            :columns="outputColumns"
+            :data="outputRows"
+            :scroll-x="520"
+            :row-key="(row: OutputRow) => row.typeID"
+            size="small"
+            :bordered="false"
+            :single-line="false"
+          />
+        </template>
+
+        <div v-if="pasteUnrefinable.length > 0" class="reprocess-note">
+          <strong>{{ i18n.t('reprocess.unrefinableTitle') }}</strong>
+          <div v-for="entry in pasteUnrefinable" :key="entry">{{ entry }}</div>
+        </div>
+        <div v-if="pasteUnrecognized.length > 0" class="reprocess-note">
+          <strong>{{ i18n.t('reprocess.unrecognizedTitle') }}</strong>
+          <div v-for="entry in pasteUnrecognized" :key="entry">{{ entry }}</div>
+        </div>
+      </template>
     </div>
   </section>
 </template>
@@ -96,45 +215,72 @@
 import { computed, h, onMounted, ref, watch } from 'vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useI18n } from 'vue-i18n';
-import {
-  getMarketStatsBatch,
-  type MarketStats,
-} from '@/api/market';
-import {
-  getType,
-  getTypeMaterials,
-  listGroupsByCategory,
-  listTypeIdsByGroup,
-  pickLocale,
-  type SdeGroup,
-  type SdeType,
-} from '@/api/sde';
+import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+import { findTypeByExactName, getCompressedTypeMap, getType, pickLocale, type Localized } from '@/api/sde';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
+import { useProfileStore } from '@/stores/ProfileStore';
+import { isEstimated } from '@/tools/industry/formulaSources';
+import { parseLines } from '@/tools/appraisal/parse';
 import {
+  loadGroupItems,
+  loadReprocessItem,
+  listOreGroups,
+  type ReprocessItem,
+} from '@/tools/reprocess/data';
+import { computeInventory, mergeInventoryLines, type InventoryLine } from '@/tools/reprocess/inventory';
+import { levelResolver } from '@/tools/reprocess/skills';
+import {
+  REPROCESSING_EFFICIENCY_SKILL_ID,
+  REPROCESSING_SKILL_ID,
+  SCRAPMETAL_SKILL_ID,
+  computeScrapYield,
   computeYield,
+  npcStationTax,
   refinedValuePerUnit,
   type FacilityType,
   type ReprocessParams,
   type RigType,
   type SecurityType,
-  type TypeMaterial,
 } from '@/tools/reprocess/yield';
 
-const ORE_CATEGORY_ID = 25;
-const PARAMS_STORAGE_KEY = 'reprocess-params';
+const PARAMS_STORAGE_KEY = 'reprocess-params-v2';
 const BASIS_STORAGE_KEY = 'reprocess-price-basis';
+const GROUP_STORAGE_KEY = 'reprocess-group';
+const MODE_STORAGE_KEY = 'reprocess-mode';
+const MANUAL_PROFILE = 'manual';
+/** 默认分组：Veldspar（groupID 462） */
+const DEFAULT_GROUP_ID = 462;
+/** 粘贴库存最多处理的不同物品数 */
+const MAX_PASTE_ITEMS = 300;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
+const profileStore = useProfileStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 type PriceBasis = 'sellBest' | 'buyBest';
+type Variant = 'all' | 'raw' | 'compressed';
 
-interface StoredParams extends ReprocessParams {
+interface StoredParams {
+  facility: FacilityType;
+  /** NPC 空间站的设备效率（0.3~0.5） */
+  stationEfficiency: number;
+  rig: RigType;
+  security: SecurityType;
+  /** 0 / 0.01 / 0.02 / 0.04 */
+  implant: number;
+  /** NPC 站有效声望（个人与军团较高者，含 Connections） */
+  standing: number;
+  /** 玩家建筑的税率，小数 */
   tax: number;
+  /** 共用档案里的角色 id，或 'manual' */
+  profileId: string;
+  /** 手动输入时：精炼技能 typeID → 等级 */
+  manualLevels: Record<number, number>;
+  variant: Variant;
 }
 
 const DEFAULT_PARAMS: StoredParams = {
@@ -142,11 +288,12 @@ const DEFAULT_PARAMS: StoredParams = {
   stationEfficiency: 0.5,
   rig: 'none',
   security: 'high',
-  reprocessing: 5,
-  efficiency: 5,
-  oreProcessing: 5,
   implant: 0,
+  standing: 0,
   tax: 0.05,
+  profileId: MANUAL_PROFILE,
+  manualLevels: {},
+  variant: 'all',
 };
 
 const readStoredParams = (): StoredParams => {
@@ -159,25 +306,28 @@ const readStoredParams = (): StoredParams => {
       return { ...DEFAULT_PARAMS };
     }
     const parsed = JSON.parse(raw) as Partial<StoredParams>;
+    const number = (value: unknown, fallback: number) =>
+      Number.isFinite(Number(value)) ? Number(value) : fallback;
     return {
       facility: ['npc', 'athanor', 'tatara', 'upwell'].includes(String(parsed.facility))
         ? (parsed.facility as FacilityType)
         : DEFAULT_PARAMS.facility,
-      stationEfficiency:
-        typeof parsed.stationEfficiency === 'number' ? parsed.stationEfficiency : 0.5,
+      stationEfficiency: Math.min(0.5, Math.max(0.3, number(parsed.stationEfficiency, 0.5))),
       rig: ['none', 't1', 't2'].includes(String(parsed.rig))
         ? (parsed.rig as RigType)
         : DEFAULT_PARAMS.rig,
       security: ['high', 'low', 'null'].includes(String(parsed.security))
         ? (parsed.security as SecurityType)
         : DEFAULT_PARAMS.security,
-      reprocessing: Number(parsed.reprocessing ?? 5),
-      efficiency: Number(parsed.efficiency ?? 5),
-      oreProcessing: Number(parsed.oreProcessing ?? 5),
-      implant: [0, 0.01, 0.02, 0.04].includes(Number(parsed.implant))
-        ? Number(parsed.implant)
-        : 0,
-      tax: Number.isFinite(Number(parsed.tax)) ? Number(parsed.tax) : 0.05,
+      implant: [0, 0.01, 0.02, 0.04].includes(Number(parsed.implant)) ? Number(parsed.implant) : 0,
+      standing: number(parsed.standing, 0),
+      tax: Math.min(1, Math.max(0, number(parsed.tax, 0.05))),
+      profileId: typeof parsed.profileId === 'string' ? parsed.profileId : MANUAL_PROFILE,
+      manualLevels:
+        parsed.manualLevels && typeof parsed.manualLevels === 'object' ? parsed.manualLevels : {},
+      variant: ['all', 'raw', 'compressed'].includes(String(parsed.variant))
+        ? (parsed.variant as Variant)
+        : 'all',
     };
   } catch {
     return { ...DEFAULT_PARAMS };
@@ -196,32 +346,87 @@ const readPriceBasis = (): PriceBasis => {
   }
 };
 
+const readStoredGroup = (): number | undefined => {
+  if (typeof localStorage === 'undefined') return undefined;
+  try {
+    const value = Number(localStorage.getItem(GROUP_STORAGE_KEY));
+    return Number.isInteger(value) && value > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+type Mode = 'browse' | 'paste';
+const readMode = (): Mode => {
+  if (typeof localStorage === 'undefined') return 'browse';
+  try {
+    return localStorage.getItem(MODE_STORAGE_KEY) === 'paste' ? 'paste' : 'browse';
+  } catch {
+    return 'browse';
+  }
+};
+
 const params = ref<StoredParams>(readStoredParams());
+const mode = ref<Mode>(readMode());
 const priceBasis = ref<PriceBasis>(readPriceBasis());
+
+const selectedProfile = computed(() =>
+  params.value.profileId === MANUAL_PROFILE
+    ? undefined
+    : profileStore.characters.find((entry) => entry.id === params.value.profileId),
+);
+const level = computed(() =>
+  levelResolver(
+    selectedProfile.value
+      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills }
+      : undefined,
+    params.value.manualLevels,
+  ),
+);
+
+/** NPC 站按声望算税，建筑用手填税率 */
+const effectiveTax = computed(() =>
+  params.value.facility === 'npc' ? npcStationTax(params.value.standing) : params.value.tax,
+);
 const taxPercent = computed({
-  get: () => params.value.tax * 100,
+  get: () => Math.round(effectiveTax.value * 10000) / 100,
   set: (value: number | null) => {
     params.value.tax = Math.min(1, Math.max(0, (value ?? 0) / 100));
   },
 });
 
-const yieldRatio = computed(() => computeYield(params.value));
+const yieldEstimated = computed(
+  () => isEstimated('reprocess.yield') || isEstimated('reprocess.npcTax'),
+);
 
-const groups = ref<SdeGroup[]>([]);
-const selectedGroupId = ref<number>();
-const ores = ref<SdeType[]>([]);
-const materials = ref<Map<number, TypeMaterial[]>>(new Map());
+const groups = ref<Awaited<ReturnType<typeof listOreGroups>>>([]);
+const selectedGroupId = ref<number | undefined>(readStoredGroup());
+const items = ref<ReprocessItem[]>([]);
 const stats = ref<Map<number, MarketStats>>(new Map());
+const skillNames = ref<Map<number, string>>(new Map());
 const loading = ref(true);
 const error = ref<string>();
 
-const groupName = (group: SdeGroup) => pickLocale(group.name, lang.value);
+const kindLabel = (kind: 'ore' | 'ice' | 'moon') => i18n.t(`reprocess.kind.${kind}`);
+const groupName = (group: { name: Localized }) =>
+  pickLocale(group.name, lang.value);
 
 const groupOptions = computed(() =>
   [...groups.value]
-    .sort((a, b) => groupName(a).localeCompare(groupName(b)))
-    .map((group) => ({ value: group.groupID, label: groupName(group) })),
+    .sort(
+      (a, b) =>
+        a.kind.localeCompare(b.kind) || groupName(a).localeCompare(groupName(b), lang.value),
+    )
+    .map((group) => ({
+      value: group.groupID,
+      label: `${groupName(group)} · ${kindLabel(group.kind)}`,
+    })),
 );
+
+const profileOptions = computed(() => [
+  { value: MANUAL_PROFILE, label: i18n.t('reprocess.manualSkills') },
+  ...profileStore.characters.map((entry) => ({ value: entry.id, label: entry.name })),
+]);
 
 const facilityOptions = computed(() => [
   { value: 'npc', label: i18n.t('reprocess.facilityNpc') },
@@ -229,6 +434,11 @@ const facilityOptions = computed(() => [
   { value: 'tatara', label: i18n.t('reprocess.facilityTatara') },
   { value: 'upwell', label: i18n.t('reprocess.facilityUpwell') },
 ]);
+
+const stationEfficiencyOptions = [0.5, 0.4, 0.3].map((value) => ({
+  value,
+  label: `${Math.round(value * 100)}%`,
+}));
 
 const rigOptions = computed(() => [
   { value: 'none', label: i18n.t('reprocess.rigNone') },
@@ -249,6 +459,25 @@ const implantOptions = computed(() => [
   { value: 0.04, label: 'RX-804 (+4%)' },
 ]);
 
+/** 手动输入时需要填的技能：Reprocessing、Reprocessing Efficiency 与当前列表里用到的具体精炼技能 */
+const manualSkills = computed(() => {
+  const ids = new Set<number>([REPROCESSING_SKILL_ID, REPROCESSING_EFFICIENCY_SKILL_ID]);
+  for (const item of [...items.value, ...pasteItems.value.values()]) {
+    if (item?.skillID !== undefined) ids.add(item.skillID);
+  }
+  // 技能名还没加载出来时先不渲染，避免露出 typeID 数字
+  return [...ids]
+    .filter((id) => skillNames.value.has(id))
+    .map((id) => ({ id, name: skillNames.value.get(id)! }));
+});
+
+const setManualLevel = (skillID: number, value: number | null) => {
+  params.value.manualLevels = {
+    ...params.value.manualLevels,
+    [skillID]: Math.min(5, Math.max(0, value ?? 0)),
+  };
+};
+
 const priceOf = (typeID: number): number => {
   const entry = stats.value.get(typeID);
   if (!entry) {
@@ -260,78 +489,340 @@ const priceOf = (typeID: number): number => {
 interface OreRow {
   typeID: number;
   name: string;
-  unitPrice: number;
+  compressed: boolean;
+  yieldRatio: number;
+  /** 没有价格（0 或没有挂单）时为 undefined */
+  unitPrice: number | undefined;
   refinedValue: number;
-  diff: number;
+  /** 原矿或任一产出材料缺价时为 undefined，不拿 0 去算差额 */
+  diff: number | undefined;
   perM3: number;
 }
 
 const formatIsk = (value: number): string =>
   value.toLocaleString(lang.value, { maximumFractionDigits: 2 });
 
+const NO_PRICE = '—';
+const formatOptionalIsk = (value: number | undefined): string =>
+  value === undefined ? NO_PRICE : formatIsk(value);
+
+type SortOrder = 'ascend' | 'descend';
+const sortState = ref<{ key: string; order: SortOrder }>();
+
+const sortableTitle = (key: keyof OreRow) => ({
+  key,
+  sorter: true as const,
+  sortOrder: sortState.value?.key === key ? sortState.value.order : (false as const),
+});
+
 const columns = computed(() => [
   {
     title: i18n.t('reprocess.column.ore'),
-    key: 'name',
-    sorter: (a: OreRow, b: OreRow) => a.name.localeCompare(b.name),
+    ...sortableTitle('name'),
     render: (row: OreRow) => h(TypeLabel, { typeId: row.typeID, name: row.name }),
   },
   {
+    title: i18n.t('reprocess.column.yield'),
+    ...sortableTitle('yieldRatio'),
+    render: (row: OreRow) => `${(row.yieldRatio * 100).toFixed(2)} %`,
+  },
+  {
     title: i18n.t('reprocess.column.unitPrice'),
-    key: 'unitPrice',
-    sorter: (a: OreRow, b: OreRow) => a.unitPrice - b.unitPrice,
-    render: (row: OreRow) => formatIsk(row.unitPrice),
+    ...sortableTitle('unitPrice'),
+    render: (row: OreRow) => formatOptionalIsk(row.unitPrice),
   },
   {
     title: i18n.t('reprocess.column.refinedValue'),
-    key: 'refinedValue',
-    sorter: (a: OreRow, b: OreRow) => a.refinedValue - b.refinedValue,
+    ...sortableTitle('refinedValue'),
     render: (row: OreRow) => formatIsk(row.refinedValue),
   },
   {
     title: i18n.t('reprocess.column.diff'),
-    key: 'diff',
-    sorter: (a: OreRow, b: OreRow) => a.diff - b.diff,
-    render: (row: OreRow) => formatIsk(row.diff),
+    ...sortableTitle('diff'),
+    render: (row: OreRow) => formatOptionalIsk(row.diff),
   },
   {
     title: i18n.t('reprocess.column.perM3'),
-    key: 'perM3',
-    sorter: (a: OreRow, b: OreRow) => a.perM3 - b.perM3,
+    ...sortableTitle('perM3'),
     render: (row: OreRow) => formatIsk(row.perM3),
   },
 ]);
 
+const generalParams = computed<ReprocessParams>(() => ({
+  facility: params.value.facility,
+  stationEfficiency: params.value.stationEfficiency,
+  rig: params.value.rig,
+  security: params.value.security,
+  reprocessing: level.value(REPROCESSING_SKILL_ID),
+  efficiency: level.value(REPROCESSING_EFFICIENCY_SKILL_ID),
+  oreProcessing: 0,
+  implant: params.value.implant,
+}));
+
+/** 某个物品的产率：残骸只吃 Scrapmetal Processing，其余用通用公式加具体精炼技能 */
+const yieldOfItem = (item: ReprocessItem): number =>
+  item.kind === 'scrap'
+    ? computeScrapYield({
+        facility: params.value.facility,
+        stationEfficiency: params.value.stationEfficiency,
+        scrapmetal: level.value(SCRAPMETAL_SKILL_ID),
+      })
+    : computeYield({ ...generalParams.value, oreProcessing: level.value(item.skillID) });
+
 const rows = computed<OreRow[]>(() =>
-  ores.value.map((ore) => {
-    const portionSize = ore.portionSize ?? 1;
-    const oreMaterials = materials.value.get(ore.typeID) ?? [];
-    const refinedValue = refinedValuePerUnit(
-      oreMaterials,
-      yieldRatio.value,
-      portionSize,
-      params.value.tax,
-      priceOf,
-    );
-    const unitPrice = priceOf(ore.typeID);
-    return {
-      typeID: ore.typeID,
-      name: pickLocale(ore.name, lang.value),
-      unitPrice,
-      refinedValue,
-      diff: refinedValue - unitPrice,
-      perM3: ore.volume && ore.volume > 0 ? refinedValue / ore.volume : 0,
-    };
+  items.value
+    .filter(
+      (item) =>
+        params.value.variant === 'all' ||
+        (params.value.variant === 'compressed') === item.compressed,
+    )
+    .map((item) => {
+      const yieldRatio = yieldOfItem(item);
+      const refinedValue = refinedValuePerUnit(
+        item.materials,
+        yieldRatio,
+        item.portionSize,
+        effectiveTax.value,
+        priceOf,
+      );
+      const price = priceOf(item.typeID);
+      const unitPrice = price > 0 ? price : undefined;
+      const materialsPriced = item.materials.every((material) => priceOf(material.materialTypeID) > 0);
+      return {
+        typeID: item.typeID,
+        name: pickLocale(item.type.name, lang.value),
+        compressed: item.compressed,
+        yieldRatio,
+        unitPrice,
+        refinedValue,
+        diff: unitPrice !== undefined && materialsPriced ? refinedValue - unitPrice : undefined,
+        perM3: item.volume > 0 ? refinedValue / item.volume : 0,
+      };
+    }),
+);
+
+/** 排序在这里做：缺价（undefined）无论升降序都排在最后 */
+const sortedRows = computed<OreRow[]>(() => {
+  const state = sortState.value;
+  if (!state) return rows.value;
+  const key = state.key as keyof OreRow;
+  const sign = state.order === 'ascend' ? 1 : -1;
+  return [...rows.value].sort((a, b) => {
+    const left = a[key];
+    const right = b[key];
+    if (left === undefined && right === undefined) return 0;
+    if (left === undefined) return 1;
+    if (right === undefined) return -1;
+    if (typeof left === 'string' && typeof right === 'string') {
+      return sign * left.localeCompare(right, lang.value);
+    }
+    return sign * (Number(left) - Number(right));
+  });
+});
+
+const onSorter = (sorter: { columnKey: string | number; order: SortOrder | false } | null) => {
+  sortState.value =
+    sorter && sorter.order ? { key: String(sorter.columnKey), order: sorter.order } : undefined;
+};
+
+// ---- 粘贴库存
+const pasteText = ref('');
+const pasteBusy = ref(false);
+const pasteError = ref<string>();
+/** 解析出的行（typeID + 数量），每次点“计算”重新生成 */
+const pasteLines = ref<InventoryLine[]>([]);
+const pasteItems = ref<Map<number, ReprocessItem | undefined>>(new Map());
+const pasteNames = ref<Map<number, string>>(new Map());
+const pasteUnrecognized = ref<string[]>([]);
+
+const inventory = computed(() =>
+  computeInventory(pasteLines.value, {
+    items: pasteItems.value,
+    yieldOf: yieldOfItem,
+    priceOf,
+    tax: effectiveTax.value,
   }),
 );
 
+const nameOf = (typeID: number) => pasteNames.value.get(typeID) ?? String(typeID);
+
+const pasteUnrefinable = computed(() =>
+  inventory.value.unrefinable.map((typeID) => nameOf(typeID)),
+);
+const missingNames = computed(() =>
+  inventory.value.missingPrices.map((typeID) => nameOf(typeID)).join(', '),
+);
+
+interface InputRow {
+  typeID: number;
+  name: string;
+  quantity: number;
+  portions: number;
+  leftover: number;
+  yieldRatio: number;
+}
+interface OutputRow {
+  typeID: number;
+  name: string;
+  quantity: number;
+  unitPrice: number | undefined;
+  value: number;
+}
+
+const inputRows = computed<InputRow[]>(() =>
+  inventory.value.rows
+    .filter((row) => row.item)
+    .map((row) => ({
+      typeID: row.typeID,
+      name: nameOf(row.typeID),
+      quantity: row.quantity,
+      portions: row.portions,
+      leftover: row.leftover,
+      yieldRatio: row.yieldRatio,
+    })),
+);
+
+const outputRows = computed<OutputRow[]>(() =>
+  inventory.value.outputs.map((line) => ({
+    typeID: line.typeID,
+    name: nameOf(line.typeID),
+    quantity: line.quantity,
+    unitPrice: line.unitPrice > 0 ? line.unitPrice : undefined,
+    value: line.value,
+  })),
+);
+
+const inputColumns = computed(() => [
+  {
+    title: i18n.t('reprocess.column.item'),
+    key: 'name',
+    render: (row: InputRow) => h(TypeLabel, { typeId: row.typeID, name: row.name }),
+  },
+  {
+    title: i18n.t('reprocess.column.quantity'),
+    key: 'quantity',
+    render: (row: InputRow) => formatIsk(row.quantity),
+  },
+  {
+    title: i18n.t('reprocess.column.portions'),
+    key: 'portions',
+    render: (row: InputRow) => formatIsk(row.portions),
+  },
+  {
+    title: i18n.t('reprocess.column.leftover'),
+    key: 'leftover',
+    render: (row: InputRow) => formatIsk(row.leftover),
+  },
+  {
+    title: i18n.t('reprocess.column.yield'),
+    key: 'yieldRatio',
+    render: (row: InputRow) => `${(row.yieldRatio * 100).toFixed(2)} %`,
+  },
+]);
+
+const outputColumns = computed(() => [
+  {
+    title: i18n.t('reprocess.column.material'),
+    key: 'name',
+    render: (row: OutputRow) => h(TypeLabel, { typeId: row.typeID, name: row.name }),
+  },
+  {
+    title: i18n.t('reprocess.column.quantity'),
+    key: 'quantity',
+    render: (row: OutputRow) => formatIsk(row.quantity),
+  },
+  {
+    title: i18n.t('reprocess.column.unitPrice'),
+    key: 'unitPrice',
+    render: (row: OutputRow) => formatOptionalIsk(row.unitPrice),
+  },
+  {
+    title: i18n.t('reprocess.column.subtotal'),
+    key: 'value',
+    render: (row: OutputRow) => formatIsk(row.value),
+  },
+]);
+
+const runPaste = async () => {
+  pasteBusy.value = true;
+  pasteError.value = undefined;
+  try {
+    const { lines } = parseLines(pasteText.value);
+    const unrecognized: string[] = [];
+    const resolved: InventoryLine[] = [];
+    const nameCache = new Map<string, number | undefined>();
+
+    for (const line of lines) {
+      if (line.error || !line.name) {
+        unrecognized.push(line.raw);
+        continue;
+      }
+      const key = line.name.toLowerCase();
+      if (!nameCache.has(key)) {
+        nameCache.set(key, await findTypeByExactName(line.name));
+      }
+      const typeID = nameCache.get(key);
+      if (typeID === undefined) {
+        unrecognized.push(line.raw);
+        continue;
+      }
+      resolved.push({ typeID, quantity: line.quantity ?? 1 });
+    }
+
+    const merged = mergeInventoryLines(resolved).slice(0, MAX_PASTE_ITEMS);
+    const compressedMap = await getCompressedTypeMap().catch(() => new Map<number, number>());
+    const compressedIds = new Set(compressedMap.values());
+    const loaded = await Promise.all(
+      merged.map((line) => loadReprocessItem(line.typeID, compressedIds)),
+    );
+    const nextItems = new Map<number, ReprocessItem | undefined>();
+    merged.forEach((line, index) => nextItems.set(line.typeID, loaded[index]));
+
+    const nextNames = new Map<number, string>();
+    await Promise.all(
+      merged.map(async (line) => {
+        const type = loaded[merged.indexOf(line)]?.type ?? (await getType(line.typeID).catch(() => undefined));
+        if (type) nextNames.set(line.typeID, pickLocale(type.name, lang.value));
+      }),
+    );
+
+    pasteItems.value = nextItems;
+    pasteNames.value = nextNames;
+    pasteUnrecognized.value = unrecognized;
+    pasteLines.value = merged;
+    await Promise.all([loadPrices(), loadSkillNames()]);
+    await loadMaterialNames();
+  } catch (err) {
+    pasteError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    pasteBusy.value = false;
+  }
+};
+
+/** 产出材料的名字（三钛等）也要能显示 */
+const loadMaterialNames = async () => {
+  const next = new Map(pasteNames.value);
+  const ids = new Set<number>();
+  for (const item of pasteItems.value.values()) {
+    for (const material of item?.materials ?? []) ids.add(material.materialTypeID);
+  }
+  await Promise.all(
+    [...ids]
+      .filter((id) => !next.has(id))
+      .map(async (id) => {
+        const type = await getType(id).catch(() => undefined);
+        if (type) next.set(id, pickLocale(type.name, lang.value));
+      }),
+  );
+  pasteNames.value = next;
+};
+
 const loadPrices = async () => {
   const typeIds = new Set<number>();
-  for (const ore of ores.value) {
-    typeIds.add(ore.typeID);
-  }
-  for (const list of materials.value.values()) {
-    for (const material of list) {
+  for (const item of [...items.value, ...pasteItems.value.values()]) {
+    if (!item) continue;
+    typeIds.add(item.typeID);
+    for (const material of item.materials) {
       typeIds.add(material.materialTypeID);
     }
   }
@@ -346,34 +837,35 @@ const loadPrices = async () => {
   );
 };
 
+const loadSkillNames = async () => {
+  const ids = [REPROCESSING_SKILL_ID, REPROCESSING_EFFICIENCY_SKILL_ID];
+  for (const item of [...items.value, ...pasteItems.value.values()]) {
+    if (item?.skillID !== undefined) ids.push(item.skillID);
+  }
+  const next = new Map(skillNames.value);
+  await Promise.all(
+    [...new Set(ids)]
+      .filter((id) => !next.has(id))
+      .map(async (id) => {
+        const type = await getType(id).catch(() => undefined);
+        if (type) next.set(id, pickLocale(type.name, lang.value));
+      }),
+  );
+  skillNames.value = next;
+};
+
 const loadOres = async () => {
   loading.value = true;
   error.value = undefined;
-  ores.value = [];
-  materials.value = new Map();
+  items.value = [];
 
   try {
     const groupId = selectedGroupId.value;
     if (groupId === undefined) {
       return;
     }
-
-    const ids = await listTypeIdsByGroup(groupId, false);
-    const types = (await Promise.all(ids.map((id) => getType(id)))).filter(
-      (type): type is SdeType => Boolean(type) && type!.published === true,
-    );
-
-    const materialMap = new Map<number, TypeMaterial[]>();
-    await Promise.all(
-      types.map(async (type) => {
-        const record = await getTypeMaterials(type.typeID);
-        materialMap.set(type.typeID, record?.materials ?? []);
-      }),
-    );
-
-    ores.value = types;
-    materials.value = materialMap;
-    await loadPrices();
+    items.value = await loadGroupItems(groupId);
+    await Promise.all([loadPrices(), loadSkillNames()]);
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -383,10 +875,13 @@ const loadOres = async () => {
 
 const loadGroups = async () => {
   try {
-    const all = await listGroupsByCategory(ORE_CATEGORY_ID);
-    groups.value = all.filter((group) => group.published);
-    if (groups.value.length > 0 && selectedGroupId.value === undefined) {
-      selectedGroupId.value = groups.value[0]!.groupID;
+    groups.value = await listOreGroups();
+    if (selectedGroupId.value === undefined || !groups.value.some((g) => g.groupID === selectedGroupId.value)) {
+      // 默认 Veldspar；没有就取第一个普通矿分组，再不行取列表第一项
+      selectedGroupId.value =
+        groups.value.find((g) => g.groupID === DEFAULT_GROUP_ID)?.groupID ??
+        groups.value.find((g) => g.kind === 'ore')?.groupID ??
+        groupOptions.value[0]?.value;
     } else {
       await loadOres();
     }
@@ -405,6 +900,22 @@ const savePriceBasis = (next: PriceBasis) => {
   }
 };
 
+const saveGroup = (next: number | null) => {
+  try {
+    if (next !== null) localStorage.setItem(GROUP_STORAGE_KEY, String(next));
+  } catch {
+    // 忽略存储错误
+  }
+};
+
+const saveMode = (next: Mode) => {
+  try {
+    localStorage.setItem(MODE_STORAGE_KEY, next);
+  } catch {
+    // 忽略存储错误
+  }
+};
+
 watch(selectedGroupId, () => {
   void loadOres();
 });
@@ -412,7 +923,7 @@ watch(selectedGroupId, () => {
 watch(
   () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],
   () => {
-    if (ores.value.length > 0) {
+    if (items.value.length > 0 || pasteItems.value.size > 0) {
       void loadPrices();
     }
   },
@@ -457,15 +968,6 @@ onMounted(() => {
   width: 240px;
 }
 
-.reprocess-yield {
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.reprocess-yield b {
-  color: var(--text);
-}
-
 .reprocess-params {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -484,6 +986,42 @@ onMounted(() => {
   margin: 0;
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.reprocess-warn {
+  color: var(--warn);
+}
+
+.reprocess-h {
+  margin: 0;
+  font-size: var(--t-md);
+}
+
+.reprocess-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s3) var(--s4);
+}
+
+.reprocess-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.reprocess-stat strong {
+  font-size: var(--t-lg);
+  color: var(--text);
+}
+
+.reprocess-stat .gain {
+  color: var(--ok);
+}
+
+.reprocess-stat .loss {
+  color: var(--danger);
 }
 
 @media (max-width: 600px) {
