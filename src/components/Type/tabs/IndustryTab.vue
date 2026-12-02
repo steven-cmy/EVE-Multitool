@@ -12,6 +12,7 @@ import { getType, pickLocale, type SdeType } from '@/api/sde';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import { reactionLocation } from '@/tools/reaction/entry';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
@@ -85,6 +86,10 @@ const load = async () => {
 
 watch(() => props.type.typeID, load, { immediate: true });
 
+const openReaction = (blueprintTypeID: number) => {
+  void router.push(reactionLocation(blueprintTypeID, runs.value));
+};
+
 const importToTool = () => {
   void router.push(
     industryImportLocation({
@@ -137,7 +142,15 @@ const importToTool = () => {
           </n-button>
         </span>
       </p>
-      <p v-if="source.activity !== 'manufacturing'" class="industry-note">{{ $t('types.industry.noReactionTool') }}</p>
+      <div v-if="source.activity === 'reaction'" class="industry-controls">
+        <label>
+          <span>{{ $t('types.industry.runs') }}</span>
+          <n-input-number v-model:value="runs" :min="1" :precision="0" size="small" />
+        </label>
+        <n-button type="primary" size="small" @click="openReaction(source.blueprint.blueprintTypeID)">
+          {{ $t('types.industry.openReaction') }}
+        </n-button>
+      </div>
 
       <ActivityBlock
         :activity="source.activity"

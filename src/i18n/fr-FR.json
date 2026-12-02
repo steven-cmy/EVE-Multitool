@@ -399,6 +399,10 @@
       "reverse": {
         "title": "Ingénierie inverse",
         "desc": "Ingénierie inverse T3 : état de la relique, chances, cycles, coût attendu et comparaison des decryptors."
+      },
+      "reaction": {
+        "title": "Réactions",
+        "desc": "Formules de réaction dans Athanor / Tatara : matériaux, durée, frais de tâche, profit, rigs et chaînes en plusieurs étapes."
       }
     },
     "external": {
@@ -545,7 +549,7 @@
       "blueprint": "Plan",
       "runs": "Exécutions",
       "import": "Importer dans l’outil Industrie",
-      "noReactionTool": "L’outil Industrie ne gère pas encore les réactions : rien à importer."
+      "openReaction": "Ouvrir dans l’outil Réactions"
     },
     "process": {
       "time": "Durée",
@@ -573,7 +577,8 @@
         "copying": "Ouvrir dans Copie",
         "inventionOf": "Inventer ce plan",
         "reverse": "Ouvrir dans Ingénierie inverse",
-        "reverseOf": "Obtenir ce plan par ingénierie inverse"
+        "reverseOf": "Obtenir ce plan par ingénierie inverse",
+        "reaction": "Ouvrir dans l’outil Réactions"
       }
     },
     "retry": "Réessayer"
@@ -1655,5 +1660,63 @@
     "compareNote": "Cliquez sur une ligne pour l’utiliser ; « moins cher » compare le coût attendu par cycle (prix du decryptor inclus). Rien ne confirme que les decryptors agissent pareil sur T3 ; règles T2 en estimation.",
     "sources": "Sources : le tableau d’état des reliques (26 % / 21 % / 14 %, 20 / 10 / 3 cycles, 1 heure de base, relique et noyaux consommés à chaque tentative) vient du wiki EVE University « Tech 3 Production » et du SDE (CC BY-SA, chiffres seulement) et a été recoupé. Tout le reste est une estimation : termes de compétence (repris de l’invention T2), effet des decryptors sur T3, ME / TE du plan T3 (ME 2 / TE 4), frais et indice de coût (repli sur l’indice d’invention si reverse_engineering manque) et résultats équiprobables. Le wiki n’a pas de page « Reverse Engineering » et aucune capture en jeu ne permet de vérifier.",
     "outcomeT3": "Plan T3"
+  },
+  "reaction": {
+    "title": "Réactions",
+    "kicker": "Réactions",
+    "subtitle": "Lancez des formules de réaction dans un Athanor ou un Tatara : matériaux, durée, frais de tâche, profit et ISK par heure, avec rigs, compétences et chaînes en plusieurs étapes (matériaux lunaires → composites → matériaux de composants avancés).",
+    "formula": "Formule de réaction",
+    "notReaction": "Ce plan n’a pas d’activité de réaction.",
+    "empty": "Choisissez une formule de réaction pour commencer, ou arrivez depuis la page d’un objet.",
+    "blocked": "Les réactions sont impossibles en haute sécurité : ce système est en haute sécurité, choisissez un système de basse sécurité, de sécurité nulle ou un trou de ver dans les réglages.",
+    "job": "Tâche de réaction",
+    "runs": "Exécutions",
+    "chainSwitch": "Développer les produits intermédiaires (chaîne)",
+    "kindPick": "Type de réaction (pour les rigs)",
+    "kindUnknown": "Le type de réaction de cette formule (Composite / Hybrid / Biochemical) ne peut pas être déduit du SDE, aucun bonus de rig n’est donc appliqué. Choisissez le type si vous le connaissez (estimation).",
+    "kindLabel": "Type de réaction",
+    "kind": {
+      "composite": "Composite",
+      "hybrid": "Hybrid",
+      "biochemical": "Biochemical",
+      "all": "Les trois types",
+      "unknown": "Inconnu"
+    },
+    "output": "Production",
+    "time": "Durée de la tâche",
+    "chainTime": "Durée de la chaîne (assez de slots)",
+    "factors": "Facteurs de rigs pour ce type : matériaux {material}, durée {time}. Les réactions n’ont ni ME ni TE.",
+    "materials": "Matériaux à acheter",
+    "item": "Objet",
+    "quantity": "Quantité",
+    "unitPrice": "Prix unitaire",
+    "cost": "Coût",
+    "materialCost": "Coût des matériaux",
+    "copyList": "Copier la liste d’achats",
+    "copied": "Copié",
+    "stages": "Tâches par étape",
+    "surplus": "Surplus",
+    "jobs": "Tâches",
+    "splitHint": "Une tâche contient au plus {max} exécutions (limite de la formule et maximum de 30 jours) ; ce plan demande {jobs} tâches, vous avez {slots} slots de réaction.",
+    "slotsShort": "Ce plan demande {jobs} tâches mais vous n’avez que {slots} slots : certaines tâches devront attendre.",
+    "slotHint": "Les tâches de réaction durent de quelques heures à plusieurs jours et occupent un slot tout ce temps ; si les slots sont la limite, comparez l’ISK par heure de slot. La durée d’une chaîne suppose assez de slots et aucune attente entre les étapes.",
+    "profit": {
+      "title": "Production et profit",
+      "productPrice": "Prix du produit (marché choisi)",
+      "margin": "Marge sur le coût",
+      "perHour": "ISK par heure (temps réel)",
+      "perSlotHour": "ISK par heure de slot",
+      "note": "Net = revenu × (1 − taxe de vente {tax}% − frais de courtage {broker}%) − matériaux − frais de tâche. Seul le produit final est valorisé ; les intermédiaires restants sont listés mais pas vendus. Taxe et frais sont modifiables dans les réglages."
+    },
+    "sources": "Sources : formule des frais de tâche de la page « Manufacturing » du wiki EVE University et capture du jeu (fixture 05, Athanor d’Oijanen, à 0,1 % près) ; compétences, formules et rigs de réaction issus du SDE (les rigs ont leurs propres attributs : durée 2713, matériaux 2714, basse sécurité ×1,0 et sécurité nulle ×1,1, inutilisables en haute sécurité ; Tatara durée ×0,75) ; indices de coût et prix ajustés via ESI. L’arrondi des matériaux max(exécutions, ceil(round(…, 2))) est la règle de la fabrication et reste une estimation pour les réactions ; le type de rig d’une formule est déduit du groupe SDE (estimation).",
+    "rigs": "Rigs de réacteur (max {max})",
+    "rigsPlaceholder": "Aucun rig",
+    "salesTax": "Taxe de vente (%)",
+    "brokerFee": "Frais de courtage (%)",
+    "costIndexName": "Réaction",
+    "structureBonus": "Durée de la structure ×{time} (SDE ; l’Athanor n’a pas de bonus de réaction, Tatara ×0,75) ; la compétence Reactions donne {skill}% de durée par niveau",
+    "security": "Sécurité du système : {klass} ({status}) ; les rigs de réacteur s’appliquent ×1,0 en basse sécurité et ×1,1 en sécurité nulle, et ne s’installent pas en haute sécurité",
+    "rigLine": "{name} : durée {time}%, matériaux {material}%, ×{mult} ici",
+    "setupNote": "Un rig n’aide que les réactions de son type (Composite / Hybrid / Biochemical) ; les rigs L-Set couvrent les trois."
   }
 }

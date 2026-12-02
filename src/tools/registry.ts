@@ -9,6 +9,7 @@ import {
   Copy,
   Binary,
   Flask,
+  Atom,
   Crosshair,
   Database,
   Diamond,
@@ -134,6 +135,15 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'reverse.title',
     card: { title: 'home.cards.reverse.title', desc: 'home.cards.reverse.desc' },
+  },
+  {
+    route: 'reaction',
+    eveIcon: 35835,
+    section: 'manufacturing',
+    icon: Atom,
+    group: 'production',
+    title: 'reaction.title',
+    card: { title: 'home.cards.reaction.title', desc: 'home.cards.reaction.desc' },
   },
   {
     route: 'industry',

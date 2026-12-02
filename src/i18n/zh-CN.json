@@ -399,6 +399,10 @@
       "reverse": {
         "title": "逆向工程",
         "desc": "T3 逆向工程：遗物状态、成功率、产出流程与期望成本，解码器对比。"
+      },
+      "reaction": {
+        "title": "反应",
+        "desc": "Athanor / Tatara 反应配方：材料、时间、任务费、利润、改装件与多级反应链。"
       }
     },
     "external": {
@@ -545,7 +549,7 @@
       "blueprint": "蓝图",
       "runs": "流程数",
       "import": "导入工业工具",
-      "noReactionTool": "工业工具暂不支持反应，没有可导入的内容。"
+      "openReaction": "在反应工具中打开"
     },
     "process": {
       "time": "时间",
@@ -573,7 +577,8 @@
         "copying": "在复制工具中打开",
         "inventionOf": "用发明获得这张图",
         "reverse": "在逆向工程工具中打开",
-        "reverseOf": "用逆向工程获得这张图"
+        "reverseOf": "用逆向工程获得这张图",
+        "reaction": "在反应工具中打开"
       }
     },
     "retry": "重试"
@@ -1655,5 +1660,63 @@
     "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器是否同样影响 T3 缺来源，按 T2 规则估算。",
     "sources": "出处：遗物状态表（成功率 26% / 21% / 14%，产出 20 / 10 / 3 流程，基础 1 小时，遗物与数据核心每次消耗）来自 EVE University Wiki「Tech 3 Production」与 SDE（CC BY-SA，仅引用数字），已交叉核对；以下全部是估算：技能项公式（沿用 T2 发明）、解码器对 T3 的作用、T3 输出蓝图的 ME / TE（按 ME 2 / TE 4）、任务费与成本指数（缺 reverse_engineering 时退回 invention 指数）、产物等概率。Wiki 里没有「Reverse Engineering」页面，缺一张逆向工程任务的游戏截图来核对。",
     "outcomeT3": "T3 蓝图"
+  },
+  "reaction": {
+    "title": "反应",
+    "kicker": "反应",
+    "subtitle": "在 Athanor / Tatara 里跑反应配方：材料、时间、任务费、利润与每小时 ISK，含改装件、技能和多级反应链（月矿成分 → 复合物 → 先进组件材料）。",
+    "formula": "反应配方",
+    "notReaction": "这个蓝图没有反应活动。",
+    "empty": "选一个反应配方开始，或从物品详情页进入。",
+    "blocked": "高安不能做反应：当前星系是高安，请在设置里换成低安 / 零安 / 虫洞星系。",
+    "job": "反应任务",
+    "runs": "流程数",
+    "chainSwitch": "展开中间产物（反应链）",
+    "kindPick": "反应类型（用于改装件）",
+    "kindUnknown": "这个配方的反应类型（Composite / Hybrid / Biochemical）无法从 SDE 推断，所以没有计入改装件加成。知道类型的话可以手选（估算）。",
+    "kindLabel": "反应类型",
+    "kind": {
+      "composite": "复合（Composite）",
+      "hybrid": "混合（Hybrid）",
+      "biochemical": "生化（Biochemical）",
+      "all": "三种类型",
+      "unknown": "未知"
+    },
+    "output": "产出",
+    "time": "任务时间",
+    "chainTime": "反应链耗时（槽位足够）",
+    "factors": "该类型的改装件系数：材料 {material}，时间 {time}。反应没有 ME / TE。",
+    "materials": "需要购买的材料",
+    "item": "物品",
+    "quantity": "数量",
+    "unitPrice": "单价",
+    "cost": "成本",
+    "materialCost": "材料成本",
+    "copyList": "复制购物清单",
+    "copied": "已复制",
+    "stages": "分步任务",
+    "surplus": "剩余",
+    "jobs": "任务数",
+    "splitHint": "单个任务最多 {max} 个流程（受配方上限与 30 天最长时间限制）；本方案需要 {jobs} 个任务，你有 {slots} 个反应槽位。",
+    "slotsShort": "本方案需要 {jobs} 个任务，但你只有 {slots} 个槽位，部分任务要排队等待。",
+    "slotHint": "反应任务动辄几小时到几天，全程占用一个槽位；槽位是瓶颈时请比较每槽位小时的 ISK。反应链的墙钟时间假设槽位足够、步骤之间不等待。",
+    "profit": {
+      "title": "产出与利润",
+      "productPrice": "产物单价（所选市场）",
+      "margin": "成本利润率",
+      "perHour": "每小时 ISK（墙钟）",
+      "perSlotHour": "每槽位小时 ISK",
+      "note": "净利 = 收入 ×（1 − 销售税 {tax}% − 经纪费 {broker}%）− 材料 − 任务费。只按最终产物估值；多余的中间产物只列出、不计入收入。税与费可在设置里修改。"
+    },
+    "sources": "来源：任务费公式取自 EVE University Wiki「Manufacturing」页，并用游戏截图夹具 05（Oijanen 的 Athanor）核对到 0.1% 以内；反应技能、配方与改装件取自 SDE（改装件用独立属性：时间 2713、材料 2714，低安 ×1.0、零安 ×1.1，高安不能装；Tatara 时间 ×0.75）；成本指数与调整价来自 ESI。材料取整 max(流程数, ceil(round(…, 2))) 沿用制造的规则，对反应属于估算；配方对应的改装件类型由 SDE 组推断（估算）。",
+    "rigs": "反应改装件（最多 {max} 个）",
+    "rigsPlaceholder": "未装改装件",
+    "salesTax": "销售税（%）",
+    "brokerFee": "经纪费（%）",
+    "costIndexName": "反应",
+    "structureBonus": "建筑时间系数 ×{time}（SDE；Athanor 无反应加成，Tatara ×0.75）；Reactions 技能每级 {skill}% 时间",
+    "security": "星系安等：{klass}（{status}）；反应改装件低安 ×1.0、零安 ×1.1，高安不能装",
+    "rigLine": "{name}：时间 {time}%，材料 {material}%，此处放大 ×{mult}",
+    "setupNote": "改装件只对自己类型的反应生效（Composite / Hybrid / Biochemical）；L-Set 三种都覆盖。"
   }
 }

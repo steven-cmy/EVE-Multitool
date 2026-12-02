@@ -399,6 +399,10 @@
       "reverse": {
         "title": "Reverse Engineering",
         "desc": "T3-Reverse-Engineering: Relikt-Zustand, Erfolgschance, Ausgabe-Durchläufe, erwartete Kosten und Decryptor-Vergleich."
+      },
+      "reaction": {
+        "title": "Reaktionen",
+        "desc": "Reaktionsformeln in Athanor / Tatara: Materialien, Zeit, Auftragsgebühr, Gewinn, Rigs und mehrstufige Ketten."
       }
     },
     "external": {
@@ -545,7 +549,7 @@
       "blueprint": "Blaupause",
       "runs": "Durchläufe",
       "import": "In Industrie-Werkzeug importieren",
-      "noReactionTool": "Das Industrie-Werkzeug unterstützt Reaktionen noch nicht, daher gibt es nichts zu importieren."
+      "openReaction": "Im Reaktionswerkzeug öffnen"
     },
     "process": {
       "time": "Zeit",
@@ -573,7 +577,8 @@
         "copying": "Im Kopierwerkzeug öffnen",
         "inventionOf": "Diese Blaupause erfinden",
         "reverse": "Im Reverse-Engineering-Werkzeug öffnen",
-        "reverseOf": "Diese Blaupause per Reverse Engineering gewinnen"
+        "reverseOf": "Diese Blaupause per Reverse Engineering gewinnen",
+        "reaction": "Im Reaktionswerkzeug öffnen"
       }
     },
     "retry": "Erneut versuchen"
@@ -1655,5 +1660,63 @@
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Ob Decryptoren bei T3 gleich wirken, ist nicht belegt; als Schätzung gelten die T2-Regeln.",
     "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn reverse_engineering fehlt) und gleiche Chancen der Ergebnisse. Das Wiki hat keine Seite „Reverse Engineering“, und es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
     "outcomeT3": "T3-Blaupause"
+  },
+  "reaction": {
+    "title": "Reaktionen",
+    "kicker": "Reaktionen",
+    "subtitle": "Reaktionsformeln in einer Athanor oder Tatara: Materialien, Zeit, Auftragsgebühr, Gewinn und ISK pro Stunde, mit Rigs, Skills und mehrstufigen Ketten (Mondmaterial → Komposite → fortgeschrittene Komponentenmaterialien).",
+    "formula": "Reaktionsformel",
+    "notReaction": "Dieser Bauplan hat keine Reaktionsaktivität.",
+    "empty": "Wähle eine Reaktionsformel oder öffne das Werkzeug über eine Gegenstandsseite.",
+    "blocked": "In Hochsicherheitssystemen sind keine Reaktionen möglich: Dieses System ist High-Sec, wähle in den Einstellungen ein Low-Sec-, Null-Sec- oder Wurmlochsystem.",
+    "job": "Reaktionsauftrag",
+    "runs": "Durchläufe",
+    "chainSwitch": "Zwischenprodukte aufschlüsseln (Kette)",
+    "kindPick": "Reaktionstyp (für Rigs)",
+    "kindUnknown": "Der Reaktionstyp dieser Formel (Composite / Hybrid / Biochemical) lässt sich aus der SDE nicht ableiten, daher wird kein Rig-Bonus angewendet. Wähle den Typ, wenn du ihn kennst (Schätzung).",
+    "kindLabel": "Reaktionstyp",
+    "kind": {
+      "composite": "Composite",
+      "hybrid": "Hybrid",
+      "biochemical": "Biochemisch",
+      "all": "Alle drei Typen",
+      "unknown": "Unbekannt"
+    },
+    "output": "Ausbeute",
+    "time": "Auftragsdauer",
+    "chainTime": "Kettendauer (genug Slots)",
+    "factors": "Rig-Faktoren für diesen Typ: Material {material}, Zeit {time}. Reaktionen haben kein ME / TE.",
+    "materials": "Zu kaufende Materialien",
+    "item": "Gegenstand",
+    "quantity": "Menge",
+    "unitPrice": "Stückpreis",
+    "cost": "Kosten",
+    "materialCost": "Materialkosten",
+    "copyList": "Einkaufsliste kopieren",
+    "copied": "Kopiert",
+    "stages": "Aufträge je Schritt",
+    "surplus": "Überschuss",
+    "jobs": "Aufträge",
+    "splitHint": "Ein Auftrag fasst höchstens {max} Durchläufe (Formellimit und 30-Tage-Maximum); dieser Plan braucht {jobs} Aufträge, du hast {slots} Reaktionsslots.",
+    "slotsShort": "Dieser Plan braucht {jobs} Aufträge, du hast aber nur {slots} Slots; einige Aufträge müssen warten.",
+    "slotHint": "Reaktionsaufträge laufen Stunden bis Tage und belegen die ganze Zeit einen Slot; sind Slots der Engpass, vergleiche ISK pro Slot-Stunde. Die Gesamtdauer einer Kette setzt genug Slots und keine Wartezeit zwischen den Schritten voraus.",
+    "profit": {
+      "title": "Ausbeute und Gewinn",
+      "productPrice": "Produktpreis (gewählter Markt)",
+      "margin": "Marge auf die Kosten",
+      "perHour": "ISK pro Stunde (Echtzeit)",
+      "perSlotHour": "ISK pro Slot-Stunde",
+      "note": "Netto = Erlös × (1 − Verkaufssteuer {tax}% − Maklergebühr {broker}%) − Materialien − Auftragsgebühr. Nur das Endprodukt wird bewertet; übrige Zwischenprodukte werden aufgelistet, aber nicht verkauft. Steuer und Gebühr sind in den Einstellungen änderbar."
+    },
+    "sources": "Quellen: Auftragsgebühr nach der EVE-University-Wiki-Seite „Manufacturing“ und einem Spiel-Screenshot (Fixture 05, Athanor in Oijanen, innerhalb 0,1 %); Reaktions-Skills, Formeln und Rigs aus der SDE (Rigs nutzen eigene Attribute: Zeit 2713, Material 2714, Low-Sec ×1,0 und Null-Sec ×1,1, in High-Sec nicht nutzbar; Tatara Zeit ×0,75); Kostenindizes und angepasste Preise aus der ESI. Die Materialrundung max(Durchläufe, ceil(round(…, 2))) ist die Regel der Fertigung und für Reaktionen eine Schätzung; der Rig-Typ einer Formel wird aus der SDE-Gruppe abgeleitet (Schätzung).",
+    "rigs": "Reaktor-Rigs (max. {max})",
+    "rigsPlaceholder": "Keine Rigs",
+    "salesTax": "Verkaufssteuer (%)",
+    "brokerFee": "Maklergebühr (%)",
+    "costIndexName": "Reaktion",
+    "structureBonus": "Strukturzeit ×{time} (SDE; Athanor hat keinen Reaktionsbonus, Tatara ×0,75); Reactions-Skill {skill}% Zeit pro Stufe",
+    "security": "Systemsicherheit: {klass} ({status}); Reaktor-Rigs skalieren ×1,0 in Low-Sec und ×1,1 in Null-Sec und lassen sich in High-Sec nicht einbauen",
+    "rigLine": "{name}: Zeit {time}%, Material {material}%, hier skaliert ×{mult}",
+    "setupNote": "Ein Rig wirkt nur auf Reaktionen seines Typs (Composite / Hybrid / Biochemical); L-Set-Rigs decken alle drei ab."
   }
 }

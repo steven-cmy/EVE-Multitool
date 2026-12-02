@@ -9,6 +9,7 @@ import research from '@/router/research';
 import copying from '@/router/copying';
 import invention from '@/router/invention';
 import reverse from '@/router/reverse';
+import reaction from '@/router/reaction';
 import rdf from '@/router/rdf';
 import market from '@/router/market';
 import reprocess from '@/router/reprocess';
@@ -41,6 +42,7 @@ const router = createRouter({
     ...copying,
     ...invention,
     ...reverse,
+    ...reaction,
     ...rdf,
     ...market,
     ...reprocess,

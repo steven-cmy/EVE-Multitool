@@ -200,3 +200,32 @@ export async function getSkillBonus(skillTypeID: number, attributeID: number): P
   const values = await getAttributeMap(skillTypeID);
   return values.get(attributeID) ?? 0;
 }
+
+// ---- 反应：建筑 / 改装件 / 技能（反应用独立的属性，不与制造共用 2593 / 2594 / 2600～2602） ----
+
+export interface ReactionRigAttributes {
+  /** 时间加成 %（2713，负数；材料类改装件没有这个属性时为 0） */
+  timePercent: number;
+  /** 材料加成 %（2714，负数；时间类改装件为 0） */
+  materialPercent: number;
+  /** 低安放大倍数（2356） */
+  lowSec: number;
+  /** 零安放大倍数（2357）；反应改装件没有高安属性，也不能装在高安 */
+  nullSec: number;
+}
+
+export async function getReactionRigBonuses(rigTypeID: number): Promise<ReactionRigAttributes> {
+  const values = await getAttributeMap(rigTypeID);
+  return {
+    timePercent: values.get(2713) ?? 0,
+    materialPercent: values.get(2714) ?? 0,
+    lowSec: values.get(2356) ?? 1,
+    nullSec: values.get(2357) ?? 1,
+  };
+}
+
+/** 反应建筑的时间系数（2721，Tatara 0.75；Athanor 没有这个属性，为 1） */
+export async function getReactionStructureTime(structureTypeID: number): Promise<number> {
+  const values = await getAttributeMap(structureTypeID);
+  return values.get(2721) ?? 1;
+}

@@ -8,6 +8,7 @@ import { industryImportLocation, importableActivity } from '@/tools/industry/imp
 import { copyingLocation, isCopyingActivity } from '@/tools/copying/entry';
 import { researchActivityKind, researchLocation } from '@/tools/research/entry';
 import { isInventionActivity } from '@/tools/invention/entry';
+import { isReactionActivity, reactionLocation } from '@/tools/reaction/entry';
 import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
 import { inventionSourcesOf } from '@/tools/invention/invention';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
@@ -79,11 +80,16 @@ const canImport = (activity: BlueprintActivity) =>
   isInventionActivity(activity) ||
   (importableActivity(activity) && importProduct.value !== undefined) ||
   researchActivityKind(activity) !== undefined ||
-  isCopyingActivity(activity);
+  isCopyingActivity(activity) ||
+  isReactionActivity(activity);
 
 const importTo = (activity: BlueprintActivity) => {
   if (isInventionActivity(activity)) {
     void router.push(inventionOrReverseLocation(props.type.groupID, props.type.typeID));
+    return;
+  }
+  if (isReactionActivity(activity)) {
+    void router.push(reactionLocation(props.type.typeID));
     return;
   }
   if (isCopyingActivity(activity)) {

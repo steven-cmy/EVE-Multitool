@@ -399,6 +399,10 @@
       "reverse": {
         "title": "리버스 엔지니어링",
         "desc": "T3 리버스 엔지니어링: 유물 상태, 성공 확률, 실행 횟수, 기대 비용, 디크립터 비교."
+      },
+      "reaction": {
+        "title": "반응",
+        "desc": "Athanor / Tatara 반응 공식: 재료, 시간, 작업 비용, 이익, 리그, 다단계 체인."
       }
     },
     "external": {
@@ -545,7 +549,7 @@
       "blueprint": "블루프린트",
       "runs": "실행 횟수",
       "import": "산업 도구로 가져오기",
-      "noReactionTool": "산업 도구는 아직 반응을 지원하지 않아 가져올 내용이 없습니다."
+      "openReaction": "반응 도구에서 열기"
     },
     "process": {
       "time": "시간",
@@ -573,7 +577,8 @@
         "copying": "복사 도구에서 열기",
         "inventionOf": "이 청사진 발명하기",
         "reverse": "리버스 엔지니어링 도구에서 열기",
-        "reverseOf": "이 청사진 리버스 엔지니어링하기"
+        "reverseOf": "이 청사진 리버스 엔지니어링하기",
+        "reaction": "반응 도구에서 열기"
       }
     },
     "retry": "다시 시도"
@@ -1655,5 +1660,63 @@
     "compareNote": "행을 누르면 선택됩니다. “최저”는 실행당 기대 비용(디크립터 가격 포함)으로 비교합니다. 디크립터가 T3에도 같이 작용한다는 근거가 없어 T2 규칙으로 추정합니다.",
     "sources": "출처: 유물 상태표(성공 26% / 21% / 14%, 20 / 10 / 3회, 기본 1시간, 유물과 데이터코어 매번 소모)는 EVE University Wiki “Tech 3 Production”과 SDE(CC BY-SA, 수치만)로 교차 확인했습니다. 나머지는 모두 추정입니다: 스킬 항(T2 발명 차용), T3에 대한 디크립터 효과, T3 결과 ME / TE(ME 2 / TE 4로 가정), 작업 비용과 비용 지수(reverse_engineering이 없으면 invention 지수), 결과물 동일 확률. 위키에 “Reverse Engineering” 페이지가 없고 대조할 게임 내 스크린샷도 없습니다.",
     "outcomeT3": "T3 청사진"
+  },
+  "reaction": {
+    "title": "반응",
+    "kicker": "반응",
+    "subtitle": "Athanor 또는 Tatara에서 반응 공식을 실행합니다: 재료, 시간, 작업 비용, 이익, 시간당 ISK. 리그, 스킬, 다단계 체인(달 광물 → 복합물 → 고급 부품 재료)을 지원합니다.",
+    "formula": "반응 공식",
+    "notReaction": "이 블루프린트에는 반응 활동이 없습니다.",
+    "empty": "반응 공식을 선택하거나 아이템 페이지에서 들어오세요.",
+    "blocked": "하이섹에서는 반응을 실행할 수 없습니다. 현재 성계는 하이섹이므로 설정에서 로섹/널섹/웜홀 성계를 선택하세요.",
+    "job": "반응 작업",
+    "runs": "실행 횟수",
+    "chainSwitch": "중간 생산물 펼치기(체인)",
+    "kindPick": "반응 종류(리그용)",
+    "kindUnknown": "이 공식의 반응 종류(Composite / Hybrid / Biochemical)는 SDE에서 알 수 없어 리그 보너스를 적용하지 않습니다. 종류를 알면 직접 선택하세요(추정).",
+    "kindLabel": "반응 종류",
+    "kind": {
+      "composite": "Composite",
+      "hybrid": "Hybrid",
+      "biochemical": "Biochemical",
+      "all": "세 종류 모두",
+      "unknown": "알 수 없음"
+    },
+    "output": "산출",
+    "time": "작업 시간",
+    "chainTime": "체인 소요 시간(슬롯 충분)",
+    "factors": "이 종류의 리그 계수: 재료 {material}, 시간 {time}. 반응에는 ME / TE가 없습니다.",
+    "materials": "구매할 재료",
+    "item": "아이템",
+    "quantity": "수량",
+    "unitPrice": "단가",
+    "cost": "비용",
+    "materialCost": "재료 비용",
+    "copyList": "구매 목록 복사",
+    "copied": "복사됨",
+    "stages": "단계별 작업",
+    "surplus": "남는 양",
+    "jobs": "작업 수",
+    "splitHint": "작업 하나는 최대 {max}회 실행(공식 한도와 최대 30일). 이 계획에는 작업 {jobs}개가 필요하고 반응 슬롯은 {slots}개입니다.",
+    "slotsShort": "이 계획은 작업 {jobs}개가 필요하지만 슬롯이 {slots}개뿐이라 일부 작업은 대기해야 합니다.",
+    "slotHint": "반응 작업은 몇 시간에서 며칠이 걸리며 그동안 슬롯 하나를 차지합니다. 슬롯이 병목이면 슬롯 시간당 ISK를 비교하세요. 체인의 소요 시간은 슬롯이 충분하고 단계 사이에 대기가 없다고 가정합니다.",
+    "profit": {
+      "title": "산출과 이익",
+      "productPrice": "제품 가격(선택한 시장)",
+      "margin": "비용 대비 이익률",
+      "perHour": "시간당 ISK(실시간)",
+      "perSlotHour": "슬롯 시간당 ISK",
+      "note": "순이익 = 매출 ×(1 − 판매세 {tax}% − 중개 수수료 {broker}%) − 재료 − 작업 비용. 최종 제품만 평가하며 남은 중간 생산물은 목록에만 표시하고 판매에 포함하지 않습니다. 세금과 수수료는 설정에서 바꿀 수 있습니다."
+    },
+    "sources": "출처: 작업 비용 공식은 EVE University Wiki의 \"Manufacturing\" 페이지와 게임 스크린샷(픽스처 05, Oijanen의 Athanor, 오차 0.1% 이내). 반응 스킬, 공식, 리그는 SDE(리그는 별도 속성 사용: 시간 2713, 재료 2714, 로섹 ×1.0, 널섹 ×1.1, 하이섹 장착 불가. Tatara 시간 ×0.75). 비용 지수와 조정 가격은 ESI. 재료 반올림 max(실행 횟수, ceil(round(…, 2)))은 제조 규칙이며 반응에서는 추정입니다. 공식의 리그 종류는 SDE 그룹으로 추정합니다(추정).",
+    "rigs": "리액터 리그(최대 {max}개)",
+    "rigsPlaceholder": "리그 없음",
+    "salesTax": "판매세(%)",
+    "brokerFee": "중개 수수료(%)",
+    "costIndexName": "반응",
+    "structureBonus": "구조물 시간 계수 ×{time}(SDE. Athanor는 반응 보너스 없음, Tatara ×0.75). Reactions 스킬은 레벨당 시간 {skill}%",
+    "security": "성계 보안: {klass}({status}). 리액터 리그는 로섹에서 ×1.0, 널섹에서 ×1.1로 적용되며 하이섹에는 장착할 수 없습니다",
+    "rigLine": "{name}: 시간 {time}%, 재료 {material}%, 여기서는 ×{mult}",
+    "setupNote": "리그는 자기 종류의 반응(Composite / Hybrid / Biochemical)에만 효과가 있습니다. L-Set 리그는 세 종류 모두 적용됩니다."
   }
 }

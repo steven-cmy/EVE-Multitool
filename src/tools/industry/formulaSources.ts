@@ -52,18 +52,25 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
     note: 'Athanor，设施税 2.5% 为界面读数；EIV 用基础材料数量（不受改装件影响）。无额外建筑费用系数。',
   },
   {
+    id: 'reaction.rigKind',
+    status: 'estimated',
+    source: 'SDE（反应改装件 2713 / 2714，效果 6969–6975 按 Hyb / Comp / Bio 写入建筑属性 2715–2720）；Wiki Reactions 页（改装件只对对应类型的反应器生效）',
+    fixtures: ['05-reaction-c3ftm-oijanen'],
+    note: '蓝图组 → 反应类型的映射（Composite / Polymer = Hybrid / Biochemical）是按组名推断的，SDE 里没有映射表；Molecular-Forged 和 Intermediate Materials 的归属未确认。夹具 05 的配方（Polymer，Hybrid）不吃弹窗里的 Composite 改装件加成，与此推断一致。同类型多个改装件相乘（有无叠加惩罚未核对）。低安 ×1.0、零安 ×1.1、高安不能装（SDE 属性 2356 / 2357，disallowInHighSec）。',
+  },
+  {
     id: 'reaction.materialQuantity',
     status: 'estimated',
     source: '游戏工业窗口',
     fixtures: ['05-reaction-c3ftm-oijanen'],
-    note: '显示数量等于基础数量。推断原因：该配方属 Hybrid Polymers，弹窗的 -2.0% 是 Composite 的改装件加成（Wiki：改装件只对各自反应器类型生效）。待 Composite 截图证实。',
+    note: '取整沿用制造口径 max(流程数, ceil(round(流程数 × 基础量 × 各系数之积, 2)))，各系数先相乘、最后取整；反应无 ME。截图显示数量等于基础数量：该配方属 Hybrid（Polymer 配方组），弹窗的 -2.0% 是 Composite 改装件的加成（SDE 改装件按类型生效、Wiki 同）。有改装件的反应没有游戏数据核对，待一张 Composite 或 Hybrid 材料改装件的截图证实。',
   },
   {
     id: 'reaction.jobTimeSeconds',
     status: 'estimated',
     source: '游戏工业窗口',
     fixtures: ['05-reaction-c3ftm-oijanen'],
-    note: '截图持续时间与基础 10800 秒一致（无加成）；时间改装件对 Composite 的效果与 Reactions 技能的作用未能核对。',
+    note: '基础时间 × 流程数 × Reactions 技能（SDE 2660，每级 −4%）× 建筑（Tatara 2721 = 0.75）× 改装件（2713 × 安全系数），最后四舍五入到秒。截图的持续时间被弹窗遮住，最大流程数 240 = 30 天 ÷ 10800 秒与无加成一致；取整用 round 还是 ceil 无法区分（制造夹具两者都对得上）。',
   },
   {
     id: 'copying.jobCost',
