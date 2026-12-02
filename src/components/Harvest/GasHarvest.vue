@@ -39,6 +39,7 @@ import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
 import { computed, h, onMounted, reactive, ref, watch, type PropType } from 'vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { priceForBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
+import type { HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 
 const props = defineProps({
   regionId: {
@@ -52,6 +53,12 @@ const props = defineProps({
   priceBasis: {
     type: String as PropType<PriceBasis>,
     required: true,
+  },
+  /** 采集配置算出的每小时采集量；没有时只显示价格列 */
+  rate: {
+    type: Object as PropType<HarvestRate | undefined>,
+    required: false,
+    default: undefined,
   },
 });
 
@@ -79,6 +86,10 @@ interface Gas {
   published: boolean;
   unitPrice: number;
   pricePerVolume: number;
+  unitsPerHour: number;
+  iskPerHour: number;
+  /** 装满一舱的价值 */
+  holdValue: number | undefined;
 }
 
 // SDE 里的静态数据，只请求一次
@@ -99,6 +110,14 @@ const gases = computed<Gas[]>(() =>
       published: source.published,
       unitPrice,
       pricePerVolume: source.volume > 0 ? unitPrice / source.volume : 0,
+      unitsPerHour:
+        props.rate && source.volume > 0 ? props.rate.m3PerHour / source.volume : 0,
+      iskPerHour:
+        props.rate && source.volume > 0 ? (props.rate.m3PerHour / source.volume) * unitPrice : 0,
+      holdValue:
+        props.rate?.holdCapacity && source.volume > 0
+          ? (props.rate.holdCapacity / source.volume) * unitPrice
+          : undefined,
     };
   }),
 );
@@ -231,7 +250,9 @@ const gasColumn = reactive<DataTableBaseColumn<Gas>>({
   render: (row) => h(TypeLabel, { typeId: row.typeId, name: row.name }),
 });
 
-const columns = reactive<DataTableColumns<Gas>>([
+const formatIsk = (value: number) => Math.round(value).toLocaleString();
+
+const columns = computed<DataTableColumns<Gas>>(() => [
   gasColumn,
   {
     title: () => i18n.global.t('harvest.gas.unitPrice'),
@@ -257,6 +278,30 @@ const columns = reactive<DataTableColumns<Gas>>([
       return row.pricePerVolume.toFixed(2);
     },
   },
+  ...(props.rate
+    ? ([
+        {
+          title: () => i18n.global.t('harvest.gas.unitsPerHour'),
+          key: 'unitsPerHour',
+          sorter: (row1: Gas, row2: Gas) => row1.unitsPerHour - row2.unitsPerHour,
+          render: (row: Gas) => Math.round(row.unitsPerHour).toLocaleString(),
+        },
+        {
+          title: () => i18n.global.t('harvest.gas.iskPerHour'),
+          key: 'iskPerHour',
+          sorter: (row1: Gas, row2: Gas) => row1.iskPerHour - row2.iskPerHour,
+          className: 'ISK',
+          render: (row: Gas) => formatIsk(row.iskPerHour),
+        },
+        {
+          title: () => i18n.global.t('harvest.gas.holdValue'),
+          key: 'holdValue',
+          sorter: (row1: Gas, row2: Gas) => (row1.holdValue ?? 0) - (row2.holdValue ?? 0),
+          className: 'ISK',
+          render: (row: Gas) => (row.holdValue === undefined ? '—' : formatIsk(row.holdValue)),
+        },
+      ] as DataTableColumns<Gas>)
+    : []),
 ]);
 
 </script>

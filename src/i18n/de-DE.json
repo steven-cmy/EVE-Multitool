@@ -865,7 +865,34 @@
       "allGroups": "Alle Gasgruppen",
       "unitPrice": "Stückpreis",
       "volume": "Volumen",
-      "pricePerVolume": "Preis pro Volumen"
+      "pricePerVolume": "Preis pro Volumen",
+      "unitsPerHour": "Einheiten pro Stunde",
+      "iskPerHour": "ISK pro Stunde",
+      "holdValue": "Wert bei vollem Frachtraum"
+    },
+    "setup": {
+      "ship": "Schiff",
+      "noShip": "Anderes Schiff (keine Boni)",
+      "module": "Erntemodul",
+      "count": "Anzahl Module",
+      "implant": "Implantat",
+      "implantNone": "Keines",
+      "burst": "Command Burst",
+      "burstNone": "Keiner",
+      "burstOptimization": "Mining Laser Optimization (kürzerer Zyklus)",
+      "burstEfficiency": "Mining Laser Efficiency (weniger Rückstand)",
+      "burstStrength": "Burst-Stärkefaktor",
+      "burstEstimated": "Burst-Stärke ist geschätzt und nicht im Spiel geprüft",
+      "hold": "Frachtraumgröße (m³)",
+      "cycle": "Zyklus",
+      "cycleYield": "Ertrag je Modul und Zyklus",
+      "m3PerHour": "Ernte pro Stunde",
+      "waste": "Rückstandschance · Wolkenverbrauch",
+      "wasteNote": "Rückstand ändert nicht, wie viel du pro Stunde erntest, sondern leert die Wolke schneller: Pro geerntete Einheit werden so viele Einheiten aus der Wolke verbraucht, wie der Faktor angibt.",
+      "holdFill": "Zeit bis der Frachtraum voll ist",
+      "needLevel": "{name} braucht Gas Cloud Harvesting {level}; du hast {have}, daher werden 0 Module gerechnet.",
+      "noTurret": "Dieses Schiff hat keine Turmsockel und kann keine Gaswolken-Schaufel tragen; nimm einen Harvester.",
+      "noSlot": "Dieses Schiff hat keinen nutzbaren High-Slot oder die Fertigkeit ist Stufe 0, daher passt kein Modul."
     }
   },
   "rdf": {

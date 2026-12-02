@@ -865,7 +865,34 @@
       "allGroups": "Todos los grupos de gas",
       "unitPrice": "Precio unitario",
       "volume": "Volumen",
-      "pricePerVolume": "Precio por volumen"
+      "pricePerVolume": "Precio por volumen",
+      "unitsPerHour": "Unidades por hora",
+      "iskPerHour": "ISK por hora",
+      "holdValue": "Valor con bodega llena"
+    },
+    "setup": {
+      "ship": "Nave",
+      "noShip": "Otra nave (sin bonificaciones)",
+      "module": "Módulo de recolección",
+      "count": "Número de módulos",
+      "implant": "Implante",
+      "implantNone": "Ninguno",
+      "burst": "Ráfaga de mando",
+      "burstNone": "Ninguna",
+      "burstOptimization": "Mining Laser Optimization (ciclo más corto)",
+      "burstEfficiency": "Mining Laser Efficiency (menos residuo)",
+      "burstStrength": "Multiplicador de potencia de la ráfaga",
+      "burstEstimated": "La potencia de la ráfaga es una estimación, no verificada en el juego",
+      "hold": "Capacidad de la bodega (m³)",
+      "cycle": "Ciclo",
+      "cycleYield": "Rendimiento por módulo y ciclo",
+      "m3PerHour": "Recolección por hora",
+      "waste": "Probabilidad de residuo · consumo de la nube",
+      "wasteNote": "El residuo no cambia lo que recoges por hora, solo agota la nube más rápido: por cada unidad recogida se gastan en la nube tantas unidades como indica el factor.",
+      "holdFill": "Tiempo para llenar la bodega",
+      "needLevel": "{name} requiere Gas Cloud Harvesting {level}; tienes {have}, así que se usan 0 módulos.",
+      "noTurret": "Esta nave no tiene torretas y no puede montar un succionador de nubes de gas; usa un cosechador.",
+      "noSlot": "Esta nave no tiene ranura alta utilizable o la habilidad está en nivel 0, así que no cabe ningún módulo."
     }
   },
   "rdf": {

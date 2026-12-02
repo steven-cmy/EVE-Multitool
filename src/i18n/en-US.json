@@ -865,7 +865,34 @@
       "allGroups": "All gas groups",
       "unitPrice": "Unit Price",
       "volume": "Volume",
-      "pricePerVolume": "Price per Volume"
+      "pricePerVolume": "Price per Volume",
+      "unitsPerHour": "Units per hour",
+      "iskPerHour": "ISK per hour",
+      "holdValue": "Full hold value"
+    },
+    "setup": {
+      "ship": "Ship",
+      "noShip": "Other ship (no bonuses)",
+      "module": "Harvesting module",
+      "count": "Module count",
+      "implant": "Implant",
+      "implantNone": "None",
+      "burst": "Command burst",
+      "burstNone": "None",
+      "burstOptimization": "Mining Laser Optimization (shorter cycle)",
+      "burstEfficiency": "Mining Laser Efficiency (less residue)",
+      "burstStrength": "Burst strength multiplier",
+      "burstEstimated": "Burst strength is an estimate, not verified in game",
+      "hold": "Hold capacity (m³)",
+      "cycle": "Cycle",
+      "cycleYield": "Yield per module per cycle",
+      "m3PerHour": "Harvest per hour",
+      "waste": "Residue chance · cloud use factor",
+      "wasteNote": "Residue does not change how much you collect per hour; it only drains the cloud faster: each unit collected uses the factor in units from the cloud.",
+      "holdFill": "Time to fill the hold",
+      "needLevel": "{name} needs Gas Cloud Harvesting {level}; you have {have}, so 0 modules are used.",
+      "noTurret": "This ship has no turret hardpoints and cannot fit a gas cloud scoop; use a harvester instead.",
+      "noSlot": "This ship has no usable high slot, or the skill is level 0, so no module can be fitted."
     }
   },
   "rdf": {

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import GasHarvest from '@/components/Harvest/GasHarvest.vue';
+import HarvestCalculator, { type HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
 import { readPriceBasis, type PriceBasis } from '@/components/Harvest/priceBasis';
 import { TRADE_HUBS } from '@/api/market/hubs';
@@ -15,6 +16,7 @@ const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const basis = ref<PriceBasis>(readPriceBasis());
+const rate = ref<HarvestRate>();
 
 const regions = ref<SdeRegion[]>([]);
 const hubSystems = ref<SdeSolarSystem[]>([]);
@@ -68,6 +70,7 @@ onMounted(async () => {
       </div>
     </header>
     <div class="panel-body harvest-body">
+      <HarvestCalculator v-model:rate="rate" />
       <MarketOptions v-model="basis" />
       <p class="harvest-price-note">{{ priceNote }}</p>
       <p class="harvest-price-note">{{ i18n.t('market.fivePercentNote') }}</p>
@@ -76,6 +79,7 @@ onMounted(async () => {
           :region-id="marketStore.location.regionId"
           :station-id="marketStore.location.stationId"
           :price-basis="basis"
+          :rate="rate"
         />
       </div>
     </div>

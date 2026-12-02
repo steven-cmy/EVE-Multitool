@@ -865,7 +865,34 @@
       "allGroups": "すべてのガスグループ",
       "unitPrice": "単価",
       "volume": "体積",
-      "pricePerVolume": "体積あたり価格"
+      "pricePerVolume": "体積あたり価格",
+      "unitsPerHour": "1時間あたりの個数",
+      "iskPerHour": "1時間あたりのISK",
+      "holdValue": "満載時の価値"
+    },
+    "setup": {
+      "ship": "艦船",
+      "noShip": "その他の艦船（ボーナスなし）",
+      "module": "採集モジュール",
+      "count": "モジュール数",
+      "implant": "インプラント",
+      "implantNone": "なし",
+      "burst": "コマンドバースト",
+      "burstNone": "なし",
+      "burstOptimization": "Mining Laser Optimization（サイクル短縮）",
+      "burstEfficiency": "Mining Laser Efficiency（残滓軽減）",
+      "burstStrength": "バースト強度の倍率",
+      "burstEstimated": "バースト強度は推定値で、ゲーム内では未検証です",
+      "hold": "貨物容量 (m³)",
+      "cycle": "サイクル",
+      "cycleYield": "モジュール1基あたりの1サイクル採集量",
+      "m3PerHour": "1時間あたりの採集量",
+      "waste": "残滓確率 · ガス雲の消費倍率",
+      "wasteNote": "残滓は1時間あたりの採集量を変えず、ガス雲の消耗を早めるだけです。1単位採集するごとに、雲からは倍率の分だけ消費されます。",
+      "holdFill": "貨物が満杯になるまでの時間",
+      "needLevel": "{name} には Gas Cloud Harvesting {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
+      "noTurret": "この艦船にはタレットがなく、ガス雲スクープを装備できません。ハーベスターを使ってください。",
+      "noSlot": "この艦船には使えるハイスロットがないか、スキルがレベル0のため、モジュールを装備できません。"
     }
   },
   "rdf": {

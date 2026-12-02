@@ -865,7 +865,34 @@
       "allGroups": "全部气云组",
       "unitPrice": "单位价格",
       "volume": "体积",
-      "pricePerVolume": "每体积价格"
+      "pricePerVolume": "每体积价格",
+      "unitsPerHour": "每小时单位",
+      "iskPerHour": "每小时收益",
+      "holdValue": "满舱价值"
+    },
+    "setup": {
+      "ship": "舰船",
+      "noShip": "其他舰船（无加成）",
+      "module": "采集模块",
+      "count": "模块数量",
+      "implant": "植入体",
+      "implantNone": "无",
+      "burst": "指挥爆发",
+      "burstNone": "无",
+      "burstOptimization": "Mining Laser Optimization（缩短周期）",
+      "burstEfficiency": "Mining Laser Efficiency（降低残渣）",
+      "burstStrength": "爆发强度倍数",
+      "burstEstimated": "爆发强度为估算，未与游戏核对",
+      "hold": "舱容量 (m³)",
+      "cycle": "周期",
+      "cycleYield": "每模块每周期采集量",
+      "m3PerHour": "每小时采集量",
+      "waste": "残渣概率 · 云消耗倍数",
+      "wasteNote": "残渣不影响每小时采到的量，只让气云消耗得更快：每采到 1 单位，云里实际消耗“倍数”个单位。",
+      "holdFill": "装满一舱需要",
+      "needLevel": "{name} 需要 Gas Cloud Harvesting {level} 级，当前 {have} 级，暂按 0 个模块计算。",
+      "noTurret": "该舰船没有炮台，不能装气云铲，请改用采集器。",
+      "noSlot": "该舰船没有可用高槽，或技能等级为 0，无法装采集模块。"
     }
   },
   "rdf": {

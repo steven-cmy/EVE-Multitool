@@ -865,7 +865,34 @@
       "allGroups": "Tous les groupes de gaz",
       "unitPrice": "Prix unitaire",
       "volume": "Volume",
-      "pricePerVolume": "Prix par volume"
+      "pricePerVolume": "Prix par volume",
+      "unitsPerHour": "Unités par heure",
+      "iskPerHour": "ISK par heure",
+      "holdValue": "Valeur soute pleine"
+    },
+    "setup": {
+      "ship": "Vaisseau",
+      "noShip": "Autre vaisseau (sans bonus)",
+      "module": "Module de récolte",
+      "count": "Nombre de modules",
+      "implant": "Implant",
+      "implantNone": "Aucun",
+      "burst": "Rafale de commandement",
+      "burstNone": "Aucune",
+      "burstOptimization": "Mining Laser Optimization (cycle plus court)",
+      "burstEfficiency": "Mining Laser Efficiency (moins de résidus)",
+      "burstStrength": "Multiplicateur de puissance de la rafale",
+      "burstEstimated": "La puissance de la rafale est estimée, non vérifiée en jeu",
+      "hold": "Capacité de la soute (m³)",
+      "cycle": "Cycle",
+      "cycleYield": "Rendement par module et par cycle",
+      "m3PerHour": "Récolte par heure",
+      "waste": "Probabilité de résidu · consommation du nuage",
+      "wasteNote": "Le résidu ne change pas ce que vous récoltez par heure, il vide seulement le nuage plus vite : chaque unité récoltée consomme dans le nuage autant d’unités que le facteur indiqué.",
+      "holdFill": "Temps pour remplir la soute",
+      "needLevel": "{name} nécessite Gas Cloud Harvesting {level} ; vous avez {have}, donc 0 module est utilisé.",
+      "noTurret": "Ce vaisseau n’a pas de tourelles et ne peut pas monter de récupérateur de nuages de gaz ; utilisez un collecteur.",
+      "noSlot": "Ce vaisseau n’a pas d’emplacement haut utilisable ou la compétence est au niveau 0, aucun module ne peut être monté."
     }
   },
   "rdf": {

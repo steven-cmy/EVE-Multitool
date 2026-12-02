@@ -865,7 +865,34 @@
       "allGroups": "모든 가스 그룹",
       "unitPrice": "단가",
       "volume": "부피",
-      "pricePerVolume": "부피당 가격"
+      "pricePerVolume": "부피당 가격",
+      "unitsPerHour": "시간당 수량",
+      "iskPerHour": "시간당 ISK",
+      "holdValue": "화물 가득 찼을 때 가치"
+    },
+    "setup": {
+      "ship": "함선",
+      "noShip": "기타 함선 (보너스 없음)",
+      "module": "채집 모듈",
+      "count": "모듈 수",
+      "implant": "임플란트",
+      "implantNone": "없음",
+      "burst": "지휘 버스트",
+      "burstNone": "없음",
+      "burstOptimization": "Mining Laser Optimization (주기 단축)",
+      "burstEfficiency": "Mining Laser Efficiency (잔여물 감소)",
+      "burstStrength": "버스트 강도 배수",
+      "burstEstimated": "버스트 강도는 추정치이며 게임에서 검증되지 않았습니다",
+      "hold": "화물 용량 (m³)",
+      "cycle": "주기",
+      "cycleYield": "모듈당 주기당 채집량",
+      "m3PerHour": "시간당 채집량",
+      "waste": "잔여물 확률 · 성운 소모 배수",
+      "wasteNote": "잔여물은 시간당 채집량을 바꾸지 않고 성운만 더 빨리 소모시킵니다. 1단위를 채집할 때마다 성운에서는 배수만큼의 단위가 소모됩니다.",
+      "holdFill": "화물칸이 가득 찰 때까지",
+      "needLevel": "{name}에는 Gas Cloud Harvesting {level}이(가) 필요합니다. 현재 {have}이므로 모듈 0개로 계산합니다.",
+      "noTurret": "이 함선에는 터렛 슬롯이 없어 가스 구름 수집기를 장착할 수 없습니다. 하베스터를 사용하세요.",
+      "noSlot": "이 함선에는 사용할 수 있는 상단 슬롯이 없거나 스킬이 0레벨이라 모듈을 장착할 수 없습니다."
     }
   },
   "rdf": {
