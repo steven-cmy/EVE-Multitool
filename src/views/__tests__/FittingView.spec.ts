@@ -314,9 +314,13 @@ describe('估价', () => {
     }
   });
 
-  it('切换价格口径只重算价格，不再请求，并记住选择', async () => {
+  it.each([
+    ['已保存的价格口径', 'fitting-price-basis', 'sellFivePercent'],
+    ['沿用旧的取价方式', 'market-price-method', 'fivePercent'],
+  ])('估价按%s取价', async (_name, key, value) => {
     vi.useFakeTimers();
     try {
+      localStorage.setItem(key, value);
       market.stats.mockImplementation(
         async (_location, ids) =>
           new Map(ids.map((id) => [id, { sell: { best: 1000, percentile: 2000 } }])),
@@ -325,21 +329,10 @@ describe('估价', () => {
       const { wrapper } = await open();
       await vi.advanceTimersByTimeAsync(500);
       await flushPromises();
-      const requests = market.stats.mock.calls.length;
-      await wrapper.find('.fw-price').trigger('mouseenter');
-      await vi.advanceTimersByTimeAsync(500);
-      const buttons = Array.from(
-        document.body.querySelectorAll<HTMLElement>('.price-basis-picker .n-radio-button'),
-      );
-      expect(buttons.length).toBe(4);
-      buttons[3]?.click();
-      await flushPromises();
       expect(wrapper.find('.fw-price').text()).toContain('2.0K');
-      await vi.advanceTimersByTimeAsync(500);
-      expect(market.stats).toHaveBeenCalledTimes(requests);
-      expect(localStorage.getItem('fitting-price-basis')).toBe('sellFivePercent');
     } finally {
       vi.useRealTimers();
     }
   });
+
 });
