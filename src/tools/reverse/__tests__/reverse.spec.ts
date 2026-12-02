@@ -26,6 +26,7 @@ const base: ReverseInput = {
   sdeSeconds: 3600,
   timeFactor: 1,
   relicPrice: 10_000_000,
+  decryptorPrice: 0,
   outcomeCount: 12,
 };
 

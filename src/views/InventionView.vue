@@ -373,7 +373,7 @@ const toManufacturing = () => {
             </table>
           </div>
           <p v-if="missingPrices" class="bp-note bp-warn">{{ $t('invention.missingPrices') }}</p>
-          <p v-if="t1Materials.length === 0 || (api.adjustedPrices.size > 0 && t1Eiv === 0)" class="bp-note bp-warn">{{ $t('invention.noEiv') }}</p>
+          <p v-if="t1Materials.length === 0 || (api.adjustedPrices.value.size > 0 && t1Eiv === 0)" class="bp-note bp-warn">{{ $t('invention.noEiv') }}</p>
           <p class="bp-note">{{ $t('invention.consumed') }}</p>
 
           <div v-if="t2Product" class="bp-stats">
