@@ -36,7 +36,7 @@
           show-separator
           :from="0"
           :to="isk_per_ehp"
-          :precision="3"
+          :precision="2"
         />
         <template v-else>-</template> </n-statistic
     ></n-gi>
@@ -50,6 +50,7 @@
           show-separator
           :from="0"
           :to="total_loot_value"
+          :precision="2"
         />
         <template v-else>-</template>
         ({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})
@@ -130,6 +131,7 @@
           show-separator
           :from="0"
           :to="last_loot_value"
+          :precision="2"
         />
         <template v-else>-</template>
         ({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})
@@ -210,8 +212,8 @@
             <td>{{ wave }}</td>
             <td>{{ formatNumber(FE * wave * (wave + 1)) }}</td>
             <td>{{ formatNumber(2 * FE * wave) }}</td>
-            <td>{{ formatNumber(FE * wave * (wave + 1) * rdd_price) }}</td>
-            <td>{{ formatNumber(2 * FE * wave * rdd_price) }}</td>
+            <td><PriceText :value="FE * wave * (wave + 1) * rdd_price" /></td>
+            <td><PriceText :value="2 * FE * wave * rdd_price" /></td>
             <td>{{ formatNumber(diff_points * wave * ehp_per_dp) }}</td>
             <td>
               {{ formatNumber(diff_points * dps_per_dp * wave * (location_modifier * capital_modifier)) }}
@@ -234,6 +236,7 @@
 
 <script setup lang="ts">
 import type { NumberAnimationInst } from 'naive-ui';
+import PriceText from '@/components/Price/PriceText.vue';
 import { computed, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';
