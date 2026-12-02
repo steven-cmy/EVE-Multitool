@@ -202,6 +202,27 @@
         "list": "到着地の現在値で出した売り注文が約定する前提です。売れることも時期も保証されません。"
       },
       "noOpportunity": "この設定で利益の出るルートはありません。"
+    },
+    "tab": {
+      "orders": "注文",
+      "analysis": "分析"
+    },
+    "orderList": {
+      "count": "注文 {count} 件",
+      "empty": "注文はありません",
+      "quantity": "数量",
+      "price": "価格",
+      "location": "場所",
+      "range": "範囲",
+      "minVolume": "最小数量",
+      "expires": "残り時間",
+      "showMore": "さらに {count} 件を表示",
+      "rangeStation": "ステーション",
+      "rangeSystem": "星系",
+      "rangeRegion": "リージョン",
+      "rangeJumps": "{count} ジャンプ",
+      "station": "ステーション",
+      "structure": "ストラクチャ"
     }
   },
   "reprocess": {
@@ -386,7 +407,8 @@
         "large": "大型",
         "extraLarge": "超大型"
       },
-      "raw": "生データ"
+      "raw": "生データ",
+      "market": "マーケット"
     },
     "chip": {
       "type": "タイプ {id}",
@@ -396,7 +418,11 @@
     "groupId": "グループ {id}",
     "categoryId": "カテゴリー {id}",
     "iconAlt": "アイテム{id}のアイコン",
-    "renderAlt": "アイテム{id}のレンダー画像"
+    "renderAlt": "アイテム{id}のレンダー画像",
+    "path": {
+      "inventory": "アイテムの分類パス",
+      "market": "マーケットグループのパス"
+    }
   },
   "appraisal": {
     "title": "査定",

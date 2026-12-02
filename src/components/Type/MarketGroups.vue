@@ -1,8 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { getMarketGroupPath, pickLocale, type SdeMarketGroup, type SdeType } from '@/api/sde';
+import { BuildingStore } from '@vicons/tabler';
+import {
+  getMarketGroupPath,
+  getRepresentativeTypes,
+  pickLocale,
+  type RepresentativeTypes,
+  type SdeMarketGroup,
+  type SdeType,
+} from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
+import PathCrumbs, { type CrumbItem } from './PathCrumbs.vue';
 
+/** 物品页顶部的「市场 › 各级市场分组」路径 */
 const props = defineProps({
   type: {
     type: Object as () => SdeType | undefined,
@@ -15,11 +25,20 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const loading = ref(true);
 const groups = ref<SdeMarketGroup[]>([]);
+const representatives = ref<RepresentativeTypes>();
 
-const groupName = (group: SdeMarketGroup) => pickLocale(group.name, lang.value);
-const groupDescription = (group: SdeMarketGroup) => pickLocale(group.description, lang.value);
-const typeName = computed(() => (props.type ? pickLocale(props.type.name, lang.value) : ''));
 const visible = computed(() => groups.value.length > 0 || Boolean(props.type?.marketGroupID));
+
+const items = computed<CrumbItem[]>(() =>
+  groups.value.map((group) => ({
+    key: group.marketGroupID,
+    name: pickLocale(group.name, lang.value),
+    title: pickLocale(group.description, lang.value) || undefined,
+    to: { name: 'market-group', params: { marketgroupid: group.marketGroupID } },
+    iconId: group.iconID,
+    iconTypeId: representatives.value?.byMarketGroup.get(group.marketGroupID),
+  })),
+);
 
 const load = async () => {
   loading.value = true;
@@ -34,6 +53,11 @@ const load = async () => {
   } finally {
     loading.value = false;
   }
+  getRepresentativeTypes()
+    .then((value) => {
+      representatives.value = value;
+    })
+    .catch(() => undefined);
 };
 
 watch(() => props.type?.marketGroupID, load, { immediate: true });
@@ -43,35 +67,12 @@ watch(() => props.type?.marketGroupID, load, { immediate: true });
   <div v-if="loading && type?.marketGroupID" class="data-row-skeleton">
     <n-skeleton text style="width: 24%" />
   </div>
-  <nav v-else-if="visible" class="pathbar">
-    <RouterLink :to="{ name: 'market' }">{{ $t('types.market') }}</RouterLink>
-    <template v-for="group in groups" :key="group.marketGroupID">
-      <span class="sep" aria-hidden="true">/</span>
-      <n-popover :delay="600" trigger="hover">
-        <template #trigger>
-          <RouterLink
-            :to="{ name: 'market-group', params: { marketgroupid: group.marketGroupID } }"
-          >
-            {{ groupName(group) }}
-          </RouterLink>
-        </template>
-        {{ groupDescription(group) }}
-      </n-popover>
-    </template>
-    <template v-if="typeName">
-      <span class="sep" aria-hidden="true">/</span>
-      <span class="current">{{ typeName }}</span>
-    </template>
-  </nav>
+  <PathCrumbs
+    v-else-if="visible"
+    :label="$t('types.path.market')"
+    :root-label="$t('types.market')"
+    :root-to="{ name: 'market' }"
+    :root-icon="BuildingStore"
+    :items="items"
+  />
 </template>
-
-<style scoped>
-.pathbar a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.pathbar a:hover {
-  color: var(--accent);
-}
-</style>

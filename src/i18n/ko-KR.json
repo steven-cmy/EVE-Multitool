@@ -202,6 +202,27 @@
         "list": "도착지 현재가로 낸 판매 주문이 체결된다고 가정합니다. 판매 여부와 시점은 보장되지 않습니다."
       },
       "noOpportunity": "현재 설정에서 이익이 나는 경로가 없습니다."
+    },
+    "tab": {
+      "orders": "주문",
+      "analysis": "분석"
+    },
+    "orderList": {
+      "count": "주문 {count}건",
+      "empty": "주문 없음",
+      "quantity": "수량",
+      "price": "가격",
+      "location": "위치",
+      "range": "범위",
+      "minVolume": "최소 수량",
+      "expires": "남은 시간",
+      "showMore": "{count}건 더 보기",
+      "rangeStation": "정거장",
+      "rangeSystem": "항성계",
+      "rangeRegion": "지역",
+      "rangeJumps": "{count}점프",
+      "station": "정거장",
+      "structure": "구조물"
     }
   },
   "reprocess": {
@@ -386,7 +407,8 @@
         "large": "대형",
         "extraLarge": "초대형"
       },
-      "raw": "원본 데이터"
+      "raw": "원본 데이터",
+      "market": "시장"
     },
     "chip": {
       "type": "유형 {id}",
@@ -396,7 +418,11 @@
     "groupId": "그룹 {id}",
     "categoryId": "카테고리 {id}",
     "iconAlt": "아이템 {id} 아이콘",
-    "renderAlt": "아이템 {id} 렌더 이미지"
+    "renderAlt": "아이템 {id} 렌더 이미지",
+    "path": {
+      "inventory": "아이템 분류 경로",
+      "market": "시장 그룹 경로"
+    }
   },
   "appraisal": {
     "title": "감정",
