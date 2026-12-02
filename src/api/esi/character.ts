@@ -7,6 +7,7 @@
  */
 
 import { esiFetch } from './rateLimit';
+import { esiSkillRowsToLevels } from './characterData';
 
 const ESI_BASE = 'https://esi.evetech.net/latest';
 
@@ -19,7 +20,9 @@ export interface EsiFittingSummary {
 }
 
 export interface EsiSkill {
-  type_id: number;
+  /** ESI 字段名是 skill_id；type_id 仅兼容旧写法 */
+  skill_id?: number;
+  type_id?: number;
   active_skill_level: number;
   trained_skill_level?: number;
   skillpoints_in_skill?: number;
@@ -96,8 +99,4 @@ export const fetchCharacterBlueprints = async (
 
 /** ESI 技能列表 → 引擎/SkillStore 需要的 { typeID: 等级 } */
 export const esiSkillsToLevels = (skills: EsiSkill[]): Record<number, number> =>
-  Object.fromEntries(
-    skills
-      .map((skill) => [skill.type_id, skill.active_skill_level] as const)
-      .filter(([typeID, level]) => Number.isFinite(typeID) && level > 0),
-  );
+  esiSkillRowsToLevels(skills);
