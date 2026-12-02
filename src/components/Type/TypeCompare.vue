@@ -38,7 +38,7 @@
                 class="compare-head"
                 :class="{ 'is-current': column.typeID === type?.typeID }"
               >
-                <TypeLabel :type-id="column.typeID" :name="column.name" :icon="false" />
+                <TypeLabel :type-id="column.typeID" :name="column.name" />
                 <span class="compare-meta">{{ metaText(column) }}</span>
                 <span v-if="column.typeID === type?.typeID" class="compare-current">
                   {{ i18n.t('types.compare.current') }}
@@ -81,7 +81,7 @@
                 :class="{ 'is-current': column.typeID === type?.typeID }"
                 scope="row"
               >
-                <TypeLabel :type-id="column.typeID" :name="column.name" :icon="false" />
+                <TypeLabel :type-id="column.typeID" :name="column.name" />
                 <span class="compare-meta">{{ metaText(column) }}</span>
               </th>
               <CompareCell

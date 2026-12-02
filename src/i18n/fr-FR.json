@@ -405,6 +405,7 @@
     "itemsCount": "{count} entrées",
     "empty": "Rien à afficher",
     "published": "Publié",
+    "openInFitting": "Ouvrir dans l’assemblage",
     "unpublished": "Non publié",
     "showUnpublished": "Afficher les non publiés",
     "loadFailed": "Échec du chargement",

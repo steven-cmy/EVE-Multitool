@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
-import { getType, pickLocale, type SdeType } from '@/api/sde';
+import { getGroup, getType, pickLocale, type SdeType } from '@/api/sde';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
 import { useTypeTabs } from '@/components/Type/tabs/useTypeTabs';
 import TypeRawData from '@/components/Type/TypeRawData.vue';
 import { Eye, EyeOff } from '@vicons/tabler';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 const props = defineProps({
@@ -29,6 +30,12 @@ const publishedText = computed(() =>
   type.value?.published ? i18n.t('types.published') : i18n.t('types.unpublished'),
 );
 
+const isShip = ref(false);
+const router = useRouter();
+const fittingLink = computed(() =>
+  type.value ? router.resolve({ name: 'fitting', query: { ship: String(type.value.typeID) } }).href : '',
+);
+
 const { tabs: extraTabs, componentOf } = useTypeTabs(type);
 
 const load = async () => {
@@ -36,6 +43,7 @@ const load = async () => {
   error.value = undefined;
   notFound.value = false;
   type.value = undefined;
+  isShip.value = false;
   const id = Number(props.typeid);
   if (!Number.isFinite(id)) {
     notFound.value = true;
@@ -49,6 +57,7 @@ const load = async () => {
       return;
     }
     type.value = entry;
+    isShip.value = (await getGroup(entry.groupID).catch(() => undefined))?.categoryID === 6;
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -97,6 +106,9 @@ watch(() => props.typeid, load, { immediate: true });
               </template>
               {{ publishedText }}
             </n-tooltip>
+            <n-button v-if="isShip" size="small" tag="a" :href="fittingLink" target="_blank" rel="noopener">
+              {{ $t('types.openInFitting') }}
+            </n-button>
             <TypeRawData :type="type" />
           </div>
         </div>

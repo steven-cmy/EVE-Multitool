@@ -2551,6 +2551,18 @@ const shareLink = async () => {
   }
 };
 
+/** 物品详情页“装配”按钮：/fitting?ship=<typeID> 选中该舰船（空标签页复用，否则开新标签页） */
+const shipFromQuery = async () => {
+  const id = Number(new URLSearchParams(window.location.search).get('ship'));
+  if (!Number.isInteger(id) || id <= 0) {
+    return;
+  }
+  await onShip(id);
+  const query = { ...route.query };
+  delete query.ship;
+  await router.replace({ query, hash: route.hash });
+};
+
 const importFromQuery = async () => {
   const raw = new URLSearchParams(window.location.search).get('fit');
   if (!raw) {
@@ -2901,6 +2913,7 @@ onMounted(async () => {
   });
   await loadEngine();
   await importFromQuery();
+  await shipFromQuery();
 });
 
 onBeforeUnmount(() => {

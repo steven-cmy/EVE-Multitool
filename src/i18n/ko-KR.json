@@ -405,6 +405,7 @@
     "itemsCount": "{count}개 항목",
     "empty": "표시할 항목 없음",
     "published": "공개",
+    "openInFitting": "피팅에서 열기",
     "unpublished": "비공개",
     "showUnpublished": "비공개 항목 표시",
     "loadFailed": "불러오기 실패",
