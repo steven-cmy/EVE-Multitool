@@ -130,7 +130,7 @@ const missingScopes = (granted: string[]) =>
   color: inherit;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-md);
 }
 .account-button {
   display: flex;
@@ -177,11 +177,11 @@ const missingScopes = (granted: string[]) =>
 .scopes {
   margin: 0;
   padding-left: 1.1em;
-  font-size: 12px;
+  font-size: var(--t-md);
   opacity: 0.75;
 }
 .badge {
-  font-size: 11px;
+  font-size: var(--t-sm);
   opacity: 0.8;
 }
 .badge.warn {
@@ -195,7 +195,7 @@ const missingScopes = (granted: string[]) =>
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--t-md);
   text-align: left;
 }
 .link:disabled {
@@ -211,7 +211,7 @@ const missingScopes = (granted: string[]) =>
 }
 .note {
   margin: var(--s4) 0 var(--s2);
-  font-size: 12px;
+  font-size: var(--t-md);
   opacity: 0.75;
 }
 </style>

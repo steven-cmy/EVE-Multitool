@@ -1137,5 +1137,20 @@
     "modeCategory": "Kategorien",
     "expand": "Aufklappen",
     "collapse": "Zuklappen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "interface": "Oberfläche",
+    "language": "Sprache",
+    "fontSize": "Schriftgröße",
+    "market": "Markt",
+    "priceMethodNote": "Standard für Bewertung und Fitting. Jedes Werkzeug behält seine eigene Preisbasis.",
+    "sizes": {
+      "smallest": "Kleinste",
+      "smaller": "Kleiner",
+      "normal": "Standard",
+      "larger": "Größer",
+      "largest": "Größte"
+    }
   }
 }

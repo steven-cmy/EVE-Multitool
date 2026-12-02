@@ -96,22 +96,10 @@
   box-sizing: border-box;
 }
 
+/* 根字号由设置里的字体大小写入 html 的 style（见 settings/settings.ts），所有 rem 随之缩放 */
 html {
   font-size: 14px;
   background: var(--bg);
-}
-
-html[data-font-size='smallest'] {
-  font-size: 11px;
-}
-html[data-font-size='smaller'] {
-  font-size: 12.5px;
-}
-html[data-font-size='larger'] {
-  font-size: 16px;
-}
-html[data-font-size='largest'] {
-  font-size: 18px;
 }
 
 body {
@@ -306,7 +294,7 @@ hr {
 }
 
 .brand-name {
-  font-size: 1.0625rem;
+  font-size: var(--t-lg);
   font-weight: 700;
   letter-spacing: 0.14em;
   white-space: nowrap;

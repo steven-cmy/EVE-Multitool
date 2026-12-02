@@ -1137,5 +1137,20 @@
     "modeCategory": "Catégories",
     "expand": "Développer",
     "collapse": "Réduire"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "interface": "Interface",
+    "language": "Langue",
+    "fontSize": "Taille du texte",
+    "market": "Marché",
+    "priceMethodNote": "Valeur par défaut pour l’évaluation et le fitting. Chaque outil garde sa propre base de prix.",
+    "sizes": {
+      "smallest": "Minimum",
+      "smaller": "Plus petit",
+      "normal": "Standard",
+      "larger": "Plus grand",
+      "largest": "Maximum"
+    }
   }
 }

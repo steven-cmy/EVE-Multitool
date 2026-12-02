@@ -985,7 +985,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .slot-glyph {
   position: relative;
-  font-size: clamp(8px, 1.4vw, 13px);
+  font-size: clamp(var(--t-xs), 1.4vw, var(--t-md));
   letter-spacing: 0.04em;
   opacity: 0.45;
 }

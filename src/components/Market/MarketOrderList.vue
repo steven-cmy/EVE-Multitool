@@ -577,7 +577,7 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
   height: 12px;
   border: 1px solid var(--line-soft);
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--t-sm);
   line-height: 10px;
   text-align: center;
 }

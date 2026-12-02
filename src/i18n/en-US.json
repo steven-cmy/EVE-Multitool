@@ -1137,5 +1137,20 @@
     "modeCategory": "Categories",
     "expand": "Expand",
     "collapse": "Collapse"
+  },
+  "settings": {
+    "title": "Settings",
+    "interface": "Interface",
+    "language": "Language",
+    "fontSize": "Font size",
+    "market": "Market",
+    "priceMethodNote": "Default for Appraisal and Fitting. Each tool keeps its own price basis.",
+    "sizes": {
+      "smallest": "Smallest",
+      "smaller": "Smaller",
+      "normal": "Standard",
+      "larger": "Larger",
+      "largest": "Largest"
+    }
   }
 }

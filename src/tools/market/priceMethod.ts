@@ -1,32 +1,22 @@
 import type { MarketSideStats } from '@/api/market/stats';
 
-/** 估价取价方式：最优单价，或最优 5% 数量的加权平均价（口径见 `api/market/stats.ts`） */
-export const PRICE_METHODS = ['best', 'fivePercent'] as const;
+import {
+  DEFAULT_PRICE_METHOD,
+  PRICE_METHODS,
+  isPriceMethod,
+  loadSettings,
+  patchSettings,
+  type PriceMethod,
+} from '@/settings/settings';
 
-export type PriceMethod = (typeof PRICE_METHODS)[number];
+// 取价方式存在总设置里（见 `settings/settings.ts`），这里保留原有的导出名
+export { DEFAULT_PRICE_METHOD, PRICE_METHODS, isPriceMethod };
+export type { PriceMethod };
 
-export const DEFAULT_PRICE_METHOD: PriceMethod = 'best';
-
-export const PRICE_METHOD_STORAGE_KEY = 'market-price-method';
-
-export const isPriceMethod = (value: unknown): value is PriceMethod =>
-  typeof value === 'string' && (PRICE_METHODS as readonly string[]).includes(value);
-
-export const readPriceMethod = (): PriceMethod => {
-  try {
-    const raw = localStorage.getItem(PRICE_METHOD_STORAGE_KEY);
-    return isPriceMethod(raw) ? raw : DEFAULT_PRICE_METHOD;
-  } catch {
-    return DEFAULT_PRICE_METHOD;
-  }
-};
+export const readPriceMethod = (): PriceMethod => loadSettings().priceMethod;
 
 export const writePriceMethod = (method: PriceMethod): void => {
-  try {
-    localStorage.setItem(PRICE_METHOD_STORAGE_KEY, method);
-  } catch {
-    // 忽略配额/隐私模式错误
-  }
+  patchSettings({ priceMethod: method });
 };
 
 /** 按取价方式从一侧统计里取单价；缺数据时返回 0 */

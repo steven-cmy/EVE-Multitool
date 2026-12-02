@@ -189,7 +189,7 @@ const attrs = computed(() => {
 .item-tip {
   max-width: 280px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--t-md);
   color: #cfd8de;
 }
 
@@ -208,12 +208,12 @@ const attrs = computed(() => {
 .item-tip-head b {
   display: block;
   color: #e8eef2;
-  font-size: 13px;
+  font-size: var(--t-md);
 }
 
 .item-tip-state {
   color: #8fa0aa;
-  font-size: 11px;
+  font-size: var(--t-sm);
 }
 
 .item-tip-desc {

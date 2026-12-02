@@ -1,3 +1,4 @@
+import { loadSettings } from '@/settings/settings';
 import { createI18n, type LocaleMessages, type VueMessageType } from 'vue-i18n';
 
 const DEFAULT_LOCALE = 'en-US';
@@ -21,7 +22,7 @@ Object.entries(localeFiles).forEach(([key, value]) => {
 });
 
 const getLocale = (): string => {
-  const storedLocale = localStorage.getItem('locale');
+  const storedLocale = loadSettings().locale;
   if (storedLocale) return storedLocale;
   if (navigator.language in messages) return navigator.language;
 

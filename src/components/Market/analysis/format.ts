@@ -50,3 +50,7 @@ export const HUB_COLORS: Record<string, string> = {
   rens: '#e86b63',
   hek: '#b48ce0',
 };
+
+/** 图表标签字号（px）：随根字号缩放，标准档为 12px */
+export const chartFontSize = (): number =>
+  Math.round((parseFloat(getComputedStyle(document.documentElement).fontSize) || 14) * (12 / 14));

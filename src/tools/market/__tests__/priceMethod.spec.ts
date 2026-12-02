@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { computeSideStats, type MarketOrder } from '@/api/market/stats';
 import {
-  PRICE_METHOD_STORAGE_KEY,
   readPriceMethod,
   sidePrice,
   writePriceMethod,
@@ -51,7 +50,7 @@ describe('取价方式持久化', () => {
 
   it('默认最优单价，非法值回退，写入后可读回', () => {
     expect(readPriceMethod()).toBe('best');
-    localStorage.setItem(PRICE_METHOD_STORAGE_KEY, 'nope');
+    localStorage.setItem('eve-multitool-settings', JSON.stringify({ priceMethod: 'nope' }));
     expect(readPriceMethod()).toBe('best');
     writePriceMethod('fivePercent');
     expect(readPriceMethod()).toBe('fivePercent');
