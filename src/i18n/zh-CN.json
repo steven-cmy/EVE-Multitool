@@ -427,6 +427,59 @@
       "progress": "已学 {current} / 需要 {required}",
       "met": "已满足",
       "unmet": "未满足"
+    },
+    "tabs": {
+      "overview": "概览",
+      "usedBy": "被使用",
+      "usedWith": "配合使用",
+      "industry": "工业",
+      "process": "流程"
+    },
+    "usage": {
+      "empty": "没有找到相关物品。",
+      "showMore": "再显示 {count} 个",
+      "by": {
+        "skill": "需要该技能的物品",
+        "weapon": "可以发射它的武器",
+        "manufacturing": "制造时用作材料",
+        "reaction": "反应时用作材料",
+        "invention": "发明时用作输入",
+        "ship": "可以装配它的舰船"
+      },
+      "with": {
+        "charge": "可用的弹药和装药",
+        "fitting": "限定该舰船的物品"
+      }
+    },
+    "industry": {
+      "none": "该物品无法制造，也不能通过反应产出。",
+      "blueprint": "蓝图",
+      "runs": "流程数",
+      "import": "导入工业工具",
+      "noReactionTool": "工业工具暂不支持反应，没有可导入的内容。"
+    },
+    "process": {
+      "time": "时间",
+      "inputs": "输入",
+      "outputs": "输出",
+      "skills": "所需技能",
+      "item": "物品",
+      "baseQuantity": "每流程",
+      "totalQuantity": "合计",
+      "none": "该蓝图没有任何活动。",
+      "noTool": "该活动暂无对应的计算工具",
+      "activity": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "invention": "发明",
+        "copying": "复制",
+        "research_material": "材料效率研究",
+        "research_time": "时间效率研究"
+      },
+      "import": {
+        "manufacturing": "导入工业工具（制造）",
+        "invention": "导入工业工具（发明）"
+      }
     }
   },
   "appraisal": {

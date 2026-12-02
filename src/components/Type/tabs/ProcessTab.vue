@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { getBlueprint, type BlueprintActivity, type SdeBlueprint } from '@/api/industry';
+import type { SdeType } from '@/api/sde';
+import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
+import ActivityBlock from './ActivityBlock.vue';
+
+/**
+ * 流程标签：蓝图 / 反应配方的每个活动（制造、反应、发明、拷贝、研究）的输入、输出、技能和时间。
+ * 工业工具目前只实现制造和发明，只有这两个活动显示“导入”按钮。
+ */
+const props = defineProps<{ type: SdeType }>();
+
+const router = useRouter();
+
+const ACTIVITY_ORDER: BlueprintActivity[] = [
+  'manufacturing',
+  'reaction',
+  'invention',
+  'copying',
+  'research_material',
+  'research_time',
+];
+
+const blueprint = ref<SdeBlueprint>();
+const loading = ref(true);
+const error = ref<string>();
+
+const load = async () => {
+  loading.value = true;
+  error.value = undefined;
+  blueprint.value = undefined;
+  const typeID = props.type.typeID;
+  try {
+    const record = await getBlueprint(typeID);
+    if (typeID === props.type.typeID) {
+      blueprint.value = record;
+    }
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.type.typeID, load, { immediate: true });
+
+const activities = computed(() =>
+  ACTIVITY_ORDER.filter((activity) => blueprint.value?.activities[activity]).map((activity) => ({
+    activity,
+    data: blueprint.value!.activities[activity]!,
+  })),
+);
+
+/** 导入的“产物”：蓝图制造出的物品（发明也是从这个物品的蓝图出发） */
+const importProduct = computed(
+  () => blueprint.value?.activities.manufacturing?.products?.[0]?.typeID,
+);
+
+const canImport = (activity: BlueprintActivity) =>
+  importableActivity(activity) && importProduct.value !== undefined;
+
+const importTo = (activity: BlueprintActivity) => {
+  if (!importableActivity(activity) || importProduct.value === undefined) {
+    return;
+  }
+  void router.push(industryImportLocation({ typeID: importProduct.value, activity }));
+};
+</script>
+
+<template>
+  <n-spin v-if="loading" size="small" />
+  <n-alert v-else-if="error" type="error" :show-icon="false">{{ error }}</n-alert>
+  <n-empty v-else-if="activities.length === 0" :description="$t('types.process.none')" />
+  <div v-else class="process-tab">
+    <section v-for="entry in activities" :key="entry.activity" class="process-section">
+      <header class="process-head">
+        <h3>{{ $t(`types.process.activity.${entry.activity}`) }}</h3>
+        <n-button v-if="canImport(entry.activity)" type="primary" size="small" @click="importTo(entry.activity)">
+          {{ $t(`types.process.import.${entry.activity}`) }}
+        </n-button>
+        <span v-else class="process-no-tool">{{ $t('types.process.noTool') }}</span>
+      </header>
+      <ActivityBlock :activity="entry.activity" :data="entry.data" />
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.process-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s8, 2rem);
+}
+
+.process-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  margin-bottom: var(--s4);
+}
+
+.process-head h3 {
+  margin: 0;
+  font-size: var(--t-md);
+  letter-spacing: 0.06em;
+}
+
+.process-no-tool {
+  color: var(--dim);
+  font-size: var(--t-xs);
+}
+</style>

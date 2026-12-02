@@ -427,6 +427,59 @@
       "progress": "Entrenado {current} / requiere {required}",
       "met": "Requisito cumplido",
       "unmet": "Requisito sin cumplir"
+    },
+    "tabs": {
+      "overview": "Resumen",
+      "usedBy": "Usado por",
+      "usedWith": "Se usa con",
+      "industry": "Industria",
+      "process": "Proceso"
+    },
+    "usage": {
+      "empty": "No se encontró nada para este objeto.",
+      "showMore": "Mostrar {count} más",
+      "by": {
+        "skill": "Objetos que requieren esta habilidad",
+        "weapon": "Armas que pueden dispararlo",
+        "manufacturing": "Usado como material en fabricación",
+        "reaction": "Usado como material en reacciones",
+        "invention": "Usado como entrada en invención",
+        "ship": "Naves que pueden equiparlo"
+      },
+      "with": {
+        "charge": "Munición y cargas compatibles",
+        "fitting": "Objetos restringidos a esta nave"
+      }
+    },
+    "industry": {
+      "none": "Este objeto no se puede fabricar ni producir mediante una reacción.",
+      "blueprint": "Plano",
+      "runs": "Ejecuciones",
+      "import": "Importar a la herramienta de Industria",
+      "noReactionTool": "La herramienta de Industria aún no admite reacciones, así que no hay nada que importar."
+    },
+    "process": {
+      "time": "Tiempo",
+      "inputs": "Entradas",
+      "outputs": "Salidas",
+      "skills": "Habilidades necesarias",
+      "item": "Objeto",
+      "baseQuantity": "Por ejecución",
+      "totalQuantity": "Total",
+      "none": "Este plano no tiene actividades.",
+      "noTool": "Aún no hay calculadora para esta actividad",
+      "activity": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacción",
+        "invention": "Invención",
+        "copying": "Copia",
+        "research_material": "Investigación de eficiencia de material",
+        "research_time": "Investigación de eficiencia de tiempo"
+      },
+      "import": {
+        "manufacturing": "Importar a Industria (fabricación)",
+        "invention": "Importar a Industria (invención)"
+      }
     }
   },
   "appraisal": {

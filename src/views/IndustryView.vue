@@ -291,7 +291,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { parseIndustryImport, type IndustryImport } from '@/tools/industry/importLink';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
 import {
   getBlueprint,
@@ -349,6 +350,7 @@ import {
 
 const i18n = useI18n();
 const router = useRouter();
+const route = useRoute();
 
 const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]) => {
   if (items.length === 0) {
@@ -848,7 +850,7 @@ const onSystemSearch = (query: string) => {
 };
 
 /** 返回 true 表示已经根据本地保存的产物开始加载，不需要再加载默认产物 */
-const readParams = (): boolean => {
+const readParams = (loadStoredProduct = true): boolean => {
   if (typeof localStorage === 'undefined') {
     return false;
   }
@@ -874,7 +876,9 @@ const readParams = (): boolean => {
     materialBasis.value = parsePriceBasis(parsed.materialBasis, 'sellBest');
     productBasis.value = parsePriceBasis(parsed.productBasis, 'sellBest');
     if (typeof parsed.productTypeID === 'number') {
-      void loadProduct(parsed.productTypeID);
+      if (loadStoredProduct) {
+        void loadProduct(parsed.productTypeID);
+      }
       return true;
     }
   } catch {
@@ -1212,10 +1216,43 @@ onMounted(async () => {
     STRUCTURE_TYPE_IDS[structureKind.value] ?? 0,
   ).catch(() => ({ material: 1, cost: 1, time: 1 }));
 
-  if (!readParams()) {
+  const imported = parseIndustryImport(route.query);
+  const restored = readParams(!imported);
+  if (imported) {
+    void applyImport(imported);
+  } else if (!restored) {
     void loadProduct(587);
   }
 });
+
+/**
+ * “从物品导入”入口（见 tools/industry/importLink.ts）：/industry?type=…&activity=…。
+ * 导入后清掉 query，避免刷新时覆盖用户之后的选择。
+ */
+const applyImport = async (request: IndustryImport) => {
+  if (request.me !== undefined) {
+    me.value = request.me;
+  }
+  if (request.runs !== undefined) {
+    runs.value = request.runs;
+  }
+  industryTab.value = 'blueprints';
+  industryActivity.value = request.activity;
+  await loadProduct(request.typeID);
+  saveParams();
+  void router.replace({ name: 'industry', query: {} });
+};
+
+watch(
+  () => route.query,
+  (query) => {
+    // 同一个页面里再次导入（比如浏览器前进 / 后退）
+    const request = route.name === 'industry' ? parseIndustryImport(query) : undefined;
+    if (request) {
+      void applyImport(request);
+    }
+  },
+);
 </script>
 
 <style scoped>

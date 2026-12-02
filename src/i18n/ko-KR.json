@@ -427,6 +427,59 @@
       "progress": "습득 {current} / 필요 {required}",
       "met": "요구 조건 충족",
       "unmet": "요구 조건 미충족"
+    },
+    "tabs": {
+      "overview": "개요",
+      "usedBy": "사용처",
+      "usedWith": "함께 사용",
+      "industry": "산업",
+      "process": "프로세스"
+    },
+    "usage": {
+      "empty": "이 아이템과 관련된 항목이 없습니다.",
+      "showMore": "{count}개 더 보기",
+      "by": {
+        "skill": "이 스킬이 필요한 아이템",
+        "weapon": "발사할 수 있는 무기",
+        "manufacturing": "제조 재료로 사용",
+        "reaction": "반응 재료로 사용",
+        "invention": "발명 입력으로 사용",
+        "ship": "장착할 수 있는 함선"
+      },
+      "with": {
+        "charge": "호환되는 탄약 및 충전물",
+        "fitting": "이 함선 전용 아이템"
+      }
+    },
+    "industry": {
+      "none": "이 아이템은 제조하거나 반응으로 생산할 수 없습니다.",
+      "blueprint": "블루프린트",
+      "runs": "실행 횟수",
+      "import": "산업 도구로 가져오기",
+      "noReactionTool": "산업 도구는 아직 반응을 지원하지 않아 가져올 내용이 없습니다."
+    },
+    "process": {
+      "time": "시간",
+      "inputs": "입력",
+      "outputs": "출력",
+      "skills": "필요 스킬",
+      "item": "아이템",
+      "baseQuantity": "실행당",
+      "totalQuantity": "합계",
+      "none": "이 블루프린트에는 활동이 없습니다.",
+      "noTool": "이 활동용 계산 도구는 아직 없습니다",
+      "activity": {
+        "manufacturing": "제조",
+        "reaction": "반응",
+        "invention": "발명",
+        "copying": "복사",
+        "research_material": "재료 효율 연구",
+        "research_time": "시간 효율 연구"
+      },
+      "import": {
+        "manufacturing": "산업으로 가져오기 (제조)",
+        "invention": "산업으로 가져오기 (발명)"
+      }
     }
   },
   "appraisal": {

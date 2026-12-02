@@ -427,6 +427,59 @@
       "progress": "Trained {current} / needs {required}",
       "met": "Requirement met",
       "unmet": "Requirement not met"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "usedBy": "Used by",
+      "usedWith": "Used with",
+      "industry": "Industry",
+      "process": "Process"
+    },
+    "usage": {
+      "empty": "Nothing found for this item.",
+      "showMore": "Show {count} more",
+      "by": {
+        "skill": "Items that require this skill",
+        "weapon": "Weapons that can fire this",
+        "manufacturing": "Used as a material in manufacturing",
+        "reaction": "Used as a material in reactions",
+        "invention": "Used as an input in invention",
+        "ship": "Ships that can fit this"
+      },
+      "with": {
+        "charge": "Compatible ammo and charges",
+        "fitting": "Items restricted to this ship"
+      }
+    },
+    "industry": {
+      "none": "This item cannot be manufactured or produced by a reaction.",
+      "blueprint": "Blueprint",
+      "runs": "Runs",
+      "import": "Import into Industry tool",
+      "noReactionTool": "The Industry tool does not support reactions yet, so there is nothing to import."
+    },
+    "process": {
+      "time": "Time",
+      "inputs": "Inputs",
+      "outputs": "Outputs",
+      "skills": "Required skills",
+      "item": "Item",
+      "baseQuantity": "Per run",
+      "totalQuantity": "Total",
+      "none": "This blueprint has no activities.",
+      "noTool": "No calculator for this activity yet",
+      "activity": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reaction",
+        "invention": "Invention",
+        "copying": "Copying",
+        "research_material": "Material efficiency research",
+        "research_time": "Time efficiency research"
+      },
+      "import": {
+        "manufacturing": "Import into Industry (manufacturing)",
+        "invention": "Import into Industry (invention)"
+      }
     }
   },
   "appraisal": {

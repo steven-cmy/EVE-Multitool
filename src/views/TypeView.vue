@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { getType, pickLocale, type SdeType } from '@/api/sde';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
+import TypeTabs from '@/components/Type/TypeTabs.vue';
 import TypeRawData from '@/components/Type/TypeRawData.vue';
 import { Eye, EyeOff } from '@vicons/tabler';
 import { useI18n } from 'vue-i18n';
@@ -100,7 +101,9 @@ watch(() => props.typeid, load, { immediate: true });
       </header>
 
       <div class="panel-body">
-        <TypeAttributes :type="type" />
+        <TypeTabs :type="type">
+          <TypeAttributes :type="type" />
+        </TypeTabs>
       </div>
     </section>
   </template>

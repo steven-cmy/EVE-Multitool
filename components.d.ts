@@ -13,6 +13,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
+    ActivityBlock: typeof import('./src/components/Type/tabs/ActivityBlock.vue')['default']
     BrowserTree: typeof import('./src/components/Browse/BrowserTree.vue')['default']
     CategoryGroup: typeof import('./src/components/Type/CategoryGroup.vue')['default']
     ChartSettingsPanel: typeof import('./src/components/Market/analysis/ChartSettingsPanel.vue')['default']
@@ -38,6 +39,7 @@ declare module 'vue' {
     IconEvexcel: typeof import('./src/components/icons/IconEvexcel.vue')['default']
     IndustryActivityBar: typeof import('./src/components/Industry/IndustryActivityBar.vue')['default']
     IndustrySchematic: typeof import('./src/components/Industry/IndustrySchematic.vue')['default']
+    IndustryTab: typeof import('./src/components/Type/tabs/IndustryTab.vue')['default']
     ItemBrowserLayout: typeof import('./src/components/Browse/ItemBrowserLayout.vue')['default']
     ItemTooltip: typeof import('./src/components/Fitting/ItemTooltip.vue')['default']
     LanguageSwitch: typeof import('./src/components/LanguageSwitch.vue')['default']
@@ -106,6 +108,7 @@ declare module 'vue' {
     PathCrumbs: typeof import('./src/components/Type/PathCrumbs.vue')['default']
     PriceBasisPicker: typeof import('./src/components/Market/PriceBasisPicker.vue')['default']
     PriceMethodPicker: typeof import('./src/components/Market/PriceMethodPicker.vue')['default']
+    ProcessTab: typeof import('./src/components/Type/tabs/ProcessTab.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SlotList: typeof import('./src/components/Fitting/SlotList.vue')['default']
@@ -125,12 +128,17 @@ declare module 'vue' {
     TypeRawData: typeof import('./src/components/Type/TypeRawData.vue')['default']
     TypeRender: typeof import('./src/components/Type/TypeRender.vue')['default']
     TypeSkills: typeof import('./src/components/Type/TypeSkills.vue')['default']
+    TypeTabs: typeof import('./src/components/Type/TypeTabs.vue')['default']
+    UsageList: typeof import('./src/components/Type/tabs/UsageList.vue')['default']
+    UsedByTab: typeof import('./src/components/Type/tabs/UsedByTab.vue')['default']
+    UsedWithTab: typeof import('./src/components/Type/tabs/UsedWithTab.vue')['default']
   }
 }
 
 // For TSX support
 declare global {
   const AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
+  const ActivityBlock: typeof import('./src/components/Type/tabs/ActivityBlock.vue')['default']
   const BrowserTree: typeof import('./src/components/Browse/BrowserTree.vue')['default']
   const CategoryGroup: typeof import('./src/components/Type/CategoryGroup.vue')['default']
   const ChartSettingsPanel: typeof import('./src/components/Market/analysis/ChartSettingsPanel.vue')['default']
@@ -156,6 +164,7 @@ declare global {
   const IconEvexcel: typeof import('./src/components/icons/IconEvexcel.vue')['default']
   const IndustryActivityBar: typeof import('./src/components/Industry/IndustryActivityBar.vue')['default']
   const IndustrySchematic: typeof import('./src/components/Industry/IndustrySchematic.vue')['default']
+  const IndustryTab: typeof import('./src/components/Type/tabs/IndustryTab.vue')['default']
   const ItemBrowserLayout: typeof import('./src/components/Browse/ItemBrowserLayout.vue')['default']
   const ItemTooltip: typeof import('./src/components/Fitting/ItemTooltip.vue')['default']
   const LanguageSwitch: typeof import('./src/components/LanguageSwitch.vue')['default']
@@ -224,6 +233,7 @@ declare global {
   const PathCrumbs: typeof import('./src/components/Type/PathCrumbs.vue')['default']
   const PriceBasisPicker: typeof import('./src/components/Market/PriceBasisPicker.vue')['default']
   const PriceMethodPicker: typeof import('./src/components/Market/PriceMethodPicker.vue')['default']
+  const ProcessTab: typeof import('./src/components/Type/tabs/ProcessTab.vue')['default']
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const SlotList: typeof import('./src/components/Fitting/SlotList.vue')['default']
@@ -243,4 +253,8 @@ declare global {
   const TypeRawData: typeof import('./src/components/Type/TypeRawData.vue')['default']
   const TypeRender: typeof import('./src/components/Type/TypeRender.vue')['default']
   const TypeSkills: typeof import('./src/components/Type/TypeSkills.vue')['default']
+  const TypeTabs: typeof import('./src/components/Type/TypeTabs.vue')['default']
+  const UsageList: typeof import('./src/components/Type/tabs/UsageList.vue')['default']
+  const UsedByTab: typeof import('./src/components/Type/tabs/UsedByTab.vue')['default']
+  const UsedWithTab: typeof import('./src/components/Type/tabs/UsedWithTab.vue')['default']
 }
