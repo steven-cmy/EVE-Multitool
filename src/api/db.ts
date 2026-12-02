@@ -46,10 +46,18 @@ export interface CharDataRow {
   data: unknown;
 }
 
+/** 工业共用档案（设施 / 角色 / 价格），`data` 的形状见 `tools/industry/plan/types.ts` */
+export interface ProfileRow {
+  id: string;
+  kind: 'facility' | 'character' | 'price';
+  data: unknown;
+}
+
 export const db = new Dexie('EVEMultitool') as Dexie & {
   ESI: EntityTable<CachedHttpEntry, 'query'>;
   ESIChar: EntityTable<CharHttpEntry, 'query'>;
   CharData: Table<CharDataRow, [number, CharDataKind]>;
+  Profiles: Table<ProfileRow, string>;
 };
 
 db.version(1).stores({
@@ -85,6 +93,11 @@ db.version(4).stores({
 db.version(5).stores({
   ESIChar: 'query, characterId, cachedAt',
   CharData: '[characterId+kind], characterId',
+});
+
+// v6：工业共用档案
+db.version(6).stores({
+  Profiles: 'id, kind',
 });
 
 /** 退出角色时清掉该角色在本机的全部数据 */

@@ -12,7 +12,13 @@
     "market": "市场与估价",
     "production": "工业与资源",
     "combat": "装配与战斗",
-    "reference": "资料与时间"
+    "reference": "资料与时间",
+    "sections": {
+      "materials": "① 材料",
+      "blueprints": "② 图纸",
+      "manufacturing": "③ 制造",
+      "planning": "④ 计划"
+    }
   },
   "market": {
     "kicker": "市场",

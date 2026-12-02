@@ -12,7 +12,13 @@
     "market": "Trade",
     "production": "Production",
     "combat": "Combat",
-    "reference": "Database & time"
+    "reference": "Database & time",
+    "sections": {
+      "materials": "1 · Materials",
+      "blueprints": "2 · Blueprints",
+      "manufacturing": "3 · Manufacturing",
+      "planning": "4 · Planning"
+    }
   },
   "market": {
     "kicker": "Market",

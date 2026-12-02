@@ -12,7 +12,13 @@
     "market": "Торговля",
     "production": "Производство",
     "combat": "Бой",
-    "reference": "База данных и время"
+    "reference": "База данных и время",
+    "sections": {
+      "materials": "1 · Материалы",
+      "blueprints": "2 · Чертежи",
+      "manufacturing": "3 · Производство",
+      "planning": "4 · Планирование"
+    }
   },
   "market": {
     "kicker": "Рынок",
