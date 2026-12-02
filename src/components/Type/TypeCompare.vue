@@ -11,13 +11,23 @@
           <n-switch v-model:value="onlyDiff" size="small" />
           <span>{{ i18n.t('types.compare.onlyDiff') }}</span>
         </label>
+        <n-radio-group v-model:value="layout" size="small" name="compare-layout">
+          <n-radio-button value="vertical">{{ i18n.t('types.compare.layoutVertical') }}</n-radio-button>
+          <n-radio-button value="horizontal">{{ i18n.t('types.compare.layoutHorizontal') }}</n-radio-button>
+        </n-radio-group>
         <span v-if="truncated" class="compare-note">
           {{ i18n.t('types.compare.truncated', { count: columns.length }) }}
         </span>
       </div>
 
+      <p class="compare-legend">
+        <span class="legend-chip is-good">▲ {{ i18n.t('types.compare.best') }}</span>
+        <span class="legend-chip is-bad">▼ {{ i18n.t('types.compare.worst') }}</span>
+        <span class="compare-note">{{ i18n.t('types.compare.legend') }}</span>
+      </p>
+
       <div class="compare-scroll">
-        <table class="compare-table">
+        <table v-if="layout === 'vertical'" class="compare-table">
           <thead>
             <tr>
               <th class="compare-corner" scope="col">{{ i18n.t('types.compare.attribute') }}</th>
@@ -42,26 +52,45 @@
             </tr>
             <tr v-for="row in group.rows" :key="row.id">
               <th class="compare-label" scope="row">{{ row.name }}</th>
-              <td
+              <CompareCell
                 v-for="(cell, index) in row.cells"
                 :key="columns[index]!.typeID"
-                class="compare-cell num"
-                :class="{ 'is-current': columns[index]!.typeID === type?.typeID }"
+                :cell="cell"
+                :tone="tonesOf(group.key, row)[index]"
+                :current="columns[index]!.typeID === type?.typeID"
+              />
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- 横向：物品一行，属性一列；首列（物品名）固定，表头固定，整体可横向滚动 -->
+        <table v-else class="compare-table is-horizontal">
+          <thead>
+            <tr>
+              <th class="compare-corner" scope="col">{{ i18n.t('types.compare.item') }}</th>
+              <th v-for="attr in flatRows" :key="attr.key" scope="col" class="compare-head">
+                <span class="compare-meta">{{ attr.groupTitle }}</span>
+                <span class="compare-attr-name">{{ attr.row.name }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(column, index) in columns" :key="column.typeID">
+              <th
+                class="compare-label compare-item"
+                :class="{ 'is-current': column.typeID === type?.typeID }"
+                scope="row"
               >
-                <template v-if="!cell">—</template>
-                <ResistBar v-else-if="cell.resist" :values="cell.resist" class="compare-resist" />
-                <template v-else-if="cell.sensor">
-                  <SensorIcon :type="cell.sensor.type" />{{ cell.value }}
-                </template>
-                <RouterLink
-                  v-else-if="cell.link"
-                  class="compare-link"
-                  :to="{ name: cell.link.name, params: cell.link.params }"
-                >
-                  {{ cell.value }}
-                </RouterLink>
-                <template v-else>{{ cell.value }}</template>
-              </td>
+                <TypeLabel :type-id="column.typeID" :name="column.name" :icon="false" />
+                <span class="compare-meta">{{ metaText(column) }}</span>
+              </th>
+              <CompareCell
+                v-for="attr in flatRows"
+                :key="attr.key"
+                :cell="attr.row.cells[index]"
+                :tone="attr.tones[index]"
+                :current="column.typeID === type?.typeID"
+              />
             </tr>
           </tbody>
         </table>
@@ -84,16 +113,17 @@ import {
   type SdeType,
 } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import ResistBar from './ResistBar.vue';
-import SensorIcon from './SensorIcon.vue';
+import CompareCell from './CompareCell.vue';
 import TypeLabel from './TypeLabel.vue';
 import { buildAttributeGroups, resolveLinkedNames } from './attributeModel';
 import {
   mergeColumns,
   onlyDifferent,
   pickCompareCandidates,
+  rowTones,
   sortColumns,
   type CompareColumn,
+  type CompareRow,
 } from './compareModel';
 
 /**
@@ -113,6 +143,24 @@ const loading = ref(false);
 const failed = ref(false);
 const truncated = ref(false);
 const onlyDiff = ref(false);
+
+type Layout = 'vertical' | 'horizontal';
+const LAYOUT_KEY = 'compare-layout';
+const readLayout = (): Layout => {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === 'horizontal' ? 'horizontal' : 'vertical';
+  } catch {
+    return 'vertical';
+  }
+};
+const layout = ref<Layout>(readLayout());
+watch(layout, (value) => {
+  try {
+    localStorage.setItem(LAYOUT_KEY, value);
+  } catch {
+    // 存储不可用（隐私模式等）时只是不记住选择
+  }
+});
 
 interface Loaded {
   typeID: number;
@@ -228,6 +276,29 @@ const columns = computed<CompareColumn[]>(() => {
 const groups = computed(() => mergeColumns(columns.value));
 const visibleGroups = computed(() => (onlyDiff.value ? onlyDifferent(groups.value) : groups.value));
 
+/** 每个属性的着色在渲染两种排版时共用，按（分组, 行）缓存 */
+const toneCache = computed(() => {
+  const map = new Map<string, ReturnType<typeof rowTones>>();
+  for (const group of groups.value) {
+    for (const row of group.rows) {
+      map.set(`${group.key}/${row.id}`, rowTones(row));
+    }
+  }
+  return map;
+});
+const tonesOf = (groupKey: string, row: CompareRow) => toneCache.value.get(`${groupKey}/${row.id}`) ?? [];
+
+const flatRows = computed(() =>
+  visibleGroups.value.flatMap((group) =>
+    group.rows.map((row) => ({
+      key: `${group.key}/${row.id}`,
+      groupTitle: group.title,
+      row,
+      tones: tonesOf(group.key, row),
+    })),
+  ),
+);
+
 const metaText = (column: CompareColumn): string => {
   const parts: string[] = [];
   if (column.metaGroupID !== undefined && i18n.te(`types.compare.meta.${column.metaGroupID}`)) {
@@ -325,22 +396,54 @@ const metaText = (column: CompareColumn): string => {
   text-transform: uppercase;
 }
 
-.compare-cell {
-  text-align: right;
-  white-space: nowrap;
+.compare-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin: 0 0 var(--s4);
 }
 
-.compare-cell.is-current {
-  background: rgba(255, 255, 255, 0.03);
+.legend-chip {
+  padding: 1px var(--s4);
+  border-radius: var(--radius);
+  font-size: var(--t-xs);
 }
 
-.compare-resist {
-  max-width: 180px;
+.legend-chip.is-good {
+  background: rgba(40, 132, 224, 0.5);
 }
 
-.compare-link {
-  color: var(--accent);
-  text-decoration: none;
+.legend-chip.is-bad {
+  background: rgba(232, 122, 24, 0.5);
+}
+
+.is-horizontal .compare-head {
+  min-width: 96px;
+  vertical-align: bottom;
+}
+
+.is-horizontal thead .compare-head,
+.is-horizontal thead .compare-corner {
+  position: sticky;
+  top: 0;
+  background: var(--panel, #11161a);
+}
+
+.is-horizontal thead .compare-corner {
+  z-index: 2;
+}
+
+.compare-attr-name {
+  color: var(--text);
+}
+
+.compare-item > * {
+  display: block;
+}
+
+.compare-item.is-current {
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 @media (width <= 600px) {
