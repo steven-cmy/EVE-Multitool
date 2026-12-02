@@ -21,7 +21,7 @@ const warnings = computed(() => {
   const list: string[] = [];
   const names = (ids: number[]) => ids.map((id) => props.nameOf(id)).join(', ');
   for (const warning of props.plan.warnings) {
-    list.push(i18n.t(`plan.warn.${warning.kind}`, { name: 'typeID' in warning ? props.nameOf(warning.typeID) : '', limit: 'limit' in warning ? warning.limit : 0 }));
+    list.push(i18n.t(`plan.warn.${warning.kind}`, { name: 'typeID' in warning ? props.nameOf(warning.typeID) : '', limit: 'limit' in warning ? warning.limit : 0, short: 'short' in warning ? warning.short : 0 }));
   }
   if (props.summary.missingMaterials.length) list.push(i18n.t('plan.warn.missingMaterials', { names: names(props.summary.missingMaterials) }));
   if (props.summary.missingProducts.length) list.push(i18n.t('plan.warn.missingProducts', { names: names(props.summary.missingProducts) }));

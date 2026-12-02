@@ -1815,7 +1815,25 @@
         "build": "Always build this item (pinned)",
         "auto": "Let the plan decide (builds when a recipe exists)"
       },
-      "compareNote": "“Build” prices the materials at their direct buy price plus job fees (one level only, no recommendation). An item used in several places is one merged job."
+      "compareNote": "“Build” prices the materials at their direct buy price plus job fees (one level only, no recommendation). An item used in several places is one merged job.",
+      "src": {
+        "esi": "ESI",
+        "manual": "manual",
+        "invented": "invented",
+        "bought": "bought",
+        "assumed": "assumed"
+      },
+      "srcEsiTip": "Real ME / TE from your ESI blueprint library.",
+      "srcManualTip": "ME / TE you entered by hand in the blueprint library.",
+      "srcTip": {
+        "invented": "Invention output: ME 2 / TE 4 plus decryptor modifiers (estimate).",
+        "bought": "Bought T2 BPC: runs, ME and TE are assumptions (ME 2 / TE 4, SDE base runs).",
+        "assumed": "No blueprint in the library: T1 blueprints are assumed to be ME 10 / TE 20 (assumption)."
+      },
+      "ownedRuns": "BPC runs: have {have}, need {need}",
+      "bpoOwned": "BPO (unlimited runs)",
+      "fromStock": "−{n} from stock",
+      "fromStockTip": "Covered by your stock: only the rest is built or bought."
     },
     "summary": {
       "title": "Summary",
@@ -1854,7 +1872,8 @@
       "jobs": "Jobs",
       "shopping": "Shopping list",
       "facilities": "Facilities",
-      "profiles": "Profiles"
+      "profiles": "Profiles",
+      "library": "Blueprints & stock"
     },
     "shopping": {
       "copy": "Copy list",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "Skill data missing for {name}.",
       "zeroProbability": "Invention chance for {name} is 0, so it is bought.",
       "missingMaterials": "Materials without a price: {names}",
-      "missingProducts": "Products without a price: {names}"
+      "missingProducts": "Products without a price: {names}",
+      "bpcShort": "Not enough BPC runs for {name}: {short} more runs needed (copy or buy another BPC)."
     },
     "facility": {
       "note": "One facility profile per activity; they decide job cost, time and material bonuses.",
@@ -2054,6 +2074,54 @@
       "perRun": "Per run",
       "best": "lowest",
       "compareNote": "Expected cost = (invention fee + copy fee + datacores + decryptor + bought T1 BPC) ÷ success chance. Decryptors without a market price are left out of Auto."
+    },
+    "lib": {
+      "charactersTitle": "Characters",
+      "login": "Log in with an EVE character to read blueprints and assets from ESI. You can also enter everything by hand below.",
+      "charactersPlaceholder": "Current character",
+      "charactersNote": "Pick several to merge their blueprints and assets. Skills still come from the character profile.",
+      "title": "Blueprint library",
+      "note": "Blueprints you own use their real ME / TE and BPC runs instead of the assumptions; an owned T2 blueprint skips invention. Manual entries override ESI.",
+      "useEsi": "Use ESI blueprints",
+      "refresh": "Refresh",
+      "needScope": "Not authorized for blueprints yet ({names}).",
+      "needScopeAssets": "Not authorized for assets yet ({names}).",
+      "degrade": "Enter them by hand below instead.",
+      "blueprint": "Blueprint",
+      "pick": "Search a blueprint…",
+      "add": "Add",
+      "importTitle": "Paste / JSON import and export",
+      "importHint": "One per line: name or typeID, ME, TE, runs or BPO — e.g. Raven Blueprint, 10, 20, BPO. Or paste exported JSON.",
+      "importPaste": "Import pasted lines",
+      "importJson": "Import JSON",
+      "export": "Copy manual list as JSON",
+      "clearManual": "Clear manual entries",
+      "imported": "Imported {n} blueprints.",
+      "importFailed": "Import failed: not valid JSON.",
+      "skipped": "{n} lines skipped",
+      "unknown": "not found: {names}",
+      "count": "{n} blueprints",
+      "empty": "The library is empty — the plan uses the assumptions (T1 ME 10 / TE 20).",
+      "source": "Source",
+      "sourceTip": {
+        "esi": "Read from ESI",
+        "manual": "Entered by hand (overrides ESI)"
+      },
+      "stockTitle": "Stock",
+      "stockNote": "Items you already have are deducted from the demand before deciding what to build or buy. The target products themselves are never deducted.",
+      "stockEnable": "Deduct stock from the plan",
+      "stockEffect": "covers {n} items",
+      "stockEsi": "Use ESI assets",
+      "locations": "Only count assets in these locations",
+      "locationsAll": "All locations",
+      "station": "Station #{id}",
+      "structure": "Structure #{id}",
+      "stockPasteTitle": "Paste stock",
+      "stockPasteHint": "One per line: name or typeID and quantity, separated by a tab, comma or two spaces (an in-game inventory copy works).",
+      "stockAdd": "Add to stock",
+      "stockReplace": "Replace stock",
+      "stockClear": "Clear pasted stock",
+      "stockImported": "Added {n} items to stock."
     }
   }
 }

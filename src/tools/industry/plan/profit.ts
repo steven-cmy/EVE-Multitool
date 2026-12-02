@@ -4,6 +4,7 @@
  * 材料价格与产品价格各自一张表（可以来自不同的市场中心）。
  */
 import { inventionTotalCost } from './chain';
+import type { LibraryEntry } from './library';
 import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
 import type { PlanEnv } from './env';
 import type { InventionOption } from './chain';
@@ -163,9 +164,9 @@ export function compareNode(
   recipe: Recipe,
   demand: number,
   prices: ReadonlyMap<number, number>,
-  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase } = {},
+  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry } = {},
 ): NodeCompare {
-  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase);
+  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase, options.owned);
   let materials: number | undefined = 0;
   for (const material of calc.jobPlan.materials) {
     const price = prices.get(material.typeID);

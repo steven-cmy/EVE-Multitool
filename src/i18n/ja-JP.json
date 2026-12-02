@@ -1815,7 +1815,25 @@
         "build": "このアイテムは常に製造（固定）",
         "auto": "計画に任せる（レシピがあれば製造）"
       },
-      "compareNote": "「製造」は材料の直接購入価格にジョブ費用を加えた概算です（1 階層のみ、推奨なし）。複数箇所で使うアイテムは 1 つのジョブに統合されます。"
+      "compareNote": "「製造」は材料の直接購入価格にジョブ費用を加えた概算です（1 階層のみ、推奨なし）。複数箇所で使うアイテムは 1 つのジョブに統合されます。",
+      "src": {
+        "esi": "ESI",
+        "manual": "手入力",
+        "invented": "発明産出",
+        "bought": "購入",
+        "assumed": "仮定"
+      },
+      "srcEsiTip": "ESI のブループリントライブラリにある実際の ME / TE を使用。",
+      "srcManualTip": "ブループリントライブラリに手入力した ME / TE を使用。",
+      "srcTip": {
+        "invented": "発明の産出物：ME 2 / TE 4 にデコーダー補正を加算（概算）。",
+        "bought": "購入した T2 BPC：回数・ME・TE は仮定値（ME 2 / TE 4、SDE の基本回数）。",
+        "assumed": "ライブラリにブループリントがありません：T1 は ME 10 / TE 20 と仮定（仮定値）。"
+      },
+      "ownedRuns": "BPC の回数：所持 {have}、必要 {need}",
+      "bpoOwned": "BPO（回数無制限）",
+      "fromStock": "在庫から {n}",
+      "fromStockTip": "在庫で賄う分：残りだけを製造または購入します。"
     },
     "summary": {
       "title": "サマリー",
@@ -1854,7 +1872,8 @@
       "jobs": "ジョブ一覧",
       "shopping": "購入リスト",
       "facilities": "施設",
-      "profiles": "プロファイル"
+      "profiles": "プロファイル",
+      "library": "ブループリントと在庫"
     },
     "shopping": {
       "copy": "リストをコピー",
@@ -1887,7 +1906,8 @@
       "unknownSkill": "{name} のスキルデータがありません。",
       "zeroProbability": "{name} の発明成功率が 0 のため購入にしました。",
       "missingMaterials": "価格のない材料：{names}",
-      "missingProducts": "価格のない製品：{names}"
+      "missingProducts": "価格のない製品：{names}",
+      "bpcShort": "{name} の BPC の回数が足りません：あと {short} 回分（コピーまたは購入が必要）。"
     },
     "facility": {
       "note": "活動ごとに施設プロファイルを 1 つ選びます。ジョブ費用・時間・材料ボーナスが決まります。",
@@ -2054,6 +2074,54 @@
       "perRun": "1 回あたり",
       "best": "最小",
       "compareNote": "期待コスト =（発明費用 + コピー費用 + データコア + デクリプター + 購入した T1 BPC）÷ 成功率。市場価格のないデクリプターは「自動」から除外されます。"
+    },
+    "lib": {
+      "charactersTitle": "キャラクター",
+      "login": "EVE キャラクターでログインすると ESI からブループリントと資産を読み込めます。下で手入力もできます。",
+      "charactersPlaceholder": "現在のキャラクター",
+      "charactersNote": "複数選択すると、ブループリントと資産を統合します。スキルはキャラクタープロファイルから取得します。",
+      "title": "ブループリントライブラリ",
+      "note": "ライブラリにあるブループリントは仮定ではなく実際の ME / TE と BPC 回数で計算します。所持している T2 は発明を行いません。手入力は ESI より優先されます。",
+      "useEsi": "ESI のブループリントを使う",
+      "refresh": "更新",
+      "needScope": "ブループリントの読み取りが未承認です（{names}）。",
+      "needScopeAssets": "資産の読み取りが未承認です（{names}）。",
+      "degrade": "代わりに下で手入力できます。",
+      "blueprint": "ブループリント",
+      "pick": "ブループリントを検索…",
+      "add": "追加",
+      "importTitle": "貼り付け / JSON のインポートとエクスポート",
+      "importHint": "1 行に 1 つ：名前または typeID, ME, TE, 回数 または BPO（例：Raven Blueprint, 10, 20, BPO）。エクスポートした JSON も貼り付け可。",
+      "importPaste": "貼り付けた行をインポート",
+      "importJson": "JSON をインポート",
+      "export": "手入力リストを JSON でコピー",
+      "clearManual": "手入力を消去",
+      "imported": "{n} 件のブループリントをインポートしました。",
+      "importFailed": "インポート失敗：JSON が不正です。",
+      "skipped": "{n} 行をスキップ",
+      "unknown": "未認識：{names}",
+      "count": "{n} 件のブループリント",
+      "empty": "ライブラリが空です：計画は仮定値（T1 ME 10 / TE 20）で計算します。",
+      "source": "出所",
+      "sourceTip": {
+        "esi": "ESI から取得",
+        "manual": "手入力（ESI より優先）"
+      },
+      "stockTitle": "在庫",
+      "stockNote": "既にある物品は、製造・購入を決める前に需要から差し引きます。目標の製品自体は差し引きません。",
+      "stockEnable": "在庫を計画から差し引く",
+      "stockEffect": "{n} 種を在庫で賄う",
+      "stockEsi": "ESI の資産を使う",
+      "locations": "これらの場所の資産のみ集計",
+      "locationsAll": "すべての場所",
+      "station": "ステーション #{id}",
+      "structure": "ストラクチャ #{id}",
+      "stockPasteTitle": "在庫を貼り付け",
+      "stockPasteHint": "1 行に 1 つ：名前または typeID と数量を、タブ・カンマ・スペース 2 つで区切る（ゲーム内の在庫コピーも可）。",
+      "stockAdd": "在庫に追加",
+      "stockReplace": "在庫を置き換え",
+      "stockClear": "貼り付けた在庫を消去",
+      "stockImported": "{n} 種を在庫に追加しました。"
     }
   }
 }

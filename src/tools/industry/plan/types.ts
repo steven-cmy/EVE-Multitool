@@ -127,7 +127,8 @@ export type Warning =
   | { kind: 'reactionBlocked'; typeID: number }
   | { kind: 'iterations'; limit: number }
   | { kind: 'unknownSkill'; typeID: number }
-  | { kind: 'zeroProbability'; typeID: number };
+  | { kind: 'zeroProbability'; typeID: number }
+  | { kind: 'bpcShort'; typeID: number; short: number };
 
 // ---------------------------------------------------------------------------
 // P2：全链发明与最优推荐

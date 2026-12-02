@@ -4,6 +4,7 @@ import { getSkillBonus } from '@/api/industry';
 import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/api/sde';
 import { loadFacility, type LoadedFacility } from '@/composables/planFacility';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
+import { usePlanOwned } from '@/composables/usePlanOwned';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { usePlanStore } from '@/stores/PlanStore';
@@ -69,6 +70,7 @@ export function usePlan() {
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const { nameOf, rowOf, ready: namesReady } = useTypeNames();
+  const owned = usePlanOwned();
 
   onMounted(() => void store.load());
 
@@ -316,6 +318,7 @@ export function usePlan() {
           prices: materialPrices.value,
           invention: store.state.inventions,
           decryptors: pricedDecryptors.value,
+          library: owned.libraryOf,
           slotHourValue: store.state.slotHourValue,
           objective: store.state.objective,
         })
@@ -329,6 +332,8 @@ export function usePlan() {
           book: book.value,
           env: env.value,
           selfSources: store.state.selfSources,
+          library: owned.libraryOf,
+          stock: owned.stock.value,
           inventionOption: resolvers.value.inventionOption,
           bpcPurchase: resolvers.value.bpcPurchase,
         })
@@ -363,6 +368,8 @@ export function usePlan() {
       decryptors: pricedDecryptors.value,
       invention: store.state.inventions,
       selfSources: store.state.selfSources,
+      library: owned.libraryOf,
+      stock: owned.stock.value,
       score: (candidate) => {
         const s = summarize(candidate);
         return { profit: s.profit, seconds: candidate.totalSeconds };
@@ -376,7 +383,7 @@ export function usePlan() {
     if (!plan.value || !optimal.value) return result;
     for (const [typeID, evaluation] of optimal.value.evaluations) {
       const node = plan.value.nodes.get(typeID);
-      if (node?.recipe && node.method !== evaluation.chosen) result.add(typeID);
+      if (node?.recipe && node.method !== evaluation.chosen && node.fromStock < node.demand) result.add(typeID);
     }
     return result;
   });
@@ -387,12 +394,14 @@ export function usePlan() {
     const result = new Map<number, NodeCompare>();
     if (!plan.value || !env.value || pricesLoading.value) return result;
     for (const node of plan.value.nodes.values()) {
-      if (node.recipe) {
+      const quantity = node.demand - node.fromStock;
+      if (node.recipe && quantity > 0) {
         result.set(
           node.typeID,
-          compareNode(env.value, node.recipe, node.demand, materialPrices.value, {
-            invention: resolvers.value?.inventionOption(node.typeID, node.demand),
-            purchase: resolvers.value?.bpcPurchase(node.typeID, node.demand),
+          compareNode(env.value, node.recipe, quantity, materialPrices.value, {
+            owned: node.recipe.kind === 'manufacturing' ? owned.libraryOf(node.recipe.blueprintTypeID) : undefined,
+            invention: resolvers.value?.inventionOption(node.typeID, quantity),
+            purchase: resolvers.value?.bpcPurchase(node.typeID, quantity),
           }),
         );
       }
@@ -402,6 +411,7 @@ export function usePlan() {
 
   return {
     store,
+    owned,
     profiles,
     nameOf,
     rowOf,

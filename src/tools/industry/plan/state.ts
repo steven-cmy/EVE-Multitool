@@ -1,4 +1,5 @@
 /** 计划的可持久化状态（纯数据，解析时逐字段校验，损坏的存档退回默认值） */
+import { parseManualBlueprints, parseStock, type ManualBlueprint, type Stock } from './library';
 import type { PlanTarget } from './resolve';
 import { DEFAULT_INVENTION_PREFS } from './types';
 import type { Activity, InventionPrefs, Objective, SelfSource } from './types';
@@ -26,6 +27,24 @@ export interface PlanState {
   slotHourValue: number;
   /** 各 T2 产物的发明偏好 */
   inventions: Record<number, InventionPrefs>;
+  /** 蓝图库与库存读哪些已登录角色（空 = 只用当前角色） */
+  ownedCharacterIds: number[];
+  library: {
+    /** 用 ESI 角色蓝图（需要授权 esi-characters.read_blueprints.v1） */
+    useEsi: boolean;
+    /** 手填 / 粘贴 / JSON 导入的蓝图（同一张蓝图手填优先） */
+    manual: ManualBlueprint[];
+  };
+  stock: {
+    /** 用 ESI 资产抵扣（需要授权 esi-assets.read_assets.v1） */
+    useEsi: boolean;
+    /** 只算这些位置里的资产（空 = 不限位置） */
+    locationIds: number[];
+    /** 粘贴的库存 */
+    pasted: Stock;
+    /** 是否启用抵扣（关闭 = 完全不扣，保留数据） */
+    enabled: boolean;
+  };
 }
 
 export const defaultPlanState = (): PlanState => ({
@@ -45,6 +64,9 @@ export const defaultPlanState = (): PlanState => ({
   objective: 'minCost',
   slotHourValue: 0,
   inventions: {},
+  ownedCharacterIds: [],
+  library: { useEsi: true, manual: [] },
+  stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false },
 });
 
 const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime'];
@@ -126,6 +148,11 @@ export function parsePlanState(raw: unknown): PlanState {
     }
   }
 
+  const ids = (value: unknown): number[] =>
+    Array.isArray(value) ? [...new Set(value.filter((x): x is number => Number.isInteger(x) && x > 0))] : [];
+  const libraryRaw = (p.library && typeof p.library === 'object' ? p.library : {}) as Record<string, unknown>;
+  const stockRaw = (p.stock && typeof p.stock === 'object' ? p.stock : {}) as Record<string, unknown>;
+
   return {
     version: 1,
     targets,
@@ -138,5 +165,13 @@ export function parsePlanState(raw: unknown): PlanState {
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
     slotHourValue: finiteNonNegative(p.slotHourValue),
     inventions,
+    ownedCharacterIds: ids(p.ownedCharacterIds),
+    library: { useEsi: libraryRaw.useEsi !== false, manual: parseManualBlueprints(libraryRaw.manual) },
+    stock: {
+      useEsi: stockRaw.useEsi === true,
+      locationIds: ids(stockRaw.locationIds),
+      pasted: parseStock(stockRaw.pasted),
+      enabled: stockRaw.enabled === true,
+    },
   };
 }
