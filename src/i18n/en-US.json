@@ -55,9 +55,7 @@
       "sell": "Sell orders"
     },
     "basis": {
-      "buyPercentile": "Buy 5%",
       "buyBest": "Buy best",
-      "sellPercentile": "Sell 5%",
       "buyFivePercent": "Buy 5%",
       "sellFivePercent": "Sell 5%",
       "sellBest": "Sell best"
@@ -157,14 +155,8 @@
       "depthLevels": "Levels per side",
       "zeroUnlimited": "0 means no limit.",
       "compare": "Hub comparison",
-      "quoteBasis": "Quote price",
       "percentScale": "Percent change",
       "arbitrage": "Hauling opportunities",
-      "tradeMode": "Trade mode",
-      "mode": {
-        "instant": "Sell to buy orders",
-        "list": "List a sell order"
-      },
       "salesTax": "Sales tax %",
       "brokerFee": "Broker fee %",
       "cargo": "Cargo m³",
@@ -197,11 +189,14 @@
       "sellAt": "Avg. sell (after fees)",
       "profit": "Profit",
       "margin": "Margin",
-      "arbitrageNote": {
-        "instant": "Walks both order books and takes only profitable volume. Ignores distance, risk and minimum order volumes.",
-        "list": "Assumes your sell order at the destination quote fills. A sale and its timing are not guaranteed."
-      },
-      "noOpportunity": "No profitable route with these settings."
+      "arbitrageNote": "Quantity is the volume at or better than the basis price at the origin (and at the destination when selling straight into buy orders), capped by cargo and budget. Taking sell orders is costed level by level; placing a buy order pays broker fee; listing a sell order pays sales tax and broker fee; selling into buy orders pays sales tax only. Fills and timing are not guaranteed; travel, risk and minimum order volumes are ignored.",
+      "noOpportunity": "No profitable route with these settings.",
+      "fromBasis": "Buy price at origin",
+      "toBasis": "Sell price at destination",
+      "basisHint": "Sell-order basis: at the origin you take sell orders, at the destination you list a sell order. Buy-order basis: at the origin you place a buy order, at the destination you sell straight into buy orders.",
+      "fromColumn": "Origin price ({basis})",
+      "toColumn": "Destination price ({basis})",
+      "arbitrageBasis": "Basis: buy at the origin at \"{from}\", sell at the destination at \"{to}\"; profit and margin use these two bases."
     },
     "tab": {
       "orders": "Orders",

@@ -210,3 +210,4 @@ fixtures/       装配与工业的参考数据
 3. 在 `src/tools/registry.ts` 的 `tools` 中注册并指定分组；导航栏和首页都从这份列表生成。
 4. 在 `src/i18n/` 的每个文件中添加文案；单元测试会检查各语言的 key 是否一致。
 5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/components/Type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
+6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/composables/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/components/Market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/tools/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/api/market/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
