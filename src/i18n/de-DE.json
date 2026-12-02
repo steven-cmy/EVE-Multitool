@@ -356,13 +356,9 @@
         "title": "Zeit",
         "desc": "Hilfen für EVE-Zeit, Ortszeit und Discord-Zeitstempel."
       },
-      "harvest": {
-        "title": "Gasabbau",
-        "desc": "Preise für Gaswolken und ISK pro m³, nach Marktgruppen sortiert."
-      },
       "mining": {
         "title": "Bergbau",
-        "desc": "Preise für Erz, Eis und Mondgestein mit m³ und ISK pro Stunde nach Schiff, Modulen, Kristallen, Fertigkeiten, Implantaten und Kommandoschub; Verkauf und Aufbereitung im Vergleich."
+        "desc": "Preise für Erz, Eis, Mondgestein und Gaswolken mit m³ und ISK pro Stunde nach Schiff, Modulen, Kristallen, Fertigkeiten, Implantaten und Kommandoschub; Verkauf und Aufbereitung im Vergleich."
       },
       "reprocess": {
         "title": "Wiederaufbereitung",
@@ -1021,10 +1017,6 @@
     }
   },
   "harvest": {
-    "title": "Gasabbau",
-    "kicker": "GASWOLKEN",
-    "subtitle": "Aktuelle Gaspreise vom ausgewählten Markt mit ISK pro m³, um Wolken unterschiedlichen Volumens zu vergleichen.",
-    "priceAt": "Preis: {location} / {basis}",
     "gas": {
       "gasType": "Gasart",
       "filter": "Filter",
@@ -1063,13 +1055,14 @@
   },
   "mining": {
     "title": "Bergbau",
-    "kicker": "Erz · Eis · Mondgestein",
-    "subtitle": "Wähle Schiff, Bergbaumodule, Kristalle, Fertigkeiten und Implantate und erhalte m³ und ISK pro Stunde für jedes Erz, Eis und Mondgestein auf dem gewählten Markt – im Vergleich Rohverkauf, Verkauf komprimiert und Wiederaufbereitung.",
+    "kicker": "Erz · Eis · Mondgestein · Gas",
+    "subtitle": "Wähle Schiff, Bergbau- oder Gasabbaumodule, Kristalle, Fertigkeiten und Implantate und erhalte m³ und ISK pro Stunde für jedes Erz, Eis, Mondgestein und jede Gaswolke auf dem gewählten Markt; bei Erzen vergleichst du Rohverkauf, Verkauf komprimiert und Wiederaufbereitung.",
     "priceAt": "Preise: {location} / {basis}",
     "mode": {
       "ore": "Erz",
       "ice": "Eis",
-      "moon": "Mondgestein"
+      "moon": "Mondgestein",
+      "gas": "Gas"
     },
     "setup": {
       "ship": "Schiff",

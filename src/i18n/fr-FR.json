@@ -356,13 +356,9 @@
         "title": "Heure",
         "desc": "Heure EVE, heure locale et horodatages Discord."
       },
-      "harvest": {
-        "title": "Récolte de gaz",
-        "desc": "Prix des nuages de gaz et ISK par m³, classés par groupe de marché."
-      },
       "mining": {
         "title": "Minage",
-        "desc": "Prix des minerais, de la glace et des minerais lunaires, avec m³ et ISK par heure selon le vaisseau, les modules, les cristaux, les compétences, les implants et la rafale de commandement ; comparez vente et raffinage."
+        "desc": "Prix des minerais, de la glace, des minerais lunaires et des nuages de gaz, avec m³ et ISK par heure selon le vaisseau, les modules, les cristaux, les compétences, les implants et la rafale de commandement ; comparez vente et raffinage."
       },
       "reprocess": {
         "title": "Retraitement",
@@ -1021,10 +1017,6 @@
     }
   },
   "harvest": {
-    "title": "Récolte de gaz",
-    "kicker": "NUAGES DE GAZ",
-    "subtitle": "Prix en direct des nuages de gaz sur le marché sélectionné, avec les ISK par m³ pour comparer des volumes différents.",
-    "priceAt": "Prix : {location} / {basis}",
     "gas": {
       "gasType": "Type de gaz",
       "filter": "Filtrer",
@@ -1063,13 +1055,14 @@
   },
   "mining": {
     "title": "Minage",
-    "kicker": "Minerai · glace · minerai lunaire",
-    "subtitle": "Choisissez un vaisseau, des modules de minage, des cristaux, des compétences et des implants pour obtenir les m³ et les ISK par heure de chaque minerai, glace et minerai lunaire sur le marché choisi, et comparez vente brute, vente compressée et raffinage.",
+    "kicker": "Minerai · glace · minerai lunaire · gaz",
+    "subtitle": "Choisissez un vaisseau, des modules de minage ou de récolte, des cristaux, des compétences et des implants pour obtenir les m³ et les ISK par heure de chaque minerai, glace, minerai lunaire et nuage de gaz sur le marché choisi ; pour les minerais, comparez aussi vente brute, vente compressée et raffinage.",
     "priceAt": "Prix : {location} / {basis}",
     "mode": {
       "ore": "Minerai",
       "ice": "Glace",
-      "moon": "Minerai lunaire"
+      "moon": "Minerai lunaire",
+      "gas": "Gaz"
     },
     "setup": {
       "ship": "Vaisseau",
