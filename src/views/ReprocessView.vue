@@ -421,7 +421,7 @@ const onProfileChosen = (id: string) => {
 };
 const skillSourceLabel = computed(() => {
   const kind = skillSource.value.kind;
-  return i18n.t(
+  const label = i18n.t(
     kind === 'esi'
       ? 'reprocess.sourceEsi'
       : kind === 'allV'
@@ -430,6 +430,7 @@ const skillSourceLabel = computed(() => {
           ? 'reprocess.sourceProfile'
           : 'reprocess.sourceManual',
   );
+  return kind === 'esi' && selectedProfile.value ? `${label} · ${selectedProfile.value.name}` : label;
 });
 
 // 已登录且读过 ESI 技能、还没有对应档案时，用已读到的技能生成（只写本机，不发请求）
