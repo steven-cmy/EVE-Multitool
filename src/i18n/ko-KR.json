@@ -387,6 +387,10 @@
       "research": {
         "title": "연구",
         "desc": "청사진 ME / TE 연구: 시간, 작업 비용, 스킬과 시설, 본전 실행 횟수."
+      },
+      "copying": {
+        "title": "복사",
+        "desc": "청사진 복사: 복사본 수와 실행 횟수, 시간, 작업 비용, 슬롯, 자가 사용 또는 판매 시 비용 분배."
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "산업으로 가져오기 (제조)",
         "invention": "산업으로 가져오기 (발명)",
         "research_material": "연구 도구에서 열기",
-        "research_time": "연구 도구에서 열기"
+        "research_time": "연구 도구에서 열기",
+        "copying": "복사 도구에서 열기"
       }
     },
     "retry": "다시 시도"
@@ -1529,5 +1534,39 @@
       "invention": "발명",
       "reverse_engineering": "리버스 엔지니어링"
     }
+  },
+  "copying": {
+    "title": "복사",
+    "kicker": "청사진 복사",
+    "subtitle": "원본(BPO)을 청사진 복사본(BPC)으로 만들기: 복사본 수와 실행 횟수, 한 장·전체 시간, 작업 비용, 슬롯 병렬, 자가 사용 또는 판매 시 비용 분배.",
+    "notCopyable": "이 청사진은 복사할 수 없습니다(복사 활동 없음).",
+    "empty": "청사진을 고르거나 아이템 페이지의 “과정” 탭에서 들어오세요.",
+    "job": "복사 작업",
+    "runsPerCopy": "복사본당 실행 횟수 (최대 {max})",
+    "copies": "복사본 수",
+    "jobs": "병렬 작업 수 (슬롯 {slots})",
+    "output": "결과",
+    "outputText": "복사본 {copies}장, 각 {runs}회, ME {me} / TE {te}",
+    "product": "제품",
+    "totalTime": "총 작업 시간",
+    "wallTime": "{jobs}개 작업으로 나눴을 때 실제 시간",
+    "baseTime": "스킬 미적용 기본 시간",
+    "feeBreakdown": "작업 비용 구성:",
+    "partIndex": "비용 지수 부분",
+    "partTax": "시설 세금",
+    "amortize": {
+      "title": "비용 분배",
+      "perCopy": "복사본당 비용",
+      "perRun": "실행 1회당 비용",
+      "materials": "실행 1회당 재료 비용 (복사본의 ME 기준)",
+      "shareMaterials": "재료 비용 대비 비율",
+      "shareProduct": "제품 가치 대비 비율",
+      "salePrice": "복사본당 판매 가격 (선택)",
+      "revenue": "판매 수입",
+      "net": "작업 비용 제외 순수입",
+      "perHour": "시간당 (실제 시간)",
+      "note": "복사본은 원본의 ME / TE를 물려받습니다. 비용과 시간은 복사본 수와 실행 횟수에 비례하며, 작업을 나눠도 실제 시간만 바뀌고 비용은 같습니다. 판매 가격은 직접 입력하며 BPC 시세는 조회하지 않습니다."
+    },
+    "sources": "출처: 복사 시간과 작업 비용 공식은 EVE University Wiki “Research”, “Upwell structure”(CC BY-SA, 공식과 수치만 인용), 청사진 속성은 SDE, 비용 지수와 조정 가격은 ESI. “추정”으로 표시한 수치는 완전히 검증되지 않았습니다: 픽스처 06(Armageddon, Otitoh)은 공식과 0.56% 차이가 나며(스크린샷에 비용 지수와 시설 세금이 없음), 시간 계수 0.85의 출처(Science III 또는 Advanced Industry V)는 미정입니다."
   }
 }

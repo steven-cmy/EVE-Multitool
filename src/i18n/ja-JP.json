@@ -387,6 +387,10 @@
       "research": {
         "title": "研究",
         "desc": "ブループリントの ME / TE 研究：時間、ジョブ費用、スキルと施設、元が取れるラン数。"
+      },
+      "copying": {
+        "title": "コピー",
+        "desc": "ブループリントコピー：コピー数とラン数、時間、ジョブ費用、スロット、自家用または販売でのコスト按分。"
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "産業にインポート（製造）",
         "invention": "産業にインポート（発明）",
         "research_material": "研究ツールで開く",
-        "research_time": "研究ツールで開く"
+        "research_time": "研究ツールで開く",
+        "copying": "コピーツールで開く"
       }
     },
     "retry": "再試行"
@@ -1529,5 +1534,39 @@
       "invention": "インベンション",
       "reverse_engineering": "リバースエンジニアリング"
     }
+  },
+  "copying": {
+    "title": "コピー",
+    "kicker": "ブループリントコピー",
+    "subtitle": "オリジナル（BPO）をブループリントコピー（BPC）にする：コピー数とラン数、1 枚あたりと合計の時間、ジョブ費用、スロット並列、自家用または販売でのコスト按分。",
+    "notCopyable": "このブループリントはコピーできません（コピーアクティビティなし）。",
+    "empty": "ブループリントを選ぶか、アイテムページの「プロセス」タブから開いてください。",
+    "job": "コピージョブ",
+    "runsPerCopy": "1 コピーあたりのラン数（最大 {max}）",
+    "copies": "コピー数",
+    "jobs": "並列ジョブ数（スロット {slots}）",
+    "output": "出力",
+    "outputText": "{copies} コピー、各 {runs} ラン、ME {me} / TE {te}",
+    "product": "製品",
+    "totalTime": "合計作業時間",
+    "wallTime": "{jobs} ジョブに分けた場合の実時間",
+    "baseTime": "スキルなしの基本時間",
+    "feeBreakdown": "ジョブ費用の内訳：",
+    "partIndex": "コストインデックス分",
+    "partTax": "施設税",
+    "amortize": {
+      "title": "コスト按分",
+      "perCopy": "1 コピーあたりの費用",
+      "perRun": "1 ランあたりの費用",
+      "materials": "1 ランの素材コスト（コピーの ME で）",
+      "shareMaterials": "素材コストに占める割合",
+      "shareProduct": "製品価値に占める割合",
+      "salePrice": "1 コピーの販売価格（任意）",
+      "revenue": "販売収入",
+      "net": "ジョブ費用を引いた純収入",
+      "perHour": "1 時間あたり（実時間）",
+      "note": "コピーは元の ME / TE を引き継ぎます。費用と時間はコピー数とラン数に比例し、ジョブを分けても実時間が変わるだけで費用は変わりません。販売価格は手入力で、BPC の市場価格は参照しません。"
+    },
+    "sources": "出典：コピー時間とジョブ費用の式は EVE University Wiki「Research」「Upwell structure」（CC BY-SA、式と数値のみ引用）、ブループリント属性は SDE、コストインデックスと調整価格は ESI。「概算」と表示した数値は完全には検証されていません：フィクスチャ 06（Armageddon、Otitoh）は式と 0.56% ずれ（スクリーンショットにコストインデックスも施設税もありません）、時間係数 0.85 の出所（Science III か Advanced Industry V）は未確定です。"
   }
 }

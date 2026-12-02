@@ -387,6 +387,10 @@
       "research": {
         "title": "Investigación",
         "desc": "Investigación ME / TE de planos: tiempo, tarifa, habilidades e instalación, y ejecuciones para amortizar."
+      },
+      "copying": {
+        "title": "Copia",
+        "desc": "Copia de planos: copias y ejecuciones, tiempo, tarifa, ranuras y amortización del coste para uso propio o venta."
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "Importar a Industria (fabricación)",
         "invention": "Importar a Industria (invención)",
         "research_material": "Abrir en Investigación",
-        "research_time": "Abrir en Investigación"
+        "research_time": "Abrir en Investigación",
+        "copying": "Abrir en Copia"
       }
     },
     "retry": "Reintentar"
@@ -1529,5 +1534,39 @@
       "invention": "Invención",
       "reverse_engineering": "Ingeniería inversa"
     }
+  },
+  "copying": {
+    "title": "Copia",
+    "kicker": "Copia de planos",
+    "subtitle": "Copia un original (BPO) en copias de plano (BPC): copias y ejecuciones, tiempo por copia y total, tarifa, ranuras en paralelo y amortización del coste para uso propio o venta.",
+    "notCopyable": "Este plano no se puede copiar (no tiene actividad de copia).",
+    "empty": "Elige un plano para empezar o llega desde la pestaña «Proceso» de un objeto.",
+    "job": "Trabajo de copia",
+    "runsPerCopy": "Ejecuciones por copia (máx. {max})",
+    "copies": "Número de copias",
+    "jobs": "Trabajos en paralelo ({slots} ranuras)",
+    "output": "Resultado",
+    "outputText": "{copies} copias de {runs} ejecuciones cada una, ME {me} / TE {te}",
+    "product": "Producto",
+    "totalTime": "Tiempo total de trabajo",
+    "wallTime": "Tiempo real dividido en {jobs} trabajos",
+    "baseTime": "Tiempo base sin habilidades",
+    "feeBreakdown": "Desglose de la tarifa:",
+    "partIndex": "Parte del índice de coste",
+    "partTax": "Impuesto de instalación",
+    "amortize": {
+      "title": "Amortización del coste",
+      "perCopy": "Tarifa por copia",
+      "perRun": "Tarifa por ejecución",
+      "materials": "Coste de materiales por ejecución (con el ME de la copia)",
+      "shareMaterials": "Proporción del coste de materiales",
+      "shareProduct": "Proporción del valor del producto",
+      "salePrice": "Precio de venta por copia (opcional)",
+      "revenue": "Ingresos por venta",
+      "net": "Neto tras la tarifa",
+      "perHour": "Por hora (tiempo real)",
+      "note": "Las copias heredan el ME / TE del original. Tarifa y tiempo crecen linealmente con copias y ejecuciones; dividir en varios trabajos solo cambia el tiempo real, no la tarifa. El precio de venta lo introduces tú; la herramienta no consulta precios de BPC."
+    },
+    "sources": "Fuentes: tiempo de copia y fórmula de tarifa de la wiki de EVE University («Research», «Upwell structure»; CC BY-SA, solo fórmulas y cifras); atributos de planos del SDE; índices de coste y precios ajustados de ESI. Las cifras marcadas «Estimación» no están del todo verificadas: el fixture 06 (Armageddon, Otitoh) difiere un 0,56 % de la fórmula (la captura no muestra índice de coste ni impuesto de instalación) y el origen del factor de tiempo 0,85 (Science III o Advanced Industry V) sigue sin decidirse."
   }
 }

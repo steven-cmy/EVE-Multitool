@@ -387,6 +387,10 @@
       "research": {
         "title": "Recherche",
         "desc": "Recherche ME / TE des plans : durée, frais, compétences et installation, et nombre de cycles pour amortir."
+      },
+      "copying": {
+        "title": "Copie",
+        "desc": "Copie de plans : copies et cycles, durée, frais, slots et amortissement du coût pour usage propre ou vente."
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "Importer dans Industrie (fabrication)",
         "invention": "Importer dans Industrie (invention)",
         "research_material": "Ouvrir dans Recherche",
-        "research_time": "Ouvrir dans Recherche"
+        "research_time": "Ouvrir dans Recherche",
+        "copying": "Ouvrir dans Copie"
       }
     },
     "retry": "Réessayer"
@@ -1529,5 +1534,39 @@
       "invention": "Invention",
       "reverse_engineering": "Ingénierie inverse"
     }
+  },
+  "copying": {
+    "title": "Copie",
+    "kicker": "Copie de plans",
+    "subtitle": "Copier un original (BPO) en copies de plan (BPC) : copies et cycles, durée par copie et totale, frais, slots en parallèle et amortissement du coût pour usage propre ou vente.",
+    "notCopyable": "Ce plan ne peut pas être copié (pas d’activité de copie).",
+    "empty": "Choisis un plan pour commencer, ou arrive depuis l’onglet « Processus » d’un objet.",
+    "job": "Tâche de copie",
+    "runsPerCopy": "Cycles par copie (max. {max})",
+    "copies": "Nombre de copies",
+    "jobs": "Tâches en parallèle ({slots} slots)",
+    "output": "Résultat",
+    "outputText": "{copies} copies de {runs} cycles chacune, ME {me} / TE {te}",
+    "product": "Produit",
+    "totalTime": "Temps de travail total",
+    "wallTime": "Durée réelle en {jobs} tâches",
+    "baseTime": "Durée de base sans compétences",
+    "feeBreakdown": "Détail des frais :",
+    "partIndex": "Part de l’indice de coût",
+    "partTax": "Taxe d’installation",
+    "amortize": {
+      "title": "Amortissement du coût",
+      "perCopy": "Frais par copie",
+      "perRun": "Frais par cycle",
+      "materials": "Coût des matériaux par cycle (au ME de la copie)",
+      "shareMaterials": "Part du coût des matériaux",
+      "shareProduct": "Part de la valeur du produit",
+      "salePrice": "Prix de vente par copie (facultatif)",
+      "revenue": "Recettes de vente",
+      "net": "Net après les frais",
+      "perHour": "Par heure (durée réelle)",
+      "note": "Les copies héritent du ME / TE de l’original. Frais et durée croissent linéairement avec copies et cycles ; répartir en plusieurs tâches ne change que la durée réelle, pas les frais. Le prix de vente est à saisir ; l’outil ne consulte pas les prix des BPC."
+    },
+    "sources": "Sources : durée de copie et formule des frais issues du wiki EVE University (« Research », « Upwell structure » ; CC BY-SA, formules et chiffres seulement) ; attributs des plans issus du SDE ; indices de coût et prix ajustés issus d’ESI. Les chiffres marqués « Estimation » ne sont pas entièrement vérifiés : la fixture 06 (Armageddon, Otitoh) s’écarte de 0,56 % de la formule (la capture n’affiche ni l’indice de coût ni la taxe d’installation) et l’origine du facteur de temps 0,85 (Science III ou Advanced Industry V) reste indécise."
   }
 }

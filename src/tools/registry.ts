@@ -6,6 +6,7 @@ import type { Component } from 'vue';
 import {
   BuildingFactory,
   Clock,
+  Copy,
   Crosshair,
   Database,
   Diamond,
@@ -104,6 +105,15 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'research.title',
     card: { title: 'home.cards.research.title', desc: 'home.cards.research.desc' },
+  },
+  {
+    route: 'copying',
+    eveIcon: 3402,
+    section: 'blueprints',
+    icon: Copy,
+    group: 'production',
+    title: 'copying.title',
+    card: { title: 'home.cards.copying.title', desc: 'home.cards.copying.desc' },
   },
   {
     route: 'industry',

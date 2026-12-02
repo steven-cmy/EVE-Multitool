@@ -387,6 +387,10 @@
       "research": {
         "title": "Research",
         "desc": "Blueprint ME / TE research: time, job fee, skills and facility, and the break-even number of runs."
+      },
+      "copying": {
+        "title": "Copying",
+        "desc": "Blueprint copying: copies and runs, time, job fee, slots, and cost amortised over your own use or a sale."
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "Import into Industry (manufacturing)",
         "invention": "Import into Industry (invention)",
         "research_material": "Open in the Research tool",
-        "research_time": "Open in the Research tool"
+        "research_time": "Open in the Research tool",
+        "copying": "Open in the Copying tool"
       }
     },
     "retry": "Retry"
@@ -1529,5 +1534,39 @@
       "invention": "Invention",
       "reverse_engineering": "Reverse engineering"
     }
+  },
+  "copying": {
+    "title": "Copying",
+    "kicker": "Blueprint copying",
+    "subtitle": "Copy an original (BPO) into blueprint copies (BPC): copies and runs, per-copy and total time, job fee, parallel slots, and the cost amortised over your own use or a sale.",
+    "notCopyable": "This blueprint cannot be copied (no copying activity).",
+    "empty": "Pick a blueprint to start, or arrive from the “Process” tab of an item page.",
+    "job": "Copy job",
+    "runsPerCopy": "Runs per copy (max {max})",
+    "copies": "Number of copies",
+    "jobs": "Parallel jobs ({slots} slots)",
+    "output": "Output",
+    "outputText": "{copies} copies, {runs} runs each, ME {me} / TE {te}",
+    "product": "Product",
+    "totalTime": "Total job time",
+    "wallTime": "Wall-clock time split into {jobs} jobs",
+    "baseTime": "Base time without skills",
+    "feeBreakdown": "Job fee breakdown:",
+    "partIndex": "Cost index part",
+    "partTax": "Facility tax",
+    "amortize": {
+      "title": "Cost amortisation",
+      "perCopy": "Fee per copy",
+      "perRun": "Fee per run",
+      "materials": "Material cost per run (at the copy’s ME)",
+      "shareMaterials": "Share of material cost",
+      "shareProduct": "Share of product value",
+      "salePrice": "Sale price per copy (optional)",
+      "revenue": "Sales revenue",
+      "net": "Net after job fee",
+      "perHour": "Per hour (wall-clock)",
+      "note": "Copies inherit the original’s ME / TE. Fee and time grow linearly with copies and runs; splitting into several jobs only changes the wall-clock time, not the fee. The sale price is yours to enter; the tool does not look up BPC market prices."
+    },
+    "sources": "Sources: copy time and job-fee formulas from the EVE University Wiki “Research” and “Upwell structure” pages (CC BY-SA, formulas and numbers only); blueprint attributes from the SDE; cost indices and adjusted prices from ESI. Numbers marked “Estimate” are not fully checked: fixture 06 (Armageddon, Otitoh) differs from the formula by 0.56% (the screenshot shows neither cost index nor facility tax), and the origin of the 0.85 time factor (Science III or Advanced Industry V) is undecided."
   }
 }

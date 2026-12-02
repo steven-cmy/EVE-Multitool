@@ -387,6 +387,10 @@
       "research": {
         "title": "研究",
         "desc": "蓝图 ME / TE 研究：时间、任务费、技能与设施，以及回本流程数。"
+      },
+      "copying": {
+        "title": "复制",
+        "desc": "蓝图拷贝：份数与流程数、用时、任务费、槽位，以及自用或出售的成本摊销。"
       }
     },
     "external": {
@@ -557,7 +561,8 @@
         "manufacturing": "导入工业工具（制造）",
         "invention": "导入工业工具（发明）",
         "research_material": "在研究工具中打开",
-        "research_time": "在研究工具中打开"
+        "research_time": "在研究工具中打开",
+        "copying": "在复制工具中打开"
       }
     },
     "retry": "重试"
@@ -1529,5 +1534,39 @@
       "invention": "发明",
       "reverse_engineering": "逆向工程"
     }
+  },
+  "copying": {
+    "title": "复制",
+    "kicker": "蓝图拷贝",
+    "subtitle": "把原版蓝图（BPO）拷成蓝图拷贝（BPC）：份数与流程数、单份与总用时、任务费、槽位并行，以及自用或出售的成本摊销。",
+    "notCopyable": "这个蓝图不能拷贝（没有复制活动）。",
+    "empty": "选一个蓝图开始，或者从详情页的“流程”标签进入。",
+    "job": "拷贝任务",
+    "runsPerCopy": "每份流程数（最多 {max}）",
+    "copies": "拷贝份数",
+    "jobs": "并行任务数（槽位 {slots}）",
+    "output": "产出",
+    "outputText": "{copies} 份拷贝，每份 {runs} 流程，ME {me} / TE {te}",
+    "product": "产物",
+    "totalTime": "总工作时间",
+    "wallTime": "拆成 {jobs} 个任务后的实际用时",
+    "baseTime": "未计技能的基础时间",
+    "feeBreakdown": "任务费构成：",
+    "partIndex": "成本指数部分",
+    "partTax": "设施税",
+    "amortize": {
+      "title": "成本摊销",
+      "perCopy": "每份拷贝的费用",
+      "perRun": "每个流程摊到的费用",
+      "materials": "每流程材料成本（按拷贝的 ME）",
+      "shareMaterials": "占材料成本",
+      "shareProduct": "占产物价值",
+      "salePrice": "每份拷贝的出售价格（可选）",
+      "revenue": "出售收入",
+      "net": "扣除任务费后的净收入",
+      "perHour": "每小时（按实际用时）",
+      "note": "拷贝出的蓝图继承原蓝图的 ME / TE；任务费与时间对份数、流程数线性增长，拆成几个任务只改变实际用时，不改变费用。出售价格是你自己填的，工具不查蓝图拷贝的市价。"
+    },
+    "sources": "出处：拷贝时间与任务费公式来自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图属性来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：夹具 06（Armageddon，Otitoh）的任务费与公式相差 0.56%（截图没显示成本指数与设施税），时间技能系数 0.85 的来源（Science III 或 Advanced Industry V）未定。"
   }
 }
