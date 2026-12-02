@@ -211,7 +211,6 @@
       "range": "Alcance",
       "minVolume": "Cant. mín.",
       "expires": "Caduca en",
-      "showMore": "Mostrar {count} más",
       "rangeStation": "Estación",
       "rangeSystem": "Sistema",
       "rangeRegion": "Región",
@@ -221,7 +220,28 @@
       "structureHint": "Inicia sesión y concede acceso a estructuras para ver sus nombres.",
       "structureGrant": "Autorizar",
       "sortHint": "Haz clic en una columna para ordenar; los clics anteriores pasan a criterios secundarios",
-      "sortClear": "Quitar orden"
+      "sortReset": "Restablecer orden",
+      "limited": "Mostrando las primeras {shown} de {total} órdenes",
+      "settings": {
+        "title": "Ajustes de la lista de órdenes",
+        "rows": "Filas visibles por lado",
+        "rowsNote": "Las demás órdenes se desplazan dentro de la tabla.",
+        "mark": "Marcar órdenes según la ubicación del personaje y la ruta (tras iniciar sesión)",
+        "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee cada 20 segundos aproximadamente mientras la página está abierta.",
+        "reset": "Restaurar valores"
+      },
+      "legend": {
+        "title": "Leyenda del marcado de órdenes",
+        "path": "Nombre de sistema en amarillo: en la ruta hacia este mercado",
+        "near": "Verde: orden de venta en tu sistema / orden de compra cuyo alcance te cubre",
+        "far": "Rojo: orden de compra cuyo alcance no te llega",
+        "dock": "Fondo amarillo: orden de venta en tu sistema pero no en tu estación"
+      },
+      "mark": {
+        "login": "Inicia sesión y concede acceso a la ubicación para marcar órdenes según tu posición.",
+        "scope": "Concede acceso a la ubicación para marcar órdenes según tu posición.",
+        "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
+      }
     }
   },
   "reprocess": {
@@ -428,6 +448,30 @@
       "met": "Requisito cumplido",
       "unmet": "Requisito sin cumplir"
     },
+    "compare": {
+      "tab": "Comparar",
+      "attribute": "Atributo",
+      "onlyDiff": "Mostrar solo las diferencias",
+      "empty": "No hay otras variantes en el mismo grupo y grupo de mercado.",
+      "truncated": "Se muestran solo {count} objetos.",
+      "current": "Actual",
+      "failed": "No se pudieron cargar los datos de comparación.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Facción",
+        "5": "Oficial",
+        "6": "Deadspace",
+        "14": "Tech III"
+      }
+    },
+    "resist": {
+      "shield": "Resistencias del escudo",
+      "armor": "Resistencias del blindaje",
+      "hull": "Resistencias de la estructura"
+    },
     "tabs": {
       "overview": "Resumen",
       "usedBy": "Usado por",
@@ -627,7 +671,7 @@
       "align": "Tiempo de alineación",
       "signature": "Radio de firma",
       "scanRes": "Resolución de escaneo",
-      "sensor": "Potencia de sensores",
+      "sensor": "Intensidad del sensor",
       "maxTargets": "Objetivos fijados máx.",
       "weaponDps": "DPS de armas",
       "droneDps": "DPS de drones",
@@ -1049,7 +1093,8 @@
       "blueprints": "Leer planos",
       "assets": "Leer activos",
       "jobs": "Leer trabajos industriales",
-      "structures": "Leer nombres de estructuras"
+      "structures": "Leer nombres de estructuras",
+      "location": "Leer la ubicación del personaje"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",

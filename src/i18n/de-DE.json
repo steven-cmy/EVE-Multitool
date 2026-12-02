@@ -211,7 +211,6 @@
       "range": "Reichweite",
       "minVolume": "Mindestmenge",
       "expires": "Läuft ab in",
-      "showMore": "{count} weitere anzeigen",
       "rangeStation": "Station",
       "rangeSystem": "System",
       "rangeRegion": "Region",
@@ -221,7 +220,28 @@
       "structureHint": "Melde dich an und erteile den Strukturzugriff, um Strukturnamen anzuzeigen.",
       "structureGrant": "Autorisieren",
       "sortHint": "Spalte anklicken zum Sortieren; frühere Klicks werden zu Nebenschlüsseln",
-      "sortClear": "Sortierung löschen"
+      "sortReset": "Sortierung zurücksetzen",
+      "limited": "Die ersten {shown} von {total} Aufträgen werden angezeigt",
+      "settings": {
+        "title": "Einstellungen der Auftragsliste",
+        "rows": "Angezeigte Zeilen pro Seite",
+        "rowsNote": "Weitere Aufträge scrollen innerhalb der Tabelle.",
+        "mark": "Aufträge nach Charakterstandort und Route markieren (nach Anmeldung)",
+        "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird bei geöffneter Seite etwa alle 20 Sekunden gelesen.",
+        "reset": "Standard wiederherstellen"
+      },
+      "legend": {
+        "title": "Legende der Auftragsmarkierung",
+        "path": "Gelber Systemname: auf der Route zu diesem Markt",
+        "near": "Grün: Verkaufsauftrag in deinem System / Kaufauftrag, dessen Reichweite dich abdeckt",
+        "far": "Rot: Kaufauftrag, dessen Reichweite dich nicht erreicht",
+        "dock": "Gelber Hintergrund: Verkaufsauftrag in deinem System, aber nicht an deiner Station"
+      },
+      "mark": {
+        "login": "Melde dich an und erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
+        "scope": "Erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
+        "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
+      }
     }
   },
   "reprocess": {
@@ -427,6 +447,30 @@
       "progress": "Gelernt {current} / benötigt {required}",
       "met": "Voraussetzung erfüllt",
       "unmet": "Voraussetzung nicht erfüllt"
+    },
+    "compare": {
+      "tab": "Vergleich",
+      "attribute": "Attribut",
+      "onlyDiff": "Nur Unterschiede anzeigen",
+      "empty": "Keine weiteren Varianten in derselben Gruppe und Marktgruppe.",
+      "truncated": "Es werden nur {count} Gegenstände angezeigt.",
+      "current": "Aktuell",
+      "failed": "Vergleichsdaten konnten nicht geladen werden.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Fraktion",
+        "5": "Offizier",
+        "6": "Deadspace",
+        "14": "Tech III"
+      }
+    },
+    "resist": {
+      "shield": "Schildresistenzen",
+      "armor": "Panzerungsresistenzen",
+      "hull": "Strukturresistenzen"
     },
     "tabs": {
       "overview": "Übersicht",
@@ -1049,7 +1093,8 @@
       "blueprints": "Blaupausen lesen",
       "assets": "Besitz lesen",
       "jobs": "Industrieaufträge lesen",
-      "structures": "Strukturnamen lesen"
+      "structures": "Strukturnamen lesen",
+      "location": "Charakterstandort lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

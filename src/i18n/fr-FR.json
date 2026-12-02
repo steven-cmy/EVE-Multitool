@@ -211,7 +211,6 @@
       "range": "Portée",
       "minVolume": "Qté min.",
       "expires": "Expire dans",
-      "showMore": "Afficher {count} de plus",
       "rangeStation": "Station",
       "rangeSystem": "Système",
       "rangeRegion": "Région",
@@ -221,7 +220,28 @@
       "structureHint": "Connectez-vous et autorisez l'accès aux structures pour afficher leurs noms.",
       "structureGrant": "Autoriser",
       "sortHint": "Cliquez sur une colonne pour trier ; les clics précédents deviennent des critères secondaires",
-      "sortClear": "Effacer le tri"
+      "sortReset": "Réinitialiser le tri",
+      "limited": "Affichage des {shown} premiers ordres sur {total}",
+      "settings": {
+        "title": "Réglages de la liste d’ordres",
+        "rows": "Lignes affichées par côté",
+        "rowsNote": "Les ordres suivants défilent dans le tableau.",
+        "mark": "Marquer les ordres selon la position du personnage et l’itinéraire (après connexion)",
+        "markNote": "Désactivé par défaut. Nécessite une connexion et un accès en lecture seule à la position (esi-location.read_location.v1), demandé seulement quand vous activez l’option et cliquez sur Autoriser. La position est lue environ toutes les 20 secondes tant que la page est ouverte.",
+        "reset": "Rétablir les valeurs par défaut"
+      },
+      "legend": {
+        "title": "Légende du marquage des ordres",
+        "path": "Nom de système en jaune : sur l’itinéraire vers ce marché",
+        "near": "Vert : ordre de vente dans votre système / ordre d’achat dont la portée vous couvre",
+        "far": "Rouge : ordre d’achat dont la portée ne vous atteint pas",
+        "dock": "Fond jaune : ordre de vente dans votre système mais pas dans votre station"
+      },
+      "mark": {
+        "login": "Connectez-vous et autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
+        "scope": "Autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
+        "error": "Impossible de lire la position du personnage pour le moment ; nouvelle tentative à venir."
+      }
     }
   },
   "reprocess": {
@@ -428,6 +448,30 @@
       "met": "Prérequis rempli",
       "unmet": "Prérequis non rempli"
     },
+    "compare": {
+      "tab": "Comparer",
+      "attribute": "Attribut",
+      "onlyDiff": "Afficher uniquement les différences",
+      "empty": "Aucune autre variante dans le même groupe et groupe de marché.",
+      "truncated": "Seuls {count} objets sont affichés.",
+      "current": "Actuel",
+      "failed": "Impossible de charger les données de comparaison.",
+      "metaLevel": "Méta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Faction",
+        "5": "Officier",
+        "6": "Deadspace",
+        "14": "Tech III"
+      }
+    },
+    "resist": {
+      "shield": "Résistances du bouclier",
+      "armor": "Résistances du blindage",
+      "hull": "Résistances de la structure"
+    },
     "tabs": {
       "overview": "Aperçu",
       "usedBy": "Utilisé par",
@@ -627,7 +671,7 @@
       "align": "Temps d'alignement",
       "signature": "Rayon de signature",
       "scanRes": "Résolution de balayage",
-      "sensor": "Puissance des capteurs",
+      "sensor": "Puissance de détection",
       "maxTargets": "Cibles verrouillées max.",
       "weaponDps": "DPS des armes",
       "droneDps": "DPS des drones",
@@ -1049,7 +1093,8 @@
       "blueprints": "Lire les plans",
       "assets": "Lire les actifs",
       "jobs": "Lire les travaux industriels",
-      "structures": "Lire les noms de structures"
+      "structures": "Lire les noms de structures",
+      "location": "Lire la position du personnage"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",

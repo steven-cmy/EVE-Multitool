@@ -1,18 +1,5 @@
 <template>
   <div class="history-chart">
-    <div class="history-readout" aria-live="off">
-      <template v-if="readout">
-        <span class="history-readout-date num">{{ readout.date }}</span>
-        <span v-for="item in readout.items" :key="item.key" class="history-readout-item">
-          <i v-if="item.color" :style="{ background: item.color }" aria-hidden="true"></i>
-          <span class="history-readout-label">{{ item.label }}</span>
-          <span class="num">{{ item.value }}</span>
-        </span>
-        <span v-if="!readout.traded" class="history-readout-label">
-          {{ i18n.t('market.chart.noTrade') }}
-        </span>
-      </template>
-    </div>
     <div class="history-stage">
       <div ref="container" class="history-canvas" :style="{ '--panes': subPanes }"></div>
       <div class="history-releases">
@@ -39,6 +26,19 @@
           </ul>
         </div>
       </div>
+    </div>
+    <div class="history-readout" aria-live="off">
+      <template v-if="readout">
+        <span class="history-readout-date num">{{ readout.date }}</span>
+        <span v-for="item in readout.items" :key="item.key" class="history-readout-item">
+          <i v-if="item.color" :style="{ background: item.color }" aria-hidden="true"></i>
+          <span class="history-readout-label">{{ item.label }}</span>
+          <span class="num">{{ item.value }}</span>
+        </span>
+        <span v-if="!readout.traded" class="history-readout-label">
+          {{ i18n.t('market.chart.noTrade') }}
+        </span>
+      </template>
     </div>
   </div>
 </template>

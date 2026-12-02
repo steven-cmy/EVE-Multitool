@@ -10,6 +10,31 @@
     </n-alert>
 
     <template v-else>
+      <div class="order-bar">
+        <p v-if="markHint" class="order-hint">
+          {{ markHint }}
+          <RouterLink v-if="markGrant" :to="{ name: 'sso-login', query: markGrant }">
+            {{ i18n.t('market.orderList.structureGrant') }}
+          </RouterLink>
+        </p>
+        <ul v-else-if="marking" class="order-legend" :aria-label="i18n.t('market.orderList.legend.title')">
+          <li><i class="swatch swatch-path">A</i>{{ i18n.t('market.orderList.legend.path') }}</li>
+          <li><i class="swatch swatch-near"></i>{{ i18n.t('market.orderList.legend.near') }}</li>
+          <li><i class="swatch swatch-far"></i>{{ i18n.t('market.orderList.legend.far') }}</li>
+          <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
+        </ul>
+        <span class="spacer"></span>
+        <IconButton
+          :icon="Settings"
+          :label="i18n.t('market.orderList.settings.title')"
+          :aria-pressed="showSettings"
+          :secondary="showSettings"
+          @click="showSettings = !showSettings"
+        />
+      </div>
+      <n-modal v-model:show="showSettings" preset="card" :title="i18n.t('market.orderList.settings.title')" style="width: min(480px, calc(100vw - 32px))">
+        <OrderSettingsPanel />
+      </n-modal>
       <p v-if="showStructureHint" class="order-hint">
         {{ i18n.t('market.orderList.structureHint') }}
         <RouterLink :to="{ name: 'sso-login', query: grantQuery }">
@@ -26,18 +51,12 @@
           <span v-if="side.rows.length > 1" class="order-sort-hint">
             {{ i18n.t('market.orderList.sortHint') }}
           </span>
-          <n-button
-            v-if="sorts[side.key].length > 0"
-            size="tiny"
-            secondary
-            @click="sorts[side.key] = clearSort()"
-          >
-            {{ i18n.t('market.orderList.sortClear') }}
+          <n-button v-if="!isDefaultSort(side.key)" size="tiny" secondary @click="prefs[side.key] = defaultSort(side.key)">
+            {{ i18n.t('market.orderList.sortReset') }}
           </n-button>
         </h3>
 
-        <n-empty v-if="side.rows.length === 0" size="small" :description="i18n.t('market.orderList.empty')" />
-        <div v-else class="order-scroll">
+        <div class="order-scroll" :style="{ '--order-rows': prefs.rows }">
           <table class="order-table">
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
@@ -54,21 +73,28 @@
                   <button
                     type="button"
                     class="sort-btn"
-                    :class="{ 'is-sorted': sortInfo(sorts[side.key], col.column) }"
+                    :class="{ 'is-sorted': sortInfo(prefs[side.key], col.column) }"
                     :title="i18n.t('market.orderList.sortHint')"
-                    @click="sorts[side.key] = toggleSort(sorts[side.key], col.column)"
+                    @click="prefs[side.key] = toggleSort(prefs[side.key], col.column)"
                   >
                     <span class="sort-label">{{ i18n.t('market.orderList.' + col.column) }}</span>
-                    <span v-if="sortInfo(sorts[side.key], col.column)" class="sort-mark">
-                      {{ sortInfo(sorts[side.key], col.column)!.direction === 'asc' ? '▲' : '▼' }}
-                      <sup v-if="sorts[side.key].length > 1">{{ sortInfo(sorts[side.key], col.column)!.priority }}</sup>
+                    <span v-if="sortInfo(prefs[side.key], col.column)" class="sort-mark">
+                      {{ sortInfo(prefs[side.key], col.column)!.direction === 'asc' ? '▲' : '▼' }}
+                      <sup v-if="prefs[side.key].length > 1">{{ sortInfo(prefs[side.key], col.column)!.priority }}</sup>
                     </span>
                   </button>
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in visible(side)" :key="row.id">
+              <tr v-if="side.rows.length === 0" class="order-empty">
+                <td :colspan="COLUMNS.length">{{ i18n.t('market.orderList.empty') }}</td>
+              </tr>
+              <tr
+                v-for="row in visible(side)"
+                :key="row.id"
+                :class="[row.mark?.tone && 'mark-' + row.mark.tone, row.mark?.background && 'mark-' + row.mark.background]"
+              >
                 <td class="num" :title="row.total">{{ row.quantity }}</td>
                 <td class="num order-price">{{ row.price }}</td>
                 <td class="order-location">
@@ -76,7 +102,13 @@
                     <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
                       {{ row.security }}
                     </span>
-                    <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
+                    <span class="order-loc-name" :class="{ 'on-path': row.mark?.onPath && !row.systemPart }" :title="row.location">
+                      <template v-if="row.systemPart">
+                        <span :class="{ 'on-path': row.mark?.onPath }">{{ row.systemPart }}</span
+                        >{{ row.location.slice(row.systemPart.length) }}
+                      </template>
+                      <template v-else>{{ row.location }}</template>
+                    </span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                   </div>
                 </td>
@@ -86,11 +118,9 @@
               </tr>
             </tbody>
           </table>
-          <div v-if="side.rows.length > shown[side.key]" class="order-more">
-            <n-button size="small" secondary @click="shown[side.key] += PAGE">
-              {{ i18n.t('market.orderList.showMore', { count: Math.min(PAGE, side.rows.length - shown[side.key]) }) }}
-            </n-button>
-          </div>
+          <p v-if="side.rows.length > RENDER_LIMIT" class="order-limit">
+            {{ i18n.t('market.orderList.limited', { shown: int(RENDER_LIMIT), total: int(side.rows.length) }) }}
+          </p>
         </div>
       </section>
     </template>
@@ -98,7 +128,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
+import { Settings } from '@vicons/tabler';
+import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import {
@@ -108,21 +140,26 @@ import {
   resolveStationNames,
   resolveStructureName,
 } from '@/api/esi/names';
-import { DEFAULT_SCOPES, SCOPE_STRUCTURES } from '@/api/esi/scopes';
+import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/api/esi/scopes';
+import { TRADE_HUBS } from '@/api/market/hubs';
+import { useOrderPrefsStore } from '@/stores/OrderPrefsStore';
+import { defaultSort } from '@/tools/market/orderPrefs';
+import { splitLocation } from '@/tools/market/orderMarks';
 import { useTokenStore } from '@/stores/TokenStore';
 import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
 import { getSystemRow, systemRowName } from '@/api/sde/industry';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { stationScope } from '@/tools/market/orderScope';
 import {
-  clearSort,
   sortInfo,
   sortOrders,
   toggleSort,
   type OrderColumn,
-  type SortKey,
 } from '@/tools/market/orderSort';
 import MarketSkeleton from './MarketSkeleton.vue';
+import IconButton from './analysis/IconButton.vue';
+import OrderSettingsPanel from './OrderSettingsPanel.vue';
+import { useOrderMarks } from './useOrderMarks';
 import { useMarketFormat } from './analysis/format';
 
 /**
@@ -131,7 +168,10 @@ import { useMarketFormat } from './analysis/format';
  */
 const props = defineProps<{ typeId: number; location: MarketLocation }>();
 
-const PAGE = 50;
+/** 每侧最多渲染的行数（再多的订单对看价没有意义，也会拖慢页面）；超出部分提示 */
+const RENDER_LIMIT = 500;
+/** 只为每侧前这么多行解析站名/建筑名（建筑名每个要一次授权请求） */
+const NAME_LIMIT = 100;
 
 /** 买卖两侧共用的列定义（顺序、对齐、手机上是否隐藏） */
 const COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] = [
@@ -143,11 +183,16 @@ const COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] 
   { column: 'expires', numeric: true },
 ];
 
-/** 买单和卖单各自独立排序 */
-const sorts = reactive<{ sell: SortKey[]; buy: SortKey[] }>({ sell: [], buy: [] });
+/** 买单和卖单各自独立排序，优先级记在浏览器里 */
+const prefsStore = useOrderPrefsStore();
+const { prefs } = storeToRefs(prefsStore);
+const showSettings = ref(false);
+
+const isDefaultSort = (side: 'sell' | 'buy'): boolean =>
+  JSON.stringify(prefs.value[side]) === JSON.stringify(defaultSort(side));
 
 const ariaSort = (side: 'sell' | 'buy', column: OrderColumn) => {
-  const info = sortInfo(sorts[side], column);
+  const info = sortInfo(prefs.value[side], column);
   return info?.priority === 1 ? (info.direction === 'asc' ? 'ascending' : 'descending') : undefined;
 };
 
@@ -158,8 +203,7 @@ const { isk, int } = useMarketFormat();
 const loading = ref(true);
 const error = ref<string>();
 const orders = shallowRef<MarketOrder[]>([]);
-const systems = shallowRef<Map<number, { name: string; security: number }>>(new Map());
-const shown = reactive<{ sell: number; buy: number }>({ sell: PAGE, buy: PAGE });
+const systems = shallowRef<Map<number, { name: string; nameEn: string; security: number; regionId: number }>>(new Map());
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
@@ -246,7 +290,12 @@ const locationLabel = (order: MarketOrder): string =>
 const buildRow = (order: MarketOrder) => {
   const place = nameOf(order.location_id);
   const system = order.system_id === undefined ? undefined : systems.value.get(order.system_id);
+  const label =
+    place ?? system?.name ?? (order.system_id === undefined ? String(order.location_id) : String(order.system_id));
   return {
+    mark: markFor(order),
+    // ESI 的站名是英文的，星系名则随界面语言，所以两种都试
+    systemPart: splitLocation(label, [system?.nameEn, system?.name]),
     locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
@@ -269,6 +318,48 @@ const buildRow = (order: MarketOrder) => {
   };
 };
 
+/** 导航路径的目的地：所选市场所在星系（交易中心已知；其他空间站取它的订单所在星系；星域模式没有） */
+const destinationSystemId = computed(() => {
+  const stationId = props.location.stationId;
+  if (stationId === undefined) return undefined;
+  return (
+    TRADE_HUBS.find((hub) => hub.stationId === stationId)?.systemId ??
+    orders.value.find((order) => order.location_id === stationId)?.system_id
+  );
+});
+
+const { status: markStatus, markFor } = useOrderMarks({
+  enabled: computed(() => prefs.value.mark),
+  orders: inScope,
+  destinationSystemId,
+  regionOf: (systemId) => systems.value.get(systemId)?.regionId,
+});
+
+const marking = computed(() => markStatus.value === 'ready' || markStatus.value === 'loading');
+
+const markGrant = computed(() => {
+  if (markStatus.value !== 'login' && markStatus.value !== 'scope') return undefined;
+  const character = tokens.activeCharacter;
+  return {
+    scope: [...new Set([...(character?.scopes ?? DEFAULT_SCOPES), SCOPE_LOCATION])].join(' '),
+    ...(character ? { character: character.id } : {}),
+    redirect: route.fullPath,
+  };
+});
+
+const markHint = computed(() => {
+  switch (markStatus.value) {
+    case 'login':
+      return i18n.t('market.orderList.mark.login');
+    case 'scope':
+      return i18n.t('market.orderList.mark.scope');
+    case 'error':
+      return i18n.t('market.orderList.mark.error');
+    default:
+      return undefined;
+  }
+});
+
 const sides = computed(() => {
   // 依赖 systems/语言，让星系名到位后重新生成
   void systems.value;
@@ -277,12 +368,12 @@ const sides = computed(() => {
   const context = { locationLabel, locale: lang.value };
   const sell = sortOrders(
     inScope.value.filter((order) => !order.is_buy_order),
-    sorts.sell,
+    prefs.value.sell,
     context,
   );
   const buy = sortOrders(
     inScope.value.filter((order) => order.is_buy_order),
-    sorts.buy,
+    prefs.value.buy,
     context,
   );
   return [
@@ -291,14 +382,13 @@ const sides = computed(() => {
   ];
 });
 
-const visible = (side: { key: 'sell' | 'buy'; rows: unknown[] }) =>
-  (side.rows as ReturnType<typeof buildRow>[]).slice(0, shown[side.key]);
+const visible = (side: { rows: unknown[] }) => (side.rows as ReturnType<typeof buildRow>[]).slice(0, RENDER_LIMIT);
 
 /** 当前显示的订单所在地点（去重）；只解析这些，点开订单 tab 才会走到这里 */
 const shownLocationIds = computed(() => {
   const ids = new Set<number>();
   for (const side of sides.value) {
-    for (const row of visible(side)) ids.add(row.locationId);
+    for (const row of visible(side).slice(0, NAME_LIMIT)) ids.add(row.locationId);
   }
   return [...ids].sort((a, b) => a - b);
 });
@@ -348,8 +438,6 @@ const load = async () => {
   const request = ++latest;
   loading.value = true;
   error.value = undefined;
-  shown.sell = PAGE;
-  shown.buy = PAGE;
   try {
     const list = await getMarketOrders(props.location.regionId, props.typeId);
     const ids = [...new Set(list.map((order) => order.system_id).filter((id): id is number => id !== undefined))];
@@ -358,7 +446,7 @@ const load = async () => {
     systems.value = new Map(
       rows
         .filter((row) => row !== undefined)
-        .map((row) => [row[0], { name: systemRowName(row, lang.value), security: row[4] }]),
+        .map((row) => [row[0], { name: systemRowName(row, lang.value), nameEn: row[1], security: row[4], regionId: row[3] }]),
     );
     orders.value = list;
     placeNames.value = new Map();
@@ -424,9 +512,108 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
   font-weight: 400;
 }
 
+/* 表头 + 设置行数的数据行；超出用滚动条（表头固定在顶部） */
 .order-scroll {
-  overflow-x: auto;
+  --order-row-h: 30px;
+  overflow: auto;
+  max-height: calc(var(--order-row-h) * (var(--order-rows, 15) + 1) + 2px);
   border: 1px solid var(--line-soft);
+}
+
+.order-table th,
+.order-table td {
+  height: var(--order-row-h);
+  box-sizing: border-box;
+}
+
+.order-table th {
+  z-index: 1;
+}
+
+.order-empty td {
+  text-align: center !important;
+  color: var(--muted);
+}
+
+.order-limit {
+  margin: 0;
+  padding: var(--s3);
+  text-align: center;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+.order-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.order-bar .spacer {
+  flex: 1;
+}
+
+.order-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+.order-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.swatch {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border: 1px solid var(--line-soft);
+  font-style: normal;
+  font-size: 10px;
+  line-height: 10px;
+  text-align: center;
+}
+
+.swatch-path {
+  background: none;
+  border: 0;
+  color: var(--warn, #d7a34a);
+  font-weight: 600;
+}
+
+.swatch-near,
+tr.mark-near {
+  background: rgba(105, 179, 138, 0.16);
+}
+
+.swatch-far,
+tr.mark-far {
+  background: rgba(232, 107, 99, 0.16);
+}
+
+/* 黄色背景盖过淡绿：卖单在当前星系但不在当前空间站 */
+.swatch-dock,
+tr.mark-dock {
+  background: rgba(215, 163, 74, 0.28);
+}
+
+.order-table tbody tr.mark-near:hover,
+.order-table tbody tr.mark-far:hover,
+.order-table tbody tr.mark-dock:hover {
+  filter: brightness(1.15);
+}
+
+.on-path {
+  color: var(--warn, #d7a34a);
+  font-weight: 600;
 }
 
 .order-table {
@@ -556,12 +743,6 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
 .order-kind {
   color: var(--muted);
   font-size: var(--t-xs);
-}
-
-.order-more {
-  display: flex;
-  justify-content: center;
-  padding: var(--s3);
 }
 
 @media (max-width: 640px) {
