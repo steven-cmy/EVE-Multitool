@@ -1,0 +1,59 @@
+{
+  "id": "05-reaction-c3ftm-oijanen",
+  "source": {
+    "from": "in-game industry window",
+    "date": "2026-12-02",
+    "screenshots": ["05-reaction-c3ftm-oijanen.png"],
+    "providedBy": "Steven"
+  },
+  "activity": "reaction",
+  "blueprintTypeID": 46165,
+  "productTypeID": 30311,
+  "runs": 1,
+  "facility": {
+    "name": "Oijanen - Reaction House",
+    "kind": "structure",
+    "structureTypeID": 35835,
+    "rigTypeIDs": null,
+    "solarSystemID": 30000186,
+    "securityStatus": 0.4,
+    "taxPercent": 2.5
+  },
+  "skills": {
+    "known": false,
+    "note": "技能等级未知。"
+  },
+  "alpha": false,
+  "hardChecks": {
+    "materials": {
+      "4247": 5,
+      "40": 80,
+      "30374": 100,
+      "30378": 100
+    },
+    "jobCost": {
+      "total": 665799,
+      "eivAtFixtureDate": 5814423,
+      "costIndexAtFixtureDate": 0.0495,
+      "tolerancePercent": 0.1
+    }
+  },
+  "implied": {
+    "outputQuantity": 100,
+    "baseTimeSeconds": 10800,
+    "explanation": "持续时间被弹窗遮住（只能看到 3:00:00，前面的字符被遮挡）。蓝图基础时间 10800 秒正好是 3:00:00，若显示的就是 3:00:00，说明时间改装件 -20% 和 Reactions 技能都没有减时间，这和界面弹窗里写的 Job duration -20.0% (Rigs) 矛盾，所以不作断言。"
+  },
+  "notes": [
+    "来源：Steven 2026-12-02 的游戏截图。蓝图 C3-FTM Acid Reaction Formula（SDE 46165）：Helium Fuel Block ×5、Megacyte ×80、Fullerite-C84 ×100、Fullerite-C540 ×100 → C3-FTM Acid ×100，基础时间 10800 秒。1 个流程。",
+    "设施 Oijanen - Reaction House 是 Athanor（35835），星系 Oijanen（30000186），安全等级 0.4；界面弹窗：材料消耗 -2.0%（改装件）、任务时长 -20.0%（改装件）、系统成本指数 4.95%、反应税 2.50%（Composite/Biochemical/Hybrid 都是 2.50%）。",
+    "任务费：EIV = 基础材料数量 × 当天 ESI adjusted_price 之和 = 5,814,423；EIV × (成本指数 0.0495 + 设施税 0.025 + SCC 0.04) = 665,751，截图 665,799，差 0.007%。用 ESI 当天的反应指数 0.0496 则为 666,333，差 0.08%。两种都在 0.1% 内，公式与普通制造任务费相同（成本指数换成反应指数），没有额外的建筑费用系数。",
+    "材料数量：截图显示 5/100/100/80，等于蓝图基础数量，没有体现界面弹窗写的材料消耗 -2.0%（若应用，100 应变成 98）。可能显示的是未应用改装件的数量，也可能弹窗的 -2.0% 对这个配方不生效；改装件材料加成的口径没有被这张截图核对，仍为估算。",
+    "测试中必须固定 EIV 和指数，不能实时请求 ESI。"
+  ],
+  "status": "optional-sanity-check",
+  "openQuestions": [
+    "显示持续时间的完整数值（弹窗遮挡）；时间改装件 -20% 与 Reactions 技能是否生效。",
+    "材料消耗改装件 -2.0% 为什么没有体现在显示的数量上。"
+  ],
+  "purpose": "核对反应任务费公式，并记录反应材料与时间口径的未决问题。"
+}

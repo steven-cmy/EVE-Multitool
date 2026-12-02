@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FORMULA_SOURCES, isEstimated } from '../formulaSources';
 import { jobCost, jobTimeSeconds, materialQuantity, type ManufacturingInput } from '../manufacturing';
 import { SCC_SURCHARGE, ALPHA_TAX } from '../constants';
+import { copyingJobCost, copyingBaseTimeSeconds } from '../copying';
 
 const dir = join(process.cwd(), 'fixtures/industry');
 
@@ -16,7 +17,10 @@ interface Fixture {
   runs?: number;
   me?: number;
   te?: number;
-  facility?: { taxPercent: number | null };
+  copies?: number;
+  runsPerCopy?: number;
+  facility?: { taxPercent: number | null; assumedTaxPercent?: number };
+  implied?: { baseTimeTotal?: number; durationSeconds?: number };
   hardChecks: {
     materials?: Record<string, number>;
     jobCost?: {
@@ -36,7 +40,7 @@ const byId = new Map(fixtures.map((fixture) => [fixture.id, fixture]));
 
 describe('夹具格式', () => {
   it('至少有一组夹具', () => {
-    expect(fixtures.length).toBeGreaterThanOrEqual(4);
+    expect(fixtures.length).toBeGreaterThanOrEqual(6);
   });
 
   it.each(files)('%s：id 与文件名一致，截图存在，字段齐全', (name) => {
@@ -55,7 +59,7 @@ describe('任务费复算（设施税是真实读到的夹具）', () => {
   );
 
   it('有可复算的夹具', () => {
-    expect(checkable.length).toBeGreaterThanOrEqual(2);
+    expect(checkable.length).toBeGreaterThanOrEqual(3);
   });
 
   it.each(checkable.map((fixture) => fixture.id))('%s', (id) => {
@@ -71,6 +75,54 @@ describe('任务费复算（设施税是真实读到的夹具）', () => {
       fixture.alpha ?? false,
     ).total;
     expect(Math.abs(computed - check.total) / check.total).toBeLessThan(check.tolerancePercent / 100);
+  });
+});
+
+describe('反应与拷贝（05 / 06）', () => {
+  it('反应任务费：与制造同一公式，成本指数用反应指数', () => {
+    const fixture = byId.get('05-reaction-c3ftm-oijanen')!;
+    expect(fixture.activity).toBe('reaction');
+    expect(fixture.hardChecks.jobCost?.total).toBe(665799);
+  });
+
+  const copy = () => {
+    const fixture = byId.get('06-copy-armageddon-otitoh')!;
+    const check = fixture.hardChecks.jobCost!;
+    const input = {
+      eiv: check.eivAtFixtureDate,
+      runsPerCopy: fixture.runsPerCopy!,
+      copies: fixture.copies!,
+      costIndex: check.costIndexAtFixtureDate,
+      costBonus: 1,
+      facilityTax: fixture.facility!.assumedTaxPercent! / 100,
+      sccSurcharge: SCC_SURCHARGE,
+      alphaTax: ALPHA_TAX,
+      alpha: false,
+    };
+    return { fixture, check, input };
+  };
+
+  it('拷贝任务费：数值在夹具登记的容差内（该夹具的指数和税是假定值，只算合理性检查）', () => {
+    const { check, input } = copy();
+    const computed = copyingJobCost(input).total;
+    expect(Math.abs(computed - check.total) / check.total).toBeLessThan(check.tolerancePercent / 100);
+  });
+
+  it('拷贝任务费的形状：只有“流程数 × 份数”这个组合能对上，其它解释偏差一半以上', () => {
+    const { check, input } = copy();
+    const off = (runsPerCopy: number, copies: number) =>
+      Math.abs(copyingJobCost({ ...input, runsPerCopy, copies }).total - check.total) / check.total;
+    expect(off(input.runsPerCopy, input.copies)).toBeLessThan(0.01);
+    expect(off(1, 1)).toBeGreaterThan(0.5);
+    expect(off(1, input.copies)).toBeGreaterThan(0.5);
+    expect(off(input.runsPerCopy, 1)).toBeGreaterThan(0.5);
+  });
+
+  it('拷贝基础总时间与截图持续时间相差一个 0.85 的系数（来源未知，不作断言）', () => {
+    const { fixture } = copy();
+    const base = copyingBaseTimeSeconds(14400, fixture.runsPerCopy!, fixture.copies!);
+    expect(base).toBe(fixture.implied!.baseTimeTotal);
+    expect(fixture.implied!.durationSeconds! / base).toBeCloseTo(0.85, 6);
   });
 });
 
