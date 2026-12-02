@@ -24,6 +24,7 @@
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
         </ul>
         <span class="spacer"></span>
+        <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
         <IconButton
           :icon="Settings"
           :label="i18n.t('market.orderList.settings.title')"
@@ -128,8 +129,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
-import { Settings } from '@vicons/tabler';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { Refresh, Settings } from '@vicons/tabler';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -328,9 +329,8 @@ const destinationSystemId = computed(() => {
   );
 });
 
-const { status: markStatus, markFor } = useOrderMarks({
+const { status: markStatus, markFor, refresh: refreshMarks } = useOrderMarks({
   enabled: computed(() => prefs.value.mark),
-  orders: inScope,
   destinationSystemId,
   regionOf: (systemId) => systems.value.get(systemId)?.regionId,
 });
@@ -450,6 +450,8 @@ const load = async () => {
     );
     orders.value = list;
     placeNames.value = new Map();
+    // 位置标记只在加载/刷新订单时读取一次
+    void nextTick(refreshMarks);
   } catch (err) {
     if (request !== latest) return;
     error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);

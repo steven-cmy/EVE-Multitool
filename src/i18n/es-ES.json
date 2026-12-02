@@ -227,7 +227,7 @@
         "rows": "Filas visibles por lado",
         "rowsNote": "Las demás órdenes se desplazan dentro de la tabla.",
         "mark": "Marcar órdenes según la ubicación del personaje y la ruta (tras iniciar sesión)",
-        "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee cada 20 segundos aproximadamente mientras la página está abierta.",
+        "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee una vez al cargar las órdenes o al pulsar actualizar, y no se actualiza automáticamente. Las rutas se calculan localmente con los datos de portales del SDE (solo portales; sin agujeros de gusano ni puentes de salto).",
         "reset": "Restaurar valores"
       },
       "legend": {
@@ -241,7 +241,8 @@
         "login": "Inicia sesión y concede acceso a la ubicación para marcar órdenes según tu posición.",
         "scope": "Concede acceso a la ubicación para marcar órdenes según tu posición.",
         "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
-      }
+      },
+      "refresh": "Actualizar órdenes y ubicación"
     }
   },
   "reprocess": {

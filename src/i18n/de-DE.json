@@ -227,7 +227,7 @@
         "rows": "Angezeigte Zeilen pro Seite",
         "rowsNote": "Weitere Aufträge scrollen innerhalb der Tabelle.",
         "mark": "Aufträge nach Charakterstandort und Route markieren (nach Anmeldung)",
-        "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird bei geöffneter Seite etwa alle 20 Sekunden gelesen.",
+        "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird einmal beim Laden der Aufträge oder beim Aktualisieren gelesen und nicht automatisch erneuert. Routen werden lokal aus den SDE-Sternentordaten berechnet (nur Tore; keine Wurmlöcher oder Sprungbrücken).",
         "reset": "Standard wiederherstellen"
       },
       "legend": {
@@ -241,7 +241,8 @@
         "login": "Melde dich an und erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
         "scope": "Erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
         "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
-      }
+      },
+      "refresh": "Aufträge und Standort aktualisieren"
     }
   },
   "reprocess": {

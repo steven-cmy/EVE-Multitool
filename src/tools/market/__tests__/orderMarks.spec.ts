@@ -4,9 +4,7 @@ import {
   buyInRange,
   markOrder,
   rangeJumps,
-  routeJumps,
   splitLocation,
-  systemsNeedingRoute,
   type MarkContext,
 } from '../orderMarks';
 
@@ -100,33 +98,11 @@ describe('buyInRange', () => {
   });
 });
 
-describe('systemsNeedingRoute', () => {
-  const buy = (system: number, range: string) => order({ is_buy_order: true, system_id: system, range });
-
-  it('只含 N 跳范围、不在当前星系的买单星系，去重并受上限限制', () => {
-    const orders = [
-      buy(1, '5'),
-      buy(1, '10'),
-      buy(HERE, '5'),
-      buy(2, 'region'),
-      buy(3, 'station'),
-      order({ system_id: 4 }),
-      buy(5, '1'),
-      buy(6, '1'),
-    ];
-    expect(systemsNeedingRoute(orders, HERE, 10)).toEqual([1, 5, 6]);
-    expect(systemsNeedingRoute(orders, HERE, 2)).toEqual([1, 5]);
-  });
-});
-
 describe('其他', () => {
-  it('rangeJumps / routeJumps', () => {
+  it('rangeJumps', () => {
     expect(rangeJumps('12')).toBe(12);
     expect(rangeJumps('region')).toBeUndefined();
     expect(rangeJumps(undefined)).toBeUndefined();
-    expect(routeJumps([1, 2, 3])).toBe(2);
-    expect(routeJumps([1])).toBe(0);
-    expect(routeJumps([])).toBe(0);
   });
 });
 

@@ -227,7 +227,7 @@
         "rows": "Rows shown per side",
         "rowsNote": "More orders scroll inside the table.",
         "mark": "Mark orders by character location and route after login",
-        "markNote": "Off by default. Needs a login and read-only location access (esi-location.read_location.v1), requested only when you turn this on and click Authorize. The character location is read about every 20 seconds while this page is open.",
+        "markNote": "Off by default. Needs a login and read-only location access (esi-location.read_location.v1), requested only when you turn this on and click Authorize. The location is read once when orders load or when you click refresh, and is not updated automatically. Routes are computed locally from SDE stargate data (gates only; no wormholes or jump bridges).",
         "reset": "Restore defaults"
       },
       "legend": {
@@ -241,7 +241,8 @@
         "login": "Log in and grant location access to mark orders by your position.",
         "scope": "Grant location access to mark orders by your position.",
         "error": "Could not read the character location right now; will retry."
-      }
+      },
+      "refresh": "Refresh orders and location"
     }
   },
   "reprocess": {

@@ -10,7 +10,7 @@ import type { MarketOrder } from '@/api/market/stats';
  * - 买单：卖给它的人要处在它的收购范围内。
  *   station = 必须停靠在同一空间站；solarsystem = 同星系；region = 同星域；
  *   N 跳 = 当前星系到订单星系的跳数 ≤ N。范围内 → 淡绿，范围外 → 淡红。
- *   N 跳的订单在路线还没算出来时不标记（unknown），避免误导。
+ *   N 跳的订单在不可达或还没算出来时不标记（unknown），避免误导。
  */
 
 export type OrderTone = 'near' | 'far';
@@ -34,7 +34,7 @@ export interface MarkContext {
   path: ReadonlySet<number>;
   /** 订单星系所在星域；未知返回 undefined */
   regionOf: (systemId: number) => number | undefined;
-  /** 当前星系到该星系的跳数；还没算出来返回 undefined */
+  /** 当前星系到该星系的跳数；不可达或还没算出来返回 undefined */
   jumpsTo: (systemId: number) => number | undefined;
 }
 
@@ -83,28 +83,6 @@ export function markOrder(order: MarketOrder, context: MarkContext): OrderMark {
   const docked = context.currentDockId !== undefined && order.location_id === context.currentDockId;
   return { onPath, tone: 'near', background: docked ? undefined : 'dock' };
 }
-
-/**
- * 判断买单范围需要向 ESI 查路线的星系：只有「N 跳」范围、且不在当前星系的买单才需要。
- * 去重后按订单出现顺序最多返回 `limit` 个，避免对路线接口一次发太多请求。
- */
-export function systemsNeedingRoute(
-  orders: readonly MarketOrder[],
-  currentSystemId: number,
-  limit: number,
-): number[] {
-  const systems = new Set<number>();
-  for (const order of orders) {
-    if (systems.size >= limit) break;
-    if (!order.is_buy_order || order.system_id === undefined || order.system_id === currentSystemId) continue;
-    if (rangeJumps(order.range) === undefined) continue;
-    systems.add(order.system_id);
-  }
-  return [...systems];
-}
-
-/** 路线（星系 ID 数组，含起点和终点）的跳数 */
-export const routeJumps = (route: readonly number[]): number => Math.max(0, route.length - 1);
 
 /**
  * 把地点名拆成「星系名 + 其余」，用来单独给星系名上色。

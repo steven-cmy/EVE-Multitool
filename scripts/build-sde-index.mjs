@@ -18,6 +18,8 @@ const TENANT = 'tranquility';
 const OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'index.json');
 const SEARCH_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'types-search.json');
 const SYSTEMS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'systems-search.json');
+const GATES_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'gates.json');
+const MIN_GATE_COUNT = 1000;
 const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
@@ -322,6 +324,44 @@ const systemsSizeKb = (fs.statSync(SYSTEMS_OUT_FILE).size / 1024).toFixed(1);
 console.log(
   `[sde:index] wrote ${SYSTEMS_OUT_FILE} (${systemsSizeKb} KB, ${systemCount} systems)`,
 );
+
+// 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）
+const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;
+console.log(`[sde:index] downloading ${gatesUrl}`);
+const gatesResponse = await fetchOk(gatesUrl);
+const gateEdges = new Map();
+let gateCount = 0;
+for await (const line of readline.createInterface({
+  input: Readable.fromWeb(gatesResponse.body),
+  crlfDelay: Infinity,
+})) {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    continue;
+  }
+  try {
+    const record = JSON.parse(trimmed);
+    const from = record.solarSystemID;
+    const to = record.destination?.solarSystemID;
+    if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
+      gateEdges.set(from < to ? `${from}-${to}` : `${to}-${from}`, from < to ? [from, to] : [to, from]);
+      gateCount++;
+    }
+  } catch {
+    // 跳过损坏的行，数量不足时下面会报错
+  }
+}
+fs.writeFileSync(
+  GATES_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, edges: [...gateEdges.values()] }),
+);
+console.log(
+  `[sde:index] wrote ${GATES_OUT_FILE} (${(fs.statSync(GATES_OUT_FILE).size / 1024).toFixed(1)} KB, ${gateEdges.size} connections from ${gateCount} gates)`,
+);
+if (gateCount < MIN_GATE_COUNT) {
+  console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
+  process.exit(1);
+}
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);
