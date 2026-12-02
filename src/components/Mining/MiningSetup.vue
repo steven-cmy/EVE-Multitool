@@ -54,9 +54,14 @@
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.burst') }}</span>
-          <n-select v-model:value="setup.burst" :options="burstOptions" size="small" />
+          <n-select
+            :value="setup.burst === 'efficiency' ? 'none' : setup.burst"
+            :options="burstOptions"
+            size="small"
+            @update:value="(value: BurstId) => (setup.burst = value)"
+          />
         </label>
-        <label v-if="setup.burst !== 'none'" class="mining-field">
+        <label v-if="setup.burst === 'optimization'" class="mining-field">
           <span>{{ $t('mining.setup.burstStrength') }}</span>
           <n-input-number v-model:value="setup.burstStrength" :min="0.1" :max="5" :step="0.05" size="small" />
         </label>
@@ -151,106 +156,6 @@ export interface MiningRate {
   /** 晶体名称，用于表格里显示 */
   crystalName: (typeID: number) => string;
 }
-import { reactive } from 'vue';
-import type { BurstId } from '@/tools/harvest/catalog';
-import { MANUAL_SOURCE_ID } from '@/tools/reprocess/skills';
-
-const STORAGE_KEY = 'mining-setup-v1';
-
-export interface Setup {
-  profileId: string;
-  profileChosen: boolean;
-  manualLevels: Record<number, number>;
-  /** 采矿与冰各记一艘船：冰采集器只有少数舰船装得上 */
-  shipOre: number;
-  shipIce: number;
-  moduleOre: number | undefined;
-  moduleIce: number | undefined;
-  /** undefined＝按舰船槽位能装的最多个数 */
-  count: number | undefined;
-  /** 'auto'、'none' 或晶体 typeID */
-  crystal: CrystalChoice;
-  upgradeOre: number;
-  upgradeIce: number;
-  upgradeCount: number;
-  implantMain: number;
-  implantMichi: number;
-  burst: BurstId;
-  burstStrength: number;
-  extraM3PerHour: number;
-  manualHold: number | undefined;
-  roundTripMinutes: number;
-  haulCapacity: number;
-}
-
-const DEFAULT_SETUP: Setup = {
-  profileId: MANUAL_SOURCE_ID,
-  profileChosen: false,
-  manualLevels: {},
-  shipOre: 22544, // Hulk
-  shipIce: 37135, // Endurance
-  moduleOre: undefined,
-  moduleIce: undefined,
-  count: undefined,
-  crystal: 'auto',
-  upgradeOre: 0,
-  upgradeIce: 0,
-  upgradeCount: 2,
-  implantMain: 0,
-  implantMichi: 0,
-  burst: 'none',
-  burstStrength: 1,
-  extraM3PerHour: 0,
-  manualHold: undefined,
-  roundTripMinutes: 0,
-  haulCapacity: 0,
-};
-
-const readSetup = (): Setup => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Setup> | null;
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SETUP, manualLevels: {} };
-    const num = (value: unknown, fallback: number) =>
-      value !== null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : fallback;
-    const optional = (value: unknown) =>
-      value !== undefined && value !== null && Number.isFinite(Number(value)) && Number(value) > 0
-        ? Number(value)
-        : undefined;
-    return {
-      profileId: typeof parsed.profileId === 'string' ? parsed.profileId : MANUAL_SOURCE_ID,
-      profileChosen: parsed.profileChosen === true,
-      manualLevels:
-        parsed.manualLevels && typeof parsed.manualLevels === 'object' ? parsed.manualLevels : {},
-      shipOre: num(parsed.shipOre, DEFAULT_SETUP.shipOre),
-      shipIce: num(parsed.shipIce, DEFAULT_SETUP.shipIce),
-      moduleOre: optional(parsed.moduleOre),
-      moduleIce: optional(parsed.moduleIce),
-      count: optional(parsed.count),
-      crystal:
-        parsed.crystal === 'none' || parsed.crystal === 'auto'
-          ? parsed.crystal
-          : (optional(parsed.crystal) ?? 'auto'),
-      upgradeOre: num(parsed.upgradeOre, 0),
-      upgradeIce: num(parsed.upgradeIce, 0),
-      upgradeCount: Math.min(5, Math.max(0, num(parsed.upgradeCount, 2))),
-      implantMain: num(parsed.implantMain, 0),
-      implantMichi: num(parsed.implantMichi, 0),
-      burst: ['none', 'optimization'].includes(String(parsed.burst)) ? (parsed.burst as BurstId) : 'none',
-      burstStrength: Math.min(5, Math.max(0.1, num(parsed.burstStrength, 1))),
-      extraM3PerHour: Math.max(0, num(parsed.extraM3PerHour, 0)),
-      manualHold: optional(parsed.manualHold),
-      roundTripMinutes: Math.max(0, num(parsed.roundTripMinutes, 0)),
-      haulCapacity: Math.max(0, num(parsed.haulCapacity, 0)),
-    };
-  } catch {
-    return { ...DEFAULT_SETUP, manualLevels: {} };
-  }
-};
-
-
-// 矿石与冰可能同时显示，两个面板共用同一份配置，避免互相覆盖本地存储
-let shared: Setup | undefined;
-const sharedSetup = (): Setup => (shared ??= reactive<Setup>(readSetup()) as Setup);
 </script>
 
 <script setup lang="ts">
@@ -274,10 +179,11 @@ import {
   meetsRequirements,
   mineOre,
   type CrystalCandidate,
-  type CrystalChoice,
   type SetupInput,
 } from '@/tools/mining/setup';
-import { levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
+import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
+import type { BurstId } from '@/tools/harvest/catalog';
+import { sharedSetup } from '@/tools/mining/sharedSetup';
 
 const props = defineProps({
   kind: { type: String as PropType<MinerKind>, required: true },
@@ -295,17 +201,6 @@ const NO_SHIP = 0;
 const DEFAULT_SLOTS = 8;
 
 const setup = sharedSetup();
-watch(
-  setup,
-  () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(setup));
-    } catch {
-      // 忽略存储错误
-    }
-  },
-  { deep: true },
-);
 
 const loading = ref(true);
 const error = ref<string>();
@@ -519,7 +414,7 @@ const input = computed<SetupInput | undefined>(() => {
     upgrade: selectedUpgrade.value?.value,
     upgradeCount: setup.upgradeCount,
     implants: chosenImplants.value,
-    burst: setup.burst,
+    burst: setup.burst === 'efficiency' ? 'none' : setup.burst,
     burstStrength: setup.burstStrength,
     extraM3PerHour: setup.extraM3PerHour,
     holdCapacity: holdCapacity.value,
