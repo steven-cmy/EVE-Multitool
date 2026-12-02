@@ -6,14 +6,14 @@ import type { MarketOrder } from '@/api/market/stats';
 import { loadGateGraph } from '@/api/sde/gates';
 import { getSystemRow } from '@/api/sde/industry';
 import { useTokenStore } from '@/stores/TokenStore';
-import { pathTo, searchFrom } from '@/tools/market/gateRoute';
+import { jumpsFrom } from '@/tools/market/gateRoute';
 import { markOrder, type MarkContext, type OrderMark } from '@/tools/market/orderMarks';
 
 /**
  * 订单标记的数据来源：角色位置（ESI，只读）+ 本地星门图（SDE）。
  * 开关关闭时什么都不请求。登录并授权齐全后，只在「读取」时算一次：
  * 开启开关/授权完成时，以及调用 `refresh()`（订单加载完、点刷新）时，读一次位置，
- * 再用本地 BFS 算出导航路径和到各星系的跳数，之后不自动更新。
+ * 再用本地 BFS 算出到各星系的跳数（判断买单的 N 跳收购范围），之后不自动更新。
  * 位置请求走 authed 层（遵守 Expires 缓存与限流）；路线不再请求 ESI。
  */
 
@@ -21,8 +21,6 @@ export type MarkStatus = 'off' | 'login' | 'scope' | 'loading' | 'ready' | 'erro
 
 export interface OrderMarksInput {
   enabled: Ref<boolean>;
-  /** 导航路径的目的地星系（所选市场所在星系）；星域模式没有就是 undefined */
-  destinationSystemId: Ref<number | undefined>;
   regionOf: (systemId: number) => number | undefined;
 }
 
@@ -30,7 +28,6 @@ export function useOrderMarks(input: OrderMarksInput) {
   const tokens = useTokenStore();
 
   const location = shallowRef<CharacterLocation>();
-  const path = shallowRef<ReadonlySet<number>>(new Set());
   const jumps = shallowRef<ReadonlyMap<number, number>>(new Map());
   const currentRegionId = ref<number>();
   const failed = ref(false);
@@ -59,17 +56,13 @@ export function useOrderMarks(input: OrderMarksInput) {
       location.value = current;
       failed.value = false;
 
-      const destination = input.destinationSystemId.value;
       const [row, gates] = await Promise.all([
         getSystemRow(current.solar_system_id).catch(() => undefined),
         loadGateGraph(),
       ]);
       if (mine !== request) return;
-      const search = searchFrom(gates, current.solar_system_id);
-      const route = destination === undefined ? undefined : pathTo(search, current.solar_system_id, destination);
       currentRegionId.value = row?.[3];
-      path.value = new Set([current.solar_system_id, ...(route ?? [])]);
-      jumps.value = search.jumps;
+      jumps.value = jumpsFrom(gates, current.solar_system_id);
     } catch (error) {
       if (mine !== request) return;
       // 缺 scope / 需重新登录由 status 反映；限流、网络错误和星门数据缺失保留上一次的数据
@@ -86,7 +79,6 @@ export function useOrderMarks(input: OrderMarksInput) {
       currentSystemId: current.solar_system_id,
       currentDockId: dockIdOf(current),
       currentRegionId: currentRegionId.value ?? input.regionOf(current.solar_system_id),
-      path: path.value,
       regionOf: input.regionOf,
       jumpsTo: (systemId) => jumps.value.get(systemId),
     };
@@ -110,7 +102,6 @@ export function useOrderMarks(input: OrderMarksInput) {
       if (!enabled) {
         request++;
         location.value = undefined;
-        path.value = new Set();
         jumps.value = new Map();
         failed.value = false;
         loading.value = false;

@@ -4,7 +4,6 @@ import {
   buyInRange,
   markOrder,
   rangeJumps,
-  splitLocation,
   type MarkContext,
 } from '../orderMarks';
 
@@ -15,7 +14,6 @@ const context = (extra: Partial<MarkContext> = {}): MarkContext => ({
   currentSystemId: HERE,
   currentDockId: DOCK,
   currentRegionId: 10000002,
-  path: new Set([HERE, 30000144, 30000001]),
   regionOf: (id) => (id === 30000999 ? 10000043 : 10000002),
   jumpsTo: (id) => ({ 30000144: 1, 30000145: 3 })[id],
   ...extra,
@@ -33,7 +31,7 @@ const order = (extra: Partial<MarketOrder> = {}): MarketOrder => ({
 
 describe('markOrder 卖单', () => {
   it('当前星系且当前空间站：淡绿，无背景', () => {
-    expect(markOrder(order(), context())).toEqual({ onPath: true, tone: 'near', background: undefined });
+    expect(markOrder(order(), context())).toEqual({ tone: 'near', background: undefined });
   });
 
   it('当前星系但不在当前空间站：淡绿 + 黄色背景', () => {
@@ -47,9 +45,9 @@ describe('markOrder 卖单', () => {
     expect(markOrder(order(), context({ currentDockId: undefined }))).toMatchObject({ background: 'dock' });
   });
 
-  it('其他星系的卖单不标颜色，只标是否在路径上', () => {
-    expect(markOrder(order({ system_id: 30000144 }), context())).toEqual({ onPath: true });
-    expect(markOrder(order({ system_id: 30000145 }), context())).toEqual({ onPath: false });
+  it('其他星系的卖单不标记', () => {
+    expect(markOrder(order({ system_id: 30000144 }), context())).toEqual({});
+    expect(markOrder(order({ system_id: 30000145 }), context())).toEqual({});
   });
 });
 
@@ -91,10 +89,7 @@ describe('buyInRange', () => {
 
   it('markOrder 把范围内标淡绿、范围外标淡红', () => {
     expect(markOrder(buy({ range: 'solarsystem' }), context()).tone).toBe('near');
-    expect(markOrder(buy({ range: 'solarsystem', system_id: 30000144 }), context())).toEqual({
-      onPath: true,
-      tone: 'far',
-    });
+    expect(markOrder(buy({ range: 'solarsystem', system_id: 30000144 }), context())).toEqual({ tone: 'far' });
   });
 });
 
@@ -106,16 +101,3 @@ describe('其他', () => {
   });
 });
 
-describe('splitLocation', () => {
-  it('站名以星系名开头时拆出星系名', () => {
-    expect(splitLocation('Jita IV - Moon 4 - Caldari Navy Assembly Plant', ['吉他', 'Jita'])).toBe('Jita');
-    expect(splitLocation('Jita', ['Jita'])).toBe('Jita');
-    expect(splitLocation('Jita - Some Structure', ['Jita'])).toBe('Jita');
-  });
-
-  it('不匹配或星系名只是前缀的一部分时不拆', () => {
-    expect(splitLocation('Jitani IV', ['Jita'])).toBeUndefined();
-    expect(splitLocation('Perimeter - Tranquility', ['Jita'])).toBeUndefined();
-    expect(splitLocation('Jita IV', [undefined])).toBeUndefined();
-  });
-});

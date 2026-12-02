@@ -18,7 +18,6 @@
           </RouterLink>
         </p>
         <ul v-else-if="marking" class="order-legend" :aria-label="i18n.t('market.orderList.legend.title')">
-          <li><i class="swatch swatch-path">A</i>{{ i18n.t('market.orderList.legend.path') }}</li>
           <li><i class="swatch swatch-near"></i>{{ i18n.t('market.orderList.legend.near') }}</li>
           <li><i class="swatch swatch-far"></i>{{ i18n.t('market.orderList.legend.far') }}</li>
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
@@ -103,13 +102,7 @@
                     <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
                       {{ row.security }}
                     </span>
-                    <span class="order-loc-name" :class="{ 'on-path': row.mark?.onPath && !row.systemPart }" :title="row.location">
-                      <template v-if="row.systemPart">
-                        <span :class="{ 'on-path': row.mark?.onPath }">{{ row.systemPart }}</span
-                        >{{ row.location.slice(row.systemPart.length) }}
-                      </template>
-                      <template v-else>{{ row.location }}</template>
-                    </span>
+                    <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                   </div>
                 </td>
@@ -142,10 +135,8 @@ import {
   resolveStructureName,
 } from '@/api/esi/names';
 import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/api/esi/scopes';
-import { TRADE_HUBS } from '@/api/market/hubs';
 import { useOrderPrefsStore } from '@/stores/OrderPrefsStore';
 import { defaultSort } from '@/tools/market/orderPrefs';
-import { splitLocation } from '@/tools/market/orderMarks';
 import { useTokenStore } from '@/stores/TokenStore';
 import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
 import { getSystemRow, systemRowName } from '@/api/sde/industry';
@@ -204,7 +195,7 @@ const { isk, int } = useMarketFormat();
 const loading = ref(true);
 const error = ref<string>();
 const orders = shallowRef<MarketOrder[]>([]);
-const systems = shallowRef<Map<number, { name: string; nameEn: string; security: number; regionId: number }>>(new Map());
+const systems = shallowRef<Map<number, { name: string; security: number; regionId: number }>>(new Map());
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
@@ -291,12 +282,8 @@ const locationLabel = (order: MarketOrder): string =>
 const buildRow = (order: MarketOrder) => {
   const place = nameOf(order.location_id);
   const system = order.system_id === undefined ? undefined : systems.value.get(order.system_id);
-  const label =
-    place ?? system?.name ?? (order.system_id === undefined ? String(order.location_id) : String(order.system_id));
   return {
     mark: markFor(order),
-    // ESI 的站名是英文的，星系名则随界面语言，所以两种都试
-    systemPart: splitLocation(label, [system?.nameEn, system?.name]),
     locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
@@ -319,19 +306,8 @@ const buildRow = (order: MarketOrder) => {
   };
 };
 
-/** 导航路径的目的地：所选市场所在星系（交易中心已知；其他空间站取它的订单所在星系；星域模式没有） */
-const destinationSystemId = computed(() => {
-  const stationId = props.location.stationId;
-  if (stationId === undefined) return undefined;
-  return (
-    TRADE_HUBS.find((hub) => hub.stationId === stationId)?.systemId ??
-    orders.value.find((order) => order.location_id === stationId)?.system_id
-  );
-});
-
 const { status: markStatus, markFor, refresh: refreshMarks } = useOrderMarks({
   enabled: computed(() => prefs.value.mark),
-  destinationSystemId,
   regionOf: (systemId) => systems.value.get(systemId)?.regionId,
 });
 
@@ -446,7 +422,7 @@ const load = async () => {
     systems.value = new Map(
       rows
         .filter((row) => row !== undefined)
-        .map((row) => [row[0], { name: systemRowName(row, lang.value), nameEn: row[1], security: row[4], regionId: row[3] }]),
+        .map((row) => [row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] }]),
     );
     orders.value = list;
     placeNames.value = new Map();
@@ -584,13 +560,6 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
   text-align: center;
 }
 
-.swatch-path {
-  background: none;
-  border: 0;
-  color: var(--warn, #d7a34a);
-  font-weight: 600;
-}
-
 .swatch-near,
 tr.mark-near {
   background: rgba(105, 179, 138, 0.16);
@@ -613,10 +582,6 @@ tr.mark-dock {
   filter: brightness(1.15);
 }
 
-.on-path {
-  color: var(--warn, #d7a34a);
-  font-weight: 600;
-}
 
 .order-table {
   width: 100%;
