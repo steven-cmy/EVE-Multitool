@@ -1058,6 +1058,7 @@
     "kicker": "Erz · Eis · Mondgestein · Gas",
     "subtitle": "Wähle Schiff, Bergbau- oder Gasabbaumodule, Kristalle, Fertigkeiten und Implantate und erhalte m³ und ISK pro Stunde für jedes Erz, Eis, Mondgestein und jede Gaswolke auf dem gewählten Markt; bei Erzen vergleichst du Rohverkauf, Verkauf komprimiert und Wiederaufbereitung.",
     "priceAt": "Preise: {location} / {basis}",
+    "filter": "Kategorien",
     "mode": {
       "ore": "Erz",
       "ice": "Eis",
