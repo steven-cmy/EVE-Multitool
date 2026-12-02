@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabError from './TabError.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -84,7 +85,7 @@ const importToTool = () => {
 
 <template>
   <n-spin v-if="loading" size="small" />
-  <n-alert v-else-if="error" type="error" :show-icon="false">{{ error }}</n-alert>
+  <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="sources.length === 0" :description="$t('types.industry.none')" />
   <div v-else class="industry-tab">
     <section v-for="source in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">

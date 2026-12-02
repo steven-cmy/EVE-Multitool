@@ -533,7 +533,8 @@
         "manufacturing": "Importar a Industria (fabricación)",
         "invention": "Importar a Industria (invención)"
       }
-    }
+    },
+    "retry": "Reintentar"
   },
   "appraisal": {
     "title": "Tasación",

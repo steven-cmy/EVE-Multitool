@@ -533,7 +533,8 @@
         "manufacturing": "産業にインポート（製造）",
         "invention": "産業にインポート（発明）"
       }
-    }
+    },
+    "retry": "再試行"
   },
   "appraisal": {
     "title": "査定",

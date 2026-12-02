@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabError from './TabError.vue';
 import { ref, watch } from 'vue';
 import {
   getGroup,
@@ -58,6 +59,6 @@ watch(() => props.type.typeID, load, { immediate: true });
 
 <template>
   <n-spin v-if="loading" size="small" />
-  <n-alert v-else-if="error" type="error" :show-icon="false">{{ error }}</n-alert>
+  <TabError v-else-if="error" :message="error" @retry="load" />
   <UsageList v-else :sections="sections" section-prefix="types.usage.with" />
 </template>

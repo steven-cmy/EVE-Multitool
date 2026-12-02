@@ -533,7 +533,8 @@
         "manufacturing": "导入工业工具（制造）",
         "invention": "导入工业工具（发明）"
       }
-    }
+    },
+    "retry": "重试"
   },
   "appraisal": {
     "title": "粘贴估价",
