@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { SdeSearchRow } from '@/api/sde';
 import type { AttributeGroup, AttributeRow } from '../attributeModel';
 import {
   mergeColumns,
   onlyDifferent,
-  pickCompareCandidates,
+  limitVariants,
   rowTones,
+  TONE_BAD,
+  TONE_GOOD,
   toneColor,
   sortColumns,
   type CompareColumn,
@@ -26,25 +27,13 @@ const column = (typeID: number, groups: AttributeGroup[], metaLevel?: number): C
   groups,
 });
 
-describe('pickCompareCandidates', () => {
-  const rows = [
-    [1, 'a', 'a', 10, 100],
-    [2, 'b', 'b', 10, 100],
-    [3, 'c', 'c', 10, 200],
-    [4, 'd', 'd', 11, 100],
-  ] as SdeSearchRow[];
-
-  it('只取同物品组且同市场分组的，并含当前物品', () => {
-    expect(pickCompareCandidates(rows, 2, 10, 100)).toEqual({ ids: [1, 2], truncated: false });
-  });
-
-  it('当前物品不在索引里也保留', () => {
-    expect(pickCompareCandidates(rows, 99, 10, 100).ids).toEqual([1, 2, 99]);
+describe('limitVariants', () => {
+  it('不超过上限时原样去重排序', () => {
+    expect(limitVariants([5, 2, 2, 9], 2)).toEqual({ ids: [2, 5, 9], truncated: false });
   });
 
   it('超过上限时截断但一定保留当前物品', () => {
-    const many = Array.from({ length: 10 }, (_, i) => [i + 1, '', '', 10, 100]) as SdeSearchRow[];
-    const result = pickCompareCandidates(many, 10, 10, 100, 4);
+    const result = limitVariants(Array.from({ length: 10 }, (_, i) => i + 1), 10, 4);
     expect(result.truncated).toBe(true);
     expect(result.ids).toHaveLength(4);
     expect(result.ids).toContain(10);
@@ -119,13 +108,17 @@ describe('rowTones 着色', () => {
     expect(tones[2]?.good).toBe(1);
   });
 
-  it('好的偏绿、差的偏红，越极端越浓', () => {
+  it('好的偏绿、差的偏红（只改文字色），越极端越浓，居中不着色', () => {
+    const percent = (c: string) => Number(c.match(/ (\d+)%/)![1]);
     const best = toneColor({ good: 1, assumed: false });
     const worst = toneColor({ good: 0, assumed: false });
     const mid = toneColor({ good: 0.5, assumed: false });
-    expect(best).toContain('56, 142, 84');
-    expect(worst).toContain('190, 72, 64');
-    const alpha = (c: string) => Number(c.slice(c.lastIndexOf(',') + 1, -1));
-    expect(alpha(best)).toBeGreaterThan(alpha(mid));
+    const quarter = toneColor({ good: 0.75, assumed: false });
+    expect(best).toContain(TONE_GOOD);
+    expect(worst).toContain(TONE_BAD);
+    expect(percent(best)).toBe(100);
+    expect(percent(quarter)).toBe(50);
+    expect(percent(mid)).toBe(0);
+    expect(best).not.toContain('rgba');
   });
 });

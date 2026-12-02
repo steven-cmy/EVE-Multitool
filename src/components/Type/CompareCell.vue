@@ -2,7 +2,7 @@
   <td
     class="compare-cell num"
     :class="{ 'is-current': current, 'is-toned': tone }"
-    :style="tone ? { backgroundColor: toneColor(tone) } : undefined"
+    :style="tone ? { color: toneColor(tone) } : undefined"
     :title="title"
   >
     <template v-if="!cell">—</template>
@@ -52,7 +52,7 @@ const title = computed(() => {
   white-space: nowrap;
 }
 
-.compare-cell.is-current:not(.is-toned) {
+.compare-cell.is-current {
   background: rgba(255, 255, 255, 0.03);
 }
 

@@ -106,12 +106,12 @@ import {
   getDogmaAttributeCategories,
   getDogmaAttributes,
   getDogmaUnits,
-  getSearchRowMap,
+  getType,
   getTypeDogma,
   pickLocale,
-  type SdeSearchRow,
   type SdeType,
 } from '@/api/sde';
+import { getVariantIds } from '@/api/sde/fittingIndex';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import CompareCell from './CompareCell.vue';
 import TypeLabel from './TypeLabel.vue';
@@ -119,7 +119,7 @@ import { buildAttributeGroups, resolveLinkedNames } from './attributeModel';
 import {
   mergeColumns,
   onlyDifferent,
-  pickCompareCandidates,
+  limitVariants,
   rowTones,
   sortColumns,
   type CompareColumn,
@@ -164,7 +164,7 @@ watch(layout, (value) => {
 
 interface Loaded {
   typeID: number;
-  row: SdeSearchRow | undefined;
+  type: SdeType | undefined;
   dogma: Awaited<ReturnType<typeof getTypeDogma>>;
 }
 
@@ -183,26 +183,24 @@ const load = async () => {
   loaded.value = [];
   failed.value = false;
   truncated.value = false;
-  if (!type || !type.marketGroupID) {
+  if (!type) {
     return;
   }
   loading.value = true;
   try {
-    const [rows, attributes, units, categories] = await Promise.all([
-      getSearchRowMap(),
+    // 只对比 SDE 明确的变体（同一 variationParentTypeID 家族），不按物品组凑
+    const variants = await getVariantIds(type.typeID);
+    if (variants.length < 2) {
+      return;
+    }
+    const picked = limitVariants(variants, type.typeID);
+    const [types, dogmas, attributes, units, categories] = await Promise.all([
+      Promise.all(picked.ids.map((id) => getType(id).catch(() => undefined))),
+      Promise.all(picked.ids.map((id) => getTypeDogma(id).catch(() => undefined))),
       getDogmaAttributes(),
       getDogmaUnits(),
       getDogmaAttributeCategories(),
     ]);
-    const picked = pickCompareCandidates(
-      rows.values(),
-      type.typeID,
-      type.groupID,
-      type.marketGroupID,
-    );
-    const dogmas = await Promise.all(
-      picked.ids.map((id) => getTypeDogma(id).catch(() => undefined)),
-    );
     const labels = await Promise.all(dogmas.map((dogma) => resolveLinkedNames(dogma, attributes)));
     if (current !== run) {
       return;
@@ -215,7 +213,7 @@ const load = async () => {
     labelMaps.value = new Map(picked.ids.map((id, index) => [id, labels[index]!]));
     loaded.value = picked.ids.map((id, index) => ({
       typeID: id,
-      row: rows.get(id),
+      type: types[index],
       dogma: dogmas[index],
     }));
     truncated.value = picked.truncated;
@@ -233,17 +231,8 @@ const load = async () => {
 
 watch(() => props.type?.typeID, load, { immediate: true });
 
-const nameOf = (item: Loaded): string => {
-  if (item.typeID === props.type?.typeID) {
-    return pickLocale(props.type.name, lang.value) || String(item.typeID);
-  }
-  const row = item.row;
-  if (!row) {
-    return String(item.typeID);
-  }
-  const names = row[5] as Record<string, string> | undefined;
-  return (lang.value === 'zh' ? row[2] : names?.[lang.value]) || row[1] || String(item.typeID);
-};
+const nameOf = (item: Loaded): string =>
+  pickLocale(item.type?.name, lang.value) || String(item.typeID);
 
 const valueOf = (dogma: Loaded['dogma'], attributeID: number): number | undefined =>
   dogma?.dogmaAttributes.find((entry) => entry.attributeID === attributeID)?.value;
@@ -260,7 +249,7 @@ const columns = computed<CompareColumn[]>(() => {
         typeID: item.typeID,
         name: nameOf(item),
         metaLevel: valueOf(item.dogma, META_LEVEL),
-        metaGroupID: valueOf(item.dogma, META_GROUP),
+        metaGroupID: item.type?.metaGroupID ?? valueOf(item.dogma, META_GROUP),
         groups: buildAttributeGroups(item.dogma, {
           attributes: ctx.attributes,
           units: ctx.units,
@@ -405,17 +394,16 @@ const metaText = (column: CompareColumn): string => {
 }
 
 .legend-chip {
-  padding: 1px var(--s4);
-  border-radius: var(--radius);
   font-size: var(--t-xs);
+  font-weight: 600;
 }
 
 .legend-chip.is-good {
-  background: rgba(56, 142, 84, 0.5);
+  color: rgb(88, 196, 120);
 }
 
 .legend-chip.is-bad {
-  background: rgba(190, 72, 64, 0.5);
+  color: rgb(240, 104, 96);
 }
 
 .is-horizontal .compare-head {

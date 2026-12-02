@@ -47,3 +47,51 @@ export const loadFittingIndexRows = (): Promise<FittingIndexRow[]> => {
   }
   return fittingIndex;
 };
+
+/** 行里“变种家族根”所在的列（旧索引没有这一列） */
+export const FAMILY_COLUMN = 12;
+
+export interface VariantFamilies {
+  rootOf: Map<number, number>;
+  members: Map<number, number[]>;
+}
+
+/**
+ * 按 SDE 的变种关系（types.variationParentTypeID，即 metaTypes 的 parentTypeID）分家族。
+ * 同一家族 = 沿 variationParentTypeID 追到同一个根；只有自己一个的不算有变体。
+ */
+export function buildVariantFamilies(rows: readonly FittingIndexRow[]): VariantFamilies {
+  const rootOf = new Map<number, number>();
+  const members = new Map<number, number[]>();
+  for (const row of rows) {
+    const root = row[FAMILY_COLUMN];
+    if (typeof root !== 'number' || root <= 0) {
+      continue;
+    }
+    rootOf.set(row[0], root);
+    const list = members.get(root);
+    if (list) list.push(row[0]);
+    else members.set(root, [row[0]]);
+  }
+  return { rootOf, members };
+}
+
+/** 某物品的全部变体 typeID（含自己，升序）；没有变体关系时返回空数组 */
+export function variantsOf(families: VariantFamilies, typeID: number): number[] {
+  const root = families.rootOf.get(typeID);
+  const list = root === undefined ? undefined : families.members.get(root);
+  return list && list.length > 1 ? [...list].sort((a, b) => a - b) : [];
+}
+
+let families: Promise<VariantFamilies> | null = null;
+
+/** 变体列表：读一次静态索引（浏览器有缓存），之后都是内存查询 */
+export const getVariantIds = async (typeID: number): Promise<number[]> => {
+  if (!families) {
+    families = loadFittingIndexRows().then(buildVariantFamilies);
+    families.catch(() => {
+      families = null;
+    });
+  }
+  return variantsOf(await families, typeID);
+};
