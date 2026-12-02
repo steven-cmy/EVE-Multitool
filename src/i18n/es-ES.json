@@ -885,6 +885,8 @@
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",
       "exchange": "Error de inicio de sesión: no se pudo canjear el código por un token.",
       "validate": "Error de inicio de sesión: no se pudo verificar el token."
-    }
+    },
+    "whatIsAsked": "Qué permisos pide el inicio de sesión",
+    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura."
   }
 }

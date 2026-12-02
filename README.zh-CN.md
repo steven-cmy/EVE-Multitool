@@ -80,9 +80,17 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 `.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
 
-### EVE SSO 登录
+### EVE SSO 登录与隐私
 
-在 `.env.development` / `.env.production` 中设置 `VITE_EVE_ESI_CLIENT_ID`（仓库中的值只是占位符）。到 <https://developers.eveonline.com/applications> 创建应用，回调地址填 `<站点域名（origin）>/sso/callback`。
+登录是纯前端的 OAuth2 授权码 + PKCE 流程：只发送公开的 `client_id` 和 `code_verifier`，**没有 client secret**，也绝不能把 secret 放进仓库或打包产物。
+
+- 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
+- 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
+- 只申请只读 scope（技能、蓝图、资产、角色工业任务，可选建筑名称），并且增量申请：登录时只要技能，其余在工具里点“导入”时才申请。不申请任何写权限和军团权限。
+- token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
+- 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
+- 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
+- 纯前端无法彻底防住 XSS，所以设计上是“限制损失”：只读 scope、短有效期、可随时撤销。你可以随时到 CCP 的[第三方应用管理页](https://developers.eveonline.com/authorized-apps)撤销授权。
 
 ## 开发
 

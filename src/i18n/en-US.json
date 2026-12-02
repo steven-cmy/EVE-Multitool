@@ -885,6 +885,8 @@
       "state": "Login failed: the response did not match this browser's request. Please try again.",
       "exchange": "Login failed: could not exchange the code for a token.",
       "validate": "Login failed: the token could not be verified."
-    }
+    },
+    "whatIsAsked": "What login asks for",
+    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only."
   }
 }

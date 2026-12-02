@@ -885,6 +885,8 @@
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",
       "exchange": "Anmeldung fehlgeschlagen: Der Code konnte nicht gegen ein Token getauscht werden.",
       "validate": "Anmeldung fehlgeschlagen: Das Token konnte nicht verifiziert werden."
-    }
+    },
+    "whatIsAsked": "Welche Rechte die Anmeldung anfordert",
+    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt."
   }
 }
