@@ -15,7 +15,10 @@ import {
  */
 
 export interface EsiSkillRow {
-  type_id: number;
+  /** ESI 的技能行用 `skill_id`（不是 `type_id`） */
+  skill_id?: number;
+  /** 兼容旧写法，ESI 实际不返回 */
+  type_id?: number;
   active_skill_level: number;
   trained_skill_level?: number;
   skillpoints_in_skill?: number;
@@ -194,10 +197,18 @@ export async function importCharacterData<K extends CharDataKind>(
   return saveCharacterData(characterId, kind, data as unknown as CharacterDataMap[K]);
 }
 
-/** ESI 技能列表 → `{ typeID: 等级 }`（等级 0 不写入） */
+/** ESI 技能行 → `{ typeID: 等级 }`（等级 0 不写入；ESI 字段是 `skill_id`） */
+export function esiSkillRowsToLevels(rows: readonly EsiSkillRow[]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const row of rows) {
+    const id = row.skill_id ?? row.type_id;
+    const level = row.active_skill_level ?? row.trained_skill_level ?? 0;
+    if (typeof id === 'number' && Number.isFinite(id) && Number.isFinite(level) && level > 0) {
+      out[id] = level;
+    }
+  }
+  return out;
+}
+
 export const skillLevels = (skills: EsiSkills): Record<number, number> =>
-  Object.fromEntries(
-    skills.skills
-      .map((skill) => [skill.type_id, skill.active_skill_level] as const)
-      .filter(([typeID, level]) => Number.isFinite(typeID) && level > 0),
-  );
+  esiSkillRowsToLevels(skills.skills);

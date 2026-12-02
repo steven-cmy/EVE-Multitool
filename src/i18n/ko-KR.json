@@ -447,6 +447,30 @@
       "progress": "습득 {current} / 필요 {required}",
       "met": "요구 조건 충족",
       "unmet": "요구 조건 미충족"
+    },
+    "compare": {
+      "tab": "비교",
+      "attribute": "속성",
+      "onlyDiff": "다른 속성만 표시",
+      "empty": "같은 그룹 및 마켓 그룹에 다른 변종이 없습니다.",
+      "truncated": "아이템 {count}개만 표시합니다.",
+      "current": "현재",
+      "failed": "비교 데이터를 불러오지 못했습니다.",
+      "metaLevel": "메타 {level}",
+      "meta": {
+        "1": "테크 I",
+        "2": "테크 II",
+        "3": "스토리라인",
+        "4": "팩션",
+        "5": "오피서",
+        "6": "데드스페이스",
+        "14": "테크 III"
+      }
+    },
+    "resist": {
+      "shield": "실드 저항",
+      "armor": "장갑 저항",
+      "hull": "구조 저항"
     }
   },
   "appraisal": {

@@ -447,6 +447,30 @@
       "progress": "Acquis {current} / requis {required}",
       "met": "Prérequis rempli",
       "unmet": "Prérequis non rempli"
+    },
+    "compare": {
+      "tab": "Comparer",
+      "attribute": "Attribut",
+      "onlyDiff": "Afficher uniquement les différences",
+      "empty": "Aucune autre variante dans le même groupe et groupe de marché.",
+      "truncated": "Seuls {count} objets sont affichés.",
+      "current": "Actuel",
+      "failed": "Impossible de charger les données de comparaison.",
+      "metaLevel": "Méta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Faction",
+        "5": "Officier",
+        "6": "Deadspace",
+        "14": "Tech III"
+      }
+    },
+    "resist": {
+      "shield": "Résistances du bouclier",
+      "armor": "Résistances du blindage",
+      "hull": "Résistances de la structure"
     }
   },
   "appraisal": {
@@ -594,7 +618,7 @@
       "align": "Temps d'alignement",
       "signature": "Rayon de signature",
       "scanRes": "Résolution de balayage",
-      "sensor": "Puissance des capteurs",
+      "sensor": "Puissance de détection",
       "maxTargets": "Cibles verrouillées max.",
       "weaponDps": "DPS des armes",
       "droneDps": "DPS des drones",

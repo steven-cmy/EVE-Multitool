@@ -447,6 +447,30 @@
       "progress": "Gelernt {current} / benötigt {required}",
       "met": "Voraussetzung erfüllt",
       "unmet": "Voraussetzung nicht erfüllt"
+    },
+    "compare": {
+      "tab": "Vergleich",
+      "attribute": "Attribut",
+      "onlyDiff": "Nur Unterschiede anzeigen",
+      "empty": "Keine weiteren Varianten in derselben Gruppe und Marktgruppe.",
+      "truncated": "Es werden nur {count} Gegenstände angezeigt.",
+      "current": "Aktuell",
+      "failed": "Vergleichsdaten konnten nicht geladen werden.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Fraktion",
+        "5": "Offizier",
+        "6": "Deadspace",
+        "14": "Tech III"
+      }
+    },
+    "resist": {
+      "shield": "Schildresistenzen",
+      "armor": "Panzerungsresistenzen",
+      "hull": "Strukturresistenzen"
     }
   },
   "appraisal": {
