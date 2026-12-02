@@ -1,4 +1,3 @@
-import type { SdeSearchRow } from '@/api/sde';
 import type { AttributeGroup, AttributeRow } from './attributeModel';
 
 /** 同组同市场分组的物品最多对比多少个（每个要读一次 dogma，要克制请求量） */
@@ -27,27 +26,18 @@ export interface CompareGroup {
   rows: CompareRow[];
 }
 
-/** 对比对象：同物品组 + 同市场分组，当前物品一定保留；超过上限时取 typeID 最靠前的 */
-export function pickCompareCandidates(
-  rows: Iterable<SdeSearchRow>,
+/** 变体太多时只取一部分：当前物品一定保留，其余取 typeID 最靠前的 */
+export function limitVariants(
+  ids: readonly number[],
   typeID: number,
-  groupID: number,
-  marketGroupID: number,
   limit = MAX_COMPARE_ITEMS,
 ): { ids: number[]; truncated: boolean } {
-  const ids = new Set<number>();
-  for (const row of rows) {
-    if (row[3] === groupID && row[4] === marketGroupID) {
-      ids.add(row[0]);
-    }
-  }
-  ids.add(typeID);
-  const sorted = [...ids].sort((a, b) => a - b);
+  const sorted = [...new Set(ids)].sort((x, y) => x - y);
   if (sorted.length <= limit) {
     return { ids: sorted, truncated: false };
   }
   const others = sorted.filter((id) => id !== typeID).slice(0, limit - 1);
-  return { ids: [...others, typeID].sort((a, b) => a - b), truncated: true };
+  return { ids: [...others, typeID].sort((x, y) => x - y), truncated: true };
 }
 
 /** 先按 meta 等级、再按 typeID 排列 */
@@ -147,9 +137,15 @@ export function rowTones(row: CompareRow): (CellTone | undefined)[] {
   });
 }
 
-/** 绿（好）/ 红（差）渐变，降低饱和度避免深色背景下刺眼；越极端越浓，中间接近无色。另有 ▲/▼ 标记，不只靠颜色 */
+/**
+ * 文字颜色：好的偏绿、差的偏红，居中接近普通文字色；越极端越浓。
+ * 只改文字色（不动背景），颜色明度较高，深色背景上可读；另有 ▲/▼ 标记，不只靠颜色。
+ */
+export const TONE_GOOD = 'rgb(88, 196, 120)';
+export const TONE_BAD = 'rgb(240, 104, 96)';
+
 export function toneColor(tone: CellTone): string {
-  const strength = Math.abs(tone.good - 0.5) * 2;
-  const alpha = (0.1 + 0.34 * strength).toFixed(2);
-  return tone.good >= 0.5 ? `rgba(56, 142, 84, ${alpha})` : `rgba(190, 72, 64, ${alpha})`;
+  const strength = Math.round(Math.abs(tone.good - 0.5) * 2 * 100);
+  const target = tone.good >= 0.5 ? TONE_GOOD : TONE_BAD;
+  return `color-mix(in srgb, ${target} ${strength}%, var(--text, #dbe6ec))`;
 }

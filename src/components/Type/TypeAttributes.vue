@@ -15,6 +15,7 @@ import {
   type SdeTypeBonus,
   type SdeTypeDogma,
 } from '@/api/sde';
+import { getVariantIds } from '@/api/sde/fittingIndex';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
 import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
@@ -56,6 +57,27 @@ const units = ref<Map<number, SdeDogmaUnit>>(new Map());
 const categoryNames = ref<Map<number, string>>(new Map());
 
 const resolvedLabels = ref<Map<string, ResolvedLabel>>(new Map());
+
+/** SDE 里有变体关系（同一变种家族不止自己）才显示对比标签 */
+const hasVariants = ref(false);
+watch(
+  () => props.type?.typeID,
+  async (typeID) => {
+    hasVariants.value = false;
+    if (typeID === undefined) {
+      return;
+    }
+    try {
+      const ids = await getVariantIds(typeID);
+      if (props.type?.typeID === typeID) {
+        hasVariants.value = ids.length > 1;
+      }
+    } catch {
+      hasVariants.value = false;
+    }
+  },
+  { immediate: true },
+);
 
 const tradable = computed(() => isMarketTradable(props.type));
 const hasAttributes = computed(() => (dogma.value?.dogmaAttributes.length ?? 0) > 0);
@@ -166,7 +188,7 @@ watch(() => props.type?.typeID, load, { immediate: true });
 
     <!-- 点开对比标签才挂载并读取同组变体的 dogma -->
     <n-tab-pane
-      v-if="hasAttributes && type?.marketGroupID"
+      v-if="hasAttributes && hasVariants"
       name="compare"
       :tab="i18n.t('types.compare.tab')"
       display-directive="show:lazy"
