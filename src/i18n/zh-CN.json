@@ -360,6 +360,10 @@
         "title": "采气",
         "desc": "气云价格，按舰船、采集模块、技能、植入体和指挥爆发算每小时采集量与收益。"
       },
+      "mining": {
+        "title": "采矿",
+        "desc": "矿石、冰和月矿价格，按舰船、模块、晶体、技能、植入体和指挥爆发算每小时采矿量与收益，并比较卖出与精炼。"
+      },
       "reprocess": {
         "title": "精炼",
         "desc": "按技能、建筑与税率比较矿石精炼价值与直接卖出的差额。"
@@ -1055,6 +1059,81 @@
       "needLevel": "{name} 需要 Gas Cloud Harvesting {level} 级，当前 {have} 级，暂按 0 个模块计算。",
       "noTurret": "该舰船没有炮台，不能装气云铲，请改用采集器。",
       "noSlot": "该舰船没有可用高槽，或技能等级为 0，无法装采集模块。"
+    }
+  },
+  "mining": {
+    "title": "采矿",
+    "kicker": "矿石 · 冰 · 月矿",
+    "subtitle": "选好舰船、采矿模块、晶体、技能和植入体，就能算出所选市场里每种矿石、冰和月矿每小时的采矿量与收益，并比较直接卖、压缩后卖和精炼。",
+    "priceAt": "价格：{location} / {basis}",
+    "mode": {
+      "ore": "矿石",
+      "ice": "冰",
+      "moon": "月矿"
+    },
+    "setup": {
+      "ship": "舰船",
+      "noShip": "其他舰船（无加成）",
+      "module": "采矿模块",
+      "count": "模块数量",
+      "crystal": "挖矿晶体",
+      "crystalAuto": "自动（选最合适的晶体）",
+      "crystalNone": "不装晶体",
+      "upgrade": "采矿增幅器",
+      "upgradeNone": "无",
+      "upgradeCount": "增幅器数量",
+      "implant": "植入体（槽 10）",
+      "implantMichi": "植入体（槽 7）",
+      "implantNone": "无",
+      "burst": "指挥爆发",
+      "burstNone": "无",
+      "burstOptimization": "Mining Laser Optimization（缩短周期）",
+      "burstStrength": "爆发强度倍数",
+      "extra": "额外产量（m³/小时，无人机等）",
+      "hold": "矿舱容量 (m³)",
+      "roundTrip": "往返卸货时间（分钟）",
+      "haul": "运输船容量 (m³)",
+      "cycle": "周期",
+      "cycleYield": "每模块每周期采矿量",
+      "m3PerHour": "每小时采矿量（不含晶体）",
+      "effective": "每小时有效采矿量（含卸货）",
+      "waste": "残渣概率 · 矿体消耗倍数",
+      "holdFill": "装满矿舱需要",
+      "estimated": "估算：未与游戏核对",
+      "note": "晶体按矿石不同，在下表逐行体现。暴击和无人机未计入，无人机产量请填在额外产量里。残渣只让矿体消耗得更快，不降低你采到的量。",
+      "noModule": "没有能装到所选舰船上的这类采矿模块。",
+      "needLevel": "{name} 需要 {skill} {level} 级，当前 {have} 级，暂按 0 个模块计算。",
+      "noSlot": "该舰船没有可用高槽，或技能等级为 0。",
+      "upgradeSkill": "{name} 的技能需求不满足，已忽略。"
+    },
+    "refine": {
+      "yield": "精炼产率（%）",
+      "tax": "精炼税率（%）"
+    },
+    "table": {
+      "group": "分组",
+      "onlyPriced": "只显示有价格的",
+      "moonNote": "月矿按 SDE 里的精炼矿物估值；直接卖原矿通常不划算。",
+      "refineNote": "精炼价值按产率 {yield}%、税率 {tax}% 计算（默认：NPC 空间站、技能全 V、不计税）。请按自己的设施修改，或到精炼工具里精确计算。",
+      "openReprocess": "打开精炼工具",
+      "ore": "矿石",
+      "volume": "体积",
+      "rawPrice": "原矿价格",
+      "compressedPrice": "压缩矿价格",
+      "refinedPerUnit": "精炼价值 / 个",
+      "unitsPerHour": "个 / 小时",
+      "rawIsk": "原矿 ISK / 小时",
+      "compressedIsk": "压缩矿 ISK / 小时",
+      "refinedIsk": "精炼 ISK / 小时",
+      "best": "最佳",
+      "sellRaw": "卖原矿",
+      "sellCompressed": "卖压缩矿",
+      "sellRefine": "精炼",
+      "haulTrips": "运输趟数 / 小时",
+      "crystal": "晶体",
+      "crystalNone": "不装晶体",
+      "crystal_mismatch": "不适用于这种矿石",
+      "crystal_unskilled": "技能不足"
     }
   },
   "rdf": {

@@ -360,6 +360,10 @@
         "title": "ガス採掘",
         "desc": "ガス雲の価格とm³あたりのISKをマーケットグループ別に表示します。"
       },
+      "mining": {
+        "title": "採掘",
+        "desc": "鉱石・氷・衛星鉱石の価格と、艦船・モジュール・クリスタル・スキル・インプラント・コマンドバーストごとの1時間あたり採掘量と収益。売却と精製を比較できます。"
+      },
       "reprocess": {
         "title": "再処理",
         "desc": "スキル、施設、税を考慮して、精錬価値と直接売却を比較します。"
@@ -1055,6 +1059,81 @@
       "needLevel": "{name} には Gas Cloud Harvesting {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
       "noTurret": "この艦船にはタレットがなく、ガス雲スクープを装備できません。ハーベスターを使ってください。",
       "noSlot": "この艦船には使えるハイスロットがないか、スキルがレベル0のため、モジュールを装備できません。"
+    }
+  },
+  "mining": {
+    "title": "採掘",
+    "kicker": "鉱石 · 氷 · 衛星鉱石",
+    "subtitle": "艦船、採掘モジュール、クリスタル、スキル、インプラントを選ぶと、選択した市場の各鉱石・氷・衛星鉱石について1時間あたりのm³とISKを計算し、原石売り・圧縮売り・精製を比較できます。",
+    "priceAt": "価格：{location} / {basis}",
+    "mode": {
+      "ore": "鉱石",
+      "ice": "氷",
+      "moon": "衛星鉱石"
+    },
+    "setup": {
+      "ship": "艦船",
+      "noShip": "その他の艦船（ボーナスなし）",
+      "module": "採掘モジュール",
+      "count": "モジュール数",
+      "crystal": "採掘クリスタル",
+      "crystalAuto": "自動（最適な対応クリスタル）",
+      "crystalNone": "クリスタルなし",
+      "upgrade": "採掘アップグレード",
+      "upgradeNone": "なし",
+      "upgradeCount": "アップグレード数",
+      "implant": "インプラント（スロット10）",
+      "implantMichi": "インプラント（スロット7）",
+      "implantNone": "なし",
+      "burst": "コマンドバースト",
+      "burstNone": "なし",
+      "burstOptimization": "Mining Laser Optimization（サイクル短縮）",
+      "burstStrength": "バースト強度倍率",
+      "extra": "追加採掘量（m³/時、ドローンなど）",
+      "hold": "鉱石ホールド (m³)",
+      "roundTrip": "荷下ろしの往復時間（分）",
+      "haul": "輸送船の容量 (m³)",
+      "cycle": "サイクル",
+      "cycleYield": "モジュール1基・1サイクルの採掘量",
+      "m3PerHour": "1時間あたりの採掘量（クリスタルなし）",
+      "effective": "1時間あたりの有効採掘量（荷下ろし込み）",
+      "waste": "残渣確率 · 小惑星の消費倍率",
+      "holdFill": "ホールドが満杯になるまで",
+      "estimated": "推定：ゲームでの確認はしていません",
+      "note": "クリスタルは鉱石ごとに異なり、下の表に反映されます。クリティカルとドローンは含まれません。ドローンの採掘量は追加採掘量に入力してください。残渣は小惑星が早くなくなるだけで、採掘量は減りません。",
+      "noModule": "選択した艦船に装備できるこの種類の採掘モジュールがありません。",
+      "needLevel": "{name} には {skill} レベル{level}が必要です（現在 {have}）。モジュール数は0として計算します。",
+      "noSlot": "この艦船には使えるハイスロットがないか、スキルレベルが0です。",
+      "upgradeSkill": "{name} のスキル要件を満たしていないため無視します。"
+    },
+    "refine": {
+      "yield": "精製効率（%）",
+      "tax": "精製税（%）"
+    },
+    "table": {
+      "group": "グループ",
+      "onlyPriced": "価格のある鉱石のみ",
+      "moonNote": "衛星鉱石はSDEの精製後ミネラルで評価します。原石のまま売るのは割に合わないことが多いです。",
+      "refineNote": "精製価値は効率 {yield}%、税 {tax}% で計算します（初期値：NPCステーション、スキルすべてV、税なし）。自分の施設に合わせて変更するか、精製ツールで正確に計算してください。",
+      "openReprocess": "精製ツールを開く",
+      "ore": "鉱石",
+      "volume": "体積",
+      "rawPrice": "原石価格",
+      "compressedPrice": "圧縮鉱石価格",
+      "refinedPerUnit": "精製価値 / 個",
+      "unitsPerHour": "個 / 時",
+      "rawIsk": "原石 ISK / 時",
+      "compressedIsk": "圧縮 ISK / 時",
+      "refinedIsk": "精製 ISK / 時",
+      "best": "最良",
+      "sellRaw": "原石を売る",
+      "sellCompressed": "圧縮を売る",
+      "sellRefine": "精製",
+      "haulTrips": "輸送回数 / 時",
+      "crystal": "クリスタル",
+      "crystalNone": "クリスタルなし",
+      "crystal_mismatch": "この鉱石には使えません",
+      "crystal_unskilled": "スキル不足"
     }
   },
   "rdf": {

@@ -360,6 +360,10 @@
         "title": "Récolte de gaz",
         "desc": "Prix des nuages de gaz et ISK par m³, classés par groupe de marché."
       },
+      "mining": {
+        "title": "Minage",
+        "desc": "Prix des minerais, de la glace et des minerais lunaires, avec m³ et ISK par heure selon le vaisseau, les modules, les cristaux, les compétences, les implants et la rafale de commandement ; comparez vente et raffinage."
+      },
       "reprocess": {
         "title": "Retraitement",
         "desc": "Comparez la valeur raffinée à la vente directe selon vos compétences, votre structure et la taxe."
@@ -1055,6 +1059,81 @@
       "needLevel": "{name} nécessite Gas Cloud Harvesting {level} ; vous avez {have}, donc 0 module est utilisé.",
       "noTurret": "Ce vaisseau n’a pas de tourelles et ne peut pas monter de récupérateur de nuages de gaz ; utilisez un collecteur.",
       "noSlot": "Ce vaisseau n’a pas d’emplacement haut utilisable ou la compétence est au niveau 0, aucun module ne peut être monté."
+    }
+  },
+  "mining": {
+    "title": "Minage",
+    "kicker": "Minerai · glace · minerai lunaire",
+    "subtitle": "Choisissez un vaisseau, des modules de minage, des cristaux, des compétences et des implants pour obtenir les m³ et les ISK par heure de chaque minerai, glace et minerai lunaire sur le marché choisi, et comparez vente brute, vente compressée et raffinage.",
+    "priceAt": "Prix : {location} / {basis}",
+    "mode": {
+      "ore": "Minerai",
+      "ice": "Glace",
+      "moon": "Minerai lunaire"
+    },
+    "setup": {
+      "ship": "Vaisseau",
+      "noShip": "Autre vaisseau (sans bonus)",
+      "module": "Module de minage",
+      "count": "Nombre de modules",
+      "crystal": "Cristal de minage",
+      "crystalAuto": "Auto (meilleur cristal compatible)",
+      "crystalNone": "Aucun cristal",
+      "upgrade": "Amélioration de minage",
+      "upgradeNone": "Aucune",
+      "upgradeCount": "Nombre d'améliorations",
+      "implant": "Implant (emplacement 10)",
+      "implantMichi": "Implant (emplacement 7)",
+      "implantNone": "Aucun",
+      "burst": "Rafale de commandement",
+      "burstNone": "Aucune",
+      "burstOptimization": "Mining Laser Optimization (cycle plus court)",
+      "burstStrength": "Multiplicateur de puissance de la rafale",
+      "extra": "Rendement supplémentaire (m³/h, drones, etc.)",
+      "hold": "Soute à minerai (m³)",
+      "roundTrip": "Aller-retour pour décharger (minutes)",
+      "haul": "Capacité du transporteur (m³)",
+      "cycle": "Cycle",
+      "cycleYield": "Rendement par module et par cycle",
+      "m3PerHour": "Extrait par heure (sans cristal)",
+      "effective": "Effectif par heure (avec déchargement)",
+      "waste": "Probabilité de résidu · consommation de roche",
+      "holdFill": "Temps pour remplir la soute",
+      "estimated": "Estimé : non vérifié dans le jeu",
+      "note": "Les cristaux changent selon le minerai dans le tableau ci-dessous. Les coups critiques et les drones ne sont pas inclus ; indiquez le rendement des drones dans le rendement supplémentaire. Le résidu épuise seulement l'astéroïde plus vite et ne réduit pas ce que vous extrayez.",
+      "noModule": "Aucun module de minage de ce type ne peut être monté sur le vaisseau choisi.",
+      "needLevel": "{name} nécessite {skill} {level} ; vous avez {have}, donc 0 module est utilisé.",
+      "noSlot": "Ce vaisseau n'a pas d'emplacement haut utilisable, ou le niveau de compétence est 0.",
+      "upgradeSkill": "Les compétences requises pour {name} ne sont pas remplies ; il est ignoré."
+    },
+    "refine": {
+      "yield": "Rendement de raffinage (%)",
+      "tax": "Taxe de raffinage (%)"
+    },
+    "table": {
+      "group": "Groupe",
+      "onlyPriced": "Seulement les minerais avec un prix",
+      "moonNote": "Le minerai lunaire est valorisé d'après les minéraux raffinés du SDE ; vendre le minerai brut est rarement intéressant.",
+      "refineNote": "La valeur raffinée utilise un rendement de {yield} % et une taxe de {tax} % (par défaut : station PNJ, toutes compétences V, sans taxe). Adaptez-le à votre installation ou calculez-le précisément dans l'outil de raffinage.",
+      "openReprocess": "Ouvrir le raffinage",
+      "ore": "Minerai",
+      "volume": "Volume",
+      "rawPrice": "Prix brut",
+      "compressedPrice": "Prix compressé",
+      "refinedPerUnit": "Valeur raffinée / unité",
+      "unitsPerHour": "Unités / heure",
+      "rawIsk": "ISK brut / heure",
+      "compressedIsk": "ISK compressé / heure",
+      "refinedIsk": "ISK raffiné / heure",
+      "best": "Meilleur",
+      "sellRaw": "Vendre brut",
+      "sellCompressed": "Vendre compressé",
+      "sellRefine": "Raffiner",
+      "haulTrips": "Trajets de transport / heure",
+      "crystal": "Cristal",
+      "crystalNone": "Aucun cristal",
+      "crystal_mismatch": "inutilisable sur ce minerai",
+      "crystal_unskilled": "compétence trop basse"
     }
   },
   "rdf": {

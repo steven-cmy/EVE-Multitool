@@ -9,6 +9,7 @@ import {
   Cloud,
   Crosshair,
   Database,
+  Diamond,
   Puzzle,
   Receipt,
   Recycle,
@@ -75,6 +76,15 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'harvest.title',
     card: { title: 'home.cards.harvest.title', desc: 'home.cards.harvest.desc' },
+  },
+  {
+    route: 'mining',
+    eveIcon: 22544,
+    section: 'materials',
+    icon: Diamond,
+    group: 'production',
+    title: 'mining.title',
+    card: { title: 'home.cards.mining.title', desc: 'home.cards.mining.desc' },
   },
   {
     route: 'reprocess',

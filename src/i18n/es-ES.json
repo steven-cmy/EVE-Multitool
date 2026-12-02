@@ -360,6 +360,10 @@
         "title": "Recolección de gas",
         "desc": "Precios de nubes de gas e ISK por m³, agrupados por grupo de mercado."
       },
+      "mining": {
+        "title": "Minería",
+        "desc": "Precios de mineral, hielo y mineral lunar, con m³ e ISK por hora según nave, módulos, cristales, habilidades, implantes y ráfaga de mando; compara vender y refinar."
+      },
       "reprocess": {
         "title": "Reprocesado",
         "desc": "Compara el valor refinado con la venta directa según tus habilidades, estructura e impuestos."
@@ -1055,6 +1059,81 @@
       "needLevel": "{name} requiere Gas Cloud Harvesting {level}; tienes {have}, así que se usan 0 módulos.",
       "noTurret": "Esta nave no tiene torretas y no puede montar un succionador de nubes de gas; usa un cosechador.",
       "noSlot": "Esta nave no tiene ranura alta utilizable o la habilidad está en nivel 0, así que no cabe ningún módulo."
+    }
+  },
+  "mining": {
+    "title": "Minería",
+    "kicker": "Mineral · hielo · mineral lunar",
+    "subtitle": "Elige nave, módulos de minería, cristales, habilidades e implantes para obtener los m³ y los ISK por hora de cada mineral, hielo y mineral lunar en el mercado elegido, y compara vender en bruto, vender comprimido y refinar.",
+    "priceAt": "Precios: {location} / {basis}",
+    "mode": {
+      "ore": "Mineral",
+      "ice": "Hielo",
+      "moon": "Mineral lunar"
+    },
+    "setup": {
+      "ship": "Nave",
+      "noShip": "Otra nave (sin bonificaciones)",
+      "module": "Módulo de minería",
+      "count": "Cantidad de módulos",
+      "crystal": "Cristal de minería",
+      "crystalAuto": "Automático (mejor cristal compatible)",
+      "crystalNone": "Sin cristal",
+      "upgrade": "Mejora de minería",
+      "upgradeNone": "Ninguna",
+      "upgradeCount": "Cantidad de mejoras",
+      "implant": "Implante (ranura 10)",
+      "implantMichi": "Implante (ranura 7)",
+      "implantNone": "Ninguno",
+      "burst": "Ráfaga de mando",
+      "burstNone": "Ninguna",
+      "burstOptimization": "Mining Laser Optimization (ciclo más corto)",
+      "burstStrength": "Multiplicador de potencia de la ráfaga",
+      "extra": "Producción extra (m³/h, drones, etc.)",
+      "hold": "Bodega de mineral (m³)",
+      "roundTrip": "Viaje de ida y vuelta para descargar (minutos)",
+      "haul": "Capacidad del transporte (m³)",
+      "cycle": "Ciclo",
+      "cycleYield": "Producción por módulo y ciclo",
+      "m3PerHour": "Extraído por hora (sin cristal)",
+      "effective": "Efectivo por hora (con descarga)",
+      "waste": "Probabilidad de residuo · consumo de roca",
+      "holdFill": "Tiempo para llenar la bodega",
+      "estimated": "Estimado: no verificado con el juego",
+      "note": "Los cristales cambian según el mineral en la tabla de abajo. No se incluyen los golpes críticos ni los drones; indica la producción de drones en producción extra. El residuo solo agota antes el asteroide y no reduce lo que extraes.",
+      "noModule": "Ningún módulo de minería de este tipo cabe en la nave elegida.",
+      "needLevel": "{name} requiere {skill} {level}; tienes {have}, así que se usan 0 módulos.",
+      "noSlot": "Esta nave no tiene ranuras altas utilizables, o el nivel de la habilidad es 0.",
+      "upgradeSkill": "No se cumplen los requisitos de habilidad de {name}; se ignora."
+    },
+    "refine": {
+      "yield": "Rendimiento de refinado (%)",
+      "tax": "Impuesto de refinado (%)"
+    },
+    "table": {
+      "group": "Grupo",
+      "onlyPriced": "Solo minerales con precio",
+      "moonNote": "El mineral lunar se valora por los minerales refinados del SDE; vender el mineral en bruto rara vez compensa.",
+      "refineNote": "El valor refinado usa un rendimiento del {yield}% y un impuesto del {tax}% (por defecto: estación NPC, todas las habilidades en V, sin impuesto). Ajústalo a tu instalación o calcúlalo con exactitud en la herramienta de refinado.",
+      "openReprocess": "Abrir refinado",
+      "ore": "Mineral",
+      "volume": "Volumen",
+      "rawPrice": "Precio en bruto",
+      "compressedPrice": "Precio comprimido",
+      "refinedPerUnit": "Valor refinado / unidad",
+      "unitsPerHour": "Unidades / hora",
+      "rawIsk": "ISK en bruto / hora",
+      "compressedIsk": "ISK comprimido / hora",
+      "refinedIsk": "ISK refinado / hora",
+      "best": "Mejor",
+      "sellRaw": "Vender en bruto",
+      "sellCompressed": "Vender comprimido",
+      "sellRefine": "Refinar",
+      "haulTrips": "Viajes de transporte / hora",
+      "crystal": "Cristal",
+      "crystalNone": "Sin cristal",
+      "crystal_mismatch": "no sirve para este mineral",
+      "crystal_unskilled": "habilidad insuficiente"
     }
   },
   "rdf": {

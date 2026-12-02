@@ -1,0 +1,17 @@
+{
+  "id": "wiki-mining-crystals",
+  "formula": "mining.crystalYield",
+  "kind": "crystal",
+  "source": { "wikiPage": "https://wiki.eveuniversity.org/Mining_crystals", "retrievedAt": "2026-12-02", "usage": "只引用数字，不复制页面文字" },
+  "licence": "CC BY-SA（EVE University Wiki）",
+  "notes": [
+    "Wiki 表格给出 Simple Asteroid Mining Crystal 各型号的周期倍数、残渣概率加成与产量倍数；crystal 字段为 SDE（2026-12 release）里同名晶体的属性 3161 / 3160 / 782。",
+    "这是 Wiki 文档数字交叉核对，不是游戏截图；晶体与舰船、技能叠加后的产量未与游戏核对。"
+  ],
+  "cases": [
+    { "name": "Simple Asteroid Mining Crystal Type A I", "crystal": { "durationMultiplier": 1, "wasteProbabilityBonus": 0, "yieldMultiplier": 1.5 }, "expected": { "durationMultiplier": 1, "wasteProbabilityBonus": 0, "yieldMultiplier": 1.5 } },
+    { "name": "Simple Asteroid Mining Crystal Type A II", "crystal": { "durationMultiplier": 1, "wasteProbabilityBonus": 3.6, "yieldMultiplier": 1.8 }, "expected": { "durationMultiplier": 1, "wasteProbabilityBonus": 3.6, "yieldMultiplier": 1.8 } },
+    { "name": "Simple Asteroid Mining Crystal Type B I", "crystal": { "durationMultiplier": 0.9, "wasteProbabilityBonus": 20, "yieldMultiplier": 1.5 }, "expected": { "durationMultiplier": 0.9, "wasteProbabilityBonus": 20, "yieldMultiplier": 1.5 } },
+    { "name": "Simple Asteroid Mining Crystal Type B II", "crystal": { "durationMultiplier": 0.8, "wasteProbabilityBonus": 30, "yieldMultiplier": 1.8 }, "expected": { "durationMultiplier": 0.8, "wasteProbabilityBonus": 30, "yieldMultiplier": 1.8 } }
+  ]
+}
