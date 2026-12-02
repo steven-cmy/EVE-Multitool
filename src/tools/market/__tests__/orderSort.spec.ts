@@ -169,3 +169,37 @@ describe('rangeRank / expiryTime / compareDefault', () => {
     expect(compareDefault(early, late)).toBeLessThan(0);
   });
 });
+
+describe('按距离排序', () => {
+  const near = order({ system_id: 1 });
+  const far = order({ system_id: 2 });
+  const same = order({ system_id: 3 });
+  const unknown = order({ system_id: 4 });
+  const distances: Record<number, number> = { 1: 2.5, 2: 20.28, 3: 0 };
+  const withDistance = {
+    ...context,
+    distanceOf: (o: MarketOrder) => distances[o.system_id ?? -1],
+  };
+
+  it('升序：同星系(0)最前，未知排最后', () => {
+    expect(ids(sortOrders([unknown, far, same, near], [{ column: 'distance', direction: 'asc' }], withDistance))).toEqual(
+      ids([same, near, far, unknown]),
+    );
+  });
+
+  it('降序：未知仍排最后', () => {
+    expect(ids(sortOrders([unknown, near, far, same], [{ column: 'distance', direction: 'desc' }], withDistance))).toEqual(
+      ids([far, near, same, unknown]),
+    );
+  });
+
+  it('没有位置（不提供 distanceOf）时全部未知，退回默认顺序', () => {
+    const a = order({ price: 2 });
+    const b = order({ price: 1 });
+    expect(ids(sortOrders([a, b], [{ column: 'distance', direction: 'asc' }], context))).toEqual(ids([b, a]));
+  });
+
+  it('首次点击距离列用升序', () => {
+    expect(toggleSort([], 'distance')).toEqual([{ column: 'distance', direction: 'asc' }]);
+  });
+});

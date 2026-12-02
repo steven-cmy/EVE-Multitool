@@ -18,12 +18,12 @@
           </RouterLink>
         </p>
         <ul v-else-if="marking" class="order-legend" :aria-label="i18n.t('market.orderList.legend.title')">
-          <li><i class="swatch swatch-path">A</i>{{ i18n.t('market.orderList.legend.path') }}</li>
           <li><i class="swatch swatch-near"></i>{{ i18n.t('market.orderList.legend.near') }}</li>
           <li><i class="swatch swatch-far"></i>{{ i18n.t('market.orderList.legend.far') }}</li>
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
         </ul>
         <span class="spacer"></span>
+        <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
         <IconButton
           :icon="Settings"
           :label="i18n.t('market.orderList.settings.title')"
@@ -60,12 +60,12 @@
           <table class="order-table">
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
-              <col v-for="col in COLUMNS" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
+              <col v-for="col in columns" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
             </colgroup>
             <thead>
               <tr>
                 <th
-                  v-for="col in COLUMNS"
+                  v-for="col in columns"
                   :key="col.column"
                   :class="{ num: col.numeric, opt: col.optional }"
                   :aria-sort="ariaSort(side.key, col.column)"
@@ -74,7 +74,11 @@
                     type="button"
                     class="sort-btn"
                     :class="{ 'is-sorted': sortInfo(prefs[side.key], col.column) }"
-                    :title="i18n.t('market.orderList.sortHint')"
+                    :title="
+                      col.column === 'distance' && markStatus !== 'ready'
+                        ? i18n.t('market.orderList.distanceNeed')
+                        : i18n.t('market.orderList.sortHint')
+                    "
                     @click="prefs[side.key] = toggleSort(prefs[side.key], col.column)"
                   >
                     <span class="sort-label">{{ i18n.t('market.orderList.' + col.column) }}</span>
@@ -88,7 +92,7 @@
             </thead>
             <tbody>
               <tr v-if="side.rows.length === 0" class="order-empty">
-                <td :colspan="COLUMNS.length">{{ i18n.t('market.orderList.empty') }}</td>
+                <td :colspan="columns.length">{{ i18n.t('market.orderList.empty') }}</td>
               </tr>
               <tr
                 v-for="row in visible(side)"
@@ -102,16 +106,11 @@
                     <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
                       {{ row.security }}
                     </span>
-                    <span class="order-loc-name" :class="{ 'on-path': row.mark?.onPath && !row.systemPart }" :title="row.location">
-                      <template v-if="row.systemPart">
-                        <span :class="{ 'on-path': row.mark?.onPath }">{{ row.systemPart }}</span
-                        >{{ row.location.slice(row.systemPart.length) }}
-                      </template>
-                      <template v-else>{{ row.location }}</template>
-                    </span>
+                    <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                   </div>
                 </td>
+                <td v-if="prefs.mark" class="num">{{ row.distance }}</td>
                 <td class="opt">{{ row.range }}</td>
                 <td class="num opt">{{ row.minVolume }}</td>
                 <td class="num">{{ row.expires }}</td>
@@ -128,8 +127,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
-import { Settings } from '@vicons/tabler';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { Refresh, Settings } from '@vicons/tabler';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/components/Price/PriceText.vue';
@@ -142,10 +141,8 @@ import {
   resolveStructureName,
 } from '@/api/esi/names';
 import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/api/esi/scopes';
-import { TRADE_HUBS } from '@/api/market/hubs';
 import { useOrderPrefsStore } from '@/stores/OrderPrefsStore';
 import { defaultSort } from '@/tools/market/orderPrefs';
-import { splitLocation } from '@/tools/market/orderMarks';
 import { useTokenStore } from '@/stores/TokenStore';
 import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
 import { getSystemRow, systemRowName } from '@/api/sde/industry';
@@ -175,14 +172,18 @@ const RENDER_LIMIT = 500;
 const NAME_LIMIT = 100;
 
 /** 买卖两侧共用的列定义（顺序、对齐、手机上是否隐藏） */
-const COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] = [
+const ALL_COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] = [
   { column: 'quantity', numeric: true },
   { column: 'price', numeric: true },
   { column: 'location' },
+  { column: 'distance', numeric: true },
   { column: 'range', optional: true },
   { column: 'minVolume', numeric: true, optional: true },
   { column: 'expires', numeric: true },
 ];
+
+/** 距离列只在开启「按位置标记」后显示（关闭时界面与原来一致） */
+const columns = computed(() => ALL_COLUMNS.filter((col) => col.column !== 'distance' || prefs.value.mark));
 
 /** 买单和卖单各自独立排序，优先级记在浏览器里 */
 const prefsStore = useOrderPrefsStore();
@@ -204,7 +205,7 @@ const { int } = useMarketFormat();
 const loading = ref(true);
 const error = ref<string>();
 const orders = shallowRef<MarketOrder[]>([]);
-const systems = shallowRef<Map<number, { name: string; nameEn: string; security: number; regionId: number }>>(new Map());
+const systems = shallowRef<Map<number, { name: string; security: number; regionId: number }>>(new Map());
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
@@ -288,15 +289,16 @@ const locationLabel = (order: MarketOrder): string =>
   (order.system_id === undefined ? undefined : systems.value.get(order.system_id)?.name) ??
   String(order.system_id ?? order.location_id);
 
+/** 距离（光年）：未知显示 —，同星系 0，其余两位小数 */
+const formatLy = (value: number | undefined): string =>
+  value === undefined ? '—' : value === 0 ? '0' : value.toFixed(2);
+
 const buildRow = (order: MarketOrder) => {
   const place = nameOf(order.location_id);
   const system = order.system_id === undefined ? undefined : systems.value.get(order.system_id);
-  const label =
-    place ?? system?.name ?? (order.system_id === undefined ? String(order.location_id) : String(order.system_id));
   return {
     mark: markFor(order),
-    // ESI 的站名是英文的，星系名则随界面语言，所以两种都试
-    systemPart: splitLocation(label, [system?.nameEn, system?.name]),
+    distance: formatLy(distanceOf(order)),
     locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
@@ -319,20 +321,8 @@ const buildRow = (order: MarketOrder) => {
   };
 };
 
-/** 导航路径的目的地：所选市场所在星系（交易中心已知；其他空间站取它的订单所在星系；星域模式没有） */
-const destinationSystemId = computed(() => {
-  const stationId = props.location.stationId;
-  if (stationId === undefined) return undefined;
-  return (
-    TRADE_HUBS.find((hub) => hub.stationId === stationId)?.systemId ??
-    orders.value.find((order) => order.location_id === stationId)?.system_id
-  );
-});
-
-const { status: markStatus, markFor } = useOrderMarks({
+const { status: markStatus, markFor, distanceOf, refresh: refreshMarks } = useOrderMarks({
   enabled: computed(() => prefs.value.mark),
-  orders: inScope,
-  destinationSystemId,
   regionOf: (systemId) => systems.value.get(systemId)?.regionId,
 });
 
@@ -366,7 +356,7 @@ const sides = computed(() => {
   void systems.value;
   void lang.value;
   void placeNames.value;
-  const context = { locationLabel, locale: lang.value };
+  const context = { locationLabel, distanceOf, locale: lang.value };
   const sell = sortOrders(
     inScope.value.filter((order) => !order.is_buy_order),
     prefs.value.sell,
@@ -447,10 +437,12 @@ const load = async () => {
     systems.value = new Map(
       rows
         .filter((row) => row !== undefined)
-        .map((row) => [row[0], { name: systemRowName(row, lang.value), nameEn: row[1], security: row[4], regionId: row[3] }]),
+        .map((row) => [row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] }]),
     );
     orders.value = list;
     placeNames.value = new Map();
+    // 位置标记只在加载/刷新订单时读取一次
+    void nextTick(refreshMarks);
   } catch (err) {
     if (request !== latest) return;
     error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
@@ -583,13 +575,6 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
   text-align: center;
 }
 
-.swatch-path {
-  background: none;
-  border: 0;
-  color: var(--warn, #d7a34a);
-  font-weight: 600;
-}
-
 .swatch-near,
 tr.mark-near {
   background: rgba(105, 179, 138, 0.16);
@@ -612,10 +597,6 @@ tr.mark-dock {
   filter: brightness(1.15);
 }
 
-.on-path {
-  color: var(--warn, #d7a34a);
-  font-weight: 600;
-}
 
 .order-table {
   width: 100%;
@@ -631,6 +612,10 @@ tr.mark-dock {
 
 .col-price {
   width: 170px;
+}
+
+.col-distance {
+  width: 100px;
 }
 
 .col-range {

@@ -16,7 +16,7 @@ export interface OrderPrefs {
   buy: SortKey[];
   /** 每侧最多显示的行数，超出用滚动条 */
   rows: number;
-  /** 登录后按角色位置和导航路径标记订单（默认关闭） */
+  /** 登录后按角色位置标记订单（默认关闭） */
   mark: boolean;
 }
 
