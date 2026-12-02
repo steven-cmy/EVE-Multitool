@@ -11,12 +11,23 @@
    没有夹具核对的公式保持 `estimated`，界面会标“估算”。
 4. 反推出来的数值（如隐含技能系数）只写在 `implied` 里，不作硬断言。
 
+## 文档夹具（精炼）
+截图拿不到的公式可以用“文档夹具”核对：放在 `fixtures/reprocess-wiki/<id>.json`，字段有 `id`（与文件名一致）、`formula`（登记的公式 id）、
+`kind`（yield / scrap / tax / batch，决定用哪个函数复算）、`source.wikiPage`、`source.retrievedAt`、`licence`、`cases`（每条含输入、`expected` 与可选 `tolerance`）。
+`formulaSources.ts` 里登记的夹具 id 可以是 industry 下的截图夹具，也可以是 reprocess-wiki 下的文档夹具；
+文档夹具核对的是 Wiki 文档数字，不是游戏截图，登记时在 `note` 里写清楚，并写明还缺什么。
+
 框架测试：`src/tools/industry/__tests__/fixtures.spec.ts`（校验格式、截图存在、任务费复算、登记的夹具都存在）。
 
 ## 参考资料与许可
 公式和口径的参考来源之一是 [EVE University Wiki](https://wiki.eveuniversity.org/Industry)（Manufacturing、Research、Reactions、Invention 等页面）。
 该 Wiki 内容采用知识共享署名-相同方式共享许可（CC BY-SA）；这里只引用公式和数字作核对，没有复制页面文字或图片。
 读取页面时放慢速度、只读需要的页面，不批量抓取。引用某个公式时，请在 `formulaSources.ts` 的 `source` 里写明是哪一页。
+
+精炼页 [Reprocessing](https://wiki.eveuniversity.org/Reprocessing)（2026-12-02 读取一次，只引用公式与数字，同样遵循 CC BY-SA）：
+NPC 站乘算表（R/Re/矿种技能）、Upwell 公式 (50+Rm)×(1+Sec)×(1+Sm)×技能×植入体 与满配 90.628%、残骸 yield = 基础 × (1+Scrapmetal×0.02)、
+NPC 税两个端点（0 声望 5%、6.67 声望 0%）、120,000 斜长岩批量取整例子，已落成 `fixtures/reprocess-wiki/` 的文档夹具。
+页面例子文字的 69.9% 与同页表格 69.57% 不一致（笔误），以表格为准。Wiki 没给足、仍标估算的：改装件与建筑加成的 SDE 属性值、声望中间税率曲线与 Connections 换算、建筑税率读取。
 
 已用 Wiki 核对的口径（2026-12-02，页面最后编辑 2026-03-21 附近）：
 - 制造总任务费：EIV × (系统成本指数 × 建筑加成 + 设施税 + SCC 附加费 + Alpha 税)；NPC 设施税 0.25%，SCC 4%，Alpha 税 0.25%。

@@ -29,3 +29,55 @@ export function levelResolver(
     return typeof value === 'number' && Number.isFinite(value) ? clamp(value) : manualDefault;
   };
 }
+
+/** 技能来源的三种口径：ESI 角色 / 全 V 默认（未登录）/ 手动输入或其它共用档案 */
+export type SkillSourceKind = 'esi' | 'allV' | 'manual' | 'profile';
+
+export interface SkillSourceInput {
+  /** 已登录的活动角色 id（没登录为 undefined） */
+  activeCharacterId: number | undefined;
+  /** 用户在下拉里手选过的来源（没选过为 undefined） */
+  chosenId: string | undefined;
+  /** 共用档案里现有的角色档案 id */
+  profileIds: readonly string[];
+  /** 本机是否已读过该角色的 ESI 技能 */
+  hasEsiSkills: boolean;
+}
+
+export interface SkillSource {
+  /** 'manual' 或档案 id；'esi-<id>' 可能还没生成（needsEsiProfile） */
+  id: string;
+  kind: SkillSourceKind;
+  /** 已登录但还没有 ESI 档案，需要用已读到的技能生成 */
+  needsEsiProfile: boolean;
+  /** 已登录但没读过技能，暂按全 V */
+  needsImport: boolean;
+}
+
+export const MANUAL_SOURCE_ID = 'manual';
+export const esiProfileId = (characterId: number) => `esi-${characterId}`;
+
+/**
+ * 决定当前技能来源：
+ * - 用户手选过且仍然有效（manual 或档案存在）→ 尊重；
+ * - 已登录 → 该角色的 ESI 档案（没有就用已读到的技能生成；没读过则暂按全 V 并提示导入）；
+ * - 未登录 → 手动输入口径，没填的按全 V，界面标“未登录，按全 V 计算”。
+ */
+export function resolveSkillSource(input: SkillSourceInput): SkillSource {
+  const { activeCharacterId, chosenId, profileIds, hasEsiSkills } = input;
+  const base = { needsEsiProfile: false, needsImport: false };
+  const esiId = activeCharacterId === undefined ? undefined : esiProfileId(activeCharacterId);
+
+  if (chosenId === MANUAL_SOURCE_ID) {
+    return { ...base, id: MANUAL_SOURCE_ID, kind: 'manual' };
+  }
+  if (chosenId !== undefined && profileIds.includes(chosenId)) {
+    return { ...base, id: chosenId, kind: chosenId === esiId ? 'esi' : 'profile' };
+  }
+  if (esiId !== undefined) {
+    if (profileIds.includes(esiId)) return { ...base, id: esiId, kind: 'esi' };
+    if (hasEsiSkills) return { ...base, id: esiId, kind: 'esi', needsEsiProfile: true };
+    return { ...base, id: MANUAL_SOURCE_ID, kind: 'allV', needsImport: true };
+  }
+  return { ...base, id: MANUAL_SOURCE_ID, kind: 'allV' };
+}
