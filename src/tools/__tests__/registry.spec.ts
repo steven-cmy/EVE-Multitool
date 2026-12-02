@@ -24,9 +24,8 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
   });
 
   it('所有工具的 section 都是合法值，旧路由名保持不变', () => {
-    for (const tool of tools) {
-      if (tool.section) expect(toolSections).toContain(tool.section);
-    }
+    const sections = tools.flatMap((tool) => (tool.section ? [tool.section] : []));
+    expect(sections.filter((section) => !toolSections.includes(section))).toEqual([]);
     expect(['harvest', 'reprocess', 'industry'].every((r) => tools.some((t) => t.route === r))).toBe(true);
   });
 });

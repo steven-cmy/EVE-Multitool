@@ -45,9 +45,7 @@ describe('夹具格式', () => {
     expect(['manufacturing', 'reaction', 'invention', 'copying']).toContain(fixture.activity);
     expect(fixture.hardChecks).toBeTypeOf('object');
     expect(fixture.source.screenshots.length).toBeGreaterThan(0);
-    for (const shot of fixture.source.screenshots) {
-      expect(existsSync(join(dir, shot)), shot).toBe(true);
-    }
+    expect(fixture.source.screenshots.filter((shot) => !existsSync(join(dir, shot)))).toEqual([]);
   });
 });
 
@@ -118,14 +116,14 @@ describe('材料与时间公式对上截图（02 NPC / 03 Raitaru，ME10 · TE18
 
 describe('公式口径登记', () => {
   it('每个登记的夹具都存在；verified 至少有一个夹具', () => {
-    for (const entry of FORMULA_SOURCES) {
-      for (const id of entry.fixtures) {
-        expect(byId.has(id), `${entry.id} → ${id}`).toBe(true);
-      }
-      if (entry.status === 'verified') {
-        expect(entry.fixtures.length, entry.id).toBeGreaterThan(0);
-      }
-    }
+    const missing = FORMULA_SOURCES.flatMap((entry) =>
+      entry.fixtures.filter((id) => !byId.has(id)).map((id) => `${entry.id} → ${id}`),
+    );
+    const unbacked = FORMULA_SOURCES.filter(
+      (entry) => entry.status === 'verified' && entry.fixtures.length === 0,
+    ).map((entry) => entry.id);
+    expect(missing).toEqual([]);
+    expect(unbacked).toEqual([]);
   });
 
   it('没登记或没核对的公式一律按估算处理', () => {
