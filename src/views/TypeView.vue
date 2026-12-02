@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { getType, pickLocale, type SdeType } from '@/api/sde';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
-import TypeTabs from '@/components/Type/TypeTabs.vue';
+import { useTypeTabs } from '@/components/Type/tabs/useTypeTabs';
 import TypeRawData from '@/components/Type/TypeRawData.vue';
 import { Eye, EyeOff } from '@vicons/tabler';
 import { useI18n } from 'vue-i18n';
@@ -28,6 +28,8 @@ const name = computed(() => (type.value ? pickLocale(type.value.name, lang.value
 const publishedText = computed(() =>
   type.value?.published ? i18n.t('types.published') : i18n.t('types.unpublished'),
 );
+
+const { tabs: extraTabs, componentOf } = useTypeTabs(type);
 
 const load = async () => {
   loading.value = true;
@@ -101,9 +103,18 @@ watch(() => props.typeid, load, { immediate: true });
       </header>
 
       <div class="panel-body">
-        <TypeTabs :type="type">
-          <TypeAttributes :type="type" />
-        </TypeTabs>
+        <TypeAttributes :type="type">
+          <template #extra>
+            <n-tab-pane
+              v-for="tab in extraTabs"
+              :key="`${type?.typeID}-${tab.key}`"
+              :name="tab.key"
+              :tab="$t(tab.labelKey)"
+            >
+              <component :is="componentOf(tab)" v-if="type" :type="type" />
+            </n-tab-pane>
+          </template>
+        </TypeAttributes>
       </div>
     </section>
   </template>

@@ -208,6 +208,7 @@
       "quantity": "Quantité",
       "price": "Prix",
       "location": "Lieu",
+      "distance": "Distance (al)",
       "range": "Portée",
       "minVolume": "Qté min.",
       "expires": "Expire dans",
@@ -226,13 +227,12 @@
         "title": "Réglages de la liste d’ordres",
         "rows": "Lignes affichées par côté",
         "rowsNote": "Les ordres suivants défilent dans le tableau.",
-        "mark": "Marquer les ordres selon la position du personnage et l’itinéraire (après connexion)",
-        "markNote": "Désactivé par défaut. Nécessite une connexion et un accès en lecture seule à la position (esi-location.read_location.v1), demandé seulement quand vous activez l’option et cliquez sur Autoriser. La position est lue environ toutes les 20 secondes tant que la page est ouverte.",
+        "mark": "Marquer les ordres selon la position du personnage (après connexion)",
+        "markNote": "Désactivé par défaut. Nécessite une connexion et un accès en lecture seule à la position (esi-location.read_location.v1), demandé seulement quand vous activez l’option et cliquez sur Autoriser. La position est lue une fois au chargement des ordres ou à l’actualisation, sans mise à jour automatique. Les portées en sauts sont calculées localement à partir des portes du SDE (portes uniquement ; ni trous de ver ni ponts de saut).",
         "reset": "Rétablir les valeurs par défaut"
       },
       "legend": {
         "title": "Légende du marquage des ordres",
-        "path": "Nom de système en jaune : sur l’itinéraire vers ce marché",
         "near": "Vert : ordre de vente dans votre système / ordre d’achat dont la portée vous couvre",
         "far": "Rouge : ordre d’achat dont la portée ne vous atteint pas",
         "dock": "Fond jaune : ordre de vente dans votre système mais pas dans votre station"
@@ -241,7 +241,9 @@
         "login": "Connectez-vous et autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
         "scope": "Autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
         "error": "Impossible de lire la position du personnage pour le moment ; nouvelle tentative à venir."
-      }
+      },
+      "refresh": "Actualiser les ordres et la position",
+      "distanceNeed": "Disponible après connexion et activation du marquage par position (autoriser la position)"
     }
   },
   "reprocess": {
@@ -473,7 +475,6 @@
       "hull": "Résistances de la structure"
     },
     "tabs": {
-      "overview": "Aperçu",
       "usedBy": "Utilisé par",
       "usedWith": "Utilisé avec",
       "industry": "Industrie",
@@ -1137,5 +1138,20 @@
     "modeCategory": "Catégories",
     "expand": "Développer",
     "collapse": "Réduire"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "interface": "Interface",
+    "language": "Langue",
+    "fontSize": "Taille du texte",
+    "market": "Marché",
+    "priceMethodNote": "Valeur par défaut pour l’évaluation et le fitting. Chaque outil garde sa propre base de prix.",
+    "sizes": {
+      "smallest": "Minimum",
+      "smaller": "Plus petit",
+      "normal": "Standard",
+      "larger": "Plus grand",
+      "largest": "Maximum"
+    }
   }
 }

@@ -11,7 +11,8 @@ import {
   PriceScaleMode,
   type IChartApi,
 } from 'lightweight-charts';
-import { cssVar, useMarketFormat } from './format';
+import { useSettingsStore } from '@/stores/SettingsStore';
+import { chartFontSize, cssVar, useMarketFormat } from './format';
 
 export interface CompareSeries {
   label: string;
@@ -22,6 +23,7 @@ export interface CompareSeries {
 const props = defineProps<{ series: CompareSeries[]; percent: boolean }>();
 
 const { lang, isk } = useMarketFormat();
+const settings = useSettingsStore();
 const container = ref<HTMLDivElement>();
 let chart: IChartApi | undefined;
 
@@ -42,6 +44,7 @@ const draw = () => {
     layout: {
       background: { type: ColorType.Solid, color: cssVar('--panel', '#0d151d') },
       textColor: cssVar('--muted', '#7e94a2'),
+      fontSize: chartFontSize(),
       // 署名链接放在图表下方（MarketAnalysis）和关于页
       attributionLogo: false,
     },
@@ -79,7 +82,7 @@ const draw = () => {
 };
 
 onMounted(draw);
-watch(() => [props.series, props.percent, lang.value], draw);
+watch(() => [props.series, props.percent, lang.value, settings.fontSize], draw);
 onBeforeUnmount(destroy);
 </script>
 

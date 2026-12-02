@@ -10,7 +10,11 @@ import router from '@/router';
 import i18n from '@/i18n';
 import { evictOldCache } from '@/api/db';
 import { installIconFallback } from '@/api/eis';
+import { applyFontSize, loadSettings } from '@/settings/settings';
 import { useProfileStore } from '@/stores/ProfileStore';
+
+// 先应用字号再挂载，避免先按标准档渲染一帧再跳变
+applyFontSize(loadSettings().fontSize);
 
 const app = createApp(App);
 

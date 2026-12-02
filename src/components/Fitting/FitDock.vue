@@ -475,7 +475,7 @@ const sections = computed(() => ([
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--t-base);
 }
 
 .dock-remove:hover {

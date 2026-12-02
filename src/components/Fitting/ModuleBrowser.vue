@@ -731,7 +731,7 @@ onMounted(async () => {
   background: transparent;
   color: #e6d6a8;
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--t-base);
   line-height: 1;
 }
 
@@ -807,7 +807,7 @@ onMounted(async () => {
   display: inline-block;
   width: 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--t-sm);
   transition: transform 0.12s var(--ease);
 }
 

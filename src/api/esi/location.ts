@@ -4,7 +4,7 @@ import { SCOPE_LOCATION } from './scopes';
 /**
  * 角色当前位置（只读，需要 `esi-location.read_location.v1`）。
  * `GET /characters/{id}/location`：ESI 缓存 5 秒、限流组 char-location；
- * 请求走 `esiAuthedGet`，遵守 Expires/ETag，所以调用方轮询得再慢也不会比文档缓存更频繁地打到 CCP。
+ * 请求走 `esiAuthedGet`，遵守 Expires/ETag 和限流；调用方只在读取/刷新时调用一次，不轮询。
  * 不申请 `read_online`：离线时 ESI 返回的是最后位置，对标记订单足够。
  */
 
@@ -14,8 +14,6 @@ export interface CharacterLocation {
   structure_id?: number;
 }
 
-/** 文档给出的缓存秒数；轮询间隔取它的数倍 */
-export const LOCATION_CACHE_SECONDS = 5;
 
 export async function getCharacterLocation(characterId: number): Promise<CharacterLocation> {
   const { data } = await esiAuthedGet<CharacterLocation>(`/characters/${characterId}/location/`, {
