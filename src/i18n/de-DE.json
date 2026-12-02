@@ -479,8 +479,7 @@
     "advancedIndustrySkill": "Fortgeschrittene Industrie",
     "alpha": "Alpha-Klon",
     "materialPrice": "Materialpreis",
-    "sellBest": "Bester Verkauf",
-    "buyBest": "Bester Kauf",
+    "productPrice": "Produktpreis",
     "noBlueprint": "Für diesen Gegenstand gibt es keine Fertigungsblaupause.",
     "jobCost": "Auftragskosten",
     "tree": {

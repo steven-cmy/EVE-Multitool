@@ -479,8 +479,7 @@
     "advancedIndustrySkill": "Advanced Industry",
     "alpha": "Alpha clone",
     "materialPrice": "Material price",
-    "sellBest": "Sell best",
-    "buyBest": "Buy best",
+    "productPrice": "Product price",
     "noBlueprint": "This item has no manufacturing blueprint.",
     "jobCost": "Job cost",
     "tree": {

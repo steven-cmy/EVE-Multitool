@@ -479,8 +479,7 @@
     "advancedIndustrySkill": "고급 산업",
     "alpha": "알파 클론",
     "materialPrice": "재료 가격",
-    "sellBest": "최저 판매가",
-    "buyBest": "최고 구매가",
+    "productPrice": "제품 가격",
     "noBlueprint": "이 아이템에는 제조 블루프린트가 없습니다.",
     "jobCost": "작업 비용",
     "tree": {

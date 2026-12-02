@@ -35,10 +35,7 @@
           </n-radio-group>
         </template>
 
-        <n-radio-group v-model:value="priceBasis" size="small" @update:value="savePriceBasis">
-          <n-radio-button value="sellBest">{{ i18n.t('market.basis.sellBest') }}</n-radio-button>
-          <n-radio-button value="buyBest">{{ i18n.t('market.basis.buyBest') }}</n-radio-button>
-        </n-radio-group>
+        <PriceBasisPicker v-model="priceBasis" />
 
         <n-tag v-if="yieldEstimated" size="small" type="warning" :bordered="false">
           {{ i18n.t('reprocess.estimated') }}
@@ -261,6 +258,9 @@ import {
   type Localized,
 } from '@/api/sde';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
+import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
+import { usePriceBasis } from '@/composables/usePriceBasis';
+import { basisPrice } from '@/tools/market/priceBasis';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import { useProfileStore } from '@/stores/ProfileStore';
@@ -313,7 +313,6 @@ const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-type PriceBasis = 'sellBest' | 'buyBest';
 type Variant = 'all' | 'raw' | 'compressed';
 
 interface StoredParams {
@@ -394,18 +393,6 @@ const readStoredParams = (): StoredParams => {
   }
 };
 
-const readPriceBasis = (): PriceBasis => {
-  if (typeof localStorage === 'undefined') {
-    return 'sellBest';
-  }
-  try {
-    const raw = localStorage.getItem(BASIS_STORAGE_KEY);
-    return raw === 'buyBest' ? 'buyBest' : 'sellBest';
-  } catch {
-    return 'sellBest';
-  }
-};
-
 const readStoredGroup = (): number | undefined => {
   if (typeof localStorage === 'undefined') return undefined;
   try {
@@ -428,7 +415,7 @@ const readMode = (): Mode => {
 
 const params = ref<StoredParams>(readStoredParams());
 const mode = ref<Mode>(readMode());
-const priceBasis = ref<PriceBasis>(readPriceBasis());
+const priceBasis = usePriceBasis(BASIS_STORAGE_KEY, 'sellBest');
 
 /** 已登录角色本机已读到的 ESI 技能（不发请求，只看已落库/已在内存的数据） */
 const esiSkills = computed(() =>
@@ -592,7 +579,7 @@ const priceOf = (typeID: number): number => {
   if (!entry) {
     return 0;
   }
-  return priceBasis.value === 'buyBest' ? entry.buy.best : entry.sell.best;
+  return basisPrice(entry, priceBasis.value);
 };
 
 interface OreRow {
@@ -1033,15 +1020,6 @@ const loadGroups = async () => {
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
     loading.value = false;
-  }
-};
-
-const savePriceBasis = (next: PriceBasis) => {
-  priceBasis.value = next;
-  try {
-    localStorage.setItem(BASIS_STORAGE_KEY, next);
-  } catch {
-    // 忽略存储错误
   }
 };
 
