@@ -96,7 +96,7 @@
             >
               <TypeImage :typeid="material.typeID" />
               <span class="industry-material-qty num">{{ formatCompact(material.quantity) }}</span>
-              <span class="industry-material-name">{{ materialName(material.typeID) }}</span>
+              <TypeLabel class="industry-material-name" :type-id="material.typeID" :name="materialName(material.typeID)" :icon="false" />
             </div>
           </div>
         </div>
@@ -184,7 +184,8 @@
               :style="{ paddingLeft: `${row.depth * 18}px` }"
             >
               <span class="industry-tree-name">
-                {{ row.leaf ? '🛒' : '🏭' }} {{ treeName(row.typeID) }}
+                {{ row.leaf ? '🛒' : '🏭' }}
+                <TypeLabel :type-id="row.typeID" :name="treeName(row.typeID)" :icon="false" />
               </span>
               <span class="num">×{{ row.quantity }}</span>
               <span v-if="row.extra > 0" class="industry-tree-extra">
@@ -197,7 +198,7 @@
           <div v-if="tree && tree.purchases.length > 0" class="industry-tree-purchases">
             <h4>{{ i18n.t('industry.tree.purchases') }}</h4>
             <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
-              <span class="industry-tree-name">{{ treeName(entry.typeID) }}</span>
+              <span class="industry-tree-name"><TypeLabel :type-id="entry.typeID" :name="treeName(entry.typeID)" :icon="false" /></span>
               <span class="num">×{{ entry.quantity }}</span>
               <span class="num industry-tree-cost">{{ formatIsk(entry.cost) }}</span>
             </div>
@@ -273,7 +274,7 @@
           </div>
           <div v-if="esiBpList.length > 0" class="industry-tree-list">
             <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
-              <span class="industry-tree-name">{{ esiBpNames.get(entry.type_id) ?? entry.type_id }}</span>
+              <span class="industry-tree-name"><TypeLabel :type-id="entry.type_id" :name="String(esiBpNames.get(entry.type_id) ?? entry.type_id)" :icon="false" /></span>
               <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
               <span class="num">{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
               <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
@@ -308,6 +309,7 @@ import type { SdeSearchRow } from '@/api/sde';
 import { getGroup, getType, getTypeDogma, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, getReferencePrices, type MarketStats } from '@/api/market';
 import TypeImage from '@/components/Type/TypeImage.vue';
+import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import type { ActivityKey, IndustryActivity } from '@/components/Industry/IndustryActivityBar.vue';
