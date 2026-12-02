@@ -46,7 +46,12 @@
       <div class="reprocess-params">
         <label class="reprocess-field">
           <span>{{ i18n.t('reprocess.character') }}</span>
-          <n-select v-model:value="params.profileId" :options="profileOptions" size="small" />
+          <n-select
+            :value="skillSource.id"
+            :options="profileOptions"
+            size="small"
+            @update:value="onProfileChosen"
+          />
         </label>
         <label class="reprocess-field">
           <span>{{ i18n.t('reprocess.facility') }}</span>
@@ -103,6 +108,16 @@
           </n-input-number>
         </label>
       </div>
+
+      <p class="reprocess-note reprocess-source">
+        <n-tag size="small" :bordered="false" :type="skillSource.kind === 'esi' ? 'success' : 'default'">
+          {{ i18n.t('reprocess.skillSource') }}：{{ skillSourceLabel }}
+        </n-tag>
+        <template v-if="skillSource.kind === 'allV'">
+          {{ skillSource.needsImport ? i18n.t('reprocess.needImport') : i18n.t('reprocess.notLoggedAllV') }}
+          <router-link v-if="skillSource.needsImport" to="/character">{{ i18n.t('reprocess.goCharacter') }}</router-link>
+        </template>
+      </p>
 
       <div v-if="!selectedProfile" class="reprocess-params">
         <label v-for="skill in manualSkills" :key="skill.id" class="reprocess-field">
@@ -221,6 +236,8 @@ import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import { useProfileStore } from '@/stores/ProfileStore';
+import { useTokenStore } from '@/stores/TokenStore';
+import { useCharacterStore } from '@/stores/CharacterStore';
 import { isEstimated } from '@/tools/industry/formulaSources';
 import { parseLines } from '@/tools/appraisal/parse';
 import {
@@ -230,7 +247,7 @@ import {
   type ReprocessItem,
 } from '@/tools/reprocess/data';
 import { computeInventory, mergeInventoryLines, type InventoryLine } from '@/tools/reprocess/inventory';
-import { levelResolver } from '@/tools/reprocess/skills';
+import { levelResolver, resolveSkillSource, MANUAL_SOURCE_ID } from '@/tools/reprocess/skills';
 import {
   REPROCESSING_EFFICIENCY_SKILL_ID,
   REPROCESSING_SKILL_ID,
@@ -249,7 +266,7 @@ const PARAMS_STORAGE_KEY = 'reprocess-params-v2';
 const BASIS_STORAGE_KEY = 'reprocess-price-basis';
 const GROUP_STORAGE_KEY = 'reprocess-group';
 const MODE_STORAGE_KEY = 'reprocess-mode';
-const MANUAL_PROFILE = 'manual';
+const MANUAL_PROFILE = MANUAL_SOURCE_ID;
 /** 默认分组：Veldspar（groupID 462） */
 const DEFAULT_GROUP_ID = 462;
 /** 粘贴库存最多处理的不同物品数 */
@@ -259,6 +276,8 @@ const i18n = useI18n();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const profileStore = useProfileStore();
+const tokenStore = useTokenStore();
+const characterStore = useCharacterStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 type PriceBasis = 'sellBest' | 'buyBest';
@@ -278,6 +297,8 @@ interface StoredParams {
   tax: number;
   /** 共用档案里的角色 id，或 'manual' */
   profileId: string;
+  /** 用户是否在下拉里手选过来源（没选过就按登录状态给默认口径） */
+  profileChosen: boolean;
   /** 手动输入时：精炼技能 typeID → 等级 */
   manualLevels: Record<number, number>;
   variant: Variant;
@@ -292,6 +313,7 @@ const DEFAULT_PARAMS: StoredParams = {
   standing: 0,
   tax: 0.05,
   profileId: MANUAL_PROFILE,
+  profileChosen: false,
   manualLevels: {},
   variant: 'all',
 };
@@ -323,6 +345,11 @@ const readStoredParams = (): StoredParams => {
       standing: number(parsed.standing, 0),
       tax: Math.min(1, Math.max(0, number(parsed.tax, 0.05))),
       profileId: typeof parsed.profileId === 'string' ? parsed.profileId : MANUAL_PROFILE,
+      // 旧数据没有这个标记：存的不是 manual 就说明当时是用户手选的
+      profileChosen:
+        typeof parsed.profileChosen === 'boolean'
+          ? parsed.profileChosen
+          : typeof parsed.profileId === 'string' && parsed.profileId !== MANUAL_PROFILE,
       manualLevels:
         parsed.manualLevels && typeof parsed.manualLevels === 'object' ? parsed.manualLevels : {},
       variant: ['all', 'raw', 'compressed'].includes(String(parsed.variant))
@@ -370,10 +397,52 @@ const params = ref<StoredParams>(readStoredParams());
 const mode = ref<Mode>(readMode());
 const priceBasis = ref<PriceBasis>(readPriceBasis());
 
+/** 已登录角色本机已读到的 ESI 技能（不发请求，只看已落库/已在内存的数据） */
+const esiSkills = computed(() =>
+  tokenStore.activeId ? characterStore.data[tokenStore.activeId]?.skills : undefined,
+);
+
+const skillSource = computed(() =>
+  resolveSkillSource({
+    activeCharacterId: tokenStore.activeId ?? undefined,
+    chosenId: params.value.profileChosen ? params.value.profileId : undefined,
+    profileIds: profileStore.characters.map((entry) => entry.id),
+    hasEsiSkills: !!esiSkills.value,
+  }),
+);
 const selectedProfile = computed(() =>
-  params.value.profileId === MANUAL_PROFILE
+  skillSource.value.id === MANUAL_PROFILE
     ? undefined
-    : profileStore.characters.find((entry) => entry.id === params.value.profileId),
+    : profileStore.characters.find((entry) => entry.id === skillSource.value.id),
+);
+const onProfileChosen = (id: string) => {
+  params.value.profileId = id;
+  params.value.profileChosen = true;
+};
+const skillSourceLabel = computed(() => {
+  const kind = skillSource.value.kind;
+  return i18n.t(
+    kind === 'esi'
+      ? 'reprocess.sourceEsi'
+      : kind === 'allV'
+        ? 'reprocess.sourceAllV'
+        : kind === 'profile'
+          ? 'reprocess.sourceProfile'
+          : 'reprocess.sourceManual',
+  );
+});
+
+// 已登录且读过 ESI 技能、还没有对应档案时，用已读到的技能生成（只写本机，不发请求）
+watch(
+  () => [skillSource.value.needsEsiProfile, esiSkills.value] as const,
+  async ([needs, skills]) => {
+    const id = tokenStore.activeId;
+    const name = tokenStore.activeCharacter?.name;
+    if (needs && skills && id && name) {
+      await profileStore.saveFromEsi(id, name, skills);
+    }
+  },
+  { immediate: true },
 );
 const level = computed(() =>
   levelResolver(
@@ -396,7 +465,12 @@ const taxPercent = computed({
 });
 
 const yieldEstimated = computed(
-  () => isEstimated('reprocess.yield') || isEstimated('reprocess.npcTax'),
+  () =>
+    isEstimated('reprocess.yield') ||
+    isEstimated('reprocess.npcTax') ||
+    (params.value.facility === 'npc'
+      ? isEstimated('reprocess.npcTaxCurve')
+      : isEstimated('reprocess.upwellModifiers')),
 );
 
 const groups = ref<Awaited<ReturnType<typeof listOreGroups>>>([]);
@@ -942,6 +1016,8 @@ watch(
 );
 
 onMounted(() => {
+  // 只读本机已落库的角色数据，不发请求（刷新由角色页按限流处理）
+  if (tokenStore.activeId) void characterStore.load(tokenStore.activeId);
   void loadGroups();
 });
 </script>
