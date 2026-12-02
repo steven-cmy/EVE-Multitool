@@ -208,6 +208,7 @@
       "quantity": "Cantidad",
       "price": "Precio",
       "location": "Ubicación",
+      "distance": "Distancia (al)",
       "range": "Alcance",
       "minVolume": "Cant. mín.",
       "expires": "Caduca en",
@@ -241,7 +242,8 @@
         "scope": "Concede acceso a la ubicación para marcar órdenes según tu posición.",
         "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
       },
-      "refresh": "Actualizar órdenes y ubicación"
+      "refresh": "Actualizar órdenes y ubicación",
+      "distanceNeed": "Disponible tras iniciar sesión y activar el marcado por ubicación (autorizar la ubicación)"
     }
   },
   "reprocess": {

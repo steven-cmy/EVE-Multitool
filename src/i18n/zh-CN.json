@@ -208,6 +208,7 @@
       "quantity": "数量",
       "price": "价格",
       "location": "位置",
+      "distance": "距离（光年）",
       "range": "范围",
       "minVolume": "最小数量",
       "expires": "剩余时间",
@@ -241,7 +242,8 @@
         "scope": "授权角色位置后，才能按你的位置标记订单。",
         "error": "暂时读不到角色位置，稍后会自动重试。"
       },
-      "refresh": "刷新订单和位置"
+      "refresh": "刷新订单和位置",
+      "distanceNeed": "登录并开启位置标记（授权位置）后才可用"
     }
   },
   "reprocess": {

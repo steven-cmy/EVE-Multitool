@@ -208,6 +208,7 @@
       "quantity": "Quantité",
       "price": "Prix",
       "location": "Lieu",
+      "distance": "Distance (al)",
       "range": "Portée",
       "minVolume": "Qté min.",
       "expires": "Expire dans",
@@ -241,7 +242,8 @@
         "scope": "Autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
         "error": "Impossible de lire la position du personnage pour le moment ; nouvelle tentative à venir."
       },
-      "refresh": "Actualiser les ordres et la position"
+      "refresh": "Actualiser les ordres et la position",
+      "distanceNeed": "Disponible après connexion et activation du marquage par position (autoriser la position)"
     }
   },
   "reprocess": {

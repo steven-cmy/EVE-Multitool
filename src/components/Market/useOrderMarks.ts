@@ -4,13 +4,15 @@ import { isEsiRequestError } from '@/api/esi/authed';
 import { SCOPE_LOCATION } from '@/api/esi/scopes';
 import type { MarketOrder } from '@/api/market/stats';
 import { loadGateGraph } from '@/api/sde/gates';
+import { loadSystemPositions } from '@/api/sde/positions';
 import { getSystemRow } from '@/api/sde/industry';
 import { useTokenStore } from '@/stores/TokenStore';
+import { distanceLy, type Position } from '@/tools/market/distance';
 import { jumpsFrom } from '@/tools/market/gateRoute';
 import { markOrder, type MarkContext, type OrderMark } from '@/tools/market/orderMarks';
 
 /**
- * 订单标记的数据来源：角色位置（ESI，只读）+ 本地星门图（SDE）。
+ * 订单标记的数据来源：角色位置（ESI，只读）+ 本地星门图和星系坐标（SDE）。
  * 开关关闭时什么都不请求。登录并授权齐全后，只在「读取」时算一次：
  * 开启开关/授权完成时，以及调用 `refresh()`（订单加载完、点刷新）时，读一次位置，
  * 再用本地 BFS 算出到各星系的跳数（判断买单的 N 跳收购范围），之后不自动更新。
@@ -29,6 +31,7 @@ export function useOrderMarks(input: OrderMarksInput) {
 
   const location = shallowRef<CharacterLocation>();
   const jumps = shallowRef<ReadonlyMap<number, number>>(new Map());
+  const positions = shallowRef<ReadonlyMap<number, Position>>(new Map());
   const currentRegionId = ref<number>();
   const failed = ref(false);
   const loading = ref(false);
@@ -56,13 +59,16 @@ export function useOrderMarks(input: OrderMarksInput) {
       location.value = current;
       failed.value = false;
 
-      const [row, gates] = await Promise.all([
+      const [row, gates, coordinates] = await Promise.all([
         getSystemRow(current.solar_system_id).catch(() => undefined),
         loadGateGraph(),
+        // 坐标缺失只影响距离列，不影响标记
+        loadSystemPositions().catch(() => undefined),
       ]);
       if (mine !== request) return;
       currentRegionId.value = row?.[3];
       jumps.value = jumpsFrom(gates, current.solar_system_id);
+      positions.value = coordinates ?? new Map();
     } catch (error) {
       if (mine !== request) return;
       // 缺 scope / 需重新登录由 status 反映；限流、网络错误和星门数据缺失保留上一次的数据
@@ -103,6 +109,7 @@ export function useOrderMarks(input: OrderMarksInput) {
         request++;
         location.value = undefined;
         jumps.value = new Map();
+        positions.value = new Map();
         failed.value = false;
         loading.value = false;
         return;
@@ -116,5 +123,12 @@ export function useOrderMarks(input: OrderMarksInput) {
     request++;
   });
 
-  return { status, markFor, location, refresh };
+  /** 订单所在星系到角色当前星系的直线距离（光年）；没有位置或坐标时 undefined */
+  const distanceOf = (order: MarketOrder): number | undefined => {
+    const current = location.value;
+    if (!current || order.system_id === undefined) return undefined;
+    return distanceLy(positions.value, current.solar_system_id, order.system_id);
+  };
+
+  return { status, markFor, distanceOf, location, refresh };
 }

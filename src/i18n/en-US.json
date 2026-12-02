@@ -208,6 +208,7 @@
       "quantity": "Quantity",
       "price": "Price",
       "location": "Location",
+      "distance": "Distance (ly)",
       "range": "Range",
       "minVolume": "Min. qty",
       "expires": "Expires in",
@@ -241,7 +242,8 @@
         "scope": "Grant location access to mark orders by your position.",
         "error": "Could not read the character location right now; will retry."
       },
-      "refresh": "Refresh orders and location"
+      "refresh": "Refresh orders and location",
+      "distanceNeed": "Log in and turn on location marking (authorize location access) to use this column"
     }
   },
   "reprocess": {

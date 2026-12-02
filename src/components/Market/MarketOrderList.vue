@@ -60,12 +60,12 @@
           <table class="order-table">
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
-              <col v-for="col in COLUMNS" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
+              <col v-for="col in columns" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
             </colgroup>
             <thead>
               <tr>
                 <th
-                  v-for="col in COLUMNS"
+                  v-for="col in columns"
                   :key="col.column"
                   :class="{ num: col.numeric, opt: col.optional }"
                   :aria-sort="ariaSort(side.key, col.column)"
@@ -74,7 +74,11 @@
                     type="button"
                     class="sort-btn"
                     :class="{ 'is-sorted': sortInfo(prefs[side.key], col.column) }"
-                    :title="i18n.t('market.orderList.sortHint')"
+                    :title="
+                      col.column === 'distance' && markStatus !== 'ready'
+                        ? i18n.t('market.orderList.distanceNeed')
+                        : i18n.t('market.orderList.sortHint')
+                    "
                     @click="prefs[side.key] = toggleSort(prefs[side.key], col.column)"
                   >
                     <span class="sort-label">{{ i18n.t('market.orderList.' + col.column) }}</span>
@@ -88,7 +92,7 @@
             </thead>
             <tbody>
               <tr v-if="side.rows.length === 0" class="order-empty">
-                <td :colspan="COLUMNS.length">{{ i18n.t('market.orderList.empty') }}</td>
+                <td :colspan="columns.length">{{ i18n.t('market.orderList.empty') }}</td>
               </tr>
               <tr
                 v-for="row in visible(side)"
@@ -106,6 +110,7 @@
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                   </div>
                 </td>
+                <td v-if="prefs.mark" class="num">{{ row.distance }}</td>
                 <td class="opt">{{ row.range }}</td>
                 <td class="num opt">{{ row.minVolume }}</td>
                 <td class="num">{{ row.expires }}</td>
@@ -167,14 +172,18 @@ const RENDER_LIMIT = 500;
 const NAME_LIMIT = 100;
 
 /** 买卖两侧共用的列定义（顺序、对齐、手机上是否隐藏） */
-const COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] = [
+const ALL_COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean }[] = [
   { column: 'quantity', numeric: true },
   { column: 'price', numeric: true },
   { column: 'location' },
+  { column: 'distance', numeric: true },
   { column: 'range', optional: true },
   { column: 'minVolume', numeric: true, optional: true },
   { column: 'expires', numeric: true },
 ];
+
+/** 距离列只在开启「按位置标记」后显示（关闭时界面与原来一致） */
+const columns = computed(() => ALL_COLUMNS.filter((col) => col.column !== 'distance' || prefs.value.mark));
 
 /** 买单和卖单各自独立排序，优先级记在浏览器里 */
 const prefsStore = useOrderPrefsStore();
@@ -280,11 +289,16 @@ const locationLabel = (order: MarketOrder): string =>
   (order.system_id === undefined ? undefined : systems.value.get(order.system_id)?.name) ??
   String(order.system_id ?? order.location_id);
 
+/** 距离（光年）：未知显示 —，同星系 0，其余两位小数 */
+const formatLy = (value: number | undefined): string =>
+  value === undefined ? '—' : value === 0 ? '0' : value.toFixed(2);
+
 const buildRow = (order: MarketOrder) => {
   const place = nameOf(order.location_id);
   const system = order.system_id === undefined ? undefined : systems.value.get(order.system_id);
   return {
     mark: markFor(order),
+    distance: formatLy(distanceOf(order)),
     locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
@@ -307,7 +321,7 @@ const buildRow = (order: MarketOrder) => {
   };
 };
 
-const { status: markStatus, markFor, refresh: refreshMarks } = useOrderMarks({
+const { status: markStatus, markFor, distanceOf, refresh: refreshMarks } = useOrderMarks({
   enabled: computed(() => prefs.value.mark),
   regionOf: (systemId) => systems.value.get(systemId)?.regionId,
 });
@@ -342,7 +356,7 @@ const sides = computed(() => {
   void systems.value;
   void lang.value;
   void placeNames.value;
-  const context = { locationLabel, locale: lang.value };
+  const context = { locationLabel, distanceOf, locale: lang.value };
   const sell = sortOrders(
     inScope.value.filter((order) => !order.is_buy_order),
     prefs.value.sell,
@@ -598,6 +612,10 @@ tr.mark-dock {
 
 .col-price {
   width: 170px;
+}
+
+.col-distance {
+  width: 100px;
 }
 
 .col-range {

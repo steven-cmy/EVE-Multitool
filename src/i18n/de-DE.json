@@ -208,6 +208,7 @@
       "quantity": "Menge",
       "price": "Preis",
       "location": "Ort",
+      "distance": "Entfernung (Lj)",
       "range": "Reichweite",
       "minVolume": "Mindestmenge",
       "expires": "Läuft ab in",
@@ -241,7 +242,8 @@
         "scope": "Erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
         "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
       },
-      "refresh": "Aufträge und Standort aktualisieren"
+      "refresh": "Aufträge und Standort aktualisieren",
+      "distanceNeed": "Nach Anmeldung und mit aktivierter Standortmarkierung (Standortzugriff autorisieren) verfügbar"
     }
   },
   "reprocess": {
