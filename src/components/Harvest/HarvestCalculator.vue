@@ -15,11 +15,11 @@
         </label>
         <label class="harvest-field">
           <span>{{ $t('harvest.setup.ship') }}</span>
-          <n-select v-model:value="setup.shipId" :options="shipOptions" size="small" />
+          <n-select v-model:value="setup.shipGas" :options="shipOptions" size="small" />
         </label>
         <label class="harvest-field">
           <span>{{ $t('harvest.setup.module') }}</span>
-          <n-select v-model:value="setup.moduleId" :options="moduleOptions" size="small" />
+          <n-select v-model:value="setup.moduleGas" :options="moduleOptions" size="small" />
         </label>
         <label class="harvest-field">
           <span>{{ $t('harvest.setup.count') }} (≤ {{ limit }})</span>
@@ -34,7 +34,7 @@
         </label>
         <label class="harvest-field">
           <span>{{ $t('harvest.setup.implant') }}</span>
-          <n-select v-model:value="setup.implantId" :options="implantOptions" size="small" />
+          <n-select v-model:value="setup.implantGas" :options="implantOptions" size="small" />
         </label>
         <label class="harvest-field">
           <span>{{ $t('harvest.setup.burst') }}</span>
@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/api/sde';
 import { formatJobDuration } from '@/components/Industry/format';
@@ -118,7 +118,6 @@ import {
   SKILL,
   burstPercents,
   shipPercents,
-  type BurstId,
 } from '@/tools/harvest/catalog';
 import { loadHarvestCatalog, type HarvestCatalog } from '@/tools/harvest/data';
 import {
@@ -128,6 +127,7 @@ import {
   type HarvestResult,
 } from '@/tools/harvest/engine';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
+import { sharedSetup } from '@/tools/mining/sharedSetup';
 
 /** 把计算结果交给价格表：每小时 m³、舱容量、残渣效率 */
 export interface HarvestRate {
@@ -145,77 +145,10 @@ const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const STORAGE_KEY = 'harvest-setup-v1';
 const NO_SHIP = 0;
 
-interface Setup {
-  profileId: string;
-  profileChosen: boolean;
-  manualLevels: Record<number, number>;
-  shipId: number;
-  moduleId: number | undefined;
-  /** undefined＝按技能和槽位能装的最多个数 */
-  count: number | undefined;
-  implantId: number;
-  burst: BurstId;
-  burstStrength: number;
-  manualHold: number | undefined;
-}
-
-const DEFAULT_SETUP: Setup = {
-  profileId: MANUAL_SOURCE_ID,
-  profileChosen: false,
-  manualLevels: {},
-  shipId: 32880, // Venture
-  moduleId: undefined,
-  count: undefined,
-  implantId: 0,
-  burst: 'none',
-  burstStrength: 1,
-  manualHold: undefined,
-};
-
-const readSetup = (): Setup => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Setup> | null;
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SETUP };
-    const num = (value: unknown, fallback: number) =>
-      Number.isFinite(Number(value)) ? Number(value) : fallback;
-    return {
-      profileId: typeof parsed.profileId === 'string' ? parsed.profileId : MANUAL_SOURCE_ID,
-      profileChosen: parsed.profileChosen === true,
-      manualLevels:
-        parsed.manualLevels && typeof parsed.manualLevels === 'object' ? parsed.manualLevels : {},
-      shipId: num(parsed.shipId, DEFAULT_SETUP.shipId),
-      moduleId: Number.isFinite(Number(parsed.moduleId)) && parsed.moduleId ? Number(parsed.moduleId) : undefined,
-      count: Number.isFinite(Number(parsed.count)) && parsed.count !== undefined && parsed.count !== null ? Number(parsed.count) : undefined,
-      implantId: num(parsed.implantId, 0),
-      burst: ['none', 'optimization', 'efficiency'].includes(String(parsed.burst))
-        ? (parsed.burst as BurstId)
-        : 'none',
-      burstStrength: Math.min(5, Math.max(0.1, num(parsed.burstStrength, 1))),
-      manualHold:
-        parsed.manualHold !== undefined && Number.isFinite(Number(parsed.manualHold))
-          ? Number(parsed.manualHold)
-          : undefined,
-    };
-  } catch {
-    return { ...DEFAULT_SETUP };
-  }
-};
-
-const setup = reactive<Setup>(readSetup());
-watch(
-  setup,
-  () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(setup));
-    } catch {
-      // 忽略存储错误
-    }
-  },
-  { deep: true },
-);
+// 与矿石、冰共用一份配置（技能来源、数量、指挥爆发、舱容量）；舰船、模块、植入体是气云自己的字段
+const setup = sharedSetup();
 
 const loading = ref(true);
 const error = ref<string>();
@@ -301,7 +234,7 @@ const setManualLevel = (skillID: number, value: number | null) => {
 };
 
 // ---- 选项 ----
-const ship = computed(() => catalog.value.ships.find((entry) => entry.ship.typeID === setup.shipId));
+const ship = computed(() => catalog.value.ships.find((entry) => entry.ship.typeID === setup.shipGas));
 const shipOptions = computed(() => [
   { value: NO_SHIP, label: i18n.t('harvest.setup.noShip') },
   ...catalog.value.ships.map((entry) => ({ value: entry.ship.typeID, label: name(entry.name) })),
@@ -314,7 +247,7 @@ const moduleOptions = computed(() =>
 );
 const selectedModule = computed(
   () =>
-    catalog.value.modules.find((entry) => entry.module.typeID === setup.moduleId) ??
+    catalog.value.modules.find((entry) => entry.module.typeID === setup.moduleGas) ??
     catalog.value.modules[0],
 );
 const implantOptions = computed(() => [
@@ -345,7 +278,7 @@ const result = computed<HarvestResult | undefined>(() => {
   const current = selectedModule.value;
   if (!current) return undefined;
   const fromShip = shipPercents(ship.value?.ship, level.value);
-  const implant = catalog.value.implants.find((entry) => entry.typeID === setup.implantId);
+  const implant = catalog.value.implants.find((entry) => entry.typeID === setup.implantGas);
   const burst = burstPercents(setup.burst, setup.burstStrength);
   return computeHarvest({
     module: current.module,
@@ -401,8 +334,8 @@ watch(
 onMounted(async () => {
   try {
     catalog.value = await loadHarvestCatalog();
-    if (!setup.moduleId || !catalog.value.modules.some((entry) => entry.module.typeID === setup.moduleId)) {
-      setup.moduleId = catalog.value.modules[0]?.module.typeID;
+    if (!setup.moduleGas || !catalog.value.modules.some((entry) => entry.module.typeID === setup.moduleGas)) {
+      setup.moduleGas = catalog.value.modules[0]?.module.typeID;
     }
     const next = new Map<number, string>();
     await Promise.all(
