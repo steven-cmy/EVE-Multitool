@@ -202,6 +202,27 @@
         "list": "Suppose que votre ordre de vente au prix d'arrivée est exécuté. Ni la vente ni son délai ne sont garantis."
       },
       "noOpportunity": "Aucun trajet rentable avec ces réglages."
+    },
+    "tab": {
+      "orders": "Ordres",
+      "analysis": "Analyse"
+    },
+    "orderList": {
+      "count": "{count} ordres",
+      "empty": "Aucun ordre",
+      "quantity": "Quantité",
+      "price": "Prix",
+      "location": "Lieu",
+      "range": "Portée",
+      "minVolume": "Qté min.",
+      "expires": "Expire dans",
+      "showMore": "Afficher {count} de plus",
+      "rangeStation": "Station",
+      "rangeSystem": "Système",
+      "rangeRegion": "Région",
+      "rangeJumps": "{count} sauts",
+      "station": "Station",
+      "structure": "Structure"
     }
   },
   "reprocess": {
@@ -386,7 +407,8 @@
         "large": "Grand",
         "extraLarge": "Très grand"
       },
-      "raw": "Données brutes"
+      "raw": "Données brutes",
+      "market": "Marché"
     },
     "chip": {
       "type": "TYPE {id}",
@@ -396,7 +418,11 @@
     "groupId": "Groupe {id}",
     "categoryId": "Catégorie {id}",
     "iconAlt": "Icône de l’objet {id}",
-    "renderAlt": "Rendu de l’objet {id}"
+    "renderAlt": "Rendu de l’objet {id}",
+    "path": {
+      "inventory": "Chemin de l'objet",
+      "market": "Chemin du marché"
+    }
   },
   "appraisal": {
     "title": "Estimation",

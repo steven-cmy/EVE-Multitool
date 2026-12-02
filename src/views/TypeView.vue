@@ -5,7 +5,7 @@ import MarketGroups from '@/components/Type/MarketGroups.vue';
 import CategoryGroup from '@/components/Type/CategoryGroup.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
-import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';
+import TypeRawData from '@/components/Type/TypeRawData.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 const props = defineProps({
@@ -59,8 +59,10 @@ watch(() => props.typeid, load, { immediate: true });
     :description="$t('types.notFound.description')"
   />
   <template v-else>
-    <CategoryGroup :type="type" />
-    <MarketGroups :type="type" />
+    <div class="type-paths">
+      <CategoryGroup :type="type" />
+      <MarketGroups :type="type" />
+    </div>
 
     <section class="panel">
       <header class="panel-head type-panel-head">
@@ -82,6 +84,7 @@ watch(() => props.typeid, load, { immediate: true });
               </div>
             </template>
           </div>
+          <TypeRawData v-if="type" :type="type" />
         </div>
       </header>
 
@@ -89,13 +92,18 @@ watch(() => props.typeid, load, { immediate: true });
         <TypeAttributes :type="type" />
       </div>
     </section>
-
-    <TypeMarketPanel :type="type" />
   </template>
 </template>
 
 <style scoped>
 .type-panel-head {
   padding: var(--s6) var(--s7);
+}
+
+.type-paths {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
 }
 </style>
