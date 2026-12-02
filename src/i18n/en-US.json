@@ -465,7 +465,15 @@
         "5": "Officer",
         "6": "Deadspace",
         "14": "Tech III"
-      }
+      },
+      "layoutVertical": "Items as columns",
+      "layoutHorizontal": "Items as rows",
+      "item": "Item",
+      "best": "Best",
+      "worst": "Worst",
+      "legendMiddle": "Between best and worst",
+      "assumedHigh": "No direction in SDE, higher counted as better",
+      "legend": "Blue is better, orange is worse, by each attribute's direction in the SDE (lower is better when marked so; with no direction given, higher counts as better). Identical values and non-numeric attributes are not colored."
     },
     "resist": {
       "shield": "Shield resistances",

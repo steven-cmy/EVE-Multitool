@@ -110,3 +110,46 @@ export const onlyDifferent = (groups: CompareGroup[]): CompareGroup[] =>
   groups
     .map((group) => ({ ...group, rows: group.rows.filter((row) => !row.same) }))
     .filter((group) => group.rows.length > 0);
+
+export interface CellTone {
+  /** 0 最差 … 1 最好 */
+  good: number;
+  extreme?: 'best' | 'worst';
+  /** SDE 没给 highIsGood，按越高越好处理 */
+  assumed: boolean;
+}
+
+/**
+ * 同一属性在各物品间的好坏程度：线性映射到 0..1。
+ * 少于两个不同数值（含全部相同）时不着色；非数值行也不着色。
+ * highIsGood 为 false 时反转（越低越好）；没有该字段按越高越好，并标记 assumed。
+ */
+export function rowTones(row: CompareRow): (CellTone | undefined)[] {
+  const cells = row.cells;
+  const nums = cells.map((cell) => (cell && Number.isFinite(cell.num) ? cell.num! : undefined));
+  const finite = nums.filter((n): n is number => n !== undefined);
+  const min = Math.min(...finite);
+  const max = Math.max(...finite);
+  if (finite.length < 2 || min === max) {
+    return cells.map(() => undefined);
+  }
+  const given = cells.find((cell) => cell?.highIsGood !== undefined)?.highIsGood;
+  const high = given ?? true;
+  return nums.map((n) => {
+    if (n === undefined) return undefined;
+    const t = (n - min) / (max - min);
+    const good = high ? t : 1 - t;
+    return {
+      good,
+      extreme: good === 1 ? 'best' : good === 0 ? 'worst' : undefined,
+      assumed: given === undefined,
+    };
+  });
+}
+
+/** 蓝（好）/ 橙（差）发散色，色盲友好；颜色越饱和越极端，中间接近无色。深浅主题下文字色不变也可读 */
+export function toneColor(tone: CellTone): string {
+  const strength = Math.abs(tone.good - 0.5) * 2;
+  const alpha = (0.1 + 0.34 * strength).toFixed(2);
+  return tone.good >= 0.5 ? `rgba(40, 132, 224, ${alpha})` : `rgba(232, 122, 24, ${alpha})`;
+}

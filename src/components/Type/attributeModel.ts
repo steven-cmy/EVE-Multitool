@@ -63,6 +63,10 @@ export interface AttributeRow {
   sensor?: { type: SensorKind; value: number };
   /** 判断两个物品这一行是否相同用的键 */
   cmpKey: string;
+  /** 可着色的数值（只有普通数值属性和感应强度有；名称/链接/大小等不着色） */
+  num?: number;
+  /** SDE 的 highIsGood；undefined 表示 SDE 没给方向 */
+  highIsGood?: boolean;
 }
 
 export interface AttributeGroup {
@@ -186,6 +190,8 @@ const sensorRow = (values: Map<number, number>, ctx: AttributeContext): Attribut
     value: text,
     sensor: best,
     cmpKey: `${best.type}:${best.value}`,
+    num: best.value,
+    highIsGood: attribute?.highIsGood ?? true,
   };
 };
 
@@ -195,6 +201,8 @@ const RESIST_ID_TO_LAYER = new Map<number, ResistLayer>(
   ),
 );
 /** 结构抗性在 SDE 里还有一组重复属性（974-977），和 109-113 同值，已合并进结构抗性条时不再重复显示 */
+/** 值是名字/大小/是否/等级（科技/Meta 等级高低不代表好坏）的单位，不参与着色 */
+const NON_NUMERIC_UNITS = new Set([115, 116, 117, 119, 137, 140]);
 const HULL_DUPLICATE_IDS = new Set([974, 975, 976, 977]);
 const SENSOR_IDS = new Set<number>(Object.values(SENSOR_ATTRIBUTES));
 
@@ -265,6 +273,8 @@ export const buildAttributeGroups = (
       value: text,
       link: needsName ? formatted.link : undefined,
       cmpKey: String(entry.value),
+      num: NON_NUMERIC_UNITS.has(attribute.unitID ?? -1) || !Number.isFinite(entry.value) ? undefined : entry.value,
+      highIsGood: attribute.highIsGood,
     });
   }
 
