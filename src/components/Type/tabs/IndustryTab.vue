@@ -13,6 +13,7 @@ import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
 import { reactionLocation } from '@/tools/reaction/entry';
+import { planLocation } from '@/tools/industry/plan/entry';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
@@ -90,6 +91,10 @@ const openReaction = (blueprintTypeID: number) => {
   void router.push(reactionLocation(blueprintTypeID, runs.value));
 };
 
+const addToPlan = () => {
+  void router.push(planLocation(props.type.typeID, runs.value > 1 ? runs.value : undefined));
+};
+
 const importToTool = () => {
   void router.push(
     industryImportLocation({
@@ -107,13 +112,14 @@ const importToTool = () => {
   <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="sources.length === 0" :description="$t('types.industry.none')" />
   <div v-else class="industry-tab">
-    <section v-for="source in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">
+    <section v-for="(source, index) in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">
       <header class="industry-source-head">
         <h3>{{ $t(`types.process.activity.${source.activity}`) }}</h3>
         <span class="industry-blueprint">
           {{ $t('types.industry.blueprint') }}
           <TypeLabel :type-id="source.blueprint.blueprintTypeID" :name="source.name" :icon="false" />
         </span>
+        <n-button v-if="index === 0" size="small" @click="addToPlan">{{ $t('types.industry.addToPlan') }}</n-button>
       </header>
 
       <div v-if="source.activity === 'manufacturing'" class="industry-controls">

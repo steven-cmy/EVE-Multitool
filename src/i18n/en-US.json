@@ -403,6 +403,10 @@
       "reaction": {
         "title": "Reactions",
         "desc": "Reaction formulas in Athanor / Tatara: materials, time, job fee, profit, rigs and multi-step chains."
+      },
+      "plan": {
+        "title": "Production Plan",
+        "desc": "Expand a product into its full chain, merge demand, compare buying and building, and see profit and ISK per hour."
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "Blueprint",
       "runs": "Runs",
       "import": "Import into Industry tool",
-      "openReaction": "Open in the Reaction tool"
+      "openReaction": "Open in the Reaction tool",
+      "addToPlan": "Add to production plan"
     },
     "process": {
       "time": "Time",
@@ -1747,5 +1752,219 @@
     "security": "System security: {klass} ({status}); reactor rigs scale ×1.0 in low-sec and ×1.1 in null-sec, and cannot be fitted in high-sec",
     "rigLine": "{name}: time {time}%, materials {material}%, scaled ×{mult} here",
     "setupNote": "A rig only helps reactions of its own type (Composite / Hybrid / Biochemical); L-Set rigs cover all three."
+  },
+  "plan": {
+    "kicker": "Industry · Planning",
+    "title": "Production Plan",
+    "subtitle": "Pick products and quantities: the whole chain (T1 → T2, reactions → components → raw materials) is expanded and demand is merged per item. Rounding happens once per merged demand with each tool’s own rules, then every job is priced with its facility. Compare buying and building per item.",
+    "empty": "Add a product above to build a plan.",
+    "add": {
+      "product": "Product",
+      "placeholder": "Search an item you can manufacture or react",
+      "quantity": "Quantity",
+      "button": "Add to plan",
+      "remove": "Remove"
+    },
+    "chain": {
+      "label": "Industry chain",
+      "manufacturing": "Manufacturing",
+      "upstream": "Upstream",
+      "downstream": "Downstream"
+    },
+    "tools": {
+      "allBuy": "Buy all",
+      "allBuild": "Build all",
+      "reset": "Reset to auto",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "export": "Copy plan JSON",
+      "import": "Import JSON",
+      "importHint": "Paste a plan JSON",
+      "importApply": "Apply",
+      "importError": "This is not a valid plan.",
+      "clear": "Clear targets"
+    },
+    "tree": {
+      "colItem": "Item",
+      "colQty": "Qty",
+      "colCompare": "Buy vs build",
+      "colMethod": "Method",
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "merged": "merged · {total} in total",
+      "runs": "{runs} runs",
+      "assumed": "assumed",
+      "invented": "invented",
+      "meAssumed": "No blueprint library: T1 blueprints are assumed to be ME 10 / TE 20 (assumption).",
+      "meInvented": "Invention output: ME 2 / TE 4 plus decryptor modifiers (estimate).",
+      "inventionTip": "Invention success chance {p}%",
+      "bpc": "{n} T2 BPC",
+      "surplus": "+{n} surplus",
+      "jobs": "{n} jobs",
+      "self": "self-supplied",
+      "buy": "Buy",
+      "build": "Build",
+      "noPrice": "No price",
+      "empty": "Nothing to show.",
+      "method": "Buy or build",
+      "methodBuy": "Buy",
+      "methodBuild": "Build",
+      "methodAuto": "Auto",
+      "methodTip": {
+        "buy": "Always buy this item (pinned)",
+        "build": "Always build this item (pinned)",
+        "auto": "Let the plan decide (builds when a recipe exists)"
+      },
+      "compareNote": "“Build” prices the materials at their direct buy price plus job fees (one level only, no recommendation). An item used in several places is one merged job."
+    },
+    "summary": {
+      "title": "Summary",
+      "loading": "Loading prices {done}/{total}…",
+      "revenue": "Revenue (after tax)",
+      "revenueNote": "Gross − sales tax & broker fee:",
+      "materials": "Materials bought",
+      "jobFees": "Job fees",
+      "invention": "Invention (expected)",
+      "profit": "Profit",
+      "margin": "Margin {value}",
+      "perTaskHour": "ISK / job hour",
+      "perCriticalHour": "ISK / critical-path hour",
+      "perCriticalHourShort": "ISK/h",
+      "critical": "Critical path",
+      "criticalNote": "Total job time {total} (with enough slots)",
+      "jobs": "Jobs",
+      "surplus": "Surplus not sold: {name} × {n}"
+    },
+    "jobs": {
+      "activity": "Activity",
+      "product": "Product",
+      "runs": "Runs",
+      "time": "Time",
+      "fee": "Job fee",
+      "empty": "No jobs: everything is bought.",
+      "note": "Job fees are not rounded (only the display is). Materials are rounded once per job with the same rules as the Industry tool; time is rounded to the second."
+    },
+    "activity": {
+      "manufacturing": "Manufacturing",
+      "reaction": "Reaction",
+      "invention": "Invention",
+      "copying": "Copying"
+    },
+    "tabs": {
+      "jobs": "Jobs",
+      "shopping": "Shopping list",
+      "facilities": "Facilities",
+      "profiles": "Profiles"
+    },
+    "shopping": {
+      "copy": "Copy list",
+      "copied": "Copied",
+      "format": "Format: name x quantity (the Appraisal tool reads it)",
+      "item": "Item",
+      "quantity": "Quantity",
+      "unit": "Unit price",
+      "cost": "Cost",
+      "self": "Self-supply",
+      "expected": "expected (invention)",
+      "noPrice": "No price",
+      "manual": "Manual price",
+      "markSelf": "Self-supply",
+      "unmarkSelf": "Back to buying",
+      "selfTitle": "Self-supplied materials",
+      "selfNote": "Mined, harvested or produced yourself: priced at the unit cost you enter (default 0, an assumption) and timed at the rate you enter.",
+      "selfCost": "Unit cost (ISK)",
+      "selfRate": "Units per hour",
+      "empty": "Nothing to buy."
+    },
+    "warn": {
+      "cycle": "Circular recipe at {name}: it is forced to be bought.",
+      "depth": "Chain too deep at {name}: expansion stopped and it is bought.",
+      "missingPrice": "No price for {name}.",
+      "noRecipe": "{name} has no recipe and can only be bought.",
+      "reactionBlocked": "{name} cannot be reacted in the chosen facility (Athanor/Tatara needed).",
+      "iterations": "Demand did not converge within {limit} iterations.",
+      "unknownSkill": "Skill data missing for {name}.",
+      "zeroProbability": "Invention chance for {name} is 0, so it is bought.",
+      "missingMaterials": "Materials without a price: {names}",
+      "missingProducts": "Products without a price: {names}"
+    },
+    "facility": {
+      "note": "One facility profile per activity; they decide job cost, time and material bonuses.",
+      "costIndex": "Cost index",
+      "tax": "Facility tax",
+      "mismatch": "This structure cannot run this activity",
+      "reactionHi": "High-sec cannot run reactions",
+      "manage": "Manage facilities",
+      "security": {
+        "hi": "High-sec",
+        "low": "Low-sec",
+        "null": "Null-sec"
+      },
+      "structure": {
+        "npc": "NPC station",
+        "raitaru": "Raitaru",
+        "azbel": "Azbel",
+        "sotiyo": "Sotiyo",
+        "athanor": "Athanor",
+        "tatara": "Tatara"
+      },
+      "drawerTitle": "Facility profiles",
+      "profile": "Profile",
+      "new": "New",
+      "newName": "New facility",
+      "name": "Name",
+      "structureLabel": "Structure",
+      "system": "Solar system",
+      "systemSearch": "Search a system",
+      "taxFor": "{activity} tax (%)",
+      "rigs": "Rigs (up to {max})",
+      "reactionRigNote": "Reaction rigs are applied from the SDE; the structure bonus follows the chosen structure.",
+      "scienceNote": "Science-structure rigs for invention and copying are not counted (estimate).",
+      "save": "Save",
+      "delete": "Delete"
+    },
+    "profiles": {
+      "source": {
+        "esi": "Skills read from your character via ESI.",
+        "allV": "Not signed in: all skills assumed at level V (assumption). You can edit them.",
+        "manual": "Manually entered skills.",
+        "profile": "Skills from the selected profile."
+      },
+      "manage": "Manage profiles",
+      "character": "Character",
+      "price": "Prices",
+      "materialsLine": "Materials: {hub}, {side}, {method}",
+      "productsLine": "Products: {hub}, {side}, {method}",
+      "materials": "Material prices",
+      "products": "Product prices",
+      "side": {
+        "sell": "Sell orders",
+        "buy": "Buy orders"
+      },
+      "method": {
+        "best": "Best price",
+        "fivePercent": "5% depth average"
+      },
+      "drawerTitle": "Profiles",
+      "new": "New",
+      "newCharacter": "New character profile",
+      "newPrice": "New price profile",
+      "name": "Name",
+      "preset": "Skill preset",
+      "all5": "All V",
+      "all0": "All 0",
+      "custom": "Custom",
+      "alpha": "Alpha clone",
+      "presetNote": "The preset applies to every industry skill; choose Custom to edit them one by one.",
+      "inventionSkillNote": "Invention skills not listed here are taken as level V for manual profiles and 0 for ESI profiles when missing.",
+      "save": "Save",
+      "delete": "Delete",
+      "hub": "Market hub",
+      "sideLabel": "Order side",
+      "methodLabel": "Price method",
+      "salesTaxOverride": "Sales tax override (%)",
+      "brokerOverride": "Broker fee override (%)",
+      "feeNote": "Leave empty to estimate from the Accounting and Broker Relations skills (an estimate: structure and standing changes are not included)."
+    }
   }
 }

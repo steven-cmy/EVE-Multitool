@@ -403,6 +403,10 @@
       "reaction": {
         "title": "Reaktionen",
         "desc": "Reaktionsformeln in Athanor / Tatara: Materialien, Zeit, Auftragsgebühr, Gewinn, Rigs und mehrstufige Ketten."
+      },
+      "plan": {
+        "title": "Produktionsplan",
+        "desc": "Entfaltet ein Produkt zur vollständigen Kette, fasst den Bedarf zusammen, vergleicht Kaufen und Bauen und zeigt Gewinn und ISK pro Stunde."
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "Blaupause",
       "runs": "Durchläufe",
       "import": "In Industrie-Werkzeug importieren",
-      "openReaction": "Im Reaktionswerkzeug öffnen"
+      "openReaction": "Im Reaktionswerkzeug öffnen",
+      "addToPlan": "Zum Produktionsplan hinzufügen"
     },
     "process": {
       "time": "Zeit",
@@ -1747,5 +1752,219 @@
     "security": "Systemsicherheit: {klass} ({status}); Reaktor-Rigs skalieren ×1,0 in Low-Sec und ×1,1 in Null-Sec und lassen sich in High-Sec nicht einbauen",
     "rigLine": "{name}: Zeit {time}%, Material {material}%, hier skaliert ×{mult}",
     "setupNote": "Ein Rig wirkt nur auf Reaktionen seines Typs (Composite / Hybrid / Biochemical); L-Set-Rigs decken alle drei ab."
+  },
+  "plan": {
+    "kicker": "Industrie · Planung",
+    "title": "Produktionsplan",
+    "subtitle": "Produkte und Mengen wählen: Die ganze Kette (T1 → T2, Reaktionen → Komponenten → Rohstoffe) wird entfaltet und der Bedarf je Gegenstand zusammengefasst. Gerundet wird einmal pro zusammengefasstem Bedarf nach den Regeln der jeweiligen Werkzeuge, dann wird jeder Auftrag mit seiner Anlage berechnet. Kaufen und Bauen lassen sich je Gegenstand vergleichen.",
+    "empty": "Fügen Sie oben ein Produkt hinzu, um einen Plan zu erstellen.",
+    "add": {
+      "product": "Produkt",
+      "placeholder": "Herstellbaren Gegenstand suchen",
+      "quantity": "Menge",
+      "button": "Zum Plan",
+      "remove": "Entfernen"
+    },
+    "chain": {
+      "label": "Industriekette",
+      "manufacturing": "Fertigung",
+      "upstream": "Vorstufe",
+      "downstream": "Nachstufe"
+    },
+    "tools": {
+      "allBuy": "Alles kaufen",
+      "allBuild": "Alles bauen",
+      "reset": "Auf Auto zurücksetzen",
+      "expandAll": "Alle aufklappen",
+      "collapseAll": "Alle zuklappen",
+      "export": "Plan-JSON kopieren",
+      "import": "JSON importieren",
+      "importHint": "Plan-JSON einfügen",
+      "importApply": "Anwenden",
+      "importError": "Das ist kein gültiger Plan.",
+      "clear": "Ziele leeren"
+    },
+    "tree": {
+      "colItem": "Gegenstand",
+      "colQty": "Menge",
+      "colCompare": "Kaufen vs Bauen",
+      "colMethod": "Methode",
+      "collapse": "Zuklappen",
+      "expand": "Aufklappen",
+      "merged": "zusammengefasst · gesamt {total}",
+      "runs": "{runs} Durchläufe",
+      "assumed": "angenommen",
+      "invented": "erfunden",
+      "meAssumed": "Keine Blaupausenbibliothek: T1-Blaupausen werden mit ME 10 / TE 20 angenommen (Annahme).",
+      "meInvented": "Erfindungsergebnis: ME 2 / TE 4 plus Decryptor-Modifikatoren (Schätzung).",
+      "inventionTip": "Erfindungs-Erfolgschance {p}%",
+      "bpc": "{n} T2-BPC",
+      "surplus": "+{n} Überschuss",
+      "jobs": "{n} Aufträge",
+      "self": "Eigenbeschaffung",
+      "buy": "Kaufen",
+      "build": "Bauen",
+      "noPrice": "Kein Preis",
+      "empty": "Nichts anzuzeigen.",
+      "method": "Kaufen oder bauen",
+      "methodBuy": "Kaufen",
+      "methodBuild": "Bauen",
+      "methodAuto": "Auto",
+      "methodTip": {
+        "buy": "Diesen Gegenstand immer kaufen (fixiert)",
+        "build": "Diesen Gegenstand immer bauen (fixiert)",
+        "auto": "Der Plan entscheidet (baut, wenn ein Rezept existiert)"
+      },
+      "compareNote": "„Bauen“ bewertet die Materialien zum direkten Kaufpreis plus Auftragskosten (nur eine Ebene, keine Empfehlung). Ein an mehreren Stellen benötigter Gegenstand ist ein zusammengefasster Auftrag."
+    },
+    "summary": {
+      "title": "Zusammenfassung",
+      "loading": "Preise werden geladen {done}/{total}…",
+      "revenue": "Erlös (nach Steuern)",
+      "revenueNote": "Brutto − Verkaufssteuer & Maklergebühr:",
+      "materials": "Gekaufte Materialien",
+      "jobFees": "Auftragskosten",
+      "invention": "Erfindung (erwartet)",
+      "profit": "Gewinn",
+      "margin": "Marge {value}",
+      "perTaskHour": "ISK / Auftragsstunde",
+      "perCriticalHour": "ISK / Stunde kritischer Pfad",
+      "perCriticalHourShort": "ISK/Std",
+      "critical": "Kritischer Pfad",
+      "criticalNote": "Gesamte Auftragszeit {total} (bei genug Slots gilt der kritische Pfad)",
+      "jobs": "Aufträge",
+      "surplus": "Überschuss nicht verkauft: {name} × {n}"
+    },
+    "jobs": {
+      "activity": "Aktivität",
+      "product": "Produkt",
+      "runs": "Durchläufe",
+      "time": "Zeit",
+      "fee": "Auftragskosten",
+      "empty": "Keine Aufträge: alles wird gekauft.",
+      "note": "Auftragskosten werden nicht gerundet (nur die Anzeige). Materialien werden pro Auftrag einmal nach den Regeln des Industrie-Werkzeugs gerundet, die Zeit auf Sekunden."
+    },
+    "activity": {
+      "manufacturing": "Fertigung",
+      "reaction": "Reaktion",
+      "invention": "Erfindung",
+      "copying": "Kopieren"
+    },
+    "tabs": {
+      "jobs": "Aufträge",
+      "shopping": "Einkaufsliste",
+      "facilities": "Anlagen",
+      "profiles": "Profile"
+    },
+    "shopping": {
+      "copy": "Liste kopieren",
+      "copied": "Kopiert",
+      "format": "Format: Name x Menge (das Bewertungswerkzeug liest es)",
+      "item": "Gegenstand",
+      "quantity": "Menge",
+      "unit": "Stückpreis",
+      "cost": "Kosten",
+      "self": "Eigenbeschaffung",
+      "expected": "erwartet (Erfindung)",
+      "noPrice": "Kein Preis",
+      "manual": "Eigener Preis",
+      "markSelf": "Selbst beschaffen",
+      "unmarkSelf": "Wieder kaufen",
+      "selfTitle": "Selbst beschaffte Materialien",
+      "selfNote": "Selbst abgebaut, geerntet oder produziert: bewertet mit den eingegebenen Stückkosten (Standard 0, eine Annahme), Zeit nach der eingegebenen Rate.",
+      "selfCost": "Stückkosten (ISK)",
+      "selfRate": "Einheiten pro Stunde",
+      "empty": "Nichts zu kaufen."
+    },
+    "warn": {
+      "cycle": "Zyklisches Rezept bei {name}: wird erzwungen gekauft.",
+      "depth": "Kette bei {name} zu tief: Entfaltung gestoppt, wird gekauft.",
+      "missingPrice": "Kein Preis für {name}.",
+      "noRecipe": "{name} hat kein Rezept und kann nur gekauft werden.",
+      "reactionBlocked": "{name} lässt sich in der gewählten Anlage nicht reagieren (Athanor/Tatara nötig).",
+      "iterations": "Der Bedarf konvergierte nicht innerhalb von {limit} Iterationen.",
+      "unknownSkill": "Fertigkeitsdaten für {name} fehlen.",
+      "zeroProbability": "Erfindungschance für {name} ist 0, daher wird gekauft.",
+      "missingMaterials": "Materialien ohne Preis: {names}",
+      "missingProducts": "Produkte ohne Preis: {names}"
+    },
+    "facility": {
+      "note": "Pro Aktivität ein Anlagenprofil; es bestimmt Kosten, Zeit und Materialboni.",
+      "costIndex": "Kostenindex",
+      "tax": "Anlagensteuer",
+      "mismatch": "Diese Struktur kann diese Aktivität nicht ausführen",
+      "reactionHi": "In Hochsicherheit sind keine Reaktionen möglich",
+      "manage": "Anlagen verwalten",
+      "security": {
+        "hi": "Hochsicherheit",
+        "low": "Niedrige Sicherheit",
+        "null": "Nullsec"
+      },
+      "structure": {
+        "npc": "NPC-Station",
+        "raitaru": "Raitaru",
+        "azbel": "Azbel",
+        "sotiyo": "Sotiyo",
+        "athanor": "Athanor",
+        "tatara": "Tatara"
+      },
+      "drawerTitle": "Anlagenprofile",
+      "profile": "Profil",
+      "new": "Neu",
+      "newName": "Neue Anlage",
+      "name": "Name",
+      "structureLabel": "Struktur",
+      "system": "Sonnensystem",
+      "systemSearch": "System suchen",
+      "taxFor": "Steuer {activity} (%)",
+      "rigs": "Rigs (bis zu {max})",
+      "reactionRigNote": "Reaktions-Rigs stammen aus der SDE; der Strukturbonus folgt der gewählten Struktur.",
+      "scienceNote": "Wissenschafts-Rigs für Erfindung und Kopie sind nicht berücksichtigt (Schätzung).",
+      "save": "Speichern",
+      "delete": "Löschen"
+    },
+    "profiles": {
+      "source": {
+        "esi": "Fertigkeiten per ESI vom Charakter gelesen.",
+        "allV": "Nicht angemeldet: alle Fertigkeiten mit Stufe V angenommen (Annahme). Bearbeitbar.",
+        "manual": "Manuell eingegebene Fertigkeiten.",
+        "profile": "Fertigkeiten aus dem gewählten Profil."
+      },
+      "manage": "Profile verwalten",
+      "character": "Charakter",
+      "price": "Preise",
+      "materialsLine": "Materialien: {hub}, {side}, {method}",
+      "productsLine": "Produkte: {hub}, {side}, {method}",
+      "materials": "Materialpreise",
+      "products": "Produktpreise",
+      "side": {
+        "sell": "Verkaufsaufträge",
+        "buy": "Kaufaufträge"
+      },
+      "method": {
+        "best": "Bestpreis",
+        "fivePercent": "5 %-Tiefenmittel"
+      },
+      "drawerTitle": "Profile",
+      "new": "Neu",
+      "newCharacter": "Neues Charakterprofil",
+      "newPrice": "Neues Preisprofil",
+      "name": "Name",
+      "preset": "Fertigkeits-Voreinstellung",
+      "all5": "Alle V",
+      "all0": "Alle 0",
+      "custom": "Benutzerdefiniert",
+      "alpha": "Alpha-Klon",
+      "presetNote": "Die Voreinstellung gilt für alle Industriefertigkeiten; „Benutzerdefiniert“ erlaubt Einzelwerte.",
+      "inventionSkillNote": "Hier nicht aufgeführte Erfindungsfertigkeiten gelten bei manuellen Profilen als V, bei fehlenden ESI-Daten als 0.",
+      "save": "Speichern",
+      "delete": "Löschen",
+      "hub": "Handelsknoten",
+      "sideLabel": "Auftragsseite",
+      "methodLabel": "Preismethode",
+      "salesTaxOverride": "Verkaufssteuer überschreiben (%)",
+      "brokerOverride": "Maklergebühr überschreiben (%)",
+      "feeNote": "Leer lassen: Schätzung aus Accounting und Broker Relations (Schätzung: Struktur und Ansehen nicht enthalten)."
+    }
   }
 }

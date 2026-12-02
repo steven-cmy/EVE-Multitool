@@ -403,6 +403,10 @@
       "reaction": {
         "title": "반응",
         "desc": "Athanor / Tatara 반응 공식: 재료, 시간, 작업 비용, 이익, 리그, 다단계 체인."
+      },
+      "plan": {
+        "title": "생산 계획",
+        "desc": "제품을 전체 생산 체인으로 전개하고 수요를 합산해 구매와 제조를 비교하며 이익과 시간당 ISK를 보여 줍니다."
       }
     },
     "external": {
@@ -549,7 +553,8 @@
       "blueprint": "블루프린트",
       "runs": "실행 횟수",
       "import": "산업 도구로 가져오기",
-      "openReaction": "반응 도구에서 열기"
+      "openReaction": "반응 도구에서 열기",
+      "addToPlan": "생산 계획에 추가"
     },
     "process": {
       "time": "시간",
@@ -1747,5 +1752,219 @@
     "security": "성계 보안: {klass}({status}). 리액터 리그는 로섹에서 ×1.0, 널섹에서 ×1.1로 적용되며 하이섹에는 장착할 수 없습니다",
     "rigLine": "{name}: 시간 {time}%, 재료 {material}%, 여기서는 ×{mult}",
     "setupNote": "리그는 자기 종류의 반응(Composite / Hybrid / Biochemical)에만 효과가 있습니다. L-Set 리그는 세 종류 모두 적용됩니다."
+  },
+  "plan": {
+    "kicker": "산업 · 계획",
+    "title": "생산 계획",
+    "subtitle": "제품과 수량을 고르면 T1 → T2, 반응 → 부품 → 원료까지 전체 체인을 전개하고 아이템별로 수요를 합산합니다. 올림은 합산된 수요에 대해 각 도구와 같은 규칙으로 한 번만 하며, 작업은 시설별로 계산합니다. 아이템마다 구매와 제조를 비교하세요.",
+    "empty": "위에서 제품을 추가하면 계획이 만들어집니다.",
+    "add": {
+      "product": "제품",
+      "placeholder": "제조하거나 반응으로 만들 수 있는 아이템 검색",
+      "quantity": "수량",
+      "button": "계획에 추가",
+      "remove": "제거"
+    },
+    "chain": {
+      "label": "산업 체인",
+      "manufacturing": "제조",
+      "upstream": "상류",
+      "downstream": "하류"
+    },
+    "tools": {
+      "allBuy": "전부 구매",
+      "allBuild": "전부 제조",
+      "reset": "자동으로 초기화",
+      "expandAll": "모두 펼치기",
+      "collapseAll": "모두 접기",
+      "export": "계획 JSON 복사",
+      "import": "JSON 가져오기",
+      "importHint": "계획 JSON 붙여넣기",
+      "importApply": "적용",
+      "importError": "올바른 계획이 아닙니다.",
+      "clear": "목표 비우기"
+    },
+    "tree": {
+      "colItem": "아이템",
+      "colQty": "수량",
+      "colCompare": "구매 vs 제조",
+      "colMethod": "방식",
+      "collapse": "접기",
+      "expand": "펼치기",
+      "merged": "합산됨 · 총 {total}",
+      "runs": "{runs}회",
+      "assumed": "가정",
+      "invented": "발명",
+      "meAssumed": "블루프린트 라이브러리가 없어 T1 블루프린트를 ME10 / TE20으로 가정합니다(가정값).",
+      "meInvented": "발명 결과: ME 2 / TE 4에 해독기 보정을 더한 값(추정).",
+      "inventionTip": "발명 성공률 {p}%",
+      "bpc": "T2 BPC {n}장",
+      "surplus": "잉여 {n}",
+      "jobs": "작업 {n}개",
+      "self": "자체 조달",
+      "buy": "구매",
+      "build": "제조",
+      "noPrice": "가격 없음",
+      "empty": "표시할 내용이 없습니다.",
+      "method": "구매 또는 제조",
+      "methodBuy": "구매",
+      "methodBuild": "제조",
+      "methodAuto": "자동",
+      "methodTip": {
+        "buy": "이 아이템은 항상 구매(고정)",
+        "build": "이 아이템은 항상 제조(고정)",
+        "auto": "계획에 맡김(레시피가 있으면 제조)"
+      },
+      "compareNote": "“제조”는 재료를 바로 구매하는 가격에 작업 비용을 더해 계산합니다(한 단계만, 추천 없음). 여러 곳에서 쓰는 아이템은 하나의 작업으로 합쳐집니다."
+    },
+    "summary": {
+      "title": "요약",
+      "loading": "가격 불러오는 중 {done}/{total}…",
+      "revenue": "수익(세후)",
+      "revenueNote": "총액 − 판매세와 중개 수수료:",
+      "materials": "구매할 재료",
+      "jobFees": "작업 비용",
+      "invention": "발명 비용(기댓값)",
+      "profit": "이익",
+      "margin": "이익률 {value}",
+      "perTaskHour": "ISK / 작업 시간",
+      "perCriticalHour": "ISK / 임계 경로 시간",
+      "perCriticalHourShort": "ISK/시간",
+      "critical": "임계 경로",
+      "criticalNote": "작업 총 시간 {total}(슬롯이 충분하면 임계 경로 기준)",
+      "jobs": "작업 수",
+      "surplus": "남는 수량(판매 제외): {name} × {n}"
+    },
+    "jobs": {
+      "activity": "활동",
+      "product": "제품",
+      "runs": "횟수",
+      "time": "시간",
+      "fee": "작업 비용",
+      "empty": "작업 없음: 전부 구매합니다.",
+      "note": "작업 비용은 올림하지 않고 표시할 때만 반올림합니다. 재료는 제조 도구와 같은 규칙으로 작업마다 한 번 올림하고, 시간은 초 단위로 반올림합니다."
+    },
+    "activity": {
+      "manufacturing": "제조",
+      "reaction": "반응",
+      "invention": "발명",
+      "copying": "복사"
+    },
+    "tabs": {
+      "jobs": "작업 목록",
+      "shopping": "구매 목록",
+      "facilities": "시설",
+      "profiles": "프로필"
+    },
+    "shopping": {
+      "copy": "목록 복사",
+      "copied": "복사됨",
+      "format": "형식: 이름 x 수량(감정 도구에 바로 붙여넣기 가능)",
+      "item": "아이템",
+      "quantity": "수량",
+      "unit": "단가",
+      "cost": "금액",
+      "self": "자체 조달",
+      "expected": "기댓값(발명)",
+      "noPrice": "가격 없음",
+      "manual": "수동 가격",
+      "markSelf": "자체 조달로 표시",
+      "unmarkSelf": "구매로 되돌리기",
+      "selfTitle": "자체 조달 재료",
+      "selfNote": "직접 채굴·수확·생산하는 재료: 입력한 단가(기본 0, 가정)로 계산하고 입력한 시간당 생산량으로 시간을 계산합니다.",
+      "selfCost": "단위 비용(ISK)",
+      "selfRate": "시간당 수량",
+      "empty": "구매할 것이 없습니다."
+    },
+    "warn": {
+      "cycle": "{name}의 레시피가 순환하여 구매로 고정했습니다.",
+      "depth": "{name}에서 체인이 너무 깊어 전개를 멈추고 구매로 처리했습니다.",
+      "missingPrice": "{name}의 가격이 없습니다.",
+      "noRecipe": "{name}에는 레시피가 없어 구매만 가능합니다.",
+      "reactionBlocked": "{name}은(는) 선택한 시설에서 반응할 수 없습니다(Athanor/Tatara 필요).",
+      "iterations": "수요가 {limit}회 반복 안에 수렴하지 않았습니다.",
+      "unknownSkill": "{name}의 스킬 데이터가 없습니다.",
+      "zeroProbability": "{name}의 발명 성공률이 0이라 구매로 처리했습니다.",
+      "missingMaterials": "가격이 없는 재료: {names}",
+      "missingProducts": "가격이 없는 제품: {names}"
+    },
+    "facility": {
+      "note": "활동마다 시설 프로필 하나를 사용하며 작업 비용·시간·재료 보너스를 결정합니다.",
+      "costIndex": "비용 지수",
+      "tax": "시설 세금",
+      "mismatch": "이 구조물에서는 이 활동을 할 수 없습니다",
+      "reactionHi": "하이섹에서는 반응할 수 없습니다",
+      "manage": "시설 관리",
+      "security": {
+        "hi": "하이섹",
+        "low": "로우섹",
+        "null": "널섹"
+      },
+      "structure": {
+        "npc": "NPC 정거장",
+        "raitaru": "라이타루",
+        "azbel": "아즈벨",
+        "sotiyo": "소티요",
+        "athanor": "아타노르",
+        "tatara": "타타라"
+      },
+      "drawerTitle": "시설 프로필",
+      "profile": "프로필",
+      "new": "새로 만들기",
+      "newName": "새 시설",
+      "name": "이름",
+      "structureLabel": "구조물",
+      "system": "항성계",
+      "systemSearch": "항성계 검색",
+      "taxFor": "{activity} 세율(%)",
+      "rigs": "리그(최대 {max}개)",
+      "reactionRigNote": "반응 리그는 SDE에서 가져오며 구조물 보너스는 선택한 구조물을 따릅니다.",
+      "scienceNote": "발명·복사용 연구 구조물 리그는 반영하지 않습니다(추정).",
+      "save": "저장",
+      "delete": "삭제"
+    },
+    "profiles": {
+      "source": {
+        "esi": "스킬은 ESI로 읽은 캐릭터 정보입니다.",
+        "allV": "로그인하지 않음: 모든 스킬을 V로 가정합니다(가정값). 수정할 수 있습니다.",
+        "manual": "직접 입력한 스킬입니다.",
+        "profile": "선택한 프로필의 스킬입니다."
+      },
+      "manage": "프로필 관리",
+      "character": "캐릭터",
+      "price": "가격",
+      "materialsLine": "재료: {hub}, {side}, {method}",
+      "productsLine": "제품: {hub}, {side}, {method}",
+      "materials": "재료 가격",
+      "products": "제품 가격",
+      "side": {
+        "sell": "판매 주문",
+        "buy": "구매 주문"
+      },
+      "method": {
+        "best": "최적가",
+        "fivePercent": "상위 5% 평균"
+      },
+      "drawerTitle": "프로필",
+      "new": "새로 만들기",
+      "newCharacter": "새 캐릭터 프로필",
+      "newPrice": "새 가격 프로필",
+      "name": "이름",
+      "preset": "스킬 프리셋",
+      "all5": "전부 V",
+      "all0": "전부 0",
+      "custom": "사용자 지정",
+      "alpha": "알파 클론",
+      "presetNote": "프리셋은 모든 산업 스킬에 적용됩니다. 하나씩 수정하려면 “사용자 지정”을 고르세요.",
+      "inventionSkillNote": "여기에 없는 발명 관련 스킬은 수동 프로필은 V, ESI 프로필에서 없으면 0으로 처리합니다.",
+      "save": "저장",
+      "delete": "삭제",
+      "hub": "시장 허브",
+      "sideLabel": "주문 방향",
+      "methodLabel": "가격 산출 방식",
+      "salesTaxOverride": "판매세 직접 지정(%)",
+      "brokerOverride": "중개 수수료 직접 지정(%)",
+      "feeNote": "비워 두면 Accounting과 Broker Relations 스킬로 추정합니다(추정: 구조물·평판 영향 제외)."
+    }
   }
 }
