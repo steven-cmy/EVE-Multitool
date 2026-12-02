@@ -66,7 +66,7 @@ describe('refreshWaitMs', () => {
 
 describe('importCharacterData', () => {
   it('技能：用技能 scope 读取并落库', async () => {
-    get.mockResolvedValue({ data: { skills: [{ type_id: 3380, active_skill_level: 4 }] } });
+    get.mockResolvedValue({ data: { skills: [{ skill_id: 3380, active_skill_level: 4 }] } });
     const result = await importCharacterData(7, 'skills');
     expect(get).toHaveBeenCalledWith('/characters/7/skills/', {
       characterId: 7,

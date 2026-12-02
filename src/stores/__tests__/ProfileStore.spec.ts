@@ -65,9 +65,9 @@ describe('ProfileStore', () => {
   it('用 ESI 技能生成角色档案，同一角色只有一份', async () => {
     const store = useProfileStore();
     await store.load();
-    const skills = { skills: [{ type_id: 3380, active_skill_level: 4 }, { type_id: 1, active_skill_level: 0 }] };
+    const skills = { skills: [{ skill_id: 3380, active_skill_level: 4 }, { skill_id: 1, active_skill_level: 0 }] };
     await store.saveFromEsi(9, 'Pilot', skills);
-    await store.saveFromEsi(9, 'Pilot', { skills: [{ type_id: 3380, active_skill_level: 5 }] });
+    await store.saveFromEsi(9, 'Pilot', { skills: [{ skill_id: 3380, active_skill_level: 5 }] });
     const mine = store.characters.filter((c) => c.id === 'esi-9');
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ source: 'esi', characterID: 9, skills: { 3380: 5 } });

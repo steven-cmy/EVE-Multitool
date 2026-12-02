@@ -5,8 +5,8 @@ import { resetEsiLimits } from '../rateLimit';
 describe('esiSkillsToLevels（I5）', () => {
   it('把 ESI 技能转成 { typeID: 等级 }', () => {
     const skills: EsiSkill[] = [
-      { type_id: 3449, active_skill_level: 5 },
-      { type_id: 3413, active_skill_level: 4 },
+      { skill_id: 3449, active_skill_level: 5 },
+      { skill_id: 3413, active_skill_level: 4 },
     ];
     expect(esiSkillsToLevels(skills)).toEqual({ 3449: 5, 3413: 4 });
   });
@@ -14,10 +14,19 @@ describe('esiSkillsToLevels（I5）', () => {
   it('等级 0 的技能不写入', () => {
     expect(
       esiSkillsToLevels([
-        { type_id: 1, active_skill_level: 0 },
-        { type_id: 2, active_skill_level: 3 },
+        { skill_id: 1, active_skill_level: 0 },
+        { skill_id: 2, active_skill_level: 3 },
       ]),
     ).toEqual({ 2: 3 });
+  });
+
+  it('ESI 真实字段是 skill_id；缺 active 等级时不乱写', () => {
+    expect(
+      esiSkillsToLevels([
+        { skill_id: 3380, active_skill_level: 3, trained_skill_level: 5, skillpoints_in_skill: 1 },
+        { type_id: 99, active_skill_level: 2 },
+      ]),
+    ).toEqual({ 3380: 3, 99: 2 });
   });
 
   it('空列表返回空对象', () => {

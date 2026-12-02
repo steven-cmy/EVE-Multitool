@@ -427,6 +427,30 @@
       "progress": "已学 {current} / 需要 {required}",
       "met": "已满足",
       "unmet": "未满足"
+    },
+    "compare": {
+      "tab": "对比",
+      "attribute": "属性",
+      "onlyDiff": "只显示不同的属性",
+      "empty": "同物品组、同市场分组下没有其他变体。",
+      "truncated": "仅显示 {count} 个物品。",
+      "current": "当前",
+      "failed": "对比数据加载失败。",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "科技 I",
+        "2": "科技 II",
+        "3": "故事线",
+        "4": "势力",
+        "5": "官员",
+        "6": "死亡空间",
+        "14": "科技 III"
+      }
+    },
+    "resist": {
+      "shield": "护盾抗性",
+      "armor": "装甲抗性",
+      "hull": "结构抗性"
     }
   },
   "appraisal": {
@@ -574,7 +598,7 @@
       "align": "起跳时间",
       "signature": "信号半径",
       "scanRes": "扫描分辨率",
-      "sensor": "传感器强度",
+      "sensor": "感应强度",
       "maxTargets": "最大锁定数",
       "weaponDps": "武器 DPS",
       "droneDps": "无人机 DPS",
