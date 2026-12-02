@@ -391,7 +391,7 @@
       "description": "Este objeto no existe en la exportación de datos estáticos de EVE."
     },
     "attributes": {
-      "overview": "Descripción y bonificaciones",
+      "overview": "Descripción",
       "attributes": "Atributos",
       "other": "Otros",
       "skills": "Habilidades requeridas",
@@ -407,7 +407,8 @@
         "extraLarge": "Extragrande"
       },
       "raw": "Datos sin procesar",
-      "market": "Mercado"
+      "market": "Mercado",
+      "perLevel": "Por nivel de {skill}:"
     },
     "chip": {
       "type": "TIPO {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "Ruta del objeto",
       "market": "Ruta del mercado"
+    },
+    "skillTree": {
+      "progress": "Entrenado {current} / requiere {required}",
+      "met": "Requisito cumplido",
+      "unmet": "Requisito sin cumplir"
     }
   },
   "appraisal": {

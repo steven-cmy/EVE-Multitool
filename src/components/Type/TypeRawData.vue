@@ -18,6 +18,13 @@
   >
     <n-spin v-if="loading" size="small" />
     <template v-else>
+      <div v-if="type" class="raw-ids">
+        <span class="chip">{{ i18n.t('types.chip.type', { id: type.typeID }) }}</span>
+        <span v-if="type.groupID" class="chip">{{ i18n.t('types.chip.group', { id: type.groupID }) }}</span>
+        <span v-if="type.marketGroupID" class="chip">
+          {{ i18n.t('types.chip.market', { id: type.marketGroupID }) }}
+        </span>
+      </div>
       <pre class="raw-block">{{ JSON.stringify(type, null, 2) }}</pre>
       <hr />
       <pre class="raw-block">{{ JSON.stringify(dogma, null, 2) }}</pre>
@@ -70,8 +77,6 @@ watch(
 
 <style scoped>
 .raw-wrap {
-  margin-left: auto;
-  align-self: flex-start;
   flex: none;
 }
 
@@ -98,6 +103,13 @@ watch(
 
 .raw-modal {
   width: min(960px, calc(100vw - 24px));
+}
+
+.raw-ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
 }
 
 .raw-modal .raw-block {

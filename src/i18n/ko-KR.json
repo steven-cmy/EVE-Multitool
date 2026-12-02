@@ -391,7 +391,7 @@
       "description": "EVE 정적 데이터에 없는 아이템입니다."
     },
     "attributes": {
-      "overview": "설명 및 보너스",
+      "overview": "설명",
       "attributes": "속성",
       "other": "기타",
       "skills": "필요 스킬",
@@ -407,7 +407,8 @@
         "extraLarge": "초대형"
       },
       "raw": "원본 데이터",
-      "market": "시장"
+      "market": "시장",
+      "perLevel": "{skill} 스킬 레벨당:"
     },
     "chip": {
       "type": "유형 {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "아이템 분류 경로",
       "market": "시장 그룹 경로"
+    },
+    "skillTree": {
+      "progress": "습득 {current} / 필요 {required}",
+      "met": "요구 조건 충족",
+      "unmet": "요구 조건 미충족"
     }
   },
   "appraisal": {

@@ -391,7 +391,7 @@
       "description": "This item does not exist in the EVE static data export."
     },
     "attributes": {
-      "overview": "Description & bonuses",
+      "overview": "Description",
       "attributes": "Attributes",
       "other": "Other",
       "skills": "Required skills",
@@ -407,7 +407,8 @@
         "extraLarge": "Extra Large"
       },
       "raw": "Raw data",
-      "market": "Market"
+      "market": "Market",
+      "perLevel": "Per level of {skill}:"
     },
     "chip": {
       "type": "TYPE {id}",
@@ -421,6 +422,11 @@
     "path": {
       "inventory": "Item path",
       "market": "Market path"
+    },
+    "skillTree": {
+      "progress": "Trained {current} / needs {required}",
+      "met": "Requirement met",
+      "unmet": "Requirement not met"
     }
   },
   "appraisal": {
