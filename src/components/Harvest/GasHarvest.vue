@@ -19,6 +19,7 @@
       :columns="columns"
       :data="visibleGases"
       :loading="loading"
+      :scroll-x="rate ? 1080 : 630"
     />
   </template>
 </template>
@@ -247,6 +248,7 @@ watch(gasGroup, (value) => {
 const gasColumn = reactive<DataTableBaseColumn<Gas>>({
   title: () => i18n.global.t('harvest.gas.gasType'),
   key: 'name',
+  width: 200,
   sorter: 'default',
   render: (row) => h(TypeLabel, { typeId: row.typeId, name: row.name }),
 });
@@ -260,6 +262,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
     key: 'unitPrice',
     sorter: (row1, row2) => row1.unitPrice - row2.unitPrice,
     align: 'right',
+    width: 170,
     render(row) {
       return price(row.unitPrice);
     },
@@ -267,6 +270,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
   {
     title: () => i18n.global.t('harvest.gas.volume'),
     key: 'volume',
+    width: 90,
     sorter: (row1, row2) => row1.volume - row2.volume,
     className: 'volume',
   },
@@ -275,6 +279,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
     key: 'pricePerVolume',
     sorter: (row1, row2) => row1.pricePerVolume - row2.pricePerVolume,
     align: 'right',
+    width: 170,
     render(row) {
       return price(row.pricePerVolume);
     },
@@ -284,6 +289,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
         {
           title: () => i18n.global.t('harvest.gas.unitsPerHour'),
           key: 'unitsPerHour',
+          width: 110,
           sorter: (row1: Gas, row2: Gas) => row1.unitsPerHour - row2.unitsPerHour,
           render: (row: Gas) => Math.round(row.unitsPerHour).toLocaleString(),
         },
@@ -292,6 +298,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
           key: 'iskPerHour',
           sorter: (row1: Gas, row2: Gas) => row1.iskPerHour - row2.iskPerHour,
           align: 'right',
+          width: 170,
           render: (row: Gas) => price(row.iskPerHour),
         },
         {
@@ -299,6 +306,7 @@ const columns = computed<DataTableColumns<Gas>>(() => [
           key: 'holdValue',
           sorter: (row1: Gas, row2: Gas) => (row1.holdValue ?? 0) - (row2.holdValue ?? 0),
           align: 'right',
+          width: 170,
           render: (row: Gas) => price(row.holdValue),
         },
       ] as DataTableColumns<Gas>)

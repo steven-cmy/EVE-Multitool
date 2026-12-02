@@ -40,7 +40,7 @@
         />
         <template v-else>-</template> </n-statistic
     ></n-gi>
-    <n-gi>
+    <n-gi class="rdf-loot">
       <n-statistic :label="$t('rdf.total_loot')">
         <template #prefix>ISK</template>
         <n-number-animation
@@ -53,7 +53,7 @@
           :precision="2"
         />
         <template v-else>-</template>
-        ({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})
+        <span class="rdd-note">({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})</span>
       </n-statistic></n-gi
     >
     <n-gi>
@@ -121,7 +121,7 @@
         />
         <template v-else>-</template> </n-statistic
     ></n-gi>
-    <n-gi>
+    <n-gi class="rdf-loot">
       <n-statistic :label="$t('rdf.wave_loot')">
         <template #prefix>ISK</template>
         <n-number-animation
@@ -134,7 +134,7 @@
           :precision="2"
         />
         <template v-else>-</template>
-        ({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})
+        <span class="rdd-note">({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})</span>
       </n-statistic></n-gi
     >
     <n-gi>
@@ -195,6 +195,7 @@
 
   <n-collapse>
     <n-collapse-item :title="$t('rdf.detail')" name="1">
+      <div class="rdf-table-scroll">
       <n-table striped size="small">
         <thead>
           <tr>
@@ -221,6 +222,7 @@
           </tr>
         </tbody>
       </n-table>
+      </div>
     </n-collapse-item>
   </n-collapse>
     </div>
@@ -231,6 +233,24 @@
 .disclaimer {
   font-style: italic;
   color: dimgray;
+}
+
+.rdf-table-scroll {
+  overflow-x: auto;
+}
+
+/* 窄屏：战利品金额位数多，独占一行；数字中间不断行，括号里的 RDD 另起一行 */
+@media (max-width: 600px) {
+  .rdf-loot {
+    grid-column: 1 / -1 !important;
+  }
+  :deep(.n-statistic-value__content) {
+    white-space: nowrap;
+  }
+  .rdd-note {
+    display: block;
+    font-size: 14px;
+  }
 }
 </style>
 
