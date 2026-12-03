@@ -644,7 +644,9 @@
       "runs": "Séries du BPC",
       "attempt": "Coût par tentative",
       "expected": "Coût attendu par BPC",
-      "runsLabel": "Séries"
+      "runsLabel": "Séries",
+      "expectedCopy": "Coût att. / copie",
+      "expectedRun": "Coût att. / cycle"
     },
     "esiBp": {
       "title": "Plans depuis ESI",
@@ -693,7 +695,8 @@
       "price": "Prix total estimé",
       "volume": "Volume",
       "appraise": "Estimer",
-      "close": "Fermer"
+      "close": "Fermer",
+      "blueprint": "Blueprint d’entrée"
     },
     "bpc": "Copie de plan (BPC)",
     "bpcRuns": "Exécutions de la BPC",
@@ -731,7 +734,12 @@
     "addToPlan": "Ajouter au plan",
     "openFacilities": "Ouvrir les réglages des installations et des prix",
     "openBlueprints": "Choisir un plan",
-    "reactionJobs": "Tâches de réaction"
+    "reactionJobs": "Tâches de réaction",
+    "research": {
+      "maxLevel": "Niveau max.",
+      "levels": "Niveaux à rechercher",
+      "jobsShort": "Travaux"
+    }
   },
   "fitting": {
     "title": "Équipement",
@@ -1656,7 +1664,14 @@
     "runsShort": "cycles",
     "best": "Moins cher par cycle",
     "compareNote": "Cliquez sur une ligne pour l’utiliser ; « moins cher » compare le coût attendu par cycle (prix du decryptor inclus). Les decryptors changent chances, ME/TE et cycles : ne jugez pas sur le seul coût par copie.",
-    "sources": "Sources : formules de succès et de résultat du wiki EVE University « Invention » (CC BY-SA, formules et chiffres seulement), decryptors et plans du SDE, indices de coût et prix ajustés de l’ESI. Les valeurs marquées « estimation » ne sont pas entièrement vérifiées : les diviseurs 30 / 40 sont lus dans le texte de la page, et la base EIV des frais ainsi que les bonus de compétence / structure sur la durée manquent de capture en jeu (le jeu d’essai 04 affiche les frais « - »)."
+    "sources": "Sources : formules de succès et de résultat du wiki EVE University « Invention » (CC BY-SA, formules et chiffres seulement), decryptors et plans du SDE, indices de coût et prix ajustés de l’ESI. Les valeurs marquées « estimation » ne sont pas entièrement vérifiées : les diviseurs 30 / 40 sont lus dans le texte de la page, et la base EIV des frais ainsi que les bonus de compétence / structure sur la durée manquent de capture en jeu (le jeu d’essai 04 affiche les frais « - »).",
+    "picker": {
+      "title": "Choisir un decryptor",
+      "auto": "Choisir le meilleur automatiquement",
+      "autoHint": "Coût attendu par cycle le plus bas (seulement avec prix connu) ; actuel : {name}",
+      "noPrice": "Pas de prix (compté 0)",
+      "open": "Choisir un decryptor…"
+    }
   },
   "reverse": {
     "title": "Ingénierie inverse",

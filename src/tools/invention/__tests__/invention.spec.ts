@@ -11,6 +11,7 @@ import {
   inventionSourcesOf,
   inventionTimeFactor,
   parseDecryptor,
+  pickBestDecryptor,
   type InventionPlanInput,
 } from '../invention';
 
@@ -138,6 +139,30 @@ describe('解码器对比', () => {
     for (const row of rows) expect(best.plan.expectedPerRun).toBeLessThanOrEqual(row.plan.expectedPerRun);
     expect(rows[0].plan.probability).toBeCloseTo(0.3);
     expect(rows[1].plan.probability).toBeCloseTo(0.36);
+  });
+});
+
+describe('自动选解码器', () => {
+  const options = [
+    { price: 0 },
+    { decryptor: accelerant, price: 1_000_000 },
+    { decryptor: { ...accelerant, typeID: 2, probabilityMultiplier: 1.9, runsModifier: 0, meModifier: 1, teModifier: -1 }, price: 0 },
+  ];
+  it('取每流程期望成本最低的一行；没有价格的解码器不参与', () => {
+    const rows = compareDecryptors({ ...base, baseRuns: 10 }, options);
+    // 第三个解码器概率系数最高，但价格 0 = 没查到价格：不能被当成免费而选中
+    const best = pickBestDecryptor(rows, (id) => id !== 2)!;
+    expect(best.option.decryptor?.typeID).not.toBe(2);
+    for (const row of rows.filter((entry) => entry.option.decryptor?.typeID !== 2)) {
+      expect(best.plan.expectedPerRun).toBeLessThanOrEqual(row.plan.expectedPerRun);
+    }
+    // 价格都查到时，三个都参与
+    expect(pickBestDecryptor(rows, () => true)).toBeDefined();
+  });
+  it('没有可选行时返回 undefined；不用解码器本身也是选项', () => {
+    expect(pickBestDecryptor([], () => true)).toBeUndefined();
+    const rows = compareDecryptors({ ...base, baseRuns: 10 }, [{ price: 0 }, { decryptor: accelerant, price: 5_000_000_000 }]);
+    expect(pickBestDecryptor(rows, () => true)?.option.decryptor).toBeUndefined();
   });
 });
 

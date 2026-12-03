@@ -644,7 +644,9 @@
       "runs": "BPC runs",
       "attempt": "Cost per attempt",
       "expected": "Expected cost per BPC",
-      "runsLabel": "Runs"
+      "runsLabel": "Runs",
+      "expectedCopy": "Exp. cost / copy",
+      "expectedRun": "Exp. cost / run"
     },
     "esiBp": {
       "title": "Blueprints from ESI",
@@ -693,7 +695,8 @@
       "price": "Total estimated price",
       "volume": "Volume",
       "appraise": "Appraise",
-      "close": "Close"
+      "close": "Close",
+      "blueprint": "Input blueprint"
     },
     "bpc": "Blueprint copy (BPC)",
     "bpcRuns": "BPC runs",
@@ -731,7 +734,12 @@
     "addToPlan": "Add to plan",
     "openFacilities": "Open facility and price settings",
     "openBlueprints": "Pick a blueprint",
-    "reactionJobs": "Reaction jobs"
+    "reactionJobs": "Reaction jobs",
+    "research": {
+      "maxLevel": "Max level",
+      "levels": "Levels to research",
+      "jobsShort": "Jobs"
+    }
   },
   "fitting": {
     "title": "Fitting",
@@ -1656,7 +1664,14 @@
     "runsShort": "runs",
     "best": "Lowest per run",
     "compareNote": "Click a row to use it; “lowest” compares the expected cost per run (decryptor price included). Decryptors change chance, ME/TE and runs, so do not judge by cost per copy alone.",
-    "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot (fixture 04 shows the job fee as “-”)."
+    "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot (fixture 04 shows the job fee as “-”).",
+    "picker": {
+      "title": "Choose a decryptor",
+      "auto": "Pick the best automatically",
+      "autoHint": "Lowest expected cost per run (only priced decryptors compared); now: {name}",
+      "noPrice": "No price (counted as 0)",
+      "open": "Choose decryptor…"
+    }
   },
   "reverse": {
     "title": "Reverse engineering",

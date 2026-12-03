@@ -644,7 +644,9 @@
       "runs": "BPC 횟수",
       "attempt": "시도당 비용",
       "expected": "BPC당 예상 비용",
-      "runsLabel": "횟수"
+      "runsLabel": "횟수",
+      "expectedCopy": "기대 비용/사본",
+      "expectedRun": "기대 비용/실행"
     },
     "esiBp": {
       "title": "ESI에서 블루프린트 가져오기",
@@ -693,7 +695,8 @@
       "price": "예상 총액",
       "volume": "부피",
       "appraise": "감정",
-      "close": "닫기"
+      "close": "닫기",
+      "blueprint": "입력 블루프린트"
     },
     "bpc": "블루프린트 복사본(BPC)",
     "bpcRuns": "BPC 실행 횟수",
@@ -731,7 +734,12 @@
     "addToPlan": "계획에 추가",
     "openFacilities": "시설 및 가격 설정 열기",
     "openBlueprints": "블루프린트 선택",
-    "reactionJobs": "반응 작업"
+    "reactionJobs": "반응 작업",
+    "research": {
+      "maxLevel": "최대 레벨",
+      "levels": "연구 레벨 수",
+      "jobsShort": "작업"
+    }
   },
   "fitting": {
     "title": "함선 피팅",
@@ -1656,7 +1664,14 @@
     "runsShort": "회",
     "best": "실행당 최저",
     "compareNote": "행을 누르면 선택됩니다. “최저”는 실행당 기대 비용(디크립터 가격 포함)으로 비교합니다. 디크립터는 확률, ME/TE, 실행 횟수를 바꾸므로 복사본당 비용만 보지 마세요.",
-    "sources": "출처: 성공 확률과 결과 공식은 EVE University Wiki “Invention”(CC BY-SA, 공식과 수치만 인용), 디크립터와 청사진은 SDE, 비용 지수와 조정 가격은 ESI. “추정” 표시 수치는 완전히 검증되지 않았습니다: 스킬 나눗수 30 / 40은 페이지 문장에서 읽은 값이고, 작업 비용의 EIV 기준과 시간에 대한 스킬·구조물 보너스는 게임 내 스크린샷이 없습니다(픽스처 04의 작업 비용은 “-”)."
+    "sources": "출처: 성공 확률과 결과 공식은 EVE University Wiki “Invention”(CC BY-SA, 공식과 수치만 인용), 디크립터와 청사진은 SDE, 비용 지수와 조정 가격은 ESI. “추정” 표시 수치는 완전히 검증되지 않았습니다: 스킬 나눗수 30 / 40은 페이지 문장에서 읽은 값이고, 작업 비용의 EIV 기준과 시간에 대한 스킬·구조물 보너스는 게임 내 스크린샷이 없습니다(픽스처 04의 작업 비용은 “-”).",
+    "picker": {
+      "title": "디크립터 선택",
+      "auto": "최적 항목 자동 선택",
+      "autoHint": "실행당 기대 비용 최저(가격이 확인된 것만 비교), 현재: {name}",
+      "noPrice": "가격 없음(0으로 계산)",
+      "open": "디크립터 선택…"
+    }
   },
   "reverse": {
     "title": "리버스 엔지니어링",
