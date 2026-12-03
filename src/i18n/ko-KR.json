@@ -1492,6 +1492,14 @@
       "cycle": "주기당 {qty}개, 1주기 {minutes}분.",
       "open": "행성 산업 도구에서 열기",
       "openP0": "행성 산업 도구 열기"
+    },
+    "flow": {
+      "label": "레시피 흐름도",
+      "hint": "왼쪽이 원재료, 오른쪽이 제품입니다. 카드를 클릭하면 전체 공정 흐름이 강조됩니다.",
+      "raw": "P0 원재료",
+      "viewFlow": "흐름도",
+      "viewTable": "표",
+      "shippedShort": "운송"
     }
   },
   "research": {

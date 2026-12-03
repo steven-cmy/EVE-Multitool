@@ -1492,6 +1492,14 @@
       "cycle": "{qty} por ciclo; un ciclo dura {minutes} min.",
       "open": "Abrir en la herramienta de industria planetaria",
       "openP0": "Abrir la herramienta de industria planetaria"
+    },
+    "flow": {
+      "label": "Diagrama de flujo de la receta",
+      "hint": "Materias primas a la izquierda, producto a la derecha. Pulsa una tarjeta para resaltar toda su cadena.",
+      "raw": "P0 materias primas",
+      "viewFlow": "Diagrama",
+      "viewTable": "Tabla",
+      "shippedShort": "Enviado"
     }
   },
   "research": {

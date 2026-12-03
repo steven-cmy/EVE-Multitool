@@ -1492,6 +1492,14 @@
       "cycle": "{qty} je Zyklus; ein Zyklus dauert {minutes} Min.",
       "open": "Im Planetare-Industrie-Werkzeug öffnen",
       "openP0": "Planetare-Industrie-Werkzeug öffnen"
+    },
+    "flow": {
+      "label": "Rezept-Flussdiagramm",
+      "hint": "Rohstoffe links, Produkt rechts. Karte anklicken, um die ganze Kette hervorzuheben.",
+      "raw": "P0 Rohstoffe",
+      "viewFlow": "Flussdiagramm",
+      "viewTable": "Tabelle",
+      "shippedShort": "Transport"
     }
   },
   "research": {

@@ -1492,6 +1492,14 @@
       "cycle": "{qty} per cycle; one cycle takes {minutes} min.",
       "open": "Open in the Planetary Industry tool",
       "openP0": "Open the Planetary Industry tool"
+    },
+    "flow": {
+      "label": "Recipe flow chart",
+      "hint": "Raw materials on the left, the product on the right. Click a card to highlight its whole chain.",
+      "raw": "P0 raw",
+      "viewFlow": "Flow chart",
+      "viewTable": "Table",
+      "shippedShort": "Shipped"
     }
   },
   "research": {
