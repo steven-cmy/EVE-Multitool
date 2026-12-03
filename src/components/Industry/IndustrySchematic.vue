@@ -30,9 +30,14 @@ export interface SchematicTile {
   volume?: number;
   /** 空槽位（例如还没选解码器） */
   placeholder?: boolean;
+  /** 蓝图格：用蓝图 / 蓝图副本的图标（普通图标会显示成感叹号） */
+  blueprint?: 'bp' | 'bpc';
+  /** 可点击的槽位（例如选解码器）：点击时发出 pick-tile，action 说明要选什么 */
+  action?: string;
 }
 
-export type RowIcon = 'items' | 'minerals' | 'planetary' | 'components' | 'datacores' | 'optional';
+export type RowIcon =
+  'items' | 'minerals' | 'planetary' | 'components' | 'datacores' | 'optional' | 'blueprint';
 
 export interface SchematicRow {
   key: string;
@@ -52,53 +57,64 @@ export interface SchematicOutcome {
   isItem?: boolean;
 }
 
-const props = defineProps<{
-  activity: IndustryActivity;
-  title: string;
-  rows: SchematicRow[];
-  blueprintTypeID?: number;
-  runs: number;
-  maxRuns: number;
-  maxRunsLabel: string;
-  /** 环下方“任务流程数”的标签（研究改成等级数）；默认任务流程数 */
-  runsLabel?: string;
-  me: number;
-  te: number;
-  facilityName: string;
-  facilityTypeID: number;
-  product: {
-    typeID?: number;
-    name: string;
-    quantity: number;
-    isShip: boolean;
-    unitPrice?: number;
-    volume?: number;
-  };
-  /** 发明：可选产物与当前选择（-1 = 未选择） */
-  outcomes?: SchematicOutcome[];
-  outcomeIndex?: number;
-  probability?: number;
-  outcomeRuns?: number;
-  outcomeMe?: number;
-  outcomeTe?: number;
-  durationText: string;
-  cost: number | undefined;
-  available: Record<ActivityKey, boolean>;
-  jobsUsed?: number;
-  jobsMax?: number;
-  systemName?: string;
-  /** 输入 / 输出位置、付款人处显示的当前设置（点击跳到“设施”页签修改） */
-  inputLabel?: string;
-  outputLabel?: string;
-  payerLabel?: string;
-  canStart?: boolean;
-  /** 这个活动没有“流程数”（研究、发明、逆向）：不画环里的流程数 */
-  hideRuns?: boolean;
-  /** 这个活动没有 ME / TE 输入：不画环右侧的两个微调框 */
-  hideBonus?: boolean;
-  /** 产出面板底部的 ME / 流程 / TE 条（反应没有） */
-  outcomeStats?: boolean;
-}>();
+// 布尔属性不传时 Vue 会当成 false：产出条默认显示
+const props = withDefaults(
+  defineProps<{
+    activity: IndustryActivity;
+    title: string;
+    rows: SchematicRow[];
+    blueprintTypeID?: number;
+    runs: number;
+    maxRuns: number;
+    maxRunsLabel: string;
+    /** 环下方“任务流程数”的标签（研究改成等级数）；默认任务流程数 */
+    runsLabel?: string;
+    me: number;
+    te: number;
+    facilityName: string;
+    facilityTypeID: number;
+    product: {
+      typeID?: number;
+      name: string;
+      quantity: number;
+      isShip: boolean;
+      unitPrice?: number;
+      volume?: number;
+    };
+    /** 发明：可选产物与当前选择（-1 = 未选择） */
+    outcomes?: SchematicOutcome[];
+    outcomeIndex?: number;
+    probability?: number;
+    outcomeRuns?: number;
+    outcomeMe?: number;
+    outcomeTe?: number;
+    durationText: string;
+    cost: number | undefined;
+    available: Record<ActivityKey, boolean>;
+    jobsUsed?: number;
+    jobsMax?: number;
+    systemName?: string;
+    /** 输入 / 输出位置、付款人处显示的当前设置（点击跳到“设施”页签修改） */
+    inputLabel?: string;
+    outputLabel?: string;
+    payerLabel?: string;
+    canStart?: boolean;
+    /** 这个活动没有“流程数”（研究、发明、逆向）：不画环里的流程数 */
+    hideRuns?: boolean;
+    /** 这个活动没有 ME / TE 输入：不画环右侧的两个微调框 */
+    hideBonus?: boolean;
+    /** 产出面板底部的 ME / 流程 / TE 条（反应没有） */
+    outcomeStats?: boolean;
+    /** 研究：产出条里显示“起点 → 目标”的 ME / TE */
+    outcomeFromMe?: number;
+    outcomeFromTe?: number;
+    /** 产出条中间那格的名字和数值（默认“流程数”） */
+    outcomeRunsLabel?: string;
+    /** 产出名下右侧的补充信息（发明的期望成本、研究的任务数） */
+    outcomeExtra?: { label: string; cost?: number; value?: string }[];
+  }>(),
+  { outcomeStats: true },
+);
 
 const emit = defineEmits<{
   'update:runs': [value: number];
@@ -108,6 +124,7 @@ const emit = defineEmits<{
   'select-activity': [activity: ActivityKey];
   'open-facilities': [];
   'open-blueprints': [];
+  'pick-tile': [payload: { rowKey: string; action: string }];
   start: [];
   appraise: [items: { typeID?: number; name: string; quantity: number }[]];
 }>();
@@ -288,7 +305,7 @@ const spokes = computed(() =>
   }),
 );
 
-const iconUrl = (typeID: number | undefined, variation: 'bp' | 'icon') => {
+const iconUrl = (typeID: number | undefined, variation: 'bp' | 'bpc' | 'icon') => {
   if (!typeID) {
     return '';
   }
@@ -499,6 +516,10 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
               <path v-else-if="placed.row.icon === 'minerals'" d="M-12 11 L-14 -1 L-7 -11 L0 -1 L-2 11 Z M2 13 L4 1 L10 7 L9 14 Z M-2 -4 L2 -12 L5 -2 Z" />
               <path v-else-if="placed.row.icon === 'planetary'" d="M0 -10 A10 10 0 1 0 0.1 -10 Z M-15 4 Q0 -4 15 -8 Q0 0 -15 4 Z" />
               <path v-else-if="placed.row.icon === 'datacores'" d="M0 -11 A11 11 0 1 0 0.1 -11 Z" />
+              <path
+                v-else-if="placed.row.icon === 'blueprint'"
+                d="M-9 -12 H5 L11 -6 V12 H-9 Z M-5 -3 H7 M-5 2 H7 M-5 7 H3"
+              />
               <path v-else d="M-6 -11 H6 V-7 H-6 Z M-9 -5 H9 V12 H-9 Z" />
             </g>
           </g>
@@ -554,15 +575,29 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             v-for="(tile, index) in placed.row.tiles"
             :key="`${tile.typeID}-${index}`"
             class="isc-tile"
-            :class="{ 'is-placeholder': tile.placeholder }"
+            :class="{ 'is-placeholder': tile.placeholder, 'is-action': tile.action }"
             :title="tile.name"
+            :role="tile.action ? 'button' : undefined"
+            :tabindex="tile.action ? 0 : undefined"
+            @click="
+              tile.action && emit('pick-tile', { rowKey: placed.row.key, action: tile.action })
+            "
+            @keydown.enter="
+              tile.action && emit('pick-tile', { rowKey: placed.row.key, action: tile.action })
+            "
             :style="{
               left: `${TILES_X + (index % PER_LINE) * STEP}px`,
               top: `${placed.contentTop + Math.floor(index / PER_LINE) * LINE_PITCH}px`,
             }"
           >
             <div class="isc-tile-icon">
-              <TypeImage v-if="!tile.placeholder" :typeid="tile.typeID" />
+              <img
+                v-if="!tile.placeholder && tile.blueprint"
+                :src="iconUrl(tile.typeID, tile.blueprint)"
+                alt=""
+              />
+              <TypeImage v-else-if="!tile.placeholder" :typeid="tile.typeID" />
+              <i v-else-if="tile.action" class="isc-tile-plus">+</i>
             </div>
             <div class="isc-tile-qty">{{ tile.placeholder ? '' : formatCompactQuantity(tile.quantity) }}</div>
           </div>
@@ -738,6 +773,17 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             <div v-if="probabilityText" class="isc-outcome-prob">
               <b class="num">{{ probabilityText }}</b> {{ i18n.t('industry.successPerRun') }}
             </div>
+            <div v-if="outcomeExtra?.length" class="isc-outcome-extra">
+              <div v-for="line in outcomeExtra" :key="line.label">
+                <span>{{ line.label }}</span>
+                <b class="num"
+                  ><PriceText v-if="line.cost !== undefined" inline :value="line.cost" /><template
+                    v-else
+                    >{{ line.value }}</template
+                  ></b
+                >
+              </div>
+            </div>
             <div class="isc-outcome-band" @click="outcomePicker = !outcomePicker">
               <div class="isc-outcome-box" :class="{ 'is-empty': !selectedOutcome }">
                 <img v-if="selectedOutcome" :src="iconUrl(selectedOutcome.typeID, selectedOutcome.isItem ? 'icon' : 'bp')" alt="" />
@@ -748,16 +794,16 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             <div v-if="outcomeStats !== false" class="isc-outcome-foot">
               <div class="isc-stat">
                 <svg viewBox="0 0 24 20" width="22" height="18"><path d="M3 6 L8 1 H16 L21 6 L12 18 Z" /></svg>
-                <b class="num">{{ outcomeMe ?? 0 }}%</b>
+                <b class="num"><template v-if="outcomeFromMe !== undefined">{{ outcomeFromMe }} → </template>{{ outcomeMe ?? 0 }}%</b>
                 <i :style="{ width: barWidth(outcomeMe ?? 0, 10) }" />
               </div>
               <div class="isc-outcome-runs">
-                <span>{{ i18n.t('industry.invention.runsLabel') }}</span>
+                <span>{{ outcomeRunsLabel ?? i18n.t('industry.invention.runsLabel') }}</span>
                 <b class="num">{{ outcomeRuns ?? 1 }}</b>
               </div>
               <div class="isc-stat">
                 <svg viewBox="0 0 24 20" width="22" height="18"><path d="M6 1 H18 L12 10 L18 19 H6 L12 10 Z" /></svg>
-                <b class="num">{{ outcomeTe ?? 0 }}%</b>
+                <b class="num"><template v-if="outcomeFromTe !== undefined">{{ outcomeFromTe }} → </template>{{ outcomeTe ?? 0 }}%</b>
                 <i :style="{ width: barWidth(outcomeTe ?? 0, 20) }" />
               </div>
             </div>
@@ -1065,6 +1111,23 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   background-color: #1f1b1f;
   background-image: radial-gradient(circle, #2c262c 1px, transparent 1.2px);
   background-size: 5px 5px;
+}
+
+.isc-tile.is-action {
+  cursor: pointer;
+}
+
+.isc-tile.is-action:hover .isc-tile-icon,
+.isc-tile.is-action:focus-visible .isc-tile-icon {
+  border-color: var(--accent-ring);
+  outline: none;
+}
+
+.isc-tile-plus {
+  font-style: normal;
+  font-size: 28px;
+  line-height: 1;
+  color: #9a6a52;
 }
 
 .isc-tile.is-placeholder .isc-tile-icon {
@@ -1507,6 +1570,30 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   color: var(--blue);
 }
 
+.isc-outcome-extra {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 196px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--t-xs);
+  line-height: 14px;
+  white-space: nowrap;
+  color: #a9a8ac;
+}
+
+.isc-outcome-extra span {
+  margin-right: 6px;
+}
+
+.isc-outcome-extra b {
+  font-weight: 400;
+  color: #e6e6e9;
+}
+
 .isc-outcome-box {
   position: absolute;
   left: 50%;
@@ -1591,7 +1678,8 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 
 .isc-stat {
   position: relative;
-  width: 90px;
+  min-width: 90px;
+  white-space: nowrap;
   height: 30px;
   display: flex;
   align-items: center;

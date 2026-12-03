@@ -16,7 +16,8 @@ import { activityLocation, availableActivities, type ManufactureCarry } from '@/
 import IndustrySchematic, { type SchematicOutcome, type SchematicRow } from './IndustrySchematic.vue';
 import type { ActivityKey } from './IndustryActivityBar.vue';
 
-const props = defineProps<{
+// 布尔属性不传时 Vue 会当成 false：ME / 流程 / TE 条默认要显示，所以显式给默认值 true
+const props = withDefaults(defineProps<{
   /** 当前活动在活动栏上的按钮：研究按 kind 是 me / te */
   activity: ActivityKey;
   /** 图纸类工具的设置（useBlueprintSetup）或反应的设置（useReactionSetup）：这里只读设施、星系和技能来源 */
@@ -42,6 +43,10 @@ const props = defineProps<{
   outcomeMe?: number;
   outcomeTe?: number;
   outcomeStats?: boolean;
+  outcomeFromMe?: number;
+  outcomeFromTe?: number;
+  outcomeRunsLabel?: string;
+  outcomeExtra?: { label: string; cost?: number; value?: string }[];
   runs?: number;
   maxRuns?: number;
   hideRuns?: boolean;
@@ -53,12 +58,14 @@ const props = defineProps<{
   jobsUsed?: number;
   jobsMax?: number;
   canStart?: boolean;
-}>();
+}>(), { outcomeStats: true });
 const emit = defineEmits<{
   'update:runs': [value: number];
   'update:me': [value: number];
   'update:te': [value: number];
   'select-outcome': [index: number];
+  /** 点了示意图上的可选槽位（例如解码器） */
+  'pick-slot': [payload: { rowKey: string; action: string }];
   start: [];
 }>();
 const i18n = useI18n();
@@ -144,6 +151,10 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       :outcome-me="outcomeMe"
       :outcome-te="outcomeTe"
       :outcome-stats="outcomeStats"
+      :outcome-from-me="outcomeFromMe"
+      :outcome-from-te="outcomeFromTe"
+      :outcome-runs-label="outcomeRunsLabel"
+      :outcome-extra="outcomeExtra"
       :duration-text="durationText"
       :cost="cost"
       :available="available"
@@ -159,6 +170,7 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       @update:me="(value: number) => emit('update:me', value)"
       @update:te="(value: number) => emit('update:te', value)"
       @select-outcome="(index: number) => emit('select-outcome', index)"
+      @pick-tile="(payload: { rowKey: string; action: string }) => emit('pick-slot', payload)"
       @select-activity="goActivity"
       @appraise="onAppraise"
     />

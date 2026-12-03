@@ -644,7 +644,9 @@
       "runs": "蓝图流程",
       "attempt": "单次成本",
       "expected": "每张蓝图期望成本",
-      "runsLabel": "流程"
+      "runsLabel": "流程",
+      "expectedCopy": "期望成本/份",
+      "expectedRun": "期望成本/流程"
     },
     "esiBp": {
       "title": "从 ESI 导入蓝图",
@@ -693,7 +695,8 @@
       "price": "预估总价",
       "volume": "体积",
       "appraise": "估价",
-      "close": "关闭"
+      "close": "关闭",
+      "blueprint": "输入蓝图"
     },
     "bpc": "蓝图副本（BPC）",
     "bpcRuns": "副本流程数",
@@ -731,7 +734,12 @@
     "addToPlan": "加入计划",
     "openFacilities": "打开设施与价格设置",
     "openBlueprints": "选择蓝图",
-    "reactionJobs": "反应任务"
+    "reactionJobs": "反应任务",
+    "research": {
+      "maxLevel": "最高等级",
+      "levels": "研究级数",
+      "jobsShort": "任务"
+    }
   },
   "fitting": {
     "title": "装配",
@@ -1656,7 +1664,14 @@
     "runsShort": "流程",
     "best": "每流程最低",
     "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器改变成功率、ME/TE 与流程数，不要只看每份成本。",
-    "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。"
+    "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。",
+    "picker": {
+      "title": "选择解码器",
+      "auto": "自动选择最优",
+      "autoHint": "每流程期望成本最低（只比较查得到价格的）；当前：{name}",
+      "noPrice": "没有价格（按 0 计）",
+      "open": "选择解码器…"
+    }
   },
   "reverse": {
     "title": "逆向工程",

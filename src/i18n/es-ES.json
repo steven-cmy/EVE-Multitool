@@ -644,7 +644,9 @@
       "runs": "Tiradas del BPC",
       "attempt": "Coste por intento",
       "expected": "Coste esperado por BPC",
-      "runsLabel": "Tiradas"
+      "runsLabel": "Tiradas",
+      "expectedCopy": "Coste esp. / copia",
+      "expectedRun": "Coste esp. / ejecución"
     },
     "esiBp": {
       "title": "Planos desde ESI",
@@ -693,7 +695,8 @@
       "price": "Precio total estimado",
       "volume": "Volumen",
       "appraise": "Tasar",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "blueprint": "Plano de entrada"
     },
     "bpc": "Copia de plano (BPC)",
     "bpcRuns": "Ejecuciones de la BPC",
@@ -731,7 +734,12 @@
     "addToPlan": "Añadir al plan",
     "openFacilities": "Abrir ajustes de instalaciones y precios",
     "openBlueprints": "Elegir plano",
-    "reactionJobs": "Trabajos de reacción"
+    "reactionJobs": "Trabajos de reacción",
+    "research": {
+      "maxLevel": "Nivel máx.",
+      "levels": "Niveles a investigar",
+      "jobsShort": "Trabajos"
+    }
   },
   "fitting": {
     "title": "Equipamiento",
@@ -1656,7 +1664,14 @@
     "runsShort": "ejec.",
     "best": "Más barato por ejecución",
     "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del decryptor). Los decryptors cambian probabilidad, ME/TE y ejecuciones; no juzgues solo por coste por copia.",
-    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), decryptors y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego (la prueba 04 muestra la tarifa como «-»)."
+    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), decryptors y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego (la prueba 04 muestra la tarifa como «-»).",
+    "picker": {
+      "title": "Elegir decryptor",
+      "auto": "Elegir el mejor automáticamente",
+      "autoHint": "Menor coste esperado por ejecución (solo con precio conocido); ahora: {name}",
+      "noPrice": "Sin precio (cuenta como 0)",
+      "open": "Elegir decryptor…"
+    }
   },
   "reverse": {
     "title": "Ingeniería inversa",

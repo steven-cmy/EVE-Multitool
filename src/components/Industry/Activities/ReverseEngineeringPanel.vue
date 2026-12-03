@@ -23,11 +23,13 @@ import {
   compareDecryptors,
   inventionTimeFactor,
   parseDecryptor,
+  pickBestDecryptor,
   type Decryptor,
 } from '@/tools/invention/invention';
 import { parseReverseQuery, isRelicGroup } from '@/tools/reverse/entry';
 import { computeReverse, relicCondition } from '@/tools/reverse/reverse';
 import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import DecryptorPicker from '@/components/Industry/DecryptorPicker.vue';
 import type { SchematicRow, SchematicTile } from '@/components/Industry/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
@@ -46,6 +48,8 @@ interface Input {
   relicMode: 'market' | 'manual' | 'free';
   relicPrice: number;
   decryptor: number | null;
+  /** 自动选每流程期望成本最低的解码器（手选后关掉） */
+  decryptorAuto: boolean;
 }
 const readInput = (): Input => {
   let raw: Record<string, unknown> = {};
@@ -61,6 +65,7 @@ const readInput = (): Input => {
     relicMode: raw.relicMode === 'manual' || raw.relicMode === 'free' ? raw.relicMode : 'market',
     relicPrice: Math.max(0, Number(raw.relicPrice) || 0),
     decryptor: id(raw.decryptor),
+    decryptorAuto: raw.decryptorAuto === true,
   };
 };
 const input = reactive<Input>(readInput());
@@ -140,7 +145,6 @@ watch(
   },
   { immediate: true },
 );
-const chosenDecryptor = computed(() => decryptors.value.find((entry) => entry.typeID === input.decryptor));
 
 // ---- 技能 ----
 const skillIds = computed(() => (reverse.value?.skills ?? []).map((skill) => skill.typeID));
@@ -205,6 +209,20 @@ const rows = computed(() => {
   ]);
 });
 
+/** 自动模式：比较表里每流程期望成本最低且查得到价格的一行；手选模式取手选的解码器 */
+const autoRow = computed(() => pickBestDecryptor(rows.value, (typeID) => prices.value.has(typeID)));
+const chosenDecryptor = computed(() =>
+  input.decryptorAuto ? autoRow.value?.option.decryptor : decryptors.value.find((entry) => entry.typeID === input.decryptor),
+);
+const pickerOpen = ref(false);
+const chooseDecryptor = (typeID: number | null) => {
+  input.decryptorAuto = false;
+  input.decryptor = typeID;
+};
+const onPickSlot = (payload: { rowKey: string; action: string }) => {
+  if (payload.action === 'decryptor') pickerOpen.value = true;
+};
+
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const toManufacturing = (blueprint: number) => {
@@ -235,7 +253,12 @@ const stageRows = computed<SchematicRow[]>(() => [
     key: 'optional',
     icon: 'optional',
     label: i18n.t('industry.tip.optional'),
-    tiles: [chosenDecryptor.value ? stageTile(chosenDecryptor.value.typeID, 1) : { typeID: 0, quantity: 0, placeholder: true }],
+    // 点这一格弹出解码器选择（无论有没有选）
+    tiles: [
+      chosenDecryptor.value
+        ? { ...stageTile(chosenDecryptor.value.typeID, 1), action: 'decryptor' }
+        : { typeID: 0, quantity: 0, placeholder: true, action: 'decryptor', name: i18n.t('invention.picker.title') },
+    ],
     flex: true,
   },
 ]);
@@ -272,7 +295,19 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       :cost="plan?.attemptTotal"
       :can-start="Boolean(plan && stageProduct && manufactured(stageProduct.typeID))"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
+      @pick-slot="onPickSlot"
       @start="() => stageProduct && toManufacturing(stageProduct.typeID)"
+    />
+    <DecryptorPicker
+      v-model:show="pickerOpen"
+      :rows="rows"
+      :selected="input.decryptor"
+      :auto="input.decryptorAuto"
+      :auto-row="autoRow"
+      :name-of="nameOf"
+      :has-price="(typeID: number) => prices.has(typeID)"
+      @choose="chooseDecryptor"
+      @auto="input.decryptorAuto = true"
     />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
@@ -314,16 +349,17 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
           </div>
           <div class="bp-row">
             <label class="bp-field" style="min-width: 260px">
-              <span>{{ $t('invention.decryptor') }}</span>
+              <span>{{ $t('invention.decryptor') }}<template v-if="input.decryptorAuto"> · {{ $t('invention.picker.auto') }}</template></span>
               <n-select
-                :value="input.decryptor"
+                :value="chosenDecryptor?.typeID ?? null"
                 clearable
                 :placeholder="$t('invention.noDecryptor')"
                 :options="decryptors.map((d) => ({ value: d.typeID, label: nameOf(d.typeID) }))"
                 size="small"
-                @update:value="(v: number | null) => (input.decryptor = v)"
+                @update:value="(v: number | null) => chooseDecryptor(v)"
               />
             </label>
+            <n-button size="small" @click="pickerOpen = true">{{ $t('invention.picker.open') }}</n-button>
             <label class="bp-field">
               <span>{{ $t('reverse.relicPrice') }}</span>
               <n-radio-group v-model:value="input.relicMode" size="small">
@@ -448,7 +484,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
                   :key="row.option.decryptor?.typeID ?? 0"
                   :class="{ 'bp-best': row.best }"
                   style="cursor: pointer"
-                  @click="input.decryptor = row.option.decryptor?.typeID ?? null"
+                  @click="chooseDecryptor(row.option.decryptor?.typeID ?? null)"
                 >
                   <td>
                     <template v-if="row.option.decryptor">

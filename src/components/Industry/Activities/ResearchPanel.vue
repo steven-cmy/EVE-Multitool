@@ -21,6 +21,7 @@ import { industryImportLocation } from '@/tools/industry/importLink';
 import { parseResearchQuery } from '@/tools/research/entry';
 import {
   computeResearch,
+  efficiencyOfLevel,
   levelOfEfficiency,
   researchPayback,
   researchTimeFactor,
@@ -28,6 +29,7 @@ import {
   type ResearchKind,
 } from '@/tools/research/research';
 import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import type { SchematicRow } from '@/components/Industry/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
@@ -220,6 +222,44 @@ const toManufacturing = () => {
   void router.push(industryImportLocation({ typeID: productId.value, activity: 'manufacturing', me: input.meTo, te: input.teTo }));
 };
 const stageKind = computed<'me' | 'te'>(() => (parseResearchQuery(route.query).kind === 'time' ? 'te' : 'me'));
+const stageResearchKind = computed<ResearchKind>(() => (stageKind.value === 'te' ? 'time' : 'material'));
+
+// 输入是这张蓝图（研究不耗材料，只花任务费和时间），输出是目标 ME / TE 的同一张蓝图
+const stageRows = computed<SchematicRow[]>(() => [
+  {
+    key: 'blueprint',
+    icon: 'blueprint',
+    label: i18n.t('industry.tip.blueprint'),
+    tiles: input.blueprint ? [{ typeID: input.blueprint, quantity: 1, name: nameOf(input.blueprint), blueprint: 'bp' }] : [],
+    flex: true,
+  },
+]);
+/** 任务环显示当前这一类研究要做的级数（目标 − 起点）；改环里的数 = 改目标 */
+const stageLevels = computed(() => results.value[stageResearchKind.value].rows.length);
+const setLevels = (value: number) => {
+  const kind = stageResearchKind.value;
+  const from = levelOfEfficiency(kind, kind === 'material' ? input.meFrom : input.teFrom);
+  const target = efficiencyOfLevel(kind, from + value);
+  if (kind === 'material') input.meTo = Math.max(input.meFrom, target);
+  else input.teTo = Math.max(input.teFrom, target);
+};
+const setTargetMe = (value: number) => {
+  input.meTo = Math.max(input.meFrom, Math.min(10, value));
+};
+// TE 只有偶数等级：从环里按 ±1 步进时按方向取到相邻的偶数
+const setTargetTe = (value: number) => {
+  const snapped = value > input.teTo ? Math.ceil(value / 2) * 2 : Math.floor(value / 2) * 2;
+  input.teTo = Math.max(input.teFrom, Math.min(20, snapped));
+};
+const stageJobs = computed(() => kinds.filter(has).reduce((sum, kind) => sum + results.value[kind].rows.length, 0));
+const stageExtra = computed(() =>
+  blueprint.value
+    ? kinds.filter(has).map((kind) => ({
+        label: kind === 'material' ? 'ME' : 'TE',
+        value: `${kind === 'material' ? input.meFrom : input.teFrom} → ${kind === 'material' ? input.meTo : input.teTo} · ${formatJobDuration(results.value[kind].totalSeconds)}`,
+      }))
+    : [],
+);
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 </script>
 
@@ -235,23 +275,34 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       :title="stageTitle"
       :blueprint-type-i-d="input.blueprint ?? undefined"
       :activities="blueprint?.activities"
-      :rows="[]"
+      :rows="stageRows"
       :product="{ typeID: input.blueprint ?? undefined, name: input.blueprint ? nameOf(input.blueprint) : '', quantity: 1 }"
       :outcomes="input.blueprint ? [{ typeID: input.blueprint, name: nameOf(input.blueprint) }] : []"
       :outcome-index="input.blueprint ? 0 : undefined"
       :outcome-me="input.meTo"
       :outcome-te="input.teTo"
-      :outcome-runs="input.runs"
       :carry-me="input.meTo"
       :carry-te="input.teTo"
       :manufacture="productId ? { typeID: productId, me: input.meTo, te: input.teTo } : undefined"
       :can-start="Boolean(blueprint && productId)"
-      hide-runs
-      hide-bonus
+      :runs="stageLevels"
+      :max-runs="10"
+      :max-runs-label="i18n.t('industry.research.maxLevel')"
+      :runs-label="i18n.t('industry.research.levels')"
+      :me="input.meTo"
+      :te="input.teTo"
+      :outcome-from-me="input.meFrom"
+      :outcome-from-te="input.teFrom"
+      :outcome-runs="stageJobs"
+      :outcome-runs-label="i18n.t('industry.research.jobsShort')"
+      :outcome-extra="stageExtra"
       :duration-text="blueprint ? formatJobDuration(parallelSeconds) : '—'"
       :cost="blueprint ? totalFee : undefined"
       :jobs-used="blueprint ? kinds.filter(has).length : 0"
       :jobs-max="slots"
+      @update:runs="setLevels"
+      @update:me="setTargetMe"
+      @update:te="setTargetTe"
       @start="toManufacturing"
     />
       <div class="bp-row">

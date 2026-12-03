@@ -644,7 +644,9 @@
       "runs": "BPK-Durchläufe",
       "attempt": "Kosten pro Versuch",
       "expected": "Erwartete Kosten pro BPK",
-      "runsLabel": "Durchläufe"
+      "runsLabel": "Durchläufe",
+      "expectedCopy": "Erw. Kosten / Kopie",
+      "expectedRun": "Erw. Kosten / Durchlauf"
     },
     "esiBp": {
       "title": "Blaupausen aus ESI",
@@ -693,7 +695,8 @@
       "price": "Geschätzter Gesamtpreis",
       "volume": "Volumen",
       "appraise": "Bewerten",
-      "close": "Schließen"
+      "close": "Schließen",
+      "blueprint": "Eingabe-Blaupause"
     },
     "bpc": "Blaupausenkopie (BPC)",
     "bpcRuns": "BPC-Durchläufe",
@@ -731,7 +734,12 @@
     "addToPlan": "Zum Plan hinzufügen",
     "openFacilities": "Anlagen- und Preiseinstellungen öffnen",
     "openBlueprints": "Blaupause wählen",
-    "reactionJobs": "Reaktionsjobs"
+    "reactionJobs": "Reaktionsjobs",
+    "research": {
+      "maxLevel": "Max. Stufe",
+      "levels": "Zu erforschende Stufen",
+      "jobsShort": "Aufträge"
+    }
   },
   "fitting": {
     "title": "Schiffsausrüstung",
@@ -1656,7 +1664,14 @@
     "runsShort": "Durchl.",
     "best": "Günstigster je Durchlauf",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Decryptoren ändern Chance, ME/TE und Durchläufe – nicht nur nach Kosten je Kopie urteilen.",
-    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot (Fixture 04 zeigt die Gebühr als „-“)."
+    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot (Fixture 04 zeigt die Gebühr als „-“).",
+    "picker": {
+      "title": "Decryptor wählen",
+      "auto": "Automatisch den besten wählen",
+      "autoHint": "Niedrigste erwartete Kosten je Durchlauf (nur mit bekanntem Preis); aktuell: {name}",
+      "noPrice": "Kein Preis (als 0 gerechnet)",
+      "open": "Decryptor wählen …"
+    }
   },
   "reverse": {
     "title": "Reverse Engineering",
