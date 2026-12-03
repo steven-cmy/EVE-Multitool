@@ -677,7 +677,8 @@
       "me": "素材効率研究",
       "copying": "コピー",
       "invention": "発明",
-      "reaction": "反応"
+      "reaction": "反応",
+      "reverse": "リバースエンジニアリング"
     },
     "maxRuns": "最大実行回数",
     "noOutcome": "成果物が選択されていません",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "計画に追加",
     "openFacilities": "施設と価格の設定を開く",
-    "openBlueprints": "設計図を選ぶ"
+    "openBlueprints": "設計図を選ぶ",
+    "reactionJobs": "リアクションジョブ"
   },
   "fitting": {
     "title": "装備構成",

@@ -677,7 +677,8 @@
       "me": "재료 효율 연구",
       "copying": "복사",
       "invention": "발명",
-      "reaction": "반응"
+      "reaction": "반응",
+      "reverse": "리버스 엔지니어링"
     },
     "maxRuns": "최대 횟수",
     "noOutcome": "선택한 결과물 없음",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "계획에 추가",
     "openFacilities": "시설 및 가격 설정 열기",
-    "openBlueprints": "블루프린트 선택"
+    "openBlueprints": "블루프린트 선택",
+    "reactionJobs": "반응 작업"
   },
   "fitting": {
     "title": "함선 피팅",

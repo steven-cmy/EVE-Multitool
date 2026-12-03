@@ -677,7 +677,8 @@
       "me": "Recherche d'efficacité matérielle",
       "copying": "Copie",
       "invention": "Invention",
-      "reaction": "Réactions"
+      "reaction": "Réactions",
+      "reverse": "Rétro-ingénierie"
     },
     "maxRuns": "Séries maximales",
     "noOutcome": "Aucun résultat sélectionné",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "Ajouter au plan",
     "openFacilities": "Ouvrir les réglages des installations et des prix",
-    "openBlueprints": "Choisir un plan"
+    "openBlueprints": "Choisir un plan",
+    "reactionJobs": "Tâches de réaction"
   },
   "fitting": {
     "title": "Équipement",

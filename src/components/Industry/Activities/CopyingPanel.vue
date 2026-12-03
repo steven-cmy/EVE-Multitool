@@ -19,6 +19,8 @@ import { SCIENCE_SKILL, laboratorySlots } from '@/tools/blueprints/science';
 import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/tools/copying/copying';
 import { parseCopyingQuery } from '@/tools/copying/entry';
 import { estimatedItemValue, materialQuantity } from '@/tools/industry/manufacturing';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -173,6 +175,10 @@ const skillIds = [
   SCIENCE_SKILL.laboratoryOperation,
   SCIENCE_SKILL.advancedLaboratoryOperation,
 ];
+
+// ---- 示意图舞台（和制造共用同一套界面，这里只给复制自己的输入输出）----
+const i18n = useI18n();
+const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
 </script>
 
 <template>
@@ -181,6 +187,31 @@ const skillIds = [
       <h2>{{ $t('copying.title') }}</h2>
       <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
     </header>
+    <ActivityStage
+      activity="copying"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="blueprint?.activities"
+      :rows="[]"
+      :product="{ typeID: input.blueprint ?? undefined, name: input.blueprint ? nameOf(input.blueprint) : '', quantity: input.copies }"
+      :outcomes="input.blueprint ? [{ typeID: input.blueprint, name: nameOf(input.blueprint) }] : []"
+      :outcome-index="input.blueprint ? 0 : undefined"
+      :outcome-me="input.me"
+      :outcome-te="input.te"
+      :outcome-runs="input.runsPerCopy"
+      :runs="input.runsPerCopy"
+      :max-runs="maxRuns"
+      :me="input.me"
+      :te="input.te"
+      :duration-text="plan ? formatJobDuration(plan.wallSeconds) : '—'"
+      :cost="plan?.fee"
+      :jobs-used="plan?.jobs"
+      :jobs-max="slots"
+      @update:runs="(value: number) => (input.runsPerCopy = value)"
+      @update:me="(value: number) => (input.me = value)"
+      @update:te="(value: number) => (input.te = value)"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('research.blueprint') }}</span>

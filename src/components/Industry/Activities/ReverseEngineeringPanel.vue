@@ -27,6 +27,9 @@ import {
 } from '@/tools/invention/invention';
 import { parseReverseQuery, isRelicGroup } from '@/tools/reverse/entry';
 import { computeReverse, relicCondition } from '@/tools/reverse/reverse';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import type { SchematicRow, SchematicTile } from '@/components/Industry/IndustrySchematic.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -209,6 +212,31 @@ const toManufacturing = (blueprint: number) => {
   if (!plan.value || !item) return;
   void router.push(industryImportLocation({ typeID: item, activity: 'manufacturing', me: plan.value.me, runs: plan.value.runs }));
 };
+
+// ---- 示意图舞台：左边是遗物、数据核心和解码器，右边是逆向出的 T3 蓝图 ----
+const i18n = useI18n();
+const stageTile = (typeID: number, quantity: number): SchematicTile => ({ typeID, quantity, name: nameOf(typeID), unitPrice: prices.value.get(typeID) });
+const stageRows = computed<SchematicRow[]>(() => [
+  {
+    key: 'items',
+    icon: 'items',
+    label: i18n.t('industry.tip.items'),
+    tiles: input.relic ? [{ typeID: input.relic, quantity: 1, name: nameOf(input.relic), unitPrice: relicPrice.value }] : [],
+    flex: true,
+  },
+  { key: 'datacores', icon: 'datacores', label: i18n.t('industry.tip.datacores'), tiles: materials.value.map((m) => stageTile(m.typeID, m.quantity)), flex: false },
+  {
+    key: 'optional',
+    icon: 'optional',
+    label: i18n.t('industry.tip.optional'),
+    tiles: [chosenDecryptor.value ? stageTile(chosenDecryptor.value.typeID, 1) : { typeID: 0, quantity: 0, placeholder: true }],
+    flex: true,
+  },
+]);
+const stageTitle = computed(() => (input.relic ? nameOf(input.relic) : i18n.t('industry.pickProduct')));
+const stageOutcomes = computed(() => products.value.map((entry) => ({ typeID: entry.typeID, name: nameOf(entry.typeID), probability: entry.probability })));
+const stageProduct = computed(() => products.value.find((entry) => entry.typeID === input.outcome) ?? products.value[0]);
+const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.indexOf(stageProduct.value) : undefined));
 </script>
 
 <template>
@@ -217,6 +245,27 @@ const toManufacturing = (blueprint: number) => {
       <h2>{{ $t('reverse.title') }}</h2>
       <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
     </header>
+    <ActivityStage
+      activity="reverse"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="stageProduct?.typeID"
+      :rows="stageRows"
+      :product="{ typeID: stageProduct?.typeID, name: stageProduct ? nameOf(stageProduct.typeID) : '', quantity: plan?.runs ?? 1 }"
+      :outcomes="stageOutcomes"
+      :outcome-index="stageOutcomeIndex"
+      :probability="plan?.probability"
+      :outcome-me="plan?.me"
+      :outcome-te="plan?.te"
+      :outcome-runs="plan?.runs"
+      hide-runs
+      hide-bonus
+      :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
+      :cost="plan?.attemptTotal"
+      :can-start="Boolean(plan && stageProduct && manufactured(stageProduct.typeID))"
+      @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
+      @start="() => stageProduct && toManufacturing(stageProduct.typeID)"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('reverse.relic') }}</span>

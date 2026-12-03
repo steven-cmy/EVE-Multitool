@@ -677,7 +677,8 @@
       "me": "Materialeffizienzforschung",
       "copying": "Kopieren",
       "invention": "Erfindung",
-      "reaction": "Reaktionen"
+      "reaction": "Reaktionen",
+      "reverse": "Reverse Engineering"
     },
     "maxRuns": "Maximale Durchläufe",
     "noOutcome": "Kein Ergebnis ausgewählt",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "Zum Plan hinzufügen",
     "openFacilities": "Anlagen- und Preiseinstellungen öffnen",
-    "openBlueprints": "Blaupause wählen"
+    "openBlueprints": "Blaupause wählen",
+    "reactionJobs": "Reaktionsjobs"
   },
   "fitting": {
     "title": "Schiffsausrüstung",
