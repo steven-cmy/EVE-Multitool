@@ -2213,6 +2213,21 @@
       "savedMaterials": "Matériaux économisés :",
       "savedFees": "frais économisés :",
       "single": "Mettez au moins 2 tours pour comparer."
+    },
+    "flow": {
+      "label": "Schéma du plan",
+      "hint": "Matières premières à gauche, produits à droite. Cliquez sur une carte pour mettre en évidence sa chaîne ; ◂ replie l'amont.",
+      "target": "Produit",
+      "kind": {
+        "buy": "Achat",
+        "reaction": "Réaction",
+        "manufacturing": "Fabrication"
+      },
+      "fold": "Replier l'amont",
+      "unfold": "Afficher l'amont",
+      "viewFlow": "Schéma",
+      "viewList": "Liste",
+      "noInvention": "Rien d'autre à régler pour cet objet."
     }
   }
 }

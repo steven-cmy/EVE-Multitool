@@ -2213,6 +2213,21 @@
       "savedMaterials": "Eingespartes Material:",
       "savedFees": "eingesparte Auftragskosten:",
       "single": "Für den Vergleich die Runden auf mindestens 2 setzen."
+    },
+    "flow": {
+      "label": "Planungs-Flussdiagramm",
+      "hint": "Rohstoffe links, Produkte rechts. Karte anklicken, um die ganze Kette hervorzuheben; ◂ klappt die Vorstufen ein.",
+      "target": "Produkt",
+      "kind": {
+        "buy": "Kauf",
+        "reaction": "Reaktion",
+        "manufacturing": "Herstellung"
+      },
+      "fold": "Vorstufen einklappen",
+      "unfold": "Vorstufen anzeigen",
+      "viewFlow": "Flussdiagramm",
+      "viewList": "Liste",
+      "noInvention": "Für diesen Gegenstand gibt es nichts weiter einzustellen."
     }
   }
 }

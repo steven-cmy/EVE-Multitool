@@ -12,6 +12,7 @@ import PlanCrew from '@/components/Industry/Plan/PlanCrew.vue';
 import PlanLibrary from '@/components/Industry/Plan/PlanLibrary.vue';
 import PlanChainNav from '@/components/Industry/Plan/PlanChainNav.vue';
 import PlanSummary from '@/components/Industry/Plan/PlanSummary.vue';
+import PlanFlow from '@/components/Industry/Plan/PlanFlow.vue';
 import PlanTree from '@/components/Industry/Plan/PlanTree.vue';
 import ProfileDrawer from '@/components/Industry/Plan/ProfileDrawer.vue';
 import ProfilePanel from '@/components/Industry/Plan/ProfilePanel.vue';
@@ -68,6 +69,23 @@ const toggle = (typeID: number) => {
   collapsed.value = next;
 };
 const onlyDisagree = ref(false);
+// 流程图（原材料在左、成品在右）或缩进列表；偏好存在本机
+const VIEW_KEY = 'plan-view-v1';
+const readView = (): 'flow' | 'list' => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'flow';
+  } catch {
+    return 'flow';
+  }
+};
+const view = ref<'flow' | 'list'>(readView());
+watch(view, (value) => {
+  try {
+    localStorage.setItem(VIEW_KEY, value);
+  } catch {
+    // 忽略存储错误
+  }
+});
 const allRows = computed(() => (plan.value ? buildTreeRows(plan.value, collapsed.value) : []));
 const rows = computed(() =>
   onlyDisagree.value ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID)) : allRows.value,
@@ -253,13 +271,35 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
 
       <div v-else-if="plan && summary" class="plan-main">
         <div class="plan-left">
-          <div class="plan-tree-head" aria-hidden="true">
+          <n-radio-group v-model:value="view" size="small" class="plan-view">
+            <n-radio-button value="flow">{{ i18n.t('plan.flow.viewFlow') }}</n-radio-button>
+            <n-radio-button value="list">{{ i18n.t('plan.flow.viewList') }}</n-radio-button>
+          </n-radio-group>
+          <PlanFlow
+            v-if="view === 'flow'"
+            :plan="plan"
+            :collapsed="collapsed"
+            :compares="data.compares.value"
+            :prices="data.materialPrices.value"
+            :name-of="nameOf"
+            :prices-loading="data.pricesLoading.value"
+            :evaluations="data.optimal.value?.evaluations"
+            :inventions="store.state.inventions"
+            :decryptors="data.pricedDecryptors.value"
+            :env="data.env.value"
+            :only="onlyDisagree ? data.disagreements.value : undefined"
+            @method="(typeID, method) => store.setMethod(typeID, method)"
+            @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
+            @toggle="toggle"
+          />
+          <div v-if="view === 'list'" class="plan-tree-head" aria-hidden="true">
             <span>{{ i18n.t('plan.tree.colItem') }}</span>
             <span class="num">{{ i18n.t('plan.tree.colQty') }}</span>
             <span>{{ i18n.t('plan.tree.colCompare') }}</span>
             <span>{{ i18n.t('plan.tree.colMethod') }}</span>
           </div>
           <PlanTree
+            v-if="view === 'list'"
             :rows="rows"
             :compares="data.compares.value"
             :prices="data.materialPrices.value"
@@ -423,6 +463,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
 .plan-right {
   position: sticky;
   top: calc(var(--topbar-h, 48px) + var(--s3));
+}
+.plan-view {
+  margin-bottom: var(--s2);
 }
 .plan-tree-head {
   display: grid;

@@ -2213,6 +2213,21 @@
       "savedMaterials": "Materiales ahorrados:",
       "savedFees": "tasas ahorradas:",
       "single": "Pon las rondas en 2 o más para comparar."
+    },
+    "flow": {
+      "label": "Diagrama de flujo del plan",
+      "hint": "Materias primas a la izquierda, productos a la derecha. Pulsa una tarjeta para resaltar su cadena; ◂ pliega sus etapas previas.",
+      "target": "Producto",
+      "kind": {
+        "buy": "Compra",
+        "reaction": "Reacción",
+        "manufacturing": "Fabricación"
+      },
+      "fold": "Plegar etapas previas",
+      "unfold": "Mostrar etapas previas",
+      "viewFlow": "Diagrama",
+      "viewList": "Lista",
+      "noInvention": "No hay nada más que configurar para este objeto."
     }
   }
 }
