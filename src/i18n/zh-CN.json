@@ -15,9 +15,8 @@
     "reference": "工具与资料",
     "sections": {
       "materials": "① 材料",
-      "blueprints": "② 图纸",
-      "manufacturing": "③ 制造",
-      "planning": "④ 计划"
+      "manufacturing": "② 工业",
+      "planning": "③ 计划"
     },
     "external": {
       "label": "外部链接",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "工业",
-        "desc": "按蓝图计算制造任务的材料、时间、任务费与利润。"
+        "desc": "制造、研究、复制、发明、逆向工程与反应：按蓝图计算材料、时间、任务费与利润。"
       },
       "fitting": {
         "title": "装配",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "行星开发",
         "desc": "规划 P0–P4 生产链：买还是自产、税、每小时 ISK；看你的星球能做什么；读取殖民地并模拟提取器衰减。"
-      },
-      "research": {
-        "title": "研究",
-        "desc": "蓝图 ME / TE 研究：时间、任务费、技能与设施，以及回本流程数。"
-      },
-      "copying": {
-        "title": "复制",
-        "desc": "蓝图拷贝：份数与流程数、用时、任务费、槽位，以及自用或出售的成本摊销。"
-      },
-      "invention": {
-        "title": "发明",
-        "desc": "T2 发明：成功率、产出 ME/TE/流程、期望成本与解码器对比，一键送进制造。"
-      },
-      "reverse": {
-        "title": "逆向工程",
-        "desc": "T3 逆向工程：遗物状态、成功率、产出流程与期望成本，解码器对比。"
-      },
-      "reaction": {
-        "title": "反应",
-        "desc": "Athanor / Tatara 反应配方：材料、时间、任务费、利润、改装件与多级反应链。"
       },
       "plan": {
         "title": "生产计划",
@@ -623,12 +602,12 @@
       "blueprints": "蓝图",
       "facilities": "设施",
       "jobs": "任务",
-      "research": "研究"
+      "research": "我的蓝图"
     },
     "outcome": "产物",
     "runsRemaining": "剩余流程",
     "jobRuns": "任务流程数",
-    "start": "开始",
+    "start": "加入计划",
     "noInvention": "该蓝图没有发明活动。",
     "pickProduct": "搜索产物…",
     "runs": "流程数",
@@ -691,7 +670,7 @@
     "scienceJobs": "科学任务",
     "controlRange": "控制范围",
     "currentSystem": "当前星系",
-    "startHint": "本工具只做计算，不会真的开工",
+    "startHint": "把这次计算加入生产计划",
     "activities": {
       "manufacturing": "制造",
       "te": "时间效率研究",
@@ -703,7 +682,6 @@
     "maxRuns": "最大流程数",
     "noOutcome": "未选择产物",
     "selectOutcome": "选择产物",
-    "unsupported": "本工具暂不支持",
     "tip": {
       "items": "物品",
       "minerals": "材料",
@@ -713,7 +691,8 @@
       "optional": "可选物品",
       "price": "预估总价",
       "volume": "体积",
-      "appraise": "估价"
+      "appraise": "估价",
+      "close": "关闭"
     },
     "bpc": "蓝图副本（BPC）",
     "bpcRuns": "副本流程数",
@@ -747,7 +726,10 @@
     "activityNone": "该蓝图没有此活动",
     "activityTabs": {
       "label": "工业活动"
-    }
+    },
+    "addToPlan": "加入计划",
+    "openFacilities": "打开设施与价格设置",
+    "openBlueprints": "选择蓝图"
   },
   "fitting": {
     "title": "装配",

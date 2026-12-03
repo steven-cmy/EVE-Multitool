@@ -6,14 +6,9 @@ import type { Component } from 'vue';
 import {
   BuildingFactory,
   Clock,
-  Copy,
-  Binary,
-  Flask,
-  Atom,
   Crosshair,
   Database,
   Diamond,
-  Microscope,
   Planet,
   Puzzle,
   Receipt,
@@ -34,10 +29,11 @@ export const groups = [
 export type GroupId = (typeof groups)[number]['id'];
 
 /**
- * 工业制造菜单按产业链分段，顺序固定：材料 → 图纸 → 制造 → 计划。
+ * 工业菜单按产业链分段，顺序固定：材料 → 工业 → 计划。
+ * 研究、复制、发明、逆向、反应都是「工业」页里的活动，不再各占一个菜单项。
  * 工具没上线就不注册，某一段没有已上线的工具时整段不显示。
  */
-export const toolSections = ['materials', 'blueprints', 'manufacturing', 'planning'] as const;
+export const toolSections = ['materials', 'manufacturing', 'planning'] as const;
 export type ToolSection = (typeof toolSections)[number];
 
 export interface Tool {
@@ -102,51 +98,6 @@ export const tools: Tool[] = [
     card: { title: 'home.cards.pi.title', desc: 'home.cards.pi.desc' },
   },
   {
-    route: 'research',
-    eveIcon: 3403,
-    section: 'blueprints',
-    icon: Microscope,
-    group: 'production',
-    title: 'research.title',
-    card: { title: 'home.cards.research.title', desc: 'home.cards.research.desc' },
-  },
-  {
-    route: 'copying',
-    eveIcon: 3402,
-    section: 'blueprints',
-    icon: Copy,
-    group: 'production',
-    title: 'copying.title',
-    card: { title: 'home.cards.copying.title', desc: 'home.cards.copying.desc' },
-  },
-  {
-    route: 'invention',
-    eveIcon: 3406,
-    section: 'blueprints',
-    icon: Flask,
-    group: 'production',
-    title: 'invention.title',
-    card: { title: 'home.cards.invention.title', desc: 'home.cards.invention.desc' },
-  },
-  {
-    route: 'reverse-engineering',
-    eveIcon: 3408,
-    section: 'blueprints',
-    icon: Binary,
-    group: 'production',
-    title: 'reverse.title',
-    card: { title: 'home.cards.reverse.title', desc: 'home.cards.reverse.desc' },
-  },
-  {
-    route: 'reaction',
-    eveIcon: 35835,
-    section: 'manufacturing',
-    icon: Atom,
-    group: 'production',
-    title: 'reaction.title',
-    card: { title: 'home.cards.reaction.title', desc: 'home.cards.reaction.desc' },
-  },
-  {
     route: 'industry',
     eveIcon: 35825,
     section: 'manufacturing',
@@ -154,6 +105,8 @@ export const tools: Tool[] = [
     group: 'production',
     title: 'industry.title',
     card: { title: 'home.cards.industry.title', desc: 'home.cards.industry.desc' },
+    // 旧的独立页面已重定向到工业页：这些路由名仍高亮「工业」，最近使用记录里的旧名字也能对上
+    subRoutes: ['research', 'copying', 'invention', 'reverse-engineering', 'reaction'],
   },
   {
     route: 'industry-plan',

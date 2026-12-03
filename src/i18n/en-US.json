@@ -15,9 +15,8 @@
     "reference": "Tools & reference",
     "sections": {
       "materials": "1 · Materials",
-      "blueprints": "2 · Blueprints",
-      "manufacturing": "3 · Manufacturing",
-      "planning": "4 · Planning"
+      "manufacturing": "2 · Industry",
+      "planning": "3 · Planning"
     },
     "external": {
       "label": "External links",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "Industry",
-        "desc": "Manufacturing job materials, time, job cost and profit for a blueprint."
+        "desc": "Manufacturing, research, copying, invention, reverse engineering and reactions: materials, time, job cost and profit for a blueprint."
       },
       "fitting": {
         "title": "Fitting",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "Planetary Industry",
         "desc": "Plan P0–P4 chains with buy vs make, taxes and ISK per hour; see what your planets can produce; read your colonies and model extractor decay."
-      },
-      "research": {
-        "title": "Research",
-        "desc": "Blueprint ME / TE research: time, job fee, skills and facility, and the break-even number of runs."
-      },
-      "copying": {
-        "title": "Copying",
-        "desc": "Blueprint copying: copies and runs, time, job fee, slots, and cost amortised over your own use or a sale."
-      },
-      "invention": {
-        "title": "Invention",
-        "desc": "T2 invention: success chance, output ME/TE/runs, expected cost and a decryptor comparison, one click to manufacturing."
-      },
-      "reverse": {
-        "title": "Reverse engineering",
-        "desc": "T3 reverse engineering: relic condition, success chance, output runs, expected cost and a decryptor comparison."
-      },
-      "reaction": {
-        "title": "Reactions",
-        "desc": "Reaction formulas in Athanor / Tatara: materials, time, job fee, profit, rigs and multi-step chains."
       },
       "plan": {
         "title": "Production Plan",
@@ -623,12 +602,12 @@
       "blueprints": "Blueprints",
       "facilities": "Facilities",
       "jobs": "Jobs",
-      "research": "Research"
+      "research": "My blueprints"
     },
     "outcome": "Outcome",
     "runsRemaining": "Runs remaining",
     "jobRuns": "Job runs",
-    "start": "Start",
+    "start": "To plan",
     "noInvention": "This blueprint has no invention activity.",
     "pickProduct": "Search a product…",
     "runs": "Runs",
@@ -691,7 +670,7 @@
     "scienceJobs": "Science jobs",
     "controlRange": "Control range",
     "currentSystem": "Current System",
-    "startHint": "This tool only calculates; it cannot start jobs",
+    "startHint": "Add this calculation to the production plan",
     "activities": {
       "manufacturing": "Manufacturing",
       "te": "Time efficiency research",
@@ -703,7 +682,6 @@
     "maxRuns": "Maximum runs",
     "noOutcome": "No outcome selected",
     "selectOutcome": "Select outcome",
-    "unsupported": "not supported here",
     "tip": {
       "items": "Items",
       "minerals": "Materials",
@@ -713,7 +691,8 @@
       "optional": "Optional items",
       "price": "Total estimated price",
       "volume": "Volume",
-      "appraise": "Appraise"
+      "appraise": "Appraise",
+      "close": "Close"
     },
     "bpc": "Blueprint copy (BPC)",
     "bpcRuns": "BPC runs",
@@ -747,7 +726,10 @@
     "activityNone": "this blueprint has no such activity",
     "activityTabs": {
       "label": "Industry activities"
-    }
+    },
+    "addToPlan": "Add to plan",
+    "openFacilities": "Open facility and price settings",
+    "openBlueprints": "Pick a blueprint"
   },
   "fitting": {
     "title": "Fitting",

@@ -15,9 +15,8 @@
     "reference": "Werkzeuge & Referenz",
     "sections": {
       "materials": "1 · Materialien",
-      "blueprints": "2 · Blaupausen",
-      "manufacturing": "3 · Herstellung",
-      "planning": "4 · Planung"
+      "manufacturing": "2 · Industrie",
+      "planning": "3 · Planung"
     },
     "external": {
       "label": "Externe Links",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "Industrie",
-        "desc": "Materialien, Zeit, Auftragskosten und Gewinn eines Blaupausen-Auftrags."
+        "desc": "Herstellung, Forschung, Kopieren, Erfindung, Reverse Engineering und Reaktionen: Materialien, Zeit, Auftragskosten und Gewinn für eine Blaupause."
       },
       "fitting": {
         "title": "Schiffsausrüstung",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "Planetare Industrie",
         "desc": "Plane P0–P4-Ketten mit Kaufen oder Herstellen, Steuern und ISK pro Stunde; sieh, was deine Planeten herstellen können; lies Kolonien und modelliere den Extraktor-Abbau."
-      },
-      "research": {
-        "title": "Forschung",
-        "desc": "ME- / TE-Forschung für Blaupausen: Dauer, Gebühr, Skills und Anlage sowie Läufe bis zur Amortisation."
-      },
-      "copying": {
-        "title": "Kopieren",
-        "desc": "Blaupausen kopieren: Kopien und Läufe, Dauer, Gebühr, Slots und Kostenverteilung für Eigenbedarf oder Verkauf."
-      },
-      "invention": {
-        "title": "Invention",
-        "desc": "T2-Invention: Erfolgschance, Ausgabe-ME/TE/Durchläufe, erwartete Kosten und Decryptor-Vergleich, direkt zur Herstellung."
-      },
-      "reverse": {
-        "title": "Reverse Engineering",
-        "desc": "T3-Reverse-Engineering: Relikt-Zustand, Erfolgschance, Ausgabe-Durchläufe, erwartete Kosten und Decryptor-Vergleich."
-      },
-      "reaction": {
-        "title": "Reaktionen",
-        "desc": "Reaktionsformeln in Athanor / Tatara: Materialien, Zeit, Auftragsgebühr, Gewinn, Rigs und mehrstufige Ketten."
       },
       "plan": {
         "title": "Produktionsplan",
@@ -623,12 +602,12 @@
       "blueprints": "Blaupausen",
       "facilities": "Einrichtungen",
       "jobs": "Aufträge",
-      "research": "Forschung"
+      "research": "Meine Blaupausen"
     },
     "outcome": "Ergebnis",
     "runsRemaining": "Verbleibende Durchläufe",
     "jobRuns": "Auftragsdurchläufe",
-    "start": "Starten",
+    "start": "Zum Plan",
     "noInvention": "Diese Blaupause hat keine Erfindungsaktivität.",
     "pickProduct": "Produkt suchen…",
     "runs": "Durchläufe",
@@ -691,7 +670,7 @@
     "scienceJobs": "Wissenschaftsaufträge",
     "controlRange": "Steuerungsreichweite",
     "currentSystem": "Aktuelles System",
-    "startHint": "Dieses Werkzeug rechnet nur; es kann keine Aufträge starten",
+    "startHint": "Diese Berechnung zum Produktionsplan hinzufügen",
     "activities": {
       "manufacturing": "Fertigung",
       "te": "Zeiteffizienzforschung",
@@ -703,7 +682,6 @@
     "maxRuns": "Maximale Durchläufe",
     "noOutcome": "Kein Ergebnis ausgewählt",
     "selectOutcome": "Ergebnis wählen",
-    "unsupported": "hier nicht unterstützt",
     "tip": {
       "items": "Gegenstände",
       "minerals": "Materialien",
@@ -713,7 +691,8 @@
       "optional": "Optionale Gegenstände",
       "price": "Geschätzter Gesamtpreis",
       "volume": "Volumen",
-      "appraise": "Bewerten"
+      "appraise": "Bewerten",
+      "close": "Schließen"
     },
     "bpc": "Blaupausenkopie (BPC)",
     "bpcRuns": "BPC-Durchläufe",
@@ -747,7 +726,10 @@
     "activityNone": "diese Blaupause hat diese Tätigkeit nicht",
     "activityTabs": {
       "label": "Industrietätigkeiten"
-    }
+    },
+    "addToPlan": "Zum Plan hinzufügen",
+    "openFacilities": "Anlagen- und Preiseinstellungen öffnen",
+    "openBlueprints": "Blaupause wählen"
   },
   "fitting": {
     "title": "Schiffsausrüstung",

@@ -16,10 +16,16 @@ const props = defineProps<{
   activity: IndustryActivity;
   /** 这张蓝图是否有对应活动 */
   available: Record<ActivityKey, boolean>;
+  /** 当前这次计算要开的任务数（拆分后） */
   jobsUsed?: number;
+  /** 角色技能算出的槽位上限；没有时不显示上限 */
   jobsMax?: number;
+  /** 控制范围里显示的星系名 */
+  systemName?: string;
+  /** 开始按钮：把当前计算加入生产计划 */
+  canStart?: boolean;
 }>();
-const emit = defineEmits<{ select: [activity: ActivityKey] }>();
+const emit = defineEmits<{ select: [activity: ActivityKey]; facilities: []; start: [] }>();
 const i18n = useI18n();
 
 const KEYS: ActivityKey[] = ['manufacturing', 'me', 'te', 'copying', 'invention', 'reaction'];
@@ -45,11 +51,13 @@ const isScience = () => props.activity === 'invention';
       <div>
         <span>{{ i18n.t(activity === 'manufacturing' ? 'industry.manufacturingJobs' : 'industry.scienceJobs') }}</span>
         <b class="num">{{ jobsUsed ?? 0 }} /</b>
-        <b class="num iab-accent">{{ jobsMax ?? (activity === 'manufacturing' ? 4 : 10) }}</b>
+        <b class="num iab-accent">{{ jobsMax ?? '—' }}</b>
       </div>
       <div>
         <span>{{ i18n.t('industry.controlRange') }}</span>
-        <b class="iab-accent">{{ i18n.t('industry.currentSystem') }}</b>
+        <button type="button" class="iab-link iab-accent" :title="i18n.t('industry.openFacilities')" @click="emit('facilities')">
+          {{ systemName || i18n.t('industry.currentSystem') }}
+        </button>
       </div>
     </div>
 
@@ -100,7 +108,7 @@ const isScience = () => props.activity === 'invention';
       </button>
     </div>
 
-    <button type="button" class="iab-start" disabled :title="i18n.t('industry.startHint')">
+    <button type="button" class="iab-start" :disabled="!canStart" :title="i18n.t('industry.startHint')" @click="emit('start')">
       {{ i18n.t('industry.start') }}
     </button>
   </div>
@@ -212,6 +220,23 @@ const isScience = () => props.activity === 'invention';
 .iab-molecule path {
   fill: none;
   stroke-width: 1.5;
+}
+
+.iab-start:not(:disabled) {
+  color: #fff;
+  background: #7f4c00;
+  border-color: #a8670a;
+  cursor: pointer;
+}
+
+.iab-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline dotted;
+  cursor: pointer;
 }
 
 .iab-start {
