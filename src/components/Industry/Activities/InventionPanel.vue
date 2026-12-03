@@ -239,15 +239,11 @@ const toManufacturing = () => {
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('invention.kicker') }}</span>
-        <h1>{{ $t('invention.title') }}</h1>
-        <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('invention.title') }}</h2>
+      <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('invention.blueprint') }}</span>
@@ -258,7 +254,7 @@ const toManufacturing = () => {
 
       <n-collapse>
         <n-collapse-item :title="$t('blueprint.owned.title')" name="owned">
-          <OwnedBlueprints activity="invention" :name-of="nameOf" redirect="/invention" @pick="pickOwned" />
+          <OwnedBlueprints activity="invention" :name-of="nameOf" redirect="/industry?activity=invention" @pick="pickOwned" />
         </n-collapse-item>
         <n-collapse-item :title="$t('research.setupTitle')" name="setup">
           <BlueprintSetup :api="api" :skills="setupSkills" :name-of="nameOf" :index-activities="['invention', 'copying']" rigs />
@@ -441,8 +437,7 @@ const toManufacturing = () => {
         </section>
       </template>
       <p class="bp-sources">{{ $t('invention.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>

@@ -694,11 +694,11 @@
     "startHint": "이 도구는 계산만 하며 작업을 시작할 수 없습니다",
     "activities": {
       "manufacturing": "제조",
-      "te": "시간 효율 연구 (미지원)",
-      "me": "재료 효율 연구 (미지원)",
-      "copying": "복사 (미지원)",
+      "te": "시간 효율 연구",
+      "me": "재료 효율 연구",
+      "copying": "복사",
       "invention": "발명",
-      "reaction": "반응 (미지원)"
+      "reaction": "반응"
     },
     "maxRuns": "최대 횟수",
     "noOutcome": "선택한 결과물 없음",
@@ -743,6 +743,10 @@
       "structureBonus": "구조물 계수(SDE): 재료 ×{material}, 작업 비용 ×{cost}, 시간 ×{time}",
       "note": "리그 수치는 SDE에서 읽으며 성계 보안등급에 따라 커집니다(하이섹 ×1, 로섹 ×1.9, 널섹 ×2.1). 리그가 영향을 주는 제품은 그룹으로 추정합니다(추정). 여러 리그는 곱해집니다.",
       "security": "성계 보안등급: {klass} ({status})"
+    },
+    "activityNone": "이 블루프린트에는 이 작업이 없습니다",
+    "activityTabs": {
+      "label": "산업 활동"
     }
   },
   "fitting": {

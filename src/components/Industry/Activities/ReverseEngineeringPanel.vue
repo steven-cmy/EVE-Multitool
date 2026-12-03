@@ -212,15 +212,11 @@ const toManufacturing = (blueprint: number) => {
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('reverse.kicker') }}</span>
-        <h1>{{ $t('reverse.title') }}</h1>
-        <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('reverse.title') }}</h2>
+      <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('reverse.relic') }}</span>
@@ -421,8 +417,7 @@ const toManufacturing = (blueprint: number) => {
         </section>
       </template>
       <p class="bp-sources">{{ $t('reverse.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>

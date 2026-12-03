@@ -87,7 +87,7 @@ const emit = defineEmits<{
   'update:me': [value: number];
   'update:te': [value: number];
   'select-outcome': [index: number];
-  'select-activity': [activity: IndustryActivity];
+  'select-activity': [activity: ActivityKey];
   appraise: [items: { typeID?: number; name: string; quantity: number }[]];
 }>();
 const i18n = useI18n();
@@ -727,7 +727,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <IndustryActivityBar
             :activity="activity"
             :available="available"
-            @select="(value: IndustryActivity) => emit('select-activity', value)"
+            @select="(value: ActivityKey) => emit('select-activity', value)"
           />
         </div>
       </div>

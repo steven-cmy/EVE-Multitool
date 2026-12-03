@@ -8,6 +8,11 @@
     </header>
 
     <div class="industry-eve-body">
+      <IndustryActivityTabs :activity="activity" :compact-hidden="activity === 'manufacturing'" @select="onTabSelect" />
+      <template v-if="activity !== 'manufacturing'">
+        <component :is="activityPanels[activity]" :key="activity" />
+      </template>
+      <template v-else>
       <IndustrySchematic
         :activity="industryActivity"
         :title="schematicTitle"
@@ -230,6 +235,7 @@
         </div>
 
 </section>
+      </template>
     </div>
   </section>
 </template>
@@ -238,6 +244,9 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { defineAsyncComponent } from 'vue';
+import IndustryActivityTabs from '@/components/Industry/IndustryActivityTabs.vue';
+import { activityLocation, parseActivity, type ActivityId } from '@/tools/industry/activities';
 import { inventionLocation } from '@/tools/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/tools/industry/importLink';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
@@ -604,13 +613,26 @@ const facilityTypeID = computed(
   () => STRUCTURE_TYPE_IDS[structureKind.value] ?? FACILITY_NPC_RENDER_TYPE_ID,
 );
 
-const onActivitySelect = (next: IndustryActivity) => {
-  if (next === 'invention' && blueprint.value?.activities.invention) {
-    // 发明已拆成独立工具
-    void router.push(inventionLocation(blueprint.value.blueprintTypeID));
-    return;
-  }
-  industryActivity.value = next;
+// ---- 活动：制造留在本页的示意图里，其余活动是同一页里的面板（旧独立路由重定向到这里）----
+const activity = computed<ActivityId>(() => parseActivity(route.query));
+const activityPanels = {
+  manufacturing: undefined,
+  research: defineAsyncComponent(() => import('@/components/Industry/Activities/ResearchPanel.vue')),
+  copying: defineAsyncComponent(() => import('@/components/Industry/Activities/CopyingPanel.vue')),
+  invention: defineAsyncComponent(() => import('@/components/Industry/Activities/InventionPanel.vue')),
+  reverse: defineAsyncComponent(() => import('@/components/Industry/Activities/ReverseEngineeringPanel.vue')),
+  reaction: defineAsyncComponent(() => import('@/components/Industry/Activities/ReactionPanel.vue')),
+} as const;
+const goActivity = (next: ActivityId, kind?: 'material' | 'time') => {
+  const bp = blueprint.value;
+  void router.push(activityLocation(next, bp ? { blueprintTypeID: bp.blueprintTypeID, activities: bp.activities } : undefined, kind));
+};
+const onTabSelect = (next: ActivityId) => goActivity(next);
+// 示意图下方活动栏：材料 / 时间研究都进研究面板，用 kind 区分
+const onActivitySelect = (next: ActivityKey) => {
+  if (next === 'me') goActivity('research', 'material');
+  else if (next === 'te') goActivity('research', 'time');
+  else goActivity(next);
 };
 
 const systemLabel = computed(() => {

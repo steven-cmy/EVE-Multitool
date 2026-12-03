@@ -19,13 +19,10 @@ const props = defineProps<{
   jobsUsed?: number;
   jobsMax?: number;
 }>();
-const emit = defineEmits<{ select: [activity: IndustryActivity] }>();
+const emit = defineEmits<{ select: [activity: ActivityKey] }>();
 const i18n = useI18n();
 
 const KEYS: ActivityKey[] = ['manufacturing', 'me', 'te', 'copying', 'invention', 'reaction'];
-/** 工具只实现了制造与发明 */
-const SUPPORTED: ActivityKey[] = ['manufacturing', 'invention'];
-
 const stateOf = (key: ActivityKey): 'active' | 'available' | 'disabled' => {
   if (key === props.activity) {
     return 'active';
@@ -34,7 +31,7 @@ const stateOf = (key: ActivityKey): 'active' | 'available' | 'disabled' => {
 };
 
 const onClick = (key: ActivityKey) => {
-  if ((key === 'manufacturing' || key === 'invention') && props.available[key]) {
+  if (props.available[key]) {
     emit('select', key);
   }
 };
@@ -64,7 +61,7 @@ const isScience = () => props.activity === 'invention';
         class="iab-btn"
         :class="`is-${stateOf(key)}`"
         :disabled="stateOf(key) === 'disabled'"
-        :title="i18n.t(`industry.activities.${key}`) + (SUPPORTED.includes(key) ? '' : ` (${i18n.t('industry.unsupported')})`)"
+        :title="i18n.t(`industry.activities.${key}`) + (available[key] ? '' : ` (${i18n.t('industry.activityNone')})`)"
         @click="onClick(key)"
       >
         <svg viewBox="0 0 32 28" width="32" height="28" aria-hidden="true">

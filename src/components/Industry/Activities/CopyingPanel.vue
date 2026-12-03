@@ -176,15 +176,11 @@ const skillIds = [
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('copying.kicker') }}</span>
-        <h1>{{ $t('copying.title') }}</h1>
-        <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('copying.title') }}</h2>
+      <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('research.blueprint') }}</span>
@@ -195,7 +191,7 @@ const skillIds = [
 
       <n-collapse>
         <n-collapse-item :title="$t('blueprint.owned.title')" name="owned">
-          <OwnedBlueprints activity="copying" :name-of="nameOf" redirect="/copying" @pick="pickOwned" />
+          <OwnedBlueprints activity="copying" :name-of="nameOf" redirect="/industry?activity=copying" @pick="pickOwned" />
         </n-collapse-item>
         <n-collapse-item :title="$t('research.setupTitle')" name="setup">
           <BlueprintSetup :api="api" :skills="skillIds" :name-of="nameOf" :index-activities="['copying']" rigs />
@@ -339,6 +335,5 @@ const skillIds = [
         </section>
       </template>
       <p class="bp-sources">{{ $t('copying.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>
