@@ -4,14 +4,15 @@
  * 就是制造用的那个 IndustrySchematic（任务环、材料行、产出面板、底部活动栏），
  * 这里只接上设施、活动切换和跳转，各面板只传自己的输入输出、材料、时间和费用。
  */
-import { computed, type Ref } from 'vue';
+import { computed, nextTick, toRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { systemRowName, type BlueprintActivity, type SdeSystemSearchRow } from '@/api/industry';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
 import { STRUCTURE_TYPE_IDS } from '@/tools/industry/constants';
-import { activityLocation } from '@/tools/industry/activities';
+import { useInventionSource } from '@/composables/useInventionSource';
+import { activityLocation, availableActivities, type ManufactureCarry } from '@/tools/industry/activities';
 import IndustrySchematic, { type SchematicOutcome, type SchematicRow } from './IndustrySchematic.vue';
 import type { ActivityKey } from './IndustryActivityBar.vue';
 
@@ -23,7 +24,15 @@ const props = defineProps<{
   title: string;
   blueprintTypeID?: number;
   /** 当前蓝图的活动表：决定活动栏上哪些按钮可点（没有蓝图时都可点） */
-  activities?: Partial<Record<BlueprintActivity, unknown>>;
+  activities?: Partial<Record<BlueprintActivity, { products?: { typeID: number }[] } | undefined>>;
+  /** 带到别的活动的 ME / TE（研究取目标值，复制取蓝图值） */
+  carryMe?: number;
+  carryTe?: number;
+  /** 去制造时带什么（产物、ME / TE、流程数、是否副本）；不写就是当前蓝图自己的产物 */
+  manufacture?: ManufactureCarry;
+  /** 环内两个标签：默认“最大流程数 / 任务流程数”，研究改成等级 */
+  maxRunsLabel?: string;
+  runsLabel?: string;
   rows: SchematicRow[];
   product: { typeID?: number; name: string; quantity: number; unitPrice?: number; volume?: number };
   outcomes?: SchematicOutcome[];
@@ -56,35 +65,42 @@ const i18n = useI18n();
 const router = useRouter();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 
-const available = computed<Record<ActivityKey, boolean>>(() => {
-  const a = props.activities;
-  if (!a) return { manufacturing: true, me: true, te: true, copying: true, invention: true, reverse: true, reaction: true };
-  return {
-    manufacturing: Boolean(a.manufacturing),
-    me: Boolean(a.research_material),
-    te: Boolean(a.research_time),
-    copying: Boolean(a.copying),
-    invention: Boolean(a.invention),
-    reverse: true,
-    reaction: Boolean(a.reaction),
-  };
-});
-
+const inventionSource = useInventionSource(toRef(props, 'blueprintTypeID'));
+const available = computed<Record<ActivityKey, boolean>>(() => availableActivities(props.activities, inventionSource.value));
+const family = (key: ActivityKey) => (key === 'me' || key === 'te' ? 'research' : key);
 const goActivity = (next: ActivityKey) => {
+  // 同一类活动之间切换（材料 ↔ 时间研究）不带 ME / TE：面板里已经有用户填的值
+  const sameFamily = family(next) === family(props.activity);
   const carry =
-    props.activities && props.blueprintTypeID ? { blueprintTypeID: props.blueprintTypeID, activities: props.activities } : undefined;
+    props.activities && props.blueprintTypeID
+      ? {
+          blueprintTypeID: props.blueprintTypeID,
+          activities: props.activities,
+          manufacture: props.manufacture,
+          me: sameFamily ? undefined : props.carryMe,
+          te: sameFamily ? undefined : props.carryTe,
+          inventionSource: inventionSource.value,
+        }
+      : undefined;
   if (next === 'me') void router.push(activityLocation('research', carry, 'material'));
   else if (next === 'te') void router.push(activityLocation('research', carry, 'time'));
   else void router.push(activityLocation(next, carry));
 };
-
 const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]) => {
   if (items.length === 0) return;
   setPendingAppraisal(items);
   void router.push({ name: 'appraisal' });
 };
 const scrollTo = (selector: string) => document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-const openFacilities = () => scrollTo('.activity-panel .n-collapse');
+/** 设施设置是面板里最后一个折叠项：折叠着的先展开，再滚到它 */
+const openFacilities = async () => {
+  const items = document.querySelectorAll<HTMLElement>('.activity-panel .n-collapse-item');
+  const setup = items[items.length - 1];
+  if (!setup) return;
+  if (!setup.classList.contains('n-collapse-item--active')) setup.querySelector<HTMLElement>('.n-collapse-item__header-main')?.click();
+  await nextTick();
+  setup.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 const openBlueprints = () => scrollTo('.activity-panel .bp-row');
 
 const structure = computed(() => props.api.setup.structure);
@@ -112,7 +128,8 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       :blueprint-type-i-d="blueprintTypeID"
       :runs="runs ?? 1"
       :max-runs="maxRuns ?? 1"
-      :max-runs-label="i18n.t('industry.maxRuns')"
+      :max-runs-label="maxRunsLabel ?? i18n.t('industry.maxRuns')"
+      :runs-label="runsLabel"
       :me="me ?? 0"
       :te="te ?? 0"
       :hide-runs="hideRuns"

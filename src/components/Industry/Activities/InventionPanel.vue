@@ -253,7 +253,11 @@ const stageRows = computed<SchematicRow[]>(() => [
     flex: true,
   },
 ]);
-const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
+/** 发明产出的是 T2 蓝图副本：去制造它的产物，带副本的 ME / TE / 流程 */
+const manufactureCarry = computed(() =>
+  plan.value && t2Product.value ? { typeID: t2Product.value.typeID, me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true } : undefined,
+);
+const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 const stageOutcomes = computed(() => products.value.map((entry) => ({ typeID: entry.typeID, name: nameOf(entry.typeID), probability: entry.probability })));
 const stageOutcomeIndex = computed(() => (product.value ? products.value.findIndex((entry) => entry.typeID === product.value!.typeID) : undefined));
 </script>
@@ -282,6 +286,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
       hide-bonus
       :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
       :cost="plan?.attemptTotal"
+      :manufacture="manufactureCarry"
       :can-start="Boolean(plan && t2Product)"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
       @start="toManufacturing"

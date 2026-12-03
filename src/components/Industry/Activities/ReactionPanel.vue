@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BlueprintPicker from '@/components/Blueprint/BlueprintPicker.vue';
 import FormulaTag from '@/components/Blueprint/FormulaTag.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
@@ -14,6 +14,7 @@ import { usePriceBasis } from '@/composables/usePriceBasis';
 import { ensureReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useReactionSetup } from '@/composables/useReactionSetup';
 import { useTypeNames } from '@/composables/useTypeNames';
+import { planLocation } from '@/tools/industry/plan/entry';
 import { parseReactionQuery } from '@/tools/reaction/entry';
 import {
   REACTION_KINDS,
@@ -33,6 +34,7 @@ import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
+const router = useRouter();
 const { nameOf, rowOf } = useTypeNames();
 const api = useReactionSetup();
 const basis = usePriceBasis('reaction-price-basis', 'sellBest');
@@ -189,7 +191,11 @@ const schematicRows = computed<SchematicRow[]>(() => [
     flex: true,
   },
 ]);
-const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
+const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
+/** 「开始」：把这次反应的产物按数量加进生产计划 */
+const toPlan = () => {
+  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity));
+};
 const stageRuns = computed(() => first.value?.runs ?? input.runs);
 const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
 </script>
@@ -205,6 +211,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
       :api="api"
       :title="stageTitle"
       :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="input.blueprint ? table.get(input.blueprint)?.activities : undefined"
       :rows="schematicRows"
       :product="{ typeID: root?.productTypeID, name: root ? nameOf(root.productTypeID) : '', quantity: first?.result.outputQuantity ?? 1, unitPrice: productPrice }"
       :outcomes="root ? [{ typeID: root.productTypeID, name: nameOf(root.productTypeID), isItem: true }] : []"
@@ -216,7 +223,9 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
       :cost="chain?.fee"
       :jobs-used="totalJobs"
       :jobs-max="slots"
+      :can-start="Boolean(root && first)"
       hide-bonus
+      @start="toPlan"
       @update:runs="(value: number) => (input.runs = value)"
     />
       <div class="bp-row">

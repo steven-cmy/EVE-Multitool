@@ -60,6 +60,8 @@ const props = defineProps<{
   runs: number;
   maxRuns: number;
   maxRunsLabel: string;
+  /** 环下方“任务流程数”的标签（研究改成等级数）；默认任务流程数 */
+  runsLabel?: string;
   me: number;
   te: number;
   facilityName: string;
@@ -612,7 +614,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <img v-if="blueprintIcon" :src="blueprintIcon" alt="" />
         </div>
         <div v-if="!hideRuns" class="isc-ring-label" :style="{ left: `${CX}px`, top: `${CY + 98}px` }">
-          <span>{{ i18n.t('industry.jobRuns') }}</span>
+          <span>{{ runsLabel ?? i18n.t('industry.jobRuns') }}</span>
         </div>
         <div v-if="!hideRuns" class="isc-runs" :style="{ left: `${CX - 46}px`, top: `${CY + 115}px` }">
           <b class="num">{{ runs }}</b>

@@ -16,9 +16,18 @@ export const researchLocation = (blueprintTypeID: number, kind?: ResearchKind): 
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);
 
+/** 非负整数（0 有效：ME / TE 可以是 0） */
+const level = (value: unknown, max: number): number | undefined => {
+  const raw = first(value);
+  return raw && /^\d+$/.test(raw) ? Math.min(max, Number(raw)) : undefined;
+};
+
 export interface ResearchQuery {
   blueprintTypeID?: number;
   kind?: ResearchKind;
+  /** 从别的活动切过来时带的 ME / TE：当前等级 */
+  me?: number;
+  te?: number;
 }
 
 export const parseResearchQuery = (query: Record<string, unknown>): ResearchQuery => {
@@ -28,5 +37,7 @@ export const parseResearchQuery = (query: Record<string, unknown>): ResearchQuer
   return {
     blueprintTypeID: id && id > 0 ? id : undefined,
     kind: kind === 'material' || kind === 'time' ? kind : undefined,
+    me: level(query.me, 10),
+    te: level(query.te, 20),
   };
 };
