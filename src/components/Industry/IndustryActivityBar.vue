@@ -30,17 +30,16 @@ const emit = defineEmits<{ select: [activity: ActivityKey]; facilities: []; star
 const i18n = useI18n();
 
 const KEYS: ActivityKey[] = ['manufacturing', 'me', 'te', 'copying', 'invention', 'reverse', 'reaction'];
-const stateOf = (key: ActivityKey): 'active' | 'available' | 'disabled' => {
+const stateOf = (key: ActivityKey): 'active' | 'available' => {
   if (key === props.activity) {
     return 'active';
   }
-  return props.available[key] ? 'available' : 'disabled';
+  // 蓝图不支持的活动也照常能点：切过去显示空状态（没有蓝图）
+  return 'available';
 };
 
 const onClick = (key: ActivityKey) => {
-  if (props.available[key]) {
-    emit('select', key);
-  }
+  emit('select', key);
 };
 
 const isScience = () => props.activity !== 'manufacturing';
@@ -71,8 +70,7 @@ const jobsLabel = () =>
         type="button"
         class="iab-btn"
         :class="`is-${stateOf(key)}`"
-        :disabled="stateOf(key) === 'disabled'"
-        :title="i18n.t(`industry.activities.${key}`) + (available[key] ? '' : ` (${i18n.t('industry.activityNone')})`)"
+        :title="i18n.t(`industry.activities.${key}`)"
         @click="onClick(key)"
       >
         <svg viewBox="0 0 32 28" width="32" height="28" aria-hidden="true">
