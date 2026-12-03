@@ -694,11 +694,11 @@
     "startHint": "This tool only calculates; it cannot start jobs",
     "activities": {
       "manufacturing": "Manufacturing",
-      "te": "Time efficiency research (not supported)",
-      "me": "Material efficiency research (not supported)",
-      "copying": "Copying (not supported)",
+      "te": "Time efficiency research",
+      "me": "Material efficiency research",
+      "copying": "Copying",
       "invention": "Invention",
-      "reaction": "Reactions (not supported)"
+      "reaction": "Reactions"
     },
     "maxRuns": "Maximum runs",
     "noOutcome": "No outcome selected",
@@ -743,6 +743,10 @@
       "structureBonus": "Structure factors (SDE): materials ×{material}, job cost ×{cost}, time ×{time}",
       "note": "Rig numbers come from the SDE and scale with system security (×1 high-sec, ×1.9 low-sec, ×2.1 null-sec). Which products a rig affects is inferred from its group (estimate); several rigs multiply.",
       "security": "System security: {klass} ({status})"
+    },
+    "activityNone": "this blueprint has no such activity",
+    "activityTabs": {
+      "label": "Industry activities"
     }
   },
   "fitting": {

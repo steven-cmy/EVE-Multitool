@@ -114,7 +114,7 @@ describe('复制入口', () => {
   it('只有拷贝活动有入口，链接可读回', () => {
     expect(isCopyingActivity('copying')).toBe(true);
     expect(isCopyingActivity('invention')).toBe(false);
-    expect(copyingLocation(997)).toEqual({ name: 'copying', query: { blueprint: '997' } });
+    expect(copyingLocation(997)).toEqual({ name: 'industry', query: { activity: 'copying', blueprint: '997' } });
     expect(parseCopyingQuery({ blueprint: '997', runs: '5', copies: '3' })).toEqual({ blueprintTypeID: 997, runs: 5, copies: 3 });
     expect(parseCopyingQuery({ blueprint: 'x', runs: '0' })).toEqual({ blueprintTypeID: undefined, runs: undefined, copies: undefined });
   });

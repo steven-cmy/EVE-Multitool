@@ -694,11 +694,11 @@
     "startHint": "Dieses Werkzeug rechnet nur; es kann keine Aufträge starten",
     "activities": {
       "manufacturing": "Fertigung",
-      "te": "Zeiteffizienzforschung (nicht unterstützt)",
-      "me": "Materialeffizienzforschung (nicht unterstützt)",
-      "copying": "Kopieren (nicht unterstützt)",
+      "te": "Zeiteffizienzforschung",
+      "me": "Materialeffizienzforschung",
+      "copying": "Kopieren",
       "invention": "Erfindung",
-      "reaction": "Reaktionen (nicht unterstützt)"
+      "reaction": "Reaktionen"
     },
     "maxRuns": "Maximale Durchläufe",
     "noOutcome": "Kein Ergebnis ausgewählt",
@@ -743,6 +743,10 @@
       "structureBonus": "Strukturfaktoren (SDE): Materialien ×{material}, Auftragskosten ×{cost}, Zeit ×{time}",
       "note": "Rig-Werte stammen aus der SDE und skalieren mit der Systemsicherheit (×1 Highsec, ×1,9 Lowsec, ×2,1 Nullsec). Welche Produkte ein Rig beeinflusst, wird aus seiner Gruppe abgeleitet (Schätzung); mehrere Rigs werden multipliziert.",
       "security": "Systemsicherheit: {klass} ({status})"
+    },
+    "activityNone": "diese Blaupause hat diese Tätigkeit nicht",
+    "activityTabs": {
+      "label": "Industrietätigkeiten"
     }
   },
   "fitting": {

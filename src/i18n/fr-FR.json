@@ -694,11 +694,11 @@
     "startHint": "Cet outil ne fait que calculer ; il ne peut pas lancer de travaux",
     "activities": {
       "manufacturing": "Fabrication",
-      "te": "Recherche d'efficacité temporelle (non prise en charge)",
-      "me": "Recherche d'efficacité matérielle (non prise en charge)",
-      "copying": "Copie (non prise en charge)",
+      "te": "Recherche d'efficacité temporelle",
+      "me": "Recherche d'efficacité matérielle",
+      "copying": "Copie",
       "invention": "Invention",
-      "reaction": "Réactions (non prises en charge)"
+      "reaction": "Réactions"
     },
     "maxRuns": "Séries maximales",
     "noOutcome": "Aucun résultat sélectionné",
@@ -743,6 +743,10 @@
       "structureBonus": "Facteurs de la structure (SDE) : matériaux ×{material}, coût de la tâche ×{cost}, temps ×{time}",
       "note": "Les valeurs des rigs viennent du SDE et varient avec la sécurité du système (×1 en haute sécurité, ×1,9 en basse, ×2,1 en nulle). Les produits concernés par un rig sont déduits de son groupe (estimation) ; plusieurs rigs se multiplient.",
       "security": "Sécurité du système : {klass} ({status})"
+    },
+    "activityNone": "ce plan n'a pas cette activité",
+    "activityTabs": {
+      "label": "Activités industrielles"
     }
   },
   "fitting": {

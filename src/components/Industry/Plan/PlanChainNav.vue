@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { activityLocation } from '@/tools/industry/activities';
 
 /** 产业链面包屑：制造 › 计划，旁边给上下游工具的快捷跳转 */
 const i18n = useI18n();
@@ -12,8 +13,8 @@ const i18n = useI18n();
       <li aria-current="page">{{ i18n.t('plan.title') }}</li>
     </ol>
     <span class="plan-chain-links">
-      <router-link :to="{ name: 'reaction' }">{{ i18n.t('plan.chain.upstream') }}: {{ i18n.t('reaction.title') }}</router-link>
-      <router-link :to="{ name: 'invention' }">{{ i18n.t('plan.chain.upstream') }}: {{ i18n.t('invention.title') }}</router-link>
+      <router-link :to="activityLocation('reaction')">{{ i18n.t('plan.chain.upstream') }}: {{ i18n.t('reaction.title') }}</router-link>
+      <router-link :to="activityLocation('invention')">{{ i18n.t('plan.chain.upstream') }}: {{ i18n.t('invention.title') }}</router-link>
       <router-link :to="{ name: 'industry' }">{{ i18n.t('plan.chain.downstream') }}: {{ i18n.t('industry.title') }}</router-link>
     </span>
   </nav>

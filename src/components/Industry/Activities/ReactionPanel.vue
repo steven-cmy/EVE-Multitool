@@ -177,15 +177,11 @@ const kindOptions = REACTION_KINDS.map((kind) => kind);
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('reaction.kicker') }}</span>
-        <h1>{{ $t('reaction.title') }}</h1>
-        <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('reaction.title') }}</h2>
+      <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('reaction.formula') }}</span>
@@ -385,6 +381,5 @@ const kindOptions = REACTION_KINDS.map((kind) => kind);
         </section>
       </template>
       <p class="bp-sources">{{ $t('reaction.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>

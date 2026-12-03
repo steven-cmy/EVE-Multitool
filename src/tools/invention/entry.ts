@@ -2,7 +2,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import type { BlueprintActivity } from '@/api/sde/types';
 
 /**
- * 发明工具的入口：/invention?blueprint=<T1 蓝图 typeID>[&outcome=<要发明的 T2 蓝图 typeID>]。
+ * 发明工具的入口：/industry?activity=invention&blueprint=<T1 蓝图 typeID>[&outcome=<要发明的 T2 蓝图 typeID>]。
  * - T1 蓝图详情页「流程」标签的发明活动：直接带 blueprint；
  * - T2 蓝图 / T2 物品详情页：用蓝图表反查能发明它的 T1 蓝图，带 blueprint + outcome。
  * 只出现在对应物品页，导航、列表、首页不加。
@@ -10,8 +10,10 @@ import type { BlueprintActivity } from '@/api/sde/types';
 export const isInventionActivity = (activity: BlueprintActivity): boolean => activity === 'invention';
 
 export const inventionLocation = (blueprintTypeID: number, outcome?: number): RouteLocationRaw => ({
-  name: 'invention',
-  query: outcome ? { blueprint: String(blueprintTypeID), outcome: String(outcome) } : { blueprint: String(blueprintTypeID) },
+  name: 'industry',
+  query: outcome
+    ? { activity: 'invention', blueprint: String(blueprintTypeID), outcome: String(outcome) }
+    : { activity: 'invention', blueprint: String(blueprintTypeID) },
 });
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);

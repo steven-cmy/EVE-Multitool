@@ -694,11 +694,11 @@
     "startHint": "本工具只做计算，不会真的开工",
     "activities": {
       "manufacturing": "制造",
-      "te": "时间效率研究（未支持）",
-      "me": "材料效率研究（未支持）",
-      "copying": "复制（未支持）",
+      "te": "时间效率研究",
+      "me": "材料效率研究",
+      "copying": "复制",
       "invention": "发明",
-      "reaction": "反应（未支持）"
+      "reaction": "反应"
     },
     "maxRuns": "最大流程数",
     "noOutcome": "未选择产物",
@@ -743,6 +743,10 @@
       "structureBonus": "建筑系数（SDE）：材料 ×{material}，任务费 ×{cost}，时间 ×{time}",
       "note": "改装件数值读自 SDE，并随星系安等放大（高安 ×1，低安 ×1.9，零安 ×2.1）。改装件对哪些产物生效按所在组推断（估算）；多个改装件相乘。",
       "security": "星系安等：{klass}（{status}）"
+    },
+    "activityNone": "该蓝图没有此活动",
+    "activityTabs": {
+      "label": "工业活动"
     }
   },
   "fitting": {

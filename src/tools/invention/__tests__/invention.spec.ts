@@ -158,8 +158,8 @@ describe('技能分类与入口', () => {
   it('入口链接与参数解析', () => {
     expect(isInventionActivity('invention')).toBe(true);
     expect(isInventionActivity('copying')).toBe(false);
-    expect(inventionLocation(49714)).toEqual({ name: 'invention', query: { blueprint: '49714' } });
-    expect(inventionLocation(49714, 52255)).toEqual({ name: 'invention', query: { blueprint: '49714', outcome: '52255' } });
+    expect(inventionLocation(49714)).toEqual({ name: 'industry', query: { activity: 'invention', blueprint: '49714' } });
+    expect(inventionLocation(49714, 52255)).toEqual({ name: 'industry', query: { activity: 'invention', blueprint: '49714', outcome: '52255' } });
     expect(parseInventionQuery({ blueprint: '49714', outcome: '52255' })).toEqual({ blueprintTypeID: 49714, outcome: 52255 });
     expect(parseInventionQuery({ blueprint: 'x' })).toEqual({ blueprintTypeID: undefined, outcome: undefined });
   });

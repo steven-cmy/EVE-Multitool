@@ -694,11 +694,11 @@
     "startHint": "Esta herramienta solo calcula; no puede iniciar trabajos",
     "activities": {
       "manufacturing": "Fabricación",
-      "te": "Investigación de eficiencia de tiempo (no compatible)",
-      "me": "Investigación de eficiencia de materiales (no compatible)",
-      "copying": "Copiado (no compatible)",
+      "te": "Investigación de eficiencia de tiempo",
+      "me": "Investigación de eficiencia de materiales",
+      "copying": "Copiado",
       "invention": "Invención",
-      "reaction": "Reacciones (no compatible)"
+      "reaction": "Reacciones"
     },
     "maxRuns": "Tiradas máximas",
     "noOutcome": "Ningún resultado seleccionado",
@@ -743,6 +743,10 @@
       "structureBonus": "Factores de la estructura (SDE): materiales ×{material}, coste del trabajo ×{cost}, tiempo ×{time}",
       "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig se infiere de su grupo (estimación); varios rigs se multiplican.",
       "security": "Seguridad del sistema: {klass} ({status})"
+    },
+    "activityNone": "este plano no tiene esta actividad",
+    "activityTabs": {
+      "label": "Actividades industriales"
     }
   },
   "fitting": {

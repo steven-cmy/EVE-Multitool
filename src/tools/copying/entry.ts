@@ -2,14 +2,14 @@ import type { RouteLocationRaw } from 'vue-router';
 import type { BlueprintActivity } from '@/api/sde/types';
 
 /**
- * 蓝图详情页「流程」标签的复制入口：/copying?blueprint=<蓝图 typeID>[&runs=每份流程数][&copies=份数]。
+ * 蓝图详情页「流程」标签的复制入口：/industry?activity=copying&blueprint=<蓝图 typeID>[&runs=每份流程数][&copies=份数]。
  * 只有蓝图物品且蓝图有拷贝活动时才显示入口；导航、列表、首页不加。
  */
 export const isCopyingActivity = (activity: BlueprintActivity): boolean => activity === 'copying';
 
 export const copyingLocation = (blueprintTypeID: number): RouteLocationRaw => ({
-  name: 'copying',
-  query: { blueprint: String(blueprintTypeID) },
+  name: 'industry',
+  query: { activity: 'copying', blueprint: String(blueprintTypeID) },
 });
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);

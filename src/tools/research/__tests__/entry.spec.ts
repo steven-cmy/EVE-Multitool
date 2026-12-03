@@ -10,8 +10,8 @@ describe('研究入口', () => {
     expect(researchActivityKind('manufacturing')).toBeUndefined();
   });
   it('生成并读回链接', () => {
-    expect(researchLocation(997, 'time')).toEqual({ name: 'research', query: { blueprint: '997', kind: 'time' } });
-    expect(researchLocation(997)).toEqual({ name: 'research', query: { blueprint: '997' } });
+    expect(researchLocation(997, 'time')).toEqual({ name: 'industry', query: { activity: 'research', blueprint: '997', kind: 'time' } });
+    expect(researchLocation(997)).toEqual({ name: 'industry', query: { activity: 'research', blueprint: '997' } });
     expect(parseResearchQuery({ blueprint: '997', kind: 'material' })).toEqual({ blueprintTypeID: 997, kind: 'material' });
     expect(parseResearchQuery({ blueprint: ['12', '13'] })).toEqual({ blueprintTypeID: 12, kind: undefined });
   });

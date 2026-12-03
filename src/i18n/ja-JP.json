@@ -694,11 +694,11 @@
     "startHint": "このツールは計算のみで、ジョブは開始できません",
     "activities": {
       "manufacturing": "製造",
-      "te": "時間効率研究（未対応）",
-      "me": "素材効率研究（未対応）",
-      "copying": "コピー（未対応）",
+      "te": "時間効率研究",
+      "me": "素材効率研究",
+      "copying": "コピー",
       "invention": "発明",
-      "reaction": "反応（未対応）"
+      "reaction": "反応"
     },
     "maxRuns": "最大実行回数",
     "noOutcome": "成果物が選択されていません",
@@ -743,6 +743,10 @@
       "structureBonus": "構造物の係数（SDE）：材料 ×{material}、ジョブ費用 ×{cost}、時間 ×{time}",
       "note": "リグの数値はSDEから取得し、星系のセキュリティで拡大します（ハイセク ×1、ローセク ×1.9、ヌルセク ×2.1）。リグが効く製品はグループからの推定です（推定値）。複数のリグは掛け合わせます。",
       "security": "星系のセキュリティ：{klass}（{status}）"
+    },
+    "activityNone": "この設計図にはこの作業がありません",
+    "activityTabs": {
+      "label": "産業活動"
     }
   },
   "fitting": {
