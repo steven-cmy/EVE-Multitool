@@ -1492,6 +1492,14 @@
       "cycle": "每周期产出 {qty} 个；一个周期 {minutes} 分钟。",
       "open": "在行星开发工具中打开",
       "openP0": "打开行星开发工具"
+    },
+    "flow": {
+      "label": "配方流程图",
+      "hint": "原材料在左，产物在右。点击卡片可高亮它的整条上下游链路。",
+      "raw": "P0 原材料",
+      "viewFlow": "流程图",
+      "viewTable": "表格",
+      "shippedShort": "运回"
     }
   },
   "research": {

@@ -1492,6 +1492,14 @@
       "cycle": "{qty} par cycle ; un cycle dure {minutes} min.",
       "open": "Ouvrir dans l’outil d’industrie planétaire",
       "openP0": "Ouvrir l’outil d’industrie planétaire"
+    },
+    "flow": {
+      "label": "Schéma de la recette",
+      "hint": "Matières premières à gauche, produit à droite. Cliquez sur une carte pour mettre en évidence toute sa chaîne.",
+      "raw": "P0 matières premières",
+      "viewFlow": "Schéma",
+      "viewTable": "Tableau",
+      "shippedShort": "Expédié"
     }
   },
   "research": {

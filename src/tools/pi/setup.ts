@@ -9,10 +9,13 @@ import { MANUAL_SOURCE_ID } from '@/tools/reprocess/skills';
 export const STORAGE_KEY = 'pi-setup-v1';
 
 export type PiTab = 'recipe' | 'planet' | 'colonies' | 'extractor';
+export type RecipeView = 'flow' | 'table';
 export const PI_TABS: PiTab[] = ['recipe', 'planet', 'colonies', 'extractor'];
 
 export interface PiSetup {
   tab: PiTab;
+  /** 配方页的呈现：流程图（原材料在左、产物在右）或表格 */
+  recipeView: RecipeView;
   profileId: string;
   profileChosen: boolean;
   manualLevels: Record<number, number>;
@@ -46,6 +49,7 @@ const zeroCounts = (): Record<PlanetKey, number> =>
 
 export const DEFAULT_PI_SETUP: PiSetup = {
   tab: 'recipe',
+  recipeView: 'flow',
   profileId: MANUAL_SOURCE_ID,
   profileChosen: false,
   manualLevels: {},
@@ -86,6 +90,7 @@ export const parseSetup = (raw: unknown): PiSetup => {
   const ex = (p.extractor ?? {}) as Record<string, unknown>;
   return {
     tab: PI_TABS.includes(p.tab as PiTab) ? (p.tab as PiTab) : 'recipe',
+    recipeView: p.recipeView === 'table' ? 'table' : 'flow',
     profileId: typeof p.profileId === 'string' ? p.profileId : MANUAL_SOURCE_ID,
     profileChosen: p.profileChosen === true,
     manualLevels: record(p.manualLevels, (v): v is number => typeof v === 'number'),
