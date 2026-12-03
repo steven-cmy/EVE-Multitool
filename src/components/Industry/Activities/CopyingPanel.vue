@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getBlueprint, type SdeBlueprint } from '@/api/industry';
 import type { EsiBlueprintRow } from '@/api/esi/characterData';
 import BlueprintPicker from '@/components/Blueprint/BlueprintPicker.vue';
@@ -18,10 +18,14 @@ import { useTypeNames } from '@/composables/useTypeNames';
 import { SCIENCE_SKILL, laboratorySlots } from '@/tools/blueprints/science';
 import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/tools/copying/copying';
 import { parseCopyingQuery } from '@/tools/copying/entry';
+import { industryImportLocation } from '@/tools/industry/importLink';
 import { estimatedItemValue, materialQuantity } from '@/tools/industry/manufacturing';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
+const router = useRouter();
 const { nameOf } = useTypeNames();
 const api = useBlueprintSetup();
 const basis = usePriceBasis('copying-price-basis', 'sellBest');
@@ -104,11 +108,18 @@ const pickOwned = (row: EsiBlueprintRow) => {
 };
 
 // 链接参数：?blueprint=<蓝图 id>[&runs=][&copies=]（物品详情页的入口用）
+// 从制造 / 研究切过来时带着 ME / TE：拷贝继承原蓝图的等级（只在这组参数变化时套用）
+let appliedKey = '';
 const applyQuery = () => {
   const query = parseCopyingQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
   if (query.runs) input.runsPerCopy = query.runs;
   if (query.copies) input.copies = query.copies;
+  const key = `${query.blueprintTypeID}:${query.me}:${query.te}`;
+  if (key === appliedKey) return;
+  appliedKey = key;
+  if (query.me !== undefined) input.me = query.me;
+  if (query.te !== undefined) input.te = query.te;
 };
 onMounted(applyQuery);
 watch(() => route.query, applyQuery);
@@ -173,18 +184,59 @@ const skillIds = [
   SCIENCE_SKILL.laboratoryOperation,
   SCIENCE_SKILL.advancedLaboratoryOperation,
 ];
+
+// ---- 示意图舞台（和制造共用同一套界面，这里只给复制自己的输入输出）----
+const i18n = useI18n();
+/** 「开始」：带着这份拷贝（继承的 ME / TE、每份流程数）去制造；反应配方没有制造活动，不能开始 */
+const manufacturedProduct = computed(() => blueprint.value?.activities.manufacturing?.products?.[0]?.typeID);
+const manufactureCarry = computed(() =>
+  manufacturedProduct.value ? { typeID: manufacturedProduct.value, me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true } : undefined,
+);
+const toManufacturing = () => {
+  if (!manufacturedProduct.value) return;
+  void router.push(
+    industryImportLocation({ typeID: manufacturedProduct.value, activity: 'manufacturing', me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true }),
+  );
+};
+const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('copying.kicker') }}</span>
-        <h1>{{ $t('copying.title') }}</h1>
-        <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('copying.title') }}</h2>
+      <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
+    <ActivityStage
+      activity="copying"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="blueprint?.activities"
+      :rows="[]"
+      :product="{ typeID: input.blueprint ?? undefined, name: input.blueprint ? nameOf(input.blueprint) : '', quantity: input.copies }"
+      :outcomes="input.blueprint ? [{ typeID: input.blueprint, name: nameOf(input.blueprint) }] : []"
+      :outcome-index="input.blueprint ? 0 : undefined"
+      :outcome-me="input.me"
+      :outcome-te="input.te"
+      :outcome-runs="input.runsPerCopy"
+      :runs="input.runsPerCopy"
+      :max-runs="maxRuns"
+      :me="input.me"
+      :te="input.te"
+      :duration-text="plan ? formatJobDuration(plan.wallSeconds) : '—'"
+      :cost="plan?.fee"
+      :jobs-used="plan?.jobs"
+      :jobs-max="slots"
+      :carry-me="input.me"
+      :carry-te="input.te"
+      :manufacture="manufactureCarry"
+      :can-start="Boolean(manufacturedProduct)"
+      @start="toManufacturing"
+      @update:runs="(value: number) => (input.runsPerCopy = value)"
+      @update:me="(value: number) => (input.me = value)"
+      @update:te="(value: number) => (input.te = value)"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('research.blueprint') }}</span>
@@ -195,7 +247,7 @@ const skillIds = [
 
       <n-collapse>
         <n-collapse-item :title="$t('blueprint.owned.title')" name="owned">
-          <OwnedBlueprints activity="copying" :name-of="nameOf" redirect="/copying" @pick="pickOwned" />
+          <OwnedBlueprints activity="copying" :name-of="nameOf" redirect="/industry?activity=copying" @pick="pickOwned" />
         </n-collapse-item>
         <n-collapse-item :title="$t('research.setupTitle')" name="setup">
           <BlueprintSetup :api="api" :skills="skillIds" :name-of="nameOf" :index-activities="['copying']" rigs />
@@ -339,6 +391,5 @@ const skillIds = [
         </section>
       </template>
       <p class="bp-sources">{{ $t('copying.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>

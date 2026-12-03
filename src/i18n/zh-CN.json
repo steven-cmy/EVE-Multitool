@@ -15,9 +15,8 @@
     "reference": "工具与资料",
     "sections": {
       "materials": "① 材料",
-      "blueprints": "② 图纸",
-      "manufacturing": "③ 制造",
-      "planning": "④ 计划"
+      "manufacturing": "② 工业",
+      "planning": "③ 计划"
     },
     "external": {
       "label": "外部链接",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "工业",
-        "desc": "按蓝图计算制造任务的材料、时间、任务费与利润。"
+        "desc": "制造、研究、复制、发明、逆向工程与反应：按蓝图计算材料、时间、任务费与利润。"
       },
       "fitting": {
         "title": "装配",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "行星开发",
         "desc": "规划 P0–P4 生产链：买还是自产、税、每小时 ISK；看你的星球能做什么；读取殖民地并模拟提取器衰减。"
-      },
-      "research": {
-        "title": "研究",
-        "desc": "蓝图 ME / TE 研究：时间、任务费、技能与设施，以及回本流程数。"
-      },
-      "copying": {
-        "title": "复制",
-        "desc": "蓝图拷贝：份数与流程数、用时、任务费、槽位，以及自用或出售的成本摊销。"
-      },
-      "invention": {
-        "title": "发明",
-        "desc": "T2 发明：成功率、产出 ME/TE/流程、期望成本与解码器对比，一键送进制造。"
-      },
-      "reverse": {
-        "title": "逆向工程",
-        "desc": "T3 逆向工程：遗物状态、成功率、产出流程与期望成本，解码器对比。"
-      },
-      "reaction": {
-        "title": "反应",
-        "desc": "Athanor / Tatara 反应配方：材料、时间、任务费、利润、改装件与多级反应链。"
       },
       "plan": {
         "title": "生产计划",
@@ -623,12 +602,12 @@
       "blueprints": "蓝图",
       "facilities": "设施",
       "jobs": "任务",
-      "research": "研究"
+      "research": "我的蓝图"
     },
     "outcome": "产物",
     "runsRemaining": "剩余流程",
     "jobRuns": "任务流程数",
-    "start": "开始",
+    "start": "加入计划",
     "noInvention": "该蓝图没有发明活动。",
     "pickProduct": "搜索产物…",
     "runs": "流程数",
@@ -665,7 +644,9 @@
       "runs": "蓝图流程",
       "attempt": "单次成本",
       "expected": "每张蓝图期望成本",
-      "runsLabel": "流程"
+      "runsLabel": "流程",
+      "expectedCopy": "期望成本/份",
+      "expectedRun": "期望成本/流程"
     },
     "esiBp": {
       "title": "从 ESI 导入蓝图",
@@ -691,19 +672,19 @@
     "scienceJobs": "科学任务",
     "controlRange": "控制范围",
     "currentSystem": "当前星系",
-    "startHint": "本工具只做计算，不会真的开工",
+    "startHint": "把这次计算加入生产计划",
     "activities": {
       "manufacturing": "制造",
-      "te": "时间效率研究（未支持）",
-      "me": "材料效率研究（未支持）",
-      "copying": "复制（未支持）",
+      "te": "时间效率研究",
+      "me": "材料效率研究",
+      "copying": "复制",
       "invention": "发明",
-      "reaction": "反应（未支持）"
+      "reaction": "反应",
+      "reverse": "逆向工程"
     },
     "maxRuns": "最大流程数",
     "noOutcome": "未选择产物",
     "selectOutcome": "选择产物",
-    "unsupported": "本工具暂不支持",
     "tip": {
       "items": "物品",
       "minerals": "材料",
@@ -713,7 +694,9 @@
       "optional": "可选物品",
       "price": "预估总价",
       "volume": "体积",
-      "appraise": "估价"
+      "appraise": "估价",
+      "close": "关闭",
+      "blueprint": "输入蓝图"
     },
     "bpc": "蓝图副本（BPC）",
     "bpcRuns": "副本流程数",
@@ -743,6 +726,19 @@
       "structureBonus": "建筑系数（SDE）：材料 ×{material}，任务费 ×{cost}，时间 ×{time}",
       "note": "改装件数值读自 SDE，并随星系安等放大（高安 ×1，低安 ×1.9，零安 ×2.1）。改装件对哪些产物生效按所在组推断（估算）；多个改装件相乘。",
       "security": "星系安等：{klass}（{status}）"
+    },
+    "activityNone": "该蓝图没有此活动",
+    "activityTabs": {
+      "label": "工业活动"
+    },
+    "addToPlan": "加入计划",
+    "openFacilities": "打开设施与价格设置",
+    "openBlueprints": "选择蓝图",
+    "reactionJobs": "反应任务",
+    "research": {
+      "maxLevel": "最高等级",
+      "levels": "研究级数",
+      "jobsShort": "任务"
     }
   },
   "fitting": {
@@ -1492,6 +1488,14 @@
       "cycle": "每周期产出 {qty} 个；一个周期 {minutes} 分钟。",
       "open": "在行星开发工具中打开",
       "openP0": "打开行星开发工具"
+    },
+    "flow": {
+      "label": "配方流程图",
+      "hint": "原材料在左，产物在右。点击卡片可高亮它的整条上下游链路。",
+      "raw": "P0 原材料",
+      "viewFlow": "流程图",
+      "viewTable": "表格",
+      "shippedShort": "运回"
     }
   },
   "research": {
@@ -1660,7 +1664,14 @@
     "runsShort": "流程",
     "best": "每流程最低",
     "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器改变成功率、ME/TE 与流程数，不要只看每份成本。",
-    "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。"
+    "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。",
+    "picker": {
+      "title": "选择解码器",
+      "auto": "自动选择最优",
+      "autoHint": "每流程期望成本最低（只比较查得到价格的）；当前：{name}",
+      "noPrice": "没有价格（按 0 计）",
+      "open": "选择解码器…"
+    }
   },
   "reverse": {
     "title": "逆向工程",
@@ -2205,6 +2216,21 @@
       "savedMaterials": "省下的材料：",
       "savedFees": "省下的任务费：",
       "single": "把轮数设为 2 以上才能对比。"
+    },
+    "flow": {
+      "label": "计划流程图",
+      "hint": "原材料在左，成品在右。点击卡片高亮整条上下游，◂ 可折叠它的上游。",
+      "target": "成品",
+      "kind": {
+        "buy": "采购",
+        "reaction": "反应",
+        "manufacturing": "制造"
+      },
+      "fold": "折叠上游",
+      "unfold": "展开上游",
+      "viewFlow": "流程图",
+      "viewList": "列表",
+      "noInvention": "这个物品没有更多可设置的内容。"
     }
   }
 }

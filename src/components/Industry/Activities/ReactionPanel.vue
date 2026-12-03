@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import BlueprintPicker from '@/components/Blueprint/BlueprintPicker.vue';
 import FormulaTag from '@/components/Blueprint/FormulaTag.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
@@ -14,6 +14,7 @@ import { usePriceBasis } from '@/composables/usePriceBasis';
 import { ensureReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useReactionSetup } from '@/composables/useReactionSetup';
 import { useTypeNames } from '@/composables/useTypeNames';
+import { planLocation } from '@/tools/industry/plan/entry';
 import { parseReactionQuery } from '@/tools/reaction/entry';
 import {
   REACTION_KINDS,
@@ -27,9 +28,13 @@ import {
 } from '@/tools/reaction/reaction';
 import { recipesByProduct } from '@/tools/reaction/recipes';
 import type { SdeBlueprint } from '@/api/sde/types';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import type { SchematicRow } from '@/components/Industry/IndustrySchematic.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
+const router = useRouter();
 const { nameOf, rowOf } = useTypeNames();
 const api = useReactionSetup();
 const basis = usePriceBasis('reaction-price-basis', 'sellBest');
@@ -174,18 +179,55 @@ const copyList = async () => {
 const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : '—');
 const factorText = (factor: number) => `${(factor * 100).toFixed(2)}%`;
 const kindOptions = REACTION_KINDS.map((kind) => kind);
+
+// ---- 示意图舞台：左边是整条反应链要买的原料，右边是产物 ----
+const i18n = useI18n();
+const schematicRows = computed<SchematicRow[]>(() => [
+  {
+    key: 'items',
+    icon: 'planetary',
+    label: i18n.t('industry.tip.items'),
+    tiles: rawRows.value.map((row) => ({ typeID: row.typeID, quantity: row.quantity, name: nameOf(row.typeID), unitPrice: row.unit })),
+    flex: true,
+  },
+]);
+const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
+/** 「开始」：把这次反应的产物按数量加进生产计划 */
+const toPlan = () => {
+  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity));
+};
+const stageRuns = computed(() => first.value?.runs ?? input.runs);
+const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('reaction.kicker') }}</span>
-        <h1>{{ $t('reaction.title') }}</h1>
-        <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('reaction.title') }}</h2>
+      <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
+    <ActivityStage
+      activity="reaction"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="input.blueprint ? table.get(input.blueprint)?.activities : undefined"
+      :rows="schematicRows"
+      :product="{ typeID: root?.productTypeID, name: root ? nameOf(root.productTypeID) : '', quantity: first?.result.outputQuantity ?? 1, unitPrice: productPrice }"
+      :outcomes="root ? [{ typeID: root.productTypeID, name: nameOf(root.productTypeID), isItem: true }] : []"
+      :outcome-index="root ? 0 : undefined"
+      :outcome-stats="false"
+      :runs="stageRuns"
+      :max-runs="stageMaxRuns"
+      :duration-text="chain ? formatJobDuration(wallSeconds) : '—'"
+      :cost="chain?.fee"
+      :jobs-used="totalJobs"
+      :jobs-max="slots"
+      :can-start="Boolean(root && first)"
+      hide-bonus
+      @start="toPlan"
+      @update:runs="(value: number) => (input.runs = value)"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('reaction.formula') }}</span>
@@ -385,6 +427,5 @@ const kindOptions = REACTION_KINDS.map((kind) => kind);
         </section>
       </template>
       <p class="bp-sources">{{ $t('reaction.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>

@@ -86,13 +86,13 @@ describe('入口', () => {
     expect(isRelicGroup(undefined)).toBe(false);
   });
   it('链接与解析', () => {
-    expect(reverseLocation(30187)).toEqual({ name: 'reverse-engineering', query: { relic: '30187' } });
-    expect(reverseLocation(30187, 45705)).toEqual({ name: 'reverse-engineering', query: { relic: '30187', outcome: '45705' } });
+    expect(reverseLocation(30187)).toEqual({ name: 'industry', query: { activity: 'reverse', relic: '30187' } });
+    expect(reverseLocation(30187, 45705)).toEqual({ name: 'industry', query: { activity: 'reverse', relic: '30187', outcome: '45705' } });
     expect(parseReverseQuery({ relic: '30187', outcome: '45705' })).toEqual({ relic: 30187, outcome: 45705 });
     expect(parseReverseQuery({})).toEqual({ relic: undefined, outcome: undefined });
   });
   it('详情页入口：遗物去逆向工程，普通蓝图去发明', () => {
     expect(inventionOrReverseLocation(997, 30187, 45705)).toEqual(reverseLocation(30187, 45705));
-    expect(inventionOrReverseLocation(105, 49714)).toEqual({ name: 'invention', query: { blueprint: '49714' } });
+    expect(inventionOrReverseLocation(105, 49714)).toEqual({ name: 'industry', query: { activity: 'invention', blueprint: '49714' } });
   });
 });

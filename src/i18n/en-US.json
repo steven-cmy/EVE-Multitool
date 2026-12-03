@@ -15,9 +15,8 @@
     "reference": "Tools & reference",
     "sections": {
       "materials": "1 · Materials",
-      "blueprints": "2 · Blueprints",
-      "manufacturing": "3 · Manufacturing",
-      "planning": "4 · Planning"
+      "manufacturing": "2 · Industry",
+      "planning": "3 · Planning"
     },
     "external": {
       "label": "External links",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "Industry",
-        "desc": "Manufacturing job materials, time, job cost and profit for a blueprint."
+        "desc": "Manufacturing, research, copying, invention, reverse engineering and reactions: materials, time, job cost and profit for a blueprint."
       },
       "fitting": {
         "title": "Fitting",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "Planetary Industry",
         "desc": "Plan P0–P4 chains with buy vs make, taxes and ISK per hour; see what your planets can produce; read your colonies and model extractor decay."
-      },
-      "research": {
-        "title": "Research",
-        "desc": "Blueprint ME / TE research: time, job fee, skills and facility, and the break-even number of runs."
-      },
-      "copying": {
-        "title": "Copying",
-        "desc": "Blueprint copying: copies and runs, time, job fee, slots, and cost amortised over your own use or a sale."
-      },
-      "invention": {
-        "title": "Invention",
-        "desc": "T2 invention: success chance, output ME/TE/runs, expected cost and a decryptor comparison, one click to manufacturing."
-      },
-      "reverse": {
-        "title": "Reverse engineering",
-        "desc": "T3 reverse engineering: relic condition, success chance, output runs, expected cost and a decryptor comparison."
-      },
-      "reaction": {
-        "title": "Reactions",
-        "desc": "Reaction formulas in Athanor / Tatara: materials, time, job fee, profit, rigs and multi-step chains."
       },
       "plan": {
         "title": "Production Plan",
@@ -623,12 +602,12 @@
       "blueprints": "Blueprints",
       "facilities": "Facilities",
       "jobs": "Jobs",
-      "research": "Research"
+      "research": "My blueprints"
     },
     "outcome": "Outcome",
     "runsRemaining": "Runs remaining",
     "jobRuns": "Job runs",
-    "start": "Start",
+    "start": "To plan",
     "noInvention": "This blueprint has no invention activity.",
     "pickProduct": "Search a product…",
     "runs": "Runs",
@@ -665,7 +644,9 @@
       "runs": "BPC runs",
       "attempt": "Cost per attempt",
       "expected": "Expected cost per BPC",
-      "runsLabel": "Runs"
+      "runsLabel": "Runs",
+      "expectedCopy": "Exp. cost / copy",
+      "expectedRun": "Exp. cost / run"
     },
     "esiBp": {
       "title": "Blueprints from ESI",
@@ -691,19 +672,19 @@
     "scienceJobs": "Science jobs",
     "controlRange": "Control range",
     "currentSystem": "Current System",
-    "startHint": "This tool only calculates; it cannot start jobs",
+    "startHint": "Add this calculation to the production plan",
     "activities": {
       "manufacturing": "Manufacturing",
-      "te": "Time efficiency research (not supported)",
-      "me": "Material efficiency research (not supported)",
-      "copying": "Copying (not supported)",
+      "te": "Time efficiency research",
+      "me": "Material efficiency research",
+      "copying": "Copying",
       "invention": "Invention",
-      "reaction": "Reactions (not supported)"
+      "reaction": "Reactions",
+      "reverse": "Reverse engineering"
     },
     "maxRuns": "Maximum runs",
     "noOutcome": "No outcome selected",
     "selectOutcome": "Select outcome",
-    "unsupported": "not supported here",
     "tip": {
       "items": "Items",
       "minerals": "Materials",
@@ -713,7 +694,9 @@
       "optional": "Optional items",
       "price": "Total estimated price",
       "volume": "Volume",
-      "appraise": "Appraise"
+      "appraise": "Appraise",
+      "close": "Close",
+      "blueprint": "Input blueprint"
     },
     "bpc": "Blueprint copy (BPC)",
     "bpcRuns": "BPC runs",
@@ -743,6 +726,19 @@
       "structureBonus": "Structure factors (SDE): materials ×{material}, job cost ×{cost}, time ×{time}",
       "note": "Rig numbers come from the SDE and scale with system security (×1 high-sec, ×1.9 low-sec, ×2.1 null-sec). Which products a rig affects is inferred from its group (estimate); several rigs multiply.",
       "security": "System security: {klass} ({status})"
+    },
+    "activityNone": "this blueprint has no such activity",
+    "activityTabs": {
+      "label": "Industry activities"
+    },
+    "addToPlan": "Add to plan",
+    "openFacilities": "Open facility and price settings",
+    "openBlueprints": "Pick a blueprint",
+    "reactionJobs": "Reaction jobs",
+    "research": {
+      "maxLevel": "Max level",
+      "levels": "Levels to research",
+      "jobsShort": "Jobs"
     }
   },
   "fitting": {
@@ -1492,6 +1488,14 @@
       "cycle": "{qty} per cycle; one cycle takes {minutes} min.",
       "open": "Open in the Planetary Industry tool",
       "openP0": "Open the Planetary Industry tool"
+    },
+    "flow": {
+      "label": "Recipe flow chart",
+      "hint": "Raw materials on the left, the product on the right. Click a card to highlight its whole chain.",
+      "raw": "P0 raw",
+      "viewFlow": "Flow chart",
+      "viewTable": "Table",
+      "shippedShort": "Shipped"
     }
   },
   "research": {
@@ -1660,7 +1664,14 @@
     "runsShort": "runs",
     "best": "Lowest per run",
     "compareNote": "Click a row to use it; “lowest” compares the expected cost per run (decryptor price included). Decryptors change chance, ME/TE and runs, so do not judge by cost per copy alone.",
-    "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot (fixture 04 shows the job fee as “-”)."
+    "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot (fixture 04 shows the job fee as “-”).",
+    "picker": {
+      "title": "Choose a decryptor",
+      "auto": "Pick the best automatically",
+      "autoHint": "Lowest expected cost per run (only priced decryptors compared); now: {name}",
+      "noPrice": "No price (counted as 0)",
+      "open": "Choose decryptor…"
+    }
   },
   "reverse": {
     "title": "Reverse engineering",
@@ -2205,6 +2216,21 @@
       "savedMaterials": "Materials saved:",
       "savedFees": "job fees saved:",
       "single": "Set rounds to 2 or more to compare."
+    },
+    "flow": {
+      "label": "Plan flow chart",
+      "hint": "Raw materials on the left, products on the right. Click a card to highlight its whole chain; ◂ folds its upstream.",
+      "target": "Product",
+      "kind": {
+        "buy": "Buy",
+        "reaction": "Reaction",
+        "manufacturing": "Manufacturing"
+      },
+      "fold": "Fold upstream",
+      "unfold": "Show upstream",
+      "viewFlow": "Flow chart",
+      "viewList": "List",
+      "noInvention": "Nothing more to set for this item."
     }
   }
 }

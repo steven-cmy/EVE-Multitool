@@ -23,10 +23,15 @@ import {
   compareDecryptors,
   inventionTimeFactor,
   parseDecryptor,
+  pickBestDecryptor,
   type Decryptor,
 } from '@/tools/invention/invention';
 import { parseReverseQuery, isRelicGroup } from '@/tools/reverse/entry';
 import { computeReverse, relicCondition } from '@/tools/reverse/reverse';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import DecryptorPicker from '@/components/Industry/DecryptorPicker.vue';
+import type { SchematicRow, SchematicTile } from '@/components/Industry/IndustrySchematic.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -43,6 +48,8 @@ interface Input {
   relicMode: 'market' | 'manual' | 'free';
   relicPrice: number;
   decryptor: number | null;
+  /** 自动选每流程期望成本最低的解码器（手选后关掉） */
+  decryptorAuto: boolean;
 }
 const readInput = (): Input => {
   let raw: Record<string, unknown> = {};
@@ -58,6 +65,7 @@ const readInput = (): Input => {
     relicMode: raw.relicMode === 'manual' || raw.relicMode === 'free' ? raw.relicMode : 'market',
     relicPrice: Math.max(0, Number(raw.relicPrice) || 0),
     decryptor: id(raw.decryptor),
+    decryptorAuto: raw.decryptorAuto === true,
   };
 };
 const input = reactive<Input>(readInput());
@@ -137,7 +145,6 @@ watch(
   },
   { immediate: true },
 );
-const chosenDecryptor = computed(() => decryptors.value.find((entry) => entry.typeID === input.decryptor));
 
 // ---- 技能 ----
 const skillIds = computed(() => (reverse.value?.skills ?? []).map((skill) => skill.typeID));
@@ -202,25 +209,106 @@ const rows = computed(() => {
   ]);
 });
 
+/** 自动模式：比较表里每流程期望成本最低且查得到价格的一行；手选模式取手选的解码器 */
+const autoRow = computed(() => pickBestDecryptor(rows.value, (typeID) => prices.value.has(typeID)));
+const chosenDecryptor = computed(() =>
+  input.decryptorAuto ? autoRow.value?.option.decryptor : decryptors.value.find((entry) => entry.typeID === input.decryptor),
+);
+const pickerOpen = ref(false);
+const chooseDecryptor = (typeID: number | null) => {
+  input.decryptorAuto = false;
+  input.decryptor = typeID;
+};
+const onPickSlot = (payload: { rowKey: string; action: string }) => {
+  if (payload.action === 'decryptor') pickerOpen.value = true;
+};
+
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const toManufacturing = (blueprint: number) => {
   const item = manufactured(blueprint);
   if (!plan.value || !item) return;
-  void router.push(industryImportLocation({ typeID: item, activity: 'manufacturing', me: plan.value.me, runs: plan.value.runs }));
+  void router.push(industryImportLocation({ typeID: item, activity: 'manufacturing', me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true }));
 };
+
+/** 逆向产出 T3 蓝图副本：去制造它的产物 */
+const manufactureCarry = computed(() => {
+  const item = stageProduct.value ? manufactured(stageProduct.value.typeID) : undefined;
+  return plan.value && item ? { typeID: item, me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true } : undefined;
+});
+
+// ---- 示意图舞台：左边是遗物、数据核心和解码器，右边是逆向出的 T3 蓝图 ----
+const i18n = useI18n();
+const stageTile = (typeID: number, quantity: number): SchematicTile => ({ typeID, quantity, name: nameOf(typeID), unitPrice: prices.value.get(typeID) });
+const stageRows = computed<SchematicRow[]>(() => [
+  {
+    key: 'items',
+    icon: 'items',
+    label: i18n.t('industry.tip.items'),
+    tiles: input.relic ? [{ typeID: input.relic, quantity: 1, name: nameOf(input.relic), unitPrice: relicPrice.value }] : [],
+    flex: true,
+  },
+  { key: 'datacores', icon: 'datacores', label: i18n.t('industry.tip.datacores'), tiles: materials.value.map((m) => stageTile(m.typeID, m.quantity)), flex: false },
+  {
+    key: 'optional',
+    icon: 'optional',
+    label: i18n.t('industry.tip.optional'),
+    // 点这一格弹出解码器选择（无论有没有选）
+    tiles: [
+      chosenDecryptor.value
+        ? { ...stageTile(chosenDecryptor.value.typeID, 1), action: 'decryptor' }
+        : { typeID: 0, quantity: 0, placeholder: true, action: 'decryptor', name: i18n.t('invention.picker.title') },
+    ],
+    flex: true,
+  },
+]);
+const stageTitle = computed(() => (input.relic ? nameOf(input.relic) : i18n.t('industry.pickProduct')));
+const stageOutcomes = computed(() => products.value.map((entry) => ({ typeID: entry.typeID, name: nameOf(entry.typeID), probability: entry.probability })));
+const stageProduct = computed(() => products.value.find((entry) => entry.typeID === input.outcome) ?? products.value[0]);
+const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.indexOf(stageProduct.value) : undefined));
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('reverse.kicker') }}</span>
-        <h1>{{ $t('reverse.title') }}</h1>
-        <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('reverse.title') }}</h2>
+      <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
+    <ActivityStage
+      activity="reverse"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="stageProduct?.typeID"
+      :activities="stageProduct ? blueprintMap.get(stageProduct.typeID)?.activities : undefined"
+      :manufacture="manufactureCarry"
+      :rows="stageRows"
+      :product="{ typeID: stageProduct?.typeID, name: stageProduct ? nameOf(stageProduct.typeID) : '', quantity: plan?.runs ?? 1 }"
+      :outcomes="stageOutcomes"
+      :outcome-index="stageOutcomeIndex"
+      :probability="plan?.probability"
+      :outcome-me="plan?.me"
+      :outcome-te="plan?.te"
+      :outcome-runs="plan?.runs"
+      hide-runs
+      hide-bonus
+      :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
+      :cost="plan?.attemptTotal"
+      :can-start="Boolean(plan && stageProduct && manufactured(stageProduct.typeID))"
+      @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
+      @pick-slot="onPickSlot"
+      @start="() => stageProduct && toManufacturing(stageProduct.typeID)"
+    />
+    <DecryptorPicker
+      v-model:show="pickerOpen"
+      :rows="rows"
+      :selected="input.decryptor"
+      :auto="input.decryptorAuto"
+      :auto-row="autoRow"
+      :name-of="nameOf"
+      :has-price="(typeID: number) => prices.has(typeID)"
+      @choose="chooseDecryptor"
+      @auto="input.decryptorAuto = true"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('reverse.relic') }}</span>
@@ -261,16 +349,17 @@ const toManufacturing = (blueprint: number) => {
           </div>
           <div class="bp-row">
             <label class="bp-field" style="min-width: 260px">
-              <span>{{ $t('invention.decryptor') }}</span>
+              <span>{{ $t('invention.decryptor') }}<template v-if="input.decryptorAuto"> · {{ $t('invention.picker.auto') }}</template></span>
               <n-select
-                :value="input.decryptor"
+                :value="chosenDecryptor?.typeID ?? null"
                 clearable
                 :placeholder="$t('invention.noDecryptor')"
                 :options="decryptors.map((d) => ({ value: d.typeID, label: nameOf(d.typeID) }))"
                 size="small"
-                @update:value="(v: number | null) => (input.decryptor = v)"
+                @update:value="(v: number | null) => chooseDecryptor(v)"
               />
             </label>
+            <n-button size="small" @click="pickerOpen = true">{{ $t('invention.picker.open') }}</n-button>
             <label class="bp-field">
               <span>{{ $t('reverse.relicPrice') }}</span>
               <n-radio-group v-model:value="input.relicMode" size="small">
@@ -395,7 +484,7 @@ const toManufacturing = (blueprint: number) => {
                   :key="row.option.decryptor?.typeID ?? 0"
                   :class="{ 'bp-best': row.best }"
                   style="cursor: pointer"
-                  @click="input.decryptor = row.option.decryptor?.typeID ?? null"
+                  @click="chooseDecryptor(row.option.decryptor?.typeID ?? null)"
                 >
                   <td>
                     <template v-if="row.option.decryptor">
@@ -421,8 +510,7 @@ const toManufacturing = (blueprint: number) => {
         </section>
       </template>
       <p class="bp-sources">{{ $t('reverse.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>

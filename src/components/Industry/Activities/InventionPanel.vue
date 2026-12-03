@@ -29,9 +29,14 @@ import {
   computeInventionPlan,
   inventionTimeFactor,
   parseDecryptor,
+  pickBestDecryptor,
   type BpcSource,
   type Decryptor,
 } from '@/tools/invention/invention';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import DecryptorPicker from '@/components/Industry/DecryptorPicker.vue';
+import type { SchematicRow, SchematicTile } from '@/components/Industry/IndustrySchematic.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -48,6 +53,8 @@ interface Input {
   bpcMode: 'copy' | 'buy' | 'free';
   bpcPrice: number;
   decryptor: number | null;
+  /** 自动选每流程期望成本最低的解码器（手选后关掉） */
+  decryptorAuto: boolean;
 }
 const readInput = (): Input => {
   let raw: Record<string, unknown> = {};
@@ -63,6 +70,7 @@ const readInput = (): Input => {
     bpcMode: raw.bpcMode === 'buy' || raw.bpcMode === 'free' ? raw.bpcMode : 'copy',
     bpcPrice: Math.max(0, Number(raw.bpcPrice) || 0),
     decryptor: id(raw.decryptor),
+    decryptorAuto: raw.decryptorAuto === true,
   };
 };
 const input = reactive<Input>(readInput());
@@ -144,7 +152,6 @@ watch(
   },
   { immediate: true },
 );
-const chosenDecryptor = computed(() => decryptors.value.find((entry) => entry.typeID === input.decryptor));
 
 // ---- 技能 ----
 const skillIds = computed(() => (invention.value?.skills ?? []).map((skill) => skill.typeID));
@@ -225,6 +232,17 @@ const rows = computed(() =>
     : [],
 );
 
+/** 自动模式：比较表里每流程期望成本最低且查得到价格的一行；手选模式取手选的解码器 */
+const autoRow = computed(() => pickBestDecryptor(rows.value, (typeID) => prices.value.has(typeID)));
+const chosenDecryptor = computed(() =>
+  input.decryptorAuto ? autoRow.value?.option.decryptor : decryptors.value.find((entry) => entry.typeID === input.decryptor),
+);
+const pickerOpen = ref(false);
+const chooseDecryptor = (typeID: number | null) => {
+  input.decryptorAuto = false;
+  input.decryptor = typeID;
+};
+
 const productValue = computed(() => (t2Product.value ? (prices.value.get(t2Product.value.typeID) ?? 0) * t2Product.value.quantity : 0));
 const costShare = computed(() => (plan.value && productValue.value > 0 ? plan.value.expectedPerRun / productValue.value : undefined));
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
@@ -236,18 +254,99 @@ const toManufacturing = () => {
     industryImportLocation({ typeID: t2Product.value.typeID, activity: 'manufacturing', me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true }),
   );
 };
+
+// ---- 示意图舞台：左边是数据核心和解码器，右边是发明出的 T2 蓝图拷贝 ----
+const i18n = useI18n();
+const stageTile = (typeID: number, quantity: number): SchematicTile => ({ typeID, quantity, name: nameOf(typeID), unitPrice: prices.value.get(typeID) });
+const stageRows = computed<SchematicRow[]>(() => [
+  {
+    key: 'blueprint',
+    icon: 'blueprint',
+    label: i18n.t('industry.tip.blueprint'),
+    // 每次尝试消耗一份 1 流程的 T1 蓝图副本；单价按这份拷贝的成本算（自己拷 = 拷贝任务费）
+    tiles: input.blueprint
+      ? [{ typeID: input.blueprint, quantity: 1, name: nameOf(input.blueprint), unitPrice: plan.value?.parts.bpc, blueprint: 'bpc' }]
+      : [],
+    flex: true,
+  },
+  { key: 'datacores', icon: 'datacores', label: i18n.t('industry.tip.datacores'), tiles: materials.value.map((m) => stageTile(m.typeID, m.quantity)), flex: true },
+  {
+    key: 'optional',
+    icon: 'optional',
+    label: i18n.t('industry.tip.optional'),
+    // 点这一格弹出解码器选择（无论有没有选）
+    tiles: [
+      chosenDecryptor.value
+        ? { ...stageTile(chosenDecryptor.value.typeID, 1), action: 'decryptor' }
+        : { typeID: 0, quantity: 0, placeholder: true, action: 'decryptor', name: i18n.t('invention.picker.title') },
+    ],
+    flex: true,
+  },
+]);
+/** 发明产出的是 T2 蓝图副本：去制造它的产物，带副本的 ME / TE / 流程 */
+const manufactureCarry = computed(() =>
+  plan.value && t2Product.value ? { typeID: t2Product.value.typeID, me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true } : undefined,
+);
+const onPickSlot = (payload: { rowKey: string; action: string }) => {
+  if (payload.action === 'decryptor') pickerOpen.value = true;
+};
+const money = (value: number) => (Number.isFinite(value) ? { cost: value } : { value: '—' });
+/** 产出名下的期望成本：每份 T2 蓝图副本、每流程 */
+const stageExtra = computed(() =>
+  plan.value
+    ? [
+        { label: i18n.t('industry.invention.expectedCopy'), ...money(plan.value.expectedPerBpc) },
+        { label: i18n.t('industry.invention.expectedRun'), ...money(plan.value.expectedPerRun) },
+      ]
+    : [],
+);
+const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
+const stageOutcomes = computed(() => products.value.map((entry) => ({ typeID: entry.typeID, name: nameOf(entry.typeID), probability: entry.probability })));
+const stageOutcomeIndex = computed(() => (product.value ? products.value.findIndex((entry) => entry.typeID === product.value!.typeID) : undefined));
 </script>
 
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <div class="bp-titles">
-        <span class="panel-kicker">{{ $t('invention.kicker') }}</span>
-        <h1>{{ $t('invention.title') }}</h1>
-        <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
-      </div>
+  <div class="bp-body activity-panel">
+    <header class="activity-head">
+      <h2>{{ $t('invention.title') }}</h2>
+      <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
     </header>
-    <div class="panel-body bp-body">
+    <ActivityStage
+      activity="invention"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="blueprint?.activities"
+      :rows="stageRows"
+      :product="{ typeID: product?.typeID, name: product ? nameOf(product.typeID) : '', quantity: plan?.runs ?? 1 }"
+      :outcomes="stageOutcomes"
+      :outcome-index="stageOutcomeIndex"
+      :probability="plan?.probability"
+      :outcome-me="plan?.me"
+      :outcome-te="plan?.te"
+      :outcome-runs="plan?.runs"
+      :outcome-extra="stageExtra"
+      hide-runs
+      hide-bonus
+      :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
+      :cost="plan?.attemptTotal"
+      :manufacture="manufactureCarry"
+      :can-start="Boolean(plan && t2Product)"
+      @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
+      @pick-slot="onPickSlot"
+      @start="toManufacturing"
+    />
+    <DecryptorPicker
+      v-model:show="pickerOpen"
+      :rows="rows"
+      :selected="input.decryptor"
+      :auto="input.decryptorAuto"
+      :auto-row="autoRow"
+      :name-of="nameOf"
+      :has-price="(typeID: number) => prices.has(typeID)"
+      @choose="chooseDecryptor"
+      @auto="input.decryptorAuto = true"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('invention.blueprint') }}</span>
@@ -258,7 +357,7 @@ const toManufacturing = () => {
 
       <n-collapse>
         <n-collapse-item :title="$t('blueprint.owned.title')" name="owned">
-          <OwnedBlueprints activity="invention" :name-of="nameOf" redirect="/invention" @pick="pickOwned" />
+          <OwnedBlueprints activity="invention" :name-of="nameOf" redirect="/industry?activity=invention" @pick="pickOwned" />
         </n-collapse-item>
         <n-collapse-item :title="$t('research.setupTitle')" name="setup">
           <BlueprintSetup :api="api" :skills="setupSkills" :name-of="nameOf" :index-activities="['invention', 'copying']" rigs />
@@ -290,16 +389,17 @@ const toManufacturing = () => {
               <strong><TypeLabel :type-id="product.typeID" :name="nameOf(product.typeID)" :icon="false" /></strong>
             </div>
             <label class="bp-field" style="min-width: 260px">
-              <span>{{ $t('invention.decryptor') }}</span>
+              <span>{{ $t('invention.decryptor') }}<template v-if="input.decryptorAuto"> · {{ $t('invention.picker.auto') }}</template></span>
               <n-select
-                :value="input.decryptor"
+                :value="chosenDecryptor?.typeID ?? null"
                 clearable
                 :placeholder="$t('invention.noDecryptor')"
                 :options="decryptors.map((d) => ({ value: d.typeID, label: nameOf(d.typeID) }))"
                 size="small"
-                @update:value="(v: number | null) => (input.decryptor = v)"
+                @update:value="(v: number | null) => chooseDecryptor(v)"
               />
             </label>
+            <n-button size="small" @click="pickerOpen = true">{{ $t('invention.picker.open') }}</n-button>
           </div>
           <div class="bp-row">
             <label class="bp-field">
@@ -415,7 +515,7 @@ const toManufacturing = () => {
                   :key="row.option.decryptor?.typeID ?? 0"
                   :class="{ 'bp-best': row.best }"
                   style="cursor: pointer"
-                  @click="input.decryptor = row.option.decryptor?.typeID ?? null"
+                  @click="chooseDecryptor(row.option.decryptor?.typeID ?? null)"
                 >
                   <td>
                     <template v-if="row.option.decryptor">
@@ -441,8 +541,7 @@ const toManufacturing = () => {
         </section>
       </template>
       <p class="bp-sources">{{ $t('invention.sources') }}</p>
-    </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>

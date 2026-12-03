@@ -15,9 +15,8 @@
     "reference": "ツールと資料",
     "sections": {
       "materials": "① 素材",
-      "blueprints": "② 設計図",
-      "manufacturing": "③ 製造",
-      "planning": "④ 計画"
+      "manufacturing": "② 工業",
+      "planning": "③ 計画"
     },
     "external": {
       "label": "外部リンク",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "産業",
-        "desc": "設計図の製造に必要な素材、時間、ジョブ費用と利益。"
+        "desc": "製造・研究・コピー・発明・リバースエンジニアリング・反応：設計図ごとの素材、時間、ジョブ費用、利益を計算します。"
       },
       "fitting": {
         "title": "装備構成",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "惑星開発",
         "desc": "P0〜P4チェーンを計画（購入／自作、税、毎時ISK）。手持ちの惑星で作れるものの判定、コロニーの読み込み、抽出機の減衰モデルも。"
-      },
-      "research": {
-        "title": "研究",
-        "desc": "ブループリントの ME / TE 研究：時間、ジョブ費用、スキルと施設、元が取れるラン数。"
-      },
-      "copying": {
-        "title": "コピー",
-        "desc": "ブループリントコピー：コピー数とラン数、時間、ジョブ費用、スロット、自家用または販売でのコスト按分。"
-      },
-      "invention": {
-        "title": "発明",
-        "desc": "T2 発明：成功率、出力 ME/TE/ラン数、期待コスト、デクリプター比較。ワンクリックで製造へ。"
-      },
-      "reverse": {
-        "title": "リバースエンジニアリング",
-        "desc": "T3 リバースエンジニアリング：遺物の状態、成功率、ラン数、期待コスト、デクリプター比較。"
-      },
-      "reaction": {
-        "title": "リアクション",
-        "desc": "Athanor / Tatara のリアクションフォーミュラ：素材、時間、ジョブ費用、利益、リグ、多段チェーン。"
       },
       "plan": {
         "title": "生産計画",
@@ -623,12 +602,12 @@
       "blueprints": "設計図",
       "facilities": "施設",
       "jobs": "ジョブ",
-      "research": "研究"
+      "research": "自分の設計図"
     },
     "outcome": "成果物",
     "runsRemaining": "残り実行回数",
     "jobRuns": "ジョブ実行回数",
-    "start": "開始",
+    "start": "計画へ",
     "noInvention": "この設計図には発明がありません。",
     "pickProduct": "製品を検索…",
     "runs": "実行回数",
@@ -665,7 +644,9 @@
       "runs": "BPCの実行回数",
       "attempt": "1回あたりの費用",
       "expected": "BPC1枚あたりの期待費用",
-      "runsLabel": "実行回数"
+      "runsLabel": "実行回数",
+      "expectedCopy": "期待コスト/コピー",
+      "expectedRun": "期待コスト/ラン"
     },
     "esiBp": {
       "title": "ESIから設計図を取得",
@@ -691,19 +672,19 @@
     "scienceJobs": "科学ジョブ",
     "controlRange": "操作可能範囲",
     "currentSystem": "現在の星系",
-    "startHint": "このツールは計算のみで、ジョブは開始できません",
+    "startHint": "この計算を生産計画に追加",
     "activities": {
       "manufacturing": "製造",
-      "te": "時間効率研究（未対応）",
-      "me": "素材効率研究（未対応）",
-      "copying": "コピー（未対応）",
+      "te": "時間効率研究",
+      "me": "素材効率研究",
+      "copying": "コピー",
       "invention": "発明",
-      "reaction": "反応（未対応）"
+      "reaction": "反応",
+      "reverse": "リバースエンジニアリング"
     },
     "maxRuns": "最大実行回数",
     "noOutcome": "成果物が選択されていません",
     "selectOutcome": "成果物を選択",
-    "unsupported": "ここでは未対応",
     "tip": {
       "items": "アイテム",
       "minerals": "素材",
@@ -713,7 +694,9 @@
       "optional": "オプションアイテム",
       "price": "推定合計価格",
       "volume": "体積",
-      "appraise": "査定"
+      "appraise": "査定",
+      "close": "閉じる",
+      "blueprint": "入力ブループリント"
     },
     "bpc": "設計図コピー（BPC）",
     "bpcRuns": "BPCのラン数",
@@ -743,6 +726,19 @@
       "structureBonus": "構造物の係数（SDE）：材料 ×{material}、ジョブ費用 ×{cost}、時間 ×{time}",
       "note": "リグの数値はSDEから取得し、星系のセキュリティで拡大します（ハイセク ×1、ローセク ×1.9、ヌルセク ×2.1）。リグが効く製品はグループからの推定です（推定値）。複数のリグは掛け合わせます。",
       "security": "星系のセキュリティ：{klass}（{status}）"
+    },
+    "activityNone": "この設計図にはこの作業がありません",
+    "activityTabs": {
+      "label": "産業活動"
+    },
+    "addToPlan": "計画に追加",
+    "openFacilities": "施設と価格の設定を開く",
+    "openBlueprints": "設計図を選ぶ",
+    "reactionJobs": "リアクションジョブ",
+    "research": {
+      "maxLevel": "最大レベル",
+      "levels": "研究レベル数",
+      "jobsShort": "ジョブ"
     }
   },
   "fitting": {
@@ -1492,6 +1488,14 @@
       "cycle": "1サイクルで{qty}個、所要{minutes}分。",
       "open": "惑星開発ツールで開く",
       "openP0": "惑星開発ツールを開く"
+    },
+    "flow": {
+      "label": "レシピフロー図",
+      "hint": "左が原材料、右が製品です。カードをクリックすると上流と下流の流れを強調表示します。",
+      "raw": "P0 原材料",
+      "viewFlow": "フロー図",
+      "viewTable": "表",
+      "shippedShort": "輸送"
     }
   },
   "research": {
@@ -1660,7 +1664,14 @@
     "runsShort": "ラン",
     "best": "1 ラン最安",
     "compareNote": "行をクリックで選択。「最安」は 1 ランあたり期待コスト（デクリプター価格込み）で比較します。デクリプターは成功率・ME/TE・ラン数を変えるので、コピー単価だけで判断しないでください。",
-    "sources": "出典：成功率と出力の式は EVE University Wiki「Invention」（CC BY-SA、式と数値のみ引用）、デクリプターとブループリントは SDE、コスト指数と調整価格は ESI。「推定」の数値は完全には検証されていません：スキルの除数 30 / 40 はページ文面からの読み取り、ジョブ費用の EIV 基準と時間へのスキル・構造ボーナスはゲーム内スクリーンショットがありません（フィクスチャ 04 ではジョブ費用が「-」）。"
+    "sources": "出典：成功率と出力の式は EVE University Wiki「Invention」（CC BY-SA、式と数値のみ引用）、デクリプターとブループリントは SDE、コスト指数と調整価格は ESI。「推定」の数値は完全には検証されていません：スキルの除数 30 / 40 はページ文面からの読み取り、ジョブ費用の EIV 基準と時間へのスキル・構造ボーナスはゲーム内スクリーンショットがありません（フィクスチャ 04 ではジョブ費用が「-」）。",
+    "picker": {
+      "title": "デクリプターを選択",
+      "auto": "最適なものを自動で選ぶ",
+      "autoHint": "1 ランあたり期待コストが最安（価格が取得できたもののみ比較）。現在：{name}",
+      "noPrice": "価格なし（0 として計算）",
+      "open": "デクリプターを選択…"
+    }
   },
   "reverse": {
     "title": "リバースエンジニアリング",
@@ -2205,6 +2216,21 @@
       "savedMaterials": "節約できる材料：",
       "savedFees": "節約できるジョブ費用：",
       "single": "比較するにはラウンド数を 2 以上にしてください。"
+    },
+    "flow": {
+      "label": "計画フロー図",
+      "hint": "左が原材料、右が製品です。カードをクリックすると上流と下流を強調表示し、◂ で上流を折りたためます。",
+      "target": "製品",
+      "kind": {
+        "buy": "購入",
+        "reaction": "リアクション",
+        "manufacturing": "製造"
+      },
+      "fold": "上流を折りたたむ",
+      "unfold": "上流を表示",
+      "viewFlow": "フロー図",
+      "viewList": "リスト",
+      "noInvention": "このアイテムで設定できる項目はありません。"
     }
   }
 }

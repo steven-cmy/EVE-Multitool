@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PiFlow from '@/components/Pi/PiFlow.vue';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { usePiPrices } from '@/composables/usePi';
@@ -244,7 +245,23 @@ void showRate.value;
         <n-button size="small" @click="resetChoices">{{ $t('pi.recipe.reset') }}</n-button>
       </div>
 
-      <div class="pi-table-wrap">
+      <n-radio-group v-model:value="setup.recipeView" size="small" class="pi-view">
+        <n-radio-button value="flow">{{ $t('pi.flow.viewFlow') }}</n-radio-button>
+        <n-radio-button value="table">{{ $t('pi.flow.viewTable') }}</n-radio-button>
+      </n-radio-group>
+
+      <PiFlow
+        v-if="setup.recipeView === 'flow'"
+        :plan="plan"
+        :target="target!"
+        :name-of="nameOf"
+        :prices="prices"
+        :recommended="recommended"
+        :shipped="shippedSet"
+        @mode="setMode"
+        @shipped="setShipped"
+      />
+      <div v-else class="pi-table-wrap">
         <table class="pi-table">
           <thead>
             <tr>
@@ -362,6 +379,9 @@ void showRate.value;
 .pi-stat strong {
   color: var(--text);
   font-size: var(--t-md, 1rem);
+}
+.pi-view {
+  align-self: flex-start;
 }
 .pi-table-wrap {
   overflow-x: auto;

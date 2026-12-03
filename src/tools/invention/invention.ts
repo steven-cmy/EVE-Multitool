@@ -136,6 +136,20 @@ export function compareDecryptors(
   return rows;
 }
 
+/**
+ * 自动选解码器：每流程期望成本最低的一行（不用解码器也算一个选项）。
+ * 查不到价格的解码器不参与：价格按 0 算会显得“免费”而被误选。
+ */
+export function pickBestDecryptor(rows: DecryptorRow[], hasPrice: (typeID: number) => boolean): DecryptorRow | undefined {
+  let best: DecryptorRow | undefined;
+  for (const row of rows) {
+    if (row.option.decryptor && !hasPrice(row.option.decryptor.typeID)) continue;
+    if (!Number.isFinite(row.plan.expectedPerRun)) continue;
+    if (!best || row.plan.expectedPerRun < best.plan.expectedPerRun) best = row;
+  }
+  return best;
+}
+
 /** 一个 T2 蓝图能由哪些 T1 蓝图发明（反查：详情页“用发明做这张图”入口用） */
 export interface InventionSourceBlueprint {
   blueprintTypeID: number;

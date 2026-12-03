@@ -15,9 +15,8 @@
     "reference": "Herramientas y referencia",
     "sections": {
       "materials": "1 · Materiales",
-      "blueprints": "2 · Planos",
-      "manufacturing": "3 · Fabricación",
-      "planning": "4 · Planificación"
+      "manufacturing": "2 · Industria",
+      "planning": "3 · Planificación"
     },
     "external": {
       "label": "Enlaces externos",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "Industria",
-        "desc": "Materiales, tiempo, coste del trabajo y beneficio de fabricación de un plano."
+        "desc": "Fabricación, investigación, copiado, invención, ingeniería inversa y reacciones: materiales, tiempo, coste del trabajo y beneficio de un plano."
       },
       "fitting": {
         "title": "Equipamiento",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "Industria planetaria",
         "desc": "Planifica cadenas P0–P4 con comprar o fabricar, impuestos e ISK por hora; mira qué pueden producir tus planetas; lee tus colonias y modela el decaimiento del extractor."
-      },
-      "research": {
-        "title": "Investigación",
-        "desc": "Investigación ME / TE de planos: tiempo, tarifa, habilidades e instalación, y ejecuciones para amortizar."
-      },
-      "copying": {
-        "title": "Copia",
-        "desc": "Copia de planos: copias y ejecuciones, tiempo, tarifa, ranuras y amortización del coste para uso propio o venta."
-      },
-      "invention": {
-        "title": "Invención",
-        "desc": "Invención T2: probabilidad, ME/TE/ejecuciones, coste esperado y comparación de decryptors, a fabricación con un clic."
-      },
-      "reverse": {
-        "title": "Ingeniería inversa",
-        "desc": "Ingeniería inversa T3: estado de la reliquia, probabilidad, ejecuciones, coste esperado y comparación de decryptors."
-      },
-      "reaction": {
-        "title": "Reacciones",
-        "desc": "Fórmulas de reacción en Athanor / Tatara: materiales, tiempo, coste del trabajo, beneficio, rigs y cadenas de varios pasos."
       },
       "plan": {
         "title": "Plan de producción",
@@ -623,12 +602,12 @@
       "blueprints": "Planos",
       "facilities": "Instalaciones",
       "jobs": "Trabajos",
-      "research": "Investigación"
+      "research": "Mis planos"
     },
     "outcome": "Resultado",
     "runsRemaining": "Tiradas restantes",
     "jobRuns": "Tiradas del trabajo",
-    "start": "Iniciar",
+    "start": "Al plan",
     "noInvention": "Este plano no tiene actividad de invención.",
     "pickProduct": "Buscar un producto…",
     "runs": "Tiradas",
@@ -665,7 +644,9 @@
       "runs": "Tiradas del BPC",
       "attempt": "Coste por intento",
       "expected": "Coste esperado por BPC",
-      "runsLabel": "Tiradas"
+      "runsLabel": "Tiradas",
+      "expectedCopy": "Coste esp. / copia",
+      "expectedRun": "Coste esp. / ejecución"
     },
     "esiBp": {
       "title": "Planos desde ESI",
@@ -691,19 +672,19 @@
     "scienceJobs": "Trabajos de ciencia",
     "controlRange": "Alcance de control",
     "currentSystem": "Sistema actual",
-    "startHint": "Esta herramienta solo calcula; no puede iniciar trabajos",
+    "startHint": "Añadir este cálculo al plan de producción",
     "activities": {
       "manufacturing": "Fabricación",
-      "te": "Investigación de eficiencia de tiempo (no compatible)",
-      "me": "Investigación de eficiencia de materiales (no compatible)",
-      "copying": "Copiado (no compatible)",
+      "te": "Investigación de eficiencia de tiempo",
+      "me": "Investigación de eficiencia de materiales",
+      "copying": "Copiado",
       "invention": "Invención",
-      "reaction": "Reacciones (no compatible)"
+      "reaction": "Reacciones",
+      "reverse": "Ingeniería inversa"
     },
     "maxRuns": "Tiradas máximas",
     "noOutcome": "Ningún resultado seleccionado",
     "selectOutcome": "Seleccionar resultado",
-    "unsupported": "no compatible aquí",
     "tip": {
       "items": "Objetos",
       "minerals": "Materiales",
@@ -713,7 +694,9 @@
       "optional": "Objetos opcionales",
       "price": "Precio total estimado",
       "volume": "Volumen",
-      "appraise": "Tasar"
+      "appraise": "Tasar",
+      "close": "Cerrar",
+      "blueprint": "Plano de entrada"
     },
     "bpc": "Copia de plano (BPC)",
     "bpcRuns": "Ejecuciones de la BPC",
@@ -743,6 +726,19 @@
       "structureBonus": "Factores de la estructura (SDE): materiales ×{material}, coste del trabajo ×{cost}, tiempo ×{time}",
       "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig se infiere de su grupo (estimación); varios rigs se multiplican.",
       "security": "Seguridad del sistema: {klass} ({status})"
+    },
+    "activityNone": "este plano no tiene esta actividad",
+    "activityTabs": {
+      "label": "Actividades industriales"
+    },
+    "addToPlan": "Añadir al plan",
+    "openFacilities": "Abrir ajustes de instalaciones y precios",
+    "openBlueprints": "Elegir plano",
+    "reactionJobs": "Trabajos de reacción",
+    "research": {
+      "maxLevel": "Nivel máx.",
+      "levels": "Niveles a investigar",
+      "jobsShort": "Trabajos"
     }
   },
   "fitting": {
@@ -1492,6 +1488,14 @@
       "cycle": "{qty} por ciclo; un ciclo dura {minutes} min.",
       "open": "Abrir en la herramienta de industria planetaria",
       "openP0": "Abrir la herramienta de industria planetaria"
+    },
+    "flow": {
+      "label": "Diagrama de flujo de la receta",
+      "hint": "Materias primas a la izquierda, producto a la derecha. Pulsa una tarjeta para resaltar toda su cadena.",
+      "raw": "P0 materias primas",
+      "viewFlow": "Diagrama",
+      "viewTable": "Tabla",
+      "shippedShort": "Enviado"
     }
   },
   "research": {
@@ -1660,7 +1664,14 @@
     "runsShort": "ejec.",
     "best": "Más barato por ejecución",
     "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del decryptor). Los decryptors cambian probabilidad, ME/TE y ejecuciones; no juzgues solo por coste por copia.",
-    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), decryptors y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego (la prueba 04 muestra la tarifa como «-»)."
+    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), decryptors y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego (la prueba 04 muestra la tarifa como «-»).",
+    "picker": {
+      "title": "Elegir decryptor",
+      "auto": "Elegir el mejor automáticamente",
+      "autoHint": "Menor coste esperado por ejecución (solo con precio conocido); ahora: {name}",
+      "noPrice": "Sin precio (cuenta como 0)",
+      "open": "Elegir decryptor…"
+    }
   },
   "reverse": {
     "title": "Ingeniería inversa",
@@ -2205,6 +2216,21 @@
       "savedMaterials": "Materiales ahorrados:",
       "savedFees": "tasas ahorradas:",
       "single": "Pon las rondas en 2 o más para comparar."
+    },
+    "flow": {
+      "label": "Diagrama de flujo del plan",
+      "hint": "Materias primas a la izquierda, productos a la derecha. Pulsa una tarjeta para resaltar su cadena; ◂ pliega sus etapas previas.",
+      "target": "Producto",
+      "kind": {
+        "buy": "Compra",
+        "reaction": "Reacción",
+        "manufacturing": "Fabricación"
+      },
+      "fold": "Plegar etapas previas",
+      "unfold": "Mostrar etapas previas",
+      "viewFlow": "Diagrama",
+      "viewList": "Lista",
+      "noInvention": "No hay nada más que configurar para este objeto."
     }
   }
 }

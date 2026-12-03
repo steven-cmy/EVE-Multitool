@@ -9,50 +9,57 @@
  */
 import { useI18n } from 'vue-i18n';
 
-export type IndustryActivity = 'manufacturing' | 'invention';
-export type ActivityKey = 'manufacturing' | 'me' | 'te' | 'copying' | 'invention' | 'reaction';
+export type ActivityKey = 'manufacturing' | 'me' | 'te' | 'copying' | 'invention' | 'reverse' | 'reaction';
+/** 当前活动：制造用琥珀色，其余都用科学蓝 */
+export type IndustryActivity = ActivityKey;
 
 const props = defineProps<{
   activity: IndustryActivity;
   /** 这张蓝图是否有对应活动 */
   available: Record<ActivityKey, boolean>;
+  /** 当前这次计算要开的任务数（拆分后） */
   jobsUsed?: number;
+  /** 角色技能算出的槽位上限；没有时不显示上限 */
   jobsMax?: number;
+  /** 控制范围里显示的星系名 */
+  systemName?: string;
+  /** 开始按钮：把当前计算加入生产计划 */
+  canStart?: boolean;
 }>();
-const emit = defineEmits<{ select: [activity: IndustryActivity] }>();
+const emit = defineEmits<{ select: [activity: ActivityKey]; facilities: []; start: [] }>();
 const i18n = useI18n();
 
-const KEYS: ActivityKey[] = ['manufacturing', 'me', 'te', 'copying', 'invention', 'reaction'];
-/** 工具只实现了制造与发明 */
-const SUPPORTED: ActivityKey[] = ['manufacturing', 'invention'];
-
-const stateOf = (key: ActivityKey): 'active' | 'available' | 'disabled' => {
+const KEYS: ActivityKey[] = ['manufacturing', 'me', 'te', 'copying', 'invention', 'reverse', 'reaction'];
+const stateOf = (key: ActivityKey): 'active' | 'available' => {
   if (key === props.activity) {
     return 'active';
   }
-  return props.available[key] ? 'available' : 'disabled';
+  // 蓝图不支持的活动也照常能点：切过去显示空状态（没有蓝图）
+  return 'available';
 };
 
 const onClick = (key: ActivityKey) => {
-  if ((key === 'manufacturing' || key === 'invention') && props.available[key]) {
-    emit('select', key);
-  }
+  emit('select', key);
 };
 
-const isScience = () => props.activity === 'invention';
+const isScience = () => props.activity !== 'manufacturing';
+const jobsLabel = () =>
+  props.activity === 'manufacturing' ? 'industry.manufacturingJobs' : props.activity === 'reaction' ? 'industry.reactionJobs' : 'industry.scienceJobs';
 </script>
 
 <template>
   <div class="iab" :class="{ 'is-science': isScience() }">
     <div class="iab-info">
       <div>
-        <span>{{ i18n.t(activity === 'manufacturing' ? 'industry.manufacturingJobs' : 'industry.scienceJobs') }}</span>
+        <span>{{ i18n.t(jobsLabel()) }}</span>
         <b class="num">{{ jobsUsed ?? 0 }} /</b>
-        <b class="num iab-accent">{{ jobsMax ?? (activity === 'manufacturing' ? 4 : 10) }}</b>
+        <b class="num iab-accent">{{ jobsMax ?? '—' }}</b>
       </div>
       <div>
         <span>{{ i18n.t('industry.controlRange') }}</span>
-        <b class="iab-accent">{{ i18n.t('industry.currentSystem') }}</b>
+        <button type="button" class="iab-link iab-accent" :title="i18n.t('industry.openFacilities')" @click="emit('facilities')">
+          {{ systemName || i18n.t('industry.currentSystem') }}
+        </button>
       </div>
     </div>
 
@@ -63,8 +70,7 @@ const isScience = () => props.activity === 'invention';
         type="button"
         class="iab-btn"
         :class="`is-${stateOf(key)}`"
-        :disabled="stateOf(key) === 'disabled'"
-        :title="i18n.t(`industry.activities.${key}`) + (SUPPORTED.includes(key) ? '' : ` (${i18n.t('industry.unsupported')})`)"
+        :title="i18n.t(`industry.activities.${key}`)"
         @click="onClick(key)"
       >
         <svg viewBox="0 0 32 28" width="32" height="28" aria-hidden="true">
@@ -91,6 +97,10 @@ const isScience = () => props.activity === 'invention';
           <g v-else-if="key === 'invention'">
             <path d="M14 3 L19 5 L16 13 L12 11 Z M10 14 L20 17 L19 20 Q24 20 24 14 L27 15 Q26 24 17 24 L17 25 H26 V27 H6 V25 H14 V23 L9 17 Z" />
           </g>
+          <!-- 逆向：倒带 -->
+          <g v-else-if="key === 'reverse'">
+            <path d="M16 4 L3 14 L16 24 Z M29 4 L16 14 L29 24 Z" />
+          </g>
           <!-- 反应：分子 -->
           <g v-else class="iab-molecule">
             <circle cx="9" cy="20" r="3" />
@@ -103,7 +113,7 @@ const isScience = () => props.activity === 'invention';
       </button>
     </div>
 
-    <button type="button" class="iab-start" disabled :title="i18n.t('industry.startHint')">
+    <button type="button" class="iab-start" :disabled="!canStart" :title="i18n.t('industry.startHint')" @click="emit('start')">
       {{ i18n.t('industry.start') }}
     </button>
   </div>
@@ -112,7 +122,7 @@ const isScience = () => props.activity === 'invention';
 <style scoped>
 .iab {
   position: relative;
-  width: 1200px;
+  width: var(--iab-w, 1200px);
   height: 48px;
   background: #111013;
   border-top: 1px solid #1d1b20;
@@ -215,6 +225,23 @@ const isScience = () => props.activity === 'invention';
 .iab-molecule path {
   fill: none;
   stroke-width: 1.5;
+}
+
+.iab-start:not(:disabled) {
+  color: #fff;
+  background: #7f4c00;
+  border-color: #a8670a;
+  cursor: pointer;
+}
+
+.iab-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline dotted;
+  cursor: pointer;
 }
 
 .iab-start {

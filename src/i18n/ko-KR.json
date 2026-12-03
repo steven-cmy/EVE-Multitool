@@ -15,9 +15,8 @@
     "reference": "도구 및 자료",
     "sections": {
       "materials": "① 재료",
-      "blueprints": "② 블루프린트",
-      "manufacturing": "③ 제조",
-      "planning": "④ 계획"
+      "manufacturing": "② 산업",
+      "planning": "③ 계획"
     },
     "external": {
       "label": "외부 링크",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "산업",
-        "desc": "블루프린트 제조의 재료, 시간, 작업 비용, 이익."
+        "desc": "제조, 연구, 복사, 발명, 역설계, 반응: 블루프린트별 재료, 시간, 작업 비용, 이익을 계산합니다."
       },
       "fitting": {
         "title": "함선 피팅",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "행성 산업",
         "desc": "P0–P4 체인 계획(구매/자체 생산, 세금, 시간당 ISK). 내 행성으로 만들 수 있는 것 확인, 식민지 읽기, 추출기 감쇠 모델."
-      },
-      "research": {
-        "title": "연구",
-        "desc": "청사진 ME / TE 연구: 시간, 작업 비용, 스킬과 시설, 본전 실행 횟수."
-      },
-      "copying": {
-        "title": "복사",
-        "desc": "청사진 복사: 복사본 수와 실행 횟수, 시간, 작업 비용, 슬롯, 자가 사용 또는 판매 시 비용 분배."
-      },
-      "invention": {
-        "title": "발명",
-        "desc": "T2 발명: 성공 확률, 결과 ME/TE/실행, 기대 비용, 디크립터 비교, 제조로 바로 이동."
-      },
-      "reverse": {
-        "title": "리버스 엔지니어링",
-        "desc": "T3 리버스 엔지니어링: 유물 상태, 성공 확률, 실행 횟수, 기대 비용, 디크립터 비교."
-      },
-      "reaction": {
-        "title": "반응",
-        "desc": "Athanor / Tatara 반응 공식: 재료, 시간, 작업 비용, 이익, 리그, 다단계 체인."
       },
       "plan": {
         "title": "생산 계획",
@@ -623,12 +602,12 @@
       "blueprints": "블루프린트",
       "facilities": "시설",
       "jobs": "작업",
-      "research": "연구"
+      "research": "내 블루프린트"
     },
     "outcome": "결과물",
     "runsRemaining": "남은 횟수",
     "jobRuns": "작업 횟수",
-    "start": "시작",
+    "start": "계획에",
     "noInvention": "이 블루프린트에는 발명 작업이 없습니다.",
     "pickProduct": "생산품 검색…",
     "runs": "횟수",
@@ -665,7 +644,9 @@
       "runs": "BPC 횟수",
       "attempt": "시도당 비용",
       "expected": "BPC당 예상 비용",
-      "runsLabel": "횟수"
+      "runsLabel": "횟수",
+      "expectedCopy": "기대 비용/사본",
+      "expectedRun": "기대 비용/실행"
     },
     "esiBp": {
       "title": "ESI에서 블루프린트 가져오기",
@@ -691,19 +672,19 @@
     "scienceJobs": "과학 작업",
     "controlRange": "제어 범위",
     "currentSystem": "현재 성계",
-    "startHint": "이 도구는 계산만 하며 작업을 시작할 수 없습니다",
+    "startHint": "이 계산을 생산 계획에 추가",
     "activities": {
       "manufacturing": "제조",
-      "te": "시간 효율 연구 (미지원)",
-      "me": "재료 효율 연구 (미지원)",
-      "copying": "복사 (미지원)",
+      "te": "시간 효율 연구",
+      "me": "재료 효율 연구",
+      "copying": "복사",
       "invention": "발명",
-      "reaction": "반응 (미지원)"
+      "reaction": "반응",
+      "reverse": "리버스 엔지니어링"
     },
     "maxRuns": "최대 횟수",
     "noOutcome": "선택한 결과물 없음",
     "selectOutcome": "결과물 선택",
-    "unsupported": "여기서는 미지원",
     "tip": {
       "items": "아이템",
       "minerals": "재료",
@@ -713,7 +694,9 @@
       "optional": "선택 아이템",
       "price": "예상 총액",
       "volume": "부피",
-      "appraise": "감정"
+      "appraise": "감정",
+      "close": "닫기",
+      "blueprint": "입력 블루프린트"
     },
     "bpc": "블루프린트 복사본(BPC)",
     "bpcRuns": "BPC 실행 횟수",
@@ -743,6 +726,19 @@
       "structureBonus": "구조물 계수(SDE): 재료 ×{material}, 작업 비용 ×{cost}, 시간 ×{time}",
       "note": "리그 수치는 SDE에서 읽으며 성계 보안등급에 따라 커집니다(하이섹 ×1, 로섹 ×1.9, 널섹 ×2.1). 리그가 영향을 주는 제품은 그룹으로 추정합니다(추정). 여러 리그는 곱해집니다.",
       "security": "성계 보안등급: {klass} ({status})"
+    },
+    "activityNone": "이 블루프린트에는 이 작업이 없습니다",
+    "activityTabs": {
+      "label": "산업 활동"
+    },
+    "addToPlan": "계획에 추가",
+    "openFacilities": "시설 및 가격 설정 열기",
+    "openBlueprints": "블루프린트 선택",
+    "reactionJobs": "반응 작업",
+    "research": {
+      "maxLevel": "최대 레벨",
+      "levels": "연구 레벨 수",
+      "jobsShort": "작업"
     }
   },
   "fitting": {
@@ -1492,6 +1488,14 @@
       "cycle": "주기당 {qty}개, 1주기 {minutes}분.",
       "open": "행성 산업 도구에서 열기",
       "openP0": "행성 산업 도구 열기"
+    },
+    "flow": {
+      "label": "레시피 흐름도",
+      "hint": "왼쪽이 원재료, 오른쪽이 제품입니다. 카드를 클릭하면 전체 공정 흐름이 강조됩니다.",
+      "raw": "P0 원재료",
+      "viewFlow": "흐름도",
+      "viewTable": "표",
+      "shippedShort": "운송"
     }
   },
   "research": {
@@ -1660,7 +1664,14 @@
     "runsShort": "회",
     "best": "실행당 최저",
     "compareNote": "행을 누르면 선택됩니다. “최저”는 실행당 기대 비용(디크립터 가격 포함)으로 비교합니다. 디크립터는 확률, ME/TE, 실행 횟수를 바꾸므로 복사본당 비용만 보지 마세요.",
-    "sources": "출처: 성공 확률과 결과 공식은 EVE University Wiki “Invention”(CC BY-SA, 공식과 수치만 인용), 디크립터와 청사진은 SDE, 비용 지수와 조정 가격은 ESI. “추정” 표시 수치는 완전히 검증되지 않았습니다: 스킬 나눗수 30 / 40은 페이지 문장에서 읽은 값이고, 작업 비용의 EIV 기준과 시간에 대한 스킬·구조물 보너스는 게임 내 스크린샷이 없습니다(픽스처 04의 작업 비용은 “-”)."
+    "sources": "출처: 성공 확률과 결과 공식은 EVE University Wiki “Invention”(CC BY-SA, 공식과 수치만 인용), 디크립터와 청사진은 SDE, 비용 지수와 조정 가격은 ESI. “추정” 표시 수치는 완전히 검증되지 않았습니다: 스킬 나눗수 30 / 40은 페이지 문장에서 읽은 값이고, 작업 비용의 EIV 기준과 시간에 대한 스킬·구조물 보너스는 게임 내 스크린샷이 없습니다(픽스처 04의 작업 비용은 “-”).",
+    "picker": {
+      "title": "디크립터 선택",
+      "auto": "최적 항목 자동 선택",
+      "autoHint": "실행당 기대 비용 최저(가격이 확인된 것만 비교), 현재: {name}",
+      "noPrice": "가격 없음(0으로 계산)",
+      "open": "디크립터 선택…"
+    }
   },
   "reverse": {
     "title": "리버스 엔지니어링",
@@ -2205,6 +2216,21 @@
       "savedMaterials": "절약한 재료:",
       "savedFees": "절약한 작업 비용:",
       "single": "비교하려면 라운드 수를 2 이상으로 설정하세요."
+    },
+    "flow": {
+      "label": "계획 흐름도",
+      "hint": "왼쪽이 원재료, 오른쪽이 제품입니다. 카드를 클릭하면 전체 흐름이 강조되고, ◂ 로 상위 공정을 접을 수 있습니다.",
+      "target": "제품",
+      "kind": {
+        "buy": "구매",
+        "reaction": "반응",
+        "manufacturing": "제조"
+      },
+      "fold": "상위 접기",
+      "unfold": "상위 펼치기",
+      "viewFlow": "흐름도",
+      "viewList": "목록",
+      "noInvention": "이 아이템에는 더 설정할 항목이 없습니다."
     }
   }
 }
