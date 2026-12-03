@@ -210,8 +210,14 @@ const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const toManufacturing = (blueprint: number) => {
   const item = manufactured(blueprint);
   if (!plan.value || !item) return;
-  void router.push(industryImportLocation({ typeID: item, activity: 'manufacturing', me: plan.value.me, runs: plan.value.runs }));
+  void router.push(industryImportLocation({ typeID: item, activity: 'manufacturing', me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true }));
 };
+
+/** 逆向产出 T3 蓝图副本：去制造它的产物 */
+const manufactureCarry = computed(() => {
+  const item = stageProduct.value ? manufactured(stageProduct.value.typeID) : undefined;
+  return plan.value && item ? { typeID: item, me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true } : undefined;
+});
 
 // ---- 示意图舞台：左边是遗物、数据核心和解码器，右边是逆向出的 T3 蓝图 ----
 const i18n = useI18n();
@@ -250,6 +256,8 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       :api="api"
       :title="stageTitle"
       :blueprint-type-i-d="stageProduct?.typeID"
+      :activities="stageProduct ? blueprintMap.get(stageProduct.typeID)?.activities : undefined"
+      :manufacture="manufactureCarry"
       :rows="stageRows"
       :product="{ typeID: stageProduct?.typeID, name: stageProduct ? nameOf(stageProduct.typeID) : '', quantity: plan?.runs ?? 1 }"
       :outcomes="stageOutcomes"

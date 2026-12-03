@@ -18,8 +18,16 @@ const positive = (value: unknown): number | undefined => {
   return raw && /^\d+$/.test(raw) && Number(raw) > 0 ? Number(raw) : undefined;
 };
 
+const level = (value: unknown, max: number): number | undefined => {
+  const raw = first(value);
+  return raw && /^\d+$/.test(raw) ? Math.min(max, Number(raw)) : undefined;
+};
+
 export interface CopyingQuery {
   blueprintTypeID?: number;
+  /** 从别的活动切过来时带的原蓝图 ME / TE */
+  me?: number;
+  te?: number;
   runs?: number;
   copies?: number;
 }
@@ -28,4 +36,6 @@ export const parseCopyingQuery = (query: Record<string, unknown>): CopyingQuery 
   blueprintTypeID: positive(query.blueprint),
   runs: positive(query.runs),
   copies: positive(query.copies),
+  me: level(query.me, 10),
+  te: level(query.te, 20),
 });

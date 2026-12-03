@@ -259,7 +259,8 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { defineAsyncComponent } from 'vue';
 import IndustryActivityTabs from '@/components/Industry/IndustryActivityTabs.vue';
-import { activityLocation, parseActivity, type ActivityId } from '@/tools/industry/activities';
+import { activityLocation, availableActivities, parseActivity, type ActivityId } from '@/tools/industry/activities';
+import { useInventionSource } from '@/composables/useInventionSource';
 import { planLocation } from '@/tools/industry/plan/entry';
 import { slotCounts, type SlotSkillIds } from '@/tools/industry/plan/slots';
 import { loadSlotSkillIds } from '@/composables/usePlanCrew';
@@ -609,18 +610,10 @@ const schematicProduct = computed(() => {
   };
 });
 
-const activityAvailable = computed<Record<ActivityKey, boolean>>(() => {
-  const activities = blueprint.value?.activities ?? {};
-  return {
-    manufacturing: Boolean(activities.manufacturing),
-    me: Boolean(activities.research_material),
-    te: Boolean(activities.research_time),
-    copying: Boolean(activities.copying),
-    invention: Boolean(activities.invention),
-    reverse: true,
-    reaction: Boolean(activities.reaction),
-  };
-});
+const inventionSource = useInventionSource(computed(() => blueprint.value?.blueprintTypeID));
+const activityAvailable = computed<Record<ActivityKey, boolean>>(() =>
+  blueprint.value ? availableActivities(blueprint.value.activities, inventionSource.value) : availableActivities({ manufacturing: undefined }),
+);
 
 const schematicDuration = computed(() => (result.value ? formatJobDuration(jobPlan.value.longestSeconds) : '—'));
 
@@ -643,7 +636,15 @@ const activityPanels = {
 } as const;
 const goActivity = (next: ActivityId, kind?: 'material' | 'time') => {
   const bp = blueprint.value;
-  void router.push(activityLocation(next, bp ? { blueprintTypeID: bp.blueprintTypeID, activities: bp.activities } : undefined, kind));
+  void router.push(
+    activityLocation(
+      next,
+      bp
+        ? { blueprintTypeID: bp.blueprintTypeID, activities: bp.activities, me: me.value, te: te.value, inventionSource: inventionSource.value }
+        : undefined,
+      kind,
+    ),
+  );
 };
 const onTabSelect = (next: ActivityId) => goActivity(next);
 

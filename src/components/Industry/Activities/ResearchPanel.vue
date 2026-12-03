@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getBlueprint, type SdeBlueprint } from '@/api/industry';
 import type { EsiBlueprintRow } from '@/api/esi/characterData';
 import BlueprintPicker from '@/components/Blueprint/BlueprintPicker.vue';
@@ -17,6 +17,7 @@ import { usePriceBasis } from '@/composables/usePriceBasis';
 import { useTypeNames } from '@/composables/useTypeNames';
 import { SCIENCE_SKILL, laboratorySlots } from '@/tools/blueprints/science';
 import { estimatedItemValue } from '@/tools/industry/manufacturing';
+import { industryImportLocation } from '@/tools/industry/importLink';
 import { parseResearchQuery } from '@/tools/research/entry';
 import {
   computeResearch,
@@ -31,6 +32,7 @@ import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
+const router = useRouter();
 const { nameOf } = useTypeNames();
 const api = useBlueprintSetup();
 const basis = usePriceBasis('research-price-basis', 'sellBest');
@@ -112,9 +114,22 @@ const pickOwned = (row: EsiBlueprintRow) => {
 };
 
 // 链接参数：?blueprint=<蓝图 id>（物品详情页的入口用）
+// 从制造 / 复制切过来时还带着当前 ME / TE：作为研究的起点（只在这组参数变化时套用，不覆盖之后的手动修改）
+let appliedKey = '';
 const applyQuery = () => {
   const query = parseResearchQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
+  const key = `${query.blueprintTypeID}:${query.me}:${query.te}`;
+  if (key === appliedKey) return;
+  appliedKey = key;
+  if (query.me !== undefined) {
+    input.meFrom = query.me;
+    input.meTo = Math.max(query.me, 10);
+  }
+  if (query.te !== undefined) {
+    input.teFrom = Math.floor(query.te / 2) * 2;
+    input.teTo = Math.max(input.teFrom, 20);
+  }
 };
 onMounted(applyQuery);
 watch(() => route.query, applyQuery);
@@ -199,8 +214,13 @@ const skillIds = [
 
 // ---- 示意图舞台：研究没有材料，产出是目标 ME / TE 的蓝图 ----
 const i18n = useI18n();
+/** 「开始」：带着研究后的 ME / TE 去制造这张蓝图的产物 */
+const toManufacturing = () => {
+  if (!productId.value) return;
+  void router.push(industryImportLocation({ typeID: productId.value, activity: 'manufacturing', me: input.meTo, te: input.teTo }));
+};
 const stageKind = computed<'me' | 'te'>(() => (parseResearchQuery(route.query).kind === 'time' ? 'te' : 'me'));
-const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
+const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 </script>
 
 <template>
@@ -222,12 +242,17 @@ const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)}
       :outcome-me="input.meTo"
       :outcome-te="input.teTo"
       :outcome-runs="input.runs"
+      :carry-me="input.meTo"
+      :carry-te="input.teTo"
+      :manufacture="productId ? { typeID: productId, me: input.meTo, te: input.teTo } : undefined"
+      :can-start="Boolean(blueprint && productId)"
       hide-runs
       hide-bonus
       :duration-text="blueprint ? formatJobDuration(parallelSeconds) : '—'"
       :cost="blueprint ? totalFee : undefined"
       :jobs-used="blueprint ? kinds.filter(has).length : 0"
       :jobs-max="slots"
+      @start="toManufacturing"
     />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">

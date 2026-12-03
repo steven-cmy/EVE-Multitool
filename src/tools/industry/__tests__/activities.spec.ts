@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { activityLocation, blueprintHasActivity, parseActivity } from '../activities';
+import { activityLocation, availableActivities, blueprintHasActivity, parseActivity } from '../activities';
+import { parseCopyingQuery } from '@/tools/copying/entry';
+import { parseResearchQuery } from '@/tools/research/entry';
 import { copyingLocation } from '@/tools/copying/entry';
 import { inventionLocation } from '@/tools/invention/entry';
 import { reactionLocation } from '@/tools/reaction/entry';
@@ -40,5 +42,44 @@ describe('工业页活动', () => {
     expect(activityLocation('manufacturing', carry)).toEqual({ name: 'industry', query: {} });
     expect(blueprintHasActivity({ research_material: {} }, 'research')).toBe(true);
     expect(blueprintHasActivity({ manufacturing: {} }, 'reverse')).toBe(false);
+  });
+
+  it('切回制造时带着产物和 ME / TE，不再丢参数', () => {
+    const carry = { blueprintTypeID: 691, activities: { manufacturing: { products: [{ typeID: 587 }] } }, me: 7, te: 14 };
+    expect(activityLocation('manufacturing', carry)).toEqual({ name: 'industry', query: { type: '587', activity: 'manufacturing', me: '7', te: '14' } });
+    // 发明 / 逆向产出的是另一张蓝图的副本：回到制造去的是它的产物，带副本流程
+    const invented = { ...carry, manufacture: { typeID: 11379, me: 2, te: 4, runs: 10, bpc: true } };
+    expect(activityLocation('manufacturing', invented)).toEqual({
+      name: 'industry',
+      query: { type: '11379', activity: 'manufacturing', me: '2', te: '4', runs: '10', bpc: '1' },
+    });
+  });
+
+  it('T2 蓝图自己不能发明，但能去发明它的 T1 蓝图', () => {
+    const t2 = { blueprintTypeID: 11378, activities: { manufacturing: {} }, inventionSource: 940 };
+    expect(availableActivities(t2.activities, 940).invention).toBe(true);
+    expect(availableActivities(t2.activities).invention).toBe(false);
+    expect(activityLocation('invention', t2)).toEqual({ name: 'industry', query: { activity: 'invention', blueprint: '940', outcome: '11378' } });
+    // T1 蓝图自己有发明活动：带自己
+    expect(activityLocation('invention', { blueprintTypeID: 940, activities: { invention: {} }, inventionSource: 1 })).toEqual({
+      name: 'industry',
+      query: { activity: 'invention', blueprint: '940' },
+    });
+  });
+
+  it('研究 / 复制带当前 ME / TE，读回时 0 也有效', () => {
+    const carry = { blueprintTypeID: 997, activities: { research_material: {}, copying: {} }, me: 0, te: 6 };
+    expect(activityLocation('research', carry, 'material')).toEqual({
+      name: 'industry',
+      query: { activity: 'research', blueprint: '997', me: '0', te: '6', kind: 'material' },
+    });
+    expect(parseResearchQuery({ blueprint: '997', me: '0', te: '6' })).toMatchObject({ me: 0, te: 6 });
+    expect(parseResearchQuery({ me: '99', te: 'x' })).toMatchObject({ me: 10, te: undefined });
+    expect(parseCopyingQuery({ blueprint: '997', me: '3' })).toMatchObject({ me: 3, te: undefined });
+  });
+
+  it('没有蓝图时按钮都可点，有蓝图按活动表', () => {
+    expect(Object.values(availableActivities(undefined)).every(Boolean)).toBe(true);
+    expect(availableActivities({ research_time: {} })).toMatchObject({ manufacturing: false, te: true, me: false, reverse: true });
   });
 });
