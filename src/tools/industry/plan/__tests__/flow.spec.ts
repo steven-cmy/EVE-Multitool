@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { buildPlanFlow, layoutPlanFlow, relatedFlowNodes } from '../flow';
+import { resolvePlan } from '../resolve';
+import { T, fakeBook, fakeEnv } from './world';
+
+const plan = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: {}, targets: [{ typeID: T.ship, quantity: 10 }] });
+const geometry = { cardWidth: 200, cardHeight: 100, compactHeight: 40, gapX: 50, gapY: 10, headerHeight: 24 };
+
+describe('buildPlanFlow', () => {
+  it('成品在最右列，叶子在最左列，每个物品只有一个节点', () => {
+    const flow = buildPlanFlow(plan, new Set());
+    const ids = flow.columns.flatMap((col) => col.nodes.map((entry) => entry.typeID));
+    expect(new Set(ids).size).toBe(ids.length);
+    const last = flow.columns[flow.columns.length - 1]!;
+    expect(last.nodes.map((entry) => entry.typeID)).toEqual([T.ship]);
+    expect(last.hasTarget).toBe(true);
+    const first = flow.columns[0]!;
+    expect(first.nodes.every((entry) => !entry.expanded)).toBe(true);
+    // 每条连线都从低列指向高列
+    const column = new Map(flow.columns.flatMap((col) => col.nodes.map((entry) => [entry.typeID, col.index] as const)));
+    for (const edge of flow.edges) expect(column.get(edge.from)!).toBeLessThan(column.get(edge.to)!);
+  });
+
+  it('连线数量等于节点材料，被多处用到的物品汇入多条线', () => {
+    const flow = buildPlanFlow(plan, new Set());
+    const ship = plan.nodes.get(T.ship)!;
+    for (const material of ship.materials) {
+      const edge = flow.edges.find((e) => e.from === material.typeID && e.to === T.ship);
+      expect(edge?.quantity).toBe(material.quantity);
+    }
+    const intoComponent = flow.edges.filter((e) => e.from === T.component);
+    expect(intoComponent.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('折叠成品后只剩它自己', () => {
+    const flow = buildPlanFlow(plan, new Set([T.ship]));
+    expect(flow.columns).toHaveLength(1);
+    expect(flow.columns[0]!.nodes).toHaveLength(1);
+    expect(flow.edges).toHaveLength(0);
+    expect(flow.columns[0]!.nodes[0]).toMatchObject({ expandable: true, expanded: false });
+  });
+
+  it('折叠中间品只隐藏只经由它可达的上游', () => {
+    const full = buildPlanFlow(plan, new Set());
+    const folded = buildPlanFlow(plan, new Set([T.component]));
+    const count = (flow: typeof full) => flow.columns.reduce((sum, col) => sum + col.nodes.length, 0);
+    expect(count(folded)).toBeLessThan(count(full));
+    expect(folded.edges.some((e) => e.to === T.component)).toBe(false);
+  });
+
+  it('布局：列 x 递增，连线端点落在卡片边缘，点选能取到整条链', () => {
+    const flow = buildPlanFlow(plan, new Set());
+    const layout = layoutPlanFlow(flow, geometry);
+    expect(layout.width).toBe(flow.columns.length * 200 + (flow.columns.length - 1) * 50);
+    const ship = layout.nodes.get(T.ship)!;
+    expect(ship.x).toBe((flow.columns.length - 1) * 250);
+    const edge = layout.edges.find((e) => e.to === T.ship)!;
+    const from = layout.nodes.get(edge.from)!;
+    expect(edge.path.startsWith(`M${from.x + 200} ${from.y + from.h / 2}`)).toBe(true);
+    expect(edge.path.endsWith(`${ship.x} ${ship.y + ship.h / 2}`)).toBe(true);
+    // 没有配方的叶子用矮卡
+    const leaf = flow.columns[0]!.nodes.find((entry) => !entry.node.recipe);
+    expect(layout.nodes.get(leaf!.typeID)!.h).toBe(40);
+    expect(ship.h).toBe(100);
+    const related = relatedFlowNodes(flow.edges, T.ship);
+    expect(related.size).toBe(flow.columns.reduce((sum, col) => sum + col.nodes.length, 0));
+  });
+});

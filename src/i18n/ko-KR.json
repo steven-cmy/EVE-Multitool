@@ -2213,6 +2213,21 @@
       "savedMaterials": "절약한 재료:",
       "savedFees": "절약한 작업 비용:",
       "single": "비교하려면 라운드 수를 2 이상으로 설정하세요."
+    },
+    "flow": {
+      "label": "계획 흐름도",
+      "hint": "왼쪽이 원재료, 오른쪽이 제품입니다. 카드를 클릭하면 전체 흐름이 강조되고, ◂ 로 상위 공정을 접을 수 있습니다.",
+      "target": "제품",
+      "kind": {
+        "buy": "구매",
+        "reaction": "반응",
+        "manufacturing": "제조"
+      },
+      "fold": "상위 접기",
+      "unfold": "상위 펼치기",
+      "viewFlow": "흐름도",
+      "viewList": "목록",
+      "noInvention": "이 아이템에는 더 설정할 항목이 없습니다."
     }
   }
 }

@@ -2213,6 +2213,21 @@
       "savedMaterials": "省下的材料：",
       "savedFees": "省下的任务费：",
       "single": "把轮数设为 2 以上才能对比。"
+    },
+    "flow": {
+      "label": "计划流程图",
+      "hint": "原材料在左，成品在右。点击卡片高亮整条上下游，◂ 可折叠它的上游。",
+      "target": "成品",
+      "kind": {
+        "buy": "采购",
+        "reaction": "反应",
+        "manufacturing": "制造"
+      },
+      "fold": "折叠上游",
+      "unfold": "展开上游",
+      "viewFlow": "流程图",
+      "viewList": "列表",
+      "noInvention": "这个物品没有更多可设置的内容。"
     }
   }
 }

@@ -2213,6 +2213,21 @@
       "savedMaterials": "Materials saved:",
       "savedFees": "job fees saved:",
       "single": "Set rounds to 2 or more to compare."
+    },
+    "flow": {
+      "label": "Plan flow chart",
+      "hint": "Raw materials on the left, products on the right. Click a card to highlight its whole chain; ◂ folds its upstream.",
+      "target": "Product",
+      "kind": {
+        "buy": "Buy",
+        "reaction": "Reaction",
+        "manufacturing": "Manufacturing"
+      },
+      "fold": "Fold upstream",
+      "unfold": "Show upstream",
+      "viewFlow": "Flow chart",
+      "viewList": "List",
+      "noInvention": "Nothing more to set for this item."
     }
   }
 }
