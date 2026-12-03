@@ -15,9 +15,8 @@
     "reference": "Herramientas y referencia",
     "sections": {
       "materials": "1 · Materiales",
-      "blueprints": "2 · Planos",
-      "manufacturing": "3 · Fabricación",
-      "planning": "4 · Planificación"
+      "manufacturing": "2 · Industria",
+      "planning": "3 · Planificación"
     },
     "external": {
       "label": "Enlaces externos",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "Industria",
-        "desc": "Materiales, tiempo, coste del trabajo y beneficio de fabricación de un plano."
+        "desc": "Fabricación, investigación, copiado, invención, ingeniería inversa y reacciones: materiales, tiempo, coste del trabajo y beneficio de un plano."
       },
       "fitting": {
         "title": "Equipamiento",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "Industria planetaria",
         "desc": "Planifica cadenas P0–P4 con comprar o fabricar, impuestos e ISK por hora; mira qué pueden producir tus planetas; lee tus colonias y modela el decaimiento del extractor."
-      },
-      "research": {
-        "title": "Investigación",
-        "desc": "Investigación ME / TE de planos: tiempo, tarifa, habilidades e instalación, y ejecuciones para amortizar."
-      },
-      "copying": {
-        "title": "Copia",
-        "desc": "Copia de planos: copias y ejecuciones, tiempo, tarifa, ranuras y amortización del coste para uso propio o venta."
-      },
-      "invention": {
-        "title": "Invención",
-        "desc": "Invención T2: probabilidad, ME/TE/ejecuciones, coste esperado y comparación de decryptors, a fabricación con un clic."
-      },
-      "reverse": {
-        "title": "Ingeniería inversa",
-        "desc": "Ingeniería inversa T3: estado de la reliquia, probabilidad, ejecuciones, coste esperado y comparación de decryptors."
-      },
-      "reaction": {
-        "title": "Reacciones",
-        "desc": "Fórmulas de reacción en Athanor / Tatara: materiales, tiempo, coste del trabajo, beneficio, rigs y cadenas de varios pasos."
       },
       "plan": {
         "title": "Plan de producción",
@@ -623,12 +602,12 @@
       "blueprints": "Planos",
       "facilities": "Instalaciones",
       "jobs": "Trabajos",
-      "research": "Investigación"
+      "research": "Mis planos"
     },
     "outcome": "Resultado",
     "runsRemaining": "Tiradas restantes",
     "jobRuns": "Tiradas del trabajo",
-    "start": "Iniciar",
+    "start": "Al plan",
     "noInvention": "Este plano no tiene actividad de invención.",
     "pickProduct": "Buscar un producto…",
     "runs": "Tiradas",
@@ -691,7 +670,7 @@
     "scienceJobs": "Trabajos de ciencia",
     "controlRange": "Alcance de control",
     "currentSystem": "Sistema actual",
-    "startHint": "Esta herramienta solo calcula; no puede iniciar trabajos",
+    "startHint": "Añadir este cálculo al plan de producción",
     "activities": {
       "manufacturing": "Fabricación",
       "te": "Investigación de eficiencia de tiempo",
@@ -703,7 +682,6 @@
     "maxRuns": "Tiradas máximas",
     "noOutcome": "Ningún resultado seleccionado",
     "selectOutcome": "Seleccionar resultado",
-    "unsupported": "no compatible aquí",
     "tip": {
       "items": "Objetos",
       "minerals": "Materiales",
@@ -713,7 +691,8 @@
       "optional": "Objetos opcionales",
       "price": "Precio total estimado",
       "volume": "Volumen",
-      "appraise": "Tasar"
+      "appraise": "Tasar",
+      "close": "Cerrar"
     },
     "bpc": "Copia de plano (BPC)",
     "bpcRuns": "Ejecuciones de la BPC",
@@ -747,7 +726,10 @@
     "activityNone": "este plano no tiene esta actividad",
     "activityTabs": {
       "label": "Actividades industriales"
-    }
+    },
+    "addToPlan": "Añadir al plan",
+    "openFacilities": "Abrir ajustes de instalaciones y precios",
+    "openBlueprints": "Elegir plano"
   },
   "fitting": {
     "title": "Equipamiento",

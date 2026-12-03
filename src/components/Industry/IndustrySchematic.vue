@@ -80,6 +80,14 @@ const props = defineProps<{
   durationText: string;
   cost: number | undefined;
   available: Record<ActivityKey, boolean>;
+  jobsUsed?: number;
+  jobsMax?: number;
+  systemName?: string;
+  /** 输入 / 输出位置、付款人处显示的当前设置（点击跳到“设施”页签修改） */
+  inputLabel?: string;
+  outputLabel?: string;
+  payerLabel?: string;
+  canStart?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -88,6 +96,9 @@ const emit = defineEmits<{
   'update:te': [value: number];
   'select-outcome': [index: number];
   'select-activity': [activity: ActivityKey];
+  'open-facilities': [];
+  'open-blueprints': [];
+  start: [];
   appraise: [items: { typeID?: number; name: string; quantity: number }[]];
 }>();
 const i18n = useI18n();
@@ -381,7 +392,24 @@ const cancelTipHide = () => {
   }
 };
 
+/** 点击节点把提示框固定住（触屏没有悬停）；再点一次或点提示框的 ✕ 取消 */
+const pinned = ref(false);
+const pinTip = (key: string, x: number, y: number) => {
+  if (pinned.value && hovered.value?.key === key) {
+    pinned.value = false;
+    hovered.value = undefined;
+    return;
+  }
+  cancelTipHide();
+  hovered.value = { key, x, y };
+  pinned.value = true;
+};
+const closeTip = () => {
+  pinned.value = false;
+  hovered.value = undefined;
+};
 const hideTipLater = () => {
+  if (pinned.value) return;
   cancelTipHide();
   tipHideTimer = window.setTimeout(() => {
     tipHideTimer = undefined;
@@ -488,7 +516,17 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           </g>
 
           <!-- 底部输出槽 -->
-          <g class="isc-slot" :transform="`translate(${CX - 40} ${CY + 186})`">
+          <g
+            class="isc-slot is-action"
+            role="button"
+            tabindex="0"
+            :aria-label="i18n.t('industry.openBlueprints')"
+            :transform="`translate(${CX - 40} ${CY + 186})`"
+            @click="emit('open-blueprints')"
+            @keydown.enter="emit('open-blueprints')"
+          >
+            <title>{{ i18n.t('industry.openBlueprints') }}</title>
+            <rect class="isc-slot-hit" x="0" y="0" width="80" height="53" fill="transparent" />
             <path class="isc-slot-corner" d="M0 8 V0 H8 M72 0 H80 V8 M80 45 V53 H72 M8 53 H0 V45" />
             <path class="isc-slot-paren" d="M10 14 V39 M6 14 H10 M6 39 H10 M70 14 V39 M70 14 H74 M70 39 H74" />
             <rect class="isc-slot-icon" x="29" y="12" width="22" height="28" rx="3" />
@@ -523,6 +561,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             class="isc-node"
             @mouseenter="showTip(placed.row.key, placed.nodeX, placed.nodeY)"
             @mouseleave="hideTipLater"
+            @click="pinTip(placed.row.key, placed.nodeX, placed.nodeY)"
           >
             <circle class="isc-node-hit" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R + 4" />
             <circle class="isc-node-bg" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R - 3" />
@@ -536,6 +575,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             class="isc-node is-marker"
             @mouseenter="showTip('all', CX - MARKER_R, CY)"
             @mouseleave="hideTipLater"
+            @click="pinTip('all', CX - MARKER_R, CY)"
           >
             <circle class="isc-node-hit" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R + 4" />
             <circle class="isc-node-bg" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R - 3" />
@@ -593,6 +633,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         >
           <template v-for="group in tip.groups" :key="group.label">
             <div class="isc-tip-head">
+              <button v-if="pinned" type="button" class="isc-tip-close" :aria-label="i18n.t('industry.tip.close')" @click="closeTip">✕</button>
               <svg v-if="group.icon === 'datacores'" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" /></svg>
               <svg v-else viewBox="0 0 16 16" width="16" height="16"><path d="M2 3 L7 9 L5 11 L0 5 Z M14 3 L9 9 L11 11 L16 5 Z M6 10 L4 15 H7 L8 11 L9 15 H12 L10 10 Z" /></svg>
               {{ group.label }}
@@ -621,7 +662,15 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </div>
 
         <!-- 右侧面板 -->
-        <div class="isc-box isc-facility" :style="{ left: '803px', top: '7px', width: '380px', height: '55px' }">
+        <div
+          class="isc-box isc-facility is-action"
+          role="button"
+          tabindex="0"
+          :title="i18n.t('industry.openFacilities')"
+          :style="{ left: '803px', top: '7px', width: '380px', height: '55px' }"
+          @click="emit('open-facilities')"
+          @keydown.enter="emit('open-facilities')"
+        >
           <div>
             <div class="isc-label">{{ i18n.t('industry.facility') }}</div>
             <div class="isc-facility-name">{{ facilityName }}</div>
@@ -629,8 +678,10 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <TypeRender :typeid="facilityTypeID" :size="128" class="isc-facility-img" />
         </div>
         <div class="isc-loc" :style="{ left: '803px', top: '66px', width: '380px' }">
-          <div class="isc-label">{{ i18n.t('industry.inputLocation') }}<i class="isc-mag" /></div>
-          <div class="isc-select"><i class="isc-cube" />{{ i18n.t('industry.itemHangar') }}<em>▾</em></div>
+          <div class="isc-label">{{ i18n.t('industry.inputLocation') }}</div>
+          <button type="button" class="isc-select" :title="i18n.t('industry.openFacilities')" @click="emit('open-facilities')">
+            <i class="isc-cube" />{{ inputLabel || i18n.t('industry.itemHangar') }}<em>▾</em>
+          </button>
         </div>
 
         <div
@@ -714,20 +765,34 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </div>
 
         <div class="isc-loc" :style="{ left: '803px', top: '384px', width: '380px' }">
-          <div class="isc-label">{{ i18n.t('industry.outputLocation') }}<i class="isc-mag" /></div>
-          <div class="isc-select"><i class="isc-cube" />{{ i18n.t('industry.itemHangar') }}<em>▾</em></div>
+          <div class="isc-label">{{ i18n.t('industry.outputLocation') }}</div>
+          <button type="button" class="isc-select" :title="i18n.t('industry.openFacilities')" @click="emit('open-facilities')">
+            <i class="isc-cube" />{{ outputLabel || i18n.t('industry.itemHangar') }}<em>▾</em>
+          </button>
         </div>
         <div class="isc-label isc-total-label" :style="{ left: '800px', top: '452px' }">{{ i18n.t('industry.jobDuration') }}</div>
         <div class="isc-total num" :style="{ left: '800px', top: '466px' }">{{ durationText }}</div>
         <div class="isc-label isc-total-label" :style="{ left: '973px', top: '452px' }">{{ i18n.t('industry.totalJobCost') }}</div>
-        <div class="isc-payer" :style="{ left: '973px', top: '468px' }"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5" r="3.2" /><path d="M2 15 Q2 9 8 9 Q14 9 14 15 Z" /></svg><em>▾</em></div>
+        <button
+          type="button"
+          class="isc-payer"
+          :title="(payerLabel ? payerLabel + ' · ' : '') + i18n.t('industry.openFacilities')"
+          :style="{ left: '973px', top: '468px' }"
+          @click="emit('open-facilities')"
+        ><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5" r="3.2" /><path d="M2 15 Q2 9 8 9 Q14 9 14 15 Z" /></svg><em>▾</em></button>
         <div class="isc-total num isc-cost" :style="{ left: '1032px', top: '466px' }"><PriceText inline :value="cost" /></div>
 
         <div class="isc-bar">
           <IndustryActivityBar
             :activity="activity"
             :available="available"
+            :jobs-used="jobsUsed"
+            :jobs-max="jobsMax"
+            :system-name="systemName"
+            :can-start="canStart"
             @select="(value: ActivityKey) => emit('select-activity', value)"
+            @facilities="emit('open-facilities')"
+            @start="emit('start')"
           />
         </div>
       </div>
@@ -1282,7 +1347,23 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   border-radius: 50%;
 }
 
+.is-action {
+  cursor: pointer;
+}
+.isc-tip-close {
+  margin-left: auto;
+  order: 9;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
 .isc-select {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1610,6 +1691,9 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-payer {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 6px;

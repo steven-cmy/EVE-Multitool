@@ -14,7 +14,7 @@ const SCOPE_OF: Record<CrewKind, string> = { jobs: SCOPE_JOBS, skills: SCOPE_SKI
 
 /** 槽位技能 typeID：按英文名在 SDE 查一次（不写死） */
 let slotIdsPromise: Promise<SlotSkillIds> | undefined;
-const loadSlotSkillIds = (): Promise<SlotSkillIds> => {
+export const loadSlotSkillIds = (): Promise<SlotSkillIds> => {
   slotIdsPromise ??= (async () => {
     const ids: SlotSkillIds = {};
     for (const key of Object.keys(SLOT_SKILL_NAMES) as SlotSkillKey[]) {

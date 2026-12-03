@@ -15,9 +15,8 @@
     "reference": "도구 및 자료",
     "sections": {
       "materials": "① 재료",
-      "blueprints": "② 블루프린트",
-      "manufacturing": "③ 제조",
-      "planning": "④ 계획"
+      "manufacturing": "② 산업",
+      "planning": "③ 계획"
     },
     "external": {
       "label": "외부 링크",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "산업",
-        "desc": "블루프린트 제조의 재료, 시간, 작업 비용, 이익."
+        "desc": "제조, 연구, 복사, 발명, 역설계, 반응: 블루프린트별 재료, 시간, 작업 비용, 이익을 계산합니다."
       },
       "fitting": {
         "title": "함선 피팅",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "행성 산업",
         "desc": "P0–P4 체인 계획(구매/자체 생산, 세금, 시간당 ISK). 내 행성으로 만들 수 있는 것 확인, 식민지 읽기, 추출기 감쇠 모델."
-      },
-      "research": {
-        "title": "연구",
-        "desc": "청사진 ME / TE 연구: 시간, 작업 비용, 스킬과 시설, 본전 실행 횟수."
-      },
-      "copying": {
-        "title": "복사",
-        "desc": "청사진 복사: 복사본 수와 실행 횟수, 시간, 작업 비용, 슬롯, 자가 사용 또는 판매 시 비용 분배."
-      },
-      "invention": {
-        "title": "발명",
-        "desc": "T2 발명: 성공 확률, 결과 ME/TE/실행, 기대 비용, 디크립터 비교, 제조로 바로 이동."
-      },
-      "reverse": {
-        "title": "리버스 엔지니어링",
-        "desc": "T3 리버스 엔지니어링: 유물 상태, 성공 확률, 실행 횟수, 기대 비용, 디크립터 비교."
-      },
-      "reaction": {
-        "title": "반응",
-        "desc": "Athanor / Tatara 반응 공식: 재료, 시간, 작업 비용, 이익, 리그, 다단계 체인."
       },
       "plan": {
         "title": "생산 계획",
@@ -623,12 +602,12 @@
       "blueprints": "블루프린트",
       "facilities": "시설",
       "jobs": "작업",
-      "research": "연구"
+      "research": "내 블루프린트"
     },
     "outcome": "결과물",
     "runsRemaining": "남은 횟수",
     "jobRuns": "작업 횟수",
-    "start": "시작",
+    "start": "계획에",
     "noInvention": "이 블루프린트에는 발명 작업이 없습니다.",
     "pickProduct": "생산품 검색…",
     "runs": "횟수",
@@ -691,7 +670,7 @@
     "scienceJobs": "과학 작업",
     "controlRange": "제어 범위",
     "currentSystem": "현재 성계",
-    "startHint": "이 도구는 계산만 하며 작업을 시작할 수 없습니다",
+    "startHint": "이 계산을 생산 계획에 추가",
     "activities": {
       "manufacturing": "제조",
       "te": "시간 효율 연구",
@@ -703,7 +682,6 @@
     "maxRuns": "최대 횟수",
     "noOutcome": "선택한 결과물 없음",
     "selectOutcome": "결과물 선택",
-    "unsupported": "여기서는 미지원",
     "tip": {
       "items": "아이템",
       "minerals": "재료",
@@ -713,7 +691,8 @@
       "optional": "선택 아이템",
       "price": "예상 총액",
       "volume": "부피",
-      "appraise": "감정"
+      "appraise": "감정",
+      "close": "닫기"
     },
     "bpc": "블루프린트 복사본(BPC)",
     "bpcRuns": "BPC 실행 횟수",
@@ -747,7 +726,10 @@
     "activityNone": "이 블루프린트에는 이 작업이 없습니다",
     "activityTabs": {
       "label": "산업 활동"
-    }
+    },
+    "addToPlan": "계획에 추가",
+    "openFacilities": "시설 및 가격 설정 열기",
+    "openBlueprints": "블루프린트 선택"
   },
   "fitting": {
     "title": "함선 피팅",

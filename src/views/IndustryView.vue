@@ -13,6 +13,7 @@
         <component :is="activityPanels[activity]" :key="activity" />
       </template>
       <template v-else>
+      <div class="industry-schematic-wrap">
       <IndustrySchematic
         :activity="industryActivity"
         :title="schematicTitle"
@@ -29,12 +30,23 @@
         :duration-text="schematicDuration"
         :cost="schematicCost"
         :available="activityAvailable"
+        :jobs-used="result ? jobPlan.jobs : 0"
+        :jobs-max="slotMax"
+        :system-name="systemLabel || undefined"
+        :input-label="basisLabel(materialBasis)"
+        :output-label="basisLabel(productBasis)"
+        :payer-label="payerLabel"
+        :can-start="Boolean(blueprint && productType)"
+        @open-facilities="openFacilities"
+        @open-blueprints="openBlueprints"
+        @start="addToPlan"
         @update:runs="onSchematicRuns"
         @update:me="(value: number) => (me = value)"
         @update:te="(value: number) => (te = value)"
         @select-activity="onActivitySelect"
         @appraise="onAppraise"
       />
+      </div>
 
       <nav class="industry-tabs">
   <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'blueprints' }" @click="industryTab = 'blueprints'">{{ i18n.t('industry.tabs.blueprints') }}</button>
@@ -50,6 +62,7 @@
   <label class="industry-field"><span>{{ i18n.t('industry.me') }}</span><n-input-number v-model:value="me" :min="0" :max="10" size="small" /></label>
   <label class="industry-field"><span>{{ i18n.t('industry.te') }}</span><n-input-number v-model:value="te" :min="0" :max="20" size="small" /></label>
   <label class="industry-field industry-check"><span>{{ i18n.t('industry.bpc') }}</span><n-switch v-model:value="isBpc" size="small" /></label>
+  <n-button size="small" :disabled="!blueprint || !productType" @click="addToPlan">{{ i18n.t('industry.addToPlan') }}</n-button>
   <label v-if="isBpc" class="industry-field"><span>{{ i18n.t('industry.bpcRuns') }}</span><n-input-number v-model:value="bpcRuns" :min="1" :max="100000" size="small" /></label>
 </div>
       <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
@@ -247,6 +260,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { defineAsyncComponent } from 'vue';
 import IndustryActivityTabs from '@/components/Industry/IndustryActivityTabs.vue';
 import { activityLocation, parseActivity, type ActivityId } from '@/tools/industry/activities';
+import { planLocation } from '@/tools/industry/plan/entry';
+import { slotCounts, type SlotSkillIds } from '@/tools/industry/plan/slots';
+import { loadSlotSkillIds } from '@/composables/usePlanCrew';
+import { nextTick } from 'vue';
 import { inventionLocation } from '@/tools/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/tools/industry/importLink';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
@@ -291,7 +308,7 @@ import {
   type ManufacturingInput,
   type ManufacturingResult,
 } from '@/tools/industry/manufacturing';
-import { basisSide } from '@/tools/market/priceBasis';
+import { basisMethod, basisSide } from '@/tools/market/priceBasis';
 import type { RigProduct } from '@/tools/industry/rigs';
 import { buildTree, formatPurchaseLine, type BuildNode, type BuildTreeResult, type TreeBlueprint } from '@/tools/industry/buildTree';
 import {
@@ -628,6 +645,37 @@ const goActivity = (next: ActivityId, kind?: 'material' | 'time') => {
   void router.push(activityLocation(next, bp ? { blueprintTypeID: bp.blueprintTypeID, activities: bp.activities } : undefined, kind));
 };
 const onTabSelect = (next: ActivityId) => goActivity(next);
+
+// ---- 示意图上原来只是摆设的部分：都接上真实数据或跳转 ----
+/** 槽位上限 = 1 + Mass Production + Advanced Mass Production（按当前技能来源估算，口径同生产计划） */
+const slotSkillIds = ref<SlotSkillIds>({});
+onMounted(async () => {
+  slotSkillIds.value = await loadSlotSkillIds();
+});
+const slotMax = computed(() =>
+  slotSkillIds.value.massProduction === undefined ? undefined : slotCounts((id) => industry.level.value(id), slotSkillIds.value).manufacturing,
+);
+const basisLabel = (basis: PriceBasis) => `${i18n.t(`market.priceSide.${basisSide(basis)}`)} · ${i18n.t(`market.priceMethod.${basisMethod(basis)}`)}`;
+const payerLabel = computed(() => industry.profile.value?.name ?? i18n.t('reprocess.manualSkills'));
+const scrollToTabs = async () => {
+  await nextTick();
+  document.querySelector('.industry-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+const openFacilities = () => {
+  industryTab.value = 'facilities';
+  void scrollToTabs();
+};
+const openBlueprints = () => {
+  industryTab.value = 'blueprints';
+  void scrollToTabs();
+};
+/** 把当前这次计算加入生产计划：产物数量 = 每流程产量 × 流程数 */
+const addToPlan = () => {
+  const typeID = productType.value?.typeID;
+  if (!typeID) return;
+  const quantity = result.value ? result.value.baseQuantity * runs.value : undefined;
+  void router.push(planLocation(typeID, quantity));
+};
 // 示意图下方活动栏：材料 / 时间研究都进研究面板，用 kind 区分
 const onActivitySelect = (next: ActivityKey) => {
   if (next === 'me') goActivity('research', 'material');
@@ -1357,6 +1405,13 @@ watch(
   .industry-field-wide {
     width: 100%;
     max-width: none;
+  }
+}
+
+/* 手机宽度：游戏截图式的示意图缩得看不清，下面的控件、卡片和材料表已经包含同样的信息，所以窄屏直接隐藏 */
+@media (max-width: 720px) {
+  .industry-schematic-wrap {
+    display: none;
   }
 }
 </style>

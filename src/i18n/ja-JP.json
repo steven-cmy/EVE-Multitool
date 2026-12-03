@@ -15,9 +15,8 @@
     "reference": "ツールと資料",
     "sections": {
       "materials": "① 素材",
-      "blueprints": "② 設計図",
-      "manufacturing": "③ 製造",
-      "planning": "④ 計画"
+      "manufacturing": "② 工業",
+      "planning": "③ 計画"
     },
     "external": {
       "label": "外部リンク",
@@ -370,7 +369,7 @@
       },
       "industry": {
         "title": "産業",
-        "desc": "設計図の製造に必要な素材、時間、ジョブ費用と利益。"
+        "desc": "製造・研究・コピー・発明・リバースエンジニアリング・反応：設計図ごとの素材、時間、ジョブ費用、利益を計算します。"
       },
       "fitting": {
         "title": "装備構成",
@@ -383,26 +382,6 @@
       "pi": {
         "title": "惑星開発",
         "desc": "P0〜P4チェーンを計画（購入／自作、税、毎時ISK）。手持ちの惑星で作れるものの判定、コロニーの読み込み、抽出機の減衰モデルも。"
-      },
-      "research": {
-        "title": "研究",
-        "desc": "ブループリントの ME / TE 研究：時間、ジョブ費用、スキルと施設、元が取れるラン数。"
-      },
-      "copying": {
-        "title": "コピー",
-        "desc": "ブループリントコピー：コピー数とラン数、時間、ジョブ費用、スロット、自家用または販売でのコスト按分。"
-      },
-      "invention": {
-        "title": "発明",
-        "desc": "T2 発明：成功率、出力 ME/TE/ラン数、期待コスト、デクリプター比較。ワンクリックで製造へ。"
-      },
-      "reverse": {
-        "title": "リバースエンジニアリング",
-        "desc": "T3 リバースエンジニアリング：遺物の状態、成功率、ラン数、期待コスト、デクリプター比較。"
-      },
-      "reaction": {
-        "title": "リアクション",
-        "desc": "Athanor / Tatara のリアクションフォーミュラ：素材、時間、ジョブ費用、利益、リグ、多段チェーン。"
       },
       "plan": {
         "title": "生産計画",
@@ -623,12 +602,12 @@
       "blueprints": "設計図",
       "facilities": "施設",
       "jobs": "ジョブ",
-      "research": "研究"
+      "research": "自分の設計図"
     },
     "outcome": "成果物",
     "runsRemaining": "残り実行回数",
     "jobRuns": "ジョブ実行回数",
-    "start": "開始",
+    "start": "計画へ",
     "noInvention": "この設計図には発明がありません。",
     "pickProduct": "製品を検索…",
     "runs": "実行回数",
@@ -691,7 +670,7 @@
     "scienceJobs": "科学ジョブ",
     "controlRange": "操作可能範囲",
     "currentSystem": "現在の星系",
-    "startHint": "このツールは計算のみで、ジョブは開始できません",
+    "startHint": "この計算を生産計画に追加",
     "activities": {
       "manufacturing": "製造",
       "te": "時間効率研究",
@@ -703,7 +682,6 @@
     "maxRuns": "最大実行回数",
     "noOutcome": "成果物が選択されていません",
     "selectOutcome": "成果物を選択",
-    "unsupported": "ここでは未対応",
     "tip": {
       "items": "アイテム",
       "minerals": "素材",
@@ -713,7 +691,8 @@
       "optional": "オプションアイテム",
       "price": "推定合計価格",
       "volume": "体積",
-      "appraise": "査定"
+      "appraise": "査定",
+      "close": "閉じる"
     },
     "bpc": "設計図コピー（BPC）",
     "bpcRuns": "BPCのラン数",
@@ -747,7 +726,10 @@
     "activityNone": "この設計図にはこの作業がありません",
     "activityTabs": {
       "label": "産業活動"
-    }
+    },
+    "addToPlan": "計画に追加",
+    "openFacilities": "施設と価格の設定を開く",
+    "openBlueprints": "設計図を選ぶ"
   },
   "fitting": {
     "title": "装備構成",
