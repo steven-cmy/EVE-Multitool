@@ -7,6 +7,7 @@
  * 折叠沿用树的语义：折叠一个节点，它只有这条路径可达的上游就从图里隐藏。
  * 数量口径不在这里算：连线数量直接取自 `resolvePlan` 的节点材料。
  */
+import { routeEdge, type RouteBox } from '../../flowRoute';
 import type { PlanNode, ResolvedPlan } from './resolve';
 
 export type FlowKind = 'buy' | 'reaction' | 'manufacturing';
@@ -165,19 +166,25 @@ export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry): PlanFlow
       y += h + gapY;
     }
   });
+  const columnOf = new Map<number, number>();
+  const boxes: RouteBox[][] = flow.columns.map(() => []);
+  flow.columns.forEach((col, c) =>
+    col.nodes.forEach((entry) => {
+      columnOf.set(entry.typeID, c);
+      const placed = nodes.get(entry.typeID)!;
+      boxes[c]!.push({ top: placed.y, bottom: placed.y + placed.h });
+    }),
+  );
+  const route = { cardWidth, gapX, headerHeight, laneMargin: gapY };
   const edges: PlacedFlowEdge[] = flow.edges.flatMap((edge) => {
     const a = nodes.get(edge.from);
     const b = nodes.get(edge.to);
     if (!a || !b) return [];
-    const x1 = a.x + cardWidth;
-    const y1 = a.y + a.h / 2;
-    const x2 = b.x;
-    const y2 = b.y + b.h / 2;
-    const bend = Math.max(24, (x2 - x1) / 2);
-    return [{ ...edge, path: `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}` }];
+    const path = routeEdge({ column: columnOf.get(edge.from)!, y: a.y + a.h / 2 }, { column: columnOf.get(edge.to)!, y: b.y + b.h / 2 }, boxes, route);
+    return [{ ...edge, path }];
   });
   const count = Math.max(1, flow.columns.length);
-  return { width: count * cardWidth + (count - 1) * gapX, height: headerHeight + inner, nodes, edges };
+  return { width: count * cardWidth + (count - 1) * gapX, height: headerHeight + inner + gapY, nodes, edges };
 }
 
 /** 点选一个节点：它的全部上游（原料方向）和下游（成品方向）节点，含自己 */

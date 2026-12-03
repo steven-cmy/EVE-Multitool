@@ -68,6 +68,31 @@ describe('PI 流程图布局', () => {
     expect(edge.path.endsWith(`${target.x} ${target.y + 50}`)).toBe(true);
   });
 
+  it('跨列连线（P1 直接给 P3 用）绕开中间列的卡片', () => {
+    const node = (typeID: number) => ({ typeID }) as never;
+    const flow = {
+      columns: [
+        { tier: 1, nodes: [node(1)] },
+        { tier: 2, nodes: [node(2), node(3)] },
+        { tier: 3, nodes: [node(4)] },
+      ],
+      edges: [
+        { from: 1, to: 2, perHour: 1 },
+        { from: 1, to: 4, perHour: 1 },
+        { from: 2, to: 4, perHour: 1 },
+        { from: 3, to: 4, perHour: 1 },
+      ],
+    };
+    const layout = layoutFlow(flow, geometry);
+    const long = layout.edges.find((e) => e.from === 1 && e.to === 4)!;
+    const lanes = [...long.path.matchAll(/L[\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(lanes).toHaveLength(1);
+    for (const id of [2, 3]) {
+      const card = layout.nodes.get(id)!;
+      expect(lanes[0]! > card.y && lanes[0]! < card.y + 100).toBe(false);
+    }
+  });
+
   it('点选节点：包含全部上下游', () => {
     const plan = planChain({ graph, target: idOf('Superconductors'), ratePerHour: 5, prices: new Map(), tax: noTax });
     const flow = buildFlow(plan);

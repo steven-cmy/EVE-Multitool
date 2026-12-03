@@ -5,6 +5,7 @@
  * 只画真正有需求的节点：选了“买”的物品不再往上游展开，它上游那些没有别处需求的物品每小时用量为 0，不画。
  * 连线的流量 = 下游配方每小时周期数 × 这个输入的数量；数量口径与 `planChain` 完全一致，这里不重新计算。
  */
+import { routeEdge, type RouteBox } from '../flowRoute';
 import type { Plan, PlanNode } from './chain';
 
 export interface FlowEdge {
@@ -108,21 +109,27 @@ export function layoutFlow(flow: Flow, geometry: FlowGeometry): FlowLayout {
       nodes.set(node.typeID, { typeID: node.typeID, x: c * (cardWidth + gapX), y: top + r * (cardHeight + gapY) });
     });
   });
+  const columnOf = new Map<number, number>();
+  const boxes: RouteBox[][] = flow.columns.map(() => []);
+  flow.columns.forEach((column, c) =>
+    column.nodes.forEach((node) => {
+      columnOf.set(node.typeID, c);
+      const placed = nodes.get(node.typeID)!;
+      boxes[c]!.push({ top: placed.y, bottom: placed.y + cardHeight });
+    }),
+  );
+  const route = { cardWidth, gapX, headerHeight, laneMargin: gapY };
   const edges: PlacedEdge[] = flow.edges.flatMap((edge) => {
     const a = nodes.get(edge.from);
     const b = nodes.get(edge.to);
     if (!a || !b) return [];
-    const x1 = a.x + cardWidth;
-    const y1 = a.y + cardHeight / 2;
-    const x2 = b.x;
-    const y2 = b.y + cardHeight / 2;
-    const bend = Math.max(24, (x2 - x1) / 2);
-    return [{ ...edge, path: `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}` }];
+    const path = routeEdge({ column: columnOf.get(edge.from)!, y: a.y + cardHeight / 2 }, { column: columnOf.get(edge.to)!, y: b.y + cardHeight / 2 }, boxes, route);
+    return [{ ...edge, path }];
   });
   const columnsCount = Math.max(1, flow.columns.length);
   return {
     width: columnsCount * cardWidth + (columnsCount - 1) * gapX,
-    height: headerHeight + innerHeight,
+    height: headerHeight + innerHeight + gapY,
     nodes,
     edges,
   };
