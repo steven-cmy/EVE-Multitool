@@ -677,7 +677,8 @@
       "me": "Investigación de eficiencia de materiales",
       "copying": "Copiado",
       "invention": "Invención",
-      "reaction": "Reacciones"
+      "reaction": "Reacciones",
+      "reverse": "Ingeniería inversa"
     },
     "maxRuns": "Tiradas máximas",
     "noOutcome": "Ningún resultado seleccionado",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "Añadir al plan",
     "openFacilities": "Abrir ajustes de instalaciones y precios",
-    "openBlueprints": "Elegir plano"
+    "openBlueprints": "Elegir plano",
+    "reactionJobs": "Trabajos de reacción"
   },
   "fitting": {
     "title": "Equipamiento",

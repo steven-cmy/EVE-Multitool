@@ -677,7 +677,8 @@
       "me": "Material efficiency research",
       "copying": "Copying",
       "invention": "Invention",
-      "reaction": "Reactions"
+      "reaction": "Reactions",
+      "reverse": "Reverse engineering"
     },
     "maxRuns": "Maximum runs",
     "noOutcome": "No outcome selected",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "Add to plan",
     "openFacilities": "Open facility and price settings",
-    "openBlueprints": "Pick a blueprint"
+    "openBlueprints": "Pick a blueprint",
+    "reactionJobs": "Reaction jobs"
   },
   "fitting": {
     "title": "Fitting",

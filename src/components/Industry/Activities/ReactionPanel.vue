@@ -27,6 +27,9 @@ import {
 } from '@/tools/reaction/reaction';
 import { recipesByProduct } from '@/tools/reaction/recipes';
 import type { SdeBlueprint } from '@/api/sde/types';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import type { SchematicRow } from '@/components/Industry/IndustrySchematic.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -174,6 +177,21 @@ const copyList = async () => {
 const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : '—');
 const factorText = (factor: number) => `${(factor * 100).toFixed(2)}%`;
 const kindOptions = REACTION_KINDS.map((kind) => kind);
+
+// ---- 示意图舞台：左边是整条反应链要买的原料，右边是产物 ----
+const i18n = useI18n();
+const schematicRows = computed<SchematicRow[]>(() => [
+  {
+    key: 'items',
+    icon: 'planetary',
+    label: i18n.t('industry.tip.items'),
+    tiles: rawRows.value.map((row) => ({ typeID: row.typeID, quantity: row.quantity, name: nameOf(row.typeID), unitPrice: row.unit })),
+    flex: true,
+  },
+]);
+const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
+const stageRuns = computed(() => first.value?.runs ?? input.runs);
+const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
 </script>
 
 <template>
@@ -182,6 +200,25 @@ const kindOptions = REACTION_KINDS.map((kind) => kind);
       <h2>{{ $t('reaction.title') }}</h2>
       <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
     </header>
+    <ActivityStage
+      activity="reaction"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :rows="schematicRows"
+      :product="{ typeID: root?.productTypeID, name: root ? nameOf(root.productTypeID) : '', quantity: first?.result.outputQuantity ?? 1, unitPrice: productPrice }"
+      :outcomes="root ? [{ typeID: root.productTypeID, name: nameOf(root.productTypeID), isItem: true }] : []"
+      :outcome-index="root ? 0 : undefined"
+      :outcome-stats="false"
+      :runs="stageRuns"
+      :max-runs="stageMaxRuns"
+      :duration-text="chain ? formatJobDuration(wallSeconds) : '—'"
+      :cost="chain?.fee"
+      :jobs-used="totalJobs"
+      :jobs-max="slots"
+      hide-bonus
+      @update:runs="(value: number) => (input.runs = value)"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('reaction.formula') }}</span>

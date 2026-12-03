@@ -26,6 +26,8 @@ import {
   teSavedSeconds,
   type ResearchKind,
 } from '@/tools/research/research';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -194,6 +196,11 @@ const skillIds = [
   SCIENCE_SKILL.laboratoryOperation,
   SCIENCE_SKILL.advancedLaboratoryOperation,
 ];
+
+// ---- 示意图舞台：研究没有材料，产出是目标 ME / TE 的蓝图 ----
+const i18n = useI18n();
+const stageKind = computed<'me' | 'te'>(() => (parseResearchQuery(route.query).kind === 'time' ? 'te' : 'me'));
+const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
 </script>
 
 <template>
@@ -202,6 +209,26 @@ const skillIds = [
       <h2>{{ $t('research.title') }}</h2>
       <p class="panel-sub">{{ $t('research.subtitle') }}</p>
     </header>
+    <ActivityStage
+      :activity="stageKind"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="blueprint?.activities"
+      :rows="[]"
+      :product="{ typeID: input.blueprint ?? undefined, name: input.blueprint ? nameOf(input.blueprint) : '', quantity: 1 }"
+      :outcomes="input.blueprint ? [{ typeID: input.blueprint, name: nameOf(input.blueprint) }] : []"
+      :outcome-index="input.blueprint ? 0 : undefined"
+      :outcome-me="input.meTo"
+      :outcome-te="input.teTo"
+      :outcome-runs="input.runs"
+      hide-runs
+      hide-bonus
+      :duration-text="blueprint ? formatJobDuration(parallelSeconds) : '—'"
+      :cost="blueprint ? totalFee : undefined"
+      :jobs-used="blueprint ? kinds.filter(has).length : 0"
+      :jobs-max="slots"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('research.blueprint') }}</span>

@@ -14,6 +14,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
     ActivityBlock: typeof import('./src/components/Type/tabs/ActivityBlock.vue')['default']
+    ActivityStage: typeof import('./src/components/Industry/ActivityStage.vue')['default']
     BlueprintPicker: typeof import('./src/components/Blueprint/BlueprintPicker.vue')['default']
     BlueprintSetup: typeof import('./src/components/Blueprint/BlueprintSetup.vue')['default']
     BrowserTree: typeof import('./src/components/Browse/BrowserTree.vue')['default']
@@ -181,6 +182,7 @@ declare module 'vue' {
 declare global {
   const AccountMenu: typeof import('./src/components/AccountMenu.vue')['default']
   const ActivityBlock: typeof import('./src/components/Type/tabs/ActivityBlock.vue')['default']
+  const ActivityStage: typeof import('./src/components/Industry/ActivityStage.vue')['default']
   const BlueprintPicker: typeof import('./src/components/Blueprint/BlueprintPicker.vue')['default']
   const BlueprintSetup: typeof import('./src/components/Blueprint/BlueprintSetup.vue')['default']
   const BrowserTree: typeof import('./src/components/Browse/BrowserTree.vue')['default']

@@ -32,6 +32,9 @@ import {
   type BpcSource,
   type Decryptor,
 } from '@/tools/invention/invention';
+import ActivityStage from '@/components/Industry/ActivityStage.vue';
+import type { SchematicRow, SchematicTile } from '@/components/Industry/IndustrySchematic.vue';
+import { useI18n } from 'vue-i18n';
 import '@/components/Blueprint/blueprint.css';
 
 const route = useRoute();
@@ -236,6 +239,23 @@ const toManufacturing = () => {
     industryImportLocation({ typeID: t2Product.value.typeID, activity: 'manufacturing', me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true }),
   );
 };
+
+// ---- 示意图舞台：左边是数据核心和解码器，右边是发明出的 T2 蓝图拷贝 ----
+const i18n = useI18n();
+const stageTile = (typeID: number, quantity: number): SchematicTile => ({ typeID, quantity, name: nameOf(typeID), unitPrice: prices.value.get(typeID) });
+const stageRows = computed<SchematicRow[]>(() => [
+  { key: 'datacores', icon: 'datacores', label: i18n.t('industry.tip.datacores'), tiles: materials.value.map((m) => stageTile(m.typeID, m.quantity)), flex: true },
+  {
+    key: 'optional',
+    icon: 'optional',
+    label: i18n.t('industry.tip.optional'),
+    tiles: [chosenDecryptor.value ? stageTile(chosenDecryptor.value.typeID, 1) : { typeID: 0, quantity: 0, placeholder: true }],
+    flex: true,
+  },
+]);
+const stageTitle = computed(() => (input.blueprint ? `${nameOf(input.blueprint)} ${i18n.t('industry.blueprintSuffix')}` : i18n.t('industry.pickProduct')));
+const stageOutcomes = computed(() => products.value.map((entry) => ({ typeID: entry.typeID, name: nameOf(entry.typeID), probability: entry.probability })));
+const stageOutcomeIndex = computed(() => (product.value ? products.value.findIndex((entry) => entry.typeID === product.value!.typeID) : undefined));
 </script>
 
 <template>
@@ -244,6 +264,28 @@ const toManufacturing = () => {
       <h2>{{ $t('invention.title') }}</h2>
       <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
     </header>
+    <ActivityStage
+      activity="invention"
+      :api="api"
+      :title="stageTitle"
+      :blueprint-type-i-d="input.blueprint ?? undefined"
+      :activities="blueprint?.activities"
+      :rows="stageRows"
+      :product="{ typeID: product?.typeID, name: product ? nameOf(product.typeID) : '', quantity: plan?.runs ?? 1 }"
+      :outcomes="stageOutcomes"
+      :outcome-index="stageOutcomeIndex"
+      :probability="plan?.probability"
+      :outcome-me="plan?.me"
+      :outcome-te="plan?.te"
+      :outcome-runs="plan?.runs"
+      hide-runs
+      hide-bonus
+      :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
+      :cost="plan?.attemptTotal"
+      :can-start="Boolean(plan && t2Product)"
+      @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
+      @start="toManufacturing"
+    />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">
           <span>{{ $t('invention.blueprint') }}</span>

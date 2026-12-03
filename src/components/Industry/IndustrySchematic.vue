@@ -48,6 +48,8 @@ export interface SchematicOutcome {
   typeID: number;
   name: string;
   probability?: number;
+  /** 产物是物品而不是蓝图（反应）：用物品图标 */
+  isItem?: boolean;
 }
 
 const props = defineProps<{
@@ -88,6 +90,12 @@ const props = defineProps<{
   outputLabel?: string;
   payerLabel?: string;
   canStart?: boolean;
+  /** 这个活动没有“流程数”（研究、发明、逆向）：不画环里的流程数 */
+  hideRuns?: boolean;
+  /** 这个活动没有 ME / TE 输入：不画环右侧的两个微调框 */
+  hideBonus?: boolean;
+  /** 产出面板底部的 ME / 流程 / TE 条（反应没有） */
+  outcomeStats?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -125,6 +133,10 @@ const PANEL_X = 790;
 // ---- 缩放 ----
 const wrap = ref<HTMLElement>();
 const scale = ref(1);
+/** 容器宽度；宽于设计宽度时舞台向右延展（右侧面板贴右边），不再留白 */
+const wrapWidth = ref(STAGE_W);
+const stageW = computed(() => Math.max(STAGE_W, wrapWidth.value));
+const dx = computed(() => stageW.value - STAGE_W);
 let observer: ResizeObserver | undefined;
 onMounted(() => {
   if (!wrap.value || typeof ResizeObserver === 'undefined') {
@@ -132,6 +144,7 @@ onMounted(() => {
   }
   observer = new ResizeObserver(([entry]) => {
     const width = entry?.contentRect.width ?? STAGE_W;
+    wrapWidth.value = width;
     scale.value = Math.min(1, width / STAGE_W);
   });
   observer.observe(wrap.value);
@@ -240,7 +253,7 @@ const geometry = computed(() => {
   // 内圈 → 标记，标记 → 图标，图标 → 右侧面板
   lines.push(`M${CX - R_IN} ${cy} H${CX - MARKER_R - NODE_R}`);
   lines.push(`M${CX - MARKER_R + NODE_R} ${cy} H${CX - 50}`);
-  lines.push(`M${CX + 50} ${cy} H${PANEL_X}`);
+  lines.push(`M${CX + 50} ${cy} H${PANEL_X + dx.value}`);
 
   let arc = '';
   if (contacts.length > 0) {
@@ -371,7 +384,7 @@ const tipStyle = computed(() => {
   const rows = tip.value.groups.reduce((sum, group) => sum + group.items.length + 1, 0);
   const height = rows * 28 + 84;
   const above = hovered.value.y - NODE_R - 12 - height > -60;
-  const left = clamp(hovered.value.x - 60, 4, STAGE_W - 580);
+  const left = clamp(hovered.value.x - 60, 4, stageW.value - 580);
   return {
     left: `${left}px`,
     top: above ? `${hovered.value.y - NODE_R - 12 - height}px` : `${hovered.value.y + NODE_R + 12}px`,
@@ -458,10 +471,10 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 <template>
   <div class="isc" :class="{ 'is-science': isScience }">
     <div ref="wrap" class="isc-wrap" :style="{ height: `${(stageH + 48) * scale}px` }">
-      <div class="isc-stage" :style="{ width: `${STAGE_W}px`, height: `${stageH + 48}px`, transform: `scale(${scale})` }">
+      <div class="isc-stage" :style="{ width: `${stageW}px`, height: `${stageH + 48}px`, '--iab-w': `${stageW}px`, transform: `scale(${scale})` }">
         <div class="isc-bp-title"><span class="isc-gear">⚙</span>{{ title }}</div>
 
-        <svg class="isc-svg" :viewBox="`0 0 ${STAGE_W} ${stageH}`" :width="STAGE_W" :height="stageH">
+        <svg class="isc-svg" :viewBox="`0 0 ${stageW} ${stageH}`" :width="stageW" :height="stageH">
           <!-- 行分隔带 -->
           <g class="isc-sep">
             <template v-for="(placed, index) in layout.placed" :key="placed.row.key">
@@ -554,7 +567,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </template>
 
         <!-- 节点（悬停显示该节点下全部材料的统计） -->
-        <svg class="isc-svg isc-nodes" :viewBox="`0 0 ${STAGE_W} ${stageH}`" :width="STAGE_W" :height="stageH">
+        <svg class="isc-svg isc-nodes" :viewBox="`0 0 ${stageW} ${stageH}`" :width="stageW" :height="stageH">
           <g
             v-for="placed in layout.placed"
             :key="placed.row.key"
@@ -585,7 +598,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </svg>
 
         <!-- 圆环内文字 / 控件 -->
-        <div class="isc-ring-label" :style="{ left: `${CX}px`, top: `${CY - 133}px` }">
+        <div v-if="!hideRuns" class="isc-ring-label" :style="{ left: `${CX}px`, top: `${CY - 133}px` }">
           <span>{{ maxRunsLabel }}</span>
           <b class="num">{{ maxRuns }}</b>
         </div>
@@ -598,10 +611,10 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           <i class="isc-corner is-tl" /><i class="isc-corner is-tr" /><i class="isc-corner is-bl" /><i class="isc-corner is-br" />
           <img v-if="blueprintIcon" :src="blueprintIcon" alt="" />
         </div>
-        <div class="isc-ring-label" :style="{ left: `${CX}px`, top: `${CY + 98}px` }">
+        <div v-if="!hideRuns" class="isc-ring-label" :style="{ left: `${CX}px`, top: `${CY + 98}px` }">
           <span>{{ i18n.t('industry.jobRuns') }}</span>
         </div>
-        <div class="isc-runs" :style="{ left: `${CX - 46}px`, top: `${CY + 115}px` }">
+        <div v-if="!hideRuns" class="isc-runs" :style="{ left: `${CX - 46}px`, top: `${CY + 115}px` }">
           <b class="num">{{ runs }}</b>
           <span class="isc-spin">
             <i @click="onRunsStep(1)">▲</i><i @click="onRunsStep(-1)">▼</i>
@@ -609,13 +622,13 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </div>
 
         <!-- ME / TE -->
-        <div class="isc-bonus" :style="{ left: `${CX + 91}px`, top: `${CY - 53}px` }">
+        <div v-if="!hideBonus" class="isc-bonus" :style="{ left: `${CX + 91}px`, top: `${CY - 53}px` }">
           <svg viewBox="0 0 24 20" width="24" height="20"><path d="M3 6 L8 1 H16 L21 6 L12 18 Z" /></svg>
           <b class="num">{{ me }}</b>
           <span class="isc-spin"><i @click="stepValue('me', 1)">▲</i><i @click="stepValue('me', -1)">▼</i></span>
           <u title="ME 0" @click="emit('update:me', 0)">✕</u>
         </div>
-        <div class="isc-bonus" :style="{ left: `${CX + 91}px`, top: `${CY + 11}px` }">
+        <div v-if="!hideBonus" class="isc-bonus" :style="{ left: `${CX + 91}px`, top: `${CY + 11}px` }">
           <svg viewBox="0 0 24 20" width="24" height="20"><path d="M6 1 H18 L12 10 L18 19 H6 L12 10 Z" /></svg>
           <b class="num">{{ te }}</b>
           <span class="isc-spin"><i @click="stepValue('te', 1)">▲</i><i @click="stepValue('te', -1)">▼</i></span>
@@ -667,7 +680,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           role="button"
           tabindex="0"
           :title="i18n.t('industry.openFacilities')"
-          :style="{ left: '803px', top: '7px', width: '380px', height: '55px' }"
+          :style="{ left: `${803 + dx}px`, top: '7px', width: '380px', height: '55px' }"
           @click="emit('open-facilities')"
           @keydown.enter="emit('open-facilities')"
         >
@@ -677,7 +690,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           </div>
           <TypeRender :typeid="facilityTypeID" :size="128" class="isc-facility-img" />
         </div>
-        <div class="isc-loc" :style="{ left: '803px', top: '66px', width: '380px' }">
+        <div class="isc-loc" :style="{ left: `${803 + dx}px`, top: '66px', width: '380px' }">
           <div class="isc-label">{{ i18n.t('industry.inputLocation') }}</div>
           <button type="button" class="isc-select" :title="i18n.t('industry.openFacilities')" @click="emit('open-facilities')">
             <i class="isc-cube" />{{ inputLabel || i18n.t('industry.itemHangar') }}<em>▾</em>
@@ -687,7 +700,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         <div
           class="isc-outcome"
           :class="{ 'is-science': isScience, 'is-ship': activity === 'manufacturing' && product.isShip }"
-          :style="{ left: `${PANEL_X}px`, top: '123px', width: '408px', height: '252px' }"
+          :style="{ left: `${PANEL_X + dx}px`, top: '123px', width: '408px', height: '252px' }"
         >
           <TypeRender
             v-if="activity === 'manufacturing' && product.isShip && product.typeID"
@@ -713,7 +726,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           </div>
 
           <template v-if="activity === 'manufacturing'">
-            <div v-if="!product.isShip" class="isc-outcome-box" @mouseenter="showTip('product', PANEL_X + 204, 123 + 86)" @mouseleave="hideTipLater">
+            <div v-if="!product.isShip" class="isc-outcome-box" @mouseenter="showTip('product', PANEL_X + dx + 204, 123 + 86)" @mouseleave="hideTipLater">
               <TypeImage v-if="product.typeID" :typeid="product.typeID" />
             </div>
             <div class="isc-outcome-qty num">x {{ product.quantity.toLocaleString('en-US') }}</div>
@@ -725,12 +738,12 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             </div>
             <div class="isc-outcome-band" @click="outcomePicker = !outcomePicker">
               <div class="isc-outcome-box" :class="{ 'is-empty': !selectedOutcome }">
-                <img v-if="selectedOutcome" :src="iconUrl(selectedOutcome.typeID, 'bp')" alt="" />
+                <img v-if="selectedOutcome" :src="iconUrl(selectedOutcome.typeID, selectedOutcome.isItem ? 'icon' : 'bp')" alt="" />
                 <i v-if="selectedOutcome" class="isc-badge" />
               </div>
               <div v-if="selectedOutcome" class="isc-outcome-qty num">x {{ product.quantity }}</div>
             </div>
-            <div class="isc-outcome-foot">
+            <div v-if="outcomeStats !== false" class="isc-outcome-foot">
               <div class="isc-stat">
                 <svg viewBox="0 0 24 20" width="22" height="18"><path d="M3 6 L8 1 H16 L21 6 L12 18 Z" /></svg>
                 <b class="num">{{ outcomeMe ?? 0 }}%</b>
@@ -749,7 +762,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
           </template>
         </div>
 
-        <div v-if="outcomePicker && outcomes" class="isc-picker">
+        <div v-if="outcomePicker && outcomes" class="isc-picker" :style="{ left: `${836 + dx}px` }">
           <div class="isc-picker-title">{{ i18n.t('industry.selectOutcome') }}</div>
           <div
             v-for="(outcome, index) in outcomes"
@@ -758,29 +771,29 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
             :class="{ 'is-selected': index === outcomeIndex }"
             @click="pickOutcome(index)"
           >
-            <img :src="iconUrl(outcome.typeID, 'bp')" alt="" />
+            <img :src="iconUrl(outcome.typeID, outcome.isItem ? 'icon' : 'bp')" alt="" />
             <span>{{ outcome.name }}</span>
             <i>i</i>
           </div>
         </div>
 
-        <div class="isc-loc" :style="{ left: '803px', top: '384px', width: '380px' }">
+        <div class="isc-loc" :style="{ left: `${803 + dx}px`, top: '384px', width: '380px' }">
           <div class="isc-label">{{ i18n.t('industry.outputLocation') }}</div>
           <button type="button" class="isc-select" :title="i18n.t('industry.openFacilities')" @click="emit('open-facilities')">
             <i class="isc-cube" />{{ outputLabel || i18n.t('industry.itemHangar') }}<em>▾</em>
           </button>
         </div>
-        <div class="isc-label isc-total-label" :style="{ left: '800px', top: '452px' }">{{ i18n.t('industry.jobDuration') }}</div>
-        <div class="isc-total num" :style="{ left: '800px', top: '466px' }">{{ durationText }}</div>
-        <div class="isc-label isc-total-label" :style="{ left: '973px', top: '452px' }">{{ i18n.t('industry.totalJobCost') }}</div>
+        <div class="isc-label isc-total-label" :style="{ left: `${800 + dx}px`, top: '452px' }">{{ i18n.t('industry.jobDuration') }}</div>
+        <div class="isc-total num" :style="{ left: `${800 + dx}px`, top: '466px' }">{{ durationText }}</div>
+        <div class="isc-label isc-total-label" :style="{ left: `${973 + dx}px`, top: '452px' }">{{ i18n.t('industry.totalJobCost') }}</div>
         <button
           type="button"
           class="isc-payer"
           :title="(payerLabel ? payerLabel + ' · ' : '') + i18n.t('industry.openFacilities')"
-          :style="{ left: '973px', top: '468px' }"
+          :style="{ left: `${973 + dx}px`, top: '468px' }"
           @click="emit('open-facilities')"
         ><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5" r="3.2" /><path d="M2 15 Q2 9 8 9 Q14 9 14 15 Z" /></svg><em>▾</em></button>
-        <div class="isc-total num isc-cost" :style="{ left: '1032px', top: '466px' }"><PriceText inline :value="cost" /></div>
+        <div class="isc-total num isc-cost" :style="{ left: `${1032 + dx}px`, top: '466px' }"><PriceText inline :value="cost" /></div>
 
         <div class="isc-bar">
           <IndustryActivityBar

@@ -6,7 +6,7 @@ import { ACTIVITIES, type ActivityId } from '@/tools/industry/activities';
 
 /**
  * 工业页顶部的活动切换：制造 / 研究 / 复制 / 发明 / 逆向 / 反应。
- * 制造模式下宽屏已经有示意图底部的活动栏，这里只在窄屏显示（compactHidden）；其它活动的面板里一直显示。
+ * 所有活动的宽屏都有示意图底部的活动栏，这里只在窄屏显示（compactHidden）。
  */
 defineProps<{ activity: ActivityId; compactHidden?: boolean }>();
 const emit = defineEmits<{ select: [activity: ActivityId] }>();

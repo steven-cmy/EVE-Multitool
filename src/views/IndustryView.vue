@@ -8,7 +8,7 @@
     </header>
 
     <div class="industry-eve-body">
-      <IndustryActivityTabs :activity="activity" :compact-hidden="activity === 'manufacturing'" @select="onTabSelect" />
+      <IndustryActivityTabs :activity="activity" compact-hidden @select="onTabSelect" />
       <template v-if="activity !== 'manufacturing'">
         <component :is="activityPanels[activity]" :key="activity" />
       </template>
@@ -617,6 +617,7 @@ const activityAvailable = computed<Record<ActivityKey, boolean>>(() => {
     te: Boolean(activities.research_time),
     copying: Boolean(activities.copying),
     invention: Boolean(activities.invention),
+    reverse: true,
     reaction: Boolean(activities.reaction),
   };
 });

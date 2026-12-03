@@ -677,7 +677,8 @@
       "me": "材料效率研究",
       "copying": "复制",
       "invention": "发明",
-      "reaction": "反应"
+      "reaction": "反应",
+      "reverse": "逆向工程"
     },
     "maxRuns": "最大流程数",
     "noOutcome": "未选择产物",
@@ -729,7 +730,8 @@
     },
     "addToPlan": "加入计划",
     "openFacilities": "打开设施与价格设置",
-    "openBlueprints": "选择蓝图"
+    "openBlueprints": "选择蓝图",
+    "reactionJobs": "反应任务"
   },
   "fitting": {
     "title": "装配",
