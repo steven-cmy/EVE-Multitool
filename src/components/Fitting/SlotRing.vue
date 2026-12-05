@@ -132,7 +132,7 @@
           <img
             v-if="slot.item"
             class="slot-icon"
-            :src="iconUrl(slot.item.type_id)"
+            :src="iconUrl(slot.item.type_id, true)"
             :alt="slot.name"
             loading="lazy"
             draggable="false"
@@ -398,9 +398,16 @@ const point = (angle: number, radius: number) => {
 const RACK_GLYPH: Record<RackKind, string> = { high: 'H', medium: 'M', low: 'L', rig: 'R', subsystem: 'S' };
 const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem']);
 
-const iconUrl = (typeID: number): string => {
+/** clean：环内装备图标用无角标版本；拖拽预览、弹药等其他图标保持默认 */
+const iconUrl = (typeID: number, clean = false): string => {
   try {
-    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 64 });
+    return getImageUrl({
+      id: typeID,
+      category: 'types',
+      variation: 'icon',
+      size: 64,
+      style: clean ? 'clean' : undefined,
+    });
   } catch {
     return '';
   }
