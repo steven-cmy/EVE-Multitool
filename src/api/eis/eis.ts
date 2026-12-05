@@ -18,13 +18,15 @@ export interface IMAGE {
 /**
  * 外部图标服务（可选）。只有构建时设置了 VITE_ICON_SERVICE_BASE 才启用，未设置时全部走官方图片服务。
  * 路径约定：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`，
- * 蓝图原版与普通物品相同；size 沿用官方的 32–1024 且为 2 的幂，没传默认 64。
+ * 蓝图原版与普通物品相同；服务只支持 32/64/128/256，没传默认 64，
+ * 其他尺寸（官方可到 1024）直接走官方图片服务。
  * 启用后要把该服务的域名加进 CSP 的 img-src；加载失败时回退官方图片服务。
  */
 const ICON_SERVICE_BASE = ((import.meta.env.VITE_ICON_SERVICE_BASE as string | undefined) ?? '')
   .trim()
   .replace(/\/+$/, '');
 const ICON_SERVICE_DEFAULT_SIZE = 64;
+const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256]);
 const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
 
 const DEFAULT_TENANT: TENANT = 'tranquility';
@@ -73,7 +75,8 @@ export const getImageUrl = (image: IMAGE): string => {
     ICON_SERVICE_BASE &&
     category === 'types' &&
     tenant === DEFAULT_TENANT &&
-    (variant === 'icon' || variant === 'bp' || variant === 'bpc')
+    (variant === 'icon' || variant === 'bp' || variant === 'bpc') &&
+    ICON_SERVICE_SIZES.has(size ?? ICON_SERVICE_DEFAULT_SIZE)
   ) {
     const px = size ?? ICON_SERVICE_DEFAULT_SIZE;
     return `${ICON_SERVICE_BASE}/${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;

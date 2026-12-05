@@ -20,7 +20,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com",
+  "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc",
   "font-src 'self' data:",
   "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net",
   "object-src 'none'",
