@@ -82,7 +82,7 @@
 
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
-      <n-tooltip trigger="hover" :delay="350" placement="top" :disabled="!slot.item">
+      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item">
         <template #trigger>
         <button
         type="button"
@@ -97,6 +97,7 @@
         :title="slot.name"
         :aria-label="slot.name"
         :draggable="Boolean(slot.item)"
+        @mouseenter="onSlotEnter"
         @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
         @dragend="onDragEnd"
         @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
@@ -397,6 +398,22 @@ const point = (angle: number, radius: number) => {
 
 const RACK_GLYPH: Record<RackKind, string> = { high: 'H', medium: 'M', low: 'L', rig: 'R', subsystem: 'S' };
 const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem']);
+
+/**
+ * 提示默认从上方弹出；靠近页面上沿（放不下）就改从下方，靠近左右边缘就改成与该边对齐，避免被截断。
+ * 提示最大约 360 宽、约 380 高。
+ */
+const TIP_WIDTH = 360;
+const TIP_HEIGHT = 340;
+const tipPlacement = ref<'top' | 'bottom' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'>('top');
+const onSlotEnter = (event: MouseEvent) => {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const vertical = rect.top >= TIP_HEIGHT || rect.top >= window.innerHeight - rect.bottom ? 'top' : 'bottom';
+  const centerX = rect.left + rect.width / 2;
+  const half = TIP_WIDTH / 2;
+  const side = centerX < half ? '-start' : centerX > window.innerWidth - half ? '-end' : '';
+  tipPlacement.value = `${vertical}${side}` as typeof tipPlacement.value;
+};
 
 /** clean：环内装备图标用无角标版本；拖拽预览、弹药等其他图标保持默认 */
 const iconUrl = (typeID: number, clean = false): string => {
