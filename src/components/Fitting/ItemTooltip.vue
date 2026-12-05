@@ -187,33 +187,33 @@ const attrs = computed(() => {
 
 <style scoped>
 .item-tip {
-  max-width: 280px;
+  max-width: min(340px, 86vw);
   font-family: var(--font-ui);
-  font-size: var(--t-md);
+  font-size: calc(var(--t-md) + 2px);
   color: #cfd8de;
 }
 
 .item-tip-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .item-tip-head img {
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   border: 1px solid rgba(120, 140, 150, 0.4);
 }
 
 .item-tip-head b {
   display: block;
   color: #e8eef2;
-  font-size: var(--t-md);
+  font-size: calc(var(--t-md) + 2px);
 }
 
 .item-tip-state {
   color: #8fa0aa;
-  font-size: var(--t-sm);
+  font-size: calc(var(--t-sm) + 1px);
 }
 
 .item-tip-desc {

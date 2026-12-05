@@ -434,7 +434,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, h, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type VNodeChild } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
 import type { FitViolation } from '@/tools/fitting/engine/compute';
@@ -2231,13 +2231,27 @@ const supportsState = (item: { type_id: number }, state: State): boolean => {
   return caps.value?.heatable.has(item.type_id) ?? false;
 };
 
+/** 变种/相似列表的单项：名字前带该装备的图标（默认样式） */
+const menuTypeOption = (variant: { typeID: number; name: string }) => ({
+  label: variant.name,
+  key: `variant:${variant.typeID}`,
+  icon: () =>
+    h('img', {
+      src: getImageUrl({ id: variant.typeID, category: 'types', variation: 'icon', size: 32 }),
+      alt: '',
+      loading: 'lazy',
+      draggable: false,
+      style: 'width:24px;height:24px;display:block;',
+    }),
+});
+
 const menuOptions = computed(() => {
   const items = menuSelectedEntries.value.map((entry) => entry.item);
   const options: {
     label: string;
     key: string;
     disabled?: boolean;
-    children?: { label: string; key: string }[];
+    children?: { label: string; key: string; icon?: () => VNodeChild }[];
   }[] = [];
 
   for (const state of ['online', 'active', 'overload', 'offline'] as State[]) {
@@ -2266,20 +2280,14 @@ const menuOptions = computed(() => {
     options.push({
       label: i18n.t('fitting.window.variants'),
       key: 'variants',
-      children: variants.value.map((variant) => ({
-        label: variant.name,
-        key: `variant:${variant.typeID}`,
-      })),
+      children: variants.value.map(menuTypeOption),
     });
   }
   if (menuSameType.value && similar.value.length > 0) {
     options.push({
       label: i18n.t('fitting.window.similar'),
       key: 'similar',
-      children: similar.value.map((variant) => ({
-        label: variant.name,
-        key: `variant:${variant.typeID}`,
-      })),
+      children: similar.value.map(menuTypeOption),
     });
   }
   options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });

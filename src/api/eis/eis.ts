@@ -13,6 +13,8 @@ export interface IMAGE {
   variation?: VARIATION;
   size?: number;
   tenant?: TENANT;
+  /** 仅外部图标服务有效：'clean' 为无角标的版本；服务不可用或尺寸不支持时忽略，走官方 */
+  style?: 'clean';
 }
 
 /**
@@ -27,6 +29,7 @@ const ICON_SERVICE_BASE = ((import.meta.env.VITE_ICON_SERVICE_BASE as string | u
   .replace(/\/+$/, '');
 const ICON_SERVICE_DEFAULT_SIZE = 64;
 const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256]);
+const ICON_SERVICE_CLEAN_PREFIX = 'clean';
 const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
 
 const DEFAULT_TENANT: TENANT = 'tranquility';
@@ -56,7 +59,7 @@ const defaultVariant = (category: CATEGORY): VARIATION | undefined => {
 };
 
 export const getImageUrl = (image: IMAGE): string => {
-  const { category, id, size, variation, tenant = DEFAULT_TENANT } = image;
+  const { category, id, size, variation, tenant = DEFAULT_TENANT, style } = image;
 
   const variant = variation ?? defaultVariant(category);
 
@@ -79,7 +82,8 @@ export const getImageUrl = (image: IMAGE): string => {
     ICON_SERVICE_SIZES.has(size ?? ICON_SERVICE_DEFAULT_SIZE)
   ) {
     const px = size ?? ICON_SERVICE_DEFAULT_SIZE;
-    return `${ICON_SERVICE_BASE}/${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
+    const prefix = style === 'clean' ? `${ICON_SERVICE_CLEAN_PREFIX}/` : '';
+    return `${ICON_SERVICE_BASE}/${prefix}${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
   }
 
   return getOfficialImageUrl(image);

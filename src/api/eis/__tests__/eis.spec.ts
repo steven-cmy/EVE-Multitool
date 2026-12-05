@@ -36,6 +36,23 @@ describe('getImageUrl', () => {
     );
   });
 
+  it('clean 样式走 /clean/ 路径，不支持的尺寸和未配置服务时忽略并走官方，回退地址正确', async () => {
+    const { getImageUrl, officialFallbackFor } = await load('https://icons.example/t');
+    expect(getImageUrl({ category: 'types', id: 34, size: 64, style: 'clean' })).toBe(
+      'https://icons.example/t/clean/34_64.png',
+    );
+    expect(getImageUrl({ category: 'types', id: 34, size: 512, style: 'clean' })).toBe(
+      'https://images.evetech.net/types/34/icon?size=512',
+    );
+    expect(officialFallbackFor('https://icons.example/t/clean/34_64.png')).toBe(
+      'https://images.evetech.net/types/34/icon?size=64',
+    );
+    const off = await load('');
+    expect(off.getImageUrl({ category: 'types', id: 34, size: 64, style: 'clean' })).toBe(
+      'https://images.evetech.net/types/34/icon?size=64',
+    );
+  });
+
   it('服务不支持的尺寸（512、1024）走官方', async () => {
     const { getImageUrl } = await load('https://icons.example/t');
     expect(getImageUrl({ category: 'types', id: 34, size: 256 })).toBe('https://icons.example/t/34_256.png');
