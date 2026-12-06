@@ -36,7 +36,16 @@ describe('menuLists', () => {
     const bases = new Map([[10, [1, 2, 3]]]);
     const result = menuLists({ row: rows[5]!, rows, abyssalBases: bases, marketParent });
     expect(result.variants).toEqual([1, 2, 3]);
-    expect(result.similar).toEqual([]);
+    // 相似按原版（meta 最高的 2 号）处理：同 meta、同父市场分组、不在变种里的 4 号
+    expect(result.similar).toEqual([4]);
+  });
+
+  it('深渊装备的相似参照原版：原版同类（同 meta、同父分组）出现', () => {
+    const extra: MenuRow = mod(20, 52, 2, 1936, 20);
+    const bases = new Map([[10, [1, 2]]]);
+    const result = menuLists({ row: rows[5]!, rows: [...rows, extra], abyssalBases: bases, marketParent });
+    expect(result.variants).toEqual([1, 2]);
+    expect(result.similar).toEqual([4, 20]);
   });
 
   it('没有映射的深渊装备退回家族逻辑（无变种）', () => {

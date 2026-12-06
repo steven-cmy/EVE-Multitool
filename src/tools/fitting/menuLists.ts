@@ -52,7 +52,13 @@ export function menuLists(input: MenuListInput): { variants: number[]; similar: 
   }
   variants = variants.slice(0, limit);
 
-  const market = row[4] as number;
+  // 深渊装备自己没有市场分组和家族：相似按它的原版装备处理（取 meta 最高的那个原版作参照）
+  const reference =
+    bases && variants.length > 0
+      ? variants.reduce((best, entry) => ((entry[3] as number) > (best[3] as number) ? entry : best))
+      : row;
+  const referenceMeta = reference[3] as number;
+  const market = reference[4] as number;
   const scope = (marketGroup: number): number => {
     const parent = marketParent?.get(marketGroup);
     return parent && parent > 0 ? parent : marketGroup;
@@ -62,7 +68,7 @@ export function menuLists(input: MenuListInput): { variants: number[]; similar: 
   const similar = modules.filter(
     (entry) =>
       !taken.has(entry[0] as number) &&
-      entry[3] === meta &&
+      entry[3] === referenceMeta &&
       (rowScope <= 0 || ((entry[4] as number) > 0 && scope(entry[4] as number) === rowScope)),
   );
   return {
