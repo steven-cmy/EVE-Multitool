@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "舰船和装配",
-      "other": "其他",
+      "nonEmpire": "非帝国",
       "modulesTab": "装备",
       "chargesTab": "弹药",
       "search": "搜索",

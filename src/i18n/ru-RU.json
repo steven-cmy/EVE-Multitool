@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "Корабли и оснастки",
-      "other": "Прочие",
+      "nonEmpire": "Вне империй",
       "modulesTab": "Модули",
       "chargesTab": "Заряды",
       "search": "Поиск",

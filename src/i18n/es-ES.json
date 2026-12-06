@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
-      "other": "Otras",
+      "nonEmpire": "Fuera de los imperios",
       "modulesTab": "Módulos",
       "chargesTab": "Munición",
       "search": "Buscar",

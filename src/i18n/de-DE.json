@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
-      "other": "Sonstige",
+      "nonEmpire": "Nicht-Imperium",
       "modulesTab": "Module",
       "chargesTab": "Munition",
       "search": "Suchen",

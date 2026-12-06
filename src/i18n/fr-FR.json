@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "Coques et équipements",
-      "other": "Autres",
+      "nonEmpire": "Hors empires",
       "modulesTab": "Modules",
       "chargesTab": "Munitions",
       "search": "Rechercher",
