@@ -30,17 +30,17 @@ describe('ActivityBlock 材料表', () => {
     expect(heads).not.toContain('总价');
   });
 
-  it('传入价格后数量列换成总价，数量变成名称旁小字', async () => {
+  it('传入价格后数量列保留原始数值，另加总价列', async () => {
     i18n.global.locale.value = 'zh-CN';
-    const wrapper = render({ me: 0, runs: 1, prices: new Map([[34, 5]]) });
+    const wrapper = render({ me: 10, runs: 1, prices: new Map([[34, 5]]) });
     await flushPromises();
     const heads = wrapper.findAll('th').map((th) => th.text());
-    expect(heads).toEqual(['物品', '总价']);
+    expect(heads).toEqual(['物品', '每流程', '总价']);
     const rows = wrapper.findAll('tbody tr');
-    expect(rows[0].text()).toContain('×100');
+    expect(rows[0].text()).toContain('100');
     expect(rows[0].find('.price-num').text().replace(/\D/g, '')).toMatch(/^500/);
     // 没有价格的材料显示占位符
-    expect(rows[1].text()).toContain('×5');
+    expect(rows[1].text()).toContain('5');
     expect(rows[1].find('.price-num').text()).toBe('—');
   });
 });
