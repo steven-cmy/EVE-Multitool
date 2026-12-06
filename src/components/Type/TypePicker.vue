@@ -65,9 +65,6 @@ const primaryName = (row: SdeSearchRow): string =>
     fallback: String(row[0]),
   });
 
-const secondaryName = (row: SdeSearchRow): string =>
-  (lang.value === 'zh' ? row[1] : row[2]) || row[5]?.en || row[5]?.zh || '';
-
 const options = computed<TypePickerOption[]>(() =>
   rows.value.map((row) => ({
     value: row[0],
@@ -79,15 +76,11 @@ const options = computed<TypePickerOption[]>(() =>
 const renderLabel = (option: SelectOption) => {
   const row = (option as TypePickerOption).row;
   const primary = primaryName(row);
-  const secondary = secondaryName(row);
 
   return h('div', { class: 'type-picker-label' }, [
     h('span', { class: 'type-picker-icon' }, [h(TypeImage, { typeid: row[0] })]),
     h('span', { class: 'type-picker-names' }, [
       h('span', { class: 'type-picker-primary' }, primary),
-      secondary && secondary !== primary
-        ? h('span', { class: 'type-picker-secondary' }, secondary)
-        : null,
     ]),
   ]);
 };
@@ -206,14 +199,6 @@ onBeforeUnmount(() => {
 }
 
 .type-picker-primary {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.type-picker-secondary {
-  font-size: var(--t-xs);
-  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
