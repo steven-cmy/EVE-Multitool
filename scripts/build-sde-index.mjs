@@ -137,6 +137,9 @@ const fittingTypes = [];
 const publishedGroup = new Map();
 /** typeID → variationParentTypeID（SDE types 记录自带） */
 const variationParent = new Map();
+/** 舰船 typeID → factionID / raceID（types 记录自带） */
+const shipFaction = new Map();
+const shipRace = new Map();
 let typeCount = 0;
 let publishedCount = 0;
 let badLines = 0;
@@ -191,6 +194,10 @@ for await (const line of reader) {
 
     const categoryID = groupCategory.get(record.groupID);
     listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID);
+    if (categoryID === 6) {
+      if (record.factionID > 0) shipFaction.set(record.typeID, record.factionID);
+      if (record.raceID > 0) shipRace.set(record.typeID, record.raceID);
+    }
     if (categoryID !== undefined && FITTING_CATEGORIES.has(categoryID)) {
       fittingTypes.push([
         record.typeID,
@@ -335,6 +342,7 @@ for (let i = 0; i < fittingTypes.length; i++) {
     stats[7] ?? 0,
     stats[8] ?? 0,
     stats[9] ?? 0,
+    shipFaction.get(row[0]) ?? 0,
   ];
 }
 
@@ -518,11 +526,26 @@ for (const list of Object.values(abyssalBases)) {
   list.sort((a, b) => a - b);
 }
 
+// 舰船列表的帝国子分类：帝国 = 可建角色的种族（races 记录带 skills），
+// 对应的势力取该种族舰船里最常见的 factionID，名称用种族名
+/** @type {{ factionID: number, name: Record<string, string> }[]} */
+const empires = [];
+await readJsonl('races', (record) => {
+  if (!record.skills || !record.name) return;
+  const tally = new Map();
+  for (const [typeID, race] of shipRace) {
+    const faction = shipFaction.get(typeID);
+    if (race === record.raceID && faction) tally.set(faction, (tally.get(faction) ?? 0) + 1);
+  }
+  const top = [...tally].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  if (top) empires.push({ factionID: top[0], name: record.name });
+});
+
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, empires }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(
