@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupShipsByRace } from '../shipRaces';
+import { groupShipsByRace, isSpecialEdition } from '../shipRaces';
 
 const RACE: Record<number, number> = {
   587: 2, // Rifter 米玛塔尔
@@ -30,5 +30,19 @@ describe('groupShipsByRace', () => {
 
   it('空列表没有分桶', () => {
     expect(groupShipsByRace([], () => 0, () => '', 'en')).toEqual([]);
+  });
+});
+
+describe('isSpecialEdition', () => {
+  it('势力版 / 故事线 / 官员 / 死亡空间算特别版', () => {
+    for (const meta of [3, 4, 5, 6]) {
+      expect(isSpecialEdition(meta)).toBe(true);
+    }
+  });
+
+  it('普通、T2、T3 和缺失不算', () => {
+    for (const meta of [0, 1, 2, 14, undefined]) {
+      expect(isSpecialEdition(meta)).toBe(false);
+    }
   });
 });

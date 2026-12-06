@@ -1,5 +1,6 @@
-/** 舰船列表的势力（SDE raceID）分组；没有种族的舰船（raceID 为 0）放最后 */
+/** 舰船列表的势力分组；没有归属的舰船（key 为 0）放最后 */
 export interface RaceBucket {
+  /** 分组键：普通舰船是 SDE 的 raceID，特别版是 factionID */
   race: number;
   label: string;
   ids: number[];
@@ -31,3 +32,9 @@ export function groupShipsByRace(
       a.race === 0 ? 1 : b.race === 0 ? -1 : a.label.localeCompare(b.label, locale),
     );
 }
+
+/** 特别版舰船的 SDE metaGroupID：3 故事线 / 4 势力（海军型、海盗型）/ 5 官员 / 6 死亡空间；1 普通、2 T2、14 T3 不算 */
+const SPECIAL_META_GROUPS = new Set([3, 4, 5, 6]);
+
+export const isSpecialEdition = (metaGroupID: number | undefined): boolean =>
+  metaGroupID !== undefined && SPECIAL_META_GROUPS.has(metaGroupID);

@@ -986,6 +986,7 @@
     "browser": {
       "hullsTab": "Schiffe & Fittings",
       "raceOther": "Sonstige",
+      "special": "Sondereditionen",
       "modulesTab": "Module",
       "chargesTab": "Munition",
       "search": "Suchen",

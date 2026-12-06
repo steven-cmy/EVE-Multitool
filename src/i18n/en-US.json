@@ -986,6 +986,7 @@
     "browser": {
       "hullsTab": "Hulls & Fits",
       "raceOther": "Other",
+      "special": "Special editions",
       "modulesTab": "Modules",
       "chargesTab": "Charges",
       "search": "Search",

@@ -114,7 +114,12 @@
           @click="toggle(row.id)"
         >
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
-          <CrumbIcon v-if="tab !== 'hulls' || row.depth > 0" :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
+          <CrumbIcon
+            v-if="tab !== 'hulls' || row.depth > 0"
+            :icon-id="row.iconId"
+            :icon-type-id="row.iconTypeId"
+            :corporation-id="row.corporationId"
+          />
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
@@ -156,11 +161,14 @@ import {
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
-  loadRaceIcons,
+  FACTION_COLUMN,
+  loadFactions,
+  loadRaceFactions,
   loadRaceNames,
   pickLocale,
   searchTypes,
   type FittingIndexRow,
+  type FactionInfo,
   type Localized,
   RACE_COLUMN,
   type RepresentativeTypes,
@@ -170,7 +178,7 @@ import {
 } from '@/api/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
 import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
-import { groupShipsByRace } from '@/tools/fitting/shipRaces';
+import { groupShipsByRace, isSpecialEdition } from '@/tools/fitting/shipRaces';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import CrumbIcon from '@/components/Type/CrumbIcon.vue';
@@ -242,8 +250,10 @@ let marketGroups = new Map<number, SdeMarketGroup>();
 let shipGroups: SdeGroup[] = [];
 /** raceID → 种族名；索引较旧时为空，此时舰船只按船组分 */
 let raceNames = new Map<number, Localized>();
-/** raceID → SDE iconID */
-let raceIcons = new Map<number, number>();
+/** factionID → 名称与图标 */
+let factions = new Map<number, FactionInfo>();
+/** raceID → 该种族舰船最常见的 factionID（用它的图标当种族图标） */
+let raceFactions = new Map<number, number>();
 const ready = ref(false);
 /** 分组图标用的代表物品；加载失败或未到时分组显示通用图标 */
 const representatives = ref<RepresentativeTypes>();
@@ -363,6 +373,8 @@ interface BrowserRow {
   /** 分组行的图标：SDE iconID 与代表物品，和市场列表同一套回退 */
   iconId?: number;
   iconTypeId?: number;
+  /** 势力公司（官方图片服务里的势力徽标） */
+  corporationId?: number;
 }
 
 /** 弹药能否装进当前选中的装备（按弹药组；尺寸只在名称带 S/M/L/XL 后缀时比较） */
@@ -599,39 +611,93 @@ watch(
   },
 );
 
-/** 种族子分组的行 id：负数，和船组 id、市场分组 id 都不冲突 */
-const raceRowId = (groupID: number, raceID: number): number => -(groupID * 1000 + raceID);
+/**
+ * 子分组的行 id：负数，和船组 id、市场分组 id 都不冲突。
+ * special 区分普通 / 特别版里的同一个键（种族 id 和势力 id 数值上会重叠）。
+ */
+const SPECIAL_ROW = 9_999_999;
+const raceRowId = (groupID: number, key: number, special = false): number =>
+  -(groupID * 10_000_000 + (special ? 5_000_000 : 0) + key);
 
 const raceName = (raceID: number): string =>
   raceID > 0 ? pickLocale(raceNames.get(raceID), lang.value) || String(raceID) : i18n.t('fitting.browser.raceOther');
 
-/** 船组下的舰船按势力（SDE 的 raceID）分子分组；索引没有种族信息时直接平铺 */
+const factionName = (factionID: number): string =>
+  factionID > 0
+    ? pickLocale(factions.get(factionID)?.name, lang.value) || String(factionID)
+    : i18n.t('fitting.browser.raceOther');
+
+/** 种族：用该种族最常见势力的图标；特别版：用舰船自己的势力。SDE 没有图标时再回退到舰船图标 */
+const factionIcon = (factionID: number | undefined, fallbackTypeID: number) => {
+  const info = factionID ? factions.get(factionID) : undefined;
+  return {
+    iconId: info?.iconID || undefined,
+    corporationId: info?.corporationID || undefined,
+    iconTypeId: fallbackTypeID,
+  };
+};
+
+/**
+ * 一组舰船分成子分组，depth 是子分组行的缩进层级。
+ * 普通舰船按 SDE 的 raceID 分；特别版按 factionID 分（海军型是各帝国，海盗版是 Angel、Guristas 等）。
+ */
+const raceLevel = (groupID: number, ids: number[], depth: number, special: boolean): BrowserRow[] => {
+  const result: BrowserRow[] = [];
+  const column = special ? FACTION_COLUMN : RACE_COLUMN;
+  for (const bucket of groupShipsByRace(
+    ids,
+    (id) => rowByType.get(id)?.[column] ?? 0,
+    special ? factionName : raceName,
+    lang.value,
+  )) {
+    const id = raceRowId(groupID, bucket.race, special);
+    const open = expanded.value.has(id);
+    result.push({
+      key: `r${groupID}:${special ? 's' : 'n'}:${bucket.race}`,
+      kind: 'group',
+      id,
+      depth,
+      label: bucket.label,
+      open,
+      ...factionIcon(special ? bucket.race : raceFactions.get(bucket.race), bucket.ids[0]),
+    });
+    if (open) {
+      result.push(...flatTypes(bucket.ids, depth + 1));
+    }
+  }
+  return result;
+};
+
+/**
+ * 船组下的舰船：先按势力（SDE 的 raceID）分子分组，特别版（SDE 的 metaGroupID：故事线、势力、官员、死亡空间）
+ * 单独放一个“特别版”子分组，里面再按势力（factionID）分；索引没有种族信息时直接平铺。
+ */
 const raceRows = (groupID: number, ids: number[]): BrowserRow[] => {
   if (raceNames.size === 0) {
     return flatTypes(ids, 1);
   }
-  const result: BrowserRow[] = [];
-  for (const bucket of groupShipsByRace(
-    ids,
-    (id) => rowByType.get(id)?.[RACE_COLUMN] ?? 0,
-    raceName,
-    lang.value,
-  )) {
-    const id = raceRowId(groupID, bucket.race);
+  const specialSet = new Set(ids.filter((id) => isSpecialEdition(rowByType.get(id)?.[3])));
+  const special = ids.filter((id) => specialSet.has(id));
+  const result = raceLevel(
+    groupID,
+    ids.filter((id) => !specialSet.has(id)),
+    1,
+    false,
+  );
+  if (special.length > 0) {
+    const id = raceRowId(groupID, SPECIAL_ROW);
     const open = expanded.value.has(id);
     result.push({
-      key: `r${groupID}:${bucket.race}`,
+      key: `r${groupID}:special`,
       kind: 'group',
       id,
       depth: 1,
-      label: bucket.label,
+      label: i18n.t('fitting.browser.special'),
       open,
-      iconId: raceIcons.get(bucket.race),
-      // 没有官方图标的势力用该势力的一艘舰船图标，统一回退
-      iconTypeId: bucket.ids[0],
+      iconTypeId: special[0],
     });
     if (open) {
-      result.push(...flatTypes(bucket.ids, 2));
+      result.push(...raceLevel(groupID, special, 2, true));
     }
   }
   return result;
@@ -780,16 +846,18 @@ watch(
 
 onMounted(async () => {
   try {
-    const [index, names, groups, hullGroups, races, icons] = await Promise.all([
+    const [index, names, groups, hullGroups, races, factionTable, raceFactionTable] = await Promise.all([
       loadFittingIndexRows(),
       getSearchRowMap(),
       getMarketGroupMap(),
       listGroupsByCategory(6),
       loadRaceNames().catch(() => new Map<number, Localized>()),
-      loadRaceIcons().catch(() => new Map<number, number>()),
+      loadFactions().catch(() => new Map<number, FactionInfo>()),
+      loadRaceFactions().catch(() => new Map<number, number>()),
     ]);
     raceNames = races;
-    raceIcons = icons;
+    factions = factionTable;
+    raceFactions = raceFactionTable;
     shipGroups = hullGroups;
     indexRows = index;
     rowByType = new Map(index.map((row) => [row[0], row]));
