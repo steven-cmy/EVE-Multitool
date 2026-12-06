@@ -573,7 +573,7 @@
     "title": "査定",
     "kicker": "マーケット",
     "subtitle": "アイテムを貼り付けて、選択中のマーケットで査定します。",
-    "placeholder": "リストを貼り付け（例: 10 x Tritanium、三钛合金 500）",
+    "placeholder": "EFT フィット、インベントリ、カーゴスキャン、契約アイテム、リストを貼り付け（例: 10 x Tritanium、Pyerite 500）",
     "estimate": "査定する",
     "modeExact": "正確",
     "modeQuick": "簡易",

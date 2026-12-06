@@ -270,6 +270,7 @@ import { useTokenStore } from '@/stores/TokenStore';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { isEstimated } from '@/tools/industry/formulaSources';
 import { parseLines } from '@/tools/appraisal/parse';
+import { resolveLines } from '@/tools/appraisal/resolve';
 import {
   loadGroupItems,
   loadReprocessItem,
@@ -880,27 +881,10 @@ const runPaste = async () => {
   pasteBusy.value = true;
   pasteError.value = undefined;
   try {
-    const { lines } = parseLines(pasteText.value);
-    const unrecognized: string[] = [];
-    const resolved: InventoryLine[] = [];
-    const nameCache = new Map<string, number | undefined>();
-
-    for (const line of lines) {
-      if (line.error || !line.name) {
-        unrecognized.push(line.raw);
-        continue;
-      }
-      const key = line.name.toLowerCase();
-      if (!nameCache.has(key)) {
-        nameCache.set(key, await findTypeByExactName(line.name));
-      }
-      const typeID = nameCache.get(key);
-      if (typeID === undefined) {
-        unrecognized.push(line.raw);
-        continue;
-      }
-      resolved.push({ typeID, quantity: line.quantity ?? 1 });
-    }
+    const { items: resolved, unrecognized } = await resolveLines(
+      parseLines(pasteText.value).lines,
+      findTypeByExactName,
+    );
 
     const merged = mergeInventoryLines(resolved).slice(0, MAX_PASTE_ITEMS);
     const compressedMap = await getCompressedTypeMap().catch(() => new Map<number, number>());

@@ -573,7 +573,7 @@
     "title": "Tasación",
     "kicker": "MERCADO",
     "subtitle": "Pega objetos para tasarlos en el mercado seleccionado.",
-    "placeholder": "Pega una lista, p. ej. 10 x Tritanium o Pyerite 500",
+    "placeholder": "Pega un ajuste EFT, inventario, escaneo de carga, objetos de contrato o una lista, p. ej. 10 x Tritanium o Pyerite 500",
     "estimate": "Tasar",
     "modeExact": "Exacto",
     "modeQuick": "Rápido",

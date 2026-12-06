@@ -65,6 +65,7 @@
           :columns="columns"
           :data="rows"
           :row-key="(row: AppraisalRow) => row.typeID"
+          class="appraisal-table"
           size="small"
           :bordered="false"
           :single-line="false"
@@ -90,6 +91,7 @@ import {
 } from '@/api/market';
 import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
+import { resolveLines } from '@/tools/appraisal/resolve';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
@@ -145,7 +147,7 @@ const columns = computed(() => [
   {
     title: '',
     key: 'icon',
-    width: 48,
+    width: 36,
     render: (row: AppraisalRow) => h(TypeImage, { typeid: row.typeID }),
   },
   {
@@ -162,6 +164,7 @@ const columns = computed(() => [
   {
     title: i18n.t('appraisal.column.quantity'),
     key: 'quantity',
+    align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.quantity - b.quantity,
     render: (row: AppraisalRow) => row.quantity.toLocaleString(lang.value),
   },
@@ -182,7 +185,11 @@ const columns = computed(() => [
   {
     title: i18n.t('appraisal.column.subtotal'),
     key: 'subtotal',
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell * a.quantity - b.sell * b.quantity,
+    defaultSortOrder: 'descend' as const,
+    // 快速模式没有卖价，小计都是 0，退回按参考价小计排
+    sorter: (a: AppraisalRow, b: AppraisalRow) =>
+      a.sell * a.quantity - b.sell * b.quantity ||
+      (a.reference ?? 0) * a.quantity - (b.reference ?? 0) * b.quantity,
     align: 'right' as const,
     render: (row: AppraisalRow) => price(row.sell * row.quantity),
   },
@@ -198,6 +205,7 @@ const columns = computed(() => [
   {
     title: i18n.t('appraisal.column.volume'),
     key: 'volume',
+    align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.volume * a.quantity - b.volume * b.quantity,
     render: (row: AppraisalRow) =>
       `${(row.volume * row.quantity).toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
@@ -253,27 +261,13 @@ const estimate = async () => {
   capHit.value = false;
 
   try {
-    const { lines } = parseLines(text.value);
-    const unresolved: string[] = [];
+    const { items, unrecognized: unresolved } = await resolveLines(
+      parseLines(text.value).lines,
+      findTypeByExactName,
+    );
     const quantities = new Map<number, number>();
-    const nameCache = new Map<string, number | undefined>();
-
-    for (const line of lines) {
-      if (line.error || !line.name) {
-        unresolved.push(line.raw);
-        continue;
-      }
-
-      const cacheKey = line.name.toLowerCase();
-      if (!nameCache.has(cacheKey)) {
-        nameCache.set(cacheKey, await findTypeByExactName(line.name));
-      }
-      const typeID = nameCache.get(cacheKey);
-      if (typeID === undefined) {
-        unresolved.push(line.raw);
-        continue;
-      }
-      quantities.set(typeID, (quantities.get(typeID) ?? 0) + (line.quantity ?? 1));
+    for (const item of items) {
+      quantities.set(item.typeID, (quantities.get(item.typeID) ?? 0) + item.quantity);
     }
 
     let ids = [...quantities.keys()];
@@ -398,6 +392,34 @@ watch(
 .appraisal-total b {
   font-size: var(--t-lg);
   color: var(--text);
+}
+
+.appraisal-table :deep(.n-data-table-th),
+.appraisal-table :deep(.n-data-table-td) {
+  padding: 2px var(--s3);
+  line-height: 20px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.appraisal-table :deep(.n-data-table-td) {
+  font-size: var(--t-sm);
+}
+
+/* 价格组件默认按基线对齐、币种缩小，紧凑行里统一字号并居中 */
+.appraisal-table :deep(.price) {
+  align-items: center;
+}
+
+.appraisal-table :deep(.price-cur) {
+  font-size: inherit;
+}
+
+.appraisal-table :deep(.n-image),
+.appraisal-table :deep(.n-image img) {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .appraisal-unrecognized h3 {
