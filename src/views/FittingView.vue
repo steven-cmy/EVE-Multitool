@@ -45,6 +45,7 @@
         <ModuleBrowser
           :saved-fits="savedFits"
           :charge-context="chargeContext"
+          :charge-modules="chargeModules"
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
           :resources="browserResources"
@@ -320,6 +321,7 @@
         <ModuleBrowser
           :saved-fits="savedFits"
           :charge-context="chargeContext"
+          :charge-modules="chargeModules"
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
           :resources="browserResources"
@@ -1754,7 +1756,7 @@ const chargeAttributes = (dogma: SdeTypeDogma | undefined) => {
     (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
   );
   return {
-    groups: [604, 605, 606, 607, 608]
+    groups: [604, 605, 606, 609, 610]
       .map((id) => attributes.get(id))
       .filter((value): value is number => value !== undefined),
     size: attributes.get(128),
@@ -1816,7 +1818,7 @@ const applyChargeToAll = async (typeID: number) => {
 };
 
 const groupsOf = (attributes: Map<number, number>): number[] =>
-  [604, 605, 606, 607, 608]
+  [604, 605, 606, 609, 610]
     .map((id) => attributes.get(id))
     .filter((value): value is number => value !== undefined);
 
@@ -1830,6 +1832,23 @@ const chargeContext = computed(() => {
   const { groups, size } = chargeAttributes(selectedDogma.value);
   return groups.length > 0 ? { groups, size, moduleName: typeName(item.type_id) } : undefined;
 });
+
+/** 环里能装弹药的装备（按类型去重），弹药标签用它们的图标做过滤 */
+const chargeModules = ref<{ typeID: number; groups: number[]; size?: number; moduleName: string }[]>([]);
+watch(
+  () => [...new Set(fit.value.items.filter((i) => ['high', 'medium', 'low'].includes(i.slot.type)).map((i) => i.type_id))].join(','),
+  async (key) => {
+    const ids = key ? key.split(',').map(Number) : [];
+    const list = await Promise.all(
+      ids.map(async (typeID) => {
+        const { groups, size } = chargeAttributes(await getTypeDogma(typeID));
+        return groups.length > 0 ? { typeID, groups, size, moduleName: typeName(typeID) } : undefined;
+      }),
+    );
+    chargeModules.value = list.filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+  },
+  { immediate: true },
+);
 
 watch(
   () =>
@@ -2800,7 +2819,7 @@ watch(
         moduleAmmo.set(item.type_id, {
           capacity: type?.capacity ?? 0,
           // chargeGroup1：能装弹药的装备才有
-          takesCharges: attrOf(dogma, 604) > 0,
+          takesCharges: [604, 605, 606, 609, 610].some((id) => attrOf(dogma, id) > 0),
         });
       }
       const chargeID = item.charge?.type_id;

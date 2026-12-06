@@ -987,6 +987,7 @@
       "loading": "加载中…",
       "empty": "没有找到",
       "chargesFor": "{module} 可用的弹药",
+      "chargeModules": "可装弹药的装备",
       "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。",
       "filterSlot": "只显示可装入{slot}的装备",
       "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",

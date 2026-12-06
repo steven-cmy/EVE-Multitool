@@ -422,12 +422,12 @@ export function clearBoosterToCargo(fit: Fit, index: number): Fit {
   return moveItemToCargo(removed, item.type_id, 1);
 }
 
-/** 校验：弹药能否装进某个装备（chargeGroup1..5 = 604..608，chargeSize = 128） */
+/** 校验：弹药能否装进某个装备（chargeGroup1..5 = 604/605/606/609/610，chargeSize = 128） */
 export function chargeFits(
   module: { attributes: Map<number, number> },
   charge: { groupID: number; size?: number },
 ): boolean {
-  const groups = [604, 605, 606, 607, 608]
+  const groups = [604, 605, 606, 609, 610]
     .map((id) => module.attributes.get(id))
     .filter((value): value is number => value !== undefined);
   if (!groups.includes(charge.groupID)) {

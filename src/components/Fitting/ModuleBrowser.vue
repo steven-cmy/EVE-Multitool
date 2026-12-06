@@ -26,6 +26,26 @@
       />
     </label>
 
+    <div
+      v-if="tab === 'charges' && chargeModules && chargeModules.length > 0"
+      class="browser-chargers"
+      role="group"
+      :aria-label="i18n.t('fitting.browser.chargeModules')"
+    >
+      <button
+        v-for="mod in chargeModules"
+        :key="mod.typeID"
+        type="button"
+        class="browser-charger"
+        :class="{ 'is-active': chargeFilterTypeID === mod.typeID }"
+        :title="mod.moduleName"
+        :aria-pressed="chargeFilterTypeID === mod.typeID"
+        @click="toggleChargeFilter(mod.typeID)"
+      >
+        <img :src="iconUrl(mod.typeID)" alt="" loading="lazy" />
+      </button>
+    </div>
+
     <div v-if="tab === 'hulls'" class="browser-toggles">
       <label :class="{ 'is-disabled': savedShipIDs.size === 0 }">
         <input v-model="fittedShipsOnly" type="checkbox" :disabled="savedShipIDs.size === 0" />
@@ -75,8 +95,8 @@
         <div class="browser-heading">{{ i18n.t('fitting.browser.hulls') }}</div>
       </template>
 
-      <div v-if="tab === 'charges' && chargeContext" class="browser-heading">
-        {{ i18n.t('fitting.browser.chargesFor', { module: chargeContext.moduleName }) }}
+      <div v-if="tab === 'charges' && activeChargeContext" class="browser-heading">
+        {{ i18n.t('fitting.browser.chargesFor', { module: activeChargeContext.moduleName }) }}
       </div>
       <div v-else-if="tab === 'charges' && !query" class="browser-note">
         {{ i18n.t('fitting.browser.chargeHint') }}
@@ -153,6 +173,8 @@ const props = defineProps<{
   savedFits: { id: string; name: string; shipTypeID?: number }[];
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
+  /** 环里能装弹药的装备（按类型去重）；点图标可过滤出它能装的所有弹药 */
+  chargeModules?: { typeID: number; groups: number[]; size?: number; moduleName: string }[];
   /** 外部要求切换标签（例如选中了装备后切到弹药） */
   requestedTab?: BrowserTab;
   /** 选中槽位后只显示该槽位能装的装备 */
@@ -328,8 +350,26 @@ interface BrowserRow {
 /** 弹药能否装进当前选中的装备（按弹药组；尺寸只在名称带 S/M/L/XL 后缀时比较） */
 const SIZE_BY_SUFFIX: Record<string, number> = { S: 1, M: 2, L: 3, XL: 4 };
 
+const chargeFilterTypeID = ref<number>();
+const toggleChargeFilter = (typeID: number) => {
+  chargeFilterTypeID.value = chargeFilterTypeID.value === typeID ? undefined : typeID;
+};
+/** 手动点选的装备图标优先，其次是当前选中的装备 */
+const activeChargeContext = computed(() => {
+  const picked = props.chargeModules?.find((mod) => mod.typeID === chargeFilterTypeID.value);
+  return picked ?? props.chargeContext;
+});
+watch(
+  () => props.chargeModules,
+  (modules) => {
+    if (chargeFilterTypeID.value !== undefined && !modules?.some((m) => m.typeID === chargeFilterTypeID.value)) {
+      chargeFilterTypeID.value = undefined;
+    }
+  },
+);
+
 const chargeAllowed = (typeID: number): boolean => {
-  const context = props.chargeContext;
+  const context = activeChargeContext.value;
   if (!context) {
     return true;
   }
@@ -541,7 +581,7 @@ const rows = computed<BrowserRow[]>(() => {
   }
 
   // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开
-  if (tab.value === 'charges' && props.chargeContext) {
+  if (tab.value === 'charges' && activeChargeContext.value) {
     const ids = indexRows
       .filter((row) => row[1] === 8 && chargeAllowed(row[0]))
       .map((row) => row[0]);
@@ -709,6 +749,31 @@ onMounted(async () => {
 
 .browser-search-icon {
   color: var(--muted);
+}
+
+.browser-chargers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0 var(--s4);
+}
+
+.browser-charger {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  background: var(--panel-inset);
+  cursor: pointer;
+}
+
+.browser-charger img {
+  width: 24px;
+  height: 24px;
+}
+
+.browser-charger.is-active {
+  border-color: var(--accent-dim);
+  background: rgba(94, 82, 48, 0.35);
 }
 
 .browser-filter {

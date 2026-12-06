@@ -987,6 +987,7 @@
       "loading": "Loading…",
       "empty": "Nothing found",
       "chargesFor": "Charges for {module}",
+      "chargeModules": "Charge-capable modules",
       "chargeHint": "Select a fitted module to see its charges, or search by name.",
       "filterSlot": "Showing modules for {slot}",
       "slotHint": "No modules fit this slot with the current filters.",

@@ -987,6 +987,7 @@
       "loading": "読み込み中…",
       "empty": "見つかりません",
       "chargesFor": "{module}の弾薬",
+      "chargeModules": "弾薬を使う装備",
       "chargeHint": "装備中のモジュールを選ぶと対応する弾薬を表示します。名前でも検索できます。",
       "filterSlot": "{slot}用のモジュールを表示中",
       "slotHint": "現在のフィルターではこのスロットに合うモジュールがありません。",

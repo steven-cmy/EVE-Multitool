@@ -987,6 +987,7 @@
       "loading": "불러오는 중…",
       "empty": "결과 없음",
       "chargesFor": "{module}용 탄약",
+      "chargeModules": "탄약 사용 장비",
       "chargeHint": "장착된 모듈을 선택하면 사용 가능한 탄약이 표시됩니다. 이름으로 검색할 수도 있습니다.",
       "filterSlot": "{slot} 모듈 표시 중",
       "slotHint": "현재 필터로는 이 슬롯에 맞는 모듈이 없습니다.",

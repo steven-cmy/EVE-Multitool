@@ -149,6 +149,20 @@ describe('fitting model', () => {
     expect(chargeFits(module, { groupID: 99 })).toBe(false);
   });
 
+  it('chargeFits：第四、第五个弹药组属性（609/610）也要识别，如 T2 巡航导弹 656', () => {
+    const launcher = {
+      attributes: new Map([
+        [604, 386],
+        [605, 396],
+        [609, 656],
+      ]),
+    };
+    expect(chargeFits(launcher, { groupID: 656 })).toBe(true);
+    expect(chargeFits({ attributes: new Map([[610, 77]]) }, { groupID: 77 })).toBe(true);
+    // 607/608 不是弹药组属性
+    expect(chargeFits({ attributes: new Map([[607, 5]]) }, { groupID: 5 })).toBe(false);
+  });
+
   it('toEft：空位写成 [Empty … slot]，离线加 /OFFLINE，弹药跟在后面', () => {
     let fit = setModule(base(), 'high', 0, 1);
     fit = setCharge(fit, 'high', 0, 3);

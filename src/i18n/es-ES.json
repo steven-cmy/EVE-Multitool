@@ -987,6 +987,7 @@
       "loading": "Cargando…",
       "empty": "No se encontró nada",
       "chargesFor": "Munición para {module}",
+      "chargeModules": "Módulos con munición",
       "chargeHint": "Selecciona un módulo equipado para ver su munición o busca por nombre.",
       "filterSlot": "Módulos para {slot}",
       "slotHint": "Ningún módulo cabe en esta ranura con los filtros actuales.",
