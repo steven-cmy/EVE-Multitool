@@ -151,6 +151,8 @@
           :hardpoints="hardpoints"
           :modes="shipModes"
           :ammo="ammo"
+          :invalid="invalidSlots"
+          :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           @mode="onSelectMode"
           @activate="onSlotActivate"
           @inspect="onSlotInspect"
@@ -263,6 +265,8 @@
           :titles="rackTitles"
           :empty-labels="emptyLabels"
           :state-labels="stateLabels"
+          :invalid="invalidSlots"
+          :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           @select="onSelectRow"
         />
 
@@ -500,9 +504,12 @@ import {
   setImplant,
   setModule,
   setShip,
+  stripTemplateAbyssal,
   swapSlots,
+  templateAbyssalSlots,
   toEft,
   withDisplayStates,
+  ABYSSAL_META_GROUP,
   type RackKind,
 } from '@/tools/fitting/model';
 import { blockingViolation } from '@/tools/fitting/placement';
@@ -586,6 +593,16 @@ const snapshotName = ref('');
 /** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
 const cloakTypes = ref<Set<number>>(new Set());
 const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
+/** 深渊装备（元组 15）的 typeID；没有随机属性值的不参与计算，槽位上标记为无效 */
+const abyssalTypes = computed(
+  () =>
+    new Set(
+      [...indexByType.value.values()]
+        .filter((row) => row[3] === ABYSSAL_META_GROUP)
+        .map((row) => row[0]),
+    ),
+);
+const invalidSlots = computed(() => templateAbyssalSlots(fit.value, abyssalTypes.value));
 const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
 const similar = ref<{ typeID: number; name: string; meta: number }[]>([]);
 
@@ -1302,7 +1319,7 @@ const recalculate = async () => {
 
     const result = await getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-      fit: JSON.parse(JSON.stringify(fit.value)) as EsfFit,
+      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(fit.value, abyssalTypes.value))) as EsfFit,
       skills: { ...skillStore.skills },
       environment: {
         damage_profile: conditions.damageProfile.value,
@@ -1604,11 +1621,48 @@ const saveSnapshot = () => {
   flash(i18n.t('fitting.window.snapshotSaved'));
 };
 
+/** 有选中文字时 Ctrl+C 要留给浏览器复制 */
+const hasTextSelection = (): boolean => (window.getSelection()?.toString() ?? '') !== '';
+
+/** Ctrl+V：读剪贴板，用自动识别直接导入；失败时打开导入窗口，带着内容和错误 */
+const pasteImport = async () => {
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    flash(i18n.t('fitting.window.clipboardDenied'));
+    return;
+  }
+  if (text.trim() === '') {
+    flash(i18n.t('fitting.window.clipboardEmpty'));
+    return;
+  }
+  importFormat.value = 'auto';
+  importText.value = text;
+  await importFit();
+  if (importError.value) {
+    showImport.value = true;
+  }
+};
+
 const onKeydown = (event: KeyboardEvent) => {
   if (!(event.ctrlKey || event.metaKey) || isTextEditingTarget(event.target)) {
     return;
   }
   const key = event.key.toLowerCase();
+  if ((key === 'c' || key === 'v') && !event.altKey && !event.shiftKey) {
+    if (!event.repeat && !hasTextSelection()) {
+      event.preventDefault();
+      if (key === 'c') {
+        if (hasShip.value && !showExport.value) {
+          openExport();
+        }
+      } else if (!showImport.value) {
+        void pasteImport();
+      }
+    }
+    return;
+  }
   if (key === 'z') {
     event.preventDefault();
     if (event.shiftKey) {
@@ -1657,7 +1711,7 @@ const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
 const validateCandidate = async (candidate: EsfFit): Promise<Violation | undefined> => {
   try {
     const result = await getEngineClient().calculate({
-      fit: JSON.parse(JSON.stringify(candidate)) as EsfFit,
+      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value))) as EsfFit,
       skills: { ...skillStore.skills },
       validate: true,
     });
@@ -2906,6 +2960,9 @@ watch(
   () => void recalculate(),
   { deep: true },
 );
+
+// 装备索引晚于第一次计算加载完时，补算一次（排除无效的深渊装备）
+watch(abyssalTypes, () => void recalculate());
 
 watch(lang, () => {
   nameTick.value++;

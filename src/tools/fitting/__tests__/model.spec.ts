@@ -22,7 +22,10 @@ import {
   setModule,
   setShip,
   setState,
+  isTemplateAbyssal,
   stripOffline,
+  stripTemplateAbyssal,
+  templateAbyssalSlots,
   toEft,
 } from '../model';
 
@@ -95,6 +98,49 @@ describe('fitting model', () => {
     expect(stripped.items).toHaveLength(1);
     expect(stripped.items[0]?.type_id).toBe(2);
     expect(stripOffline(base())).toEqual(base());
+  });
+
+  describe('没有随机属性值的深渊装备', () => {
+    const abyssal = new Set([1]);
+
+    it('模板数值的深渊装备无效，有突变属性的有效', () => {
+      let fit = setModule(base(), 'high', 0, 1);
+      fit = setModule(fit, 'high', 1, 1);
+      fit = setModule(fit, 'low', 0, 2);
+      fit = {
+        ...fit,
+        items: fit.items.map((item) =>
+          item.slot.type === 'high' && 'index' in item.slot && item.slot.index === 1
+            ? { ...item, mutation: { base: 9, attributes: { 204: 0.9 } } }
+            : item,
+        ),
+      } as Fit;
+      const [first, second, third] = [
+        itemAt(fit, 'high', 0)!,
+        itemAt(fit, 'high', 1)!,
+        itemAt(fit, 'low', 0)!,
+      ];
+      expect(isTemplateAbyssal(first, abyssal)).toBe(true);
+      expect(isTemplateAbyssal(second, abyssal)).toBe(false);
+      expect(isTemplateAbyssal(third, abyssal)).toBe(false);
+      expect([...templateAbyssalSlots(fit, abyssal)]).toEqual(['high-0']);
+    });
+
+    it('空的突变属性也算模板；计算用装配去掉它们且不改原对象', () => {
+      let fit = setModule(base(), 'high', 0, 1);
+      fit = setModule(fit, 'low', 0, 2);
+      const withEmpty = {
+        ...fit,
+        items: fit.items.map((item) =>
+          item.type_id === 1 ? { ...item, mutation: { base: 9, attributes: {} } } : item,
+        ),
+      } as Fit;
+      expect(templateAbyssalSlots(withEmpty, abyssal).size).toBe(1);
+      const stripped = stripTemplateAbyssal(fit, abyssal);
+      expect(stripped.items.map((item) => item.type_id)).toEqual([2]);
+      expect(fit.items).toHaveLength(2);
+      expect(stripTemplateAbyssal(fit, new Set())).toBe(fit);
+    });
   });
 
   it('脑插每槽一个，替换时旧脑插进入货柜', () => {

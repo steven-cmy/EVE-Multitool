@@ -91,7 +91,7 @@
           `is-${slot.item ? slot.item.state : 'empty'}`,
           `kind-${rack.kind}`,
           rack.frame ? 'is-frame' : 'is-tile',
-          { 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
+          { 'is-invalid': slot.invalid, 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
         ]"
         :style="slot.style"
         :title="slot.name"
@@ -152,6 +152,7 @@
           draggable="false"
         />
         <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
+        <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
       </button>
         </template>
         <ItemTooltip
@@ -236,6 +237,9 @@ const props = defineProps<{
   modes?: RingMode[];
   /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
   ammo?: Map<string, { ratio: number; count: number }>;
+  /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标紫红色警告 */
+  invalid?: Set<string>;
+  invalidLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -594,11 +598,15 @@ const racks = computed(() =>
       const load = frame || !item ? undefined : props.ammo?.get(`${kind}-${index}`);
       // 外侧四个小格按装载比例点亮（向上取整，装了一点也至少亮一格）
       const cells = load ? Math.min(AMMO_CELLS, Math.ceil(load.ratio * AMMO_CELLS - 1e-9)) : 0;
+      const invalid = Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false);
       const loadText = load && chargeName ? ` ×${load.count}（${Math.round(load.ratio * 100)}%）` : '';
       return {
         index,
         item,
-        name: chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName,
+        invalid,
+        name: [chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName, invalid ? props.invalidLabel : '']
+          .filter(Boolean)
+          .join(' · '),
         ammo: load !== undefined,
         cells,
         // 开启 / 过热的格子没有四角的浅灰折角
@@ -929,6 +937,42 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   --plate: var(--state-overload);
   --fill: rgba(74, 21, 18, 0.96);
   --tab: var(--state-overload);
+}
+
+/* 无效（没有随机属性值的深渊装备）：紫红色底板 + 虚线边 + 右上角警告角标，不同于过热的红色 */
+.slot.is-invalid {
+  --plate: var(--state-invalid);
+  --fill: rgba(58, 16, 66, 0.96);
+}
+
+.slot.is-invalid .slot-icon {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.slot.is-invalid .tile-plate,
+.slot.is-invalid .slot-plate {
+  stroke-dasharray: 3 2;
+}
+
+.slot-invalid {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background: var(--state-invalid);
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(var(--icon-turn, 0deg));
+  pointer-events: none;
 }
 
 /* 下线：底板几乎透明，图标暗淡 */
