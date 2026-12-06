@@ -31,19 +31,24 @@ export type FittingIndexRow = [
   number?,
   number?,
   number?,
+  number?,
 ];
 
 /** 行里“子系统限定船型（fitsToShipType）”所在的列（旧索引没有这一列） */
 export const FITS_TO_COLUMN = 15;
 /** 行里“舰船种族 raceID”所在的列（旧索引没有这一列） */
 export const RACE_COLUMN = 16;
+/** 行里“舰船势力 factionID”所在的列（旧索引没有这一列） */
+export const FACTION_COLUMN = 17;
 
 interface FittingIndexFile {
   types: FittingIndexRow[];
   /** raceID → 各语言种族名（旧索引没有这一项） */
   races?: Record<string, Localized>;
-  /** raceID → SDE iconID（没有图标的种族不在表里） */
-  raceIcons?: Record<string, number>;
+  /** factionID → 势力名称与图标（旧索引没有这一项） */
+  factions?: Record<string, { name: Localized; iconID: number; corporationID: number }>;
+  /** raceID → 该种族舰船最常见的 factionID */
+  raceFactions?: Record<string, number>;
   /** 深渊装备 typeID → 可变异成它的原版装备 typeID（旧索引没有这一项） */
   abyssalBases?: Record<string, number[]>;
 }
@@ -76,10 +81,24 @@ export const loadRaceNames = (): Promise<Map<number, Localized>> =>
     (data) => new Map(Object.entries(data.races ?? {}).map(([id, name]) => [Number(id), name])),
   );
 
-/** 种族图标表：raceID → SDE iconID；索引较旧时是空表 */
-export const loadRaceIcons = (): Promise<Map<number, number>> =>
+export interface FactionInfo {
+  name: Localized;
+  /** SDE iconID，0 表示没有 */
+  iconID: number;
+  /** 势力对应的公司（官方图片服务有它的徽标），0 表示没有 */
+  corporationID: number;
+}
+
+/** 势力表：factionID → 名称与图标；索引较旧时是空表 */
+export const loadFactions = (): Promise<Map<number, FactionInfo>> =>
   loadFittingIndexFile().then(
-    (data) => new Map(Object.entries(data.raceIcons ?? {}).map(([id, icon]) => [Number(id), icon])),
+    (data) => new Map(Object.entries(data.factions ?? {}).map(([id, info]) => [Number(id), info])),
+  );
+
+/** raceID → 该种族舰船最常见的 factionID；索引较旧时是空表 */
+export const loadRaceFactions = (): Promise<Map<number, number>> =>
+  loadFittingIndexFile().then(
+    (data) => new Map(Object.entries(data.raceFactions ?? {}).map(([id, f]) => [Number(id), f])),
   );
 
 /** 深渊装备 → 原版装备（所有 meta 级别）的 typeID；不是深渊装备或索引较旧时没有这一项 */

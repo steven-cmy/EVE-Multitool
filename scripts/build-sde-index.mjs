@@ -139,6 +139,8 @@ const publishedGroup = new Map();
 const variationParent = new Map();
 /** 舰船 typeID → raceID（types 记录自带；没有种族的舰船不记录） */
 const shipRace = new Map();
+/** 舰船 typeID → factionID（types 记录自带） */
+const shipFaction = new Map();
 let typeCount = 0;
 let publishedCount = 0;
 let badLines = 0;
@@ -195,6 +197,9 @@ for await (const line of reader) {
     listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID);
     if (categoryID === 6 && typeof record.raceID === 'number' && record.raceID > 0) {
       shipRace.set(record.typeID, record.raceID);
+    }
+    if (categoryID === 6 && typeof record.factionID === 'number' && record.factionID > 0) {
+      shipFaction.set(record.typeID, record.factionID);
     }
     if (categoryID !== undefined && FITTING_CATEGORIES.has(categoryID)) {
       fittingTypes.push([
@@ -341,6 +346,7 @@ for (let i = 0; i < fittingTypes.length; i++) {
     stats[8] ?? 0,
     stats[9] ?? 0,
     shipRace.get(row[0]) ?? 0,
+    shipFaction.get(row[0]) ?? 0,
   ];
 }
 
@@ -527,22 +533,46 @@ for (const list of Object.values(abyssalBases)) {
 // 种族名（舰船列表按势力分组用）：raceID → 各语言名称
 /** @type {Record<string, Record<string, string>>} */
 const races = {};
-/** raceID → SDE iconID（只记录有图标的种族） */
-const raceIcons = {};
+/** factionID → { name, iconID, corporationID }（势力图标和名称） */
+const factions = {};
 await readJsonl('races', (record) => {
   if (typeof record.raceID === 'number' && record.name && typeof record.name === 'object') {
     races[String(record.raceID)] = record.name;
-    if (typeof record.iconID === 'number' && record.iconID > 0) {
-      raceIcons[String(record.raceID)] = record.iconID;
-    }
   }
 });
+await readJsonl('factions', (record) => {
+  if (typeof record.factionID === 'number' && record.name && typeof record.name === 'object') {
+    factions[String(record.factionID)] = {
+      name: record.name,
+      iconID: typeof record.iconID === 'number' && record.iconID > 0 ? record.iconID : 0,
+      corporationID: typeof record.corporationID === 'number' ? record.corporationID : 0,
+    };
+  }
+});
+// 种族 → 代表势力：取该种族舰船里最常见的 factionID（加达里舰船多数属于加达里国，ORE 属于 ORE……），
+// 这样每个种族分组都能用 SDE 里真正的势力图标，不靠名字硬编码
+/** @type {Record<string, number>} */
+const raceFactions = {};
+{
+  /** @type {Map<number, Map<number, number>>} */
+  const votes = new Map();
+  for (const [typeID, race] of shipRace) {
+    const faction = shipFaction.get(typeID);
+    if (!faction) continue;
+    const tally = votes.get(race) ?? new Map();
+    tally.set(faction, (tally.get(faction) ?? 0) + 1);
+    votes.set(race, tally);
+  }
+  for (const [race, tally] of votes) {
+    raceFactions[String(race)] = [...tally.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  }
+}
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, races, raceIcons }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, races, factions, raceFactions }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(

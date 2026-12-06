@@ -986,6 +986,7 @@
     "browser": {
       "hullsTab": "艦船と装備構成",
       "raceOther": "その他",
+      "special": "特別版",
       "modulesTab": "モジュール",
       "chargesTab": "弾薬",
       "search": "検索",
