@@ -3,8 +3,6 @@
     <header class="panel-head">
       <span class="panel-kicker">{{ i18n.t('appraisal.kicker') }}</span>
       <h1>{{ i18n.t('appraisal.title') }}</h1>
-      <span class="spacer"></span>
-      <MarketLocationPicker />
     </header>
 
     <div class="panel-body appraisal-body">
@@ -25,7 +23,11 @@
           <n-radio-button value="exact">{{ i18n.t('appraisal.modeExact') }}</n-radio-button>
           <n-radio-button value="quick">{{ i18n.t('appraisal.modeQuick') }}</n-radio-button>
         </n-radio-group>
-        <PriceMethodPicker v-if="mode === 'exact'" />
+        <!-- 价格设定只对精确模式有意义 -->
+        <template v-if="mode === 'exact'">
+          <MarketLocationPicker />
+          <PriceMethodPicker />
+        </template>
         <span v-if="progress" class="appraisal-progress num">
           {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
         </span>
@@ -43,11 +45,11 @@
 
       <template v-if="rows.length > 0">
         <div class="appraisal-totals">
-          <div class="appraisal-total">
+          <div v-if="mode === 'exact'" class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalBuy') }}</span>
             <b class="num"><PriceText :value="totalBuy" /></b>
           </div>
-          <div class="appraisal-total">
+          <div v-if="mode === 'exact'" class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalSell') }}</span>
             <b class="num"><PriceText :value="totalSell" /></b>
           </div>
@@ -61,9 +63,11 @@
           </div>
         </div>
 
+        <!-- 两种模式的列不同，切换时重建表格，让默认排序重新生效 -->
         <n-data-table
+          :key="mode"
           :columns="columns"
-          :data="rows"
+          :data="tableRows"
           :row-key="(row: AppraisalRow) => row.typeID"
           class="appraisal-table"
           size="small"
@@ -93,6 +97,11 @@ import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
+import {
+  loadAppraisalSession,
+  saveAppraisalSession,
+  type AppraisalMode,
+} from '@/tools/appraisal/session';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
@@ -108,8 +117,6 @@ const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-type Mode = 'exact' | 'quick';
-
 interface AppraisalRow {
   typeID: number;
   name: string;
@@ -122,9 +129,10 @@ interface AppraisalRow {
   stats?: MarketStats;
 }
 
-const text = ref('');
+const saved = loadAppraisalSession();
+const text = ref(saved.text);
 let autoTimer: ReturnType<typeof setTimeout> | undefined;
-const mode = ref<Mode>('exact');
+const mode = ref<AppraisalMode>(saved.mode);
 const busy = ref(false);
 const error = ref<string>();
 const progress = ref<{ done: number; total: number }>();
@@ -141,7 +149,16 @@ const totalVolume = computed(() =>
   rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
 );
 
-const price = (value: number) => h(PriceText, { value });
+const price = (value: number | undefined) => h(PriceText, { value });
+
+const referenceValue = (row: AppraisalRow) => (row.reference ?? 0) * row.quantity;
+
+// 精确模式由小计列的默认排序处理；快速模式按「参考价 × 数量」从高到低排，乘积本身不展示
+const tableRows = computed(() =>
+  mode.value === 'quick'
+    ? [...rows.value].sort((a, b) => referenceValue(b) - referenceValue(a))
+    : rows.value,
+);
 
 const columns = computed(() => [
   {
@@ -168,40 +185,49 @@ const columns = computed(() => [
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.quantity - b.quantity,
     render: (row: AppraisalRow) => row.quantity.toLocaleString(lang.value),
   },
-  {
-    title: i18n.t('appraisal.column.buy'),
-    key: 'buy',
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
-    align: 'right' as const,
-    render: (row: AppraisalRow) => price(row.buy),
-  },
-  {
-    title: i18n.t('appraisal.column.sell'),
-    key: 'sell',
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
-    align: 'right' as const,
-    render: (row: AppraisalRow) => price(row.sell),
-  },
-  {
-    title: i18n.t('appraisal.column.subtotal'),
-    key: 'subtotal',
-    defaultSortOrder: 'descend' as const,
-    // 快速模式没有卖价，小计都是 0，退回按参考价小计排
-    sorter: (a: AppraisalRow, b: AppraisalRow) =>
-      a.sell * a.quantity - b.sell * b.quantity ||
-      (a.reference ?? 0) * a.quantity - (b.reference ?? 0) * b.quantity,
-    align: 'right' as const,
-    render: (row: AppraisalRow) => price(row.sell * row.quantity),
-  },
-  {
-    title: i18n.t('appraisal.column.reference'),
-    key: 'reference',
-    align: 'right' as const,
-    render: (row: AppraisalRow) =>
-      row.reference === undefined
-        ? i18n.t('appraisal.noReference')
-        : price(row.reference * row.quantity),
-  },
+  ...(mode.value === 'exact'
+    ? [
+        {
+          title: i18n.t('appraisal.column.buy'),
+          key: 'buy',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
+          align: 'right' as const,
+          render: (row: AppraisalRow) => price(row.buy),
+        },
+        {
+          title: i18n.t('appraisal.column.sell'),
+          key: 'sell',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
+          align: 'right' as const,
+          render: (row: AppraisalRow) => price(row.sell),
+        },
+        {
+          title: i18n.t('appraisal.column.subtotal'),
+          key: 'subtotal',
+          defaultSortOrder: 'descend' as const,
+          sorter: (a: AppraisalRow, b: AppraisalRow) =>
+            a.sell * a.quantity - b.sell * b.quantity,
+          align: 'right' as const,
+          render: (row: AppraisalRow) => price(row.sell * row.quantity),
+        },
+      ]
+    : [
+        {
+          title: i18n.t('appraisal.column.reference'),
+          key: 'reference',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => (a.reference ?? 0) - (b.reference ?? 0),
+          align: 'right' as const,
+          render: (row: AppraisalRow) =>
+            row.reference === undefined ? i18n.t('appraisal.noReference') : price(row.reference),
+        },
+        {
+          // 快速模式没有卖价，小计显示 —
+          title: i18n.t('appraisal.column.subtotal'),
+          key: 'subtotal',
+          align: 'right' as const,
+          render: () => price(undefined),
+        },
+      ]),
   {
     title: i18n.t('appraisal.column.volume'),
     key: 'volume',
@@ -312,11 +338,16 @@ watch(
 onMounted(() => {
   const pending = takePendingAppraisal();
   if (pending.length === 0) {
+    if (text.value.trim()) {
+      void estimate();
+    }
     return;
   }
   text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
   void estimate();
 });
+
+watch([text, mode], () => saveAppraisalSession({ text: text.value, mode: mode.value }));
 
 watch(text, (value) => {
   if (autoTimer) {
@@ -343,10 +374,6 @@ watch(
 </script>
 
 <style scoped>
-.spacer {
-  flex: 1;
-}
-
 .appraisal-body {
   display: flex;
   flex-direction: column;
@@ -358,6 +385,13 @@ watch(
   align-items: center;
   gap: var(--s4);
   flex-wrap: wrap;
+}
+
+/* 下拉框给固定宽度，地点设定才能与模式切换排在同一行 */
+@media (min-width: 601px) {
+  .appraisal-actions :deep(.market-location-select) {
+    width: 260px;
+  }
 }
 
 .appraisal-progress {
