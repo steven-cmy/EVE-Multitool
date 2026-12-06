@@ -951,6 +951,7 @@
       "imported": "Imported {format} fit",
       "variants": "Variants",
       "similar": "Similar",
+      "similarOther": "Other",
       "listView": "List",
       "ringView": "Ring",
       "repairShield": "Shield",

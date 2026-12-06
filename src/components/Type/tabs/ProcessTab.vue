@@ -144,6 +144,12 @@ const importTo = (activity: BlueprintActivity) => {
   gap: var(--s8, 2rem);
 }
 
+/* 不同活动之间用分隔线分区 */
+.process-tab > .process-section + .process-section {
+  padding-top: var(--s7, 1.5rem);
+  border-top: 1px solid var(--line);
+}
+
 .process-head {
   display: flex;
   align-items: center;

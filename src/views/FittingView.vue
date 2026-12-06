@@ -608,7 +608,7 @@ const abyssalTypes = computed(
 );
 const invalidSlots = computed(() => templateAbyssalSlots(fit.value, abyssalTypes.value));
 const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
-const similar = ref<{ typeID: number; name: string; meta: number }[]>([]);
+const similar = ref<{ typeID: number; name: string; meta: number; group: string }[]>([]);
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -2239,6 +2239,8 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
         rows: indexByType.value.values(),
         abyssalBases: bases,
         marketParent: new Map([...marketGroups].map(([id, group]) => [id, group.parentGroupID])),
+        ship: browserShip.value,
+        slotKind: kind,
       });
       const variantsRows = lists.variants.map((id) => indexByType.value.get(id)!);
       const similarRows = lists.similar.map((id) => indexByType.value.get(id)!);
@@ -2251,6 +2253,7 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
               typeID: entry[0],
               name: type ? pickLocale(type.name, lang.value) : String(entry[0]),
               meta: entry[3] ?? 0,
+              group: pickLocale(marketGroups.get(entry[4])?.name, lang.value),
             };
           }),
         );
@@ -2260,7 +2263,9 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
         named(similarRows),
       ]);
       variantList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
-      similarList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
+      similarList.sort(
+        (a, b) => a.group.localeCompare(b.group, lang.value) || a.name.localeCompare(b.name, lang.value),
+      );
       variants.value = variantList;
       similar.value = similarList;
     }
@@ -2354,10 +2359,24 @@ const menuOptions = computed(() => {
     });
   }
   if (menuSameType.value && similar.value.length > 0) {
+    // 相似的范围较大，按市场分组放进子目录；只有一个分组时不再多套一层
+    const byGroup = new Map<string, typeof similar.value>();
+    for (const entry of similar.value) {
+      const list = byGroup.get(entry.group) ?? [];
+      list.push(entry);
+      byGroup.set(entry.group, list);
+    }
     options.push({
       label: i18n.t('fitting.window.similar'),
       key: 'similar',
-      children: similar.value.map(menuTypeOption),
+      children:
+        byGroup.size > 1
+          ? [...byGroup].map(([group, entries]) => ({
+              label: group || i18n.t('fitting.window.similarOther'),
+              key: `similar-group:${group}`,
+              children: entries.map(menuTypeOption),
+            }))
+          : similar.value.map(menuTypeOption),
     });
   }
   options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });

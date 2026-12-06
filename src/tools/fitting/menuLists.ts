@@ -1,4 +1,6 @@
-import { ABYSSAL_META_GROUP } from './model';
+import type { FittingIndexRow } from '@/api/sde';
+import { ABYSSAL_META_GROUP, type RackKind } from './model';
+import { shipAllowed, type ShipInfo } from './shipFilter';
 
 /** 装配索引行里用到的列：[typeID, category, group, metaGroup, marketGroup, slotCode, ..., familyRoot(12)] */
 export type MenuRow = readonly (number | number[] | undefined)[];
@@ -12,6 +14,10 @@ export interface MenuListInput {
   abyssalBases?: ReadonlyMap<number, readonly number[]>;
   /** 市场分组 → 父市场分组 */
   marketParent?: ReadonlyMap<number, number | undefined>;
+  /** 当前舰船：相似里排除这艘船装不了的（舰船/船组限制、改装件尺寸不符） */
+  ship?: ShipInfo;
+  /** 被右键的槽位类型，用于改装件尺寸判断 */
+  slotKind?: RackKind;
   limit?: number;
 }
 
@@ -24,10 +30,11 @@ const FAMILY_COLUMN = 12;
  *   （由突变质体映射得到）。
  * - 相似：同 meta 类别、按“父市场分组”放宽的同类装备，
  *   例如跃迁扰断器（市场组 1935）与跃迁扰频器（市场组 1936）同属一个父分组，所以互相出现在对方的相似里。
- *   没有父分组（顶层）时退回同市场分组。已经在变种里的不再出现在相似里。
+ *   没有父分组（顶层）时退回同市场分组。已经在变种里的不再出现在相似里；
+ *   传入当前舰船时，装不上这艘船的（舰船/船组限制、改装件尺寸不符）也排除。
  */
 export function menuLists(input: MenuListInput): { variants: number[]; similar: number[] } {
-  const { row, abyssalBases, marketParent, limit = 100 } = input;
+  const { row, abyssalBases, marketParent, ship, slotKind, limit = 100 } = input;
   const self = row[0] as number;
   const slotCode = row[5] as number | undefined;
   const meta = row[3] as number;
@@ -61,6 +68,7 @@ export function menuLists(input: MenuListInput): { variants: number[]; similar: 
   const similar = modules.filter(
     (entry) =>
       !taken.has(entry[0] as number) &&
+      shipAllowed(entry as unknown as FittingIndexRow, ship, slotKind) &&
       entry[3] === meta &&
       (rowScope <= 0 || ((entry[4] as number) > 0 && scope(entry[4] as number) === rowScope)),
   );

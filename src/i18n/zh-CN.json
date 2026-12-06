@@ -951,6 +951,7 @@
       "imported": "已导入 {format} 装配",
       "variants": "变种",
       "similar": "相似",
+      "similarOther": "其他",
       "listView": "列表",
       "ringView": "圆环",
       "repairShield": "护盾",

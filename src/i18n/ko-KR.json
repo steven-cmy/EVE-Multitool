@@ -951,6 +951,7 @@
       "imported": "{format} 피팅을 가져왔습니다",
       "variants": "변형 모델",
       "similar": "유사 아이템",
+      "similarOther": "기타",
       "listView": "목록",
       "ringView": "링",
       "repairShield": "실드",

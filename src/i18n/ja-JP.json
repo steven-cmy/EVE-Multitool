@@ -951,6 +951,7 @@
       "imported": "{format}の装備構成をインポートしました",
       "variants": "バリエーション",
       "similar": "類似品",
+      "similarOther": "その他",
       "listView": "リスト",
       "ringView": "リング",
       "repairShield": "シールド",

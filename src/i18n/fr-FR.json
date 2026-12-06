@@ -951,6 +951,7 @@
       "imported": "Équipement {format} importé",
       "variants": "Variantes",
       "similar": "Similaires",
+      "similarOther": "Autres",
       "listView": "Liste",
       "ringView": "Anneau",
       "repairShield": "Bouclier",

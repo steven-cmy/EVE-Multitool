@@ -951,6 +951,7 @@
       "imported": "Оснастка {format} импортирована",
       "variants": "Варианты",
       "similar": "Похожие",
+      "similarOther": "Прочее",
       "listView": "Список",
       "ringView": "Кольцо",
       "repairShield": "Щиты",
