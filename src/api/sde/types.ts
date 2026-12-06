@@ -60,6 +60,8 @@ export interface SdeDogmaEffect {
   displayName?: Localized;
   /** 增效剂副作用才有：出现几率所在的属性 */
   fittingUsageChanceAttributeID?: number;
+  /** 这个效果修改哪些属性：modifyingAttributeID 是物品自己的属性（加成值） */
+  modifierInfo?: { domain?: string; func?: string; modifiedAttributeID?: number; modifyingAttributeID?: number; operation?: number }[];
 }
 
 export interface SdeDogmaAttribute {

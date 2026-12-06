@@ -1038,30 +1038,7 @@
       "variant": "Variante gewechselt"
     },
     "tooltip": {
-      "cpu": "CPU-Bedarf",
-      "power": "Energiebedarf",
-      "calibration": "Kalibrierung",
-      "chargeSize": "Ladungsgröße",
-      "techLevel": "Tech-Stufe",
-      "metaLevel": "Meta-Stufe",
-      "damageMultiplier": "Schadensmultiplikator",
-      "rateOfFire": "Feuerrate",
-      "optimalRange": "Optimale Reichweite",
-      "falloff": "Präzisionsabfall",
-      "tracking": "Nachführung",
-      "neutralizer": "Neutralisierungsmenge",
-      "capUse": "Kondensatorverbrauch",
-      "cycleTime": "Zykluszeit",
-      "shieldBoost": "Schildverstärkung",
-      "shieldBoostRate": "Schildverstärkung pro Sekunde",
-      "armorRepair": "Panzerungsreparatur",
-      "armorRepairRate": "Panzerungsreparatur pro Sekunde",
-      "speedFactor": "Geschwindigkeitsfaktor",
-      "massAddition": "Massezunahme",
-      "damage": "{type}-Schaden",
-      "chargeDps": "DPS mit Ladung",
-      "volume": "Volumen",
-      "mass": "Masse"
+      "chargeDps": "DPS mit Ladung"
     }
   },
   "epoch": {

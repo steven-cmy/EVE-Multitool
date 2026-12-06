@@ -1038,30 +1038,7 @@
       "variant": "バリアント変更"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "パワーグリッド",
-      "calibration": "キャリブレーション",
-      "chargeSize": "弾薬サイズ",
-      "techLevel": "テックレベル",
-      "metaLevel": "メタレベル",
-      "damageMultiplier": "ダメージ倍率",
-      "rateOfFire": "発射速度",
-      "optimalRange": "最適射程",
-      "falloff": "精度低下範囲",
-      "tracking": "追跡速度",
-      "neutralizer": "中和量",
-      "capUse": "キャパシタ消費",
-      "cycleTime": "サイクル時間",
-      "shieldBoost": "シールドブースト量",
-      "shieldBoostRate": "毎秒シールドブースト",
-      "armorRepair": "アーマー修理量",
-      "armorRepairRate": "毎秒アーマー修理",
-      "speedFactor": "速度係数",
-      "massAddition": "質量増加",
-      "damage": "{type}ダメージ",
-      "chargeDps": "DPS（弾薬込み）",
-      "volume": "体積",
-      "mass": "質量"
+      "chargeDps": "DPS（弾薬込み）"
     }
   },
   "epoch": {

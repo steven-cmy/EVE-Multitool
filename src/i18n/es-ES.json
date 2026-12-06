@@ -1038,30 +1038,7 @@
       "variant": "Cambiar variante"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "Red de energía",
-      "calibration": "Calibración",
-      "chargeSize": "Tamaño de munición",
-      "techLevel": "Nivel tecnológico",
-      "metaLevel": "Nivel meta",
-      "damageMultiplier": "Multiplicador de daño",
-      "rateOfFire": "Cadencia de fuego",
-      "optimalRange": "Alcance óptimo",
-      "falloff": "Alcance de dispersión",
-      "tracking": "Seguimiento",
-      "neutralizer": "Energía neutralizada",
-      "capUse": "Consumo de condensador",
-      "cycleTime": "Duración del ciclo",
-      "shieldBoost": "Recarga de escudo",
-      "shieldBoostRate": "Recarga de escudo por segundo",
-      "armorRepair": "Reparación de blindaje",
-      "armorRepairRate": "Reparación de blindaje por segundo",
-      "speedFactor": "Factor de velocidad",
-      "massAddition": "Masa añadida",
-      "damage": "Daño ({type})",
-      "chargeDps": "DPS con munición",
-      "volume": "Volumen",
-      "mass": "Masa"
+      "chargeDps": "DPS con munición"
     }
   },
   "epoch": {

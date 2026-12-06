@@ -1038,30 +1038,7 @@
       "variant": "更换型号"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "能量栅格",
-      "calibration": "校准值",
-      "chargeSize": "弹药尺寸",
-      "techLevel": "科技等级",
-      "metaLevel": "衍生等级",
-      "damageMultiplier": "伤害倍增系数",
-      "rateOfFire": "射速",
-      "optimalRange": "最佳射程",
-      "falloff": "失准范围",
-      "tracking": "跟踪速度",
-      "neutralizer": "能量中和量",
-      "capUse": "电容消耗",
-      "cycleTime": "循环时间",
-      "shieldBoost": "护盾回充量",
-      "shieldBoostRate": "每秒护盾回充",
-      "armorRepair": "装甲维修量",
-      "armorRepairRate": "每秒装甲维修",
-      "speedFactor": "速度系数",
-      "massAddition": "质量增加",
-      "damage": "{type}伤害",
-      "chargeDps": "DPS（含弹药）",
-      "volume": "体积",
-      "mass": "质量"
+      "chargeDps": "DPS（含弹药）"
     }
   },
   "epoch": {

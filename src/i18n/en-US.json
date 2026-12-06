@@ -1038,30 +1038,7 @@
       "variant": "Change variant"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "Powergrid",
-      "calibration": "Calibration",
-      "chargeSize": "Charge size",
-      "techLevel": "Tech level",
-      "metaLevel": "Meta level",
-      "damageMultiplier": "Damage multiplier",
-      "rateOfFire": "Rate of fire",
-      "optimalRange": "Optimal range",
-      "falloff": "Falloff",
-      "tracking": "Tracking",
-      "neutralizer": "Neutralizer amount",
-      "capUse": "Capacitor use",
-      "cycleTime": "Cycle time",
-      "shieldBoost": "Shield boost",
-      "shieldBoostRate": "Shield boost per second",
-      "armorRepair": "Armor repair",
-      "armorRepairRate": "Armor repair per second",
-      "speedFactor": "Speed factor",
-      "massAddition": "Mass addition",
-      "damage": "{type} damage",
-      "chargeDps": "DPS with charge",
-      "volume": "Volume",
-      "mass": "Mass"
+      "chargeDps": "DPS with charge"
     }
   },
   "epoch": {

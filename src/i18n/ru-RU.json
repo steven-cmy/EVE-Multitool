@@ -1038,30 +1038,7 @@
       "variant": "Смена варианта"
     },
     "tooltip": {
-      "cpu": "ЦПУ",
-      "power": "Энергосеть",
-      "calibration": "Калибровка",
-      "chargeSize": "Размер зарядов",
-      "techLevel": "Технологический уровень",
-      "metaLevel": "Мета-уровень",
-      "damageMultiplier": "Множитель урона",
-      "rateOfFire": "Скорострельность",
-      "optimalRange": "Оптимальная дальность",
-      "falloff": "Добавочная дальность",
-      "tracking": "Сопровождение",
-      "neutralizer": "Нейтрализация энергии",
-      "capUse": "Расход накопителя",
-      "cycleTime": "Время цикла",
-      "shieldBoost": "Накачка щитов",
-      "shieldBoostRate": "Накачка щитов в секунду",
-      "armorRepair": "Ремонт брони",
-      "armorRepairRate": "Ремонт брони в секунду",
-      "speedFactor": "Коэффициент скорости",
-      "massAddition": "Добавочная масса",
-      "damage": "Урон ({type})",
-      "chargeDps": "DPS с зарядом",
-      "volume": "Объём",
-      "mass": "Масса"
+      "chargeDps": "DPS с зарядом"
     }
   },
   "epoch": {
