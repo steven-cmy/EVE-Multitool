@@ -985,8 +985,7 @@
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
-      "raceOther": "Otras",
-      "special": "Ediciones especiales",
+      "other": "Otras",
       "modulesTab": "Módulos",
       "chargesTab": "Munición",
       "search": "Buscar",

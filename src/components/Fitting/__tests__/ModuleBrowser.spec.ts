@@ -17,10 +17,6 @@ vi.mock('@/api/sde', async (original) => ({
     [587, 6, 25, 1, 61],
     [600, 6, 26, 1, 0],
   ],
-  listGroupsByCategory: async () => [
-    { groupID: 26, categoryID: 6, name: { en: 'Cruiser' }, published: true },
-    { groupID: 25, categoryID: 6, name: { en: 'Frigate' }, published: true },
-  ],
   getSearchRowMap: async () => new Map(),
   getMarketGroupMap: async () =>
     new Map(
@@ -32,13 +28,20 @@ vi.mock('@/api/sde', async (original) => ({
 }));
 
 describe('ModuleBrowser 舰船标签', () => {
-  it('按分类列表的船组显示（含无市场分组的舰船），不用市场分组', async () => {
+  it('按市场分组树显示舰船（和市场列表一致），没有市场分组的舰船收在“其他”里', async () => {
     localStorage.setItem('locale', 'en-US');
     const wrapper = mount(ModuleBrowser, {
       props: { savedFits: [] },
       global: { plugins: [createPinia(), i18n] },
     });
     await flushPromises();
-    expect(wrapper.findAll('.browser-group').map((row) => row.text())).toEqual(['▸Cruiser', '▸Frigate']);
+    // 顶层的“舰船”大分类不显示，从各舰船类别开始
+    expect(wrapper.findAll('.browser-group').map((row) => row.text())).toEqual(['▸Frigates', '▸Other']);
+    await wrapper.findAll('.browser-group')[0].trigger('click');
+    expect(wrapper.findAll('.browser-group').map((row) => row.text())).toEqual([
+      '▸Frigates',
+      '▸Minmatar',
+      '▸Other',
+    ]);
   });
 });
