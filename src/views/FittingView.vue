@@ -45,6 +45,7 @@
         <ModuleBrowser
           :saved-fits="savedFits"
           :charge-context="chargeContext"
+          :charge-modules="chargeModules"
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
           :resources="browserResources"
@@ -150,6 +151,8 @@
           :hardpoints="hardpoints"
           :modes="shipModes"
           :ammo="ammo"
+          :invalid="invalidSlots"
+          :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           @mode="onSelectMode"
           @activate="onSlotActivate"
           @inspect="onSlotInspect"
@@ -262,6 +265,8 @@
           :titles="rackTitles"
           :empty-labels="emptyLabels"
           :state-labels="stateLabels"
+          :invalid="invalidSlots"
+          :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           @select="onSelectRow"
         />
 
@@ -320,6 +325,7 @@
         <ModuleBrowser
           :saved-fits="savedFits"
           :charge-context="chargeContext"
+          :charge-modules="chargeModules"
           :requested-tab="requestedTab"
           :slot-filter="slotFilter"
           :resources="browserResources"
@@ -448,6 +454,9 @@ import {
   getTypeDogma,
   listTypeIdsByGroup,
   loadFittingIndexRows,
+  loadAbyssalBases,
+  getMarketGroupMap,
+  type SdeMarketGroup,
   pickLocale,
   type FittingIndexRow,
   type SdeSearchRow,
@@ -498,12 +507,16 @@ import {
   setImplant,
   setModule,
   setShip,
+  stripTemplateAbyssal,
   swapSlots,
+  templateAbyssalSlots,
   toEft,
   withDisplayStates,
+  ABYSSAL_META_GROUP,
   type RackKind,
 } from '@/tools/fitting/model';
 import { blockingViolation } from '@/tools/fitting/placement';
+import { menuLists } from '@/tools/fitting/menuLists';
 import { isTextEditingTarget } from '@/tools/fitting/keyboard';
 import { allocateDrones, allocateFighters, type LaunchLimits } from '@/tools/fitting/launch';
 import { MAX_TABS, newFitTarget } from '@/tools/fitting/tabs';
@@ -584,8 +597,18 @@ const snapshotName = ref('');
 /** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
 const cloakTypes = ref<Set<number>>(new Set());
 const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
+/** 深渊装备（元组 15）的 typeID；没有随机属性值的不参与计算，槽位上标记为无效 */
+const abyssalTypes = computed(
+  () =>
+    new Set(
+      [...indexByType.value.values()]
+        .filter((row) => row[3] === ABYSSAL_META_GROUP)
+        .map((row) => row[0]),
+    ),
+);
+const invalidSlots = computed(() => templateAbyssalSlots(fit.value, abyssalTypes.value));
 const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
-const similar = ref<{ typeID: number; name: string; meta: number }[]>([]);
+const similar = ref<{ typeID: number; name: string; meta: number; group: string }[]>([]);
 
 const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
 const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -1300,7 +1323,7 @@ const recalculate = async () => {
 
     const result = await getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-      fit: JSON.parse(JSON.stringify(fit.value)) as EsfFit,
+      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(fit.value, abyssalTypes.value))) as EsfFit,
       skills: { ...skillStore.skills },
       environment: {
         damage_profile: conditions.damageProfile.value,
@@ -1602,11 +1625,48 @@ const saveSnapshot = () => {
   flash(i18n.t('fitting.window.snapshotSaved'));
 };
 
+/** 有选中文字时 Ctrl+C 要留给浏览器复制 */
+const hasTextSelection = (): boolean => (window.getSelection()?.toString() ?? '') !== '';
+
+/** Ctrl+V：读剪贴板，用自动识别直接导入；失败时打开导入窗口，带着内容和错误 */
+const pasteImport = async () => {
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    flash(i18n.t('fitting.window.clipboardDenied'));
+    return;
+  }
+  if (text.trim() === '') {
+    flash(i18n.t('fitting.window.clipboardEmpty'));
+    return;
+  }
+  importFormat.value = 'auto';
+  importText.value = text;
+  await importFit();
+  if (importError.value) {
+    showImport.value = true;
+  }
+};
+
 const onKeydown = (event: KeyboardEvent) => {
   if (!(event.ctrlKey || event.metaKey) || isTextEditingTarget(event.target)) {
     return;
   }
   const key = event.key.toLowerCase();
+  if ((key === 'c' || key === 'v') && !event.altKey && !event.shiftKey) {
+    if (!event.repeat && !hasTextSelection()) {
+      event.preventDefault();
+      if (key === 'c') {
+        if (hasShip.value && !showExport.value) {
+          openExport();
+        }
+      } else if (!showImport.value) {
+        void pasteImport();
+      }
+    }
+    return;
+  }
   if (key === 'z') {
     event.preventDefault();
     if (event.shiftKey) {
@@ -1655,7 +1715,7 @@ const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
 const validateCandidate = async (candidate: EsfFit): Promise<Violation | undefined> => {
   try {
     const result = await getEngineClient().calculate({
-      fit: JSON.parse(JSON.stringify(candidate)) as EsfFit,
+      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value))) as EsfFit,
       skills: { ...skillStore.skills },
       validate: true,
     });
@@ -1754,7 +1814,7 @@ const chargeAttributes = (dogma: SdeTypeDogma | undefined) => {
     (dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
   );
   return {
-    groups: [604, 605, 606, 607, 608]
+    groups: [604, 605, 606, 609, 610]
       .map((id) => attributes.get(id))
       .filter((value): value is number => value !== undefined),
     size: attributes.get(128),
@@ -1816,7 +1876,7 @@ const applyChargeToAll = async (typeID: number) => {
 };
 
 const groupsOf = (attributes: Map<number, number>): number[] =>
-  [604, 605, 606, 607, 608]
+  [604, 605, 606, 609, 610]
     .map((id) => attributes.get(id))
     .filter((value): value is number => value !== undefined);
 
@@ -1830,6 +1890,23 @@ const chargeContext = computed(() => {
   const { groups, size } = chargeAttributes(selectedDogma.value);
   return groups.length > 0 ? { groups, size, moduleName: typeName(item.type_id) } : undefined;
 });
+
+/** 环里能装弹药的装备（按类型去重），弹药标签用它们的图标做过滤 */
+const chargeModules = ref<{ typeID: number; groups: number[]; size?: number; moduleName: string }[]>([]);
+watch(
+  () => [...new Set(fit.value.items.filter((i) => ['high', 'medium', 'low'].includes(i.slot.type)).map((i) => i.type_id))].join(','),
+  async (key) => {
+    const ids = key ? key.split(',').map(Number) : [];
+    const list = await Promise.all(
+      ids.map(async (typeID) => {
+        const { groups, size } = chargeAttributes(await getTypeDogma(typeID));
+        return groups.length > 0 ? { typeID, groups, size, moduleName: typeName(typeID) } : undefined;
+      }),
+    );
+    chargeModules.value = list.filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+  },
+  { immediate: true },
+);
 
 watch(
   () =>
@@ -2153,25 +2230,33 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
   if (sameType) {
     const row = indexByType.value.get(first.type_id);
     if (row) {
-      const slotCode = row[5];
-      const family = row[12] ?? row[0];
-      const base = [...indexByType.value.values()].filter(
-        (entry) =>
-          entry[1] === 7 &&
-          entry[0] !== first.type_id &&
-          (slotCode === undefined || entry[5] === slotCode),
-      );
-      const variantsRows = base
-        .filter((entry) => (entry[12] ?? entry[0]) === family && entry[3] !== row[3])
-        .slice(0, 40);
-      const similarRows = base
-        .filter(
-          (entry) =>
-            entry[3] === row[3] &&
-            entry[2] !== row[2] &&
-            (row[4] <= 0 || entry[4] === row[4]),
-        )
-        .slice(0, 40);
+      const [bases, marketGroups] = await Promise.all([
+        loadAbyssalBases().catch(() => new Map<number, number[]>()),
+        getMarketGroupMap().catch(() => new Map<number, SdeMarketGroup>()),
+      ]);
+      const lists = menuLists({
+        row,
+        rows: indexByType.value.values(),
+        abyssalBases: bases,
+        marketParent: new Map([...marketGroups].map(([id, group]) => [id, group.parentGroupID])),
+      });
+      const variantsRows = lists.variants.map((id) => indexByType.value.get(id)!);
+      // 相似只保留能通过“添加装备”同一套校验（validateCandidate）装上去的：
+      // 舰船/船组限制、槽位、改装件尺寸、数量限制等；CPU/PG/技能不足不阻断，所以不过滤
+      const fittable = async (typeID: number): Promise<boolean> => {
+        let candidate = fit.value;
+        for (const entry of selectedEntries) {
+          candidate = setModule(candidate, entry.slot.kind, entry.slot.index, typeID, entry.item.state);
+        }
+        return !(await validateCandidate(candidate));
+      };
+      const similarIds: number[] = [];
+      for (let i = 0; i < lists.similar.length; i += 8) {
+        const batch = lists.similar.slice(i, i + 8);
+        const flags = await Promise.all(batch.map(fittable));
+        batch.forEach((id, n) => flags[n] && similarIds.push(id));
+      }
+      const similarRows = similarIds.map((id) => indexByType.value.get(id)!);
 
       const named = async (entries: FittingIndexRow[]) =>
         Promise.all(
@@ -2181,6 +2266,7 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
               typeID: entry[0],
               name: type ? pickLocale(type.name, lang.value) : String(entry[0]),
               meta: entry[3] ?? 0,
+              group: pickLocale(marketGroups.get(entry[4])?.name, lang.value),
             };
           }),
         );
@@ -2190,7 +2276,9 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
         named(similarRows),
       ]);
       variantList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
-      similarList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
+      similarList.sort(
+        (a, b) => a.group.localeCompare(b.group, lang.value) || a.name.localeCompare(b.name, lang.value),
+      );
       variants.value = variantList;
       similar.value = similarList;
     }
@@ -2284,10 +2372,24 @@ const menuOptions = computed(() => {
     });
   }
   if (menuSameType.value && similar.value.length > 0) {
+    // 相似的范围较大，按市场分组放进子目录；只有一个分组时不再多套一层
+    const byGroup = new Map<string, typeof similar.value>();
+    for (const entry of similar.value) {
+      const list = byGroup.get(entry.group) ?? [];
+      list.push(entry);
+      byGroup.set(entry.group, list);
+    }
     options.push({
       label: i18n.t('fitting.window.similar'),
       key: 'similar',
-      children: similar.value.map(menuTypeOption),
+      children:
+        byGroup.size > 1
+          ? [...byGroup].map(([group, entries]) => ({
+              label: group || i18n.t('fitting.window.similarOther'),
+              key: `similar-group:${group}`,
+              children: entries.map(menuTypeOption),
+            }))
+          : similar.value.map(menuTypeOption),
     });
   }
   options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
@@ -2800,7 +2902,7 @@ watch(
         moduleAmmo.set(item.type_id, {
           capacity: type?.capacity ?? 0,
           // chargeGroup1：能装弹药的装备才有
-          takesCharges: attrOf(dogma, 604) > 0,
+          takesCharges: [604, 605, 606, 609, 610].some((id) => attrOf(dogma, id) > 0),
         });
       }
       const chargeID = item.charge?.type_id;
@@ -2887,6 +2989,9 @@ watch(
   () => void recalculate(),
   { deep: true },
 );
+
+// 装备索引晚于第一次计算加载完时，补算一次（排除无效的深渊装备）
+watch(abyssalTypes, () => void recalculate());
 
 watch(lang, () => {
   nameTick.value++;

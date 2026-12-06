@@ -530,7 +530,6 @@
     "industry": {
       "none": "이 아이템은 제조하거나 반응으로 생산할 수 없습니다.",
       "blueprint": "블루프린트",
-      "runs": "실행 횟수",
       "import": "산업 도구로 가져오기",
       "openReaction": "반응 도구에서 열기",
       "addToPlan": "생산 계획에 추가"
@@ -543,6 +542,9 @@
       "item": "아이템",
       "baseQuantity": "실행당",
       "totalQuantity": "합계",
+      "totalPrice": "총 가격",
+      "grandTotal": "합계",
+      "unpricedNote": "가격이 없는 {count}개는 포함되지 않음",
       "none": "이 블루프린트에는 활동이 없습니다.",
       "noTool": "이 활동용 계산 도구는 아직 없습니다",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshotName": "스냅샷 이름",
       "maxTabs": "피팅 탭은 최대 8개입니다",
       "snapshotSaved": "스냅샷 저장됨",
+      "invalidAbyssal": "무효: 무작위 속성값이 없는 어비설 장비라 계산에 포함하지 않습니다",
+      "clipboardEmpty": "클립보드가 비어 있습니다",
+      "clipboardDenied": "클립보드를 읽을 수 없습니다. 접근을 허용하거나 가져오기 창을 사용하세요",
       "noTabs": "열린 피팅 없음",
       "noTabsHint": "새 피팅 탭을 만들어 시작하세요.",
       "emptyShipTitle": "선택한 함선 없음",
@@ -946,6 +951,7 @@
       "imported": "{format} 피팅을 가져왔습니다",
       "variants": "변형 모델",
       "similar": "유사 아이템",
+      "similarOther": "기타",
       "listView": "목록",
       "ringView": "링",
       "repairShield": "실드",
@@ -987,6 +993,7 @@
       "loading": "불러오는 중…",
       "empty": "결과 없음",
       "chargesFor": "{module}용 탄약",
+      "chargeModules": "탄약 사용 장비",
       "chargeHint": "장착된 모듈을 선택하면 사용 가능한 탄약이 표시됩니다. 이름으로 검색할 수도 있습니다.",
       "filterSlot": "{slot} 모듈 표시 중",
       "slotHint": "현재 필터로는 이 슬롯에 맞는 모듈이 없습니다.",
@@ -1034,30 +1041,7 @@
       "variant": "변형 교체"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "파워그리드",
-      "calibration": "캘리브레이션",
-      "chargeSize": "탄약 크기",
-      "techLevel": "테크 레벨",
-      "metaLevel": "메타 레벨",
-      "damageMultiplier": "피해 배율",
-      "rateOfFire": "발사 속도",
-      "optimalRange": "최적 사거리",
-      "falloff": "유효 사거리",
-      "tracking": "추적 속도",
-      "neutralizer": "중화량",
-      "capUse": "캐패시터 소모",
-      "cycleTime": "사이클 시간",
-      "shieldBoost": "실드 회복량",
-      "shieldBoostRate": "초당 실드 회복",
-      "armorRepair": "장갑 수리량",
-      "armorRepairRate": "초당 장갑 수리",
-      "speedFactor": "속도 계수",
-      "massAddition": "질량 증가",
-      "damage": "{type} 피해",
-      "chargeDps": "DPS(탄약 포함)",
-      "volume": "부피",
-      "mass": "질량"
+      "chargeDps": "DPS(탄약 포함)"
     }
   },
   "epoch": {

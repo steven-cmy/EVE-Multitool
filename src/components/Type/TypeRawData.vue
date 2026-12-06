@@ -15,6 +15,9 @@
     preset="card"
     :title="i18n.t('types.attributes.raw')"
     class="raw-modal"
+    :style="{ width: 'min(720px, calc(100vw - 32px))' }"
+    content-style="max-height: min(70vh, 640px); overflow: auto;"
+    :segmented="{ content: true }"
   >
     <n-spin v-if="loading" size="small" />
     <template v-else>
@@ -102,7 +105,8 @@ watch(
 }
 
 .raw-modal {
-  width: min(960px, calc(100vw - 24px));
+  width: min(720px, calc(100vw - 32px));
+  max-width: 100%;
 }
 
 .raw-ids {
@@ -113,7 +117,7 @@ watch(
 }
 
 .raw-modal .raw-block {
-  max-height: 40vh;
+  max-height: none;
   overflow: auto;
 }
 </style>

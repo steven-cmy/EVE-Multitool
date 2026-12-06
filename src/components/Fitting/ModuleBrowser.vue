@@ -26,6 +26,26 @@
       />
     </label>
 
+    <div
+      v-if="tab === 'charges' && chargeModules && chargeModules.length > 0"
+      class="browser-chargers"
+      role="group"
+      :aria-label="i18n.t('fitting.browser.chargeModules')"
+    >
+      <button
+        v-for="mod in chargeModules"
+        :key="mod.typeID"
+        type="button"
+        class="browser-charger"
+        :class="{ 'is-active': chargeFilterTypeID === mod.typeID }"
+        :title="mod.moduleName"
+        :aria-pressed="chargeFilterTypeID === mod.typeID"
+        @click="toggleChargeFilter(mod.typeID)"
+      >
+        <img :src="iconUrl(mod.typeID)" alt="" loading="lazy" />
+      </button>
+    </div>
+
     <div v-if="tab === 'hulls'" class="browser-toggles">
       <label :class="{ 'is-disabled': savedShipIDs.size === 0 }">
         <input v-model="fittedShipsOnly" type="checkbox" :disabled="savedShipIDs.size === 0" />
@@ -75,8 +95,8 @@
         <div class="browser-heading">{{ i18n.t('fitting.browser.hulls') }}</div>
       </template>
 
-      <div v-if="tab === 'charges' && chargeContext" class="browser-heading">
-        {{ i18n.t('fitting.browser.chargesFor', { module: chargeContext.moduleName }) }}
+      <div v-if="tab === 'charges' && activeChargeContext" class="browser-heading">
+        {{ i18n.t('fitting.browser.chargesFor', { module: activeChargeContext.moduleName }) }}
       </div>
       <div v-else-if="tab === 'charges' && !query" class="browser-note">
         {{ i18n.t('fitting.browser.chargeHint') }}
@@ -94,6 +114,7 @@
           @click="toggle(row.id)"
         >
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
+          <CrumbIcon v-if="tab !== 'hulls'" :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
@@ -131,12 +152,14 @@ import { getImageUrl } from '@/api/eis';
 import {
   getMarketGroupMap,
   listGroupsByCategory,
+  getRepresentativeTypes,
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
   pickLocale,
   searchTypes,
   type FittingIndexRow,
+  type RepresentativeTypes,
   type SdeGroup,
   type SdeMarketGroup,
   type SdeSearchRow,
@@ -145,6 +168,7 @@ import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
 import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
+import CrumbIcon from '@/components/Type/CrumbIcon.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
@@ -153,6 +177,8 @@ const props = defineProps<{
   savedFits: { id: string; name: string; shipTypeID?: number }[];
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
+  /** 环里能装弹药的装备（按类型去重）；点图标可过滤出它能装的所有弹药 */
+  chargeModules?: { typeID: number; groups: number[]; size?: number; moduleName: string }[];
   /** 外部要求切换标签（例如选中了装备后切到弹药） */
   requestedTab?: BrowserTab;
   /** 选中槽位后只显示该槽位能装的装备 */
@@ -210,6 +236,8 @@ let marketGroups = new Map<number, SdeMarketGroup>();
 /** 舰船分类（category 6）下的船组，按物品浏览器“分类列表”的结构显示 */
 let shipGroups: SdeGroup[] = [];
 const ready = ref(false);
+/** 分组图标用的代表物品；加载失败或未到时分组显示通用图标 */
+const representatives = ref<RepresentativeTypes>();
 
 const tabs = computed(() => [
   { key: 'hulls' as const, label: i18n.t('fitting.browser.hullsTab') },
@@ -323,13 +351,54 @@ interface BrowserRow {
   depth: number;
   label: string;
   open?: boolean;
+  /** 分组行的图标：SDE iconID 与代表物品，和市场列表同一套回退 */
+  iconId?: number;
+  iconTypeId?: number;
 }
 
 /** 弹药能否装进当前选中的装备（按弹药组；尺寸只在名称带 S/M/L/XL 后缀时比较） */
 const SIZE_BY_SUFFIX: Record<string, number> = { S: 1, M: 2, L: 3, XL: 4 };
 
+const chargeFilterTypeID = ref<number>();
+/** 手动取消装备图标后，连同“当前选中装备”的弹药过滤一起去掉，直到换了选中装备 */
+const chargeFilterOff = ref(false);
+const toggleChargeFilter = (typeID: number) => {
+  if (chargeFilterTypeID.value === typeID) {
+    chargeFilterTypeID.value = undefined;
+    chargeFilterOff.value = true;
+  } else {
+    chargeFilterTypeID.value = typeID;
+    chargeFilterOff.value = false;
+  }
+};
+/** 手动点选的装备图标优先，其次是当前选中的装备；手动取消后不再过滤 */
+const activeChargeContext = computed(() => {
+  const picked = props.chargeModules?.find((mod) => mod.typeID === chargeFilterTypeID.value);
+  if (picked) {
+    return picked;
+  }
+  return chargeFilterOff.value ? undefined : props.chargeContext;
+});
+watch(
+  () => {
+    const context = props.chargeContext;
+    return context ? `${context.moduleName}|${context.groups.join(',')}|${context.size ?? ''}` : '';
+  },
+  () => {
+    chargeFilterOff.value = false;
+  },
+);
+watch(
+  () => props.chargeModules,
+  (modules) => {
+    if (chargeFilterTypeID.value !== undefined && !modules?.some((m) => m.typeID === chargeFilterTypeID.value)) {
+      chargeFilterTypeID.value = undefined;
+    }
+  },
+);
+
 const chargeAllowed = (typeID: number): boolean => {
-  const context = props.chargeContext;
+  const context = activeChargeContext.value;
   if (!context) {
     return true;
   }
@@ -541,7 +610,7 @@ const rows = computed<BrowserRow[]>(() => {
   }
 
   // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开
-  if (tab.value === 'charges' && props.chargeContext) {
+  if (tab.value === 'charges' && activeChargeContext.value) {
     const ids = indexRows
       .filter((row) => row[1] === 8 && chargeAllowed(row[0]))
       .map((row) => row[0]);
@@ -552,11 +621,25 @@ const rows = computed<BrowserRow[]>(() => {
   if (tab.value === 'hulls') {
     const used = shipGroups
       .filter((group) => typesByGroup.value.has(group.groupID))
-      .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value) }))
+      .map((group) => ({
+        id: group.groupID,
+        label: pickLocale(group.name, lang.value),
+        iconId: group.iconID,
+        iconTypeId: representatives.value?.byGroup.get(group.groupID),
+      }))
       .sort((a, b) => a.label.localeCompare(b.label, lang.value));
     for (const group of used) {
       const open = expanded.value.has(group.id);
-      result.push({ key: `g${group.id}`, kind: 'group', id: group.id, depth: 0, label: group.label, open });
+      result.push({
+        key: `g${group.id}`,
+        kind: 'group',
+        id: group.id,
+        depth: 0,
+        label: group.label,
+        open,
+        iconId: group.iconId,
+        iconTypeId: group.iconTypeId,
+      });
       if (open) {
         result.push(...flatTypes(typesByGroup.value.get(group.id) ?? [], 1));
       }
@@ -573,6 +656,8 @@ const rows = computed<BrowserRow[]>(() => {
         depth,
         label: groupName(group),
         open,
+        iconId: group.iconID,
+        iconTypeId: representatives.value?.byMarketGroup.get(group.marketGroupID),
       });
       if (open) {
         walk(group.marketGroupID, depth + 1);
@@ -651,6 +736,10 @@ onMounted(async () => {
     searchRows = names;
     marketGroups = groups;
     ready.value = true;
+    // 图标是锦上添花：失败时保持通用图标
+    getRepresentativeTypes()
+      .then((value) => (representatives.value = value))
+      .catch(() => undefined);
   } catch (err) {
     loadError.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -709,6 +798,31 @@ onMounted(async () => {
 
 .browser-search-icon {
   color: var(--muted);
+}
+
+.browser-chargers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0 var(--s4);
+}
+
+.browser-charger {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  background: var(--panel-inset);
+  cursor: pointer;
+}
+
+.browser-charger img {
+  width: 24px;
+  height: 24px;
+}
+
+.browser-charger.is-active {
+  border-color: var(--accent-dim);
+  background: rgba(94, 82, 48, 0.35);
 }
 
 .browser-filter {

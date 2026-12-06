@@ -28,18 +28,23 @@ export type FittingIndexRow = [
   number?,
 ];
 
-let fittingIndex: Promise<FittingIndexRow[]> | null = null;
+interface FittingIndexFile {
+  types: FittingIndexRow[];
+  /** 深渊装备 typeID → 可变异成它的原版装备 typeID（旧索引没有这一项） */
+  abyssalBases?: Record<string, number[]>;
+}
 
-export const loadFittingIndexRows = (): Promise<FittingIndexRow[]> => {
+let fittingIndex: Promise<FittingIndexFile> | null = null;
+
+const loadFittingIndexFile = (): Promise<FittingIndexFile> => {
   if (!fittingIndex) {
     fittingIndex = fetch(`${import.meta.env.BASE_URL}sde/fitting-index.json`)
       .then((response) => {
         if (!response.ok) {
           throw new Error('fitting index missing, run npm run sde:index');
         }
-        return response.json() as Promise<{ types: FittingIndexRow[] }>;
+        return response.json() as Promise<FittingIndexFile>;
       })
-      .then((data) => data.types)
       .catch((error) => {
         fittingIndex = null;
         throw error;
@@ -47,6 +52,15 @@ export const loadFittingIndexRows = (): Promise<FittingIndexRow[]> => {
   }
   return fittingIndex;
 };
+
+export const loadFittingIndexRows = (): Promise<FittingIndexRow[]> =>
+  loadFittingIndexFile().then((data) => data.types);
+
+/** 深渊装备 → 原版装备（所有 meta 级别）的 typeID；不是深渊装备或索引较旧时没有这一项 */
+export const loadAbyssalBases = (): Promise<Map<number, number[]>> =>
+  loadFittingIndexFile().then(
+    (data) => new Map(Object.entries(data.abyssalBases ?? {}).map(([id, bases]) => [Number(id), bases])),
+  );
 
 /** 行里“变种家族根”所在的列（旧索引没有这一列） */
 export const FAMILY_COLUMN = 12;

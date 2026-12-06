@@ -22,7 +22,10 @@ import {
   setModule,
   setShip,
   setState,
+  isTemplateAbyssal,
   stripOffline,
+  stripTemplateAbyssal,
+  templateAbyssalSlots,
   toEft,
 } from '../model';
 
@@ -97,6 +100,49 @@ describe('fitting model', () => {
     expect(stripOffline(base())).toEqual(base());
   });
 
+  describe('没有随机属性值的深渊装备', () => {
+    const abyssal = new Set([1]);
+
+    it('模板数值的深渊装备无效，有突变属性的有效', () => {
+      let fit = setModule(base(), 'high', 0, 1);
+      fit = setModule(fit, 'high', 1, 1);
+      fit = setModule(fit, 'low', 0, 2);
+      fit = {
+        ...fit,
+        items: fit.items.map((item) =>
+          item.slot.type === 'high' && 'index' in item.slot && item.slot.index === 1
+            ? { ...item, mutation: { base: 9, attributes: { 204: 0.9 } } }
+            : item,
+        ),
+      } as Fit;
+      const [first, second, third] = [
+        itemAt(fit, 'high', 0)!,
+        itemAt(fit, 'high', 1)!,
+        itemAt(fit, 'low', 0)!,
+      ];
+      expect(isTemplateAbyssal(first, abyssal)).toBe(true);
+      expect(isTemplateAbyssal(second, abyssal)).toBe(false);
+      expect(isTemplateAbyssal(third, abyssal)).toBe(false);
+      expect([...templateAbyssalSlots(fit, abyssal)]).toEqual(['high-0']);
+    });
+
+    it('空的突变属性也算模板；计算用装配去掉它们且不改原对象', () => {
+      let fit = setModule(base(), 'high', 0, 1);
+      fit = setModule(fit, 'low', 0, 2);
+      const withEmpty = {
+        ...fit,
+        items: fit.items.map((item) =>
+          item.type_id === 1 ? { ...item, mutation: { base: 9, attributes: {} } } : item,
+        ),
+      } as Fit;
+      expect(templateAbyssalSlots(withEmpty, abyssal).size).toBe(1);
+      const stripped = stripTemplateAbyssal(fit, abyssal);
+      expect(stripped.items.map((item) => item.type_id)).toEqual([2]);
+      expect(fit.items).toHaveLength(2);
+      expect(stripTemplateAbyssal(fit, new Set())).toBe(fit);
+    });
+  });
+
   it('脑插每槽一个，替换时旧脑插进入货柜', () => {
     let fit = setImplant(base(), 1, 1);
     fit = setImplant(fit, 1, 2);
@@ -147,6 +193,20 @@ describe('fitting model', () => {
     expect(chargeFits(module, { groupID: 85, size: 2 })).toBe(true);
     expect(chargeFits(module, { groupID: 85, size: 3 })).toBe(false);
     expect(chargeFits(module, { groupID: 99 })).toBe(false);
+  });
+
+  it('chargeFits：第四、第五个弹药组属性（609/610）也要识别，如 T2 巡航导弹 656', () => {
+    const launcher = {
+      attributes: new Map([
+        [604, 386],
+        [605, 396],
+        [609, 656],
+      ]),
+    };
+    expect(chargeFits(launcher, { groupID: 656 })).toBe(true);
+    expect(chargeFits({ attributes: new Map([[610, 77]]) }, { groupID: 77 })).toBe(true);
+    // 607/608 不是弹药组属性
+    expect(chargeFits({ attributes: new Map([[607, 5]]) }, { groupID: 5 })).toBe(false);
   });
 
   it('toEft：空位写成 [Empty … slot]，离线加 /OFFLINE，弹药跟在后面', () => {

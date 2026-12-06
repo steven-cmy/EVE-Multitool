@@ -530,7 +530,6 @@
     "industry": {
       "none": "Este objeto no se puede fabricar ni producir mediante una reacción.",
       "blueprint": "Plano",
-      "runs": "Ejecuciones",
       "import": "Importar a la herramienta de Industria",
       "openReaction": "Abrir en Reacciones",
       "addToPlan": "Añadir al plan de producción"
@@ -543,6 +542,9 @@
       "item": "Objeto",
       "baseQuantity": "Por ejecución",
       "totalQuantity": "Total",
+      "totalPrice": "Precio total",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} artículo(s) sin precio no incluidos",
       "none": "Este plano no tiene actividades.",
       "noTool": "Aún no hay calculadora para esta actividad",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshotName": "Nombre de la instantánea",
       "maxTabs": "Máximo 8 pestañas de equipamiento",
       "snapshotSaved": "Instantánea guardada",
+      "invalidAbyssal": "No válido: módulo abisal sin atributos mutados, no se calcula",
+      "clipboardEmpty": "El portapapeles está vacío",
+      "clipboardDenied": "No se puede leer el portapapeles, permite el acceso o usa la ventana de importar",
       "noTabs": "Ningún equipamiento abierto",
       "noTabsHint": "Crea una pestaña nueva para empezar.",
       "emptyShipTitle": "Ninguna nave seleccionada",
@@ -946,6 +951,7 @@
       "imported": "Equipamiento {format} importado",
       "variants": "Variantes",
       "similar": "Similares",
+      "similarOther": "Otros",
       "listView": "Lista",
       "ringView": "Anillo",
       "repairShield": "Escudo",
@@ -987,6 +993,7 @@
       "loading": "Cargando…",
       "empty": "No se encontró nada",
       "chargesFor": "Munición para {module}",
+      "chargeModules": "Módulos con munición",
       "chargeHint": "Selecciona un módulo equipado para ver su munición o busca por nombre.",
       "filterSlot": "Módulos para {slot}",
       "slotHint": "Ningún módulo cabe en esta ranura con los filtros actuales.",
@@ -1034,30 +1041,7 @@
       "variant": "Cambiar variante"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "Red de energía",
-      "calibration": "Calibración",
-      "chargeSize": "Tamaño de munición",
-      "techLevel": "Nivel tecnológico",
-      "metaLevel": "Nivel meta",
-      "damageMultiplier": "Multiplicador de daño",
-      "rateOfFire": "Cadencia de fuego",
-      "optimalRange": "Alcance óptimo",
-      "falloff": "Alcance de dispersión",
-      "tracking": "Seguimiento",
-      "neutralizer": "Energía neutralizada",
-      "capUse": "Consumo de condensador",
-      "cycleTime": "Duración del ciclo",
-      "shieldBoost": "Recarga de escudo",
-      "shieldBoostRate": "Recarga de escudo por segundo",
-      "armorRepair": "Reparación de blindaje",
-      "armorRepairRate": "Reparación de blindaje por segundo",
-      "speedFactor": "Factor de velocidad",
-      "massAddition": "Masa añadida",
-      "damage": "Daño ({type})",
-      "chargeDps": "DPS con munición",
-      "volume": "Volumen",
-      "mass": "Masa"
+      "chargeDps": "DPS con munición"
     }
   },
   "epoch": {

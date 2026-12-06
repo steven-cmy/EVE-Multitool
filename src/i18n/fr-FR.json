@@ -530,7 +530,6 @@
     "industry": {
       "none": "Cet objet ne peut être ni fabriqué ni produit par réaction.",
       "blueprint": "Plan",
-      "runs": "Exécutions",
       "import": "Importer dans l’outil Industrie",
       "openReaction": "Ouvrir dans l’outil Réactions",
       "addToPlan": "Ajouter au plan de production"
@@ -543,6 +542,9 @@
       "item": "Objet",
       "baseQuantity": "Par exécution",
       "totalQuantity": "Total",
+      "totalPrice": "Prix total",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} article(s) sans prix non comptés",
       "none": "Ce plan n’a aucune activité.",
       "noTool": "Pas encore de calculateur pour cette activité",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshotName": "Nom de l'instantané",
       "maxTabs": "8 onglets d'équipement au maximum",
       "snapshotSaved": "Instantané enregistré",
+      "invalidAbyssal": "Invalide : module abyssal sans attributs tirés, non pris en compte",
+      "clipboardEmpty": "Le presse-papiers est vide",
+      "clipboardDenied": "Impossible de lire le presse-papiers, autorisez l’accès ou utilisez la fenêtre d’import",
       "noTabs": "Aucun équipement ouvert",
       "noTabsHint": "Créez un nouvel onglet pour commencer.",
       "emptyShipTitle": "Aucun vaisseau sélectionné",
@@ -946,6 +951,7 @@
       "imported": "Équipement {format} importé",
       "variants": "Variantes",
       "similar": "Similaires",
+      "similarOther": "Autres",
       "listView": "Liste",
       "ringView": "Anneau",
       "repairShield": "Bouclier",
@@ -987,6 +993,7 @@
       "loading": "Chargement…",
       "empty": "Aucun résultat",
       "chargesFor": "Munitions pour {module}",
+      "chargeModules": "Modules avec munitions",
       "chargeHint": "Sélectionnez un module équipé pour voir ses munitions, ou cherchez par nom.",
       "filterSlot": "Modules pour {slot}",
       "slotHint": "Aucun module ne convient à cet emplacement avec les filtres actuels.",
@@ -1034,30 +1041,7 @@
       "variant": "Variante changée"
     },
     "tooltip": {
-      "cpu": "Processeur",
-      "power": "Réseau d’alimentation",
-      "calibration": "Étalonnage",
-      "chargeSize": "Taille de charge",
-      "techLevel": "Niveau technologique",
-      "metaLevel": "Niveau méta",
-      "damageMultiplier": "Multiplicateur de dégâts",
-      "rateOfFire": "Cadence de tir",
-      "optimalRange": "Portée optimale",
-      "falloff": "Déperdition",
-      "tracking": "Vitesse de poursuite",
-      "neutralizer": "Énergie neutralisée",
-      "capUse": "Consommation capacitive",
-      "cycleTime": "Durée du cycle",
-      "shieldBoost": "Recharge du bouclier",
-      "shieldBoostRate": "Recharge du bouclier par seconde",
-      "armorRepair": "Réparation de blindage",
-      "armorRepairRate": "Réparation de blindage par seconde",
-      "speedFactor": "Facteur de vitesse",
-      "massAddition": "Masse ajoutée",
-      "damage": "Dégâts ({type})",
-      "chargeDps": "DPS avec charge",
-      "volume": "Volume occupé",
-      "mass": "Masse"
+      "chargeDps": "DPS avec charge"
     }
   },
   "epoch": {

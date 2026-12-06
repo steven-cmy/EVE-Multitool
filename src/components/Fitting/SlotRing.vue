@@ -82,7 +82,7 @@
 
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
-      <n-tooltip trigger="hover" :delay="350" placement="top" :disabled="!slot.item">
+      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item">
         <template #trigger>
         <button
         type="button"
@@ -91,12 +91,13 @@
           `is-${slot.item ? slot.item.state : 'empty'}`,
           `kind-${rack.kind}`,
           rack.frame ? 'is-frame' : 'is-tile',
-          { 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
+          { 'is-invalid': slot.invalid, 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
         ]"
         :style="slot.style"
         :title="slot.name"
         :aria-label="slot.name"
         :draggable="Boolean(slot.item)"
+        @mouseenter="onSlotEnter"
         @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
         @dragend="onDragEnd"
         @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
@@ -106,7 +107,7 @@
         @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
       >
-        <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格） -->
+        <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
         <svg v-if="!rack.frame" class="slot-shape" :viewBox="tileArt.viewBox" aria-hidden="true">
           <path :d="tileArt.plate" class="tile-plate" />
           <path :d="tileArt.fill" class="tile-fill" />
@@ -132,25 +133,15 @@
           <img
             v-if="slot.item"
             class="slot-icon"
-            :src="iconUrl(slot.item.type_id, true)"
+            :src="iconUrl(slot.item.charge?.type_id ?? slot.item.type_id, true)"
             :alt="slot.name"
             loading="lazy"
             draggable="false"
           />
           <span v-else class="slot-glyph">{{ rack.glyph }}</span>
         </span>
-        <!-- 弹药图标：装备图标放大后格子上放不下，放到内圈（格子内弧往里），同样正立 -->
-        <img
-          v-if="slot.item?.charge"
-          class="slot-charge"
-          :class="{ 'is-inner': !rack.frame }"
-          :style="rack.frame ? undefined : tileArt.chargeStyle"
-          :src="iconUrl(slot.item.charge.type_id)"
-          alt=""
-          loading="lazy"
-          draggable="false"
-        />
         <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
+        <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
       </button>
         </template>
         <ItemTooltip
@@ -191,7 +182,6 @@ import {
   RING,
   annularSector,
   bandInner,
-  chargePlacement,
   tileIconSize,
   tileShape,
   gaugeArc,
@@ -235,6 +225,9 @@ const props = defineProps<{
   modes?: RingMode[];
   /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
   ammo?: Map<string, { ratio: number; count: number }>;
+  /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标橙色警告 */
+  invalid?: Set<string>;
+  invalidLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -398,6 +391,22 @@ const point = (angle: number, radius: number) => {
 const RACK_GLYPH: Record<RackKind, string> = { high: 'H', medium: 'M', low: 'L', rig: 'R', subsystem: 'S' };
 const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem']);
 
+/**
+ * 提示默认从上方弹出；靠近页面上沿（放不下）就改从下方，靠近左右边缘就改成与该边对齐，避免被截断。
+ * 提示最大约 360 宽、约 380 高。
+ */
+const TIP_WIDTH = 360;
+const TIP_HEIGHT = 340;
+const tipPlacement = ref<'top' | 'bottom' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'>('top');
+const onSlotEnter = (event: MouseEvent) => {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const vertical = rect.top >= TIP_HEIGHT || rect.top >= window.innerHeight - rect.bottom ? 'top' : 'bottom';
+  const centerX = rect.left + rect.width / 2;
+  const half = TIP_WIDTH / 2;
+  const side = centerX < half ? '-start' : centerX > window.innerWidth - half ? '-end' : '';
+  tipPlacement.value = `${vertical}${side}` as typeof tipPlacement.value;
+};
+
 /** clean：环内装备图标用无角标版本；拖拽预览、弹药等其他图标保持默认 */
 const iconUrl = (typeID: number, clean = false): string => {
   try {
@@ -528,9 +537,6 @@ const tileArt = (() => {
   });
   // 装备图标：比格子大，以格子中心为中心，可以超出格子
   const face = tileIconSize();
-  // 内圈弹药图标：在格子局部坐标里位于中心正下方（朝圆心）
-  const charge = chargePlacement();
-  const chargeDown = shape.radius - charge.radius;
   return {
     viewBox,
     width: 2 * halfW,
@@ -541,12 +547,6 @@ const tileArt = (() => {
     // 开启 / 过热：内弧中间的小块
     tab: annularSector(-half * 0.3, half * 0.3, shape.inner + border, shape.inner + border + 0.014, K),
     cells,
-    chargeStyle: {
-      left: `${50 - (charge.size / (4 * halfW)) * 100}%`,
-      top: `${50 + ((chargeDown - charge.size / 2) / (2 * halfH)) * 100}%`,
-      width: `${(charge.size / (2 * halfW)) * 100}%`,
-      height: `${(charge.size / (2 * halfH)) * 100}%`,
-    },
     faceStyle: {
       left: `${50 - (face / (4 * halfW)) * 100}%`,
       top: `${50 - (face / (4 * halfH)) * 100}%`,
@@ -577,11 +577,15 @@ const racks = computed(() =>
       const load = frame || !item ? undefined : props.ammo?.get(`${kind}-${index}`);
       // 外侧四个小格按装载比例点亮（向上取整，装了一点也至少亮一格）
       const cells = load ? Math.min(AMMO_CELLS, Math.ceil(load.ratio * AMMO_CELLS - 1e-9)) : 0;
+      const invalid = Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false);
       const loadText = load && chargeName ? ` ×${load.count}（${Math.round(load.ratio * 100)}%）` : '';
       return {
         index,
         item,
-        name: chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName,
+        invalid,
+        name: [chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName, invalid ? props.invalidLabel : '']
+          .filter(Boolean)
+          .join(' · '),
         ammo: load !== undefined,
         cells,
         // 开启 / 过热的格子没有四角的浅灰折角
@@ -872,24 +876,6 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke: #c9ced2;
 }
 
-/* 弹药图标：八角框里放右下角；装备格的放到内圈（位置由 chargeStyle 给出），抵消旋转保持正立 */
-.slot-charge {
-  position: absolute;
-  right: 3%;
-  bottom: 3%;
-  width: 38%;
-  height: 38%;
-  border: 1px solid rgba(201, 206, 210, 0.7);
-  background: #12181c;
-  pointer-events: none;
-}
-
-.slot-charge.is-inner {
-  right: auto;
-  bottom: auto;
-  transform: rotate(var(--icon-turn));
-}
-
 /* 图标始终正立（抵消格子的旋转） */
 .slot-face {
   position: absolute;
@@ -912,6 +898,42 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   --plate: var(--state-overload);
   --fill: rgba(74, 21, 18, 0.96);
   --tab: var(--state-overload);
+}
+
+/* 无效（没有随机属性值的深渊装备）：橙色底板 + 虚线边 + 右上角警告角标，与过热的红色区分 */
+.slot.is-invalid {
+  --plate: var(--state-invalid);
+  --fill: rgba(70, 28, 10, 0.96);
+}
+
+.slot.is-invalid .slot-icon {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.slot.is-invalid .tile-plate,
+.slot.is-invalid .slot-plate {
+  stroke-dasharray: 3 2;
+}
+
+.slot-invalid {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background: var(--state-invalid);
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(var(--icon-turn, 0deg));
+  pointer-events: none;
 }
 
 /* 下线：底板几乎透明，图标暗淡 */

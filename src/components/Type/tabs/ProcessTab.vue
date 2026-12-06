@@ -15,6 +15,9 @@ import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useTypeNames } from '@/composables/useTypeNames';
 import ActivityBlock from './ActivityBlock.vue';
+import MarketOptions from '@/components/Harvest/MarketOptions.vue';
+import { useItemPrices } from '@/composables/useItemPrices';
+import { usePriceBasis } from '@/composables/usePriceBasis';
 
 /**
  * 流程标签：蓝图 / 反应配方的每个活动（制造、反应、发明、拷贝、研究）的输入、输出、技能和时间。
@@ -63,6 +66,17 @@ const load = async () => {
 };
 
 watch(() => props.type.typeID, load, { immediate: true });
+
+/** 和工业标签一样：单流程、0 ME 的原始数值，材料表显示物品 / 数量 / 总价 + 总计，价格口径共用同一个选项 */
+const basis = usePriceBasis('type-industry-price-basis', 'sellBest');
+const priceIds = computed(() => [
+  ...new Set(
+    ACTIVITY_ORDER.flatMap((activity) =>
+      (blueprint.value?.activities[activity]?.materials ?? []).map((entry) => entry.typeID),
+    ),
+  ),
+]);
+const { prices } = useItemPrices(priceIds, basis);
 
 const activities = computed(() =>
   ACTIVITY_ORDER.filter((activity) => blueprint.value?.activities[activity]).map((activity) => ({
@@ -113,6 +127,7 @@ const importTo = (activity: BlueprintActivity) => {
   <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="activities.length === 0" :description="$t('types.process.none')" />
   <div v-else class="process-tab">
+    <MarketOptions v-model="basis" />
     <section v-if="inventionSources.length" class="process-section">
       <header class="process-head">
         <h3>{{ $t('types.process.activity.invention') }}</h3>
@@ -132,7 +147,7 @@ const importTo = (activity: BlueprintActivity) => {
         </n-button>
         <span v-else class="process-no-tool">{{ $t('types.process.noTool') }}</span>
       </header>
-      <ActivityBlock :activity="entry.activity" :data="entry.data" />
+      <ActivityBlock :activity="entry.activity" :data="entry.data" :me="0" :runs="1" :prices="prices" />
     </section>
   </div>
 </template>
@@ -142,6 +157,12 @@ const importTo = (activity: BlueprintActivity) => {
   display: flex;
   flex-direction: column;
   gap: var(--s8, 2rem);
+}
+
+/* 不同活动之间用分隔线分区 */
+.process-tab > .process-section + .process-section {
+  padding-top: var(--s7, 1.5rem);
+  border-top: 4px double var(--line);
 }
 
 .process-head {

@@ -530,7 +530,6 @@
     "industry": {
       "none": "Dieser Gegenstand kann weder gefertigt noch durch eine Reaktion hergestellt werden.",
       "blueprint": "Blaupause",
-      "runs": "Durchläufe",
       "import": "In Industrie-Werkzeug importieren",
       "openReaction": "Im Reaktionswerkzeug öffnen",
       "addToPlan": "Zum Produktionsplan hinzufügen"
@@ -543,6 +542,9 @@
       "item": "Gegenstand",
       "baseQuantity": "Pro Durchlauf",
       "totalQuantity": "Gesamt",
+      "totalPrice": "Gesamtpreis",
+      "grandTotal": "Summe",
+      "unpricedNote": "{count} Posten ohne Preis nicht eingerechnet",
       "none": "Diese Blaupause hat keine Aktivitäten.",
       "noTool": "Für diese Aktivität gibt es noch keinen Rechner",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshotName": "Name der Momentaufnahme",
       "maxTabs": "Höchstens 8 Fitting-Tabs",
       "snapshotSaved": "Momentaufnahme gespeichert",
+      "invalidAbyssal": "Ungültig: Abyssal-Modul ohne gewürfelte Attribute, wird nicht berechnet",
+      "clipboardEmpty": "Zwischenablage ist leer",
+      "clipboardDenied": "Zwischenablage nicht lesbar, Zugriff erlauben oder das Importfenster nutzen",
       "noTabs": "Kein Fitting geöffnet",
       "noTabsHint": "Erstelle einen neuen Fitting-Tab, um zu beginnen.",
       "emptyShipTitle": "Kein Schiff ausgewählt",
@@ -946,6 +951,7 @@
       "imported": "{format}-Fitting importiert",
       "variants": "Varianten",
       "similar": "Ähnliche",
+      "similarOther": "Sonstige",
       "listView": "Liste",
       "ringView": "Ring",
       "repairShield": "Schild",
@@ -987,6 +993,7 @@
       "loading": "Lädt…",
       "empty": "Nichts gefunden",
       "chargesFor": "Munition für {module}",
+      "chargeModules": "Module mit Munition",
       "chargeHint": "Wähle ein eingebautes Modul, um passende Munition zu sehen, oder suche nach Namen.",
       "filterSlot": "Module für {slot}",
       "slotHint": "Mit den aktuellen Filtern passt kein Modul in diesen Slot.",
@@ -1034,30 +1041,7 @@
       "variant": "Variante gewechselt"
     },
     "tooltip": {
-      "cpu": "CPU-Bedarf",
-      "power": "Energiebedarf",
-      "calibration": "Kalibrierung",
-      "chargeSize": "Ladungsgröße",
-      "techLevel": "Tech-Stufe",
-      "metaLevel": "Meta-Stufe",
-      "damageMultiplier": "Schadensmultiplikator",
-      "rateOfFire": "Feuerrate",
-      "optimalRange": "Optimale Reichweite",
-      "falloff": "Präzisionsabfall",
-      "tracking": "Nachführung",
-      "neutralizer": "Neutralisierungsmenge",
-      "capUse": "Kondensatorverbrauch",
-      "cycleTime": "Zykluszeit",
-      "shieldBoost": "Schildverstärkung",
-      "shieldBoostRate": "Schildverstärkung pro Sekunde",
-      "armorRepair": "Panzerungsreparatur",
-      "armorRepairRate": "Panzerungsreparatur pro Sekunde",
-      "speedFactor": "Geschwindigkeitsfaktor",
-      "massAddition": "Massezunahme",
-      "damage": "{type}-Schaden",
-      "chargeDps": "DPS mit Ladung",
-      "volume": "Volumen",
-      "mass": "Masse"
+      "chargeDps": "DPS mit Ladung"
     }
   },
   "epoch": {

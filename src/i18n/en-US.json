@@ -530,7 +530,6 @@
     "industry": {
       "none": "This item cannot be manufactured or produced by a reaction.",
       "blueprint": "Blueprint",
-      "runs": "Runs",
       "import": "Import into Industry tool",
       "openReaction": "Open in the Reaction tool",
       "addToPlan": "Add to production plan"
@@ -543,6 +542,9 @@
       "item": "Item",
       "baseQuantity": "Per run",
       "totalQuantity": "Total",
+      "totalPrice": "Total price",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} item(s) without a price are not counted",
       "none": "This blueprint has no activities.",
       "noTool": "No calculator for this activity yet",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshotName": "Snapshot name",
       "maxTabs": "At most 8 fitting tabs",
       "snapshotSaved": "Snapshot saved",
+      "invalidAbyssal": "Invalid: abyssal module without rolled attributes, not counted",
+      "clipboardEmpty": "Clipboard is empty",
+      "clipboardDenied": "Cannot read the clipboard, allow access or use the Import window",
       "noTabs": "No fitting open",
       "noTabsHint": "Create a new fitting tab to start.",
       "emptyShipTitle": "No ship selected",
@@ -946,6 +951,7 @@
       "imported": "Imported {format} fit",
       "variants": "Variants",
       "similar": "Similar",
+      "similarOther": "Other",
       "listView": "List",
       "ringView": "Ring",
       "repairShield": "Shield",
@@ -987,6 +993,7 @@
       "loading": "Loading…",
       "empty": "Nothing found",
       "chargesFor": "Charges for {module}",
+      "chargeModules": "Charge-capable modules",
       "chargeHint": "Select a fitted module to see its charges, or search by name.",
       "filterSlot": "Showing modules for {slot}",
       "slotHint": "No modules fit this slot with the current filters.",
@@ -1034,30 +1041,7 @@
       "variant": "Change variant"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "Powergrid",
-      "calibration": "Calibration",
-      "chargeSize": "Charge size",
-      "techLevel": "Tech level",
-      "metaLevel": "Meta level",
-      "damageMultiplier": "Damage multiplier",
-      "rateOfFire": "Rate of fire",
-      "optimalRange": "Optimal range",
-      "falloff": "Falloff",
-      "tracking": "Tracking",
-      "neutralizer": "Neutralizer amount",
-      "capUse": "Capacitor use",
-      "cycleTime": "Cycle time",
-      "shieldBoost": "Shield boost",
-      "shieldBoostRate": "Shield boost per second",
-      "armorRepair": "Armor repair",
-      "armorRepairRate": "Armor repair per second",
-      "speedFactor": "Speed factor",
-      "massAddition": "Mass addition",
-      "damage": "{type} damage",
-      "chargeDps": "DPS with charge",
-      "volume": "Volume",
-      "mass": "Mass"
+      "chargeDps": "DPS with charge"
     }
   },
   "epoch": {

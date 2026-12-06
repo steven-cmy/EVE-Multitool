@@ -530,7 +530,6 @@
     "industry": {
       "none": "该物品无法制造，也不能通过反应产出。",
       "blueprint": "蓝图",
-      "runs": "流程数",
       "import": "导入工业工具",
       "openReaction": "在反应工具中打开",
       "addToPlan": "加入生产计划"
@@ -543,6 +542,9 @@
       "item": "物品",
       "baseQuantity": "每流程",
       "totalQuantity": "合计",
+      "totalPrice": "总价",
+      "grandTotal": "总计",
+      "unpricedNote": "{count} 项无价格，未计入",
       "none": "该蓝图没有任何活动。",
       "noTool": "该活动暂无对应的计算工具",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshot": "快照",
       "snapshotName": "快照名称",
       "snapshotSaved": "快照已保存",
+      "invalidAbyssal": "无效：深渊装备没有随机属性值，不参与计算",
+      "clipboardEmpty": "剪贴板是空的",
+      "clipboardDenied": "无法读取剪贴板，请允许访问或使用导入窗口",
       "noTabs": "没有打开的装配",
       "noTabsHint": "新建一个装配标签开始。",
       "emptyShipTitle": "尚未选择舰船",
@@ -946,6 +951,7 @@
       "imported": "已导入 {format} 装配",
       "variants": "变种",
       "similar": "相似",
+      "similarOther": "其他",
       "listView": "列表",
       "ringView": "圆环",
       "repairShield": "护盾",
@@ -987,6 +993,7 @@
       "loading": "加载中…",
       "empty": "没有找到",
       "chargesFor": "{module} 可用的弹药",
+      "chargeModules": "可装弹药的装备",
       "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。",
       "filterSlot": "只显示可装入{slot}的装备",
       "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
@@ -1034,30 +1041,7 @@
       "variant": "更换型号"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "能量栅格",
-      "calibration": "校准值",
-      "chargeSize": "弹药尺寸",
-      "techLevel": "科技等级",
-      "metaLevel": "衍生等级",
-      "damageMultiplier": "伤害倍增系数",
-      "rateOfFire": "射速",
-      "optimalRange": "最佳射程",
-      "falloff": "失准范围",
-      "tracking": "跟踪速度",
-      "neutralizer": "能量中和量",
-      "capUse": "电容消耗",
-      "cycleTime": "循环时间",
-      "shieldBoost": "护盾回充量",
-      "shieldBoostRate": "每秒护盾回充",
-      "armorRepair": "装甲维修量",
-      "armorRepairRate": "每秒装甲维修",
-      "speedFactor": "速度系数",
-      "massAddition": "质量增加",
-      "damage": "{type}伤害",
-      "chargeDps": "DPS（含弹药）",
-      "volume": "体积",
-      "mass": "质量"
+      "chargeDps": "DPS（含弹药）"
     }
   },
   "epoch": {

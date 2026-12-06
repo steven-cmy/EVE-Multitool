@@ -92,3 +92,27 @@ describe('getImageUrl', () => {
     expect(officialFallbackFor('https://icons.example/t/587_64.png')).toBeUndefined();
   });
 });
+
+describe('图标服务失败记忆', () => {
+  it('某个地址加载失败后，同一张图之后直接走官方，不再先请求外部服务', async () => {
+    const { getImageUrl, officialFallbackFor } = await load('https://icons.example/t');
+    const url = getImageUrl({ category: 'types', id: 34, size: 64 });
+    expect(url).toBe('https://icons.example/t/34_64.png');
+    officialFallbackFor(url);
+    expect(getImageUrl({ category: 'types', id: 34, size: 64 })).toBe(
+      'https://images.evetech.net/types/34/icon?size=64',
+    );
+    // 其他图不受影响
+    expect(getImageUrl({ category: 'types', id: 35, size: 64 })).toBe('https://icons.example/t/35_64.png');
+  });
+
+  it('连续失败多次后整体暂停外部服务', async () => {
+    const { getImageUrl, officialFallbackFor } = await load('https://icons.example/t');
+    for (let id = 100; id < 108; id++) {
+      officialFallbackFor(getImageUrl({ category: 'types', id, size: 64 }));
+    }
+    expect(getImageUrl({ category: 'types', id: 500, size: 64 })).toBe(
+      'https://images.evetech.net/types/500/icon?size=64',
+    );
+  });
+});

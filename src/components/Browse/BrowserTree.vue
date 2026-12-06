@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import type { PathCrumb } from './tree';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, ChevronRight } from '@vicons/tabler';
 import {
@@ -87,7 +88,7 @@ import {
 
 /** 左侧树：市场分组 / 分类·物品组两种模式。数据全部来自已加载的 SDE 小表，不产生额外请求 */
 const props = defineProps<{ selectedKey?: string }>();
-const emit = defineEmits<{ path: [text: string] }>();
+const emit = defineEmits<{ path: [crumbs: PathCrumb[]] }>();
 
 const i18n = useI18n();
 const router = useRouter();
@@ -168,27 +169,43 @@ const reveal = async () => {
 
 watch([selectedKey, loading, () => store.mode], reveal, { immediate: true });
 
-/** 当前选中项的路径文字（市场分组链 / 分类 › 物品组），给外壳显示 */
-const pathText = computed(() => {
+/** 当前选中项的路径（市场分组链 / 分类 › 物品组），每一级都带跳转目标，给外壳显示 */
+const pathCrumbs = computed<PathCrumb[]>(() => {
   const key = selectedKey.value;
-  if (!key || loading.value) return '';
-  const names: string[] = [];
+  if (!key || loading.value) return [];
+  const crumbs: PathCrumb[] = [];
+  const addCategory = (id: number | undefined) => {
+    const category = categories.value.find((entry) => entry.categoryID === id);
+    if (category) {
+      crumbs.push({
+        name: pickLocale(category.name, lang.value),
+        to: { name: 'category', params: { categoryid: category.categoryID } },
+      });
+    }
+  };
   if (key.startsWith('mg:')) {
     for (const k of marketAncestorKeys(Number(key.slice(3)), marketGroups.value).reverse()) {
-      const group = marketGroups.value.get(Number(k.slice(3)));
-      names.push(pickLocale(group?.name, lang.value));
+      const id = Number(k.slice(3));
+      crumbs.push({
+        name: pickLocale(marketGroups.value.get(id)?.name, lang.value),
+        to: { name: 'market-group', params: { marketgroupid: id } },
+      });
     }
   } else if (key.startsWith('grp:')) {
     const group = groups.value.find((entry) => entry.groupID === Number(key.slice(4)));
-    const category = categories.value.find((entry) => entry.categoryID === group?.categoryID);
-    names.push(pickLocale(category?.name, lang.value), pickLocale(group?.name, lang.value));
+    addCategory(group?.categoryID);
+    if (group) {
+      crumbs.push({
+        name: pickLocale(group.name, lang.value),
+        to: { name: 'group', params: { groupid: group.groupID } },
+      });
+    }
   } else if (key.startsWith('cat:')) {
-    const category = categories.value.find((entry) => entry.categoryID === Number(key.slice(4)));
-    names.push(pickLocale(category?.name, lang.value));
+    addCategory(Number(key.slice(4)));
   }
-  return names.filter(Boolean).join(' / ');
+  return crumbs.filter((crumb) => crumb.name);
 });
-watch(pathText, (text) => emit('path', text), { immediate: true });
+watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
 </script>
 
 <style scoped>

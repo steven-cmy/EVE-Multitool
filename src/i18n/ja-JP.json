@@ -530,7 +530,6 @@
     "industry": {
       "none": "このアイテムは製造もリアクションでの生産もできません。",
       "blueprint": "設計図",
-      "runs": "実行回数",
       "import": "産業ツールにインポート",
       "openReaction": "リアクションツールで開く",
       "addToPlan": "生産計画に追加"
@@ -543,6 +542,9 @@
       "item": "アイテム",
       "baseQuantity": "1回あたり",
       "totalQuantity": "合計",
+      "totalPrice": "合計価格",
+      "grandTotal": "合計",
+      "unpricedNote": "価格のない {count} 件は含まれていません",
       "none": "この設計図にはアクティビティがありません。",
       "noTool": "このアクティビティ用の計算ツールはまだありません",
       "activity": {
@@ -916,6 +918,9 @@
       "snapshotName": "スナップショット名",
       "maxTabs": "装備タブは8個までです",
       "snapshotSaved": "スナップショットを保存しました",
+      "invalidAbyssal": "無効：ランダム属性値のないアビサル装備のため計算に含めません",
+      "clipboardEmpty": "クリップボードが空です",
+      "clipboardDenied": "クリップボードを読み取れません。アクセスを許可するかインポート画面を使ってください",
       "noTabs": "開いている装備構成はありません",
       "noTabsHint": "新しいタブを作成して始めてください。",
       "emptyShipTitle": "艦船が未選択です",
@@ -946,6 +951,7 @@
       "imported": "{format}の装備構成をインポートしました",
       "variants": "バリエーション",
       "similar": "類似品",
+      "similarOther": "その他",
       "listView": "リスト",
       "ringView": "リング",
       "repairShield": "シールド",
@@ -987,6 +993,7 @@
       "loading": "読み込み中…",
       "empty": "見つかりません",
       "chargesFor": "{module}の弾薬",
+      "chargeModules": "弾薬を使う装備",
       "chargeHint": "装備中のモジュールを選ぶと対応する弾薬を表示します。名前でも検索できます。",
       "filterSlot": "{slot}用のモジュールを表示中",
       "slotHint": "現在のフィルターではこのスロットに合うモジュールがありません。",
@@ -1034,30 +1041,7 @@
       "variant": "バリアント変更"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "パワーグリッド",
-      "calibration": "キャリブレーション",
-      "chargeSize": "弾薬サイズ",
-      "techLevel": "テックレベル",
-      "metaLevel": "メタレベル",
-      "damageMultiplier": "ダメージ倍率",
-      "rateOfFire": "発射速度",
-      "optimalRange": "最適射程",
-      "falloff": "精度低下範囲",
-      "tracking": "追跡速度",
-      "neutralizer": "中和量",
-      "capUse": "キャパシタ消費",
-      "cycleTime": "サイクル時間",
-      "shieldBoost": "シールドブースト量",
-      "shieldBoostRate": "毎秒シールドブースト",
-      "armorRepair": "アーマー修理量",
-      "armorRepairRate": "毎秒アーマー修理",
-      "speedFactor": "速度係数",
-      "massAddition": "質量増加",
-      "damage": "{type}ダメージ",
-      "chargeDps": "DPS（弾薬込み）",
-      "volume": "体積",
-      "mass": "質量"
+      "chargeDps": "DPS（弾薬込み）"
     }
   },
   "epoch": {

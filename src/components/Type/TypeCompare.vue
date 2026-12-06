@@ -40,7 +40,6 @@
                 :class="{ 'is-current': column.typeID === type?.typeID }"
               >
                 <TypeLabel :type-id="column.typeID" :name="column.name" />
-                <span class="compare-meta">{{ metaText(column) }}</span>
                 <span v-if="column.typeID === type?.typeID" class="compare-current">
                   {{ i18n.t('types.compare.current') }}
                 </span>
@@ -74,7 +73,6 @@
             <tr>
               <th class="compare-corner" scope="col">{{ i18n.t('types.compare.item') }}</th>
               <th v-for="attr in flatRows" :key="attr.key" scope="col" class="compare-head" :aria-sort="ariaSort(attr.key)">
-                <span class="compare-meta">{{ attr.groupTitle }}</span>
                 <button type="button" class="compare-sort compare-attr-name" :title="i18n.t('types.compare.sortBy', { name: attr.row.name })" @click="toggleSort(attr.key)">
                   {{ attr.row.name }}<span class="compare-sort-mark" aria-hidden="true">{{ sortMark(attr.key) }}</span>
                 </button>
@@ -89,7 +87,6 @@
                 scope="row"
               >
                 <TypeLabel :type-id="column.typeID" :name="column.name" />
-                <span class="compare-meta">{{ metaText(column) }}</span>
               </th>
               <CompareCell
                 v-for="attr in flatRows"
@@ -388,17 +385,6 @@ const flatRows = computed(() =>
     })),
   ),
 );
-
-const metaText = (column: CompareColumn): string => {
-  const parts: string[] = [];
-  if (column.metaGroupID !== undefined && i18n.te(`types.compare.meta.${column.metaGroupID}`)) {
-    parts.push(i18n.t(`types.compare.meta.${column.metaGroupID}`));
-  }
-  if (column.metaLevel !== undefined) {
-    parts.push(i18n.t('types.compare.metaLevel', { level: column.metaLevel }));
-  }
-  return parts.join(' · ');
-};
 </script>
 
 <style scoped>
@@ -466,7 +452,6 @@ const metaText = (column: CompareColumn): string => {
   display: block;
 }
 
-.compare-meta,
 .compare-current {
   color: var(--muted);
   font-size: var(--t-xs);
