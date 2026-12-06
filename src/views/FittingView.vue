@@ -2239,11 +2239,24 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
         rows: indexByType.value.values(),
         abyssalBases: bases,
         marketParent: new Map([...marketGroups].map(([id, group]) => [id, group.parentGroupID])),
-        ship: browserShip.value,
-        slotKind: kind,
       });
       const variantsRows = lists.variants.map((id) => indexByType.value.get(id)!);
-      const similarRows = lists.similar.map((id) => indexByType.value.get(id)!);
+      // 相似只保留能通过“添加装备”同一套校验（validateCandidate）装上去的：
+      // 舰船/船组限制、槽位、改装件尺寸、数量限制等；CPU/PG/技能不足不阻断，所以不过滤
+      const fittable = async (typeID: number): Promise<boolean> => {
+        let candidate = fit.value;
+        for (const entry of selectedEntries) {
+          candidate = setModule(candidate, entry.slot.kind, entry.slot.index, typeID, entry.item.state);
+        }
+        return !(await validateCandidate(candidate));
+      };
+      const similarIds: number[] = [];
+      for (let i = 0; i < lists.similar.length; i += 8) {
+        const batch = lists.similar.slice(i, i + 8);
+        const flags = await Promise.all(batch.map(fittable));
+        batch.forEach((id, n) => flags[n] && similarIds.push(id));
+      }
+      const similarRows = similarIds.map((id) => indexByType.value.get(id)!);
 
       const named = async (entries: FittingIndexRow[]) =>
         Promise.all(
