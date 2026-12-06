@@ -942,7 +942,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 /* 无效（没有随机属性值的深渊装备）：橙色底板 + 虚线边 + 右上角警告角标，与过热的红色区分 */
 .slot.is-invalid {
   --plate: var(--state-invalid);
-  --fill: rgba(76, 44, 8, 0.96);
+  --fill: rgba(70, 28, 10, 0.96);
 }
 
 .slot.is-invalid .slot-icon {
