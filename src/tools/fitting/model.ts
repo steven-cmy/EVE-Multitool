@@ -117,6 +117,46 @@ export function stripOffline(fit: Fit): Fit {
   return items.length === fit.items.length ? fit : { ...fit, items };
 }
 
+/** 深渊装备在 SDE 里的元组（metaGroupID） */
+export const ABYSSAL_META_GROUP = 15;
+
+const MODULE_RACKS = new Set<string>(RACKS);
+
+/**
+ * 没有随机属性值的深渊装备（SDE 里的模板数值，游戏里不会出现）。
+ * 突变装备带 `mutation.attributes`；没有或为空就是模板。
+ */
+export function isTemplateAbyssal(item: FitItem, abyssalTypes: ReadonlySet<number>): boolean {
+  if (!MODULE_RACKS.has(item.slot.type) || !abyssalTypes.has(item.type_id)) {
+    return false;
+  }
+  const attributes = item.mutation?.attributes;
+  if (!attributes) {
+    return true;
+  }
+  return (attributes instanceof Map ? attributes.size : Object.keys(attributes).length) === 0;
+}
+
+/** 无效的深渊装备所在的槽位，键为 `${kind}-${index}` */
+export function templateAbyssalSlots(fit: Fit, abyssalTypes: ReadonlySet<number>): Set<string> {
+  const keys = new Set<string>();
+  for (const item of fit.items) {
+    if (isTemplateAbyssal(item, abyssalTypes) && 'index' in item.slot) {
+      keys.add(`${item.slot.type}-${item.slot.index}`);
+    }
+  }
+  return keys;
+}
+
+/** 计算用装配：去掉没有随机属性值的深渊装备（它们不参与任何统计） */
+export function stripTemplateAbyssal(fit: Fit, abyssalTypes: ReadonlySet<number>): Fit {
+  if (abyssalTypes.size === 0) {
+    return fit;
+  }
+  const items = fit.items.filter((item) => !isTemplateAbyssal(item, abyssalTypes));
+  return items.length === fit.items.length ? fit : { ...fit, items };
+}
+
 export function setCharge(
   fit: Fit,
   kind: RackKind,

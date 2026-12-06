@@ -7,7 +7,8 @@
         :key="`${rack.kind}-${slot.index}`"
         type="button"
         class="slot-row"
-        :class="`is-${slot.item ? slot.item.state : 'empty'}`"
+        :class="[`is-${slot.item ? slot.item.state : 'empty'}`, { 'is-invalid': slot.invalid }]"
+        :title="slot.invalid ? invalidLabel : undefined"
         @click="emit('select', rack.kind, slot.index, $event)"
       >
         <span class="slot-box">
@@ -26,6 +27,7 @@
             {{ names.get(slot.item.charge.type_id) ?? slot.item.charge.type_id }}
           </span>
         </span>
+        <span v-if="slot.invalid" class="slot-warn" aria-hidden="true">!</span>
         <span v-if="slot.item" class="slot-state">{{ stateLabels[slot.item.state] }}</span>
       </button>
     </section>
@@ -45,6 +47,8 @@ const props = defineProps<{
   titles: Record<RackKind, string>;
   emptyLabels: Record<RackKind, string>;
   stateLabels: Record<State, string>;
+  invalid?: Set<string>;
+  invalidLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -68,6 +72,7 @@ const racks = computed(() =>
       return {
         index,
         item,
+        invalid: Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false),
         name: item ? (props.names.get(item.type_id) ?? String(item.type_id)) : props.emptyLabels[kind],
       };
     });
@@ -141,6 +146,29 @@ const racks = computed(() =>
 
 .slot-row.is-overload {
   border-left-color: #ee5a4f;
+}
+
+.slot-row.is-invalid {
+  border-left-color: var(--state-invalid);
+  background: rgba(58, 16, 66, 0.55);
+}
+
+.slot-row.is-invalid .slot-box img {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.slot-warn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--state-invalid);
+  color: #fff;
+  font-size: var(--t-xs);
+  font-weight: 700;
 }
 
 .slot-box {
