@@ -114,6 +114,7 @@
           @click="toggle(row.id)"
         >
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
+          <CrumbIcon :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
@@ -151,12 +152,14 @@ import { getImageUrl } from '@/api/eis';
 import {
   getMarketGroupMap,
   listGroupsByCategory,
+  getRepresentativeTypes,
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
   pickLocale,
   searchTypes,
   type FittingIndexRow,
+  type RepresentativeTypes,
   type SdeGroup,
   type SdeMarketGroup,
   type SdeSearchRow,
@@ -165,6 +168,7 @@ import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
 import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
+import CrumbIcon from '@/components/Type/CrumbIcon.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
@@ -232,6 +236,8 @@ let marketGroups = new Map<number, SdeMarketGroup>();
 /** 舰船分类（category 6）下的船组，按物品浏览器“分类列表”的结构显示 */
 let shipGroups: SdeGroup[] = [];
 const ready = ref(false);
+/** 分组图标用的代表物品；加载失败或未到时分组显示通用图标 */
+const representatives = ref<RepresentativeTypes>();
 
 const tabs = computed(() => [
   { key: 'hulls' as const, label: i18n.t('fitting.browser.hullsTab') },
@@ -345,20 +351,43 @@ interface BrowserRow {
   depth: number;
   label: string;
   open?: boolean;
+  /** 分组行的图标：SDE iconID 与代表物品，和市场列表同一套回退 */
+  iconId?: number;
+  iconTypeId?: number;
 }
 
 /** 弹药能否装进当前选中的装备（按弹药组；尺寸只在名称带 S/M/L/XL 后缀时比较） */
 const SIZE_BY_SUFFIX: Record<string, number> = { S: 1, M: 2, L: 3, XL: 4 };
 
 const chargeFilterTypeID = ref<number>();
+/** 手动取消装备图标后，连同“当前选中装备”的弹药过滤一起去掉，直到换了选中装备 */
+const chargeFilterOff = ref(false);
 const toggleChargeFilter = (typeID: number) => {
-  chargeFilterTypeID.value = chargeFilterTypeID.value === typeID ? undefined : typeID;
+  if (chargeFilterTypeID.value === typeID) {
+    chargeFilterTypeID.value = undefined;
+    chargeFilterOff.value = true;
+  } else {
+    chargeFilterTypeID.value = typeID;
+    chargeFilterOff.value = false;
+  }
 };
-/** 手动点选的装备图标优先，其次是当前选中的装备 */
+/** 手动点选的装备图标优先，其次是当前选中的装备；手动取消后不再过滤 */
 const activeChargeContext = computed(() => {
   const picked = props.chargeModules?.find((mod) => mod.typeID === chargeFilterTypeID.value);
-  return picked ?? props.chargeContext;
+  if (picked) {
+    return picked;
+  }
+  return chargeFilterOff.value ? undefined : props.chargeContext;
 });
+watch(
+  () => {
+    const context = props.chargeContext;
+    return context ? `${context.moduleName}|${context.groups.join(',')}|${context.size ?? ''}` : '';
+  },
+  () => {
+    chargeFilterOff.value = false;
+  },
+);
 watch(
   () => props.chargeModules,
   (modules) => {
@@ -592,11 +621,25 @@ const rows = computed<BrowserRow[]>(() => {
   if (tab.value === 'hulls') {
     const used = shipGroups
       .filter((group) => typesByGroup.value.has(group.groupID))
-      .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value) }))
+      .map((group) => ({
+        id: group.groupID,
+        label: pickLocale(group.name, lang.value),
+        iconId: group.iconID,
+        iconTypeId: representatives.value?.byGroup.get(group.groupID),
+      }))
       .sort((a, b) => a.label.localeCompare(b.label, lang.value));
     for (const group of used) {
       const open = expanded.value.has(group.id);
-      result.push({ key: `g${group.id}`, kind: 'group', id: group.id, depth: 0, label: group.label, open });
+      result.push({
+        key: `g${group.id}`,
+        kind: 'group',
+        id: group.id,
+        depth: 0,
+        label: group.label,
+        open,
+        iconId: group.iconId,
+        iconTypeId: group.iconTypeId,
+      });
       if (open) {
         result.push(...flatTypes(typesByGroup.value.get(group.id) ?? [], 1));
       }
@@ -613,6 +656,8 @@ const rows = computed<BrowserRow[]>(() => {
         depth,
         label: groupName(group),
         open,
+        iconId: group.iconID,
+        iconTypeId: representatives.value?.byMarketGroup.get(group.marketGroupID),
       });
       if (open) {
         walk(group.marketGroupID, depth + 1);
@@ -691,6 +736,10 @@ onMounted(async () => {
     searchRows = names;
     marketGroups = groups;
     ready.value = true;
+    // 图标是锦上添花：失败时保持通用图标
+    getRepresentativeTypes()
+      .then((value) => (representatives.value = value))
+      .catch(() => undefined);
   } catch (err) {
     loadError.value = err instanceof Error ? err.message : String(err);
   } finally {

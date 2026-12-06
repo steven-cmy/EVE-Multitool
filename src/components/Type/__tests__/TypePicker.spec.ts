@@ -1,0 +1,28 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { describe, expect, it, vi } from 'vitest';
+import i18n from '@/i18n';
+import TypePicker from '../TypePicker.vue';
+
+vi.mock('@/api/sde', async (original) => ({
+  ...(await original<typeof import('@/api/sde')>()),
+  preloadSearchIndex: async () => undefined,
+  searchTypes: async () => [[34, 'Tritanium', '三钛合金', 18, 1857, undefined]],
+}));
+
+describe('TypePicker 候选项', () => {
+  it.each([
+    ['en-US', 'Tritanium'],
+    ['zh-CN', '三钛合金'],
+  ])('只显示一行当前语言名称（%s）', async (locale, expected) => {
+    i18n.global.locale.value = locale as 'en-US';
+    const wrapper = mount(TypePicker, { global: { plugins: [createPinia(), i18n] } });
+    const select = wrapper.findComponent({ name: 'Select' });
+    await flushPromises();
+    const render = select.props('renderLabel') as (option: unknown) => { children: unknown[] };
+    const vnode = render({ row: [34, 'Tritanium', '三钛合金', 18, 1857, undefined] }) as { children: { children: { children: unknown }[] }[] };
+    const names = vnode.children[1].children as { children: unknown }[];
+    expect(names).toHaveLength(1);
+    expect(names[0].children).toBe(expected);
+  });
+});
