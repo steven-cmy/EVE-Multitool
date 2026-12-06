@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "Корабли и оснастки",
+      "raceOther": "Прочие",
       "modulesTab": "Модули",
       "chargesTab": "Заряды",
       "search": "Поиск",

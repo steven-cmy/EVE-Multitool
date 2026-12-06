@@ -156,9 +156,12 @@ import {
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
+  loadRaceNames,
   pickLocale,
   searchTypes,
   type FittingIndexRow,
+  type Localized,
+  RACE_COLUMN,
   type RepresentativeTypes,
   type SdeGroup,
   type SdeMarketGroup,
@@ -166,6 +169,7 @@ import {
 } from '@/api/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
 import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
+import { groupShipsByRace } from '@/tools/fitting/shipRaces';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import CrumbIcon from '@/components/Type/CrumbIcon.vue';
@@ -235,6 +239,8 @@ let searchRows = new Map<number, SdeSearchRow>();
 let marketGroups = new Map<number, SdeMarketGroup>();
 /** 舰船分类（category 6）下的船组，按物品浏览器“分类列表”的结构显示 */
 let shipGroups: SdeGroup[] = [];
+/** raceID → 种族名；索引较旧时为空，此时舰船只按船组分 */
+let raceNames = new Map<number, Localized>();
 const ready = ref(false);
 /** 分组图标用的代表物品；加载失败或未到时分组显示通用图标 */
 const representatives = ref<RepresentativeTypes>();
@@ -590,6 +596,34 @@ watch(
   },
 );
 
+/** 种族子分组的行 id：负数，和船组 id、市场分组 id 都不冲突 */
+const raceRowId = (groupID: number, raceID: number): number => -(groupID * 1000 + raceID);
+
+const raceName = (raceID: number): string =>
+  raceID > 0 ? pickLocale(raceNames.get(raceID), lang.value) || String(raceID) : i18n.t('fitting.browser.raceOther');
+
+/** 船组下的舰船按势力（SDE 的 raceID）分子分组；索引没有种族信息时直接平铺 */
+const raceRows = (groupID: number, ids: number[]): BrowserRow[] => {
+  if (raceNames.size === 0) {
+    return flatTypes(ids, 1);
+  }
+  const result: BrowserRow[] = [];
+  for (const bucket of groupShipsByRace(
+    ids,
+    (id) => rowByType.get(id)?.[RACE_COLUMN] ?? 0,
+    raceName,
+    lang.value,
+  )) {
+    const id = raceRowId(groupID, bucket.race);
+    const open = expanded.value.has(id);
+    result.push({ key: `r${groupID}:${bucket.race}`, kind: 'group', id, depth: 1, label: bucket.label, open });
+    if (open) {
+      result.push(...flatTypes(bucket.ids, 2));
+    }
+  }
+  return result;
+};
+
 const rows = computed<BrowserRow[]>(() => {
   if (!ready.value) {
     return [];
@@ -641,7 +675,7 @@ const rows = computed<BrowserRow[]>(() => {
         iconTypeId: group.iconTypeId,
       });
       if (open) {
-        result.push(...flatTypes(typesByGroup.value.get(group.id) ?? [], 1));
+        result.push(...raceRows(group.id, typesByGroup.value.get(group.id) ?? []));
       }
     }
     return result;
@@ -713,6 +747,15 @@ const choose = (typeID: number) => {
   }
 };
 
+/** 已选中舰船时右侧默认显示装备列表；没有舰船时回到舰船列表 */
+watch(
+  () => props.ship?.typeID,
+  (typeID) => {
+    tab.value = typeID ? 'modules' : 'hulls';
+  },
+  { immediate: true },
+);
+
 watch(
   () => props.requestedTab,
   (value) => {
@@ -724,12 +767,14 @@ watch(
 
 onMounted(async () => {
   try {
-    const [index, names, groups, hullGroups] = await Promise.all([
+    const [index, names, groups, hullGroups, races] = await Promise.all([
       loadFittingIndexRows(),
       getSearchRowMap(),
       getMarketGroupMap(),
       listGroupsByCategory(6),
+      loadRaceNames().catch(() => new Map<number, Localized>()),
     ]);
+    raceNames = races;
     shipGroups = hullGroups;
     indexRows = index;
     rowByType = new Map(index.map((row) => [row[0], row]));

@@ -137,6 +137,8 @@ const fittingTypes = [];
 const publishedGroup = new Map();
 /** typeID → variationParentTypeID（SDE types 记录自带） */
 const variationParent = new Map();
+/** 舰船 typeID → raceID（types 记录自带；没有种族的舰船不记录） */
+const shipRace = new Map();
 let typeCount = 0;
 let publishedCount = 0;
 let badLines = 0;
@@ -191,6 +193,9 @@ for await (const line of reader) {
 
     const categoryID = groupCategory.get(record.groupID);
     listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID);
+    if (categoryID === 6 && typeof record.raceID === 'number' && record.raceID > 0) {
+      shipRace.set(record.typeID, record.raceID);
+    }
     if (categoryID !== undefined && FITTING_CATEGORIES.has(categoryID)) {
       fittingTypes.push([
         record.typeID,
@@ -295,6 +300,8 @@ for await (const line of readline.createInterface({
   const shipGroups = [1298, 1299, 1300, 1301]
     .map((id) => attributes.get(id))
     .filter((value) => typeof value === 'number' && value > 0);
+  // 子系统的船型限制用 fitsToShipType(1380)，和 canFitShipType 是两套属性
+  const fitsToShipType = attributes.get(1380) ?? 0;
   const rigSize = attributes.get(1547) ?? 0;
   const boosterSlot = attributes.get(1087) ?? 0;
   const droneBandwidth = attributes.get(1272) ?? 0;
@@ -308,6 +315,7 @@ for await (const line of readline.createInterface({
     rigSize,
     boosterSlot,
     droneBandwidth,
+    fitsToShipType,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
@@ -331,6 +339,8 @@ for (let i = 0; i < fittingTypes.length; i++) {
     familyRoot(row[0]),
     stats[7] ?? 0,
     stats[8] ?? 0,
+    stats[9] ?? 0,
+    shipRace.get(row[0]) ?? 0,
   ];
 }
 
@@ -514,11 +524,20 @@ for (const list of Object.values(abyssalBases)) {
   list.sort((a, b) => a - b);
 }
 
+// 种族名（舰船列表按势力分组用）：raceID → 各语言名称
+/** @type {Record<string, Record<string, string>>} */
+const races = {};
+await readJsonl('races', (record) => {
+  if (typeof record.raceID === 'number' && record.name && typeof record.name === 'object') {
+    races[String(record.raceID)] = record.name;
+  }
+});
+
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, races }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(
