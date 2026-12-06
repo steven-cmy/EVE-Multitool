@@ -17,6 +17,12 @@ export interface TreeNode {
   children: TreeNode[];
 }
 
+/** 面包屑一级：名称 + 跳转目标 */
+export interface PathCrumb {
+  name: string;
+  to: RouteLocationRaw;
+}
+
 export interface FlatRow {
   node: TreeNode;
   depth: number;

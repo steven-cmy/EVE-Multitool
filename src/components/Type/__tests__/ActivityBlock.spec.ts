@@ -34,7 +34,7 @@ describe('ActivityBlock 材料表', () => {
     i18n.global.locale.value = 'zh-CN';
     const wrapper = render({ me: 10, runs: 1, prices: new Map([[34, 5]]) });
     await flushPromises();
-    const heads = wrapper.findAll('th').map((th) => th.text());
+    const heads = wrapper.findAll('thead th').map((th) => th.text());
     expect(heads).toEqual(['物品', '每流程', '总价']);
     const rows = wrapper.findAll('tbody tr');
     expect(rows[0].text()).toContain('100');
@@ -42,5 +42,22 @@ describe('ActivityBlock 材料表', () => {
     // 没有价格的材料显示占位符
     expect(rows[1].text()).toContain('5');
     expect(rows[1].find('.price-num').text()).toBe('—');
+  });
+
+  it('带价格时表尾有总计行：只累加有价格的材料，并提示未计入的数量', async () => {
+    i18n.global.locale.value = 'zh-CN';
+    const wrapper = render({ me: 0, runs: 1, prices: new Map([[34, 5]]) });
+    await flushPromises();
+    const foot = wrapper.find('tfoot tr');
+    expect(foot.exists()).toBe(true);
+    expect(foot.find('th').text()).toContain('总计');
+    expect(foot.find('th').text()).toContain('1 项无价格');
+    expect(foot.find('.price-num').text().replace(/D/g, '')).toMatch(/^500/);
+  });
+
+  it('不传价格时没有总计行', async () => {
+    const wrapper = render({ me: 0, runs: 1 });
+    await flushPromises();
+    expect(wrapper.find('tfoot').exists()).toBe(false);
   });
 });

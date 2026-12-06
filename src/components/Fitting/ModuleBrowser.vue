@@ -114,7 +114,7 @@
           @click="toggle(row.id)"
         >
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
-          <CrumbIcon :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
+          <CrumbIcon v-if="tab !== 'hulls'" :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>

@@ -6,10 +6,15 @@
       <span class="tree-toggle-path">{{ pathText }}</span>
     </button>
     <aside class="browser-side panel">
-      <BrowserTree :selected-key="selectedKey" @path="pathText = $event" />
+      <BrowserTree :selected-key="selectedKey" @path="crumbs = $event" />
     </aside>
     <div class="browser-main">
-      <p v-if="pathText" class="browser-path" :title="pathText">{{ pathText }}</p>
+      <nav v-if="crumbs.length" class="browser-path" :title="pathText" :aria-label="pathText">
+        <template v-for="(crumb, index) in crumbs" :key="index">
+          <span v-if="index" class="path-sep" aria-hidden="true">/</span>
+          <router-link :to="crumb.to" class="path-link">{{ crumb.name }}</router-link>
+        </template>
+      </nav>
       <slot />
     </div>
   </div>
@@ -22,6 +27,7 @@ import { useI18n } from 'vue-i18n';
 import { Sitemap } from '@vicons/tabler';
 import { useBrowseStore, type BrowseMode } from '@/stores/BrowseStore';
 import BrowserTree from './BrowserTree.vue';
+import type { PathCrumb } from './tree';
 
 /**
  * 物品浏览器外壳：左树右内容。
@@ -39,7 +45,8 @@ const i18n = useI18n();
 const route = useRoute();
 const store = useBrowseStore();
 const open = ref(false);
-const pathText = ref('');
+const crumbs = ref<PathCrumb[]>([]);
+const pathText = computed(() => crumbs.value.map((crumb) => crumb.name).join(' / '));
 
 watch(
   () => props.mode,
@@ -97,6 +104,21 @@ watch(() => route.fullPath, () => (open.value = false));
 
 .tree-toggle {
   display: none;
+}
+
+.path-sep {
+  margin: 0 0.4em;
+}
+
+.path-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.path-link:hover,
+.path-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .browser-path {

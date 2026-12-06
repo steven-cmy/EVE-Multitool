@@ -543,6 +543,8 @@
       "baseQuantity": "Por ejecución",
       "totalQuantity": "Total",
       "totalPrice": "Precio total",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} artículo(s) sin precio no incluidos",
       "none": "Este plano no tiene actividades.",
       "noTool": "Aún no hay calculadora para esta actividad",
       "activity": {

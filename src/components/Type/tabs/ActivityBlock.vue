@@ -74,6 +74,18 @@ const totalPrice = (typeID: number, quantity: number): number | undefined => {
   return unit === undefined ? undefined : unit * quantity;
 };
 
+/** 总计：只累加有价格的材料；没有价格的材料数量单独提示 */
+const grandTotal = computed(() => {
+  let sum = 0;
+  let missing = 0;
+  for (const entry of props.data.materials ?? []) {
+    const value = totalPrice(entry.typeID, entry.quantity);
+    if (value === undefined) missing += 1;
+    else sum += value;
+  }
+  return { sum, missing };
+});
+
 const fmt =(value: number) => value.toLocaleString(lang.value);
 </script>
 
@@ -107,6 +119,18 @@ const fmt =(value: number) => value.toLocaleString(lang.value);
             <td v-if="!priced && (applyMe || runCount > 1)" class="num">{{ fmt(entry.total) }}</td>
           </tr>
         </tbody>
+        <tfoot v-if="priced">
+          <tr class="activity-total">
+            <th scope="row">
+              {{ i18n.t('types.process.grandTotal') }}
+              <span v-if="grandTotal.missing > 0" class="activity-total-note">
+                {{ i18n.t('types.process.unpricedNote', { count: grandTotal.missing }) }}
+              </span>
+            </th>
+            <td></td>
+            <td class="num"><PriceText :value="grandTotal.missing >= materials.length ? undefined : grandTotal.sum" /></td>
+          </tr>
+        </tfoot>
       </table>
     </section>
 
@@ -186,6 +210,26 @@ const fmt =(value: number) => value.toLocaleString(lang.value);
 .activity-table td {
   padding: var(--s2) var(--s3);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.activity-table tfoot th {
+  color: var(--text);
+  font-size: var(--t-sm);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+.activity-table tfoot td {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.activity-total-note {
+  display: block;
+  color: var(--dim);
+  font-size: var(--t-xs);
+  font-weight: normal;
 }
 
 .activity-table .num {

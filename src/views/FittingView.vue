@@ -454,6 +454,9 @@ import {
   getTypeDogma,
   listTypeIdsByGroup,
   loadFittingIndexRows,
+  loadAbyssalBases,
+  getMarketGroupMap,
+  type SdeMarketGroup,
   pickLocale,
   type FittingIndexRow,
   type SdeSearchRow,
@@ -513,6 +516,7 @@ import {
   type RackKind,
 } from '@/tools/fitting/model';
 import { blockingViolation } from '@/tools/fitting/placement';
+import { menuLists } from '@/tools/fitting/menuLists';
 import { isTextEditingTarget } from '@/tools/fitting/keyboard';
 import { allocateDrones, allocateFighters, type LaunchLimits } from '@/tools/fitting/launch';
 import { MAX_TABS, newFitTarget } from '@/tools/fitting/tabs';
@@ -2226,25 +2230,18 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
   if (sameType) {
     const row = indexByType.value.get(first.type_id);
     if (row) {
-      const slotCode = row[5];
-      const family = row[12] ?? row[0];
-      const base = [...indexByType.value.values()].filter(
-        (entry) =>
-          entry[1] === 7 &&
-          entry[0] !== first.type_id &&
-          (slotCode === undefined || entry[5] === slotCode),
-      );
-      const variantsRows = base
-        .filter((entry) => (entry[12] ?? entry[0]) === family && entry[3] !== row[3])
-        .slice(0, 40);
-      const similarRows = base
-        .filter(
-          (entry) =>
-            entry[3] === row[3] &&
-            entry[2] !== row[2] &&
-            (row[4] <= 0 || entry[4] === row[4]),
-        )
-        .slice(0, 40);
+      const [bases, marketGroups] = await Promise.all([
+        loadAbyssalBases().catch(() => new Map<number, number[]>()),
+        getMarketGroupMap().catch(() => new Map<number, SdeMarketGroup>()),
+      ]);
+      const lists = menuLists({
+        row,
+        rows: indexByType.value.values(),
+        abyssalBases: bases,
+        marketParent: new Map([...marketGroups].map(([id, group]) => [id, group.parentGroupID])),
+      });
+      const variantsRows = lists.variants.map((id) => indexByType.value.get(id)!);
+      const similarRows = lists.similar.map((id) => indexByType.value.get(id)!);
 
       const named = async (entries: FittingIndexRow[]) =>
         Promise.all(

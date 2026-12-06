@@ -492,11 +492,33 @@ console.log(
   `[sde:index] wrote ${LISTS_OUT_FILE} (${(fs.statSync(LISTS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(lists.attrs).length} attributes, ${Object.keys(lists.asteroidKinds).length} asteroid groups, ${lists.reactionRigs.length} reaction rigs, ${Object.keys(lists.reactionFormulaKinds).length} reaction formula groups)`,
 );
 
+// 深渊装备 → 可变异成它的原版装备（突变质体的 inputOutputMapping：applicableTypes → resultingType）。
+// 同一个深渊装备可由多个突变质体产出，合并去重
+/** @type {Record<string, number[]>} */
+const abyssalBases = {};
+await readJsonl('dynamicItemAttributes', (record) => {
+  for (const mapping of record.inputOutputMapping ?? []) {
+    const result = mapping.resultingType;
+    if (typeof result !== 'number' || !Array.isArray(mapping.applicableTypes)) {
+      continue;
+    }
+    const list = (abyssalBases[result] ??= []);
+    for (const id of mapping.applicableTypes) {
+      if (typeof id === 'number' && !list.includes(id)) {
+        list.push(id);
+      }
+    }
+  }
+});
+for (const list of Object.values(abyssalBases)) {
+  list.sort((a, b) => a - b);
+}
+
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(

@@ -543,6 +543,8 @@
       "baseQuantity": "每流程",
       "totalQuantity": "合计",
       "totalPrice": "总价",
+      "grandTotal": "总计",
+      "unpricedNote": "{count} 项无价格，未计入",
       "none": "该蓝图没有任何活动。",
       "noTool": "该活动暂无对应的计算工具",
       "activity": {

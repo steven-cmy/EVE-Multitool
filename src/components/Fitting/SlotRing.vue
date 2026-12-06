@@ -107,7 +107,7 @@
         @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
       >
-        <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格） -->
+        <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
         <svg v-if="!rack.frame" class="slot-shape" :viewBox="tileArt.viewBox" aria-hidden="true">
           <path :d="tileArt.plate" class="tile-plate" />
           <path :d="tileArt.fill" class="tile-fill" />
@@ -133,24 +133,13 @@
           <img
             v-if="slot.item"
             class="slot-icon"
-            :src="iconUrl(slot.item.type_id, true)"
+            :src="iconUrl(slot.item.charge?.type_id ?? slot.item.type_id, true)"
             :alt="slot.name"
             loading="lazy"
             draggable="false"
           />
           <span v-else class="slot-glyph">{{ rack.glyph }}</span>
         </span>
-        <!-- 弹药图标：装备图标放大后格子上放不下，放到内圈（格子内弧往里），同样正立 -->
-        <img
-          v-if="slot.item?.charge"
-          class="slot-charge"
-          :class="{ 'is-inner': !rack.frame }"
-          :style="rack.frame ? undefined : tileArt.chargeStyle"
-          :src="iconUrl(slot.item.charge.type_id)"
-          alt=""
-          loading="lazy"
-          draggable="false"
-        />
         <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
         <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
       </button>
@@ -193,7 +182,6 @@ import {
   RING,
   annularSector,
   bandInner,
-  chargePlacement,
   tileIconSize,
   tileShape,
   gaugeArc,
@@ -549,9 +537,6 @@ const tileArt = (() => {
   });
   // 装备图标：比格子大，以格子中心为中心，可以超出格子
   const face = tileIconSize();
-  // 内圈弹药图标：在格子局部坐标里位于中心正下方（朝圆心）
-  const charge = chargePlacement();
-  const chargeDown = shape.radius - charge.radius;
   return {
     viewBox,
     width: 2 * halfW,
@@ -562,12 +547,6 @@ const tileArt = (() => {
     // 开启 / 过热：内弧中间的小块
     tab: annularSector(-half * 0.3, half * 0.3, shape.inner + border, shape.inner + border + 0.014, K),
     cells,
-    chargeStyle: {
-      left: `${50 - (charge.size / (4 * halfW)) * 100}%`,
-      top: `${50 + ((chargeDown - charge.size / 2) / (2 * halfH)) * 100}%`,
-      width: `${(charge.size / (2 * halfW)) * 100}%`,
-      height: `${(charge.size / (2 * halfH)) * 100}%`,
-    },
     faceStyle: {
       left: `${50 - (face / (4 * halfW)) * 100}%`,
       top: `${50 - (face / (4 * halfH)) * 100}%`,
@@ -895,24 +874,6 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 .tile-cell.is-loaded {
   fill: #e9ecee;
   stroke: #c9ced2;
-}
-
-/* 弹药图标：八角框里放右下角；装备格的放到内圈（位置由 chargeStyle 给出），抵消旋转保持正立 */
-.slot-charge {
-  position: absolute;
-  right: 3%;
-  bottom: 3%;
-  width: 38%;
-  height: 38%;
-  border: 1px solid rgba(201, 206, 210, 0.7);
-  background: #12181c;
-  pointer-events: none;
-}
-
-.slot-charge.is-inner {
-  right: auto;
-  bottom: auto;
-  transform: rotate(var(--icon-turn));
 }
 
 /* 图标始终正立（抵消格子的旋转） */

@@ -543,6 +543,8 @@
       "baseQuantity": "실행당",
       "totalQuantity": "합계",
       "totalPrice": "총 가격",
+      "grandTotal": "합계",
+      "unpricedNote": "가격이 없는 {count}개는 포함되지 않음",
       "none": "이 블루프린트에는 활동이 없습니다.",
       "noTool": "이 활동용 계산 도구는 아직 없습니다",
       "activity": {

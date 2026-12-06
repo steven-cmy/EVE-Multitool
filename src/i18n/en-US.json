@@ -543,6 +543,8 @@
       "baseQuantity": "Per run",
       "totalQuantity": "Total",
       "totalPrice": "Total price",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} item(s) without a price are not counted",
       "none": "This blueprint has no activities.",
       "noTool": "No calculator for this activity yet",
       "activity": {

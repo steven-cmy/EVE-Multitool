@@ -543,6 +543,8 @@
       "baseQuantity": "Pro Durchlauf",
       "totalQuantity": "Gesamt",
       "totalPrice": "Gesamtpreis",
+      "grandTotal": "Summe",
+      "unpricedNote": "{count} Posten ohne Preis nicht eingerechnet",
       "none": "Diese Blaupause hat keine Aktivitäten.",
       "noTool": "Für diese Aktivität gibt es noch keinen Rechner",
       "activity": {

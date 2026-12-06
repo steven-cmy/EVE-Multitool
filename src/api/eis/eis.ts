@@ -32,6 +32,39 @@ const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256]);
 const ICON_SERVICE_CLEAN_PREFIX = 'clean';
 const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
 
+/**
+ * 外部图标服务的失败记忆（只在当前页面会话内）：
+ * - 某个地址失败过（404 等），之后同一张图直接用官方地址，不再每次先请求一次必然失败的地址；
+ * - 一直失败（服务不可达）时短时间整体停用，避免每个图标都先等一次失败再回退。
+ * 服务端对成功的图标已返回 Cache-Control: max-age=86400，浏览器 HTTP 缓存负责命中，这里不重复缓存图片。
+ */
+const failedServiceUrls = new Set<string>();
+const BREAKER_FAILURES = 8;
+const BREAKER_PAUSE_MS = 5 * 60 * 1000;
+let consecutiveFailures = 0;
+let pausedUntil = 0;
+
+const serviceUsable = (): boolean => Date.now() >= pausedUntil;
+
+const noteServiceResult = (ok: boolean): void => {
+  if (ok) {
+    consecutiveFailures = 0;
+    return;
+  }
+  consecutiveFailures += 1;
+  if (consecutiveFailures >= BREAKER_FAILURES) {
+    pausedUntil = Date.now() + BREAKER_PAUSE_MS;
+    consecutiveFailures = 0;
+  }
+};
+
+/** 仅测试用：清空失败记忆 */
+export const resetIconServiceState = (): void => {
+  failedServiceUrls.clear();
+  consecutiveFailures = 0;
+  pausedUntil = 0;
+};
+
 const DEFAULT_TENANT: TENANT = 'tranquility';
 const MIN_SIZE = 32;
 const MAX_SIZE = 1024;
@@ -83,7 +116,11 @@ export const getImageUrl = (image: IMAGE): string => {
   ) {
     const px = size ?? ICON_SERVICE_DEFAULT_SIZE;
     const prefix = style === 'clean' ? `${ICON_SERVICE_CLEAN_PREFIX}/` : '';
-    return `${ICON_SERVICE_BASE}/${prefix}${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
+    const url = `${ICON_SERVICE_BASE}/${prefix}${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
+    // 失败过的地址（或服务暂停期间）直接走官方；官方同样没有 clean 版，clean 失败时用普通版
+    if (serviceUsable() && !failedServiceUrls.has(url)) {
+      return url;
+    }
   }
 
   return getOfficialImageUrl(image);
@@ -141,6 +178,8 @@ export const officialFallbackFor = (src: string): string | undefined => {
   if (!match) {
     return undefined;
   }
+  failedServiceUrls.add(src);
+  noteServiceResult(false);
   return getOfficialImageUrl({
     category: 'types',
     id: Number(match[1]),
@@ -164,6 +203,17 @@ export const installIconFallback = (target: Document = document): void => {
       const fallback = officialFallbackFor(element.currentSrc || element.src);
       if (fallback) {
         element.src = fallback;
+      }
+    },
+    true,
+  );
+  // 成功加载也要计数：只有“一直失败”才触发整体暂停
+  target.addEventListener(
+    'load',
+    (event) => {
+      const element = event.target;
+      if (element instanceof HTMLImageElement && ICON_SERVICE_BASE && element.src.startsWith(`${ICON_SERVICE_BASE}/`)) {
+        noteServiceResult(true);
       }
     },
     true,

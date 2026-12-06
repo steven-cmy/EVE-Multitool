@@ -543,6 +543,8 @@
       "baseQuantity": "1回あたり",
       "totalQuantity": "合計",
       "totalPrice": "合計価格",
+      "grandTotal": "合計",
+      "unpricedNote": "価格のない {count} 件は含まれていません",
       "none": "この設計図にはアクティビティがありません。",
       "noTool": "このアクティビティ用の計算ツールはまだありません",
       "activity": {
