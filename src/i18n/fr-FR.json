@@ -1038,30 +1038,7 @@
       "variant": "Variante changée"
     },
     "tooltip": {
-      "cpu": "Processeur",
-      "power": "Réseau d’alimentation",
-      "calibration": "Étalonnage",
-      "chargeSize": "Taille de charge",
-      "techLevel": "Niveau technologique",
-      "metaLevel": "Niveau méta",
-      "damageMultiplier": "Multiplicateur de dégâts",
-      "rateOfFire": "Cadence de tir",
-      "optimalRange": "Portée optimale",
-      "falloff": "Déperdition",
-      "tracking": "Vitesse de poursuite",
-      "neutralizer": "Énergie neutralisée",
-      "capUse": "Consommation capacitive",
-      "cycleTime": "Durée du cycle",
-      "shieldBoost": "Recharge du bouclier",
-      "shieldBoostRate": "Recharge du bouclier par seconde",
-      "armorRepair": "Réparation de blindage",
-      "armorRepairRate": "Réparation de blindage par seconde",
-      "speedFactor": "Facteur de vitesse",
-      "massAddition": "Masse ajoutée",
-      "damage": "Dégâts ({type})",
-      "chargeDps": "DPS avec charge",
-      "volume": "Volume occupé",
-      "mass": "Masse"
+      "chargeDps": "DPS avec charge"
     }
   },
   "epoch": {

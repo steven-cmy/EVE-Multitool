@@ -237,7 +237,7 @@ const props = defineProps<{
   modes?: RingMode[];
   /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
   ammo?: Map<string, { ratio: number; count: number }>;
-  /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标紫红色警告 */
+  /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标橙色警告 */
   invalid?: Set<string>;
   invalidLabel?: string;
 }>();
@@ -939,10 +939,10 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   --tab: var(--state-overload);
 }
 
-/* 无效（没有随机属性值的深渊装备）：紫红色底板 + 虚线边 + 右上角警告角标，不同于过热的红色 */
+/* 无效（没有随机属性值的深渊装备）：橙色底板 + 虚线边 + 右上角警告角标，与过热的红色区分 */
 .slot.is-invalid {
   --plate: var(--state-invalid);
-  --fill: rgba(58, 16, 66, 0.96);
+  --fill: rgba(76, 44, 8, 0.96);
 }
 
 .slot.is-invalid .slot-icon {

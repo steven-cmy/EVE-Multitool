@@ -1038,30 +1038,7 @@
       "variant": "변형 교체"
     },
     "tooltip": {
-      "cpu": "CPU",
-      "power": "파워그리드",
-      "calibration": "캘리브레이션",
-      "chargeSize": "탄약 크기",
-      "techLevel": "테크 레벨",
-      "metaLevel": "메타 레벨",
-      "damageMultiplier": "피해 배율",
-      "rateOfFire": "발사 속도",
-      "optimalRange": "최적 사거리",
-      "falloff": "유효 사거리",
-      "tracking": "추적 속도",
-      "neutralizer": "중화량",
-      "capUse": "캐패시터 소모",
-      "cycleTime": "사이클 시간",
-      "shieldBoost": "실드 회복량",
-      "shieldBoostRate": "초당 실드 회복",
-      "armorRepair": "장갑 수리량",
-      "armorRepairRate": "초당 장갑 수리",
-      "speedFactor": "속도 계수",
-      "massAddition": "질량 증가",
-      "damage": "{type} 피해",
-      "chargeDps": "DPS(탄약 포함)",
-      "volume": "부피",
-      "mass": "질량"
+      "chargeDps": "DPS(탄약 포함)"
     }
   },
   "epoch": {

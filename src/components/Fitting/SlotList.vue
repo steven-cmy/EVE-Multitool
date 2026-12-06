@@ -150,7 +150,7 @@ const racks = computed(() =>
 
 .slot-row.is-invalid {
   border-left-color: var(--state-invalid);
-  background: rgba(58, 16, 66, 0.55);
+  background: rgba(76, 44, 8, 0.55);
 }
 
 .slot-row.is-invalid .slot-box img {
