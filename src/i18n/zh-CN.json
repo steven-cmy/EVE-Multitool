@@ -530,7 +530,6 @@
     "industry": {
       "none": "该物品无法制造，也不能通过反应产出。",
       "blueprint": "蓝图",
-      "runs": "流程数",
       "import": "导入工业工具",
       "openReaction": "在反应工具中打开",
       "addToPlan": "加入生产计划"
@@ -543,6 +542,7 @@
       "item": "物品",
       "baseQuantity": "每流程",
       "totalQuantity": "合计",
+      "totalPrice": "总价",
       "none": "该蓝图没有任何活动。",
       "noTool": "该活动暂无对应的计算工具",
       "activity": {

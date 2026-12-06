@@ -530,7 +530,6 @@
     "industry": {
       "none": "Dieser Gegenstand kann weder gefertigt noch durch eine Reaktion hergestellt werden.",
       "blueprint": "Blaupause",
-      "runs": "Durchläufe",
       "import": "In Industrie-Werkzeug importieren",
       "openReaction": "Im Reaktionswerkzeug öffnen",
       "addToPlan": "Zum Produktionsplan hinzufügen"
@@ -543,6 +542,7 @@
       "item": "Gegenstand",
       "baseQuantity": "Pro Durchlauf",
       "totalQuantity": "Gesamt",
+      "totalPrice": "Gesamtpreis",
       "none": "Diese Blaupause hat keine Aktivitäten.",
       "noTool": "Für diese Aktivität gibt es noch keinen Rechner",
       "activity": {

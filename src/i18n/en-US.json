@@ -530,7 +530,6 @@
     "industry": {
       "none": "This item cannot be manufactured or produced by a reaction.",
       "blueprint": "Blueprint",
-      "runs": "Runs",
       "import": "Import into Industry tool",
       "openReaction": "Open in the Reaction tool",
       "addToPlan": "Add to production plan"
@@ -543,6 +542,7 @@
       "item": "Item",
       "baseQuantity": "Per run",
       "totalQuantity": "Total",
+      "totalPrice": "Total price",
       "none": "This blueprint has no activities.",
       "noTool": "No calculator for this activity yet",
       "activity": {

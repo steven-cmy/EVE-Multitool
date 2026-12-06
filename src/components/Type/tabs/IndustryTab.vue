@@ -19,10 +19,13 @@ import { useTypeNames } from '@/composables/useTypeNames';
 import { inventionOrReverseLocation, isRelicGroup } from '@/tools/reverse/entry';
 import { inventionSourcesOf } from '@/tools/invention/invention';
 import ActivityBlock from './ActivityBlock.vue';
+import MarketOptions from '@/components/Harvest/MarketOptions.vue';
+import { useItemPrices } from '@/composables/useItemPrices';
+import { usePriceBasis } from '@/composables/usePriceBasis';
 
 /**
  * 工业标签：制造 / 反应这个物品需要的材料和技能。
- * ME 只是预览用的输入，点“导入”会把物品、ME、流程数一起带进工业工具。
+ * 这里只展示单流程、0 ME 的结果；要调 ME、流程数等更多计算，点“导入”进工业工具。
  */
 const props = defineProps<{ type: SdeType }>();
 
@@ -42,8 +45,18 @@ const sources = ref<Source[]>([]);
 const inventedFrom = ref<Map<number, number[]>>(new Map());
 const loading = ref(true);
 const error = ref<string>();
-const me = ref(0);
-const runs = ref(1);
+/** 详情页固定按单流程、0 ME 展示 */
+const ME = 0;
+const RUNS = 1;
+const basis = usePriceBasis('type-industry-price-basis', 'sellBest');
+const priceIds = computed(() => [
+  ...new Set(
+    sources.value.flatMap((source) =>
+      (source.blueprint.activities[source.activity]?.materials ?? []).map((entry) => entry.typeID),
+    ),
+  ),
+]);
+const { prices } = useItemPrices(priceIds, basis);
 
 const load = async () => {
   loading.value = true;
@@ -88,11 +101,11 @@ const load = async () => {
 watch(() => props.type.typeID, load, { immediate: true });
 
 const openReaction = (blueprintTypeID: number) => {
-  void router.push(reactionLocation(blueprintTypeID, runs.value));
+  void router.push(reactionLocation(blueprintTypeID, RUNS));
 };
 
 const addToPlan = () => {
-  void router.push(planLocation(props.type.typeID, runs.value > 1 ? runs.value : undefined));
+  void router.push(planLocation(props.type.typeID));
 };
 
 const importToTool = () => {
@@ -100,8 +113,8 @@ const importToTool = () => {
     industryImportLocation({
       typeID: props.type.typeID,
       activity: 'manufacturing',
-      me: me.value,
-      runs: runs.value,
+      me: ME,
+      runs: RUNS,
     }),
   );
 };
@@ -112,6 +125,7 @@ const importToTool = () => {
   <TabError v-else-if="error" :message="error" @retry="load" />
   <n-empty v-else-if="sources.length === 0" :description="$t('types.industry.none')" />
   <div v-else class="industry-tab">
+    <MarketOptions v-model="basis" />
     <section v-for="(source, index) in sources" :key="source.blueprint.blueprintTypeID" class="industry-source">
       <header class="industry-source-head">
         <h3>{{ $t(`types.process.activity.${source.activity}`) }}</h3>
@@ -123,14 +137,6 @@ const importToTool = () => {
       </header>
 
       <div v-if="source.activity === 'manufacturing'" class="industry-controls">
-        <label>
-          <span>ME</span>
-          <n-input-number v-model:value="me" :min="0" :max="10" :precision="0" size="small" />
-        </label>
-        <label>
-          <span>{{ $t('types.industry.runs') }}</span>
-          <n-input-number v-model:value="runs" :min="1" :precision="0" size="small" />
-        </label>
         <n-button
           v-if="importableActivity(source.activity)"
           type="primary"
@@ -149,10 +155,6 @@ const importToTool = () => {
         </span>
       </p>
       <div v-if="source.activity === 'reaction'" class="industry-controls">
-        <label>
-          <span>{{ $t('types.industry.runs') }}</span>
-          <n-input-number v-model:value="runs" :min="1" :precision="0" size="small" />
-        </label>
         <n-button type="primary" size="small" @click="openReaction(source.blueprint.blueprintTypeID)">
           {{ $t('types.industry.openReaction') }}
         </n-button>
@@ -161,8 +163,9 @@ const importToTool = () => {
       <ActivityBlock
         :activity="source.activity"
         :data="source.blueprint.activities[source.activity]!"
-        :me="me"
-        :runs="runs"
+        :me="ME"
+        :runs="RUNS"
+        :prices="prices"
       />
     </section>
   </div>
