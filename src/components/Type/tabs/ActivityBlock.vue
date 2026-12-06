@@ -19,7 +19,7 @@ const props = defineProps<{
   /** 材料效率 0～10，仅制造有效 */
   me?: number;
   runs?: number;
-  /** 传入后输入表改为「物品（名称旁小字显示数量）+ 总价」，价格口径由调用方决定 */
+  /** 传入后输入表改为「物品 + 原始数量 + 总价」；数量不吃 ME / 技能加成，价格口径由调用方决定 */
   prices?: Map<number, number>;
 }>();
 
@@ -92,8 +92,8 @@ const fmt =(value: number) => value.toLocaleString(lang.value);
         <thead>
           <tr>
             <th>{{ i18n.t('types.process.item') }}</th>
+            <th class="num">{{ i18n.t('types.process.baseQuantity') }}</th>
             <th v-if="priced" class="num">{{ i18n.t('types.process.totalPrice') }}</th>
-            <th v-if="!priced" class="num">{{ i18n.t('types.process.baseQuantity') }}</th>
             <th v-if="!priced && (applyMe || runCount > 1)" class="num">
               {{ i18n.t('types.process.totalQuantity') }}
             </th>
@@ -101,14 +101,9 @@ const fmt =(value: number) => value.toLocaleString(lang.value);
         </thead>
         <tbody>
           <tr v-for="entry in materials" :key="entry.typeID">
-            <td>
-              <TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" />
-              <span v-if="priced" class="num activity-meta-inline" :title="i18n.t('types.process.totalQuantity')">
-                ×{{ fmt(entry.total) }}
-              </span>
-            </td>
-            <td v-if="priced" class="num"><PriceText :value="totalPrice(entry.typeID, entry.total)" /></td>
-            <td v-if="!priced" class="num">{{ fmt(entry.quantity) }}</td>
+            <td><TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" /></td>
+            <td class="num">{{ fmt(entry.quantity) }}</td>
+            <td v-if="priced" class="num"><PriceText :value="totalPrice(entry.typeID, entry.quantity)" /></td>
             <td v-if="!priced && (applyMe || runCount > 1)" class="num">{{ fmt(entry.total) }}</td>
           </tr>
         </tbody>
