@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
-      "other": "その他",
+      "nonEmpire": "四大国以外",
       "modulesTab": "モジュール",
       "chargesTab": "弾薬",
       "search": "検索",

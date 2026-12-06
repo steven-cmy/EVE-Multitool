@@ -985,7 +985,7 @@
     },
     "browser": {
       "hullsTab": "함선 및 피팅",
-      "other": "기타",
+      "nonEmpire": "비제국",
       "modulesTab": "모듈",
       "chargesTab": "탄약",
       "search": "검색",
