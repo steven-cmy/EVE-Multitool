@@ -527,9 +527,14 @@ for (const list of Object.values(abyssalBases)) {
 // 种族名（舰船列表按势力分组用）：raceID → 各语言名称
 /** @type {Record<string, Record<string, string>>} */
 const races = {};
+/** raceID → SDE iconID（只记录有图标的种族） */
+const raceIcons = {};
 await readJsonl('races', (record) => {
   if (typeof record.raceID === 'number' && record.name && typeof record.name === 'object') {
     races[String(record.raceID)] = record.name;
+    if (typeof record.iconID === 'number' && record.iconID > 0) {
+      raceIcons[String(record.raceID)] = record.iconID;
+    }
   }
 });
 
@@ -537,7 +542,7 @@ await readJsonl('races', (record) => {
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, races }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, races, raceIcons }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(

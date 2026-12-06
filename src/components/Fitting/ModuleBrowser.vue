@@ -114,7 +114,7 @@
           @click="toggle(row.id)"
         >
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
-          <CrumbIcon v-if="tab !== 'hulls'" :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
+          <CrumbIcon v-if="tab !== 'hulls' || row.depth > 0" :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
@@ -156,6 +156,7 @@ import {
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
+  loadRaceIcons,
   loadRaceNames,
   pickLocale,
   searchTypes,
@@ -241,6 +242,8 @@ let marketGroups = new Map<number, SdeMarketGroup>();
 let shipGroups: SdeGroup[] = [];
 /** raceID → 种族名；索引较旧时为空，此时舰船只按船组分 */
 let raceNames = new Map<number, Localized>();
+/** raceID → SDE iconID */
+let raceIcons = new Map<number, number>();
 const ready = ref(false);
 /** 分组图标用的代表物品；加载失败或未到时分组显示通用图标 */
 const representatives = ref<RepresentativeTypes>();
@@ -616,7 +619,17 @@ const raceRows = (groupID: number, ids: number[]): BrowserRow[] => {
   )) {
     const id = raceRowId(groupID, bucket.race);
     const open = expanded.value.has(id);
-    result.push({ key: `r${groupID}:${bucket.race}`, kind: 'group', id, depth: 1, label: bucket.label, open });
+    result.push({
+      key: `r${groupID}:${bucket.race}`,
+      kind: 'group',
+      id,
+      depth: 1,
+      label: bucket.label,
+      open,
+      iconId: raceIcons.get(bucket.race),
+      // 没有官方图标的势力用该势力的一艘舰船图标，统一回退
+      iconTypeId: bucket.ids[0],
+    });
     if (open) {
       result.push(...flatTypes(bucket.ids, 2));
     }
@@ -767,14 +780,16 @@ watch(
 
 onMounted(async () => {
   try {
-    const [index, names, groups, hullGroups, races] = await Promise.all([
+    const [index, names, groups, hullGroups, races, icons] = await Promise.all([
       loadFittingIndexRows(),
       getSearchRowMap(),
       getMarketGroupMap(),
       listGroupsByCategory(6),
       loadRaceNames().catch(() => new Map<number, Localized>()),
+      loadRaceIcons().catch(() => new Map<number, number>()),
     ]);
     raceNames = races;
+    raceIcons = icons;
     shipGroups = hullGroups;
     indexRows = index;
     rowByType = new Map(index.map((row) => [row[0], row]));

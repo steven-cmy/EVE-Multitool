@@ -42,6 +42,8 @@ interface FittingIndexFile {
   types: FittingIndexRow[];
   /** raceID → 各语言种族名（旧索引没有这一项） */
   races?: Record<string, Localized>;
+  /** raceID → SDE iconID（没有图标的种族不在表里） */
+  raceIcons?: Record<string, number>;
   /** 深渊装备 typeID → 可变异成它的原版装备 typeID（旧索引没有这一项） */
   abyssalBases?: Record<string, number[]>;
 }
@@ -72,6 +74,12 @@ export const loadFittingIndexRows = (): Promise<FittingIndexRow[]> =>
 export const loadRaceNames = (): Promise<Map<number, Localized>> =>
   loadFittingIndexFile().then(
     (data) => new Map(Object.entries(data.races ?? {}).map(([id, name]) => [Number(id), name])),
+  );
+
+/** 种族图标表：raceID → SDE iconID；索引较旧时是空表 */
+export const loadRaceIcons = (): Promise<Map<number, number>> =>
+  loadFittingIndexFile().then(
+    (data) => new Map(Object.entries(data.raceIcons ?? {}).map(([id, icon]) => [Number(id), icon])),
   );
 
 /** 深渊装备 → 原版装备（所有 meta 级别）的 typeID；不是深渊装备或索引较旧时没有这一项 */
