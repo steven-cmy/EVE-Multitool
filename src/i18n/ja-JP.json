@@ -530,7 +530,6 @@
     "industry": {
       "none": "このアイテムは製造もリアクションでの生産もできません。",
       "blueprint": "設計図",
-      "runs": "実行回数",
       "import": "産業ツールにインポート",
       "openReaction": "リアクションツールで開く",
       "addToPlan": "生産計画に追加"
@@ -543,6 +542,7 @@
       "item": "アイテム",
       "baseQuantity": "1回あたり",
       "totalQuantity": "合計",
+      "totalPrice": "合計価格",
       "none": "この設計図にはアクティビティがありません。",
       "noTool": "このアクティビティ用の計算ツールはまだありません",
       "activity": {

@@ -530,7 +530,6 @@
     "industry": {
       "none": "이 아이템은 제조하거나 반응으로 생산할 수 없습니다.",
       "blueprint": "블루프린트",
-      "runs": "실행 횟수",
       "import": "산업 도구로 가져오기",
       "openReaction": "반응 도구에서 열기",
       "addToPlan": "생산 계획에 추가"
@@ -543,6 +542,7 @@
       "item": "아이템",
       "baseQuantity": "실행당",
       "totalQuantity": "합계",
+      "totalPrice": "총 가격",
       "none": "이 블루프린트에는 활동이 없습니다.",
       "noTool": "이 활동용 계산 도구는 아직 없습니다",
       "activity": {

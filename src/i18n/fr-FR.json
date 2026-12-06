@@ -530,7 +530,6 @@
     "industry": {
       "none": "Cet objet ne peut être ni fabriqué ni produit par réaction.",
       "blueprint": "Plan",
-      "runs": "Exécutions",
       "import": "Importer dans l’outil Industrie",
       "openReaction": "Ouvrir dans l’outil Réactions",
       "addToPlan": "Ajouter au plan de production"
@@ -543,6 +542,7 @@
       "item": "Objet",
       "baseQuantity": "Par exécution",
       "totalQuantity": "Total",
+      "totalPrice": "Prix total",
       "none": "Ce plan n’a aucune activité.",
       "noTool": "Pas encore de calculateur pour cette activité",
       "activity": {

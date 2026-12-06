@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type BlueprintActivity, type SdeBlueprintActivity, type SdeType } from '@/api/sde';
 import { romanLevel } from '@/api/sde/format';
 import { formatJobDuration } from '@/components/Industry/format';
+import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { materialQuantity } from '@/tools/industry/manufacturing';
@@ -18,6 +19,8 @@ const props = defineProps<{
   /** 材料效率 0～10，仅制造有效 */
   me?: number;
   runs?: number;
+  /** 传入后输入表改为「物品（名称旁小字显示数量）+ 总价」，价格口径由调用方决定 */
+  prices?: Map<number, number>;
 }>();
 
 const i18n = useI18n();
@@ -64,7 +67,14 @@ const materials = computed(() =>
   })),
 );
 
-const fmt = (value: number) => value.toLocaleString(lang.value);
+const priced = computed(() => props.prices !== undefined);
+/** 材料总价；该物品没有价格时为 undefined（显示占位符） */
+const totalPrice = (typeID: number, quantity: number): number | undefined => {
+  const unit = props.prices?.get(typeID);
+  return unit === undefined ? undefined : unit * quantity;
+};
+
+const fmt =(value: number) => value.toLocaleString(lang.value);
 </script>
 
 <template>
@@ -82,17 +92,24 @@ const fmt = (value: number) => value.toLocaleString(lang.value);
         <thead>
           <tr>
             <th>{{ i18n.t('types.process.item') }}</th>
-            <th class="num">{{ i18n.t('types.process.baseQuantity') }}</th>
-            <th v-if="applyMe || runCount > 1" class="num">
+            <th v-if="priced" class="num">{{ i18n.t('types.process.totalPrice') }}</th>
+            <th v-if="!priced" class="num">{{ i18n.t('types.process.baseQuantity') }}</th>
+            <th v-if="!priced && (applyMe || runCount > 1)" class="num">
               {{ i18n.t('types.process.totalQuantity') }}
             </th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="entry in materials" :key="entry.typeID">
-            <td><TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" /></td>
-            <td class="num">{{ fmt(entry.quantity) }}</td>
-            <td v-if="applyMe || runCount > 1" class="num">{{ fmt(entry.total) }}</td>
+            <td>
+              <TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" />
+              <span v-if="priced" class="num activity-meta-inline" :title="i18n.t('types.process.totalQuantity')">
+                ×{{ fmt(entry.total) }}
+              </span>
+            </td>
+            <td v-if="priced" class="num"><PriceText :value="totalPrice(entry.typeID, entry.total)" /></td>
+            <td v-if="!priced" class="num">{{ fmt(entry.quantity) }}</td>
+            <td v-if="!priced && (applyMe || runCount > 1)" class="num">{{ fmt(entry.total) }}</td>
           </tr>
         </tbody>
       </table>
