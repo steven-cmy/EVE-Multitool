@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "함선 및 피팅",
+      "raceOther": "기타",
       "modulesTab": "모듈",
       "chargesTab": "탄약",
       "search": "검색",

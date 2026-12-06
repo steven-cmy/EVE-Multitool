@@ -1,4 +1,4 @@
-import type { FittingIndexRow } from '@/api/sde';
+import { FITS_TO_COLUMN, type FittingIndexRow } from '@/api/sde';
 import type { RackKind } from './model';
 
 /** 当前舰船信息，用于过滤浏览器里“这艘船装不了”的装备 */
@@ -17,6 +17,7 @@ const asList = (value: number[] | number | null | undefined): number[] =>
  * 规则来自 SDE 的 canFitShipType1..4 / canFitShipGroup01..04：
  * - 两类限制都有时，任一匹配即可（游戏里是“白名单并集”）；
  * - 只有一类时必须匹配；
+ * - 子系统另有 fitsToShipType（属性 1380）：必须正好是这一艘船型，与上面两类限制同时成立；
  * - 改装件还需要尺寸一致。
  */
 export function shipAllowed(
@@ -45,6 +46,11 @@ export function shipAllowed(
     if (!groupOk) {
       return false;
     }
+  }
+
+  const fitsTo = row[FITS_TO_COLUMN] ?? 0;
+  if (fitsTo > 0 && fitsTo !== ship.typeID) {
+    return false;
   }
 
   const rigSize = row[11] ?? 0;

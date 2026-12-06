@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "Coques et équipements",
+      "raceOther": "Autres",
       "modulesTab": "Modules",
       "chargesTab": "Munitions",
       "search": "Rechercher",
