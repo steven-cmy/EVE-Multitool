@@ -169,7 +169,7 @@ const fmt =(value: number) => value.toLocaleString(lang.value);
 /* 时间 / 输入 / 输出 / 技能 各自成区，之间用分隔线 */
 .activity > * + * {
   padding-top: var(--s5);
-  border-top: 1px solid var(--line-soft);
+  border-top: 2px solid var(--line);
 }
 
 .activity-meta {

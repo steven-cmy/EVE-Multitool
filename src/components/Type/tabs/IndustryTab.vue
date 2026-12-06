@@ -181,7 +181,7 @@ const importToTool = () => {
 /* 制造 / 反应等不同来源之间用粗一点的分隔线分区 */
 .industry-tab > .industry-source + .industry-source {
   padding-top: var(--s7, 1.5rem);
-  border-top: 1px solid var(--line);
+  border-top: 4px double var(--line);
 }
 
 .industry-source-head {
