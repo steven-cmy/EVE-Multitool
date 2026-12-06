@@ -1,12 +1,23 @@
 /**
- * 粘贴估价的文本解析（只解析，不做名称匹配）。
+ * 粘贴估价的文本解析（只解析，不做名称匹配；匹配见 resolve.ts）。
  *
- * 支持的格式（逐行尝试，第一个命中的规则生效）：
- * 1. 制表符分隔（库存列表复制）：`名称\t数量\t…`，数量列可以是空
+ * 整段文本里的 EFT 结构行先处理：
+ * - `[舰船, 配装名]` → 舰船 ×1
+ * - `[Empty High slot]` 之类的空槽行 → 跳过
+ * - 末尾的突变块（`[1] 装备名` 加缩进行）→ 跳过（装备本体在配装段里已经列出）
+ * - 行尾的 `/offline` 与 `[n]` → 去掉
+ *
+ * 其余逐行尝试，第一个命中的规则生效：
+ * 1. 制表符分隔（物品栏、货柜扫描、合同物品）：`名称\t数量\t…` 或 `数量\t名称`；定向扫描取类型列
  * 2. `数量 x 名称`
  * 3. `名称 x 数量`
- * 4. `名称 数量`（最后一段是数字）
- * 5. 只有名称 → 数量 1
+ * 4. `装备, 弹药`（EFT 装备行）
+ * 5. `数量 名称`
+ * 6. `名称 数量`（最后一段是数字）
+ * 7. 只有名称 → 数量 1
+ *
+ * 物品名本身可能带数字或逗号（`Cap Booster 800`），拆分有歧义的行会带上 `whole`，
+ * 匹配时整行优先。
  */
 
 export type ParseError = 'quantity';
@@ -15,6 +26,10 @@ export interface ParsedLine {
   raw: string;
   name?: string;
   quantity?: number;
+  /** 装备行里装填的弹药，数量同 `quantity` */
+  charge?: string;
+  /** 整行本身可能就是物品名；匹配时优先，命中则数量为 1 */
+  whole?: string;
   error?: ParseError;
 }
 
@@ -31,102 +46,115 @@ export function parseQuantity(raw: string): number | undefined {
   return Number.isSafeInteger(value) && value > 0 ? value : undefined;
 }
 
+const entry = (raw: string, name: string, quantityText: string): ParsedLine => {
+  const quantity = parseQuantity(quantityText);
+  return quantity === undefined ? { raw, name, error: 'quantity' } : { raw, name, quantity };
+};
+
+const DISTANCE = /^(-|[\d.,\s]+\s*(m|km|au|米|公里))$/i;
+
 const parseTabbed = (line: string): ParsedLine | undefined => {
   if (!line.includes('\t')) {
     return undefined;
   }
-  const columns = line.split('\t');
-  const name = columns[0]?.trim();
-  if (!name) {
+  const columns = line.split('\t').map((column) => column.trim());
+  const [first, second = '', third] = columns;
+  if (!first) {
     return undefined;
   }
-  const quantityColumn = (columns[1] ?? '').trim();
-  if (quantityColumn === '') {
-    return { raw: line, name, quantity: 1 };
+
+  if (
+    /^\d+$/.test(first) &&
+    third &&
+    columns.length >= 4 &&
+    DISTANCE.test(columns[columns.length - 1]!)
+  ) {
+    return { raw: line, name: third, quantity: 1 };
   }
-  const quantity = parseQuantity(quantityColumn);
-  return quantity === undefined
-    ? { raw: line, name, error: 'quantity' }
-    : { raw: line, name, quantity };
+  if (parseQuantity(first) !== undefined && /\p{L}/u.test(second)) {
+    return entry(line, second, first);
+  }
+  // 数量列为空（单个已组装物品）或根本不是数字（没显示数量列）时按 1
+  if (!/\d/.test(second) || /\p{L}/u.test(second)) {
+    return { raw: line, name: first, quantity: 1 };
+  }
+  return entry(line, first, second);
 };
 
 const parseQuantityThenName = (line: string): ParsedLine | undefined => {
-  const match = /^(-?[\d.,\s\u3000]+?)\s*[xX]\s*(.+)$/.exec(line);
-  if (!match) {
-    return undefined;
-  }
-  const quantity = parseQuantity(match[1]!);
-  const name = match[2]!.trim();
-  if (!name) {
-    return undefined;
-  }
-  return quantity === undefined
-    ? { raw: line, name, error: 'quantity' }
-    : { raw: line, name, quantity };
+  const match = /^(-?[\d.,\s\u3000]+?)\s*[xX×]\s+(.+)$/.exec(line);
+  return match ? entry(line, match[2]!.trim(), match[1]!) : undefined;
 };
 
 const parseNameThenQuantity = (line: string): ParsedLine | undefined => {
-  const match = /^(.+?)\s*[xX]\s*(-?[\d.,\s\u3000]+)$/.exec(line);
+  const match = /^(.+?)\s+[xX×]\s*(-?[\d.,\s\u3000]+)$/.exec(line);
+  return match ? entry(line, match[1]!.trim(), match[2]!) : undefined;
+};
+
+const parseModuleWithCharge = (line: string): ParsedLine | undefined => {
+  const match = /^(.*\p{L}.*?),\s+(\D.*)$/u.exec(line);
   if (!match) {
     return undefined;
   }
-  const name = match[1]!.trim();
-  const quantity = parseQuantity(match[2]!);
-  if (!name) {
-    return undefined;
-  }
-  return quantity === undefined
-    ? { raw: line, name, error: 'quantity' }
-    : { raw: line, name, quantity };
+  return {
+    raw: line,
+    name: match[1]!.trim(),
+    charge: match[2]!.trim(),
+    quantity: 1,
+    whole: line,
+  };
+};
+
+const parseLeadingNumber = (line: string): ParsedLine | undefined => {
+  const match = /^(-?(?:\d{1,3}(?:[,.\s]\d{3})+|\d+))\s+(.*\p{L}.*)$/u.exec(line);
+  return match ? { ...entry(line, match[2]!.trim(), match[1]!), whole: line } : undefined;
 };
 
 const parseNameThenTrailingNumber = (line: string): ParsedLine | undefined => {
-  const match = /^(.+?)\s+(-?[\d.,\s\u3000]+)$/.exec(line);
-  if (!match) {
-    return undefined;
-  }
-  const name = match[1]!.trim();
-  const quantity = parseQuantity(match[2]!);
-  if (!name) {
-    return undefined;
-  }
-  return quantity === undefined
-    ? { raw: line, name, error: 'quantity' }
-    : { raw: line, name, quantity };
+  // 千分位只认逗号、点和不换行空格：普通空格会把 `Cap Booster 800 100` 粘成一个数
+  const match = /^(.+?)\s+(-?(?:\d{1,3}(?:[,.\u00a0\u202f]\d{3})+|\d+))$/.exec(line);
+  return match ? { ...entry(line, match[1]!.trim(), match[2]!), whole: line } : undefined;
 };
 
-const parseLine = (line: string): ParsedLine => {
-  const tabbed = parseTabbed(line);
-  if (tabbed) {
-    return tabbed;
-  }
+const parseLine = (line: string): ParsedLine =>
+  parseTabbed(line) ??
+  parseQuantityThenName(line) ??
+  parseNameThenQuantity(line) ??
+  parseModuleWithCharge(line) ??
+  parseLeadingNumber(line) ??
+  parseNameThenTrailingNumber(line) ?? { raw: line, name: line, quantity: 1 };
 
-  const quantityThenName = parseQuantityThenName(line);
-  if (quantityThenName) {
-    return quantityThenName;
-  }
-
-  const nameThenQuantity = parseNameThenQuantity(line);
-  if (nameThenQuantity) {
-    return nameThenQuantity;
-  }
-
-  const trailingNumber = parseNameThenTrailingNumber(line);
-  if (trailingNumber) {
-    return trailingNumber;
-  }
-
-  return { raw: line, name: line.trim(), quantity: 1 };
-};
+const FIT_HEADER = /^\[([^,[\]]+),.*\]$/;
+const EMPTY_SLOT = /^\[[^,[\]]*(empty|slot|空|槽)[^,[\]]*\]$/i;
+const MUTATION_HEAD = /^\[\d+\]\s+\S/;
 
 export function parseLines(text: string): { lines: ParsedLine[] } {
   const lines: ParsedLine[] = [];
+  let inMutation = false;
 
   for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
+    let line = rawLine.trim();
     if (!line) {
       continue;
     }
+    if (MUTATION_HEAD.test(line)) {
+      inMutation = true;
+      continue;
+    }
+    if (inMutation && /^\s/.test(rawLine)) {
+      continue;
+    }
+    inMutation = false;
+
+    if (EMPTY_SLOT.test(line)) {
+      continue;
+    }
+    const header = FIT_HEADER.exec(line);
+    if (header) {
+      lines.push({ raw: line, name: header[1]!.trim(), quantity: 1 });
+      continue;
+    }
+    line = line.replace(/\s*\/offline$/i, '').replace(/\s*\[\d+\]$/, '');
     lines.push(parseLine(line));
   }
 

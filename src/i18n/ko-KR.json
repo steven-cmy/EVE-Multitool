@@ -573,7 +573,7 @@
     "title": "감정",
     "kicker": "거래소",
     "subtitle": "아이템을 붙여넣어 선택한 거래소 기준으로 감정합니다.",
-    "placeholder": "목록 붙여넣기 (예: 10 x Tritanium 또는 Pyerite 500)",
+    "placeholder": "EFT 피팅, 인벤토리, 화물 스캔, 계약 아이템 또는 목록 붙여넣기 (예: 10 x Tritanium 또는 Pyerite 500)",
     "estimate": "감정하기",
     "modeExact": "정확",
     "modeQuick": "빠름",

@@ -573,7 +573,7 @@
     "title": "Appraisal",
     "kicker": "MARKET",
     "subtitle": "Paste items to value them against the selected market.",
-    "placeholder": "Paste a list, e.g. 10 x Tritanium or Pyerite 500",
+    "placeholder": "Paste an EFT fit, inventory, cargo scan, contract items or a list, e.g. 10 x Tritanium or Pyerite 500",
     "estimate": "Estimate",
     "modeExact": "Exact",
     "modeQuick": "Quick",

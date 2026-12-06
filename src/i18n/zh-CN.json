@@ -573,7 +573,7 @@
     "title": "粘贴估价",
     "kicker": "市场",
     "subtitle": "粘贴物品清单，按当前选择的市场估价。",
-    "placeholder": "粘贴清单，例如 10 x Tritanium 或 三钛合金 500",
+    "placeholder": "粘贴 EFT 配装、物品栏、货柜扫描、合同物品或清单，例如 10 x Tritanium、三钛合金 500",
     "estimate": "估价",
     "modeExact": "精确",
     "modeQuick": "快速",
