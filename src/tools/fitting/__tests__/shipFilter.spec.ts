@@ -32,4 +32,39 @@ describe('shipFilter', () => {
     expect(shipAllowed(rig, { typeID: 587, groupID: 25, rigSize: 1 }, 'rig')).toBe(false);
     expect(shipAllowed(rig, { typeID: 587, groupID: 25, rigSize: 2 }, 'rig')).toBe(true);
   });
+
+  // 子系统限定船型（fitsToShipType）：Tengu 29984 / Legion 29986 / Proteus 29988 / Loki 29990
+  const subsystem = (fitsTo: number): FittingIndexRow => [
+    45586, 32, 954, 14, 1126, 5, 0, 0, 0, 0, 0, 0, 45586, 0, 0, fitsTo,
+  ];
+  const T3 = [
+    { name: 'Tengu', typeID: 29984 },
+    { name: 'Legion', typeID: 29986 },
+    { name: 'Proteus', typeID: 29988 },
+    { name: 'Loki', typeID: 29990 },
+  ];
+
+  for (const hull of T3) {
+    it(`${hull.name} 的子系统只对自己的船型开放`, () => {
+      for (const other of T3) {
+        const allowed = shipAllowed(
+          subsystem(hull.typeID),
+          { typeID: other.typeID, groupID: 963 },
+          'subsystem',
+        );
+        expect(allowed).toBe(other.typeID === hull.typeID);
+      }
+    });
+  }
+
+  it('子系统限制与船型/船组限制同时成立', () => {
+    const both: FittingIndexRow = [1, 32, 954, 14, 1126, 5, 0, 0, 0, [29984, 29986], 0, 0, 1, 0, 0, 29984];
+    expect(shipAllowed(both, { typeID: 29984, groupID: 963 }, 'subsystem')).toBe(true);
+    expect(shipAllowed(both, { typeID: 29986, groupID: 963 }, 'subsystem')).toBe(false);
+  });
+
+  it('旧索引没有子系统限制列时不拦截', () => {
+    const legacy: FittingIndexRow = [45586, 32, 954, 14, 1126, 5, 0, 0, 0, 0, 0, 0];
+    expect(shipAllowed(legacy, { typeID: 29984, groupID: 963 }, 'subsystem')).toBe(true);
+  });
 });

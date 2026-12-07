@@ -3,8 +3,6 @@
     <header class="panel-head">
       <span class="panel-kicker">{{ i18n.t('appraisal.kicker') }}</span>
       <h1>{{ i18n.t('appraisal.title') }}</h1>
-      <span class="spacer"></span>
-      <MarketLocationPicker />
     </header>
 
     <div class="panel-body appraisal-body">
@@ -25,7 +23,11 @@
           <n-radio-button value="exact">{{ i18n.t('appraisal.modeExact') }}</n-radio-button>
           <n-radio-button value="quick">{{ i18n.t('appraisal.modeQuick') }}</n-radio-button>
         </n-radio-group>
-        <PriceMethodPicker v-if="mode === 'exact'" />
+        <!-- 价格设定只对精确模式有意义 -->
+        <template v-if="mode === 'exact'">
+          <MarketLocationPicker />
+          <PriceMethodPicker />
+        </template>
         <span v-if="progress" class="appraisal-progress num">
           {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
         </span>
@@ -43,11 +45,11 @@
 
       <template v-if="rows.length > 0">
         <div class="appraisal-totals">
-          <div class="appraisal-total">
+          <div v-if="mode === 'exact'" class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalBuy') }}</span>
             <b class="num"><PriceText :value="totalBuy" /></b>
           </div>
-          <div class="appraisal-total">
+          <div v-if="mode === 'exact'" class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalSell') }}</span>
             <b class="num"><PriceText :value="totalSell" /></b>
           </div>
@@ -61,10 +63,13 @@
           </div>
         </div>
 
+        <!-- 两种模式的列不同，切换时重建表格，让默认排序重新生效 -->
         <n-data-table
+          :key="mode"
           :columns="columns"
           :data="rows"
           :row-key="(row: AppraisalRow) => row.typeID"
+          class="appraisal-table"
           size="small"
           :bordered="false"
           :single-line="false"
@@ -90,7 +95,13 @@ import {
 } from '@/api/market';
 import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
+import { resolveLines } from '@/tools/appraisal/resolve';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
+import {
+  loadAppraisalSession,
+  saveAppraisalSession,
+  type AppraisalMode,
+} from '@/tools/appraisal/session';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
@@ -106,8 +117,6 @@ const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-type Mode = 'exact' | 'quick';
-
 interface AppraisalRow {
   typeID: number;
   name: string;
@@ -120,9 +129,10 @@ interface AppraisalRow {
   stats?: MarketStats;
 }
 
-const text = ref('');
+const saved = loadAppraisalSession();
+const text = ref(saved.text);
 let autoTimer: ReturnType<typeof setTimeout> | undefined;
-const mode = ref<Mode>('exact');
+const mode = ref<AppraisalMode>(saved.mode);
 const busy = ref(false);
 const error = ref<string>();
 const progress = ref<{ done: number; total: number }>();
@@ -133,19 +143,22 @@ const capHit = ref(false);
 const totalBuy = computed(() => rows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0));
 const totalSell = computed(() => rows.value.reduce((sum, row) => sum + row.sell * row.quantity, 0));
 const totalReference = computed(() =>
-  rows.value.reduce((sum, row) => sum + (row.reference ?? 0) * row.quantity, 0),
+  rows.value.reduce((sum, row) => sum + referenceValue(row), 0),
 );
 const totalVolume = computed(() =>
   rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
 );
 
-const price = (value: number) => h(PriceText, { value });
+const price = (value: number | undefined) => h(PriceText, { value });
+
+// 买单、卖单、参考价列是单价，小计列是单价 × 数量
+const referenceValue = (row: AppraisalRow) => (row.reference ?? 0) * row.quantity;
 
 const columns = computed(() => [
   {
     title: '',
     key: 'icon',
-    width: 48,
+    width: 36,
     render: (row: AppraisalRow) => h(TypeImage, { typeid: row.typeID }),
   },
   {
@@ -162,42 +175,59 @@ const columns = computed(() => [
   {
     title: i18n.t('appraisal.column.quantity'),
     key: 'quantity',
+    align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.quantity - b.quantity,
     render: (row: AppraisalRow) => row.quantity.toLocaleString(lang.value),
   },
-  {
-    title: i18n.t('appraisal.column.buy'),
-    key: 'buy',
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
-    align: 'right' as const,
-    render: (row: AppraisalRow) => price(row.buy),
-  },
-  {
-    title: i18n.t('appraisal.column.sell'),
-    key: 'sell',
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
-    align: 'right' as const,
-    render: (row: AppraisalRow) => price(row.sell),
-  },
-  {
-    title: i18n.t('appraisal.column.subtotal'),
-    key: 'subtotal',
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell * a.quantity - b.sell * b.quantity,
-    align: 'right' as const,
-    render: (row: AppraisalRow) => price(row.sell * row.quantity),
-  },
-  {
-    title: i18n.t('appraisal.column.reference'),
-    key: 'reference',
-    align: 'right' as const,
-    render: (row: AppraisalRow) =>
-      row.reference === undefined
-        ? i18n.t('appraisal.noReference')
-        : price(row.reference * row.quantity),
-  },
+  ...(mode.value === 'exact'
+    ? [
+        {
+          title: i18n.t('appraisal.column.buy'),
+          key: 'buy',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
+          align: 'right' as const,
+          render: (row: AppraisalRow) => price(row.buy),
+        },
+        {
+          title: i18n.t('appraisal.column.sell'),
+          key: 'sell',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
+          align: 'right' as const,
+          render: (row: AppraisalRow) => price(row.sell),
+        },
+        {
+          title: i18n.t('appraisal.column.subtotal'),
+          key: 'subtotal',
+          defaultSortOrder: 'descend' as const,
+          sorter: (a: AppraisalRow, b: AppraisalRow) =>
+            a.sell * a.quantity - b.sell * b.quantity,
+          align: 'right' as const,
+          render: (row: AppraisalRow) => price(row.sell * row.quantity),
+        },
+      ]
+    : [
+        {
+          title: i18n.t('appraisal.column.reference'),
+          key: 'reference',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => (a.reference ?? 0) - (b.reference ?? 0),
+          align: 'right' as const,
+          render: (row: AppraisalRow) =>
+            row.reference === undefined ? i18n.t('appraisal.noReference') : price(row.reference),
+        },
+        {
+          title: i18n.t('appraisal.column.subtotal'),
+          key: 'subtotal',
+          defaultSortOrder: 'descend' as const,
+          sorter: (a: AppraisalRow, b: AppraisalRow) => referenceValue(a) - referenceValue(b),
+          align: 'right' as const,
+          render: (row: AppraisalRow) =>
+            price(row.reference === undefined ? undefined : referenceValue(row)),
+        },
+      ]),
   {
     title: i18n.t('appraisal.column.volume'),
     key: 'volume',
+    align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.volume * a.quantity - b.volume * b.quantity,
     render: (row: AppraisalRow) =>
       `${(row.volume * row.quantity).toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
@@ -253,27 +283,13 @@ const estimate = async () => {
   capHit.value = false;
 
   try {
-    const { lines } = parseLines(text.value);
-    const unresolved: string[] = [];
+    const { items, unrecognized: unresolved } = await resolveLines(
+      parseLines(text.value).lines,
+      findTypeByExactName,
+    );
     const quantities = new Map<number, number>();
-    const nameCache = new Map<string, number | undefined>();
-
-    for (const line of lines) {
-      if (line.error || !line.name) {
-        unresolved.push(line.raw);
-        continue;
-      }
-
-      const cacheKey = line.name.toLowerCase();
-      if (!nameCache.has(cacheKey)) {
-        nameCache.set(cacheKey, await findTypeByExactName(line.name));
-      }
-      const typeID = nameCache.get(cacheKey);
-      if (typeID === undefined) {
-        unresolved.push(line.raw);
-        continue;
-      }
-      quantities.set(typeID, (quantities.get(typeID) ?? 0) + (line.quantity ?? 1));
+    for (const item of items) {
+      quantities.set(item.typeID, (quantities.get(item.typeID) ?? 0) + item.quantity);
     }
 
     let ids = [...quantities.keys()];
@@ -318,11 +334,16 @@ watch(
 onMounted(() => {
   const pending = takePendingAppraisal();
   if (pending.length === 0) {
+    if (text.value.trim()) {
+      void estimate();
+    }
     return;
   }
   text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
   void estimate();
 });
+
+watch([text, mode], () => saveAppraisalSession({ text: text.value, mode: mode.value }));
 
 watch(text, (value) => {
   if (autoTimer) {
@@ -349,10 +370,6 @@ watch(
 </script>
 
 <style scoped>
-.spacer {
-  flex: 1;
-}
-
 .appraisal-body {
   display: flex;
   flex-direction: column;
@@ -364,6 +381,13 @@ watch(
   align-items: center;
   gap: var(--s4);
   flex-wrap: wrap;
+}
+
+/* 下拉框给固定宽度，地点设定才能与模式切换排在同一行 */
+@media (min-width: 601px) {
+  .appraisal-actions :deep(.market-location-select) {
+    width: 260px;
+  }
 }
 
 .appraisal-progress {
@@ -398,6 +422,34 @@ watch(
 .appraisal-total b {
   font-size: var(--t-lg);
   color: var(--text);
+}
+
+.appraisal-table :deep(.n-data-table-th),
+.appraisal-table :deep(.n-data-table-td) {
+  padding: 2px var(--s3);
+  line-height: 20px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.appraisal-table :deep(.n-data-table-td) {
+  font-size: var(--t-sm);
+}
+
+/* 价格组件默认按基线对齐、币种缩小，紧凑行里统一字号并居中 */
+.appraisal-table :deep(.price) {
+  align-items: center;
+}
+
+.appraisal-table :deep(.price-cur) {
+  font-size: inherit;
+}
+
+.appraisal-table :deep(.n-image),
+.appraisal-table :deep(.n-image img) {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .appraisal-unrecognized h3 {

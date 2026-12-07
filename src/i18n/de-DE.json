@@ -573,7 +573,7 @@
     "title": "Bewertung",
     "kicker": "MARKT",
     "subtitle": "Gegenstände einfügen und zum ausgewählten Markt bewerten.",
-    "placeholder": "Liste einfügen, z. B. 10 x Tritanium oder Pyerite 500",
+    "placeholder": "EFT-Fitting, Inventar, Frachtscan, Vertragsgegenstände oder Liste einfügen, z. B. 10 x Tritanium oder Pyerite 500",
     "estimate": "Schätzen",
     "modeExact": "Genau",
     "modeQuick": "Schnell",
@@ -590,10 +590,10 @@
     "column": {
       "name": "Gegenstand",
       "quantity": "Menge",
-      "buy": "Kauf",
-      "sell": "Verkauf",
+      "buy": "Kauf (Stück)",
+      "sell": "Verkauf (Stück)",
       "subtotal": "Zwischensumme",
-      "reference": "Referenz",
+      "reference": "Referenz (Stück)",
       "volume": "Volumen"
     }
   },
@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
+      "nonEmpire": "Nicht-Imperium",
       "modulesTab": "Module",
       "chargesTab": "Munition",
       "search": "Suchen",

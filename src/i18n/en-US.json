@@ -573,7 +573,7 @@
     "title": "Appraisal",
     "kicker": "MARKET",
     "subtitle": "Paste items to value them against the selected market.",
-    "placeholder": "Paste a list, e.g. 10 x Tritanium or Pyerite 500",
+    "placeholder": "Paste an EFT fit, inventory, cargo scan, contract items or a list, e.g. 10 x Tritanium or Pyerite 500",
     "estimate": "Estimate",
     "modeExact": "Exact",
     "modeQuick": "Quick",
@@ -590,10 +590,10 @@
     "column": {
       "name": "Item",
       "quantity": "Qty",
-      "buy": "Buy",
-      "sell": "Sell",
+      "buy": "Buy (unit)",
+      "sell": "Sell (unit)",
       "subtotal": "Subtotal",
-      "reference": "Reference",
+      "reference": "Reference (unit)",
       "volume": "Volume"
     }
   },
@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
+      "nonEmpire": "Non-Empire",
       "modulesTab": "Modules",
       "chargesTab": "Charges",
       "search": "Search",

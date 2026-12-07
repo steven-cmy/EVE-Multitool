@@ -573,7 +573,7 @@
     "title": "Estimation",
     "kicker": "MARCHÉ",
     "subtitle": "Collez des objets pour les estimer sur le marché sélectionné.",
-    "placeholder": "Collez une liste, p. ex. 10 x Tritanium ou Pyerite 500",
+    "placeholder": "Collez un fitting EFT, un inventaire, un scan de soute, des objets de contrat ou une liste, p. ex. 10 x Tritanium ou Pyerite 500",
     "estimate": "Estimer",
     "modeExact": "Précis",
     "modeQuick": "Rapide",
@@ -590,10 +590,10 @@
     "column": {
       "name": "Objet",
       "quantity": "Qté",
-      "buy": "Achat",
-      "sell": "Vente",
+      "buy": "Achat (unité)",
+      "sell": "Vente (unité)",
       "subtotal": "Sous-total",
-      "reference": "Référence",
+      "reference": "Référence (unité)",
       "volume": "Volume"
     }
   },
@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "Coques et équipements",
+      "nonEmpire": "Hors empires",
       "modulesTab": "Modules",
       "chargesTab": "Munitions",
       "search": "Rechercher",

@@ -573,7 +573,7 @@
     "title": "粘贴估价",
     "kicker": "市场",
     "subtitle": "粘贴物品清单，按当前选择的市场估价。",
-    "placeholder": "粘贴清单，例如 10 x Tritanium 或 三钛合金 500",
+    "placeholder": "粘贴 EFT 配装、物品栏、货柜扫描、合同物品或清单，例如 10 x Tritanium、三钛合金 500",
     "estimate": "估价",
     "modeExact": "精确",
     "modeQuick": "快速",
@@ -590,10 +590,10 @@
     "column": {
       "name": "物品",
       "quantity": "数量",
-      "buy": "买单",
-      "sell": "卖单",
+      "buy": "买单单价",
+      "sell": "卖单单价",
       "subtotal": "小计",
-      "reference": "参考价",
+      "reference": "参考单价",
       "volume": "体积"
     }
   },
@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "舰船和装配",
+      "nonEmpire": "非帝国",
       "modulesTab": "装备",
       "chargesTab": "弹药",
       "search": "搜索",

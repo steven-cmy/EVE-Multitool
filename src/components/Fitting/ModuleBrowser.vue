@@ -114,7 +114,11 @@
           @click="toggle(row.id)"
         >
           <span class="browser-caret" :class="{ 'is-open': row.open }" aria-hidden="true">▸</span>
-          <CrumbIcon v-if="tab !== 'hulls'" :icon-id="row.iconId" :icon-type-id="row.iconTypeId" />
+          <CrumbIcon
+            v-if="tab !== 'hulls' || row.depth > 0"
+            :icon-id="row.iconId"
+            :icon-type-id="row.iconTypeId"
+          />
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
@@ -156,9 +160,12 @@ import {
   getSearchRowMap,
   getTypeDogma,
   loadFittingIndexRows,
+  FACTION_COLUMN,
+  loadEmpires,
   pickLocale,
   searchTypes,
   type FittingIndexRow,
+  type Localized,
   type RepresentativeTypes,
   type SdeGroup,
   type SdeMarketGroup,
@@ -166,6 +173,7 @@ import {
 } from '@/api/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
 import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
+import { empireIconIds, groupShipsByEmpire } from '@/tools/fitting/shipFactions';
 import type { RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import CrumbIcon from '@/components/Type/CrumbIcon.vue';
@@ -235,6 +243,10 @@ let searchRows = new Map<number, SdeSearchRow>();
 let marketGroups = new Map<number, SdeMarketGroup>();
 /** 舰船分类（category 6）下的船组，按物品浏览器“分类列表”的结构显示 */
 let shipGroups: SdeGroup[] = [];
+/** 帝国 factionID → 名称；索引较旧时为空，此时舰船直接平铺在船组下 */
+let empires = new Map<number, Localized>();
+/** 帝国 factionID → 势力图标 iconID */
+let empireIcons = new Map<number, number>();
 const ready = ref(false);
 /** 分组图标用的代表物品；加载失败或未到时分组显示通用图标 */
 const representatives = ref<RepresentativeTypes>();
@@ -590,6 +602,44 @@ watch(
   },
 );
 
+/** 子分类的行 id：负数，和船组 id、市场分组 id 都不冲突 */
+const factionRowId = (groupID: number, factionID: number): number =>
+  -(groupID * 1_000_000 + factionID);
+
+/** 船组下按势力分子分类：四大帝国和“非帝国”，名称后标注舰船数 */
+const factionRows = (groupID: number, ids: number[]): BrowserRow[] => {
+  if (empires.size === 0) {
+    return flatTypes(ids, 1);
+  }
+  const names = new Map(
+    [...empires].map(([faction, name]) => [faction, pickLocale(name, lang.value)]),
+  );
+  const result: BrowserRow[] = [];
+  for (const bucket of groupShipsByEmpire(
+    ids,
+    (id) => rowByType.get(id)?.[FACTION_COLUMN] ?? 0,
+    names,
+    i18n.t('fitting.browser.nonEmpire'),
+    lang.value,
+  )) {
+    const id = factionRowId(groupID, bucket.faction);
+    const open = expanded.value.has(id);
+    result.push({
+      key: `f${groupID}:${bucket.faction}`,
+      kind: 'group',
+      id,
+      depth: 1,
+      label: `${bucket.label} [${bucket.ids.length}]`,
+      open,
+      iconId: empireIcons.get(bucket.faction),
+    });
+    if (open) {
+      result.push(...flatTypes(bucket.ids, 2));
+    }
+  }
+  return result;
+};
+
 const rows = computed<BrowserRow[]>(() => {
   if (!ready.value) {
     return [];
@@ -621,12 +671,7 @@ const rows = computed<BrowserRow[]>(() => {
   if (tab.value === 'hulls') {
     const used = shipGroups
       .filter((group) => typesByGroup.value.has(group.groupID))
-      .map((group) => ({
-        id: group.groupID,
-        label: pickLocale(group.name, lang.value),
-        iconId: group.iconID,
-        iconTypeId: representatives.value?.byGroup.get(group.groupID),
-      }))
+      .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value) }))
       .sort((a, b) => a.label.localeCompare(b.label, lang.value));
     for (const group of used) {
       const open = expanded.value.has(group.id);
@@ -637,11 +682,9 @@ const rows = computed<BrowserRow[]>(() => {
         depth: 0,
         label: group.label,
         open,
-        iconId: group.iconId,
-        iconTypeId: group.iconTypeId,
       });
       if (open) {
-        result.push(...flatTypes(typesByGroup.value.get(group.id) ?? [], 1));
+        result.push(...factionRows(group.id, typesByGroup.value.get(group.id) ?? []));
       }
     }
     return result;
@@ -713,6 +756,15 @@ const choose = (typeID: number) => {
   }
 };
 
+/** 已选中舰船时右侧默认显示装备列表；没有舰船时回到舰船列表 */
+watch(
+  () => props.ship?.typeID,
+  (typeID) => {
+    tab.value = typeID ? 'modules' : 'hulls';
+  },
+  { immediate: true },
+);
+
 watch(
   () => props.requestedTab,
   (value) => {
@@ -724,12 +776,24 @@ watch(
 
 onMounted(async () => {
   try {
-    const [index, names, groups, hullGroups] = await Promise.all([
+    const [index, names, groups, hullGroups, empireNames] = await Promise.all([
       loadFittingIndexRows(),
       getSearchRowMap(),
       getMarketGroupMap(),
       listGroupsByCategory(6),
+      loadEmpires().catch(() => new Map<number, Localized>()),
     ]);
+    empires = empireNames;
+    empireIcons = empireIconIds(
+      index
+        .filter((row) => row[1] === 6)
+        .map((row) => ({
+          faction: row[FACTION_COLUMN] ?? 0,
+          metaGroupID: row[3],
+          marketIconID: groups.get(row[4])?.iconID,
+        })),
+      empireNames,
+    );
     shipGroups = hullGroups;
     indexRows = index;
     rowByType = new Map(index.map((row) => [row[0], row]));

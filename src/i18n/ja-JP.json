@@ -573,7 +573,7 @@
     "title": "査定",
     "kicker": "マーケット",
     "subtitle": "アイテムを貼り付けて、選択中のマーケットで査定します。",
-    "placeholder": "リストを貼り付け（例: 10 x Tritanium、三钛合金 500）",
+    "placeholder": "EFT フィット、インベントリ、カーゴスキャン、契約アイテム、リストを貼り付け（例: 10 x Tritanium、Pyerite 500）",
     "estimate": "査定する",
     "modeExact": "正確",
     "modeQuick": "簡易",
@@ -590,10 +590,10 @@
     "column": {
       "name": "アイテム",
       "quantity": "数量",
-      "buy": "買値",
-      "sell": "売値",
+      "buy": "買値（単価）",
+      "sell": "売値（単価）",
       "subtotal": "小計",
-      "reference": "参考価格",
+      "reference": "参考単価",
       "volume": "体積"
     }
   },
@@ -985,6 +985,7 @@
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
+      "nonEmpire": "四大国以外",
       "modulesTab": "モジュール",
       "chargesTab": "弾薬",
       "search": "検索",

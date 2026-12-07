@@ -944,7 +944,8 @@ const openPriceAppraisal = () => {
   void router.push({ name: 'appraisal' });
 };
 
-/** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */const browserShip = computed<ShipInfo | undefined>(() => {
+/** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */
+const browserShip = computed<ShipInfo | undefined>(() => {
   const row = indexByType.value.get(fit.value.ship.type_id);
   if (!row) {
     return undefined;
