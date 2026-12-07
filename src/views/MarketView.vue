@@ -36,7 +36,7 @@
       <div class="panel-body data-list">
         <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
       </div>
-      <footer class="panel-foot">
+      <footer class="panel-foot market-pager">
         <n-pagination
           :item-count="typeIds.length"
           :page-sizes="[10, 25, 50, 100]"
@@ -44,7 +44,7 @@
           show-size-picker
           :page="page"
           :page-size="pageSize"
-          @update:page="page = $event"
+          @update:page="goToPage"
           @update:page-size="pageSize = $event"
         />
       </footer>
@@ -97,7 +97,7 @@ const children = ref<SdeMarketGroup[]>([]);
 const typeIds = ref<number[]>([]);
 const representatives = ref<RepresentativeTypes>();
 const page = ref(1);
-const pageSize = ref(10);
+const pageSize = ref(25);
 
 const groupId = computed(() => (props.marketgroupid ? Number(props.marketgroupid) : undefined));
 
@@ -119,6 +119,12 @@ const title = computed(() =>
 const pagedIds = computed(() =>
   typeIds.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
 );
+
+// 分页条吸在视口底部，翻页后回到顶部，从新一页的第一条看起
+const goToPage = (next: number) => {
+  page.value = next;
+  window.scrollTo({ top: 0 });
+};
 
 const load = async () => {
   loading.value = true;
@@ -179,6 +185,15 @@ getRepresentativeTypes()
 <style scoped>
 .spacer {
   flex: 1;
+}
+
+/* 列表跟随页面滚动（只有一条滚动条），矮视口下分页条保持可见 */
+.market-pager {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--panel);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .market-path {
