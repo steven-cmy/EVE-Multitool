@@ -590,10 +590,10 @@
     "column": {
       "name": "아이템",
       "quantity": "수량",
-      "buy": "구매",
-      "sell": "판매",
+      "buy": "구매 단가",
+      "sell": "판매 단가",
       "subtotal": "소계",
-      "reference": "참고가",
+      "reference": "참고 단가",
       "volume": "부피"
     }
   },

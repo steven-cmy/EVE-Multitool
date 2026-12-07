@@ -590,10 +590,10 @@
     "column": {
       "name": "Objet",
       "quantity": "Qté",
-      "buy": "Achat",
-      "sell": "Vente",
+      "buy": "Achat (unité)",
+      "sell": "Vente (unité)",
       "subtotal": "Sous-total",
-      "reference": "Référence",
+      "reference": "Référence (unité)",
       "volume": "Volume"
     }
   },

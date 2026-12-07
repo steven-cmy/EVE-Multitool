@@ -16,7 +16,11 @@ vi.mock('@/api/sde', async (original) => ({
 }));
 vi.mock('@/api/market', async (original) => ({
   ...(await original<typeof import('@/api/market')>()),
-  getMarketStatsBatch: async () => new Map(),
+  getMarketStatsBatch: async () =>
+    new Map([
+      [34, { buy: { best: 3 }, sell: { best: 4 } }],
+      [35, { buy: { best: 40 }, sell: { best: 50 } }],
+    ]),
   getReferencePrices: async () =>
     new Map([
       [34, { averagePrice: 5 }],
@@ -60,15 +64,15 @@ describe('估价页', () => {
     i18n.global.locale.value = 'en-US';
   });
 
-  it('快速模式只显示参考单价，按参考总值从高到低排', async () => {
+  it('快速模式显示参考单价与小计，按小计从高到低排', async () => {
     saveSession('quick');
     const wrapper = mountView();
     await waitForRows(wrapper);
 
-    expect(headers(wrapper)).toEqual(['', 'Item', 'Qty', 'Reference', 'Subtotal', 'Volume']);
-    // Tritanium 5×100=500 排在 Pyerite 20×10=200 前面，单元格里是单价
+    expect(headers(wrapper)).toEqual(['', 'Item', 'Qty', 'Reference (unit)', 'Subtotal', 'Volume']);
+    // Tritanium 5×100=500 排在 Pyerite 20×10=200 前面
     expect(cells(wrapper).map((row) => row[1])).toEqual(['Tritanium', 'Pyerite']);
-    expect(priceLabels(wrapper)).toEqual(['ISK 5.00', '—', 'ISK 20.00', '—']);
+    expect(priceLabels(wrapper)).toEqual(['ISK 5.00', 'ISK 500.00', 'ISK 20.00', 'ISK 200.00']);
     expect(wrapper.text()).not.toContain('Total buy');
     expect(wrapper.text()).toContain('Total reference');
     expect(wrapper.find('market-location-picker-stub').exists()).toBe(false);
@@ -80,7 +84,17 @@ describe('估价页', () => {
     const wrapper = mountView();
     await waitForRows(wrapper);
 
-    expect(headers(wrapper)).toEqual(['', 'Item', 'Qty', 'Buy', 'Sell', 'Subtotal', 'Volume']);
+    expect(headers(wrapper)).toEqual(['', 'Item', 'Qty', 'Buy (unit)', 'Sell (unit)', 'Subtotal', 'Volume']);
+    // 按卖单小计排：Pyerite 50×10=500 在 Tritanium 4×100=400 前面
+    expect(cells(wrapper).map((row) => row[1])).toEqual(['Pyerite', 'Tritanium']);
+    expect(priceLabels(wrapper)).toEqual([
+      'ISK 40.00',
+      'ISK 50.00',
+      'ISK 500.00',
+      'ISK 3.00',
+      'ISK 4.00',
+      'ISK 400.00',
+    ]);
     expect(wrapper.text()).toContain('Total buy');
     const actions = wrapper.find('.appraisal-actions');
     expect(actions.find('market-location-picker-stub').exists()).toBe(true);
@@ -97,6 +111,6 @@ describe('估价页', () => {
     const second = mountView();
     await waitForRows(second);
     expect(second.find('textarea').element.value).toBe('Pyerite 10\nTritanium 100');
-    expect(headers(second)).toContain('Reference');
+    expect(headers(second)).toContain('Reference (unit)');
   });
 });
