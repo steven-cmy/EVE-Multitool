@@ -590,10 +590,10 @@
     "column": {
       "name": "Gegenstand",
       "quantity": "Menge",
-      "buy": "Kauf",
-      "sell": "Verkauf",
+      "buy": "Kauf (Stück)",
+      "sell": "Verkauf (Stück)",
       "subtotal": "Zwischensumme",
-      "reference": "Referenz",
+      "reference": "Referenz (Stück)",
       "volume": "Volumen"
     }
   },

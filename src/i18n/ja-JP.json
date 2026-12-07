@@ -590,10 +590,10 @@
     "column": {
       "name": "アイテム",
       "quantity": "数量",
-      "buy": "買値",
-      "sell": "売値",
+      "buy": "買値（単価）",
+      "sell": "売値（単価）",
       "subtotal": "小計",
-      "reference": "参考価格",
+      "reference": "参考単価",
       "volume": "体積"
     }
   },

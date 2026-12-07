@@ -590,10 +590,10 @@
     "column": {
       "name": "物品",
       "quantity": "数量",
-      "buy": "买单",
-      "sell": "卖单",
+      "buy": "买单单价",
+      "sell": "卖单单价",
       "subtotal": "小计",
-      "reference": "参考价",
+      "reference": "参考单价",
       "volume": "体积"
     }
   },

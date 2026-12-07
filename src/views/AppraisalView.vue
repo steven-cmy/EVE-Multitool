@@ -67,7 +67,7 @@
         <n-data-table
           :key="mode"
           :columns="columns"
-          :data="tableRows"
+          :data="rows"
           :row-key="(row: AppraisalRow) => row.typeID"
           class="appraisal-table"
           size="small"
@@ -143,7 +143,7 @@ const capHit = ref(false);
 const totalBuy = computed(() => rows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0));
 const totalSell = computed(() => rows.value.reduce((sum, row) => sum + row.sell * row.quantity, 0));
 const totalReference = computed(() =>
-  rows.value.reduce((sum, row) => sum + (row.reference ?? 0) * row.quantity, 0),
+  rows.value.reduce((sum, row) => sum + referenceValue(row), 0),
 );
 const totalVolume = computed(() =>
   rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
@@ -151,14 +151,8 @@ const totalVolume = computed(() =>
 
 const price = (value: number | undefined) => h(PriceText, { value });
 
+// 买单、卖单、参考价列是单价，小计列是单价 × 数量
 const referenceValue = (row: AppraisalRow) => (row.reference ?? 0) * row.quantity;
-
-// 精确模式由小计列的默认排序处理；快速模式按「参考价 × 数量」从高到低排，乘积本身不展示
-const tableRows = computed(() =>
-  mode.value === 'quick'
-    ? [...rows.value].sort((a, b) => referenceValue(b) - referenceValue(a))
-    : rows.value,
-);
 
 const columns = computed(() => [
   {
@@ -221,11 +215,13 @@ const columns = computed(() => [
             row.reference === undefined ? i18n.t('appraisal.noReference') : price(row.reference),
         },
         {
-          // 快速模式没有卖价，小计显示 —
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
+          defaultSortOrder: 'descend' as const,
+          sorter: (a: AppraisalRow, b: AppraisalRow) => referenceValue(a) - referenceValue(b),
           align: 'right' as const,
-          render: () => price(undefined),
+          render: (row: AppraisalRow) =>
+            price(row.reference === undefined ? undefined : referenceValue(row)),
         },
       ]),
   {
