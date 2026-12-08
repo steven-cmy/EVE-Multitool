@@ -266,9 +266,6 @@
     "securityHigh": "Hochsicherheit",
     "securityLow": "Niedrigsicherheit",
     "securityNull": "Nullsec / WH",
-    "reprocessing": "Wiederaufbereitung",
-    "efficiency": "Wiederaufbereitungseffizienz",
-    "oreProcessing": "Erzverarbeitung",
     "implant": "Implantat",
     "implantNone": "Keines",
     "tax": "Steuer",
@@ -346,10 +343,6 @@
       "items": {
         "title": "Gegenstandsbrowser",
         "desc": "Kategorien, Gruppen und vollständige Gegenstandsdaten direkt aus dem statischen Datenexport."
-      },
-      "market": {
-        "title": "Markt",
-        "desc": "Aufträge in Regionen und Handelszentren, Preisverlauf und Marktanalyse."
       },
       "epoch": {
         "title": "Zeit",
@@ -520,7 +513,7 @@
         "manufacturing": "Als Material in der Fertigung verwendet",
         "reaction": "Als Material in Reaktionen verwendet",
         "invention": "Als Eingabe bei der Erfindung verwendet",
-      "reverse": "Kopie · {n} Läufe · unten: Reverse-Engineering-Kosten",
+        "reverse": "Kopie · {n} Läufe · unten: Reverse-Engineering-Kosten",
         "ship": "Schiffe, die dies ausrüsten können"
       },
       "with": {
@@ -636,10 +629,8 @@
       "research": "Meine Blaupausen"
     },
     "outcome": "Ergebnis",
-    "runsRemaining": "Verbleibende Durchläufe",
     "jobRuns": "Auftragsdurchläufe",
     "start": "Zum Plan",
-    "noInvention": "Diese Blaupause hat keine Erfindungsaktivität.",
     "pickProduct": "Produkt suchen…",
     "runs": "Durchläufe",
     "me": "ME",
@@ -647,10 +638,6 @@
     "facility": "Einrichtung",
     "facilityNpc": "NPC-Station",
     "system": "Sonnensystem",
-    "systemPlaceholder": "System suchen…",
-    "tax": "Einrichtungssteuer",
-    "industrySkill": "Industrie",
-    "advancedIndustrySkill": "Fortgeschrittene Industrie",
     "alpha": "Alpha-Klon",
     "materialPrice": "Materialpreis",
     "productPrice": "Produktpreis",
@@ -666,14 +653,7 @@
       "purchases": "Einkaufsliste"
     },
     "invention": {
-      "title": "Erfindung",
-      "chance": "Erfolgschance",
-      "encryption": "Verschlüsselung",
-      "science1": "Wissenschaft 1",
-      "science2": "Wissenschaft 2",
-      "decryptor": "Dekryptor",
       "runs": "BPK-Durchläufe",
-      "attempt": "Kosten pro Versuch",
       "expected": "Erwartete Kosten pro BPK",
       "runsLabel": "Durchläufe",
       "expectedCopy": "Erw. Kosten / Kopie",
@@ -758,7 +738,6 @@
       "note": "Rig-Werte stammen aus der SDE und skalieren mit der Systemsicherheit (×1 Highsec, ×1,9 Lowsec, ×2,1 Nullsec). Welche Produkte ein Rig beeinflusst, wird aus seiner Gruppe abgeleitet (Schätzung); mehrere Rigs werden multipliziert.",
       "security": "Systemsicherheit: {klass} ({status})"
     },
-    "activityNone": "diese Blaupause hat diese Tätigkeit nicht",
     "activityTabs": {
       "label": "Industrietätigkeiten"
     },
@@ -1514,7 +1493,6 @@
   },
   "research": {
     "title": "Forschung",
-    "kicker": "Blaupausenforschung",
     "subtitle": "Materialeffizienz- / Zeiteffizienzforschung: Dauer, Auftragsgebühr und Anzahl der Aufträge vom aktuellen zum Ziel-Level – und ob es sich lohnt.",
     "blueprint": "Blaupause",
     "setupTitle": "Einstellungen: Skills und Anlage",
@@ -1639,7 +1617,6 @@
   },
   "invention": {
     "title": "Invention",
-    "kicker": "T2-Invention",
     "subtitle": "T2-Blaupausenkopien aus einer T1-Kopie, Datenkernen und einem Decryptor erfinden: Erfolgschance, Ausgabe-ME/TE/Durchläufe, Kosten je Versuch und erwartete Kosten, Decryptor-Vergleich und direkte Übergabe an die Herstellung.",
     "blueprint": "T1-Blaupause",
     "notInventable": "Diese Blaupause hat keine Invention-Aktivität.",
@@ -1689,7 +1666,6 @@
   },
   "reverse": {
     "title": "Reverse Engineering",
-    "kicker": "T3-Reverse-Engineering",
     "subtitle": "T3-Blaupausenkopien aus einem antiken Relikt, Datenkernen und einem Decryptor gewinnen: Erfolgschance, Ausgabe-Durchläufe, Kosten je Versuch und erwartete Kosten, Decryptor-Vergleich und Übergabe an die Herstellung.",
     "relic": "Relikt",
     "notRelic": "Dies ist kein Relikt für Reverse Engineering (keine passende Aktivität).",
@@ -1722,7 +1698,6 @@
   },
   "reaction": {
     "title": "Reaktionen",
-    "kicker": "Reaktionen",
     "subtitle": "Reaktionsformeln in einer Athanor oder Tatara: Materialien, Zeit, Auftragsgebühr, Gewinn und ISK pro Stunde, mit Rigs, Skills und mehrstufigen Ketten (Mondmaterial → Komposite → fortgeschrittene Komponentenmaterialien).",
     "formula": "Reaktionsformel",
     "notReaction": "Dieser Bauplan hat keine Reaktionsaktivität.",
@@ -1818,10 +1793,6 @@
       "expand": "Aufklappen",
       "merged": "zusammengefasst · gesamt {total}",
       "runs": "{runs} Durchläufe",
-      "assumed": "angenommen",
-      "invented": "erfunden",
-      "meAssumed": "Keine Blaupausenbibliothek: T1-Blaupausen werden mit ME 10 / TE 20 angenommen (Annahme).",
-      "meInvented": "Erfindungsergebnis: ME 2 / TE 4 plus Decryptor-Modifikatoren (Schätzung).",
       "inventionTip": "Erfindungs-Erfolgschance {p}%",
       "bpc": "{n} T2-BPC",
       "surplus": "+{n} Überschuss",

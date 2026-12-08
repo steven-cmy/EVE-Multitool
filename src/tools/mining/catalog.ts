@@ -369,7 +369,5 @@ export function parseImplant(typeID: number, dogma: DogmaLike | undefined): Mini
   return { typeID, yieldPercent, durationPercent, slot: attributeOf(dogma, 331) };
 }
 
-/** 指挥爆发：沿用采集工具的口径（Optimization −15% 周期；强度倍数手填，默认 1，估算） */
-export const MINING_BURSTS: readonly BurstId[] = ['none', 'optimization'];
 export const burstDurationPercents = (burst: BurstId, strength: number): number[] =>
   burstPercents(burst, strength).durationPercents;

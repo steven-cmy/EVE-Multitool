@@ -266,9 +266,6 @@
     "securityHigh": "하이 시큐",
     "securityLow": "로우 시큐",
     "securityNull": "널 시큐 / WH",
-    "reprocessing": "재처리",
-    "efficiency": "재처리 효율",
-    "oreProcessing": "광석 처리",
     "implant": "임플란트",
     "implantNone": "없음",
     "tax": "세금",
@@ -346,10 +343,6 @@
       "items": {
         "title": "아이템 브라우저",
         "desc": "분류, 그룹, 아이템 상세 정보를 정적 데이터에서 바로 확인합니다."
-      },
-      "market": {
-        "title": "시장",
-        "desc": "리전 및 무역 허브 주문, 가격 이력, 시장 분석."
       },
       "epoch": {
         "title": "시간",
@@ -520,7 +513,7 @@
         "manufacturing": "제조 재료로 사용",
         "reaction": "반응 재료로 사용",
         "invention": "발명 입력으로 사용",
-      "reverse": "복사본 · {n}회 · 하한: 역공학 비용",
+        "reverse": "복사본 · {n}회 · 하한: 역공학 비용",
         "ship": "장착할 수 있는 함선"
       },
       "with": {
@@ -636,10 +629,8 @@
       "research": "내 블루프린트"
     },
     "outcome": "결과물",
-    "runsRemaining": "남은 횟수",
     "jobRuns": "작업 횟수",
     "start": "계획에",
-    "noInvention": "이 블루프린트에는 발명 작업이 없습니다.",
     "pickProduct": "생산품 검색…",
     "runs": "횟수",
     "me": "ME",
@@ -647,10 +638,6 @@
     "facility": "시설",
     "facilityNpc": "NPC 정거장",
     "system": "성계",
-    "systemPlaceholder": "성계 검색…",
-    "tax": "시설 세금",
-    "industrySkill": "산업",
-    "advancedIndustrySkill": "고급 산업",
     "alpha": "알파 클론",
     "materialPrice": "재료 가격",
     "productPrice": "제품 가격",
@@ -666,14 +653,7 @@
       "purchases": "구매 목록"
     },
     "invention": {
-      "title": "발명",
-      "chance": "성공 확률",
-      "encryption": "암호화",
-      "science1": "과학 1",
-      "science2": "과학 2",
-      "decryptor": "해독기",
       "runs": "BPC 횟수",
-      "attempt": "시도당 비용",
       "expected": "BPC당 예상 비용",
       "runsLabel": "횟수",
       "expectedCopy": "기대 비용/사본",
@@ -758,7 +738,6 @@
       "note": "리그 수치는 SDE에서 읽으며 성계 보안등급에 따라 커집니다(하이섹 ×1, 로섹 ×1.9, 널섹 ×2.1). 리그가 영향을 주는 제품은 그룹으로 추정합니다(추정). 여러 리그는 곱해집니다.",
       "security": "성계 보안등급: {klass} ({status})"
     },
-    "activityNone": "이 블루프린트에는 이 작업이 없습니다",
     "activityTabs": {
       "label": "산업 활동"
     },
@@ -1514,7 +1493,6 @@
   },
   "research": {
     "title": "연구",
-    "kicker": "청사진 연구",
     "subtitle": "재료 / 시간 효율 연구: 현재 단계에서 목표 단계까지의 시간, 작업 비용, 작업 수와 본전을 뽑는지 여부.",
     "blueprint": "청사진",
     "setupTitle": "설정: 스킬과 시설",
@@ -1639,7 +1617,6 @@
   },
   "invention": {
     "title": "발명",
-    "kicker": "T2 발명",
     "subtitle": "T1 복사본, 데이터코어, 디크립터로 T2 청사진 복사본을 발명: 성공 확률, 결과 ME/TE/실행 횟수, 시도당·기대 비용, 디크립터 비교, 제조로 바로 보내기.",
     "blueprint": "T1 청사진",
     "notInventable": "이 청사진에는 발명 활동이 없습니다.",
@@ -1689,7 +1666,6 @@
   },
   "reverse": {
     "title": "리버스 엔지니어링",
-    "kicker": "T3 리버스 엔지니어링",
     "subtitle": "고대 유물, 데이터코어, 디크립터로 T3 청사진 복사본을 얻기: 성공 확률, 결과 실행 횟수, 시도당·기대 비용, 디크립터 비교, 제조로 보내기.",
     "relic": "유물",
     "notRelic": "리버스 엔지니어링할 수 있는 유물이 아닙니다(해당 활동 없음).",
@@ -1722,7 +1698,6 @@
   },
   "reaction": {
     "title": "반응",
-    "kicker": "반응",
     "subtitle": "Athanor 또는 Tatara에서 반응 공식을 실행합니다: 재료, 시간, 작업 비용, 이익, 시간당 ISK. 리그, 스킬, 다단계 체인(달 광물 → 복합물 → 고급 부품 재료)을 지원합니다.",
     "formula": "반응 공식",
     "notReaction": "이 블루프린트에는 반응 활동이 없습니다.",
@@ -1818,10 +1793,6 @@
       "expand": "펼치기",
       "merged": "합산됨 · 총 {total}",
       "runs": "{runs}회",
-      "assumed": "가정",
-      "invented": "발명",
-      "meAssumed": "블루프린트 라이브러리가 없어 T1 블루프린트를 ME10 / TE20으로 가정합니다(가정값).",
-      "meInvented": "발명 결과: ME 2 / TE 4에 해독기 보정을 더한 값(추정).",
       "inventionTip": "발명 성공률 {p}%",
       "bpc": "T2 BPC {n}장",
       "surplus": "잉여 {n}",

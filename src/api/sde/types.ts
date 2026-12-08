@@ -203,12 +203,6 @@ export interface SdeSystemSearchIndex {
 /** [typeID, categoryID, groupID, metaGroupID, marketGroupID] */
 export type SdeFittingRow = [number, number, number, number, number];
 
-export interface SdeFittingIndex {
-  release: string;
-  generatedAt: string;
-  types: SdeFittingRow[];
-}
-
 /** typeLists 记录：一组物品 id（挖矿晶体靠它声明能对哪些矿石生效） */
 export interface SdeTypeList {
   typeListID: number;

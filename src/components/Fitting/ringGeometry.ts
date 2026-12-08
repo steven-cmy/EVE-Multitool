@@ -206,9 +206,6 @@ export const polar = (angle: number, radius: number): { x: number; y: number } =
   return { x: radius * Math.sin(rad), y: -radius * Math.cos(rad) };
 };
 
-/** 最外圈的中线半径 */
-export const outerMid = (): number => (RING.OUTER_IN + RING.OUTER_OUT) / 2;
-
 export type GaugeKey = 'cpu' | 'power' | 'calibration';
 
 /** 资源弧：from 是读数 0 的一端（从这里开始点亮），to 是满的一端 */

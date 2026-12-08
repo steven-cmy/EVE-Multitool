@@ -17,10 +17,6 @@ import type { SecurityClass } from '../blueprints/science';
 
 export const MAX_MANUFACTURING_RIGS = 3;
 
-/** 建筑改装件尺寸（SDE 属性 1547）与校准上限（建筑属性 1132）的后备值 */
-export const RIG_SIZE_ATTRIBUTE = 1547;
-export const RIG_CALIBRATION_COST_ATTRIBUTE = 1153;
-export const STRUCTURE_CALIBRATION_ATTRIBUTE = 1132;
 export const STRUCTURE_RIG_SIZE_FALLBACK = { raitaru: 2, azbel: 3, sotiyo: 4 } as const;
 export const STRUCTURE_CALIBRATION_FALLBACK = { raitaru: 400, azbel: 400, sotiyo: 400 } as const;
 

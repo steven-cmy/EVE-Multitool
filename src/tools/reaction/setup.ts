@@ -91,7 +91,3 @@ export const reactionSetup = (): ReactionSetup => {
   }
   return shared;
 };
-
-export const resetReactionSetup = () => {
-  shared = undefined;
-};

@@ -9,7 +9,6 @@ import type {
   SdeGroupTypesIndex,
   SdeMarketGroup,
   SdeTypeList,
-  SdeNpcStation,
   SdePlanetSchematic,
   SdeRegion,
   SdeSolarSystem,
@@ -139,9 +138,6 @@ export async function listRegions(): Promise<SdeRegion[]> {
 
 export const getSolarSystem = (id: number): Promise<SdeSolarSystem | undefined> =>
   client().getRecord('mapSolarSystems', id);
-
-export const getNpcStation = (id: number): Promise<SdeNpcStation | undefined> =>
-  client().getRecord('npcStations', id);
 
 export const getMarketGroupMap = (): Promise<Map<number, SdeMarketGroup>> => {
   const current = memo();

@@ -47,6 +47,3 @@ export function resolveLocalized(input: LocalizedInput): string {
   }
   return key ? (COMMUNITY_TERMS.en?.[key] ?? '') : '';
 }
-
-/** 仅用于测试/调试的社区词表快照。 */
-export const communityTerms = COMMUNITY_TERMS;

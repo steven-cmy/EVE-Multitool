@@ -87,7 +87,3 @@ export const blueprintSetup = (): BlueprintSetup => {
   }
   return shared;
 };
-
-export const resetBlueprintSetup = () => {
-  shared = undefined;
-};

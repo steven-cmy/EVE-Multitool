@@ -21,8 +21,6 @@ export const PI_SKILL = {
   customsCodeExpertise: 33467,
 } as const;
 
-export const PI_SKILL_IDS: number[] = Object.values(PI_SKILL);
-
 export interface CommandCenterLevel {
   level: number;
   /** CPU tf */
@@ -57,9 +55,6 @@ export const remoteSensingRangeLy = (remoteSensing: number): number => {
   const level = clampLevel(remoteSensing);
   return level === 0 ? 0 : level * 2 - 1;
 };
-
-/** 一个殖民地里 ECU 提取头数上限（Wiki：最多 10 个，每个头 CPU 110 / 电力 550） */
-export const MAX_EXTRACTOR_HEADS = 10;
 
 /** 其它建筑的 CPU / 电力（Wiki「Planetary buildings」；基础 / 高级 / 高科技工厂在 SDE 里核实过，见 graph.ts） */
 export const PIN_LOAD = {

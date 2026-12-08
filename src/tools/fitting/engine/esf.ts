@@ -23,7 +23,6 @@ export type EngineStage = 'engine' | 'data' | 'init';
 export type EngineProgress = (stage: EngineStage, loaded: number, total: number) => void;
 
 let initPromise: Promise<void> | null = null;
-let sdeBuildNumber: number | undefined;
 
 const readBody = async (
   response: Response,
@@ -102,7 +101,7 @@ export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promis
         onProgress?.('data', loaded, total),
       );
       const sde = await gunzip(compressed);
-      sdeBuildNumber = load_sde(sde);
+      load_sde(sde);
       onProgress?.('init', 1, 1);
     })().catch((error) => {
       initPromise = null;
@@ -122,12 +121,10 @@ export async function initEngineFromBytes(
   }
   initPromise = (async () => {
     await wasmInit({ module_or_path: wasm });
-    sdeBuildNumber = load_sde(sde);
+    load_sde(sde);
   })();
   return initPromise;
 }
-
-export const getSdeBuildNumber = (): number | undefined => sdeBuildNumber;
 
 export interface EsfConditions {
   damageProfile?: DamageProfile;
@@ -169,18 +166,6 @@ export function resetDroneStates(fit: EsfFit): EsfFit {
       item.slot.type === 'fighter_bay' ||
       item.slot.type === 'fighter_tube'
         ? { ...item, state: 'offline' }
-        : item,
-    ),
-  };
-}
-
-/** 把指定增效剂设为未生效（导入后状态是 active） */
-export function deactivateBoosters(fit: EsfFit, typeIDs: number[]): EsfFit {
-  return {
-    ...fit,
-    items: fit.items.map((item) =>
-      typeIDs.includes(item.type_id) && item.slot.type === 'booster'
-        ? { ...item, state: 'offline', booster_side_effects: [] }
         : item,
     ),
   };

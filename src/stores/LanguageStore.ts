@@ -56,8 +56,6 @@ export const useLanguageStore = defineStore('LanguageStore', () => {
   const getLocale = () => i18n.locale.value;
   const getShortLocale = () => short(i18n.locale.value);
   const getDenseLocale = () => dense(i18n.locale.value);
-  // const getDateLocale = (loc: string = getDenseLocale()) =>
-  //   `date${loc.charAt(0).toUpperCase() + loc.slice(1)}`;
 
   const availableLocales = () => {
     const { availableLocales } = i18n;

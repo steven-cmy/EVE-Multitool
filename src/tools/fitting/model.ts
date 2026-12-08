@@ -477,10 +477,6 @@ export function chargeFits(
   return size === undefined || charge.size === undefined || size === charge.size;
 }
 
-/** 状态 → 边框颜色的 CSS 类名后缀 */
-export const stateClass = (state: State | undefined): string =>
-  state === undefined ? 'empty' : state;
-
 const EFT_RACKS: { kind: RackKind; empty: string }[] = [
   { kind: 'low', empty: 'Low' },
   { kind: 'medium', empty: 'Med' },

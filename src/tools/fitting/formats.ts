@@ -1,5 +1,5 @@
 import i18n from '@/i18n';
-import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
+import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import type { RackKind } from './model';
 
 const slotIndex = (item: FitItem): number =>
@@ -43,15 +43,6 @@ const RACK_SLOT: Record<string, RackKind> = {
   rig: 'rig',
   subsystem: 'subsystem',
 };
-
-export interface ImportedXmlItem {
-  typeID: number;
-  slotType: 'rack' | 'cargo' | 'drone' | 'fighter';
-  kind?: RackKind;
-  index?: number;
-  quantity: number;
-  state: State;
-}
 
 /** 把 XML hardware 解析成槽位；type 名称由调用方解析成 typeID。 */
 export function xmlSlots(fitting: XmlFitting): {

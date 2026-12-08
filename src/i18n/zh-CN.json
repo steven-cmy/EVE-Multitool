@@ -266,9 +266,6 @@
     "securityHigh": "高安",
     "securityLow": "低安",
     "securityNull": "00 / 虫洞",
-    "reprocessing": "精炼",
-    "efficiency": "精炼效率",
-    "oreProcessing": "矿石处理",
     "implant": "植入体",
     "implantNone": "无",
     "tax": "税率",
@@ -346,10 +343,6 @@
       "items": {
         "title": "物品浏览器",
         "desc": "分类、分组与完整物品档案，直接来自静态数据导出。"
-      },
-      "market": {
-        "title": "市场",
-        "desc": "星域与贸易中心订单、价格历史和市场分析。"
       },
       "epoch": {
         "title": "时间",
@@ -520,7 +513,7 @@
         "manufacturing": "制造时用作材料",
         "reaction": "反应时用作材料",
         "invention": "发明时用作输入",
-      "reverse": "副本 · {n} 次 · 下限：逆向工程成本",
+        "reverse": "副本 · {n} 次 · 下限：逆向工程成本",
         "ship": "可以装配它的舰船"
       },
       "with": {
@@ -636,10 +629,8 @@
       "research": "我的蓝图"
     },
     "outcome": "产物",
-    "runsRemaining": "剩余流程",
     "jobRuns": "任务流程数",
     "start": "加入计划",
-    "noInvention": "该蓝图没有发明活动。",
     "pickProduct": "搜索产物…",
     "runs": "流程数",
     "me": "ME",
@@ -647,10 +638,6 @@
     "facility": "设施",
     "facilityNpc": "NPC 空间站",
     "system": "星系",
-    "systemPlaceholder": "搜索星系…",
-    "tax": "设施税",
-    "industrySkill": "工业理论",
-    "advancedIndustrySkill": "高级工业理论",
     "alpha": "Alpha 克隆",
     "materialPrice": "材料价格",
     "productPrice": "产品价格",
@@ -666,14 +653,7 @@
       "purchases": "采购清单"
     },
     "invention": {
-      "title": "发明",
-      "chance": "成功率",
-      "encryption": "加密技能",
-      "science1": "科学技能 1",
-      "science2": "科学技能 2",
-      "decryptor": "解码器",
       "runs": "蓝图流程",
-      "attempt": "单次成本",
       "expected": "每张蓝图期望成本",
       "runsLabel": "流程",
       "expectedCopy": "期望成本/份",
@@ -758,7 +738,6 @@
       "note": "改装件数值读自 SDE，并随星系安等放大（高安 ×1，低安 ×1.9，零安 ×2.1）。改装件对哪些产物生效按所在组推断（估算）；多个改装件相乘。",
       "security": "星系安等：{klass}（{status}）"
     },
-    "activityNone": "该蓝图没有此活动",
     "activityTabs": {
       "label": "工业活动"
     },
@@ -1514,7 +1493,6 @@
   },
   "research": {
     "title": "研究",
-    "kicker": "蓝图研究",
     "subtitle": "材料效率 / 时间效率研究：从当前等级到目标等级的时间、任务费、任务数，以及值不值得做。",
     "blueprint": "蓝图",
     "setupTitle": "设置：技能与设施",
@@ -1639,7 +1617,6 @@
   },
   "invention": {
     "title": "发明",
-    "kicker": "T2 发明",
     "subtitle": "用 T1 蓝图拷贝、数据核心和解码器发明 T2 蓝图拷贝：成功率、产出 ME/TE/流程数、单次与期望成本、解码器对比，并可把产出直接送进制造。",
     "blueprint": "T1 蓝图",
     "notInventable": "这个蓝图没有发明活动。",
@@ -1689,7 +1666,6 @@
   },
   "reverse": {
     "title": "逆向工程",
-    "kicker": "T3 逆向工程",
     "subtitle": "用古代遗物、数据核心和解码器逆向出 T3 蓝图拷贝：成功率、产出流程数、单次与期望成本、解码器对比，并可把产出送进制造。",
     "relic": "遗物",
     "notRelic": "这不是可逆向工程的遗物（没有对应活动）。",
@@ -1722,7 +1698,6 @@
   },
   "reaction": {
     "title": "反应",
-    "kicker": "反应",
     "subtitle": "在 Athanor / Tatara 里跑反应配方：材料、时间、任务费、利润与每小时 ISK，含改装件、技能和多级反应链（月矿成分 → 复合物 → 先进组件材料）。",
     "formula": "反应配方",
     "notReaction": "这个蓝图没有反应活动。",
@@ -1818,10 +1793,6 @@
       "expand": "展开",
       "merged": "已合并 · 总需求 {total}",
       "runs": "{runs} 流程",
-      "assumed": "假设",
-      "invented": "发明",
-      "meAssumed": "没有蓝图库：T1 蓝图按 ME10 / TE20 假设（假设值）。",
-      "meInvented": "发明产出：ME 2 / TE 4，再加解码器修正（估算）。",
       "inventionTip": "发明成功率 {p}%",
       "bpc": "{n} 张 T2 BPC",
       "surplus": "剩余 {n}",
