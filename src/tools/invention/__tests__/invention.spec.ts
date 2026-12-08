@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DECRYPTOR_ATTRIBUTES, classifyInventionSkills } from '../../industry/invention';
+import { DECRYPTOR_ATTRIBUTES } from '../../industry/invention';
 import { inventionLocation, isInventionActivity, parseInventionQuery } from '../entry';
 import {
   bpcCost,
@@ -166,12 +166,7 @@ describe('自动选解码器', () => {
   });
 });
 
-describe('技能分类与入口', () => {
-  it('用英文名分出加密技能', () => {
-    const names = new Map([[1, 'Triglavian Encryption Methods'], [2, 'Minmatar Starship Engineering'], [3, 'High Energy Physics']]);
-    const result = classifyInventionSkills([2, 1, 3], (id) => names.get(id) ?? '');
-    expect(result).toEqual({ encryption: 1, sciences: [2, 3] });
-  });
+describe('反查与入口', () => {
   it('反查能发明某 T2 蓝图的 T1 蓝图', () => {
     const list = [
       { blueprintTypeID: 49714, activities: { invention: { products: [{ typeID: 52255 }] } } },

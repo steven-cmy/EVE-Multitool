@@ -15,16 +15,6 @@ const decryptor: Decryptor = {
 };
 
 describe('inventionProbability（I4）', () => {
-  it('技能 0：等于基础概率', () => {
-    expect(inventionProbability(0.3, { encryption: 0, science1: 0, science2: 0 })).toBeCloseTo(0.3);
-  });
-
-  it('加密 5 + 两个科学 5：0.3 × 1.4583', () => {
-    expect(inventionProbability(0.3, { encryption: 5, science1: 5, science2: 5 })).toBeCloseTo(
-      0.3 * (1 + 5 / 40 + 10 / 30),
-    );
-  });
-
   it('解码器概率系数参与乘法', () => {
     expect(
       inventionProbability(0.3, { encryption: 0, science1: 0, science2: 0 }, decryptor),

@@ -5,5 +5,6 @@ export * from './queries';
 export * from './search';
 export * from './fittingIndex';
 export * from './relations';
+export { getBlueprint } from './industry';
 export * from './icons';
 export * from './lists';
