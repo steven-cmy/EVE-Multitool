@@ -384,13 +384,11 @@ const refreshPrices = async () => {
     const sources = new Map(bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]));
     // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
     const removed = new Map<number, boolean>();
-    const productGroup = new Map<number, number | undefined>();
     const special = new Map(
       await Promise.all(
         bpcRows.map(async (row) => {
           const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
           const product = productID === undefined ? undefined : await getType(productID);
-          productGroup.set(row.typeID, product?.groupID);
           removed.set(row.typeID, row.published === false || product?.published === false);
           return [
             row.typeID,
@@ -425,7 +423,6 @@ const refreshPrices = async () => {
           me: row.bpcMe ?? 0,
           special: special.get(row.typeID) ?? false,
           removed: removed.get(row.typeID) ?? false,
-          productGroupID: productGroup.get(row.typeID),
           adjustedPrice,
           referencePrice,
         });

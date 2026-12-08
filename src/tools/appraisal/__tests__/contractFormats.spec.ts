@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateBpc, inventionSourcesOf, isSpecialMetaGroup, mayHaveOriginal, T2_ORIGINAL_ERA_MAX_TYPE_ID } from '../estimate';
+import { estimateBpc, inventionSourcesOf, isSpecialMetaGroup } from '../estimate';
 import { parseKillmail, parseContractDetails, parseLootLine, parseQuantity } from '../formats';
 import { parseLines } from '../parse';
 import { resolveLines } from '../resolve';
@@ -148,21 +148,15 @@ describe('BPC 估价区间', () => {
         products: [
           { typeID: 900, quantity: 10, probability: 0.34 },
           { typeID: 910, quantity: 10, probability: 0.34 },
-          { typeID: 920, quantity: 10, probability: 0.34 },
         ],
       },
     },
   };
-  // 900：不可能有原图的 T2（没有拷贝活动，只能发明）；910：带拷贝活动的 T2（可能来自原图拷贝，下限按拷贝）
+  // 900：不可能有原图的 T2（没有拷贝活动，只能发明）；910：SDE 里带拷贝活动的 T2（只是数据库定义，仍按发明）
   const t2NoOriginal: SdeBlueprint = { blueprintTypeID: 900, activities: { manufacturing: manufacturing(10) } };
   const t2Original: SdeBlueprint = {
     blueprintTypeID: 910,
     activities: { copying: { time: 100 }, manufacturing: manufacturing(10) },
-  };
-  // 920：Revelations II 之后的 T2（成品 typeID 在 T2_ORIGINAL_ERA_MAX_TYPE_ID 之后），即使有拷贝活动也不可能有原图
-  const t2Late: SdeBlueprint = {
-    blueprintTypeID: 920,
-    activities: { copying: { time: 100 }, manufacturing: manufacturing(T2_ORIGINAL_ERA_MAX_TYPE_ID + 1) },
   };
   // 700：势力蓝图，SDE 里带拷贝活动，但流通中没有原图；800：什么路径都没有
   const faction: SdeBlueprint = {
@@ -184,7 +178,7 @@ describe('BPC 估价区间', () => {
     },
   };
   const t3: SdeBlueprint = { blueprintTypeID: 950, activities: { copying: { time: 100 }, manufacturing: manufacturing(12) } };
-  const table = [t1, t2NoOriginal, t2Original, t2Late, faction, nothing, relic, t3];
+  const table = [t1, t2NoOriginal, t2Original, faction, nothing, relic, t3];
   const adjusted = (id: number) => (id === 34 ? 5 : 10);
   const prices = (map: Record<number, number>) => (id: number) => map[id] ?? 0;
   const base = prices({ 34: 6, 35: 10, 10: 1000, 11: 1000, 5000: 200 });
@@ -225,41 +219,10 @@ describe('BPC 估价区间', () => {
     expect(result.lossMaking).toBe(false);
   });
 
-  it('Revelations II 之前、带拷贝活动的 T2：可能来自原图，下限取拷贝成本（比发明便宜），不依赖合同里的 ME / TE', () => {
-    // EIV = 50×5 = 250，每流程 250 × 0.02 = 5，费率 0.0925
+  it('带拷贝活动的 T2 仍按发明：T2 原图按不存在处理，拷贝活动只是数据库定义', () => {
     const result = estimate(t2Original, 5);
-    expect(result.basis).toBe('copy');
-    expect(result.low).toBeCloseTo(5 * 0.0925 * 5, 6);
-    expect(result.low).toBeLessThan(inventionLow);
-    expect(estimate(t2Original, 5, { me: 7 }).low).toBeCloseTo(result.low, 6);
-  });
-
-  it('Revelations II 的时间界线：Trinity 才出的类别按组别排除，其余按 typeID 近似', () => {
-    expect(mayHaveOriginal(11371, 324)).toBe(true); // Wolf（突击护卫舰）
-    expect(mayHaveOriginal(11387, 893)).toBe(false); // Hyena（电子攻击舰，Trinity），typeID 虽小也排除
-    expect(mayHaveOriginal(22428, 898)).toBe(false); // Redeemer（黑隐特勤舰）
-    expect(mayHaveOriginal(28659, 900)).toBe(false);
-    expect(mayHaveOriginal(T2_ORIGINAL_ERA_MAX_TYPE_ID, undefined)).toBe(false);
-    expect(mayHaveOriginal(undefined, undefined)).toBe(false);
-  });
-
-  it('Revelations II 之后的 T2：不可能有原图，即使有拷贝活动也按发明成本', () => {
-    const result = estimate(t2Late, 5);
     expect(result.basis).toBe('invention');
     expect(result.low).toBeCloseTo(inventionLow, 6);
-  });
-
-  it('带拷贝活动的 T2 算不出拷贝费（缺 adjusted 价）时退回发明成本', () => {
-    const result = estimateBpc({
-      blueprint: t2Original,
-      sources: inventionSourcesOf(910, table),
-      runs: 5,
-      me: 0,
-      special: false,
-      adjustedPrice: (id) => (id === 34 ? 0 : 10),
-      referencePrice: base,
-    });
-    expect(result.basis).toBe('invention');
   });
 
   it('已下架的蓝图或成品：直接不算，上下限都是 0', () => {

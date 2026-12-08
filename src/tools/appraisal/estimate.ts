@@ -7,13 +7,10 @@
  * - 势力 / 剧情 / 死亡空间 / 限时等特殊蓝图（蓝图自己或成品的 metaGroupID 在 SPECIAL_META_GROUPS 里）：
  *   游戏里没有流通的原图，也发明不出来，下限 0。SDE 里它们大多仍带拷贝活动（势力 672/818），
  *   但那只是数据库里的定义，不代表有原图，所以要先排除。
- * - 能被某张 T1 蓝图发明（T2）：我们不判断这份副本的真实来源，只给下限。T2 原图只在发明系统上线前的早期发放过、极其稀少，
- *   所以按时间分：成品是 Revelations II（2007-06-19）之前加入的物品（判断见 mayHaveOriginal）
- *   且蓝图有拷贝活动，就可能有原图，这份副本有可能是原图拷出来的，下限取拷贝任务费；
- *   改版后的物品不可能有原图，一律按发明成本。
+ * - 能被某张 T1 蓝图发明（T2）→ 按发明成本。T2 原图只在早期发放过、极其稀少，按不存在处理：
+ *   SDE 里 T2 蓝图大多带拷贝活动，那只是数据库定义，不是有原图的证据。
  *   发明：每次尝试 = 发明任务费 + 数据核心 + 输入的 T1 副本（按拷贝成本），除以成功率得到每份期望成本，
  *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器。多个 T1 来源时取最便宜的一条。
- *   合同里看不到 ME / TE 的情况很多，所以不用它们判断来源。
  * - T3 蓝图：只能由遗物逆向工程得到（SDE 里遗物是只有 invention 活动的记录，产物是 T3 蓝图）→ 按逆向工程成本，
  *   口径同 tools/reverse：每次尝试消耗 1 个遗物 + 数据核心 + 任务费，除以成功率；产物是随机抽的，
  *   按各产物等概率估算指定某一种的期望成本（× 产物种类数），再按每流程摊开。遗物状态不同概率与流程数不同，取最便宜的。
@@ -35,23 +32,6 @@ import {
   estimatedItemValue,
   manufacturingProfit,
 } from '@/tools/industry/manufacturing';
-
-/**
- * T2 原图的时间界线：Revelations II（2007-06-19）。早于它加入游戏的 T2 物品可能有原图（抽奖的最后几批
- * 2007 年初仍在发放，官方没给出确切结束日期，取这个界线），之后的不可能有。
- * SDE 没有物品的上线日期，只能近似，两层：
- * 1. 已查证的类别：Trinity（2007-12-05）才出的舰船类别——电子攻击舰 893、重型拦截巡洋舰 894、黑隐特勤舰 898、
- *    掠夺舰 900、跳跃货舰 902（来源：Wikipedia 资料片列表、Engadget 回顾）。它们的 typeID 有的很小
- *    （例如 Hyena 11387），不能用 typeID 判断，所以按组别明确排除。
- * 2. 其余物品没有逐个查证的日期，用 typeID 近似：typeID 大体按加入游戏的先后递增，低于
- *    T2_ORIGINAL_ERA_MAX_TYPE_ID 的算界线之前。这是近似，个别老物品后来重做过会判偏。
- */
-export const POST_REVELATIONS_II_GROUPS: ReadonlySet<number> = new Set([893, 894, 898, 900, 902]);
-export const T2_ORIGINAL_ERA_MAX_TYPE_ID = 23000;
-export const mayHaveOriginal = (productTypeID: number | undefined, productGroupID: number | undefined): boolean =>
-  productTypeID !== undefined &&
-  productTypeID < T2_ORIGINAL_ERA_MAX_TYPE_ID &&
-  !(productGroupID !== undefined && POST_REVELATIONS_II_GROUPS.has(productGroupID));
 
 export const BPC_COST_ASSUMPTIONS = {
   costIndex: 0.05,
@@ -222,8 +202,6 @@ export interface BpcEstimateInput {
   special: boolean;
   /** 蓝图自己或成品已下架（published = false）：直接不算 */
   removed?: boolean;
-  /** 成品的 groupID（判断是否 Trinity 及以后才出的类别） */
-  productGroupID?: number;
   adjustedPrice: (typeID: number) => number;
   /** 参考均价（买入材料、数据核心，也用作成品卖价；0 表示没有价格） */
   referencePrice: (typeID: number) => number;
@@ -294,24 +272,12 @@ export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
     basis = 'special';
   } else if (input.sources.length > 0) {
     basis = input.sources.every(isRelic) ? 'reverse' : 'invention';
-    // 改版前的 T2 可能来自早期原图的拷贝：有拷贝活动就取拷贝成本当下限（比发明便宜）
-    const productID = input.blueprint?.activities.manufacturing?.products?.[0]?.typeID;
-    const fromOriginal =
-      basis === 'invention' && input.blueprint && mayHaveOriginal(productID, input.productGroupID)
-        ? copyFee(input.blueprint, runs, input.adjustedPrice)
-        : undefined;
-    if (fromOriginal !== undefined) {
-      basis = 'copy';
-      low = fromOriginal;
-    }
     const perRun = input.sources
       .map((source) =>
         inventionCostPerRun(source, input.blueprint?.blueprintTypeID ?? 0, input.adjustedPrice, input.referencePrice),
       )
       .filter((value): value is number => value !== undefined);
-    if (low === undefined) {
-      low = perRun.length > 0 ? Math.min(...perRun) * runs : undefined;
-    }
+    low = perRun.length > 0 ? Math.min(...perRun) * runs : undefined;
   } else if (input.blueprint?.activities.copying) {
     basis = 'copy';
     low = copyFee(input.blueprint, runs, input.adjustedPrice);
