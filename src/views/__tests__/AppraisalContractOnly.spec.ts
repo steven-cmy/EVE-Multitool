@@ -21,8 +21,8 @@ vi.mock('@/api/sde', async (original) => ({
     },
   }),
 }));
-const marketStats = vi.fn(async (_location: unknown, _ids: number[]) =>
-  new Map([[34, { buy: { best: 3 }, sell: { best: 4 } }]]),
+const marketStats = vi.fn<(location: unknown, ids: number[]) => Promise<Map<number, unknown>>>(
+  async () => new Map([[34, { buy: { best: 3 }, sell: { best: 4 } }]]),
 );
 vi.mock('@/api/market', async (original) => ({
   ...(await original<typeof import('@/api/market')>()),
