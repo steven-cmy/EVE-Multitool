@@ -2,22 +2,27 @@
  * 只在合同里流通的物品的处理：蓝图副本（BPC）与深渊装备。它们没有市场订单，
  * 所以不能拿“同名物品的市场价”当价格（市场上卖的 BPO 是原版，贵得多）。
  *
- * BPC 按“重新做出这样一份副本要花多少钱”（重置成本）估，路径由 SDE 决定：
+ * BPC 给一个估价区间：下限 = 重置成本（重新做出这样一份副本要花多少钱），路径由 SDE 决定：
  * - T2 蓝图：能被某张 T1 蓝图发明（SDE 里有 invention 产物指向它）→ 按发明成本。
  *   每次尝试 = 发明任务费 + 数据核心 + 输入的 T1 副本（按拷贝成本），除以成功率得到每份期望成本，
  *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器、数据核心按当前价格。
  *   多个 T1 来源时取最便宜的一条。
  * - T1 蓝图：有拷贝活动 → 按拷贝任务费（EIV × 0.02 × 流程数 × 费率）。
- * - 其余（势力蓝图等，既发明不出也拷不出）→ 没有重置路径，不估价。
+ * - 其余（势力蓝图等，既发明不出也拷不出）→ 没有重置路径，下限记 0。
+ * 上限 = 剩余价值：成品净收入 − 材料 − 任务费 − 要求的利润（见 residualValue），是造的人最多愿意付的价。
  *
- * 这些数字都不含原版（BPO）本身的价格、时间和研究，是下限性质的参考，不是买家会出的价。
- * 费率沿用保守默认（NPC 空间站、成本指数 5%），EIV 用 adjusted_price。
+ * 区间都只是估算，不含原版（BPO）本身的价格、时间和研究，也不含蓝图的稀缺溢价，
+ * 不能和市场上取到的准确价格混在一起。费率沿用保守默认（NPC 空间站、成本指数 5%），EIV 用 adjusted_price。
  */
 
 import type { SdeBlueprint } from '@/api/sde/types';
 import { copyingJobCost } from '@/tools/industry/copying';
 import { computeInventionPlan } from '@/tools/invention/invention';
-import { estimatedItemValue } from '@/tools/industry/manufacturing';
+import {
+  computeManufacturing,
+  estimatedItemValue,
+  manufacturingProfit,
+} from '@/tools/industry/manufacturing';
 
 export const BPC_COST_ASSUMPTIONS = {
   costIndex: 0.05,
@@ -26,12 +31,20 @@ export const BPC_COST_ASSUMPTIONS = {
   alphaTax: 0.0025,
 } as const;
 
+/** 剩余价值法的假设：销售税含经纪费，利润按成本（材料 + 任务费）的比例 */
+export const BPC_RESIDUAL_ASSUMPTIONS = { salesTax: 0.075, profitMargin: 0.1 } as const;
+
+/** 下限（重置成本）走哪条路：T1 拷贝、T2 发明、none = 既拷不出也发明不出 */
 export type BpcBasis = 'copy' | 'invention' | 'none';
 
 export interface BpcEstimate {
   basis: BpcBasis;
-  /** 每份 BPC（含全部流程）的重置成本；没有路径或缺价格时为 undefined */
-  value?: number;
+  /** 下限：重做一份的成本；没有路径或缺价格时为 0 */
+  low: number;
+  /** 上限：剩余价值（成品净收入 − 材料 − 任务费 − 要求的利润）；不会低于下限；算不出来时等于下限 */
+  high: number;
+  /** 按成品造一遍是亏的（剩余价值为负）：上限被压到下限 */
+  lossMaking: boolean;
 }
 
 /** 反查：能发明出这张 T2 蓝图的 T1 蓝图 */
@@ -48,13 +61,18 @@ export const inventionSourcesOf = (
   return result;
 };
 
-/** 估价这张 BPC 要查哪些价格：发明路径上的数据核心 typeID */
-export const datacoreTypeIds = (sources: SdeBlueprint[]): number[] => [
-  ...new Set(
-    sources.flatMap((source) =>
+/** 估价这张 BPC 要查哪些市场价：发明路径上的数据核心，以及它自己的成品和材料 */
+export const estimatePriceTypeIds = (
+  blueprint: SdeBlueprint | undefined,
+  sources: SdeBlueprint[],
+): number[] => [
+  ...new Set([
+    ...sources.flatMap((source) =>
       (source.activities.invention?.materials ?? []).map((material) => material.typeID),
     ),
-  ),
+    ...(blueprint?.activities.manufacturing?.products ?? []).map((product) => product.typeID),
+    ...(blueprint?.activities.manufacturing?.materials ?? []).map((material) => material.typeID),
+  ]),
 ];
 
 /** 蓝图 1 个流程的材料 EIV（ME0 × adjusted_price）；没有制造活动或没有价格返回 0 */
@@ -144,26 +162,92 @@ export interface BpcEstimateInput {
   /** 能发明出它的 T1 蓝图（inventionSourcesOf） */
   sources: SdeBlueprint[];
   runs: number;
+  /** 合同里写的材料等级（0～10）；没写按 0 */
+  me: number;
   adjustedPrice: (typeID: number) => number;
-  /** 数据核心等材料的单价（买入） */
+  /** 市场单价（买入材料、数据核心；0 表示没有价格） */
   materialPrice: (typeID: number) => number;
+  /** 成品卖价 */
+  productPrice: (typeID: number) => number;
+}
+
+/**
+ * 剩余价值：按成品倒推造的人最多愿意付多少。
+ * 每个流程 = 成品净收入 − 材料 − 任务费 − 要求的利润（成本的一定比例）；材料数量按合同里的 ME。
+ * 成品或任何一种材料没有价格时算不出来，返回 undefined。
+ */
+function residualValue(input: BpcEstimateInput): number | undefined {
+  const activity = input.blueprint?.activities.manufacturing;
+  const product = activity?.products?.[0];
+  if (!activity || !product || !activity.materials?.length) {
+    return undefined;
+  }
+
+  const unitPrice = input.productPrice(product.typeID);
+  const materialPrices = new Map(
+    activity.materials.map((material) => [material.typeID, input.materialPrice(material.typeID)]),
+  );
+  if (!(unitPrice > 0) || [...materialPrices.values()].some((price) => !(price > 0))) {
+    return undefined;
+  }
+
+  const runs = Math.max(1, input.runs);
+  const result = computeManufacturing({
+    baseMaterials: activity.materials.map(({ typeID, quantity }) => ({ typeID, quantity })),
+    runs,
+    me: Math.min(10, Math.max(0, input.me)),
+    te: 0,
+    baseTimeSeconds: activity.time ?? 0,
+    materialBonus: 1,
+    costBonus: 1,
+    timeBonus: 1,
+    skills: { industry: 5, advancedIndustry: 5, industryPerLevel: -4, advancedIndustryPerLevel: -3 },
+    facilityTax: BPC_COST_ASSUMPTIONS.facilityTax,
+    sccSurcharge: BPC_COST_ASSUMPTIONS.sccSurcharge,
+    alphaTax: BPC_COST_ASSUMPTIONS.alphaTax,
+    alpha: false,
+    costIndex: BPC_COST_ASSUMPTIONS.costIndex,
+    adjustedPrices: new Map(
+      activity.materials.map((material) => [material.typeID, input.adjustedPrice(material.typeID)]),
+    ),
+    materialPrices,
+  });
+
+  const { netRevenue } = manufacturingProfit(
+    unitPrice * product.quantity * runs,
+    result.materialCost,
+    result.jobCost,
+    BPC_RESIDUAL_ASSUMPTIONS.salesTax,
+    0,
+  );
+  const cost = result.materialCost + result.jobCost;
+  return netRevenue - cost * (1 + BPC_RESIDUAL_ASSUMPTIONS.profitMargin);
 }
 
 export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
   const runs = Math.max(1, input.runs);
 
+  let basis: BpcBasis = 'none';
+  let low: number | undefined;
   if (input.sources.length > 0) {
+    basis = 'invention';
     const perRun = input.sources
       .map((source) =>
         inventionCostPerRun(source, input.blueprint?.blueprintTypeID ?? 0, input.adjustedPrice, input.materialPrice),
       )
       .filter((value): value is number => value !== undefined);
-    return { basis: 'invention', value: perRun.length > 0 ? Math.min(...perRun) * runs : undefined };
+    low = perRun.length > 0 ? Math.min(...perRun) * runs : undefined;
+  } else if (input.blueprint?.activities.copying) {
+    basis = 'copy';
+    low = copyFee(input.blueprint, runs, input.adjustedPrice);
   }
 
-  if (input.blueprint?.activities.copying) {
-    return { basis: 'copy', value: copyFee(input.blueprint, runs, input.adjustedPrice) };
-  }
-
-  return { basis: 'none' };
+  const floor = low ?? 0;
+  const residual = residualValue(input);
+  return {
+    basis,
+    low: floor,
+    high: Math.max(floor, residual ?? 0),
+    lossMaking: residual !== undefined && residual < 0,
+  };
 }

@@ -591,12 +591,16 @@
     "noMarket": "Aucun ordre",
     "unknownSectionNote": "Certaines sections du killmail n'ont pas été reconnues selon la langue ; leurs objets sont toujours comptés, quelle que soit la sélection Largués / Détruits.",
     "bpcTag": {
-      "copy": "Copie · {n} exécutions · coût de copie",
-      "invention": "Copie · {n} exécutions · coût d'invention",
-      "none": "Copie · {n} exécutions · non valorisée"
+      "copy": "Copie · {n} exécutions · bas : coût de copie",
+      "invention": "Copie · {n} exécutions · bas : coût d'invention",
+      "none": "Copie · {n} exécutions · ni copie ni invention possible"
     },
-    "totalEstimated": "BPC au coût de remplacement",
-    "estimateNote": "Les copies de plans ne se vendent pas sur le marché ; chacune est donc valorisée à ce qu'il en coûterait pour la refaire : un plancher, pas le prix d'un acheteur. Copies T1 : frais du travail de copie. Copies T2 : coût d'invention attendu par exécution (data cores au prix actuel, compétences V, sans decryptor, la copie T1 d'entrée au coût de copie) multiplié par les exécutions restantes. Les copies ni copiables ni inventables, comme les plans de faction, ne sont pas valorisées. Le prix de l'original, le temps et la recherche sont exclus : le prix réel est généralement plus élevé. Les modules abyssaux ne sont pas valorisés : leur valeur dépend d'attributs tirés qui ne figurent pas dans le texte collé, consultez Mutamarket. Rien de tout cela n'est inclus dans les totaux d'achat et de vente.",
+    "bpcLoss": "La fabriquer fait perdre de l'argent",
+    "totalRange": "Fourchette estimée",
+    "rangeSell": "Vente",
+    "rangeBuy": "Achat",
+    "rangeReference": "Référence",
+    "estimateNote": "Le total d'achat, le total de vente et les colonnes de prix ne contiennent que des prix pris sur le marché. Les copies de plans n'ont pas d'ordres de marché ; elles reçoivent donc une fourchette estimée à part, ajoutée au total de la fourchette. Bas = ce qu'il en coûterait pour refaire la copie (T1 : frais du travail de copie ; T2 : coût d'invention attendu par exécution multiplié par les exécutions restantes ; data cores au prix actuel, compétences V, sans decryptor). Haut = ce qu'un fabricant pourrait payer : revenu du produit après 7,5 % de taxe, moins les matériaux au ME du contrat, moins les frais de travail, moins 10 % de profit sur le coût ; jamais en dessous du bas, et une copie dont la fabrication fait perdre de l'argent est signalée. Les copies sans voie de copie ni d'invention, comme les plans de faction, ont un bas de 0. Le prix de l'original, le temps, la recherche et la rareté sont exclus : ce sont des fourchettes approximatives, pas des prix. Les modules abyssaux ne sont pas valorisés : leur valeur dépend d'attributs tirés qui ne figurent pas dans le texte collé, consultez Mutamarket.",
     "scopeLabel": "Objets du killmail",
     "scopeAll": "Tous",
     "scopeDropped": "Largués",
@@ -607,6 +611,7 @@
       "buy": "Achat (unité)",
       "sell": "Vente (unité)",
       "subtotal": "Sous-total",
+      "estimate": "Estimation (bas – haut)",
       "reference": "Référence (unité)",
       "volume": "Volume"
     }

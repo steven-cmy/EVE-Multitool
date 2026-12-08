@@ -121,12 +121,21 @@ const LABELLED_NUMBER = /[^-–:]+:\s*(\d+)/g;
  * 命中语言标记，或者恰好有三个 `标签: 数字`（运行数、ME、TE，与语言无关）就是 BPC；
  * 流程数取第一个数字，只有标记没有数字时按 1。
  */
-export function parseContractDetails(details: string): { bpc: boolean; bpcRuns?: number } {
+export function parseContractDetails(details: string): {
+  bpc: boolean;
+  bpcRuns?: number;
+  bpcMe?: number;
+} {
   const numbers = [...details.matchAll(LABELLED_NUMBER)].map((match) => Number(match[1]));
   const marked = BPC_MARKERS.some((marker) => marker.test(details));
   if (!marked && numbers.length !== 3) {
     return { bpc: false };
   }
   const runs = numbers[0];
-  return { bpc: true, bpcRuns: runs !== undefined && runs > 0 ? runs : 1 };
+  // 三个数字依次是运行数、材料等级（ME）、生产力等级（TE）
+  return {
+    bpc: true,
+    bpcRuns: runs !== undefined && runs > 0 ? runs : 1,
+    ...(numbers.length === 3 && { bpcMe: numbers[1] }),
+  };
 }

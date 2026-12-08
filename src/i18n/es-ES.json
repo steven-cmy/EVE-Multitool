@@ -591,12 +591,16 @@
     "noMarket": "Sin órdenes",
     "unknownSectionNote": "Algunas secciones del killmail no se reconocieron por idioma; sus objetos siempre se cuentan, esté seleccionado Soltados o Destruidos.",
     "bpcTag": {
-      "copy": "Copia · {n} ejecuciones · coste de copia",
-      "invention": "Copia · {n} ejecuciones · coste de invención",
-      "none": "Copia · {n} ejecuciones · sin valorar"
+      "copy": "Copia · {n} ejecuciones · mínimo: coste de copia",
+      "invention": "Copia · {n} ejecuciones · mínimo: coste de invención",
+      "none": "Copia · {n} ejecuciones · sin vía de copia ni invención"
     },
-    "totalEstimated": "BPC a coste de reposición",
-    "estimateNote": "Las copias de planos no se venden en el mercado, así que cada una se valora por lo que costaría volver a hacerla: un suelo, no lo que pagaría un comprador. Copias T1: tarifa del trabajo de copia. Copias T2: coste esperado de invención por ejecución (núcleos de datos a precio actual, habilidades V, sin decryptor, la copia T1 de entrada a coste de copia) por las ejecuciones restantes. Las copias que no se pueden copiar ni inventar, como los planos de facción, no se valoran. El precio del original, el tiempo y la investigación no se incluyen, así que el precio real suele ser mayor. Los módulos abisales no se valoran: su valor depende de atributos que el texto pegado no contiene, consúltalos en Mutamarket. Nada de esto cuenta en los totales de compra y venta.",
+    "bpcLoss": "Fabricarla da pérdidas",
+    "totalRange": "Rango estimado",
+    "rangeSell": "Venta",
+    "rangeBuy": "Compra",
+    "rangeReference": "Referencia",
+    "estimateNote": "El total de compra, el total de venta y las columnas de precio solo contienen precios tomados del mercado. Las copias de planos no tienen órdenes de mercado, así que reciben un rango estimado aparte, que se suma al total del rango. Mínimo = lo que costaría volver a hacer la copia (T1: tarifa del trabajo de copia; T2: coste esperado de invención por ejecución por las ejecuciones restantes; núcleos de datos a precio actual, habilidades V, sin decryptor). Máximo = lo que podría pagar un fabricante: ingresos del producto tras 7,5 % de impuesto, menos materiales con el ME del contrato, menos tarifa del trabajo, menos un 10 % de beneficio sobre el coste; nunca por debajo del mínimo, y una copia que da pérdidas al fabricar se marca. Las copias sin vía de copia ni invención, como los planos de facción, tienen mínimo 0. El precio del original, el tiempo, la investigación y la escasez no se incluyen, así que son rangos aproximados, no precios. Los módulos abisales no se valoran: su valor depende de atributos que el texto pegado no contiene, consúltalos en Mutamarket.",
     "scopeLabel": "Objetos del killmail",
     "scopeAll": "Todos",
     "scopeDropped": "Soltados",
@@ -607,6 +611,7 @@
       "buy": "Compra (ud.)",
       "sell": "Venta (ud.)",
       "subtotal": "Subtotal",
+      "estimate": "Estimación (mín. – máx.)",
       "reference": "Referencia (ud.)",
       "volume": "Volumen"
     }

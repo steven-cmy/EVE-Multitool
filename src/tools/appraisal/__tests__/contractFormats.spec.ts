@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datacoreTypeIds, estimateBpc, inventionSourcesOf } from '../estimate';
+import { estimateBpc, estimatePriceTypeIds, inventionSourcesOf } from '../estimate';
 import { parseKillmail, parseContractDetails, parseLootLine, parseQuantity } from '../formats';
 import { parseLines } from '../parse';
 import { resolveLines } from '../resolve';
@@ -81,13 +81,13 @@ describe('合同物品与 BPC', () => {
   it('详情列：流程数取第一个数字，只有标记时按 1', () => {
     expect(
       parseContractDetails('BLUEPRINT COPY - Runs: 9 - Material Level: 29 - Productivity Level: 0'),
-    ).toEqual({ bpc: true, bpcRuns: 9 });
+    ).toEqual({ bpc: true, bpcRuns: 9, bpcMe: 29 });
     expect(parseContractDetails('BLUEPRINT COPY')).toEqual({ bpc: true, bpcRuns: 1 });
-    expect(parseContractDetails('蓝图拷贝 - 运行: 3 - 材料: 2 - 生产力: 4')).toEqual({ bpc: true, bpcRuns: 3 });
+    expect(parseContractDetails('蓝图拷贝 - 运行: 3 - 材料: 2 - 生产力: 4')).toEqual({ bpc: true, bpcRuns: 3, bpcMe: 2 });
   });
 
   it('没有语言标记时，三个 `标签: 数字` 也认作 BPC', () => {
-    expect(parseContractDetails('Kopie - Läufe: 5 - ME: 2 - TE: 4')).toEqual({ bpc: true, bpcRuns: 5 });
+    expect(parseContractDetails('Kopie - Läufe: 5 - ME: 2 - TE: 4')).toEqual({ bpc: true, bpcRuns: 5, bpcMe: 2 });
   });
 
   it('其它详情不是 BPC', () => {
@@ -131,7 +131,7 @@ describe('parseQuantity', () => {
   });
 });
 
-describe('BPC 重置成本', () => {
+describe('BPC 估价区间', () => {
   const material = (typeID: number, quantity: number) => ({ typeID, quantity });
   // T1 蓝图 100：能拷贝，能发明出 T2 蓝图 900；T2 蓝图 900 不能拷贝；势力蓝图 700 两者都不行
   const t1: SdeBlueprint = {
@@ -155,44 +155,77 @@ describe('BPC 重置成本', () => {
   };
   const table = [t1, t2, faction];
   const adjusted = (id: number) => (id === 34 ? 5 : 10);
-  const price = (id: number) => (id === 35 ? 10 : 0);
-  const estimate = (blueprint: SdeBlueprint | undefined, runs: number, materialPrice = price) =>
+  const market = (prices: Record<number, number>) => (id: number) => prices[id] ?? 0;
+  const base = market({ 34: 6, 35: 10, 10: 1000, 11: 1000 });
+  const estimate = (
+    blueprint: SdeBlueprint,
+    runs: number,
+    options: { me?: number; price?: (id: number) => number } = {},
+  ) =>
     estimateBpc({
       blueprint,
-      sources: blueprint ? inventionSourcesOf(blueprint.blueprintTypeID, table) : [],
+      sources: inventionSourcesOf(blueprint.blueprintTypeID, table),
       runs,
+      me: options.me ?? 0,
       adjustedPrice: adjusted,
-      materialPrice,
+      materialPrice: options.price ?? base,
+      productPrice: options.price ?? base,
     });
 
-  it('T1：拷贝任务费 = EIV × 0.02 × 流程数 × (成本指数 + 设施税 + SCC)', () => {
-    // EIV = 1000×5 = 5000；每流程 100；费率 0.05 + 0.0025 + 0.04 = 0.0925
+  // 5 流程、ME0：材料 5×50×6 = 1500；EIV = 50×5×5 = 1250，任务费 = 1250×0.0925 = 115.625
+  // 成本 1615.625；成品 5×1000，扣 7.5% 税 = 4625；剩余价值 = 4625 − 1615.625×1.1
+  const residual = 4625 - 1615.625 * 1.1;
+  const inventionLow = ((9.25 + 2 * 10 + 9.25) / (0.34 * (1 + 5 / 40 + 10 / 30)) / 10) * 5;
+
+  it('T1：下限 = 拷贝任务费 EIV × 0.02 × 流程数 × (成本指数 + 设施税 + SCC)', () => {
+    // EIV = 1000×5 = 5000；每流程 100；费率 0.05 + 0.0025 + 0.04 = 0.0925。成品 9 没价格，上限等于下限
     const one = estimate(t1, 1);
-    expect(one.basis).toBe('copy');
-    expect(one.value).toBeCloseTo(100 * 0.0925, 6);
-    expect(estimate(t1, 10).value).toBeCloseTo(100 * 0.0925 * 10, 6);
+    expect(one).toMatchObject({ basis: 'copy', lossMaking: false });
+    expect(one.low).toBeCloseTo(100 * 0.0925, 6);
+    expect(one.high).toBe(one.low);
+    expect(estimate(t1, 10).low).toBeCloseTo(100 * 0.0925 * 10, 6);
   });
 
-  it('T2：每次尝试 = 发明任务费 + 数据核心 + 输入 T1 拷贝，除以成功率，按流程摊开', () => {
-    // 成功率 0.34 × (1 + 5/40 + 10/30)；一次尝试 9.25 + 2×10 + 9.25 = 38.5
-    const probability = 0.34 * (1 + 5 / 40 + 10 / 30);
-    const perRun = 38.5 / probability / 10;
+  it('T2：下限 = 每次尝试（发明任务费 + 数据核心 + 输入 T1 拷贝）÷ 成功率，按流程摊开；上限 = 剩余价值', () => {
     const result = estimate(t2, 5);
     expect(result.basis).toBe('invention');
-    expect(result.value).toBeCloseTo(perRun * 5, 6);
+    expect(result.low).toBeCloseTo(inventionLow, 6);
+    expect(result.high).toBeCloseTo(residual, 6);
+    expect(result.lossMaking).toBe(false);
   });
 
-  it('T2 缺数据核心价格时估不出来，但仍标为发明路径', () => {
-    expect(estimate(t2, 5, () => 0)).toEqual({ basis: 'invention', value: undefined });
+  it('合同里的 ME 会减少材料，上限升高', () => {
+    // ME10：材料 5×50×0.9 = 225 个
+    expect(estimate(t2, 5, { me: 10 }).high).toBeGreaterThan(estimate(t2, 5).high);
   });
 
-  it('既拷不出也发明不出的（势力蓝图等）不估价', () => {
-    expect(estimate(faction, 5)).toEqual({ basis: 'none' });
-    expect(estimate(undefined, 1)).toEqual({ basis: 'none' });
+  it('造一遍亏钱：上限压到下限，并标出', () => {
+    const result = estimate(t2, 5, { price: market({ 34: 6, 35: 10, 10: 100 }) });
+    expect(result.lossMaking).toBe(true);
+    expect(result.high).toBe(result.low);
   });
 
-  it('发明路径要查的数据核心', () => {
-    expect(datacoreTypeIds(inventionSourcesOf(900, table))).toEqual([35]);
-    expect(datacoreTypeIds([])).toEqual([]);
+  it('T2 缺数据核心价格：下限为 0，仍标为发明路径；有成品价时上限照算', () => {
+    const result = estimate(t2, 5, { price: market({ 34: 6, 10: 1000 }) });
+    expect(result.basis).toBe('invention');
+    expect(result.low).toBe(0);
+    expect(result.high).toBeCloseTo(residual, 6);
+  });
+
+  it('既拷不出也发明不出（势力蓝图等）：下限 0，上限按剩余价值', () => {
+    const result = estimate(faction, 5);
+    expect(result.basis).toBe('none');
+    expect(result.low).toBe(0);
+    expect(result.high).toBeCloseTo(residual, 6);
+  });
+
+  it('成品或材料没有价格：上限 = 下限', () => {
+    expect(estimate(faction, 5, { price: market({ 34: 6 }) })).toMatchObject({ low: 0, high: 0 });
+    expect(estimate(faction, 5, { price: market({ 11: 1000 }) })).toMatchObject({ low: 0, high: 0 });
+  });
+
+  it('要查的市场价：数据核心、成品和材料', () => {
+    expect(estimatePriceTypeIds(t2, inventionSourcesOf(900, table)).sort((a, b) => a - b)).toEqual([10, 34, 35]);
+    expect(estimatePriceTypeIds(undefined, [])).toEqual([]);
   });
 });

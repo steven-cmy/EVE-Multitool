@@ -591,12 +591,16 @@
     "noMarket": "No orders",
     "unknownSectionNote": "Some killmail sections were not recognized by language; their items are always counted, whichever of Dropped / Destroyed is selected.",
     "bpcTag": {
-      "copy": "Copy · {n} runs · copy cost",
-      "invention": "Copy · {n} runs · invention cost",
-      "none": "Copy · {n} runs · not priced"
+      "copy": "Copy · {n} runs · low: copy cost",
+      "invention": "Copy · {n} runs · low: invention cost",
+      "none": "Copy · {n} runs · no copy or invention path"
     },
-    "totalEstimated": "BPC at replacement cost",
-    "estimateNote": "Blueprint copies are not sold on the market, so each is valued at what it would cost to make again: a floor, not what a buyer would pay. T1 copies use the copy job fee. T2 copies use the expected invention cost per run (datacores at current prices, skills V, no decryptor, the input T1 copy at copy cost) times the runs left. Copies that can be neither copied nor invented, such as faction blueprints, are not priced. The original's price, time and research are left out, so real prices are usually higher. Abyssal modules are not priced: their value depends on rolled attributes that the pasted text does not contain, so check them on Mutamarket. None of these are included in the buy and sell totals.",
+    "bpcLoss": "Building it loses money",
+    "totalRange": "Estimated range",
+    "rangeSell": "Sell side",
+    "rangeBuy": "Buy side",
+    "rangeReference": "Reference",
+    "estimateNote": "Total buy, total sell and the price columns contain only prices taken from the market. Blueprint copies have no market orders, so they get an estimated range instead, shown separately and added into the range total. Low = what it would cost to make the copy again (T1: copy job fee; T2: expected invention cost per run times the runs left; datacores at current prices, skills V, no decryptor). High = what a builder could pay: product revenue after 7.5% tax, minus materials at the contract's ME, minus job fee, minus a 10% profit on cost; never below the low end, and a copy that loses money when built is tagged. Copies with no copy or invention path, such as faction blueprints, have a low of 0. The original's price, time, research and scarcity are left out, so these are rough ranges, not prices. Abyssal modules are not priced: their value depends on rolled attributes that the pasted text does not contain, so check them on Mutamarket.",
     "scopeLabel": "Killmail items",
     "scopeAll": "All",
     "scopeDropped": "Dropped",
@@ -607,6 +611,7 @@
       "buy": "Buy (unit)",
       "sell": "Sell (unit)",
       "subtotal": "Subtotal",
+      "estimate": "Estimate (low – high)",
       "reference": "Reference (unit)",
       "volume": "Volume"
     }

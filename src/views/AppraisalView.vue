@@ -67,9 +67,24 @@
             <span>{{ i18n.t('appraisal.totalReference') }}</span>
             <b class="num"><PriceText :value="totalReference" /></b>
           </div>
-          <div v-if="hasEstimated" class="appraisal-total">
-            <span>{{ i18n.t('appraisal.totalEstimated') }}</span>
-            <b class="num"><PriceText :value="totalEstimated" /></b>
+          <!-- 准确价格的合计不变；这一格是加上 BPC 估价区间之后的范围，只在有估价时出现 -->
+          <div v-if="hasEstimated" class="appraisal-total appraisal-range">
+            <span>{{ i18n.t('appraisal.totalRange') }}</span>
+            <template v-if="mode === 'exact'">
+              <b class="num">
+                {{ i18n.t('appraisal.rangeSell') }}
+                <PriceText :value="totalSell + sumLow" /> – <PriceText :value="totalSell + sumHigh" />
+              </b>
+              <b class="num">
+                {{ i18n.t('appraisal.rangeBuy') }}
+                <PriceText :value="totalBuy + sumLow" /> – <PriceText :value="totalBuy + sumHigh" />
+              </b>
+            </template>
+            <b v-else class="num">
+              {{ i18n.t('appraisal.rangeReference') }}
+              <PriceText :value="totalReference + sumLow" /> –
+              <PriceText :value="totalReference + sumHigh" />
+            </b>
           </div>
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalVolume') }}</span>
@@ -77,7 +92,7 @@
           </div>
         </div>
 
-        <p v-if="hasEstimated" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
+        <p v-if="hasContractOnly" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
         <p v-if="hasSections && hasUnknownSection" class="appraisal-note">
           {{ i18n.t('appraisal.unknownSectionNote') }}
         </p>
@@ -117,8 +132,8 @@ import { getBlueprintTable } from '@/api/sde/industry';
 import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
 import {
-  datacoreTypeIds,
   estimateBpc,
+  estimatePriceTypeIds,
   inventionSourcesOf,
   type BpcBasis,
 } from '@/tools/appraisal/estimate';
@@ -153,8 +168,12 @@ interface AppraisalRow {
   bpcRuns?: number;
   /** BPC 的估价路径：T1 按拷贝、T2 按发明、其余不估价 */
   bpcBasis?: BpcBasis;
-  /** 估算的单价：BPC 为重置成本；深渊装备不估价；估不出来为 undefined */
-  estimate?: number;
+  /** BPC 估价区间（每份）：下限 = 重置成本，上限 = 剩余价值；不进准确价格的合计 */
+  estimateLow?: number;
+  estimateHigh?: number;
+  /** 按成品造一遍是亏的 */
+  lossMaking?: boolean;
+  bpcMe?: number;
   typeID: number;
   name: string;
   quantity: number;
@@ -182,18 +201,21 @@ const scope = ref<'all' | 'dropped' | 'destroyed'>('all');
 const hasSections = ref(false);
 const hasUnknownSection = ref(false);
 
+/** 合同专属物品（BPC / 深渊装备）没有市场价：准确价格的列与合计里不含它们 */
 const isEstimated = (row: AppraisalRow): boolean => row.kind !== 'market';
-/** 排序与小计用的单价：合同专属物品用估算价 */
-const unitSell = (row: AppraisalRow) => (isEstimated(row) ? (row.estimate ?? 0) : row.sell);
-const unitReference = (row: AppraisalRow) =>
-  isEstimated(row) ? (row.estimate ?? 0) : (row.reference ?? 0);
 
 const marketRows = computed(() => rows.value.filter((row) => !isEstimated(row)));
-const hasEstimated = computed(() => rows.value.some(isEstimated));
-const totalEstimated = computed(() =>
-  rows.value
-    .filter(isEstimated)
-    .reduce((sum, row) => sum + (row.estimate ?? 0) * row.quantity, 0),
+const hasContractOnly = computed(() => rows.value.some(isEstimated));
+const estimatedRows = computed(() =>
+  rows.value.filter((row) => isEstimated(row) && (row.estimateHigh ?? 0) > 0),
+);
+const hasEstimated = computed(() => estimatedRows.value.length > 0);
+/** 估价区间的上下限总和（深渊装备不估价，不在里面） */
+const sumLow = computed(() =>
+  estimatedRows.value.reduce((sum, row) => sum + (row.estimateLow ?? 0) * row.quantity, 0),
+);
+const sumHigh = computed(() =>
+  estimatedRows.value.reduce((sum, row) => sum + (row.estimateHigh ?? 0) * row.quantity, 0),
 );
 const totalBuy = computed(() =>
   marketRows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0),
@@ -241,6 +263,7 @@ const columns = computed(() => [
       ),
       row.kind === 'bpc' ? tag(bpcTagText(row)) : undefined,
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
+      row.lossMaking ? tag(i18n.t('appraisal.bpcLoss')) : undefined,
       noOrders(row) ? tag(i18n.t('appraisal.noMarket')) : undefined,
     ],
   },
@@ -263,30 +286,28 @@ const columns = computed(() => [
         {
           title: i18n.t('appraisal.column.sell'),
           key: 'sell',
-          sorter: (a: AppraisalRow, b: AppraisalRow) => unitSell(a) - unitSell(b),
+          sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
-          render: (row: AppraisalRow) =>
-            isEstimated(row) && row.estimate === undefined ? '—' : price(unitSell(row)),
+          render: (row: AppraisalRow) => (isEstimated(row) ? '—' : price(row.sell)),
         },
         {
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
           defaultSortOrder: 'descend' as const,
-          sorter: (a: AppraisalRow, b: AppraisalRow) =>
-            unitSell(a) * a.quantity - unitSell(b) * b.quantity,
+          sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell * a.quantity - b.sell * b.quantity,
           align: 'right' as const,
-          render: (row: AppraisalRow) => price(unitSell(row) * row.quantity),
+          render: (row: AppraisalRow) => (isEstimated(row) ? '—' : price(row.sell * row.quantity)),
         },
       ]
     : [
         {
           title: i18n.t('appraisal.column.reference'),
           key: 'reference',
-          sorter: (a: AppraisalRow, b: AppraisalRow) => unitReference(a) - unitReference(b),
+          sorter: (a: AppraisalRow, b: AppraisalRow) => (a.reference ?? 0) - (b.reference ?? 0),
           align: 'right' as const,
           render: (row: AppraisalRow) =>
             isEstimated(row)
-              ? price(row.estimate)
+              ? '—'
               : row.reference === undefined
                 ? i18n.t('appraisal.noReference')
                 : price(row.reference),
@@ -295,21 +316,31 @@ const columns = computed(() => [
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
           defaultSortOrder: 'descend' as const,
-          sorter: (a: AppraisalRow, b: AppraisalRow) =>
-            unitReference(a) * a.quantity - unitReference(b) * b.quantity,
+          sorter: (a: AppraisalRow, b: AppraisalRow) => referenceValue(a) - referenceValue(b),
           align: 'right' as const,
           render: (row: AppraisalRow) =>
-            price(
-              isEstimated(row)
-                ? row.estimate === undefined
-                  ? undefined
-                  : row.estimate * row.quantity
-                : row.reference === undefined
-                  ? undefined
-                  : referenceValue(row),
-            ),
+            isEstimated(row)
+              ? '—'
+              : price(row.reference === undefined ? undefined : referenceValue(row)),
         },
       ]),
+  ...(hasEstimated.value
+    ? [
+        {
+          title: i18n.t('appraisal.column.estimate'),
+          key: 'estimate',
+          align: 'right' as const,
+          render: (row: AppraisalRow) =>
+            isEstimated(row) && (row.estimateHigh ?? 0) > 0
+              ? h('span', [
+                  price((row.estimateLow ?? 0) * row.quantity),
+                  ' – ',
+                  price((row.estimateHigh ?? 0) * row.quantity),
+                ])
+              : '',
+        },
+      ]
+    : []),
   {
     title: i18n.t('appraisal.column.volume'),
     key: 'volume',
@@ -345,7 +376,9 @@ const refreshPrices = async () => {
     const table = bpcRows.length > 0 ? await getBlueprintTable() : [];
     const byId = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
     const sources = new Map(bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]));
-    const datacoreIds = datacoreTypeIds([...sources.values()].flat());
+    const estimateIds = bpcRows.flatMap((row) =>
+      estimatePriceTypeIds(byId.get(row.typeID), sources.get(row.typeID) ?? []),
+    );
 
     let withPrices: (row: AppraisalRow) => AppraisalRow;
     let materialPrice: (id: number) => number;
@@ -358,7 +391,7 @@ const refreshPrices = async () => {
       });
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
-      const allIds = [...new Set([...marketIds, ...datacoreIds])];
+      const allIds = [...new Set([...marketIds, ...estimateIds])];
       progress.value = { done: 0, total: allIds.length };
       const stats = await getMarketStatsBatch(marketStore.location, allIds, (done, total) => {
         progress.value = { done, total };
@@ -373,10 +406,18 @@ const refreshPrices = async () => {
           blueprint: byId.get(row.typeID),
           sources: sources.get(row.typeID) ?? [],
           runs: row.bpcRuns ?? 1,
+          me: row.bpcMe ?? 0,
           adjustedPrice,
           materialPrice,
+          productPrice: materialPrice,
         });
-        return { ...row, bpcBasis: result.basis, estimate: result.value };
+        return {
+          ...row,
+          bpcBasis: result.basis,
+          estimateLow: result.low,
+          estimateHigh: result.high,
+          lossMaking: result.lossMaking,
+        };
       }
       return row.kind === 'abyssal' ? row : withPrices(row);
     });
@@ -407,12 +448,12 @@ const estimate = async () => {
     // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
     const groups = new Map<
       string,
-      { typeID: number; quantity: number; kind: RowKind; bpcRuns?: number }
+      { typeID: number; quantity: number; kind: RowKind; bpcRuns?: number; bpcMe?: number }
     >();
     for (const item of kept) {
       const kind: RowKind = item.bpc ? 'bpc' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
       const key = item.bpc
-        ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}`
+        ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}:${item.bpcMe ?? 0}`
         : String(item.typeID);
       const group = groups.get(key);
       if (group) {
@@ -423,6 +464,7 @@ const estimate = async () => {
           quantity: item.quantity,
           kind,
           bpcRuns: item.bpcRuns,
+          bpcMe: item.bpcMe,
         });
       }
     }
@@ -448,6 +490,7 @@ const estimate = async () => {
               key,
               kind: group.kind,
               bpcRuns: group.bpcRuns,
+              bpcMe: group.bpcMe,
               typeID: type.typeID,
               name: pickLocale(type.name, lang.value),
               quantity: group.quantity,
