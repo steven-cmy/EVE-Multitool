@@ -266,9 +266,6 @@
     "securityHigh": "ハイセク",
     "securityLow": "ローセク",
     "securityNull": "ヌルセク / WH",
-    "reprocessing": "再処理",
-    "efficiency": "再処理効率",
-    "oreProcessing": "鉱石処理",
     "implant": "インプラント",
     "implantNone": "なし",
     "tax": "税",
@@ -346,10 +343,6 @@
       "items": {
         "title": "アイテムブラウザ",
         "desc": "カテゴリー、グループ、アイテム詳細を静的データエクスポートから直接表示します。"
-      },
-      "market": {
-        "title": "マーケット",
-        "desc": "リージョンと交易拠点の注文、価格履歴、市場分析。"
       },
       "epoch": {
         "title": "時間",
@@ -520,7 +513,7 @@
         "manufacturing": "製造の素材として使用",
         "reaction": "リアクションの素材として使用",
         "invention": "発明の入力として使用",
-      "reverse": "コピー · {n} 回 · 下限：リバースエンジニアリングコスト",
+        "reverse": "コピー · {n} 回 · 下限：リバースエンジニアリングコスト",
         "ship": "装備できる艦船"
       },
       "with": {
@@ -636,10 +629,8 @@
       "research": "自分の設計図"
     },
     "outcome": "成果物",
-    "runsRemaining": "残り実行回数",
     "jobRuns": "ジョブ実行回数",
     "start": "計画へ",
-    "noInvention": "この設計図には発明がありません。",
     "pickProduct": "製品を検索…",
     "runs": "実行回数",
     "me": "ME",
@@ -647,10 +638,6 @@
     "facility": "施設",
     "facilityNpc": "NPCステーション",
     "system": "星系",
-    "systemPlaceholder": "星系を検索…",
-    "tax": "施設税",
-    "industrySkill": "産業",
-    "advancedIndustrySkill": "上級産業",
     "alpha": "アルファクローン",
     "materialPrice": "素材価格",
     "productPrice": "製品価格",
@@ -666,14 +653,7 @@
       "purchases": "購入リスト"
     },
     "invention": {
-      "title": "発明",
-      "chance": "成功確率",
-      "encryption": "暗号化",
-      "science1": "科学1",
-      "science2": "科学2",
-      "decryptor": "デクリプター",
       "runs": "BPCの実行回数",
-      "attempt": "1回あたりの費用",
       "expected": "BPC1枚あたりの期待費用",
       "runsLabel": "実行回数",
       "expectedCopy": "期待コスト/コピー",
@@ -758,7 +738,6 @@
       "note": "リグの数値はSDEから取得し、星系のセキュリティで拡大します（ハイセク ×1、ローセク ×1.9、ヌルセク ×2.1）。リグが効く製品はグループからの推定です（推定値）。複数のリグは掛け合わせます。",
       "security": "星系のセキュリティ：{klass}（{status}）"
     },
-    "activityNone": "この設計図にはこの作業がありません",
     "activityTabs": {
       "label": "産業活動"
     },
@@ -1514,7 +1493,6 @@
   },
   "research": {
     "title": "研究",
-    "kicker": "ブループリント研究",
     "subtitle": "素材効率 / 時間効率の研究：現在のレベルから目標までの時間・ジョブ費用・ジョブ数と、元が取れるかどうか。",
     "blueprint": "ブループリント",
     "setupTitle": "設定：スキルと施設",
@@ -1639,7 +1617,6 @@
   },
   "invention": {
     "title": "発明",
-    "kicker": "T2 発明",
     "subtitle": "T1 コピー、データコア、デクリプターから T2 ブループリントコピーを発明：成功率、出力 ME/TE/ラン数、1 回あたりと期待コスト、デクリプター比較、製造へのワンクリック連携。",
     "blueprint": "T1 ブループリント",
     "notInventable": "このブループリントには発明アクティビティがありません。",
@@ -1689,7 +1666,6 @@
   },
   "reverse": {
     "title": "リバースエンジニアリング",
-    "kicker": "T3 リバースエンジニアリング",
     "subtitle": "古代の遺物、データコア、デクリプターから T3 ブループリントコピーを入手：成功率、ラン数、1 回あたりと期待コスト、デクリプター比較、製造への連携。",
     "relic": "遺物",
     "notRelic": "リバースエンジニアリングできる遺物ではありません（対応するアクティビティなし）。",
@@ -1722,7 +1698,6 @@
   },
   "reaction": {
     "title": "リアクション",
-    "kicker": "リアクション",
     "subtitle": "AthanorまたはTataraでリアクションフォーミュラを実行：素材、時間、ジョブ費用、利益、1時間あたりのISK。リグ、スキル、多段チェーン（ムーン素材 → コンポジット → 先進コンポーネント素材）に対応。",
     "formula": "リアクションフォーミュラ",
     "notReaction": "このブループリントにはリアクション工程がありません。",
@@ -1818,10 +1793,6 @@
       "expand": "展開",
       "merged": "統合済み · 合計 {total}",
       "runs": "{runs} 回",
-      "assumed": "仮定",
-      "invented": "発明",
-      "meAssumed": "ブループリントライブラリがないため、T1 ブループリントは ME10 / TE20 と仮定しています（仮定値）。",
-      "meInvented": "発明の成果：ME 2 / TE 4 にデクリプターの補正を加えたもの（推定）。",
       "inventionTip": "発明成功率 {p}%",
       "bpc": "T2 BPC {n} 枚",
       "surplus": "余り {n}",

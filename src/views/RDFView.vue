@@ -264,7 +264,6 @@ import { useI18n } from 'vue-i18n';
 const numberAnimationInstRef = ref<NumberAnimationInst | null>(null);
 const { t } = useI18n();
 
-// const rampancy_data_dump_id = 91773;
 const dps_per_dp = 135;
 const ehp_per_dp = 4200;
 const wave_interval = 20;
@@ -383,11 +382,4 @@ const wave_clear_time = computed(() => {
 const total_clear_time = computed(() => {
   return total_ehp.value / effective_dps.value + wave_interval * waves.value;
 });
-// watch([modifier, diff_points, waves], () => {
-//   const total_dp = diff_points.value * waves.value;
-//   total_dps.value = total_dp * dps_per_dp;
-//   total_ehp.value = total_dp * ehp_per_dp;
-//   total_rdd.value = FE.value * waves.value * (waves.value + 1);
-//   total_loot_value.value = total_rdd.value * rdd_price.value;
-// });
 </script>

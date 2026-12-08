@@ -51,8 +51,4 @@ export interface MarketDataSource {
   getOrders: (regionId: number, typeId: number) => Promise<MarketOrder[]>;
 }
 
-/** 供 `fetchRegionOrders` 这类纯 ESI 调用失败时使用 */
-export const isAbortError = (error: unknown): boolean =>
-  error instanceof Error && error.name === 'AbortError';
-
 export type { MarketOrder, MarketSideStats, MarketStats };

@@ -266,9 +266,6 @@
     "securityHigh": "Alta seguridad",
     "securityLow": "Baja seguridad",
     "securityNull": "Null / WH",
-    "reprocessing": "Reprocesado",
-    "efficiency": "Eficiencia de reprocesado",
-    "oreProcessing": "Procesado de mineral",
     "implant": "Implante",
     "implantNone": "Ninguno",
     "tax": "Impuesto",
@@ -346,10 +343,6 @@
       "items": {
         "title": "Explorador de objetos",
         "desc": "Categorías, grupos y fichas completas de objetos directamente de la exportación de datos estáticos."
-      },
-      "market": {
-        "title": "Mercado",
-        "desc": "Órdenes por región y centro comercial, historial de precios y análisis de mercado."
       },
       "epoch": {
         "title": "Hora",
@@ -520,7 +513,7 @@
         "manufacturing": "Usado como material en fabricación",
         "reaction": "Usado como material en reacciones",
         "invention": "Usado como entrada en invención",
-      "reverse": "Copia · {n} ejecuciones · mínimo: coste de ingeniería inversa",
+        "reverse": "Copia · {n} ejecuciones · mínimo: coste de ingeniería inversa",
         "ship": "Naves que pueden equiparlo"
       },
       "with": {
@@ -636,10 +629,8 @@
       "research": "Mis planos"
     },
     "outcome": "Resultado",
-    "runsRemaining": "Tiradas restantes",
     "jobRuns": "Tiradas del trabajo",
     "start": "Al plan",
-    "noInvention": "Este plano no tiene actividad de invención.",
     "pickProduct": "Buscar un producto…",
     "runs": "Tiradas",
     "me": "ME",
@@ -647,10 +638,6 @@
     "facility": "Instalación",
     "facilityNpc": "Estación PNJ",
     "system": "Sistema solar",
-    "systemPlaceholder": "Buscar un sistema…",
-    "tax": "Impuesto de la instalación",
-    "industrySkill": "Industria",
-    "advancedIndustrySkill": "Industria avanzada",
     "alpha": "Clon Alfa",
     "materialPrice": "Precio de materiales",
     "productPrice": "Precio del producto",
@@ -666,14 +653,7 @@
       "purchases": "Lista de compra"
     },
     "invention": {
-      "title": "Invención",
-      "chance": "Probabilidad de éxito",
-      "encryption": "Cifrado",
-      "science1": "Ciencia 1",
-      "science2": "Ciencia 2",
-      "decryptor": "Descifrador",
       "runs": "Tiradas del BPC",
-      "attempt": "Coste por intento",
       "expected": "Coste esperado por BPC",
       "runsLabel": "Tiradas",
       "expectedCopy": "Coste esp. / copia",
@@ -758,7 +738,6 @@
       "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig se infiere de su grupo (estimación); varios rigs se multiplican.",
       "security": "Seguridad del sistema: {klass} ({status})"
     },
-    "activityNone": "este plano no tiene esta actividad",
     "activityTabs": {
       "label": "Actividades industriales"
     },
@@ -1514,7 +1493,6 @@
   },
   "research": {
     "title": "Investigación",
-    "kicker": "Investigación de planos",
     "subtitle": "Investigación de eficiencia de materiales / tiempo: tiempo, tarifa y número de trabajos del nivel actual al objetivo, y si compensa.",
     "blueprint": "Plano",
     "setupTitle": "Ajustes: habilidades e instalación",
@@ -1639,7 +1617,6 @@
   },
   "invention": {
     "title": "Invención",
-    "kicker": "Invención T2",
     "subtitle": "Inventa copias de planos T2 a partir de una copia T1, núcleos de datos y un decryptor: probabilidad de éxito, ME/TE/ejecuciones, coste por intento y esperado, comparación de decryptors y envío directo a fabricación.",
     "blueprint": "Plano T1",
     "notInventable": "Este plano no tiene actividad de invención.",
@@ -1689,7 +1666,6 @@
   },
   "reverse": {
     "title": "Ingeniería inversa",
-    "kicker": "Ingeniería inversa T3",
     "subtitle": "Obtén copias de planos T3 a partir de una reliquia antigua, núcleos de datos y un decryptor: probabilidad de éxito, ejecuciones, coste por intento y esperado, comparación de decryptors y envío a fabricación.",
     "relic": "Reliquia",
     "notRelic": "Esto no es una reliquia con ingeniería inversa (sin actividad correspondiente).",
@@ -1722,7 +1698,6 @@
   },
   "reaction": {
     "title": "Reacciones",
-    "kicker": "Reacciones",
     "subtitle": "Ejecuta fórmulas de reacción en un Athanor o Tatara: materiales, tiempo, coste del trabajo, beneficio e ISK por hora, con rigs, habilidades y cadenas de varios pasos (material lunar → compuestos → materiales de componentes avanzados).",
     "formula": "Fórmula de reacción",
     "notReaction": "Este plano no tiene actividad de reacción.",
@@ -1818,10 +1793,6 @@
       "expand": "Expandir",
       "merged": "fusionado · total {total}",
       "runs": "{runs} ejecuciones",
-      "assumed": "supuesto",
-      "invented": "inventado",
-      "meAssumed": "Sin biblioteca de planos: los planos T1 se suponen ME 10 / TE 20 (supuesto).",
-      "meInvented": "Resultado de invención: ME 2 / TE 4 más modificadores del decriptor (estimación).",
       "inventionTip": "Probabilidad de éxito de invención {p}%",
       "bpc": "{n} BPC T2",
       "surplus": "+{n} sobrante",

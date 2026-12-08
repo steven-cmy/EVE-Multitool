@@ -31,9 +31,6 @@ export const PLANET_TYPE_IDS: Record<PlanetKey, number[]> = {
 
 export const PLANET_KEYS = Object.keys(PLANET_TYPE_IDS) as PlanetKey[];
 
-/** 破碎行星（30889）与烧焦的贫瘠行星（73911）不能殖民（Wiki：九种行星里只有八种支持殖民） */
-export const NON_COLONIZABLE_TYPE_IDS = [30889, 73911];
-
 /** 行星 typeID → 类型；不能殖民或未知返回 undefined */
 export const planetKeyOfTypeID = (typeID: number): PlanetKey | undefined =>
   PLANET_KEYS.find((key) => PLANET_TYPE_IDS[key].includes(typeID));
@@ -98,13 +95,6 @@ export const needsHighTech = (graph: PiGraph, typeID: number): boolean => {
   if (!schematic) return false;
   return schematic.pins.some((pin) => HIGH_TECH_PINS.includes(pin));
 };
-
-export interface PlanetCover {
-  /** 选中的行星类型 */
-  planets: PlanetKey[];
-  /** 链里用到的 P0 是否全部被覆盖 */
-  complete: true;
-}
 
 /**
  * 能覆盖 `needed` 里全部 P0 的最小行星类型组合（8 种里挑，枚举 256 个子集）。

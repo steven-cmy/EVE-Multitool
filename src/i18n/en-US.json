@@ -266,9 +266,6 @@
     "securityHigh": "High sec",
     "securityLow": "Low sec",
     "securityNull": "Null / WH",
-    "reprocessing": "Reprocessing",
-    "efficiency": "Reprocessing Efficiency",
-    "oreProcessing": "Ore Processing",
     "implant": "Implant",
     "implantNone": "None",
     "tax": "Tax",
@@ -346,10 +343,6 @@
       "items": {
         "title": "Item browser",
         "desc": "Categories, groups and full item dossiers straight from the static data export."
-      },
-      "market": {
-        "title": "Market",
-        "desc": "Regional and trade hub orders, price history and market analysis."
       },
       "epoch": {
         "title": "Time",
@@ -520,7 +513,7 @@
         "manufacturing": "Used as a material in manufacturing",
         "reaction": "Used as a material in reactions",
         "invention": "Used as an input in invention",
-      "reverse": "Copy · {n} runs · low: reverse engineering cost",
+        "reverse": "Copy · {n} runs · low: reverse engineering cost",
         "ship": "Ships that can fit this"
       },
       "with": {
@@ -636,10 +629,8 @@
       "research": "My blueprints"
     },
     "outcome": "Outcome",
-    "runsRemaining": "Runs remaining",
     "jobRuns": "Job runs",
     "start": "To plan",
-    "noInvention": "This blueprint has no invention activity.",
     "pickProduct": "Search a product…",
     "runs": "Runs",
     "me": "ME",
@@ -647,10 +638,6 @@
     "facility": "Facility",
     "facilityNpc": "NPC station",
     "system": "Solar system",
-    "systemPlaceholder": "Search a system…",
-    "tax": "Facility tax",
-    "industrySkill": "Industry",
-    "advancedIndustrySkill": "Advanced Industry",
     "alpha": "Alpha clone",
     "materialPrice": "Material price",
     "productPrice": "Product price",
@@ -666,14 +653,7 @@
       "purchases": "Purchase list"
     },
     "invention": {
-      "title": "Invention",
-      "chance": "Success chance",
-      "encryption": "Encryption",
-      "science1": "Science 1",
-      "science2": "Science 2",
-      "decryptor": "Decryptor",
       "runs": "BPC runs",
-      "attempt": "Cost per attempt",
       "expected": "Expected cost per BPC",
       "runsLabel": "Runs",
       "expectedCopy": "Exp. cost / copy",
@@ -758,7 +738,6 @@
       "note": "Rig numbers come from the SDE and scale with system security (×1 high-sec, ×1.9 low-sec, ×2.1 null-sec). Which products a rig affects is inferred from its group (estimate); several rigs multiply.",
       "security": "System security: {klass} ({status})"
     },
-    "activityNone": "this blueprint has no such activity",
     "activityTabs": {
       "label": "Industry activities"
     },
@@ -1514,7 +1493,6 @@
   },
   "research": {
     "title": "Research",
-    "kicker": "Blueprint research",
     "subtitle": "Material / time efficiency research: time, job fee and job count from the current level to the target, and whether it pays off.",
     "blueprint": "Blueprint",
     "setupTitle": "Setup: skills and facility",
@@ -1639,7 +1617,6 @@
   },
   "invention": {
     "title": "Invention",
-    "kicker": "T2 invention",
     "subtitle": "Invent T2 blueprint copies from a T1 copy, datacores and a decryptor: success chance, output ME/TE/runs, cost per attempt and expected cost, a decryptor comparison, and a one-click hand-off to manufacturing.",
     "blueprint": "T1 blueprint",
     "notInventable": "This blueprint has no invention activity.",
@@ -1689,7 +1666,6 @@
   },
   "reverse": {
     "title": "Reverse engineering",
-    "kicker": "T3 reverse engineering",
     "subtitle": "Reverse-engineer T3 blueprint copies from an ancient relic, datacores and a decryptor: success chance, output runs, cost per attempt and expected cost, a decryptor comparison, and a hand-off to manufacturing.",
     "relic": "Relic",
     "notRelic": "This is not a relic that can be reverse-engineered (no matching activity).",
@@ -1722,7 +1698,6 @@
   },
   "reaction": {
     "title": "Reactions",
-    "kicker": "Reactions",
     "subtitle": "Run reaction formulas in an Athanor or Tatara: materials, time, job fee, profit and ISK per hour, with rigs, skills and multi-step chains (moon goo → composites → advanced component materials).",
     "formula": "Reaction formula",
     "notReaction": "This blueprint has no reaction activity.",
@@ -1818,10 +1793,6 @@
       "expand": "Expand",
       "merged": "merged · {total} in total",
       "runs": "{runs} runs",
-      "assumed": "assumed",
-      "invented": "invented",
-      "meAssumed": "No blueprint library: T1 blueprints are assumed to be ME 10 / TE 20 (assumption).",
-      "meInvented": "Invention output: ME 2 / TE 4 plus decryptor modifiers (estimate).",
       "inventionTip": "Invention success chance {p}%",
       "bpc": "{n} T2 BPC",
       "surplus": "+{n} surplus",

@@ -1,5 +1,3 @@
-import axios from 'axios';
-
 export const BASE_PATH = 'https://images.evetech.net';
 
 export type CATEGORY = 'alliances' | 'characters' | 'corporations' | 'types';
@@ -56,13 +54,6 @@ const noteServiceResult = (ok: boolean): void => {
     pausedUntil = Date.now() + BREAKER_PAUSE_MS;
     consecutiveFailures = 0;
   }
-};
-
-/** 仅测试用：清空失败记忆 */
-export const resetIconServiceState = (): void => {
-  failedServiceUrls.clear();
-  consecutiveFailures = 0;
-  pausedUntil = 0;
 };
 
 const DEFAULT_TENANT: TENANT = 'tranquility';
@@ -143,27 +134,6 @@ export const getOfficialImageUrl = (image: IMAGE): string => {
 
   const query = queryParams.length > 0 ? `?${queryParams.join('&')}` : '';
   return variant ? `${base}/${variant}${query}` : `${base}${query}`;
-};
-
-export const getVariations = async (
-  category: CATEGORY,
-  id: ID,
-  tenant: TENANT = DEFAULT_TENANT,
-): Promise<string[]> => {
-  if (!isValidId(id)) {
-    throw new Error(`Invalid ID: ${id}. ID must be a positive integer.`);
-  }
-
-  const params = tenant !== DEFAULT_TENANT ? `?tenant=${tenant}` : '';
-  try {
-    const response = await axios.get(`${BASE_PATH}/${category}/${id}${params}`);
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Failed to fetch variations: ${error.message}`);
-    }
-    throw error;
-  }
 };
 
 /**

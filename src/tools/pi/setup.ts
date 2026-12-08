@@ -145,7 +145,3 @@ export const piSetup = (): PiSetup => {
   }
   return shared;
 };
-
-export const resetPiSetup = () => {
-  shared = undefined;
-};
