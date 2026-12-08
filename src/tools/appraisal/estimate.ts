@@ -2,15 +2,19 @@
  * 只在合同里流通的物品的处理：蓝图副本（BPC）与深渊装备。它们没有市场订单，
  * 所以不能拿“同名物品的市场价”当价格（市场上卖的 BPO 是原版，贵得多）。
  *
- * BPC 给一个估价区间：下限 = 重置成本（重新做出这样一份副本要花多少钱），路径由 SDE 决定：
- * - T2 蓝图：能被某张 T1 蓝图发明（SDE 里有 invention 产物指向它）→ 按发明成本。
+ * BPC 给一个估价区间：下限 = 重置成本（重新做出这样一份副本要花多少钱），路径按顺序：
+ * - 势力 / 剧情 / 死亡空间 / 限时等特殊蓝图（蓝图自己或成品的 metaGroupID 在 SPECIAL_META_GROUPS 里）：
+ *   游戏里没有流通的原图，也发明不出来，下限 0。SDE 里它们大多仍带拷贝活动（势力 672/818），
+ *   但那只是数据库里的定义，不代表有原图，所以要先排除。
+ * - 能被某张 T1 蓝图发明（T2）→ 按发明成本。T2 原图只在早期发放过，极其稀少，不按有原图算；
+ *   SDE 里 T2 蓝图也大多带拷贝活动（1209 张里 1044 张），同样只是数据库定义，不能当作有原图的证据。
  *   每次尝试 = 发明任务费 + 数据核心 + 输入的 T1 副本（按拷贝成本），除以成功率得到每份期望成本，
- *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器、数据核心按当前价格。
- *   多个 T1 来源时取最便宜的一条。
- * - T1 蓝图：有拷贝活动 → 按拷贝任务费（EIV × 0.02 × 流程数 × 费率）。
- * - 其余（势力蓝图等，既发明不出也拷不出）→ 没有重置路径，下限记 0。
+ *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器。多个 T1 来源时取最便宜的一条。
+ * - 有拷贝活动的 T1 蓝图（市场上有 BPO 出售）→ 按拷贝任务费（EIV × 0.02 × 流程数 × 费率，见 copying.ts）。
+ * - 其余 → 没有重置路径，下限 0。
  * 上限 = 剩余价值：成品净收入 − 材料 − 任务费 − 要求的利润（见 residualValue），是造的人最多愿意付的价。
  *
+ * 价格：成品、材料、数据核心一律用 CCP 参考均价（快速模式口径），与界面选的模式无关，不额外请求市场订单。
  * 区间都只是估算，不含原版（BPO）本身的价格、时间和研究，也不含蓝图的稀缺溢价，
  * 不能和市场上取到的准确价格混在一起。费率沿用保守默认（NPC 空间站、成本指数 5%），EIV 用 adjusted_price。
  */
@@ -34,8 +38,13 @@ export const BPC_COST_ASSUMPTIONS = {
 /** 剩余价值法的假设：销售税含经纪费，利润按成本（材料 + 任务费）的比例 */
 export const BPC_RESIDUAL_ASSUMPTIONS = { salesTax: 0.075, profitMargin: 0.1 } as const;
 
-/** 下限（重置成本）走哪条路：T1 拷贝、T2 发明、none = 既拷不出也发明不出 */
-export type BpcBasis = 'copy' | 'invention' | 'none';
+/** 流通中没有原图、也发明不出来的蓝图类别（SDE metaGroups）：剧情 3、势力 4、死亡空间 5、军官 6、深渊 15、限时 19、建筑势力 54 */
+export const SPECIAL_META_GROUPS: ReadonlySet<number> = new Set([3, 4, 5, 6, 15, 19, 54]);
+export const isSpecialMetaGroup = (metaGroupID: number | undefined): boolean =>
+  metaGroupID !== undefined && SPECIAL_META_GROUPS.has(metaGroupID);
+
+/** 下限（重置成本）走哪条路：copy = T1 按拷贝，invention = T2 按发明，special = 势力等特殊蓝图，none = 没有路径 */
+export type BpcBasis = 'copy' | 'invention' | 'special' | 'none';
 
 export interface BpcEstimate {
   basis: BpcBasis;
@@ -60,20 +69,6 @@ export const inventionSourcesOf = (
   }
   return result;
 };
-
-/** 估价这张 BPC 要查哪些市场价：发明路径上的数据核心，以及它自己的成品和材料 */
-export const estimatePriceTypeIds = (
-  blueprint: SdeBlueprint | undefined,
-  sources: SdeBlueprint[],
-): number[] => [
-  ...new Set([
-    ...sources.flatMap((source) =>
-      (source.activities.invention?.materials ?? []).map((material) => material.typeID),
-    ),
-    ...(blueprint?.activities.manufacturing?.products ?? []).map((product) => product.typeID),
-    ...(blueprint?.activities.manufacturing?.materials ?? []).map((material) => material.typeID),
-  ]),
-];
 
 /** 蓝图 1 个流程的材料 EIV（ME0 × adjusted_price）；没有制造活动或没有价格返回 0 */
 const eivOf = (blueprint: SdeBlueprint, adjustedPrice: (typeID: number) => number): number => {
@@ -164,11 +159,11 @@ export interface BpcEstimateInput {
   runs: number;
   /** 合同里写的材料等级（0～10）；没写按 0 */
   me: number;
+  /** 势力 / 剧情等特殊蓝图：蓝图自己或成品的 metaGroupID 命中 SPECIAL_META_GROUPS */
+  special: boolean;
   adjustedPrice: (typeID: number) => number;
-  /** 市场单价（买入材料、数据核心；0 表示没有价格） */
-  materialPrice: (typeID: number) => number;
-  /** 成品卖价 */
-  productPrice: (typeID: number) => number;
+  /** 参考均价（买入材料、数据核心，也用作成品卖价；0 表示没有价格） */
+  referencePrice: (typeID: number) => number;
 }
 
 /**
@@ -183,9 +178,9 @@ function residualValue(input: BpcEstimateInput): number | undefined {
     return undefined;
   }
 
-  const unitPrice = input.productPrice(product.typeID);
+  const unitPrice = input.referencePrice(product.typeID);
   const materialPrices = new Map(
-    activity.materials.map((material) => [material.typeID, input.materialPrice(material.typeID)]),
+    activity.materials.map((material) => [material.typeID, input.referencePrice(material.typeID)]),
   );
   if (!(unitPrice > 0) || [...materialPrices.values()].some((price) => !(price > 0))) {
     return undefined;
@@ -229,11 +224,13 @@ export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
 
   let basis: BpcBasis = 'none';
   let low: number | undefined;
-  if (input.sources.length > 0) {
+  if (input.special) {
+    basis = 'special';
+  } else if (input.sources.length > 0) {
     basis = 'invention';
     const perRun = input.sources
       .map((source) =>
-        inventionCostPerRun(source, input.blueprint?.blueprintTypeID ?? 0, input.adjustedPrice, input.materialPrice),
+        inventionCostPerRun(source, input.blueprint?.blueprintTypeID ?? 0, input.adjustedPrice, input.referencePrice),
       )
       .filter((value): value is number => value !== undefined);
     low = perRun.length > 0 ? Math.min(...perRun) * runs : undefined;

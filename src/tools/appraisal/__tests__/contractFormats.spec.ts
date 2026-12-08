@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateBpc, estimatePriceTypeIds, inventionSourcesOf } from '../estimate';
+import { estimateBpc, inventionSourcesOf, isSpecialMetaGroup } from '../estimate';
 import { parseKillmail, parseContractDetails, parseLootLine, parseQuantity } from '../formats';
 import { parseLines } from '../parse';
 import { resolveLines } from '../resolve';
@@ -133,7 +133,11 @@ describe('parseQuantity', () => {
 
 describe('BPC 估价区间', () => {
   const material = (typeID: number, quantity: number) => ({ typeID, quantity });
-  // T1 蓝图 100：能拷贝，能发明出 T2 蓝图 900；T2 蓝图 900 不能拷贝；势力蓝图 700 两者都不行
+  const manufacturing = (product: number, quantity = 50) => ({
+    materials: [material(34, quantity)],
+    products: [{ typeID: product, quantity: 1 }],
+  });
+  // T1 蓝图 100：能拷贝，能发明出 T2 蓝图 900 和 910
   const t1: SdeBlueprint = {
     blueprintTypeID: 100,
     activities: {
@@ -141,35 +145,42 @@ describe('BPC 估价区间', () => {
       manufacturing: { materials: [material(34, 1000)], products: [{ typeID: 9, quantity: 1 }] },
       invention: {
         materials: [material(35, 2)],
-        products: [{ typeID: 900, quantity: 10, probability: 0.34 }],
+        products: [
+          { typeID: 900, quantity: 10, probability: 0.34 },
+          { typeID: 910, quantity: 10, probability: 0.34 },
+        ],
       },
     },
   };
-  const t2: SdeBlueprint = {
-    blueprintTypeID: 900,
-    activities: { manufacturing: { materials: [material(34, 50)], products: [{ typeID: 10, quantity: 1 }] } },
+  // 900：只有发明得来的 T2；910：SDE 里带拷贝活动的 T2（只是数据库定义，不代表有原图，仍按发明）
+  const t2NoOriginal: SdeBlueprint = { blueprintTypeID: 900, activities: { manufacturing: manufacturing(10) } };
+  const t2Original: SdeBlueprint = {
+    blueprintTypeID: 910,
+    activities: { copying: { time: 100 }, manufacturing: manufacturing(10) },
   };
+  // 700：势力蓝图，SDE 里带拷贝活动，但流通中没有原图；800：什么路径都没有
   const faction: SdeBlueprint = {
     blueprintTypeID: 700,
-    activities: { manufacturing: { materials: [material(34, 50)], products: [{ typeID: 11, quantity: 1 }] } },
+    activities: { copying: { time: 100 }, manufacturing: manufacturing(11) },
   };
-  const table = [t1, t2, faction];
+  const nothing: SdeBlueprint = { blueprintTypeID: 800, activities: { manufacturing: manufacturing(11) } };
+  const table = [t1, t2NoOriginal, t2Original, faction, nothing];
   const adjusted = (id: number) => (id === 34 ? 5 : 10);
-  const market = (prices: Record<number, number>) => (id: number) => prices[id] ?? 0;
-  const base = market({ 34: 6, 35: 10, 10: 1000, 11: 1000 });
+  const prices = (map: Record<number, number>) => (id: number) => map[id] ?? 0;
+  const base = prices({ 34: 6, 35: 10, 10: 1000, 11: 1000 });
   const estimate = (
     blueprint: SdeBlueprint,
     runs: number,
-    options: { me?: number; price?: (id: number) => number } = {},
+    options: { me?: number; price?: (id: number) => number; special?: boolean } = {},
   ) =>
     estimateBpc({
       blueprint,
       sources: inventionSourcesOf(blueprint.blueprintTypeID, table),
       runs,
       me: options.me ?? 0,
+      special: options.special ?? false,
       adjustedPrice: adjusted,
-      materialPrice: options.price ?? base,
-      productPrice: options.price ?? base,
+      referencePrice: options.price ?? base,
     });
 
   // 5 流程、ME0：材料 5×50×6 = 1500；EIV = 50×5×5 = 1250，任务费 = 1250×0.0925 = 115.625
@@ -186,46 +197,56 @@ describe('BPC 估价区间', () => {
     expect(estimate(t1, 10).low).toBeCloseTo(100 * 0.0925 * 10, 6);
   });
 
-  it('T2：下限 = 每次尝试（发明任务费 + 数据核心 + 输入 T1 拷贝）÷ 成功率，按流程摊开；上限 = 剩余价值', () => {
-    const result = estimate(t2, 5);
+  it('T2：下限 = 每次尝试（发明任务费 + 数据核心 + 输入 T1 拷贝）÷ 成功率，按流程摊开', () => {
+    const result = estimate(t2NoOriginal, 5);
     expect(result.basis).toBe('invention');
     expect(result.low).toBeCloseTo(inventionLow, 6);
     expect(result.high).toBeCloseTo(residual, 6);
     expect(result.lossMaking).toBe(false);
   });
 
+  it('SDE 里带拷贝活动的 T2 仍按发明：T2 原图极其稀少，拷贝活动只是数据库定义', () => {
+    const result = estimate(t2Original, 5);
+    expect(result.basis).toBe('invention');
+    expect(result.low).toBeCloseTo(inventionLow, 6);
+  });
+
+  it('势力等特殊蓝图：即使 SDE 里有拷贝活动，下限也是 0，上限按剩余价值', () => {
+    const result = estimate(faction, 5, { special: true });
+    expect(result.basis).toBe('special');
+    expect(result.low).toBe(0);
+    expect(result.high).toBeCloseTo(residual, 6);
+  });
+
+  it('什么路径都没有：下限 0', () => {
+    expect(estimate(nothing, 5)).toMatchObject({ basis: 'none', low: 0 });
+  });
+
+  it('特殊蓝图的元组别', () => {
+    expect([1, 2, 14, undefined].map(isSpecialMetaGroup)).toEqual([false, false, false, false]);
+    expect([3, 4, 5, 6, 15, 19, 54].every(isSpecialMetaGroup)).toBe(true);
+  });
+
   it('合同里的 ME 会减少材料，上限升高', () => {
     // ME10：材料 5×50×0.9 = 225 个
-    expect(estimate(t2, 5, { me: 10 }).high).toBeGreaterThan(estimate(t2, 5).high);
+    expect(estimate(t2NoOriginal, 5, { me: 10 }).high).toBeGreaterThan(estimate(t2NoOriginal, 5).high);
   });
 
   it('造一遍亏钱：上限压到下限，并标出', () => {
-    const result = estimate(t2, 5, { price: market({ 34: 6, 35: 10, 10: 100 }) });
+    const result = estimate(t2NoOriginal, 5, { price: prices({ 34: 6, 35: 10, 10: 100 }) });
     expect(result.lossMaking).toBe(true);
     expect(result.high).toBe(result.low);
   });
 
   it('T2 缺数据核心价格：下限为 0，仍标为发明路径；有成品价时上限照算', () => {
-    const result = estimate(t2, 5, { price: market({ 34: 6, 10: 1000 }) });
+    const result = estimate(t2NoOriginal, 5, { price: prices({ 34: 6, 10: 1000 }) });
     expect(result.basis).toBe('invention');
     expect(result.low).toBe(0);
     expect(result.high).toBeCloseTo(residual, 6);
   });
 
-  it('既拷不出也发明不出（势力蓝图等）：下限 0，上限按剩余价值', () => {
-    const result = estimate(faction, 5);
-    expect(result.basis).toBe('none');
-    expect(result.low).toBe(0);
-    expect(result.high).toBeCloseTo(residual, 6);
-  });
-
   it('成品或材料没有价格：上限 = 下限', () => {
-    expect(estimate(faction, 5, { price: market({ 34: 6 }) })).toMatchObject({ low: 0, high: 0 });
-    expect(estimate(faction, 5, { price: market({ 11: 1000 }) })).toMatchObject({ low: 0, high: 0 });
-  });
-
-  it('要查的市场价：数据核心、成品和材料', () => {
-    expect(estimatePriceTypeIds(t2, inventionSourcesOf(900, table)).sort((a, b) => a - b)).toEqual([10, 34, 35]);
-    expect(estimatePriceTypeIds(undefined, [])).toEqual([]);
+    expect(estimate(nothing, 5, { price: prices({ 34: 6 }) })).toMatchObject({ low: 0, high: 0 });
+    expect(estimate(nothing, 5, { price: prices({ 11: 1000 }) })).toMatchObject({ low: 0, high: 0 });
   });
 });

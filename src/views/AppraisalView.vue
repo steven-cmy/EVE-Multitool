@@ -133,8 +133,8 @@ import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
 import {
   estimateBpc,
-  estimatePriceTypeIds,
   inventionSourcesOf,
+  isSpecialMetaGroup,
   type BpcBasis,
 } from '@/tools/appraisal/estimate';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
@@ -166,7 +166,7 @@ interface AppraisalRow {
   /** bpc / abyssal 只在合同里流通，没有市场价，单价按 estimate.ts 估算 */
   kind: RowKind;
   bpcRuns?: number;
-  /** BPC 的估价路径：T1 按拷贝、T2 按发明、其余不估价 */
+  /** BPC 下限的路径：T1 按拷贝、T2 按发明、势力等特殊蓝图下限 0 */
   bpcBasis?: BpcBasis;
   /** BPC 估价区间（每份）：下限 = 重置成本，上限 = 剩余价值；不进准确价格的合计 */
   estimateLow?: number;
@@ -174,6 +174,8 @@ interface AppraisalRow {
   /** 按成品造一遍是亏的 */
   lossMaking?: boolean;
   bpcMe?: number;
+  /** 物品自己的元组别，判断势力 / 剧情等特殊蓝图用 */
+  metaGroupID?: number;
   typeID: number;
   name: string;
   quantity: number;
@@ -369,34 +371,42 @@ const refreshPrices = async () => {
 
   try {
     const current = rows.value;
-    // BPC 的重置成本用 adjusted_price 算任务费；T2 的发明路径另外要数据核心的价格
+    // BPC 估价一律用参考价（快速模式口径）：任务费用 adjusted_price，成品、材料、数据核心用均价，
+    // 与选的模式无关，也不额外请求市场订单
     const references = await getReferencePrices();
     const adjustedPrice = (id: number) => references.get(id)?.adjustedPrice ?? 0;
+    const referencePrice = (id: number) => references.get(id)?.averagePrice ?? 0;
     const bpcRows = current.filter((row) => row.kind === 'bpc');
     const table = bpcRows.length > 0 ? await getBlueprintTable() : [];
     const byId = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
     const sources = new Map(bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]));
-    const estimateIds = bpcRows.flatMap((row) =>
-      estimatePriceTypeIds(byId.get(row.typeID), sources.get(row.typeID) ?? []),
+    // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
+    const special = new Map(
+      await Promise.all(
+        bpcRows.map(async (row) => {
+          const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+          const product = productID === undefined ? undefined : await getType(productID);
+          return [
+            row.typeID,
+            isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
+          ] as const;
+        }),
+      ),
     );
 
     let withPrices: (row: AppraisalRow) => AppraisalRow;
-    let materialPrice: (id: number) => number;
     if (mode.value === 'quick') {
       progress.value = undefined;
-      materialPrice = (id) => references.get(id)?.averagePrice ?? 0;
       withPrices = (row) => ({
         ...row,
         reference: references.get(row.typeID)?.averagePrice || undefined,
       });
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
-      const allIds = [...new Set([...marketIds, ...estimateIds])];
-      progress.value = { done: 0, total: allIds.length };
-      const stats = await getMarketStatsBatch(marketStore.location, allIds, (done, total) => {
+      progress.value = { done: 0, total: marketIds.length };
+      const stats = await getMarketStatsBatch(marketStore.location, marketIds, (done, total) => {
         progress.value = { done, total };
       });
-      materialPrice = (id) => sidePrice(stats.get(id)?.sell, marketStore.priceMethod);
       withPrices = (row) => withMethodPrices(row, stats.get(row.typeID));
     }
 
@@ -407,9 +417,9 @@ const refreshPrices = async () => {
           sources: sources.get(row.typeID) ?? [],
           runs: row.bpcRuns ?? 1,
           me: row.bpcMe ?? 0,
+          special: special.get(row.typeID) ?? false,
           adjustedPrice,
-          materialPrice,
-          productPrice: materialPrice,
+          referencePrice,
         });
         return {
           ...row,
@@ -491,6 +501,7 @@ const estimate = async () => {
               kind: group.kind,
               bpcRuns: group.bpcRuns,
               bpcMe: group.bpcMe,
+              metaGroupID: type.metaGroupID,
               typeID: type.typeID,
               name: pickLocale(type.name, lang.value),
               quantity: group.quantity,
