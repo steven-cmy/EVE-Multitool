@@ -176,6 +176,7 @@ interface AppraisalRow {
   bpcMe?: number;
   /** 物品自己的元组别，判断势力 / 剧情等特殊蓝图用 */
   metaGroupID?: number;
+  published?: boolean;
   typeID: number;
   name: string;
   quantity: number;
@@ -381,11 +382,13 @@ const refreshPrices = async () => {
     const byId = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
     const sources = new Map(bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]));
     // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
+    const removed = new Map<number, boolean>();
     const special = new Map(
       await Promise.all(
         bpcRows.map(async (row) => {
           const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
           const product = productID === undefined ? undefined : await getType(productID);
+          removed.set(row.typeID, row.published === false || product?.published === false);
           return [
             row.typeID,
             isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
@@ -418,6 +421,7 @@ const refreshPrices = async () => {
           runs: row.bpcRuns ?? 1,
           me: row.bpcMe ?? 0,
           special: special.get(row.typeID) ?? false,
+          removed: removed.get(row.typeID) ?? false,
           adjustedPrice,
           referencePrice,
         });
@@ -502,6 +506,7 @@ const estimate = async () => {
               bpcRuns: group.bpcRuns,
               bpcMe: group.bpcMe,
               metaGroupID: type.metaGroupID,
+              published: type.published,
               typeID: type.typeID,
               name: pickLocale(type.name, lang.value),
               quantity: group.quantity,

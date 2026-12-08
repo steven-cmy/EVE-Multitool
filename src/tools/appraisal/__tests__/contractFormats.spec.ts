@@ -152,7 +152,7 @@ describe('BPC 估价区间', () => {
       },
     },
   };
-  // 900：只有发明得来的 T2；910：SDE 里带拷贝活动的 T2（只是数据库定义，不代表有原图，仍按发明）
+  // 900：不可能有原图的 T2（没有拷贝活动，只能发明）；910：带拷贝活动的 T2（可能来自原图拷贝，下限按拷贝）
   const t2NoOriginal: SdeBlueprint = { blueprintTypeID: 900, activities: { manufacturing: manufacturing(10) } };
   const t2Original: SdeBlueprint = {
     blueprintTypeID: 910,
@@ -219,10 +219,40 @@ describe('BPC 估价区间', () => {
     expect(result.lossMaking).toBe(false);
   });
 
-  it('SDE 里带拷贝活动的 T2 仍按发明：T2 原图极其稀少，拷贝活动只是数据库定义', () => {
+  it('带拷贝活动的 T2：可能来自原图，下限取拷贝成本（比发明便宜），不依赖合同里的 ME / TE', () => {
+    // EIV = 50×5 = 250，每流程 250 × 0.02 = 5，费率 0.0925
     const result = estimate(t2Original, 5);
+    expect(result.basis).toBe('copy');
+    expect(result.low).toBeCloseTo(5 * 0.0925 * 5, 6);
+    expect(result.low).toBeLessThan(inventionLow);
+    expect(estimate(t2Original, 5, { me: 7 }).low).toBeCloseTo(result.low, 6);
+  });
+
+  it('带拷贝活动的 T2 算不出拷贝费（缺 adjusted 价）时退回发明成本', () => {
+    const result = estimateBpc({
+      blueprint: t2Original,
+      sources: inventionSourcesOf(910, table),
+      runs: 5,
+      me: 0,
+      special: false,
+      adjustedPrice: (id) => (id === 34 ? 0 : 10),
+      referencePrice: base,
+    });
     expect(result.basis).toBe('invention');
-    expect(result.low).toBeCloseTo(inventionLow, 6);
+  });
+
+  it('已下架的蓝图或成品：直接不算，上下限都是 0', () => {
+    const result = estimateBpc({
+      blueprint: t2Original,
+      sources: inventionSourcesOf(910, table),
+      runs: 5,
+      me: 0,
+      special: false,
+      removed: true,
+      adjustedPrice: adjusted,
+      referencePrice: base,
+    });
+    expect(result).toEqual({ basis: 'removed', low: 0, high: 0, lossMaking: false });
   });
 
   it('T3：下限 = 逆向工程期望成本（遗物 + 数据核心 + 任务费）÷ 成功率 × 产物种类数，按流程摊开', () => {
