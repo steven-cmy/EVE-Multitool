@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateBpcCopyCost } from '../estimate';
+import { datacoreTypeIds, estimateBpc, inventionSourcesOf } from '../estimate';
 import { parseKillmail, parseContractDetails, parseLootLine, parseQuantity } from '../formats';
 import { parseLines } from '../parse';
 import { resolveLines } from '../resolve';
@@ -131,27 +131,68 @@ describe('parseQuantity', () => {
   });
 });
 
-describe('BPC 拷贝成本', () => {
-  const blueprint: SdeBlueprint = {
-    blueprintTypeID: 1,
+describe('BPC 重置成本', () => {
+  const material = (typeID: number, quantity: number) => ({ typeID, quantity });
+  // T1 蓝图 100：能拷贝，能发明出 T2 蓝图 900；T2 蓝图 900 不能拷贝；势力蓝图 700 两者都不行
+  const t1: SdeBlueprint = {
+    blueprintTypeID: 100,
     activities: {
       copying: { time: 100 },
-      manufacturing: { materials: [{ typeID: 34, quantity: 1000 }, { typeID: 35, quantity: 100 }], products: [{ typeID: 9, quantity: 1 }] },
+      manufacturing: { materials: [material(34, 1000)], products: [{ typeID: 9, quantity: 1 }] },
+      invention: {
+        materials: [material(35, 2)],
+        products: [{ typeID: 900, quantity: 10, probability: 0.34 }],
+      },
     },
   };
+  const t2: SdeBlueprint = {
+    blueprintTypeID: 900,
+    activities: { manufacturing: { materials: [material(34, 50)], products: [{ typeID: 10, quantity: 1 }] } },
+  };
+  const faction: SdeBlueprint = {
+    blueprintTypeID: 700,
+    activities: { manufacturing: { materials: [material(34, 50)], products: [{ typeID: 11, quantity: 1 }] } },
+  };
+  const table = [t1, t2, faction];
   const adjusted = (id: number) => (id === 34 ? 5 : 10);
+  const price = (id: number) => (id === 35 ? 10 : 0);
+  const estimate = (blueprint: SdeBlueprint | undefined, runs: number, materialPrice = price) =>
+    estimateBpc({
+      blueprint,
+      sources: blueprint ? inventionSourcesOf(blueprint.blueprintTypeID, table) : [],
+      runs,
+      adjustedPrice: adjusted,
+      materialPrice,
+    });
 
-  it('EIV × 0.02 × 流程数 × (成本指数 + 设施税 + SCC + Alpha 税)', () => {
-    // EIV = 1000×5 + 100×10 = 6000；每流程基数 = 6000×0.02 = 120
-    // 费率 = 0.05 + 0.0025 + 0.04 = 0.0925（alpha 关闭，不计 alpha 税）
-    const one = estimateBpcCopyCost(blueprint, 1, adjusted)!;
-    expect(one).toBeCloseTo(120 * 0.0925, 6);
-    expect(estimateBpcCopyCost(blueprint, 10, adjusted)).toBeCloseTo(one * 10, 6);
+  it('T1：拷贝任务费 = EIV × 0.02 × 流程数 × (成本指数 + 设施税 + SCC)', () => {
+    // EIV = 1000×5 = 5000；每流程 100；费率 0.05 + 0.0025 + 0.04 = 0.0925
+    const one = estimate(t1, 1);
+    expect(one.basis).toBe('copy');
+    expect(one.value).toBeCloseTo(100 * 0.0925, 6);
+    expect(estimate(t1, 10).value).toBeCloseTo(100 * 0.0925 * 10, 6);
   });
 
-  it('不能拷贝、没有价格或没有蓝图时估不出来', () => {
-    expect(estimateBpcCopyCost(undefined, 1, adjusted)).toBeUndefined();
-    expect(estimateBpcCopyCost({ ...blueprint, activities: { manufacturing: blueprint.activities.manufacturing } }, 1, adjusted)).toBeUndefined();
-    expect(estimateBpcCopyCost(blueprint, 1, () => 0)).toBeUndefined();
+  it('T2：每次尝试 = 发明任务费 + 数据核心 + 输入 T1 拷贝，除以成功率，按流程摊开', () => {
+    // 成功率 0.34 × (1 + 5/40 + 10/30)；一次尝试 9.25 + 2×10 + 9.25 = 38.5
+    const probability = 0.34 * (1 + 5 / 40 + 10 / 30);
+    const perRun = 38.5 / probability / 10;
+    const result = estimate(t2, 5);
+    expect(result.basis).toBe('invention');
+    expect(result.value).toBeCloseTo(perRun * 5, 6);
+  });
+
+  it('T2 缺数据核心价格时估不出来，但仍标为发明路径', () => {
+    expect(estimate(t2, 5, () => 0)).toEqual({ basis: 'invention', value: undefined });
+  });
+
+  it('既拷不出也发明不出的（势力蓝图等）不估价', () => {
+    expect(estimate(faction, 5)).toEqual({ basis: 'none' });
+    expect(estimate(undefined, 1)).toEqual({ basis: 'none' });
+  });
+
+  it('发明路径要查的数据核心', () => {
+    expect(datacoreTypeIds(inventionSourcesOf(900, table))).toEqual([35]);
+    expect(datacoreTypeIds([])).toEqual([]);
   });
 });

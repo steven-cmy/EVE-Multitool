@@ -112,10 +112,16 @@ import {
   getReferencePrices,
   type MarketStats,
 } from '@/api/market';
-import { findTypeByExactName, getBlueprint, getType, loadAbyssalBases, pickLocale } from '@/api/sde';
+import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/api/sde';
+import { getBlueprintTable } from '@/api/sde/industry';
 import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
-import { estimateBpcCopyCost } from '@/tools/appraisal/estimate';
+import {
+  datacoreTypeIds,
+  estimateBpc,
+  inventionSourcesOf,
+  type BpcBasis,
+} from '@/tools/appraisal/estimate';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import {
   loadAppraisalSession,
@@ -145,7 +151,9 @@ interface AppraisalRow {
   /** bpc / abyssal 只在合同里流通，没有市场价，单价按 estimate.ts 估算 */
   kind: RowKind;
   bpcRuns?: number;
-  /** 估算的单价：BPC 为拷贝成本；深渊装备不估价；估不出来为 undefined */
+  /** BPC 的估价路径：T1 按拷贝、T2 按发明、其余不估价 */
+  bpcBasis?: BpcBasis;
+  /** 估算的单价：BPC 为重置成本；深渊装备不估价；估不出来为 undefined */
   estimate?: number;
   typeID: number;
   name: string;
@@ -206,6 +214,9 @@ const price = (value: number | undefined) => h(PriceText, { value });
 const noOrders = (row: AppraisalRow): boolean =>
   mode.value === 'exact' && row.kind === 'market' && row.priced === true && row.buy === 0 && row.sell === 0;
 
+const bpcTagText = (row: AppraisalRow): string =>
+  i18n.t(`appraisal.bpcTag.${row.bpcBasis ?? 'none'}`, { n: row.bpcRuns ?? 1 });
+
 const tag = (text: string) => h('span', { class: 'appraisal-tag' }, text);
 
 // 买单、卖单、参考价列是单价，小计列是单价 × 数量
@@ -228,7 +239,7 @@ const columns = computed(() => [
         { to: { name: 'types-showinfo', params: { typeid: row.typeID } } },
         { default: () => row.name },
       ),
-      row.kind === 'bpc' ? tag(i18n.t('appraisal.bpcTag', { n: row.bpcRuns ?? 1 })) : undefined,
+      row.kind === 'bpc' ? tag(bpcTagText(row)) : undefined,
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
       noOrders(row) ? tag(i18n.t('appraisal.noMarket')) : undefined,
     ],
@@ -327,43 +338,48 @@ const refreshPrices = async () => {
 
   try {
     const current = rows.value;
-    // BPC 的拷贝成本只用 adjusted_price（EIV），不需要市场订单
+    // BPC 的重置成本用 adjusted_price 算任务费；T2 的发明路径另外要数据核心的价格
     const references = await getReferencePrices();
     const adjustedPrice = (id: number) => references.get(id)?.adjustedPrice ?? 0;
-    const blueprints = new Map(
-      await Promise.all(
-        current
-          .filter((row) => row.kind === 'bpc')
-          .map(async (row) => [row.typeID, await getBlueprint(row.typeID)] as const),
-      ),
-    );
+    const bpcRows = current.filter((row) => row.kind === 'bpc');
+    const table = bpcRows.length > 0 ? await getBlueprintTable() : [];
+    const byId = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
+    const sources = new Map(bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]));
+    const datacoreIds = datacoreTypeIds([...sources.values()].flat());
 
     let withPrices: (row: AppraisalRow) => AppraisalRow;
+    let materialPrice: (id: number) => number;
     if (mode.value === 'quick') {
       progress.value = undefined;
+      materialPrice = (id) => references.get(id)?.averagePrice ?? 0;
       withPrices = (row) => ({
         ...row,
         reference: references.get(row.typeID)?.averagePrice || undefined,
       });
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
-      progress.value = { done: 0, total: marketIds.length };
-      const stats = await getMarketStatsBatch(marketStore.location, marketIds, (done, total) => {
+      const allIds = [...new Set([...marketIds, ...datacoreIds])];
+      progress.value = { done: 0, total: allIds.length };
+      const stats = await getMarketStatsBatch(marketStore.location, allIds, (done, total) => {
         progress.value = { done, total };
       });
+      materialPrice = (id) => sidePrice(stats.get(id)?.sell, marketStore.priceMethod);
       withPrices = (row) => withMethodPrices(row, stats.get(row.typeID));
     }
 
-    rows.value = current.map((row) =>
-      row.kind === 'bpc'
-        ? {
-            ...row,
-            estimate: estimateBpcCopyCost(blueprints.get(row.typeID), row.bpcRuns ?? 1, adjustedPrice),
-          }
-        : row.kind === 'abyssal'
-          ? row
-          : withPrices(row),
-    );
+    rows.value = current.map((row) => {
+      if (row.kind === 'bpc') {
+        const result = estimateBpc({
+          blueprint: byId.get(row.typeID),
+          sources: sources.get(row.typeID) ?? [],
+          runs: row.bpcRuns ?? 1,
+          adjustedPrice,
+          materialPrice,
+        });
+        return { ...row, bpcBasis: result.basis, estimate: result.value };
+      }
+      return row.kind === 'abyssal' ? row : withPrices(row);
+    });
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
