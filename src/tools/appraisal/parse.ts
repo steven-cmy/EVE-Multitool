@@ -20,6 +20,17 @@
  * 匹配时整行优先。
  */
 
+import {
+  isLootHeader,
+  parseContractDetails,
+  parseKillmail,
+  parseLootLine,
+  parseQuantity,
+  type KillmailSection,
+} from './formats';
+
+export { parseQuantity };
+
 export type ParseError = 'quantity';
 
 export interface ParsedLine {
@@ -31,19 +42,15 @@ export interface ParsedLine {
   /** 整行本身可能就是物品名；匹配时优先，命中则数量为 1 */
   whole?: string;
   error?: ParseError;
-}
-
-/** 数量解析：去掉千位分隔符（`,` / `.`）与空白，再取正整数 */
-export function parseQuantity(raw: string): number | undefined {
-  const cleaned = raw
-    .replace(/[,\s\u3000]/g, '')
-    .replace(/\./g, '')
-    .trim();
-  if (!/^\d+$/.test(cleaned)) {
-    return undefined;
-  }
-  const value = Number.parseInt(cleaned, 10);
-  return Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  /** 击杀报告里的段（掉落 / 摧毁） */
+  section?: KillmailSection;
+  /** 合同里的蓝图副本；市场上卖的是原版，不能拿原版价格估副本 */
+  bpc?: boolean;
+  bpcRuns?: number;
+  /** 合同里写的材料等级 */
+  bpcMe?: number;
+  /** 合同详情列有内容却不是副本（只有 ME / TE）：明确是原版蓝图 */
+  bpo?: boolean;
 }
 
 const entry = (raw: string, name: string, quantityText: string): ParsedLine => {
@@ -73,6 +80,14 @@ const parseTabbed = (line: string): ParsedLine | undefined => {
   }
   if (parseQuantity(first) !== undefined && /\p{L}/u.test(second)) {
     return entry(line, second, first);
+  }
+  // 合同物品：名称 / 数量 / 类型 / 分类 / 详情，BPC 的流程数在详情列
+  if (columns.length >= 5 && parseQuantity(second) !== undefined) {
+    const { bpc, bpcRuns, bpcMe } = parseContractDetails(columns[4]!);
+    if (bpc) {
+      return { ...entry(line, first, second), bpc, bpcRuns, bpcMe };
+    }
+    return columns[4]!.trim() ? { ...entry(line, first, second), bpo: true } : entry(line, first, second);
   }
   // 数量列为空（单个已组装物品）或根本不是数字（没显示数量列）时按 1
   if (!/\d/.test(second) || /\p{L}/u.test(second)) {
@@ -129,12 +144,21 @@ const EMPTY_SLOT = /^\[[^,[\]]*(empty|slot|空|槽)[^,[\]]*\]$/i;
 const MUTATION_HEAD = /^\[\d+\]\s+\S/;
 
 export function parseLines(text: string): { lines: ParsedLine[] } {
+  const killmail = parseKillmail(text);
+  if (killmail) {
+    return { lines: killmail };
+  }
+
   const lines: ParsedLine[] = [];
   let inMutation = false;
+  const rawLines = text.split(/\r?\n/);
 
-  for (const rawLine of text.split(/\r?\n/)) {
+  for (const [index, rawLine] of rawLines.entries()) {
     let line = rawLine.trim();
     if (!line) {
+      continue;
+    }
+    if (isLootHeader(line, rawLines[index + 1]?.trim())) {
       continue;
     }
     if (MUTATION_HEAD.test(line)) {
@@ -147,6 +171,11 @@ export function parseLines(text: string): { lines: ParsedLine[] } {
     inMutation = false;
 
     if (EMPTY_SLOT.test(line)) {
+      continue;
+    }
+    const loot = parseLootLine(line);
+    if (loot) {
+      lines.push(loot);
       continue;
     }
     const header = FIT_HEADER.exec(line);

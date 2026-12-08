@@ -520,6 +520,7 @@
         "manufacturing": "Usado como material en fabricación",
         "reaction": "Usado como material en reacciones",
         "invention": "Usado como entrada en invención",
+      "reverse": "Copia · {n} ejecuciones · mínimo: coste de ingeniería inversa",
         "ship": "Naves que pueden equiparlo"
       },
       "with": {
@@ -587,12 +588,40 @@
     "totalSell": "Total venta",
     "totalReference": "Total referencia",
     "totalVolume": "Volumen total",
+    "abyssalTag": "Abisal · sin valorar",
+    "noMarket": "Sin órdenes",
+    "unknownSectionNote": "Algunas secciones del killmail no se reconocieron por idioma; sus objetos siempre se cuentan, esté seleccionado Soltados o Destruidos.",
+    "bpcTag": {
+      "copy": "Copia · {n} ejecuciones · mínimo: coste de copia",
+      "invention": "Copia · {n} ejecuciones · mínimo: coste de invención",
+      "none": "Copia · {n} ejecuciones · sin vía de copia ni invención",
+      "special": "Copia · {n} ejecuciones · plano de facción / especial",
+      "removed": "Copia · {n} ejecuciones · retirado del juego, sin valorar"
+    },
+    "removedTag": "Retirado del juego · sin valorar",
+    "formAll": "Versión del plano",
+    "form": {
+      "bpc": "Copia",
+      "bpo": "Original"
+    },
+    "formAssumed": "Versión no indicada: se supone copia",
+    "bpcLoss": "Fabricarla da pérdidas",
+    "totalRange": "Rango estimado",
+    "rangeSell": "Venta",
+    "rangeBuy": "Compra",
+    "rangeReference": "Referencia",
+    "estimateNote": "El total de compra, el total de venta y las columnas de precio solo contienen precios tomados del mercado. Las copias de planos no tienen órdenes de mercado, así que reciben un rango estimado aparte, que se suma al total del rango. Mínimo = lo que costaría volver a hacer la copia: en T1 la tarifa del trabajo de copia; en T2 el coste esperado de invención por ejecución por las ejecuciones restantes (habilidades V, sin decryptor); los originales T2 se tratan como inexistentes. Los objetos no publicados no se valoran. En T3 son los costes esperados de ingeniería inversa (reliquia, núcleos de datos y tarifa del trabajo, suponiendo igual probabilidad para cada plano posible). Los planos de facción, de historia y otros especiales no tienen original en circulación y no se pueden inventar, así que su mínimo es 0. Máximo = lo que podría pagar un fabricante: ingresos del producto tras 7,5 % de impuesto, menos materiales con el ME del contrato, menos tarifa del trabajo, menos un 10 % de beneficio sobre el coste; nunca por debajo del mínimo, y una copia que da pérdidas al fabricar se marca. Productos, materiales y núcleos de datos se valoran con el promedio de referencia de CCP, sea cual sea el modo elegido. El precio del original, el tiempo, la investigación y la escasez no se incluyen, así que son rangos aproximados, no precios. Los módulos abisales no se valoran: su valor depende de atributos que el texto pegado no contiene, consúltalos en Mutamarket.",
+    "scopeLabel": "Objetos del killmail",
+    "scopeAll": "Todos",
+    "scopeDropped": "Soltados",
+    "scopeDestroyed": "Destruidos",
     "column": {
       "name": "Objeto",
       "quantity": "Cant.",
       "buy": "Compra (ud.)",
       "sell": "Venta (ud.)",
       "subtotal": "Subtotal",
+      "estimate": "Estimación (mín. – máx.)",
       "reference": "Referencia (ud.)",
       "volume": "Volumen"
     }
