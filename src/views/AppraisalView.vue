@@ -294,7 +294,7 @@ const columns = computed(() => [
       row.canToggle && row.kind !== 'removed'
         ? h(
             NRadioGroup,
-            { value: row.form, size: 'tiny', class: 'appraisal-form', onUpdateValue: (value: 'bpc' | 'bpo') => setForm(row.key, value) },
+            { value: row.form, size: 'small', class: 'appraisal-form', onUpdateValue: (value: 'bpc' | 'bpo') => setForm(row.key, value) },
             () => [
               h(NRadioButton, { value: 'bpc' }, () => i18n.t('appraisal.form.bpc')),
               h(NRadioButton, { value: 'bpo' }, () => i18n.t('appraisal.form.bpo')),
