@@ -599,6 +599,12 @@
       "removed": "Copy · {n} runs · removed from the game, not valued"
     },
     "removedTag": "Removed from the game · not valued",
+    "formAll": "Blueprint version",
+    "form": {
+      "bpc": "Copy",
+      "bpo": "Original"
+    },
+    "formAssumed": "Version not stated: assumed copy",
     "bpcLoss": "Building it loses money",
     "totalRange": "Estimated range",
     "rangeSell": "Sell side",

@@ -92,6 +92,15 @@
           </div>
         </div>
 
+        <!-- 蓝图版本：粘贴文本里没写明是副本还是原版时默认按副本；可以逐个或整体切换 -->
+        <div v-if="blueprintRows.length > 0" class="appraisal-form-all">
+          <span>{{ i18n.t('appraisal.formAll') }}</span>
+          <n-radio-group :value="allForm" size="small" @update:value="setAllForms">
+            <n-radio-button value="bpc">{{ i18n.t('appraisal.form.bpc') }}</n-radio-button>
+            <n-radio-button value="bpo">{{ i18n.t('appraisal.form.bpo') }}</n-radio-button>
+          </n-radio-group>
+        </div>
+
         <p v-if="hasContractOnly" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
         <p v-if="hasSections && hasUnknownSection" class="appraisal-note">
           {{ i18n.t('appraisal.unknownSectionNote') }}
@@ -120,6 +129,7 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch } from 'vue';
+import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
@@ -177,6 +187,10 @@ interface AppraisalRow {
   /** 物品自己的元组别，判断势力 / 剧情等特殊蓝图用 */
   metaGroupID?: number;
   published?: boolean;
+  /** 是蓝图；form 是当前按副本还是原版估价，formKnown 表示粘贴文本里明确写了 */
+  blueprint?: boolean;
+  form?: 'bpc' | 'bpo';
+  formKnown?: boolean;
   typeID: number;
   name: string;
   quantity: number;
@@ -212,6 +226,11 @@ const hasContractOnly = computed(() => rows.value.some(isEstimated));
 const estimatedRows = computed(() =>
   rows.value.filter((row) => isEstimated(row) && (row.estimateHigh ?? 0) > 0),
 );
+const blueprintRows = computed(() => rows.value.filter((row) => row.blueprint && row.kind !== 'removed'));
+const allForm = computed(() => {
+  const forms = new Set(blueprintRows.value.map((row) => row.form));
+  return forms.size === 1 ? [...forms][0] : null;
+});
 const hasEstimated = computed(() => estimatedRows.value.length > 0);
 /** 估价区间的上下限总和（深渊装备不估价，不在里面） */
 const sumLow = computed(() =>
@@ -268,6 +287,17 @@ const columns = computed(() => [
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
       row.kind === 'removed' ? tag(i18n.t('appraisal.removedTag')) : undefined,
       row.lossMaking ? tag(i18n.t('appraisal.bpcLoss')) : undefined,
+      row.blueprint && row.kind !== 'removed' && !row.formKnown ? tag(i18n.t('appraisal.formAssumed')) : undefined,
+      row.blueprint && row.kind !== 'removed'
+        ? h(
+            NRadioGroup,
+            { value: row.form, size: 'tiny', class: 'appraisal-form', onUpdateValue: (value: 'bpc' | 'bpo') => setForm(row.key, value) },
+            () => [
+              h(NRadioButton, { value: 'bpc' }, () => i18n.t('appraisal.form.bpc')),
+              h(NRadioButton, { value: 'bpo' }, () => i18n.t('appraisal.form.bpo')),
+            ],
+          )
+        : undefined,
       noOrders(row) ? tag(i18n.t('appraisal.noMarket')) : undefined,
     ],
   },
@@ -354,6 +384,33 @@ const columns = computed(() => [
       `${(row.volume * row.quantity).toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
   },
 ]);
+
+const kindOf = (row: AppraisalRow, form: 'bpc' | 'bpo'): RowKind =>
+  row.published === false ? 'removed' : form === 'bpc' ? 'bpc' : 'market';
+
+const applyForm = (row: AppraisalRow, form: 'bpc' | 'bpo'): AppraisalRow => ({
+  ...row,
+  form,
+  kind: kindOf(row, form),
+  bpcBasis: undefined,
+  estimateLow: undefined,
+  estimateHigh: undefined,
+  lossMaking: undefined,
+  priced: undefined,
+  buy: 0,
+  sell: 0,
+  reference: undefined,
+});
+
+const setForm = (key: string, form: 'bpc' | 'bpo') => {
+  rows.value = rows.value.map((row) => (row.key === key && row.blueprint ? applyForm(row, form) : row));
+  void refreshPrices();
+};
+
+const setAllForms = (form: 'bpc' | 'bpo') => {
+  rows.value = rows.value.map((row) => (row.blueprint && row.kind !== 'removed' ? applyForm(row, form) : row));
+  void refreshPrices();
+};
 
 const withMethodPrices = (row: AppraisalRow, stats: MarketStats | undefined): AppraisalRow => ({
   ...row,
@@ -463,13 +520,34 @@ const estimate = async () => {
     // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
     const groups = new Map<
       string,
-      { typeID: number; quantity: number; kind: RowKind; bpcRuns?: number; bpcMe?: number }
+      {
+        typeID: number;
+        quantity: number;
+        kind: RowKind;
+        bpcRuns?: number;
+        bpcMe?: number;
+        blueprint: boolean;
+        form?: 'bpc' | 'bpo';
+        formKnown: boolean;
+      }
     >();
+    // 能制造东西的蓝图；粘贴文本没写明副本还是原版的，默认按副本（原版不常见，且市场价会虚高）
+    const blueprintIds = new Set(
+      (await getBlueprintTable().catch(() => []))
+        .filter((blueprint) => blueprint.activities.manufacturing)
+        .map((blueprint) => blueprint.blueprintTypeID),
+    );
     for (const item of kept) {
-      const kind: RowKind = item.bpc ? 'bpc' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
+      const blueprint = blueprintIds.has(item.typeID);
+      const formKnown = Boolean(item.bpc || item.bpo);
+      const form: 'bpc' | 'bpo' | undefined = blueprint ? (item.bpo ? 'bpo' : 'bpc') : undefined;
+      const kind: RowKind =
+        form === 'bpc' ? 'bpc' : form === 'bpo' ? 'market' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
       const key = item.bpc
         ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}:${item.bpcMe ?? 0}`
-        : String(item.typeID);
+        : blueprint && !formKnown
+          ? `${item.typeID}:bp`
+          : String(item.typeID);
       const group = groups.get(key);
       if (group) {
         group.quantity += item.quantity;
@@ -480,6 +558,9 @@ const estimate = async () => {
           kind,
           bpcRuns: item.bpcRuns,
           bpcMe: item.bpcMe,
+          blueprint,
+          form,
+          formKnown,
         });
       }
     }
@@ -504,6 +585,9 @@ const estimate = async () => {
             {
               key,
               kind: type.published === false ? ('removed' as const) : group.kind,
+              blueprint: group.blueprint,
+              form: group.form,
+              formKnown: group.formKnown,
               bpcRuns: group.bpcRuns,
               bpcMe: group.bpcMe,
               metaGroupID: type.metaGroupID,
@@ -587,6 +671,14 @@ watch(
 </script>
 
 <style scoped>
+.appraisal-form-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.appraisal-form {
+  margin-left: 8px;
+}
 .appraisal-body {
   display: flex;
   flex-direction: column;

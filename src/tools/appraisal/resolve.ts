@@ -10,6 +10,8 @@ export interface ResolvedItem {
   bpc?: boolean;
   bpcRuns?: number;
   bpcMe?: number;
+  /** 合同详情列明确是原版蓝图 */
+  bpo?: boolean;
 }
 
 /** 把解析出的行匹配成 typeID；名称查询方式由调用方给（同名只查一次） */
@@ -47,6 +49,7 @@ export async function resolveLines(
       quantity,
       ...(line.section && { section: line.section }),
       ...(line.bpc && { bpc: true, bpcRuns: line.bpcRuns, bpcMe: line.bpcMe }),
+      ...(line.bpo && { bpo: true }),
     });
 
     if (line.charge) {

@@ -156,4 +156,61 @@ describe('估价页：只在合同里流通的物品', () => {
     expect(plain).toContain(`${(400 + sumLow).toFixed(2)} – ${(400 + sumHigh).toFixed(2)}`);
     expect(plain).toContain(`${(300 + sumLow).toFixed(2)} – ${(300 + sumHigh).toFixed(2)}`);
   });
+
+  const mountWith = async (text: string, rowCount: number) => {
+    sessionStorage.setItem('appraisal-session', JSON.stringify({ text, mode: 'exact' }));
+    const wrapper = mount(AppraisalView, {
+      global: {
+        plugins: [createPinia(), i18n, router],
+        stubs: { MarketLocationPicker: true, PriceMethodPicker: true, TypeImage: true },
+      },
+    });
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(rowCount));
+    return wrapper;
+  };
+  const clickForm = async (wrapper: ReturnType<typeof mount>, scope: string, label: string) => {
+    const buttons = wrapper.findAll(`${scope} .n-radio-button`);
+    await buttons.find((button) => button.text() === label)!.find('input').setValue(true);
+    await flushPromises();
+  };
+
+  it('没写明版本的蓝图默认按副本估，并标出；可以逐个切成原版按市场价取', async () => {
+    marketStats.mockClear();
+    const wrapper = await mountWith('Tritanium 100\nHammerhead II Blueprint 1', 2);
+    expect(wrapper.text()).toContain('Version not stated: assumed copy');
+    expect(wrapper.text()).toContain('Copy · 1 runs');
+    expect(marketStats.mock.calls.every(([, ids]) => !ids.includes(910))).toBe(true);
+
+    await clickForm(wrapper, 'tbody tr:nth-child(2)', 'Original');
+    expect(wrapper.text()).not.toContain('Copy · 1 runs');
+    expect(marketStats.mock.calls.some(([, ids]) => ids.includes(910))).toBe(true);
+  });
+
+  it('整体切换：所有蓝图一起换版本；合同里明确写了的也跟着换', async () => {
+    marketStats.mockClear();
+    const wrapper = await mountWith(
+      [
+        'Hammerhead II Blueprint 1',
+        'Armageddon Blueprint\t1\tBattleship Blueprint\tBlueprint\tBLUEPRINT COPY - Runs: 10 - Material Level: 2 - Productivity Level: 4',
+      ].join('\n'),
+      2,
+    );
+    expect(wrapper.text()).toContain('Copy · 10 runs');
+    await clickForm(wrapper, '.appraisal-form-all', 'Original');
+    expect(wrapper.text()).not.toContain('runs');
+    expect(marketStats.mock.calls.some(([, ids]) => ids.includes(900) && ids.includes(910))).toBe(true);
+    await clickForm(wrapper, '.appraisal-form-all', 'Copy');
+    expect(wrapper.text()).toContain('Copy · 10 runs');
+    expect(wrapper.text()).toContain('Copy · 1 runs');
+  });
+
+  it('合同详情只有 ME / TE（没有运行数）的蓝图是明确的原版：按市场价，不标“未写明”', async () => {
+    const wrapper = await mountWith(
+      'Hammerhead II Blueprint\t1\tDrone Blueprint\tBlueprint\tMaterial Level: 10 - Productivity Level: 20',
+      1,
+    );
+    expect(wrapper.text()).not.toContain('Version not stated');
+    expect(wrapper.text()).not.toContain('runs');
+  });
 });

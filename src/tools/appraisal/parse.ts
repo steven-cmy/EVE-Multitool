@@ -49,6 +49,8 @@ export interface ParsedLine {
   bpcRuns?: number;
   /** 合同里写的材料等级 */
   bpcMe?: number;
+  /** 合同详情列有内容却不是副本（只有 ME / TE）：明确是原版蓝图 */
+  bpo?: boolean;
 }
 
 const entry = (raw: string, name: string, quantityText: string): ParsedLine => {
@@ -82,9 +84,10 @@ const parseTabbed = (line: string): ParsedLine | undefined => {
   // 合同物品：名称 / 数量 / 类型 / 分类 / 详情，BPC 的流程数在详情列
   if (columns.length >= 5 && parseQuantity(second) !== undefined) {
     const { bpc, bpcRuns, bpcMe } = parseContractDetails(columns[4]!);
-    return bpc
-      ? { ...entry(line, first, second), bpc, bpcRuns, bpcMe }
-      : entry(line, first, second);
+    if (bpc) {
+      return { ...entry(line, first, second), bpc, bpcRuns, bpcMe };
+    }
+    return columns[4]!.trim() ? { ...entry(line, first, second), bpo: true } : entry(line, first, second);
   }
   // 数量列为空（单个已组装物品）或根本不是数字（没显示数量列）时按 1
   if (!/\d/.test(second) || /\p{L}/u.test(second)) {

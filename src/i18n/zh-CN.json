@@ -599,6 +599,12 @@
       "removed": "副本 · {n} 次 · 已下架，不估价"
     },
     "removedTag": "已下架 · 不估价",
+    "formAll": "蓝图版本",
+    "form": {
+      "bpc": "副本",
+      "bpo": "原版"
+    },
+    "formAssumed": "未写明版本：按副本估",
     "bpcLoss": "按成品造一遍是亏的",
     "totalRange": "估价区间",
     "rangeSell": "按卖单",

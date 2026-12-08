@@ -599,6 +599,12 @@
       "removed": "Kopie · {n} Läufe · aus dem Spiel entfernt, nicht bewertet"
     },
     "removedTag": "Aus dem Spiel entfernt · nicht bewertet",
+    "formAll": "Blaupausen-Version",
+    "form": {
+      "bpc": "Kopie",
+      "bpo": "Original"
+    },
+    "formAssumed": "Version nicht angegeben: als Kopie angenommen",
     "bpcLoss": "Herstellung bringt Verlust",
     "totalRange": "Geschätzte Spanne",
     "rangeSell": "Verkauf",

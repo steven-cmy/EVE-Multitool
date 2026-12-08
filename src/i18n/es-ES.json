@@ -599,6 +599,12 @@
       "removed": "Copia · {n} ejecuciones · retirado del juego, sin valorar"
     },
     "removedTag": "Retirado del juego · sin valorar",
+    "formAll": "Versión del plano",
+    "form": {
+      "bpc": "Copia",
+      "bpo": "Original"
+    },
+    "formAssumed": "Versión no indicada: se supone copia",
     "bpcLoss": "Fabricarla da pérdidas",
     "totalRange": "Rango estimado",
     "rangeSell": "Venta",

@@ -599,6 +599,12 @@
       "removed": "복사본 · {n}회 · 게임에서 제거됨, 평가 안 함"
     },
     "removedTag": "게임에서 제거됨 · 평가 안 함",
+    "formAll": "블루프린트 종류",
+    "form": {
+      "bpc": "복사본",
+      "bpo": "원본"
+    },
+    "formAssumed": "종류 미표기: 복사본으로 추정",
     "bpcLoss": "제작하면 손해",
     "totalRange": "추정 범위",
     "rangeSell": "판매 기준",

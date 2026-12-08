@@ -599,6 +599,12 @@
       "removed": "Copie · {n} exécutions · retiré du jeu, non estimé"
     },
     "removedTag": "Retiré du jeu · non estimé",
+    "formAll": "Version du plan",
+    "form": {
+      "bpc": "Copie",
+      "bpo": "Original"
+    },
+    "formAssumed": "Version non indiquée : copie supposée",
     "bpcLoss": "La fabriquer fait perdre de l'argent",
     "totalRange": "Fourchette estimée",
     "rangeSell": "Vente",
