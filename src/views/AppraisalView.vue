@@ -158,12 +158,12 @@ const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-type RowKind = 'market' | 'bpc' | 'abyssal';
+type RowKind = 'market' | 'bpc' | 'abyssal' | 'removed';
 
 interface AppraisalRow {
   /** typeID；蓝图副本按流程数分行：`typeID:bpc:流程数` */
   key: string;
-  /** bpc / abyssal 只在合同里流通，没有市场价，单价按 estimate.ts 估算 */
+  /** removed = 未发布（已从游戏移除）的物品，一律不估价；bpc / abyssal 只在合同里流通，没有市场价，单价按 estimate.ts 估算 */
   kind: RowKind;
   bpcRuns?: number;
   /** BPC 下限的路径：T1 按拷贝、T2 按发明、势力等特殊蓝图下限 0 */
@@ -266,6 +266,7 @@ const columns = computed(() => [
       ),
       row.kind === 'bpc' ? tag(bpcTagText(row)) : undefined,
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
+      row.kind === 'removed' ? tag(i18n.t('appraisal.removedTag')) : undefined,
       row.lossMaking ? tag(i18n.t('appraisal.bpcLoss')) : undefined,
       noOrders(row) ? tag(i18n.t('appraisal.noMarket')) : undefined,
     ],
@@ -433,7 +434,7 @@ const refreshPrices = async () => {
           lossMaking: result.lossMaking,
         };
       }
-      return row.kind === 'abyssal' ? row : withPrices(row);
+      return row.kind === 'abyssal' || row.kind === 'removed' ? row : withPrices(row);
     });
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -502,7 +503,7 @@ const estimate = async () => {
         ? [
             {
               key,
-              kind: group.kind,
+              kind: type.published === false ? ('removed' as const) : group.kind,
               bpcRuns: group.bpcRuns,
               bpcMe: group.bpcMe,
               metaGroupID: type.metaGroupID,

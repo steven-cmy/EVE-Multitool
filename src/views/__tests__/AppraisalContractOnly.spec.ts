@@ -11,6 +11,7 @@ const TYPES: Record<number, string> = {
   910: 'Hammerhead II Blueprint',
   911: 'Navy Thing Blueprint',
   901: 'Abyssal Thing',
+  902: 'Old Thing',
 };
 
 vi.mock('@/api/sde', async (original) => ({
@@ -23,6 +24,8 @@ vi.mock('@/api/sde', async (original) => ({
     name: { en: TYPES[id] },
     // 911 是势力蓝图
     ...(id === 911 && { metaGroupID: 4 }),
+    // 902 已下架（未发布）
+    published: id !== 902,
   }),
   loadAbyssalBases: async () => new Map([[901, [1]]]),
 }));
@@ -76,6 +79,20 @@ const router = createRouter({
 });
 
 describe('估价页：只在合同里流通的物品', () => {
+  it('任何未发布的物品都不估价：不进合计，也不请求价格', async () => {
+    sessionStorage.setItem('appraisal-session', JSON.stringify({ text: 'Tritanium 100\nOld Thing 5', mode: 'exact' }));
+    const wrapper = mount(AppraisalView, {
+      global: {
+        plugins: [createPinia(), i18n, router],
+        stubs: { MarketLocationPicker: true, PriceMethodPicker: true, TypeImage: true },
+      },
+    });
+    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(2));
+    expect(wrapper.text()).toContain('Removed from the game · not valued');
+    expect(marketStats.mock.calls.every(([, ids]) => ids.length === 1 && ids[0] === 34)).toBe(true);
+  });
+
   beforeEach(() => {
     sessionStorage.clear();
     i18n.global.locale.value = 'en-US';

@@ -7,9 +7,10 @@
  * - 势力 / 剧情 / 死亡空间 / 限时等特殊蓝图（蓝图自己或成品的 metaGroupID 在 SPECIAL_META_GROUPS 里）：
  *   游戏里没有流通的原图，也发明不出来，下限 0。SDE 里它们大多仍带拷贝活动（势力 672/818），
  *   但那只是数据库里的定义，不代表有原图，所以要先排除。
- * - 能被某张 T1 蓝图发明（T2）：我们不判断这份副本的真实来源，只给下限。T2 原图只在早期发放过、极其稀少，
- *   但只要这张 T2 蓝图在 SDE 里有拷贝活动（可能存在原图），这份副本就有可能是原图拷出来的，
- *   下限取最低的那条路径 = 拷贝任务费；没有拷贝活动（不可能有原图）才按发明成本。
+ * - 能被某张 T1 蓝图发明（T2）：我们不判断这份副本的真实来源，只给下限。T2 原图只在发明系统上线前的早期发放过、极其稀少，
+ *   所以按“改版前 / 改版后”分：成品是改版前的物品（SDE 没有上线日期，用 typeID 近似，见 T2_ORIGINAL_ERA_MAX_TYPE_ID）
+ *   且蓝图有拷贝活动，就可能有原图，这份副本有可能是原图拷出来的，下限取拷贝任务费；
+ *   改版后的物品不可能有原图，一律按发明成本。
  *   发明：每次尝试 = 发明任务费 + 数据核心 + 输入的 T1 副本（按拷贝成本），除以成功率得到每份期望成本，
  *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器。多个 T1 来源时取最便宜的一条。
  *   合同里看不到 ME / TE 的情况很多，所以不用它们判断来源。
@@ -34,6 +35,13 @@ import {
   estimatedItemValue,
   manufacturingProfit,
 } from '@/tools/industry/manufacturing';
+
+/**
+ * T2 发明系统上线（2006 年底改版）前的物品 typeID 上界（不含）。SDE 没有物品的上线日期，
+ * 而 typeID 基本按加入游戏的先后递增，这里用它近似“改版前”：低于它的 T2 成品算可能有原图。
+ * 是近似：个别老物品后来重做过，typeID 偏高；要调整只改这一个数。
+ */
+export const T2_ORIGINAL_ERA_MAX_TYPE_ID = 23000;
 
 export const BPC_COST_ASSUMPTIONS = {
   costIndex: 0.05,
@@ -274,9 +282,10 @@ export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
     basis = 'special';
   } else if (input.sources.length > 0) {
     basis = input.sources.every(isRelic) ? 'reverse' : 'invention';
-    // T2 可能来自早期原图的拷贝：有拷贝活动就取拷贝成本当下限（比发明便宜）
+    // 改版前的 T2 可能来自早期原图的拷贝：有拷贝活动就取拷贝成本当下限（比发明便宜）
+    const productID = input.blueprint?.activities.manufacturing?.products?.[0]?.typeID;
     const fromOriginal =
-      basis === 'invention' && input.blueprint
+      basis === 'invention' && input.blueprint && productID !== undefined && productID < T2_ORIGINAL_ERA_MAX_TYPE_ID
         ? copyFee(input.blueprint, runs, input.adjustedPrice)
         : undefined;
     if (fromOriginal !== undefined) {
