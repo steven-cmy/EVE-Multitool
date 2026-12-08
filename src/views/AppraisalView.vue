@@ -143,6 +143,7 @@ import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
 import {
   estimateBpc,
+  hasOriginal,
   inventionSourcesOf,
   isSpecialMetaGroup,
   type BpcBasis,
@@ -191,6 +192,8 @@ interface AppraisalRow {
   blueprint?: boolean;
   form?: 'bpc' | 'bpo';
   formKnown?: boolean;
+  /** 这张蓝图有原版（T1）；没有原版的只能是副本，不显示切换 */
+  canToggle?: boolean;
   typeID: number;
   name: string;
   quantity: number;
@@ -226,7 +229,7 @@ const hasContractOnly = computed(() => rows.value.some(isEstimated));
 const estimatedRows = computed(() =>
   rows.value.filter((row) => isEstimated(row) && (row.estimateHigh ?? 0) > 0),
 );
-const blueprintRows = computed(() => rows.value.filter((row) => row.blueprint && row.kind !== 'removed'));
+const blueprintRows = computed(() => rows.value.filter((row) => row.canToggle && row.kind !== 'removed'));
 const allForm = computed(() => {
   const forms = new Set(blueprintRows.value.map((row) => row.form));
   return forms.size === 1 ? [...forms][0] : null;
@@ -287,8 +290,8 @@ const columns = computed(() => [
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
       row.kind === 'removed' ? tag(i18n.t('appraisal.removedTag')) : undefined,
       row.lossMaking ? tag(i18n.t('appraisal.bpcLoss')) : undefined,
-      row.blueprint && row.kind !== 'removed' && !row.formKnown ? tag(i18n.t('appraisal.formAssumed')) : undefined,
-      row.blueprint && row.kind !== 'removed'
+      row.canToggle && row.kind !== 'removed' && !row.formKnown ? tag(i18n.t('appraisal.formAssumed')) : undefined,
+      row.canToggle && row.kind !== 'removed'
         ? h(
             NRadioGroup,
             { value: row.form, size: 'tiny', class: 'appraisal-form', onUpdateValue: (value: 'bpc' | 'bpo') => setForm(row.key, value) },
@@ -403,12 +406,12 @@ const applyForm = (row: AppraisalRow, form: 'bpc' | 'bpo'): AppraisalRow => ({
 });
 
 const setForm = (key: string, form: 'bpc' | 'bpo') => {
-  rows.value = rows.value.map((row) => (row.key === key && row.blueprint ? applyForm(row, form) : row));
+  rows.value = rows.value.map((row) => (row.key === key && row.canToggle ? applyForm(row, form) : row));
   void refreshPrices();
 };
 
 const setAllForms = (form: 'bpc' | 'bpo') => {
-  rows.value = rows.value.map((row) => (row.blueprint && row.kind !== 'removed' ? applyForm(row, form) : row));
+  rows.value = rows.value.map((row) => (row.canToggle && row.kind !== 'removed' ? applyForm(row, form) : row));
   void refreshPrices();
 };
 
@@ -527,19 +530,39 @@ const estimate = async () => {
         bpcRuns?: number;
         bpcMe?: number;
         blueprint: boolean;
+        canToggle: boolean;
         form?: 'bpc' | 'bpo';
         formKnown: boolean;
       }
     >();
     // 能制造东西的蓝图；粘贴文本没写明副本还是原版的，默认按副本（原版不常见，且市场价会虚高）
-    const blueprintIds = new Set(
-      (await getBlueprintTable().catch(() => []))
-        .filter((blueprint) => blueprint.activities.manufacturing)
-        .map((blueprint) => blueprint.blueprintTypeID),
+    const table = (await getBlueprintTable().catch(() => [])).filter(
+      (blueprint) => blueprint.activities.manufacturing,
     );
+    const blueprintIds = new Set(table.map((blueprint) => blueprint.blueprintTypeID));
+    // 有没有原版：T1 才有（T2、T3、势力等按不存在处理）；没有原版的只能是副本，不给切换
+    const originals = new Map<number, boolean>();
+    for (const typeID of new Set(kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)))) {
+      const blueprint = table.find((entry) => entry.blueprintTypeID === typeID);
+      const productID = blueprint?.activities.manufacturing?.products?.[0]?.typeID;
+      const [own, product] = await Promise.all([
+        getType(typeID),
+        productID === undefined ? undefined : getType(productID),
+      ]);
+      originals.set(
+        typeID,
+        hasOriginal({
+          blueprint,
+          sources: inventionSourcesOf(typeID, table),
+          special: isSpecialMetaGroup(own?.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
+        }),
+      );
+    }
     for (const item of kept) {
       const blueprint = blueprintIds.has(item.typeID);
       const formKnown = Boolean(item.bpc || item.bpo);
+      // 合同明确写了原版的照写的算（真有人卖）；其余没有原版的只能是副本
+      const canToggle = blueprint && (originals.get(item.typeID) === true || Boolean(item.bpo));
       const form: 'bpc' | 'bpo' | undefined = blueprint ? (item.bpo ? 'bpo' : 'bpc') : undefined;
       const kind: RowKind =
         form === 'bpc' ? 'bpc' : form === 'bpo' ? 'market' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
@@ -559,6 +582,7 @@ const estimate = async () => {
           bpcRuns: item.bpcRuns,
           bpcMe: item.bpcMe,
           blueprint,
+          canToggle,
           form,
           formKnown,
         });
@@ -586,6 +610,7 @@ const estimate = async () => {
               key,
               kind: type.published === false ? ('removed' as const) : group.kind,
               blueprint: group.blueprint,
+              canToggle: group.canToggle,
               form: group.form,
               formKnown: group.formKnown,
               bpcRuns: group.bpcRuns,

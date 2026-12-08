@@ -260,6 +260,17 @@ function residualValue(input: BpcEstimateInput): number | undefined {
   return netRevenue - cost * (1 + BPC_RESIDUAL_ASSUMPTIONS.profitMargin);
 }
 
+/**
+ * 这张蓝图在游戏里有没有原版（BPO）：特殊蓝图（势力等）没有流通的原图，T2 / T3 的原图按不存在处理
+ * （T2 能被发明、T3 只能逆向，见上），其余要有拷贝活动才有可能在市场上买到原版。
+ * SDE 里带拷贝活动不代表真有人卖，所以只有 T1 才算有。
+ */
+export const hasOriginal = (input: {
+  blueprint: SdeBlueprint | undefined;
+  sources: SdeBlueprint[];
+  special: boolean;
+}): boolean => !input.special && input.sources.length === 0 && Boolean(input.blueprint?.activities.copying);
+
 export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
   const runs = Math.max(1, input.runs);
 

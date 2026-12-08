@@ -175,23 +175,23 @@ describe('估价页：只在合同里流通的物品', () => {
     await flushPromises();
   };
 
-  it('没写明版本的蓝图默认按副本估，并标出；可以逐个切成原版按市场价取', async () => {
+  it('没写明版本的 T1 蓝图默认按副本估，并标出；可以逐个切成原版按市场价取', async () => {
     marketStats.mockClear();
-    const wrapper = await mountWith('Tritanium 100\nHammerhead II Blueprint 1', 2);
+    const wrapper = await mountWith('Tritanium 100\nArmageddon Blueprint 1', 2);
     expect(wrapper.text()).toContain('Version not stated: assumed copy');
     expect(wrapper.text()).toContain('Copy · 1 runs');
-    expect(marketStats.mock.calls.every(([, ids]) => !ids.includes(910))).toBe(true);
+    expect(marketStats.mock.calls.every(([, ids]) => !ids.includes(900))).toBe(true);
 
     await clickForm(wrapper, 'tbody tr:nth-child(2)', 'Original');
     expect(wrapper.text()).not.toContain('Copy · 1 runs');
-    expect(marketStats.mock.calls.some(([, ids]) => ids.includes(910))).toBe(true);
+    expect(marketStats.mock.calls.some(([, ids]) => ids.includes(900))).toBe(true);
   });
 
-  it('整体切换：所有蓝图一起换版本；合同里明确写了的也跟着换', async () => {
+  it('整体切换：所有能切换的蓝图一起换版本；合同里明确写了的也跟着换', async () => {
     marketStats.mockClear();
     const wrapper = await mountWith(
       [
-        'Hammerhead II Blueprint 1',
+        'Armageddon Blueprint 1',
         'Armageddon Blueprint\t1\tBattleship Blueprint\tBlueprint\tBLUEPRINT COPY - Runs: 10 - Material Level: 2 - Productivity Level: 4',
       ].join('\n'),
       2,
@@ -199,10 +199,19 @@ describe('估价页：只在合同里流通的物品', () => {
     expect(wrapper.text()).toContain('Copy · 10 runs');
     await clickForm(wrapper, '.appraisal-form-all', 'Original');
     expect(wrapper.text()).not.toContain('runs');
-    expect(marketStats.mock.calls.some(([, ids]) => ids.includes(900) && ids.includes(910))).toBe(true);
+    expect(marketStats.mock.calls.some(([, ids]) => ids.includes(900))).toBe(true);
     await clickForm(wrapper, '.appraisal-form-all', 'Copy');
     expect(wrapper.text()).toContain('Copy · 10 runs');
     expect(wrapper.text()).toContain('Copy · 1 runs');
+  });
+
+  it('没有原版的蓝图（T2 能发明、势力蓝图）只能是副本：不显示切换，也不标“未写明”', async () => {
+    const wrapper = await mountWith('Hammerhead II Blueprint 1\nNavy Thing Blueprint 1', 2);
+    expect(wrapper.text()).toContain('Copy · 1 runs · low: invention cost');
+    expect(wrapper.text()).toContain('Copy · 1 runs · faction / special blueprint');
+    expect(wrapper.text()).not.toContain('Version not stated');
+    expect(wrapper.find('.appraisal-form-all').exists()).toBe(false);
+    expect(wrapper.find('.appraisal-form').exists()).toBe(false);
   });
 
   it('合同详情只有 ME / TE（没有运行数）的蓝图是明确的原版：按市场价，不标“未写明”', async () => {
