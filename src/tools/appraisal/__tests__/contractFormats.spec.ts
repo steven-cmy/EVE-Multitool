@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateBpc, inventionSourcesOf, isSpecialMetaGroup, T2_ORIGINAL_ERA_MAX_TYPE_ID } from '../estimate';
+import { estimateBpc, inventionSourcesOf, isSpecialMetaGroup, mayHaveOriginal, T2_ORIGINAL_ERA_MAX_TYPE_ID } from '../estimate';
 import { parseKillmail, parseContractDetails, parseLootLine, parseQuantity } from '../formats';
 import { parseLines } from '../parse';
 import { resolveLines } from '../resolve';
@@ -159,7 +159,7 @@ describe('BPC 估价区间', () => {
     blueprintTypeID: 910,
     activities: { copying: { time: 100 }, manufacturing: manufacturing(10) },
   };
-  // 920：改版后的 T2（成品 typeID 在 T2_ORIGINAL_ERA_MAX_TYPE_ID 之后），即使有拷贝活动也不可能有原图
+  // 920：Revelations II 之后的 T2（成品 typeID 在 T2_ORIGINAL_ERA_MAX_TYPE_ID 之后），即使有拷贝活动也不可能有原图
   const t2Late: SdeBlueprint = {
     blueprintTypeID: 920,
     activities: { copying: { time: 100 }, manufacturing: manufacturing(T2_ORIGINAL_ERA_MAX_TYPE_ID + 1) },
@@ -225,7 +225,7 @@ describe('BPC 估价区间', () => {
     expect(result.lossMaking).toBe(false);
   });
 
-  it('改版前、带拷贝活动的 T2：可能来自原图，下限取拷贝成本（比发明便宜），不依赖合同里的 ME / TE', () => {
+  it('Revelations II 之前、带拷贝活动的 T2：可能来自原图，下限取拷贝成本（比发明便宜），不依赖合同里的 ME / TE', () => {
     // EIV = 50×5 = 250，每流程 250 × 0.02 = 5，费率 0.0925
     const result = estimate(t2Original, 5);
     expect(result.basis).toBe('copy');
@@ -234,7 +234,16 @@ describe('BPC 估价区间', () => {
     expect(estimate(t2Original, 5, { me: 7 }).low).toBeCloseTo(result.low, 6);
   });
 
-  it('改版后的 T2：不可能有原图，即使有拷贝活动也按发明成本', () => {
+  it('Revelations II 的时间界线：Trinity 才出的类别按组别排除，其余按 typeID 近似', () => {
+    expect(mayHaveOriginal(11371, 324)).toBe(true); // Wolf（突击护卫舰）
+    expect(mayHaveOriginal(11387, 893)).toBe(false); // Hyena（电子攻击舰，Trinity），typeID 虽小也排除
+    expect(mayHaveOriginal(22428, 898)).toBe(false); // Redeemer（黑隐特勤舰）
+    expect(mayHaveOriginal(28659, 900)).toBe(false);
+    expect(mayHaveOriginal(T2_ORIGINAL_ERA_MAX_TYPE_ID, undefined)).toBe(false);
+    expect(mayHaveOriginal(undefined, undefined)).toBe(false);
+  });
+
+  it('Revelations II 之后的 T2：不可能有原图，即使有拷贝活动也按发明成本', () => {
     const result = estimate(t2Late, 5);
     expect(result.basis).toBe('invention');
     expect(result.low).toBeCloseTo(inventionLow, 6);
