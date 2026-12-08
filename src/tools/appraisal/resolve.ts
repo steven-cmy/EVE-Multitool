@@ -9,7 +9,6 @@ export interface ResolvedItem {
   /** 合同里的蓝图副本；流程数只用于显示，价格按每份副本 */
   bpc?: boolean;
   bpcRuns?: number;
-  bpcMe?: number;
 }
 
 /** 把解析出的行匹配成 typeID；名称查询方式由调用方给（同名只查一次） */
@@ -46,7 +45,7 @@ export async function resolveLines(
       typeID,
       quantity,
       ...(line.section && { section: line.section }),
-      ...(line.bpc && { bpc: true, bpcRuns: line.bpcRuns, bpcMe: line.bpcMe }),
+      ...(line.bpc && { bpc: true, bpcRuns: line.bpcRuns }),
     });
 
     if (line.charge) {

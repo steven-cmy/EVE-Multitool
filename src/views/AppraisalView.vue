@@ -78,6 +78,9 @@
         </div>
 
         <p v-if="hasEstimated" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
+        <p v-if="hasSections && hasUnknownSection" class="appraisal-note">
+          {{ i18n.t('appraisal.unknownSectionNote') }}
+        </p>
 
         <!-- 两种模式的列不同，切换时重建表格，让默认排序重新生效 -->
         <n-data-table
@@ -112,11 +115,7 @@ import {
 import { findTypeByExactName, getBlueprint, getType, loadAbyssalBases, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
-import {
-  abyssalAnchorPrice,
-  blueprintTypeIds,
-  estimateBpcValue,
-} from '@/tools/appraisal/estimate';
+import { estimateBpcCopyCost } from '@/tools/appraisal/estimate';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import {
   loadAppraisalSession,
@@ -146,8 +145,7 @@ interface AppraisalRow {
   /** bpc / abyssal 只在合同里流通，没有市场价，单价按 estimate.ts 估算 */
   kind: RowKind;
   bpcRuns?: number;
-  bpcMe?: number;
-  /** 估算的单价（每份 BPC / 每件深渊装备）；估不出来为 undefined */
+  /** 估算的单价：BPC 为拷贝成本；深渊装备不估价；估不出来为 undefined */
   estimate?: number;
   typeID: number;
   name: string;
@@ -158,6 +156,8 @@ interface AppraisalRow {
   reference?: number;
   /** 精确模式的订单统计；切换取价方式时直接重算，不再请求 */
   stats?: MarketStats;
+  /** 精确模式的价格已取回 */
+  priced?: boolean;
 }
 
 const saved = loadAppraisalSession();
@@ -172,6 +172,7 @@ const unrecognized = ref<string[]>([]);
 const capHit = ref(false);
 const scope = ref<'all' | 'dropped' | 'destroyed'>('all');
 const hasSections = ref(false);
+const hasUnknownSection = ref(false);
 
 const isEstimated = (row: AppraisalRow): boolean => row.kind !== 'market';
 /** 排序与小计用的单价：合同专属物品用估算价 */
@@ -201,6 +202,10 @@ const totalVolume = computed(() =>
 
 const price = (value: number | undefined) => h(PriceText, { value });
 
+/** 精确模式下取回价格后买卖单都没有：价格显示 0 不代表物品不值钱 */
+const noOrders = (row: AppraisalRow): boolean =>
+  mode.value === 'exact' && row.kind === 'market' && row.priced === true && row.buy === 0 && row.sell === 0;
+
 const tag = (text: string) => h('span', { class: 'appraisal-tag' }, text);
 
 // 买单、卖单、参考价列是单价，小计列是单价 × 数量
@@ -225,6 +230,7 @@ const columns = computed(() => [
       ),
       row.kind === 'bpc' ? tag(i18n.t('appraisal.bpcTag', { n: row.bpcRuns ?? 1 })) : undefined,
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
+      noOrders(row) ? tag(i18n.t('appraisal.noMarket')) : undefined,
     ],
   },
   {
@@ -248,7 +254,8 @@ const columns = computed(() => [
           key: 'sell',
           sorter: (a: AppraisalRow, b: AppraisalRow) => unitSell(a) - unitSell(b),
           align: 'right' as const,
-          render: (row: AppraisalRow) => price(unitSell(row)),
+          render: (row: AppraisalRow) =>
+            isEstimated(row) && row.estimate === undefined ? '—' : price(unitSell(row)),
         },
         {
           title: i18n.t('appraisal.column.subtotal'),
@@ -305,31 +312,11 @@ const columns = computed(() => [
 const withMethodPrices = (row: AppraisalRow, stats: MarketStats | undefined): AppraisalRow => ({
   ...row,
   stats,
+  priced: true,
   buy: sidePrice(stats?.buy, marketStore.priceMethod),
   sell: sidePrice(stats?.sell, marketStore.priceMethod),
   reference: undefined,
 });
-
-/** 合同专属物品（BPC / 深渊装备）的估值需要的额外 typeID：蓝图的产物与材料、深渊装备的原版装备 */
-const estimateInputs = async (current: AppraisalRow[]) => {
-  const abyssalBases = await loadAbyssalBases().catch(() => new Map<number, number[]>());
-  const blueprints = new Map(
-    await Promise.all(
-      current
-        .filter((row) => row.kind === 'bpc')
-        .map(async (row) => [row.typeID, await getBlueprint(row.typeID)] as const),
-    ),
-  );
-  const ids = new Set<number>();
-  for (const row of current) {
-    if (row.kind === 'bpc') {
-      blueprintTypeIds(blueprints.get(row.typeID)).forEach((id) => ids.add(id));
-    } else if (row.kind === 'abyssal') {
-      (abyssalBases.get(row.typeID) ?? []).forEach((id) => ids.add(id));
-    }
-  }
-  return { abyssalBases, blueprints, ids: [...ids] };
-};
 
 const refreshPrices = async () => {
   if (rows.value.length === 0) {
@@ -340,46 +327,43 @@ const refreshPrices = async () => {
 
   try {
     const current = rows.value;
-    const extra = await estimateInputs(current);
+    // BPC 的拷贝成本只用 adjusted_price（EIV），不需要市场订单
     const references = await getReferencePrices();
     const adjustedPrice = (id: number) => references.get(id)?.adjustedPrice ?? 0;
+    const blueprints = new Map(
+      await Promise.all(
+        current
+          .filter((row) => row.kind === 'bpc')
+          .map(async (row) => [row.typeID, await getBlueprint(row.typeID)] as const),
+      ),
+    );
 
-    let unitPrice: (id: number) => number;
     let withPrices: (row: AppraisalRow) => AppraisalRow;
     if (mode.value === 'quick') {
       progress.value = undefined;
-      unitPrice = (id) => references.get(id)?.averagePrice ?? 0;
-      withPrices = (row) => ({ ...row, reference: unitPrice(row.typeID) || undefined });
+      withPrices = (row) => ({
+        ...row,
+        reference: references.get(row.typeID)?.averagePrice || undefined,
+      });
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
-      const allIds = [...new Set([...marketIds, ...extra.ids])];
-      progress.value = { done: 0, total: allIds.length };
-      const stats = await getMarketStatsBatch(marketStore.location, allIds, (done, total) => {
+      progress.value = { done: 0, total: marketIds.length };
+      const stats = await getMarketStatsBatch(marketStore.location, marketIds, (done, total) => {
         progress.value = { done, total };
       });
-      unitPrice = (id) => sidePrice(stats.get(id)?.sell, marketStore.priceMethod);
       withPrices = (row) => withMethodPrices(row, stats.get(row.typeID));
     }
 
-    rows.value = current.map((row) => {
-      if (row.kind === 'bpc') {
-        return {
-          ...row,
-          estimate: estimateBpcValue({
-            blueprint: extra.blueprints.get(row.typeID),
-            runs: row.bpcRuns ?? 1,
-            me: row.bpcMe ?? 0,
-            productPrice: unitPrice,
-            materialPrice: unitPrice,
-            adjustedPrice,
-          }),
-        };
-      }
-      if (row.kind === 'abyssal') {
-        return { ...row, estimate: abyssalAnchorPrice(extra.abyssalBases.get(row.typeID), unitPrice) };
-      }
-      return withPrices(row);
-    });
+    rows.value = current.map((row) =>
+      row.kind === 'bpc'
+        ? {
+            ...row,
+            estimate: estimateBpcCopyCost(blueprints.get(row.typeID), row.bpcRuns ?? 1, adjustedPrice),
+          }
+        : row.kind === 'abyssal'
+          ? row
+          : withPrices(row),
+    );
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -399,6 +383,7 @@ const estimate = async () => {
       findTypeByExactName,
     );
     hasSections.value = items.some((item) => item.section);
+    hasUnknownSection.value = items.some((item) => item.section === 'unknown');
     const kept = items.filter(
       (item) => scope.value === 'all' || !item.section || item.section === 'unknown' || item.section === scope.value,
     );
@@ -406,12 +391,12 @@ const estimate = async () => {
     // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
     const groups = new Map<
       string,
-      { typeID: number; quantity: number; kind: RowKind; bpcRuns?: number; bpcMe?: number }
+      { typeID: number; quantity: number; kind: RowKind; bpcRuns?: number }
     >();
     for (const item of kept) {
       const kind: RowKind = item.bpc ? 'bpc' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
       const key = item.bpc
-        ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}:${item.bpcMe ?? 0}`
+        ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}`
         : String(item.typeID);
       const group = groups.get(key);
       if (group) {
@@ -422,7 +407,6 @@ const estimate = async () => {
           quantity: item.quantity,
           kind,
           bpcRuns: item.bpcRuns,
-          bpcMe: item.bpcMe,
         });
       }
     }
@@ -448,7 +432,6 @@ const estimate = async () => {
               key,
               kind: group.kind,
               bpcRuns: group.bpcRuns,
-              bpcMe: group.bpcMe,
               typeID: type.typeID,
               name: pickLocale(type.name, lang.value),
               quantity: group.quantity,
