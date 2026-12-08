@@ -28,6 +28,16 @@
           <MarketLocationPicker />
           <PriceMethodPicker />
         </template>
+        <n-radio-group
+          v-if="hasSections"
+          v-model:value="scope"
+          size="small"
+          :aria-label="i18n.t('appraisal.scopeLabel')"
+        >
+          <n-radio-button value="all">{{ i18n.t('appraisal.scopeAll') }}</n-radio-button>
+          <n-radio-button value="dropped">{{ i18n.t('appraisal.scopeDropped') }}</n-radio-button>
+          <n-radio-button value="destroyed">{{ i18n.t('appraisal.scopeDestroyed') }}</n-radio-button>
+        </n-radio-group>
         <span v-if="progress" class="appraisal-progress num">
           {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
         </span>
@@ -57,18 +67,24 @@
             <span>{{ i18n.t('appraisal.totalReference') }}</span>
             <b class="num"><PriceText :value="totalReference" /></b>
           </div>
+          <div v-if="hasEstimated" class="appraisal-total">
+            <span>{{ i18n.t('appraisal.totalEstimated') }}</span>
+            <b class="num"><PriceText :value="totalEstimated" /></b>
+          </div>
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalVolume') }}</span>
             <b class="num">{{ totalVolume.toLocaleString(lang, { maximumFractionDigits: 2 }) }} m³</b>
           </div>
         </div>
 
+        <p v-if="hasEstimated" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
+
         <!-- 两种模式的列不同，切换时重建表格，让默认排序重新生效 -->
         <n-data-table
           :key="mode"
           :columns="columns"
           :data="rows"
-          :row-key="(row: AppraisalRow) => row.typeID"
+          :row-key="(row: AppraisalRow) => row.key"
           class="appraisal-table"
           size="small"
           :bordered="false"
@@ -93,9 +109,14 @@ import {
   getReferencePrices,
   type MarketStats,
 } from '@/api/market';
-import { findTypeByExactName, getType, pickLocale } from '@/api/sde';
+import { findTypeByExactName, getBlueprint, getType, loadAbyssalBases, pickLocale } from '@/api/sde';
 import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
+import {
+  abyssalAnchorPrice,
+  blueprintTypeIds,
+  estimateBpcValue,
+} from '@/tools/appraisal/estimate';
 import { takePendingAppraisal } from '@/tools/appraisal/queue';
 import {
   loadAppraisalSession,
@@ -117,7 +138,17 @@ const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
+type RowKind = 'market' | 'bpc' | 'abyssal';
+
 interface AppraisalRow {
+  /** typeID；蓝图副本按流程数分行：`typeID:bpc:流程数` */
+  key: string;
+  /** bpc / abyssal 只在合同里流通，没有市场价，单价按 estimate.ts 估算 */
+  kind: RowKind;
+  bpcRuns?: number;
+  bpcMe?: number;
+  /** 估算的单价（每份 BPC / 每件深渊装备）；估不出来为 undefined */
+  estimate?: number;
   typeID: number;
   name: string;
   quantity: number;
@@ -139,17 +170,38 @@ const progress = ref<{ done: number; total: number }>();
 const rows = ref<AppraisalRow[]>([]);
 const unrecognized = ref<string[]>([]);
 const capHit = ref(false);
+const scope = ref<'all' | 'dropped' | 'destroyed'>('all');
+const hasSections = ref(false);
 
-const totalBuy = computed(() => rows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0));
-const totalSell = computed(() => rows.value.reduce((sum, row) => sum + row.sell * row.quantity, 0));
+const isEstimated = (row: AppraisalRow): boolean => row.kind !== 'market';
+/** 排序与小计用的单价：合同专属物品用估算价 */
+const unitSell = (row: AppraisalRow) => (isEstimated(row) ? (row.estimate ?? 0) : row.sell);
+const unitReference = (row: AppraisalRow) =>
+  isEstimated(row) ? (row.estimate ?? 0) : (row.reference ?? 0);
+
+const marketRows = computed(() => rows.value.filter((row) => !isEstimated(row)));
+const hasEstimated = computed(() => rows.value.some(isEstimated));
+const totalEstimated = computed(() =>
+  rows.value
+    .filter(isEstimated)
+    .reduce((sum, row) => sum + (row.estimate ?? 0) * row.quantity, 0),
+);
+const totalBuy = computed(() =>
+  marketRows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0),
+);
+const totalSell = computed(() =>
+  marketRows.value.reduce((sum, row) => sum + row.sell * row.quantity, 0),
+);
 const totalReference = computed(() =>
-  rows.value.reduce((sum, row) => sum + referenceValue(row), 0),
+  marketRows.value.reduce((sum, row) => sum + referenceValue(row), 0),
 );
 const totalVolume = computed(() =>
   rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
 );
 
 const price = (value: number | undefined) => h(PriceText, { value });
+
+const tag = (text: string) => h('span', { class: 'appraisal-tag' }, text);
 
 // 买单、卖单、参考价列是单价，小计列是单价 × 数量
 const referenceValue = (row: AppraisalRow) => (row.reference ?? 0) * row.quantity;
@@ -165,12 +217,15 @@ const columns = computed(() => [
     title: i18n.t('appraisal.column.name'),
     key: 'name',
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.name.localeCompare(b.name),
-    render: (row: AppraisalRow) =>
+    render: (row: AppraisalRow) => [
       h(
         RouterLink,
         { to: { name: 'types-showinfo', params: { typeid: row.typeID } } },
         { default: () => row.name },
       ),
+      row.kind === 'bpc' ? tag(i18n.t('appraisal.bpcTag', { n: row.bpcRuns ?? 1 })) : undefined,
+      row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
+    ],
   },
   {
     title: i18n.t('appraisal.column.quantity'),
@@ -186,42 +241,55 @@ const columns = computed(() => [
           key: 'buy',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
-          render: (row: AppraisalRow) => price(row.buy),
+          render: (row: AppraisalRow) => (isEstimated(row) ? '—' : price(row.buy)),
         },
         {
           title: i18n.t('appraisal.column.sell'),
           key: 'sell',
-          sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
+          sorter: (a: AppraisalRow, b: AppraisalRow) => unitSell(a) - unitSell(b),
           align: 'right' as const,
-          render: (row: AppraisalRow) => price(row.sell),
+          render: (row: AppraisalRow) => price(unitSell(row)),
         },
         {
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) =>
-            a.sell * a.quantity - b.sell * b.quantity,
+            unitSell(a) * a.quantity - unitSell(b) * b.quantity,
           align: 'right' as const,
-          render: (row: AppraisalRow) => price(row.sell * row.quantity),
+          render: (row: AppraisalRow) => price(unitSell(row) * row.quantity),
         },
       ]
     : [
         {
           title: i18n.t('appraisal.column.reference'),
           key: 'reference',
-          sorter: (a: AppraisalRow, b: AppraisalRow) => (a.reference ?? 0) - (b.reference ?? 0),
+          sorter: (a: AppraisalRow, b: AppraisalRow) => unitReference(a) - unitReference(b),
           align: 'right' as const,
           render: (row: AppraisalRow) =>
-            row.reference === undefined ? i18n.t('appraisal.noReference') : price(row.reference),
+            isEstimated(row)
+              ? price(row.estimate)
+              : row.reference === undefined
+                ? i18n.t('appraisal.noReference')
+                : price(row.reference),
         },
         {
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
           defaultSortOrder: 'descend' as const,
-          sorter: (a: AppraisalRow, b: AppraisalRow) => referenceValue(a) - referenceValue(b),
+          sorter: (a: AppraisalRow, b: AppraisalRow) =>
+            unitReference(a) * a.quantity - unitReference(b) * b.quantity,
           align: 'right' as const,
           render: (row: AppraisalRow) =>
-            price(row.reference === undefined ? undefined : referenceValue(row)),
+            price(
+              isEstimated(row)
+                ? row.estimate === undefined
+                  ? undefined
+                  : row.estimate * row.quantity
+                : row.reference === undefined
+                  ? undefined
+                  : referenceValue(row),
+            ),
         },
       ]),
   {
@@ -242,6 +310,27 @@ const withMethodPrices = (row: AppraisalRow, stats: MarketStats | undefined): Ap
   reference: undefined,
 });
 
+/** 合同专属物品（BPC / 深渊装备）的估值需要的额外 typeID：蓝图的产物与材料、深渊装备的原版装备 */
+const estimateInputs = async (current: AppraisalRow[]) => {
+  const abyssalBases = await loadAbyssalBases().catch(() => new Map<number, number[]>());
+  const blueprints = new Map(
+    await Promise.all(
+      current
+        .filter((row) => row.kind === 'bpc')
+        .map(async (row) => [row.typeID, await getBlueprint(row.typeID)] as const),
+    ),
+  );
+  const ids = new Set<number>();
+  for (const row of current) {
+    if (row.kind === 'bpc') {
+      blueprintTypeIds(blueprints.get(row.typeID)).forEach((id) => ids.add(id));
+    } else if (row.kind === 'abyssal') {
+      (abyssalBases.get(row.typeID) ?? []).forEach((id) => ids.add(id));
+    }
+  }
+  return { abyssalBases, blueprints, ids: [...ids] };
+};
+
 const refreshPrices = async () => {
   if (rows.value.length === 0) {
     return;
@@ -250,25 +339,47 @@ const refreshPrices = async () => {
   error.value = undefined;
 
   try {
+    const current = rows.value;
+    const extra = await estimateInputs(current);
+    const references = await getReferencePrices();
+    const adjustedPrice = (id: number) => references.get(id)?.adjustedPrice ?? 0;
+
+    let unitPrice: (id: number) => number;
+    let withPrices: (row: AppraisalRow) => AppraisalRow;
     if (mode.value === 'quick') {
       progress.value = undefined;
-      const references = await getReferencePrices();
-      rows.value = rows.value.map((row) => ({
-        ...row,
-        reference: references.get(row.typeID)?.averagePrice || undefined,
-      }));
-      return;
+      unitPrice = (id) => references.get(id)?.averagePrice ?? 0;
+      withPrices = (row) => ({ ...row, reference: unitPrice(row.typeID) || undefined });
+    } else {
+      const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
+      const allIds = [...new Set([...marketIds, ...extra.ids])];
+      progress.value = { done: 0, total: allIds.length };
+      const stats = await getMarketStatsBatch(marketStore.location, allIds, (done, total) => {
+        progress.value = { done, total };
+      });
+      unitPrice = (id) => sidePrice(stats.get(id)?.sell, marketStore.priceMethod);
+      withPrices = (row) => withMethodPrices(row, stats.get(row.typeID));
     }
 
-    progress.value = { done: 0, total: rows.value.length };
-    const stats = await getMarketStatsBatch(
-      marketStore.location,
-      rows.value.map((row) => row.typeID),
-      (done, total) => {
-        progress.value = { done, total };
-      },
-    );
-    rows.value = rows.value.map((row) => withMethodPrices(row, stats.get(row.typeID)));
+    rows.value = current.map((row) => {
+      if (row.kind === 'bpc') {
+        return {
+          ...row,
+          estimate: estimateBpcValue({
+            blueprint: extra.blueprints.get(row.typeID),
+            runs: row.bpcRuns ?? 1,
+            me: row.bpcMe ?? 0,
+            productPrice: unitPrice,
+            materialPrice: unitPrice,
+            adjustedPrice,
+          }),
+        };
+      }
+      if (row.kind === 'abyssal') {
+        return { ...row, estimate: abyssalAnchorPrice(extra.abyssalBases.get(row.typeID), unitPrice) };
+      }
+      return withPrices(row);
+    });
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -287,28 +398,67 @@ const estimate = async () => {
       parseLines(text.value).lines,
       findTypeByExactName,
     );
-    const quantities = new Map<number, number>();
-    for (const item of items) {
-      quantities.set(item.typeID, (quantities.get(item.typeID) ?? 0) + item.quantity);
+    hasSections.value = items.some((item) => item.section);
+    const kept = items.filter(
+      (item) => scope.value === 'all' || !item.section || item.section === 'unknown' || item.section === scope.value,
+    );
+    const abyssalBases = await loadAbyssalBases().catch(() => new Map<number, number[]>());
+    // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
+    const groups = new Map<
+      string,
+      { typeID: number; quantity: number; kind: RowKind; bpcRuns?: number; bpcMe?: number }
+    >();
+    for (const item of kept) {
+      const kind: RowKind = item.bpc ? 'bpc' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
+      const key = item.bpc
+        ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}:${item.bpcMe ?? 0}`
+        : String(item.typeID);
+      const group = groups.get(key);
+      if (group) {
+        group.quantity += item.quantity;
+      } else {
+        groups.set(key, {
+          typeID: item.typeID,
+          quantity: item.quantity,
+          kind,
+          bpcRuns: item.bpcRuns,
+          bpcMe: item.bpcMe,
+        });
+      }
     }
 
-    let ids = [...quantities.keys()];
-    if (ids.length > MAX_ITEMS) {
+    let entries = [...groups.entries()];
+    if (entries.length > MAX_ITEMS) {
       capHit.value = true;
-      ids = ids.slice(0, MAX_ITEMS);
+      entries = entries.slice(0, MAX_ITEMS);
     }
 
-    const types = await Promise.all(ids.map((id) => getType(id)));
-    rows.value = types
-      .filter((type): type is NonNullable<typeof type> => Boolean(type))
-      .map((type) => ({
-        typeID: type.typeID,
-        name: pickLocale(type.name, lang.value),
-        quantity: quantities.get(type.typeID) ?? 0,
-        volume: type.volume ?? 0,
-        buy: 0,
-        sell: 0,
-      }));
+    const types = new Map(
+      await Promise.all(
+        [...new Set(entries.map(([, group]) => group.typeID))].map(
+          async (id) => [id, await getType(id)] as const,
+        ),
+      ),
+    );
+    rows.value = entries.flatMap(([key, group]) => {
+      const type = types.get(group.typeID);
+      return type
+        ? [
+            {
+              key,
+              kind: group.kind,
+              bpcRuns: group.bpcRuns,
+              bpcMe: group.bpcMe,
+              typeID: type.typeID,
+              name: pickLocale(type.name, lang.value),
+              quantity: group.quantity,
+              volume: type.volume ?? 0,
+              buy: 0,
+              sell: 0,
+            },
+          ]
+        : [];
+    });
     unrecognized.value = unresolved;
 
     await refreshPrices();
@@ -326,8 +476,10 @@ const onModeChange = () => {
 watch(
   () => marketStore.priceMethod,
   () => {
-    // 快速模式的行没有订单统计，只重算精确模式取到过价格的行
-    rows.value = rows.value.map((row) => (row.stats ? withMethodPrices(row, row.stats) : row));
+    // 取价方式只影响精确模式；订单统计与估算输入都有缓存，直接重算
+    if (mode.value === 'exact' && rows.value.length > 0) {
+      void refreshPrices();
+    }
   },
 );
 
@@ -344,6 +496,12 @@ onMounted(() => {
 });
 
 watch([text, mode], () => saveAppraisalSession({ text: text.value, mode: mode.value }));
+
+watch(scope, () => {
+  if (text.value.trim()) {
+    void estimate();
+  }
+});
 
 watch(text, (value) => {
   if (autoTimer) {
@@ -437,6 +595,16 @@ watch(
 }
 
 /* 价格组件默认按基线对齐、币种缩小，紧凑行里统一字号并居中 */
+.appraisal-table :deep(.appraisal-tag) {
+  margin-left: var(--s2);
+  padding: 0 var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .appraisal-table :deep(.price) {
   align-items: center;
 }

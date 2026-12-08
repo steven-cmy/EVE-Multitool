@@ -1,8 +1,15 @@
+import type { KillmailSection } from './formats';
 import type { ParsedLine } from './parse';
 
 export interface ResolvedItem {
   typeID: number;
   quantity: number;
+  /** 击杀报告里的段，其余格式没有 */
+  section?: KillmailSection;
+  /** 合同里的蓝图副本；流程数只用于显示，价格按每份副本 */
+  bpc?: boolean;
+  bpcRuns?: number;
+  bpcMe?: number;
 }
 
 /** 把解析出的行匹配成 typeID；名称查询方式由调用方给（同名只查一次） */
@@ -35,7 +42,12 @@ export async function resolveLines(
       continue;
     }
     const quantity = line.quantity ?? 1;
-    items.push({ typeID, quantity });
+    items.push({
+      typeID,
+      quantity,
+      ...(line.section && { section: line.section }),
+      ...(line.bpc && { bpc: true, bpcRuns: line.bpcRuns, bpcMe: line.bpcMe }),
+    });
 
     if (line.charge) {
       const chargeID = await find(line.charge);

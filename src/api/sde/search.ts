@@ -35,7 +35,9 @@ const loadSearchIndex = (): Promise<SdeSearchIndex> => {
 export const preloadSearchIndex = (): Promise<void> => loadSearchIndex().then(() => undefined);
 
 /** 统一的大小写 / 全角空格处理 */
-const normalize = (value: string) => value.replace(/\u3000/g, ' ').trim().toLowerCase();
+// NFKC 把全角字母数字（中文输入法粘贴常见）折成半角；不换行空格按普通空格处理
+const normalize = (value: string) =>
+  value.normalize('NFKC').replace(/[\u00a0\u3000]/g, ' ').trim().toLowerCase();
 
 const rowNames = (row: SdeSearchRow): string[] => {
   const names = [row[1], row[2], ...Object.values(row[5] ?? {})];
