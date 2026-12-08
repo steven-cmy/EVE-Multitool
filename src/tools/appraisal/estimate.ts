@@ -10,6 +10,9 @@
  *   SDE 里 T2 蓝图也大多带拷贝活动（1209 张里 1044 张），同样只是数据库定义，不能当作有原图的证据。
  *   每次尝试 = 发明任务费 + 数据核心 + 输入的 T1 副本（按拷贝成本），除以成功率得到每份期望成本，
  *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器。多个 T1 来源时取最便宜的一条。
+ * - T3 蓝图：只能由遗物逆向工程得到（SDE 里遗物是只有 invention 活动的记录，产物是 T3 蓝图）→ 按逆向工程成本，
+ *   口径同 tools/reverse：每次尝试消耗 1 个遗物 + 数据核心 + 任务费，除以成功率；产物是随机抽的，
+ *   按各产物等概率估算指定某一种的期望成本（× 产物种类数），再按每流程摊开。遗物状态不同概率与流程数不同，取最便宜的。
  * - 有拷贝活动的 T1 蓝图（市场上有 BPO 出售）→ 按拷贝任务费（EIV × 0.02 × 流程数 × 费率，见 copying.ts）。
  * - 其余 → 没有重置路径，下限 0。
  * 上限 = 剩余价值：成品净收入 − 材料 − 任务费 − 要求的利润（见 residualValue），是造的人最多愿意付的价。
@@ -22,6 +25,7 @@
 import type { SdeBlueprint } from '@/api/sde/types';
 import { copyingJobCost } from '@/tools/industry/copying';
 import { computeInventionPlan } from '@/tools/invention/invention';
+import { computeReverse } from '@/tools/reverse/reverse';
 import {
   computeManufacturing,
   estimatedItemValue,
@@ -43,8 +47,8 @@ export const SPECIAL_META_GROUPS: ReadonlySet<number> = new Set([3, 4, 5, 6, 15,
 export const isSpecialMetaGroup = (metaGroupID: number | undefined): boolean =>
   metaGroupID !== undefined && SPECIAL_META_GROUPS.has(metaGroupID);
 
-/** 下限（重置成本）走哪条路：copy = T1 按拷贝，invention = T2 按发明，special = 势力等特殊蓝图，none = 没有路径 */
-export type BpcBasis = 'copy' | 'invention' | 'special' | 'none';
+/** 下限（重置成本）走哪条路：copy = T1 按拷贝，invention = T2 按发明，reverse = T3 按逆向工程，special = 势力等特殊蓝图，none = 没有路径 */
+export type BpcBasis = 'copy' | 'invention' | 'reverse' | 'special' | 'none';
 
 export interface BpcEstimate {
   basis: BpcBasis;
@@ -105,7 +109,10 @@ const copyFee = (
   }).total;
 };
 
-/** 经某张 T1 蓝图发明出 T2 蓝图的每流程期望成本；缺数据核心价格或概率时 undefined */
+/** 遗物：只有 invention 活动、没有制造活动的“蓝图”（T3 逆向工程的来源） */
+const isRelic = (source: SdeBlueprint): boolean => !source.activities.manufacturing;
+
+/** 经某张 T1 蓝图发明（或经遗物逆向工程）出目标蓝图的每流程期望成本；缺价格或概率时 undefined */
 const inventionCostPerRun = (
   source: SdeBlueprint,
   t2TypeID: number,
@@ -123,6 +130,40 @@ const inventionCostPerRun = (
   if (prices.some((price) => !(price > 0))) {
     return undefined;
   }
+  const datacoreCost = datacores.reduce(
+    (sum, material, index) => sum + material.quantity * prices[index]!,
+    0,
+  );
+
+  if (isRelic(source)) {
+    // 逆向工程：每次尝试消耗 1 个遗物（按参考均价买入），任务费的 EIV 取遗物的 adjusted_price（同 ReverseEngineeringPanel）
+    const relicPrice = materialPrice(source.blueprintTypeID);
+    if (!(relicPrice > 0)) {
+      return undefined;
+    }
+    const reverse = computeReverse({
+      baseProbability: product.probability,
+      baseRuns: product.quantity,
+      skills: { encryption: 5, science1: 5, science2: 5 },
+      eiv: adjustedPrice(source.blueprintTypeID),
+      costIndex: BPC_COST_ASSUMPTIONS.costIndex,
+      costBonus: 1,
+      facilityTax: BPC_COST_ASSUMPTIONS.facilityTax,
+      sccSurcharge: BPC_COST_ASSUMPTIONS.sccSurcharge,
+      alphaTax: BPC_COST_ASSUMPTIONS.alphaTax,
+      alpha: false,
+      datacoreCost,
+      decryptorPrice: 0,
+      sdeSeconds: 0,
+      timeFactor: 1,
+      relicPrice,
+      outcomeCount: invention.products?.length ?? 1,
+    });
+    return Number.isFinite(reverse.expectedPerSpecific)
+      ? reverse.expectedPerSpecific / reverse.runs
+      : undefined;
+  }
+
   const inputCopy = copyFee(source, 1, adjustedPrice);
   const eiv = eivOf(source, adjustedPrice);
   if (inputCopy === undefined || !(eiv > 0)) {
@@ -140,10 +181,7 @@ const inventionCostPerRun = (
     sccSurcharge: BPC_COST_ASSUMPTIONS.sccSurcharge,
     alphaTax: BPC_COST_ASSUMPTIONS.alphaTax,
     alpha: false,
-    datacoreCost: datacores.reduce(
-      (sum, material, index) => sum + material.quantity * prices[index]!,
-      0,
-    ),
+    datacoreCost,
     decryptorPrice: 0,
     bpc: { kind: 'copy', fee: inputCopy, seconds: 0 },
     sdeSeconds: 0,
@@ -227,7 +265,7 @@ export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
   if (input.special) {
     basis = 'special';
   } else if (input.sources.length > 0) {
-    basis = 'invention';
+    basis = input.sources.every(isRelic) ? 'reverse' : 'invention';
     const perRun = input.sources
       .map((source) =>
         inventionCostPerRun(source, input.blueprint?.blueprintTypeID ?? 0, input.adjustedPrice, input.referencePrice),

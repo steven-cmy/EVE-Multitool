@@ -520,6 +520,7 @@
         "manufacturing": "Used as a material in manufacturing",
         "reaction": "Used as a material in reactions",
         "invention": "Used as an input in invention",
+      "reverse": "Copy · {n} runs · low: reverse engineering cost",
         "ship": "Ships that can fit this"
       },
       "with": {
@@ -601,7 +602,7 @@
     "rangeSell": "Sell side",
     "rangeBuy": "Buy side",
     "rangeReference": "Reference",
-    "estimateNote": "Total buy, total sell and the price columns contain only prices taken from the market. Blueprint copies have no market orders, so they get an estimated range instead, shown separately and added into the range total. Low = what it would cost to make the copy again: for T1 the copy job fee; for T2 the expected invention cost per run times the runs left (skills V, no decryptor), because T2 originals were only handed out early on and are extremely rare. Faction, storyline and other special blueprints have no original in circulation and cannot be invented, so their low is 0. High = what a builder could pay: product revenue after 7.5% tax, minus materials at the contract's ME, minus job fee, minus a 10% profit on cost; never below the low end, and a copy that loses money when built is tagged. Products, materials and datacores are priced at the CCP reference average, whichever mode is selected. The original's price, time, research and scarcity are left out, so these are rough ranges, not prices. Abyssal modules are not priced: their value depends on rolled attributes that the pasted text does not contain, so check them on Mutamarket.",
+    "estimateNote": "Total buy, total sell and the price columns contain only prices taken from the market. Blueprint copies have no market orders, so they get an estimated range instead, shown separately and added into the range total. Low = what it would cost to make the copy again: for T1 the copy job fee; for T2 the expected invention cost per run times the runs left (skills V, no decryptor), because T2 originals were only handed out early on and are extremely rare. For T3 it is the expected reverse-engineering cost (relic, datacores and job fee, every possible blueprint assumed equally likely). Faction, storyline and other special blueprints have no original in circulation and cannot be invented, so their low is 0. High = what a builder could pay: product revenue after 7.5% tax, minus materials at the contract's ME, minus job fee, minus a 10% profit on cost; never below the low end, and a copy that loses money when built is tagged. Products, materials and datacores are priced at the CCP reference average, whichever mode is selected. The original's price, time, research and scarcity are left out, so these are rough ranges, not prices. Abyssal modules are not priced: their value depends on rolled attributes that the pasted text does not contain, so check them on Mutamarket.",
     "scopeLabel": "Killmail items",
     "scopeAll": "All",
     "scopeDropped": "Dropped",

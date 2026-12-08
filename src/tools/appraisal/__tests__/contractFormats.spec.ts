@@ -164,10 +164,24 @@ describe('BPC 估价区间', () => {
     activities: { copying: { time: 100 }, manufacturing: manufacturing(11) },
   };
   const nothing: SdeBlueprint = { blueprintTypeID: 800, activities: { manufacturing: manufacturing(11) } };
-  const table = [t1, t2NoOriginal, t2Original, faction, nothing];
+  // T3：遗物 5000 逆向出两种 T3 蓝图（只有 invention 活动）；950 是其中一种
+  const relic: SdeBlueprint = {
+    blueprintTypeID: 5000,
+    activities: {
+      invention: {
+        materials: [material(35, 3)],
+        products: [
+          { typeID: 950, quantity: 20, probability: 0.26 },
+          { typeID: 951, quantity: 20, probability: 0.26 },
+        ],
+      },
+    },
+  };
+  const t3: SdeBlueprint = { blueprintTypeID: 950, activities: { copying: { time: 100 }, manufacturing: manufacturing(12) } };
+  const table = [t1, t2NoOriginal, t2Original, faction, nothing, relic, t3];
   const adjusted = (id: number) => (id === 34 ? 5 : 10);
   const prices = (map: Record<number, number>) => (id: number) => map[id] ?? 0;
-  const base = prices({ 34: 6, 35: 10, 10: 1000, 11: 1000 });
+  const base = prices({ 34: 6, 35: 10, 10: 1000, 11: 1000, 5000: 200 });
   const estimate = (
     blueprint: SdeBlueprint,
     runs: number,
@@ -209,6 +223,19 @@ describe('BPC 估价区间', () => {
     const result = estimate(t2Original, 5);
     expect(result.basis).toBe('invention');
     expect(result.low).toBeCloseTo(inventionLow, 6);
+  });
+
+  it('T3：下限 = 逆向工程期望成本（遗物 + 数据核心 + 任务费）÷ 成功率 × 产物种类数，按流程摊开', () => {
+    // 任务费 = 遗物 adjusted 10 × 0.02 × 0.0925；数据核心 3×10；遗物 200；成功率 0.26 × (1 + 5/40 + 10/30)
+    const attempt = 10 * 0.02 * 0.0925 + 3 * 10 + 200;
+    const perRun = ((attempt / (0.26 * (1 + 5 / 40 + 10 / 30))) * 2) / 20;
+    const result = estimate(t3, 5);
+    expect(result.basis).toBe('reverse');
+    expect(result.low).toBeCloseTo(perRun * 5, 6);
+  });
+
+  it('T3 没有遗物价格：下限为 0，仍标为逆向工程', () => {
+    expect(estimate(t3, 5, { price: prices({ 34: 6, 35: 10 }) })).toMatchObject({ basis: 'reverse', low: 0 });
   });
 
   it('势力等特殊蓝图：即使 SDE 里有拷贝活动，下限也是 0，上限按剩余价值', () => {
