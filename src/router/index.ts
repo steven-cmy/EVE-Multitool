@@ -11,6 +11,7 @@ import invention from '@/router/invention';
 import reverse from '@/router/reverse';
 import reaction from '@/router/reaction';
 import rdf from '@/router/rdf';
+import br from '@/router/br';
 import market from '@/router/market';
 import reprocess from '@/router/reprocess';
 import appraisal from '@/router/appraisal';
@@ -45,6 +46,7 @@ const router = createRouter({
     ...reverse,
     ...reaction,
     ...rdf,
+    ...br,
     ...market,
     ...reprocess,
     ...appraisal,

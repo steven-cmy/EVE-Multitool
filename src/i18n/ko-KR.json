@@ -379,6 +379,10 @@
       "plan": {
         "title": "생산 계획",
         "desc": "제품을 전체 생산 체인으로 전개하고 수요를 합산해 구매와 제조를 비교하며 이익과 시간당 ISK를 보여 줍니다."
+      },
+      "br": {
+        "title": "전투 보고서",
+        "desc": "킬메일이나 성계와 시각에서 전투를 찾아 각 진영의 ISK, 포인트, 함선을 확인합니다."
       }
     },
     "external": {
@@ -2245,5 +2249,61 @@
       "viewList": "목록",
       "noInvention": "이 아이템에는 더 설정할 항목이 없습니다."
     }
+  },
+  "br": {
+    "title": "전투 보고서",
+    "kicker": "킬메일 요약",
+    "intro": "킬메일, 또는 성계와 시각에서 전투를 찾아 누가 누구와 싸웠는지, 각 진영의 ISK, 포인트, 함선을 확인합니다. 데이터는 zKillboard와 ESI에서 가져옵니다.",
+    "input": {
+      "mode": {
+        "kill": "킬메일",
+        "system": "성계와 시각"
+      },
+      "kill": "킬메일 링크 또는 ID",
+      "killHint": "zKillboard 또는 ESI 킬메일 링크, 혹은 숫자 ID",
+      "system": "성계",
+      "systemHint": "이름 또는 ID로 검색",
+      "time": "시각(UTC)",
+      "timeHint": "예: 2026-12-01 18:30",
+      "run": "전투 찾기",
+      "running": "검색 중…"
+    },
+    "errors": {
+      "badKill": "킬메일 링크나 ID가 아닙니다.",
+      "badTime": "시각은 UTC 기준 YYYY-MM-DD HH:mm 형식으로 입력하세요.",
+      "noSystem": "성계를 선택하세요.",
+      "notFound": "zKillboard에 해당 킬메일이 없습니다.",
+      "failed": "킬메일을 불러오지 못했습니다: {message}"
+    },
+    "status": {
+      "loading": "zKillboard에서 킬메일을 가져오는 중…"
+    },
+    "results": {
+      "title": "교전",
+      "none": "그 시각 근처에서 교전을 찾지 못했습니다. 5분이 지나지 않은 킬메일은 아직 가져올 수 없습니다.",
+      "window": "{system}에서 {from}부터 {to}(UTC)까지 검색했습니다.",
+      "isolated": "킬 {count}건은 교전으로 묶이지 않았습니다.",
+      "item": "킬 {kills}건 · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}(UTC) · {system}",
+      "summary": "킬 {kills}건 · 격파 {isk} ISK · {points}점",
+      "sideColumn": "진영",
+      "side": "{n}번째 진영",
+      "other": "기타",
+      "ships": "함선",
+      "shipLine": "출격 {flown}, 손실 {lost}",
+      "pods": "손실한 캡슐: {count}"
+    },
+    "cols": {
+      "pilots": "파일럿",
+      "kills": "킬",
+      "losses": "손실",
+      "iskKilled": "격파 ISK",
+      "iskLost": "손실 ISK",
+      "efficiency": "효율",
+      "points": "포인트"
+    },
+    "note": "킬메일에는 피해를 입혔거나 격파된 파일럿만 나오므로 파일럿과 함선 수는 최소값입니다. ISK와 포인트는 zKillboard가 보고한 값입니다."
   }
 }

@@ -21,6 +21,7 @@ export const ZKILL_ENTITY_TYPES = [
   'allianceID',
   'corporationID',
   'characterID',
+  'killID',
 ] as const;
 export type ZkillEntityType = (typeof ZKILL_ENTITY_TYPES)[number];
 

@@ -379,6 +379,10 @@
       "plan": {
         "title": "生産計画",
         "desc": "製品を全工程に展開して需要を統合し、購入と製造を比較して利益と時間あたり ISK を表示します。"
+      },
+      "br": {
+        "title": "戦闘レポート",
+        "desc": "キルメールまたは星系と時刻から戦闘を見つけ、各陣営の ISK、ポイント、艦船を確認します。"
       }
     },
     "external": {
@@ -2245,5 +2249,61 @@
       "viewList": "リスト",
       "noInvention": "このアイテムで設定できる項目はありません。"
     }
+  },
+  "br": {
+    "title": "戦闘レポート",
+    "kicker": "キルメール集計",
+    "intro": "キルメール、または星系と時刻から戦闘を見つけ、誰が誰と戦ったかと各陣営の ISK、ポイント、艦船を確認します。データは zKillboard と ESI から取得します。",
+    "input": {
+      "mode": {
+        "kill": "キルメール",
+        "system": "星系と時刻"
+      },
+      "kill": "キルメールのリンクまたは ID",
+      "killHint": "zKillboard または ESI のキルメールのリンク、または数字の ID",
+      "system": "星系",
+      "systemHint": "名前または ID で検索",
+      "time": "時刻（UTC）",
+      "timeHint": "例：2026-12-01 18:30",
+      "run": "戦闘を探す",
+      "running": "検索中…"
+    },
+    "errors": {
+      "badKill": "キルメールのリンクまたは ID ではありません。",
+      "badTime": "時刻は UTC で YYYY-MM-DD HH:mm の形式で入力してください。",
+      "noSystem": "星系を選択してください。",
+      "notFound": "zKillboard にそのキルメールはありません。",
+      "failed": "キルメールを読み込めませんでした：{message}"
+    },
+    "status": {
+      "loading": "zKillboard からキルメールを取得しています…"
+    },
+    "results": {
+      "title": "交戦",
+      "none": "その時刻付近に交戦は見つかりませんでした。5 分未満のキルメールはまだ取得できません。",
+      "window": "{system} で {from} から {to}（UTC）を検索しました。",
+      "isolated": "{count} 件のキルは交戦にまとまりませんでした。",
+      "item": "{kills} キル · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}（UTC）· {system}",
+      "summary": "{kills} キル · 撃破 {isk} ISK · {points} ポイント",
+      "sideColumn": "陣営",
+      "side": "第 {n} 陣営",
+      "other": "その他",
+      "ships": "艦船",
+      "shipLine": "出撃 {flown}、喪失 {lost}",
+      "pods": "失ったカプセル：{count}"
+    },
+    "cols": {
+      "pilots": "パイロット",
+      "kills": "キル",
+      "losses": "喪失",
+      "iskKilled": "撃破 ISK",
+      "iskLost": "喪失 ISK",
+      "efficiency": "効率",
+      "points": "ポイント"
+    },
+    "note": "キルメールにはダメージを与えたか撃破されたパイロットだけが載るため、パイロット数と艦船数は下限です。ISK とポイントは zKillboard の値です。"
   }
 }

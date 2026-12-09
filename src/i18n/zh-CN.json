@@ -379,6 +379,10 @@
       "plan": {
         "title": "生产计划",
         "desc": "把产物展开成完整产业链，合并需求，并排对比买与造，给出利润和每小时 ISK。"
+      },
+      "br": {
+        "title": "战报",
+        "desc": "从一封击毁报告或某个星系与时间出发，找出相关战斗，看每一方的 ISK、点数和舰船。"
       }
     },
     "external": {
@@ -2245,5 +2249,61 @@
       "viewList": "列表",
       "noInvention": "这个物品没有更多可设置的内容。"
     }
+  },
+  "br": {
+    "title": "战报",
+    "kicker": "击毁报告汇总",
+    "intro": "从一封击毁报告，或某个星系与时间点出发，找出相关战斗，看谁打了谁，以及每一方的 ISK、点数和舰船。数据来自 zKillboard 和 ESI。",
+    "input": {
+      "mode": {
+        "kill": "击毁报告",
+        "system": "星系与时间"
+      },
+      "kill": "击毁报告链接或 ID",
+      "killHint": "zKillboard 或 ESI 的击毁报告链接，或纯数字 ID",
+      "system": "星系",
+      "systemHint": "按名称或 ID 搜索",
+      "time": "时间（UTC）",
+      "timeHint": "例如 2026-12-01 18:30",
+      "run": "查找战斗",
+      "running": "查找中…"
+    },
+    "errors": {
+      "badKill": "这不是击毁报告链接或 ID。",
+      "badTime": "请按 UTC 填写时间，格式为 YYYY-MM-DD HH:mm。",
+      "noSystem": "请选择星系。",
+      "notFound": "zKillboard 上没有这封击毁报告。",
+      "failed": "无法加载击毁报告：{message}"
+    },
+    "status": {
+      "loading": "正在从 zKillboard 获取击毁报告…"
+    },
+    "results": {
+      "title": "遭遇",
+      "none": "该时间附近没有找到遭遇。不足 5 分钟的击毁报告暂时还取不到。",
+      "window": "在 {system} 搜索了 {from} 至 {to}（UTC）。",
+      "isolated": "有 {count} 封击毁没有形成遭遇。",
+      "item": "{kills} 次击毁 · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}（UTC）· {system}",
+      "summary": "{kills} 次击毁 · 击毁 {isk} ISK · {points} 点",
+      "sideColumn": "阵营",
+      "side": "第 {n} 方",
+      "other": "其他",
+      "ships": "舰船",
+      "shipLine": "出场 {flown}，损失 {lost}",
+      "pods": "损失胶囊：{count}"
+    },
+    "cols": {
+      "pilots": "飞行员",
+      "kills": "击毁",
+      "losses": "损失",
+      "iskKilled": "击毁 ISK",
+      "iskLost": "损失 ISK",
+      "efficiency": "效率",
+      "points": "点数"
+    },
+    "note": "击毁报告只列出造成伤害或被击毁的飞行员，所以飞行员和舰船数量是下限。ISK 和点数是 zKillboard 给出的数值。"
   }
 }
