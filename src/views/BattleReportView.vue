@@ -195,6 +195,19 @@
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
                     <span class="br-group-name">{{ partyName(group.party) }}</span>
+                    <span
+                      v-if="inferredParties.get(group.party)"
+                      class="br-inferred"
+                      :title="
+                        $t('br.lone.detail', {
+                          together: inferredParties.get(group.party)!.together,
+                          against: inferredParties.get(group.party)!.against,
+                          looked: inferredParties.get(group.party)!.looked,
+                        })
+                      "
+                    >
+                      {{ $t('br.lone.inferred') }}
+                    </span>
                   </li>
                 </ul>
                 <details v-if="row.partyKeys.length" class="br-move">
@@ -216,6 +229,7 @@
                 </details>
               </section>
             </div>
+            <p v-if="lookingUpLone" class="br-note" role="status">{{ $t('br.lone.looking') }}</p>
             <p v-if="isManual" class="br-note">
               <n-button size="tiny" quaternary @click="resetSides">{{
                 $t('br.detail.reset')
@@ -546,6 +560,7 @@ import {
 } from '@/tools/br/share';
 import EveImage from '@/components/BattleReport/EveImage.vue';
 import { sideColor, OTHER_COLOR } from '@/tools/br/colors';
+import { findLoneParties, inferLoneParties, type LoneEvidence } from '@/tools/br/lone';
 import { characterIdsOf, computePilots } from '@/tools/br/pilots';
 import type { SideDamage } from '@/tools/br/pilots';
 import { buildChildList, buildKillList, type ChildRow } from '@/tools/br/killList';
@@ -564,7 +579,7 @@ import {
   parseUtcTime,
   type DiscoverResult,
 } from '@/tools/br/discover';
-import { OTHER_SIDE, type PartyKey } from '@/tools/br/sides';
+import { clusterSides, OTHER_SIDE, type PartyKey } from '@/tools/br/sides';
 import type { SideStats } from '@/tools/br/stats';
 
 const i18n = useI18n();
@@ -675,16 +690,59 @@ const units = computed(() =>
 );
 const unitKey = (unit: BattleUnit) => `${unit.level}:${unit.id}`;
 const currentUnit = computed(() => unitList.value.find((unit) => unit.id === selectedId.value));
+/** 落单方按近期击杀的推断结果，按 层级:单元 保存；空表示查过但证据不足 */
+const loneEvidence = ref(new Map<string, Map<PartyKey, LoneEvidence>>());
+const lookingUpLone = ref(false);
 const current = computed(() => {
   const unit = currentUnit.value;
   if (!unit) return undefined;
   const override = manual.value.get(unitKey(unit));
-  const analysis =
-    unit.level === 'operation' && !override
-      ? analyzeOperation(unit, new Set(oursParties.value))
-      : analyzeKills(unit.kills, override);
+  let analysis;
+  if (unit.level === 'operation' && !override) {
+    analysis = analyzeOperation(unit, new Set(oursParties.value));
+  } else if (!override && loneEvidence.value.get(unitKey(unit))?.size) {
+    const assignment = new Map(clusterSides(unit.kills).assignment);
+    for (const [party, evidence] of loneEvidence.value.get(unitKey(unit))!) {
+      assignment.set(party, evidence.sideId);
+    }
+    analysis = analyzeKills(unit.kills, assignment);
+  } else {
+    analysis = analyzeKills(unit.kills, override);
+  }
   return { unit, analysis };
 });
+const inferredParties = computed(() => {
+  const unit = currentUnit.value;
+  return unit && !manual.value.has(unitKey(unit))
+    ? (loneEvidence.value.get(unitKey(unit)) ?? new Map<PartyKey, LoneEvidence>())
+    : new Map<PartyKey, LoneEvidence>();
+});
+
+/** 本级别里有看不出站哪边的落单方时，查它自己的近期击杀（每个单元只查一次） */
+watch(
+  currentUnit,
+  async (unit) => {
+    if (!unit || unit.level === 'operation') return;
+    const key = unitKey(unit);
+    if (loneEvidence.value.has(key) || manual.value.has(key)) return;
+    loneEvidence.value.set(key, new Map());
+    const clustering = clusterSides(unit.kills);
+    if (!findLoneParties(unit.kills, clustering).length) return;
+    lookingUpLone.value = true;
+    try {
+      const middle = (Date.parse(unit.startedAt) + Date.parse(unit.endedAt)) / 2;
+      const found = await inferLoneParties(zkillClient, {
+        kills: unit.kills,
+        clustering,
+        atMs: middle,
+      });
+      loneEvidence.value = new Map(loneEvidence.value).set(key, found);
+    } finally {
+      lookingUpLone.value = false;
+    }
+  },
+  { immediate: true },
+);
 const isManual = computed(
   () => !!currentUnit.value && manual.value.has(unitKey(currentUnit.value)),
 );
@@ -1224,6 +1282,14 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: var(--s3);
+}
+.br-inferred {
+  flex: none;
+  padding: 0 var(--s2);
+  font-size: var(--t-xs);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
 }
 .br-group-count {
   color: var(--muted);

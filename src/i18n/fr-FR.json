@@ -2386,6 +2386,11 @@
       "byShip": "Dégâts par type de vaisseau",
       "byPilot": "Dégâts par pilote",
       "note": "Les dégâts sont le total par attaquant sur chaque killmail et ne couvrent que les personnes présentes sur un killmail. Les dégâts par tir n’existent pas, donc aucun débit de dégâts n’est affiché."
+    },
+    "lone": {
+      "inferred": "Déduit des killmails récents",
+      "detail": "Sur {looked} killmails récents : {together} avec ce camp, {against} contre",
+      "looking": "Recherche des killmails récents des groupes isolés…"
     }
   }
 }

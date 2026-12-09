@@ -2386,6 +2386,11 @@
       "byShip": "Daño por tipo de nave",
       "byPilot": "Daño por piloto",
       "note": "El daño es el total de cada atacante en cada killmail y solo incluye a quienes aparecen en un killmail. No hay daño por impacto, así que no se muestra una tasa de daño."
+    },
+    "lone": {
+      "inferred": "Deducido de killmails recientes",
+      "detail": "De {looked} killmails recientes: {together} junto a este bando, {against} en contra",
+      "looking": "Consultando killmails recientes de grupos aislados…"
     }
   }
 }
