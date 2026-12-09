@@ -616,8 +616,20 @@
       "subtotal": "소계",
       "estimate": "추정(하한 – 상한)",
       "reference": "참고 단가",
-      "volume": "부피"
-    }
+      "volume": "부피",
+      "buyAverage": "구매가(평균)",
+      "sellAverage": "판매가(평균)"
+    },
+    "shortcutHint": "Ctrl+Enter로 감정",
+    "pricingLabel": "가격 계산 방식",
+    "pricing": {
+      "walk": "주문 순차 체결"
+    },
+    "walkNote": "주문 순차 체결: 선택한 시장의 주문을 가장 좋은 가격부터 수량만큼 차례로 체결합니다. 단가 열은 평균 체결가입니다. 주문이 부족하면 체결 가능한 부분만 계산합니다.",
+    "shortTag": "주문 부족",
+    "shortSell": "판매 주문 부족: {quantity}개 중 {filled}개만 계산",
+    "shortBuy": "구매 주문 부족: {quantity}개 중 {filled}개만 계산",
+    "shortSummary": "주문이 부족한 품목: {n}개(빨간색). 합계에는 체결 가능한 부분만 포함됩니다."
   },
   "industry": {
     "title": "산업",
@@ -1307,7 +1319,7 @@
     "language": "언어",
     "fontSize": "글자 크기",
     "market": "시장",
-    "priceMethodNote": "감정과 피팅의 기본값입니다. 각 도구의 가격 기준은 도구 안에서 따로 설정합니다.",
+    "priceMethodNote": "피팅의 기본 가격 기준입니다. 감정은 페이지에서 따로 선택합니다.",
     "sizes": {
       "smallest": "가장 작게",
       "smaller": "작게",

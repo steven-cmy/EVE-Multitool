@@ -64,6 +64,17 @@ const marketStats = vi.fn<(location: unknown, ids: number[]) => Promise<Map<numb
 vi.mock('@/api/market', async (original) => ({
   ...(await original<typeof import('@/api/market')>()),
   getMarketStatsBatch: (...args: [unknown, number[]]) => marketStats(...args),
+  getMarketOrders: async (_regionId: number, typeId: number) => {
+    // 记到 marketStats 上，方便断言请求了哪些物品
+    await marketStats(undefined, [typeId]);
+    const order = { volume_remain: 1000, location_id: 60003760, type_id: typeId };
+    return typeId === 34
+      ? [
+          { ...order, price: 3, is_buy_order: true },
+          { ...order, price: 4, is_buy_order: false },
+        ]
+      : [];
+  },
   getReferencePrices: async () =>
     new Map([
       [34, { averagePrice: 5, adjustedPrice: 5 }],
@@ -80,11 +91,11 @@ const router = createRouter({
 
 describe('估价页：只在合同里流通的物品', () => {
   it('任何未发布的物品都不估价：不进合计，也不请求价格', async () => {
-    sessionStorage.setItem('appraisal-session', JSON.stringify({ text: 'Tritanium 100\nOld Thing 5', mode: 'exact' }));
+    sessionStorage.setItem('appraisal-session', JSON.stringify({ submitted: 'Tritanium 100\nOld Thing 5', mode: 'exact' }));
     const wrapper = mount(AppraisalView, {
       global: {
         plugins: [createPinia(), i18n, router],
-        stubs: { MarketLocationPicker: true, PriceMethodPicker: true, TypeImage: true },
+        stubs: { MarketLocationPicker: true, TypeImage: true },
       },
     });
     await flushPromises();
@@ -102,7 +113,7 @@ describe('估价页：只在合同里流通的物品', () => {
     sessionStorage.setItem(
       'appraisal-session',
       JSON.stringify({
-        text: [
+        submitted: [
           'Tritanium 100',
           'Armageddon Blueprint\t1\tBattleship Blueprint\tBlueprint\tBLUEPRINT COPY - Runs: 10 - Material Level: 2 - Productivity Level: 4',
           'Hammerhead II Blueprint\t1\tDrone Blueprint\tBlueprint\tBLUEPRINT COPY - Runs: 5 - Material Level: 2 - Productivity Level: 4',
@@ -115,7 +126,7 @@ describe('估价页：只在合同里流通的物品', () => {
     const wrapper = mount(AppraisalView, {
       global: {
         plugins: [createPinia(), i18n, router],
-        stubs: { MarketLocationPicker: true, PriceMethodPicker: true, TypeImage: true },
+        stubs: { MarketLocationPicker: true, TypeImage: true },
       },
     });
     await flushPromises();
@@ -158,11 +169,11 @@ describe('估价页：只在合同里流通的物品', () => {
   });
 
   const mountWith = async (text: string, rowCount: number) => {
-    sessionStorage.setItem('appraisal-session', JSON.stringify({ text, mode: 'exact' }));
+    sessionStorage.setItem('appraisal-session', JSON.stringify({ text, submitted: text, mode: 'exact' }));
     const wrapper = mount(AppraisalView, {
       global: {
         plugins: [createPinia(), i18n, router],
-        stubs: { MarketLocationPicker: true, PriceMethodPicker: true, TypeImage: true },
+        stubs: { MarketLocationPicker: true, TypeImage: true },
       },
     });
     await flushPromises();

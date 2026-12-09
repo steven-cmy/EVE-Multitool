@@ -616,8 +616,20 @@
       "subtotal": "Subtotal",
       "estimate": "Estimación (mín. – máx.)",
       "reference": "Referencia (ud.)",
-      "volume": "Volumen"
-    }
+      "volume": "Volumen",
+      "buyAverage": "Compra (media)",
+      "sellAverage": "Venta (media)"
+    },
+    "shortcutHint": "Ctrl+Intro para tasar",
+    "pricingLabel": "Cálculo del precio",
+    "pricing": {
+      "walk": "Profundidad"
+    },
+    "walkNote": "Profundidad: la cantidad se completa orden a orden desde el mejor precio en el mercado elegido; las columnas unitarias muestran el precio medio. Si faltan órdenes, solo cuenta la parte que se puede ejecutar.",
+    "shortTag": "Faltan órdenes",
+    "shortSell": "Faltan órdenes de venta: solo se cuentan {filled} de {quantity}",
+    "shortBuy": "Faltan órdenes de compra: solo se cuentan {filled} de {quantity}",
+    "shortSummary": "Objetos sin órdenes suficientes: {n} (en rojo). Los totales solo incluyen la parte ejecutable."
   },
   "industry": {
     "title": "Industria",
@@ -1307,7 +1319,7 @@
     "language": "Idioma",
     "fontSize": "Tamaño de fuente",
     "market": "Mercado",
-    "priceMethodNote": "Valor por defecto para Tasación y Fitting. Cada herramienta conserva su propia base de precio.",
+    "priceMethodNote": "Base de precio por defecto para Fitting. Tasación tiene su propio selector en la página.",
     "sizes": {
       "smallest": "Mínimo",
       "smaller": "Menor",
