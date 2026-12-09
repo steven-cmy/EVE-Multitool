@@ -1,5 +1,12 @@
 <template>
-  <n-form ref="formRef" inline :model="formValue" class="calc-form">
+  <n-form
+    ref="formRef"
+    inline
+    :model="formValue"
+    :show-label="false"
+    :show-feedback="false"
+    class="calc-form"
+  >
     <n-form-item v-for="value in values" :key="value" :path="value">
       <n-input-number
         v-model:value="formValue[value]"
