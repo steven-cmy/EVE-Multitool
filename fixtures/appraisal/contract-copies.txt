@@ -1,0 +1,16 @@
+Algos Blueprint	1	Destroyer Blueprint	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 10 - Time Efficiency: 20
+Capital Emission Scope Sharpener II Blueprint	1	Rig Blueprint	Blueprint	BLUEPRINT COPY - Runs: 2 - Material Efficiency: 0 - Time Efficiency: 0
+Capital Polycarbon Engine Housing II Blueprint	1	Rig Blueprint	Blueprint	BLUEPRINT COPY - Runs: 2 - Material Efficiency: 0 - Time Efficiency: 0
+Caracal Blueprint	1	Cruiser Blueprint	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 10 - Time Efficiency: 20
+Crucifier Blueprint	1	Frigate Blueprint	Blueprint	BLUEPRINT COPY - Runs: 3 - Material Efficiency: 10 - Time Efficiency: 20
+Griffin Blueprint	1	Frigate Blueprint	Blueprint	BLUEPRINT COPY - Runs: 3 - Material Efficiency: 10 - Time Efficiency: 20
+High-grade Savior Beta Blueprint	1	Implant Blueprints	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 0 - Time Efficiency: 0
+High-grade Savior Delta Blueprint	1	Implant Blueprints	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 0 - Time Efficiency: 0
+Kryos Blueprint	1	Hauler Blueprint	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 10 - Time Efficiency: 20
+Large Liquid Cooled Electronics II Blueprint	1	Rig Blueprint	Blueprint	BLUEPRINT COPY - Runs: 2 - Material Efficiency: 0 - Time Efficiency: 0
+Large Projectile Locus Coordinator II Blueprint	1	Rig Blueprint	Blueprint	BLUEPRINT COPY - Runs: 2 - Material Efficiency: 0 - Time Efficiency: 0
+Maulus Blueprint	1	Frigate Blueprint	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 10 - Time Efficiency: 20
+Maulus Blueprint	1	Frigate Blueprint	Blueprint	BLUEPRINT COPY - Runs: 3 - Material Efficiency: 10 - Time Efficiency: 20
+Omen Blueprint	1	Cruiser Blueprint	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 10 - Time Efficiency: 20
+Small Ancillary Armor Repairer Blueprint	1	Fueled Armor Repairer Blueprint	Blueprint	BLUEPRINT COPY - Runs: 50 - Material Efficiency: 0 - Time Efficiency: 0
+Vexor Blueprint	1	Cruiser Blueprint	Blueprint	BLUEPRINT COPY - Runs: 1 - Material Efficiency: 10 - Time Efficiency: 20

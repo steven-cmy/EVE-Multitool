@@ -15,6 +15,8 @@ const DESTROYED_MARKERS = [/destroyed/i, /摧毁|损毁|被毁/];
 
 /** 合同“详情”列里的 BPC 标记（仅在详情列里匹配） */
 const BPC_MARKERS = [/blueprint copy/i, /蓝图拷贝|蓝图复制|蓝图副本/];
+/** 原版标记；认不出的语言靠“只有 ME、TE 两个数字”判断 */
+const BPO_MARKERS = [/original blueprint/i];
 
 /** 数量解析：去掉千位分隔符（`,` `.` `'` 与各种空白），再取正整数 */
 export function parseQuantity(raw: string): number | undefined {
@@ -123,13 +125,15 @@ const LABELLED_NUMBER = /[^-–:]+:\s*(\d+)/g;
  */
 export function parseContractDetails(details: string): {
   bpc: boolean;
+  bpo?: boolean;
   bpcRuns?: number;
   bpcMe?: number;
 } {
   const numbers = [...details.matchAll(LABELLED_NUMBER)].map((match) => Number(match[1]));
   const marked = BPC_MARKERS.some((marker) => marker.test(details));
   if (!marked && numbers.length !== 3) {
-    return { bpc: false };
+    const original = numbers.length === 2 || BPO_MARKERS.some((marker) => marker.test(details));
+    return { bpc: false, ...(original && { bpo: true }) };
   }
   const runs = numbers[0];
   // 三个数字依次是运行数、材料等级（ME）、生产力等级（TE）

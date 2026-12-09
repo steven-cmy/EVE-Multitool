@@ -1,0 +1,8 @@
+1MN Afterburner I Blueprint	1	Propulsion Module Blueprint	Blueprint	BLUEPRINT COPY - Runs: 200 - Material Efficiency: 10 - Time Efficiency: 20
+1MN Afterburner I Blueprint	1	Propulsion Module Blueprint	Blueprint	ORIGINAL BLUEPRINT - Material Efficiency: 10 - Time Efficiency: 20
+Algos Blueprint	1	Destroyer Blueprint	Blueprint	ORIGINAL BLUEPRINT - Material Efficiency: 9 - Time Efficiency: 0
+Arbitrator Blueprint	1	Cruiser Blueprint	Blueprint	ORIGINAL BLUEPRINT - Material Efficiency: 10 - Time Efficiency: 20
+Atron Blueprint	1	Frigate Blueprint	Blueprint	ORIGINAL BLUEPRINT - Material Efficiency: 10 - Time Efficiency: 20
+Baryon Exotic Plasma M Blueprint	1	Exotic Plasma Charge Blueprint	Blueprint	BLUEPRINT COPY - Runs: 5 - Material Efficiency: 0 - Time Efficiency: 0
+Baryon Exotic Plasma M Blueprint	1	Exotic Plasma Charge Blueprint	Blueprint	BLUEPRINT COPY - Runs: 5 - Material Efficiency: 0 - Time Efficiency: 0
+Caracal Blueprint	1	Cruiser Blueprint	Blueprint	ORIGINAL BLUEPRINT - Material Efficiency: 9 - Time Efficiency: 0
