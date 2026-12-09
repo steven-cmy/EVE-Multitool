@@ -43,11 +43,11 @@ import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
-import type { MiningRate } from '@/components/Mining/MiningSetup.vue';
+import MinerBreakdown from '@/components/Mining/MinerBreakdown.vue';
+import type { FleetCrystal, FleetOreRate } from '@/tools/mining/fleet';
 import { basisPrice, type PriceBasis } from '@/tools/market/priceBasis';
 import { loadOreRows, type OreRow } from '@/tools/mining/data';
 import { computeOreValue, haulTripsPerHour, type OreValue } from '@/tools/mining/engine';
-import type { CrystalState } from '@/tools/mining/setup';
 import { listOreGroups } from '@/tools/reprocess/data';
 import { refinedValuePerUnit } from '@/tools/reprocess/yield';
 
@@ -58,7 +58,7 @@ const props = defineProps({
   regionId: { type: Number, required: true },
   stationId: { type: Number, required: false, default: undefined },
   priceBasis: { type: String as PropType<PriceBasis>, required: true },
-  rate: { type: Object as PropType<MiningRate | undefined>, required: false, default: undefined },
+  rate: { type: Object as PropType<FleetOreRate | undefined>, required: false, default: undefined },
   /** 从物品详情页跳来时要定位的矿石 typeID（压缩矿会映射到原矿那一行） */
   focusTypeId: { type: Number, required: false, default: undefined },
   /** 精炼产率与税率（百分数） */
@@ -129,8 +129,8 @@ interface Row {
   refinedPerRaw: number;
   value: OreValue;
   m3PerHour: number;
-  crystalName: string | undefined;
-  crystalState: CrystalState;
+  crystals: FleetCrystal[];
+  perMiner: number[];
   trips: number | undefined;
   hasPrice: boolean;
 }
@@ -141,7 +141,7 @@ const rows = computed<Row[]>(() => {
   const tax = props.taxPercent / 100;
   return oreRows.value.map((row) => {
     const mined = rate?.mine({ typeID: row.raw.typeID, groupID: row.raw.type.groupID });
-    const m3PerHour = mined?.result.effectiveM3PerHour ?? 0;
+    const m3PerHour = mined?.m3PerHour ?? 0;
     const rawPrice = priceOf(row.raw.typeID);
     const compressedPrice = row.compressed ? priceOf(row.compressed.typeID) : undefined;
     const missing = row.raw.materials.some((material) => priceOf(material.materialTypeID) <= 0);
@@ -173,9 +173,8 @@ const rows = computed<Row[]>(() => {
       refinedPerRaw,
       value,
       m3PerHour,
-      crystalName:
-        mined?.crystal && rate ? rate.crystalName(mined.crystal.typeID) : undefined,
-      crystalState: mined?.crystalState ?? 'none',
+      crystals: mined?.crystals ?? [],
+      perMiner: mined?.perMiner ?? [],
       trips: haulTripsPerHour(value.compressedM3PerHour ?? m3PerHour, rate?.haulCapacity),
       hasPrice: rawPrice > 0 || (compressedPrice ?? 0) > 0 || !missing,
     };
@@ -271,7 +270,39 @@ const optionLabel = (best: Row['value']['best']) =>
         ? t('mining.table.sellRefine')
         : '—';
 
+/** 各矿工在这种矿石上的份额：产量和收益都与采矿量成正比 */
+const breakdownOf = (row: Row) =>
+  (props.rate?.labels ?? []).map((label, index) => {
+    const m3 = row.perMiner[index] ?? 0;
+    const share = row.m3PerHour > 0 ? m3 / row.m3PerHour : 0;
+    return {
+      label,
+      m3PerHour: m3,
+      unitsPerHour: row.value.rawUnitsPerHour * share,
+      iskPerHour: row.value.bestIskPerHour * share,
+    };
+  });
+
+const crystalText = (crystals: FleetCrystal[]) =>
+  crystals.length === 0
+    ? t('mining.table.crystalNone')
+    : crystals
+        .map((crystal) =>
+          crystal.state === 'applied'
+            ? (crystal.name ?? '—')
+            : `${crystal.name ?? ''} · ${t(`mining.table.crystal_${crystal.state}`)}`,
+        )
+        .join(' / ');
+
 const columns = computed<DataTableColumns<Row>>(() => [
+  ...((props.rate?.labels.length ?? 0) > 1
+    ? ([
+        {
+          type: 'expand',
+          renderExpand: (row: Row) => h(MinerBreakdown, { lines: breakdownOf(row) }),
+        },
+      ] as DataTableColumns<Row>)
+    : []),
   {
     title: () => t('mining.table.ore'),
     key: 'name',
@@ -373,18 +404,13 @@ const columns = computed<DataTableColumns<Row>>(() => [
           title: () => t('mining.table.crystal'),
           key: 'crystal',
           width: 260,
-          render: (row: Row) =>
-            row.crystalState === 'applied' || row.crystalState === 'mismatch' || row.crystalState === 'unskilled'
-              ? row.crystalState === 'applied'
-                ? (row.crystalName ?? '—')
-                : `${row.crystalName ?? ''} · ${t(`mining.table.crystal_${row.crystalState}`)}`
-              : t('mining.table.crystalNone'),
+          render: (row: Row) => crystalText(row.crystals),
         },
       ] as DataTableColumns<Row>)
     : []),
 ]);
 
-const scrollX = computed(() => 1500 + (props.rate?.haulCapacity ? 110 : 0));
+const scrollX = computed(() => 1550 + (props.rate?.haulCapacity ? 110 : 0));
 </script>
 
 <style lang="css">

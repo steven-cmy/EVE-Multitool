@@ -1122,8 +1122,20 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "Ajouter un mineur",
+      "remove": "Retirer ce mineur",
+      "removeConfirm": "Retirer « {name} » ? Le profil du personnage est conservé.",
+      "title": "Total de la flotte",
+      "miner": "Mineur",
+      "minerN": "Mineur {n}",
+      "hold": "Soute",
+      "total": "Total",
+      "note": "Le tableau des prix porte sur toute la flotte ; dépliez une ligne pour voir la part de chaque mineur. Un nouveau mineur copie la configuration du premier ; le transporteur est commun."
+    },
     "character": {
       "delete": "Supprimer le personnage",
+      "importEsi": "Importer les autres personnages connectés ({count})",
       "deleteConfirm": "Supprimer « {name} » ? Il disparaît aussi des autres outils."
     },
     "title": "Minage",

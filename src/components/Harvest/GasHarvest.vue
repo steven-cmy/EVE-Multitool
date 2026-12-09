@@ -43,7 +43,8 @@ import { computed, h, nextTick, onMounted, reactive, ref, watch, type PropType }
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { basisPrice, type PriceBasis } from '@/tools/market/priceBasis';
-import type { HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
+import MinerBreakdown from '@/components/Mining/MinerBreakdown.vue';
+import type { FleetGasRate } from '@/tools/mining/fleet';
 
 const props = defineProps({
   regionId: {
@@ -62,7 +63,7 @@ const props = defineProps({
   focusTypeId: { type: Number, required: false, default: undefined },
   /** 采集配置算出的每小时采集量；没有时只显示价格列 */
   rate: {
-    type: Object as PropType<HarvestRate | undefined>,
+    type: Object as PropType<FleetGasRate | undefined>,
     required: false,
     default: undefined,
   },
@@ -271,7 +272,28 @@ const gasColumn = reactive<DataTableBaseColumn<Gas>>({
 
 const price = (value: number | undefined) => h(PriceText, { value });
 
+/** 各矿工在这种气云上的份额 */
+const breakdownOf = (row: Gas) =>
+  (props.rate?.labels ?? []).map((label, index) => {
+    const m3 = props.rate?.perMiner[index] ?? 0;
+    const share = props.rate && props.rate.m3PerHour > 0 ? m3 / props.rate.m3PerHour : 0;
+    return {
+      label,
+      m3PerHour: m3,
+      unitsPerHour: row.unitsPerHour * share,
+      iskPerHour: row.iskPerHour * share,
+    };
+  });
+
 const columns = computed<DataTableColumns<Gas>>(() => [
+  ...((props.rate?.labels.length ?? 0) > 1
+    ? ([
+        {
+          type: 'expand',
+          renderExpand: (row: Gas) => h(MinerBreakdown, { lines: breakdownOf(row) }),
+        },
+      ] as DataTableColumns<Gas>)
+    : []),
   gasColumn,
   {
     title: () => i18n.global.t('harvest.gas.unitPrice'),

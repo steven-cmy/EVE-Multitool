@@ -1122,8 +1122,20 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "Add miner",
+      "remove": "Remove this miner",
+      "removeConfirm": "Remove \"{name}\"? The character profile is kept.",
+      "title": "Fleet total",
+      "miner": "Miner",
+      "minerN": "Miner {n}",
+      "hold": "Hold",
+      "total": "Total",
+      "note": "The price table below uses the whole fleet; expand a row to see each miner's share. A new miner copies the first one's setup; the hauler is shared."
+    },
     "character": {
       "delete": "Delete character",
+      "importEsi": "Import other signed-in characters ({count})",
       "deleteConfirm": "Delete \"{name}\"? It is also removed from the other tools."
     },
     "title": "Mining",

@@ -1122,8 +1122,20 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "Miner hinzufügen",
+      "remove": "Diesen Miner entfernen",
+      "removeConfirm": "„{name}“ entfernen? Das Charakterprofil bleibt erhalten.",
+      "title": "Flotte gesamt",
+      "miner": "Miner",
+      "minerN": "Miner {n}",
+      "hold": "Frachtraum",
+      "total": "Summe",
+      "note": "Die Preistabelle unten rechnet mit der ganzen Flotte; eine Zeile aufklappen zeigt den Anteil je Miner. Ein neuer Miner übernimmt die Konfiguration des ersten; der Hauler ist gemeinsam."
+    },
     "character": {
       "delete": "Charakter löschen",
+      "importEsi": "Weitere angemeldete Charaktere importieren ({count})",
       "deleteConfirm": "„{name}“ löschen? Der Charakter verschwindet auch aus den anderen Werkzeugen."
     },
     "title": "Bergbau",
