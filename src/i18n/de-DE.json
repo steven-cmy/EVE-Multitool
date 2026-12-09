@@ -2273,10 +2273,12 @@
       "badTime": "Gib die Zeit als JJJJ-MM-TT HH:mm in UTC ein.",
       "noSystem": "Wähle ein Sonnensystem.",
       "notFound": "zKillboard kennt diesen Killmail nicht.",
-      "failed": "Killmails konnten nicht geladen werden: {message}"
+      "failed": "Killmails konnten nicht geladen werden: {message}",
+      "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}"
     },
     "status": {
-      "loading": "Killmails werden von zKillboard geladen…"
+      "loading": "Killmails werden von zKillboard geladen…",
+      "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…"
     },
     "results": {
       "title": "Gefechte",
@@ -2293,7 +2295,10 @@
       "other": "Andere",
       "ships": "Schiffe",
       "shipLine": "{flown} eingesetzt, {lost} verloren",
-      "pods": "Verlorene Kapseln: {count}"
+      "pods": "Verlorene Kapseln: {count}",
+      "parties": "Allianzen/Corporations",
+      "moveTo": "Zu anderer Seite verschieben",
+      "reset": "Seiten zurücksetzen"
     },
     "cols": {
       "pilots": "Piloten",
@@ -2304,6 +2309,30 @@
       "efficiency": "Effizienz",
       "points": "Punkte"
     },
-    "note": "Killmails nennen nur Piloten, die Schaden verursacht haben oder gestorben sind. Pilotenzahl und Schiffszahl sind daher Untergrenzen. ISK und Punkte sind die Werte von zKillboard."
+    "note": "Killmails nennen nur Piloten, die Schaden verursacht haben oder gestorben sind. Pilotenzahl und Schiffszahl sind daher Untergrenzen. ISK und Punkte sind die Werte von zKillboard.",
+    "level": {
+      "engagement": "Gefecht",
+      "battle": "Schlacht",
+      "hint": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme hinweg zusammen."
+    },
+    "timeline": {
+      "title": "Verlorene ISK im Zeitverlauf",
+      "axis": "{start} – {end} UTC, {minutes} Min. pro Balken"
+    },
+    "links": {
+      "title": "Warum das eine Schlacht ist",
+      "line": "{kind} · {confidence} Sicherheit · {overlap}% gemeinsame Piloten · {gap} Min. Abstand",
+      "kind": {
+        "same-system": "Gleiches System",
+        "gate": "Sternentore, {jumps} Sprünge",
+        "jump": "Sprung oder Cyno, {ly} LJ",
+        "wormhole": "Möglicher Wurmloch-Weg"
+      },
+      "confidence": {
+        "high": "hohe",
+        "medium": "mittlere",
+        "low": "geringe"
+      }
+    }
   }
 }

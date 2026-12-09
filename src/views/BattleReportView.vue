@@ -57,6 +57,17 @@
       </div>
 
       <template v-if="result">
+        <div class="br-levels">
+          <n-radio-group v-model:value="level" size="small" name="br-level">
+            <n-radio-button value="engagement">{{ $t('br.level.engagement') }}</n-radio-button>
+            <n-radio-button value="battle" :disabled="!seedEngagementId">
+              {{ $t('br.level.battle') }}
+            </n-radio-button>
+          </n-radio-group>
+          <span class="br-note">{{ $t('br.level.hint') }}</span>
+        </div>
+        <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
+        <p v-if="expandError" class="br-error" role="alert">{{ expandError }}</p>
         <p class="br-note">
           {{
             $t('br.results.window', {
@@ -69,11 +80,11 @@
             {{ $t('br.results.isolated', { count: result.isolated.length }) }}
           </template>
         </p>
-        <p v-if="!units.length" class="br-note">{{ $t('br.results.none') }}</p>
+        <p v-if="!units.length && !expanding" class="br-note">{{ $t('br.results.none') }}</p>
 
-        <div v-else class="br-layout">
+        <div v-else-if="units.length" class="br-layout">
           <aside class="br-list" :aria-label="$t('br.results.title')">
-            <h2>{{ $t('br.results.title') }}</h2>
+            <h2>{{ $t(level === 'battle' ? 'br.level.battle' : 'br.results.title') }}</h2>
             <button
               v-for="entry in units"
               :key="entry.unit.id"
@@ -83,12 +94,12 @@
               @click="selectedId = entry.unit.id"
             >
               <span class="num">{{ formatUtc(Date.parse(entry.unit.startedAt)) }}</span>
-              <span>{{ systemName(entry.unit.systems[0]) }}</span>
+              <span>{{ systemList(entry.unit.systems) }}</span>
               <span class="br-muted">
                 {{
                   $t('br.results.item', {
                     kills: entry.unit.kills.length,
-                    isk: formatCompactPrice(entry.analysis.iskTotal),
+                    isk: formatCompactPrice(entry.isk),
                   })
                 }}
               </span>
@@ -101,7 +112,7 @@
                 $t('br.detail.span', {
                   start: formatUtc(Date.parse(current.unit.startedAt)),
                   end: formatUtc(Date.parse(current.unit.endedAt)),
-                  system: systemName(current.unit.systems[0]),
+                  system: systemList(current.unit.systems),
                 })
               }}
             </h2>
@@ -134,6 +145,23 @@
                     <td>
                       <strong>{{ row.label }}</strong>
                       <div class="br-parties">{{ row.parties }}</div>
+                      <details v-if="row.partyKeys.length" class="br-move">
+                        <summary>{{ $t('br.detail.parties') }}</summary>
+                        <ul>
+                          <li v-for="key in row.partyKeys" :key="key">
+                            <span>{{ partyName(key) }}</span>
+                            <select
+                              :value="row.id"
+                              :aria-label="$t('br.detail.moveTo')"
+                              @change="moveParty(key, ($event.target as HTMLSelectElement).value)"
+                            >
+                              <option v-for="side in sideOptions" :key="side.id" :value="side.id">
+                                {{ side.label }}
+                              </option>
+                            </select>
+                          </li>
+                        </ul>
+                      </details>
                     </td>
                     <td class="num">{{ row.stats.pilots }}</td>
                     <td class="num">{{ row.stats.kills }}</td>
@@ -149,6 +177,37 @@
                 </tbody>
               </table>
             </div>
+
+            <p v-if="isManual" class="br-note">
+              <n-button size="tiny" quaternary @click="resetSides">{{
+                $t('br.detail.reset')
+              }}</n-button>
+            </p>
+
+            <h3>{{ $t('br.timeline.title') }}</h3>
+            <BattleTimeline
+              :timeline="timeline"
+              :side-ids="rows.map((row) => row.id)"
+              :labels="Object.fromEntries(rows.map((row) => [row.id, row.label]))"
+            />
+            <p class="br-note">
+              {{
+                $t('br.timeline.axis', {
+                  start: formatUtc(timeline.startMs),
+                  end: formatUtc(timeline.startMs + timeline.buckets.length * timeline.bucketMs),
+                  minutes: timeline.bucketMs / 60000,
+                })
+              }}
+            </p>
+
+            <template v-if="current.unit.links?.length">
+              <h3>{{ $t('br.links.title') }}</h3>
+              <ul class="br-links">
+                <li v-for="(link, index) in current.unit.links" :key="index">
+                  {{ linkText(link) }}
+                </li>
+              </ul>
+            </template>
 
             <h3>{{ $t('br.detail.ships') }}</h3>
             <div class="br-ships">
@@ -190,14 +249,25 @@ import { getType, pickLocale } from '@/api/sde';
 import { zkillClient } from '@/api/zkill';
 import { formatCompactPrice } from '@/components/Price/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { analyzeKills, entityIdsOf, unitOfEngagement, type BattleUnit } from '@/tools/br/analysis';
+import BattleTimeline from '@/components/BattleReport/BattleTimeline.vue';
+import {
+  analyzeKills,
+  entityIdsOf,
+  unitOfEngagement,
+  type BattleLevel,
+  type BattleUnit,
+} from '@/tools/br/analysis';
+import type { UnitLink } from '@/tools/br/battle';
+import { buildTimeline } from '@/tools/br/timeline';
+import { expandBattles, type BattleExpansion } from '@/tools/br/track';
+import { loadTopology } from '@/tools/br/topologyLoader';
 import {
   discoverEngagements,
   parseKillInput,
   parseUtcTime,
   type DiscoverResult,
 } from '@/tools/br/discover';
-import { OTHER_SIDE } from '@/tools/br/sides';
+import { OTHER_SIDE, type PartyKey } from '@/tools/br/sides';
 import type { SideStats } from '@/tools/br/stats';
 
 const i18n = useI18n();
@@ -214,6 +284,15 @@ const loading = ref(false);
 const error = ref('');
 
 const result = ref<DiscoverResult | null>(null);
+const level = ref<Exclude<BattleLevel, 'operation'>>('engagement');
+/** 战斗层的起点：用户在遭遇层选中的那个遭遇 */
+const seedEngagementId = ref<number | undefined>();
+const expansion = ref<BattleExpansion | null>(null);
+const expansionSeed = ref<number | undefined>();
+const expanding = ref(false);
+const expandError = ref('');
+/** 手动调整过的归属，按 层级:单元 保存 */
+const manual = ref(new Map<string, Map<PartyKey, string>>());
 const searchedSystem = ref(0);
 const selectedId = ref<number | undefined>();
 const entityNames = ref(new Map<number, string>());
@@ -259,18 +338,72 @@ const systemOptions = computed(() => {
   }));
 });
 
-const units = computed(() =>
-  (result.value?.engagements ?? []).map((engagement) => {
-    const unit = unitOfEngagement(engagement);
-    return { unit, analysis: analyzeKills(unit.kills) };
-  }),
+const systemList = (ids: number[]) => ids.map((id) => systemName(id)).join(' → ');
+
+const unitList = computed<BattleUnit[]>(() =>
+  level.value === 'battle'
+    ? (expansion.value?.battles ?? [])
+    : (result.value?.engagements ?? []).map(unitOfEngagement),
 );
-const current = computed(() => units.value.find((entry) => entry.unit.id === selectedId.value));
+const units = computed(() =>
+  unitList.value.map((unit) => ({
+    unit,
+    isk: unit.kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
+  })),
+);
+const unitKey = (unit: BattleUnit) => `${unit.level}:${unit.id}`;
+const currentUnit = computed(() => unitList.value.find((unit) => unit.id === selectedId.value));
+const current = computed(() => {
+  const unit = currentUnit.value;
+  return unit
+    ? { unit, analysis: analyzeKills(unit.kills, manual.value.get(unitKey(unit))) }
+    : undefined;
+});
+const isManual = computed(
+  () => !!currentUnit.value && manual.value.has(unitKey(currentUnit.value)),
+);
+
+const timeline = computed(() => {
+  const entry = current.value;
+  if (!entry) return { bucketMs: 60_000, startMs: 0, buckets: [] };
+  const span = Date.parse(entry.unit.endedAt) - Date.parse(entry.unit.startedAt);
+  const bucketMs = Math.max(1, Math.ceil(span / 120 / 60_000)) * 60_000;
+  return buildTimeline(entry.unit.kills, entry.analysis.assignment, bucketMs);
+});
+
+const moveParty = (party: PartyKey, sideId: string) => {
+  const entry = current.value;
+  if (!entry) return;
+  const next = new Map(entry.analysis.assignment);
+  next.set(party, sideId);
+  manual.value = new Map(manual.value).set(unitKey(entry.unit), next);
+};
+const resetSides = () => {
+  const unit = currentUnit.value;
+  if (!unit) return;
+  const next = new Map(manual.value);
+  next.delete(unitKey(unit));
+  manual.value = next;
+};
+
+const linkText = (link: UnitLink): string => {
+  const kind = i18n.t(`br.links.kind.${link.kind}`, {
+    jumps: link.jumps ?? 0,
+    ly: (link.lightYears ?? 0).toFixed(1),
+  });
+  return i18n.t('br.links.line', {
+    kind,
+    confidence: i18n.t(`br.links.confidence.${link.confidence}`),
+    overlap: Math.round(link.overlap * 100),
+    gap: Math.round(link.gapMs / 60_000),
+  });
+};
 
 interface Row {
   id: string;
   label: string;
   parties: string;
+  partyKeys: PartyKey[];
   stats: SideStats;
   ships: { typeID: number; flown: number; lost: number }[];
 }
@@ -297,6 +430,7 @@ const rows = computed<Row[]>(() => {
             ? i18n.t('br.detail.other')
             : i18n.t('br.detail.side', { n: index + 1 }),
         parties: parties.length > MAX_PARTIES ? `${shown} +${parties.length - MAX_PARTIES}` : shown,
+        partyKeys: parties,
         stats,
         ships: [...stats.ships.entries()]
           .map(([typeID, usage]) => ({ typeID, ...usage }))
@@ -306,6 +440,8 @@ const rows = computed<Row[]>(() => {
     ];
   });
 });
+
+const sideOptions = computed(() => rows.value.map((row) => ({ id: row.id, label: row.label })));
 
 const loadLabels = async (unitKills: BattleUnit['kills'], systems: number[]) => {
   const ids = entityIdsOf(unitKills);
@@ -338,6 +474,49 @@ watch(
   },
   { immediate: true },
 );
+
+const expand = async () => {
+  const found = result.value;
+  const seedId = seedEngagementId.value;
+  const seedEngagement = found?.engagements.find((engagement) => engagement.id === seedId);
+  if (!seedEngagement || seedId === undefined) return;
+  if (expansion.value && expansionSeed.value === seedId) {
+    selectedId.value = expansion.value.selectedID;
+    return;
+  }
+  expanding.value = true;
+  expandError.value = '';
+  try {
+    const seed = unitOfEngagement(seedEngagement);
+    const expanded = await expandBattles(
+      zkillClient,
+      { seed, kills: seed.kills, marginMs: 30 * 60_000 },
+      loadTopology,
+    );
+    expansion.value = expanded;
+    expansionSeed.value = seedId;
+    selectedId.value = expanded.selectedID;
+    await loadLabels(expanded.kills, [
+      ...new Set(expanded.kills.map((kill) => kill.solarSystemID)),
+    ]);
+  } catch (caught) {
+    expandError.value = i18n.t('br.errors.trackFailed', { message: (caught as Error).message });
+    level.value = 'engagement';
+  } finally {
+    expanding.value = false;
+  }
+};
+
+watch(level, async (value) => {
+  if (value === 'battle') {
+    await expand();
+  } else {
+    selectedId.value = seedEngagementId.value;
+  }
+});
+watch(selectedId, (id) => {
+  if (level.value === 'engagement') seedEngagementId.value = id;
+});
 
 const run = async () => {
   error.value = '';
@@ -375,7 +554,13 @@ const run = async () => {
     }
     const found = await discoverEngagements(zkillClient, target);
     result.value = found;
+    level.value = 'engagement';
+    expansion.value = null;
+    expansionSeed.value = undefined;
+    expandError.value = '';
+    manual.value = new Map();
     searchedSystem.value = target.systemID;
+    seedEngagementId.value = found.selectedID;
     selectedId.value = found.selectedID;
     await loadLabels(found.kills, [target.systemID]);
     router.replace({ query }).catch(() => undefined);
@@ -490,6 +675,37 @@ onMounted(async () => {
 }
 .br-muted {
   color: var(--muted);
+}
+.br-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  align-items: center;
+}
+.br-move summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.br-move ul {
+  list-style: none;
+  margin: var(--s2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.br-move li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-size: var(--t-xs);
+}
+.br-links {
+  margin: 0;
+  padding-left: var(--s7);
+  font-size: var(--t-sm);
+  color: var(--text-soft);
 }
 .br-detail {
   display: flex;

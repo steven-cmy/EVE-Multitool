@@ -2273,10 +2273,12 @@
       "badTime": "Enter the time as YYYY-MM-DD HH:mm in UTC.",
       "noSystem": "Choose a solar system.",
       "notFound": "zKillboard has no such killmail.",
-      "failed": "Could not load killmails: {message}"
+      "failed": "Could not load killmails: {message}",
+      "trackFailed": "Could not follow the battle across systems: {message}"
     },
     "status": {
-      "loading": "Fetching killmails from zKillboard…"
+      "loading": "Fetching killmails from zKillboard…",
+      "tracking": "Following the main parties across systems…"
     },
     "results": {
       "title": "Engagements",
@@ -2293,7 +2295,10 @@
       "other": "Others",
       "ships": "Ships",
       "shipLine": "{flown} flown, {lost} lost",
-      "pods": "Capsules lost: {count}"
+      "pods": "Capsules lost: {count}",
+      "parties": "Parties",
+      "moveTo": "Move to another side",
+      "reset": "Reset sides"
     },
     "cols": {
       "pilots": "Pilots",
@@ -2304,6 +2309,30 @@
       "efficiency": "Efficiency",
       "points": "Points"
     },
-    "note": "Killmails only list pilots who dealt damage or died, so pilot and ship counts are lower bounds. ISK and points are the values zKillboard reports."
+    "note": "Killmails only list pilots who dealt damage or died, so pilot and ship counts are lower bounds. ISK and points are the values zKillboard reports.",
+    "level": {
+      "engagement": "Engagement",
+      "battle": "Battle",
+      "hint": "An engagement is one place in one system. A battle joins several places, or a chase across systems."
+    },
+    "timeline": {
+      "title": "ISK lost over time",
+      "axis": "{start} – {end} UTC, {minutes} min per bar"
+    },
+    "links": {
+      "title": "Why these are one battle",
+      "line": "{kind} · {confidence} confidence · {overlap}% shared pilots · {gap} min apart",
+      "kind": {
+        "same-system": "Same system",
+        "gate": "Stargates, {jumps} jumps",
+        "jump": "Jump or cyno, {ly} ly",
+        "wormhole": "Possible wormhole"
+      },
+      "confidence": {
+        "high": "high",
+        "medium": "medium",
+        "low": "low"
+      }
+    }
   }
 }

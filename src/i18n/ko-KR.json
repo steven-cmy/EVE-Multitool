@@ -2273,10 +2273,12 @@
       "badTime": "시각은 UTC 기준 YYYY-MM-DD HH:mm 형식으로 입력하세요.",
       "noSystem": "성계를 선택하세요.",
       "notFound": "zKillboard에 해당 킬메일이 없습니다.",
-      "failed": "킬메일을 불러오지 못했습니다: {message}"
+      "failed": "킬메일을 불러오지 못했습니다: {message}",
+      "trackFailed": "성계를 넘나드는 전투를 추적하지 못했습니다: {message}"
     },
     "status": {
-      "loading": "zKillboard에서 킬메일을 가져오는 중…"
+      "loading": "zKillboard에서 킬메일을 가져오는 중…",
+      "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…"
     },
     "results": {
       "title": "교전",
@@ -2293,7 +2295,10 @@
       "other": "기타",
       "ships": "함선",
       "shipLine": "출격 {flown}, 손실 {lost}",
-      "pods": "손실한 캡슐: {count}"
+      "pods": "손실한 캡슐: {count}",
+      "parties": "얼라이언스/코퍼레이션",
+      "moveTo": "다른 진영으로 이동",
+      "reset": "진영 초기화"
     },
     "cols": {
       "pilots": "파일럿",
@@ -2304,6 +2309,30 @@
       "efficiency": "효율",
       "points": "포인트"
     },
-    "note": "킬메일에는 피해를 입혔거나 격파된 파일럿만 나오므로 파일럿과 함선 수는 최소값입니다. ISK와 포인트는 zKillboard가 보고한 값입니다."
+    "note": "킬메일에는 피해를 입혔거나 격파된 파일럿만 나오므로 파일럿과 함선 수는 최소값입니다. ISK와 포인트는 zKillboard가 보고한 값입니다.",
+    "level": {
+      "engagement": "교전",
+      "battle": "전투",
+      "hint": "교전은 한 성계의 한 장소에서 벌어진 싸움입니다. 전투는 같은 성계의 여러 장소나 다른 성계로 이어진 추격을 묶은 것입니다."
+    },
+    "timeline": {
+      "title": "시간대별 손실 ISK",
+      "axis": "{start} – {end}(UTC), 막대 하나당 {minutes}분"
+    },
+    "links": {
+      "title": "같은 전투로 보는 이유",
+      "line": "{kind} · 신뢰도 {confidence} · 공통 파일럿 {overlap}% · {gap}분 간격",
+      "kind": {
+        "same-system": "같은 성계",
+        "gate": "스타게이트, {jumps}점프",
+        "jump": "점프 또는 사이노, {ly}광년",
+        "wormhole": "웜홀 경유 가능성"
+      },
+      "confidence": {
+        "high": "높음",
+        "medium": "보통",
+        "low": "낮음"
+      }
+    }
   }
 }
