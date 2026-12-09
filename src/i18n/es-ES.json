@@ -2273,10 +2273,12 @@
       "badTime": "Escribe la hora como AAAA-MM-DD HH:mm en UTC.",
       "noSystem": "Elige un sistema solar.",
       "notFound": "zKillboard no tiene ese killmail.",
-      "failed": "No se pudieron cargar los killmails: {message}"
+      "failed": "No se pudieron cargar los killmails: {message}",
+      "trackFailed": "No se pudo seguir la batalla entre sistemas: {message}"
     },
     "status": {
-      "loading": "Obteniendo killmails de zKillboard…"
+      "loading": "Obteniendo killmails de zKillboard…",
+      "tracking": "Siguiendo a las partes principales entre sistemas…"
     },
     "results": {
       "title": "Enfrentamientos",
@@ -2293,7 +2295,10 @@
       "other": "Otros",
       "ships": "Naves",
       "shipLine": "{flown} usadas, {lost} perdidas",
-      "pods": "Cápsulas perdidas: {count}"
+      "pods": "Cápsulas perdidas: {count}",
+      "parties": "Alianzas/corporaciones",
+      "moveTo": "Mover a otro bando",
+      "reset": "Restablecer bandos"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -2304,6 +2309,30 @@
       "efficiency": "Eficiencia",
       "points": "Puntos"
     },
-    "note": "Los killmails solo incluyen a los pilotos que causaron daño o murieron, así que el número de pilotos y naves es un mínimo. El ISK y los puntos son los valores que informa zKillboard."
+    "note": "Los killmails solo incluyen a los pilotos que causaron daño o murieron, así que el número de pilotos y naves es un mínimo. El ISK y los puntos son los valores que informa zKillboard.",
+    "level": {
+      "engagement": "Enfrentamiento",
+      "battle": "Batalla",
+      "hint": "Un enfrentamiento es un lugar de un sistema. Una batalla une varios lugares o una persecución entre sistemas."
+    },
+    "timeline": {
+      "title": "ISK perdidos a lo largo del tiempo",
+      "axis": "{start} – {end} UTC, {minutes} min por barra"
+    },
+    "links": {
+      "title": "Por qué es una sola batalla",
+      "line": "{kind} · confianza {confidence} · {overlap} % de pilotos en común · {gap} min de diferencia",
+      "kind": {
+        "same-system": "Mismo sistema",
+        "gate": "Puertas estelares, {jumps} saltos",
+        "jump": "Salto o cyno, {ly} al",
+        "wormhole": "Posible agujero de gusano"
+      },
+      "confidence": {
+        "high": "alta",
+        "medium": "media",
+        "low": "baja"
+      }
+    }
   }
 }

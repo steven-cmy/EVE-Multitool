@@ -1,5 +1,6 @@
+import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
-import { clusterSides, type PartyKey, type SideGroup } from './sides';
+import { clusterSides, OTHER_SIDE, type PartyKey, type SideGroup } from './sides';
 import { computeSideStats, type SideStats } from './stats';
 import type { BattleKill } from './types';
 
@@ -16,6 +17,10 @@ export interface BattleUnit {
   endedAt: string;
   /** 按时间从早到晚 */
   kills: BattleKill[];
+  /** 合并前的下一级（战斗由遭遇合并而来，行动由战斗合并而来） */
+  children?: BattleUnit[];
+  /** 子单元之间的连接及判据，给界面解释"为什么连在一起" */
+  links?: UnitLink[];
 }
 
 export const unitOfEngagement = (engagement: Engagement): BattleUnit => ({
@@ -41,13 +46,31 @@ export function analyzeKills(
   kills: BattleKill[],
   assignment?: Map<PartyKey, string>,
 ): UnitAnalysis {
-  const clustering = clusterSides(kills);
-  const used = assignment ?? clustering.assignment;
+  const used = assignment ?? clusterSides(kills).assignment;
+  const stats = computeSideStats(kills, used);
+
+  const bySide = new Map<string, PartyKey[]>();
+  const other: PartyKey[] = [];
+  for (const [party, sideId] of used) {
+    if (sideId === OTHER_SIDE) {
+      other.push(party);
+    } else {
+      bySide.set(sideId, [...(bySide.get(sideId) ?? []), party]);
+    }
+  }
+  const sides: SideGroup[] = [...bySide.entries()]
+    .map(([id, parties]) => ({
+      id,
+      parties: parties.sort(),
+      participants: stats.get(id)?.pilots ?? 0,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+
   return {
-    sides: clustering.sides,
-    other: clustering.other,
+    sides,
+    other: other.sort(),
     assignment: used,
-    stats: computeSideStats(kills, used),
+    stats,
     iskTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
     pointsTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.points ?? 0), 0),
   };

@@ -2273,10 +2273,12 @@
       "badTime": "Saisissez l’heure au format AAAA-MM-JJ HH:mm en UTC.",
       "noSystem": "Choisissez un système solaire.",
       "notFound": "zKillboard ne connaît pas ce killmail.",
-      "failed": "Impossible de charger les killmails : {message}"
+      "failed": "Impossible de charger les killmails : {message}",
+      "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}"
     },
     "status": {
-      "loading": "Récupération des killmails sur zKillboard…"
+      "loading": "Récupération des killmails sur zKillboard…",
+      "tracking": "Suivi des principaux camps à travers les systèmes…"
     },
     "results": {
       "title": "Engagements",
@@ -2293,7 +2295,10 @@
       "other": "Autres",
       "ships": "Vaisseaux",
       "shipLine": "{flown} engagés, {lost} perdus",
-      "pods": "Capsules perdues : {count}"
+      "pods": "Capsules perdues : {count}",
+      "parties": "Alliances/corporations",
+      "moveTo": "Déplacer vers un autre camp",
+      "reset": "Réinitialiser les camps"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -2304,6 +2309,30 @@
       "efficiency": "Efficacité",
       "points": "Points"
     },
-    "note": "Les killmails ne listent que les pilotes ayant infligé des dégâts ou étant morts : le nombre de pilotes et de vaisseaux est donc un minimum. L’ISK et les points sont les valeurs de zKillboard."
+    "note": "Les killmails ne listent que les pilotes ayant infligé des dégâts ou étant morts : le nombre de pilotes et de vaisseaux est donc un minimum. L’ISK et les points sont les valeurs de zKillboard.",
+    "level": {
+      "engagement": "Engagement",
+      "battle": "Bataille",
+      "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite à travers des systèmes."
+    },
+    "timeline": {
+      "title": "ISK perdus dans le temps",
+      "axis": "{start} – {end} UTC, {minutes} min par barre"
+    },
+    "links": {
+      "title": "Pourquoi c’est une même bataille",
+      "line": "{kind} · confiance {confidence} · {overlap} % de pilotes communs · {gap} min d’écart",
+      "kind": {
+        "same-system": "Même système",
+        "gate": "Portails, {jumps} sauts",
+        "jump": "Saut ou cyno, {ly} al",
+        "wormhole": "Trou de ver possible"
+      },
+      "confidence": {
+        "high": "élevée",
+        "medium": "moyenne",
+        "low": "faible"
+      }
+    }
   }
 }

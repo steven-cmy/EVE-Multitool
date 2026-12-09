@@ -39,16 +39,15 @@ export function monthsBetween(fromMs: number, toMs: number): { year: number; mon
  * zKill 的列表按时间从新到旧分页（每页 200，最多 100 页）且不支持任意起止时间，
  * 所以对每个月先用倍增 + 二分找到第一个"最旧一封不晚于 to"的页，再向旧的方向取到早于 from 为止。
  */
-export async function fetchSystemWindow(
+export async function fetchWindow(
   source: KillSource,
-  systemID: number,
+  entity: ZkillQuery['entity'],
   fromMs: number,
   toMs: number,
 ): Promise<BattleKillmail[]> {
   const result: BattleKillmail[] = [];
   for (const { year, month } of monthsBetween(fromMs, toMs)) {
-    const page = (p: number) =>
-      source.getKillmails({ entity: { type: 'systemID', id: systemID }, year, month, page: p });
+    const page = (p: number) => source.getKillmails({ entity, year, month, page: p });
     const oldest = (kills: BattleKillmail[]) => timeOf(kills[kills.length - 1]!);
     // 这一页已经没有比 to 更新的击杀，或已经翻过末页
     const reached = (kills: BattleKillmail[]) => kills.length === 0 || oldest(kills) <= toMs;
@@ -107,6 +106,14 @@ export async function fetchSystemWindow(
   }
   return result;
 }
+
+export const fetchSystemWindow = (
+  source: KillSource,
+  systemID: number,
+  fromMs: number,
+  toMs: number,
+): Promise<BattleKillmail[]> =>
+  fetchWindow(source, { type: 'systemID', id: systemID }, fromMs, toMs);
 
 export interface DiscoverInput {
   systemID: number;
