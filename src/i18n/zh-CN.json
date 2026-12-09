@@ -2337,6 +2337,13 @@
         "medium": "中",
         "low": "低"
       }
+    },
+    "share": {
+      "copy": "复制为图片",
+      "copied": "图片已复制到剪贴板。",
+      "downloaded": "浏览器不允许复制，已改为下载这张图片。",
+      "failed": "生成图片失败。",
+      "range": "{start} – {end}（UTC）"
     }
   }
 }

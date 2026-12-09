@@ -118,6 +118,12 @@
           </aside>
 
           <div v-if="current" class="br-detail">
+            <div class="br-share">
+              <n-button size="small" :loading="sharing" @click="copyShare">
+                {{ $t('br.share.copy') }}
+              </n-button>
+              <span v-if="shareStatus" class="br-note" role="status">{{ shareStatus }}</span>
+            </div>
             <h2>
               {{
                 $t('br.detail.span', {
@@ -286,6 +292,13 @@ import {
   type BattleUnit,
 } from '@/tools/br/analysis';
 import type { UnitLink } from '@/tools/br/battle';
+import {
+  buildShareModel,
+  canvasToBlob,
+  copyImageBlob,
+  downloadBlob,
+  renderShareCanvas,
+} from '@/tools/br/share';
 import { buildTimeline } from '@/tools/br/timeline';
 import { analyzeOperation } from '@/tools/br/operation';
 import {
@@ -433,6 +446,68 @@ const timeline = computed(() => {
   const bucketMs = Math.max(1, Math.ceil(span / 120 / 60_000)) * 60_000;
   return buildTimeline(entry.unit.kills, entry.analysis.assignment, bucketMs);
 });
+
+const sharing = ref(false);
+const shareStatus = ref('');
+const copyShare = async () => {
+  const entry = current.value;
+  if (!entry) return;
+  sharing.value = true;
+  shareStatus.value = '';
+  try {
+    const { unit, analysis } = entry;
+    const model = buildShareModel({
+      title: `${i18n.t(`br.level.${unit.level}`)} · ${systemList(unit.systems)}`,
+      subtitle: i18n.t('br.share.range', {
+        start: formatUtc(Date.parse(unit.startedAt)),
+        end: formatUtc(Date.parse(unit.endedAt)),
+      }),
+      summary: i18n.t('br.detail.summary', {
+        kills: unit.kills.length,
+        isk: formatCompactPrice(analysis.iskTotal),
+        points: analysis.pointsTotal,
+      }),
+      columns: {
+        side: i18n.t('br.detail.sideColumn'),
+        pilots: i18n.t('br.cols.pilots'),
+        kills: i18n.t('br.cols.kills'),
+        losses: i18n.t('br.cols.losses'),
+        iskKilled: i18n.t('br.cols.iskKilled'),
+        iskLost: i18n.t('br.cols.iskLost'),
+        efficiency: i18n.t('br.cols.efficiency'),
+        points: i18n.t('br.cols.points'),
+      },
+      rows: rows.value.map((row) => ({
+        id: row.id,
+        label: row.label,
+        parties: row.parties,
+        stats: row.stats,
+        ships: row.ships.map((ship) => ({
+          name: shipName(ship.typeID),
+          flown: ship.flown,
+          lost: ship.lost,
+        })),
+      })),
+      timeline: timeline.value,
+      timelineCaption: i18n.t('br.timeline.title'),
+      note: i18n.t('br.note'),
+      footer: 'EVE Multitool · zKillboard · ESI',
+      formatIsk: formatCompactPrice,
+      shipLine: (name, flown, lost) => `${name} ${flown}/${lost}`,
+    });
+    const blob = await canvasToBlob(renderShareCanvas(model));
+    if (await copyImageBlob(blob)) {
+      shareStatus.value = i18n.t('br.share.copied');
+    } else {
+      downloadBlob(blob, `battle-report-${unit.id}.png`);
+      shareStatus.value = i18n.t('br.share.downloaded');
+    }
+  } catch {
+    shareStatus.value = i18n.t('br.share.failed');
+  } finally {
+    sharing.value = false;
+  }
+};
 
 const moveParty = (party: PartyKey, sideId: string) => {
   const entry = current.value;
@@ -783,6 +858,11 @@ onMounted(async () => {
   gap: var(--s3);
   font-size: var(--t-sm);
   color: var(--muted);
+}
+.br-share {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
 }
 .br-levels {
   display: flex;

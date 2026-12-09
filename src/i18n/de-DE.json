@@ -2337,6 +2337,13 @@
         "medium": "mittlere",
         "low": "geringe"
       }
+    },
+    "share": {
+      "copy": "Als Bild kopieren",
+      "copied": "Bild in die Zwischenablage kopiert.",
+      "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",
+      "failed": "Das Bild konnte nicht erstellt werden.",
+      "range": "{start} – {end} UTC"
     }
   }
 }

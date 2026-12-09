@@ -2337,6 +2337,13 @@
         "medium": "media",
         "low": "baja"
       }
+    },
+    "share": {
+      "copy": "Copiar como imagen",
+      "copied": "Imagen copiada al portapapeles.",
+      "downloaded": "El navegador no permitió copiarla, así que se descargó la imagen.",
+      "failed": "No se pudo crear la imagen.",
+      "range": "{start} – {end} UTC"
     }
   }
 }
