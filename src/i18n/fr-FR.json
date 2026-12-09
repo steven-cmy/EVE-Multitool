@@ -623,9 +623,9 @@
     "shortcutHint": "Ctrl+Entrée pour évaluer",
     "pricingLabel": "Calcul du prix",
     "pricing": {
-      "walk": "Profondeur"
+      "walk": "Mode exécution"
     },
-    "walkNote": "Profondeur : la quantité est remplie ordre par ordre depuis le meilleur prix sur le marché choisi ; les colonnes unitaires donnent le prix moyen. S’il manque des ordres, seule la partie réalisable est comptée.",
+    "walkNote": "Mode exécution : la quantité est remplie ordre par ordre depuis le meilleur prix sur le marché choisi ; les colonnes unitaires donnent le prix moyen. S’il manque des ordres, seule la partie réalisable est comptée.",
     "shortTag": "Ordres insuffisants",
     "shortSell": "Ordres de vente insuffisants : seulement {filled} sur {quantity} comptés",
     "shortBuy": "Ordres d’achat insuffisants : seulement {filled} sur {quantity} comptés",

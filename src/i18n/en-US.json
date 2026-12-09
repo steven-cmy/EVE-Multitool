@@ -623,9 +623,9 @@
     "shortcutHint": "Ctrl+Enter to appraise",
     "pricingLabel": "Pricing",
     "pricing": {
-      "walk": "Order depth"
+      "walk": "Fill mode"
     },
-    "walkNote": "Order depth: fills the quantity order by order from the best price within the selected market; unit columns show the average fill price. When orders run out, only the fillable part is counted.",
+    "walkNote": "Fill mode: fills the quantity order by order from the best price within the selected market; unit columns show the average fill price. When orders run out, only the fillable part is counted.",
     "shortTag": "Not enough orders",
     "shortSell": "Not enough sell orders: only {filled} of {quantity} counted",
     "shortBuy": "Not enough buy orders: only {filled} of {quantity} counted",

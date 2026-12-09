@@ -228,7 +228,7 @@ interface AppraisalRow {
   buy: number;
   sell: number;
   reference?: number;
-  /** 逐档计价的成交结果；此时 buy / sell 是能成交部分的均价 */
+  /** 成交模式的结果；此时 buy / sell 是能成交部分的均价 */
   buyFill?: WalkFill;
   sellFill?: WalkFill;
   /** 精确模式的价格已取回 */
@@ -275,7 +275,7 @@ const sumLow = computed(() =>
 const sumHigh = computed(() =>
   estimatedRows.value.reduce((sum, row) => sum + (row.estimateHigh ?? 0) * row.quantity, 0),
 );
-/** 逐档计价只算能成交的部分，其余按单价 × 数量 */
+/** 成交模式只算能成交的部分，其余按单价 × 数量 */
 const buyValue = (row: AppraisalRow): number => row.buyFill?.total ?? row.buy * row.quantity;
 const sellValue = (row: AppraisalRow): number => row.sellFill?.total ?? row.sell * row.quantity;
 const isShort = (row: AppraisalRow): boolean =>

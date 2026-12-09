@@ -623,9 +623,9 @@
     "shortcutHint": "Ctrl+Enter 估价",
     "pricingLabel": "计价方式",
     "pricing": {
-      "walk": "逐档成交"
+      "walk": "成交模式"
     },
-    "walkNote": "逐档成交：从最优价起按所选范围内的挂单逐档累计到估价数量，单价列是成交均价。挂单不够时只计能成交的部分。",
+    "walkNote": "成交模式：从最优价起按所选范围内的挂单逐档累计到估价数量，单价列是成交均价。挂单不够时只计能成交的部分。",
     "shortTag": "订单不足",
     "shortSell": "卖单量不足：{quantity} 个里只计入 {filled} 个",
     "shortBuy": "买单量不足：{quantity} 个里只计入 {filled} 个",
