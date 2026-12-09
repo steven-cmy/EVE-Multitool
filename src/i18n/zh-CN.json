@@ -1122,8 +1122,20 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "添加矿工",
+      "remove": "移除这个矿工",
+      "removeConfirm": "移除“{name}”？角色档案会保留。",
+      "title": "舰队合计",
+      "miner": "矿工",
+      "minerN": "矿工 {n}",
+      "hold": "舱容量",
+      "total": "合计",
+      "note": "下面的价格表按全队合计计算，展开一行可看各矿工的份额。新矿工复制第一个矿工的配置；运输船整队共用。"
+    },
     "character": {
       "delete": "删除此角色",
+      "importEsi": "导入其他登录角色（{count}）",
       "deleteConfirm": "删除角色“{name}”？其它工具里的这个角色也会一起删除。"
     },
     "title": "采矿",

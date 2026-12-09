@@ -1122,8 +1122,20 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "Añadir minero",
+      "remove": "Quitar este minero",
+      "removeConfirm": "¿Quitar «{name}»? El perfil del personaje se conserva.",
+      "title": "Total de la flota",
+      "miner": "Minero",
+      "minerN": "Minero {n}",
+      "hold": "Bodega",
+      "total": "Total",
+      "note": "La tabla de precios usa toda la flota; despliega una fila para ver la parte de cada minero. Un minero nuevo copia la configuración del primero; el transporte es común."
+    },
     "character": {
       "delete": "Eliminar personaje",
+      "importEsi": "Importar otros personajes conectados ({count})",
       "deleteConfirm": "¿Eliminar «{name}»? También desaparece de las demás herramientas."
     },
     "title": "Minería",

@@ -79,7 +79,7 @@
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.haul') }}</span>
-          <n-input-number v-model:value="setup.haulCapacity" :min="0" :precision="0" size="small" />
+          <n-input-number v-model:value="lead.haulCapacity" :min="0" :precision="0" size="small" />
         </label>
       </div>
 
@@ -150,18 +150,15 @@
 </template>
 
 <script lang="ts">
-import type { OreMining } from '@/tools/mining/setup';
-import type { MinerKind } from '@/tools/mining/catalog';
+import { loadMiningCatalog, type MiningCatalog } from '@/tools/mining/data';
 
-/** 把配置交给矿石表：对每种矿石算采矿结果（晶体按矿石匹配），以及舱和运输船容量 */
-export interface MiningRate {
-  kind: MinerKind;
-  mine: (ore: { typeID: number; groupID: number }) => OreMining;
-  holdCapacity: number | undefined;
-  haulCapacity: number | undefined;
-  /** 晶体名称，用于表格里显示 */
-  crystalName: (typeID: number) => string;
-}
+// 多个矿工的面板共用一次目录读取；失败后允许重试
+let catalogOnce: Promise<MiningCatalog> | undefined;
+const loadCatalogOnce = () =>
+  (catalogOnce ??= loadMiningCatalog({ crystals: false }).catch((err: unknown) => {
+    catalogOnce = undefined;
+    throw err;
+  }));
 </script>
 
 <script setup lang="ts">
@@ -175,14 +172,9 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { useTokenStore } from '@/stores/TokenStore';
 import { isOwnCharacter, withEditedSkill } from '@/tools/mining/characters';
-import { SKILL, canFitModule, type MiningImplant } from '@/tools/mining/catalog';
-import {
-  loadCrystals,
-  loadMiningCatalog,
-  loadOreSet,
-  type MiningCatalog,
-  type OreSet,
-} from '@/tools/mining/data';
+import { SKILL, canFitModule, type MinerKind, type MiningImplant } from '@/tools/mining/catalog';
+import { loadCrystals, loadOreSet, type OreSet } from '@/tools/mining/data';
+import type { MiningRate } from '@/tools/mining/fleet';
 import {
   meetsRequirements,
   mineOre,
@@ -191,10 +183,12 @@ import {
 } from '@/tools/mining/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
 import type { BurstId } from '@/tools/harvest/catalog';
-import { sharedSetup } from '@/tools/mining/sharedSetup';
+import { sharedSetup, type Setup } from '@/tools/mining/sharedSetup';
 
 const props = defineProps({
   kind: { type: String as PropType<MinerKind>, required: true },
+  /** 这个矿工的配置（按矿工建实例，对象不会换） */
+  miner: { type: Object as PropType<Setup>, required: true },
 });
 const rate = defineModel<MiningRate | undefined>('rate');
 
@@ -208,7 +202,9 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const NO_SHIP = 0;
 const DEFAULT_SLOTS = 8;
 
-const setup = sharedSetup();
+const setup = props.miner;
+// 运输船整队共用
+const lead = sharedSetup();
 
 const loading = ref(true);
 const error = ref<string>();
@@ -514,26 +510,33 @@ watch(
   { immediate: true },
 );
 
-watch(
-  [input, holdCapacity, () => props.kind, () => setup.haulCapacity],
-  () => {
-    const current = input.value;
-    rate.value = current
-      ? {
-          kind: props.kind,
-          mine: (ore) => mineOre(current, ore),
-          holdCapacity: holdCapacity.value,
-          haulCapacity: setup.haulCapacity > 0 ? setup.haulCapacity : undefined,
-          crystalName: (typeID) => crystalNames.value.get(typeID) ?? String(typeID),
-        }
-      : undefined;
-  },
-  { immediate: true },
-);
+const minerRate = computed<MiningRate | undefined>(() => {
+  const current = input.value;
+  const base = summary.value;
+  if (!current || !base) return undefined;
+  const names = crystalNames.value;
+  return {
+    kind: props.kind,
+    mine: (ore) => mineOre(current, ore),
+    crystalName: (typeID) => names.get(typeID) ?? String(typeID),
+    info: {
+      character: selectedProfile.value?.name ?? i18n.t('reprocess.manualSkills'),
+      ship: ship.value ? name(ship.value.name) : i18n.t('mining.setup.noShip'),
+      module: selectedModule.value ? name(selectedModule.value.name) : '—',
+      count: current.moduleCount,
+      cycleSeconds: base.cycleSeconds,
+      m3PerHour: base.m3PerHour,
+      effectiveM3PerHour: base.effectiveM3PerHour,
+      holdCapacity: holdCapacity.value,
+      holdFillSeconds: base.holdFillSeconds,
+    },
+  };
+});
+watch(minerRate, (value) => (rate.value = value), { immediate: true });
 
 onMounted(async () => {
   try {
-    catalog.value = await loadMiningCatalog({ crystals: false });
+    catalog.value = await loadCatalogOnce();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
     return;

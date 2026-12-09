@@ -112,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/api/sde';
 import { formatJobDuration } from '@/components/Industry/format';
@@ -135,15 +135,13 @@ import {
   type HarvestResult,
 } from '@/tools/harvest/engine';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
-import { sharedSetup } from '@/tools/mining/sharedSetup';
+import type { HarvestRate } from '@/tools/mining/fleet';
+import type { Setup } from '@/tools/mining/sharedSetup';
 
-/** 把计算结果交给价格表：每小时 m³、舱容量、残渣效率 */
-export interface HarvestRate {
-  m3PerHour: number;
-  holdCapacity: number | undefined;
-  cloudEfficiency: number;
-}
-
+const props = defineProps({
+  /** 这个矿工的配置（按矿工建实例，对象不会换） */
+  miner: { type: Object as PropType<Setup>, required: true },
+});
 const rate = defineModel<HarvestRate | undefined>('rate');
 
 const i18n = useI18n();
@@ -156,7 +154,7 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const NO_SHIP = 0;
 
 // 与矿石、冰共用一份配置（技能来源、数量、指挥爆发、舱容量）；舰船、模块、植入体是气云自己的字段
-const setup = sharedSetup();
+const setup = props.miner;
 
 const loading = ref(true);
 const error = ref<string>();
@@ -330,19 +328,25 @@ const warnings = computed(() => {
   return out;
 });
 
-watch(
-  [result, holdCapacity],
-  () => {
-    rate.value = result.value
-      ? {
-          m3PerHour: result.value.m3PerHour,
-          holdCapacity: holdCapacity.value,
-          cloudEfficiency: result.value.cloudEfficiency,
-        }
-      : undefined;
-  },
-  { immediate: true },
-);
+const minerRate = computed<HarvestRate | undefined>(() => {
+  const current = result.value;
+  const module = selectedModule.value;
+  if (!current || !module) return undefined;
+  return {
+    info: {
+      character: selectedProfile.value?.name ?? i18n.t('reprocess.manualSkills'),
+      ship: ship.value ? name(ship.value.name) : i18n.t('harvest.setup.noShip'),
+      module: name(module.name),
+      count: canUseModule(module.module, gasLevel.value) ? count.value : 0,
+      cycleSeconds: current.cycleSeconds,
+      m3PerHour: current.m3PerHour,
+      effectiveM3PerHour: current.m3PerHour,
+      holdCapacity: holdCapacity.value,
+      holdFillSeconds: current.holdFillSeconds,
+    },
+  };
+});
+watch(minerRate, (value) => (rate.value = value), { immediate: true });
 
 onMounted(async () => {
   try {

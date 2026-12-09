@@ -2,6 +2,9 @@
   <div class="mining-characters">
     <n-button size="tiny" :loading="busy" @click="add('all5')">+ {{ $t('plan.profiles.all5') }}</n-button>
     <n-button size="tiny" :loading="busy" @click="add('all0')">+ {{ $t('plan.profiles.all0') }}</n-button>
+    <n-button v-if="missing.length > 0" size="tiny" :loading="importing" @click="importEsi">
+      {{ $t('mining.character.importEsi', { count: missing.length }) }}
+    </n-button>
     <n-popconfirm v-if="selected && isOwnCharacter(selected)" @positive-click="remove">
       <template #trigger>
         <n-button size="tiny" quaternary type="error">{{ $t('mining.character.delete') }}</n-button>
@@ -12,11 +15,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, type PropType } from 'vue';
+import { computed, ref, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { SCOPE_SKILLS } from '@/api/esi/scopes';
+import { useCharacterStore } from '@/stores/CharacterStore';
 import { useProfileStore } from '@/stores/ProfileStore';
+import { useTokenStore } from '@/stores/TokenStore';
 import type { CharacterProfile } from '@/tools/industry/plan/types';
 import { isOwnCharacter, presetCharacter, type PresetKind } from '@/tools/mining/characters';
+import { esiProfileId } from '@/tools/reprocess/skills';
 
 const props = defineProps({
   selected: { type: Object as PropType<CharacterProfile | undefined>, default: undefined },
@@ -37,6 +44,32 @@ const add = async (preset: PresetKind) => {
     emit('added', profile.id);
   } finally {
     busy.value = false;
+  }
+};
+
+// 已登录、有技能权限但还没有档案的角色：当前角色以外的要导入后才能选给矿工
+const tokens = useTokenStore();
+const characters = useCharacterStore();
+const importing = ref(false);
+const missing = computed(() =>
+  tokens.characters.filter(
+    (entry) =>
+      entry.scopes.includes(SCOPE_SKILLS) &&
+      !entry.needsLogin &&
+      !profiles.characters.some((profile) => profile.id === esiProfileId(entry.id)),
+  ),
+);
+const importEsi = async () => {
+  importing.value = true;
+  try {
+    for (const entry of [...missing.value]) {
+      await characters.load(entry.id);
+      if (!characters.data[entry.id]?.skills) await characters.refresh(entry.id, 'skills');
+      const skills = characters.data[entry.id]?.skills;
+      if (skills) await profiles.saveFromEsi(entry.id, entry.name, skills);
+    }
+  } finally {
+    importing.value = false;
   }
 };
 
