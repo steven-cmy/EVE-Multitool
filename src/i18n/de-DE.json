@@ -2298,7 +2298,8 @@
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
       "moveTo": "Zu anderer Seite verschieben",
-      "reset": "Seiten zurücksetzen"
+      "reset": "Seiten zurücksetzen",
+      "battles": "Schlachten dieser Operation"
     },
     "cols": {
       "pilots": "Piloten",
@@ -2313,7 +2314,9 @@
     "level": {
       "engagement": "Gefecht",
       "battle": "Schlacht",
-      "hint": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme hinweg zusammen."
+      "hint": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme zusammen. Eine Operation fasst mehrere Schlachten derselben Flotte innerhalb weniger Stunden zusammen, auch gegen verschiedene Gegner.",
+      "operation": "Operation",
+      "ourSide": "Unsere Seite"
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
@@ -2326,7 +2329,8 @@
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
         "jump": "Sprung oder Cyno, {ly} LJ",
-        "wormhole": "Möglicher Wurmloch-Weg"
+        "wormhole": "Möglicher Wurmloch-Weg",
+        "same-fleet": "Gleicher Flottenkern"
       },
       "confidence": {
         "high": "hohe",

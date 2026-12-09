@@ -2298,7 +2298,8 @@
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
       "moveTo": "Déplacer vers un autre camp",
-      "reset": "Réinitialiser les camps"
+      "reset": "Réinitialiser les camps",
+      "battles": "Batailles de cette opération"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -2313,7 +2314,9 @@
     "level": {
       "engagement": "Engagement",
       "battle": "Bataille",
-      "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite à travers des systèmes."
+      "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite entre systèmes. Une opération regroupe plusieurs batailles de la même flotte en quelques heures, même contre des ennemis différents.",
+      "operation": "Opération",
+      "ourSide": "Notre camp"
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
@@ -2326,7 +2329,8 @@
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
         "jump": "Saut ou cyno, {ly} al",
-        "wormhole": "Trou de ver possible"
+        "wormhole": "Trou de ver possible",
+        "same-fleet": "Même noyau de flotte"
       },
       "confidence": {
         "high": "élevée",

@@ -3,6 +3,7 @@ import { mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
 import { clusterEngagements } from './engagement';
 import { normalizeKills } from './normalize';
+import { mergeOperations, type OperationOptions } from './operation';
 import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill, BattleKillmail } from './types';
 
@@ -118,4 +119,59 @@ export async function expandBattles(
     battle.kills.some((kill) => seedIDs.has(kill.killmailID)),
   );
   return { kills, battles, selectedID: selected?.id, fromMs, toMs, tracked };
+}
+
+export interface OperationInput {
+  /** 起点：选中的遭遇 */
+  seed: BattleUnit;
+  /** "我方"的联盟/军团（起点那一拨的全部成员） */
+  ours: PartyKey[];
+  /** 起点前后各向外取多久 */
+  marginMs: number;
+  now?: number;
+}
+
+export interface OperationExpansion {
+  kills: BattleKill[];
+  operations: BattleUnit[];
+  battles: BattleUnit[];
+  selectedID?: number;
+  fromMs: number;
+  toMs: number;
+  tracked: PartyKey[];
+}
+
+/**
+ * 行动层：只跟踪"我方"最大的几个联盟/军团在起点前后一段时间内的全部击杀，
+ * 聚类成遭遇、合并成战斗，再按我方核心合并成行动。
+ */
+export async function expandOperations(
+  source: KillSource,
+  input: OperationInput,
+  loadTopology: (systems: number[]) => Promise<Topology>,
+  options: { battle?: Partial<BattleOptions>; operation?: Partial<OperationOptions> } = {},
+): Promise<OperationExpansion> {
+  const { seed, ours, marginMs } = input;
+  const now = input.now ?? Date.now();
+  const fromMs = Date.parse(seed.startedAt) - marginMs;
+  const toMs = Math.min(Date.parse(seed.endedAt) + marginMs, now);
+
+  const oursSet = new Set(ours);
+  const assignment = new Map<PartyKey, string>(ours.map((party) => [party, 'ours']));
+  const tracked = topParties(seed.kills, assignment, 1, 2).filter((party) => oursSet.has(party));
+  const fetched = normalizeKills(await trackParties(source, tracked, fromMs, toMs));
+
+  const byId = new Map<number, BattleKill>(seed.kills.map((kill) => [kill.killmailID, kill]));
+  for (const kill of fetched) byId.set(kill.killmailID, kill);
+  const kills = [...byId.values()].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+
+  const { engagements } = clusterEngagements(kills);
+  const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
+  const battles = mergeBattles(engagements, topology, options.battle);
+  const operations = mergeOperations(battles, oursSet, options.operation);
+  const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));
+  const selected = operations.find((op) => op.kills.some((kill) => seedIDs.has(kill.killmailID)));
+  return { kills, operations, battles, selectedID: selected?.id, fromMs, toMs, tracked };
 }
