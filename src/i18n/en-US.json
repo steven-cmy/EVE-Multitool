@@ -2386,6 +2386,11 @@
       "byShip": "Damage by ship type",
       "byPilot": "Damage by pilot",
       "note": "Damage comes from the attackers’ total damage on each killmail, so it covers only people who appear on a killmail. Per-hit damage is not available, so no damage rate is shown."
+    },
+    "lone": {
+      "inferred": "Inferred from recent killmails",
+      "detail": "{together} recent killmails together with this side, {against} against, {looked} checked",
+      "looking": "Looking up recent killmails of lone parties…"
     }
   }
 }

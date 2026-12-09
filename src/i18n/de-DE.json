@@ -2386,6 +2386,11 @@
       "byShip": "Schaden nach Schiffstyp",
       "byPilot": "Schaden nach Pilot",
       "note": "Der Schaden ist die Gesamtsumme je Angreifer auf jeder Killmail und umfasst nur Personen auf einer Killmail. Schaden pro Treffer gibt es nicht, daher wird keine Schadensrate angezeigt."
+    },
+    "lone": {
+      "inferred": "Aus aktuellen Killmails abgeleitet",
+      "detail": "Von {looked} aktuellen Killmails: {together}× zusammen mit dieser Seite, {against}× gegeneinander",
+      "looking": "Aktuelle Killmails einzelner Parteien werden abgefragt…"
     }
   }
 }
