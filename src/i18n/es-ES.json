@@ -2344,6 +2344,16 @@
       "downloaded": "El navegador no permitió copiarla, así que se descargó la imagen.",
       "failed": "No se pudo crear la imagen.",
       "range": "{start} – {end} UTC"
+    },
+    "kills": {
+      "title": "Killmails ({count})",
+      "time": "Hora (UTC)",
+      "system": "Sistema",
+      "ship": "Nave perdida",
+      "victim": "Víctima",
+      "side": "Bando",
+      "value": "Valor",
+      "hint": "Haz clic en la hora para abrir el killmail en zKillboard en una pestaña nueva."
     }
   }
 }
