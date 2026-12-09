@@ -2298,8 +2298,7 @@
       "pods": "失ったカプセル：{count}",
       "parties": "アライアンス/コーポレーション",
       "moveTo": "別の陣営へ移動",
-      "reset": "陣営をリセット",
-      "battles": "この作戦の戦闘"
+      "reset": "陣営をリセット"
     },
     "cols": {
       "pilots": "パイロット",
@@ -2354,6 +2353,14 @@
       "side": "陣営",
       "value": "価値",
       "hint": "時刻をクリックすると、zKillboard のキルメールが新しいタブで開きます。"
+    },
+    "children": {
+      "battle": "含まれる遭遇（{count}）",
+      "operation": "含まれる戦闘（{count}）",
+      "place": "場所",
+      "value": "価値",
+      "offset": "この星系の最初の地点から {distance}",
+      "inside": "遭遇 {count} 件を含む"
     }
   }
 }

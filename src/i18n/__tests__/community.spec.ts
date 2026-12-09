@@ -14,9 +14,9 @@ describe('resolveLocalized', () => {
   });
 
   it('无官方字段时社区俗称优先于自译', () => {
-    expect(
-      resolveLocalized({ communityKey: 'term:hac', own: 'Own', language: 'zh' }),
-    ).toBe('重型突击巡洋舰');
+    expect(resolveLocalized({ communityKey: 'term:hac', own: 'Own', language: 'zh' })).toBe(
+      '重型突击巡洋舰',
+    );
   });
 
   it('最后回退英文/自有翻译', () => {

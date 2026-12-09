@@ -2298,8 +2298,7 @@
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
       "moveTo": "Déplacer vers un autre camp",
-      "reset": "Réinitialiser les camps",
-      "battles": "Batailles de cette opération"
+      "reset": "Réinitialiser les camps"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -2354,6 +2353,14 @@
       "side": "Camp",
       "value": "Valeur",
       "hint": "Cliquez sur l’heure pour ouvrir le killmail sur zKillboard dans un nouvel onglet."
+    },
+    "children": {
+      "battle": "Engagements inclus ({count})",
+      "operation": "Batailles incluses ({count})",
+      "place": "Lieu",
+      "value": "Valeur",
+      "offset": "à {distance} du premier point ici",
+      "inside": "{count} engagements"
     }
   }
 }

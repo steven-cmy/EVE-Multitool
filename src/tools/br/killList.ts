@@ -1,3 +1,4 @@
+import type { BattleUnit } from './analysis';
 import { partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -40,4 +41,81 @@ export function buildKillList(
       };
     })
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
+}
+
+export interface ChildRow {
+  id: number;
+  level: BattleUnit['level'];
+  startedAt: string;
+  endedAt: string;
+  systems: number[];
+  kills: number;
+  isk: number;
+  /** 下一级的数量（战斗里的遭遇数、行动里的战斗数时，给再下一级用；遭遇为 0） */
+  children: number;
+  /** 同一星系里有多处遭遇时，与该星系里第一处的直线距离（千米） */
+  offsetKm?: number;
+  /** 这一段里最早一封击毁报告在 zKillboard 上的页面 */
+  url: string;
+}
+
+type Point = { x: number; y: number; z: number };
+
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+};
+
+/** 一段战斗里受害者位置的中位点；没有位置时为空 */
+const centerOf = (unit: BattleUnit): Point | undefined => {
+  const points = unit.kills.flatMap((kill) => (kill.position ? [kill.position] : []));
+  if (!points.length) return undefined;
+  return {
+    x: median(points.map((p) => p.x)),
+    y: median(points.map((p) => p.y)),
+    z: median(points.map((p) => p.z)),
+  };
+};
+
+/** 一级里包含的下一级：战斗里的遭遇、行动里的战斗，按时间从早到晚 */
+export function buildChildList(unit: BattleUnit): ChildRow[] {
+  const children = [...(unit.children ?? [])].sort(
+    (a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id,
+  );
+  const firstInSystem = new Map<number, Point | undefined>();
+  const perSystem = new Map<number, number>();
+  for (const child of children) {
+    const system = child.systems[0];
+    if (system !== undefined) perSystem.set(system, (perSystem.get(system) ?? 0) + 1);
+  }
+  return children.map((child) => {
+    const system = child.systems[0];
+    let offsetKm: number | undefined;
+    if (child.level === 'engagement' && system !== undefined && (perSystem.get(system) ?? 0) > 1) {
+      const here = centerOf(child);
+      if (!firstInSystem.has(system)) {
+        firstInSystem.set(system, here);
+      } else {
+        const base = firstInSystem.get(system);
+        if (here && base) {
+          offsetKm = Math.round(
+            Math.hypot(here.x - base.x, here.y - base.y, here.z - base.z) / 1000,
+          );
+        }
+      }
+    }
+    const first = child.kills[0];
+    return {
+      id: child.id,
+      level: child.level,
+      startedAt: child.startedAt,
+      endedAt: child.endedAt,
+      systems: child.systems,
+      kills: child.kills.length,
+      isk: child.kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
+      children: child.children?.length ?? 0,
+      offsetKm,
+      url: zkillKillUrl(first?.killmailID ?? child.id),
+    };
+  });
 }
