@@ -616,8 +616,20 @@
       "subtotal": "小计",
       "estimate": "估价区间（下限 – 上限）",
       "reference": "参考单价",
-      "volume": "体积"
-    }
+      "volume": "体积",
+      "buyAverage": "买单均价",
+      "sellAverage": "卖单均价"
+    },
+    "shortcutHint": "Ctrl+Enter 估价",
+    "pricingLabel": "计价方式",
+    "pricing": {
+      "walk": "逐档成交"
+    },
+    "walkNote": "逐档成交：从最优价起按所选范围内的挂单逐档累计到估价数量，单价列是成交均价。挂单不够时只计能成交的部分。",
+    "shortTag": "订单不足",
+    "shortSell": "卖单量不足：{quantity} 个里只计入 {filled} 个",
+    "shortBuy": "买单量不足：{quantity} 个里只计入 {filled} 个",
+    "shortSummary": "订单量不足的物品：{n} 项（标红）。合计只含能成交的部分。"
   },
   "industry": {
     "title": "工业",
@@ -1307,7 +1319,7 @@
     "language": "语言",
     "fontSize": "字体大小",
     "market": "市场",
-    "priceMethodNote": "用于估价和装配；各工具的价格口径在工具内单独设置。",
+    "priceMethodNote": "装配的默认价格口径；估价页在页内单独选择。",
     "sizes": {
       "smallest": "最小",
       "smaller": "更小",

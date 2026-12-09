@@ -616,8 +616,20 @@
       "subtotal": "Zwischensumme",
       "estimate": "Schätzung (unten – oben)",
       "reference": "Referenz (Stück)",
-      "volume": "Volumen"
-    }
+      "volume": "Volumen",
+      "buyAverage": "Kauf (Schnitt)",
+      "sellAverage": "Verkauf (Schnitt)"
+    },
+    "shortcutHint": "Strg+Enter zum Bewerten",
+    "pricingLabel": "Preisberechnung",
+    "pricing": {
+      "walk": "Ordertiefe"
+    },
+    "walkNote": "Ordertiefe: Die Menge wird ab dem besten Preis Order für Order im gewählten Markt gefüllt; die Stückspalten zeigen den Durchschnittspreis. Reichen die Orders nicht, zählt nur der erfüllbare Teil.",
+    "shortTag": "Zu wenig Orders",
+    "shortSell": "Zu wenig Verkaufsorders: nur {filled} von {quantity} berechnet",
+    "shortBuy": "Zu wenig Kauforders: nur {filled} von {quantity} berechnet",
+    "shortSummary": "Gegenstände mit zu wenig Orders: {n} (rot). Die Summen enthalten nur den erfüllbaren Teil."
   },
   "industry": {
     "title": "Industrie",
@@ -1307,7 +1319,7 @@
     "language": "Sprache",
     "fontSize": "Schriftgröße",
     "market": "Markt",
-    "priceMethodNote": "Standard für Bewertung und Fitting. Jedes Werkzeug behält seine eigene Preisbasis.",
+    "priceMethodNote": "Standard-Preisbasis für Fitting. Die Bewertung hat eine eigene Auswahl auf der Seite.",
     "sizes": {
       "smallest": "Kleinste",
       "smaller": "Kleiner",

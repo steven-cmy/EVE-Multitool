@@ -13,12 +13,14 @@
         type="textarea"
         :rows="8"
         :placeholder="i18n.t('appraisal.placeholder')"
+        @keydown="onInputKeydown"
       />
 
       <div class="appraisal-actions">
-        <n-button type="primary" size="small" :loading="busy" @click="estimate">
+        <n-button type="primary" size="small" :loading="busy" @click="estimate()">
           {{ i18n.t('appraisal.estimate') }}
         </n-button>
+        <span class="appraisal-progress">{{ i18n.t('appraisal.shortcutHint') }}</span>
         <n-radio-group v-model:value="mode" size="small" @update:value="onModeChange">
           <n-radio-button value="exact">{{ i18n.t('appraisal.modeExact') }}</n-radio-button>
           <n-radio-button value="quick">{{ i18n.t('appraisal.modeQuick') }}</n-radio-button>
@@ -26,7 +28,16 @@
         <!-- 价格设定只对精确模式有意义 -->
         <template v-if="mode === 'exact'">
           <MarketLocationPicker />
-          <PriceMethodPicker />
+          <n-radio-group
+            v-model:value="pricing"
+            size="small"
+            class="appraisal-pricing"
+            :aria-label="i18n.t('appraisal.pricingLabel')"
+          >
+            <n-radio-button v-for="item in APPRAISAL_PRICINGS" :key="item" :value="item">
+              {{ pricingText(item) }}
+            </n-radio-button>
+          </n-radio-group>
         </template>
         <n-radio-group
           v-if="hasSections"
@@ -47,7 +58,7 @@
         {{ mode === 'exact' ? i18n.t('appraisal.exactNote') : i18n.t('appraisal.quickNote') }}
       </p>
       <p v-if="mode === 'exact'" class="appraisal-note">
-        {{ i18n.t('market.priceMethod.note') }}
+        {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
       </p>
 
       <n-alert v-if="capHit" type="warning" :title="i18n.t('appraisal.capWarning')" />
@@ -92,6 +103,10 @@
           </div>
         </div>
 
+        <p v-if="shortCount > 0" class="appraisal-note appraisal-short">
+          {{ i18n.t('appraisal.shortSummary', { n: shortCount }) }}
+        </p>
+
         <!-- 蓝图版本：粘贴文本里没写明是副本还是原版时默认按副本；可以逐个或整体切换 -->
         <div v-if="blueprintRows.length > 0" class="appraisal-form-all">
           <span>{{ i18n.t('appraisal.formAll') }}</span>
@@ -133,10 +148,13 @@ import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
+  getMarketOrders,
   getMarketStatsBatch,
   getReferencePrices,
+  type MarketLocation,
   type MarketStats,
 } from '@/api/market';
+import { marketLocationFor } from '@/api/market/globalMarket';
 import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/api/sde';
 import { getBlueprintTable } from '@/api/sde/industry';
 import { parseLines } from '@/tools/appraisal/parse';
@@ -157,8 +175,17 @@ import {
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
-import PriceMethodPicker from '@/components/Market/PriceMethodPicker.vue';
-import { sidePrice } from '@/tools/market/priceMethod';
+import { buildBook, type OrderBook } from '@/tools/market/depth';
+import { stationScope } from '@/tools/market/orderScope';
+import { sidePrice, type PriceMethod } from '@/tools/market/priceMethod';
+import {
+  APPRAISAL_PRICINGS,
+  readAppraisalPricing,
+  walkOrders,
+  writeAppraisalPricing,
+  type AppraisalPricing,
+  type WalkFill,
+} from '@/tools/appraisal/pricing';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 
@@ -201,15 +228,21 @@ interface AppraisalRow {
   buy: number;
   sell: number;
   reference?: number;
-  /** 精确模式的订单统计；切换取价方式时直接重算，不再请求 */
-  stats?: MarketStats;
+  /** 逐档计价的成交结果；此时 buy / sell 是能成交部分的均价 */
+  buyFill?: WalkFill;
+  sellFill?: WalkFill;
   /** 精确模式的价格已取回 */
   priced?: boolean;
 }
 
 const saved = loadAppraisalSession();
 const text = ref(saved.text);
-let autoTimer: ReturnType<typeof setTimeout> | undefined;
+/** 上一次点估价时的文本；改了输入框但还没点估价时，结果仍对应它 */
+const submitted = ref(saved.submitted);
+const pricing = ref<AppraisalPricing>(readAppraisalPricing());
+/** 后发起的估价 / 取价覆盖先发起的 */
+let estimateRun = 0;
+let priceRun = 0;
 const mode = ref<AppraisalMode>(saved.mode);
 const busy = ref(false);
 const error = ref<string>();
@@ -242,12 +275,16 @@ const sumLow = computed(() =>
 const sumHigh = computed(() =>
   estimatedRows.value.reduce((sum, row) => sum + (row.estimateHigh ?? 0) * row.quantity, 0),
 );
-const totalBuy = computed(() =>
-  marketRows.value.reduce((sum, row) => sum + row.buy * row.quantity, 0),
-);
-const totalSell = computed(() =>
-  marketRows.value.reduce((sum, row) => sum + row.sell * row.quantity, 0),
-);
+/** 逐档计价只算能成交的部分，其余按单价 × 数量 */
+const buyValue = (row: AppraisalRow): number => row.buyFill?.total ?? row.buy * row.quantity;
+const sellValue = (row: AppraisalRow): number => row.sellFill?.total ?? row.sell * row.quantity;
+const isShort = (row: AppraisalRow): boolean =>
+  mode.value === 'exact' &&
+  row.kind === 'market' &&
+  Boolean(row.buyFill?.short || row.sellFill?.short);
+const shortCount = computed(() => rows.value.filter(isShort).length);
+const totalBuy = computed(() => marketRows.value.reduce((sum, row) => sum + buyValue(row), 0));
+const totalSell = computed(() => marketRows.value.reduce((sum, row) => sum + sellValue(row), 0));
 const totalReference = computed(() =>
   marketRows.value.reduce((sum, row) => sum + referenceValue(row), 0),
 );
@@ -269,6 +306,32 @@ const tag = (text: string) => h('span', { class: 'appraisal-tag' }, text);
 // 买单、卖单、参考价列是单价，小计列是单价 × 数量
 const referenceValue = (row: AppraisalRow) => (row.reference ?? 0) * row.quantity;
 
+const pricingText = (item: AppraisalPricing): string =>
+  item === 'walk' ? i18n.t('appraisal.pricing.walk') : i18n.t(`market.priceMethod.${item}`);
+
+const shortText = (side: 'buy' | 'sell', row: AppraisalRow): string | undefined => {
+  const fill = side === 'buy' ? row.buyFill : row.sellFill;
+  if (!isShort(row) || !fill?.short) {
+    return undefined;
+  }
+  return i18n.t(side === 'buy' ? 'appraisal.shortBuy' : 'appraisal.shortSell', {
+    filled: fill.filled.toLocaleString(lang.value),
+    quantity: row.quantity.toLocaleString(lang.value),
+  });
+};
+
+const shortTitle = (row: AppraisalRow): string =>
+  [shortText('sell', row), shortText('buy', row)].filter(Boolean).join('\n');
+
+/** 价格单元格：这一侧挂单不够时标红，悬停说明实际计入多少 */
+const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
+  if (isEstimated(row)) {
+    return '—';
+  }
+  const title = shortText(side, row);
+  return title ? h('div', { class: 'appraisal-short', title }, [price(value)]) : price(value);
+};
+
 const columns = computed(() => [
   {
     title: '',
@@ -283,9 +346,19 @@ const columns = computed(() => [
     render: (row: AppraisalRow) => [
       h(
         RouterLink,
-        { to: { name: 'types-showinfo', params: { typeid: row.typeID } } },
+        {
+          to: { name: 'types-showinfo', params: { typeid: row.typeID } },
+          class: isShort(row) ? 'appraisal-short' : undefined,
+        },
         { default: () => row.name },
       ),
+      isShort(row)
+        ? h(
+            'span',
+            { class: 'appraisal-tag appraisal-short', title: shortTitle(row) },
+            i18n.t('appraisal.shortTag'),
+          )
+        : undefined,
       row.kind === 'bpc' ? tag(bpcTagText(row)) : undefined,
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
       row.kind === 'removed' ? tag(i18n.t('appraisal.removedTag')) : undefined,
@@ -314,26 +387,26 @@ const columns = computed(() => [
   ...(mode.value === 'exact'
     ? [
         {
-          title: i18n.t('appraisal.column.buy'),
+          title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'buyAverage' : 'buy'}`),
           key: 'buy',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
-          render: (row: AppraisalRow) => (isEstimated(row) ? '—' : price(row.buy)),
+          render: (row: AppraisalRow) => sideCell('buy', row, row.buy),
         },
         {
-          title: i18n.t('appraisal.column.sell'),
+          title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`),
           key: 'sell',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
-          render: (row: AppraisalRow) => (isEstimated(row) ? '—' : price(row.sell)),
+          render: (row: AppraisalRow) => sideCell('sell', row, row.sell),
         },
         {
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
           defaultSortOrder: 'descend' as const,
-          sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell * a.quantity - b.sell * b.quantity,
+          sorter: (a: AppraisalRow, b: AppraisalRow) => sellValue(a) - sellValue(b),
           align: 'right' as const,
-          render: (row: AppraisalRow) => (isEstimated(row) ? '—' : price(row.sell * row.quantity)),
+          render: (row: AppraisalRow) => sideCell('sell', row, sellValue(row)),
         },
       ]
     : [
@@ -402,6 +475,8 @@ const applyForm = (row: AppraisalRow, form: 'bpc' | 'bpo'): AppraisalRow => ({
   priced: undefined,
   buy: 0,
   sell: 0,
+  buyFill: undefined,
+  sellFill: undefined,
   reference: undefined,
 });
 
@@ -415,16 +490,56 @@ const setAllForms = (form: 'bpc' | 'bpo') => {
   void refreshPrices();
 };
 
-const withMethodPrices = (row: AppraisalRow, stats: MarketStats | undefined): AppraisalRow => ({
+const withMethodPrices = (
+  row: AppraisalRow,
+  stats: MarketStats | undefined,
+  method: PriceMethod,
+): AppraisalRow => ({
   ...row,
-  stats,
   priced: true,
-  buy: sidePrice(stats?.buy, marketStore.priceMethod),
-  sell: sidePrice(stats?.sell, marketStore.priceMethod),
+  buy: sidePrice(stats?.buy, method),
+  sell: sidePrice(stats?.sell, method),
+  buyFill: undefined,
+  sellFill: undefined,
   reference: undefined,
 });
 
+const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): AppraisalRow => {
+  const buyFill = walkOrders(book?.buy ?? [], row.quantity);
+  const sellFill = walkOrders(book?.sell ?? [], row.quantity);
+  return {
+    ...row,
+    priced: true,
+    buy: buyFill.average,
+    sell: sellFill.average,
+    buyFill,
+    sellFill,
+    reference: undefined,
+  };
+};
+
+/** 各物品在所选范围内的订单簿；订单请求的限流、合并与缓存都在市场门面之后 */
+const loadBooks = async (
+  location: MarketLocation,
+  typeIds: number[],
+  onProgress: (done: number, total: number) => void,
+): Promise<Map<number, OrderBook>> => {
+  const unique = [...new Set(typeIds)];
+  let done = 0;
+  return new Map(
+    await Promise.all(
+      unique.map(async (typeId) => {
+        const orders = await getMarketOrders(location.regionId, typeId);
+        onProgress(++done, unique.length);
+        const scope = stationScope(marketLocationFor(location, typeId).stationId);
+        return [typeId, buildBook(orders, { scope })] as const;
+      }),
+    ),
+  );
+};
+
 const refreshPrices = async () => {
+  const run = ++priceRun;
   if (rows.value.length === 0) {
     return;
   }
@@ -468,10 +583,22 @@ const refreshPrices = async () => {
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
       progress.value = { done: 0, total: marketIds.length };
-      const stats = await getMarketStatsBatch(marketStore.location, marketIds, (done, total) => {
-        progress.value = { done, total };
-      });
-      withPrices = (row) => withMethodPrices(row, stats.get(row.typeID));
+      const onProgress = (done: number, total: number) => {
+        if (run === priceRun) {
+          progress.value = { done, total };
+        }
+      };
+      const method = pricing.value;
+      if (method === 'walk') {
+        const books = await loadBooks(marketStore.location, marketIds, onProgress);
+        withPrices = (row) => withWalkPrices(row, books.get(row.typeID));
+      } else {
+        const stats = await getMarketStatsBatch(marketStore.location, marketIds, onProgress);
+        withPrices = (row) => withMethodPrices(row, stats.get(row.typeID), method);
+      }
+    }
+    if (run !== priceRun) {
+      return;
     }
 
     rows.value = current.map((row) => {
@@ -497,21 +624,28 @@ const refreshPrices = async () => {
       return row.kind === 'abyssal' || row.kind === 'removed' ? row : withPrices(row);
     });
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (run === priceRun) {
+      error.value = err instanceof Error ? err.message : String(err);
+    }
   } finally {
-    progress.value = undefined;
+    if (run === priceRun) {
+      progress.value = undefined;
+    }
   }
 };
 
-const estimate = async () => {
-  busy.value = true;  error.value = undefined;
+const estimate = async (source: string = text.value) => {
+  const run = ++estimateRun;
+  submitted.value = source;
+  busy.value = true;
+  error.value = undefined;
   rows.value = [];
   unrecognized.value = [];
   capHit.value = false;
 
   try {
     const { items, unrecognized: unresolved } = await resolveLines(
-      parseLines(text.value).lines,
+      parseLines(source).lines,
       findTypeByExactName,
     );
     hasSections.value = items.some((item) => item.section);
@@ -602,6 +736,9 @@ const estimate = async () => {
         ),
       ),
     );
+    if (run !== estimateRun) {
+      return;
+    }
     rows.value = entries.flatMap(([key, group]) => {
       const type = types.get(group.typeID);
       return type
@@ -631,9 +768,24 @@ const estimate = async () => {
 
     await refreshPrices();
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (run === estimateRun) {
+      error.value = err instanceof Error ? err.message : String(err);
+    }
   } finally {
-    busy.value = false;
+    if (run === estimateRun) {
+      busy.value = false;
+    }
+  }
+};
+
+// 多行输入框里回车是换行，所以提交用 Ctrl+Enter（macOS 为 ⌘+Enter）
+const onInputKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.isComposing) {
+    return;
+  }
+  event.preventDefault();
+  if (!busy.value && text.value.trim()) {
+    void estimate();
   }
 };
 
@@ -641,48 +793,46 @@ const onModeChange = () => {
   void refreshPrices();
 };
 
-watch(
-  () => marketStore.priceMethod,
-  () => {
-    // 取价方式只影响精确模式；订单统计与估算输入都有缓存，直接重算
-    if (mode.value === 'exact' && rows.value.length > 0) {
-      void refreshPrices();
-    }
-  },
-);
+watch(pricing, (value) => {
+  writeAppraisalPricing(value);
+  // 订单与估算输入都有缓存，直接重算
+  if (mode.value === 'exact') {
+    void refreshPrices();
+  }
+});
 
 onMounted(() => {
   const pending = takePendingAppraisal();
-  if (pending.length === 0) {
-    if (text.value.trim()) {
-      void estimate();
-    }
-    return;
+  if (pending.length > 0) {
+    // 从别的页面点“估价”跳过来的，直接估
+    text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
+    void estimate();
+  } else if (submitted.value.trim()) {
+    // 从物品详情返回：恢复上次估价的结果
+    void estimate(submitted.value);
   }
-  text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
-  void estimate();
 });
 
-watch([text, mode], () => saveAppraisalSession({ text: text.value, mode: mode.value }));
+watch([text, mode, submitted], () =>
+  saveAppraisalSession({ text: text.value, mode: mode.value, submitted: submitted.value }),
+);
 
 watch(scope, () => {
-  if (text.value.trim()) {
-    void estimate();
+  if (submitted.value.trim()) {
+    void estimate(submitted.value);
   }
 });
 
 watch(text, (value) => {
-  if (autoTimer) {
-    clearTimeout(autoTimer);
-  }
   if (!value.trim()) {
+    estimateRun++;
+    priceRun++;
+    busy.value = false;
+    progress.value = undefined;
+    submitted.value = '';
     rows.value = [];
     unrecognized.value = [];
-    return;
   }
-  autoTimer = setTimeout(() => {
-    void estimate();
-  }, 400);
 });
 
 watch(
@@ -735,6 +885,10 @@ watch(
   color: var(--muted);
 }
 
+.appraisal-note.appraisal-short {
+  color: var(--danger);
+}
+
 .appraisal-totals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -783,6 +937,15 @@ watch(
 
 .appraisal-table :deep(.price) {
   align-items: center;
+}
+
+.appraisal-table :deep(.appraisal-short) {
+  color: var(--danger);
+}
+
+.appraisal-table :deep(.appraisal-tag.appraisal-short) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .appraisal-table :deep(.price-cur) {

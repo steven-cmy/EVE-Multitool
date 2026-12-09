@@ -616,8 +616,20 @@
       "subtotal": "Sous-total",
       "estimate": "Estimation (bas – haut)",
       "reference": "Référence (unité)",
-      "volume": "Volume"
-    }
+      "volume": "Volume",
+      "buyAverage": "Achat (moyenne)",
+      "sellAverage": "Vente (moyenne)"
+    },
+    "shortcutHint": "Ctrl+Entrée pour évaluer",
+    "pricingLabel": "Calcul du prix",
+    "pricing": {
+      "walk": "Profondeur"
+    },
+    "walkNote": "Profondeur : la quantité est remplie ordre par ordre depuis le meilleur prix sur le marché choisi ; les colonnes unitaires donnent le prix moyen. S’il manque des ordres, seule la partie réalisable est comptée.",
+    "shortTag": "Ordres insuffisants",
+    "shortSell": "Ordres de vente insuffisants : seulement {filled} sur {quantity} comptés",
+    "shortBuy": "Ordres d’achat insuffisants : seulement {filled} sur {quantity} comptés",
+    "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable."
   },
   "industry": {
     "title": "Industrie",
@@ -1307,7 +1319,7 @@
     "language": "Langue",
     "fontSize": "Taille du texte",
     "market": "Marché",
-    "priceMethodNote": "Valeur par défaut pour l’évaluation et le fitting. Chaque outil garde sa propre base de prix.",
+    "priceMethodNote": "Base de prix par défaut pour le fitting. L’évaluation a son propre sélecteur sur la page.",
     "sizes": {
       "smallest": "Minimum",
       "smaller": "Plus petit",

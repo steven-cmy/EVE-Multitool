@@ -55,7 +55,7 @@ export const useMarketStore = defineStore('MarketStore', () => {
 
   restore();
 
-  /** 估价取价方式（估价页精确模式与装配页共用） */
+  /** 全局默认取价方式（装配页用；估价页有自己的计价方式） */
   const priceMethod = ref<PriceMethod>(readPriceMethod());
   watch(priceMethod, writePriceMethod);
 

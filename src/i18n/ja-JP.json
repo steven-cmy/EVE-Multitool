@@ -616,8 +616,20 @@
       "subtotal": "小計",
       "estimate": "推定（下限 – 上限）",
       "reference": "参考単価",
-      "volume": "体積"
-    }
+      "volume": "体積",
+      "buyAverage": "買値（平均）",
+      "sellAverage": "売値（平均）"
+    },
+    "shortcutHint": "Ctrl+Enter で査定",
+    "pricingLabel": "価格の計算方法",
+    "pricing": {
+      "walk": "板を順に約定"
+    },
+    "walkNote": "板を順に約定：選択した市場の注文を最良価格から順に、数量に達するまで積み上げます。単価列は平均約定価格です。注文が足りない場合は約定できる分だけを計上します。",
+    "shortTag": "注文不足",
+    "shortSell": "売り注文が不足：{quantity} 個中 {filled} 個のみ計上",
+    "shortBuy": "買い注文が不足：{quantity} 個中 {filled} 個のみ計上",
+    "shortSummary": "注文が不足している品目：{n} 件（赤）。合計には約定できる分だけが含まれます。"
   },
   "industry": {
     "title": "産業",
@@ -1307,7 +1319,7 @@
     "language": "言語",
     "fontSize": "文字サイズ",
     "market": "市場",
-    "priceMethodNote": "査定とフィッティングの既定値です。各ツールの価格基準はツール内で個別に設定します。",
+    "priceMethodNote": "フィッティングの既定の価格基準です。査定はページ内で個別に選びます。",
     "sizes": {
       "smallest": "最小",
       "smaller": "小",
