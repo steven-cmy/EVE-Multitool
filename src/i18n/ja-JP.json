@@ -2344,6 +2344,16 @@
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
       "failed": "画像を作成できませんでした。",
       "range": "{start} – {end}（UTC）"
+    },
+    "kills": {
+      "title": "関連キルメール（{count}）",
+      "time": "時刻（UTC）",
+      "system": "星系",
+      "ship": "失った船",
+      "victim": "被害者",
+      "side": "陣営",
+      "value": "価値",
+      "hint": "時刻をクリックすると、zKillboard のキルメールが新しいタブで開きます。"
     }
   }
 }

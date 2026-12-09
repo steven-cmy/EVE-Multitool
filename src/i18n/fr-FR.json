@@ -2344,6 +2344,16 @@
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
       "failed": "Impossible de créer l’image.",
       "range": "{start} – {end} UTC"
+    },
+    "kills": {
+      "title": "Killmails ({count})",
+      "time": "Heure (UTC)",
+      "system": "Système",
+      "ship": "Vaisseau perdu",
+      "victim": "Victime",
+      "side": "Camp",
+      "value": "Valeur",
+      "hint": "Cliquez sur l’heure pour ouvrir le killmail sur zKillboard dans un nouvel onglet."
     }
   }
 }

@@ -260,6 +260,40 @@
                 </p>
               </div>
             </div>
+            <h3>{{ $t('br.kills.title', { count: killList.length }) }}</h3>
+            <div class="br-scroll">
+              <table class="br-table br-kills">
+                <thead>
+                  <tr>
+                    <th>{{ $t('br.kills.time') }}</th>
+                    <th v-if="current.unit.systems.length > 1">{{ $t('br.kills.system') }}</th>
+                    <th>{{ $t('br.kills.ship') }}</th>
+                    <th>{{ $t('br.kills.victim') }}</th>
+                    <th>{{ $t('br.kills.side') }}</th>
+                    <th class="num">{{ $t('br.kills.value') }}</th>
+                    <th class="num">{{ $t('br.cols.points') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in killList" :key="row.killmailID">
+                    <td class="num">
+                      <a :href="row.url" target="_blank" rel="noopener noreferrer">
+                        {{ formatUtc(Date.parse(row.time)) }}
+                      </a>
+                    </td>
+                    <td v-if="current.unit.systems.length > 1">
+                      {{ systemName(row.solarSystemID) }}
+                    </td>
+                    <td>{{ shipName(row.shipTypeID) }}</td>
+                    <td>{{ row.victimParty ? partyName(row.victimParty) : '—' }}</td>
+                    <td>{{ row.sideId ? (sideLabels[row.sideId] ?? row.sideId) : '—' }}</td>
+                    <td class="num">{{ formatCompactPrice(row.isk) }}</td>
+                    <td class="num">{{ row.points }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="br-note">{{ $t('br.kills.hint') }}</p>
             <p class="br-note">{{ $t('br.note') }}</p>
           </div>
         </div>
@@ -299,6 +333,7 @@ import {
   downloadBlob,
   renderShareCanvas,
 } from '@/tools/br/share';
+import { buildKillList } from '@/tools/br/killList';
 import { buildTimeline } from '@/tools/br/timeline';
 import { analyzeOperation } from '@/tools/br/operation';
 import {
@@ -579,6 +614,11 @@ const rows = computed<Row[]>(() => {
   });
 });
 
+const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));
+const killList = computed(() =>
+  current.value ? buildKillList(current.value.unit.kills, current.value.analysis.assignment) : [],
+);
+
 const sideOptions = computed(() => rows.value.map((row) => ({ id: row.id, label: row.label })));
 
 const loadLabels = async (unitKills: BattleUnit['kills'], systems: number[]) => {
@@ -602,6 +642,7 @@ watch(
     for (const stats of entry.analysis.stats.values()) {
       for (const id of stats.ships.keys()) typeIDs.add(id);
     }
+    for (const kill of entry.unit.kills) typeIDs.add(kill.victim.shipTypeID);
     const missing = [...typeIDs].filter((id) => !shipNames.value.has(id));
     const types = await Promise.all(missing.map((id) => getType(id).catch(() => undefined)));
     const next = new Map(shipNames.value);

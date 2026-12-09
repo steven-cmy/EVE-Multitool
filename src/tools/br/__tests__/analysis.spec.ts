@@ -189,6 +189,47 @@ describe('clusterSides', () => {
     expect(assignment.get('a:1')).not.toBe(assignment.get('a:2'));
   });
 
+  it('只和某拨一起开过一次火、其余时间是被打的一方，归到那一拨', () => {
+    // 复现 zKill 击杀 140393000：军团 9 的舰船被敌人打掉，它的太空舱后来又和联盟 1、2 一起出现在一封击杀的攻击者里
+    const kills = normalizeKills([
+      kill(0, { a: 3, ch: 31 }, [
+        { a: 1, ch: 11 },
+        { a: 2, ch: 21 },
+        { a: 1, ch: 12 },
+      ]),
+      kill(1, { a: 3, ch: 32 }, [
+        { a: 1, ch: 13 },
+        { a: 2, ch: 22 },
+      ]),
+      kill(2, { c: 9, ch: 91 }, [{ a: 3, ch: 33 }]),
+      kill(3, { a: 3, ch: 34 }, [
+        { a: 1, ch: 14 },
+        { a: 2, ch: 23 },
+        { c: 9, ch: 91, ship: 670 },
+      ]),
+      kill(3, { c: 9, ch: 91, ship: 670 }, [{ a: 3, ch: 35 }]),
+    ]);
+    const { assignment } = clusterSides(kills);
+    expect(assignment.get('c:9')).toBe(assignment.get('a:1'));
+    expect(assignment.get('a:3')).not.toBe(assignment.get('a:1'));
+  });
+
+  it('同场出现的单独一方不会把两个敌对的拨粘起来', () => {
+    const kills = normalizeKills([
+      kill(0, { a: 1, ch: 11 }, [{ a: 2, ch: 21 }]),
+      kill(1, { a: 2, ch: 22 }, [{ a: 1, ch: 12 }]),
+      kill(2, { a: 1, ch: 13 }, [{ a: 2, ch: 23 }]),
+      kill(3, { a: 2, ch: 24 }, [{ a: 1, ch: 14 }]),
+      kill(4, { a: 5, ch: 51 }, [
+        { a: 1, ch: 15 },
+        { a: 2, ch: 25 },
+        { a: 7, ch: 71 },
+      ]),
+    ]);
+    const { assignment } = clusterSides(kills);
+    expect(assignment.get('a:1')).not.toBe(assignment.get('a:2'));
+  });
+
   it('参战者太少的拨并入其他', () => {
     const many = Array.from({ length: 30 }, (_, index) =>
       kill(index % 5, { a: 3, ch: 1000 + index }, [{ a: 1, ch: 2000 + index }]),

@@ -16,13 +16,20 @@ const mk = (id: number, minutesAgo: number, victim: number, attacker: number): B
   zkb: { totalValue: 1_000_000, points: 5, npc: false, solo: false, awox: false, labels: [] },
   victim: { allianceID: victim, characterID: id, shipTypeID: 587, damageTaken: 1 },
   attackers: [
-    { allianceID: attacker, characterID: 5000 + id, shipTypeID: 588, damageDone: 1, finalBlow: true },
+    {
+      allianceID: attacker,
+      characterID: 5000 + id,
+      shipTypeID: 588,
+      damageDone: 1,
+      finalBlow: true,
+    },
   ],
 });
 
 const KILLS = [mk(1, 60, 11, 22), mk(2, 58, 11, 22), mk(3, 56, 11, 22)];
-const getKillmails = vi.fn(async (query: { entity: { type: string; id: number }; year?: number }) =>
-  query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
+const getKillmails = vi.fn(
+  async (query: { entity: { type: string; id: number }; year?: number }) =>
+    query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
 );
 vi.mock('@/api/zkill', () => ({ zkillClient: { getKillmails: (q: never) => getKillmails(q) } }));
 vi.mock('@/api/esi/entityNames', () => ({
@@ -67,7 +74,10 @@ describe('战报页面', () => {
     expect(text).toContain('Rifter');
     expect(text).not.toContain('NaN');
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
-    expect(wrapper.findAll('.br-table tbody tr')).toHaveLength(2);
+    expect(wrapper.findAll('.br-table:not(.br-kills) tbody tr')).toHaveLength(2);
+    expect(
+      wrapper.findAll('.br-kills tbody tr a[href^="https://zkillboard.com/kill/"]').length,
+    ).toBeGreaterThan(0);
   });
 
   it('输入不是击毁报告时提示，不发请求', async () => {

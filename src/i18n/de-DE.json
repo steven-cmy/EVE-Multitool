@@ -2344,6 +2344,16 @@
       "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",
       "failed": "Das Bild konnte nicht erstellt werden.",
       "range": "{start} – {end} UTC"
+    },
+    "kills": {
+      "title": "Killmails ({count})",
+      "time": "Zeit (UTC)",
+      "system": "System",
+      "ship": "Verlorenes Schiff",
+      "victim": "Opfer",
+      "side": "Seite",
+      "value": "Wert",
+      "hint": "Auf die Zeit klicken, um die Killmail auf zKillboard in einem neuen Tab zu öffnen."
     }
   }
 }

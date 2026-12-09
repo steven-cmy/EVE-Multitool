@@ -8,6 +8,8 @@ import type { BattleKill } from './types';
  * - 同盟边：同一封击杀里一起出现的攻击者；
  * - 敌对边：攻击者 → 受害者。
  * 先用同盟边连通分量成"拨"，再用敌对边把"同时是敌人"的连接剪掉（蓝加蓝、路人蹭伤害）；
+ * 出场很少、没能凑够同盟证据的单独一方（比如只在一封击杀里和某拨一起开过火，其余时间是被打的），
+ * 再单独挂到和它同场最多、且不是敌人的那一拨上；
  * 只在受害者位置出现、没有同盟证据的一方，归到攻击它的那拨的对立面；
  * 占参战者不到 5% 的拨并入"其他"。
  */
@@ -128,8 +130,8 @@ export function clusterSides(
 
   for (const [key, weight] of friendly) {
     const [a, b] = key.split('|') as [PartyKey, PartyKey];
-    const smaller = Math.min(appearances.get(a) ?? 0, appearances.get(b) ?? 0);
-    if (weight < Math.min(2, smaller)) {
+    // 一次同场不算同盟：出场少的一方可能同时和敌对双方同场，由后面的挂靠步骤单独处理
+    if (weight < 2) {
       continue;
     }
     const enemy = (hostile.get(`${a}>${b}`) ?? 0) + (hostile.get(`${b}>${a}`) ?? 0);
@@ -137,6 +139,38 @@ export function clusterSides(
       continue;
     }
     parent.set(find(a), find(b));
+  }
+
+  // 单独的一方：挂到同场最多的那一拨（只挂单独的，所以不会把两拨粘在一起）
+  const friendlyWeight = (a: PartyKey, b: PartyKey) => friendly.get(pairKey(a, b)) ?? 0;
+  const enemyWeight = (a: PartyKey, b: PartyKey) =>
+    (hostile.get(`${a}>${b}`) ?? 0) + (hostile.get(`${b}>${a}`) ?? 0);
+  const sizeOf = new Map<PartyKey, number>();
+  for (const party of parties) {
+    sizeOf.set(find(party), (sizeOf.get(find(party)) ?? 0) + 1);
+  }
+  for (const party of [...parties].sort()) {
+    if (sizeOf.get(find(party)) !== 1 || !attackerAppearances.has(party)) {
+      continue;
+    }
+    const byGroup = new Map<PartyKey, { friend: number; enemy: number }>();
+    for (const other of parties) {
+      if (other === party) {
+        continue;
+      }
+      const entry = byGroup.get(find(other)) ?? { friend: 0, enemy: 0 };
+      entry.friend += friendlyWeight(party, other);
+      entry.enemy += enemyWeight(party, other);
+      byGroup.set(find(other), entry);
+    }
+    const best = [...byGroup.entries()]
+      .filter(([, { friend, enemy }]) => friend > 0 && enemy < friend)
+      .sort((a, b) => b[1].friend - a[1].friend || (a[0] < b[0] ? -1 : 1))[0];
+    if (best) {
+      sizeOf.set(find(party), 0);
+      parent.set(find(party), best[0]);
+      sizeOf.set(best[0], (sizeOf.get(best[0]) ?? 0) + 1);
+    }
   }
 
   const groups = new Map<PartyKey, PartyKey[]>();

@@ -2344,6 +2344,16 @@
       "downloaded": "브라우저가 복사를 허용하지 않아 이미지를 대신 다운로드했습니다.",
       "failed": "이미지를 만들지 못했습니다.",
       "range": "{start} – {end}(UTC)"
+    },
+    "kills": {
+      "title": "관련 킬메일 ({count})",
+      "time": "시간(UTC)",
+      "system": "성계",
+      "ship": "잃은 함선",
+      "victim": "피해자",
+      "side": "진영",
+      "value": "가치",
+      "hint": "시간을 누르면 zKillboard의 킬메일이 새 탭에서 열립니다."
     }
   }
 }

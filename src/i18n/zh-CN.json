@@ -2344,6 +2344,16 @@
       "downloaded": "浏览器不允许复制，已改为下载这张图片。",
       "failed": "生成图片失败。",
       "range": "{start} – {end}（UTC）"
+    },
+    "kills": {
+      "title": "相关击毁报告（{count}）",
+      "time": "时间（UTC）",
+      "system": "星系",
+      "ship": "损失舰船",
+      "victim": "受害者",
+      "side": "所属",
+      "value": "价值",
+      "hint": "点击时间在新标签页打开 zKillboard 上的对应击毁报告。"
     }
   }
 }
