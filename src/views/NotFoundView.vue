@@ -1,7 +1,11 @@
 <template>
   <section class="panel">
     <div class="panel-body">
-      <n-result status="404" :title="$t('notFound.title')" :description="$t('notFound.description')">
+      <n-result
+        status="404"
+        :title="$t('notFound.title')"
+        :description="$t('notFound.description')"
+      >
         <template #icon>
           <span class="nf-code num" aria-hidden="true">404</span>
         </template>

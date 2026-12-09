@@ -5,226 +5,240 @@
       <h1>{{ $t('rdf.title') }}</h1>
     </header>
     <div class="panel-body rdf-body">
-  <n-grid x-gap="12" y-gap="8" cols="2 s:3 m:4 l:6" responsive="screen">
-    <n-gi>
-      <n-statistic :label="$t('rdf.waves')" :value="waves" tabular-nums>
-        <template #suffix> / 100</template>
-      </n-statistic>
-    </n-gi>
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.total_ehp') }}<sup>*</sup> </template>
-        <template #prefix>~</template>
-        <n-number-animation
-          v-if="Number.isFinite(total_ehp)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="total_ehp"
-        />
-        <template v-else>-</template> </n-statistic
-    ></n-gi>
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.isk_per_ehp') }}<sup>*</sup> </template>
-        <template #prefix>~ ISK</template>
-        <n-number-animation
-          v-if="Number.isFinite(isk_per_ehp)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="isk_per_ehp"
-          :precision="2"
-        />
-        <template v-else>-</template> </n-statistic
-    ></n-gi>
-    <n-gi class="rdf-loot">
-      <n-statistic :label="$t('rdf.total_loot')">
-        <template #prefix>ISK</template>
-        <n-number-animation
-          v-if="Number.isFinite(total_loot_value)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="total_loot_value"
-          :precision="2"
-        />
-        <template v-else>-</template>
-        <span class="rdd-note">({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})</span>
-      </n-statistic></n-gi
-    >
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.total_clear_time') }}<sup>*</sup> </template>
-        <template #prefix>~</template>
-        <n-countdown
-          v-if="Number.isFinite(total_clear_time)"
-          :duration="total_clear_time * 1000"
-          :active="false"
-        />
-        <template v-else>-</template>
-      </n-statistic>
-    </n-gi>
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.isk_per_hour') }}<sup>*</sup> </template>
-        <template #prefix>~ ISK</template>
-        <n-number-animation
-          v-if="Number.isFinite(isk_per_hour)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="isk_per_hour"
-          :precision="2"
-        />
-        <template v-else>-</template>
-      </n-statistic>
-    </n-gi>
-  </n-grid>
-  <n-grid x-gap="12" y-gap="8" cols="2 s:3 m:4 l:6" responsive="screen">
-    <n-gi>
-      <n-statistic
-        :label="$t('rdf.threat_tier.title')"
-        :value="$t(`rdf.threat_tier.${threat_tier}`)"
+      <n-grid x-gap="12" y-gap="8" cols="2 s:3 m:4 l:6" responsive="screen">
+        <n-gi>
+          <n-statistic :label="$t('rdf.waves')" :value="waves" tabular-nums>
+            <template #suffix> / 100</template>
+          </n-statistic>
+        </n-gi>
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.total_ehp') }}<sup>*</sup> </template>
+            <template #prefix>~</template>
+            <n-number-animation
+              v-if="Number.isFinite(total_ehp)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="total_ehp"
+            />
+            <template v-else>-</template>
+          </n-statistic></n-gi
+        >
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.isk_per_ehp') }}<sup>*</sup> </template>
+            <template #prefix>~ ISK</template>
+            <n-number-animation
+              v-if="Number.isFinite(isk_per_ehp)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="isk_per_ehp"
+              :precision="2"
+            />
+            <template v-else>-</template>
+          </n-statistic></n-gi
+        >
+        <n-gi class="rdf-loot">
+          <n-statistic :label="$t('rdf.total_loot')">
+            <template #prefix>ISK</template>
+            <n-number-animation
+              v-if="Number.isFinite(total_loot_value)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="total_loot_value"
+              :precision="2"
+            />
+            <template v-else>-</template>
+            <span class="rdd-note">({{ Number.isFinite(total_rdd) ? total_rdd : '-' }})</span>
+          </n-statistic></n-gi
+        >
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.total_clear_time') }}<sup>*</sup> </template>
+            <template #prefix>~</template>
+            <n-countdown
+              v-if="Number.isFinite(total_clear_time)"
+              :duration="total_clear_time * 1000"
+              :active="false"
+            />
+            <template v-else>-</template>
+          </n-statistic>
+        </n-gi>
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.isk_per_hour') }}<sup>*</sup> </template>
+            <template #prefix>~ ISK</template>
+            <n-number-animation
+              v-if="Number.isFinite(isk_per_hour)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="isk_per_hour"
+              :precision="2"
+            />
+            <template v-else>-</template>
+          </n-statistic>
+        </n-gi>
+      </n-grid>
+      <n-grid x-gap="12" y-gap="8" cols="2 s:3 m:4 l:6" responsive="screen">
+        <n-gi>
+          <n-statistic
+            :label="$t('rdf.threat_tier.title')"
+            :value="$t(`rdf.threat_tier.${threat_tier}`)"
+          >
+          </n-statistic
+        ></n-gi>
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.wave_ehp') }}<sup>*</sup> </template>
+            <template #prefix>~</template>
+            <n-number-animation
+              v-if="Number.isFinite(wave_ehp)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="wave_ehp"
+            />
+            <template v-else>-</template>
+          </n-statistic></n-gi
+        >
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.peak_dps') }}<sup>*</sup> </template>
+            <template #prefix>~</template>
+            <n-number-animation
+              v-if="Number.isFinite(peak_dps)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="peak_dps"
+            />
+            <template v-else>-</template>
+          </n-statistic></n-gi
+        >
+        <n-gi class="rdf-loot">
+          <n-statistic :label="$t('rdf.wave_loot')">
+            <template #prefix>ISK</template>
+            <n-number-animation
+              v-if="Number.isFinite(last_loot_value)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="last_loot_value"
+              :precision="2"
+            />
+            <template v-else>-</template>
+            <span class="rdd-note">({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})</span>
+          </n-statistic></n-gi
+        >
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.wave_clear_time') }}<sup>*</sup> </template>
+            <template #prefix>~</template>
+            <n-countdown
+              v-if="Number.isFinite(wave_clear_time)"
+              :duration="wave_clear_time * 1000"
+              :active="false"
+            />
+            <template v-else>-</template>
+          </n-statistic>
+        </n-gi>
+        <n-gi>
+          <n-statistic>
+            <template #label> {{ $t('rdf.isk_per_tick') }}<sup>*</sup> </template>
+            <template #prefix>~ ISK</template>
+            <n-number-animation
+              v-if="Number.isFinite(isk_per_tick)"
+              ref="numberAnimationInstRef"
+              :duration="1000"
+              show-separator
+              :from="0"
+              :to="isk_per_tick"
+              :precision="2"
+            />
+            <template v-else>-</template>
+          </n-statistic>
+        </n-gi>
+      </n-grid>
+      <n-flex justify="end" align="center"
+        ><sup
+          ><span class="disclaimer">*{{ $t('rdf.disclaimer') }}</span></sup
+        ></n-flex
       >
-      </n-statistic
-    ></n-gi>
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.wave_ehp') }}<sup>*</sup> </template>
-        <template #prefix>~</template>
-        <n-number-animation
-          v-if="Number.isFinite(wave_ehp)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="wave_ehp"
-        />
-        <template v-else>-</template> </n-statistic
-    ></n-gi>
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.peak_dps') }}<sup>*</sup> </template>
-        <template #prefix>~</template>
-        <n-number-animation
-          v-if="Number.isFinite(peak_dps)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="peak_dps"
-        />
-        <template v-else>-</template> </n-statistic
-    ></n-gi>
-    <n-gi class="rdf-loot">
-      <n-statistic :label="$t('rdf.wave_loot')">
-        <template #prefix>ISK</template>
-        <n-number-animation
-          v-if="Number.isFinite(last_loot_value)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="last_loot_value"
-          :precision="2"
-        />
-        <template v-else>-</template>
-        <span class="rdd-note">({{ Number.isFinite(last_rdd) ? last_rdd : '-' }})</span>
-      </n-statistic></n-gi
-    >
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.wave_clear_time') }}<sup>*</sup> </template>
-        <template #prefix>~</template>
-        <n-countdown
-          v-if="Number.isFinite(wave_clear_time)"
-          :duration="wave_clear_time * 1000"
-          :active="false"
-        />
-        <template v-else>-</template>
-      </n-statistic>
-    </n-gi>
-    <n-gi>
-      <n-statistic>
-        <template #label> {{ $t('rdf.isk_per_tick') }}<sup>*</sup> </template>
-        <template #prefix>~ ISK</template>
-        <n-number-animation
-          v-if="Number.isFinite(isk_per_tick)"
-          ref="numberAnimationInstRef"
-          :duration="1000"
-          show-separator
-          :from="0"
-          :to="isk_per_tick"
-          :precision="2"
-        />
-        <template v-else>-</template>
-      </n-statistic>
-    </n-gi>
-  </n-grid>
-  <n-flex justify="end" align="center"
-    ><sup
-      ><span class="disclaimer">*{{ $t('rdf.disclaimer') }}</span></sup
-    ></n-flex
-  >
 
-  {{ $t('rdf.rampancy') }}
-  <n-input-number v-model:value="rampancy" clearable :show-button="false" :precision="0" :min="0" />
-  {{ $t('rdf.location.title') }}
-  <n-select v-model:value="location_modifier" :options="location_tier" />
-  {{ $t('rdf.capital.title') }}
-  <n-select v-model:value="capital_modifier" :options="capital_usage" />
-  {{ $t('rdf.waves') }}
-  <n-slider v-model:value="waves" :min="1" :max="100" :step="1" />
-  DPS
-  <n-input-number v-model:value="dps" clearable :show-button="false" :precision="0" :min="0" />
-  {{ $t('rdf.focus_fire_efficiency') }}
-  <n-input-number
-    v-model:value="focus_fire_efficiency"
-    clearable
-    :precision="0"
-    :min="0"
-    :max="100"
-  >
-    <template #suffix> % </template></n-input-number
-  >
+      {{ $t('rdf.rampancy') }}
+      <n-input-number
+        v-model:value="rampancy"
+        clearable
+        :show-button="false"
+        :precision="0"
+        :min="0"
+      />
+      {{ $t('rdf.location.title') }}
+      <n-select v-model:value="location_modifier" :options="location_tier" />
+      {{ $t('rdf.capital.title') }}
+      <n-select v-model:value="capital_modifier" :options="capital_usage" />
+      {{ $t('rdf.waves') }}
+      <n-slider v-model:value="waves" :min="1" :max="100" :step="1" />
+      DPS
+      <n-input-number v-model:value="dps" clearable :show-button="false" :precision="0" :min="0" />
+      {{ $t('rdf.focus_fire_efficiency') }}
+      <n-input-number
+        v-model:value="focus_fire_efficiency"
+        clearable
+        :precision="0"
+        :min="0"
+        :max="100"
+      >
+        <template #suffix> % </template></n-input-number
+      >
 
-  <n-collapse>
-    <n-collapse-item :title="$t('rdf.detail')" name="1">
-      <div class="rdf-table-scroll">
-      <n-table striped size="small">
-        <thead>
-          <tr>
-            <th>{{ $t('rdf.waves') }}</th>
-            <th>{{ $t('rdf.total_rdd') }}</th>
-            <th>{{ $t('rdf.wave_rdd') }}</th>
-            <th>{{ $t('rdf.total_loot') }}</th>
-            <th>{{ $t('rdf.wave_loot') }}</th>
-            <th>{{ $t('rdf.wave_ehp') }}</th>
-            <th>{{ $t('rdf.peak_dps') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="wave in 100" :key="wave">
-            <td>{{ wave }}</td>
-            <td>{{ formatNumber(FE * wave * (wave + 1)) }}</td>
-            <td>{{ formatNumber(2 * FE * wave) }}</td>
-            <td><PriceText :value="FE * wave * (wave + 1) * rdd_price" /></td>
-            <td><PriceText :value="2 * FE * wave * rdd_price" /></td>
-            <td>{{ formatNumber(diff_points * wave * ehp_per_dp) }}</td>
-            <td>
-              {{ formatNumber(diff_points * dps_per_dp * wave * (location_modifier * capital_modifier)) }}
-            </td>
-          </tr>
-        </tbody>
-      </n-table>
-      </div>
-    </n-collapse-item>
-  </n-collapse>
+      <n-collapse>
+        <n-collapse-item :title="$t('rdf.detail')" name="1">
+          <div class="rdf-table-scroll">
+            <n-table striped size="small">
+              <thead>
+                <tr>
+                  <th>{{ $t('rdf.waves') }}</th>
+                  <th>{{ $t('rdf.total_rdd') }}</th>
+                  <th>{{ $t('rdf.wave_rdd') }}</th>
+                  <th>{{ $t('rdf.total_loot') }}</th>
+                  <th>{{ $t('rdf.wave_loot') }}</th>
+                  <th>{{ $t('rdf.wave_ehp') }}</th>
+                  <th>{{ $t('rdf.peak_dps') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="wave in 100" :key="wave">
+                  <td>{{ wave }}</td>
+                  <td>{{ formatNumber(FE * wave * (wave + 1)) }}</td>
+                  <td>{{ formatNumber(2 * FE * wave) }}</td>
+                  <td><PriceText :value="FE * wave * (wave + 1) * rdd_price" /></td>
+                  <td><PriceText :value="2 * FE * wave * rdd_price" /></td>
+                  <td>{{ formatNumber(diff_points * wave * ehp_per_dp) }}</td>
+                  <td>
+                    {{
+                      formatNumber(
+                        diff_points * dps_per_dp * wave * (location_modifier * capital_modifier),
+                      )
+                    }}
+                  </td>
+                </tr>
+              </tbody>
+            </n-table>
+          </div>
+        </n-collapse-item>
+      </n-collapse>
     </div>
   </section>
 </template>

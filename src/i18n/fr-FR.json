@@ -2293,7 +2293,6 @@
       "sideColumn": "Camp",
       "side": "Camp {n}",
       "other": "Autres",
-      "ships": "Vaisseaux",
       "shipLine": "{flown} engagés, {lost} perdus",
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end} UTC"
     },
     "kills": {
-      "title": "Killmails ({count})",
       "time": "Heure (UTC)",
       "system": "Système",
       "ship": "Vaisseau perdu",
@@ -2361,6 +2359,33 @@
       "value": "Valeur",
       "offset": "à {distance} du premier point ici",
       "inside": "{count} engagements"
+    },
+    "head": {
+      "duration": "{minutes} min",
+      "totalLost": "Perte totale {isk}",
+      "pilots": "{count} pilotes",
+      "kills": "{count} kills"
+    },
+    "team": {
+      "shipsLost": "Vaisseaux perdus",
+      "damage": "Dégâts infligés"
+    },
+    "tabs": {
+      "involved": "Impliqués",
+      "damage": "Dégâts",
+      "timeline": "Chronologie",
+      "kills": "Killmails ({count})",
+      "parts": "Composition"
+    },
+    "pilots": {
+      "pilot": "Pilote",
+      "damage": "Dégâts",
+      "lostValue": "Valeur perdue"
+    },
+    "damage": {
+      "byShip": "Dégâts par type de vaisseau",
+      "byPilot": "Dégâts par pilote",
+      "note": "Les dégâts sont le total par attaquant sur chaque killmail et ne couvrent que les personnes présentes sur un killmail. Les dégâts par tir n’existent pas, donc aucun débit de dégâts n’est affiché."
     }
   }
 }

@@ -2293,7 +2293,6 @@
       "sideColumn": "阵营",
       "side": "第 {n} 方",
       "other": "其他",
-      "ships": "舰船",
       "shipLine": "出场 {flown}，损失 {lost}",
       "pods": "损失胶囊：{count}",
       "parties": "联盟/军团",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end}（UTC）"
     },
     "kills": {
-      "title": "相关击毁报告（{count}）",
       "time": "时间（UTC）",
       "system": "星系",
       "ship": "损失舰船",
@@ -2361,6 +2359,33 @@
       "value": "价值",
       "offset": "距此星系第一处 {distance}",
       "inside": "含 {count} 次遭遇"
+    },
+    "head": {
+      "duration": "历时 {minutes} 分钟",
+      "totalLost": "总损失 {isk}",
+      "pilots": "{count} 名飞行员",
+      "kills": "{count} 次击毁"
+    },
+    "team": {
+      "shipsLost": "损失舰船",
+      "damage": "造成伤害"
+    },
+    "tabs": {
+      "involved": "参战",
+      "damage": "伤害",
+      "timeline": "时间线",
+      "kills": "击毁（{count}）",
+      "parts": "构成"
+    },
+    "pilots": {
+      "pilot": "飞行员",
+      "damage": "伤害",
+      "lostValue": "损失价值"
+    },
+    "damage": {
+      "byShip": "按舰种的伤害",
+      "byPilot": "按飞行员的伤害",
+      "note": "伤害取自每封击毁报告里各攻击者的伤害总量，只包含出现在击毁报告上的人。没有逐次伤害，所以不显示伤害速率。"
     }
   }
 }

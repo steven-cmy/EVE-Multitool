@@ -47,7 +47,9 @@
         >
           <n-radio-button value="all">{{ i18n.t('appraisal.scopeAll') }}</n-radio-button>
           <n-radio-button value="dropped">{{ i18n.t('appraisal.scopeDropped') }}</n-radio-button>
-          <n-radio-button value="destroyed">{{ i18n.t('appraisal.scopeDestroyed') }}</n-radio-button>
+          <n-radio-button value="destroyed">{{
+            i18n.t('appraisal.scopeDestroyed')
+          }}</n-radio-button>
         </n-radio-group>
         <span v-if="progress" class="appraisal-progress num">
           {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
@@ -84,7 +86,8 @@
             <template v-if="mode === 'exact'">
               <b class="num">
                 {{ i18n.t('appraisal.rangeSell') }}
-                <PriceText :value="totalSell + sumLow" /> – <PriceText :value="totalSell + sumHigh" />
+                <PriceText :value="totalSell + sumLow" /> –
+                <PriceText :value="totalSell + sumHigh" />
               </b>
               <b class="num">
                 {{ i18n.t('appraisal.rangeBuy') }}
@@ -99,7 +102,9 @@
           </div>
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalVolume') }}</span>
-            <b class="num">{{ totalVolume.toLocaleString(lang, { maximumFractionDigits: 2 }) }} m³</b>
+            <b class="num"
+              >{{ totalVolume.toLocaleString(lang, { maximumFractionDigits: 2 }) }} m³</b
+            >
           </div>
         </div>
 
@@ -262,7 +267,9 @@ const hasContractOnly = computed(() => rows.value.some(isEstimated));
 const estimatedRows = computed(() =>
   rows.value.filter((row) => isEstimated(row) && (row.estimateHigh ?? 0) > 0),
 );
-const blueprintRows = computed(() => rows.value.filter((row) => row.canToggle && row.kind !== 'removed'));
+const blueprintRows = computed(() =>
+  rows.value.filter((row) => row.canToggle && row.kind !== 'removed'),
+);
 const allForm = computed(() => {
   const forms = new Set(blueprintRows.value.map((row) => row.form));
   return forms.size === 1 ? [...forms][0] : null;
@@ -296,7 +303,11 @@ const price = (value: number | undefined) => h(PriceText, { value });
 
 /** 精确模式下取回价格后买卖单都没有：价格显示 0 不代表物品不值钱 */
 const noOrders = (row: AppraisalRow): boolean =>
-  mode.value === 'exact' && row.kind === 'market' && row.priced === true && row.buy === 0 && row.sell === 0;
+  mode.value === 'exact' &&
+  row.kind === 'market' &&
+  row.priced === true &&
+  row.buy === 0 &&
+  row.sell === 0;
 
 const bpcTagText = (row: AppraisalRow): string =>
   i18n.t(`appraisal.bpcTag.${row.bpcBasis ?? 'none'}`, { n: row.bpcRuns ?? 1 });
@@ -363,11 +374,18 @@ const columns = computed(() => [
       row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
       row.kind === 'removed' ? tag(i18n.t('appraisal.removedTag')) : undefined,
       row.lossMaking ? tag(i18n.t('appraisal.bpcLoss')) : undefined,
-      row.canToggle && row.kind !== 'removed' && !row.formKnown ? tag(i18n.t('appraisal.formAssumed')) : undefined,
+      row.canToggle && row.kind !== 'removed' && !row.formKnown
+        ? tag(i18n.t('appraisal.formAssumed'))
+        : undefined,
       row.canToggle && row.kind !== 'removed'
         ? h(
             NRadioGroup,
-            { value: row.form, size: 'small', class: 'appraisal-form', onUpdateValue: (value: 'bpc' | 'bpo') => setForm(row.key, value) },
+            {
+              value: row.form,
+              size: 'small',
+              class: 'appraisal-form',
+              onUpdateValue: (value: 'bpc' | 'bpo') => setForm(row.key, value),
+            },
             () => [
               h(NRadioButton, { value: 'bpc' }, () => i18n.t('appraisal.form.bpc')),
               h(NRadioButton, { value: 'bpo' }, () => i18n.t('appraisal.form.bpo')),
@@ -481,12 +499,16 @@ const applyForm = (row: AppraisalRow, form: 'bpc' | 'bpo'): AppraisalRow => ({
 });
 
 const setForm = (key: string, form: 'bpc' | 'bpo') => {
-  rows.value = rows.value.map((row) => (row.key === key && row.canToggle ? applyForm(row, form) : row));
+  rows.value = rows.value.map((row) =>
+    row.key === key && row.canToggle ? applyForm(row, form) : row,
+  );
   void refreshPrices();
 };
 
 const setAllForms = (form: 'bpc' | 'bpo') => {
-  rows.value = rows.value.map((row) => (row.canToggle && row.kind !== 'removed' ? applyForm(row, form) : row));
+  rows.value = rows.value.map((row) =>
+    row.canToggle && row.kind !== 'removed' ? applyForm(row, form) : row,
+  );
   void refreshPrices();
 };
 
@@ -556,7 +578,9 @@ const refreshPrices = async () => {
     const bpcRows = current.filter((row) => row.kind === 'bpc');
     const table = bpcRows.length > 0 ? await getBlueprintTable() : [];
     const byId = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
-    const sources = new Map(bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]));
+    const sources = new Map(
+      bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]),
+    );
     // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
     const removed = new Map<number, boolean>();
     const special = new Map(
@@ -651,7 +675,11 @@ const estimate = async (source: string = text.value) => {
     hasSections.value = items.some((item) => item.section);
     hasUnknownSection.value = items.some((item) => item.section === 'unknown');
     const kept = items.filter(
-      (item) => scope.value === 'all' || !item.section || item.section === 'unknown' || item.section === scope.value,
+      (item) =>
+        scope.value === 'all' ||
+        !item.section ||
+        item.section === 'unknown' ||
+        item.section === scope.value,
     );
     const abyssalBases = await loadAbyssalBases().catch(() => new Map<number, number[]>());
     // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
@@ -676,7 +704,9 @@ const estimate = async (source: string = text.value) => {
     const blueprintIds = new Set(table.map((blueprint) => blueprint.blueprintTypeID));
     // 有没有原版：T1 才有（T2、T3、势力等按不存在处理）；没有原版的只能是副本，不给切换
     const originals = new Map<number, boolean>();
-    for (const typeID of new Set(kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)))) {
+    for (const typeID of new Set(
+      kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)),
+    )) {
       const blueprint = table.find((entry) => entry.blueprintTypeID === typeID);
       const productID = blueprint?.activities.manufacturing?.products?.[0]?.typeID;
       const [own, product] = await Promise.all([
@@ -699,7 +729,13 @@ const estimate = async (source: string = text.value) => {
       const canToggle = blueprint && (originals.get(item.typeID) === true || Boolean(item.bpo));
       const form: 'bpc' | 'bpo' | undefined = blueprint ? (item.bpo ? 'bpo' : 'bpc') : undefined;
       const kind: RowKind =
-        form === 'bpc' ? 'bpc' : form === 'bpo' ? 'market' : abyssalBases.has(item.typeID) ? 'abyssal' : 'market';
+        form === 'bpc'
+          ? 'bpc'
+          : form === 'bpo'
+            ? 'market'
+            : abyssalBases.has(item.typeID)
+              ? 'abyssal'
+              : 'market';
       const key = item.bpc
         ? `${item.typeID}:bpc:${item.bpcRuns ?? 1}:${item.bpcMe ?? 0}`
         : blueprint && !formKnown

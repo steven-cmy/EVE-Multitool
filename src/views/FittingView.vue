@@ -4,10 +4,30 @@
       <span class="fw-logo" aria-hidden="true">◈</span>
       <span class="fw-tab is-active">{{ i18n.t('fitting.title') }}</span>
       <span class="fw-spacer"></span>
-      <button type="button" class="fw-btn is-icon" :disabled="!history.canUndo.value" :title="i18n.t('fitting.window.undo')" @click="undoFit">↶</button>
-      <button type="button" class="fw-btn is-icon" :disabled="!history.canRedo.value" :title="i18n.t('fitting.window.redo')" @click="redoFit">↷</button>
-      <button type="button" class="fw-btn" @click="showHistory = true">{{ i18n.t('fitting.window.history') }}</button>
-      <button type="button" class="fw-btn" @click="shareLink">{{ i18n.t('fitting.window.share') }}</button>
+      <button
+        type="button"
+        class="fw-btn is-icon"
+        :disabled="!history.canUndo.value"
+        :title="i18n.t('fitting.window.undo')"
+        @click="undoFit"
+      >
+        ↶
+      </button>
+      <button
+        type="button"
+        class="fw-btn is-icon"
+        :disabled="!history.canRedo.value"
+        :title="i18n.t('fitting.window.redo')"
+        @click="redoFit"
+      >
+        ↷
+      </button>
+      <button type="button" class="fw-btn" @click="showHistory = true">
+        {{ i18n.t('fitting.window.history') }}
+      </button>
+      <button type="button" class="fw-btn" @click="shareLink">
+        {{ i18n.t('fitting.window.share') }}
+      </button>
       <span v-if="engineStatus === 'loading'" class="fw-engine">
         {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
       </span>
@@ -34,7 +54,12 @@
           ×
         </button>
       </div>
-      <button type="button" class="fw-tab-add" :title="i18n.t('fitting.window.newTab')" @click="newTab()">
+      <button
+        type="button"
+        class="fw-tab-add"
+        :title="i18n.t('fitting.window.newTab')"
+        @click="newTab()"
+      >
         +
       </button>
     </div>
@@ -60,8 +85,12 @@
           <button type="button" class="fw-btn" @click="showImport = true">
             {{ i18n.t('fitting.window.import') }}
           </button>
-          <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
-          <button type="button" class="fw-btn" @click="openExport">{{ i18n.t('fitting.editor.export') }}</button>
+          <button type="button" class="fw-btn" @click="saveFit">
+            {{ i18n.t('fitting.editor.save') }}
+          </button>
+          <button type="button" class="fw-btn" @click="openExport">
+            {{ i18n.t('fitting.editor.export') }}
+          </button>
           <button type="button" class="fw-btn" :disabled="!activeId" @click="removeSaved">
             {{ i18n.t('fitting.editor.delete') }}
           </button>
@@ -71,7 +100,12 @@
       <!-- 中栏：装配名、校验、圆环槽位、资源 -->
       <main class="fw-center">
         <div class="fw-head">
-          <input v-model="fitName" class="fw-name" :placeholder="i18n.t('fitting.editor.name')" @input="persist" />
+          <input
+            v-model="fitName"
+            class="fw-name"
+            :placeholder="i18n.t('fitting.editor.name')"
+            @input="persist"
+          />
           <div class="fw-head-conditions">
             <label class="fw-head-condition" :title="i18n.t('fitting.conditions.reactiveHint')">
               <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
@@ -80,7 +114,11 @@
           </div>
           <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
             <template #trigger>
-              <button type="button" class="fw-violations" :aria-label="i18n.t('fitting.editor.violations')">
+              <button
+                type="button"
+                class="fw-violations"
+                :aria-label="i18n.t('fitting.editor.violations')"
+              >
                 <span aria-hidden="true">⚠</span> {{ violations.length }}
               </button>
             </template>
@@ -105,7 +143,13 @@
             @update:show="(show: boolean) => show && loadShipInfo(fit.ship.type_id)"
           >
             <template #trigger>
-              <TypeLabel class="fw-ship-name" :type-id="fit.ship.type_id" :name="typeName(fit.ship.type_id)" :icon="false" new-tab />
+              <TypeLabel
+                class="fw-ship-name"
+                :type-id="fit.ship.type_id"
+                :name="typeName(fit.ship.type_id)"
+                :icon="false"
+                new-tab
+              />
             </template>
             <div class="fw-ship-info">
               <b>{{ typeName(fit.ship.type_id) }}</b>
@@ -129,7 +173,11 @@
             class="fw-view-toggle"
             @click="toggleViewMode"
           >
-            {{ viewMode === 'ring' ? i18n.t('fitting.window.listView') : i18n.t('fitting.window.ringView') }}
+            {{
+              viewMode === 'ring'
+                ? i18n.t('fitting.window.listView')
+                : i18n.t('fitting.window.ringView')
+            }}
           </button>
         </div>
 
@@ -180,7 +228,13 @@
         <template v-else-if="mode === 'mobile'">
           <div v-if="hasShip" class="fw-ship-card">
             <img :src="shipRender" alt="" />
-            <b><TypeLabel :type-id="fit.ship.type_id" :name="typeName(fit.ship.type_id)" :icon="false" new-tab /></b>
+            <b
+              ><TypeLabel
+                :type-id="fit.ship.type_id"
+                :name="typeName(fit.ship.type_id)"
+                :icon="false"
+                new-tab
+            /></b>
           </div>
         </template>
 
@@ -223,15 +277,28 @@
               </div>
             </div>
           </div>
-          <div v-for="res in resources" :key="res.key" class="fw-resource" :class="{ 'is-over': res.over }">
+          <div
+            v-for="res in resources"
+            :key="res.key"
+            class="fw-resource"
+            :class="{ 'is-over': res.over }"
+          >
             <span class="fw-resource-label">{{ res.label }}</span>
-            <span class="fw-resource-value num"><b class="fw-resource-left">{{ res.left }}</b>/{{ res.total }}</span>
+            <span class="fw-resource-value num"
+              ><b class="fw-resource-left">{{ res.left }}</b
+              >/{{ res.total }}</span
+            >
           </div>
 
-          <n-popover trigger="hover" placement="top-end" @update:show="(show: boolean) => show && loadPrice()">
+          <n-popover
+            trigger="hover"
+            placement="top-end"
+            @update:show="(show: boolean) => show && loadPrice()"
+          >
             <template #trigger>
               <button type="button" class="fw-price">
-                ≈ <template v-if="priceLoading">…</template><PriceText v-else inline compact :value="priceTotal" />
+                ≈ <template v-if="priceLoading">…</template
+                ><PriceText v-else inline compact :value="priceTotal" />
               </button>
             </template>
             <div class="fw-price-pop">
@@ -241,9 +308,17 @@
               </div>
               <PriceBasisPicker v-model="priceBasis" />
               <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
-              <div v-if="priceLoading" class="fw-price-loading">{{ i18n.t('fitting.loading') }}</div>
+              <div v-if="priceLoading" class="fw-price-loading">
+                {{ i18n.t('fitting.loading') }}
+              </div>
               <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
-                <TypeLabel class="fw-price-name" :type-id="row.typeID" :name="typeName(row.typeID)" :icon="false" new-tab />
+                <TypeLabel
+                  class="fw-price-name"
+                  :type-id="row.typeID"
+                  :name="typeName(row.typeID)"
+                  :icon="false"
+                  new-tab
+                />
                 <span class="num">×{{ row.quantity }}</span>
                 <PriceText :value="row.total" />
               </div>
@@ -274,9 +349,15 @@
           <button type="button" class="fw-btn is-primary" @click="openBrowser('modules')">
             {{ i18n.t('fitting.window.addModule') }}
           </button>
-          <button type="button" class="fw-btn" @click="showImport = true">{{ i18n.t('fitting.window.import') }}</button>
-          <button type="button" class="fw-btn" @click="saveFit">{{ i18n.t('fitting.editor.save') }}</button>
-          <button type="button" class="fw-btn" @click="openExport">{{ i18n.t('fitting.editor.export') }}</button>
+          <button type="button" class="fw-btn" @click="showImport = true">
+            {{ i18n.t('fitting.window.import') }}
+          </button>
+          <button type="button" class="fw-btn" @click="saveFit">
+            {{ i18n.t('fitting.editor.save') }}
+          </button>
+          <button type="button" class="fw-btn" @click="openExport">
+            {{ i18n.t('fitting.editor.export') }}
+          </button>
         </div>
         <div v-if="activeTab" class="fw-history-strip">
           <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
@@ -285,7 +366,10 @@
             :key="entry.index"
             type="button"
             class="fw-history-card"
-            :class="{ 'is-current': entry.index === history.index.value, 'is-snapshot': entry.snapshot }"
+            :class="{
+              'is-current': entry.index === history.index.value,
+              'is-snapshot': entry.snapshot,
+            }"
             :title="`${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`"
             @click="jumpHistory(entry.index)"
           ></button>
@@ -299,7 +383,11 @@
       <aside class="fw-right">
         <StatsPanel v-if="stats" :stats="stats" :conditions="conditions" />
         <div v-else class="fw-banner">
-          {{ engineStatus === 'ready' ? i18n.t('fitting.loading') : i18n.t('fitting.window.waitEngine') }}
+          {{
+            engineStatus === 'ready'
+              ? i18n.t('fitting.loading')
+              : i18n.t('fitting.window.waitEngine')
+          }}
         </div>
         <FittingSettings />
       </aside>
@@ -321,7 +409,11 @@
       :height="mode === 'mobile' ? '88%' : undefined"
       :width="mode === 'mobile' ? undefined : 340"
     >
-      <n-drawer-content :title="i18n.t('fitting.window.browse')" closable :body-content-style="{ padding: '8px' }">
+      <n-drawer-content
+        :title="i18n.t('fitting.window.browse')"
+        closable
+        :body-content-style="{ padding: '8px' }"
+      >
         <ModuleBrowser
           :saved-fits="savedFits"
           :charge-context="chargeContext"
@@ -351,7 +443,12 @@
     />
 
     <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
-    <n-modal v-model:show="showExport" preset="card" :title="i18n.t('fitting.editor.export')" class="fw-modal">
+    <n-modal
+      v-model:show="showExport"
+      preset="card"
+      :title="i18n.t('fitting.editor.export')"
+      class="fw-modal"
+    >
       <div class="fw-import">
         <n-select v-model:value="exportFormat" :options="exportFormats" size="small" />
         <n-input
@@ -373,12 +470,24 @@
     </n-modal>
 
     <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
-    <n-modal v-model:show="showImport" preset="card" :title="i18n.t('fitting.window.import')" class="fw-modal">
+    <n-modal
+      v-model:show="showImport"
+      preset="card"
+      :title="i18n.t('fitting.window.import')"
+      class="fw-modal"
+    >
       <div class="fw-import">
         <n-select v-model:value="importFormat" :options="importFormatOptions" size="small" />
-        <n-input v-model:value="importText" type="textarea" :rows="9" :placeholder="importPlaceholder" />
+        <n-input
+          v-model:value="importText"
+          type="textarea"
+          :rows="9"
+          :placeholder="importPlaceholder"
+        />
         <div class="fw-import-actions">
-          <n-button type="primary" size="small" @click="importFit">{{ i18n.t('fitting.editor.import') }}</n-button>
+          <n-button type="primary" size="small" @click="importFit">{{
+            i18n.t('fitting.editor.import')
+          }}</n-button>
           <span v-if="importError" class="fw-import-error">{{ importError }}</span>
         </div>
 
@@ -404,14 +513,21 @@
           <div v-if="esiError" class="fw-import-error">{{ esiError }}</div>
           <div v-for="fitting in esiFittings" :key="fitting.fitting_id" class="fw-esi-item">
             <span>{{ fitting.name }}</span>
-            <n-button size="tiny" @click="importEsiFitting(fitting)">{{ i18n.t('fitting.editor.esi.import') }}</n-button>
+            <n-button size="tiny" @click="importEsiFitting(fitting)">{{
+              i18n.t('fitting.editor.esi.import')
+            }}</n-button>
           </div>
         </details>
       </div>
     </n-modal>
 
     <!-- 模拟历史：撤销/重做共用的快照栈 -->
-    <n-modal v-model:show="showHistory" preset="card" :title="i18n.t('fitting.window.history')" class="fw-modal">
+    <n-modal
+      v-model:show="showHistory"
+      preset="card"
+      :title="i18n.t('fitting.window.history')"
+      class="fw-modal"
+    >
       <div class="fw-history">
         <button
           v-for="entry in history.historyList.value"
@@ -428,9 +544,17 @@
       </div>
     </n-modal>
 
-    <n-modal v-model:show="showSnapshot" preset="card" :title="i18n.t('fitting.window.snapshot')" class="fw-modal">
+    <n-modal
+      v-model:show="showSnapshot"
+      preset="card"
+      :title="i18n.t('fitting.window.snapshot')"
+      class="fw-modal"
+    >
       <div class="fw-import">
-        <n-input v-model:value="snapshotName" :placeholder="i18n.t('fitting.window.snapshotName')" />
+        <n-input
+          v-model:value="snapshotName"
+          :placeholder="i18n.t('fitting.window.snapshotName')"
+        />
         <n-button type="primary" size="small" @click="saveSnapshot">
           {{ i18n.t('fitting.window.snapshot') }}
         </n-button>
@@ -440,7 +564,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type VNodeChild } from 'vue';
+import {
+  computed,
+  h,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+  type VNodeChild,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
 import type { FitViolation } from '@/tools/fitting/engine/compute';
@@ -703,16 +837,15 @@ const loadShipInfo = async (typeID: number) => {
       getDogmaUnits().catch(() => new Map()),
     ]);
     const bonuses: { title?: string; text: string; value?: string }[] = [];
-    const pushBonus = (
-      text: string | undefined,
-      title?: string,
-      value?: string,
-    ) => {
+    const pushBonus = (text: string | undefined, title?: string, value?: string) => {
       if (text || value) {
         bonuses.push({ title, text: text ?? '', value });
       }
     };
-    const bonusRow = (entry: { bonus?: number; bonusText?: unknown; unitID?: number }, title?: string) => {
+    const bonusRow = (
+      entry: { bonus?: number; bonusText?: unknown; unitID?: number },
+      title?: string,
+    ) => {
       const text = pickLocale(entry.bonusText as never, lang.value);
       const unitName = entry.unitID
         ? pickLocale(units.get(entry.unitID)?.displayName, lang.value)
@@ -749,7 +882,12 @@ const loadShipInfo = async (typeID: number) => {
 
 const shipRender = computed(() => {
   try {
-    return getImageUrl({ id: fit.value.ship.type_id, category: 'types', variation: 'render', size: 128 });
+    return getImageUrl({
+      id: fit.value.ship.type_id,
+      category: 'types',
+      variation: 'render',
+      size: 128,
+    });
   } catch {
     return '';
   }
@@ -923,9 +1061,7 @@ const copyMultibuy = async () => {
   if (priceRows.value.length === 0) {
     return;
   }
-  const text = priceRows.value
-    .map((row) => `${row.name} ${row.quantity}`)
-    .join('\n');
+  const text = priceRows.value.map((row) => `${row.name} ${row.quantity}`).join('\n');
   try {
     await navigator.clipboard.writeText(text);
     flash(i18n.t('fitting.window.multibuyCopied'));
@@ -950,7 +1086,9 @@ const browserShip = computed<ShipInfo | undefined>(() => {
   if (!row) {
     return undefined;
   }
-  const rigSize = shipDogma.value?.dogmaAttributes.find((entry) => entry.attributeID === 1547)?.value;
+  const rigSize = shipDogma.value?.dogmaAttributes.find(
+    (entry) => entry.attributeID === 1547,
+  )?.value;
   return { typeID: fit.value.ship.type_id, groupID: row[2], rigSize };
 });
 
@@ -1132,11 +1270,7 @@ const openBay = (key: BayKey) => {
 };
 
 const closeBay = () => {
-  if (
-    bayPopup.value &&
-    baySnapshot &&
-    !fitsEqual(fit.value, baySnapshot)
-  ) {
+  if (bayPopup.value && baySnapshot && !fitsEqual(fit.value, baySnapshot)) {
     history.record(fit.value, 'bay edit');
     persist();
   }
@@ -1202,10 +1336,8 @@ const boosterSlotOf = (typeID: number): number => {
   return typeof slot === 'number' && slot > 0 ? slot : 1;
 };
 
-const bayUpdate = (
-  mutate: (current: EsfFit) => EsfFit,
-  label: string,
-) => updateFit(mutate, label, { recordHistory: !bayPopup.value });
+const bayUpdate = (mutate: (current: EsfFit) => EsfFit, label: string) =>
+  updateFit(mutate, label, { recordHistory: !bayPopup.value });
 
 const onDockAction = (action: DockAction) => {
   switch (action.type) {
@@ -1324,7 +1456,9 @@ const recalculate = async () => {
 
     const result = await getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(fit.value, abyssalTypes.value))) as EsfFit,
+      fit: JSON.parse(
+        JSON.stringify(stripTemplateAbyssal(fit.value, abyssalTypes.value)),
+      ) as EsfFit,
       skills: { ...skillStore.skills },
       environment: {
         damage_profile: conditions.damageProfile.value,
@@ -1369,7 +1503,7 @@ const loadEngine = async () => {
 };
 
 /* ---------- 多 Tab 持久化 ---------- */
-const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const syncActiveTab = () => {
   const tab = activeTab.value;
@@ -1469,9 +1603,7 @@ const newTab = (initial?: {
     name: initial?.name ?? i18n.t('fitting.window.newFit'),
     fit: clone(emptyFit),
     history: {
-      entries: initial?.history ?? [
-        { fit: clone(emptyFit), label: 'initial', at: Date.now() },
-      ],
+      entries: initial?.history ?? [{ fit: clone(emptyFit), label: 'initial', at: Date.now() }],
       index: (initial?.history?.length ?? 1) - 1,
     },
     savedId: initial?.savedId,
@@ -1716,7 +1848,9 @@ const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
 const validateCandidate = async (candidate: EsfFit): Promise<Violation | undefined> => {
   try {
     const result = await getEngineClient().calculate({
-      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value))) as EsfFit,
+      fit: JSON.parse(
+        JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value)),
+      ) as EsfFit,
       skills: { ...skillStore.skills },
       validate: true,
     });
@@ -1737,9 +1871,7 @@ const placeModule = async (
     return false;
   }
   const dogma = await getTypeDogma(typeID);
-  const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault)
-    ? 'active'
-    : 'online';
+  const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault) ? 'active' : 'online';
   const candidate = setModule(fit.value, kind, index, typeID, state);
   const blocked = await validateCandidate(candidate);
   if (blocked) {
@@ -1893,18 +2025,31 @@ const chargeContext = computed(() => {
 });
 
 /** 环里能装弹药的装备（按类型去重），弹药标签用它们的图标做过滤 */
-const chargeModules = ref<{ typeID: number; groups: number[]; size?: number; moduleName: string }[]>([]);
+const chargeModules = ref<
+  { typeID: number; groups: number[]; size?: number; moduleName: string }[]
+>([]);
 watch(
-  () => [...new Set(fit.value.items.filter((i) => ['high', 'medium', 'low'].includes(i.slot.type)).map((i) => i.type_id))].join(','),
+  () =>
+    [
+      ...new Set(
+        fit.value.items
+          .filter((i) => ['high', 'medium', 'low'].includes(i.slot.type))
+          .map((i) => i.type_id),
+      ),
+    ].join(','),
   async (key) => {
     const ids = key ? key.split(',').map(Number) : [];
     const list = await Promise.all(
       ids.map(async (typeID) => {
         const { groups, size } = chargeAttributes(await getTypeDogma(typeID));
-        return groups.length > 0 ? { typeID, groups, size, moduleName: typeName(typeID) } : undefined;
+        return groups.length > 0
+          ? { typeID, groups, size, moduleName: typeName(typeID) }
+          : undefined;
       }),
     );
-    chargeModules.value = list.filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+    chargeModules.value = list.filter(
+      (entry): entry is NonNullable<typeof entry> => entry !== undefined,
+    );
   },
   { immediate: true },
 );
@@ -1954,8 +2099,13 @@ const clampState = (item: { type_id: number }, next: State): State => {
 const applyStateToSlots = (slots: { kind: RackKind; index: number }[], next: State) => {
   const entries = slots
     .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
-    .filter((entry): entry is { slot: { kind: RackKind; index: number }; item: NonNullable<typeof entry.item> } =>
-      Boolean(entry.item),
+    .filter(
+      (
+        entry,
+      ): entry is {
+        slot: { kind: RackKind; index: number };
+        item: NonNullable<typeof entry.item>;
+      } => Boolean(entry.item),
     );
   if (entries.length === 0) {
     return;
@@ -1987,10 +2137,7 @@ const applyStateToSlots = (slots: { kind: RackKind; index: number }[], next: Sta
         if (state) {
           return { ...item, state };
         }
-        if (
-          cloakActivating &&
-          (item.state === 'active' || item.state === 'overload')
-        ) {
+        if (cloakActivating && (item.state === 'active' || item.state === 'overload')) {
           return { ...item, state: 'online' };
         }
         return item;
@@ -2107,7 +2254,8 @@ const onSlotInspect = (kind: RackKind, index: number) => {
 };
 
 /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
-const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {  if (payload.kind === 'type') {
+const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {
+  if (payload.kind === 'type') {
     if (payload.categoryID === 8) {
       const target = itemAt(fit.value, kind, index);
       const spec = await chargeSpecOf(payload.typeID);
@@ -2188,10 +2336,7 @@ const onUnfitDrop = (payload: SlotDropPayload) => {
   if (payload.fromKind === undefined || payload.fromIndex === undefined) {
     return;
   }
-  updateFit(
-    (current) => clearSlot(current, payload.fromKind!, payload.fromIndex!),
-    'unfit module',
-  );
+  updateFit((current) => clearSlot(current, payload.fromKind!, payload.fromIndex!), 'unfit module');
   selected.value = [];
 };
 
@@ -2212,8 +2357,13 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
   }
   const selectedEntries = selected.value
     .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
-    .filter((entry): entry is { slot: { kind: RackKind; index: number }; item: NonNullable<typeof entry.item> } =>
-      Boolean(entry.item),
+    .filter(
+      (
+        entry,
+      ): entry is {
+        slot: { kind: RackKind; index: number };
+        item: NonNullable<typeof entry.item>;
+      } => Boolean(entry.item),
     );
   if (selectedEntries.length === 0) {
     return;
@@ -2247,7 +2397,13 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
       const fittable = async (typeID: number): Promise<boolean> => {
         let candidate = fit.value;
         for (const entry of selectedEntries) {
-          candidate = setModule(candidate, entry.slot.kind, entry.slot.index, typeID, entry.item.state);
+          candidate = setModule(
+            candidate,
+            entry.slot.kind,
+            entry.slot.index,
+            typeID,
+            entry.item.state,
+          );
         }
         return !(await validateCandidate(candidate));
       };
@@ -2278,7 +2434,8 @@ const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
       ]);
       variantList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
       similarList.sort(
-        (a, b) => a.group.localeCompare(b.group, lang.value) || a.name.localeCompare(b.name, lang.value),
+        (a, b) =>
+          a.group.localeCompare(b.group, lang.value) || a.name.localeCompare(b.name, lang.value),
       );
       variants.value = variantList;
       similar.value = similarList;
@@ -2300,8 +2457,13 @@ const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
 const menuSelectedEntries = computed(() =>
   selected.value
     .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
-    .filter((entry): entry is { slot: { kind: RackKind; index: number }; item: NonNullable<typeof entry.item> } =>
-      Boolean(entry.item),
+    .filter(
+      (
+        entry,
+      ): entry is {
+        slot: { kind: RackKind; index: number };
+        item: NonNullable<typeof entry.item>;
+      } => Boolean(entry.item),
     ),
 );
 
@@ -2417,7 +2579,12 @@ const applyTypeToSelection = async (typeID: number) => {
       const chargeDogma = await getTypeDogma(entry.item.charge.type_id).catch(() => undefined);
       const size = chargeDogma?.dogmaAttributes.find((entry) => entry.attributeID === 128)?.value;
       if (chargeType && chargeFits({ attributes }, { groupID: chargeType.groupID, size })) {
-        candidate = setCharge(candidate, entry.slot.kind, entry.slot.index, entry.item.charge.type_id);
+        candidate = setCharge(
+          candidate,
+          entry.slot.kind,
+          entry.slot.index,
+          entry.item.charge.type_id,
+        );
       }
     }
   }
@@ -2450,10 +2617,7 @@ const onMenuSelect = async (key: string) => {
   } else if (key === 'unfit') {
     updateFit(
       (current) =>
-        selected.value.reduce(
-          (next, slot) => clearSlot(next, slot.kind, slot.index),
-          current,
-        ),
+        selected.value.reduce((next, slot) => clearSlot(next, slot.kind, slot.index), current),
       'unfit module',
     );
     selected.value = [];
@@ -2477,10 +2641,7 @@ const violationText = (violation: Violation): string => {
 };
 
 const groupedViolations = computed(() => {
-  const map = new Map<
-    string,
-    { key: string; label: string; count: number; details: string[] }
-  >();
+  const map = new Map<string, { key: string; label: string; count: number; details: string[] }>();
   for (const violation of violations.value) {
     const rule = violation.rule as {
       type: string;
@@ -2511,9 +2672,7 @@ const groupedViolations = computed(() => {
       group.details.push(`${typeName(violation.typeID)}${charge}`);
     }
     if (rule.type === 'skill' && rule.type_id) {
-      group.details.push(
-        `${typeName(rule.type_id)} L${rule.level ?? 0}/${rule.required ?? 0}`,
-      );
+      group.details.push(`${typeName(rule.type_id)} L${rule.level ?? 0}/${rule.required ?? 0}`);
     }
     map.set(key, group);
   }
@@ -2814,11 +2973,9 @@ const importFit = async () => {
     }
 
     const parsed = format === 'eft' ? parseEft(text) : undefined;
-    const imported = await getEngineClient().importEft(
-      format,
-      payload as string,
-      { ...skillStore.skills },
-    );
+    const imported = await getEngineClient().importEft(format, payload as string, {
+      ...skillStore.skills,
+    });
     const importedName =
       parsed?.fitName ??
       (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
@@ -2899,7 +3056,10 @@ watch(
   async () => {
     for (const item of fit.value.items) {
       if (!moduleAmmo.has(item.type_id) && ['high', 'medium', 'low'].includes(item.slot.type)) {
-        const [type, dogma] = await Promise.all([getType(item.type_id), getTypeDogma(item.type_id)]);
+        const [type, dogma] = await Promise.all([
+          getType(item.type_id),
+          getTypeDogma(item.type_id),
+        ]);
         moduleAmmo.set(item.type_id, {
           capacity: type?.capacity ?? 0,
           // chargeGroup1：能装弹药的装备才有

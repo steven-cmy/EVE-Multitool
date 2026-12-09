@@ -72,36 +72,38 @@ watch(showUnpublished, (value) => {
 
 <template>
   <ItemBrowserLayout mode="category" :group-id="Number(groupid)">
-  <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
-  <n-result
-    v-else-if="notFound"
-    status="404"
-    :title="$t('types.notFound.title')"
-    :description="$t('types.notFound.description')"
-  />
-  <section v-else class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ $t('types.dossier') }}</span>
-      <h1>{{ title }}</h1>
-      <span v-if="!loading" class="panel-sub">{{ $t('types.itemsCount', { count: typeIds.length }) }}</span>
-      <span class="spacer"></span>
-      <span class="kicker">{{ $t('types.showUnpublished') }}</span>
-      <n-switch v-model:value="showUnpublished" size="small" />
-    </header>
+    <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
+    <n-result
+      v-else-if="notFound"
+      status="404"
+      :title="$t('types.notFound.title')"
+      :description="$t('types.notFound.description')"
+    />
+    <section v-else class="panel">
+      <header class="panel-head">
+        <span class="panel-kicker">{{ $t('types.dossier') }}</span>
+        <h1>{{ title }}</h1>
+        <span v-if="!loading" class="panel-sub">{{
+          $t('types.itemsCount', { count: typeIds.length })
+        }}</span>
+        <span class="spacer"></span>
+        <span class="kicker">{{ $t('types.showUnpublished') }}</span>
+        <n-switch v-model:value="showUnpublished" size="small" />
+      </header>
 
-    <div v-if="loading" class="data-list">
-      <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
-        <n-skeleton text style="width: 30%" />
+      <div v-if="loading" class="data-list">
+        <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
+          <n-skeleton text style="width: 30%" />
+        </div>
       </div>
-    </div>
-    <div v-else-if="typeIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
-    <div v-else class="data-list">
-      <LazyRow v-for="id in typeIds" :key="id">
-        <TypeListItems :id="id" type="type" />
-      </LazyRow>
-    </div>
-  </section>
-</ItemBrowserLayout>
+      <div v-else-if="typeIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
+      <div v-else class="data-list">
+        <LazyRow v-for="id in typeIds" :key="id">
+          <TypeListItems :id="id" type="type" />
+        </LazyRow>
+      </div>
+    </section>
+  </ItemBrowserLayout>
 </template>
 
 <style scoped>

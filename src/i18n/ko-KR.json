@@ -2293,7 +2293,6 @@
       "sideColumn": "진영",
       "side": "{n}번째 진영",
       "other": "기타",
-      "ships": "함선",
       "shipLine": "출격 {flown}, 손실 {lost}",
       "pods": "손실한 캡슐: {count}",
       "parties": "얼라이언스/코퍼레이션",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end}(UTC)"
     },
     "kills": {
-      "title": "관련 킬메일 ({count})",
       "time": "시간(UTC)",
       "system": "성계",
       "ship": "잃은 함선",
@@ -2361,6 +2359,33 @@
       "value": "가치",
       "offset": "이 성계의 첫 지점에서 {distance}",
       "inside": "교전 {count}건 포함"
+    },
+    "head": {
+      "duration": "{minutes}분 소요",
+      "totalLost": "총 손실 {isk}",
+      "pilots": "파일럿 {count}명",
+      "kills": "킬 {count}건"
+    },
+    "team": {
+      "shipsLost": "잃은 함선",
+      "damage": "가한 피해"
+    },
+    "tabs": {
+      "involved": "참전자",
+      "damage": "피해",
+      "timeline": "타임라인",
+      "kills": "킬메일({count})",
+      "parts": "구성"
+    },
+    "pilots": {
+      "pilot": "파일럿",
+      "damage": "피해",
+      "lostValue": "손실 가치"
+    },
+    "damage": {
+      "byShip": "함종별 피해",
+      "byPilot": "파일럿별 피해",
+      "note": "피해량은 각 킬메일의 공격자별 총 피해이며 킬메일에 나온 사람만 포함합니다. 타격별 피해는 없어 초당 피해는 표시하지 않습니다."
     }
   }
 }

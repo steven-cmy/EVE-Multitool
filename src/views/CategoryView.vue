@@ -101,56 +101,59 @@ watch(showUnpublished, (value) => {
 
 <template>
   <ItemBrowserLayout mode="category" :category-id="Number(categoryid) || undefined">
-  <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
-  <n-result
-    v-else-if="notFound"
-    status="404"
-    :title="$t('types.notFound.title')"
-    :description="$t('types.notFound.description')"
-  />
-  <section v-else class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ $t('types.browse') }}</span>
-      <h1>{{ title }}</h1>
-      <span v-if="!loading" class="panel-sub">{{ $t('types.itemsCount', { count: ids.length }) }}</span>
-      <span class="spacer"></span>
-      <span class="kicker">{{ $t('types.showUnpublished') }}</span>
-      <n-switch v-model:value="showUnpublished" size="small" />
-    </header>
+    <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
+    <n-result
+      v-else-if="notFound"
+      status="404"
+      :title="$t('types.notFound.title')"
+      :description="$t('types.notFound.description')"
+    />
+    <section v-else class="panel">
+      <header class="panel-head">
+        <span class="panel-kicker">{{ $t('types.browse') }}</span>
+        <h1>{{ title }}</h1>
+        <span v-if="!loading" class="panel-sub">{{
+          $t('types.itemsCount', { count: ids.length })
+        }}</span>
+        <span class="spacer"></span>
+        <span class="kicker">{{ $t('types.showUnpublished') }}</span>
+        <n-switch v-model:value="showUnpublished" size="small" />
+      </header>
 
-    <div v-if="loading" class="data-list">
-      <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
-        <n-skeleton text style="width: 30%" />
+      <div v-if="loading" class="data-list">
+        <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
+          <n-skeleton text style="width: 30%" />
+        </div>
       </div>
-    </div>
-    <div v-else-if="ids.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
-    <div v-else class="data-list">
-      <MarketGroupRow
-        v-for="id in ids"
-        :key="id"
-        :to="
-          categoryid
-            ? { name: 'group', params: { groupid: id } }
-            : { name: 'category', params: { categoryid: id } }
-        "
-        :name="
-          categoryid
-            ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
-            : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) || String(id)
-        "
-        :icon-id="
-          categoryid
-            ? groups.find((entry) => entry.groupID === id)?.iconID
-            : categories.find((entry) => entry.categoryID === id)?.iconID
-        "
-        :icon-type-id="
-          categoryid ? representatives?.byGroup.get(id) : representatives?.byCategory.get(id)
-        "
-        :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
-      />
-    </div>
-  </section>
-</ItemBrowserLayout>
+      <div v-else-if="ids.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
+      <div v-else class="data-list">
+        <MarketGroupRow
+          v-for="id in ids"
+          :key="id"
+          :to="
+            categoryid
+              ? { name: 'group', params: { groupid: id } }
+              : { name: 'category', params: { categoryid: id } }
+          "
+          :name="
+            categoryid
+              ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
+              : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) ||
+                String(id)
+          "
+          :icon-id="
+            categoryid
+              ? groups.find((entry) => entry.groupID === id)?.iconID
+              : categories.find((entry) => entry.categoryID === id)?.iconID
+          "
+          :icon-type-id="
+            categoryid ? representatives?.byGroup.get(id) : representatives?.byCategory.get(id)
+          "
+          :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
+        />
+      </div>
+    </section>
+  </ItemBrowserLayout>
 </template>
 
 <style scoped>

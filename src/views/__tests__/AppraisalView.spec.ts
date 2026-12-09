@@ -10,7 +10,9 @@ const TYPES: Record<number, string> = { 34: 'Tritanium', 35: 'Pyerite' };
 vi.mock('@/api/sde', async (original) => ({
   ...(await original<typeof import('@/api/sde')>()),
   findTypeByExactName: async (name: string) => {
-    return Object.keys(TYPES).map(Number).find((id) => TYPES[id] === name);
+    return Object.keys(TYPES)
+      .map(Number)
+      .find((id) => TYPES[id] === name);
   },
   getType: async (id: number) => ({ typeID: id, volume: 0.01, name: { en: TYPES[id] } }),
 }));
@@ -105,7 +107,15 @@ describe('估价页', () => {
     const wrapper = mountView();
     await waitForRows(wrapper);
 
-    expect(headers(wrapper)).toEqual(['', 'Item', 'Qty', 'Buy (unit)', 'Sell (unit)', 'Subtotal', 'Volume']);
+    expect(headers(wrapper)).toEqual([
+      '',
+      'Item',
+      'Qty',
+      'Buy (unit)',
+      'Sell (unit)',
+      'Subtotal',
+      'Volume',
+    ]);
     // 按卖单小计排：Pyerite 50×10=500 在 Tritanium 4×100=400 前面
     expect(cells(wrapper).map((row) => row[1])).toEqual(['Pyerite', 'Tritanium']);
     expect(priceLabels(wrapper)).toEqual([

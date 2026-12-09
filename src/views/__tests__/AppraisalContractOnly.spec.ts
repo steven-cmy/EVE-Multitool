@@ -17,7 +17,9 @@ const TYPES: Record<number, string> = {
 vi.mock('@/api/sde', async (original) => ({
   ...(await original<typeof import('@/api/sde')>()),
   findTypeByExactName: async (name: string) =>
-    Object.keys(TYPES).map(Number).find((id) => TYPES[id]!.toLowerCase() === name.toLowerCase()),
+    Object.keys(TYPES)
+      .map(Number)
+      .find((id) => TYPES[id]!.toLowerCase() === name.toLowerCase()),
   getType: async (id: number) => ({
     typeID: id,
     volume: 1,
@@ -36,7 +38,10 @@ vi.mock('@/api/sde/industry', async (original) => ({
       blueprintTypeID: 900,
       activities: {
         copying: { time: 100 },
-        manufacturing: { materials: [{ typeID: 34, quantity: 1000 }], products: [{ typeID: 9, quantity: 1 }] },
+        manufacturing: {
+          materials: [{ typeID: 34, quantity: 1000 }],
+          products: [{ typeID: 9, quantity: 1 }],
+        },
         invention: {
           materials: [{ typeID: 35, quantity: 2 }],
           products: [{ typeID: 910, quantity: 10, probability: 0.34 }],
@@ -46,14 +51,20 @@ vi.mock('@/api/sde/industry', async (original) => ({
     {
       blueprintTypeID: 910,
       activities: {
-        manufacturing: { materials: [{ typeID: 34, quantity: 5 }], products: [{ typeID: 10, quantity: 1 }] },
+        manufacturing: {
+          materials: [{ typeID: 34, quantity: 5 }],
+          products: [{ typeID: 10, quantity: 1 }],
+        },
       },
     },
     {
       blueprintTypeID: 911,
       activities: {
         copying: { time: 100 },
-        manufacturing: { materials: [{ typeID: 34, quantity: 5 }], products: [{ typeID: 11, quantity: 1 }] },
+        manufacturing: {
+          materials: [{ typeID: 34, quantity: 5 }],
+          products: [{ typeID: 11, quantity: 1 }],
+        },
       },
     },
   ],
@@ -91,7 +102,10 @@ const router = createRouter({
 
 describe('估价页：只在合同里流通的物品', () => {
   it('任何未发布的物品都不估价：不进合计，也不请求价格', async () => {
-    sessionStorage.setItem('appraisal-session', JSON.stringify({ submitted: 'Tritanium 100\nOld Thing 5', mode: 'exact' }));
+    sessionStorage.setItem(
+      'appraisal-session',
+      JSON.stringify({ submitted: 'Tritanium 100\nOld Thing 5', mode: 'exact' }),
+    );
     const wrapper = mount(AppraisalView, {
       global: {
         plugins: [createPinia(), i18n, router],
@@ -169,7 +183,10 @@ describe('估价页：只在合同里流通的物品', () => {
   });
 
   const mountWith = async (text: string, rowCount: number) => {
-    sessionStorage.setItem('appraisal-session', JSON.stringify({ text, submitted: text, mode: 'exact' }));
+    sessionStorage.setItem(
+      'appraisal-session',
+      JSON.stringify({ text, submitted: text, mode: 'exact' }),
+    );
     const wrapper = mount(AppraisalView, {
       global: {
         plugins: [createPinia(), i18n, router],
@@ -182,7 +199,10 @@ describe('估价页：只在合同里流通的物品', () => {
   };
   const clickForm = async (wrapper: ReturnType<typeof mount>, scope: string, label: string) => {
     const buttons = wrapper.findAll(`${scope} .n-radio-button`);
-    await buttons.find((button) => button.text() === label)!.find('input').setValue(true);
+    await buttons
+      .find((button) => button.text() === label)!
+      .find('input')
+      .setValue(true);
     await flushPromises();
   };
 
