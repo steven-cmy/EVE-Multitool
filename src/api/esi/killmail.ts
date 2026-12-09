@@ -6,6 +6,7 @@ interface EsiKillmail {
   killmail_time: string;
   solar_system_id: number;
   victim: {
+    position?: { x: number; y: number; z: number };
     character_id?: number;
     corporation_id?: number;
     alliance_id?: number;
@@ -41,6 +42,7 @@ export const esiKillmailSource: KillmailSource = {
       hash,
       time: raw.killmail_time,
       solarSystemID: raw.solar_system_id,
+      position: raw.victim.position,
       victim: {
         characterID: raw.victim.character_id,
         corporationID: raw.victim.corporation_id,
