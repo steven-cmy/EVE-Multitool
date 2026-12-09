@@ -123,7 +123,7 @@ describe('估价页', () => {
     expect(orders).not.toHaveBeenCalled();
   });
 
-  it('默认逐档成交：按挂单累计，不足的只算有的部分并标红', async () => {
+  it('默认成交模式：按挂单累计，不足的只算有的部分并标红', async () => {
     saveSession('exact');
     const wrapper = mountView();
     await waitForRows(wrapper);

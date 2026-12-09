@@ -623,9 +623,9 @@
     "shortcutHint": "Strg+Enter zum Bewerten",
     "pricingLabel": "Preisberechnung",
     "pricing": {
-      "walk": "Ordertiefe"
+      "walk": "Ausführungsmodus"
     },
-    "walkNote": "Ordertiefe: Die Menge wird ab dem besten Preis Order für Order im gewählten Markt gefüllt; die Stückspalten zeigen den Durchschnittspreis. Reichen die Orders nicht, zählt nur der erfüllbare Teil.",
+    "walkNote": "Ausführungsmodus: Die Menge wird ab dem besten Preis Order für Order im gewählten Markt gefüllt; die Stückspalten zeigen den Durchschnittspreis. Reichen die Orders nicht, zählt nur der erfüllbare Teil.",
     "shortTag": "Zu wenig Orders",
     "shortSell": "Zu wenig Verkaufsorders: nur {filled} von {quantity} berechnet",
     "shortBuy": "Zu wenig Kauforders: nur {filled} von {quantity} berechnet",

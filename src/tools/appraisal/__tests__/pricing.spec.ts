@@ -59,7 +59,7 @@ describe('逐档吃单', () => {
 describe('计价方式的保存', () => {
   beforeEach(() => localStorage.clear());
 
-  it('默认逐档，认不出来的值也回到默认', () => {
+  it('默认成交模式，认不出来的值也回到默认', () => {
     expect(readAppraisalPricing()).toBe('walk');
     localStorage.setItem('appraisal-pricing', 'nope');
     expect(readAppraisalPricing()).toBe('walk');
