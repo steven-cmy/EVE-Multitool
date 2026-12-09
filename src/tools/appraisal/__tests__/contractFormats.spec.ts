@@ -93,7 +93,11 @@ describe('合同物品与 BPC', () => {
   it('其它详情不是 BPC', () => {
     expect(parseContractDetails('Fitted 72% damaged')).toEqual({ bpc: false });
     expect(parseContractDetails('')).toEqual({ bpc: false });
-    expect(parseContractDetails('Material Level: 10 - Productivity Level: 20')).toEqual({ bpc: false });
+    // 只有 ME / TE：不是副本，是原版
+    expect(parseContractDetails('Material Level: 10 - Productivity Level: 20')).toEqual({
+      bpc: false,
+      bpo: true,
+    });
   });
 
   it('合同行带出 BPC 标记，其余合同行照旧', () => {

@@ -49,7 +49,7 @@ export interface ParsedLine {
   bpcRuns?: number;
   /** 合同里写的材料等级 */
   bpcMe?: number;
-  /** 合同详情列有内容却不是副本（只有 ME / TE）：明确是原版蓝图 */
+  /** 明确是原版蓝图：合同详情列写明（或只有 ME / TE），或资产列表里带估价 */
   bpo?: boolean;
 }
 
@@ -60,7 +60,9 @@ const entry = (raw: string, name: string, quantityText: string): ParsedLine => {
 
 const DISTANCE = /^(-|[\d.,\s]+\s*(m|km|au|米|公里))$/i;
 
-const parseTabbed = (line: string): ParsedLine | undefined => {
+const ISK_VALUE = /^[\d.,'’\s]+(ISK|星币)$/i;
+
+const parseTabbed =(line: string): ParsedLine | undefined => {
   if (!line.includes('\t')) {
     return undefined;
   }
@@ -81,19 +83,21 @@ const parseTabbed = (line: string): ParsedLine | undefined => {
   if (parseQuantity(first) !== undefined && /\p{L}/u.test(second)) {
     return entry(line, second, first);
   }
+  // 资产列表：蓝图副本没有估价，带估价的蓝图是原版（对非蓝图物品这个标记不起作用）
+  const original = columns.slice(2).some((column) => ISK_VALUE.test(column)) && { bpo: true };
   // 合同物品：名称 / 数量 / 类型 / 分类 / 详情，BPC 的流程数在详情列
   if (columns.length >= 5 && parseQuantity(second) !== undefined) {
-    const { bpc, bpcRuns, bpcMe } = parseContractDetails(columns[4]!);
+    const { bpc, bpo, bpcRuns, bpcMe } = parseContractDetails(columns[4]!);
     if (bpc) {
       return { ...entry(line, first, second), bpc, bpcRuns, bpcMe };
     }
-    return columns[4]!.trim() ? { ...entry(line, first, second), bpo: true } : entry(line, first, second);
+    return { ...entry(line, first, second), ...(bpo && { bpo }), ...original };
   }
   // 数量列为空（单个已组装物品）或根本不是数字（没显示数量列）时按 1
   if (!/\d/.test(second) || /\p{L}/u.test(second)) {
-    return { raw: line, name: first, quantity: 1 };
+    return { raw: line, name: first, quantity: 1, ...original };
   }
-  return entry(line, first, second);
+  return { ...entry(line, first, second), ...original };
 };
 
 const parseQuantityThenName = (line: string): ParsedLine | undefined => {
