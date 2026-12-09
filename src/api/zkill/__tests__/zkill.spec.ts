@@ -86,13 +86,23 @@ describe('adaptZkillKillmail', () => {
     expect(kill.killmailID).toBe(7);
     expect(kill.hash).toBe('abc');
     expect(kill.position).toEqual({ x: 1, y: 2, z: 3 });
-    expect(kill.zkb).toMatchObject({ totalValue: 1234.5, points: 3, npc: false, locationID: 60003760 });
-    expect(kill.attackers[0]).toMatchObject({ corporationID: 20, characterID: 200, finalBlow: true });
+    expect(kill.zkb).toMatchObject({
+      totalValue: 1234.5,
+      points: 3,
+      npc: false,
+      locationID: 60003760,
+    });
+    expect(kill.attackers[0]).toMatchObject({
+      corporationID: 20,
+      characterID: 200,
+      finalBlow: true,
+    });
   });
 
   it('缺 zkb 时不报错', () => {
-    const { zkb: _zkb, ...rest } = raw;
-    const kill = adaptZkillKillmail(rest);
+    const rest: Partial<typeof raw> = { ...raw };
+    delete rest.zkb;
+    const kill = adaptZkillKillmail(rest as typeof raw);
     expect(kill.zkb).toBeUndefined();
     expect(kill.hash).toBe('');
   });

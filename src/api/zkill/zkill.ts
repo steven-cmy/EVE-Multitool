@@ -209,7 +209,9 @@ export function createZkillClient(options: ZkillClientOptions = {}) {
       let response: Response | undefined;
       let failure: ZkillError | undefined;
       try {
-        response = await doFetch(`${ZKILL_BASE}${path}`, { headers: { Accept: 'application/json' } });
+        response = await doFetch(`${ZKILL_BASE}${path}`, {
+          headers: { Accept: 'application/json' },
+        });
       } catch (error) {
         failure = new ZkillError(error instanceof Error ? error.message : 'network error');
       }
@@ -218,7 +220,9 @@ export function createZkillClient(options: ZkillClientOptions = {}) {
         const body: unknown = await response.json();
         if (!Array.isArray(body)) {
           const message =
-            body && typeof body === 'object' && 'error' in body ? String(body.error) : 'bad response';
+            body && typeof body === 'object' && 'error' in body
+              ? String(body.error)
+              : 'bad response';
           throw new ZkillError(`zkill: ${message}`, response.status);
         }
         const data = (body as RawZkillKillmail[]).map(adaptZkillKillmail);

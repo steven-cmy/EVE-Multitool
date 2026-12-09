@@ -7,18 +7,18 @@ const sideKey = (allianceID?: number, corporationID?: number): string =>
 export function aggregateSides(kills: BattleKill[]): BattleSide[] {
   const sides = new Map<string, BattleSide>();
 
-  const ensure = (
-    key: string,
-    allianceID?: number,
-    corporationID?: number,
-  ): BattleSide => {
+  const ensure = (key: string, allianceID?: number, corporationID?: number): BattleSide => {
     const existing = sides.get(key);
     if (existing) {
       return existing;
     }
     const side: BattleSide = {
       key,
-      name: allianceID ? `Alliance ${allianceID}` : corporationID ? `Corp ${corporationID}` : 'Unknown',
+      name: allianceID
+        ? `Alliance ${allianceID}`
+        : corporationID
+          ? `Corp ${corporationID}`
+          : 'Unknown',
       allianceID,
       corporationIDs: corporationID ? [corporationID] : [],
       kills: 0,
@@ -39,7 +39,10 @@ export function aggregateSides(kills: BattleKill[]): BattleSide[] {
     victim.losses += 1;
     victim.iskLost += kill.iskValue;
 
-    const attackerGroups = new Map<string, { allianceID?: number; corporationID?: number; damage: number }>();
+    const attackerGroups = new Map<
+      string,
+      { allianceID?: number; corporationID?: number; damage: number }
+    >();
     for (const attacker of kill.attackers) {
       const key = sideKey(attacker.allianceID, attacker.corporationID);
       const group = attackerGroups.get(key) ?? {
@@ -60,11 +63,7 @@ export function aggregateSides(kills: BattleKill[]): BattleSide[] {
   return [...sides.values()];
 }
 
-export function buildBattleReport(
-  id: string,
-  name: string,
-  kills: BattleKill[],
-): BattleReport {
+export function buildBattleReport(id: string, name: string, kills: BattleKill[]): BattleReport {
   return {
     id,
     name,
