@@ -2298,7 +2298,8 @@
       "pods": "Cápsulas perdidas: {count}",
       "parties": "Alianzas/corporaciones",
       "moveTo": "Mover a otro bando",
-      "reset": "Restablecer bandos"
+      "reset": "Restablecer bandos",
+      "battles": "Batallas de esta operación"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -2313,7 +2314,9 @@
     "level": {
       "engagement": "Enfrentamiento",
       "battle": "Batalla",
-      "hint": "Un enfrentamiento es un lugar de un sistema. Una batalla une varios lugares o una persecución entre sistemas."
+      "hint": "Un enfrentamiento es un lugar de un sistema. Una batalla une varios lugares o una persecución entre sistemas. Una operación une varias batallas de la misma flota en pocas horas, incluso contra enemigos distintos.",
+      "operation": "Operación",
+      "ourSide": "Nuestro bando"
     },
     "timeline": {
       "title": "ISK perdidos a lo largo del tiempo",
@@ -2326,7 +2329,8 @@
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
         "jump": "Salto o cyno, {ly} al",
-        "wormhole": "Posible agujero de gusano"
+        "wormhole": "Posible agujero de gusano",
+        "same-fleet": "Mismo núcleo de flota"
       },
       "confidence": {
         "high": "alta",

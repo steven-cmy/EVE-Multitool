@@ -63,7 +63,18 @@
             <n-radio-button value="battle" :disabled="!seedEngagementId">
               {{ $t('br.level.battle') }}
             </n-radio-button>
+            <n-radio-button value="operation" :disabled="!seedEngagementId">
+              {{ $t('br.level.operation') }}
+            </n-radio-button>
           </n-radio-group>
+          <label v-if="level === 'operation' && seedSides.length" class="br-our">
+            <span>{{ $t('br.level.ourSide') }}</span>
+            <select v-model="ourSideId">
+              <option v-for="side in seedSides" :key="side.id" :value="side.id">
+                {{ side.label }}
+              </option>
+            </select>
+          </label>
           <span class="br-note">{{ $t('br.level.hint') }}</span>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
@@ -84,7 +95,7 @@
 
         <div v-else-if="units.length" class="br-layout">
           <aside class="br-list" :aria-label="$t('br.results.title')">
-            <h2>{{ $t(level === 'battle' ? 'br.level.battle' : 'br.results.title') }}</h2>
+            <h2>{{ $t(`br.level.${level}`) }}</h2>
             <button
               v-for="entry in units"
               :key="entry.unit.id"
@@ -200,6 +211,23 @@
               }}
             </p>
 
+            <template v-if="current.unit.level === 'operation' && current.unit.children?.length">
+              <h3>{{ $t('br.detail.battles') }}</h3>
+              <ul class="br-links">
+                <li v-for="child in current.unit.children" :key="child.id">
+                  {{ formatUtc(Date.parse(child.startedAt)) }} · {{ systemList(child.systems) }} ·
+                  {{
+                    $t('br.results.item', {
+                      kills: child.kills.length,
+                      isk: formatCompactPrice(
+                        child.kills.reduce((sum, k) => sum + (k.zkb?.totalValue ?? k.iskValue), 0),
+                      ),
+                    })
+                  }}
+                </li>
+              </ul>
+            </template>
+
             <template v-if="current.unit.links?.length">
               <h3>{{ $t('br.links.title') }}</h3>
               <ul class="br-links">
@@ -259,7 +287,13 @@ import {
 } from '@/tools/br/analysis';
 import type { UnitLink } from '@/tools/br/battle';
 import { buildTimeline } from '@/tools/br/timeline';
-import { expandBattles, type BattleExpansion } from '@/tools/br/track';
+import { analyzeOperation } from '@/tools/br/operation';
+import {
+  expandBattles,
+  expandOperations,
+  type BattleExpansion,
+  type OperationExpansion,
+} from '@/tools/br/track';
 import { loadTopology } from '@/tools/br/topologyLoader';
 import {
   discoverEngagements,
@@ -284,7 +318,10 @@ const loading = ref(false);
 const error = ref('');
 
 const result = ref<DiscoverResult | null>(null);
-const level = ref<Exclude<BattleLevel, 'operation'>>('engagement');
+const level = ref<BattleLevel>('engagement');
+const ourSideId = ref('side-1');
+const opExpansion = ref<OperationExpansion | null>(null);
+const opKey = ref('');
 /** 战斗层的起点：用户在遭遇层选中的那个遭遇 */
 const seedEngagementId = ref<number | undefined>();
 const expansion = ref<BattleExpansion | null>(null);
@@ -340,10 +377,32 @@ const systemOptions = computed(() => {
 
 const systemList = (ids: number[]) => ids.map((id) => systemName(id)).join(' → ');
 
+const seedUnit = computed(() => {
+  const engagement = result.value?.engagements.find((e) => e.id === seedEngagementId.value);
+  return engagement ? unitOfEngagement(engagement) : undefined;
+});
+const seedAnalysis = computed(() =>
+  seedUnit.value ? analyzeKills(seedUnit.value.kills) : undefined,
+);
+const seedSides = computed(() =>
+  (seedAnalysis.value?.sides ?? []).map((side, index) => ({
+    id: side.id,
+    label:
+      i18n.t('br.detail.side', { n: index + 1 }) +
+      ': ' +
+      side.parties.slice(0, 2).map(partyName).join(', '),
+  })),
+);
+const oursParties = computed(
+  () => seedAnalysis.value?.sides.find((side) => side.id === ourSideId.value)?.parties ?? [],
+);
+
 const unitList = computed<BattleUnit[]>(() =>
-  level.value === 'battle'
-    ? (expansion.value?.battles ?? [])
-    : (result.value?.engagements ?? []).map(unitOfEngagement),
+  level.value === 'operation'
+    ? (opExpansion.value?.operations ?? [])
+    : level.value === 'battle'
+      ? (expansion.value?.battles ?? [])
+      : (result.value?.engagements ?? []).map(unitOfEngagement),
 );
 const units = computed(() =>
   unitList.value.map((unit) => ({
@@ -355,9 +414,13 @@ const unitKey = (unit: BattleUnit) => `${unit.level}:${unit.id}`;
 const currentUnit = computed(() => unitList.value.find((unit) => unit.id === selectedId.value));
 const current = computed(() => {
   const unit = currentUnit.value;
-  return unit
-    ? { unit, analysis: analyzeKills(unit.kills, manual.value.get(unitKey(unit))) }
-    : undefined;
+  if (!unit) return undefined;
+  const override = manual.value.get(unitKey(unit));
+  const analysis =
+    unit.level === 'operation' && !override
+      ? analyzeOperation(unit, new Set(oursParties.value))
+      : analyzeKills(unit.kills, override);
+  return { unit, analysis };
 });
 const isManual = computed(
   () => !!currentUnit.value && manual.value.has(unitKey(currentUnit.value)),
@@ -507,12 +570,47 @@ const expand = async () => {
   }
 };
 
+const expandOperation = async () => {
+  const seed = seedUnit.value;
+  if (!seed || !oursParties.value.length) return;
+  const key = `${seed.id}:${ourSideId.value}`;
+  if (opExpansion.value && opKey.value === key) {
+    selectedId.value = opExpansion.value.selectedID;
+    return;
+  }
+  expanding.value = true;
+  expandError.value = '';
+  try {
+    const expanded = await expandOperations(
+      zkillClient,
+      { seed, ours: oursParties.value, marginMs: 3 * 3_600_000 },
+      loadTopology,
+    );
+    opExpansion.value = expanded;
+    opKey.value = key;
+    selectedId.value = expanded.selectedID;
+    await loadLabels(expanded.kills, [
+      ...new Set(expanded.kills.map((kill) => kill.solarSystemID)),
+    ]);
+  } catch (caught) {
+    expandError.value = i18n.t('br.errors.trackFailed', { message: (caught as Error).message });
+    level.value = 'engagement';
+  } finally {
+    expanding.value = false;
+  }
+};
+
 watch(level, async (value) => {
   if (value === 'battle') {
     await expand();
+  } else if (value === 'operation') {
+    await expandOperation();
   } else {
     selectedId.value = seedEngagementId.value;
   }
+});
+watch(ourSideId, async () => {
+  if (level.value === 'operation') await expandOperation();
 });
 watch(selectedId, (id) => {
   if (level.value === 'engagement') seedEngagementId.value = id;
@@ -557,6 +655,9 @@ const run = async () => {
     level.value = 'engagement';
     expansion.value = null;
     expansionSeed.value = undefined;
+    opExpansion.value = null;
+    opKey.value = '';
+    ourSideId.value = 'side-1';
     expandError.value = '';
     manual.value = new Map();
     searchedSystem.value = target.systemID;
@@ -674,6 +775,13 @@ onMounted(async () => {
   background: var(--panel-2);
 }
 .br-muted {
+  color: var(--muted);
+}
+.br-our {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--t-sm);
   color: var(--muted);
 }
 .br-levels {

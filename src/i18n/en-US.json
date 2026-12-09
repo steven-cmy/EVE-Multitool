@@ -2298,7 +2298,8 @@
       "pods": "Capsules lost: {count}",
       "parties": "Parties",
       "moveTo": "Move to another side",
-      "reset": "Reset sides"
+      "reset": "Reset sides",
+      "battles": "Battles in this operation"
     },
     "cols": {
       "pilots": "Pilots",
@@ -2313,7 +2314,9 @@
     "level": {
       "engagement": "Engagement",
       "battle": "Battle",
-      "hint": "An engagement is one place in one system. A battle joins several places, or a chase across systems."
+      "hint": "An engagement is one place in one system. A battle joins several places, or a chase across systems. An operation joins several battles of the same fleet within a few hours, even against different enemies.",
+      "operation": "Operation",
+      "ourSide": "Our side"
     },
     "timeline": {
       "title": "ISK lost over time",
@@ -2326,7 +2329,8 @@
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
         "jump": "Jump or cyno, {ly} ly",
-        "wormhole": "Possible wormhole"
+        "wormhole": "Possible wormhole",
+        "same-fleet": "Same fleet core"
       },
       "confidence": {
         "high": "high",

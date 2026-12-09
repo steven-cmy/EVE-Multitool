@@ -24,7 +24,7 @@ export interface Topology {
   canCyno(id: number): boolean;
 }
 
-export type LinkKind = 'same-system' | 'gate' | 'jump' | 'wormhole';
+export type LinkKind = 'same-system' | 'gate' | 'jump' | 'wormhole' | 'same-fleet';
 export type Confidence = 'high' | 'medium' | 'low';
 
 export interface UnitLink {
