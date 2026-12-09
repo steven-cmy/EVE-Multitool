@@ -1,21 +1,19 @@
 <template>
-  <div class="calc">
-    <n-form ref="formRef" inline :model="formValue" class="calc-form">
-      <n-form-item v-for="value in values" :key="value" :path="value">
-        <n-input-number
-          v-model:value="formValue[value]"
-          :min="0"
-          :precision="0"
-          :show-button="false"
-          size="small"
-          :input-props="{ 'aria-label': i18n.t(`epoch.calc.${value}`) }"
-        >
-          <template #suffix>
-            {{ i18n.t(`epoch.calc.${value}`) }}
-          </template>
-        </n-input-number>
-      </n-form-item>
-    </n-form>
+  <n-form ref="formRef" inline :model="formValue" class="calc-form">
+    <n-form-item v-for="value in values" :key="value" :path="value">
+      <n-input-number
+        v-model:value="formValue[value]"
+        :min="0"
+        :precision="0"
+        :show-button="false"
+        size="small"
+        :input-props="{ 'aria-label': i18n.t(`epoch.calc.${value}`) }"
+      >
+        <template #suffix>
+          {{ i18n.t(`epoch.calc.${value}`) }}
+        </template>
+      </n-input-number>
+    </n-form-item>
     <n-button-group size="small">
       <n-button
         :aria-label="i18n.t('epoch.calc.subtract')"
@@ -36,7 +34,7 @@
         </template>
       </n-button>
     </n-button-group>
-  </div>
+  </n-form>
 </template>
 <script setup lang="ts">
 import type { FormInst } from 'naive-ui';
@@ -54,7 +52,8 @@ const values = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second'] as c
 type TimeUnit = (typeof values)[number];
 type FormValue = Record<TimeUnit, number>;
 
-const formValue = ref<FormValue>(Object.fromEntries(values.map((key) => [key, 0])) as FormValue);
+const emptyForm = () => Object.fromEntries(values.map((key) => [key, 0])) as FormValue;
+const formValue = ref<FormValue>(emptyForm());
 
 function emitDelta(minus: boolean = false) {
   const sign = minus ? -1 : 1;
@@ -68,22 +67,16 @@ function emitDelta(minus: boolean = false) {
   }
 
   emit('apply', delta);
+  formValue.value = emptyForm();
 }
 </script>
 <style lang="css" scoped>
-.calc {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  min-width: 0;
-}
-
 .calc-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s3);
+  min-width: 0;
 }
 
 .calc-form :deep(.n-form-item) {
