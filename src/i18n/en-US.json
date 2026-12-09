@@ -1122,6 +1122,10 @@
     }
   },
   "mining": {
+    "character": {
+      "delete": "Delete character",
+      "deleteConfirm": "Delete \"{name}\"? It is also removed from the other tools."
+    },
     "title": "Mining",
     "kicker": "Ore · ice · moon ore · gas",
     "subtitle": "Pick a ship, mining or harvesting modules, crystals, skills and implants to get m³ and ISK per hour for every ore, ice, moon ore and gas cloud at the selected market; for ores you can also compare selling raw, selling compressed and refining.",

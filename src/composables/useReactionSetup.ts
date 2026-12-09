@@ -69,7 +69,7 @@ export function useReactionSetup() {
   );
   const level = computed(() =>
     levelResolver(
-      profile.value ? { preset: profile.value.preset, skills: profile.value.skills } : undefined,
+      profile.value ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base } : undefined,
       setup.manualLevels,
     ),
   );
