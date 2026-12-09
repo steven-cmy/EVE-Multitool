@@ -2298,8 +2298,7 @@
       "pods": "손실한 캡슐: {count}",
       "parties": "얼라이언스/코퍼레이션",
       "moveTo": "다른 진영으로 이동",
-      "reset": "진영 초기화",
-      "battles": "이 작전의 전투"
+      "reset": "진영 초기화"
     },
     "cols": {
       "pilots": "파일럿",
@@ -2354,6 +2353,14 @@
       "side": "진영",
       "value": "가치",
       "hint": "시간을 누르면 zKillboard의 킬메일이 새 탭에서 열립니다."
+    },
+    "children": {
+      "battle": "포함된 교전({count})",
+      "operation": "포함된 전투({count})",
+      "place": "장소",
+      "value": "가치",
+      "offset": "이 성계의 첫 지점에서 {distance}",
+      "inside": "교전 {count}건 포함"
     }
   }
 }

@@ -2298,8 +2298,7 @@
       "pods": "损失胶囊：{count}",
       "parties": "联盟/军团",
       "moveTo": "移到另一方",
-      "reset": "重置阵营",
-      "battles": "这次行动里的战斗"
+      "reset": "重置阵营"
     },
     "cols": {
       "pilots": "飞行员",
@@ -2354,6 +2353,14 @@
       "side": "所属",
       "value": "价值",
       "hint": "点击时间在新标签页打开 zKillboard 上的对应击毁报告。"
+    },
+    "children": {
+      "battle": "包含的遭遇（{count}）",
+      "operation": "包含的战斗（{count}）",
+      "place": "地点",
+      "value": "价值",
+      "offset": "距此星系第一处 {distance}",
+      "inside": "含 {count} 次遭遇"
     }
   }
 }

@@ -2298,8 +2298,7 @@
       "pods": "Capsules lost: {count}",
       "parties": "Parties",
       "moveTo": "Move to another side",
-      "reset": "Reset sides",
-      "battles": "Battles in this operation"
+      "reset": "Reset sides"
     },
     "cols": {
       "pilots": "Pilots",
@@ -2354,6 +2353,14 @@
       "side": "Side",
       "value": "Value",
       "hint": "Click a time to open the killmail on zKillboard in a new tab."
+    },
+    "children": {
+      "battle": "Encounters in this battle ({count})",
+      "operation": "Battles in this operation ({count})",
+      "place": "Place",
+      "value": "Value",
+      "offset": "{distance} from the first spot here",
+      "inside": "{count} encounters"
     }
   }
 }

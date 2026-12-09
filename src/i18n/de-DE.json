@@ -2298,8 +2298,7 @@
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
       "moveTo": "Zu anderer Seite verschieben",
-      "reset": "Seiten zurücksetzen",
-      "battles": "Schlachten dieser Operation"
+      "reset": "Seiten zurücksetzen"
     },
     "cols": {
       "pilots": "Piloten",
@@ -2354,6 +2353,14 @@
       "side": "Seite",
       "value": "Wert",
       "hint": "Auf die Zeit klicken, um die Killmail auf zKillboard in einem neuen Tab zu öffnen."
+    },
+    "children": {
+      "battle": "Enthaltene Begegnungen ({count})",
+      "operation": "Enthaltene Gefechte ({count})",
+      "place": "Ort",
+      "value": "Wert",
+      "offset": "{distance} vom ersten Ort hier",
+      "inside": "{count} Begegnungen"
     }
   }
 }

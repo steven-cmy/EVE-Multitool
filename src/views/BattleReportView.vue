@@ -217,21 +217,44 @@
               }}
             </p>
 
-            <template v-if="current.unit.level === 'operation' && current.unit.children?.length">
-              <h3>{{ $t('br.detail.battles') }}</h3>
-              <ul class="br-links">
-                <li v-for="child in current.unit.children" :key="child.id">
-                  {{ formatUtc(Date.parse(child.startedAt)) }} · {{ systemList(child.systems) }} ·
-                  {{
-                    $t('br.results.item', {
-                      kills: child.kills.length,
-                      isk: formatCompactPrice(
-                        child.kills.reduce((sum, k) => sum + (k.zkb?.totalValue ?? k.iskValue), 0),
-                      ),
-                    })
-                  }}
-                </li>
-              </ul>
+            <template v-if="childList.length">
+              <h3>{{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}</h3>
+              <div class="br-scroll">
+                <table class="br-table br-children">
+                  <thead>
+                    <tr>
+                      <th>{{ $t('br.kills.time') }}</th>
+                      <th>{{ $t('br.children.place') }}</th>
+                      <th class="num">{{ $t('br.cols.kills') }}</th>
+                      <th class="num">{{ $t('br.children.value') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="child in childList" :key="child.id">
+                      <td class="num">
+                        <a :href="child.url" target="_blank" rel="noopener noreferrer">
+                          {{ formatUtc(Date.parse(child.startedAt)) }}
+                        </a>
+                        <span class="br-muted">{{ childDuration(child) }}</span>
+                      </td>
+                      <td>
+                        {{ systemList(child.systems) }}
+                        <span v-if="child.offsetKm !== undefined" class="br-muted">
+                          ·
+                          {{
+                            $t('br.children.offset', { distance: formatDistance(child.offsetKm) })
+                          }}
+                        </span>
+                        <span v-if="child.children > 1" class="br-muted">
+                          · {{ $t('br.children.inside', { count: child.children }) }}
+                        </span>
+                      </td>
+                      <td class="num">{{ child.kills }}</td>
+                      <td class="num">{{ formatCompactPrice(child.isk) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </template>
 
             <template v-if="current.unit.links?.length">
@@ -333,7 +356,7 @@ import {
   downloadBlob,
   renderShareCanvas,
 } from '@/tools/br/share';
-import { buildKillList } from '@/tools/br/killList';
+import { buildChildList, buildKillList, type ChildRow } from '@/tools/br/killList';
 import { buildTimeline } from '@/tools/br/timeline';
 import { analyzeOperation } from '@/tools/br/operation';
 import {
@@ -618,6 +641,15 @@ const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [ro
 const killList = computed(() =>
   current.value ? buildKillList(current.value.unit.kills, current.value.analysis.assignment) : [],
 );
+
+const childList = computed(() => (current.value ? buildChildList(current.value.unit) : []));
+const AU_KM = 149_597_871;
+const formatDistance = (km: number): string =>
+  km >= 1_000_000 ? `${(km / AU_KM).toFixed(1)} AU` : `${km.toLocaleString()} km`;
+const childDuration = (child: ChildRow): string => {
+  const minutes = Math.round((Date.parse(child.endedAt) - Date.parse(child.startedAt)) / 60000);
+  return minutes > 0 ? ` +${minutes}m` : '';
+};
 
 const sideOptions = computed(() => rows.value.map((row) => ({ id: row.id, label: row.label })));
 

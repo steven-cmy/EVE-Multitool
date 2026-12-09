@@ -2298,8 +2298,7 @@
       "pods": "Cápsulas perdidas: {count}",
       "parties": "Alianzas/corporaciones",
       "moveTo": "Mover a otro bando",
-      "reset": "Restablecer bandos",
-      "battles": "Batallas de esta operación"
+      "reset": "Restablecer bandos"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -2354,6 +2353,14 @@
       "side": "Bando",
       "value": "Valor",
       "hint": "Haz clic en la hora para abrir el killmail en zKillboard en una pestaña nueva."
+    },
+    "children": {
+      "battle": "Encuentros incluidos ({count})",
+      "operation": "Batallas incluidas ({count})",
+      "place": "Lugar",
+      "value": "Valor",
+      "offset": "a {distance} del primer punto aquí",
+      "inside": "{count} encuentros"
     }
   }
 }
