@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { sideColor } from '@/tools/br/colors';
 import type { Timeline } from '@/tools/br/timeline';
 
 /** 各拨按时间段的损失 ISK：每个时间段一根堆叠柱，颜色对应拨 */
@@ -9,11 +10,6 @@ const props = defineProps<{
   sideIds: string[];
   labels: Record<string, string>;
 }>();
-
-const SIDE_COLORS = ['#5aa9e6', '#e66a5a', '#e6c35a', '#7bc67b', '#b58ae0'];
-const OTHER_COLOR = '#8a98a5';
-const colorOf = (id: string, index: number) =>
-  id === 'other' ? OTHER_COLOR : SIDE_COLORS[index % SIDE_COLORS.length]!;
 
 const WIDTH = 600;
 const HEIGHT = 110;
@@ -41,7 +37,7 @@ const bars = computed(() => {
           y,
           width: Math.max(0.5, width - 1),
           height,
-          fill: colorOf(id, sideIndex),
+          fill: sideColor(id, sideIndex),
         },
       ];
     });
@@ -64,7 +60,7 @@ const bars = computed(() => {
     </svg>
     <ul class="tl-legend">
       <li v-for="(id, index) in sideIds" :key="id">
-        <span class="tl-dot" :style="{ background: colorOf(id, index) }" />
+        <span class="tl-dot" :style="{ background: sideColor(id, index) }" />
         {{ labels[id] ?? id }}
       </li>
     </ul>

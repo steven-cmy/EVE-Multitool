@@ -2337,6 +2337,13 @@
         "medium": "medium",
         "low": "low"
       }
+    },
+    "share": {
+      "copy": "Copy as image",
+      "copied": "Image copied to the clipboard.",
+      "downloaded": "The browser would not copy it, so the image was downloaded instead.",
+      "failed": "Could not create the image.",
+      "range": "{start} – {end} UTC"
     }
   }
 }
