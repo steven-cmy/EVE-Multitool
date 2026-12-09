@@ -22,7 +22,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc",
   "font-src 'self' data:",
-  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net",
+  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

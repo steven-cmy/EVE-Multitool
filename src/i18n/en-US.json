@@ -379,6 +379,10 @@
       "plan": {
         "title": "Production Plan",
         "desc": "Expand a product into its full chain, merge demand, compare buying and building, and see profit and ISK per hour."
+      },
+      "br": {
+        "title": "Battle report",
+        "desc": "Find the fights around a killmail or a system and time, and see ISK, points and ships for each side."
       }
     },
     "external": {
@@ -2245,5 +2249,61 @@
       "viewList": "List",
       "noInvention": "Nothing more to set for this item."
     }
+  },
+  "br": {
+    "title": "Battle report",
+    "kicker": "KILLMAIL SUMMARY",
+    "intro": "Find the fights around a killmail, or around a system and time, and see who fought whom with ISK, points and ships for each side. Data comes from zKillboard and ESI.",
+    "input": {
+      "mode": {
+        "kill": "Killmail",
+        "system": "System and time"
+      },
+      "kill": "Killmail link or ID",
+      "killHint": "A zKillboard or ESI killmail link, or the numeric ID",
+      "system": "Solar system",
+      "systemHint": "Search by name or ID",
+      "time": "Time (UTC)",
+      "timeHint": "For example 2026-12-01 18:30",
+      "run": "Find battles",
+      "running": "Searching…"
+    },
+    "errors": {
+      "badKill": "That is not a killmail link or ID.",
+      "badTime": "Enter the time as YYYY-MM-DD HH:mm in UTC.",
+      "noSystem": "Choose a solar system.",
+      "notFound": "zKillboard has no such killmail.",
+      "failed": "Could not load killmails: {message}"
+    },
+    "status": {
+      "loading": "Fetching killmails from zKillboard…"
+    },
+    "results": {
+      "title": "Engagements",
+      "none": "No engagements found near that time. Killmails less than 5 minutes old are not available yet.",
+      "window": "Searched {from} to {to} UTC in {system}.",
+      "isolated": "{count} kills did not form an engagement.",
+      "item": "{kills} kills · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end} UTC · {system}",
+      "summary": "{kills} kills · {isk} ISK destroyed · {points} points",
+      "sideColumn": "Side",
+      "side": "Side {n}",
+      "other": "Others",
+      "ships": "Ships",
+      "shipLine": "{flown} flown, {lost} lost",
+      "pods": "Capsules lost: {count}"
+    },
+    "cols": {
+      "pilots": "Pilots",
+      "kills": "Kills",
+      "losses": "Losses",
+      "iskKilled": "ISK killed",
+      "iskLost": "ISK lost",
+      "efficiency": "Efficiency",
+      "points": "Points"
+    },
+    "note": "Killmails only list pilots who dealt damage or died, so pilot and ship counts are lower bounds. ISK and points are the values zKillboard reports."
   }
 }

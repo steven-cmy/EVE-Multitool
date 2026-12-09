@@ -379,6 +379,10 @@
       "plan": {
         "title": "Plan de producción",
         "desc": "Despliega un producto en su cadena completa, fusiona la demanda, compara comprar y fabricar y muestra beneficio e ISK por hora."
+      },
+      "br": {
+        "title": "Informe de batalla",
+        "desc": "Encuentra los combates en torno a un killmail o a un sistema y una hora, y consulta el ISK, los puntos y las naves de cada bando."
       }
     },
     "external": {
@@ -2245,5 +2249,61 @@
       "viewList": "Lista",
       "noInvention": "No hay nada más que configurar para este objeto."
     }
+  },
+  "br": {
+    "title": "Informe de batalla",
+    "kicker": "RESUMEN DE KILLMAILS",
+    "intro": "Encuentra los combates en torno a un killmail, o a un sistema y una hora, y consulta quién luchó contra quién con el ISK, los puntos y las naves de cada bando. Los datos vienen de zKillboard y ESI.",
+    "input": {
+      "mode": {
+        "kill": "Killmail",
+        "system": "Sistema y hora"
+      },
+      "kill": "Enlace o ID del killmail",
+      "killHint": "Un enlace de killmail de zKillboard o ESI, o el ID numérico",
+      "system": "Sistema solar",
+      "systemHint": "Buscar por nombre o ID",
+      "time": "Hora (UTC)",
+      "timeHint": "Por ejemplo 2026-12-01 18:30",
+      "run": "Buscar combates",
+      "running": "Buscando…"
+    },
+    "errors": {
+      "badKill": "Eso no es un enlace ni un ID de killmail.",
+      "badTime": "Escribe la hora como AAAA-MM-DD HH:mm en UTC.",
+      "noSystem": "Elige un sistema solar.",
+      "notFound": "zKillboard no tiene ese killmail.",
+      "failed": "No se pudieron cargar los killmails: {message}"
+    },
+    "status": {
+      "loading": "Obteniendo killmails de zKillboard…"
+    },
+    "results": {
+      "title": "Enfrentamientos",
+      "none": "No se encontraron enfrentamientos cerca de esa hora. Los killmails de menos de 5 minutos aún no están disponibles.",
+      "window": "Búsqueda de {from} a {to} UTC en {system}.",
+      "isolated": "{count} kills no formaron un enfrentamiento.",
+      "item": "{kills} kills · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end} UTC · {system}",
+      "summary": "{kills} kills · {isk} ISK destruidos · {points} puntos",
+      "sideColumn": "Bando",
+      "side": "Bando {n}",
+      "other": "Otros",
+      "ships": "Naves",
+      "shipLine": "{flown} usadas, {lost} perdidas",
+      "pods": "Cápsulas perdidas: {count}"
+    },
+    "cols": {
+      "pilots": "Pilotos",
+      "kills": "Kills",
+      "losses": "Pérdidas",
+      "iskKilled": "ISK destruidos",
+      "iskLost": "ISK perdidos",
+      "efficiency": "Eficiencia",
+      "points": "Puntos"
+    },
+    "note": "Los killmails solo incluyen a los pilotos que causaron daño o murieron, así que el número de pilotos y naves es un mínimo. El ISK y los puntos son los valores que informa zKillboard."
   }
 }

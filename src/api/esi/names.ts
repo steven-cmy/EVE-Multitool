@@ -54,14 +54,14 @@ export const getCachedStationName = (id: number): string | undefined => {
   return stationNames.get(id);
 };
 
-interface NameRow {
+export interface NameRow {
   id: number;
   name: string;
   category: string;
 }
 
 /** 解析一批 id；只要有一个 id 无效 ESI 就整批返回 404，这时对半拆开重试，把无效的隔离出来 */
-async function fetchNames(ids: number[]): Promise<NameRow[]> {
+export async function fetchNames(ids: number[]): Promise<NameRow[]> {
   const response = await esiFetch(`${ESI_BASE}/universe/names`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
