@@ -196,7 +196,9 @@
             <div class="reprocess-stat">
               <span>{{ i18n.t('reprocess.summaryDifference') }}</span>
               <strong :class="inventory.difference >= 0 ? 'gain' : 'loss'">
-                <PriceText :value="inventoryAdvice === 'unknown' ? undefined : inventory.difference" />
+                <PriceText
+                  :value="inventoryAdvice === 'unknown' ? undefined : inventory.difference"
+                />
               </strong>
             </div>
             <div class="reprocess-stat">
@@ -473,7 +475,11 @@ watch(
 const level = computed(() =>
   levelResolver(
     selectedProfile.value
-      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills, base: selectedProfile.value.base }
+      ? {
+          preset: selectedProfile.value.preset,
+          skills: selectedProfile.value.skills,
+          base: selectedProfile.value.base,
+        }
       : undefined,
     params.value.manualLevels,
   ),

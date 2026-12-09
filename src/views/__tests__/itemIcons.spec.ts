@@ -17,9 +17,17 @@ vi.mock('@/api/sde', async (original) => ({
     portionSize: 100,
     name: { en: 'Veldspar' },
   }),
-  getTypeMaterials: async () => ({ typeID: 1230, materials: [{ materialTypeID: 34, quantity: 400 }] }),
+  getTypeMaterials: async () => ({
+    typeID: 1230,
+    materials: [{ materialTypeID: 34, quantity: 400 }],
+  }),
   getTypeDogma: async () => undefined,
-  getGroup: async () => ({ groupID: 462, categoryID: 25, published: true, name: { en: 'Veldspar' } }),
+  getGroup: async () => ({
+    groupID: 462,
+    categoryID: 25,
+    published: true,
+    name: { en: 'Veldspar' },
+  }),
   getCompressedTypeMap: async () => new Map<number, number>(),
   getMarketGroup: async () => undefined,
 }));

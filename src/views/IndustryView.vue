@@ -13,241 +13,380 @@
         <component :is="activityPanels[activity]" :key="activity" />
       </template>
       <template v-else>
-      <div class="industry-schematic-wrap">
-      <IndustrySchematic
-        :activity="industryActivity"
-        :title="schematicTitle"
-        :rows="schematicRows"
-        :blueprint-type-i-d="blueprint?.blueprintTypeID"
-        :runs="jobPlan.perJob[0] ?? runs"
-        :max-runs="jobPlan.maxRunsPerJob"
-        :max-runs-label="i18n.t('industry.maxRuns')"
-        :me="me"
-        :te="te"
-        :facility-name="facilityLabel"
-        :facility-type-i-d="facilityTypeID"
-        :product="schematicProduct"
-        :duration-text="schematicDuration"
-        :cost="schematicCost"
-        :available="activityAvailable"
-        :jobs-used="result ? jobPlan.jobs : 0"
-        :jobs-max="slotMax"
-        :system-name="systemLabel || undefined"
-        :input-label="basisLabel(materialBasis)"
-        :output-label="basisLabel(productBasis)"
-        :payer-label="payerLabel"
-        :can-start="Boolean(blueprint && productType)"
-        @open-facilities="openFacilities"
-        @open-blueprints="openBlueprints"
-        @start="addToPlan"
-        @update:runs="onSchematicRuns"
-        @update:me="(value: number) => (me = value)"
-        @update:te="(value: number) => (te = value)"
-        @select-activity="onActivitySelect"
-        @appraise="onAppraise"
-      />
-      </div>
-
-      <nav class="industry-tabs">
-  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'blueprints' }" @click="industryTab = 'blueprints'">{{ i18n.t('industry.tabs.blueprints') }}</button>
-  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'facilities' }" @click="industryTab = 'facilities'">{{ i18n.t('industry.tabs.facilities') }}</button>
-  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'jobs' }" @click="industryTab = 'jobs'">{{ i18n.t('industry.tabs.jobs') }}</button>
-  <button type="button" class="eve-tab" :class="{ 'is-active': industryTab === 'research' }" @click="industryTab = 'research'">{{ i18n.t('industry.tabs.research') }}</button>
-</nav>
-
-<section v-show="industryTab === 'blueprints'" class="industry-tab-panel">
-<div class="industry-controls">
-  <TypePicker class="industry-product" :placeholder="i18n.t('industry.pickProduct')" @select="onProductSelected" />
-  <label class="industry-field"><span>{{ i18n.t('industry.runs') }}</span><n-input-number v-model:value="runs" :min="1" :max="1000000" size="small" /></label>
-  <label class="industry-field"><span>{{ i18n.t('industry.me') }}</span><n-input-number v-model:value="me" :min="0" :max="10" size="small" /></label>
-  <label class="industry-field"><span>{{ i18n.t('industry.te') }}</span><n-input-number v-model:value="te" :min="0" :max="20" size="small" /></label>
-  <label class="industry-field industry-check"><span>{{ i18n.t('industry.bpc') }}</span><n-switch v-model:value="isBpc" size="small" /></label>
-  <n-button size="small" :disabled="!blueprint || !productType" @click="addToPlan">{{ i18n.t('industry.addToPlan') }}</n-button>
-  <label v-if="isBpc" class="industry-field"><span>{{ i18n.t('industry.bpcRuns') }}</span><n-input-number v-model:value="bpcRuns" :min="1" :max="100000" size="small" /></label>
-</div>
-      <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
-      <n-alert v-else-if="!loadingProduct && !blueprint" type="info">
-        {{ i18n.t('industry.noBlueprint') }}
-      </n-alert>
-
-      <n-skeleton v-if="loadingProduct" text :repeat="4" />
-
-        <template v-if="result && blueprint">
-        <div class="industry-cards">
-          <div class="industry-card">
-            <span class="industry-card-title">{{ i18n.t('industry.jobCost') }} <FormulaTag formula="manufacturing.jobCost" /></span>
-            <b class="industry-stat num"><PriceText :value="result.jobCost" /></b>
-            <details class="industry-breakdown">
-              <summary>{{ i18n.t('industry.breakdown') }}</summary>
-              <div class="industry-breakdown-row"><span>EIV</span><span class="num"><PriceText :value="result.eiv" /></span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.costIndex') }}</span><span class="num"><PriceText :value="result.costBreakdown.costIndexPart" /></span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.facilityTax') }}</span><span class="num"><PriceText :value="result.costBreakdown.facilityTax" /></span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.scc') }}</span><span class="num"><PriceText :value="result.costBreakdown.sccSurcharge" /></span></div>
-              <div class="industry-breakdown-row"><span>{{ i18n.t('industry.alphaTax') }}</span><span class="num"><PriceText :value="result.costBreakdown.alphaTax" /></span></div>
-            </details>
-          </div>
-
-          <div class="industry-card">
-            <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
-            <b class="industry-stat num" :class="{ 'is-negative': result.profit < 0 }">
-              <PriceText :value="result.profit" />
-            </b>
-            <span class="industry-card-note">
-              {{ i18n.t('industry.materialCost') }} <PriceText inline :value="result.materialCost" />
-            </span>
-            <span class="industry-card-note">
-              {{ i18n.t('industry.salesFees', { tax: setup.salesTaxPercent, broker: brokerApplies ? setup.brokerPercent : 0 }) }}
-              <PriceText inline :value="result.fees" />
-            </span>
-          </div>
-
-          <div class="industry-card">
-            <span class="industry-card-title">{{ i18n.t('industry.perHour') }}</span>
-            <b class="industry-stat num" :class="{ 'is-negative': (result.perHour ?? 0) < 0 }">
-              <PriceText v-if="result.perHour !== undefined" :value="result.perHour" />
-              <template v-else>—</template>
-            </b>
-            <span class="industry-card-note">{{ i18n.t('industry.perHourNote', { time: formatJobDuration(result.timeSeconds) }) }}</span>
-          </div>
+        <div class="industry-schematic-wrap">
+          <IndustrySchematic
+            :activity="industryActivity"
+            :title="schematicTitle"
+            :rows="schematicRows"
+            :blueprint-type-i-d="blueprint?.blueprintTypeID"
+            :runs="jobPlan.perJob[0] ?? runs"
+            :max-runs="jobPlan.maxRunsPerJob"
+            :max-runs-label="i18n.t('industry.maxRuns')"
+            :me="me"
+            :te="te"
+            :facility-name="facilityLabel"
+            :facility-type-i-d="facilityTypeID"
+            :product="schematicProduct"
+            :duration-text="schematicDuration"
+            :cost="schematicCost"
+            :available="activityAvailable"
+            :jobs-used="result ? jobPlan.jobs : 0"
+            :jobs-max="slotMax"
+            :system-name="systemLabel || undefined"
+            :input-label="basisLabel(materialBasis)"
+            :output-label="basisLabel(productBasis)"
+            :payer-label="payerLabel"
+            :can-start="Boolean(blueprint && productType)"
+            @open-facilities="openFacilities"
+            @open-blueprints="openBlueprints"
+            @start="addToPlan"
+            @update:runs="onSchematicRuns"
+            @update:me="(value: number) => (me = value)"
+            @update:te="(value: number) => (te = value)"
+            @select-activity="onActivitySelect"
+            @appraise="onAppraise"
+          />
         </div>
 
-        <n-alert v-if="jobPlan.jobs > 1" type="info" class="industry-split">
-          {{
-            i18n.t(jobPlan.limit === 'duration' ? 'industry.split.duration' : 'industry.split.blueprint', {
-              max: jobPlan.maxRunsPerJob,
-              jobs: jobPlan.jobs,
-              runs: splitText,
-              longest: formatJobDuration(jobPlan.longestSeconds),
-            })
-          }}
-        </n-alert>
+        <nav class="industry-tabs">
+          <button
+            type="button"
+            class="eve-tab"
+            :class="{ 'is-active': industryTab === 'blueprints' }"
+            @click="industryTab = 'blueprints'"
+          >
+            {{ i18n.t('industry.tabs.blueprints') }}
+          </button>
+          <button
+            type="button"
+            class="eve-tab"
+            :class="{ 'is-active': industryTab === 'facilities' }"
+            @click="industryTab = 'facilities'"
+          >
+            {{ i18n.t('industry.tabs.facilities') }}
+          </button>
+          <button
+            type="button"
+            class="eve-tab"
+            :class="{ 'is-active': industryTab === 'jobs' }"
+            @click="industryTab = 'jobs'"
+          >
+            {{ i18n.t('industry.tabs.jobs') }}
+          </button>
+          <button
+            type="button"
+            class="eve-tab"
+            :class="{ 'is-active': industryTab === 'research' }"
+            @click="industryTab = 'research'"
+          >
+            {{ i18n.t('industry.tabs.research') }}
+          </button>
+        </nav>
 
-        <p v-if="setup.rigs.length > 0" class="industry-card-note">
-          {{ i18n.t('industry.rigFactors', { material: rigFactors.material.toFixed(4), time: rigFactors.time.toFixed(4), count: rigFactors.applied.length }) }}
-          <FormulaTag formula="manufacturing.rigApplicability" />
-        </p>
+        <section v-show="industryTab === 'blueprints'" class="industry-tab-panel">
+          <div class="industry-controls">
+            <TypePicker
+              class="industry-product"
+              :placeholder="i18n.t('industry.pickProduct')"
+              @select="onProductSelected"
+            />
+            <label class="industry-field"
+              ><span>{{ i18n.t('industry.runs') }}</span
+              ><n-input-number v-model:value="runs" :min="1" :max="1000000" size="small"
+            /></label>
+            <label class="industry-field"
+              ><span>{{ i18n.t('industry.me') }}</span
+              ><n-input-number v-model:value="me" :min="0" :max="10" size="small"
+            /></label>
+            <label class="industry-field"
+              ><span>{{ i18n.t('industry.te') }}</span
+              ><n-input-number v-model:value="te" :min="0" :max="20" size="small"
+            /></label>
+            <label class="industry-field industry-check"
+              ><span>{{ i18n.t('industry.bpc') }}</span
+              ><n-switch v-model:value="isBpc" size="small"
+            /></label>
+            <n-button size="small" :disabled="!blueprint || !productType" @click="addToPlan">{{
+              i18n.t('industry.addToPlan')
+            }}</n-button>
+            <label v-if="isBpc" class="industry-field"
+              ><span>{{ i18n.t('industry.bpcRuns') }}</span
+              ><n-input-number v-model:value="bpcRuns" :min="1" :max="100000" size="small"
+            /></label>
+          </div>
+          <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{
+            error
+          }}</n-alert>
+          <n-alert v-else-if="!loadingProduct && !blueprint" type="info">
+            {{ i18n.t('industry.noBlueprint') }}
+          </n-alert>
 
-        <div class="industry-materials">
-          <h3>
-            {{ i18n.t('industry.materials') }}
-            <FormulaTag formula="manufacturing.materialQuantity" />
-            <n-button size="tiny" class="industry-copy" @click="copyShoppingList">{{ i18n.t('industry.copyList') }}</n-button>
-            <span v-if="listCopied" class="industry-card-note">{{ i18n.t('industry.tree.copied') }}</span>
-          </h3>
-          <div class="industry-material-grid">
-            <div
-              v-for="material in result.materials"
-              :key="material.typeID"
-              class="industry-material"
-              :class="{ 'is-missing': !materialPrices.has(material.typeID) }"
-              :title="materialTooltip(material)"
-            >
-              <TypeImage :typeid="material.typeID" />
-              <span class="industry-material-qty num">{{ formatCompact(material.quantity) }}</span>
-              <TypeLabel class="industry-material-name" :type-id="material.typeID" :name="materialName(material.typeID)" :icon="false" />
+          <n-skeleton v-if="loadingProduct" text :repeat="4" />
+
+          <template v-if="result && blueprint">
+            <div class="industry-cards">
+              <div class="industry-card">
+                <span class="industry-card-title"
+                  >{{ i18n.t('industry.jobCost') }} <FormulaTag formula="manufacturing.jobCost"
+                /></span>
+                <b class="industry-stat num"><PriceText :value="result.jobCost" /></b>
+                <details class="industry-breakdown">
+                  <summary>{{ i18n.t('industry.breakdown') }}</summary>
+                  <div class="industry-breakdown-row">
+                    <span>EIV</span><span class="num"><PriceText :value="result.eiv" /></span>
+                  </div>
+                  <div class="industry-breakdown-row">
+                    <span>{{ i18n.t('industry.costIndex') }}</span><span class="num"
+                      ><PriceText :value="result.costBreakdown.costIndexPart"
+                    /></span>
+                  </div>
+                  <div class="industry-breakdown-row">
+                    <span>{{ i18n.t('industry.facilityTax') }}</span><span class="num"
+                      ><PriceText :value="result.costBreakdown.facilityTax"
+                    /></span>
+                  </div>
+                  <div class="industry-breakdown-row">
+                    <span>{{ i18n.t('industry.scc') }}</span><span class="num"
+                      ><PriceText :value="result.costBreakdown.sccSurcharge"
+                    /></span>
+                  </div>
+                  <div class="industry-breakdown-row">
+                    <span>{{ i18n.t('industry.alphaTax') }}</span><span class="num"
+                      ><PriceText :value="result.costBreakdown.alphaTax"
+                    /></span>
+                  </div>
+                </details>
+              </div>
+
+              <div class="industry-card">
+                <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
+                <b class="industry-stat num" :class="{ 'is-negative': result.profit < 0 }">
+                  <PriceText :value="result.profit" />
+                </b>
+                <span class="industry-card-note">
+                  {{ i18n.t('industry.materialCost') }}
+                  <PriceText inline :value="result.materialCost" />
+                </span>
+                <span class="industry-card-note">
+                  {{
+                    i18n.t('industry.salesFees', {
+                      tax: setup.salesTaxPercent,
+                      broker: brokerApplies ? setup.brokerPercent : 0,
+                    })
+                  }}
+                  <PriceText inline :value="result.fees" />
+                </span>
+              </div>
+
+              <div class="industry-card">
+                <span class="industry-card-title">{{ i18n.t('industry.perHour') }}</span>
+                <b class="industry-stat num" :class="{ 'is-negative': (result.perHour ?? 0) < 0 }">
+                  <PriceText v-if="result.perHour !== undefined" :value="result.perHour" />
+                  <template v-else>—</template>
+                </b>
+                <span class="industry-card-note">{{
+                  i18n.t('industry.perHourNote', { time: formatJobDuration(result.timeSeconds) })
+                }}</span>
+              </div>
+            </div>
+
+            <n-alert v-if="jobPlan.jobs > 1" type="info" class="industry-split">
+              {{
+                i18n.t(
+                  jobPlan.limit === 'duration'
+                    ? 'industry.split.duration'
+                    : 'industry.split.blueprint',
+                  {
+                    max: jobPlan.maxRunsPerJob,
+                    jobs: jobPlan.jobs,
+                    runs: splitText,
+                    longest: formatJobDuration(jobPlan.longestSeconds),
+                  },
+                )
+              }}
+            </n-alert>
+
+            <p v-if="setup.rigs.length > 0" class="industry-card-note">
+              {{
+                i18n.t('industry.rigFactors', {
+                  material: rigFactors.material.toFixed(4),
+                  time: rigFactors.time.toFixed(4),
+                  count: rigFactors.applied.length,
+                })
+              }}
+              <FormulaTag formula="manufacturing.rigApplicability" />
+            </p>
+
+            <div class="industry-materials">
+              <h3>
+                {{ i18n.t('industry.materials') }}
+                <FormulaTag formula="manufacturing.materialQuantity" />
+                <n-button size="tiny" class="industry-copy" @click="copyShoppingList">{{
+                  i18n.t('industry.copyList')
+                }}</n-button>
+                <span v-if="listCopied" class="industry-card-note">{{
+                  i18n.t('industry.tree.copied')
+                }}</span>
+              </h3>
+              <div class="industry-material-grid">
+                <div
+                  v-for="material in result.materials"
+                  :key="material.typeID"
+                  class="industry-material"
+                  :class="{ 'is-missing': !materialPrices.has(material.typeID) }"
+                  :title="materialTooltip(material)"
+                >
+                  <TypeImage :typeid="material.typeID" />
+                  <span class="industry-material-qty num">{{
+                    formatCompact(material.quantity)
+                  }}</span>
+                  <TypeLabel
+                    class="industry-material-name"
+                    :type-id="material.typeID"
+                    :name="materialName(material.typeID)"
+                    :icon="false"
+                  />
+                </div>
+              </div>
+              <p class="industry-card-note">{{ i18n.t('industry.roundingNote') }}</p>
+            </div>
+          </template>
+        </section>
+
+        <section v-show="industryTab === 'facilities'" class="industry-tab-panel">
+          <IndustrySetup :api="industry" :product="productInfo" />
+          <MarketLocationPicker />
+          <div class="industry-controls">
+            <div class="industry-field">
+              <span>{{ i18n.t('industry.materialPrice') }}</span>
+              <PriceBasisPicker v-model="materialBasis" />
+            </div>
+            <div class="industry-field">
+              <span>{{ i18n.t('industry.productPrice') }}</span>
+              <PriceBasisPicker v-model="productBasis" />
             </div>
           </div>
-          <p class="industry-card-note">{{ i18n.t('industry.roundingNote') }}</p>
-        </div>
-        </template>
-</section>
+        </section>
 
-<section v-show="industryTab === 'facilities'" class="industry-tab-panel">
-      <IndustrySetup :api="industry" :product="productInfo" />
-      <MarketLocationPicker />
-      <div class="industry-controls">
-        <div class="industry-field">
-          <span>{{ i18n.t('industry.materialPrice') }}</span>
-          <PriceBasisPicker v-model="materialBasis" />
-        </div>
-        <div class="industry-field">
-          <span>{{ i18n.t('industry.productPrice') }}</span>
-          <PriceBasisPicker v-model="productBasis" />
-        </div>
-      </div>
-</section>
+        <section v-show="industryTab === 'jobs'" class="industry-tab-panel">
+          <div class="industry-tree" v-if="productType">
+            <div class="industry-tree-head">
+              <h3>{{ i18n.t('industry.tree.title') }}</h3>
+              <span v-if="tree" class="industry-tree-total num"
+                ><PriceText :value="tree.totalCost"
+              /></span>
+              <n-button v-if="tree" size="tiny" @click="copyPurchases">{{
+                i18n.t('industry.tree.copy')
+              }}</n-button>
+              <span v-if="treeCopied" class="industry-card-note">{{
+                i18n.t('industry.tree.copied')
+              }}</span>
+            </div>
 
-<section v-show="industryTab === 'jobs'" class="industry-tab-panel">
-        <div class="industry-tree" v-if="productType">
-          <div class="industry-tree-head">
-            <h3>{{ i18n.t('industry.tree.title') }}</h3>
-            <span v-if="tree" class="industry-tree-total num"><PriceText :value="tree.totalCost" /></span>
-            <n-button v-if="tree" size="tiny" @click="copyPurchases">{{ i18n.t('industry.tree.copy') }}</n-button>
-            <span v-if="treeCopied" class="industry-card-note">{{ i18n.t('industry.tree.copied') }}</span>
-          </div>
+            <div class="industry-tree-controls">
+              <label
+                >{{ i18n.t('industry.tree.depth') }}
+                <n-input-number v-model:value="treeDepth" size="tiny" :min="1" :max="6" />
+              </label>
+              <label
+                >ME
+                <n-input-number v-model:value="treeMe" size="tiny" :min="0" :max="10" />
+              </label>
+              <label
+                >TE
+                <n-input-number v-model:value="treeTe" size="tiny" :min="0" :max="20" />
+              </label>
+              <n-button
+                size="tiny"
+                type="primary"
+                :loading="treeLoading"
+                @click="buildManufacturingTree"
+              >
+                {{ i18n.t('industry.tree.build') }}
+              </n-button>
+              <span v-if="treeError" class="industry-card-note is-negative">{{ treeError }}</span>
+            </div>
 
-          <div class="industry-tree-controls">
-            <label>{{ i18n.t('industry.tree.depth') }}
-              <n-input-number v-model:value="treeDepth" size="tiny" :min="1" :max="6" />
-            </label>
-            <label>ME
-              <n-input-number v-model:value="treeMe" size="tiny" :min="0" :max="10" />
-            </label>
-            <label>TE
-              <n-input-number v-model:value="treeTe" size="tiny" :min="0" :max="20" />
-            </label>
-            <n-button size="tiny" type="primary" :loading="treeLoading" @click="buildManufacturingTree">
-              {{ i18n.t('industry.tree.build') }}
-            </n-button>
-            <span v-if="treeError" class="industry-card-note is-negative">{{ treeError }}</span>
-          </div>
+            <div v-if="tree" class="industry-tree-list">
+              <div
+                v-for="row in treeRows"
+                :key="row.key"
+                class="industry-tree-row"
+                :style="{ paddingLeft: `${row.depth * 18}px` }"
+              >
+                <span class="industry-tree-name">
+                  {{ row.leaf ? '🛒' : '🏭' }}
+                  <TypeLabel :type-id="row.typeID" :name="treeName(row.typeID)" :icon="false" />
+                </span>
+                <span class="num">×{{ row.quantity }}</span>
+                <span v-if="row.extra > 0" class="industry-tree-extra">
+                  {{ i18n.t('industry.tree.extra', { count: row.extra }) }}
+                </span>
+                <span class="num industry-tree-cost"><PriceText :value="row.cost" /></span>
+              </div>
+            </div>
 
-          <div v-if="tree" class="industry-tree-list">
-            <div
-              v-for="row in treeRows"
-              :key="row.key"
-              class="industry-tree-row"
-              :style="{ paddingLeft: `${row.depth * 18}px` }"
-            >
-              <span class="industry-tree-name">
-                {{ row.leaf ? '🛒' : '🏭' }}
-                <TypeLabel :type-id="row.typeID" :name="treeName(row.typeID)" :icon="false" />
-              </span>
-              <span class="num">×{{ row.quantity }}</span>
-              <span v-if="row.extra > 0" class="industry-tree-extra">
-                {{ i18n.t('industry.tree.extra', { count: row.extra }) }}
-              </span>
-              <span class="num industry-tree-cost"><PriceText :value="row.cost" /></span>
+            <div v-if="tree && tree.purchases.length > 0" class="industry-tree-purchases">
+              <h4>{{ i18n.t('industry.tree.purchases') }}</h4>
+              <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
+                <span class="industry-tree-name"
+                  ><TypeLabel :type-id="entry.typeID" :name="treeName(entry.typeID)" :icon="false"
+                /></span>
+                <span class="num">×{{ entry.quantity }}</span>
+                <span class="num industry-tree-cost"><PriceText :value="entry.cost" /></span>
+              </div>
             </div>
           </div>
+        </section>
 
-          <div v-if="tree && tree.purchases.length > 0" class="industry-tree-purchases">
-            <h4>{{ i18n.t('industry.tree.purchases') }}</h4>
-            <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
-              <span class="industry-tree-name"><TypeLabel :type-id="entry.typeID" :name="treeName(entry.typeID)" :icon="false" /></span>
-              <span class="num">×{{ entry.quantity }}</span>
-              <span class="num industry-tree-cost"><PriceText :value="entry.cost" /></span>
+        <section v-show="industryTab === 'research'" class="industry-tab-panel">
+          <div class="industry-tree industry-esi-bp">
+            <div class="industry-tree-head">
+              <h3>{{ i18n.t('industry.esiBp.title') }}</h3>
+            </div>
+            <div class="industry-tree-controls">
+              <n-input
+                v-model:value="esiBpToken"
+                size="tiny"
+                type="password"
+                :placeholder="i18n.t('fitting.editor.esi.token')"
+                class="industry-token"
+              />
+              <n-input-number
+                v-model:value="esiBpCharacterID"
+                size="tiny"
+                :placeholder="i18n.t('fitting.editor.esi.character')"
+              />
+              <n-button size="tiny" :loading="esiBpLoading" @click="fetchEsiBlueprints">
+                {{ i18n.t('industry.esiBp.fetch') }}
+              </n-button>
+              <span v-if="esiBpError" class="industry-card-note is-negative">{{ esiBpError }}</span>
+            </div>
+            <div v-if="esiBpList.length > 0" class="industry-tree-list">
+              <div
+                v-for="entry in esiBpList.slice(0, 100)"
+                :key="entry.item_id"
+                class="industry-tree-row"
+              >
+                <span class="industry-tree-name"
+                  ><TypeLabel
+                    :type-id="entry.type_id"
+                    :name="String(esiBpNames.get(entry.type_id) ?? entry.type_id)"
+                    :icon="false"
+                /></span>
+                <span class="num"
+                  >ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span
+                >
+                <span class="num"
+                  >{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span
+                >
+                <n-button size="tiny" @click="useEsiBlueprint(entry)">{{
+                  i18n.t('industry.esiBp.use')
+                }}</n-button>
+              </div>
             </div>
           </div>
-        </div>
-
-</section>
-
-<section v-show="industryTab === 'research'" class="industry-tab-panel">
-
-        <div class="industry-tree industry-esi-bp">
-          <div class="industry-tree-head">
-            <h3>{{ i18n.t('industry.esiBp.title') }}</h3>
-          </div>
-          <div class="industry-tree-controls">
-            <n-input v-model:value="esiBpToken" size="tiny" type="password" :placeholder="i18n.t('fitting.editor.esi.token')" class="industry-token" />
-            <n-input-number v-model:value="esiBpCharacterID" size="tiny" :placeholder="i18n.t('fitting.editor.esi.character')" />
-            <n-button size="tiny" :loading="esiBpLoading" @click="fetchEsiBlueprints">
-              {{ i18n.t('industry.esiBp.fetch') }}
-            </n-button>
-            <span v-if="esiBpError" class="industry-card-note is-negative">{{ esiBpError }}</span>
-          </div>
-          <div v-if="esiBpList.length > 0" class="industry-tree-list">
-            <div v-for="entry in esiBpList.slice(0, 100)" :key="entry.item_id" class="industry-tree-row">
-              <span class="industry-tree-name"><TypeLabel :type-id="entry.type_id" :name="String(esiBpNames.get(entry.type_id) ?? entry.type_id)" :icon="false" /></span>
-              <span class="num">ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span>
-              <span class="num">{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span>
-              <n-button size="tiny" @click="useEsiBlueprint(entry)">{{ i18n.t('industry.esiBp.use') }}</n-button>
-            </div>
-          </div>
-        </div>
-
-</section>
+        </section>
       </template>
     </div>
   </section>
@@ -259,7 +398,12 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { defineAsyncComponent } from 'vue';
 import IndustryActivityTabs from '@/components/Industry/IndustryActivityTabs.vue';
-import { activityLocation, availableActivities, parseActivity, type ActivityId } from '@/tools/industry/activities';
+import {
+  activityLocation,
+  availableActivities,
+  parseActivity,
+  type ActivityId,
+} from '@/tools/industry/activities';
 import { useInventionSource } from '@/composables/useInventionSource';
 import { planLocation } from '@/tools/industry/plan/entry';
 import { slotCounts, type SlotSkillIds } from '@/tools/industry/plan/slots';
@@ -268,7 +412,13 @@ import { nextTick } from 'vue';
 import { inventionLocation } from '@/tools/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/tools/industry/importLink';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
-import { getBlueprint, getBlueprintByProduct, systemRowName, type BlueprintActivity, type SdeBlueprint } from '@/api/industry';
+import {
+  getBlueprint,
+  getBlueprintByProduct,
+  systemRowName,
+  type BlueprintActivity,
+  type SdeBlueprint,
+} from '@/api/industry';
 import type { SdeSearchRow } from '@/api/sde';
 import { getGroup, getType, pickLocale, type SdeType } from '@/api/sde';
 import { getMarketStatsBatch, type MarketStats } from '@/api/market';
@@ -311,11 +461,14 @@ import {
 } from '@/tools/industry/manufacturing';
 import { basisMethod, basisSide } from '@/tools/market/priceBasis';
 import type { RigProduct } from '@/tools/industry/rigs';
-import { buildTree, formatPurchaseLine, type BuildNode, type BuildTreeResult, type TreeBlueprint } from '@/tools/industry/buildTree';
 import {
-  fetchCharacterBlueprints,
-  type EsiBlueprint,
-} from '@/api/esi/character';
+  buildTree,
+  formatPurchaseLine,
+  type BuildNode,
+  type BuildTreeResult,
+  type TreeBlueprint,
+} from '@/tools/industry/buildTree';
+import { fetchCharacterBlueprints, type EsiBlueprint } from '@/api/esi/character';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -352,7 +505,11 @@ const productBasis = ref<PriceBasis>('sellBest');
 const productCategoryID = ref(0);
 const productInfo = computed<RigProduct | undefined>(() =>
   productType.value
-    ? { categoryID: productCategoryID.value, groupID: productType.value.groupID, metaGroupID: productType.value.metaGroupID }
+    ? {
+        categoryID: productCategoryID.value,
+        groupID: productType.value.groupID,
+        metaGroupID: productType.value.metaGroupID,
+      }
     : undefined,
 );
 const industry = useIndustrySetup(productInfo);
@@ -460,7 +617,8 @@ const result = computed<AggregatedResult | undefined>(() => {
       quantities.set(material.typeID, (quantities.get(material.typeID) ?? 0) + material.quantity);
     }
   }
-  const sum = (pick: (part: ManufacturingResult) => number) => parts.reduce((total, part) => total + pick(part), 0);
+  const sum = (pick: (part: ManufacturingResult) => number) =>
+    parts.reduce((total, part) => total + pick(part), 0);
   const computedResult: ManufacturingResult = {
     materials: baseMaterials.value.map((material) => ({
       typeID: material.typeID,
@@ -612,10 +770,14 @@ const schematicProduct = computed(() => {
 
 const inventionSource = useInventionSource(computed(() => blueprint.value?.blueprintTypeID));
 const activityAvailable = computed<Record<ActivityKey, boolean>>(() =>
-  blueprint.value ? availableActivities(blueprint.value.activities, inventionSource.value) : availableActivities({ manufacturing: undefined }),
+  blueprint.value
+    ? availableActivities(blueprint.value.activities, inventionSource.value)
+    : availableActivities({ manufacturing: undefined }),
 );
 
-const schematicDuration = computed(() => (result.value ? formatJobDuration(jobPlan.value.longestSeconds) : '—'));
+const schematicDuration = computed(() =>
+  result.value ? formatJobDuration(jobPlan.value.longestSeconds) : '—',
+);
 
 const schematicCost = computed(() => result.value?.jobCost);
 
@@ -628,11 +790,19 @@ const facilityTypeID = computed(
 const activity = computed<ActivityId>(() => parseActivity(route.query));
 const activityPanels = {
   manufacturing: undefined,
-  research: defineAsyncComponent(() => import('@/components/Industry/Activities/ResearchPanel.vue')),
+  research: defineAsyncComponent(
+    () => import('@/components/Industry/Activities/ResearchPanel.vue'),
+  ),
   copying: defineAsyncComponent(() => import('@/components/Industry/Activities/CopyingPanel.vue')),
-  invention: defineAsyncComponent(() => import('@/components/Industry/Activities/InventionPanel.vue')),
-  reverse: defineAsyncComponent(() => import('@/components/Industry/Activities/ReverseEngineeringPanel.vue')),
-  reaction: defineAsyncComponent(() => import('@/components/Industry/Activities/ReactionPanel.vue')),
+  invention: defineAsyncComponent(
+    () => import('@/components/Industry/Activities/InventionPanel.vue'),
+  ),
+  reverse: defineAsyncComponent(
+    () => import('@/components/Industry/Activities/ReverseEngineeringPanel.vue'),
+  ),
+  reaction: defineAsyncComponent(
+    () => import('@/components/Industry/Activities/ReactionPanel.vue'),
+  ),
 } as const;
 const goActivity = (next: ActivityId, kind?: 'material' | 'time') => {
   const bp = blueprint.value;
@@ -640,7 +810,13 @@ const goActivity = (next: ActivityId, kind?: 'material' | 'time') => {
     activityLocation(
       next,
       bp
-        ? { blueprintTypeID: bp.blueprintTypeID, activities: bp.activities, me: me.value, te: te.value, inventionSource: inventionSource.value }
+        ? {
+            blueprintTypeID: bp.blueprintTypeID,
+            activities: bp.activities,
+            me: me.value,
+            te: te.value,
+            inventionSource: inventionSource.value,
+          }
         : undefined,
       kind,
     ),
@@ -655,9 +831,12 @@ onMounted(async () => {
   slotSkillIds.value = await loadSlotSkillIds();
 });
 const slotMax = computed(() =>
-  slotSkillIds.value.massProduction === undefined ? undefined : slotCounts((id) => industry.level.value(id), slotSkillIds.value).manufacturing,
+  slotSkillIds.value.massProduction === undefined
+    ? undefined
+    : slotCounts((id) => industry.level.value(id), slotSkillIds.value).manufacturing,
 );
-const basisLabel = (basis: PriceBasis) => `${i18n.t(`market.priceSide.${basisSide(basis)}`)} · ${i18n.t(`market.priceMethod.${basisMethod(basis)}`)}`;
+const basisLabel = (basis: PriceBasis) =>
+  `${i18n.t(`market.priceSide.${basisSide(basis)}`)} · ${i18n.t(`market.priceMethod.${basisMethod(basis)}`)}`;
 const payerLabel = computed(() => industry.profile.value?.name ?? i18n.t('reprocess.manualSkills'));
 const scrollToTabs = async () => {
   await nextTick();
@@ -691,7 +870,10 @@ const systemLabel = computed(() => {
 });
 
 const facilityLabel = computed(() => {
-  const kind = structureKind.value === 'npc' ? i18n.t('industry.facilityNpc') : structureKind.value.charAt(0).toUpperCase() + structureKind.value.slice(1);
+  const kind =
+    structureKind.value === 'npc'
+      ? i18n.t('industry.facilityNpc')
+      : structureKind.value.charAt(0).toUpperCase() + structureKind.value.slice(1);
   return systemLabel.value ? `${systemLabel.value} - ${kind}` : kind;
 });
 
@@ -792,7 +974,6 @@ const loadProduct = async (typeID: number) => {
     loadingProduct.value = false;
   }
 };
-
 
 const onProductSelected = (row: SdeSearchRow) => {
   void loadProduct(row[0]);

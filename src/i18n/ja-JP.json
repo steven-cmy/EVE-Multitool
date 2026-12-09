@@ -2293,7 +2293,6 @@
       "sideColumn": "陣営",
       "side": "第 {n} 陣営",
       "other": "その他",
-      "ships": "艦船",
       "shipLine": "出撃 {flown}、喪失 {lost}",
       "pods": "失ったカプセル：{count}",
       "parties": "アライアンス/コーポレーション",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end}（UTC）"
     },
     "kills": {
-      "title": "関連キルメール（{count}）",
       "time": "時刻（UTC）",
       "system": "星系",
       "ship": "失った船",
@@ -2361,6 +2359,33 @@
       "value": "価値",
       "offset": "この星系の最初の地点から {distance}",
       "inside": "遭遇 {count} 件を含む"
+    },
+    "head": {
+      "duration": "所要 {minutes} 分",
+      "totalLost": "総損失 {isk}",
+      "pilots": "{count} 人",
+      "kills": "{count} キル"
+    },
+    "team": {
+      "shipsLost": "失った艦船",
+      "damage": "与ダメージ"
+    },
+    "tabs": {
+      "involved": "参加者",
+      "damage": "ダメージ",
+      "timeline": "タイムライン",
+      "kills": "キルメール（{count}）",
+      "parts": "内訳"
+    },
+    "pilots": {
+      "pilot": "パイロット",
+      "damage": "ダメージ",
+      "lostValue": "損失額"
+    },
+    "damage": {
+      "byShip": "艦種別ダメージ",
+      "byPilot": "パイロット別ダメージ",
+      "note": "ダメージは各キルメールの攻撃者ごとの合計値で、キルメールに載った人だけが対象です。1 発ごとのダメージはないため、ダメージ速度は表示しません。"
     }
   }
 }

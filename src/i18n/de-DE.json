@@ -2293,7 +2293,6 @@
       "sideColumn": "Seite",
       "side": "Seite {n}",
       "other": "Andere",
-      "ships": "Schiffe",
       "shipLine": "{flown} eingesetzt, {lost} verloren",
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end} UTC"
     },
     "kills": {
-      "title": "Killmails ({count})",
       "time": "Zeit (UTC)",
       "system": "System",
       "ship": "Verlorenes Schiff",
@@ -2361,6 +2359,33 @@
       "value": "Wert",
       "offset": "{distance} vom ersten Ort hier",
       "inside": "{count} Begegnungen"
+    },
+    "head": {
+      "duration": "{minutes} Min.",
+      "totalLost": "Gesamtverlust {isk}",
+      "pilots": "{count} Piloten",
+      "kills": "{count} Kills"
+    },
+    "team": {
+      "shipsLost": "Verlorene Schiffe",
+      "damage": "Verursachter Schaden"
+    },
+    "tabs": {
+      "involved": "Beteiligte",
+      "damage": "Schaden",
+      "timeline": "Zeitverlauf",
+      "kills": "Killmails ({count})",
+      "parts": "Aufbau"
+    },
+    "pilots": {
+      "pilot": "Pilot",
+      "damage": "Schaden",
+      "lostValue": "Verlustwert"
+    },
+    "damage": {
+      "byShip": "Schaden nach Schiffstyp",
+      "byPilot": "Schaden nach Pilot",
+      "note": "Der Schaden ist die Gesamtsumme je Angreifer auf jeder Killmail und umfasst nur Personen auf einer Killmail. Schaden pro Treffer gibt es nicht, daher wird keine Schadensrate angezeigt."
     }
   }
 }

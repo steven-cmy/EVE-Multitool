@@ -64,7 +64,10 @@ const openRecipe = (typeID: number) => {
         <MarketOptions v-model="basis" />
         <p class="pi-note">{{ $t('market.fivePercentNote') }}</p>
 
-        <n-collapse :default-expanded-names="[]" @update:expanded-names="(names: string[]) => (showSkills = names.length > 0)">
+        <n-collapse
+          :default-expanded-names="[]"
+          @update:expanded-names="(names: string[]) => (showSkills = names.length > 0)"
+        >
           <n-collapse-item :title="$t('pi.skills.title')" name="skills">
             <PiSkills :name-of="nameOf" />
           </n-collapse-item>
@@ -86,7 +89,12 @@ const openRecipe = (typeID: number) => {
           :range-ly="derived.rangeLy"
           @open="openRecipe"
         />
-        <PiColonies v-else-if="setup.tab === 'colonies'" :graph="graph" :name-of="nameOf" :basis="basis" />
+        <PiColonies
+          v-else-if="setup.tab === 'colonies'"
+          :graph="graph"
+          :name-of="nameOf"
+          :basis="basis"
+        />
         <PiExtractor v-else />
         <p class="pi-note">{{ $t('pi.sources') }}</p>
       </template>

@@ -2293,7 +2293,6 @@
       "sideColumn": "Side",
       "side": "Side {n}",
       "other": "Others",
-      "ships": "Ships",
       "shipLine": "{flown} flown, {lost} lost",
       "pods": "Capsules lost: {count}",
       "parties": "Parties",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end} UTC"
     },
     "kills": {
-      "title": "Killmails ({count})",
       "time": "Time (UTC)",
       "system": "System",
       "ship": "Ship lost",
@@ -2361,6 +2359,33 @@
       "value": "Value",
       "offset": "{distance} from the first spot here",
       "inside": "{count} encounters"
+    },
+    "head": {
+      "duration": "{minutes} min",
+      "totalLost": "Total lost {isk}",
+      "pilots": "{count} pilots",
+      "kills": "{count} kills"
+    },
+    "team": {
+      "shipsLost": "Ships lost",
+      "damage": "Damage dealt"
+    },
+    "tabs": {
+      "involved": "Involved",
+      "damage": "Damage",
+      "timeline": "Timeline",
+      "kills": "Killmails ({count})",
+      "parts": "Breakdown"
+    },
+    "pilots": {
+      "pilot": "Pilot",
+      "damage": "Damage",
+      "lostValue": "Loss value"
+    },
+    "damage": {
+      "byShip": "Damage by ship type",
+      "byPilot": "Damage by pilot",
+      "note": "Damage comes from the attackers’ total damage on each killmail, so it covers only people who appear on a killmail. Per-hit damage is not available, so no damage rate is shown."
     }
   }
 }

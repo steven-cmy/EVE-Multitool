@@ -2293,7 +2293,6 @@
       "sideColumn": "Bando",
       "side": "Bando {n}",
       "other": "Otros",
-      "ships": "Naves",
       "shipLine": "{flown} usadas, {lost} perdidas",
       "pods": "Cápsulas perdidas: {count}",
       "parties": "Alianzas/corporaciones",
@@ -2345,7 +2344,6 @@
       "range": "{start} – {end} UTC"
     },
     "kills": {
-      "title": "Killmails ({count})",
       "time": "Hora (UTC)",
       "system": "Sistema",
       "ship": "Nave perdida",
@@ -2361,6 +2359,33 @@
       "value": "Valor",
       "offset": "a {distance} del primer punto aquí",
       "inside": "{count} encuentros"
+    },
+    "head": {
+      "duration": "{minutes} min",
+      "totalLost": "Pérdida total {isk}",
+      "pilots": "{count} pilotos",
+      "kills": "{count} bajas"
+    },
+    "team": {
+      "shipsLost": "Naves perdidas",
+      "damage": "Daño infligido"
+    },
+    "tabs": {
+      "involved": "Implicados",
+      "damage": "Daño",
+      "timeline": "Cronología",
+      "kills": "Killmails ({count})",
+      "parts": "Composición"
+    },
+    "pilots": {
+      "pilot": "Piloto",
+      "damage": "Daño",
+      "lostValue": "Valor perdido"
+    },
+    "damage": {
+      "byShip": "Daño por tipo de nave",
+      "byPilot": "Daño por piloto",
+      "note": "El daño es el total de cada atacante en cada killmail y solo incluye a quienes aparecen en un killmail. No hay daño por impacto, así que no se muestra una tasa de daño."
     }
   }
 }

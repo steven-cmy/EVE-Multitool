@@ -74,7 +74,9 @@ const stats = [
         <h2>{{ i18n.t(section.title) }}</h2>
       </header>
       <div v-for="block in section.blocks" :key="block.section ?? 'none'" class="data-list">
-        <h3 v-if="block.section" class="block-title">{{ i18n.t(`nav.sections.${block.section}`) }}</h3>
+        <h3 v-if="block.section" class="block-title">
+          {{ i18n.t(`nav.sections.${block.section}`) }}
+        </h3>
         <RouterLink
           v-for="tool in block.tools"
           :key="tool.route"

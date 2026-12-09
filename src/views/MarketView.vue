@@ -1,60 +1,60 @@
 <template>
   <ItemBrowserLayout mode="market" :market-group-id="Number(marketgroupid) || undefined">
-  <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
-  <n-result
-    v-else-if="notFound"
-    status="404"
-    :title="$t('types.notFound.title')"
-    :description="$t('types.notFound.description')"
-  />
+    <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
+    <n-result
+      v-else-if="notFound"
+      status="404"
+      :title="$t('types.notFound.title')"
+      :description="$t('types.notFound.description')"
+    />
 
-  <section v-else class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ $t('market.kicker') }}</span>
-      <h1>{{ title }}</h1>
-    </header>
+    <section v-else class="panel">
+      <header class="panel-head">
+        <span class="panel-kicker">{{ $t('market.kicker') }}</span>
+        <h1>{{ title }}</h1>
+      </header>
 
-    <div v-if="loading" class="panel-body data-list">
-      <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
-        <n-skeleton text style="width: 30%" />
+      <div v-if="loading" class="panel-body data-list">
+        <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
+          <n-skeleton text style="width: 30%" />
+        </div>
       </div>
-    </div>
 
-    <div v-else-if="children.length > 0" class="panel-body data-list">
-      <MarketGroupRow
-        v-for="child in sortedChildren"
-        :key="child.marketGroupID"
-        :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
-        :name="groupName(child)"
-        :description="firstLine(child)"
-        :icon-id="child.iconID"
-        :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
-      />
-    </div>
-
-    <template v-else-if="pagedIds.length > 0">
-      <div class="panel-body data-list">
-        <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
-      </div>
-      <footer class="panel-foot market-pager">
-        <n-pagination
-          :item-count="typeIds.length"
-          :page-sizes="[10, 25, 50, 100]"
-          show-quick-jumper
-          show-size-picker
-          :page="page"
-          :page-size="pageSize"
-          @update:page="goToPage"
-          @update:page-size="pageSize = $event"
+      <div v-else-if="children.length > 0" class="panel-body data-list">
+        <MarketGroupRow
+          v-for="child in sortedChildren"
+          :key="child.marketGroupID"
+          :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
+          :name="groupName(child)"
+          :description="firstLine(child)"
+          :icon-id="child.iconID"
+          :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
         />
-      </footer>
-    </template>
+      </div>
 
-    <div v-else class="panel-body">
-      <div class="empty-note">{{ $t('types.empty') }}</div>
-    </div>
-  </section>
-</ItemBrowserLayout>
+      <template v-else-if="pagedIds.length > 0">
+        <div class="panel-body data-list">
+          <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
+        </div>
+        <footer class="panel-foot market-pager">
+          <n-pagination
+            :item-count="typeIds.length"
+            :page-sizes="[10, 25, 50, 100]"
+            show-quick-jumper
+            show-size-picker
+            :page="page"
+            :page-size="pageSize"
+            @update:page="goToPage"
+            @update:page-size="pageSize = $event"
+          />
+        </footer>
+      </template>
+
+      <div v-else class="panel-body">
+        <div class="empty-note">{{ $t('types.empty') }}</div>
+      </div>
+    </section>
+  </ItemBrowserLayout>
 </template>
 
 <script setup lang="ts">
@@ -112,9 +112,7 @@ const sortedChildren = computed(() =>
   [...children.value].sort((a, b) => groupName(a).localeCompare(groupName(b))),
 );
 
-const title = computed(() =>
-  group.value ? groupName(group.value) : i18n.t('market.title'),
-);
+const title = computed(() => (group.value ? groupName(group.value) : i18n.t('market.title')));
 
 const pagedIds = computed(() =>
   typeIds.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),

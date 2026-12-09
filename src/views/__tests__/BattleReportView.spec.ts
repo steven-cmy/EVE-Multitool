@@ -74,7 +74,10 @@ describe('战报页面', () => {
     expect(text).toContain('Rifter');
     expect(text).not.toContain('NaN');
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
-    expect(wrapper.findAll('.br-table:not(.br-kills) tbody tr')).toHaveLength(2);
+    expect(wrapper.findAll('.br-head + .br-teams .br-team')).toHaveLength(2);
+    const killsTab = wrapper.findAll('.n-tabs-tab')[3];
+    await killsTab?.trigger('click');
+    await flushPromises();
     expect(
       wrapper.findAll('.br-kills tbody tr a[href^="https://zkillboard.com/kill/"]').length,
     ).toBeGreaterThan(0);

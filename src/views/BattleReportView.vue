@@ -118,205 +118,393 @@
           </aside>
 
           <div v-if="current" class="br-detail">
-            <div class="br-share">
-              <n-button size="small" :loading="sharing" @click="copyShare">
-                {{ $t('br.share.copy') }}
-              </n-button>
-              <span v-if="shareStatus" class="br-note" role="status">{{ shareStatus }}</span>
-            </div>
-            <h2>
-              {{
-                $t('br.detail.span', {
-                  start: formatUtc(Date.parse(current.unit.startedAt)),
-                  end: formatUtc(Date.parse(current.unit.endedAt)),
-                  system: systemList(current.unit.systems),
-                })
-              }}
-            </h2>
-            <p class="br-note">
-              {{
-                $t('br.detail.summary', {
-                  kills: current.unit.kills.length,
-                  isk: formatCompactPrice(current.analysis.iskTotal),
-                  points: current.analysis.pointsTotal,
-                })
-              }}
-            </p>
+            <header class="br-head">
+              <div>
+                <h2>{{ systemList(current.unit.systems) }}</h2>
+                <p class="br-note">
+                  {{
+                    $t('br.detail.span', {
+                      start: formatUtc(Date.parse(current.unit.startedAt)),
+                      end: formatUtc(Date.parse(current.unit.endedAt)),
+                      system: systemList(current.unit.systems),
+                    })
+                  }}
+                  ·
+                  {{ $t('br.head.duration', { minutes: durationMinutes }) }}
+                </p>
+              </div>
+              <div class="br-head-totals">
+                <span>{{
+                  $t('br.head.totalLost', { isk: formatCompactPrice(current.analysis.iskTotal) })
+                }}</span>
+                <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
+                <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
+                <n-button size="small" :loading="sharing" @click="copyShare">
+                  {{ $t('br.share.copy') }}
+                </n-button>
+                <span v-if="shareStatus" class="br-note" role="status">{{ shareStatus }}</span>
+              </div>
+            </header>
 
-            <div class="br-scroll">
-              <table class="br-table">
-                <thead>
-                  <tr>
-                    <th>{{ $t('br.detail.sideColumn') }}</th>
-                    <th class="num">{{ $t('br.cols.pilots') }}</th>
-                    <th class="num">{{ $t('br.cols.kills') }}</th>
-                    <th class="num">{{ $t('br.cols.losses') }}</th>
-                    <th class="num">{{ $t('br.cols.iskKilled') }}</th>
-                    <th class="num">{{ $t('br.cols.iskLost') }}</th>
-                    <th class="num">{{ $t('br.cols.efficiency') }}</th>
-                    <th class="num">{{ $t('br.cols.points') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="row in rows" :key="row.id">
-                    <td>
-                      <strong>{{ row.label }}</strong>
-                      <div class="br-parties">{{ row.parties }}</div>
-                      <details v-if="row.partyKeys.length" class="br-move">
-                        <summary>{{ $t('br.detail.parties') }}</summary>
-                        <ul>
-                          <li v-for="key in row.partyKeys" :key="key">
-                            <span>{{ partyName(key) }}</span>
-                            <select
-                              :value="row.id"
-                              :aria-label="$t('br.detail.moveTo')"
-                              @change="moveParty(key, ($event.target as HTMLSelectElement).value)"
-                            >
-                              <option v-for="side in sideOptions" :key="side.id" :value="side.id">
-                                {{ side.label }}
-                              </option>
-                            </select>
-                          </li>
-                        </ul>
-                      </details>
-                    </td>
-                    <td class="num">{{ row.stats.pilots }}</td>
-                    <td class="num">{{ row.stats.kills }}</td>
-                    <td class="num">{{ row.stats.losses }}</td>
-                    <td class="num">{{ formatCompactPrice(row.stats.iskKilled) }}</td>
-                    <td class="num">{{ formatCompactPrice(row.stats.iskLost) }}</td>
-                    <td class="num">{{ percent(row.stats.efficiency) }}</td>
-                    <td class="num">
+            <div class="br-teams">
+              <section
+                v-for="(row, index) in rows"
+                :key="row.id"
+                class="br-team"
+                :style="{ '--side': sideColor(row.id, index) }"
+              >
+                <h3 class="br-team-head">
+                  {{ row.label }}
+                  <span class="br-muted">({{ row.stats.pilots }})</span>
+                </h3>
+                <dl class="br-team-stats">
+                  <div>
+                    <dt>{{ $t('br.cols.iskLost') }}</dt>
+                    <dd class="num">{{ formatCompactPrice(row.stats.iskLost) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ $t('br.cols.iskKilled') }}</dt>
+                    <dd class="num">{{ formatCompactPrice(row.stats.iskKilled) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ $t('br.cols.efficiency') }}</dt>
+                    <dd class="num">{{ percent(row.stats.efficiency) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ $t('br.team.shipsLost') }}</dt>
+                    <dd class="num">{{ row.stats.shipsLost }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ $t('br.team.damage') }}</dt>
+                    <dd class="num">{{ formatDamage(row.stats.damageDone) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ $t('br.cols.points') }}</dt>
+                    <dd class="num">
                       {{ Math.round(row.stats.pointsEarned) }}
                       <span class="br-muted">/ {{ Math.round(row.stats.pointsLost) }}</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                    </dd>
+                  </div>
+                </dl>
+                <ul class="br-groups">
+                  <li v-for="group in pilotData.get(row.id)?.groups ?? []" :key="group.party">
+                    <EveImage
+                      :category="partyCategory(group.party)"
+                      :id="partyId(group.party)"
+                      :size="24"
+                    />
+                    <span class="br-group-count">({{ group.pilots }})</span>
+                    <span class="br-group-name">{{ partyName(group.party) }}</span>
+                  </li>
+                </ul>
+                <details v-if="row.partyKeys.length" class="br-move">
+                  <summary>{{ $t('br.detail.parties') }}</summary>
+                  <ul>
+                    <li v-for="key in row.partyKeys" :key="key">
+                      <span>{{ partyName(key) }}</span>
+                      <select
+                        :value="row.id"
+                        :aria-label="$t('br.detail.moveTo')"
+                        @change="moveParty(key, ($event.target as HTMLSelectElement).value)"
+                      >
+                        <option v-for="side in sideOptions" :key="side.id" :value="side.id">
+                          {{ side.label }}
+                        </option>
+                      </select>
+                    </li>
+                  </ul>
+                </details>
+              </section>
             </div>
-
             <p v-if="isManual" class="br-note">
               <n-button size="tiny" quaternary @click="resetSides">{{
                 $t('br.detail.reset')
               }}</n-button>
             </p>
 
-            <h3>{{ $t('br.timeline.title') }}</h3>
-            <BattleTimeline
-              :timeline="timeline"
-              :side-ids="rows.map((row) => row.id)"
-              :labels="Object.fromEntries(rows.map((row) => [row.id, row.label]))"
-            />
-            <p class="br-note">
-              {{
-                $t('br.timeline.axis', {
-                  start: formatUtc(timeline.startMs),
-                  end: formatUtc(timeline.startMs + timeline.buckets.length * timeline.bucketMs),
-                  minutes: timeline.bucketMs / 60000,
-                })
-              }}
-            </p>
+            <n-tabs v-model:value="detailTab" type="line" size="small" animated>
+              <n-tab-pane name="involved" :tab="$t('br.tabs.involved')">
+                <div class="br-teams">
+                  <section
+                    v-for="(row, index) in rows"
+                    :key="row.id"
+                    class="br-team"
+                    :style="{ '--side': sideColor(row.id, index) }"
+                  >
+                    <h4 class="br-team-head">{{ row.label }}</h4>
+                    <div class="br-scroll">
+                      <table class="br-table br-pilots">
+                        <thead>
+                          <tr>
+                            <th>{{ $t('br.pilots.pilot') }}</th>
+                            <th class="num">{{ $t('br.pilots.damage') }}</th>
+                            <th class="num">{{ $t('br.cols.kills') }}</th>
+                            <th class="num">{{ $t('br.pilots.lostValue') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr
+                            v-for="pilot in pilotData.get(row.id)?.pilots ?? []"
+                            :key="pilot.characterID"
+                            :class="{ 'is-lost': pilot.losses > 0 }"
+                          >
+                            <td>
+                              <div class="br-pilot">
+                                <EveImage
+                                  category="types"
+                                  :id="pilot.ships[0]"
+                                  :size="32"
+                                  :title="pilot.ships.map(shipName).join(', ')"
+                                />
+                                <div class="br-pilot-text">
+                                  <strong>{{ characterName(pilot.characterID) }}</strong>
+                                  <span class="br-muted">
+                                    {{ shipName(pilot.ships[0] ?? 0) }}
+                                    <template v-if="pilot.ships.length > 1">
+                                      +{{ pilot.ships.length - 1 }}
+                                    </template>
+                                  </span>
+                                </div>
+                                <span class="br-pilot-orgs">
+                                  <EveImage
+                                    v-if="pilot.corporationID"
+                                    category="corporations"
+                                    :id="pilot.corporationID"
+                                    :size="24"
+                                    :title="entityNames.get(pilot.corporationID)"
+                                  />
+                                  <EveImage
+                                    v-if="pilot.allianceID"
+                                    category="alliances"
+                                    :id="pilot.allianceID"
+                                    :size="24"
+                                    :title="entityNames.get(pilot.allianceID)"
+                                  />
+                                </span>
+                              </div>
+                            </td>
+                            <td class="num">
+                              {{ formatDamage(pilot.damage) }}
+                              <span class="br-muted">
+                                ({{
+                                  percent(shareOf(pilot.damage, pilotData.get(row.id)?.damage))
+                                }})
+                              </span>
+                            </td>
+                            <td class="num">{{ pilot.kills }}</td>
+                            <td class="num">
+                              {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p v-if="row.stats.capsulesLost" class="br-muted br-pods">
+                      {{ $t('br.detail.pods', { count: row.stats.capsulesLost }) }}
+                    </p>
+                  </section>
+                </div>
+              </n-tab-pane>
 
-            <template v-if="childList.length">
-              <h3>{{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}</h3>
-              <div class="br-scroll">
-                <table class="br-table br-children">
-                  <thead>
-                    <tr>
-                      <th>{{ $t('br.kills.time') }}</th>
-                      <th>{{ $t('br.children.place') }}</th>
-                      <th class="num">{{ $t('br.cols.kills') }}</th>
-                      <th class="num">{{ $t('br.children.value') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="child in childList" :key="child.id">
-                      <td class="num">
-                        <a :href="child.url" target="_blank" rel="noopener noreferrer">
-                          {{ formatUtc(Date.parse(child.startedAt)) }}
-                        </a>
-                        <span class="br-muted">{{ childDuration(child) }}</span>
-                      </td>
-                      <td>
-                        {{ systemList(child.systems) }}
-                        <span v-if="child.offsetKm !== undefined" class="br-muted">
-                          ·
-                          {{
-                            $t('br.children.offset', { distance: formatDistance(child.offsetKm) })
-                          }}
+              <n-tab-pane name="damage" :tab="$t('br.tabs.damage')">
+                <div class="br-teams">
+                  <section
+                    v-for="(row, index) in rows"
+                    :key="row.id"
+                    class="br-team"
+                    :style="{ '--side': sideColor(row.id, index) }"
+                  >
+                    <h4 class="br-team-head">
+                      {{ row.label }}
+                      <span class="br-muted">{{
+                        formatDamage(pilotData.get(row.id)?.damage ?? 0)
+                      }}</span>
+                    </h4>
+                    <h5>{{ $t('br.damage.byShip') }}</h5>
+                    <ul class="br-bars">
+                      <li
+                        v-for="ship in (pilotData.get(row.id)?.ships ?? []).filter(
+                          (s) => s.damage > 0,
+                        )"
+                        :key="ship.shipTypeID"
+                      >
+                        <EveImage category="types" :id="ship.shipTypeID" :size="24" />
+                        <span class="br-bar-name">
+                          {{ shipName(ship.shipTypeID) }}
+                          <span class="br-muted">×{{ ship.pilots }}</span>
                         </span>
-                        <span v-if="child.children > 1" class="br-muted">
-                          · {{ $t('br.children.inside', { count: child.children }) }}
+                        <span class="br-bar-track">
+                          <span class="br-bar-fill" :style="{ width: `${ship.share * 100}%` }" />
                         </span>
-                      </td>
-                      <td class="num">{{ child.kills }}</td>
-                      <td class="num">{{ formatCompactPrice(child.isk) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </template>
+                        <span class="num br-bar-value">
+                          {{ formatDamage(ship.damage) }}
+                          <span class="br-muted">({{ percent(ship.share) }})</span>
+                        </span>
+                      </li>
+                    </ul>
+                    <h5>{{ $t('br.damage.byPilot') }}</h5>
+                    <ul class="br-bars">
+                      <li
+                        v-for="pilot in (pilotData.get(row.id)?.pilots ?? []).filter(
+                          (p) => p.damage > 0,
+                        )"
+                        :key="pilot.characterID"
+                      >
+                        <EveImage category="types" :id="pilot.ships[0]" :size="24" />
+                        <span class="br-bar-name">{{ characterName(pilot.characterID) }}</span>
+                        <span class="br-bar-track">
+                          <span
+                            class="br-bar-fill"
+                            :style="{
+                              width: `${shareOf(pilot.damage, pilotData.get(row.id)?.damage) * 100}%`,
+                            }"
+                          />
+                        </span>
+                        <span class="num br-bar-value">
+                          {{ formatDamage(pilot.damage) }}
+                          <span class="br-muted">
+                            ({{ percent(shareOf(pilot.damage, pilotData.get(row.id)?.damage)) }})
+                          </span>
+                        </span>
+                      </li>
+                    </ul>
+                  </section>
+                </div>
+                <p class="br-note">{{ $t('br.damage.note') }}</p>
+              </n-tab-pane>
 
-            <template v-if="current.unit.links?.length">
-              <h3>{{ $t('br.links.title') }}</h3>
-              <ul class="br-links">
-                <li v-for="(link, index) in current.unit.links" :key="index">
-                  {{ linkText(link) }}
-                </li>
-              </ul>
-            </template>
-
-            <h3>{{ $t('br.detail.ships') }}</h3>
-            <div class="br-ships">
-              <div v-for="row in rows" :key="row.id" class="br-ship-card">
-                <strong>{{ row.label }}</strong>
-                <ul>
-                  <li v-for="ship in row.ships" :key="ship.typeID">
-                    <span>{{ shipName(ship.typeID) }}</span>
-                    <span class="num br-muted">
-                      {{ $t('br.detail.shipLine', { flown: ship.flown, lost: ship.lost }) }}
-                    </span>
-                  </li>
-                </ul>
-                <p v-if="row.stats.capsulesLost" class="br-muted">
-                  {{ $t('br.detail.pods', { count: row.stats.capsulesLost }) }}
+              <n-tab-pane name="timeline" :tab="$t('br.tabs.timeline')">
+                <BattleTimeline
+                  :timeline="timeline"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="Object.fromEntries(rows.map((row) => [row.id, row.label]))"
+                />
+                <p class="br-note">
+                  {{
+                    $t('br.timeline.axis', {
+                      start: formatUtc(timeline.startMs),
+                      end: formatUtc(
+                        timeline.startMs + timeline.buckets.length * timeline.bucketMs,
+                      ),
+                      minutes: timeline.bucketMs / 60000,
+                    })
+                  }}
                 </p>
-              </div>
-            </div>
-            <h3>{{ $t('br.kills.title', { count: killList.length }) }}</h3>
-            <div class="br-scroll">
-              <table class="br-table br-kills">
-                <thead>
-                  <tr>
-                    <th>{{ $t('br.kills.time') }}</th>
-                    <th v-if="current.unit.systems.length > 1">{{ $t('br.kills.system') }}</th>
-                    <th>{{ $t('br.kills.ship') }}</th>
-                    <th>{{ $t('br.kills.victim') }}</th>
-                    <th>{{ $t('br.kills.side') }}</th>
-                    <th class="num">{{ $t('br.kills.value') }}</th>
-                    <th class="num">{{ $t('br.cols.points') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="row in killList" :key="row.killmailID">
-                    <td class="num">
-                      <a :href="row.url" target="_blank" rel="noopener noreferrer">
-                        {{ formatUtc(Date.parse(row.time)) }}
-                      </a>
-                    </td>
-                    <td v-if="current.unit.systems.length > 1">
-                      {{ systemName(row.solarSystemID) }}
-                    </td>
-                    <td>{{ shipName(row.shipTypeID) }}</td>
-                    <td>{{ row.victimParty ? partyName(row.victimParty) : '—' }}</td>
-                    <td>{{ row.sideId ? (sideLabels[row.sideId] ?? row.sideId) : '—' }}</td>
-                    <td class="num">{{ formatCompactPrice(row.isk) }}</td>
-                    <td class="num">{{ row.points }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="br-note">{{ $t('br.kills.hint') }}</p>
+              </n-tab-pane>
+
+              <n-tab-pane name="kills" :tab="$t('br.tabs.kills', { count: killList.length })">
+                <div class="br-scroll">
+                  <table class="br-table br-kills">
+                    <thead>
+                      <tr>
+                        <th>{{ $t('br.kills.time') }}</th>
+                        <th v-if="current.unit.systems.length > 1">{{ $t('br.kills.system') }}</th>
+                        <th>{{ $t('br.kills.ship') }}</th>
+                        <th>{{ $t('br.kills.victim') }}</th>
+                        <th>{{ $t('br.kills.side') }}</th>
+                        <th class="num">{{ $t('br.kills.value') }}</th>
+                        <th class="num">{{ $t('br.cols.points') }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="row in killList" :key="row.killmailID">
+                        <td class="num">
+                          <a :href="row.url" target="_blank" rel="noopener noreferrer">
+                            {{ formatUtc(Date.parse(row.time)) }}
+                          </a>
+                        </td>
+                        <td v-if="current.unit.systems.length > 1">
+                          {{ systemName(row.solarSystemID) }}
+                        </td>
+                        <td>
+                          <EveImage category="types" :id="row.shipTypeID" :size="20" />
+                          {{ shipName(row.shipTypeID) }}
+                        </td>
+                        <td>
+                          <EveImage
+                            v-if="row.victimParty"
+                            :category="partyCategory(row.victimParty)"
+                            :id="partyId(row.victimParty)"
+                            :size="20"
+                          />
+                          {{ row.victimParty ? partyName(row.victimParty) : '—' }}
+                        </td>
+                        <td>
+                          <span
+                            v-if="row.sideId"
+                            class="br-dot"
+                            :style="{ background: colorOfSide(row.sideId) }"
+                          />
+                          {{ row.sideId ? (sideLabels[row.sideId] ?? row.sideId) : '—' }}
+                        </td>
+                        <td class="num">{{ formatCompactPrice(row.isk) }}</td>
+                        <td class="num">{{ row.points }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="br-note">{{ $t('br.kills.hint') }}</p>
+              </n-tab-pane>
+
+              <n-tab-pane
+                v-if="childList.length || current.unit.links?.length"
+                name="parts"
+                :tab="$t('br.tabs.parts')"
+              >
+                <template v-if="childList.length">
+                  <h3>
+                    {{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}
+                  </h3>
+                  <div class="br-scroll">
+                    <table class="br-table br-children">
+                      <thead>
+                        <tr>
+                          <th>{{ $t('br.kills.time') }}</th>
+                          <th>{{ $t('br.children.place') }}</th>
+                          <th class="num">{{ $t('br.cols.kills') }}</th>
+                          <th class="num">{{ $t('br.children.value') }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="child in childList" :key="child.id">
+                          <td class="num">
+                            <a :href="child.url" target="_blank" rel="noopener noreferrer">
+                              {{ formatUtc(Date.parse(child.startedAt)) }}
+                            </a>
+                            <span class="br-muted">{{ childDuration(child) }}</span>
+                          </td>
+                          <td>
+                            {{ systemList(child.systems) }}
+                            <span v-if="child.offsetKm !== undefined" class="br-muted">
+                              ·
+                              {{
+                                $t('br.children.offset', {
+                                  distance: formatDistance(child.offsetKm),
+                                })
+                              }}
+                            </span>
+                            <span v-if="child.children > 1" class="br-muted">
+                              · {{ $t('br.children.inside', { count: child.children }) }}
+                            </span>
+                          </td>
+                          <td class="num">{{ child.kills }}</td>
+                          <td class="num">{{ formatCompactPrice(child.isk) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </template>
+
+                <template v-if="current.unit.links?.length">
+                  <h3>{{ $t('br.links.title') }}</h3>
+                  <ul class="br-links">
+                    <li v-for="(link, index) in current.unit.links" :key="index">
+                      {{ linkText(link) }}
+                    </li>
+                  </ul>
+                </template>
+              </n-tab-pane>
+            </n-tabs>
             <p class="br-note">{{ $t('br.note') }}</p>
           </div>
         </div>
@@ -356,6 +544,10 @@ import {
   downloadBlob,
   renderShareCanvas,
 } from '@/tools/br/share';
+import EveImage from '@/components/BattleReport/EveImage.vue';
+import { sideColor, OTHER_COLOR } from '@/tools/br/colors';
+import { characterIdsOf, computePilots } from '@/tools/br/pilots';
+import type { SideDamage } from '@/tools/br/pilots';
 import { buildChildList, buildKillList, type ChildRow } from '@/tools/br/killList';
 import { buildTimeline } from '@/tools/br/timeline';
 import { analyzeOperation } from '@/tools/br/operation';
@@ -637,6 +829,35 @@ const rows = computed<Row[]>(() => {
   });
 });
 
+const detailTab = ref('involved');
+const pilotData = computed(() =>
+  current.value
+    ? computePilots(current.value.unit.kills, current.value.analysis.assignment)
+    : new Map<string, SideDamage>(),
+);
+const durationMinutes = computed(() => {
+  const unit = current.value?.unit;
+  return unit
+    ? Math.max(1, Math.round((Date.parse(unit.endedAt) - Date.parse(unit.startedAt)) / 60000))
+    : 0;
+});
+const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
+const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
+const partyId = (key: string) => Number(key.slice(2));
+const characterName = (id: number): string => entityNames.value.get(id) ?? String(id);
+const shareOf = (value: number, total: number | undefined): number =>
+  total && total > 0 ? value / total : 0;
+const formatDamage = (value: number): string =>
+  value >= 1_000_000
+    ? `${(value / 1_000_000).toFixed(2)}M`
+    : value >= 1000
+      ? `${(value / 1000).toFixed(1)}k`
+      : String(Math.round(value));
+const colorOfSide = (id: string): string => {
+  const index = rows.value.findIndex((row) => row.id === id);
+  return id === OTHER_SIDE ? OTHER_COLOR : sideColor(id, Math.max(0, index));
+};
+
 const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));
 const killList = computed(() =>
   current.value ? buildKillList(current.value.unit.kills, current.value.analysis.assignment) : [],
@@ -654,7 +875,7 @@ const childDuration = (child: ChildRow): string => {
 const sideOptions = computed(() => rows.value.map((row) => ({ id: row.id, label: row.label })));
 
 const loadLabels = async (unitKills: BattleUnit['kills'], systems: number[]) => {
-  const ids = entityIdsOf(unitKills);
+  const ids = [...entityIdsOf(unitKills), ...characterIdsOf(unitKills)];
   const [names, rowsList] = await Promise.all([
     resolveEntityNames(ids),
     Promise.all(systems.map((id) => getSystemRow(id).catch(() => undefined))),
@@ -936,6 +1157,151 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: var(--s4);
+}
+.br-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.br-head-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+  font-size: var(--t-sm);
+}
+.br-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--s5);
+  align-items: start;
+}
+.br-team {
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--side);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.br-team-head {
+  margin: 0 0 var(--s3);
+  font-size: var(--t-md, 1rem);
+  color: var(--side);
+}
+.br-team-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--s2) var(--s5);
+  margin: 0 0 var(--s4);
+  font-size: var(--t-sm);
+}
+.br-team-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.br-team-stats dt {
+  color: var(--muted);
+}
+.br-team-stats dd {
+  margin: 0;
+}
+.br-groups {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font-size: var(--t-sm);
+}
+.br-groups li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.br-group-count {
+  color: var(--muted);
+}
+.br-group-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-pilots tr.is-lost td {
+  background: rgba(190, 50, 50, 0.16);
+}
+.br-pilot {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.br-pilot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.br-pilot-orgs {
+  display: flex;
+  gap: var(--s2);
+}
+.br-pods {
+  margin: var(--s3) 0 0;
+}
+.br-dot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: var(--s2);
+  border-radius: 50%;
+}
+.br-bars {
+  list-style: none;
+  margin: 0 0 var(--s4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font-size: var(--t-sm);
+}
+.br-bars li {
+  display: grid;
+  grid-template-columns: 24px minmax(80px, 1.2fr) minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+}
+.br-bar-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel-2);
+}
+.br-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--side);
+}
+.br-bar-value {
+  text-align: right;
+  white-space: nowrap;
+}
+.br-team h5 {
+  margin: var(--s3) 0 var(--s2);
+  font-size: var(--t-sm);
+  color: var(--muted);
 }
 .br-levels {
   display: flex;

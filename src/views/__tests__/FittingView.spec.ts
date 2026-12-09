@@ -230,10 +230,11 @@ describe('标签页', () => {
     await save();
     await wrapper.findAll('.fw-tab-item')[1]!.trigger('click');
     await save();
-    expect(useFittingStore().saved.map((entry) => entry.fit.ship.type_id).sort()).toEqual([
-      RIFTER,
-      DOMINIX,
-    ]);
+    expect(
+      useFittingStore()
+        .saved.map((entry) => entry.fit.ship.type_id)
+        .sort(),
+    ).toEqual([RIFTER, DOMINIX]);
   });
 });
 
@@ -334,5 +335,4 @@ describe('估价', () => {
       vi.useRealTimers();
     }
   });
-
 });

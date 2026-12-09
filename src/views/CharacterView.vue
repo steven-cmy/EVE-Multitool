@@ -77,7 +77,9 @@ const reloginQuery = () => ({
 
       <p v-if="character.needsLogin" class="error">
         {{ t('sso.needsLogin') }}
-        <RouterLink :to="{ name: 'sso-login', query: reloginQuery() }">{{ t('sso.relogin') }}</RouterLink>
+        <RouterLink :to="{ name: 'sso-login', query: reloginQuery() }">{{
+          t('sso.relogin')
+        }}</RouterLink>
       </p>
 
       <ul class="kinds">
@@ -94,7 +96,9 @@ const reloginQuery = () => ({
             <p v-if="kind === 'assets'" class="hint">{{ t('character.assetsNote') }}</p>
             <p v-if="info(kind).error" class="error" role="alert">
               <template v-if="info(kind).error === 'rateLimited'">
-                {{ t('character.errors.rateLimited', { seconds: info(kind).retryAfterSeconds ?? 60 }) }}
+                {{
+                  t('character.errors.rateLimited', { seconds: info(kind).retryAfterSeconds ?? 60 })
+                }}
               </template>
               <template v-else>{{ t(`character.errors.${info(kind).error}`) }}</template>
               <RouterLink

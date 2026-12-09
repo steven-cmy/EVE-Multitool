@@ -88,18 +88,24 @@ watch(view, (value) => {
 });
 const allRows = computed(() => (plan.value ? buildTreeRows(plan.value, collapsed.value) : []));
 const rows = computed(() =>
-  onlyDisagree.value ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID)) : allRows.value,
+  onlyDisagree.value
+    ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID))
+    : allRows.value,
 );
 const canReset = computed(
   () =>
     Object.keys(store.state.overrides).length > 0 ||
-    Object.values(store.state.inventions).some((prefs) => prefs.t2 !== 'auto' || prefs.t1 !== 'auto' || prefs.decryptor !== 'none'),
+    Object.values(store.state.inventions).some(
+      (prefs) => prefs.t2 !== 'auto' || prefs.t1 !== 'auto' || prefs.decryptor !== 'none',
+    ),
 );
 const adopt = () => {
   const optimal = data.optimal.value;
   if (optimal) store.adoptOptimum(optimal.methods, optimal.inventions);
 };
-const recipeTypes = computed(() => data.universe.value.filter((typeID) => data.book.value.has(typeID)));
+const recipeTypes = computed(() =>
+  data.universe.value.filter((typeID) => data.book.value.has(typeID)),
+);
 const setAll = (method: NodeMethod) => store.setMethods(recipeTypes.value, method);
 
 // ---- 标签与抽屉 ----
@@ -114,14 +120,19 @@ const relevantSkills = computed(() => {
   }
   return ids;
 });
-const slotSkillIds = computed(() => Object.values(data.crew.slotIds.value).filter((id): id is number => id !== undefined));
+const slotSkillIds = computed(() =>
+  Object.values(data.crew.slotIds.value).filter((id): id is number => id !== undefined),
+);
 
 // 库存抵扣省下的钱（按材料价）和涉及的物品数
-const stockUsed = computed(() => (plan.value ? [...plan.value.nodes.values()].filter((node) => node.fromStock > 0) : []));
+const stockUsed = computed(() =>
+  plan.value ? [...plan.value.nodes.values()].filter((node) => node.fromStock > 0) : [],
+);
 const stockValue = computed(() => {
   if (data.pricesLoading.value) return undefined;
   let total = 0;
-  for (const node of stockUsed.value) total += node.fromStock * (data.materialPrices.value.get(node.typeID) ?? 0);
+  for (const node of stockUsed.value)
+    total += node.fromStock * (data.materialPrices.value.get(node.typeID) ?? 0);
   return total;
 });
 const facilityDrawer = ref(false);
@@ -135,7 +146,8 @@ watch(
     for (const id of new Set(ids)) {
       if (systemNames.value.has(id)) continue;
       const row = await getSystemRow(id).catch(() => undefined);
-      if (row) systemNames.value = new Map(systemNames.value).set(id, systemRowName(row, lang.value));
+      if (row)
+        systemNames.value = new Map(systemNames.value).set(id, systemRowName(row, lang.value));
     }
   },
   { immediate: true },
@@ -143,7 +155,9 @@ watch(
 const systemName = (id: number) => systemNames.value.get(id) ?? '';
 const hubKeyOf = (profile: PriceProfile, side: 'materials' | 'products') => {
   const location = profile[side].location;
-  return TRADE_HUBS.find((hub) => hub.regionId === location.regionId && hub.stationId === location.stationId)?.key;
+  return TRADE_HUBS.find(
+    (hub) => hub.regionId === location.regionId && hub.stationId === location.stationId,
+  )?.key;
 };
 
 // ---- 手动价格：写进当前价格档案的 overrides ----
@@ -198,20 +212,40 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     </header>
 
     <div class="panel-body bp-body">
-      <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{ data.bookError.value }}</n-alert>
+      <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{
+        data.bookError.value
+      }}</n-alert>
 
-      <PlanCrew :data="data" :name-of="nameOf" @manage="(profileTab = 'character'), (profileDrawer = true)" />
+      <PlanCrew
+        :data="data"
+        :name-of="nameOf"
+        @manage="((profileTab = 'character'), (profileDrawer = true))"
+      />
 
       <div class="bp-row plan-add">
         <label class="bp-field plan-picker">
           <span>{{ i18n.t('plan.add.product') }}</span>
-          <TypePicker :value="pending" :placeholder="i18n.t('plan.add.placeholder')" :filter="pickable" :limit="400" @select="onPick" />
+          <TypePicker
+            :value="pending"
+            :placeholder="i18n.t('plan.add.placeholder')"
+            :filter="pickable"
+            :limit="400"
+            @select="onPick"
+          />
         </label>
         <label class="bp-field">
           <span>{{ i18n.t('plan.add.quantity') }}</span>
-          <n-input-number v-model:value="quantity" :min="1" :precision="0" size="small" style="width: 120px" />
+          <n-input-number
+            v-model:value="quantity"
+            :min="1"
+            :precision="0"
+            size="small"
+            style="width: 120px"
+          />
         </label>
-        <n-button type="primary" size="small" :disabled="!pending" @click="addTarget">{{ i18n.t('plan.add.button') }}</n-button>
+        <n-button type="primary" size="small" :disabled="!pending" @click="addTarget">{{
+          i18n.t('plan.add.button')
+        }}</n-button>
       </div>
 
       <ul v-if="store.state.targets.length" class="plan-targets">
@@ -225,7 +259,13 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             style="width: 100px"
             @update:value="(v: number | null) => store.setTargetQuantity(target.typeID, v ?? 1)"
           />
-          <n-button size="tiny" quaternary :aria-label="i18n.t('plan.add.remove')" @click="store.removeTarget(target.typeID)">✕</n-button>
+          <n-button
+            size="tiny"
+            quaternary
+            :aria-label="i18n.t('plan.add.remove')"
+            @click="store.removeTarget(target.typeID)"
+            >✕</n-button
+          >
         </li>
       </ul>
 
@@ -250,24 +290,57 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       />
 
       <div class="bp-row plan-tools">
-        <n-button size="small" :disabled="!store.state.targets.length" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
-        <n-button size="small" :disabled="!store.state.targets.length" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
-        <n-button size="small" :disabled="!canReset" @click="store.resetAuto()">{{ i18n.t('plan.tools.reset') }}</n-button>
-        <n-button size="small" quaternary @click="collapsed = new Set()">{{ i18n.t('plan.tools.expandAll') }}</n-button>
-        <n-button size="small" quaternary @click="collapsed = new Set(rows.filter((r) => r.expandable).map((r) => r.typeID))">{{ i18n.t('plan.tools.collapseAll') }}</n-button>
+        <n-button size="small" :disabled="!store.state.targets.length" @click="setAll('buy')">{{
+          i18n.t('plan.tools.allBuy')
+        }}</n-button>
+        <n-button size="small" :disabled="!store.state.targets.length" @click="setAll('build')">{{
+          i18n.t('plan.tools.allBuild')
+        }}</n-button>
+        <n-button size="small" :disabled="!canReset" @click="store.resetAuto()">{{
+          i18n.t('plan.tools.reset')
+        }}</n-button>
+        <n-button size="small" quaternary @click="collapsed = new Set()">{{
+          i18n.t('plan.tools.expandAll')
+        }}</n-button>
+        <n-button
+          size="small"
+          quaternary
+          @click="collapsed = new Set(rows.filter((r) => r.expandable).map((r) => r.typeID))"
+          >{{ i18n.t('plan.tools.collapseAll') }}</n-button
+        >
         <span class="plan-spacer" />
-        <n-button size="small" quaternary @click="exportPlan">{{ i18n.t('plan.tools.export') }}</n-button>
-        <n-button size="small" quaternary @click="importing = !importing">{{ i18n.t('plan.tools.import') }}</n-button>
-        <n-button size="small" quaternary :disabled="!store.state.targets.length" @click="store.clearTargets()">{{ i18n.t('plan.tools.clear') }}</n-button>
+        <n-button size="small" quaternary @click="exportPlan">{{
+          i18n.t('plan.tools.export')
+        }}</n-button>
+        <n-button size="small" quaternary @click="importing = !importing">{{
+          i18n.t('plan.tools.import')
+        }}</n-button>
+        <n-button
+          size="small"
+          quaternary
+          :disabled="!store.state.targets.length"
+          @click="store.clearTargets()"
+          >{{ i18n.t('plan.tools.clear') }}</n-button
+        >
       </div>
       <div v-if="importing" class="bp-row">
-        <n-input v-model:value="importText" type="textarea" :rows="3" :placeholder="i18n.t('plan.tools.importHint')" style="flex: 1 1 320px" />
-        <n-button size="small" type="primary" @click="importPlan">{{ i18n.t('plan.tools.importApply') }}</n-button>
+        <n-input
+          v-model:value="importText"
+          type="textarea"
+          :rows="3"
+          :placeholder="i18n.t('plan.tools.importHint')"
+          style="flex: 1 1 320px"
+        />
+        <n-button size="small" type="primary" @click="importPlan">{{
+          i18n.t('plan.tools.importApply')
+        }}</n-button>
         <span v-if="importError" class="bp-warn">{{ i18n.t('plan.tools.importError') }}</span>
       </div>
 
       <n-skeleton v-if="!data.bookReady.value && !data.bookError.value" text :repeat="4" />
-      <p v-else-if="!store.state.targets.length" class="bp-note plan-empty">{{ i18n.t('plan.empty') }}</p>
+      <p v-else-if="!store.state.targets.length" class="bp-note plan-empty">
+        {{ i18n.t('plan.empty') }}
+      </p>
 
       <div v-else-if="plan && summary" class="plan-main">
         <div class="plan-left">
@@ -329,7 +402,23 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
 
       <template v-if="plan && summary">
         <div class="eve-tabs plan-tabs" role="tablist">
-          <button v-for="name in (['jobs', 'batches', 'shopping', 'facilities', 'profiles', 'library'] as const)" :key="name" type="button" role="tab" class="eve-tab" :class="{ 'is-active': tab === name }" :aria-selected="tab === name" @click="tab = name">
+          <button
+            v-for="name in [
+              'jobs',
+              'batches',
+              'shopping',
+              'facilities',
+              'profiles',
+              'library',
+            ] as const"
+            :key="name"
+            type="button"
+            role="tab"
+            class="eve-tab"
+            :class="{ 'is-active': tab === name }"
+            :aria-selected="tab === name"
+            @click="tab = name"
+          >
             {{ i18n.t(`plan.tabs.${name}`) }}
           </button>
         </div>
@@ -392,25 +481,50 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           />
         </section>
         <section v-show="tab === 'library'">
-          <PlanLibrary :owned="data.owned" :name-of="nameOf" :stock-value="stockValue" :stock-items="stockUsed.length" />
+          <PlanLibrary
+            :owned="data.owned"
+            :name-of="nameOf"
+            :stock-value="stockValue"
+            :stock-items="stockUsed.length"
+          />
         </section>
       </template>
     </div>
 
     <!-- 窄屏：汇总固定在底部，点开看全部 -->
     <div v-if="narrow && plan && summary" class="plan-bar" @click="summaryDrawer = true">
-      <span>{{ i18n.t('plan.summary.profit') }} <b :class="{ 'is-negative': summary.profit < 0 }"><PriceText inline :value="summary.profit" /></b></span>
-      <span v-if="summary.perCriticalHour !== undefined" class="plan-bar-hour">{{ i18n.t('plan.summary.perCriticalHourShort') }} <PriceText inline compact :value="summary.perCriticalHour" /></span>
+      <span
+        >{{ i18n.t('plan.summary.profit') }}
+        <b :class="{ 'is-negative': summary.profit < 0 }"
+          ><PriceText inline :value="summary.profit" /></b
+      ></span>
+      <span v-if="summary.perCriticalHour !== undefined" class="plan-bar-hour"
+        >{{ i18n.t('plan.summary.perCriticalHourShort') }}
+        <PriceText inline compact :value="summary.perCriticalHour"
+      /></span>
       <span class="plan-bar-more">▴</span>
     </div>
     <n-drawer v-if="plan && summary" v-model:show="summaryDrawer" placement="bottom" height="75%">
       <n-drawer-content :title="i18n.t('plan.summary.title')" closable>
-        <PlanSummary :plan="plan" :summary="summary" :name-of="nameOf" :prices-loading="data.pricesLoading.value" :progress="data.priceProgress.value" :schedule="data.assignment.value" />
+        <PlanSummary
+          :plan="plan"
+          :summary="summary"
+          :name-of="nameOf"
+          :prices-loading="data.pricesLoading.value"
+          :progress="data.priceProgress.value"
+          :schedule="data.assignment.value"
+        />
       </n-drawer-content>
     </n-drawer>
 
     <FacilityDrawer v-model:show="facilityDrawer" :name-of="nameOf" :system-name="systemName" />
-    <ProfileDrawer v-model:show="profileDrawer" v-model:tab="profileTab" :name-of="nameOf" :slot-skill-ids="slotSkillIds" :relevant-skills="relevantSkills" />
+    <ProfileDrawer
+      v-model:show="profileDrawer"
+      v-model:tab="profileTab"
+      :name-of="nameOf"
+      :slot-skill-ids="slotSkillIds"
+      :relevant-skills="relevantSkills"
+    />
   </section>
 </template>
 
