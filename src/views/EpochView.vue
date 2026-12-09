@@ -3,16 +3,6 @@
     <header class="panel-head">
       <span class="panel-kicker">{{ $t('epoch.kicker') }}</span>
       <h1>{{ $t('epoch.title') }}</h1>
-      <span class="spacer"></span>
-      <n-switch v-model:value="locked" size="small">
-        <template #checked-icon>
-          <n-icon :component="Lock" />
-        </template>
-        <template #unchecked-icon>
-          <n-icon :component="LockOpen" />
-        </template>
-      </n-switch>
-      <DatePicker v-model="picked" />
     </header>
 
     <div class="panel-body epoch-body">
@@ -29,6 +19,17 @@
             {{ $t('epoch.live') }}
           </n-button>
         </Transition>
+        <div class="epoch-controls">
+          <n-switch v-model:value="locked" size="small">
+            <template #checked-icon>
+              <n-icon :component="Lock" />
+            </template>
+            <template #unchecked-icon>
+              <n-icon :component="LockOpen" />
+            </template>
+          </n-switch>
+          <DatePicker v-model="picked" />
+        </div>
       </div>
 
       <div class="epoch-tools">
@@ -182,8 +183,11 @@ onUnmounted(() => {
 </script>
 
 <style lang="css" scoped>
-.spacer {
-  flex: 1;
+.epoch-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-left: auto;
 }
 
 .epoch-body {

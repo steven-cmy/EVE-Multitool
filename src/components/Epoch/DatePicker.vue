@@ -1,11 +1,20 @@
 <template>
-  <n-flex align="center" :size="8" :wrap="false">
-    <n-switch v-model:value="isUtc" size="small">
-      <template #checked>{{ $t('epoch.UTC') }}</template>
-      <template #unchecked>{{ $t('epoch.local') }}</template>
-    </n-switch>
-    <n-date-picker v-model:value="picked" type="datetime" clearable size="small" />
-  </n-flex>
+  <!-- UTC 模式在输入框的值后面带 UTC 标记，不打开面板也能看出当前时区 -->
+  <n-date-picker
+    v-model:value="picked"
+    type="datetime"
+    clearable
+    size="small"
+    class="epoch-picker"
+    :format="isUtc ? `yyyy-MM-dd HH:mm:ss 'UTC'` : 'yyyy-MM-dd HH:mm:ss'"
+  >
+    <template #footer>
+      <n-switch v-model:value="isUtc" size="small">
+        <template #checked>{{ $t('epoch.UTC') }}</template>
+        <template #unchecked>{{ $t('epoch.local') }}</template>
+      </n-switch>
+    </template>
+  </n-date-picker>
 </template>
 <script setup lang="ts">
 import { ref, watch } from 'vue';
@@ -62,3 +71,8 @@ watch(picked, (newPicked) => {
   }
 });
 </script>
+<style lang="css" scoped>
+.epoch-picker {
+  width: 230px;
+}
+</style>
