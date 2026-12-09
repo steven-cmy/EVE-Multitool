@@ -36,6 +36,8 @@ export interface CharacterProfile {
   /** 手改的技能（只对 ESI 档案用）：叠加在 ESI 技能之上，重新同步 ESI 时保留 */
   overrides?: Record<number, number>;
   preset: SkillPreset;
+  /** custom 档案里没列出的技能按这个等级（从全 V / 全 0 预设改出来的档案） */
+  base?: 0 | 5;
   alpha: boolean;
   /** 会计 / 经纪关系技能等级，用于销售税与经纪费 */
   accounting: number;

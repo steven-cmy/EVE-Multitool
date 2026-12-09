@@ -83,6 +83,12 @@
         </label>
       </div>
 
+      <MiningCharacterActions
+        :selected="selectedProfile"
+        @added="onProfileChosen"
+        @removed="setup.profileChosen = false"
+      />
+
       <p class="mining-note mining-source">
         <n-tag size="small" :bordered="false" :type="skillSource.kind === 'esi' ? 'success' : 'default'">
           {{ $t('reprocess.skillSource') }}：{{ skillSourceLabel }}
@@ -94,15 +100,15 @@
         <n-tag size="small" type="warning" :bordered="false">{{ $t('mining.setup.estimated') }}</n-tag>
       </p>
 
-      <div v-if="!selectedProfile" class="mining-params">
+      <div v-if="!selectedProfile || editable" class="mining-params">
         <label v-for="skill in manualSkills" :key="skill.id" class="mining-field">
           <span>{{ skill.name }}</span>
           <n-input-number
-            :value="setup.manualLevels[skill.id] ?? 5"
+            :value="level(skill.id)"
             :min="0"
             :max="5"
             size="small"
-            @update:value="(value: number | null) => setManualLevel(skill.id, value)"
+            @update:value="(value: number | null) => setSkillLevel(skill.id, value)"
           />
         </label>
       </div>
@@ -163,10 +169,12 @@ import { computed, onMounted, ref, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/api/sde';
 import { formatJobDuration } from '@/components/Industry/format';
+import MiningCharacterActions from '@/components/Mining/MiningCharacterActions.vue';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { useTokenStore } from '@/stores/TokenStore';
+import { isOwnCharacter, withEditedSkill } from '@/tools/mining/characters';
 import { SKILL, canFitModule, type MiningImplant } from '@/tools/mining/catalog';
 import {
   loadCrystals,
@@ -266,7 +274,7 @@ watch(
 const level = computed(() =>
   levelResolver(
     selectedProfile.value
-      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills }
+      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills, base: selectedProfile.value.base }
       : undefined,
     setup.manualLevels,
   ),
@@ -480,8 +488,13 @@ const manualSkills = computed(() =>
     .filter((id) => skillNames.value.has(id))
     .map((id) => ({ id, name: skillNames.value.get(id)! })),
 );
-const setManualLevel = (skillID: number, value: number | null) => {
-  setup.manualLevels = { ...setup.manualLevels, [skillID]: Math.min(5, Math.max(0, value ?? 0)) };
+/** 自己添加的角色改的是它自己的档案，手动输入改的是本页配置 */
+const editable = computed(() => !!selectedProfile.value && isOwnCharacter(selectedProfile.value));
+const setSkillLevel = (skillID: number, value: number | null) => {
+  const next = Math.min(5, Math.max(0, value ?? 0));
+  const profile = selectedProfile.value;
+  if (profile) void profileStore.upsert('character', withEditedSkill(profile, skillID, next));
+  else setup.manualLevels = { ...setup.manualLevels, [skillID]: next };
 };
 
 watch(

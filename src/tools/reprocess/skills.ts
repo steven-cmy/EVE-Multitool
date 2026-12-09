@@ -2,13 +2,15 @@
 export interface LevelSource {
   preset: 'all0' | 'all5' | 'custom';
   skills: Record<number, number>;
+  /** custom 档案里没记录的技能按这个等级，缺省 0 */
+  base?: 0 | 5;
 }
 
 const clamp = (value: number): number => Math.min(5, Math.max(0, Math.floor(value)));
 
 /**
  * 返回“技能 typeID → 等级”的查询函数。
- * - 有档案：all5 全 5、all0 全 0、custom 查 skills（没有记录算 0）；
+ * - 有档案：all5 全 5、all0 全 0、custom 查 skills（没有记录按 base，缺省 0）；
  * - 没档案（手动输入）：查 manual，没填的技能按 manualDefault（默认 5）。
  * skillID 为 undefined（物品没有对应技能）时返回 0。
  */
@@ -23,7 +25,7 @@ export function levelResolver(
       if (source.preset === 'all5') return 5;
       if (source.preset === 'all0') return 0;
       const value = source.skills[skillID];
-      return typeof value === 'number' && Number.isFinite(value) ? clamp(value) : 0;
+      return typeof value === 'number' && Number.isFinite(value) ? clamp(value) : (source.base ?? 0);
     }
     const value = manual[skillID];
     return typeof value === 'number' && Number.isFinite(value) ? clamp(value) : manualDefault;

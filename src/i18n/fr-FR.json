@@ -1122,6 +1122,10 @@
     }
   },
   "mining": {
+    "character": {
+      "delete": "Supprimer le personnage",
+      "deleteConfirm": "Supprimer « {name} » ? Il disparaît aussi des autres outils."
+    },
     "title": "Minage",
     "kicker": "Minerai · glace · minerai lunaire · gaz",
     "subtitle": "Choisissez un vaisseau, des modules de minage ou de récolte, des cristaux, des compétences et des implants pour obtenir les m³ et les ISK par heure de chaque minerai, glace, minerai lunaire et nuage de gaz sur le marché choisi ; pour les minerais, comparez aussi vente brute, vente compressée et raffinage.",

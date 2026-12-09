@@ -1122,6 +1122,10 @@
     }
   },
   "mining": {
+    "character": {
+      "delete": "Eliminar personaje",
+      "deleteConfirm": "¿Eliminar «{name}»? También desaparece de las demás herramientas."
+    },
     "title": "Minería",
     "kicker": "Mineral · hielo · mineral lunar · gas",
     "subtitle": "Elige nave, módulos de minería o de recolección, cristales, habilidades e implantes para obtener los m³ y los ISK por hora de cada mineral, hielo, mineral lunar y nube de gas en el mercado elegido; en los minerales también puedes comparar vender en bruto, vender comprimido y refinar.",

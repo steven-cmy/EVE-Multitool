@@ -473,7 +473,7 @@ watch(
 const level = computed(() =>
   levelResolver(
     selectedProfile.value
-      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills }
+      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills, base: selectedProfile.value.base }
       : undefined,
     params.value.manualLevels,
   ),
