@@ -6,7 +6,7 @@ const clamp5 = (value: number) => Math.min(5, Math.max(0, Math.floor(value)));
 /**
  * 角色档案里某技能的等级。
  * 预设全 V / 全 0 优先；否则先看手改覆盖层（overrides），再看技能表（ESI 读到的或自定义填的）。
- * 都没有的：会计 / 经纪关系取档案里的值，其余 ESI 档案按没学（0），手填档案按全 V。
+ * 都没有的：会计 / 经纪关系取档案里的值，其余有 base 的按 base，ESI 档案按没学（0），手填档案按全 V。
  */
 export const profileSkillLevel = (profile: CharacterProfile, skillID: number): number => {
   if (profile.preset === 'all5') return 5;
@@ -17,7 +17,7 @@ export const profileSkillLevel = (profile: CharacterProfile, skillID: number): n
   if (typeof value === 'number') return clamp5(value);
   if (skillID === ACCOUNTING_SKILL_TYPE_ID) return clamp5(profile.accounting);
   if (skillID === BROKER_RELATIONS_SKILL_TYPE_ID) return clamp5(profile.brokerRelations);
-  return profile.source === 'esi' ? 0 : 5;
+  return profile.base ?? (profile.source === 'esi' ? 0 : 5);
 };
 
 /** 手改一个技能：ESI 档案写进覆盖层（保留来源与 ESI 技能），其它档案直接写技能表。返回新档案 */

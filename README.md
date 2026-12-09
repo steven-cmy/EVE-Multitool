@@ -25,6 +25,7 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
   - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
   - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
 - **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
+- **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side (zKillboard and ESI data)
 
 ESI imports (fittings, skills, blueprints) take an access token and character ID that you paste in.
 

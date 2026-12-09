@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeKills } from '../analysis';
+import { linkBetween, mergeBattles, overlapRatio, DEFAULT_BATTLE_OPTIONS } from '../battle';
+import { clusterEngagements } from '../engagement';
+import { normalizeKills } from '../normalize';
+import { buildTimeline } from '../timeline';
+import { buildTopology } from '../topology';
+import { entityOfParty, expandBattles, topParties } from '../track';
+import type { KillSource } from '../discover';
+import type { BattleKillmail } from '../types';
+
+const T0 = Date.UTC(2026, 11, 1, 18, 0, 0);
+let nextId = 1;
+
+/** 一封击杀：受害者联盟 1（角色 v），攻击者联盟 2（角色 a） */
+const kill = (minutes: number, system: number, v: number, a: number): BattleKillmail => ({
+  killmailID: nextId++,
+  hash: 'h',
+  time: new Date(T0 + minutes * 60_000).toISOString(),
+  solarSystemID: system,
+  position: { x: 0, y: 0, z: 0 },
+  zkb: { totalValue: 100, points: 1, npc: false, solo: false, awox: false, labels: [] },
+  victim: { allianceID: 1, characterID: v, shipTypeID: 587, damageTaken: 1 },
+  attackers: [{ allianceID: 2, characterID: a, shipTypeID: 588, damageDone: 1, finalBlow: true }],
+});
+
+/** 一个系统里的 3 封击杀，参战角色是 base+0..2 与 base+100..102 */
+const fight = (minutes: number, system: number, base: number) =>
+  [0, 1, 2].map((i) => kill(minutes + i, system, base + i, base + 100 + i));
+
+const topology = (opts: {
+  gates?: [number, number][];
+  ly?: Record<string, number>;
+  security?: Record<number, number>;
+}) => {
+  const edges = opts.gates ?? [];
+  const graph = new Map<number, number[]>();
+  for (const [a, b] of edges) {
+    graph.set(a, [...(graph.get(a) ?? []), b]);
+    graph.set(b, [...(graph.get(b) ?? []), a]);
+  }
+  const base = buildTopology({
+    graph,
+    positions: new Map(),
+    security: new Map(Object.entries(opts.security ?? {}).map(([k, v]) => [Number(k), v])),
+  });
+  return {
+    ...base,
+    lightYears: (a: number, b: number) => opts.ly?.[`${a}-${b}`] ?? opts.ly?.[`${b}-${a}`],
+  };
+};
+
+const engagementsOf = (kills: BattleKillmail[]) =>
+  clusterEngagements(normalizeKills(kills)).engagements;
+
+describe('overlapRatio', () => {
+  it('共同角色数除以较小一方', () => {
+    expect(overlapRatio(new Set([1, 2, 3, 4]), new Set([3, 4]))).toBe(1);
+    expect(overlapRatio(new Set([1, 2, 3, 4]), new Set([4, 5, 6, 7]))).toBe(0.25);
+    expect(overlapRatio(new Set(), new Set([1]))).toBe(0);
+  });
+});
+
+describe('mergeBattles', () => {
+  it('同星系内相距较远的两处、间隔不长、人是同一批 → 合并成一场战斗', () => {
+    const near = fight(0, 1, 1000);
+    const far = fight(12, 1, 1000).map((k) => ({ ...k, position: { x: 9e12, y: 0, z: 0 } }));
+    const engagements = engagementsOf([...near, ...far]);
+    expect(engagements).toHaveLength(2);
+    const battles = mergeBattles(engagements, topology({}));
+    expect(battles).toHaveLength(1);
+    expect(battles[0]!.children).toHaveLength(2);
+    expect(battles[0]!.links![0]).toMatchObject({ kind: 'same-system', confidence: 'high' });
+  });
+
+  it('同星系但参战者不同 → 不合并', () => {
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(12, 1, 5000)]);
+    expect(engagements).toHaveLength(2);
+    expect(mergeBattles(engagements, topology({}))).toHaveLength(2);
+  });
+
+  it('星门相邻、人是同一批 → 追击合并，记下跳数', () => {
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(10, 2, 1000)]);
+    const battles = mergeBattles(engagements, topology({ gates: [[1, 2]] }));
+    expect(battles).toHaveLength(1);
+    expect(battles[0]!.systems).toEqual([1, 2]);
+    expect(battles[0]!.links![0]).toMatchObject({ kind: 'gate', jumps: 1, confidence: 'high' });
+  });
+
+  it('星门够不着但光年很近、低安/零安 → 投送，置信度中；高安不行', () => {
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(10, 2, 1000)]);
+    const jump = mergeBattles(engagements, topology({ ly: { '1-2': 6 }, security: { 2: -0.4 } }));
+    expect(jump).toHaveLength(1);
+    expect(jump[0]!.links![0]).toMatchObject({ kind: 'jump', confidence: 'medium' });
+
+    const highsec = mergeBattles(engagements, topology({ ly: { '1-2': 6 }, security: { 2: 0.9 } }));
+    expect(highsec[0]!.links?.[0]?.kind).not.toBe('jump');
+  });
+
+  it('不可达时只有很高的重合才当作可能经由虫洞，置信度低；涉及虫洞空间门槛更低', () => {
+    const exact = [...fight(0, 1, 1000), ...fight(10, 2, 1000)];
+    expect(mergeBattles(engagementsOf(exact), topology({}))[0]!.links![0]).toMatchObject({
+      kind: 'wormhole',
+      confidence: 'low',
+    });
+
+    // 重合 4/6≈0.67 对 K-K 够；换成 2/6≈0.33 就不够
+    const partial = [...fight(0, 1, 1000), ...fight(10, 2, 1002)];
+    const ovl = engagementsOf(partial);
+    expect(mergeBattles(ovl, topology({}))).toHaveLength(2);
+
+    // 涉及虫洞空间时重合 4/6 超过 0.4
+    const jFight = (base: number) => fight(10, 31000005, base);
+    const wormhole = [...fight(0, 1, 1000), ...jFight(1001)];
+    expect(mergeBattles(engagementsOf(wormhole), topology({}))[0]!.links?.[0]?.kind).toBe(
+      'wormhole',
+    );
+  });
+
+  it('间隔太长不合并', () => {
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(60, 2, 1000)]);
+    expect(mergeBattles(engagements, topology({ gates: [[1, 2]] }))).toHaveLength(2);
+  });
+
+  it('总跨度与星系数有上限', () => {
+    const chain = Array.from({ length: 8 }, (_, i) => fight(i * 25, i + 1, 1000)).flat();
+    const gates: [number, number][] = Array.from({ length: 7 }, (_, i) => [i + 1, i + 2]);
+    const battles = mergeBattles(engagementsOf(chain), topology({ gates }), {
+      maxSystems: 3,
+    });
+    expect(battles.length).toBeGreaterThan(1);
+    expect(Math.max(...battles.map((b) => b.systems.length))).toBeLessThanOrEqual(3);
+    for (const battle of battles) {
+      expect(Date.parse(battle.endedAt) - Date.parse(battle.startedAt)).toBeLessThanOrEqual(
+        DEFAULT_BATTLE_OPTIONS.maxSpanMs,
+      );
+    }
+  });
+
+  it('linkBetween 判断时间来不及的星门追击不成立', () => {
+    const [a, b] = engagementsOf([...fight(0, 1, 1000), ...fight(2, 2, 1000)]).map(
+      (engagement) => ({
+        engagement,
+        start: Date.parse(engagement.startedAt),
+        end: Date.parse(engagement.endedAt),
+        who: new Set(
+          engagement.kills.flatMap((k) => [k.victim.characterID!, k.attackers[0]!.characterID!]),
+        ),
+      }),
+    );
+    const far = topology({ gates: [[1, 2]] });
+    expect(
+      linkBetween(
+        a!,
+        b!,
+        { ...far, gateJumps: () => 5 },
+        {
+          ...DEFAULT_BATTLE_OPTIONS,
+          gateSecondsPerJump: 600,
+          wormholeOverlap: 2,
+          wormholeSpaceOverlap: 2,
+        },
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe('analyzeKills 手动调整', () => {
+  it('给定归属表时按它统计，并从归属表还原各拨', () => {
+    const kills = normalizeKills(fight(0, 1, 1000));
+    const auto = analyzeKills(kills);
+    expect(auto.sides).toHaveLength(2);
+    const moved = new Map(auto.assignment);
+    moved.set('a:2', 'other');
+    const manual = analyzeKills(kills, moved);
+    expect(manual.sides).toHaveLength(1);
+    expect(manual.other).toContain('a:2');
+    expect(manual.stats.get('other')!.kills).toBeGreaterThan(0);
+  });
+});
+
+describe('buildTimeline', () => {
+  it('按分钟分桶，空桶保留，损失记在受害者那一拨', () => {
+    const kills = normalizeKills([kill(0, 1, 1, 101), kill(3, 1, 2, 102)]);
+    const { assignment } = analyzeKills(kills);
+    const timeline = buildTimeline(kills, assignment);
+    expect(timeline.buckets).toHaveLength(4);
+    expect(timeline.buckets[1]!.bySide.size).toBe(0);
+    const victimSide = assignment.get('a:1')!;
+    expect(timeline.buckets[0]!.bySide.get(victimSide)).toEqual({ losses: 1, iskLost: 100 });
+    expect(buildTimeline([], assignment).buckets).toEqual([]);
+  });
+});
+
+describe('track', () => {
+  it('联盟/军团转 zKill 实体，挑出最大的各方', () => {
+    expect(entityOfParty('a:5')).toEqual({ type: 'allianceID', id: 5 });
+    expect(entityOfParty('c:7')).toEqual({ type: 'corporationID', id: 7 });
+    const kills = normalizeKills(fight(0, 1, 1000));
+    const { assignment } = analyzeKills(kills);
+    expect(topParties(kills, assignment).sort()).toEqual(['a:1', 'a:2']);
+  });
+
+  it('跟踪各方跨星系的击杀并合并成战斗', async () => {
+    const seedKills = fight(0, 1, 1000);
+    const chased = fight(10, 2, 1000);
+    const requests: string[] = [];
+    const source: KillSource = {
+      async getKillmails(query) {
+        requests.push(`${query.entity.type}:${query.entity.id}:${query.page ?? 1}`);
+        return query.page && query.page > 1 ? [] : [...seedKills, ...chased].reverse();
+      },
+    };
+    const [engagement] = engagementsOf(seedKills);
+    const seed = {
+      id: engagement!.id,
+      level: 'engagement' as const,
+      systems: [1],
+      startedAt: engagement!.startedAt,
+      endedAt: engagement!.endedAt,
+      kills: engagement!.kills,
+    };
+    const result = await expandBattles(
+      source,
+      { seed, kills: seed.kills, marginMs: 30 * 60_000, now: T0 + 6 * 3600_000 },
+      async () => topology({ gates: [[1, 2]] }),
+    );
+    expect(requests.some((r) => r.startsWith('allianceID:1'))).toBe(true);
+    expect(result.battles).toHaveLength(1);
+    expect(result.battles[0]!.systems).toEqual([1, 2]);
+    expect(result.selectedID).toBe(result.battles[0]!.id);
+  });
+});

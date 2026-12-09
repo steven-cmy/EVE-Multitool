@@ -1,0 +1,10 @@
+Caldari Shuttle	5	Shuttle			2,500 m3	74,441.35 ISK
+Cap Booster 800	5	Capacitor Booster Charge	Large		160 m3	39,102.00 ISK
+Capital Emission Scope Sharpener II Blueprint		Rig Blueprint			0.01 m3
+Carbon	4	General			0.04 m3	1,385.04 ISK
+Charred Micro Circuit	541	Salvaged Materials			5.41 m3	377,931.78 ISK
+Conductive Polymer	304	Salvaged Materials			3.04 m3	5,841,709.60 ISK
+Station Container Blueprint	1	Container Blueprints			0.01 m3	182,314.21 ISK
+Sterile Conduits	2	Advanced Commodities - Tier 4			100 m3	2,587,826.28 ISK
+Tangled Power Conduit	264	Salvaged Materials			2.64 m3	26,448,657.84 ISK
+Thruster Console	337	Salvaged Materials			3.37 m3	2,630,760.17 ISK

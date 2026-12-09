@@ -3,15 +3,15 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import GasHarvest from '@/components/Harvest/GasHarvest.vue';
-import HarvestCalculator, { type HarvestRate } from '@/components/Harvest/HarvestCalculator.vue';
 import MarketOptions from '@/components/Harvest/MarketOptions.vue';
 import MiningOres, { type OreMode } from '@/components/Mining/MiningOres.vue';
-import MiningSetup, { type MiningRate } from '@/components/Mining/MiningSetup.vue';
+import MiningFleet from '@/components/Mining/MiningFleet.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
 import { TRADE_HUBS } from '@/api/market/hubs';
 import { getSolarSystem, listRegions, pickLocale, type SdeRegion, type SdeSolarSystem } from '@/api/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
+import type { FleetGasRate, FleetOreRate } from '@/tools/mining/fleet';
 
 const i18n = useI18n();
 const route = useRoute();
@@ -20,8 +20,8 @@ const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const basis = usePriceBasis('mining-price-basis', 'buyFivePercent');
-const rate = ref<MiningRate>();
-const gasRate = ref<HarvestRate>();
+const rate = ref<FleetOreRate>();
+const gasRate = ref<FleetGasRate>();
 
 const MODE_KEY = 'mining-mode-v1';
 const REFINE_KEY = 'mining-refine-v1';
@@ -151,8 +151,7 @@ onMounted(async () => {
         <n-radio-button value="moon">{{ i18n.t('mining.mode.moon') }}</n-radio-button>
         <n-radio-button value="gas">{{ i18n.t('mining.mode.gas') }}</n-radio-button>
       </n-radio-group>
-      <HarvestCalculator v-if="isGas" v-model:rate="gasRate" />
-      <MiningSetup v-else v-model:rate="rate" :kind="kind" />
+      <MiningFleet v-model:rate="rate" v-model:gas-rate="gasRate" :kind="isGas ? 'gas' : kind" />
       <MarketOptions v-model="basis" />
       <div v-if="!isGas" class="mining-refine">
         <label class="mining-refine-field">

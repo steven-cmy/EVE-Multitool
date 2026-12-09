@@ -1,0 +1,239 @@
+import { normalizeKills } from './normalize';
+import { clusterEngagements, type Engagement } from './engagement';
+import type { BattleKill, BattleKillmail } from './types';
+import type { ZkillQuery } from '@/api/zkill/zkill';
+
+/** 抓击杀只需要这一个能力，测试里可以用假实现 */
+export interface KillSource {
+  getKillmails(query: ZkillQuery): Promise<BattleKillmail[]>;
+}
+
+const HOUR = 3_600_000;
+const PAGE_SIZE = 200;
+const MAX_PAGE = 100;
+
+const timeOf = (kill: BattleKillmail) => Date.parse(kill.time);
+
+/** `[from, to]` 跨越的 UTC 月份，从晚到早 */
+export function monthsBetween(fromMs: number, toMs: number): { year: number; month: number }[] {
+  const out: { year: number; month: number }[] = [];
+  const end = new Date(toMs);
+  const start = new Date(fromMs);
+  let year = end.getUTCFullYear();
+  let month = end.getUTCMonth() + 1;
+  const startYear = start.getUTCFullYear();
+  const startMonth = start.getUTCMonth() + 1;
+  while (year > startYear || (year === startYear && month >= startMonth)) {
+    out.push({ year, month });
+    month -= 1;
+    if (month === 0) {
+      month = 12;
+      year -= 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * 取某星系 `[from, to]` 内的击杀。
+ * zKill 的列表按时间从新到旧分页（每页 200，最多 100 页）且不支持任意起止时间，
+ * 所以对每个月先用倍增 + 二分找到第一个"最旧一封不晚于 to"的页，再向旧的方向取到早于 from 为止。
+ */
+export async function fetchWindow(
+  source: KillSource,
+  entity: ZkillQuery['entity'],
+  fromMs: number,
+  toMs: number,
+): Promise<BattleKillmail[]> {
+  const result: BattleKillmail[] = [];
+  for (const { year, month } of monthsBetween(fromMs, toMs)) {
+    const page = (p: number) => source.getKillmails({ entity, year, month, page: p });
+    const oldest = (kills: BattleKillmail[]) => timeOf(kills[kills.length - 1]!);
+    // 这一页已经没有比 to 更新的击杀，或已经翻过末页
+    const reached = (kills: BattleKillmail[]) => kills.length === 0 || oldest(kills) <= toMs;
+
+    const first = await page(1);
+    if (first.length === 0) {
+      continue;
+    }
+    let start = first;
+    let startPage = 1;
+    if (!reached(first)) {
+      let low = 1;
+      let high = 2;
+      let highKills = await page(high);
+      while (!reached(highKills) && high < MAX_PAGE) {
+        low = high;
+        high = Math.min(MAX_PAGE, high * 2);
+        highKills = await page(high);
+      }
+      while (high - low > 1) {
+        const mid = Math.floor((low + high) / 2);
+        const midKills = await page(mid);
+        if (reached(midKills)) {
+          high = mid;
+          highKills = midKills;
+        } else {
+          low = mid;
+        }
+      }
+      start = highKills;
+      startPage = high;
+    }
+
+    if (start.length === 0) {
+      continue;
+    }
+    let kills = start;
+    let current = startPage;
+    for (;;) {
+      for (const kill of kills) {
+        const at = timeOf(kill);
+        if (at >= fromMs && at <= toMs) {
+          result.push(kill);
+        }
+      }
+      const exhausted = kills.length < PAGE_SIZE || current >= MAX_PAGE || oldest(kills) < fromMs;
+      if (exhausted) {
+        break;
+      }
+      current += 1;
+      kills = await page(current);
+      if (kills.length === 0) {
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+export const fetchSystemWindow = (
+  source: KillSource,
+  systemID: number,
+  fromMs: number,
+  toMs: number,
+): Promise<BattleKillmail[]> =>
+  fetchWindow(source, { type: 'systemID', id: systemID }, fromMs, toMs);
+
+export interface DiscoverInput {
+  systemID: number;
+  /** 时间点（毫秒） */
+  atMs: number;
+  /** 优先选包含这封击杀的遭遇（从一封 KB 出发时用） */
+  focusKillID?: number;
+}
+
+export interface DiscoverOptions {
+  /** 初始窗口：时间点前后各多少毫秒 */
+  windowMs?: number;
+  /** 遭遇碰到窗口边缘时最多向外扩几次 */
+  maxExtensions?: number;
+  now?: () => number;
+}
+
+export interface DiscoverResult {
+  kills: BattleKill[];
+  engagements: Engagement[];
+  isolated: BattleKill[];
+  /** 选中的遭遇 ID（时间点最近的一个）；窗口里没有遭遇时为 undefined */
+  selectedID?: number;
+  fromMs: number;
+  toMs: number;
+}
+
+const EDGE_MS = 10 * 60_000;
+
+/** 选中包含焦点击杀、否则离时间点最近的遭遇 */
+export function pickEngagement(
+  engagements: Engagement[],
+  atMs: number,
+  focusKillID?: number,
+): Engagement | undefined {
+  if (focusKillID !== undefined) {
+    const hit = engagements.find((e) => e.kills.some((kill) => kill.killmailID === focusKillID));
+    if (hit) {
+      return hit;
+    }
+  }
+  const distance = (e: Engagement) => {
+    const start = Date.parse(e.startedAt);
+    const end = Date.parse(e.endedAt);
+    return atMs < start ? start - atMs : atMs > end ? atMs - end : 0;
+  };
+  return [...engagements].sort((a, b) => distance(a) - distance(b) || a.id - b.id)[0];
+}
+
+/**
+ * 星系 + 时间点 → 该星系附近时间窗内的所有遭遇。
+ * 选中的遭遇如果贴着窗口边缘（说明战斗还在继续），就把那一侧的窗口再扩一小时重取。
+ */
+export async function discoverEngagements(
+  source: KillSource,
+  input: DiscoverInput,
+  options: DiscoverOptions = {},
+): Promise<DiscoverResult> {
+  const windowMs = options.windowMs ?? HOUR;
+  const maxExtensions = options.maxExtensions ?? 3;
+  const now = (options.now ?? Date.now)();
+  let fromMs = input.atMs - windowMs;
+  let toMs = Math.min(input.atMs + windowMs, now);
+
+  for (let round = 0; ; round += 1) {
+    const raw = await fetchSystemWindow(source, input.systemID, fromMs, toMs);
+    const kills = normalizeKills(raw);
+    const { engagements, isolated } = clusterEngagements(kills);
+    const selected = pickEngagement(engagements, input.atMs, input.focusKillID);
+
+    const touchesStart = !!selected && Date.parse(selected.startedAt) - fromMs < EDGE_MS;
+    const touchesEnd = !!selected && toMs - Date.parse(selected.endedAt) < EDGE_MS && toMs < now;
+    if (round < maxExtensions && (touchesStart || touchesEnd)) {
+      if (touchesStart) {
+        fromMs -= HOUR;
+      }
+      if (touchesEnd) {
+        toMs = Math.min(toMs + HOUR, now);
+      }
+      continue;
+    }
+    return { kills, engagements, isolated, selectedID: selected?.id, fromMs, toMs };
+  }
+}
+
+/** 从输入里取出 killmail ID：纯数字、zKill 的 `/kill/{id}/` 链接、ESI 的 `/killmails/{id}/{hash}/` 链接 */
+export function parseKillInput(text: string): number | undefined {
+  const value = text.trim();
+  const match =
+    /^(\d+)$/.exec(value) ??
+    /zkillboard\.com\/kill\/(\d+)/i.exec(value) ??
+    /\/killmails\/(\d+)\//i.exec(value);
+  const id = match ? Number(match[1]) : NaN;
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
+
+/** 解析 UTC 时间：`2026-12-01 18:30`、`2026-12-01T18:30Z`、`202612011830` */
+export function parseUtcTime(text: string): number | undefined {
+  const value = text.trim();
+  const compact = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(value);
+  const loose = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?Z?$/.exec(value);
+  const parts = compact ?? loose;
+  if (!parts) {
+    return undefined;
+  }
+  const [year, month, day, hour, minute, second] = parts.slice(1).map((v) => Number(v ?? 0)) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const ms = Date.UTC(year, month - 1, day, hour, minute, second ?? 0);
+  const check = new Date(ms);
+  const valid =
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day &&
+    check.getUTCHours() === hour &&
+    check.getUTCMinutes() === minute;
+  return valid ? ms : undefined;
+}

@@ -50,6 +50,12 @@
         </label>
       </div>
 
+      <MiningCharacterActions
+        :selected="selectedProfile"
+        @added="onProfileChosen"
+        @removed="setup.profileChosen = false"
+      />
+
       <p class="harvest-note harvest-source">
         <n-tag size="small" :bordered="false" :type="skillSource.kind === 'esi' ? 'success' : 'default'">
           {{ $t('reprocess.skillSource') }}：{{ skillSourceLabel }}
@@ -63,15 +69,15 @@
         </n-tag>
       </p>
 
-      <div v-if="!selectedProfile" class="harvest-params">
+      <div v-if="!selectedProfile || editable" class="harvest-params">
         <label v-for="skill in manualSkills" :key="skill.id" class="harvest-field">
           <span>{{ skill.name }}</span>
           <n-input-number
-            :value="setup.manualLevels[skill.id] ?? 5"
+            :value="level(skill.id)"
             :min="0"
             :max="5"
             size="small"
-            @update:value="(value: number | null) => setManualLevel(skill.id, value)"
+            @update:value="(value: number | null) => setSkillLevel(skill.id, value)"
           />
         </label>
       </div>
@@ -106,14 +112,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/api/sde';
 import { formatJobDuration } from '@/components/Industry/format';
+import MiningCharacterActions from '@/components/Mining/MiningCharacterActions.vue';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { useTokenStore } from '@/stores/TokenStore';
+import { isOwnCharacter, withEditedSkill } from '@/tools/mining/characters';
 import {
   SKILL,
   burstPercents,
@@ -127,15 +135,13 @@ import {
   type HarvestResult,
 } from '@/tools/harvest/engine';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
-import { sharedSetup } from '@/tools/mining/sharedSetup';
+import type { HarvestRate } from '@/tools/mining/fleet';
+import type { Setup } from '@/tools/mining/sharedSetup';
 
-/** 把计算结果交给价格表：每小时 m³、舱容量、残渣效率 */
-export interface HarvestRate {
-  m3PerHour: number;
-  holdCapacity: number | undefined;
-  cloudEfficiency: number;
-}
-
+const props = defineProps({
+  /** 这个矿工的配置（按矿工建实例，对象不会换） */
+  miner: { type: Object as PropType<Setup>, required: true },
+});
 const rate = defineModel<HarvestRate | undefined>('rate');
 
 const i18n = useI18n();
@@ -148,7 +154,7 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const NO_SHIP = 0;
 
 // 与矿石、冰共用一份配置（技能来源、数量、指挥爆发、舱容量）；舰船、模块、植入体是气云自己的字段
-const setup = sharedSetup();
+const setup = props.miner;
 
 const loading = ref(true);
 const error = ref<string>();
@@ -206,7 +212,7 @@ watch(
 const level = computed(() =>
   levelResolver(
     selectedProfile.value
-      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills }
+      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills, base: selectedProfile.value.base }
       : undefined,
     setup.manualLevels,
   ),
@@ -229,8 +235,13 @@ const manualSkills = computed(() =>
     .filter((id) => skillNames.value.has(id))
     .map((id) => ({ id, name: skillNames.value.get(id)! })),
 );
-const setManualLevel = (skillID: number, value: number | null) => {
-  setup.manualLevels = { ...setup.manualLevels, [skillID]: Math.min(5, Math.max(0, value ?? 0)) };
+/** 自己添加的角色改的是它自己的档案，手动输入改的是本页配置 */
+const editable = computed(() => !!selectedProfile.value && isOwnCharacter(selectedProfile.value));
+const setSkillLevel = (skillID: number, value: number | null) => {
+  const next = Math.min(5, Math.max(0, value ?? 0));
+  const profile = selectedProfile.value;
+  if (profile) void profileStore.upsert('character', withEditedSkill(profile, skillID, next));
+  else setup.manualLevels = { ...setup.manualLevels, [skillID]: next };
 };
 
 // ---- 选项 ----
@@ -317,19 +328,25 @@ const warnings = computed(() => {
   return out;
 });
 
-watch(
-  [result, holdCapacity],
-  () => {
-    rate.value = result.value
-      ? {
-          m3PerHour: result.value.m3PerHour,
-          holdCapacity: holdCapacity.value,
-          cloudEfficiency: result.value.cloudEfficiency,
-        }
-      : undefined;
-  },
-  { immediate: true },
-);
+const minerRate = computed<HarvestRate | undefined>(() => {
+  const current = result.value;
+  const module = selectedModule.value;
+  if (!current || !module) return undefined;
+  return {
+    info: {
+      character: selectedProfile.value?.name ?? i18n.t('reprocess.manualSkills'),
+      ship: ship.value ? name(ship.value.name) : i18n.t('harvest.setup.noShip'),
+      module: name(module.name),
+      count: canUseModule(module.module, gasLevel.value) ? count.value : 0,
+      cycleSeconds: current.cycleSeconds,
+      m3PerHour: current.m3PerHour,
+      effectiveM3PerHour: current.m3PerHour,
+      holdCapacity: holdCapacity.value,
+      holdFillSeconds: current.holdFillSeconds,
+    },
+  };
+});
+watch(minerRate, (value) => (rate.value = value), { immediate: true });
 
 onMounted(async () => {
   try {

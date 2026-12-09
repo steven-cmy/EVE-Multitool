@@ -9,6 +9,7 @@ import {
   Crosshair,
   Database,
   Diamond,
+  Flame,
   Planet,
   Puzzle,
   Receipt,
@@ -131,6 +132,14 @@ export const tools: Tool[] = [
     group: 'combat',
     title: 'rdf.title',
     card: { title: 'home.cards.rdf.title', desc: 'home.cards.rdf.desc' },
+  },
+  {
+    route: 'battle-report',
+    eveIcon: 638,
+    icon: Flame,
+    group: 'combat',
+    title: 'br.title',
+    card: { title: 'home.cards.br.title', desc: 'home.cards.br.desc' },
   },
   {
     route: 'epoch',

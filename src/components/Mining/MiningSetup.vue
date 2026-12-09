@@ -79,9 +79,15 @@
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.haul') }}</span>
-          <n-input-number v-model:value="setup.haulCapacity" :min="0" :precision="0" size="small" />
+          <n-input-number v-model:value="lead.haulCapacity" :min="0" :precision="0" size="small" />
         </label>
       </div>
+
+      <MiningCharacterActions
+        :selected="selectedProfile"
+        @added="onProfileChosen"
+        @removed="setup.profileChosen = false"
+      />
 
       <p class="mining-note mining-source">
         <n-tag size="small" :bordered="false" :type="skillSource.kind === 'esi' ? 'success' : 'default'">
@@ -94,15 +100,15 @@
         <n-tag size="small" type="warning" :bordered="false">{{ $t('mining.setup.estimated') }}</n-tag>
       </p>
 
-      <div v-if="!selectedProfile" class="mining-params">
+      <div v-if="!selectedProfile || editable" class="mining-params">
         <label v-for="skill in manualSkills" :key="skill.id" class="mining-field">
           <span>{{ skill.name }}</span>
           <n-input-number
-            :value="setup.manualLevels[skill.id] ?? 5"
+            :value="level(skill.id)"
             :min="0"
             :max="5"
             size="small"
-            @update:value="(value: number | null) => setManualLevel(skill.id, value)"
+            @update:value="(value: number | null) => setSkillLevel(skill.id, value)"
           />
         </label>
       </div>
@@ -144,18 +150,15 @@
 </template>
 
 <script lang="ts">
-import type { OreMining } from '@/tools/mining/setup';
-import type { MinerKind } from '@/tools/mining/catalog';
+import { loadMiningCatalog, type MiningCatalog } from '@/tools/mining/data';
 
-/** 把配置交给矿石表：对每种矿石算采矿结果（晶体按矿石匹配），以及舱和运输船容量 */
-export interface MiningRate {
-  kind: MinerKind;
-  mine: (ore: { typeID: number; groupID: number }) => OreMining;
-  holdCapacity: number | undefined;
-  haulCapacity: number | undefined;
-  /** 晶体名称，用于表格里显示 */
-  crystalName: (typeID: number) => string;
-}
+// 多个矿工的面板共用一次目录读取；失败后允许重试
+let catalogOnce: Promise<MiningCatalog> | undefined;
+const loadCatalogOnce = () =>
+  (catalogOnce ??= loadMiningCatalog({ crystals: false }).catch((err: unknown) => {
+    catalogOnce = undefined;
+    throw err;
+  }));
 </script>
 
 <script setup lang="ts">
@@ -163,18 +166,15 @@ import { computed, onMounted, ref, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/api/sde';
 import { formatJobDuration } from '@/components/Industry/format';
+import MiningCharacterActions from '@/components/Mining/MiningCharacterActions.vue';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { useTokenStore } from '@/stores/TokenStore';
-import { SKILL, canFitModule, type MiningImplant } from '@/tools/mining/catalog';
-import {
-  loadCrystals,
-  loadMiningCatalog,
-  loadOreSet,
-  type MiningCatalog,
-  type OreSet,
-} from '@/tools/mining/data';
+import { isOwnCharacter, withEditedSkill } from '@/tools/mining/characters';
+import { SKILL, canFitModule, type MinerKind, type MiningImplant } from '@/tools/mining/catalog';
+import { loadCrystals, loadOreSet, type OreSet } from '@/tools/mining/data';
+import type { MiningRate } from '@/tools/mining/fleet';
 import {
   meetsRequirements,
   mineOre,
@@ -183,10 +183,12 @@ import {
 } from '@/tools/mining/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
 import type { BurstId } from '@/tools/harvest/catalog';
-import { sharedSetup } from '@/tools/mining/sharedSetup';
+import { sharedSetup, type Setup } from '@/tools/mining/sharedSetup';
 
 const props = defineProps({
   kind: { type: String as PropType<MinerKind>, required: true },
+  /** 这个矿工的配置（按矿工建实例，对象不会换） */
+  miner: { type: Object as PropType<Setup>, required: true },
 });
 const rate = defineModel<MiningRate | undefined>('rate');
 
@@ -200,7 +202,9 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const NO_SHIP = 0;
 const DEFAULT_SLOTS = 8;
 
-const setup = sharedSetup();
+const setup = props.miner;
+// 运输船整队共用
+const lead = sharedSetup();
 
 const loading = ref(true);
 const error = ref<string>();
@@ -266,7 +270,7 @@ watch(
 const level = computed(() =>
   levelResolver(
     selectedProfile.value
-      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills }
+      ? { preset: selectedProfile.value.preset, skills: selectedProfile.value.skills, base: selectedProfile.value.base }
       : undefined,
     setup.manualLevels,
   ),
@@ -480,8 +484,13 @@ const manualSkills = computed(() =>
     .filter((id) => skillNames.value.has(id))
     .map((id) => ({ id, name: skillNames.value.get(id)! })),
 );
-const setManualLevel = (skillID: number, value: number | null) => {
-  setup.manualLevels = { ...setup.manualLevels, [skillID]: Math.min(5, Math.max(0, value ?? 0)) };
+/** 自己添加的角色改的是它自己的档案，手动输入改的是本页配置 */
+const editable = computed(() => !!selectedProfile.value && isOwnCharacter(selectedProfile.value));
+const setSkillLevel = (skillID: number, value: number | null) => {
+  const next = Math.min(5, Math.max(0, value ?? 0));
+  const profile = selectedProfile.value;
+  if (profile) void profileStore.upsert('character', withEditedSkill(profile, skillID, next));
+  else setup.manualLevels = { ...setup.manualLevels, [skillID]: next };
 };
 
 watch(
@@ -501,26 +510,33 @@ watch(
   { immediate: true },
 );
 
-watch(
-  [input, holdCapacity, () => props.kind, () => setup.haulCapacity],
-  () => {
-    const current = input.value;
-    rate.value = current
-      ? {
-          kind: props.kind,
-          mine: (ore) => mineOre(current, ore),
-          holdCapacity: holdCapacity.value,
-          haulCapacity: setup.haulCapacity > 0 ? setup.haulCapacity : undefined,
-          crystalName: (typeID) => crystalNames.value.get(typeID) ?? String(typeID),
-        }
-      : undefined;
-  },
-  { immediate: true },
-);
+const minerRate = computed<MiningRate | undefined>(() => {
+  const current = input.value;
+  const base = summary.value;
+  if (!current || !base) return undefined;
+  const names = crystalNames.value;
+  return {
+    kind: props.kind,
+    mine: (ore) => mineOre(current, ore),
+    crystalName: (typeID) => names.get(typeID) ?? String(typeID),
+    info: {
+      character: selectedProfile.value?.name ?? i18n.t('reprocess.manualSkills'),
+      ship: ship.value ? name(ship.value.name) : i18n.t('mining.setup.noShip'),
+      module: selectedModule.value ? name(selectedModule.value.name) : '—',
+      count: current.moduleCount,
+      cycleSeconds: base.cycleSeconds,
+      m3PerHour: base.m3PerHour,
+      effectiveM3PerHour: base.effectiveM3PerHour,
+      holdCapacity: holdCapacity.value,
+      holdFillSeconds: base.holdFillSeconds,
+    },
+  };
+});
+watch(minerRate, (value) => (rate.value = value), { immediate: true });
 
 onMounted(async () => {
   try {
-    catalog.value = await loadMiningCatalog({ crystals: false });
+    catalog.value = await loadCatalogOnce();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
     return;

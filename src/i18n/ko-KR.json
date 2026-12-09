@@ -379,6 +379,10 @@
       "plan": {
         "title": "생산 계획",
         "desc": "제품을 전체 생산 체인으로 전개하고 수요를 합산해 구매와 제조를 비교하며 이익과 시간당 ISK를 보여 줍니다."
+      },
+      "br": {
+        "title": "전투 보고서",
+        "desc": "킬메일이나 성계와 시각에서 전투를 찾아 각 진영의 ISK, 포인트, 함선을 확인합니다."
       }
     },
     "external": {
@@ -616,8 +620,20 @@
       "subtotal": "소계",
       "estimate": "추정(하한 – 상한)",
       "reference": "참고 단가",
-      "volume": "부피"
-    }
+      "volume": "부피",
+      "buyAverage": "구매가(평균)",
+      "sellAverage": "판매가(평균)"
+    },
+    "shortcutHint": "Ctrl+Enter로 감정",
+    "pricingLabel": "가격 계산 방식",
+    "pricing": {
+      "walk": "체결 모드"
+    },
+    "walkNote": "체결 모드: 선택한 시장의 주문을 가장 좋은 가격부터 수량만큼 차례로 체결합니다. 단가 열은 평균 체결가입니다. 주문이 부족하면 체결 가능한 부분만 계산합니다.",
+    "shortTag": "주문 부족",
+    "shortSell": "판매 주문 부족: {quantity}개 중 {filled}개만 계산",
+    "shortBuy": "구매 주문 부족: {quantity}개 중 {filled}개만 계산",
+    "shortSummary": "주문이 부족한 품목: {n}개(빨간색). 합계에는 체결 가능한 부분만 포함됩니다."
   },
   "industry": {
     "title": "산업",
@@ -1110,6 +1126,22 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "채굴자 추가",
+      "remove": "이 채굴자 제거",
+      "removeConfirm": "\"{name}\"을(를) 제거할까요? 캐릭터 프로필은 유지됩니다.",
+      "title": "함대 합계",
+      "miner": "채굴자",
+      "minerN": "채굴자 {n}",
+      "hold": "적재량",
+      "total": "합계",
+      "note": "아래 가격표는 함대 전체 기준이며, 행을 펼치면 채굴자별 몫을 볼 수 있습니다. 새 채굴자는 첫 번째 설정을 복사하며, 수송선은 공용입니다."
+    },
+    "character": {
+      "delete": "캐릭터 삭제",
+      "importEsi": "다른 로그인 캐릭터 가져오기 ({count})",
+      "deleteConfirm": "\"{name}\" 캐릭터를 삭제할까요? 다른 도구에서도 함께 삭제됩니다."
+    },
     "title": "채굴",
     "kicker": "광석 · 얼음 · 위성 광석 · 가스",
     "subtitle": "함선, 채굴·채취 모듈, 크리스탈, 스킬, 임플란트를 고르면 선택한 시장에서 각 광석·얼음·위성 광석·가스 구름의 시간당 m³와 ISK를 계산합니다. 광석류는 원석 판매·압축 판매·정제도 비교합니다.",
@@ -1307,7 +1339,7 @@
     "language": "언어",
     "fontSize": "글자 크기",
     "market": "시장",
-    "priceMethodNote": "감정과 피팅의 기본값입니다. 각 도구의 가격 기준은 도구 안에서 따로 설정합니다.",
+    "priceMethodNote": "피팅의 기본 가격 기준입니다. 감정은 페이지에서 따로 선택합니다.",
     "sizes": {
       "smallest": "가장 작게",
       "smaller": "작게",
@@ -2216,6 +2248,102 @@
       "viewFlow": "흐름도",
       "viewList": "목록",
       "noInvention": "이 아이템에는 더 설정할 항목이 없습니다."
+    }
+  },
+  "br": {
+    "title": "전투 보고서",
+    "kicker": "킬메일 요약",
+    "intro": "킬메일, 또는 성계와 시각에서 전투를 찾아 누가 누구와 싸웠는지, 각 진영의 ISK, 포인트, 함선을 확인합니다. 데이터는 zKillboard와 ESI에서 가져옵니다.",
+    "input": {
+      "mode": {
+        "kill": "킬메일",
+        "system": "성계와 시각"
+      },
+      "kill": "킬메일 링크 또는 ID",
+      "killHint": "zKillboard 또는 ESI 킬메일 링크, 혹은 숫자 ID",
+      "system": "성계",
+      "systemHint": "이름 또는 ID로 검색",
+      "time": "시각(UTC)",
+      "timeHint": "예: 2026-12-01 18:30",
+      "run": "전투 찾기",
+      "running": "검색 중…"
+    },
+    "errors": {
+      "badKill": "킬메일 링크나 ID가 아닙니다.",
+      "badTime": "시각은 UTC 기준 YYYY-MM-DD HH:mm 형식으로 입력하세요.",
+      "noSystem": "성계를 선택하세요.",
+      "notFound": "zKillboard에 해당 킬메일이 없습니다.",
+      "failed": "킬메일을 불러오지 못했습니다: {message}",
+      "trackFailed": "성계를 넘나드는 전투를 추적하지 못했습니다: {message}"
+    },
+    "status": {
+      "loading": "zKillboard에서 킬메일을 가져오는 중…",
+      "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…"
+    },
+    "results": {
+      "title": "교전",
+      "none": "그 시각 근처에서 교전을 찾지 못했습니다. 5분이 지나지 않은 킬메일은 아직 가져올 수 없습니다.",
+      "window": "{system}에서 {from}부터 {to}(UTC)까지 검색했습니다.",
+      "isolated": "킬 {count}건은 교전으로 묶이지 않았습니다.",
+      "item": "킬 {kills}건 · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}(UTC) · {system}",
+      "summary": "킬 {kills}건 · 격파 {isk} ISK · {points}점",
+      "sideColumn": "진영",
+      "side": "{n}번째 진영",
+      "other": "기타",
+      "ships": "함선",
+      "shipLine": "출격 {flown}, 손실 {lost}",
+      "pods": "손실한 캡슐: {count}",
+      "parties": "얼라이언스/코퍼레이션",
+      "moveTo": "다른 진영으로 이동",
+      "reset": "진영 초기화",
+      "battles": "이 작전의 전투"
+    },
+    "cols": {
+      "pilots": "파일럿",
+      "kills": "킬",
+      "losses": "손실",
+      "iskKilled": "격파 ISK",
+      "iskLost": "손실 ISK",
+      "efficiency": "효율",
+      "points": "포인트"
+    },
+    "note": "킬메일에는 피해를 입혔거나 격파된 파일럿만 나오므로 파일럿과 함선 수는 최소값입니다. ISK와 포인트는 zKillboard가 보고한 값입니다.",
+    "level": {
+      "engagement": "교전",
+      "battle": "전투",
+      "hint": "교전은 한 성계의 한 장소에서 벌어진 싸움입니다. 전투는 여러 장소나 성계를 넘는 추격을 묶은 것입니다. 작전은 몇 시간 안에 같은 함대가 치른 여러 전투로, 상대가 달라도 됩니다.",
+      "operation": "작전",
+      "ourSide": "아군"
+    },
+    "timeline": {
+      "title": "시간대별 손실 ISK",
+      "axis": "{start} – {end}(UTC), 막대 하나당 {minutes}분"
+    },
+    "links": {
+      "title": "같은 전투로 보는 이유",
+      "line": "{kind} · 신뢰도 {confidence} · 공통 파일럿 {overlap}% · {gap}분 간격",
+      "kind": {
+        "same-system": "같은 성계",
+        "gate": "스타게이트, {jumps}점프",
+        "jump": "점프 또는 사이노, {ly}광년",
+        "wormhole": "웜홀 경유 가능성",
+        "same-fleet": "같은 주력 인원"
+      },
+      "confidence": {
+        "high": "높음",
+        "medium": "보통",
+        "low": "낮음"
+      }
+    },
+    "share": {
+      "copy": "이미지로 복사",
+      "copied": "이미지를 클립보드에 복사했습니다.",
+      "downloaded": "브라우저가 복사를 허용하지 않아 이미지를 대신 다운로드했습니다.",
+      "failed": "이미지를 만들지 못했습니다.",
+      "range": "{start} – {end}(UTC)"
     }
   }
 }

@@ -379,6 +379,10 @@
       "plan": {
         "title": "生産計画",
         "desc": "製品を全工程に展開して需要を統合し、購入と製造を比較して利益と時間あたり ISK を表示します。"
+      },
+      "br": {
+        "title": "戦闘レポート",
+        "desc": "キルメールまたは星系と時刻から戦闘を見つけ、各陣営の ISK、ポイント、艦船を確認します。"
       }
     },
     "external": {
@@ -616,8 +620,20 @@
       "subtotal": "小計",
       "estimate": "推定（下限 – 上限）",
       "reference": "参考単価",
-      "volume": "体積"
-    }
+      "volume": "体積",
+      "buyAverage": "買値（平均）",
+      "sellAverage": "売値（平均）"
+    },
+    "shortcutHint": "Ctrl+Enter で査定",
+    "pricingLabel": "価格の計算方法",
+    "pricing": {
+      "walk": "約定モード"
+    },
+    "walkNote": "約定モード：選択した市場の注文を最良価格から順に、数量に達するまで積み上げます。単価列は平均約定価格です。注文が足りない場合は約定できる分だけを計上します。",
+    "shortTag": "注文不足",
+    "shortSell": "売り注文が不足：{quantity} 個中 {filled} 個のみ計上",
+    "shortBuy": "買い注文が不足：{quantity} 個中 {filled} 個のみ計上",
+    "shortSummary": "注文が不足している品目：{n} 件（赤）。合計には約定できる分だけが含まれます。"
   },
   "industry": {
     "title": "産業",
@@ -1110,6 +1126,22 @@
     }
   },
   "mining": {
+    "fleet": {
+      "add": "採掘者を追加",
+      "remove": "この採掘者を外す",
+      "removeConfirm": "「{name}」を外しますか？キャラのプロフィールは残ります。",
+      "title": "艦隊合計",
+      "miner": "採掘者",
+      "minerN": "採掘者 {n}",
+      "hold": "積載量",
+      "total": "合計",
+      "note": "下の価格表は艦隊全体の値です。行を展開すると採掘者ごとの内訳が見られます。新しい採掘者は1人目の設定をコピーします。輸送船は共通です。"
+    },
+    "character": {
+      "delete": "このキャラを削除",
+      "importEsi": "ほかのログイン中キャラを取り込む（{count}）",
+      "deleteConfirm": "「{name}」を削除しますか？他のツールからも削除されます。"
+    },
     "title": "採掘",
     "kicker": "鉱石 · 氷 · 衛星鉱石 · ガス",
     "subtitle": "艦船、採掘・採取モジュール、クリスタル、スキル、インプラントを選ぶと、選択した市場の各鉱石・氷・衛星鉱石・ガス雲について1時間あたりのm³とISKを計算します。鉱石類は原石売り・圧縮売り・精製も比較できます。",
@@ -1307,7 +1339,7 @@
     "language": "言語",
     "fontSize": "文字サイズ",
     "market": "市場",
-    "priceMethodNote": "査定とフィッティングの既定値です。各ツールの価格基準はツール内で個別に設定します。",
+    "priceMethodNote": "フィッティングの既定の価格基準です。査定はページ内で個別に選びます。",
     "sizes": {
       "smallest": "最小",
       "smaller": "小",
@@ -2216,6 +2248,102 @@
       "viewFlow": "フロー図",
       "viewList": "リスト",
       "noInvention": "このアイテムで設定できる項目はありません。"
+    }
+  },
+  "br": {
+    "title": "戦闘レポート",
+    "kicker": "キルメール集計",
+    "intro": "キルメール、または星系と時刻から戦闘を見つけ、誰が誰と戦ったかと各陣営の ISK、ポイント、艦船を確認します。データは zKillboard と ESI から取得します。",
+    "input": {
+      "mode": {
+        "kill": "キルメール",
+        "system": "星系と時刻"
+      },
+      "kill": "キルメールのリンクまたは ID",
+      "killHint": "zKillboard または ESI のキルメールのリンク、または数字の ID",
+      "system": "星系",
+      "systemHint": "名前または ID で検索",
+      "time": "時刻（UTC）",
+      "timeHint": "例：2026-12-01 18:30",
+      "run": "戦闘を探す",
+      "running": "検索中…"
+    },
+    "errors": {
+      "badKill": "キルメールのリンクまたは ID ではありません。",
+      "badTime": "時刻は UTC で YYYY-MM-DD HH:mm の形式で入力してください。",
+      "noSystem": "星系を選択してください。",
+      "notFound": "zKillboard にそのキルメールはありません。",
+      "failed": "キルメールを読み込めませんでした：{message}",
+      "trackFailed": "星系をまたいだ戦闘を追跡できませんでした：{message}"
+    },
+    "status": {
+      "loading": "zKillboard からキルメールを取得しています…",
+      "tracking": "主要な勢力を星系をまたいで追跡しています…"
+    },
+    "results": {
+      "title": "交戦",
+      "none": "その時刻付近に交戦は見つかりませんでした。5 分未満のキルメールはまだ取得できません。",
+      "window": "{system} で {from} から {to}（UTC）を検索しました。",
+      "isolated": "{count} 件のキルは交戦にまとまりませんでした。",
+      "item": "{kills} キル · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}（UTC）· {system}",
+      "summary": "{kills} キル · 撃破 {isk} ISK · {points} ポイント",
+      "sideColumn": "陣営",
+      "side": "第 {n} 陣営",
+      "other": "その他",
+      "ships": "艦船",
+      "shipLine": "出撃 {flown}、喪失 {lost}",
+      "pods": "失ったカプセル：{count}",
+      "parties": "アライアンス/コーポレーション",
+      "moveTo": "別の陣営へ移動",
+      "reset": "陣営をリセット",
+      "battles": "この作戦の戦闘"
+    },
+    "cols": {
+      "pilots": "パイロット",
+      "kills": "キル",
+      "losses": "喪失",
+      "iskKilled": "撃破 ISK",
+      "iskLost": "喪失 ISK",
+      "efficiency": "効率",
+      "points": "ポイント"
+    },
+    "note": "キルメールにはダメージを与えたか撃破されたパイロットだけが載るため、パイロット数と艦船数は下限です。ISK とポイントは zKillboard の値です。",
+    "level": {
+      "engagement": "交戦",
+      "battle": "戦闘",
+      "hint": "交戦は同じ星系の同じ場所での撃ち合いです。戦闘は複数の場所や星系をまたぐ追撃をまとめたもの。作戦は数時間のうちに同じ艦隊が戦った複数の戦闘で、相手が違っていても構いません。",
+      "operation": "作戦",
+      "ourSide": "自陣営"
+    },
+    "timeline": {
+      "title": "時間ごとの損失 ISK",
+      "axis": "{start} – {end}（UTC）、1 本あたり {minutes} 分"
+    },
+    "links": {
+      "title": "同じ戦闘とみなす理由",
+      "line": "{kind} · 確度{confidence} · 共通パイロット {overlap}% · {gap} 分差",
+      "kind": {
+        "same-system": "同じ星系",
+        "gate": "スターゲート、{jumps} ジャンプ",
+        "jump": "ジャンプまたはシノ、{ly} 光年",
+        "wormhole": "ワームホール経由の可能性",
+        "same-fleet": "同じ主力メンバー"
+      },
+      "confidence": {
+        "high": "高",
+        "medium": "中",
+        "low": "低"
+      }
+    },
+    "share": {
+      "copy": "画像としてコピー",
+      "copied": "画像をクリップボードにコピーしました。",
+      "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
+      "failed": "画像を作成できませんでした。",
+      "range": "{start} – {end}（UTC）"
     }
   }
 }

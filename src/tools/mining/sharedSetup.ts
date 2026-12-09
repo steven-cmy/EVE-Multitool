@@ -85,6 +85,9 @@ const optional = (value: unknown) =>
     ? Number(value)
     : undefined;
 
+const levels = (value: unknown): Record<number, number> =>
+  value && typeof value === 'object' ? { ...(value as Record<number, number>) } : {};
+
 export const readSetup = (): Setup => {
   const current = readJson(STORAGE_KEY);
   const legacy = readJson(LEGACY_HARVEST_KEY);
@@ -104,15 +107,18 @@ export const readSetup = (): Setup => {
     for (const key of ['count', 'burst', 'burstStrength', 'manualHold']) fill(key);
     if (parsed.manualLevels === undefined) parsed.manualLevels = legacy.manualLevels;
   }
-  const levels = (value: unknown): Record<number, number> =>
-    value && typeof value === 'object' ? { ...(value as Record<number, number>) } : {};
   const manualLevels = levels(parsed.manualLevels);
   // 采矿与采集的手填技能等级互不冲突（按技能 ID 区分），旧采集里的补进来
   if (legacy) for (const [id, value] of Object.entries(levels(legacy.manualLevels))) manualLevels[Number(id)] ??= value;
+  return normalizeSetup({ ...parsed, manualLevels });
+};
+
+/** 把读到的任意对象整理成合法配置，缺的、坏的项用默认值 */
+export const normalizeSetup = (parsed: Record<string, unknown>): Setup => {
   return {
     profileId: typeof parsed.profileId === 'string' ? parsed.profileId : MANUAL_SOURCE_ID,
     profileChosen: parsed.profileChosen === true,
-    manualLevels,
+    manualLevels: levels(parsed.manualLevels),
     shipOre: num(parsed.shipOre, DEFAULT_SETUP.shipOre),
     shipIce: num(parsed.shipIce, DEFAULT_SETUP.shipIce),
     moduleOre: optional(parsed.moduleOre),
