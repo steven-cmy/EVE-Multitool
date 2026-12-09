@@ -17,7 +17,7 @@
   </n-date-picker>
 </template>
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { pickerValueToUtc, utcToPickerValue } from './time';
 
 const time = defineModel<number>(); // The absolute UTC timestamp
@@ -26,6 +26,15 @@ const picked = ref<number>(); // Visual representation ONLY
 
 /** 最近一次由「模型 → 选择器」同步写入的值，用来区分用户输入，避免回环 */
 let lastSynced: number | undefined;
+
+let lastMode = isUtc.value;
+const refreshText = async (value: number) => {
+  lastSynced = value + 1;
+  picked.value = value + 1;
+  await nextTick();
+  lastSynced = value;
+  picked.value = value;
+};
 
 /**
  * SCENARIO 1: The underlying UTC time changes OR the display mode changes.
@@ -42,8 +51,13 @@ watch(
 
     const visualTime = utcMode ? utcToPickerValue(newUtc) : newUtc;
     if (picked.value === visualTime) {
+      // 本地时区恰好是 UTC 时两种模式的值相同，选择器不会重绘输入框；
+      // 先后写入两个不同的值，让它按新的格式重新生成文字
+      if (utcMode !== lastMode) refreshText(visualTime);
+      lastMode = utcMode;
       return;
     }
+    lastMode = utcMode;
 
     lastSynced = visualTime;
     picked.value = visualTime;
