@@ -54,7 +54,7 @@ import { useI18n } from 'vue-i18n';
 import { fetchCharacterSkills, esiSkillsToLevels } from '@/core/esi/character';
 import { getSearchRowMap, searchRowName, type SdeSearchRow } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useSkillStore } from '@/modules/character/store/SkillStore';
+import { useSkillStore } from '@/modules/character';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();

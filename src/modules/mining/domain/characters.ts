@@ -2,8 +2,8 @@
  * 采矿工具里添加的全 V / 全 0 角色。它们就是共用档案里的普通角色，
  * 可以加任意多个，各改各的技能、各自删除。
  */
-import { withSkillLevel } from '@/modules/industry/domain/plan/skills';
-import type { CharacterProfile } from '@/modules/industry/domain/plan/types';
+import { withSkillLevel } from '@/modules/industry';
+import type { CharacterProfile } from '@/modules/industry';
 import { esiProfileId } from '@/shared/skillLevels';
 
 export type PresetKind = 'all5' | 'all0';

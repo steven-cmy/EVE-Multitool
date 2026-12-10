@@ -29,6 +29,11 @@ export default defineModule({
       card: { title: 'home.cards.plan.title', desc: 'home.cards.plan.desc' },
     },
   ],
+  // 载入工业共用档案；首次会把旧的 industry-params 迁移成档案
+  setup: async () => {
+    const { useProfileStore } = await import('./store/ProfileStore');
+    await useProfileStore().load();
+  },
   typeTabs: [
     {
       key: 'industry',

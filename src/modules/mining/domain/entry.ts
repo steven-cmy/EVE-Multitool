@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import { ASTEROID_CATEGORY_ID, kindOfAsteroidGroup } from '@/modules/reprocess/domain/catalog';
+import { ASTEROID_CATEGORY_ID, kindOfAsteroidGroup } from '@/modules/reprocess';
 
 export const GAS_CLOUD_GROUP_ID = 711;
 

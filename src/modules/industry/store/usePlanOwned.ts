@@ -3,7 +3,7 @@ import { filterAssets, type EsiAssetRow } from '@/core/esi/characterData';
 import { resolveStationNames, isStructureId } from '@/core/esi/names';
 import { SCOPE_ASSETS, SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
 import { findTypeByExactName } from '@/core/sde';
-import { useCharacterStore, type RefreshResult } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore, type RefreshResult } from '@/modules/character';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import {

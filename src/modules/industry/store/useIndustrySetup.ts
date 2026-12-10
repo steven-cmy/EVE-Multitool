@@ -12,7 +12,7 @@ import {
 } from '@/core/industry';
 import { getReferencePrices } from '@/core/capabilities/prices';
 import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { securityClassOf } from '@/modules/industry/domain/blueprints/science';

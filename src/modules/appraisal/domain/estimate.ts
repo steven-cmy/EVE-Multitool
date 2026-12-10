@@ -24,14 +24,10 @@
  */
 
 import type { SdeBlueprint } from '@/core/sde/types';
-import { copyingJobCost } from '@/modules/industry/domain/copying';
-import { computeInventionPlan } from '@/modules/industry/domain/jobs/invention/invention';
-import { computeReverse } from '@/modules/industry/domain/jobs/reverse/reverse';
-import {
-  computeManufacturing,
-  estimatedItemValue,
-  manufacturingProfit,
-} from '@/modules/industry/domain/manufacturing';
+import { copyingJobCost } from '@/modules/industry';
+import { computeInventionPlan } from '@/modules/industry';
+import { computeReverse } from '@/modules/industry';
+import { computeManufacturing, estimatedItemValue, manufacturingProfit } from '@/modules/industry';
 
 export const BPC_COST_ASSUMPTIONS = {
   costIndex: 0.05,

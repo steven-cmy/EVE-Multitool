@@ -658,7 +658,7 @@ import type { ShipInfo } from '@/modules/fitting/domain/shipFilter';
 import { moduleSlotKind } from '@/modules/fitting/domain/slots';
 import { useFittingStore } from '@/modules/fitting/store/FittingStore';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useSkillStore } from '@/modules/character/store/SkillStore';
+import { useSkillStore } from '@/modules/character';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import { useRoute, useRouter } from 'vue-router';
 import {

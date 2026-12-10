@@ -5,7 +5,7 @@ import type { SdeType } from '@/core/sde';
 import { usePiGraph } from '@/modules/pi/store/usePi';
 import { tierOf } from '@/modules/pi/domain/graph';
 import { piEntryLocation } from '@/modules/pi/domain/entry';
-import TabError from '../../items/ui/tabs/TabError.vue';
+import { TabError } from '@/modules/items';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 /** 行星开发标签：该物品在配方链里的位置，以及一键进入行星开发工具。 */

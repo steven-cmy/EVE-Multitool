@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { loadSdeLists, type SdeType } from '@/core/sde';
 import { GAS_CLOUD_GROUP_ID, miningEntryLocation } from '@/modules/mining/domain/entry';
-import { kindOfAsteroidGroup } from '@/modules/reprocess/domain/catalog';
+import { kindOfAsteroidGroup } from '@/modules/reprocess';
 
 /** 采矿标签：一键进入采矿工具（矿石 / 冰 / 月矿 / 气云页签，并定位到这个物品）。 */
 const props = defineProps<{ type: SdeType }>();

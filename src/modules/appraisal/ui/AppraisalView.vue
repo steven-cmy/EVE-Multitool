@@ -180,8 +180,8 @@ import {
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
-import { buildBook, type OrderBook } from '@/modules/market/domain/depth';
-import { stationScope } from '@/modules/market/domain/orderScope';
+import { buildBook, type OrderBook } from '@/modules/market';
+import { stationScope } from '@/modules/market';
 import { sidePrice, type PriceMethod } from '@/shared/market/priceMethod';
 import {
   APPRAISAL_PRICINGS,

@@ -18,8 +18,8 @@ import {
 import { getVariantIds } from '@/core/sde/fittingIndex';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import EveHtml from '@/shared/ui/EveHtml.vue';
-import TypeMarketPanel from '@/modules/market/ui/TypeMarketPanel.vue';
-import { isMarketTradable } from '@/modules/market/ui/tradable';
+import { TypeMarketPanel } from '@/modules/market';
+import { isMarketTradable } from '@/modules/market';
 import TypeBonuses from './TypeBonuses.vue';
 import ResistBar from './ResistBar.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';

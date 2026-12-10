@@ -31,3 +31,12 @@ export const manifests: ModuleManifest[] = [
 ];
 
 for (const manifest of manifests) registerTypeTabs(manifest.typeTabs ?? []);
+
+/** 应用挂载后调用：跑各模块的 setup，一个模块失败不影响其他模块 */
+export const startModules = (): void => {
+  for (const manifest of manifests) {
+    Promise.resolve()
+      .then(() => manifest.setup?.())
+      .catch((error) => console.warn(`[modules] ${manifest.id} setup failed:`, error));
+  }
+};

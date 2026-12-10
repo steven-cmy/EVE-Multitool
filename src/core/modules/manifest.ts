@@ -55,6 +55,8 @@ export interface ModuleManifest {
   nav?: Tool[];
   /** 登记到物品详情页的标签 */
   typeTabs?: TypeTabDef[];
+  /** 应用挂载后调用一次（pinia 已就绪），用来做模块自己的启动工作；失败只记日志，不影响其他模块 */
+  setup?: () => void | Promise<void>;
 }
 
 export const defineModule = (manifest: ModuleManifest): ModuleManifest => manifest;
