@@ -17,12 +17,16 @@
 
 ## 运维接口（只读）
 
-在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后可用：
+在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后用法如下。
+
+运维接口单独监听容器内的 8081 端口（`ADMIN_LISTEN`），映射到 NAS 的 8081（可用 `ADMIN_HOST_IP`、`ADMIN_PORT` 改），**不经过 Cloudflare Tunnel**：公网的 `api.itworks.cc/v1/admin/*` 一律 404。只在内网、Uptime Kuma 或 Unraid 里访问：
 
 ```powershell
-curl.exe -H "Authorization: Bearer 你的令牌" https://api.itworks.cc/v1/admin/status
-curl.exe -H "Authorization: Bearer 你的令牌" "https://api.itworks.cc/v1/admin/logs?level=warn&limit=100"
+curl.exe -H "Authorization: Bearer 你的令牌" http://NAS内网地址:8081/v1/admin/status
+curl.exe -H "Authorization: Bearer 你的令牌" "http://NAS内网地址:8081/v1/admin/logs?level=warn&limit=100"
 ```
+
+不要在 Tunnel 的公共主机名里加指向 8081 的规则。
 
 - 令牌只能放在 `Authorization` 头里，放进网址不生效；不设置则接口根本不存在。
 - `logs` 支持 `level`、`q`（关键字）、`since_s`（最近 N 秒）、`limit`（最多 1000）；内存里只保留最近 5000 条，重启清空。

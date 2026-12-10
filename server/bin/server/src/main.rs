@@ -82,6 +82,7 @@ async fn main() {
 
     let build = std::env::var("BUILD_ID").unwrap_or_else(|_| "dev".to_owned());
     let bind = config.bind.clone();
+    let admin_listen = config.admin_listen.clone();
     info!(
         version = env!("CARGO_PKG_VERSION"),
         %build,
@@ -107,6 +108,22 @@ async fn main() {
         tokio::spawn(task.future);
     }
     let router = app.router;
+    if let (Some(admin), Some(listen)) = (app.admin, admin_listen) {
+        match tokio::net::TcpListener::bind(&listen).await {
+            Ok(listener) => {
+                info!(bind = %listen, "admin listening");
+                tokio::spawn(async move {
+                    if let Err(error) = axum::serve(listener, admin).await {
+                        error!(%error, "admin server error");
+                    }
+                });
+            }
+            Err(error) => {
+                error!(%error, bind = %listen, "cannot listen for admin");
+                std::process::exit(1);
+            }
+        }
+    }
 
     let listener = match tokio::net::TcpListener::bind(&bind).await {
         Ok(listener) => listener,
