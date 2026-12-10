@@ -87,12 +87,34 @@ services:
     networks: [internal]
     logging: *logging
 
-  # 数据库出现之后（P2）再启用：docker compose --profile backup up -d
+  # 备份（默认不启动，不影响其余服务）：上线无误后再开，命令：
+  #   docker compose --profile backup up -d
+  # 需要先在 Env File 填好 R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY、R2_ENDPOINT、R2_BUCKET。
+  # 配置直接写在这里（不依赖旁边的文件），把 kills.db 持续复制到 R2；没填 R2 变量时只提示并待机，不会反复崩溃。
   litestream:
-    image: litestream/litestream:latest
+    image: litestream/litestream:0.3.13
     profiles: [backup]
     restart: unless-stopped
-    command: replicate
+    user: "${PUID:-99}:${PGID:-100}"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$R2_BUCKET" ] || [ -z "$$R2_ENDPOINT" ] || [ -z "$$LITESTREAM_ACCESS_KEY_ID" ]; then
+          echo "R2 backup is not configured (R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID), idling"
+          exec sleep infinity
+        fi
+        cat > /tmp/litestream.yml <<EOF
+        addr: ":9090"
+        dbs:
+          - path: /data/kills.db
+            replicas:
+              - type: s3
+                bucket: $$R2_BUCKET
+                path: kills.db
+                endpoint: $$R2_ENDPOINT
+                region: auto
+        EOF
+        exec litestream replicate -config /tmp/litestream.yml
     environment:
       LITESTREAM_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
@@ -100,15 +122,8 @@ services:
       R2_BUCKET: ${R2_BUCKET:-}
     volumes:
       - /mnt/cache/appdata/eve-multitool/data:/data
-      - ./litestream.yml:/etc/litestream.yml:ro
     networks: [internal]
     logging: *logging
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9090/metrics"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
 
 networks:
   internal: {}
