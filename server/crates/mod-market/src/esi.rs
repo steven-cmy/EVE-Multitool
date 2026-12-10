@@ -10,7 +10,7 @@ use tracing::{debug, error, warn};
 
 /// 限速令牌低于总量的这个比例时，先停一会儿再发请求。
 const QUOTA_RESERVE: f64 = 0.30;
-const QUOTA_PAUSE: Duration = Duration::from_secs(20);
+const QUOTA_PAUSE: Duration = Duration::from_secs(5);
 const MAX_ATTEMPTS: u32 = 4;
 /// `Retry-After` 的上限，防止上游给出离谱的等待时间。
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(120);
@@ -48,6 +48,8 @@ pub struct Meta {
     pub pages: u32,
     pub ratelimit_remaining: Option<u32>,
     pub ratelimit_limit: Option<u32>,
+    /// 令牌桶的补充窗口，例如 `12000/15m` 里的 15 分钟
+    pub ratelimit_window: Option<Duration>,
 }
 
 fn header_str<'a>(headers: &'a header::HeaderMap, name: &str) -> Option<&'a str> {
@@ -68,6 +70,39 @@ fn parse_meta(headers: &header::HeaderMap) -> Meta {
         ratelimit_limit: header_str(headers, "x-ratelimit-limit")
             .and_then(|value| value.split('/').next())
             .and_then(|value| value.parse().ok()),
+        ratelimit_window: header_str(headers, "x-ratelimit-limit")
+            .and_then(|value| value.split('/').nth(1))
+            .and_then(parse_window),
+    }
+}
+
+/// `15m`、`1h`、`30s` 这样的窗口写法。
+fn parse_window(text: &str) -> Option<Duration> {
+    let text = text.trim();
+    let unit = text.chars().last()?;
+    let number: u64 = text[..text.len() - unit.len_utf8()].parse().ok()?;
+    let seconds = match unit {
+        's' => number,
+        'm' => number * 60,
+        'h' => number * 3600,
+        _ => return None,
+    };
+    Some(Duration::from_secs(seconds))
+}
+
+/// 限速令牌的本地估计：响应里的剩余量是权威值，两次响应之间按补充速度推算，
+/// 这样全部请求都暂停时也能知道什么时候可以继续。
+#[derive(Debug, Clone, Copy)]
+struct Quota {
+    remaining: f64,
+    limit: f64,
+    refill_per_sec: f64,
+    at: Instant,
+}
+
+impl Quota {
+    fn estimate(&self) -> f64 {
+        (self.remaining + self.at.elapsed().as_secs_f64() * self.refill_per_sec).min(self.limit)
     }
 }
 
@@ -79,7 +114,7 @@ pub struct EsiClient {
     retry_base: Duration,
     quota_pause: Duration,
     /// 最近一次响应里的限速余量
-    quota: std::sync::Mutex<(Option<u32>, Option<u32>)>,
+    quota: std::sync::Mutex<Option<Quota>>,
 }
 
 impl EsiClient {
@@ -96,7 +131,7 @@ impl EsiClient {
             compat_date: compat_date.to_owned(),
             retry_base: Duration::from_secs(1),
             quota_pause: QUOTA_PAUSE,
-            quota: std::sync::Mutex::new((None, None)),
+            quota: std::sync::Mutex::new(None),
         }
     }
 
@@ -107,18 +142,26 @@ impl EsiClient {
         self
     }
 
+    /// 令牌低于保留量时一直等到估计值恢复，而不是只拖慢一次。
     async fn wait_for_quota(&self) {
-        let (remaining, limit) = *self.quota.lock().expect("quota lock");
-        if let (Some(remaining), Some(limit)) = (remaining, limit) {
-            if limit > 0 && f64::from(remaining) < f64::from(limit) * QUOTA_RESERVE {
-                warn!(
-                    remaining,
-                    limit,
-                    pause_ms = self.quota_pause.as_millis() as u64,
-                    "esi rate limit reserve low, pausing"
-                );
-                tokio::time::sleep(self.quota_pause).await;
+        let mut warned = false;
+        loop {
+            let quota = *self.quota.lock().expect("quota lock");
+            let Some(quota) = quota else { return };
+            let estimate = quota.estimate();
+            if quota.limit <= 0.0 || estimate >= quota.limit * QUOTA_RESERVE {
+                return;
             }
+            if !warned {
+                warn!(
+                    remaining = estimate as u64,
+                    limit = quota.limit as u64,
+                    pause_ms = self.quota_pause.as_millis() as u64,
+                    "esi rate limit reserve low, waiting for the bucket to refill"
+                );
+                warned = true;
+            }
+            tokio::time::sleep(self.quota_pause).await;
         }
     }
 
@@ -154,8 +197,20 @@ impl EsiClient {
 
             let status = response.status();
             let meta = parse_meta(response.headers());
-            *self.quota.lock().expect("quota lock") =
-                (meta.ratelimit_remaining, meta.ratelimit_limit);
+            if let (Some(remaining), Some(limit)) = (meta.ratelimit_remaining, meta.ratelimit_limit)
+            {
+                let window = meta
+                    .ratelimit_window
+                    .unwrap_or(Duration::from_secs(900))
+                    .as_secs_f64()
+                    .max(1.0);
+                *self.quota.lock().expect("quota lock") = Some(Quota {
+                    remaining: f64::from(remaining),
+                    limit: f64::from(limit),
+                    refill_per_sec: f64::from(limit) / window,
+                    at: Instant::now(),
+                });
+            }
             last_status = status.as_u16();
 
             if status.is_success() {
@@ -204,5 +259,35 @@ impl EsiClient {
 
         error!(url = %shown, status = last_status, "esi request gave up");
         Err(EsiError::Exhausted(last_status))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_rate_limit_windows() {
+        assert_eq!(parse_window("15m"), Some(Duration::from_secs(900)));
+        assert_eq!(parse_window("1h"), Some(Duration::from_secs(3600)));
+        assert_eq!(parse_window("30s"), Some(Duration::from_secs(30)));
+        assert_eq!(parse_window("x"), None);
+    }
+
+    #[test]
+    fn estimate_refills_but_never_beyond_the_limit() {
+        let quota = Quota {
+            remaining: 100.0,
+            limit: 12_000.0,
+            refill_per_sec: 13.0,
+            at: Instant::now() - Duration::from_secs(10),
+        };
+        let estimate = quota.estimate();
+        assert!((estimate - 230.0).abs() < 1.0, "{estimate}");
+        let old = Quota {
+            at: Instant::now() - Duration::from_secs(10_000),
+            ..quota
+        };
+        assert!((old.estimate() - 12_000.0).abs() < f64::EPSILON);
     }
 }

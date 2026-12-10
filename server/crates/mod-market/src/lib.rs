@@ -20,6 +20,8 @@ pub struct MarketModule {
     state: Arc<http::MarketState>,
     /// 各星域错开启动，避免同时开始全量翻页
     stagger: Duration,
+    fast_regions: Vec<u32>,
+    slow_interval: Duration,
 }
 
 impl MarketModule {
@@ -31,13 +33,19 @@ impl MarketModule {
             &config.esi_compat_date,
             &config.user_agent,
         );
-        Self::with_client(esi, config.market_regions.clone(), Duration::from_secs(5))
+        let mut module =
+            Self::with_client(esi, config.market_regions.clone(), Duration::from_secs(5));
+        module.fast_regions.clone_from(&config.market_fast_regions);
+        module.slow_interval = Duration::from_secs(config.market_slow_interval_s);
+        module
     }
 
     pub fn with_client(esi: esi::EsiClient, regions: Vec<u32>, stagger: Duration) -> Self {
         Self {
             state: Arc::new(http::MarketState::new(Arc::new(esi), regions)),
             stagger,
+            fast_regions: Vec::new(),
+            slow_interval: Duration::ZERO,
         }
     }
 
@@ -62,6 +70,11 @@ impl Module for MarketModule {
             .enumerate()
             .map(|(index, region)| {
                 let delay = self.stagger * u32::try_from(index).unwrap_or(0);
+                let min_delay = if self.fast_regions.contains(region) {
+                    Duration::ZERO
+                } else {
+                    self.slow_interval
+                };
                 BackgroundTask {
                     name: "market-collector",
                     future: Box::pin(collector::run_region(
@@ -69,6 +82,7 @@ impl Module for MarketModule {
                         Arc::clone(self.state.store()),
                         *region,
                         delay,
+                        min_delay,
                     )),
                 }
             })

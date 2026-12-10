@@ -12,6 +12,8 @@ use crate::model::R2z2Entry;
 use crate::time::format_iso;
 
 /// 追上之后落后超过这么多个序号（且文件已经取不到）就直接跳到当前序号。
+const RATE_LIMIT_MIN_WAIT: Duration = Duration::from_secs(60);
+const RATE_LIMIT_MAX_WAIT: Duration = Duration::from_secs(600);
 const GAP_THRESHOLD: i64 = 2000;
 const PURGE_EVERY: Duration = Duration::from_secs(6 * 3600);
 const PROGRESS_EVERY: u64 = 500;
@@ -21,6 +23,8 @@ const SAVE_SEQUENCE_EVERY: u64 = 20;
 pub enum R2z2Error {
     Network(String),
     Status(u16),
+    /// 被限流（429）；带上服务端要求的等待时间
+    RateLimited(Duration),
     Parse(String),
 }
 
@@ -29,9 +33,35 @@ impl std::fmt::Display for R2z2Error {
         match self {
             Self::Network(message) => write!(f, "network error: {message}"),
             Self::Status(status) => write!(f, "unexpected status {status}"),
+            Self::RateLimited(wait) => write!(f, "rate limited, retry after {}s", wait.as_secs()),
             Self::Parse(message) => write!(f, "cannot parse response: {message}"),
         }
     }
+}
+
+impl R2z2Error {
+    /// 出错后等多久：被限流时按服务端给的时间（至少一分钟，最多十分钟），其余用默认值。
+    pub fn wait(&self, default: Duration) -> Duration {
+        match self {
+            Self::RateLimited(wait) => (*wait)
+                .clamp(RATE_LIMIT_MIN_WAIT, RATE_LIMIT_MAX_WAIT)
+                .max(default),
+            _ => default,
+        }
+    }
+}
+
+fn check_rate_limit(response: &reqwest::Response) -> Result<(), R2z2Error> {
+    if response.status() == StatusCode::TOO_MANY_REQUESTS {
+        let seconds = response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(60);
+        return Err(R2z2Error::RateLimited(Duration::from_secs(seconds)));
+    }
+    Ok(())
 }
 
 pub enum Fetched {
@@ -79,6 +109,7 @@ impl R2z2Client {
     /// 当前序号（更新粒度是每 51 封，只用来定起点和发现缺口）。
     pub async fn current_sequence(&self) -> Result<i64, R2z2Error> {
         let response = self.get("/ephemeral/sequence.json").await?;
+        check_rate_limit(&response)?;
         if !response.status().is_success() {
             return Err(R2z2Error::Status(response.status().as_u16()));
         }
@@ -93,6 +124,7 @@ impl R2z2Client {
 
     pub async fn fetch(&self, sequence: i64) -> Result<Fetched, R2z2Error> {
         let response = self.get(&format!("/ephemeral/{sequence}.json")).await?;
+        check_rate_limit(&response)?;
         match response.status() {
             StatusCode::NOT_FOUND => Ok(Fetched::NotFound),
             status if status.is_success() => {
@@ -141,9 +173,9 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
     let mut next = loop {
         match start_sequence(&client, &db).await {
             Ok(sequence) => break sequence,
-            Err(error) => {
-                error!(%error, "kills collector cannot determine the start sequence");
-                tokio::time::sleep(pacing.error_wait).await;
+            Err((error, wait)) => {
+                error!(%error, wait_s = wait.as_secs(), "kills collector cannot determine the start sequence");
+                tokio::time::sleep(wait.max(pacing.error_wait)).await;
             }
         }
     };
@@ -212,25 +244,26 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
                 tokio::time::sleep(pacing.not_found_wait).await;
             }
             Err(error) => {
-                warn!(%error, sequence = next, wait_s = pacing.error_wait.as_secs(), "r2z2 fetch failed, will retry");
-                tokio::time::sleep(pacing.error_wait).await;
+                let wait = error.wait(pacing.error_wait);
+                warn!(%error, sequence = next, wait_s = wait.as_secs(), "r2z2 fetch failed, will retry");
+                tokio::time::sleep(wait).await;
             }
         }
     }
 }
 
-async fn start_sequence(client: &R2z2Client, db: &KillsDb) -> Result<i64, String> {
+async fn start_sequence(client: &R2z2Client, db: &KillsDb) -> Result<i64, (String, Duration)> {
     let stored = db
         .last_sequence()
         .await
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| (error.to_string(), Duration::ZERO))?;
     if stored > 0 {
         return Ok(stored + 1);
     }
     client
         .current_sequence()
         .await
-        .map_err(|error| error.to_string())
+        .map_err(|error| (error.to_string(), error.wait(Duration::ZERO)))
 }
 
 async fn save(db: &KillsDb, sequence: i64) {
