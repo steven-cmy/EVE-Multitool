@@ -161,6 +161,21 @@ async fn names_are_cached_and_invalid_ids_are_isolated() {
 }
 
 #[tokio::test]
+async fn ids_beyond_int32_are_never_sent_upstream() {
+    let (app, fake) = setup().await;
+    let (status, body, _) = call(
+        &app,
+        "POST",
+        "/universe/names",
+        Some(json!([30, 99_999_999_999_i64])),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_array().unwrap().len(), 1);
+    assert_eq!(fake.names_hits.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
 async fn names_reject_bad_requests() {
     let (app, _) = setup().await;
     assert_eq!(
