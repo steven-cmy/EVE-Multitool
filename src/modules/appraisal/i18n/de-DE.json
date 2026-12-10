@@ -1,0 +1,70 @@
+{
+  "appraisal": {
+    "title": "Bewertung",
+    "kicker": "MARKT",
+    "subtitle": "Gegenstände einfügen und zum ausgewählten Markt bewerten.",
+    "placeholder": "EFT-Fitting, Inventar, Frachtscan, Vertragsgegenstände oder Liste einfügen, z. B. 10 x Tritanium oder Pyerite 500",
+    "estimate": "Schätzen",
+    "modeExact": "Genau",
+    "modeQuick": "Schnell",
+    "progress": "Bewertet: {done} / {total}",
+    "exactNote": "Genau: aktuelle Kauf-/Verkaufsaufträge im ausgewählten Markt; eine Anfrage pro Gegenstand.",
+    "quickNote": "Schnell: CCP-Referenzdurchschnittspreis für ganz New Eden, kein lokaler Marktpreis.",
+    "capWarning": "Mehr als 300 Gegenstände; nur die ersten 300 wurden bewertet.",
+    "unrecognized": "Nicht erkannte Zeilen",
+    "noReference": "Keine Referenz",
+    "totalBuy": "Kauf gesamt",
+    "totalSell": "Verkauf gesamt",
+    "totalReference": "Referenz gesamt",
+    "totalVolume": "Volumen gesamt",
+    "abyssalTag": "Abyssal · nicht bewertet",
+    "noMarket": "Keine Aufträge",
+    "unknownSectionNote": "Einige Killmail-Abschnitte wurden sprachlich nicht erkannt; ihre Gegenstände werden immer mitgezählt, egal ob Gedroppt oder Zerstört gewählt ist.",
+    "bpcTag": {
+      "copy": "Kopie · {n} Läufe · unten: Kopierkosten",
+      "invention": "Kopie · {n} Läufe · unten: Inventionskosten",
+      "none": "Kopie · {n} Läufe · kein Kopier- oder Inventionsweg",
+      "special": "Kopie · {n} Läufe · Fraktions-/Spezialblaupause",
+      "removed": "Kopie · {n} Läufe · aus dem Spiel entfernt, nicht bewertet"
+    },
+    "removedTag": "Aus dem Spiel entfernt · nicht bewertet",
+    "formAll": "Blaupausen-Version",
+    "form": {
+      "bpc": "Kopie",
+      "bpo": "Original"
+    },
+    "formAssumed": "Version nicht angegeben: als Kopie angenommen",
+    "bpcLoss": "Herstellung bringt Verlust",
+    "totalRange": "Geschätzte Spanne",
+    "rangeSell": "Verkauf",
+    "rangeBuy": "Kauf",
+    "rangeReference": "Referenz",
+    "estimateNote": "Gesamt Kauf, Gesamt Verkauf und die Preisspalten enthalten nur Preise vom Markt. Blaupausenkopien haben keine Marktaufträge und erhalten daher eine separate geschätzte Spanne, die in die Spannen-Summe eingeht. Unten = Kosten, die Kopie erneut herzustellen: bei T1 die Kopier-Jobgebühr, bei T2 die erwarteten Inventionskosten pro Lauf mal verbleibende Läufe (Skills V, kein Decryptor); T2-Originale werden als nicht existent behandelt. Unveröffentlichte Gegenstände werden nicht bewertet. Bei T3 sind es die erwarteten Reverse-Engineering-Kosten (Relikt, Datenkerne und Jobgebühr, jede mögliche Blaupause als gleich wahrscheinlich angenommen). Fraktions-, Storyline- und andere Spezialblaupausen haben kein Original im Umlauf und lassen sich nicht inventieren, daher ist unten 0. Oben = was ein Hersteller zahlen könnte: Produkterlös nach 7,5 % Steuer, minus Materialien mit dem ME des Vertrags, minus Jobgebühr, minus 10 % Gewinn auf die Kosten; nie unter dem unteren Wert, und eine Kopie, deren Herstellung Verlust bringt, wird markiert. Produkte, Materialien und Datenkerne werden unabhängig vom gewählten Modus zum CCP-Referenzdurchschnitt bewertet. Preis des Originals, Zeit, Forschung und Knappheit fehlen, es sind also grobe Spannen, keine Preise. Abyssal-Module werden nicht bewertet: Ihr Wert hängt von gewürfelten Attributen ab, die nicht im eingefügten Text stehen – prüfe sie auf Mutamarket.",
+    "scopeLabel": "Killmail-Gegenstände",
+    "scopeAll": "Alle",
+    "scopeDropped": "Gedroppt",
+    "scopeDestroyed": "Zerstört",
+    "column": {
+      "name": "Gegenstand",
+      "quantity": "Menge",
+      "buy": "Kauf (Stück)",
+      "sell": "Verkauf (Stück)",
+      "subtotal": "Zwischensumme",
+      "estimate": "Schätzung (unten – oben)",
+      "reference": "Referenz (Stück)",
+      "volume": "Volumen",
+      "buyAverage": "Kauf (Schnitt)",
+      "sellAverage": "Verkauf (Schnitt)"
+    },
+    "shortcutHint": "Strg+Enter zum Bewerten",
+    "pricingLabel": "Preisberechnung",
+    "pricing": {
+      "walk": "Ausführungsmodus"
+    },
+    "walkNote": "Ausführungsmodus: Die Menge wird ab dem besten Preis Order für Order im gewählten Markt gefüllt; die Stückspalten zeigen den Durchschnittspreis. Reichen die Orders nicht, zählt nur der erfüllbare Teil.",
+    "shortTag": "Zu wenig Orders",
+    "shortSell": "Zu wenig Verkaufsorders: nur {filled} von {quantity} berechnet",
+    "shortBuy": "Zu wenig Kauforders: nur {filled} von {quantity} berechnet",
+    "shortSummary": "Gegenstände mit zu wenig Orders: {n} (rot). Die Summen enthalten nur den erfüllbaren Teil."
+  }
+}

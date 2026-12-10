@@ -1,5 +1,5 @@
 import type { Component } from 'vue';
-import type { RouteRecordRaw } from 'vue-router';
+import type { RouteRecordRaw, Router } from 'vue-router';
 import type { TypeTabDef } from './typeTabs';
 
 /**
@@ -46,9 +46,16 @@ export interface Tool {
   order: number;
 }
 
+/** 启动时交给模块的东西 */
+export interface ModuleContext {
+  router: Router;
+}
+
 export interface ModuleManifest {
   /** 模块标识，等于它的目录名 */
   id: string;
+  /** 用户可以在设置里关掉的模块（工具）；基础模块（物品、市场、角色）不可关 */
+  optional?: boolean;
   /** 本模块的路由（路径和路由名是对外承诺，不要改） */
   routes: RouteRecordRaw[];
   /** 顶栏与首页入口；没有入口的模块（如角色页）留空 */
@@ -56,7 +63,7 @@ export interface ModuleManifest {
   /** 登记到物品详情页的标签 */
   typeTabs?: TypeTabDef[];
   /** 应用挂载后调用一次（pinia 已就绪），用来做模块自己的启动工作；失败只记日志，不影响其他模块 */
-  setup?: () => void | Promise<void>;
+  setup?: (ctx: ModuleContext) => void | Promise<void>;
 }
 
 export const defineModule = (manifest: ModuleManifest): ModuleManifest => manifest;

@@ -1,0 +1,145 @@
+{
+  "br": {
+    "title": "Informe de batalla",
+    "kicker": "RESUMEN DE KILLMAILS",
+    "intro": "Encuentra los combates en torno a un killmail, o a un sistema y una hora, y consulta quién luchó contra quién con el ISK, los puntos y las naves de cada bando. Los datos vienen de zKillboard y ESI.",
+    "input": {
+      "mode": {
+        "kill": "Killmail",
+        "system": "Sistema y hora"
+      },
+      "kill": "Enlace o ID del killmail",
+      "killHint": "Un enlace de killmail de zKillboard o ESI, o el ID numérico",
+      "system": "Sistema solar",
+      "systemHint": "Buscar por nombre o ID",
+      "time": "Hora (UTC)",
+      "timeHint": "Por ejemplo 2026-12-01 18:30",
+      "run": "Buscar combates",
+      "running": "Buscando…"
+    },
+    "errors": {
+      "badKill": "Eso no es un enlace ni un ID de killmail.",
+      "badTime": "Escribe la hora como AAAA-MM-DD HH:mm en UTC.",
+      "noSystem": "Elige un sistema solar.",
+      "notFound": "zKillboard no tiene ese killmail.",
+      "failed": "No se pudieron cargar los killmails: {message}",
+      "trackFailed": "No se pudo seguir la batalla entre sistemas: {message}"
+    },
+    "status": {
+      "loading": "Obteniendo killmails de zKillboard…",
+      "tracking": "Siguiendo a las partes principales entre sistemas…"
+    },
+    "results": {
+      "title": "Enfrentamientos",
+      "none": "No se encontraron enfrentamientos cerca de esa hora. Los killmails de menos de 5 minutos aún no están disponibles.",
+      "window": "Búsqueda de {from} a {to} UTC en {system}.",
+      "isolated": "{count} kills no formaron un enfrentamiento.",
+      "item": "{kills} kills · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end} UTC · {system}",
+      "summary": "{kills} kills · {isk} ISK destruidos · {points} puntos",
+      "sideColumn": "Bando",
+      "side": "Bando {n}",
+      "other": "Otros",
+      "shipLine": "{flown} usadas, {lost} perdidas",
+      "pods": "Cápsulas perdidas: {count}",
+      "parties": "Alianzas/corporaciones",
+      "moveTo": "Mover a otro bando",
+      "reset": "Restablecer bandos"
+    },
+    "cols": {
+      "pilots": "Pilotos",
+      "kills": "Kills",
+      "losses": "Pérdidas",
+      "iskKilled": "ISK destruidos",
+      "iskLost": "ISK perdidos",
+      "efficiency": "Eficiencia",
+      "points": "Puntos"
+    },
+    "note": "Los killmails solo incluyen a los pilotos que causaron daño o murieron, así que el número de pilotos y naves es un mínimo. El ISK y los puntos son los valores que informa zKillboard.",
+    "level": {
+      "engagement": "Enfrentamiento",
+      "battle": "Batalla",
+      "hint": "Un enfrentamiento es un lugar de un sistema. Una batalla une varios lugares o una persecución entre sistemas. Una operación une varias batallas de la misma flota en pocas horas, incluso contra enemigos distintos.",
+      "operation": "Operación",
+      "ourSide": "Nuestro bando"
+    },
+    "timeline": {
+      "title": "ISK perdidos a lo largo del tiempo",
+      "axis": "{start} – {end} UTC, {minutes} min por barra"
+    },
+    "links": {
+      "title": "Por qué es una sola batalla",
+      "line": "{kind} · confianza {confidence} · {overlap} % de pilotos en común · {gap} min de diferencia",
+      "kind": {
+        "same-system": "Mismo sistema",
+        "gate": "Puertas estelares, {jumps} saltos",
+        "jump": "Salto o cyno, {ly} al",
+        "wormhole": "Posible agujero de gusano",
+        "same-fleet": "Mismo núcleo de flota"
+      },
+      "confidence": {
+        "high": "alta",
+        "medium": "media",
+        "low": "baja"
+      }
+    },
+    "share": {
+      "copy": "Copiar como imagen",
+      "copied": "Imagen copiada al portapapeles.",
+      "downloaded": "El navegador no permitió copiarla, así que se descargó la imagen.",
+      "failed": "No se pudo crear la imagen.",
+      "range": "{start} – {end} UTC"
+    },
+    "kills": {
+      "time": "Hora (UTC)",
+      "system": "Sistema",
+      "ship": "Nave perdida",
+      "victim": "Víctima",
+      "side": "Bando",
+      "value": "Valor",
+      "hint": "Haz clic en la hora para abrir el killmail en zKillboard en una pestaña nueva."
+    },
+    "children": {
+      "battle": "Encuentros incluidos ({count})",
+      "operation": "Batallas incluidas ({count})",
+      "place": "Lugar",
+      "value": "Valor",
+      "offset": "a {distance} del primer punto aquí",
+      "inside": "{count} encuentros"
+    },
+    "head": {
+      "duration": "{minutes} min",
+      "totalLost": "Pérdida total {isk}",
+      "pilots": "{count} pilotos",
+      "kills": "{count} bajas"
+    },
+    "team": {
+      "shipsLost": "Naves perdidas",
+      "damage": "Daño infligido"
+    },
+    "tabs": {
+      "involved": "Implicados",
+      "damage": "Daño",
+      "timeline": "Cronología",
+      "kills": "Killmails ({count})",
+      "parts": "Composición"
+    },
+    "pilots": {
+      "pilot": "Piloto",
+      "damage": "Daño",
+      "lostValue": "Valor perdido"
+    },
+    "damage": {
+      "byShip": "Daño por tipo de nave",
+      "byPilot": "Daño por piloto",
+      "note": "El daño es el total de cada atacante en cada killmail y solo incluye a quienes aparecen en un killmail. No hay daño por impacto, así que no se muestra una tasa de daño."
+    },
+    "lone": {
+      "inferred": "Deducido de killmails recientes",
+      "detail": "De {looked} killmails recientes: {together} junto a este bando, {against} en contra",
+      "looking": "Consultando killmails recientes de grupos aislados…"
+    }
+  }
+}

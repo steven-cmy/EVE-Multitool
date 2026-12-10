@@ -5,6 +5,7 @@ import routes from './routes';
 
 export default defineModule({
   id: 'industry',
+  optional: true,
   routes,
   nav: [
     {

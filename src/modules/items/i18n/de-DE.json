@@ -1,0 +1,164 @@
+{
+  "types": {
+    "market": "Markt",
+    "category": "Kategorie",
+    "browse": "Durchsuchen",
+    "dossier": "Dossier",
+    "itemsCount": "{count} Einträge",
+    "empty": "Nichts anzuzeigen",
+    "published": "Veröffentlicht",
+    "openInFitting": "Im Fitting öffnen",
+    "unpublished": "Unveröffentlicht",
+    "showUnpublished": "Unveröffentlichte anzeigen",
+    "loadFailed": "Laden fehlgeschlagen",
+    "notFound": {
+      "title": "Nicht gefunden",
+      "description": "Dieser Gegenstand existiert nicht im statischen EVE-Datenexport."
+    },
+    "attributes": {
+      "overview": "Beschreibung",
+      "attributes": "Attribute",
+      "other": "Sonstiges",
+      "skills": "Benötigte Skills",
+      "roleBonuses": "Rollenboni",
+      "miscBonuses": "Weitere Boni",
+      "yes": "Ja",
+      "no": "Nein",
+      "level": "Stufe {level}",
+      "size": {
+        "small": "Klein",
+        "medium": "Mittel",
+        "large": "Groß",
+        "extraLarge": "Extragroß"
+      },
+      "raw": "Rohdaten",
+      "market": "Markt",
+      "perLevel": "Pro Stufe {skill}:"
+    },
+    "chip": {
+      "type": "TYP {id}",
+      "group": "GRUPPE {id}",
+      "market": "MARKT {id}"
+    },
+    "groupId": "Gruppe {id}",
+    "categoryId": "Kategorie {id}",
+    "iconAlt": "Symbol von Gegenstand {id}",
+    "renderAlt": "Rendering von Gegenstand {id}",
+    "path": {
+      "inventory": "Gegenstandspfad",
+      "market": "Marktpfad"
+    },
+    "skillTree": {
+      "progress": "Gelernt {current} / benötigt {required}",
+      "met": "Voraussetzung erfüllt",
+      "unmet": "Voraussetzung nicht erfüllt"
+    },
+    "compare": {
+      "tab": "Vergleich",
+      "attribute": "Attribut",
+      "onlyDiff": "Nur Unterschiede anzeigen",
+      "price": "Geschätzter Preis",
+      "sortBy": "Nach „{name}“ sortieren",
+      "empty": "Keine weiteren Varianten in derselben Gruppe und Marktgruppe.",
+      "truncated": "Es werden nur {count} Gegenstände angezeigt.",
+      "current": "Aktuell",
+      "failed": "Vergleichsdaten konnten nicht geladen werden.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Fraktion",
+        "5": "Offizier",
+        "6": "Deadspace",
+        "14": "Tech III"
+      },
+      "layoutVertical": "Gegenstände als Spalten",
+      "layoutHorizontal": "Gegenstände als Zeilen",
+      "item": "Gegenstand",
+      "best": "Beste",
+      "worst": "Schlechteste",
+      "legendMiddle": "Zwischen bestem und schlechtestem Wert",
+      "assumedHigh": "Keine Richtung im SDE, höher gilt als besser",
+      "legend": "Grün ist besser, Rot schlechter – nach der Richtung des jeweiligen Attributs im SDE (bei „niedriger ist besser“ umgekehrt; ohne Angabe zählt höher als besser). ▲/▼ markieren zusätzlich den besten und schlechtesten Wert. Gleiche Werte und nichtnumerische Attribute werden nicht eingefärbt."
+    },
+    "resist": {
+      "shield": "Schildresistenzen",
+      "armor": "Panzerungsresistenzen",
+      "hull": "Strukturresistenzen"
+    },
+    "tabs": {
+      "usedBy": "Verwendet von",
+      "usedWith": "Verwendet mit",
+      "industry": "Industrie",
+      "process": "Prozess",
+      "pi": "Planetar",
+      "mine": "Bergbau"
+    },
+    "usage": {
+      "empty": "Für diesen Gegenstand wurde nichts gefunden.",
+      "showMore": "{count} weitere anzeigen",
+      "by": {
+        "skill": "Gegenstände, die diese Fertigkeit benötigen",
+        "weapon": "Waffen, die dies abfeuern können",
+        "manufacturing": "Als Material in der Fertigung verwendet",
+        "reaction": "Als Material in Reaktionen verwendet",
+        "invention": "Als Eingabe bei der Erfindung verwendet",
+        "reverse": "Kopie · {n} Läufe · unten: Reverse-Engineering-Kosten",
+        "ship": "Schiffe, die dies ausrüsten können"
+      },
+      "with": {
+        "charge": "Kompatible Munition und Ladungen",
+        "fitting": "Auf dieses Schiff beschränkte Gegenstände"
+      }
+    },
+    "industry": {
+      "none": "Dieser Gegenstand kann weder gefertigt noch durch eine Reaktion hergestellt werden.",
+      "blueprint": "Blaupause",
+      "import": "In Industrie-Werkzeug importieren",
+      "openReaction": "Im Reaktionswerkzeug öffnen",
+      "addToPlan": "Zum Produktionsplan hinzufügen"
+    },
+    "process": {
+      "time": "Zeit",
+      "inputs": "Eingaben",
+      "outputs": "Ausgaben",
+      "skills": "Benötigte Fertigkeiten",
+      "item": "Gegenstand",
+      "baseQuantity": "Pro Durchlauf",
+      "totalQuantity": "Gesamt",
+      "totalPrice": "Gesamtpreis",
+      "grandTotal": "Summe",
+      "unpricedNote": "{count} Posten ohne Preis nicht eingerechnet",
+      "none": "Diese Blaupause hat keine Aktivitäten.",
+      "noTool": "Für diese Aktivität gibt es noch keinen Rechner",
+      "activity": {
+        "manufacturing": "Fertigung",
+        "reaction": "Reaktion",
+        "invention": "Erfindung",
+        "copying": "Kopieren",
+        "research_material": "Materialeffizienz-Forschung",
+        "research_time": "Zeiteffizienz-Forschung"
+      },
+      "import": {
+        "manufacturing": "In Industrie importieren (Fertigung)",
+        "invention": "Im Invention-Werkzeug öffnen",
+        "research_material": "Im Forschungswerkzeug öffnen",
+        "research_time": "Im Forschungswerkzeug öffnen",
+        "copying": "Im Kopierwerkzeug öffnen",
+        "inventionOf": "Diese Blaupause erfinden",
+        "reverse": "Im Reverse-Engineering-Werkzeug öffnen",
+        "reverseOf": "Diese Blaupause per Reverse Engineering gewinnen",
+        "reaction": "Im Reaktionswerkzeug öffnen"
+      }
+    },
+    "retry": "Erneut versuchen"
+  },
+  "browse": {
+    "title": "Gegenstandsbrowser",
+    "modeMarket": "Markt",
+    "modeCategory": "Kategorien",
+    "expand": "Aufklappen",
+    "collapse": "Zuklappen"
+  }
+}

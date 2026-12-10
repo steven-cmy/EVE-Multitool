@@ -325,7 +325,7 @@
               <n-button size="tiny" :disabled="priceRows.length === 0" @click="copyMultibuy">
                 {{ i18n.t('fitting.window.copyMultibuy') }}
               </n-button>
-              <n-button size="tiny" :disabled="priceRows.length === 0" @click="openPriceAppraisal">
+              <n-button v-if="canAppraise" size="tiny" :disabled="priceRows.length === 0" @click="openPriceAppraisal">
                 {{ i18n.t('fitting.window.openAppraisal') }}
               </n-button>
             </div>
@@ -674,7 +674,7 @@ import { basisPrice, makeBasis } from '@/shared/market/priceBasis';
 import { readPriceMethod } from '@/shared/market/priceMethod';
 import { formatAttributeValue } from '@/core/sde/format';
 import { getDogmaUnits } from '@/core/sde/queries';
-import { setPendingAppraisal } from '@/shared/appraisalQueue';
+import { emit, hasListeners } from '@/core/events/bus';
 
 const CURRENT_KEY = 'fitting-current';
 const TABS_KEY = 'fitting-tabs-v1';
@@ -1070,14 +1070,15 @@ const copyMultibuy = async () => {
   }
 };
 
+/** 估价模块被关掉时没有人处理这个事件，按钮就不显示 */
+const canAppraise = computed(() => hasListeners('items:appraise'));
 const openPriceAppraisal = () => {
   if (priceRows.value.length === 0) {
     return;
   }
-  setPendingAppraisal(
-    priceRows.value.map((row) => ({ typeID: row.typeID, name: row.name, quantity: row.quantity })),
-  );
-  void router.push({ name: 'appraisal' });
+  emit('items:appraise', {
+    items: priceRows.value.map((row) => ({ typeID: row.typeID, name: row.name, quantity: row.quantity })),
+  });
 };
 
 /** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */

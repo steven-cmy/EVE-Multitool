@@ -1,8 +1,7 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-
-const dir = join(process.cwd(), 'src/core/i18n');
+import { languageNames } from '..';
+import { allLocales, loadMessages, partFiles } from './messages';
 
 const flatten = (node: unknown, prefix = '', out = new Map<string, string>()) => {
   for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
@@ -16,11 +15,30 @@ const flatten = (node: unknown, prefix = '', out = new Map<string, string>()) =>
   return out;
 };
 
-const load = (file: string) => flatten(JSON.parse(readFileSync(join(dir, file), 'utf8')));
+const load = (locale: string) => flatten(loadMessages(locale));
 const placeholders = (text: string) => (text.match(/\{[^}]*\}/g) ?? []).sort();
 
-const english = load('en-US.json');
-const others = readdirSync(dir).filter((file) => file.endsWith('.json') && file !== 'en-US.json');
+const english = load('en-US');
+const others = allLocales().filter((locale) => locale !== 'en-US');
+
+describe('语言包分片', () => {
+  it('每种语言的分片文件一样多，顶层 key 在分片之间不重复', () => {
+    const names = (locale: string) =>
+      partFiles(locale).map((file) => /modules[\/]([^\/]+)[\/]i18n/.exec(file)?.[1] ?? 'core');
+    const reference = names('en-US');
+    for (const locale of allLocales()) {
+      expect(names(locale)).toEqual(reference);
+      const keys = partFiles(locale).flatMap((file) => Object.keys(JSON.parse(readFileSync(file, 'utf8'))));
+      expect(keys.length).toBe(new Set(keys).size);
+    }
+  });
+
+  it('语言选单里的名字和各语言的 languageName 一致', () => {
+    for (const locale of allLocales()) {
+      expect(languageNames[locale]).toBe(loadMessages(locale).languageName);
+    }
+  });
+});
 
 describe.each(others)('%s', (file) => {
   const messages = load(file);

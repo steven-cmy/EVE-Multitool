@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { patchSettings } from '@/core/settings/settings';
+import { ensureLocale, languageNames, supportedLocales } from '@/core/i18n';
 import {
   enUS,
   zhCN,
@@ -41,8 +42,10 @@ type UILocale = {
 export const useLanguageStore = defineStore('LanguageStore', () => {
   const i18n = useI18n();
 
-  function setLocale(newLocale: string) {
+  async function setLocale(newLocale: string) {
     if (newLocale !== i18n.locale.value) {
+      // 先把这种语言的文案下载好再切换，否则界面会闪一下 key
+      await ensureLocale(newLocale);
       patchSettings({ locale: newLocale });
       i18n.locale.value = newLocale;
     }
@@ -57,23 +60,16 @@ export const useLanguageStore = defineStore('LanguageStore', () => {
   const getShortLocale = () => short(i18n.locale.value);
   const getDenseLocale = () => dense(i18n.locale.value);
 
-  const availableLocales = () => {
-    const { availableLocales } = i18n;
-    return availableLocales.map((loc) => ({
-      value: loc,
-      label: (i18n.messages.value[loc]?.languageName || loc) as string,
-    }));
-  };
+  const availableLocales = () =>
+    supportedLocales.map((loc) => ({ value: loc, label: languageNames[loc] ?? loc }));
 
   const getLocaleCodes = () => {
-    const { availableLocales } = i18n;
-    return availableLocales.map((loc) => dense(loc));
+    return supportedLocales.map((loc) => dense(loc));
   };
 
   const getUILocales = () => {
-    const { availableLocales } = i18n;
     const locales: Record<string, UILocale> = {};
-    availableLocales.forEach((loc) => {
+    supportedLocales.forEach((loc) => {
       const key = dense(loc);
       locales[loc] = (uiLocaleMap[key] ?? uiLocaleMap['enUS']) as UILocale;
     });

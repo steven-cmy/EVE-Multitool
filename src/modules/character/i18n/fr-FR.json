@@ -1,0 +1,30 @@
+{
+  "character": {
+    "title": "Données du personnage",
+    "notLoggedIn": "Connectez-vous avec un personnage EVE pour importer compétences, plans, actifs et travaux industriels.",
+    "hint": "Les données restent dans ce navigateur et s'actualisent à la main ; aucune interrogation automatique.",
+    "kinds": {
+      "skills": "Compétences",
+      "blueprints": "Plans",
+      "assets": "Actifs",
+      "jobs": "Travaux industriels",
+      "planets": "Colonies planétaires"
+    },
+    "count": "{count} entrées",
+    "updated": "Mis à jour {time}",
+    "never": "Pas encore importé",
+    "assetsNote": "Les modules montés, implants et similaires sont ignorés ; seul le stock est conservé.",
+    "refresh": "Actualiser",
+    "wait": "Dans {minutes} min",
+    "grant": "Accorder l'accès",
+    "errors": {
+      "missingScope": "Accès non encore accordé pour ces données.",
+      "unauthorized": "Connexion expirée.",
+      "rateLimited": "Limité par ESI, réessayez dans {seconds} s.",
+      "server": "ESI rencontre des problèmes, réessayez plus tard.",
+      "network": "Erreur réseau, vérifiez votre connexion.",
+      "notFound": "Introuvable.",
+      "http": "La requête a échoué."
+    }
+  }
+}

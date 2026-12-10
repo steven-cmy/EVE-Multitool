@@ -1,3 +1,4 @@
+import { createCapability } from '../registry';
 import { esiMarketSource } from './esiSource';
 import { isGlobalMarketType, marketLocationFor, marketRegionFor } from './globalMarket';
 import type {
@@ -11,16 +12,18 @@ import type {
 
 /**
  * 市场数据门面：**页面/组件只允许通过这里取市场数据**，
- * 这样以后换成自建后端时只需要替换 `source`，页面不用改。
+ * 这样以后换成自建后端时只需要替换 数据源，页面不用改。
  */
 
-let source: MarketDataSource = esiMarketSource;
+/** 价格能力：默认提供者是 ESI，其它提供者通过 `pricesCapability.register` 加入 */
+export const pricesCapability = createCapability<MarketDataSource>('prices', 'esi', esiMarketSource);
 
-export const getMarketSource = (): MarketDataSource => source;
+export const getMarketSource = (): MarketDataSource => pricesCapability.current();
 
 /** 给测试或未来的自建后端用；页面不要直接调 */
 export const setMarketSource = (next: MarketDataSource): void => {
-  source = next;
+  pricesCapability.register('custom', next);
+  pricesCapability.use('custom');
 };
 
 /** 统计缓存有效期：5 分钟（与 ESI 订单的更新频率一致） */
@@ -71,7 +74,7 @@ export async function getMarketStats(
     return running;
   }
 
-  const request = source
+  const request = getMarketSource()
     .getStats(marketLocationFor(location, typeId), [typeId])
     .then((stats) => {
       const value = stats.get(typeId);
@@ -118,8 +121,8 @@ export async function getMarketStatsBatch(
 
   // 全宇宙市场的物品地点不同，不能混在同一批里
   const batch = missing.filter((typeId) => !isGlobalMarketType(typeId));
-  if (batch.length > 0 && source.capabilities.batchStats) {
-    const stats = await source.getStats(location, batch, (stepDone, stepTotal) => {
+  if (batch.length > 0 && getMarketSource().capabilities.batchStats) {
+    const stats = await getMarketSource().getStats(location, batch, (stepDone, stepTotal) => {
       onProgress?.(done + stepDone, Math.max(total, done + stepTotal));
     });
     for (const [typeId, value] of stats) {
@@ -167,15 +170,15 @@ export type {
 
 /** 星域内某物品的全部订单；缓存在 HTTP 层（按 ESI 的 Expires） */
 export const getMarketOrders = (regionId: number, typeId: number): Promise<MarketOrder[]> =>
-  source.getOrders(marketRegionFor(regionId, typeId), typeId);
+  getMarketSource().getOrders(marketRegionFor(regionId, typeId), typeId);
 
 /** 历史走势（星域级日线，按日期升序） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>
-  source.getHistory(marketRegionFor(regionId, typeId), typeId);
+  getMarketSource().getHistory(marketRegionFor(regionId, typeId), typeId);
 
 /** CCP 参考价（全宇宙 `/markets/prices`，`average_price` 才是可用的市场参考价） */
 export const getReferencePrices = (): Promise<Map<number, ReferencePrice>> =>
-  source.getReferencePrices();
+  getMarketSource().getReferencePrices();
 
 /** 市场分组下的物品 id（ESI 的 market groups 路由；SDE 没有反向关系） */
 export { getMarketGroupTypeIds } from '../../esi/market';

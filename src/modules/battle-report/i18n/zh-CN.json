@@ -1,0 +1,145 @@
+{
+  "br": {
+    "title": "战报",
+    "kicker": "击毁报告汇总",
+    "intro": "从一封击毁报告，或某个星系与时间点出发，找出相关战斗，看谁打了谁，以及每一方的 ISK、点数和舰船。数据来自 zKillboard 和 ESI。",
+    "input": {
+      "mode": {
+        "kill": "击毁报告",
+        "system": "星系与时间"
+      },
+      "kill": "击毁报告链接或 ID",
+      "killHint": "zKillboard 或 ESI 的击毁报告链接，或纯数字 ID",
+      "system": "星系",
+      "systemHint": "按名称或 ID 搜索",
+      "time": "时间（UTC）",
+      "timeHint": "例如 2026-12-01 18:30",
+      "run": "查找战斗",
+      "running": "查找中…"
+    },
+    "errors": {
+      "badKill": "这不是击毁报告链接或 ID。",
+      "badTime": "请按 UTC 填写时间，格式为 YYYY-MM-DD HH:mm。",
+      "noSystem": "请选择星系。",
+      "notFound": "zKillboard 上没有这封击毁报告。",
+      "failed": "无法加载击毁报告：{message}",
+      "trackFailed": "无法跨星系跟踪这场战斗：{message}"
+    },
+    "status": {
+      "loading": "正在从 zKillboard 获取击毁报告…",
+      "tracking": "正在跨星系跟踪主要各方…"
+    },
+    "results": {
+      "title": "遭遇",
+      "none": "该时间附近没有找到遭遇。不足 5 分钟的击毁报告暂时还取不到。",
+      "window": "在 {system} 搜索了 {from} 至 {to}（UTC）。",
+      "isolated": "有 {count} 封击毁没有形成遭遇。",
+      "item": "{kills} 次击毁 · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}（UTC）· {system}",
+      "summary": "{kills} 次击毁 · 击毁 {isk} ISK · {points} 点",
+      "sideColumn": "阵营",
+      "side": "第 {n} 方",
+      "other": "其他",
+      "shipLine": "出场 {flown}，损失 {lost}",
+      "pods": "损失胶囊：{count}",
+      "parties": "联盟/军团",
+      "moveTo": "移到另一方",
+      "reset": "重置阵营"
+    },
+    "cols": {
+      "pilots": "飞行员",
+      "kills": "击毁",
+      "losses": "损失",
+      "iskKilled": "击毁 ISK",
+      "iskLost": "损失 ISK",
+      "efficiency": "效率",
+      "points": "点数"
+    },
+    "note": "击毁报告只列出造成伤害或被击毁的飞行员，所以飞行员和舰船数量是下限。ISK 和点数是 zKillboard 给出的数值。",
+    "level": {
+      "engagement": "遭遇",
+      "battle": "战斗",
+      "hint": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起；行动是几个小时内同一支舰队打的几场战斗，对手可以各不相同。",
+      "operation": "行动",
+      "ourSide": "我方"
+    },
+    "timeline": {
+      "title": "各时段损失 ISK",
+      "axis": "{start} – {end}（UTC），每根柱 {minutes} 分钟"
+    },
+    "links": {
+      "title": "为什么算同一场战斗",
+      "line": "{kind} · 置信度{confidence} · 共同飞行员 {overlap}% · 相隔 {gap} 分钟",
+      "kind": {
+        "same-system": "同一星系",
+        "gate": "星门，{jumps} 跳",
+        "jump": "跳跃或诱导传送，{ly} 光年",
+        "wormhole": "可能经由虫洞",
+        "same-fleet": "同一批主力"
+      },
+      "confidence": {
+        "high": "高",
+        "medium": "中",
+        "low": "低"
+      }
+    },
+    "share": {
+      "copy": "复制为图片",
+      "copied": "图片已复制到剪贴板。",
+      "downloaded": "浏览器不允许复制，已改为下载这张图片。",
+      "failed": "生成图片失败。",
+      "range": "{start} – {end}（UTC）"
+    },
+    "kills": {
+      "time": "时间（UTC）",
+      "system": "星系",
+      "ship": "损失舰船",
+      "victim": "受害者",
+      "side": "所属",
+      "value": "价值",
+      "hint": "点击时间在新标签页打开 zKillboard 上的对应击毁报告。"
+    },
+    "children": {
+      "battle": "包含的遭遇（{count}）",
+      "operation": "包含的战斗（{count}）",
+      "place": "地点",
+      "value": "价值",
+      "offset": "距此星系第一处 {distance}",
+      "inside": "含 {count} 次遭遇"
+    },
+    "head": {
+      "duration": "历时 {minutes} 分钟",
+      "totalLost": "总损失 {isk}",
+      "pilots": "{count} 名飞行员",
+      "kills": "{count} 次击毁"
+    },
+    "team": {
+      "shipsLost": "损失舰船",
+      "damage": "造成伤害"
+    },
+    "tabs": {
+      "involved": "参战",
+      "damage": "伤害",
+      "timeline": "时间线",
+      "kills": "击毁（{count}）",
+      "parts": "构成"
+    },
+    "pilots": {
+      "pilot": "飞行员",
+      "damage": "伤害",
+      "lostValue": "损失价值"
+    },
+    "damage": {
+      "byShip": "按舰种的伤害",
+      "byPilot": "按飞行员的伤害",
+      "note": "伤害取自每封击毁报告里各攻击者的伤害总量，只包含出现在击毁报告上的人。没有逐次伤害，所以不显示伤害速率。"
+    },
+    "lone": {
+      "inferred": "据近期 KB 推断",
+      "detail": "近期 {looked} 封击毁里，与这一方同场 {together} 次、互相打 {against} 次",
+      "looking": "正在查询落单方的近期击毁…"
+    }
+  }
+}

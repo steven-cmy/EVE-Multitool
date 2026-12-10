@@ -4,6 +4,7 @@ import routes from './routes';
 
 export default defineModule({
   id: 'rdf',
+  optional: true,
   routes,
   nav: [
     {

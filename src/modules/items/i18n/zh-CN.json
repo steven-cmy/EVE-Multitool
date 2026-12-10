@@ -1,0 +1,164 @@
+{
+  "types": {
+    "market": "市场",
+    "category": "分类",
+    "browse": "浏览",
+    "dossier": "档案",
+    "itemsCount": "{count} 项",
+    "empty": "没有可显示的条目",
+    "published": "已发布",
+    "openInFitting": "装配",
+    "unpublished": "未发布",
+    "showUnpublished": "显示未发布",
+    "loadFailed": "加载失败",
+    "notFound": {
+      "title": "未找到",
+      "description": "EVE 静态数据中没有这个条目。"
+    },
+    "attributes": {
+      "overview": "描述",
+      "attributes": "属性",
+      "other": "其他",
+      "skills": "技能需求",
+      "roleBonuses": "特有加成",
+      "miscBonuses": "其它加成",
+      "yes": "是",
+      "no": "否",
+      "level": "等级 {level}",
+      "size": {
+        "small": "小",
+        "medium": "中",
+        "large": "大",
+        "extraLarge": "超大"
+      },
+      "raw": "原始数据",
+      "market": "市场",
+      "perLevel": "每级 {skill} 技能等级加成："
+    },
+    "chip": {
+      "type": "物品 {id}",
+      "group": "分组 {id}",
+      "market": "市场分组 {id}"
+    },
+    "groupId": "分组 {id}",
+    "categoryId": "分类 {id}",
+    "iconAlt": "物品 {id} 的图标",
+    "renderAlt": "物品 {id} 的渲染图",
+    "path": {
+      "inventory": "物品分类路径",
+      "market": "市场分组路径"
+    },
+    "skillTree": {
+      "progress": "已学 {current} / 需要 {required}",
+      "met": "已满足",
+      "unmet": "未满足"
+    },
+    "compare": {
+      "tab": "对比",
+      "attribute": "属性",
+      "onlyDiff": "只显示不同的属性",
+      "price": "估价",
+      "sortBy": "按「{name}」排序",
+      "empty": "同物品组、同市场分组下没有其他变体。",
+      "truncated": "仅显示 {count} 个物品。",
+      "current": "当前",
+      "failed": "对比数据加载失败。",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "科技 I",
+        "2": "科技 II",
+        "3": "故事线",
+        "4": "势力",
+        "5": "官员",
+        "6": "死亡空间",
+        "14": "科技 III"
+      },
+      "layoutVertical": "物品为列",
+      "layoutHorizontal": "物品为行",
+      "item": "物品",
+      "best": "最优",
+      "worst": "最差",
+      "legendMiddle": "介于最优与最差之间",
+      "assumedHigh": "SDE 未给方向，按越高越好",
+      "legend": "绿色更好、红色更差，方向取自 SDE 中该属性的高低好坏（标明越低越好的会反转；没有方向的按越高越好）。▲/▼ 同样标出最优和最差。数值相同的属性和非数值属性不着色。"
+    },
+    "resist": {
+      "shield": "护盾抗性",
+      "armor": "装甲抗性",
+      "hull": "结构抗性"
+    },
+    "tabs": {
+      "usedBy": "被使用",
+      "usedWith": "配合使用",
+      "industry": "工业",
+      "process": "流程",
+      "pi": "行星开发",
+      "mine": "采矿"
+    },
+    "usage": {
+      "empty": "没有找到相关物品。",
+      "showMore": "再显示 {count} 个",
+      "by": {
+        "skill": "需要该技能的物品",
+        "weapon": "可以发射它的武器",
+        "manufacturing": "制造时用作材料",
+        "reaction": "反应时用作材料",
+        "invention": "发明时用作输入",
+        "reverse": "副本 · {n} 次 · 下限：逆向工程成本",
+        "ship": "可以装配它的舰船"
+      },
+      "with": {
+        "charge": "可用的弹药和装药",
+        "fitting": "限定该舰船的物品"
+      }
+    },
+    "industry": {
+      "none": "该物品无法制造，也不能通过反应产出。",
+      "blueprint": "蓝图",
+      "import": "导入工业工具",
+      "openReaction": "在反应工具中打开",
+      "addToPlan": "加入生产计划"
+    },
+    "process": {
+      "time": "时间",
+      "inputs": "输入",
+      "outputs": "输出",
+      "skills": "所需技能",
+      "item": "物品",
+      "baseQuantity": "每流程",
+      "totalQuantity": "合计",
+      "totalPrice": "总价",
+      "grandTotal": "总计",
+      "unpricedNote": "{count} 项无价格，未计入",
+      "none": "该蓝图没有任何活动。",
+      "noTool": "该活动暂无对应的计算工具",
+      "activity": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "invention": "发明",
+        "copying": "复制",
+        "research_material": "材料效率研究",
+        "research_time": "时间效率研究"
+      },
+      "import": {
+        "manufacturing": "导入工业工具（制造）",
+        "invention": "在发明工具中打开",
+        "research_material": "在研究工具中打开",
+        "research_time": "在研究工具中打开",
+        "copying": "在复制工具中打开",
+        "inventionOf": "用发明获得这张图",
+        "reverse": "在逆向工程工具中打开",
+        "reverseOf": "用逆向工程获得这张图",
+        "reaction": "在反应工具中打开"
+      }
+    },
+    "retry": "重试"
+  },
+  "browse": {
+    "title": "物品浏览器",
+    "modeMarket": "市场",
+    "modeCategory": "分类",
+    "expand": "展开",
+    "collapse": "折叠"
+  }
+}

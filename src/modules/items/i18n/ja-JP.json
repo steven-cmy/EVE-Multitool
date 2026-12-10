@@ -1,0 +1,164 @@
+{
+  "types": {
+    "market": "マーケット",
+    "category": "カテゴリー",
+    "browse": "ブラウズ",
+    "dossier": "詳細情報",
+    "itemsCount": "{count}件",
+    "empty": "表示するものがありません",
+    "published": "公開",
+    "openInFitting": "フィッティングで開く",
+    "unpublished": "非公開",
+    "showUnpublished": "非公開を表示",
+    "loadFailed": "読み込みに失敗しました",
+    "notFound": {
+      "title": "見つかりません",
+      "description": "このアイテムはEVE静的データエクスポートに存在しません。"
+    },
+    "attributes": {
+      "overview": "説明",
+      "attributes": "属性",
+      "other": "その他",
+      "skills": "必要スキル",
+      "roleBonuses": "ロールボーナス",
+      "miscBonuses": "その他のボーナス",
+      "yes": "はい",
+      "no": "いいえ",
+      "level": "レベル{level}",
+      "size": {
+        "small": "小型",
+        "medium": "中型",
+        "large": "大型",
+        "extraLarge": "超大型"
+      },
+      "raw": "生データ",
+      "market": "マーケット",
+      "perLevel": "{skill} スキルレベルごと："
+    },
+    "chip": {
+      "type": "タイプ {id}",
+      "group": "グループ {id}",
+      "market": "マーケット {id}"
+    },
+    "groupId": "グループ {id}",
+    "categoryId": "カテゴリー {id}",
+    "iconAlt": "アイテム{id}のアイコン",
+    "renderAlt": "アイテム{id}のレンダー画像",
+    "path": {
+      "inventory": "アイテムの分類パス",
+      "market": "マーケットグループのパス"
+    },
+    "skillTree": {
+      "progress": "習得 {current} / 必要 {required}",
+      "met": "要件を満たしています",
+      "unmet": "要件を満たしていません"
+    },
+    "compare": {
+      "tab": "比較",
+      "attribute": "属性",
+      "onlyDiff": "異なる属性のみ表示",
+      "price": "推定価格",
+      "sortBy": "{name}で並べ替え",
+      "empty": "同じグループ・同じマーケットグループに他のバリエーションはありません。",
+      "truncated": "{count} 個のアイテムのみ表示しています。",
+      "current": "現在",
+      "failed": "比較データの読み込みに失敗しました。",
+      "metaLevel": "メタ {level}",
+      "meta": {
+        "1": "テック I",
+        "2": "テック II",
+        "3": "ストーリーライン",
+        "4": "派閥",
+        "5": "オフィサー",
+        "6": "デッドスペース",
+        "14": "テック III"
+      },
+      "layoutVertical": "アイテムを列に",
+      "layoutHorizontal": "アイテムを行に",
+      "item": "アイテム",
+      "best": "最良",
+      "worst": "最悪",
+      "legendMiddle": "最良と最悪の間",
+      "assumedHigh": "SDE に方向がないため、高いほど良いとして扱っています",
+      "legend": "緑が良く、赤が悪いことを表します。方向は SDE の各属性の設定に従い（低いほど良いと指定された属性は反転）、指定がない場合は高いほど良いとします。▲/▼ でも最良と最悪を示します。値が同じ属性と数値以外の属性は色が付きません。"
+    },
+    "resist": {
+      "shield": "シールド耐性",
+      "armor": "アーマー耐性",
+      "hull": "構造耐性"
+    },
+    "tabs": {
+      "usedBy": "使用される先",
+      "usedWith": "併用",
+      "industry": "産業",
+      "process": "プロセス",
+      "pi": "惑星開発",
+      "mine": "採掘"
+    },
+    "usage": {
+      "empty": "このアイテムに関する情報は見つかりませんでした。",
+      "showMore": "さらに {count} 件表示",
+      "by": {
+        "skill": "このスキルを必要とするアイテム",
+        "weapon": "発射できる武器",
+        "manufacturing": "製造の素材として使用",
+        "reaction": "リアクションの素材として使用",
+        "invention": "発明の入力として使用",
+        "reverse": "コピー · {n} 回 · 下限：リバースエンジニアリングコスト",
+        "ship": "装備できる艦船"
+      },
+      "with": {
+        "charge": "対応する弾薬・チャージ",
+        "fitting": "この艦船専用のアイテム"
+      }
+    },
+    "industry": {
+      "none": "このアイテムは製造もリアクションでの生産もできません。",
+      "blueprint": "設計図",
+      "import": "産業ツールにインポート",
+      "openReaction": "リアクションツールで開く",
+      "addToPlan": "生産計画に追加"
+    },
+    "process": {
+      "time": "時間",
+      "inputs": "入力",
+      "outputs": "出力",
+      "skills": "必要スキル",
+      "item": "アイテム",
+      "baseQuantity": "1回あたり",
+      "totalQuantity": "合計",
+      "totalPrice": "合計価格",
+      "grandTotal": "合計",
+      "unpricedNote": "価格のない {count} 件は含まれていません",
+      "none": "この設計図にはアクティビティがありません。",
+      "noTool": "このアクティビティ用の計算ツールはまだありません",
+      "activity": {
+        "manufacturing": "製造",
+        "reaction": "リアクション",
+        "invention": "発明",
+        "copying": "コピー",
+        "research_material": "素材効率研究",
+        "research_time": "時間効率研究"
+      },
+      "import": {
+        "manufacturing": "産業にインポート（製造）",
+        "invention": "発明ツールで開く",
+        "research_material": "研究ツールで開く",
+        "research_time": "研究ツールで開く",
+        "copying": "コピーツールで開く",
+        "inventionOf": "このブループリントを発明",
+        "reverse": "リバースエンジニアリングツールで開く",
+        "reverseOf": "このブループリントをリバースエンジニアリング",
+        "reaction": "リアクションツールで開く"
+      }
+    },
+    "retry": "再試行"
+  },
+  "browse": {
+    "title": "アイテムブラウザ",
+    "modeMarket": "市場",
+    "modeCategory": "カテゴリ",
+    "expand": "展開",
+    "collapse": "折りたたむ"
+  }
+}
