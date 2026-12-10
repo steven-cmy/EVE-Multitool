@@ -36,15 +36,17 @@ export const adaptBackendKill = (kill: Kill): BattleKillmail => ({
   time: kill.time,
   solarSystemID: kill.solarSystemID,
   position: kill.position ? { x: kill.position.x, y: kill.position.y, z: kill.position.z } : undefined,
-  zkb: {
-    totalValue: kill.zkb.totalValue,
-    points: kill.zkb.points,
-    npc: kill.zkb.npc,
-    solo: kill.zkb.solo,
-    awox: kill.zkb.awox,
-    locationID: orUndefined(kill.zkb.locationID),
-    labels: kill.zkb.labels,
-  },
+  zkb: kill.zkb
+    ? {
+        totalValue: kill.zkb.totalValue,
+        points: kill.zkb.points,
+        npc: kill.zkb.npc,
+        solo: kill.zkb.solo,
+        awox: kill.zkb.awox,
+        locationID: orUndefined(kill.zkb.locationID),
+        labels: kill.zkb.labels,
+      }
+    : undefined,
   victim: {
     characterID: orUndefined(kill.victim.characterID),
     corporationID: orUndefined(kill.victim.corporationID),

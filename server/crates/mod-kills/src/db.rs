@@ -10,7 +10,8 @@ use sqlx::{Row, SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::model::{
-    Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, R2z2Entry,
+    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb,
+    KillsStatus, R2z2Entry, ZkbInput,
 };
 use crate::time::{format_iso, parse_iso};
 
@@ -34,7 +35,8 @@ const SCHEMA: &[&str] = &[
         awox INTEGER NOT NULL,
         location_id INTEGER,
         pos_x REAL, pos_y REAL, pos_z REAL,
-        labels TEXT NOT NULL
+        labels TEXT NOT NULL,
+        has_zkb INTEGER NOT NULL DEFAULT 1
     )",
     "CREATE INDEX IF NOT EXISTS kills_kill_ts ON kills_kill (ts)",
     "CREATE INDEX IF NOT EXISTS kills_kill_system ON kills_kill (system_id, ts)",
@@ -56,6 +58,7 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_attacker_corp ON kills_attacker (corporation_id, kill_id)",
     "CREATE INDEX IF NOT EXISTS kills_attacker_alliance ON kills_attacker (alliance_id, kill_id)",
     "CREATE TABLE IF NOT EXISTS kills_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,7 +107,7 @@ pub struct KillsDb {
     schema: OnceCell<()>,
 }
 
-const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels";
+const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels, has_zkb";
 
 impl KillsDb {
     /// 连接到数据目录下的 `kills.db`；连接是惰性的，表结构在第一次使用时建立。
@@ -142,6 +145,20 @@ impl KillsDb {
                 for statement in SCHEMA {
                     sqlx::query(statement).execute(&self.pool).await?;
                 }
+                // 旧库没有 has_zkb 列：补上（旧数据都来自 R2Z2，有 zkb）
+                let columns = sqlx::query("PRAGMA table_info(kills_kill)")
+                    .fetch_all(&self.pool)
+                    .await?;
+                if !columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "has_zkb")
+                {
+                    sqlx::query(
+                        "ALTER TABLE kills_kill ADD COLUMN has_zkb INTEGER NOT NULL DEFAULT 1",
+                    )
+                    .execute(&self.pool)
+                    .await?;
+                }
                 Ok::<(), sqlx::Error>(())
             })
             .await
@@ -151,54 +168,31 @@ impl KillsDb {
     /// 写入一封击杀；已存在（同一封被重新处理）返回 false。
     pub async fn insert(&self, entry: &R2z2Entry) -> Result<bool, sqlx::Error> {
         self.ready().await?;
-        let Some(ts) = parse_iso(&entry.esi.killmail_time) else {
-            return Ok(false);
-        };
-        let victim = &entry.esi.victim;
         let mut transaction = self.pool.begin().await?;
-        let inserted = sqlx::query(&format!(
-            "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
-        ))
-        .bind(entry.killmail_id)
-        .bind(&entry.hash)
-        .bind(ts)
-        .bind(entry.esi.solar_system_id)
-        .bind(victim.character_id)
-        .bind(victim.corporation_id)
-        .bind(victim.alliance_id)
-        .bind(victim.ship_type_id)
-        .bind(victim.damage_taken)
-        .bind(entry.zkb.total_value)
-        .bind(entry.zkb.points)
-        .bind(entry.zkb.npc)
-        .bind(entry.zkb.solo)
-        .bind(entry.zkb.awox)
-        .bind(entry.zkb.location_id)
-        .bind(victim.position.as_ref().map(|p| p.x))
-        .bind(victim.position.as_ref().map(|p| p.y))
-        .bind(victim.position.as_ref().map(|p| p.z))
-        .bind(serde_json::to_string(&entry.zkb.labels).unwrap_or_else(|_| "[]".to_owned()))
-        .execute(&mut *transaction)
-        .await?
-        .rows_affected()
-            > 0;
-        if inserted {
-            for attacker in &entry.esi.attackers {
-                sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow) VALUES (?,?,?,?,?,?,?,?)")
-                    .bind(entry.killmail_id)
-                    .bind(attacker.character_id)
-                    .bind(attacker.corporation_id)
-                    .bind(attacker.alliance_id)
-                    .bind(attacker.ship_type_id)
-                    .bind(attacker.weapon_type_id)
-                    .bind(attacker.damage_done)
-                    .bind(attacker.final_blow)
-                    .execute(&mut *transaction)
-                    .await?;
+        let inserted = insert_in(
+            &mut transaction,
+            entry.killmail_id,
+            &entry.hash,
+            &entry.esi,
+            Some(&entry.zkb),
+        )
+        .await?;
+        transaction.commit().await?;
+        Ok(inserted)
+    }
+
+    /// 一次事务写入一批来自 EVE Ref 归档的击杀（没有 zkb）；返回新增条数，已有的不动。
+    pub async fn insert_archive(&self, kills: &[ArchiveKill]) -> Result<u64, sqlx::Error> {
+        self.ready().await?;
+        let mut transaction = self.pool.begin().await?;
+        let mut added = 0;
+        for kill in kills {
+            if insert_in(&mut transaction, kill.killmail_id, "", &kill.esi, None).await? {
+                added += 1;
             }
         }
         transaction.commit().await?;
-        Ok(inserted)
+        Ok(added)
     }
 
     pub async fn last_sequence(&self) -> Result<i64, sqlx::Error> {
@@ -216,6 +210,43 @@ impl KillsDb {
             .execute(&self.pool)
             .await?;
         Ok(())
+    }
+
+    /// 某天归档的记录：(文件大小, 是否完整)。
+    pub async fn day_state(&self, day: &str) -> Result<Option<(i64, bool)>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT size, complete FROM kills_days WHERE day = ?")
+            .bind(day)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map(|row| (row.get::<i64, _>(0), row.get::<bool, _>(1))))
+    }
+
+    pub async fn record_day(
+        &self,
+        day: &str,
+        size: i64,
+        complete: bool,
+        kills: i64,
+    ) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_days (day, size, complete, kills, at) VALUES (?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET size = excluded.size, complete = excluded.complete, kills = excluded.kills, at = excluded.at")
+            .bind(day)
+            .bind(size)
+            .bind(complete)
+            .bind(kills)
+            .bind(now_secs())
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    async fn complete_days(&self) -> Result<std::collections::HashSet<String>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query("SELECT day FROM kills_days WHERE complete = 1")
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(rows.iter().map(|row| row.get::<String, _>(0)).collect())
     }
 
     async fn state_value(&self, key: &str) -> Result<Option<i64>, sqlx::Error> {
@@ -371,6 +402,10 @@ impl KillsDb {
             .execute(&mut *transaction)
             .await?
             .rows_affected();
+        sqlx::query("DELETE FROM kills_days WHERE day < ?")
+            .bind(crate::time::day_string(ts))
+            .execute(&mut *transaction)
+            .await?;
         transaction.commit().await?;
         Ok(removed)
     }
@@ -382,20 +417,93 @@ impl KillsDb {
         )
         .fetch_one(&self.pool)
         .await?;
+        let live_from = self.state_value("coverage_from").await?.unwrap_or(0);
+        let complete = self.complete_days().await?;
+        let coverage_from = extend_coverage(live_from, &complete);
         Ok(KillsStatus {
             last_sequence: self.last_sequence().await?,
             kill_count: row.get(0),
             oldest: row.get(1),
             newest: row.get(2),
             retention_days,
-            coverage_from: self
-                .state_value("coverage_from")
-                .await?
-                .unwrap_or(0)
-                .max(now_secs() - i64::from(retention_days) * 86_400),
+            coverage_from: coverage_from.max(now_secs() - i64::from(retention_days) * 86_400),
+            archive_days: i64::try_from(complete.len()).unwrap_or(i64::MAX),
             caught_up_at: self.state_value("caught_up_at").await?.unwrap_or(0),
         })
     }
+}
+
+/// 实时采集的覆盖起点 `live_from` 往前，只要每一天的归档都完整入库，就一天天往前延伸。
+/// 起点所在那天的归档必须完整（它补上起点之前的那部分），否则不能延伸。
+pub fn extend_coverage(live_from: i64, complete: &std::collections::HashSet<String>) -> i64 {
+    if live_from <= 0 {
+        return live_from;
+    }
+    let mut day = crate::time::day_start(live_from);
+    let mut covered = live_from;
+    while complete.contains(&crate::time::day_string(day)) {
+        covered = day;
+        day -= 86_400;
+    }
+    covered
+}
+
+async fn insert_in(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    killmail_id: i64,
+    hash: &str,
+    esi: &EsiKillmail,
+    zkb: Option<&ZkbInput>,
+) -> Result<bool, sqlx::Error> {
+    let Some(ts) = parse_iso(&esi.killmail_time) else {
+        return Ok(false);
+    };
+    let victim = &esi.victim;
+    let default_zkb = ZkbInput::default();
+    let zkb_values = zkb.unwrap_or(&default_zkb);
+    let inserted = sqlx::query(&format!(
+        "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    ))
+    .bind(killmail_id)
+    .bind(hash)
+    .bind(ts)
+    .bind(esi.solar_system_id)
+    .bind(victim.character_id)
+    .bind(victim.corporation_id)
+    .bind(victim.alliance_id)
+    .bind(victim.ship_type_id)
+    .bind(victim.damage_taken)
+    .bind(zkb_values.total_value)
+    .bind(zkb_values.points)
+    .bind(zkb_values.npc)
+    .bind(zkb_values.solo)
+    .bind(zkb_values.awox)
+    .bind(zkb_values.location_id)
+    .bind(victim.position.as_ref().map(|p| p.x))
+    .bind(victim.position.as_ref().map(|p| p.y))
+    .bind(victim.position.as_ref().map(|p| p.z))
+    .bind(serde_json::to_string(&zkb_values.labels).unwrap_or_else(|_| "[]".to_owned()))
+    .bind(zkb.is_some())
+    .execute(&mut **transaction)
+    .await?
+    .rows_affected()
+        > 0;
+    if inserted {
+        for attacker in &esi.attackers {
+            sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow) VALUES (?,?,?,?,?,?,?,?)")
+                .bind(killmail_id)
+                .bind(attacker.character_id)
+                .bind(attacker.corporation_id)
+                .bind(attacker.alliance_id)
+                .bind(attacker.ship_type_id)
+                .bind(attacker.weapon_type_id)
+                .bind(attacker.damage_done)
+                .bind(attacker.final_blow)
+                .execute(&mut **transaction)
+                .await?;
+        }
+    }
+    Ok(inserted)
 }
 
 fn now_secs() -> i64 {
@@ -422,7 +530,7 @@ fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
         time: format_iso(row.get(2)),
         solar_system_id: row.get(3),
         position,
-        zkb: KillZkb {
+        zkb: row.get::<bool, _>(19).then(|| KillZkb {
             total_value: row.get(9),
             points: row.get(10),
             npc: row.get(11),
@@ -430,7 +538,7 @@ fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
             awox: row.get(13),
             location_id: row.get(14),
             labels: serde_json::from_str(&labels).unwrap_or_default(),
-        },
+        }),
         victim: KillVictim {
             character_id: row.get(4),
             corporation_id: row.get(5),

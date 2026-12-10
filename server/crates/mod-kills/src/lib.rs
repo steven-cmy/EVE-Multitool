@@ -1,5 +1,6 @@
 //! 击杀流：R2Z2 采集、SQLite 存储、窗口/实体查询（挂在 `/v1/kills/`）。
 
+pub mod archive;
 pub mod collector;
 pub mod db;
 pub mod http;
@@ -17,6 +18,7 @@ pub struct KillsModule {
     state: Arc<http::KillsState>,
     client: Arc<collector::R2z2Client>,
     pacing: collector::Pacing,
+    backfill: Option<(Arc<archive::ArchiveClient>, u32)>,
 }
 
 impl KillsModule {
@@ -28,6 +30,10 @@ impl KillsModule {
             collector::R2z2Client::new(&config.r2z2_base, &config.user_agent),
             config.kills_retention_days,
             collector::Pacing::default(),
+        )
+        .with_backfill(
+            archive::ArchiveClient::new(&config.everef_base, &config.user_agent),
+            config.kills_backfill_days,
         )
     }
 
@@ -41,7 +47,15 @@ impl KillsModule {
             state: Arc::new(http::KillsState { db, retention_days }),
             client: Arc::new(client),
             pacing,
+            backfill: None,
         }
+    }
+
+    /// 用 EVE Ref 的每日归档回填历史；`days` 为 0 时不回填。
+    #[must_use]
+    pub fn with_backfill(mut self, client: archive::ArchiveClient, days: u32) -> Self {
+        self.backfill = (days > 0).then(|| (Arc::new(client), days));
+        self
     }
 }
 
@@ -68,7 +82,7 @@ impl Module for KillsModule {
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
-        vec![BackgroundTask {
+        let mut tasks = vec![BackgroundTask {
             name: "kills-collector",
             future: Box::pin(collector::run(
                 Arc::clone(&self.client),
@@ -76,6 +90,17 @@ impl Module for KillsModule {
                 self.state.retention_days,
                 self.pacing,
             )),
-        }]
+        }];
+        if let Some((client, days)) = &self.backfill {
+            tasks.push(BackgroundTask {
+                name: "kills-backfill",
+                future: Box::pin(archive::run(
+                    Arc::clone(client),
+                    Arc::clone(&self.state.db),
+                    *days,
+                )),
+            });
+        }
+        tasks
     }
 }

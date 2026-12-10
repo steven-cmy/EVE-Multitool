@@ -27,3 +27,8 @@ curl.exe -H "Authorization: Bearer 你的令牌" "https://api.itworks.cc/v1/admi
 - 令牌只能放在 `Authorization` 头里，放进网址不生效；不设置则接口根本不存在。
 - `logs` 支持 `level`、`q`（关键字）、`since_s`（最近 N 秒）、`limit`（最多 1000）；内存里只保留最近 5000 条，重启清空。
 - 每分钟最多 60 次请求，超过返回 429。
+
+## 数据来源
+
+- 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
+- 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。

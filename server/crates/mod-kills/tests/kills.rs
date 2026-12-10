@@ -82,7 +82,7 @@ async fn inserts_are_idempotent_and_keep_all_fields() {
     assert_eq!(kill.victim.ship_type_id, 670);
     assert_eq!(kill.victim.alliance_id, Some(100));
     assert_eq!(kill.position.as_ref().map(|p| p.z), Some(3.5));
-    assert_eq!(kill.zkb.labels, ["pvp", "loc:nullsec"]);
+    assert_eq!(kill.zkb.unwrap().labels, ["pvp", "loc:nullsec"]);
     assert_eq!(
         kill.attackers.len(),
         2,
