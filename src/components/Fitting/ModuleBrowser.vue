@@ -152,7 +152,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 import {
   getMarketGroupMap,
   listGroupsByCategory,
@@ -170,7 +170,7 @@ import {
   type SdeGroup,
   type SdeMarketGroup,
   type SdeSearchRow,
-} from '@/api/sde';
+} from '@/core/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/tools/fitting/slots';
 import { shipAllowed, type ShipInfo } from '@/tools/fitting/shipFilter';
 import { empireIconIds, groupShipsByEmpire } from '@/tools/fitting/shipFactions';

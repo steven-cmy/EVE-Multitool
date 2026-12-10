@@ -1,15 +1,15 @@
 import { computed, reactive, ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { CharDataKind } from '@/api/db';
+import type { CharDataKind } from '@/core/db/db';
 import {
   importCharacterData,
   loadCharacterData,
   refreshWaitMs,
   type AssetFilter,
   type CharacterDataMap,
-} from '@/api/esi/characterData';
-import { isEsiRequestError, type EsiErrorKind } from '@/api/esi/authed';
-import { onCharacterRemoved, useTokenStore } from '@/stores/TokenStore';
+} from '@/core/esi/characterData';
+import { isEsiRequestError, type EsiErrorKind } from '@/core/esi/authed';
+import { onCharacterRemoved, useTokenStore } from '@/core/sso/TokenStore';
 
 export const KINDS: readonly CharDataKind[] = ['skills', 'blueprints', 'assets', 'jobs', 'planets'];
 

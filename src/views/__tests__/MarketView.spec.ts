@@ -5,15 +5,15 @@ import { NPagination } from 'naive-ui';
 import i18n from '@/i18n';
 import MarketView from '../MarketView.vue';
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   getMarketGroup: async () => ({ marketGroupID: 1, hasTypes: true, name: { en: 'Group' } }),
   getMarketGroupPath: async () => [],
   getRepresentativeTypes: async () => ({ byMarketGroup: new Map() }),
   getType: async (id: number) => ({ typeID: id, published: true }),
 }));
-vi.mock('@/api/market', async (original) => ({
-  ...(await original<typeof import('@/api/market')>()),
+vi.mock('@/core/capabilities/prices', async (original) => ({
+  ...(await original<typeof import('@/core/capabilities/prices')>()),
   getMarketGroupTypeIds: async () => Array.from({ length: 60 }, (_, index) => index + 1),
 }));
 

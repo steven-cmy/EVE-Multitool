@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getType, pickLocale, type BlueprintActivity, type SdeBlueprintActivity, type SdeType } from '@/api/sde';
-import { romanLevel } from '@/api/sde/format';
+import { getType, pickLocale, type BlueprintActivity, type SdeBlueprintActivity, type SdeType } from '@/core/sde';
+import { romanLevel } from '@/core/sde/format';
 import { formatJobDuration } from '@/components/Industry/format';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';

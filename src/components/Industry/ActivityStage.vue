@@ -7,7 +7,7 @@
 import { computed, nextTick, toRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { systemRowName, type BlueprintActivity, type SdeSystemSearchRow } from '@/api/industry';
+import { systemRowName, type BlueprintActivity, type SdeSystemSearchRow } from '@/core/industry';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
 import { STRUCTURE_TYPE_IDS } from '@/tools/industry/constants';

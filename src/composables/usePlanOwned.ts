@@ -1,11 +1,11 @@
 import { computed, ref, watch } from 'vue';
-import { filterAssets, type EsiAssetRow } from '@/api/esi/characterData';
-import { resolveStationNames, isStructureId } from '@/api/esi/names';
-import { SCOPE_ASSETS, SCOPE_BLUEPRINTS } from '@/api/esi/scopes';
-import { findTypeByExactName } from '@/api/sde';
+import { filterAssets, type EsiAssetRow } from '@/core/esi/characterData';
+import { resolveStationNames, isStructureId } from '@/core/esi/names';
+import { SCOPE_ASSETS, SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
+import { findTypeByExactName } from '@/core/sde';
 import { useCharacterStore, type RefreshResult } from '@/stores/CharacterStore';
 import { usePlanStore } from '@/stores/PlanStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import {
   finishBlueprintPaste,
   finishStockPaste,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ZkillQuery } from '@/api/zkill/zkill';
+import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 import {
   discoverEngagements,
   fetchSystemWindow,

@@ -1,13 +1,1 @@
-[
-  "api-no-upward: api/esi/authed.ts -> stores/TokenStore",
-  "api-no-upward: api/esi/characterData.ts -> tools/pi/colony",
-  "api-no-upward: api/esi/killmail.ts -> tools/br/types",
-  "api-no-upward: api/sde/gates.ts -> tools/market/gateRoute",
-  "api-no-upward: api/sde/icons.ts -> stores/SdeStore",
-  "api-no-upward: api/sde/industry.ts -> stores/SdeStore",
-  "api-no-upward: api/sde/lists.ts -> tools/reprocess/catalog",
-  "api-no-upward: api/sde/positions.ts -> tools/market/distance",
-  "api-no-upward: api/sde/queries.ts -> stores/SdeStore",
-  "api-no-upward: api/sde/systemPlanets.ts -> tools/pi/systems",
-  "api-no-upward: api/zkill/zkill.ts -> tools/br/types"
-]
+[]

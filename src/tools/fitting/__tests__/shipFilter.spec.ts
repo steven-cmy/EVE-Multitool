@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FittingIndexRow } from '@/api/sde';
+import type { FittingIndexRow } from '@/core/sde';
 import { shipAllowed } from '../shipFilter';
 
 describe('shipFilter', () => {

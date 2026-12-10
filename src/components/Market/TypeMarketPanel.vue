@@ -20,8 +20,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { isGlobalMarketType, marketLocationFor } from '@/api/market/globalMarket';
-import type { SdeType } from '@/api/sde';
+import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
+import type { SdeType } from '@/core/sde';
 import { useMarketStore } from '@/stores/MarketStore';
 import MarketLocationPicker from './MarketLocationPicker.vue';
 import MarketOrderList from './MarketOrderList.vue';

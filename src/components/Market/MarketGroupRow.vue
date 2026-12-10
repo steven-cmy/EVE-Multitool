@@ -24,8 +24,8 @@
 import { computed, ref, watch } from 'vue';
 import { Package } from '@vicons/tabler';
 import type { RouteLocationRaw } from 'vue-router';
-import { getImageUrl } from '@/api/eis';
-import { pickUiIcon } from '@/api/sde/uiIcon';
+import { getImageUrl } from '@/core/images';
+import { pickUiIcon } from '@/core/sde/uiIcon';
 
 const props = defineProps<{
   to: RouteLocationRaw;

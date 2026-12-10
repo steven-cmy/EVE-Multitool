@@ -34,8 +34,8 @@ import {
   pickLocale,
   type Localized,
   type SdeMarketGroup,
-} from '@/api/sde';
-import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+} from '@/core/sde';
+import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';

@@ -1,10 +1,10 @@
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue';
-import { SCOPE_JOBS, SCOPE_SKILLS } from '@/api/esi/scopes';
-import { findTypeByExactName } from '@/api/sde';
+import { SCOPE_JOBS, SCOPE_SKILLS } from '@/core/esi/scopes';
+import { findTypeByExactName } from '@/core/sde';
 import { useCharacterStore, type RefreshResult } from '@/stores/CharacterStore';
 import { usePlanStore } from '@/stores/PlanStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { parseRunning, type RunningJob } from '@/tools/industry/plan/running';
 import { SLOT_SKILL_NAMES, type SlotSkillIds, type SlotSkillKey } from '@/tools/industry/plan/slots';
 import type { CharacterProfile } from '@/tools/industry/plan/types';

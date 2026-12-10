@@ -6,8 +6,8 @@ import {
   type SdeDogmaAttribute,
   type SdeDogmaUnit,
   type SdeTypeDogma,
-} from '@/api/sde';
-import { formatAttributeValue, type AttributeLink } from '@/api/sde/format';
+} from '@/core/sde';
+import { formatAttributeValue, type AttributeLink } from '@/core/sde/format';
 
 /**
  * 物品属性表的数据模型：把 dogma 属性整理成分组的行。

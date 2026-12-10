@@ -1,5 +1,5 @@
 /** 订单簿计算：异常单过滤、累计深度、吃单滑点。纯函数。 */
-import type { MarketOrder } from '@/api/market/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import type { OrderScope } from './orderScope';
 
 export interface OrderBook {

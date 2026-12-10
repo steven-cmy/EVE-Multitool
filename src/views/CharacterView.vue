@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { CharDataKind } from '@/api/db';
-import { KIND_SCOPE } from '@/api/esi/characterData';
-import { characterPortraitUrl, useTokenStore } from '@/stores/TokenStore';
+import type { CharDataKind } from '@/core/db/db';
+import { KIND_SCOPE } from '@/core/esi/characterData';
+import { characterPortraitUrl, useTokenStore } from '@/core/sso/TokenStore';
 import { KINDS, useCharacterStore } from '@/stores/CharacterStore';
 import SSOLogin from '@/components/SSOLogin.vue';
 

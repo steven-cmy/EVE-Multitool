@@ -8,7 +8,7 @@
  *
  * 权重可由用户调整，按参与计算的项归一化；没有价差时价差项不参与，其余按比例放大。
  */
-import type { HistoryEntry } from '@/api/market/source';
+import type { HistoryEntry } from '@/core/capabilities/prices/source';
 import { DEFAULT_LIQUIDITY_WEIGHTS, LIQUIDITY_PARTS, type LiquidityWeights } from './chartSettings';
 import { dayTime, isoDate } from './indicators';
 

@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
-import { db } from '@/api/db';
+import { db } from '@/core/db/db';
 import {
   defaultCharacter,
   defaultFacility,
@@ -14,7 +14,7 @@ import type {
   PriceProfile,
   ProfileKind,
 } from '@/tools/industry/plan/types';
-import { skillLevels, type EsiSkills } from '@/api/esi/characterData';
+import { skillLevels, type EsiSkills } from '@/core/esi/characterData';
 
 const LEGACY_KEY = 'industry-params';
 const MIGRATED_FLAG = 'industry-profiles-migrated';

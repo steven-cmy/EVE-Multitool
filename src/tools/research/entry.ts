@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { BlueprintActivity } from '@/api/sde/types';
+import type { BlueprintActivity } from '@/core/sde/types';
 import type { ResearchKind } from './research';
 
 /**

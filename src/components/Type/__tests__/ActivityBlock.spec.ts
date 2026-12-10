@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import ActivityBlock from '../tabs/ActivityBlock.vue';
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   getType: async (id: number) => ({ typeID: id, name: { en: `Item ${id}` } }),
 }));
 

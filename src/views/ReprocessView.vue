@@ -253,14 +253,14 @@ import PriceText from '@/components/Price/PriceText.vue';
 import { formatQuantity } from '@/components/Price/format';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useI18n } from 'vue-i18n';
-import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import {
   findTypeByExactName,
   getCompressedTypeMap,
   getType,
   pickLocale,
   type Localized,
-} from '@/api/sde';
+} from '@/core/sde';
 import MarketLocationPicker from '@/components/Market/MarketLocationPicker.vue';
 import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
@@ -268,7 +268,7 @@ import { basisPrice } from '@/tools/market/priceBasis';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { isEstimated } from '@/tools/industry/formulaSources';
 import { parseLines } from '@/tools/appraisal/parse';

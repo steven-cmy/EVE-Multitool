@@ -531,15 +531,15 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { resolveEntityNames } from '@/api/esi/entityNames';
+import { resolveEntityNames } from '@/core/esi/entityNames';
 import {
   getSystemRow,
   searchSystems,
   systemRowName,
   type SdeSystemSearchRow,
-} from '@/api/industry';
-import { getType, pickLocale } from '@/api/sde';
-import { zkillClient } from '@/api/zkill';
+} from '@/core/industry';
+import { getType, pickLocale } from '@/core/sde';
+import { zkillClient } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/components/Price/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import BattleTimeline from '@/components/BattleReport/BattleTimeline.vue';

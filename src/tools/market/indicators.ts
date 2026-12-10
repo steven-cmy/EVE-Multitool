@@ -2,7 +2,7 @@
  * 日线指标的纯函数。ESI 历史会跳过没有成交的日子，所以所有周期都按
  * **有成交的天数**计算；输出和输入等长，数据不够一个周期时是 `undefined`。
  */
-import type { HistoryEntry } from '@/api/market/source';
+import type { HistoryEntry } from '@/core/capabilities/prices/source';
 import type { HistoryRange, MaType, PriceBasis, VolumeMetric } from './chartSettings';
 
 export type Series = (number | undefined)[];

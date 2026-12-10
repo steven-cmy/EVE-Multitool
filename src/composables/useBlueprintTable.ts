@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import { getBlueprintTable } from '@/api/sde/industry';
-import type { BlueprintActivity, SdeBlueprint } from '@/api/sde/types';
+import { getBlueprintTable } from '@/core/sde/industry';
+import type { BlueprintActivity, SdeBlueprint } from '@/core/sde/types';
 
 let table: Promise<Map<number, SdeBlueprint>> | undefined;
 

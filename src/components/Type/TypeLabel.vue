@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 
 /**
  * 全站统一的“物品名”组件：可选图标，默认链接到物品详情页（/type/:typeid）。

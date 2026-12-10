@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 
 const { typeid } = defineProps({
   typeid: {

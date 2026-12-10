@@ -23,7 +23,7 @@
  * 不能和市场上取到的准确价格混在一起。费率沿用保守默认（NPC 空间站、成本指数 5%），EIV 用 adjusted_price。
  */
 
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 import { copyingJobCost } from '@/tools/industry/copying';
 import { computeInventionPlan } from '@/tools/invention/invention';
 import { computeReverse } from '@/tools/reverse/reverse';

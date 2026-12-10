@@ -1,4 +1,4 @@
-import type { MarketOrder } from '@/api/market/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 
 /**
  * 订单列表的多列排序（纯函数）。

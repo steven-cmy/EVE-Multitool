@@ -8,8 +8,8 @@ import {
   listTypeIdsByGroup,
   type SdeGroup,
   type SdeType,
-} from '@/api/sde';
-import { loadSdeLists } from '@/api/sde/lists';
+} from '@/core/sde';
+import { loadSdeLists } from '@/core/sde/lists';
 import {
   ASTEROID_CATEGORY_ID,
   isBatchCompressedName,

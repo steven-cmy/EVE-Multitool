@@ -5,8 +5,8 @@ import SSOLogin from '@/components/SSOLogin.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useBlueprintTable } from '@/composables/useBlueprintTable';
 import { useOwnedBlueprints } from '@/composables/useBlueprintSetup';
-import type { BlueprintActivity } from '@/api/sde/types';
-import type { EsiBlueprintRow } from '@/api/esi/characterData';
+import type { BlueprintActivity } from '@/core/sde/types';
+import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import './blueprint.css';
 
 /**

@@ -7,8 +7,8 @@ import {
   pickLocale,
   searchRowName,
   type SdeSearchRow,
-} from '@/api/sde';
-import { romanLevel } from '@/api/sde/format';
+} from '@/core/sde';
+import { romanLevel } from '@/core/sde/format';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import type { UsageEntry, UsageSection } from '@/tools/typeUsage/usage';

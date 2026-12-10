@@ -72,8 +72,8 @@ import {
   type RepresentativeTypes,
   type SdeMarketGroup,
   type SdeType,
-} from '@/api/sde';
-import { getMarketGroupTypeIds } from '@/api/market';
+} from '@/core/sde';
+import { getMarketGroupTypeIds } from '@/core/capabilities/prices';
 import TypeListItems from '@/components/Type/TypeListItems.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 

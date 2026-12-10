@@ -42,7 +42,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Braces } from '@vicons/tabler';
-import { getTypeBonus, getTypeDogma, type SdeType, type SdeTypeBonus, type SdeTypeDogma } from '@/api/sde';
+import { getTypeBonus, getTypeDogma, type SdeType, type SdeTypeBonus, type SdeTypeDogma } from '@/core/sde';
 
 /** 页面右上角不显眼的小按钮；点开弹窗才去取 dogma / 加成原始数据 */
 const props = defineProps<{ type?: SdeType }>();

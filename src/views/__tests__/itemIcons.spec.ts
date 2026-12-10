@@ -6,8 +6,8 @@ import i18n from '@/i18n';
 import ReprocessView from '../ReprocessView.vue';
 import GasHarvest from '@/components/Harvest/GasHarvest.vue';
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   listGroupsByCategory: async () => [{ groupID: 462, published: true, name: { en: 'Veldspar' } }],
   listTypeIdsByGroup: async () => [1230],
   getType: async () => ({
@@ -31,8 +31,8 @@ vi.mock('@/api/sde', async (original) => ({
   getCompressedTypeMap: async () => new Map<number, number>(),
   getMarketGroup: async () => undefined,
 }));
-vi.mock('@/api/market', async (original) => ({
-  ...(await original<typeof import('@/api/market')>()),
+vi.mock('@/core/capabilities/prices', async (original) => ({
+  ...(await original<typeof import('@/core/capabilities/prices')>()),
   getMarketStatsBatch: async () => new Map(),
 }));
 

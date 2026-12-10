@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketOrder } from '@/api/market/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import { bookPrice, findArbitrage, type ArbitrageOptions } from '../arbitrage';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '../depth';
 import { stationScope } from '../orderScope';

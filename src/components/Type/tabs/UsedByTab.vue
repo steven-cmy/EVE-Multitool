@@ -6,8 +6,8 @@ import {
   loadFittingIndexRows,
   loadTypeRelations,
   type SdeType,
-} from '@/api/sde';
-import { getBlueprintTable } from '@/api/sde/industry';
+} from '@/core/sde';
+import { getBlueprintTable } from '@/core/sde/industry';
 import {
   blueprintConsumers,
   shipsForFitting,

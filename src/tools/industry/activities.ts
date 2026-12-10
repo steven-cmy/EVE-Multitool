@@ -4,7 +4,7 @@
  * 研究、复制、发明、逆向、反应各自的其它参数（blueprint、kind、outcome、relic、runs）沿用原来各工具的入口约定。
  * 旧的独立路径（/research 等）在路由里重定向到这里，旧链接继续有效。
  */
-import type { BlueprintActivity } from '@/api/sde/types';
+import type { BlueprintActivity } from '@/core/sde/types';
 
 export const ACTIVITIES = ['manufacturing', 'research', 'copying', 'invention', 'reverse', 'reaction'] as const;
 export type ActivityId = (typeof ACTIVITIES)[number];

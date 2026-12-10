@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isWeaponModule, moduleSlotKind, shipSlots } from '../slots';
-import type { SdeTypeDogma } from '@/api/sde';
+import type { SdeTypeDogma } from '@/core/sde';
 
 const rifter: SdeTypeDogma = {
   typeID: 587,

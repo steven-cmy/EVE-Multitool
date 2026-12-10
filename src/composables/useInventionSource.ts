@@ -1,5 +1,5 @@
 import { computed, onMounted, ref, type Ref } from 'vue';
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 import { inventionSourcesOf } from '@/tools/invention/invention';
 import { loadBlueprintMap } from './useBlueprintTable';
 

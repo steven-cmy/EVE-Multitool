@@ -9,7 +9,7 @@
  *   P4：3 种输入（6/6/6 或 6/40/6，后者含一份 P1）→ 1，周期 3600 秒（高科技工厂）
  * 配方概览见 EVE University Wiki「Planetary Industry」「Planetary Commodities」（仅引用出处）。
  */
-import type { Localized, SdePlanetSchematic } from '@/api/sde/types';
+import type { Localized, SdePlanetSchematic } from '@/core/sde/types';
 
 export type Tier = 0 | 1 | 2 | 3 | 4;
 

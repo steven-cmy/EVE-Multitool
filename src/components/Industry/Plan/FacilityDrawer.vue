@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { searchSystems, systemRowName } from '@/api/industry';
+import { searchSystems, systemRowName } from '@/core/industry';
 import { loadManufacturingRigCatalog, structureRigSize, type RigCatalogEntry } from '@/composables/rigCatalog';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';

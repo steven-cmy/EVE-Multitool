@@ -1,4 +1,4 @@
-import type { MarketSideStats } from '@/api/market/stats';
+import type { MarketSideStats } from '@/core/capabilities/prices/stats';
 
 import {
   DEFAULT_PRICE_METHOD,

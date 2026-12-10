@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getSearchRowMap, getTypeDogma } from '@/api/sde';
-import { getBlueprint, type SdeBlueprint } from '@/api/industry';
-import type { EsiBlueprintRow } from '@/api/esi/characterData';
+import { getSearchRowMap, getTypeDogma } from '@/core/sde';
+import { getBlueprint, type SdeBlueprint } from '@/core/industry';
+import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import BlueprintPicker from '@/components/Blueprint/BlueprintPicker.vue';
 import BlueprintSetup from '@/components/Blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/components/Blueprint/FormulaTag.vue';

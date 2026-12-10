@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/api/industry';
+import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
 import { useBlueprintSetup } from '@/composables/useBlueprintSetup';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { SCIENCE_STRUCTURES, RIG_SECURITY_MULTIPLIER } from '@/tools/blueprints/science';

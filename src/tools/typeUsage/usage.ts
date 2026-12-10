@@ -6,8 +6,8 @@
  *   弹药 → 能发射它的武器，限定船型的装备 → 能装它的船。
  * - Used with（配合谁使用）：与本物品配合使用的物品。武器 → 可用弹药，船 → 限定它的装备 / 改装件 / 子系统。
  */
-import type { BlueprintActivity, SdeBlueprint, TypeRelations } from '@/api/sde';
-import type { FittingIndexRow } from '@/api/sde/fittingIndex';
+import type { BlueprintActivity, SdeBlueprint, TypeRelations } from '@/core/sde';
+import type { FittingIndexRow } from '@/core/sde/fittingIndex';
 
 export interface UsageEntry {
   typeID: number;

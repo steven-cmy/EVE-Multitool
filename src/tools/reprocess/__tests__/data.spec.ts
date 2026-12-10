@@ -7,7 +7,7 @@ const store = vi.hoisted(() => ({
   groups: new Map<number, unknown>(),
 }));
 
-vi.mock('@/api/sde', () => ({
+vi.mock('@/core/sde', () => ({
   getType: async (id: number) => store.types.get(id),
   getTypeMaterials: async (id: number) => store.materials.get(id),
   getTypeDogma: async (id: number) => store.dogma.get(id),

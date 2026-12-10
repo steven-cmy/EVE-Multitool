@@ -7,7 +7,7 @@
  * ESI 路线接口）。实现时扩充 `MarketOrder` 的字段，再提供一个按跳数判断的 `OrderScope`；
  * 卖单仍然只能在挂单所在的空间站成交。
  */
-import type { MarketOrder } from '@/api/market/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 
 export type OrderScope = (order: MarketOrder) => boolean;
 

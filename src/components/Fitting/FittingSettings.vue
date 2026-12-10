@@ -51,8 +51,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { fetchCharacterSkills, esiSkillsToLevels } from '@/api/esi/character';
-import { getSearchRowMap, searchRowName, type SdeSearchRow } from '@/api/sde';
+import { fetchCharacterSkills, esiSkillsToLevels } from '@/core/esi/character';
+import { getSearchRowMap, searchRowName, type SdeSearchRow } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useSkillStore } from '@/stores/SkillStore';
 

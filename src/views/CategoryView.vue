@@ -12,7 +12,7 @@ import {
   type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
-} from '@/api/sde';
+} from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import MarketGroupRow from '@/components/Market/MarketGroupRow.vue';
 

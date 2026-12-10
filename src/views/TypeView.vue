@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
-import { getGroup, getType, pickLocale, type SdeType } from '@/api/sde';
+import { getGroup, getType, pickLocale, type SdeType } from '@/core/sde';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeAttributes from '@/components/Type/TypeAttributes.vue';
 import { useTypeTabs } from '@/components/Type/tabs/useTypeTabs';

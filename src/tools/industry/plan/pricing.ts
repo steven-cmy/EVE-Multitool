@@ -2,7 +2,7 @@
  * 取价：先收集计划里会用到的全部物品（唯一物品去重），一次取价，再按档案的买 / 卖单、
  * 最优或 5% 口径折成单价表。价格表与数量计算分离，改 ME / 流程数不需要重新取价。
  */
-import type { MarketStats } from '@/api/market/stats';
+import type { MarketStats } from '@/core/capabilities/prices/stats';
 import { sidePrice, type PriceMethod } from '@/tools/market/priceMethod';
 import type { RecipeBook } from './types';
 

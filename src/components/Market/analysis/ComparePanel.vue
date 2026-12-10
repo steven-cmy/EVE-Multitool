@@ -110,9 +110,9 @@ import {
   getMarketOrders,
   type HistoryEntry,
   type MarketOrder,
-} from '@/api/market';
-import { getTradeHub, TRADE_HUBS } from '@/api/market/hubs';
-import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/api/sde';
+} from '@/core/capabilities/prices';
+import { getTradeHub, TRADE_HUBS } from '@/core/capabilities/prices/hubs';
+import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/core/sde';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { bookPrice, findArbitrage } from '@/tools/market/arbitrage';
 import type { PriceBasis } from '@/tools/market/priceBasis';

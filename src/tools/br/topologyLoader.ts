@@ -1,6 +1,6 @@
-import { getSystemRow } from '@/api/industry';
-import { loadGateGraph } from '@/api/sde/gates';
-import { loadSystemPositions } from '@/api/sde/positions';
+import { getSystemRow } from '@/core/industry';
+import { loadGateGraph } from '@/core/sde/gates';
+import { loadSystemPositions } from '@/core/sde/positions';
 import type { Topology } from './battle';
 import { buildTopology } from './topology';
 

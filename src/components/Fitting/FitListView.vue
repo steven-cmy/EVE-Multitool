@@ -37,7 +37,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Fit, State } from '@eveshipfit/dogma-engine';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/tools/fitting/model';
 
 const props = defineProps<{

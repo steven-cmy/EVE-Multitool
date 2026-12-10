@@ -2,7 +2,7 @@
 import { useDarkmodeStore } from '@/stores/DarkmodeStore';
 import { computed } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
-import { DEFAULT_SCOPES } from '@/api/esi/scopes';
+import { DEFAULT_SCOPES } from '@/core/esi/scopes';
 
 const route = useRoute();
 

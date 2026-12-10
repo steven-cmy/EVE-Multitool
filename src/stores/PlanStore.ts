@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
-import { db } from '@/api/db';
+import { db } from '@/core/db/db';
 import { MAX_ROUNDS, PLAN_ACTIVITIES, DEFAULT_REACTION_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/tools/industry/plan/state';
 import {
   DEFAULT_INVENTION_PREFS,

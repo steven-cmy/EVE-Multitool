@@ -1,16 +1,16 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { db } from '@/api/db';
-import { EsiRequestError } from '@/api/esi/authed';
+import { db } from '@/core/db/db';
+import { EsiRequestError } from '@/core/esi/authed';
 import { useCharacterStore } from '../CharacterStore';
 
 const importData = vi.fn();
-vi.mock('@/api/esi/characterData', async (original) => ({
-  ...(await original<typeof import('@/api/esi/characterData')>()),
+vi.mock('@/core/esi/characterData', async (original) => ({
+  ...(await original<typeof import('@/core/esi/characterData')>()),
   importCharacterData: (...args: unknown[]) => importData(...args),
 }));
-vi.mock('@/stores/TokenStore', () => ({
+vi.mock('@/core/sso/TokenStore', () => ({
   useTokenStore: () => ({ activeId: 1 }),
   onCharacterRemoved: vi.fn(),
 }));

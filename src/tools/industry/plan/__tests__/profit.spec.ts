@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketStats } from '@/api/market/stats';
+import type { MarketStats } from '@/core/capabilities/prices/stats';
 import { inventionTotalCost } from '../chain';
 import { buildPriceTable, planUniverse } from '../pricing';
 import { compareNode, summarizePlan, tradeRates } from '../profit';

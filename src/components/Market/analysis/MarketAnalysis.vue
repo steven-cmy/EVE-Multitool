@@ -125,7 +125,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowAutofitWidth, ArrowsMaximize, ArrowsMinimize, Settings } from '@vicons/tabler';
-import type { HistoryEntry, MarketLocation } from '@/api/market';
+import type { HistoryEntry, MarketLocation } from '@/core/capabilities/prices';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { analyseHistory, analysisToCsv } from '@/tools/market/analysis';
 import { LIQUIDITY_PARTS, RANGES } from '@/tools/market/chartSettings';

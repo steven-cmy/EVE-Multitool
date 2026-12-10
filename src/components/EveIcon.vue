@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { Component } from 'vue';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 
 /** 游戏内物品图标；没有指定物品或加载失败时用兜底图标 */
 const props = defineProps<{

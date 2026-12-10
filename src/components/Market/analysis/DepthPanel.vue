@@ -52,7 +52,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
+import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/core/capabilities/prices';
 import { useChartSettingsStore } from '@/stores/ChartSettingsStore';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '@/tools/market/depth';
 import { stationScope } from '@/tools/market/orderScope';

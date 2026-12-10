@@ -37,8 +37,8 @@
 import { computed, h, nextTick, onMounted, ref, watch, type PropType } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NTag } from 'naive-ui';
-import { pickLocale } from '@/api/sde';
-import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+import { pickLocale } from '@/core/sde';
+import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import i18n from '@/i18n';
 import { useLanguageStore } from '@/stores/LanguageStore.ts';
 import PriceText from '@/components/Price/PriceText.vue';

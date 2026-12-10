@@ -3,8 +3,8 @@ import {
   getTypeDogma,
   listTypeIdsByGroup,
   type Localized,
-} from '@/api/sde';
-import { listTypeIdsByAttributes, mergeIds } from '@/api/sde/lists';
+} from '@/core/sde';
+import { listTypeIdsByAttributes, mergeIds } from '@/core/sde/lists';
 import {
   GAS_IMPLANT_GROUP_ID,
   GAS_IMPLANT_IDS,

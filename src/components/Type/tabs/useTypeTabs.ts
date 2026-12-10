@@ -1,5 +1,5 @@
 import { defineAsyncComponent, ref, watch, type Ref } from 'vue';
-import { getGroup, type SdeType } from '@/api/sde';
+import { getGroup, type SdeType } from '@/core/sde';
 import { TYPE_TABS, type TypeTabDef } from './registry';
 
 /**

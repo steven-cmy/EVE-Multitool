@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import TypePicker from '../TypePicker.vue';
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   preloadSearchIndex: async () => undefined,
   searchTypes: async () => [[34, 'Tritanium', '三钛合金', 18, 1857, undefined]],
 }));

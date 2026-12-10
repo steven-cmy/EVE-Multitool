@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { BlueprintActivity } from '@/api/sde/types';
+import type { BlueprintActivity } from '@/core/sde/types';
 
 /**
  * 蓝图详情页「流程」标签的复制入口：/industry?activity=copying&blueprint=<蓝图 typeID>[&runs=每份流程数][&copies=份数]。

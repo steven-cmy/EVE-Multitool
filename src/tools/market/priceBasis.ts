@@ -1,4 +1,4 @@
-import type { MarketStats } from '@/api/market/stats';
+import type { MarketStats } from '@/core/capabilities/prices/stats';
 import { sidePrice, type PriceMethod } from './priceMethod';
 
 /**

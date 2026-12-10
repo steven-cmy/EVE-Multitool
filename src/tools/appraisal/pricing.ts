@@ -5,7 +5,7 @@
  *   挂单不够时只计能成交的部分。
  * - best / fivePercent：一个单价乘以数量（单价口径见 `tools/market/priceMethod.ts`）。
  */
-import type { MarketOrder } from '@/api/market/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import { PRICE_METHODS } from '@/tools/market/priceMethod';
 
 export const APPRAISAL_PRICINGS = ['walk', ...PRICE_METHODS] as const;

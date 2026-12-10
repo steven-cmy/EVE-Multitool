@@ -27,7 +27,7 @@ import {
   type ReactionKind,
 } from '@/tools/reaction/reaction';
 import { recipesByProduct } from '@/tools/reaction/recipes';
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 import ActivityStage from '@/components/Industry/ActivityStage.vue';
 import type { SchematicRow } from '@/components/Industry/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';

@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computeTypeFlags } from '../../../../scripts/typeFlags.mjs';
-import type { TypeRelations } from '@/api/sde';
-import type { FittingIndexRow } from '@/api/sde/fittingIndex';
+import type { TypeRelations } from '@/core/sde';
+import type { FittingIndexRow } from '@/core/sde/fittingIndex';
 import { chargesForWeapon, fittingsForShip, shipsForFitting, skillDependents, weaponsForCharge } from '../usage';
 
 const relations: TypeRelations = {

@@ -2,7 +2,7 @@
  * 把历史和设置变成图表要画的数据。图表组件和 CSV 导出共用这一份结果。
  * 指标先用**全部历史**算，再按时间范围裁切，所以窗口开头就有值。
  */
-import type { HistoryEntry } from '@/api/market/source';
+import type { HistoryEntry } from '@/core/capabilities/prices/source';
 import type { ChartSettings } from './chartSettings';
 import {
   bollinger,

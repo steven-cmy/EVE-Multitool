@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { HistoryEntry } from '@/api/market/source';
+import type { HistoryEntry } from '@/core/capabilities/prices/source';
 import { analyseHistory, analysisToCsv } from '../analysis';
 import {
   defaultChartSettings,

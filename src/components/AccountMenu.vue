@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { characterPortraitUrl, useTokenStore } from '@/stores/TokenStore';
-import { DEFAULT_SCOPES, SCOPE_CATALOG } from '@/api/esi/scopes';
+import { characterPortraitUrl, useTokenStore } from '@/core/sso/TokenStore';
+import { DEFAULT_SCOPES, SCOPE_CATALOG } from '@/core/esi/scopes';
 import SSOLogin from '@/components/SSOLogin.vue';
 
 const { t } = useI18n();

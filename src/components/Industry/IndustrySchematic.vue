@@ -18,7 +18,7 @@ import PriceText from '@/components/Price/PriceText.vue';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypeRender from '@/components/Type/TypeRender.vue';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 import IndustryActivityBar, { type ActivityKey, type IndustryActivity } from './IndustryActivityBar.vue';
 import { formatCompactQuantity } from './format';
 

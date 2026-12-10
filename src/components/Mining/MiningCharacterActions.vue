@@ -17,10 +17,10 @@
 <script setup lang="ts">
 import { computed, ref, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SCOPE_SKILLS } from '@/api/esi/scopes';
+import { SCOPE_SKILLS } from '@/core/esi/scopes';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import type { CharacterProfile } from '@/tools/industry/plan/types';
 import { isOwnCharacter, presetCharacter, type PresetKind } from '@/tools/mining/characters';
 import { esiProfileId } from '@/tools/reprocess/skills';

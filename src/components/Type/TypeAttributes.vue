@@ -14,8 +14,8 @@ import {
   type SdeType,
   type SdeTypeBonus,
   type SdeTypeDogma,
-} from '@/api/sde';
-import { getVariantIds } from '@/api/sde/fittingIndex';
+} from '@/core/sde';
+import { getVariantIds } from '@/core/sde/fittingIndex';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
 import TypeMarketPanel from '@/components/Market/TypeMarketPanel.vue';

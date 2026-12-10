@@ -46,12 +46,12 @@ import {
   getTypeDogma,
   pickLocale,
   type SdeTypeDogma,
-} from '@/api/sde';
-import { romanLevel } from '@/api/sde/format';
-import { skillLevels } from '@/api/esi/characterData';
+} from '@/core/sde';
+import { romanLevel } from '@/core/sde/format';
+import { skillLevels } from '@/core/esi/characterData';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 
 /** 完全展开的技能需求树（递归前置技能）；登录后对照 ESI 角色技能显示进度 */
 const props = defineProps<{ dogma?: SdeTypeDogma }>();

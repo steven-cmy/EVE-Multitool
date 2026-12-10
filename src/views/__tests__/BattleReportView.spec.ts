@@ -31,20 +31,20 @@ const getKillmails = vi.fn(
   async (query: { entity: { type: string; id: number }; year?: number }) =>
     query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
 );
-vi.mock('@/api/zkill', () => ({ zkillClient: { getKillmails: (q: never) => getKillmails(q) } }));
-vi.mock('@/api/esi/entityNames', () => ({
+vi.mock('@/core/capabilities/kills', () => ({ zkillClient: { getKillmails: (q: never) => getKillmails(q) } }));
+vi.mock('@/core/esi/entityNames', () => ({
   resolveEntityNames: async () =>
     new Map([
       [11, 'Alpha Alliance'],
       [22, 'Beta Alliance'],
     ]),
 }));
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   getType: async (id: number) => ({ typeID: id, name: { en: id === 587 ? 'Rifter' : 'Slasher' } }),
 }));
-vi.mock('@/api/industry', async (original) => ({
-  ...(await original<typeof import('@/api/industry')>()),
+vi.mock('@/core/industry', async (original) => ({
+  ...(await original<typeof import('@/core/industry')>()),
   getSystemRow: async (id: number) => [id, 'Jita', '吉他', 10000002, 0.9],
   searchSystems: async () => [],
 }));

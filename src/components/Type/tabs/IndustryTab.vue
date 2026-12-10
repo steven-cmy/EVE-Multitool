@@ -7,8 +7,8 @@ import {
   getBlueprintByProduct,
   type BlueprintActivity,
   type SdeBlueprint,
-} from '@/api/industry';
-import { getType, pickLocale, type SdeType } from '@/api/sde';
+} from '@/core/industry';
+import { getType, pickLocale, type SdeType } from '@/core/sde';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';

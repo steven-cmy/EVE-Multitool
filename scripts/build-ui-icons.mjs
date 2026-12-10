@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 生成界面图标：public/ui-icons/{iconID}.png 与 src/api/sde/uiIconIds.json。
+ * 生成界面图标：public/ui-icons/{iconID}.png 与 src/core/sde/uiIconIds.json。
  *
  * 数据来源：TurtleTools（SentientTurtle/EVE-TurtleTools）发布的 Utility.Icons.zip，
  * 里面的文件名与 SDE 的 iconFile（去掉 res:/ui/texture/ 前缀）一致。

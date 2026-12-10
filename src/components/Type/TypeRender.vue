@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 
 const props = defineProps<{ typeid: number; size?: number }>();
 

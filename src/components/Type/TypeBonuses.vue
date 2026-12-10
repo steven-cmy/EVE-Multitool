@@ -26,8 +26,8 @@ import {
   type SdeBonusEntry,
   type SdeDogmaUnit,
   type SdeTypeBonus,
-} from '@/api/sde';
-import { formatAttributeValue } from '@/api/sde/format';
+} from '@/core/sde';
+import { formatAttributeValue } from '@/core/sde/format';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import EveHtml from '@/components/EveHtml.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';

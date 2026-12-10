@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { getImageUrl, type CATEGORY } from '@/api/eis';
+import { getImageUrl, type CATEGORY } from '@/core/images';
 
 /** 联盟、军团、舰船、角色的小图标；取不到时留一个同样大小的空位，不让版面跳动 */
 const props = defineProps<{

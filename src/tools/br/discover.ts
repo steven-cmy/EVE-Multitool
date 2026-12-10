@@ -1,7 +1,7 @@
 import { normalizeKills } from './normalize';
 import { clusterEngagements, type Engagement } from './engagement';
 import type { BattleKill, BattleKillmail } from './types';
-import type { ZkillQuery } from '@/api/zkill/zkill';
+import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 
 /** 抓击杀只需要这一个能力，测试里可以用假实现 */
 export interface KillSource {

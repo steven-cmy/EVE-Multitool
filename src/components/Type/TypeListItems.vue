@@ -10,7 +10,7 @@ import {
   type SdeCategory,
   type SdeGroup,
   type SdeType,
-} from '@/api/sde';
+} from '@/core/sde';
 import TypeImage from '@/components/Type/TypeImage.vue';
 import { useLanguageStore } from '@/stores/LanguageStore';
 

@@ -1,5 +1,5 @@
 import { computed, onMounted, ref } from 'vue';
-import { getSearchRowMap, searchRowName, type SdeSearchRow } from '@/api/sde';
+import { getSearchRowMap, searchRowName, type SdeSearchRow } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 /** 物品名查询（用搜索索引一次读完，不逐个请求）；索引没读到前返回 typeID 文本 */

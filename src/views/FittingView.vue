@@ -578,8 +578,8 @@ import {
 import { useI18n } from 'vue-i18n';
 import type { Fit as EsfFit, State, Violation } from '@eveshipfit/dogma-engine';
 import type { FitViolation } from '@/tools/fitting/engine/compute';
-import { getImageUrl } from '@/api/eis';
-import { fetchCharacterFittings, type EsiFittingSummary } from '@/api/esi/character';
+import { getImageUrl } from '@/core/images';
+import { fetchCharacterFittings, type EsiFittingSummary } from '@/core/esi/character';
 import {
   getSearchRowMap,
   getType,
@@ -596,7 +596,7 @@ import {
   type SdeSearchRow,
   type SdeType,
   type SdeTypeDogma,
-} from '@/api/sde';
+} from '@/core/sde';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import ModuleBrowser, { type BrowserTab } from '@/components/Fitting/ModuleBrowser.vue';
 import FitDock, { type DockAction } from '@/components/Fitting/FitDock.vue';
@@ -666,14 +666,14 @@ import {
   getReferencePrices,
   type MarketStats,
   type ReferencePrice,
-} from '@/api/market';
+} from '@/core/capabilities/prices';
 import PriceText from '@/components/Price/PriceText.vue';
 import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
 import { basisPrice, makeBasis } from '@/tools/market/priceBasis';
 import { readPriceMethod } from '@/tools/market/priceMethod';
-import { formatAttributeValue } from '@/api/sde/format';
-import { getDogmaUnits } from '@/api/sde/queries';
+import { formatAttributeValue } from '@/core/sde/format';
+import { getDogmaUnits } from '@/core/sde/queries';
 import { setPendingAppraisal } from '@/tools/appraisal/queue';
 
 const CURRENT_KEY = 'fitting-current';

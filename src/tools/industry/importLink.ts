@@ -12,7 +12,7 @@
  * 所以 `importableActivity` 对它们返回 false，调用方不应为它们显示导入按钮。
  */
 import type { RouteLocationRaw } from 'vue-router';
-import type { BlueprintActivity } from '@/api/sde/types';
+import type { BlueprintActivity } from '@/core/sde/types';
 
 export type ImportActivity = 'manufacturing' | 'invention';
 

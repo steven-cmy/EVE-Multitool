@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
-import { getReferencePrices, getMarketStatsBatch, type MarketStats } from '@/api/market';
-import { getSkillBonus } from '@/api/industry';
-import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/api/sde';
+import { getReferencePrices, getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
+import { getSkillBonus } from '@/core/industry';
+import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/core/sde';
 import { loadFacility, type LoadedFacility } from '@/composables/planFacility';
 import { loadBlueprintMap } from '@/composables/useBlueprintTable';
 import { usePlanCrew } from '@/composables/usePlanCrew';
@@ -11,7 +11,7 @@ import { useTypeNames } from '@/composables/useTypeNames';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { usePlanStore } from '@/stores/PlanStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { combineRigs } from '@/tools/industry/rigs';
 import {
   ADVANCED_INDUSTRY_SKILL_TYPE_ID,

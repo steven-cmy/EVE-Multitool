@@ -5,7 +5,7 @@ import SSOLogin from '@/components/SSOLogin.vue';
 import PriceText from '@/components/Price/PriceText.vue';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
-import type { SdeSearchRow } from '@/api/sde';
+import type { SdeSearchRow } from '@/core/sde';
 import { copyText } from '@/composables/copyText';
 import { useBlueprintTable } from '@/composables/useBlueprintTable';
 import type { usePlanOwned } from '@/composables/usePlanOwned';

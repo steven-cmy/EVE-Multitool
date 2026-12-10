@@ -5,7 +5,7 @@ import {
   type SdeCategory,
   type SdeGroup,
   type SdeMarketGroup,
-} from '@/api/sde';
+} from '@/core/sde';
 
 export interface TreeNode {
   /** 全树唯一：mg:<id> / cat:<id> / grp:<id> */

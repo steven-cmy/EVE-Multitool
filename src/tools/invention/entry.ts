@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { BlueprintActivity } from '@/api/sde/types';
+import type { BlueprintActivity } from '@/core/sde/types';
 
 /**
  * 发明工具的入口：/industry?activity=invention&blueprint=<T1 蓝图 typeID>[&outcome=<要发明的 T2 蓝图 typeID>]。

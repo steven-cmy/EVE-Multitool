@@ -5,7 +5,7 @@ import { webcrypto } from 'node:crypto';
 import { createPinia, setActivePinia } from 'pinia';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import axios, { AxiosError } from 'axios';
-import { onCharacterRemoved, safeNext, useTokenStore, REFRESH_TTL_MS } from '../TokenStore';
+import { onCharacterRemoved, safeNext, useTokenStore, REFRESH_TTL_MS } from '../../core/sso/TokenStore';
 
 const CLIENT_ID = 'test-client-id';
 const JWKS_URI = 'https://example.test/jwks';

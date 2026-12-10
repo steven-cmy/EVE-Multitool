@@ -3,7 +3,7 @@ import { estimateBpc, inventionSourcesOf, isSpecialMetaGroup } from '../estimate
 import { parseKillmail, parseContractDetails, parseLootLine, parseQuantity } from '../formats';
 import { parseLines } from '../parse';
 import { resolveLines } from '../resolve';
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 
 describe('击杀报告', () => {
   const killmail = [

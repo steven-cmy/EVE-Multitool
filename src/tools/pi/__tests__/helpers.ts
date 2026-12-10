@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { SdePlanetSchematic } from '@/api/sde/types';
+import type { SdePlanetSchematic } from '@/core/sde/types';
 import { buildPiGraph } from '../graph';
 
 /** SDE planetSchematics（2026-12-02 版本，68 条）的原样副本 */

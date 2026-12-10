@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { COMPAT_DATE } from '@/api/esi/client';
+import { COMPAT_DATE } from '@/core/esi/client';
 import EveIcon from '@/components/EveIcon.vue';
 import TypePicker from '@/components/Type/TypePicker.vue';
-import type { SdeSearchRow } from '@/api/sde';
+import type { SdeSearchRow } from '@/core/sde';
 import { recentTools } from '@/tools/recent';
 import { ExternalLink as ExternalIcon } from '@vicons/tabler';
 import { blocksOf, externalLinks, groups, tools, toolsIn } from '@/tools/registry';

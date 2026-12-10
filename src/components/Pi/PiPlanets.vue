@@ -2,12 +2,12 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TypeLabel from '@/components/Type/TypeLabel.vue';
-import { loadSystemPlanets } from '@/api/sde/systemPlanets';
-import { getSystemRow, searchSystems, systemRowName } from '@/api/sde/industry';
-import { loadGateGraph } from '@/api/sde/gates';
-import { loadSystemPositions } from '@/api/sde/positions';
+import { loadSystemPlanets } from '@/tools/pi/systemsLoader';
+import { getSystemRow, searchSystems, systemRowName } from '@/core/sde/industry';
+import { loadGateGraph } from '@/core/sde/gates';
+import { loadSystemPositions } from '@/core/sde/positions';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { jumpsFrom } from '@/tools/market/gateRoute';
+import { jumpsFrom } from '@/core/sde/gateRoute';
 import type { PiGraph } from '@/tools/pi/graph';
 import { PLANET_KEYS, planetRepresentativeTypeID, producibleFrom, type PlanetKey } from '@/tools/pi/planets';
 import { piSetup } from '@/tools/pi/setup';

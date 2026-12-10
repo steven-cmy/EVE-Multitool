@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useBlueprintTable } from '@/composables/useBlueprintTable';
 import TypePicker from '@/components/Type/TypePicker.vue';
-import type { BlueprintActivity } from '@/api/sde/types';
-import type { SdeSearchRow } from '@/api/sde';
+import type { BlueprintActivity } from '@/core/sde/types';
+import type { SdeSearchRow } from '@/core/sde';
 import { isRelicGroup } from '@/tools/reverse/entry';
 
 /** 蓝图选择器：只列有指定活动的蓝图（过滤在搜索上限之后，所以把上限调大）；选中后由调用方显示当前蓝图，这里始终是搜索框 */

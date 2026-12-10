@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
-import { DEFAULT_HUB_KEY, getTradeHub } from '@/api/market/hubs';
-import type { MarketLocation } from '@/api/market/source';
+import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
+import type { MarketLocation } from '@/core/capabilities/prices/source';
 import { readPriceMethod, writePriceMethod, type PriceMethod } from '@/tools/market/priceMethod';
 
 export type MarketMode = 'hub' | 'region';

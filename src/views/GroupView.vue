@@ -3,7 +3,7 @@ import ItemBrowserLayout from '@/components/Browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/api/sde';
+import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import LazyRow from '@/components/Type/LazyRow.vue';
 import TypeListItems from '@/components/Type/TypeListItems.vue';

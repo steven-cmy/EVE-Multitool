@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue';
-import { loadSdeLists } from '@/api/sde';
+import { loadSdeLists } from '@/core/sde';
 import {
   REACTION_RIGS,
   getReactionRigDefs,

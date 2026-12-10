@@ -1,5 +1,5 @@
-import { pickLocale, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/api/sde';
-import { formatAttributeValue } from '@/api/sde/format';
+import { pickLocale, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/core/sde';
+import { formatAttributeValue } from '@/core/sde/format';
 
 /**
  * 装配页装备提示里的“主要属性”：全部由 SDE 的属性 / 效果数据推导，不按物品写死。

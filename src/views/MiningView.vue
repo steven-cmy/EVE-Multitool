@@ -7,14 +7,14 @@ import MarketOptions from '@/components/Harvest/MarketOptions.vue';
 import MiningOres, { type OreMode } from '@/components/Mining/MiningOres.vue';
 import MiningFleet from '@/components/Mining/MiningFleet.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
-import { TRADE_HUBS } from '@/api/market/hubs';
+import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import {
   getSolarSystem,
   listRegions,
   pickLocale,
   type SdeRegion,
   type SdeSolarSystem,
-} from '@/api/sde';
+} from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import type { FleetGasRate, FleetOreRate } from '@/tools/mining/fleet';

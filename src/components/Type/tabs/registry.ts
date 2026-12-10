@@ -1,5 +1,5 @@
 import type { Component } from 'vue';
-import type { SdeType } from '@/api/sde';
+import type { SdeType } from '@/core/sde';
 
 /**
  * 物品详情页的标签页注册表。
@@ -32,7 +32,7 @@ const SHIP_CATEGORY = 6;
 const MODULE_CATEGORY = 7;
 const BLUEPRINT_CATEGORY = 9;
 
-type TabFlags = Awaited<ReturnType<typeof import('@/api/sde/relations').getTypeTabFlags>>;
+type TabFlags = Awaited<ReturnType<typeof import('@/core/sde/relations').getTypeTabFlags>>;
 
 /**
  * 用构建时生成的 type-flags.json（几十 KB）判断标签是否有内容。
@@ -41,7 +41,7 @@ type TabFlags = Awaited<ReturnType<typeof import('@/api/sde/relations').getTypeT
  */
 const byFlags = async (typeID: number, pick: (flags: TabFlags) => boolean): Promise<boolean> => {
   try {
-    const { getTypeTabFlags } = await import('@/api/sde/relations');
+    const { getTypeTabFlags } = await import('@/core/sde/relations');
     return pick(await getTypeTabFlags(typeID));
   } catch (error) {
     console.error('[type tabs] cannot read type-flags.json, showing the tab anyway:', error);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadSideEffects } from '../boosters';
 
-vi.mock('@/api/sde', () => ({
+vi.mock('@/core/sde', () => ({
   getTypeDogma: async () => ({ dogmaEffects: [{ effectID: 2737 }, { effectID: 4951 }] }),
   getDogmaEffect: async (effectID: number) =>
     effectID === 2737

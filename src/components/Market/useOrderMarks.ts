@@ -1,14 +1,14 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
-import { dockIdOf, getCharacterLocation, type CharacterLocation } from '@/api/esi/location';
-import { isEsiRequestError } from '@/api/esi/authed';
-import { SCOPE_LOCATION } from '@/api/esi/scopes';
-import type { MarketOrder } from '@/api/market/stats';
-import { loadGateGraph } from '@/api/sde/gates';
-import { loadSystemPositions } from '@/api/sde/positions';
-import { getSystemRow } from '@/api/sde/industry';
-import { useTokenStore } from '@/stores/TokenStore';
-import { distanceLy, type Position } from '@/tools/market/distance';
-import { jumpsFrom } from '@/tools/market/gateRoute';
+import { dockIdOf, getCharacterLocation, type CharacterLocation } from '@/core/esi/location';
+import { isEsiRequestError } from '@/core/esi/authed';
+import { SCOPE_LOCATION } from '@/core/esi/scopes';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
+import { loadGateGraph } from '@/core/sde/gates';
+import { loadSystemPositions } from '@/core/sde/positions';
+import { getSystemRow } from '@/core/sde/industry';
+import { useTokenStore } from '@/core/sso/TokenStore';
+import { distanceLy, type Position } from '@/core/sde/distance';
+import { jumpsFrom } from '@/core/sde/gateRoute';
 import { markOrder, type MarkContext, type OrderMark } from '@/tools/market/orderMarks';
 
 /**

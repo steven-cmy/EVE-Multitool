@@ -139,13 +139,13 @@ import {
   isStructureId,
   resolveStationNames,
   resolveStructureName,
-} from '@/api/esi/names';
-import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/api/esi/scopes';
+} from '@/core/esi/names';
+import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { useOrderPrefsStore } from '@/stores/OrderPrefsStore';
 import { defaultSort } from '@/tools/market/orderPrefs';
-import { useTokenStore } from '@/stores/TokenStore';
-import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/api/market';
-import { getSystemRow, systemRowName } from '@/api/sde/industry';
+import { useTokenStore } from '@/core/sso/TokenStore';
+import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/core/capabilities/prices';
+import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { stationScope } from '@/tools/market/orderScope';
 import {

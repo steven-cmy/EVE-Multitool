@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { BlueprintActivity } from '@/api/sde/types';
+import type { BlueprintActivity } from '@/core/sde/types';
 
 /**
  * 反应工具的入口：/industry?activity=reaction&blueprint=<反应配方 typeID>[&runs=流程数]。

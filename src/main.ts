@@ -8,8 +8,8 @@ import { createPinia } from 'pinia';
 import App from '@/App.vue';
 import router from '@/router';
 import i18n from '@/i18n';
-import { evictOldCache } from '@/api/db';
-import { installIconFallback } from '@/api/eis';
+import { evictOldCache } from '@/core/db/db';
+import { installIconFallback } from '@/core/images';
 import { applyFontSize, loadSettings } from '@/settings/settings';
 import { useProfileStore } from '@/stores/ProfileStore';
 

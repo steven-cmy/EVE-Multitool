@@ -14,8 +14,8 @@ const TYPES: Record<number, string> = {
   902: 'Old Thing',
 };
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   findTypeByExactName: async (name: string) =>
     Object.keys(TYPES)
       .map(Number)
@@ -31,8 +31,8 @@ vi.mock('@/api/sde', async (original) => ({
   }),
   loadAbyssalBases: async () => new Map([[901, [1]]]),
 }));
-vi.mock('@/api/sde/industry', async (original) => ({
-  ...(await original<typeof import('@/api/sde/industry')>()),
+vi.mock('@/core/sde/industry', async (original) => ({
+  ...(await original<typeof import('@/core/sde/industry')>()),
   getBlueprintTable: async () => [
     {
       blueprintTypeID: 900,
@@ -72,8 +72,8 @@ vi.mock('@/api/sde/industry', async (original) => ({
 const marketStats = vi.fn<(location: unknown, ids: number[]) => Promise<Map<number, unknown>>>(
   async () => new Map([[34, { buy: { best: 3 }, sell: { best: 4 } }]]),
 );
-vi.mock('@/api/market', async (original) => ({
-  ...(await original<typeof import('@/api/market')>()),
+vi.mock('@/core/capabilities/prices', async (original) => ({
+  ...(await original<typeof import('@/core/capabilities/prices')>()),
   getMarketStatsBatch: (...args: [unknown, number[]]) => marketStats(...args),
   getMarketOrders: async (_regionId: number, typeId: number) => {
     // 记到 marketStats 上，方便断言请求了哪些物品

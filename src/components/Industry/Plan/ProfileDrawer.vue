@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TRADE_HUBS } from '@/api/market/hubs';
+import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import { useHubOptions } from '@/composables/useHubOptions';
 import { useProfileStore } from '@/stores/ProfileStore';
 import { ADVANCED_INDUSTRY_SKILL_TYPE_ID, INDUSTRY_SKILL_TYPE_ID } from '@/tools/industry/constants';
@@ -11,7 +11,7 @@ import type { CharacterProfile, PriceProfile, PriceSide } from '@/tools/industry
 import { REACTION_SKILL } from '@/tools/reaction/reaction';
 import { SCIENCE_SKILL } from '@/tools/blueprints/science';
 import TypePicker from '@/components/Type/TypePicker.vue';
-import type { SdeSearchRow } from '@/api/sde';
+import type { SdeSearchRow } from '@/core/sde';
 
 const props = defineProps<{
   show: boolean;

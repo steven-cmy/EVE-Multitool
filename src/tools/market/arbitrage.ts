@@ -7,8 +7,8 @@
  * 数量取起点（和直接成交的终点）在口径价位及更优处的挂单量，再受货舱和本金限制；
  * 挂单卖出能否成交、多久成交都不保证。
  */
-import { computeSideStats } from '@/api/market/stats';
-import type { MarketOrder } from '@/api/market/stats';
+import { computeSideStats } from '@/core/capabilities/prices/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import { basisMethod, basisSide, type PriceBasis } from './priceBasis';
 import { sidePrice } from './priceMethod';
 import { simulateFill, type OrderBook } from './depth';

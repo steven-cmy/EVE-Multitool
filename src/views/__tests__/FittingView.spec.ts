@@ -19,8 +19,8 @@ const engine = vi.hoisted(() => ({
 }));
 
 vi.mock('@/tools/fitting/engine/client', () => ({ getEngineClient: () => engine }));
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   getSearchRowMap: async () => new Map(),
   getType: async () => undefined,
   getTypeDogma: async () => undefined,
@@ -30,8 +30,8 @@ vi.mock('@/api/sde', async (original) => ({
 const market = vi.hoisted(() => ({
   stats: vi.fn<(location: unknown, ids: number[]) => Promise<Map<number, unknown>>>(),
 }));
-vi.mock('@/api/market', async (original) => ({
-  ...(await original<typeof import('@/api/market')>()),
+vi.mock('@/core/capabilities/prices', async (original) => ({
+  ...(await original<typeof import('@/core/capabilities/prices')>()),
   getMarketStatsBatch: market.stats,
   getReferencePrices: async () => new Map(),
 }));

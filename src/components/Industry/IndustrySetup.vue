@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/api/industry';
-import { getType, pickLocale } from '@/api/sde';
+import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
+import { getType, pickLocale } from '@/core/sde';
 import { useIndustrySetup } from '@/composables/useIndustrySetup';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { ADVANCED_INDUSTRY_SKILL_TYPE_ID, INDUSTRY_SKILL_TYPE_ID } from '@/tools/industry/constants';

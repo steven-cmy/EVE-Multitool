@@ -7,6 +7,9 @@ import { FACILITY_LOAD, outputPerHour, type FacilityKind, type PiGraph } from '.
 import type { Plan } from './chain';
 import { HIGH_TECH_PLANETS, minimalPlanetCovers, type PlanetKey } from './planets';
 import { commandCenterAt, PIN_LOAD } from './skills';
+import type { EsiPlanetDetail } from '@/core/esi/planets';
+
+export type { EsiPin, EsiPlanetDetail, EsiPlanetSummary, PlanetsData } from '@/core/esi/planets';
 
 export interface ColonyEstimateInput {
   plan: Plan;
@@ -67,45 +70,6 @@ export function estimateColonies(input: ColonyEstimateInput): ColonyEstimate {
 }
 
 // ---------- ESI 殖民地 ----------
-
-export interface EsiPlanetSummary {
-  last_update: string;
-  num_pins: number;
-  owner_id: number;
-  planet_id: number;
-  planet_type: string;
-  solar_system_id: number;
-  upgrade_level: number;
-}
-
-export interface EsiPin {
-  pin_id: number;
-  type_id: number;
-  install_time?: string;
-  expiry_time?: string;
-  last_cycle_start?: string;
-  schematic_id?: number;
-  extractor_details?: {
-    cycle_time?: number;
-    head_radius?: number;
-    heads: { head_id: number }[];
-    product_type_id?: number;
-    qty_per_cycle?: number;
-  };
-  factory_details?: { schematic_id: number };
-}
-
-export interface EsiPlanetDetail {
-  pins: EsiPin[];
-  links?: unknown[];
-  routes?: unknown[];
-}
-
-export interface PlanetsData {
-  planets: EsiPlanetSummary[];
-  /** planet_id → 详情 */
-  details: Record<number, EsiPlanetDetail>;
-}
 
 export interface ExtractorStatus {
   pinId: number;

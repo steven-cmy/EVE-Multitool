@@ -54,9 +54,9 @@ import {
   type MarketLocation,
   type MarketSideStats,
   type MarketStats,
-} from '@/api/market';
-import { isGlobalMarketType, marketLocationFor } from '@/api/market/globalMarket';
-import { listRegions, pickLocale, type SdeType } from '@/api/sde';
+} from '@/core/capabilities/prices';
+import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
+import { listRegions, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore } from '@/stores/MarketStore';
 import PriceText from '@/components/Price/PriceText.vue';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import type { SdeType } from '@/api/sde';
+import type { SdeType } from '@/core/sde';
 import { usePiGraph } from '@/composables/usePi';
 import { tierOf } from '@/tools/pi/graph';
 import { piEntryLocation } from '@/tools/pi/entry';

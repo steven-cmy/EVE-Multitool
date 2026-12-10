@@ -1,4 +1,4 @@
-import type { MarketOrder } from '@/api/market/stats';
+import type { MarketOrder } from '@/core/capabilities/prices/stats';
 
 /**
  * 按角色位置标记订单（纯函数，不发请求）。

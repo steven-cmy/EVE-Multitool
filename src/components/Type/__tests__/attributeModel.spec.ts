@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SdeDogmaAttribute, SdeTypeDogma } from '@/api/sde';
+import type { SdeDogmaAttribute, SdeTypeDogma } from '@/core/sde';
 import { buildAttributeGroups, type AttributeContext } from '../attributeModel';
 
 const attr = (attributeID: number, name: string, attributeCategoryID: number, unitID?: number): SdeDogmaAttribute => ({

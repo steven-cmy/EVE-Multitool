@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import ModuleBrowser from '../ModuleBrowser.vue';
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   loadFittingIndexRows: async () => [
     [3001, 8, 100, 1, 70],
     [3002, 8, 200, 1, 70],

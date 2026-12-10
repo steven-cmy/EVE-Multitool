@@ -1,4 +1,4 @@
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 import { reactionKindOfGroup, type ReactionKind, type ReactionRecipe } from './reaction';
 
 /** 把 SDE 蓝图的反应活动转成配方；没有反应活动或没有产物 / 材料返回 undefined */

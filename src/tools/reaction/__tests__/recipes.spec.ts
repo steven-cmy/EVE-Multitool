@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 import { recipeOf, recipesByProduct } from '../recipes';
 
 const bp = (id: number, product: number, activity: 'reaction' | 'manufacturing' = 'reaction'): SdeBlueprint => ({

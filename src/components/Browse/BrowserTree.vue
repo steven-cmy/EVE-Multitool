@@ -74,7 +74,7 @@ import {
   type SdeGroup,
   type SdeSearchRow,
   type SdeMarketGroup,
-} from '@/api/sde';
+} from '@/core/sde';
 import { useBrowseStore } from '@/stores/BrowseStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import TypePicker from '@/components/Type/TypePicker.vue';

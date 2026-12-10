@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SdeDogmaAttribute, SdeDogmaEffect } from '@/api/sde';
+import type { SdeDogmaAttribute, SdeDogmaEffect } from '@/core/sde';
 import { buildTooltipRows, mergeLabels, modifierSourceIds, type TooltipContext } from '../tooltipModel';
 
 const attr = (

@@ -2,7 +2,7 @@
  * 共用档案（纯类型，无 Vue 依赖）：设施、角色、价格。
  * 各工业工具和之后的生产计划页共用同一套档案，只有数据与 store，界面在各工具里接入。
  */
-import type { MarketLocation } from '@/api/market/source';
+import type { MarketLocation } from '@/core/capabilities/prices/source';
 import type { PriceMethod } from '@/tools/market/priceMethod';
 import type { StructureKind } from '../constants';
 import type { ReactionKind } from '@/tools/reaction/reaction';

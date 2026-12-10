@@ -9,8 +9,8 @@ import {
   getReactionStructureTime,
   getRigBonuses,
   getSystemRow,
-} from '@/api/industry';
-import { getType } from '@/api/sde';
+} from '@/core/industry';
+import { getType } from '@/core/sde';
 import { ensureReactionRigDefs } from '@/composables/useReactionRigDefs';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,

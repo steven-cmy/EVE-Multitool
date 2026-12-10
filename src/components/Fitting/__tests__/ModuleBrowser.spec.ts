@@ -11,8 +11,8 @@ const group = (marketGroupID: number, en: string, parentGroupID?: number) => ({
   hasTypes: false,
 });
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   loadFittingIndexRows: async () => [
     // 第 17 列是 factionID
     [587, 6, 25, 1, 61, 0, 0, 0, 0, 0, 0, 0, 587, 0, 0, 0, 500002],

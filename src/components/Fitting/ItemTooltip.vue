@@ -33,7 +33,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 import {
   getDogmaAttributes,
   getDogmaEffect,
@@ -43,7 +43,7 @@ import {
   pickLocale,
   type SdeDogmaEffect,
   type SdeTypeDogma,
-} from '@/api/sde';
+} from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { buildTooltipRows, type TipRow } from './tooltipModel';
 

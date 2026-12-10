@@ -9,12 +9,12 @@ import {
   getSystemRow,
   type SdeSystemSearchRow,
   type SystemCostIndices,
-} from '@/api/industry';
-import { getReferencePrices } from '@/api/market';
-import { getType, listTypeIdsByGroup, type SdeType } from '@/api/sde';
+} from '@/core/industry';
+import { getReferencePrices } from '@/core/capabilities/prices';
+import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { securityClassOf } from '@/tools/blueprints/science';
 import {
   ADVANCED_INDUSTRY_SKILL_TYPE_ID,

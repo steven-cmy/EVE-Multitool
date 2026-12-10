@@ -1,4 +1,4 @@
-import { FITS_TO_COLUMN, type FittingIndexRow } from '@/api/sde';
+import { FITS_TO_COLUMN, type FittingIndexRow } from '@/core/sde';
 import type { RackKind } from './model';
 
 /** 当前舰船信息，用于过滤浏览器里“这艘船装不了”的装备 */

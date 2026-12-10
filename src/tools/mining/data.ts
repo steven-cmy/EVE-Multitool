@@ -5,8 +5,8 @@ import {
   getTypeList,
   listTypeIdsByGroup,
   type Localized,
-} from '@/api/sde';
-import { listTypeIdsByAttributes, listTypeIdsByModifier, mergeIds } from '@/api/sde/lists';
+} from '@/core/sde';
+import { listTypeIdsByAttributes, listTypeIdsByModifier, mergeIds } from '@/core/sde/lists';
 import { loadGroupItems, type ReprocessItem } from '../reprocess/data';
 import {
   CRYSTAL_GROUP_IDS,

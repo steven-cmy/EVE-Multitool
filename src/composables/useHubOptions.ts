@@ -1,6 +1,6 @@
 import { computed, onMounted, ref } from 'vue';
-import { TRADE_HUBS } from '@/api/market/hubs';
-import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/api/sde';
+import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
+import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 
 /** 五个交易中心的下拉选项（星系名随界面语言） */

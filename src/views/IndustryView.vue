@@ -418,10 +418,10 @@ import {
   systemRowName,
   type BlueprintActivity,
   type SdeBlueprint,
-} from '@/api/industry';
-import type { SdeSearchRow } from '@/api/sde';
-import { getGroup, getType, pickLocale, type SdeType } from '@/api/sde';
-import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+} from '@/core/industry';
+import type { SdeSearchRow } from '@/core/sde';
+import { getGroup, getType, pickLocale, type SdeType } from '@/core/sde';
+import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import FormulaTag from '@/components/Blueprint/FormulaTag.vue';
 import IndustrySetup from '@/components/Industry/IndustrySetup.vue';
 import { useIndustrySetup } from '@/composables/useIndustrySetup';
@@ -468,7 +468,7 @@ import {
   type BuildTreeResult,
   type TreeBlueprint,
 } from '@/tools/industry/buildTree';
-import { fetchCharacterBlueprints, type EsiBlueprint } from '@/api/esi/character';
+import { fetchCharacterBlueprints, type EsiBlueprint } from '@/core/esi/character';
 
 const i18n = useI18n();
 const router = useRouter();

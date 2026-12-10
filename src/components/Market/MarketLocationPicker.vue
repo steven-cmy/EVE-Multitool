@@ -32,9 +32,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TRADE_HUBS, type TradeHub } from '@/api/market/hubs';
-import { getSolarSystem, listRegions, pickLocale } from '@/api/sde';
-import type { SdeRegion, SdeSolarSystem } from '@/api/sde';
+import { TRADE_HUBS, type TradeHub } from '@/core/capabilities/prices/hubs';
+import { getSolarSystem, listRegions, pickLocale } from '@/core/sde';
+import type { SdeRegion, SdeSolarSystem } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useMarketStore, type MarketMode } from '@/stores/MarketStore';
 

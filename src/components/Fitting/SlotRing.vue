@@ -175,7 +175,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
-import { getImageUrl } from '@/api/eis';
+import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/tools/fitting/model';
 import ItemTooltip from '@/components/Fitting/ItemTooltip.vue';
 import {

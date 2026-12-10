@@ -164,13 +164,13 @@ const loadCatalogOnce = () =>
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getType, pickLocale, type Localized } from '@/api/sde';
+import { getType, pickLocale, type Localized } from '@/core/sde';
 import { formatJobDuration } from '@/components/Industry/format';
 import MiningCharacterActions from '@/components/Mining/MiningCharacterActions.vue';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { isOwnCharacter, withEditedSkill } from '@/tools/mining/characters';
 import { SKILL, canFitModule, type MinerKind, type MiningImplant } from '@/tools/mining/catalog';
 import { loadCrystals, loadOreSet, type OreSet } from '@/tools/mining/data';

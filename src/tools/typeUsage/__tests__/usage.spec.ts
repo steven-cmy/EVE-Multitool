@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SdeBlueprint, TypeRelations } from '@/api/sde';
-import type { FittingIndexRow } from '@/api/sde/fittingIndex';
+import type { SdeBlueprint, TypeRelations } from '@/core/sde';
+import type { FittingIndexRow } from '@/core/sde/fittingIndex';
 import {
   blueprintConsumers,
   chargesForWeapon,

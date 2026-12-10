@@ -2,8 +2,8 @@
 import TabError from './TabError.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { getBlueprint, type BlueprintActivity, type SdeBlueprint } from '@/api/industry';
-import type { SdeType } from '@/api/sde';
+import { getBlueprint, type BlueprintActivity, type SdeBlueprint } from '@/core/industry';
+import type { SdeType } from '@/core/sde';
 import { industryImportLocation, importableActivity } from '@/tools/industry/importLink';
 import { copyingLocation, isCopyingActivity } from '@/tools/copying/entry';
 import { researchActivityKind, researchLocation } from '@/tools/research/entry';

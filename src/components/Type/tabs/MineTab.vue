@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { loadSdeLists, type SdeType } from '@/api/sde';
+import { loadSdeLists, type SdeType } from '@/core/sde';
 import { GAS_CLOUD_GROUP_ID, miningEntryLocation } from '@/tools/mining/entry';
 import { kindOfAsteroidGroup } from '@/tools/reprocess/catalog';
 

@@ -7,12 +7,12 @@ import {
   getSystemRow,
   type SdeSystemSearchRow,
   type SystemCostIndices,
-} from '@/api/industry';
-import { getReferencePrices } from '@/api/market';
+} from '@/core/industry';
+import { getReferencePrices } from '@/core/capabilities/prices';
 import { ensureReactionRigDefs, useReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { SCC_SURCHARGE } from '@/tools/industry/constants';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/tools/reprocess/skills';
 import {

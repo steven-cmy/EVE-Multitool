@@ -10,7 +10,7 @@ import { useLanguageStore } from '@/stores/LanguageStore';
 import { scaleThemeOverrides } from '@/theme/naive';
 import { useSettingsStore } from '@/stores/SettingsStore';
 import { BASE_ROOT_PX } from '@/settings/settings';
-import { COMPAT_DATE } from '@/api/esi/client';
+import { COMPAT_DATE } from '@/core/esi/client';
 
 const langStore = useLanguageStore();
 const settings = useSettingsStore();

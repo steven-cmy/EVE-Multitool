@@ -3,14 +3,15 @@
  * 以及按跳数 / 光年划范围汇总。纯函数。
  */
 import { planetKeyOfTypeID, PLANET_KEYS, type PlanetKey } from './planets';
+import type { SystemPlanetRow } from '@/core/sde/systemPlanets';
+
+export type { SystemPlanetRow };
 
 export type PlanetCounts = Record<PlanetKey, number>;
 
 export const emptyCounts = (): PlanetCounts =>
   Object.fromEntries(PLANET_KEYS.map((key) => [key, 0])) as PlanetCounts;
 
-/** 文件里一行：[星系 id, 行星 typeID, 数量, 行星 typeID, 数量, ...] */
-export type SystemPlanetRow = readonly number[];
 
 export interface SystemPlanetIndex {
   /** 星系 id → 各可殖民类型的数量 */

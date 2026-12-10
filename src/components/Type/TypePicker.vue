@@ -25,7 +25,7 @@ import { computed, h, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';
 import TypeImage from '@/components/Type/TypeImage.vue';
-import { preloadSearchIndex, searchRowName, searchTypes, type SdeSearchRow } from '@/api/sde';
+import { preloadSearchIndex, searchRowName, searchTypes, type SdeSearchRow } from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import { resolveLocalized } from '@/i18n/community';
 

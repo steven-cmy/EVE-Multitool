@@ -8,8 +8,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Package } from '@vicons/tabler';
-import { getImageUrl } from '@/api/eis';
-import { pickUiIcon } from '@/api/sde/uiIcon';
+import { getImageUrl } from '@/core/images';
+import { pickUiIcon } from '@/core/sde/uiIcon';
 
 /** 面包屑里的小图标：本地界面图标 → 代表物品图标 → 通用图标，逐级回退 */
 const props = defineProps<{ iconId?: number; iconTypeId?: number }>();

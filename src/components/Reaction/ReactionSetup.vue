@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/api/industry';
+import { searchSystems, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
 import { useReactionRigDefs } from '@/composables/useReactionRigDefs';
 import { useReactionSetup } from '@/composables/useReactionSetup';
 import { useLanguageStore } from '@/stores/LanguageStore';

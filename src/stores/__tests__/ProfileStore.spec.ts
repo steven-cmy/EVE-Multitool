@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { db } from '@/api/db';
+import { db } from '@/core/db/db';
 import { useProfileStore } from '../ProfileStore';
 
 const createStorage = (): Storage => {

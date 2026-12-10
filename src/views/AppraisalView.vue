@@ -158,10 +158,10 @@ import {
   getReferencePrices,
   type MarketLocation,
   type MarketStats,
-} from '@/api/market';
-import { marketLocationFor } from '@/api/market/globalMarket';
-import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/api/sde';
-import { getBlueprintTable } from '@/api/sde/industry';
+} from '@/core/capabilities/prices';
+import { marketLocationFor } from '@/core/capabilities/prices/globalMarket';
+import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/core/sde';
+import { getBlueprintTable } from '@/core/sde/industry';
 import { parseLines } from '@/tools/appraisal/parse';
 import { resolveLines } from '@/tools/appraisal/resolve';
 import {

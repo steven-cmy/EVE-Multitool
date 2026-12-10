@@ -7,8 +7,8 @@ import AppraisalView from '../AppraisalView.vue';
 
 const TYPES: Record<number, string> = { 34: 'Tritanium', 35: 'Pyerite' };
 
-vi.mock('@/api/sde', async (original) => ({
-  ...(await original<typeof import('@/api/sde')>()),
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
   findTypeByExactName: async (name: string) => {
     return Object.keys(TYPES)
       .map(Number)
@@ -29,8 +29,8 @@ const orders = vi.fn(async (_regionId: number, typeId: number) =>
     ? [order(4, 60), order(6, 500), order(3, 1000, true)]
     : [order(50, 1), order(100, 3)],
 );
-vi.mock('@/api/market', async (original) => ({
-  ...(await original<typeof import('@/api/market')>()),
+vi.mock('@/core/capabilities/prices', async (original) => ({
+  ...(await original<typeof import('@/core/capabilities/prices')>()),
   getMarketStatsBatch: async () =>
     new Map([
       [34, { buy: { best: 3 }, sell: { best: 4 } }],

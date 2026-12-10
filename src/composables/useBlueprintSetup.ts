@@ -5,13 +5,13 @@ import {
   getSystemRow,
   type SdeSystemSearchRow,
   type SystemCostIndices,
-} from '@/api/industry';
-import { getReferencePrices } from '@/api/market';
-import { SCOPE_BLUEPRINTS } from '@/api/esi/scopes';
-import type { EsiBlueprintRow } from '@/api/esi/characterData';
+} from '@/core/industry';
+import { getReferencePrices } from '@/core/capabilities/prices';
+import { SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
+import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import { useCharacterStore } from '@/stores/CharacterStore';
 import { useProfileStore } from '@/stores/ProfileStore';
-import { useTokenStore } from '@/stores/TokenStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { ALPHA_TAX, SCC_SURCHARGE } from '@/tools/industry/constants';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,

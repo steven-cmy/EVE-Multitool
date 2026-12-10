@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { computeSideStats, type MarketOrder } from '@/api/market/stats';
+import { computeSideStats, type MarketOrder } from '@/core/capabilities/prices/stats';
 import {
   readPriceMethod,
   sidePrice,

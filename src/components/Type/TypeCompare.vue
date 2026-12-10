@@ -114,10 +114,10 @@ import {
   getTypeDogma,
   pickLocale,
   type SdeType,
-} from '@/api/sde';
-import { getVariantIds } from '@/api/sde/fittingIndex';
+} from '@/core/sde';
+import { getVariantIds } from '@/core/sde/fittingIndex';
 import { useLanguageStore } from '@/stores/LanguageStore';
-import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import PriceBasisPicker from '@/components/Market/PriceBasisPicker.vue';
 import { usePriceBasis } from '@/composables/usePriceBasis';
 import { useMarketStore } from '@/stores/MarketStore';

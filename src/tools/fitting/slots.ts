@@ -1,4 +1,4 @@
-import type { SdeTypeDogma } from '@/api/sde';
+import type { SdeTypeDogma } from '@/core/sde';
 
 /**
  * 装配槽位判断（纯函数）。

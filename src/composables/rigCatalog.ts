@@ -1,5 +1,5 @@
-import { getRigBonuses, getRigFitInfo, getStructureRigSlots } from '@/api/industry';
-import { getType, listTypeIdsByGroup, type SdeType } from '@/api/sde';
+import { getRigBonuses, getRigFitInfo, getStructureRigSlots } from '@/core/industry';
+import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
 import { STRUCTURE_TYPE_IDS, type StructureKind } from '@/tools/industry/constants';
 import {
   MANUFACTURING_RIG_GROUP_IDS,

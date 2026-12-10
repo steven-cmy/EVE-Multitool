@@ -1,4 +1,4 @@
-import type { SdeBlueprint } from '@/api/sde/types';
+import type { SdeBlueprint } from '@/core/sde/types';
 import { classifyInventionSkills } from '../invention';
 import { recipeOf as reactionRecipeOf } from '@/tools/reaction/recipes';
 import type { InventionSource, Recipe, RecipeBook } from './types';

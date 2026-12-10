@@ -6,7 +6,7 @@ import {
   loadFittingIndexRows,
   loadTypeRelations,
   type SdeType,
-} from '@/api/sde';
+} from '@/core/sde';
 import {
   chargesForWeapon,
   fittingsForShip,

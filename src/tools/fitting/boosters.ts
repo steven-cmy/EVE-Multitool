@@ -1,4 +1,4 @@
-import { getDogmaEffect, getTypeDogma, type SdeDogmaEffect } from '@/api/sde';
+import { getDogmaEffect, getTypeDogma, type SdeDogmaEffect } from '@/core/sde';
 
 export interface BoosterSideEffect {
   effectID: number;

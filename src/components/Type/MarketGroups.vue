@@ -8,7 +8,7 @@ import {
   type RepresentativeTypes,
   type SdeMarketGroup,
   type SdeType,
-} from '@/api/sde';
+} from '@/core/sde';
 import { useLanguageStore } from '@/stores/LanguageStore';
 import PathCrumbs, { type CrumbItem } from './PathCrumbs.vue';
 

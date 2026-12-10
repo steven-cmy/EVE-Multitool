@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { getMarketStatsBatch, type MarketStats } from '@/api/market';
+import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import { useMarketStore } from '@/stores/MarketStore';
 import { basisPrice, type PriceBasis } from '@/tools/market/priceBasis';
 
