@@ -41,7 +41,7 @@ async fn meta(State(ctx): State<Arc<Ctx>>) -> Json<Meta> {
     Json(Meta {
         name: "eve-multitool".to_owned(),
         api: "v1".to_owned(),
-        version: env!("CARGO_PKG_VERSION").to_owned(),
+        version: ctx.version.clone(),
         build: ctx.build.clone(),
         tenant: ctx.config.tenant.clone(),
         modules: ctx

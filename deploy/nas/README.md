@@ -1,7 +1,7 @@
 # NAS 部署（Unraid + Cloudflare Tunnel）
 
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
-2. `SERVER_TAG` 取 GitHub Actions「Server image」工作流推送的 `mb-<提交短号>`；回滚就是改回上一个 tag。
+2. `SERVER_TAG` 取 GitHub Actions「Server image」工作流推送的 tag：集成分支是 `mb-<提交短号>`；正式发布（合并到 master）是 `X.Y.Z`、`X.Y` 和 `latest`，版本号取自 package.json。生产建议钉具体版本号，回滚就是改回上一个 tag；用 `latest` 时在 Unraid 的 Compose Manager 里点 Compose Pull 再 Up 才会更新。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
 4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
