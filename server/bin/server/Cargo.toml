@@ -1,0 +1,21 @@
+[package]
+name = "eve-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "eve-server"
+path = "src/main.rs"
+
+[dependencies]
+eve-core.workspace = true
+eve-api.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

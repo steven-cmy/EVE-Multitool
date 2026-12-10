@@ -1,0 +1,15 @@
+[package]
+name = "eve-mod-meta"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+eve-core.workspace = true
+axum.workspace = true
+serde.workspace = true
+utoipa.workspace = true
+
+[lints]
+workspace = true
