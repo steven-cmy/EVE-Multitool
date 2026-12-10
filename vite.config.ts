@@ -85,6 +85,8 @@ export default defineConfig({
       ],
     }),
     Components({
+      // 本项目的组件都显式 import，不靠目录自动注册
+      dirs: [],
       resolvers: [NaiveUiResolver()],
     }),
   ],

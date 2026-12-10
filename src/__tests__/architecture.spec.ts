@@ -26,10 +26,10 @@ interface Rule {
 /** 底层不得反向引用上层。目录整理推进时在这里追加规则。 */
 const rules: Rule[] = [
   {
-    id: 'api-no-upward',
-    from: 'api',
+    id: 'core-no-upward',
+    from: 'core',
     forbid: ['tools', 'stores', 'views', 'components', 'composables', 'router'],
-    why: '接口层是底层，不能依赖工具、状态仓库或界面',
+    why: 'core 是最底层，不能依赖工具、状态仓库或界面',
   },
   {
     id: 'tools-no-ui',

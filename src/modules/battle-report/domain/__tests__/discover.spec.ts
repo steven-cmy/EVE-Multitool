@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
+import {
+  discoverEngagements,
+  fetchSystemWindow,
+  monthsBetween,
+  parseKillInput,
+  parseUtcTime,
+  pickEngagement,
+  type KillSource,
+} from '../discover';
+import type { BattleKillmail } from '../types';
+
+let nextId = 1;
+const mk = (ms: number, system = 1, who = 1): BattleKillmail => ({
+  killmailID: nextId++,
+  hash: 'h',
+  time: new Date(ms).toISOString(),
+  solarSystemID: system,
+  position: { x: 0, y: 0, z: 0 },
+  zkb: { totalValue: 10, points: 1, npc: false, solo: false, awox: false, labels: [] },
+  victim: { allianceID: 1, characterID: 1000 + who, shipTypeID: 587, damageTaken: 1 },
+  attackers: [
+    {
+      allianceID: 2,
+      characterID: 2000 + (who % 7),
+      shipTypeID: 588,
+      damageDone: 1,
+      finalBlow: true,
+    },
+  ],
+});
+
+/** 模拟 zKill：按月份过滤，最新在前，每页 200 */
+const fakeSource = (all: BattleKillmail[]) => {
+  const requests: string[] = [];
+  const source: KillSource = {
+    async getKillmails(query: ZkillQuery) {
+      requests.push(`${query.year}-${query.month}-${query.page}`);
+      const inMonth = all
+        .filter((kill) => {
+          const d = new Date(kill.time);
+          return (
+            kill.solarSystemID === query.entity.id &&
+            d.getUTCFullYear() === query.year &&
+            d.getUTCMonth() + 1 === query.month
+          );
+        })
+        .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+      const page = query.page ?? 1;
+      return inMonth.slice((page - 1) * 200, page * 200);
+    },
+  };
+  return { source, requests };
+};
+
+const T = Date.UTC(2026, 10, 15, 12, 0, 0);
+
+describe('monthsBetween', () => {
+  it('跨月时从晚到早列出', () => {
+    expect(monthsBetween(Date.UTC(2026, 10, 30, 23), Date.UTC(2027, 0, 1, 1))).toEqual([
+      { year: 2027, month: 1 },
+      { year: 2026, month: 12 },
+      { year: 2026, month: 11 },
+    ]);
+  });
+});
+
+describe('fetchSystemWindow', () => {
+  it('在很多页里定位到时间窗，请求数远少于总页数', async () => {
+    // 11 月每 2 分钟一封，共 ~21600 封，约 108 页，实际只会到 100 页
+    const all: BattleKillmail[] = [];
+    for (let ms = Date.UTC(2026, 10, 1); ms < Date.UTC(2026, 11, 1); ms += 2 * 60_000) {
+      all.push(mk(ms));
+    }
+    const { source, requests } = fakeSource(all);
+    const got = await fetchSystemWindow(source, 1, T, T + 30 * 60_000);
+    expect(got.length).toBe(16); // 30 分钟 / 2 分钟 + 1
+    expect(requests.length).toBeLessThan(25);
+    for (const kill of got) {
+      expect(Date.parse(kill.time)).toBeGreaterThanOrEqual(T);
+      expect(Date.parse(kill.time)).toBeLessThanOrEqual(T + 30 * 60_000);
+    }
+  });
+
+  it('没有击杀的月份返回空，不报错', async () => {
+    const { source } = fakeSource([]);
+    expect(await fetchSystemWindow(source, 1, T, T + 1000)).toEqual([]);
+  });
+
+  it('时间窗在这个月最新的击杀之后、或最旧之前，都返回空', async () => {
+    const { source } = fakeSource([mk(T), mk(T - 3600_000)]);
+    expect(await fetchSystemWindow(source, 1, T + 3600_000, T + 7200_000)).toEqual([]);
+    expect(await fetchSystemWindow(source, 1, T - 7200_000, T - 6000_000)).toEqual([]);
+  });
+
+  it('时间窗跨月时两个月都取', async () => {
+    const edge = Date.UTC(2026, 11, 1);
+    const { source } = fakeSource([mk(edge - 60_000), mk(edge + 60_000), mk(edge + 3 * 3600_000)]);
+    const got = await fetchSystemWindow(source, 1, edge - 600_000, edge + 600_000);
+    expect(got).toHaveLength(2);
+  });
+});
+
+describe('discoverEngagements', () => {
+  it('找到时间点最近的遭遇，贴着窗口边缘时向外扩', async () => {
+    // 一场持续 2 小时的战斗，每分钟一封，同一批人
+    const all: BattleKillmail[] = [];
+    for (let i = 0; i <= 120; i += 1) {
+      all.push(mk(T - 60 * 60_000 + i * 60_000, 1, i % 5));
+    }
+    const { source } = fakeSource(all);
+    const result = await discoverEngagements(
+      source,
+      { systemID: 1, atMs: T },
+      { windowMs: 20 * 60_000, now: () => T + 24 * 3600_000 },
+    );
+    expect(result.engagements).toHaveLength(1);
+    expect(result.engagements[0]!.kills).toHaveLength(121);
+    expect(result.selectedID).toBe(result.engagements[0]!.id);
+  });
+
+  it('窗口里没有遭遇时 selectedID 为空', async () => {
+    const { source } = fakeSource([mk(T)]);
+    const result = await discoverEngagements(
+      source,
+      { systemID: 1, atMs: T },
+      { now: () => T + 3600_000 * 5 },
+    );
+    expect(result.selectedID).toBeUndefined();
+    expect(result.isolated).toHaveLength(1);
+  });
+});
+
+describe('pickEngagement', () => {
+  it('优先选包含焦点击杀的，其次离时间点最近的', async () => {
+    const all = [
+      mk(T, 1, 1),
+      mk(T + 60_000, 1, 1),
+      mk(T + 40 * 60_000, 1, 2),
+      mk(T + 41 * 60_000, 1, 2),
+    ];
+    const { source } = fakeSource(all);
+    const result = await discoverEngagements(
+      source,
+      { systemID: 1, atMs: T },
+      { now: () => T + 6 * 3600_000 },
+    );
+    expect(result.engagements).toHaveLength(2);
+    expect(pickEngagement(result.engagements, T + 39 * 60_000)!.startedAt).toBe(all[2]!.time);
+    expect(pickEngagement(result.engagements, T + 39 * 60_000, all[0]!.killmailID)!.startedAt).toBe(
+      all[0]!.time,
+    );
+  });
+});
+
+describe('输入解析', () => {
+  it('解析 KB ID 与链接', () => {
+    expect(parseKillInput(' 138006538 ')).toBe(138006538);
+    expect(parseKillInput('https://zkillboard.com/kill/138006538/')).toBe(138006538);
+    expect(parseKillInput('https://esi.evetech.net/latest/killmails/138006538/abcdef/')).toBe(
+      138006538,
+    );
+    expect(parseKillInput('abc')).toBeUndefined();
+    expect(parseKillInput('0')).toBeUndefined();
+  });
+
+  it('解析 UTC 时间', () => {
+    const want = Date.UTC(2026, 11, 1, 18, 30);
+    expect(parseUtcTime('2026-12-01 18:30')).toBe(want);
+    expect(parseUtcTime('2026-12-01T18:30:00Z')).toBe(want);
+    expect(parseUtcTime('202612011830')).toBe(want);
+    expect(parseUtcTime('2026-13-01 18:30')).toBeUndefined();
+    expect(parseUtcTime('2026-02-30 10:00')).toBeUndefined();
+    expect(parseUtcTime('nope')).toBeUndefined();
+  });
+});

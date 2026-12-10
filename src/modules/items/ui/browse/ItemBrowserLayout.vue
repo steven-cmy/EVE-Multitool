@@ -1,0 +1,176 @@
+<template>
+  <div class="browser" :class="{ 'tree-open': open }">
+    <button type="button" class="tree-toggle" :aria-expanded="open" @click="open = !open">
+      <n-icon size="16"><Sitemap /></n-icon>
+      <span>{{ i18n.t('browse.title') }}</span>
+      <span class="tree-toggle-path">{{ pathText }}</span>
+    </button>
+    <aside class="browser-side panel">
+      <BrowserTree :selected-key="selectedKey" @path="crumbs = $event" />
+    </aside>
+    <div class="browser-main">
+      <nav v-if="crumbs.length" class="browser-path" :title="pathText" :aria-label="pathText">
+        <template v-for="(crumb, index) in crumbs" :key="index">
+          <span v-if="index" class="path-sep" aria-hidden="true">/</span>
+          <router-link :to="crumb.to" class="path-link">{{ crumb.name }}</router-link>
+        </template>
+      </nav>
+      <slot />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { Sitemap } from '@vicons/tabler';
+import { useBrowseStore, type BrowseMode } from '@/modules/items/store/BrowseStore';
+import BrowserTree from './BrowserTree.vue';
+import type { PathCrumb } from './tree';
+
+/**
+ * 物品浏览器外壳：左树右内容。
+ * 列表页用 `mode` 指定模式（路由为准）；物品页给出物品的市场分组 / 物品组，
+ * 首次进入时优先市场模式，没有市场分组再用分类模式，之后尊重用户手动切换。
+ */
+const props = defineProps<{
+  mode?: BrowseMode;
+  marketGroupId?: number;
+  groupId?: number;
+  categoryId?: number;
+}>();
+
+const i18n = useI18n();
+const route = useRoute();
+const store = useBrowseStore();
+const open = ref(false);
+const crumbs = ref<PathCrumb[]>([]);
+const pathText = computed(() => crumbs.value.map((crumb) => crumb.name).join(' / '));
+
+watch(
+  () => props.mode,
+  (mode) => {
+    if (mode) store.mode = mode;
+  },
+  { immediate: true },
+);
+
+watch(
+  () => [props.mode, props.marketGroupId, props.groupId] as const,
+  ([mode, marketGroupId, groupId]) => {
+    if (mode) return;
+    if (marketGroupId && store.mode !== 'market') return;
+    if (!marketGroupId && groupId) store.mode = 'category';
+  },
+  { immediate: true },
+);
+
+const selectedKey = computed(() => {
+  if (store.mode === 'market') {
+    return props.marketGroupId ? `mg:${props.marketGroupId}` : undefined;
+  }
+  if (props.groupId) return `grp:${props.groupId}`;
+  return props.categoryId ? `cat:${props.categoryId}` : undefined;
+});
+
+// 手机上选中后自动收起树
+watch(() => route.fullPath, () => (open.value = false));
+</script>
+
+<style scoped>
+.browser {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+.browser-side {
+  position: sticky;
+  top: var(--s4);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2 * var(--s4));
+  overflow: hidden;
+}
+
+.browser-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.tree-toggle {
+  display: none;
+}
+
+.path-sep {
+  margin: 0 0.4em;
+}
+
+.path-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.path-link:hover,
+.path-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.browser-path {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .browser {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .tree-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--line-soft);
+    background: var(--panel, transparent);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tree-toggle-path {
+    min-width: 0;
+    margin-left: var(--s2);
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .browser-path {
+    display: none;
+  }
+
+  .browser-side {
+    display: none;
+    position: static;
+    max-height: 60vh;
+  }
+
+  .browser.tree-open .browser-side {
+    display: flex;
+  }
+}
+</style>
