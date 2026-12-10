@@ -1,0 +1,222 @@
+use std::io::Write;
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use axum::Router;
+use eve_mod_icons::http::{routes, IconsState};
+use eve_mod_icons::import::import;
+use eve_mod_icons::store::Store;
+use image::{ImageFormat, Rgba, RgbaImage};
+use serde_json::json;
+use tower::ServiceExt;
+
+fn solid(size: u32, color: [u8; 4]) -> Vec<u8> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    RgbaImage::from_pixel(size, size, Rgba(color))
+        .write_to(&mut out, ImageFormat::Png)
+        .unwrap();
+    out.into_inner()
+}
+
+/// 左半透明、右半红的 64x64 图标
+fn half_icon() -> Vec<u8> {
+    let mut image = RgbaImage::new(64, 64);
+    for y in 0..64 {
+        for x in 32..64 {
+            image.put_pixel(x, y, Rgba([200, 0, 0, 255]));
+        }
+    }
+    let mut out = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut out, ImageFormat::Png).unwrap();
+    out.into_inner()
+}
+
+fn write_zip(path: &std::path::Path, files: &[(&str, Vec<u8>)]) {
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+    for (name, bytes) in files {
+        zip.start_file(*name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(bytes).unwrap();
+    }
+    zip.finish().unwrap();
+}
+
+fn setup(name: &str) -> Router {
+    let dir = std::env::temp_dir().join(format!("eve-icons-serve-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let meta = json!({
+        "34": { "icon": "ICON.png" },
+        "983": { "icon": "BP.png", "bp": "BP.png", "bpc": "BPC.png" },
+    })
+    .to_string()
+    .into_bytes();
+    let files = |extra: Vec<(&'static str, Vec<u8>)>| {
+        let mut all = vec![
+            ("service_metadata.json", meta.clone()),
+            ("ICON.png", half_icon()),
+            ("BP.png", solid(64, [0, 0, 200, 255])),
+            ("BPC.png", solid(64, [0, 200, 200, 255])),
+        ];
+        all.extend(extra);
+        all
+    };
+    for style in ["old", "new", "bonus"] {
+        write_zip(&dir.join(format!("{style}.zip")), &files(vec![]));
+    }
+    write_zip(
+        &dir.join("clean.zip"),
+        &files(vec![
+            (
+                "overlay_metadata.json",
+                json!({ "34": ["meta-t2", "module-high"] })
+                    .to_string()
+                    .into_bytes(),
+            ),
+            ("overlay/old/meta-t2.png", solid(16, [0, 255, 0, 255])),
+            ("overlay/old/module-high.png", solid(16, [255, 255, 0, 255])),
+            ("overlay/old/clone-omega.png", solid(16, [255, 0, 255, 255])),
+            ("overlay/new/meta-t2.png", solid(16, [0, 100, 0, 255])),
+        ]),
+    );
+    write_zip(
+        &dir.join("blueprint-assets.zip"),
+        &[
+            ("bpo.png", solid(64, [10, 20, 30, 255])),
+            ("bpo_overlay.png", solid(64, [0, 0, 0, 0])),
+            ("bpc.png", solid(64, [40, 50, 60, 255])),
+            ("bpc_overlay.png", solid(64, [0, 0, 0, 0])),
+        ],
+    );
+    let store = Store::new(dir.join("store"));
+    import(&store, &dir, 4242, 1, "t").unwrap();
+    // 和真实挂载一样放在 /v1/icons 下，顺便验证嵌套后路径解析正确
+    Router::new().nest("/v1/icons", routes(Arc::new(IconsState::new(store))))
+}
+
+async fn get(app: &Router, uri: &str) -> (StatusCode, Vec<u8>) {
+    let response = app
+        .clone()
+        .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 24)
+        .await
+        .unwrap();
+    (status, bytes.to_vec())
+}
+
+fn pixel(png: &[u8], x: u32, y: u32) -> [u8; 4] {
+    image::load_from_memory(png)
+        .unwrap()
+        .to_rgba8()
+        .get_pixel(x, y)
+        .0
+}
+
+fn size(png: &[u8]) -> (u32, u32) {
+    let image = image::load_from_memory(png).unwrap();
+    (image.width(), image.height())
+}
+
+#[tokio::test]
+async fn serves_icons_in_each_size_with_style_badges() {
+    let app = setup("a");
+    // 预设风格的现成图标原样返回（生成器已经把角标画进去了）
+    let (status, png) = get(&app, "/v1/icons/34_64.png").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(size(&png), (64, 64));
+    assert_eq!(pixel(&png, 3, 3), [0, 0, 0, 0]);
+    // 用蓝图外观合成时才按风格补画角标：old 风格只画 meta（左上角）
+    let (_, drawn) = get(&app, "/v1/icons/old/34_64_bpo.png").await;
+    assert_eq!(
+        pixel(&drawn, 3, 3),
+        [0, 255, 0, 255],
+        "meta badge at the top left"
+    );
+    assert_eq!(
+        pixel(&drawn, 60, 60),
+        [200, 0, 0, 255],
+        "module badge is not part of the old style"
+    );
+    assert_eq!(size(&get(&app, "/v1/icons/34_128.png").await.1), (128, 128));
+    assert_eq!(size(&get(&app, "/v1/icons/34_32.png").await.1), (32, 32));
+    // clean 风格：不画角标
+    let (_, clean) = get(&app, "/v1/icons/clean/34_64.png").await;
+    assert_eq!(pixel(&clean, 3, 3), [0, 0, 0, 0]);
+}
+
+#[tokio::test]
+async fn custom_badges_blueprints_and_errors() {
+    let app = setup("b");
+    // overlays=module：画类型自带的 module-high 在右下角
+    let (_, custom) = get(&app, "/v1/icons/clean/34_64.png?overlays=module").await;
+    assert_eq!(pixel(&custom, 60, 60), [255, 255, 0, 255]);
+    assert_eq!(pixel(&custom, 3, 3), [0, 0, 0, 0]);
+    // add：无论类型有没有，画在右上角（clone 家族）
+    let (_, added) = get(&app, "/v1/icons/clean/34_64.png?add=clone-omega").await;
+    assert_eq!(pixel(&added, 60, 3), [255, 0, 255, 255]);
+    // 不存在的角标
+    assert_eq!(
+        get(&app, "/v1/icons/clean/34_64.png?add=clone-alpha")
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+    // 合成蓝图外观：背景在图标透明的地方露出来，右半边是图标
+    let (status, bpo) = get(&app, "/v1/icons/clean/34_64_bpo.png").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(pixel(&bpo, 5, 40), [10, 20, 30, 255]);
+    assert_eq!(pixel(&bpo, 50, 40), [200, 0, 0, 255]);
+    // 本身就是蓝图的类型：bpo 直接用原图，bpc 用副本图标
+    assert_eq!(
+        pixel(&get(&app, "/v1/icons/clean/983_64_bpo.png").await.1, 5, 5),
+        [0, 0, 200, 255]
+    );
+    assert_eq!(
+        pixel(&get(&app, "/v1/icons/clean/983_64_bpc.png").await.1, 5, 5),
+        [0, 200, 200, 255]
+    );
+    // 非蓝图类型的副本是合成的
+    assert_eq!(
+        pixel(&get(&app, "/v1/icons/clean/34_64_bpc.png").await.1, 5, 40),
+        [40, 50, 60, 255]
+    );
+
+    assert_eq!(
+        get(&app, "/v1/icons/999_64.png").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/v1/icons/34_65.png").await.0,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        get(&app, "/v1/icons/old/34_64.png?overlays=meta").await.0,
+        StatusCode::BAD_REQUEST
+    );
+}
+
+#[tokio::test]
+async fn info_routes() {
+    let app = setup("c");
+    let (status, build) = get(&app, "/v1/icons/build.json").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&build).unwrap()["build"],
+        4242
+    );
+    let (_, kind) = get(&app, "/v1/icons/types/983.json").await;
+    let kind: serde_json::Value = serde_json::from_slice(&kind).unwrap();
+    assert_eq!(kind["kind"], "bp");
+    assert_eq!(kind["blueprintCopy"], true);
+    let (_, ty) = get(&app, "/v1/icons/types/34.json").await;
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&ty).unwrap()["badges"],
+        json!(["meta-t2", "module-high"])
+    );
+    assert_eq!(get(&app, "/v1/icons/badges.json").await.0, StatusCode::OK);
+    assert_eq!(get(&app, "/v1/icons").await.0, StatusCode::OK);
+}

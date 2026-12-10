@@ -5,9 +5,12 @@
 //! - 生成用 TurtleTools 的图标生成器（`server/vendor/turtletools`），结果按内容哈希存在运行目录，只增不删；
 //! - 接口见 `http`。
 
+pub mod compose;
 pub mod generate;
+pub mod http;
 pub mod import;
 pub mod layout;
+pub mod route;
 pub mod run;
 pub mod store;
 
@@ -20,6 +23,7 @@ use tokio::sync::Mutex;
 
 pub struct IconsModule {
     runner: run::Runner,
+    state_http: Arc<http::IconsState>,
     state: Arc<Mutex<run::RunState>>,
 }
 
@@ -33,6 +37,7 @@ impl IconsModule {
             .unwrap_or_else(|| format!("{}/icons", config.data_dir.trim_end_matches('/')))
             .into();
         let store = store::Store::new(&root);
+        let http_state = Arc::new(http::IconsState::new(store.clone()));
         let state = Arc::new(Mutex::new(run::RunState {
             stored_build: run::stored_build(&store),
             ..run::RunState::default()
@@ -52,10 +57,17 @@ impl IconsModule {
             client_info_url: config.icons_client_info_url.clone(),
             check_minute: config.icons_check_minute,
             state: Arc::clone(&state),
-            on_imported: Arc::new(|| {}),
+            on_imported: {
+                let http_state = Arc::clone(&http_state);
+                Arc::new(move || http_state.clear())
+            },
             min_types: run::DEFAULT_MIN_TYPES,
         };
-        Self { runner, state }
+        Self {
+            runner,
+            state_http: http_state,
+            state,
+        }
     }
 }
 
@@ -65,7 +77,7 @@ impl Module for IconsModule {
     }
 
     fn routes(&self, _ctx: &Ctx) -> Router {
-        Router::new()
+        http::routes(Arc::clone(&self.state_http))
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
