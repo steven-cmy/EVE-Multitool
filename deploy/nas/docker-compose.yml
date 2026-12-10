@@ -20,6 +20,7 @@ services:
     user: "${PUID:-99}:${PGID:-100}"
     environment:
       DATA_DIR: /data
+      USER_AGENT: ${USER_AGENT:-}
       ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-11:15}
       KILLS_BACKFILL_DAYS: ${KILLS_BACKFILL_DAYS:-30}
       KILLS_RETENTION_DAYS: ${KILLS_RETENTION_DAYS:-90}

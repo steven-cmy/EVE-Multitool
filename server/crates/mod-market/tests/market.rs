@@ -23,6 +23,8 @@ struct Fake {
     throttle_first: bool,
     /// 第一轮的第 2 页带不同的 Last-Modified（模拟翻页途中数据更新）
     skew_first_round: bool,
+    /// 历史接口一直返回 429，Retry-After 600 秒
+    history_limited: bool,
     page1_hits: AtomicU32,
     page_hits: AtomicU32,
     history_hits: AtomicU32,
@@ -116,6 +118,14 @@ async fn orders_handler(
 
 async fn history_handler(State(fake): State<Arc<Fake>>) -> Response {
     fake.history_hits.fetch_add(1, Ordering::SeqCst);
+    if fake.history_limited {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            [(header::RETRY_AFTER, "600")],
+            "slow down",
+        )
+            .into_response();
+    }
     Json(json!([{"date":"2026-12-09","average":5.1,"highest":5.5,"lowest":4.9,"volume":1000,"order_count":12}])).into_response()
 }
 
@@ -368,4 +378,24 @@ async fn history_and_reference_are_cached_until_expiry() {
             .0,
         404
     );
+}
+
+#[tokio::test]
+async fn a_429_with_a_long_retry_after_closes_the_gate_and_clients_get_503() {
+    let fake = Arc::new(Fake {
+        history_limited: true,
+        ..Fake::default()
+    });
+    let (router, _) = loaded_router(Arc::clone(&fake)).await;
+    let (status, headers, _) = request(&router, "GET", "/10000002/34/history", None, &[]).await;
+    assert_eq!(status, 503);
+    let retry: u64 = headers["retry-after"].to_str().unwrap().parse().unwrap();
+    assert!(
+        retry >= 500,
+        "the full Retry-After is passed on, got {retry}"
+    );
+    // 闸门关着：后面的请求不再去打上游
+    let (status, _, _) = request(&router, "GET", "/10000002/35/history", None, &[]).await;
+    assert_eq!(status, 503);
+    assert_eq!(fake.history_hits.load(Ordering::SeqCst), 1);
 }

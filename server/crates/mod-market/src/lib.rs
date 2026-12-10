@@ -32,7 +32,8 @@ impl MarketModule {
             &config.esi_base,
             &config.esi_compat_date,
             &config.user_agent,
-        );
+        )
+        .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir));
         let mut module =
             Self::with_client(esi, config.market_regions.clone(), Duration::from_secs(5));
         module.fast_regions.clone_from(&config.market_fast_regions);
@@ -87,7 +88,7 @@ impl Module for MarketModule {
                 let quota = state.esi().quota_estimate().map(|(remaining, limit)| {
                     serde_json::json!({ "remaining": remaining, "limit": limit })
                 });
-                serde_json::json!({ "regions": regions, "esiQuota": quota })
+                serde_json::json!({ "regions": regions, "esiQuota": quota, "esiGate": state.esi().gate().snapshot() })
             })
         }))
     }

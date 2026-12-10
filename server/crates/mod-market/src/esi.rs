@@ -3,17 +3,17 @@
 
 use std::time::{Duration, Instant, SystemTime};
 
+use std::sync::Arc;
+
+use eve_core::esi_gate::{route_key, EsiGate, ResponseInfo};
 use eve_core::log::redact_url;
 use reqwest::{header, StatusCode};
 use serde::de::DeserializeOwned;
 use tracing::{debug, error, warn};
 
-/// 限速令牌低于总量的这个比例时，先停一会儿再发请求。
-const QUOTA_RESERVE: f64 = 0.30;
-const QUOTA_PAUSE: Duration = Duration::from_secs(5);
 const MAX_ATTEMPTS: u32 = 4;
-/// `Retry-After` 的上限，防止上游给出离谱的等待时间。
-const MAX_RETRY_AFTER: Duration = Duration::from_secs(120);
+/// 用户请求最多等闸门这么久，等不到就让调用方回 503。
+pub const INTERACTIVE_WAIT: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
 pub enum EsiError {
@@ -25,6 +25,8 @@ pub enum EsiError {
     Exhausted(u16),
     /// 返回内容解析失败
     Parse(String),
+    /// 限流闸门要求再等一会儿（秒），用户请求不会为此一直挂着
+    Busy(u64),
 }
 
 impl std::fmt::Display for EsiError {
@@ -34,6 +36,7 @@ impl std::fmt::Display for EsiError {
             Self::Status(status) => write!(f, "unexpected status {status}"),
             Self::Exhausted(status) => write!(f, "gave up after retries (last status {status})"),
             Self::Parse(message) => write!(f, "cannot parse response: {message}"),
+            Self::Busy(seconds) => write!(f, "esi rate limit gate is closed for {seconds}s"),
         }
     }
 }
@@ -90,31 +93,14 @@ fn parse_window(text: &str) -> Option<Duration> {
     Some(Duration::from_secs(seconds))
 }
 
-/// 限速令牌的本地估计：响应里的剩余量是权威值，两次响应之间按补充速度推算，
-/// 这样全部请求都暂停时也能知道什么时候可以继续。
-#[derive(Debug, Clone, Copy)]
-struct Quota {
-    remaining: f64,
-    limit: f64,
-    refill_per_sec: f64,
-    at: Instant,
-}
-
-impl Quota {
-    fn estimate(&self) -> f64 {
-        (self.remaining + self.at.elapsed().as_secs_f64() * self.refill_per_sec).min(self.limit)
-    }
-}
-
 pub struct EsiClient {
     http: reqwest::Client,
     base: String,
     compat_date: String,
     /// 重试退避的基准时间；测试里调小
     retry_base: Duration,
-    quota_pause: Duration,
-    /// 最近一次响应里的限速余量
-    quota: std::sync::Mutex<Option<Quota>>,
+    /// 所有 ESI 请求共用的限速闸门（路由组余量、429/420 冷却、错误预算，落盘）
+    gate: Arc<EsiGate>,
 }
 
 impl EsiClient {
@@ -130,55 +116,64 @@ impl EsiClient {
             base: base.trim_end_matches('/').to_owned(),
             compat_date: compat_date.to_owned(),
             retry_base: Duration::from_secs(1),
-            quota_pause: QUOTA_PAUSE,
-            quota: std::sync::Mutex::new(None),
+            gate: EsiGate::ephemeral(),
         }
     }
 
     /// 测试用：缩短等待时间。
     pub fn with_fast_retries(mut self) -> Self {
         self.retry_base = Duration::from_millis(5);
-        self.quota_pause = Duration::from_millis(5);
+        self.gate = EsiGate::fast();
         self
     }
 
-    /// 当前估计的限速令牌：(剩余, 上限)。还没见过响应头时为空。
-    pub fn quota_estimate(&self) -> Option<(u64, u64)> {
-        let quota = (*self.quota.lock().expect("quota lock"))?;
-        Some((quota.estimate() as u64, quota.limit as u64))
+    /// 换成进程共用的闸门（状态落盘，重启后接着用）。
+    pub fn with_gate(mut self, gate: Arc<EsiGate>) -> Self {
+        self.gate = gate;
+        self
     }
 
-    /// 令牌低于保留量时一直等到估计值恢复，而不是只拖慢一次。
-    async fn wait_for_quota(&self) {
-        let mut warned = false;
-        loop {
-            let quota = *self.quota.lock().expect("quota lock");
-            let Some(quota) = quota else { return };
-            let estimate = quota.estimate();
-            if quota.limit <= 0.0 || estimate >= quota.limit * QUOTA_RESERVE {
-                return;
-            }
-            if !warned {
-                warn!(
-                    remaining = estimate as u64,
-                    limit = quota.limit as u64,
-                    pause_ms = self.quota_pause.as_millis() as u64,
-                    "esi rate limit reserve low, waiting for the bucket to refill"
-                );
-                warned = true;
-            }
-            tokio::time::sleep(self.quota_pause).await;
-        }
+    pub fn gate(&self) -> &Arc<EsiGate> {
+        &self.gate
+    }
+
+    /// 订单所在路由组当前估计的令牌：(剩余, 上限)。还没见过响应头时为空。
+    pub fn quota_estimate(&self) -> Option<(u64, u64)> {
+        self.gate.quota("/markets/{}/orders/")
     }
 
     /// GET 一个 ESI 路径（含查询串，例如 `/markets/10000002/orders/?order_type=all&page=1`）。
     pub async fn get_json<T: DeserializeOwned>(&self, path: &str) -> Result<(T, Meta), EsiError> {
+        self.request(path, None).await
+    }
+
+    /// 用户请求用：闸门要等太久就直接返回 `Busy`，不让请求一直挂着。
+    pub async fn get_json_interactive<T: DeserializeOwned>(
+        &self,
+        path: &str,
+    ) -> Result<(T, Meta), EsiError> {
+        self.request(path, Some(INTERACTIVE_WAIT)).await
+    }
+
+    async fn request<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        max_wait: Option<Duration>,
+    ) -> Result<(T, Meta), EsiError> {
+        let route = route_key(path);
         let url = format!("{}{path}", self.base);
         let shown = redact_url(&url);
         let mut last_status = 0_u16;
 
         for attempt in 1..=MAX_ATTEMPTS {
-            self.wait_for_quota().await;
+            let _permit = match max_wait {
+                None => self.gate.acquire(&route).await,
+                Some(limit) => self
+                    .gate
+                    .try_acquire(&route, limit)
+                    .await
+                    .map_err(|wait| EsiError::Busy(wait.as_secs().max(1)))?,
+            };
             let started = Instant::now();
             let response = self
                 .http
@@ -203,21 +198,12 @@ impl EsiClient {
 
             let status = response.status();
             let meta = parse_meta(response.headers());
-            if let (Some(remaining), Some(limit)) = (meta.ratelimit_remaining, meta.ratelimit_limit)
-            {
-                let window = meta
-                    .ratelimit_window
-                    .unwrap_or(Duration::from_secs(900))
-                    .as_secs_f64()
-                    .max(1.0);
-                *self.quota.lock().expect("quota lock") = Some(Quota {
-                    remaining: f64::from(remaining),
-                    limit: f64::from(limit),
-                    refill_per_sec: f64::from(limit) / window,
-                    at: Instant::now(),
-                });
-            }
             last_status = status.as_u16();
+            self.gate.record(
+                &route,
+                last_status,
+                &ResponseInfo::from_headers(response.headers()),
+            );
 
             if status.is_success() {
                 debug!(
@@ -245,12 +231,12 @@ impl EsiClient {
                 return Err(EsiError::Status(last_status));
             }
 
-            let retry_after = header_str(response.headers(), "retry-after")
-                .and_then(|value| value.parse::<u64>().ok())
-                .map(Duration::from_secs);
-            let wait = retry_after
-                .unwrap_or(self.retry_base * 2_u32.pow(attempt - 1))
-                .min(MAX_RETRY_AFTER);
+            // 429/420 的等待由闸门按 Retry-After 如实执行（下一轮 acquire 时等）；5xx 才用退避。
+            let wait = if status.is_server_error() {
+                self.retry_base * 2_u32.pow(attempt - 1)
+            } else {
+                Duration::ZERO
+            };
             warn!(
                 url = %shown,
                 status = last_status,
@@ -278,22 +264,5 @@ mod tests {
         assert_eq!(parse_window("1h"), Some(Duration::from_secs(3600)));
         assert_eq!(parse_window("30s"), Some(Duration::from_secs(30)));
         assert_eq!(parse_window("x"), None);
-    }
-
-    #[test]
-    fn estimate_refills_but_never_beyond_the_limit() {
-        let quota = Quota {
-            remaining: 100.0,
-            limit: 12_000.0,
-            refill_per_sec: 13.0,
-            at: Instant::now() - Duration::from_secs(10),
-        };
-        let estimate = quota.estimate();
-        assert!((estimate - 230.0).abs() < 1.0, "{estimate}");
-        let old = Quota {
-            at: Instant::now() - Duration::from_secs(10_000),
-            ..quota
-        };
-        assert!((old.estimate() - 12_000.0).abs() < f64::EPSILON);
     }
 }

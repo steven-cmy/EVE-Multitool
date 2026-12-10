@@ -25,11 +25,14 @@ impl EsiModule {
     pub const ID: &'static str = "esi";
 
     pub fn new(config: &Config) -> Self {
-        Self::with_client(client::UpstreamClient::new(
-            &config.esi_base,
-            &config.esi_compat_date,
-            &config.user_agent,
-        ))
+        Self::with_client(
+            client::UpstreamClient::new(
+                &config.esi_base,
+                &config.esi_compat_date,
+                &config.user_agent,
+            )
+            .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir)),
+        )
     }
 
     pub fn with_client(client: client::UpstreamClient) -> Self {

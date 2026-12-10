@@ -79,9 +79,16 @@ fn not_ready() -> Response {
 fn upstream(error: &EsiError) -> Response {
     let status = match error {
         EsiError::Status(404) => StatusCode::NOT_FOUND,
+        EsiError::Busy(_) => StatusCode::SERVICE_UNAVAILABLE,
         _ => StatusCode::BAD_GATEWAY,
     };
-    self::error(status, "upstream request failed")
+    let mut response = self::error(status, "upstream request failed");
+    if let EsiError::Busy(seconds) = error {
+        if let Ok(value) = HeaderValue::from_str(&seconds.to_string()) {
+            response.headers_mut().insert(header::RETRY_AFTER, value);
+        }
+    }
+    response
 }
 
 fn with_cache(mut response: Response, cache_control: &'static str) -> Response {
@@ -222,7 +229,7 @@ async fn history(State(state): Shared, Path((region, type_id)): Path<(u32, u32)>
         .history
         .get_or_fetch(&key, || async move {
             let (entries, meta) = esi
-                .get_json::<Vec<HistoryEntry>>(&format!(
+                .get_json_interactive::<Vec<HistoryEntry>>(&format!(
                     "/markets/{region}/history/?type_id={type_id}"
                 ))
                 .await?;
@@ -250,7 +257,7 @@ async fn reference(State(state): Shared) -> Response {
         .reference
         .get_or_fetch("prices", || async move {
             let (prices, meta) = esi
-                .get_json::<Vec<ReferencePrice>>("/markets/prices/")
+                .get_json_interactive::<Vec<ReferencePrice>>("/markets/prices/")
                 .await?;
             Ok((prices, meta.expires))
         })

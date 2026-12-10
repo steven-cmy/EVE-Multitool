@@ -175,11 +175,23 @@ fn now_secs() -> i64 {
 
 /// 采集循环，永不返回。
 pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32, pacing: Pacing) {
+    // 重启前被限流的话，先等到解封时间
+    if let Ok(until) = db.blocked_until().await {
+        let left = until - now_secs();
+        if left > 0 {
+            info!(
+                wait_s = left,
+                "r2z2 asked us to wait before the restart, waiting"
+            );
+            tokio::time::sleep(Duration::from_secs(left as u64)).await;
+        }
+    }
     let mut next = loop {
         match start_sequence(&client, &db).await {
             Ok(sequence) => break sequence,
             Err((error, wait)) => {
                 error!(%error, wait_s = wait.as_secs(), "kills collector cannot determine the start sequence");
+                remember_block(&db, wait).await;
                 tokio::time::sleep(wait.max(pacing.error_wait)).await;
             }
         }
@@ -274,8 +286,23 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
             Err(error) => {
                 let wait = error.wait(pacing.error_wait);
                 warn!(%error, sequence = next, wait_s = wait.as_secs(), "r2z2 fetch failed, will retry");
+                if matches!(error, R2z2Error::RateLimited(_)) {
+                    remember_block(&db, wait).await;
+                }
                 tokio::time::sleep(wait).await;
             }
+        }
+    }
+}
+
+/// 把“要等到什么时候”记进库里（只记限流造成的长等待）。
+async fn remember_block(db: &KillsDb, wait: Duration) {
+    if wait >= RATE_LIMIT_MIN_WAIT {
+        if let Err(error) = db
+            .set_blocked_until(now_secs() + wait.as_secs() as i64)
+            .await
+        {
+            error!(%error, "cannot remember the r2z2 block");
         }
     }
 }

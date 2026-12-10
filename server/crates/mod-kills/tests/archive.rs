@@ -192,3 +192,16 @@ async fn archive_kills_do_not_overwrite_live_ones() {
     assert!((kill.zkb.unwrap().total_value - 123.0).abs() < f64::EPSILON);
     assert_eq!(kill.attackers.len(), 1);
 }
+
+#[tokio::test]
+async fn a_big_day_is_written_in_small_transactions_and_rewriting_is_harmless() {
+    let json: Vec<_> = (1..=1203)
+        .map(|id| kill_json(id, "2026-12-07T10:00:00Z"))
+        .collect();
+    let bytes = make_archive(&json);
+    let kills = parse_archive(&bytes).unwrap();
+    let db = KillsDb::in_memory();
+    assert_eq!(db.insert_archive(&kills).await.unwrap(), 1203);
+    // 重启后重来：已经写过的不重复，也不报错
+    assert_eq!(db.insert_archive(&kills).await.unwrap(), 0);
+}

@@ -108,6 +108,9 @@ pub struct KillsDb {
     schema: OnceCell<()>,
 }
 
+/// 归档回填每个事务写多少条。
+const ARCHIVE_BATCH: usize = 500;
+
 const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels, has_zkb, items";
 
 impl KillsDb {
@@ -120,7 +123,7 @@ impl KillsDb {
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal)
             .synchronous(SqliteSynchronous::Normal)
-            .busy_timeout(Duration::from_secs(5));
+            .busy_timeout(Duration::from_secs(30));
         Self::from_options(options, 4)
     }
 
@@ -203,14 +206,18 @@ impl KillsDb {
     /// 一次事务写入一批来自 EVE Ref 归档的击杀（没有 zkb）；返回新增条数，已有的不动。
     pub async fn insert_archive(&self, kills: &[ArchiveKill]) -> Result<u64, sqlx::Error> {
         self.ready().await?;
-        let mut transaction = self.pool.begin().await?;
+        // 分成小事务：一天两万条一个事务会长时间占着写锁，实时采集写不进去；
+        // 重启时已提交的批次保留，没写完的这一天不会被标成完整，下次重来（INSERT OR IGNORE，重复写无害）。
         let mut added = 0;
-        for kill in kills {
-            if insert_in(&mut transaction, kill.killmail_id, "", &kill.esi, None).await? {
-                added += 1;
+        for batch in kills.chunks(ARCHIVE_BATCH) {
+            let mut transaction = self.pool.begin().await?;
+            for kill in batch {
+                if insert_in(&mut transaction, kill.killmail_id, "", &kill.esi, None).await? {
+                    added += 1;
+                }
             }
+            transaction.commit().await?;
         }
-        transaction.commit().await?;
         Ok(added)
     }
 
@@ -266,6 +273,16 @@ impl KillsDb {
             .fetch_all(&self.pool)
             .await?;
         Ok(rows.iter().map(|row| row.get::<String, _>(0)).collect())
+    }
+
+    /// R2Z2 要求我们等到这个时刻（unix 秒）之前别再请求；存在库里，容器重启后接着等，
+    /// 不会一重启就又去敲一遍把封禁时间续上。
+    pub async fn blocked_until(&self) -> Result<i64, sqlx::Error> {
+        Ok(self.state_value("r2z2_blocked_until").await?.unwrap_or(0))
+    }
+
+    pub async fn set_blocked_until(&self, until: i64) -> Result<(), sqlx::Error> {
+        self.set_state_value("r2z2_blocked_until", until).await
     }
 
     async fn state_value(&self, key: &str) -> Result<Option<i64>, sqlx::Error> {
