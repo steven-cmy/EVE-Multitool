@@ -17,6 +17,8 @@ const RATE_LIMIT_MAX_WAIT: Duration = Duration::from_secs(3600);
 /// R2Z2 封禁（429 `temporarily_blocked`）不带 Retry-After，文档说一小时后再试；
 /// 封禁期间继续请求只会让封禁更久
 const RATE_LIMIT_DEFAULT_WAIT: Duration = Duration::from_secs(3600);
+/// 其他错误（网络、5xx）连续出现时，等待时间翻倍，最长到这么久，别在对方出问题时一直敲
+const ERROR_MAX_WAIT: Duration = Duration::from_secs(300);
 /// 追平后这么久还没有任何新击杀，才怀疑文件已过期、去查一次 sequence.json
 const STALL_BEFORE_GAP_CHECK: Duration = Duration::from_secs(300);
 const GAP_THRESHOLD: i64 = 2000;
@@ -57,6 +59,10 @@ impl R2z2Error {
 }
 
 fn check_rate_limit(response: &reqwest::Response) -> Result<(), R2z2Error> {
+    // 文档：被限制访问会收到 403（UA 为空也是 403）；和 429 一样按封禁处理，等一小时，期间不再请求
+    if response.status() == StatusCode::FORBIDDEN {
+        return Err(R2z2Error::RateLimited(RATE_LIMIT_DEFAULT_WAIT));
+    }
     if response.status() == StatusCode::TOO_MANY_REQUESTS {
         let seconds = response
             .headers()
@@ -156,9 +162,10 @@ pub struct Pacing {
 
 impl Default for Pacing {
     fn default() -> Self {
-        // 85 毫秒约 12 次/秒，低于 15 次/秒的上限；404 后等 10 秒（文档要求至少 6 秒；404 太多会被封 IP）
+        // 文档的示例是每封之后睡 100 毫秒（10 次/秒），上限是 15 次/秒，这里和示例一致，留足余量；
+        // 404 后等 10 秒（文档要求至少 6 秒；404 太多会被封 IP）
         Self {
-            pace: Duration::from_millis(85),
+            pace: Duration::from_millis(100),
             not_found_wait: Duration::from_secs(10),
             error_wait: Duration::from_secs(15),
         }
@@ -207,6 +214,7 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
     let mut last_purge: Option<Instant> = None;
     let mut last_new = Instant::now();
     let mut gap_checked_at: Option<Instant> = None;
+    let mut failures = 0_u32;
 
     loop {
         if last_purge.is_none_or(|at| at.elapsed() >= PURGE_EVERY) {
@@ -214,7 +222,11 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
             last_purge = Some(Instant::now());
         }
 
-        match client.fetch(next).await {
+        let result = client.fetch(next).await;
+        if result.is_ok() {
+            failures = 0;
+        }
+        match result {
             Ok(Fetched::Entry(entry)) => {
                 match db.insert(&entry).await {
                     Ok(true) => ingested += 1,
@@ -284,7 +296,12 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
                 tokio::time::sleep(pacing.not_found_wait).await;
             }
             Err(error) => {
-                let wait = error.wait(pacing.error_wait);
+                failures = failures.saturating_add(1);
+                let backoff = pacing
+                    .error_wait
+                    .saturating_mul(1 << (failures - 1).min(4))
+                    .min(ERROR_MAX_WAIT.max(pacing.error_wait));
+                let wait = error.wait(backoff);
                 warn!(%error, sequence = next, wait_s = wait.as_secs(), "r2z2 fetch failed, will retry");
                 if matches!(error, R2z2Error::RateLimited(_)) {
                     remember_block(&db, wait).await;
