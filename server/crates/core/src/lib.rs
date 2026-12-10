@@ -36,6 +36,12 @@ pub struct Config {
     pub user_agent: String,
     /// 要镜像的星域，环境变量 `MARKET_REGIONS`（逗号分隔的星域 id）。
     pub market_regions: Vec<u32>,
+    /// 数据目录（SQLite 等），环境变量 `DATA_DIR`，默认 `/data`。
+    pub data_dir: String,
+    /// R2Z2 地址，环境变量 `R2Z2_BASE`。
+    pub r2z2_base: String,
+    /// 击杀热库保留天数，环境变量 `KILLS_RETENTION_DAYS`，默认 90。
+    pub kills_retention_days: u32,
 }
 
 /// 后台任务（采集、刷新）。由 main 在运行时里启动。
@@ -62,6 +68,9 @@ impl Default for Config {
             user_agent: "eve-multitool-backend (+https://github.com/steven-cmy/EVE-Multitool)"
                 .to_owned(),
             market_regions: DEFAULT_MARKET_REGIONS.to_vec(),
+            data_dir: "/data".to_owned(),
+            r2z2_base: "https://r2z2.zkillboard.com".to_owned(),
+            kills_retention_days: 90,
         }
     }
 }
@@ -116,6 +125,19 @@ impl Config {
                 .collect();
             if !list.is_empty() {
                 config.market_regions = list;
+            }
+        }
+        if let Some(dir) = lookup("DATA_DIR").filter(|value| !value.trim().is_empty()) {
+            config.data_dir = dir.trim().to_owned();
+        }
+        if let Some(base) = lookup("R2Z2_BASE").filter(|value| !value.trim().is_empty()) {
+            config.r2z2_base = base.trim().trim_end_matches('/').to_owned();
+        }
+        if let Some(days) =
+            lookup("KILLS_RETENTION_DAYS").and_then(|value| value.trim().parse::<u32>().ok())
+        {
+            if days > 0 {
+                config.kills_retention_days = days;
             }
         }
         config

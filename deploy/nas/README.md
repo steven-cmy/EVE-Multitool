@@ -6,7 +6,7 @@
 4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
-数据目录 `/mnt/cache/appdata/eve-multitool/data` 要先建好。`litestream` 在数据库出现（P2）后才启用。
+数据目录 `/mnt/cache/appdata/eve-multitool/data` 要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 /mnt/cache/appdata/eve-multitool/data`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。`litestream` 在数据库出现（P2）后才启用。
 
 ## 日志与健康检查
 

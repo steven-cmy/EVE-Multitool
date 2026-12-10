@@ -16,7 +16,11 @@ services:
     # latest 只在正式发布（master）时移动，配合手动或自动拉取更新；mb-<短号> 是集成分支的测试版本。
     image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
     restart: unless-stopped
+    # 以 Unraid 默认的 nobody:users 运行，数据目录要归它所有：chown -R 99:100 /mnt/cache/appdata/eve-multitool/data
+    user: "${PUID:-99}:${PGID:-100}"
     environment:
+      DATA_DIR: /data
+      KILLS_RETENTION_DAYS: ${KILLS_RETENTION_DAYS:-90}
       MODULES: ${MODULES:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
       LOG_LEVEL: ${LOG_LEVEL:-info}

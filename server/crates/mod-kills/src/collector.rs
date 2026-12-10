@@ -1,0 +1,248 @@
+//! R2Z2 采集：先取当前序号，之后逐个取 `{sequence}.json`，404 表示追上了，等一会儿再试。
+//! 遵守 zKillboard 的要求：描述性 UA、gzip、每 IP 不超过 15 次/秒、404 后至少等 6 秒。
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use reqwest::StatusCode;
+use tracing::{debug, error, info, warn};
+
+use crate::db::KillsDb;
+use crate::model::R2z2Entry;
+use crate::time::format_iso;
+
+/// 追上之后落后超过这么多个序号（且文件已经取不到）就直接跳到当前序号。
+const GAP_THRESHOLD: i64 = 2000;
+const PURGE_EVERY: Duration = Duration::from_secs(6 * 3600);
+const PROGRESS_EVERY: u64 = 500;
+const SAVE_SEQUENCE_EVERY: u64 = 20;
+
+#[derive(Debug)]
+pub enum R2z2Error {
+    Network(String),
+    Status(u16),
+    Parse(String),
+}
+
+impl std::fmt::Display for R2z2Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Network(message) => write!(f, "network error: {message}"),
+            Self::Status(status) => write!(f, "unexpected status {status}"),
+            Self::Parse(message) => write!(f, "cannot parse response: {message}"),
+        }
+    }
+}
+
+pub enum Fetched {
+    Entry(Box<R2z2Entry>),
+    NotFound,
+}
+
+pub struct R2z2Client {
+    http: reqwest::Client,
+    base: String,
+}
+
+impl R2z2Client {
+    pub fn new(base: &str, user_agent: &str) -> Self {
+        let http = reqwest::Client::builder()
+            .user_agent(user_agent)
+            .timeout(Duration::from_secs(30))
+            .gzip(true)
+            .build()
+            .expect("http client builds");
+        Self {
+            http,
+            base: base.trim_end_matches('/').to_owned(),
+        }
+    }
+
+    async fn get(&self, path: &str) -> Result<reqwest::Response, R2z2Error> {
+        let url = format!("{}{path}", self.base);
+        let started = Instant::now();
+        let response = self
+            .http
+            .get(&url)
+            .send()
+            .await
+            .map_err(|error| R2z2Error::Network(error.to_string()))?;
+        debug!(
+            url = %url,
+            status = response.status().as_u16(),
+            latency_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+            "r2z2 request"
+        );
+        Ok(response)
+    }
+
+    /// 当前序号（更新粒度是每 51 封，只用来定起点和发现缺口）。
+    pub async fn current_sequence(&self) -> Result<i64, R2z2Error> {
+        let response = self.get("/ephemeral/sequence.json").await?;
+        if !response.status().is_success() {
+            return Err(R2z2Error::Status(response.status().as_u16()));
+        }
+        let value: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|error| R2z2Error::Parse(error.to_string()))?;
+        value["sequence"]
+            .as_i64()
+            .ok_or_else(|| R2z2Error::Parse("missing sequence".to_owned()))
+    }
+
+    pub async fn fetch(&self, sequence: i64) -> Result<Fetched, R2z2Error> {
+        let response = self.get(&format!("/ephemeral/{sequence}.json")).await?;
+        match response.status() {
+            StatusCode::NOT_FOUND => Ok(Fetched::NotFound),
+            status if status.is_success() => {
+                let entry: R2z2Entry = response
+                    .json()
+                    .await
+                    .map_err(|error| R2z2Error::Parse(error.to_string()))?;
+                Ok(Fetched::Entry(Box::new(entry)))
+            }
+            status => Err(R2z2Error::Status(status.as_u16())),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Pacing {
+    /// 两次成功请求之间的间隔
+    pub pace: Duration,
+    /// 404 后等多久
+    pub not_found_wait: Duration,
+    /// 出错后等多久
+    pub error_wait: Duration,
+}
+
+impl Default for Pacing {
+    fn default() -> Self {
+        // 85 毫秒约 12 次/秒，低于 15 次/秒的上限；404 后等 7 秒（要求至少 6 秒）
+        Self {
+            pace: Duration::from_millis(85),
+            not_found_wait: Duration::from_secs(7),
+            error_wait: Duration::from_secs(15),
+        }
+    }
+}
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
+}
+
+/// 采集循环，永不返回。
+pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32, pacing: Pacing) {
+    let mut next = loop {
+        match start_sequence(&client, &db).await {
+            Ok(sequence) => break sequence,
+            Err(error) => {
+                error!(%error, "kills collector cannot determine the start sequence");
+                tokio::time::sleep(pacing.error_wait).await;
+            }
+        }
+    };
+    info!(sequence = next, retention_days, "kills collector started");
+
+    let mut caught_up = false;
+    let mut ingested = 0_u64;
+    let mut since_save = 0_u64;
+    let mut last_purge: Option<Instant> = None;
+
+    loop {
+        if last_purge.is_none_or(|at| at.elapsed() >= PURGE_EVERY) {
+            purge(&db, retention_days).await;
+            last_purge = Some(Instant::now());
+        }
+
+        match client.fetch(next).await {
+            Ok(Fetched::Entry(entry)) => {
+                match db.insert(&entry).await {
+                    Ok(true) => ingested += 1,
+                    Ok(false) => debug!(kill_id = entry.killmail_id, "kill already stored"),
+                    Err(error) => {
+                        // 写库失败就别往前走，免得丢数据
+                        error!(%error, sequence = next, "cannot store kill");
+                        tokio::time::sleep(pacing.error_wait).await;
+                        continue;
+                    }
+                }
+                next += 1;
+                since_save += 1;
+                if since_save >= SAVE_SEQUENCE_EVERY {
+                    save(&db, next - 1).await;
+                    since_save = 0;
+                }
+                if ingested > 0 && ingested.is_multiple_of(PROGRESS_EVERY) {
+                    info!(
+                        sequence = next - 1,
+                        ingested, caught_up, "kills ingest progress"
+                    );
+                }
+                tokio::time::sleep(pacing.pace).await;
+            }
+            Ok(Fetched::NotFound) => {
+                save(&db, next - 1).await;
+                since_save = 0;
+                match client.current_sequence().await {
+                    Ok(current) if current - next > GAP_THRESHOLD => {
+                        warn!(
+                            from = next,
+                            to = current,
+                            "kills sequence gap: files are gone, skipping ahead"
+                        );
+                        next = current;
+                        caught_up = false;
+                        continue;
+                    }
+                    Ok(_) | Err(_) => {}
+                }
+                if !caught_up {
+                    caught_up = true;
+                    info!(
+                        sequence = next - 1,
+                        ingested, "kills collector caught up with the live feed"
+                    );
+                }
+                tokio::time::sleep(pacing.not_found_wait).await;
+            }
+            Err(error) => {
+                warn!(%error, sequence = next, wait_s = pacing.error_wait.as_secs(), "r2z2 fetch failed, will retry");
+                tokio::time::sleep(pacing.error_wait).await;
+            }
+        }
+    }
+}
+
+async fn start_sequence(client: &R2z2Client, db: &KillsDb) -> Result<i64, String> {
+    let stored = db
+        .last_sequence()
+        .await
+        .map_err(|error| error.to_string())?;
+    if stored > 0 {
+        return Ok(stored + 1);
+    }
+    client
+        .current_sequence()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+async fn save(db: &KillsDb, sequence: i64) {
+    if let Err(error) = db.set_last_sequence(sequence).await {
+        error!(%error, sequence, "cannot save the kills sequence");
+    }
+}
+
+async fn purge(db: &KillsDb, retention_days: u32) {
+    let cutoff = now_secs() - i64::from(retention_days) * 86_400;
+    match db.purge_before(cutoff).await {
+        Ok(removed) => info!(removed, before = %format_iso(cutoff), "kills retention purge"),
+        Err(error) => error!(%error, "kills retention purge failed"),
+    }
+}

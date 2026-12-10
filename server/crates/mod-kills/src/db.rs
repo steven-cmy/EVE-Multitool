@@ -1,0 +1,393 @@
+//! SQLite 存储。表名带 `kills_` 前缀，模块关掉不影响别的模块。
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::str::FromStr;
+use std::time::Duration;
+
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
+use sqlx::{Row, SqlitePool};
+use tokio::sync::OnceCell;
+
+use crate::model::{
+    Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, R2z2Entry,
+};
+use crate::time::{format_iso, parse_iso};
+
+pub const MAX_RESULT: i64 = 20_000;
+
+const SCHEMA: &[&str] = &[
+    "CREATE TABLE IF NOT EXISTS kills_kill (
+        kill_id INTEGER PRIMARY KEY,
+        hash TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        system_id INTEGER NOT NULL,
+        victim_character INTEGER,
+        victim_corporation INTEGER,
+        victim_alliance INTEGER,
+        victim_ship INTEGER NOT NULL,
+        damage_taken INTEGER NOT NULL,
+        total_value REAL NOT NULL,
+        points INTEGER NOT NULL,
+        npc INTEGER NOT NULL,
+        solo INTEGER NOT NULL,
+        awox INTEGER NOT NULL,
+        location_id INTEGER,
+        pos_x REAL, pos_y REAL, pos_z REAL,
+        labels TEXT NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS kills_kill_ts ON kills_kill (ts)",
+    "CREATE INDEX IF NOT EXISTS kills_kill_system ON kills_kill (system_id, ts)",
+    "CREATE INDEX IF NOT EXISTS kills_kill_vchar ON kills_kill (victim_character, ts)",
+    "CREATE INDEX IF NOT EXISTS kills_kill_vcorp ON kills_kill (victim_corporation, ts)",
+    "CREATE INDEX IF NOT EXISTS kills_kill_valliance ON kills_kill (victim_alliance, ts)",
+    "CREATE TABLE IF NOT EXISTS kills_attacker (
+        kill_id INTEGER NOT NULL,
+        character_id INTEGER,
+        corporation_id INTEGER,
+        alliance_id INTEGER,
+        ship_type_id INTEGER,
+        weapon_type_id INTEGER,
+        damage_done INTEGER NOT NULL,
+        final_blow INTEGER NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS kills_attacker_kill ON kills_attacker (kill_id)",
+    "CREATE INDEX IF NOT EXISTS kills_attacker_char ON kills_attacker (character_id, kill_id)",
+    "CREATE INDEX IF NOT EXISTS kills_attacker_corp ON kills_attacker (corporation_id, kill_id)",
+    "CREATE INDEX IF NOT EXISTS kills_attacker_alliance ON kills_attacker (alliance_id, kill_id)",
+    "CREATE TABLE IF NOT EXISTS kills_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntityKind {
+    Character,
+    Corporation,
+    Alliance,
+}
+
+impl EntityKind {
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "character" => Some(Self::Character),
+            "corporation" => Some(Self::Corporation),
+            "alliance" => Some(Self::Alliance),
+            _ => None,
+        }
+    }
+
+    fn victim_column(self) -> &'static str {
+        match self {
+            Self::Character => "victim_character",
+            Self::Corporation => "victim_corporation",
+            Self::Alliance => "victim_alliance",
+        }
+    }
+
+    fn attacker_column(self) -> &'static str {
+        match self {
+            Self::Character => "character_id",
+            Self::Corporation => "corporation_id",
+            Self::Alliance => "alliance_id",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Both,
+    Kills,
+    Losses,
+}
+
+pub struct KillsDb {
+    pool: SqlitePool,
+    schema: OnceCell<()>,
+}
+
+const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels";
+
+impl KillsDb {
+    /// 连接到数据目录下的 `kills.db`；连接是惰性的，表结构在第一次使用时建立。
+    pub fn open(data_dir: &str) -> Self {
+        let _ = std::fs::create_dir_all(data_dir);
+        let path = Path::new(data_dir).join("kills.db");
+        let options = SqliteConnectOptions::new()
+            .filename(path)
+            .create_if_missing(true)
+            .journal_mode(SqliteJournalMode::Wal)
+            .synchronous(SqliteSynchronous::Normal)
+            .busy_timeout(Duration::from_secs(5));
+        Self::from_options(options, 4)
+    }
+
+    /// 内存库（测试用）；内存库每个连接各自独立，所以只开一个连接。
+    pub fn in_memory() -> Self {
+        let options = SqliteConnectOptions::from_str("sqlite::memory:").expect("valid sqlite url");
+        Self::from_options(options, 1)
+    }
+
+    fn from_options(options: SqliteConnectOptions, connections: u32) -> Self {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(connections)
+            .connect_lazy_with(options);
+        Self {
+            pool,
+            schema: OnceCell::new(),
+        }
+    }
+
+    pub async fn ready(&self) -> Result<(), sqlx::Error> {
+        self.schema
+            .get_or_try_init(|| async {
+                for statement in SCHEMA {
+                    sqlx::query(statement).execute(&self.pool).await?;
+                }
+                Ok::<(), sqlx::Error>(())
+            })
+            .await
+            .map(|_| ())
+    }
+
+    /// 写入一封击杀；已存在（同一封被重新处理）返回 false。
+    pub async fn insert(&self, entry: &R2z2Entry) -> Result<bool, sqlx::Error> {
+        self.ready().await?;
+        let Some(ts) = parse_iso(&entry.esi.killmail_time) else {
+            return Ok(false);
+        };
+        let victim = &entry.esi.victim;
+        let mut transaction = self.pool.begin().await?;
+        let inserted = sqlx::query(&format!(
+            "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        ))
+        .bind(entry.killmail_id)
+        .bind(&entry.hash)
+        .bind(ts)
+        .bind(entry.esi.solar_system_id)
+        .bind(victim.character_id)
+        .bind(victim.corporation_id)
+        .bind(victim.alliance_id)
+        .bind(victim.ship_type_id)
+        .bind(victim.damage_taken)
+        .bind(entry.zkb.total_value)
+        .bind(entry.zkb.points)
+        .bind(entry.zkb.npc)
+        .bind(entry.zkb.solo)
+        .bind(entry.zkb.awox)
+        .bind(entry.zkb.location_id)
+        .bind(victim.position.as_ref().map(|p| p.x))
+        .bind(victim.position.as_ref().map(|p| p.y))
+        .bind(victim.position.as_ref().map(|p| p.z))
+        .bind(serde_json::to_string(&entry.zkb.labels).unwrap_or_else(|_| "[]".to_owned()))
+        .execute(&mut *transaction)
+        .await?
+        .rows_affected()
+            > 0;
+        if inserted {
+            for attacker in &entry.esi.attackers {
+                sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow) VALUES (?,?,?,?,?,?,?,?)")
+                    .bind(entry.killmail_id)
+                    .bind(attacker.character_id)
+                    .bind(attacker.corporation_id)
+                    .bind(attacker.alliance_id)
+                    .bind(attacker.ship_type_id)
+                    .bind(attacker.weapon_type_id)
+                    .bind(attacker.damage_done)
+                    .bind(attacker.final_blow)
+                    .execute(&mut *transaction)
+                    .await?;
+            }
+        }
+        transaction.commit().await?;
+        Ok(inserted)
+    }
+
+    pub async fn last_sequence(&self) -> Result<i64, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT value FROM kills_state WHERE key = 'sequence'")
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map_or(0, |row| row.get::<i64, _>(0)))
+    }
+
+    pub async fn set_last_sequence(&self, sequence: i64) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_state (key, value) VALUES ('sequence', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+            .bind(sequence)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    async fn load(
+        &self,
+        rows: Vec<sqlx::sqlite::SqliteRow>,
+        limit: i64,
+    ) -> Result<KillList, sqlx::Error> {
+        let truncated = i64::try_from(rows.len()).unwrap_or(i64::MAX) > limit;
+        let rows: Vec<_> = rows
+            .into_iter()
+            .take(usize::try_from(limit).unwrap_or(usize::MAX))
+            .collect();
+        let mut kills: Vec<Kill> = rows.iter().map(kill_from_row).collect();
+
+        let mut attackers: HashMap<i64, Vec<KillAttacker>> = HashMap::new();
+        for chunk in kills.chunks(500) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let sql = format!("SELECT kill_id, character_id, corporation_id, alliance_id, ship_type_id, damage_done, final_blow FROM kills_attacker WHERE kill_id IN ({marks}) ORDER BY rowid");
+            let mut query = sqlx::query(&sql);
+            for kill in chunk {
+                query = query.bind(kill.killmail_id);
+            }
+            for row in query.fetch_all(&self.pool).await? {
+                attackers.entry(row.get(0)).or_default().push(KillAttacker {
+                    character_id: row.get(1),
+                    corporation_id: row.get(2),
+                    alliance_id: row.get(3),
+                    ship_type_id: row.get(4),
+                    damage_done: row.get(5),
+                    final_blow: row.get(6),
+                });
+            }
+        }
+        for kill in &mut kills {
+            kill.attackers = attackers.remove(&kill.killmail_id).unwrap_or_default();
+        }
+        Ok(KillList { kills, truncated })
+    }
+
+    /// 某星系在时间窗口内的击杀（按时间升序）。
+    pub async fn window(
+        &self,
+        system: i64,
+        from: i64,
+        to: i64,
+        limit: i64,
+    ) -> Result<KillList, sqlx::Error> {
+        self.ready().await?;
+        let limit = limit.clamp(1, MAX_RESULT);
+        let rows = sqlx::query(&format!(
+            "SELECT {KILL_COLUMNS} FROM kills_kill WHERE system_id = ? AND ts >= ? AND ts <= ? ORDER BY ts ASC, kill_id ASC LIMIT ?"
+        ))
+        .bind(system)
+        .bind(from)
+        .bind(to)
+        .bind(limit + 1)
+        .fetch_all(&self.pool)
+        .await?;
+        self.load(rows, limit).await
+    }
+
+    /// 某个角色/军团/联盟在时间窗口内的击杀和损失。
+    pub async fn entity(
+        &self,
+        kind: EntityKind,
+        id: i64,
+        side: Side,
+        from: i64,
+        to: i64,
+        limit: i64,
+    ) -> Result<KillList, sqlx::Error> {
+        self.ready().await?;
+        let limit = limit.clamp(1, MAX_RESULT);
+        let victim = format!("{} = ?1", kind.victim_column());
+        let attacker = format!(
+            "kill_id IN (SELECT kill_id FROM kills_attacker WHERE {} = ?1)",
+            kind.attacker_column()
+        );
+        let condition = match side {
+            Side::Both => format!("({victim} OR {attacker})"),
+            Side::Kills => attacker,
+            Side::Losses => victim,
+        };
+        let rows = sqlx::query(&format!(
+            "SELECT {KILL_COLUMNS} FROM kills_kill WHERE {condition} AND ts >= ?2 AND ts <= ?3 ORDER BY ts ASC, kill_id ASC LIMIT ?4"
+        ))
+        .bind(id)
+        .bind(from)
+        .bind(to)
+        .bind(limit + 1)
+        .fetch_all(&self.pool)
+        .await?;
+        self.load(rows, limit).await
+    }
+
+    pub async fn get(&self, kill_id: i64) -> Result<Option<Kill>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query(&format!(
+            "SELECT {KILL_COLUMNS} FROM kills_kill WHERE kill_id = ?"
+        ))
+        .bind(kill_id)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(self.load(rows, 1).await?.kills.into_iter().next())
+    }
+
+    /// 删除早于时间戳的击杀，返回删除条数。
+    pub async fn purge_before(&self, ts: i64) -> Result<u64, sqlx::Error> {
+        self.ready().await?;
+        let mut transaction = self.pool.begin().await?;
+        sqlx::query("DELETE FROM kills_attacker WHERE kill_id IN (SELECT kill_id FROM kills_kill WHERE ts < ?)")
+            .bind(ts)
+            .execute(&mut *transaction)
+            .await?;
+        let removed = sqlx::query("DELETE FROM kills_kill WHERE ts < ?")
+            .bind(ts)
+            .execute(&mut *transaction)
+            .await?
+            .rows_affected();
+        transaction.commit().await?;
+        Ok(removed)
+    }
+
+    pub async fn status(&self, retention_days: u32) -> Result<KillsStatus, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query(
+            "SELECT COUNT(*), COALESCE(MIN(ts), 0), COALESCE(MAX(ts), 0) FROM kills_kill",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(KillsStatus {
+            last_sequence: self.last_sequence().await?,
+            kill_count: row.get(0),
+            oldest: row.get(1),
+            newest: row.get(2),
+            retention_days,
+        })
+    }
+}
+
+fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
+    let position = match (
+        row.get::<Option<f64>, _>(15),
+        row.get::<Option<f64>, _>(16),
+        row.get::<Option<f64>, _>(17),
+    ) {
+        (Some(x), Some(y), Some(z)) => Some(KillPosition { x, y, z }),
+        _ => None,
+    };
+    let labels: String = row.get(18);
+    Kill {
+        killmail_id: row.get(0),
+        hash: row.get(1),
+        time: format_iso(row.get(2)),
+        solar_system_id: row.get(3),
+        position,
+        zkb: KillZkb {
+            total_value: row.get(9),
+            points: row.get(10),
+            npc: row.get(11),
+            solo: row.get(12),
+            awox: row.get(13),
+            location_id: row.get(14),
+            labels: serde_json::from_str(&labels).unwrap_or_default(),
+        },
+        victim: KillVictim {
+            character_id: row.get(4),
+            corporation_id: row.get(5),
+            alliance_id: row.get(6),
+            ship_type_id: row.get(7),
+            damage_taken: row.get(8),
+        },
+        attackers: Vec::new(),
+    }
+}

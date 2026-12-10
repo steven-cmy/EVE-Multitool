@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/mod-meta", "crates/mod-market", "crates/api", "bin/server"]
+members = ["crates/core", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/api", "bin/server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,10 +19,12 @@ tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip"]
 tracing = "0.1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "gzip"] }
 httpdate = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 eve-core = { path = "crates/core" }
 eve-mod-meta = { path = "crates/mod-meta" }
 eve-mod-market = { path = "crates/mod-market" }
+eve-mod-kills = { path = "crates/mod-kills" }
 eve-api = { path = "crates/api" }
 
 [workspace.lints.clippy]
