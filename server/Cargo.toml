@@ -17,7 +17,7 @@ utoipa = "5"
 tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 eve-core = { path = "crates/core" }
 eve-mod-meta = { path = "crates/mod-meta" }
 eve-api = { path = "crates/api" }

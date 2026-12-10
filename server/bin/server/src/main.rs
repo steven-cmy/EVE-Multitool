@@ -1,4 +1,57 @@
-use eve_core::Config;
+use eve_core::{log::LogFormat, Config};
+use tracing::{error, info};
+use tracing_subscriber::EnvFilter;
+
+fn init_logging(config: &Config) {
+    // RUST_LOG 优先（可以按模块调，例如 `info,request=debug`）；没设就用 LOG_LEVEL
+    let filter = EnvFilter::try_from_default_env()
+        .or_else(|_| EnvFilter::try_new(&config.log_level))
+        .unwrap_or_else(|_| EnvFilter::new("info"));
+    let builder = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_target(true);
+    match config.log_format {
+        LogFormat::Json => builder
+            .json()
+            .flatten_event(true)
+            .with_current_span(false)
+            .init(),
+        LogFormat::Pretty => builder.init(),
+    }
+}
+
+/// 容器健康检查：请求本机 /healthz，200 退出码 0，否则 1。不依赖 shell 或 curl。
+fn healthcheck() -> bool {
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+    use std::time::Duration;
+
+    let port = std::env::var("BIND")
+        .ok()
+        .and_then(|bind| {
+            bind.rsplit(':')
+                .next()
+                .and_then(|port| port.parse::<u16>().ok())
+        })
+        .unwrap_or(8080);
+    let address = SocketAddr::from(([127, 0, 0, 1], port));
+    let Ok(mut stream) = TcpStream::connect_timeout(&address, Duration::from_secs(3)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    if stream
+        .write_all(b"GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n")
+        .is_err()
+    {
+        return false;
+    }
+    let mut head = [0_u8; 32];
+    let read = stream.read(&mut head).unwrap_or(0);
+    String::from_utf8_lossy(&head[..read])
+        .split_whitespace()
+        .nth(1)
+        == Some("200")
+}
 
 #[tokio::main]
 async fn main() {
@@ -7,19 +60,31 @@ async fn main() {
         return;
     }
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
-        )
-        .init();
+    if std::env::args().any(|arg| arg == "--healthcheck") {
+        std::process::exit(i32::from(!healthcheck()));
+    }
 
     let config = Config::from_env();
+    init_logging(&config);
+
     let build = std::env::var("BUILD_ID").unwrap_or_else(|_| "dev".to_owned());
     let bind = config.bind.clone();
+    info!(
+        version = env!("CARGO_PKG_VERSION"),
+        %build,
+        %bind,
+        tenant = %config.tenant,
+        modules = ?config.modules,
+        log_level = %config.log_level,
+        log_format = ?config.log_format,
+        cors_origins = ?config.cors_origins,
+        "starting"
+    );
+
     let app = match eve_api::build_app(config, build) {
         Ok(app) => app,
         Err(error) => {
-            eprintln!("{error}");
+            error!(%error, "invalid configuration");
             std::process::exit(2);
         }
     };
@@ -27,19 +92,21 @@ async fn main() {
     let listener = match tokio::net::TcpListener::bind(&bind).await {
         Ok(listener) => listener,
         Err(error) => {
-            eprintln!("cannot listen on {bind}: {error}");
+            error!(%error, %bind, "cannot listen");
             std::process::exit(1);
         }
     };
-    tracing::info!("listening on {bind}");
+    info!(%bind, "listening");
     let shutdown = async {
         let _ = tokio::signal::ctrl_c().await;
+        info!("shutdown signal received");
     };
     if let Err(error) = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown)
         .await
     {
-        eprintln!("server error: {error}");
+        error!(%error, "server error");
         std::process::exit(1);
     }
+    info!("stopped");
 }

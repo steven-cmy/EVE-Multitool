@@ -5,6 +5,8 @@ use std::time::Instant;
 
 use axum::Router;
 
+pub mod log;
+
 /// 目前支持的租户。接口里预留 tenant，现阶段只做 Tranquility。
 pub const DEFAULT_TENANT: &str = "tranquility";
 
@@ -19,6 +21,11 @@ pub struct Config {
     pub cors_origins: Vec<String>,
     /// 租户，环境变量 `TENANT`。
     pub tenant: String,
+    /// 日志级别，环境变量 `LOG_LEVEL`（error/warn/info/debug/trace，默认 info）；
+    /// 设置了 `RUST_LOG` 时以它为准，可以按模块单独调。
+    pub log_level: String,
+    /// 日志格式，环境变量 `LOG_FORMAT`：`json`（默认，一行一条，方便检索）或 `pretty`（本地调试）。
+    pub log_format: log::LogFormat,
 }
 
 impl Default for Config {
@@ -28,6 +35,8 @@ impl Default for Config {
             modules: BTreeSet::new(),
             cors_origins: vec!["*".to_owned()],
             tenant: DEFAULT_TENANT.to_owned(),
+            log_level: "info".to_owned(),
+            log_format: log::LogFormat::Json,
         }
     }
 }
@@ -59,6 +68,12 @@ impl Config {
         }
         if let Some(tenant) = lookup("TENANT").filter(|value| !value.trim().is_empty()) {
             config.tenant = tenant.trim().to_owned();
+        }
+        if let Some(level) = lookup("LOG_LEVEL").filter(|value| !value.trim().is_empty()) {
+            config.log_level = level.trim().to_ascii_lowercase();
+        }
+        if let Some(format) = lookup("LOG_FORMAT") {
+            config.log_format = log::LogFormat::parse(&format);
         }
         config
     }
@@ -110,7 +125,11 @@ mod tests {
             ("MODULES", " market , kills ,,"),
             ("CORS_ORIGINS", "https://a.example, https://b.example"),
             ("TENANT", "tranquility"),
+            ("LOG_LEVEL", " DEBUG "),
+            ("LOG_FORMAT", "pretty"),
         ]));
+        assert_eq!(config.log_level, "debug");
+        assert_eq!(config.log_format, log::LogFormat::Pretty);
         assert_eq!(config.bind, "127.0.0.1:9000");
         assert_eq!(
             config
