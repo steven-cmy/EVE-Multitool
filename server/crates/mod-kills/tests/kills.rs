@@ -471,3 +471,47 @@ async fn kills_without_item_records_have_no_items_field() {
         "a kill with no items records an empty list"
     );
 }
+
+#[tokio::test]
+async fn an_old_database_gets_the_new_columns_and_keeps_working() {
+    use sqlx::sqlite::SqliteConnectOptions;
+    use sqlx::{Connection, SqliteConnection};
+
+    let dir = std::env::temp_dir().join(format!("eve-kills-migrate-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // 第一批版本的库：没有 has_zkb 和 items 两列
+    {
+        let options = SqliteConnectOptions::new()
+            .filename(dir.join("kills.db"))
+            .create_if_missing(true);
+        let mut connection = SqliteConnection::connect_with(&options).await.unwrap();
+        sqlx::query(
+            "CREATE TABLE kills_kill (kill_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, ts INTEGER NOT NULL, system_id INTEGER NOT NULL,
+             victim_character INTEGER, victim_corporation INTEGER, victim_alliance INTEGER, victim_ship INTEGER NOT NULL,
+             damage_taken INTEGER NOT NULL, total_value REAL NOT NULL, points INTEGER NOT NULL, npc INTEGER NOT NULL,
+             solo INTEGER NOT NULL, awox INTEGER NOT NULL, location_id INTEGER, pos_x REAL, pos_y REAL, pos_z REAL, labels TEXT NOT NULL)",
+        )
+        .execute(&mut connection)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO kills_kill VALUES (1,'h',1796000000,30000142,1,2,3,670,10,5.0,1,0,0,0,NULL,NULL,NULL,NULL,'[]')")
+            .execute(&mut connection)
+            .await
+            .unwrap();
+    }
+    let db = KillsDb::open(dir.to_str().unwrap());
+    let fresh: R2z2Entry =
+        serde_json::from_value(entry(9, "2026-12-09T10:00:00Z", 30000142, 100, 200)).unwrap();
+    assert!(
+        db.insert(&fresh).await.unwrap(),
+        "inserting works after the migration"
+    );
+    let old = db.get(1).await.unwrap().unwrap();
+    assert!(
+        old.zkb.is_some(),
+        "rows from before the migration came from zKill"
+    );
+    assert!(old.items.is_none(), "and have no item record");
+    assert!(db.get(9).await.unwrap().unwrap().items.is_some());
+}
