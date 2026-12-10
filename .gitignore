@@ -75,3 +75,4 @@ public/esf/
 
 # Rust
 server/target
+server/vendor/**/target

@@ -8,6 +8,8 @@ COPY server/ server/
 COPY contracts/ contracts/
 WORKDIR /src/server
 RUN cargo build --release --locked -p eve-server
+# 图标生成器（TurtleTools，独立的 Cargo 工程），服务端按需调用它生成图标
+RUN cargo build --release --locked --manifest-path vendor/turtletools/eveicongenerator/Cargo.toml
 
 FROM debian:stable-slim
 RUN apt-get update \
@@ -15,6 +17,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 eve
 COPY --from=build /src/server/target/release/eve-server /usr/local/bin/eve-server
+COPY --from=build /src/server/vendor/turtletools/eveicongenerator/target/release/eveicongenerator /usr/local/bin/eveicongenerator
 ARG BUILD_ID=dev
 ARG APP_VERSION=
 ENV BUILD_ID=${BUILD_ID} APP_VERSION=${APP_VERSION} BIND=0.0.0.0:8080
