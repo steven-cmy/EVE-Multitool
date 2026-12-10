@@ -160,6 +160,24 @@ impl KillsDb {
                     .execute(&self.pool)
                     .await?;
                 }
+                // 旧库没有 items 列：补上。归档来源的击杀当时没存物品，清掉让回填重新来一遍
+                if !columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "items")
+                {
+                    sqlx::query("ALTER TABLE kills_kill ADD COLUMN items TEXT")
+                        .execute(&self.pool)
+                        .await?;
+                    sqlx::query("DELETE FROM kills_attacker WHERE kill_id IN (SELECT kill_id FROM kills_kill WHERE has_zkb = 0)")
+                        .execute(&self.pool)
+                        .await?;
+                    sqlx::query("DELETE FROM kills_kill WHERE has_zkb = 0")
+                        .execute(&self.pool)
+                        .await?;
+                    sqlx::query("DELETE FROM kills_days")
+                        .execute(&self.pool)
+                        .await?;
+                }
                 Ok::<(), sqlx::Error>(())
             })
             .await
