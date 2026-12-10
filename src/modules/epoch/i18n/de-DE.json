@@ -1,0 +1,21 @@
+{
+  "epoch": {
+    "title": "Zeit",
+    "kicker": "UHR",
+    "live": "Zur aktuellen Zeit",
+    "copyDiscord": "Discord-Zeitstempel kopieren",
+    "UTC": "EVE-Zeit/UTC",
+    "local": "Ortszeit",
+    "calc": {
+      "year": "Jahr(e)",
+      "month": "Monat(e)",
+      "week": "Woche(n)",
+      "day": "Tag(e)",
+      "hour": "Stunde(n)",
+      "minute": "Min.",
+      "second": "Sek.",
+      "add": "Addieren",
+      "subtract": "Subtrahieren"
+    }
+  }
+}

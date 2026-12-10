@@ -20,9 +20,9 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc",
+  "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc https://api.itworks.cc",
   "font-src 'self' data:",
-  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com",
+  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com https://api.itworks.cc",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -85,6 +85,8 @@ export default defineConfig({
       ],
     }),
     Components({
+      // 本项目的组件都显式 import，不靠目录自动注册
+      dirs: [],
       resolvers: [NaiveUiResolver()],
     }),
   ],

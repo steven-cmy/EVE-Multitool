@@ -1,0 +1,38 @@
+# NAS 部署（Unraid + Cloudflare Tunnel）
+
+1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
+2. `SERVER_TAG` 取 GitHub Actions「Server image」工作流推送的 tag：集成分支是 `mb-<提交短号>`；正式发布（合并到 master）是 `X.Y.Z`、`X.Y` 和 `latest`，版本号取自 package.json。生产建议钉具体版本号，回滚就是改回上一个 tag；用 `latest` 时在 Unraid 的 Compose Manager 里点 Compose Pull 再 Up 才会更新。
+3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
+4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
+5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
+
+数据目录 `/mnt/cache/appdata/eve-multitool/data` 要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 /mnt/cache/appdata/eve-multitool/data`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。`litestream` 在数据库出现（P2）后才启用。
+
+## 日志与健康检查
+
+- 后端日志每行一条 JSON（`LOG_FORMAT=json`），包含启动信息、每个请求的方法、路径、状态码和耗时；不记录查询串、请求头和任何令牌。本地调试可设 `LOG_FORMAT=pretty`。
+- 级别用 `LOG_LEVEL`（error、warn、info、debug、trace，默认 info）；`RUST_LOG` 可以按模块覆盖，例如 `info,request=debug`。
+- 查看：`docker logs -f eve-multitool-server-1`，或 Unraid 的 Docker 页点容器的 Logs。日志文件每个容器最多 5 个，每个 10 MB。
+- 三个容器都有 healthcheck：server 用 `eve-server --healthcheck`，cloudflared 用 `cloudflared tunnel ready`，litestream 访问自己的监控端口。`docker ps` 的 STATUS 列能看到 `(healthy)`。
+
+## 运维接口（只读）
+
+在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后可用：
+
+```powershell
+curl.exe -H "Authorization: Bearer 你的令牌" https://api.itworks.cc/v1/admin/status
+curl.exe -H "Authorization: Bearer 你的令牌" "https://api.itworks.cc/v1/admin/logs?level=warn&limit=100"
+```
+
+- 令牌只能放在 `Authorization` 头里，放进网址不生效；不设置则接口根本不存在。
+- `logs` 支持 `level`、`q`（关键字）、`since_s`（最近 N 秒）、`limit`（最多 1000）；内存里只保留最近 5000 条，重启清空。
+- 每分钟最多 60 次请求，超过返回 429。
+
+## 数据来源
+
+- 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
+- 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
+
+## 图标（`MODULES` 里加 `icons`）
+
+服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `ICONS_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。

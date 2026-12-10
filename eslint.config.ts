@@ -22,7 +22,7 @@ export default defineConfigWithVueTs(
   {
     name: 'app/market-imports',
     files: ['src/**/*.{ts,mts,tsx,vue}'],
-    ignores: ['src/api/market/**', 'src/api/industry/**'],
+    ignores: ['src/core/capabilities/prices/**', 'src/core/industry/**'],
     rules: {
       'no-restricted-imports': [
         'error',

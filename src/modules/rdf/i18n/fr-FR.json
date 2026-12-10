@@ -1,0 +1,43 @@
+{
+  "rdf": {
+    "title": "Calculateur RDF",
+    "kicker": "SITES RAMPANCY",
+    "rampancy": "Rampancy",
+    "location": {
+      "title": "Lieu",
+      "low": "C1/C2/C3",
+      "mid": "C4",
+      "high": "C5/C6"
+    },
+    "capital": {
+      "title": "Utilisation de capitaux",
+      "none": "Aucun capital",
+      "t1carrier": "Porte-vaisseaux T1",
+      "other": "Autre capital"
+    },
+    "waves": "Vagues",
+    "isk_per_ehp": "ISK/PV effectif",
+    "total_ehp": "PV effectifs totaux",
+    "total_loot": "Valeur totale du butin (hors drones)",
+    "total_rdd": "Butin RDD total",
+    "detail": "Détails",
+    "wave_rdd": "Butin RDD de la vague",
+    "peak_dps": "DPS maximal",
+    "wave_ehp": "PV effectifs de la vague",
+    "wave_loot": "Valeur du butin de la dernière vague (hors drones)",
+    "wave_clear_time": "Temps de nettoyage de la dernière vague",
+    "total_clear_time": "Temps de nettoyage total",
+    "focus_fire_efficiency": "Efficacité du tir concentré",
+    "isk_per_hour": "ISK/heure",
+    "isk_per_tick": "ISK/tick (20 min)",
+    "disclaimer": "Remarque : ces données sont calculées à partir de moyennes recueillies auprès de joueurs. Nous visons la précision, mais les valeurs réelles peuvent varier selon divers facteurs. Utilisez-les uniquement à titre indicatif.",
+    "threat_tier": {
+      "0": "Minime",
+      "1": "Modérée",
+      "2": "Grave",
+      "3": "Critique",
+      "title": "Niveau de menace",
+      "NaN": "-"
+    }
+  }
+}

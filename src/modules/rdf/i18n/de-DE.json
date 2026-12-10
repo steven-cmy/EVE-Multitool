@@ -1,0 +1,43 @@
+{
+  "rdf": {
+    "title": "RDF-Rechner",
+    "kicker": "RAMPANCY-ANLAGEN",
+    "rampancy": "Rampancy",
+    "location": {
+      "title": "Ort",
+      "low": "C1/C2/C3",
+      "mid": "C4",
+      "high": "C5/C6"
+    },
+    "capital": {
+      "title": "Capital-Einsatz",
+      "none": "Kein Capital",
+      "t1carrier": "T1-Träger",
+      "other": "Anderes Capital"
+    },
+    "waves": "Wellen",
+    "isk_per_ehp": "ISK/EHP",
+    "total_ehp": "EHP gesamt",
+    "total_loot": "Beutewert gesamt (ohne Drohnen)",
+    "total_rdd": "RDD-Beute gesamt",
+    "detail": "Details",
+    "wave_rdd": "RDD-Beute der Welle",
+    "peak_dps": "Spitzen-DPS",
+    "wave_ehp": "EHP der Welle",
+    "wave_loot": "Beutewert der letzten Welle (ohne Drohnen)",
+    "wave_clear_time": "Räumzeit der letzten Welle",
+    "total_clear_time": "Gesamte Räumzeit",
+    "focus_fire_efficiency": "Effizienz des Fokusfeuers",
+    "isk_per_hour": "ISK/Stunde",
+    "isk_per_tick": "ISK/Tick (20 Min.)",
+    "disclaimer": "Hinweis: Diese Daten beruhen auf Durchschnittswerten von Spielern. Wir bemühen uns um Genauigkeit, die tatsächlichen Werte können jedoch abweichen. Bitte nur als Richtwert verwenden.",
+    "threat_tier": {
+      "0": "Minimal",
+      "1": "Mäßig",
+      "2": "Schwer",
+      "3": "Kritisch",
+      "title": "Bedrohungsstufe",
+      "NaN": "-"
+    }
+  }
+}

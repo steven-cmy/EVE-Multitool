@@ -1,0 +1,43 @@
+{
+  "rdf": {
+    "title": "Calculadora RDF",
+    "kicker": "SITIOS DE RAMPANCY",
+    "rampancy": "Rampancy",
+    "location": {
+      "title": "Ubicación",
+      "low": "C1/C2/C3",
+      "mid": "C4",
+      "high": "C5/C6"
+    },
+    "capital": {
+      "title": "Uso de capitales",
+      "none": "Sin capital",
+      "t1carrier": "Portanaves T1",
+      "other": "Otra capital"
+    },
+    "waves": "Oleadas",
+    "isk_per_ehp": "ISK/EHP",
+    "total_ehp": "EHP total",
+    "total_loot": "Valor total del botín (sin drones)",
+    "total_rdd": "Botín RDD total",
+    "detail": "Detalles",
+    "wave_rdd": "Botín RDD de la oleada",
+    "peak_dps": "DPS máximo",
+    "wave_ehp": "EHP de la oleada",
+    "wave_loot": "Valor del botín de la última oleada (sin drones)",
+    "wave_clear_time": "Tiempo de limpieza de la última oleada",
+    "total_clear_time": "Tiempo total de limpieza",
+    "focus_fire_efficiency": "Eficiencia de fuego concentrado",
+    "isk_per_hour": "ISK/hora",
+    "isk_per_tick": "ISK/tick (20 min)",
+    "disclaimer": "Nota: estos datos se calculan a partir de promedios recogidos por jugadores. Procuramos que sean precisos, pero los datos reales pueden variar por distintos factores. Úsalos solo como referencia.",
+    "threat_tier": {
+      "0": "Mínima",
+      "1": "Moderada",
+      "2": "Grave",
+      "3": "Crítica",
+      "title": "Nivel de amenaza",
+      "NaN": "-"
+    }
+  }
+}

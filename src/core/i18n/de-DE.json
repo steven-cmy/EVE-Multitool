@@ -1,0 +1,165 @@
+{
+  "languageName": "Deutsch",
+  "app": {
+    "brandSub": "WERKZEUGE // NEW EDEN",
+    "dataSource": "Daten: EVE SDE + ESI",
+    "disclaimer": "EVE Online und alle zugehörigen Logos und Designs sind geistiges Eigentum von CCP hf. Dieses Werkzeug ist weder mit CCP hf. verbunden noch von CCP hf. unterstützt.",
+    "iconCredit": "Oberflächen-Symbole: von TurtleTools (SentientTurtle/EVE-TurtleTools) extrahierte Spielsymbole. Symbole © CCP hf. Alle Rechte vorbehalten; Nutzung gemäß EVE Developer License Agreement.",
+    "ssoLogin": "Mit EVE Online anmelden"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "menu": "Menü",
+    "production": "Produktion",
+    "combat": "Kampf",
+    "reference": "Werkzeuge & Referenz",
+    "sections": {
+      "materials": "1 · Materialien",
+      "manufacturing": "2 · Industrie",
+      "planning": "3 · Planung"
+    },
+    "external": {
+      "label": "Externe Links",
+      "fitdle": "Fitdle",
+      "newTab": "öffnet in neuem Tab"
+    }
+  },
+  "search": {
+    "placeholder": "Gegenstände suchen…",
+    "indexMissing": "Suchindex fehlt. Führe npm run sde:index aus."
+  },
+  "home": {
+    "title": "Start",
+    "kicker": "NEW-EDEN-DIENSTTERMINAL",
+    "headline": "Werkzeuge für New Eden",
+    "recent": "Zuletzt benutzt",
+    "stats": {
+      "tools": "Werkzeuge",
+      "locales": "Sprachen",
+      "esi": "ESI-Kompatibilitätsdatum"
+    },
+    "cards": {
+      "items": {
+        "title": "Gegenstandsbrowser",
+        "desc": "Kategorien, Gruppen und vollständige Gegenstandsdaten direkt aus dem statischen Datenexport."
+      },
+      "epoch": {
+        "title": "Zeit",
+        "desc": "Hilfen für EVE-Zeit, Ortszeit und Discord-Zeitstempel."
+      },
+      "mining": {
+        "title": "Bergbau",
+        "desc": "Preise für Erz, Eis, Mondgestein und Gaswolken mit m³ und ISK pro Stunde nach Schiff, Modulen, Kristallen, Fertigkeiten, Implantaten und Kommandoschub; Verkauf und Aufbereitung im Vergleich."
+      },
+      "reprocess": {
+        "title": "Wiederaufbereitung",
+        "desc": "Vergleiche Raffineriewert und Direktverkauf mit deinen Skills, deiner Struktur und Steuer."
+      },
+      "appraisal": {
+        "title": "Bewertung",
+        "desc": "Füge eine Gegenstandsliste ein und bewerte sie zu Marktpreisen oder CCP-Referenzpreisen."
+      },
+      "industry": {
+        "title": "Industrie",
+        "desc": "Herstellung, Forschung, Kopieren, Erfindung, Reverse Engineering und Reaktionen: Materialien, Zeit, Auftragskosten und Gewinn für eine Blaupause."
+      },
+      "fitting": {
+        "title": "Schiffsausrüstung",
+        "desc": "Fittings bauen mit Live-Werten und Preis, Import und Export als EFT, DNA und ESI."
+      },
+      "rdf": {
+        "title": "RDF",
+        "desc": "Beute, EHP und ISK pro Stunde für Rampancy-Anlagen."
+      },
+      "pi": {
+        "title": "Planetare Industrie",
+        "desc": "Plane P0–P4-Ketten mit Kaufen oder Herstellen, Steuern und ISK pro Stunde; sieh, was deine Planeten herstellen können; lies Kolonien und modelliere den Extraktor-Abbau."
+      },
+      "plan": {
+        "title": "Produktionsplan",
+        "desc": "Entfaltet ein Produkt zur vollständigen Kette, fasst den Bedarf zusammen, vergleicht Kaufen und Bauen und zeigt Gewinn und ISK pro Stunde."
+      },
+      "br": {
+        "title": "Kampfbericht",
+        "desc": "Finde Gefechte rund um einen Killmail oder ein System samt Zeitpunkt und sieh ISK, Punkte und Schiffe jeder Seite."
+      }
+    },
+    "external": {
+      "title": "Externe Links",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Ein EVE-Ratespiel rund um Schiffsfittings. Öffnet in neuem Tab."
+      }
+    }
+  },
+  "about": {
+    "title": "Über",
+    "kicker": "IMPRESSUM",
+    "headline": "Eine kleine, offlinefreundliche Werkzeugkiste für Kapselpiloten.",
+    "intro": "EVE Multitool bündelt die Nachschlagewerke, zwischen denen ich ständig gewechselt habe: was ein Gegenstand wirklich ist, wie spät es in New Eden ist, was eine Gaswolke wert ist und was eine Rampancy-Anlage einbringt. Es ist eine statische Website – für öffentliche Daten ist kein Konto nötig, und alles Zwischengespeicherte bleibt in deinem Browser.",
+    "dataTitle": "Datenquellen",
+    "dataBody": "Gegenstands-, Gruppen-, Kategorie- und Dogma-Daten stammen aus dem offiziellen statischen EVE-Datenexport (SDE) über HTTP. Marktstatistiken und Preise kommen von ESI. Der SDE-Gruppenindex wird beim Build neu erzeugt, sodass die Anzahlen immer dem aktuellen Stand entsprechen.",
+    "buildTitle": "Technik",
+    "buildBody": "Vue 3 + Vite + Naive UI. Zwischengespeichert mit Dexie / IndexedDB; SDE-Datensätze nutzen den HTTP-Cache des Browsers.",
+    "sourceTitle": "Quellcode",
+    "sourceBody": "Das Projekt liegt auf GitHub. EVE Online, das EVE-Logo und alle zugehörigen Inhalte gehören CCP hf.; dieses Werkzeug ist ein unabhängiges Fanprojekt.",
+    "chartsTitle": "Diagramme",
+    "chartsBody": "Die Preisdiagramme werden mit TradingView Lightweight Charts™ gezeichnet (Apache-2.0-Lizenz)."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "description": "Die gesuchte Seite existiert nicht.",
+    "backHome": "Zur Startseite"
+  },
+  "errors": {
+    "esiRateLimited": "ESI-Ratenlimit erreicht. Erneut versuchen in {seconds} Sekunden.",
+    "esiErrorLimit": "ESI-Fehlerlimit überschritten ({remaining} Fehler übrig). Erneut versuchen in {seconds} Sekunden."
+  },
+  "sso": {
+    "account": "Konto",
+    "active": "Aktiv",
+    "needsLogin": "Anmeldung abgelaufen",
+    "relogin": "Erneut anmelden",
+    "grantMore": "Weitere Rechte erteilen",
+    "logout": "Abmelden",
+    "addCharacter": "Weiteren Charakter hinzufügen",
+    "privacy": "Nur Lesezugriff. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
+    "manageApps": "Zugriff auf der Drittanbieter-Seite von CCP widerrufen",
+    "scopes": {
+      "skills": "Fertigkeiten lesen",
+      "blueprints": "Blaupausen lesen",
+      "assets": "Besitz lesen",
+      "jobs": "Industrieaufträge lesen",
+      "structures": "Strukturnamen lesen",
+      "location": "Charakterstandort lesen",
+      "planets": "Planetare Kolonien lesen"
+    },
+    "errors": {
+      "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",
+      "exchange": "Anmeldung fehlgeschlagen: Der Code konnte nicht gegen ein Token getauscht werden.",
+      "validate": "Anmeldung fehlgeschlagen: Das Token konnte nicht verifiziert werden."
+    },
+    "whatIsAsked": "Welche Rechte die Anmeldung anfordert",
+    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "interface": "Oberfläche",
+    "language": "Sprache",
+    "fontSize": "Schriftgröße",
+    "market": "Markt",
+    "priceMethodNote": "Standard-Preisbasis für Fitting. Die Bewertung hat eine eigene Auswahl auf der Seite.",
+    "sizes": {
+      "smallest": "Kleinste",
+      "smaller": "Kleiner",
+      "normal": "Standard",
+      "larger": "Größer",
+      "largest": "Größte"
+    },
+    "modules": {
+      "title": "Werkzeuge",
+      "hint": "Nicht benötigte Werkzeuge ausblenden. Sie verschwinden aus Menü und Startseite; die Änderung gilt nach dem Neuladen.",
+      "reload": "Zum Anwenden neu laden"
+    }
+  }
+}

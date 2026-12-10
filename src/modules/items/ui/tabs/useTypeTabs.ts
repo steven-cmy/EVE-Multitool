@@ -1,0 +1,53 @@
+import { defineAsyncComponent, ref, watch, type Ref } from 'vue';
+import { getGroup, type SdeType } from '@/core/sde';
+import { getTypeTabs, type TypeTabDef } from '@/core/modules/typeTabs';
+
+/**
+ * 计算当前物品要显示哪些注册表标签，并给出每个标签的异步组件。
+ * 标签本身由 TypeAttributes 的 `extra` 插槽和概览、属性、市场等标签并列渲染；
+ * 组件只在标签被点开时才挂载（n-tabs 默认 display-directive="if"），所以不会产生多余请求。
+ */
+export function useTypeTabs(type: Ref<SdeType | undefined>) {
+  const tabs = ref<TypeTabDef[]>([]);
+  const components = new Map<string, ReturnType<typeof defineAsyncComponent>>();
+
+  const componentOf = (tab: TypeTabDef) => {
+    let component = components.get(tab.key);
+    if (!component) {
+      component = defineAsyncComponent(tab.component);
+      components.set(tab.key, component);
+    }
+    return component;
+  };
+
+  let token = 0;
+  watch(
+    () => type.value?.typeID,
+    async () => {
+      const current = ++token;
+      tabs.value = [];
+      const entry = type.value;
+      if (!entry) {
+        return;
+      }
+      const categoryID = await getGroup(entry.groupID)
+        .then((group) => group?.categoryID)
+        .catch(() => undefined);
+      const checks = await Promise.all(
+        getTypeTabs().map(async (tab) => {
+          try {
+            return (await tab.supported({ type: entry, categoryID })) ? tab : undefined;
+          } catch {
+            return undefined;
+          }
+        }),
+      );
+      if (current === token) {
+        tabs.value = checks.filter((tab): tab is TypeTabDef => tab !== undefined);
+      }
+    },
+    { immediate: true },
+  );
+
+  return { tabs, componentOf };
+}

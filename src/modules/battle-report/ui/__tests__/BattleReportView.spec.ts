@@ -1,0 +1,94 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/core/i18n';
+import type { BattleKillmail } from '@/modules/battle-report/domain/types';
+import BattleReportView from '../BattleReportView.vue';
+
+const NOW = Date.now();
+const mk = (id: number, minutesAgo: number, victim: number, attacker: number): BattleKillmail => ({
+  killmailID: id,
+  hash: 'h',
+  time: new Date(NOW - minutesAgo * 60_000).toISOString(),
+  solarSystemID: 30000142,
+  position: { x: 0, y: 0, z: 0 },
+  zkb: { totalValue: 1_000_000, points: 5, npc: false, solo: false, awox: false, labels: [] },
+  victim: { allianceID: victim, characterID: id, shipTypeID: 587, damageTaken: 1 },
+  attackers: [
+    {
+      allianceID: attacker,
+      characterID: 5000 + id,
+      shipTypeID: 588,
+      damageDone: 1,
+      finalBlow: true,
+    },
+  ],
+});
+
+const KILLS = [mk(1, 60, 11, 22), mk(2, 58, 11, 22), mk(3, 56, 11, 22)];
+const getKillmails = vi.fn(
+  async (query: { entity: { type: string; id: number }; year?: number }) =>
+    query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
+);
+vi.mock('@/core/capabilities/kills', () => ({ killSource: { getKillmails: (q: never) => getKillmails(q) } }));
+vi.mock('@/core/esi/entityNames', () => ({
+  resolveEntityNames: async () =>
+    new Map([
+      [11, 'Alpha Alliance'],
+      [22, 'Beta Alliance'],
+    ]),
+}));
+vi.mock('@/core/sde', async (original) => ({
+  ...(await original<typeof import('@/core/sde')>()),
+  getType: async (id: number) => ({ typeID: id, name: { en: id === 587 ? 'Rifter' : 'Slasher' } }),
+}));
+vi.mock('@/core/industry', async (original) => ({
+  ...(await original<typeof import('@/core/industry')>()),
+  getSystemRow: async (id: number) => [id, 'Jita', '吉他', 10000002, 0.9],
+  searchSystems: async () => [],
+}));
+
+const mountView = async (query: Record<string, string>) => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/battle-report', name: 'battle-report', component: BattleReportView }],
+  });
+  await router.push({ path: '/battle-report', query });
+  await router.isReady();
+  const wrapper = mount(BattleReportView, { global: { plugins: [i18n, createPinia(), router] } });
+  await flushPromises();
+  return wrapper;
+};
+
+describe('战报页面', () => {
+  beforeEach(() => {
+    getKillmails.mockClear();
+  });
+
+  it('按击毁报告链接参数自动查找，并列出双方的统计', async () => {
+    const wrapper = await mountView({ kill: '1' });
+    const text = wrapper.text();
+    expect(text).toContain('Alpha Alliance');
+    expect(text).toContain('Beta Alliance');
+    expect(text).toContain('Rifter');
+    expect(text).not.toContain('NaN');
+    expect(wrapper.findAll('.br-item')).toHaveLength(1);
+    expect(wrapper.findAll('.br-head + .br-teams .br-team')).toHaveLength(2);
+    const killsTab = wrapper.findAll('.n-tabs-tab')[3];
+    await killsTab?.trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.findAll('.br-kills tbody tr a[href^="https://zkillboard.com/kill/"]').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('输入不是击毁报告时提示，不发请求', async () => {
+    const wrapper = await mountView({});
+    await wrapper.find('input').setValue('not a kill');
+    await wrapper.find('button.n-button--primary-type').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    expect(getKillmails).not.toHaveBeenCalled();
+  });
+});

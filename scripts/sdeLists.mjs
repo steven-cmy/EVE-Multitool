@@ -15,9 +15,9 @@
 
 /**
  * 需要建立“属性 → 物品”索引的属性：
- *  - 采矿舰船的加成（src/tools/mining/catalog.ts 的 SHIP_BONUS_DEFS），以及采矿指挥舰的无人机采矿加成
+ *  - 采矿舰船的加成（src/modules/mining/domain/catalog.ts 的 SHIP_BONUS_DEFS），以及采矿指挥舰的无人机采矿加成
  *    （3221 Orca / Porpoise、3223 Rorqual；这几艘没有矿机加成属性，但属于采矿船）；
- *  - 采气舰船的加成（src/tools/harvest/catalog.ts 的 SHIP_BONUS_DEFS）；
+ *  - 采气舰船的加成（src/modules/mining/domain/harvest/catalog.ts 的 SHIP_BONUS_DEFS）；
  *  - 反应改装件的时间 / 材料加成 2713 / 2714。
  */
 export const LIST_ATTRIBUTES = [

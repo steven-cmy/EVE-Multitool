@@ -1,0 +1,165 @@
+{
+  "languageName": "中文",
+  "app": {
+    "brandSub": "工具集 // 新伊甸",
+    "dataSource": "数据：EVE SDE + ESI",
+    "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。",
+    "iconCredit": "界面图标取自 TurtleTools（SentientTurtle/EVE-TurtleTools）提取的游戏图标。图标版权归 CCP hf. 所有（© CCP hf. All rights reserved.），依 EVE 开发者许可协议使用。",
+    "ssoLogin": "使用 EVE Online 登录"
+  },
+  "nav": {
+    "label": "主导航",
+    "menu": "菜单",
+    "production": "工业与资源",
+    "combat": "装配与战斗",
+    "reference": "工具与资料",
+    "sections": {
+      "materials": "① 材料",
+      "manufacturing": "② 工业",
+      "planning": "③ 计划"
+    },
+    "external": {
+      "label": "外部链接",
+      "fitdle": "Fitdle 猜装配",
+      "newTab": "在新标签页打开"
+    }
+  },
+  "search": {
+    "placeholder": "搜索物品…",
+    "indexMissing": "缺少搜索索引，请运行 npm run sde:index"
+  },
+  "home": {
+    "title": "首页",
+    "kicker": "新伊甸工具终端",
+    "headline": "新伊甸工具箱",
+    "recent": "最近使用",
+    "stats": {
+      "tools": "工具",
+      "locales": "语言",
+      "esi": "ESI 兼容日期"
+    },
+    "cards": {
+      "items": {
+        "title": "物品浏览器",
+        "desc": "分类、分组与完整物品档案，直接来自静态数据导出。"
+      },
+      "epoch": {
+        "title": "时间",
+        "desc": "EVE 时间、本地时间与 Discord 时间戳工具。"
+      },
+      "mining": {
+        "title": "采矿",
+        "desc": "矿石、冰、月矿和气云价格，按舰船、模块、晶体、技能、植入体和指挥爆发算每小时采集量与收益，并比较卖出与精炼。"
+      },
+      "reprocess": {
+        "title": "精炼",
+        "desc": "按技能、建筑与税率比较矿石精炼价值与直接卖出的差额。"
+      },
+      "appraisal": {
+        "title": "粘贴估价",
+        "desc": "粘贴物品清单，按所选市场或 CCP 参考价估价。"
+      },
+      "industry": {
+        "title": "工业",
+        "desc": "制造、研究、复制、发明、逆向工程与反应：按蓝图计算材料、时间、任务费与利润。"
+      },
+      "fitting": {
+        "title": "装配",
+        "desc": "模拟舰船装配，实时查看属性和估价，支持 EFT、DNA、ESI 导入导出。"
+      },
+      "rdf": {
+        "title": "猖獗无人机",
+        "desc": "据点收益、EHP 与每小时 ISK 估算。"
+      },
+      "pi": {
+        "title": "行星开发",
+        "desc": "规划 P0–P4 生产链：买还是自产、税、每小时 ISK；看你的星球能做什么；读取殖民地并模拟提取器衰减。"
+      },
+      "plan": {
+        "title": "生产计划",
+        "desc": "把产物展开成完整产业链，合并需求，并排对比买与造，给出利润和每小时 ISK。"
+      },
+      "br": {
+        "title": "战报",
+        "desc": "从一封击毁报告或某个星系与时间出发，找出相关战斗，看每一方的 ISK、点数和舰船。"
+      }
+    },
+    "external": {
+      "title": "外部链接",
+      "fitdle": {
+        "title": "Fitdle 猜装配",
+        "desc": "EVE 装配猜谜小游戏，在新标签页打开。"
+      }
+    }
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "description": "你访问的页面不存在。",
+    "backHome": "返回首页"
+  },
+  "about": {
+    "title": "关于",
+    "kicker": "版本信息",
+    "headline": "一个轻量、可离线使用的飞行员工具箱。",
+    "intro": "EVE Multitool 把我反复切换的几个查询收在一处：某个物品到底是什么、新伊甸现在几点、一团气云值多少钱、一个猖獗无人机据点能带来多少收益。它是纯静态站点——公共数据不需要登录，缓存只留在你自己的浏览器里。",
+    "dataTitle": "数据来源",
+    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
+    "buildTitle": "构建",
+    "buildBody": "Vue 3 + Vite + Naive UI，Dexie / IndexedDB 做请求缓存，SDE 记录依赖浏览器 HTTP 缓存。",
+    "sourceTitle": "源码",
+    "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。",
+    "chartsTitle": "图表",
+    "chartsBody": "价格图表使用 TradingView Lightweight Charts™ 绘制，遵循 Apache 2.0 许可。"
+  },
+  "errors": {
+    "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",
+    "esiErrorLimit": "ESI 错误次数超限（剩余 {remaining} 次），请在 {seconds} 秒后重试。"
+  },
+  "sso": {
+    "account": "账号",
+    "active": "当前",
+    "needsLogin": "登录已失效",
+    "relogin": "重新登录",
+    "grantMore": "授权更多权限",
+    "logout": "退出",
+    "addCharacter": "添加其他角色",
+    "privacy": "只读授权。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
+    "manageApps": "到 CCP 第三方应用页面撤销授权",
+    "scopes": {
+      "skills": "读取技能",
+      "blueprints": "读取蓝图",
+      "assets": "读取资产",
+      "jobs": "读取工业任务",
+      "structures": "读取建筑名称",
+      "location": "读取角色位置",
+      "planets": "读取行星殖民地"
+    },
+    "errors": {
+      "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",
+      "exchange": "登录失败：无法用授权码换取 token。",
+      "validate": "登录失败：token 校验未通过。"
+    },
+    "whatIsAsked": "登录会申请哪些权限",
+    "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。全部为只读。"
+  },
+  "settings": {
+    "title": "设置",
+    "interface": "界面",
+    "language": "语言",
+    "fontSize": "字体大小",
+    "market": "市场",
+    "priceMethodNote": "装配的默认价格口径；估价页在页内单独选择。",
+    "sizes": {
+      "smallest": "最小",
+      "smaller": "更小",
+      "normal": "标准",
+      "larger": "更大",
+      "largest": "最大"
+    },
+    "modules": {
+      "title": "工具",
+      "hint": "关掉不用的工具后，它们会从菜单和首页消失；刷新页面后生效。",
+      "reload": "刷新页面生效"
+    }
+  }
+}

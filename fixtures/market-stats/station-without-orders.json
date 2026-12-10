@@ -1,0 +1,33 @@
+{
+  "name": "station-without-orders",
+  "typeId": 34,
+  "stationId": 123,
+  "orders": [
+    {
+      "is_buy_order": false,
+      "price": 5,
+      "volume_remain": 100,
+      "location_id": 60003760,
+      "type_id": 34
+    }
+  ],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 0,
+      "weightedAverage": 0,
+      "median": 0,
+      "percentile": 0,
+      "volume": 0,
+      "orderCount": 0
+    },
+    "sell": {
+      "best": 0,
+      "weightedAverage": 0,
+      "median": 0,
+      "percentile": 0,
+      "volume": 0,
+      "orderCount": 0
+    }
+  }
+}

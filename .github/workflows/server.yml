@@ -1,0 +1,31 @@
+name: Server
+on:
+  push:
+    branches: [develop, 'refactor/**']
+    paths: ['server/**', 'contracts/**', '.github/workflows/server.yml']
+  pull_request:
+    branches: [main, master, develop]
+    paths: ['server/**', 'contracts/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+jobs:
+  server:
+    name: Rust checks
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test (includes the OpenAPI contract check)
+        run: cargo test

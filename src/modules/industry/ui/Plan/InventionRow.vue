@@ -1,0 +1,192 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import PriceText from '@/shared/price/PriceText.vue';
+import { compareDecryptorOptions, type InventionOption } from '@/modules/industry/domain/plan/chain';
+import type { PlanEnv } from '@/modules/industry/domain/plan/env';
+import type { PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
+import type { InventionSource, InventionPrefs, T1ChoiceMode, T2Mode } from '@/modules/industry/domain/plan/types';
+
+/**
+ * T2 产物的发明行：T2 BPC（买 | 发明 | 自动）、T1 BPC（买 | 拷贝 | 自动）、解码器（不用 / 自动 / 指定），
+ * 买价手填；下方可展开解码器对比表（成功率、出图 ME/TE/流程、每张 / 每流程期望成本，最低的标出）。
+ */
+const props = defineProps<{
+  source: InventionSource;
+  prefs: InventionPrefs;
+  env: PlanEnv;
+  decryptors: PricedDecryptor[];
+  prices: ReadonlyMap<number, number>;
+  nameOf: (typeID: number) => string;
+  /** 当前实际用到的发明方案说明（最优里选了什么） */
+  chosenNote?: string;
+}>();
+const emit = defineEmits<{ prefs: [patch: Partial<InventionPrefs>] }>();
+const i18n = useI18n();
+
+const T2_MODES: T2Mode[] = ['buy', 'invent', 'auto'];
+const T1_MODES: T1ChoiceMode[] = ['buy', 'copy', 'auto'];
+
+const decryptorOptions = computed(() => [
+  { value: 'none', label: i18n.t('plan.inv.decryptorNone') },
+  { value: 'auto', label: i18n.t('plan.inv.decryptorAuto') },
+  ...props.decryptors.map((entry) => ({ value: entry.decryptor.typeID, label: props.nameOf(entry.decryptor.typeID) })),
+]);
+
+const rows = computed(() => {
+  const option: InventionOption = { t1: props.prefs.t1 === 'buy' ? 'buy' : 'copy', t1Price: props.prefs.t1Price ?? 0 };
+  return compareDecryptorOptions(props.env, props.source, option, props.decryptors, (typeID) => props.prices.get(typeID));
+});
+const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+</script>
+
+<template>
+  <div class="inv-row">
+    <div class="inv-line">
+      <span class="inv-label">{{ i18n.t('plan.inv.t2') }}</span>
+      <div class="plan-seg" role="group" :aria-label="i18n.t('plan.inv.t2')">
+        <button v-for="mode in T2_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t2 === mode }" :title="i18n.t(`plan.inv.t2Tip.${mode}`)" @click="emit('prefs', { t2: mode })">
+          {{ i18n.t(`plan.inv.t2Mode.${mode}`) }}
+        </button>
+      </div>
+      <n-input-number
+        v-if="prefs.t2 !== 'invent'"
+        :value="prefs.t2Price"
+        :min="0"
+        :precision="0"
+        :show-button="false"
+        size="tiny"
+        clearable
+        :placeholder="i18n.t('plan.inv.t2Price')"
+        style="width: 140px"
+        @update:value="(v: number | null) => emit('prefs', { t2Price: v ?? undefined })"
+      />
+    </div>
+    <div v-if="prefs.t2 !== 'buy'" class="inv-line">
+      <span class="inv-label">{{ i18n.t('plan.inv.t1') }}</span>
+      <div class="plan-seg" role="group" :aria-label="i18n.t('plan.inv.t1')">
+        <button v-for="mode in T1_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t1 === mode }" :title="i18n.t(`plan.inv.t1Tip.${mode}`)" @click="emit('prefs', { t1: mode })">
+          {{ i18n.t(`plan.inv.t1Mode.${mode}`) }}
+        </button>
+      </div>
+      <n-input-number
+        v-if="prefs.t1 !== 'copy'"
+        :value="prefs.t1Price"
+        :min="0"
+        :precision="0"
+        :show-button="false"
+        size="tiny"
+        clearable
+        :placeholder="i18n.t('plan.inv.t1Price')"
+        style="width: 140px"
+        @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
+      />
+    </div>
+    <div v-if="prefs.t2 !== 'buy'" class="inv-line">
+      <span class="inv-label">{{ i18n.t('plan.inv.decryptor') }}</span>
+      <n-select :value="prefs.decryptor" :options="decryptorOptions" size="tiny" style="min-width: 200px; max-width: 280px" @update:value="(v: 'none' | 'auto' | number) => emit('prefs', { decryptor: v })" />
+    </div>
+    <p v-if="chosenNote" class="bp-note inv-note">{{ chosenNote }}</p>
+
+    <details v-if="prefs.t2 !== 'buy' && decryptors.length" class="inv-compare">
+      <summary>{{ i18n.t('plan.inv.compare') }}</summary>
+      <div class="inv-table-wrap">
+        <table class="bp-table inv-table">
+          <thead>
+            <tr>
+              <th>{{ i18n.t('plan.inv.decryptor') }}</th>
+              <th class="num">{{ i18n.t('plan.inv.chance') }}</th>
+              <th class="num">{{ i18n.t('plan.inv.runs') }}</th>
+              <th class="num">ME</th>
+              <th class="num">TE</th>
+              <th class="num">{{ i18n.t('plan.inv.perBpc') }}</th>
+              <th class="num">{{ i18n.t('plan.inv.perRun') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.decryptor?.typeID ?? 0" :class="{ 'is-best': row.best }">
+              <td>{{ row.decryptor ? nameOf(row.decryptor.typeID) : i18n.t('plan.inv.decryptorNone') }}</td>
+              <td class="num">{{ pct(row.probability) }}</td>
+              <td class="num">{{ row.runs }}</td>
+              <td class="num">{{ row.me }}</td>
+              <td class="num">{{ row.te }}</td>
+              <td class="num"><PriceText v-if="row.expectedPerBpc !== undefined" :value="row.expectedPerBpc" compact /><template v-else>—</template></td>
+              <td class="num">
+                <PriceText v-if="row.expectedPerRun !== undefined" :value="row.expectedPerRun" compact />
+                <template v-else>—</template>
+                <em v-if="row.best" class="inv-best">{{ i18n.t('plan.inv.best') }}</em>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="bp-note">{{ i18n.t('plan.inv.compareNote') }}</p>
+    </details>
+  </div>
+</template>
+
+<style scoped>
+.inv-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s2) var(--s3);
+  background: var(--panel-2, rgba(255, 255, 255, 0.03));
+  border-left: 2px solid var(--accent);
+  font-size: var(--t-sm);
+}
+.inv-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.inv-label {
+  min-width: 78px;
+  color: var(--muted);
+}
+.plan-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.plan-seg button {
+  padding: 2px 10px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.plan-seg button:last-child {
+  border-right: 0;
+}
+.plan-seg button.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.inv-note {
+  margin: 0;
+}
+.inv-compare summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.inv-table-wrap {
+  overflow-x: auto;
+}
+.inv-table th,
+.inv-table td {
+  white-space: nowrap;
+}
+.inv-table tr.is-best td {
+  color: var(--ok);
+}
+.inv-best {
+  margin-left: var(--s2);
+  font-style: normal;
+  font-size: 0.8em;
+}
+</style>

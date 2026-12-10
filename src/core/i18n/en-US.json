@@ -1,0 +1,165 @@
+{
+  "languageName": "English",
+  "app": {
+    "brandSub": "TOOLKIT // NEW EDEN",
+    "dataSource": "Data: EVE SDE + ESI",
+    "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
+    "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools). Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
+    "ssoLogin": "Log in with EVE Online"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "menu": "Menu",
+    "production": "Production",
+    "combat": "Combat",
+    "reference": "Tools & reference",
+    "sections": {
+      "materials": "1 · Materials",
+      "manufacturing": "2 · Industry",
+      "planning": "3 · Planning"
+    },
+    "external": {
+      "label": "External links",
+      "fitdle": "Fitdle",
+      "newTab": "opens in a new tab"
+    }
+  },
+  "search": {
+    "placeholder": "Search items…",
+    "indexMissing": "Search index missing. Run npm run sde:index."
+  },
+  "home": {
+    "title": "Home",
+    "kicker": "NEW EDEN UTILITY TERMINAL",
+    "headline": "Tools for New Eden",
+    "recent": "Recently used",
+    "stats": {
+      "tools": "Tools",
+      "locales": "Locales",
+      "esi": "ESI compat date"
+    },
+    "cards": {
+      "items": {
+        "title": "Item browser",
+        "desc": "Categories, groups and full item dossiers straight from the static data export."
+      },
+      "epoch": {
+        "title": "Time",
+        "desc": "EVE time, local time and Discord timestamp helpers."
+      },
+      "mining": {
+        "title": "Mining",
+        "desc": "Ore, ice, moon ore and gas cloud prices, with m³ and ISK per hour by ship, modules, crystals, skills, implants and command burst; compare selling and refining."
+      },
+      "reprocess": {
+        "title": "Reprocessing",
+        "desc": "Compare ore refine value with direct sale, using your skills, structure and tax."
+      },
+      "appraisal": {
+        "title": "Appraisal",
+        "desc": "Paste a list of items and value it at the selected market or CCP reference prices."
+      },
+      "industry": {
+        "title": "Industry",
+        "desc": "Manufacturing, research, copying, invention, reverse engineering and reactions: materials, time, job cost and profit for a blueprint."
+      },
+      "fitting": {
+        "title": "Fitting",
+        "desc": "Build ship fittings with live stats and price, and import or export EFT, DNA and ESI."
+      },
+      "rdf": {
+        "title": "RDF",
+        "desc": "Rampancy site loot, EHP and ISK per hour estimates."
+      },
+      "pi": {
+        "title": "Planetary Industry",
+        "desc": "Plan P0–P4 chains with buy vs make, taxes and ISK per hour; see what your planets can produce; read your colonies and model extractor decay."
+      },
+      "plan": {
+        "title": "Production Plan",
+        "desc": "Expand a product into its full chain, merge demand, compare buying and building, and see profit and ISK per hour."
+      },
+      "br": {
+        "title": "Battle report",
+        "desc": "Find the fights around a killmail or a system and time, and see ISK, points and ships for each side."
+      }
+    },
+    "external": {
+      "title": "External links",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "A daily EVE fitting guessing game. Opens in a new tab."
+      }
+    }
+  },
+  "about": {
+    "title": "About",
+    "kicker": "COLOPHON",
+    "headline": "A small, offline-friendly toolbox for capsuleers.",
+    "intro": "EVE Multitool collects the lookups I kept tabbing between: what an item actually is, what time it is in New Eden, what a gas cloud is worth, and what a Rampancy site pays out. It is a static site — no account required for public data, and everything it caches stays in your browser.",
+    "dataTitle": "Data sources",
+    "dataBody": "Item, group, category and dogma data come from the official EVE static data export (SDE) over HTTP. Market statistics and prices come from ESI. The SDE group index is regenerated at build time, so item counts always track the current release.",
+    "buildTitle": "Build",
+    "buildBody": "Vue 3 + Vite + Naive UI. Cached with Dexie / IndexedDB; SDE records rely on the browser HTTP cache.",
+    "sourceTitle": "Source",
+    "sourceBody": "The project lives on GitHub. EVE Online, the EVE logo and all related assets belong to CCP hf.; this tool is unaffiliated fan work.",
+    "chartsTitle": "Charts",
+    "chartsBody": "Price charts are drawn with TradingView Lightweight Charts™, under the Apache 2.0 license."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist.",
+    "backHome": "Back to home"
+  },
+  "errors": {
+    "esiRateLimited": "ESI rate limited. Retry in {seconds} seconds.",
+    "esiErrorLimit": "ESI error limit exceeded ({remaining} errors remaining). Retry in {seconds} seconds."
+  },
+  "sso": {
+    "account": "Account",
+    "active": "Active",
+    "needsLogin": "Login expired",
+    "relogin": "Log in again",
+    "grantMore": "Grant more access",
+    "logout": "Log out",
+    "addCharacter": "Add another character",
+    "privacy": "Read-only access. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
+    "manageApps": "Revoke access on CCP's third-party apps page",
+    "scopes": {
+      "skills": "Read skills",
+      "blueprints": "Read blueprints",
+      "assets": "Read assets",
+      "jobs": "Read industry jobs",
+      "structures": "Read structure names",
+      "location": "Read character location",
+      "planets": "Read planetary colonies"
+    },
+    "errors": {
+      "state": "Login failed: the response did not match this browser's request. Please try again.",
+      "exchange": "Login failed: could not exchange the code for a token.",
+      "validate": "Login failed: the token could not be verified."
+    },
+    "whatIsAsked": "What login asks for",
+    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only."
+  },
+  "settings": {
+    "title": "Settings",
+    "interface": "Interface",
+    "language": "Language",
+    "fontSize": "Font size",
+    "market": "Market",
+    "priceMethodNote": "Default price basis for Fitting. Appraisal has its own selector on the page.",
+    "sizes": {
+      "smallest": "Smallest",
+      "smaller": "Smaller",
+      "normal": "Standard",
+      "larger": "Larger",
+      "largest": "Largest"
+    },
+    "modules": {
+      "title": "Tools",
+      "hint": "Turn off tools you do not use. They disappear from the menu and the home page; the change applies after a reload.",
+      "reload": "Reload to apply"
+    }
+  }
+}
