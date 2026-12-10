@@ -278,6 +278,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "eve-core",
+ "eve-mod-market",
  "eve-mod-meta",
  "serde_json",
  "tokio",
@@ -305,6 +306,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
 ]

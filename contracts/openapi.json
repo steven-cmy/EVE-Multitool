@@ -5,6 +5,227 @@
     "version": "1"
   },
   "paths": {
+    "/v1/market/reference": {
+      "get": {
+        "tags": [],
+        "summary": "CCP 参考价（调整价、平均价）。",
+        "operationId": "reference",
+        "responses": {
+          "200": {
+            "description": "参考价",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferencePrice"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游失败"
+          }
+        }
+      }
+    },
+    "/v1/market/stats": {
+      "post": {
+        "tags": [],
+        "summary": "批量统计：估价、计划用。",
+        "operationId": "stats",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "一次问的物品太多"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
+    "/v1/market/{region}/snapshot": {
+      "get": {
+        "tags": [],
+        "summary": "该星域所有物品的统计，一次下载本地查。",
+        "operationId": "snapshot",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "path",
+            "description": "星域 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "station",
+            "in": "path",
+            "description": "只统计这个空间站的订单（交易中心模式）",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "没有变化（ETag 命中）"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
+    "/v1/market/{region}/{type_id}/history": {
+      "get": {
+        "tags": [],
+        "summary": "历史走势（星域级日线）。按需向 ESI 取并缓存到它给的过期时间。",
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "path",
+            "description": "星域 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按日期升序",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不镜像这个星域，或物品没有历史"
+          },
+          "502": {
+            "description": "上游失败"
+          }
+        }
+      }
+    },
+    "/v1/market/{region}/{type_id}/orders": {
+      "get": {
+        "tags": [],
+        "summary": "一个物品在星域内的全部原始订单（深度、逐档成交用）。",
+        "operationId": "orders",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "path",
+            "description": "星域 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EsiOrder"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
     "/v1/meta": {
       "get": {
         "tags": [],
@@ -26,6 +247,109 @@
   },
   "components": {
     "schemas": {
+      "EsiOrder": {
+        "type": "object",
+        "description": "一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。",
+        "required": [
+          "order_id",
+          "type_id",
+          "location_id",
+          "price",
+          "volume_remain",
+          "volume_total",
+          "is_buy_order",
+          "duration",
+          "issued",
+          "min_volume",
+          "range",
+          "system_id"
+        ],
+        "properties": {
+          "duration": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "is_buy_order": {
+            "type": "boolean"
+          },
+          "issued": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "min_volume": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "order_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "range": {
+            "type": "string"
+          },
+          "system_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type_id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "volume_remain": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume_total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "HistoryEntry": {
+        "type": "object",
+        "description": "历史走势的一天（星域级日线）。",
+        "required": [
+          "date",
+          "average",
+          "highest",
+          "lowest",
+          "volume",
+          "order_count"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string"
+          },
+          "highest": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowest": {
+            "type": "number",
+            "format": "double"
+          },
+          "order_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Meta": {
         "type": "object",
         "required": [
@@ -86,6 +410,200 @@
           "id": {
             "type": "string",
             "description": "模块 id，对应路径前缀 `/v1/{id}/`"
+          }
+        }
+      },
+      "ReferencePrice": {
+        "type": "object",
+        "description": "CCP 参考价。",
+        "required": [
+          "type_id"
+        ],
+        "properties": {
+          "adjusted_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "average_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "type_id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "SideStats": {
+        "type": "object",
+        "required": [
+          "best",
+          "weightedAverage",
+          "median",
+          "percentile",
+          "volume",
+          "orderCount"
+        ],
+        "properties": {
+          "best": {
+            "type": "number",
+            "format": "double",
+            "description": "买单 = 最高价，卖单 = 最低价"
+          },
+          "median": {
+            "type": "number",
+            "format": "double"
+          },
+          "orderCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "percentile": {
+            "type": "number",
+            "format": "double",
+            "description": "5% 价：剔除垃圾单后，最优的 5% 挂单数量的加权平均价"
+          },
+          "volume": {
+            "type": "number",
+            "format": "double"
+          },
+          "weightedAverage": {
+            "type": "number",
+            "format": "double",
+            "description": "按剩余数量加权的平均价"
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "description": "星域快照：该星域（或其中一个空间站）所有物品的统计。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "expiresAt",
+          "types"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ESI 说的下次更新时间（毫秒时间戳），未知时为 0"
+          },
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "采集完成的时间（毫秒时间戳）"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStats"
+            }
+          }
+        }
+      },
+      "StatsRequest": {
+        "type": "object",
+        "description": "批量统计请求。",
+        "required": [
+          "regionId",
+          "typeIds"
+        ],
+        "properties": {
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "typeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "StatsResponse": {
+        "type": "object",
+        "description": "批量统计结果；没有订单的物品不出现在里面。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "types"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStats"
+            }
+          }
+        }
+      },
+      "TypeStats": {
+        "type": "object",
+        "description": "一个物品的买卖统计。",
+        "required": [
+          "typeId",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "sell": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       }

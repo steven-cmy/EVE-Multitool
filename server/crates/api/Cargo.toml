@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 eve-core.workspace = true
 eve-mod-meta.workspace = true
+eve-mod-market.workspace = true
 axum.workspace = true
 serde_json.workspace = true
 tower-http.workspace = true

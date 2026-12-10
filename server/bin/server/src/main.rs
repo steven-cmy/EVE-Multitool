@@ -81,13 +81,19 @@ async fn main() {
         "starting"
     );
 
-    let app = match eve_api::build_app(config, build) {
+    let app = match eve_api::build(config, build) {
         Ok(app) => app,
         Err(error) => {
             error!(%error, "invalid configuration");
             std::process::exit(2);
         }
     };
+
+    for task in app.tasks {
+        info!(task = task.name, "starting background task");
+        tokio::spawn(task.future);
+    }
+    let router = app.router;
 
     let listener = match tokio::net::TcpListener::bind(&bind).await {
         Ok(listener) => listener,
@@ -101,7 +107,7 @@ async fn main() {
         let _ = tokio::signal::ctrl_c().await;
         info!("shutdown signal received");
     };
-    if let Err(error) = axum::serve(listener, app)
+    if let Err(error) = axum::serve(listener, router)
         .with_graceful_shutdown(shutdown)
         .await
     {
