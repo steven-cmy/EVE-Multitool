@@ -13,6 +13,8 @@ pub const MAX_IDS: usize = 1000;
 const FOUND_TTL: Duration = Duration::from_secs(24 * 3600);
 const MISSING_TTL: Duration = Duration::from_secs(3600);
 const MAX_ENTRIES: usize = 200_000;
+/// ESI 的 id 是 int32，超出的整批会被 400 拒绝；这类 id 一定不存在，不发给上游
+const MAX_ID: i64 = 2_147_483_647;
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
 pub struct NameRow {
@@ -80,6 +82,7 @@ impl NameCache {
         ids: &[i64],
     ) -> Result<Vec<NameRow>, UpstreamError> {
         let (mut rows, missing) = self.split(ids);
+        let missing: Vec<i64> = missing.into_iter().filter(|id| *id <= MAX_ID).collect();
         for chunk in missing.chunks(MAX_IDS) {
             let fetched = fetch(client, chunk).await?;
             self.store(chunk, &fetched);
@@ -102,12 +105,12 @@ async fn fetch(client: &UpstreamClient, ids: &[i64]) -> Result<Vec<NameRow>, Ups
                     .map_err(|error| UpstreamError::Network(error.to_string()))?;
                 found.extend(rows);
             }
-            Err(UpstreamError::Status(404)) if batch.len() > 1 => {
+            Err(UpstreamError::Status(400 | 404 | 422)) if batch.len() > 1 => {
                 let middle = batch.len().div_ceil(2);
                 pending.push(batch[..middle].to_vec());
                 pending.push(batch[middle..].to_vec());
             }
-            Err(UpstreamError::Status(404)) => {}
+            Err(UpstreamError::Status(400 | 404 | 422)) => {}
             Err(error) => return Err(error),
         }
     }
