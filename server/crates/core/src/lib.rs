@@ -36,6 +36,11 @@ pub struct Config {
     pub user_agent: String,
     /// 要镜像的星域，环境变量 `MARKET_REGIONS`（逗号分隔的星域 id）。
     pub market_regions: Vec<u32>,
+    /// 刷新最勤的星域（按 ESI 的 Expires 约 5 分钟一次），环境变量 `MARKET_FAST_REGIONS`；
+    /// 其余星域按 `MARKET_SLOW_INTERVAL_S` 的间隔刷新，避免用光 ESI 的市场限速。
+    pub market_fast_regions: Vec<u32>,
+    /// 非重点星域的最短刷新间隔（秒），环境变量 `MARKET_SLOW_INTERVAL_S`，默认 900。
+    pub market_slow_interval_s: u64,
     /// 数据目录（SQLite 等），环境变量 `DATA_DIR`，默认 `/data`。
     pub data_dir: String,
     /// R2Z2 地址，环境变量 `R2Z2_BASE`。
@@ -68,6 +73,8 @@ impl Default for Config {
             user_agent: "eve-multitool-backend (+https://github.com/steven-cmy/EVE-Multitool)"
                 .to_owned(),
             market_regions: DEFAULT_MARKET_REGIONS.to_vec(),
+            market_fast_regions: DEFAULT_MARKET_REGIONS[..2].to_vec(),
+            market_slow_interval_s: 900,
             data_dir: "/data".to_owned(),
             r2z2_base: "https://r2z2.zkillboard.com".to_owned(),
             kills_retention_days: 90,
@@ -126,6 +133,17 @@ impl Config {
             if !list.is_empty() {
                 config.market_regions = list;
             }
+        }
+        if let Some(fast) = lookup("MARKET_FAST_REGIONS") {
+            config.market_fast_regions = split_list(&fast)
+                .iter()
+                .filter_map(|id| id.parse().ok())
+                .collect();
+        }
+        if let Some(seconds) =
+            lookup("MARKET_SLOW_INTERVAL_S").and_then(|value| value.trim().parse::<u64>().ok())
+        {
+            config.market_slow_interval_s = seconds;
         }
         if let Some(dir) = lookup("DATA_DIR").filter(|value| !value.trim().is_empty()) {
             config.data_dir = dir.trim().to_owned();

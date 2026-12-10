@@ -107,11 +107,11 @@ pub async fn fetch_region(esi: &Arc<EsiClient>, region: u32) -> Result<RoundResu
 }
 
 /// 下一轮多久之后开始：按 Expires 对齐，限制在 [30 秒, 1 小时]。
-pub fn next_delay(expires: Option<SystemTime>, now: SystemTime) -> Duration {
+pub fn next_delay(expires: Option<SystemTime>, now: SystemTime, min_delay: Duration) -> Duration {
     let until = expires
         .and_then(|time| time.duration_since(now).ok())
         .unwrap_or(Duration::ZERO);
-    (until + EXPIRES_SLACK).clamp(MIN_DELAY, MAX_DELAY)
+    (until + EXPIRES_SLACK).clamp(min_delay.max(MIN_DELAY), MAX_DELAY.max(min_delay))
 }
 
 /// 一个星域的刷新循环，永不返回。
@@ -120,6 +120,7 @@ pub async fn run_region(
     store: Arc<MarketStore>,
     region: u32,
     startup_delay: Duration,
+    min_delay: Duration,
 ) {
     tokio::time::sleep(startup_delay).await;
     let mut failures = 0_u32;
@@ -130,7 +131,7 @@ pub async fn run_region(
                 failures = 0;
                 let fetched_at = SystemTime::now();
                 let book = store.put(region, round.by_type, fetched_at, round.meta.expires);
-                let delay = next_delay(round.meta.expires, fetched_at);
+                let delay = next_delay(round.meta.expires, fetched_at, min_delay);
                 info!(
                     region,
                     orders = book.order_count,
@@ -161,22 +162,29 @@ mod tests {
     #[test]
     fn delay_follows_expires_within_bounds() {
         let now = SystemTime::now();
+        let none = Duration::ZERO;
         assert_eq!(
-            next_delay(Some(now + Duration::from_secs(300)), now),
+            next_delay(Some(now + Duration::from_secs(300)), now, none),
             Duration::from_secs(302)
         );
         assert_eq!(
-            next_delay(Some(now + Duration::from_secs(5)), now),
+            next_delay(Some(now + Duration::from_secs(5)), now, none),
             MIN_DELAY
         );
         assert_eq!(
-            next_delay(Some(now - Duration::from_secs(5)), now),
+            next_delay(Some(now - Duration::from_secs(5)), now, none),
             MIN_DELAY
         );
-        assert_eq!(next_delay(None, now), MIN_DELAY);
+        assert_eq!(next_delay(None, now, none), MIN_DELAY);
         assert_eq!(
-            next_delay(Some(now + Duration::from_secs(86_400)), now),
+            next_delay(Some(now + Duration::from_secs(86_400)), now, none),
             MAX_DELAY
+        );
+        // 非重点星域：即使 ESI 5 分钟就过期，也至少隔 15 分钟
+        let slow = Duration::from_secs(900);
+        assert_eq!(
+            next_delay(Some(now + Duration::from_secs(300)), now, slow),
+            slow
         );
     }
 }

@@ -348,3 +348,35 @@ async fn http_endpoints_return_the_battle_report_shape() {
     assert_eq!(status, 200);
     assert_eq!(body["killCount"], 4);
 }
+
+#[tokio::test]
+async fn rate_limit_responses_carry_the_wait_time() {
+    async fn limited() -> Response {
+        (
+            StatusCode::TOO_MANY_REQUESTS,
+            [("retry-after", "120")],
+            "slow down",
+        )
+            .into_response()
+    }
+    let app = Router::new().route("/ephemeral/sequence.json", get(limited));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let client = R2z2Client::new(&base, "eve-multitool-test");
+    let error = client.current_sequence().await.unwrap_err();
+    assert_eq!(
+        error.wait(Duration::from_secs(15)),
+        Duration::from_secs(120)
+    );
+    // 没给 Retry-After 的限流也至少等一分钟
+    assert_eq!(
+        collector::R2z2Error::RateLimited(Duration::from_secs(1)).wait(Duration::from_secs(15)),
+        Duration::from_secs(60)
+    );
+    assert_eq!(
+        collector::R2z2Error::Status(500).wait(Duration::from_secs(15)),
+        Duration::from_secs(15)
+    );
+}
