@@ -35,7 +35,7 @@ async fn industry(State(fake): State<Arc<Fake>>) -> Response {
 /// 31 是无效 id：包含它的批次整批 404，和 ESI 一样
 async fn names(State(fake): State<Arc<Fake>>, Json(ids): Json<Vec<i64>>) -> Response {
     fake.names_hits.fetch_add(1, Ordering::SeqCst);
-    if ids.contains(&31) {
+    if ids.contains(&31) || ids.iter().any(|id| *id >= 5000) {
         return StatusCode::NOT_FOUND.into_response();
     }
     Json(
@@ -210,4 +210,22 @@ async fn other_esi_routes_are_not_proxied() {
         call(&app, "GET", "/markets/10000002/orders/", None).await.0,
         StatusCode::NOT_FOUND
     );
+}
+
+#[tokio::test]
+async fn a_batch_of_invalid_ids_cannot_burn_through_the_error_budget() {
+    let (app, fake) = setup().await;
+    let ids: Vec<i64> = (5000..6000).collect();
+    let (status, body, _) = call(&app, "POST", "/universe/names", Some(json!(ids))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_array().unwrap().len(), 0);
+    assert!(
+        fake.names_hits.load(Ordering::SeqCst) <= 13,
+        "one call makes at most a dozen failing upstream requests, made {}",
+        fake.names_hits.load(Ordering::SeqCst)
+    );
+    // 已经单独确认无效的 id 记入缓存，再问不会重复打上游；没问完的下次接着拆
+    let before = fake.names_hits.load(Ordering::SeqCst);
+    call(&app, "POST", "/universe/names", Some(json!(ids))).await;
+    assert!(fake.names_hits.load(Ordering::SeqCst) - before <= 13);
 }

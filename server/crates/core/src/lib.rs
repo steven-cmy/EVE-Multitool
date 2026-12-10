@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use axum::Router;
 
+pub mod esi_gate;
 pub mod log;
 pub mod logbuf;
 

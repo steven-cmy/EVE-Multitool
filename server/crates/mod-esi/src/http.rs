@@ -14,7 +14,7 @@ use tokio::sync::Mutex;
 use tracing::{info, warn};
 use utoipa::OpenApi;
 
-use crate::client::UpstreamClient;
+use crate::client::{UpstreamClient, UpstreamError};
 use crate::names::{NameCache, NameRow, MAX_IDS};
 
 /// 上游挂了时，最多还用过期这么久的旧数据
@@ -92,6 +92,9 @@ impl EsiState {
                         // 旧数据只给一小会儿，免得下游把它当新的缓存很久
                         Ok((Arc::clone(&cached.body), MIN_TTL))
                     }
+                    _ if matches!(error, UpstreamError::Busy(_)) => {
+                        Err(StatusCode::SERVICE_UNAVAILABLE)
+                    }
                     _ => Err(StatusCode::BAD_GATEWAY),
                 }
             }
@@ -165,11 +168,19 @@ async fn universe_names(State(state): State<Arc<EsiState>>, Json(ids): Json<Vec<
         }
         Err(error) => {
             warn!(%error, "names lookup failed");
-            (
-                StatusCode::BAD_GATEWAY,
+            let (status, retry) = match error {
+                UpstreamError::Busy(seconds) => (StatusCode::SERVICE_UNAVAILABLE, Some(seconds)),
+                _ => (StatusCode::BAD_GATEWAY, None),
+            };
+            let mut response = (
+                status,
                 Json(serde_json::json!({ "error": "esi unavailable" })),
             )
-                .into_response()
+                .into_response();
+            if let Some(value) = retry.and_then(|s| HeaderValue::from_str(&s.to_string()).ok()) {
+                response.headers_mut().insert(header::RETRY_AFTER, value);
+            }
+            response
         }
     }
 }

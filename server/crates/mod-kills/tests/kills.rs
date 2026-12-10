@@ -515,3 +515,11 @@ async fn an_old_database_gets_the_new_columns_and_keeps_working() {
     assert!(old.items.is_none(), "and have no item record");
     assert!(db.get(9).await.unwrap().unwrap().items.is_some());
 }
+
+#[tokio::test]
+async fn the_r2z2_block_is_remembered_across_restarts() {
+    let db = KillsDb::in_memory();
+    assert_eq!(db.blocked_until().await.unwrap(), 0);
+    db.set_blocked_until(1_800_000_000).await.unwrap();
+    assert_eq!(db.blocked_until().await.unwrap(), 1_800_000_000);
+}
