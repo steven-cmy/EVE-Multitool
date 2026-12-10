@@ -1,0 +1,54 @@
+{
+  "name": "station-filter",
+  "typeId": 34,
+  "stationId": 60003760,
+  "orders": [
+    {
+      "is_buy_order": false,
+      "price": 5,
+      "volume_remain": 100,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4,
+      "volume_remain": 1000,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3,
+      "volume_remain": 100,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.5,
+      "volume_remain": 1000,
+      "location_id": 60008494,
+      "type_id": 34
+    }
+  ],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 3,
+      "weightedAverage": 3,
+      "median": 3,
+      "percentile": 3,
+      "volume": 100,
+      "orderCount": 1
+    },
+    "sell": {
+      "best": 5,
+      "weightedAverage": 5,
+      "median": 5,
+      "percentile": 5,
+      "volume": 100,
+      "orderCount": 1
+    }
+  }
+}

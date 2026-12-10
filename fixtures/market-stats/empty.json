@@ -1,0 +1,24 @@
+{
+  "name": "empty",
+  "typeId": 34,
+  "orders": [],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 0,
+      "weightedAverage": 0,
+      "median": 0,
+      "percentile": 0,
+      "volume": 0,
+      "orderCount": 0
+    },
+    "sell": {
+      "best": 0,
+      "weightedAverage": 0,
+      "median": 0,
+      "percentile": 0,
+      "volume": 0,
+      "orderCount": 0
+    }
+  }
+}

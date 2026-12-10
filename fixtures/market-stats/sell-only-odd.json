@@ -1,0 +1,46 @@
+{
+  "name": "sell-only-odd",
+  "typeId": 34,
+  "orders": [
+    {
+      "is_buy_order": false,
+      "price": 5,
+      "volume_remain": 100,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6,
+      "volume_remain": 50,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7,
+      "volume_remain": 10,
+      "location_id": 60003760,
+      "type_id": 34
+    }
+  ],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 0,
+      "weightedAverage": 0,
+      "median": 0,
+      "percentile": 0,
+      "volume": 0,
+      "orderCount": 0
+    },
+    "sell": {
+      "best": 5,
+      "weightedAverage": 5.4375,
+      "median": 6,
+      "percentile": 5,
+      "volume": 160,
+      "orderCount": 3
+    }
+  }
+}
