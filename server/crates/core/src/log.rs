@@ -21,6 +21,15 @@ impl LogFormat {
     }
 }
 
+/// 选日志过滤规则：`RUST_LOG` 有内容就用它，**空串当作没设**（compose 里写 `RUST_LOG: ${RUST_LOG:-}` 会传一个空串，
+/// 过滤器遇到空规则会退回只输出 error，启动日志和请求日志全被吞掉），否则用 `LOG_LEVEL`。
+pub fn filter_directives(rust_log: Option<&str>, level: &str) -> String {
+    match rust_log.map(str::trim) {
+        Some(value) if !value.is_empty() => value.to_owned(),
+        _ => level.to_owned(),
+    }
+}
+
 const SENSITIVE_KEYS: &[&str] = &[
     "token",
     "access_token",
@@ -71,6 +80,17 @@ mod tests {
         assert_eq!(LogFormat::parse(" text "), LogFormat::Pretty);
         assert_eq!(LogFormat::parse("json"), LogFormat::Json);
         assert_eq!(LogFormat::parse("???"), LogFormat::Json);
+    }
+
+    #[test]
+    fn blank_rust_log_falls_back_to_the_level() {
+        assert_eq!(filter_directives(None, "info"), "info");
+        assert_eq!(filter_directives(Some(""), "info"), "info");
+        assert_eq!(filter_directives(Some("  "), "debug"), "debug");
+        assert_eq!(
+            filter_directives(Some("warn,request=debug"), "info"),
+            "warn,request=debug"
+        );
     }
 
     #[test]

@@ -1,12 +1,15 @@
-use eve_core::{log::LogFormat, Config};
+use eve_core::{
+    log::{filter_directives, LogFormat},
+    Config,
+};
 use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
 fn init_logging(config: &Config) {
     // RUST_LOG 优先（可以按模块调，例如 `info,request=debug`）；没设就用 LOG_LEVEL
-    let filter = EnvFilter::try_from_default_env()
-        .or_else(|_| EnvFilter::try_new(&config.log_level))
-        .unwrap_or_else(|_| EnvFilter::new("info"));
+    let directives =
+        filter_directives(std::env::var("RUST_LOG").ok().as_deref(), &config.log_level);
+    let filter = EnvFilter::try_new(directives).unwrap_or_else(|_| EnvFilter::new("info"));
     let builder = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_target(true);
