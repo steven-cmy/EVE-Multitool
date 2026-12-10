@@ -1,0 +1,53 @@
+{
+  "name": "buy-only-even",
+  "typeId": 34,
+  "orders": [
+    {
+      "is_buy_order": true,
+      "price": 4,
+      "volume_remain": 100,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3,
+      "volume_remain": 50,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2,
+      "volume_remain": 10,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 1,
+      "volume_remain": 5,
+      "location_id": 60003760,
+      "type_id": 34
+    }
+  ],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 4,
+      "weightedAverage": 3.484848484848485,
+      "median": 2.5,
+      "percentile": 4,
+      "volume": 165,
+      "orderCount": 4
+    },
+    "sell": {
+      "best": 0,
+      "weightedAverage": 0,
+      "median": 0,
+      "percentile": 0,
+      "volume": 0,
+      "orderCount": 0
+    }
+  }
+}

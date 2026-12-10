@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/mod-meta", "crates/api", "bin/server"]
+members = ["crates/core", "crates/mod-meta", "crates/mod-market", "crates/api", "bin/server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -20,6 +20,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 eve-core = { path = "crates/core" }
 eve-mod-meta = { path = "crates/mod-meta" }
+eve-mod-market = { path = "crates/mod-market" }
 eve-api = { path = "crates/api" }
 
 [workspace.lints.clippy]

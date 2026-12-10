@@ -1,0 +1,2125 @@
+{
+  "name": "random-300",
+  "typeId": 34,
+  "orders": [
+    {
+      "is_buy_order": true,
+      "price": 3.02,
+      "volume_remain": 1154563,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.79,
+      "volume_remain": 894563,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.68,
+      "volume_remain": 1706406,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.09,
+      "volume_remain": 1192940,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.12,
+      "volume_remain": 1849111,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.09,
+      "volume_remain": 1100171,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.91,
+      "volume_remain": 310588,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.57,
+      "volume_remain": 44911,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.02,
+      "volume_remain": 1361837,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.36,
+      "volume_remain": 1422731,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.28,
+      "volume_remain": 195853,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.16,
+      "volume_remain": 1537530,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.01,
+      "volume_remain": 431539,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.7,
+      "volume_remain": 667937,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.15,
+      "volume_remain": 1742603,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.83,
+      "volume_remain": 258719,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.02,
+      "volume_remain": 1611471,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.65,
+      "volume_remain": 237187,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.58,
+      "volume_remain": 1208191,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.22,
+      "volume_remain": 454602,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.89,
+      "volume_remain": 1394339,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.25,
+      "volume_remain": 252581,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.65,
+      "volume_remain": 851926,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.86,
+      "volume_remain": 154505,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.82,
+      "volume_remain": 337303,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.46,
+      "volume_remain": 1681924,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.84,
+      "volume_remain": 1060069,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.74,
+      "volume_remain": 1295961,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.42,
+      "volume_remain": 1186975,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.96,
+      "volume_remain": 463722,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.07,
+      "volume_remain": 470834,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.81,
+      "volume_remain": 1849702,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.65,
+      "volume_remain": 1004421,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.41,
+      "volume_remain": 1632186,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.32,
+      "volume_remain": 99388,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.67,
+      "volume_remain": 1944664,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.63,
+      "volume_remain": 1290160,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.42,
+      "volume_remain": 1442230,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.74,
+      "volume_remain": 1462851,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.66,
+      "volume_remain": 1992989,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.75,
+      "volume_remain": 109164,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.4,
+      "volume_remain": 1494469,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.27,
+      "volume_remain": 705298,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.43,
+      "volume_remain": 815019,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.21,
+      "volume_remain": 215857,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.72,
+      "volume_remain": 860223,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.93,
+      "volume_remain": 722754,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6,
+      "volume_remain": 1764300,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.59,
+      "volume_remain": 1179118,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.54,
+      "volume_remain": 206515,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.5,
+      "volume_remain": 1288199,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.19,
+      "volume_remain": 852581,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.6,
+      "volume_remain": 1507278,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.59,
+      "volume_remain": 1921071,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.01,
+      "volume_remain": 1176567,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.34,
+      "volume_remain": 874816,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.3,
+      "volume_remain": 773122,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.96,
+      "volume_remain": 237319,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.39,
+      "volume_remain": 289743,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.56,
+      "volume_remain": 1534158,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.53,
+      "volume_remain": 1738887,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.7,
+      "volume_remain": 1359392,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.83,
+      "volume_remain": 1781566,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.26,
+      "volume_remain": 1566968,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.92,
+      "volume_remain": 481263,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.2,
+      "volume_remain": 1587125,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.53,
+      "volume_remain": 182829,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.06,
+      "volume_remain": 867806,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.73,
+      "volume_remain": 516396,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.9,
+      "volume_remain": 1441057,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.16,
+      "volume_remain": 1526277,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.11,
+      "volume_remain": 614438,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.84,
+      "volume_remain": 924880,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.22,
+      "volume_remain": 1787428,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.7,
+      "volume_remain": 1471608,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.8,
+      "volume_remain": 1392831,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.09,
+      "volume_remain": 476768,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.1,
+      "volume_remain": 1963183,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.55,
+      "volume_remain": 1430475,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.53,
+      "volume_remain": 1322158,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.08,
+      "volume_remain": 1756561,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.04,
+      "volume_remain": 1900971,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.7,
+      "volume_remain": 691481,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.71,
+      "volume_remain": 179791,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.13,
+      "volume_remain": 1288216,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.63,
+      "volume_remain": 254141,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.54,
+      "volume_remain": 545184,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.83,
+      "volume_remain": 1526309,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.25,
+      "volume_remain": 1660143,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.15,
+      "volume_remain": 521749,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.57,
+      "volume_remain": 409096,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.28,
+      "volume_remain": 830492,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.77,
+      "volume_remain": 1650203,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.92,
+      "volume_remain": 1173550,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.65,
+      "volume_remain": 1952681,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.25,
+      "volume_remain": 1594323,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.23,
+      "volume_remain": 350714,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.99,
+      "volume_remain": 1775005,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.59,
+      "volume_remain": 1222356,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.88,
+      "volume_remain": 1477990,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.4,
+      "volume_remain": 1293443,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.88,
+      "volume_remain": 1112278,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.77,
+      "volume_remain": 766492,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.55,
+      "volume_remain": 424882,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.85,
+      "volume_remain": 574612,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.61,
+      "volume_remain": 1317234,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.86,
+      "volume_remain": 1760411,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.28,
+      "volume_remain": 786592,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.22,
+      "volume_remain": 979897,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.62,
+      "volume_remain": 1992444,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.75,
+      "volume_remain": 131390,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.89,
+      "volume_remain": 1447917,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.57,
+      "volume_remain": 109425,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.2,
+      "volume_remain": 336180,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.81,
+      "volume_remain": 683660,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.59,
+      "volume_remain": 1951855,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.71,
+      "volume_remain": 502779,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.7,
+      "volume_remain": 1267418,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.18,
+      "volume_remain": 1223402,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.34,
+      "volume_remain": 624610,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.08,
+      "volume_remain": 1763991,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.78,
+      "volume_remain": 1550838,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.6,
+      "volume_remain": 683754,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.96,
+      "volume_remain": 700586,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.49,
+      "volume_remain": 686551,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.68,
+      "volume_remain": 1921820,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.6,
+      "volume_remain": 1249803,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.94,
+      "volume_remain": 447392,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.03,
+      "volume_remain": 1378398,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.09,
+      "volume_remain": 1211450,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.67,
+      "volume_remain": 483594,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.33,
+      "volume_remain": 1290841,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.86,
+      "volume_remain": 1386927,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.75,
+      "volume_remain": 471517,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.17,
+      "volume_remain": 1449119,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.94,
+      "volume_remain": 1939946,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.37,
+      "volume_remain": 1823984,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.83,
+      "volume_remain": 1099512,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.57,
+      "volume_remain": 837329,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.33,
+      "volume_remain": 511926,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.5,
+      "volume_remain": 1490869,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.98,
+      "volume_remain": 963630,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.63,
+      "volume_remain": 1091125,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.97,
+      "volume_remain": 657203,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.55,
+      "volume_remain": 1003336,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.52,
+      "volume_remain": 527768,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.99,
+      "volume_remain": 530361,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.65,
+      "volume_remain": 1684399,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.23,
+      "volume_remain": 916590,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.55,
+      "volume_remain": 976527,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.11,
+      "volume_remain": 1476846,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.26,
+      "volume_remain": 685344,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.91,
+      "volume_remain": 1850292,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.43,
+      "volume_remain": 340211,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.73,
+      "volume_remain": 379340,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.18,
+      "volume_remain": 660066,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.53,
+      "volume_remain": 613554,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.94,
+      "volume_remain": 1619827,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.38,
+      "volume_remain": 1938558,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.68,
+      "volume_remain": 641801,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.54,
+      "volume_remain": 329941,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.71,
+      "volume_remain": 912086,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.97,
+      "volume_remain": 1232166,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.72,
+      "volume_remain": 1821984,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.39,
+      "volume_remain": 562472,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.77,
+      "volume_remain": 1534401,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.55,
+      "volume_remain": 1839785,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.47,
+      "volume_remain": 1675256,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.43,
+      "volume_remain": 1438620,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.4,
+      "volume_remain": 149887,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.64,
+      "volume_remain": 1967989,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.55,
+      "volume_remain": 84459,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.04,
+      "volume_remain": 1775309,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.65,
+      "volume_remain": 892366,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.14,
+      "volume_remain": 575305,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.92,
+      "volume_remain": 1465640,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.55,
+      "volume_remain": 1203917,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.39,
+      "volume_remain": 1491358,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.15,
+      "volume_remain": 1497211,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.37,
+      "volume_remain": 893048,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.96,
+      "volume_remain": 295276,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7,
+      "volume_remain": 1397092,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.41,
+      "volume_remain": 1571141,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.08,
+      "volume_remain": 224135,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.49,
+      "volume_remain": 684670,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.28,
+      "volume_remain": 1905494,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.55,
+      "volume_remain": 761480,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.07,
+      "volume_remain": 224558,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.51,
+      "volume_remain": 1196837,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.79,
+      "volume_remain": 283198,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.34,
+      "volume_remain": 284569,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.25,
+      "volume_remain": 693173,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.1,
+      "volume_remain": 1970968,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.91,
+      "volume_remain": 1892538,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.53,
+      "volume_remain": 733699,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.29,
+      "volume_remain": 587044,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.83,
+      "volume_remain": 585705,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.08,
+      "volume_remain": 316553,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.12,
+      "volume_remain": 204115,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.45,
+      "volume_remain": 146436,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.55,
+      "volume_remain": 184146,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.66,
+      "volume_remain": 1483984,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.13,
+      "volume_remain": 418016,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.24,
+      "volume_remain": 1019815,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.5,
+      "volume_remain": 1598842,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.41,
+      "volume_remain": 1794276,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.72,
+      "volume_remain": 849554,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.93,
+      "volume_remain": 388854,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.76,
+      "volume_remain": 1476795,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.1,
+      "volume_remain": 242577,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.41,
+      "volume_remain": 849833,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.43,
+      "volume_remain": 1093426,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.16,
+      "volume_remain": 404462,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.17,
+      "volume_remain": 544738,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.1,
+      "volume_remain": 1771911,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.8,
+      "volume_remain": 1756610,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.34,
+      "volume_remain": 1032751,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.48,
+      "volume_remain": 1262311,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.05,
+      "volume_remain": 1095799,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.78,
+      "volume_remain": 909685,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.06,
+      "volume_remain": 202026,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.45,
+      "volume_remain": 1927555,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.19,
+      "volume_remain": 553462,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.18,
+      "volume_remain": 1117135,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.09,
+      "volume_remain": 1067103,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.27,
+      "volume_remain": 1168430,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.34,
+      "volume_remain": 253816,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.89,
+      "volume_remain": 1101647,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.58,
+      "volume_remain": 1222249,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.83,
+      "volume_remain": 833599,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.16,
+      "volume_remain": 807732,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.93,
+      "volume_remain": 1869111,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.85,
+      "volume_remain": 826188,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.61,
+      "volume_remain": 117428,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.52,
+      "volume_remain": 1453034,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.73,
+      "volume_remain": 833620,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.19,
+      "volume_remain": 727093,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.82,
+      "volume_remain": 1684987,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.4,
+      "volume_remain": 179497,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.27,
+      "volume_remain": 1942470,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.11,
+      "volume_remain": 587594,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.65,
+      "volume_remain": 1797049,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.11,
+      "volume_remain": 1853853,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.64,
+      "volume_remain": 1801160,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.3,
+      "volume_remain": 1009771,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.58,
+      "volume_remain": 435090,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.97,
+      "volume_remain": 344782,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.71,
+      "volume_remain": 1798392,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.9,
+      "volume_remain": 1660159,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.22,
+      "volume_remain": 1426288,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.92,
+      "volume_remain": 647923,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.74,
+      "volume_remain": 231073,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.8,
+      "volume_remain": 1394746,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.49,
+      "volume_remain": 568526,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 2.98,
+      "volume_remain": 1010863,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.26,
+      "volume_remain": 429311,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.58,
+      "volume_remain": 383972,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.16,
+      "volume_remain": 1755388,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.04,
+      "volume_remain": 1058144,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.3,
+      "volume_remain": 881417,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.18,
+      "volume_remain": 237730,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.5,
+      "volume_remain": 1101164,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.85,
+      "volume_remain": 1916264,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.99,
+      "volume_remain": 1358907,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.56,
+      "volume_remain": 130369,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.58,
+      "volume_remain": 1065844,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.17,
+      "volume_remain": 338668,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.36,
+      "volume_remain": 1041498,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.18,
+      "volume_remain": 925687,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.67,
+      "volume_remain": 580123,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.9,
+      "volume_remain": 830761,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 3.11,
+      "volume_remain": 642112,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.02,
+      "volume_remain": 1301939,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.27,
+      "volume_remain": 1170400,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.02,
+      "volume_remain": 1774895,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.39,
+      "volume_remain": 531873,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.94,
+      "volume_remain": 1876830,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 3.64,
+      "volume_remain": 1083774,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.41,
+      "volume_remain": 1555379,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.66,
+      "volume_remain": 865108,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.28,
+      "volume_remain": 1332520,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 7.27,
+      "volume_remain": 1413049,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.46,
+      "volume_remain": 683475,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6.85,
+      "volume_remain": 1704347,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.7,
+      "volume_remain": 540621,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.53,
+      "volume_remain": 221733,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.59,
+      "volume_remain": 1922395,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.87,
+      "volume_remain": 1145326,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.96,
+      "volume_remain": 687199,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.22,
+      "volume_remain": 669037,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.36,
+      "volume_remain": 412308,
+      "location_id": 1044752365771,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.53,
+      "volume_remain": 1441979,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.7,
+      "volume_remain": 1397773,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 5.09,
+      "volume_remain": 1134872,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 4.05,
+      "volume_remain": 1795333,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.49,
+      "volume_remain": 1131448,
+      "location_id": 60008494,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 6.18,
+      "volume_remain": 862315,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.52,
+      "volume_remain": 1344857,
+      "location_id": 60011866,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 4.28,
+      "volume_remain": 340544,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 5.81,
+      "volume_remain": 1159075,
+      "location_id": 60003760,
+      "type_id": 34
+    }
+  ],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 6.29,
+      "weightedAverage": 4.722139238734976,
+      "median": 4.64,
+      "percentile": 6.254745083770083,
+      "volume": 134160426,
+      "orderCount": 133
+    },
+    "sell": {
+      "best": 3.33,
+      "weightedAverage": 5.425302293250539,
+      "median": 5.49,
+      "percentile": 3.4042370067515026,
+      "volume": 177150945,
+      "orderCount": 167
+    }
+  }
+}

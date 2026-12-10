@@ -1,0 +1,53 @@
+{
+  "name": "junk-buy-order-is-trimmed",
+  "typeId": 34,
+  "orders": [
+    {
+      "is_buy_order": true,
+      "price": 5,
+      "volume_remain": 1000,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": true,
+      "price": 0.01,
+      "volume_remain": 1000000000,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 6,
+      "volume_remain": 1000,
+      "location_id": 60003760,
+      "type_id": 34
+    },
+    {
+      "is_buy_order": false,
+      "price": 900,
+      "volume_remain": 1000000,
+      "location_id": 60003760,
+      "type_id": 34
+    }
+  ],
+  "expected": {
+    "typeId": 34,
+    "buy": {
+      "best": 5,
+      "weightedAverage": 0.010004989995010006,
+      "median": 2.505,
+      "percentile": 5,
+      "volume": 1000001000,
+      "orderCount": 2
+    },
+    "sell": {
+      "best": 6,
+      "weightedAverage": 899.1068931068932,
+      "median": 453,
+      "percentile": 6,
+      "volume": 1001000,
+      "orderCount": 2
+    }
+  }
+}
