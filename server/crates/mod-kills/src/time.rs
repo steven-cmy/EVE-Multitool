@@ -48,6 +48,16 @@ pub fn parse_iso(text: &str) -> Option<i64> {
     Some(days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second)
 }
 
+/// 该时间所在 UTC 日的起点（秒）。
+pub fn day_start(timestamp: i64) -> i64 {
+    timestamp.div_euclid(86_400) * 86_400
+}
+
+/// 该时间所在 UTC 日的 `YYYY-MM-DD`。
+pub fn day_string(timestamp: i64) -> String {
+    format_iso(day_start(timestamp))[..10].to_owned()
+}
+
 /// 秒级时间戳 -> `2026-12-10T03:28:40Z`。
 pub fn format_iso(timestamp: i64) -> String {
     let days = timestamp.div_euclid(86_400);

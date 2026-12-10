@@ -770,7 +770,6 @@
           "hash",
           "time",
           "solarSystemID",
-          "zkb",
           "victim",
           "attackers"
         ],
@@ -810,7 +809,15 @@
             "$ref": "#/components/schemas/KillVictim"
           },
           "zkb": {
-            "$ref": "#/components/schemas/KillZkb"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KillZkb",
+                "description": "zKill 附加信息；来自 EVE Ref 归档的历史击杀没有，这时不出现"
+              }
+            ]
           }
         }
       },
@@ -991,9 +998,15 @@
           "newest",
           "retentionDays",
           "coverageFrom",
-          "caughtUpAt"
+          "caughtUpAt",
+          "archiveDays"
         ],
         "properties": {
+          "archiveDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已用 EVE Ref 归档补齐的完整天数"
+          },
           "caughtUpAt": {
             "type": "integer",
             "format": "int64",

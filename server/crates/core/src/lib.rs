@@ -48,6 +48,10 @@ pub struct Config {
     pub r2z2_base: String,
     /// 击杀热库保留天数，环境变量 `KILLS_RETENTION_DAYS`，默认 90。
     pub kills_retention_days: u32,
+    /// 用 EVE Ref 的每日归档回填多少天的历史击杀，环境变量 `KILLS_BACKFILL_DAYS`，0 关闭，默认 30。
+    pub kills_backfill_days: u32,
+    /// EVE Ref 数据站，环境变量 `EVEREF_BASE`。
+    pub everef_base: String,
     /// 运维接口令牌，环境变量 `ADMIN_TOKEN`；没设置（或太短）时不挂载运维接口。
     pub admin_token: Option<Secret>,
 }
@@ -105,6 +109,8 @@ impl Default for Config {
             data_dir: "/data".to_owned(),
             r2z2_base: "https://r2z2.zkillboard.com".to_owned(),
             kills_retention_days: 90,
+            kills_backfill_days: 30,
+            everef_base: "https://data.everef.net".to_owned(),
             admin_token: None,
         }
     }
@@ -172,6 +178,14 @@ impl Config {
             lookup("MARKET_SLOW_INTERVAL_S").and_then(|value| value.trim().parse::<u64>().ok())
         {
             config.market_slow_interval_s = seconds;
+        }
+        if let Some(days) =
+            lookup("KILLS_BACKFILL_DAYS").and_then(|value| value.trim().parse::<u32>().ok())
+        {
+            config.kills_backfill_days = days;
+        }
+        if let Some(base) = lookup("EVEREF_BASE").filter(|value| !value.trim().is_empty()) {
+            config.everef_base = base.trim().trim_end_matches('/').to_owned();
         }
         config.admin_token = lookup("ADMIN_TOKEN")
             .map(|value| value.trim().to_owned())

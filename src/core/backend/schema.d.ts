@@ -304,7 +304,7 @@ export interface components {
             /** @description `YYYY-MM-DDTHH:MM:SSZ` */
             time: string;
             victim: components["schemas"]["KillVictim"];
-            zkb: components["schemas"]["KillZkb"];
+            zkb?: null | components["schemas"]["KillZkb"];
         };
         KillAttacker: {
             /** Format: int64 */
@@ -359,6 +359,11 @@ export interface components {
             totalValue: number;
         };
         KillsStatus: {
+            /**
+             * Format: int64
+             * @description 已用 EVE Ref 归档补齐的完整天数
+             */
+            archiveDays: number;
             /**
              * Format: int64
              * @description 采集器最近一次追平实时流的时间（秒）。窗口结束时间晚于它，结果可能还缺最新的击杀。

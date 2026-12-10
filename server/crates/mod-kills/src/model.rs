@@ -16,6 +16,14 @@ pub struct R2z2Entry {
     pub sequence_id: i64,
 }
 
+/// EVE Ref 归档里的一封击杀：ESI 原样，没有 zKill 附加信息。
+#[derive(Debug, Clone, Deserialize)]
+pub struct ArchiveKill {
+    pub killmail_id: i64,
+    #[serde(flatten)]
+    pub esi: EsiKillmail,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct EsiKillmail {
     pub killmail_time: String,
@@ -138,7 +146,9 @@ pub struct Kill {
     pub solar_system_id: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub position: Option<KillPosition>,
-    pub zkb: KillZkb,
+    /// zKill 附加信息；来自 EVE Ref 归档的历史击杀没有，这时不出现
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zkb: Option<KillZkb>,
     pub victim: KillVictim,
     pub attackers: Vec<KillAttacker>,
 }
@@ -167,4 +177,6 @@ pub struct KillsStatus {
     pub coverage_from: i64,
     /// 采集器最近一次追平实时流的时间（秒）。窗口结束时间晚于它，结果可能还缺最新的击杀。
     pub caught_up_at: i64,
+    /// 已用 EVE Ref 归档补齐的完整天数
+    pub archive_days: i64,
 }
