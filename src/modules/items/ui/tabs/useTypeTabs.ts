@@ -1,6 +1,6 @@
 import { defineAsyncComponent, ref, watch, type Ref } from 'vue';
 import { getGroup, type SdeType } from '@/core/sde';
-import { TYPE_TABS, type TypeTabDef } from './registry';
+import { getTypeTabs, type TypeTabDef } from '@/core/modules/typeTabs';
 
 /**
  * 计算当前物品要显示哪些注册表标签，并给出每个标签的异步组件。
@@ -34,7 +34,7 @@ export function useTypeTabs(type: Ref<SdeType | undefined>) {
         .then((group) => group?.categoryID)
         .catch(() => undefined);
       const checks = await Promise.all(
-        TYPE_TABS.map(async (tab) => {
+        getTypeTabs().map(async (tab) => {
           try {
             return (await tab.supported({ type: entry, categoryID })) ? tab : undefined;
           } catch {

@@ -1,0 +1,33 @@
+import type { ModuleManifest } from '@/core/modules/manifest';
+import { registerTypeTabs } from '@/core/modules/typeTabs';
+// 只引各模块的清单（体积很小，页面都是懒加载）；模块里的其余代码不会进入首包
+import appraisal from '@/modules/appraisal/manifest';
+import battleReport from '@/modules/battle-report/manifest';
+import character from '@/modules/character/manifest';
+import epoch from '@/modules/epoch/manifest';
+import fitting from '@/modules/fitting/manifest';
+import industry from '@/modules/industry/manifest';
+import items from '@/modules/items/manifest';
+import market from '@/modules/market/manifest';
+import mining from '@/modules/mining/manifest';
+import pi from '@/modules/pi/manifest';
+import rdf from '@/modules/rdf/manifest';
+import reprocess from '@/modules/reprocess/manifest';
+
+/** 全部模块清单。顺序无关紧要：顶栏顺序看 nav.order，物品详情页标签顺序看 typeTabs.order */
+export const manifests: ModuleManifest[] = [
+  items,
+  market,
+  appraisal,
+  mining,
+  reprocess,
+  pi,
+  industry,
+  fitting,
+  rdf,
+  battleReport,
+  epoch,
+  character,
+];
+
+for (const manifest of manifests) registerTypeTabs(manifest.typeTabs ?? []);
