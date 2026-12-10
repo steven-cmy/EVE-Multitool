@@ -83,6 +83,7 @@ const stripTime = (stats: ReturnType<typeof computeStats>) => ({ typeId: stats.t
 describe('市场统计夹具', () => {
   if (process.env.UPDATE_MARKET_FIXTURES) {
     it('重新生成夹具', () => {
+      expect(cases.length).toBeGreaterThan(0);
       mkdirSync(dir, { recursive: true });
       for (const c of cases) {
         const expected = stripTime(computeStats(c.typeId, c.orders, c.stationId));
