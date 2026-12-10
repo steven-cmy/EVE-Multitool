@@ -1,0 +1,181 @@
+//! 路由组装、OpenAPI 汇总、CORS。
+
+use std::time::Instant;
+
+use axum::{http::HeaderValue, routing::get, Router};
+use eve_core::{Config, Ctx, Module};
+use eve_mod_meta::{MetaApi, MetaModule};
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
+use utoipa::OpenApi;
+
+/// 目前已实现、可以通过 `MODULES` 开关的业务模块。`meta` 始终开启。
+/// 后续阶段在这里登记 market、kills、esi。
+pub const OPTIONAL_MODULES: &[&str] = &[];
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct UnknownModules(pub Vec<String>);
+
+impl std::fmt::Display for UnknownModules {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "unknown modules in MODULES: {} (available: {})",
+            self.0.join(", "),
+            if OPTIONAL_MODULES.is_empty() {
+                "none yet".to_owned()
+            } else {
+                OPTIONAL_MODULES.join(", ")
+            }
+        )
+    }
+}
+
+impl std::error::Error for UnknownModules {}
+
+async fn healthz() -> &'static str {
+    "ok"
+}
+
+fn cors(origins: &[String]) -> CorsLayer {
+    let layer = CorsLayer::new().allow_methods(Any).allow_headers(Any);
+    if origins.iter().any(|origin| origin == "*") {
+        return layer.allow_origin(Any);
+    }
+    let values: Vec<HeaderValue> = origins
+        .iter()
+        .filter_map(|origin| origin.parse().ok())
+        .collect();
+    layer.allow_origin(AllowOrigin::list(values))
+}
+
+/// 按配置组装整个服务。配置里写了不存在的模块就报错，避免拼写错误被悄悄忽略。
+pub fn build_app(config: Config, build: String) -> Result<Router, UnknownModules> {
+    let unknown: Vec<String> = config
+        .modules
+        .iter()
+        .filter(|id| !OPTIONAL_MODULES.contains(&id.as_str()))
+        .cloned()
+        .collect();
+    if !unknown.is_empty() {
+        return Err(UnknownModules(unknown));
+    }
+
+    let modules: Vec<Box<dyn Module>> = vec![Box::new(MetaModule)];
+    let mut ctx = Ctx {
+        config: config.clone(),
+        started_at: Instant::now(),
+        build,
+        mounted: modules
+            .iter()
+            .map(|module| module.id().to_owned())
+            .collect(),
+    };
+    ctx.mounted.sort();
+
+    let mut app = Router::new().route("/healthz", get(healthz));
+    for module in &modules {
+        app = app.nest(&format!("/v1/{}", module.id()), module.routes(&ctx));
+    }
+    Ok(app.layer(cors(&config.cors_origins)))
+}
+
+/// 汇总所有模块的 OpenAPI 文档。
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    let mut doc = utoipa::openapi::OpenApi::default();
+    doc.info.title = "EVE Multitool API".to_owned();
+    doc.info.version = "1".to_owned();
+    doc.merge(MetaApi::openapi());
+    doc
+}
+
+/// 仓库里 `contracts/openapi.json` 的标准格式。
+pub fn openapi_json() -> String {
+    let mut text = serde_json::to_string_pretty(&openapi()).expect("openapi serializes");
+    text.push('\n');
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{body::Body, http::Request};
+    use tower::ServiceExt;
+
+    async fn get_text(app: Router, path: &str) -> (u16, String) {
+        let response = app
+            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = response.status().as_u16();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8(bytes.to_vec()).unwrap())
+    }
+
+    #[tokio::test]
+    async fn healthz_is_ok() {
+        let app = build_app(Config::default(), "test".into()).unwrap();
+        assert_eq!(get_text(app, "/healthz").await, (200, "ok".to_owned()));
+    }
+
+    #[tokio::test]
+    async fn meta_reports_build_tenant_and_modules() {
+        let app = build_app(Config::default(), "abc1234".into()).unwrap();
+        let (status, body) = get_text(app, "/v1/meta").await;
+        assert_eq!(status, 200);
+        let json: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(json["build"], "abc1234");
+        assert_eq!(json["tenant"], "tranquility");
+        assert_eq!(json["api"], "v1");
+        assert_eq!(json["modules"][0]["id"], "meta");
+    }
+
+    #[tokio::test]
+    async fn unknown_route_is_404() {
+        let app = build_app(Config::default(), "t".into()).unwrap();
+        assert_eq!(get_text(app, "/v1/market/snapshot").await.0, 404);
+    }
+
+    #[test]
+    fn unknown_module_in_config_is_rejected() {
+        let mut config = Config::default();
+        config.modules.insert("marketz".to_owned());
+        assert_eq!(
+            build_app(config, "t".into()).unwrap_err(),
+            UnknownModules(vec!["marketz".to_owned()])
+        );
+    }
+
+    #[tokio::test]
+    async fn cors_allows_any_origin_by_default() {
+        let app = build_app(Config::default(), "t".into()).unwrap();
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/meta")
+                    .header("origin", "https://example.org")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.headers()["access-control-allow-origin"], "*");
+    }
+
+    /// 契约漂移检查：改了接口必须重新导出 `contracts/openapi.json`
+    /// （`cargo run -p eve-server -- --print-openapi > ../contracts/openapi.json`）。
+    #[test]
+    fn contract_file_matches_code() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../contracts/openapi.json"
+        );
+        let on_disk = std::fs::read_to_string(path).expect("contracts/openapi.json exists");
+        assert_eq!(
+            on_disk.replace("\r\n", "\n"),
+            openapi_json(),
+            "contracts/openapi.json is stale"
+        );
+    }
+}

@@ -1,0 +1,53 @@
+# Unraid（Compose Manager）上的部署文件。
+# 数据目录用缓存池路径，不要用 /mnt/user/...（SQLite 的文件锁在用户共享层上有损坏风险）。
+# 不映射任何端口到宿主机：cloudflared 通过容器名访问 server:8080。
+name: eve-multitool
+
+services:
+  server:
+    image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:?set SERVER_TAG, for example mb-1a2b3c4}
+    restart: unless-stopped
+    environment:
+      MODULES: ${MODULES:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - /mnt/cache/appdata/eve-multitool/data:/data
+    cpus: 6
+    mem_limit: 8g
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /healthz HTTP/1.0\r\n\r\n\" >&3 && head -n1 <&3 | grep -q 200'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN from the Cloudflare Zero Trust dashboard}
+    depends_on:
+      server:
+        condition: service_healthy
+    networks: [internal]
+
+  # 数据库出现之后（P2）再启用：docker compose --profile backup up -d
+  litestream:
+    image: litestream/litestream:latest
+    profiles: [backup]
+    restart: unless-stopped
+    command: replicate
+    environment:
+      LITESTREAM_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+    volumes:
+      - /mnt/cache/appdata/eve-multitool/data:/data
+      - ./litestream.yml:/etc/litestream.yml:ro
+    networks: [internal]
+
+networks:
+  internal: {}

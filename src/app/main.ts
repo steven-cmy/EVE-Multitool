@@ -12,6 +12,7 @@ import { evictOldCache } from '@/core/db/db';
 import { installIconFallback } from '@/core/images';
 import { applyFontSize, loadSettings } from '@/core/settings/settings';
 import { startModules } from '@/app/modules';
+import { startBackendProbe } from '@/core/backend';
 
 // 先应用字号再挂载，避免先按标准档渲染一帧再跳变
 applyFontSize(loadSettings().fontSize);
@@ -29,3 +30,4 @@ app.mount('#app');
 installIconFallback();
 evictOldCache().catch(console.warn);
 startModules(router);
+startBackendProbe();

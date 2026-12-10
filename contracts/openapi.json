@@ -1,0 +1,94 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EVE Multitool API",
+    "version": "1"
+  },
+  "paths": {
+    "/v1/meta": {
+      "get": {
+        "tags": [],
+        "operationId": "meta",
+        "responses": {
+          "200": {
+            "description": "服务信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Meta": {
+        "type": "object",
+        "required": [
+          "name",
+          "api",
+          "version",
+          "build",
+          "tenant",
+          "modules",
+          "uptime_seconds"
+        ],
+        "properties": {
+          "api": {
+            "type": "string",
+            "description": "接口版本（路径前缀）"
+          },
+          "build": {
+            "type": "string",
+            "description": "构建标识（提交短号），未注入时为 `dev`"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleStatus"
+            },
+            "description": "已挂载的模块"
+          },
+          "name": {
+            "type": "string",
+            "description": "服务名"
+          },
+          "tenant": {
+            "type": "string",
+            "description": "租户（服务器）"
+          },
+          "uptime_seconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "进程已运行的秒数",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string",
+            "description": "服务版本"
+          }
+        }
+      },
+      "ModuleStatus": {
+        "type": "object",
+        "required": [
+          "id",
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "description": "模块 id，对应路径前缀 `/v1/{id}/`"
+          }
+        }
+      }
+    }
+  }
+}
