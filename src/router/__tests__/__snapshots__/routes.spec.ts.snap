@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`路由表 > 路径与名字保持不变 1`] = `
+[
+  "/ -> home",
+  "/:pathMatch(.*)* -> not-found",
+  "/about -> about",
+  "/appraisal -> appraisal",
+  "/battle-report -> battle-report",
+  "/category -> categories",
+  "/category/:categoryid -> category",
+  "/character -> character",
+  "/copying -> copying",
+  "/fitting -> fitting",
+  "/fitting/editor -> ",
+  "/group/:groupid -> group",
+  "/harvest -> ",
+  "/industry -> industry",
+  "/industry/plan -> industry-plan",
+  "/invention -> invention",
+  "/market -> market",
+  "/market/:marketgroupid -> market-group",
+  "/mining -> mining",
+  "/pi -> pi",
+  "/rdf -> rdf",
+  "/reaction -> reaction",
+  "/reprocess -> reprocess",
+  "/research -> research",
+  "/reverse-engineering -> reverse-engineering",
+  "/sso -> sso",
+  "/sso/callback -> sso-callback",
+  "/sso/login -> sso-login",
+  "/time/:timestamp? -> epoch",
+  "/type/:typeid -> types-showinfo",
+]
+`;
