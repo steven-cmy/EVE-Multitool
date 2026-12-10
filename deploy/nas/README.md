@@ -17,16 +17,38 @@
 
 ## 运维接口（只读）
 
-在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后可用：
+在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后用法如下。
+
+运维接口单独监听容器内的 8081 端口（`ADMIN_LISTEN`），映射到 NAS 的 8081（可用 `ADMIN_HOST_IP`、`ADMIN_PORT` 改），**不经过 Cloudflare Tunnel**：公网的 `api.itworks.cc/v1/admin/*` 一律 404。只在内网、Uptime Kuma 或 Unraid 里访问：
 
 ```powershell
-curl.exe -H "Authorization: Bearer 你的令牌" https://api.itworks.cc/v1/admin/status
-curl.exe -H "Authorization: Bearer 你的令牌" "https://api.itworks.cc/v1/admin/logs?level=warn&limit=100"
+curl.exe -H "Authorization: Bearer 你的令牌" http://NAS内网地址:8081/v1/admin/status
+curl.exe -H "Authorization: Bearer 你的令牌" "http://NAS内网地址:8081/v1/admin/logs?level=warn&limit=100"
 ```
+
+不要在 Tunnel 的公共主机名里加指向 8081 的规则。
 
 - 令牌只能放在 `Authorization` 头里，放进网址不生效；不设置则接口根本不存在。
 - `logs` 支持 `level`、`q`（关键字）、`since_s`（最近 N 秒）、`limit`（最多 1000）；内存里只保留最近 5000 条，重启清空。
 - 每分钟最多 60 次请求，超过返回 429。
+
+## 监控（Uptime Kuma）
+
+compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://NAS内网地址:3001`（不经过 Tunnel，公网访问不到）。数据存在 `/mnt/cache/appdata/eve-multitool/uptime-kuma`，先建好这个目录。
+
+**首次配置**
+1. 打开看板，建管理员账号（密码自己保管）。
+2. 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。
+3. 添加监控，一共四条（间隔 60 秒，重试 2 次）：
+   - **公网可访问**：类型 HTTP(s)，网址 `https://api.itworks.cc/healthz`，关键字 `ok`。这条经过 Cloudflare，能发现 Tunnel 或域名出问题。
+   - **击杀在增长**：类型 HTTP(s) - Json Query，网址 `http://server:8081/v1/admin/status`，请求头 `{"Authorization": "Bearer 你的令牌"}`，表达式 `moduleStatus.kills.newest > $millis() / 1000 - 900`，期望值 `true`（最新一条击杀在 15 分钟内）。
+   - **五个星域都已加载**：同样的网址和请求头，表达式 `$count(moduleStatus.market.regions[loaded = true]) = 5`，期望值 `true`。
+   - **重启告警**：同样的网址和请求头，表达式 `uptimeSeconds > 300`，期望值 `true`。服务重启后 5 分钟内这条会变红并发通知，同时也能看出是不是在反复重启。
+4. 可选：在 compose 里打开 `docker.sock` 那一行后，再加一条类型“Docker 容器”的检查，容器停止时立刻告警（有安全代价，注释里写了）。
+
+`ADMIN_TOKEN` 换了之后，要同步改这三条检查里的请求头。
+
+**在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先在 NAS 上执行 `mkdir -p /mnt/cache/appdata/eve-multitool/uptime-kuma`。
 
 ## 数据来源
 

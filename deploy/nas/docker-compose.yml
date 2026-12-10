@@ -1,6 +1,7 @@
 # Unraid（Compose Manager）上的部署文件。
 # 数据目录用缓存池路径，不要用 /mnt/user/...（SQLite 的文件锁在用户共享层上有损坏风险）。
-# 不映射任何端口到宿主机：cloudflared 通过容器名访问 server:8080。
+# 公开接口不映射端口到宿主机：cloudflared 通过容器名访问 server:8080。
+# 运维接口（状态、日志）单独监听 8081，只映射到内网（见下面 ports），不经过 Cloudflare Tunnel，公网上不存在。
 name: eve-multitool
 
 # 容器日志用 json-file 并限制大小，docker logs 和 Unraid 的日志窗口都能直接看
@@ -28,12 +29,17 @@ services:
       MARKET_FAST_REGIONS: ${MARKET_FAST_REGIONS:-10000002,10000043}
       MARKET_SLOW_INTERVAL_S: ${MARKET_SLOW_INTERVAL_S:-900}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ADMIN_LISTEN: 0.0.0.0:8081
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: ${LOG_FORMAT:-json}
       RUST_LOG: ${RUST_LOG:-}
     volumes:
       - /mnt/cache/appdata/eve-multitool/data:/data
+    # 运维接口只对内网开放：ADMIN_HOST_IP 填 NAS 的内网地址最稳妥（默认所有网卡，靠路由器不转发到公网保护）。
+    # 同一个 compose 里的其他容器（例如 Uptime Kuma）也可以直接用 http://server:8081。
+    ports:
+      - "${ADMIN_HOST_IP:-0.0.0.0}:${ADMIN_PORT:-8081}:8081"
     cpus: 6
     mem_limit: 8g
     networks: [internal]
@@ -62,6 +68,24 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  # 监控看板：只在内网访问（http://NAS内网地址:3001），不经过 Tunnel。
+  # 和 server 在同一个网络里，检查运维接口直接用 http://server:8081。首次配置步骤见 README“监控”。
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    environment:
+      UPTIME_KUMA_PORT: "3001"
+    ports:
+      - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-3001}:3001"
+    volumes:
+      - /mnt/cache/appdata/eve-multitool/uptime-kuma:/app/data
+      # 想用“Docker 容器”类型的检查（容器停止或重启告警），取消下一行的注释。
+      # 注意：能读 Docker 套接字等于能控制这台机器上所有容器，确认只有内网可达再开；不开也能靠“运行时间”检查发现重启。
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 512m
+    networks: [internal]
+    logging: *logging
 
   # 数据库出现之后（P2）再启用：docker compose --profile backup up -d
   litestream:
