@@ -6,6 +6,8 @@ import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 /** 抓击杀只需要这一个能力，测试里可以用假实现 */
 export interface KillSource {
   getKillmails(query: ZkillQuery): Promise<BattleKillmail[]>;
+  /** 可选：整段窗口一次取完（后端击杀库）；拿不到完整数据时返回 `undefined`，走分页兜底 */
+  getWindow?(entity: ZkillQuery['entity'], fromMs: number, toMs: number): Promise<BattleKillmail[] | undefined>;
 }
 
 const HOUR = 3_600_000;
@@ -45,6 +47,10 @@ export async function fetchWindow(
   fromMs: number,
   toMs: number,
 ): Promise<BattleKillmail[]> {
+  const direct = await source.getWindow?.(entity, fromMs, toMs);
+  if (direct) {
+    return direct;
+  }
   const result: BattleKillmail[] = [];
   for (const { year, month } of monthsBetween(fromMs, toMs)) {
     const page = (p: number) => source.getKillmails({ entity, year, month, page: p });

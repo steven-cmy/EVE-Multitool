@@ -180,6 +180,9 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
         }
     };
     info!(sequence = next, retention_days, "kills collector started");
+    if let Err(error) = db.ensure_coverage(now_secs()).await {
+        error!(%error, "cannot record kills coverage start");
+    }
 
     let mut caught_up = false;
     let mut ingested = 0_u64;
@@ -221,6 +224,9 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
             Ok(Fetched::NotFound) => {
                 save(&db, next - 1).await;
                 since_save = 0;
+                if let Err(error) = db.mark_caught_up(now_secs()).await {
+                    warn!(%error, "cannot record kills catch-up time");
+                }
                 match client.current_sequence().await {
                     Ok(current) if current - next > GAP_THRESHOLD => {
                         warn!(
@@ -230,6 +236,9 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
                         );
                         next = current;
                         caught_up = false;
+                        if let Err(error) = db.reset_coverage(now_secs()).await {
+                            error!(%error, "cannot reset kills coverage");
+                        }
                         continue;
                     }
                     Ok(_) | Err(_) => {}
