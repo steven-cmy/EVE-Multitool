@@ -69,6 +69,24 @@ services:
       retries: 3
       start_period: 20s
 
+  # 监控看板：只在内网访问（http://NAS内网地址:3001），不经过 Tunnel。
+  # 和 server 在同一个网络里，检查运维接口直接用 http://server:8081。首次配置步骤见 README“监控”。
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    environment:
+      UPTIME_KUMA_PORT: "3001"
+    ports:
+      - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-3001}:3001"
+    volumes:
+      - /mnt/cache/appdata/eve-multitool/uptime-kuma:/app/data
+      # 想用“Docker 容器”类型的检查（容器停止或重启告警），取消下一行的注释。
+      # 注意：能读 Docker 套接字等于能控制这台机器上所有容器，确认只有内网可达再开；不开也能靠“运行时间”检查发现重启。
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 512m
+    networks: [internal]
+    logging: *logging
+
   # 数据库出现之后（P2）再启用：docker compose --profile backup up -d
   litestream:
     image: litestream/litestream:latest
