@@ -20,6 +20,8 @@ export interface BattleKillmail {
   position?: { x: number; y: number; z: number };
   /** zKill 附带的信息；只走 ESI 时没有 */
   zkb?: ZkbInfo;
+  /** 受害者的物品（装备、货舱，摧毁加掉落，按类型合并）；只有后端击杀库给，用来自己估价 */
+  items?: { typeID: number; quantity: number }[];
   victim: {
     characterID?: number;
     corporationID?: number;

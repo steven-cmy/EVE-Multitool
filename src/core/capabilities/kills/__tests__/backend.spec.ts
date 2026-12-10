@@ -14,6 +14,7 @@ const kill = (id: number, time: string) => ({
   victim: { shipTypeID: 587, damageTaken: 10, characterID: null },
   attackers: [{ damageDone: 10, finalBlow: true, shipTypeID: null, allianceID: 99 }],
   zkb: { totalValue: 1, points: 1, npc: false, solo: false, awox: false, locationID: null, labels: [] },
+  items: [{ typeID: 34, quantity: 5 }],
 });
 
 const NOW = Date.parse('2026-12-10T06:00:00Z');
@@ -51,6 +52,7 @@ describe('击杀的后端来源', () => {
     const kills = await source.getWindow(system, from, to);
     expect(kills?.map((k) => k.killmailID)).toEqual([2, 1]);
     expect(kills?.[0]?.victim.characterID).toBeUndefined();
+    expect(kills?.[0]?.items).toEqual([{ typeID: 34, quantity: 5 }]);
     expect(kills?.[0]?.attackers[0]?.allianceID).toBe(99);
     expect(urls[1]).toContain('/v1/kills/window?system=30000142&from=2026-12-10T05:00:00Z&to=2026-12-10T05:30:00Z');
   });

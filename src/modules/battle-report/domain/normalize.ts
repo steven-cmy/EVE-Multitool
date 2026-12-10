@@ -1,15 +1,17 @@
-import { estimateShipValue } from './shipValue';
+import { estimateKillValue, estimateShipValue } from './killValue';
 import type { BattleKill, BattleKillmail } from './types';
 
 /**
  * 把原始 killmail 归一化成 BR 用的击杀。
- * ISK 以 zKill 给的 `totalValue` 为准；没有 zkb 的击杀（后端历史归档、只走 ESI）用舰体估价，估不出就是 0。
+ * ISK：有物品清单的击杀按全部物品算我们自己的估价（默认 Jita 最优卖价）；算不出时用 zKill 的 `totalValue`；
+ * 两者都没有就用舰体平均价，再没有就是 0。
  */
 export function normalizeKill(
   killmail: BattleKillmail,
   shipValue: (shipTypeID: number) => number = estimateShipValue,
 ): BattleKill {
-  const iskValue = killmail.zkb?.totalValue ?? shipValue(killmail.victim.shipTypeID);
+  const iskValue =
+    estimateKillValue(killmail) ?? killmail.zkb?.totalValue ?? shipValue(killmail.victim.shipTypeID);
   return { ...killmail, iskValue };
 }
 
