@@ -1,0 +1,350 @@
+//! 用本地假 R2Z2 和内存 SQLite 测试采集、存储和查询，不联网。
+
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::{
+    body::Body,
+    extract::{Path, State},
+    http::{Request, StatusCode},
+    response::{IntoResponse, Response},
+    routing::get,
+    Json, Router,
+};
+use eve_mod_kills::{
+    collector::{self, Pacing, R2z2Client},
+    db::{EntityKind, KillsDb, Side},
+    http::{self, KillsState},
+    model::R2z2Entry,
+    time::parse_iso,
+};
+use serde_json::{json, Value};
+use tower::ServiceExt;
+
+fn entry(id: i64, time: &str, system: i64, victim_alliance: i64, attacker_alliance: i64) -> Value {
+    json!({
+        "killmail_id": id,
+        "hash": format!("hash{id}"),
+        "esi": {
+            "killmail_id": id,
+            "killmail_time": time,
+            "solar_system_id": system,
+            "victim": {
+                "character_id": id * 10, "corporation_id": 5000 + victim_alliance, "alliance_id": victim_alliance,
+                "ship_type_id": 670, "damage_taken": 460,
+                "position": {"x": 1.5, "y": 2.5, "z": 3.5}
+            },
+            "attackers": [
+                {"character_id": 1, "corporation_id": 11, "alliance_id": attacker_alliance, "ship_type_id": 72872, "damage_done": 300, "final_blow": true},
+                {"character_id": 2, "corporation_id": 12, "alliance_id": attacker_alliance, "damage_done": 160, "final_blow": false}
+            ]
+        },
+        "zkb": {"locationID": 50014044, "totalValue": 1234.5, "points": 3, "npc": false, "solo": false, "awox": false, "labels": ["pvp", "loc:nullsec"]},
+        "sequence_id": id
+    })
+}
+
+fn parsed(value: &Value) -> R2z2Entry {
+    serde_json::from_value(value.clone()).unwrap()
+}
+
+async fn seeded() -> KillsDb {
+    let db = KillsDb::in_memory();
+    for value in [
+        entry(1, "2026-12-09T10:00:00Z", 30000142, 100, 200),
+        entry(2, "2026-12-09T10:05:00Z", 30000142, 200, 100),
+        entry(3, "2026-12-09T10:10:00Z", 30000144, 100, 200),
+        entry(4, "2026-12-09T12:00:00Z", 30000142, 300, 100),
+    ] {
+        assert!(db.insert(&parsed(&value)).await.unwrap());
+    }
+    db
+}
+
+fn ts(text: &str) -> i64 {
+    parse_iso(text).unwrap()
+}
+
+#[tokio::test]
+async fn inserts_are_idempotent_and_keep_all_fields() {
+    let db = KillsDb::in_memory();
+    let value = entry(1, "2026-12-09T10:00:00Z", 30000142, 100, 200);
+    assert!(db.insert(&parsed(&value)).await.unwrap());
+    assert!(
+        !db.insert(&parsed(&value)).await.unwrap(),
+        "a reprocessed killmail is ignored"
+    );
+
+    let kill = db.get(1).await.unwrap().unwrap();
+    assert_eq!(kill.time, "2026-12-09T10:00:00Z");
+    assert_eq!(kill.solar_system_id, 30000142);
+    assert_eq!(kill.victim.ship_type_id, 670);
+    assert_eq!(kill.victim.alliance_id, Some(100));
+    assert_eq!(kill.position.as_ref().map(|p| p.z), Some(3.5));
+    assert_eq!(kill.zkb.labels, ["pvp", "loc:nullsec"]);
+    assert_eq!(
+        kill.attackers.len(),
+        2,
+        "attackers are not duplicated by the second insert"
+    );
+    assert!(kill.attackers[0].final_blow);
+    assert_eq!(kill.attackers[1].ship_type_id, None);
+}
+
+#[tokio::test]
+async fn window_filters_by_system_and_time_in_order() {
+    let db = seeded().await;
+    let list = db
+        .window(
+            30000142,
+            ts("2026-12-09T10:00:00Z"),
+            ts("2026-12-09T11:00:00Z"),
+            100,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        list.kills.iter().map(|k| k.killmail_id).collect::<Vec<_>>(),
+        [1, 2]
+    );
+    assert!(!list.truncated);
+
+    let limited = db.window(30000142, 0, i64::MAX / 2, 2).await.unwrap();
+    assert_eq!(limited.kills.len(), 2);
+    assert!(limited.truncated, "more rows than the limit");
+}
+
+#[tokio::test]
+async fn entity_queries_split_kills_and_losses() {
+    let db = seeded().await;
+    let (from, to) = (0, i64::MAX / 2);
+    let ids = |list: eve_mod_kills::model::KillList| {
+        list.kills.iter().map(|k| k.killmail_id).collect::<Vec<_>>()
+    };
+
+    let both = db
+        .entity(EntityKind::Alliance, 100, Side::Both, from, to, 100)
+        .await
+        .unwrap();
+    assert_eq!(ids(both), [1, 2, 3, 4]);
+    let kills = db
+        .entity(EntityKind::Alliance, 100, Side::Kills, from, to, 100)
+        .await
+        .unwrap();
+    assert_eq!(
+        ids(kills),
+        [2, 4],
+        "alliance 100 was the attacker in kills 2 and 4"
+    );
+    let losses = db
+        .entity(EntityKind::Alliance, 100, Side::Losses, from, to, 100)
+        .await
+        .unwrap();
+    assert_eq!(ids(losses), [1, 3]);
+    let character = db
+        .entity(EntityKind::Character, 20, Side::Both, from, to, 100)
+        .await
+        .unwrap();
+    assert_eq!(ids(character), [2], "character 20 is the victim of kill 2");
+}
+
+#[tokio::test]
+async fn purge_removes_old_kills_and_their_attackers() {
+    let db = seeded().await;
+    let removed = db.purge_before(ts("2026-12-09T11:00:00Z")).await.unwrap();
+    assert_eq!(removed, 3);
+    let status = db.status(90).await.unwrap();
+    assert_eq!(status.kill_count, 1);
+    assert_eq!(status.oldest, ts("2026-12-09T12:00:00Z"));
+    assert!(db.get(1).await.unwrap().is_none());
+}
+
+// ---------- 假 R2Z2 ----------
+
+struct Fake {
+    first: i64,
+    count: i64,
+    hits: AtomicU32,
+}
+
+async fn sequence(State(fake): State<Arc<Fake>>) -> Response {
+    Json(json!({"sequence": fake.first})).into_response()
+}
+
+async fn file(State(fake): State<Arc<Fake>>, Path(name): Path<String>) -> Response {
+    fake.hits.fetch_add(1, Ordering::SeqCst);
+    let Some(number) = name
+        .strip_suffix(".json")
+        .and_then(|n| n.parse::<i64>().ok())
+    else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    if number < fake.first || number >= fake.first + fake.count {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let mut value = entry(number, "2026-12-09T10:00:00Z", 30000142, 100, 200);
+    value["sequence_id"] = json!(number);
+    Json(value).into_response()
+}
+
+async fn spawn_fake(fake: Arc<Fake>) -> String {
+    let app = Router::new()
+        .route("/ephemeral/sequence.json", get(sequence))
+        .route("/ephemeral/{name}", get(file))
+        .with_state(fake);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    format!("http://{address}")
+}
+
+fn fast() -> Pacing {
+    Pacing {
+        pace: Duration::from_millis(1),
+        not_found_wait: Duration::from_millis(20),
+        error_wait: Duration::from_millis(20),
+    }
+}
+
+async fn wait_for(db: &KillsDb, count: i64) {
+    for _ in 0..200 {
+        if db.status(90).await.unwrap().kill_count >= count {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("collector did not store {count} kills in time");
+}
+
+#[tokio::test]
+async fn collector_starts_at_the_current_sequence_and_follows_the_feed() {
+    let fake = Arc::new(Fake {
+        first: 1000,
+        count: 5,
+        hits: AtomicU32::new(0),
+    });
+    let base = spawn_fake(Arc::clone(&fake)).await;
+    let db = Arc::new(KillsDb::in_memory());
+    let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    wait_for(&db, 5).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    task.abort();
+    let status = db.status(90).await.unwrap();
+    assert_eq!(status.kill_count, 5);
+    assert_eq!(
+        status.last_sequence, 1004,
+        "the sequence is saved when the feed runs dry"
+    );
+}
+
+#[tokio::test]
+async fn collector_resumes_after_the_stored_sequence() {
+    let fake = Arc::new(Fake {
+        first: 1000,
+        count: 10,
+        hits: AtomicU32::new(0),
+    });
+    let base = spawn_fake(Arc::clone(&fake)).await;
+    let db = Arc::new(KillsDb::in_memory());
+    db.set_last_sequence(1007).await.unwrap();
+    let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    wait_for(&db, 2).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    task.abort();
+    assert_eq!(
+        db.status(90).await.unwrap().kill_count,
+        2,
+        "only 1008 and 1009 are new"
+    );
+}
+
+#[tokio::test]
+async fn collector_skips_ahead_when_old_files_are_gone() {
+    // 库里记着 100，但文件早就没了；当前序号是 100000（相差远超阈值）
+    let fake = Arc::new(Fake {
+        first: 100_000,
+        count: 3,
+        hits: AtomicU32::new(0),
+    });
+    let base = spawn_fake(Arc::clone(&fake)).await;
+    let db = Arc::new(KillsDb::in_memory());
+    db.set_last_sequence(100).await.unwrap();
+    let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    wait_for(&db, 3).await;
+    task.abort();
+}
+
+// ---------- HTTP ----------
+
+async fn get_json(router: &Router, path: &str) -> (u16, Value) {
+    let response = router
+        .clone()
+        .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = response.status().as_u16();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+#[tokio::test]
+async fn http_endpoints_return_the_battle_report_shape() {
+    let db = Arc::new(seeded().await);
+    let router = http::routes(Arc::new(KillsState {
+        db,
+        retention_days: 90,
+    }));
+
+    let (status, body) = get_json(
+        &router,
+        "/window?system=30000142&from=2026-12-09T10:00:00Z&to=2026-12-09T11:00:00Z",
+    )
+    .await;
+    assert_eq!(status, 200);
+    let first = &body["kills"][0];
+    assert_eq!(first["killmailID"], 1);
+    assert_eq!(first["solarSystemID"], 30000142);
+    assert_eq!(first["victim"]["shipTypeID"], 670);
+    assert_eq!(first["attackers"][0]["finalBlow"], true);
+    assert_eq!(first["zkb"]["totalValue"], 1234.5);
+    assert_eq!(body["truncated"], false);
+
+    let (status, body) = get_json(
+        &router,
+        "/entity/alliance/100?side=kills&from=2026-12-09T00:00:00Z&to=2026-12-10T00:00:00Z",
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(body["kills"].as_array().unwrap().len(), 2);
+
+    assert_eq!(
+        get_json(
+            &router,
+            "/entity/planet/1?from=2026-12-09T00:00:00Z&to=2026-12-10T00:00:00Z"
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        get_json(&router, "/window?system=1&from=bad&to=2026-12-10T00:00:00Z")
+            .await
+            .0,
+        400
+    );
+    assert_eq!(get_json(&router, "/kill/999").await.0, 404);
+    assert_eq!(get_json(&router, "/kill/1").await.0, 200);
+
+    let (status, body) = get_json(&router, "/status").await;
+    assert_eq!(status, 200);
+    assert_eq!(body["killCount"], 4);
+}

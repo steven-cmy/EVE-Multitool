@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/v1/kills/entity/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 某个角色、军团或联盟在时间窗口内的击杀和损失。 */
+        get: operations["entity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/kill/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 单封击杀。 */
+        get: operations["one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 采集状态：处理到的序号、库里的条数和时间范围。 */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 某星系在时间窗口内的全部击杀（按时间升序）。 */
+        get: operations["window"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/reference": {
         parameters: {
             query?: never;
@@ -147,6 +215,90 @@ export interface components {
             /** Format: int64 */
             volume: number;
         };
+        /** @description 一封击杀邮件，字段与前端战报用的 `BattleKillmail` 对齐。 */
+        Kill: {
+            attackers: components["schemas"]["KillAttacker"][];
+            hash: string;
+            /** Format: int64 */
+            killmailID: number;
+            position?: null | components["schemas"]["KillPosition"];
+            /** Format: int64 */
+            solarSystemID: number;
+            /** @description `YYYY-MM-DDTHH:MM:SSZ` */
+            time: string;
+            victim: components["schemas"]["KillVictim"];
+            zkb: components["schemas"]["KillZkb"];
+        };
+        KillAttacker: {
+            /** Format: int64 */
+            allianceID?: number | null;
+            /** Format: int64 */
+            characterID?: number | null;
+            /** Format: int64 */
+            corporationID?: number | null;
+            /** Format: int64 */
+            damageDone: number;
+            finalBlow: boolean;
+            /** Format: int64 */
+            shipTypeID?: number | null;
+        };
+        /** @description 窗口或实体查询的结果。 */
+        KillList: {
+            /** @description 按时间升序 */
+            kills: components["schemas"]["Kill"][];
+            /** @description 结果被条数上限截断时为 true，调用方应缩小时间窗口 */
+            truncated: boolean;
+        };
+        KillPosition: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            z: number;
+        };
+        KillVictim: {
+            /** Format: int64 */
+            allianceID?: number | null;
+            /** Format: int64 */
+            characterID?: number | null;
+            /** Format: int64 */
+            corporationID?: number | null;
+            /** Format: int64 */
+            damageTaken: number;
+            /** Format: int64 */
+            shipTypeID: number;
+        };
+        KillZkb: {
+            awox: boolean;
+            labels: string[];
+            /** Format: int64 */
+            locationID?: number | null;
+            npc: boolean;
+            /** Format: int64 */
+            points: number;
+            solo: boolean;
+            /** Format: double */
+            totalValue: number;
+        };
+        KillsStatus: {
+            /** Format: int64 */
+            killCount: number;
+            /**
+             * Format: int64
+             * @description 已处理到的 R2Z2 序号，还没开始时为 0
+             */
+            lastSequence: number;
+            /** Format: int64 */
+            newest: number;
+            /**
+             * Format: int64
+             * @description 最旧和最新击杀的时间（秒级时间戳），库为空时为 0
+             */
+            oldest: number;
+            /** Format: int32 */
+            retentionDays: number;
+        };
         Meta: {
             /** @description 接口版本（路径前缀） */
             api: string;
@@ -255,6 +407,129 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    entity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description character、corporation 或 alliance */
+                kind: string;
+                /** @description 实体 id */
+                id: number;
+                from: string;
+                to: string;
+                /** @description `kills`（只要击杀）、`losses`（只要损失），不填是两者 */
+                side: string | null;
+                limit: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 击杀列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillList"];
+                };
+            };
+            /** @description 参数不合法 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 击杀邮件 id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 击杀 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kill"];
+                };
+            };
+            /** @description 库里没有（可能早于保留期） */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillsStatus"];
+                };
+            };
+        };
+    };
+    window: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 星系 id */
+                system: number;
+                /** @description 起始时间，`YYYY-MM-DDTHH:MM:SSZ` */
+                from: string;
+                /** @description 结束时间，`YYYY-MM-DDTHH:MM:SSZ` */
+                to: string;
+                /** @description 最多返回多少封，默认 5000，上限 20000 */
+                limit: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 击杀列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillList"];
+                };
+            };
+            /** @description 参数不合法 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     reference: {
         parameters: {
             query?: never;

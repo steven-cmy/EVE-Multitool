@@ -1,0 +1,165 @@
+//! R2Z2 的输入结构，和对外接口返回的击杀结构（字段名与前端 `BattleKillmail` 一致）。
+
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+// ---------- R2Z2 输入 ----------
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct R2z2Entry {
+    pub killmail_id: i64,
+    pub hash: String,
+    pub esi: EsiKillmail,
+    #[serde(default)]
+    pub zkb: ZkbInput,
+    #[serde(default)]
+    pub sequence_id: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct EsiKillmail {
+    pub killmail_time: String,
+    pub solar_system_id: i64,
+    pub victim: EsiVictim,
+    #[serde(default)]
+    pub attackers: Vec<EsiAttacker>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Position {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct EsiVictim {
+    pub character_id: Option<i64>,
+    pub corporation_id: Option<i64>,
+    pub alliance_id: Option<i64>,
+    pub ship_type_id: i64,
+    #[serde(default)]
+    pub damage_taken: i64,
+    pub position: Option<Position>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct EsiAttacker {
+    pub character_id: Option<i64>,
+    pub corporation_id: Option<i64>,
+    pub alliance_id: Option<i64>,
+    pub ship_type_id: Option<i64>,
+    pub weapon_type_id: Option<i64>,
+    #[serde(default)]
+    pub damage_done: i64,
+    #[serde(default)]
+    pub final_blow: bool,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ZkbInput {
+    #[serde(rename = "locationID")]
+    pub location_id: Option<i64>,
+    #[serde(rename = "totalValue", default)]
+    pub total_value: f64,
+    #[serde(default)]
+    pub points: i64,
+    #[serde(default)]
+    pub npc: bool,
+    #[serde(default)]
+    pub solo: bool,
+    #[serde(default)]
+    pub awox: bool,
+    #[serde(default)]
+    pub labels: Vec<String>,
+}
+
+// ---------- 对外输出 ----------
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct KillPosition {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct KillZkb {
+    #[serde(rename = "totalValue")]
+    pub total_value: f64,
+    pub points: i64,
+    pub npc: bool,
+    pub solo: bool,
+    pub awox: bool,
+    #[serde(rename = "locationID", skip_serializing_if = "Option::is_none")]
+    pub location_id: Option<i64>,
+    pub labels: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct KillVictim {
+    #[serde(rename = "characterID", skip_serializing_if = "Option::is_none")]
+    pub character_id: Option<i64>,
+    #[serde(rename = "corporationID", skip_serializing_if = "Option::is_none")]
+    pub corporation_id: Option<i64>,
+    #[serde(rename = "allianceID", skip_serializing_if = "Option::is_none")]
+    pub alliance_id: Option<i64>,
+    #[serde(rename = "shipTypeID")]
+    pub ship_type_id: i64,
+    #[serde(rename = "damageTaken")]
+    pub damage_taken: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct KillAttacker {
+    #[serde(rename = "characterID", skip_serializing_if = "Option::is_none")]
+    pub character_id: Option<i64>,
+    #[serde(rename = "corporationID", skip_serializing_if = "Option::is_none")]
+    pub corporation_id: Option<i64>,
+    #[serde(rename = "allianceID", skip_serializing_if = "Option::is_none")]
+    pub alliance_id: Option<i64>,
+    #[serde(rename = "shipTypeID", skip_serializing_if = "Option::is_none")]
+    pub ship_type_id: Option<i64>,
+    #[serde(rename = "damageDone")]
+    pub damage_done: i64,
+    #[serde(rename = "finalBlow")]
+    pub final_blow: bool,
+}
+
+/// 一封击杀邮件，字段与前端战报用的 `BattleKillmail` 对齐。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct Kill {
+    #[serde(rename = "killmailID")]
+    pub killmail_id: i64,
+    pub hash: String,
+    /// `YYYY-MM-DDTHH:MM:SSZ`
+    pub time: String,
+    #[serde(rename = "solarSystemID")]
+    pub solar_system_id: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position: Option<KillPosition>,
+    pub zkb: KillZkb,
+    pub victim: KillVictim,
+    pub attackers: Vec<KillAttacker>,
+}
+
+/// 窗口或实体查询的结果。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct KillList {
+    /// 按时间升序
+    pub kills: Vec<Kill>,
+    /// 结果被条数上限截断时为 true，调用方应缩小时间窗口
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillsStatus {
+    /// 已处理到的 R2Z2 序号，还没开始时为 0
+    pub last_sequence: i64,
+    pub kill_count: i64,
+    /// 最旧和最新击杀的时间（秒级时间戳），库为空时为 0
+    pub oldest: i64,
+    pub newest: i64,
+    pub retention_days: u32,
+}

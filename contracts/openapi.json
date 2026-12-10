@@ -5,6 +5,207 @@
     "version": "1"
   },
   "paths": {
+    "/v1/kills/entity/{kind}/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "某个角色、军团或联盟在时间窗口内的击杀和损失。",
+        "operationId": "entity",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "character、corporation 或 alliance",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "实体 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "description": "`kills`（只要击杀）、`losses`（只要损失），不填是两者",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "击杀列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
+    "/v1/kills/kill/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "单封击杀。",
+        "operationId": "one",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "击杀邮件 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "击杀",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kill"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "库里没有（可能早于保留期）"
+          }
+        }
+      }
+    },
+    "/v1/kills/status": {
+      "get": {
+        "tags": [],
+        "summary": "采集状态：处理到的序号、库里的条数和时间范围。",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillsStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kills/window": {
+      "get": {
+        "tags": [],
+        "summary": "某星系在时间窗口内的全部击杀（按时间升序）。",
+        "operationId": "window",
+        "parameters": [
+          {
+            "name": "system",
+            "in": "path",
+            "description": "星系 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "path",
+            "description": "起始时间，`YYYY-MM-DDTHH:MM:SSZ`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "path",
+            "description": "结束时间，`YYYY-MM-DDTHH:MM:SSZ`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "最多返回多少封，默认 5000，上限 20000",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "击杀列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
     "/v1/market/reference": {
       "get": {
         "tags": [],
@@ -347,6 +548,261 @@
           "volume": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "Kill": {
+        "type": "object",
+        "description": "一封击杀邮件，字段与前端战报用的 `BattleKillmail` 对齐。",
+        "required": [
+          "killmailID",
+          "hash",
+          "time",
+          "solarSystemID",
+          "zkb",
+          "victim",
+          "attackers"
+        ],
+        "properties": {
+          "attackers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillAttacker"
+            }
+          },
+          "hash": {
+            "type": "string"
+          },
+          "killmailID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "position": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KillPosition"
+              }
+            ]
+          },
+          "solarSystemID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "time": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM:SSZ`"
+          },
+          "victim": {
+            "$ref": "#/components/schemas/KillVictim"
+          },
+          "zkb": {
+            "$ref": "#/components/schemas/KillZkb"
+          }
+        }
+      },
+      "KillAttacker": {
+        "type": "object",
+        "required": [
+          "damageDone",
+          "finalBlow"
+        ],
+        "properties": {
+          "allianceID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "characterID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "corporationID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "damageDone": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "finalBlow": {
+            "type": "boolean"
+          },
+          "shipTypeID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "KillList": {
+        "type": "object",
+        "description": "窗口或实体查询的结果。",
+        "required": [
+          "kills",
+          "truncated"
+        ],
+        "properties": {
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kill"
+            },
+            "description": "按时间升序"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "结果被条数上限截断时为 true，调用方应缩小时间窗口"
+          }
+        }
+      },
+      "KillPosition": {
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "z": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "KillVictim": {
+        "type": "object",
+        "required": [
+          "shipTypeID",
+          "damageTaken"
+        ],
+        "properties": {
+          "allianceID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "characterID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "corporationID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "damageTaken": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shipTypeID": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KillZkb": {
+        "type": "object",
+        "required": [
+          "totalValue",
+          "points",
+          "npc",
+          "solo",
+          "awox",
+          "labels"
+        ],
+        "properties": {
+          "awox": {
+            "type": "boolean"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locationID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "npc": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "solo": {
+            "type": "boolean"
+          },
+          "totalValue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "KillsStatus": {
+        "type": "object",
+        "required": [
+          "lastSequence",
+          "killCount",
+          "oldest",
+          "newest",
+          "retentionDays"
+        ],
+        "properties": {
+          "killCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已处理到的 R2Z2 序号，还没开始时为 0"
+          },
+          "newest": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldest": {
+            "type": "integer",
+            "format": "int64",
+            "description": "最旧和最新击杀的时间（秒级时间戳），库为空时为 0"
+          },
+          "retentionDays": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
