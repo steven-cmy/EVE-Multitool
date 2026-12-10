@@ -92,6 +92,8 @@ async fn log_requests(request: Request, next: Next) -> Response {
 /// 组装好的服务：路由和后台任务（由 main 在运行时里启动）。
 pub struct App {
     pub router: Router,
+    /// 运维接口的独立路由（配置了 `ADMIN_LISTEN` 且令牌有效时才有）。
+    pub admin: Option<Router>,
     pub tasks: Vec<BackgroundTask>,
 }
 
@@ -144,6 +146,7 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     for module in &modules {
         app = app.nest(&format!("/v1/{}", module.id()), module.routes(&ctx));
     }
+    let mut admin_router = None;
     match &config.admin_token {
         Some(token) if token.expose().len() >= admin::MIN_TOKEN_LEN => {
             let statuses = modules
@@ -152,8 +155,15 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
                 .collect();
             let state =
                 admin::AdminState::new(token.clone(), eve_core::logbuf::global(), statuses, &ctx);
-            app = app.nest("/v1/admin", admin::routes(std::sync::Arc::new(state)));
-            info!("admin endpoints enabled");
+            let routes = Router::new().nest("/v1/admin", admin::routes(std::sync::Arc::new(state)));
+            if config.admin_listen.is_some() {
+                // 单独端口：公开路由里不挂，公网上 /v1/admin/* 就是 404
+                admin_router = Some(routes.layer(middleware::from_fn(log_requests)));
+                info!("admin endpoints enabled on a separate listener");
+            } else {
+                app = app.merge(routes);
+                info!("admin endpoints enabled");
+            }
         }
         Some(_) => warn!(
             "ADMIN_TOKEN is shorter than {} characters, admin endpoints disabled",
@@ -170,7 +180,11 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
         .layer(CompressionLayer::new())
         .layer(cors(&config.cors_origins))
         .layer(middleware::from_fn(log_requests));
-    Ok(App { router, tasks })
+    Ok(App {
+        router,
+        admin: admin_router,
+        tasks,
+    })
 }
 
 /// 汇总所有模块的 OpenAPI 文档。
@@ -237,6 +251,35 @@ mod tests {
             ..Config::default()
         };
         build_app(config, "t".into()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn admin_on_its_own_port_is_absent_from_the_public_router() {
+        let config = Config {
+            admin_token: Some(eve_core::Secret::new(TOKEN)),
+            admin_listen: Some("127.0.0.1:0".to_owned()),
+            ..Config::default()
+        };
+        let app = build(config, "t".into()).unwrap();
+        let (status, _) = get_with_token(app.router.clone(), "/v1/admin/status", Some(TOKEN)).await;
+        assert_eq!(
+            status, 404,
+            "the public port never serves admin, even with a valid token"
+        );
+        assert_eq!(get_text(app.router, "/v1/admin/logs").await.0, 404);
+        let admin = app.admin.expect("admin router exists");
+        assert_eq!(
+            get_with_token(admin.clone(), "/v1/admin/status", None)
+                .await
+                .0,
+            401
+        );
+        assert_eq!(
+            get_with_token(admin, "/v1/admin/status", Some(TOKEN))
+                .await
+                .0,
+            200
+        );
     }
 
     async fn get_with_token(app: Router, path: &str, token: Option<&str>) -> (u16, String) {

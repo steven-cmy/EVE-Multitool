@@ -64,6 +64,9 @@ pub struct Config {
     pub icons_client_info_url: String,
     /// 运维接口令牌，环境变量 `ADMIN_TOKEN`；没设置（或太短）时不挂载运维接口。
     pub admin_token: Option<Secret>,
+    /// 运维接口单独监听的地址，环境变量 `ADMIN_LISTEN`（例如 `0.0.0.0:8081`）。
+    /// 设置后运维接口只在这个端口上提供，公开端口上一律 404；不设置则挂在公开端口上（本地开发用）。
+    pub admin_listen: Option<String>,
 }
 
 /// 后台任务（采集、刷新）。由 main 在运行时里启动。
@@ -126,6 +129,7 @@ impl Default for Config {
             icons_check_minute: 11 * 60 + 15,
             icons_client_info_url: "https://binaries.eveonline.com/eveclient_TQ.json".to_owned(),
             admin_token: None,
+            admin_listen: None,
         }
     }
 }
@@ -224,6 +228,9 @@ impl Config {
         {
             config.icons_client_info_url = url.trim().to_owned();
         }
+        config.admin_listen = lookup("ADMIN_LISTEN")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty());
         config.admin_token = lookup("ADMIN_TOKEN")
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty())
@@ -311,6 +318,7 @@ mod tests {
     fn reads_lists_and_trims() {
         let config = Config::from_lookup(lookup(&[
             ("BIND", "127.0.0.1:9000"),
+            ("ADMIN_LISTEN", " 0.0.0.0:8081 "),
             ("MODULES", " market , kills ,,"),
             ("CORS_ORIGINS", "https://a.example, https://b.example"),
             ("TENANT", "tranquility"),
@@ -320,6 +328,7 @@ mod tests {
         assert_eq!(config.log_level, "debug");
         assert_eq!(config.log_format, log::LogFormat::Pretty);
         assert_eq!(config.bind, "127.0.0.1:9000");
+        assert_eq!(config.admin_listen.as_deref(), Some("0.0.0.0:8081"));
         assert_eq!(
             config
                 .modules
