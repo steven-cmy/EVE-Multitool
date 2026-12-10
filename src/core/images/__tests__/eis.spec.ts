@@ -1,12 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const load = async (base?: string) => {
+const load = async (base?: string, backup?: string) => {
   vi.resetModules();
   vi.stubEnv('VITE_ICON_SERVICE_BASE', base ?? '');
+  vi.stubEnv('VITE_ICON_SERVICE_FALLBACK_BASE', backup ?? '');
   return import('../eis');
 };
 
 afterEach(() => vi.unstubAllEnvs());
+
+describe('主服务 → 备用服务 → 官方 的回退顺序', () => {
+  it('主服务的图加载失败先换备用服务（路径相同），备用也失败才换官方', async () => {
+    const { getImageUrl, officialFallbackFor } = await load('https://api.example/v1/icons', 'https://icons.example');
+    expect(getImageUrl({ category: 'types', id: 34, size: 64, style: 'clean' })).toBe(
+      'https://api.example/v1/icons/clean/34_64.png',
+    );
+    const backup = officialFallbackFor('https://api.example/v1/icons/clean/34_64.png');
+    expect(backup).toBe('https://icons.example/clean/34_64.png');
+    // 同一张图之后直接用备用服务
+    expect(getImageUrl({ category: 'types', id: 34, size: 64, style: 'clean' })).toBe(backup);
+    expect(officialFallbackFor(backup as string)).toBe('https://images.evetech.net/types/34/icon?size=64');
+  });
+
+  it('没有配置备用服务时主服务失败直接回官方', async () => {
+    const { officialFallbackFor } = await load('https://api.example/v1/icons');
+    expect(officialFallbackFor('https://api.example/v1/icons/587_64_bpc.png')).toBe(
+      'https://images.evetech.net/types/587/bpc?size=64',
+    );
+  });
+});
 
 describe('getImageUrl', () => {
   it('未配置外部图标服务时全部走官方', async () => {

@@ -20,11 +20,15 @@ export interface IMAGE {
  * 路径约定：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`，
  * 蓝图原版与普通物品相同；服务只支持 32/64/128/256，没传默认 64，
  * 其他尺寸（官方可到 1024）直接走官方图片服务。
- * 启用后要把该服务的域名加进 CSP 的 img-src；加载失败时回退官方图片服务。
+ * 启用后要把该服务的域名加进 CSP 的 img-src。
+ * 加载失败时按 主服务 → 备用服务（VITE_ICON_SERVICE_FALLBACK_BASE，可选）→ 官方图片服务 的顺序回退：
+ * 主服务是自家后端的 /v1/icons，备用是原来的独立图标服务，两者路径约定相同。
  */
-const ICON_SERVICE_BASE = ((import.meta.env.VITE_ICON_SERVICE_BASE as string | undefined) ?? '')
-  .trim()
-  .replace(/\/+$/, '');
+const cleanBase = (value: string | undefined): string => (value ?? '').trim().replace(/\/+$/, '');
+const ICON_SERVICE_BASE = cleanBase(import.meta.env.VITE_ICON_SERVICE_BASE as string | undefined);
+const ICON_SERVICE_FALLBACK_BASE = cleanBase(
+  import.meta.env.VITE_ICON_SERVICE_FALLBACK_BASE as string | undefined,
+);
 const ICON_SERVICE_DEFAULT_SIZE = 64;
 const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256]);
 const ICON_SERVICE_CLEAN_PREFIX = 'clean';
@@ -108,9 +112,15 @@ export const getImageUrl = (image: IMAGE): string => {
     const px = size ?? ICON_SERVICE_DEFAULT_SIZE;
     const prefix = style === 'clean' ? `${ICON_SERVICE_CLEAN_PREFIX}/` : '';
     const url = `${ICON_SERVICE_BASE}/${prefix}${id}_${px}${variant === 'bpc' ? '_bpc' : ''}.png`;
-    // 失败过的地址（或服务暂停期间）直接走官方；官方同样没有 clean 版，clean 失败时用普通版
+    // 失败过的地址（或服务暂停期间）换备用服务，再不行走官方；官方同样没有 clean 版，clean 失败时用普通版
     if (serviceUsable() && !failedServiceUrls.has(url)) {
       return url;
+    }
+    if (ICON_SERVICE_FALLBACK_BASE) {
+      const backup = `${ICON_SERVICE_FALLBACK_BASE}${url.slice(ICON_SERVICE_BASE.length)}`;
+      if (!failedServiceUrls.has(backup)) {
+        return backup;
+      }
     }
   }
 
@@ -141,7 +151,10 @@ export const getOfficialImageUrl = (image: IMAGE): string => {
  * 返回 undefined 表示这不是外部图标服务的图，或已经换过。
  */
 export const officialFallbackFor = (src: string): string | undefined => {
-  if (!ICON_SERVICE_BASE || !src.startsWith(`${ICON_SERVICE_BASE}/`)) {
+  const fromPrimary = Boolean(ICON_SERVICE_BASE) && src.startsWith(`${ICON_SERVICE_BASE}/`);
+  const fromBackup =
+    Boolean(ICON_SERVICE_FALLBACK_BASE) && src.startsWith(`${ICON_SERVICE_FALLBACK_BASE}/`);
+  if (!fromPrimary && !fromBackup) {
     return undefined;
   }
   const match = ICON_SERVICE_FILE.exec(src);
@@ -149,7 +162,16 @@ export const officialFallbackFor = (src: string): string | undefined => {
     return undefined;
   }
   failedServiceUrls.add(src);
-  noteServiceResult(false);
+  if (fromPrimary) {
+    noteServiceResult(false);
+    // 主服务失败：先试备用服务（同样的路径）
+    if (ICON_SERVICE_FALLBACK_BASE) {
+      const backup = `${ICON_SERVICE_FALLBACK_BASE}${src.slice(ICON_SERVICE_BASE.length)}`;
+      if (!failedServiceUrls.has(backup)) {
+        return backup;
+      }
+    }
+  }
   return getOfficialImageUrl({
     category: 'types',
     id: Number(match[1]),
@@ -182,7 +204,11 @@ export const installIconFallback = (target: Document = document): void => {
     'load',
     (event) => {
       const element = event.target;
-      if (element instanceof HTMLImageElement && ICON_SERVICE_BASE && element.src.startsWith(`${ICON_SERVICE_BASE}/`)) {
+      if (
+        element instanceof HTMLImageElement &&
+        ICON_SERVICE_BASE &&
+        element.src.startsWith(`${ICON_SERVICE_BASE}/`)
+      ) {
         noteServiceResult(true);
       }
     },
