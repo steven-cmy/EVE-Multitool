@@ -1,0 +1,145 @@
+{
+  "br": {
+    "title": "戦闘レポート",
+    "kicker": "キルメール集計",
+    "intro": "キルメール、または星系と時刻から戦闘を見つけ、誰が誰と戦ったかと各陣営の ISK、ポイント、艦船を確認します。データは zKillboard と ESI から取得します。",
+    "input": {
+      "mode": {
+        "kill": "キルメール",
+        "system": "星系と時刻"
+      },
+      "kill": "キルメールのリンクまたは ID",
+      "killHint": "zKillboard または ESI のキルメールのリンク、または数字の ID",
+      "system": "星系",
+      "systemHint": "名前または ID で検索",
+      "time": "時刻（UTC）",
+      "timeHint": "例：2026-12-01 18:30",
+      "run": "戦闘を探す",
+      "running": "検索中…"
+    },
+    "errors": {
+      "badKill": "キルメールのリンクまたは ID ではありません。",
+      "badTime": "時刻は UTC で YYYY-MM-DD HH:mm の形式で入力してください。",
+      "noSystem": "星系を選択してください。",
+      "notFound": "zKillboard にそのキルメールはありません。",
+      "failed": "キルメールを読み込めませんでした：{message}",
+      "trackFailed": "星系をまたいだ戦闘を追跡できませんでした：{message}"
+    },
+    "status": {
+      "loading": "zKillboard からキルメールを取得しています…",
+      "tracking": "主要な勢力を星系をまたいで追跡しています…"
+    },
+    "results": {
+      "title": "交戦",
+      "none": "その時刻付近に交戦は見つかりませんでした。5 分未満のキルメールはまだ取得できません。",
+      "window": "{system} で {from} から {to}（UTC）を検索しました。",
+      "isolated": "{count} 件のキルは交戦にまとまりませんでした。",
+      "item": "{kills} キル · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end}（UTC）· {system}",
+      "summary": "{kills} キル · 撃破 {isk} ISK · {points} ポイント",
+      "sideColumn": "陣営",
+      "side": "第 {n} 陣営",
+      "other": "その他",
+      "shipLine": "出撃 {flown}、喪失 {lost}",
+      "pods": "失ったカプセル：{count}",
+      "parties": "アライアンス/コーポレーション",
+      "moveTo": "別の陣営へ移動",
+      "reset": "陣営をリセット"
+    },
+    "cols": {
+      "pilots": "パイロット",
+      "kills": "キル",
+      "losses": "喪失",
+      "iskKilled": "撃破 ISK",
+      "iskLost": "喪失 ISK",
+      "efficiency": "効率",
+      "points": "ポイント"
+    },
+    "note": "キルメールにはダメージを与えたか撃破されたパイロットだけが載るため、パイロット数と艦船数は下限です。ISK とポイントは zKillboard の値です。",
+    "level": {
+      "engagement": "交戦",
+      "battle": "戦闘",
+      "hint": "交戦は同じ星系の同じ場所での撃ち合いです。戦闘は複数の場所や星系をまたぐ追撃をまとめたもの。作戦は数時間のうちに同じ艦隊が戦った複数の戦闘で、相手が違っていても構いません。",
+      "operation": "作戦",
+      "ourSide": "自陣営"
+    },
+    "timeline": {
+      "title": "時間ごとの損失 ISK",
+      "axis": "{start} – {end}（UTC）、1 本あたり {minutes} 分"
+    },
+    "links": {
+      "title": "同じ戦闘とみなす理由",
+      "line": "{kind} · 確度{confidence} · 共通パイロット {overlap}% · {gap} 分差",
+      "kind": {
+        "same-system": "同じ星系",
+        "gate": "スターゲート、{jumps} ジャンプ",
+        "jump": "ジャンプまたはシノ、{ly} 光年",
+        "wormhole": "ワームホール経由の可能性",
+        "same-fleet": "同じ主力メンバー"
+      },
+      "confidence": {
+        "high": "高",
+        "medium": "中",
+        "low": "低"
+      }
+    },
+    "share": {
+      "copy": "画像としてコピー",
+      "copied": "画像をクリップボードにコピーしました。",
+      "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
+      "failed": "画像を作成できませんでした。",
+      "range": "{start} – {end}（UTC）"
+    },
+    "kills": {
+      "time": "時刻（UTC）",
+      "system": "星系",
+      "ship": "失った船",
+      "victim": "被害者",
+      "side": "陣営",
+      "value": "価値",
+      "hint": "時刻をクリックすると、zKillboard のキルメールが新しいタブで開きます。"
+    },
+    "children": {
+      "battle": "含まれる遭遇（{count}）",
+      "operation": "含まれる戦闘（{count}）",
+      "place": "場所",
+      "value": "価値",
+      "offset": "この星系の最初の地点から {distance}",
+      "inside": "遭遇 {count} 件を含む"
+    },
+    "head": {
+      "duration": "所要 {minutes} 分",
+      "totalLost": "総損失 {isk}",
+      "pilots": "{count} 人",
+      "kills": "{count} キル"
+    },
+    "team": {
+      "shipsLost": "失った艦船",
+      "damage": "与ダメージ"
+    },
+    "tabs": {
+      "involved": "参加者",
+      "damage": "ダメージ",
+      "timeline": "タイムライン",
+      "kills": "キルメール（{count}）",
+      "parts": "内訳"
+    },
+    "pilots": {
+      "pilot": "パイロット",
+      "damage": "ダメージ",
+      "lostValue": "損失額"
+    },
+    "damage": {
+      "byShip": "艦種別ダメージ",
+      "byPilot": "パイロット別ダメージ",
+      "note": "ダメージは各キルメールの攻撃者ごとの合計値で、キルメールに載った人だけが対象です。1 発ごとのダメージはないため、ダメージ速度は表示しません。"
+    },
+    "lone": {
+      "inferred": "最近のキルメールから推定",
+      "detail": "最近 {looked} 件のうち、この陣営と同じ場面 {together} 回、敵対 {against} 回",
+      "looking": "単独の勢力の最近のキルメールを照会中…"
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "types": {
+    "market": "Mercado",
+    "category": "Categoría",
+    "browse": "Explorar",
+    "dossier": "Ficha",
+    "itemsCount": "{count} entradas",
+    "empty": "Nada que mostrar",
+    "published": "Publicado",
+    "openInFitting": "Abrir en equipamiento",
+    "unpublished": "No publicado",
+    "showUnpublished": "Mostrar no publicados",
+    "loadFailed": "Error al cargar",
+    "notFound": {
+      "title": "No encontrado",
+      "description": "Este objeto no existe en la exportación de datos estáticos de EVE."
+    },
+    "attributes": {
+      "overview": "Descripción",
+      "attributes": "Atributos",
+      "other": "Otros",
+      "skills": "Habilidades requeridas",
+      "roleBonuses": "Bonificaciones de función",
+      "miscBonuses": "Otras bonificaciones",
+      "yes": "Sí",
+      "no": "No",
+      "level": "Nivel {level}",
+      "size": {
+        "small": "Pequeño",
+        "medium": "Mediano",
+        "large": "Grande",
+        "extraLarge": "Extragrande"
+      },
+      "raw": "Datos sin procesar",
+      "market": "Mercado",
+      "perLevel": "Por nivel de {skill}:"
+    },
+    "chip": {
+      "type": "TIPO {id}",
+      "group": "GRUPO {id}",
+      "market": "MERCADO {id}"
+    },
+    "groupId": "Grupo {id}",
+    "categoryId": "Categoría {id}",
+    "iconAlt": "Icono del objeto {id}",
+    "renderAlt": "Render del objeto {id}",
+    "path": {
+      "inventory": "Ruta del objeto",
+      "market": "Ruta del mercado"
+    },
+    "skillTree": {
+      "progress": "Entrenado {current} / requiere {required}",
+      "met": "Requisito cumplido",
+      "unmet": "Requisito sin cumplir"
+    },
+    "compare": {
+      "tab": "Comparar",
+      "attribute": "Atributo",
+      "onlyDiff": "Mostrar solo las diferencias",
+      "price": "Precio estimado",
+      "sortBy": "Ordenar por {name}",
+      "empty": "No hay otras variantes en el mismo grupo y grupo de mercado.",
+      "truncated": "Se muestran solo {count} objetos.",
+      "current": "Actual",
+      "failed": "No se pudieron cargar los datos de comparación.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Facción",
+        "5": "Oficial",
+        "6": "Deadspace",
+        "14": "Tech III"
+      },
+      "layoutVertical": "Objetos en columnas",
+      "layoutHorizontal": "Objetos en filas",
+      "item": "Objeto",
+      "best": "Mejor",
+      "worst": "Peor",
+      "legendMiddle": "Entre el mejor y el peor",
+      "assumedHigh": "El SDE no indica dirección; se cuenta mayor como mejor",
+      "legend": "Verde es mejor y rojo peor, según la dirección de cada atributo en el SDE (se invierte si menor es mejor; sin dirección, mayor cuenta como mejor). Las marcas ▲/▼ señalan también el mejor y el peor. Los valores iguales y los atributos no numéricos no se colorean."
+    },
+    "resist": {
+      "shield": "Resistencias del escudo",
+      "armor": "Resistencias del blindaje",
+      "hull": "Resistencias de la estructura"
+    },
+    "tabs": {
+      "usedBy": "Usado por",
+      "usedWith": "Se usa con",
+      "industry": "Industria",
+      "process": "Proceso",
+      "pi": "Planetario",
+      "mine": "Minería"
+    },
+    "usage": {
+      "empty": "No se encontró nada para este objeto.",
+      "showMore": "Mostrar {count} más",
+      "by": {
+        "skill": "Objetos que requieren esta habilidad",
+        "weapon": "Armas que pueden dispararlo",
+        "manufacturing": "Usado como material en fabricación",
+        "reaction": "Usado como material en reacciones",
+        "invention": "Usado como entrada en invención",
+        "reverse": "Copia · {n} ejecuciones · mínimo: coste de ingeniería inversa",
+        "ship": "Naves que pueden equiparlo"
+      },
+      "with": {
+        "charge": "Munición y cargas compatibles",
+        "fitting": "Objetos restringidos a esta nave"
+      }
+    },
+    "industry": {
+      "none": "Este objeto no se puede fabricar ni producir mediante una reacción.",
+      "blueprint": "Plano",
+      "import": "Importar a la herramienta de Industria",
+      "openReaction": "Abrir en Reacciones",
+      "addToPlan": "Añadir al plan de producción"
+    },
+    "process": {
+      "time": "Tiempo",
+      "inputs": "Entradas",
+      "outputs": "Salidas",
+      "skills": "Habilidades necesarias",
+      "item": "Objeto",
+      "baseQuantity": "Por ejecución",
+      "totalQuantity": "Total",
+      "totalPrice": "Precio total",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} artículo(s) sin precio no incluidos",
+      "none": "Este plano no tiene actividades.",
+      "noTool": "Aún no hay calculadora para esta actividad",
+      "activity": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacción",
+        "invention": "Invención",
+        "copying": "Copia",
+        "research_material": "Investigación de eficiencia de material",
+        "research_time": "Investigación de eficiencia de tiempo"
+      },
+      "import": {
+        "manufacturing": "Importar a Industria (fabricación)",
+        "invention": "Abrir en Invención",
+        "research_material": "Abrir en Investigación",
+        "research_time": "Abrir en Investigación",
+        "copying": "Abrir en Copia",
+        "inventionOf": "Inventar este plano",
+        "reverse": "Abrir en Ingeniería inversa",
+        "reverseOf": "Obtener este plano por ingeniería inversa",
+        "reaction": "Abrir en Reacciones"
+      }
+    },
+    "retry": "Reintentar"
+  },
+  "browse": {
+    "title": "Explorador de objetos",
+    "modeMarket": "Mercado",
+    "modeCategory": "Categorías",
+    "expand": "Expandir",
+    "collapse": "Contraer"
+  }
+}

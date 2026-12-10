@@ -1,0 +1,43 @@
+{
+  "rdf": {
+    "title": "RDF計算機",
+    "kicker": "RAMPANCYサイト",
+    "rampancy": "Rampancy",
+    "location": {
+      "title": "場所",
+      "low": "C1/C2/C3",
+      "mid": "C4",
+      "high": "C5/C6"
+    },
+    "capital": {
+      "title": "キャピタル使用",
+      "none": "キャピタルなし",
+      "t1carrier": "T1キャリアー",
+      "other": "その他のキャピタル"
+    },
+    "waves": "ウェーブ",
+    "isk_per_ehp": "ISK/EHP",
+    "total_ehp": "合計EHP",
+    "total_loot": "戦利品総額（ドローン除く）",
+    "total_rdd": "RDDドロップ合計",
+    "detail": "詳細",
+    "wave_rdd": "ウェーブのRDDドロップ",
+    "peak_dps": "最大DPS",
+    "wave_ehp": "ウェーブEHP",
+    "wave_loot": "最終ウェーブの戦利品額（ドローン除く）",
+    "wave_clear_time": "最終ウェーブの掃討時間",
+    "total_clear_time": "合計掃討時間",
+    "focus_fire_efficiency": "集中砲火の効率",
+    "isk_per_hour": "ISK/時",
+    "isk_per_tick": "ISK/ティック（20分）",
+    "disclaimer": "注意: このデータはプレイヤーから集めた平均値で計算しています。正確さを心がけていますが、実際の値はさまざまな要因で変わります。参考としてご利用ください。",
+    "threat_tier": {
+      "0": "最小",
+      "1": "中程度",
+      "2": "深刻",
+      "3": "危機的",
+      "title": "脅威レベル",
+      "NaN": "-"
+    }
+  }
+}

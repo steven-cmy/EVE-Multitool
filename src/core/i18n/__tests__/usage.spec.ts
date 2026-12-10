@@ -1,7 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import en from '../en-US.json';
+import { loadMessages } from './messages';
+
+const en = loadMessages('en-US');
 
 const source = (dir: string): string =>
   readdirSync(dir, { withFileTypes: true })

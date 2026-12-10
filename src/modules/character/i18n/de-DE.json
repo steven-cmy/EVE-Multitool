@@ -1,0 +1,30 @@
+{
+  "character": {
+    "title": "Charakterdaten",
+    "notLoggedIn": "Melde dich mit einem EVE-Charakter an, um Fertigkeiten, Blaupausen, Besitz und Industrieaufträge zu importieren.",
+    "hint": "Die Daten liegen nur in diesem Browser und werden von Hand aktualisiert; es gibt kein Polling.",
+    "kinds": {
+      "skills": "Fertigkeiten",
+      "blueprints": "Blaupausen",
+      "assets": "Besitz",
+      "jobs": "Industrieaufträge",
+      "planets": "Planetare Kolonien"
+    },
+    "count": "{count} Einträge",
+    "updated": "Aktualisiert {time}",
+    "never": "Noch nicht importiert",
+    "assetsNote": "Eingebaute Module, Implantate u. ä. werden verworfen; nur Lagerbestand bleibt.",
+    "refresh": "Aktualisieren",
+    "wait": "Wieder in {minutes} Min.",
+    "grant": "Zugriff erteilen",
+    "errors": {
+      "missingScope": "Für diese Daten fehlt noch die Berechtigung.",
+      "unauthorized": "Anmeldung abgelaufen.",
+      "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
+      "server": "ESI hat Probleme, bitte später erneut versuchen.",
+      "network": "Netzwerkfehler, bitte Verbindung prüfen.",
+      "notFound": "Nicht gefunden.",
+      "http": "Die Anfrage ist fehlgeschlagen."
+    }
+  }
+}

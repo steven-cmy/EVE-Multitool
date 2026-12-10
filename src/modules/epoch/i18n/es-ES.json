@@ -1,0 +1,21 @@
+{
+  "epoch": {
+    "title": "Hora",
+    "kicker": "RELOJ",
+    "live": "Ir a ahora",
+    "copyDiscord": "Copiar marca de tiempo de Discord",
+    "UTC": "Hora EVE/UTC",
+    "local": "Hora local",
+    "calc": {
+      "year": "Año(s)",
+      "month": "Mes(es)",
+      "week": "Semana(s)",
+      "day": "Día(s)",
+      "hour": "Hora(s)",
+      "minute": "Min",
+      "second": "Seg",
+      "add": "Sumar",
+      "subtract": "Restar"
+    }
+  }
+}

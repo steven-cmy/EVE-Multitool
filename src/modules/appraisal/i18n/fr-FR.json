@@ -1,0 +1,70 @@
+{
+  "appraisal": {
+    "title": "Estimation",
+    "kicker": "MARCHÉ",
+    "subtitle": "Collez des objets pour les estimer sur le marché sélectionné.",
+    "placeholder": "Collez un fitting EFT, un inventaire, un scan de soute, des objets de contrat ou une liste, p. ex. 10 x Tritanium ou Pyerite 500",
+    "estimate": "Estimer",
+    "modeExact": "Précis",
+    "modeQuick": "Rapide",
+    "progress": "Estimés : {done} / {total}",
+    "exactNote": "Précis : ordres d'achat et de vente en direct du marché choisi ; une requête par objet.",
+    "quickNote": "Rapide : prix moyen de référence CCP pour tout New Eden, pas un prix de marché local.",
+    "capWarning": "Plus de 300 objets ; seuls les 300 premiers ont été estimés.",
+    "unrecognized": "Lignes non reconnues",
+    "noReference": "Sans référence",
+    "totalBuy": "Total achat",
+    "totalSell": "Total vente",
+    "totalReference": "Total référence",
+    "totalVolume": "Volume total",
+    "abyssalTag": "Abyssal · non valorisé",
+    "noMarket": "Aucun ordre",
+    "unknownSectionNote": "Certaines sections du killmail n'ont pas été reconnues selon la langue ; leurs objets sont toujours comptés, quelle que soit la sélection Largués / Détruits.",
+    "bpcTag": {
+      "copy": "Copie · {n} exécutions · bas : coût de copie",
+      "invention": "Copie · {n} exécutions · bas : coût d'invention",
+      "none": "Copie · {n} exécutions · ni copie ni invention possible",
+      "special": "Copie · {n} exécutions · plan de faction / spécial",
+      "removed": "Copie · {n} exécutions · retiré du jeu, non estimé"
+    },
+    "removedTag": "Retiré du jeu · non estimé",
+    "formAll": "Version du plan",
+    "form": {
+      "bpc": "Copie",
+      "bpo": "Original"
+    },
+    "formAssumed": "Version non indiquée : copie supposée",
+    "bpcLoss": "La fabriquer fait perdre de l'argent",
+    "totalRange": "Fourchette estimée",
+    "rangeSell": "Vente",
+    "rangeBuy": "Achat",
+    "rangeReference": "Référence",
+    "estimateNote": "Le total d'achat, le total de vente et les colonnes de prix ne contiennent que des prix pris sur le marché. Les copies de plans n'ont pas d'ordres de marché ; elles reçoivent donc une fourchette estimée à part, ajoutée au total de la fourchette. Bas = ce qu'il en coûterait pour refaire la copie : pour un T1, les frais du travail de copie ; pour un T2, le coût d'invention attendu par exécution multiplié par les exécutions restantes (compétences V, sans decryptor) ; les originaux T2 sont considérés comme inexistants. Les objets non publiés ne sont pas estimés. Pour un T3, ce sont les coûts attendus de rétro-ingénierie (relique, data cores et frais du travail, chaque plan possible étant supposé équiprobable). Les plans de faction, de scénario et autres plans spéciaux n'ont pas d'original en circulation et ne peuvent pas être inventés : leur bas est 0. Haut = ce qu'un fabricant pourrait payer : revenu du produit après 7,5 % de taxe, moins les matériaux au ME du contrat, moins les frais de travail, moins 10 % de profit sur le coût ; jamais en dessous du bas, et une copie dont la fabrication fait perdre de l'argent est signalée. Produits, matériaux et data cores sont valorisés à la moyenne de référence de CCP, quel que soit le mode choisi. Le prix de l'original, le temps, la recherche et la rareté sont exclus : ce sont des fourchettes approximatives, pas des prix. Les modules abyssaux ne sont pas valorisés : leur valeur dépend d'attributs tirés qui ne figurent pas dans le texte collé, consultez Mutamarket.",
+    "scopeLabel": "Objets du killmail",
+    "scopeAll": "Tous",
+    "scopeDropped": "Largués",
+    "scopeDestroyed": "Détruits",
+    "column": {
+      "name": "Objet",
+      "quantity": "Qté",
+      "buy": "Achat (unité)",
+      "sell": "Vente (unité)",
+      "subtotal": "Sous-total",
+      "estimate": "Estimation (bas – haut)",
+      "reference": "Référence (unité)",
+      "volume": "Volume",
+      "buyAverage": "Achat (moyenne)",
+      "sellAverage": "Vente (moyenne)"
+    },
+    "shortcutHint": "Ctrl+Entrée pour évaluer",
+    "pricingLabel": "Calcul du prix",
+    "pricing": {
+      "walk": "Mode exécution"
+    },
+    "walkNote": "Mode exécution : la quantité est remplie ordre par ordre depuis le meilleur prix sur le marché choisi ; les colonnes unitaires donnent le prix moyen. S’il manque des ordres, seule la partie réalisable est comptée.",
+    "shortTag": "Ordres insuffisants",
+    "shortSell": "Ordres de vente insuffisants : seulement {filled} sur {quantity} comptés",
+    "shortBuy": "Ordres d’achat insuffisants : seulement {filled} sur {quantity} comptés",
+    "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable."
+  }
+}

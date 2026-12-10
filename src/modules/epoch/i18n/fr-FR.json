@@ -1,0 +1,21 @@
+{
+  "epoch": {
+    "title": "Heure",
+    "kicker": "HORLOGE",
+    "live": "Revenir à maintenant",
+    "copyDiscord": "Copier l'horodatage Discord",
+    "UTC": "Heure EVE/UTC",
+    "local": "Heure locale",
+    "calc": {
+      "year": "Année(s)",
+      "month": "Mois",
+      "week": "Semaine(s)",
+      "day": "Jour(s)",
+      "hour": "Heure(s)",
+      "minute": "Min",
+      "second": "S",
+      "add": "Ajouter",
+      "subtract": "Soustraire"
+    }
+  }
+}
