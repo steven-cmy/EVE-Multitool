@@ -9,7 +9,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { systemRowName, type BlueprintActivity, type SdeSystemSearchRow } from '@/core/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { setPendingAppraisal } from '@/shared/appraisalQueue';
+import { emit as emitEvent } from '@/core/events/bus';
 import { STRUCTURE_TYPE_IDS } from '@/modules/industry/domain/constants';
 import { useInventionSource } from '@/modules/industry/store/useInventionSource';
 import { activityLocation, availableActivities, type ManufactureCarry } from '@/modules/industry/domain/activities';
@@ -95,8 +95,7 @@ const goActivity = (next: ActivityKey) => {
 };
 const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]) => {
   if (items.length === 0) return;
-  setPendingAppraisal(items);
-  void router.push({ name: 'appraisal' });
+  emitEvent('items:appraise', { items });
 };
 const scrollTo = (selector: string) => document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 /** 设施设置是面板里最后一个折叠项：折叠着的先展开，再滚到它 */

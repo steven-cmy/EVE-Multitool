@@ -411,7 +411,7 @@ import { loadSlotSkillIds } from '@/modules/industry/store/usePlanCrew';
 import { nextTick } from 'vue';
 import { inventionLocation } from '@/modules/industry/domain/jobs/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/modules/industry/domain/importLink';
-import { setPendingAppraisal } from '@/shared/appraisalQueue';
+import { emit } from '@/core/events/bus';
 import {
   getBlueprint,
   getBlueprintByProduct,
@@ -478,8 +478,7 @@ const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]
   if (items.length === 0) {
     return;
   }
-  setPendingAppraisal(items);
-  void router.push({ name: 'appraisal' });
+  emit('items:appraise', { items });
 };
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();

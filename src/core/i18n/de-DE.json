@@ -155,6 +155,11 @@
       "normal": "Standard",
       "larger": "Größer",
       "largest": "Größte"
+    },
+    "modules": {
+      "title": "Werkzeuge",
+      "hint": "Nicht benötigte Werkzeuge ausblenden. Sie verschwinden aus Menü und Startseite; die Änderung gilt nach dem Neuladen.",
+      "reload": "Zum Anwenden neu laden"
     }
   }
 }

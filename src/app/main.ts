@@ -28,4 +28,4 @@ app.mount('#app');
 
 installIconFallback();
 evictOldCache().catch(console.warn);
-startModules();
+startModules(router);

@@ -155,6 +155,11 @@
       "normal": "Standard",
       "larger": "Larger",
       "largest": "Largest"
+    },
+    "modules": {
+      "title": "Tools",
+      "hint": "Turn off tools you do not use. They disappear from the menu and the home page; the change applies after a reload.",
+      "reload": "Reload to apply"
     }
   }
 }

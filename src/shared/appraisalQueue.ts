@@ -2,11 +2,9 @@
 /** 跨页面传递“待估价”条目；只放 sessionStorage，刷新后不保留。 */
 const KEY = 'appraisal-pending';
 
-export interface PendingAppraisalItem {
-  typeID?: number;
-  name: string;
-  quantity: number;
-}
+import type { PendingAppraisalItem } from '@/core/events/events';
+
+export type { PendingAppraisalItem };
 
 export function setPendingAppraisal(items: PendingAppraisalItem[]): void {
   if (typeof sessionStorage === 'undefined' || items.length === 0) {

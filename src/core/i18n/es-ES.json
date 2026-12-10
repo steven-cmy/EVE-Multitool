@@ -155,6 +155,11 @@
       "normal": "Estándar",
       "larger": "Mayor",
       "largest": "Máximo"
+    },
+    "modules": {
+      "title": "Herramientas",
+      "hint": "Desactiva las herramientas que no uses. Desaparecen del menú y de la página de inicio; el cambio se aplica al recargar.",
+      "reload": "Recargar para aplicar"
     }
   }
 }
