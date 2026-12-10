@@ -18,10 +18,10 @@
 import { computed, ref, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { SCOPE_SKILLS } from '@/core/esi/scopes';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
-import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { useCharacterStore } from '@/modules/character';
+import { useProfileStore } from '@/modules/industry';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import type { CharacterProfile } from '@/modules/industry/domain/plan/types';
+import type { CharacterProfile } from '@/modules/industry';
 import { isOwnCharacter, presetCharacter, type PresetKind } from '@/modules/mining/domain/characters';
 import { esiProfileId } from '@/shared/skillLevels';
 

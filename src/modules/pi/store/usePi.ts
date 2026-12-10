@@ -1,10 +1,10 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { getPlanetSchematics, getSearchRowMap, searchRowName } from '@/core/sde';
 import type { SdeSearchRow } from '@/core/sde';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useItemPrices } from '@/shared/market/useItemPrices';
-import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { useProfileStore } from '@/modules/industry';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { buildPiGraph, type PiGraph } from '@/modules/pi/domain/graph';
 import { PI_SKILL, commandCenterAt, maxColonies, maxCommandCenterLevel, remoteSensingRangeLy } from '@/modules/pi/domain/skills';

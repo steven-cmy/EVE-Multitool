@@ -12,7 +12,7 @@
  * 暴击（随机的额外产量）和无人机产量没有纳入，用「额外 m³/小时」手填。
  */
 import { applyPercents } from './harvest/engine';
-import { compareOptions, type ReprocessAdvice } from '../../reprocess/domain/compare';
+import { compareOptions, type ReprocessAdvice } from '@/modules/reprocess';
 
 export { applyPercents };
 

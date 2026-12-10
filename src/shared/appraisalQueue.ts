@@ -1,4 +1,3 @@
-import type { ParsedLine } from '../modules/appraisal/domain/parse';
 
 /** 跨页面传递“待估价”条目；只放 sessionStorage，刷新后不保留。 */
 const KEY = 'appraisal-pending';
@@ -40,7 +39,9 @@ export function takePendingAppraisal(): PendingAppraisalItem[] {
 }
 
 /** 把估价款目转成估价页 textarea 能解析的文本。 */
-export function appraisalLines(items: PendingAppraisalItem[]): ParsedLine[] {
+export function appraisalLines(
+  items: PendingAppraisalItem[],
+): { raw: string; name: string; quantity: number }[] {
   return items.map((item) => ({
     raw: `${item.name} x${item.quantity}`,
     name: item.name,

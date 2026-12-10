@@ -48,8 +48,8 @@ import type { FleetCrystal, FleetOreRate } from '@/modules/mining/domain/fleet';
 import { basisPrice, type PriceBasis } from '@/shared/market/priceBasis';
 import { loadOreRows, type OreRow } from '@/modules/mining/domain/data';
 import { computeOreValue, haulTripsPerHour, type OreValue } from '@/modules/mining/domain/engine';
-import { listOreGroups } from '@/modules/reprocess/domain/data';
-import { refinedValuePerUnit } from '@/modules/reprocess/domain/yield';
+import { listOreGroups } from '@/modules/reprocess';
+import { refinedValuePerUnit } from '@/modules/reprocess';
 
 export type OreMode = 'ore' | 'ice' | 'moon';
 

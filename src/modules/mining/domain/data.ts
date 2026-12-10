@@ -7,7 +7,7 @@ import {
   type Localized,
 } from '@/core/sde';
 import { listTypeIdsByAttributes, listTypeIdsByModifier, mergeIds } from '@/core/sde/lists';
-import { loadGroupItems, type ReprocessItem } from '../../reprocess/domain/data';
+import { loadGroupItems, type ReprocessItem } from '@/modules/reprocess';
 import {
   CRYSTAL_GROUP_IDS,
   DEFAULT_SKILL_BONUS,

@@ -79,7 +79,7 @@
 import { computed, ref, shallowRef, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import HarvestCalculator from '@/modules/mining/ui/harvest/HarvestCalculator.vue';
-import { formatJobDuration } from '@/modules/industry/ui/format';
+import { formatJobDuration } from '@/modules/industry';
 import MiningSetup from '@/modules/mining/ui/MiningSetup.vue';
 import {
   LEAD_ID,

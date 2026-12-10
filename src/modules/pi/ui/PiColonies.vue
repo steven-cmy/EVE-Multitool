@@ -7,7 +7,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { SCOPE_PLANETS } from '@/core/esi/scopes';
 import { usePiPrices } from '@/modules/pi/store/usePi';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import type { PriceBasis } from '@/shared/market/priceBasis';

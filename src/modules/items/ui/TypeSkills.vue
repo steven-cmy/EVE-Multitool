@@ -49,7 +49,7 @@ import {
 } from '@/core/sde';
 import { romanLevel } from '@/core/sde/format';
 import { skillLevels } from '@/core/esi/characterData';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 

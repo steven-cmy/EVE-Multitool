@@ -9,7 +9,7 @@ import {
 import { getReferencePrices } from '@/core/capabilities/prices';
 import { SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
 import type { EsiBlueprintRow } from '@/core/esi/characterData';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { ALPHA_TAX, SCC_SURCHARGE } from '@/modules/industry/domain/constants';

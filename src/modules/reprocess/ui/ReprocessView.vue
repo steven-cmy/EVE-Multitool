@@ -267,12 +267,12 @@ import { usePriceBasis } from '@/shared/market/usePriceBasis';
 import { basisPrice } from '@/shared/market/priceBasis';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
-import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { useProfileStore } from '@/modules/industry';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
-import { isEstimated } from '@/modules/industry/domain/formulaSources';
-import { parseLines } from '@/modules/appraisal/domain/parse';
-import { resolveLines } from '@/modules/appraisal/domain/resolve';
+import { useCharacterStore } from '@/modules/character';
+import { isEstimated } from '@/modules/industry';
+import { parseLines } from '@/modules/appraisal';
+import { resolveLines } from '@/modules/appraisal';
 import {
   loadGroupItems,
   loadReprocessItem,

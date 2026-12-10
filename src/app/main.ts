@@ -11,7 +11,7 @@ import i18n from '@/core/i18n';
 import { evictOldCache } from '@/core/db/db';
 import { installIconFallback } from '@/core/images';
 import { applyFontSize, loadSettings } from '@/core/settings/settings';
-import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { startModules } from '@/app/modules';
 
 // 先应用字号再挂载，避免先按标准档渲染一帧再跳变
 applyFontSize(loadSettings().fontSize);
@@ -25,5 +25,4 @@ app.mount('#app');
 
 installIconFallback();
 evictOldCache().catch(console.warn);
-// 载入工业共用档案；首次会把旧的 industry-params 迁移成档案
-useProfileStore().load().catch(console.warn);
+startModules();

@@ -10,7 +10,7 @@ import {
 } from '@/core/industry';
 import { getReferencePrices } from '@/core/capabilities/prices';
 import { ensureReactionRigDefs, useReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { SCC_SURCHARGE } from '@/modules/industry/domain/constants';

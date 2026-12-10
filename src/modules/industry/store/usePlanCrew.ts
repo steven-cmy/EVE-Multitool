@@ -1,7 +1,7 @@
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue';
 import { SCOPE_JOBS, SCOPE_SKILLS } from '@/core/esi/scopes';
 import { findTypeByExactName } from '@/core/sde';
-import { useCharacterStore, type RefreshResult } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore, type RefreshResult } from '@/modules/character';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';

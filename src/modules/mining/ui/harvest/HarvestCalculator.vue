@@ -115,11 +115,11 @@
 import { computed, ref, watch, onMounted, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/core/sde';
-import { formatJobDuration } from '@/modules/industry/ui/format';
+import { formatJobDuration } from '@/modules/industry';
 import MiningCharacterActions from '@/modules/mining/ui/MiningCharacterActions.vue';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { useProfileStore } from '@/modules/industry';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { isOwnCharacter, withEditedSkill } from '@/modules/mining/domain/characters';
 import {

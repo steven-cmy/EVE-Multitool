@@ -8,7 +8,7 @@ import { usePlanCrew } from '@/modules/industry/store/usePlanCrew';
 import { usePlanOwned } from '@/modules/industry/store/usePlanOwned';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import { useTypeNames } from '@/shared/type/useTypeNames';
-import { useCharacterStore } from '@/modules/character/store/CharacterStore';
+import { useCharacterStore } from '@/modules/character';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
