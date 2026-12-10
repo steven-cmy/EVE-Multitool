@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/api", "bin/server"]
+members = ["crates/core", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/mod-esi", "crates/api", "bin/server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -25,6 +25,7 @@ eve-core = { path = "crates/core" }
 eve-mod-meta = { path = "crates/mod-meta" }
 eve-mod-market = { path = "crates/mod-market" }
 eve-mod-kills = { path = "crates/mod-kills" }
+eve-mod-esi = { path = "crates/mod-esi" }
 eve-api = { path = "crates/api" }
 
 [workspace.lints.clippy]

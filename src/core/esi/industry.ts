@@ -1,4 +1,5 @@
 import { COMPAT_DATE, industryApi } from './client';
+import { backendIndustrySystems } from '@/core/backend/esiProvider';
 
 /**
  * `GET /industry/systems`（无需登录，但限流很严：industry 组 150/15 分钟）。
@@ -35,8 +36,17 @@ export async function fetchIndustrySystems(): Promise<Map<number, SystemCostIndi
   }
 
   inflight = (async () => {
-    const response = await industryApi.getIndustrySystems(COMPAT_DATE);
-    const rows = response.data as unknown as EsiIndustrySystem[];
+    const viaBackend = await backendIndustrySystems();
+    let rows: EsiIndustrySystem[];
+    let expires: number;
+    if (viaBackend) {
+      rows = viaBackend.rows as EsiIndustrySystem[];
+      expires = viaBackend.expires ?? Date.now() + 60 * 60_000;
+    } else {
+      const response = await industryApi.getIndustrySystems(COMPAT_DATE);
+      rows = response.data as unknown as EsiIndustrySystem[];
+      expires = parseExpires(response.headers as Record<string, string | undefined>);
+    }
     const data = new Map<number, SystemCostIndices>();
 
     for (const row of rows) {
@@ -47,8 +57,7 @@ export async function fetchIndustrySystems(): Promise<Map<number, SystemCostIndi
       data.set(row.solar_system_id, costs);
     }
 
-    const headers = response.headers as Record<string, string | undefined>;
-    cache = { expires: parseExpires(headers), data };
+    cache = { expires, data };
     return data;
   })().finally(() => {
     inflight = undefined;
