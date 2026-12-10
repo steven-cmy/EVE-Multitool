@@ -11,6 +11,7 @@ eve-mod-meta.workspace = true
 eve-mod-market.workspace = true
 eve-mod-kills.workspace = true
 axum.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 tower-http.workspace = true
 utoipa.workspace = true

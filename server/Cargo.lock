@@ -436,6 +436,7 @@ dependencies = [
  "eve-mod-kills",
  "eve-mod-market",
  "eve-mod-meta",
+ "serde",
  "serde_json",
  "tokio",
  "tower",
@@ -449,6 +450,10 @@ name = "eve-core"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "serde",
+ "serde_json",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

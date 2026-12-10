@@ -142,6 +142,12 @@ impl EsiClient {
         self
     }
 
+    /// 当前估计的限速令牌：(剩余, 上限)。还没见过响应头时为空。
+    pub fn quota_estimate(&self) -> Option<(u64, u64)> {
+        let quota = (*self.quota.lock().expect("quota lock"))?;
+        Some((quota.estimate() as u64, quota.limit as u64))
+    }
+
     /// 令牌低于保留量时一直等到估计值恢复，而不是只拖慢一次。
     async fn wait_for_quota(&self) {
         let mut warned = false;

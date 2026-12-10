@@ -9,7 +9,7 @@ pub mod time;
 use std::sync::Arc;
 
 use axum::Router;
-use eve_core::{BackgroundTask, Config, Ctx, Module};
+use eve_core::{BackgroundTask, Config, Ctx, Module, StatusFn};
 
 pub use http::KillsApi;
 
@@ -52,6 +52,19 @@ impl Module for KillsModule {
 
     fn routes(&self, _ctx: &Ctx) -> Router {
         http::routes(Arc::clone(&self.state))
+    }
+
+    fn status(&self) -> Option<StatusFn> {
+        let state = Arc::clone(&self.state);
+        Some(Arc::new(move || {
+            let state = Arc::clone(&state);
+            Box::pin(async move {
+                match state.db.status(state.retention_days).await {
+                    Ok(status) => serde_json::to_value(status).unwrap_or_default(),
+                    Err(error) => serde_json::json!({ "error": error.to_string() }),
+                }
+            })
+        }))
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
