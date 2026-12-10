@@ -32,3 +32,7 @@ curl.exe -H "Authorization: Bearer 你的令牌" "https://api.itworks.cc/v1/admi
 
 - 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
 - 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
+
+## 图标（`MODULES` 里加 `icons`）
+
+服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `ICONS_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。

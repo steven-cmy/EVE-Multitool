@@ -52,6 +52,15 @@ pub struct Config {
     pub kills_backfill_days: u32,
     /// EVE Ref 数据站，环境变量 `EVEREF_BASE`。
     pub everef_base: String,
+    /// 图标目录，环境变量 `ICONS_DIR`，默认 `<DATA_DIR>/icons`。
+    pub icons_dir: Option<String>,
+    /// 图标生成器程序，环境变量 `ICONS_GENERATOR`，默认在 PATH 里找 `eveicongenerator`。
+    pub icons_generator: String,
+    /// 每天检查图标更新的时间（UTC，距 0 点的分钟数），环境变量 `ICONS_CHECK_TIME`（`HH:MM`），默认 11:15。
+    /// 启动时也会检查一次。
+    pub icons_check_minute: u32,
+    /// CCP 客户端版本信息地址，环境变量 `ICONS_CLIENT_INFO_URL`。
+    pub icons_client_info_url: String,
     /// 运维接口令牌，环境变量 `ADMIN_TOKEN`；没设置（或太短）时不挂载运维接口。
     pub admin_token: Option<Secret>,
 }
@@ -111,9 +120,23 @@ impl Default for Config {
             kills_retention_days: 90,
             kills_backfill_days: 30,
             everef_base: "https://data.everef.net".to_owned(),
+            icons_dir: None,
+            icons_generator: "eveicongenerator".to_owned(),
+            icons_check_minute: 11 * 60 + 15,
+            icons_client_info_url: "https://binaries.eveonline.com/eveclient_TQ.json".to_owned(),
             admin_token: None,
         }
     }
+}
+
+/// `HH:MM` → 距 0 点的分钟数。
+pub fn parse_clock(value: &str) -> Option<u32> {
+    let (hour, minute) = value.trim().split_once(':')?;
+    let (hour, minute) = (
+        hour.trim().parse::<u32>().ok()?,
+        minute.trim().parse::<u32>().ok()?,
+    );
+    (hour < 24 && minute < 60).then_some(hour * 60 + minute)
 }
 
 fn split_list(value: &str) -> Vec<String> {
@@ -187,6 +210,19 @@ impl Config {
         if let Some(base) = lookup("EVEREF_BASE").filter(|value| !value.trim().is_empty()) {
             config.everef_base = base.trim().trim_end_matches('/').to_owned();
         }
+        if let Some(dir) = lookup("ICONS_DIR").filter(|value| !value.trim().is_empty()) {
+            config.icons_dir = Some(dir.trim().to_owned());
+        }
+        if let Some(program) = lookup("ICONS_GENERATOR").filter(|value| !value.trim().is_empty()) {
+            config.icons_generator = program.trim().to_owned();
+        }
+        if let Some(minute) = lookup("ICONS_CHECK_TIME").and_then(|value| parse_clock(&value)) {
+            config.icons_check_minute = minute;
+        }
+        if let Some(url) = lookup("ICONS_CLIENT_INFO_URL").filter(|value| !value.trim().is_empty())
+        {
+            config.icons_client_info_url = url.trim().to_owned();
+        }
         config.admin_token = lookup("ADMIN_TOKEN")
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty())
@@ -249,6 +285,19 @@ mod tests {
                 .iter()
                 .find(|(name, _)| *name == key)
                 .map(|(_, value)| (*value).to_owned())
+        }
+    }
+
+    #[test]
+    fn icons_check_time_is_configurable_and_invalid_values_keep_the_default() {
+        let config = Config::from_lookup(lookup(&[("ICONS_CHECK_TIME", "03:05")]));
+        assert_eq!(config.icons_check_minute, 3 * 60 + 5);
+        for bad in ["25:00", "12:60", "noon", ""] {
+            let value: &'static str = bad;
+            let config = Config::from_lookup(move |key| {
+                (key == "ICONS_CHECK_TIME").then(|| value.to_owned())
+            });
+            assert_eq!(config.icons_check_minute, 11 * 60 + 15, "{bad}");
         }
     }
 

@@ -16,6 +16,7 @@ use axum::{
 };
 use eve_core::{BackgroundTask, Config, Ctx, Module};
 use eve_mod_esi::{EsiApi, EsiModule};
+use eve_mod_icons::IconsModule;
 use eve_mod_kills::{KillsApi, KillsModule};
 use eve_mod_market::{MarketApi, MarketModule};
 use eve_mod_meta::{MetaApi, MetaModule};
@@ -26,7 +27,12 @@ use utoipa::OpenApi;
 
 /// 目前已实现、可以通过 `MODULES` 开关的业务模块。`meta` 始终开启。
 /// 后续阶段在这里登记 market、kills、esi。
-pub const OPTIONAL_MODULES: &[&str] = &[MarketModule::ID, KillsModule::ID, EsiModule::ID];
+pub const OPTIONAL_MODULES: &[&str] = &[
+    MarketModule::ID,
+    KillsModule::ID,
+    EsiModule::ID,
+    IconsModule::ID,
+];
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct UnknownModules(pub Vec<String>);
@@ -112,6 +118,9 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     }
     if config.modules.contains(KillsModule::ID) {
         modules.push(Box::new(KillsModule::new(&config)));
+    }
+    if config.modules.contains(IconsModule::ID) {
+        modules.push(Box::new(IconsModule::new(&config)));
     }
     if config.modules.contains(EsiModule::ID) {
         modules.push(Box::new(EsiModule::new(&config)));
