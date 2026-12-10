@@ -1,4 +1,7 @@
 # 持续把 SQLite 备份到 Cloudflare R2。库文件名等 P2 定下来后再确认。
+# 监控端口，仅容器内访问，供 healthcheck 使用
+addr: ":9090"
+
 dbs:
   - path: /data/eve.db
     replicas:

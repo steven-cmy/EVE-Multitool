@@ -2,10 +2,20 @@
 
 use std::time::Instant;
 
-use axum::{http::HeaderValue, routing::get, Router};
+use std::time::Instant as Clock;
+
+use axum::{
+    extract::Request,
+    http::HeaderValue,
+    middleware::{self, Next},
+    response::Response,
+    routing::get,
+    Router,
+};
 use eve_core::{Config, Ctx, Module};
 use eve_mod_meta::{MetaApi, MetaModule};
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
+use tracing::{debug, info, warn};
 use utoipa::OpenApi;
 
 /// 目前已实现、可以通过 `MODULES` 开关的业务模块。`meta` 始终开启。
@@ -48,6 +58,25 @@ fn cors(origins: &[String]) -> CorsLayer {
     layer.allow_origin(AllowOrigin::list(values))
 }
 
+/// 请求日志：方法、路径、状态码、耗时。不记查询串和请求头，避免把令牌写进日志；
+/// 健康检查每 30 秒一次，只在 debug 级别记。
+async fn log_requests(request: Request, next: Next) -> Response {
+    let method = request.method().clone();
+    let path = request.uri().path().to_owned();
+    let started = Clock::now();
+    let response = next.run(request).await;
+    let status = response.status().as_u16();
+    let latency_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    if path == "/healthz" {
+        debug!(target: "request", %method, %path, status, latency_ms, "request");
+    } else if status >= 500 {
+        warn!(target: "request", %method, %path, status, latency_ms, "request failed");
+    } else {
+        info!(target: "request", %method, %path, status, latency_ms, "request");
+    }
+    response
+}
+
 /// 按配置组装整个服务。配置里写了不存在的模块就报错，避免拼写错误被悄悄忽略。
 pub fn build_app(config: Config, build: String) -> Result<Router, UnknownModules> {
     let unknown: Vec<String> = config
@@ -76,7 +105,10 @@ pub fn build_app(config: Config, build: String) -> Result<Router, UnknownModules
     for module in &modules {
         app = app.nest(&format!("/v1/{}", module.id()), module.routes(&ctx));
     }
-    Ok(app.layer(cors(&config.cors_origins)))
+    info!(modules = ?ctx.mounted, tenant = %config.tenant, "modules mounted");
+    Ok(app
+        .layer(cors(&config.cors_origins))
+        .layer(middleware::from_fn(log_requests)))
 }
 
 /// 汇总所有模块的 OpenAPI 文档。

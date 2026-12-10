@@ -15,5 +15,5 @@ COPY --from=build /src/server/target/release/eve-server /usr/local/bin/eve-serve
 ARG BUILD_ID=dev
 ENV BUILD_ID=${BUILD_ID} BIND=0.0.0.0:8080
 USER eve
-EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["eve-server", "--healthcheck"]
 CMD ["eve-server"]

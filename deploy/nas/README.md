@@ -7,3 +7,10 @@
 5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
 数据目录 `/mnt/cache/appdata/eve-multitool/data` 要先建好。`litestream` 在数据库出现（P2）后才启用。
+
+## 日志与健康检查
+
+- 后端日志每行一条 JSON（`LOG_FORMAT=json`），包含启动信息、每个请求的方法、路径、状态码和耗时；不记录查询串、请求头和任何令牌。本地调试可设 `LOG_FORMAT=pretty`。
+- 级别用 `LOG_LEVEL`（error、warn、info、debug、trace，默认 info）；`RUST_LOG` 可以按模块覆盖，例如 `info,request=debug`。
+- 查看：`docker logs -f eve-multitool-server-1`，或 Unraid 的 Docker 页点容器的 Logs。日志文件每个容器最多 5 个，每个 10 MB。
+- 三个容器都有 healthcheck：server 用 `eve-server --healthcheck`，cloudflared 用 `cloudflared tunnel ready`，litestream 访问自己的监控端口。`docker ps` 的 STATUS 列能看到 `(healthy)`。
