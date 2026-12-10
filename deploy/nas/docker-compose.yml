@@ -1,0 +1,130 @@
+# Unraid（Compose Manager）上的部署文件。
+# 数据目录用缓存池路径，不要用 /mnt/user/...（SQLite 的文件锁在用户共享层上有损坏风险）。
+# 公开接口不映射端口到宿主机：cloudflared 通过容器名访问 server:8080。
+# 运维接口（状态、日志）单独监听 8081，只映射到内网（见下面 ports），不经过 Cloudflare Tunnel，公网上不存在。
+name: eve-multitool
+
+# 容器日志用 json-file 并限制大小，docker logs 和 Unraid 的日志窗口都能直接看
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  server:
+    # SERVER_TAG：生产建议钉具体版本（例如 0.33.0），更新和回滚都可控；
+    # latest 只在正式发布（master）时移动，配合手动或自动拉取更新；mb-<短号> 是集成分支的测试版本。
+    image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
+    restart: unless-stopped
+    # 默认以 99:100（Unraid 的 nobody:users）运行，数据目录要归这个用户所有；PUID/PGID 可在 Env File 里改。
+    # 数据目录必须在 Env File 里用 DATA_PATH 指定（没设置会直接报错，避免悄悄换了新目录）。
+    user: "${PUID:-99}:${PGID:-100}"
+    environment:
+      DATA_DIR: /data
+      USER_AGENT: ${USER_AGENT:-}
+      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-11:15}
+      KILLS_BACKFILL_DAYS: ${KILLS_BACKFILL_DAYS:-30}
+      KILLS_RETENTION_DAYS: ${KILLS_RETENTION_DAYS:-90}
+      MODULES: ${MODULES:-}
+      MARKET_FAST_REGIONS: ${MARKET_FAST_REGIONS:-10000002,10000043}
+      MARKET_SLOW_INTERVAL_S: ${MARKET_SLOW_INTERVAL_S:-900}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ADMIN_LISTEN: 0.0.0.0:8081
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_LOG:-}
+    volumes:
+      - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
+    # 运维接口只对内网开放：ADMIN_HOST_IP 填 NAS 的内网地址最稳妥（默认所有网卡，靠路由器不转发到公网保护）。
+    # 同一个 compose 里的其他容器（例如 Uptime Kuma）也可以直接用 http://server:8081。
+    ports:
+      - "${ADMIN_HOST_IP:-0.0.0.0}:${ADMIN_PORT:-18081}:8081"
+    cpus: 6
+    mem_limit: 8g
+    networks: [internal]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "eve-server", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN from the Cloudflare Zero Trust dashboard}
+    depends_on:
+      server:
+        condition: service_healthy
+    networks: [internal]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # 监控看板：只在内网访问（http://<NAS 内网地址>:13001），不经过 Tunnel。
+  # 和 server 在同一个网络里，检查运维接口直接用 http://server:8081。首次配置步骤见 README“监控”。
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    environment:
+      UPTIME_KUMA_PORT: "3001"
+    ports:
+      - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
+    volumes:
+      - ${KUMA_DATA_PATH:?set KUMA_DATA_PATH, the host folder for the monitoring data}:/app/data
+      # 想用“Docker 容器”类型的检查（容器停止或重启告警），取消下一行的注释。
+      # 注意：能读 Docker 套接字等于能控制这台机器上所有容器，确认只有内网可达再开；不开也能靠“运行时间”检查发现重启。
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 512m
+    networks: [internal]
+    logging: *logging
+
+  # 备份（默认不启动，不影响其余服务）：上线无误后再开，命令：
+  #   docker compose --profile backup up -d
+  # 需要先在 Env File 填好 R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY、R2_ENDPOINT、R2_BUCKET。
+  # 配置直接写在这里（不依赖旁边的文件），把 kills.db 持续复制到 R2；没填 R2 变量时只提示并待机，不会反复崩溃。
+  litestream:
+    image: litestream/litestream:0.3.13
+    profiles: [backup]
+    restart: unless-stopped
+    user: "${PUID:-99}:${PGID:-100}"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$R2_BUCKET" ] || [ -z "$$R2_ENDPOINT" ] || [ -z "$$LITESTREAM_ACCESS_KEY_ID" ]; then
+          echo "R2 backup is not configured (R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID), idling"
+          exec sleep infinity
+        fi
+        cat > /tmp/litestream.yml <<EOF
+        addr: ":9090"
+        dbs:
+          - path: /data/kills.db
+            replicas:
+              - type: s3
+                bucket: $$R2_BUCKET
+                path: kills.db
+                endpoint: $$R2_ENDPOINT
+                region: auto
+        EOF
+        exec litestream replicate -config /tmp/litestream.yml
+    environment:
+      LITESTREAM_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+    volumes:
+      - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
+    networks: [internal]
+    logging: *logging
+
+networks:
+  internal: {}

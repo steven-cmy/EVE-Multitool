@@ -1,0 +1,145 @@
+{
+  "br": {
+    "title": "Rapport de bataille",
+    "kicker": "RÉSUMÉ DES KILLMAILS",
+    "intro": "Trouvez les combats autour d’un killmail, ou d’un système et d’une heure, et voyez qui a combattu qui, avec l’ISK, les points et les vaisseaux de chaque camp. Les données viennent de zKillboard et d’ESI.",
+    "input": {
+      "mode": {
+        "kill": "Killmail",
+        "system": "Système et heure"
+      },
+      "kill": "Lien ou ID du killmail",
+      "killHint": "Un lien de killmail zKillboard ou ESI, ou l’ID numérique",
+      "system": "Système solaire",
+      "systemHint": "Rechercher par nom ou ID",
+      "time": "Heure (UTC)",
+      "timeHint": "Par exemple 2026-12-01 18:30",
+      "run": "Trouver les combats",
+      "running": "Recherche…"
+    },
+    "errors": {
+      "badKill": "Ce n’est ni un lien ni un ID de killmail.",
+      "badTime": "Saisissez l’heure au format AAAA-MM-JJ HH:mm en UTC.",
+      "noSystem": "Choisissez un système solaire.",
+      "notFound": "zKillboard ne connaît pas ce killmail.",
+      "failed": "Impossible de charger les killmails : {message}",
+      "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}"
+    },
+    "status": {
+      "loading": "Récupération des killmails sur zKillboard…",
+      "tracking": "Suivi des principaux camps à travers les systèmes…"
+    },
+    "results": {
+      "title": "Engagements",
+      "none": "Aucun engagement trouvé à cette heure. Les killmails de moins de 5 minutes ne sont pas encore disponibles.",
+      "window": "Recherche de {from} à {to} UTC dans {system}.",
+      "isolated": "{count} kills n’ont formé aucun engagement.",
+      "item": "{kills} kills · {isk} ISK"
+    },
+    "detail": {
+      "span": "{start} – {end} UTC · {system}",
+      "summary": "{kills} kills · {isk} ISK détruits · {points} points",
+      "sideColumn": "Camp",
+      "side": "Camp {n}",
+      "other": "Autres",
+      "shipLine": "{flown} engagés, {lost} perdus",
+      "pods": "Capsules perdues : {count}",
+      "parties": "Alliances/corporations",
+      "moveTo": "Déplacer vers un autre camp",
+      "reset": "Réinitialiser les camps"
+    },
+    "cols": {
+      "pilots": "Pilotes",
+      "kills": "Kills",
+      "losses": "Pertes",
+      "iskKilled": "ISK détruits",
+      "iskLost": "ISK perdus",
+      "efficiency": "Efficacité",
+      "points": "Points"
+    },
+    "note": "Les killmails ne listent que les pilotes ayant infligé des dégâts ou étant morts : le nombre de pilotes et de vaisseaux est donc un minimum. L’ISK et les points sont les valeurs de zKillboard.",
+    "level": {
+      "engagement": "Engagement",
+      "battle": "Bataille",
+      "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite entre systèmes. Une opération regroupe plusieurs batailles de la même flotte en quelques heures, même contre des ennemis différents.",
+      "operation": "Opération",
+      "ourSide": "Notre camp"
+    },
+    "timeline": {
+      "title": "ISK perdus dans le temps",
+      "axis": "{start} – {end} UTC, {minutes} min par barre"
+    },
+    "links": {
+      "title": "Pourquoi c’est une même bataille",
+      "line": "{kind} · confiance {confidence} · {overlap} % de pilotes communs · {gap} min d’écart",
+      "kind": {
+        "same-system": "Même système",
+        "gate": "Portails, {jumps} sauts",
+        "jump": "Saut ou cyno, {ly} al",
+        "wormhole": "Trou de ver possible",
+        "same-fleet": "Même noyau de flotte"
+      },
+      "confidence": {
+        "high": "élevée",
+        "medium": "moyenne",
+        "low": "faible"
+      }
+    },
+    "share": {
+      "copy": "Copier en image",
+      "copied": "Image copiée dans le presse-papiers.",
+      "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
+      "failed": "Impossible de créer l’image.",
+      "range": "{start} – {end} UTC"
+    },
+    "kills": {
+      "time": "Heure (UTC)",
+      "system": "Système",
+      "ship": "Vaisseau perdu",
+      "victim": "Victime",
+      "side": "Camp",
+      "value": "Valeur",
+      "hint": "Cliquez sur l’heure pour ouvrir le killmail sur zKillboard dans un nouvel onglet."
+    },
+    "children": {
+      "battle": "Engagements inclus ({count})",
+      "operation": "Batailles incluses ({count})",
+      "place": "Lieu",
+      "value": "Valeur",
+      "offset": "à {distance} du premier point ici",
+      "inside": "{count} engagements"
+    },
+    "head": {
+      "duration": "{minutes} min",
+      "totalLost": "Perte totale {isk}",
+      "pilots": "{count} pilotes",
+      "kills": "{count} kills"
+    },
+    "team": {
+      "shipsLost": "Vaisseaux perdus",
+      "damage": "Dégâts infligés"
+    },
+    "tabs": {
+      "involved": "Impliqués",
+      "damage": "Dégâts",
+      "timeline": "Chronologie",
+      "kills": "Killmails ({count})",
+      "parts": "Composition"
+    },
+    "pilots": {
+      "pilot": "Pilote",
+      "damage": "Dégâts",
+      "lostValue": "Valeur perdue"
+    },
+    "damage": {
+      "byShip": "Dégâts par type de vaisseau",
+      "byPilot": "Dégâts par pilote",
+      "note": "Les dégâts sont le total par attaquant sur chaque killmail et ne couvrent que les personnes présentes sur un killmail. Les dégâts par tir n’existent pas, donc aucun débit de dégâts n’est affiché."
+    },
+    "lone": {
+      "inferred": "Déduit des killmails récents",
+      "detail": "Sur {looked} killmails récents : {together} avec ce camp, {against} contre",
+      "looking": "Recherche des killmails récents des groupes isolés…"
+    }
+  }
+}

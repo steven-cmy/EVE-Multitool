@@ -1,0 +1,165 @@
+{
+  "languageName": "한국어",
+  "app": {
+    "brandSub": "툴킷 // NEW EDEN",
+    "dataSource": "데이터: EVE SDE + ESI",
+    "disclaimer": "EVE Online 및 관련 로고와 디자인은 모두 CCP hf.의 지적 재산입니다. 이 도구는 CCP hf.와 제휴하거나 보증받지 않았습니다.",
+    "iconCredit": "UI 아이콘: TurtleTools(SentientTurtle/EVE-TurtleTools)가 추출한 게임 아이콘. 아이콘 저작권 © CCP hf. All rights reserved., EVE Developer License Agreement에 따라 사용.",
+    "ssoLogin": "EVE Online으로 로그인"
+  },
+  "nav": {
+    "label": "주 메뉴",
+    "menu": "메뉴",
+    "production": "생산",
+    "combat": "전투",
+    "reference": "도구 및 자료",
+    "sections": {
+      "materials": "① 재료",
+      "manufacturing": "② 산업",
+      "planning": "③ 계획"
+    },
+    "external": {
+      "label": "외부 링크",
+      "fitdle": "Fitdle",
+      "newTab": "새 탭에서 열림"
+    }
+  },
+  "search": {
+    "placeholder": "아이템 검색…",
+    "indexMissing": "검색 색인이 없습니다. npm run sde:index를 실행하세요."
+  },
+  "home": {
+    "title": "홈",
+    "kicker": "NEW EDEN 유틸리티 터미널",
+    "headline": "뉴 에덴 도구 모음",
+    "recent": "최근 사용",
+    "stats": {
+      "tools": "도구",
+      "locales": "언어",
+      "esi": "ESI 호환 날짜"
+    },
+    "cards": {
+      "items": {
+        "title": "아이템 브라우저",
+        "desc": "분류, 그룹, 아이템 상세 정보를 정적 데이터에서 바로 확인합니다."
+      },
+      "epoch": {
+        "title": "시간",
+        "desc": "EVE 시간, 현지 시간, Discord 타임스탬프 도우미."
+      },
+      "mining": {
+        "title": "채굴",
+        "desc": "광석·얼음·위성 광석·가스 구름 가격과 함선, 모듈, 크리스탈, 스킬, 임플란트, 지휘 버스트별 시간당 채취량과 수익을 계산하고 판매와 정제를 비교합니다."
+      },
+      "reprocess": {
+        "title": "재처리",
+        "desc": "스킬, 구조물, 세금을 반영해 정제 가치와 직접 판매를 비교합니다."
+      },
+      "appraisal": {
+        "title": "감정",
+        "desc": "아이템 목록을 붙여넣고 선택한 거래소나 CCP 참고 가격으로 감정합니다."
+      },
+      "industry": {
+        "title": "산업",
+        "desc": "제조, 연구, 복사, 발명, 역설계, 반응: 블루프린트별 재료, 시간, 작업 비용, 이익을 계산합니다."
+      },
+      "fitting": {
+        "title": "함선 피팅",
+        "desc": "함선 피팅을 구성하고 능력치와 가격을 바로 확인하며 EFT, DNA, ESI를 가져오거나 내보냅니다."
+      },
+      "rdf": {
+        "title": "RDF",
+        "desc": "Rampancy 사이트의 전리품, EHP, 시간당 ISK 추정."
+      },
+      "pi": {
+        "title": "행성 산업",
+        "desc": "P0–P4 체인 계획(구매/자체 생산, 세금, 시간당 ISK). 내 행성으로 만들 수 있는 것 확인, 식민지 읽기, 추출기 감쇠 모델."
+      },
+      "plan": {
+        "title": "생산 계획",
+        "desc": "제품을 전체 생산 체인으로 전개하고 수요를 합산해 구매와 제조를 비교하며 이익과 시간당 ISK를 보여 줍니다."
+      },
+      "br": {
+        "title": "전투 보고서",
+        "desc": "킬메일이나 성계와 시각에서 전투를 찾아 각 진영의 ISK, 포인트, 함선을 확인합니다."
+      }
+    },
+    "external": {
+      "title": "외부 링크",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "EVE 피팅 맞히기 게임. 새 탭에서 열립니다."
+      }
+    }
+  },
+  "about": {
+    "title": "소개",
+    "kicker": "판권",
+    "headline": "캡슐리어를 위한 작고 오프라인에 강한 도구 모음.",
+    "intro": "EVE Multitool은 제가 계속 오가며 찾아보던 것들을 모았습니다. 아이템의 정체, New Eden의 현재 시각, 가스 구름의 가치, Rampancy 사이트의 수익입니다. 정적 사이트라 공개 데이터에는 계정이 필요 없고, 캐시는 모두 브라우저에 남습니다.",
+    "dataTitle": "데이터 출처",
+    "dataBody": "아이템, 그룹, 카테고리, dogma 데이터는 공식 EVE 정적 데이터(SDE)를 HTTP로 가져옵니다. 시장 통계와 가격은 ESI에서 가져옵니다. SDE 그룹 색인은 빌드할 때 다시 생성되므로 아이템 수가 항상 현재 버전을 따릅니다.",
+    "buildTitle": "구성",
+    "buildBody": "Vue 3 + Vite + Naive UI. Dexie / IndexedDB로 캐시하며 SDE 기록은 브라우저 HTTP 캐시를 사용합니다.",
+    "sourceTitle": "소스 코드",
+    "sourceBody": "프로젝트는 GitHub에 있습니다. EVE Online, EVE 로고 및 관련 자산은 CCP hf.의 소유이며 이 도구는 비공식 팬 제작물입니다.",
+    "chartsTitle": "차트",
+    "chartsBody": "가격 차트는 TradingView Lightweight Charts™로 그립니다(Apache 2.0 라이선스)."
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없음",
+    "description": "찾으시는 페이지가 없습니다.",
+    "backHome": "홈으로"
+  },
+  "errors": {
+    "esiRateLimited": "ESI 요청 제한에 걸렸습니다. {seconds}초 후 다시 시도하세요.",
+    "esiErrorLimit": "ESI 오류 한도를 초과했습니다(남은 횟수 {remaining}). {seconds}초 후 다시 시도하세요."
+  },
+  "sso": {
+    "account": "계정",
+    "active": "사용 중",
+    "needsLogin": "로그인 만료",
+    "relogin": "다시 로그인",
+    "grantMore": "권한 추가",
+    "logout": "로그아웃",
+    "addCharacter": "다른 캐릭터 추가",
+    "privacy": "읽기 전용 권한입니다. 토큰은 이 브라우저에만 저장됩니다. 액세스 토큰은 메모리에만 있고 리프레시 토큰은 30일간 사용하지 않으면 만료됩니다. 로그아웃하면 로컬 데이터를 지우고 토큰을 폐기합니다.",
+    "manageApps": "CCP 서드파티 앱 페이지에서 권한 해제",
+    "scopes": {
+      "skills": "스킬 읽기",
+      "blueprints": "블루프린트 읽기",
+      "assets": "자산 읽기",
+      "jobs": "산업 작업 읽기",
+      "structures": "구조물 이름 읽기",
+      "location": "캐릭터 위치 읽기",
+      "planets": "행성 식민지 읽기"
+    },
+    "errors": {
+      "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",
+      "exchange": "로그인 실패: 코드를 토큰으로 교환하지 못했습니다.",
+      "validate": "로그인 실패: 토큰을 검증하지 못했습니다."
+    },
+    "whatIsAsked": "로그인이 요청하는 권한",
+    "askedMore": "처음에는 이것만 요청합니다. 블루프린트, 자산, 산업 작업은 각 도구에서 가져올 때 따로 요청합니다. 모두 읽기 전용입니다."
+  },
+  "settings": {
+    "title": "설정",
+    "interface": "화면",
+    "language": "언어",
+    "fontSize": "글자 크기",
+    "market": "시장",
+    "priceMethodNote": "피팅의 기본 가격 기준입니다. 감정은 페이지에서 따로 선택합니다.",
+    "sizes": {
+      "smallest": "가장 작게",
+      "smaller": "작게",
+      "normal": "표준",
+      "larger": "크게",
+      "largest": "가장 크게"
+    },
+    "modules": {
+      "title": "도구",
+      "hint": "사용하지 않는 도구를 끄면 메뉴와 홈에서 사라집니다. 새로고침 후 적용됩니다.",
+      "reload": "새로고침하여 적용"
+    }
+  }
+}

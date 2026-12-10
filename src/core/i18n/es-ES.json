@@ -1,0 +1,165 @@
+{
+  "languageName": "Español",
+  "app": {
+    "brandSub": "HERRAMIENTAS // NEW EDEN",
+    "dataSource": "Datos: EVE SDE + ESI",
+    "disclaimer": "EVE Online y todos los logotipos y diseños relacionados son propiedad intelectual de CCP hf. Esta herramienta no está afiliada ni respaldada por CCP hf.",
+    "iconCredit": "Iconos de la interfaz: iconos del juego extraídos por TurtleTools (SentientTurtle/EVE-TurtleTools). Iconos © CCP hf. Todos los derechos reservados; usados según el EVE Developer License Agreement.",
+    "ssoLogin": "Iniciar sesión con EVE Online"
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "menu": "Menú",
+    "production": "Producción",
+    "combat": "Combate",
+    "reference": "Herramientas y referencia",
+    "sections": {
+      "materials": "1 · Materiales",
+      "manufacturing": "2 · Industria",
+      "planning": "3 · Planificación"
+    },
+    "external": {
+      "label": "Enlaces externos",
+      "fitdle": "Fitdle",
+      "newTab": "se abre en una pestaña nueva"
+    }
+  },
+  "search": {
+    "placeholder": "Buscar objetos…",
+    "indexMissing": "Falta el índice de búsqueda. Ejecuta npm run sde:index."
+  },
+  "home": {
+    "title": "Inicio",
+    "kicker": "TERMINAL DE UTILIDADES DE NEW EDEN",
+    "headline": "Herramientas para Nuevo Edén",
+    "recent": "Usado recientemente",
+    "stats": {
+      "tools": "Herramientas",
+      "locales": "Idiomas",
+      "esi": "Fecha de compatibilidad ESI"
+    },
+    "cards": {
+      "items": {
+        "title": "Explorador de objetos",
+        "desc": "Categorías, grupos y fichas completas de objetos directamente de la exportación de datos estáticos."
+      },
+      "epoch": {
+        "title": "Hora",
+        "desc": "Utilidades de hora EVE, hora local y marcas de tiempo de Discord."
+      },
+      "mining": {
+        "title": "Minería",
+        "desc": "Precios de mineral, hielo, mineral lunar y nubes de gas, con m³ e ISK por hora según nave, módulos, cristales, habilidades, implantes y ráfaga de mando; compara vender y refinar."
+      },
+      "reprocess": {
+        "title": "Reprocesado",
+        "desc": "Compara el valor refinado con la venta directa según tus habilidades, estructura e impuestos."
+      },
+      "appraisal": {
+        "title": "Tasación",
+        "desc": "Pega una lista de objetos y tásala al mercado seleccionado o a precios de referencia de CCP."
+      },
+      "industry": {
+        "title": "Industria",
+        "desc": "Fabricación, investigación, copiado, invención, ingeniería inversa y reacciones: materiales, tiempo, coste del trabajo y beneficio de un plano."
+      },
+      "fitting": {
+        "title": "Equipamiento",
+        "desc": "Crea equipamientos con estadísticas y precio al instante; importa y exporta EFT, DNA y ESI."
+      },
+      "rdf": {
+        "title": "RDF",
+        "desc": "Botín, EHP e ISK por hora estimados de los sitios de Rampancy."
+      },
+      "pi": {
+        "title": "Industria planetaria",
+        "desc": "Planifica cadenas P0–P4 con comprar o fabricar, impuestos e ISK por hora; mira qué pueden producir tus planetas; lee tus colonias y modela el decaimiento del extractor."
+      },
+      "plan": {
+        "title": "Plan de producción",
+        "desc": "Despliega un producto en su cadena completa, fusiona la demanda, compara comprar y fabricar y muestra beneficio e ISK por hora."
+      },
+      "br": {
+        "title": "Informe de batalla",
+        "desc": "Encuentra los combates en torno a un killmail o a un sistema y una hora, y consulta el ISK, los puntos y las naves de cada bando."
+      }
+    },
+    "external": {
+      "title": "Enlaces externos",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Un juego de adivinar fits de EVE. Se abre en una pestaña nueva."
+      }
+    }
+  },
+  "about": {
+    "title": "Acerca de",
+    "kicker": "COLOFÓN",
+    "headline": "Una pequeña caja de herramientas para capsulistas que funciona bien sin conexión.",
+    "intro": "EVE Multitool reúne las consultas entre las que yo saltaba constantemente: qué es realmente un objeto, qué hora es en New Eden, cuánto vale una nube de gas y cuánto paga un sitio de Rampancy. Es un sitio estático: no hace falta cuenta para los datos públicos y todo lo que guarda en caché se queda en tu navegador.",
+    "dataTitle": "Fuentes de datos",
+    "dataBody": "Los datos de objetos, grupos, categorías y dogma proceden de la exportación oficial de datos estáticos de EVE (SDE) por HTTP. Las estadísticas y precios de mercado vienen de ESI. El índice de grupos del SDE se regenera al compilar, así que los recuentos siempre siguen la versión actual.",
+    "buildTitle": "Tecnología",
+    "buildBody": "Vue 3 + Vite + Naive UI. Caché con Dexie / IndexedDB; los registros del SDE usan la caché HTTP del navegador.",
+    "sourceTitle": "Código fuente",
+    "sourceBody": "El proyecto está en GitHub. EVE Online, el logotipo de EVE y todos los recursos relacionados pertenecen a CCP hf.; esta herramienta es un trabajo de aficionados sin afiliación.",
+    "chartsTitle": "Gráficas",
+    "chartsBody": "Las gráficas de precios usan TradingView Lightweight Charts™, con licencia Apache 2.0."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "La página que buscas no existe.",
+    "backHome": "Volver al inicio"
+  },
+  "errors": {
+    "esiRateLimited": "Límite de peticiones de ESI alcanzado. Reintenta en {seconds} segundos.",
+    "esiErrorLimit": "Límite de errores de ESI superado (quedan {remaining}). Reintenta en {seconds} segundos."
+  },
+  "sso": {
+    "account": "Cuenta",
+    "active": "Activo",
+    "needsLogin": "Sesión caducada",
+    "relogin": "Iniciar sesión de nuevo",
+    "grantMore": "Conceder más permisos",
+    "logout": "Cerrar sesión",
+    "addCharacter": "Añadir otro personaje",
+    "privacy": "Acceso de solo lectura. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
+    "manageApps": "Revocar acceso en la página de apps de terceros de CCP",
+    "scopes": {
+      "skills": "Leer habilidades",
+      "blueprints": "Leer planos",
+      "assets": "Leer activos",
+      "jobs": "Leer trabajos industriales",
+      "structures": "Leer nombres de estructuras",
+      "location": "Leer la ubicación del personaje",
+      "planets": "Leer colonias planetarias"
+    },
+    "errors": {
+      "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",
+      "exchange": "Error de inicio de sesión: no se pudo canjear el código por un token.",
+      "validate": "Error de inicio de sesión: no se pudo verificar el token."
+    },
+    "whatIsAsked": "Qué permisos pide el inicio de sesión",
+    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura."
+  },
+  "settings": {
+    "title": "Ajustes",
+    "interface": "Interfaz",
+    "language": "Idioma",
+    "fontSize": "Tamaño de fuente",
+    "market": "Mercado",
+    "priceMethodNote": "Base de precio por defecto para Fitting. Tasación tiene su propio selector en la página.",
+    "sizes": {
+      "smallest": "Mínimo",
+      "smaller": "Menor",
+      "normal": "Estándar",
+      "larger": "Mayor",
+      "largest": "Máximo"
+    },
+    "modules": {
+      "title": "Herramientas",
+      "hint": "Desactiva las herramientas que no uses. Desaparecen del menú y de la página de inicio; el cambio se aplica al recargar.",
+      "reload": "Recargar para aplicar"
+    }
+  }
+}

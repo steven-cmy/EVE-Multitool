@@ -1,0 +1,165 @@
+{
+  "languageName": "日本語",
+  "app": {
+    "brandSub": "ツールキット // NEW EDEN",
+    "dataSource": "データ: EVE SDE + ESI",
+    "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。",
+    "iconCredit": "UIアイコン：TurtleTools（SentientTurtle/EVE-TurtleTools）が抽出したゲーム内アイコン。アイコンの著作権は © CCP hf. All rights reserved.、EVE Developer License Agreement に基づき使用。",
+    "ssoLogin": "EVE Onlineでログイン"
+  },
+  "nav": {
+    "label": "メインナビゲーション",
+    "menu": "メニュー",
+    "production": "生産",
+    "combat": "戦闘",
+    "reference": "ツールと資料",
+    "sections": {
+      "materials": "① 素材",
+      "manufacturing": "② 工業",
+      "planning": "③ 計画"
+    },
+    "external": {
+      "label": "外部リンク",
+      "fitdle": "Fitdle",
+      "newTab": "新しいタブで開く"
+    }
+  },
+  "search": {
+    "placeholder": "アイテムを検索…",
+    "indexMissing": "検索インデックスがありません。npm run sde:index を実行してください。"
+  },
+  "home": {
+    "title": "ホーム",
+    "kicker": "NEW EDEN ユーティリティ端末",
+    "headline": "ニューエデンのツール集",
+    "recent": "最近使ったツール",
+    "stats": {
+      "tools": "ツール",
+      "locales": "言語",
+      "esi": "ESI互換日付"
+    },
+    "cards": {
+      "items": {
+        "title": "アイテムブラウザ",
+        "desc": "カテゴリー、グループ、アイテム詳細を静的データエクスポートから直接表示します。"
+      },
+      "epoch": {
+        "title": "時間",
+        "desc": "EVE時間、現地時間、Discordタイムスタンプの補助ツール。"
+      },
+      "mining": {
+        "title": "採掘",
+        "desc": "鉱石・氷・衛星鉱石・ガス雲の価格と、艦船・モジュール・クリスタル・スキル・インプラント・コマンドバーストごとの1時間あたり採取量と収益。売却と精製を比較できます。"
+      },
+      "reprocess": {
+        "title": "再処理",
+        "desc": "スキル、施設、税を考慮して、精錬価値と直接売却を比較します。"
+      },
+      "appraisal": {
+        "title": "査定",
+        "desc": "アイテム一覧を貼り付けて、選択したマーケットまたはCCP参考価格で査定します。"
+      },
+      "industry": {
+        "title": "産業",
+        "desc": "製造・研究・コピー・発明・リバースエンジニアリング・反応：設計図ごとの素材、時間、ジョブ費用、利益を計算します。"
+      },
+      "fitting": {
+        "title": "装備構成",
+        "desc": "艦船の装備を組み、性能と価格をその場で確認。EFT・DNA・ESIの入出力に対応。"
+      },
+      "rdf": {
+        "title": "RDF",
+        "desc": "Rampancyサイトの戦利品、EHP、時給の見積もり。"
+      },
+      "pi": {
+        "title": "惑星開発",
+        "desc": "P0〜P4チェーンを計画（購入／自作、税、毎時ISK）。手持ちの惑星で作れるものの判定、コロニーの読み込み、抽出機の減衰モデルも。"
+      },
+      "plan": {
+        "title": "生産計画",
+        "desc": "製品を全工程に展開して需要を統合し、購入と製造を比較して利益と時間あたり ISK を表示します。"
+      },
+      "br": {
+        "title": "戦闘レポート",
+        "desc": "キルメールまたは星系と時刻から戦闘を見つけ、各陣営の ISK、ポイント、艦船を確認します。"
+      }
+    },
+    "external": {
+      "title": "外部リンク",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "EVE のフィッティング当てゲーム。新しいタブで開きます。"
+      }
+    }
+  },
+  "about": {
+    "title": "このツールについて",
+    "kicker": "奥付",
+    "headline": "カプセラのための、オフラインにも強い小さな道具箱。",
+    "intro": "EVE Multitoolは、私が何度も行き来していた調べものをまとめたものです。アイテムの正体、New Edenの現在時刻、ガス雲の価値、Rampancyサイトの収入。静的サイトなので公開データにアカウントは不要で、キャッシュはすべてブラウザ内に残ります。",
+    "dataTitle": "データソース",
+    "dataBody": "アイテム、グループ、カテゴリー、dogmaのデータは公式のEVE静的データエクスポート（SDE）からHTTPで取得します。マーケット統計と価格はESIから取得します。SDEのグループ索引はビルド時に再生成されるため、件数は常に最新版に追従します。",
+    "buildTitle": "構成",
+    "buildBody": "Vue 3 + Vite + Naive UI。Dexie / IndexedDBでキャッシュし、SDEレコードはブラウザのHTTPキャッシュを利用します。",
+    "sourceTitle": "ソースコード",
+    "sourceBody": "プロジェクトはGitHubで公開しています。EVE Online、EVEロゴ、関連素材はすべてCCP hf.に帰属します。このツールは非公式のファン作品です。",
+    "chartsTitle": "チャート",
+    "chartsBody": "価格チャートはTradingView Lightweight Charts™で描画しています（Apache 2.0ライセンス）。"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "description": "お探しのページは存在しません。",
+    "backHome": "ホームに戻る"
+  },
+  "errors": {
+    "esiRateLimited": "ESIのレート制限中です。{seconds}秒後に再試行してください。",
+    "esiErrorLimit": "ESIのエラー上限を超えました（残り{remaining}回）。{seconds}秒後に再試行してください。"
+  },
+  "sso": {
+    "account": "アカウント",
+    "active": "使用中",
+    "needsLogin": "ログイン期限切れ",
+    "relogin": "再ログイン",
+    "grantMore": "権限を追加",
+    "logout": "ログアウト",
+    "addCharacter": "別のキャラクターを追加",
+    "privacy": "読み取り専用の権限です。トークンはこのブラウザ内だけに保存されます。アクセストークンはメモリ上のみ、リフレッシュトークンは30日間未使用で失効します。ログアウトするとローカルデータを消去しトークンを取り消します。",
+    "manageApps": "CCPのサードパーティアプリ管理ページで許可を取り消す",
+    "scopes": {
+      "skills": "スキルの読み取り",
+      "blueprints": "設計図の読み取り",
+      "assets": "資産の読み取り",
+      "jobs": "産業ジョブの読み取り",
+      "structures": "ストラクチャ名の読み取り",
+      "location": "キャラクターの現在地の読み取り",
+      "planets": "惑星コロニーを読み取る"
+    },
+    "errors": {
+      "state": "ログイン失敗：応答がこのブラウザのリクエストと一致しません。もう一度お試しください。",
+      "exchange": "ログイン失敗：コードをトークンに交換できませんでした。",
+      "validate": "ログイン失敗：トークンを検証できませんでした。"
+    },
+    "whatIsAsked": "ログインで求める権限",
+    "askedMore": "最初はこの権限だけです。設計図・資産・産業ジョブは、各ツールでインポートするときに改めて求めます。すべて読み取り専用です。"
+  },
+  "settings": {
+    "title": "設定",
+    "interface": "表示",
+    "language": "言語",
+    "fontSize": "文字サイズ",
+    "market": "市場",
+    "priceMethodNote": "フィッティングの既定の価格基準です。査定はページ内で個別に選びます。",
+    "sizes": {
+      "smallest": "最小",
+      "smaller": "小",
+      "normal": "標準",
+      "larger": "大",
+      "largest": "最大"
+    },
+    "modules": {
+      "title": "ツール",
+      "hint": "使わないツールをオフにすると、メニューとホームから消えます。再読み込み後に反映されます。",
+      "reload": "再読み込みして反映"
+    }
+  }
+}

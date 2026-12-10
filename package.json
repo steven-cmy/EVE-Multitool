@@ -1,6 +1,6 @@
 {
   "name": "eve-multitool",
-  "version": "0.32.4",
+  "version": "0.33.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
     "type-check": "vue-tsc --build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "api:types": "npx openapi-typescript@7 contracts/openapi.json -o src/core/backend/schema.d.ts",
     "sde:index": "node scripts/build-sde-index.mjs",
     "icons:ui": "node scripts/build-ui-icons.mjs",
     "format": "prettier --write src/",

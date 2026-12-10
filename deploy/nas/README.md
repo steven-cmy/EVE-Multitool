@@ -1,0 +1,60 @@
+# NAS 部署（Unraid + Cloudflare Tunnel）
+
+1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
+2. `SERVER_TAG` 取 GitHub Actions「Server image」工作流推送的 tag：集成分支是 `mb-<提交短号>`；正式发布（合并到 master）是 `X.Y.Z`、`X.Y` 和 `latest`，版本号取自 package.json。生产建议钉具体版本号，回滚就是改回上一个 tag；用 `latest` 时在 Unraid 的 Compose Manager 里点 Compose Pull 再 Up 才会更新。
+3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
+4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
+5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
+
+数据目录（Env File 里的 `DATA_PATH`，必填）要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 <DATA_PATH>`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
+
+## 日志与健康检查
+
+- 后端日志每行一条 JSON（`LOG_FORMAT=json`），包含启动信息、每个请求的方法、路径、状态码和耗时；不记录查询串、请求头和任何令牌。本地调试可设 `LOG_FORMAT=pretty`。
+- 级别用 `LOG_LEVEL`（error、warn、info、debug、trace，默认 info）；`RUST_LOG` 可以按模块覆盖，例如 `info,request=debug`。
+- 查看：`docker logs -f eve-multitool-server-1`，或 Unraid 的 Docker 页点容器的 Logs。日志文件每个容器最多 5 个，每个 10 MB。
+- 主要容器都有 healthcheck：server 用 `eve-server --healthcheck`，cloudflared 用 `cloudflared tunnel ready`。`docker ps` 的 STATUS 列能看到 `(healthy)`。
+
+## 运维接口（只读）
+
+在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后用法如下。
+
+运维接口单独监听容器内的 8081 端口（`ADMIN_LISTEN`），映射到 NAS 的 18081（避开常见冲突，可用 `ADMIN_HOST_IP`、`ADMIN_PORT` 改），**不经过 Cloudflare Tunnel**：公网的 `api.itworks.cc/v1/admin/*` 一律 404。只在内网、Uptime Kuma 或 Unraid 里访问：
+
+```powershell
+curl.exe -H "Authorization: Bearer 你的令牌" http://<NAS 内网地址>:18081/v1/admin/status
+curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:18081/v1/admin/logs?level=warn&limit=100"
+```
+
+不要在 Tunnel 的公共主机名里加指向 8081 的规则。
+
+- 令牌只能放在 `Authorization` 头里，放进网址不生效；不设置则接口根本不存在。
+- `logs` 支持 `level`、`q`（关键字）、`since_s`（最近 N 秒）、`limit`（最多 1000）；内存里只保留最近 5000 条，重启清空。
+- 每分钟最多 60 次请求，超过返回 429。
+
+## 监控（Uptime Kuma）
+
+compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
+
+**首次配置**
+1. 打开看板，建管理员账号（密码自己保管）。
+2. 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。
+3. 添加监控，一共四条（间隔 60 秒，重试 2 次）：
+   - **公网可访问**：类型 HTTP(s)，网址 `https://api.itworks.cc/healthz`，关键字 `ok`。这条经过 Cloudflare，能发现 Tunnel 或域名出问题。
+   - **击杀在增长**：类型 HTTP(s) - Json Query，网址 `http://server:8081/v1/admin/status`，请求头 `{"Authorization": "Bearer 你的令牌"}`，表达式 `moduleStatus.kills.newest > $millis() / 1000 - 900`，期望值 `true`（最新一条击杀在 15 分钟内）。
+   - **五个星域都已加载**：同样的网址和请求头，表达式 `$count(moduleStatus.market.regions[loaded = true]) = 5`，期望值 `true`。
+   - **重启告警**：同样的网址和请求头，表达式 `uptimeSeconds > 300`，期望值 `true`。服务重启后 5 分钟内这条会变红并发通知，同时也能看出是不是在反复重启。
+4. 可选：在 compose 里打开 `docker.sock` 那一行后，再加一条类型“Docker 容器”的检查，容器停止时立刻告警（有安全代价，注释里写了）。
+
+`ADMIN_TOKEN` 换了之后，要同步改这三条检查里的请求头。
+
+**在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先建好 `KUMA_DATA_PATH` 指向的目录，并在 Env File 里加上 `DATA_PATH` 和 `KUMA_DATA_PATH`（没有它们 compose 会报错）。
+
+## 数据来源
+
+- 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
+- 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
+
+## 图标（`MODULES` 里加 `icons`）
+
+服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `ICONS_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。

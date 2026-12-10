@@ -1,0 +1,52 @@
+name: Server image
+# 镜像 tag 规则：
+#   refactor/** 分支      -> mb-<提交短号>（集成阶段，不动 latest，也不打版本号）
+#   master（正式发布）     -> X.Y.Z、X.Y、latest，版本号取自 package.json（项目版本的唯一来源）
+on:
+  push:
+    branches: ['refactor/**', master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    name: Build and push
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        env:
+          IMAGE: ghcr.io/steven-cmy/eve-multitool-server
+        run: |
+          sha=$(git rev-parse --short=7 HEAD)
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF" = "refs/heads/master" ]; then
+            minor="${version%.*}"
+            tags="$IMAGE:$version,$IMAGE:$minor,$IMAGE:latest"
+          else
+            tags="$IMAGE:mb-$sha"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "Tags: $tags"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            BUILD_ID=${{ steps.meta.outputs.sha }}
+            APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

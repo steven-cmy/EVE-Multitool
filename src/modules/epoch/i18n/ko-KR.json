@@ -1,0 +1,21 @@
+{
+  "epoch": {
+    "title": "시간",
+    "kicker": "시계",
+    "live": "현재 시각으로",
+    "copyDiscord": "Discord 타임스탬프 복사",
+    "UTC": "EVE 시간/UTC",
+    "local": "현지 시간",
+    "calc": {
+      "year": "년",
+      "month": "개월",
+      "week": "주",
+      "day": "일",
+      "hour": "시간",
+      "minute": "분",
+      "second": "초",
+      "add": "더하기",
+      "subtract": "빼기"
+    }
+  }
+}

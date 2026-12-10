@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { computePilots } from '../pilots';
+import type { BattleKill } from '../types';
+
+const kill = (
+  id: number,
+  time: string,
+  victim: { ch: number; a: number; ship: number; taken?: number },
+  attackers: { ch?: number; a: number; ship: number; dmg: number }[],
+  value = 100,
+): BattleKill => ({
+  killmailID: id,
+  hash: 'h',
+  time,
+  solarSystemID: 1,
+  iskValue: value,
+  zkb: { totalValue: value, points: 1, npc: false, solo: false, awox: false, labels: [] },
+  victim: {
+    characterID: victim.ch,
+    allianceID: victim.a,
+    shipTypeID: victim.ship,
+    damageTaken: victim.taken ?? 50,
+  },
+  attackers: attackers.map((a) => ({
+    characterID: a.ch,
+    allianceID: a.a,
+    shipTypeID: a.ship,
+    damageDone: a.dmg,
+    finalBlow: false,
+  })),
+});
+
+const kills = [
+  kill(1, '2026-12-01T18:00:00Z', { ch: 91, a: 2, ship: 10 }, [
+    { ch: 11, a: 1, ship: 20, dmg: 300 },
+    { ch: 12, a: 1, ship: 21, dmg: 100 },
+  ]),
+  kill(2, '2026-12-01T18:03:00Z', { ch: 92, a: 2, ship: 670 }, [
+    { ch: 11, a: 1, ship: 22, dmg: 50 },
+  ]),
+  kill(
+    3,
+    '2026-12-01T18:04:00Z',
+    { ch: 11, a: 1, ship: 20, taken: 700 },
+    [
+      { ch: 91, a: 2, ship: 10, dmg: 80 },
+      { a: 2, ship: 99, dmg: 20 },
+    ],
+    900,
+  ),
+];
+const assignment = new Map([
+  ['a:1', 'side-1'],
+  ['a:2', 'side-2'],
+]);
+
+describe('computePilots', () => {
+  const report = computePilots(kills, assignment);
+  const one = report.get('side-1')!;
+  const two = report.get('side-2')!;
+
+  it('按伤害排飞行员，统计击杀、损失和损失价值', () => {
+    expect(one.pilots.map((p) => p.characterID)).toEqual([11, 12]);
+    expect(one.pilots[0]).toMatchObject({
+      damage: 350,
+      kills: 2,
+      losses: 1,
+      lostValue: 900,
+      tanked: 700,
+      lostShips: [20],
+    });
+    expect(one.pilots[0]!.ships).toEqual([20, 22]);
+  });
+
+  it('胶囊损失不算损失舰船；没有角色 ID 的攻击者只计入拨的伤害', () => {
+    expect(two.pilots.find((p) => p.characterID === 92)).toMatchObject({
+      losses: 1,
+      lostShips: [],
+    });
+    expect(two.damage).toBe(100);
+    expect(two.pilots.reduce((sum, p) => sum + p.damage, 0)).toBe(80);
+  });
+
+  it('舰种伤害给出飞行员数和占比，联盟分组给出人数', () => {
+    expect(one.ships[0]).toMatchObject({ shipTypeID: 20, pilots: 1, damage: 300 });
+    expect(one.ships[0]!.share).toBeCloseTo(300 / 450);
+    expect(one.groups).toEqual([{ party: 'a:1', pilots: 2 }]);
+  });
+});

@@ -1,0 +1,164 @@
+{
+  "types": {
+    "market": "Market",
+    "category": "Category",
+    "browse": "Browse",
+    "dossier": "Dossier",
+    "itemsCount": "{count} entries",
+    "empty": "Nothing to show",
+    "published": "Published",
+    "openInFitting": "Open in fitting",
+    "unpublished": "Unpublished",
+    "showUnpublished": "Show unpublished",
+    "loadFailed": "Failed to load",
+    "notFound": {
+      "title": "Not found",
+      "description": "This item does not exist in the EVE static data export."
+    },
+    "attributes": {
+      "overview": "Description",
+      "attributes": "Attributes",
+      "other": "Other",
+      "skills": "Required skills",
+      "roleBonuses": "Role bonuses",
+      "miscBonuses": "Other bonuses",
+      "yes": "Yes",
+      "no": "No",
+      "level": "Level {level}",
+      "size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "extraLarge": "Extra Large"
+      },
+      "raw": "Raw data",
+      "market": "Market",
+      "perLevel": "Per level of {skill}:"
+    },
+    "chip": {
+      "type": "TYPE {id}",
+      "group": "GROUP {id}",
+      "market": "MARKET {id}"
+    },
+    "groupId": "Group {id}",
+    "categoryId": "Category {id}",
+    "iconAlt": "Icon of item {id}",
+    "renderAlt": "Render of item {id}",
+    "path": {
+      "inventory": "Item path",
+      "market": "Market path"
+    },
+    "skillTree": {
+      "progress": "Trained {current} / needs {required}",
+      "met": "Requirement met",
+      "unmet": "Requirement not met"
+    },
+    "compare": {
+      "tab": "Compare",
+      "attribute": "Attribute",
+      "onlyDiff": "Show differences only",
+      "price": "Estimated price",
+      "sortBy": "Sort by {name}",
+      "empty": "No other variants in the same group and market group.",
+      "truncated": "Showing {count} items only.",
+      "current": "Current",
+      "failed": "Failed to load comparison data.",
+      "metaLevel": "Meta {level}",
+      "meta": {
+        "1": "Tech I",
+        "2": "Tech II",
+        "3": "Storyline",
+        "4": "Faction",
+        "5": "Officer",
+        "6": "Deadspace",
+        "14": "Tech III"
+      },
+      "layoutVertical": "Items as columns",
+      "layoutHorizontal": "Items as rows",
+      "item": "Item",
+      "best": "Best",
+      "worst": "Worst",
+      "legendMiddle": "Between best and worst",
+      "assumedHigh": "No direction in SDE, higher counted as better",
+      "legend": "Green is better, red is worse, by each attribute's direction in the SDE (lower is better when marked so; with no direction given, higher counts as better). The ▲/▼ marks show the best and worst too. Identical values and non-numeric attributes are not colored."
+    },
+    "resist": {
+      "shield": "Shield resistances",
+      "armor": "Armor resistances",
+      "hull": "Structure resistances"
+    },
+    "tabs": {
+      "usedBy": "Used by",
+      "usedWith": "Used with",
+      "industry": "Industry",
+      "process": "Process",
+      "pi": "Planetary",
+      "mine": "Mining"
+    },
+    "usage": {
+      "empty": "Nothing found for this item.",
+      "showMore": "Show {count} more",
+      "by": {
+        "skill": "Items that require this skill",
+        "weapon": "Weapons that can fire this",
+        "manufacturing": "Used as a material in manufacturing",
+        "reaction": "Used as a material in reactions",
+        "invention": "Used as an input in invention",
+        "reverse": "Copy · {n} runs · low: reverse engineering cost",
+        "ship": "Ships that can fit this"
+      },
+      "with": {
+        "charge": "Compatible ammo and charges",
+        "fitting": "Items restricted to this ship"
+      }
+    },
+    "industry": {
+      "none": "This item cannot be manufactured or produced by a reaction.",
+      "blueprint": "Blueprint",
+      "import": "Import into Industry tool",
+      "openReaction": "Open in the Reaction tool",
+      "addToPlan": "Add to production plan"
+    },
+    "process": {
+      "time": "Time",
+      "inputs": "Inputs",
+      "outputs": "Outputs",
+      "skills": "Required skills",
+      "item": "Item",
+      "baseQuantity": "Per run",
+      "totalQuantity": "Total",
+      "totalPrice": "Total price",
+      "grandTotal": "Total",
+      "unpricedNote": "{count} item(s) without a price are not counted",
+      "none": "This blueprint has no activities.",
+      "noTool": "No calculator for this activity yet",
+      "activity": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reaction",
+        "invention": "Invention",
+        "copying": "Copying",
+        "research_material": "Material efficiency research",
+        "research_time": "Time efficiency research"
+      },
+      "import": {
+        "manufacturing": "Import into Industry (manufacturing)",
+        "invention": "Open in the Invention tool",
+        "research_material": "Open in the Research tool",
+        "research_time": "Open in the Research tool",
+        "copying": "Open in the Copying tool",
+        "inventionOf": "Invent this blueprint",
+        "reverse": "Open in the Reverse engineering tool",
+        "reverseOf": "Reverse-engineer this blueprint",
+        "reaction": "Open in the Reaction tool"
+      }
+    },
+    "retry": "Retry"
+  },
+  "browse": {
+    "title": "Item browser",
+    "modeMarket": "Market",
+    "modeCategory": "Categories",
+    "expand": "Expand",
+    "collapse": "Collapse"
+  }
+}

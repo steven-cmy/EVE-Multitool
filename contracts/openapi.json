@@ -1,0 +1,1417 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EVE Multitool API",
+    "version": "1"
+  },
+  "paths": {
+    "/v1/admin/logs": {
+      "get": {
+        "tags": [],
+        "operationId": "logs",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "path",
+            "description": "最低级别：error、warn、info、debug",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "path",
+            "description": "消息或字段里包含的文字（不区分大小写）",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "since_s",
+            "in": "path",
+            "description": "只要最近 N 秒内的",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "返回条数，默认 200，最多 1000",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "符合条件的最近日志，从旧到新",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌不对"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/status": {
+      "get": {
+        "tags": [],
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "版本、运行时间和各模块状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌不对"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/esi/industry/systems": {
+      "get": {
+        "tags": [],
+        "summary": "各星系的工业成本指数，原样转发 ESI 的 `/industry/systems/`。",
+        "operationId": "industry_systems",
+        "responses": {
+          "200": {
+            "description": "ESI 的星系成本指数数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游取不到且没有可用的旧数据"
+          }
+        }
+      }
+    },
+    "/v1/esi/universe/names": {
+      "post": {
+        "tags": [],
+        "summary": "批量解析名称：请求体是 id 数组（最多 1000 个），不存在的 id 不在结果里。",
+        "operationId": "universe_names",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "名称列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NameRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id 不合法或太多"
+          },
+          "502": {
+            "description": "上游取不到"
+          }
+        }
+      }
+    },
+    "/v1/kills/entity/{kind}/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "某个角色、军团或联盟在时间窗口内的击杀和损失。",
+        "operationId": "entity",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "character、corporation 或 alliance",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "实体 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "description": "`kills`（只要击杀）、`losses`（只要损失），不填是两者",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "击杀列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
+    "/v1/kills/kill/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "单封击杀。",
+        "operationId": "one",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "击杀邮件 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "击杀",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kill"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "库里没有（可能早于保留期）"
+          }
+        }
+      }
+    },
+    "/v1/kills/status": {
+      "get": {
+        "tags": [],
+        "summary": "采集状态：处理到的序号、库里的条数和时间范围。",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillsStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kills/window": {
+      "get": {
+        "tags": [],
+        "summary": "某星系在时间窗口内的全部击杀（按时间升序）。",
+        "operationId": "window",
+        "parameters": [
+          {
+            "name": "system",
+            "in": "path",
+            "description": "星系 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "path",
+            "description": "起始时间，`YYYY-MM-DDTHH:MM:SSZ`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "path",
+            "description": "结束时间，`YYYY-MM-DDTHH:MM:SSZ`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "最多返回多少封，默认 5000，上限 20000",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "击杀列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
+    "/v1/market/reference": {
+      "get": {
+        "tags": [],
+        "summary": "CCP 参考价（调整价、平均价）。",
+        "operationId": "reference",
+        "responses": {
+          "200": {
+            "description": "参考价",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferencePrice"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游失败"
+          }
+        }
+      }
+    },
+    "/v1/market/stats": {
+      "post": {
+        "tags": [],
+        "summary": "批量统计：估价、计划用。",
+        "operationId": "stats",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "一次问的物品太多"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
+    "/v1/market/{region}/snapshot": {
+      "get": {
+        "tags": [],
+        "summary": "该星域所有物品的统计，一次下载本地查。",
+        "operationId": "snapshot",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "path",
+            "description": "星域 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "station",
+            "in": "path",
+            "description": "只统计这个空间站的订单（交易中心模式）",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "没有变化（ETag 命中）"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
+    "/v1/market/{region}/{type_id}/history": {
+      "get": {
+        "tags": [],
+        "summary": "历史走势（星域级日线）。按需向 ESI 取并缓存到它给的过期时间。",
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "path",
+            "description": "星域 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按日期升序",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不镜像这个星域，或物品没有历史"
+          },
+          "502": {
+            "description": "上游失败"
+          }
+        }
+      }
+    },
+    "/v1/market/{region}/{type_id}/orders": {
+      "get": {
+        "tags": [],
+        "summary": "一个物品在星域内的全部原始订单（深度、逐档成交用）。",
+        "operationId": "orders",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "path",
+            "description": "星域 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EsiOrder"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
+    "/v1/meta": {
+      "get": {
+        "tags": [],
+        "operationId": "meta",
+        "responses": {
+          "200": {
+            "description": "服务信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminStatus": {
+        "type": "object",
+        "required": [
+          "version",
+          "build",
+          "tenant",
+          "modules",
+          "uptimeSeconds",
+          "logBuffer",
+          "moduleStatus"
+        ],
+        "properties": {
+          "build": {
+            "type": "string"
+          },
+          "logBuffer": {
+            "$ref": "#/components/schemas/LogBufferInfo"
+          },
+          "moduleStatus": {
+            "type": "object",
+            "description": "各模块自己报告的状态，键是模块 id"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenant": {
+            "type": "string"
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "EsiOrder": {
+        "type": "object",
+        "description": "一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。",
+        "required": [
+          "order_id",
+          "type_id",
+          "location_id",
+          "price",
+          "volume_remain",
+          "volume_total",
+          "is_buy_order",
+          "duration",
+          "issued",
+          "min_volume",
+          "range",
+          "system_id"
+        ],
+        "properties": {
+          "duration": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "is_buy_order": {
+            "type": "boolean"
+          },
+          "issued": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "min_volume": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "order_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "range": {
+            "type": "string"
+          },
+          "system_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type_id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "volume_remain": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume_total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "HistoryEntry": {
+        "type": "object",
+        "description": "历史走势的一天（星域级日线）。",
+        "required": [
+          "date",
+          "average",
+          "highest",
+          "lowest",
+          "volume",
+          "order_count"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string"
+          },
+          "highest": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowest": {
+            "type": "number",
+            "format": "double"
+          },
+          "order_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "volume": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Kill": {
+        "type": "object",
+        "description": "一封击杀邮件，字段与前端战报用的 `BattleKillmail` 对齐。",
+        "required": [
+          "killmailID",
+          "hash",
+          "time",
+          "solarSystemID",
+          "victim",
+          "attackers"
+        ],
+        "properties": {
+          "attackers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillAttacker"
+            }
+          },
+          "hash": {
+            "type": "string"
+          },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/KillItem"
+            },
+            "description": "受害者的全部物品（舰体之外：装备、货舱，摧毁加掉落），按类型合并；\n用来按我们自己的价格算 ISK。库里没有记录（旧数据）时不出现。"
+          },
+          "killmailID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "position": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KillPosition"
+              }
+            ]
+          },
+          "solarSystemID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "time": {
+            "type": "string",
+            "description": "`YYYY-MM-DDTHH:MM:SSZ`"
+          },
+          "victim": {
+            "$ref": "#/components/schemas/KillVictim"
+          },
+          "zkb": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KillZkb",
+                "description": "zKill 附加信息；来自 EVE Ref 归档的历史击杀没有，这时不出现"
+              }
+            ]
+          }
+        }
+      },
+      "KillAttacker": {
+        "type": "object",
+        "required": [
+          "damageDone",
+          "finalBlow"
+        ],
+        "properties": {
+          "allianceID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "characterID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "corporationID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "damageDone": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "finalBlow": {
+            "type": "boolean"
+          },
+          "shipTypeID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "KillItem": {
+        "type": "object",
+        "required": [
+          "typeID",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "typeID": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KillList": {
+        "type": "object",
+        "description": "窗口或实体查询的结果。",
+        "required": [
+          "kills",
+          "truncated"
+        ],
+        "properties": {
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kill"
+            },
+            "description": "按时间升序"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "结果被条数上限截断时为 true，调用方应缩小时间窗口"
+          }
+        }
+      },
+      "KillPosition": {
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "z": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "KillVictim": {
+        "type": "object",
+        "required": [
+          "shipTypeID",
+          "damageTaken"
+        ],
+        "properties": {
+          "allianceID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "characterID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "corporationID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "damageTaken": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shipTypeID": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KillZkb": {
+        "type": "object",
+        "required": [
+          "totalValue",
+          "points",
+          "npc",
+          "solo",
+          "awox",
+          "labels"
+        ],
+        "properties": {
+          "awox": {
+            "type": "boolean"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locationID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "npc": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "solo": {
+            "type": "boolean"
+          },
+          "totalValue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "KillsStatus": {
+        "type": "object",
+        "required": [
+          "lastSequence",
+          "killCount",
+          "oldest",
+          "newest",
+          "retentionDays",
+          "coverageFrom",
+          "caughtUpAt",
+          "archiveDays"
+        ],
+        "properties": {
+          "archiveDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已用 EVE Ref 归档补齐的完整天数"
+          },
+          "caughtUpAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "采集器最近一次追平实时流的时间（秒）。窗口结束时间晚于它，结果可能还缺最新的击杀。"
+          },
+          "coverageFrom": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从这个时间（秒）起的击杀都完整收到了：首次启动或序号断档时重置，也不早于保留期。\n比它更早的窗口，后端数据不完整，调用方应该走别的来源。"
+          },
+          "killCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已处理到的 R2Z2 序号，还没开始时为 0"
+          },
+          "newest": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldest": {
+            "type": "integer",
+            "format": "int64",
+            "description": "最旧和最新击杀的时间（秒级时间戳），库为空时为 0"
+          },
+          "retentionDays": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "LogBufferInfo": {
+        "type": "object",
+        "required": [
+          "len",
+          "capacity"
+        ],
+        "properties": {
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "len": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "LogLine": {
+        "type": "object",
+        "required": [
+          "ts",
+          "level",
+          "target",
+          "message",
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "level": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "毫秒时间戳"
+          }
+        }
+      },
+      "LogList": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogLine"
+            }
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "name",
+          "api",
+          "version",
+          "build",
+          "tenant",
+          "modules",
+          "uptime_seconds"
+        ],
+        "properties": {
+          "api": {
+            "type": "string",
+            "description": "接口版本（路径前缀）"
+          },
+          "build": {
+            "type": "string",
+            "description": "构建标识（提交短号），未注入时为 `dev`"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleStatus"
+            },
+            "description": "已挂载的模块"
+          },
+          "name": {
+            "type": "string",
+            "description": "服务名"
+          },
+          "tenant": {
+            "type": "string",
+            "description": "租户（服务器）"
+          },
+          "uptime_seconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "进程已运行的秒数",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string",
+            "description": "服务版本"
+          }
+        }
+      },
+      "ModuleStatus": {
+        "type": "object",
+        "required": [
+          "id",
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "description": "模块 id，对应路径前缀 `/v1/{id}/`"
+          }
+        }
+      },
+      "NameRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ReferencePrice": {
+        "type": "object",
+        "description": "CCP 参考价。",
+        "required": [
+          "type_id"
+        ],
+        "properties": {
+          "adjusted_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "average_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "type_id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "SideStats": {
+        "type": "object",
+        "required": [
+          "best",
+          "weightedAverage",
+          "median",
+          "percentile",
+          "volume",
+          "orderCount"
+        ],
+        "properties": {
+          "best": {
+            "type": "number",
+            "format": "double",
+            "description": "买单 = 最高价，卖单 = 最低价"
+          },
+          "median": {
+            "type": "number",
+            "format": "double"
+          },
+          "orderCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "percentile": {
+            "type": "number",
+            "format": "double",
+            "description": "5% 价：剔除垃圾单后，最优的 5% 挂单数量的加权平均价"
+          },
+          "volume": {
+            "type": "number",
+            "format": "double"
+          },
+          "weightedAverage": {
+            "type": "number",
+            "format": "double",
+            "description": "按剩余数量加权的平均价"
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "description": "星域快照：该星域（或其中一个空间站）所有物品的统计。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "expiresAt",
+          "types"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ESI 说的下次更新时间（毫秒时间戳），未知时为 0"
+          },
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "采集完成的时间（毫秒时间戳）"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStats"
+            }
+          }
+        }
+      },
+      "StatsRequest": {
+        "type": "object",
+        "description": "批量统计请求。",
+        "required": [
+          "regionId",
+          "typeIds"
+        ],
+        "properties": {
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "typeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "StatsResponse": {
+        "type": "object",
+        "description": "批量统计结果；没有订单的物品不出现在里面。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "types"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStats"
+            }
+          }
+        }
+      },
+      "TypeStats": {
+        "type": "object",
+        "description": "一个物品的买卖统计。",
+        "required": [
+          "typeId",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "sell": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

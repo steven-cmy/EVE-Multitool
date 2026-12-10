@@ -1,0 +1,165 @@
+{
+  "languageName": "Français",
+  "app": {
+    "brandSub": "BOÎTE À OUTILS // NEW EDEN",
+    "dataSource": "Données : EVE SDE + ESI",
+    "disclaimer": "EVE Online ainsi que tous les logos et designs associés sont la propriété intellectuelle de CCP hf. Cet outil n'est ni affilié à CCP hf. ni approuvé par CCP hf.",
+    "iconCredit": "Icônes de l'interface : icônes du jeu extraites par TurtleTools (SentientTurtle/EVE-TurtleTools). Icônes © CCP hf. Tous droits réservés ; utilisées selon l'EVE Developer License Agreement.",
+    "ssoLogin": "Se connecter avec EVE Online"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "menu": "Menu",
+    "production": "Production",
+    "combat": "Combat",
+    "reference": "Outils et référence",
+    "sections": {
+      "materials": "1 · Matériaux",
+      "manufacturing": "2 · Industrie",
+      "planning": "3 · Planification"
+    },
+    "external": {
+      "label": "Liens externes",
+      "fitdle": "Fitdle",
+      "newTab": "s'ouvre dans un nouvel onglet"
+    }
+  },
+  "search": {
+    "placeholder": "Rechercher des objets…",
+    "indexMissing": "Index de recherche manquant. Lancez npm run sde:index."
+  },
+  "home": {
+    "title": "Accueil",
+    "kicker": "TERMINAL UTILITAIRE DE NEW EDEN",
+    "headline": "Des outils pour New Eden",
+    "recent": "Utilisés récemment",
+    "stats": {
+      "tools": "Outils",
+      "locales": "Langues",
+      "esi": "Date de compatibilité ESI"
+    },
+    "cards": {
+      "items": {
+        "title": "Navigateur d'objets",
+        "desc": "Catégories, groupes et fiches complètes issues directement de l'export des données statiques."
+      },
+      "epoch": {
+        "title": "Heure",
+        "desc": "Heure EVE, heure locale et horodatages Discord."
+      },
+      "mining": {
+        "title": "Minage",
+        "desc": "Prix des minerais, de la glace, des minerais lunaires et des nuages de gaz, avec m³ et ISK par heure selon le vaisseau, les modules, les cristaux, les compétences, les implants et la rafale de commandement ; comparez vente et raffinage."
+      },
+      "reprocess": {
+        "title": "Retraitement",
+        "desc": "Comparez la valeur raffinée à la vente directe selon vos compétences, votre structure et la taxe."
+      },
+      "appraisal": {
+        "title": "Estimation",
+        "desc": "Collez une liste d'objets et estimez-la au marché choisi ou aux prix de référence de CCP."
+      },
+      "industry": {
+        "title": "Industrie",
+        "desc": "Fabrication, recherche, copie, invention, ingénierie inverse et réactions : matériaux, durée, coût des tâches et profit pour un plan."
+      },
+      "fitting": {
+        "title": "Équipement",
+        "desc": "Composez vos équipements avec stats et prix en direct ; import et export EFT, DNA et ESI."
+      },
+      "rdf": {
+        "title": "RDF",
+        "desc": "Butin, PV effectifs et ISK par heure estimés des sites Rampancy."
+      },
+      "pi": {
+        "title": "Industrie planétaire",
+        "desc": "Planifiez des chaînes P0–P4 : acheter ou produire, taxes et ISK par heure ; voyez ce que vos planètes peuvent produire ; lisez vos colonies et modélisez la décroissance des extracteurs."
+      },
+      "plan": {
+        "title": "Plan de production",
+        "desc": "Déplie un produit en chaîne complète, fusionne les besoins, compare achat et fabrication et affiche profit et ISK par heure."
+      },
+      "br": {
+        "title": "Rapport de bataille",
+        "desc": "Trouvez les combats autour d’un killmail ou d’un système et d’une heure, et voyez l’ISK, les points et les vaisseaux de chaque camp."
+      }
+    },
+    "external": {
+      "title": "Liens externes",
+      "fitdle": {
+        "title": "Fitdle",
+        "desc": "Un jeu de devinettes sur les fits EVE. S'ouvre dans un nouvel onglet."
+      }
+    }
+  },
+  "about": {
+    "title": "À propos",
+    "kicker": "COLOPHON",
+    "headline": "Une petite boîte à outils pour capsuliers, qui fonctionne bien hors ligne.",
+    "intro": "EVE Multitool rassemble les recherches entre lesquelles je jonglais sans cesse : ce qu'est vraiment un objet, l'heure à New Eden, la valeur d'un nuage de gaz et ce que rapporte un site Rampancy. C'est un site statique : aucun compte n'est requis pour les données publiques, et tout ce qui est mis en cache reste dans votre navigateur.",
+    "dataTitle": "Sources des données",
+    "dataBody": "Les données d’objets, de groupes, de catégories et de dogma proviennent de l’export officiel des données statiques d’EVE (SDE) via HTTP. Les statistiques et prix de marché viennent d’ESI. L’index des groupes du SDE est régénéré à la compilation, les nombres suivent donc toujours la version actuelle.",
+    "buildTitle": "Technique",
+    "buildBody": "Vue 3 + Vite + Naive UI. Cache avec Dexie / IndexedDB ; les enregistrements du SDE utilisent le cache HTTP du navigateur.",
+    "sourceTitle": "Code source",
+    "sourceBody": "Le projet est hébergé sur GitHub. EVE Online, le logo EVE et toutes les ressources associées appartiennent à CCP hf. ; cet outil est un travail de fan indépendant.",
+    "chartsTitle": "Graphiques",
+    "chartsBody": "Les graphiques de prix utilisent TradingView Lightweight Charts™, sous licence Apache 2.0."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La page recherchée n'existe pas.",
+    "backHome": "Retour à l'accueil"
+  },
+  "errors": {
+    "esiRateLimited": "Limite de requêtes ESI atteinte. Réessayez dans {seconds} secondes.",
+    "esiErrorLimit": "Limite d’erreurs ESI dépassée ({remaining} restantes). Réessayez dans {seconds} secondes."
+  },
+  "sso": {
+    "account": "Compte",
+    "active": "Actif",
+    "needsLogin": "Connexion expirée",
+    "relogin": "Se reconnecter",
+    "grantMore": "Accorder plus d'accès",
+    "logout": "Se déconnecter",
+    "addCharacter": "Ajouter un autre personnage",
+    "privacy": "Accès en lecture seule. Les jetons restent uniquement dans ce navigateur : le jeton d'accès est en mémoire, le jeton de rafraîchissement expire après 30 jours sans utilisation. La déconnexion efface les données locales et révoque le jeton.",
+    "manageApps": "Révoquer l'accès sur la page des applications tierces de CCP",
+    "scopes": {
+      "skills": "Lire les compétences",
+      "blueprints": "Lire les plans",
+      "assets": "Lire les actifs",
+      "jobs": "Lire les travaux industriels",
+      "structures": "Lire les noms de structures",
+      "location": "Lire la position du personnage",
+      "planets": "Lire les colonies planétaires"
+    },
+    "errors": {
+      "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",
+      "exchange": "Échec de connexion : impossible d'échanger le code contre un jeton.",
+      "validate": "Échec de connexion : le jeton n'a pas pu être vérifié."
+    },
+    "whatIsAsked": "Ce que la connexion demande",
+    "askedMore": "Seulement ceci au départ. Plans, actifs et travaux industriels sont demandés plus tard, lors de l'import dans un outil. Tout est en lecture seule."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "interface": "Interface",
+    "language": "Langue",
+    "fontSize": "Taille du texte",
+    "market": "Marché",
+    "priceMethodNote": "Base de prix par défaut pour le fitting. L’évaluation a son propre sélecteur sur la page.",
+    "sizes": {
+      "smallest": "Minimum",
+      "smaller": "Plus petit",
+      "normal": "Standard",
+      "larger": "Plus grand",
+      "largest": "Maximum"
+    },
+    "modules": {
+      "title": "Outils",
+      "hint": "Désactivez les outils que vous n’utilisez pas. Ils disparaissent du menu et de la page d’accueil ; le changement s’applique après rechargement.",
+      "reload": "Recharger pour appliquer"
+    }
+  }
+}

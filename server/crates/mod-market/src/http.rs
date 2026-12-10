@@ -1,0 +1,295 @@
+//! `/v1/market/*` 接口。
+
+use std::sync::Arc;
+
+use axum::{
+    extract::{Path, Query, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Json, Router,
+};
+use serde::Deserialize;
+use utoipa::{IntoParams, OpenApi};
+
+use crate::cache::TtlCache;
+use crate::esi::{EsiClient, EsiError};
+use crate::model::{
+    EsiOrder, HistoryEntry, ReferencePrice, Snapshot, StatsRequest, StatsResponse, TypeStats,
+};
+use crate::store::{millis, MarketStore};
+
+/// 批量统计一次最多问多少个物品
+pub const MAX_STATS_TYPES: usize = 1000;
+const SNAPSHOT_CACHE_CONTROL: &str = "public, s-maxage=60, stale-while-revalidate=300";
+
+pub struct MarketState {
+    esi: Arc<EsiClient>,
+    store: Arc<MarketStore>,
+    regions: Vec<u32>,
+    history: TtlCache<Vec<HistoryEntry>>,
+    reference: TtlCache<Vec<ReferencePrice>>,
+}
+
+impl MarketState {
+    pub fn new(esi: Arc<EsiClient>, regions: Vec<u32>) -> Self {
+        Self {
+            esi,
+            store: Arc::new(MarketStore::default()),
+            regions,
+            history: TtlCache::default(),
+            reference: TtlCache::default(),
+        }
+    }
+
+    pub fn esi(&self) -> &Arc<EsiClient> {
+        &self.esi
+    }
+
+    pub fn store(&self) -> &Arc<MarketStore> {
+        &self.store
+    }
+
+    pub fn regions(&self) -> &[u32] {
+        &self.regions
+    }
+
+    fn serves(&self, region: u32) -> bool {
+        self.regions.contains(&region)
+    }
+}
+
+type Shared = State<Arc<MarketState>>;
+
+fn error(status: StatusCode, message: &str) -> Response {
+    (status, Json(serde_json::json!({ "error": message }))).into_response()
+}
+
+fn not_ready() -> Response {
+    let mut response = error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "market data for this region is not loaded yet",
+    );
+    response
+        .headers_mut()
+        .insert(header::RETRY_AFTER, HeaderValue::from_static("30"));
+    response
+}
+
+fn upstream(error: &EsiError) -> Response {
+    let status = match error {
+        EsiError::Status(404) => StatusCode::NOT_FOUND,
+        EsiError::Busy(_) => StatusCode::SERVICE_UNAVAILABLE,
+        _ => StatusCode::BAD_GATEWAY,
+    };
+    let mut response = self::error(status, "upstream request failed");
+    if let EsiError::Busy(seconds) = error {
+        if let Ok(value) = HeaderValue::from_str(&seconds.to_string()) {
+            response.headers_mut().insert(header::RETRY_AFTER, value);
+        }
+    }
+    response
+}
+
+fn with_cache(mut response: Response, cache_control: &'static str) -> Response {
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(cache_control),
+    );
+    response
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct StationQuery {
+    /// 只统计这个空间站的订单（交易中心模式）
+    pub station: Option<i64>,
+}
+
+/// 该星域所有物品的统计，一次下载本地查。
+#[utoipa::path(
+    get,
+    path = "/v1/market/{region}/snapshot",
+    params(("region" = u32, Path, description = "星域 id"), StationQuery),
+    responses(
+        (status = 200, description = "快照", body = Snapshot),
+        (status = 304, description = "没有变化（ETag 命中）"),
+        (status = 404, description = "不镜像这个星域"),
+        (status = 503, description = "数据还没有采集完成"),
+    )
+)]
+async fn snapshot(
+    State(state): Shared,
+    Path(region): Path<u32>,
+    Query(query): Query<StationQuery>,
+    headers: HeaderMap,
+) -> Response {
+    if !state.serves(region) {
+        return error(StatusCode::NOT_FOUND, "region is not mirrored");
+    }
+    let Some(book) = state.store.get(region) else {
+        return not_ready();
+    };
+    let body = book.snapshot_body(query.station);
+    let matches = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value == body.etag);
+    let mut response = if matches {
+        StatusCode::NOT_MODIFIED.into_response()
+    } else {
+        (
+            [(header::CONTENT_TYPE, "application/json")],
+            body.json.clone(),
+        )
+            .into_response()
+    };
+    if let Ok(etag) = HeaderValue::from_str(&body.etag) {
+        response.headers_mut().insert(header::ETAG, etag);
+    }
+    with_cache(response, SNAPSHOT_CACHE_CONTROL)
+}
+
+/// 批量统计：估价、计划用。
+#[utoipa::path(
+    post,
+    path = "/v1/market/stats",
+    request_body = StatsRequest,
+    responses(
+        (status = 200, description = "统计", body = StatsResponse),
+        (status = 400, description = "一次问的物品太多"),
+        (status = 404, description = "不镜像这个星域"),
+        (status = 503, description = "数据还没有采集完成"),
+    )
+)]
+async fn stats(State(state): Shared, Json(request): Json<StatsRequest>) -> Response {
+    if request.type_ids.len() > MAX_STATS_TYPES {
+        return error(StatusCode::BAD_REQUEST, "too many type ids");
+    }
+    if !state.serves(request.region_id) {
+        return error(StatusCode::NOT_FOUND, "region is not mirrored");
+    }
+    let Some(book) = state.store.get(request.region_id) else {
+        return not_ready();
+    };
+    let types: Vec<TypeStats> = request
+        .type_ids
+        .iter()
+        .filter_map(|id| book.stats_for(*id, request.station_id))
+        .collect();
+    let response = Json(StatsResponse {
+        region_id: request.region_id,
+        station_id: request.station_id,
+        fetched_at: millis(book.fetched_at),
+        types,
+    })
+    .into_response();
+    with_cache(response, "public, max-age=30")
+}
+
+/// 一个物品在星域内的全部原始订单（深度、逐档成交用）。
+#[utoipa::path(
+    get,
+    path = "/v1/market/{region}/{type_id}/orders",
+    params(("region" = u32, Path, description = "星域 id"), ("type_id" = u32, Path, description = "物品 id")),
+    responses(
+        (status = 200, description = "订单", body = Vec<EsiOrder>),
+        (status = 404, description = "不镜像这个星域"),
+        (status = 503, description = "数据还没有采集完成"),
+    )
+)]
+async fn orders(State(state): Shared, Path((region, type_id)): Path<(u32, u32)>) -> Response {
+    if !state.serves(region) {
+        return error(StatusCode::NOT_FOUND, "region is not mirrored");
+    }
+    let Some(book) = state.store.get(region) else {
+        return not_ready();
+    };
+    let list: &[EsiOrder] = book.by_type.get(&type_id).map_or(&[], Vec::as_slice);
+    with_cache(Json(list).into_response(), "public, max-age=30")
+}
+
+/// 历史走势（星域级日线）。按需向 ESI 取并缓存到它给的过期时间。
+#[utoipa::path(
+    get,
+    path = "/v1/market/{region}/{type_id}/history",
+    params(("region" = u32, Path, description = "星域 id"), ("type_id" = u32, Path, description = "物品 id")),
+    responses(
+        (status = 200, description = "按日期升序", body = Vec<HistoryEntry>),
+        (status = 404, description = "不镜像这个星域，或物品没有历史"),
+        (status = 502, description = "上游失败"),
+    )
+)]
+async fn history(State(state): Shared, Path((region, type_id)): Path<(u32, u32)>) -> Response {
+    if !state.serves(region) {
+        return error(StatusCode::NOT_FOUND, "region is not mirrored");
+    }
+    let key = format!("{region}:{type_id}");
+    let esi = Arc::clone(&state.esi);
+    let result = state
+        .history
+        .get_or_fetch(&key, || async move {
+            let (entries, meta) = esi
+                .get_json_interactive::<Vec<HistoryEntry>>(&format!(
+                    "/markets/{region}/history/?type_id={type_id}"
+                ))
+                .await?;
+            Ok((entries, meta.expires))
+        })
+        .await;
+    match result {
+        Ok(entries) => with_cache(Json(entries).into_response(), "public, max-age=300"),
+        Err(failure) => upstream(&failure),
+    }
+}
+
+/// CCP 参考价（调整价、平均价）。
+#[utoipa::path(
+    get,
+    path = "/v1/market/reference",
+    responses(
+        (status = 200, description = "参考价", body = Vec<ReferencePrice>),
+        (status = 502, description = "上游失败"),
+    )
+)]
+async fn reference(State(state): Shared) -> Response {
+    let esi = Arc::clone(&state.esi);
+    let result = state
+        .reference
+        .get_or_fetch("prices", || async move {
+            let (prices, meta) = esi
+                .get_json_interactive::<Vec<ReferencePrice>>("/markets/prices/")
+                .await?;
+            Ok((prices, meta.expires))
+        })
+        .await;
+    match result {
+        Ok(prices) => with_cache(Json(prices).into_response(), "public, max-age=600"),
+        Err(failure) => upstream(&failure),
+    }
+}
+
+pub fn routes(state: Arc<MarketState>) -> Router {
+    Router::new()
+        .route("/stats", post(stats))
+        .route("/reference", get(reference))
+        .route("/{region}/snapshot", get(snapshot))
+        .route("/{region}/{type_id}/orders", get(orders))
+        .route("/{region}/{type_id}/history", get(history))
+        .with_state(state)
+}
+
+#[derive(OpenApi)]
+#[openapi(
+    paths(snapshot, stats, orders, history, reference),
+    components(schemas(
+        Snapshot,
+        StatsRequest,
+        StatsResponse,
+        TypeStats,
+        EsiOrder,
+        HistoryEntry,
+        ReferencePrice,
+        crate::stats::SideStats,
+    ))
+)]
+pub struct MarketApi;

@@ -1,0 +1,25 @@
+[package]
+name = "eve-mod-icons"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+eve-core.workspace = true
+axum.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["process", "fs"] }
+tracing.workspace = true
+zip.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+tower.workspace = true
+zip.workspace = true
+image.workspace = true
+
+[lints]
+workspace = true

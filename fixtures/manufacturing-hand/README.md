@@ -11,4 +11,4 @@
 
 公式口径参考 EVE University Wiki（CC BY-SA，只引用公式与数字，不复制页面文字）。
 
-复算测试：`src/tools/industry/__tests__/rigs.spec.ts`。
+复算测试：`src/modules/industry/domain/__tests__/rigs.spec.ts`。
