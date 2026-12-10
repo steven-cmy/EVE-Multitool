@@ -1,6 +1,7 @@
 import { ESI_BASE } from './constants';
 import { esiAuthedGet, isEsiRequestError } from './authed';
 import { esiFetch } from './rateLimit';
+import { backendNames } from '@/core/backend/esiProvider';
 import { SCOPE_STRUCTURES } from './scopes';
 
 /**
@@ -62,6 +63,10 @@ export interface NameRow {
 
 /** 解析一批 id；只要有一个 id 无效 ESI 就整批返回 404，这时对半拆开重试，把无效的隔离出来 */
 export async function fetchNames(ids: number[]): Promise<NameRow[]> {
+  const viaBackend = await backendNames(ids);
+  if (viaBackend) {
+    return viaBackend;
+  }
   const response = await esiFetch(`${ESI_BASE}/universe/names`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

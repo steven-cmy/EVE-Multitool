@@ -36,6 +36,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/esi/industry/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 各星系的工业成本指数，原样转发 ESI 的 `/industry/systems/`。 */
+        get: operations["industry_systems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/esi/universe/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量解析名称：请求体是 id 数组（最多 1000 个），不存在的 id 不在结果里。 */
+        post: operations["universe_names"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/entity/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -395,6 +429,12 @@ export interface components {
             /** @description 模块 id，对应路径前缀 `/v1/{id}/` */
             id: string;
         };
+        NameRow: {
+            category: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
         /** @description CCP 参考价。 */
         ReferencePrice: {
             /** Format: double */
@@ -535,6 +575,71 @@ export interface operations {
             };
             /** @description 令牌不对 */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    industry_systems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ESI 的星系成本指数数组 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            /** @description 上游取不到且没有可用的旧数据 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    universe_names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": number[];
+            };
+        };
+        responses: {
+            /** @description 名称列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameRow"][];
+                };
+            };
+            /** @description id 不合法或太多 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 上游取不到 */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

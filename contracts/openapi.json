@@ -110,6 +110,71 @@
         ]
       }
     },
+    "/v1/esi/industry/systems": {
+      "get": {
+        "tags": [],
+        "summary": "各星系的工业成本指数，原样转发 ESI 的 `/industry/systems/`。",
+        "operationId": "industry_systems",
+        "responses": {
+          "200": {
+            "description": "ESI 的星系成本指数数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游取不到且没有可用的旧数据"
+          }
+        }
+      }
+    },
+    "/v1/esi/universe/names": {
+      "post": {
+        "tags": [],
+        "summary": "批量解析名称：请求体是 id 数组（最多 1000 个），不存在的 id 不在结果里。",
+        "operationId": "universe_names",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "名称列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NameRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id 不合法或太多"
+          },
+          "502": {
+            "description": "上游取不到"
+          }
+        }
+      }
+    },
     "/v1/kills/entity/{kind}/{id}": {
       "get": {
         "tags": [],
@@ -1084,6 +1149,26 @@
           "id": {
             "type": "string",
             "description": "模块 id，对应路径前缀 `/v1/{id}/`"
+          }
+        }
+      },
+      "NameRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

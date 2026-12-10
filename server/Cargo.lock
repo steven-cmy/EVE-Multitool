@@ -433,6 +433,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "eve-core",
+ "eve-mod-esi",
  "eve-mod-kills",
  "eve-mod-market",
  "eve-mod-meta",
@@ -454,6 +455,22 @@ dependencies = [
  "serde_json",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "eve-mod-esi"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "eve-core",
+ "httpdate",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+ "utoipa",
 ]
 
 [[package]]
