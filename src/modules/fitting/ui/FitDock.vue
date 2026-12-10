@@ -1,0 +1,495 @@
+<template>
+  <div class="dock">
+    <section v-for="section in sections" :key="section.key" class="dock-section">
+      <button v-if="!only" type="button" class="dock-head" :aria-expanded="open[section.key]" @click="toggle(section.key)">
+        <span class="dock-caret" :class="{ 'is-open': open[section.key] }">▸</span>
+        <span class="dock-title">{{ section.title }}</span>
+        <span class="dock-summary num">{{ section.summary }}</span>
+      </button>
+
+      <div v-show="only === section.key || open[section.key]" class="dock-body">
+        <div v-for="row in section.rows" :key="row.key" class="dock-row">
+          <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" />
+          <span class="dock-name">
+            <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
+            <small v-if="row.slotLabel" class="dock-slot">{{ row.slotLabel }}</small>
+          </span>
+
+          <n-input-number
+            v-if="row.quantity !== undefined"
+            :value="row.quantity"
+            :min="0"
+            size="tiny"
+            class="dock-qty"
+            @update:value="(value: number | null) => row.onQuantity?.(value ?? 0)"
+          />
+
+          <template v-if="row.active !== undefined">
+            <span class="dock-active-label">{{ i18n.t('fitting.window.dock.activeShort') }}</span>
+            <n-input-number
+              :value="row.active"
+              :min="0"
+              :max="row.maxActive ?? row.quantity ?? row.active"
+              size="tiny"
+              class="dock-qty"
+              @update:value="(value: number | null) => row.onActive?.(value ?? 0)"
+            />
+          </template>
+
+          <button type="button" class="dock-remove" :title="i18n.t('fitting.window.dock.remove')" @click="row.onRemove?.()">
+            ×
+          </button>
+
+          <div v-if="row.booster" class="dock-effects">
+            <label v-for="effect in effectsOf(row.typeID)" :key="effect.effectID" class="dock-effect">
+              <span class="dock-effect-label">{{ effectName(effect) }}</span>
+              <n-switch
+                size="small"
+                :value="boosterSideEffects(row.typeID).includes(effect.effectID)"
+                :aria-label="effectName(effect)"
+                @update:value="(value: boolean) => toggleEffect(row.typeID, effect.effectID, value)"
+              />
+            </label>
+            <span v-if="sideEffects.get(row.typeID)?.length === 0" class="dock-effect-label">
+              {{ i18n.t('fitting.conditions.noSideEffects') }}
+            </span>
+          </div>
+        </div>
+
+        <div v-if="section.rows.length === 0" class="dock-empty">{{ i18n.t('fitting.window.dock.empty') }}</div>
+
+        <TypePicker
+          v-if="section.add"
+          class="dock-picker"
+          :filter="section.add.filter"
+          :placeholder="section.add.placeholder"
+          @select="section.add.onSelect"
+        />
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import TypeLabel from '@/shared/type/TypeLabel.vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
+import { getImageUrl } from '@/core/images';
+import { loadFittingIndexRows, pickLocale, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { loadSideEffects, type BoosterSideEffect } from '@/modules/fitting/domain/boosters';
+import TypePicker from '@/shared/type/TypePicker.vue';
+import {
+  boosterItems,
+  cargoStacks,
+  droneStacks,
+  fighterStacks,
+  implantItems,
+} from '@/modules/fitting/domain/model';
+
+export type DockAction =
+  | { type: 'addCargo'; typeID: number }
+  | { type: 'setCargo'; typeID: number; quantity: number }
+  | { type: 'removeCargo'; typeID: number }
+  | { type: 'addDrone'; typeID: number }
+  | { type: 'setDrone'; typeID: number; quantity: number }
+  | { type: 'setDroneActive'; typeID: number; quantity: number }
+  | { type: 'removeDrone'; typeID: number }
+  | { type: 'addImplant'; typeID: number }
+  | { type: 'removeImplant'; index: number }
+  | { type: 'addBooster'; typeID: number }
+  | { type: 'removeBooster'; index: number }
+  | { type: 'setBoosterSideEffect'; typeID: number; effectID: number; enabled: boolean }
+  | { type: 'addFighter'; typeID: number }
+  | { type: 'setFighter'; typeID: number; quantity: number }
+  | { type: 'setFighterActive'; typeID: number; quantity: number }
+  | { type: 'removeFighter'; typeID: number };
+
+const props = defineProps<{
+  fit: Fit;
+  names: Map<number, string>;
+  bays: { cargo: number; drone: number; fighter: number };
+  capacities: { cargo: number; drone: number; fighter: number };
+  droneActive: (typeID: number) => number;
+  fighterActive: (typeID: number) => number;
+  droneMaxActive: (typeID: number) => number;
+  fighterMaxActive: (typeID: number) => number;
+  boosterSideEffects: (typeID: number) => number[];
+  only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
+}>();
+
+const emit = defineEmits<{ action: [action: DockAction] }>();
+
+const i18n = useI18n();
+
+const open = reactive<Record<string, boolean>>({
+  implants: false,
+  boosters: false,
+  fighters: false,
+  cargo: true,
+  drones: true,
+});
+
+const toggle = (key: string) => {
+  open[key] = !open[key];
+};
+
+const categoryByType = ref<Map<number, number>>(new Map());
+
+onMounted(async () => {
+  try {
+    const rows = await loadFittingIndexRows();
+    categoryByType.value = new Map(rows.map((row: FittingIndexRow) => [row[0], row[1]]));
+  } catch {
+    // 过滤退化为不过滤
+  }
+});
+
+const nameOf = (typeID: number): string => props.names.get(typeID) ?? String(typeID);
+
+const iconUrl = (typeID: number): string => {
+  try {
+    return getImageUrl({ id: typeID, category: 'types', variation: 'icon', size: 32 });
+  } catch {
+    return '';
+  }
+};
+
+const isCategory = (row: SdeSearchRow, category: number): boolean =>
+  categoryByType.value.get(row[0]) === category;
+
+const isCopy = (typeID: number): boolean => props.fit.ship.type_id === typeID;
+
+/** 脑插：category 20 且不是增效剂组（303） */
+const implantFilter = (row: SdeSearchRow): boolean =>
+  isCategory(row, 20) && row[3] !== 303 && !isCopy(row[0]);
+
+/** 增效剂：category 20，group 303 */
+const boosterFilter = (row: SdeSearchRow): boolean =>
+  isCategory(row, 20) && row[3] === 303;
+
+const langStore = useLanguageStore();
+
+/** 舱里每种增效剂可能出现的副作用（按需从 SDE 读取） */
+const sideEffects = ref<Map<number, BoosterSideEffect[]>>(new Map());
+
+watch(
+  () => boosterItems(props.fit).map((item) => item.type_id),
+  async (typeIDs) => {
+    for (const typeID of typeIDs) {
+      if (sideEffects.value.has(typeID)) {
+        continue;
+      }
+      try {
+        const effects = await loadSideEffects(typeID);
+        sideEffects.value = new Map(sideEffects.value).set(typeID, effects);
+      } catch {
+        // 读取失败时不显示开关，下次打开再试
+      }
+    }
+  },
+  { immediate: true },
+);
+
+const effectsOf = (typeID: number): BoosterSideEffect[] => sideEffects.value.get(typeID) ?? [];
+
+const effectName = (effect: BoosterSideEffect): string =>
+  pickLocale(effect.name, langStore.getShortLocale() ?? 'en') || String(effect.effectID);
+
+const toggleEffect = (typeID: number, effectID: number, enabled: boolean) =>
+  emit('action', { type: 'setBoosterSideEffect', typeID, effectID, enabled });
+
+const capacityText = (used: number, total: number): string =>
+  total > 0 ? `${used.toFixed(1)} / ${total.toFixed(1)} m³` : `${used.toFixed(1)} m³`;
+
+interface DockRow {
+  key: string;
+  typeID: number;
+  quantity?: number;
+  active?: number;
+  maxActive?: number;
+  slotLabel?: string;
+  onQuantity?: (value: number) => void;
+  onActive?: (value: number) => void;
+  booster?: boolean;
+  onRemove?: () => void;
+}
+
+const implantRows = computed<DockRow[]>(() =>
+  implantItems(props.fit).map((item: FitItem) => ({
+    key: `implant-${'index' in item.slot ? item.slot.index : 0}`,
+    typeID: item.type_id,
+    slotLabel: `#${'index' in item.slot ? item.slot.index : ''}`,
+    onRemove: () =>
+      emit('action', {
+        type: 'removeImplant',
+        index: 'index' in item.slot ? item.slot.index : 0,
+      }),
+  })),
+);
+
+const boosterRows = computed<DockRow[]>(() =>
+  boosterItems(props.fit).map((item: FitItem) => ({
+    key: `booster-${'index' in item.slot ? item.slot.index : 0}`,
+    typeID: item.type_id,
+    slotLabel: `#${'index' in item.slot ? item.slot.index : ''}`,
+    onRemove: () =>
+      emit('action', {
+        type: 'removeBooster',
+        index: 'index' in item.slot ? item.slot.index : 0,
+      }),
+    booster: true,
+  })),
+);
+
+const cargoRows = computed<DockRow[]>(() =>
+  cargoStacks(props.fit).map((stack) => ({
+    key: `cargo-${stack.typeID}`,
+    typeID: stack.typeID,
+    quantity: stack.quantity,
+    onQuantity: (value) =>
+      emit('action', { type: 'setCargo', typeID: stack.typeID, quantity: value }),
+    onRemove: () => emit('action', { type: 'removeCargo', typeID: stack.typeID }),
+  })),
+);
+
+const droneRows = computed<DockRow[]>(() =>
+  droneStacks(props.fit).map((stack) => ({
+    key: `drone-${stack.typeID}`,
+    typeID: stack.typeID,
+    quantity: stack.quantity,
+    active: Math.min(stack.quantity, props.droneActive(stack.typeID)),
+    maxActive: props.droneMaxActive(stack.typeID),
+    onQuantity: (value) =>
+      emit('action', { type: 'setDrone', typeID: stack.typeID, quantity: value }),
+    onActive: (value) =>
+      emit('action', { type: 'setDroneActive', typeID: stack.typeID, quantity: value }),
+    onRemove: () => emit('action', { type: 'removeDrone', typeID: stack.typeID }),
+  })),
+);
+
+const fighterRows = computed<DockRow[]>(() =>
+  fighterStacks(props.fit).map((stack) => ({
+    key: `fighter-${stack.typeID}`,
+    typeID: stack.typeID,
+    quantity: stack.quantity,
+    active: Math.min(stack.quantity, props.fighterActive(stack.typeID)),
+    maxActive: props.fighterMaxActive(stack.typeID),
+    onQuantity: (value) =>
+      emit('action', { type: 'setFighter', typeID: stack.typeID, quantity: value }),
+    onActive: (value) =>
+      emit('action', { type: 'setFighterActive', typeID: stack.typeID, quantity: value }),
+    onRemove: () => emit('action', { type: 'removeFighter', typeID: stack.typeID }),
+  })),
+);
+
+const sections = computed(() => ([
+  {
+    key: 'implants',
+    title: i18n.t('fitting.window.dock.implants'),
+    summary: `${implantRows.value.length}/10`,
+    rows: implantRows.value,
+    add: {
+      filter: implantFilter,
+      placeholder: i18n.t('fitting.window.dock.addImplant'),
+      onSelect: (row: SdeSearchRow) =>
+        emit('action', { type: 'addImplant', typeID: row[0] }),
+    },
+  },
+  {
+    key: 'boosters',
+    title: i18n.t('fitting.window.dock.boosters'),
+    summary: `${boosterRows.value.length}`,
+    rows: boosterRows.value,
+    add: {
+      filter: boosterFilter,
+      placeholder: i18n.t('fitting.window.dock.addBooster'),
+      onSelect: (row: SdeSearchRow) =>
+        emit('action', { type: 'addBooster', typeID: row[0] }),
+    },
+  },
+  {
+    key: 'fighters',
+    title: i18n.t('fitting.window.dock.fighters'),
+    summary: capacityText(props.bays.fighter, props.capacities.fighter),
+    rows: fighterRows.value,
+    add: {
+      filter: (row: SdeSearchRow) =>
+        isCategory(row, 87) && !isCopy(row[0]),
+      placeholder: i18n.t('fitting.window.dock.addFighter'),
+      onSelect: (row: SdeSearchRow) =>
+        emit('action', { type: 'addFighter', typeID: row[0] }),
+    },
+  },
+  {
+    key: 'cargo',
+    title: i18n.t('fitting.window.dock.cargo'),
+    summary: capacityText(props.bays.cargo, props.capacities.cargo),
+    rows: cargoRows.value,
+    add: {
+      filter: undefined,
+      placeholder: i18n.t('fitting.window.dock.addCargo'),
+      onSelect: (row: SdeSearchRow) =>
+        emit('action', { type: 'addCargo', typeID: row[0] }),
+    },
+  },
+  {
+    key: 'drones',
+    title: i18n.t('fitting.window.dock.drones'),
+    summary: capacityText(props.bays.drone, props.capacities.drone),
+    rows: droneRows.value,
+    add: {
+      filter: (row: SdeSearchRow) =>
+        isCategory(row, 18) && !isCopy(row[0]),
+      placeholder: i18n.t('fitting.window.dock.addDrone'),
+      onSelect: (row: SdeSearchRow) =>
+        emit('action', { type: 'addDrone', typeID: row[0] }),
+    },
+  },
+]).filter((section) => {
+  if (props.only) {
+    return section.key === props.only;
+  }
+  return section.key !== 'fighters' || props.capacities.fighter > 0;
+}));
+</script>
+
+<style scoped>
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dock-section {
+  border: 1px solid var(--line-soft);
+  background: var(--panel-inset);
+}
+
+.dock-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  background: var(--panel-sub);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--t-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-caret {
+  color: var(--muted);
+  transition: transform 0.12s ease;
+}
+
+.dock-caret.is-open {
+  transform: rotate(90deg);
+}
+
+.dock-title {
+  color: var(--text);
+}
+
+.dock-summary {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.dock-body {
+  padding: 4px 6px 6px;
+}
+
+.dock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--t-sm);
+}
+
+.dock-row:first-child {
+  border-top: 0;
+}
+
+.dock-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.dock-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-soft);
+}
+
+.dock-slot {
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.dock-qty {
+  flex: none;
+  width: 92px;
+}
+
+.dock-active-label {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.dock-effects {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: 2px;
+  padding-left: 28px;
+}
+
+.dock-effect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dock-effect-label {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.dock-remove {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: var(--t-base);
+}
+
+.dock-remove:hover {
+  color: var(--danger, #d76a6a);
+}
+
+.dock-empty {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  padding: 2px 0;
+}
+
+.dock-picker {
+  margin-top: 4px;
+  width: 100%;
+}
+</style>

@@ -1,4 +1,4 @@
-import i18n from '@/i18n';
+import i18n from '@/core/i18n';
 import { log } from '../http/log';
 import { COMPAT_DATE } from './constants';
 

@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createListsCollector, LIST_ATTRIBUTES } from '../../../../scripts/sdeLists.mjs';
-import { SHIP_BONUS_DEFS as GAS_BONUS_DEFS, hasPlausibleGasBonus } from '@/tools/harvest/catalog';
+import { SHIP_BONUS_DEFS as GAS_BONUS_DEFS, hasPlausibleGasBonus } from '@/modules/mining/domain/harvest/catalog';
 import {
   DESTROYER_YIELD_SHIPS,
   MINING_SHIP_ATTRIBUTES,
   SHIP_BONUS_DEFS as MINING_BONUS_DEFS,
   parseShip,
-} from '@/tools/mining/catalog';
+} from '@/modules/mining/domain/catalog';
 import {
   REACTION_RIGS,
   mergeReactionRigDefs,
   reactionKindOfGroup,
   reactionRigDefsFromRows,
   setReactionFormulaKinds,
-} from '@/tools/reaction/reaction';
+} from '@/modules/industry/domain/jobs/reaction/reaction';
 import { kindOfAsteroidGroup, registerAsteroidKinds } from '@/core/sde/asteroidKinds';
 import { mergeIds } from '../lists';
 

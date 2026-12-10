@@ -2,7 +2,7 @@
  * 物品详情页标签的“是否有内容”标记（public/sde/type-flags.json 的计算部分）。
  *
  * 详情页要在不下载蓝图整表、关系索引的前提下决定显示哪些标签，所以构建时把结果算成几个 typeID 列表。
- * 判断规则必须和前端 src/tools/typeUsage/usage.ts 一致（有测试对照）。
+ * 判断规则必须和前端 src/modules/items/domain/usage.ts 一致（有测试对照）。
  *
  * 输入：
  *  - skillUsers   skillID → [typeID, level, ...]

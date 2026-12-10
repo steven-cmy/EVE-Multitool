@@ -7,7 +7,7 @@
    `id`（与文件名一致）、`source.screenshots`（截图文件名）、`activity`、`status`、`hardChecks`、`notes`。
 2. `hardChecks.jobCost` 有 `total`、`eivAtFixtureDate`、`costIndexAtFixtureDate`、`tolerancePercent`，
    且 `facility.taxPercent` 是真实读到的设施税（不是反推的）时，测试会自动用 `jobCost()` 复算比对。
-3. 用了某个夹具核对的公式，到 `src/tools/industry/formulaSources.ts` 登记为 `verified` 并列出夹具 id；
+3. 用了某个夹具核对的公式，到 `src/modules/industry/domain/formulaSources.ts` 登记为 `verified` 并列出夹具 id；
    没有夹具核对的公式保持 `estimated`，界面会标“估算”。
 4. 反推出来的数值（如隐含技能系数）只写在 `implied` 里，不作硬断言。
 
@@ -17,7 +17,7 @@
 `formulaSources.ts` 里登记的夹具 id 可以是 industry 下的截图夹具，也可以是 reprocess-wiki 下的文档夹具；
 文档夹具核对的是 Wiki 文档数字，不是游戏截图，登记时在 `note` 里写清楚，并写明还缺什么。
 
-框架测试：`src/tools/industry/__tests__/fixtures.spec.ts`（校验格式、截图存在、任务费复算、登记的夹具都存在）。
+框架测试：`src/modules/industry/domain/__tests__/fixtures.spec.ts`（校验格式、截图存在、任务费复算、登记的夹具都存在）。
 
 ## 参考资料与许可
 公式和口径的参考来源之一是 [EVE University Wiki](https://wiki.eveuniversity.org/Industry)（Manufacturing、Research、Reactions、Invention 等页面）。
@@ -36,4 +36,4 @@ NPC 税两个端点（0 声望 5%、6.67 声望 0%）、120,000 斜长岩批量�
 
 ## 手算夹具（改装件、T2）
 没有截图的口径用手算夹具核对：放在 `fixtures/manufacturing-hand/`（SDE 数据 + 独立手算的期望值，说明见该目录的 README），
-由 `src/tools/industry/__tests__/rigs.spec.ts` 复算；`formulaSources.ts` 里可以登记它们的 id，但它们只证明“实现与手算一致”，不等于游戏实测，所以相关公式仍标估算。
+由 `src/modules/industry/domain/__tests__/rigs.spec.ts` 复算；`formulaSources.ts` 里可以登记它们的 id，但它们只证明“实现与手算一致”，不等于游戏实测，所以相关公式仍标估算。

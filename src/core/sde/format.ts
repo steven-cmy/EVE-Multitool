@@ -1,4 +1,4 @@
-import i18n from '@/i18n';
+import i18n from '@/core/i18n';
 
 /**
  * 属性值的显示规则（与 EVE 客户端 / pyfa 的通行显示方式一致）。
