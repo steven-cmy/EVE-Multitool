@@ -1,6 +1,8 @@
 //! 配置、模块接口。各业务模块（market、kills、esi……）只依赖这里，互相不直接依赖。
 
 use std::collections::BTreeSet;
+use std::future::Future;
+use std::pin::Pin;
 use std::time::Instant;
 
 use axum::Router;
@@ -26,7 +28,25 @@ pub struct Config {
     pub log_level: String,
     /// 日志格式，环境变量 `LOG_FORMAT`：`json`（默认，一行一条，方便检索）或 `pretty`（本地调试）。
     pub log_format: log::LogFormat,
+    /// ESI 地址，环境变量 `ESI_BASE`（默认官方地址；测试时指向假服务器）。
+    pub esi_base: String,
+    /// ESI 兼容日期，环境变量 `ESI_COMPAT_DATE`。
+    pub esi_compat_date: String,
+    /// 访问外部服务时用的 User-Agent，环境变量 `USER_AGENT`；ESI 和 zKill 都要求描述性的 UA。
+    pub user_agent: String,
+    /// 要镜像的星域，环境变量 `MARKET_REGIONS`（逗号分隔的星域 id）。
+    pub market_regions: Vec<u32>,
 }
+
+/// 后台任务（采集、刷新）。由 main 在运行时里启动。
+pub struct BackgroundTask {
+    pub name: &'static str,
+    pub future: Pin<Box<dyn Future<Output = ()> + Send>>,
+}
+
+/// 默认镜像的星域：The Forge、Domain、Sinq Laison、Heimatar、Metropolis。
+pub const DEFAULT_MARKET_REGIONS: [u32; 5] =
+    [10_000_002, 10_000_043, 10_000_032, 10_000_030, 10_000_042];
 
 impl Default for Config {
     fn default() -> Self {
@@ -37,6 +57,11 @@ impl Default for Config {
             tenant: DEFAULT_TENANT.to_owned(),
             log_level: "info".to_owned(),
             log_format: log::LogFormat::Json,
+            esi_base: "https://esi.evetech.net/latest".to_owned(),
+            esi_compat_date: "2026-11-19".to_owned(),
+            user_agent: "eve-multitool-backend (+https://github.com/steven-cmy/EVE-Multitool)"
+                .to_owned(),
+            market_regions: DEFAULT_MARKET_REGIONS.to_vec(),
         }
     }
 }
@@ -75,6 +100,24 @@ impl Config {
         if let Some(format) = lookup("LOG_FORMAT") {
             config.log_format = log::LogFormat::parse(&format);
         }
+        if let Some(base) = lookup("ESI_BASE").filter(|value| !value.trim().is_empty()) {
+            config.esi_base = base.trim().trim_end_matches('/').to_owned();
+        }
+        if let Some(date) = lookup("ESI_COMPAT_DATE").filter(|value| !value.trim().is_empty()) {
+            config.esi_compat_date = date.trim().to_owned();
+        }
+        if let Some(agent) = lookup("USER_AGENT").filter(|value| !value.trim().is_empty()) {
+            config.user_agent = agent.trim().to_owned();
+        }
+        if let Some(regions) = lookup("MARKET_REGIONS") {
+            let list: Vec<u32> = split_list(&regions)
+                .iter()
+                .filter_map(|id| id.parse().ok())
+                .collect();
+            if !list.is_empty() {
+                config.market_regions = list;
+            }
+        }
         config
     }
 
@@ -90,6 +133,8 @@ pub struct Ctx {
     pub started_at: Instant,
     /// 构建版本（提交短号等），由构建环境注入。
     pub build: String,
+    /// 项目版本（来自 package.json，构建时通过 `APP_VERSION` 注入），没注入时用 crate 版本。
+    pub version: String,
     /// 实际挂载的模块 id，由 api 组装完成后填入，供 `/v1/meta` 展示。
     pub mounted: Vec<String>,
 }
@@ -98,6 +143,10 @@ pub struct Ctx {
 pub trait Module: Send + Sync {
     fn id(&self) -> &'static str;
     fn routes(&self, ctx: &Ctx) -> Router;
+    /// 后台任务，默认没有。
+    fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]

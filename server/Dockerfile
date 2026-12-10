@@ -13,7 +13,8 @@ RUN apt-get update \
  && useradd --system --uid 10001 eve
 COPY --from=build /src/server/target/release/eve-server /usr/local/bin/eve-server
 ARG BUILD_ID=dev
-ENV BUILD_ID=${BUILD_ID} BIND=0.0.0.0:8080
+ARG APP_VERSION=
+ENV BUILD_ID=${BUILD_ID} APP_VERSION=${APP_VERSION} BIND=0.0.0.0:8080
 USER eve
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["eve-server", "--healthcheck"]
 CMD ["eve-server"]

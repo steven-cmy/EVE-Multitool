@@ -12,7 +12,9 @@ x-logging: &logging
 
 services:
   server:
-    image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:?set SERVER_TAG, for example mb-1a2b3c4}
+    # SERVER_TAG：生产建议钉具体版本（例如 0.33.0），更新和回滚都可控；
+    # latest 只在正式发布（master）时移动，配合手动或自动拉取更新；mb-<短号> 是集成分支的测试版本。
+    image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
     restart: unless-stopped
     environment:
       MODULES: ${MODULES:-}
