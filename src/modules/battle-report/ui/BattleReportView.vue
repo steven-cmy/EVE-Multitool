@@ -539,7 +539,7 @@ import {
   type SdeSystemSearchRow,
 } from '@/core/industry';
 import { getType, pickLocale } from '@/core/sde';
-import { zkillClient } from '@/core/capabilities/kills';
+import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
@@ -731,7 +731,7 @@ watch(
     lookingUpLone.value = true;
     try {
       const middle = (Date.parse(unit.startedAt) + Date.parse(unit.endedAt)) / 2;
-      const found = await inferLoneParties(zkillClient, {
+      const found = await inferLoneParties(killSource, {
         kills: unit.kills,
         clustering,
         atMs: middle,
@@ -979,7 +979,7 @@ const expand = async () => {
   try {
     const seed = unitOfEngagement(seedEngagement);
     const expanded = await expandBattles(
-      zkillClient,
+      killSource,
       { seed, kills: seed.kills, marginMs: 30 * 60_000 },
       loadTopology,
     );
@@ -1009,7 +1009,7 @@ const expandOperation = async () => {
   expandError.value = '';
   try {
     const expanded = await expandOperations(
-      zkillClient,
+      killSource,
       { seed, ours: oursParties.value, marginMs: 3 * 3_600_000 },
       loadTopology,
     );
@@ -1055,7 +1055,7 @@ const run = async () => {
         return;
       }
       loading.value = true;
-      const [kill] = await zkillClient.getKillmails({ entity: { type: 'killID', id: killID } });
+      const [kill] = await killSource.getKillmails({ entity: { type: 'killID', id: killID } });
       if (!kill) {
         error.value = i18n.t('br.errors.notFound');
         loading.value = false;
@@ -1077,7 +1077,7 @@ const run = async () => {
       target = { systemID: systemID.value, atMs };
       query = { system: String(systemID.value), time: timeText.value.trim() };
     }
-    const found = await discoverEngagements(zkillClient, target);
+    const found = await discoverEngagements(killSource, target);
     result.value = found;
     level.value = 'engagement';
     expansion.value = null;

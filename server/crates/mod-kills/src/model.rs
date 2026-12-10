@@ -162,4 +162,9 @@ pub struct KillsStatus {
     pub oldest: i64,
     pub newest: i64,
     pub retention_days: u32,
+    /// 从这个时间（秒）起的击杀都完整收到了：首次启动或序号断档时重置，也不早于保留期。
+    /// 比它更早的窗口，后端数据不完整，调用方应该走别的来源。
+    pub coverage_from: i64,
+    /// 采集器最近一次追平实时流的时间（秒）。窗口结束时间晚于它，结果可能还缺最新的击杀。
+    pub caught_up_at: i64,
 }

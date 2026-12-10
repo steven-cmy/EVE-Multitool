@@ -31,7 +31,7 @@ const getKillmails = vi.fn(
   async (query: { entity: { type: string; id: number }; year?: number }) =>
     query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
 );
-vi.mock('@/core/capabilities/kills', () => ({ zkillClient: { getKillmails: (q: never) => getKillmails(q) } }));
+vi.mock('@/core/capabilities/kills', () => ({ killSource: { getKillmails: (q: never) => getKillmails(q) } }));
 vi.mock('@/core/esi/entityNames', () => ({
   resolveEntityNames: async () =>
     new Map([

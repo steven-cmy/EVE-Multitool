@@ -218,6 +218,42 @@ impl KillsDb {
         Ok(())
     }
 
+    async fn state_value(&self, key: &str) -> Result<Option<i64>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT value FROM kills_state WHERE key = ?")
+            .bind(key)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map(|row| row.get::<i64, _>(0)))
+    }
+
+    async fn set_state_value(&self, key: &str, value: i64) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+            .bind(key)
+            .bind(value)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// 还没记录覆盖起点时，把它定在 `now`（保守：此前的数据不保证完整）。
+    pub async fn ensure_coverage(&self, now: i64) -> Result<(), sqlx::Error> {
+        if self.state_value("coverage_from").await?.is_none() {
+            self.set_state_value("coverage_from", now).await?;
+        }
+        Ok(())
+    }
+
+    /// 序号断档、跳过了一段时，覆盖起点重置为 `now`。
+    pub async fn reset_coverage(&self, now: i64) -> Result<(), sqlx::Error> {
+        self.set_state_value("coverage_from", now).await
+    }
+
+    pub async fn mark_caught_up(&self, now: i64) -> Result<(), sqlx::Error> {
+        self.set_state_value("caught_up_at", now).await
+    }
+
     async fn load(
         &self,
         rows: Vec<sqlx::sqlite::SqliteRow>,
@@ -352,8 +388,22 @@ impl KillsDb {
             oldest: row.get(1),
             newest: row.get(2),
             retention_days,
+            coverage_from: self
+                .state_value("coverage_from")
+                .await?
+                .unwrap_or(0)
+                .max(now_secs() - i64::from(retention_days) * 86_400),
+            caught_up_at: self.state_value("caught_up_at").await?.unwrap_or(0),
         })
     }
+}
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
 }
 
 fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {

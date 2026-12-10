@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 import {
   discoverEngagements,
   fetchSystemWindow,
+  fetchWindow,
   monthsBetween,
   parseKillInput,
   parseUtcTime,
@@ -173,5 +174,19 @@ describe('输入解析', () => {
     expect(parseUtcTime('2026-13-01 18:30')).toBeUndefined();
     expect(parseUtcTime('2026-02-30 10:00')).toBeUndefined();
     expect(parseUtcTime('nope')).toBeUndefined();
+  });
+});
+
+describe('fetchWindow 的整窗来源', () => {
+  it('来源给出整窗结果时不再翻页，给不出时走分页', async () => {
+    const getKillmails = vi.fn(async () => []);
+    const direct = [{ killmailID: 7 }] as never;
+    const withWindow = { getKillmails, getWindow: vi.fn(async () => direct) };
+    expect(await fetchWindow(withWindow, { type: 'systemID', id: 1 }, 0, 1000)).toBe(direct);
+    expect(getKillmails).not.toHaveBeenCalled();
+
+    const without = { getKillmails, getWindow: vi.fn(async () => undefined) };
+    expect(await fetchWindow(without, { type: 'systemID', id: 1 }, 0, 1000)).toEqual([]);
+    expect(getKillmails).toHaveBeenCalled();
   });
 });

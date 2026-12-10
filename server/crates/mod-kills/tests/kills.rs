@@ -237,6 +237,21 @@ async fn collector_starts_at_the_current_sequence_and_follows_the_feed() {
         status.last_sequence, 1004,
         "the sequence is saved when the feed runs dry"
     );
+    // 覆盖起点是采集开始的时间，追平时间随之记录
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    assert!(
+        (now - status.coverage_from).abs() < 30,
+        "{}",
+        status.coverage_from
+    );
+    assert!(
+        (now - status.caught_up_at).abs() < 30,
+        "{}",
+        status.caught_up_at
+    );
 }
 
 #[tokio::test]
