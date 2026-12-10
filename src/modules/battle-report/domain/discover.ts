@@ -1,5 +1,5 @@
 import { normalizeKills } from './normalize';
-import { ensureShipValues, needsEstimate } from './shipValue';
+import { ensureKillValues } from './killValue';
 import { clusterEngagements, type Engagement } from './engagement';
 import type { BattleKill, BattleKillmail } from './types';
 import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
@@ -50,9 +50,7 @@ export async function fetchWindow(
 ): Promise<BattleKillmail[]> {
   const direct = await source.getWindow?.(entity, fromMs, toMs);
   if (direct) {
-    if (needsEstimate(direct)) {
-      await ensureShipValues();
-    }
+    await ensureKillValues(direct);
     return direct;
   }
   const result: BattleKillmail[] = [];

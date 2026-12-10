@@ -49,6 +49,35 @@ pub struct EsiVictim {
     #[serde(default)]
     pub damage_taken: i64,
     pub position: Option<Position>,
+    #[serde(default)]
+    pub items: Vec<EsiItem>,
+}
+
+/// 受害者的一件物品（装备、货舱、掉落/摧毁）；容器里还可以嵌套物品。
+#[derive(Debug, Clone, Deserialize)]
+pub struct EsiItem {
+    pub item_type_id: i64,
+    pub quantity_destroyed: Option<i64>,
+    pub quantity_dropped: Option<i64>,
+    #[serde(default)]
+    pub items: Vec<EsiItem>,
+}
+
+/// 把物品（含容器里的）按类型合并成 (类型, 数量)，数量是摧毁加掉落，按类型升序。
+pub fn aggregate_items(items: &[EsiItem]) -> Vec<(i64, i64)> {
+    fn walk(items: &[EsiItem], totals: &mut std::collections::BTreeMap<i64, i64>) {
+        for item in items {
+            let quantity =
+                item.quantity_destroyed.unwrap_or(0) + item.quantity_dropped.unwrap_or(0);
+            if quantity > 0 {
+                *totals.entry(item.item_type_id).or_insert(0) += quantity;
+            }
+            walk(&item.items, totals);
+        }
+    }
+    let mut totals = std::collections::BTreeMap::new();
+    walk(items, &mut totals);
+    totals.into_iter().collect()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -151,6 +180,17 @@ pub struct Kill {
     pub zkb: Option<KillZkb>,
     pub victim: KillVictim,
     pub attackers: Vec<KillAttacker>,
+    /// 受害者的全部物品（舰体之外：装备、货舱，摧毁加掉落），按类型合并；
+    /// 用来按我们自己的价格算 ISK。库里没有记录（旧数据）时不出现。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<KillItem>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct KillItem {
+    #[serde(rename = "typeID")]
+    pub type_id: i64,
+    pub quantity: i64,
 }
 
 /// 窗口或实体查询的结果。

@@ -10,8 +10,8 @@ use sqlx::{Row, SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::model::{
-    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb,
-    KillsStatus, R2z2Entry, ZkbInput,
+    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillItem, KillList, KillPosition, KillVictim,
+    KillZkb, KillsStatus, R2z2Entry, ZkbInput,
 };
 use crate::time::{format_iso, parse_iso};
 
@@ -36,7 +36,8 @@ const SCHEMA: &[&str] = &[
         location_id INTEGER,
         pos_x REAL, pos_y REAL, pos_z REAL,
         labels TEXT NOT NULL,
-        has_zkb INTEGER NOT NULL DEFAULT 1
+        has_zkb INTEGER NOT NULL DEFAULT 1,
+        items TEXT
     )",
     "CREATE INDEX IF NOT EXISTS kills_kill_ts ON kills_kill (ts)",
     "CREATE INDEX IF NOT EXISTS kills_kill_system ON kills_kill (system_id, ts)",
@@ -107,7 +108,7 @@ pub struct KillsDb {
     schema: OnceCell<()>,
 }
 
-const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels, has_zkb";
+const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels, has_zkb, items";
 
 impl KillsDb {
     /// 连接到数据目录下的 `kills.db`；连接是惰性的，表结构在第一次使用时建立。
@@ -448,6 +449,14 @@ pub fn extend_coverage(live_from: i64, complete: &std::collections::HashSet<Stri
     covered
 }
 
+fn items_json(items: &[crate::model::EsiItem]) -> String {
+    let merged: Vec<[i64; 2]> = crate::model::aggregate_items(items)
+        .into_iter()
+        .map(|(type_id, quantity)| [type_id, quantity])
+        .collect();
+    serde_json::to_string(&merged).unwrap_or_else(|_| "[]".to_owned())
+}
+
 async fn insert_in(
     transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     killmail_id: i64,
@@ -462,7 +471,7 @@ async fn insert_in(
     let default_zkb = ZkbInput::default();
     let zkb_values = zkb.unwrap_or(&default_zkb);
     let inserted = sqlx::query(&format!(
-        "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
     ))
     .bind(killmail_id)
     .bind(hash)
@@ -484,6 +493,7 @@ async fn insert_in(
     .bind(victim.position.as_ref().map(|p| p.z))
     .bind(serde_json::to_string(&zkb_values.labels).unwrap_or_else(|_| "[]".to_owned()))
     .bind(zkb.is_some())
+    .bind(items_json(&esi.victim.items))
     .execute(&mut **transaction)
     .await?
     .rows_affected()
@@ -547,5 +557,14 @@ fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
             damage_taken: row.get(8),
         },
         attackers: Vec::new(),
+        items: row
+            .get::<Option<String>, _>(20)
+            .and_then(|text| serde_json::from_str::<Vec<[i64; 2]>>(&text).ok())
+            .map(|pairs| {
+                pairs
+                    .into_iter()
+                    .map(|[type_id, quantity]| KillItem { type_id, quantity })
+                    .collect()
+            }),
     }
 }

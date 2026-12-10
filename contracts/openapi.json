@@ -783,6 +783,16 @@
           "hash": {
             "type": "string"
           },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/KillItem"
+            },
+            "description": "受害者的全部物品（舰体之外：装备、货舱，摧毁加掉落），按类型合并；\n用来按我们自己的价格算 ISK。库里没有记录（旧数据）时不出现。"
+          },
           "killmailID": {
             "type": "integer",
             "format": "int64"
@@ -861,6 +871,23 @@
               "integer",
               "null"
             ],
+            "format": "int64"
+          }
+        }
+      },
+      "KillItem": {
+        "type": "object",
+        "required": [
+          "typeID",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "typeID": {
+            "type": "integer",
             "format": "int64"
           }
         }

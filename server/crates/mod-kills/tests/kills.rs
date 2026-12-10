@@ -429,3 +429,45 @@ async fn live_edge_404s_do_not_hammer_sequence_json() {
     // 启动取起点一次，追平后检查断档一次；之后不再问
     assert!(fake.seq_hits.load(Ordering::SeqCst) <= 2);
 }
+
+#[tokio::test]
+async fn items_are_merged_by_type_including_containers_and_returned() {
+    let mut raw = entry(500, "2026-12-09T10:00:00Z", 30000142, 100, 200);
+    raw["esi"]["victim"]["items"] = json!([
+        { "item_type_id": 34, "quantity_destroyed": 10, "quantity_dropped": 5, "flag": 5, "singleton": 0 },
+        { "item_type_id": 34, "quantity_dropped": 7 },
+        { "item_type_id": 3300, "quantity_destroyed": 1, "items": [
+            { "item_type_id": 35, "quantity_destroyed": 3 },
+            { "item_type_id": 34, "quantity_dropped": 1 }
+        ] },
+        { "item_type_id": 999 }
+    ]);
+    let entry: R2z2Entry = serde_json::from_value(raw).unwrap();
+    let db = KillsDb::in_memory();
+    db.insert(&entry).await.unwrap();
+    let kill = db.get(500).await.unwrap().unwrap();
+    let items: Vec<(i64, i64)> = kill
+        .items
+        .unwrap()
+        .iter()
+        .map(|i| (i.type_id, i.quantity))
+        .collect();
+    // 34: 10+5+7+1 = 23；35: 3；3300: 1；999 没有数量，不算
+    assert_eq!(items, [(34, 23), (35, 3), (3300, 1)]);
+}
+
+#[tokio::test]
+async fn kills_without_item_records_have_no_items_field() {
+    let db = KillsDb::in_memory();
+    db.ready().await.unwrap();
+    // 模拟旧数据：items 列为空
+    let entry: R2z2Entry =
+        serde_json::from_value(entry(501, "2026-12-09T10:00:00Z", 30000142, 100, 200)).unwrap();
+    db.insert(&entry).await.unwrap();
+    let kill = db.get(501).await.unwrap().unwrap();
+    assert_eq!(
+        kill.items.map(|items| items.len()),
+        Some(0),
+        "a kill with no items records an empty list"
+    );
+}

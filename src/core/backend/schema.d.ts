@@ -296,6 +296,11 @@ export interface components {
         Kill: {
             attackers: components["schemas"]["KillAttacker"][];
             hash: string;
+            /**
+             * @description 受害者的全部物品（舰体之外：装备、货舱，摧毁加掉落），按类型合并；
+             *     用来按我们自己的价格算 ISK。库里没有记录（旧数据）时不出现。
+             */
+            items?: components["schemas"]["KillItem"][] | null;
             /** Format: int64 */
             killmailID: number;
             position?: null | components["schemas"]["KillPosition"];
@@ -318,6 +323,12 @@ export interface components {
             finalBlow: boolean;
             /** Format: int64 */
             shipTypeID?: number | null;
+        };
+        KillItem: {
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            typeID: number;
         };
         /** @description 窗口或实体查询的结果。 */
         KillList: {
