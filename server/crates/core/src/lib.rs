@@ -43,6 +43,8 @@ pub struct Config {
     pub market_fast_regions: Vec<u32>,
     /// 非重点星域的最短刷新间隔（秒），环境变量 `MARKET_SLOW_INTERVAL_S`，默认 900。
     pub market_slow_interval_s: u64,
+    /// SDE over HTTP 地址，环境变量 `SDE_BASE`（默认官方地址；测试时指向假服务器）。
+    pub sde_base: String,
     /// 数据目录（SQLite 等），环境变量 `DATA_DIR`，默认 `/data`。
     pub data_dir: String,
     /// R2Z2 地址，环境变量 `R2Z2_BASE`。
@@ -119,6 +121,7 @@ impl Default for Config {
             market_regions: DEFAULT_MARKET_REGIONS.to_vec(),
             market_fast_regions: DEFAULT_MARKET_REGIONS[..2].to_vec(),
             market_slow_interval_s: 900,
+            sde_base: "https://sde.evetech.net".to_owned(),
             data_dir: "/data".to_owned(),
             r2z2_base: "https://r2z2.zkillboard.com".to_owned(),
             kills_retention_days: 90,
@@ -183,6 +186,9 @@ impl Config {
         }
         if let Some(date) = lookup("ESI_COMPAT_DATE").filter(|value| !value.trim().is_empty()) {
             config.esi_compat_date = date.trim().to_owned();
+        }
+        if let Some(base) = lookup("SDE_BASE").filter(|value| !value.trim().is_empty()) {
+            config.sde_base = base.trim().trim_end_matches('/').to_owned();
         }
         if let Some(agent) = lookup("USER_AGENT").filter(|value| !value.trim().is_empty()) {
             config.user_agent = agent.trim().to_owned();

@@ -58,3 +58,13 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 ## 图标（`MODULES` 里加 `icons`）
 
 服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `ICONS_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。
+
+## SDE 缓存（`MODULES` 里加 `sde`）
+
+前端读 SDE 静态数据（物品、分组、dogma 等）时先问后端，后端没有或过期了才向 sde.evetech.net 取一次并存进数据目录的 `sde.db`（SQLite，上限 256 MB，按最久没读的先删）。只转发白名单里的表和纯数字 id，不是通用代理：接口是 `GET /v1/sde/<表>/<id>`、`GET /v1/sde/<小表>` 和 `GET /v1/sde/release`。
+
+- 新鲜度跟着 CCP 的 release：索引（`/tranquility/latest/`，最多每 5 分钟看一次）里每张表有 `version`，表没变就一直有效；变了先返回旧数据，后台带 `If-None-Match` 重新校验；CCP 出错或被限流时继续用旧数据。404 只在内存里记 60 秒。
+- 对 CCP 的请求都过共用的 ESI 闸门（`esi-gate.json`）：并发、429/`Retry-After` 冷却、每分钟错误预算和 ESI 请求共用；每张表最多 20 次/秒，本模块同时最多 4 个在途请求；同一个 key 的并发请求合并成一次。
+- 地址默认 `https://sde.evetech.net`，测试时可用 `SDE_BASE` 指向别处；`USER_AGENT` 同其他模块。
+- 运维接口 `/v1/admin/status` 的 `sde` 里有命中、过期、未命中、上游请求数和按表的请求排名。
+- 前端在浏览器控制台运行 `__eveSdeStats()` 查看本页面发出的 SDE 请求数（按表，分 backend / fallback / direct）。

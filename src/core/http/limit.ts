@@ -45,3 +45,10 @@ export const marketLimiter = createLimiter(6);
 
 /** SDE 是静态文件服务，没有公开配额；限制并发避免一次打出几百个请求 */
 export const sdeLimiter = createLimiter(8);
+
+/**
+ * 后端没应答、退回直连 CCP 时用的限制器：并发 2、两次开始之间至少隔 250ms（约每秒 4 次），
+ * 后端故障时不会让每个用户都对着 CCP 猛冲。
+ */
+export const sdeFallbackLimiter = createLimiter(2);
+export const SDE_FALLBACK_GAP_MS = 250;
