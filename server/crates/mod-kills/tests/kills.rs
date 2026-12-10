@@ -166,9 +166,11 @@ struct Fake {
     first: i64,
     count: i64,
     hits: AtomicU32,
+    seq_hits: AtomicU32,
 }
 
 async fn sequence(State(fake): State<Arc<Fake>>) -> Response {
+    fake.seq_hits.fetch_add(1, Ordering::SeqCst);
     Json(json!({"sequence": fake.first})).into_response()
 }
 
@@ -223,6 +225,7 @@ async fn collector_starts_at_the_current_sequence_and_follows_the_feed() {
         first: 1000,
         count: 5,
         hits: AtomicU32::new(0),
+        seq_hits: AtomicU32::new(0),
     });
     let base = spawn_fake(Arc::clone(&fake)).await;
     let db = Arc::new(KillsDb::in_memory());
@@ -260,6 +263,7 @@ async fn collector_resumes_after_the_stored_sequence() {
         first: 1000,
         count: 10,
         hits: AtomicU32::new(0),
+        seq_hits: AtomicU32::new(0),
     });
     let base = spawn_fake(Arc::clone(&fake)).await;
     let db = Arc::new(KillsDb::in_memory());
@@ -283,6 +287,7 @@ async fn collector_skips_ahead_when_old_files_are_gone() {
         first: 100_000,
         count: 3,
         hits: AtomicU32::new(0),
+        seq_hits: AtomicU32::new(0),
     });
     let base = spawn_fake(Arc::clone(&fake)).await;
     let db = Arc::new(KillsDb::in_memory());
@@ -385,7 +390,12 @@ async fn rate_limit_responses_carry_the_wait_time() {
         error.wait(Duration::from_secs(15)),
         Duration::from_secs(120)
     );
-    // 没给 Retry-After 的限流也至少等一分钟
+    // 没给 Retry-After 的限流（R2Z2 的封禁就是这样）按一小时等
+    assert_eq!(
+        collector::R2z2Error::RateLimited(Duration::from_secs(3600)).wait(Duration::from_secs(15)),
+        Duration::from_secs(3600)
+    );
+    // 给的等待时间太短时至少等一分钟
     assert_eq!(
         collector::R2z2Error::RateLimited(Duration::from_secs(1)).wait(Duration::from_secs(15)),
         Duration::from_secs(60)
@@ -394,4 +404,28 @@ async fn rate_limit_responses_carry_the_wait_time() {
         collector::R2z2Error::Status(500).wait(Duration::from_secs(15)),
         Duration::from_secs(15)
     );
+}
+
+#[tokio::test]
+async fn live_edge_404s_do_not_hammer_sequence_json() {
+    let fake = Arc::new(Fake {
+        first: 1000,
+        count: 3,
+        hits: AtomicU32::new(0),
+        seq_hits: AtomicU32::new(0),
+    });
+    let base = spawn_fake(Arc::clone(&fake)).await;
+    let db = Arc::new(KillsDb::in_memory());
+    let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    wait_for(&db, 3).await;
+    // 之后一直是 404（追平了）：这段时间里 sequence.json 不会反复请求
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    task.abort();
+    assert!(
+        fake.hits.load(Ordering::SeqCst) > 10,
+        "the collector keeps polling the next file"
+    );
+    // 启动取起点一次，追平后检查断档一次；之后不再问
+    assert!(fake.seq_hits.load(Ordering::SeqCst) <= 2);
 }

@@ -13,7 +13,12 @@ use crate::time::format_iso;
 
 /// 追上之后落后超过这么多个序号（且文件已经取不到）就直接跳到当前序号。
 const RATE_LIMIT_MIN_WAIT: Duration = Duration::from_secs(60);
-const RATE_LIMIT_MAX_WAIT: Duration = Duration::from_secs(600);
+const RATE_LIMIT_MAX_WAIT: Duration = Duration::from_secs(3600);
+/// R2Z2 封禁（429 `temporarily_blocked`）不带 Retry-After，文档说一小时后再试；
+/// 封禁期间继续请求只会让封禁更久
+const RATE_LIMIT_DEFAULT_WAIT: Duration = Duration::from_secs(3600);
+/// 追平后这么久还没有任何新击杀，才怀疑文件已过期、去查一次 sequence.json
+const STALL_BEFORE_GAP_CHECK: Duration = Duration::from_secs(300);
 const GAP_THRESHOLD: i64 = 2000;
 const PURGE_EVERY: Duration = Duration::from_secs(6 * 3600);
 const PROGRESS_EVERY: u64 = 500;
@@ -58,7 +63,7 @@ fn check_rate_limit(response: &reqwest::Response) -> Result<(), R2z2Error> {
             .get(reqwest::header::RETRY_AFTER)
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.parse::<u64>().ok())
-            .unwrap_or(60);
+            .unwrap_or(RATE_LIMIT_DEFAULT_WAIT.as_secs());
         return Err(R2z2Error::RateLimited(Duration::from_secs(seconds)));
     }
     Ok(())
@@ -151,10 +156,10 @@ pub struct Pacing {
 
 impl Default for Pacing {
     fn default() -> Self {
-        // 85 毫秒约 12 次/秒，低于 15 次/秒的上限；404 后等 7 秒（要求至少 6 秒）
+        // 85 毫秒约 12 次/秒，低于 15 次/秒的上限；404 后等 10 秒（文档要求至少 6 秒；404 太多会被封 IP）
         Self {
             pace: Duration::from_millis(85),
-            not_found_wait: Duration::from_secs(7),
+            not_found_wait: Duration::from_secs(10),
             error_wait: Duration::from_secs(15),
         }
     }
@@ -188,6 +193,8 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
     let mut ingested = 0_u64;
     let mut since_save = 0_u64;
     let mut last_purge: Option<Instant> = None;
+    let mut last_new = Instant::now();
+    let mut gap_checked_at: Option<Instant> = None;
 
     loop {
         if last_purge.is_none_or(|at| at.elapsed() >= PURGE_EVERY) {
@@ -207,6 +214,7 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
                         continue;
                     }
                 }
+                last_new = Instant::now();
                 next += 1;
                 since_save += 1;
                 if since_save >= SAVE_SEQUENCE_EVERY {
@@ -227,7 +235,18 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
                 if let Err(error) = db.mark_caught_up(now_secs()).await {
                     warn!(%error, "cannot record kills catch-up time");
                 }
-                match client.current_sequence().await {
+                // sequence.json 请求太多也会被封：启动后查一次，之后只有长时间没有新击杀才再查
+                let check_gap = gap_checked_at.is_none_or(|at| {
+                    at.elapsed() >= STALL_BEFORE_GAP_CHECK
+                        && last_new.elapsed() >= STALL_BEFORE_GAP_CHECK
+                });
+                let current = if check_gap {
+                    gap_checked_at = Some(Instant::now());
+                    client.current_sequence().await
+                } else {
+                    Err(R2z2Error::Status(0))
+                };
+                match current {
                     Ok(current) if current - next > GAP_THRESHOLD => {
                         warn!(
                             from = next,
