@@ -56,10 +56,14 @@ fn header_str<'a>(headers: &'a header::HeaderMap, name: &str) -> Option<&'a str>
 
 fn parse_meta(headers: &header::HeaderMap) -> Meta {
     Meta {
-        expires: header_str(headers, "expires").and_then(|value| httpdate::parse_http_date(value).ok()),
+        expires: header_str(headers, "expires")
+            .and_then(|value| httpdate::parse_http_date(value).ok()),
         last_modified: header_str(headers, "last-modified").map(str::to_owned),
-        pages: header_str(headers, "x-pages").and_then(|value| value.parse().ok()).unwrap_or(1),
-        ratelimit_remaining: header_str(headers, "x-ratelimit-remaining").and_then(|value| value.parse().ok()),
+        pages: header_str(headers, "x-pages")
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(1),
+        ratelimit_remaining: header_str(headers, "x-ratelimit-remaining")
+            .and_then(|value| value.parse().ok()),
         // 形如 `12000/15m`
         ratelimit_limit: header_str(headers, "x-ratelimit-limit")
             .and_then(|value| value.split('/').next())
@@ -107,7 +111,12 @@ impl EsiClient {
         let (remaining, limit) = *self.quota.lock().expect("quota lock");
         if let (Some(remaining), Some(limit)) = (remaining, limit) {
             if limit > 0 && f64::from(remaining) < f64::from(limit) * QUOTA_RESERVE {
-                warn!(remaining, limit, pause_ms = self.quota_pause.as_millis() as u64, "esi rate limit reserve low, pausing");
+                warn!(
+                    remaining,
+                    limit,
+                    pause_ms = self.quota_pause.as_millis() as u64,
+                    "esi rate limit reserve low, pausing"
+                );
                 tokio::time::sleep(self.quota_pause).await;
             }
         }
@@ -145,7 +154,8 @@ impl EsiClient {
 
             let status = response.status();
             let meta = parse_meta(response.headers());
-            *self.quota.lock().expect("quota lock") = (meta.ratelimit_remaining, meta.ratelimit_limit);
+            *self.quota.lock().expect("quota lock") =
+                (meta.ratelimit_remaining, meta.ratelimit_limit);
             last_status = status.as_u16();
 
             if status.is_success() {
@@ -157,8 +167,12 @@ impl EsiClient {
                     ratelimit_remaining = ?meta.ratelimit_remaining,
                     "esi request"
                 );
-                let bytes = response.bytes().await.map_err(|error| EsiError::Network(error.to_string()))?;
-                let value = serde_json::from_slice(&bytes).map_err(|error| EsiError::Parse(error.to_string()))?;
+                let bytes = response
+                    .bytes()
+                    .await
+                    .map_err(|error| EsiError::Network(error.to_string()))?;
+                let value = serde_json::from_slice(&bytes)
+                    .map_err(|error| EsiError::Parse(error.to_string()))?;
                 return Ok((value, meta));
             }
 
@@ -173,7 +187,9 @@ impl EsiClient {
             let retry_after = header_str(response.headers(), "retry-after")
                 .and_then(|value| value.parse::<u64>().ok())
                 .map(Duration::from_secs);
-            let wait = retry_after.unwrap_or(self.retry_base * 2_u32.pow(attempt - 1)).min(MAX_RETRY_AFTER);
+            let wait = retry_after
+                .unwrap_or(self.retry_base * 2_u32.pow(attempt - 1))
+                .min(MAX_RETRY_AFTER);
             warn!(
                 url = %shown,
                 status = last_status,

@@ -12,15 +12,17 @@ use axum::{
     routing::get,
     Router,
 };
-use eve_core::{Config, Ctx, Module};
+use eve_core::{BackgroundTask, Config, Ctx, Module};
+use eve_mod_market::{MarketApi, MarketModule};
 use eve_mod_meta::{MetaApi, MetaModule};
+use tower_http::compression::CompressionLayer;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tracing::{debug, info, warn};
 use utoipa::OpenApi;
 
 /// 目前已实现、可以通过 `MODULES` 开关的业务模块。`meta` 始终开启。
 /// 后续阶段在这里登记 market、kills、esi。
-pub const OPTIONAL_MODULES: &[&str] = &[];
+pub const OPTIONAL_MODULES: &[&str] = &[MarketModule::ID];
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct UnknownModules(pub Vec<String>);
@@ -77,8 +79,19 @@ async fn log_requests(request: Request, next: Next) -> Response {
     response
 }
 
+/// 组装好的服务：路由和后台任务（由 main 在运行时里启动）。
+pub struct App {
+    pub router: Router,
+    pub tasks: Vec<BackgroundTask>,
+}
+
+/// 只要路由（测试用）。
+pub fn build_app(config: Config, build_id: String) -> Result<Router, UnknownModules> {
+    build(config, build_id).map(|app| app.router)
+}
+
 /// 按配置组装整个服务。配置里写了不存在的模块就报错，避免拼写错误被悄悄忽略。
-pub fn build_app(config: Config, build: String) -> Result<Router, UnknownModules> {
+pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     let unknown: Vec<String> = config
         .modules
         .iter()
@@ -89,7 +102,10 @@ pub fn build_app(config: Config, build: String) -> Result<Router, UnknownModules
         return Err(UnknownModules(unknown));
     }
 
-    let modules: Vec<Box<dyn Module>> = vec![Box::new(MetaModule)];
+    let mut modules: Vec<Box<dyn Module>> = vec![Box::new(MetaModule)];
+    if config.modules.contains(MarketModule::ID) {
+        modules.push(Box::new(MarketModule::new(&config)));
+    }
     let mut ctx = Ctx {
         config: config.clone(),
         started_at: Instant::now(),
@@ -110,9 +126,15 @@ pub fn build_app(config: Config, build: String) -> Result<Router, UnknownModules
         app = app.nest(&format!("/v1/{}", module.id()), module.routes(&ctx));
     }
     info!(modules = ?ctx.mounted, tenant = %config.tenant, "modules mounted");
-    Ok(app
+    let tasks = modules
+        .iter()
+        .flat_map(|module| module.tasks(&ctx))
+        .collect();
+    let router = app
+        .layer(CompressionLayer::new())
         .layer(cors(&config.cors_origins))
-        .layer(middleware::from_fn(log_requests)))
+        .layer(middleware::from_fn(log_requests));
+    Ok(App { router, tasks })
 }
 
 /// 汇总所有模块的 OpenAPI 文档。
@@ -121,6 +143,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.info.title = "EVE Multitool API".to_owned();
     doc.info.version = "1".to_owned();
     doc.merge(MetaApi::openapi());
+    doc.merge(MarketApi::openapi());
     doc
 }
 

@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+    "/v1/market/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CCP 参考价（调整价、平均价）。 */
+        get: operations["reference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量统计：估价、计划用。 */
+        post: operations["stats"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market/{region}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 该星域所有物品的统计，一次下载本地查。 */
+        get: operations["snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market/{region}/{type_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 历史走势（星域级日线）。按需向 ESI 取并缓存到它给的过期时间。 */
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market/{region}/{type_id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一个物品在星域内的全部原始订单（深度、逐档成交用）。 */
+        get: operations["orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/meta": {
         parameters: {
             query?: never;
@@ -24,6 +109,44 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description 一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。 */
+        EsiOrder: {
+            /** Format: int32 */
+            duration: number;
+            is_buy_order: boolean;
+            issued: string;
+            /** Format: int64 */
+            location_id: number;
+            /** Format: int32 */
+            min_volume: number;
+            /** Format: int64 */
+            order_id: number;
+            /** Format: double */
+            price: number;
+            range: string;
+            /** Format: int64 */
+            system_id: number;
+            /** Format: int32 */
+            type_id: number;
+            /** Format: int64 */
+            volume_remain: number;
+            /** Format: int64 */
+            volume_total: number;
+        };
+        /** @description 历史走势的一天（星域级日线）。 */
+        HistoryEntry: {
+            /** Format: double */
+            average: number;
+            date: string;
+            /** Format: double */
+            highest: number;
+            /** Format: double */
+            lowest: number;
+            /** Format: int64 */
+            order_count: number;
+            /** Format: int64 */
+            volume: number;
+        };
         Meta: {
             /** @description 接口版本（路径前缀） */
             api: string;
@@ -48,6 +171,81 @@ export interface components {
             /** @description 模块 id，对应路径前缀 `/v1/{id}/` */
             id: string;
         };
+        /** @description CCP 参考价。 */
+        ReferencePrice: {
+            /** Format: double */
+            adjusted_price?: number | null;
+            /** Format: double */
+            average_price?: number | null;
+            /** Format: int32 */
+            type_id: number;
+        };
+        SideStats: {
+            /**
+             * Format: double
+             * @description 买单 = 最高价，卖单 = 最低价
+             */
+            best: number;
+            /** Format: double */
+            median: number;
+            /** Format: int32 */
+            orderCount: number;
+            /**
+             * Format: double
+             * @description 5% 价：剔除垃圾单后，最优的 5% 挂单数量的加权平均价
+             */
+            percentile: number;
+            /** Format: double */
+            volume: number;
+            /**
+             * Format: double
+             * @description 按剩余数量加权的平均价
+             */
+            weightedAverage: number;
+        };
+        /** @description 星域快照：该星域（或其中一个空间站）所有物品的统计。 */
+        Snapshot: {
+            /**
+             * Format: int64
+             * @description ESI 说的下次更新时间（毫秒时间戳），未知时为 0
+             */
+            expiresAt: number;
+            /**
+             * Format: int64
+             * @description 采集完成的时间（毫秒时间戳）
+             */
+            fetchedAt: number;
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
+            types: components["schemas"]["TypeStats"][];
+        };
+        /** @description 批量统计请求。 */
+        StatsRequest: {
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
+            typeIds: number[];
+        };
+        /** @description 批量统计结果；没有订单的物品不出现在里面。 */
+        StatsResponse: {
+            /** Format: int64 */
+            fetchedAt: number;
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
+            types: components["schemas"]["TypeStats"][];
+        };
+        /** @description 一个物品的买卖统计。 */
+        TypeStats: {
+            buy: components["schemas"]["SideStats"];
+            sell: components["schemas"]["SideStats"];
+            /** Format: int32 */
+            typeId: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -57,6 +255,202 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    reference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 参考价 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferencePrice"][];
+                };
+            };
+            /** @description 上游失败 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatsRequest"];
+            };
+        };
+        responses: {
+            /** @description 统计 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsResponse"];
+                };
+            };
+            /** @description 一次问的物品太多 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 不镜像这个星域 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 数据还没有采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 星域 id */
+                region: number;
+                /** @description 只统计这个空间站的订单（交易中心模式） */
+                station: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 快照 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Snapshot"];
+                };
+            };
+            /** @description 没有变化（ETag 命中） */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 不镜像这个星域 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 数据还没有采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 星域 id */
+                region: number;
+                /** @description 物品 id */
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 按日期升序 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntry"][];
+                };
+            };
+            /** @description 不镜像这个星域，或物品没有历史 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 上游失败 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 星域 id */
+                region: number;
+                /** @description 物品 id */
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 订单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsiOrder"][];
+                };
+            };
+            /** @description 不镜像这个星域 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 数据还没有采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     meta: {
         parameters: {
             query?: never;
