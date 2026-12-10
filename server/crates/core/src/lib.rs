@@ -8,6 +8,7 @@ use std::time::Instant;
 use axum::Router;
 
 pub mod log;
+pub mod logbuf;
 
 /// 目前支持的租户。接口里预留 tenant，现阶段只做 Tranquility。
 pub const DEFAULT_TENANT: &str = "tranquility";
@@ -47,6 +48,8 @@ pub struct Config {
     pub r2z2_base: String,
     /// 击杀热库保留天数，环境变量 `KILLS_RETENTION_DAYS`，默认 90。
     pub kills_retention_days: u32,
+    /// 运维接口令牌，环境变量 `ADMIN_TOKEN`；没设置（或太短）时不挂载运维接口。
+    pub admin_token: Option<Secret>,
 }
 
 /// 后台任务（采集、刷新）。由 main 在运行时里启动。
@@ -54,6 +57,30 @@ pub struct BackgroundTask {
     pub name: &'static str,
     pub future: Pin<Box<dyn Future<Output = ()> + Send>>,
 }
+
+/// 不会被打印出来的字符串（令牌等）：Debug 和 Display 都只显示占位符。
+#[derive(Clone, PartialEq, Eq, Default)]
+pub struct Secret(String);
+
+impl Secret {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Secret(***)")
+    }
+}
+
+/// 模块的运行状态，由运维接口汇总。
+pub type StatusFuture = Pin<Box<dyn Future<Output = serde_json::Value> + Send>>;
+pub type StatusFn = std::sync::Arc<dyn Fn() -> StatusFuture + Send + Sync>;
 
 /// 默认镜像的星域：The Forge、Domain、Sinq Laison、Heimatar、Metropolis。
 pub const DEFAULT_MARKET_REGIONS: [u32; 5] =
@@ -78,6 +105,7 @@ impl Default for Config {
             data_dir: "/data".to_owned(),
             r2z2_base: "https://r2z2.zkillboard.com".to_owned(),
             kills_retention_days: 90,
+            admin_token: None,
         }
     }
 }
@@ -145,6 +173,10 @@ impl Config {
         {
             config.market_slow_interval_s = seconds;
         }
+        config.admin_token = lookup("ADMIN_TOKEN")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .map(Secret::new);
         if let Some(dir) = lookup("DATA_DIR").filter(|value| !value.trim().is_empty()) {
             config.data_dir = dir.trim().to_owned();
         }
@@ -186,6 +218,10 @@ pub trait Module: Send + Sync {
     /// 后台任务，默认没有。
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
         Vec::new()
+    }
+    /// 运行状态（给运维接口用），默认没有。
+    fn status(&self) -> Option<StatusFn> {
+        None
     }
 }
 

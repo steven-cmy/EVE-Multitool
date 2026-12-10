@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
-use eve_core::{BackgroundTask, Config, Ctx, Module};
+use eve_core::{BackgroundTask, Config, Ctx, Module, StatusFn};
 
 pub use http::MarketApi;
 
@@ -61,6 +61,35 @@ impl Module for MarketModule {
 
     fn routes(&self, _ctx: &Ctx) -> Router {
         http::routes(Arc::clone(&self.state))
+    }
+
+    fn status(&self) -> Option<StatusFn> {
+        let state = Arc::clone(&self.state);
+        Some(Arc::new(move || {
+            let state = Arc::clone(&state);
+            Box::pin(async move {
+                let now = std::time::SystemTime::now();
+                let regions: Vec<serde_json::Value> = state
+                    .regions()
+                    .iter()
+                    .map(|region| match state.store().get(*region) {
+                        Some(book) => serde_json::json!({
+                            "region": region,
+                            "loaded": true,
+                            "orders": book.order_count,
+                            "types": book.by_type.len(),
+                            "ageSeconds": now.duration_since(book.fetched_at).map_or(0, |d| d.as_secs()),
+                            "version": book.version,
+                        }),
+                        None => serde_json::json!({ "region": region, "loaded": false }),
+                    })
+                    .collect();
+                let quota = state.esi().quota_estimate().map(|(remaining, limit)| {
+                    serde_json::json!({ "remaining": remaining, "limit": limit })
+                });
+                serde_json::json!({ "regions": regions, "esiQuota": quota })
+            })
+        }))
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {

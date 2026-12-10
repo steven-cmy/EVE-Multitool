@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/v1/admin/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/entity/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -177,6 +209,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminStatus: {
+            build: string;
+            logBuffer: components["schemas"]["LogBufferInfo"];
+            /** @description 各模块自己报告的状态，键是模块 id */
+            moduleStatus: Record<string, never>;
+            modules: string[];
+            tenant: string;
+            /** Format: int64 */
+            uptimeSeconds: number;
+            version: string;
+        };
         /** @description 一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。 */
         EsiOrder: {
             /** Format: int32 */
@@ -299,6 +342,24 @@ export interface components {
             /** Format: int32 */
             retentionDays: number;
         };
+        LogBufferInfo: {
+            capacity: number;
+            len: number;
+        };
+        LogLine: {
+            fields: Record<string, never>;
+            level: string;
+            message: string;
+            target: string;
+            /**
+             * Format: int64
+             * @description 毫秒时间戳
+             */
+            ts: number;
+        };
+        LogList: {
+            entries: components["schemas"]["LogLine"][];
+        };
         Meta: {
             /** @description 接口版本（路径前缀） */
             api: string;
@@ -407,6 +468,69 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    logs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 最低级别：error、warn、info、debug */
+                level: string | null;
+                /** @description 消息或字段里包含的文字（不区分大小写） */
+                q: string | null;
+                /** @description 只要最近 N 秒内的 */
+                since_s: number | null;
+                /** @description 返回条数，默认 200，最多 1000 */
+                limit: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 符合条件的最近日志，从旧到新 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogList"];
+                };
+            };
+            /** @description 令牌不对 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 版本、运行时间和各模块状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatus"];
+                };
+            };
+            /** @description 令牌不对 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     entity: {
         parameters: {
             query?: never;

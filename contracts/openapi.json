@@ -5,6 +5,111 @@
     "version": "1"
   },
   "paths": {
+    "/v1/admin/logs": {
+      "get": {
+        "tags": [],
+        "operationId": "logs",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "path",
+            "description": "最低级别：error、warn、info、debug",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "path",
+            "description": "消息或字段里包含的文字（不区分大小写）",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "since_s",
+            "in": "path",
+            "description": "只要最近 N 秒内的",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "返回条数，默认 200，最多 1000",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "符合条件的最近日志，从旧到新",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌不对"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/status": {
+      "get": {
+        "tags": [],
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "版本、运行时间和各模块状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌不对"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/kills/entity/{kind}/{id}": {
       "get": {
         "tags": [],
@@ -448,6 +553,47 @@
   },
   "components": {
     "schemas": {
+      "AdminStatus": {
+        "type": "object",
+        "required": [
+          "version",
+          "build",
+          "tenant",
+          "modules",
+          "uptimeSeconds",
+          "logBuffer",
+          "moduleStatus"
+        ],
+        "properties": {
+          "build": {
+            "type": "string"
+          },
+          "logBuffer": {
+            "$ref": "#/components/schemas/LogBufferInfo"
+          },
+          "moduleStatus": {
+            "type": "object",
+            "description": "各模块自己报告的状态，键是模块 id"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenant": {
+            "type": "string"
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "EsiOrder": {
         "type": "object",
         "description": "一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。",
@@ -806,6 +952,66 @@
           }
         }
       },
+      "LogBufferInfo": {
+        "type": "object",
+        "required": [
+          "len",
+          "capacity"
+        ],
+        "properties": {
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "len": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "LogLine": {
+        "type": "object",
+        "required": [
+          "ts",
+          "level",
+          "target",
+          "message",
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "level": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "毫秒时间戳"
+          }
+        }
+      },
+      "LogList": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogLine"
+            }
+          }
+        }
+      },
       "Meta": {
         "type": "object",
         "required": [
@@ -1062,6 +1268,12 @@
             "minimum": 0
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

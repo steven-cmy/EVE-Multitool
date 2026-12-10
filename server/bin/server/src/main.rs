@@ -10,16 +10,26 @@ fn init_logging(config: &Config) {
     let directives =
         filter_directives(std::env::var("RUST_LOG").ok().as_deref(), &config.log_level);
     let filter = EnvFilter::try_new(directives).unwrap_or_else(|_| EnvFilter::new("info"));
-    let builder = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_target(true);
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+    // 过滤器放在最外层：缓冲里只会有已经决定要输出的日志
+    let buffer = eve_core::logbuf::BufferLayer::new(eve_core::logbuf::global());
+    let registry = tracing_subscriber::registry().with(buffer);
     match config.log_format {
-        LogFormat::Json => builder
-            .json()
-            .flatten_event(true)
-            .with_current_span(false)
+        LogFormat::Json => registry
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .json()
+                    .flatten_event(true)
+                    .with_current_span(false)
+                    .with_target(true),
+            )
+            .with(filter)
             .init(),
-        LogFormat::Pretty => builder.init(),
+        LogFormat::Pretty => registry
+            .with(tracing_subscriber::fmt::layer().with_target(true))
+            .with(filter)
+            .init(),
     }
 }
 

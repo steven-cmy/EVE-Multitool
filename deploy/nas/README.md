@@ -14,3 +14,16 @@
 - 级别用 `LOG_LEVEL`（error、warn、info、debug、trace，默认 info）；`RUST_LOG` 可以按模块覆盖，例如 `info,request=debug`。
 - 查看：`docker logs -f eve-multitool-server-1`，或 Unraid 的 Docker 页点容器的 Logs。日志文件每个容器最多 5 个，每个 10 MB。
 - 三个容器都有 healthcheck：server 用 `eve-server --healthcheck`，cloudflared 用 `cloudflared tunnel ready`，litestream 访问自己的监控端口。`docker ps` 的 STATUS 列能看到 `(healthy)`。
+
+## 运维接口（只读）
+
+在 Env File 里设置 `ADMIN_TOKEN`（至少 24 位随机字符，例如在 PowerShell 运行 `[guid]::NewGuid().ToString("N")` 两次拼起来），重启后可用：
+
+```powershell
+curl.exe -H "Authorization: Bearer 你的令牌" https://api.itworks.cc/v1/admin/status
+curl.exe -H "Authorization: Bearer 你的令牌" "https://api.itworks.cc/v1/admin/logs?level=warn&limit=100"
+```
+
+- 令牌只能放在 `Authorization` 头里，放进网址不生效；不设置则接口根本不存在。
+- `logs` 支持 `level`、`q`（关键字）、`since_s`（最近 N 秒）、`limit`（最多 1000）；内存里只保留最近 5000 条，重启清空。
+- 每分钟最多 60 次请求，超过返回 429。

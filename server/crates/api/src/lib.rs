@@ -1,5 +1,7 @@
 //! 路由组装、OpenAPI 汇总、CORS。
 
+pub mod admin;
+
 use std::time::Instant;
 
 use std::time::Instant as Clock;
@@ -129,6 +131,23 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     for module in &modules {
         app = app.nest(&format!("/v1/{}", module.id()), module.routes(&ctx));
     }
+    match &config.admin_token {
+        Some(token) if token.expose().len() >= admin::MIN_TOKEN_LEN => {
+            let statuses = modules
+                .iter()
+                .filter_map(|module| Some((module.id().to_owned(), module.status()?)))
+                .collect();
+            let state =
+                admin::AdminState::new(token.clone(), eve_core::logbuf::global(), statuses, &ctx);
+            app = app.nest("/v1/admin", admin::routes(std::sync::Arc::new(state)));
+            info!("admin endpoints enabled");
+        }
+        Some(_) => warn!(
+            "ADMIN_TOKEN is shorter than {} characters, admin endpoints disabled",
+            admin::MIN_TOKEN_LEN
+        ),
+        None => {}
+    }
     info!(modules = ?ctx.mounted, tenant = %config.tenant, "modules mounted");
     let tasks = modules
         .iter()
@@ -149,6 +168,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(MetaApi::openapi());
     doc.merge(MarketApi::openapi());
     doc.merge(KillsApi::openapi());
+    doc.merge(admin::AdminApi::openapi());
     doc
 }
 
@@ -193,6 +213,119 @@ mod tests {
         assert_eq!(json["tenant"], "tranquility");
         assert_eq!(json["api"], "v1");
         assert_eq!(json["modules"][0]["id"], "meta");
+    }
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    fn admin_app(token: Option<&str>) -> Router {
+        let config = Config {
+            admin_token: token.map(eve_core::Secret::new),
+            ..Config::default()
+        };
+        build_app(config, "t".into()).unwrap()
+    }
+
+    async fn get_with_token(app: Router, path: &str, token: Option<&str>) -> (u16, String) {
+        let mut request = Request::builder().uri(path);
+        if let Some(token) = token {
+            request = request.header("authorization", format!("Bearer {token}"));
+        }
+        let response = app
+            .oneshot(request.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = response.status().as_u16();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8(bytes.to_vec()).unwrap())
+    }
+
+    #[tokio::test]
+    async fn admin_is_not_mounted_without_a_token() {
+        assert_eq!(
+            get_with_token(admin_app(None), "/v1/admin/status", None)
+                .await
+                .0,
+            404
+        );
+    }
+
+    #[tokio::test]
+    async fn admin_ignores_a_token_that_is_too_short() {
+        assert_eq!(
+            get_with_token(admin_app(Some("short")), "/v1/admin/status", Some("short"))
+                .await
+                .0,
+            404
+        );
+    }
+
+    #[tokio::test]
+    async fn admin_requires_the_right_bearer_token() {
+        let app = admin_app(Some(TOKEN));
+        assert_eq!(
+            get_with_token(app.clone(), "/v1/admin/status", None)
+                .await
+                .0,
+            401
+        );
+        assert_eq!(
+            get_with_token(app.clone(), "/v1/admin/status", Some("wrong"))
+                .await
+                .0,
+            401
+        );
+        // 令牌放在查询串里不算
+        assert_eq!(
+            get_with_token(
+                app.clone(),
+                &format!("/v1/admin/status?token={TOKEN}"),
+                None
+            )
+            .await
+            .0,
+            401
+        );
+        let (status, body) = get_with_token(app, "/v1/admin/status", Some(TOKEN)).await;
+        assert_eq!(status, 200);
+        let json: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(json["build"], "t");
+        assert!(json["logBuffer"]["capacity"].as_u64().unwrap() > 0);
+        assert!(!body.contains(TOKEN));
+    }
+
+    #[tokio::test]
+    async fn admin_logs_are_filterable() {
+        eve_core::logbuf::global().push(eve_core::logbuf::LogEntry {
+            ts: 1,
+            level: "WARN".into(),
+            target: "test".into(),
+            message: "needle-line".into(),
+            fields: serde_json::Map::new(),
+        });
+        let app = admin_app(Some(TOKEN));
+        let (status, body) = get_with_token(
+            app,
+            "/v1/admin/logs?q=needle-line&level=warn&limit=5",
+            Some(TOKEN),
+        )
+        .await;
+        assert_eq!(status, 200);
+        let json: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(json["entries"][0]["message"], "needle-line");
+    }
+
+    #[tokio::test]
+    async fn admin_is_rate_limited() {
+        let app = admin_app(Some(TOKEN));
+        let mut last = 0;
+        for _ in 0..70 {
+            last = get_with_token(app.clone(), "/v1/admin/status", Some("wrong"))
+                .await
+                .0;
+        }
+        assert_eq!(last, 429);
     }
 
     #[tokio::test]
