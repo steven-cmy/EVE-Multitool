@@ -6,7 +6,7 @@
 4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
-数据目录 `/mnt/cache/appdata/eve-multitool/data` 要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 /mnt/cache/appdata/eve-multitool/data`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
+数据目录（Env File 里的 `DATA_PATH`，必填）要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 <DATA_PATH>`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
 
 ## 日志与健康检查
 
@@ -22,8 +22,8 @@
 运维接口单独监听容器内的 8081 端口（`ADMIN_LISTEN`），映射到 NAS 的 18081（避开常见冲突，可用 `ADMIN_HOST_IP`、`ADMIN_PORT` 改），**不经过 Cloudflare Tunnel**：公网的 `api.itworks.cc/v1/admin/*` 一律 404。只在内网、Uptime Kuma 或 Unraid 里访问：
 
 ```powershell
-curl.exe -H "Authorization: Bearer 你的令牌" http://NAS内网地址:18081/v1/admin/status
-curl.exe -H "Authorization: Bearer 你的令牌" "http://NAS内网地址:18081/v1/admin/logs?level=warn&limit=100"
+curl.exe -H "Authorization: Bearer 你的令牌" http://<NAS 内网地址>:18081/v1/admin/status
+curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:18081/v1/admin/logs?level=warn&limit=100"
 ```
 
 不要在 Tunnel 的公共主机名里加指向 8081 的规则。
@@ -34,7 +34,7 @@ curl.exe -H "Authorization: Bearer 你的令牌" "http://NAS内网地址:18081/v
 
 ## 监控（Uptime Kuma）
 
-compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://NAS内网地址:13001`（不经过 Tunnel，公网访问不到）。数据存在 `/mnt/cache/appdata/eve-multitool/uptime-kuma`，先建好这个目录。
+compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
 
 **首次配置**
 1. 打开看板，建管理员账号（密码自己保管）。
@@ -48,7 +48,7 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 
 `ADMIN_TOKEN` 换了之后，要同步改这三条检查里的请求头。
 
-**在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先在 NAS 上执行 `mkdir -p /mnt/cache/appdata/eve-multitool/uptime-kuma`。
+**在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先建好 `KUMA_DATA_PATH` 指向的目录，并在 Env File 里加上 `DATA_PATH` 和 `KUMA_DATA_PATH`（没有它们 compose 会报错）。
 
 ## 数据来源
 
