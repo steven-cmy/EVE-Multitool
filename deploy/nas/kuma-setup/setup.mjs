@@ -10,7 +10,7 @@ import readline from 'node:readline';
 import { io } from 'socket.io-client';
 
 const args = new Set(process.argv.slice(2));
-const KUMA_URL = process.env.KUMA_URL || 'http://10.25.10.25:13001';
+const KUMA_URL = process.env.KUMA_URL || 'http://localhost:13001';
 // Kuma 容器和后端在同一个 compose 网络里，直接用服务名访问运维端口
 const ADMIN_STATUS_URL = process.env.ADMIN_STATUS_URL || 'http://server:8081/v1/admin/status';
 const PUBLIC_HEALTH_URL = process.env.PUBLIC_HEALTH_URL || 'https://api.itworks.cc/healthz';
