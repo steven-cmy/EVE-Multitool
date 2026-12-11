@@ -135,6 +135,7 @@ services:
                 endpoint: $$R2_ENDPOINT
                 region: auto
                 sign-payload: true
+                sync-interval: $$SYNC_INTERVAL
         EOF
         exec litestream replicate -config /tmp/litestream.yml
     environment:
@@ -142,6 +143,8 @@ services:
       LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_BUCKET: ${R2_BUCKET:-}
+      # 同步间隔：R2 的写操作按次收费，间隔越长越省，事故时最多丢这么久的数据（默认 10 秒，Litestream 自带默认是 1 秒）
+      SYNC_INTERVAL: ${LITESTREAM_SYNC_INTERVAL:-10s}
     volumes:
       - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
     networks: [internal]

@@ -71,7 +71,7 @@ Kuma 本身是管理后台，**不能整个暴露**。在 Cloudflare Zero Trust 
 docker compose --profile backup up -d
 ```
 
-容器日志里能看到 `replicating to`，桶里出现 `kills.db/` 前缀即成功。Litestream 默认约每秒同步一次，每天快照一次，保留 24 小时的快照和 WAL（R2 上可再配生命周期规则）。
+容器日志里能看到 `replicating to`，桶里出现 `kills.db/` 前缀即成功。同步间隔由 Env File 的 `LITESTREAM_SYNC_INTERVAL` 决定，默认 10 秒（Litestream 自带默认是 1 秒）：R2 的写操作按次收费，间隔越短越贵，服务器出事故时最多丢这么久的数据，个人用 10 到 60 秒都合理。每天快照一次，保留 24 小时的快照和 WAL（R2 上可再配生命周期规则）。
 
 **恢复演练**（不碰线上数据，建议开启后做一次，之后定期做）：Env File 里设 `RESTORE_PATH` 为一个空目录，然后
 
