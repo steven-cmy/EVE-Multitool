@@ -3,6 +3,7 @@
   "app": {
     "brandSub": "툴킷 // NEW EDEN",
     "dataSource": "데이터: EVE SDE + ESI",
+    "statusPage": "서비스 상태",
     "disclaimer": "EVE Online 및 관련 로고와 디자인은 모두 CCP hf.의 지적 재산입니다. 이 도구는 CCP hf.와 제휴하거나 보증받지 않았습니다.",
     "iconCredit": "UI 아이콘: TurtleTools(SentientTurtle/EVE-TurtleTools)가 추출한 게임 아이콘. 아이콘 저작권 © CCP hf. All rights reserved., EVE Developer License Agreement에 따라 사용.",
     "ssoLogin": "EVE Online으로 로그인"

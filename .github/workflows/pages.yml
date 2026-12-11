@@ -37,6 +37,9 @@ jobs:
       - name: Build SDE index
         run: npm run sde:index
       - name: Build the project
+        env:
+          # 状态页地址放在仓库变量里（Settings → Variables），没设置页脚就不显示链接
+          VITE_STATUS_URL: ${{ vars.VITE_STATUS_URL }}
         run: npm run build -- -- --base=/${{ github.event.repository.name }}/
       # history 模式在 Pages 上刷新子路径会 404，GitHub Pages 不支持 200.html 兜底
       # 代价：这些页面返回的 HTTP 状态是 404，搜索引擎可能不收录（工具站可接受）

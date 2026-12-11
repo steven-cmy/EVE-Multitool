@@ -1,9 +1,0 @@
-{
-  "name": "eve-multitool-kuma-setup",
-  "private": true,
-  "type": "module",
-  "description": "One-off script that creates the monitors in Uptime Kuma",
-  "dependencies": {
-    "socket.io-client": "^4.8.1"
-  }
-}

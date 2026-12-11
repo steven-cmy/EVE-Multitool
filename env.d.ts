@@ -8,4 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_ICON_SERVICE_FALLBACK_BASE?: string;
   /** 后端地址（不带结尾斜杠）；不设置则不使用后端，所有工具直连 ESI/zKill 等 */
   readonly VITE_BACKEND_BASE?: string;
+  /** 状态页地址（Uptime Kuma 的公开状态页）；不设置则页脚不显示链接 */
+  readonly VITE_STATUS_URL?: string;
 }

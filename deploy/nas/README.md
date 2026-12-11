@@ -36,19 +36,28 @@ curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:1808
 
 compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
 
-想省去手动点击，可以运行 `deploy/nas/kuma-setup/` 里的一次性脚本，它会按下面的内容建好四条监控（用法见脚本开头的注释，账号、密码和令牌都在运行时输入，不会写进文件）。
+监控由 compose 里的一次性容器 `kuma-provision` 自动配置：每次 Compose Up，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号（Kuma 已用 `UPTIME_KUMA_DB_TYPE=sqlite` 跳过数据库向导）。
 
-**首次配置**
-1. 打开看板，建管理员账号（密码自己保管）。
-2. 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。
-3. 添加监控，一共四条（间隔 60 秒，重试 2 次）：
-   - **公网可访问**：类型 HTTP(s)，网址 `https://api.itworks.cc/healthz`，关键字 `ok`。这条经过 Cloudflare，能发现 Tunnel 或域名出问题。
-   - **击杀在增长**：类型 HTTP(s) - Json Query，网址 `http://server:8081/v1/admin/status`，请求头 `{"Authorization": "Bearer 你的令牌"}`，表达式 `moduleStatus.kills.newest > $millis() / 1000 - 900`，期望值 `true`（最新一条击杀在 15 分钟内）。
-   - **五个星域都已加载**：同样的网址和请求头，表达式 `$count(moduleStatus.market.regions[loaded = true]) = 5`，期望值 `true`。
-   - **重启告警**：同样的网址和请求头，表达式 `uptimeSeconds > 300`，期望值 `true`。服务重启后 5 分钟内这条会变红并发通知，同时也能看出是不是在反复重启。
-4. 可选：在 compose 里打开 `docker.sock` 那一行后，再加一条类型“Docker 容器”的检查，容器停止时立刻告警（有安全代价，注释里写了）。
+**首次需要做的**
+1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名）、`ADMIN_TOKEN`，Compose Up。
+2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
+3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
 
-`ADMIN_TOKEN` 换了之后，要同步改这三条检查里的请求头。
+**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，把 `SERVER_TAG` 改成新版本并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里。
+
+四条受管监控（间隔 60 秒，重试 2 次）：公网可访问（经 Cloudflare 的 `/healthz`）、击杀在增长（15 分钟内有新击杀）、五个星域已加载、重启告警（启动 5 分钟内为红色）。
+
+## 公开状态页
+
+`monitors.json` 的 `statusPages` 声明了公开状态页 `/status/eve-multitool`，只含“公网可访问”和“击杀在增长”，不显示监控地址，内容每次部署按配置重写。
+
+Kuma 本身是管理后台，**不能整个暴露**。在 Cloudflare Zero Trust → Tunnels → 你的 Tunnel → Public Hostname 里，为一个新的子域名（例如 `status.example.com`）添加指向 `http://uptime-kuma:3001` 的规则，并在 Path 里填：
+
+```
+^/(status/|api/status-page/|assets/|upload/|icon\.svg$|favicon\.ico$)
+```
+
+不匹配的路径（登录页、`/dashboard`、socket.io）落到兜底的 404。部署后用无痕窗口确认：`https://status.example.com/status/eve-multitool` 能打开，`https://status.example.com/dashboard` 打不开。前端页脚链接：在仓库的 Settings → Secrets and variables → Actions → Variables 里加 `VITE_STATUS_URL`（上面的完整地址），下次发布时生效；不设置则不显示。
 
 **在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先建好 `KUMA_DATA_PATH` 指向的目录，并在 Env File 里加上 `DATA_PATH` 和 `KUMA_DATA_PATH`（没有它们 compose 会报错）。
 

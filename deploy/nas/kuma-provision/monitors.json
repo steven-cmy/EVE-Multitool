@@ -1,0 +1,67 @@
+{
+  "_comment": "Declarative monitor list. Applied on every compose up: missing ones are created, changed ones updated, others (added by hand) are left alone. Matched by name, so do not rename without expecting a new monitor. ${VAR} is replaced from the container environment; a monitor that references an unset variable is skipped with a warning. statusPages: public status pages; only the listed monitors appear and their addresses are hidden. The page content is rewritten from this file on every run.",
+  "defaults": {
+    "interval": 60,
+    "retryInterval": 60,
+    "maxretries": 2,
+    "timeout": 30
+  },
+  "monitors": [
+    {
+      "name": "EVE 后端 · 公网可访问",
+      "type": "keyword",
+      "url": "${PUBLIC_URL}/healthz",
+      "keyword": "ok",
+      "description": "经过 Cloudflare 访问 /healthz，能发现 Tunnel 或域名出问题"
+    },
+    {
+      "name": "EVE 后端 · 击杀在增长",
+      "type": "json-query",
+      "url": "${ADMIN_URL}/v1/admin/status",
+      "headers": {
+        "Authorization": "Bearer ${ADMIN_TOKEN}"
+      },
+      "jsonPath": "moduleStatus.kills.newest > $millis() / 1000 - 900",
+      "expectedValue": "true",
+      "description": "最新一条击杀在 15 分钟以内"
+    },
+    {
+      "name": "EVE 后端 · 五个星域已加载",
+      "type": "json-query",
+      "url": "${ADMIN_URL}/v1/admin/status",
+      "headers": {
+        "Authorization": "Bearer ${ADMIN_TOKEN}"
+      },
+      "jsonPath": "$count(moduleStatus.market.regions[loaded = true]) = 5",
+      "expectedValue": "true",
+      "description": "市场五个星域都有快照"
+    },
+    {
+      "name": "EVE 后端 · 重启告警",
+      "type": "json-query",
+      "url": "${ADMIN_URL}/v1/admin/status",
+      "headers": {
+        "Authorization": "Bearer ${ADMIN_TOKEN}"
+      },
+      "jsonPath": "uptimeSeconds > 300",
+      "expectedValue": "true",
+      "description": "服务启动后 5 分钟内为红色并通知，用来发现重启或反复重启"
+    }
+  ],
+  "statusPages": [
+    {
+      "slug": "eve-multitool",
+      "title": "EVE Multitool 服务状态",
+      "description": "后端是否可访问、击杀数据是否在更新",
+      "groups": [
+        {
+          "name": "服务",
+          "monitors": [
+            "EVE 后端 · 公网可访问",
+            "EVE 后端 · 击杀在增长"
+          ]
+        }
+      ]
+    }
+  ]
+}

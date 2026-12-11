@@ -3,6 +3,7 @@
   "app": {
     "brandSub": "工具集 // 新伊甸",
     "dataSource": "数据：EVE SDE + ESI",
+    "statusPage": "服务状态",
     "disclaimer": "EVE Online 及其相关标识与设计归 CCP hf. 所有。本工具为爱好者作品，与 CCP hf. 无隶属关系，也未获其背书。",
     "iconCredit": "界面图标取自 TurtleTools（SentientTurtle/EVE-TurtleTools）提取的游戏图标。图标版权归 CCP hf. 所有（© CCP hf. All rights reserved.），依 EVE 开发者许可协议使用。",
     "ssoLogin": "使用 EVE Online 登录"

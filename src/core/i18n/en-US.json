@@ -3,6 +3,7 @@
   "app": {
     "brandSub": "TOOLKIT // NEW EDEN",
     "dataSource": "Data: EVE SDE + ESI",
+    "statusPage": "Service status",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
     "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools). Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
     "ssoLogin": "Log in with EVE Online"

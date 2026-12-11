@@ -77,6 +77,8 @@ services:
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
+      # 首次启动跳过“选数据库”向导（用内置 SQLite），好让下面的 kuma-provision 全自动配置
+      UPTIME_KUMA_DB_TYPE: sqlite
     ports:
       - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
     volumes:
@@ -85,6 +87,24 @@ services:
       # 注意：能读 Docker 套接字等于能控制这台机器上所有容器，确认只有内网可达再开；不开也能靠“运行时间”检查发现重启。
       # - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 512m
+    networks: [internal]
+    logging: *logging
+
+  # 监控配置（一次性任务）：每次 compose up 把镜像里的 monitors.json 应用到 Uptime Kuma（缺的创建、变了的更新、手动加的不动），
+  # 首次启动还会用 KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD 创建管理员账号。没填这两个变量时只提示并退出，不影响其余服务。
+  # 加监控：改仓库里 deploy/nas/kuma-provision/monitors.json，随版本发布，更新 SERVER_TAG 后 compose up 即生效。
+  kuma-provision:
+    image: ghcr.io/steven-cmy/eve-multitool-kuma-provision:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
+    restart: "no"
+    depends_on: [uptime-kuma]
+    environment:
+      KUMA_URL: http://uptime-kuma:3001
+      KUMA_ADMIN_USER: ${KUMA_ADMIN_USER:-}
+      KUMA_ADMIN_PASSWORD: ${KUMA_ADMIN_PASSWORD:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ADMIN_URL: http://server:8081
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    mem_limit: 128m
     networks: [internal]
     logging: *logging
 
