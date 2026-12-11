@@ -86,7 +86,7 @@
       "kind": {
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
-        "jump": "Saut ou cyno, {ly} al",
+        "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
         "wormhole": "Trou de ver possible",
         "same-fleet": "Même noyau de flotte"
       },
@@ -165,7 +165,8 @@
       "damage": "Dégâts totaux cumulés",
       "isk": "ISK perdus cumulés (valeur des vaisseaux détruits du camp)",
       "points": "Points cumulés (gagnés en détruisant des vaisseaux)",
-      "killed": "ISK détruits cumulés (valeur des vaisseaux ennemis détruits)"
+      "switchIsk": "ISK perdus",
+      "switchPoints": "Points"
     }
   }
 }

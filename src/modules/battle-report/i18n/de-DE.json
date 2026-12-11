@@ -86,7 +86,7 @@
       "kind": {
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
-        "jump": "Sprung oder Cyno, {ly} LJ",
+        "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
         "wormhole": "Möglicher Wurmloch-Weg",
         "same-fleet": "Gleicher Flottenkern"
       },
@@ -165,7 +165,8 @@
       "damage": "Gesamtschaden im Zeitverlauf",
       "isk": "ISK-Verluste im Zeitverlauf (Wert der eigenen zerstörten Schiffe)",
       "points": "Punkte im Zeitverlauf (für Abschüsse erhalten)",
-      "killed": "Zerstörte ISK im Zeitverlauf (Wert zerstörter gegnerischer Schiffe)"
+      "switchIsk": "ISK-Verlust",
+      "switchPoints": "Punkte"
     }
   }
 }

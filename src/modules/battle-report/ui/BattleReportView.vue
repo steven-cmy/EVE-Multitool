@@ -220,9 +220,9 @@
                       :size="24"
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
-                    <span class="br-group-name">{{ groupParts(row.id, group.party).corps }}</span>
-                    <span v-if="groupParts(row.id, group.party).alliance" class="br-muted br-group-corps">
-                      · {{ groupParts(row.id, group.party).alliance }}
+                    <span class="br-group-name">{{ groupParts(row.id, group.party).main }}</span>
+                    <span v-if="groupParts(row.id, group.party).sub" class="br-muted br-group-corps">
+                      · {{ groupParts(row.id, group.party).sub }}
                     </span>
                     <span
                       v-if="inferredParties.get(group.party)"
@@ -341,32 +341,23 @@
 
             <n-tabs v-model:value="detailTab" type="line" size="small" animated>
               <n-tab-pane name="involved" :tab="$t('br.tabs.involved')">
+                <n-radio-group
+                  v-model:value="scoreCurve"
+                  size="small"
+                  name="br-score-curve"
+                  class="br-curve-switch"
+                >
+                  <n-radio-button value="isk">{{ $t('br.curves.switchIsk') }}</n-radio-button>
+                  <n-radio-button value="points">{{ $t('br.curves.switchPoints') }}</n-radio-button>
+                </n-radio-group>
                 <BattleCurves
-                  :title="$t('br.curves.isk')"
-                  :series="curveSeries('isk')"
+                  :title="$t(`br.curves.${scoreCurve}`)"
+                  :series="curveSeries(scoreCurve)"
                   :side-ids="rows.map((row) => row.id)"
                   :labels="sideLabels"
                   :start-ms="curves.startMs"
                   :end-ms="curves.endMs"
-                  :format="formatCompactPrice"
-                />
-                <BattleCurves
-                  :title="$t('br.curves.killed')"
-                  :series="curveSeries('killed')"
-                  :side-ids="rows.map((row) => row.id)"
-                  :labels="sideLabels"
-                  :start-ms="curves.startMs"
-                  :end-ms="curves.endMs"
-                  :format="formatCompactPrice"
-                />
-                <BattleCurves
-                  :title="$t('br.curves.points')"
-                  :series="curveSeries('points')"
-                  :side-ids="rows.map((row) => row.id)"
-                  :labels="sideLabels"
-                  :start-ms="curves.startMs"
-                  :end-ms="curves.endMs"
-                  :format="formatPoints"
+                  :format="scoreCurve === 'isk' ? formatCompactPrice : formatPoints"
                 />
                 <div class="br-teams">
                   <section
@@ -1024,8 +1015,8 @@ const copyShare = async () => {
           damage: data?.damage ?? 0,
           groups: (data?.groups ?? []).map((group) => ({
             icon: iconUrl(partyCategory(group.party), partyId(group.party)),
-            name: groupParts(row.id, group.party).corps,
-            sub: groupParts(row.id, group.party).alliance,
+            name: groupParts(row.id, group.party).main,
+            sub: groupParts(row.id, group.party).sub,
             pilots: group.pilots,
           })),
           pilots: (data?.pilots ?? []).map((pilot) => ({
@@ -1173,13 +1164,13 @@ const partyId = (key: string) => Number(key.slice(2));
 const characterName = (id: number): string => entityNames.value.get(id) ?? String(id);
 const nameOf = (id: number | undefined): string | undefined =>
   id ? (entityNames.value.get(id) ?? String(id)) : undefined;
-/** 飞行员所属的军团与联盟名（都写出来） */
+/** 飞行员所属的联盟与军团名：联盟在前；没有联盟就只写军团 */
 const orgText = (pilot: { corporationID?: number; allianceID?: number }): string =>
-  [nameOf(pilot.corporationID), nameOf(pilot.allianceID)].filter(Boolean).join(' · ');
-/** 一个参与方写成"军团名 · 联盟名"：军团在前；军团单独成方、没有联盟时只写军团 */
-const groupParts = (sideId: string, party: string): { corps: string; alliance: string } => {
-  if (party.startsWith('c:')) return { corps: partyName(party), alliance: '' };
-  return { corps: groupCorps(sideId, party) || partyName(party), alliance: groupCorps(sideId, party) ? partyName(party) : '' };
+  [nameOf(pilot.allianceID), nameOf(pilot.corporationID)].filter(Boolean).join(' · ');
+/** 一个参与方写成"联盟名 · 军团名"：联盟在前；没有联盟时军团名占联盟的位置，只写一个名字 */
+const groupParts = (sideId: string, party: string): { main: string; sub: string } => {
+  if (party.startsWith('c:')) return { main: partyName(party), sub: '' };
+  return { main: partyName(party), sub: groupCorps(sideId, party) };
 };
 /** 联盟下面实际出现的军团名 */
 const groupCorps = (sideId: string, party: string): string => {
@@ -1212,8 +1203,9 @@ const curves = computed(() =>
       )
     : { startMs: 0, endMs: 0, bySide: new Map() },
 );
+const scoreCurve = ref<'isk' | 'points'>('isk');
 const formatPoints = (value: number): string => String(Math.round(value));
-const curveSeries = (kind: 'damage' | 'isk' | 'killed' | 'points') =>
+const curveSeries = (kind: 'damage' | 'isk' | 'points') =>
   new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));
 
 const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));
@@ -1692,6 +1684,9 @@ onMounted(async () => {
 .br-arrow:disabled {
   opacity: 0.3;
   cursor: default;
+}
+.br-curve-switch {
+  margin-bottom: var(--s3);
 }
 .br-child-link {
   color: inherit;

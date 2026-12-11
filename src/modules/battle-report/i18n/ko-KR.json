@@ -86,7 +86,7 @@
       "kind": {
         "same-system": "같은 성계",
         "gate": "스타게이트, {jumps}점프",
-        "jump": "점프 또는 사이노, {ly}광년",
+        "jump": "점프 또는 사이노, {ly}광년 (웜홀일 수도 있음)",
         "wormhole": "웜홀 경유 가능성",
         "same-fleet": "같은 주력 인원"
       },
@@ -165,7 +165,8 @@
       "damage": "누적 총 피해량",
       "isk": "누적 ISK 손실 (격파당한 아군 함선의 가치)",
       "points": "누적 포인트 (격파로 얻은 포인트)",
-      "killed": "누적 격파 ISK (격파한 적 함선의 가치)"
+      "switchIsk": "ISK 손실",
+      "switchPoints": "포인트"
     }
   }
 }

@@ -86,7 +86,7 @@
       "kind": {
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
-        "jump": "跳跃或诱导传送，{ly} 光年",
+        "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
         "wormhole": "可能经由虫洞",
         "same-fleet": "同一批主力"
       },
@@ -165,7 +165,8 @@
       "damage": "各方累计总伤害",
       "isk": "各方累计损失 ISK（己方被击毁舰船的价值）",
       "points": "各方累计点数（击毁所得点数）",
-      "killed": "各方累计击毁 ISK（击毁对方舰船的价值）"
+      "switchIsk": "损失 ISK",
+      "switchPoints": "点数"
     }
   }
 }

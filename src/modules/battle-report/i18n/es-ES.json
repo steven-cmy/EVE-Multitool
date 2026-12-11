@@ -86,7 +86,7 @@
       "kind": {
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
-        "jump": "Salto o cyno, {ly} al",
+        "jump": "Salto o cyno, {ly} al (también podría ser un agujero de gusano)",
         "wormhole": "Posible agujero de gusano",
         "same-fleet": "Mismo núcleo de flota"
       },
@@ -165,7 +165,8 @@
       "damage": "Daño total acumulado",
       "isk": "ISK perdidos acumulados (valor de las naves propias destruidas)",
       "points": "Puntos acumulados (ganados por destruir naves)",
-      "killed": "ISK destruidos acumulados (valor de las naves enemigas destruidas)"
+      "switchIsk": "ISK perdidos",
+      "switchPoints": "Puntos"
     }
   }
 }

@@ -37,12 +37,6 @@ describe('buildCurves', () => {
     expect(c.bySide.get('side-1')!.points.map((p) => p.value)).toEqual([0, 0, 2, 2, 2]);
   });
 
-  it('击毁 ISK 曲线是对方损失价值按伤害占比分摊，和损失曲线互为镜像', () => {
-    const c = buildCurves(kills, assignment, ['side-1', 'side-2']);
-    expect(c.bySide.get('side-2')!.killed.map((p) => p.value)).toEqual([0, 10, 10, 15, 15]);
-    expect(c.bySide.get('side-1')!.killed.map((p) => p.value)).toEqual([0, 0, 20, 20, 20]);
-  });
-
   it('每条曲线都从起点 0 开始、延伸到终点', () => {
     for (const side of curves.bySide.values()) {
       expect(side.damage[0]).toEqual({ at: curves.startMs, value: 0 });

@@ -86,7 +86,7 @@
       "kind": {
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
-        "jump": "Jump or cyno, {ly} ly",
+        "jump": "Jump or cyno, {ly} ly (could also be a wormhole)",
         "wormhole": "Possible wormhole",
         "same-fleet": "Same fleet core"
       },
@@ -165,7 +165,8 @@
       "damage": "Total damage over time",
       "isk": "ISK lost over time (value of each side’s own ships destroyed)",
       "points": "Points won over time (points earned for kills)",
-      "killed": "ISK killed over time (value of enemy ships each side destroyed)"
+      "switchIsk": "ISK lost",
+      "switchPoints": "Points"
     }
   }
 }
