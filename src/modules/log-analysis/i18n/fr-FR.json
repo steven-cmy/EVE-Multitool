@@ -45,7 +45,9 @@
       "ewarIn": "Contrôle subi",
       "missRate": "Taux de ratés",
       "team": "Total des personnages importés",
-      "deflected": "{n} dégâts sur des structures ont été retirés par le plafond de dégâts et ne sont pas comptés."
+      "deflected": "{n} dégâts sur des structures ont été retirés par le plafond de dégâts et ne sont pas comptés.",
+      "efficiency": "Efficacité DPS",
+      "efficiencyNote": "L’efficacité est une estimation : DPS moyen divisé par le meilleur DPS sur 30 secondes de ce joueur dans les journaux, faute de DPS de l’équipement. Ce n’est pas une comparaison avec le DPS théorique du vaisseau."
     },
     "timeline": {
       "title": "Chronologie",
@@ -61,6 +63,41 @@
       "ambiguous": "{n} paires avaient plusieurs candidats équivalents et peuvent être associées au mauvais personnage.",
       "offset": "Décalage d’horloge de {receiver} par rapport à {giver} : {sec} s",
       "none": "Un seul personnage a été importé, il n’y a donc rien à fusionner."
+    },
+    "targets": {
+      "title": "Dégâts par cible",
+      "target": "Cible",
+      "damage": "Dégâts",
+      "share": "Part",
+      "top": "Principaux contributeurs",
+      "more": "{n} autres cibles non affichées"
+    },
+    "focus": {
+      "title": "Tir concentré",
+      "overall": "Combat entier",
+      "windowed": "Par fenêtres de {n} s",
+      "formula": "Taux de concentration = dégâts sur la cible la plus touchée ÷ tous les dégâts des personnages importés. 100 % signifie que tout est allé sur une seule cible ; avec N cibles égales on obtient 1/N. Ce sont les dégâts réellement infligés, pas le DPS théorique. La valeur par fenêtres fait le même calcul dans chaque fenêtre puis pondère par les dégâts : changer de cible tous ensemble ne la fait pas baisser.",
+      "targets": "{n} cibles ont reçu au moins 5 % des dégâts."
+    },
+    "control": {
+      "title": "Contrôle et suppression",
+      "note": "Le journal n’a pas de ligne de fin pour ces effets ; chaque période regroupe les cycles d’une source séparés d’au plus {gap} s. Les durées sont estimées.",
+      "character": "Personnage",
+      "direction": "Sens",
+      "type": "Effet",
+      "other": "Source / cible",
+      "start": "Début (UTC)",
+      "duration": "Durée (s)",
+      "cycles": "Cycles",
+      "energy": "Énergie (GJ)",
+      "in": "Subi",
+      "out": "Appliqué",
+      "scram": "Brouilleur de warp",
+      "disrupt": "Perturbation de warp",
+      "ecm": "Brouillage ECM",
+      "neut": "Neutraliseur",
+      "nos": "Drain d’énergie",
+      "more": "{n} autres périodes non affichées"
     }
   }
 }

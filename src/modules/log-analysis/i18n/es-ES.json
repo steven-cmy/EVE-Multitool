@@ -45,7 +45,9 @@
       "ewarIn": "Control recibido",
       "missRate": "Tasa de fallo",
       "team": "Total de personajes subidos",
-      "deflected": "{n} de daño a estructuras fue eliminado por el límite de daño de la estructura y no se cuenta."
+      "deflected": "{n} de daño a estructuras fue eliminado por el límite de daño de la estructura y no se cuenta.",
+      "efficiency": "Eficiencia de DPS",
+      "efficiencyNote": "La eficiencia es una estimación: DPS medio dividido por el mayor DPS en 30 segundos de este jugador en los registros, porque no se dispone del DPS del ajuste. No es una comparación con el DPS teórico de la nave."
     },
     "timeline": {
       "title": "Línea de tiempo",
@@ -61,6 +63,41 @@
       "ambiguous": "{n} pares tenían varios candidatos igual de buenos y podrían estar con el personaje equivocado.",
       "offset": "Desfase de reloj de {receiver} respecto a {giver}: {sec} s",
       "none": "Solo se subió un personaje, así que aún no hay nada que fusionar."
+    },
+    "targets": {
+      "title": "Daño por objetivo",
+      "target": "Objetivo",
+      "damage": "Daño",
+      "share": "Parte",
+      "top": "Mayores contribuyentes",
+      "more": "{n} objetivos más no se muestran"
+    },
+    "focus": {
+      "title": "Fuego concentrado",
+      "overall": "Toda la pelea",
+      "windowed": "En ventanas de {n} s",
+      "formula": "Tasa de concentración = daño al objetivo más dañado ÷ todo el daño de los personajes subidos. 100 % significa que todo fue a un solo objetivo; con N objetivos iguales es 1/N. Usa el daño realmente causado, no el DPS teórico. El valor por ventanas hace lo mismo en cada ventana y promedia por daño, así que cambiar de objetivo en equipo no lo reduce.",
+      "targets": "{n} objetivos recibieron al menos el 5 % del daño."
+    },
+    "control": {
+      "title": "Control y supresión",
+      "note": "El registro no tiene línea de fin para estos efectos; cada tramo agrupa ciclos de una fuente con huecos de como máximo {gap} s. Las duraciones son estimadas.",
+      "character": "Personaje",
+      "direction": "Dirección",
+      "type": "Efecto",
+      "other": "Origen / objetivo",
+      "start": "Inicio (UTC)",
+      "duration": "Duración (s)",
+      "cycles": "Ciclos",
+      "energy": "Energía (GJ)",
+      "in": "Recibido",
+      "out": "Aplicado",
+      "scram": "Bloqueo de salto",
+      "disrupt": "Interrupción de salto",
+      "ecm": "Interferencia ECM",
+      "neut": "Neutralizador",
+      "nos": "Drenaje de energía",
+      "more": "{n} tramos más no se muestran"
     }
   }
 }

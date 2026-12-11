@@ -45,7 +45,9 @@
       "ewarIn": "Control received",
       "missRate": "Miss rate",
       "team": "Uploaded characters total",
-      "deflected": "{n} damage on structures was removed by the structure damage cap and is not counted."
+      "deflected": "{n} damage on structures was removed by the structure damage cap and is not counted.",
+      "efficiency": "DPS efficiency",
+      "efficiencyNote": "Efficiency is an estimate: average DPS divided by the highest 30-second DPS this player reached in the logs, because the fitted DPS is not available. It is not a comparison with the ship’s theoretical DPS."
     },
     "timeline": {
       "title": "Timeline",
@@ -61,6 +63,41 @@
       "ambiguous": "{n} pairs had several equally good candidates and may be matched to the wrong character.",
       "offset": "Clock offset {receiver} vs {giver}: {sec} s",
       "none": "Only one character was uploaded, so there is nothing to merge yet."
+    },
+    "targets": {
+      "title": "Damage by target",
+      "target": "Target",
+      "damage": "Damage",
+      "share": "Share",
+      "top": "Top contributors",
+      "more": "{n} more targets not shown"
+    },
+    "focus": {
+      "title": "Focus fire",
+      "overall": "Whole fight",
+      "windowed": "Within {n} s windows",
+      "formula": "Focus rate = damage on the most-damaged target ÷ all damage dealt by the uploaded characters. 100% means everything went into one target; N equal targets give 1/N. It uses damage actually dealt, not theoretical DPS. The windowed value does the same inside each window and averages them by damage, so switching targets together does not lower it.",
+      "targets": "{n} targets took at least 5% of the damage."
+    },
+    "control": {
+      "title": "Control and suppression",
+      "note": "The log has no end line for these effects, so each period is the stretch of one source’s cycles with gaps of at most {gap} s. Lengths are estimates.",
+      "character": "Character",
+      "direction": "Direction",
+      "type": "Effect",
+      "other": "Source / target",
+      "start": "Start (UTC)",
+      "duration": "Duration (s)",
+      "cycles": "Cycles",
+      "energy": "Energy (GJ)",
+      "in": "Received",
+      "out": "Applied",
+      "scram": "Warp scramble",
+      "disrupt": "Warp disruption",
+      "ecm": "ECM jam",
+      "neut": "Neutralizer",
+      "nos": "Energy drain",
+      "more": "{n} more periods not shown"
     }
   }
 }

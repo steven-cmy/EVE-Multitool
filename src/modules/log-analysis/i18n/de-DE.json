@@ -45,7 +45,9 @@
       "ewarIn": "Erhaltene Kontrolle",
       "missRate": "Fehlschussquote",
       "team": "Summe hochgeladener Charaktere",
-      "deflected": "{n} Schaden auf Strukturen wurde durch das Schadenslimit entfernt und nicht gezählt."
+      "deflected": "{n} Schaden auf Strukturen wurde durch das Schadenslimit entfernt und nicht gezählt.",
+      "efficiency": "DPS-Effizienz",
+      "efficiencyNote": "Die Effizienz ist eine Schätzung: durchschnittliches DPS geteilt durch das höchste 30-Sekunden-DPS dieses Spielers in den Logs, da das Fitting-DPS nicht vorliegt. Es ist kein Vergleich mit dem theoretischen DPS des Schiffs."
     },
     "timeline": {
       "title": "Zeitverlauf",
@@ -61,6 +63,41 @@
       "ambiguous": "{n} Paare hatten mehrere gleich gute Kandidaten und könnten dem falschen Charakter zugeordnet sein.",
       "offset": "Zeitversatz {receiver} gegenüber {giver}: {sec} s",
       "none": "Es wurde nur ein Charakter hochgeladen, daher gibt es nichts zusammenzuführen."
+    },
+    "targets": {
+      "title": "Schaden nach Ziel",
+      "target": "Ziel",
+      "damage": "Schaden",
+      "share": "Anteil",
+      "top": "Hauptbeitragende",
+      "more": "{n} weitere Ziele nicht angezeigt"
+    },
+    "focus": {
+      "title": "Fokusfeuer",
+      "overall": "Gesamter Kampf",
+      "windowed": "In {n}-s-Fenstern",
+      "formula": "Fokusrate = Schaden auf das am stärksten getroffene Ziel ÷ gesamter Schaden der hochgeladenen Charaktere. 100 % heißt, alles ging auf ein Ziel; bei N gleich stark getroffenen Zielen sind es 1/N. Es zählt tatsächlich verursachter Schaden, nicht theoretisches DPS. Der Fensterwert rechnet dasselbe pro Fenster und mittelt nach Schaden, gemeinsames Zielwechseln senkt ihn also nicht.",
+      "targets": "{n} Ziele erhielten mindestens 5 % des Schadens."
+    },
+    "control": {
+      "title": "Kontrolle und Unterdrückung",
+      "note": "Das Log hat für diese Effekte keine Endzeile; ein Abschnitt fasst Zyklen einer Quelle mit Lücken von höchstens {gap} s zusammen. Die Längen sind Schätzungen.",
+      "character": "Charakter",
+      "direction": "Richtung",
+      "type": "Effekt",
+      "other": "Quelle / Ziel",
+      "start": "Start (UTC)",
+      "duration": "Dauer (s)",
+      "cycles": "Zyklen",
+      "energy": "Energie (GJ)",
+      "in": "Erhalten",
+      "out": "Angewandt",
+      "scram": "Warp-Scrambler",
+      "disrupt": "Warp-Störung",
+      "ecm": "ECM-Störung",
+      "neut": "Neutralisator",
+      "nos": "Energie-Entzug",
+      "more": "{n} weitere Abschnitte nicht angezeigt"
     }
   }
 }
