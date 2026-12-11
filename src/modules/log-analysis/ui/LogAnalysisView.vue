@@ -36,6 +36,12 @@ const hasData = computed(() => s.merged.value.characters.length > 0);
 const paired = computed(() => s.pairing.value);
 const ambiguous = computed(() => paired.value.paired.filter((p) => p.ambiguous).length);
 const timelineLabel = computed(() => (s.timeline.value ? t('log.timeline.bucket', { n: s.timeline.value.bucketMs / 1000 }) : ''));
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+/** DPS 效率：实际平均 DPS ÷ 该玩家在日志里出现过的 30 秒峰值（没有配装时的估算上限）。 */
+const efficiency = (m: Metrics) => (m.peakDps[30] > 0 ? pct(Math.min(1, m.avgDps / m.peakDps[30])) : '—');
+const topTargets = computed(() => s.targets.value.slice(0, 15));
+const topControl = computed(() => [...s.control.value].sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 30));
+const playerLabel = (id: string) => s.players.value.find((p) => p.id === id)?.label ?? id;
 const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === key)?.name ?? key;
 </script>
 
@@ -98,6 +104,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
                 <th>{{ $t('log.summary.damage') }}</th>
                 <th>{{ $t('log.summary.avgDps') }}</th>
                 <th>{{ $t('log.summary.peak30') }}</th>
+                <th>{{ $t('log.summary.efficiency') }}</th>
                 <th>{{ $t('log.summary.missRate') }}</th>
                 <th>{{ $t('log.summary.taken') }}</th>
                 <th>{{ $t('log.summary.repOut') }}</th>
@@ -112,6 +119,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
                 <td>{{ fmt(r.m.dmgOut) }}</td>
                 <td>{{ fmt(r.m.avgDps) }}</td>
                 <td>{{ fmt(r.m.peakDps[30]) }}</td>
+                <td>{{ efficiency(r.m) }}</td>
                 <td>{{ missRate(r.m) }}</td>
                 <td>{{ fmt(r.m.dmgIn) }}</td>
                 <td>{{ fmt(sum3(r.m.repOut)) }}</td>
@@ -124,6 +132,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
                 <td>{{ fmt(s.team.value.dmgOut) }}</td>
                 <td>{{ fmt(s.team.value.avgDps) }}</td>
                 <td>{{ fmt(s.team.value.peakDps[30]) }}</td>
+                <td>—</td>
                 <td>{{ missRate(s.team.value) }}</td>
                 <td>{{ fmt(s.team.value.dmgIn) }}</td>
                 <td>{{ fmt(sum3(s.team.value.repOut)) }}</td>
@@ -134,11 +143,77 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
             </tbody>
           </table>
         </div>
+        <p class="log-note">{{ $t('log.summary.efficiencyNote') }}</p>
         <p v-if="s.team.value.deflected" class="log-note">{{ $t('log.summary.deflected', { n: fmt(s.team.value.deflected) }) }}</p>
 
         <template v-if="s.timeline.value">
           <h2>{{ $t('log.timeline.title') }}</h2>
           <LogTimeline :series="s.timeline.value" :players="s.players.value" :taken-label="$t('log.timeline.taken')" :bucket-label="timelineLabel" />
+        </template>
+
+        <h2>{{ $t('log.focus.title') }}</h2>
+        <ul class="log-list">
+          <li>{{ $t('log.focus.overall') }}: <strong>{{ pct(s.focus.value.rate) }}</strong> <span v-if="s.focus.value.top">({{ s.focus.value.top }})</span></li>
+          <li v-if="s.focusWindowed.value !== undefined">{{ $t('log.focus.windowed', { n: s.FOCUS_WINDOW_SEC }) }}: <strong>{{ pct(s.focusWindowed.value) }}</strong></li>
+          <li>{{ $t('log.focus.targets', { n: s.focus.value.targets }) }}</li>
+        </ul>
+        <p class="log-note">{{ $t('log.focus.formula') }}</p>
+
+        <h2>{{ $t('log.targets.title') }}</h2>
+        <div class="log-scroll">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>{{ $t('log.targets.target') }}</th>
+                <th>{{ $t('log.targets.damage') }}</th>
+                <th>{{ $t('log.targets.share') }}</th>
+                <th>{{ $t('log.targets.top') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="tg in topTargets" :key="tg.key">
+                <td>{{ tg.key }}</td>
+                <td>{{ fmt(tg.damage) }}</td>
+                <td>{{ s.focus.value.total ? pct(tg.damage / s.focus.value.total) : '—' }}</td>
+                <td>{{ [...tg.byPlayer].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, v]) => `${playerLabel(id)} ${fmt(v)}`).join(', ') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="s.targets.value.length > topTargets.length" class="log-note">{{ $t('log.targets.more', { n: s.targets.value.length - topTargets.length }) }}</p>
+
+        <template v-if="s.control.value.length">
+          <h2>{{ $t('log.control.title') }}</h2>
+          <p class="log-note">{{ $t('log.control.note', { gap: s.CONTROL_GAP_SEC }) }}</p>
+          <div class="log-scroll">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th>{{ $t('log.control.character') }}</th>
+                  <th>{{ $t('log.control.direction') }}</th>
+                  <th>{{ $t('log.control.type') }}</th>
+                  <th>{{ $t('log.control.other') }}</th>
+                  <th>{{ $t('log.control.start') }}</th>
+                  <th>{{ $t('log.control.duration') }}</th>
+                  <th>{{ $t('log.control.cycles') }}</th>
+                  <th>{{ $t('log.control.energy') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(c, i) in topControl" :key="i">
+                  <td>{{ nameOf(c.char) }}</td>
+                  <td>{{ $t(`log.control.${c.dir}`) }}</td>
+                  <td>{{ $t(`log.control.${c.type}`) }}</td>
+                  <td>{{ c.other }}</td>
+                  <td>{{ when(c.start) }}</td>
+                  <td>{{ ((c.end - c.start) / 1000).toFixed(0) }}</td>
+                  <td>{{ c.count }}</td>
+                  <td>{{ c.gj ? fmt(c.gj) : '' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-if="s.control.value.length > topControl.length" class="log-note">{{ $t('log.control.more', { n: s.control.value.length - topControl.length }) }}</p>
         </template>
 
         <h2>{{ $t('log.pairing.title') }}</h2>

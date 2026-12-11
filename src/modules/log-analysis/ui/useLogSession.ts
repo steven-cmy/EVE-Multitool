@@ -1,5 +1,7 @@
 import { computed, ref, shallowRef } from 'vue';
 import { computeMetrics, buildTimeline, metricsByPlayer } from '../domain/analysis';
+import { controlIntervals } from '../domain/control';
+import { damageByTarget, focusRate, focusRateWindowed } from '../domain/targets';
 import { mergeLogs, timeline as mergedTimeline } from '../domain/merge';
 import { dedupedEvents, pairEvents } from '../domain/pairing';
 import { parseLogStream } from '../domain/parser';
@@ -72,8 +74,15 @@ export function useLogSession() {
   const byPlayer = computed(() => metricsByPlayer(ownEvents.value, players.value, { gapSec: gapSec.value }));
   const team = computed(() => computeMetrics(events.value, { gapSec: gapSec.value }));
   const timeline = computed(() => buildTimeline(ownEvents.value, players.value));
+  const targets = computed(() => damageByTarget(ownEvents.value, players.value));
+  const focus = computed(() => focusRate(targets.value));
+  const FOCUS_WINDOW_SEC = 10;
+  const focusWindowed = computed(() => focusRateWindowed(ownEvents.value, FOCUS_WINDOW_SEC));
+  /** 控制/压制区间合并的最大间隔（秒）。 */
+  const CONTROL_GAP_SEC = 5;
+  const control = computed(() => controlIntervals(ownEvents.value, CONTROL_GAP_SEC * 1000));
   const unknownLines = computed(() => [...merged.value.unknown].sort((a, b) => b[1] - a[1]));
   const unknownTotal = computed(() => unknownLines.value.reduce((a, [, n]) => a + n, 0));
 
-  return { parsed, progress, failed, gapSec, groups, addFiles, clear, assign, merged, pairing, events, players, byPlayer, team, timeline, unknownLines, unknownTotal };
+  return { FOCUS_WINDOW_SEC, CONTROL_GAP_SEC, targets, focus, focusWindowed, control, parsed, progress, failed, gapSec, groups, addFiles, clear, assign, merged, pairing, events, players, byPlayer, team, timeline, unknownLines, unknownTotal };
 }

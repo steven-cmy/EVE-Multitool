@@ -39,5 +39,8 @@ describe('LogAnalysisView', () => {
     await w.vm.$nextTick();
     expect(w.text()).toContain('Alpha');
     expect(w.text()).toContain('400');
+    expect(w.text()).toContain('Focus fire');
+    expect(w.text()).toContain('100.0%');
+    expect(w.text()).toContain('Damage by target');
   });
 });
