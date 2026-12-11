@@ -332,3 +332,41 @@ export async function discoverRange(
   const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
   return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
 }
+
+/** 一个联盟或军团：zKill 的实体过滤 */
+export interface CampaignParty {
+  type: 'allianceID' | 'corporationID';
+  id: number;
+}
+
+const involves = (
+  who: { allianceID?: number; corporationID?: number },
+  party: CampaignParty,
+): boolean => (party.type === 'allianceID' ? who.allianceID : who.corporationID) === party.id;
+
+/**
+ * 战役：以一方（联盟或军团）的视角，取一段时间内它在全宇宙的全部击杀；
+ * 指定对手时，只留下双方互相交手的击杀（一方是受害者、另一方在攻击者里）。
+ * 取数只用这一方的 zKill 列表，不追击、不跨星系再搜。
+ */
+export async function discoverCampaign(
+  source: KillSource,
+  party: CampaignParty,
+  opponent: CampaignParty | undefined,
+  fromMs: number,
+  toMs: number,
+): Promise<DiscoverResult> {
+  const raw = await fetchWindow(source, { type: party.type, id: party.id }, fromMs, toMs);
+  let kills = normalizeKills(raw);
+  if (opponent) {
+    kills = kills.filter(
+      (kill) =>
+        (involves(kill.victim, party) && kill.attackers.some((a) => involves(a, opponent))) ||
+        (involves(kill.victim, opponent) && kill.attackers.some((a) => involves(a, party))),
+    );
+  }
+  kills.sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
+  const { engagements, isolated } = clusterEngagements(kills);
+  const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
+  return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
+}

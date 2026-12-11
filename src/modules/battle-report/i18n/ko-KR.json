@@ -7,7 +7,7 @@
       "mode": {
         "kill": "킬메일",
         "system": "성계와 시간 범위",
-        "extra": "추가 모드"
+        "campaign": "캠페인"
       },
       "kill": "킬메일 링크 또는 ID",
       "killHint": "zKillboard 또는 ESI 킬메일 링크, 혹은 숫자 ID",
@@ -17,12 +17,17 @@
       "timeHint": "예: 2026-12-01 18:30",
       "run": "전투 찾기",
       "running": "검색 중…",
-      "extraHint": "선택한 성계의 지정 기간 킬메일을 모두 집계합니다. 추가 모드이며 기본 흐름에는 없습니다.",
       "addKill": "추가",
       "addKillHint": "기준 킬메일 추가 (링크 또는 ID)",
       "removeKill": "제거",
       "from": "시작 (UTC)",
-      "to": "종료 (UTC)"
+      "to": "종료 (UTC)",
+      "party": "진영 (얼라이언스 또는 코퍼레이션)",
+      "partyHint": "정확한 이름, ID 또는 zKillboard 링크",
+      "opponent": "상대 (선택)",
+      "opponentHint": "비우면 모든 상대",
+      "campaignHint": "얼라이언스나 코퍼레이션이 기간 동안 전 우주에서 한 일을 집계합니다. 상대를 지정하면 둘 사이의 교전만 남습니다.",
+      "systemModeHint": "선택한 성계의 지정 기간 킬메일을 모두 집계합니다."
     },
     "errors": {
       "badKill": "킬메일 링크나 ID가 아닙니다.",
@@ -31,12 +36,15 @@
       "notFound": "zKillboard에 해당 킬메일이 없습니다.",
       "failed": "킬메일을 불러오지 못했습니다: {message}",
       "trackFailed": "성계를 넘나드는 전투를 추적하지 못했습니다: {message}",
-      "badRange": "종료는 시작보다 뒤여야 하고 범위는 72시간 이내여야 합니다."
+      "badRange": "종료는 시작보다 뒤여야 하고 범위는 72시간 이내여야 합니다.",
+      "noParty": "얼라이언스 또는 코퍼레이션을 입력하세요.",
+      "partyNotFound": "\"{name}\" 얼라이언스/코퍼레이션을 찾을 수 없습니다 (정확한 이름, ID, 링크 필요)."
     },
     "status": {
       "zkbFilling": "킬메일 {count}건의 포인트, 가치 등 zKillboard 데이터를 서버에서 채우는 중입니다. 페이지가 자동으로 갱신됩니다.",
       "loading": "zKillboard에서 킬메일을 가져오는 중…",
-      "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…"
+      "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…",
+      "manyKills": "이 기간에 킬메일이 {count}건입니다. 더 짧게 하면 빠르고 보기 좋습니다."
     },
     "results": {
       "title": "교전",

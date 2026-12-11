@@ -97,17 +97,23 @@ describe('战报页面', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('星系与时间区间放在附加模式里', async () => {
+  it('三个并列模式：按击杀查、星系与时间区间、战役', async () => {
     const wrapper = await mountView({ kill: '1' });
     const level = wrapper.find('.br-levels');
     expect(level.text()).not.toContain('Operation');
-    const extra = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Extra modes');
+    const extra = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Systems and time range');
     await extra?.trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Systems (pick several)');
     expect(wrapper.text()).toContain('From (UTC)');
     expect(wrapper.text()).toContain('To (UTC)');
     expect(wrapper.find('.br-levels').exists()).toBe(false);
+    const campaign = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Campaign');
+    await campaign?.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Side (alliance or corporation)');
+    expect(wrapper.text()).toContain('Opponent (optional)');
+    expect(wrapper.text()).not.toContain('Extra modes');
   });
 
   it('输入不是击毁报告时提示，不发请求', async () => {

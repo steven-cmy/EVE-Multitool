@@ -7,7 +7,7 @@
       "mode": {
         "kill": "击毁报告",
         "system": "星系与时间区间",
-        "extra": "附加模式"
+        "campaign": "战役"
       },
       "kill": "击毁报告链接或 ID",
       "killHint": "zKillboard 或 ESI 的击毁报告链接，或纯数字 ID",
@@ -17,12 +17,17 @@
       "timeHint": "例如 2026-12-01 18:30",
       "run": "查找战斗",
       "running": "查找中…",
-      "extraHint": "选一个或多个星系和同一段时间，直接统计这些星系在这段时间里的全部击毁。这是附加模式，不在默认流程里。",
       "addKill": "追加",
       "addKillHint": "追加源击杀（链接或 ID）",
       "removeKill": "移除",
       "from": "开始时间（UTC）",
-      "to": "结束时间（UTC）"
+      "to": "结束时间（UTC）",
+      "party": "一方（联盟或军团）",
+      "partyHint": "完整名称、ID，或 zKillboard 链接",
+      "opponent": "对手（可选）",
+      "opponentHint": "留空就是所有对手",
+      "campaignHint": "指定一个联盟或军团，统计它在一段时间内全宇宙的战报；再指定对手，就只看双方之间的交战。",
+      "systemModeHint": "选一个或多个星系和同一段时间，直接统计这些星系在这段时间里的全部击毁。"
     },
     "errors": {
       "badKill": "这不是击毁报告链接或 ID。",
@@ -31,12 +36,15 @@
       "notFound": "zKillboard 上没有这封击毁报告。",
       "failed": "无法加载击毁报告：{message}",
       "trackFailed": "无法跨星系跟踪这场战斗：{message}",
-      "badRange": "结束时间要晚于开始时间，且区间不超过 72 小时。"
+      "badRange": "结束时间要晚于开始时间，且区间不超过 72 小时。",
+      "noParty": "请填写要查看的联盟或军团。",
+      "partyNotFound": "找不到名为「{name}」的联盟或军团（需要完整名称、ID 或链接）。"
     },
     "status": {
       "zkbFilling": "还有 {count} 封击毁报告的点数、价值等数据正在后台补全，页面会自动更新。",
       "loading": "正在从 zKillboard 获取击毁报告…",
-      "tracking": "正在跨星系跟踪主要各方…"
+      "tracking": "正在跨星系跟踪主要各方…",
+      "manyKills": "这个区间里有 {count} 封击毁，缩短区间会更快也更好读。"
     },
     "results": {
       "title": "遭遇",

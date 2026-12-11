@@ -11,9 +11,11 @@
       <div class="br-input">
         <n-tabs :value="mode" type="line" size="small" @update:value="onModeChange">
           <n-tab name="kill">{{ $t('br.input.mode.kill') }}</n-tab>
-          <n-tab name="system">{{ $t('br.input.mode.extra') }}</n-tab>
+          <n-tab name="system">{{ $t('br.input.mode.system') }}</n-tab>
+          <n-tab name="campaign">{{ $t('br.input.mode.campaign') }}</n-tab>
         </n-tabs>
-        <p v-if="mode === 'system'" class="br-note">{{ $t('br.input.extraHint') }}</p>
+        <p v-if="mode === 'system'" class="br-note">{{ $t('br.input.systemModeHint') }}</p>
+        <p v-if="mode === 'campaign'" class="br-note">{{ $t('br.input.campaignHint') }}</p>
 
         <div class="br-row">
           <div v-if="mode === 'kill'" class="br-grow br-kill-inputs">
@@ -42,6 +44,42 @@
               </span>
             </div>
           </div>
+          <template v-else-if="mode === 'campaign'">
+            <label class="br-field br-grow">
+              <span>{{ $t('br.input.party') }}</span>
+              <n-input
+                v-model:value="partyText"
+                :placeholder="$t('br.input.partyHint')"
+                clearable
+                @keyup.enter="run"
+              />
+            </label>
+            <label class="br-field br-grow">
+              <span>{{ $t('br.input.opponent') }}</span>
+              <n-input
+                v-model:value="opponentText"
+                :placeholder="$t('br.input.opponentHint')"
+                clearable
+                @keyup.enter="run"
+              />
+            </label>
+            <label class="br-field">
+              <span>{{ $t('br.input.from') }}</span>
+              <n-input
+                v-model:value="fromText"
+                :placeholder="$t('br.input.timeHint')"
+                @keyup.enter="run"
+              />
+            </label>
+            <label class="br-field">
+              <span>{{ $t('br.input.to') }}</span>
+              <n-input
+                v-model:value="toText"
+                :placeholder="$t('br.input.timeHint')"
+                @keyup.enter="run"
+              />
+            </label>
+          </template>
           <template v-else>
             <label class="br-field br-grow">
               <span>{{ $t('br.input.system') }}</span>
@@ -81,6 +119,7 @@
         </div>
         <p v-if="error" class="br-error" role="alert">{{ error }}</p>
         <p v-else-if="loading" class="br-note">{{ $t('br.status.loading') }}</p>
+        <p v-if="rangeNote && !loading" class="br-note">{{ rangeNote }}</p>
       </div>
 
       <template v-if="result">
@@ -89,9 +128,6 @@
             <n-radio-button value="engagement">{{ $t('br.level.engagement') }}</n-radio-button>
             <n-radio-button value="battle" :disabled="!seedEngagementId">
               {{ $t(rangeExpansion ? 'br.level.range' : 'br.level.battle') }}
-            </n-radio-button>
-            <n-radio-button v-if="mode === 'system' && !rangeExpansion" value="operation" :disabled="!seedEngagementId">
-              {{ $t('br.level.operation') }}
             </n-radio-button>
           </n-radio-group>
           <label v-if="level === 'operation' && seedSides.length" class="br-our">
@@ -103,7 +139,7 @@
             </select>
           </label>
           <span class="br-note">{{
-            $t(mode === 'system' ? 'br.level.hintRange' : 'br.level.hintKill')
+            $t(mode === 'kill' ? 'br.level.hintKill' : 'br.level.hintRange')
           }}</span>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
@@ -709,9 +745,11 @@ import {
   type BattleExpansion,
   type OperationExpansion,
 } from '@/modules/battle-report/domain/track';
+import { resolveOrganization } from '@/core/esi/organizations';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import {
   discoverAll,
+  discoverCampaign,
   discoverRange,
   MAX_RANGE_MS,
   parseKillInput,
@@ -727,7 +765,11 @@ const router = useRouter();
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const mode = ref<'kill' | 'system'>('kill');
+const mode = ref<'kill' | 'system' | 'campaign'>('kill');
+const partyText = ref('');
+const opponentText = ref('');
+const rangeNote = ref('');
+const RANGE_MANY = 1500;
 const killText = ref('');
 /** 追加的源击杀：把它们所在的战斗一起合并进来 */
 const extraKillText = ref('');
@@ -818,7 +860,7 @@ const systemList = (ids: number[]) => ids.map((id) => systemName(id)).join(' →
 
 /** 切换查询方式：丢掉上一个模式的结果，层级回到该模式的默认值 */
 const onModeChange = (value: string) => {
-  if (value !== 'kill' && value !== 'system') return;
+  if (value !== 'kill' && value !== 'system' && value !== 'campaign') return;
   if (mode.value === value) return;
   stopZkbRefresh();
   zkbTarget = undefined;
@@ -1484,6 +1526,66 @@ const runRange = async () => {
   }
   loading.value = true;
   const found = await discoverRange(killSource, systemIDs.value, fromMs, Math.min(toMs, Date.now()));
+  await presentRange(found, systemIDs.value, {
+    systems: systemIDs.value.join(','),
+    from: fromText.value.trim(),
+    to: toText.value.trim(),
+  });
+};
+
+/** 战役：一方视角（可选对手）、一段时间、全宇宙 */
+const runCampaign = async () => {
+  const fromMs = parseUtcTime(fromText.value);
+  const toMs = parseUtcTime(toText.value);
+  if (!partyText.value.trim()) {
+    error.value = i18n.t('br.errors.noParty');
+    return;
+  }
+  if (fromMs === undefined || toMs === undefined) {
+    error.value = i18n.t('br.errors.badTime');
+    return;
+  }
+  if (toMs <= fromMs || toMs - fromMs > MAX_RANGE_MS) {
+    error.value = i18n.t('br.errors.badRange');
+    return;
+  }
+  loading.value = true;
+  const party = await resolveOrganization(partyText.value);
+  if (!party) {
+    error.value = i18n.t('br.errors.partyNotFound', { name: partyText.value.trim() });
+    return;
+  }
+  let opponent: Awaited<ReturnType<typeof resolveOrganization>>;
+  if (opponentText.value.trim()) {
+    opponent = await resolveOrganization(opponentText.value);
+    if (!opponent) {
+      error.value = i18n.t('br.errors.partyNotFound', { name: opponentText.value.trim() });
+      return;
+    }
+  }
+  const found = await discoverCampaign(killSource, party, opponent, fromMs, Math.min(toMs, Date.now()));
+  const key = (o: { type: string; id: number }) => `${o.type === 'allianceID' ? 'a' : 'c'}:${o.id}`;
+  await presentRange(found, [], {
+    campaign: key(party),
+    ...(opponent ? { vs: key(opponent) } : {}),
+    from: fromText.value.trim(),
+    to: toText.value.trim(),
+  });
+  entityNames.value = new Map([
+    ...entityNames.value,
+    [party.id, party.name],
+    ...(opponent ? [[opponent.id, opponent.name] as [number, string]] : []),
+  ]);
+};
+
+/** 区间模式和战役模式共用：结果摆成"区间汇总 + 各处遭遇" */
+const presentRange = async (
+  found: DiscoverResult,
+  systems: number[],
+  query: Record<string, string>,
+) => {
+  const fromMs = found.fromMs;
+  const toMs = found.toMs;
   result.value = found;
   expansion.value = null;
   expansionSeed.value = undefined;
@@ -1492,7 +1594,7 @@ const runRange = async () => {
   ourSideId.value = 'side-1';
   expandError.value = '';
   manual.value = new Map();
-  searchedSystem.value = systemIDs.value[0]!;
+  searchedSystem.value = systems[0] ?? found.kills[0]?.solarSystemID ?? 0;
   seedEngagementId.value = found.selectedID;
   selectedId.value = found.selectedID;
   zkbTarget = undefined;
@@ -1514,16 +1616,9 @@ const runRange = async () => {
     rangeExpansion.value = null;
     level.value = 'engagement';
   }
-  await loadLabels(found.kills, systemIDs.value);
-  router
-    .replace({
-      query: {
-        systems: systemIDs.value.join(','),
-        from: fromText.value.trim(),
-        to: toText.value.trim(),
-      },
-    })
-    .catch(() => undefined);
+  rangeNote.value = found.kills.length >= RANGE_MANY ? i18n.t('br.status.manyKills', { count: found.kills.length }) : '';
+  await loadLabels(found.kills, [...new Set([...systems, ...found.kills.map((k) => k.solarSystemID)])]);
+  router.replace({ query }).catch(() => undefined);
 };
 
 const run = async () => {
@@ -1559,6 +1654,9 @@ const run = async () => {
       }
       query = { kill: String(killID) };
       if (extraKills.value.length) query.kills = extraKills.value.join(',');
+    } else if (mode.value === 'campaign') {
+      await runCampaign();
+      return;
     } else {
       await runRange();
       return;
@@ -1603,6 +1701,15 @@ onMounted(async () => {
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
+    await run();
+  } else if (typeof route.query.campaign === 'string') {
+    mode.value = 'campaign';
+    const organizationLink = (value: string) =>
+      `${value.startsWith('a:') ? '/alliance/' : '/corporation/'}${value.slice(2)}`;
+    partyText.value = organizationLink(route.query.campaign);
+    if (typeof route.query.vs === 'string') opponentText.value = organizationLink(route.query.vs);
+    fromText.value = typeof route.query.from === 'string' ? route.query.from : '';
+    toText.value = typeof route.query.to === 'string' ? route.query.to : '';
     await run();
   } else if (typeof route.query.systems === 'string' || typeof system === 'string') {
     mode.value = 'system';

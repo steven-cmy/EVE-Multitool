@@ -4,6 +4,7 @@ import {
   discoverAll,
   discoverEngagements,
   discoverRange,
+  discoverCampaign,
   fetchSystemWindow,
   fetchWindow,
   monthsBetween,
@@ -249,5 +250,44 @@ describe('discoverRange', () => {
     expect(unit.kills).toHaveLength(4);
     expect(unit.children!.length).toBe(found.engagements.length);
     expect(found.isolated.length + found.engagements.reduce((n, e) => n + e.kills.length, 0)).toBe(4);
+  });
+});
+
+describe('discoverCampaign', () => {
+  const kill = (id: number, victimAlliance: number, attackerAlliances: number[], system = 1) => ({
+    ...mk(T + id * 60_000, system, id),
+    victim: { allianceID: victimAlliance, characterID: 1000 + id, shipTypeID: 587, damageTaken: 1 },
+    attackers: attackerAlliances.map((a, i) => ({
+      allianceID: a,
+      characterID: 2000 + id * 10 + i,
+      shipTypeID: 588,
+      damageDone: 1,
+      finalBlow: i === 0,
+    })),
+  });
+  it('一方视角取全宇宙的击杀；指定对手时只留双方交手的', async () => {
+    const all = [kill(1, 10, [20]), kill(2, 20, [10], 2), kill(3, 10, [30], 3), kill(4, 30, [10], 3)];
+    const asked: unknown[] = [];
+    const source: KillSource = {
+      async getKillmails(query) {
+        asked.push(query.entity);
+        return query.page && query.page > 1
+          ? []
+          : [...all].reverse().filter((k) =>
+              [k.victim, ...k.attackers].some((w) => w.allianceID === query.entity.id),
+            );
+      },
+    };
+    const range: [number, number] = [T - 60_000, T + 3_600_000];
+    const everything = await discoverCampaign(source, { type: 'allianceID', id: 10 }, undefined, ...range);
+    expect(everything.kills.map((k) => k.killmailID)).toEqual(all.map((k) => k.killmailID));
+    const versus = await discoverCampaign(
+      source,
+      { type: 'allianceID', id: 10 },
+      { type: 'allianceID', id: 20 },
+      ...range,
+    );
+    expect(versus.kills.map((k) => k.killmailID)).toEqual([all[0]!.killmailID, all[1]!.killmailID]);
+    expect(asked.every((entity) => (entity as { id: number }).id === 10)).toBe(true);
   });
 });

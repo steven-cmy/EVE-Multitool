@@ -7,7 +7,7 @@
       "mode": {
         "kill": "Killmail",
         "system": "Sistemas y rango de tiempo",
-        "extra": "Modos adicionales"
+        "campaign": "Campaña"
       },
       "kill": "Enlace o ID del killmail",
       "killHint": "Un enlace de killmail de zKillboard o ESI, o el ID numérico",
@@ -17,12 +17,17 @@
       "timeHint": "Por ejemplo 2026-12-01 18:30",
       "run": "Buscar combates",
       "running": "Buscando…",
-      "extraHint": "Suma todos los killmails de los sistemas elegidos en un rango de tiempo. Modo extra, fuera del flujo por defecto.",
       "addKill": "Añadir",
       "addKillHint": "Añadir otro killmail de origen (enlace o ID)",
       "removeKill": "Quitar",
       "from": "Desde (UTC)",
-      "to": "Hasta (UTC)"
+      "to": "Hasta (UTC)",
+      "party": "Bando (alianza o corporación)",
+      "partyHint": "Nombre exacto, ID o enlace de zKillboard",
+      "opponent": "Rival (opcional)",
+      "opponentHint": "Vacío para todos los rivales",
+      "campaignHint": "Todo lo que hizo una alianza o corporación en todo el universo en un periodo; con rival, solo los combates entre ambos.",
+      "systemModeHint": "Suma todos los killmails de los sistemas elegidos en un rango de tiempo."
     },
     "errors": {
       "badKill": "Eso no es un enlace ni un ID de killmail.",
@@ -31,12 +36,15 @@
       "notFound": "zKillboard no tiene ese killmail.",
       "failed": "No se pudieron cargar los killmails: {message}",
       "trackFailed": "No se pudo seguir la batalla entre sistemas: {message}",
-      "badRange": "El final debe ser posterior al inicio y el rango, de 72 horas como máximo."
+      "badRange": "El final debe ser posterior al inicio y el rango, de 72 horas como máximo.",
+      "noParty": "Introduce la alianza o corporación.",
+      "partyNotFound": "No hay alianza ni corporación llamada «{name}» (hace falta nombre exacto, ID o enlace)."
     },
     "status": {
       "zkbFilling": "Los puntos, el valor y otros datos de zKillboard de {count} killmails se están completando en el servidor; la página se actualiza sola.",
       "loading": "Obteniendo killmails de zKillboard…",
-      "tracking": "Siguiendo a las partes principales entre sistemas…"
+      "tracking": "Siguiendo a las partes principales entre sistemas…",
+      "manyKills": "{count} killmails en este rango: uno más corto carga más rápido y se lee mejor."
     },
     "results": {
       "title": "Enfrentamientos",

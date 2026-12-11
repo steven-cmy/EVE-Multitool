@@ -7,7 +7,7 @@
       "mode": {
         "kill": "Killmail",
         "system": "Systeme und Zeitraum",
-        "extra": "Zusatzmodi"
+        "campaign": "Kampagne"
       },
       "kill": "Killmail-Link oder ID",
       "killHint": "Ein Killmail-Link von zKillboard oder ESI oder die numerische ID",
@@ -17,12 +17,17 @@
       "timeHint": "Zum Beispiel 2026-12-01 18:30",
       "run": "Kämpfe finden",
       "running": "Suche läuft…",
-      "extraHint": "Alle Killmails der gewählten Systeme in einem Zeitraum zusammenzählen. Zusatzmodus, nicht Teil des Standardablaufs.",
       "addKill": "Hinzufügen",
       "addKillHint": "Weitere Quell-Killmail (Link oder ID)",
       "removeKill": "Entfernen",
       "from": "Von (UTC)",
-      "to": "Bis (UTC)"
+      "to": "Bis (UTC)",
+      "party": "Seite (Allianz oder Corporation)",
+      "partyHint": "Genauer Name, ID oder zKillboard-Link",
+      "opponent": "Gegner (optional)",
+      "opponentHint": "Leer lassen für alle Gegner",
+      "campaignHint": "Alles, was eine Allianz oder Corporation im ganzen Universum in einem Zeitraum getan hat; mit Gegner nur die Kämpfe zwischen beiden.",
+      "systemModeHint": "Alle Killmails der gewählten Systeme in einem Zeitraum zusammenzählen."
     },
     "errors": {
       "badKill": "Das ist kein Killmail-Link und keine ID.",
@@ -31,12 +36,15 @@
       "notFound": "zKillboard kennt diesen Killmail nicht.",
       "failed": "Killmails konnten nicht geladen werden: {message}",
       "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}",
-      "badRange": "Das Ende muss nach dem Start liegen, der Zeitraum höchstens 72 Stunden."
+      "badRange": "Das Ende muss nach dem Start liegen, der Zeitraum höchstens 72 Stunden.",
+      "noParty": "Gib die Allianz oder Corporation ein.",
+      "partyNotFound": "Keine Allianz oder Corporation namens „{name}“ (genauer Name, ID oder Link nötig)."
     },
     "status": {
       "zkbFilling": "Punkte, Wert und weitere zKillboard-Daten für {count} Kills werden noch auf dem Server nachgeladen; die Seite aktualisiert sich selbst.",
       "loading": "Killmails werden von zKillboard geladen…",
-      "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…"
+      "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…",
+      "manyKills": "{count} Killmails in diesem Zeitraum – ein kürzerer lädt schneller und liest sich besser."
     },
     "results": {
       "title": "Gefechte",

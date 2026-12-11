@@ -7,7 +7,7 @@
       "mode": {
         "kill": "Killmail",
         "system": "Systèmes et plage horaire",
-        "extra": "Modes supplémentaires"
+        "campaign": "Campagne"
       },
       "kill": "Lien ou ID du killmail",
       "killHint": "Un lien de killmail zKillboard ou ESI, ou l’ID numérique",
@@ -17,12 +17,17 @@
       "timeHint": "Par exemple 2026-12-01 18:30",
       "run": "Trouver les combats",
       "running": "Recherche…",
-      "extraHint": "Additionne tous les killmails des systèmes choisis sur une plage horaire. Mode supplémentaire, hors du parcours par défaut.",
       "addKill": "Ajouter",
       "addKillHint": "Ajouter un autre killmail source (lien ou ID)",
       "removeKill": "Retirer",
       "from": "De (UTC)",
-      "to": "À (UTC)"
+      "to": "À (UTC)",
+      "party": "Camp (alliance ou corporation)",
+      "partyHint": "Nom exact, ID ou lien zKillboard",
+      "opponent": "Adversaire (facultatif)",
+      "opponentHint": "Vide pour tous les adversaires",
+      "campaignHint": "Tout ce qu’une alliance ou corporation a fait dans tout l’univers sur une période ; avec un adversaire, seulement les combats entre les deux.",
+      "systemModeHint": "Additionne tous les killmails des systèmes choisis sur une plage horaire."
     },
     "errors": {
       "badKill": "Ce n’est ni un lien ni un ID de killmail.",
@@ -31,12 +36,15 @@
       "notFound": "zKillboard ne connaît pas ce killmail.",
       "failed": "Impossible de charger les killmails : {message}",
       "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}",
-      "badRange": "La fin doit suivre le début, et la plage ne dépasse pas 72 heures."
+      "badRange": "La fin doit suivre le début, et la plage ne dépasse pas 72 heures.",
+      "noParty": "Saisissez l’alliance ou la corporation.",
+      "partyNotFound": "Aucune alliance ni corporation nommée « {name} » (nom exact, ID ou lien requis)."
     },
     "status": {
       "zkbFilling": "Les points, la valeur et d’autres données zKillboard de {count} killmails sont en cours de récupération sur le serveur ; la page se met à jour toute seule.",
       "loading": "Récupération des killmails sur zKillboard…",
-      "tracking": "Suivi des principaux camps à travers les systèmes…"
+      "tracking": "Suivi des principaux camps à travers les systèmes…",
+      "manyKills": "{count} killmails sur cette plage : une plage plus courte charge plus vite et se lit mieux."
     },
     "results": {
       "title": "Engagements",

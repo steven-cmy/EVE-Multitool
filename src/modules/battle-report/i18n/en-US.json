@@ -7,7 +7,7 @@
       "mode": {
         "kill": "Killmail",
         "system": "Systems and time range",
-        "extra": "Extra modes"
+        "campaign": "Campaign"
       },
       "kill": "Killmail link or ID",
       "killHint": "A zKillboard or ESI killmail link, or the numeric ID",
@@ -17,12 +17,17 @@
       "timeHint": "For example 2026-12-01 18:30",
       "run": "Find battles",
       "running": "Searching…",
-      "extraHint": "Add up every killmail in the chosen systems over one time range. Extra mode, not part of the default flow.",
       "addKill": "Add",
       "addKillHint": "Add another source killmail (link or ID)",
       "removeKill": "Remove",
       "from": "From (UTC)",
-      "to": "To (UTC)"
+      "to": "To (UTC)",
+      "party": "Side (alliance or corporation)",
+      "partyHint": "Exact name, ID, or a zKillboard link",
+      "opponent": "Opponent (optional)",
+      "opponentHint": "Leave empty for every opponent",
+      "campaignHint": "Everything one alliance or corporation did across the whole universe in a period; name an opponent to keep only the fights between the two.",
+      "systemModeHint": "Add up every killmail in the chosen systems over one time range."
     },
     "errors": {
       "badKill": "That is not a killmail link or ID.",
@@ -31,12 +36,15 @@
       "notFound": "zKillboard has no such killmail.",
       "failed": "Could not load killmails: {message}",
       "trackFailed": "Could not follow the battle across systems: {message}",
-      "badRange": "The end must be after the start, and the range at most 72 hours."
+      "badRange": "The end must be after the start, and the range at most 72 hours.",
+      "noParty": "Enter the alliance or corporation to look at.",
+      "partyNotFound": "No alliance or corporation named \"{name}\" (exact name, ID, or link needed)."
     },
     "status": {
       "zkbFilling": "Points, value and other zKillboard data for {count} kills are still being filled in on the server; this page updates by itself.",
       "loading": "Fetching killmails from zKillboard…",
-      "tracking": "Following the main parties across systems…"
+      "tracking": "Following the main parties across systems…",
+      "manyKills": "{count} killmails in this range — a shorter range loads faster and reads better."
     },
     "results": {
       "title": "Engagements",
