@@ -1,7 +1,7 @@
-import { fetchNames, NAMES_BATCH } from './names';
+import { fetchEntityNames, NAMES_BATCH } from './names';
 
 /**
- * 联盟 / 军团 / 角色名称：批量走匿名的 `POST /universe/names`，只在内存里缓存。
+ * 联盟 / 军团 / 角色名称：优先用后端在击杀入库时存下的名称，没有的再批量走匿名的 `POST /universe/names`，只在内存里缓存。
  * 解析失败的 id 不会有条目，调用方回退显示 ID。
  */
 const names = new Map<number, string>();
@@ -15,7 +15,7 @@ export async function resolveEntityNames(ids: Iterable<number>): Promise<Map<num
   for (let start = 0; start < missing.length; start += NAMES_BATCH) {
     const chunk = missing.slice(start, start + NAMES_BATCH);
     try {
-      for (const row of await fetchNames(chunk)) {
+      for (const row of await fetchEntityNames(chunk)) {
         names.set(row.id, row.name);
       }
       for (const id of chunk) {

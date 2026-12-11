@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { probeBackend } from '..';
-import { backendIndustrySystems, backendNames } from '../esiProvider';
+import { backendIndustrySystems, backendKillNames, backendNameSearch, backendNames } from '../esiProvider';
 
 const meta = { name: 'eve-multitool', api: 'v1', version: '1', build: 'x', tenant: 'tranquility', modules: [], uptime_seconds: 1 };
 
@@ -64,5 +64,39 @@ describe('公共 ESI 缓存的后端客户端', () => {
         throw new Error('down');
       }) as never),
     ).toBeUndefined();
+  });
+
+  it('击杀名称：已知的和没有的分开，类别叫 kind', async () => {
+    await goOnline();
+    const calls: unknown[][] = [];
+    const fetchImpl = async (...args: unknown[]) => {
+      calls.push(args);
+      return reply(true, { names: [{ id: 7, name: 'x', kind: 'alliance' }], unknown: [8] });
+    };
+    expect(await backendKillNames([7, 8], fetchImpl as never)).toEqual({
+      known: [{ id: 7, name: 'x', category: 'alliance' }],
+      unknown: [8],
+    });
+    expect(calls[0]?.[0]).toBe('https://api.example/v1/kills/names');
+    expect(JSON.parse((calls[0]?.[1] as { body: string }).body)).toEqual({ ids: [7, 8] });
+    expect(await backendKillNames([1], (async () => reply(false, {})) as never)).toBeUndefined();
+    expect(await backendKillNames([1], (async () => reply(true, [])) as never)).toBeUndefined();
+  });
+
+  it('名称搜索：太短不请求，按类别各查一次并去重，失败给空', async () => {
+    await goOnline();
+    const urls: string[] = [];
+    const fetchImpl = async (url: string) => {
+      urls.push(url);
+      return reply(true, url.includes('alliance') ? [{ name: 'Pandemic Legion' }] : [{ name: 'Pandemic Legion' }, { name: 'Pandemic Horde' }]);
+    };
+    expect(await backendNameSearch('p', ['alliance'], 8, fetchImpl as never)).toEqual([]);
+    expect(urls).toHaveLength(0);
+    expect(await backendNameSearch('pand', ['alliance', 'corporation'], 8, fetchImpl as never)).toEqual([
+      'Pandemic Legion',
+      'Pandemic Horde',
+    ]);
+    expect(urls[0]).toBe('https://api.example/v1/kills/names/search?q=pand&kind=alliance&limit=8');
+    expect(await backendNameSearch('pand', ['alliance'], 8, (async () => reply(false, [])) as never)).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { ESI_BASE } from './constants';
 import { esiAuthedGet, isEsiRequestError } from './authed';
 import { esiFetch } from './rateLimit';
-import { backendNames } from '@/core/backend/esiProvider';
+import { backendKillNames, backendNames } from '@/core/backend/esiProvider';
 import { SCOPE_STRUCTURES } from './scopes';
 
 /**
@@ -87,6 +87,21 @@ export async function fetchNames(ids: number[]): Promise<NameRow[]> {
     return [];
   }
   throw new Error(`ESI names request failed: HTTP ${response.status}`);
+}
+
+/**
+ * 角色、军团、联盟的名称：先问后端（击杀入库时已经登记并补全，一次请求拿完），
+ * 后端没有的、或者后端不可用时，再走原来的路径（后端 ESI 缓存或直连 ESI）。
+ */
+export async function fetchEntityNames(ids: number[]): Promise<NameRow[]> {
+  const local = await backendKillNames(ids);
+  if (!local) {
+    return fetchNames(ids);
+  }
+  if (local.unknown.length === 0) {
+    return local.known;
+  }
+  return [...local.known, ...(await fetchNames(local.unknown))];
 }
 
 /**

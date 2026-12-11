@@ -1,5 +1,5 @@
 import { ESI_BASE } from './constants';
-import { fetchNames } from './names';
+import { fetchEntityNames } from './names';
 import { esiFetch } from './rateLimit';
 
 /** 联盟或军团：zKill 按它们取击杀时需要知道是哪一种 */
@@ -43,7 +43,7 @@ export async function resolveOrganization(input: string): Promise<Organization |
   const link = fromLink(text);
   const numeric = /^\d+$/.test(text) ? Number(text) : link?.id;
   if (numeric && Number.isSafeInteger(numeric)) {
-    const rows = await fetchNames([numeric]);
+    const rows = await fetchEntityNames([numeric]);
     const row = rows.find((candidate) => candidate.id === numeric);
     if (row && (row.category === 'alliance' || row.category === 'corporation')) {
       found = {

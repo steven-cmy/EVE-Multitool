@@ -685,6 +685,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { resolveEntityNames } from '@/core/esi/entityNames';
+import { backendNameSearch } from '@/core/backend/esiProvider';
 import { resolveCelestialNames } from '@/core/esi/celestials';
 import {
   getSystemRow,
@@ -783,7 +784,8 @@ const rangeValue = computed<[number, number] | null>({
 
 /**
  * 联盟/军团名称的自动完成。ESI 现在没有公开的名称搜索（只有要登录授权的角色搜索），
- * zKillboard 也没有公开的搜索接口，所以候选来自两处：这个浏览器里查过的，和当前战报里出现过的。
+ * zKillboard 也没有公开的搜索接口，所以候选来自三处：这个浏览器里查过的、当前战报里出现过的，
+ * 和后端在击杀里见过的联盟/军团（前缀匹配，后端不可用时没有这一项）。
  */
 const RECENT_KEY = 'br.recentOrgs';
 const loadRecent = (): string[] => {
@@ -815,9 +817,35 @@ const seenOrgNames = computed<string[]>(() => {
   }
   return [...names].sort((a, b) => a.localeCompare(b));
 });
+/** 后端按前缀给的候选（击杀里见过的联盟和军团），按输入防抖后取；后端不可用时没有 */
+const remoteOrgs = ref(new Map<string, string[]>());
+const REMOTE_DEBOUNCE_MS = 300;
+const remoteTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const queryRemoteOrgs = (text: string) => {
+  const key = text.trim().toLowerCase();
+  if ([...key].length < 2 || remoteOrgs.value.has(key)) return;
+  clearTimeout(remoteTimers.get(key));
+  remoteTimers.set(
+    key,
+    setTimeout(async () => {
+      remoteTimers.delete(key);
+      const names = await backendNameSearch(key, ['alliance', 'corporation']);
+      remoteOrgs.value = new Map(remoteOrgs.value).set(key, names);
+    }, REMOTE_DEBOUNCE_MS),
+  );
+};
+watch([partyText, opponentText], ([party, opponent]) => {
+  queryRemoteOrgs(party);
+  queryRemoteOrgs(opponent);
+});
+onBeforeUnmount(() => {
+  for (const timer of remoteTimers.values()) clearTimeout(timer);
+});
 const orgOptions = (text: string) => {
   const query = text.trim().toLowerCase();
-  const all = [...new Set([...recentOrgs.value, ...seenOrgNames.value])];
+  const all = [
+    ...new Set([...recentOrgs.value, ...seenOrgNames.value, ...(remoteOrgs.value.get(query) ?? [])]),
+  ];
   return all
     .filter((name) => !query || name.toLowerCase().includes(query))
     .filter((name) => name.toLowerCase() !== query)

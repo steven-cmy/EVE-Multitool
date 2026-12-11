@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetOrganizationCache, resolveOrganization } from '../organizations';
 
 const esiFetch = vi.fn();
-const fetchNames = vi.fn();
+const fetchEntityNames = vi.fn();
 vi.mock('../rateLimit', () => ({ esiFetch: (...args: unknown[]) => esiFetch(...args) }));
-vi.mock('../names', () => ({ fetchNames: (...args: unknown[]) => fetchNames(...args) }));
+vi.mock('../names', () => ({ fetchEntityNames: (...args: unknown[]) => fetchEntityNames(...args) }));
 
 const json = (data: unknown, ok = true, status = 200) => ({ ok, status, json: async () => data });
 
 afterEach(() => {
   esiFetch.mockReset();
-  fetchNames.mockReset();
+  fetchEntityNames.mockReset();
   resetOrganizationCache();
 });
 
@@ -33,14 +33,14 @@ describe('resolveOrganization', () => {
   });
 
   it('纯数字和 zKillboard 链接：用 /universe/names 的类别判断', async () => {
-    fetchNames.mockResolvedValue([{ id: 77, name: 'Some Alliance', category: 'alliance' }]);
+    fetchEntityNames.mockResolvedValue([{ id: 77, name: 'Some Alliance', category: 'alliance' }]);
     expect(await resolveOrganization('77')).toEqual({ type: 'allianceID', id: 77, name: 'Some Alliance' });
     expect(await resolveOrganization('https://zkillboard.com/alliance/77/')).toEqual({
       type: 'allianceID',
       id: 77,
       name: 'Some Alliance',
     });
-    fetchNames.mockResolvedValue([{ id: 8, name: 'A Character', category: 'character' }]);
+    fetchEntityNames.mockResolvedValue([{ id: 8, name: 'A Character', category: 'character' }]);
     expect(await resolveOrganization('8')).toBeUndefined();
   });
 
