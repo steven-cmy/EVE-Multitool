@@ -77,6 +77,16 @@ services:
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
+    # 数据目录里还没有 db-config.json（全新安装）时先写一个 SQLite 的，Kuma 就不会停在“选数据库”向导上，
+    # 这样 kuma-provision 才能自动建管理员账号。已有 db-config.json（含内置 MariaDB）或旧的 kuma.db 的目录原样保留。
+    # 不要改用 UPTIME_KUMA_DB_TYPE：它会改写已有的 db-config.json。
+    # 覆盖 entrypoint 会清掉镜像默认的 command，所以 command 要写出来（和镜像里的一致）。
+    entrypoint:
+      - /bin/sh
+      - -c
+      - '[ -f /app/data/db-config.json ] || echo ''{"type":"sqlite"}'' > /app/data/db-config.json; exec /usr/bin/dumb-init -- "$$@"'
+      - --
+    command: ["node", "server/server.js"]
     ports:
       - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
     volumes:
