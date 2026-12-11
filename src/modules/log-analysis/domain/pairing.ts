@@ -206,7 +206,13 @@ export function pairEvents(characters: CharacterLog[], opts: PairingOptions = {}
     d: number;
   }
   const edges: Edge[] = [];
-  const edgeCount = new Map<Item, number>();
+  // 每个事件的候选对手角色集合：只有候选里出现不同角色才算有歧义（同一对角色之间周期重复的候选不影响总量）
+  const rivals = new Map<Item, Set<string>>();
+  const addRival = (it: Item, other: string) => {
+    let set = rivals.get(it);
+    if (!set) rivals.set(it, (set = new Set()));
+    set.add(other);
+  };
   for (const r of recvs) {
     const arr = gives.get(r.key);
     if (!arr) continue;
@@ -217,8 +223,8 @@ export function pairEvents(characters: CharacterLog[], opts: PairingOptions = {}
       const d = r.event.t - g.event.t - off;
       if (Math.abs(d) > tol) continue;
       edges.push({ g, r, d });
-      edgeCount.set(g, (edgeCount.get(g) ?? 0) + 1);
-      edgeCount.set(r, (edgeCount.get(r) ?? 0) + 1);
+      addRival(g, r.char);
+      addRival(r, g.char);
     }
   }
   edges.sort((a, b) => Math.abs(a.d) - Math.abs(b.d) || a.g.event.t - b.g.event.t || a.r.event.t - b.r.event.t);
@@ -232,7 +238,7 @@ export function pairEvents(characters: CharacterLog[], opts: PairingOptions = {}
       giverEvent: g.event,
       receiverEvent: r.event,
       deltaMs: d,
-      ambiguous: (edgeCount.get(g) ?? 0) > 1 || (edgeCount.get(r) ?? 0) > 1,
+      ambiguous: (rivals.get(g)?.size ?? 0) > 1 || (rivals.get(r)?.size ?? 0) > 1,
     });
   }
   paired.sort((a, b) => a.giverEvent.t - b.giverEvent.t);

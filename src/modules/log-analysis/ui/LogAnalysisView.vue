@@ -1,0 +1,264 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import LogTimeline from './LogTimeline.vue';
+import { useLogSession } from './useLogSession';
+import type { Metrics } from '../domain/analysis';
+
+const { t } = useI18n();
+const s = useLogSession();
+const dragging = ref(false);
+const picker = ref<HTMLInputElement | null>(null);
+
+const fmt = (n: number) => Math.round(n).toLocaleString();
+const when = (ms?: number) => (ms === undefined ? '—' : new Date(ms).toISOString().replace('T', ' ').slice(0, 19));
+const sum3 = (r: { shield: number; armor: number; hull: number }) => r.shield + r.armor + r.hull;
+const ewar = (m: Metrics) => m.ewarIn.scram + m.ewarIn.disrupt + m.ewarIn.ecm;
+const missRate = (m: Metrics) => (m.hitsOut + m.missOut > 0 ? `${((m.missOut / (m.hitsOut + m.missOut)) * 100).toFixed(1)}%` : '—');
+
+const onDrop = (e: DragEvent) => {
+  dragging.value = false;
+  void s.addFiles([...(e.dataTransfer?.files ?? [])]);
+};
+const onPick = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  void s.addFiles([...(input.files ?? [])]);
+  input.value = '';
+};
+
+const rows = computed(() =>
+  s.players.value
+    .map((p) => ({ player: p, m: s.byPlayer.value.get(p.id) }))
+    .filter((r): r is { player: (typeof r)['player']; m: Metrics } => !!r.m)
+    .sort((a, b) => b.m.dmgOut - a.m.dmgOut),
+);
+const hasData = computed(() => s.merged.value.characters.length > 0);
+const paired = computed(() => s.pairing.value);
+const ambiguous = computed(() => paired.value.paired.filter((p) => p.ambiguous).length);
+const timelineLabel = computed(() => (s.timeline.value ? t('log.timeline.bucket', { n: s.timeline.value.bucketMs / 1000 }) : ''));
+const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === key)?.name ?? key;
+</script>
+
+<template>
+  <section class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ $t('log.kicker') }}</span>
+      <h1>{{ $t('log.title') }}</h1>
+    </header>
+    <div class="panel-body log-body">
+      <p class="log-note">{{ $t('log.intro') }}</p>
+      <p class="log-note">{{ $t('log.privacy') }}</p>
+
+      <div
+        class="log-drop"
+        :class="{ 'log-drop-on': dragging }"
+        role="button"
+        tabindex="0"
+        @click="picker?.click()"
+        @keyup.enter="picker?.click()"
+        @dragover.prevent="dragging = true"
+        @dragleave="dragging = false"
+        @drop.prevent="onDrop"
+      >
+        {{ $t('log.drop') }}
+        <input ref="picker" type="file" accept=".txt" multiple hidden @change="onPick" />
+      </div>
+      <p v-if="s.progress.value" class="log-note">
+        {{ $t('log.parsing', { name: s.progress.value.name, done: s.progress.value.done + 1, total: s.progress.value.total }) }}
+      </p>
+      <p v-for="name in s.failed.value" :key="name" class="log-warn">{{ $t('log.failed', { name }) }}</p>
+
+      <template v-if="hasData">
+        <div class="log-bar">
+          <label class="log-field">
+            <span>{{ $t('log.settings.gap') }}</span>
+            <n-input-number v-model:value="s.gapSec.value" :min="1" :max="600" size="small" />
+          </label>
+          <span class="log-note">{{ $t('log.settings.gapHint') }}</span>
+          <n-button size="small" @click="s.clear">{{ $t('log.clear') }}</n-button>
+        </div>
+
+        <p v-if="s.merged.value.ignoredAnonymous" class="log-warn">{{ $t('log.notice.anonymous', { n: s.merged.value.ignoredAnonymous }) }}</p>
+        <p v-if="s.merged.value.duplicateFiles.length" class="log-warn">{{ $t('log.notice.duplicates', { n: s.merged.value.duplicateFiles.length }) }}</p>
+        <p v-if="s.merged.value.overlaps.length" class="log-warn">{{ $t('log.notice.overlaps', { n: s.merged.value.overlaps.length }) }}</p>
+        <div v-if="s.unknownTotal.value" class="log-warn">
+          {{ $t('log.notice.unknown', { n: s.unknownTotal.value }) }}
+          <ul class="log-unknown">
+            <li v-for="[k, n] in s.unknownLines.value.slice(0, 8)" :key="k">{{ n }} × {{ k }}</li>
+          </ul>
+        </div>
+
+        <h2>{{ $t('log.summary.title') }}</h2>
+        <p class="log-note">{{ $t('log.coverage.note') }}</p>
+        <div class="log-scroll">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>{{ $t('log.summary.player') }}</th>
+                <th>{{ $t('log.summary.damage') }}</th>
+                <th>{{ $t('log.summary.avgDps') }}</th>
+                <th>{{ $t('log.summary.peak30') }}</th>
+                <th>{{ $t('log.summary.missRate') }}</th>
+                <th>{{ $t('log.summary.taken') }}</th>
+                <th>{{ $t('log.summary.repOut') }}</th>
+                <th>{{ $t('log.summary.repIn') }}</th>
+                <th>{{ $t('log.summary.neutIn') }}</th>
+                <th>{{ $t('log.summary.ewarIn') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in rows" :key="r.player.id">
+                <td>{{ r.player.label }}<small v-if="r.player.characters.length > 1"> ×{{ r.player.characters.length }}</small></td>
+                <td>{{ fmt(r.m.dmgOut) }}</td>
+                <td>{{ fmt(r.m.avgDps) }}</td>
+                <td>{{ fmt(r.m.peakDps[30]) }}</td>
+                <td>{{ missRate(r.m) }}</td>
+                <td>{{ fmt(r.m.dmgIn) }}</td>
+                <td>{{ fmt(sum3(r.m.repOut)) }}</td>
+                <td>{{ fmt(sum3(r.m.repIn)) }}</td>
+                <td>{{ fmt(r.m.neutIn) }}</td>
+                <td>{{ ewar(r.m) }}</td>
+              </tr>
+              <tr class="log-total">
+                <td>{{ $t('log.summary.team') }}</td>
+                <td>{{ fmt(s.team.value.dmgOut) }}</td>
+                <td>{{ fmt(s.team.value.avgDps) }}</td>
+                <td>{{ fmt(s.team.value.peakDps[30]) }}</td>
+                <td>{{ missRate(s.team.value) }}</td>
+                <td>{{ fmt(s.team.value.dmgIn) }}</td>
+                <td>{{ fmt(sum3(s.team.value.repOut)) }}</td>
+                <td>{{ fmt(sum3(s.team.value.repIn)) }}</td>
+                <td>{{ fmt(s.team.value.neutIn) }}</td>
+                <td>{{ ewar(s.team.value) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="s.team.value.deflected" class="log-note">{{ $t('log.summary.deflected', { n: fmt(s.team.value.deflected) }) }}</p>
+
+        <template v-if="s.timeline.value">
+          <h2>{{ $t('log.timeline.title') }}</h2>
+          <LogTimeline :series="s.timeline.value" :players="s.players.value" :taken-label="$t('log.timeline.taken')" :bucket-label="timelineLabel" />
+        </template>
+
+        <h2>{{ $t('log.pairing.title') }}</h2>
+        <p v-if="s.merged.value.characters.length < 2" class="log-note">{{ $t('log.pairing.none') }}</p>
+        <ul v-else class="log-list">
+          <li>{{ $t('log.pairing.paired', { n: fmt(paired.paired.length) }) }}</li>
+          <li>{{ $t('log.pairing.giverOnly', { n: fmt(paired.giverOnly.length) }) }}</li>
+          <li>{{ $t('log.pairing.receiverOnly', { n: fmt(paired.receiverOnly.length) }) }}</li>
+          <li v-if="paired.anomalies.length" class="log-warn">{{ $t('log.pairing.anomalies', { n: fmt(paired.anomalies.length) }) }}</li>
+          <li v-if="ambiguous" class="log-warn">{{ $t('log.pairing.ambiguous', { n: fmt(ambiguous) }) }}</li>
+          <li v-for="o in paired.offsets" :key="o.giver + o.receiver">
+            {{ $t('log.pairing.offset', { receiver: nameOf(o.receiver), giver: nameOf(o.giver), sec: o.offsetMs / 1000 }) }}
+          </li>
+        </ul>
+
+        <h2>{{ $t('log.players.title') }}</h2>
+        <p class="log-note">{{ $t('log.players.hint') }}</p>
+        <div class="log-scroll">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>{{ $t('log.coverage.character') }}</th>
+                <th>{{ $t('log.players.title') }}</th>
+                <th>{{ $t('log.coverage.files') }}</th>
+                <th>{{ $t('log.coverage.from') }}</th>
+                <th>{{ $t('log.coverage.to') }}</th>
+                <th>{{ $t('log.coverage.events') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in s.merged.value.characters" :key="c.key">
+                <td>{{ c.name ?? c.key }}</td>
+                <td>
+                  <select
+                    class="log-select"
+                    :value="s.groups.value[c.key] ?? c.key"
+                    @change="s.assign(c.key, ($event.target as HTMLSelectElement).value)"
+                  >
+                    <option :value="c.key">{{ $t('log.players.own') }}</option>
+                    <option v-for="o in s.merged.value.characters.filter((x) => x.key !== c.key)" :key="o.key" :value="o.key">{{ o.name ?? o.key }}</option>
+                  </select>
+                </td>
+                <td>{{ c.files.length }}</td>
+                <td>{{ when(c.start) }}</td>
+                <td>{{ when(c.end) }}</td>
+                <td>{{ fmt(c.events.length) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.log-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  margin: 0 0 var(--s3);
+}
+.log-warn {
+  color: var(--warn, #f4a261);
+  font-size: var(--t-sm);
+  margin: 0 0 var(--s3);
+}
+.log-drop {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: var(--s6, 32px);
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: var(--s4);
+}
+.log-drop-on,
+.log-drop:hover {
+  border-color: var(--accent, #4cc9f0);
+}
+.log-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+.log-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.log-scroll {
+  overflow-x: auto;
+  margin-bottom: var(--s4);
+}
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.log-table th,
+.log-table td {
+  padding: 6px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.log-table th:first-child,
+.log-table td:first-child {
+  text-align: left;
+}
+.log-total td {
+  font-weight: 600;
+}
+.log-select {
+  max-width: 180px;
+}
+.log-list,
+.log-unknown {
+  margin: 0 0 var(--s4);
+  padding-left: 1.2em;
+  font-size: var(--t-sm);
+}
+</style>

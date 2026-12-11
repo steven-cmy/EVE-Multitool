@@ -1,0 +1,66 @@
+{
+  "log": {
+    "title": "Analyse des journaux",
+    "kicker": "FUSION DE GAMELOGS",
+    "intro": "Déposez les journaux de combat de plusieurs membres de la flotte pour les fusionner : dégâts, réparations, neuts et contrôle par joueur, un même événement vu des deux côtés n’est compté qu’une fois.",
+    "privacy": "Les journaux sont analysés dans votre navigateur et ne sont jamais envoyés.",
+    "drop": "Déposez ici les .txt de Gamelog ou cliquez pour choisir",
+    "parsing": "Analyse de {name} ({done}/{total})",
+    "clear": "Tout effacer",
+    "failed": "Impossible de lire {name}",
+    "notice": {
+      "anonymous": "{n} fichiers de sessions non connectées (sans auditeur) ont été ignorés.",
+      "duplicates": "{n} fichiers identiques ont été ignorés.",
+      "overlaps": "{n} paires de fichiers du même personnage se chevauchent dans le temps ; tous les événements sont conservés.",
+      "unknown": "{n} lignes de combat n’ont pas été reconnues et ne sont pas comptées. Les plus fréquentes :"
+    },
+    "settings": {
+      "gap": "Seuil d’inactivité (s)",
+      "gapHint": "Les pauses entre tirs plus longues que cela ne comptent pas comme temps actif pour le DPS moyen."
+    },
+    "coverage": {
+      "title": "Couverture",
+      "note": "Les chiffres d’équipe ne couvrent que les personnages importés. C’est un minimum, pas toute la flotte.",
+      "character": "Personnage",
+      "files": "Fichiers",
+      "from": "De (UTC)",
+      "to": "À (UTC)",
+      "events": "Événements"
+    },
+    "players": {
+      "title": "Joueurs",
+      "hint": "Regroupez les personnages d’une même personne en un joueur pour les additionner.",
+      "own": "Joueur distinct"
+    },
+    "summary": {
+      "title": "Résumé par joueur",
+      "player": "Joueur",
+      "damage": "Dégâts infligés",
+      "avgDps": "DPS moyen",
+      "peak30": "Pic 30 s",
+      "taken": "Dégâts subis",
+      "repOut": "Réparé (donné)",
+      "repIn": "Réparé (reçu)",
+      "neutIn": "Neutralisé (GJ)",
+      "ewarIn": "Contrôle subi",
+      "missRate": "Taux de ratés",
+      "team": "Total des personnages importés",
+      "deflected": "{n} dégâts sur des structures ont été retirés par le plafond de dégâts et ne sont pas comptés."
+    },
+    "timeline": {
+      "title": "Chronologie",
+      "taken": "Dégâts subis (tous)",
+      "bucket": "{n} s par barre"
+    },
+    "pairing": {
+      "title": "Fusion des deux vues",
+      "paired": "{n} événements figurent dans les deux journaux et ne sont comptés qu’une fois.",
+      "giverOnly": "{n} uniquement dans le journal de l’émetteur (le receveur n’a rien importé).",
+      "receiverOnly": "{n} uniquement dans le journal du receveur (minimum).",
+      "anomalies": "{n} événements n’ont pas pu être appariés alors que les deux côtés ont importé leurs journaux (décalage horaire, analyse ou valeurs différentes).",
+      "ambiguous": "{n} paires avaient plusieurs candidats équivalents et peuvent être associées au mauvais personnage.",
+      "offset": "Décalage d’horloge de {receiver} par rapport à {giver} : {sec} s",
+      "none": "Un seul personnage a été importé, il n’y a donc rien à fusionner."
+    }
+  }
+}

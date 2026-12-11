@@ -83,6 +83,10 @@
       "br": {
         "title": "Informe de batalla",
         "desc": "Encuentra los combates en torno a un killmail o a un sistema y una hora, y consulta el ISK, los puntos y las naves de cada bando."
+      },
+      "log": {
+        "title": "Análisis de registros",
+        "desc": "Fusiona los registros de combate de varios miembros: daño, reparaciones, neuts y control por jugador."
       }
     },
     "external": {

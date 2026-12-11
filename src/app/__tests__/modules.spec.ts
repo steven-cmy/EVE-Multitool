@@ -38,6 +38,7 @@ describe('模块清单', () => {
       'fitting',
       'rdf',
       'battle-report',
+      'log-analysis',
       'epoch',
     ]);
   });

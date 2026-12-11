@@ -83,6 +83,10 @@
       "br": {
         "title": "Rapport de bataille",
         "desc": "Trouvez les combats autour d’un killmail ou d’un système et d’une heure, et voyez l’ISK, les points et les vaisseaux de chaque camp."
+      },
+      "log": {
+        "title": "Analyse des journaux",
+        "desc": "Fusionnez les journaux de combat de plusieurs membres : dégâts, réparations, neuts et contrôle par joueur."
       }
     },
     "external": {

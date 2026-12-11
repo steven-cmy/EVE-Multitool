@@ -1,0 +1,66 @@
+{
+  "log": {
+    "title": "Log analysis",
+    "kicker": "GAMELOG MERGE",
+    "intro": "Drop the combat logs of several fleet members to merge them into one view: damage, repairs, neuts and control per player, with duplicated views of the same event counted once.",
+    "privacy": "Logs are parsed in your browser and are never uploaded.",
+    "drop": "Drop Gamelog .txt files here, or click to choose",
+    "parsing": "Parsing {name} ({done}/{total})",
+    "clear": "Clear all",
+    "failed": "Could not read {name}",
+    "notice": {
+      "anonymous": "{n} logged-out session files were ignored (no listener).",
+      "duplicates": "{n} identical files were skipped.",
+      "overlaps": "{n} pairs of files of the same character overlap in time; their events were all kept.",
+      "unknown": "{n} combat lines were not recognized and are not counted. The most common ones:"
+    },
+    "settings": {
+      "gap": "Idle gap (s)",
+      "gapHint": "Gaps between shots longer than this do not count as active time for average DPS."
+    },
+    "coverage": {
+      "title": "Coverage",
+      "note": "Team figures cover only the characters you uploaded. They are a lower bound, not the whole fleet.",
+      "character": "Character",
+      "files": "Files",
+      "from": "From (UTC)",
+      "to": "To (UTC)",
+      "events": "Events"
+    },
+    "players": {
+      "title": "Players",
+      "hint": "Put alts of the same human into one player so they are summed together.",
+      "own": "Own player"
+    },
+    "summary": {
+      "title": "Summary by player",
+      "player": "Player",
+      "damage": "Damage dealt",
+      "avgDps": "Avg DPS",
+      "peak30": "Peak 30 s",
+      "taken": "Damage taken",
+      "repOut": "Repaired (given)",
+      "repIn": "Repaired (received)",
+      "neutIn": "Neuted (GJ)",
+      "ewarIn": "Control received",
+      "missRate": "Miss rate",
+      "team": "Uploaded characters total",
+      "deflected": "{n} damage on structures was removed by the structure damage cap and is not counted."
+    },
+    "timeline": {
+      "title": "Timeline",
+      "taken": "Damage taken (all)",
+      "bucket": "{n} s per bar"
+    },
+    "pairing": {
+      "title": "Merging of both views",
+      "paired": "{n} events appear in both logs and are counted once.",
+      "giverOnly": "{n} only in the giver’s log (the receiver did not upload).",
+      "receiverOnly": "{n} only in the receiver’s log (lower bound).",
+      "anomalies": "{n} events could not be matched although both sides uploaded logs (time offset, parsing or value mismatch).",
+      "ambiguous": "{n} pairs had several equally good candidates and may be matched to the wrong character.",
+      "offset": "Clock offset {receiver} vs {giver}: {sec} s",
+      "none": "Only one character was uploaded, so there is nothing to merge yet."
+    }
+  }
+}

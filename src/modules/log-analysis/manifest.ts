@@ -1,7 +1,19 @@
+import { FileAnalytics } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
+import routes from './routes';
 
-/** 日志分析：解析核心已就位，页面与入口在后续里程碑登记（此阶段不出现在顶栏/首页）。 */
 export default defineModule({
   id: 'log-analysis',
-  routes: [],
+  optional: true,
+  routes,
+  nav: [
+    {
+      route: 'log-analysis',
+      order: 110,
+      icon: FileAnalytics,
+      group: 'combat',
+      title: 'log.title',
+      card: { title: 'home.cards.log.title', desc: 'home.cards.log.desc' },
+    },
+  ],
 });

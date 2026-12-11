@@ -75,6 +75,14 @@ describe('remote repair pairing', () => {
     expect(r.receiverOnly.map((x) => x.char)).toEqual(['id:2']);
   });
 
+  it('does not flag repeated cycles between the same two characters as ambiguous', () => {
+    const logi = mk(1, 'Logi', [E(100, 'repOut', 300, { layer: 'armor', who: shipOnly('S') }), E(101, 'repOut', 300, { layer: 'armor', who: shipOnly('S') })]);
+    const tank = mk(2, 'Tank', [E(100, 'repIn', 300, { layer: 'armor', who: shipOnly('L') }), E(101, 'repIn', 300, { layer: 'armor', who: shipOnly('L') })]);
+    const { r } = run([logi, tank]);
+    expect(r.paired).toHaveLength(2);
+    expect(r.paired.some((p) => p.ambiguous)).toBe(false);
+  });
+
   it('flags ambiguity when two identical repairs could match either way', () => {
     const logi = mk(1, 'Logi', [E(100, 'repOut', 300, { layer: 'armor', who: shipOnly('S') })]);
     const a = mk(2, 'A', [E(100, 'repIn', 300, { layer: 'armor', who: shipOnly('L') })]);

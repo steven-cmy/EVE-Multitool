@@ -83,6 +83,10 @@
       "br": {
         "title": "Battle report",
         "desc": "Find the fights around a killmail or a system and time, and see ISK, points and ships for each side."
+      },
+      "log": {
+        "title": "Log analysis",
+        "desc": "Merge the combat logs of several fleet members: damage, repairs, neuts and control per player."
       }
     },
     "external": {
