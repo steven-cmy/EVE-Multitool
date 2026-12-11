@@ -163,8 +163,9 @@
     },
     "curves": {
       "damage": "Total damage over time",
-      "isk": "ISK lost over time",
-      "points": "Points won over time"
+      "isk": "ISK lost over time (value of each side’s own ships destroyed)",
+      "points": "Points won over time (points earned for kills)",
+      "killed": "ISK killed over time (value of enemy ships each side destroyed)"
     }
   }
 }

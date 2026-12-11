@@ -163,8 +163,9 @@
     },
     "curves": {
       "damage": "Dégâts totaux cumulés",
-      "isk": "ISK perdus cumulés",
-      "points": "Points cumulés"
+      "isk": "ISK perdus cumulés (valeur des vaisseaux détruits du camp)",
+      "points": "Points cumulés (gagnés en détruisant des vaisseaux)",
+      "killed": "ISK détruits cumulés (valeur des vaisseaux ennemis détruits)"
     }
   }
 }

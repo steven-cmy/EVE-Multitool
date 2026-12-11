@@ -163,8 +163,9 @@
     },
     "curves": {
       "damage": "Gesamtschaden im Zeitverlauf",
-      "isk": "ISK-Verluste im Zeitverlauf",
-      "points": "Punkte im Zeitverlauf"
+      "isk": "ISK-Verluste im Zeitverlauf (Wert der eigenen zerstörten Schiffe)",
+      "points": "Punkte im Zeitverlauf (für Abschüsse erhalten)",
+      "killed": "Zerstörte ISK im Zeitverlauf (Wert zerstörter gegnerischer Schiffe)"
     }
   }
 }

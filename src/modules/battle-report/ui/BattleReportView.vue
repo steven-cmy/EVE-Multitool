@@ -351,6 +351,15 @@
                   :format="formatCompactPrice"
                 />
                 <BattleCurves
+                  :title="$t('br.curves.killed')"
+                  :series="curveSeries('killed')"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="sideLabels"
+                  :start-ms="curves.startMs"
+                  :end-ms="curves.endMs"
+                  :format="formatCompactPrice"
+                />
+                <BattleCurves
                   :title="$t('br.curves.points')"
                   :series="curveSeries('points')"
                   :side-ids="rows.map((row) => row.id)"
@@ -1204,7 +1213,7 @@ const curves = computed(() =>
     : { startMs: 0, endMs: 0, bySide: new Map() },
 );
 const formatPoints = (value: number): string => String(Math.round(value));
-const curveSeries = (kind: 'damage' | 'isk' | 'points') =>
+const curveSeries = (kind: 'damage' | 'isk' | 'killed' | 'points') =>
   new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));
 
 const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));

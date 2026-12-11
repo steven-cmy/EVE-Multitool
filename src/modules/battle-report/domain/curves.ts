@@ -10,6 +10,8 @@ export interface SideCurves {
   damage: CurvePoints;
   /** 累计损失的 ISK */
   isk: CurvePoints;
+  /** 累计击毁的 ISK：每封击杀的价值按攻击方伤害占比分摊，和统计里的"击毁 ISK"一致 */
+  killed: CurvePoints;
   /** 累计赢得的 zKill 点数（和统计里一样，按各拨伤害占比分摊，受害者自己一拨不分） */
   points: CurvePoints;
 }
@@ -39,11 +41,12 @@ export function buildCurves(
   const startMs = kills.length ? Date.parse(kills[0]!.time) : 0;
   const endMs = kills.length ? Date.parse(kills[kills.length - 1]!.time) : 0;
 
-  const totals = new Map(sideIds.map((id) => [id, { damage: 0, isk: 0, points: 0 }]));
+  const totals = new Map(sideIds.map((id) => [id, { damage: 0, isk: 0, killed: 0, points: 0 }]));
   const bySide = new Map<string, SideCurves>(
     sideIds.map((id) => [id, {
         damage: [{ at: startMs, value: 0 }],
         isk: [{ at: startMs, value: 0 }],
+        killed: [{ at: startMs, value: 0 }],
         points: [{ at: startMs, value: 0 }],
       }]),
   );
@@ -74,12 +77,14 @@ export function buildCurves(
     for (const [side, damage] of damageBySide) {
       const share = totalDamage > 0 ? damage / totalDamage : (headsBySide.get(side) ?? 0) / (totalHeads || 1);
       totals.get(side)!.points += points * share;
+      totals.get(side)!.killed += (kill.zkb?.totalValue ?? kill.iskValue) * share;
     }
     for (const id of touched) {
       const curves = bySide.get(id)!;
       const total = totals.get(id)!;
       curves.damage.push({ at, value: total.damage });
       curves.isk.push({ at, value: total.isk });
+      curves.killed.push({ at, value: total.killed });
       curves.points.push({ at, value: total.points });
     }
   }
@@ -88,6 +93,7 @@ export function buildCurves(
     const total = totals.get(id)!;
     curves.damage.push({ at: endMs, value: total.damage });
     curves.isk.push({ at: endMs, value: total.isk });
+    curves.killed.push({ at: endMs, value: total.killed });
     curves.points.push({ at: endMs, value: total.points });
   }
   return { startMs, endMs, bySide };
