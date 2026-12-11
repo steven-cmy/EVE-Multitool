@@ -376,6 +376,38 @@
         }
       }
     },
+    "/v1/kills/zkb": {
+      "post": {
+        "tags": [],
+        "summary": "登记需要补 zkb（点数、ISK 价值、NPC/Solo/Awox 标记）的击杀：这些只有 zKillboard 提供，\nEVE Ref 归档回填的击杀没有。后台会限速地逐封向 zKill 取并存库，已经有的不重取；\n调用方拿到 `pending > 0` 后隔一阵再重新读击杀即可，浏览器不要直接去访问 zKill。",
+        "operationId": "request_zkb",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZkbRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "登记结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZkbRequestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
+          }
+        }
+      }
+    },
     "/v1/market/reference": {
       "get": {
         "tags": [],
@@ -1138,7 +1170,8 @@
           "retentionDays",
           "coverageFrom",
           "caughtUpAt",
-          "archiveDays"
+          "archiveDays",
+          "zkbQueue"
         ],
         "properties": {
           "archiveDays": {
@@ -1178,6 +1211,11 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "zkbQueue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数"
           }
         }
       },
@@ -1540,6 +1578,49 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          }
+        }
+      },
+      "ZkbRequest": {
+        "type": "object",
+        "description": "登记需要 zkb 的击杀。",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "击杀邮件 id，一次最多 5000 个"
+          }
+        }
+      },
+      "ZkbRequestResult": {
+        "type": "object",
+        "description": "登记结果：后台会慢慢向 zKill 取，调用方隔一阵再重新读击杀即可。",
+        "required": [
+          "known",
+          "pending",
+          "queue"
+        ],
+        "properties": {
+          "known": {
+            "type": "integer",
+            "format": "int64",
+            "description": "给的 id 里库里有的击杀数（库里没有的，比如早于保留期，后端不会去取）"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中仍缺 zkb、已排上队的击杀数；为 0 说明都齐了"
+          },
+          "queue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "后台总共排着多少封"
           }
         }
       }
