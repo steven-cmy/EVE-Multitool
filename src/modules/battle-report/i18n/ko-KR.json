@@ -155,6 +155,10 @@
       "inferred": "최근 킬메일로 추정",
       "detail": "최근 {looked}건 중 이 진영과 함께 {together}회, 적대 {against}회",
       "looking": "단독 세력의 최근 킬메일을 조회하는 중…"
+    },
+    "curves": {
+      "damage": "누적 총 피해량",
+      "isk": "누적 ISK 손실"
     }
   }
 }

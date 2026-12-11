@@ -155,6 +155,10 @@
       "inferred": "Deducido de killmails recientes",
       "detail": "De {looked} killmails recientes: {together} junto a este bando, {against} en contra",
       "looking": "Consultando killmails recientes de grupos aislados…"
+    },
+    "curves": {
+      "damage": "Daño total acumulado",
+      "isk": "ISK perdidos acumulados"
     }
   }
 }

@@ -155,6 +155,10 @@
       "inferred": "据近期 KB 推断",
       "detail": "近期 {looked} 封击毁里，与这一方同场 {together} 次、互相打 {against} 次",
       "looking": "正在查询落单方的近期击毁…"
+    },
+    "curves": {
+      "damage": "各方累计总伤害",
+      "isk": "各方累计损失 ISK"
     }
   }
 }

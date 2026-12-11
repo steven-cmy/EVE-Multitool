@@ -155,6 +155,10 @@
       "inferred": "最近のキルメールから推定",
       "detail": "最近 {looked} 件のうち、この陣営と同じ場面 {together} 回、敵対 {against} 回",
       "looking": "単独の勢力の最近のキルメールを照会中…"
+    },
+    "curves": {
+      "damage": "累計ダメージの推移",
+      "isk": "累計 ISK 損失の推移"
     }
   }
 }

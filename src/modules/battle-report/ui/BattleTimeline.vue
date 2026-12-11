@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
-import type { Timeline } from '@/modules/battle-report/domain/timeline';
+import type { Timeline, TimelineKill } from '@/modules/battle-report/domain/timeline';
+import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 
 /** 各拨按时间段的损失 ISK：每个时间段一根堆叠柱，颜色对应拨 */
 const props = defineProps<{
@@ -9,6 +10,7 @@ const props = defineProps<{
   /** 画哪些拨，顺序即堆叠顺序 */
   sideIds: string[];
   labels: Record<string, string>;
+  kills?: TimelineKill[];
 }>();
 
 const WIDTH = 600;
@@ -43,6 +45,25 @@ const bars = computed(() => {
     });
   });
 });
+
+/** 击杀图标按时间排在柱图下面；挤在一起的错开到下面几行 */
+const ICON_ROWS = 4;
+const MIN_GAP = 0.04;
+const markers = computed(() => {
+  const { startMs, bucketMs, buckets } = props.timeline;
+  const total = Math.max(1, buckets.length * bucketMs);
+  const lastInRow: number[] = [];
+  return [...(props.kills ?? [])]
+    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.id - b.id)
+    .map((kill) => {
+      const at = Math.min(1, Math.max(0, (Date.parse(kill.time) - startMs) / total));
+      let row = lastInRow.findIndex((last) => at - last >= MIN_GAP);
+      if (row < 0) row = lastInRow.length < ICON_ROWS ? lastInRow.length : lastInRow.indexOf(Math.min(...lastInRow));
+      lastInRow[row] = at;
+      return { kill, left: at * 100, row };
+    });
+});
+const markerRows = computed(() => Math.min(ICON_ROWS, Math.max(1, ...markers.value.map((m) => m.row + 1))));
 </script>
 
 <template>
@@ -58,6 +79,28 @@ const bars = computed(() => {
         :fill="bar.fill"
       />
     </svg>
+    <div
+      v-if="markers.length"
+      class="tl-kills"
+      :style="{ height: `${markerRows * 26 + 4}px` }"
+    >
+      <a
+        v-for="marker in markers"
+        :key="marker.kill.id"
+        class="tl-kill"
+        :href="marker.kill.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="marker.kill.title"
+        :style="{
+          left: `${marker.left}%`,
+          top: `${marker.row * 26 + 2}px`,
+          borderColor: marker.kill.color,
+        }"
+      >
+        <EveImage category="types" :id="marker.kill.shipTypeID" :size="20" />
+      </a>
+    </div>
     <ul class="tl-legend">
       <li v-for="(id, index) in sideIds" :key="id">
         <span class="tl-dot" :style="{ background: sideColor(id, index) }" />
@@ -74,6 +117,21 @@ const bars = computed(() => {
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+}
+.tl-kills {
+  position: relative;
+  margin-top: var(--s2);
+}
+.tl-kill {
+  position: absolute;
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border: 2px solid;
+  border-radius: 4px;
+  overflow: hidden;
+  line-height: 0;
 }
 .tl-legend {
   display: flex;

@@ -43,3 +43,13 @@ export function buildTimeline(
   }
   return { bucketMs, startMs, buckets };
 }
+
+/** 时间线上的一封击杀：受害者舰船图标，点开跳到 zKill */
+export interface TimelineKill {
+  id: number;
+  time: string;
+  shipTypeID: number;
+  url: string;
+  color: string;
+  title: string;
+}

@@ -155,6 +155,10 @@
       "inferred": "Inferred from recent killmails",
       "detail": "{together} recent killmails together with this side, {against} against, {looked} checked",
       "looking": "Looking up recent killmails of lone parties…"
+    },
+    "curves": {
+      "damage": "Total damage over time",
+      "isk": "ISK lost over time"
     }
   }
 }

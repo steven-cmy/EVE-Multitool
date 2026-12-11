@@ -155,6 +155,10 @@
       "inferred": "Aus aktuellen Killmails abgeleitet",
       "detail": "Von {looked} aktuellen Killmails: {together}× zusammen mit dieser Seite, {against}× gegeneinander",
       "looking": "Aktuelle Killmails einzelner Parteien werden abgefragt…"
+    },
+    "curves": {
+      "damage": "Gesamtschaden im Zeitverlauf",
+      "isk": "ISK-Verluste im Zeitverlauf"
     }
   }
 }

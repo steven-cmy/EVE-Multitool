@@ -155,6 +155,10 @@
       "inferred": "Déduit des killmails récents",
       "detail": "Sur {looked} killmails récents : {together} avec ce camp, {against} contre",
       "looking": "Recherche des killmails récents des groupes isolés…"
+    },
+    "curves": {
+      "damage": "Dégâts totaux cumulés",
+      "isk": "ISK perdus cumulés"
     }
   }
 }

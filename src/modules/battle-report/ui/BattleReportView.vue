@@ -308,6 +308,15 @@
 
             <n-tabs v-model:value="detailTab" type="line" size="small" animated>
               <n-tab-pane name="involved" :tab="$t('br.tabs.involved')">
+                <BattleCurves
+                  :title="$t('br.curves.isk')"
+                  :series="curveSeries('isk')"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="sideLabels"
+                  :start-ms="curves.startMs"
+                  :end-ms="curves.endMs"
+                  :format="formatCompactPrice"
+                />
                 <div class="br-teams">
                   <section
                     v-for="(row, index) in rows"
@@ -422,6 +431,15 @@
               </n-tab-pane>
 
               <n-tab-pane name="damage" :tab="$t('br.tabs.damage')">
+                <BattleCurves
+                  :title="$t('br.curves.damage')"
+                  :series="curveSeries('damage')"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="sideLabels"
+                  :start-ms="curves.startMs"
+                  :end-ms="curves.endMs"
+                  :format="formatDamage"
+                />
                 <div class="br-teams">
                   <section
                     v-for="(row, index) in rows"
@@ -490,6 +508,7 @@
 
               <n-tab-pane name="timeline" :tab="$t('br.tabs.timeline')">
                 <BattleTimeline
+                  :kills="timelineKills"
                   :timeline="timeline"
                   :side-ids="rows.map((row) => row.id)"
                   :labels="Object.fromEntries(rows.map((row) => [row.id, row.label]))"
@@ -602,6 +621,8 @@ import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
+import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
+import { buildCurves } from '@/modules/battle-report/domain/curves';
 import {
   analyzeKills,
   entityIdsOf,
@@ -628,7 +649,7 @@ import {
   commonLocation,
   type ChildRow,
 } from '@/modules/battle-report/domain/killList';
-import { buildTimeline } from '@/modules/battle-report/domain/timeline';
+import { buildTimeline, type TimelineKill } from '@/modules/battle-report/domain/timeline';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
 import {
   expandBattles,
@@ -1111,9 +1132,33 @@ const colorOfSide = (id: string): string => {
   return id === OTHER_SIDE ? OTHER_COLOR : sideColor(id, Math.max(0, index));
 };
 
+/** 各方累计曲线（总伤害、损失 ISK） */
+const curves = computed(() =>
+  current.value
+    ? buildCurves(
+        current.value.unit.kills,
+        current.value.analysis.assignment,
+        rows.value.map((row) => row.id),
+      )
+    : { startMs: 0, endMs: 0, bySide: new Map() },
+);
+const curveSeries = (kind: 'damage' | 'isk') =>
+  new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));
+
 const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));
 const killList = computed(() =>
   current.value ? buildKillList(current.value.unit.kills, current.value.analysis.assignment) : [],
+);
+
+const timelineKills = computed<TimelineKill[]>(() =>
+  killList.value.map((row) => ({
+    id: row.killmailID,
+    time: row.time,
+    shipTypeID: row.shipTypeID,
+    url: row.url,
+    color: row.sideId ? colorOfSide(row.sideId) : OTHER_COLOR,
+    title: `${formatUtc(Date.parse(row.time))} · ${shipName(row.shipTypeID)} · ${formatCompactPrice(row.isk)}`,
+  })),
 );
 
 const childList = computed(() => (current.value ? buildChildList(current.value.unit) : []));
