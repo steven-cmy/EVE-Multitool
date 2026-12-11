@@ -39,6 +39,7 @@ const MODULE_RANK = [
   'rdf',
   'epoch',
   'battle-report',
+  'log-analysis',
 ];
 
 const LEGACY_DIRS = ['api', 'tools', 'views', 'components', 'stores', 'composables', 'router', 'i18n', 'settings'];
