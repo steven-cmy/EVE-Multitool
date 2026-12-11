@@ -5,7 +5,7 @@ import type { BattleKill } from './types';
 
 /**
  * 战斗（Battle）：把遭遇合并成"一场战斗"。
- * 同星系内多个地点按时间接近合并；追击到别的星系/虫洞则看"星系之间走得通不通"加参战者重合。
+ * 同星系内多个地点按时间接近合并（只有一封击杀的孤立击杀也算一个地点，它常是追击链上的一环）；追击到别的星系/虫洞则看"星系之间走得通不通"加参战者重合。
  *
  * 两个遭遇之间有四种连法，置信度依次降低：
  * - 同星系：间隔近、参战者有重合；
@@ -46,6 +46,9 @@ export interface BattleOptions {
   sameSystemOverlap: number;
   chaseGapMs: number;
   chaseOverlap: number;
+  /** 参战者重合达到 chaseLongOverlap 时，追击的间隔上限放宽到它（同一批人隔一会儿又出现） */
+  chaseLongGapMs: number;
+  chaseLongOverlap: number;
   /** 两个星系都不在虫洞空间、也没有星门/投送可达时，当作"可能经由虫洞"的重合门槛 */
   wormholeOverlap: number;
   /** 至少一端在虫洞空间时的重合门槛 */
@@ -64,6 +67,8 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   sameSystemOverlap: 0.2,
   chaseGapMs: 30 * 60_000,
   chaseOverlap: 0.3,
+  chaseLongGapMs: 60 * 60_000,
+  chaseLongOverlap: 0.5,
   wormholeOverlap: 0.5,
   wormholeSpaceOverlap: 0.4,
   maxGateJumps: 5,
@@ -123,7 +128,11 @@ export function linkBetween(
       ? { ...base, kind: 'same-system', confidence: 'high' }
       : undefined;
   }
-  if (gapMs > options.chaseGapMs) return undefined;
+  const gapLimit =
+    overlap >= options.chaseLongOverlap
+      ? Math.max(options.chaseGapMs, options.chaseLongGapMs)
+      : options.chaseGapMs;
+  if (gapMs > gapLimit) return undefined;
 
   const jumps = topology.gateJumps(systemA, systemB);
   if (

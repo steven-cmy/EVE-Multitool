@@ -118,7 +118,7 @@ describe('mergeBattles', () => {
   });
 
   it('间隔太长不合并', () => {
-    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(60, 2, 1000)]);
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(90, 2, 1000)]);
     expect(mergeBattles(engagements, topology({ gates: [[1, 2]] }))).toHaveLength(2);
   });
 
@@ -229,5 +229,60 @@ describe('track', () => {
     expect(result.battles).toHaveLength(1);
     expect(result.battles[0]!.systems).toEqual([1, 2]);
     expect(result.selectedID).toBe(result.battles[0]!.id);
+  });
+
+  it('追击链上夹着单封击杀、跨进虫洞星系、窗口随战斗向外延伸 → 合并成一场战斗', async () => {
+    const J1 = 31000001;
+    const J2 = 31000002;
+    // 起点遭遇 → 单封（同星系）→ 单封（另一虫洞）→ 单封 → 第二处遭遇 → 一小时内同一批人再死一艘
+    const seedKills = fight(0, J1, 1000);
+    const chain = [
+      kill(14, J1, 1000, 1100),
+      kill(27, J2, 1001, 1101),
+      kill(40, J1, 1002, 1102),
+      ...fight(53, J1, 1000),
+      kill(110, J2, 1000, 1100),
+    ];
+    const everything = [...seedKills, ...chain];
+    const source: KillSource = {
+      async getKillmails(query) {
+        return query.page && query.page > 1 ? [] : [...everything].reverse();
+      },
+    };
+    const [engagement] = engagementsOf(seedKills);
+    const seed = {
+      id: engagement!.id,
+      level: 'engagement' as const,
+      systems: [J1],
+      startedAt: engagement!.startedAt,
+      endedAt: engagement!.endedAt,
+      kills: engagement!.kills,
+    };
+    const result = await expandBattles(
+      source,
+      { seed, kills: seed.kills, marginMs: 30 * 60_000, now: T0 + 12 * 3600_000 },
+      async () => topology({}),
+    );
+    expect(result.battles).toHaveLength(1);
+    const battle = result.battles[0]!;
+    expect(battle.kills).toHaveLength(everything.length);
+    expect(battle.systems).toEqual([J1, J2]);
+    expect(result.selectedID).toBe(battle.id);
+  });
+
+  it('只有一次的单封击杀本身不成遭遇，但在 mergeBattles 里可以和遭遇连起来', () => {
+    const near = fight(0, 1, 1000);
+    const single = kill(12, 1, 1000, 1100);
+    const { engagements } = clusterEngagements(normalizeKills([...near, single]), { minKills: 1 });
+    expect(engagements).toHaveLength(2);
+    expect(mergeBattles(engagements, topology({}))).toHaveLength(1);
+  });
+
+  it('参战者高度重合时，追击间隔放宽到一小时；重合低时仍是半小时', () => {
+    const a = fight(0, 1, 1000);
+    const b = fight(55, 2, 1000);
+    const c = fight(55, 2, 1002);
+    expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(1);
+    expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(2);
   });
 });

@@ -1,5 +1,5 @@
 import { analyzeKills, type BattleUnit } from './analysis';
-import { mergeBattles, type BattleOptions, type Topology } from './battle';
+import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
 import { clusterEngagements } from './engagement';
 import { normalizeKills } from './normalize';
@@ -66,6 +66,9 @@ export async function trackParties(
   return [...byId.values()];
 }
 
+/** 战斗贴着窗口边缘不到这么久（追击能连上的最长间隔），就继续向外取 */
+const EDGE_MS = DEFAULT_BATTLE_OPTIONS.chaseLongGapMs;
+
 export interface ExpandInput {
   /** 起点：选中的遭遇 */
   seed: BattleUnit;
@@ -94,7 +97,7 @@ export async function expandBattles(
   source: KillSource,
   input: ExpandInput,
   loadTopology: (systems: number[]) => Promise<Topology>,
-  options: Partial<BattleOptions> = {},
+  options: Partial<BattleOptions> & { maxExtensions?: number } = {},
 ): Promise<BattleExpansion> {
   const { seed, marginMs } = input;
   const now = input.now ?? Date.now();
@@ -103,22 +106,47 @@ export async function expandBattles(
 
   const seedAnalysis = analyzeKills(seed.kills);
   const tracked = topParties(seed.kills, seedAnalysis.assignment);
-  const fetched = normalizeKills(await trackParties(source, tracked, fromMs, toMs));
-
   const byId = new Map<number, BattleKill>(seed.kills.map((kill) => [kill.killmailID, kill]));
-  for (const kill of fetched) byId.set(kill.killmailID, kill);
-  const kills = [...byId.values()].sort(
-    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
-  );
+  const take = async (from: number, to: number) => {
+    for (const kill of normalizeKills(await trackParties(source, tracked, from, to))) {
+      byId.set(kill.killmailID, kill);
+    }
+  };
 
-  const { engagements } = clusterEngagements(kills);
-  const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-  const battles = mergeBattles(engagements, topology, options);
+  let from = fromMs;
+  let to = toMs;
+  await take(from, to);
   const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));
-  const selected = battles.find((battle) =>
-    battle.kills.some((kill) => seedIDs.has(kill.killmailID)),
-  );
-  return { kills, battles, selectedID: selected?.id, fromMs, toMs, tracked };
+  const { maxExtensions = 6, ...battleOptions } = options;
+
+  for (let round = 0; ; round += 1) {
+    const kills = [...byId.values()].sort(
+      (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+    );
+    // 单封击杀也参与合并：追击链常常夹着只死了一艘的地点
+    const { engagements } = clusterEngagements(kills, { minKills: 1 });
+    const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
+    const battles = mergeBattles(engagements, topology, battleOptions);
+    const selected = battles.find((battle) =>
+      battle.kills.some((kill) => seedIDs.has(kill.killmailID)),
+    );
+    // 选中的战斗贴着窗口边缘，说明还在继续：把那一侧再向外取一段
+    const touchesStart = !!selected && Date.parse(selected.startedAt) - from < EDGE_MS;
+    const touchesEnd = !!selected && to - Date.parse(selected.endedAt) < EDGE_MS && to < now;
+    if (round < maxExtensions && (touchesStart || touchesEnd)) {
+      if (touchesStart) {
+        await take(from - marginMs, from);
+        from -= marginMs;
+      }
+      if (touchesEnd) {
+        const next = Math.min(to + marginMs, now);
+        await take(to, next);
+        to = next;
+      }
+      continue;
+    }
+    return { kills, battles, selectedID: selected?.id, fromMs: from, toMs: to, tracked };
+  }
 }
 
 export interface OperationInput {
@@ -167,7 +195,7 @@ export async function expandOperations(
     (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
   );
 
-  const { engagements } = clusterEngagements(kills);
+  const { engagements } = clusterEngagements(kills, { minKills: 1 });
   const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
   const battles = mergeBattles(engagements, topology, options.battle);
   const operations = mergeOperations(battles, oursSet, options.operation);
