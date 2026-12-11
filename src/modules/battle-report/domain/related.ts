@@ -1,71 +1,121 @@
-import { isPvpKill } from './engagement';
-import { clusterSides, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { clusterEngagements, isPvpKill } from './engagement';
+import { partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
+/** 实质攻击方：占这封击杀总伤害至少一成的联盟/军团，加上最后一击所属的。只由这封击杀本身决定。 */
+const SIGNIFICANT_DAMAGE = 0.1;
+
+export function significantAttackers(kill: BattleKill): Set<PartyKey> {
+  const damage = new Map<PartyKey, number>();
+  let total = 0;
+  const heads = new Set<PartyKey>();
+  for (const attacker of kill.attackers) {
+    const party = partyKeyOf(attacker);
+    if (!party) continue;
+    damage.set(party, (damage.get(party) ?? 0) + attacker.damageDone);
+    total += attacker.damageDone;
+    if (attacker.finalBlow) heads.add(party);
+  }
+  const result = new Set(heads);
+  for (const [party, value] of damage) {
+    if (total <= 0 ? true : value / total >= SIGNIFICANT_DAMAGE) result.add(party);
+  }
+  return result;
+}
+
+/** 并查集：同一封击杀里一起出手的联盟/军团是一边的 */
+class Allies {
+  private parent = new Map<PartyKey, PartyKey>();
+  find(party: PartyKey): PartyKey {
+    let root = party;
+    while (this.parent.has(root) && this.parent.get(root) !== root) root = this.parent.get(root)!;
+    this.parent.set(party, root);
+    return root;
+  }
+  union(a: PartyKey, b: PartyKey): void {
+    const ra = this.find(a);
+    const rb = this.find(b);
+    if (ra === rb) return;
+    // 取字典序小的当代表，结果和合并顺序无关
+    if (ra < rb) this.parent.set(rb, ra);
+    else this.parent.set(ra, rb);
+  }
+}
+
+const alliesOf = (kills: Iterable<BattleKill>): Allies => {
+  const allies = new Allies();
+  for (const kill of kills) {
+    if (!isPvpKill(kill) || kill.zkb?.awox) continue;
+    const parties = [...significantAttackers(kill)];
+    for (const party of parties.slice(1)) allies.union(parties[0]!, party);
+  }
+  return allies;
+};
+
 /**
- * 哪些击杀是"源击杀那两拨人之间的交火"。
- *
- * 追击不能只看有没有共同飞行员：我方顺路打了几个路人、同星系同时间别人的混战，都会带着共同飞行员或同一个联盟。
- * 做法：对取回的全部击杀做阵营聚类，找出源击杀的两拨（受害者那拨、攻击者那拨）；
- * 一方只有"出现过攻击"才算这一拨的成员（只作为受害者出现的路人没有同盟证据，不算），源击杀里的各方除外。
- * 一封击杀只有在"受害者属于一拨、某个攻击者属于另一拨"且这两拨正是源击杀的那两拨时，才算相关。
+ * 一封击杀里"哪一边打了哪一边"：受害方所在的一边 × 实质攻击方所在的各边（不含自己人）。
+ * "一边"由已收集的击杀里一起出手的联盟/军团连成。
  */
-export function relatedKillIds(all: BattleKill[], source: BattleKill[]): Set<number> {
-  const pvp = all.filter(isPvpKill);
-  const { assignment } = clusterSides(pvp);
+function sidePairs(kill: BattleKill, allies: Allies): Set<string> {
+  const pairs = new Set<string>();
+  if (!isPvpKill(kill) || kill.zkb?.awox) return pairs;
+  const victim = partyKeyOf(kill.victim);
+  if (!victim) return pairs;
+  const victimSide = allies.find(victim);
+  for (const attacker of significantAttackers(kill)) {
+    const side = allies.find(attacker);
+    if (side === victimSide) continue;
+    pairs.add(victimSide < side ? `${victimSide}|${side}` : `${side}|${victimSide}`);
+  }
+  return pairs;
+}
 
-  const attacking = new Set<PartyKey>();
-  for (const kill of pvp) {
-    for (const attacker of kill.attackers) {
-      const party = partyKeyOf(attacker);
-      if (party) attacking.add(party);
-    }
-  }
-  const inSource = new Set<PartyKey>();
-  for (const kill of source) {
-    for (const who of [kill.victim, ...kill.attackers]) {
-      const party = partyKeyOf(who);
-      if (party) inSource.add(party);
-    }
-  }
-  const sideOf = (who: { allianceID?: number; corporationID?: number }): string | undefined => {
-    const party = partyKeyOf(who);
-    if (!party || !(attacking.has(party) || inSource.has(party))) return undefined;
-    const side = assignment.get(party);
-    return side && side !== OTHER_SIDE ? side : undefined;
-  };
-
-  // 源击杀的两拨：受害者那拨，和攻击它的最多的另一拨
-  const votes = new Map<string, number>();
-  let victimSide: string | undefined;
-  for (const kill of source) {
-    victimSide ??= sideOf(kill.victim);
-    for (const attacker of kill.attackers) {
-      const side = sideOf(attacker);
-      if (side) votes.set(side, (votes.get(side) ?? 0) + 1);
-    }
-  }
-  let attackerSide: string | undefined;
-  for (const [side, count] of votes) {
-    if (side !== victimSide && (attackerSide === undefined || count > votes.get(attackerSide)!)) {
-      attackerSide = side;
-    }
-  }
-
-  const related = new Set<number>();
-  for (const kill of pvp) {
-    const victim = sideOf(kill.victim);
-    if (!victim) continue;
-    for (const attacker of kill.attackers) {
-      const side = sideOf(attacker);
-      if (!side || side === victim) continue;
-      const pair = new Set([victim, side]);
-      if (victimSide && attackerSide ? pair.has(victimSide) && pair.has(attackerSide) : true) {
-        related.add(kill.killmailID);
-        break;
+/**
+ * 战斗成员的闭包：从一些击杀出发，池子里只要有一封击杀"哪一边打了哪一边"和已收的某封相同，就收进来；
+ * 新收的击杀又会连出新的"边"和新的对立关系，一直到不再增加为止。
+ *
+ * 为什么不会因入口不同而变：每一步都是对"已收集合"单调的运算（集合越大，连出的边越粗、收得越多），
+ * 结果是包含起点的、最小的封闭集合。从起点出发的结果里已有的任何一封击杀再当起点，
+ * 它带来的边和对立关系早已包含在内，所以集合不会变。不靠白名单，也不看是哪一封进来的。
+ */
+export function closeOverPairs(pool: BattleKill[], start: BattleKill[]): Map<number, BattleKill> {
+  const members = new Map<number, BattleKill>(start.map((kill) => [kill.killmailID, kill]));
+  for (let changed = true; changed; ) {
+    changed = false;
+    const allies = alliesOf(members.values());
+    const known = new Set<string>();
+    for (const kill of members.values()) for (const pair of sidePairs(kill, allies)) known.add(pair);
+    for (const kill of pool) {
+      if (members.has(kill.killmailID)) continue;
+      if ([...sidePairs(kill, allies)].some((pair) => known.has(pair))) {
+        members.set(kill.killmailID, kill);
+        changed = true;
       }
     }
   }
-  for (const kill of source) related.add(kill.killmailID);
-  return related;
+  return members;
+}
+
+/**
+ * 战斗成员：对立关系的闭包，再把成员所在的整处交火补齐（同一处、同一时间的击杀本来就是一次交火，
+ * 比如我方顺手打掉的侦察舰），补进来的击杀又会带来新的关系，所以两步交替做到不再增加。
+ * 两步都是对已收集合单调的运算，所以整体仍然是包含起点的最小封闭集合：成员里的任何一封再当起点，集合不变。
+ */
+export function closeBattle(pool: BattleKill[], start: BattleKill[]): Map<number, BattleKill> {
+  const engagements = clusterEngagements(pool, { minKills: 1 }).engagements;
+  let members = closeOverPairs(pool, start);
+  for (;;) {
+    let grew = false;
+    for (const engagement of engagements) {
+      if (!engagement.kills.some((kill) => members.has(kill.killmailID))) continue;
+      for (const kill of engagement.kills) {
+        if (!members.has(kill.killmailID)) {
+          members.set(kill.killmailID, kill);
+          grew = true;
+        }
+      }
+    }
+    if (!grew) return members;
+    members = closeOverPairs(pool, [...members.values()]);
+  }
 }

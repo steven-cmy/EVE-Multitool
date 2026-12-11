@@ -329,9 +329,9 @@ describe('track', () => {
     expect(result.battles.flatMap((b) => b.kills)).toHaveLength(seedKills.length);
   });
 
-  it('指定源击杀时，按它的两拨判断，不用起点遭遇里其他击杀的各方', async () => {
+  it('从同一场战斗里的任何一封进入，结果都一样', async () => {
     const seedKills = [killBetween(0, 1, 1, 2, 1000, 1100), killBetween(1, 1, 3, 4, 2000, 2100)];
-    const later = killBetween(20, 1, 4, 3, 2101, 2001);
+    const later = killBetween(8, 1, 4, 3, 2100, 2000);
     const everything = [...seedKills, later];
     const source: KillSource = {
       async getKillmails(query) {
@@ -352,9 +352,10 @@ describe('track', () => {
         { seed, kills: seed.kills, marginMs: 30 * 60_000, focusKillID, now: T0 + 6 * 3600_000 },
         async () => topology({}),
       );
-    // 源击杀是联盟 1 与 2 的交火：后面联盟 3 与 4 的那封无关
-    expect((await run(seedKills[0]!.killmailID)).battles.flatMap((b) => b.kills)).toHaveLength(2);
-    // 源击杀换成联盟 3 与 4 的那封：后面 3 与 4 的交火被收进来
-    expect((await run(seedKills[1]!.killmailID)).battles.flatMap((b) => b.kills)).toHaveLength(3);
+    const idsOf = async (focusKillID: number) =>
+      (await run(focusKillID)).kills.map((k) => k.killmailID).sort((a, b) => a - b);
+    // 同一处交火里的两封都在战斗里，后面联盟 3 与 4 的那封也连得上；不管从哪一封进入，结果一样
+    const everyKill = [...seedKills, later].map((k) => k.killmailID).sort((a, b) => a - b);
+    for (const entry of everyKill) expect(await idsOf(entry)).toEqual(everyKill);
   });
 });

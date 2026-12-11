@@ -1,39 +1,96 @@
 import { describe, expect, it } from 'vitest';
-import { relatedKillIds } from '../related';
+import { closeBattle, closeOverPairs, significantAttackers } from '../related';
 import type { BattleKill } from '../types';
 
 let nextId = 1;
-/** 联盟 victim 的受害者被联盟 attackers 的攻击者击杀 */
-const kill = (victim: number, attackers: number[], system = 1): BattleKill => ({
-  killmailID: nextId++,
-  hash: 'h',
-  time: new Date(Date.UTC(2026, 11, 1, 18, nextId)).toISOString(),
-  solarSystemID: system,
-  victim: { allianceID: victim, characterID: 1000 + nextId, shipTypeID: 587, damageTaken: 1 },
-  attackers: attackers.map((alliance, i) => ({
-    allianceID: alliance,
-    characterID: 5000 + nextId * 10 + i,
-    shipTypeID: 588,
-    damageDone: 1,
-    finalBlow: i === 0,
-  })),
-  iskValue: 1,
+/** 联盟 victim 的受害者被联盟 attackers 的攻击者击杀；system/minute 决定属于哪一处交火 */
+const kill = (
+  victim: number,
+  attackers: number[],
+  minute: number,
+  system = 1,
+  who = 0,
+): BattleKill => {
+  const id = nextId++;
+  return {
+    killmailID: id,
+    hash: 'h',
+    time: new Date(Date.UTC(2026, 11, 1, 18, minute)).toISOString(),
+    solarSystemID: system,
+    victim: { allianceID: victim, characterID: 1000 + id + who, shipTypeID: 587, damageTaken: 1 },
+    attackers: attackers.map((alliance, i) => ({
+      allianceID: alliance,
+      characterID: 5000 + id * 10 + i,
+      shipTypeID: 588,
+      damageDone: 100,
+      finalBlow: i === 0,
+    })),
+    position: { x: 0, y: 0, z: 0 },
+    iskValue: 1,
+    zkb: { totalValue: 1, points: 1, npc: false, solo: false, awox: false, labels: [] },
+  };
+};
+
+const ids = (members: Map<number, BattleKill>) => [...members.keys()].sort((a, b) => a - b);
+
+describe('significantAttackers', () => {
+  it('只由这封击杀自己决定：伤害占一成以上的联盟，加上最后一击', () => {
+    const k = kill(1, [2, 2, 3], 0);
+    k.attackers[2]!.damageDone = 5;
+    k.attackers[2]!.finalBlow = false;
+    expect([...significantAttackers(k)].sort()).toEqual(['a:2']);
+    k.attackers[2]!.finalBlow = true;
+    expect([...significantAttackers(k)].sort()).toEqual(['a:2', 'a:3']);
+  });
 });
 
-describe('relatedKillIds', () => {
-  it('只收源击杀那两拨对上的交火：我方打路人、别人的混战都不算', () => {
-    const source = kill(1, [2, 3]);
-    const sameFight = kill(2, [1]); // 两拨反过来也算
-    const later = kill(1, [2]);
-    const farming = kill(9, [2, 3]); // 路人只作为受害者出现
-    const others = [kill(5, [6]), kill(6, [5])]; // 无关的两拨
-    const all = [source, sameFight, later, farming, ...others];
-    const related = relatedKillIds(all, [source]);
-    expect([...related].sort()).toEqual([source, sameFight, later].map((k) => k.killmailID).sort());
+describe('closeOverPairs / closeBattle', () => {
+  // 1 与 2 在打；3 和 2 一起出手（盟友）；9 是路人，只被 2 打过
+  const fight = [
+    kill(1, [2], 0),
+    kill(2, [1], 3),
+    kill(1, [2, 3], 5),
+    kill(3, [1], 7, 2), // 3 属于 2 那边：另一个星系里 1 打 3 也是同一场对抗
+    kill(2, [1], 40, 2),
+  ];
+  const bystanders = [kill(9, [2], 20, 5), kill(9, [1], 22, 5), kill(5, [6], 8, 1)];
+  const pool = [...fight, ...bystanders];
+
+  it('收下两边的对抗，不收路人和无关的混战', () => {
+    const members = closeOverPairs(pool, [fight[0]!]);
+    expect(ids(members)).toEqual(ids(new Map(fight.map((k) => [k.killmailID, k]))));
   });
 
-  it('源击杀自己总在里面，哪怕阵营判断不出来', () => {
-    const source = kill(1, [2]);
-    expect(relatedKillIds([source], [source]).has(source.killmailID)).toBe(true);
+  it('不变性：结果里的任何一封再当源击杀（或追加为源击杀），结果都不变', () => {
+    const base = ids(closeBattle(pool, [fight[0]!]));
+    for (const id of base) {
+      const k = pool.find((x) => x.killmailID === id)!;
+      expect(ids(closeBattle(pool, [k]))).toEqual(base);
+      expect(ids(closeBattle(pool, [fight[0]!, k]))).toEqual(base);
+    }
+  });
+
+  it('同一处交火里顺手打掉的路人也属于这场战斗，并且它也满足不变性', () => {
+    const scout = kill(7, [2], 0, 1); // 和第一封同一处、同一分钟，受害者是路人
+    const withScout = [...pool, scout];
+    const base = ids(closeBattle(withScout, [fight[0]!]));
+    expect(base).toContain(scout.killmailID);
+    for (const id of base) {
+      const k = withScout.find((x) => x.killmailID === id)!;
+      expect(ids(closeBattle(withScout, [fight[0]!, k]))).toEqual(base);
+    }
+  });
+
+  it('池子里多一封无关的击杀，不会改变战斗', () => {
+    const base = ids(closeBattle(pool, [fight[0]!]));
+    const extra = kill(8, [6], 4, 3);
+    expect(ids(closeBattle([...pool, extra], [fight[0]!]))).toEqual(base);
+  });
+
+  it('追加另一边的路人为源击杀时，是明确的追加，结果变大', () => {
+    const base = ids(closeBattle(pool, [fight[0]!]));
+    const withExtra = ids(closeBattle(pool, [fight[0]!, bystanders[0]!]));
+    expect(withExtra.length).toBeGreaterThan(base.length);
+    expect(withExtra).toEqual(expect.arrayContaining(base));
   });
 });
