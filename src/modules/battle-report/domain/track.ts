@@ -76,8 +76,22 @@ export interface ExpandInput {
   kills: BattleKill[];
   /** 起点前后各向外多取多久 */
   marginMs: number;
+  /** 用户给的源击杀：追击要看是否和它的参与者（攻击者与受害者）有关；没有时用起点遭遇里的全部参与者 */
+  focusKillID?: number;
   now?: number;
 }
+
+/** 一组击杀里出现过的角色（受害者和攻击者都算） */
+export const participantsOf = (kills: BattleKill[]): Set<number> => {
+  const ids = new Set<number>();
+  for (const kill of kills) {
+    if (kill.victim.characterID) ids.add(kill.victim.characterID);
+    for (const attacker of kill.attackers) {
+      if (attacker.characterID) ids.add(attacker.characterID);
+    }
+  }
+  return ids;
+};
 
 export interface BattleExpansion {
   kills: BattleKill[];
@@ -117,14 +131,24 @@ export async function expandBattles(
   let to = toMs;
   await take(from, to);
   const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));
+  // 只有和源击杀的参与者有关的击杀才算这场战斗的追击：同一时间同一星系的别的混战不会被卷进来
+  const focus = seed.kills.filter((kill) => kill.killmailID === input.focusKillID);
+  const related = participantsOf(focus.length ? focus : seed.kills);
+  const isRelated = (kill: BattleKill) =>
+    seedIDs.has(kill.killmailID) || [...participantsOf([kill])].some((id) => related.has(id));
   const { maxExtensions = 6, ...battleOptions } = options;
 
   for (let round = 0; ; round += 1) {
-    const kills = [...byId.values()].sort(
+    const everything = [...byId.values()].sort(
       (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
     );
-    // 单封击杀也参与合并：追击链常常夹着只死了一艘的地点
-    const { engagements } = clusterEngagements(kills, { minKills: 1 });
+    // 单封击杀也参与合并：追击链常常夹着只死了一艘的地点。
+    // 按遭遇判断相关性：同一处交火里只要有一封击杀涉及源击杀的参与者，整处都算
+    const engagements = clusterEngagements(everything, { minKills: 1 }).engagements.filter(
+      (engagement) => engagement.kills.some(isRelated),
+    );
+    const keep = new Set(engagements.flatMap((e) => e.kills.map((kill) => kill.killmailID)));
+    const kills = everything.filter((kill) => keep.has(kill.killmailID));
     const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
     const battles = mergeBattles(engagements, topology, battleOptions);
     const selected = battles.find((battle) =>

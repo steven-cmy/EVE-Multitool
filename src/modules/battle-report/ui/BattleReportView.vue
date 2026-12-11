@@ -1068,7 +1068,12 @@ const expand = async () => {
     const seed = unitOfEngagement(seedEngagement);
     const expanded = await expandBattles(
       killSource,
-      { seed, kills: seed.kills, marginMs: 30 * 60_000 },
+      {
+        seed,
+        kills: seed.kills,
+        marginMs: 30 * 60_000,
+        focusKillID: zkbTarget?.focusKillID,
+      },
       loadTopology,
     );
     expansion.value = expanded;

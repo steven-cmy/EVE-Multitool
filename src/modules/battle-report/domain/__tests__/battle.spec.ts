@@ -285,4 +285,58 @@ describe('track', () => {
     expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(1);
     expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(2);
   });
+
+  it('追击要和源击杀的参与者有关：同星系同时间的无关混战不会被卷进来', async () => {
+    const seedKills = fight(0, 1, 1000);
+    const bystanders = fight(8, 1, 7000);
+    const everything = [...seedKills, ...bystanders];
+    const source: KillSource = {
+      async getKillmails(query) {
+        return query.page && query.page > 1 ? [] : [...everything].reverse();
+      },
+    };
+    const [engagement] = engagementsOf(seedKills);
+    const seed = {
+      id: engagement!.id,
+      level: 'engagement' as const,
+      systems: [1],
+      startedAt: engagement!.startedAt,
+      endedAt: engagement!.endedAt,
+      kills: engagement!.kills,
+    };
+    const result = await expandBattles(
+      source,
+      { seed, kills: seed.kills, marginMs: 30 * 60_000, now: T0 + 6 * 3600_000 },
+      async () => topology({}),
+    );
+    expect(result.battles).toHaveLength(1);
+    expect(result.battles[0]!.kills).toHaveLength(seedKills.length);
+  });
+
+  it('指定源击杀时，只按它的参与者判断，不用起点遭遇里其他击杀的参与者', async () => {
+    const seedKills = [kill(0, 1, 1000, 1100), kill(1, 1, 2000, 2100)];
+    const other = kill(20, 1, 2000, 2100);
+    const everything = [...seedKills, other];
+    const source: KillSource = {
+      async getKillmails(query) {
+        return query.page && query.page > 1 ? [] : [...everything].reverse();
+      },
+    };
+    const seed = {
+      id: seedKills[0]!.killmailID,
+      level: 'engagement' as const,
+      systems: [1],
+      startedAt: seedKills[0]!.time,
+      endedAt: seedKills[1]!.time,
+      kills: normalizeKills(seedKills),
+    };
+    const run = (focusKillID?: number) =>
+      expandBattles(
+        source,
+        { seed, kills: seed.kills, marginMs: 30 * 60_000, focusKillID, now: T0 + 6 * 3600_000 },
+        async () => topology({}),
+      );
+    expect((await run(seedKills[0]!.killmailID)).battles.flatMap((b) => b.kills)).toHaveLength(2);
+    expect((await run()).battles.flatMap((b) => b.kills)).toHaveLength(3);
+  });
 });
