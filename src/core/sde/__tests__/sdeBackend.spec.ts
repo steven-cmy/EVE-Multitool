@@ -78,7 +78,7 @@ describe('SDE 客户端：优先后端，回退直连', () => {
     expect(urls).toEqual([`${BACKEND}/v1/sde/groups`]);
   });
 
-  it('后端出故障时退回直连，之后一段时间内不再问后端，并且计为 fallback', async () => {
+  it('后端出故障时退回直连，之后一段时间内不再问后端，并且计为 fallback（不额外限频）', async () => {
     const urls = installFetch((url) =>
       url.startsWith(BACKEND) ? new Error('down') : response(200, '{"typeID":1}'),
     );
@@ -91,21 +91,6 @@ describe('SDE 客户端：优先后端，回退直连', () => {
       `${SDE_BASE}/tranquility/latest/types/2.json`,
     ]);
     expect(sdeStats()).toMatchObject({ backend: 0, fallback: 2, direct: 0 });
-  });
-
-  it('回退直连有间隔：并发请求不会同时打出去', async () => {
-    const starts: number[] = [];
-    installFetch((url) => {
-      if (url.startsWith(BACKEND)) {
-        return new Error('down');
-      }
-      starts.push(Date.now());
-      return response(200, '{}');
-    });
-    const client = createSdeClient();
-    await Promise.all([1, 2, 3].map((id) => client.getRecord('groups', id)));
-    expect(starts).toHaveLength(3);
-    expect(starts[2] - starts[0]).toBeGreaterThanOrEqual(400);
   });
 
   it('指定了具体 release 时不走后端', async () => {

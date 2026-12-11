@@ -67,4 +67,4 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 - 对 CCP 的请求都过共用的 ESI 闸门（`esi-gate.json`）：并发、429/`Retry-After` 冷却、每分钟错误预算和 ESI 请求共用；每张表最多 20 次/秒，本模块同时最多 4 个在途请求；同一个 key 的并发请求合并成一次。
 - 地址默认 `https://sde.evetech.net`，测试时可用 `SDE_BASE` 指向别处；`USER_AGENT` 同其他模块。
 - 运维接口 `/v1/admin/status` 的 `sde` 里有命中、过期、未命中、上游请求数和按表的请求排名。
-- 前端在浏览器控制台运行 `__eveSdeStats()` 查看本页面发出的 SDE 请求数（按表，分 backend / fallback / direct）。
+- 后端没应答时，前端退回直连 CCP，每个浏览器是独立客户端，只受并发上限和 429/503 退避约束，不额外降频；前端在浏览器控制台运行 `__eveSdeStats()` 查看本页面发出的 SDE 请求数（按表，分 backend / fallback / direct）。

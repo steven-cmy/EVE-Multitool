@@ -1,6 +1,6 @@
 import { backendBase } from '../backend';
 import { backendSdeRecord, backendSdeTable } from '../backend/sdeProvider';
-import { SDE_FALLBACK_GAP_MS, sdeFallbackLimiter, sdeLimiter } from '../http/limit';
+import { sdeLimiter } from '../http/limit';
 import { countSdeRequest } from './stats';
 import type { SdeTable, SdeTableMap } from './types';
 
@@ -72,26 +72,13 @@ const sdeFetch = (url: string): Promise<Response> =>
     return response;
   });
 
-let nextFallbackAt = 0;
-
 /**
- * 直连 CCP。配了后端（说明后端没应答才会走到这里）时先过回退限频，
- * 没配后端时和以前一样只受 sdeLimiter 限制。
+ * 直连 CCP。每个浏览器都是独立的客户端，只受 sdeLimiter 的并发上限和 429/503 的退避约束；
+ * 配了后端却走到这里，说明后端没应答，计为 fallback。
  */
 const directFetch = (url: string, table: string): Promise<Response> => {
-  if (!backendBase()) {
-    countSdeRequest(table, 'direct');
-    return sdeFetch(url);
-  }
-  return sdeFallbackLimiter.run(async () => {
-    const wait = nextFallbackAt - Date.now();
-    nextFallbackAt = Math.max(nextFallbackAt, Date.now()) + SDE_FALLBACK_GAP_MS;
-    if (wait > 0) {
-      await new Promise((resolve) => setTimeout(resolve, wait));
-    }
-    countSdeRequest(table, 'fallback');
-    return sdeFetch(url);
-  });
+  countSdeRequest(table, backendBase() ? 'fallback' : 'direct');
+  return sdeFetch(url);
 };
 
 export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
