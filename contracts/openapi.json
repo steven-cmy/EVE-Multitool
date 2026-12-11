@@ -292,6 +292,99 @@
         }
       }
     },
+    "/v1/kills/names": {
+      "post": {
+        "tags": [],
+        "summary": "批量查名称。名称由后台在击杀入库后向 ESI 批量补全，这里只读库，不会触发 ESI 请求；\n前端优先用它，没有的再走 `/v1/esi/universe/names`。",
+        "operationId": "names",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "名称",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamesResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
+          }
+        }
+      }
+    },
+    "/v1/kills/names/search": {
+      "get": {
+        "tags": [],
+        "summary": "按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。",
+        "operationId": "search_names",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "path",
+            "description": "名称前缀，不区分大小写，至少 2 个字符",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "`character`、`corporation` 或 `alliance`，不填是全部",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "最多返回多少条，默认 10，上限 50",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "候选",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NameEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
     "/v1/kills/status": {
       "get": {
         "tags": [],
@@ -1171,7 +1264,9 @@
           "coverageFrom",
           "caughtUpAt",
           "archiveDays",
-          "zkbQueue"
+          "zkbQueue",
+          "names",
+          "namesPending"
         ],
         "properties": {
           "archiveDays": {
@@ -1197,6 +1292,16 @@
             "type": "integer",
             "format": "int64",
             "description": "已处理到的 R2Z2 序号，还没开始时为 0"
+          },
+          "names": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已登记的角色、军团、联盟名称数"
+          },
+          "namesPending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中还没取到名称的"
           },
           "newest": {
             "type": "integer",
@@ -1342,6 +1447,28 @@
           }
         }
       },
+      "NameEntry": {
+        "type": "object",
+        "description": "一个已知名称。",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`character`、`corporation` 或 `alliance`"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "NameRow": {
         "type": "object",
         "required": [
@@ -1359,6 +1486,46 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "NamesRequest": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "角色、军团或联盟 id，一次最多 5000 个"
+          }
+        }
+      },
+      "NamesResult": {
+        "type": "object",
+        "required": [
+          "names",
+          "unknown"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameEntry"
+            },
+            "description": "已知的名称"
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "库里没有名称的 id（还没取到，或者没在击杀里出现过）"
           }
         }
       },

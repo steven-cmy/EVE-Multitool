@@ -5,6 +5,7 @@ pub mod collector;
 pub mod db;
 pub mod http;
 pub mod model;
+pub mod names;
 pub mod time;
 pub mod zkb;
 
@@ -12,6 +13,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use eve_core::{BackgroundTask, Config, Ctx, Module, StatusFn};
+use eve_mod_esi::client::UpstreamClient;
 
 pub use http::KillsApi;
 
@@ -21,6 +23,7 @@ pub struct KillsModule {
     pacing: collector::Pacing,
     backfill: Option<(Arc<archive::ArchiveClient>, u32)>,
     zkill: Option<(Arc<zkb::ZkillClient>, zkb::ZkbPacing)>,
+    names: Option<(Arc<UpstreamClient>, names::NamePacing)>,
 }
 
 impl KillsModule {
@@ -41,6 +44,15 @@ impl KillsModule {
             zkb::ZkillClient::new(&config.zkill_base, &config.user_agent),
             zkb::ZkbPacing::default(),
         )
+        .with_names(
+            UpstreamClient::new(
+                &config.esi_base,
+                &config.esi_compat_date,
+                &config.user_agent,
+            )
+            .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir)),
+            names::NamePacing::default(),
+        )
     }
 
     pub fn with_parts(
@@ -55,6 +67,7 @@ impl KillsModule {
             pacing,
             backfill: None,
             zkill: None,
+            names: None,
         }
     }
 
@@ -62,6 +75,13 @@ impl KillsModule {
     #[must_use]
     pub fn with_zkill(mut self, client: zkb::ZkillClient, pacing: zkb::ZkbPacing) -> Self {
         self.zkill = Some((Arc::new(client), pacing));
+        self
+    }
+
+    /// 打开名称补全：后台向 ESI 批量解析击杀里出现过的角色、军团、联盟名称。
+    #[must_use]
+    pub fn with_names(mut self, client: UpstreamClient, pacing: names::NamePacing) -> Self {
+        self.names = Some((Arc::new(client), pacing));
         self
     }
 
@@ -119,6 +139,16 @@ impl Module for KillsModule {
             tasks.push(BackgroundTask {
                 name: "kills-zkb",
                 future: Box::pin(zkb::run(
+                    Arc::clone(client),
+                    Arc::clone(&self.state.db),
+                    *pacing,
+                )),
+            });
+        }
+        if let Some((client, pacing)) = &self.names {
+            tasks.push(BackgroundTask {
+                name: "kills-names",
+                future: Box::pin(names::run(
                     Arc::clone(client),
                     Arc::clone(&self.state.db),
                     *pacing,

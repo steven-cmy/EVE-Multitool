@@ -14,7 +14,7 @@ const FOUND_TTL: Duration = Duration::from_secs(24 * 3600);
 const MISSING_TTL: Duration = Duration::from_secs(3600);
 const MAX_ENTRIES: usize = 200_000;
 /// ESI 的 id 是 int32，超出的整批会被 400 拒绝；这类 id 一定不存在，不发给上游
-const MAX_ID: i64 = 2_147_483_647;
+pub const MAX_ID: i64 = 2_147_483_647;
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
 pub struct NameRow {
@@ -97,8 +97,8 @@ impl NameCache {
 /// 超过就先停，没问完的 id 不记缓存，下次请求接着拆。
 const MAX_BISECT_ERRORS: u32 = 12;
 
-/// 返回 (解析到的名称, 已有定论的 id)。
-async fn fetch(
+/// 返回 (解析到的名称, 已有定论的 id)。调用方一次最多给 `MAX_IDS` 个、且都不超过 `MAX_ID`。
+pub async fn fetch(
     client: &UpstreamClient,
     ids: &[i64],
 ) -> Result<(Vec<NameRow>, Vec<i64>), UpstreamError> {

@@ -68,6 +68,10 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_attacker_corp ON kills_attacker (corporation_id, kill_id)",
     "CREATE INDEX IF NOT EXISTS kills_attacker_alliance ON kills_attacker (alliance_id, kill_id)",
     "CREATE TABLE IF NOT EXISTS kills_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_name (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT, fetched_at INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0)",
+    "CREATE INDEX IF NOT EXISTS kills_name_todo ON kills_name (next_try) WHERE name IS NULL",
+    "CREATE INDEX IF NOT EXISTS kills_name_refresh ON kills_name (fetched_at) WHERE name IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS kills_name_search ON kills_name (kind, name COLLATE NOCASE) WHERE name IS NOT NULL",
     "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
 ];
 
@@ -113,7 +117,7 @@ pub enum Side {
 }
 
 pub struct KillsDb {
-    pool: SqlitePool,
+    pub(crate) pool: SqlitePool,
     schema: OnceCell<()>,
 }
 
@@ -584,6 +588,7 @@ impl KillsDb {
         let live_from = self.state_value("coverage_from").await?.unwrap_or(0);
         let complete = self.complete_days().await?;
         let coverage_from = extend_coverage(live_from, &complete);
+        let names = self.name_counts().await?;
         Ok(KillsStatus {
             last_sequence: self.last_sequence().await?,
             kill_count: row.get(0),
@@ -596,6 +601,8 @@ impl KillsDb {
             zkb_queue: self
                 .zkb_queue_len(now_secs(), crate::zkb::WANTED_TTL_SECS)
                 .await?,
+            names: names.total,
+            names_pending: names.pending,
         })
     }
 }
@@ -665,6 +672,7 @@ async fn insert_in(
     .rows_affected()
         > 0;
     if inserted {
+        remember_names(transaction, esi).await?;
         for attacker in &esi.attackers {
             sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow) VALUES (?,?,?,?,?,?,?,?)")
                 .bind(killmail_id)
@@ -680,6 +688,37 @@ async fn insert_in(
         }
     }
     Ok(inserted)
+}
+
+/// 把这封击杀里出现的角色、军团、联盟 id 登记成待补名称的占位行（已有的不动）；
+/// 名称由后台任务批量向 ESI 解析，见 `names`。
+async fn remember_names(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    esi: &EsiKillmail,
+) -> Result<(), sqlx::Error> {
+    let mut seen: std::collections::HashSet<(i64, &'static str)> = std::collections::HashSet::new();
+    let mut add = |id: Option<i64>, kind: &'static str| {
+        if let Some(id) = id.filter(|id| *id > 0) {
+            seen.insert((id, kind));
+        }
+    };
+    let victim = &esi.victim;
+    add(victim.character_id, "character");
+    add(victim.corporation_id, "corporation");
+    add(victim.alliance_id, "alliance");
+    for attacker in &esi.attackers {
+        add(attacker.character_id, "character");
+        add(attacker.corporation_id, "corporation");
+        add(attacker.alliance_id, "alliance");
+    }
+    for (id, kind) in seen {
+        sqlx::query("INSERT OR IGNORE INTO kills_name (id, kind) VALUES (?, ?)")
+            .bind(id)
+            .bind(kind)
+            .execute(&mut **transaction)
+            .await?;
+    }
+    Ok(())
 }
 
 fn now_secs() -> i64 {

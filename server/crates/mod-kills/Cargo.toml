@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 eve-core.workspace = true
+eve-mod-esi.workspace = true
 axum.workspace = true
 reqwest.workspace = true
 serde.workspace = true

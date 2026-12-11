@@ -9,14 +9,15 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use serde::Deserialize;
-use utoipa::{IntoParams, OpenApi};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, OpenApi, ToSchema};
 
 use crate::db::{EntityKind, KillsDb, Side, MAX_RESULT};
 use crate::model::{
     Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
     ZkbRequestResult,
 };
+use crate::names::NameEntry;
 use crate::time::parse_iso;
 use crate::zkb::{MAX_REQUEST_IDS, WANTED_TTL_SECS};
 
@@ -182,6 +183,88 @@ async fn request_zkb(State(state): Shared, Json(body): Json<ZkbRequest>) -> Resp
     }
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct NamesRequest {
+    /// 角色、军团或联盟 id，一次最多 5000 个
+    pub ids: Vec<i64>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct NamesResult {
+    /// 已知的名称
+    pub names: Vec<NameEntry>,
+    /// 库里没有名称的 id（还没取到，或者没在击杀里出现过）
+    #[schema(value_type = Vec<i64>)]
+    pub unknown: Vec<i64>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct NameSearchQuery {
+    /// 名称前缀，不区分大小写，至少 2 个字符
+    pub q: String,
+    /// `character`、`corporation` 或 `alliance`，不填是全部
+    pub kind: Option<String>,
+    /// 最多返回多少条，默认 10，上限 50
+    pub limit: Option<i64>,
+}
+
+/// 批量查名称。名称由后台在击杀入库后向 ESI 批量补全，这里只读库，不会触发 ESI 请求；
+/// 前端优先用它，没有的再走 `/v1/esi/universe/names`。
+#[utoipa::path(
+    post,
+    path = "/v1/kills/names",
+    request_body = NamesRequest,
+    responses((status = 200, description = "名称", body = NamesResult), (status = 400, description = "ID 太多"))
+)]
+async fn names(State(state): Shared, Json(body): Json<NamesRequest>) -> Response {
+    if body.ids.len() > MAX_REQUEST_IDS {
+        return error(StatusCode::BAD_REQUEST, "too many ids, at most 5000");
+    }
+    match state.db.names_by_id(&body.ids).await {
+        Ok(names) => {
+            let known: std::collections::HashSet<i64> = names.iter().map(|n| n.id).collect();
+            let mut unknown: Vec<i64> = body
+                .ids
+                .iter()
+                .copied()
+                .filter(|id| !known.contains(id))
+                .collect();
+            unknown.sort_unstable();
+            unknown.dedup();
+            Json(NamesResult { names, unknown }).into_response()
+        }
+        Err(failure) => database_error(&failure),
+    }
+}
+
+/// 按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/names/search",
+    params(NameSearchQuery),
+    responses((status = 200, description = "候选", body = Vec<NameEntry>), (status = 400, description = "参数不合法"))
+)]
+async fn search_names(State(state): Shared, Query(query): Query<NameSearchQuery>) -> Response {
+    if query.q.chars().count() < 2 {
+        return error(StatusCode::BAD_REQUEST, "q must be at least 2 characters");
+    }
+    let kind = match query.kind.as_deref() {
+        None | Some("") => None,
+        Some(kind @ ("character" | "corporation" | "alliance")) => Some(kind),
+        Some(_) => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "kind must be character, corporation or alliance",
+            )
+        }
+    };
+    let limit = query.limit.unwrap_or(10).clamp(1, 50);
+    match state.db.search_names(&query.q, kind, limit).await {
+        Ok(entries) => cached(Json(entries).into_response(), "public, max-age=60"),
+        Err(failure) => database_error(&failure),
+    }
+}
+
 /// 采集状态：处理到的序号、库里的条数和时间范围。
 #[utoipa::path(
     get,
@@ -202,6 +285,8 @@ pub fn routes(state: Arc<KillsState>) -> Router {
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
         .route("/zkb", post(request_zkb))
+        .route("/names", post(names))
+        .route("/names/search", get(search_names))
         .with_state(state)
 }
 
@@ -210,7 +295,7 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(window, entity, one, status, request_zkb),
+    paths(window, entity, one, status, request_zkb, names, search_names),
     components(schemas(
         Kill,
         KillAttacker,
@@ -220,7 +305,10 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
         KillZkb,
         KillsStatus,
         ZkbRequest,
-        ZkbRequestResult
+        ZkbRequestResult,
+        NamesRequest,
+        NamesResult,
+        NameEntry
     ))
 )]
 pub struct KillsApi;

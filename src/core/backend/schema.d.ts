@@ -104,6 +104,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量查名称。名称由后台在击杀入库后向 ESI 批量补全，这里只读库，不会触发 ESI 请求；
+         *     前端优先用它，没有的再走 `/v1/esi/universe/names`。
+         */
+        post: operations["names"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/names/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。 */
+        get: operations["search_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/status": {
         parameters: {
             query?: never;
@@ -465,6 +502,16 @@ export interface components {
              * @description 已处理到的 R2Z2 序号，还没开始时为 0
              */
             lastSequence: number;
+            /**
+             * Format: int64
+             * @description 已登记的角色、军团、联盟名称数
+             */
+            names: number;
+            /**
+             * Format: int64
+             * @description 其中还没取到名称的
+             */
+            namesPending: number;
             /** Format: int64 */
             newest: number;
             /**
@@ -522,11 +569,29 @@ export interface components {
             /** @description 模块 id，对应路径前缀 `/v1/{id}/` */
             id: string;
         };
+        /** @description 一个已知名称。 */
+        NameEntry: {
+            /** Format: int64 */
+            id: number;
+            /** @description `character`、`corporation` 或 `alliance` */
+            kind: string;
+            name: string;
+        };
         NameRow: {
             category: string;
             /** Format: int64 */
             id: number;
             name: string;
+        };
+        NamesRequest: {
+            /** @description 角色、军团或联盟 id，一次最多 5000 个 */
+            ids: number[];
+        };
+        NamesResult: {
+            /** @description 已知的名称 */
+            names: components["schemas"]["NameEntry"][];
+            /** @description 库里没有名称的 id（还没取到，或者没在击杀里出现过） */
+            unknown: number[];
         };
         /** @description CCP 参考价。 */
         ReferencePrice: {
@@ -829,6 +894,71 @@ export interface operations {
             };
             /** @description 库里没有（可能早于保留期） */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamesRequest"];
+            };
+        };
+        responses: {
+            /** @description 名称 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamesResult"];
+                };
+            };
+            /** @description ID 太多 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 名称前缀，不区分大小写，至少 2 个字符 */
+                q: string;
+                /** @description `character`、`corporation` 或 `alliance`，不填是全部 */
+                kind: string | null;
+                /** @description 最多返回多少条，默认 10，上限 50 */
+                limit: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 候选 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameEntry"][];
+                };
+            };
+            /** @description 参数不合法 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

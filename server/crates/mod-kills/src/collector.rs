@@ -350,4 +350,8 @@ async fn purge(db: &KillsDb, retention_days: u32) {
         Ok(removed) => info!(removed, before = %format_iso(cutoff), "kills retention purge"),
         Err(error) => error!(%error, "kills retention purge failed"),
     }
+    match db.purge_orphan_names().await {
+        Ok(removed) => info!(removed, "kills names purge"),
+        Err(error) => error!(%error, "kills names purge failed"),
+    }
 }

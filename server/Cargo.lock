@@ -540,6 +540,7 @@ dependencies = [
  "axum",
  "bzip2",
  "eve-core",
+ "eve-mod-esi",
  "reqwest",
  "serde",
  "serde_json",
