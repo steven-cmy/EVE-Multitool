@@ -94,7 +94,7 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 - 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
 - 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
 - zKill 独有数据（点数、ISK 价值、NPC/Solo/Awox 标记）按需懒取：只有用户打开某场战斗时，前端才把缺这些字段的击杀登记给后端，后端用文档里的 `GET /api/killID/{id}/` 逐封取、存库，已有的不重取。单线程、约每秒一次，带描述性 User-Agent 和 gzip；429 按 Retry-After 等、403 停一小时（等待时间存库，重启后接着等），5xx 退避；zKill 暂时没有的（还太新或没收录）隔几小时再试。采集和回填从不请求这个接口，浏览器也不直接访问 zKill。排队数在 `/v1/kills/status` 的 `zkbQueue`。
-- 击杀里出现的角色、军团、联盟名称：入库（实时和回填一样）时只登记 id，后台任务把没有名称的 id 攒成批，用 ESI 的 `POST /universe/names/`（一次最多 1000 个）异步补全，走和其他 ESI 调用共用的限流闸门（420/429 冷却、错误预算、`Retry-After`）；有积压时两批隔几秒，没有时每分钟看一次。ESI 认不出的 id 按 6 小时起翻倍退避（最长 30 天）重试；名称 30 天后过期，有空闲时才慢慢重新取（改名会跟上），取不到就保留旧名称；名称表不随击杀保留期清理，永久累积（击杀被清掉后名称仍保留，供搜索候选用）。已登记数和待补数在 `/v1/kills/status` 的 `names`、`namesPending`；`POST /v1/kills/names` 批量查已知名称，`GET /v1/kills/names/search?q=` 按名称前缀给候选（只在已见实体里找，ESI 没有公开的名称搜索）。名称表约占库的 1% 以下（每万个实体约 0.6 MB）。
+- 击杀里出现的角色、军团、联盟名称：入库（实时和回填一样）时只登记 id，后台任务把没有名称的 id 攒成批，用 ESI 的 `POST /universe/names/`（一次最多 1000 个）异步补全，走和其他 ESI 调用共用的限流闸门（420/429 冷却、错误预算、`Retry-After`）；有积压时两批隔几秒，没有时每分钟看一次。ESI 认不出的 id 按 6 小时起翻倍退避（最长 30 天）重试；名称 30 天后过期，有空闲时才慢慢重新取（改名会跟上），取不到就保留旧名称；名称表不随击杀保留期清理，永久累积（击杀被清掉后名称仍保留，供搜索候选用）。升级时库里已有击杀的 id 一次性登记，按各自出现的击杀数从高到低慢速补齐（每批 500 个、两批隔 30 秒，优先级低于新入库的 id，进度在库里，重启后接着补）。已登记数、待补数、其中等慢速补齐的数量在 `/v1/kills/status` 的 `names`、`namesPending`、`namesBacklog`；`POST /v1/kills/names` 批量查已知名称，`GET /v1/kills/names/search?q=` 按名称前缀给候选（只在已见实体里找，ESI 没有公开的名称搜索）。名称表约占库的 1% 以下（每万个实体约 0.6 MB）。
 
 ## 图标（`MODULES` 里加 `icons`）
 

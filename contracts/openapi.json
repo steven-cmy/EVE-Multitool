@@ -1266,7 +1266,8 @@
           "archiveDays",
           "zkbQueue",
           "names",
-          "namesPending"
+          "namesPending",
+          "namesBacklog"
         ],
         "properties": {
           "archiveDays": {
@@ -1297,6 +1298,11 @@
             "type": "integer",
             "format": "int64",
             "description": "已登记的角色、军团、联盟名称数"
+          },
+          "namesBacklog": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中等着慢速补齐的历史 id"
           },
           "namesPending": {
             "type": "integer",

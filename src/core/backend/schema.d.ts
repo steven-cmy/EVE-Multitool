@@ -509,6 +509,11 @@ export interface components {
             names: number;
             /**
              * Format: int64
+             * @description 其中等着慢速补齐的历史 id
+             */
+            namesBacklog: number;
+            /**
+             * Format: int64
              * @description 其中还没取到名称的
              */
             namesPending: number;

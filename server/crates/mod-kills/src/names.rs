@@ -10,6 +10,9 @@
 //!   网络错误和闸门关着的时候整轮退避，不动这些行。
 //! - 改名：名称取到后 30 天过期，没有待补的 id 时才慢慢重新取（每批之间隔得更久），
 //!   取不到就保留旧名称，下次再说。
+//! - 慢速补齐：库里已有击杀里出现过、还没有名称的 id（升级时一次性登记，带上各自出现的击杀数）
+//!   单独成一档，按击杀数从高到低、每批 500 个、两批隔 30 秒慢慢补，优先级低于实时入库的新 id；
+//!   进度都在库里，重启后接着补。
 //! - 保留：名称表不随击杀的保留期清理，永久累积（也供名称前缀搜索用）。
 
 use std::sync::Arc;
@@ -30,6 +33,8 @@ pub const REFRESH_AFTER_SECS: i64 = 30 * 86_400;
 const RETRY_BASE_SECS: i64 = 6 * 3600;
 const RETRY_MAX_SECS: i64 = 30 * 86_400;
 const ERROR_MAX_WAIT: Duration = Duration::from_secs(300);
+/// 慢速补齐每批多少个 id。
+pub const BACKLOG_BATCH: usize = 500;
 const SEEDED_KEY: &str = "names_seeded";
 
 #[derive(Debug, Clone, Copy)]
@@ -38,6 +43,8 @@ pub struct NamePacing {
     pub pace: Duration,
     /// 只剩过期名称要刷新时，两批之间的间隔
     pub refresh_pace: Duration,
+    /// 慢速补齐历史 id 时，两批之间的间隔
+    pub backlog_pace: Duration,
     /// 什么都没有时，多久看一次
     pub idle: Duration,
     /// 出错后的起始等待，连续出错时翻倍
@@ -49,6 +56,7 @@ impl Default for NamePacing {
         Self {
             pace: Duration::from_secs(3),
             refresh_pace: Duration::from_secs(30),
+            backlog_pace: Duration::from_secs(30),
             idle: Duration::from_secs(60),
             error_wait: Duration::from_secs(30),
         }
@@ -70,6 +78,8 @@ pub struct NameCounts {
     pub total: i64,
     /// 还没有名称的
     pub pending: i64,
+    /// 其中等着慢速补齐的历史 id
+    pub backlog: i64,
 }
 
 fn now_secs() -> i64 {
@@ -104,35 +114,51 @@ fn placeholders(count: usize) -> String {
 }
 
 impl KillsDb {
-    /// 旧库升级时执行一次：把库里已有击杀出现过的 id 都登记成占位（和实时入库的登记同一张表）。
+    /// 旧库升级时执行一次：把库里已有击杀出现过的 id 都登记成占位，带上各自出现的击杀数，
+    /// 标成慢速补齐（和实时入库的登记同一张表）。
     pub async fn seed_names(&self) -> Result<u64, sqlx::Error> {
         self.ready().await?;
         if self.state_i64(SEEDED_KEY).await?.is_some() {
             return Ok(0);
         }
-        let mut added = 0;
-        for sql in [
-            "INSERT OR IGNORE INTO kills_name (id, kind) SELECT DISTINCT victim_character, 'character' FROM kills_kill WHERE victim_character > 0",
-            "INSERT OR IGNORE INTO kills_name (id, kind) SELECT DISTINCT victim_corporation, 'corporation' FROM kills_kill WHERE victim_corporation > 0",
-            "INSERT OR IGNORE INTO kills_name (id, kind) SELECT DISTINCT victim_alliance, 'alliance' FROM kills_kill WHERE victim_alliance > 0",
-            "INSERT OR IGNORE INTO kills_name (id, kind) SELECT DISTINCT character_id, 'character' FROM kills_attacker WHERE character_id > 0",
-            "INSERT OR IGNORE INTO kills_name (id, kind) SELECT DISTINCT corporation_id, 'corporation' FROM kills_attacker WHERE corporation_id > 0",
-            "INSERT OR IGNORE INTO kills_name (id, kind) SELECT DISTINCT alliance_id, 'alliance' FROM kills_attacker WHERE alliance_id > 0",
-        ] {
-            added += sqlx::query(sql)
-                .execute(&self.pool)
-                .await?
-                .rows_affected();
-        }
+        let added = sqlx::query(
+            "INSERT INTO kills_name (id, kind, backlog, weight)
+             SELECT id, kind, 1, SUM(c) FROM (
+               SELECT victim_character AS id, 'character' AS kind, COUNT(*) AS c FROM kills_kill WHERE victim_character > 0 GROUP BY 1
+               UNION ALL SELECT victim_corporation, 'corporation', COUNT(*) FROM kills_kill WHERE victim_corporation > 0 GROUP BY 1
+               UNION ALL SELECT victim_alliance, 'alliance', COUNT(*) FROM kills_kill WHERE victim_alliance > 0 GROUP BY 1
+               UNION ALL SELECT character_id, 'character', COUNT(DISTINCT kill_id) FROM kills_attacker WHERE character_id > 0 GROUP BY 1
+               UNION ALL SELECT corporation_id, 'corporation', COUNT(DISTINCT kill_id) FROM kills_attacker WHERE corporation_id > 0 GROUP BY 1
+               UNION ALL SELECT alliance_id, 'alliance', COUNT(DISTINCT kill_id) FROM kills_attacker WHERE alliance_id > 0 GROUP BY 1
+             ) WHERE true GROUP BY id, kind
+             ON CONFLICT(id) DO UPDATE SET weight = excluded.weight,
+               backlog = CASE WHEN kills_name.name IS NULL THEN 1 ELSE kills_name.backlog END",
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
         self.set_state_i64(SEEDED_KEY, now_secs()).await?;
         Ok(added)
     }
 
-    /// 还没有名称、到了重试时间的 id。
+    /// 新来的还没有名称、到了重试时间的 id（实时入库登记的）。
     pub async fn unnamed_ids(&self, now: i64, limit: usize) -> Result<Vec<i64>, sqlx::Error> {
         self.ready().await?;
         let rows = sqlx::query(
-            "SELECT id FROM kills_name WHERE name IS NULL AND next_try <= ? ORDER BY next_try, id LIMIT ?",
+            "SELECT id FROM kills_name WHERE name IS NULL AND backlog = 0 AND next_try <= ? ORDER BY next_try, id LIMIT ?",
+        )
+        .bind(now)
+        .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.iter().map(|row| row.get(0)).collect())
+    }
+
+    /// 等着慢速补齐的历史 id：出现的击杀数多的在前。
+    pub async fn backlog_ids(&self, now: i64, limit: usize) -> Result<Vec<i64>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query(
+            "SELECT id FROM kills_name WHERE name IS NULL AND backlog = 1 AND next_try <= ? ORDER BY weight DESC, id LIMIT ?",
         )
         .bind(now)
         .bind(i64::try_from(limit).unwrap_or(i64::MAX))
@@ -258,27 +284,34 @@ impl KillsDb {
 
     pub async fn name_counts(&self) -> Result<NameCounts, sqlx::Error> {
         self.ready().await?;
-        let row = sqlx::query("SELECT COUNT(*), COALESCE(SUM(name IS NULL), 0) FROM kills_name")
+        let row = sqlx::query("SELECT COUNT(*), COALESCE(SUM(name IS NULL), 0), COALESCE(SUM(name IS NULL AND backlog = 1), 0) FROM kills_name")
             .fetch_one(&self.pool)
             .await?;
         Ok(NameCounts {
             total: row.get(0),
             pending: row.get(1),
+            backlog: row.get(2),
         })
     }
 }
 
 /// 补一批名称；返回是否做了事（没有待补的也没有过期的返回 false）。
 pub async fn step(client: &UpstreamClient, db: &KillsDb, now: i64) -> Result<Step, UpstreamError> {
-    let (ids, refresh) = match db.unnamed_ids(now, MAX_IDS).await {
-        Ok(ids) if !ids.is_empty() => (ids, false),
-        Ok(_) => match db.stale_ids(now, MAX_IDS).await {
-            Ok(ids) if !ids.is_empty() => (ids, true),
-            Ok(_) => return Ok(Step::Idle),
-            Err(error) => return Err(UpstreamError::Network(error.to_string())),
-        },
-        Err(error) => return Err(UpstreamError::Network(error.to_string())),
-    };
+    let db_error = |error: sqlx::Error| UpstreamError::Network(error.to_string());
+    let mut kind = Step::Filled;
+    let mut ids = db.unnamed_ids(now, MAX_IDS).await.map_err(db_error)?;
+    if ids.is_empty() {
+        ids = db.backlog_ids(now, BACKLOG_BATCH).await.map_err(db_error)?;
+        kind = Step::Backlog;
+    }
+    if ids.is_empty() {
+        ids = db.stale_ids(now, MAX_IDS).await.map_err(db_error)?;
+        kind = Step::Refreshed;
+    }
+    if ids.is_empty() {
+        return Ok(Step::Idle);
+    }
+    let refresh = kind == Step::Refreshed;
     // ESI 的 id 是 int32，超出的一定无效，不发给上游
     let (valid, invalid): (Vec<i64>, Vec<i64>) = ids.iter().partition(|id| **id <= MAX_ID);
     if !invalid.is_empty() {
@@ -306,17 +339,15 @@ pub async fn step(client: &UpstreamClient, db: &KillsDb, now: i64) -> Result<Ste
             "kills names batch"
         );
     }
-    Ok(if refresh {
-        Step::Refreshed
-    } else {
-        Step::Filled
-    })
+    Ok(kind)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
     Idle,
     Filled,
+    /// 慢速补齐历史 id
+    Backlog,
     Refreshed,
 }
 
@@ -335,6 +366,7 @@ pub async fn run(client: Arc<UpstreamClient>, db: Arc<KillsDb>, pacing: NamePaci
                 tokio::time::sleep(match result {
                     Step::Idle => pacing.idle,
                     Step::Filled => pacing.pace,
+                    Step::Backlog => pacing.backlog_pace,
                     Step::Refreshed => pacing.refresh_pace,
                 })
                 .await;

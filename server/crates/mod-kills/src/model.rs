@@ -225,6 +225,8 @@ pub struct KillsStatus {
     pub names: i64,
     /// 其中还没取到名称的
     pub names_pending: i64,
+    /// 其中等着慢速补齐的历史 id
+    pub names_backlog: i64,
 }
 
 /// 登记需要 zkb 的击杀。

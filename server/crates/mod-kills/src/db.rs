@@ -68,8 +68,9 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_attacker_corp ON kills_attacker (corporation_id, kill_id)",
     "CREATE INDEX IF NOT EXISTS kills_attacker_alliance ON kills_attacker (alliance_id, kill_id)",
     "CREATE TABLE IF NOT EXISTS kills_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS kills_name (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT, fetched_at INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS kills_name (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT, fetched_at INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0, backlog INTEGER NOT NULL DEFAULT 0, weight INTEGER NOT NULL DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS kills_name_todo ON kills_name (next_try) WHERE name IS NULL",
+    "CREATE INDEX IF NOT EXISTS kills_name_backlog ON kills_name (weight DESC) WHERE name IS NULL AND backlog = 1",
     "CREATE INDEX IF NOT EXISTS kills_name_refresh ON kills_name (fetched_at) WHERE name IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS kills_name_search ON kills_name (kind, name COLLATE NOCASE) WHERE name IS NOT NULL",
     "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
@@ -603,6 +604,7 @@ impl KillsDb {
                 .await?,
             names: names.total,
             names_pending: names.pending,
+            names_backlog: names.backlog,
         })
     }
 }

@@ -359,3 +359,57 @@ async fn names_survive_the_kill_retention_purge() {
     assert_eq!((counts.total, counts.pending), (7, 0));
     assert_eq!(db.search_names("vict", None, 10).await.unwrap().len(), 3);
 }
+
+#[tokio::test]
+async fn backlog_goes_by_kill_count_after_new_ids() {
+    let db = Arc::new(KillsDb::in_memory());
+    // 角色 1 在 3 封里，97 和 96 各 2 封，9 只在 1 封里；军团/联盟 2 3 5 98 99 在全部 4 封里
+    db.insert_archive(&[
+        archive_kill(1, "2026-12-01T10:00:00Z", 97, 1),
+        archive_kill(2, "2026-12-01T10:05:00Z", 97, 1),
+        archive_kill(3, "2026-12-01T10:06:00Z", 96, 1),
+        archive_kill(4, "2026-12-01T10:07:00Z", 96, 9),
+    ])
+    .await
+    .unwrap();
+    // 模拟旧库升级：已登记的占位转成慢速补齐，权重是出现的击杀数（同一封里出现多次只算一次）
+    db.seed_names().await.unwrap();
+    assert_eq!(db.seed_names().await.unwrap(), 0, "only once");
+    let counts = db.name_counts().await.unwrap();
+    assert_eq!((counts.total, counts.pending, counts.backlog), (9, 9, 9));
+    assert_eq!(
+        db.backlog_ids(now(), 500).await.unwrap(),
+        [2, 3, 5, 98, 99, 1, 96, 97, 9]
+    );
+    assert_eq!(db.backlog_ids(now(), 2).await.unwrap(), [2, 3]);
+
+    let mut world = WORLD.to_vec();
+    world.extend([
+        (96, "Victim Two", "character"),
+        (9, "Nine", "character"),
+        (555, "New Victim", "character"),
+        (556, "New Attacker", "character"),
+    ]);
+    let (fake, client) = spawn(&world).await;
+    // 之后新入库的 id 走快速档，先于积压
+    db.insert_archive(&[archive_kill(5, "2026-12-02T10:00:00Z", 555, 556)])
+        .await
+        .unwrap();
+    assert_eq!(db.unnamed_ids(now(), 10).await.unwrap(), [555, 556]);
+    assert_eq!(
+        names::step(&client, &db, now()).await.unwrap(),
+        Step::Filled
+    );
+    assert_eq!(fake.batches.lock().unwrap()[0], [555, 556]);
+    // 然后才慢速补历史的，按击杀数从高到低
+    assert_eq!(
+        names::step(&client, &db, now()).await.unwrap(),
+        Step::Backlog
+    );
+    assert_eq!(
+        fake.batches.lock().unwrap()[1],
+        [2, 3, 5, 98, 99, 1, 96, 97, 9]
+    );
+    assert_eq!(db.name_counts().await.unwrap().backlog, 0);
+    assert_eq!(names::step(&client, &db, now()).await.unwrap(), Step::Idle);
+}
