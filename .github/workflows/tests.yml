@@ -34,30 +34,29 @@ jobs:
             test-results/
           retention-days: 30
 
-  # disabled until v1.0.0 release
-  # e2etest:
-  #   name: End-to-end Tests
-  #   needs: unittest
-  #   timeout-minutes: 60
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - uses: actions/setup-node@v7
-  #       with:
-  #         node-version-file: .nvmrc
-  #     - name: Install dependencies
-  #       run: npm ci
-  #     - name: Build the project
-  #       run: npm run build
-  #     - name: Install Playwright Browsers
-  #       run: npx playwright install --with-deps
-  #     - name: Run Playwright tests
-  #       run: npm run test:e2e
-  #     - name: Upload test results
-  #       uses: actions/upload-artifact@v7
-  #       if: ${{ !cancelled() }}
-  #       with:
-  #         name: test-results
-  #         path: |
-  #           playwright-report/
-  #         retention-days: 30
+  # 端到端：构建和测试都用固定的最小 SDE 索引（e2e/fixtures/sde），且浏览器里除本机外的请求全部拦截，
+  # 所以不访问任何真实第三方服务，SDE 每日更新也不会让它变红
+  e2etest:
+    name: End-to-end Tests
+    needs: unittest
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright tests
+        run: npx playwright test --project=chromium
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+          retention-days: 30
