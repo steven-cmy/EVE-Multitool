@@ -1083,10 +1083,10 @@ const scheduleZkbRefresh = () => {
       if (zkbTarget !== target) return;
       const keep = selectedId.value;
       result.value = found;
-      if (level.value === battle && expansion.value) {
+      if (level.value === 'battle' && expansion.value) {
         expansion.value = null;
         await expand();
-      } else if (level.value === operation && opExpansion.value) {
+      } else if (level.value === 'operation' && opExpansion.value) {
         opExpansion.value = null;
         opKey.value = '';
         await expandOperation();
