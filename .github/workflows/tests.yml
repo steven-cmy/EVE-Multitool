@@ -24,7 +24,7 @@ jobs:
       - name: Run Vitest unit tests
         run: npx vitest run
       - name: Monitor provisioner tests
-        run: node --test deploy/nas/kuma-provision/
+        run: node --test deploy/nas/kuma-provision/lib.check.mjs
       - name: Upload test results
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
