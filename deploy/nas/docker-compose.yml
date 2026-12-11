@@ -162,9 +162,9 @@ services:
           - path: /restore/kills.db
             replicas:
               - type: s3
-                bucket: $R2_BUCKET
+                bucket: $$R2_BUCKET
                 path: kills.db
-                endpoint: $R2_ENDPOINT
+                endpoint: $$R2_ENDPOINT
                 region: auto
                 sign-payload: true
         EOF
