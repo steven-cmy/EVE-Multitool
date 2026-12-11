@@ -26,6 +26,7 @@
       "trackFailed": "无法跨星系跟踪这场战斗：{message}"
     },
     "status": {
+      "zkbFilling": "还有 {count} 封击毁报告的点数、价值等数据正在后台补全，页面会自动更新。",
       "loading": "正在从 zKillboard 获取击毁报告…",
       "tracking": "正在跨星系跟踪主要各方…"
     },

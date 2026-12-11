@@ -6,6 +6,7 @@ pub mod db;
 pub mod http;
 pub mod model;
 pub mod time;
+pub mod zkb;
 
 use std::sync::Arc;
 
@@ -19,6 +20,7 @@ pub struct KillsModule {
     client: Arc<collector::R2z2Client>,
     pacing: collector::Pacing,
     backfill: Option<(Arc<archive::ArchiveClient>, u32)>,
+    zkill: Option<(Arc<zkb::ZkillClient>, zkb::ZkbPacing)>,
 }
 
 impl KillsModule {
@@ -35,6 +37,10 @@ impl KillsModule {
             archive::ArchiveClient::new(&config.everef_base, &config.user_agent),
             config.kills_backfill_days,
         )
+        .with_zkill(
+            zkb::ZkillClient::new(&config.zkill_base, &config.user_agent),
+            zkb::ZkbPacing::default(),
+        )
     }
 
     pub fn with_parts(
@@ -48,7 +54,15 @@ impl KillsModule {
             client: Arc::new(client),
             pacing,
             backfill: None,
+            zkill: None,
         }
+    }
+
+    /// 打开懒加载 zkb：后台向 zKillboard 逐封取登记过的击杀的点数、价值等。
+    #[must_use]
+    pub fn with_zkill(mut self, client: zkb::ZkillClient, pacing: zkb::ZkbPacing) -> Self {
+        self.zkill = Some((Arc::new(client), pacing));
+        self
     }
 
     /// 用 EVE Ref 的每日归档回填历史；`days` 为 0 时不回填。
@@ -98,6 +112,16 @@ impl Module for KillsModule {
                     Arc::clone(client),
                     Arc::clone(&self.state.db),
                     *days,
+                )),
+            });
+        }
+        if let Some((client, pacing)) = &self.zkill {
+            tasks.push(BackgroundTask {
+                name: "kills-zkb",
+                future: Box::pin(zkb::run(
+                    Arc::clone(client),
+                    Arc::clone(&self.state.db),
+                    *pacing,
                 )),
             });
         }

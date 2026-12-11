@@ -26,6 +26,7 @@
       "trackFailed": "星系をまたいだ戦闘を追跡できませんでした：{message}"
     },
     "status": {
+      "zkbFilling": "{count} 件のキルメールのポイントや価値などの zKillboard データをサーバーで取得中です。ページは自動で更新されます。",
       "loading": "zKillboard からキルメールを取得しています…",
       "tracking": "主要な勢力を星系をまたいで追跡しています…"
     },

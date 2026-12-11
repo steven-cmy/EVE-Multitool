@@ -93,6 +93,7 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 
 - 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
 - 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
+- zKill 独有数据（点数、ISK 价值、NPC/Solo/Awox 标记）按需懒取：只有用户打开某场战斗时，前端才把缺这些字段的击杀登记给后端，后端用文档里的 `GET /api/killID/{id}/` 逐封取、存库，已有的不重取。单线程、约每秒一次，带描述性 User-Agent 和 gzip；429 按 Retry-After 等、403 停一小时（等待时间存库，重启后接着等），5xx 退避；zKill 暂时没有的（还太新或没收录）隔几小时再试。采集和回填从不请求这个接口，浏览器也不直接访问 zKill。排队数在 `/v1/kills/status` 的 `zkbQueue`。
 
 ## 图标（`MODULES` 里加 `icons`）
 

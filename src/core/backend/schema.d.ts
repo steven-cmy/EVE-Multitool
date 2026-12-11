@@ -138,6 +138,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/zkb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 登记需要补 zkb（点数、ISK 价值、NPC/Solo/Awox 标记）的击杀：这些只有 zKillboard 提供，
+         *     EVE Ref 归档回填的击杀没有。后台会限速地逐封向 zKill 取并存库，已经有的不重取；
+         *     调用方拿到 `pending > 0` 后隔一阵再重新读击杀即可，浏览器不要直接去访问 zKill。
+         */
+        post: operations["request_zkb"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/reference": {
         parameters: {
             query?: never;
@@ -453,6 +474,11 @@ export interface components {
             oldest: number;
             /** Format: int32 */
             retentionDays: number;
+            /**
+             * Format: int64
+             * @description 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
+             */
+            zkbQueue: number;
         };
         LogBufferInfo: {
             capacity: number;
@@ -582,6 +608,29 @@ export interface components {
             sell: components["schemas"]["SideStats"];
             /** Format: int32 */
             typeId: number;
+        };
+        /** @description 登记需要 zkb 的击杀。 */
+        ZkbRequest: {
+            /** @description 击杀邮件 id，一次最多 5000 个 */
+            ids: number[];
+        };
+        /** @description 登记结果：后台会慢慢向 zKill 取，调用方隔一阵再重新读击杀即可。 */
+        ZkbRequestResult: {
+            /**
+             * Format: int64
+             * @description 给的 id 里库里有的击杀数（库里没有的，比如早于保留期，后端不会去取）
+             */
+            known: number;
+            /**
+             * Format: int64
+             * @description 其中仍缺 zkb、已排上队的击杀数；为 0 说明都齐了
+             */
+            pending: number;
+            /**
+             * Format: int64
+             * @description 后台总共排着多少封
+             */
+            queue: number;
         };
     };
     responses: never;
@@ -835,6 +884,37 @@ export interface operations {
                 };
             };
             /** @description 参数不合法 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_zkb: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZkbRequest"];
+            };
+        };
+        responses: {
+            /** @description 登记结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZkbRequestResult"];
+                };
+            };
+            /** @description ID 太多 */
             400: {
                 headers: {
                     [name: string]: unknown;

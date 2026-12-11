@@ -17,6 +17,15 @@ use crate::time::{format_iso, parse_iso};
 
 pub const MAX_RESULT: i64 = 20_000;
 
+/// `want_zkb` 的结果。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ZkbWanted {
+    /// 给的 ID 里库里有的击杀数
+    pub known: i64,
+    /// 其中仍然缺 zkb 的（已排上队，会在后台慢慢取）
+    pub pending: i64,
+}
+
 const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS kills_kill (
         kill_id INTEGER PRIMARY KEY,
@@ -181,6 +190,25 @@ impl KillsDb {
                         .execute(&self.pool)
                         .await?;
                 }
+                // 旧库没有懒加载 zkb 用的两列：登记时间、下次可重试时间
+                if !columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "zkb_wanted")
+                {
+                    sqlx::query(
+                        "ALTER TABLE kills_kill ADD COLUMN zkb_wanted INTEGER NOT NULL DEFAULT 0",
+                    )
+                    .execute(&self.pool)
+                    .await?;
+                    sqlx::query(
+                        "ALTER TABLE kills_kill ADD COLUMN zkb_next_try INTEGER NOT NULL DEFAULT 0",
+                    )
+                    .execute(&self.pool)
+                    .await?;
+                }
+                sqlx::query("CREATE INDEX IF NOT EXISTS kills_kill_zkb_wanted ON kills_kill (zkb_wanted) WHERE has_zkb = 0 AND zkb_wanted > 0")
+                    .execute(&self.pool)
+                    .await?;
                 Ok::<(), sqlx::Error>(())
             })
             .await
@@ -283,6 +311,106 @@ impl KillsDb {
 
     pub async fn set_blocked_until(&self, until: i64) -> Result<(), sqlx::Error> {
         self.set_state_value("r2z2_blocked_until", until).await
+    }
+
+    pub async fn state_i64(&self, key: &str) -> Result<Option<i64>, sqlx::Error> {
+        self.state_value(key).await
+    }
+
+    pub async fn set_state_i64(&self, key: &str, value: i64) -> Result<(), sqlx::Error> {
+        self.set_state_value(key, value).await
+    }
+
+    /// 登记想要这些击杀的 zkb：只动还没有 zkb 的。返回库里有的条数和其中仍缺 zkb 的条数。
+    pub async fn want_zkb(&self, ids: &[i64], now: i64) -> Result<ZkbWanted, sqlx::Error> {
+        self.ready().await?;
+        let mut wanted = ZkbWanted::default();
+        for chunk in ids.chunks(500) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let update_sql = format!(
+                "UPDATE kills_kill SET zkb_wanted = ? WHERE has_zkb = 0 AND kill_id IN ({marks})"
+            );
+            let mut update = sqlx::query(&update_sql).bind(now);
+            for id in chunk {
+                update = update.bind(id);
+            }
+            update.execute(&self.pool).await?;
+            let count_sql = format!(
+                "SELECT COUNT(*), COALESCE(SUM(has_zkb = 0), 0) FROM kills_kill WHERE kill_id IN ({marks})"
+            );
+            let mut count = sqlx::query(&count_sql);
+            for id in chunk {
+                count = count.bind(id);
+            }
+            let row = count.fetch_one(&self.pool).await?;
+            wanted.known += row.get::<i64, _>(0);
+            wanted.pending += row.get::<i64, _>(1);
+        }
+        Ok(wanted)
+    }
+
+    /// 下一封该去 zKill 取 zkb 的击杀：最近登记的优先，跳过还没到重试时间的。返回 (id, 击杀时间)。
+    pub async fn next_wanted_zkb(
+        &self,
+        now: i64,
+        ttl: i64,
+    ) -> Result<Option<(i64, i64)>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query(
+            "SELECT kill_id, ts FROM kills_kill WHERE has_zkb = 0 AND zkb_wanted > ? AND zkb_next_try <= ? ORDER BY zkb_wanted DESC, kill_id DESC LIMIT 1",
+        )
+        .bind(now - ttl)
+        .bind(now)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|row| (row.get::<i64, _>(0), row.get::<i64, _>(1))))
+    }
+
+    /// 用 zKill 的回答补上这封击杀的 zkb；只改 zkb 相关的列，已经有 zkb 的不动。
+    pub async fn fill_zkb(
+        &self,
+        kill_id: i64,
+        hash: &str,
+        zkb: &ZkbInput,
+    ) -> Result<bool, sqlx::Error> {
+        self.ready().await?;
+        let done = sqlx::query(
+            "UPDATE kills_kill SET total_value = ?, points = ?, npc = ?, solo = ?, awox = ?, location_id = ?, labels = ?, hash = CASE WHEN hash = '' THEN ? ELSE hash END, has_zkb = 1, zkb_wanted = 0 WHERE kill_id = ? AND has_zkb = 0",
+        )
+        .bind(zkb.total_value)
+        .bind(zkb.points)
+        .bind(zkb.npc)
+        .bind(zkb.solo)
+        .bind(zkb.awox)
+        .bind(zkb.location_id)
+        .bind(serde_json::to_string(&zkb.labels).unwrap_or_else(|_| "[]".to_owned()))
+        .bind(hash)
+        .bind(kill_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    /// 这封暂时取不到（zKill 还没有、或出错）：到 `at`（秒）之前不再试。
+    pub async fn retry_zkb_after(&self, kill_id: i64, at: i64) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("UPDATE kills_kill SET zkb_next_try = ? WHERE kill_id = ?")
+            .bind(at)
+            .bind(kill_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// 还在排队等取 zkb 的击杀数。
+    pub async fn zkb_queue_len(&self, now: i64, ttl: i64) -> Result<i64, sqlx::Error> {
+        self.ready().await?;
+        let row =
+            sqlx::query("SELECT COUNT(*) FROM kills_kill WHERE has_zkb = 0 AND zkb_wanted > ?")
+                .bind(now - ttl)
+                .fetch_one(&self.pool)
+                .await?;
+        Ok(row.get(0))
     }
 
     async fn state_value(&self, key: &str) -> Result<Option<i64>, sqlx::Error> {
@@ -465,6 +593,9 @@ impl KillsDb {
             coverage_from: coverage_from.max(now_secs() - i64::from(retention_days) * 86_400),
             archive_days: i64::try_from(complete.len()).unwrap_or(i64::MAX),
             caught_up_at: self.state_value("caught_up_at").await?.unwrap_or(0),
+            zkb_queue: self
+                .zkb_queue_len(now_secs(), crate::zkb::WANTED_TTL_SECS)
+                .await?,
         })
     }
 }

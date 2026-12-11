@@ -26,6 +26,7 @@
       "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}"
     },
     "status": {
+      "zkbFilling": "Punkte, Wert und weitere zKillboard-Daten für {count} Kills werden noch auf dem Server nachgeladen; die Seite aktualisiert sich selbst.",
       "loading": "Killmails werden von zKillboard geladen…",
       "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…"
     },

@@ -219,4 +219,25 @@ pub struct KillsStatus {
     pub caught_up_at: i64,
     /// 已用 EVE Ref 归档补齐的完整天数
     pub archive_days: i64,
+    /// 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
+    pub zkb_queue: i64,
+}
+
+/// 登记需要 zkb 的击杀。
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct ZkbRequest {
+    /// 击杀邮件 id，一次最多 5000 个
+    pub ids: Vec<i64>,
+}
+
+/// 登记结果：后台会慢慢向 zKill 取，调用方隔一阵再重新读击杀即可。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ZkbRequestResult {
+    /// 给的 id 里库里有的击杀数（库里没有的，比如早于保留期，后端不会去取）
+    pub known: i64,
+    /// 其中仍缺 zkb、已排上队的击杀数；为 0 说明都齐了
+    pub pending: i64,
+    /// 后台总共排着多少封
+    pub queue: i64,
 }
