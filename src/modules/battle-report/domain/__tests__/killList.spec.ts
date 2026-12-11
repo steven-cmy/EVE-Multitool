@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleUnit } from '../analysis';
-import { buildChildList, buildKillList, zkillKillUrl } from '../killList';
+import { buildChildList, buildKillList, commonLocation, zkillKillUrl } from '../killList';
 import type { BattleKill } from '../types';
 
 const kill = (id: number, time: string, victim: BattleKill['victim'], zkb = true): BattleKill => ({
@@ -82,5 +82,19 @@ describe('buildChildList', () => {
 
   it('没有下一级时为空', () => {
     expect(buildChildList(unit(1, '2026-12-01T18:00:00Z', 5, 0))).toEqual([]);
+  });
+});
+
+describe('commonLocation', () => {
+  const at = (id: number, locationID?: number): BattleKill => ({
+    ...kill(id, '2026-12-01T18:00:00Z', { shipTypeID: 11, damageTaken: 1 }),
+    zkb: { totalValue: 1, points: 1, npc: false, solo: false, awox: false, labels: [], locationID },
+  });
+
+  it('取 zKill 标出的最近天体里出现最多的；并列取编号小的；都没有时为空', () => {
+    expect(commonLocation([at(1, 40), at(2, 41), at(3, 41)])).toBe(41);
+    expect(commonLocation([at(1, 42), at(2, 41)])).toBe(41);
+    expect(commonLocation([at(1), at(2)])).toBeUndefined();
+    expect(commonLocation([])).toBeUndefined();
   });
 });

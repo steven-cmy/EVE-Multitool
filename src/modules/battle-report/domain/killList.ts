@@ -43,6 +43,22 @@ export function buildKillList(
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
 }
 
+/** 一组击杀里 zKill 标出的"最近天体/空间站"，取出现最多的那个；都没有时为空 */
+export function commonLocation(kills: BattleKill[]): number | undefined {
+  const counts = new Map<number, number>();
+  for (const kill of kills) {
+    const id = kill.zkb?.locationID;
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  let best: number | undefined;
+  for (const [id, count] of counts) {
+    if (best === undefined || count > counts.get(best)! || (count === counts.get(best) && id < best)) {
+      best = id;
+    }
+  }
+  return best;
+}
+
 export interface ChildRow {
   id: number;
   level: BattleUnit['level'];
@@ -55,6 +71,8 @@ export interface ChildRow {
   children: number;
   /** 同一星系里有多处遭遇时，与该星系里第一处的直线距离（千米） */
   offsetKm?: number;
+  /** zKill 标出的最近天体或空间站（常见的是行星/卫星）；没有时为空 */
+  locationID?: number;
   /** 这一段里最早一封击毁报告在 zKillboard 上的页面 */
   url: string;
 }
@@ -115,6 +133,7 @@ export function buildChildList(unit: BattleUnit): ChildRow[] {
       isk: child.kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
       children: child.children?.length ?? 0,
       offsetKm,
+      locationID: commonLocation(child.kills),
       url: zkillKillUrl(first?.killmailID ?? child.id),
     };
   });

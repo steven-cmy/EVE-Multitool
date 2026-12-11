@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "击毁报告",
-        "system": "星系与时间"
+        "system": "星系与时间",
+        "extra": "附加模式"
       },
       "kill": "击毁报告链接或 ID",
       "killHint": "zKillboard 或 ESI 的击毁报告链接，或纯数字 ID",
@@ -15,7 +16,8 @@
       "time": "时间（UTC）",
       "timeHint": "例如 2026-12-01 18:30",
       "run": "查找战斗",
-      "running": "查找中…"
+      "running": "查找中…",
+      "extraHint": "按星系与时间查找，并可把多场战斗合并成战役。这是附加模式，不在默认流程里。"
     },
     "errors": {
       "badKill": "这不是击毁报告链接或 ID。",
@@ -64,7 +66,8 @@
       "battle": "战斗",
       "hint": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起；行动是几个小时内同一支舰队打的几场战斗，对手可以各不相同。",
       "operation": "行动",
-      "ourSide": "我方"
+      "ourSide": "我方",
+      "hintKill": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起。"
     },
     "timeline": {
       "title": "各时段损失 ISK",
@@ -91,7 +94,8 @@
       "copied": "图片已复制到剪贴板。",
       "downloaded": "浏览器不允许复制，已改为下载这张图片。",
       "failed": "生成图片失败。",
-      "range": "{start} – {end}（UTC）"
+      "range": "{start} – {end}（UTC）",
+      "moreGroups": "另有 {count} 个"
     },
     "kills": {
       "time": "时间（UTC）",
@@ -108,7 +112,8 @@
       "place": "地点",
       "value": "价值",
       "offset": "距此星系第一处 {distance}",
-      "inside": "含 {count} 次遭遇"
+      "inside": "含 {count} 次遭遇",
+      "near": "靠近 {name}"
     },
     "head": {
       "duration": "历时 {minutes} 分钟",

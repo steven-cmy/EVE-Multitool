@@ -190,3 +190,20 @@ describe('fetchWindow 的整窗来源', () => {
     expect(getKillmails).toHaveBeenCalled();
   });
 });
+
+describe('discoverEngagements 起点是单封击杀', () => {
+  it('起点击杀没有凑成遭遇时，也给它一个只含这一封的遭遇并选中', async () => {
+    const lone = mk(T, 1, 5);
+    const farBurst = [mk(T + 30 * 60_000, 1, 8), mk(T + 31 * 60_000, 1, 9)];
+    const { source } = fakeSource([lone, ...farBurst]);
+    const result = await discoverEngagements(
+      source,
+      { systemID: 1, atMs: T, focusKillID: lone.killmailID },
+      { now: () => T + 6 * 3600_000 },
+    );
+    expect(result.selectedID).toBe(lone.killmailID);
+    const seed = result.engagements.find((e) => e.id === lone.killmailID);
+    expect(seed?.kills).toHaveLength(1);
+    expect(result.isolated.some((kill) => kill.killmailID === lone.killmailID)).toBe(false);
+  });
+});

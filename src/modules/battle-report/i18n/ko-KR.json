@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "킬메일",
-        "system": "성계와 시각"
+        "system": "성계와 시각",
+        "extra": "추가 모드"
       },
       "kill": "킬메일 링크 또는 ID",
       "killHint": "zKillboard 또는 ESI 킬메일 링크, 혹은 숫자 ID",
@@ -15,7 +16,8 @@
       "time": "시각(UTC)",
       "timeHint": "예: 2026-12-01 18:30",
       "run": "전투 찾기",
-      "running": "검색 중…"
+      "running": "검색 중…",
+      "extraHint": "성계와 시간으로 검색하고 여러 전투를 작전으로 묶습니다. 기본 흐름과 별도의 추가 모드입니다."
     },
     "errors": {
       "badKill": "킬메일 링크나 ID가 아닙니다.",
@@ -64,7 +66,8 @@
       "battle": "전투",
       "hint": "교전은 한 성계의 한 장소에서 벌어진 싸움입니다. 전투는 여러 장소나 성계를 넘는 추격을 묶은 것입니다. 작전은 몇 시간 안에 같은 함대가 치른 여러 전투로, 상대가 달라도 됩니다.",
       "operation": "작전",
-      "ourSide": "아군"
+      "ourSide": "아군",
+      "hintKill": "교전은 한 성계의 한 장소에서의 전투입니다. 전투는 여러 장소나 성계를 넘나드는 추격을 묶은 것입니다."
     },
     "timeline": {
       "title": "시간대별 손실 ISK",
@@ -91,7 +94,8 @@
       "copied": "이미지를 클립보드에 복사했습니다.",
       "downloaded": "브라우저가 복사를 허용하지 않아 이미지를 대신 다운로드했습니다.",
       "failed": "이미지를 만들지 못했습니다.",
-      "range": "{start} – {end}(UTC)"
+      "range": "{start} – {end}(UTC)",
+      "moreGroups": "외 {count}"
     },
     "kills": {
       "time": "시간(UTC)",
@@ -108,7 +112,8 @@
       "place": "장소",
       "value": "가치",
       "offset": "이 성계의 첫 지점에서 {distance}",
-      "inside": "교전 {count}건 포함"
+      "inside": "교전 {count}건 포함",
+      "near": "{name} 근처"
     },
     "head": {
       "duration": "{minutes}분 소요",

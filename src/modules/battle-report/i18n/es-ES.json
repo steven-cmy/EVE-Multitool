@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "Sistema y hora"
+        "system": "Sistema y hora",
+        "extra": "Modos adicionales"
       },
       "kill": "Enlace o ID del killmail",
       "killHint": "Un enlace de killmail de zKillboard o ESI, o el ID numérico",
@@ -15,7 +16,8 @@
       "time": "Hora (UTC)",
       "timeHint": "Por ejemplo 2026-12-01 18:30",
       "run": "Buscar combates",
-      "running": "Buscando…"
+      "running": "Buscando…",
+      "extraHint": "Búsqueda por sistema y hora, y unión de batallas en una operación. Son modos adicionales, fuera del flujo normal."
     },
     "errors": {
       "badKill": "Eso no es un enlace ni un ID de killmail.",
@@ -64,7 +66,8 @@
       "battle": "Batalla",
       "hint": "Un enfrentamiento es un lugar de un sistema. Una batalla une varios lugares o una persecución entre sistemas. Una operación une varias batallas de la misma flota en pocas horas, incluso contra enemigos distintos.",
       "operation": "Operación",
-      "ourSide": "Nuestro bando"
+      "ourSide": "Nuestro bando",
+      "hintKill": "Un encuentro es un lugar en un sistema. Una batalla une varios lugares, o una persecución entre sistemas."
     },
     "timeline": {
       "title": "ISK perdidos a lo largo del tiempo",
@@ -91,7 +94,8 @@
       "copied": "Imagen copiada al portapapeles.",
       "downloaded": "El navegador no permitió copiarla, así que se descargó la imagen.",
       "failed": "No se pudo crear la imagen.",
-      "range": "{start} – {end} UTC"
+      "range": "{start} – {end} UTC",
+      "moreGroups": "+{count} más"
     },
     "kills": {
       "time": "Hora (UTC)",
@@ -108,7 +112,8 @@
       "place": "Lugar",
       "value": "Valor",
       "offset": "a {distance} del primer punto aquí",
-      "inside": "{count} encuentros"
+      "inside": "{count} encuentros",
+      "near": "cerca de {name}"
     },
     "head": {
       "duration": "{minutes} min",

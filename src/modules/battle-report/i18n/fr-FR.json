@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "Système et heure"
+        "system": "Système et heure",
+        "extra": "Modes supplémentaires"
       },
       "kill": "Lien ou ID du killmail",
       "killHint": "Un lien de killmail zKillboard ou ESI, ou l’ID numérique",
@@ -15,7 +16,8 @@
       "time": "Heure (UTC)",
       "timeHint": "Par exemple 2026-12-01 18:30",
       "run": "Trouver les combats",
-      "running": "Recherche…"
+      "running": "Recherche…",
+      "extraHint": "Recherche par système et heure, et regroupement de batailles en opération. Modes supplémentaires, hors du parcours normal."
     },
     "errors": {
       "badKill": "Ce n’est ni un lien ni un ID de killmail.",
@@ -64,7 +66,8 @@
       "battle": "Bataille",
       "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite entre systèmes. Une opération regroupe plusieurs batailles de la même flotte en quelques heures, même contre des ennemis différents.",
       "operation": "Opération",
-      "ourSide": "Notre camp"
+      "ourSide": "Notre camp",
+      "hintKill": "Un engagement est un lieu dans un système. Une bataille réunit plusieurs lieux, ou une poursuite entre systèmes."
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
@@ -91,7 +94,8 @@
       "copied": "Image copiée dans le presse-papiers.",
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
       "failed": "Impossible de créer l’image.",
-      "range": "{start} – {end} UTC"
+      "range": "{start} – {end} UTC",
+      "moreGroups": "+{count} de plus"
     },
     "kills": {
       "time": "Heure (UTC)",
@@ -108,7 +112,8 @@
       "place": "Lieu",
       "value": "Valeur",
       "offset": "à {distance} du premier point ici",
-      "inside": "{count} engagements"
+      "inside": "{count} engagements",
+      "near": "près de {name}"
     },
     "head": {
       "duration": "{minutes} min",

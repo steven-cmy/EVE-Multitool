@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "System and time"
+        "system": "System and time",
+        "extra": "Extra modes"
       },
       "kill": "Killmail link or ID",
       "killHint": "A zKillboard or ESI killmail link, or the numeric ID",
@@ -15,7 +16,8 @@
       "time": "Time (UTC)",
       "timeHint": "For example 2026-12-01 18:30",
       "run": "Find battles",
-      "running": "Searching…"
+      "running": "Searching…",
+      "extraHint": "Search by system and time, and join battles into an operation. These are additional modes, not part of the normal flow."
     },
     "errors": {
       "badKill": "That is not a killmail link or ID.",
@@ -64,7 +66,8 @@
       "battle": "Battle",
       "hint": "An engagement is one place in one system. A battle joins several places, or a chase across systems. An operation joins several battles of the same fleet within a few hours, even against different enemies.",
       "operation": "Operation",
-      "ourSide": "Our side"
+      "ourSide": "Our side",
+      "hintKill": "An engagement is one place in one system. A battle joins several places, or a chase across systems."
     },
     "timeline": {
       "title": "ISK lost over time",
@@ -91,7 +94,8 @@
       "copied": "Image copied to the clipboard.",
       "downloaded": "The browser would not copy it, so the image was downloaded instead.",
       "failed": "Could not create the image.",
-      "range": "{start} – {end} UTC"
+      "range": "{start} – {end} UTC",
+      "moreGroups": "+{count} more"
     },
     "kills": {
       "time": "Time (UTC)",
@@ -108,7 +112,8 @@
       "place": "Place",
       "value": "Value",
       "offset": "{distance} from the first spot here",
-      "inside": "{count} encounters"
+      "inside": "{count} encounters",
+      "near": "near {name}"
     },
     "head": {
       "duration": "{minutes} min",

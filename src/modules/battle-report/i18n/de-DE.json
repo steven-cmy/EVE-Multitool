@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "System und Zeit"
+        "system": "System und Zeit",
+        "extra": "Zusatzmodi"
       },
       "kill": "Killmail-Link oder ID",
       "killHint": "Ein Killmail-Link von zKillboard oder ESI oder die numerische ID",
@@ -15,7 +16,8 @@
       "time": "Zeit (UTC)",
       "timeHint": "Zum Beispiel 2026-12-01 18:30",
       "run": "Kämpfe finden",
-      "running": "Suche läuft…"
+      "running": "Suche läuft…",
+      "extraHint": "Suche nach System und Zeit und Zusammenfassen von Gefechten zu einer Operation. Zusatzmodi, nicht Teil des normalen Ablaufs."
     },
     "errors": {
       "badKill": "Das ist kein Killmail-Link und keine ID.",
@@ -64,7 +66,8 @@
       "battle": "Schlacht",
       "hint": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme zusammen. Eine Operation fasst mehrere Schlachten derselben Flotte innerhalb weniger Stunden zusammen, auch gegen verschiedene Gegner.",
       "operation": "Operation",
-      "ourSide": "Unsere Seite"
+      "ourSide": "Unsere Seite",
+      "hintKill": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme hinweg zusammen."
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
@@ -91,7 +94,8 @@
       "copied": "Bild in die Zwischenablage kopiert.",
       "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",
       "failed": "Das Bild konnte nicht erstellt werden.",
-      "range": "{start} – {end} UTC"
+      "range": "{start} – {end} UTC",
+      "moreGroups": "+{count} weitere"
     },
     "kills": {
       "time": "Zeit (UTC)",
@@ -108,7 +112,8 @@
       "place": "Ort",
       "value": "Wert",
       "offset": "{distance} vom ersten Ort hier",
-      "inside": "{count} Begegnungen"
+      "inside": "{count} Begegnungen",
+      "near": "nahe {name}"
     },
     "head": {
       "duration": "{minutes} Min.",

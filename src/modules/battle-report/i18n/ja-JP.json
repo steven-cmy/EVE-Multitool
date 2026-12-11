@@ -6,7 +6,8 @@
     "input": {
       "mode": {
         "kill": "キルメール",
-        "system": "星系と時刻"
+        "system": "星系と時刻",
+        "extra": "追加モード"
       },
       "kill": "キルメールのリンクまたは ID",
       "killHint": "zKillboard または ESI のキルメールのリンク、または数字の ID",
@@ -15,7 +16,8 @@
       "time": "時刻（UTC）",
       "timeHint": "例：2026-12-01 18:30",
       "run": "戦闘を探す",
-      "running": "検索中…"
+      "running": "検索中…",
+      "extraHint": "星系と時刻で検索し、複数の戦闘を作戦にまとめます。通常の流れとは別の追加モードです。"
     },
     "errors": {
       "badKill": "キルメールのリンクまたは ID ではありません。",
@@ -64,7 +66,8 @@
       "battle": "戦闘",
       "hint": "交戦は同じ星系の同じ場所での撃ち合いです。戦闘は複数の場所や星系をまたぐ追撃をまとめたもの。作戦は数時間のうちに同じ艦隊が戦った複数の戦闘で、相手が違っていても構いません。",
       "operation": "作戦",
-      "ourSide": "自陣営"
+      "ourSide": "自陣営",
+      "hintKill": "遭遇は1つの星系の1か所での交戦です。戦闘は複数の場所や、星系をまたぐ追撃をまとめたものです。"
     },
     "timeline": {
       "title": "時間ごとの損失 ISK",
@@ -91,7 +94,8 @@
       "copied": "画像をクリップボードにコピーしました。",
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
       "failed": "画像を作成できませんでした。",
-      "range": "{start} – {end}（UTC）"
+      "range": "{start} – {end}（UTC）",
+      "moreGroups": "ほか {count}"
     },
     "kills": {
       "time": "時刻（UTC）",
@@ -108,7 +112,8 @@
       "place": "場所",
       "value": "価値",
       "offset": "この星系の最初の地点から {distance}",
-      "inside": "遭遇 {count} 件を含む"
+      "inside": "遭遇 {count} 件を含む",
+      "near": "{name} の近く"
     },
     "head": {
       "duration": "所要 {minutes} 分",

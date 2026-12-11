@@ -189,7 +189,22 @@ export async function discoverEngagements(
   for (let round = 0; ; round += 1) {
     const raw = await fetchSystemWindow(source, input.systemID, fromMs, toMs);
     const kills = normalizeKills(raw);
-    const { engagements, isolated } = clusterEngagements(kills);
+    const clustered = clusterEngagements(kills);
+    const { engagements } = clustered;
+    let { isolated } = clustered;
+    // 用户指定的那封击杀单独一封时，也给它一个只含这一封的遭遇，作为战斗层的起点
+    const lone = isolated.find((kill) => kill.killmailID === input.focusKillID);
+    if (lone && !engagements.some((e) => e.kills.some((k) => k.killmailID === lone.killmailID))) {
+      engagements.push({
+        id: lone.killmailID,
+        solarSystemID: lone.solarSystemID,
+        startedAt: lone.time,
+        endedAt: lone.time,
+        kills: [lone],
+      });
+      engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+      isolated = isolated.filter((kill) => kill !== lone);
+    }
     const selected = pickEngagement(engagements, input.atMs, input.focusKillID);
 
     const touchesStart = !!selected && Date.parse(selected.startedAt) - fromMs < EDGE_MS;

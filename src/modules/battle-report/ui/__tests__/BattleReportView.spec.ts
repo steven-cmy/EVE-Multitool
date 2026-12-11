@@ -31,13 +31,23 @@ const getKillmails = vi.fn(
   async (query: { entity: { type: string; id: number }; year?: number }) =>
     query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
 );
-vi.mock('@/core/capabilities/kills', () => ({ killSource: { getKillmails: (q: never) => getKillmails(q) } }));
+vi.mock('@/core/capabilities/kills', () => ({ killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => 0 } }));
 vi.mock('@/core/esi/entityNames', () => ({
   resolveEntityNames: async () =>
     new Map([
       [11, 'Alpha Alliance'],
       [22, 'Beta Alliance'],
     ]),
+}));
+vi.mock('@/modules/battle-report/domain/topologyLoader', async () => {
+  const { buildTopology } = await import('@/modules/battle-report/domain/topology');
+  return {
+    loadTopology: async () =>
+      buildTopology({ graph: new Map(), positions: new Map(), security: new Map() }),
+  };
+});
+vi.mock('@/core/esi/celestials', () => ({
+  resolveCelestialNames: async () => new Map([[40408039, 'J151405 III - Moon 1']]),
 }));
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
@@ -73,14 +83,29 @@ describe('战报页面', () => {
     expect(text).toContain('Beta Alliance');
     expect(text).toContain('Rifter');
     expect(text).not.toContain('NaN');
+    // 按击杀查默认就是战斗层
+    expect(wrapper.find('.br-list h2').text()).toBe('Battle');
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
+    // 战斗下面逐个列出遭遇
+    expect(wrapper.findAll('.br-children tbody tr')).toHaveLength(1);
     expect(wrapper.findAll('.br-head + .br-teams .br-team')).toHaveLength(2);
-    const killsTab = wrapper.findAll('.n-tabs-tab')[3];
+    const killsTab = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text().startsWith('Killmails'));
     await killsTab?.trigger('click');
     await flushPromises();
     expect(
       wrapper.findAll('.br-kills tbody tr a[href^="https://zkillboard.com/kill/"]').length,
     ).toBeGreaterThan(0);
+  });
+
+  it('战役层与按时间查放在附加模式里', async () => {
+    const wrapper = await mountView({ kill: '1' });
+    const level = wrapper.find('.br-levels');
+    expect(level.text()).not.toContain('Operation');
+    const extra = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Extra modes');
+    await extra?.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Solar system');
+    expect(wrapper.find('.br-levels').exists()).toBe(false);
   });
 
   it('输入不是击毁报告时提示，不发请求', async () => {

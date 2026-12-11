@@ -9,10 +9,11 @@
       <p class="br-note">{{ $t('br.intro') }}</p>
 
       <div class="br-input">
-        <n-radio-group v-model:value="mode" size="small" name="br-mode">
-          <n-radio-button value="kill">{{ $t('br.input.mode.kill') }}</n-radio-button>
-          <n-radio-button value="system">{{ $t('br.input.mode.system') }}</n-radio-button>
-        </n-radio-group>
+        <n-tabs :value="mode" type="line" size="small" @update:value="onModeChange">
+          <n-tab name="kill">{{ $t('br.input.mode.kill') }}</n-tab>
+          <n-tab name="system">{{ $t('br.input.mode.extra') }}</n-tab>
+        </n-tabs>
+        <p v-if="mode === 'system'" class="br-note">{{ $t('br.input.extraHint') }}</p>
 
         <div class="br-row">
           <label v-if="mode === 'kill'" class="br-field br-grow">
@@ -63,7 +64,7 @@
             <n-radio-button value="battle" :disabled="!seedEngagementId">
               {{ $t('br.level.battle') }}
             </n-radio-button>
-            <n-radio-button value="operation" :disabled="!seedEngagementId">
+            <n-radio-button v-if="mode === 'system'" value="operation" :disabled="!seedEngagementId">
               {{ $t('br.level.operation') }}
             </n-radio-button>
           </n-radio-group>
@@ -75,7 +76,9 @@
               </option>
             </select>
           </label>
-          <span class="br-note">{{ $t('br.level.hint') }}</span>
+          <span class="br-note">{{
+            $t(mode === 'system' ? 'br.level.hint' : 'br.level.hintKill')
+          }}</span>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
         <p v-if="zkbPending > 0" class="br-note" role="status">
@@ -134,6 +137,9 @@
                   }}
                   ·
                   {{ $t('br.head.duration', { minutes: durationMinutes }) }}
+                  <template v-if="currentNear">
+                    · {{ $t('br.children.near', { name: currentNear }) }}
+                  </template>
                 </p>
               </div>
               <div class="br-head-totals">
@@ -238,6 +244,53 @@
                 $t('br.detail.reset')
               }}</n-button>
             </p>
+
+            <section v-if="childList.length" class="br-children-block">
+              <h3>
+                {{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}
+              </h3>
+              <div class="br-scroll">
+                <table class="br-table br-children">
+                  <thead>
+                    <tr>
+                      <th>{{ $t('br.kills.time') }}</th>
+                      <th>{{ $t('br.children.place') }}</th>
+                      <th class="num">{{ $t('br.cols.kills') }}</th>
+                      <th class="num">{{ $t('br.children.value') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="child in childList" :key="child.id">
+                      <td class="num">
+                        <a :href="child.url" target="_blank" rel="noopener noreferrer">
+                          {{ formatUtc(Date.parse(child.startedAt)) }}
+                        </a>
+                        <span class="br-muted">{{ childDuration(child) }}</span>
+                      </td>
+                      <td>
+                        {{ systemList(child.systems) }}
+                        <span v-if="nearName(child.locationID)" class="br-muted">
+                          · {{ $t('br.children.near', { name: nearName(child.locationID) }) }}
+                        </span>
+                        <span v-if="child.offsetKm !== undefined && !nearName(child.locationID)" class="br-muted">
+                          ·
+                          {{
+                            $t('br.children.offset', {
+                              distance: formatDistance(child.offsetKm),
+                            })
+                          }}
+                        </span>
+                        <span v-if="child.children > 1" class="br-muted">
+                          · {{ $t('br.children.inside', { count: child.children }) }}
+                        </span>
+                      </td>
+                      <td class="num">{{ child.kills }}</td>
+                      <td class="num">{{ formatCompactPrice(child.isk) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
             <n-tabs v-model:value="detailTab" type="line" size="small" animated>
               <n-tab-pane name="involved" :tab="$t('br.tabs.involved')">
@@ -464,54 +517,10 @@
               </n-tab-pane>
 
               <n-tab-pane
-                v-if="childList.length || current.unit.links?.length"
+                v-if="current.unit.links?.length"
                 name="parts"
                 :tab="$t('br.tabs.parts')"
               >
-                <template v-if="childList.length">
-                  <h3>
-                    {{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}
-                  </h3>
-                  <div class="br-scroll">
-                    <table class="br-table br-children">
-                      <thead>
-                        <tr>
-                          <th>{{ $t('br.kills.time') }}</th>
-                          <th>{{ $t('br.children.place') }}</th>
-                          <th class="num">{{ $t('br.cols.kills') }}</th>
-                          <th class="num">{{ $t('br.children.value') }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="child in childList" :key="child.id">
-                          <td class="num">
-                            <a :href="child.url" target="_blank" rel="noopener noreferrer">
-                              {{ formatUtc(Date.parse(child.startedAt)) }}
-                            </a>
-                            <span class="br-muted">{{ childDuration(child) }}</span>
-                          </td>
-                          <td>
-                            {{ systemList(child.systems) }}
-                            <span v-if="child.offsetKm !== undefined" class="br-muted">
-                              ·
-                              {{
-                                $t('br.children.offset', {
-                                  distance: formatDistance(child.offsetKm),
-                                })
-                              }}
-                            </span>
-                            <span v-if="child.children > 1" class="br-muted">
-                              · {{ $t('br.children.inside', { count: child.children }) }}
-                            </span>
-                          </td>
-                          <td class="num">{{ child.kills }}</td>
-                          <td class="num">{{ formatCompactPrice(child.isk) }}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </template>
-
                 <template v-if="current.unit.links?.length">
                   <h3>{{ $t('br.links.title') }}</h3>
                   <ul class="br-links">
@@ -535,6 +544,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { resolveEntityNames } from '@/core/esi/entityNames';
+import { resolveCelestialNames } from '@/core/esi/celestials';
 import {
   getSystemRow,
   searchSystems,
@@ -542,6 +552,7 @@ import {
   type SdeSystemSearchRow,
 } from '@/core/industry';
 import { getType, pickLocale } from '@/core/sde';
+import { getImageUrl } from '@/core/images';
 import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -566,7 +577,12 @@ import { sideColor, OTHER_COLOR } from '@/modules/battle-report/domain/colors';
 import { findLoneParties, inferLoneParties, type LoneEvidence } from '@/modules/battle-report/domain/lone';
 import { characterIdsOf, computePilots } from '@/modules/battle-report/domain/pilots';
 import type { SideDamage } from '@/modules/battle-report/domain/pilots';
-import { buildChildList, buildKillList, type ChildRow } from '@/modules/battle-report/domain/killList';
+import {
+  buildChildList,
+  buildKillList,
+  commonLocation,
+  type ChildRow,
+} from '@/modules/battle-report/domain/killList';
 import { buildTimeline } from '@/modules/battle-report/domain/timeline';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
 import {
@@ -599,7 +615,8 @@ const loading = ref(false);
 const error = ref('');
 
 const result = ref<DiscoverResult | null>(null);
-const level = ref<BattleLevel>('engagement');
+/** 按击杀查默认看整场战斗；"按系统与时间"附加模式从遭遇开始 */
+const level = ref<BattleLevel>('battle');
 const ourSideId = ref('side-1');
 const opExpansion = ref<OperationExpansion | null>(null);
 const opKey = ref('');
@@ -657,6 +674,43 @@ const systemOptions = computed(() => {
 });
 
 const systemList = (ids: number[]) => ids.map((id) => systemName(id)).join(' → ');
+
+/** 切换查询方式：丢掉上一个模式的结果，层级回到该模式的默认值 */
+const onModeChange = (value: string) => {
+  if (value !== 'kill' && value !== 'system') return;
+  if (mode.value === value) return;
+  stopZkbRefresh();
+  zkbTarget = undefined;
+  mode.value = value;
+  result.value = null;
+  expansion.value = null;
+  expansionSeed.value = undefined;
+  opExpansion.value = null;
+  opKey.value = '';
+  seedEngagementId.value = undefined;
+  selectedId.value = undefined;
+  expandError.value = '';
+  error.value = '';
+  level.value = value === 'kill' ? 'battle' : 'engagement';
+  router.replace({ query: {} }).catch(() => undefined);
+};
+
+/** zKill 标出的最近天体/空间站的名称；按星系懒加载，取不到的不显示 */
+const celestialNames = ref(new Map<number, string>());
+const nearName = (id: number | undefined): string | undefined =>
+  id ? celestialNames.value.get(id) : undefined;
+const loadCelestials = async (rows: { systems: number[]; locationID?: number }[]) => {
+  const bySystem = new Map<number, number[]>();
+  for (const row of rows) {
+    const system = row.systems[0];
+    if (system === undefined || !row.locationID || celestialNames.value.has(row.locationID)) continue;
+    bySystem.set(system, [...(bySystem.get(system) ?? []), row.locationID]);
+  }
+  for (const [system, ids] of bySystem) {
+    const found = await resolveCelestialNames(system, ids);
+    if (found.size) celestialNames.value = new Map([...celestialNames.value, ...found]);
+  }
+};
 
 const seedUnit = computed(() => {
   const engagement = result.value?.engagements.find((e) => e.id === seedEngagementId.value);
@@ -758,6 +812,15 @@ const timeline = computed(() => {
   return buildTimeline(entry.unit.kills, entry.analysis.assignment, bucketMs);
 });
 
+/** 分享图用的图标地址（和页面上的小图标同一个图片服务） */
+const iconUrl = (category: 'alliances' | 'corporations' | 'types', id: number): string | undefined => {
+  try {
+    return getImageUrl({ category, id, size: 64 });
+  } catch {
+    return undefined;
+  }
+};
+
 const sharing = ref(false);
 const shareStatus = ref('');
 const copyShare = async () => {
@@ -778,8 +841,7 @@ const copyShare = async () => {
         isk: formatCompactPrice(analysis.iskTotal),
         points: analysis.pointsTotal,
       }),
-      columns: {
-        side: i18n.t('br.detail.sideColumn'),
+      labels: {
         pilots: i18n.t('br.cols.pilots'),
         kills: i18n.t('br.cols.kills'),
         losses: i18n.t('br.cols.losses'),
@@ -787,13 +849,21 @@ const copyShare = async () => {
         iskLost: i18n.t('br.cols.iskLost'),
         efficiency: i18n.t('br.cols.efficiency'),
         points: i18n.t('br.cols.points'),
+        shipsLost: i18n.t('br.team.shipsLost'),
+        damage: i18n.t('br.team.damage'),
+        moreGroups: (count) => i18n.t('br.share.moreGroups', { count }),
       },
       rows: rows.value.map((row) => ({
         id: row.id,
         label: row.label,
-        parties: row.parties,
         stats: row.stats,
+        groups: (pilotData.value.get(row.id)?.groups ?? []).map((group) => ({
+          icon: iconUrl(partyCategory(group.party), partyId(group.party)),
+          name: partyName(group.party),
+          pilots: group.pilots,
+        })),
         ships: row.ships.map((ship) => ({
+          icon: iconUrl('types', ship.typeID),
           name: shipName(ship.typeID),
           flown: ship.flown,
           lost: ship.lost,
@@ -804,9 +874,10 @@ const copyShare = async () => {
       note: i18n.t('br.note'),
       footer: 'EVE Multitool · zKillboard · ESI',
       formatIsk: formatCompactPrice,
-      shipLine: (name, flown, lost) => `${name} ${flown}/${lost}`,
+      formatDamage,
+      shipLine: (flown, lost) => `${flown} / ${lost}`,
     });
-    const blob = await canvasToBlob(renderShareCanvas(model));
+    const blob = await canvasToBlob(await renderShareCanvas(model));
     if (await copyImageBlob(blob)) {
       shareStatus.value = i18n.t('br.share.copied');
     } else {
@@ -925,6 +996,20 @@ const killList = computed(() =>
 );
 
 const childList = computed(() => (current.value ? buildChildList(current.value.unit) : []));
+watch(childList, (list) => void loadCelestials(list), { immediate: true });
+/** 遭遇层：这一处在哪个天体/空间站附近 */
+const currentNear = computed(() => {
+  const unit = current.value?.unit;
+  return unit?.level === 'engagement' ? nearName(commonLocation(unit.kills)) : undefined;
+});
+watch(
+  current,
+  (entry) => {
+    if (entry?.unit.level !== 'engagement') return;
+    void loadCelestials([{ systems: entry.unit.systems, locationID: commonLocation(entry.unit.kills) }]);
+  },
+  { immediate: true },
+);
 const AU_KM = 149_597_871;
 const formatDistance = (km: number): string =>
   km >= 1_000_000 ? `${(km / AU_KM).toFixed(1)} AU` : `${km.toLocaleString()} km`;
@@ -1143,7 +1228,9 @@ const run = async () => {
     }
     const found = await discoverEngagements(killSource, target);
     result.value = found;
-    level.value = 'engagement';
+    const wanted: BattleLevel = mode.value === 'kill' ? 'battle' : 'engagement';
+    const levelChanged = level.value !== wanted;
+    level.value = wanted;
     expansion.value = null;
     expansionSeed.value = undefined;
     opExpansion.value = null;
@@ -1158,6 +1245,8 @@ const run = async () => {
     router.replace({ query }).catch(() => undefined);
     zkbTarget = target;
     scheduleZkbRefresh();
+    // 层级没变时 watch 不会触发，默认的战斗层要自己展开一次
+    if (wanted === 'battle' && !levelChanged) await expand();
   } catch (caught) {
     error.value = i18n.t('br.errors.failed', { message: (caught as Error).message });
   } finally {

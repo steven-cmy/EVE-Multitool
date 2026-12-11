@@ -23,35 +23,38 @@ const input = (): ShareInput => ({
   title: 'Battle',
   subtitle: 'Jita',
   summary: '5 kills',
-  columns: {
-    side: 'Side',
-    pilots: 'Pilots',
+  labels: {
+    pilots: 'pilots',
     kills: 'Kills',
     losses: 'Losses',
     iskKilled: 'ISK killed',
     iskLost: 'ISK lost',
     efficiency: 'Eff',
     points: 'Pts',
+    shipsLost: 'Ships lost',
+    damage: 'Damage',
+    moreGroups: (count) => `+${count} more`,
   },
   rows: [
     {
       id: 'side-1',
       label: 'Side 1',
-      parties: 'Alpha',
       stats: stats({}),
+      groups: Array.from({ length: 8 }, (_, i) => ({
+        icon: i === 0 ? 'https://img/a.png' : undefined,
+        name: `Alliance ${i}`,
+        pilots: 8 - i,
+      })),
       ships: [
-        { name: 'Rifter', flown: 3, lost: 1 },
-        { name: 'A', flown: 1, lost: 0 },
-        { name: 'B', flown: 1, lost: 0 },
-        { name: 'C', flown: 1, lost: 0 },
-        { name: 'D', flown: 1, lost: 0 },
+        { name: 'Rifter', flown: 3, lost: 1, icon: 'https://img/s.png' },
+        ...Array.from({ length: 14 }, (_, i) => ({ name: `S${i}`, flown: 1, lost: 0 })),
       ],
     },
     {
       id: 'other',
       label: 'Others',
-      parties: '',
       stats: stats({ sideId: 'other', efficiency: null }),
+      groups: [],
       ships: [],
     },
   ],
@@ -67,17 +70,23 @@ const input = (): ShareInput => ({
   note: 'note',
   footer: 'footer',
   formatIsk: (v) => `${v / 1e6}M`,
-  shipLine: (name, f, l) => `${name} ${f}/${l}`,
+  formatDamage: (v) => String(v),
+  shipLine: (f, l) => `${f} / ${l}`,
 });
 
 describe('buildShareModel', () => {
-  it('整理出每行的数字、颜色和最多 4 种舰船', () => {
+  it('每拨整理成统计、最多 6 个势力（其余合并成一行）和 12 种舰船，带图标地址', () => {
     const model = buildShareModel(input());
-    expect(model.columns).toHaveLength(8);
-    expect(model.rows[0]!.cells).toEqual(['7', '3', '2', '1.5M', '0.5M', '75.0%', '4 / 1']);
-    expect(model.rows[0]!.ships).toBe('Rifter 3/1   A 1/0   B 1/0   C 1/0');
-    expect(model.rows[1]!.cells[5]).toBe('—');
-    expect(model.rows[0]!.color).not.toBe(model.rows[1]!.color);
+    const side = model.rows[0]!;
+    expect(side.stats.map((s) => s.value)).toEqual(['0.5M', '1.5M', '75.0%', '2', '100', '4 / 1']);
+    expect(side.pilots).toBe('7 pilots');
+    expect(side.groups).toHaveLength(7);
+    expect(side.groups[0]).toEqual({ icon: 'https://img/a.png', text: '(8) Alliance 0' });
+    expect(side.groups[6]!.text).toBe('+2 more');
+    expect(side.ships).toHaveLength(12);
+    expect(side.ships[0]).toEqual({ icon: 'https://img/s.png', name: 'Rifter', counts: '3 / 1' });
+    expect(model.rows[1]!.stats[2]!.value).toBe('—');
+    expect(side.color).not.toBe(model.rows[1]!.color);
   });
 
   it('时间线按拨堆叠，空桶保留为空柱', () => {
@@ -87,11 +96,13 @@ describe('buildShareModel', () => {
     expect(model.bars[1]).toEqual([]);
   });
 
-  it('高度随行数变化，没有时间线时更矮', () => {
+  it('竖向布局：高度随势力、舰船和拨数增加，没有时间线时更矮', () => {
     const model = buildShareModel(input());
     const taller = { ...model, rows: [...model.rows, model.rows[0]!] };
     expect(shareHeight(taller)).toBeGreaterThan(shareHeight(model));
     expect(shareHeight({ ...model, bars: [] })).toBeLessThan(shareHeight(model));
+    const fewer = { ...model, rows: [{ ...model.rows[0]!, ships: [] }, model.rows[1]!] };
+    expect(shareHeight(fewer)).toBeLessThan(shareHeight(model));
   });
 });
 
