@@ -97,14 +97,16 @@ describe('战报页面', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('战役层与按时间查放在附加模式里', async () => {
+  it('星系与时间区间放在附加模式里', async () => {
     const wrapper = await mountView({ kill: '1' });
     const level = wrapper.find('.br-levels');
     expect(level.text()).not.toContain('Operation');
     const extra = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Extra modes');
     await extra?.trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('Solar system');
+    expect(wrapper.text()).toContain('Systems (pick several)');
+    expect(wrapper.text()).toContain('From (UTC)');
+    expect(wrapper.text()).toContain('To (UTC)');
     expect(wrapper.find('.br-levels').exists()).toBe(false);
   });
 

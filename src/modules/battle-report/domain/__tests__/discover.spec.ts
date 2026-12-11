@@ -3,6 +3,7 @@ import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 import {
   discoverAll,
   discoverEngagements,
+  discoverRange,
   fetchSystemWindow,
   fetchWindow,
   monthsBetween,
@@ -11,6 +12,7 @@ import {
   pickEngagement,
   type KillSource,
 } from '../discover';
+import { unitOfRange } from '../analysis';
 import type { BattleKillmail } from '../types';
 
 let nextId = 1;
@@ -228,5 +230,24 @@ describe('discoverAll', () => {
     const picked = result.engagements.find((e) => e.id === result.selectedID)!;
     expect(picked.kills.some((k) => k.killmailID === a[0]!.killmailID)).toBe(true);
     expect(result.isolated).toHaveLength(0);
+  });
+});
+
+describe('discoverRange', () => {
+  it('多个星系同一段时间：全部击杀都算，区间外的不算，汇总单元按时间排并带上各处遭遇', async () => {
+    const a = [mk(T, 1, 1), mk(T + 60_000, 1, 2), mk(T + 120_000, 1, 3)];
+    const b = [mk(T + 90_000, 2, 4)];
+    const outside = [mk(T + 5 * 3_600_000, 1, 5), mk(T - 5 * 3_600_000, 2, 6)];
+    const { source } = fakeSource([...a, ...b, ...outside]);
+    const found = await discoverRange(source, [1, 2, 1], T - 60_000, T + 3_600_000);
+    expect(found.kills.map((k) => k.killmailID)).toEqual(
+      [...a, ...b].sort((x, y) => Date.parse(x.time) - Date.parse(y.time)).map((k) => k.killmailID),
+    );
+    const unit = unitOfRange(found.engagements, found.kills);
+    expect(unit.level).toBe('battle');
+    expect(unit.systems).toEqual([1, 2, 1].filter((v, i, all) => all.indexOf(v) === i));
+    expect(unit.kills).toHaveLength(4);
+    expect(unit.children!.length).toBe(found.engagements.length);
+    expect(found.isolated.length + found.engagements.reduce((n, e) => n + e.kills.length, 0)).toBe(4);
   });
 });

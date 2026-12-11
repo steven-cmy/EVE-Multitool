@@ -305,3 +305,30 @@ export async function discoverAll(
     toMs: Math.max(...results.map((r) => r.toMs)),
   };
 }
+
+/** 区间统计最多覆盖多久：免得一次把 zKill 翻个底朝天 */
+export const MAX_RANGE_MS = 72 * HOUR;
+
+/**
+ * 传统的"星系 + 时间区间"：所有给定星系在这段时间里的全部击杀，不追击、不判定相关性。
+ * 遭遇仍按星系和地点划分，方便逐处查看；汇总单元由调用方用全部击杀生成。
+ */
+export async function discoverRange(
+  source: KillSource,
+  systemIDs: number[],
+  fromMs: number,
+  toMs: number,
+): Promise<DiscoverResult> {
+  const byId = new Map<number, BattleKill>();
+  for (const systemID of [...new Set(systemIDs)]) {
+    for (const kill of normalizeKills(await fetchSystemWindow(source, systemID, fromMs, toMs))) {
+      byId.set(kill.killmailID, kill);
+    }
+  }
+  const kills = [...byId.values()].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+  const { engagements, isolated } = clusterEngagements(kills);
+  const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
+  return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
+}

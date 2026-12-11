@@ -6,21 +6,23 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "Sistema y hora",
+        "system": "Sistemas y rango de tiempo",
         "extra": "Modos adicionales"
       },
       "kill": "Enlace o ID del killmail",
       "killHint": "Un enlace de killmail de zKillboard o ESI, o el ID numérico",
-      "system": "Sistema solar",
+      "system": "Sistemas (varios)",
       "systemHint": "Buscar por nombre o ID",
       "time": "Hora (UTC)",
       "timeHint": "Por ejemplo 2026-12-01 18:30",
       "run": "Buscar combates",
       "running": "Buscando…",
-      "extraHint": "Búsqueda por sistema y hora, y unión de batallas en una operación. Son modos adicionales, fuera del flujo normal.",
+      "extraHint": "Suma todos los killmails de los sistemas elegidos en un rango de tiempo. Modo extra, fuera del flujo por defecto.",
       "addKill": "Añadir",
       "addKillHint": "Añadir otro killmail de origen (enlace o ID)",
-      "removeKill": "Quitar"
+      "removeKill": "Quitar",
+      "from": "Desde (UTC)",
+      "to": "Hasta (UTC)"
     },
     "errors": {
       "badKill": "Eso no es un enlace ni un ID de killmail.",
@@ -28,7 +30,8 @@
       "noSystem": "Elige un sistema solar.",
       "notFound": "zKillboard no tiene ese killmail.",
       "failed": "No se pudieron cargar los killmails: {message}",
-      "trackFailed": "No se pudo seguir la batalla entre sistemas: {message}"
+      "trackFailed": "No se pudo seguir la batalla entre sistemas: {message}",
+      "badRange": "El final debe ser posterior al inicio y el rango, de 72 horas como máximo."
     },
     "status": {
       "zkbFilling": "Los puntos, el valor y otros datos de zKillboard de {count} killmails se están completando en el servidor; la página se actualiza sola.",
@@ -74,7 +77,9 @@
       "hint": "Un enfrentamiento es un lugar de un sistema. Una batalla une varios lugares o una persecución entre sistemas. Una operación une varias batallas de la misma flota en pocas horas, incluso contra enemigos distintos.",
       "operation": "Operación",
       "ourSide": "Nuestro bando",
-      "hintKill": "Un encuentro es un lugar en un sistema. Una batalla une varios lugares, o una persecución entre sistemas."
+      "hintKill": "Un encuentro es un lugar en un sistema. Una batalla une varios lugares, o una persecución entre sistemas.",
+      "range": "Total del rango",
+      "hintRange": "El total del rango cuenta todos los killmails de los sistemas elegidos en ese periodo, sin perseguir. Los encuentros son combates en un lugar de un sistema."
     },
     "timeline": {
       "title": "ISK perdidos a lo largo del tiempo",

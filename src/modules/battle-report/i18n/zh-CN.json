@@ -6,21 +6,23 @@
     "input": {
       "mode": {
         "kill": "击毁报告",
-        "system": "星系与时间",
+        "system": "星系与时间区间",
         "extra": "附加模式"
       },
       "kill": "击毁报告链接或 ID",
       "killHint": "zKillboard 或 ESI 的击毁报告链接，或纯数字 ID",
-      "system": "星系",
+      "system": "星系（可多选）",
       "systemHint": "按名称或 ID 搜索",
       "time": "时间（UTC）",
       "timeHint": "例如 2026-12-01 18:30",
       "run": "查找战斗",
       "running": "查找中…",
-      "extraHint": "按星系与时间查找，并可把多场战斗合并成战役。这是附加模式，不在默认流程里。",
+      "extraHint": "选一个或多个星系和同一段时间，直接统计这些星系在这段时间里的全部击毁。这是附加模式，不在默认流程里。",
       "addKill": "追加",
       "addKillHint": "追加源击杀（链接或 ID）",
-      "removeKill": "移除"
+      "removeKill": "移除",
+      "from": "开始时间（UTC）",
+      "to": "结束时间（UTC）"
     },
     "errors": {
       "badKill": "这不是击毁报告链接或 ID。",
@@ -28,7 +30,8 @@
       "noSystem": "请选择星系。",
       "notFound": "zKillboard 上没有这封击毁报告。",
       "failed": "无法加载击毁报告：{message}",
-      "trackFailed": "无法跨星系跟踪这场战斗：{message}"
+      "trackFailed": "无法跨星系跟踪这场战斗：{message}",
+      "badRange": "结束时间要晚于开始时间，且区间不超过 72 小时。"
     },
     "status": {
       "zkbFilling": "还有 {count} 封击毁报告的点数、价值等数据正在后台补全，页面会自动更新。",
@@ -74,7 +77,9 @@
       "hint": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起；行动是几个小时内同一支舰队打的几场战斗，对手可以各不相同。",
       "operation": "行动",
       "ourSide": "我方",
-      "hintKill": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起。"
+      "hintKill": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起。",
+      "range": "区间汇总",
+      "hintRange": "区间汇总是所选星系在这段时间里的全部击毁，不做追击；遭遇是同一星系里同一位置的交火。"
     },
     "timeline": {
       "title": "各时段损失 ISK",

@@ -6,21 +6,23 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "System and time",
+        "system": "Systems and time range",
         "extra": "Extra modes"
       },
       "kill": "Killmail link or ID",
       "killHint": "A zKillboard or ESI killmail link, or the numeric ID",
-      "system": "Solar system",
+      "system": "Systems (pick several)",
       "systemHint": "Search by name or ID",
       "time": "Time (UTC)",
       "timeHint": "For example 2026-12-01 18:30",
       "run": "Find battles",
       "running": "Searching…",
-      "extraHint": "Search by system and time, and join battles into an operation. These are additional modes, not part of the normal flow.",
+      "extraHint": "Add up every killmail in the chosen systems over one time range. Extra mode, not part of the default flow.",
       "addKill": "Add",
       "addKillHint": "Add another source killmail (link or ID)",
-      "removeKill": "Remove"
+      "removeKill": "Remove",
+      "from": "From (UTC)",
+      "to": "To (UTC)"
     },
     "errors": {
       "badKill": "That is not a killmail link or ID.",
@@ -28,7 +30,8 @@
       "noSystem": "Choose a solar system.",
       "notFound": "zKillboard has no such killmail.",
       "failed": "Could not load killmails: {message}",
-      "trackFailed": "Could not follow the battle across systems: {message}"
+      "trackFailed": "Could not follow the battle across systems: {message}",
+      "badRange": "The end must be after the start, and the range at most 72 hours."
     },
     "status": {
       "zkbFilling": "Points, value and other zKillboard data for {count} kills are still being filled in on the server; this page updates by itself.",
@@ -74,7 +77,9 @@
       "hint": "An engagement is one place in one system. A battle joins several places, or a chase across systems. An operation joins several battles of the same fleet within a few hours, even against different enemies.",
       "operation": "Operation",
       "ourSide": "Our side",
-      "hintKill": "An engagement is one place in one system. A battle joins several places, or a chase across systems."
+      "hintKill": "An engagement is one place in one system. A battle joins several places, or a chase across systems.",
+      "range": "Range total",
+      "hintRange": "The range total counts every killmail in the chosen systems in that period, with no chasing. Encounters are fights at one place in one system."
     },
     "timeline": {
       "title": "ISK lost over time",

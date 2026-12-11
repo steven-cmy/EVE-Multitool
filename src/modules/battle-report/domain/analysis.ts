@@ -87,3 +87,22 @@ export function entityIdsOf(kills: BattleKill[]): number[] {
   }
   return [...ids];
 }
+
+/** 区间汇总：区间里的全部击杀合成一个"战斗"单元，下一级是各处遭遇 */
+export const unitOfRange = (engagements: Engagement[], kills: BattleKill[]): BattleUnit => {
+  const sorted = [...kills].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+  const children = engagements.map(unitOfEngagement);
+  const systems: number[] = [];
+  for (const kill of sorted) if (!systems.includes(kill.solarSystemID)) systems.push(kill.solarSystemID);
+  return {
+    id: sorted[0]?.killmailID ?? 0,
+    level: 'battle',
+    systems,
+    startedAt: sorted[0]?.time ?? '',
+    endedAt: sorted[sorted.length - 1]?.time ?? '',
+    kills: sorted,
+    children,
+  };
+};

@@ -6,21 +6,23 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "Système et heure",
+        "system": "Systèmes et plage horaire",
         "extra": "Modes supplémentaires"
       },
       "kill": "Lien ou ID du killmail",
       "killHint": "Un lien de killmail zKillboard ou ESI, ou l’ID numérique",
-      "system": "Système solaire",
+      "system": "Systèmes (plusieurs)",
       "systemHint": "Rechercher par nom ou ID",
       "time": "Heure (UTC)",
       "timeHint": "Par exemple 2026-12-01 18:30",
       "run": "Trouver les combats",
       "running": "Recherche…",
-      "extraHint": "Recherche par système et heure, et regroupement de batailles en opération. Modes supplémentaires, hors du parcours normal.",
+      "extraHint": "Additionne tous les killmails des systèmes choisis sur une plage horaire. Mode supplémentaire, hors du parcours par défaut.",
       "addKill": "Ajouter",
       "addKillHint": "Ajouter un autre killmail source (lien ou ID)",
-      "removeKill": "Retirer"
+      "removeKill": "Retirer",
+      "from": "De (UTC)",
+      "to": "À (UTC)"
     },
     "errors": {
       "badKill": "Ce n’est ni un lien ni un ID de killmail.",
@@ -28,7 +30,8 @@
       "noSystem": "Choisissez un système solaire.",
       "notFound": "zKillboard ne connaît pas ce killmail.",
       "failed": "Impossible de charger les killmails : {message}",
-      "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}"
+      "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}",
+      "badRange": "La fin doit suivre le début, et la plage ne dépasse pas 72 heures."
     },
     "status": {
       "zkbFilling": "Les points, la valeur et d’autres données zKillboard de {count} killmails sont en cours de récupération sur le serveur ; la page se met à jour toute seule.",
@@ -74,7 +77,9 @@
       "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite entre systèmes. Une opération regroupe plusieurs batailles de la même flotte en quelques heures, même contre des ennemis différents.",
       "operation": "Opération",
       "ourSide": "Notre camp",
-      "hintKill": "Un engagement est un lieu dans un système. Une bataille réunit plusieurs lieux, ou une poursuite entre systèmes."
+      "hintKill": "Un engagement est un lieu dans un système. Une bataille réunit plusieurs lieux, ou une poursuite entre systèmes.",
+      "range": "Total de la plage",
+      "hintRange": "Le total de la plage compte tous les killmails des systèmes choisis sur la période, sans poursuite. Les rencontres sont des combats en un lieu d’un système."
     },
     "timeline": {
       "title": "ISK perdus dans le temps",

@@ -46,7 +46,8 @@
             <label class="br-field br-grow">
               <span>{{ $t('br.input.system') }}</span>
               <n-select
-                v-model:value="systemID"
+                v-model:value="systemIDs"
+                multiple
                 filterable
                 remote
                 clearable
@@ -58,9 +59,17 @@
               />
             </label>
             <label class="br-field">
-              <span>{{ $t('br.input.time') }}</span>
+              <span>{{ $t('br.input.from') }}</span>
               <n-input
-                v-model:value="timeText"
+                v-model:value="fromText"
+                :placeholder="$t('br.input.timeHint')"
+                @keyup.enter="run"
+              />
+            </label>
+            <label class="br-field">
+              <span>{{ $t('br.input.to') }}</span>
+              <n-input
+                v-model:value="toText"
                 :placeholder="$t('br.input.timeHint')"
                 @keyup.enter="run"
               />
@@ -79,9 +88,9 @@
           <n-radio-group v-model:value="level" size="small" name="br-level">
             <n-radio-button value="engagement">{{ $t('br.level.engagement') }}</n-radio-button>
             <n-radio-button value="battle" :disabled="!seedEngagementId">
-              {{ $t('br.level.battle') }}
+              {{ $t(rangeExpansion ? 'br.level.range' : 'br.level.battle') }}
             </n-radio-button>
-            <n-radio-button v-if="mode === 'system'" value="operation" :disabled="!seedEngagementId">
+            <n-radio-button v-if="mode === 'system' && !rangeExpansion" value="operation" :disabled="!seedEngagementId">
               {{ $t('br.level.operation') }}
             </n-radio-button>
           </n-radio-group>
@@ -94,7 +103,7 @@
             </select>
           </label>
           <span class="br-note">{{
-            $t(mode === 'system' ? 'br.level.hint' : 'br.level.hintKill')
+            $t(mode === 'system' ? 'br.level.hintRange' : 'br.level.hintKill')
           }}</span>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
@@ -669,6 +678,7 @@ import {
   analyzeKills,
   entityIdsOf,
   unitOfEngagement,
+  unitOfRange,
   type BattleLevel,
   type BattleUnit,
 } from '@/modules/battle-report/domain/analysis';
@@ -702,6 +712,8 @@ import {
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import {
   discoverAll,
+  discoverRange,
+  MAX_RANGE_MS,
   parseKillInput,
   parseUtcTime,
   type DiscoverResult,
@@ -733,8 +745,11 @@ const addExtraKill = () => {
 const removeExtraKill = (id: number) => {
   extraKills.value = extraKills.value.filter((value) => value !== id);
 };
-const systemID = ref<number | null>(null);
-const timeText = ref('');
+const systemIDs = ref<number[]>([]);
+const fromText = ref('');
+const toText = ref('');
+/** "星系与时间区间"的汇总：区间里的全部击杀合成一个单元，不做追击 */
+const rangeExpansion = ref<BattleExpansion | null>(null);
 const loading = ref(false);
 const error = ref('');
 
@@ -788,9 +803,11 @@ const onSystemSearch = (query: string) => {
   }, 200);
 };
 const systemOptions = computed(() => {
-  const chosen = systemID.value ? systemRows.value.get(systemID.value) : undefined;
   const list = [...systemSearchRows.value];
-  if (chosen && !list.some((row) => row[0] === chosen[0])) list.unshift(chosen);
+  for (const id of systemIDs.value) {
+    const chosen = systemRows.value.get(id);
+    if (chosen && !list.some((row) => row[0] === chosen[0])) list.unshift(chosen);
+  }
   return list.map((row) => ({
     value: row[0],
     label: `${systemRowName(row, lang.value)} (${row[4].toFixed(2)})`,
@@ -1287,6 +1304,12 @@ const expand = async () => {
   const seedId = seedEngagementId.value;
   const seedEngagement = found?.engagements.find((engagement) => engagement.id === seedId);
   if (!seedEngagement || seedId === undefined) return;
+  if (rangeExpansion.value) {
+    expansion.value = rangeExpansion.value;
+    expansionSeed.value = seedId;
+    selectedId.value = rangeExpansion.value.selectedID;
+    return;
+  }
   if (expansion.value && expansionSeed.value === seedId) {
     selectedId.value = expansion.value.selectedID;
     return;
@@ -1443,6 +1466,66 @@ onBeforeUnmount(() => {
   stopZkbRefresh();
 });
 
+/** 星系 + 时间区间：直接统计这些星系在区间里的全部击杀 */
+const runRange = async () => {
+  const fromMs = parseUtcTime(fromText.value);
+  const toMs = parseUtcTime(toText.value);
+  if (!systemIDs.value.length) {
+    error.value = i18n.t('br.errors.noSystem');
+    return;
+  }
+  if (fromMs === undefined || toMs === undefined) {
+    error.value = i18n.t('br.errors.badTime');
+    return;
+  }
+  if (toMs <= fromMs || toMs - fromMs > MAX_RANGE_MS) {
+    error.value = i18n.t('br.errors.badRange');
+    return;
+  }
+  loading.value = true;
+  const found = await discoverRange(killSource, systemIDs.value, fromMs, Math.min(toMs, Date.now()));
+  result.value = found;
+  expansion.value = null;
+  expansionSeed.value = undefined;
+  opExpansion.value = null;
+  opKey.value = '';
+  ourSideId.value = 'side-1';
+  expandError.value = '';
+  manual.value = new Map();
+  searchedSystem.value = systemIDs.value[0]!;
+  seedEngagementId.value = found.selectedID;
+  selectedId.value = found.selectedID;
+  zkbTarget = undefined;
+  if (found.kills.length) {
+    const unit = unitOfRange(found.engagements, found.kills);
+    rangeExpansion.value = {
+      kills: found.kills,
+      battles: [unit],
+      selectedID: unit.id,
+      fromMs,
+      toMs,
+      tracked: [],
+    };
+    level.value = 'battle';
+    expansion.value = rangeExpansion.value;
+    expansionSeed.value = found.selectedID;
+    selectedId.value = unit.id;
+  } else {
+    rangeExpansion.value = null;
+    level.value = 'engagement';
+  }
+  await loadLabels(found.kills, systemIDs.value);
+  router
+    .replace({
+      query: {
+        systems: systemIDs.value.join(','),
+        from: fromText.value.trim(),
+        to: toText.value.trim(),
+      },
+    })
+    .catch(() => undefined);
+};
+
 const run = async () => {
   stopZkbRefresh();
   zkbPolls = 0;
@@ -1477,19 +1560,10 @@ const run = async () => {
       query = { kill: String(killID) };
       if (extraKills.value.length) query.kills = extraKills.value.join(',');
     } else {
-      const atMs = parseUtcTime(timeText.value);
-      if (!systemID.value) {
-        error.value = i18n.t('br.errors.noSystem');
-        return;
-      }
-      if (atMs === undefined) {
-        error.value = i18n.t('br.errors.badTime');
-        return;
-      }
-      loading.value = true;
-      targets = [{ systemID: systemID.value, atMs }];
-      query = { system: String(systemID.value), time: timeText.value.trim() };
+      await runRange();
+      return;
     }
+    rangeExpansion.value = null;
     const target = targets[0]!;
     const found = await discoverAll(killSource, targets);
     result.value = found;
@@ -1530,20 +1604,33 @@ onMounted(async () => {
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
     await run();
-  } else if (typeof system === 'string' && typeof time === 'string') {
+  } else if (typeof route.query.systems === 'string' || typeof system === 'string') {
     mode.value = 'system';
-    const id = Number(system);
-    if (Number.isInteger(id) && id > 0) {
-      const row = await getSystemRow(id).catch(() => undefined);
-      if (row) {
-        systemRows.value.set(id, row);
-        systemRows.value = new Map(systemRows.value);
-        systemSearchRows.value = [row];
-      }
-      systemID.value = id;
-      timeText.value = time;
-      await run();
+    const ids = (typeof route.query.systems === 'string' ? route.query.systems : String(system))
+      .split(',')
+      .map((value) => Number(value))
+      .filter((value) => Number.isSafeInteger(value) && value > 0);
+    if (!ids.length) return;
+    const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
+    for (const row of rows) {
+      if (row) systemRows.value.set(row[0], row);
     }
+    systemRows.value = new Map(systemRows.value);
+    systemSearchRows.value = rows.filter((row): row is SdeSystemSearchRow => !!row);
+    systemIDs.value = ids;
+    if (typeof route.query.from === 'string' && typeof route.query.to === 'string') {
+      fromText.value = route.query.from;
+      toText.value = route.query.to;
+    } else if (typeof time === 'string') {
+      // 旧链接：单个时间点，取前后各一小时
+      const at = parseUtcTime(time);
+      if (at === undefined) return;
+      fromText.value = formatUtc(at - 3_600_000);
+      toText.value = formatUtc(at + 3_600_000);
+    } else {
+      return;
+    }
+    await run();
   }
 });
 </script>

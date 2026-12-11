@@ -6,21 +6,23 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "System und Zeit",
+        "system": "Systeme und Zeitraum",
         "extra": "Zusatzmodi"
       },
       "kill": "Killmail-Link oder ID",
       "killHint": "Ein Killmail-Link von zKillboard oder ESI oder die numerische ID",
-      "system": "Sonnensystem",
+      "system": "Systeme (mehrere wählbar)",
       "systemHint": "Nach Name oder ID suchen",
       "time": "Zeit (UTC)",
       "timeHint": "Zum Beispiel 2026-12-01 18:30",
       "run": "Kämpfe finden",
       "running": "Suche läuft…",
-      "extraHint": "Suche nach System und Zeit und Zusammenfassen von Gefechten zu einer Operation. Zusatzmodi, nicht Teil des normalen Ablaufs.",
+      "extraHint": "Alle Killmails der gewählten Systeme in einem Zeitraum zusammenzählen. Zusatzmodus, nicht Teil des Standardablaufs.",
       "addKill": "Hinzufügen",
       "addKillHint": "Weitere Quell-Killmail (Link oder ID)",
-      "removeKill": "Entfernen"
+      "removeKill": "Entfernen",
+      "from": "Von (UTC)",
+      "to": "Bis (UTC)"
     },
     "errors": {
       "badKill": "Das ist kein Killmail-Link und keine ID.",
@@ -28,7 +30,8 @@
       "noSystem": "Wähle ein Sonnensystem.",
       "notFound": "zKillboard kennt diesen Killmail nicht.",
       "failed": "Killmails konnten nicht geladen werden: {message}",
-      "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}"
+      "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}",
+      "badRange": "Das Ende muss nach dem Start liegen, der Zeitraum höchstens 72 Stunden."
     },
     "status": {
       "zkbFilling": "Punkte, Wert und weitere zKillboard-Daten für {count} Kills werden noch auf dem Server nachgeladen; die Seite aktualisiert sich selbst.",
@@ -74,7 +77,9 @@
       "hint": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme zusammen. Eine Operation fasst mehrere Schlachten derselben Flotte innerhalb weniger Stunden zusammen, auch gegen verschiedene Gegner.",
       "operation": "Operation",
       "ourSide": "Unsere Seite",
-      "hintKill": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme hinweg zusammen."
+      "hintKill": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme hinweg zusammen.",
+      "range": "Zeitraum gesamt",
+      "hintRange": "Die Zeitraum-Summe zählt alle Killmails der gewählten Systeme in dieser Zeit, ohne Verfolgung. Begegnungen sind Gefechte an einem Ort in einem System."
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
