@@ -1,0 +1,10 @@
+{
+  "name": "eve-multitool-kuma-provision",
+  "private": true,
+  "type": "module",
+  "description": "Applies monitors.json to Uptime Kuma, idempotently",
+  "scripts": { "test": "node --test lib.check.mjs" },
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}

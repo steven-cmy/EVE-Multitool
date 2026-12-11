@@ -20,6 +20,8 @@ const dLoc = ref<NDateLocale | null>(null);
 
 const version = __APP_VERSION__;
 const esiCompat = COMPAT_DATE;
+const statusRaw = (import.meta.env.VITE_STATUS_URL ?? '').trim();
+const statusUrl = /^https?:\/\//.test(statusRaw) ? statusRaw : '';
 
 watch(
   () => langStore.getLocale(),
@@ -75,6 +77,7 @@ watch(
         <span class="footer-meta">{{ $t('app.dataSource') }}</span>
         <span class="footer-spacer"></span>
         <span class="footer-links">
+          <a v-if="statusUrl" :href="statusUrl" target="_blank" rel="noopener noreferrer">{{ $t('app.statusPage') }}</a>
           <RouterLink :to="{ name: 'about' }">{{ $t('about.title') }}</RouterLink>
         </span>
         <span class="footer-disclaimer">{{ $t('app.disclaimer') }} {{ $t('app.iconCredit') }}</span>

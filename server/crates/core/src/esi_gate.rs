@@ -52,6 +52,8 @@ fn min_interval(route: &str) -> Duration {
     match route {
         // 每 IP 每分钟 100 次，留余量
         "/markets/{}/history/" => Duration::from_millis(800),
+        // SDE 缓存（sde.evetech.net）没有公开配额，但也别一下子打出几百个：每张表最多 20 次/秒
+        route if route.starts_with("/sde/") => Duration::from_millis(50),
         _ => Duration::ZERO,
     }
 }

@@ -36,19 +36,56 @@ curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:1808
 
 compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
 
-**首次配置**
-1. 打开看板，建管理员账号（密码自己保管）。
-2. 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。
-3. 添加监控，一共四条（间隔 60 秒，重试 2 次）：
-   - **公网可访问**：类型 HTTP(s)，网址 `https://api.itworks.cc/healthz`，关键字 `ok`。这条经过 Cloudflare，能发现 Tunnel 或域名出问题。
-   - **击杀在增长**：类型 HTTP(s) - Json Query，网址 `http://server:8081/v1/admin/status`，请求头 `{"Authorization": "Bearer 你的令牌"}`，表达式 `moduleStatus.kills.newest > $millis() / 1000 - 900`，期望值 `true`（最新一条击杀在 15 分钟内）。
-   - **五个星域都已加载**：同样的网址和请求头，表达式 `$count(moduleStatus.market.regions[loaded = true]) = 5`，期望值 `true`。
-   - **重启告警**：同样的网址和请求头，表达式 `uptimeSeconds > 300`，期望值 `true`。服务重启后 5 分钟内这条会变红并发通知，同时也能看出是不是在反复重启。
-4. 可选：在 compose 里打开 `docker.sock` 那一行后，再加一条类型“Docker 容器”的检查，容器停止时立刻告警（有安全代价，注释里写了）。
+监控由 compose 里的一次性容器 `kuma-provision` 自动配置：每次 Compose Up，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号（Kuma 已用 `UPTIME_KUMA_DB_TYPE=sqlite` 跳过数据库向导）。
 
-`ADMIN_TOKEN` 换了之后，要同步改这三条检查里的请求头。
+**首次需要做的**
+1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名）、`ADMIN_TOKEN`，Compose Up。
+2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
+3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
+
+**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，把 `SERVER_TAG` 改成新版本并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里。
+
+四条受管监控（间隔 60 秒，重试 2 次）：公网可访问（经 Cloudflare 的 `/healthz`）、击杀在增长（15 分钟内有新击杀）、五个星域已加载、重启告警（启动 5 分钟内为红色）。
+
+## 公开状态页
+
+`monitors.json` 的 `statusPages` 声明了公开状态页 `/status/eve-multitool`，只含“公网可访问”和“击杀在增长”，不显示监控地址，内容每次部署按配置重写。
+
+Kuma 本身是管理后台，**不能整个暴露**。在 Cloudflare Zero Trust → Tunnels → 你的 Tunnel → Public Hostname 里，为一个新的子域名（例如 `status.example.com`）添加指向 `http://uptime-kuma:3001` 的规则，并在 Path 里填：
+
+```
+^/(status/|api/status-page/|assets/|upload/|icon\.svg$|favicon\.ico$)
+```
+
+不匹配的路径（登录页、`/dashboard`、socket.io）落到兜底的 404。部署后用无痕窗口确认：`https://status.example.com/status/eve-multitool` 能打开，`https://status.example.com/dashboard` 打不开。前端页脚链接：在仓库的 Settings → Secrets and variables → Actions → Variables 里加 `VITE_STATUS_URL`（上面的完整地址），下次发布时生效；不设置则不显示。
 
 **在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先建好 `KUMA_DATA_PATH` 指向的目录，并在 Env File 里加上 `DATA_PATH` 和 `KUMA_DATA_PATH`（没有它们 compose 会报错）。
+
+## 备份与恢复演练
+
+击杀库 `kills.db`（WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份。
+
+**开启**：在 R2 里建一个专用的桶和只对该桶有“读写对象”权限的 API 令牌，Env File 填 `R2_BUCKET`、`R2_ENDPOINT`（`https://<账号 ID>.r2.cloudflarestorage.com`）、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，然后：
+
+```
+docker compose --profile backup up -d
+```
+
+容器日志里能看到 `replicating to`，桶里出现 `kills.db/` 前缀即成功。同步间隔由 Env File 的 `LITESTREAM_SYNC_INTERVAL` 决定，默认 10 秒（Litestream 自带默认是 1 秒）：R2 的写操作按次收费，间隔越短越贵，服务器出事故时最多丢这么久的数据，个人用 10 到 60 秒都合理。每天快照一次，保留 24 小时的快照和 WAL（R2 上可再配生命周期规则）。
+
+**恢复演练**（不碰线上数据，建议开启后做一次，之后定期做）：Env File 里设 `RESTORE_PATH` 为一个空目录，然后
+
+```
+docker compose --profile restore run --rm litestream-restore
+```
+
+恢复完成后核对（把 `<RESTORE_PATH>` 换成那个目录，确认总数和最新击杀时间和线上接近）：
+
+```
+docker run --rm -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kills.db "pragma integrity_check; select count(*), max(kill_id), datetime(max(ts),'unixepoch') from kills_kill;"
+```
+
+真要恢复线上时：停掉 `server` 和 `litestream`，清空 `DATA_PATH` 里的 `kills.db*`，把恢复出来的 `kills.db` 放回去并改回 `PUID:PGID` 所有者，再启动。
 
 ## 数据来源
 
@@ -58,3 +95,13 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 ## 图标（`MODULES` 里加 `icons`）
 
 服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `ICONS_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。
+
+## SDE 缓存（`MODULES` 里加 `sde`）
+
+前端读 SDE 静态数据（物品、分组、dogma 等）时先问后端，后端没有或过期了才向 sde.evetech.net 取一次并存进数据目录的 `sde.db`（SQLite，上限 256 MB，按最久没读的先删）。只转发白名单里的表和纯数字 id，不是通用代理：接口是 `GET /v1/sde/<表>/<id>`、`GET /v1/sde/<小表>` 和 `GET /v1/sde/release`。
+
+- 新鲜度跟着 CCP 的 release：索引（`/tranquility/latest/`，最多每 5 分钟看一次）里每张表有 `version`，表没变就一直有效；变了先返回旧数据，后台带 `If-None-Match` 重新校验；CCP 出错或被限流时继续用旧数据。404 只在内存里记 60 秒。
+- 对 CCP 的请求都过共用的 ESI 闸门（`esi-gate.json`）：并发、429/`Retry-After` 冷却、每分钟错误预算和 ESI 请求共用；每张表最多 20 次/秒，本模块同时最多 4 个在途请求；同一个 key 的并发请求合并成一次。
+- 地址默认 `https://sde.evetech.net`，测试时可用 `SDE_BASE` 指向别处；`USER_AGENT` 同其他模块。
+- 运维接口 `/v1/admin/status` 的 `sde` 里有命中、过期、未命中、上游请求数和按表的请求排名。
+- 后端没应答时，前端退回直连 CCP，每个浏览器是独立客户端，只受并发上限和 429/503 退避约束，不额外降频；前端在浏览器控制台运行 `__eveSdeStats()` 查看本页面发出的 SDE 请求数（按表，分 backend / fallback / direct）。

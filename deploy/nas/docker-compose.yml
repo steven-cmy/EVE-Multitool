@@ -77,6 +77,8 @@ services:
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
+      # 首次启动跳过“选数据库”向导（用内置 SQLite），好让下面的 kuma-provision 全自动配置
+      UPTIME_KUMA_DB_TYPE: sqlite
     ports:
       - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
     volumes:
@@ -85,6 +87,24 @@ services:
       # 注意：能读 Docker 套接字等于能控制这台机器上所有容器，确认只有内网可达再开；不开也能靠“运行时间”检查发现重启。
       # - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 512m
+    networks: [internal]
+    logging: *logging
+
+  # 监控配置（一次性任务）：每次 compose up 把镜像里的 monitors.json 应用到 Uptime Kuma（缺的创建、变了的更新、手动加的不动），
+  # 首次启动还会用 KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD 创建管理员账号。没填这两个变量时只提示并退出，不影响其余服务。
+  # 加监控：改仓库里 deploy/nas/kuma-provision/monitors.json，随版本发布，更新 SERVER_TAG 后 compose up 即生效。
+  kuma-provision:
+    image: ghcr.io/steven-cmy/eve-multitool-kuma-provision:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
+    restart: "no"
+    depends_on: [uptime-kuma]
+    environment:
+      KUMA_URL: http://uptime-kuma:3001
+      KUMA_ADMIN_USER: ${KUMA_ADMIN_USER:-}
+      KUMA_ADMIN_PASSWORD: ${KUMA_ADMIN_PASSWORD:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ADMIN_URL: http://server:8081
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    mem_limit: 128m
     networks: [internal]
     logging: *logging
 
@@ -114,6 +134,8 @@ services:
                 path: kills.db
                 endpoint: $$R2_ENDPOINT
                 region: auto
+                sign-payload: true
+                sync-interval: $$SYNC_INTERVAL
         EOF
         exec litestream replicate -config /tmp/litestream.yml
     environment:
@@ -121,8 +143,43 @@ services:
       LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_BUCKET: ${R2_BUCKET:-}
+      # 同步间隔：R2 的写操作按次收费，间隔越长越省，事故时最多丢这么久的数据（默认 10 秒，Litestream 自带默认是 1 秒）
+      SYNC_INTERVAL: ${LITESTREAM_SYNC_INTERVAL:-10s}
     volumes:
       - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
+    networks: [internal]
+    logging: *logging
+
+  # 恢复演练（默认不启动）：把 R2 里的 kills.db 恢复到 ${RESTORE_PATH}（宿主机上一个空目录，不要用 DATA_PATH），不碰线上数据。命令：
+  #   docker compose --profile restore run --rm litestream-restore
+  # 恢复完成后核对内容的命令见 README“备份与恢复演练”。
+  litestream-restore:
+    image: litestream/litestream:0.3.13
+    profiles: [restore]
+    user: "${PUID:-99}:${PGID:-100}"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/litestream.yml <<EOF
+        dbs:
+          - path: /restore/kills.db
+            replicas:
+              - type: s3
+                bucket: $$R2_BUCKET
+                path: kills.db
+                endpoint: $$R2_ENDPOINT
+                region: auto
+                sign-payload: true
+        EOF
+        rm -f /restore/kills.db /restore/kills.db-wal /restore/kills.db-shm
+        litestream restore -config /tmp/litestream.yml /restore/kills.db && ls -l /restore
+    environment:
+      LITESTREAM_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+    volumes:
+      - ${RESTORE_PATH:?set RESTORE_PATH, an empty host folder for the restore test}:/restore
     networks: [internal]
     logging: *logging
 
