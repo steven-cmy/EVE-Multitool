@@ -26,6 +26,7 @@
       "trackFailed": "성계를 넘나드는 전투를 추적하지 못했습니다: {message}"
     },
     "status": {
+      "zkbFilling": "킬메일 {count}건의 포인트, 가치 등 zKillboard 데이터를 서버에서 채우는 중입니다. 페이지가 자동으로 갱신됩니다.",
       "loading": "zKillboard에서 킬메일을 가져오는 중…",
       "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…"
     },

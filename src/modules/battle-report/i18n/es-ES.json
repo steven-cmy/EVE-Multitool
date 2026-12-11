@@ -26,6 +26,7 @@
       "trackFailed": "No se pudo seguir la batalla entre sistemas: {message}"
     },
     "status": {
+      "zkbFilling": "Los puntos, el valor y otros datos de zKillboard de {count} killmails se están completando en el servidor; la página se actualiza sola.",
       "loading": "Obteniendo killmails de zKillboard…",
       "tracking": "Siguiendo a las partes principales entre sistemas…"
     },

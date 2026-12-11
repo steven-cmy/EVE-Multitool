@@ -13,9 +13,9 @@ x-logging: &logging
 
 services:
   server:
-    # SERVER_TAG：生产建议钉具体版本（例如 0.33.0），更新和回滚都可控；
-    # latest 只在正式发布（master）时移动，配合手动或自动拉取更新；mb-<短号> 是集成分支的测试版本。
-    image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
+    # SERVER_TAG 不填就用 latest（每次正式发布都会移动）：更新要在 Compose Manager 里先 Pull 再 Up；
+    # 想固定版本或回滚，在 Env File 里写 SERVER_TAG=<版本号，如 1.0.0>。mb-<短号> 是集成分支的测试版本。
+    image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:-latest}
     restart: unless-stopped
     # 默认以 99:100（Unraid 的 nobody:users）运行，数据目录要归这个用户所有；PUID/PGID 可在 Env File 里改。
     # 数据目录必须在 Env File 里用 DATA_PATH 指定（没设置会直接报错，避免悄悄换了新目录）。
@@ -77,6 +77,16 @@ services:
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
+    # 数据目录里还没有 db-config.json（全新安装）时先写一个 SQLite 的，Kuma 就不会停在“选数据库”向导上，
+    # 这样 kuma-provision 才能自动建管理员账号。已有 db-config.json（含内置 MariaDB）或旧的 kuma.db 的目录原样保留。
+    # 不要改用 UPTIME_KUMA_DB_TYPE：它会改写已有的 db-config.json。
+    # 覆盖 entrypoint 会清掉镜像默认的 command，所以 command 要写出来（和镜像里的一致）。
+    entrypoint:
+      - /bin/sh
+      - -c
+      - '[ -f /app/data/db-config.json ] || echo ''{"type":"sqlite"}'' > /app/data/db-config.json; exec /usr/bin/dumb-init -- "$$@"'
+      - --
+    command: ["node", "server/server.js"]
     ports:
       - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
     volumes:
@@ -90,9 +100,9 @@ services:
 
   # 监控配置（常驻小容器，不会退出，否则 compose up --wait 会判定整个栈失败）：启动时和之后每小时把镜像里的 monitors.json 应用到 Uptime Kuma，失败 5 分钟后重试（缺的创建、变了的更新、手动加的不动），
   # 首次启动还会用 KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD 创建管理员账号。没填这两个变量时只提示并待机，不影响其余服务。
-  # 加监控：改仓库里 deploy/nas/kuma-provision/monitors.json，随版本发布，更新 SERVER_TAG 后 compose up 即生效。
+  # 加监控：改仓库里 deploy/nas/kuma-provision/monitors.json，随版本发布，Pull 新镜像后 compose up 即生效。
   kuma-provision:
-    image: ghcr.io/steven-cmy/eve-multitool-kuma-provision:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}
+    image: ghcr.io/steven-cmy/eve-multitool-kuma-provision:${SERVER_TAG:-latest}
     restart: "no"
     depends_on: [uptime-kuma]
     environment:
@@ -145,39 +155,6 @@ services:
       SYNC_INTERVAL: ${LITESTREAM_SYNC_INTERVAL:-10s}
     volumes:
       - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
-    networks: [internal]
-    logging: *logging
-
-  # 恢复演练（默认不启动）：把 R2 里的 kills.db 恢复到 ${RESTORE_PATH}（宿主机上一个空目录，不要用 DATA_PATH），不碰线上数据。命令：
-  #   docker compose --profile restore run --rm litestream-restore
-  # 恢复完成后核对内容的命令见 README“备份与恢复演练”。
-  litestream-restore:
-    image: litestream/litestream:0.3.13
-    profiles: [restore]
-    user: "${PUID:-99}:${PGID:-100}"
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        cat > /tmp/litestream.yml <<EOF
-        dbs:
-          - path: /restore/kills.db
-            replicas:
-              - type: s3
-                bucket: $$R2_BUCKET
-                path: kills.db
-                endpoint: $$R2_ENDPOINT
-                region: auto
-                sign-payload: true
-        EOF
-        rm -f /restore/kills.db /restore/kills.db-wal /restore/kills.db-shm
-        litestream restore -config /tmp/litestream.yml /restore/kills.db && ls -l /restore
-    environment:
-      LITESTREAM_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
-      LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
-      R2_ENDPOINT: ${R2_ENDPOINT:-}
-      R2_BUCKET: ${R2_BUCKET:-}
-    volumes:
-      - ${RESTORE_PATH:?set RESTORE_PATH, an empty host folder for the restore test}:/restore
     networks: [internal]
     logging: *logging
 

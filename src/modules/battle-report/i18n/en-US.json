@@ -26,6 +26,7 @@
       "trackFailed": "Could not follow the battle across systems: {message}"
     },
     "status": {
+      "zkbFilling": "Points, value and other zKillboard data for {count} kills are still being filled in on the server; this page updates by itself.",
       "loading": "Fetching killmails from zKillboard…",
       "tracking": "Following the main parties across systems…"
     },

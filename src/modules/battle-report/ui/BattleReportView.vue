@@ -78,6 +78,9 @@
           <span class="br-note">{{ $t('br.level.hint') }}</span>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
+        <p v-if="zkbPending > 0" class="br-note" role="status">
+          {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
+        </p>
         <p v-if="expandError" class="br-error" role="alert">{{ expandError }}</p>
         <p class="br-note">
           {{
@@ -528,7 +531,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { resolveEntityNames } from '@/core/esi/entityNames';
@@ -989,6 +992,7 @@ const expand = async () => {
     await loadLabels(expanded.kills, [
       ...new Set(expanded.kills.map((kill) => kill.solarSystemID)),
     ]);
+    scheduleZkbRefresh();
   } catch (caught) {
     expandError.value = i18n.t('br.errors.trackFailed', { message: (caught as Error).message });
     level.value = 'engagement';
@@ -1019,6 +1023,7 @@ const expandOperation = async () => {
     await loadLabels(expanded.kills, [
       ...new Set(expanded.kills.map((kill) => kill.solarSystemID)),
     ]);
+    scheduleZkbRefresh();
   } catch (caught) {
     expandError.value = i18n.t('br.errors.trackFailed', { message: (caught as Error).message });
     level.value = 'engagement';
@@ -1043,7 +1048,66 @@ watch(selectedId, (id) => {
   if (level.value === 'engagement') seedEngagementId.value = id;
 });
 
+/**
+ * 后端还在向 zKill 补点数、价值、NPC/Solo/Awox 的击杀数：这些数据是后端懒加载的，
+ * 补完之前先按已有的数据显示，隔一阵静默地重新读一遍（浏览器不访问 zKill）。
+ */
+const zkbPending = ref(0);
+const ZKB_POLL_MS = 20_000;
+const ZKB_MAX_POLLS = 45;
+let zkbTarget: { systemID: number; atMs: number; focusKillID?: number } | undefined;
+let zkbTimer: ReturnType<typeof setTimeout> | undefined;
+let zkbPolls = 0;
+
+const stopZkbRefresh = () => {
+  if (zkbTimer) clearTimeout(zkbTimer);
+  zkbTimer = undefined;
+  zkbPending.value = 0;
+};
+
+const scheduleZkbRefresh = () => {
+  if (zkbTimer) clearTimeout(zkbTimer);
+  zkbTimer = undefined;
+  zkbPending.value = killSource.zkbPending();
+  if (zkbPending.value <= 0 || zkbPolls >= ZKB_MAX_POLLS || !zkbTarget) return;
+  zkbTimer = setTimeout(async () => {
+    zkbTimer = undefined;
+    zkbPolls += 1;
+    const target = zkbTarget;
+    if (!target || loading.value || expanding.value) {
+      scheduleZkbRefresh();
+      return;
+    }
+    try {
+      const found = await discoverEngagements(killSource, target);
+      if (zkbTarget !== target) return;
+      const keep = selectedId.value;
+      result.value = found;
+      if (level.value === 'battle' && expansion.value) {
+        expansion.value = null;
+        await expand();
+      } else if (level.value === 'operation' && opExpansion.value) {
+        opExpansion.value = null;
+        opKey.value = '';
+        await expandOperation();
+      }
+      const stillThere = unitList.value.some((unit) => unit.id === keep);
+      if (keep !== undefined && stillThere) selectedId.value = keep;
+    } catch {
+      // 静默刷新失败就保留现有数据，下一轮再试
+    }
+    scheduleZkbRefresh();
+  }, ZKB_POLL_MS);
+};
+
+onBeforeUnmount(() => {
+  zkbTarget = undefined;
+  stopZkbRefresh();
+});
+
 const run = async () => {
+  stopZkbRefresh();
+  zkbPolls = 0;
   error.value = '';
   let target: { systemID: number; atMs: number; focusKillID?: number };
   let query: Record<string, string>;
@@ -1092,6 +1156,8 @@ const run = async () => {
     selectedId.value = found.selectedID;
     await loadLabels(found.kills, [target.systemID]);
     router.replace({ query }).catch(() => undefined);
+    zkbTarget = target;
+    scheduleZkbRefresh();
   } catch (caught) {
     error.value = i18n.t('br.errors.failed', { message: (caught as Error).message });
   } finally {

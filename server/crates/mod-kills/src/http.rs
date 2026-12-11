@@ -6,15 +6,19 @@ use axum::{
     extract::{Path, Query, State},
     http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
 use serde::Deserialize;
 use utoipa::{IntoParams, OpenApi};
 
 use crate::db::{EntityKind, KillsDb, Side, MAX_RESULT};
-use crate::model::{Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus};
+use crate::model::{
+    Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
+    ZkbRequestResult,
+};
 use crate::time::parse_iso;
+use crate::zkb::{MAX_REQUEST_IDS, WANTED_TTL_SECS};
 
 pub struct KillsState {
     pub db: Arc<KillsDb>,
@@ -145,6 +149,39 @@ async fn one(State(state): Shared, Path(id): Path<i64>) -> Response {
     }
 }
 
+/// 登记需要补 zkb（点数、ISK 价值、NPC/Solo/Awox 标记）的击杀：这些只有 zKillboard 提供，
+/// EVE Ref 归档回填的击杀没有。后台会限速地逐封向 zKill 取并存库，已经有的不重取；
+/// 调用方拿到 `pending > 0` 后隔一阵再重新读击杀即可，浏览器不要直接去访问 zKill。
+#[utoipa::path(
+    post,
+    path = "/v1/kills/zkb",
+    request_body = ZkbRequest,
+    responses((status = 200, description = "登记结果", body = ZkbRequestResult), (status = 400, description = "ID 太多"))
+)]
+async fn request_zkb(State(state): Shared, Json(body): Json<ZkbRequest>) -> Response {
+    if body.ids.len() > MAX_REQUEST_IDS {
+        return error(StatusCode::BAD_REQUEST, "too many ids, at most 5000");
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        });
+    let wanted = match state.db.want_zkb(&body.ids, now).await {
+        Ok(wanted) => wanted,
+        Err(failure) => return database_error(&failure),
+    };
+    match state.db.zkb_queue_len(now, WANTED_TTL_SECS).await {
+        Ok(queue) => Json(ZkbRequestResult {
+            known: wanted.known,
+            pending: wanted.pending,
+            queue,
+        })
+        .into_response(),
+        Err(failure) => database_error(&failure),
+    }
+}
+
 /// 采集状态：处理到的序号、库里的条数和时间范围。
 #[utoipa::path(
     get,
@@ -164,6 +201,7 @@ pub fn routes(state: Arc<KillsState>) -> Router {
         .route("/window", get(window))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
+        .route("/zkb", post(request_zkb))
         .with_state(state)
 }
 
@@ -172,7 +210,7 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(window, entity, one, status),
+    paths(window, entity, one, status, request_zkb),
     components(schemas(
         Kill,
         KillAttacker,
@@ -180,7 +218,9 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
         KillPosition,
         KillVictim,
         KillZkb,
-        KillsStatus
+        KillsStatus,
+        ZkbRequest,
+        ZkbRequestResult
     ))
 )]
 pub struct KillsApi;

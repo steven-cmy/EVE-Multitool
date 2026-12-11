@@ -26,6 +26,7 @@
       "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}"
     },
     "status": {
+      "zkbFilling": "Les points, la valeur et d’autres données zKillboard de {count} killmails sont en cours de récupération sur le serveur ; la page se met à jour toute seule.",
       "loading": "Récupération des killmails sur zKillboard…",
       "tracking": "Suivi des principaux camps à travers les systèmes…"
     },

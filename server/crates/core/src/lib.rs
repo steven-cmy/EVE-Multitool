@@ -49,6 +49,8 @@ pub struct Config {
     pub data_dir: String,
     /// R2Z2 地址，环境变量 `R2Z2_BASE`。
     pub r2z2_base: String,
+    /// zKillboard 查询接口地址，环境变量 `ZKILL_BASE`（只用来懒加载单封击杀的 zkb 附加信息；测试时指向假服务器）。
+    pub zkill_base: String,
     /// 击杀热库保留天数，环境变量 `KILLS_RETENTION_DAYS`，默认 90。
     pub kills_retention_days: u32,
     /// 用 EVE Ref 的每日归档回填多少天的历史击杀，环境变量 `KILLS_BACKFILL_DAYS`，0 关闭，默认 30。
@@ -124,6 +126,7 @@ impl Default for Config {
             sde_base: "https://sde.evetech.net".to_owned(),
             data_dir: "/data".to_owned(),
             r2z2_base: "https://r2z2.zkillboard.com".to_owned(),
+            zkill_base: "https://zkillboard.com".to_owned(),
             kills_retention_days: 90,
             kills_backfill_days: 30,
             everef_base: "https://data.everef.net".to_owned(),
@@ -246,6 +249,9 @@ impl Config {
         }
         if let Some(base) = lookup("R2Z2_BASE").filter(|value| !value.trim().is_empty()) {
             config.r2z2_base = base.trim().trim_end_matches('/').to_owned();
+        }
+        if let Some(base) = lookup("ZKILL_BASE").filter(|value| !value.trim().is_empty()) {
+            config.zkill_base = base.trim().trim_end_matches('/').to_owned();
         }
         if let Some(days) =
             lookup("KILLS_RETENTION_DAYS").and_then(|value| value.trim().parse::<u32>().ok())

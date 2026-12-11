@@ -97,3 +97,63 @@ describe('击杀的后端来源', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
+
+describe('缺 zkb 的击杀交给后端懒加载', () => {
+  const bare = (id: number, time: string) => ({ ...kill(id, time), zkb: null });
+
+  it('取窗口后把缺 zkb 的击杀登记给后端，并记下还在排队的数量', async () => {
+    await goOnline();
+    const posts: unknown[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url.includes('/status')) return reply(status);
+      if (url.endsWith('/v1/kills/zkb')) {
+        posts.push({ method: init?.method, body: JSON.parse(init?.body ?? '{}') });
+        return reply({ known: 2, pending: 2, queue: 7 });
+      }
+      return reply({
+        truncated: false,
+        kills: [bare(1, '2026-12-10T05:10:00Z'), kill(2, '2026-12-10T05:20:00Z'), bare(3, '2026-12-10T05:25:00Z')],
+      });
+    });
+    const source = createBackendKillSource(fallback, fetchMock as never, () => NOW);
+    expect(source.zkbPending()).toBe(0);
+    await source.getWindow(system, from, to);
+    expect(posts).toEqual([{ method: 'POST', body: { ids: [3, 1] } }]);
+    expect(source.zkbPending()).toBe(2);
+  });
+
+  it('登记失败不影响窗口结果', async () => {
+    await goOnline();
+    const source = sourceWith((url) => {
+      if (url.includes('/status')) return reply(status);
+      if (url.endsWith('/v1/kills/zkb')) return reply({}, false);
+      return reply({ truncated: false, kills: [bare(1, '2026-12-10T05:10:00Z')] });
+    });
+    const kills = await source.getWindow(system, from, to);
+    expect(kills).toHaveLength(1);
+    expect(source.zkbPending()).toBe(0);
+  });
+
+  it('单封击杀先问后端，不去访问 zKill', async () => {
+    await goOnline();
+    const direct = vi.fn(async () => []);
+    const source = createBackendKillSource(
+      { getKillmails: direct },
+      vi.fn(async (url: string) =>
+        url.endsWith('/v1/kills/zkb') ? reply({ known: 1, pending: 0, queue: 0 }) : reply(kill(5, '2026-12-10T05:10:00Z')),
+      ) as never,
+      () => NOW,
+    );
+    const found = await source.getKillmails({ entity: { type: 'killID', id: 5 } });
+    expect(found.map((k) => k.killmailID)).toEqual([5]);
+    expect(direct).not.toHaveBeenCalled();
+  });
+
+  it('后端没有这封击杀时才退回直连 zKill', async () => {
+    await goOnline();
+    const direct = vi.fn(async () => []);
+    const source = createBackendKillSource({ getKillmails: direct }, vi.fn(async () => reply({}, false)) as never, () => NOW);
+    await source.getKillmails({ entity: { type: 'killID', id: 5 } });
+    expect(direct).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,7 +1,7 @@
 # NAS 部署（Unraid + Cloudflare Tunnel）
 
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
-2. `SERVER_TAG` 取 GitHub Actions「Server image」工作流推送的 tag：集成分支是 `mb-<提交短号>`；正式发布（合并到 master）是 `X.Y.Z`、`X.Y` 和 `latest`，版本号取自 package.json。生产建议钉具体版本号，回滚就是改回上一个 tag；用 `latest` 时在 Unraid 的 Compose Manager 里点 Compose Pull 再 Up 才会更新。
+2. 镜像标签 `SERVER_TAG` 默认是 `latest`，不用填：正式发布（合并到 master）时 GitHub Actions 的「Server image」工作流会推送 `X.Y.Z`、`X.Y` 和 `latest`（后端和 kuma-provision 同步），版本号取自 package.json；集成分支只推 `mb-<提交短号>`，不动 `latest`。用 `latest` 时 Compose 不会自己拉新镜像：在 Unraid 的 Compose Manager 里先点 Compose Pull，再点 Compose Up 才会更新。想固定版本或回滚，在 Env File 里写 `SERVER_TAG=<版本号>`（例如 `1.0.0`）再 Pull 和 Up，改回上一个版本号就是回滚。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
 4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
@@ -36,14 +36,14 @@ curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:1808
 
 compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
 
-监控由 compose 里的常驻小容器 `kuma-provision` 自动配置（它不退出，因为 `compose up --wait` 遇到退出的服务会判定整个栈失败）：启动时和之后每小时，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号。全新安装时 Kuma 会先让你选数据库类型（SQLite 或内置 MariaDB 均可），选完后配置才会自动应用。**不要给 Kuma 设置 `UPTIME_KUMA_DB_TYPE`**：它会覆盖并改写数据目录里的 `db-config.json`，已有数据的 Kuma 会因此读到一个空库。
+监控由 compose 里的常驻小容器 `kuma-provision` 自动配置（它不退出，因为 `compose up --wait` 遇到退出的服务会判定整个栈失败）：启动时和之后每小时，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号。全新安装不需要手动做任何事：compose 里 Kuma 的启动命令在数据目录还没有 `db-config.json` 时先写一个 SQLite 的，Kuma 就不会停在“选数据库”向导上，账号和监控都由 `kuma-provision` 建好。已有数据的目录（含内置 MariaDB）原样保留。**不要给 Kuma 设置 `UPTIME_KUMA_DB_TYPE`**：它会覆盖并改写数据目录里的 `db-config.json`，已有数据的 Kuma 会因此读到一个空库。
 
 **首次需要做的**
 1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名）、`ADMIN_TOKEN`，Compose Up。
 2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
 3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
 
-**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，把 `SERVER_TAG` 改成新版本并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里；失败会每 5 分钟重试，Kuma 数据被清空时下一轮会自动重建。
+**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，Pull 新镜像（固定了版本的改 `SERVER_TAG`）并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里；失败会每 5 分钟重试，Kuma 数据被清空时下一轮会自动重建。
 
 四条受管监控（间隔 60 秒，重试 2 次）：公网可访问（经 Cloudflare 的 `/healthz`）、击杀在增长（15 分钟内有新击杀）、五个星域已加载、重启告警（启动 5 分钟内为红色）。
 
@@ -73,17 +73,19 @@ docker compose --profile backup up -d
 
 容器日志里能看到 `replicating to`，桶里出现 `kills.db/` 前缀即成功。同步间隔由 Env File 的 `LITESTREAM_SYNC_INTERVAL` 决定，默认 10 秒（Litestream 自带默认是 1 秒）：R2 的写操作按次收费，间隔越短越贵，服务器出事故时最多丢这么久的数据，个人用 10 到 60 秒都合理。每天快照一次，保留 24 小时的快照和 WAL（R2 上可再配生命周期规则）。
 
-**恢复演练**（不碰线上数据，建议开启后做一次，之后定期做）：Env File 里设 `RESTORE_PATH` 为一个空目录，然后
+**恢复演练**（不碰线上数据，建议开启后做一次，之后定期做）：先建一个空目录（不要用 `DATA_PATH`）并 `chown 99:100`，再用一次性容器把 R2 里的库恢复进去（把 `<RESTORE_PATH>` 和 `<R2_*>` 换成 Env File 里的值）：
 
 ```
-docker compose --profile restore run --rm litestream-restore
+docker run --rm --user 99:100 -v <RESTORE_PATH>:/restore -e LITESTREAM_ACCESS_KEY_ID=<R2_ACCESS_KEY_ID> -e LITESTREAM_SECRET_ACCESS_KEY=<R2_SECRET_ACCESS_KEY> --entrypoint sh litestream/litestream:0.3.13 -c 'printf "dbs:\n  - path: /restore/kills.db\n    replicas:\n      - type: s3\n        bucket: <R2_BUCKET>\n        path: kills.db\n        endpoint: <R2_ENDPOINT>\n        region: auto\n        sign-payload: true\n" > /tmp/l.yml && litestream restore -config /tmp/l.yml /restore/kills.db && ls -l /restore'
 ```
 
-恢复完成后核对（把 `<RESTORE_PATH>` 换成那个目录，确认总数和最新击杀时间和线上接近）：
+恢复完成后核对（确认总数和最新击杀时间和线上接近）：
 
 ```
-docker run --rm -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kills.db "pragma integrity_check; select count(*), max(kill_id), datetime(max(ts),'unixepoch') from kills_kill;"
+docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kills.db "pragma integrity_check; select count(*), max(kill_id), datetime(max(ts),'unixepoch') from kills_kill;"
 ```
+
+演练后清空目录：`rm -f <RESTORE_PATH>/kills.db*`。恢复出的库和线上一样大（实测约 363 MB，会随击杀增长），不要长期留着。
 
 真要恢复线上时：停掉 `server` 和 `litestream`，清空 `DATA_PATH` 里的 `kills.db*`，把恢复出来的 `kills.db` 放回去并改回 `PUID:PGID` 所有者，再启动。
 
@@ -91,6 +93,7 @@ docker run --rm -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kills.db "pragma 
 
 - 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
 - 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
+- zKill 独有数据（点数、ISK 价值、NPC/Solo/Awox 标记）按需懒取：只有用户打开某场战斗时，前端才把缺这些字段的击杀登记给后端，后端用文档里的 `GET /api/killID/{id}/` 逐封取、存库，已有的不重取。单线程、约每秒一次，带描述性 User-Agent 和 gzip；429 按 Retry-After 等、403 停一小时（等待时间存库，重启后接着等），5xx 退避；zKill 暂时没有的（还太新或没收录）隔几小时再试。采集和回填从不请求这个接口，浏览器也不直接访问 zKill。排队数在 `/v1/kills/status` 的 `zkbQueue`。
 
 ## 图标（`MODULES` 里加 `icons`）
 
