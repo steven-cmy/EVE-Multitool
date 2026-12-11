@@ -20,7 +20,8 @@ if (process.argv.includes('--dry-run')) {
 }
 if (!user || !password) {
   console.log('KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD not set, skipping monitor provisioning');
-  process.exit(0);
+  setInterval(() => {}, 3600000);
+  await new Promise(() => {});
 }
 
 const emit = (socket, event, ...args) =>
@@ -50,77 +51,95 @@ async function connect() {
   }
 }
 
-const socket = await connect();
-let monitorList = null;
-let notifications = [];
-socket.on('monitorList', (list) => (monitorList = list));
-socket.on('notificationList', (list) => (notifications = list));
+async function apply() {
+  const socket = await connect();
+  let monitorList = null;
+  let notifications = [];
+  socket.on('monitorList', (list) => (monitorList = list));
+  socket.on('notificationList', (list) => (notifications = list));
 
-if (await emit(socket, 'needSetup')) {
-  const created = await emit(socket, 'setup', user, password);
-  if (!created.ok) {
-    console.error(`creating the admin account failed: ${created.msg}`);
-    process.exit(1);
+  if (await emit(socket, 'needSetup')) {
+    const created = await emit(socket, 'setup', user, password);
+    if (!created.ok) {
+      console.error(`creating the admin account failed: ${created.msg}`);
+      socket.close();
+    return false;
+    }
+    console.log('created the admin account');
   }
-  console.log('created the admin account');
-}
-const login = await emit(socket, 'login', { username: user, password, token: '' });
-if (!login.ok) {
-  console.error(`login failed: ${login.msg}${login.tokenRequired ? ' (two-factor is on; provisioning needs an account without it)' : ''}`);
-  process.exit(1);
-}
-for (let waited = 0; monitorList === null && waited < 100; waited += 1) {
-  await new Promise((resolve) => setTimeout(resolve, 100));
-}
-if (monitorList === null) {
-  console.error('did not receive the monitor list');
-  process.exit(1);
-}
+  const login = await emit(socket, 'login', { username: user, password, token: '' });
+  if (!login.ok) {
+    console.error(`login failed: ${login.msg}${login.tokenRequired ? ' (two-factor is on; provisioning needs an account without it)' : ''}`);
+    socket.close();
+    return false;
+  }
+  for (let waited = 0; monitorList === null && waited < 100; waited += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (monitorList === null) {
+    console.error('did not receive the monitor list');
+    socket.close();
+    return false;
+  }
 
-const existing = new Map(Object.values(monitorList).map((monitor) => [monitor.name, monitor]));
-const defaults = defaultNotificationIds(notifications);
-let failed = false;
-const ids = new Map([...existing].map(([name, monitor]) => [name, monitor.id]));
-for (const step of plan(config.monitors, existing, process.env, config.defaults)) {
-  try {
-    if (step.action === 'skip') {
-      console.warn(`skipped ${step.name} (${step.reason})`);
-    } else if (step.action === 'create') {
-      const response = await emit(socket, 'add', { ...step.payload, notificationIDList: defaults });
-      if (!response.ok) throw new Error(response.msg);
-      ids.set(step.name, response.monitorID);
-      console.log(`created ${step.name}`);
-    } else {
-      const attached = mergeNotifications(step.found.notificationIDList, defaults);
-      const notifyChanged = JSON.stringify(attached) !== JSON.stringify(step.found.notificationIDList ?? {});
-      if (step.action === 'update' || notifyChanged) {
-        const response = await emit(socket, 'editMonitor', { ...step.found, ...step.payload, id: step.found.id, notificationIDList: attached });
+  const existing = new Map(Object.values(monitorList).map((monitor) => [monitor.name, monitor]));
+  const defaults = defaultNotificationIds(notifications);
+  let failed = false;
+  const ids = new Map([...existing].map(([name, monitor]) => [name, monitor.id]));
+  for (const step of plan(config.monitors, existing, process.env, config.defaults)) {
+    try {
+      if (step.action === 'skip') {
+        console.warn(`skipped ${step.name} (${step.reason})`);
+      } else if (step.action === 'create') {
+        const response = await emit(socket, 'add', { ...step.payload, notificationIDList: defaults });
         if (!response.ok) throw new Error(response.msg);
-        console.log(`updated ${step.name}${step.keys ? ` (${step.keys.join(', ')})` : ' (notifications)'}`);
+        ids.set(step.name, response.monitorID);
+        console.log(`created ${step.name}`);
       } else {
-        console.log(`up to date ${step.name}`);
+        const attached = mergeNotifications(step.found.notificationIDList, defaults);
+        const notifyChanged = JSON.stringify(attached) !== JSON.stringify(step.found.notificationIDList ?? {});
+        if (step.action === 'update' || notifyChanged) {
+          const response = await emit(socket, 'editMonitor', { ...step.found, ...step.payload, id: step.found.id, notificationIDList: attached });
+          if (!response.ok) throw new Error(response.msg);
+          console.log(`updated ${step.name}${step.keys ? ` (${step.keys.join(', ')})` : ' (notifications)'}`);
+        } else {
+          console.log(`up to date ${step.name}`);
+        }
       }
+    } catch (error) {
+      failed = true;
+      console.error(`failed ${step.name}: ${error.message}`);
     }
-  } catch (error) {
-    failed = true;
-    console.error(`failed ${step.name}: ${error.message}`);
   }
+  for (const def of config.statusPages ?? []) {
+    try {
+      const page = buildStatusPage(def, ids);
+      const got = await emit(socket, 'getStatusPage', def.slug);
+      if (!got.ok) {
+        const added = await emit(socket, 'addStatusPage', def.title, def.slug);
+        if (!added.ok) throw new Error(added.msg);
+      }
+      const saved = await emit(socket, 'saveStatusPage', page.slug, page.config, page.config.icon, page.publicGroupList);
+      if (!saved.ok) throw new Error(saved.msg);
+      console.log(`status page ${def.slug} applied`);
+    } catch (error) {
+      failed = true;
+      console.error(`failed status page ${def.slug}: ${error.message}`);
+    }
+  }
+  socket.close();
+  return !failed;
+
 }
-for (const def of config.statusPages ?? []) {
+
+// Stays running on purpose: a service that exits makes `docker compose up --wait` (Unraid's Compose Manager) fail the whole stack.
+// It applies the config now, again every hour (so a Kuma that lost its data is repaired), and retries after 5 minutes when something failed.
+for (;;) {
+  let ok = false;
   try {
-    const page = buildStatusPage(def, ids);
-    const got = await emit(socket, 'getStatusPage', def.slug);
-    if (!got.ok) {
-      const added = await emit(socket, 'addStatusPage', def.title, def.slug);
-      if (!added.ok) throw new Error(added.msg);
-    }
-    const saved = await emit(socket, 'saveStatusPage', page.slug, page.config, page.config.icon, page.publicGroupList);
-    if (!saved.ok) throw new Error(saved.msg);
-    console.log(`status page ${def.slug} applied`);
+    ok = await apply();
   } catch (error) {
-    failed = true;
-    console.error(`failed status page ${def.slug}: ${error.message}`);
+    console.error(`provisioning failed: ${error.message}`);
   }
+  await new Promise((resolve) => setTimeout(resolve, ok ? 3600000 : 300000));
 }
-socket.close();
-process.exit(failed ? 1 : 0);

@@ -36,14 +36,14 @@ curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:1808
 
 compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
 
-监控由 compose 里的一次性容器 `kuma-provision` 自动配置：每次 Compose Up，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号（Kuma 已用 `UPTIME_KUMA_DB_TYPE=sqlite` 跳过数据库向导）。
+监控由 compose 里的常驻小容器 `kuma-provision` 自动配置（它不退出，因为 `compose up --wait` 遇到退出的服务会判定整个栈失败）：启动时和之后每小时，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号。全新安装时 Kuma 会先让你选数据库类型（SQLite 或内置 MariaDB 均可），选完后配置才会自动应用。**不要给 Kuma 设置 `UPTIME_KUMA_DB_TYPE`**：它会覆盖并改写数据目录里的 `db-config.json`，已有数据的 Kuma 会因此读到一个空库。
 
 **首次需要做的**
 1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名）、`ADMIN_TOKEN`，Compose Up。
 2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
 3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
 
-**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，把 `SERVER_TAG` 改成新版本并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里。
+**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，把 `SERVER_TAG` 改成新版本并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里；失败会每 5 分钟重试，Kuma 数据被清空时下一轮会自动重建。
 
 四条受管监控（间隔 60 秒，重试 2 次）：公网可访问（经 Cloudflare 的 `/healthz`）、击杀在增长（15 分钟内有新击杀）、五个星域已加载、重启告警（启动 5 分钟内为红色）。
 

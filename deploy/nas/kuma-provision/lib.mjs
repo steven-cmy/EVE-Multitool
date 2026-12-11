@@ -109,7 +109,14 @@ export function buildStatusPage(def, ids) {
     showCertificateExpiry: false,
     footerText: def.footerText ?? '',
     customCSS: def.customCSS ?? '',
+    // 较新的 Kuma 要求这些字段存在，analyticsType 必须显式为 null，否则报 Invalid analytics type
     googleAnalyticsId: null,
+    analyticsType: null,
+    analyticsId: null,
+    analyticsScriptUrl: null,
+    analyticsConsentRequired: false,
+    rssTitle: null,
+    showOnlyLastHeartbeat: false,
     domainNameList: [],
     icon: '/icon.svg',
   };

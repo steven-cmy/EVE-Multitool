@@ -77,8 +77,6 @@ services:
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
-      # 首次启动跳过“选数据库”向导（用内置 SQLite），好让下面的 kuma-provision 全自动配置
-      UPTIME_KUMA_DB_TYPE: sqlite
     ports:
       - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
     volumes:
@@ -90,8 +88,8 @@ services:
     networks: [internal]
     logging: *logging
 
-  # 监控配置（一次性任务）：每次 compose up 把镜像里的 monitors.json 应用到 Uptime Kuma（缺的创建、变了的更新、手动加的不动），
-  # 首次启动还会用 KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD 创建管理员账号。没填这两个变量时只提示并退出，不影响其余服务。
+  # 监控配置（常驻小容器，不会退出，否则 compose up --wait 会判定整个栈失败）：启动时和之后每小时把镜像里的 monitors.json 应用到 Uptime Kuma，失败 5 分钟后重试（缺的创建、变了的更新、手动加的不动），
+  # 首次启动还会用 KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD 创建管理员账号。没填这两个变量时只提示并待机，不影响其余服务。
   # 加监控：改仓库里 deploy/nas/kuma-provision/monitors.json，随版本发布，更新 SERVER_TAG 后 compose up 即生效。
   kuma-provision:
     image: ghcr.io/steven-cmy/eve-multitool-kuma-provision:${SERVER_TAG:?set SERVER_TAG, for example 0.33.0 or latest}

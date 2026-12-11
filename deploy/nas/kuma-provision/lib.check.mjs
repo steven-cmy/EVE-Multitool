@@ -34,4 +34,5 @@ test('status page keeps only known monitors and hides addresses', () => {
   const page = buildStatusPage({ slug: 's', title: 't', groups: [{ name: 'g', monitors: ['a', 'gone'] }] }, new Map([['a', 7]]));
   assert.deepEqual(page.publicGroupList, [{ name: 'g', monitorList: [{ id: 7, sendUrl: false }] }]);
   assert.equal(page.config.slug, 's');
+  assert.equal(page.config.analyticsType, null);
 });
