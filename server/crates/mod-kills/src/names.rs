@@ -10,7 +10,7 @@
 //!   网络错误和闸门关着的时候整轮退避，不动这些行。
 //! - 改名：名称取到后 30 天过期，没有待补的 id 时才慢慢重新取（每批之间隔得更久），
 //!   取不到就保留旧名称，下次再说。
-//! - 清理：击杀被保留期清掉后，不再被任何击杀引用的名称跟着清掉，库不会无限长大。
+//! - 保留：名称表不随击杀的保留期清理，永久累积（也供名称前缀搜索用）。
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -265,24 +265,6 @@ impl KillsDb {
             total: row.get(0),
             pending: row.get(1),
         })
-    }
-
-    /// 删掉不再被任何击杀引用的名称，返回删除条数。
-    pub async fn purge_orphan_names(&self) -> Result<u64, sqlx::Error> {
-        self.ready().await?;
-        let removed = sqlx::query(
-            "DELETE FROM kills_name WHERE
-               NOT EXISTS (SELECT 1 FROM kills_kill WHERE victim_character = kills_name.id)
-               AND NOT EXISTS (SELECT 1 FROM kills_kill WHERE victim_corporation = kills_name.id)
-               AND NOT EXISTS (SELECT 1 FROM kills_kill WHERE victim_alliance = kills_name.id)
-               AND NOT EXISTS (SELECT 1 FROM kills_attacker WHERE character_id = kills_name.id)
-               AND NOT EXISTS (SELECT 1 FROM kills_attacker WHERE corporation_id = kills_name.id)
-               AND NOT EXISTS (SELECT 1 FROM kills_attacker WHERE alliance_id = kills_name.id)",
-        )
-        .execute(&self.pool)
-        .await?
-        .rows_affected();
-        Ok(removed)
     }
 }
 

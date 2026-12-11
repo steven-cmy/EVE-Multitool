@@ -261,31 +261,6 @@ async fn refresh_failure_keeps_the_old_name() {
 }
 
 #[tokio::test]
-async fn seeding_picks_up_ids_of_existing_kills_once() {
-    let db = db_with_kill().await;
-    // 模拟旧库：占位行不在（这里直接清空）
-    let removed = db.purge_orphan_names().await.unwrap();
-    assert_eq!(removed, 0, "still referenced");
-    assert_eq!(db.seed_names().await.unwrap(), 0, "already registered");
-    assert_eq!(db.seed_names().await.unwrap(), 0, "only once");
-}
-
-#[tokio::test]
-async fn purge_drops_names_nobody_references() {
-    let db = db_with_kill().await;
-    db.insert_archive(&[archive_kill(2, "2026-12-20T10:00:00Z", 77, 66)])
-        .await
-        .unwrap();
-    assert_eq!(db.name_counts().await.unwrap().total, 9);
-    // 删掉第一封：只被它引用的 97 和 1 没有用了
-    db.purge_before(eve_mod_kills::time::parse_iso("2026-12-10T00:00:00Z").unwrap())
-        .await
-        .unwrap();
-    assert_eq!(db.purge_orphan_names().await.unwrap(), 2);
-    assert_eq!(db.name_counts().await.unwrap().total, 7);
-}
-
-#[tokio::test]
 async fn http_batch_lookup_and_prefix_search() {
     let db = db_with_kill().await;
     let (_fake, client) = spawn(WORLD).await;
@@ -370,4 +345,17 @@ async fn status_reports_name_counts() {
     let db = db_with_kill().await;
     let status = db.status(90).await.unwrap();
     assert_eq!((status.names, status.names_pending), (7, 7));
+}
+
+#[tokio::test]
+async fn names_survive_the_kill_retention_purge() {
+    let db = db_with_kill().await;
+    let (_fake, client) = spawn(WORLD).await;
+    names::step(&client, &db, now()).await.unwrap();
+    db.purge_before(eve_mod_kills::time::parse_iso("2027-01-01T00:00:00Z").unwrap())
+        .await
+        .unwrap();
+    let counts = db.name_counts().await.unwrap();
+    assert_eq!((counts.total, counts.pending), (7, 0));
+    assert_eq!(db.search_names("vict", None, 10).await.unwrap().len(), 3);
 }
