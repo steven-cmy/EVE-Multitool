@@ -1,0 +1,66 @@
+{
+  "log": {
+    "title": "Análisis de registros",
+    "kicker": "FUSIÓN DE GAMELOGS",
+    "intro": "Suelta los registros de combate de varios miembros de la flota para fusionarlos: daño, reparaciones, neuts y control por jugador; los eventos duplicados cuentan una sola vez.",
+    "privacy": "Los registros se analizan en tu navegador y nunca se suben.",
+    "drop": "Suelta aquí los .txt de Gamelog o haz clic para elegirlos",
+    "parsing": "Analizando {name} ({done}/{total})",
+    "clear": "Vaciar todo",
+    "failed": "No se pudo leer {name}",
+    "notice": {
+      "anonymous": "Se ignoraron {n} archivos de sesiones sin iniciar (sin oyente).",
+      "duplicates": "Se omitieron {n} archivos idénticos.",
+      "overlaps": "{n} pares de archivos del mismo personaje se solapan en el tiempo; se conservaron todos los eventos.",
+      "unknown": "{n} líneas de combate no se reconocieron y no se cuentan. Las más comunes:"
+    },
+    "settings": {
+      "gap": "Pausa inactiva (s)",
+      "gapHint": "Las pausas entre disparos mayores que esto no cuentan como tiempo activo para el DPS medio."
+    },
+    "coverage": {
+      "title": "Cobertura",
+      "note": "Las cifras del equipo solo incluyen los personajes subidos. Son un mínimo, no toda la flota.",
+      "character": "Personaje",
+      "files": "Archivos",
+      "from": "Desde (UTC)",
+      "to": "Hasta (UTC)",
+      "events": "Eventos"
+    },
+    "players": {
+      "title": "Jugadores",
+      "hint": "Agrupa los personajes de la misma persona en un jugador para sumarlos.",
+      "own": "Jugador propio"
+    },
+    "summary": {
+      "title": "Resumen por jugador",
+      "player": "Jugador",
+      "damage": "Daño causado",
+      "avgDps": "DPS medio",
+      "peak30": "Pico 30 s",
+      "taken": "Daño recibido",
+      "repOut": "Reparado (dado)",
+      "repIn": "Reparado (recibido)",
+      "neutIn": "Neutralizado (GJ)",
+      "ewarIn": "Control recibido",
+      "missRate": "Tasa de fallo",
+      "team": "Total de personajes subidos",
+      "deflected": "{n} de daño a estructuras fue eliminado por el límite de daño de la estructura y no se cuenta."
+    },
+    "timeline": {
+      "title": "Línea de tiempo",
+      "taken": "Daño recibido (todos)",
+      "bucket": "{n} s por barra"
+    },
+    "pairing": {
+      "title": "Fusión de ambas vistas",
+      "paired": "{n} eventos aparecen en ambos registros y cuentan una vez.",
+      "giverOnly": "{n} solo en el registro de quien lo da (el receptor no subió el suyo).",
+      "receiverOnly": "{n} solo en el registro del receptor (mínimo).",
+      "anomalies": "{n} eventos no se pudieron emparejar aunque ambos subieron registros (desfase horario, análisis o valores distintos).",
+      "ambiguous": "{n} pares tenían varios candidatos igual de buenos y podrían estar con el personaje equivocado.",
+      "offset": "Desfase de reloj de {receiver} respecto a {giver}: {sec} s",
+      "none": "Solo se subió un personaje, así que aún no hay nada que fusionar."
+    }
+  }
+}

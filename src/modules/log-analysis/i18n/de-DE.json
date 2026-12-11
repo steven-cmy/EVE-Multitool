@@ -1,0 +1,66 @@
+{
+  "log": {
+    "title": "Logauswertung",
+    "kicker": "GAMELOG-ZUSAMMENFÜHRUNG",
+    "intro": "Ziehe die Kampflogs mehrerer Flottenmitglieder hierher, um sie zusammenzuführen: Schaden, Reparaturen, Neuts und Kontrolle pro Spieler, doppelt erfasste Ereignisse zählen nur einmal.",
+    "privacy": "Die Logs werden in deinem Browser verarbeitet und nie hochgeladen.",
+    "drop": "Gamelog-.txt-Dateien hier ablegen oder zum Auswählen klicken",
+    "parsing": "Verarbeite {name} ({done}/{total})",
+    "clear": "Alles leeren",
+    "failed": "{name} konnte nicht gelesen werden",
+    "notice": {
+      "anonymous": "{n} Dateien ohne Listener (nicht eingeloggt) wurden ignoriert.",
+      "duplicates": "{n} identische Dateien wurden übersprungen.",
+      "overlaps": "{n} Dateipaare desselben Charakters überlappen sich zeitlich; alle Ereignisse wurden behalten.",
+      "unknown": "{n} Kampfzeilen wurden nicht erkannt und nicht gezählt. Die häufigsten:"
+    },
+    "settings": {
+      "gap": "Pausenschwelle (s)",
+      "gapHint": "Pausen zwischen Schüssen, die länger sind, zählen nicht zur aktiven Zeit für das durchschnittliche DPS."
+    },
+    "coverage": {
+      "title": "Abdeckung",
+      "note": "Teamwerte umfassen nur hochgeladene Charaktere. Sie sind eine Untergrenze, nicht die ganze Flotte.",
+      "character": "Charakter",
+      "files": "Dateien",
+      "from": "Von (UTC)",
+      "to": "Bis (UTC)",
+      "events": "Ereignisse"
+    },
+    "players": {
+      "title": "Spieler",
+      "hint": "Ordne Zweitcharaktere derselben Person einem Spieler zu, damit sie zusammengerechnet werden.",
+      "own": "Eigener Spieler"
+    },
+    "summary": {
+      "title": "Zusammenfassung pro Spieler",
+      "player": "Spieler",
+      "damage": "Verursachter Schaden",
+      "avgDps": "Ø DPS",
+      "peak30": "Spitze 30 s",
+      "taken": "Erlittener Schaden",
+      "repOut": "Reparatur (gegeben)",
+      "repIn": "Reparatur (erhalten)",
+      "neutIn": "Neutralisiert (GJ)",
+      "ewarIn": "Erhaltene Kontrolle",
+      "missRate": "Fehlschussquote",
+      "team": "Summe hochgeladener Charaktere",
+      "deflected": "{n} Schaden auf Strukturen wurde durch das Schadenslimit entfernt und nicht gezählt."
+    },
+    "timeline": {
+      "title": "Zeitverlauf",
+      "taken": "Erlittener Schaden (alle)",
+      "bucket": "{n} s pro Balken"
+    },
+    "pairing": {
+      "title": "Zusammenführung beider Sichten",
+      "paired": "{n} Ereignisse stehen in beiden Logs und zählen einmal.",
+      "giverOnly": "{n} nur im Log des Gebers (Empfänger hat nichts hochgeladen).",
+      "receiverOnly": "{n} nur im Log des Empfängers (Untergrenze).",
+      "anomalies": "{n} Ereignisse ließen sich nicht zuordnen, obwohl beide Seiten Logs hochgeladen haben (Zeitversatz, Parsing oder abweichende Werte).",
+      "ambiguous": "{n} Paare hatten mehrere gleich gute Kandidaten und könnten dem falschen Charakter zugeordnet sein.",
+      "offset": "Zeitversatz {receiver} gegenüber {giver}: {sec} s",
+      "none": "Es wurde nur ein Charakter hochgeladen, daher gibt es nichts zusammenzuführen."
+    }
+  }
+}
