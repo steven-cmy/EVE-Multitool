@@ -735,7 +735,7 @@ import {
   type BattleExpansion,
   type OperationExpansion,
 } from '@/modules/battle-report/domain/track';
-import { pickerValueToUtc, utcToPickerValue } from '@/modules/epoch/domain/time';
+import { pickerValueToUtc, utcToPickerValue } from '@/modules/battle-report/domain/pickerTime';
 import { resolveOrganization } from '@/core/esi/organizations';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import {
