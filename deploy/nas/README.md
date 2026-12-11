@@ -36,6 +36,8 @@ curl.exe -H "Authorization: Bearer 你的令牌" "http://<NAS 内网地址>:1808
 
 compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，网页看板在 `http://<NAS 内网地址>:13001`（不经过 Tunnel，公网访问不到）。数据存在 Env File 里 `KUMA_DATA_PATH` 指定的目录，先建好它。
 
+想省去手动点击，可以运行 `deploy/nas/kuma-setup/` 里的一次性脚本，它会按下面的内容建好四条监控（用法见脚本开头的注释，账号、密码和令牌都在运行时输入，不会写进文件）。
+
 **首次配置**
 1. 打开看板，建管理员账号（密码自己保管）。
 2. 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。

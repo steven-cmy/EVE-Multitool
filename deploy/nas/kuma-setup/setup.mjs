@@ -4,8 +4,8 @@
 //   node setup.mjs                 # 按提示输入 Kuma 账号、密码和运维令牌（输入不回显）
 //   node setup.mjs --dry-run       # 只打印要建的监控，不连接
 // 也可以用环境变量：KUMA_URL、KUMA_USER、KUMA_PASSWORD、ADMIN_TOKEN（密码和令牌不要写进文件）。
-// 通知渠道不在这里建：先在 Kuma 里自己加好，并勾选“默认启用”，之后新建的监控会自动带上；
-// 已建好的监控想补通知，用 --notify 把所有现有通知渠道挂到这四条监控上。
+// 通知渠道不在这里建：先在 Kuma 里自己加好。新建的监控加 --notify 会挂上所有现有通知渠道；
+// 已建好的监控要补通知，用 --update --notify（会按脚本设置覆盖更新，并挂上所有通知渠道）。
 import readline from 'node:readline';
 import { io } from 'socket.io-client';
 
