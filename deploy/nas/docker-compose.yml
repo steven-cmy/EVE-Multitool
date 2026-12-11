@@ -134,6 +134,7 @@ services:
                 path: kills.db
                 endpoint: $$R2_ENDPOINT
                 region: auto
+                sign-payload: true
         EOF
         exec litestream replicate -config /tmp/litestream.yml
     environment:
@@ -143,6 +144,39 @@ services:
       R2_BUCKET: ${R2_BUCKET:-}
     volumes:
       - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
+    networks: [internal]
+    logging: *logging
+
+  # 恢复演练（默认不启动）：把 R2 里的 kills.db 恢复到 ${RESTORE_PATH}（宿主机上一个空目录，不要用 DATA_PATH），不碰线上数据。命令：
+  #   docker compose --profile restore run --rm litestream-restore
+  # 恢复完成后核对内容的命令见 README“备份与恢复演练”。
+  litestream-restore:
+    image: litestream/litestream:0.3.13
+    profiles: [restore]
+    user: "${PUID:-99}:${PGID:-100}"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/litestream.yml <<EOF
+        dbs:
+          - path: /restore/kills.db
+            replicas:
+              - type: s3
+                bucket: $R2_BUCKET
+                path: kills.db
+                endpoint: $R2_ENDPOINT
+                region: auto
+                sign-payload: true
+        EOF
+        rm -f /restore/kills.db /restore/kills.db-wal /restore/kills.db-shm
+        litestream restore -config /tmp/litestream.yml /restore/kills.db && ls -l /restore
+    environment:
+      LITESTREAM_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      LITESTREAM_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+    volumes:
+      - ${RESTORE_PATH:?set RESTORE_PATH, an empty host folder for the restore test}:/restore
     networks: [internal]
     logging: *logging
 
