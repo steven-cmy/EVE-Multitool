@@ -49,7 +49,9 @@
       "pods": "손실한 캡슐: {count}",
       "parties": "얼라이언스/코퍼레이션",
       "moveTo": "다른 진영으로 이동",
-      "reset": "진영 초기화"
+      "reset": "진영 초기화",
+      "newSide": "새 진영",
+      "noAlliance": "얼라이언스 없음"
     },
     "cols": {
       "pilots": "파일럿",
@@ -95,7 +97,12 @@
       "downloaded": "브라우저가 복사를 허용하지 않아 이미지를 대신 다운로드했습니다.",
       "failed": "이미지를 만들지 못했습니다.",
       "range": "{start} – {end}(UTC)",
-      "moreGroups": "외 {count}"
+      "moreGroups": "외 {count}",
+      "iskLost": "ISK 손실",
+      "duration": "지속 시간",
+      "dps": "DPS",
+      "morePilots": "외 {count}명",
+      "dpsNote": "DPS = 피해량 ÷ 위의 지속 시간."
     },
     "kills": {
       "time": "시간(UTC)",
@@ -113,7 +120,8 @@
       "value": "가치",
       "offset": "이 성계의 첫 지점에서 {distance}",
       "inside": "교전 {count}건 포함",
-      "near": "{name} 근처"
+      "near": "{name} 근처",
+      "open": "이 교전 열기"
     },
     "head": {
       "duration": "{minutes}분 소요",
@@ -135,7 +143,8 @@
     "pilots": {
       "pilot": "파일럿",
       "damage": "피해",
-      "lostValue": "손실 가치"
+      "lostValue": "손실 가치",
+      "shipTypes": "함선 {count}종"
     },
     "damage": {
       "byShip": "함종별 피해",

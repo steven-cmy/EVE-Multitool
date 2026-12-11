@@ -204,6 +204,12 @@
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
                     <span class="br-group-name">{{ partyName(group.party) }}</span>
+                    <span v-if="group.party.startsWith('c:')" class="br-muted">
+                      · {{ $t('br.detail.noAlliance') }}
+                    </span>
+                    <span v-else-if="groupCorps(row.id, group.party)" class="br-muted br-group-corps">
+                      · {{ groupCorps(row.id, group.party) }}
+                    </span>
                     <span
                       v-if="inferredParties.get(group.party)"
                       class="br-inferred"
@@ -232,6 +238,7 @@
                         <option v-for="side in sideOptions" :key="side.id" :value="side.id">
                           {{ side.label }}
                         </option>
+                        <option :value="NEW_SIDE">{{ $t('br.detail.newSide') }}</option>
                       </select>
                     </li>
                   </ul>
@@ -268,7 +275,14 @@
                         <span class="br-muted">{{ childDuration(child) }}</span>
                       </td>
                       <td>
-                        {{ systemList(child.systems) }}
+                        <a
+                          href="#"
+                          class="br-child-link"
+                          :title="$t('br.children.open')"
+                          @click.prevent="openChild(child)"
+                        >
+                          {{ systemList(child.systems) }}
+                        </a>
                         <span v-if="nearName(child.locationID)" class="br-muted">
                           · {{ $t('br.children.near', { name: nearName(child.locationID) }) }}
                         </span>
@@ -313,11 +327,11 @@
                           </tr>
                         </thead>
                         <tbody>
-                          <tr
+                          <template
                             v-for="pilot in pilotData.get(row.id)?.pilots ?? []"
                             :key="pilot.characterID"
-                            :class="{ 'is-lost': pilot.losses > 0 }"
                           >
+                          <tr :class="{ 'is-lost': pilot.losses > 0 }">
                             <td>
                               <div class="br-pilot">
                                 <EveImage
@@ -328,11 +342,19 @@
                                 />
                                 <div class="br-pilot-text">
                                   <strong>{{ characterName(pilot.characterID) }}</strong>
+                                  <span class="br-muted br-pilot-org">{{ orgText(pilot) }}</span>
                                   <span class="br-muted">
                                     {{ shipName(pilot.ships[0] ?? 0) }}
-                                    <template v-if="pilot.ships.length > 1">
-                                      +{{ pilot.ships.length - 1 }}
-                                    </template>
+                                    <button
+                                      v-if="pilot.shipUse.length > 1"
+                                      type="button"
+                                      class="br-ship-toggle"
+                                      :aria-expanded="isShipsOpen(row.id, pilot.characterID)"
+                                      @click="toggleShips(row.id, pilot.characterID)"
+                                    >
+                                      {{ isShipsOpen(row.id, pilot.characterID) ? '▾' : '▸' }}
+                                      {{ $t('br.pilots.shipTypes', { count: pilot.shipUse.length }) }}
+                                    </button>
                                   </span>
                                 </div>
                                 <span class="br-pilot-orgs">
@@ -366,6 +388,29 @@
                               {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
                             </td>
                           </tr>
+                          <template v-if="isShipsOpen(row.id, pilot.characterID)">
+                            <tr
+                              v-for="use in pilot.shipUse"
+                              :key="use.shipTypeID"
+                              class="br-ship-use"
+                              :class="{ 'is-lost': use.losses > 0 }"
+                            >
+                              <td>
+                                <div class="br-pilot br-pilot-ship">
+                                  <EveImage category="types" :id="use.shipTypeID" :size="24" />
+                                  <span>{{ shipName(use.shipTypeID) }}</span>
+                                </div>
+                              </td>
+                              <td class="num">
+                                {{ use.damage > 0 ? formatDamage(use.damage) : '—' }}
+                              </td>
+                              <td class="num">{{ use.kills }}</td>
+                              <td class="num">
+                                {{ use.losses ? formatCompactPrice(use.lostValue) : '—' }}
+                              </td>
+                            </tr>
+                          </template>
+                          </template>
                         </tbody>
                       </table>
                     </div>
@@ -732,13 +777,29 @@ const oursParties = computed(
   () => seedAnalysis.value?.sides.find((side) => side.id === ourSideId.value)?.parties ?? [],
 );
 
-const unitList = computed<BattleUnit[]>(() =>
-  level.value === 'operation'
+/** 某一层的全部单元；遭遇层在有战斗展开结果时，就是这些战斗里的遭遇 */
+const unitsOfLevel = (which: BattleLevel): BattleUnit[] =>
+  which === 'operation'
     ? (opExpansion.value?.operations ?? [])
-    : level.value === 'battle'
-      ? (expansion.value?.battles ?? [])
-      : (result.value?.engagements ?? []).map(unitOfEngagement),
-);
+    : which === 'battle'
+      ? (expansion.value?.battles ?? opExpansion.value?.battles ?? [])
+      : expansion.value
+        ? expansion.value.battles.flatMap((battle) => battle.children ?? [])
+        : (result.value?.engagements ?? []).map(unitOfEngagement);
+const unitList = computed<BattleUnit[]>(() => unitsOfLevel(level.value));
+
+/** 从"包含的遭遇/战斗"表跳到对应那一层的对应项 */
+let pendingSelect: number | undefined;
+const openChild = (child: ChildRow) => {
+  if (!unitsOfLevel(child.level).some((unit) => unit.id === child.id)) return;
+  pendingSelect = child.id;
+  if (level.value === child.level) {
+    selectedId.value = child.id;
+    pendingSelect = undefined;
+  } else {
+    level.value = child.level;
+  }
+};
 const units = computed(() =>
   unitList.value.map((unit) => ({
     unit,
@@ -830,52 +891,76 @@ const copyShare = async () => {
   shareStatus.value = '';
   try {
     const { unit, analysis } = entry;
+    const spanMs = Date.parse(unit.endedAt) - Date.parse(unit.startedAt);
+    const durationSeconds = Math.max(60, spanMs / 1000);
+    const hours = Math.floor(durationSeconds / 3600);
+    const minutes = Math.round((durationSeconds % 3600) / 60);
     const model = buildShareModel({
-      title: `${i18n.t(`br.level.${unit.level}`)} · ${systemList(unit.systems)}`,
-      subtitle: i18n.t('br.share.range', {
+      title: systemList(unit.systems),
+      subtitle: `${i18n.t(`br.level.${unit.level}`)} · ${i18n.t('br.share.range', {
         start: formatUtc(Date.parse(unit.startedAt)),
         end: formatUtc(Date.parse(unit.endedAt)),
-      }),
-      summary: i18n.t('br.detail.summary', {
-        kills: unit.kills.length,
-        isk: formatCompactPrice(analysis.iskTotal),
-        points: analysis.pointsTotal,
-      }),
+      })}`,
+      metrics: [
+        { label: i18n.t('br.share.iskLost'), value: formatCompactPrice(analysis.iskTotal) },
+        {
+          label: i18n.t('br.team.shipsLost'),
+          value: String(rows.value.reduce((sum, row) => sum + row.stats.shipsLost, 0)),
+        },
+        { label: i18n.t('br.cols.pilots'), value: String(totalPilots.value) },
+        {
+          label: i18n.t('br.share.duration'),
+          value: hours ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`,
+        },
+      ],
+      durationSeconds,
       labels: {
         pilots: i18n.t('br.cols.pilots'),
-        kills: i18n.t('br.cols.kills'),
-        losses: i18n.t('br.cols.losses'),
+        shipsLost: i18n.t('br.team.shipsLost'),
         iskKilled: i18n.t('br.cols.iskKilled'),
+        kills: i18n.t('br.cols.kills'),
         iskLost: i18n.t('br.cols.iskLost'),
         efficiency: i18n.t('br.cols.efficiency'),
-        points: i18n.t('br.cols.points'),
-        shipsLost: i18n.t('br.team.shipsLost'),
         damage: i18n.t('br.team.damage'),
+        dps: i18n.t('br.share.dps'),
+        lostValue: i18n.t('br.pilots.lostValue'),
         moreGroups: (count) => i18n.t('br.share.moreGroups', { count }),
+        morePilots: (count) => i18n.t('br.share.morePilots', { count }),
       },
-      rows: rows.value.map((row) => ({
-        id: row.id,
-        label: row.label,
-        stats: row.stats,
-        groups: (pilotData.value.get(row.id)?.groups ?? []).map((group) => ({
-          icon: iconUrl(partyCategory(group.party), partyId(group.party)),
-          name: partyName(group.party),
-          pilots: group.pilots,
-        })),
-        ships: row.ships.map((ship) => ({
-          icon: iconUrl('types', ship.typeID),
-          name: shipName(ship.typeID),
-          flown: ship.flown,
-          lost: ship.lost,
-        })),
-      })),
+      rows: rows.value.map((row) => {
+        const data = pilotData.value.get(row.id);
+        return {
+          id: row.id,
+          label: row.label,
+          stats: row.stats,
+          damage: data?.damage ?? 0,
+          groups: (data?.groups ?? []).map((group) => ({
+            icon: iconUrl(partyCategory(group.party), partyId(group.party)),
+            name: partyName(group.party),
+            sub: group.party.startsWith('c:')
+              ? i18n.t('br.detail.noAlliance')
+              : groupCorps(row.id, group.party),
+            pilots: group.pilots,
+          })),
+          pilots: (data?.pilots ?? []).map((pilot) => ({
+            name: characterName(pilot.characterID),
+            shipName: shipName(pilot.ships[0] ?? 0) + (pilot.ships.length > 1 ? ` +${pilot.ships.length - 1}` : ''),
+            shipIcon: iconUrl('types', pilot.ships[0] ?? 0),
+            corpIcon: pilot.corporationID ? iconUrl('corporations', pilot.corporationID) : undefined,
+            allianceIcon: pilot.allianceID ? iconUrl('alliances', pilot.allianceID) : undefined,
+            org: orgText(pilot),
+            lostValue: pilot.lostValue,
+            losses: pilot.losses,
+            damage: pilot.damage,
+          })),
+        };
+      }),
       timeline: timeline.value,
       timelineCaption: i18n.t('br.timeline.title'),
-      note: i18n.t('br.note'),
+      note: `${i18n.t('br.note')} ${i18n.t('br.share.dpsNote')}`,
       footer: 'EVE Multitool · zKillboard · ESI',
       formatIsk: formatCompactPrice,
       formatDamage,
-      shipLine: (flown, lost) => `${flown} / ${lost}`,
     });
     const blob = await canvasToBlob(await renderShareCanvas(model));
     if (await copyImageBlob(blob)) {
@@ -891,10 +976,21 @@ const copyShare = async () => {
   }
 };
 
-const moveParty = (party: PartyKey, sideId: string) => {
+/** 下拉里的"新建一方"：落到下一个没用过的 side-N */
+const NEW_SIDE = '__new';
+const nextSideId = (assignment: ReadonlyMap<PartyKey, string>): string => {
+  let max = 0;
+  for (const id of assignment.values()) {
+    const n = /^side-(\d+)$/.exec(id)?.[1];
+    if (n) max = Math.max(max, Number(n));
+  }
+  return `side-${max + 1}`;
+};
+const moveParty = (party: PartyKey, target: string) => {
   const entry = current.value;
   if (!entry) return;
   const next = new Map(entry.analysis.assignment);
+  const sideId = target === NEW_SIDE ? nextSideId(next) : target;
   next.set(party, sideId);
   manual.value = new Map(manual.value).set(unitKey(entry.unit), next);
 };
@@ -962,6 +1058,18 @@ const rows = computed<Row[]>(() => {
 });
 
 const detailTab = ref('involved');
+/** 展开了多船体明细的飞行员：拨 ID:角色 ID */
+const openShips = ref(new Set<string>());
+const shipsKey = (sideId: string, characterID: number) => `${sideId}:${characterID}`;
+const isShipsOpen = (sideId: string, characterID: number) =>
+  openShips.value.has(shipsKey(sideId, characterID));
+const toggleShips = (sideId: string, characterID: number) => {
+  const next = new Set(openShips.value);
+  const key = shipsKey(sideId, characterID);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  openShips.value = next;
+};
 const pilotData = computed(() =>
   current.value
     ? computePilots(current.value.unit.kills, current.value.analysis.assignment)
@@ -977,6 +1085,19 @@ const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.sta
 const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
 const partyId = (key: string) => Number(key.slice(2));
 const characterName = (id: number): string => entityNames.value.get(id) ?? String(id);
+const nameOf = (id: number | undefined): string | undefined =>
+  id ? (entityNames.value.get(id) ?? String(id)) : undefined;
+/** 飞行员所属的军团与联盟名（都写出来） */
+const orgText = (pilot: { corporationID?: number; allianceID?: number }): string =>
+  [nameOf(pilot.corporationID), nameOf(pilot.allianceID)].filter(Boolean).join(' · ');
+/** 联盟下面实际出现的军团名 */
+const groupCorps = (sideId: string, party: string): string => {
+  const ids = new Set<number>();
+  for (const pilot of pilotData.value.get(sideId)?.pilots ?? []) {
+    if (pilot.party === party && pilot.corporationID) ids.add(pilot.corporationID);
+  }
+  return [...ids].map((id) => nameOf(id)).join(', ');
+};
 const shareOf = (value: number, total: number | undefined): number =>
   total && total > 0 ? value / total : 0;
 const formatDamage = (value: number): string =>
@@ -1125,17 +1246,24 @@ const expandOperation = async () => {
 watch(level, async (value) => {
   if (value === 'battle') {
     await expand();
+    if (pendingSelect !== undefined && unitsOfLevel('battle').some((u) => u.id === pendingSelect)) {
+      selectedId.value = pendingSelect;
+    }
   } else if (value === 'operation') {
     await expandOperation();
   } else {
-    selectedId.value = seedEngagementId.value;
+    selectedId.value = pendingSelect ?? seedEngagementId.value;
   }
+  pendingSelect = undefined;
 });
 watch(ourSideId, async () => {
   if (level.value === 'operation') await expandOperation();
 });
 watch(selectedId, (id) => {
-  if (level.value === 'engagement') seedEngagementId.value = id;
+  // 只有第一次查询里的遭遇能当战斗层的起点；战斗里新聚出来的遭遇不行
+  if (level.value === 'engagement' && result.value?.engagements.some((e) => e.id === id)) {
+    seedEngagementId.value = id;
+  }
 });
 
 /**
@@ -1360,6 +1488,26 @@ onMounted(async () => {
 .br-item.is-active {
   border-color: var(--accent);
   background: var(--panel-2);
+}
+.br-ship-toggle {
+  margin-left: var(--s2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #f0a830);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.br-ship-use td {
+  background: rgba(255, 255, 255, 0.03);
+}
+.br-pilot-ship {
+  padding-left: var(--s6);
+}
+.br-child-link {
+  color: inherit;
+  text-decoration: underline dotted;
 }
 .br-muted {
   color: var(--muted);

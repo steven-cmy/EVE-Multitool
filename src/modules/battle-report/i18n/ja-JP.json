@@ -49,7 +49,9 @@
       "pods": "失ったカプセル：{count}",
       "parties": "アライアンス/コーポレーション",
       "moveTo": "別の陣営へ移動",
-      "reset": "陣営をリセット"
+      "reset": "陣営をリセット",
+      "newSide": "新しい陣営",
+      "noAlliance": "アライアンスなし"
     },
     "cols": {
       "pilots": "パイロット",
@@ -95,7 +97,12 @@
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
       "failed": "画像を作成できませんでした。",
       "range": "{start} – {end}（UTC）",
-      "moreGroups": "ほか {count}"
+      "moreGroups": "ほか {count}",
+      "iskLost": "ISK 損失",
+      "duration": "継続時間",
+      "dps": "DPS",
+      "morePilots": "ほか {count} 人",
+      "dpsNote": "DPS = ダメージ ÷ 上の継続時間。"
     },
     "kills": {
       "time": "時刻（UTC）",
@@ -113,7 +120,8 @@
       "value": "価値",
       "offset": "この星系の最初の地点から {distance}",
       "inside": "遭遇 {count} 件を含む",
-      "near": "{name} の近く"
+      "near": "{name} の近く",
+      "open": "この遭遇を開く"
     },
     "head": {
       "duration": "所要 {minutes} 分",
@@ -135,7 +143,8 @@
     "pilots": {
       "pilot": "パイロット",
       "damage": "ダメージ",
-      "lostValue": "損失額"
+      "lostValue": "損失額",
+      "shipTypes": "{count} 種の船体"
     },
     "damage": {
       "byShip": "艦種別ダメージ",

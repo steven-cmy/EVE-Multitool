@@ -49,7 +49,9 @@
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
       "moveTo": "Déplacer vers un autre camp",
-      "reset": "Réinitialiser les camps"
+      "reset": "Réinitialiser les camps",
+      "newSide": "Nouveau camp",
+      "noAlliance": "sans alliance"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -95,7 +97,12 @@
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
       "failed": "Impossible de créer l’image.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} de plus"
+      "moreGroups": "+{count} de plus",
+      "iskLost": "ISK perdus",
+      "duration": "Durée",
+      "dps": "DPS",
+      "morePilots": "+{count} pilotes de plus",
+      "dpsNote": "DPS = dégâts ÷ la durée indiquée ci-dessus."
     },
     "kills": {
       "time": "Heure (UTC)",
@@ -113,7 +120,8 @@
       "value": "Valeur",
       "offset": "à {distance} du premier point ici",
       "inside": "{count} engagements",
-      "near": "près de {name}"
+      "near": "près de {name}",
+      "open": "Ouvrir cet engagement"
     },
     "head": {
       "duration": "{minutes} min",
@@ -135,7 +143,8 @@
     "pilots": {
       "pilot": "Pilote",
       "damage": "Dégâts",
-      "lostValue": "Valeur perdue"
+      "lostValue": "Valeur perdue",
+      "shipTypes": "{count} types de vaisseau"
     },
     "damage": {
       "byShip": "Dégâts par type de vaisseau",

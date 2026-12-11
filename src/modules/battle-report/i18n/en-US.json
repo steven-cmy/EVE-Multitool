@@ -49,7 +49,9 @@
       "pods": "Capsules lost: {count}",
       "parties": "Parties",
       "moveTo": "Move to another side",
-      "reset": "Reset sides"
+      "reset": "Reset sides",
+      "newSide": "New side",
+      "noAlliance": "no alliance"
     },
     "cols": {
       "pilots": "Pilots",
@@ -95,7 +97,12 @@
       "downloaded": "The browser would not copy it, so the image was downloaded instead.",
       "failed": "Could not create the image.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} more"
+      "moreGroups": "+{count} more",
+      "iskLost": "ISK lost",
+      "duration": "Duration",
+      "dps": "DPS",
+      "morePilots": "+{count} more pilots",
+      "dpsNote": "DPS = damage ÷ the duration shown above."
     },
     "kills": {
       "time": "Time (UTC)",
@@ -113,7 +120,8 @@
       "value": "Value",
       "offset": "{distance} from the first spot here",
       "inside": "{count} encounters",
-      "near": "near {name}"
+      "near": "near {name}",
+      "open": "Open this encounter"
     },
     "head": {
       "duration": "{minutes} min",
@@ -135,7 +143,8 @@
     "pilots": {
       "pilot": "Pilot",
       "damage": "Damage",
-      "lostValue": "Loss value"
+      "lostValue": "Loss value",
+      "shipTypes": "{count} ship types"
     },
     "damage": {
       "byShip": "Damage by ship type",

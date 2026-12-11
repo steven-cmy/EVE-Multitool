@@ -49,7 +49,9 @@
       "pods": "Cápsulas perdidas: {count}",
       "parties": "Alianzas/corporaciones",
       "moveTo": "Mover a otro bando",
-      "reset": "Restablecer bandos"
+      "reset": "Restablecer bandos",
+      "newSide": "Nuevo bando",
+      "noAlliance": "sin alianza"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -95,7 +97,12 @@
       "downloaded": "El navegador no permitió copiarla, así que se descargó la imagen.",
       "failed": "No se pudo crear la imagen.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} más"
+      "moreGroups": "+{count} más",
+      "iskLost": "ISK perdidos",
+      "duration": "Duración",
+      "dps": "DPS",
+      "morePilots": "+{count} pilotos más",
+      "dpsNote": "DPS = daño ÷ la duración indicada arriba."
     },
     "kills": {
       "time": "Hora (UTC)",
@@ -113,7 +120,8 @@
       "value": "Valor",
       "offset": "a {distance} del primer punto aquí",
       "inside": "{count} encuentros",
-      "near": "cerca de {name}"
+      "near": "cerca de {name}",
+      "open": "Abrir este encuentro"
     },
     "head": {
       "duration": "{minutes} min",
@@ -135,7 +143,8 @@
     "pilots": {
       "pilot": "Piloto",
       "damage": "Daño",
-      "lostValue": "Valor perdido"
+      "lostValue": "Valor perdido",
+      "shipTypes": "{count} tipos de nave"
     },
     "damage": {
       "byShip": "Daño por tipo de nave",

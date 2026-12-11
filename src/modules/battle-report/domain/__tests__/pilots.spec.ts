@@ -86,4 +86,18 @@ describe('computePilots', () => {
     expect(one.ships[0]!.share).toBeCloseTo(300 / 450);
     expect(one.groups).toEqual([{ party: 'a:1', pilots: 2 }]);
   });
+
+  it('同一人换了多个船体时，逐船给出伤害、击毁和损失', () => {
+    const pilot = one.pilots.find((row) => row.characterID === 11)!;
+    expect(pilot.ships).toEqual([20, 22]);
+    expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([20, 22]);
+    expect(pilot.shipUse[0]).toEqual({
+      shipTypeID: 20,
+      damage: 300,
+      kills: 1,
+      losses: 1,
+      lostValue: 900,
+    });
+    expect(pilot.shipUse[1]).toMatchObject({ shipTypeID: 22, damage: 50, kills: 1, losses: 0 });
+  });
 });

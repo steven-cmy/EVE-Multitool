@@ -49,7 +49,9 @@
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
       "moveTo": "Zu anderer Seite verschieben",
-      "reset": "Seiten zurücksetzen"
+      "reset": "Seiten zurücksetzen",
+      "newSide": "Neue Seite",
+      "noAlliance": "keine Allianz"
     },
     "cols": {
       "pilots": "Piloten",
@@ -95,7 +97,12 @@
       "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",
       "failed": "Das Bild konnte nicht erstellt werden.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} weitere"
+      "moreGroups": "+{count} weitere",
+      "iskLost": "ISK-Verlust",
+      "duration": "Dauer",
+      "dps": "DPS",
+      "morePilots": "+{count} weitere Piloten",
+      "dpsNote": "DPS = Schaden ÷ oben gezeigte Dauer."
     },
     "kills": {
       "time": "Zeit (UTC)",
@@ -113,7 +120,8 @@
       "value": "Wert",
       "offset": "{distance} vom ersten Ort hier",
       "inside": "{count} Begegnungen",
-      "near": "nahe {name}"
+      "near": "nahe {name}",
+      "open": "Dieses Gefecht öffnen"
     },
     "head": {
       "duration": "{minutes} Min.",
@@ -135,7 +143,8 @@
     "pilots": {
       "pilot": "Pilot",
       "damage": "Schaden",
-      "lostValue": "Verlustwert"
+      "lostValue": "Verlustwert",
+      "shipTypes": "{count} Schiffstypen"
     },
     "damage": {
       "byShip": "Schaden nach Schiffstyp",

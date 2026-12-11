@@ -24,6 +24,20 @@ const kill = (minutes: number, system: number, v: number, a: number): BattleKill
   attackers: [{ allianceID: 2, characterID: a, shipTypeID: 588, damageDone: 1, finalBlow: true }],
 });
 
+/** 联盟 va 的受害者被联盟 aa 的攻击者击杀 */
+const killBetween = (
+  minutes: number,
+  system: number,
+  va: number,
+  aa: number,
+  v: number,
+  a: number,
+): BattleKillmail => ({
+  ...kill(minutes, system, v, a),
+  victim: { allianceID: va, characterID: v, shipTypeID: 587, damageTaken: 1 },
+  attackers: [{ allianceID: aa, characterID: a, shipTypeID: 588, damageDone: 1, finalBlow: true }],
+});
+
 /** 一个系统里的 3 封击杀，参战角色是 base+0..2 与 base+100..102 */
 const fight = (minutes: number, system: number, base: number) =>
   [0, 1, 2].map((i) => kill(minutes + i, system, base + i, base + 100 + i));
@@ -286,10 +300,13 @@ describe('track', () => {
     expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(2);
   });
 
-  it('追击要和源击杀的参与者有关：同星系同时间的无关混战不会被卷进来', async () => {
+  it('追击只收源击杀那两拨对上的交火：同星系同时间的无关混战、我方打路人都不算', async () => {
     const seedKills = fight(0, 1, 1000);
-    const bystanders = fight(8, 1, 7000);
-    const everything = [...seedKills, ...bystanders];
+    // 联盟 3 打联盟 4：同星系、同时间，但和源击杀的两拨（联盟 1、2）无关
+    const bystanders = [0, 1, 2].map((i) => killBetween(8 + i, 1, 3, 4, 7000 + i, 7100 + i));
+    // 我方（联盟 2）打一个路人（联盟 5）：只有一拨人出现
+    const farmed = killBetween(12, 1, 5, 2, 8000, 1100);
+    const everything = [...seedKills, ...bystanders, farmed];
     const source: KillSource = {
       async getKillmails(query) {
         return query.page && query.page > 1 ? [] : [...everything].reverse();
@@ -309,14 +326,13 @@ describe('track', () => {
       { seed, kills: seed.kills, marginMs: 30 * 60_000, now: T0 + 6 * 3600_000 },
       async () => topology({}),
     );
-    expect(result.battles).toHaveLength(1);
-    expect(result.battles[0]!.kills).toHaveLength(seedKills.length);
+    expect(result.battles.flatMap((b) => b.kills)).toHaveLength(seedKills.length);
   });
 
-  it('指定源击杀时，只按它的参与者判断，不用起点遭遇里其他击杀的参与者', async () => {
-    const seedKills = [kill(0, 1, 1000, 1100), kill(1, 1, 2000, 2100)];
-    const other = kill(20, 1, 2000, 2100);
-    const everything = [...seedKills, other];
+  it('指定源击杀时，按它的两拨判断，不用起点遭遇里其他击杀的各方', async () => {
+    const seedKills = [killBetween(0, 1, 1, 2, 1000, 1100), killBetween(1, 1, 3, 4, 2000, 2100)];
+    const later = killBetween(20, 1, 4, 3, 2101, 2001);
+    const everything = [...seedKills, later];
     const source: KillSource = {
       async getKillmails(query) {
         return query.page && query.page > 1 ? [] : [...everything].reverse();
@@ -336,7 +352,9 @@ describe('track', () => {
         { seed, kills: seed.kills, marginMs: 30 * 60_000, focusKillID, now: T0 + 6 * 3600_000 },
         async () => topology({}),
       );
+    // 源击杀是联盟 1 与 2 的交火：后面联盟 3 与 4 的那封无关
     expect((await run(seedKills[0]!.killmailID)).battles.flatMap((b) => b.kills)).toHaveLength(2);
-    expect((await run()).battles.flatMap((b) => b.kills)).toHaveLength(3);
+    // 源击杀换成联盟 3 与 4 的那封：后面 3 与 4 的交火被收进来
+    expect((await run(seedKills[1]!.killmailID)).battles.flatMap((b) => b.kills)).toHaveLength(3);
   });
 });
