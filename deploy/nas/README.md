@@ -1,7 +1,7 @@
 # NAS 部署（Unraid + Cloudflare Tunnel）
 
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
-2. `SERVER_TAG` 取 GitHub Actions「Server image」工作流推送的 tag：集成分支是 `mb-<提交短号>`；正式发布（合并到 master）是 `X.Y.Z`、`X.Y` 和 `latest`，版本号取自 package.json。生产建议钉具体版本号，回滚就是改回上一个 tag；用 `latest` 时在 Unraid 的 Compose Manager 里点 Compose Pull 再 Up 才会更新。
+2. 镜像标签 `SERVER_TAG` 默认是 `latest`，不用填：正式发布（合并到 master）时 GitHub Actions 的「Server image」工作流会推送 `X.Y.Z`、`X.Y` 和 `latest`（后端和 kuma-provision 同步），版本号取自 package.json；集成分支只推 `mb-<提交短号>`，不动 `latest`。用 `latest` 时 Compose 不会自己拉新镜像：在 Unraid 的 Compose Manager 里先点 Compose Pull，再点 Compose Up 才会更新。想固定版本或回滚，在 Env File 里写 `SERVER_TAG=<版本号>`（例如 `1.0.0`）再 Pull 和 Up，改回上一个版本号就是回滚。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
 4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
@@ -43,7 +43,7 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
 3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
 
-**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，把 `SERVER_TAG` 改成新版本并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里；失败会每 5 分钟重试，Kuma 数据被清空时下一轮会自动重建。
+**新增或修改监控**：只改 `deploy/nas/kuma-provision/monitors.json`。`${VAR}` 从容器环境变量取值（没设置的变量会让该监控被跳过并在日志里提示）；监控按名字匹配，改名会建一条新的。随版本发布后，Pull 新镜像（固定了版本的改 `SERVER_TAG`）并 Compose Up 即生效。`ADMIN_TOKEN` 换了之后重新 Compose Up，请求头会自动更新。日志在 `kuma-provision` 容器里；失败会每 5 分钟重试，Kuma 数据被清空时下一轮会自动重建。
 
 四条受管监控（间隔 60 秒，重试 2 次）：公网可访问（经 Cloudflare 的 `/healthz`）、击杀在增长（15 分钟内有新击杀）、五个星域已加载、重启告警（启动 5 分钟内为红色）。
 
