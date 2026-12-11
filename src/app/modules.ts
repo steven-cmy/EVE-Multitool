@@ -10,6 +10,7 @@ import epoch from '@/modules/epoch/manifest';
 import fitting from '@/modules/fitting/manifest';
 import industry from '@/modules/industry/manifest';
 import items from '@/modules/items/manifest';
+import logAnalysis from '@/modules/log-analysis/manifest';
 import market from '@/modules/market/manifest';
 import mining from '@/modules/mining/manifest';
 import pi from '@/modules/pi/manifest';
@@ -28,6 +29,7 @@ export const allManifests: ModuleManifest[] = [
   fitting,
   rdf,
   battleReport,
+  logAnalysis,
   epoch,
   character,
 ];
