@@ -614,6 +614,118 @@
           }
         }
       }
+    },
+    "/v1/sde/release": {
+      "get": {
+        "tags": [],
+        "summary": "当前 SDE release。",
+        "operationId": "release",
+        "responses": {
+          "200": {
+            "description": "当前 release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseInfo"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "取不到"
+          }
+        }
+      }
+    },
+    "/v1/sde/{table}": {
+      "get": {
+        "tags": [],
+        "summary": "整表（JSON Lines，一行一条记录）。只开放几张小表。",
+        "operationId": "whole_table",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "description": "小表的表名（白名单），如 groups、marketGroups",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON Lines",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "这张表不开放整表读取"
+          },
+          "502": {
+            "description": "上游取不到且没有旧数据"
+          },
+          "503": {
+            "description": "限流闸门关着，按 Retry-After 稍后再来"
+          }
+        }
+      }
+    },
+    "/v1/sde/{table}/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "单条记录：原样返回 SDE 里这条记录的 JSON。",
+        "operationId": "record",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "description": "SDE 表名（白名单），如 types、groups、typeDogma",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "记录的整数键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "记录的 JSON，和 sde.evetech.net 上的一致",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "表名不在白名单里，或 id 不是数字"
+          },
+          "404": {
+            "description": "SDE 里没有这条记录"
+          },
+          "502": {
+            "description": "上游取不到且没有旧数据"
+          },
+          "503": {
+            "description": "限流闸门关着，按 Retry-After 稍后再来"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1237,6 +1349,31 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          }
+        }
+      },
+      "ReleaseInfo": {
+        "type": "object",
+        "required": [
+          "release"
+        ],
+        "properties": {
+          "buildNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "release": {
+            "type": "string"
+          },
+          "releaseDate": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

@@ -20,6 +20,7 @@ use eve_mod_icons::IconsModule;
 use eve_mod_kills::{KillsApi, KillsModule};
 use eve_mod_market::{MarketApi, MarketModule};
 use eve_mod_meta::{MetaApi, MetaModule};
+use eve_mod_sde::{SdeApi, SdeModule};
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tracing::{debug, info, warn};
@@ -32,6 +33,7 @@ pub const OPTIONAL_MODULES: &[&str] = &[
     KillsModule::ID,
     EsiModule::ID,
     IconsModule::ID,
+    SdeModule::ID,
 ];
 
 #[derive(Debug, PartialEq, Eq)]
@@ -124,6 +126,9 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     if config.modules.contains(IconsModule::ID) {
         modules.push(Box::new(IconsModule::new(&config)));
     }
+    if config.modules.contains(SdeModule::ID) {
+        modules.push(Box::new(SdeModule::new(&config)));
+    }
     if config.modules.contains(EsiModule::ID) {
         modules.push(Box::new(EsiModule::new(&config)));
     }
@@ -196,6 +201,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(MarketApi::openapi());
     doc.merge(KillsApi::openapi());
     doc.merge(EsiApi::openapi());
+    doc.merge(SdeApi::openapi());
     doc.merge(admin::AdminApi::openapi());
     doc
 }

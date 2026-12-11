@@ -523,3 +523,25 @@ async fn the_r2z2_block_is_remembered_across_restarts() {
     db.set_blocked_until(1_800_000_000).await.unwrap();
     assert_eq!(db.blocked_until().await.unwrap(), 1_800_000_000);
 }
+
+#[tokio::test]
+async fn a_403_is_treated_as_a_block_and_waits_an_hour() {
+    async fn forbidden() -> Response {
+        StatusCode::FORBIDDEN.into_response()
+    }
+    let app = Router::new().route("/ephemeral/{name}", get(forbidden));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let client = R2z2Client::new(&base, "eve-multitool-test");
+    let error = match client.fetch(1).await {
+        Err(error) => error,
+        Ok(_) => panic!("a 403 must be an error"),
+    };
+    assert_eq!(
+        error.wait(Duration::from_secs(15)),
+        Duration::from_secs(3600),
+        "never keep knocking while the IP is blocked"
+    );
+}

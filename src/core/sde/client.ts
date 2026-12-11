@@ -1,4 +1,7 @@
+import { backendBase } from '../backend';
+import { backendSdeRecord, backendSdeTable } from '../backend/sdeProvider';
 import { sdeLimiter } from '../http/limit';
+import { countSdeRequest } from './stats';
 import type { SdeTable, SdeTableMap } from './types';
 
 export const SDE_BASE = 'https://sde.evetech.net';
@@ -69,6 +72,15 @@ const sdeFetch = (url: string): Promise<Response> =>
     return response;
   });
 
+/**
+ * 直连 CCP。每个浏览器都是独立的客户端，只受 sdeLimiter 的并发上限和 429/503 的退避约束；
+ * 配了后端却走到这里，说明后端没应答，计为 fallback。
+ */
+const directFetch = (url: string, table: string): Promise<Response> => {
+  countSdeRequest(table, backendBase() ? 'fallback' : 'direct');
+  return sdeFetch(url);
+};
+
 export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
   const tenant = opts.tenant ?? 'tranquility';
   const release = opts.release ?? 'latest';
@@ -78,8 +90,8 @@ export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
   const recordCache = new Map<string, Promise<unknown>>();
   const tableCache = new Map<string, Promise<unknown[]>>();
 
-  const fetchJson = async (url: string) => {
-    const response = await sdeFetch(url);
+  const fetchJson = async (url: string, table = 'release') => {
+    const response = await directFetch(url, table);
     if (response.status === 404) {
       return undefined;
     }
@@ -89,6 +101,18 @@ export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
     return (await response.json()) as unknown;
   };
 
+  /** 优先问后端；后端没应答才直连 CCP（限频）。只有 latest 走后端，指定 release 时直连 */
+  const fetchRecord = async (table: SdeTable, id: number): Promise<unknown> => {
+    if (release === 'latest') {
+      const result = await backendSdeRecord(table, id);
+      if (result) {
+        countSdeRequest(table, 'backend');
+        return result.status === 'ok' ? result.data : undefined;
+      }
+    }
+    return fetchJson(`${base}/${table}/${id}.json`, table);
+  };
+
   async function getRecord<T extends SdeTable>(table: T, id: number): Promise<SdeTableMap[T] | undefined> {
     const key = `${table}/${id}`;
     const existing = recordCache.get(key);
@@ -96,7 +120,7 @@ export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
       return existing as Promise<SdeTableMap[T] | undefined>;
     }
 
-    const promise = fetchJson(`${base}/${table}/${id}.json`) as Promise<SdeTableMap[T] | undefined>;
+    const promise = fetchRecord(table, id) as Promise<SdeTableMap[T] | undefined>;
     recordCache.set(key, promise);
     try {
       return await promise;
@@ -115,11 +139,16 @@ export function createSdeClient(opts: SdeClientOptions = {}): SdeClient {
 
     const url = `${base}/${table}.jsonl`;
     const promise = (async () => {
-      const response = await sdeFetch(url);
-      if (!response.ok) {
-        throw new Error(`SDE request failed: ${url} -> HTTP ${response.status}`);
+      let text = release === 'latest' ? await backendSdeTable(table) : undefined;
+      if (text !== undefined) {
+        countSdeRequest(table, 'backend');
+      } else {
+        const response = await directFetch(url, table);
+        if (!response.ok) {
+          throw new Error(`SDE request failed: ${url} -> HTTP ${response.status}`);
+        }
+        text = await response.text();
       }
-      const text = await response.text();
       return text
         .split('\n')
         .filter((line) => line.trim().length > 0)
