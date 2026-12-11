@@ -17,7 +17,10 @@
       "timeHint": "For example 2026-12-01 18:30",
       "run": "Find battles",
       "running": "Searching…",
-      "extraHint": "Search by system and time, and join battles into an operation. These are additional modes, not part of the normal flow."
+      "extraHint": "Search by system and time, and join battles into an operation. These are additional modes, not part of the normal flow.",
+      "addKill": "Add",
+      "addKillHint": "Add another source killmail (link or ID)",
+      "removeKill": "Remove"
     },
     "errors": {
       "badKill": "That is not a killmail link or ID.",
@@ -51,7 +54,9 @@
       "moveTo": "Move to another side",
       "reset": "Reset sides",
       "newSide": "New side",
-      "noAlliance": "no alliance"
+      "noAlliance": "no alliance",
+      "moveLeft": "Move to the previous side",
+      "moveRight": "Move to the next side (a new side from the last one)"
     },
     "cols": {
       "pilots": "Pilots",
@@ -158,7 +163,8 @@
     },
     "curves": {
       "damage": "Total damage over time",
-      "isk": "ISK lost over time"
+      "isk": "ISK lost over time",
+      "points": "Points won over time"
     }
   }
 }

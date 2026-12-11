@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 import {
+  discoverAll,
   discoverEngagements,
   fetchSystemWindow,
   fetchWindow,
@@ -205,5 +206,27 @@ describe('discoverEngagements 起点是单封击杀', () => {
     const seed = result.engagements.find((e) => e.id === lone.killmailID);
     expect(seed?.kills).toHaveLength(1);
     expect(result.isolated.some((kill) => kill.killmailID === lone.killmailID)).toBe(false);
+  });
+});
+
+describe('discoverAll', () => {
+  it('多个源击杀：各星系的击杀合并去重，单独的一封也有自己的遭遇，选中第一个所在的', async () => {
+    const a = [mk(T, 1, 1), mk(T + 60_000, 1, 2), mk(T + 120_000, 1, 3)];
+    const lone = mk(T + 3 * 3_600_000, 2, 4);
+    const { source } = fakeSource([...a, lone]);
+    const result = await discoverAll(
+      source,
+      [
+        { systemID: 1, atMs: T, focusKillID: a[0]!.killmailID },
+        { systemID: 2, atMs: lone.time ? Date.parse(lone.time) : T, focusKillID: lone.killmailID },
+      ],
+      { now: () => T + 10 * 3_600_000 },
+    );
+    expect(result.kills).toHaveLength(4);
+    expect(result.engagements).toHaveLength(2);
+    expect(result.engagements.some((e) => e.kills.some((k) => k.killmailID === lone.killmailID))).toBe(true);
+    const picked = result.engagements.find((e) => e.id === result.selectedID)!;
+    expect(picked.kills.some((k) => k.killmailID === a[0]!.killmailID)).toBe(true);
+    expect(result.isolated).toHaveLength(0);
   });
 });

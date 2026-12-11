@@ -16,15 +16,32 @@
         <p v-if="mode === 'system'" class="br-note">{{ $t('br.input.extraHint') }}</p>
 
         <div class="br-row">
-          <label v-if="mode === 'kill'" class="br-field br-grow">
-            <span>{{ $t('br.input.kill') }}</span>
-            <n-input
-              v-model:value="killText"
-              :placeholder="$t('br.input.killHint')"
-              clearable
-              @keyup.enter="run"
-            />
-          </label>
+          <div v-if="mode === 'kill'" class="br-grow br-kill-inputs">
+            <label class="br-field">
+              <span>{{ $t('br.input.kill') }}</span>
+              <n-input
+                v-model:value="killText"
+                :placeholder="$t('br.input.killHint')"
+                clearable
+                @keyup.enter="run"
+              />
+            </label>
+            <div class="br-extra-kills">
+              <n-input
+                v-model:value="extraKillText"
+                size="small"
+                :placeholder="$t('br.input.addKillHint')"
+                @keyup.enter="addExtraKill"
+              />
+              <n-button size="small" :disabled="!extraKillText.trim()" @click="addExtraKill">
+                {{ $t('br.input.addKill') }}
+              </n-button>
+              <span v-for="id in extraKills" :key="id" class="br-chip">
+                <a :href="`https://zkillboard.com/kill/${id}/`" target="_blank" rel="noopener noreferrer">{{ id }}</a>
+                <button type="button" :title="$t('br.input.removeKill')" @click="removeExtraKill(id)">×</button>
+              </span>
+            </div>
+          </div>
           <template v-else>
             <label class="br-field br-grow">
               <span>{{ $t('br.input.system') }}</span>
@@ -203,12 +220,9 @@
                       :size="24"
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
-                    <span class="br-group-name">{{ partyName(group.party) }}</span>
-                    <span v-if="group.party.startsWith('c:')" class="br-muted">
-                      · {{ $t('br.detail.noAlliance') }}
-                    </span>
-                    <span v-else-if="groupCorps(row.id, group.party)" class="br-muted br-group-corps">
-                      · {{ groupCorps(row.id, group.party) }}
+                    <span class="br-group-name">{{ groupParts(row.id, group.party).corps }}</span>
+                    <span v-if="groupParts(row.id, group.party).alliance" class="br-muted br-group-corps">
+                      · {{ groupParts(row.id, group.party).alliance }}
                     </span>
                     <span
                       v-if="inferredParties.get(group.party)"
@@ -229,6 +243,25 @@
                   <summary>{{ $t('br.detail.parties') }}</summary>
                   <ul>
                     <li v-for="key in row.partyKeys" :key="key">
+                      <button
+                        type="button"
+                        class="br-arrow"
+                        :disabled="index === 0"
+                        :title="$t('br.detail.moveLeft')"
+                        :aria-label="$t('br.detail.moveLeft')"
+                        @click="moveParty(key, rows[index - 1]!.id)"
+                      >
+                        ◀
+                      </button>
+                      <button
+                        type="button"
+                        class="br-arrow"
+                        :title="$t('br.detail.moveRight')"
+                        :aria-label="$t('br.detail.moveRight')"
+                        @click="moveParty(key, index === rows.length - 1 ? NEW_SIDE : rows[index + 1]!.id)"
+                      >
+                        ▶
+                      </button>
                       <span>{{ partyName(key) }}</span>
                       <select
                         :value="row.id"
@@ -316,6 +349,15 @@
                   :start-ms="curves.startMs"
                   :end-ms="curves.endMs"
                   :format="formatCompactPrice"
+                />
+                <BattleCurves
+                  :title="$t('br.curves.points')"
+                  :series="curveSeries('points')"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="sideLabels"
+                  :start-ms="curves.startMs"
+                  :end-ms="curves.endMs"
+                  :format="formatPoints"
                 />
                 <div class="br-teams">
                   <section
@@ -659,7 +701,7 @@ import {
 } from '@/modules/battle-report/domain/track';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import {
-  discoverEngagements,
+  discoverAll,
   parseKillInput,
   parseUtcTime,
   type DiscoverResult,
@@ -675,6 +717,22 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const mode = ref<'kill' | 'system'>('kill');
 const killText = ref('');
+/** 追加的源击杀：把它们所在的战斗一起合并进来 */
+const extraKillText = ref('');
+const extraKills = ref<number[]>([]);
+const addExtraKill = () => {
+  const id = parseKillInput(extraKillText.value);
+  if (!id) {
+    error.value = i18n.t('br.errors.badKill');
+    return;
+  }
+  const primary = parseKillInput(killText.value);
+  if (id !== primary && !extraKills.value.includes(id)) extraKills.value = [...extraKills.value, id];
+  extraKillText.value = '';
+};
+const removeExtraKill = (id: number) => {
+  extraKills.value = extraKills.value.filter((value) => value !== id);
+};
 const systemID = ref<number | null>(null);
 const timeText = ref('');
 const loading = ref(false);
@@ -957,10 +1015,8 @@ const copyShare = async () => {
           damage: data?.damage ?? 0,
           groups: (data?.groups ?? []).map((group) => ({
             icon: iconUrl(partyCategory(group.party), partyId(group.party)),
-            name: partyName(group.party),
-            sub: group.party.startsWith('c:')
-              ? i18n.t('br.detail.noAlliance')
-              : groupCorps(row.id, group.party),
+            name: groupParts(row.id, group.party).corps,
+            sub: groupParts(row.id, group.party).alliance,
             pilots: group.pilots,
           })),
           pilots: (data?.pilots ?? []).map((pilot) => ({
@@ -1111,6 +1167,11 @@ const nameOf = (id: number | undefined): string | undefined =>
 /** 飞行员所属的军团与联盟名（都写出来） */
 const orgText = (pilot: { corporationID?: number; allianceID?: number }): string =>
   [nameOf(pilot.corporationID), nameOf(pilot.allianceID)].filter(Boolean).join(' · ');
+/** 一个参与方写成"军团名 · 联盟名"：军团在前；军团单独成方、没有联盟时只写军团 */
+const groupParts = (sideId: string, party: string): { corps: string; alliance: string } => {
+  if (party.startsWith('c:')) return { corps: partyName(party), alliance: '' };
+  return { corps: groupCorps(sideId, party) || partyName(party), alliance: groupCorps(sideId, party) ? partyName(party) : '' };
+};
 /** 联盟下面实际出现的军团名 */
 const groupCorps = (sideId: string, party: string): string => {
   const ids = new Set<number>();
@@ -1142,7 +1203,8 @@ const curves = computed(() =>
       )
     : { startMs: 0, endMs: 0, bySide: new Map() },
 );
-const curveSeries = (kind: 'damage' | 'isk') =>
+const formatPoints = (value: number): string => String(Math.round(value));
+const curveSeries = (kind: 'damage' | 'isk' | 'points') =>
   new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));
 
 const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));
@@ -1232,13 +1294,20 @@ const expand = async () => {
   expandError.value = '';
   try {
     const seed = unitOfEngagement(seedEngagement);
+    const focusKillIDs = (zkbTarget ?? []).flatMap((t) => (t.focusKillID ? [t.focusKillID] : []));
+    const extraKillsFound = (found?.engagements ?? [])
+      .filter((engagement) => engagement.id !== seedId)
+      .flatMap((engagement) => engagement.kills)
+      .filter((kill) => focusKillIDs.includes(kill.killmailID));
     const expanded = await expandBattles(
       killSource,
       {
         seed,
         kills: seed.kills,
         marginMs: 30 * 60_000,
-        focusKillID: zkbTarget?.focusKillID,
+        focusKillID: focusKillIDs[0],
+        focusKillIDs,
+        extraKills: extraKillsFound,
       },
       loadTopology,
     );
@@ -1318,7 +1387,12 @@ watch(selectedId, (id) => {
 const zkbPending = ref(0);
 const ZKB_POLL_MS = 20_000;
 const ZKB_MAX_POLLS = 45;
-let zkbTarget: { systemID: number; atMs: number; focusKillID?: number } | undefined;
+interface DiscoverTarget {
+  systemID: number;
+  atMs: number;
+  focusKillID?: number;
+}
+let zkbTarget: DiscoverTarget[] | undefined;
 let zkbTimer: ReturnType<typeof setTimeout> | undefined;
 let zkbPolls = 0;
 
@@ -1342,7 +1416,7 @@ const scheduleZkbRefresh = () => {
       return;
     }
     try {
-      const found = await discoverEngagements(killSource, target);
+      const found = await discoverAll(killSource, target);
       if (zkbTarget !== target) return;
       const keep = selectedId.value;
       result.value = found;
@@ -1372,7 +1446,7 @@ const run = async () => {
   stopZkbRefresh();
   zkbPolls = 0;
   error.value = '';
-  let target: { systemID: number; atMs: number; focusKillID?: number };
+  let targets: DiscoverTarget[];
   let query: Record<string, string>;
   try {
     if (mode.value === 'kill') {
@@ -1388,8 +1462,19 @@ const run = async () => {
         loading.value = false;
         return;
       }
-      target = { systemID: kill.solarSystemID, atMs: Date.parse(kill.time), focusKillID: killID };
+      targets = [{ systemID: kill.solarSystemID, atMs: Date.parse(kill.time), focusKillID: killID }];
+      for (const extraID of extraKills.value) {
+        const [extra] = await killSource.getKillmails({ entity: { type: 'killID', id: extraID } });
+        if (extra) {
+          targets.push({
+            systemID: extra.solarSystemID,
+            atMs: Date.parse(extra.time),
+            focusKillID: extraID,
+          });
+        }
+      }
       query = { kill: String(killID) };
+      if (extraKills.value.length) query.kills = extraKills.value.join(',');
     } else {
       const atMs = parseUtcTime(timeText.value);
       if (!systemID.value) {
@@ -1401,10 +1486,11 @@ const run = async () => {
         return;
       }
       loading.value = true;
-      target = { systemID: systemID.value, atMs };
+      targets = [{ systemID: systemID.value, atMs }];
       query = { system: String(systemID.value), time: timeText.value.trim() };
     }
-    const found = await discoverEngagements(killSource, target);
+    const target = targets[0]!;
+    const found = await discoverAll(killSource, targets);
     result.value = found;
     const wanted: BattleLevel = mode.value === 'kill' ? 'battle' : 'engagement';
     const levelChanged = level.value !== wanted;
@@ -1419,9 +1505,9 @@ const run = async () => {
     searchedSystem.value = target.systemID;
     seedEngagementId.value = found.selectedID;
     selectedId.value = found.selectedID;
-    await loadLabels(found.kills, [target.systemID]);
+    await loadLabels(found.kills, [...new Set(targets.map((t) => t.systemID))]);
     router.replace({ query }).catch(() => undefined);
-    zkbTarget = target;
+    zkbTarget = targets;
     scheduleZkbRefresh();
     // 层级没变时 watch 不会触发，默认的战斗层要自己展开一次
     if (wanted === 'battle' && !levelChanged) await expand();
@@ -1437,6 +1523,11 @@ onMounted(async () => {
   if (typeof kill === 'string') {
     mode.value = 'kill';
     killText.value = kill;
+    const more = typeof route.query.kills === 'string' ? route.query.kills : '';
+    extraKills.value = more
+      .split(',')
+      .map((value) => Number(value))
+      .filter((value) => Number.isSafeInteger(value) && value > 0);
     await run();
   } else if (typeof system === 'string' && typeof time === 'string') {
     mode.value = 'system';
@@ -1549,6 +1640,49 @@ onMounted(async () => {
 }
 .br-pilot-ship {
   padding-left: var(--s6);
+}
+.br-kill-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.br-extra-kills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.br-extra-kills :deep(.n-input) {
+  max-width: 320px;
+}
+.br-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 2px var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+}
+.br-chip button,
+.br-arrow {
+  padding: 0 var(--s2);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.br-arrow {
+  font-size: var(--t-sm);
+}
+.br-arrow:hover:not(:disabled),
+.br-chip button:hover {
+  color: var(--accent, #f0a830);
+}
+.br-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 .br-child-link {
   color: inherit;

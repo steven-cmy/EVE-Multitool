@@ -260,3 +260,48 @@ export function parseUtcTime(text: string): number | undefined {
     check.getUTCMinutes() === minute;
   return valid ? ms : undefined;
 }
+
+/**
+ * 多个源击杀：每个各自按星系和时间取窗口，击杀合并去重后重新聚类。
+ * 选中的遭遇是第一个输入所在的那个；其余输入的击杀即使单独一封也有自己的遭遇。
+ */
+export async function discoverAll(
+  source: KillSource,
+  inputs: DiscoverInput[],
+  options: DiscoverOptions = {},
+): Promise<DiscoverResult> {
+  const results: DiscoverResult[] = [];
+  for (const input of inputs) results.push(await discoverEngagements(source, input, options));
+  if (results.length === 1) return results[0]!;
+  const byId = new Map<number, BattleKill>();
+  for (const result of results) for (const kill of result.kills) byId.set(kill.killmailID, kill);
+  const kills = [...byId.values()].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+  const clustered = clusterEngagements(kills);
+  const { engagements } = clustered;
+  let { isolated } = clustered;
+  for (const input of inputs) {
+    const lone = isolated.find((kill) => kill.killmailID === input.focusKillID);
+    if (!lone) continue;
+    engagements.push({
+      id: lone.killmailID,
+      solarSystemID: lone.solarSystemID,
+      startedAt: lone.time,
+      endedAt: lone.time,
+      kills: [lone],
+    });
+    isolated = isolated.filter((kill) => kill !== lone);
+  }
+  engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+  const first = inputs[0]!;
+  const selected = pickEngagement(engagements, first.atMs, first.focusKillID);
+  return {
+    kills,
+    engagements,
+    isolated,
+    selectedID: selected?.id,
+    fromMs: Math.min(...results.map((r) => r.fromMs)),
+    toMs: Math.max(...results.map((r) => r.toMs)),
+  };
+}

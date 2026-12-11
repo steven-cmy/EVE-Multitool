@@ -30,6 +30,13 @@ describe('buildCurves', () => {
     expect(two.isk[two.isk.length - 1]!.value).toBe(20);
   });
 
+  it('点数曲线按击杀时刻计入攻击者一方（受害者自己一拨不分）', () => {
+    const withPoints = kills.map((k, i) => ({ ...k, zkb: { ...k.zkb!, points: [4, 2, 1][i]! } }));
+    const c = buildCurves(withPoints, assignment, ['side-1', 'side-2']);
+    expect(c.bySide.get('side-2')!.points.map((p) => p.value)).toEqual([0, 4, 4, 5, 5]);
+    expect(c.bySide.get('side-1')!.points.map((p) => p.value)).toEqual([0, 0, 2, 2, 2]);
+  });
+
   it('每条曲线都从起点 0 开始、延伸到终点', () => {
     for (const side of curves.bySide.values()) {
       expect(side.damage[0]).toEqual({ at: curves.startMs, value: 0 });

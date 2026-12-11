@@ -79,6 +79,10 @@ export interface ExpandInput {
   marginMs: number;
   /** 用户给的源击杀：追击只算和它的两拨对上的交火；没有时用起点遭遇里的两拨 */
   focusKillID?: number;
+  /** 追加的源击杀（可以在别的遭遇、别的星系）：它们所在遭遇的击杀并进来一起跟踪 */
+  extraKills?: BattleKill[];
+  /** 全部源击杀的 ID（含 focusKillID）；追击对每一封分别判断相关性后取并集 */
+  focusKillIDs?: number[];
   now?: number;
 }
 
@@ -104,12 +108,16 @@ export async function expandBattles(
 ): Promise<BattleExpansion> {
   const { seed, marginMs } = input;
   const now = input.now ?? Date.now();
-  const fromMs = Date.parse(seed.startedAt) - marginMs;
-  const toMs = Math.min(Date.parse(seed.endedAt) + marginMs, now);
+  const base = new Map<number, BattleKill>();
+  for (const kill of [...seed.kills, ...(input.extraKills ?? [])]) base.set(kill.killmailID, kill);
+  const baseKills = [...base.values()];
+  const baseTimes = baseKills.map((kill) => Date.parse(kill.time));
+  const fromMs = Math.min(Date.parse(seed.startedAt), ...baseTimes) - marginMs;
+  const toMs = Math.min(Math.max(Date.parse(seed.endedAt), ...baseTimes) + marginMs, now);
 
-  const seedAnalysis = analyzeKills(seed.kills);
-  const tracked = topParties(seed.kills, seedAnalysis.assignment);
-  const byId = new Map<number, BattleKill>(seed.kills.map((kill) => [kill.killmailID, kill]));
+  const seedAnalysis = analyzeKills(baseKills);
+  const tracked = topParties(baseKills, seedAnalysis.assignment);
+  const byId = new Map<number, BattleKill>(base);
   const take = async (from: number, to: number) => {
     for (const kill of normalizeKills(await trackParties(source, tracked, from, to))) {
       byId.set(kill.killmailID, kill);
@@ -119,10 +127,11 @@ export async function expandBattles(
   let from = fromMs;
   let to = toMs;
   await take(from, to);
-  const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));
-  // 追击只收"源击杀那两拨人对上"的交火（见 related.ts）
-  const focus = seed.kills.filter((kill) => kill.killmailID === input.focusKillID);
-  const sourceKills = focus.length ? focus : seed.kills;
+  const seedIDs = new Set(baseKills.map((kill) => kill.killmailID));
+  // 追击只收"源击杀那两拨人对上"的交火（见 related.ts）；有多个源击杀时各自判断后取并集
+  const wanted = new Set([...(input.focusKillIDs ?? []), ...(input.focusKillID ? [input.focusKillID] : [])]);
+  const focus = baseKills.filter((kill) => wanted.has(kill.killmailID));
+  const sourceGroups = focus.length ? focus.map((kill) => [kill]) : [seed.kills];
   const { maxExtensions = 6, ...battleOptions } = options;
 
   for (let round = 0; ; round += 1) {
@@ -131,7 +140,10 @@ export async function expandBattles(
     );
     // 单封击杀也参与合并：追击链常常夹着只死了一艘的地点。
     // 按遭遇判断相关性：同一处交火里只要有一封击杀是这两拨对上的，整处都算
-    const related = relatedKillIds(everything, sourceKills);
+    const related = new Set<number>();
+    for (const group of sourceGroups) {
+      for (const id of relatedKillIds(everything, group)) related.add(id);
+    }
     const engagements = clusterEngagements(everything, { minKills: 1 }).engagements.filter(
       (engagement) =>
         engagement.kills.some((kill) => related.has(kill.killmailID) || seedIDs.has(kill.killmailID)),

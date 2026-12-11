@@ -17,7 +17,10 @@
       "timeHint": "Par exemple 2026-12-01 18:30",
       "run": "Trouver les combats",
       "running": "Recherche…",
-      "extraHint": "Recherche par système et heure, et regroupement de batailles en opération. Modes supplémentaires, hors du parcours normal."
+      "extraHint": "Recherche par système et heure, et regroupement de batailles en opération. Modes supplémentaires, hors du parcours normal.",
+      "addKill": "Ajouter",
+      "addKillHint": "Ajouter un autre killmail source (lien ou ID)",
+      "removeKill": "Retirer"
     },
     "errors": {
       "badKill": "Ce n’est ni un lien ni un ID de killmail.",
@@ -51,7 +54,9 @@
       "moveTo": "Déplacer vers un autre camp",
       "reset": "Réinitialiser les camps",
       "newSide": "Nouveau camp",
-      "noAlliance": "sans alliance"
+      "noAlliance": "sans alliance",
+      "moveLeft": "Vers le camp précédent",
+      "moveRight": "Vers le camp suivant (nouveau depuis le dernier)"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -158,7 +163,8 @@
     },
     "curves": {
       "damage": "Dégâts totaux cumulés",
-      "isk": "ISK perdus cumulés"
+      "isk": "ISK perdus cumulés",
+      "points": "Points cumulés"
     }
   }
 }

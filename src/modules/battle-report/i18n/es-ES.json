@@ -17,7 +17,10 @@
       "timeHint": "Por ejemplo 2026-12-01 18:30",
       "run": "Buscar combates",
       "running": "Buscando…",
-      "extraHint": "Búsqueda por sistema y hora, y unión de batallas en una operación. Son modos adicionales, fuera del flujo normal."
+      "extraHint": "Búsqueda por sistema y hora, y unión de batallas en una operación. Son modos adicionales, fuera del flujo normal.",
+      "addKill": "Añadir",
+      "addKillHint": "Añadir otro killmail de origen (enlace o ID)",
+      "removeKill": "Quitar"
     },
     "errors": {
       "badKill": "Eso no es un enlace ni un ID de killmail.",
@@ -51,7 +54,9 @@
       "moveTo": "Mover a otro bando",
       "reset": "Restablecer bandos",
       "newSide": "Nuevo bando",
-      "noAlliance": "sin alianza"
+      "noAlliance": "sin alianza",
+      "moveLeft": "Mover al bando anterior",
+      "moveRight": "Mover al siguiente bando (desde el último, uno nuevo)"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -158,7 +163,8 @@
     },
     "curves": {
       "damage": "Daño total acumulado",
-      "isk": "ISK perdidos acumulados"
+      "isk": "ISK perdidos acumulados",
+      "points": "Puntos acumulados"
     }
   }
 }

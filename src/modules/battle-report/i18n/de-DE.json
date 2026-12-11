@@ -17,7 +17,10 @@
       "timeHint": "Zum Beispiel 2026-12-01 18:30",
       "run": "Kämpfe finden",
       "running": "Suche läuft…",
-      "extraHint": "Suche nach System und Zeit und Zusammenfassen von Gefechten zu einer Operation. Zusatzmodi, nicht Teil des normalen Ablaufs."
+      "extraHint": "Suche nach System und Zeit und Zusammenfassen von Gefechten zu einer Operation. Zusatzmodi, nicht Teil des normalen Ablaufs.",
+      "addKill": "Hinzufügen",
+      "addKillHint": "Weitere Quell-Killmail (Link oder ID)",
+      "removeKill": "Entfernen"
     },
     "errors": {
       "badKill": "Das ist kein Killmail-Link und keine ID.",
@@ -51,7 +54,9 @@
       "moveTo": "Zu anderer Seite verschieben",
       "reset": "Seiten zurücksetzen",
       "newSide": "Neue Seite",
-      "noAlliance": "keine Allianz"
+      "noAlliance": "keine Allianz",
+      "moveLeft": "Zur vorherigen Seite",
+      "moveRight": "Zur nächsten Seite (von der letzten aus eine neue)"
     },
     "cols": {
       "pilots": "Piloten",
@@ -158,7 +163,8 @@
     },
     "curves": {
       "damage": "Gesamtschaden im Zeitverlauf",
-      "isk": "ISK-Verluste im Zeitverlauf"
+      "isk": "ISK-Verluste im Zeitverlauf",
+      "points": "Punkte im Zeitverlauf"
     }
   }
 }

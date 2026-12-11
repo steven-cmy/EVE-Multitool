@@ -10,6 +10,8 @@ export interface SideCurves {
   damage: CurvePoints;
   /** 累计损失的 ISK */
   isk: CurvePoints;
+  /** 累计赢得的 zKill 点数（和统计里一样，按各拨伤害占比分摊，受害者自己一拨不分） */
+  points: CurvePoints;
 }
 
 export interface Curves {
@@ -37,9 +39,13 @@ export function buildCurves(
   const startMs = kills.length ? Date.parse(kills[0]!.time) : 0;
   const endMs = kills.length ? Date.parse(kills[kills.length - 1]!.time) : 0;
 
-  const totals = new Map(sideIds.map((id) => [id, { damage: 0, isk: 0 }]));
+  const totals = new Map(sideIds.map((id) => [id, { damage: 0, isk: 0, points: 0 }]));
   const bySide = new Map<string, SideCurves>(
-    sideIds.map((id) => [id, { damage: [{ at: startMs, value: 0 }], isk: [{ at: startMs, value: 0 }] }]),
+    sideIds.map((id) => [id, {
+        damage: [{ at: startMs, value: 0 }],
+        isk: [{ at: startMs, value: 0 }],
+        points: [{ at: startMs, value: 0 }],
+      }]),
   );
   for (const kill of kills) {
     const at = Date.parse(kill.time);
@@ -50,18 +56,31 @@ export function buildCurves(
       lost.isk += kill.zkb?.totalValue ?? kill.iskValue;
       touched.add(victim);
     }
+    const damageBySide = new Map<string, number>();
+    const headsBySide = new Map<string, number>();
     for (const attacker of kill.attackers) {
       const side = sideOf(attacker);
       const entry = totals.get(side);
       if (!entry) continue;
       entry.damage += attacker.damageDone;
       touched.add(side);
+      if (side === victim) continue;
+      damageBySide.set(side, (damageBySide.get(side) ?? 0) + attacker.damageDone);
+      headsBySide.set(side, (headsBySide.get(side) ?? 0) + 1);
+    }
+    const points = kill.zkb?.points ?? 0;
+    const totalDamage = [...damageBySide.values()].reduce((sum, v) => sum + v, 0);
+    const totalHeads = [...headsBySide.values()].reduce((sum, v) => sum + v, 0);
+    for (const [side, damage] of damageBySide) {
+      const share = totalDamage > 0 ? damage / totalDamage : (headsBySide.get(side) ?? 0) / (totalHeads || 1);
+      totals.get(side)!.points += points * share;
     }
     for (const id of touched) {
       const curves = bySide.get(id)!;
       const total = totals.get(id)!;
       curves.damage.push({ at, value: total.damage });
       curves.isk.push({ at, value: total.isk });
+      curves.points.push({ at, value: total.points });
     }
   }
   // 每条曲线延伸到终点，画出来才等长
@@ -69,6 +88,7 @@ export function buildCurves(
     const total = totals.get(id)!;
     curves.damage.push({ at: endMs, value: total.damage });
     curves.isk.push({ at: endMs, value: total.isk });
+    curves.points.push({ at: endMs, value: total.points });
   }
   return { startMs, endMs, bySide };
 }
