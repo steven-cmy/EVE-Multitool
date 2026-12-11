@@ -27,7 +27,8 @@
       "opponent": "Adversaire (facultatif)",
       "opponentHint": "Vide pour tous les adversaires",
       "campaignHint": "Tout ce qu’une alliance ou corporation a fait dans tout l’univers sur une période ; avec un adversaire, seulement les combats entre les deux.",
-      "systemModeHint": "Additionne tous les killmails des systèmes choisis sur une plage horaire."
+      "systemModeHint": "Additionne tous les killmails des systèmes choisis sur une plage horaire.",
+      "range": "Plage horaire (UTC)"
     },
     "errors": {
       "badKill": "Ce n’est ni un lien ni un ID de killmail.",

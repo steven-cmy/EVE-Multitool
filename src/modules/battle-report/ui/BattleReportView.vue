@@ -47,36 +47,33 @@
           <template v-else-if="mode === 'campaign'">
             <label class="br-field br-grow">
               <span>{{ $t('br.input.party') }}</span>
-              <n-input
+              <n-auto-complete
                 v-model:value="partyText"
+                :options="orgOptions(partyText)"
                 :placeholder="$t('br.input.partyHint')"
                 clearable
+                :get-show="() => true"
                 @keyup.enter="run"
               />
             </label>
             <label class="br-field br-grow">
               <span>{{ $t('br.input.opponent') }}</span>
-              <n-input
+              <n-auto-complete
                 v-model:value="opponentText"
+                :options="orgOptions(opponentText)"
                 :placeholder="$t('br.input.opponentHint')"
                 clearable
+                :get-show="() => true"
                 @keyup.enter="run"
               />
             </label>
             <label class="br-field">
-              <span>{{ $t('br.input.from') }}</span>
-              <n-input
-                v-model:value="fromText"
-                :placeholder="$t('br.input.timeHint')"
-                @keyup.enter="run"
-              />
-            </label>
-            <label class="br-field">
-              <span>{{ $t('br.input.to') }}</span>
-              <n-input
-                v-model:value="toText"
-                :placeholder="$t('br.input.timeHint')"
-                @keyup.enter="run"
+              <span>{{ $t('br.input.range') }}</span>
+              <n-date-picker
+                v-model:value="rangeValue"
+                type="datetimerange"
+                clearable
+                format="yyyy-MM-dd HH:mm 'UTC'"
               />
             </label>
           </template>
@@ -97,19 +94,12 @@
               />
             </label>
             <label class="br-field">
-              <span>{{ $t('br.input.from') }}</span>
-              <n-input
-                v-model:value="fromText"
-                :placeholder="$t('br.input.timeHint')"
-                @keyup.enter="run"
-              />
-            </label>
-            <label class="br-field">
-              <span>{{ $t('br.input.to') }}</span>
-              <n-input
-                v-model:value="toText"
-                :placeholder="$t('br.input.timeHint')"
-                @keyup.enter="run"
+              <span>{{ $t('br.input.range') }}</span>
+              <n-date-picker
+                v-model:value="rangeValue"
+                type="datetimerange"
+                clearable
+                format="yyyy-MM-dd HH:mm 'UTC'"
               />
             </label>
           </template>
@@ -745,6 +735,7 @@ import {
   type BattleExpansion,
   type OperationExpansion,
 } from '@/modules/battle-report/domain/track';
+import { pickerValueToUtc, utcToPickerValue } from '@/modules/epoch/domain/time';
 import { resolveOrganization } from '@/core/esi/organizations';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import {
@@ -769,6 +760,70 @@ const mode = ref<'kill' | 'system' | 'campaign'>('kill');
 const partyText = ref('');
 const opponentText = ref('');
 const rangeNote = ref('');
+
+/** 日期时间选择控件：值是毫秒时间戳，界面显示 UTC 的墙上时间 */
+const rangeValue = computed<[number, number] | null>({
+  get() {
+    const from = parseUtcTime(fromText.value);
+    const to = parseUtcTime(toText.value);
+    return from !== undefined && to !== undefined
+      ? ([utcToPickerValue(from), utcToPickerValue(to)] as [number, number])
+      : null;
+  },
+  set(value: [number, number] | null) {
+    if (!value) {
+      fromText.value = '';
+      toText.value = '';
+      return;
+    }
+    fromText.value = formatUtc(pickerValueToUtc(value[0]));
+    toText.value = formatUtc(pickerValueToUtc(value[1]));
+  },
+});
+
+/**
+ * 联盟/军团名称的自动完成。ESI 现在没有公开的名称搜索（只有要登录授权的角色搜索），
+ * zKillboard 也没有公开的搜索接口，所以候选来自两处：这个浏览器里查过的，和当前战报里出现过的。
+ */
+const RECENT_KEY = 'br.recentOrgs';
+const loadRecent = (): string[] => {
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((name) => typeof name === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+const recentOrgs = ref<string[]>(loadRecent());
+const rememberOrg = (name: string) => {
+  recentOrgs.value = [name, ...recentOrgs.value.filter((value) => value !== name)].slice(0, 30);
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrgs.value));
+  } catch {
+    // 存不下就只在本次页面里记着
+  }
+};
+const seenOrgNames = computed<string[]>(() => {
+  const names = new Set<string>();
+  for (const kill of result.value?.kills ?? []) {
+    for (const who of [kill.victim, ...kill.attackers]) {
+      for (const id of [who.allianceID, who.corporationID]) {
+        const name = id ? entityNames.value.get(id) : undefined;
+        if (name) names.add(name);
+      }
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+});
+const orgOptions = (text: string) => {
+  const query = text.trim().toLowerCase();
+  const all = [...new Set([...recentOrgs.value, ...seenOrgNames.value])];
+  return all
+    .filter((name) => !query || name.toLowerCase().includes(query))
+    .filter((name) => name.toLowerCase() !== query)
+    .slice(0, 12)
+    .map((name) => ({ label: name, value: name }));
+};
 const RANGE_MANY = 1500;
 const killText = ref('');
 /** 追加的源击杀：把它们所在的战斗一起合并进来 */
@@ -1562,6 +1617,12 @@ const runCampaign = async () => {
       error.value = i18n.t('br.errors.partyNotFound', { name: opponentText.value.trim() });
       return;
     }
+  }
+  rememberOrg(party.name);
+  partyText.value = party.name;
+  if (opponent) {
+    rememberOrg(opponent.name);
+    opponentText.value = opponent.name;
   }
   const found = await discoverCampaign(killSource, party, opponent, fromMs, Math.min(toMs, Date.now()));
   const key = (o: { type: string; id: number }) => `${o.type === 'allianceID' ? 'a' : 'c'}:${o.id}`;

@@ -105,8 +105,8 @@ describe('战报页面', () => {
     await extra?.trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Systems (pick several)');
-    expect(wrapper.text()).toContain('From (UTC)');
-    expect(wrapper.text()).toContain('To (UTC)');
+    expect(wrapper.text()).toContain('Time range (UTC)');
+    expect(wrapper.find('.n-date-picker').exists()).toBe(true);
     expect(wrapper.find('.br-levels').exists()).toBe(false);
     const campaign = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Campaign');
     await campaign?.trigger('click');

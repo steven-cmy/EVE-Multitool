@@ -27,7 +27,8 @@
       "opponent": "Rival (opcional)",
       "opponentHint": "Vacío para todos los rivales",
       "campaignHint": "Todo lo que hizo una alianza o corporación en todo el universo en un periodo; con rival, solo los combates entre ambos.",
-      "systemModeHint": "Suma todos los killmails de los sistemas elegidos en un rango de tiempo."
+      "systemModeHint": "Suma todos los killmails de los sistemas elegidos en un rango de tiempo.",
+      "range": "Rango de tiempo (UTC)"
     },
     "errors": {
       "badKill": "Eso no es un enlace ni un ID de killmail.",

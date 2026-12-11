@@ -27,7 +27,8 @@
       "opponent": "Gegner (optional)",
       "opponentHint": "Leer lassen für alle Gegner",
       "campaignHint": "Alles, was eine Allianz oder Corporation im ganzen Universum in einem Zeitraum getan hat; mit Gegner nur die Kämpfe zwischen beiden.",
-      "systemModeHint": "Alle Killmails der gewählten Systeme in einem Zeitraum zusammenzählen."
+      "systemModeHint": "Alle Killmails der gewählten Systeme in einem Zeitraum zusammenzählen.",
+      "range": "Zeitraum (UTC)"
     },
     "errors": {
       "badKill": "Das ist kein Killmail-Link und keine ID.",

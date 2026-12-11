@@ -27,7 +27,8 @@
       "opponent": "Opponent (optional)",
       "opponentHint": "Leave empty for every opponent",
       "campaignHint": "Everything one alliance or corporation did across the whole universe in a period; name an opponent to keep only the fights between the two.",
-      "systemModeHint": "Add up every killmail in the chosen systems over one time range."
+      "systemModeHint": "Add up every killmail in the chosen systems over one time range.",
+      "range": "Time range (UTC)"
     },
     "errors": {
       "badKill": "That is not a killmail link or ID.",

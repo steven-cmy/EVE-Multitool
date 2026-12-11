@@ -13,6 +13,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     NAlert: typeof import('naive-ui')['NAlert']
+    NAutoComplete: typeof import('naive-ui')['NAutoComplete']
     NBackTop: typeof import('naive-ui')['NBackTop']
     NButton: typeof import('naive-ui')['NButton']
     NButtonGroup: typeof import('naive-ui')['NButtonGroup']
@@ -69,6 +70,7 @@ declare module 'vue' {
 // For TSX support
 declare global {
   const NAlert: typeof import('naive-ui')['NAlert']
+  const NAutoComplete: typeof import('naive-ui')['NAutoComplete']
   const NBackTop: typeof import('naive-ui')['NBackTop']
   const NButton: typeof import('naive-ui')['NButton']
   const NButtonGroup: typeof import('naive-ui')['NButtonGroup']
