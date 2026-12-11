@@ -77,8 +77,6 @@ services:
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
-      # 首次启动跳过“选数据库”向导（用内置 SQLite），好让下面的 kuma-provision 全自动配置
-      UPTIME_KUMA_DB_TYPE: sqlite
     ports:
       - "${KUMA_HOST_IP:-0.0.0.0}:${KUMA_PORT:-13001}:3001"
     volumes:
