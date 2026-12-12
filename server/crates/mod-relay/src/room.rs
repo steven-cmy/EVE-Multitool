@@ -3,7 +3,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
-use crate::protocol::{CtlRow, MemberRow, SecondBin, Snapshot, TargetRow};
+use crate::protocol::{CtlRow, DryRow, EnergyRow, MemberRow, SecondBin, Snapshot, TargetRow};
 
 pub const WINDOW_SECS: i64 = 60;
 pub const CTL_GAP_SECS: i64 = 5;
@@ -14,6 +14,13 @@ const MAX_PAST_SECS: i64 = 3600;
 const MAX_FUTURE_SECS: i64 = 120;
 const MAX_STR: usize = 64;
 const MAX_VALUE: f64 = 1.0e9;
+/// 毁空判定（与前端 `detectDry` 同口径）：窗口秒数、最少周期数、占满额周期量的比例。
+const DRY_WINDOW: i64 = 12;
+const DRY_MIN_CYCLES: u32 = 3;
+const DRY_RATIO: f64 = 0.05;
+/// 毁空条件不再满足后，警告还保留多久（秒）。
+const DRY_LINGER: i64 = 20;
+const MAX_DRY_TRACKED: usize = 64;
 
 #[derive(Debug, Clone)]
 struct Mini {
@@ -21,6 +28,22 @@ struct Mini {
     dmg_out: f64,
     rep_out: f64,
     dmg_in: f64,
+    /// 毁电、吸电、传电给出、被毁电、被吸电、收到传电（GJ）
+    cap: [f64; 6],
+}
+
+/// 一个（类型，对方）上最近的毁电/吸电周期，用来判断毁空。
+#[derive(Debug, Default)]
+struct DryTrack {
+    kind: String,
+    other: String,
+    /// (秒, 周期数, GJ)
+    pts: VecDeque<(i64, u32, f64)>,
+    start: i64,
+    last_dry: i64,
+    per: f64,
+    cycles: u32,
+    last_pt: i64,
 }
 
 #[derive(Debug, Clone)]
@@ -42,6 +65,11 @@ pub struct Member {
     dmg_out: f64,
     rep_out: f64,
     by_target: HashMap<String, f64>,
+    /// 各类型（neut/nos）见过的最大单周期量
+    full: HashMap<String, f64>,
+    dry: HashMap<String, DryTrack>,
+    /// 对方名字 → 我方累计毁电、吸电（GJ）
+    by_other: HashMap<String, [f64; 2]>,
     open: HashMap<String, Interval>,
     closed: VecDeque<Interval>,
     pub last_seen: i64,
@@ -71,12 +99,39 @@ impl Member {
     fn push(&mut self, bin: &SecondBin, now: i64) {
         let dmg_out = sum(&bin.dmg_out);
         let rep_out = sum(&bin.rep_out);
+        let mut cap = [0.0; 6];
+        for c in bin.ctl.iter().take(16) {
+            let g = if c.gj.is_finite() {
+                c.gj.clamp(0.0, MAX_VALUE)
+            } else {
+                0.0
+            };
+            match (c.dir.as_str(), c.kind.as_str()) {
+                ("out", "neut") => cap[0] += g,
+                ("out", "nos") => cap[1] += g,
+                ("in", "neut") => cap[3] += g,
+                ("in", "nos") => cap[4] += g,
+                _ => {}
+            }
+        }
+        cap[2] = if bin.cap_out.is_finite() {
+            bin.cap_out.clamp(0.0, MAX_VALUE)
+        } else {
+            0.0
+        };
+        cap[5] = if bin.cap_in.is_finite() {
+            bin.cap_in.clamp(0.0, MAX_VALUE)
+        } else {
+            0.0
+        };
         self.ring.push_back(Mini {
             t: bin.t,
             dmg_out,
             rep_out,
             dmg_in: bin.dmg_in.clamp(0.0, MAX_VALUE),
+            cap,
         });
+        self.track_dry(bin);
         self.dmg_out += dmg_out;
         self.rep_out += rep_out;
         self.last_t = bin.t;
@@ -126,6 +181,62 @@ impl Member {
         }
     }
 
+    /// 更新毁空判定：只看我方毁电/吸电（dir=out）。
+    fn track_dry(&mut self, bin: &SecondBin) {
+        for c in bin.ctl.iter().take(16) {
+            if c.dir != "out" || !matches!(c.kind.as_str(), "neut" | "nos") || c.n == 0 {
+                continue;
+            }
+            let g = if c.gj.is_finite() {
+                c.gj.clamp(0.0, MAX_VALUE)
+            } else {
+                0.0
+            };
+            let n = c.n.min(1000);
+            let oth = clean(&c.other);
+            if self.by_other.contains_key(&oth) || self.by_other.len() < MAX_TARGETS_PER_MEMBER {
+                self.by_other.entry(oth).or_insert([0.0; 2])[usize::from(c.kind == "nos")] += g;
+            }
+            let per_cycle = g / f64::from(n);
+            let full = self.full.entry(c.kind.clone()).or_insert(0.0);
+            if per_cycle > *full {
+                *full = per_cycle;
+            }
+            let full = *full;
+            let other = clean(&c.other);
+            let key = format!("{}|{}", c.kind, other);
+            if !self.dry.contains_key(&key) && self.dry.len() >= MAX_DRY_TRACKED {
+                continue;
+            }
+            let tr = self.dry.entry(key).or_insert_with(|| DryTrack {
+                kind: c.kind.clone(),
+                other,
+                last_dry: i64::MIN,
+                ..DryTrack::default()
+            });
+            tr.pts.push_back((bin.t, n, g));
+            tr.last_pt = bin.t;
+            while tr.pts.front().is_some_and(|p| bin.t - p.0 >= DRY_WINDOW) {
+                tr.pts.pop_front();
+            }
+            let cycles: u32 = tr.pts.iter().map(|p| p.1).sum();
+            let gj: f64 = tr.pts.iter().map(|p| p.2).sum();
+            let per = if cycles > 0 {
+                gj / f64::from(cycles)
+            } else {
+                0.0
+            };
+            if cycles >= DRY_MIN_CYCLES && per <= full * DRY_RATIO {
+                if tr.last_dry == i64::MIN || bin.t - tr.last_dry > DRY_WINDOW {
+                    tr.start = bin.t;
+                }
+                tr.last_dry = bin.t;
+                tr.per = per;
+                tr.cycles = cycles;
+            }
+        }
+    }
+
     fn close(&mut self, i: Interval) {
         self.closed.push_back(i);
         while self.closed.len() > 50 {
@@ -148,6 +259,7 @@ impl Member {
                 self.close(i);
             }
         }
+        self.dry.retain(|_, t| now - t.last_pt <= 120);
     }
 }
 
@@ -261,6 +373,7 @@ impl Room {
                     m.rate(now, 60, |b| b.dmg_out).round() as i64,
                 ],
                 hps30: m.rate(now, 30, |b| b.rep_out).round() as i64,
+                cap: std::array::from_fn(|i| m.rate(now, 30, |b| b.cap[i]).round() as i64),
                 taken10: m.rate(now, 10, |b| b.dmg_in).round() as i64,
                 dmg_out: m.dmg_out.round() as i64,
                 rep_out: m.rep_out.round() as i64,
@@ -306,6 +419,54 @@ impl Room {
         }
         ctl.sort_by(|a, b| b.end.cmp(&a.end).then_with(|| a.char.cmp(&b.char)));
         ctl.truncate(30);
+        let mut dry: Vec<DryRow> = Vec::new();
+        for (c, m) in &self.members {
+            let full = |k: &str| m.full.get(k).copied().unwrap_or(0.0);
+            for t in m.dry.values() {
+                if t.last_dry != i64::MIN && now - t.last_dry <= DRY_LINGER {
+                    dry.push(DryRow {
+                        char: c.clone(),
+                        kind: t.kind.clone(),
+                        other: t.other.clone(),
+                        per: (t.per * 10.0).round() / 10.0,
+                        full: (full(&t.kind) * 10.0).round() / 10.0,
+                        cycles: t.cycles,
+                        start: t.start,
+                        end: t.last_dry,
+                    });
+                }
+            }
+        }
+        dry.sort_by(|a, b| {
+            b.end
+                .cmp(&a.end)
+                .then_with(|| a.char.cmp(&b.char))
+                .then_with(|| a.other.cmp(&b.other))
+        });
+        dry.truncate(20);
+        let mut energy: HashMap<&str, [f64; 2]> = HashMap::new();
+        for m in self.members.values() {
+            for (k, v) in &m.by_other {
+                let e = energy.entry(k).or_insert([0.0; 2]);
+                e[0] += v[0];
+                e[1] += v[1];
+            }
+        }
+        let mut energy: Vec<EnergyRow> = energy
+            .into_iter()
+            .map(|(k, v)| EnergyRow {
+                key: k.to_owned(),
+                neut: v[0].round() as i64,
+                nos: v[1].round() as i64,
+            })
+            .filter(|e| e.neut + e.nos > 0)
+            .collect();
+        energy.sort_by(|a, b| {
+            (b.neut + b.nos)
+                .cmp(&(a.neut + a.nos))
+                .then_with(|| a.key.cmp(&b.key))
+        });
+        energy.truncate(20);
         let snap = Snapshot {
             kind: "snap",
             t: now,
@@ -318,11 +479,19 @@ impl Room {
                 a
             }),
             team_hps30: rows.iter().map(|r| r.hps30).sum::<i64>(),
+            team_cap: rows.iter().fold([0; 6], |mut a, r| {
+                for (i, v) in r.cap.iter().enumerate() {
+                    a[i] += v;
+                }
+                a
+            }),
             focus,
             members: rows.clone(),
             removed: Vec::new(),
             targets: Some(t),
             ctl: Some(ctl),
+            dry: Some(dry),
+            energy: Some(energy),
         };
         let (rows, snap) = (Arc::new(rows), Arc::new(snap));
         self.cache = Some((now, Arc::clone(&rows), Arc::clone(&snap)));
@@ -348,6 +517,12 @@ pub fn delta(
     }
     if out.ctl == prev_snap.ctl {
         out.ctl = None;
+    }
+    if out.dry == prev_snap.dry {
+        out.dry = None;
+    }
+    if out.energy == prev_snap.energy {
+        out.energy = None;
     }
     out.full = team_only;
     if !team_only {
@@ -478,6 +653,84 @@ mod tests {
             .collect();
         assert!(spans.contains(&(0, 8, 3)));
         assert!(spans.contains(&(30, 30, 1)));
+    }
+
+    fn ctl_bin(char: &str, t: i64, seq: u64, entries: Vec<CtlEntry>) -> SecondBin {
+        SecondBin {
+            char: char.into(),
+            t,
+            seq,
+            ctl: entries,
+            ..SecondBin::default()
+        }
+    }
+
+    fn neut(n: u32, gj: f64, other: &str) -> CtlEntry {
+        CtlEntry {
+            dir: "out".into(),
+            kind: "neut".into(),
+            other: other.into(),
+            n,
+            gj,
+        }
+    }
+
+    #[test]
+    fn capacitor_rates_are_reported_per_second() {
+        let mut r = Room::new(1000, 256);
+        r.join("a", "Alpha", 1000).unwrap();
+        for s in 0..30 {
+            let mut b = ctl_bin("a", 1000 + s, s as u64, vec![neut(1, 300.0, "Rat")]);
+            b.cap_out = 60.0;
+            b.cap_in = 30.0;
+            b.ctl.push(CtlEntry {
+                dir: "in".into(),
+                kind: "nos".into(),
+                other: "Foe".into(),
+                n: 1,
+                gj: 90.0,
+            });
+            r.push(&b, 1030).unwrap();
+        }
+        let (rows, snap) = r.snapshot(1029);
+        assert_eq!(rows[0].cap, [300, 0, 60, 0, 90, 30]);
+        assert_eq!(snap.team_cap, [300, 0, 60, 0, 90, 30]);
+        let e = snap.energy.as_ref().unwrap();
+        assert_eq!((e[0].key.as_str(), e[0].neut), ("Rat", 300 * 30));
+    }
+
+    #[test]
+    fn drained_dry_warning_needs_three_cycles_and_a_full_reference() {
+        let mut r = Room::new(1000, 256);
+        r.join("a", "Alpha", 1000).unwrap();
+        // 先对另一个目标打出满额 360 GJ
+        for s in 0..4 {
+            r.push(
+                &ctl_bin("a", 1000 + s * 4, s as u64, vec![neut(1, 360.0, "Big")]),
+                1020,
+            )
+            .unwrap();
+        }
+        // 对 Rat 只有 0 GJ：前两个周期不报，第三个起报
+        r.push(&ctl_bin("a", 1100, 10, vec![neut(1, 0.0, "Rat")]), 1100)
+            .unwrap();
+        r.push(&ctl_bin("a", 1104, 11, vec![neut(1, 0.0, "Rat")]), 1104)
+            .unwrap();
+        let (_, snap) = r.snapshot(1104);
+        assert!(snap.dry.as_ref().unwrap().is_empty());
+        r.push(&ctl_bin("a", 1108, 12, vec![neut(1, 0.0, "Rat")]), 1108)
+            .unwrap();
+        let (_, snap) = r.snapshot(1108);
+        let dry = snap.dry.as_ref().unwrap();
+        assert_eq!(dry.len(), 1);
+        assert_eq!(
+            (dry[0].other.as_str(), dry[0].kind.as_str()),
+            ("Rat", "neut")
+        );
+        assert_eq!((dry[0].per, dry[0].full, dry[0].cycles), (0.0, 360.0, 3));
+        // 条件不再满足后，警告在 20 秒后消失
+        let (_, later) = r.snapshot(1140);
+        assert!(later.dry.as_ref().unwrap().is_empty());
     }
 
     #[test]

@@ -198,22 +198,29 @@ export interface MemberRow {
   taken10: number;
   dmgOut: number;
   repOut: number;
+  /** 最近 30 秒电容速率（GJ/s）：毁电、吸电、传电给出、被毁电、被吸电、收到传电；旧服务器没有。 */
+  cap?: number[];
   idle: number;
 }
 export interface RoomTarget { key: string; damage: number }
+export interface RoomDry { char: string; type: 'neut' | 'nos'; other: string; per: number; full: number; cycles: number; start: number; end: number }
+export interface RoomEnergy { key: string; neut: number; nos: number }
 export interface RoomCtl { char: string; dir: 'in' | 'out'; type: string; other: string; start: number; end: number; count: number }
 export interface RoomState {
   t: number;
   count: number;
   teamDps: [number, number, number];
   teamHps30: number;
+  teamCap: number[];
   focus: number;
   members: Map<string, MemberRow>;
   targets: RoomTarget[];
   ctl: RoomCtl[];
+  dry: RoomDry[];
+  energy: RoomEnergy[];
 }
 
-export const emptyRoom = (): RoomState => ({ t: 0, count: 0, teamDps: [0, 0, 0], teamHps30: 0, focus: 0, members: new Map(), targets: [], ctl: [] });
+export const emptyRoom = (): RoomState => ({ t: 0, count: 0, teamDps: [0, 0, 0], teamHps30: 0, teamCap: [0, 0, 0, 0, 0, 0], focus: 0, members: new Map(), targets: [], ctl: [], dry: [], energy: [] });
 
 /** 把一条服务端快照（全量或增量）并进当前状态。 */
 export function applySnapshot(state: RoomState, snap: Record<string, unknown>): RoomState {
@@ -226,6 +233,9 @@ export function applySnapshot(state: RoomState, snap: Record<string, unknown>): 
   next.teamDps = (snap.teamDps as [number, number, number]) ?? state.teamDps;
   next.teamHps30 = Number(snap.teamHps30 ?? state.teamHps30);
   next.focus = Number(snap.focus ?? state.focus);
+  if (Array.isArray(snap.teamCap)) next.teamCap = snap.teamCap as number[];
+  if (Array.isArray(snap.dry)) next.dry = snap.dry as RoomDry[];
+  if (Array.isArray(snap.energy)) next.energy = snap.energy as RoomEnergy[];
   if (Array.isArray(snap.targets)) next.targets = snap.targets as RoomTarget[];
   if (Array.isArray(snap.ctl)) next.ctl = snap.ctl as RoomCtl[];
   return next;

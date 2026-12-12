@@ -23,6 +23,8 @@ export interface TargetDetail {
   pinned: { start: number; end: number; type: 'scram' | 'disrupt' }[];
   /** 它对我方的点，区间同上。 */
   pinnedBy: { start: number; end: number; type: 'scram' | 'disrupt' }[];
+  /** 队友或第三方对它的点（日志里的“X 试图跃迁扰频 Y”，X 不是日志所有者）。 */
+  pinnedByOthers: { start: number; end: number; type: 'scram' | 'disrupt'; by: string }[];
   /** 我方被它 ECM / 它被我方 ECM 的次数。 */
   ecmOut: number;
   ecmIn: number;
@@ -30,7 +32,7 @@ export interface TargetDetail {
 
 const newDetail = (key: string, t: number): TargetDetail => ({
   key, first: t, last: t, dmgOut: 0, dmgOutBy: new Map(), dmgIn: 0, dmgInBy: new Map(),
-  neutOut: 0, nosOut: 0, neutIn: 0, nosIn: 0, pinned: [], pinnedBy: [], ecmOut: 0, ecmIn: 0,
+  neutOut: 0, nosOut: 0, neutIn: 0, nosIn: 0, pinned: [], pinnedBy: [], pinnedByOthers: [], ecmOut: 0, ecmIn: 0,
 });
 const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
 
@@ -38,13 +40,21 @@ const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k)
  * 按目标汇总。`events` 用各角色自己的全部事件。点的区间按“相邻事件间隔不超过 gapMs 就算连续”合并，
  * 与控制区间同一口径（点只有逐周期的尝试行，没有结束行，区间长度是估算）。
  */
+/** 名字比较用：去掉括号和多余空格（中文日志里点的对象写成“玩家 船型”，伤害行写成“玩家[军团](船型)”）。 */
+const norm = (s: string): string => s.replace(/\[[^\]]*\]/g, '').replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+
 export function detailByTarget(events: Tagged[], players: Player[], gapMs = 5000): TargetDetail[] {
   const owner = new Map<string, string>();
   for (const p of players) for (const c of p.characters) owner.set(c, p.id);
   const map = new Map<string, TargetDetail>();
   const open = new Map<string, { start: number; end: number; type: 'scram' | 'disrupt' }>();
   const ordered = [...events].sort((a, b) => a.event.t - b.event.t || a.event.seq - b.event.seq);
+  const others: Tagged['event'][] = [];
   for (const { char, event: e } of ordered) {
+    if (e.kind === 'ewarOther') {
+      others.push(e);
+      continue;
+    }
     if (!e.who) continue;
     const key = targetKey(e.who);
     const pid = owner.get(char) ?? char;
@@ -82,6 +92,23 @@ export function detailByTarget(events: Tagged[], players: Player[], gapMs = 5000
         break;
       }
       default: break;
+    }
+  }
+  // 第三方（队友或 NPC）对目标的点：只并到已经出现过的目标上，避免把队友列成目标
+  const known = new Map<string, TargetDetail>();
+  for (const d of map.values()) known.set(norm(d.key), d);
+  const pinOpen = new Map<string, { start: number; end: number; type: 'scram' | 'disrupt'; by: string }>();
+  for (const e of others) {
+    if (!e.victim || !e.who || (e.ewar !== 'scram' && e.ewar !== 'disrupt')) continue;
+    const d = known.get(norm(targetKey(e.victim))) ?? known.get(norm(e.victim.name));
+    if (!d) continue;
+    const ok = `${d.key}|${e.who.name}|${e.ewar}`;
+    const cur = pinOpen.get(ok);
+    if (cur && e.t - cur.end <= gapMs) cur.end = e.t;
+    else {
+      const seg = { start: e.t, end: e.t, type: e.ewar, by: e.who.name };
+      pinOpen.set(ok, seg);
+      d.pinnedByOthers.push(seg);
     }
   }
   return [...map.values()].sort((a, b) => b.dmgOut + b.dmgIn - (a.dmgOut + a.dmgIn) || b.last - a.last);

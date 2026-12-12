@@ -132,7 +132,7 @@ export function parseCombatBody(raw: string): LineResult {
     const ewar: EwarType = m[1] === 'scramble' ? 'scram' : 'disrupt';
     if (m[3] === 'you') return ok('ewarIn', { ewar, who: parseActor(m[2]) });
     if (m[2] === 'you') return ok('ewarOut', { ewar, who: parseActor(m[3]) });
-    return ok('ewarOther', { ewar, who: parseActor(m[2]) });
+    return ok('ewarOther', { ewar, who: parseActor(m[2]), victim: parseActor(m[3]) });
   }
   // 点/断跃（中）：`[来自 ]X 试图跃迁扰频|扰断 Y`、`你试图跃迁扰频|扰断 Y`（扰频=scramble，扰断=disrupt）
   m = /^你试图跃迁(扰频|扰断) (.+?)$/.exec(plain);
@@ -140,7 +140,7 @@ export function parseCombatBody(raw: string): LineResult {
   m = /^(?:来自 )?(.+?) 试图跃迁(扰频|扰断) (.+?)！?$/.exec(plain);
   if (m) {
     const ewar: EwarType = m[2] === '扰频' ? 'scram' : 'disrupt';
-    return m[3] === '你' ? ok('ewarIn', { ewar, who: parseActor(m[1]) }) : ok('ewarOther', { ewar, who: parseActor(m[1]) });
+    return m[3] === '你' ? ok('ewarIn', { ewar, who: parseActor(m[1]) }) : ok('ewarOther', { ewar, who: parseActor(m[1]), victim: parseActor(m[3]) });
   }
   // ECM
   m = /^You're jammed by (.+?)$/.exec(plain);

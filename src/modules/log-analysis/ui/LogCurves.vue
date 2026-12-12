@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { SecondBin } from '../domain/bins';
-import { buildSeries, type DryWarning, type SeriesKey } from '../domain/energy';
+import { buildSeries, type DryWarning, type Series, type SeriesKey } from '../domain/energy';
 
 /** 随时间的曲线：伤害 / 维修 / 电容三组，可看全队或单个玩家；电容组会标出毁空的时刻。 */
 const props = defineProps<{
-  bins: SecondBin[];
+  bins?: SecondBin[];
+  /** 直接给序列（房间观看端）；给了就不用 bins 与范围选择。 */
+  series?: Series;
+  /** 序列里没有的曲线（房间不下发承受伤害与收到维修）。 */
+  omit?: SeriesKey[];
   dry?: DryWarning[];
   /** 可选的查看范围（玩家或角色）；缺省只看全队。 */
   scopes?: { id: string; label: string; chars: string[] }[];
@@ -29,11 +33,14 @@ const W = 640;
 const H = 180;
 const chosen = computed(() => props.scopes?.find((s) => s.id === scope.value));
 const series = computed(() => {
+  if (props.series) return props.series;
   const c = chosen.value;
-  const bins = c ? props.bins.filter((b) => c.chars.includes(b.char)) : props.bins;
+  const all = props.bins ?? [];
+  const bins = c ? all.filter((b) => c.chars.includes(b.char)) : all;
   return buildSeries(bins, windowSec.value);
 });
-const keys = computed(() => GROUPS[group.value].filter((k) => !hidden.value.has(k)));
+const groupKeys = (g: string) => GROUPS[g].filter((k) => !props.omit?.includes(k));
+const keys = computed(() => groupKeys(group.value).filter((k) => !hidden.value.has(k)));
 const max = computed(() => Math.max(1, ...keys.value.flatMap((k) => series.value?.values[k] ?? [])));
 const span = computed(() => {
   const s = series.value;
@@ -90,8 +97,8 @@ function toggle(k: SeriesKey) {
         <n-radio-button value="repair">{{ $t('log.curves.group.repair') }}</n-radio-button>
         <n-radio-button value="energy">{{ $t('log.curves.group.energy') }}</n-radio-button>
       </n-radio-group>
-      <n-select v-if="scopes?.length" v-model:value="scope" size="small" style="width: 160px" :options="[{ label: $t('log.curves.team'), value: 'team' }, ...scopes.map((s) => ({ label: s.label, value: s.id }))]" />
-      <label class="log-field">
+      <n-select v-if="!series && scopes?.length" v-model:value="scope" size="small" style="width: 160px" :options="[{ label: $t('log.curves.team'), value: 'team' }, ...scopes.map((s) => ({ label: s.label, value: s.id }))]" />
+      <label v-if="!series" class="log-field">
         <span>{{ $t('log.curves.window') }}</span>
         <n-select v-model:value="windowSec" size="small" style="width: 80px" :options="[5, 10, 30].map((v) => ({ label: `${v} s`, value: v }))" />
       </label>
@@ -112,7 +119,7 @@ function toggle(k: SeriesKey) {
       </div>
       <div class="log-chart-axis"><span>{{ clock(series.t0) }}</span><span>{{ clock(series.t0 + span) }}</span></div>
       <ul class="log-legend">
-        <li v-for="k in GROUPS[group]" :key="k" :class="{ off: hidden.has(k) }" @click="toggle(k)">
+        <li v-for="k in groupKeys(group)" :key="k" :class="{ off: hidden.has(k) }" @click="toggle(k)">
           <i :style="{ background: COLORS[k] }" />{{ $t(`log.curves.s.${k}`) }}
         </li>
         <li v-if="group === 'energy' && bands.length" class="dry"><i style="background: #e5484d" />{{ $t('log.curves.dry') }}</li>

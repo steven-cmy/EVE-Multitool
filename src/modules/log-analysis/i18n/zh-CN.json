@@ -165,7 +165,8 @@
       "ecm": "ECM：我方干扰它 {out} 次，它干扰我方 {inn} 次",
       "pinnedAt": "点住它的时刻",
       "pinnedBy": "它点住我方的时刻",
-      "seen": "出现时间 {from}–{to} UTC"
+      "seen": "出现时间 {from}–{to} UTC",
+      "pinnedOthers": "队友或他人点住它"
     },
     "energy": {
       "title": "电容统计",
@@ -271,7 +272,8 @@
       "offline": "暂时连不上服务器。",
       "checking": "正在检查服务器……"
     },
-    "members": "成员"
+    "members": "成员",
+    "curvesNote": "房间里的曲线从你打开页面起开始记录：DPS 是 10 秒平均，维修和电容是 30 秒平均。房间只下发速率，所以没有承受伤害和收到维修；毁空阈值固定为 5%。"
   },
   "capture": {
     "title": "EVE 小程序采集页",

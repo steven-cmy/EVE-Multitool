@@ -184,3 +184,35 @@ export function energyTotals(bins: SecondBin[]): Record<SeriesKey, number> {
   }
   return t;
 }
+
+/** 房间观看端每收到一条快照记一个点。 */
+export interface RoomPoint {
+  t: number;
+  dps: number;
+  hps: number;
+  /** 毁电、吸电、传电给出、被毁电、被吸电、收到传电（GJ/s）。 */
+  cap: number[];
+}
+
+/**
+ * 房间的曲线：点之间按秒向前填充，再按需降采样。
+ * 房间只下发速率（DPS 10 秒、维修与电容 30 秒），所以没有“承受伤害/收到维修”两条。
+ */
+export function seriesFromRoom(points: RoomPoint[], maxPoints = MAX_POINTS): Series | undefined {
+  if (points.length === 0) return undefined;
+  const t0 = points[0].t;
+  const n = points[points.length - 1].t - t0 + 1;
+  const step = Math.max(1, Math.ceil(n / maxPoints));
+  const values = Object.fromEntries(SERIES_KEYS.map((k) => [k, [] as number[]])) as Record<SeriesKey, number[]>;
+  let j = 0;
+  for (let s = 0; s < n; s += step) {
+    while (j + 1 < points.length && points[j + 1].t - t0 <= s) j++;
+    const p = points[j];
+    values.dmgOut.push(p.dps);
+    values.repOut.push(p.hps);
+    values.dmgIn.push(0);
+    values.repIn.push(0);
+    (['neutOut', 'nosOut', 'capOut', 'neutIn', 'nosIn', 'capIn'] as const).forEach((k, i) => values[k].push(p.cap[i] ?? 0));
+  }
+  return { t0, step, values };
+}

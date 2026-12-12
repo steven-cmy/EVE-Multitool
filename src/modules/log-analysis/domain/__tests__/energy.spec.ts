@@ -57,3 +57,17 @@ describe('detectDry', () => {
     expect(detectDry([...full, ...a, ...b])).toHaveLength(2);
   });
 });
+
+describe('seriesFromRoom', () => {
+  it('按秒向前填充，并把电容速率放进对应曲线', async () => {
+    const { seriesFromRoom } = await import('../energy');
+    const s = seriesFromRoom([
+      { t: 100, dps: 50, hps: 5, cap: [1, 2, 3, 4, 5, 6] },
+      { t: 103, dps: 80, hps: 7, cap: [9, 0, 0, 0, 0, 0] },
+    ])!;
+    expect(s.values.dmgOut).toEqual([50, 50, 50, 80]);
+    expect(s.values.neutOut).toEqual([1, 1, 1, 9]);
+    expect(s.values.capIn[0]).toBe(6);
+    expect(seriesFromRoom([])).toBeUndefined();
+  });
+});

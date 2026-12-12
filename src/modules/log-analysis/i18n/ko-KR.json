@@ -165,7 +165,8 @@
       "ecm": "ECM: 아군이 {out}회, 상대가 {inn}회",
       "pinnedAt": "포인트한 시각",
       "pinnedBy": "포인트 당한 시각",
-      "seen": "확인 {from}–{to} UTC"
+      "seen": "확인 {from}–{to} UTC",
+      "pinnedOthers": "타인의 포인트"
     },
     "energy": {
       "title": "캐패시터",
@@ -271,7 +272,8 @@
       "offline": "지금은 서버에 연결할 수 없습니다.",
       "checking": "서버 확인 중…"
     },
-    "members": "멤버"
+    "members": "멤버",
+    "curvesNote": "룸 그래프는 페이지를 연 시점부터 기록합니다. DPS는 10초 평균, 수리와 캐패시터는 30초 평균입니다. 룸은 속도만 전달하므로 받은 피해와 받은 수리는 표시되지 않으며, 고갈 기준은 5%로 고정입니다."
   },
   "capture": {
     "title": "EVE 도우미 수집 페이지",
