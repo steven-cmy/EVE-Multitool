@@ -50,7 +50,13 @@ describe('i18n 用到的 key', () => {
   });
 
   it('装配历史的每个动作名都有翻译', () => {
-    const view = readFileSync(join(process.cwd(), 'src/modules/fitting/ui/FittingView.vue'), 'utf8');
+    const dir = join(process.cwd(), 'src/modules/fitting/ui');
+    const view = [
+      'FittingView.vue',
+      ...readdirSync(dir).filter((name) => /^useFit.*\.ts$/.test(name)),
+    ]
+      .map((name) => readFileSync(join(dir, name), 'utf8'))
+      .join('\n');
     const labels = [
       ...view.matchAll(
         /(?:updateFit|bayUpdate|history\.record|history\.reset)\([^;]*?'([a-z]+(?: [a-z]+)*)',?\s*\)/g,
