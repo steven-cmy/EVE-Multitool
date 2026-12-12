@@ -23,6 +23,7 @@
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
         </ul>
         <p v-if="coverageText" class="order-hint">{{ coverageText }}</p>
+        <StructureMarketControl :status="structureStatus" />
         <span class="spacer"></span>
         <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
         <IconButton
@@ -141,7 +142,7 @@ import {
   resolveStationNames,
   resolveStructureName,
 } from '@/core/esi/names';
-import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/core/esi/scopes';
+import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURE_MARKETS, SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -153,6 +154,10 @@ import {
   type MarketOrder,
 } from '@/core/capabilities/prices';
 import { listRegions } from '@/core/sde';
+import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
+import { getStructureOrders, type StructureFilter } from '@/core/esi/structureMarket';
+import { useStructureMarketStore } from '@/modules/market/store/StructureMarketStore';
+import StructureMarketControl from './StructureMarketControl.vue';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { stationScope } from '@/modules/market/domain/orderScope';
@@ -292,10 +297,88 @@ const rangeOf = (order: MarketOrder): string => {
   }
 };
 
+/** 并入的玩家建筑订单（不受空间站过滤；与星域订单里已有的同一张单去重） */
+const structureOrders = shallowRef<MarketOrder[]>([]);
+const structureStatus = ref<string>();
+
 const inScope = computed(() => {
   const scope = props.universe ? undefined : stationScope(props.location.stationId);
-  return scope ? orders.value.filter(scope) : orders.value;
+  const base = scope ? orders.value.filter(scope) : orders.value;
+  if (structureOrders.value.length === 0) return base;
+  const known = new Set(base.map((order) => order.order_id));
+  return [...base, ...structureOrders.value.filter((order) => !known.has(order.order_id))];
 });
+
+const structureStore = useStructureMarketStore();
+
+/** 能读建筑市场的角色：已登录并授权了建筑市场 scope */
+const marketCharacter = computed(() => {
+  const character = tokens.activeCharacter;
+  return structureStore.enabled &&
+    character &&
+    !character.needsLogin &&
+    character.scopes.includes(SCOPE_STRUCTURE_MARKETS)
+    ? character.id
+    : undefined;
+});
+
+/** 各模式并入哪些建筑：交易中心 = 同星系，星域 = 同星域，全宇宙 = 全部 */
+const structureFilter = (): StructureFilter | undefined => {
+  if (props.universe) return undefined;
+  const hub = TRADE_HUBS.find((item) => item.stationId === props.location.stationId);
+  return hub ? { systemId: hub.systemId } : { regionId: props.location.regionId };
+};
+
+let structureRequest = 0;
+const loadStructures = async () => {
+  const request = ++structureRequest;
+  const character = marketCharacter.value;
+  if (character === undefined || loading.value || error.value) {
+    structureOrders.value = [];
+    structureStatus.value = undefined;
+    return;
+  }
+  structureStatus.value = i18n.t('market.structures.loading');
+  const result = await getStructureOrders({
+    characterId: character,
+    typeId: props.typeId,
+    extraIds: structureStore.manualIds,
+    filter: structureFilter(),
+    regionOf: async (systemId) => (await getSystemRow(systemId).catch(() => undefined))?.[3],
+    onProgress: (done, total) => {
+      if (request === structureRequest) {
+        structureStatus.value = i18n.t('market.structures.progress', { loaded: done, total });
+      }
+    },
+  }).catch(() => undefined);
+  if (request !== structureRequest) return;
+  if (!result) {
+    structureOrders.value = [];
+    structureStatus.value = i18n.t('market.structures.failed', { count: 1 });
+    return;
+  }
+  const missing = [
+    ...new Set(
+      result.orders
+        .map((order) => order.system_id)
+        .filter((id): id is number => id !== undefined && !systems.value.has(id)),
+    ),
+  ];
+  const rows = await Promise.all(missing.map((id) => getSystemRow(id).catch(() => undefined)));
+  if (request !== structureRequest) return;
+  if (rows.some((row) => row !== undefined)) {
+    const next = new Map(systems.value);
+    for (const row of rows) {
+      if (row) next.set(row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] });
+    }
+    systems.value = next;
+  }
+  structureOrders.value = result.orders;
+  const parts = [i18n.t('market.structures.progress', { loaded: result.loaded, total: result.total })];
+  if (result.denied) parts.push(i18n.t('market.structures.denied', { count: result.denied }));
+  if (result.failed) parts.push(i18n.t('market.structures.failed', { count: result.failed }));
+  structureStatus.value = result.total === 0 ? undefined : parts.join(' · ');
+};
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
@@ -473,6 +556,8 @@ const load = async () => {
   const request = ++latest;
   loading.value = true;
   error.value = undefined;
+  structureOrders.value = [];
+  structureStatus.value = undefined;
   try {
     const list = await loadOrders();
     const ids = [...new Set(list.map((order) => order.system_id).filter((id): id is number => id !== undefined))];
@@ -487,6 +572,9 @@ const load = async () => {
     placeNames.value = new Map();
     // 位置标记只在加载/刷新订单时读取一次
     void nextTick(refreshMarks);
+    // 星域订单先显示，建筑订单簿（整本翻页）在后台取到后并入
+    loading.value = false;
+    void loadStructures();
   } catch (err) {
     if (request !== latest) return;
     error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
@@ -494,6 +582,11 @@ const load = async () => {
     if (request === latest) loading.value = false;
   }
 };
+
+watch(
+  () => [marketCharacter.value, structureStore.manualIds.join(',')],
+  () => void loadStructures(),
+);
 
 watch(() => [props.typeId, props.location.regionId, props.location.stationId, props.universe, lang.value], load, {
   immediate: true,

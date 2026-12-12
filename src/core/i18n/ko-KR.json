@@ -136,6 +136,8 @@
       "assets": "자산 읽기",
       "jobs": "산업 작업 읽기",
       "structures": "구조물 이름 읽기",
+      "structureMarkets": "개인 구조물 시장 읽기",
+      "characterOrders": "내 시장 주문 읽기",
       "location": "캐릭터 위치 읽기",
       "planets": "행성 식민지 읽기",
       "ship": "현재 탑승 함선 읽기"

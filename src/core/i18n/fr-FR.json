@@ -136,6 +136,8 @@
       "assets": "Lire les actifs",
       "jobs": "Lire les travaux industriels",
       "structures": "Lire les noms de structures",
+      "structureMarkets": "Lire les marchés des structures privées",
+      "characterOrders": "Lire vos propres ordres de marché",
       "location": "Lire la position du personnage",
       "planets": "Lire les colonies planétaires",
       "ship": "Lire le vaisseau actuel"

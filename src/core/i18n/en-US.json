@@ -136,6 +136,8 @@
       "assets": "Read assets",
       "jobs": "Read industry jobs",
       "structures": "Read structure names",
+      "structureMarkets": "Read private structure markets",
+      "characterOrders": "Read your own market orders",
       "location": "Read character location",
       "planets": "Read planetary colonies",
       "ship": "Read current ship"
