@@ -3,10 +3,22 @@
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
 2. 镜像标签 `SERVER_TAG` 默认是 `latest`，不用填：正式发布（合并到 master）时 GitHub Actions 的「Server image」工作流会推送 `X.Y.Z`、`X.Y` 和 `latest`（后端和 kuma-provision 同步），版本号取自 package.json；集成分支只推 `mb-<提交短号>`，不动 `latest`。用 `latest` 时 Compose 不会自己拉新镜像：在 Unraid 的 Compose Manager 里先点 Compose Pull，再点 Compose Up 才会更新。想固定版本或回滚，在 Env File 里写 `SERVER_TAG=<版本号>`（例如 `1.0.0`）再 Pull 和 Up，改回上一个版本号就是回滚。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
-4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
-5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
+4. 前端（正式站）：compose 里的 `web` 服务就是前端镜像（`ghcr.io/steven-cmy/eve-multitool-web`，标签规则和后端一致，同一个 `SERVER_TAG`），不映射宿主机端口。在 Cloudflare Zero Trust 的同一个隧道里再加一条公共主机名：`<前端域名>` → `http://web:80`。上线后到 EVE 开发者后台，给正式的 client_id 登记回调地址 `https://<前端域名>/sso/callback`。页脚的状态页链接来自仓库变量 `VITE_STATUS_URL`（构建镜像时传入）。
+5. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
+6. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
 数据目录（Env File 里的 `DATA_PATH`，必填）要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 <DATA_PATH>`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
+
+## SDE 索引（前端数据）
+
+前端用到 10 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
+
+- 生成：只访问 `sde.evetech.net`（每次 12 个 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
+- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，10 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
+- 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
+- 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。
+- GitHub Pages（备用站）继续由 `pages.yml` 每天 12:30 UTC 构建时生成，不受影响。
 
 ## 日志与健康检查
 
@@ -92,13 +104,14 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 ## 数据来源
 
 - 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
+- 每日维护统一在 `DAILY_CHECK_TIME`（UTC，默认 11:15）进行：图标版本检查、击杀记录清理（超过 `KILLS_RETENTION_DAYS` 的删掉）、EVE Ref 历史回填；每项启动时先跑一次，之后每天一次，互不阻塞。回填遇到昨天的归档还没发布时每小时再看一次，最多 6 次，用完就等第二天。`/v1/admin/status` 的 `daily` 段显示统一时间、每项任务的上次结果和下次时间。市场采集、实时击杀采集、名称刷新等仍按各自的节奏持续运行，不在这个时间点上。
 - 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
 - zKill 独有数据（点数、ISK 价值、NPC/Solo/Awox 标记）按需懒取：只有用户打开某场战斗时，前端才把缺这些字段的击杀登记给后端，后端用文档里的 `GET /api/killID/{id}/` 逐封取、存库，已有的不重取。单线程、约每秒一次，带描述性 User-Agent 和 gzip；429 按 Retry-After 等、403 停一小时（等待时间存库，重启后接着等），5xx 退避；zKill 暂时没有的（还太新或没收录）隔几小时再试。采集和回填从不请求这个接口，浏览器也不直接访问 zKill。排队数在 `/v1/kills/status` 的 `zkbQueue`。
 - 击杀里出现的角色、军团、联盟名称：入库（实时和回填一样）时只登记 id，后台任务把没有名称的 id 攒成批，用 ESI 的 `POST /universe/names/`（一次最多 1000 个）异步补全，走和其他 ESI 调用共用的限流闸门（420/429 冷却、错误预算、`Retry-After`）；有积压时两批隔几秒，没有时每分钟看一次。ESI 认不出的 id 按 6 小时起翻倍退避（最长 30 天）重试；名称 30 天后过期，有空闲时才慢慢重新取（改名会跟上），取不到就保留旧名称；名称表不随击杀保留期清理，永久累积（击杀被清掉后名称仍保留，供搜索候选用）。升级时库里已有击杀的 id 一次性登记，按各自出现的击杀数从高到低慢速补齐（每批 500 个、两批隔 30 秒，优先级低于新入库的 id，进度在库里，重启后接着补）。已登记数、待补数、其中等慢速补齐的数量在 `/v1/kills/status` 的 `names`、`namesPending`、`namesBacklog`；`POST /v1/kills/names` 批量查已知名称，`GET /v1/kills/names/search?q=` 按名称前缀给候选（只在已见实体里找，ESI 没有公开的名称搜索）。名称表约占库的 1% 以下（每万个实体约 0.6 MB）。
 
 ## 图标（`MODULES` 里加 `icons`）
 
-服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `ICONS_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。
+服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `DAILY_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后；旧名 `ICONS_CHECK_TIME` 仍有效）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。
 
 ## SDE 缓存（`MODULES` 里加 `sde`）
 

@@ -109,7 +109,11 @@
     "sourceTitle": "ソースコード",
     "sourceBody": "プロジェクトはGitHubで公開しています。EVE Online、EVEロゴ、関連素材はすべてCCP hf.に帰属します。このツールは非公式のファン作品です。",
     "chartsTitle": "チャート",
-    "chartsBody": "価格チャートはTradingView Lightweight Charts™で描画しています（Apache 2.0ライセンス）。"
+    "chartsBody": "価格チャートはTradingView Lightweight Charts™で描画しています（Apache 2.0ライセンス）。",
+    "versionsTitle": "データのバージョン",
+    "fittingDataVersion": "フィッティングデータのバージョン",
+    "sdeIndexVersion": "SDE インデックスのリリース",
+    "generatedAt": "生成日時"
   },
   "notFound": {
     "title": "ページが見つかりません",
@@ -136,6 +140,8 @@
       "assets": "資産の読み取り",
       "jobs": "産業ジョブの読み取り",
       "structures": "ストラクチャ名の読み取り",
+      "structureMarkets": "プライベートストラクチャの市場の読み取り",
+      "characterOrders": "自分の注文の読み取り",
       "location": "キャラクターの現在地の読み取り",
       "planets": "惑星コロニーを読み取る",
       "ship": "現在の搭乗艦を読む"

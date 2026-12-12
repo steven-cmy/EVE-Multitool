@@ -73,10 +73,17 @@ describe('computeTypeFlags', () => {
   });
 });
 
-// 构建产物存在时（本地跑过 sde:index、CI 里）核对一批典型物品；没有产物时跳过
+// 构建产物是真实 SDE 生成的才核对一批典型物品；没有产物，或者是 e2e 的固定最小索引（release 为 fixture）时跳过
 const flagsFile = path.join(process.cwd(), 'public', 'sde', 'type-flags.json');
+const isRealIndex = (): boolean => {
+  try {
+    return JSON.parse(fs.readFileSync(flagsFile, 'utf8')).release !== 'fixture';
+  } catch {
+    return false;
+  }
+};
 
-describe.skipIf(!fs.existsSync(flagsFile))('真实 type-flags.json', () => {
+describe.skipIf(!isRealIndex())('真实 type-flags.json', () => {
   const real = fs.existsSync(flagsFile)
     ? (JSON.parse(fs.readFileSync(flagsFile, 'utf8')) as ReturnType<typeof computeTypeFlags>)
     : undefined;

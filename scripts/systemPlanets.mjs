@@ -10,7 +10,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
 
-const SDE_BASE = 'https://sde.evetech.net';
+const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
 const TENANT = 'tranquility';
 const MIN_PLANET_COUNT = 50000;
 
@@ -62,5 +62,8 @@ export async function buildSystemPlanets(release, outFile) {
 // 单独运行时
 if (process.argv[1]?.endsWith('systemPlanets.mjs')) {
   const info = await (await fetch(`${SDE_BASE}/${TENANT}/latest/`)).json();
-  await buildSystemPlanets(info.release, path.join(process.cwd(), 'public', 'sde', 'system-planets.json'));
+  await buildSystemPlanets(info.release, path.join(
+      process.env.SDE_OUT_DIR ? path.resolve(process.env.SDE_OUT_DIR) : path.join(process.cwd(), 'public', 'sde'),
+      'system-planets.json',
+    ));
 }

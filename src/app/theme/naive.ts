@@ -17,12 +17,12 @@ export const themeOverrides: GlobalThemeOverrides = {
     fontFamily: FONT_UI,
     fontFamilyMono: FONT_MONO,
     fontSize: '14px',
-    fontSizeMini: '10px',
+    fontSizeMini: '11px',
     fontSizeTiny: '12px',
-    fontSizeSmall: '12px',
+    fontSizeSmall: '13px',
     fontSizeMedium: '14px',
-    fontSizeLarge: '16px',
-    fontSizeHuge: '20px',
+    fontSizeLarge: '17px',
+    fontSizeHuge: '21px',
     lineHeight: '1.55',
     borderRadius: '2px',
     borderRadiusSmall: '2px',
@@ -230,7 +230,7 @@ export const themeOverrides: GlobalThemeOverrides = {
     itemTextColorPressed: '#55b7d4',
     itemTextColorActive: '#cbd8e2',
     separatorColor: '#3a5565',
-    fontSize: '12px',
+    fontSize: '13px',
   },
 
   Pagination: {
@@ -346,7 +346,7 @@ export const themeOverrides: GlobalThemeOverrides = {
 const SCALED_KEY = /FontSize|^fontSize|^height[A-Z]|^itemSize$/;
 
 const scaleValue = (value: string, factor: number): string => {
-  const match = /^(d+(?:.d+)?)px$/.exec(value);
+  const match = /^(\d+(?:\.\d+)?)px$/.exec(value);
   return match ? `${+(Number(match[1]) * factor).toFixed(2)}px` : value;
 };
 

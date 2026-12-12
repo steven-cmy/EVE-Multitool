@@ -230,7 +230,7 @@ async fn collector_starts_at_the_current_sequence_and_follows_the_feed() {
     let base = spawn_fake(Arc::clone(&fake)).await;
     let db = Arc::new(KillsDb::in_memory());
     let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
-    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), fast()));
     wait_for(&db, 5).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
     task.abort();
@@ -269,7 +269,7 @@ async fn collector_resumes_after_the_stored_sequence() {
     let db = Arc::new(KillsDb::in_memory());
     db.set_last_sequence(1007).await.unwrap();
     let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
-    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), fast()));
     wait_for(&db, 2).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
     task.abort();
@@ -293,7 +293,7 @@ async fn collector_skips_ahead_when_old_files_are_gone() {
     let db = Arc::new(KillsDb::in_memory());
     db.set_last_sequence(100).await.unwrap();
     let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
-    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), fast()));
     wait_for(&db, 3).await;
     task.abort();
 }
@@ -417,7 +417,7 @@ async fn live_edge_404s_do_not_hammer_sequence_json() {
     let base = spawn_fake(Arc::clone(&fake)).await;
     let db = Arc::new(KillsDb::in_memory());
     let client = Arc::new(R2z2Client::new(&base, "eve-multitool-test"));
-    let task = tokio::spawn(collector::run(client, Arc::clone(&db), 90, fast()));
+    let task = tokio::spawn(collector::run(client, Arc::clone(&db), fast()));
     wait_for(&db, 3).await;
     // 之后一直是 404（追平了）：这段时间里 sequence.json 不会反复请求
     tokio::time::sleep(Duration::from_millis(500)).await;
@@ -544,4 +544,57 @@ async fn a_403_is_treated_as_a_block_and_waits_an_hour() {
         Duration::from_secs(3600),
         "never keep knocking while the IP is blocked"
     );
+}
+
+// ---------- 每日清理 ----------
+
+/// 假时钟：sleep 不真的等，只把时间往前拨。
+struct StepClock(std::sync::atomic::AtomicU64);
+
+impl eve_core::daily::Clock for StepClock {
+    fn now_unix(&self) -> u64 {
+        self.0.load(Ordering::SeqCst)
+    }
+    fn sleep(
+        &self,
+        duration: Duration,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>> {
+        self.0.fetch_add(duration.as_secs(), Ordering::SeqCst);
+        Box::pin(async {})
+    }
+}
+
+#[tokio::test]
+async fn the_retention_purge_runs_at_start_and_at_the_daily_time() {
+    let db = Arc::new(seeded().await);
+    assert_eq!(db.status(90).await.unwrap().kill_count, 4);
+    let runs = Arc::new(AtomicU32::new(0));
+    // 2027-01-15 10:00 UTC，距当天 11:15 还有 75 分钟
+    let clock = StepClock(std::sync::atomic::AtomicU64::new(
+        1_800_000_000 / 86_400 * 86_400 + 10 * 3600,
+    ));
+    let (task_db, counter) = (Arc::clone(&db), Arc::clone(&runs));
+    eve_core::daily::drive(
+        "test-kills-purge",
+        11 * 60 + 15,
+        eve_core::daily::Retry::NONE,
+        &clock,
+        Some(1),
+        move || {
+            let (db, counter) = (Arc::clone(&task_db), Arc::clone(&counter));
+            eve_core::daily::boxed(async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                // 保留 0 天：库里现有的击杀都算过期
+                collector::purge(&db, 0).await;
+                eve_core::daily::Outcome::Done
+            })
+        },
+    )
+    .await;
+    assert_eq!(
+        runs.load(Ordering::SeqCst),
+        2,
+        "once at start, once at the daily time"
+    );
+    assert_eq!(db.status(90).await.unwrap().kill_count, 0);
 }

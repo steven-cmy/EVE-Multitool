@@ -399,3 +399,49 @@ async fn a_429_with_a_long_retry_after_closes_the_gate_and_clients_get_503() {
     assert_eq!(status, 503);
     assert_eq!(fake.history_hits.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn universe_orders_merge_loaded_regions_and_report_coverage() {
+    let (router, state) = loaded_router(Arc::new(Fake::default())).await;
+    let (status, headers, body) = request(&router, "GET", "/universe/34/orders", None, &[]).await;
+    assert_eq!(status, 200);
+    assert_eq!(body["orders"].as_array().unwrap().len(), 3);
+    assert_eq!(body["mirroredRegions"], json!([10_000_002, 10_000_043]));
+    assert_eq!(
+        body["loadedRegions"],
+        json!([10_000_002]),
+        "only the loaded region counts"
+    );
+    assert!(body["oldestFetchedAt"].as_i64().unwrap() > 0);
+    assert!(headers["cache-control"]
+        .to_str()
+        .unwrap()
+        .contains("max-age"));
+
+    // 第二个星域也有数据后，订单合并，覆盖范围变成两个
+    let base = spawn_fake(Arc::new(Fake::default())).await;
+    let round = collector::fetch_region(&client(&base), 10_000_043)
+        .await
+        .unwrap();
+    state
+        .store()
+        .put(10_000_043, round.by_type, SystemTime::now(), None);
+    let (_, _, body) = request(&router, "GET", "/universe/34/orders", None, &[]).await;
+    assert_eq!(body["orders"].as_array().unwrap().len(), 6);
+    assert_eq!(body["loadedRegions"].as_array().unwrap().len(), 2);
+
+    // 没有订单的物品：200 + 空列表（覆盖范围照常给）
+    let (status, _, body) = request(&router, "GET", "/universe/99999/orders", None, &[]).await;
+    assert_eq!(status, 200);
+    assert!(body["orders"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn universe_orders_are_not_ready_before_any_region_loads() {
+    let base = spawn_fake(Arc::new(Fake::default())).await;
+    let state = Arc::new(http::MarketState::new(client(&base), vec![10_000_002]));
+    let router = http::routes(state);
+    let (status, headers, _) = request(&router, "GET", "/universe/34/orders", None, &[]).await;
+    assert_eq!(status, 503);
+    assert!(headers.contains_key("retry-after"));
+}

@@ -8,6 +8,10 @@ export const SCOPE_BLUEPRINTS = 'esi-characters.read_blueprints.v1';
 export const SCOPE_ASSETS = 'esi-assets.read_assets.v1';
 export const SCOPE_JOBS = 'esi-industry.read_character_jobs.v1';
 export const SCOPE_STRUCTURES = 'esi-universe.read_structures.v1';
+/** 读玩家建筑的市场订单（`GET /markets/structures/{id}`，还要求角色有进入该建筑的权限） */
+export const SCOPE_STRUCTURE_MARKETS = 'esi-markets.structure_markets.v1';
+/** 读自己的挂单（用来找出自己在哪些建筑里有订单） */
+export const SCOPE_CHARACTER_ORDERS = 'esi-markets.read_character_orders.v1';
 export const SCOPE_LOCATION = 'esi-location.read_location.v1';
 /** 读当前驾驶的舰船（日志分析里按当前配装算理论 DPS；配装本身读资产） */
 export const SCOPE_SHIP = 'esi-location.read_ship_type.v1';
@@ -29,6 +33,8 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_ASSETS, desc: 'sso.scopes.assets' },
   { scope: SCOPE_JOBS, desc: 'sso.scopes.jobs' },
   { scope: SCOPE_STRUCTURES, desc: 'sso.scopes.structures' },
+  { scope: SCOPE_STRUCTURE_MARKETS, desc: 'sso.scopes.structureMarkets' },
+  { scope: SCOPE_CHARACTER_ORDERS, desc: 'sso.scopes.characterOrders' },
   { scope: SCOPE_LOCATION, desc: 'sso.scopes.location' },
   { scope: SCOPE_SHIP, desc: 'sso.scopes.ship' },
   { scope: SCOPE_PLANETS, desc: 'sso.scopes.planets' },

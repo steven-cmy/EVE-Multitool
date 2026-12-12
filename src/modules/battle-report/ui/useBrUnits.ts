@@ -1,0 +1,178 @@
+import { computed, ref, watch } from 'vue';
+import {
+  unitOfEngagement,
+  analyzeKills,
+  type BattleLevel,
+  type BattleUnit,
+} from '@/modules/battle-report/domain/analysis';
+import { type ChildRow } from '@/modules/battle-report/domain/killList';
+import { type PartyKey, clusterSides } from '@/modules/battle-report/domain/sides';
+import {
+  type LoneEvidence,
+  findLoneParties,
+  inferLoneParties,
+} from '@/modules/battle-report/domain/lone';
+import { analyzeOperation } from '@/modules/battle-report/domain/operation';
+import { killSource } from '@/core/capabilities/kills';
+import { buildTimeline } from '@/modules/battle-report/domain/timeline';
+import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
+import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
+
+export type BrUnitsDeps = Pick<
+  ReturnType<typeof useBrBase>,
+  | 'result'
+  | 'seedEngagementId'
+  | 'i18n'
+  | 'ourSideId'
+  | 'opExpansion'
+  | 'expansion'
+  | 'level'
+  | 'pendingState'
+  | 'selectedId'
+  | 'manual'
+> &
+  Pick<ReturnType<typeof useBrNames>, 'partyName'>;
+
+export function useBrUnits(deps: BrUnitsDeps) {
+  const {
+    result,
+    seedEngagementId,
+    i18n,
+    ourSideId,
+    opExpansion,
+    expansion,
+    level,
+    pendingState,
+    selectedId,
+    manual,
+    partyName,
+  } = deps;
+  const seedUnit = computed(() => {
+    const engagement = result.value?.engagements.find((e) => e.id === seedEngagementId.value);
+    return engagement ? unitOfEngagement(engagement) : undefined;
+  });
+  const seedAnalysis = computed(() =>
+    seedUnit.value ? analyzeKills(seedUnit.value.kills) : undefined,
+  );
+  const seedSides = computed(() =>
+    (seedAnalysis.value?.sides ?? []).map((side, index) => ({
+      id: side.id,
+      label:
+        i18n.t('br.detail.side', { n: index + 1 }) +
+        ': ' +
+        side.parties.slice(0, 2).map(partyName).join(', '),
+    })),
+  );
+  const oursParties = computed(
+    () => seedAnalysis.value?.sides.find((side) => side.id === ourSideId.value)?.parties ?? [],
+  );
+
+  /** 某一层的全部单元；遭遇层在有战斗展开结果时，就是这些战斗里的遭遇 */
+  const unitsOfLevel = (which: BattleLevel): BattleUnit[] =>
+    which === 'operation'
+      ? (opExpansion.value?.operations ?? [])
+      : which === 'battle'
+        ? (expansion.value?.battles ?? opExpansion.value?.battles ?? [])
+        : expansion.value
+          ? expansion.value.battles.flatMap((battle) => battle.children ?? [])
+          : (result.value?.engagements ?? []).map(unitOfEngagement);
+  const unitList = computed<BattleUnit[]>(() => unitsOfLevel(level.value));
+  const openChild = (child: ChildRow) => {
+    if (!unitsOfLevel(child.level).some((unit) => unit.id === child.id)) return;
+    pendingState.select = child.id;
+    if (level.value === child.level) {
+      selectedId.value = child.id;
+      pendingState.select = undefined;
+    } else {
+      level.value = child.level;
+    }
+  };
+  const units = computed(() =>
+    unitList.value.map((unit) => ({
+      unit,
+      isk: unit.kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
+    })),
+  );
+  const unitKey = (unit: BattleUnit) => `${unit.level}:${unit.id}`;
+  const currentUnit = computed(() => unitList.value.find((unit) => unit.id === selectedId.value));
+  /** 落单方按近期击杀的推断结果，按 层级:单元 保存；空表示查过但证据不足 */
+  const loneEvidence = ref(new Map<string, Map<PartyKey, LoneEvidence>>());
+  const lookingUpLone = ref(false);
+  const current = computed(() => {
+    const unit = currentUnit.value;
+    if (!unit) return undefined;
+    const override = manual.value.get(unitKey(unit));
+    let analysis;
+    if (unit.level === 'operation' && !override) {
+      analysis = analyzeOperation(unit, new Set(oursParties.value));
+    } else if (!override && loneEvidence.value.get(unitKey(unit))?.size) {
+      const assignment = new Map(clusterSides(unit.kills).assignment);
+      for (const [party, evidence] of loneEvidence.value.get(unitKey(unit))!) {
+        assignment.set(party, evidence.sideId);
+      }
+      analysis = analyzeKills(unit.kills, assignment);
+    } else {
+      analysis = analyzeKills(unit.kills, override);
+    }
+    return { unit: { ...unit, kills: analysis.kills }, analysis };
+  });
+  const inferredParties = computed(() => {
+    const unit = currentUnit.value;
+    return unit && !manual.value.has(unitKey(unit))
+      ? (loneEvidence.value.get(unitKey(unit)) ?? new Map<PartyKey, LoneEvidence>())
+      : new Map<PartyKey, LoneEvidence>();
+  });
+
+  /** 本级别里有看不出站哪边的落单方时，查它自己的近期击杀（每个单元只查一次） */
+  watch(
+    currentUnit,
+    async (unit) => {
+      if (!unit || unit.level === 'operation') return;
+      const key = unitKey(unit);
+      if (loneEvidence.value.has(key) || manual.value.has(key)) return;
+      loneEvidence.value.set(key, new Map());
+      const clustering = clusterSides(unit.kills);
+      if (!findLoneParties(unit.kills, clustering).length) return;
+      lookingUpLone.value = true;
+      try {
+        const middle = (Date.parse(unit.startedAt) + Date.parse(unit.endedAt)) / 2;
+        const found = await inferLoneParties(killSource, {
+          kills: unit.kills,
+          clustering,
+          atMs: middle,
+        });
+        loneEvidence.value = new Map(loneEvidence.value).set(key, found);
+      } finally {
+        lookingUpLone.value = false;
+      }
+    },
+    { immediate: true },
+  );
+  const isManual = computed(
+    () => !!currentUnit.value && manual.value.has(unitKey(currentUnit.value)),
+  );
+
+  const timeline = computed(() => {
+    const entry = current.value;
+    if (!entry) return { bucketMs: 60_000, startMs: 0, buckets: [] };
+    const span = Date.parse(entry.unit.endedAt) - Date.parse(entry.unit.startedAt);
+    const bucketMs = Math.max(1, Math.ceil(span / 120 / 60_000)) * 60_000;
+    return buildTimeline(entry.unit.kills, entry.analysis.assignment, bucketMs);
+  });
+  return {
+    seedUnit,
+    seedSides,
+    oursParties,
+    unitsOfLevel,
+    unitList,
+    openChild,
+    units,
+    unitKey,
+    currentUnit,
+    lookingUpLone,
+    current,
+    inferredParties,
+    isManual,
+    timeline,
+  };
+}

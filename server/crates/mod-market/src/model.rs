@@ -99,3 +99,19 @@ pub struct StatsResponse {
     pub fetched_at: i64,
     pub types: Vec<TypeStats>,
 }
+
+/// 全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct UniverseOrders {
+    pub type_id: u32,
+    /// 后端配置要镜像的星域
+    pub mirrored_regions: Vec<u32>,
+    /// 其中已经采集到数据、计入 `orders` 的星域
+    pub loaded_regions: Vec<u32>,
+    /// 计入的各星域里最旧的采集时间（毫秒时间戳）
+    pub oldest_fetched_at: i64,
+    /// 计入的各星域里最新的采集时间（毫秒时间戳）
+    pub newest_fetched_at: i64,
+    pub orders: Vec<EsiOrder>,
+}

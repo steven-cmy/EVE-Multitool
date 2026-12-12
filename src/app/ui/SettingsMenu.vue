@@ -4,7 +4,7 @@ import { Settings } from '@vicons/tabler';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
-import { FONT_SCALE, FONT_SIZES, PRICE_METHODS } from '@/core/settings/settings';
+import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES, PRICE_METHODS } from '@/core/settings/settings';
 
 // 总设置：只放全站通用的设置；各工具自己的设置留在工具页里
 const { t, locale } = useI18n();
@@ -57,7 +57,7 @@ const languages = langStore.availableLocales();
               :aria-pressed="settings.fontSize === size"
               @click="settings.setFontSize(size)"
             >
-              <span class="sample" :style="{ fontSize: `${0.8 + FONT_SCALE[size] * 0.6}rem` }"
+              <span class="sample" :style="{ fontSize: `${0.8 + (FONT_BASE_PX[size] / BASE_ROOT_PX) * 0.6}rem` }"
                 >A</span
               >
               <span class="size-name">{{ t(`settings.sizes.${size}`) }}</span>

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { recentTools, recordRecent } from '@/app/recent';
 import { groups, tools, toolsIn } from '@/app/registry';

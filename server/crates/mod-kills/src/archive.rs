@@ -19,10 +19,11 @@ use crate::time::{day_start, day_string};
 
 /// 两个文件之间至少隔这么久
 const GAP_BETWEEN_FILES: Duration = Duration::from_secs(3);
-/// 启动后等多久再开始（让实时采集先起来）
-const START_DELAY: Duration = Duration::from_secs(60);
-/// 两轮之间隔多久：新的一天归档一天只出一个
-const ROUND_INTERVAL: Duration = Duration::from_secs(6 * 3600);
+/// 昨天的归档还没发布时，每隔多久再看一次、最多几次（EVE Ref 每天几点出归档没有公开的承诺）
+pub const UNPUBLISHED_RETRY: eve_core::daily::Retry = eve_core::daily::Retry {
+    wait: Duration::from_secs(3600),
+    max: 6,
+};
 
 #[derive(Debug)]
 pub struct ArchiveError(pub String);
@@ -161,12 +162,16 @@ async fn ingest_day(
 }
 
 /// 一轮回填：从昨天往前 `days` 天里，清单里有、而且还没完整入库的，按新到旧一个个来。
-pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i64) {
+///
+/// 返回值：这一轮有没有因为“昨天的归档还没发布”（或清单读不到）而没做完，调用方据此稍后重试。
+/// 更早的天没有归档是永久的缺口，不算。
+pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i64) -> bool {
+    let mut unpublished = false;
     let totals = match client.totals().await {
         Ok(totals) => totals,
         Err(error) => {
             warn!(%error, "everef totals unavailable, skipping this round");
-            return;
+            return true;
         }
     };
     let mut indexes: HashMap<String, HashMap<String, i64>> = HashMap::new();
@@ -180,6 +185,7 @@ pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i
                 }
                 Err(error) => {
                     warn!(%error, year, "everef index unavailable");
+                    unpublished |= back == 1;
                     continue;
                 }
             }
@@ -189,7 +195,8 @@ pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i
             .and_then(|index| index.get(&format!("killmails-{day}.tar.bz2")))
             .copied()
         else {
-            continue; // 这天的归档还没发布
+            unpublished |= back == 1; // 昨天的归档还没发布：稍后重试；更早的缺口是永久的
+            continue;
         };
         match db.day_state(&day).await {
             Ok(Some((_, true))) => continue,
@@ -197,7 +204,7 @@ pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i
             Ok(_) => {}
             Err(error) => {
                 error!(%error, day, "cannot read archive state");
-                return;
+                return unpublished;
             }
         }
         let expected = totals.get(&day.replace('-', "")).copied();
@@ -206,19 +213,34 @@ pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i
         }
         tokio::time::sleep(GAP_BETWEEN_FILES).await;
     }
+    unpublished
 }
 
-/// 回填循环，永不返回。
-pub async fn run(client: Arc<ArchiveClient>, db: Arc<KillsDb>, days: u32) {
-    info!(days, "kills backfill from EVE Ref enabled");
-    tokio::time::sleep(START_DELAY).await;
-    loop {
-        let today = day_start(
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |elapsed| i64::try_from(elapsed.as_secs()).unwrap_or(0)),
-        );
-        run_round(&client, &db, days, today).await;
-        tokio::time::sleep(ROUND_INTERVAL).await;
+/// 回填的一次执行（给每日调度用）：昨天的归档还没发布就返回 `Retry`。
+pub async fn run_once(client: &ArchiveClient, db: &KillsDb, days: u32) -> eve_core::daily::Outcome {
+    let today = day_start(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| i64::try_from(elapsed.as_secs()).unwrap_or(0)),
+    );
+    if run_round(client, db, days, today).await {
+        eve_core::daily::Outcome::Retry("yesterday's archive is not published yet".to_owned())
+    } else {
+        eve_core::daily::Outcome::Done
     }
+}
+
+/// 回填：启动时一次，之后每天在统一的维护时间；昨天的归档没发布就每小时再试，最多 6 次。永不返回。
+pub async fn run(client: Arc<ArchiveClient>, db: Arc<KillsDb>, days: u32, check_minute: u32) {
+    info!(days, "kills backfill from EVE Ref enabled");
+    eve_core::daily::run_forever(
+        "kills-backfill",
+        check_minute,
+        UNPUBLISHED_RETRY,
+        move || {
+            let (client, db) = (Arc::clone(&client), Arc::clone(&db));
+            eve_core::daily::boxed(async move { run_once(&client, &db, days).await })
+        },
+    )
+    .await;
 }

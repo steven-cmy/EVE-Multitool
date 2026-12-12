@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type LaunchLimits } from '../launch';

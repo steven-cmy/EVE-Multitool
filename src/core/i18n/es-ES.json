@@ -109,7 +109,11 @@
     "sourceTitle": "Código fuente",
     "sourceBody": "El proyecto está en GitHub. EVE Online, el logotipo de EVE y todos los recursos relacionados pertenecen a CCP hf.; esta herramienta es un trabajo de aficionados sin afiliación.",
     "chartsTitle": "Gráficas",
-    "chartsBody": "Las gráficas de precios usan TradingView Lightweight Charts™, con licencia Apache 2.0."
+    "chartsBody": "Las gráficas de precios usan TradingView Lightweight Charts™, con licencia Apache 2.0.",
+    "versionsTitle": "Versiones de datos",
+    "fittingDataVersion": "Versión de los datos de fitting",
+    "sdeIndexVersion": "Versión del índice SDE",
+    "generatedAt": "generado"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -136,6 +140,8 @@
       "assets": "Leer activos",
       "jobs": "Leer trabajos industriales",
       "structures": "Leer nombres de estructuras",
+      "structureMarkets": "Leer mercados de estructuras privadas",
+      "characterOrders": "Leer tus propias órdenes de mercado",
       "location": "Leer la ubicación del personaje",
       "planets": "Leer colonias planetarias",
       "ship": "Leer la nave actual"

@@ -230,6 +230,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/universe/{type_id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 一个物品在所有已镜像星域里的订单（全宇宙市场）。只读内存里的订单簿，不额外调用 ESI；
+         *     还没采集到的星域不计入，响应里的 `loadedRegions` / `mirroredRegions` 告诉前端覆盖了多少。
+         */
+        get: operations["universe_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/{region}/snapshot": {
         parameters: {
             query?: never;
@@ -435,6 +455,8 @@ export interface components {
     schemas: {
         AdminStatus: {
             build: string;
+            /** @description 每日维护任务：统一的检查时间（UTC `HH:MM`）和每个任务的上次结果、下次时间 */
+            daily: Record<string, never>;
             logBuffer: components["schemas"]["LogBufferInfo"];
             /** @description 各模块自己报告的状态，键是模块 id */
             moduleStatus: Record<string, never>;
@@ -777,6 +799,26 @@ export interface components {
         TypeStats: {
             buy: components["schemas"]["SideStats"];
             sell: components["schemas"]["SideStats"];
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。 */
+        UniverseOrders: {
+            /** @description 其中已经采集到数据、计入 `orders` 的星域 */
+            loadedRegions: number[];
+            /** @description 后端配置要镜像的星域 */
+            mirroredRegions: number[];
+            /**
+             * Format: int64
+             * @description 计入的各星域里最新的采集时间（毫秒时间戳）
+             */
+            newestFetchedAt: number;
+            /**
+             * Format: int64
+             * @description 计入的各星域里最旧的采集时间（毫秒时间戳）
+             */
+            oldestFetchedAt: number;
+            orders: components["schemas"]["EsiOrder"][];
             /** Format: int32 */
             typeId: number;
         };
@@ -1223,6 +1265,36 @@ export interface operations {
                 content?: never;
             };
             /** @description 数据还没有采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    universe_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 物品 id */
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已镜像星域里的订单与覆盖范围 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseOrders"];
+                };
+            };
+            /** @description 还没有任何星域采集完成 */
             503: {
                 headers: {
                     [name: string]: unknown;

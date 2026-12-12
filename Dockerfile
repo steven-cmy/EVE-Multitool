@@ -1,5 +1,5 @@
 # ---- 构建阶段 ----
-FROM node:26-alpine AS build
+FROM node:26.15.0-alpine3.25 AS build
 WORKDIR /app
 
 # 先拷依赖清单，利用 Docker 层缓存（package.json 没变时 npm ci 不会重跑）
@@ -9,6 +9,10 @@ RUN npm ci
 # 拷贝源码并构建
 COPY . .
 
+# 页脚的状态页链接（可选）：docker build --build-arg VITE_STATUS_URL=https://...
+ARG VITE_STATUS_URL=
+ENV VITE_STATUS_URL=$VITE_STATUS_URL
+
 # 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
 RUN npm run sde:index
 
@@ -16,7 +20,7 @@ RUN npm run sde:index
 RUN npm run build
 
 # ---- 运行阶段 ----
-FROM nginx:alpine
+FROM nginx:1.30.9-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-security.conf /etc/nginx/conf.d/security-headers.inc

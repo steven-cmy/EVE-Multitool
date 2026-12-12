@@ -23,7 +23,9 @@ services:
     environment:
       DATA_DIR: /data
       USER_AGENT: ${USER_AGENT:-}
-      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-11:15}
+      # 每日维护的统一时间（UTC）；没填就用旧名 ICONS_CHECK_TIME，再没填就 11:15，回退由程序做
+      DAILY_CHECK_TIME: ${DAILY_CHECK_TIME:-}
+      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-}
       KILLS_BACKFILL_DAYS: ${KILLS_BACKFILL_DAYS:-30}
       KILLS_RETENTION_DAYS: ${KILLS_RETENTION_DAYS:-90}
       MODULES: ${MODULES:-}
@@ -54,14 +56,43 @@ services:
       retries: 3
       start_period: 10s
 
+  # 前端（正式站）：不映射宿主机端口，cloudflared 通过容器名访问 web:80。
+  # 镜像里 nginx 已带安全响应头、长缓存和深链接回退；健康检查用镜像自带的 HEALTHCHECK。
+  web:
+    image: ghcr.io/steven-cmy/eve-multitool-web:${SERVER_TAG:-latest}
+    restart: unless-stopped
+    volumes:
+      # sde-index 每天生成的 SDE 索引，只读；卷里没有的文件退回镜像里构建时生成的那份
+      - ${SDE_DATA_PATH:?set SDE_DATA_PATH, the host folder for the generated SDE index}:/srv/sde-live:ro
+    networks: [internal]
+    logging: *logging
+
+  # SDE 索引生成（常驻小容器）：冷启动和每天 DAILY_CHECK_TIME 检查 SDE 版本，有新版本才生成，
+  # 先写临时目录、检查通过再切换 current，失败不影响正在用的那份。和 web 共用数据卷（这里读写，web 只读）。
+  # web 和 sde-index 镜像必须来自同一个提交（索引格式和前端代码配套），所以用同一个 SERVER_TAG。
+  sde-index:
+    image: ghcr.io/steven-cmy/eve-multitool-sde-index:${SERVER_TAG:-latest}
+    restart: unless-stopped
+    user: "${PUID:-99}:${PGID:-100}"
+    environment:
+      DAILY_CHECK_TIME: ${DAILY_CHECK_TIME:-}
+      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-}
+    volumes:
+      - ${SDE_DATA_PATH:?set SDE_DATA_PATH, the host folder for the generated SDE index}:/data
+    mem_limit: 1g
+    networks: [internal]
+    logging: *logging
+
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
     command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN from the Cloudflare Zero Trust dashboard}
     depends_on:
       server:
+        condition: service_healthy
+      web:
         condition: service_healthy
     networks: [internal]
     logging: *logging
@@ -75,7 +106,7 @@ services:
   # 监控看板：只在内网访问（http://<NAS 内网地址>:13001），不经过 Tunnel。
   # 和 server 在同一个网络里，检查运维接口直接用 http://server:8081。首次配置步骤见 README“监控”。
   uptime-kuma:
-    image: louislam/uptime-kuma:2
+    image: louislam/uptime-kuma:2.5.13
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"

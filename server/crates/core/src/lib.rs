@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use axum::Router;
 
+pub mod daily;
 pub mod esi_gate;
 pub mod log;
 pub mod logbuf;
@@ -61,9 +62,10 @@ pub struct Config {
     pub icons_dir: Option<String>,
     /// 图标生成器程序，环境变量 `ICONS_GENERATOR`，默认在 PATH 里找 `eveicongenerator`。
     pub icons_generator: String,
-    /// 每天检查图标更新的时间（UTC，距 0 点的分钟数），环境变量 `ICONS_CHECK_TIME`（`HH:MM`），默认 11:15。
-    /// 启动时也会检查一次。
-    pub icons_check_minute: u32,
+    /// 每日维护任务（图标检查、击杀记录清理、EVE Ref 回填）的统一时间（UTC，距 0 点的分钟数），
+    /// 环境变量 `DAILY_CHECK_TIME`（`HH:MM`），默认 11:15（EVE 每日停机之后）。
+    /// 旧名 `ICONS_CHECK_TIME` 仍然有效（`DAILY_CHECK_TIME` 没设或无效时才用它）。启动时每个任务也会先跑一次。
+    pub daily_check_minute: u32,
     /// CCP 客户端版本信息地址，环境变量 `ICONS_CLIENT_INFO_URL`。
     pub icons_client_info_url: String,
     /// 运维接口令牌，环境变量 `ADMIN_TOKEN`；没设置（或太短）时不挂载运维接口。
@@ -132,12 +134,21 @@ impl Default for Config {
             everef_base: "https://data.everef.net".to_owned(),
             icons_dir: None,
             icons_generator: "eveicongenerator".to_owned(),
-            icons_check_minute: 11 * 60 + 15,
+            daily_check_minute: 11 * 60 + 15,
             icons_client_info_url: "https://binaries.eveonline.com/eveclient_TQ.json".to_owned(),
             admin_token: None,
             admin_listen: None,
         }
     }
+}
+
+/// 对外显示的版本：镜像构建时注入的 `APP_VERSION`，没有就用 crate 版本。
+pub fn app_version() -> String {
+    std::env::var("APP_VERSION")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
 }
 
 /// `HH:MM` → 距 0 点的分钟数。
@@ -230,8 +241,15 @@ impl Config {
         if let Some(program) = lookup("ICONS_GENERATOR").filter(|value| !value.trim().is_empty()) {
             config.icons_generator = program.trim().to_owned();
         }
-        if let Some(minute) = lookup("ICONS_CHECK_TIME").and_then(|value| parse_clock(&value)) {
-            config.icons_check_minute = minute;
+        let daily = lookup("DAILY_CHECK_TIME").and_then(|value| parse_clock(&value));
+        let legacy = lookup("ICONS_CHECK_TIME").and_then(|value| parse_clock(&value));
+        if let Some(minute) = daily {
+            config.daily_check_minute = minute;
+        } else if let Some(minute) = legacy {
+            tracing::warn!(
+                "ICONS_CHECK_TIME has been renamed to DAILY_CHECK_TIME; the old name still works"
+            );
+            config.daily_check_minute = minute;
         }
         if let Some(url) = lookup("ICONS_CLIENT_INFO_URL").filter(|value| !value.trim().is_empty())
         {
@@ -308,17 +326,42 @@ mod tests {
         }
     }
 
+    fn minute(pairs: &'static [(&'static str, &'static str)]) -> u32 {
+        Config::from_lookup(lookup(pairs)).daily_check_minute
+    }
+
     #[test]
-    fn icons_check_time_is_configurable_and_invalid_values_keep_the_default() {
-        let config = Config::from_lookup(lookup(&[("ICONS_CHECK_TIME", "03:05")]));
-        assert_eq!(config.icons_check_minute, 3 * 60 + 5);
+    fn daily_check_time_is_configurable() {
+        assert_eq!(minute(&[("DAILY_CHECK_TIME", "03:05")]), 3 * 60 + 5);
+    }
+
+    #[test]
+    fn the_old_icons_name_still_works() {
+        assert_eq!(minute(&[("ICONS_CHECK_TIME", "11:20")]), 11 * 60 + 20);
+    }
+
+    #[test]
+    fn the_new_name_wins_when_both_are_set() {
+        assert_eq!(
+            minute(&[("DAILY_CHECK_TIME", "04:00"), ("ICONS_CHECK_TIME", "11:20")]),
+            4 * 60
+        );
+    }
+
+    #[test]
+    fn invalid_or_empty_values_keep_the_default() {
         for bad in ["25:00", "12:60", "noon", ""] {
             let value: &'static str = bad;
             let config = Config::from_lookup(move |key| {
-                (key == "ICONS_CHECK_TIME").then(|| value.to_owned())
+                (key == "DAILY_CHECK_TIME" || key == "ICONS_CHECK_TIME").then(|| value.to_owned())
             });
-            assert_eq!(config.icons_check_minute, 11 * 60 + 15, "{bad}");
+            assert_eq!(config.daily_check_minute, 11 * 60 + 15, "{bad}");
         }
+        // 新名无效时退回旧名
+        assert_eq!(
+            minute(&[("DAILY_CHECK_TIME", "noon"), ("ICONS_CHECK_TIME", "06:30")]),
+            6 * 60 + 30
+        );
     }
 
     #[test]

@@ -35,12 +35,24 @@ describe('内容安全策略', () => {
   it('nginx 响应头与 meta 一致（响应头只多一个 frame-ancestors）', async () => {
     const conf = readFileSync(`${root}nginx-security.conf`, 'utf8');
     const header = /add_header Content-Security-Policy "([^"]+)"/.exec(conf)?.[1] ?? '';
-    expect(header.replace('; frame-ancestors \'none\'', '')).toBe(metaCsp(await built()));
+    expect(header.replace("; frame-ancestors 'none'", '')).toBe(metaCsp(await built()));
     expect(header).toContain("frame-ancestors 'none'");
   });
 
-  it('nginx 的 server、/assets/ 和 /ui-icons/ 都引入了安全响应头', () => {
+  it('nginx 的 server 和每个自带 add_header 的 location 都引入了安全响应头', () => {
     const nginx = readFileSync(`${root}nginx.conf`, 'utf8');
-    expect(nginx.match(/security-headers\.inc/g)).toHaveLength(3);
+    const include = /include \/etc\/nginx\/conf\.d\/security-headers\.inc;/;
+    // server 层（第一个 location 之前）
+    expect(include.test(nginx.slice(0, nginx.indexOf('location')))).toBe(true);
+    // location 里只要有自己的 add_header，就不会继承 server 层的，必须再 include 一次
+    const blocks = [...nginx.matchAll(/location\s+[^{]+\{([^}]*)\}/g)].map(
+      (match) => match[1] ?? '',
+    );
+    const own = blocks.filter((body) => body.includes('add_header'));
+    expect(own.length).toBeGreaterThanOrEqual(3);
+    for (const body of own) expect(include.test(body)).toBe(true);
+    // 用 expires 的 location 会生成 Cache-Control 头，同样需要
+    for (const body of blocks.filter((item) => item.includes('expires')))
+      expect(include.test(body)).toBe(true);
   });
 });

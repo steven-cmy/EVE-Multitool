@@ -1,0 +1,180 @@
+import { reactive, computed } from 'vue';
+import { getType, getTypeBonus, pickLocale } from '@/core/sde';
+import { getDogmaUnits } from '@/core/sde/queries';
+import { formatAttributeValue } from '@/core/sde/format';
+import { getImageUrl } from '@/core/images';
+import { type RackKind } from '@/modules/fitting/domain/model';
+import type { State } from '@eveshipfit/dogma-engine';
+import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
+import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+
+export type FitInfoDeps = Pick<
+  ReturnType<typeof useFitBase>,
+  'lang' | 'i18n' | 'fit' | 'stats' | 'shipDogma' | 'attrOf'
+>;
+
+export function useFitInfo(deps: FitInfoDeps) {
+  const { lang, i18n, fit, stats, shipDogma, attrOf } = deps;
+  const shipInfo = reactive({
+    loading: false,
+    description: '',
+    bonuses: [] as { title?: string; text: string; value?: string }[],
+  });
+  const shipInfoCache = new Map<
+    number,
+    { description: string; bonuses: { title?: string; text: string; value?: string }[] }
+  >();
+
+  const loadShipInfo = async (typeID: number) => {
+    if (typeID <= 0 || shipInfo.loading) {
+      return;
+    }
+    const cached = shipInfoCache.get(typeID);
+    if (cached) {
+      Object.assign(shipInfo, cached, { loading: false });
+      return;
+    }
+    shipInfo.loading = true;
+    try {
+      const [type, bonus, units] = await Promise.all([
+        getType(typeID).catch(() => undefined),
+        getTypeBonus(typeID).catch(() => undefined),
+        getDogmaUnits().catch(() => new Map()),
+      ]);
+      const bonuses: { title?: string; text: string; value?: string }[] = [];
+      const pushBonus = (text: string | undefined, title?: string, value?: string) => {
+        if (text || value) {
+          bonuses.push({ title, text: text ?? '', value });
+        }
+      };
+      const bonusRow = (
+        entry: { bonus?: number; bonusText?: unknown; unitID?: number },
+        title?: string,
+      ) => {
+        const text = pickLocale(entry.bonusText as never, lang.value);
+        const unitName = entry.unitID
+          ? pickLocale(units.get(entry.unitID)?.displayName, lang.value)
+          : undefined;
+        const value =
+          typeof entry.bonus === 'number' && Number.isFinite(entry.bonus)
+            ? formatAttributeValue(entry.bonus, entry.unitID, lang.value, unitName).text
+            : undefined;
+        pushBonus(text, title, value);
+      };
+      for (const entry of bonus?.roleBonuses ?? []) {
+        bonusRow(entry, i18n.t('fitting.window.roleBonus'));
+      }
+      for (const group of bonus?.types ?? []) {
+        const groupType = await getType(group.typeID).catch(() => undefined);
+        const title = groupType ? pickLocale(groupType.name, lang.value) : String(group.typeID);
+        for (const entry of group.bonuses ?? []) {
+          bonusRow(entry, title);
+        }
+      }
+      for (const entry of bonus?.miscBonuses ?? []) {
+        bonusRow(entry);
+      }
+      const info = {
+        description: type ? pickLocale(type.description, lang.value) : '',
+        bonuses,
+      };
+      shipInfoCache.set(typeID, info);
+      Object.assign(shipInfo, info, { loading: false });
+    } catch {
+      shipInfo.loading = false;
+    }
+  };
+
+  const shipRender = computed(() => {
+    try {
+      return getImageUrl({
+        id: fit.value.ship.type_id,
+        category: 'types',
+        variation: 'render',
+        size: 128,
+      });
+    } catch {
+      return '';
+    }
+  });
+
+  const counts = computed<Record<RackKind, number>>(() => {
+    const slots = stats.value?.slots;
+    const dogma = shipDogma.value;
+    return {
+      high: Math.min(8, slots?.high ?? attrOf(dogma, 14)),
+      medium: Math.min(8, slots?.mid ?? attrOf(dogma, 13)),
+      low: Math.min(8, slots?.low ?? attrOf(dogma, 12)),
+      rig: Math.min(3, slots?.rig ?? attrOf(dogma, 1137)),
+      // 游戏里 T3 巡洋舰只有 4 个子系统位（核心 / 防御 / 攻击 / 推进）；SDE 的 maxSubSystems 还是旧值 5
+      subsystem: Math.min(4, attrOf(dogma, 1367)),
+    };
+  });
+
+  const rackTitles = computed<Record<RackKind, string>>(() => ({
+    high: i18n.t('fitting.slots.high'),
+    medium: i18n.t('fitting.slots.mid'),
+    low: i18n.t('fitting.slots.low'),
+    rig: i18n.t('fitting.slots.rig'),
+    subsystem: i18n.t('fitting.slots.subsystem'),
+  }));
+
+  const emptyLabels = computed<Record<RackKind, string>>(() => ({
+    high: i18n.t('fitting.window.emptyHigh'),
+    medium: i18n.t('fitting.window.emptyMid'),
+    low: i18n.t('fitting.window.emptyLow'),
+    rig: i18n.t('fitting.window.emptyRig'),
+    subsystem: i18n.t('fitting.window.emptySub'),
+  }));
+
+  const stateLabels = computed<Record<State, string>>(() => ({
+    offline: i18n.t('fitting.editor.state.offline'),
+    online: i18n.t('fitting.editor.state.online'),
+    active: i18n.t('fitting.editor.state.active'),
+    overload: i18n.t('fitting.editor.state.overload'),
+  }));
+
+  /* ---------- 资源 ---------- */
+  const resources = computed(() => {
+    const s = stats.value;
+    if (!s) {
+      return [];
+    }
+    const row = (key: string, label: string, used: number, total: number, digits = 1) => ({
+      key,
+      label,
+      over: used > total,
+      left: fixedNumber(total - used, digits),
+      total: fixedNumber(total, digits),
+    });
+    return [
+      row('cpu', 'CPU', s.cpuUsed, s.cpuOutput),
+      row('power', i18n.t('fitting.window.powerGrid'), s.powerUsed, s.powerOutput),
+      row('calibration', i18n.t('fitting.stats.calibration'), s.calibrationUsed, s.calibration, 0),
+    ];
+  });
+
+  /** 浏览器资源过滤用：当前已用 / 总量 */
+  const browserResources = computed(() => {
+    const s = stats.value;
+    if (!s) {
+      return undefined;
+    }
+    return {
+      cpu: { used: s.cpuUsed, total: s.cpuOutput },
+      power: { used: s.powerUsed, total: s.powerOutput },
+      calibration: { used: s.calibrationUsed, total: s.calibration },
+    };
+  });
+  return {
+    shipInfo,
+    loadShipInfo,
+    shipRender,
+    counts,
+    rackTitles,
+    emptyLabels,
+    stateLabels,
+    resources,
+    browserResources,
+  };
+}

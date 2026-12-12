@@ -1,7 +1,9 @@
 import { createCapability } from '../registry';
 import { esiMarketSource } from './esiSource';
 import { isGlobalMarketType, marketLocationFor, marketRegionFor } from './globalMarket';
+import { TRADE_HUBS } from './hubs';
 import type {
+  UniverseOrders,
   HistoryEntry,
   MarketDataSource,
   MarketLocation,
@@ -166,11 +168,48 @@ export type {
   MarketSideStats,
   MarketStats,
   ReferencePrice,
+  UniverseOrders,
 } from './source';
 
 /** 星域内某物品的全部订单；缓存在 HTTP 层（按 ESI 的 Expires） */
 export const getMarketOrders = (regionId: number, typeId: number): Promise<MarketOrder[]> =>
   getMarketSource().getOrders(marketRegionFor(regionId, typeId), typeId);
+
+/** 星域内的订单按交易中心的空间站过滤后合并；某个中心取不到就跳过，有多少显示多少 */
+export async function getHubOrders(typeId: number): Promise<MarketOrder[]> {
+  const parts = await Promise.allSettled(
+    TRADE_HUBS.map(async (hub) => {
+      const orders = await getMarketOrders(hub.regionId, typeId);
+      return orders.filter((order) => order.location_id === hub.stationId);
+    }),
+  );
+  return parts.flatMap((part) => (part.status === 'fulfilled' ? part.value : []));
+}
+
+/**
+ * 全宇宙市场：优先用自建后端已经采集到的所有星域（一次请求，不额外调用 ESI）；
+ * 后端不在线或还没有这个接口时，退回五个交易中心所在的星域（直连 ESI，每个星域一次请求）。
+ * 不会为了“全量”去逐个星域实时调用 ESI——覆盖范围由返回值里的 `loadedRegions` 说明。
+ */
+export async function getUniverseOrders(typeId: number): Promise<UniverseOrders> {
+  const source = getMarketSource();
+  if (source.getUniverseOrders) {
+    try {
+      return await source.getUniverseOrders(typeId);
+    } catch {
+      // 后端暂不可用：用下面的直连结果
+    }
+  }
+  const regions = [...new Set(TRADE_HUBS.map((hub) => hub.regionId))];
+  const parts = await Promise.allSettled(regions.map((region) => getMarketOrders(region, typeId)));
+  const loaded = regions.filter((_, index) => parts[index]!.status === 'fulfilled');
+  return {
+    orders: parts.flatMap((part) => (part.status === 'fulfilled' ? part.value : [])),
+    mirroredRegions: regions,
+    loadedRegions: loaded,
+    oldestFetchedAt: Date.now(),
+  };
+}
 
 /** 历史走势（星域级日线，按日期升序） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>

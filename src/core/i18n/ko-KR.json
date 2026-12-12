@@ -109,7 +109,11 @@
     "sourceTitle": "소스 코드",
     "sourceBody": "프로젝트는 GitHub에 있습니다. EVE Online, EVE 로고 및 관련 자산은 CCP hf.의 소유이며 이 도구는 비공식 팬 제작물입니다.",
     "chartsTitle": "차트",
-    "chartsBody": "가격 차트는 TradingView Lightweight Charts™로 그립니다(Apache 2.0 라이선스)."
+    "chartsBody": "가격 차트는 TradingView Lightweight Charts™로 그립니다(Apache 2.0 라이선스).",
+    "versionsTitle": "데이터 버전",
+    "fittingDataVersion": "피팅 데이터 버전",
+    "sdeIndexVersion": "SDE 인덱스 릴리스",
+    "generatedAt": "생성 시각"
   },
   "notFound": {
     "title": "페이지를 찾을 수 없음",
@@ -136,6 +140,8 @@
       "assets": "자산 읽기",
       "jobs": "산업 작업 읽기",
       "structures": "구조물 이름 읽기",
+      "structureMarkets": "개인 구조물 시장 읽기",
+      "characterOrders": "내 시장 주문 읽기",
       "location": "캐릭터 위치 읽기",
       "planets": "행성 식민지 읽기",
       "ship": "현재 탑승 함선 읽기"

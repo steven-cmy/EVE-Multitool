@@ -115,16 +115,33 @@ impl Module for KillsModule {
         }))
     }
 
-    fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
+    fn tasks(&self, ctx: &Ctx) -> Vec<BackgroundTask> {
+        let check_minute = ctx.config.daily_check_minute;
         let mut tasks = vec![BackgroundTask {
             name: "kills-collector",
             future: Box::pin(collector::run(
                 Arc::clone(&self.client),
                 Arc::clone(&self.state.db),
-                self.state.retention_days,
                 self.pacing,
             )),
         }];
+        // 保留期清理：每日调度（启动一次、之后每天在统一的维护时间），不再塞在采集循环里
+        let (db, retention_days) = (Arc::clone(&self.state.db), self.state.retention_days);
+        tasks.push(BackgroundTask {
+            name: "kills-purge",
+            future: Box::pin(eve_core::daily::run_forever(
+                "kills-purge",
+                check_minute,
+                eve_core::daily::Retry::NONE,
+                move || {
+                    let db = Arc::clone(&db);
+                    eve_core::daily::boxed(async move {
+                        collector::purge(&db, retention_days).await;
+                        eve_core::daily::Outcome::Done
+                    })
+                },
+            )),
+        });
         if let Some((client, days)) = &self.backfill {
             tasks.push(BackgroundTask {
                 name: "kills-backfill",
@@ -132,6 +149,7 @@ impl Module for KillsModule {
                     Arc::clone(client),
                     Arc::clone(&self.state.db),
                     *days,
+                    check_minute,
                 )),
             });
         }

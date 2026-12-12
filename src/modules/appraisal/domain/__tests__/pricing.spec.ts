@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import { buildBook } from '@/modules/market/domain/depth';

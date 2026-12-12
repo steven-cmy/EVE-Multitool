@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SETUP, LEGACY_HARVEST_KEY, STORAGE_KEY, readSetup, resetSharedSetup, sharedSetup } from '../sharedSetup';

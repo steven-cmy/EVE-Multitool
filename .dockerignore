@@ -1,0 +1,14 @@
+# 构建上下文是仓库根目录（server-image.yml 用 context: .），所以 server/.dockerignore 不生效
+node_modules
+dist
+.git
+.github
+**/target
+helper/target
+public/sde
+public/esf
+.wt-*
+test-results
+playwright-report
+coverage
+*.log

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@/core/capabilities/prices/source';
 import { analyseHistory, analysisToCsv } from '../analysis';

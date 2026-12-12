@@ -29,6 +29,7 @@ pub struct AdminState {
     logs: Arc<LogBuffer>,
     statuses: BTreeMap<String, StatusFn>,
     ctx_summary: serde_json::Value,
+    daily_check_minute: u32,
     started_at: Instant,
     hits: Mutex<std::collections::VecDeque<Instant>>,
 }
@@ -52,6 +53,7 @@ impl AdminState {
                 "tenant": ctx.config.tenant,
                 "modules": ctx.mounted,
             }),
+            daily_check_minute: ctx.config.daily_check_minute,
             started_at: ctx.started_at,
             hits: Mutex::new(std::collections::VecDeque::new()),
         }
@@ -135,6 +137,9 @@ pub struct AdminStatus {
     /// 各模块自己报告的状态，键是模块 id
     #[schema(value_type = Object)]
     pub module_status: BTreeMap<String, serde_json::Value>,
+    /// 每日维护任务：统一的检查时间（UTC `HH:MM`）和每个任务的上次结果、下次时间
+    #[schema(value_type = Object)]
+    pub daily: serde_json::Value,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -173,6 +178,7 @@ async fn status(State(state): Shared) -> Json<AdminStatus> {
             capacity: state.logs.capacity(),
         },
         module_status,
+        daily: eve_core::daily::status_json(state.daily_check_minute),
     })
 }
 

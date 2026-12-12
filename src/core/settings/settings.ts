@@ -5,26 +5,30 @@ export const DEFAULT_PRICE_METHOD: PriceMethod = 'best';
 export const isPriceMethod = (value: unknown): value is PriceMethod =>
   typeof value === 'string' && (PRICE_METHODS as readonly string[]).includes(value);
 
-/** 字体大小五档：key 写入 html[data-font-size]，系数乘在基准根字号上 */
+/** 字体大小五档：key 写入 html[data-font-size]，每档对应一个基准字号（html 根字号） */
 export const FONT_SIZES = ['smallest', 'smaller', 'normal', 'larger', 'largest'] as const;
 export type FontSize = (typeof FONT_SIZES)[number];
 
 export const DEFAULT_FONT_SIZE: FontSize = 'normal';
-/** 标准档的根字号（px），所有 rem 字号和 Naive 控件尺寸都由它换算 */
-export const BASE_ROOT_PX = 14;
-
-export const FONT_SCALE: Record<FontSize, number> = {
-  smallest: 0.8,
-  smaller: 0.9,
-  normal: 1,
-  larger: 1.15,
-  largest: 1.3,
+/**
+ * 全站只有一个基准字号，就是 html 的根字号；其余字号都按它换算（rem、em、var(--t-*)，Naive 控件也跟着走）。
+ * 设置里选的档位改的就是它，取整数像素，避免出现小数字号发虚。
+ */
+export const FONT_BASE_PX: Record<FontSize, number> = {
+  smallest: 12,
+  smaller: 13,
+  normal: 14,
+  larger: 16,
+  largest: 18,
 };
+
+/** theme.css 的 --t-* 比例和 Naive 主题的尺寸是按 14px 写的；实际基准字号 / 14 就是整体缩放系数 */
+export const BASE_ROOT_PX = 14;
 
 export const isFontSize = (value: unknown): value is FontSize =>
   typeof value === 'string' && (FONT_SIZES as readonly string[]).includes(value);
 
-export const rootPx = (size: FontSize): number => +(BASE_ROOT_PX * FONT_SCALE[size]).toFixed(2);
+export const rootPx = (size: FontSize): number => FONT_BASE_PX[size];
 
 /** 总设置：语言留空表示跟随浏览器语言 */
 export interface AppSettings {

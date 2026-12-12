@@ -84,7 +84,7 @@ async fn main() {
     let bind = config.bind.clone();
     let admin_listen = config.admin_listen.clone();
     info!(
-        version = env!("CARGO_PKG_VERSION"),
+        version = %eve_core::app_version(),
         %build,
         %bind,
         tenant = %config.tenant,
@@ -134,7 +134,28 @@ async fn main() {
     };
     info!(%bind, "listening");
     let shutdown = async {
-        let _ = tokio::signal::ctrl_c().await;
+        let ctrl_c = async {
+            let _ = tokio::signal::ctrl_c().await;
+        };
+        // docker stop 发的是 SIGTERM
+        #[cfg(unix)]
+        let terminate = async {
+            match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+                Ok(mut signal) => {
+                    signal.recv().await;
+                }
+                Err(error) => {
+                    error!(%error, "cannot listen for SIGTERM");
+                    std::future::pending::<()>().await;
+                }
+            }
+        };
+        #[cfg(not(unix))]
+        let terminate = std::future::pending::<()>();
+        tokio::select! {
+            () = ctrl_c => {}
+            () = terminate => {}
+        }
         info!("shutdown signal received");
     };
     if let Err(error) = axum::serve(listener, router)

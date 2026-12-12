@@ -17,11 +17,17 @@
             {{ i18n.t('market.orderList.structureGrant') }}
           </RouterLink>
         </p>
-        <ul v-else-if="marking" class="order-legend" :aria-label="i18n.t('market.orderList.legend.title')">
+        <ul
+          v-else-if="marking"
+          class="order-legend"
+          :aria-label="i18n.t('market.orderList.legend.title')"
+        >
           <li><i class="swatch swatch-near"></i>{{ i18n.t('market.orderList.legend.near') }}</li>
           <li><i class="swatch swatch-far"></i>{{ i18n.t('market.orderList.legend.far') }}</li>
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
         </ul>
+        <p v-if="coverageText" class="order-hint">{{ coverageText }}</p>
+        <StructureMarketControl :status="structureStatus" />
         <span class="spacer"></span>
         <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
         <IconButton
@@ -32,7 +38,12 @@
           @click="showSettings = !showSettings"
         />
       </div>
-      <n-modal v-model:show="showSettings" preset="card" :title="i18n.t('market.orderList.settings.title')" style="width: min(480px, calc(100vw - 32px))">
+      <n-modal
+        v-model:show="showSettings"
+        preset="card"
+        :title="i18n.t('market.orderList.settings.title')"
+        style="width: min(480px, calc(100vw - 32px))"
+      >
         <OrderSettingsPanel />
       </n-modal>
       <p v-if="showStructureHint" class="order-hint">
@@ -51,7 +62,12 @@
           <span v-if="side.rows.length > 1" class="order-sort-hint">
             {{ i18n.t('market.orderList.sortHint') }}
           </span>
-          <n-button v-if="!isDefaultSort(side.key)" size="tiny" secondary @click="prefs[side.key] = defaultSort(side.key)">
+          <n-button
+            v-if="!isDefaultSort(side.key)"
+            size="tiny"
+            secondary
+            @click="prefs[side.key] = defaultSort(side.key)"
+          >
             {{ i18n.t('market.orderList.sortReset') }}
           </n-button>
         </h3>
@@ -60,7 +76,11 @@
           <table class="order-table">
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
-              <col v-for="col in columns" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
+              <col
+                v-for="col in columns"
+                :key="col.column"
+                :class="['col-' + col.column, { opt: col.optional }]"
+              />
             </colgroup>
             <thead>
               <tr>
@@ -84,7 +104,9 @@
                     <span class="sort-label">{{ i18n.t('market.orderList.' + col.column) }}</span>
                     <span v-if="sortInfo(prefs[side.key], col.column)" class="sort-mark">
                       {{ sortInfo(prefs[side.key], col.column)!.direction === 'asc' ? '▲' : '▼' }}
-                      <sup v-if="prefs[side.key].length > 1">{{ sortInfo(prefs[side.key], col.column)!.priority }}</sup>
+                      <sup v-if="prefs[side.key].length > 1">{{
+                        sortInfo(prefs[side.key], col.column)!.priority
+                      }}</sup>
                     </span>
                   </button>
                 </th>
@@ -97,13 +119,20 @@
               <tr
                 v-for="row in visible(side)"
                 :key="row.id"
-                :class="[row.mark?.tone && 'mark-' + row.mark.tone, row.mark?.background && 'mark-' + row.mark.background]"
+                :class="[
+                  row.mark?.tone && 'mark-' + row.mark.tone,
+                  row.mark?.background && 'mark-' + row.mark.background,
+                ]"
               >
                 <td class="num" :title="row.total">{{ row.quantity }}</td>
                 <td class="num order-price"><PriceText :value="row.price" /></td>
                 <td class="order-location">
                   <div class="order-loc">
-                    <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
+                    <span
+                      v-if="row.security !== undefined"
+                      class="order-sec"
+                      :style="{ color: row.secColor }"
+                    >
                       {{ row.security }}
                     </span>
                     <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
@@ -118,7 +147,12 @@
             </tbody>
           </table>
           <p v-if="side.rows.length > RENDER_LIMIT" class="order-limit">
-            {{ i18n.t('market.orderList.limited', { shown: int(RENDER_LIMIT), total: int(side.rows.length) }) }}
+            {{
+              i18n.t('market.orderList.limited', {
+                shown: int(RENDER_LIMIT),
+                total: int(side.rows.length),
+              })
+            }}
           </p>
         </div>
       </section>
@@ -140,11 +174,27 @@ import {
   resolveStationNames,
   resolveStructureName,
 } from '@/core/esi/names';
-import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/core/esi/scopes';
+import {
+  DEFAULT_SCOPES,
+  SCOPE_LOCATION,
+  SCOPE_STRUCTURE_MARKETS,
+  SCOPE_STRUCTURES,
+} from '@/core/esi/scopes';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/core/capabilities/prices';
+import {
+  getHubOrders,
+  getMarketOrders,
+  getUniverseOrders,
+  type MarketLocation,
+  type MarketOrder,
+} from '@/core/capabilities/prices';
+import { listRegions } from '@/core/sde';
+import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
+import { getStructureOrders, type StructureFilter } from '@/core/esi/structureMarket';
+import { useStructureMarketStore } from '@/modules/market/store/StructureMarketStore';
+import StructureMarketControl from './StructureMarketControl.vue';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { stationScope } from '@/modules/market/domain/orderScope';
@@ -164,7 +214,12 @@ import { useMarketFormat } from './analysis/format';
  * 逐单订单列表（仿游戏市场窗口）：卖单价低在上，买单价高在上。
  * 数据来自 getMarketOrders（订单在 HTTP 层与在途请求都已合并，与分析页共用）。
  */
-const props = defineProps<{ typeId: number; location: MarketLocation }>();
+const props = defineProps<{
+  typeId: number;
+  location: MarketLocation;
+  /** 全宇宙市场：hubs = 几个交易中心聚合，all = 所有已采集星域聚合；不传 = 按 location 显示 */
+  universe?: 'hubs' | 'all';
+}>();
 
 /** 每侧最多渲染的行数（再多的订单对看价没有意义，也会拖慢页面）；超出部分提示 */
 const RENDER_LIMIT = 500;
@@ -183,7 +238,9 @@ const ALL_COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean 
 ];
 
 /** 距离列只在开启「按位置标记」后显示（关闭时界面与原来一致） */
-const columns = computed(() => ALL_COLUMNS.filter((col) => col.column !== 'distance' || prefs.value.mark));
+const columns = computed(() =>
+  ALL_COLUMNS.filter((col) => col.column !== 'distance' || prefs.value.mark),
+);
 
 /** 买单和卖单各自独立排序，优先级记在浏览器里 */
 const prefsStore = useOrderPrefsStore();
@@ -205,7 +262,9 @@ const { int } = useMarketFormat();
 const loading = ref(true);
 const error = ref<string>();
 const orders = shallowRef<MarketOrder[]>([]);
-const systems = shallowRef<Map<number, { name: string; security: number; regionId: number }>>(new Map());
+const systems = shallowRef<Map<number, { name: string; security: number; regionId: number }>>(
+  new Map(),
+);
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
@@ -279,10 +338,92 @@ const rangeOf = (order: MarketOrder): string => {
   }
 };
 
+/** 并入的玩家建筑订单（不受空间站过滤；与星域订单里已有的同一张单去重） */
+const structureOrders = shallowRef<MarketOrder[]>([]);
+const structureStatus = ref<string>();
+
 const inScope = computed(() => {
-  const scope = stationScope(props.location.stationId);
-  return scope ? orders.value.filter(scope) : orders.value;
+  const scope = props.universe ? undefined : stationScope(props.location.stationId);
+  const base = scope ? orders.value.filter(scope) : orders.value;
+  if (structureOrders.value.length === 0) return base;
+  const known = new Set(base.map((order) => order.order_id));
+  return [...base, ...structureOrders.value.filter((order) => !known.has(order.order_id))];
 });
+
+const structureStore = useStructureMarketStore();
+
+/** 能读建筑市场的角色：已登录并授权了建筑市场 scope */
+const marketCharacter = computed(() => {
+  const character = tokens.activeCharacter;
+  return character && !character.needsLogin && character.scopes.includes(SCOPE_STRUCTURE_MARKETS)
+    ? character.id
+    : undefined;
+});
+
+/** 各模式并入哪些建筑：交易中心 = 同星系，星域 = 同星域，全宇宙 = 全部 */
+const structureFilter = (): StructureFilter | undefined => {
+  if (props.universe) return undefined;
+  const hub = TRADE_HUBS.find((item) => item.stationId === props.location.stationId);
+  return hub ? { systemId: hub.systemId } : { regionId: props.location.regionId };
+};
+
+let structureRequest = 0;
+const loadStructures = async () => {
+  const request = ++structureRequest;
+  const character = marketCharacter.value;
+  if (character === undefined || loading.value || error.value) {
+    structureOrders.value = [];
+    structureStatus.value = undefined;
+    return;
+  }
+  structureStatus.value = i18n.t('market.structures.loading');
+  const result = await getStructureOrders({
+    characterId: character,
+    typeId: props.typeId,
+    extraIds: structureStore.manualIds,
+    filter: structureFilter(),
+    regionOf: async (systemId) => (await getSystemRow(systemId).catch(() => undefined))?.[3],
+    onProgress: (done, total) => {
+      if (request === structureRequest) {
+        structureStatus.value = i18n.t('market.structures.progress', { loaded: done, total });
+      }
+    },
+  }).catch(() => undefined);
+  if (request !== structureRequest) return;
+  if (!result) {
+    structureOrders.value = [];
+    structureStatus.value = i18n.t('market.structures.failed', { count: 1 });
+    return;
+  }
+  const missing = [
+    ...new Set(
+      result.orders
+        .map((order) => order.system_id)
+        .filter((id): id is number => id !== undefined && !systems.value.has(id)),
+    ),
+  ];
+  const rows = await Promise.all(missing.map((id) => getSystemRow(id).catch(() => undefined)));
+  if (request !== structureRequest) return;
+  if (rows.some((row) => row !== undefined)) {
+    const next = new Map(systems.value);
+    for (const row of rows) {
+      if (row)
+        next.set(row[0], {
+          name: systemRowName(row, lang.value),
+          security: row[4],
+          regionId: row[3],
+        });
+    }
+    systems.value = next;
+  }
+  structureOrders.value = result.orders;
+  const parts = [
+    i18n.t('market.structures.progress', { loaded: result.loaded, total: result.total }),
+  ];
+  if (result.denied) parts.push(i18n.t('market.structures.denied', { count: result.denied }));
+  if (result.failed) parts.push(i18n.t('market.structures.failed', { count: result.failed }));
+  structureStatus.value = result.total === 0 ? undefined : parts.join(' · ');
+};
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
@@ -302,7 +443,10 @@ const buildRow = (order: MarketOrder) => {
     locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
-    total: order.volume_total === undefined ? '' : `${int(order.volume_remain)} / ${int(order.volume_total)}`,
+    total:
+      order.volume_total === undefined
+        ? ''
+        : `${int(order.volume_remain)} / ${int(order.volume_total)}`,
     price: order.price,
     security: system ? formatSecurity(system.security) : undefined,
     secColor: system ? secColor(system.security) : undefined,
@@ -321,7 +465,12 @@ const buildRow = (order: MarketOrder) => {
   };
 };
 
-const { status: markStatus, markFor, distanceOf, refresh: refreshMarks } = useOrderMarks({
+const {
+  status: markStatus,
+  markFor,
+  distanceOf,
+  refresh: refreshMarks,
+} = useOrderMarks({
   enabled: computed(() => prefs.value.mark),
   regionOf: (systemId) => systems.value.get(systemId)?.regionId,
 });
@@ -373,7 +522,8 @@ const sides = computed(() => {
   ];
 });
 
-const visible = (side: { rows: unknown[] }) => (side.rows as ReturnType<typeof buildRow>[]).slice(0, RENDER_LIMIT);
+const visible = (side: { rows: unknown[] }) =>
+  (side.rows as ReturnType<typeof buildRow>[]).slice(0, RENDER_LIMIT);
 
 /** 当前显示的订单所在地点（去重）；只解析这些，点开订单 tab 才会走到这里 */
 const shownLocationIds = computed(() => {
@@ -417,10 +567,44 @@ const loadPlaceNames = async (ids: number[]) => {
 watch(
   () => `${shownLocationIds.value.join(',')}|${structureCharacter.value ?? ''}`,
   () => {
-    if (!loading.value && shownLocationIds.value.length > 0) void loadPlaceNames(shownLocationIds.value);
+    if (!loading.value && shownLocationIds.value.length > 0)
+      void loadPlaceNames(shownLocationIds.value);
   },
   { immediate: true },
 );
+
+/** 全宇宙「所有星域」标签的覆盖范围；其它情况为空 */
+const coverage = ref<{ loaded: number; total: number; oldest: number }>();
+
+const loadOrders = async (): Promise<MarketOrder[]> => {
+  coverage.value = undefined;
+  if (props.universe === 'hubs') {
+    return getHubOrders(props.typeId);
+  }
+  if (props.universe === 'all') {
+    const [result, regions] = await Promise.all([
+      getUniverseOrders(props.typeId),
+      listRegions().catch(() => []),
+    ]);
+    const known = regions.filter(
+      (region) => region.regionID >= 10_000_000 && region.regionID < 11_000_000,
+    ).length;
+    coverage.value = {
+      loaded: result.loadedRegions.length,
+      total: Math.max(known, result.mirroredRegions.length),
+      oldest: result.oldestFetchedAt,
+    };
+    return result.orders;
+  }
+  return getMarketOrders(props.location.regionId, props.typeId);
+};
+
+const coverageText = computed(() => {
+  const value = coverage.value;
+  if (!value) return undefined;
+  const minutes = Math.max(0, Math.round((Date.now() - value.oldest) / 60_000));
+  return i18n.t('market.universeCoverage', { loaded: value.loaded, total: value.total, minutes });
+});
 
 /** 只认最后一次请求 */
 let latest = 0;
@@ -429,31 +613,59 @@ const load = async () => {
   const request = ++latest;
   loading.value = true;
   error.value = undefined;
+  structureOrders.value = [];
+  structureStatus.value = undefined;
   try {
-    const list = await getMarketOrders(props.location.regionId, props.typeId);
-    const ids = [...new Set(list.map((order) => order.system_id).filter((id): id is number => id !== undefined))];
+    const list = await loadOrders();
+    const ids = [
+      ...new Set(
+        list.map((order) => order.system_id).filter((id): id is number => id !== undefined),
+      ),
+    ];
     const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
     if (request !== latest) return;
     systems.value = new Map(
       rows
         .filter((row) => row !== undefined)
-        .map((row) => [row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] }]),
+        .map((row) => [
+          row[0],
+          { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] },
+        ]),
     );
     orders.value = list;
     placeNames.value = new Map();
     // 位置标记只在加载/刷新订单时读取一次
     void nextTick(refreshMarks);
+    // 星域订单先显示，建筑订单簿（整本翻页）在后台取到后并入
+    loading.value = false;
+    void loadStructures();
   } catch (err) {
     if (request !== latest) return;
-    error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
+    error.value =
+      err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
   } finally {
     if (request === latest) loading.value = false;
   }
 };
 
-watch(() => [props.typeId, props.location.regionId, props.location.stationId, lang.value], load, {
-  immediate: true,
-});
+watch(
+  () => [marketCharacter.value, structureStore.manualIds.join(',')],
+  () => void loadStructures(),
+);
+
+watch(
+  () => [
+    props.typeId,
+    props.location.regionId,
+    props.location.stationId,
+    props.universe,
+    lang.value,
+  ],
+  load,
+  {
+    immediate: true,
+  },
+);
 </script>
 
 <style scoped>
@@ -566,12 +778,11 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, la
 
 .swatch {
   display: inline-block;
-  width: 16px;
-  height: 12px;
+  width: 1.3333em;
+  height: 1em;
   border: 1px solid var(--line-soft);
   font-style: normal;
   font-size: var(--t-sm);
-  line-height: 10px;
   text-align: center;
 }
 
@@ -596,7 +807,6 @@ tr.mark-dock {
 .order-table tbody tr.mark-dock:hover {
   filter: brightness(1.15);
 }
-
 
 .order-table {
   width: 100%;
@@ -738,6 +948,20 @@ tr.mark-dock {
 
   .order-table .opt {
     display: none;
+  }
+
+  /* 横向滚动时固定第一列，看右边的价格和地点时还知道是哪一行 */
+  .order-table th:first-child,
+  .order-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
+
+  .order-table th:first-child {
+    background: var(--panel-sub);
+    z-index: 2;
   }
 }
 </style>

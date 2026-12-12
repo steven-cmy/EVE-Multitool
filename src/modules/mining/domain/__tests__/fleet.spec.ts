@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {

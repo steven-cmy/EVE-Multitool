@@ -12,13 +12,13 @@
  * 所有位置都由下面的常量和行布局算法计算，不是逐元素硬编码。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
-import TypeLabel from '@/shared/type/TypeLabel.vue';
-import TypeRender from '@/shared/type/TypeRender.vue';
-import { getImageUrl } from '@/core/images';
+import { clamp, iconUrl } from './schematic/helpers';
+import SchematicTip, { type TipGroup } from './schematic/SchematicTip.vue';
+import SchematicFacility from './schematic/SchematicFacility.vue';
+import SchematicOutcomePanel from './schematic/SchematicOutcome.vue';
+import SchematicTotals from './schematic/SchematicTotals.vue';
 import IndustryActivityBar, { type ActivityKey, type IndustryActivity } from './IndustryActivityBar.vue';
 import { formatCompactQuantity } from './format';
 
@@ -305,20 +305,7 @@ const spokes = computed(() =>
   }),
 );
 
-const iconUrl = (typeID: number | undefined, variation: 'bp' | 'bpc' | 'icon') => {
-  if (!typeID) {
-    return '';
-  }
-  try {
-    return getImageUrl({ id: typeID, variation, category: 'types', size: 128 });
-  } catch {
-    return '';
-  }
-};
-
 const blueprintIcon = computed(() => iconUrl(props.blueprintTypeID, 'bp'));
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 // ---- ME / TE 微调框 ----
 const stepValue = (kind: 'me' | 'te', delta: number) => {
@@ -335,18 +322,6 @@ const stepValue = (kind: 'me' | 'te', delta: number) => {
 const onRunsStep = (delta: number) => emit('update:runs', clamp(props.runs + delta, 1, Math.max(1, props.maxRuns)));
 
 // ---- 悬停统计提示框 ----
-interface TipItem {
-  typeID: number;
-  name: string;
-  need: number;
-  have: number;
-}
-interface TipGroup {
-  label: string;
-  icon: RowIcon | 'outcome';
-  items: TipItem[];
-}
-
 const hovered = ref<{ key: string; x: number; y: number }>();
 
 const tipFor = (key: string) => {
@@ -465,10 +440,7 @@ const tipItems = computed(() => {
   return [...grouped.values()];
 });
 
-const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
-
 // ---- 产物 ----
-const outcomePicker = ref(false);
 const probabilityText = computed(() =>
   props.probability === undefined ? '' : `${(props.probability * 100).toFixed(1)}%`,
 );
@@ -480,11 +452,9 @@ const outcomeTitle = computed(() =>
 );
 
 const pickOutcome = (index: number) => {
-  outcomePicker.value = false;
   emit('select-outcome', index);
 };
 
-const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0, 100)}%`;
 </script>
 
 <template>
@@ -673,175 +643,58 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
         </div>
 
         <!-- 悬停提示框 -->
-        <div
+        <SchematicTip
           v-if="tip && tip.groups.length > 0"
-          class="isc-tip"
-          :class="{ 'is-below': tipStyle['--caret-below'] === '1' }"
-          :style="tipStyle"
-          @mouseenter="cancelTipHide"
-          @mouseleave="hideTipLater"
-        >
-          <template v-for="group in tip.groups" :key="group.label">
-            <div class="isc-tip-head">
-              <button v-if="pinned" type="button" class="isc-tip-close" :aria-label="i18n.t('industry.tip.close')" @click="closeTip">✕</button>
-              <svg v-if="group.icon === 'datacores'" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" /></svg>
-              <svg v-else viewBox="0 0 16 16" width="16" height="16"><path d="M2 3 L7 9 L5 11 L0 5 Z M14 3 L9 9 L11 11 L16 5 Z M6 10 L4 15 H7 L8 11 L9 15 H12 L10 10 Z" /></svg>
-              {{ group.label }}
-            </div>
-            <div v-for="item in group.items" :key="item.typeID" class="isc-tip-row">
-              <TypeImage :typeid="item.typeID" class="isc-tip-icon" />
-              <TypeLabel class="isc-tip-name" :type-id="item.typeID" :name="item.name" :icon="false" />
-              <span class="isc-tip-count num" :class="{ 'is-short': item.have < item.need }">
-                {{ item.have.toLocaleString('en-US') }} / {{ item.need.toLocaleString('en-US') }}
-              </span>
-            </div>
-          </template>
-          <div class="isc-tip-total">
-            <span>{{ i18n.t('industry.tip.price') }}</span>
-            <b class="num"><PriceText inline :value="tip.price" /></b>
-          </div>
-          <div class="isc-tip-total">
-            <span>{{ i18n.t('industry.tip.volume') }}</span>
-            <b class="num">{{ fmtVolume(tip.volume) }} m³</b>
-          </div>
-          <div class="isc-tip-actions">
-            <button type="button" class="isc-tip-appraise" @click="emit('appraise', tipItems)">
-              {{ i18n.t('industry.tip.appraise') }}
-            </button>
-          </div>
-        </div>
+          :tip="tip"
+          :tip-style="tipStyle"
+          :pinned="pinned"
+          @enter="cancelTipHide"
+          @leave="hideTipLater"
+          @close="closeTip"
+          @appraise="emit('appraise', tipItems)"
+        />
 
         <!-- 右侧面板 -->
-        <div
-          class="isc-box isc-facility is-action"
-          role="button"
-          tabindex="0"
-          :title="i18n.t('industry.openFacilities')"
-          :style="{ left: `${803 + dx}px`, top: '7px', width: '380px', height: '55px' }"
-          @click="emit('open-facilities')"
-          @keydown.enter="emit('open-facilities')"
-        >
-          <div>
-            <div class="isc-label">{{ i18n.t('industry.facility') }}</div>
-            <div class="isc-facility-name">{{ facilityName }}</div>
-          </div>
-          <TypeRender :typeid="facilityTypeID" :size="128" class="isc-facility-img" />
-        </div>
-        <div class="isc-loc" :style="{ left: `${803 + dx}px`, top: '66px', width: '380px' }">
-          <div class="isc-label">{{ i18n.t('industry.inputLocation') }}</div>
-          <button type="button" class="isc-select" :title="i18n.t('industry.openFacilities')" @click="emit('open-facilities')">
-            <i class="isc-cube" />{{ inputLabel || i18n.t('industry.itemHangar') }}<em>▾</em>
-          </button>
-        </div>
+        <SchematicFacility
+          :dx="dx"
+          :facility-name="facilityName"
+          :facility-type-i-d="facilityTypeID"
+          :input-label="inputLabel"
+          @open-facilities="emit('open-facilities')"
+        />
 
-        <div
-          class="isc-outcome"
-          :class="{ 'is-science': isScience, 'is-ship': activity === 'manufacturing' && product.isShip }"
-          :style="{ left: `${PANEL_X + dx}px`, top: '123px', width: '408px', height: '252px' }"
-        >
-          <TypeRender
-            v-if="activity === 'manufacturing' && product.isShip && product.typeID"
-            :typeid="product.typeID"
-            :size="512"
-            class="isc-outcome-render"
-          />
-          <div class="isc-outcome-grid" />
-          <div class="isc-outcome-head">{{ i18n.t('industry.outcome') }}</div>
-          <div class="isc-outcome-name">
-            <RouterLink
-              v-if="product.typeID || selectedOutcome?.typeID"
-              :to="{
-                name: 'types-showinfo',
-                params: { typeid: product.typeID || selectedOutcome?.typeID },
-              }"
-            >
-              {{ activity === 'manufacturing' ? product.name || '—' : outcomeTitle }}
-            </RouterLink>
-            <template v-else>
-              {{ activity === 'manufacturing' ? product.name || '—' : outcomeTitle }}
-            </template>
-          </div>
+        <SchematicOutcomePanel
+          :dx="dx"
+          :panel-x="PANEL_X"
+          :activity="activity"
+          :is-science="isScience"
+          :product="product"
+          :outcomes="outcomes"
+          :outcome-index="outcomeIndex"
+          :selected-outcome="selectedOutcome"
+          :outcome-title="outcomeTitle"
+          :probability-text="probabilityText"
+          :outcome-extra="outcomeExtra"
+          :outcome-stats="outcomeStats"
+          :outcome-from-me="outcomeFromMe"
+          :outcome-from-te="outcomeFromTe"
+          :outcome-me="outcomeMe"
+          :outcome-te="outcomeTe"
+          :outcome-runs="outcomeRuns"
+          :outcome-runs-label="outcomeRunsLabel"
+          @show-tip="showTip"
+          @hide-tip="hideTipLater"
+          @pick="pickOutcome"
+        />
 
-          <template v-if="activity === 'manufacturing'">
-            <div v-if="!product.isShip" class="isc-outcome-box" @mouseenter="showTip('product', PANEL_X + dx + 204, 123 + 86)" @mouseleave="hideTipLater">
-              <TypeImage v-if="product.typeID" :typeid="product.typeID" />
-            </div>
-            <div class="isc-outcome-qty num">x {{ product.quantity.toLocaleString('en-US') }}</div>
-          </template>
-
-          <template v-else>
-            <div v-if="probabilityText" class="isc-outcome-prob">
-              <b class="num">{{ probabilityText }}</b> {{ i18n.t('industry.successPerRun') }}
-            </div>
-            <div v-if="outcomeExtra?.length" class="isc-outcome-extra">
-              <div v-for="line in outcomeExtra" :key="line.label">
-                <span>{{ line.label }}</span>
-                <b class="num"
-                  ><PriceText v-if="line.cost !== undefined" inline :value="line.cost" /><template
-                    v-else
-                    >{{ line.value }}</template
-                  ></b
-                >
-              </div>
-            </div>
-            <div class="isc-outcome-band" @click="outcomePicker = !outcomePicker">
-              <div class="isc-outcome-box" :class="{ 'is-empty': !selectedOutcome }">
-                <img v-if="selectedOutcome" :src="iconUrl(selectedOutcome.typeID, selectedOutcome.isItem ? 'icon' : 'bp')" alt="" />
-                <i v-if="selectedOutcome" class="isc-badge" />
-              </div>
-              <div v-if="selectedOutcome" class="isc-outcome-qty num">x {{ product.quantity }}</div>
-            </div>
-            <div v-if="outcomeStats !== false" class="isc-outcome-foot">
-              <div class="isc-stat">
-                <svg viewBox="0 0 24 20" width="22" height="18"><path d="M3 6 L8 1 H16 L21 6 L12 18 Z" /></svg>
-                <b class="num"><template v-if="outcomeFromMe !== undefined">{{ outcomeFromMe }} → </template>{{ outcomeMe ?? 0 }}%</b>
-                <i :style="{ width: barWidth(outcomeMe ?? 0, 10) }" />
-              </div>
-              <div class="isc-outcome-runs">
-                <span>{{ outcomeRunsLabel ?? i18n.t('industry.invention.runsLabel') }}</span>
-                <b class="num">{{ outcomeRuns ?? 1 }}</b>
-              </div>
-              <div class="isc-stat">
-                <svg viewBox="0 0 24 20" width="22" height="18"><path d="M6 1 H18 L12 10 L18 19 H6 L12 10 Z" /></svg>
-                <b class="num"><template v-if="outcomeFromTe !== undefined">{{ outcomeFromTe }} → </template>{{ outcomeTe ?? 0 }}%</b>
-                <i :style="{ width: barWidth(outcomeTe ?? 0, 20) }" />
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <div v-if="outcomePicker && outcomes" class="isc-picker" :style="{ left: `${836 + dx}px` }">
-          <div class="isc-picker-title">{{ i18n.t('industry.selectOutcome') }}</div>
-          <div
-            v-for="(outcome, index) in outcomes"
-            :key="outcome.typeID"
-            class="isc-picker-row"
-            :class="{ 'is-selected': index === outcomeIndex }"
-            @click="pickOutcome(index)"
-          >
-            <img :src="iconUrl(outcome.typeID, outcome.isItem ? 'icon' : 'bp')" alt="" />
-            <span>{{ outcome.name }}</span>
-            <i>i</i>
-          </div>
-        </div>
-
-        <div class="isc-loc" :style="{ left: `${803 + dx}px`, top: '384px', width: '380px' }">
-          <div class="isc-label">{{ i18n.t('industry.outputLocation') }}</div>
-          <button type="button" class="isc-select" :title="i18n.t('industry.openFacilities')" @click="emit('open-facilities')">
-            <i class="isc-cube" />{{ outputLabel || i18n.t('industry.itemHangar') }}<em>▾</em>
-          </button>
-        </div>
-        <div class="isc-label isc-total-label" :style="{ left: `${800 + dx}px`, top: '452px' }">{{ i18n.t('industry.jobDuration') }}</div>
-        <div class="isc-total num" :style="{ left: `${800 + dx}px`, top: '466px' }">{{ durationText }}</div>
-        <div class="isc-label isc-total-label" :style="{ left: `${973 + dx}px`, top: '452px' }">{{ i18n.t('industry.totalJobCost') }}</div>
-        <button
-          type="button"
-          class="isc-payer"
-          :title="(payerLabel ? payerLabel + ' · ' : '') + i18n.t('industry.openFacilities')"
-          :style="{ left: `${973 + dx}px`, top: '468px' }"
-          @click="emit('open-facilities')"
-        ><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5" r="3.2" /><path d="M2 15 Q2 9 8 9 Q14 9 14 15 Z" /></svg><em>▾</em></button>
-        <div class="isc-total num isc-cost" :style="{ left: `${1032 + dx}px`, top: '466px' }"><PriceText inline :value="cost" /></div>
+        <SchematicTotals
+          :dx="dx"
+          :output-label="outputLabel"
+          :duration-text="durationText"
+          :payer-label="payerLabel"
+          :cost="cost"
+          @open-facilities="emit('open-facilities')"
+        />
 
         <div class="isc-bar">
           <IndustryActivityBar
@@ -917,6 +770,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   fill: #6a696c;
 }
 
+
 /* 任务环 */
 .isc-band {
   fill: none;
@@ -987,6 +841,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   stroke-width: 2;
   stroke-dasharray: 7 6;
 }
+
 
 /* 节点 */
 .isc-node {
@@ -1060,6 +915,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   color: #b7b6ba;
 }
 
+
 /* 材料格 */
 .isc-tile {
   position: absolute;
@@ -1125,7 +981,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 
 .isc-tile-plus {
   font-style: normal;
-  font-size: 28px;
+  font-size: 2rem;
   line-height: 1;
   color: #9a6a52;
 }
@@ -1133,6 +989,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 .isc-tile.is-placeholder .isc-tile-icon {
   background: repeating-linear-gradient(135deg, #2a1812 0 3px, #1b1517 3px 6px);
 }
+
 
 /* 圆环内控件 */
 .isc-ring-label {
@@ -1179,8 +1036,11 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 }
 
 .isc-corner.is-tl { left: 2px; top: 2px; border-width: 2px 0 0 2px; }
+
 .isc-corner.is-tr { right: 2px; top: 2px; border-width: 2px 2px 0 0; }
+
 .isc-corner.is-bl { left: 2px; bottom: 2px; border-width: 0 0 2px 2px; }
+
 .isc-corner.is-br { right: 2px; bottom: 2px; border-width: 0 2px 2px 0; }
 
 .isc-runs {
@@ -1251,173 +1111,6 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
   cursor: pointer;
 }
 
-/* 提示框 */
-.isc-tip {
-  position: absolute;
-  z-index: 20;
-  min-width: 380px;
-  max-width: 580px;
-  padding: 8px 12px 10px;
-  color: var(--text);
-  background: var(--panel-sub);
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
-  pointer-events: auto;
-}
-
-.isc-tip::after {
-  content: '';
-  position: absolute;
-  left: var(--caret-x);
-  bottom: -7px;
-  width: 12px;
-  height: 12px;
-  background: var(--panel-sub);
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  transform: rotate(45deg);
-}
-
-.isc-tip.is-below::after {
-  bottom: auto;
-  top: -7px;
-  transform: rotate(225deg);
-}
-
-.isc-tip-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  color: #8f8e92;
-  font-size: var(--t-md);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.isc-tip-head svg {
-  fill: #8f8e92;
-}
-
-.isc-tip-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: var(--t-lg);
-}
-
-.isc-tip-icon,
-.isc-tip-icon :deep(img) {
-  width: 20px;
-  height: 20px;
-}
-
-.isc-tip-name {
-  flex: 1;
-  white-space: nowrap;
-}
-
-.isc-tip-count {
-  color: #8fe05a;
-}
-
-.isc-tip-count.is-short {
-  color: #ff4310;
-}
-
-.isc-tip-total {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 12px;
-  font-size: var(--t-lg);
-  color: #a9a8ac;
-}
-
-.isc-tip-total b {
-  font-weight: 400;
-  color: #efeff1;
-}
-
-.isc-tip-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.isc-tip-appraise {
-  padding: 4px 14px;
-  border: 1px solid var(--accent-ring);
-  background: rgba(255, 153, 0, 0.12);
-  color: var(--accent-ring);
-  font: inherit;
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
-
-.isc-tip-appraise:hover {
-  background: rgba(255, 153, 0, 0.22);
-}
-
-/* 右侧面板 */
-.isc-box,
-.isc-loc,
-.isc-outcome,
-.isc-total,
-.isc-total-label,
-.isc-payer,
-.isc-picker {
-  position: absolute;
-  z-index: 2;
-}
-
-.isc-box {
-  display: flex;
-  justify-content: space-between;
-  align-items: stretch;
-  padding: 4px 0 0 10px;
-  background: #0f0d13;
-  background-image: linear-gradient(#ff9900, #ff9900), linear-gradient(#ff9900, #ff9900);
-  background-size: 6px 1px, 6px 1px;
-  background-position: left top, right bottom;
-  background-repeat: no-repeat;
-}
-
-.isc-label {
-  display: flex;
-  justify-content: space-between;
-  color: #8f8e92;
-  font-size: var(--t-md);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.isc-facility-name {
-  margin-top: 2px;
-  font-size: var(--t-base);
-  color: #d7d6da;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
-  max-width: 290px;
-}
-
-.isc-facility-img {
-  width: 54px;
-  height: 54px;
-  object-fit: cover;
-}
-
-.isc-loc {
-  background: #0f0d13;
-}
-
-.isc-loc .isc-label {
-  padding: 2px 6px 0 0;
-}
-
 .isc-mag {
   width: 12px;
   height: 12px;
@@ -1428,404 +1121,10 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
 .is-action {
   cursor: pointer;
 }
-.isc-tip-close {
-  margin-left: auto;
-  order: 9;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.isc-select {
-  border: 0;
-  font: inherit;
-  text-align: left;
-  width: 100%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 26px;
-  margin-top: 2px;
-  padding: 0 8px;
-  font-size: var(--t-lg);
-  color: #e1e0e4;
-  background: #0a090c;
-}
-
-.isc-select em {
-  margin-left: auto;
-  font-style: normal;
-  font-size: var(--t-sm);
-  color: #bdbcc0;
-}
-
-.isc-cube {
-  width: 12px;
-  height: 12px;
-  border: 1px dashed #d7d6da;
-  background: #6a696c;
-}
-
-.isc-outcome {
-  background: linear-gradient(180deg, #0f0d13, #0b0a0e);
-  border: 1px solid #5a3a10;
-  overflow: hidden;
-}
-
-.isc-outcome::before,
-.isc-outcome::after {
-  content: '';
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border: 0 solid var(--accent);
-}
-
-.isc-outcome::before {
-  right: 0;
-  top: 0;
-  border-width: 1px 1px 0 0;
-}
-
-.isc-outcome::after {
-  left: 0;
-  bottom: 0;
-  border-width: 0 0 1px 1px;
-}
-
-.isc.is-science .isc-outcome {
-  border-color: #1d3550;
-}
-
-.isc-outcome-grid {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, transparent 49.7%, #1d1c20 49.7% 50.3%, transparent 50.3%) 0 0 / 100% 100%,
-    linear-gradient(0deg, transparent 49.7%, #1d1c20 49.7% 50.3%, transparent 50.3%) 0 0 / 100% 100%;
-  opacity: 0.8;
-}
-
-.isc-outcome-render {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.9;
-}
-
-.isc-outcome.is-ship .isc-outcome-grid {
-  display: none;
-}
-
-.isc-outcome-head {
-  position: absolute;
-  left: 16px;
-  top: 10px;
-  z-index: 1;
-  color: var(--accent);
-  font-size: var(--t-lg);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.isc.is-science .isc-outcome-head {
-  color: var(--blue);
-}
-
-.isc-outcome-name {
-  position: absolute;
-  left: 16px;
-  top: 32px;
-  z-index: 1;
-  font-size: var(--t-xl);
-  color: #efeff1;
-}
-
-.isc-outcome-name a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.isc-outcome-name a:hover {
-  color: var(--accent-ring);
-  text-decoration: underline;
-}
-
-.isc-outcome-prob {
-  position: absolute;
-  left: 16px;
-  top: 60px;
-  z-index: 1;
-  font-size: var(--t-base);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: #dcdcdf;
-}
-
-.isc-outcome-prob b {
-  font-weight: 400;
-  color: var(--blue);
-}
-
-.isc-outcome-extra {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  top: 196px;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: var(--t-xs);
-  line-height: 14px;
-  white-space: nowrap;
-  color: #a9a8ac;
-}
-
-.isc-outcome-extra span {
-  margin-right: 6px;
-}
-
-.isc-outcome-extra b {
-  font-weight: 400;
-  color: #e6e6e9;
-}
-
-.isc-outcome-box {
-  position: absolute;
-  left: 50%;
-  top: 86px;
-  z-index: 1;
-  width: 80px;
-  height: 80px;
-  transform: translateX(-50%);
-  display: grid;
-  place-items: center;
-  background: #1c1b1f;
-}
-
-.isc-outcome-box :deep(img),
-.isc-outcome-box img {
-  width: 72px;
-  height: 72px;
-}
-
-.isc-outcome-box.is-empty {
-  border: 1px solid #b0482a;
-  background: repeating-linear-gradient(45deg, #7b3818 0 3px, #1a1314 3px 7px);
-}
-
-.isc-badge {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  border-top: 22px solid #b9741c;
-  border-right: 22px solid transparent;
-}
-
-.isc-outcome-qty {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 170px;
-  z-index: 1;
-  text-align: center;
-  font-size: var(--t-xl);
-  color: #e6e6e9;
-}
-
-.isc-outcome-band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 84px;
-  height: 82px;
-  cursor: pointer;
-  background: linear-gradient(
-    90deg,
-    #142a3e 0,
-    #11212e 6%,
-    #0c1010 22%,
-    #0c1010 78%,
-    #11212e 94%,
-    #152534 100%
-  );
-}
-
-.isc-outcome-band .isc-outcome-box {
-  top: 2px;
-}
-
-.isc-outcome-band .isc-outcome-qty {
-  top: 84px;
-  font-size: var(--t-xl);
-}
-
-.isc-outcome-foot {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-}
-
-.isc-stat {
-  position: relative;
-  min-width: 90px;
-  white-space: nowrap;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 6px;
-  background: #0d1318;
-  border: 1px solid #1b3550;
-  overflow: hidden;
-}
-
-.isc-stat svg {
-  fill: #d7d6da;
-}
-
-.isc-stat b {
-  font-size: var(--t-lg);
-  font-weight: 400;
-  color: var(--blue);
-}
-
-.isc-stat i {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 4px;
-  background: var(--blue);
-}
-
-.isc-outcome-runs {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: var(--t-md);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: #a9a8ac;
-}
-
-.isc-outcome-runs {
-  line-height: 15px;
-}
-
-.isc-outcome-runs b {
-  font-size: var(--t-lg);
-  font-weight: 400;
-  color: #efeff1;
-}
-
-.isc-picker {
-  left: 836px;
-  top: 0;
-  width: 330px;
-  z-index: 30;
-  background: #010101;
-  border: 1px solid #302927;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  max-height: 330px;
-  overflow-y: auto;
-}
-
-.isc-picker-title {
-  padding: 8px 10px;
-  color: #a9a8ac;
-  font-size: var(--t-lg);
-}
-
-.isc-picker-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 3px 10px;
-  font-size: var(--t-lg);
-  cursor: pointer;
-}
-
-.isc-picker-row:hover,
-.isc-picker-row.is-selected {
-  background: #1c1b1f;
-}
-
-.isc-picker-row img {
-  width: 30px;
-  height: 30px;
-}
-
-.isc-picker-row span {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.isc-picker-row i {
-  width: 14px;
-  height: 14px;
-  line-height: 14px;
-  text-align: center;
-  font-size: var(--t-sm);
-  font-style: normal;
-  color: #010101;
-  background: #d7d6da;
-  border-radius: 50%;
-}
-
-.isc-total-label {
-  white-space: nowrap;
-}
-
-.isc-total {
-  font-size: var(--t-xl);
-  color: #efeff1;
-  white-space: nowrap;
-}
-
-.isc-payer {
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 60px;
-  height: 26px;
-  padding: 0 8px;
-  background: #0b0a0d;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-}
-
-.isc-payer svg {
-  fill: #efeff1;
-}
-
-.isc-payer em {
-  font-style: normal;
-  font-size: var(--t-sm);
-  color: #bdbcc0;
-}
 
 .isc-bar {
   position: absolute;
   left: 0;
   top: v-bind("stageH + 'px'");
-}
-
-@media (max-width: 720px) {
-  .isc-tip {
-    display: none;
-  }
 }
 </style>

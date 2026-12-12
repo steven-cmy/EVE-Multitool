@@ -16,20 +16,24 @@ import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 
-const SDE_BASE = 'https://sde.evetech.net';
+// SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 NAS 上的 sde-index 容器写到自己的目录，默认 public/sde
+const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
 const TENANT = 'tranquility';
-const OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'index.json');
-const SEARCH_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'types-search.json');
-const SYSTEMS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'systems-search.json');
-const GATES_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'gates.json');
-const POSITIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'system-positions.json');
+const OUT_DIR = process.env.SDE_OUT_DIR
+  ? path.resolve(process.env.SDE_OUT_DIR)
+  : path.join(process.cwd(), 'public', 'sde');
+const OUT_FILE = path.join(OUT_DIR, 'index.json');
+const SEARCH_OUT_FILE = path.join(OUT_DIR, 'types-search.json');
+const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
+const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
+const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
 const MIN_GATE_COUNT = 1000;
 /** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/core/sde/distance.ts 保持一致） */
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
-const FITTING_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'fitting-index.json');
-const RELATIONS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-relations.json');
-const TYPE_FLAGS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'type-flags.json');
-const LISTS_OUT_FILE = path.join(process.cwd(), 'public', 'sde', 'lists.json');
+const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
+const RELATIONS_OUT_FILE = path.join(OUT_DIR, 'type-relations.json');
+const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
+const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
@@ -495,7 +499,7 @@ if (gateCount < MIN_GATE_COUNT) {
 }
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
-await buildSystemPlanets(info.release, path.join(process.cwd(), 'public', 'sde', 'system-planets.json'));
+await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json'));
 
 // 工具清单索引：采矿 / 采气舰船、反应改装件、矿石分类等“挑哪些物品”的清单，前端据此读取，不再写死
 const lists = listsCollector.finish({ marketGroupParent });
