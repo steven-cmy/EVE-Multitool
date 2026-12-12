@@ -2,15 +2,23 @@
   <div v-if="type" class="type-market">
     <div class="type-market-bar">
       <span v-if="global" class="market-global">{{ i18n.t('market.globalMarket') }}</span>
-      <MarketLocationPicker v-else />
+      <MarketLocationPicker v-else universe />
     </div>
 
     <!-- 子标签只在点开时才挂载，订单与统计请求随之发出（数据层已缓存并合并在途请求） -->
     <n-tabs v-model:value="sub" type="line" size="small" class="type-market-tabs">
       <n-tab-pane name="orders" :tab="i18n.t('market.tab.orders')" display-directive="show:lazy">
-        <MarketOrderList :key="ordersKey" :type-id="type.typeID" :location="location" />
+        <MarketOrderList
+          :key="ordersKey"
+          :type-id="type.typeID"
+          :location="location"
+          :universe="universe"
+        />
       </n-tab-pane>
-      <n-tab-pane name="analysis" :tab="i18n.t('market.tab.analysis')" display-directive="show:lazy">
+      <n-tab-pane
+        v-if="!universe"
+        name="analysis"
+        :tab="i18n.t('market.tab.analysis')" display-directive="show:lazy">
         <TypeMarketAnalysis :type="type" />
       </n-tab-pane>
     </n-tabs>
@@ -37,12 +45,17 @@ const sub = ref<'orders' | 'analysis'>('orders');
 /** PLEX 之类的全宇宙市场：没有星域和交易中心可选 */
 const global = computed(() => props.type !== undefined && isGlobalMarketType(props.type.typeID));
 
+/** 全宇宙市场：看订单列表（没有单一地点，行情分析只对交易中心/星域有意义） */
+const universe = computed(() =>
+  !global.value && marketStore.mode === 'universe' ? marketStore.universeTab : undefined,
+);
+
 const location = computed(() =>
   marketLocationFor(marketStore.location, props.type?.typeID ?? 0),
 );
 
 const ordersKey = computed(() =>
-  [props.type?.typeID, location.value.regionId, location.value.stationId ?? 0].join('|'),
+  [props.type?.typeID, location.value.regionId, location.value.stationId ?? 0, universe.value ?? ''].join('|'),
 );
 </script>
 

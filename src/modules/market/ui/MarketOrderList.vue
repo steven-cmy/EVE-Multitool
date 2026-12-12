@@ -22,6 +22,7 @@
           <li><i class="swatch swatch-far"></i>{{ i18n.t('market.orderList.legend.far') }}</li>
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
         </ul>
+        <p v-if="coverageText" class="order-hint">{{ coverageText }}</p>
         <span class="spacer"></span>
         <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
         <IconButton
@@ -144,7 +145,14 @@ import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURES } from '@/core/esi/sco
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/core/capabilities/prices';
+import {
+  getHubOrders,
+  getMarketOrders,
+  getUniverseOrders,
+  type MarketLocation,
+  type MarketOrder,
+} from '@/core/capabilities/prices';
+import { listRegions } from '@/core/sde';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { stationScope } from '@/modules/market/domain/orderScope';
@@ -164,7 +172,12 @@ import { useMarketFormat } from './analysis/format';
  * 逐单订单列表（仿游戏市场窗口）：卖单价低在上，买单价高在上。
  * 数据来自 getMarketOrders（订单在 HTTP 层与在途请求都已合并，与分析页共用）。
  */
-const props = defineProps<{ typeId: number; location: MarketLocation }>();
+const props = defineProps<{
+  typeId: number;
+  location: MarketLocation;
+  /** 全宇宙市场：hubs = 几个交易中心聚合，all = 所有已采集星域聚合；不传 = 按 location 显示 */
+  universe?: 'hubs' | 'all';
+}>();
 
 /** 每侧最多渲染的行数（再多的订单对看价没有意义，也会拖慢页面）；超出部分提示 */
 const RENDER_LIMIT = 500;
@@ -280,7 +293,7 @@ const rangeOf = (order: MarketOrder): string => {
 };
 
 const inScope = computed(() => {
-  const scope = stationScope(props.location.stationId);
+  const scope = props.universe ? undefined : stationScope(props.location.stationId);
   return scope ? orders.value.filter(scope) : orders.value;
 });
 
@@ -422,6 +435,37 @@ watch(
   { immediate: true },
 );
 
+/** 全宇宙「所有星域」标签的覆盖范围；其它情况为空 */
+const coverage = ref<{ loaded: number; total: number; oldest: number }>();
+
+const loadOrders = async (): Promise<MarketOrder[]> => {
+  coverage.value = undefined;
+  if (props.universe === 'hubs') {
+    return getHubOrders(props.typeId);
+  }
+  if (props.universe === 'all') {
+    const [result, regions] = await Promise.all([
+      getUniverseOrders(props.typeId),
+      listRegions().catch(() => []),
+    ]);
+    const known = regions.filter((region) => region.regionID >= 10_000_000 && region.regionID < 11_000_000).length;
+    coverage.value = {
+      loaded: result.loadedRegions.length,
+      total: Math.max(known, result.mirroredRegions.length),
+      oldest: result.oldestFetchedAt,
+    };
+    return result.orders;
+  }
+  return getMarketOrders(props.location.regionId, props.typeId);
+};
+
+const coverageText = computed(() => {
+  const value = coverage.value;
+  if (!value) return undefined;
+  const minutes = Math.max(0, Math.round((Date.now() - value.oldest) / 60_000));
+  return i18n.t('market.universeCoverage', { loaded: value.loaded, total: value.total, minutes });
+});
+
 /** 只认最后一次请求 */
 let latest = 0;
 
@@ -430,7 +474,7 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
   try {
-    const list = await getMarketOrders(props.location.regionId, props.typeId);
+    const list = await loadOrders();
     const ids = [...new Set(list.map((order) => order.system_id).filter((id): id is number => id !== undefined))];
     const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
     if (request !== latest) return;
@@ -451,7 +495,7 @@ const load = async () => {
   }
 };
 
-watch(() => [props.typeId, props.location.regionId, props.location.stationId, lang.value], load, {
+watch(() => [props.typeId, props.location.regionId, props.location.stationId, props.universe, lang.value], load, {
   immediate: true,
 });
 </script>

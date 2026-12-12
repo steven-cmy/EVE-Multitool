@@ -118,6 +118,20 @@ export const createBackendMarketSource = (
       }
     },
 
+    /** 失败直接抛出：门面会改用交易中心星域直连 */
+    async getUniverseOrders(typeId) {
+      if (!isBackendOnline()) {
+        throw new Unavailable('backend offline');
+      }
+      const body = await request<components['schemas']['UniverseOrders']>(`/v1/market/universe/${typeId}/orders`);
+      return {
+        orders: body.orders,
+        mirroredRegions: body.mirroredRegions,
+        loadedRegions: body.loadedRegions,
+        oldestFetchedAt: body.oldestFetchedAt,
+      };
+    },
+
     async getHistory(regionId, typeId): Promise<HistoryEntry[]> {
       if (!eligible(regionId)) {
         return fallback.getHistory(regionId, typeId);

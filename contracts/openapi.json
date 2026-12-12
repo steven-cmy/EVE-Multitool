@@ -564,6 +564,41 @@
         }
       }
     },
+    "/v1/market/universe/{type_id}/orders": {
+      "get": {
+        "tags": [],
+        "summary": "一个物品在所有已镜像星域里的订单（全宇宙市场）。只读内存里的订单簿，不额外调用 ESI；\n还没采集到的星域不计入，响应里的 `loadedRegions` / `mirroredRegions` 告诉前端覆盖了多少。",
+        "operationId": "universe_orders",
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已镜像星域里的订单与覆盖范围",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniverseOrders"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有任何星域采集完成"
+          }
+        }
+      }
+    },
     "/v1/market/{region}/snapshot": {
       "get": {
         "tags": [],
@@ -1951,6 +1986,59 @@
           },
           "sell": {
             "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "UniverseOrders": {
+        "type": "object",
+        "description": "全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。",
+        "required": [
+          "typeId",
+          "mirroredRegions",
+          "loadedRegions",
+          "oldestFetchedAt",
+          "newestFetchedAt",
+          "orders"
+        ],
+        "properties": {
+          "loadedRegions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "其中已经采集到数据、计入 `orders` 的星域"
+          },
+          "mirroredRegions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "后端配置要镜像的星域"
+          },
+          "newestFetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计入的各星域里最新的采集时间（毫秒时间戳）"
+          },
+          "oldestFetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计入的各星域里最旧的采集时间（毫秒时间戳）"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EsiOrder"
+            }
           },
           "typeId": {
             "type": "integer",

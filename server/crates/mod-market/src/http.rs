@@ -16,6 +16,7 @@ use crate::cache::TtlCache;
 use crate::esi::{EsiClient, EsiError};
 use crate::model::{
     EsiOrder, HistoryEntry, ReferencePrice, Snapshot, StatsRequest, StatsResponse, TypeStats,
+    UniverseOrders,
 };
 use crate::store::{millis, MarketStore};
 
@@ -208,6 +209,48 @@ async fn orders(State(state): Shared, Path((region, type_id)): Path<(u32, u32)>)
     with_cache(Json(list).into_response(), "public, max-age=30")
 }
 
+/// 一个物品在所有已镜像星域里的订单（全宇宙市场）。只读内存里的订单簿，不额外调用 ESI；
+/// 还没采集到的星域不计入，响应里的 `loadedRegions` / `mirroredRegions` 告诉前端覆盖了多少。
+#[utoipa::path(
+    get,
+    path = "/v1/market/universe/{type_id}/orders",
+    params(("type_id" = u32, Path, description = "物品 id")),
+    responses(
+        (status = 200, description = "已镜像星域里的订单与覆盖范围", body = UniverseOrders),
+        (status = 503, description = "还没有任何星域采集完成"),
+    )
+)]
+async fn universe_orders(State(state): Shared, Path(type_id): Path<u32>) -> Response {
+    let mut loaded_regions = Vec::new();
+    let mut orders: Vec<EsiOrder> = Vec::new();
+    let mut oldest = i64::MAX;
+    let mut newest = 0_i64;
+    for region in state.regions() {
+        let Some(book) = state.store.get(*region) else {
+            continue;
+        };
+        loaded_regions.push(*region);
+        let fetched = millis(book.fetched_at);
+        oldest = oldest.min(fetched);
+        newest = newest.max(fetched);
+        if let Some(list) = book.by_type.get(&type_id) {
+            orders.extend(list.iter().cloned());
+        }
+    }
+    if loaded_regions.is_empty() {
+        return not_ready();
+    }
+    let body = UniverseOrders {
+        type_id,
+        mirrored_regions: state.regions().to_vec(),
+        loaded_regions,
+        oldest_fetched_at: oldest,
+        newest_fetched_at: newest,
+        orders,
+    };
+    with_cache(Json(body).into_response(), "public, max-age=30")
+}
+
 /// 历史走势（星域级日线）。按需向 ESI 取并缓存到它给的过期时间。
 #[utoipa::path(
     get,
@@ -272,6 +315,7 @@ pub fn routes(state: Arc<MarketState>) -> Router {
     Router::new()
         .route("/stats", post(stats))
         .route("/reference", get(reference))
+        .route("/universe/{type_id}/orders", get(universe_orders))
         .route("/{region}/snapshot", get(snapshot))
         .route("/{region}/{type_id}/orders", get(orders))
         .route("/{region}/{type_id}/history", get(history))
@@ -280,9 +324,10 @@ pub fn routes(state: Arc<MarketState>) -> Router {
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(snapshot, stats, orders, history, reference),
+    paths(snapshot, stats, orders, universe_orders, history, reference),
     components(schemas(
         Snapshot,
+        UniverseOrders,
         StatsRequest,
         StatsResponse,
         TypeStats,

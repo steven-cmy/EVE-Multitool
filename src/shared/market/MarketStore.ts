@@ -4,10 +4,14 @@ import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
 import type { MarketLocation } from '@/core/capabilities/prices/source';
 import { readPriceMethod, writePriceMethod, type PriceMethod } from '@/shared/market/priceMethod';
 
-export type MarketMode = 'hub' | 'region';
+/** `universe` 只有市场浏览器会选；其它页面取价时按所选交易中心处理 */
+export type MarketMode = 'hub' | 'region' | 'universe';
+/** 全宇宙市场的两个标签：几个交易中心聚合（默认）/ 所有已采集星域聚合 */
+export type UniverseTab = 'hubs' | 'all';
 
 interface StoredSelection {
   mode: MarketMode;
+  universeTab: UniverseTab;
   hubKey: string;
   regionId: number;
 }
@@ -24,6 +28,7 @@ export const useMarketStore = defineStore('MarketStore', () => {
   const mode = ref<MarketMode>('hub');
   const hubKey = ref<string>(defaultHub.key);
   const regionId = ref<number>(defaultHub.regionId);
+  const universeTab = ref<UniverseTab>('hubs');
 
   const restore = () => {
     if (typeof localStorage === 'undefined') {
@@ -35,8 +40,11 @@ export const useMarketStore = defineStore('MarketStore', () => {
         return;
       }
       const parsed = JSON.parse(raw) as Partial<StoredSelection>;
-      if (parsed.mode === 'hub' || parsed.mode === 'region') {
+      if (parsed.mode === 'hub' || parsed.mode === 'region' || parsed.mode === 'universe') {
         mode.value = parsed.mode;
+      }
+      if (parsed.universeTab === 'hubs' || parsed.universeTab === 'all') {
+        universeTab.value = parsed.universeTab;
       }
       if (typeof parsed.hubKey === 'string' && getTradeHub(parsed.hubKey)) {
         hubKey.value = parsed.hubKey;
@@ -62,7 +70,8 @@ export const useMarketStore = defineStore('MarketStore', () => {
   const hub = computed(() => getTradeHub(hubKey.value) ?? defaultHub);
 
   const location = computed<MarketLocation>(() => {
-    if (mode.value === 'hub') {
+    if (mode.value !== 'region') {
+      // 全宇宙市场没有单一地点；需要单一地点的页面用所选交易中心
       return { regionId: hub.value.regionId, stationId: hub.value.stationId };
     }
     return { regionId: regionId.value };
@@ -70,6 +79,10 @@ export const useMarketStore = defineStore('MarketStore', () => {
 
   const setMode = (next: MarketMode) => {
     mode.value = next;
+  };
+
+  const setUniverseTab = (next: UniverseTab) => {
+    universeTab.value = next;
   };
 
   const setHub = (key: string) => {
@@ -86,12 +99,13 @@ export const useMarketStore = defineStore('MarketStore', () => {
     }
   };
 
-  watch([mode, hubKey, regionId], () => {
+  watch([mode, hubKey, regionId, universeTab], () => {
     if (typeof localStorage === 'undefined') {
       return;
     }
     const payload: StoredSelection = {
       mode: mode.value,
+      universeTab: universeTab.value,
       hubKey: hubKey.value,
       regionId: regionId.value,
     };
@@ -106,10 +120,12 @@ export const useMarketStore = defineStore('MarketStore', () => {
     mode,
     hubKey,
     regionId,
+    universeTab,
     priceMethod,
     hub,
     location,
     setMode,
+    setUniverseTab,
     setHub,
     setRegion,
   };

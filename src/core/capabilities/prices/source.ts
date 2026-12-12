@@ -37,6 +37,20 @@ export interface ReferencePrice {
   averagePrice: number;
 }
 
+/**
+ * 全宇宙聚合：一个物品在多个星域的订单合并，连同覆盖范围。
+ * 后端只聚合它镜像并已采集到的星域，所以覆盖范围是“有多少显示多少”，前端据此提示。
+ */
+export interface UniverseOrders {
+  orders: MarketOrder[];
+  /** 数据源负责覆盖的星域 */
+  mirroredRegions: number[];
+  /** 其中实际计入 `orders` 的星域 */
+  loadedRegions: number[];
+  /** 计入的星域里最旧的数据时间（毫秒时间戳） */
+  oldestFetchedAt: number;
+}
+
 export interface MarketDataSource {
   id: string;
   capabilities: MarketSourceCapabilities;
@@ -49,6 +63,8 @@ export interface MarketDataSource {
   getReferencePrices: () => Promise<Map<number, ReferencePrice>>;
   /** 一个物品在星域内的全部原始订单（深度、滑点、跨中心对比用） */
   getOrders: (regionId: number, typeId: number) => Promise<MarketOrder[]>;
+  /** 一个物品在数据源已采集到的所有星域里的订单（只有自建后端有；没有时门面用交易中心星域代替） */
+  getUniverseOrders?: (typeId: number) => Promise<UniverseOrders>;
 }
 
 export type { MarketOrder, MarketSideStats, MarketStats };

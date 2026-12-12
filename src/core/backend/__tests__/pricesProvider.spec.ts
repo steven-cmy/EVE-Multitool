@@ -85,3 +85,35 @@ describe('价格能力的后端提供者', () => {
     expect((await source.getReferencePrices()).get(35)).toEqual({ typeId: 35, averagePrice: 9, adjustedPrice: 0 });
   });
 });
+
+describe('全宇宙聚合', () => {
+  const universe = {
+    typeId: 34,
+    mirroredRegions: [10000002, 10000043],
+    loadedRegions: [10000002],
+    oldestFetchedAt: 1000,
+    newestFetchedAt: 2000,
+    orders: [{ order_id: 1, type_id: 34, location_id: 1, price: 1, volume_remain: 1, is_buy_order: false }],
+  };
+
+  it('后端在线时取聚合订单与覆盖范围', async () => {
+    await goOnline();
+    const fetchImpl = vi.fn(async () => reply(200, universe));
+    const source = createBackendMarketSource(fallback(), fetchImpl);
+    const result = await source.getUniverseOrders!(34);
+    expect(result.loadedRegions).toEqual([10000002]);
+    expect(result.mirroredRegions).toHaveLength(2);
+    expect(result.orders).toHaveLength(1);
+    expect(fetchImpl).toHaveBeenCalledWith(expect.stringContaining('/v1/market/universe/34/orders'), expect.anything());
+  });
+
+  it('离线或后端报错时抛出，由门面退回直连', async () => {
+    const fetchImpl = vi.fn(async () => reply(503, {}));
+    const source = createBackendMarketSource(fallback(), fetchImpl);
+    await expect(source.getUniverseOrders!(34)).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await goOnline();
+    await expect(source.getUniverseOrders!(34)).rejects.toThrow();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
