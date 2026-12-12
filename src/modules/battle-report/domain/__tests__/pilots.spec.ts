@@ -97,6 +97,7 @@ describe('computePilots', () => {
       kills: 1,
       losses: 1,
       lostValue: 900,
+      lossKillID: 3,
     });
     expect(pilot.shipUse[1]).toMatchObject({ shipTypeID: 22, damage: 50, kills: 1, losses: 0 });
   });
@@ -113,5 +114,6 @@ describe('computePilots', () => {
     const pilot = rows.get('side-1')!.pilots.find((row) => row.characterID === 11)!;
     expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([31, 32, 30]);
     expect(pilot.ships[0]).toBe(31);
+    expect(pilot.shipUse.map((u) => u.lossKillID)).toEqual([2, 3, undefined]);
   });
 });

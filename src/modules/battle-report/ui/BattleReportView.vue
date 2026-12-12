@@ -253,11 +253,28 @@
                       :category="partyCategory(group.party)"
                       :id="partyId(group.party)"
                       :size="24"
+                      :href="zkillPartyUrl(group.party)"
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
-                    <span class="br-group-name">{{ groupParts(row.id, group.party).main }}</span>
-                    <span v-if="groupParts(row.id, group.party).sub" class="br-muted br-group-corps">
-                      · {{ groupParts(row.id, group.party).sub }}
+                    <a
+                      class="br-zk br-group-name"
+                      :href="zkillPartyUrl(group.party)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >{{ groupParts(row.id, group.party).main }}</a
+                    >
+                    <span v-if="groupCorpIds(row.id, group.party).length" class="br-muted br-group-corps">
+                      ·
+                      <template v-for="(corpID, i) in groupCorpIds(row.id, group.party)" :key="corpID">
+                        <template v-if="i">, </template>
+                        <a
+                          class="br-zk"
+                          :href="zkillEntityUrl('corporation', corpID)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ nameOf(corpID) }}</a
+                        >
+                      </template>
                     </span>
                     <span
                       v-if="inferredParties.get(group.party)"
@@ -355,22 +372,21 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="child in childList" :key="child.id">
+                    <tr
+                      v-for="child in childList"
+                      :key="child.id"
+                      class="br-row-link"
+                      :title="$t('br.children.open')"
+                      @click="openChild(child)"
+                    >
                       <td class="num">
-                        <a :href="child.url" target="_blank" rel="noopener noreferrer">
-                          {{ formatUtc(Date.parse(child.startedAt)) }}
-                        </a>
+                        {{ formatUtc(Date.parse(child.startedAt)) }}
                         <span class="br-muted">{{ childDuration(child) }}</span>
                       </td>
                       <td>
-                        <a
-                          href="#"
-                          class="br-child-link"
-                          :title="$t('br.children.open')"
-                          @click.prevent="openChild(child)"
-                        >
+                        <span class="br-child-link">
                           {{ systemList(child.systems) }}
-                        </a>
+                        </span>
                         <span v-if="nearName(child.locationID)" class="br-muted">
                           · {{ $t('br.children.near', { name: nearName(child.locationID) }) }}
                         </span>
@@ -445,10 +461,37 @@
                                   :id="pilot.ships[0]"
                                   :size="32"
                                   :title="pilot.ships.map(shipName).join(', ')"
+                                  :href="lossUrl(pilot.shipUse[0]?.lossKillID)"
                                 />
                                 <div class="br-pilot-text">
-                                  <strong>{{ characterName(pilot.characterID) }}</strong>
-                                  <span class="br-muted br-pilot-org">{{ orgText(pilot) }}</span>
+                                  <strong>
+                                    <a
+                                      class="br-zk"
+                                      :href="zkillEntityUrl('character', pilot.characterID)"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      >{{ characterName(pilot.characterID) }}</a
+                                    >
+                                  </strong>
+                                  <span class="br-muted br-pilot-org">
+                                    <a
+                                      v-if="pilot.allianceID"
+                                      class="br-zk"
+                                      :href="zkillEntityUrl('alliance', pilot.allianceID)"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      >{{ nameOf(pilot.allianceID) }}</a
+                                    >
+                                    <template v-if="pilot.allianceID && pilot.corporationID"> · </template>
+                                    <a
+                                      v-if="pilot.corporationID"
+                                      class="br-zk"
+                                      :href="zkillEntityUrl('corporation', pilot.corporationID)"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      >{{ nameOf(pilot.corporationID) }}</a
+                                    >
+                                  </span>
                                   <span class="br-muted">
                                     {{ shipName(pilot.ships[0] ?? 0) }}
                                     <button
@@ -470,6 +513,7 @@
                                     :id="pilot.corporationID"
                                     :size="24"
                                     :title="entityNames.get(pilot.corporationID)"
+                                    :href="zkillEntityUrl('corporation', pilot.corporationID)"
                                   />
                                   <EveImage
                                     v-if="pilot.allianceID"
@@ -477,6 +521,7 @@
                                     :id="pilot.allianceID"
                                     :size="24"
                                     :title="entityNames.get(pilot.allianceID)"
+                                    :href="zkillEntityUrl('alliance', pilot.allianceID)"
                                   />
                                 </span>
                               </div>
@@ -503,7 +548,12 @@
                             >
                               <td>
                                 <div class="br-pilot br-pilot-ship">
-                                  <EveImage category="types" :id="use.shipTypeID" :size="24" />
+                                  <EveImage
+                                    category="types"
+                                    :id="use.shipTypeID"
+                                    :size="24"
+                                    :href="lossUrl(use.lossKillID)"
+                                  />
                                   <span>{{ shipName(use.shipTypeID) }}</span>
                                 </div>
                               </td>
@@ -581,7 +631,15 @@
                         :key="pilot.characterID"
                       >
                         <EveImage category="types" :id="pilot.ships[0]" :size="24" />
-                        <span class="br-bar-name">{{ characterName(pilot.characterID) }}</span>
+                        <span class="br-bar-name">
+                          <a
+                            class="br-zk"
+                            :href="zkillEntityUrl('character', pilot.characterID)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >{{ characterName(pilot.characterID) }}</a
+                          >
+                        </span>
                         <span class="br-bar-track">
                           <span
                             class="br-bar-fill"
@@ -649,9 +707,14 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr v-for="row in killList" :key="row.killmailID">
+                      <tr
+                        v-for="row in killList"
+                        :key="row.killmailID"
+                        class="br-row-link"
+                        @click="openUrl(row.url)"
+                      >
                         <td class="num">
-                          <a :href="row.url" target="_blank" rel="noopener noreferrer">
+                          <a :href="row.url" target="_blank" rel="noopener noreferrer" @click.stop>
                             {{ formatUtc(Date.parse(row.time)) }}
                           </a>
                         </td>
@@ -668,8 +731,17 @@
                             :category="partyCategory(row.victimParty)"
                             :id="partyId(row.victimParty)"
                             :size="20"
+                            :href="zkillPartyUrl(row.victimParty)"
                           />
-                          {{ row.victimParty ? partyName(row.victimParty) : '—' }}
+                          <a
+                            v-if="row.victimParty"
+                            class="br-zk"
+                            :href="zkillPartyUrl(row.victimParty)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >{{ partyName(row.victimParty) }}</a
+                          >
+                          <template v-else>—</template>
                         </td>
                         <td>
                           <span
@@ -758,6 +830,9 @@ import {
   buildKillList,
   commonLocation,
   type ChildRow,
+  zkillEntityUrl,
+  zkillKillUrl,
+  zkillPartyUrl,
 } from '@/modules/battle-report/domain/killList';
 import { buildTimeline, type TimelineKill } from '@/modules/battle-report/domain/timeline';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
@@ -1165,7 +1240,6 @@ const copyShare = async () => {
           value: hours ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`,
         },
       ],
-      durationSeconds,
       labels: {
         pilots: i18n.t('br.cols.pilots'),
         shipsLost: i18n.t('br.team.shipsLost'),
@@ -1174,7 +1248,6 @@ const copyShare = async () => {
         iskLost: i18n.t('br.cols.iskLost'),
         efficiency: i18n.t('br.cols.efficiency'),
         damage: i18n.t('br.team.damage'),
-        dps: i18n.t('br.share.dps'),
         lostValue: i18n.t('br.pilots.lostValue'),
         moreGroups: (count) => i18n.t('br.share.moreGroups', { count }),
         morePilots: (count) => i18n.t('br.share.morePilots', { count }),
@@ -1331,6 +1404,19 @@ const durationMinutes = computed(() => {
 const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
 const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
 const partyId = (key: string) => Number(key.slice(2));
+const lossUrl = (killmailID: number | undefined): string | undefined =>
+  killmailID ? zkillKillUrl(killmailID) : undefined;
+const openUrl = (url: string) => {
+  window.open(url, '_blank', 'noopener,noreferrer');
+};
+/** 联盟下面实际出现的军团 ID */
+const groupCorpIds = (sideId: string, party: string): number[] => {
+  const ids = new Set<number>();
+  for (const pilot of pilotData.value.get(sideId)?.pilots ?? []) {
+    if (pilot.party === party && pilot.corporationID) ids.add(pilot.corporationID);
+  }
+  return [...ids];
+};
 const characterName = (id: number): string => entityNames.value.get(id) ?? String(id);
 const nameOf = (id: number | undefined): string | undefined =>
   id ? (entityNames.value.get(id) ?? String(id)) : undefined;
@@ -1999,6 +2085,19 @@ onMounted(async () => {
 }
 .br-curve-switch {
   margin-bottom: var(--s3);
+}
+.br-row-link {
+  cursor: pointer;
+}
+.br-row-link:hover {
+  background: var(--panel-2);
+}
+.br-zk {
+  color: inherit;
+  text-decoration: none;
+}
+.br-zk:hover {
+  text-decoration: underline;
 }
 .br-child-link {
   color: inherit;

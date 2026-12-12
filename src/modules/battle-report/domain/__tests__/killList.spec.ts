@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleUnit } from '../analysis';
-import { buildChildList, buildKillList, commonLocation, zkillKillUrl } from '../killList';
+import { buildChildList, buildKillList, commonLocation, zkillEntityUrl, zkillKillUrl, zkillPartyUrl } from '../killList';
 import type { BattleKill } from '../types';
 
 const kill = (id: number, time: string, victim: BattleKill['victim'], zkb = true): BattleKill => ({
@@ -96,5 +96,14 @@ describe('commonLocation', () => {
     expect(commonLocation([at(1, 42), at(2, 41)])).toBe(41);
     expect(commonLocation([at(1), at(2)])).toBeUndefined();
     expect(commonLocation([])).toBeUndefined();
+  });
+});
+
+describe('zKill 站点链接', () => {
+  it('角色、军团、联盟和击杀的页面地址', () => {
+    expect(zkillEntityUrl('character', 5)).toBe('https://zkillboard.com/character/5/');
+    expect(zkillPartyUrl('a:7')).toBe('https://zkillboard.com/alliance/7/');
+    expect(zkillPartyUrl('c:8')).toBe('https://zkillboard.com/corporation/8/');
+    expect(zkillKillUrl(9)).toBe('https://zkillboard.com/kill/9/');
   });
 });

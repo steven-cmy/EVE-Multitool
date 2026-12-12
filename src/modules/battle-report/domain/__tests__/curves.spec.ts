@@ -42,7 +42,7 @@ describe('buildCurves', () => {
       expect(side.damage[0]).toEqual({ at: curves.startMs, value: 0 });
       expect(side.damage[side.damage.length - 1]!.at).toBe(curves.endMs);
     }
-    expect(curves.endMs - curves.startMs).toBe(6 * 60_000);
+    expect(curves.endMs - curves.startMs).toBe(8 * 60_000);
   });
 
   it('没有击杀时是空曲线', () => {

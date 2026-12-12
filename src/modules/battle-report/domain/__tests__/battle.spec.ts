@@ -226,10 +226,10 @@ describe('buildTimeline', () => {
     const kills = normalizeKills([kill(0, 1, 1, 101), kill(3, 1, 2, 102)]);
     const { assignment } = analyzeKills(kills);
     const timeline = buildTimeline(kills, assignment);
-    expect(timeline.buckets).toHaveLength(4);
-    expect(timeline.buckets[1]!.bySide.size).toBe(0);
+    expect(timeline.buckets).toHaveLength(6);
+    expect(timeline.buckets[2]!.bySide.size).toBe(0);
     const victimSide = assignment.get('a:1')!;
-    expect(timeline.buckets[0]!.bySide.get(victimSide)).toMatchObject({ losses: 1, iskLost: 100, pointsLost: 1 });
+    expect(timeline.buckets[1]!.bySide.get(victimSide)).toMatchObject({ losses: 1, iskLost: 100, pointsLost: 1 });
     expect(buildTimeline([], assignment).buckets).toEqual([]);
   });
 });

@@ -121,9 +121,7 @@
       "moreGroups": "+{count} weitere",
       "iskLost": "ISK-Verlust",
       "duration": "Dauer",
-      "dps": "DPS",
       "morePilots": "+{count} weitere Piloten",
-      "dpsNote": "DPS = Schaden ÷ oben gezeigte Dauer.",
       "footer": "Erstellt mit EVE Multitool · Daten: zKillboard, ESI"
     },
     "kills": {

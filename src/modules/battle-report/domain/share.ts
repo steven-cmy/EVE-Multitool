@@ -2,7 +2,7 @@ import { sideColor } from './colors';
 import type { SideStats } from './stats';
 
 /**
- * 分享图：把当前战报汇总画成一张 PNG（各方并排的列：势力、飞行员、舰船、ISK 和 DPS，带图标），复制到剪贴板。
+ * 分享图：把当前战报汇总画成一张 PNG（各方并排的列：势力、飞行员、舰船、ISK 和总伤害，带图标），复制到剪贴板。
  * 分两步：`buildShareModel` 把统计整理成要画的文字、数字和图标地址（纯函数，可测），
  * `renderShareCanvas` 先加载图标再用画布画出来；图标加载失败时只留空位，不影响出图。
  */
@@ -44,8 +44,6 @@ export interface ShareInput {
   subtitle: string;
   /** 顶部几个大数字：标签与数值 */
   metrics: { label: string; value: string }[];
-  /** 战斗持续的秒数，DPS = 伤害 ÷ 它 */
-  durationSeconds: number;
   labels: {
     pilots: string;
     shipsLost: string;
@@ -54,7 +52,6 @@ export interface ShareInput {
     iskLost: string;
     efficiency: string;
     damage: string;
-    dps: string;
     lostValue: string;
     moreGroups: (count: number) => string;
     morePilots: (count: number) => string;
@@ -74,7 +71,6 @@ export interface SharePilotLine {
   sub: string;
   lost: string;
   damage: string;
-  dps: string;
 }
 
 export interface ShareColumn {
@@ -90,7 +86,7 @@ export interface ShareColumn {
   groups: { icon?: string; text: string; sub: string }[];
   pilots: SharePilotLine[];
   morePilots: string;
-  heads: { lost: string; damage: string; dps: string };
+  heads: { lost: string; damage: string };
 }
 
 export interface ShareModel {
@@ -105,9 +101,6 @@ const percent = (value: number | null) => (value === null ? '—' : `${(value * 
 
 const MAX_GROUPS = 6;
 const MAX_PILOTS = 24;
-
-const rate = (damage: number, seconds: number, format: (value: number) => string) =>
-  format(damage / Math.max(1, seconds));
 
 export function buildShareModel(input: ShareInput): ShareModel {
   const { labels } = input;
@@ -133,7 +126,6 @@ export function buildShareModel(input: ShareInput): ShareModel {
         pilot.damage > 0
           ? `${input.formatDamage(pilot.damage)} (${percent(row.damage > 0 ? pilot.damage / row.damage : 0)})`
           : '',
-      dps: pilot.damage > 0 ? rate(pilot.damage, input.durationSeconds, input.formatDamage) : '',
     }));
     return {
       color: sideColor(row.id, index),
@@ -146,7 +138,6 @@ export function buildShareModel(input: ShareInput): ShareModel {
         { label: labels.iskKilled, value: input.formatIsk(stats.iskKilled) },
         { label: labels.kills, value: String(stats.kills) },
         { label: labels.damage, value: input.formatDamage(row.damage) },
-        { label: labels.dps, value: rate(row.damage, input.durationSeconds, input.formatDamage) },
       ],
       efficiency: stats.efficiency,
       efficiencyText: `${labels.efficiency} ${percent(stats.efficiency)}`,
@@ -154,7 +145,7 @@ export function buildShareModel(input: ShareInput): ShareModel {
       pilots,
       morePilots:
         row.pilots.length > pilots.length ? labels.morePilots(row.pilots.length - pilots.length) : '',
-      heads: { lost: labels.lostValue, damage: labels.damage, dps: labels.dps },
+      heads: { lost: labels.lostValue, damage: labels.damage },
     };
   });
 
@@ -371,13 +362,11 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
     ctx.fillRect(x, y, COL_WIDTH, PILOT_HEAD);
     ctx.fillStyle = MUTED;
     ctx.font = `600 12px ${FONT}`;
-    const rightDps = x + COL_WIDTH - 16 - 64 - 8;
-    const rightDmg = rightDps - 62;
+    const rightDmg = x + COL_WIDTH - 16 - 64 - 8;
     const rightLost = rightDmg - 112;
     ctx.textAlign = 'right';
     ctx.fillText(column.heads.lost, rightLost, y + 20);
     ctx.fillText(column.heads.damage, rightDmg, y + 20);
-    ctx.fillText(column.heads.dps, rightDps, y + 20);
     y += PILOT_HEAD;
 
     column.pilots.forEach((pilot, row) => {
@@ -403,8 +392,6 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
       ctx.fillStyle = TEXT;
       ctx.font = `400 14px ${FONT}`;
       ctx.fillText(pilot.damage, rightDmg + 4, y + 32);
-      ctx.fillStyle = ACCENT;
-      ctx.fillText(pilot.dps, rightDps, y + 32);
       icon(ctx, pilot.corpIcon, x + COL_WIDTH - 16 - 56, y + 13, 28);
       icon(ctx, pilot.allianceIcon, x + COL_WIDTH - 16 - 28, y + 13, 28);
       y += PILOT_ROW;

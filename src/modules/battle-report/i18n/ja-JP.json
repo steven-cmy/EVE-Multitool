@@ -121,9 +121,7 @@
       "moreGroups": "ほか {count}",
       "iskLost": "ISK 損失",
       "duration": "継続時間",
-      "dps": "DPS",
       "morePilots": "ほか {count} 人",
-      "dpsNote": "DPS = ダメージ ÷ 上の継続時間。",
       "footer": "EVE Multitool で生成 · データ: zKillboard、ESI"
     },
     "kills": {

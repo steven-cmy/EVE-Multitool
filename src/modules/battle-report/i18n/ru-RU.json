@@ -121,9 +121,7 @@
       "moreGroups": "ещё {count}",
       "iskLost": "Потери ISK",
       "duration": "Длительность",
-      "dps": "DPS",
       "morePilots": "ещё {count} пилотов",
-      "dpsNote": "DPS = урон ÷ указанная выше длительность.",
       "footer": "Создано в EVE Multitool · Данные: zKillboard, ESI"
     },
     "kills": {

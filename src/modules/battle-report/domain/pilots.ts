@@ -11,6 +11,8 @@ export interface PilotShipUse {
   kills: number;
   losses: number;
   lostValue: number;
+  /** 这艘船最早被击毁的那封击杀；没死过为空 */
+  lossKillID?: number;
 }
 
 /** 一个飞行员（有角色 ID 的攻击者或受害者）在本级别里的表现 */
@@ -160,6 +162,7 @@ export function computePilots(
         if (prev === undefined || diedAt < prev) victim.diedAt.set(kill.victim.shipTypeID, diedAt);
         const lostUse = victim.use.get(kill.victim.shipTypeID);
         if (lostUse) {
+          if (prev === undefined || diedAt < prev) lostUse.lossKillID = kill.killmailID;
           lostUse.losses += 1;
           lostUse.lostValue += kill.zkb?.totalValue ?? kill.iskValue;
         }

@@ -6,6 +6,16 @@ import type { BattleKill } from './types';
 export const zkillKillUrl = (killmailID: number): string =>
   `https://zkillboard.com/kill/${killmailID}/`;
 
+/** 角色、军团、联盟在 zKillboard 上的页面（只是站点链接） */
+export const zkillEntityUrl = (
+  category: 'character' | 'corporation' | 'alliance',
+  id: number,
+): string => `https://zkillboard.com/${category}/${id}/`;
+
+/** 联盟/军团键（a:123、c:456）对应的 zKillboard 页面 */
+export const zkillPartyUrl = (party: PartyKey): string =>
+  zkillEntityUrl(party.startsWith('a:') ? 'alliance' : 'corporation', Number(party.slice(2)));
+
 export interface KillListRow {
   killmailID: number;
   time: string;
