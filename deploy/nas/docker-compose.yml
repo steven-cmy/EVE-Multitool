@@ -61,6 +61,25 @@ services:
   web:
     image: ghcr.io/steven-cmy/eve-multitool-web:${SERVER_TAG:-latest}
     restart: unless-stopped
+    volumes:
+      # sde-index 每天生成的 SDE 索引，只读；卷里没有的文件退回镜像里构建时生成的那份
+      - ${SDE_DATA_PATH:?set SDE_DATA_PATH, the host folder for the generated SDE index}:/srv/sde-live:ro
+    networks: [internal]
+    logging: *logging
+
+  # SDE 索引生成（常驻小容器）：冷启动和每天 DAILY_CHECK_TIME 检查 SDE 版本，有新版本才生成，
+  # 先写临时目录、检查通过再切换 current，失败不影响正在用的那份。和 web 共用数据卷（这里读写，web 只读）。
+  # web 和 sde-index 镜像必须来自同一个提交（索引格式和前端代码配套），所以用同一个 SERVER_TAG。
+  sde-index:
+    image: ghcr.io/steven-cmy/eve-multitool-sde-index:${SERVER_TAG:-latest}
+    restart: unless-stopped
+    user: "${PUID:-99}:${PGID:-100}"
+    environment:
+      DAILY_CHECK_TIME: ${DAILY_CHECK_TIME:-}
+      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-}
+    volumes:
+      - ${SDE_DATA_PATH:?set SDE_DATA_PATH, the host folder for the generated SDE index}:/data
+    mem_limit: 1g
     networks: [internal]
     logging: *logging
 

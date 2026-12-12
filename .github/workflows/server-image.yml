@@ -87,6 +87,39 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+  # SDE 索引生成镜像（NAS 上每天检查、有新版本才生成）：和前端镜像来自同一个提交，索引格式和前端代码配套
+  sde-index-image:
+    name: Build and push SDE index
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        env:
+          IMAGE: ghcr.io/steven-cmy/eve-multitool-sde-index
+        run: |
+          sha=$(git rev-parse --short=7 HEAD)
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF" = "refs/heads/master" ]; then
+            minor="${version%.*}"
+            tags="$IMAGE:$version,$IMAGE:$minor,$IMAGE:latest"
+          else
+            tags="$IMAGE:mb-$sha"
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/nas/sde-index/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
   # 监控配置镜像：把 monitors.json 烤进去，部署时由 compose 里的 kuma-provision 应用到 Uptime Kuma，tag 和后端镜像同步
   provision-image:
     name: Build and push monitor provisioner

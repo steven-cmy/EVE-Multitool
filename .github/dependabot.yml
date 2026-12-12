@@ -59,6 +59,10 @@ updates:
     directory: /deploy/nas/kuma-provision
     schedule:
       interval: weekly
+  - package-ecosystem: docker
+    directory: /deploy/nas/sde-index
+    schedule:
+      interval: weekly
   - package-ecosystem: docker-compose
     directory: /deploy/nas
     schedule:

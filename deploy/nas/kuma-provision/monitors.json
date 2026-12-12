@@ -37,6 +37,14 @@
       "description": "市场五个星域都有快照"
     },
     {
+      "name": "EVE 前端 · SDE 索引在检查",
+      "type": "json-query",
+      "url": "http://web/sde/status.json",
+      "jsonPath": "$toMillis(lastCheckedAt) > $millis() - 129600000",
+      "expectedValue": "true",
+      "description": "sde-index 容器上次成功检查在 36 小时内（SDE 没变也算成功，所以看检查时间，不看生成时间）；读不到数据卷里的文件时会退回镜像内置的那份，这里没有 lastCheckedAt 就报警"
+    },
+    {
       "name": "EVE 后端 · 重启告警",
       "type": "json-query",
       "url": "${ADMIN_URL}/v1/admin/status",
