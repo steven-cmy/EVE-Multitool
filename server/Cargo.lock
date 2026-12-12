@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "eve-api"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "eve-core"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "serde",
@@ -517,7 +517,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-esi"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -533,7 +533,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-icons"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-kills"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "bzip2",
@@ -568,7 +568,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-market"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -584,7 +584,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-meta"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -594,7 +594,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-relay"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "eve-mod-sde"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-core",
@@ -627,7 +627,7 @@ dependencies = [
 
 [[package]]
 name = "eve-server"
-version = "1.7.2"
+version = "1.7.3"
 dependencies = [
  "axum",
  "eve-api",
