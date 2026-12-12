@@ -4,7 +4,7 @@ exclude = ["vendor"]
 members = ["crates/core", "crates/mod-relay", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/mod-esi", "crates/mod-icons", "crates/mod-sde", "crates/api", "bin/server"]
 
 [workspace.package]
-version = "1.7.1"
+version = "1.7.2"
 edition = "2021"
 license = "MIT"
 publish = false
