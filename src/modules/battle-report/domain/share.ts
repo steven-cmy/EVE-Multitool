@@ -102,7 +102,8 @@ const percent = (value: number | null) => (value === null ? '—' : `${(value * 
 
 /** 每边最多显示的势力数；再加一行写「还有 N 人」，两边都占满这几行，高度才一致 */
 const MAX_GROUPS = 3;
-const MAX_PILOTS = 24;
+/** 下半部分的列表按条数增长，没有人为上限；只留一个防止画布超过浏览器限制的保险值 */
+const MAX_PILOTS = 250;
 
 export function buildShareModel(input: ShareInput): ShareModel {
   const { labels } = input;

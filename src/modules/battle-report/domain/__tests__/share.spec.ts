@@ -81,7 +81,7 @@ const input = (): ShareInput => ({
 });
 
 describe('buildShareModel', () => {
-  it('每拨一列：头部 ISK、统计、效率、最多 3 个势力（按人数排）加一行「还有 N 人」，两边行数一致，24 名飞行员', () => {
+  it('每拨一列：头部 ISK、统计、效率、最多 3 个势力（按人数排）加一行「还有 N 人」，两边行数一致，飞行员列表不设上限', () => {
     const model = buildShareModel(input());
     const side = model.columns[0]!;
     expect(side.headline).toBe('0.5M');
@@ -92,8 +92,8 @@ describe('buildShareModel', () => {
     expect(side.groups[0]).toEqual({ icon: 'https://img/a.png', text: '(8) Alliance 0', sub: 'Corp A, Corp B' });
     expect(side.groups[2]!.text).toBe('(6) Alliance 2');
     expect(side.groups[3]!.text).toBe('15 more pilots');
-    expect(side.pilots).toHaveLength(24);
-    expect(side.morePilots).toBe('+6 pilots');
+    expect(side.pilots).toHaveLength(30);
+    expect(side.morePilots).toBe('');
     expect(model.columns[1]!.efficiencyText).toBe('Eff —');
     expect(model.metrics).toHaveLength(4);
   });

@@ -112,7 +112,9 @@
         "low": "faible"
       }
     },
+    "listMode": { "pilot": "Pilotes", "ship": "Vaisseaux", "shipCol": "Vaisseau" },
     "share": {
+      "shipPilots": "{count} pilotes",
       "copy": "Copier en image",
       "copied": "Image copiée dans le presse-papiers.",
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",

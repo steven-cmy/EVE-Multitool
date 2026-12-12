@@ -112,7 +112,9 @@
         "low": "geringe"
       }
     },
+    "listMode": { "pilot": "Piloten", "ship": "Schiffe", "shipCol": "Schiff" },
     "share": {
+      "shipPilots": "{count} Piloten",
       "copy": "Als Bild kopieren",
       "copied": "Bild in die Zwischenablage kopiert.",
       "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",

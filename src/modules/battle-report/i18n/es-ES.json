@@ -112,7 +112,9 @@
         "low": "baja"
       }
     },
+    "listMode": { "pilot": "Pilotos", "ship": "Naves", "shipCol": "Nave" },
     "share": {
+      "shipPilots": "{count} pilotos",
       "copy": "Copiar como imagen",
       "copied": "Imagen copiada al portapapeles.",
       "downloaded": "El navegador no permitió copiarla, así que se descargó la imagen.",

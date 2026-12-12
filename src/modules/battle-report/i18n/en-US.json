@@ -112,7 +112,9 @@
         "low": "low"
       }
     },
+    "listMode": { "pilot": "Pilots", "ship": "Ships", "shipCol": "Ship" },
     "share": {
+      "shipPilots": "{count} pilots",
       "copy": "Copy as image",
       "copied": "Image copied to the clipboard.",
       "downloaded": "The browser would not copy it, so the image was downloaded instead.",

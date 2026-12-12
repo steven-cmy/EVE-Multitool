@@ -112,7 +112,9 @@
         "low": "低"
       }
     },
+    "listMode": { "pilot": "パイロット", "ship": "船体", "shipCol": "船体" },
     "share": {
+      "shipPilots": "{count} 人",
       "copy": "画像としてコピー",
       "copied": "画像をクリップボードにコピーしました。",
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",

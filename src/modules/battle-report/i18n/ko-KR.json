@@ -112,7 +112,9 @@
         "low": "낮음"
       }
     },
+    "listMode": { "pilot": "파일럿", "ship": "선체", "shipCol": "선체" },
     "share": {
+      "shipPilots": "{count}명",
       "copy": "이미지로 복사",
       "copied": "이미지를 클립보드에 복사했습니다.",
       "downloaded": "브라우저가 복사를 허용하지 않아 이미지를 대신 다운로드했습니다.",

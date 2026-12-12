@@ -135,4 +135,11 @@ describe('computePilots', () => {
     ]);
     expect(pilot.shipRows[1]).toMatchObject({ damage: 0, kills: 0, losses: 1 });
   });
+
+  it('船体维度：每种船的人数、伤害、击毁人次、损失次数与价值', () => {
+    const ship20 = one.ships.find((s) => s.shipTypeID === 20)!;
+    expect(ship20).toMatchObject({ pilots: 1, damage: 300, kills: 1, losses: 1, lostValue: 900 });
+    const ship21 = one.ships.find((s) => s.shipTypeID === 21)!;
+    expect(ship21).toMatchObject({ losses: 0, lostValue: 0 });
+  });
 });

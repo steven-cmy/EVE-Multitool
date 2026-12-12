@@ -58,6 +58,11 @@ export interface ShipDamage {
   damage: number;
   /** 占该拨伤害的比例，0–1 */
   share: number;
+  /** 开这种船参与击毁的人次（与飞行员的击毁数同口径） */
+  kills: number;
+  /** 这种船被击毁的次数与损失价值 */
+  losses: number;
+  lostValue: number;
 }
 
 export interface PartyGroup {
@@ -251,12 +256,23 @@ export function computePilots(
     });
     list.sort((a, b) => b.damage - a.damage || a.characterID - b.characterID);
     const damage = sideDamage.get(sideId) ?? 0;
+    const shipTotals = new Map<number, { kills: number; losses: number; lostValue: number }>();
+    for (const pilot of list) {
+      for (const use of pilot.shipUse) {
+        const total = shipTotals.get(use.shipTypeID) ?? { kills: 0, losses: 0, lostValue: 0 };
+        total.kills += use.kills;
+        total.losses += use.losses;
+        total.lostValue += use.lostValue;
+        shipTotals.set(use.shipTypeID, total);
+      }
+    }
     const ships = [...(shipByType.get(sideId) ?? [])]
       .map(([shipTypeID, entry]) => ({
         shipTypeID,
         pilots: entry.chars.size,
         damage: entry.damage,
         share: damage > 0 ? entry.damage / damage : 0,
+        ...(shipTotals.get(shipTypeID) ?? { kills: 0, losses: 0, lostValue: 0 }),
       }))
       .sort((a, b) => b.damage - a.damage || a.shipTypeID - b.shipTypeID);
     const counts = new Map<PartyKey, number>();

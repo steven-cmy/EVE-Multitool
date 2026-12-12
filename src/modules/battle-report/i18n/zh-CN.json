@@ -112,7 +112,9 @@
         "low": "低"
       }
     },
+    "listMode": { "pilot": "飞行员", "ship": "船体", "shipCol": "船体" },
     "share": {
+      "shipPilots": "{count} 名飞行员",
       "copy": "复制为图片",
       "copied": "图片已复制到剪贴板。",
       "downloaded": "浏览器不允许复制，已改为下载这张图片。",

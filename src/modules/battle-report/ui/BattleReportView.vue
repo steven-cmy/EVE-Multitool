@@ -410,6 +410,15 @@
               </div>
             </section>
 
+            <n-radio-group
+              v-model:value="listMode"
+              size="small"
+              name="br-list-mode"
+              class="br-curve-switch"
+            >
+              <n-radio-button value="pilot">{{ $t('br.listMode.pilot') }}</n-radio-button>
+              <n-radio-button value="ship">{{ $t('br.listMode.ship') }}</n-radio-button>
+            </n-radio-group>
             <n-tabs v-model:value="detailTab" type="line" size="small" animated>
               <n-tab-pane name="involved" :tab="$t('br.tabs.involved')">
                 <n-radio-group
@@ -438,7 +447,7 @@
                     :style="{ '--side': sideColor(row.id, index) }"
                   >
                     <h4 class="br-team-head">{{ row.label }}</h4>
-                    <div class="br-scroll">
+                    <div v-if="listMode === 'pilot'" class="br-scroll">
                       <table class="br-table br-pilots">
                         <thead>
                           <tr>
@@ -570,6 +579,42 @@
                         </tbody>
                       </table>
                     </div>
+                    <div v-else class="br-scroll">
+                      <table class="br-table br-pilots">
+                        <thead>
+                          <tr>
+                            <th>{{ $t('br.listMode.shipCol') }}</th>
+                            <th class="num">{{ $t('br.cols.pilots') }}</th>
+                            <th class="num">{{ $t('br.pilots.damage') }}</th>
+                            <th class="num">{{ $t('br.cols.kills') }}</th>
+                            <th class="num">{{ $t('br.pilots.lostValue') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr
+                            v-for="ship in pilotData.get(row.id)?.ships ?? []"
+                            :key="ship.shipTypeID"
+                            :class="{ 'is-lost': ship.losses > 0 }"
+                          >
+                            <td>
+                              <div class="br-pilot">
+                                <EveImage category="types" :id="ship.shipTypeID" :size="32" />
+                                <strong>{{ shipName(ship.shipTypeID) }}</strong>
+                              </div>
+                            </td>
+                            <td class="num">{{ ship.pilots }}</td>
+                            <td class="num">
+                              {{ formatDamage(ship.damage) }}
+                              <span class="br-muted">({{ percent(ship.share) }})</span>
+                            </td>
+                            <td class="num">{{ ship.kills }}</td>
+                            <td class="num">
+                              {{ ship.losses ? `${ship.losses} × ${formatCompactPrice(ship.lostValue / ship.losses)}` : '—' }}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                     <p v-if="row.stats.capsulesLost" class="br-muted br-pods">
                       {{ $t('br.detail.pods', { count: row.stats.capsulesLost }) }}
                     </p>
@@ -600,8 +645,8 @@
                         formatDamage(pilotData.get(row.id)?.damage ?? 0)
                       }}</span>
                     </h4>
-                    <h5>{{ $t('br.damage.byShip') }}</h5>
-                    <ul class="br-bars">
+                    <h5 v-if="listMode === 'ship'">{{ $t('br.damage.byShip') }}</h5>
+                    <ul v-if="listMode === 'ship'" class="br-bars">
                       <li
                         v-for="ship in (pilotData.get(row.id)?.ships ?? []).filter(
                           (s) => s.damage > 0,
@@ -622,8 +667,8 @@
                         </span>
                       </li>
                     </ul>
-                    <h5>{{ $t('br.damage.byPilot') }}</h5>
-                    <ul class="br-bars">
+                    <h5 v-if="listMode === 'pilot'">{{ $t('br.damage.byPilot') }}</h5>
+                    <ul v-if="listMode === 'pilot'" class="br-bars">
                       <li
                         v-for="pilot in (pilotData.get(row.id)?.pilots ?? []).filter(
                           (p) => p.damage > 0,
@@ -1265,7 +1310,18 @@ const copyShare = async () => {
             sub: groupParts(row.id, group.party).sub,
             pilots: group.pilots,
           })),
-          pilots: (data?.pilots ?? []).map((pilot) => ({
+          pilots:
+            listMode.value === 'ship'
+              ? (data?.ships ?? []).map((ship) => ({
+                  name: shipName(ship.shipTypeID),
+                  shipName: '',
+                  shipIcon: iconUrl('types', ship.shipTypeID),
+                  org: i18n.t('br.share.shipPilots', { count: ship.pilots }),
+                  lostValue: ship.lostValue,
+                  losses: ship.losses,
+                  damage: ship.damage,
+                }))
+              : (data?.pilots ?? []).map((pilot) => ({
             name: characterName(pilot.characterID),
             shipName: shipName(pilot.ships[0] ?? 0) + (pilot.ships.length > 1 ? ` +${pilot.ships.length - 1}` : ''),
             shipIcon: iconUrl('types', pilot.ships[0] ?? 0),
@@ -1378,6 +1434,16 @@ const rows = computed<Row[]>(() => {
 });
 
 const detailTab = ref('involved');
+/** 「参战」和「伤害」两个标签页共用：按飞行员还是按船体统计；也写进链接，默认飞行员 */
+const listMode = ref<'pilot' | 'ship'>('pilot');
+const withListMode = (query: Record<string, string>): Record<string, string> =>
+  listMode.value === 'ship' ? { ...query, view: 'ship' } : query;
+watch(listMode, () => {
+  const rest = Object.fromEntries(
+    Object.entries(route.query as Record<string, string>).filter(([key]) => key !== 'view'),
+  );
+  router.replace({ query: withListMode(rest) }).catch(() => undefined);
+});
 /** 展开了多船体明细的飞行员：拨 ID:角色 ID */
 const openShips = ref(new Set<string>());
 const shipsKey = (sideId: string, characterID: number) => `${sideId}:${characterID}`;
@@ -1822,7 +1888,7 @@ const presentRange = async (
   }
   rangeNote.value = found.kills.length >= RANGE_MANY ? i18n.t('br.status.manyKills', { count: found.kills.length }) : '';
   await loadLabels(found.kills, [...new Set([...systems, ...found.kills.map((k) => k.solarSystemID)])]);
-  router.replace({ query }).catch(() => undefined);
+  router.replace({ query: withListMode(query) }).catch(() => undefined);
 };
 
 const run = async () => {
@@ -1883,7 +1949,7 @@ const run = async () => {
     seedEngagementId.value = found.selectedID;
     selectedId.value = found.selectedID;
     await loadLabels(found.kills, [...new Set(targets.map((t) => t.systemID))]);
-    router.replace({ query }).catch(() => undefined);
+    router.replace({ query: withListMode(query) }).catch(() => undefined);
     zkbTarget = targets;
     scheduleZkbRefresh();
     // 层级没变时 watch 不会触发，默认的战斗层要自己展开一次
@@ -1896,6 +1962,7 @@ const run = async () => {
 };
 
 onMounted(async () => {
+  if (route.query.view === 'ship') listMode.value = 'ship';
   const { kill, system, time } = route.query;
   if (typeof kill === 'string') {
     mode.value = 'kill';
