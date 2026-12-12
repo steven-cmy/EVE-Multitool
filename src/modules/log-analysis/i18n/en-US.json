@@ -109,12 +109,14 @@
       "noFit": "No fitted modules were found on the current ship (the character may be docked in a different ship or only in a capsule).",
       "other": "Could not read the ship or its fitting from ESI.",
       "note": "The theoretical DPS uses the ship the character is flying now, all skills at the level set in the fitting tool, and drones launched; if the log came from another ship, the percentage is only indicative. ESI data is cached for up to an hour."
+    },
+    "tabs": {
+      "offline": "Offline analysis",
+      "live": "Live",
+      "room": "Team room"
     }
   },
   "live": {
-    "title": "Live combat meter",
-    "open": "Live meter (reads your log folder while you play)",
-    "toOffline": "Analyse log files",
     "intro": "Pick your Gamelogs folder and this page follows the newest logs of all your characters, showing damage and repair per second. Keep this tab open while you play.",
     "privacy": "Everything is read and computed in your browser; nothing is uploaded.",
     "unsupported": "This browser cannot read a folder while it changes. Use Chrome or Edge, or install the helper app (see below), or analyse files with the offline page.",
@@ -140,13 +142,13 @@
       "create": "Create room",
       "code": "Room code",
       "join": "Join room",
-      "in": "Room {code}: {status}; {backlog} seconds not yet confirmed",
       "view": "Open team view",
       "leave": "Leave room",
       "hide": "Do not upload target names (targets are shown as “?”)",
       "rate": "Too many rooms created from here; try again later.",
       "failed": "Could not create the room.",
-      "notFound": "That room does not exist or has closed."
+      "notFound": "That room does not exist or has closed.",
+      "backlog": "{n} s not yet confirmed"
     },
     "helper": {
       "use": "Use the helper app",
@@ -154,12 +156,22 @@
       "following": "Following through the helper app: {status} {version}",
       "howto": "Not using Chrome or Edge? Run the helper app on the computer where you play: it reads the Gamelogs folder and passes combat lines to this page on your own computer only. Start it with the web page address (see its README) and open the link it prints; this page then pairs with it.",
       "lost": "The helper app is not answering. Check that it is still running. If your browser asked for permission to reach devices on this computer, allow it for this site.",
-      "gaps": "The helper app had already dropped some lines before this page reconnected ({n} times); those seconds are missing."
+      "gaps": "The helper app had already dropped some lines before this page reconnected ({n} times); those seconds are missing.",
+      "download": "Download the helper app",
+      "paired": "Paired with the helper app on this computer. Start the helper and press the button to use it."
+    },
+    "source": {
+      "folder": {
+        "title": "Read the folder in the browser",
+        "desc": "Chrome and Edge: choose your Gamelogs folder (Documents/EVE/logs/Gamelogs). Nothing to install; keep this tab open while you play. The browser remembers the folder for next time."
+      },
+      "helper": {
+        "title": "Helper app"
+      },
+      "resume": "Continue with “{name}”"
     }
   },
   "room": {
-    "title": "Team live view",
-    "toLive": "My live meter",
     "intro": "Enter the room code a teammate shared to see everyone’s damage, repair and control in one place. Only per-second totals are shared, never raw log lines.",
     "noBackend": "Live rooms need the backend service, which is not configured here.",
     "code": "Room code",
@@ -187,7 +199,13 @@
       "error": "The room reported an error."
     },
     "team": "{n} members · team DPS {dps} (30 s) · repair {hps}/s · focus {focus} · updated {time} UTC",
-    "note": "Members upload at most one small message per second; the page shows the last few seconds, so values trail the game by a few seconds."
+    "note": "Members upload at most one small message per second; the page shows the last few seconds, so values trail the game by a few seconds.",
+    "relay": {
+      "disabled": "This server does not offer team rooms yet: the room feature is not enabled or the server is out of date. Ask the site’s operator to enable it.",
+      "offline": "The server cannot be reached right now.",
+      "checking": "Checking the server…"
+    },
+    "members": "Members"
   },
   "capture": {
     "title": "EVE helper capture page",

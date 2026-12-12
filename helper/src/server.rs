@@ -8,7 +8,6 @@
 //! - server → client `{"type":"lines","file":"…","from":N,"lines":[…]}`; line `i` has sequence `from + i`
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -57,6 +56,7 @@ pub struct Shared {
     extra_origins: Vec<String>,
     /// Page settings handed to the capture page: pairing token, backend address, website address.
     page_meta: String,
+    page_csp: String,
     ring: Mutex<Ring>,
     tx: broadcast::Sender<Arc<Batch>>,
 }
@@ -70,6 +70,7 @@ impl Shared {
         site: Option<String>,
     ) -> Arc<Self> {
         let (tx, _) = broadcast::channel(1024);
+        let page_csp = page_csp(backend.as_deref());
         let page_meta = json!({"token": token, "backend": backend, "site": site}).to_string();
         let session = format!("{:016x}", rand::random::<u64>());
         Arc::new(Shared {
@@ -78,6 +79,7 @@ impl Shared {
             session,
             extra_origins,
             page_meta,
+            page_csp,
             ring: Mutex::new(Ring::new(RING_BYTES)),
             tx,
         })
@@ -174,7 +176,25 @@ fn content_type(path: &str) -> &'static str {
     }
 }
 
-const PAGE_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* wss: https:; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+/// `https://host/path` → `https://host`
+pub fn origin_of(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    let host = rest.split('/').next()?;
+    (!host.is_empty()).then(|| format!("{scheme}://{host}"))
+}
+
+/// The capture page may talk to this helper and to the team-room service (also when that one is plain http/ws).
+fn page_csp(backend: Option<&str>) -> String {
+    let mut connect = String::from("'self' ws://127.0.0.1:* ws://localhost:* wss: https:");
+    if let Some(origin) = backend.and_then(origin_of) {
+        connect.push(' ');
+        connect.push_str(&origin);
+        if let Some(rest) = origin.strip_prefix("http://") {
+            connect.push_str(&format!(" ws://{rest}"));
+        }
+    }
+    format!("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {connect}; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+}
 
 fn asset(s: &Shared, path: &str) -> Response {
     let Some(file) = Capture::get(path) else {
@@ -198,7 +218,7 @@ fn asset(s: &Shared, path: &str) -> Response {
     (
         [
             (header::CONTENT_TYPE, content_type(path)),
-            (header::CONTENT_SECURITY_POLICY, PAGE_CSP),
+            (header::CONTENT_SECURITY_POLICY, s.page_csp.as_str()),
             (header::CACHE_CONTROL, "no-store"),
             (header::REFERRER_POLICY, "no-referrer"),
         ],
@@ -351,10 +371,6 @@ pub async fn serve(listener: tokio::net::TcpListener, shared: Arc<Shared>) -> st
         router(shared).into_make_service_with_connect_info::<SocketAddr>(),
     )
     .await
-}
-
-pub fn default_log_dir() -> Option<PathBuf> {
-    dirs::document_dir().map(|d| d.join("EVE").join("logs").join("Gamelogs"))
 }
 
 #[doc(hidden)]

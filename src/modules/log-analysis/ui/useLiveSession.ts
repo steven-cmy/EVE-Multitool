@@ -1,18 +1,21 @@
-import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import { inject, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { routerKey } from 'vue-router';
 import { backendBase } from '@/core/backend';
 import { LiveSession } from '../domain/live';
 import { RelayUplink, roomSocketUrl, type LinkStatus } from '../domain/relayClient';
 import { HelperTailer, helperUrl, loadPairing, parsePairing, savePairing, forgetPairing, type HelperPairing } from '../domain/helperSource';
 import { LogTailer, type TailFile } from '../domain/tail';
+import { loadDirHandle, saveDirHandle } from './dirStore';
 import { focusRate } from '../domain/targets';
 import type { ControlInterval } from '../domain/control';
 
 /** 只用到的 File System Access 接口（TypeScript 的 DOM 库里没有）。 */
 interface DirHandle {
   name: string;
+  requestPermission?(desc: { mode: 'read' }): Promise<'granted' | 'denied' | 'prompt'>;
   values(): AsyncIterable<{ kind: string; name: string; getFile(): Promise<File> }>;
 }
-type Picker = (opts?: { mode?: 'read' }) => Promise<DirHandle>;
+type Picker = (opts?: { mode?: 'read'; id?: string; startIn?: string }) => Promise<DirHandle>;
 
 export const liveSupported = (): boolean => typeof window !== 'undefined' && typeof (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker === 'function';
 
@@ -91,7 +94,11 @@ export function useLiveSession() {
   const shareBacklog = ref(0);
   const shareError = ref<string | undefined>();
   const hideTargets = ref(false);
+  const router = inject(routerKey, null);
   const source = ref<'folder' | 'helper' | undefined>();
+  /** 上次选过的文件夹（只记名字，句柄在 IndexedDB 里）。 */
+  const lastFolder = ref('');
+  let lastHandle: DirHandle | undefined;
   const pairing = ref<HelperPairing | undefined>();
   const helperStatus = ref<LinkStatus | undefined>();
   const helperVersion = ref('');
@@ -130,13 +137,27 @@ export function useLiveSession() {
     if (!picker) return;
     let dir: DirHandle;
     try {
-      dir = await picker({ mode: 'read' });
+      // id 让浏览器记住上次打开的位置，startIn 让第一次直接从“文档”开始（游戏日志在 文档/EVE/logs/Gamelogs）
+      dir = await picker({ mode: 'read', id: 'eve-gamelogs', startIn: 'documents' });
     } catch {
       return; // 用户取消
     }
+    void saveDirHandle(dir);
+    lastHandle = dir;
+    lastFolder.value = dir.name;
     folder.value = dir.name;
     source.value = 'folder';
     run(new LogTailer(dirLister(dir)));
+  }
+
+  /** 继续上次的文件夹：必须在点击里调用，浏览器会再确认一次读取权限。 */
+  async function resume(): Promise<void> {
+    if (!lastHandle) return;
+    const granted = await lastHandle.requestPermission?.({ mode: 'read' }).catch(() => 'denied');
+    if (granted !== 'granted') return;
+    folder.value = lastHandle.name;
+    source.value = 'folder';
+    run(new LogTailer(dirLister(lastHandle)));
   }
 
   function run(tailer: import('../domain/tail').EventSource): void {
@@ -155,7 +176,8 @@ export function useLiveSession() {
     const fresh = typeof location !== 'undefined' ? parsePairing(location.hash) : undefined;
     if (fresh) {
       savePairing(fresh);
-      history.replaceState(null, '', location.pathname + location.search);
+      if (router) void router.replace({ query: router.currentRoute.value.query, hash: '' });
+      else history.replaceState(null, '', location.pathname + location.search);
     }
     pairing.value = fresh ?? loadPairing();
   }
@@ -215,6 +237,12 @@ export function useLiveSession() {
   }
 
   loadHelperPairing();
+  void loadDirHandle<DirHandle>().then((h) => {
+    if (h && typeof h.name === 'string') {
+      lastHandle = h;
+      lastFolder.value = h.name;
+    }
+  });
   onBeforeUnmount(stop);
-  return { source, pairing, helperStatus, helperVersion, helperGaps, startHelper, unpair, setPairing, running, error, folder, snapshot, start, stop, supported: liveSupported(), share, stopShare, shareCode, shareStatus, shareBacklog, shareError, hideTargets };
+  return { source, lastFolder, resume, pairing, helperStatus, helperVersion, helperGaps, startHelper, unpair, setPairing, running, error, folder, snapshot, start, stop, supported: liveSupported(), share, stopShare, shareCode, shareStatus, shareBacklog, shareError, hideTargets };
 }

@@ -109,12 +109,14 @@
       "noFit": "Keine montierten Module am aktuellen Schiff gefunden (evtl. nur in der Kapsel).",
       "other": "Schiff oder Ausrüstung konnte nicht von ESI gelesen werden.",
       "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert."
+    },
+    "tabs": {
+      "offline": "Offline-Analyse",
+      "live": "Live",
+      "room": "Teamraum"
     }
   },
   "live": {
-    "title": "Live-Kampfanzeige",
-    "open": "Live-Anzeige (liest Ihren Log-Ordner während des Spiels)",
-    "toOffline": "Logdateien analysieren",
     "intro": "Wählen Sie den Gamelogs-Ordner; diese Seite folgt den neuesten Logs aller Charaktere und zeigt Schaden und Reparatur pro Sekunde. Lassen Sie den Tab während des Spiels offen.",
     "privacy": "Alles wird in Ihrem Browser gelesen und berechnet; es wird nichts hochgeladen.",
     "unsupported": "Dieser Browser kann einen Ordner nicht fortlaufend lesen. Nutzen Sie Chrome oder Edge, installieren Sie das Hilfsprogramm (siehe unten) oder die Offline-Analyse.",
@@ -140,13 +142,13 @@
       "create": "Raum erstellen",
       "code": "Raumcode",
       "join": "Raum beitreten",
-      "in": "Raum {code}: {status}; {backlog} Sekunden noch unbestätigt",
       "view": "Teamansicht öffnen",
       "leave": "Raum verlassen",
       "hide": "Zielnamen nicht hochladen (Ziele erscheinen als „?“)",
       "rate": "Zu viele Räume erstellt; später erneut versuchen.",
       "failed": "Raum konnte nicht erstellt werden.",
-      "notFound": "Dieser Raum existiert nicht oder wurde geschlossen."
+      "notFound": "Dieser Raum existiert nicht oder wurde geschlossen.",
+      "backlog": "{n} s noch unbestätigt"
     },
     "helper": {
       "use": "Hilfsprogramm verwenden",
@@ -154,12 +156,22 @@
       "following": "Verfolgt über das Hilfsprogramm: {status} {version}",
       "howto": "Nicht Chrome oder Edge? Starten Sie das Hilfsprogramm auf dem Spielrechner: Es liest den Gamelogs-Ordner und gibt Kampfzeilen nur auf Ihrem eigenen Rechner an diese Seite weiter. Starten Sie es mit der Webadresse (siehe README) und öffnen Sie den ausgegebenen Link; die Seite koppelt sich dann.",
       "lost": "Das Hilfsprogramm antwortet nicht. Prüfen Sie, ob es noch läuft. Falls der Browser nach der Erlaubnis für Geräte auf diesem Computer fragt, erlauben Sie es für diese Seite.",
-      "gaps": "Das Hilfsprogramm hatte vor dem Wiederverbinden bereits Zeilen verworfen ({n}-mal); diese Sekunden fehlen."
+      "gaps": "Das Hilfsprogramm hatte vor dem Wiederverbinden bereits Zeilen verworfen ({n}-mal); diese Sekunden fehlen.",
+      "download": "Hilfsprogramm herunterladen",
+      "paired": "Mit dem Hilfsprogramm auf diesem Rechner gekoppelt. Starten Sie es und drücken Sie die Schaltfläche."
+    },
+    "source": {
+      "folder": {
+        "title": "Ordner im Browser lesen",
+        "desc": "Chrome und Edge: Wählen Sie den Gamelogs-Ordner (Dokumente/EVE/logs/Gamelogs). Nichts zu installieren; lassen Sie den Tab beim Spielen offen. Der Browser merkt sich den Ordner."
+      },
+      "helper": {
+        "title": "Hilfsprogramm"
+      },
+      "resume": "Mit „{name}“ fortfahren"
     }
   },
   "room": {
-    "title": "Live-Teamansicht",
-    "toLive": "Meine Live-Anzeige",
     "intro": "Geben Sie den geteilten Raumcode ein, um Schaden, Reparatur und Kontrolle aller an einem Ort zu sehen. Es werden nur Sekundensummen geteilt, nie Roh-Logzeilen.",
     "noBackend": "Live-Räume benötigen den Backend-Dienst, der hier nicht konfiguriert ist.",
     "code": "Raumcode",
@@ -187,7 +199,13 @@
       "error": "Der Raum meldete einen Fehler."
     },
     "team": "{n} Mitglieder · Team-DPS {dps} (30 s) · Reparatur {hps}/s · Fokus {focus} · aktualisiert {time} UTC",
-    "note": "Jedes Mitglied sendet höchstens eine kleine Nachricht pro Sekunde; die Seite zeigt die letzten Sekunden, daher hinken die Werte dem Spiel um einige Sekunden hinterher."
+    "note": "Jedes Mitglied sendet höchstens eine kleine Nachricht pro Sekunde; die Seite zeigt die letzten Sekunden, daher hinken die Werte dem Spiel um einige Sekunden hinterher.",
+    "relay": {
+      "disabled": "Dieser Server bietet noch keine Teamräume an: Die Funktion ist nicht aktiviert oder der Server ist veraltet. Bitten Sie den Betreiber, sie zu aktivieren.",
+      "offline": "Der Server ist derzeit nicht erreichbar.",
+      "checking": "Server wird geprüft …"
+    },
+    "members": "Mitglieder"
   },
   "capture": {
     "title": "EVE-Hilfsprogramm: Erfassungsseite",

@@ -109,12 +109,14 @@
       "noFit": "Aucun module installé trouvé sur le vaisseau actuel (peut-être seulement dans la capsule).",
       "other": "Impossible de lire le vaisseau ou son équipement depuis l’ESI.",
       "note": "Le DPS théorique utilise le vaisseau actuellement piloté, les compétences réglées dans l’outil d’équipement et les drones lancés ; si le journal vient d’un autre vaisseau, le pourcentage n’est qu’indicatif. Les données ESI sont mises en cache jusqu’à une heure."
+    },
+    "tabs": {
+      "offline": "Analyse hors ligne",
+      "live": "En direct",
+      "room": "Salle d’équipe"
     }
   },
   "live": {
-    "title": "Compteur de combat en direct",
-    "open": "Compteur en direct (lit votre dossier de journaux pendant la partie)",
-    "toOffline": "Analyser des fichiers journaux",
     "intro": "Choisissez votre dossier Gamelogs : cette page suit les journaux les plus récents de tous vos personnages et affiche dégâts et réparations par seconde. Gardez cet onglet ouvert pendant la partie.",
     "privacy": "Tout est lu et calculé dans votre navigateur ; rien n’est envoyé.",
     "unsupported": "Ce navigateur ne peut pas lire un dossier en continu. Utilisez Chrome ou Edge, installez l’application d’aide (voir ci-dessous) ou la page d’analyse hors ligne.",
@@ -140,13 +142,13 @@
       "create": "Créer une salle",
       "code": "Code de salle",
       "join": "Rejoindre la salle",
-      "in": "Salle {code} : {status} ; {backlog} secondes non confirmées",
       "view": "Ouvrir la vue d’équipe",
       "leave": "Quitter la salle",
       "hide": "Ne pas envoyer les noms de cibles (affichées « ? »)",
       "rate": "Trop de salles créées d’ici ; réessayez plus tard.",
       "failed": "Impossible de créer la salle.",
-      "notFound": "Cette salle n’existe pas ou est fermée."
+      "notFound": "Cette salle n’existe pas ou est fermée.",
+      "backlog": "{n} s non confirmées"
     },
     "helper": {
       "use": "Utiliser l’application d’aide",
@@ -154,12 +156,22 @@
       "following": "Suivi via l’application d’aide : {status} {version}",
       "howto": "Pas Chrome ni Edge ? Lancez l’application d’aide sur l’ordinateur de jeu : elle lit le dossier Gamelogs et transmet les lignes de combat à cette page, uniquement sur votre ordinateur. Démarrez-la avec l’adresse du site (voir son README) et ouvrez le lien affiché ; la page s’appairera.",
       "lost": "L’application d’aide ne répond pas. Vérifiez qu’elle tourne toujours. Si le navigateur a demandé l’autorisation d’accéder aux appareils de cet ordinateur, autorisez-la pour ce site.",
-      "gaps": "L’application d’aide avait déjà supprimé des lignes avant la reconnexion ({n} fois) ; ces secondes manquent."
+      "gaps": "L’application d’aide avait déjà supprimé des lignes avant la reconnexion ({n} fois) ; ces secondes manquent.",
+      "download": "Télécharger l’application d’aide",
+      "paired": "Appairé avec l’application d’aide de cet ordinateur. Lancez-la et appuyez sur le bouton."
+    },
+    "source": {
+      "folder": {
+        "title": "Lire le dossier dans le navigateur",
+        "desc": "Chrome et Edge : choisissez votre dossier Gamelogs (Documents/EVE/logs/Gamelogs). Rien à installer ; gardez l’onglet ouvert pendant que vous jouez. Le navigateur retient le dossier."
+      },
+      "helper": {
+        "title": "Application d’aide"
+      },
+      "resume": "Continuer avec « {name} »"
     }
   },
   "room": {
-    "title": "Vue d’équipe en direct",
-    "toLive": "Mon compteur en direct",
     "intro": "Saisissez le code de salle partagé par un coéquipier pour voir dégâts, réparations et contrôle de tous au même endroit. Seuls des totaux par seconde sont partagés, jamais les lignes brutes.",
     "noBackend": "Les salles en direct nécessitent le service backend, non configuré ici.",
     "code": "Code de salle",
@@ -187,7 +199,13 @@
       "error": "La salle a signalé une erreur."
     },
     "team": "{n} membres · DPS d’équipe {dps} (30 s) · réparation {hps}/s · concentration {focus} · mis à jour {time} UTC",
-    "note": "Chaque membre envoie au plus un petit message par seconde ; la page montre les dernières secondes, donc les valeurs ont quelques secondes de retard sur le jeu."
+    "note": "Chaque membre envoie au plus un petit message par seconde ; la page montre les dernières secondes, donc les valeurs ont quelques secondes de retard sur le jeu.",
+    "relay": {
+      "disabled": "Ce serveur ne propose pas encore les salles d’équipe : la fonction n’est pas activée ou le serveur est trop ancien. Demandez à l’exploitant de l’activer.",
+      "offline": "Le serveur est injoignable pour le moment.",
+      "checking": "Vérification du serveur…"
+    },
+    "members": "Membres"
   },
   "capture": {
     "title": "Page de capture de l’assistant EVE",

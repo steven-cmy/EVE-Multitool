@@ -37,8 +37,11 @@ eve-helper --site https://your.site.example/path --backend https://api.your.site
   `#helper=<port>.<token>`. The page stores the pairing and removes it from the address bar.
   The address is saved for next time.
 - `--backend` is the team-room service, used by the local capture page. Saved for next time.
-- `--dir <path>` points to the Gamelogs folder. Default: `<Documents>/EVE/logs/Gamelogs`.
-  On Linux with Wine or Proton, pass the folder inside the game's prefix.
+- `--dir <path>` points to the Gamelogs folder and is remembered for the next start. Without it the
+  helper uses the first folder that exists of: `<Documents>/EVE/logs/Gamelogs` (Windows, macOS, Linux),
+  the older macOS location under `~/Library/Application Support/EVE Online/p_drive/User/My Documents/`,
+  and the Steam Proton prefix (`.../steamapps/compatdata/8500/pfx/drive_c/users/steamuser/My Documents/`,
+  also the Flatpak Steam folder). Other Wine setups: pass the folder with `--dir`.
 - `--port <n>` (default 47821), `--origin <url>` (extra allowed page origin), `--no-open`,
   `--reset-token`.
 

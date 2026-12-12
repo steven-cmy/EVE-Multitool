@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
-use eve_helper::server::{default_log_dir, serve, spawn_feeder, Shared};
+use eve_helper::paths::default_log_dir;
+use eve_helper::server::{origin_of, serve, spawn_feeder, Shared};
 use eve_helper::tail::Tailer;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -10,7 +11,8 @@ const HELP: &str =
     "EVE helper: follows the EVE Gamelogs folder and forwards combat lines to your browser.
 
 Usage: eve-helper [options]
-  --dir <path>      Gamelogs folder (default: <Documents>/EVE/logs/Gamelogs)
+  --dir <path>      Gamelogs folder (saved for next time; default: <Documents>/EVE/logs/Gamelogs,
+                    or the Steam Proton / older macOS location when that exists)
   --port <n>        local port (default 47821)
   --site <url>      address of the web page, e.g. https://example.org/tools (saved for next time)
   --backend <url>   address of the team-room service (saved for next time)
@@ -29,6 +31,8 @@ struct Config {
     backend: Option<String>,
     #[serde(default)]
     origins: Vec<String>,
+    #[serde(default)]
+    dir: Option<PathBuf>,
 }
 
 fn config_path() -> Option<PathBuf> {
@@ -113,6 +117,9 @@ async fn main() {
     if backend.is_some() {
         cfg.backend = backend.map(|s| s.trim_end_matches('/').to_string());
     }
+    if let Some(d) = &dir {
+        cfg.dir = Some(d.clone());
+    }
     for o in origins {
         let o = o.trim_end_matches('/').to_string();
         if !cfg.origins.contains(&o) {
@@ -121,14 +128,14 @@ async fn main() {
     }
     save_config(&cfg);
 
-    let Some(dir) = dir.or_else(default_log_dir) else {
+    let Some(dir) = cfg.dir.clone().or_else(default_log_dir) else {
         return eprintln!(
             "Cannot find your Documents folder; pass the Gamelogs folder with --dir."
         );
     };
     if !dir.is_dir() {
         eprintln!(
-            "Note: {} does not exist yet; waiting for it. Use --dir if your logs are elsewhere.",
+            "Note: {} does not exist yet; waiting for it. Use --dir <folder> if your logs are elsewhere (it is remembered).",
             dir.display()
         );
     }
@@ -171,11 +178,4 @@ async fn main() {
         r = serve(listener, shared) => if let Err(e) = r { eprintln!("server stopped: {e}") },
         _ = tokio::signal::ctrl_c() => {}
     }
-}
-
-/// `https://host/path` → `https://host`
-fn origin_of(url: &str) -> Option<String> {
-    let (scheme, rest) = url.split_once("://")?;
-    let host = rest.split('/').next()?;
-    (!host.is_empty()).then(|| format!("{scheme}://{host}"))
 }

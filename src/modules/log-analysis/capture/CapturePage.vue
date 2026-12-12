@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { setBackendBase } from '@/core/backend';
+import { darkTheme } from 'naive-ui';
+import { probeBackend, setBackendBase } from '@/core/backend';
 import ShareBox from '../ui/ShareBox.vue';
 import { useLiveSession } from '../ui/useLiveSession';
 
@@ -17,6 +18,7 @@ const meta: PageMeta = (() => {
   }
 })();
 setBackendBase(meta.backend ?? '');
+void probeBackend();
 const live = useLiveSession();
 const fmt = (n: number) => Math.round(n).toLocaleString();
 onMounted(() => {
@@ -28,6 +30,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <n-config-provider :theme="darkTheme">
   <main class="capture">
     <h1>{{ $t('capture.title') }}</h1>
     <p>{{ $t('capture.intro') }}</p>
@@ -52,6 +55,7 @@ onMounted(() => {
       </table>
     </template>
   </main>
+  </n-config-provider>
 </template>
 
 <style>
@@ -61,8 +65,10 @@ body { margin: 0; background: #05080b; color: #d7e2ea; font: 15px/1.5 system-ui,
 .capture h2 { font-size: 1.1rem; margin-top: 1.5rem; }
 .capture table { border-collapse: collapse; width: 100%; }
 .capture th, .capture td { text-align: left; padding: 0.25rem 0.6rem; border-bottom: 1px solid #ffffff22; }
-.capture .log-fit { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin: 0.6rem 0; }
+.capture .log-card { border: 1px solid #ffffff22; border-radius: 6px; padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; margin: 1rem 0; }
+.capture .log-card h3 { margin: 0; }
+.capture .log-card p { margin: 0; }
+.capture .log-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .capture .log-note { opacity: 0.8; }
 .capture a { color: #6cb8ff; }
-.capture button, .capture input { font: inherit; }
 </style>

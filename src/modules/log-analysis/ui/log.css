@@ -1,0 +1,120 @@
+.log-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  margin: 0 0 var(--s3);
+}
+.log-warn {
+  color: var(--warn, #f4a261);
+  font-size: var(--t-sm);
+  margin: 0 0 var(--s3);
+}
+.log-drop {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: var(--s6, 32px);
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: var(--s4);
+}
+.log-drop-on,
+.log-drop:hover {
+  border-color: var(--accent, #4cc9f0);
+}
+.log-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+.log-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.log-scroll {
+  overflow-x: auto;
+  margin-bottom: var(--s4);
+}
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.log-table th,
+.log-table td {
+  padding: 6px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.log-table th:first-child,
+.log-table td:first-child {
+  text-align: left;
+}
+.log-total td {
+  font-weight: 600;
+}
+.log-select {
+  max-width: 180px;
+}
+.log-list,
+.log-unknown {
+  margin: 0 0 var(--s4);
+  padding-left: 1.2em;
+  font-size: var(--t-sm);
+}
+
+.log-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+.log-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.log-card h3 {
+  margin: 0;
+  font-size: var(--t-md, 1rem);
+}
+.log-card p {
+  margin: 0;
+}
+.log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  margin-top: auto;
+}
+.log-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
+  margin-bottom: var(--s4);
+}
+.log-section {
+  margin: var(--s5, 24px) 0 var(--s3);
+  font-size: var(--t-md, 1rem);
+}
+.log-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s5, 24px);
+  margin-bottom: var(--s4);
+}
+.log-summary strong {
+  display: block;
+  font-size: var(--t-lg, 1.25rem);
+}
+.log-summary span {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
