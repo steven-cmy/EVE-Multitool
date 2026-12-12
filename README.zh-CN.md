@@ -107,6 +107,8 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 `.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
 
+只有它读取仓库变量：`VITE_STATUS_URL`（Settings → Secrets and variables → Actions → Variables，可选，页脚的状态页链接，不设则不显示）。镜像构建、部署、后端和 helper 不使用任何仓库变量或 secret（推送镜像用自带的 `GITHUB_TOKEN`），它们的配置放在部署环境里。
+
 ### EVE SSO 登录与隐私
 
 登录是纯前端的 OAuth2 授权码 + PKCE 流程：只发送公开的 `client_id` 和 `code_verifier`，**没有 client secret**，也绝不能把 secret 放进仓库或打包产物。

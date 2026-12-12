@@ -106,6 +106,8 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 
 `.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
 
+It is the only workflow that reads a repository variable: `VITE_STATUS_URL` (Settings → Secrets and variables → Actions → Variables, optional, the footer status link; unset hides it). Image builds, deployment, the backend and the helper use no repository variables or secrets (image pushes use the built-in `GITHUB_TOKEN`); their settings live in the deployment environment.
+
 ### EVE SSO login and privacy
 
 Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public `client_id` and a `code_verifier` are sent; there is **no client secret** and none must ever be added to the repository or the bundle.

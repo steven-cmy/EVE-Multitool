@@ -9,10 +9,7 @@ RUN npm ci
 # 拷贝源码并构建
 COPY . .
 
-# 页脚的状态页链接的构建时默认值（可选）：docker build --build-arg VITE_STATUS_URL=https://...
-# 部署时用环境变量 EVE_STATUS_URL 覆盖，不用重建镜像（见 deploy/web/runtime-config.sh）
-ARG VITE_STATUS_URL=
-ENV VITE_STATUS_URL=$VITE_STATUS_URL
+# 状态页链接、client_id 等站点配置不在构建时传入：部署时用 EVE_STATUS_URL 等环境变量设置（见 deploy/web/runtime-config.sh）
 
 # 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
 RUN npm run sde:index
