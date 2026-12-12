@@ -109,7 +109,11 @@
     "sourceTitle": "Исходный код",
     "sourceBody": "Проект размещён на GitHub. EVE Online, логотип EVE и все связанные материалы принадлежат CCP hf.; это неофициальная фанатская работа.",
     "chartsTitle": "Графики",
-    "chartsBody": "Графики цен построены с помощью TradingView Lightweight Charts™ (лицензия Apache 2.0)."
+    "chartsBody": "Графики цен построены с помощью TradingView Lightweight Charts™ (лицензия Apache 2.0).",
+    "versionsTitle": "Версии данных",
+    "fittingDataVersion": "Версия данных фитинга",
+    "sdeIndexVersion": "Релиз индекса SDE",
+    "generatedAt": "создан"
   },
   "notFound": {
     "title": "Страница не найдена",

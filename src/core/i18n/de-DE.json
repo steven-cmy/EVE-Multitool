@@ -109,7 +109,11 @@
     "sourceTitle": "Quellcode",
     "sourceBody": "Das Projekt liegt auf GitHub. EVE Online, das EVE-Logo und alle zugehörigen Inhalte gehören CCP hf.; dieses Werkzeug ist ein unabhängiges Fanprojekt.",
     "chartsTitle": "Diagramme",
-    "chartsBody": "Die Preisdiagramme werden mit TradingView Lightweight Charts™ gezeichnet (Apache-2.0-Lizenz)."
+    "chartsBody": "Die Preisdiagramme werden mit TradingView Lightweight Charts™ gezeichnet (Apache-2.0-Lizenz).",
+    "versionsTitle": "Datenversionen",
+    "fittingDataVersion": "Version der Fitting-Daten",
+    "sdeIndexVersion": "SDE-Index-Release",
+    "generatedAt": "erzeugt"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

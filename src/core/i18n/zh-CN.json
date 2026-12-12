@@ -114,7 +114,11 @@
     "sourceTitle": "源码",
     "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。",
     "chartsTitle": "图表",
-    "chartsBody": "价格图表使用 TradingView Lightweight Charts™ 绘制，遵循 Apache 2.0 许可。"
+    "chartsBody": "价格图表使用 TradingView Lightweight Charts™ 绘制，遵循 Apache 2.0 许可。",
+    "versionsTitle": "数据版本",
+    "fittingDataVersion": "配装数据版本",
+    "sdeIndexVersion": "SDE 索引版本",
+    "generatedAt": "生成于"
   },
   "errors": {
     "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",

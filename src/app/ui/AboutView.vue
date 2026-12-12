@@ -1,10 +1,39 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const i18n = useI18n();
 
 const version = __APP_VERSION__;
 const repoUrl = 'https://github.com/steven-cmy/EVE-Multitool';
+
+// 数据版本：文件读不到（缺失、断网、旧部署）就不显示那一行，也不报错
+const fittingData = ref<string>();
+const sdeIndex = ref<{ release: string; generatedAt?: string }>();
+
+const readJson = async (path: string): Promise<Record<string, unknown> | undefined> => {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}${path}`);
+    if (!response.ok) return undefined;
+    const data: unknown = await response.json();
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const text = (value: unknown): string | undefined =>
+  typeof value === 'string' && value ? value : undefined;
+
+onMounted(async () => {
+  const [esf, lists] = await Promise.all([
+    readJson('esf/version.json'),
+    readJson('sde/lists.json'),
+  ]);
+  fittingData.value = text(esf?.sde);
+  const release = text(lists?.release);
+  if (release) sdeIndex.value = { release, generatedAt: text(lists?.generatedAt) };
+});
 </script>
 
 <template>
@@ -49,6 +78,23 @@ const repoUrl = 'https://github.com/steven-cmy/EVE-Multitool';
           </p>
         </section>
       </div>
+
+      <dl v-if="fittingData || sdeIndex" class="about-versions" data-test="about-versions">
+        <h3 class="kicker">{{ i18n.t('about.versionsTitle') }}</h3>
+        <div v-if="fittingData" data-test="about-fitting-version">
+          <dt>{{ i18n.t('about.fittingDataVersion') }}</dt>
+          <dd>{{ fittingData }}</dd>
+        </div>
+        <div v-if="sdeIndex" data-test="about-sde-version">
+          <dt>{{ i18n.t('about.sdeIndexVersion') }}</dt>
+          <dd>
+            {{ sdeIndex.release }}
+            <span v-if="sdeIndex.generatedAt" class="about-generated">
+              ({{ i18n.t('about.generatedAt') }} {{ sdeIndex.generatedAt }})
+            </span>
+          </dd>
+        </div>
+      </dl>
     </div>
   </section>
 </template>
@@ -78,6 +124,34 @@ const repoUrl = 'https://github.com/steven-cmy/EVE-Multitool';
   flex-direction: column;
   gap: var(--s4);
   min-width: 0;
+}
+
+.about-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin: 0;
+  border-top: 1px solid var(--line-soft);
+  padding-top: var(--s6);
+}
+
+.about-versions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+
+.about-versions dt {
+  color: var(--muted);
+}
+
+.about-versions dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.about-generated {
+  color: var(--muted);
 }
 
 @media (max-width: 860px) {
