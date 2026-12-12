@@ -19,7 +19,7 @@ export interface PilotRow {
   corporationID?: number;
   allianceID?: number;
   party?: PartyKey;
-  /** 开过的舰船，按在该舰上造成的伤害从多到少 */
+  /** 开过的舰船：先死的在前，没死的按在该舰上造成的伤害从多到少 */
   ships: number[];
   damage: number;
   /** 参与击毁的击杀数 */
@@ -86,6 +86,7 @@ export function computePilots(
   interface Work extends PilotRow {
     shipDamage: Map<number, number>;
     use: Map<number, PilotShipUse>;
+    diedAt: Map<number, number>;
   }
   const pilots = new Map<string, Map<number, Work>>();
   const sideDamage = new Map<string, number>();
@@ -115,6 +116,7 @@ export function computePilots(
         shipUse: [],
         shipDamage: new Map(),
         use: new Map(),
+        diedAt: new Map(),
       };
       bySide.set(who.characterID, pilot);
     }
@@ -153,6 +155,9 @@ export function computePilots(
           victim.lostShips.push(kill.victim.shipTypeID);
         }
         noteShip(victimSide, victim, kill.victim.shipTypeID, 0);
+        const diedAt = Date.parse(kill.time);
+        const prev = victim.diedAt.get(kill.victim.shipTypeID);
+        if (prev === undefined || diedAt < prev) victim.diedAt.set(kill.victim.shipTypeID, diedAt);
         const lostUse = victim.use.get(kill.victim.shipTypeID);
         if (lostUse) {
           lostUse.losses += 1;
@@ -177,14 +182,19 @@ export function computePilots(
   const sideIds = new Set([...pilots.keys(), ...sideDamage.keys()]);
   for (const sideId of sideIds) {
     const list = [...(pilots.get(sideId)?.values() ?? [])].map((work) => {
-      const { shipDamage, use, ...pilot } = work;
+      const { shipDamage, use, diedAt, ...pilot } = work;
+      // 多个船体时，先死的船在前（大头像也取第一艘）；没死的按伤害从多到少排在后面
       pilot.ships = [...shipDamage.entries()]
-        .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+        .sort((a, b) => {
+          const da = diedAt.get(a[0]);
+          const db = diedAt.get(b[0]);
+          if (da !== undefined && db !== undefined) return da - db || a[0] - b[0];
+          if (da !== undefined) return -1;
+          if (db !== undefined) return 1;
+          return b[1] - a[1] || a[0] - b[0];
+        })
         .map(([typeID]) => typeID);
-      // 多个船体时，损失（ISK）大的排前面；损失相同再按伤害
-      pilot.shipUse = pilot.ships
-        .map((typeID) => use.get(typeID)!)
-        .sort((a, b) => b.lostValue - a.lostValue || b.damage - a.damage || a.shipTypeID - b.shipTypeID);
+      pilot.shipUse = pilot.ships.map((typeID) => use.get(typeID)!);
       return pilot as PilotRow;
     });
     list.sort((a, b) => b.damage - a.damage || a.characterID - b.characterID);

@@ -101,16 +101,17 @@ describe('computePilots', () => {
     expect(pilot.shipUse[1]).toMatchObject({ shipTypeID: 22, damage: 50, kills: 1, losses: 0 });
   });
 
-  it('多个船体按损失 ISK 从高到低排，损失相同按伤害', () => {
+  it('多个船体：先死的在前（不看损失大小），没死的按伤害排在后面', () => {
     const rows = computePilots(
       [
         kill(1, '2026-12-01T18:00:00Z', { ch: 91, a: 2, ship: 10 }, [{ ch: 11, a: 1, ship: 30, dmg: 500 }]),
-        kill(2, '2026-12-01T18:01:00Z', { ch: 11, a: 1, ship: 31 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 100),
         kill(3, '2026-12-01T18:02:00Z', { ch: 11, a: 1, ship: 32 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 900),
+        kill(2, '2026-12-01T18:01:00Z', { ch: 11, a: 1, ship: 31 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 100),
       ],
       assignment,
     );
     const pilot = rows.get('side-1')!.pilots.find((row) => row.characterID === 11)!;
-    expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([32, 31, 30]);
+    expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([31, 32, 30]);
+    expect(pilot.ships[0]).toBe(31);
   });
 });
