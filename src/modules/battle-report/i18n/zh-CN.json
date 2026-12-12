@@ -112,6 +112,7 @@
         "low": "低"
       }
     },
+    "composition": { "title": "舰队组成", "unknown": "未知舰种", "lost": "损失 {count}", "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。点开舰种可以看到具体船型。" },
     "listMode": { "pilot": "飞行员", "ship": "船体", "shipCol": "船体" },
     "share": {
       "shipPilots": "{count} 名飞行员",

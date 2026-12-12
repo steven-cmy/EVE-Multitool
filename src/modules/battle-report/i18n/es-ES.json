@@ -112,6 +112,7 @@
         "low": "baja"
       }
     },
+    "composition": { "title": "Composición de la flota", "unknown": "Clase desconocida", "lost": "{count} perdidas", "note": "Se cuenta según los tipos de nave de los participantes en los killmails: quien pilotó varios tipos cuenta una vez por cada uno. No incluye cápsulas ni a quien no aparece en un killmail. Abre una clase para ver los tipos exactos." },
     "listMode": { "pilot": "Pilotos", "ship": "Naves", "shipCol": "Nave" },
     "share": {
       "shipPilots": "{count} pilotos",

@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { buildComposition } from '../composition';
+
+const groups = new Map([
+  [1, { groupID: 10, name: 'Battleship' }],
+  [2, { groupID: 10, name: 'Battleship' }],
+  [3, { groupID: 20, name: 'Logistics' }],
+]);
+
+describe('buildComposition', () => {
+  it('按舰种汇总艘数，组内按船型从多到少，胶囊不计，查不到分类的归到未知', () => {
+    const result = buildComposition(
+      [
+        { shipTypeID: 1, pilots: 3, losses: 1 },
+        { shipTypeID: 2, pilots: 5, losses: 0 },
+        { shipTypeID: 3, pilots: 4, losses: 2 },
+        { shipTypeID: 670, pilots: 9, losses: 9 },
+        { shipTypeID: 99, pilots: 1, losses: 0 },
+      ],
+      groups,
+      'Unknown',
+    );
+    expect(result.map((g) => [g.name, g.count, g.lost])).toEqual([
+      ['Battleship', 8, 1],
+      ['Logistics', 4, 2],
+      ['Unknown', 1, 0],
+    ]);
+    expect(result[0]!.types.map((t) => t.shipTypeID)).toEqual([2, 1]);
+  });
+});

@@ -810,6 +810,42 @@
                 name="parts"
                 :tab="$t('br.tabs.parts')"
               >
+                <h3>{{ $t('br.composition.title') }}</h3>
+                <div class="br-teams">
+                  <section
+                    v-for="(row, index) in rows"
+                    :key="row.id"
+                    class="br-team"
+                    :style="{ '--side': sideColor(row.id, index) }"
+                  >
+                    <h4 class="br-team-head">{{ row.label }}</h4>
+                    <p v-if="!composition.get(row.id)?.length" class="br-muted">—</p>
+                    <ul v-else class="br-comp">
+                      <li v-for="group in composition.get(row.id)" :key="group.groupID">
+                        <details>
+                          <summary>
+                            <span class="br-comp-name">{{ group.name }}</span>
+                            <span class="num">{{ group.count }}</span>
+                            <span v-if="group.lost" class="br-muted num">
+                              · {{ $t('br.composition.lost', { count: group.lost }) }}
+                            </span>
+                          </summary>
+                          <ul class="br-comp-types">
+                            <li v-for="type in group.types" :key="type.shipTypeID">
+                              <EveImage category="types" :id="type.shipTypeID" :size="24" />
+                              <span class="br-comp-name">{{ shipName(type.shipTypeID) }}</span>
+                              <span class="num">{{ type.count }}</span>
+                              <span v-if="type.lost" class="br-muted num">
+                                · {{ $t('br.composition.lost', { count: type.lost }) }}
+                              </span>
+                            </li>
+                          </ul>
+                        </details>
+                      </li>
+                    </ul>
+                  </section>
+                </div>
+                <p class="br-note">{{ $t('br.composition.note') }}</p>
                 <template v-if="current.unit.links?.length">
                   <h3>{{ $t('br.links.title') }}</h3>
                   <ul class="br-links">
@@ -841,11 +877,12 @@ import {
   systemRowName,
   type SdeSystemSearchRow,
 } from '@/core/industry';
-import { getType, pickLocale } from '@/core/sde';
+import { getGroup, getType, pickLocale } from '@/core/sde';
 import { getImageUrl } from '@/core/images';
 import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { buildComposition } from '@/modules/battle-report/domain/composition';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
 import { buildCurves } from '@/modules/battle-report/domain/curves';
@@ -1048,6 +1085,8 @@ const selectedId = ref<number | undefined>();
 const entityNames = ref(new Map<number, string>());
 const systemRows = ref(new Map<number, SdeSystemSearchRow>());
 const shipNames = ref(new Map<number, string>());
+/** 船型 → 舰种分类（战列舰、巡洋舰……），舰队组成用 */
+const shipGroups = ref(new Map<number, { groupID: number; name: string }>());
 
 const formatUtc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
@@ -1456,6 +1495,18 @@ const toggleShips = (sideId: string, characterID: number) => {
   else next.add(key);
   openShips.value = next;
 };
+const composition = computed(() =>
+  new Map(
+    rows.value.map((row) => [
+      row.id,
+      buildComposition(
+        pilotData.value.get(row.id)?.ships ?? [],
+        shipGroups.value,
+        i18n.t('br.composition.unknown'),
+      ),
+    ]),
+  ),
+);
 const pilotData = computed(() =>
   current.value
     ? computePilots(current.value.unit.kills, current.value.analysis.assignment)
@@ -1601,6 +1652,23 @@ watch(
       if (type) next.set(type.typeID, pickLocale(type.name, lang.value));
     }
     shipNames.value = next;
+    const groupIDs = new Map<number, number>();
+    const needGroups = [...typeIDs].filter((id) => !shipGroups.value.has(id));
+    const groupTypes = await Promise.all(needGroups.map((id) => getType(id).catch(() => undefined)));
+    for (const type of groupTypes) if (type) groupIDs.set(type.typeID, type.groupID);
+    const groupRows = new Map(
+      await Promise.all(
+        [...new Set(groupIDs.values())].map(
+          async (id) => [id, await getGroup(id).catch(() => undefined)] as const,
+        ),
+      ),
+    );
+    const nextGroups = new Map(shipGroups.value);
+    for (const [typeID, groupID] of groupIDs) {
+      const row = groupRows.get(groupID);
+      if (row) nextGroups.set(typeID, { groupID, name: pickLocale(row.name, lang.value) });
+    }
+    shipGroups.value = nextGroups;
   },
   { immediate: true },
 );
@@ -2152,6 +2220,28 @@ onMounted(async () => {
 }
 .br-curve-switch {
   margin-bottom: var(--s3);
+}
+.br-comp,
+.br-comp-types {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.br-comp summary {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  cursor: pointer;
+  padding: var(--s1) 0;
+}
+.br-comp-name {
+  flex: 1;
+}
+.br-comp-types li {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  padding: 2px 0 2px var(--s4);
 }
 .br-row-link {
   cursor: pointer;
