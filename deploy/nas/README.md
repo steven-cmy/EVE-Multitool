@@ -51,7 +51,7 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 监控由 compose 里的常驻小容器 `kuma-provision` 自动配置（它不退出，因为 `compose up --wait` 遇到退出的服务会判定整个栈失败）：启动时和之后每小时，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号。全新安装不需要手动做任何事：compose 里 Kuma 的启动命令在数据目录还没有 `db-config.json` 时先写一个 SQLite 的，Kuma 就不会停在“选数据库”向导上，账号和监控都由 `kuma-provision` 建好。已有数据的目录（含内置 MariaDB）原样保留。**不要给 Kuma 设置 `UPTIME_KUMA_DB_TYPE`**：它会覆盖并改写数据目录里的 `db-config.json`，已有数据的 Kuma 会因此读到一个空库。
 
 **首次需要做的**
-1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名）、`ADMIN_TOKEN`，Compose Up。
+1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名；不填则取 `https://api.<APP_BASE_DOMAIN>`，和 web 用同一个变量，非法域名会被忽略并只在日志里提示变量名）、`ADMIN_TOKEN`，Compose Up。
 2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
 3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
 
