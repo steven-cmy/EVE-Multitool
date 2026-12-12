@@ -63,6 +63,7 @@ services:
     restart: unless-stopped
     # 运行时配置：容器启动时按这些变量生成 /config.js，前端优先读它；没填的退回镜像里构建时的默认值，不用重建镜像
     environment:
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-}
       EVE_SSO_CLIENT_ID: ${EVE_SSO_CLIENT_ID:-}
       EVE_STATUS_URL: ${EVE_STATUS_URL:-}
       EVE_BACKEND_BASE: ${EVE_BACKEND_BASE:-}

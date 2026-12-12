@@ -7,6 +7,13 @@
 #   EVE_BACKEND_BASE               后端地址（不带结尾斜杠）
 #   EVE_ICON_SERVICE_BASE          图标服务地址（主）
 #   EVE_ICON_SERVICE_FALLBACK_BASE 图标服务地址（备用）
+#   APP_BASE_DOMAIN                基础域名（如 example.com），按约定拼出上面的服务地址（全部 https）：
+#                                    后端            https://api.<域名>
+#                                    图标服务（主）  https://api.<域名>/v1/icons   （后端自带的图标接口，与构建时默认一致）
+#                                    图标服务（备用）https://icons.<域名>          （独立图标服务，与构建时默认一致）
+#                                    状态页          https://status.<域名>/status/eve-multitool
+#                                  优先级：上面单独的变量 > APP_BASE_DOMAIN 拼出的值 > 构建时的 VITE_* 默认值。
+#                                  只用来拼这些服务地址，SSO 回调始终按当前页面域名生成，不受它影响。
 #
 # 地址类的变量填 none 表示关闭（不退回构建时的默认地址）。
 # 安全：值只接受白名单字符（client_id 是字母数字加 _ -，地址是 http(s) 加 URL 里常见的字符），
@@ -73,11 +80,29 @@ item_url() { # <json 键> <变量名> <值> <csp: none|img|both>
   fi
 }
 
+# 基础域名：只接受合法的域名（至少两段，每段字母数字加连字符），不合法就忽略并只提示变量名
+D=""
+base=$(trim "${APP_BASE_DOMAIN:-}")
+if [ -n "$base" ]; then
+  base=$(printf '%s' "$base" | tr 'A-Z' 'a-z')
+  case "$base" in *[!a-z0-9.-]*) base="" ;; esac # 先挡掉换行等字符：grep 是逐行匹配的
+  if [ -n "$base" ] && printf '%s' "$base" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' && [ "${#base}" -le 253 ]; then
+    D="$base"
+  else
+    log "ignoring APP_BASE_DOMAIN: not a valid domain name"
+  fi
+fi
+
+# 单独的变量没设（空）时才用拼出的值；设了（包括 none）就以单独的为准
+derived() { # <变量值> <拼出的值>
+  if [ -n "$(trim "$1")" ]; then printf '%s' "$1"; elif [ -n "$D" ]; then printf '%s' "$2"; fi
+}
+
 item_id ssoClientId EVE_SSO_CLIENT_ID "${EVE_SSO_CLIENT_ID:-}"
-item_url statusUrl EVE_STATUS_URL "${EVE_STATUS_URL:-}" none
-item_url backendBase EVE_BACKEND_BASE "${EVE_BACKEND_BASE:-}" both
-item_url iconServiceBase EVE_ICON_SERVICE_BASE "${EVE_ICON_SERVICE_BASE:-}" img
-item_url iconServiceFallbackBase EVE_ICON_SERVICE_FALLBACK_BASE "${EVE_ICON_SERVICE_FALLBACK_BASE:-}" img
+item_url statusUrl EVE_STATUS_URL "$(derived "${EVE_STATUS_URL:-}" "https://status.$D/status/eve-multitool")" none
+item_url backendBase EVE_BACKEND_BASE "$(derived "${EVE_BACKEND_BASE:-}" "https://api.$D")" both
+item_url iconServiceBase EVE_ICON_SERVICE_BASE "$(derived "${EVE_ICON_SERVICE_BASE:-}" "https://api.$D/v1/icons")" img
+item_url iconServiceFallbackBase EVE_ICON_SERVICE_FALLBACK_BASE "$(derived "${EVE_ICON_SERVICE_FALLBACK_BASE:-}" "https://icons.$D")" img
 
 # 没有任何有效配置：不动任何文件
 if [ -z "$json" ]; then

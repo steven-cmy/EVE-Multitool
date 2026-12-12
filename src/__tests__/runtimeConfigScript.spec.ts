@@ -181,6 +181,67 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
     expect(existsSync(box.web)).toBe(true);
   }, 60_000);
 
+  it('只设 APP_BASE_DOMAIN：按约定拼出各服务地址，并补进 CSP', () => {
+    const box = sandbox();
+    const result = box.run({ APP_BASE_DOMAIN: ' Example.COM ' });
+    expect(result.status).toBe(0);
+    expect(box.config()).toEqual({
+      statusUrl: 'https://status.example.com/status/eve-multitool',
+      backendBase: 'https://api.example.com',
+      iconServiceBase: 'https://api.example.com/v1/icons',
+      iconServiceFallbackBase: 'https://icons.example.com',
+    });
+    for (const text of [box.read('html'), box.read('inc')]) {
+      expect(directive(text, 'connect-src')).toContain('https://api.example.com');
+      expect(directive(text, 'img-src')).toEqual(
+        expect.arrayContaining(['https://api.example.com', 'https://icons.example.com']),
+      );
+      expect(directive(text, 'connect-src')).not.toContain('https://icons.example.com');
+      expect(text).not.toContain('status.example.com');
+    }
+  });
+
+  it('单独的变量覆盖 APP_BASE_DOMAIN 拼出的值，none 仍表示关闭', () => {
+    const box = sandbox();
+    box.run({
+      APP_BASE_DOMAIN: 'example.com',
+      EVE_BACKEND_BASE: 'https://backend.example.org',
+      EVE_STATUS_URL: 'none',
+      EVE_ICON_SERVICE_FALLBACK_BASE: 'none',
+    });
+    expect(box.config()).toEqual({
+      statusUrl: 'none',
+      backendBase: 'https://backend.example.org',
+      iconServiceBase: 'https://api.example.com/v1/icons',
+      iconServiceFallbackBase: 'none',
+    });
+    expect(directive(box.read('html'), 'connect-src')).toContain('https://backend.example.org');
+    expect(directive(box.read('html'), 'connect-src')).not.toContain('https://api.example.com');
+  });
+
+  it('APP_BASE_DOMAIN 不影响 client_id；非法的值被忽略并只提示变量名', () => {
+    const bad = [
+      'https://example.com',
+      'example.com/path',
+      'example',
+      'exa mple.com',
+      'a".com',
+      'example.com:8443',
+      '-bad.example.com',
+      'x.example.com\nevil.com',
+      'a..b.com',
+    ];
+    for (const value of bad) {
+      const box = sandbox();
+      const result = box.run({ APP_BASE_DOMAIN: value, EVE_SSO_CLIENT_ID: 'id1' });
+      expect(result.status).toBe(0);
+      expect(result.stderr).toContain('APP_BASE_DOMAIN');
+      expect(result.stderr).not.toContain('evil.com');
+      expect(box.config()).toEqual({ ssoClientId: 'id1' });
+      expect(box.read('html')).toBe(builtHtml);
+    }
+  }, 60_000);
+
   it('首尾空白会被去掉', () => {
     const box = sandbox();
     box.run({ EVE_SSO_CLIENT_ID: '  spaced-id  ', EVE_STATUS_URL: ' https://s.example.org ' });
