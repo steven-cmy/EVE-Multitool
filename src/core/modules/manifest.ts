@@ -54,8 +54,6 @@ export interface ModuleContext {
 export interface ModuleManifest {
   /** 模块标识，等于它的目录名 */
   id: string;
-  /** 用户可以在设置里关掉的模块（工具）；基础模块（物品、市场、角色）不可关 */
-  optional?: boolean;
   /** 本模块的路由（路径和路由名是对外承诺，不要改） */
   routes: RouteRecordRaw[];
   /** 顶栏与首页入口；没有入口的模块（如角色页）留空 */

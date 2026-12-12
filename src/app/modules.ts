@@ -1,6 +1,5 @@
 import type { ModuleManifest } from '@/core/modules/manifest';
 import type { Router } from 'vue-router';
-import { loadSettings } from '@/core/settings/settings';
 import { registerTypeTabs } from '@/core/modules/typeTabs';
 // 只引各模块的清单（体积很小，页面都是懒加载）；模块里的其余代码不会进入首包
 import appraisal from '@/modules/appraisal/manifest';
@@ -34,16 +33,8 @@ export const allManifests: ModuleManifest[] = [
   character,
 ];
 
-/** 用户在设置里关掉的模块；读一次，修改后刷新页面才生效（路由和顶栏都是启动时定的） */
-const disabled = new Set(loadSettings().disabledModules);
-
-/** 实际启用的模块：基础模块一定启用，可选模块看用户设置 */
-export const manifests: ModuleManifest[] = allManifests.filter(
-  (manifest) => !manifest.optional || !disabled.has(manifest.id),
-);
-
-/** 设置里可以开关的模块 */
-export const optionalManifests: ModuleManifest[] = allManifests.filter((manifest) => manifest.optional);
+/** 启用的模块：全部常开，用户不能关 */
+export const manifests: ModuleManifest[] = allManifests;
 
 for (const manifest of manifests) registerTypeTabs(manifest.typeTabs ?? []);
 

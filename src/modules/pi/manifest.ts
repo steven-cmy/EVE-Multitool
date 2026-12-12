@@ -5,7 +5,6 @@ import { isPiCategory } from './domain/entry';
 
 export default defineModule({
   id: 'pi',
-  optional: true,
   routes,
   nav: [
     {

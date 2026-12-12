@@ -32,8 +32,6 @@ export interface AppSettings {
   locale: string | null;
   fontSize: FontSize;
   priceMethod: PriceMethod;
-  /** 用户关掉的可选模块（工具）的 id；刷新页面后生效 */
-  disabledModules: string[];
 }
 
 export const SETTINGS_KEY = 'eve-multitool-settings';
@@ -46,7 +44,6 @@ export const defaultSettings = (): AppSettings => ({
   locale: null,
   fontSize: DEFAULT_FONT_SIZE,
   priceMethod: DEFAULT_PRICE_METHOD,
-  disabledModules: [],
 });
 
 const normalize = (raw: unknown): AppSettings => {
@@ -56,9 +53,6 @@ const normalize = (raw: unknown): AppSettings => {
     if (typeof r.locale === 'string' && r.locale) out.locale = r.locale;
     if (isFontSize(r.fontSize)) out.fontSize = r.fontSize;
     if (isPriceMethod(r.priceMethod)) out.priceMethod = r.priceMethod;
-    if (Array.isArray(r.disabledModules)) {
-      out.disabledModules = r.disabledModules.filter((id): id is string => typeof id === 'string');
-    }
   }
   return out;
 };
@@ -69,7 +63,11 @@ export const loadSettings = (): AppSettings => {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
       try {
-        return normalize(JSON.parse(raw));
+        const parsed: unknown = JSON.parse(raw);
+        const settings = normalize(parsed);
+        // 早期版本可以在设置里关掉工具；现在所有工具常开，清掉残留的旧字段
+        if (parsed && typeof parsed === 'object' && 'disabledModules' in parsed) saveSettings(settings);
+        return settings;
       } catch {
         // 内容损坏：当作没有，从旧 key 或默认值重建
       }

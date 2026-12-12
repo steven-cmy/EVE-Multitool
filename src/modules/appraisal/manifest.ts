@@ -6,7 +6,6 @@ import routes from './routes';
 
 export default defineModule({
   id: 'appraisal',
-  optional: true,
   routes,
   // 别的模块把物品送来估价：先放进待估价队列，再跳到估价页
   setup: ({ router }) => {
