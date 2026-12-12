@@ -58,6 +58,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
       <h1>{{ $t('log.title') }}</h1>
     </header>
     <div class="panel-body log-body">
+      <p class="log-note"><RouterLink :to="{ name: 'log-live' }">{{ $t('live.open') }}</RouterLink></p>
       <p class="log-note">{{ $t('log.intro') }}</p>
       <p class="log-note">{{ $t('log.privacy') }}</p>
 

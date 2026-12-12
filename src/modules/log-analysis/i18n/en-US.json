@@ -110,5 +110,29 @@
       "other": "Could not read the ship or its fitting from ESI.",
       "note": "The theoretical DPS uses the ship the character is flying now, all skills at the level set in the fitting tool, and drones launched; if the log came from another ship, the percentage is only indicative. ESI data is cached for up to an hour."
     }
+  },
+  "live": {
+    "title": "Live combat meter",
+    "open": "Live meter (reads your log folder while you play)",
+    "toOffline": "Analyse log files",
+    "intro": "Pick your Gamelogs folder and this page follows the newest logs of all your characters, showing damage and repair per second. Keep this tab open while you play.",
+    "privacy": "Everything is read and computed in your browser; nothing is uploaded.",
+    "unsupported": "This browser cannot read a folder while it changes. Use Chrome or Edge, or analyse files with the offline page; a small helper app for other browsers is planned.",
+    "pick": "Choose Gamelogs folder",
+    "stop": "Stop",
+    "following": "Following {folder}",
+    "updated": "Updated {time} UTC",
+    "waiting": "Waiting for combat lines…",
+    "character": "Character",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Repair/s 30 s",
+    "taken10": "Taken/s 10 s",
+    "total": "Total damage",
+    "targets": "Targets",
+    "focus": "Focus",
+    "control": "Recent control and suppression",
+    "note": "The game writes logs with a delay of a few seconds, so figures lag slightly. Rates cover the last 10/30/60 seconds including the current one."
   }
 }

@@ -110,5 +110,29 @@
       "other": "Schiff oder Ausrüstung konnte nicht von ESI gelesen werden.",
       "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert."
     }
+  },
+  "live": {
+    "title": "Live-Kampfanzeige",
+    "open": "Live-Anzeige (liest Ihren Log-Ordner während des Spiels)",
+    "toOffline": "Logdateien analysieren",
+    "intro": "Wählen Sie den Gamelogs-Ordner; diese Seite folgt den neuesten Logs aller Charaktere und zeigt Schaden und Reparatur pro Sekunde. Lassen Sie den Tab während des Spiels offen.",
+    "privacy": "Alles wird in Ihrem Browser gelesen und berechnet; es wird nichts hochgeladen.",
+    "unsupported": "Dieser Browser kann einen sich ändernden Ordner nicht lesen. Nutzen Sie Chrome oder Edge oder die Offline-Seite; eine kleine Hilfs-App für andere Browser ist geplant.",
+    "pick": "Gamelogs-Ordner wählen",
+    "stop": "Stopp",
+    "following": "Folge {folder}",
+    "updated": "Aktualisiert {time} UTC",
+    "waiting": "Warte auf Kampfzeilen …",
+    "character": "Charakter",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Reparatur/s 30 s",
+    "taken10": "Erlitten/s 10 s",
+    "total": "Gesamtschaden",
+    "targets": "Ziele",
+    "focus": "Fokus",
+    "control": "Letzte Kontrolle und Unterdrückung",
+    "note": "Das Spiel schreibt Logs mit einigen Sekunden Verzögerung, die Werte hinken leicht nach. Raten gelten für die letzten 10/30/60 Sekunden inklusive der aktuellen."
   }
 }

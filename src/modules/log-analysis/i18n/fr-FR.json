@@ -110,5 +110,29 @@
       "other": "Impossible de lire le vaisseau ou son équipement depuis l’ESI.",
       "note": "Le DPS théorique utilise le vaisseau actuellement piloté, les compétences réglées dans l’outil d’équipement et les drones lancés ; si le journal vient d’un autre vaisseau, le pourcentage n’est qu’indicatif. Les données ESI sont mises en cache jusqu’à une heure."
     }
+  },
+  "live": {
+    "title": "Compteur de combat en direct",
+    "open": "Compteur en direct (lit votre dossier de journaux pendant la partie)",
+    "toOffline": "Analyser des fichiers journaux",
+    "intro": "Choisissez votre dossier Gamelogs : cette page suit les journaux les plus récents de tous vos personnages et affiche dégâts et réparations par seconde. Gardez cet onglet ouvert pendant la partie.",
+    "privacy": "Tout est lu et calculé dans votre navigateur ; rien n’est envoyé.",
+    "unsupported": "Ce navigateur ne peut pas lire un dossier qui change. Utilisez Chrome ou Edge, ou la page hors ligne ; une petite application d’aide pour les autres navigateurs est prévue.",
+    "pick": "Choisir le dossier Gamelogs",
+    "stop": "Arrêter",
+    "following": "Suivi de {folder}",
+    "updated": "Mis à jour {time} UTC",
+    "waiting": "En attente de lignes de combat…",
+    "character": "Personnage",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Réparation/s 30 s",
+    "taken10": "Subi/s 10 s",
+    "total": "Dégâts totaux",
+    "targets": "Cibles",
+    "focus": "Concentration",
+    "control": "Contrôle et suppression récents",
+    "note": "Le jeu écrit les journaux avec quelques secondes de retard : les chiffres sont légèrement décalés. Les taux couvrent les 10/30/60 dernières secondes, seconde courante comprise."
   }
 }

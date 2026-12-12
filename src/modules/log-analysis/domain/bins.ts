@@ -101,6 +101,11 @@ export class BinBuilder {
     return done;
   }
 
+  /** 当前桶所在整秒早于 `tSec` 时结算它（实时：不等下一个事件）。 */
+  flushBefore(tSec: number): SecondBin | undefined {
+    return this.cur && this.cur.t < tSec ? this.flush() : undefined;
+  }
+
   flush(): SecondBin | undefined {
     const d = this.cur;
     this.cur = undefined;

@@ -1,0 +1,135 @@
+import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import { LiveSession } from '../domain/live';
+import { LogTailer, type TailFile } from '../domain/tail';
+import { focusRate } from '../domain/targets';
+import type { ControlInterval } from '../domain/control';
+
+/** 只用到的 File System Access 接口（TypeScript 的 DOM 库里没有）。 */
+interface DirHandle {
+  name: string;
+  values(): AsyncIterable<{ kind: string; name: string; getFile(): Promise<File> }>;
+}
+type Picker = (opts?: { mode?: 'read' }) => Promise<DirHandle>;
+
+export const liveSupported = (): boolean => typeof window !== 'undefined' && typeof (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker === 'function';
+
+const NAME_RE = /^(\d{4})(\d{2})(\d{2})_\d{6}(?:_\d+)?\.txt$/;
+/** 文件名里的会话日期早于这么多天就不看（目录里可能有上千个旧文件）。 */
+const MAX_AGE_DAYS = 3;
+
+export interface LiveRow {
+  char: string;
+  name: string;
+  dps: { 10: number; 30: number; 60: number };
+  hps30: number;
+  taken10: number;
+  dmgOut: number;
+  repOut: number;
+}
+export interface LiveSnapshot {
+  rows: LiveRow[];
+  targets: { key: string; damage: number; share: number }[];
+  focus: number;
+  control: ControlInterval[];
+  at: number;
+}
+
+/** 目录 → `TailFile` 列表：只对近几天的会话文件调用 getFile。 */
+export function dirLister(dir: DirHandle, now: () => number = Date.now): () => Promise<TailFile[]> {
+  return async () => {
+    const out: TailFile[] = [];
+    const minDay = now() - MAX_AGE_DAYS * 86400_000;
+    for await (const entry of dir.values()) {
+      const m = entry.kind === 'file' ? NAME_RE.exec(entry.name) : null;
+      if (!m || Date.UTC(+m[1], +m[2] - 1, +m[3]) + 86400_000 < minDay) continue;
+      const file = await entry.getFile();
+      out.push({
+        name: entry.name,
+        size: file.size,
+        lastModified: file.lastModified,
+        read: async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer()),
+      });
+    }
+    return out;
+  };
+}
+
+export function snapshotOf(session: LiveSession, now: number): LiveSnapshot {
+  const rows: LiveRow[] = [];
+  const total = new Map<string, number>();
+  const control: ControlInterval[] = [];
+  for (const c of session.chars.values()) {
+    const m = c.metrics;
+    rows.push({ char: c.char, name: c.name ?? c.char, dps: { 10: m.dps(10), 30: m.dps(30), 60: m.dps(60) }, hps30: m.hps(30), taken10: m.takenDps(10), dmgOut: m.totals.dmgOut, repOut: m.totals.repOut });
+    for (const [k, v] of m.byTarget) total.set(k, (total.get(k) ?? 0) + v);
+    control.push(...m.intervals());
+  }
+  const all = [...total].map(([key, damage]) => ({ key, damage })).sort((a, b) => b.damage - a.damage);
+  const sum = all.reduce((a, b) => a + b.damage, 0);
+  const stats = all.map((t) => ({ key: t.key, damage: t.damage, byPlayer: new Map<string, number>(), hits: 0, first: 0, last: 0, deflected: 0 }));
+  return {
+    rows: rows.sort((a, b) => b.dps[30] - a.dps[30]),
+    targets: all.slice(0, 8).map((t) => ({ ...t, share: sum ? t.damage / sum : 0 })),
+    focus: focusRate(stats).rate,
+    control: control.sort((a, b) => b.end - a.end).slice(0, 12),
+    at: now,
+  };
+}
+
+export function useLiveSession() {
+  const running = ref(false);
+  const error = ref<string | undefined>();
+  const folder = ref('');
+  const snapshot = shallowRef<LiveSnapshot | undefined>();
+  let session: LiveSession | undefined;
+  let worker: Worker | undefined;
+  let fallback: ReturnType<typeof setInterval> | undefined;
+  let busy = false;
+
+  const tick = async () => {
+    if (!session || busy) return;
+    busy = true;
+    try {
+      await session.step(Date.now());
+      snapshot.value = snapshotOf(session, Date.now());
+      error.value = undefined;
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+    } finally {
+      busy = false;
+    }
+  };
+
+  async function start(): Promise<void> {
+    const picker = (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker;
+    if (!picker) return;
+    let dir: DirHandle;
+    try {
+      dir = await picker({ mode: 'read' });
+    } catch {
+      return; // 用户取消
+    }
+    folder.value = dir.name;
+    session = new LiveSession(new LogTailer(dirLister(dir)));
+    running.value = true;
+    if (typeof Worker !== 'undefined') {
+      worker = new Worker(new URL('./tick.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = () => void tick();
+      worker.postMessage('start');
+    } else fallback = setInterval(() => void tick(), 1000);
+    void tick();
+  }
+
+  function stop(): void {
+    worker?.postMessage('stop');
+    worker?.terminate();
+    worker = undefined;
+    if (fallback) clearInterval(fallback);
+    fallback = undefined;
+    session = undefined;
+    running.value = false;
+  }
+
+  onBeforeUnmount(stop);
+  return { running, error, folder, snapshot, start, stop, supported: liveSupported() };
+}
