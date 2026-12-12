@@ -109,3 +109,13 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 - 地址默认 `https://sde.evetech.net`，测试时可用 `SDE_BASE` 指向别处；`USER_AGENT` 同其他模块。
 - 运维接口 `/v1/admin/status` 的 `sde` 里有命中、过期、未命中、上游请求数和按表的请求排名。
 - 后端没应答时，前端退回直连 CCP，每个浏览器是独立客户端，只受并发上限和 429/503 退避约束，不额外降频；前端在浏览器控制台运行 `__eveSdeStats()` 查看本页面发出的 SDE 请求数（按表，分 backend / fallback / direct）。
+
+## 实时房间转发（`MODULES` 里加 `relay`）
+
+给“多人实时战斗统计”用：队员的页面或本机小程序每秒上传自己的汇总数据，后端按房间合并，只把汇总（成员速率、目标表、控制表）以变化量的形式广播给观看端。只在内存里，不落库，重启后房间消失。
+
+- 创建房间 `POST /v1/relay/rooms` 得到 8 位房间码（A–Z、2–7）和房主令牌；队员只凭房间码加入，不要求登录；房主令牌只用于踢人（`POST /v1/relay/rooms/{码}/kick`）和关房（`.../close`）。
+- 上传和观看都走 WebSocket：`/v1/relay/rooms/{码}/ws`。上传端先发 `hello` 再发 `bins`（每条消息不超过 2 KB，稳态每秒一条；连接内令牌桶容量 30、每秒补 2 条，用于掉线重连后补发）；观看端发 `sub`，可选 `every`（1–10 秒一次）和 `detail`（`members` 或只要队伍汇总的 `team`）。
+- 限制：每房间 256 人；空闲 30 分钟、最长 6 小时关闭；每个 IP 同时最多 32 个连接、每小时最多建 10 个房间；全局最多 200 个房间（`RELAY_MAX_ROOMS`、`RELAY_MAX_MEMBERS` 可调）。客户端 IP 取 `CF-Connecting-IP`（Cloudflare 隧道会带上），没有时取 `X-Forwarded-For` 的第一项，再没有就共用一个桶。
+- WebSocket 要能穿过你的反向代理或隧道（Cloudflare 隧道默认支持）；服务端不做 permessage-deflate。
+- 带宽（序列化后的字节数，测试里 256 人的房间）：每人每秒一条上传约 330 B，256 人合计入站约 83 KB/s；观看端首次完整快照约 37 KB，之后只发变化的成员行（全员 DPS 都在变的战斗里，每秒约 256 行 × 120 B ≈ 30 KB/s 一个观看端，用 `every` 调到 2–5 秒或用 `team` 模式可降到每秒 4 KB 以下）。`/v1/admin/status` 的 `relay` 里有房间数、成员数、连接数和累计收发字节。

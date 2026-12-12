@@ -13,6 +13,7 @@ eve-mod-kills.workspace = true
 eve-mod-esi.workspace = true
 eve-mod-icons.workspace = true
 eve-mod-sde.workspace = true
+eve-mod-relay.workspace = true
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
