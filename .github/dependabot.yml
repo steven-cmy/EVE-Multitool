@@ -46,3 +46,22 @@ updates:
     directory: /helper
     schedule:
       interval: weekly
+  # 基础镜像：基础镜像都钉了具体版本，升级走 PR。litestream 暂不升级（先忽略）。
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /deploy/nas/kuma-provision
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /deploy/nas
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: litestream/litestream

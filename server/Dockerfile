@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM rust:1-slim AS build
+FROM rust:1.100.1-slim-trixie AS build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential \
  && rm -rf /var/lib/apt/lists/*
@@ -11,7 +11,7 @@ RUN cargo build --release --locked -p eve-server
 # 图标生成器（TurtleTools，独立的 Cargo 工程），服务端按需调用它生成图标
 RUN cargo build --release --locked --manifest-path vendor/turtletools/eveicongenerator/Cargo.toml
 
-FROM debian:stable-slim
+FROM debian:trixie-20261123-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
