@@ -3,7 +3,7 @@ import { analyzeKills } from '../analysis';
 import { linkBetween, mergeBattles, overlapRatio, DEFAULT_BATTLE_OPTIONS } from '../battle';
 import { clusterEngagements } from '../engagement';
 import { normalizeKills } from '../normalize';
-import { buildTimeline } from '../timeline';
+import { buildTimeline, cumulativeBySide } from '../timeline';
 import { buildTopology } from '../topology';
 import { entityOfParty, expandBattles, topParties } from '../track';
 import type { KillSource } from '../discover';
@@ -231,6 +231,23 @@ describe('buildTimeline', () => {
     const victimSide = assignment.get('a:1')!;
     expect(timeline.buckets[0]!.bySide.get(victimSide)).toMatchObject({ losses: 1, iskLost: 100, pointsLost: 1 });
     expect(buildTimeline([], assignment).buckets).toEqual([]);
+  });
+});
+
+describe('cumulativeBySide', () => {
+  it('按时间段累加，空桶保持上一段的总量', () => {
+    const timeline = {
+      bucketMs: 60_000,
+      startMs: 0,
+      buckets: [
+        { at: 0, bySide: new Map([['s', { losses: 1, iskLost: 100, pointsLost: 2 }]]) },
+        { at: 60_000, bySide: new Map() },
+        { at: 120_000, bySide: new Map([['s', { losses: 1, iskLost: 50, pointsLost: 3 }]]) },
+      ],
+    };
+    expect(cumulativeBySide(timeline, ['s'], 'isk').get('s')).toEqual([100, 100, 150]);
+    expect(cumulativeBySide(timeline, ['s'], 'points').get('s')).toEqual([2, 2, 5]);
+    expect(cumulativeBySide(timeline, ['x'], 'isk').get('x')).toEqual([0, 0, 0]);
   });
 });
 

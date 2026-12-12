@@ -54,3 +54,22 @@ export interface TimelineKill {
   color: string;
   title: string;
 }
+
+/** 每拨按时间段累加的总量：第 i 个值是到第 i 段结束为止的累计损失（ISK 或点数） */
+export function cumulativeBySide(
+  timeline: Timeline,
+  sideIds: string[],
+  metric: 'isk' | 'points',
+): Map<string, number[]> {
+  return new Map(
+    sideIds.map((id) => {
+      let total = 0;
+      const values = timeline.buckets.map((bucket) => {
+        const entry = bucket.bySide.get(id);
+        total += (metric === 'points' ? entry?.pointsLost : entry?.iskLost) ?? 0;
+        return total;
+      });
+      return [id, values];
+    }),
+  );
+}

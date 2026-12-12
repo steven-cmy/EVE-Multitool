@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
-import type { Timeline, TimelineKill } from '@/modules/battle-report/domain/timeline';
+import { cumulativeBySide, type Timeline, type TimelineKill } from '@/modules/battle-report/domain/timeline';
 import { clockUtc, useHoverFraction } from '@/modules/battle-report/ui/useHover';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 
@@ -20,16 +20,17 @@ const props = defineProps<{
 const WIDTH = 600;
 const HEIGHT = 110;
 
-const valueOf = (entry: { iskLost: number; pointsLost: number } | undefined): number =>
-  (props.metric === 'points' ? entry?.pointsLost : entry?.iskLost) ?? 0;
+/** 每拨的累计曲线（不是各时段的增量） */
+const totals = computed(() =>
+  cumulativeBySide(props.timeline, props.sideIds, props.metric ?? 'isk'),
+);
 
 const { fraction, onMove, onLeave } = useHoverFraction();
-/** 悬停位置所在时间段，以及各方在该段的数值 */
+/** 悬停位置所在时间段，以及各方到该段结束时的累计值 */
 const hover = computed(() => {
   const { buckets, startMs, bucketMs } = props.timeline;
   if (fraction.value === null || buckets.length === 0) return null;
   const index = Math.min(buckets.length - 1, Math.floor(fraction.value * buckets.length));
-  const bucket = buckets[index]!;
   const text = props.format ?? ((value: number) => String(Math.round(value)));
   return {
     at: (index + 0.5) / buckets.length,
@@ -37,7 +38,7 @@ const hover = computed(() => {
     rows: props.sideIds.map((id, sideIndex) => ({
       id,
       color: sideColor(id, sideIndex),
-      text: text(valueOf(bucket.bySide.get(id))),
+      text: text(totals.value.get(id)?.[index] ?? 0),
     })),
   };
 });
@@ -46,7 +47,7 @@ const lines = computed(() => {
   const { buckets } = props.timeline;
   const max = Math.max(
     1,
-    ...buckets.flatMap((bucket) => props.sideIds.map((id) => valueOf(bucket.bySide.get(id)))),
+    ...[...totals.value.values()].flat(),
   );
   const step = WIDTH / Math.max(1, buckets.length);
   return props.sideIds.map((id, sideIndex) => ({
@@ -55,7 +56,7 @@ const lines = computed(() => {
     points: buckets
       .map((bucket, index) => {
         const x = (index + 0.5) * step;
-        const y = HEIGHT - 2 - (valueOf(bucket.bySide.get(id)) / max) * (HEIGHT - 8);
+        const y = HEIGHT - 2 - ((totals.value.get(id)?.[index] ?? 0) / max) * (HEIGHT - 8);
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(' '),
