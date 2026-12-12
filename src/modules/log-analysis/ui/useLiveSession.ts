@@ -1,5 +1,7 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import { backendBase } from '@/core/backend';
 import { LiveSession } from '../domain/live';
+import { RelayUplink, roomSocketUrl, type LinkStatus } from '../domain/relayClient';
 import { LogTailer, type TailFile } from '../domain/tail';
 import { focusRate } from '../domain/targets';
 import type { ControlInterval } from '../domain/control';
@@ -82,6 +84,12 @@ export function useLiveSession() {
   const folder = ref('');
   const snapshot = shallowRef<LiveSnapshot | undefined>();
   let session: LiveSession | undefined;
+  let uplink: RelayUplink | undefined;
+  const shareCode = ref('');
+  const shareStatus = ref<LinkStatus | undefined>();
+  const shareBacklog = ref(0);
+  const shareError = ref<string | undefined>();
+  const hideTargets = ref(false);
   let worker: Worker | undefined;
   let fallback: ReturnType<typeof setInterval> | undefined;
   let busy = false;
@@ -91,6 +99,12 @@ export function useLiveSession() {
     busy = true;
     try {
       await session.step(Date.now());
+      if (uplink) {
+        uplink.setChars(new Map([...session.chars].map(([k, c]) => [k, c.name])));
+        uplink.tick();
+        shareBacklog.value = uplink.backlog;
+        shareError.value = uplink.error;
+      }
       snapshot.value = snapshotOf(session, Date.now());
       error.value = undefined;
     } catch (e) {
@@ -110,7 +124,7 @@ export function useLiveSession() {
       return; // 用户取消
     }
     folder.value = dir.name;
-    session = new LiveSession(new LogTailer(dirLister(dir)));
+    session = new LiveSession(new LogTailer(dirLister(dir)), { onBins: (bins) => uplink?.push(bins) });
     running.value = true;
     if (typeof Worker !== 'undefined') {
       worker = new Worker(new URL('./tick.worker.ts', import.meta.url), { type: 'module' });
@@ -120,7 +134,28 @@ export function useLiveSession() {
     void tick();
   }
 
+  /** 把本机的每秒数据上传到房间（只传每秒汇总；可选不带目标名）。 */
+  function share(code: string): void {
+    stopShare();
+    shareCode.value = code.toUpperCase();
+    shareError.value = undefined;
+    uplink = new RelayUplink(roomSocketUrl(backendBase(), shareCode.value), {
+      factory: (url) => new WebSocket(url) as unknown as import('../domain/relayClient').WsLike,
+      hideTargets: () => hideTargets.value,
+      onStatus: (st) => (shareStatus.value = st),
+    });
+  }
+
+  function stopShare(): void {
+    uplink?.stop();
+    uplink = undefined;
+    shareStatus.value = undefined;
+    shareCode.value = '';
+    shareBacklog.value = 0;
+  }
+
   function stop(): void {
+    stopShare();
     worker?.postMessage('stop');
     worker?.terminate();
     worker = undefined;
@@ -131,5 +166,5 @@ export function useLiveSession() {
   }
 
   onBeforeUnmount(stop);
-  return { running, error, folder, snapshot, start, stop, supported: liveSupported() };
+  return { running, error, folder, snapshot, start, stop, supported: liveSupported(), share, stopShare, shareCode, shareStatus, shareBacklog, shareError, hideTargets };
 }

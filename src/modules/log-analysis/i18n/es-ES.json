@@ -133,6 +133,52 @@
     "targets": "Objetivos",
     "focus": "Concentración",
     "control": "Control y supresión recientes",
-    "note": "El juego escribe los registros con unos segundos de retraso, así que las cifras van algo atrasadas. Las tasas cubren los últimos 10/30/60 segundos incluido el actual."
+    "note": "El juego escribe los registros con unos segundos de retraso, así que las cifras van algo atrasadas. Las tasas cubren los últimos 10/30/60 segundos incluido el actual.",
+    "share": {
+      "title": "Compartir en una sala de equipo",
+      "intro": "Crea una sala y pasa el código a tus compañeros, o únete a una. Solo se suben totales por segundo (daño por objetivo, reparación, control), no líneas en bruto.",
+      "create": "Crear sala",
+      "code": "Código de sala",
+      "join": "Unirse a la sala",
+      "in": "Sala {code}: {status}; {backlog} segundos sin confirmar",
+      "view": "Abrir vista de equipo",
+      "leave": "Salir de la sala",
+      "hide": "No subir nombres de objetivos (se muestran como «?»)",
+      "rate": "Se crearon demasiadas salas desde aquí; inténtalo más tarde.",
+      "failed": "No se pudo crear la sala.",
+      "notFound": "Esa sala no existe o se cerró."
+    }
+  },
+  "room": {
+    "title": "Vista de equipo en vivo",
+    "toLive": "Mi medidor en vivo",
+    "intro": "Introduce el código de sala que compartió un compañero para ver el daño, la reparación y el control de todos en un solo sitio. Solo se comparten totales por segundo, nunca líneas de registro en bruto.",
+    "noBackend": "Las salas en vivo necesitan el servicio de backend, que no está configurado aquí.",
+    "code": "Código de sala",
+    "every": "Actualización",
+    "teamOnly": "Solo totales del equipo (ahorra ancho de banda)",
+    "join": "Unirse",
+    "close": "Cerrar sala",
+    "kick": "Expulsar",
+    "idle": "Inactivo (s)",
+    "badCode": "Un código de sala tiene 8 caracteres (A–Z, 2–7).",
+    "status": {
+      "connecting": "Conectando…",
+      "open": "Conectado",
+      "reconnecting": "Reconectando…",
+      "closed": "Desconectado"
+    },
+    "errors": {
+      "full": "La sala está llena.",
+      "banned": "Te han expulsado de esta sala.",
+      "closed": "La sala se cerró.",
+      "version": "Esta página no coincide con la versión del servidor; recárgala.",
+      "too-fast": "Envío demasiado rápido; se cerró la conexión.",
+      "too-large": "Un mensaje era demasiado grande; se cerró la conexión.",
+      "bad-message": "El servidor rechazó un mensaje.",
+      "error": "La sala informó de un error."
+    },
+    "team": "{n} miembros · DPS del equipo {dps} (30 s) · reparación {hps}/s · concentración {focus} · actualizado {time} UTC",
+    "note": "Cada miembro sube como máximo un mensaje pequeño por segundo; la página muestra los últimos segundos, así que los valores van unos segundos por detrás del juego."
   }
 }

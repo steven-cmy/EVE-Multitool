@@ -133,6 +133,52 @@
     "targets": "Ziele",
     "focus": "Fokus",
     "control": "Letzte Kontrolle und Unterdrückung",
-    "note": "Das Spiel schreibt Logs mit einigen Sekunden Verzögerung, die Werte hinken leicht nach. Raten gelten für die letzten 10/30/60 Sekunden inklusive der aktuellen."
+    "note": "Das Spiel schreibt Logs mit einigen Sekunden Verzögerung, die Werte hinken leicht nach. Raten gelten für die letzten 10/30/60 Sekunden inklusive der aktuellen.",
+    "share": {
+      "title": "In Teamraum teilen",
+      "intro": "Erstellen Sie einen Raum und geben Sie den Code weiter oder treten Sie einem bei. Es werden nur Sekundensummen hochgeladen (Schaden je Ziel, Reparatur, Kontrolle), keine Roh-Logzeilen.",
+      "create": "Raum erstellen",
+      "code": "Raumcode",
+      "join": "Raum beitreten",
+      "in": "Raum {code}: {status}; {backlog} Sekunden noch unbestätigt",
+      "view": "Teamansicht öffnen",
+      "leave": "Raum verlassen",
+      "hide": "Zielnamen nicht hochladen (Ziele erscheinen als „?“)",
+      "rate": "Zu viele Räume erstellt; später erneut versuchen.",
+      "failed": "Raum konnte nicht erstellt werden.",
+      "notFound": "Dieser Raum existiert nicht oder wurde geschlossen."
+    }
+  },
+  "room": {
+    "title": "Live-Teamansicht",
+    "toLive": "Meine Live-Anzeige",
+    "intro": "Geben Sie den geteilten Raumcode ein, um Schaden, Reparatur und Kontrolle aller an einem Ort zu sehen. Es werden nur Sekundensummen geteilt, nie Roh-Logzeilen.",
+    "noBackend": "Live-Räume benötigen den Backend-Dienst, der hier nicht konfiguriert ist.",
+    "code": "Raumcode",
+    "every": "Aktualisierung",
+    "teamOnly": "Nur Teamsummen (spart Bandbreite)",
+    "join": "Beitreten",
+    "close": "Raum schließen",
+    "kick": "Entfernen",
+    "idle": "Leerlauf (s)",
+    "badCode": "Ein Raumcode besteht aus 8 Zeichen (A–Z, 2–7).",
+    "status": {
+      "connecting": "Verbinde …",
+      "open": "Verbunden",
+      "reconnecting": "Verbindung wird wiederhergestellt …",
+      "closed": "Getrennt"
+    },
+    "errors": {
+      "full": "Der Raum ist voll.",
+      "banned": "Sie wurden aus diesem Raum entfernt.",
+      "closed": "Der Raum wurde geschlossen.",
+      "version": "Diese Seite passt nicht zur Serverversion; bitte neu laden.",
+      "too-fast": "Zu schnell gesendet; die Verbindung wurde getrennt.",
+      "too-large": "Eine Nachricht war zu groß; die Verbindung wurde getrennt.",
+      "bad-message": "Der Server hat eine Nachricht abgelehnt.",
+      "error": "Der Raum meldete einen Fehler."
+    },
+    "team": "{n} Mitglieder · Team-DPS {dps} (30 s) · Reparatur {hps}/s · Fokus {focus} · aktualisiert {time} UTC",
+    "note": "Jedes Mitglied sendet höchstens eine kleine Nachricht pro Sekunde; die Seite zeigt die letzten Sekunden, daher hinken die Werte dem Spiel um einige Sekunden hinterher."
   }
 }
