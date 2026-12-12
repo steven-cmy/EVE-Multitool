@@ -148,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onMounted, ref, watch } from 'vue';
+import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -343,7 +343,7 @@ const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
   return title ? h('div', { class: 'appraisal-short', title }, [price(value)]) : price(value);
 };
 
-const columns = computed(() => [
+const allColumns = computed(() => [
   {
     title: '',
     key: 'icon',
@@ -478,6 +478,23 @@ const columns = computed(() => [
       `${(row.volume * row.quantity).toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
   },
 ]);
+
+// 窄屏（theme.css 里 600px 的那一档）只留名称、数量、单价（卖单价）和总价，其余列折叠，免得表格横向拖
+const narrow = ref(false);
+const NARROW_ONLY = new Set(['icon', 'buy', 'volume']);
+onMounted(() => {
+  if (typeof window.matchMedia !== 'function') return;
+  const query = window.matchMedia('(max-width: 600px)');
+  narrow.value = query.matches;
+  const update = (event: MediaQueryListEvent) => (narrow.value = event.matches);
+  query.addEventListener('change', update);
+  onBeforeUnmount(() => query.removeEventListener('change', update));
+});
+const columns = computed(() =>
+  narrow.value
+    ? allColumns.value.filter((column) => !NARROW_ONLY.has(column.key))
+    : allColumns.value,
+);
 
 const kindOf = (row: AppraisalRow, form: 'bpc' | 'bpo'): RowKind =>
   row.published === false ? 'removed' : form === 'bpc' ? 'bpc' : 'market';

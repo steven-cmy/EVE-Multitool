@@ -17,7 +17,11 @@
             {{ i18n.t('market.orderList.structureGrant') }}
           </RouterLink>
         </p>
-        <ul v-else-if="marking" class="order-legend" :aria-label="i18n.t('market.orderList.legend.title')">
+        <ul
+          v-else-if="marking"
+          class="order-legend"
+          :aria-label="i18n.t('market.orderList.legend.title')"
+        >
           <li><i class="swatch swatch-near"></i>{{ i18n.t('market.orderList.legend.near') }}</li>
           <li><i class="swatch swatch-far"></i>{{ i18n.t('market.orderList.legend.far') }}</li>
           <li><i class="swatch swatch-dock"></i>{{ i18n.t('market.orderList.legend.dock') }}</li>
@@ -34,7 +38,12 @@
           @click="showSettings = !showSettings"
         />
       </div>
-      <n-modal v-model:show="showSettings" preset="card" :title="i18n.t('market.orderList.settings.title')" style="width: min(480px, calc(100vw - 32px))">
+      <n-modal
+        v-model:show="showSettings"
+        preset="card"
+        :title="i18n.t('market.orderList.settings.title')"
+        style="width: min(480px, calc(100vw - 32px))"
+      >
         <OrderSettingsPanel />
       </n-modal>
       <p v-if="showStructureHint" class="order-hint">
@@ -53,7 +62,12 @@
           <span v-if="side.rows.length > 1" class="order-sort-hint">
             {{ i18n.t('market.orderList.sortHint') }}
           </span>
-          <n-button v-if="!isDefaultSort(side.key)" size="tiny" secondary @click="prefs[side.key] = defaultSort(side.key)">
+          <n-button
+            v-if="!isDefaultSort(side.key)"
+            size="tiny"
+            secondary
+            @click="prefs[side.key] = defaultSort(side.key)"
+          >
             {{ i18n.t('market.orderList.sortReset') }}
           </n-button>
         </h3>
@@ -62,7 +76,11 @@
           <table class="order-table">
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
-              <col v-for="col in columns" :key="col.column" :class="['col-' + col.column, { opt: col.optional }]" />
+              <col
+                v-for="col in columns"
+                :key="col.column"
+                :class="['col-' + col.column, { opt: col.optional }]"
+              />
             </colgroup>
             <thead>
               <tr>
@@ -86,7 +104,9 @@
                     <span class="sort-label">{{ i18n.t('market.orderList.' + col.column) }}</span>
                     <span v-if="sortInfo(prefs[side.key], col.column)" class="sort-mark">
                       {{ sortInfo(prefs[side.key], col.column)!.direction === 'asc' ? '▲' : '▼' }}
-                      <sup v-if="prefs[side.key].length > 1">{{ sortInfo(prefs[side.key], col.column)!.priority }}</sup>
+                      <sup v-if="prefs[side.key].length > 1">{{
+                        sortInfo(prefs[side.key], col.column)!.priority
+                      }}</sup>
                     </span>
                   </button>
                 </th>
@@ -99,13 +119,20 @@
               <tr
                 v-for="row in visible(side)"
                 :key="row.id"
-                :class="[row.mark?.tone && 'mark-' + row.mark.tone, row.mark?.background && 'mark-' + row.mark.background]"
+                :class="[
+                  row.mark?.tone && 'mark-' + row.mark.tone,
+                  row.mark?.background && 'mark-' + row.mark.background,
+                ]"
               >
                 <td class="num" :title="row.total">{{ row.quantity }}</td>
                 <td class="num order-price"><PriceText :value="row.price" /></td>
                 <td class="order-location">
                   <div class="order-loc">
-                    <span v-if="row.security !== undefined" class="order-sec" :style="{ color: row.secColor }">
+                    <span
+                      v-if="row.security !== undefined"
+                      class="order-sec"
+                      :style="{ color: row.secColor }"
+                    >
                       {{ row.security }}
                     </span>
                     <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
@@ -120,7 +147,12 @@
             </tbody>
           </table>
           <p v-if="side.rows.length > RENDER_LIMIT" class="order-limit">
-            {{ i18n.t('market.orderList.limited', { shown: int(RENDER_LIMIT), total: int(side.rows.length) }) }}
+            {{
+              i18n.t('market.orderList.limited', {
+                shown: int(RENDER_LIMIT),
+                total: int(side.rows.length),
+              })
+            }}
           </p>
         </div>
       </section>
@@ -142,7 +174,12 @@ import {
   resolveStationNames,
   resolveStructureName,
 } from '@/core/esi/names';
-import { DEFAULT_SCOPES, SCOPE_LOCATION, SCOPE_STRUCTURE_MARKETS, SCOPE_STRUCTURES } from '@/core/esi/scopes';
+import {
+  DEFAULT_SCOPES,
+  SCOPE_LOCATION,
+  SCOPE_STRUCTURE_MARKETS,
+  SCOPE_STRUCTURES,
+} from '@/core/esi/scopes';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -201,7 +238,9 @@ const ALL_COLUMNS: { column: OrderColumn; numeric?: boolean; optional?: boolean 
 ];
 
 /** 距离列只在开启「按位置标记」后显示（关闭时界面与原来一致） */
-const columns = computed(() => ALL_COLUMNS.filter((col) => col.column !== 'distance' || prefs.value.mark));
+const columns = computed(() =>
+  ALL_COLUMNS.filter((col) => col.column !== 'distance' || prefs.value.mark),
+);
 
 /** 买单和卖单各自独立排序，优先级记在浏览器里 */
 const prefsStore = useOrderPrefsStore();
@@ -223,7 +262,9 @@ const { int } = useMarketFormat();
 const loading = ref(true);
 const error = ref<string>();
 const orders = shallowRef<MarketOrder[]>([]);
-const systems = shallowRef<Map<number, { name: string; security: number; regionId: number }>>(new Map());
+const systems = shallowRef<Map<number, { name: string; security: number; regionId: number }>>(
+  new Map(),
+);
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
@@ -314,9 +355,7 @@ const structureStore = useStructureMarketStore();
 /** 能读建筑市场的角色：已登录并授权了建筑市场 scope */
 const marketCharacter = computed(() => {
   const character = tokens.activeCharacter;
-  return character &&
-    !character.needsLogin &&
-    character.scopes.includes(SCOPE_STRUCTURE_MARKETS)
+  return character && !character.needsLogin && character.scopes.includes(SCOPE_STRUCTURE_MARKETS)
     ? character.id
     : undefined;
 });
@@ -368,12 +407,19 @@ const loadStructures = async () => {
   if (rows.some((row) => row !== undefined)) {
     const next = new Map(systems.value);
     for (const row of rows) {
-      if (row) next.set(row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] });
+      if (row)
+        next.set(row[0], {
+          name: systemRowName(row, lang.value),
+          security: row[4],
+          regionId: row[3],
+        });
     }
     systems.value = next;
   }
   structureOrders.value = result.orders;
-  const parts = [i18n.t('market.structures.progress', { loaded: result.loaded, total: result.total })];
+  const parts = [
+    i18n.t('market.structures.progress', { loaded: result.loaded, total: result.total }),
+  ];
   if (result.denied) parts.push(i18n.t('market.structures.denied', { count: result.denied }));
   if (result.failed) parts.push(i18n.t('market.structures.failed', { count: result.failed }));
   structureStatus.value = result.total === 0 ? undefined : parts.join(' · ');
@@ -397,7 +443,10 @@ const buildRow = (order: MarketOrder) => {
     locationId: order.location_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
-    total: order.volume_total === undefined ? '' : `${int(order.volume_remain)} / ${int(order.volume_total)}`,
+    total:
+      order.volume_total === undefined
+        ? ''
+        : `${int(order.volume_remain)} / ${int(order.volume_total)}`,
     price: order.price,
     security: system ? formatSecurity(system.security) : undefined,
     secColor: system ? secColor(system.security) : undefined,
@@ -416,7 +465,12 @@ const buildRow = (order: MarketOrder) => {
   };
 };
 
-const { status: markStatus, markFor, distanceOf, refresh: refreshMarks } = useOrderMarks({
+const {
+  status: markStatus,
+  markFor,
+  distanceOf,
+  refresh: refreshMarks,
+} = useOrderMarks({
   enabled: computed(() => prefs.value.mark),
   regionOf: (systemId) => systems.value.get(systemId)?.regionId,
 });
@@ -468,7 +522,8 @@ const sides = computed(() => {
   ];
 });
 
-const visible = (side: { rows: unknown[] }) => (side.rows as ReturnType<typeof buildRow>[]).slice(0, RENDER_LIMIT);
+const visible = (side: { rows: unknown[] }) =>
+  (side.rows as ReturnType<typeof buildRow>[]).slice(0, RENDER_LIMIT);
 
 /** 当前显示的订单所在地点（去重）；只解析这些，点开订单 tab 才会走到这里 */
 const shownLocationIds = computed(() => {
@@ -512,7 +567,8 @@ const loadPlaceNames = async (ids: number[]) => {
 watch(
   () => `${shownLocationIds.value.join(',')}|${structureCharacter.value ?? ''}`,
   () => {
-    if (!loading.value && shownLocationIds.value.length > 0) void loadPlaceNames(shownLocationIds.value);
+    if (!loading.value && shownLocationIds.value.length > 0)
+      void loadPlaceNames(shownLocationIds.value);
   },
   { immediate: true },
 );
@@ -530,7 +586,9 @@ const loadOrders = async (): Promise<MarketOrder[]> => {
       getUniverseOrders(props.typeId),
       listRegions().catch(() => []),
     ]);
-    const known = regions.filter((region) => region.regionID >= 10_000_000 && region.regionID < 11_000_000).length;
+    const known = regions.filter(
+      (region) => region.regionID >= 10_000_000 && region.regionID < 11_000_000,
+    ).length;
     coverage.value = {
       loaded: result.loadedRegions.length,
       total: Math.max(known, result.mirroredRegions.length),
@@ -559,13 +617,20 @@ const load = async () => {
   structureStatus.value = undefined;
   try {
     const list = await loadOrders();
-    const ids = [...new Set(list.map((order) => order.system_id).filter((id): id is number => id !== undefined))];
+    const ids = [
+      ...new Set(
+        list.map((order) => order.system_id).filter((id): id is number => id !== undefined),
+      ),
+    ];
     const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
     if (request !== latest) return;
     systems.value = new Map(
       rows
         .filter((row) => row !== undefined)
-        .map((row) => [row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] }]),
+        .map((row) => [
+          row[0],
+          { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] },
+        ]),
     );
     orders.value = list;
     placeNames.value = new Map();
@@ -576,7 +641,8 @@ const load = async () => {
     void loadStructures();
   } catch (err) {
     if (request !== latest) return;
-    error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
+    error.value =
+      err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
   } finally {
     if (request === latest) loading.value = false;
   }
@@ -587,9 +653,19 @@ watch(
   () => void loadStructures(),
 );
 
-watch(() => [props.typeId, props.location.regionId, props.location.stationId, props.universe, lang.value], load, {
-  immediate: true,
-});
+watch(
+  () => [
+    props.typeId,
+    props.location.regionId,
+    props.location.stationId,
+    props.universe,
+    lang.value,
+  ],
+  load,
+  {
+    immediate: true,
+  },
+);
 </script>
 
 <style scoped>
@@ -732,7 +808,6 @@ tr.mark-dock {
   filter: brightness(1.15);
 }
 
-
 .order-table {
   width: 100%;
   min-width: 700px;
@@ -873,6 +948,20 @@ tr.mark-dock {
 
   .order-table .opt {
     display: none;
+  }
+
+  /* 横向滚动时固定第一列，看右边的价格和地点时还知道是哪一行 */
+  .order-table th:first-child,
+  .order-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
+
+  .order-table th:first-child {
+    background: var(--panel-sub);
+    z-index: 2;
   }
 }
 </style>
