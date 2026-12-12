@@ -66,6 +66,8 @@
       "moveTo": "移到另一方",
       "reset": "重置阵营",
       "newSide": "新建一方",
+      "exclude": "排除（不计入任何一边）",
+      "excluded": "已排除（不计入统计）",
       "noAlliance": "无联盟",
       "moveLeft": "移到上一方",
       "moveRight": "移到下一方（最后一方再点会新建一方）"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "各时段损失 ISK",
-      "axis": "{start} – {end}（UTC），每根柱 {minutes} 分钟"
+      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟"
     },
     "links": {
       "title": "为什么算同一场战斗",

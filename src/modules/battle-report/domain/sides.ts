@@ -13,6 +13,8 @@ import type { BattleKill } from './types';
  */
 
 export const OTHER_SIDE = 'other';
+/** 手动排除：这一方不计入任何一边，也不进统计、曲线和击杀列表 */
+export const EXCLUDED_SIDE = 'excluded';
 
 export type PartyKey = string;
 

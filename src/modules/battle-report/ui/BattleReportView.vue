@@ -307,12 +307,32 @@
                           {{ side.label }}
                         </option>
                         <option :value="NEW_SIDE">{{ $t('br.detail.newSide') }}</option>
+                        <option :value="EXCLUDED_SIDE">{{ $t('br.detail.exclude') }}</option>
                       </select>
                     </li>
                   </ul>
                 </details>
               </section>
             </div>
+            <section v-if="current.analysis.excluded.length" class="br-excluded">
+              <h4>{{ $t('br.detail.excluded') }}</h4>
+              <ul>
+                <li v-for="key in current.analysis.excluded" :key="key">
+                  <span>{{ partyName(key) }}</span>
+                  <select
+                    :value="EXCLUDED_SIDE"
+                    :aria-label="$t('br.detail.moveTo')"
+                    @change="moveParty(key, ($event.target as HTMLSelectElement).value)"
+                  >
+                    <option :value="EXCLUDED_SIDE">{{ $t('br.detail.exclude') }}</option>
+                    <option v-for="side in sideOptions" :key="side.id" :value="side.id">
+                      {{ side.label }}
+                    </option>
+                    <option :value="NEW_SIDE">{{ $t('br.detail.newSide') }}</option>
+                  </select>
+                </li>
+              </ul>
+            </section>
             <p v-if="lookingUpLone" class="br-note" role="status">{{ $t('br.lone.looking') }}</p>
             <p v-if="isManual" class="br-note">
               <n-button size="tiny" quaternary @click="resetSides">{{
@@ -584,7 +604,17 @@
               </n-tab-pane>
 
               <n-tab-pane name="timeline" :tab="$t('br.tabs.timeline')">
+                <n-radio-group
+                  v-model:value="timelineMetric"
+                  size="small"
+                  name="br-timeline-metric"
+                  class="br-curve-switch"
+                >
+                  <n-radio-button value="isk">{{ $t('br.curves.switchIsk') }}</n-radio-button>
+                  <n-radio-button value="points">{{ $t('br.curves.switchPoints') }}</n-radio-button>
+                </n-radio-group>
                 <BattleTimeline
+                  :metric="timelineMetric"
                   :kills="timelineKills"
                   :timeline="timeline"
                   :side-ids="rows.map((row) => row.id)"
@@ -748,7 +778,7 @@ import {
   parseUtcTime,
   type DiscoverResult,
 } from '@/modules/battle-report/domain/discover';
-import { clusterSides, OTHER_SIDE, type PartyKey } from '@/modules/battle-report/domain/sides';
+import { clusterSides, EXCLUDED_SIDE, OTHER_SIDE, type PartyKey } from '@/modules/battle-report/domain/sides';
 import type { SideStats } from '@/modules/battle-report/domain/stats';
 
 const i18n = useI18n();
@@ -1048,7 +1078,7 @@ const current = computed(() => {
   } else {
     analysis = analyzeKills(unit.kills, override);
   }
-  return { unit, analysis };
+  return { unit: { ...unit, kills: analysis.kills }, analysis };
 });
 const inferredParties = computed(() => {
   const unit = currentUnit.value;
@@ -1346,6 +1376,7 @@ const curves = computed(() =>
     : { startMs: 0, endMs: 0, bySide: new Map() },
 );
 const scoreCurve = ref<'isk' | 'points'>('isk');
+const timelineMetric = ref<'isk' | 'points'>('isk');
 const formatPoints = (value: number): string => String(Math.round(value));
 const curveSeries = (kind: 'damage' | 'isk' | 'points') =>
   new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));

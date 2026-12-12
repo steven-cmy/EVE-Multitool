@@ -6,7 +6,7 @@ export interface TimelineBucket {
   /** 桶的起点（毫秒） */
   at: number;
   /** 拨 → 这一桶里该拨的损失数与损失 ISK */
-  bySide: Map<string, { losses: number; iskLost: number }>;
+  bySide: Map<string, { losses: number; iskLost: number; pointsLost: number }>;
 }
 
 export interface Timeline {
@@ -36,9 +36,10 @@ export function buildTimeline(
     const party = partyKeyOf(kill.victim);
     const side = party ? (assignment.get(party) ?? OTHER_SIDE) : OTHER_SIDE;
     const bucket = buckets[Math.floor((Date.parse(kill.time) - startMs) / bucketMs)]!;
-    const entry = bucket.bySide.get(side) ?? { losses: 0, iskLost: 0 };
+    const entry = bucket.bySide.get(side) ?? { losses: 0, iskLost: 0, pointsLost: 0 };
     entry.losses += 1;
     entry.iskLost += kill.zkb?.totalValue ?? kill.iskValue;
+    entry.pointsLost += kill.zkb?.points ?? 0;
     bucket.bySide.set(side, entry);
   }
   return { bucketMs, startMs, buckets };

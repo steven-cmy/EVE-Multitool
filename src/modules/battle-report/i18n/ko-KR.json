@@ -66,6 +66,8 @@
       "moveTo": "다른 진영으로 이동",
       "reset": "진영 초기화",
       "newSide": "새 진영",
+      "exclude": "제외(어느 편에도 포함 안 함)",
+      "excluded": "제외됨(집계 안 함)",
       "noAlliance": "얼라이언스 없음",
       "moveLeft": "이전 진영으로 이동",
       "moveRight": "다음 진영으로 이동 (마지막에서는 새 진영)"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "시간대별 손실 ISK",
-      "axis": "{start} – {end}(UTC), 막대 하나당 {minutes}분"
+      "axis": "{start} – {end}(UTC), 구간당 {minutes}분"
     },
     "links": {
       "title": "같은 전투로 보는 이유",
