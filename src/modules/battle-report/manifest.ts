@@ -4,7 +4,6 @@ import routes from './routes';
 
 export default defineModule({
   id: 'battle-report',
-  optional: true,
   routes,
   nav: [
     {

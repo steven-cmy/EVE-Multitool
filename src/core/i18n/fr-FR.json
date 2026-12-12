@@ -161,11 +161,6 @@
       "normal": "Standard",
       "larger": "Plus grand",
       "largest": "Maximum"
-    },
-    "modules": {
-      "title": "Outils",
-      "hint": "Désactivez les outils que vous n’utilisez pas. Ils disparaissent du menu et de la page d’accueil ; le changement s’applique après rechargement.",
-      "reload": "Recharger pour appliquer"
     }
   }
 }

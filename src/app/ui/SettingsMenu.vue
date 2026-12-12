@@ -5,7 +5,6 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
 import { FONT_SCALE, FONT_SIZES, PRICE_METHODS } from '@/core/settings/settings';
-import { optionalManifests } from '@/app/modules';
 
 // 总设置：只放全站通用的设置；各工具自己的设置留在工具页里
 const { t, locale } = useI18n();
@@ -14,13 +13,6 @@ const marketStore = useMarketStore();
 const settings = useSettingsStore();
 
 const languages = langStore.availableLocales();
-
-// 可以开关的工具：名字用它在顶栏里的名称
-const toggleable = optionalManifests.flatMap((manifest) =>
-  manifest.nav?.[0] ? [{ id: manifest.id, title: manifest.nav[0].title }] : [],
-);
-const reload = () => window.location.reload();
-const isEnabled = (id: string) => !settings.disabledModules.includes(id);
 </script>
 
 <template>
@@ -92,29 +84,6 @@ const isEnabled = (id: string) => !settings.disabledModules.includes(id);
             </button>
           </div>
           <p class="note">{{ t('settings.priceMethodNote') }}</p>
-        </div>
-      </section>
-
-      <section class="group">
-        <h3>{{ t('settings.modules.title') }}</h3>
-        <div class="field" role="group" :aria-label="t('settings.modules.title')">
-          <div class="langs">
-            <button
-              v-for="tool in toggleable"
-              :key="tool.id"
-              type="button"
-              class="choice"
-              :class="{ 'is-on': isEnabled(tool.id) }"
-              :aria-pressed="isEnabled(tool.id)"
-              @click="settings.setModuleEnabled(tool.id, !isEnabled(tool.id))"
-            >
-              {{ t(tool.title) }}
-            </button>
-          </div>
-          <p class="note">{{ t('settings.modules.hint') }}</p>
-          <button v-if="settings.modulesChanged" type="button" class="choice is-on" @click="reload">
-            {{ t('settings.modules.reload') }}
-          </button>
         </div>
       </section>
     </div>

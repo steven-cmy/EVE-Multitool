@@ -4,7 +4,6 @@ import routes from './routes';
 
 export default defineModule({
   id: 'reprocess',
-  optional: true,
   routes,
   nav: [
     {

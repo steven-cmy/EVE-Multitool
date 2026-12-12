@@ -4,7 +4,6 @@ import routes from './routes';
 
 export default defineModule({
   id: 'fitting',
-  optional: true,
   routes,
   nav: [
     {
