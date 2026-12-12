@@ -8,7 +8,7 @@ const groups = new Map([
 ]);
 
 describe('buildComposition', () => {
-  it('按舰种汇总艘数，组内按船型从多到少，胶囊不计，查不到分类的归到未知', () => {
+  it('按舰种汇总艘数，舰种按体积从大到小，组内按艘数，胶囊不计，查不到分类的归到未知', () => {
     const result = buildComposition(
       [
         { shipTypeID: 1, pilots: 3, losses: 1 },
@@ -19,12 +19,19 @@ describe('buildComposition', () => {
       ],
       groups,
       'Unknown',
+      new Map([
+        [1, 486_000],
+        [2, 500_000],
+        [3, 92_000],
+      ]),
     );
     expect(result.map((g) => [g.name, g.count, g.lost])).toEqual([
       ['Battleship', 8, 1],
       ['Logistics', 4, 2],
       ['Unknown', 1, 0],
     ]);
-    expect(result[0]!.types.map((t) => t.shipTypeID)).toEqual([2, 1]);
+    expect(result[0]!.types.map((t) => t.shipTypeID)).toEqual([2, 1]); // 5 艘在前，3 艘在后
+    // 没有体积数据的未知舰种排在最后，即使它的艘数比后勤少
+    expect(result.map((g) => g.name)).toEqual(['Battleship', 'Logistics', 'Unknown']);
   });
 });

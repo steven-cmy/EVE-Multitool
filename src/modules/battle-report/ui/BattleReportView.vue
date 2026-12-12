@@ -588,6 +588,7 @@
                             <th class="num">{{ $t('br.pilots.damage') }}</th>
                             <th class="num">{{ $t('br.cols.kills') }}</th>
                             <th class="num">{{ $t('br.pilots.lostValue') }}</th>
+                            <th class="num">{{ $t('br.cols.points') }}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -609,8 +610,9 @@
                             </td>
                             <td class="num">{{ ship.kills }}</td>
                             <td class="num">
-                              {{ ship.losses ? `${ship.losses} × ${formatCompactPrice(ship.lostValue / ship.losses)}` : '—' }}
+                              {{ ship.losses ? formatCompactPrice(ship.lostValue) : '—' }}
                             </td>
+                            <td class="num">{{ ship.losses ? Math.round(ship.points) : '—' }}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -822,25 +824,23 @@
                     <p v-if="!composition.get(row.id)?.length" class="br-muted">—</p>
                     <ul v-else class="br-comp">
                       <li v-for="group in composition.get(row.id)" :key="group.groupID">
-                        <details>
-                          <summary>
-                            <span class="br-comp-name">{{ group.name }}</span>
-                            <span class="num">{{ group.count }}</span>
-                            <span v-if="group.lost" class="br-muted num">
-                              · {{ $t('br.composition.lost', { count: group.lost }) }}
+                        <div class="br-comp-group">
+                          <span class="br-comp-name">{{ group.name }}</span>
+                          <span class="num">{{ group.count }}</span>
+                          <span v-if="group.lost" class="br-muted num">
+                            · {{ $t('br.composition.lost', { count: group.lost }) }}
+                          </span>
+                        </div>
+                        <ul class="br-comp-types">
+                          <li v-for="type in group.types" :key="type.shipTypeID">
+                            <EveImage category="types" :id="type.shipTypeID" :size="24" />
+                            <span class="br-comp-name">{{ shipName(type.shipTypeID) }}</span>
+                            <span class="num">{{ type.count }}</span>
+                            <span v-if="type.lost" class="br-muted num">
+                              · {{ $t('br.composition.lost', { count: type.lost }) }}
                             </span>
-                          </summary>
-                          <ul class="br-comp-types">
-                            <li v-for="type in group.types" :key="type.shipTypeID">
-                              <EveImage category="types" :id="type.shipTypeID" :size="24" />
-                              <span class="br-comp-name">{{ shipName(type.shipTypeID) }}</span>
-                              <span class="num">{{ type.count }}</span>
-                              <span v-if="type.lost" class="br-muted num">
-                                · {{ $t('br.composition.lost', { count: type.lost }) }}
-                              </span>
-                            </li>
-                          </ul>
-                        </details>
+                          </li>
+                        </ul>
                       </li>
                     </ul>
                   </section>
@@ -1087,6 +1087,8 @@ const systemRows = ref(new Map<number, SdeSystemSearchRow>());
 const shipNames = ref(new Map<number, string>());
 /** 船型 → 舰种分类（战列舰、巡洋舰……），舰队组成用 */
 const shipGroups = ref(new Map<number, { groupID: number; name: string }>());
+/** 船型 → 体积（SDE），舰队组成按它从大到小排 */
+const shipVolumes = ref(new Map<number, number>());
 
 const formatUtc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
@@ -1503,6 +1505,7 @@ const composition = computed(() =>
         pilotData.value.get(row.id)?.ships ?? [],
         shipGroups.value,
         i18n.t('br.composition.unknown'),
+        shipVolumes.value,
       ),
     ]),
   ),
@@ -1655,7 +1658,13 @@ watch(
     const groupIDs = new Map<number, number>();
     const needGroups = [...typeIDs].filter((id) => !shipGroups.value.has(id));
     const groupTypes = await Promise.all(needGroups.map((id) => getType(id).catch(() => undefined)));
-    for (const type of groupTypes) if (type) groupIDs.set(type.typeID, type.groupID);
+    const nextVolumes = new Map(shipVolumes.value);
+    for (const type of groupTypes) {
+      if (!type) continue;
+      groupIDs.set(type.typeID, type.groupID);
+      nextVolumes.set(type.typeID, type.volume ?? 0);
+    }
+    shipVolumes.value = nextVolumes;
     const groupRows = new Map(
       await Promise.all(
         [...new Set(groupIDs.values())].map(
@@ -2227,21 +2236,26 @@ onMounted(async () => {
   margin: 0;
   padding: 0;
 }
-.br-comp summary {
+.br-comp-group {
   display: flex;
   gap: var(--s2);
   align-items: center;
-  cursor: pointer;
   padding: var(--s1) 0;
+  font-weight: 600;
 }
 .br-comp-name {
   flex: 1;
+}
+.br-comp-types {
+  margin-left: var(--s3);
+  padding-left: var(--s3);
+  border-left: 1px solid var(--line);
 }
 .br-comp-types li {
   display: flex;
   gap: var(--s2);
   align-items: center;
-  padding: 2px 0 2px var(--s4);
+  padding: 2px 0;
 }
 .br-row-link {
   cursor: pointer;

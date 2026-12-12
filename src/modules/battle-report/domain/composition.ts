@@ -25,11 +25,14 @@ export interface CompositionGroup {
 /**
  * 一队的舰队组成：按舰种分类（战列舰、巡洋舰、后勤……）汇总艘数，再展开到具体船型。
  * 只用击毁报告里有的参与者船型；胶囊不算；查不到分类的归到 groupID 0（名字由调用方给）。
+ * 舰种从大到小排：看组里最大一艘的体积（SDE 的 volume，旗舰 > 无畏 > 战列 > 战巡 > 巡洋 > 驱逐 > 护卫），
+ * 体积一样再看艘数；没有体积数据的排在最后。组内的船型按艘数从多到少，名次不重要，只求稳定。
  */
 export function buildComposition(
   ships: CompositionShip[],
   groupOf: ReadonlyMap<number, { groupID: number; name: string }>,
   unknownName: string,
+  volumeOf: ReadonlyMap<number, number> = new Map(),
 ): CompositionGroup[] {
   const groups = new Map<number, CompositionGroup>();
   for (const ship of ships) {
@@ -47,8 +50,12 @@ export function buildComposition(
     group.types.push({ shipTypeID: ship.shipTypeID, count: ship.pilots, lost: ship.losses });
     groups.set(info.groupID, group);
   }
+  const volume = (typeID: number) => volumeOf.get(typeID) ?? 0;
+  const biggest = (group: CompositionGroup) => Math.max(0, ...group.types.map((t) => volume(t.shipTypeID)));
   for (const group of groups.values()) {
     group.types.sort((a, b) => b.count - a.count || a.shipTypeID - b.shipTypeID);
   }
-  return [...groups.values()].sort((a, b) => b.count - a.count || a.groupID - b.groupID);
+  return [...groups.values()].sort(
+    (a, b) => biggest(b) - biggest(a) || b.count - a.count || a.groupID - b.groupID,
+  );
 }

@@ -112,7 +112,7 @@
         "low": "geringe"
       }
     },
-    "composition": { "title": "Flottenzusammensetzung", "unknown": "Unbekannte Klasse", "lost": "{count} verloren", "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen. Klasse öffnen für die genauen Schiffstypen." },
+    "composition": { "title": "Flottenzusammensetzung", "unknown": "Unbekannte Klasse", "lost": "{count} verloren", "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen." },
     "listMode": { "pilot": "Piloten", "ship": "Schiffe", "shipCol": "Schiff" },
     "share": {
       "shipPilots": "{count} Piloten",

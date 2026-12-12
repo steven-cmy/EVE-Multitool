@@ -63,6 +63,8 @@ export interface ShipDamage {
   /** 这种船被击毁的次数与损失价值 */
   losses: number;
   lostValue: number;
+  /** 这种船被击毁的那些击杀的 zKill 点数合计 */
+  points: number;
 }
 
 export interface PartyGroup {
@@ -112,6 +114,7 @@ export function computePilots(
   }
   const pilots = new Map<string, Map<number, Work>>();
   const sideDamage = new Map<string, number>();
+  const shipPoints = new Map<string, Map<number, number>>();
   const shipByType = new Map<string, Map<number, { chars: Set<number>; damage: number }>>();
 
   const pilotOf = (
@@ -182,6 +185,12 @@ export function computePilots(
         const diedAt = Date.parse(kill.time);
         const prev = victim.diedAt.get(kill.victim.shipTypeID);
         if (prev === undefined || diedAt < prev) victim.diedAt.set(kill.victim.shipTypeID, diedAt);
+        const pointsOf = shipPoints.get(victimSide) ?? new Map<number, number>();
+        pointsOf.set(
+          kill.victim.shipTypeID,
+          (pointsOf.get(kill.victim.shipTypeID) ?? 0) + (kill.zkb?.points ?? 0),
+        );
+        shipPoints.set(victimSide, pointsOf);
         victim.lossList.push({
           shipTypeID: kill.victim.shipTypeID,
           killmailID: kill.killmailID,
@@ -273,6 +282,7 @@ export function computePilots(
         damage: entry.damage,
         share: damage > 0 ? entry.damage / damage : 0,
         ...(shipTotals.get(shipTypeID) ?? { kills: 0, losses: 0, lostValue: 0 }),
+        points: shipPoints.get(sideId)?.get(shipTypeID) ?? 0,
       }))
       .sort((a, b) => b.damage - a.damage || a.shipTypeID - b.shipTypeID);
     const counts = new Map<PartyKey, number>();

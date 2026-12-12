@@ -112,7 +112,7 @@
         "low": "faible"
       }
     },
-    "composition": { "title": "Composition de la flotte", "unknown": "Classe inconnue", "lost": "{count} perdus", "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues. Ouvrez une classe pour voir les types exacts." },
+    "composition": { "title": "Composition de la flotte", "unknown": "Classe inconnue", "lost": "{count} perdus", "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues." },
     "listMode": { "pilot": "Pilotes", "ship": "Vaisseaux", "shipCol": "Vaisseau" },
     "share": {
       "shipPilots": "{count} pilotes",
