@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import type { CurvePoints } from '@/modules/battle-report/domain/curves';
+import { clockUtc, useHoverFraction } from '@/modules/battle-report/ui/useHover';
 
 /** 各方随时间累计的曲线（总伤害或损失 ISK）：阶梯线，颜色对应拨，右上角标最大值 */
 const props = defineProps<{
@@ -28,6 +29,24 @@ const endValue = (id: string): number => {
 };
 const span = computed(() => Math.max(1, props.endMs - props.startMs));
 
+const { fraction, onMove, onLeave } = useHoverFraction();
+/** 悬停位置的时间，以及各方在那一刻的累计值（阶梯线：取不晚于该时刻的最后一个点） */
+const hover = computed(() => {
+  if (fraction.value === null) return null;
+  const at = props.startMs + fraction.value * span.value;
+  const rows = props.sideIds.flatMap((id, index) => {
+    const points = props.series.get(id);
+    if (!points?.length) return [];
+    let value = 0;
+    for (const point of points) {
+      if (point.at <= at) value = point.value;
+      else break;
+    }
+    return [{ id, color: sideColor(id, index), text: props.format(value) }];
+  });
+  return { at: fraction.value, time: clockUtc(at), rows };
+});
+
 const lines = computed(() =>
   props.sideIds.flatMap((id, index) => {
     const points = props.series.get(id);
@@ -53,17 +72,37 @@ const lines = computed(() =>
       {{ title }}
       <span class="curves-max">{{ format(max) }}</span>
     </figcaption>
-    <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" preserveAspectRatio="none" role="img" :aria-label="title">
-      <polyline
-        v-for="line in lines"
-        :key="line.id"
-        :points="line.points"
-        fill="none"
-        :stroke="line.color"
-        stroke-width="2"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
+    <div class="hover-wrap" @mousemove="onMove" @mouseleave="onLeave">
+      <svg
+        :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+        preserveAspectRatio="none"
+        role="img"
+        :aria-label="title"
+      >
+        <polyline
+          v-for="line in lines"
+          :key="line.id"
+          :points="line.points"
+          fill="none"
+          :stroke="line.color"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <div v-if="hover" class="hover-line" :style="{ left: `${hover.at * 100}%` }" />
+      <div
+        v-if="hover"
+        class="hover-tip"
+        :class="{ flip: hover.at > 0.6 }"
+        :style="{ left: `${hover.at * 100}%` }"
+      >
+        <div class="hover-time">{{ hover.time }}</div>
+        <div v-for="row in hover.rows" :key="row.id">
+          <span class="hover-dot" :style="{ background: row.color }" />
+          {{ labels[row.id] ?? row.id }} <b>{{ row.text }}</b>
+        </div>
+      </div>
+    </div>
     <ul class="curves-legend">
       <li v-for="(id, index) in sideIds" :key="id">
         <span class="curves-dot" :style="{ background: sideColor(id, index) }" />
@@ -113,5 +152,42 @@ const lines = computed(() =>
 .curves-end {
   margin-left: var(--s2);
   color: var(--muted);
+}
+.hover-wrap {
+  position: relative;
+}
+.hover-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--muted);
+  pointer-events: none;
+}
+.hover-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 2;
+  margin-left: 8px;
+  padding: var(--s2) var(--s3);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.hover-tip.flip {
+  transform: translateX(calc(-100% - 16px));
+}
+.hover-time {
+  color: var(--muted);
+}
+.hover-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s2);
+  border-radius: 2px;
 }
 </style>

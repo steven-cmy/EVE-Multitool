@@ -615,6 +615,7 @@
                 </n-radio-group>
                 <BattleTimeline
                   :metric="timelineMetric"
+                  :format="timelineMetric === 'isk' ? formatCompactPrice : formatPoints"
                   :kills="timelineKills"
                   :timeline="timeline"
                   :side-ids="rows.map((row) => row.id)"

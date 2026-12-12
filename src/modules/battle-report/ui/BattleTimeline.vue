@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import type { Timeline, TimelineKill } from '@/modules/battle-report/domain/timeline';
+import { clockUtc, useHoverFraction } from '@/modules/battle-report/ui/useHover';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 
 /** 各拨按时间段的损失（ISK 或点数）：每拨一条折线，颜色对应拨 */
@@ -12,6 +13,8 @@ const props = defineProps<{
   labels: Record<string, string>;
   kills?: TimelineKill[];
   metric?: 'isk' | 'points';
+  /** 把悬停的数值写成人话 */
+  format?: (value: number) => string;
 }>();
 
 const WIDTH = 600;
@@ -19,6 +22,25 @@ const HEIGHT = 110;
 
 const valueOf = (entry: { iskLost: number; pointsLost: number } | undefined): number =>
   (props.metric === 'points' ? entry?.pointsLost : entry?.iskLost) ?? 0;
+
+const { fraction, onMove, onLeave } = useHoverFraction();
+/** 悬停位置所在时间段，以及各方在该段的数值 */
+const hover = computed(() => {
+  const { buckets, startMs, bucketMs } = props.timeline;
+  if (fraction.value === null || buckets.length === 0) return null;
+  const index = Math.min(buckets.length - 1, Math.floor(fraction.value * buckets.length));
+  const bucket = buckets[index]!;
+  const text = props.format ?? ((value: number) => String(Math.round(value)));
+  return {
+    at: (index + 0.5) / buckets.length,
+    time: `${clockUtc(startMs + index * bucketMs)} – ${clockUtc(startMs + (index + 1) * bucketMs)}`,
+    rows: props.sideIds.map((id, sideIndex) => ({
+      id,
+      color: sideColor(id, sideIndex),
+      text: text(valueOf(bucket.bySide.get(id))),
+    })),
+  };
+});
 
 const lines = computed(() => {
   const { buckets } = props.timeline;
@@ -52,33 +74,50 @@ const markers = computed(() => {
     .map((kill) => {
       const at = Math.min(1, Math.max(0, (Date.parse(kill.time) - startMs) / total));
       let row = lastInRow.findIndex((last) => at - last >= MIN_GAP);
-      if (row < 0) row = lastInRow.length < ICON_ROWS ? lastInRow.length : lastInRow.indexOf(Math.min(...lastInRow));
+      if (row < 0)
+        row =
+          lastInRow.length < ICON_ROWS
+            ? lastInRow.length
+            : lastInRow.indexOf(Math.min(...lastInRow));
       lastInRow[row] = at;
       return { kill, left: at * 100, row };
     });
 });
-const markerRows = computed(() => Math.min(ICON_ROWS, Math.max(1, ...markers.value.map((m) => m.row + 1))));
+const markerRows = computed(() =>
+  Math.min(ICON_ROWS, Math.max(1, ...markers.value.map((m) => m.row + 1))),
+);
 </script>
 
 <template>
   <div class="tl">
-    <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" preserveAspectRatio="none" role="img">
-      <polyline
-        v-for="line in lines"
-        :key="line.id"
-        :points="line.points"
-        :stroke="line.stroke"
-        fill="none"
-        stroke-width="2"
-        stroke-linejoin="round"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
-    <div
-      v-if="markers.length"
-      class="tl-kills"
-      :style="{ height: `${markerRows * 26 + 4}px` }"
-    >
+    <div class="hover-wrap" @mousemove="onMove" @mouseleave="onLeave">
+      <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" preserveAspectRatio="none" role="img">
+        <polyline
+          v-for="line in lines"
+          :key="line.id"
+          :points="line.points"
+          :stroke="line.stroke"
+          fill="none"
+          stroke-width="2"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <div v-if="hover" class="hover-line" :style="{ left: `${hover.at * 100}%` }" />
+      <div
+        v-if="hover"
+        class="hover-tip"
+        :class="{ flip: hover.at > 0.6 }"
+        :style="{ left: `${hover.at * 100}%` }"
+      >
+        <div class="hover-time">{{ hover.time }}</div>
+        <div v-for="row in hover.rows" :key="row.id">
+          <span class="hover-dot" :style="{ background: row.color }" />
+          {{ labels[row.id] ?? row.id }} <b>{{ row.text }}</b>
+        </div>
+      </div>
+    </div>
+    <div v-if="markers.length" class="tl-kills" :style="{ height: `${markerRows * 26 + 4}px` }">
       <a
         v-for="marker in markers"
         :key="marker.kill.id"
@@ -141,6 +180,43 @@ const markerRows = computed(() => Math.min(ICON_ROWS, Math.max(1, ...markers.val
   display: inline-block;
   width: 10px;
   height: 10px;
+  margin-right: var(--s2);
+  border-radius: 2px;
+}
+.hover-wrap {
+  position: relative;
+}
+.hover-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--muted);
+  pointer-events: none;
+}
+.hover-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 2;
+  margin-left: 8px;
+  padding: var(--s2) var(--s3);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.hover-tip.flip {
+  transform: translateX(calc(-100% - 16px));
+}
+.hover-time {
+  color: var(--muted);
+}
+.hover-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
   margin-right: var(--s2);
   border-radius: 2px;
 }
