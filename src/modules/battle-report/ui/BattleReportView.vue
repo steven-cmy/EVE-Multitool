@@ -606,13 +606,7 @@
                                   :href="zkillShipUrl(ship.shipTypeID)"
                                 />
                                 <strong>{{ shipName(ship.shipTypeID) }}</strong>
-                                <n-tag
-                                  v-if="techOf(ship.shipTypeID)"
-                                  size="tiny"
-                                  :type="techOf(ship.shipTypeID) === 't3' ? 'error' : techOf(ship.shipTypeID) === 't2' ? 'warning' : 'info'"
-                                  :bordered="false"
-                                  >{{ $t(`br.tech.${techOf(ship.shipTypeID)}`) }}</n-tag
-                                >
+                                <TechBadge v-if="techOf(ship.shipTypeID)" :tech="techOf(ship.shipTypeID)!" />
                               </div>
                             </td>
                             <td class="num">{{ ship.pilots }}</td>
@@ -670,13 +664,7 @@
                         <EveImage category="types" :id="ship.shipTypeID" :size="24" />
                         <span class="br-bar-name">
                           {{ shipName(ship.shipTypeID) }}
-                          <n-tag
-                            v-if="techOf(ship.shipTypeID)"
-                            size="tiny"
-                            :type="techOf(ship.shipTypeID) === 't3' ? 'error' : techOf(ship.shipTypeID) === 't2' ? 'warning' : 'info'"
-                            :bordered="false"
-                            >{{ $t(`br.tech.${techOf(ship.shipTypeID)}`) }}</n-tag
-                          >
+                          <TechBadge v-if="techOf(ship.shipTypeID)" :tech="techOf(ship.shipTypeID)!" />
                           <span class="br-muted">×{{ ship.pilots }}</span>
                         </span>
                         <span class="br-bar-track">
@@ -790,24 +778,53 @@
                         <td>
                           <EveImage category="types" :id="row.shipTypeID" :size="20" />
                           {{ shipName(row.shipTypeID) }}
+                          <TechBadge v-if="techOf(row.shipTypeID)" :tech="techOf(row.shipTypeID)!" />
                         </td>
-                        <td>
-                          <EveImage
-                            v-if="row.victimParty"
-                            :category="partyCategory(row.victimParty)"
-                            :id="partyId(row.victimParty)"
-                            :size="20"
-                            :href="zkillPartyUrl(row.victimParty)"
-                          />
+                        <td class="br-victim">
                           <a
-                            v-if="row.victimParty"
+                            v-if="row.victimCharacterID"
                             class="br-zk"
-                            :href="zkillPartyUrl(row.victimParty)"
+                            :href="zkillEntityUrl('character', row.victimCharacterID)"
                             target="_blank"
                             rel="noopener noreferrer"
-                            >{{ partyName(row.victimParty) }}</a
+                            @click.stop
+                            ><strong>{{ characterName(row.victimCharacterID) }}</strong></a
                           >
-                          <template v-else>—</template>
+                          <div v-if="row.victimCorporationID">
+                            <EveImage
+                              category="corporations"
+                              :id="row.victimCorporationID"
+                              :size="20"
+                              :href="zkillEntityUrl('corporation', row.victimCorporationID)"
+                            />
+                            <a
+                              class="br-zk"
+                              :href="zkillEntityUrl('corporation', row.victimCorporationID)"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              @click.stop
+                              >{{ nameOf(row.victimCorporationID) }}</a
+                            >
+                          </div>
+                          <div v-if="row.victimAllianceID">
+                            <EveImage
+                              category="alliances"
+                              :id="row.victimAllianceID"
+                              :size="20"
+                              :href="zkillEntityUrl('alliance', row.victimAllianceID)"
+                            />
+                            <a
+                              class="br-zk"
+                              :href="zkillEntityUrl('alliance', row.victimAllianceID)"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              @click.stop
+                              >{{ nameOf(row.victimAllianceID) }}</a
+                            >
+                          </div>
+                          <template v-if="!row.victimCharacterID && !row.victimCorporationID && !row.victimAllianceID"
+                            >—</template
+                          >
                         </td>
                         <td>
                           <span
@@ -846,9 +863,7 @@
                         <div class="br-comp-group">
                           <span class="br-comp-name">
                             {{ group.name }}
-                            <n-tag v-if="group.t2" size="tiny" type="warning" :bordered="false">{{
-                              $t('br.tech.t2')
-                            }}</n-tag>
+                            <TechBadge v-if="group.t2" tech="t2" />
                           </span>
                           <span class="num">{{ group.count }}</span>
                           <span v-if="group.lost" class="br-muted num">
@@ -860,13 +875,7 @@
                             <EveImage category="types" :id="type.shipTypeID" :size="24" />
                             <span class="br-comp-name">
                               {{ shipName(type.shipTypeID) }}
-                              <n-tag
-                                v-if="type.tech"
-                                size="tiny"
-                                :type="type.tech === 't3' ? 'error' : type.tech === 't2' ? 'warning' : 'info'"
-                                :bordered="false"
-                                >{{ $t(`br.tech.${type.tech}`) }}</n-tag
-                              >
+                              <TechBadge v-if="type.tech" :tech="type.tech" />
                             </span>
                             <span class="num">{{ type.count }}</span>
                             <span v-if="type.lost" class="br-muted num">
@@ -911,13 +920,14 @@ import {
   type SdeSystemSearchRow,
 } from '@/core/industry';
 import { getGroup, getType, pickLocale } from '@/core/sde';
-import { getImageUrl } from '@/core/images';
+import { getBadgeUrls, getImageUrl } from '@/core/images';
 import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { buildComposition } from '@/modules/battle-report/domain/composition';
 import { buildShipTech, type ShipTech } from '@/modules/battle-report/domain/shipTech';
 import { loadFittingIndexRows } from '@/core/sde/fittingIndex';
+import TechBadge from '@/modules/battle-report/ui/TechBadge.vue';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
 import { buildCurves } from '@/modules/battle-report/domain/curves';
@@ -1399,6 +1409,12 @@ const copyShare = async () => {
             listMode.value === 'ship'
               ? (data?.ships ?? []).map((ship) => ({
                   name: shipName(ship.shipTypeID),
+                  badgeUrl: techOf(ship.shipTypeID)
+                    ? getBadgeUrls(`meta-${techOf(ship.shipTypeID)}`)[0]
+                    : undefined,
+                  badgeText: techOf(ship.shipTypeID)
+                    ? i18n.t(`br.tech.${techOf(ship.shipTypeID)}`)
+                    : undefined,
                   shipName: '',
                   shipIcon: iconUrl('types', ship.shipTypeID),
                   org: i18n.t('br.share.shipPilots', { count: ship.pilots }),
@@ -2302,6 +2318,12 @@ onMounted(async () => {
   gap: var(--s2);
   align-items: center;
   padding: 2px 0;
+}
+.br-victim div {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  white-space: normal;
 }
 .br-row-link {
   cursor: pointer;

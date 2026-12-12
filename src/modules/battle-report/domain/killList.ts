@@ -27,6 +27,10 @@ export interface KillListRow {
   shipTypeID: number;
   /** 受害者所属的联盟（没有联盟用军团）；都没有时为空 */
   victimParty?: PartyKey;
+  /** 受害者的飞行员、军团、联盟（有什么给什么，页面三者都显示） */
+  victimCharacterID?: number;
+  victimCorporationID?: number;
+  victimAllianceID?: number;
   /** 受害者所在的拨；没有归属时为空 */
   sideId?: string;
   isk: number;
@@ -48,6 +52,9 @@ export function buildKillList(
         solarSystemID: kill.solarSystemID,
         shipTypeID: kill.victim.shipTypeID,
         victimParty,
+        victimCharacterID: kill.victim.characterID,
+        victimCorporationID: kill.victim.corporationID,
+        victimAllianceID: kill.victim.allianceID,
         sideId: victimParty ? assignment.get(victimParty) : undefined,
         isk: kill.zkb?.totalValue ?? kill.iskValue,
         points: kill.zkb?.points ?? 0,

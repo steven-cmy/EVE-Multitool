@@ -15,6 +15,9 @@ export interface SharePilotInput {
   allianceIcon?: string;
   /** 军团名 · 联盟名 */
   org: string;
+  /** 船体口径时名字后面的科技等级角标：官方角标图（取不到就画文字） */
+  badgeUrl?: string;
+  badgeText?: string;
   lostValue: number;
   losses: number;
   damage: number;
@@ -69,6 +72,8 @@ export interface SharePilotLine {
   corpIcon?: string;
   allianceIcon?: string;
   name: string;
+  badgeUrl?: string;
+  badgeText?: string;
   sub: string;
   lost: string;
   damage: string;
@@ -129,6 +134,8 @@ export function buildShareModel(input: ShareInput): ShareModel {
       corpIcon: pilot.corpIcon,
       allianceIcon: pilot.allianceIcon,
       name: pilot.name,
+      badgeUrl: pilot.badgeUrl,
+      badgeText: pilot.badgeText,
       sub: [pilot.shipName, pilot.org].filter(Boolean).join(' · '),
       lost: pilot.losses > 0 ? input.formatIsk(pilot.lostValue) : '',
       damage:
@@ -228,7 +235,8 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
   for (const column of model.columns) {
     for (const group of column.groups) if (group.icon) urls.add(group.icon);
     for (const pilot of column.pilots) {
-      for (const url of [pilot.shipIcon, pilot.corpIcon, pilot.allianceIcon]) if (url) urls.add(url);
+      for (const url of [pilot.shipIcon, pilot.corpIcon, pilot.allianceIcon, pilot.badgeUrl])
+        if (url) urls.add(url);
     }
   }
   const loaded = new Map<string, HTMLImageElement | undefined>(
@@ -392,7 +400,21 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
       ctx.fillStyle = TEXT;
       ctx.font = `600 16px ${FONT}`;
       const nameMax = rightLost - 70 - (x + 60);
-      ctx.fillText(ellipsize(ctx, pilot.name, nameMax), x + 60, y + 24);
+      const nameText = ellipsize(ctx, pilot.name, nameMax - 40);
+      ctx.fillText(nameText, x + 60, y + 24);
+      if (pilot.badgeUrl || pilot.badgeText) {
+        const badgeX = x + 60 + ctx.measureText(nameText).width + 6;
+        const badge = pilot.badgeUrl ? loaded.get(pilot.badgeUrl) : undefined;
+        if (badge) {
+          ctx.drawImage(badge, badgeX, y + 10, 16, 16);
+        } else if (pilot.badgeText) {
+          ctx.fillStyle = ACCENT;
+          ctx.font = `700 12px ${FONT}`;
+          ctx.fillText(pilot.badgeText, badgeX, y + 24);
+          ctx.fillStyle = TEXT;
+          ctx.font = `600 16px ${FONT}`;
+        }
+      }
       ctx.fillStyle = MUTED;
       ctx.font = `400 13px ${FONT}`;
       ctx.fillText(ellipsize(ctx, pilot.sub, nameMax), x + 60, y + 43);

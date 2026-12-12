@@ -19,14 +19,14 @@ const kill = (id: number, time: string, victim: BattleKill['victim'], zkb = true
 describe('buildKillList', () => {
   const kills = [
     kill(3, '2026-12-01T18:02:00Z', { allianceID: 2, shipTypeID: 12, damageTaken: 1 }),
-    kill(1, '2026-12-01T18:00:00Z', { corporationID: 9, shipTypeID: 11, damageTaken: 1 }),
+    kill(1, '2026-12-01T18:00:00Z', { characterID: 77, corporationID: 9, allianceID: 5, shipTypeID: 11, damageTaken: 1 }),
     kill(2, '2026-12-01T18:00:00Z', { shipTypeID: 13, damageTaken: 1 }, false),
   ];
   const rows = buildKillList(
     kills,
     new Map([
       ['a:2', 'side-2'],
-      ['c:9', 'side-1'],
+      ['a:5', 'side-1'],
     ]),
   );
 
@@ -36,13 +36,17 @@ describe('buildKillList', () => {
 
   it('带上受害者的拨、zKill 的 ISK 和点数，以及 zKill 链接', () => {
     expect(rows[0]).toMatchObject({
-      victimParty: 'c:9',
+      victimParty: 'a:5',
       sideId: 'side-1',
       isk: 1001,
       points: 3,
       url: 'https://zkillboard.com/kill/1/',
     });
     expect(rows[2]!.sideId).toBe('side-2');
+  });
+
+  it('受害者的飞行员、军团、联盟都带上，页面三者全显示', () => {
+    expect(rows[0]).toMatchObject({ victimCharacterID: 77, victimCorporationID: 9, victimAllianceID: 5 });
   });
 
   it('没有联盟军团、没有 zKill 数据时不报错', () => {
