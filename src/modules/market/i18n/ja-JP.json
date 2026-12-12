@@ -9,7 +9,6 @@
     "universeAll": "全リージョン",
     "universeCoverage": "{total} 中 {loaded} リージョンを集計 · データは最大 {minutes} 分前（リアルタイムではありません）",
     "structures": {
-      "label": "自分のプライベートストラクチャを含める",
       "grant": "ストラクチャ市場を許可",
       "login": "ログインして許可",
       "manage": "ストラクチャを管理",

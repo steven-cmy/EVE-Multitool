@@ -9,7 +9,6 @@
     "universeAll": "Alle Regionen",
     "universeCoverage": "{loaded} von {total} Regionen abgedeckt · Daten bis zu {minutes} Min. alt, nicht in Echtzeit",
     "structures": {
-      "label": "Meine privaten Strukturen einbeziehen",
       "grant": "Strukturmarkt autorisieren",
       "login": "Anmelden und autorisieren",
       "manage": "Strukturen verwalten",

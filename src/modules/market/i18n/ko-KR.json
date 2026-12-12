@@ -9,7 +9,6 @@
     "universeAll": "전체 지역",
     "universeCoverage": "{total}개 중 {loaded}개 지역 집계 · 데이터는 최대 {minutes}분 전 (실시간 아님)",
     "structures": {
-      "label": "내 개인 구조물 포함",
       "grant": "구조물 시장 권한 부여",
       "login": "로그인 후 권한 부여",
       "manage": "구조물 관리",

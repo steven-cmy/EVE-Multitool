@@ -9,7 +9,6 @@
     "universeAll": "Todas las regiones",
     "universeCoverage": "{loaded} de {total} regiones cubiertas · datos de hasta {minutes} min, no en tiempo real",
     "structures": {
-      "label": "Incluir mis estructuras privadas",
       "grant": "Autorizar mercados de estructuras",
       "login": "Iniciar sesión y autorizar",
       "manage": "Gestionar estructuras",

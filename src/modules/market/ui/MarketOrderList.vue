@@ -314,8 +314,7 @@ const structureStore = useStructureMarketStore();
 /** 能读建筑市场的角色：已登录并授权了建筑市场 scope */
 const marketCharacter = computed(() => {
   const character = tokens.activeCharacter;
-  return structureStore.enabled &&
-    character &&
+  return character &&
     !character.needsLogin &&
     character.scopes.includes(SCOPE_STRUCTURE_MARKETS)
     ? character.id

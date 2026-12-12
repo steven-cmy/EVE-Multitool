@@ -9,7 +9,6 @@
     "universeAll": "所有星域",
     "universeCoverage": "已覆盖 {loaded} / {total} 个星域 · 数据最早约 {minutes} 分钟前，非实时",
     "structures": {
-      "label": "并入我的私人建筑",
       "grant": "授权建筑市场",
       "login": "登录并授权",
       "manage": "管理建筑",

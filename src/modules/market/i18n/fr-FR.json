@@ -9,7 +9,6 @@
     "universeAll": "Toutes les régions",
     "universeCoverage": "{loaded} régions sur {total} couvertes · données vieilles de {minutes} min au plus, pas en temps réel",
     "structures": {
-      "label": "Inclure mes structures privées",
       "grant": "Autoriser les marchés de structures",
       "login": "Se connecter et autoriser",
       "manage": "Gérer les structures",

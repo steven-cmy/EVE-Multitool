@@ -1,7 +1,5 @@
 <template>
   <div class="structure-control">
-    <n-switch v-model:value="store.enabled" size="small" :disabled="!ready" />
-    <span class="structure-label">{{ i18n.t('market.structures.label') }}</span>
     <RouterLink v-if="needGrant" :to="{ name: 'sso-login', query: grantQuery }">
       {{ i18n.t(character ? 'market.structures.grant' : 'market.structures.login') }}
     </RouterLink>

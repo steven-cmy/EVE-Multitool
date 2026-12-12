@@ -9,7 +9,6 @@
     "universeAll": "All regions",
     "universeCoverage": "{loaded} of {total} regions covered · data up to {minutes} min old, not real time",
     "structures": {
-      "label": "Include my private structures",
       "grant": "Authorize structure markets",
       "login": "Log in and authorize",
       "manage": "Manage structures",
