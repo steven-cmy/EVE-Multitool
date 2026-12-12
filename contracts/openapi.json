@@ -740,6 +740,150 @@
         }
       }
     },
+    "/v1/relay/rooms": {
+      "post": {
+        "tags": [],
+        "operationId": "create_room",
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRoom"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "建房过于频繁或房间已满"
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}": {
+      "get": {
+        "tags": [],
+        "operationId": "room_info",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}/close": {
+      "post": {
+        "tags": [],
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}/kick": {
+      "post": {
+        "tags": [],
+        "operationId": "kick",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}/ws": {
+      "get": {
+        "tags": [],
+        "summary": "WebSocket：上传端先发 `hello` 再发 `bins`；观看端发 `sub`。协议见 `protocol`。",
+        "operationId": "ws_route",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "升级为 WebSocket"
+          },
+          "404": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/sde/release": {
       "get": {
         "tags": [],
@@ -896,6 +1040,38 @@
           }
         }
       },
+      "CreatedRoom": {
+        "type": "object",
+        "required": [
+          "code",
+          "hostToken",
+          "maxSeconds",
+          "idleSeconds",
+          "maxMembers"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "8 位房间码（A–Z、2–7），队员凭它加入"
+          },
+          "hostToken": {
+            "type": "string",
+            "description": "房主令牌，只用于踢人和关房，请妥善保管"
+          },
+          "idleSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxMembers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "EsiOrder": {
         "type": "object",
         "description": "一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。",
@@ -996,6 +1172,18 @@
           "volume": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "KickRequest": {
+        "type": "object",
+        "required": [
+          "char"
+        ],
+        "properties": {
+          "char": {
+            "type": "string",
+            "description": "要踢出的角色键"
           }
         }
       },
@@ -1585,6 +1773,23 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RoomInfo": {
+        "type": "object",
+        "required": [
+          "members",
+          "ageSeconds"
+        ],
+        "properties": {
+          "ageSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "members": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
