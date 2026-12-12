@@ -141,10 +141,7 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
         config: config.clone(),
         started_at: Instant::now(),
         build,
-        version: std::env::var("APP_VERSION")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
+        version: eve_core::app_version(),
         mounted: modules
             .iter()
             .map(|module| module.id().to_owned())

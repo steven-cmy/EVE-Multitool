@@ -140,6 +140,15 @@ impl Default for Config {
     }
 }
 
+/// 对外显示的版本：镜像构建时注入的 `APP_VERSION`，没有就用 crate 版本。
+pub fn app_version() -> String {
+    std::env::var("APP_VERSION")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
+}
+
 /// `HH:MM` → 距 0 点的分钟数。
 pub fn parse_clock(value: &str) -> Option<u32> {
     let (hour, minute) = value.trim().split_once(':')?;
