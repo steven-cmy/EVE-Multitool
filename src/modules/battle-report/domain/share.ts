@@ -53,7 +53,8 @@ export interface ShareInput {
     efficiency: string;
     damage: string;
     lostValue: string;
-    moreGroups: (count: number) => string;
+    /** 没显示的势力里的人数合计 */
+    morePeople: (count: number) => string;
     morePilots: (count: number) => string;
   };
   rows: ShareInputRow[];
@@ -99,22 +100,29 @@ export interface ShareModel {
 
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
 
-const MAX_GROUPS = 6;
+/** 每边最多显示的势力数；再加一行写「还有 N 人」，两边都占满这几行，高度才一致 */
+const MAX_GROUPS = 3;
 const MAX_PILOTS = 24;
 
 export function buildShareModel(input: ShareInput): ShareModel {
   const { labels } = input;
   const columns: ShareColumn[] = input.rows.map((row, index) => {
     const { stats } = row;
-    const shown = row.groups.slice(0, MAX_GROUPS);
-    const groups = shown.map((group) => ({
+    const ranked = [...row.groups].sort((a, b) => b.pilots - a.pilots);
+    const shown = ranked.slice(0, MAX_GROUPS);
+    const hiddenPeople = ranked.slice(MAX_GROUPS).reduce((sum, group) => sum + group.pilots, 0);
+    const groups: { icon?: string; text: string; sub: string }[] = shown.map((group) => ({
       icon: group.icon,
       text: `(${group.pilots}) ${group.name}`,
       sub: group.sub,
     }));
-    if (row.groups.length > shown.length) {
-      groups.push({ icon: undefined, text: labels.moreGroups(row.groups.length - shown.length), sub: '' });
-    }
+    // 不够的用空行占位，最后一行留给「还有 N 人」
+    while (groups.length < MAX_GROUPS) groups.push({ icon: undefined, text: '', sub: '' });
+    groups.push({
+      icon: undefined,
+      text: hiddenPeople > 0 ? labels.morePeople(hiddenPeople) : '',
+      sub: '',
+    });
     const pilots = row.pilots.slice(0, MAX_PILOTS).map((pilot) => ({
       shipIcon: pilot.shipIcon,
       corpIcon: pilot.corpIcon,
@@ -337,6 +345,10 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
     if (column.groups.length) {
       y += 8;
       for (const group of column.groups) {
+        if (!group.text) {
+          y += GROUP_ROW;
+          continue;
+        }
         icon(ctx, group.icon, x + 16, y + 3, 28);
         ctx.fillStyle = TEXT;
         ctx.font = `500 15px ${FONT}`;

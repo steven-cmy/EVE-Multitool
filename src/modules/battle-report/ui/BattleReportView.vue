@@ -1249,7 +1249,7 @@ const copyShare = async () => {
         efficiency: i18n.t('br.cols.efficiency'),
         damage: i18n.t('br.team.damage'),
         lostValue: i18n.t('br.pilots.lostValue'),
-        moreGroups: (count) => i18n.t('br.share.moreGroups', { count }),
+        morePeople: (count) => i18n.t('br.share.morePeople', { count }),
         morePilots: (count) => i18n.t('br.share.morePilots', { count }),
       },
       rows: rows.value.map((row) => {

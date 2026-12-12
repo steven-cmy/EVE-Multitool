@@ -49,7 +49,7 @@ const input = (): ShareInput => ({
     efficiency: 'Eff',
     damage: 'Damage',
     lostValue: 'Loss',
-    moreGroups: (count) => `+${count} more`,
+    morePeople: (count) => `${count} more pilots`,
     morePilots: (count) => `+${count} pilots`,
   },
   rows: [
@@ -81,15 +81,17 @@ const input = (): ShareInput => ({
 });
 
 describe('buildShareModel', () => {
-  it('每拨一列：头部 ISK、统计、效率、最多 6 个势力和 24 名飞行员', () => {
+  it('每拨一列：头部 ISK、统计、效率、最多 3 个势力（按人数排）加一行「还有 N 人」，两边行数一致，24 名飞行员', () => {
     const model = buildShareModel(input());
     const side = model.columns[0]!;
     expect(side.headline).toBe('0.5M');
     expect(side.stats.map((s) => s.value)).toEqual(['7', '2', '1.5M', '3', '10000']);
     expect(side.efficiencyText).toBe('Eff 75.0%');
-    expect(side.groups).toHaveLength(7);
+    expect(side.groups).toHaveLength(4);
+    expect(buildShareModel(input()).columns[1]!.groups).toHaveLength(4);
     expect(side.groups[0]).toEqual({ icon: 'https://img/a.png', text: '(8) Alliance 0', sub: 'Corp A, Corp B' });
-    expect(side.groups[6]!.text).toBe('+2 more');
+    expect(side.groups[2]!.text).toBe('(6) Alliance 2');
+    expect(side.groups[3]!.text).toBe('15 more pilots');
     expect(side.pilots).toHaveLength(24);
     expect(side.morePilots).toBe('+6 pilots');
     expect(model.columns[1]!.efficiencyText).toBe('Eff —');

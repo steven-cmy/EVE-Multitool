@@ -118,7 +118,7 @@
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
       "failed": "画像を作成できませんでした。",
       "range": "{start} – {end}（UTC）",
-      "moreGroups": "ほか {count}",
+      "morePeople": "ほか {count} 人",
       "iskLost": "ISK 損失",
       "duration": "継続時間",
       "morePilots": "ほか {count} 人",

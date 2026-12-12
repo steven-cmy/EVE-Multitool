@@ -118,7 +118,7 @@
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
       "failed": "Impossible de créer l’image.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} de plus",
+      "morePeople": "{count} pilotes de plus",
       "iskLost": "ISK perdus",
       "duration": "Durée",
       "morePilots": "+{count} pilotes de plus",

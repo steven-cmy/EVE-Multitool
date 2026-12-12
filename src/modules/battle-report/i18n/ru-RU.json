@@ -118,7 +118,7 @@
       "downloaded": "Браузер не разрешил копирование, поэтому изображение было скачано.",
       "failed": "Не удалось создать изображение.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "ещё {count}",
+      "morePeople": "ещё {count} пилотов",
       "iskLost": "Потери ISK",
       "duration": "Длительность",
       "morePilots": "ещё {count} пилотов",

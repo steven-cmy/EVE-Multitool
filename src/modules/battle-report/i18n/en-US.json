@@ -118,7 +118,7 @@
       "downloaded": "The browser would not copy it, so the image was downloaded instead.",
       "failed": "Could not create the image.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} more",
+      "morePeople": "{count} more pilots",
       "iskLost": "ISK lost",
       "duration": "Duration",
       "morePilots": "+{count} more pilots",
