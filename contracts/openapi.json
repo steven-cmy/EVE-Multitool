@@ -1043,11 +1043,16 @@
           "modules",
           "uptimeSeconds",
           "logBuffer",
-          "moduleStatus"
+          "moduleStatus",
+          "daily"
         ],
         "properties": {
           "build": {
             "type": "string"
+          },
+          "daily": {
+            "type": "object",
+            "description": "每日维护任务：统一的检查时间（UTC `HH:MM`）和每个任务的上次结果、下次时间"
           },
           "logBuffer": {
             "$ref": "#/components/schemas/LogBufferInfo"

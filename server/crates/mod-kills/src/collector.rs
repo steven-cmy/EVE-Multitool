@@ -22,7 +22,6 @@ const ERROR_MAX_WAIT: Duration = Duration::from_secs(300);
 /// 追平后这么久还没有任何新击杀，才怀疑文件已过期、去查一次 sequence.json
 const STALL_BEFORE_GAP_CHECK: Duration = Duration::from_secs(300);
 const GAP_THRESHOLD: i64 = 2000;
-const PURGE_EVERY: Duration = Duration::from_secs(6 * 3600);
 const PROGRESS_EVERY: u64 = 500;
 const SAVE_SEQUENCE_EVERY: u64 = 20;
 
@@ -181,7 +180,7 @@ fn now_secs() -> i64 {
 }
 
 /// 采集循环，永不返回。
-pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32, pacing: Pacing) {
+pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, pacing: Pacing) {
     // 重启前被限流的话，先等到解封时间
     if let Ok(until) = db.blocked_until().await {
         let left = until - now_secs();
@@ -203,7 +202,7 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
             }
         }
     };
-    info!(sequence = next, retention_days, "kills collector started");
+    info!(sequence = next, "kills collector started");
     if let Err(error) = db.ensure_coverage(now_secs()).await {
         error!(%error, "cannot record kills coverage start");
     }
@@ -211,17 +210,11 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, retention_days: u32,
     let mut caught_up = false;
     let mut ingested = 0_u64;
     let mut since_save = 0_u64;
-    let mut last_purge: Option<Instant> = None;
     let mut last_new = Instant::now();
     let mut gap_checked_at: Option<Instant> = None;
     let mut failures = 0_u32;
 
     loop {
-        if last_purge.is_none_or(|at| at.elapsed() >= PURGE_EVERY) {
-            purge(&db, retention_days).await;
-            last_purge = Some(Instant::now());
-        }
-
         let result = client.fetch(next).await;
         if result.is_ok() {
             failures = 0;
@@ -344,7 +337,8 @@ async fn save(db: &KillsDb, sequence: i64) {
     }
 }
 
-async fn purge(db: &KillsDb, retention_days: u32) {
+/// 清理超过保留天数的击杀；由每日调度（`DAILY_CHECK_TIME`）调用，不在采集循环里。
+pub async fn purge(db: &KillsDb, retention_days: u32) {
     let cutoff = now_secs() - i64::from(retention_days) * 86_400;
     match db.purge_before(cutoff).await {
         Ok(removed) => info!(removed, before = %format_iso(cutoff), "kills retention purge"),

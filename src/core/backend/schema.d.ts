@@ -455,6 +455,8 @@ export interface components {
     schemas: {
         AdminStatus: {
             build: string;
+            /** @description 每日维护任务：统一的检查时间（UTC `HH:MM`）和每个任务的上次结果、下次时间 */
+            daily: Record<string, never>;
             logBuffer: components["schemas"]["LogBufferInfo"];
             /** @description 各模块自己报告的状态，键是模块 id */
             moduleStatus: Record<string, never>;

@@ -23,7 +23,9 @@ services:
     environment:
       DATA_DIR: /data
       USER_AGENT: ${USER_AGENT:-}
-      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-11:15}
+      # 每日维护的统一时间（UTC）；没填就用旧名 ICONS_CHECK_TIME，再没填就 11:15，回退由程序做
+      DAILY_CHECK_TIME: ${DAILY_CHECK_TIME:-}
+      ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-}
       KILLS_BACKFILL_DAYS: ${KILLS_BACKFILL_DAYS:-30}
       KILLS_RETENTION_DAYS: ${KILLS_RETENTION_DAYS:-90}
       MODULES: ${MODULES:-}

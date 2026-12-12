@@ -205,3 +205,19 @@ async fn a_big_day_is_written_in_small_transactions_and_rewriting_is_harmless() 
     // 重启后重来：已经写过的不重复，也不报错
     assert_eq!(db.insert_archive(&kills).await.unwrap(), 0);
 }
+
+#[tokio::test]
+async fn a_round_reports_when_yesterdays_archive_is_not_published_yet() {
+    let day7 = make_archive(&[kill_json(10, "2026-12-07T10:00:00Z")]);
+    let base = spawn(Fake {
+        files: vec![("2026-12-07".into(), day7)],
+        totals: json!({ "20261207": 1 }),
+    })
+    .await;
+    let client = ArchiveClient::new(&base, "eve-multitool-test");
+    let db = KillsDb::in_memory();
+    // 今天是 12-08：昨天 12-07 已发布，不需要重试
+    assert!(!run_round(&client, &db, 3, 1_796_688_000).await);
+    // 今天是 12-10：昨天 12-09 没有归档，要稍后重试
+    assert!(run_round(&client, &db, 3, 1_796_860_800).await);
+}

@@ -1,6 +1,6 @@
 //! 图标服务：服务端自己下载、生成、保管图标，不依赖 CI 和对象存储。
 //!
-//! - 冷启动和每天设定的时间（`ICONS_CHECK_TIME`，UTC，默认 11:15，在每日停机维护之后）
+//! - 冷启动和每天统一的维护时间（`DAILY_CHECK_TIME`，旧名 `ICONS_CHECK_TIME` 仍有效，UTC，默认 11:15，在每日停机维护之后）
 //!   比较 CCP 客户端版本，有变化才生成；
 //! - 生成用 TurtleTools 的图标生成器（`server/vendor/turtletools`），结果按内容哈希存在运行目录，只增不删；
 //! - 接口见 `http`。
@@ -55,7 +55,7 @@ impl IconsModule {
                 .build()
                 .unwrap_or_default(),
             client_info_url: config.icons_client_info_url.clone(),
-            check_minute: config.icons_check_minute,
+            check_minute: config.daily_check_minute,
             state: Arc::clone(&state),
             on_imported: {
                 let http_state = Arc::clone(&http_state);

@@ -51,18 +51,6 @@ pub fn unix_now() -> u64 {
         .unwrap_or(0)
 }
 
-/// 距离下一个“每天 minute 分钟（UTC）”还有多少秒；正好在点上时算下一天。
-pub fn seconds_until(now_unix: u64, minute_of_day: u32) -> u64 {
-    let day = 86_400;
-    let target = u64::from(minute_of_day) * 60;
-    let today = now_unix % day;
-    if target > today {
-        target - today
-    } else {
-        day - today + target
-    }
-}
-
 pub fn stored_build(store: &Store) -> Option<u64> {
     let bytes = store.get(BUILD_KEY).ok().flatten()?;
     serde_json::from_slice::<BuildInfo>(&bytes)
@@ -199,16 +187,24 @@ impl Runner {
         }
     }
 
+    /// 每日检查：启动时一次，之后每天在统一的维护时间（`DAILY_CHECK_TIME`）。
+    /// 检查和生成各自的重试（10 分钟 / 1 小时）都在 `cycle` 里，所以交给调度时不再额外重试。
     pub async fn run_forever(self) {
-        let sleep = |duration: Duration| -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
-            Box::pin(tokio::time::sleep(duration))
-        };
-        self.cycle(sleep).await;
-        loop {
-            let wait = seconds_until(unix_now(), self.check_minute);
-            tokio::time::sleep(Duration::from_secs(wait)).await;
-            self.cycle(sleep).await;
-        }
+        eve_core::daily::run_forever(
+            "icons",
+            self.check_minute,
+            eve_core::daily::Retry::NONE,
+            move || {
+                let runner = self.clone();
+                eve_core::daily::boxed(async move {
+                    runner
+                        .cycle(|duration| Box::pin(tokio::time::sleep(duration)))
+                        .await;
+                    eve_core::daily::Outcome::Done
+                })
+            },
+        )
+        .await;
     }
 }
 
@@ -217,23 +213,6 @@ pub const DEFAULT_MIN_TYPES: usize = MIN_TYPES;
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn next_check_is_today_or_tomorrow() {
-        let day = 1_800_000_000 / 86_400 * 86_400;
-        // 10:00 → 今天 11:15，75 分钟后
-        assert_eq!(seconds_until(day + 10 * 3600, 11 * 60 + 15), 75 * 60);
-        // 11:15 整 → 明天
-        assert_eq!(
-            seconds_until(day + 11 * 3600 + 15 * 60, 11 * 60 + 15),
-            86_400
-        );
-        // 12:00 → 明天 11:15
-        assert_eq!(
-            seconds_until(day + 12 * 3600, 11 * 60 + 15),
-            23 * 3600 + 15 * 60
-        );
-    }
 
     #[test]
     fn iso_formats_utc() {
