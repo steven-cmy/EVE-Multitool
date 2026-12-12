@@ -27,8 +27,10 @@ COPY nginx-security.conf /etc/nginx/conf.d/security-headers.inc
 COPY deploy/web/runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 RUN chmod 755 /docker-entrypoint.d/40-runtime-config.sh
 
+# 用 127.0.0.1 而不是 localhost：容器里 /etc/hosts 把 localhost 先解析成 ::1 时（比如 Unraid 的 Docker），
+# busybox wget 只试第一个地址，而 nginx 只监听 IPv4，会一直 Connection refused
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget -q -O /dev/null http://localhost/ || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
 
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

@@ -85,6 +85,20 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+      # 冒烟：起刚推送的镜像，把 localhost 先解析成 ::1（像某些 Docker 主机那样），镜像自带的 HEALTHCHECK 必须仍然通过
+      - name: Smoke test web health
+        run: |
+          tag=$(echo "${{ steps.meta.outputs.tags }}" | cut -d, -f1)
+          docker run -d --name web-smoke "$tag"
+          docker exec web-smoke sh -c 'printf "::1 localhost ip6-localhost\n127.0.0.1 localhost\n" > /etc/hosts'
+          cmd=$(docker inspect --format '{{index .Config.Healthcheck.Test 1}}' web-smoke)
+          for i in $(seq 1 15); do
+            if docker exec web-smoke sh -c "$cmd"; then echo "healthcheck passed"; exit 0; fi
+            sleep 2
+          done
+          docker logs web-smoke
+          echo "healthcheck failed" >&2
+          exit 1
   # SDE 索引生成镜像（NAS 上每天检查、有新版本才生成）：和前端镜像来自同一个提交，索引格式和前端代码配套
   sde-index-image:
     name: Build and push SDE index
