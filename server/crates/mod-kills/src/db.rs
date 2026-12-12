@@ -160,12 +160,13 @@ impl KillsDb {
     pub async fn ready(&self) -> Result<(), sqlx::Error> {
         self.schema
             .get_or_try_init(|| async {
+                let mut tx = self.pool.begin().await?;
                 for statement in SCHEMA {
-                    sqlx::query(*statement).execute(&self.pool).await?;
+                    sqlx::query(*statement).execute(&mut *tx).await?;
                 }
                 // 旧库没有 has_zkb 列：补上（旧数据都来自 R2Z2，有 zkb）
                 let columns = sqlx::query("PRAGMA table_info(kills_kill)")
-                    .fetch_all(&self.pool)
+                    .fetch_all(&mut *tx)
                     .await?;
                 if !columns
                     .iter()
@@ -174,7 +175,7 @@ impl KillsDb {
                     sqlx::query(
                         "ALTER TABLE kills_kill ADD COLUMN has_zkb INTEGER NOT NULL DEFAULT 1",
                     )
-                    .execute(&self.pool)
+                    .execute(&mut *tx)
                     .await?;
                 }
                 // 旧库没有 items 列：补上。归档来源的击杀当时没存物品，清掉让回填重新来一遍
@@ -183,16 +184,16 @@ impl KillsDb {
                     .any(|column| column.get::<String, _>(1) == "items")
                 {
                     sqlx::query("ALTER TABLE kills_kill ADD COLUMN items TEXT")
-                        .execute(&self.pool)
+                        .execute(&mut *tx)
                         .await?;
                     sqlx::query("DELETE FROM kills_attacker WHERE kill_id IN (SELECT kill_id FROM kills_kill WHERE has_zkb = 0)")
-                        .execute(&self.pool)
+                        .execute(&mut *tx)
                         .await?;
                     sqlx::query("DELETE FROM kills_kill WHERE has_zkb = 0")
-                        .execute(&self.pool)
+                        .execute(&mut *tx)
                         .await?;
                     sqlx::query("DELETE FROM kills_days")
-                        .execute(&self.pool)
+                        .execute(&mut *tx)
                         .await?;
                 }
                 // 旧库没有懒加载 zkb 用的两列：登记时间、下次可重试时间
@@ -203,17 +204,24 @@ impl KillsDb {
                     sqlx::query(
                         "ALTER TABLE kills_kill ADD COLUMN zkb_wanted INTEGER NOT NULL DEFAULT 0",
                     )
-                    .execute(&self.pool)
+                    .execute(&mut *tx)
                     .await?;
+                }
+                // 各查各的列，以前被中断、只补了一列的库也能补齐
+                if !columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "zkb_next_try")
+                {
                     sqlx::query(
                         "ALTER TABLE kills_kill ADD COLUMN zkb_next_try INTEGER NOT NULL DEFAULT 0",
                     )
-                    .execute(&self.pool)
+                    .execute(&mut *tx)
                     .await?;
                 }
                 sqlx::query("CREATE INDEX IF NOT EXISTS kills_kill_zkb_wanted ON kills_kill (zkb_wanted) WHERE has_zkb = 0 AND zkb_wanted > 0")
-                    .execute(&self.pool)
+                    .execute(&mut *tx)
                     .await?;
+                tx.commit().await?;
                 Ok::<(), sqlx::Error>(())
             })
             .await
@@ -773,5 +781,114 @@ fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
                     .map(|[type_id, quantity]| KillItem { type_id, quantity })
                     .collect()
             }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    // 最早版本的 kills_kill：没有 has_zkb、items、zkb_wanted、zkb_next_try
+    const OLD_KILL_TABLE: &str = "CREATE TABLE kills_kill (
+        kill_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, ts INTEGER NOT NULL,
+        system_id INTEGER NOT NULL, victim_character INTEGER, victim_corporation INTEGER,
+        victim_alliance INTEGER, victim_ship INTEGER NOT NULL, damage_taken INTEGER NOT NULL,
+        total_value REAL NOT NULL, points INTEGER NOT NULL, npc INTEGER NOT NULL,
+        solo INTEGER NOT NULL, awox INTEGER NOT NULL, location_id INTEGER,
+        pos_x REAL, pos_y REAL, pos_z REAL, labels TEXT NOT NULL
+    )";
+
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+
+    fn temp_db() -> (KillsDb, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!(
+            "eve-kills-db-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let db = KillsDb::open(dir.to_str().expect("utf8 path"));
+        (db, dir)
+    }
+
+    async fn kill_columns(db: &KillsDb) -> Vec<String> {
+        sqlx::query("PRAGMA table_info(kills_kill)")
+            .fetch_all(&db.pool)
+            .await
+            .expect("table_info")
+            .iter()
+            .map(|row| row.get::<String, _>(1))
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn ready_adds_every_missing_column() {
+        let (db, dir) = temp_db();
+        sqlx::query(OLD_KILL_TABLE)
+            .execute(&db.pool)
+            .await
+            .expect("old table");
+        db.ready().await.expect("ready");
+        let columns = kill_columns(&db).await;
+        for wanted in ["has_zkb", "items", "zkb_wanted", "zkb_next_try"] {
+            assert!(columns.iter().any(|c| c == wanted), "missing {wanted}");
+        }
+        db.pool.close().await;
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn ready_repairs_a_half_migrated_table() {
+        // 以前被中断过：有 zkb_wanted，缺 zkb_next_try
+        let (db, dir) = temp_db();
+        sqlx::query(OLD_KILL_TABLE)
+            .execute(&db.pool)
+            .await
+            .expect("old table");
+        for statement in [
+            "ALTER TABLE kills_kill ADD COLUMN has_zkb INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE kills_kill ADD COLUMN items TEXT",
+            "ALTER TABLE kills_kill ADD COLUMN zkb_wanted INTEGER NOT NULL DEFAULT 0",
+        ] {
+            sqlx::query(statement)
+                .execute(&db.pool)
+                .await
+                .expect("alter");
+        }
+        db.ready().await.expect("ready");
+        let columns = kill_columns(&db).await;
+        assert!(columns.iter().any(|c| c == "zkb_next_try"));
+        db.pool.close().await;
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn a_failing_step_leaves_the_structure_unchanged() {
+        let (db, dir) = temp_db();
+        sqlx::query(OLD_KILL_TABLE)
+            .execute(&db.pool)
+            .await
+            .expect("old table");
+        // 同名的表挡住最后一步的建索引，让整个过程在补列之后失败
+        sqlx::query("CREATE TABLE kills_kill_zkb_wanted (x INTEGER)")
+            .execute(&db.pool)
+            .await
+            .expect("blocker");
+        assert!(db.ready().await.is_err());
+        let columns = kill_columns(&db).await;
+        assert!(!columns.iter().any(|c| c == "has_zkb" || c == "zkb_wanted"));
+        let state_table = sqlx::query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'kills_state'",
+        )
+        .fetch_optional(&db.pool)
+        .await
+        .expect("master");
+        assert!(
+            state_table.is_none(),
+            "schema statements were not rolled back"
+        );
+        db.pool.close().await;
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
