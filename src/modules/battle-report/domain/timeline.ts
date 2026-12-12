@@ -26,8 +26,10 @@ export function buildTimeline(
     return { bucketMs, startMs: 0, buckets: [] };
   }
   const times = pvp.map((kill) => Date.parse(kill.time));
-  const startMs = Math.floor(Math.min(...times) / bucketMs) * bucketMs;
-  const count = Math.floor((Math.max(...times) - startMs) / bucketMs) + 1;
+  // 前后各多一个空桶当边界，累计线首尾是平线
+  const firstMs = Math.floor(Math.min(...times) / bucketMs) * bucketMs;
+  const startMs = firstMs - bucketMs;
+  const count = Math.floor((Math.max(...times) - startMs) / bucketMs) + 2;
   const buckets: TimelineBucket[] = Array.from({ length: count }, (_, index) => ({
     at: startMs + index * bucketMs,
     bySide: new Map(),

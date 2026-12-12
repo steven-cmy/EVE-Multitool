@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ShareBox from './ShareBox.vue';
+import LogCurves from './LogCurves.vue';
+import DryAlerts from './DryAlerts.vue';
+import GamelogsHint from './GamelogsHint.vue';
+import TargetDetailTable from './TargetDetailTable.vue';
+import { DRY_DEFAULTS, detectDry } from '../domain/energy';
+import { detailFromBins } from '../domain/targetDetail';
 import { useLiveSession } from './useLiveSession';
 
 const HELPER_RELEASES = 'https://github.com/steven-cmy/eve-multitool/releases';
@@ -13,6 +19,13 @@ const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19);
 const rows = computed(() => live.snapshot.value?.rows ?? []);
 const teamDps = computed(() => rows.value.reduce((a, r) => a + r.dps[30], 0));
 const viewTeam = (code: string) => void router.replace({ query: { tab: 'room', code } });
+const dryPercent = ref(DRY_DEFAULTS.ratio * 100);
+const bins = computed(() => live.snapshot.value?.bins ?? []);
+const dry = computed(() => detectDry(bins.value, { ...DRY_DEFAULTS, ratio: dryPercent.value / 100 }));
+const details = computed(() => detailFromBins(bins.value));
+const names = computed(() => live.snapshot.value?.names ?? {});
+const scopes = computed(() => rows.value.map((r) => ({ id: r.char, label: r.name, chars: [r.char] })));
+const CAP_KEYS = ['neutOut', 'nosOut', 'capOut', 'neutIn', 'nosIn', 'capIn'] as const;
 const sourceText = computed(() => (live.source.value === 'helper' ? 'live.helper.following' : 'live.following'));
 </script>
 
@@ -25,6 +38,7 @@ const sourceText = computed(() => (live.source.value === 'helper' ? 'live.helper
         <h3>{{ $t('live.source.folder.title') }}</h3>
         <p class="log-note">{{ $t('live.source.folder.desc') }}</p>
         <n-alert v-if="!live.supported" type="warning" :show-icon="false">{{ $t('live.unsupported') }}</n-alert>
+        <GamelogsHint />
         <div class="log-actions">
           <n-button type="primary" :disabled="!live.supported" @click="live.start()">{{ $t('live.pick') }}</n-button>
           <n-button v-if="live.supported && live.lastFolder.value" @click="live.resume()">{{ $t('live.source.resume', { name: live.lastFolder.value }) }}</n-button>
@@ -83,15 +97,25 @@ const sourceText = computed(() => (live.source.value === 'helper' ? 'live.helper
         </div>
       </template>
 
-      <template v-if="live.snapshot.value.targets.length">
+      <h3 class="log-section">{{ $t('log.curves.title') }}</h3>
+      <LogCurves :bins="bins" :dry="dry" :scopes="scopes" />
+
+      <h3 class="log-section">{{ $t('log.energy.title') }}</h3>
+      <div class="log-scroll">
+        <table class="log-table">
+          <thead>
+            <tr><th>{{ $t('live.character') }}</th><th v-for="k in CAP_KEYS" :key="k">{{ $t(`log.curves.s.${k}`) }} (GJ/s)</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in rows" :key="r.char"><td>{{ r.name }}</td><td v-for="k in CAP_KEYS" :key="k">{{ r.cap[k].toFixed(1) }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <DryAlerts v-model:percent="dryPercent" :warnings="dry" :names="names" live :now="live.snapshot.value.at" />
+
+      <template v-if="details.length">
         <h3 class="log-section">{{ $t('live.targets') }}</h3>
-        <div class="log-scroll">
-          <table class="log-table">
-            <tbody>
-              <tr v-for="g in live.snapshot.value.targets" :key="g.key"><td>{{ g.key }}</td><td>{{ fmt(g.damage) }}</td><td>{{ pct(g.share) }}</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <TargetDetailTable :rows="details" :label="(id: string) => names[id] ?? id" />
       </template>
 
       <template v-if="live.snapshot.value.control.length">

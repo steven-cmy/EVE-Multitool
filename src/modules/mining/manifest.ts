@@ -5,7 +5,6 @@ import { miningEntryKind } from './domain/entry';
 
 export default defineModule({
   id: 'mining',
-  optional: true,
   routes,
   nav: [
     {

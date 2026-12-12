@@ -112,18 +112,20 @@
         "low": "geringe"
       }
     },
+    "tech": { "t2": "T2", "t3": "T3", "faction": "Fraktion" },
+    "composition": { "title": "Flottenzusammensetzung", "unknown": "Unbekannte Klasse", "lost": "{count} verloren", "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen." },
+    "listMode": { "pilot": "Piloten", "ship": "Schiffe", "shipCol": "Schiff" },
     "share": {
+      "shipPilots": "{count} Piloten",
       "copy": "Als Bild kopieren",
       "copied": "Bild in die Zwischenablage kopiert.",
       "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",
       "failed": "Das Bild konnte nicht erstellt werden.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} weitere",
+      "morePeople": "noch {count} Piloten",
       "iskLost": "ISK-Verlust",
       "duration": "Dauer",
-      "dps": "DPS",
       "morePilots": "+{count} weitere Piloten",
-      "dpsNote": "DPS = Schaden ÷ oben gezeigte Dauer.",
       "footer": "Erstellt mit EVE Multitool · Daten: zKillboard, ESI"
     },
     "kills": {

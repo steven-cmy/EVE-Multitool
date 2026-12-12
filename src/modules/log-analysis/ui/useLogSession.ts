@@ -1,4 +1,7 @@
 import { computed, ref, shallowRef } from 'vue';
+import { toBins } from '../domain/bins';
+import { DRY_DEFAULTS, detectDry, energyTotals } from '../domain/energy';
+import { detailByTarget } from '../domain/targetDetail';
 import { computeMetrics, buildTimeline, metricsByPlayer } from '../domain/analysis';
 import { controlIntervals } from '../domain/control';
 import { damageByTarget, focusRate, focusRateWindowed } from '../domain/targets';
@@ -81,8 +84,14 @@ export function useLogSession() {
   /** 控制/压制区间合并的最大间隔（秒）。 */
   const CONTROL_GAP_SEC = 5;
   const control = computed(() => controlIntervals(ownEvents.value, CONTROL_GAP_SEC * 1000));
+  const bins = computed(() => toBins(ownEvents.value));
+  /** 毁空判定的阈值：低于“满额周期量”的这个百分比算接近 0。 */
+  const dryPercent = ref(DRY_DEFAULTS.ratio * 100);
+  const dry = computed(() => detectDry(bins.value, { ...DRY_DEFAULTS, ratio: dryPercent.value / 100 }));
+  const targetDetails = computed(() => detailByTarget(ownEvents.value, players.value, CONTROL_GAP_SEC * 1000));
+  const energyByPlayer = computed(() => players.value.map((p) => ({ player: p, totals: energyTotals(bins.value.filter((b) => p.characters.includes(b.char))) })));
   const unknownLines = computed(() => [...merged.value.unknown].sort((a, b) => b[1] - a[1]));
   const unknownTotal = computed(() => unknownLines.value.reduce((a, [, n]) => a + n, 0));
 
-  return { FOCUS_WINDOW_SEC, CONTROL_GAP_SEC, targets, focus, focusWindowed, control, parsed, progress, failed, gapSec, groups, addFiles, clear, assign, merged, pairing, events, players, byPlayer, team, timeline, unknownLines, unknownTotal };
+  return { bins, dry, dryPercent, targetDetails, energyByPlayer, FOCUS_WINDOW_SEC, CONTROL_GAP_SEC, targets, focus, focusWindowed, control, parsed, progress, failed, gapSec, groups, addFiles, clear, assign, merged, pairing, events, players, byPlayer, team, timeline, unknownLines, unknownTotal };
 }

@@ -97,6 +97,7 @@ describe('computePilots', () => {
       kills: 1,
       losses: 1,
       lostValue: 900,
+      lossKillID: 3,
     });
     expect(pilot.shipUse[1]).toMatchObject({ shipTypeID: 22, damage: 50, kills: 1, losses: 0 });
   });
@@ -113,5 +114,39 @@ describe('computePilots', () => {
     const pilot = rows.get('side-1')!.pilots.find((row) => row.characterID === 11)!;
     expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([31, 32, 30]);
     expect(pilot.ships[0]).toBe(31);
+    expect(pilot.shipUse.map((u) => u.lossKillID)).toEqual([2, 3, undefined]);
+  });
+
+  it('同一种船死几次就几行，各链到自己的击杀；舰种数仍按唯一计', () => {
+    const rows = computePilots(
+      [
+        kill(1, '2026-12-01T18:00:00Z', { ch: 91, a: 2, ship: 10 }, [{ ch: 11, a: 1, ship: 30, dmg: 500 }]),
+        kill(5, '2026-12-01T18:05:00Z', { ch: 11, a: 1, ship: 31 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 300),
+        kill(2, '2026-12-01T18:01:00Z', { ch: 11, a: 1, ship: 31 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 100),
+      ],
+      assignment,
+    );
+    const pilot = rows.get('side-1')!.pilots.find((row) => row.characterID === 11)!;
+    expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([31, 30]);
+    expect(pilot.shipRows.map((r) => [r.shipTypeID, r.killmailID, r.lostValue])).toEqual([
+      [31, 2, 100],
+      [31, 5, 300],
+      [30, undefined, 0],
+    ]);
+    expect(pilot.shipRows[1]).toMatchObject({ damage: 0, kills: 0, losses: 1 });
+  });
+
+  it('船体维度：每种船的人数、伤害、击毁人次、损失次数与价值', () => {
+    const ship20 = one.ships.find((s) => s.shipTypeID === 20)!;
+    expect(ship20).toMatchObject({
+      pilots: 1,
+      damage: 300,
+      kills: 1,
+      losses: 1,
+      lostValue: 900,
+      points: 1,
+    });
+    const ship21 = one.ships.find((s) => s.shipTypeID === 21)!;
+    expect(ship21).toMatchObject({ losses: 0, lostValue: 0 });
   });
 });

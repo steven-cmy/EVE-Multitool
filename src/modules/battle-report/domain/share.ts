@@ -2,7 +2,7 @@ import { sideColor } from './colors';
 import type { SideStats } from './stats';
 
 /**
- * 分享图：把当前战报汇总画成一张 PNG（各方并排的列：势力、飞行员、舰船、ISK 和 DPS，带图标），复制到剪贴板。
+ * 分享图：把当前战报汇总画成一张 PNG（各方并排的列：势力、飞行员、舰船、ISK 和总伤害，带图标），复制到剪贴板。
  * 分两步：`buildShareModel` 把统计整理成要画的文字、数字和图标地址（纯函数，可测），
  * `renderShareCanvas` 先加载图标再用画布画出来；图标加载失败时只留空位，不影响出图。
  */
@@ -15,6 +15,9 @@ export interface SharePilotInput {
   allianceIcon?: string;
   /** 军团名 · 联盟名 */
   org: string;
+  /** 船体口径时名字后面的科技等级角标：官方角标图（取不到就画文字） */
+  badgeUrl?: string;
+  badgeText?: string;
   lostValue: number;
   losses: number;
   damage: number;
@@ -44,8 +47,6 @@ export interface ShareInput {
   subtitle: string;
   /** 顶部几个大数字：标签与数值 */
   metrics: { label: string; value: string }[];
-  /** 战斗持续的秒数，DPS = 伤害 ÷ 它 */
-  durationSeconds: number;
   labels: {
     pilots: string;
     shipsLost: string;
@@ -54,9 +55,9 @@ export interface ShareInput {
     iskLost: string;
     efficiency: string;
     damage: string;
-    dps: string;
     lostValue: string;
-    moreGroups: (count: number) => string;
+    /** 没显示的势力里的人数合计 */
+    morePeople: (count: number) => string;
     morePilots: (count: number) => string;
   };
   rows: ShareInputRow[];
@@ -71,10 +72,11 @@ export interface SharePilotLine {
   corpIcon?: string;
   allianceIcon?: string;
   name: string;
+  badgeUrl?: string;
+  badgeText?: string;
   sub: string;
   lost: string;
   damage: string;
-  dps: string;
 }
 
 export interface ShareColumn {
@@ -90,7 +92,7 @@ export interface ShareColumn {
   groups: { icon?: string; text: string; sub: string }[];
   pilots: SharePilotLine[];
   morePilots: string;
-  heads: { lost: string; damage: string; dps: string };
+  heads: { lost: string; damage: string };
 }
 
 export interface ShareModel {
@@ -103,37 +105,43 @@ export interface ShareModel {
 
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
 
-const MAX_GROUPS = 6;
-const MAX_PILOTS = 24;
-
-const rate = (damage: number, seconds: number, format: (value: number) => string) =>
-  format(damage / Math.max(1, seconds));
+/** 每边最多显示的势力数；再加一行写「还有 N 人」，两边都占满这几行，高度才一致 */
+const MAX_GROUPS = 3;
+/** 下半部分的列表按条数增长，没有人为上限；只留一个防止画布超过浏览器限制的保险值 */
+const MAX_PILOTS = 250;
 
 export function buildShareModel(input: ShareInput): ShareModel {
   const { labels } = input;
   const columns: ShareColumn[] = input.rows.map((row, index) => {
     const { stats } = row;
-    const shown = row.groups.slice(0, MAX_GROUPS);
-    const groups = shown.map((group) => ({
+    const ranked = [...row.groups].sort((a, b) => b.pilots - a.pilots);
+    const shown = ranked.slice(0, MAX_GROUPS);
+    const hiddenPeople = ranked.slice(MAX_GROUPS).reduce((sum, group) => sum + group.pilots, 0);
+    const groups: { icon?: string; text: string; sub: string }[] = shown.map((group) => ({
       icon: group.icon,
       text: `(${group.pilots}) ${group.name}`,
       sub: group.sub,
     }));
-    if (row.groups.length > shown.length) {
-      groups.push({ icon: undefined, text: labels.moreGroups(row.groups.length - shown.length), sub: '' });
-    }
+    // 不够的用空行占位，最后一行留给「还有 N 人」
+    while (groups.length < MAX_GROUPS) groups.push({ icon: undefined, text: '', sub: '' });
+    groups.push({
+      icon: undefined,
+      text: hiddenPeople > 0 ? labels.morePeople(hiddenPeople) : '',
+      sub: '',
+    });
     const pilots = row.pilots.slice(0, MAX_PILOTS).map((pilot) => ({
       shipIcon: pilot.shipIcon,
       corpIcon: pilot.corpIcon,
       allianceIcon: pilot.allianceIcon,
       name: pilot.name,
+      badgeUrl: pilot.badgeUrl,
+      badgeText: pilot.badgeText,
       sub: [pilot.shipName, pilot.org].filter(Boolean).join(' · '),
       lost: pilot.losses > 0 ? input.formatIsk(pilot.lostValue) : '',
       damage:
         pilot.damage > 0
           ? `${input.formatDamage(pilot.damage)} (${percent(row.damage > 0 ? pilot.damage / row.damage : 0)})`
           : '',
-      dps: pilot.damage > 0 ? rate(pilot.damage, input.durationSeconds, input.formatDamage) : '',
     }));
     return {
       color: sideColor(row.id, index),
@@ -146,7 +154,6 @@ export function buildShareModel(input: ShareInput): ShareModel {
         { label: labels.iskKilled, value: input.formatIsk(stats.iskKilled) },
         { label: labels.kills, value: String(stats.kills) },
         { label: labels.damage, value: input.formatDamage(row.damage) },
-        { label: labels.dps, value: rate(row.damage, input.durationSeconds, input.formatDamage) },
       ],
       efficiency: stats.efficiency,
       efficiencyText: `${labels.efficiency} ${percent(stats.efficiency)}`,
@@ -154,7 +161,7 @@ export function buildShareModel(input: ShareInput): ShareModel {
       pilots,
       morePilots:
         row.pilots.length > pilots.length ? labels.morePilots(row.pilots.length - pilots.length) : '',
-      heads: { lost: labels.lostValue, damage: labels.damage, dps: labels.dps },
+      heads: { lost: labels.lostValue, damage: labels.damage },
     };
   });
 
@@ -228,7 +235,8 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
   for (const column of model.columns) {
     for (const group of column.groups) if (group.icon) urls.add(group.icon);
     for (const pilot of column.pilots) {
-      for (const url of [pilot.shipIcon, pilot.corpIcon, pilot.allianceIcon]) if (url) urls.add(url);
+      for (const url of [pilot.shipIcon, pilot.corpIcon, pilot.allianceIcon, pilot.badgeUrl])
+        if (url) urls.add(url);
     }
   }
   const loaded = new Map<string, HTMLImageElement | undefined>(
@@ -346,6 +354,10 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
     if (column.groups.length) {
       y += 8;
       for (const group of column.groups) {
+        if (!group.text) {
+          y += GROUP_ROW;
+          continue;
+        }
         icon(ctx, group.icon, x + 16, y + 3, 28);
         ctx.fillStyle = TEXT;
         ctx.font = `500 15px ${FONT}`;
@@ -371,13 +383,11 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
     ctx.fillRect(x, y, COL_WIDTH, PILOT_HEAD);
     ctx.fillStyle = MUTED;
     ctx.font = `600 12px ${FONT}`;
-    const rightDps = x + COL_WIDTH - 16 - 64 - 8;
-    const rightDmg = rightDps - 62;
+    const rightDmg = x + COL_WIDTH - 16 - 64 - 8;
     const rightLost = rightDmg - 112;
     ctx.textAlign = 'right';
     ctx.fillText(column.heads.lost, rightLost, y + 20);
     ctx.fillText(column.heads.damage, rightDmg, y + 20);
-    ctx.fillText(column.heads.dps, rightDps, y + 20);
     y += PILOT_HEAD;
 
     column.pilots.forEach((pilot, row) => {
@@ -390,7 +400,21 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
       ctx.fillStyle = TEXT;
       ctx.font = `600 16px ${FONT}`;
       const nameMax = rightLost - 70 - (x + 60);
-      ctx.fillText(ellipsize(ctx, pilot.name, nameMax), x + 60, y + 24);
+      const nameText = ellipsize(ctx, pilot.name, nameMax - 40);
+      ctx.fillText(nameText, x + 60, y + 24);
+      if (pilot.badgeUrl || pilot.badgeText) {
+        const badgeX = x + 60 + ctx.measureText(nameText).width + 6;
+        const badge = pilot.badgeUrl ? loaded.get(pilot.badgeUrl) : undefined;
+        if (badge) {
+          ctx.drawImage(badge, badgeX, y + 10, 16, 16);
+        } else if (pilot.badgeText) {
+          ctx.fillStyle = ACCENT;
+          ctx.font = `700 12px ${FONT}`;
+          ctx.fillText(pilot.badgeText, badgeX, y + 24);
+          ctx.fillStyle = TEXT;
+          ctx.font = `600 16px ${FONT}`;
+        }
+      }
       ctx.fillStyle = MUTED;
       ctx.font = `400 13px ${FONT}`;
       ctx.fillText(ellipsize(ctx, pilot.sub, nameMax), x + 60, y + 43);
@@ -403,8 +427,6 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
       ctx.fillStyle = TEXT;
       ctx.font = `400 14px ${FONT}`;
       ctx.fillText(pilot.damage, rightDmg + 4, y + 32);
-      ctx.fillStyle = ACCENT;
-      ctx.fillText(pilot.dps, rightDps, y + 32);
       icon(ctx, pilot.corpIcon, x + COL_WIDTH - 16 - 56, y + 13, 28);
       icon(ctx, pilot.allianceIcon, x + COL_WIDTH - 16 - 28, y + 13, 28);
       y += PILOT_ROW;

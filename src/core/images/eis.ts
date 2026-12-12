@@ -215,3 +215,13 @@ export const installIconFallback = (target: Document = document): void => {
     true,
   );
 };
+
+/**
+ * 官方角标（T2、T3、势力……）的地址，来自自家后端图标服务的 `/badges/{new|old}/{名称}.png`（16×16）。
+ * 返回按主服务 → 备用服务排好的候选；没有配置外部图标服务时为空（调用方改用文字标签）。
+ * 后端还是旧版本、没有这条路由时图片会 404，调用方依次试下一个，全失败再用文字标签。
+ */
+export const getBadgeUrls = (name: string, set: 'new' | 'old' = 'new'): string[] =>
+  [ICON_SERVICE_BASE, ICON_SERVICE_FALLBACK_BASE]
+    .filter(Boolean)
+    .map((base) => `${base}/badges/${set}/${name}.png`);

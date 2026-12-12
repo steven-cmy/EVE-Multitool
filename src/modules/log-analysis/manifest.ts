@@ -4,7 +4,6 @@ import routes from './routes';
 
 export default defineModule({
   id: 'log-analysis',
-  optional: true,
   routes,
   nav: [
     {

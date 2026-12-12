@@ -6,6 +6,20 @@ import type { BattleKill } from './types';
 export const zkillKillUrl = (killmailID: number): string =>
   `https://zkillboard.com/kill/${killmailID}/`;
 
+/** 角色、军团、联盟在 zKillboard 上的页面（只是站点链接） */
+export const zkillEntityUrl = (
+  category: 'character' | 'corporation' | 'alliance',
+  id: number,
+): string => `https://zkillboard.com/${category}/${id}/`;
+
+/** 船型在 zKillboard 上的页面（没死过的船的图标用它） */
+export const zkillShipUrl = (shipTypeID: number): string =>
+  `https://zkillboard.com/ship/${shipTypeID}/`;
+
+/** 联盟/军团键（a:123、c:456）对应的 zKillboard 页面 */
+export const zkillPartyUrl = (party: PartyKey): string =>
+  zkillEntityUrl(party.startsWith('a:') ? 'alliance' : 'corporation', Number(party.slice(2)));
+
 export interface KillListRow {
   killmailID: number;
   time: string;
@@ -13,6 +27,10 @@ export interface KillListRow {
   shipTypeID: number;
   /** 受害者所属的联盟（没有联盟用军团）；都没有时为空 */
   victimParty?: PartyKey;
+  /** 受害者的飞行员、军团、联盟（有什么给什么，页面三者都显示） */
+  victimCharacterID?: number;
+  victimCorporationID?: number;
+  victimAllianceID?: number;
   /** 受害者所在的拨；没有归属时为空 */
   sideId?: string;
   isk: number;
@@ -34,6 +52,9 @@ export function buildKillList(
         solarSystemID: kill.solarSystemID,
         shipTypeID: kill.victim.shipTypeID,
         victimParty,
+        victimCharacterID: kill.victim.characterID,
+        victimCorporationID: kill.victim.corporationID,
+        victimAllianceID: kill.victim.allianceID,
         sideId: victimParty ? assignment.get(victimParty) : undefined,
         isk: kill.zkb?.totalValue ?? kill.iskValue,
         points: kill.zkb?.points ?? 0,

@@ -112,18 +112,20 @@
         "low": "低"
       }
     },
+    "tech": { "t2": "T2", "t3": "T3", "faction": "势力" },
+    "composition": { "title": "舰队组成", "unknown": "未知舰种", "lost": "损失 {count}", "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。" },
+    "listMode": { "pilot": "飞行员", "ship": "船体", "shipCol": "船体" },
     "share": {
+      "shipPilots": "{count} 名飞行员",
       "copy": "复制为图片",
       "copied": "图片已复制到剪贴板。",
       "downloaded": "浏览器不允许复制，已改为下载这张图片。",
       "failed": "生成图片失败。",
       "range": "{start} – {end}（UTC）",
-      "moreGroups": "另有 {count} 个",
+      "morePeople": "还有 {count} 人",
       "iskLost": "ISK 损失",
       "duration": "持续时间",
-      "dps": "DPS",
       "morePilots": "另有 {count} 名飞行员",
-      "dpsNote": "DPS = 伤害 ÷ 上面的持续时间。",
       "footer": "由 EVE Multitool 生成 · 数据来自 zKillboard、ESI"
     },
     "kills": {

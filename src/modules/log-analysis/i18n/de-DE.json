@@ -114,6 +114,73 @@
       "offline": "Offline-Analyse",
       "live": "Live",
       "room": "Teamraum"
+    },
+    "curves": {
+      "title": "Kurven",
+      "group": {
+        "damage": "Schaden",
+        "repair": "Reparatur",
+        "energy": "Kondensator"
+      },
+      "team": "Ganzes Team",
+      "window": "Glättung",
+      "max": "Spitze {n}",
+      "empty": "Noch keine Daten.",
+      "dry": "Leergesaugt",
+      "s": {
+        "dmgOut": "Ausgeteilter Schaden",
+        "dmgIn": "Erlittener Schaden",
+        "repOut": "Gegebene Reparatur",
+        "repIn": "Erhaltene Reparatur",
+        "neutOut": "Neutralisiert (wir)",
+        "nosOut": "Abgesaugt (erhalten)",
+        "capOut": "Übertragen (gegeben)",
+        "neutIn": "Bei uns neutralisiert",
+        "nosIn": "Bei uns abgesaugt",
+        "capIn": "Zu uns übertragen"
+      }
+    },
+    "dry": {
+      "threshold": "Schwelle für leer",
+      "rule": "Warnung, wenn der Durchschnitt pro Zyklus höchstens {n} % des größten einzelnen Zyklus dieser Figur beträgt (mindestens 3 Zyklen).",
+      "zero": "{who}: {type} auf {other} ist 0.",
+      "low": "{who}: {type} auf {other} ist nahe 0.",
+      "detail": "Durchschnitt {per} GJ pro Zyklus (voll ≈ {full} GJ), {cycles} Zyklen, {from}–{to} UTC.",
+      "nosHint": "Ein Nosferatu saugt nur, wenn dein Kondensator niedriger als der des Ziels ist; dein eigener kann also einfach höher sein.",
+      "none": "Gerade ist nichts leergesaugt.",
+      "noneOffline": "In diesen Logs wurde nichts leergesaugt."
+    },
+    "target": {
+      "title": "Statistik je Ziel",
+      "note": "Zeile anklicken: Anteil jedes Spielers und wann das Ziel gepunktet war.",
+      "dmgOut": "Unser Schaden",
+      "dmgIn": "Sein Schaden",
+      "neutOut": "Neut (GJ)",
+      "nosOut": "Nos (GJ)",
+      "drained": "Von uns abgesaugt (GJ)",
+      "pinned": "Gepunktet (Abschnitte)",
+      "byPlayer": "Schaden je Spieler",
+      "hitWho": "Es traf",
+      "drainedDetail": "Hat uns {neut} GJ neutralisiert und {nos} GJ abgesaugt",
+      "ecm": "ECM: wir haben es {out}-mal gestört, es uns {inn}-mal",
+      "pinnedAt": "Gepunktet um",
+      "pinnedBy": "Hat uns gepunktet um",
+      "seen": "Gesehen {from}–{to} UTC",
+      "pinnedOthers": "Von anderen gepunktet"
+    },
+    "energy": {
+      "title": "Kondensator",
+      "note": "Summen für Neutralisieren, Absaugen und Übertragen (GJ). Das Log meldet 0 GJ, wenn der Kondensator des Ziels schon leer ist."
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux (Steam)",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "other": "Andere Systeme",
+      "less": "Ausblenden",
+      "limit": "Browser lassen Seiten den Startordner des Dialogs nicht festlegen: Dialog öffnen und den Pfad oben in die Adresszeile einfügen (Windows: Feld „Dateiname“; macOS: Cmd+Umschalt+G)."
     }
   },
   "live": {
@@ -205,7 +272,8 @@
       "offline": "Der Server ist derzeit nicht erreichbar.",
       "checking": "Server wird geprüft …"
     },
-    "members": "Mitglieder"
+    "members": "Mitglieder",
+    "curvesNote": "Die Kurven im Raum werden ab dem Öffnen der Seite aufgezeichnet: DPS als 10-Sekunden-, Reparatur und Kondensator als 30-Sekunden-Mittel. Der Raum sendet nur Raten, daher fehlen erlittener Schaden und erhaltene Reparatur; die Schwelle für „leergesaugt“ ist fest 5 %."
   },
   "capture": {
     "title": "EVE-Hilfsprogramm: Erfassungsseite",

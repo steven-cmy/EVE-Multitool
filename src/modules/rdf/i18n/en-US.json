@@ -38,6 +38,18 @@
       "3": "Critical",
       "title": "Threat Tier",
       "NaN": "-"
+    },
+    "buyback_note": "Rampancy Data Dump is valued at the fixed system buyback price (unlimited; the buy order refreshes as soon as it is filled), so market depth and liquidity do not apply and no depth discount is used.",
+    "buyback_price": "Buyback price per Data Dump",
+    "shop": {
+      "title": "Data Dump shop",
+      "item": "Item",
+      "isk": "Shop ISK",
+      "dumps": "Data Dumps",
+      "per_dump": "ISK per Data Dump",
+      "effective": "Effective cost (ISK + dumps at buyback)",
+      "affordable": "Affordable with this run",
+      "hint": "Effective cost counts the Data Dumps at the buyback price, i.e. what you give up by not selling them. An item is worth redeeming only if it is worth more than this."
     }
   }
 }

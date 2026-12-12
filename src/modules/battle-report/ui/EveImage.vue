@@ -8,6 +8,8 @@ const props = defineProps<{
   id?: number;
   size?: number;
   title?: string;
+  /** 给了就把图标做成新标签页打开的链接 */
+  href?: string;
 }>();
 
 const failed = ref(false);
@@ -31,8 +33,29 @@ const src = computed(() => {
 </script>
 
 <template>
+  <a
+    v-if="href"
+    :href="href"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="eve-img-link"
+    @click.stop
+  >
+    <img
+      v-if="src && !failed"
+      :src="src"
+      :width="px"
+      :height="px"
+      :title="title"
+      alt=""
+      loading="lazy"
+      class="eve-img"
+      @error="failed = true"
+    />
+    <span v-else class="eve-img eve-img-empty" :style="{ width: `${px}px`, height: `${px}px` }" />
+  </a>
   <img
-    v-if="src && !failed"
+    v-else-if="src && !failed"
     :src="src"
     :width="px"
     :height="px"
@@ -52,6 +75,11 @@ const src = computed(() => {
   border-radius: 2px;
   object-fit: contain;
   vertical-align: middle;
+}
+.eve-img-link {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
 }
 .eve-img-empty {
   background: var(--panel-2);

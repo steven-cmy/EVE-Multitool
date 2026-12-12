@@ -1,6 +1,6 @@
 {
   "name": "eve-multitool",
-  "version": "1.5.1",
+  "version": "1.7.12",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,8 +1,33 @@
 # 依赖安全（防泄漏措施 6）：lockfile 锁定版本，升级一律走 Dependabot 的 PR 和 CI。
+# 不对 server/vendor（第三方源码副本）开更新；它不在 /server 的工作区里。
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /deploy/nas/kuma-provision
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /server
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /helper
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

@@ -200,6 +200,30 @@ async fn custom_badges_blueprints_and_errors() {
 }
 
 #[tokio::test]
+async fn serves_single_badges() {
+    let app = setup("badge");
+    let (status, png) = get(&app, "/v1/icons/badges/old/meta-t2.png").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(size(&png), (16, 16));
+    assert_eq!(pixel(&png, 3, 3), [0, 255, 0, 255]);
+    let (_, new) = get(&app, "/v1/icons/badges/new/meta-t2.png").await;
+    assert_eq!(pixel(&new, 3, 3), [0, 100, 0, 255]);
+    // 目录里有但这次构建没带的角标、目录里没有的名字、不存在的样式
+    assert_eq!(
+        get(&app, "/v1/icons/badges/old/meta-t3.png").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/v1/icons/badges/old/meta-nope.png").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/v1/icons/badges/clean/meta-t2.png").await.0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
 async fn info_routes() {
     let app = setup("c");
     let (status, build) = get(&app, "/v1/icons/build.json").await;

@@ -138,3 +138,18 @@ describe('图标服务失败记忆', () => {
     );
   });
 });
+
+describe('官方角标地址', () => {
+  it('按主服务、备用服务的顺序给出；没配置图标服务时为空', async () => {
+    const withService = await load('https://api.example/v1/icons', 'https://icons.example');
+    expect(withService.getBadgeUrls('meta-t2')).toEqual([
+      'https://api.example/v1/icons/badges/new/meta-t2.png',
+      'https://icons.example/badges/new/meta-t2.png',
+    ]);
+    expect(withService.getBadgeUrls('meta-t3', 'old')[0]).toBe(
+      'https://api.example/v1/icons/badges/old/meta-t3.png',
+    );
+    const without = await load();
+    expect(without.getBadgeUrls('meta-t2')).toEqual([]);
+  });
+});

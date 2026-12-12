@@ -38,6 +38,18 @@
       "3": "危機的",
       "title": "脅威レベル",
       "NaN": "-"
+    },
+    "buyback_note": "Rampancy Data Dump はシステムの固定買取価格（無制限。買い注文は消化されるとすぐ更新）で評価します。市場の深さや流動性は考慮せず、深さによる割引もしません。",
+    "buyback_price": "Data Dump 1個の買取価格",
+    "shop": {
+      "title": "Data Dump ショップ",
+      "item": "アイテム",
+      "isk": "ショップ ISK",
+      "dumps": "Data Dump 数",
+      "per_dump": "Data Dump あたり ISK",
+      "effective": "実質コスト（ISK＋買取価格換算の Data Dump）",
+      "affordable": "今回の収益で交換可能",
+      "hint": "実質コストは Data Dump を買取価格で換算した額で、売らずに手放す収入を表します。これより価値が高い場合のみ交換する意味があります。"
     }
   }
 }

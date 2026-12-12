@@ -38,6 +38,18 @@
       "3": "Kritisch",
       "title": "Bedrohungsstufe",
       "NaN": "-"
+    },
+    "buyback_note": "Rampancy Data Dump wird zum festen Systemankaufspreis bewertet (unbegrenzt, die Kauforder wird sofort erneuert, sobald sie erfüllt ist). Markttiefe und Liquidität spielen keine Rolle, ein Tiefenabschlag wird nicht angesetzt.",
+    "buyback_price": "Ankaufspreis pro Data Dump",
+    "shop": {
+      "title": "Data-Dump-Shop",
+      "item": "Gegenstand",
+      "isk": "Shop-ISK",
+      "dumps": "Data Dumps",
+      "per_dump": "ISK pro Data Dump",
+      "effective": "Effektive Kosten (ISK + Dumps zum Ankaufspreis)",
+      "affordable": "Mit diesem Lauf leistbar",
+      "hint": "Die effektiven Kosten bewerten die Data Dumps zum Ankaufspreis, also was man durch den Nichtverkauf aufgibt. Ein Tausch lohnt nur, wenn der Gegenstand mehr wert ist."
     }
   }
 }

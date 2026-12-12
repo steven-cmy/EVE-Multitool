@@ -126,7 +126,16 @@ jobs:
       - name: Checksums file
         working-directory: out
         run: cat *.sha256 > SHA256SUMS && rm *.sha256
+      - name: Release notes
+        run: |
+          cat > notes.md <<'NOTES'
+          日志采集小程序（Log Helper），独立于主站版本发布，版本号只表示小程序自己。这不是主站（网页和后端）的版本。
+          Standalone Log Helper app. Its version is independent of the main site; this is not a release of the web app or the server.
+
+          未签名构建：用 SHA256SUMS 校验下载，放行步骤见 README 的 "Unsigned builds" 一节：https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/helper/README.md#unsigned-builds
+          Unsigned builds: verify downloads with SHA256SUMS; the "Unsigned builds" section of the README (link above) says how to allow them to run.
+          NOTES
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "EVE helper ${GITHUB_REF_NAME#helper-v}" --notes "Unsigned builds. Verify the download with SHA256SUMS; see helper/README.md."
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --latest=false --title "日志采集小程序 Log Helper ${GITHUB_REF_NAME#helper-v}" --notes-file notes.md

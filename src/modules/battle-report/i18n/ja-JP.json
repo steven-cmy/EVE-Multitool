@@ -112,18 +112,20 @@
         "low": "低"
       }
     },
+    "tech": { "t2": "T2", "t3": "T3", "faction": "陣営" },
+    "composition": { "title": "艦隊構成", "unknown": "不明な艦種", "lost": "損失 {count}", "note": "キルメールに載った参加者の船種で集計します。複数の船種に乗った人は各船種で 1 隻と数えます。カプセルとキルメールに載っていない人は含みません。" },
+    "listMode": { "pilot": "パイロット", "ship": "船体", "shipCol": "船体" },
     "share": {
+      "shipPilots": "{count} 人",
       "copy": "画像としてコピー",
       "copied": "画像をクリップボードにコピーしました。",
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
       "failed": "画像を作成できませんでした。",
       "range": "{start} – {end}（UTC）",
-      "moreGroups": "ほか {count}",
+      "morePeople": "ほか {count} 人",
       "iskLost": "ISK 損失",
       "duration": "継続時間",
-      "dps": "DPS",
       "morePilots": "ほか {count} 人",
-      "dpsNote": "DPS = ダメージ ÷ 上の継続時間。",
       "footer": "EVE Multitool で生成 · データ: zKillboard、ESI"
     },
     "kills": {

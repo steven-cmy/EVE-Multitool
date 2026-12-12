@@ -265,7 +265,7 @@ async fn handle(State(state): State<Arc<IconsState>>, request: Request) -> Respo
                 "name": "eve-icons (local)",
                 "paths": [
                     "/{style}/{typeID}_{size}[_bpo|_bpc].png",
-                    "/types/{typeID}.json", "/build.json", "/badges.json"
+                    "/badges/{old|new}/{name}.png", "/types/{typeID}.json", "/build.json", "/badges.json"
                 ],
                 "styles": crate::layout::STYLES,
                 "sizes": crate::layout::SIZES,
@@ -277,6 +277,10 @@ async fn handle(State(state): State<Arc<IconsState>>, request: Request) -> Respo
         Route::Build => match state.store.get(BUILD_KEY).ok().flatten() {
             Some(bytes) => json(bytes, "public, max-age=300"),
             None => text(404, "No build information"),
+        },
+        Route::Badge(set, name) => match state.store.get(&badge_key(&set, &name)).ok().flatten() {
+            Some(bytes) => png(bytes, None),
+            None => text(404, "No such badge in this build"),
         },
         Route::Badges => json(
             serde_json::to_vec(&serde_json::json!({

@@ -42,11 +42,15 @@ fn open(path: &Path) -> Result<zip::ZipArchive<File>, String> {
     zip::ZipArchive::new(file).map_err(|error| format!("{}: {error}", path.display()))
 }
 
+/// 读条目时预分配缓冲的上限（64 MiB）。
+const MAX_PREALLOC: u64 = 64 * 1024 * 1024;
+
 fn read_entry(archive: &mut zip::ZipArchive<File>, name: &str) -> Result<Vec<u8>, String> {
     let mut entry = archive
         .by_name(name)
         .map_err(|error| format!("{name}: {error}"))?;
-    let mut bytes = Vec::with_capacity(entry.size() as usize);
+    // 声明的大小来自压缩包，不可信：预分配设上限，真实数据照常增长。
+    let mut bytes = Vec::with_capacity(entry.size().min(MAX_PREALLOC) as usize);
     entry
         .read_to_end(&mut bytes)
         .map_err(|error| format!("{name}: {error}"))?;
@@ -136,7 +140,11 @@ pub fn import(
                 "{style}: only {count} types, refusing to publish (expected at least {min_types})"
             ));
         }
-        let present: HashSet<String> = archive.file_names().map(str::to_owned).collect();
+        let present: HashSet<String> = archive
+            .file_names()
+            .map(|name| name.map(|n| n.into_owned()))
+            .collect::<Result<_, _>>()
+            .map_err(|error| format!("{style}.zip: {error}"))?;
         if let Some(missing) = files.iter().find(|name| !present.contains(*name)) {
             return Err(format!("{style}: {missing} is missing from the bundle"));
         }
@@ -164,8 +172,11 @@ pub fn import(
         let prefix = format!("overlay/{set}/");
         let names: Vec<String> = clean
             .file_names()
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| format!("clean.zip: {error}"))?
+            .into_iter()
             .filter(|name| name.starts_with(&prefix) && name.ends_with(".png"))
-            .map(str::to_owned)
+            .map(|name| name.into_owned())
             .collect();
         if names.is_empty() {
             return Err(format!("no {set} badges in the clean bundle"));

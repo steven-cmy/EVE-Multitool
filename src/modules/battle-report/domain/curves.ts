@@ -20,6 +20,9 @@ export interface Curves {
   bySide: Map<string, SideCurves>;
 }
 
+/** 曲线时间范围在第一封击杀之前、最后一封击杀之后各多出的边界 */
+export const CURVE_MARGIN_MS = 60_000;
+
 /**
  * 各方随时间累计的总伤害与损失 ISK。
  * 只有每封击杀里每个攻击者的伤害总量，没有逐次伤害，所以伤害在该击杀发生的时刻整笔计入攻击者所在的一方。
@@ -36,8 +39,9 @@ export function buildCurves(
     const party = partyKeyOf(who);
     return party ? (assignment.get(party) ?? OTHER_SIDE) : OTHER_SIDE;
   };
-  const startMs = kills.length ? Date.parse(kills[0]!.time) : 0;
-  const endMs = kills.length ? Date.parse(kills[kills.length - 1]!.time) : 0;
+  // 前后各留 1 分钟边界，曲线首尾是平线，图更好看
+  const startMs = kills.length ? Date.parse(kills[0]!.time) - CURVE_MARGIN_MS : 0;
+  const endMs = kills.length ? Date.parse(kills[kills.length - 1]!.time) + CURVE_MARGIN_MS : 0;
 
   const totals = new Map(sideIds.map((id) => [id, { damage: 0, isk: 0, points: 0 }]));
   const bySide = new Map<string, SideCurves>(

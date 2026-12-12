@@ -20,21 +20,5 @@ export const useSettingsStore = defineStore('SettingsStore', () => {
     patchSettings({ fontSize: size });
   }
 
-  /** 用户关掉的可选模块；启动时读一次，所以改动要刷新页面才生效 */
-  const disabledModules = ref<string[]>(loadSettings().disabledModules);
-  const startedDisabled = [...disabledModules.value];
-  const modulesChanged = computed(
-    () =>
-      [...disabledModules.value].sort().join(',') !== [...startedDisabled].sort().join(','),
-  );
-
-  function setModuleEnabled(id: string, enabled: boolean) {
-    const next = new Set(disabledModules.value);
-    if (enabled) next.delete(id);
-    else next.add(id);
-    disabledModules.value = [...next];
-    patchSettings({ disabledModules: disabledModules.value });
-  }
-
-  return { fontSize, rootFontPx, setFontSize, disabledModules, modulesChanged, setModuleEnabled };
+  return { fontSize, rootFontPx, setFontSize };
 });

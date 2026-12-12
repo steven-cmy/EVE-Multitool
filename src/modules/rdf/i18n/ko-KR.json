@@ -38,6 +38,18 @@
       "3": "치명적",
       "title": "위협 등급",
       "NaN": "-"
+    },
+    "buyback_note": "Rampancy Data Dump는 시스템 고정 매입가(무제한, 매수 주문이 소진되면 즉시 갱신)로 계산하며 시장 깊이·유동성과 깊이 할인은 적용하지 않습니다.",
+    "buyback_price": "Data Dump 1개 매입가",
+    "shop": {
+      "title": "Data Dump 상점",
+      "item": "아이템",
+      "isk": "상점 ISK",
+      "dumps": "Data Dump 수량",
+      "per_dump": "Data Dump당 ISK",
+      "effective": "실질 비용 (ISK + 매입가로 환산한 Data Dump)",
+      "affordable": "이번 수익으로 교환 가능",
+      "hint": "실질 비용은 Data Dump를 매입가로 환산한 금액으로, 팔지 않아서 포기하는 수입입니다. 이보다 가치가 높을 때만 교환할 만합니다."
     }
   }
 }

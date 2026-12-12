@@ -112,18 +112,20 @@
         "low": "faible"
       }
     },
+    "tech": { "t2": "T2", "t3": "T3", "faction": "Faction" },
+    "composition": { "title": "Composition de la flotte", "unknown": "Classe inconnue", "lost": "{count} perdus", "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues." },
+    "listMode": { "pilot": "Pilotes", "ship": "Vaisseaux", "shipCol": "Vaisseau" },
     "share": {
+      "shipPilots": "{count} pilotes",
       "copy": "Copier en image",
       "copied": "Image copiée dans le presse-papiers.",
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
       "failed": "Impossible de créer l’image.",
       "range": "{start} – {end} UTC",
-      "moreGroups": "+{count} de plus",
+      "morePeople": "{count} pilotes de plus",
       "iskLost": "ISK perdus",
       "duration": "Durée",
-      "dps": "DPS",
       "morePilots": "+{count} pilotes de plus",
-      "dpsNote": "DPS = dégâts ÷ la durée indiquée ci-dessus.",
       "footer": "Généré par EVE Multitool · Données : zKillboard, ESI"
     },
     "kills": {

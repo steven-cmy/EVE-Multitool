@@ -38,6 +38,18 @@
       "3": "Crítica",
       "title": "Nivel de amenaza",
       "NaN": "-"
+    },
+    "buyback_note": "El Rampancy Data Dump se valora al precio fijo de recompra del sistema (ilimitado; la orden de compra se renueva en cuanto se agota), así que no influyen la profundidad ni la liquidez del mercado ni se aplica descuento.",
+    "buyback_price": "Precio de recompra por Data Dump",
+    "shop": {
+      "title": "Tienda de Data Dump",
+      "item": "Objeto",
+      "isk": "ISK de tienda",
+      "dumps": "Data Dumps",
+      "per_dump": "ISK por Data Dump",
+      "effective": "Coste efectivo (ISK + dumps al precio de recompra)",
+      "affordable": "Alcanzable con esta partida",
+      "hint": "El coste efectivo cuenta los Data Dumps al precio de recompra, es decir, lo que pierdes al no venderlos. Solo compensa canjear si el objeto vale más."
     }
   }
 }

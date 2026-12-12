@@ -114,6 +114,73 @@
       "offline": "离线分析",
       "live": "实时统计",
       "room": "团队房间"
+    },
+    "curves": {
+      "title": "曲线",
+      "group": {
+        "damage": "伤害",
+        "repair": "维修",
+        "energy": "电容"
+      },
+      "team": "全队",
+      "window": "平滑窗口",
+      "max": "峰值 {n}",
+      "empty": "还没有数据。",
+      "dry": "毁空",
+      "s": {
+        "dmgOut": "输出伤害",
+        "dmgIn": "承受伤害",
+        "repOut": "给出维修",
+        "repIn": "收到维修",
+        "neutOut": "毁电（我方）",
+        "nosOut": "吸电（吸到）",
+        "capOut": "传电（给出）",
+        "neutIn": "被毁电",
+        "nosIn": "被吸电",
+        "capIn": "收到传电"
+      }
+    },
+    "dry": {
+      "threshold": "毁空阈值",
+      "rule": "每周期平均量不超过该角色见过的满额单周期量的 {n}%（且至少 3 个周期）就提示。",
+      "zero": "{who} 对 {other} 的{type}量为 0。",
+      "low": "{who} 对 {other} 的{type}量接近 0。",
+      "detail": "平均每周期 {per} GJ（满额约 {full} GJ），{cycles} 个周期，{from}–{to} UTC。",
+      "nosHint": "吸电只在你的电容比目标高时才有量，所以也可能是你的电容更高。",
+      "none": "目前没有毁空。",
+      "noneOffline": "这批日志里没有发现毁空。"
+    },
+    "target": {
+      "title": "每个目标的分别统计",
+      "note": "点一行展开：各玩家的贡献、点住的时刻。",
+      "dmgOut": "我方输出",
+      "dmgIn": "它的输出",
+      "neutOut": "毁电（GJ）",
+      "nosOut": "吸电（GJ）",
+      "drained": "被毁/被吸（GJ）",
+      "pinned": "点住（段）",
+      "byPlayer": "输出贡献",
+      "hitWho": "它打了谁",
+      "drainedDetail": "被它毁电 {neut} GJ，被它吸走 {nos} GJ",
+      "ecm": "ECM：我方干扰它 {out} 次，它干扰我方 {inn} 次",
+      "pinnedAt": "点住它的时刻",
+      "pinnedBy": "它点住我方的时刻",
+      "seen": "出现时间 {from}–{to} UTC",
+      "pinnedOthers": "队友或他人点住它"
+    },
+    "energy": {
+      "title": "电容统计",
+      "note": "毁电、吸电、传电的累计量（GJ）。日志里目标电容已空时，毁电和吸电的量是 0。"
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux（Steam）",
+      "copy": "复制",
+      "copied": "已复制",
+      "other": "其他系统的位置",
+      "less": "收起",
+      "limit": "浏览器不允许网页指定选择框的起始位置：打开选择框后，把上面的路径粘贴到地址栏（Windows 粘贴到“文件名”框，macOS 按 Cmd+Shift+G）。"
     }
   },
   "live": {
@@ -205,7 +272,8 @@
       "offline": "暂时连不上服务器。",
       "checking": "正在检查服务器……"
     },
-    "members": "成员"
+    "members": "成员",
+    "curvesNote": "房间里的曲线从你打开页面起开始记录：DPS 是 10 秒平均，维修和电容是 30 秒平均。房间只下发速率，所以没有承受伤害和收到维修；毁空阈值固定为 5%。"
   },
   "capture": {
     "title": "EVE 小程序采集页",

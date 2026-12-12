@@ -40,7 +40,6 @@ const input = (): ShareInput => ({
     { label: 'Pilots', value: '21' },
     { label: 'Duration', value: '1h 37m' },
   ],
-  durationSeconds: 100,
   labels: {
     pilots: 'Pilots',
     shipsLost: 'Ships lost',
@@ -49,9 +48,8 @@ const input = (): ShareInput => ({
     iskLost: 'ISK lost',
     efficiency: 'Eff',
     damage: 'Damage',
-    dps: 'DPS',
     lostValue: 'Loss',
-    moreGroups: (count) => `+${count} more`,
+    morePeople: (count) => `${count} more pilots`,
     morePilots: (count) => `+${count} pilots`,
   },
   rows: [
@@ -83,31 +81,31 @@ const input = (): ShareInput => ({
 });
 
 describe('buildShareModel', () => {
-  it('每拨一列：头部 ISK、统计（含 DPS）、效率、最多 6 个势力和 24 名飞行员', () => {
+  it('每拨一列：头部 ISK、统计、效率、最多 3 个势力（按人数排）加一行「还有 N 人」，两边行数一致，飞行员列表不设上限', () => {
     const model = buildShareModel(input());
     const side = model.columns[0]!;
     expect(side.headline).toBe('0.5M');
-    expect(side.stats.map((s) => s.value)).toEqual(['7', '2', '1.5M', '3', '10000', '100']);
+    expect(side.stats.map((s) => s.value)).toEqual(['7', '2', '1.5M', '3', '10000']);
     expect(side.efficiencyText).toBe('Eff 75.0%');
-    expect(side.groups).toHaveLength(7);
+    expect(side.groups).toHaveLength(4);
+    expect(buildShareModel(input()).columns[1]!.groups).toHaveLength(4);
     expect(side.groups[0]).toEqual({ icon: 'https://img/a.png', text: '(8) Alliance 0', sub: 'Corp A, Corp B' });
-    expect(side.groups[6]!.text).toBe('+2 more');
-    expect(side.pilots).toHaveLength(24);
-    expect(side.morePilots).toBe('+6 pilots');
+    expect(side.groups[2]!.text).toBe('(6) Alliance 2');
+    expect(side.groups[3]!.text).toBe('15 more pilots');
+    expect(side.pilots).toHaveLength(30);
+    expect(side.morePilots).toBe('');
     expect(model.columns[1]!.efficiencyText).toBe('Eff —');
     expect(model.metrics).toHaveLength(4);
   });
 
-  it('飞行员行：舰船与军团联盟名、损失价值、伤害占比与 DPS', () => {
+  it('飞行员行：舰船与军团联盟名、损失价值、伤害占比', () => {
     const line = buildShareModel(input()).columns[0]!.pilots[0]!;
     expect(line.sub).toBe('Rifter · Corp · Alliance');
     expect(line.lost).toBe('5M');
     expect(line.damage).toBe('2500 (25.0%)');
-    expect(line.dps).toBe('25');
     const idle = buildShareModel(input()).columns[0]!.pilots[1]!;
     expect(idle.lost).toBe('');
     expect(idle.damage).toBe('');
-    expect(idle.dps).toBe('');
   });
 
   it('图片不再带时间线柱图和说明，署名原样带上', () => {

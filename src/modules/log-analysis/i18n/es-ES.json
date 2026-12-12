@@ -114,6 +114,73 @@
       "offline": "Análisis sin conexión",
       "live": "En vivo",
       "room": "Sala de equipo"
+    },
+    "curves": {
+      "title": "Curvas",
+      "group": {
+        "damage": "Daño",
+        "repair": "Reparación",
+        "energy": "Condensador"
+      },
+      "team": "Todo el equipo",
+      "window": "Suavizado",
+      "max": "pico {n}",
+      "empty": "Aún no hay datos.",
+      "dry": "Vaciado",
+      "s": {
+        "dmgOut": "Daño infligido",
+        "dmgIn": "Daño recibido",
+        "repOut": "Reparación dada",
+        "repIn": "Reparación recibida",
+        "neutOut": "Neutralizado (nuestro)",
+        "nosOut": "Drenado (obtenido)",
+        "capOut": "Transmitido (dado)",
+        "neutIn": "Neutralizado a nosotros",
+        "nosIn": "Drenado de nosotros",
+        "capIn": "Transmitido a nosotros"
+      }
+    },
+    "dry": {
+      "threshold": "Umbral de vacío",
+      "rule": "Avisa si la media por ciclo es como mucho el {n} % del mayor ciclo que ese personaje ha visto (y al menos 3 ciclos).",
+      "zero": "{who}: {type} sobre {other} es 0.",
+      "low": "{who}: {type} sobre {other} es casi 0.",
+      "detail": "Media de {per} GJ por ciclo (completo ≈ {full} GJ), {cycles} ciclos, {from}–{to} UTC.",
+      "nosHint": "Un nosferatu solo drena si tu condensador es menor que el del objetivo, así que el tuyo puede ser simplemente mayor.",
+      "none": "Ahora mismo no hay nada vaciado.",
+      "noneOffline": "No se encontraron objetivos vaciados en estos registros."
+    },
+    "target": {
+      "title": "Estadísticas por objetivo",
+      "note": "Pulsa una fila para ampliar: aporte de cada jugador y cuándo se le puso scram.",
+      "dmgOut": "Nuestro daño",
+      "dmgIn": "Su daño",
+      "neutOut": "Neut (GJ)",
+      "nosOut": "Nos (GJ)",
+      "drained": "Drenado de nosotros (GJ)",
+      "pinned": "Con scram (tramos)",
+      "byPlayer": "Daño por jugador",
+      "hitWho": "Golpeó a",
+      "drainedDetail": "Nos neutralizó {neut} GJ y nos drenó {nos} GJ",
+      "ecm": "ECM: lo interferimos {out} veces, nos interfirió {inn} veces",
+      "pinnedAt": "Le pusimos scram a las",
+      "pinnedBy": "Nos puso scram a las",
+      "seen": "Visto {from}–{to} UTC",
+      "pinnedOthers": "Con scram de otros"
+    },
+    "energy": {
+      "title": "Condensador",
+      "note": "Totales de neutralizar, drenar y transmitir (GJ). El registro indica 0 GJ cuando el condensador del objetivo ya está vacío."
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux (Steam)",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "other": "Otros sistemas",
+      "less": "Ocultar",
+      "limit": "Los navegadores no dejan que una página elija dónde empieza el diálogo: ábrelo y pega la ruta de arriba en su barra de direcciones (Windows: el cuadro de nombre de archivo; macOS: Cmd+Mayús+G)."
     }
   },
   "live": {
@@ -205,7 +272,8 @@
       "offline": "No se puede conectar con el servidor ahora.",
       "checking": "Comprobando el servidor…"
     },
-    "members": "Miembros"
+    "members": "Miembros",
+    "curvesNote": "Las curvas de la sala se graban desde que abres la página: el DPS es media de 10 s; la reparación y el condensador, de 30 s. La sala solo envía tasas, así que no hay daño recibido ni reparación recibida; el umbral de vaciado es fijo, 5 %."
   },
   "capture": {
     "title": "Página de captura del asistente EVE",

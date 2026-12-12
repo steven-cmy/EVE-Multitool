@@ -161,7 +161,7 @@ impl KillsDb {
         self.schema
             .get_or_try_init(|| async {
                 for statement in SCHEMA {
-                    sqlx::query(statement).execute(&self.pool).await?;
+                    sqlx::query(*statement).execute(&self.pool).await?;
                 }
                 // 旧库没有 has_zkb 列：补上（旧数据都来自 R2Z2，有 zkb）
                 let columns = sqlx::query("PRAGMA table_info(kills_kill)")
@@ -335,7 +335,7 @@ impl KillsDb {
             let update_sql = format!(
                 "UPDATE kills_kill SET zkb_wanted = ? WHERE has_zkb = 0 AND kill_id IN ({marks})"
             );
-            let mut update = sqlx::query(&update_sql).bind(now);
+            let mut update = sqlx::query(sqlx::AssertSqlSafe(update_sql.as_str())).bind(now);
             for id in chunk {
                 update = update.bind(id);
             }
@@ -343,7 +343,7 @@ impl KillsDb {
             let count_sql = format!(
                 "SELECT COUNT(*), COALESCE(SUM(has_zkb = 0), 0) FROM kills_kill WHERE kill_id IN ({marks})"
             );
-            let mut count = sqlx::query(&count_sql);
+            let mut count = sqlx::query(sqlx::AssertSqlSafe(count_sql.as_str()));
             for id in chunk {
                 count = count.bind(id);
             }
@@ -470,7 +470,7 @@ impl KillsDb {
         for chunk in kills.chunks(500) {
             let marks = vec!["?"; chunk.len()].join(",");
             let sql = format!("SELECT kill_id, character_id, corporation_id, alliance_id, ship_type_id, damage_done, final_blow FROM kills_attacker WHERE kill_id IN ({marks}) ORDER BY rowid");
-            let mut query = sqlx::query(&sql);
+            let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
             for kill in chunk {
                 query = query.bind(kill.killmail_id);
             }
@@ -501,9 +501,9 @@ impl KillsDb {
     ) -> Result<KillList, sqlx::Error> {
         self.ready().await?;
         let limit = limit.clamp(1, MAX_RESULT);
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {KILL_COLUMNS} FROM kills_kill WHERE system_id = ? AND ts >= ? AND ts <= ? ORDER BY ts ASC, kill_id ASC LIMIT ?"
-        ))
+        )))
         .bind(system)
         .bind(from)
         .bind(to)
@@ -535,9 +535,9 @@ impl KillsDb {
             Side::Kills => attacker,
             Side::Losses => victim,
         };
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {KILL_COLUMNS} FROM kills_kill WHERE {condition} AND ts >= ?2 AND ts <= ?3 ORDER BY ts ASC, kill_id ASC LIMIT ?4"
-        ))
+        )))
         .bind(id)
         .bind(from)
         .bind(to)
@@ -549,9 +549,9 @@ impl KillsDb {
 
     pub async fn get(&self, kill_id: i64) -> Result<Option<Kill>, sqlx::Error> {
         self.ready().await?;
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {KILL_COLUMNS} FROM kills_kill WHERE kill_id = ?"
-        ))
+        )))
         .bind(kill_id)
         .fetch_all(&self.pool)
         .await?;
@@ -645,9 +645,9 @@ async fn insert_in(
     let victim = &esi.victim;
     let default_zkb = ZkbInput::default();
     let zkb_values = zkb.unwrap_or(&default_zkb);
-    let inserted = sqlx::query(&format!(
+    let inserted = sqlx::query(sqlx::AssertSqlSafe(format!(
         "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
-    ))
+    )))
     .bind(killmail_id)
     .bind(hash)
     .bind(ts)
