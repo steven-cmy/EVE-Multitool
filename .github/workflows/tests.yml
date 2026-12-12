@@ -2,10 +2,40 @@
 on:
   push:
     branches: [develop, 'refactor/**']
+    paths-ignore:
+      - 'server/**'
+      - 'helper/**'
+      - 'deploy/nas/docker-compose.yml'
+      - 'deploy/nas/README.md'
+      - '**/*.md'
   pull_request:
     branches: [main, master, develop]
+    paths-ignore:
+      - 'server/**'
+      - 'helper/**'
+      - 'deploy/nas/docker-compose.yml'
+      - 'deploy/nas/README.md'
+      - '**/*.md'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 jobs:
+  lint:
+    name: Lint
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run ESLint
+        run: npm run lint
+
   unittest:
     name: Unit Tests
     timeout-minutes: 60
@@ -15,12 +45,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Build SDE index
-        run: npm run sde:index
+      # 单元测试不依赖线上 SDE：用固定的最小索引构建，真实 SDE 的生成交给 pages.yml 和 NAS 的 sde-index
+      - name: Use fixture SDE index
+        run: node scripts/e2e-prepare.mjs
+        env:
+          E2E_FIXTURES: '1'
       - name: Build the project
         run: npm run build
+        env:
+          SDE_INDEX_NO_REFRESH: '1'
       - name: Run Vitest unit tests
         run: npx vitest run
       - name: Monitor provisioner tests
@@ -46,6 +82,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: npm
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browser
