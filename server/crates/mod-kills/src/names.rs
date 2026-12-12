@@ -240,7 +240,7 @@ impl KillsDb {
                 "SELECT id, name, kind FROM kills_name WHERE name IS NOT NULL AND id IN ({})",
                 placeholders(chunk.len())
             );
-            let mut query = sqlx::query(&sql);
+            let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
             for id in chunk {
                 query = query.bind(id);
             }

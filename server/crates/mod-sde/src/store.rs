@@ -94,7 +94,7 @@ impl SdeStore {
         self.schema
             .get_or_try_init(|| async {
                 for statement in SCHEMA {
-                    sqlx::query(statement).execute(&self.pool).await?;
+                    sqlx::query(*statement).execute(&self.pool).await?;
                 }
                 Ok(())
             })

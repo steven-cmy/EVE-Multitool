@@ -24,7 +24,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 tar = "0.4"
 bzip2 = "0.6"
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 eve-core = { path = "crates/core" }
 eve-mod-meta = { path = "crates/mod-meta" }
