@@ -29,9 +29,31 @@ test('the status link stays hidden when no status page is configured', async ({ 
   await expect(page.locator('footer a[target="_blank"]')).toHaveCount(0);
 });
 
-// 每个工具的入口页都能打开：外部请求全部被拦截、SDE 用固定的空索引时，也不能白屏或抛出未捕获的错误
-for (const path of ['/appraisal', '/battle-report', '/character', '/fitting', '/industry', '/market', '/category', '/mining', '/pi', '/rdf', '/reprocess']) {
-  test(`tool page ${path} opens without uncaught errors`, async ({ page }) => {
+// 每个页面都能打开：外部请求全部被拦截、SDE 用固定的空索引时，也不能白屏或抛出未捕获的错误
+for (const path of [
+  '/appraisal',
+  '/battle-report',
+  '/character',
+  '/fitting',
+  '/fitting/editor',
+  '/industry',
+  '/industry/plan',
+  '/market',
+  '/market/34',
+  '/category',
+  '/group/25',
+  '/type/34',
+  '/mining',
+  '/harvest',
+  '/pi',
+  '/rdf',
+  '/reprocess',
+  '/log-analysis',
+  '/log-live',
+  '/log-room',
+  '/time',
+]) {
+  test(`page ${path} opens without uncaught errors`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('footer')).toBeVisible();
     await expect(page.locator('main')).not.toBeEmpty();
