@@ -24,6 +24,7 @@ use eve_mod_relay::{RelayApi, RelayModule};
 use eve_mod_sde::{SdeApi, SdeModule};
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
+use tower_http::timeout::TimeoutLayer;
 use tracing::{debug, info, warn};
 use utoipa::OpenApi;
 
@@ -183,7 +184,7 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
         .iter()
         .flat_map(|module| module.tasks(&ctx))
         .collect();
-    let router = app
+    let router = with_request_timeout(app, REQUEST_TIMEOUT)
         .layer(CompressionLayer::new())
         .layer(cors(&config.cors_origins))
         .layer(middleware::from_fn(log_requests));
@@ -216,6 +217,17 @@ pub fn openapi_json() -> String {
     text
 }
 
+/// 公开接口的单次请求时限。后端访问上游的客户端超时是 30 秒，市场 ESI 客户端还会退避重试，
+/// 所以取 60 秒；时限内没有响应就回 504，不让请求一直挂着。
+const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+fn with_request_timeout(router: Router, limit: std::time::Duration) -> Router {
+    router.layer(TimeoutLayer::with_status_code(
+        axum::http::StatusCode::GATEWAY_TIMEOUT,
+        limit,
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,6 +244,20 @@ mod tests {
             .await
             .unwrap();
         (status, String::from_utf8(bytes.to_vec()).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_request_that_outlasts_the_limit_gets_504() {
+        let slow = Router::new().route(
+            "/slow",
+            axum::routing::get(|| async {
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                "late"
+            }),
+        );
+        let app = with_request_timeout(slow, std::time::Duration::from_millis(50));
+        let (status, _) = get_text(app, "/slow").await;
+        assert_eq!(status, 504);
     }
 
     #[tokio::test]
