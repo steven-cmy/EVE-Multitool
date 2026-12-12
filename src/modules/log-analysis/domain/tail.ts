@@ -33,11 +33,16 @@ interface FileState {
   name?: string;
 }
 
+/** 新事件的来源：浏览器直读目录（LogTailer）或本机小程序（HelperTailer）。 */
+export interface EventSource {
+  poll(now: number): Promise<TailBatch[]>;
+}
+
 /**
  * 跟随日志目录：轮询各文件长度，只读追加的部分，经流式解析器吐出新事件。
  * 处理半行/多字节被切开（解码器流式）、文件被截断（重头读）、新会话文件出现。
  */
-export class LogTailer {
+export class LogTailer implements EventSource {
   private files = new Map<string, FileState>();
   private readonly recentMs: number;
   private readonly backfill: number;

@@ -1,6 +1,6 @@
 import { BinBuilder, type SecondBin } from './bins';
 import { RollingMetrics } from './rolling';
-import type { LogTailer } from './tail';
+import type { EventSource } from './tail';
 
 export interface LiveChar {
   char: string;
@@ -20,7 +20,7 @@ export class LiveSession {
   unattributed = 0;
 
   constructor(
-    private readonly tailer: LogTailer,
+    private readonly tailer: EventSource,
     private readonly opts: { gapSec?: number; onBins?: (bins: SecondBin[]) => void } = {},
   ) {}
 

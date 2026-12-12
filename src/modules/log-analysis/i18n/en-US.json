@@ -117,7 +117,7 @@
     "toOffline": "Analyse log files",
     "intro": "Pick your Gamelogs folder and this page follows the newest logs of all your characters, showing damage and repair per second. Keep this tab open while you play.",
     "privacy": "Everything is read and computed in your browser; nothing is uploaded.",
-    "unsupported": "This browser cannot read a folder while it changes. Use Chrome or Edge, or analyse files with the offline page; a small helper app for other browsers is planned.",
+    "unsupported": "This browser cannot read a folder while it changes. Use Chrome or Edge, or install the helper app (see below), or analyse files with the offline page.",
     "pick": "Choose Gamelogs folder",
     "stop": "Stop",
     "following": "Following {folder}",
@@ -147,6 +147,14 @@
       "rate": "Too many rooms created from here; try again later.",
       "failed": "Could not create the room.",
       "notFound": "That room does not exist or has closed."
+    },
+    "helper": {
+      "use": "Use the helper app",
+      "unpair": "Forget pairing",
+      "following": "Following through the helper app: {status} {version}",
+      "howto": "Not using Chrome or Edge? Run the helper app on the computer where you play: it reads the Gamelogs folder and passes combat lines to this page on your own computer only. Start it with the web page address (see its README) and open the link it prints; this page then pairs with it.",
+      "lost": "The helper app is not answering. Check that it is still running. If your browser asked for permission to reach devices on this computer, allow it for this site.",
+      "gaps": "The helper app had already dropped some lines before this page reconnected ({n} times); those seconds are missing."
     }
   },
   "room": {
@@ -180,5 +188,12 @@
     },
     "team": "{n} members · team DPS {dps} (30 s) · repair {hps}/s · focus {focus} · updated {time} UTC",
     "note": "Members upload at most one small message per second; the page shows the last few seconds, so values trail the game by a few seconds."
+  },
+  "capture": {
+    "title": "EVE helper capture page",
+    "intro": "This page runs on your own computer, inside the helper app. It reads combat lines from the helper, works out the numbers here, and can share per-second totals to a team room. Keep this tab open while you play.",
+    "noToken": "This page was not opened from the helper app. Open http://127.0.0.1:<port>/ shown in the helper window.",
+    "lost": "The helper app is not answering. Check that it is still running.",
+    "noBackend": "No team-room service is configured. Start the helper with --backend <address> to share to a room."
   }
 }

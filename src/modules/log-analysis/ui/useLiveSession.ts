@@ -2,6 +2,7 @@ import { onBeforeUnmount, ref, shallowRef } from 'vue';
 import { backendBase } from '@/core/backend';
 import { LiveSession } from '../domain/live';
 import { RelayUplink, roomSocketUrl, type LinkStatus } from '../domain/relayClient';
+import { HelperTailer, helperUrl, loadPairing, parsePairing, savePairing, forgetPairing, type HelperPairing } from '../domain/helperSource';
 import { LogTailer, type TailFile } from '../domain/tail';
 import { focusRate } from '../domain/targets';
 import type { ControlInterval } from '../domain/control';
@@ -90,6 +91,12 @@ export function useLiveSession() {
   const shareBacklog = ref(0);
   const shareError = ref<string | undefined>();
   const hideTargets = ref(false);
+  const source = ref<'folder' | 'helper' | undefined>();
+  const pairing = ref<HelperPairing | undefined>();
+  const helperStatus = ref<LinkStatus | undefined>();
+  const helperVersion = ref('');
+  const helperGaps = ref(0);
+  let helper: HelperTailer | undefined;
   let worker: Worker | undefined;
   let fallback: ReturnType<typeof setInterval> | undefined;
   let busy = false;
@@ -104,6 +111,10 @@ export function useLiveSession() {
         uplink.tick();
         shareBacklog.value = uplink.backlog;
         shareError.value = uplink.error;
+      }
+      if (helper) {
+        helperVersion.value = helper.version;
+        helperGaps.value = helper.gaps;
       }
       snapshot.value = snapshotOf(session, Date.now());
       error.value = undefined;
@@ -124,7 +135,12 @@ export function useLiveSession() {
       return; // 用户取消
     }
     folder.value = dir.name;
-    session = new LiveSession(new LogTailer(dirLister(dir)), { onBins: (bins) => uplink?.push(bins) });
+    source.value = 'folder';
+    run(new LogTailer(dirLister(dir)));
+  }
+
+  function run(tailer: import('../domain/tail').EventSource): void {
+    session = new LiveSession(tailer, { onBins: (bins) => uplink?.push(bins) });
     running.value = true;
     if (typeof Worker !== 'undefined') {
       worker = new Worker(new URL('./tick.worker.ts', import.meta.url), { type: 'module' });
@@ -132,6 +148,35 @@ export function useLiveSession() {
       worker.postMessage('start');
     } else fallback = setInterval(() => void tick(), 1000);
     void tick();
+  }
+
+  /** 读取地址里的配对信息（或上次保存的），把它存起来并从地址栏里去掉。 */
+  function loadHelperPairing(): void {
+    const fresh = typeof location !== 'undefined' ? parsePairing(location.hash) : undefined;
+    if (fresh) {
+      savePairing(fresh);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    pairing.value = fresh ?? loadPairing();
+  }
+
+  /** 用本机小程序作为日志来源。 */
+  function startHelper(): void {
+    if (!pairing.value) return;
+    folder.value = '';
+    source.value = 'helper';
+    helper = new HelperTailer(helperUrl(pairing.value), (url) => new WebSocket(url) as unknown as import('../domain/relayClient').WsLike, (st) => (helperStatus.value = st));
+    run(helper);
+  }
+
+  /** 采集页由小程序直接告知配对信息，不存、不读地址栏。 */
+  function setPairing(p: HelperPairing): void {
+    pairing.value = p;
+  }
+
+  function unpair(): void {
+    forgetPairing();
+    pairing.value = undefined;
   }
 
   /** 把本机的每秒数据上传到房间（只传每秒汇总；可选不带目标名）。 */
@@ -156,6 +201,10 @@ export function useLiveSession() {
 
   function stop(): void {
     stopShare();
+    helper?.stop();
+    helper = undefined;
+    helperStatus.value = undefined;
+    source.value = undefined;
     worker?.postMessage('stop');
     worker?.terminate();
     worker = undefined;
@@ -165,6 +214,7 @@ export function useLiveSession() {
     running.value = false;
   }
 
+  loadHelperPairing();
   onBeforeUnmount(stop);
-  return { running, error, folder, snapshot, start, stop, supported: liveSupported(), share, stopShare, shareCode, shareStatus, shareBacklog, shareError, hideTargets };
+  return { source, pairing, helperStatus, helperVersion, helperGaps, startHelper, unpair, setPairing, running, error, folder, snapshot, start, stop, supported: liveSupported(), share, stopShare, shareCode, shareStatus, shareBacklog, shareError, hideTargets };
 }
