@@ -117,7 +117,7 @@
     "toOffline": "Logdateien analysieren",
     "intro": "Wählen Sie den Gamelogs-Ordner; diese Seite folgt den neuesten Logs aller Charaktere und zeigt Schaden und Reparatur pro Sekunde. Lassen Sie den Tab während des Spiels offen.",
     "privacy": "Alles wird in Ihrem Browser gelesen und berechnet; es wird nichts hochgeladen.",
-    "unsupported": "Dieser Browser kann einen sich ändernden Ordner nicht lesen. Nutzen Sie Chrome oder Edge oder die Offline-Seite; eine kleine Hilfs-App für andere Browser ist geplant.",
+    "unsupported": "Dieser Browser kann einen Ordner nicht fortlaufend lesen. Nutzen Sie Chrome oder Edge, installieren Sie das Hilfsprogramm (siehe unten) oder die Offline-Analyse.",
     "pick": "Gamelogs-Ordner wählen",
     "stop": "Stopp",
     "following": "Folge {folder}",
@@ -147,6 +147,14 @@
       "rate": "Zu viele Räume erstellt; später erneut versuchen.",
       "failed": "Raum konnte nicht erstellt werden.",
       "notFound": "Dieser Raum existiert nicht oder wurde geschlossen."
+    },
+    "helper": {
+      "use": "Hilfsprogramm verwenden",
+      "unpair": "Kopplung vergessen",
+      "following": "Verfolgt über das Hilfsprogramm: {status} {version}",
+      "howto": "Nicht Chrome oder Edge? Starten Sie das Hilfsprogramm auf dem Spielrechner: Es liest den Gamelogs-Ordner und gibt Kampfzeilen nur auf Ihrem eigenen Rechner an diese Seite weiter. Starten Sie es mit der Webadresse (siehe README) und öffnen Sie den ausgegebenen Link; die Seite koppelt sich dann.",
+      "lost": "Das Hilfsprogramm antwortet nicht. Prüfen Sie, ob es noch läuft. Falls der Browser nach der Erlaubnis für Geräte auf diesem Computer fragt, erlauben Sie es für diese Seite.",
+      "gaps": "Das Hilfsprogramm hatte vor dem Wiederverbinden bereits Zeilen verworfen ({n}-mal); diese Sekunden fehlen."
     }
   },
   "room": {
@@ -180,5 +188,12 @@
     },
     "team": "{n} Mitglieder · Team-DPS {dps} (30 s) · Reparatur {hps}/s · Fokus {focus} · aktualisiert {time} UTC",
     "note": "Jedes Mitglied sendet höchstens eine kleine Nachricht pro Sekunde; die Seite zeigt die letzten Sekunden, daher hinken die Werte dem Spiel um einige Sekunden hinterher."
+  },
+  "capture": {
+    "title": "EVE-Hilfsprogramm: Erfassungsseite",
+    "intro": "Diese Seite läuft auf Ihrem eigenen Rechner im Hilfsprogramm. Sie liest Kampfzeilen vom Hilfsprogramm, rechnet hier und kann Sekundensummen in einen Teamraum teilen. Lassen Sie den Tab beim Spielen offen.",
+    "noToken": "Diese Seite wurde nicht über das Hilfsprogramm geöffnet. Öffnen Sie die im Fenster des Hilfsprogramms angezeigte Adresse http://127.0.0.1:Port/.",
+    "lost": "Das Hilfsprogramm antwortet nicht. Prüfen Sie, ob es noch läuft.",
+    "noBackend": "Kein Teamraum-Dienst konfiguriert. Starten Sie das Hilfsprogramm mit --backend <Adresse>, um in einen Raum zu teilen."
   }
 }

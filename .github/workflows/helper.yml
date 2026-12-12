@@ -1,0 +1,132 @@
+name: Helper app
+# 检查：改动小程序或采集页时跑格式、clippy、测试。
+# 构建：Windows、macOS（Apple 芯片和 Intel）、Linux 各编一份，附带 SHA-256；打 helper-v* 标签时发布到 Releases。
+# 签名见 helper/README.md：证书和密钥只放在仓库的 Secrets 里，不进仓库。
+on:
+  push:
+    branches: [develop]
+    tags: ['helper-v*']
+    paths: ['helper/**', 'capture.html', 'vite.capture.config.ts', 'src/modules/log-analysis/**', '.github/workflows/helper.yml']
+  pull_request:
+    branches: [main, master, develop]
+    paths: ['helper/**', 'capture.html', 'vite.capture.config.ts', 'src/modules/log-analysis/**', '.github/workflows/helper.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Rust checks
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: helper
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: helper
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  capture:
+    name: Capture page
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run build:capture
+      - uses: actions/upload-artifact@v7
+        with:
+          name: capture-page
+          path: dist-capture
+          retention-days: 7
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: [check, capture]
+    timeout-minutes: 30
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc, exe: eve-helper.exe, archive: zip }
+          - { name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin, exe: eve-helper, archive: tar }
+          - { name: macos-x64, os: macos-latest, target: x86_64-apple-darwin, exe: eve-helper, archive: tar }
+          - { name: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu, exe: eve-helper, archive: tar }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: capture-page
+          path: helper/capture
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: helper
+          key: ${{ matrix.target }}
+      - name: Build
+        working-directory: helper
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package (zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $dir = "eve-helper-${{ matrix.name }}"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item "helper/target/${{ matrix.target }}/release/${{ matrix.exe }}" $dir
+          Copy-Item helper/README.md $dir
+          Compress-Archive -Path $dir -DestinationPath "$dir.zip"
+          $hash = (Get-FileHash "$dir.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $dir.zip" | Out-File -Encoding ascii "$dir.zip.sha256"
+      - name: Package (tar.gz)
+        if: matrix.archive == 'tar'
+        run: |
+          dir="eve-helper-${{ matrix.name }}"
+          mkdir "$dir"
+          cp "helper/target/${{ matrix.target }}/release/${{ matrix.exe }}" "$dir/"
+          cp helper/README.md "$dir/"
+          tar -czf "$dir.tar.gz" "$dir"
+          shasum -a 256 "$dir.tar.gz" > "$dir.tar.gz.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eve-helper-${{ matrix.name }}
+          path: |
+            eve-helper-${{ matrix.name }}.zip
+            eve-helper-${{ matrix.name }}.zip.sha256
+            eve-helper-${{ matrix.name }}.tar.gz
+            eve-helper-${{ matrix.name }}.tar.gz.sha256
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/helper-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: eve-helper-*
+          path: out
+          merge-multiple: true
+      - name: Checksums file
+        working-directory: out
+        run: cat *.sha256 > SHA256SUMS && rm *.sha256
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "EVE helper ${GITHUB_REF_NAME#helper-v}" --notes "Unsigned builds. Verify the download with SHA256SUMS; see helper/README.md."

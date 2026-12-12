@@ -16,7 +16,7 @@ export default defineConfigWithVueTs(
     files: ['**/*.{ts,mts,tsx,vue}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/.wt-*/**']),
+  globalIgnores(['**/dist/**', '**/dist-capture/**', 'helper/target/**', '**/dist-ssr/**', '**/coverage/**', '**/.wt-*/**']),
 
   // 市场数据只能通过门面 `@/api/market` 取；数据源内部的 import 不受限制
   {

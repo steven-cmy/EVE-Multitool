@@ -117,7 +117,7 @@
     "toOffline": "Analizar archivos de registro",
     "intro": "Elige tu carpeta Gamelogs y esta página seguirá los registros más recientes de todos tus personajes, mostrando daño y reparación por segundo. Mantén esta pestaña abierta mientras juegas.",
     "privacy": "Todo se lee y calcula en tu navegador; no se sube nada.",
-    "unsupported": "Este navegador no puede leer una carpeta mientras cambia. Usa Chrome o Edge, o la página sin conexión; se planea una pequeña aplicación auxiliar para otros navegadores.",
+    "unsupported": "Este navegador no puede leer una carpeta mientras cambia. Usa Chrome o Edge, instala la aplicación auxiliar (ver abajo) o analiza archivos en la página sin conexión.",
     "pick": "Elegir carpeta Gamelogs",
     "stop": "Detener",
     "following": "Siguiendo {folder}",
@@ -147,6 +147,14 @@
       "rate": "Se crearon demasiadas salas desde aquí; inténtalo más tarde.",
       "failed": "No se pudo crear la sala.",
       "notFound": "Esa sala no existe o se cerró."
+    },
+    "helper": {
+      "use": "Usar la aplicación auxiliar",
+      "unpair": "Olvidar emparejamiento",
+      "following": "Siguiendo mediante la aplicación auxiliar: {status} {version}",
+      "howto": "¿No usas Chrome ni Edge? Ejecuta la aplicación auxiliar en el equipo donde juegas: lee la carpeta Gamelogs y pasa las líneas de combate a esta página solo en tu propio equipo. Inícialo con la dirección de la web (ver su README) y abre el enlace que muestra; esta página se emparejará.",
+      "lost": "La aplicación auxiliar no responde. Comprueba que sigue en marcha. Si el navegador pidió permiso para acceder a dispositivos de este equipo, permítelo para este sitio.",
+      "gaps": "La aplicación auxiliar ya había descartado líneas antes de que esta página se reconectara ({n} veces); faltan esos segundos."
     }
   },
   "room": {
@@ -180,5 +188,12 @@
     },
     "team": "{n} miembros · DPS del equipo {dps} (30 s) · reparación {hps}/s · concentración {focus} · actualizado {time} UTC",
     "note": "Cada miembro sube como máximo un mensaje pequeño por segundo; la página muestra los últimos segundos, así que los valores van unos segundos por detrás del juego."
+  },
+  "capture": {
+    "title": "Página de captura del asistente EVE",
+    "intro": "Esta página se ejecuta en tu propio equipo, dentro de la aplicación auxiliar. Lee líneas de combate de la aplicación, calcula aquí y puede compartir totales por segundo en una sala de equipo. Mantén esta pestaña abierta mientras juegas.",
+    "noToken": "Esta página no se abrió desde la aplicación auxiliar. Abre la dirección http://127.0.0.1:puerto/ que muestra su ventana.",
+    "lost": "La aplicación auxiliar no responde. Comprueba que sigue en marcha.",
+    "noBackend": "No hay servicio de salas configurado. Inicia la aplicación con --backend <dirección> para compartir en una sala."
   }
 }

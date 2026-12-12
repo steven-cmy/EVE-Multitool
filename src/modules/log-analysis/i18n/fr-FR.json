@@ -117,7 +117,7 @@
     "toOffline": "Analyser des fichiers journaux",
     "intro": "Choisissez votre dossier Gamelogs : cette page suit les journaux les plus récents de tous vos personnages et affiche dégâts et réparations par seconde. Gardez cet onglet ouvert pendant la partie.",
     "privacy": "Tout est lu et calculé dans votre navigateur ; rien n’est envoyé.",
-    "unsupported": "Ce navigateur ne peut pas lire un dossier qui change. Utilisez Chrome ou Edge, ou la page hors ligne ; une petite application d’aide pour les autres navigateurs est prévue.",
+    "unsupported": "Ce navigateur ne peut pas lire un dossier en continu. Utilisez Chrome ou Edge, installez l’application d’aide (voir ci-dessous) ou la page d’analyse hors ligne.",
     "pick": "Choisir le dossier Gamelogs",
     "stop": "Arrêter",
     "following": "Suivi de {folder}",
@@ -147,6 +147,14 @@
       "rate": "Trop de salles créées d’ici ; réessayez plus tard.",
       "failed": "Impossible de créer la salle.",
       "notFound": "Cette salle n’existe pas ou est fermée."
+    },
+    "helper": {
+      "use": "Utiliser l’application d’aide",
+      "unpair": "Oublier l’appairage",
+      "following": "Suivi via l’application d’aide : {status} {version}",
+      "howto": "Pas Chrome ni Edge ? Lancez l’application d’aide sur l’ordinateur de jeu : elle lit le dossier Gamelogs et transmet les lignes de combat à cette page, uniquement sur votre ordinateur. Démarrez-la avec l’adresse du site (voir son README) et ouvrez le lien affiché ; la page s’appairera.",
+      "lost": "L’application d’aide ne répond pas. Vérifiez qu’elle tourne toujours. Si le navigateur a demandé l’autorisation d’accéder aux appareils de cet ordinateur, autorisez-la pour ce site.",
+      "gaps": "L’application d’aide avait déjà supprimé des lignes avant la reconnexion ({n} fois) ; ces secondes manquent."
     }
   },
   "room": {
@@ -180,5 +188,12 @@
     },
     "team": "{n} membres · DPS d’équipe {dps} (30 s) · réparation {hps}/s · concentration {focus} · mis à jour {time} UTC",
     "note": "Chaque membre envoie au plus un petit message par seconde ; la page montre les dernières secondes, donc les valeurs ont quelques secondes de retard sur le jeu."
+  },
+  "capture": {
+    "title": "Page de capture de l’assistant EVE",
+    "intro": "Cette page s’exécute sur votre ordinateur, dans l’application d’aide. Elle lit les lignes de combat, calcule ici et peut partager des totaux par seconde dans une salle d’équipe. Gardez cet onglet ouvert pendant que vous jouez.",
+    "noToken": "Cette page n’a pas été ouverte depuis l’application d’aide. Ouvrez l’adresse http://127.0.0.1:port/ affichée dans sa fenêtre.",
+    "lost": "L’application d’aide ne répond pas. Vérifiez qu’elle tourne toujours.",
+    "noBackend": "Aucun service de salles configuré. Lancez l’application avec --backend <adresse> pour partager dans une salle."
   }
 }

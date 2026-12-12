@@ -16,11 +16,13 @@ export type LinkStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 /** 房间线路的地址：http(s) 后端地址换成 ws(s)。 */
 export const roomSocketUrl = (base: string, code: string): string => `${base.replace(/^http/i, 'ws').replace(/\/+$/, '')}/v1/relay/rooms/${code.toUpperCase()}/ws`;
 
+export const newLink = (): Link => ({ ws: undefined, status: 'connecting', attempt: 0, timer: undefined, stopped: false });
+
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 /** 每次心跳最多补发多少条消息（服务端令牌桶：容量 30、每秒补 2 条）。 */
 const MAX_MESSAGES_PER_TICK = 2;
 
-interface Link {
+export interface Link {
   ws: WsLike | undefined;
   status: LinkStatus;
   attempt: number;
@@ -28,7 +30,7 @@ interface Link {
   stopped: boolean;
 }
 
-function connectLoop(link: Link, url: string, factory: WsFactory, hooks: { onOpen(ws: WsLike): void; onMessage(msg: Record<string, unknown>): void; onStatus(s: LinkStatus): void }): void {
+export function connectLoop(link: Link, url: string, factory: WsFactory, hooks: { onOpen(ws: WsLike): void; onMessage(msg: Record<string, unknown>): void; onStatus(s: LinkStatus): void }): void {
   const open = () => {
     if (link.stopped) return;
     link.status = link.attempt === 0 ? 'connecting' : 'reconnecting';
@@ -62,7 +64,7 @@ function connectLoop(link: Link, url: string, factory: WsFactory, hooks: { onOpe
   open();
 }
 
-function stopLink(link: Link, hooks: { onStatus(s: LinkStatus): void }): void {
+export function stopLink(link: Link, hooks: { onStatus(s: LinkStatus): void }): void {
   link.stopped = true;
   if (link.timer) clearTimeout(link.timer);
   link.ws?.close();

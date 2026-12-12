@@ -1,30 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { computed, ref } from 'vue';
 import { useLiveSession } from './useLiveSession';
-import { createRoom, relayAvailable, roomExists } from './relayApi';
+import ShareBox from './ShareBox.vue';
 
 const { t } = useI18n();
 const live = useLiveSession();
 const fmt = (n: number) => Math.round(n).toLocaleString();
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
-const joinCode = ref('');
-const shareMsg = ref('');
-async function newRoom() {
-  shareMsg.value = '';
-  try {
-    live.share((await createRoom()).code);
-  } catch (e) {
-    shareMsg.value = e instanceof Error && e.message === 'rate' ? t('live.share.rate') : t('live.share.failed');
-  }
-}
-async function joinRoom() {
-  shareMsg.value = '';
-  const code = joinCode.value.trim().toUpperCase();
-  if (await roomExists(code).catch(() => false)) live.share(code);
-  else shareMsg.value = t('live.share.notFound');
-}
-const shareMsgOrError = computed(() => shareMsg.value || (live.shareError.value ? t(`room.errors.${live.shareError.value}`) : ''));
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19);
 </script>
 
@@ -37,30 +19,23 @@ const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19);
     <div class="panel-body log-body">
       <p class="log-note">{{ $t('live.intro') }}</p>
       <p class="log-note">{{ $t('live.privacy') }}</p>
-      <p v-if="!live.supported" class="log-note" role="alert">{{ $t('live.unsupported') }}</p>
-      <div v-else class="log-fit">
-        <button v-if="!live.running.value" type="button" @click="live.start()">{{ $t('live.pick') }}</button>
+      <div class="log-fit">
+        <template v-if="!live.running.value">
+          <button v-if="live.supported" type="button" @click="live.start()">{{ $t('live.pick') }}</button>
+          <button v-if="live.pairing.value" type="button" @click="live.startHelper()">{{ $t('live.helper.use') }}</button>
+          <button v-if="live.pairing.value" type="button" @click="live.unpair()">{{ $t('live.helper.unpair') }}</button>
+        </template>
         <button v-else type="button" @click="live.stop()">{{ $t('live.stop') }}</button>
-        <span v-if="live.running.value">{{ $t('live.following', { folder: live.folder.value }) }}</span>
+        <span v-if="live.running.value && live.source.value === 'folder'">{{ $t('live.following', { folder: live.folder.value }) }}</span>
+        <span v-if="live.running.value && live.source.value === 'helper'">{{ $t('live.helper.following', { status: live.helperStatus.value ? $t(`room.status.${live.helperStatus.value}`) : '', version: live.helperVersion.value }) }}</span>
       </div>
+      <p v-if="!live.supported && !live.pairing.value" class="log-note" role="alert">{{ $t('live.unsupported') }}</p>
+      <p v-if="!live.running.value && !live.pairing.value" class="log-note">{{ $t('live.helper.howto') }}</p>
+      <p v-if="live.source.value === 'helper' && live.helperStatus.value === 'reconnecting'" class="log-note" role="alert">{{ $t('live.helper.lost') }}</p>
+      <p v-if="live.helperGaps.value" class="log-note" role="alert">{{ $t('live.helper.gaps', { n: live.helperGaps.value }) }}</p>
       <p v-if="live.error.value" class="log-note" role="alert">{{ live.error.value }}</p>
 
-      <template v-if="live.running.value && relayAvailable()">
-        <h2>{{ $t('live.share.title') }}</h2>
-        <p class="log-note">{{ $t('live.share.intro') }}</p>
-        <div v-if="!live.shareCode.value" class="log-fit">
-          <button type="button" @click="newRoom()">{{ $t('live.share.create') }}</button>
-          <input v-model="joinCode" maxlength="8" size="10" :placeholder="$t('live.share.code')" autocomplete="off" />
-          <button type="button" :disabled="joinCode.trim().length !== 8" @click="joinRoom()">{{ $t('live.share.join') }}</button>
-        </div>
-        <div v-else class="log-fit">
-          <span>{{ $t('live.share.in', { code: live.shareCode.value, status: live.shareStatus.value ? $t(`room.status.${live.shareStatus.value}`) : '', backlog: live.shareBacklog.value }) }}</span>
-          <RouterLink :to="{ name: 'log-room', query: { code: live.shareCode.value } }">{{ $t('live.share.view') }}</RouterLink>
-          <button type="button" @click="live.stopShare()">{{ $t('live.share.leave') }}</button>
-        </div>
-        <label class="log-note"><input v-model="live.hideTargets.value" type="checkbox" /> {{ $t('live.share.hide') }}</label>
-        <p v-if="shareMsgOrError" class="log-note" role="alert">{{ shareMsgOrError }}</p>
-      </template>
+      <ShareBox v-if="live.running.value" :live="live" :team-link="true" />
 
       <template v-if="live.snapshot.value">
         <p class="log-note">{{ $t('live.updated', { time: clock(live.snapshot.value.at) }) }}</p>

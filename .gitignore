@@ -76,3 +76,7 @@ public/esf/
 # Rust
 server/target
 server/vendor/**/target
+
+# Capture page build and the helper app build output
+dist-capture/
+helper/target/
