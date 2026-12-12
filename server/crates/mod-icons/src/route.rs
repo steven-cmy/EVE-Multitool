@@ -4,12 +4,13 @@
 //! - `?overlays=meta,module,clone,meta-t2,…`（只有 `clean` 风格）选类型自带的角标；
 //! - `?add=meta-t2,…`（只有 `clean` 风格）无论类型有没有都画上；
 //! - `?badges=old|new` 选角标样式；
-//! - `/types/{typeID}.json`、`/build.json`、`/badges.json`。
+//! - `/types/{typeID}.json`、`/build.json`、`/badges.json`；
+//! - `/badges/{old|new}/{角标名}.png` 单个角标（16x16），角标名见 `/badges.json`。
 
 use std::collections::HashMap;
 
 use crate::layout::{
-    is_badge_name, BADGE_CATALOG, BADGE_FAMILIES, BASE_STYLE, DEFAULT_STYLE, SIZES, STYLES,
+    is_badge_name, BADGE_CATALOG, BADGE_FAMILIES, BADGE_SETS, BASE_STYLE, DEFAULT_STYLE, SIZES, STYLES,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +62,8 @@ pub enum Route {
     Info,
     Build,
     Badges,
+    /// 单个角标图：（样式 old|new，角标名）
+    Badge(String, String),
     Error(u16, String),
 }
 
@@ -165,6 +168,17 @@ pub fn parse(path: &str, query: Option<&str>) -> Route {
     if path == "/badges.json" {
         return Route::Badges;
     }
+    if let Some(rest) = path.strip_prefix("/badges/") {
+        let parsed = rest.split_once('/').and_then(|(set, file)| {
+            let name = file.strip_suffix(".png")?;
+            (BADGE_SETS.contains(&set) && is_badge_name(name) && BADGE_CATALOG.iter().any(|(n, _)| *n == name))
+                .then(|| (set.to_owned(), name.to_owned()))
+        });
+        return match parsed {
+            Some((set, name)) => Route::Badge(set, name),
+            None => error(404, format!("Unknown badge. Available: {}", badge_list())),
+        };
+    }
     if let Some(rest) = path.strip_prefix("/types/") {
         if let Some(id) = rest.strip_suffix(".json").and_then(|id| digits(id, 9)) {
             return Route::Type(id);
@@ -259,6 +273,18 @@ mod tests {
             Route::Icon(request) => request,
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn single_badge_paths() {
+        assert_eq!(
+            parse("/badges/new/meta-t2.png", None),
+            Route::Badge("new".to_owned(), "meta-t2".to_owned())
+        );
+        assert!(matches!(parse("/badges/old/meta-nope.png", None), Route::Error(404, _)));
+        assert!(matches!(parse("/badges/bonus/meta-t2.png", None), Route::Error(404, _)));
+        assert!(matches!(parse("/badges/old/meta-t2", None), Route::Error(404, _)));
+        assert!(matches!(parse("/badges/old/../x.png", None), Route::Error(404, _)));
     }
 
     #[test]
