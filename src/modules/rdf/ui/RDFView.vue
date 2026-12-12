@@ -278,8 +278,14 @@ import { useI18n } from 'vue-i18n';
 const numberAnimationInstRef = ref<NumberAnimationInst | null>(null);
 const { t } = useI18n();
 
-const dps_per_dp = 135;
-const ehp_per_dp = 4200;
+/**
+ * 数据来源：社区整理的 Rampant Drone Fabricator 数据表（Google Sheets）。
+ * 每个难度点每波的预期 EHP 为 4525、基础 DPS 为 159.5
+ * （表中第 1 波 Critical 为 36,200 / 1,276，除以 8 个难度点）。
+ * 每波掉落的 Rampant Data = 2 × FE × 波数，FE = 站点层级基数 × 难度点。
+ */
+const dps_per_dp = 159.5;
+const ehp_per_dp = 4525;
 const wave_interval = 20;
 const focus_fire_efficiency = ref<number | null>(100);
 const rdd_price = ref(200000);
@@ -333,20 +339,21 @@ const threat_tier = computed(() => {
     return 3;
   }
 });
-const location_factor = computed(() => {
+/** 站点层级的 FE 基数：低 2、中 2.5、高 3（表中箭头后的新值） */
+const location_fe_base = computed(() => {
   if (location_modifier.value > 1) {
-    return 1.25;
+    return 3;
   } else if (location_modifier.value < 1) {
-    return 0.75;
+    return 2;
   } else {
-    return 1;
+    return 2.5;
   }
 });
 const diff_points = computed(() => {
   return Math.pow(2, threat_tier.value);
 });
 const FE = computed(() => {
-  return 2 * diff_points.value * location_factor.value;
+  return diff_points.value * location_fe_base.value;
 });
 const waves = ref(100);
 const peak_dps = computed(() => {
