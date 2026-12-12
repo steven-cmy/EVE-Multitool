@@ -12,21 +12,38 @@ describe('猖獗无人机计算器', () => {
     expect(mountView().text()).not.toContain('NaN');
   });
 
-  it('与数据表一致：高安 Critical 第 25 波的累计数据、EHP、DPS 与总奖励', async () => {
+  /** 明细表第 wave 波一行：[波数, 累计数据, 本波数据, 累计 ISK, 本波 ISK, 本波 EHP, DPS] */
+  const rowOf = async (rampancy: string, modifier: number, wave: number) => {
     const wrapper = mountView();
-    const [rampancy] = wrapper.findAll('.n-input-number input');
-    await rampancy!.setValue('72');
-    await rampancy!.trigger('blur');
-    await wrapper.findComponent({ name: 'Select' }).vm.$emit('update:value', 1.1);
+    const [input] = wrapper.findAll('.n-input-number input');
+    await input!.setValue(rampancy);
+    await input!.trigger('blur');
+    await wrapper.findComponent({ name: 'Select' }).vm.$emit('update:value', modifier);
     await wrapper.find('.n-collapse-item__header-main').trigger('click');
     await nextTick();
-    const rows = wrapper.findAll('tbody tr');
-    // 第 25 波：累计 RDD 15,600、本波 DPS 31,900 × 1.1、本波 EHP 905,000
-    const cells = rows[24]!.findAll('td').map((c) => c.text());
-    expect(cells[1]).toBe('15,600');
-    expect(cells[5]).toBe('905,000');
-    expect(cells[6]).toBe('35,090');
-    expect(cells[3]).toContain('3120000000');
+    return wrapper
+      .findAll('tbody tr')
+      [wave - 1]!.findAll('td')
+      .map((c) => c.text());
+  };
+
+  // 数据表（高档 Critical，FE 24，地区修正 1.1）：累计数据 / 总 ISK / EHP / 基础 DPS × 1.1
+  it.each([
+    [1, '48', '9600000', '36,200', '1,403.6'],
+    [25, '15,600', '3120000000', '905,000', '35,090'],
+    [50, '61,200', '12240000000', '1,810,000', '70,180'],
+    [100, '242,400', '48480000000', '3,620,000', '140,360'],
+  ])('与数据表一致：高档 Critical 第 %i 波', async (wave, total, isk, ehp, dps) => {
+    const cells = await rowOf('72', 1.1, wave);
+    expect(cells[1]).toBe(total);
+    expect(cells[3]).toContain(isk);
+    expect(cells[5]).toBe(ehp);
+    expect(cells[6]).toBe(dps);
+  });
+
+  it('与数据表一致：中档 Critical 第 100 波总奖励 40.4B（FE 20），低档 Minimal 4.04B（FE 2）', async () => {
+    expect((await rowOf('72', 1, 100))[3]).toContain('40400000000');
+    expect((await rowOf('0', 0.9, 100))[3]).toContain('4040000000');
   });
 
   it('展开明细表、DPS 留空或清空时也不显示 NaN', async () => {
