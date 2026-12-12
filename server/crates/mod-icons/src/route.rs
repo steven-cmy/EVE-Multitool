@@ -10,7 +10,8 @@
 use std::collections::HashMap;
 
 use crate::layout::{
-    is_badge_name, BADGE_CATALOG, BADGE_FAMILIES, BADGE_SETS, BASE_STYLE, DEFAULT_STYLE, SIZES, STYLES,
+    is_badge_name, BADGE_CATALOG, BADGE_FAMILIES, BADGE_SETS, BASE_STYLE, DEFAULT_STYLE, SIZES,
+    STYLES,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,8 +172,10 @@ pub fn parse(path: &str, query: Option<&str>) -> Route {
     if let Some(rest) = path.strip_prefix("/badges/") {
         let parsed = rest.split_once('/').and_then(|(set, file)| {
             let name = file.strip_suffix(".png")?;
-            (BADGE_SETS.contains(&set) && is_badge_name(name) && BADGE_CATALOG.iter().any(|(n, _)| *n == name))
-                .then(|| (set.to_owned(), name.to_owned()))
+            (BADGE_SETS.contains(&set)
+                && is_badge_name(name)
+                && BADGE_CATALOG.iter().any(|(n, _)| *n == name))
+            .then(|| (set.to_owned(), name.to_owned()))
         });
         return match parsed {
             Some((set, name)) => Route::Badge(set, name),
@@ -281,10 +284,22 @@ mod tests {
             parse("/badges/new/meta-t2.png", None),
             Route::Badge("new".to_owned(), "meta-t2".to_owned())
         );
-        assert!(matches!(parse("/badges/old/meta-nope.png", None), Route::Error(404, _)));
-        assert!(matches!(parse("/badges/bonus/meta-t2.png", None), Route::Error(404, _)));
-        assert!(matches!(parse("/badges/old/meta-t2", None), Route::Error(404, _)));
-        assert!(matches!(parse("/badges/old/../x.png", None), Route::Error(404, _)));
+        assert!(matches!(
+            parse("/badges/old/meta-nope.png", None),
+            Route::Error(404, _)
+        ));
+        assert!(matches!(
+            parse("/badges/bonus/meta-t2.png", None),
+            Route::Error(404, _)
+        ));
+        assert!(matches!(
+            parse("/badges/old/meta-t2", None),
+            Route::Error(404, _)
+        ));
+        assert!(matches!(
+            parse("/badges/old/../x.png", None),
+            Route::Error(404, _)
+        ));
     }
 
     #[test]

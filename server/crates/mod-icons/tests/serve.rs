@@ -209,9 +209,18 @@ async fn serves_single_badges() {
     let (_, new) = get(&app, "/v1/icons/badges/new/meta-t2.png").await;
     assert_eq!(pixel(&new, 3, 3), [0, 100, 0, 255]);
     // 目录里有但这次构建没带的角标、目录里没有的名字、不存在的样式
-    assert_eq!(get(&app, "/v1/icons/badges/old/meta-t3.png").await.0, StatusCode::NOT_FOUND);
-    assert_eq!(get(&app, "/v1/icons/badges/old/meta-nope.png").await.0, StatusCode::NOT_FOUND);
-    assert_eq!(get(&app, "/v1/icons/badges/clean/meta-t2.png").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(
+        get(&app, "/v1/icons/badges/old/meta-t3.png").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/v1/icons/badges/old/meta-nope.png").await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/v1/icons/badges/clean/meta-t2.png").await.0,
+        StatusCode::NOT_FOUND
+    );
 }
 
 #[tokio::test]
