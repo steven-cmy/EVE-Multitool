@@ -13,11 +13,15 @@ COPY . .
 ARG VITE_STATUS_URL=
 ENV VITE_STATUS_URL=$VITE_STATUS_URL
 
+# 正式站用自己的 SSO client_id（公开值，PKCE 没有 secret），和 .env.production 里 Pages 备用站的不同。
+# 留空则沿用 .env.production 的值；这里不用 ENV，免得空字符串盖掉文件里的值
+ARG VITE_EVE_ESI_CLIENT_ID=
+
 # 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
 RUN npm run sde:index
 
 # 站点部署在根路径（vite.config.ts 默认 base 为 '/'）
-RUN npm run build
+RUN [ -n "$VITE_EVE_ESI_CLIENT_ID" ] || unset VITE_EVE_ESI_CLIENT_ID; npm run build
 
 # ---- 运行阶段 ----
 FROM nginx:1.30.9-alpine
