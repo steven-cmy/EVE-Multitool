@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@eveshipfit/dogma-engine": "15.2.1",
-    "@eveshipfit/sde": "14.3772124.1",
+    "@eveshipfit/sde": "14.3798390.0",
     "axios": "^1.22.0",
     "dexie": "^4.4.4",
     "eve-esi-client-ts": "1.1.43",
