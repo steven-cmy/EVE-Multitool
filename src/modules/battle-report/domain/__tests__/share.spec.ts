@@ -77,16 +77,6 @@ const input = (): ShareInput => ({
       pilots: [],
     },
   ],
-  timeline: {
-    bucketMs: 60_000,
-    startMs: 0,
-    buckets: [
-      { at: 0, bySide: new Map([['side-1', { losses: 1, iskLost: 10 }]]) },
-      { at: 60_000, bySide: new Map() },
-    ],
-  },
-  timelineCaption: 'ISK lost',
-  note: 'note',
   footer: 'footer',
   formatIsk: (v) => `${v / 1e6}M`,
   formatDamage: (v) => String(Math.round(v)),
@@ -120,11 +110,11 @@ describe('buildShareModel', () => {
     expect(idle.dps).toBe('');
   });
 
-  it('时间线按拨堆叠，空桶保留为空柱', () => {
+  it('图片不再带时间线柱图和说明，署名原样带上', () => {
     const model = buildShareModel(input());
-    expect(model.bars).toHaveLength(2);
-    expect(model.bars[0]).toEqual([{ color: model.columns[0]!.color, value: 10 }]);
-    expect(model.bars[1]).toEqual([]);
+    expect(model).not.toHaveProperty('bars');
+    expect(model).not.toHaveProperty('note');
+    expect(model.footer).toBe('footer');
   });
 
   it('各方并排：宽度随列数增加，高度由最高的一列决定', () => {
@@ -133,7 +123,6 @@ describe('buildShareModel', () => {
     expect(shareWidth(three)).toBeGreaterThan(shareWidth(model));
     const shorter = { ...model, columns: [{ ...model.columns[0]!, pilots: [], groups: [] }, model.columns[1]!] };
     expect(shareHeight(shorter)).toBeLessThan(shareHeight(model));
-    expect(shareHeight({ ...model, bars: [] })).toBeLessThan(shareHeight(model));
   });
 });
 

@@ -1205,10 +1205,7 @@ const copyShare = async () => {
           })),
         };
       }),
-      timeline: timeline.value,
-      timelineCaption: i18n.t('br.timeline.title'),
-      note: `${i18n.t('br.note')} ${i18n.t('br.share.dpsNote')}`,
-      footer: 'EVE Multitool · zKillboard · ESI',
+      footer: i18n.t('br.share.footer'),
       formatIsk: formatCompactPrice,
       formatDamage,
     });

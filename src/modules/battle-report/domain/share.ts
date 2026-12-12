@@ -1,6 +1,5 @@
 import { sideColor } from './colors';
 import type { SideStats } from './stats';
-import type { Timeline } from './timeline';
 
 /**
  * 分享图：把当前战报汇总画成一张 PNG（各方并排的列：势力、飞行员、舰船、ISK 和 DPS，带图标），复制到剪贴板。
@@ -61,9 +60,7 @@ export interface ShareInput {
     morePilots: (count: number) => string;
   };
   rows: ShareInputRow[];
-  timeline: Timeline;
-  timelineCaption: string;
-  note: string;
+  /** 右下角署名，由调用方按当前语言写好 */
   footer: string;
   formatIsk: (value: number) => string;
   formatDamage: (value: number) => string;
@@ -101,10 +98,6 @@ export interface ShareModel {
   subtitle: string;
   metrics: { label: string; value: string }[];
   columns: ShareColumn[];
-  /** 每个时间段一根柱，柱里按拨堆叠 */
-  bars: { color: string; value: number }[][];
-  timelineCaption: string;
-  note: string;
   footer: string;
 }
 
@@ -165,22 +158,11 @@ export function buildShareModel(input: ShareInput): ShareModel {
     };
   });
 
-  const colors = new Map(input.rows.map((row, index) => [row.id, sideColor(row.id, index)]));
-  const bars = input.timeline.buckets.map((bucket) =>
-    [...colors.entries()].flatMap(([id, color]) => {
-      const value = bucket.bySide.get(id)?.iskLost ?? 0;
-      return value > 0 ? [{ color, value }] : [];
-    }),
-  );
-
   return {
     title: input.title,
     subtitle: input.subtitle,
     metrics: input.metrics,
     columns,
-    bars,
-    timelineCaption: input.timelineCaption,
-    note: input.note,
     footer: input.footer,
   };
 }
@@ -193,7 +175,6 @@ const COL_HEAD = 168;
 const GROUP_ROW = 34;
 const PILOT_HEAD = 30;
 const PILOT_ROW = 54;
-const TIMELINE_HEIGHT = 100;
 const FONT =
   '"Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
 
@@ -227,7 +208,7 @@ export const shareWidth = (model: ShareModel): number =>
 
 export function shareHeight(model: ShareModel): number {
   const tallest = Math.max(0, ...model.columns.map(columnHeight));
-  return HEADER_HEIGHT + tallest + (model.bars.length ? TIMELINE_HEIGHT + 56 : 12) + 70;
+  return HEADER_HEIGHT + tallest + 12 + 44;
 }
 
 /** 加载一张图标；失败（网络、跨域）返回 undefined，调用方留空位 */
@@ -436,34 +417,10 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
     }
   });
 
-  let y = top + colHeight + 20;
-  if (model.bars.length) {
-    ctx.textAlign = 'left';
-    ctx.fillStyle = MUTED;
-    ctx.font = `600 13px ${FONT}`;
-    ctx.fillText(ellipsize(ctx, model.timelineCaption, inner), PAD, y + 12);
-    y += 20;
-    ctx.fillStyle = PANEL;
-    ctx.fillRect(PAD, y, inner, TIMELINE_HEIGHT);
-    const totals = model.bars.map((bar) => bar.reduce((sum, part) => sum + part.value, 0));
-    const max = Math.max(1, ...totals);
-    const barWidth = inner / model.bars.length;
-    model.bars.forEach((bar, i) => {
-      let barTop = y + TIMELINE_HEIGHT;
-      for (const part of bar) {
-        const h = Math.max(1.5, (part.value / max) * (TIMELINE_HEIGHT - 6));
-        barTop -= h;
-        ctx.fillStyle = part.color;
-        ctx.fillRect(PAD + i * barWidth, barTop, Math.max(0.5, barWidth - 1), h);
-      }
-    });
-  }
-
-  ctx.textAlign = 'left';
+  ctx.textAlign = 'right';
   ctx.fillStyle = MUTED;
   ctx.font = `400 12px ${FONT}`;
-  ctx.fillText(ellipsize(ctx, model.note, inner), PAD, height - 34);
-  ctx.fillText(model.footer, PAD, height - 14);
+  ctx.fillText(ellipsize(ctx, model.footer, inner), width - PAD, height - 16);
   return canvas;
 }
 

@@ -123,7 +123,8 @@
       "duration": "지속 시간",
       "dps": "DPS",
       "morePilots": "외 {count}명",
-      "dpsNote": "DPS = 피해량 ÷ 위의 지속 시간."
+      "dpsNote": "DPS = 피해량 ÷ 위의 지속 시간.",
+      "footer": "EVE Multitool로 생성 · 데이터: zKillboard, ESI"
     },
     "kills": {
       "time": "시간(UTC)",

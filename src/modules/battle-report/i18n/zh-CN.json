@@ -123,7 +123,8 @@
       "duration": "持续时间",
       "dps": "DPS",
       "morePilots": "另有 {count} 名飞行员",
-      "dpsNote": "DPS = 伤害 ÷ 上面的持续时间。"
+      "dpsNote": "DPS = 伤害 ÷ 上面的持续时间。",
+      "footer": "由 EVE Multitool 生成 · 数据来自 zKillboard、ESI"
     },
     "kills": {
       "time": "时间（UTC）",

@@ -123,7 +123,8 @@
       "duration": "Durée",
       "dps": "DPS",
       "morePilots": "+{count} pilotes de plus",
-      "dpsNote": "DPS = dégâts ÷ la durée indiquée ci-dessus."
+      "dpsNote": "DPS = dégâts ÷ la durée indiquée ci-dessus.",
+      "footer": "Généré par EVE Multitool · Données : zKillboard, ESI"
     },
     "kills": {
       "time": "Heure (UTC)",

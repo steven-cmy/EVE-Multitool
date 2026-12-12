@@ -123,7 +123,8 @@
       "duration": "Длительность",
       "dps": "DPS",
       "morePilots": "ещё {count} пилотов",
-      "dpsNote": "DPS = урон ÷ указанная выше длительность."
+      "dpsNote": "DPS = урон ÷ указанная выше длительность.",
+      "footer": "Создано в EVE Multitool · Данные: zKillboard, ESI"
     },
     "kills": {
       "time": "Время (UTC)",
