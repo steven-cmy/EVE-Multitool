@@ -176,6 +176,11 @@
         ></n-flex
       >
 
+      <n-flex justify="end" align="center">
+        <span class="disclaimer">{{ $t('rdf.buyback_note') }} ({{ $t('rdf.buyback_price') }}:
+          {{ formatNumber(rdd_price) }} ISK)</span>
+      </n-flex>
+
       {{ $t('rdf.rampancy') }}
       <n-input-number
         v-model:value="rampancy"
@@ -238,6 +243,33 @@
             </n-table>
           </div>
         </n-collapse-item>
+        <n-collapse-item :title="$t('rdf.shop.title')" name="2">
+          <p class="disclaimer">{{ $t('rdf.shop.hint') }}</p>
+          <div class="rdf-table-scroll">
+            <n-table striped size="small">
+              <thead>
+                <tr>
+                  <th>{{ $t('rdf.shop.item') }}</th>
+                  <th>{{ $t('rdf.shop.isk') }}</th>
+                  <th>{{ $t('rdf.shop.dumps') }}</th>
+                  <th>{{ $t('rdf.shop.per_dump') }}</th>
+                  <th>{{ $t('rdf.shop.effective') }}</th>
+                  <th>{{ $t('rdf.shop.affordable') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in shopItems" :key="item.name">
+                  <td>{{ item.name }}</td>
+                  <td>{{ formatNumber(item.isk) }}</td>
+                  <td>{{ formatNumber(item.dumps) }}</td>
+                  <td>{{ formatNumber(item.isk / item.dumps) }}</td>
+                  <td>{{ formatNumber(item.isk + item.dumps * rdd_price) }}</td>
+                  <td>{{ formatNumber(Math.floor(total_rdd / item.dumps)) }}</td>
+                </tr>
+              </tbody>
+            </n-table>
+          </div>
+        </n-collapse-item>
       </n-collapse>
     </div>
   </section>
@@ -288,7 +320,17 @@ const dps_per_dp = 159.5;
 const ehp_per_dp = 4525;
 const wave_interval = 20;
 const focus_fire_efficiency = ref<number | null>(100);
-const rdd_price = ref(200000);
+/** Data Dump 的系统回收价：固定、无限量，不受市场深度影响 */
+const rdd_price = 200000;
+
+/** 游戏内 Data Dump 商店（截图）：每件需要的 ISK 与 Rampancy Data Dump 数量 */
+const shopItems = [
+  { name: 'Radical Drone Link Augmentor Mutaplasmid', isk: 30_000_000, dumps: 300 },
+  { name: 'Hybrid Drone Specialization', isk: 30_000_000, dumps: 300 },
+  { name: 'Radical Drone Navigation Computer Mutaplasmid', isk: 45_000_000, dumps: 450 },
+  { name: 'Radical Omnidirectional Tracking Enhancer Mutaplasmid', isk: 45_000_000, dumps: 450 },
+  { name: 'Radical Omnidirectional Tracking Link Mutaplasmid', isk: 60_000_000, dumps: 600 },
+];
 
 const location_tier = [
   {
@@ -377,10 +419,10 @@ const total_rdd = computed(() => {
   return FE.value * waves.value * (waves.value + 1);
 });
 const last_loot_value = computed(() => {
-  return last_rdd.value * rdd_price.value;
+  return last_rdd.value * rdd_price;
 });
 const total_loot_value = computed(() => {
-  return total_rdd.value * rdd_price.value;
+  return total_rdd.value * rdd_price;
 });
 const isk_per_ehp = computed(() => {
   return total_loot_value.value / total_ehp.value;

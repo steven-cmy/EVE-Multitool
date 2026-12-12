@@ -38,6 +38,18 @@
       "3": "Critique",
       "title": "Niveau de menace",
       "NaN": "-"
+    },
+    "buyback_note": "Le Rampancy Data Dump est valorisé au prix de rachat fixe du système (illimité, l’ordre d’achat se renouvelle dès qu’il est épuisé) : profondeur de marché et liquidité ne comptent pas, aucune décote n’est appliquée.",
+    "buyback_price": "Prix de rachat par Data Dump",
+    "shop": {
+      "title": "Boutique Data Dump",
+      "item": "Objet",
+      "isk": "ISK boutique",
+      "dumps": "Data Dumps",
+      "per_dump": "ISK par Data Dump",
+      "effective": "Coût effectif (ISK + dumps au prix de rachat)",
+      "affordable": "Accessible avec ce run",
+      "hint": "Le coût effectif compte les Data Dumps au prix de rachat, soit ce à quoi vous renoncez en ne les vendant pas. L’échange n’a d’intérêt que si l’objet vaut davantage."
     }
   }
 }

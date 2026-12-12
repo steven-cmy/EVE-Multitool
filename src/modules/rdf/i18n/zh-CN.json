@@ -38,6 +38,18 @@
       "3": "危急",
       "title": "威胁等级",
       "NaN": "-"
+    },
+    "buyback_note": "Rampancy Data Dump 按系统回收价（固定、无限量，买单被吃完会立即刷新）计价，不受市场深度和流动性影响，也不做深度折价。",
+    "buyback_price": "每个 Data Dump 回收价",
+    "shop": {
+      "title": "Data Dump 商店兑换",
+      "item": "物品",
+      "isk": "商店 ISK",
+      "dumps": "Data Dump 数量",
+      "per_dump": "每个 Data Dump 的 ISK",
+      "effective": "等值成本（ISK + 按回收价折算的 Data Dump）",
+      "affordable": "本次收益可兑换",
+      "hint": "等值成本把 Data Dump 按回收价折算，即不卖掉它们所放弃的收入。物品价值高于该成本才值得兑换。"
     }
   }
 }

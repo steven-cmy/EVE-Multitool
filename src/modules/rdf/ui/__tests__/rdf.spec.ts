@@ -46,6 +46,25 @@ describe('猖獗无人机计算器', () => {
     expect((await rowOf('0', 0.9, 100))[3]).toContain('4040000000');
   });
 
+  it('商店兑换表：Data Dump 按固定回收价折算，并算出本次收益可兑换的数量', async () => {
+    const wrapper = mountView();
+    const [input] = wrapper.findAll('.n-input-number input');
+    await input!.setValue('72');
+    await input!.trigger('blur');
+    await wrapper.findComponent({ name: 'Select' }).vm.$emit('update:value', 1.1);
+    await nextTick();
+    const headers = wrapper.findAll('.n-collapse-item__header-main');
+    await headers[1]!.trigger('click');
+    await nextTick();
+    const rows = wrapper.findAll('tbody tr').map((r) => r.findAll('td').map((c) => c.text()));
+    const row = rows.find((r) => r[0]!.includes('Tracking Link'))!;
+    // 60M ISK + 600 × 200,000 = 180M；每个 Data Dump 的商店 ISK 为 100,000；第 100 波累计 242,400 → 可兑 404 件
+    expect(row.slice(1)).toEqual(['60,000,000', '600', '100,000', '180,000,000', '404']);
+    const aug = rows.find((r) => r[0]!.includes('Link Augmentor'))!;
+    expect(aug.slice(1, 5)).toEqual(['30,000,000', '300', '100,000', '90,000,000']);
+    expect(wrapper.text()).toContain('200,000 ISK');
+  });
+
   it('展开明细表、DPS 留空或清空时也不显示 NaN', async () => {
     const wrapper = mountView();
     const [rampancy, dps] = wrapper.findAll('.n-input-number input');
