@@ -66,6 +66,8 @@
       "moveTo": "Mover a otro bando",
       "reset": "Restablecer bandos",
       "newSide": "Nuevo bando",
+      "exclude": "Excluir (no cuenta para ningún bando)",
+      "excluded": "Excluidos (no se cuentan)",
       "noAlliance": "sin alianza",
       "moveLeft": "Mover al bando anterior",
       "moveRight": "Mover al siguiente bando (desde el último, uno nuevo)"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "ISK perdidos a lo largo del tiempo",
-      "axis": "{start} – {end} UTC, {minutes} min por barra"
+      "axis": "{start} – {end} UTC, {minutes} min por intervalo"
     },
     "links": {
       "title": "Por qué es una sola batalla",

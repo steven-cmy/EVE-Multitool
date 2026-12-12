@@ -4,46 +4,40 @@ import { sideColor } from '@/modules/battle-report/domain/colors';
 import type { Timeline, TimelineKill } from '@/modules/battle-report/domain/timeline';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 
-/** 各拨按时间段的损失 ISK：每个时间段一根堆叠柱，颜色对应拨 */
+/** 各拨按时间段的损失（ISK 或点数）：每拨一条折线，颜色对应拨 */
 const props = defineProps<{
   timeline: Timeline;
   /** 画哪些拨，顺序即堆叠顺序 */
   sideIds: string[];
   labels: Record<string, string>;
   kills?: TimelineKill[];
+  metric?: 'isk' | 'points';
 }>();
 
 const WIDTH = 600;
 const HEIGHT = 110;
 
-const bars = computed(() => {
+const valueOf = (entry: { iskLost: number; pointsLost: number } | undefined): number =>
+  (props.metric === 'points' ? entry?.pointsLost : entry?.iskLost) ?? 0;
+
+const lines = computed(() => {
   const { buckets } = props.timeline;
   const max = Math.max(
     1,
-    ...buckets.map((bucket) =>
-      [...bucket.bySide.values()].reduce((sum, entry) => sum + entry.iskLost, 0),
-    ),
+    ...buckets.flatMap((bucket) => props.sideIds.map((id) => valueOf(bucket.bySide.get(id)))),
   );
-  const width = WIDTH / Math.max(1, buckets.length);
-  return buckets.flatMap((bucket, index) => {
-    let y = HEIGHT;
-    return props.sideIds.flatMap((id, sideIndex) => {
-      const value = bucket.bySide.get(id)?.iskLost ?? 0;
-      if (value <= 0) return [];
-      const height = Math.max(1.5, (value / max) * (HEIGHT - 4));
-      y -= height;
-      return [
-        {
-          key: `${index}-${id}`,
-          x: index * width,
-          y,
-          width: Math.max(0.5, width - 1),
-          height,
-          fill: sideColor(id, sideIndex),
-        },
-      ];
-    });
-  });
+  const step = WIDTH / Math.max(1, buckets.length);
+  return props.sideIds.map((id, sideIndex) => ({
+    id,
+    stroke: sideColor(id, sideIndex),
+    points: buckets
+      .map((bucket, index) => {
+        const x = (index + 0.5) * step;
+        const y = HEIGHT - 2 - (valueOf(bucket.bySide.get(id)) / max) * (HEIGHT - 8);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' '),
+  }));
 });
 
 /** 击杀图标按时间排在柱图下面；挤在一起的错开到下面几行 */
@@ -69,14 +63,15 @@ const markerRows = computed(() => Math.min(ICON_ROWS, Math.max(1, ...markers.val
 <template>
   <div class="tl">
     <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" preserveAspectRatio="none" role="img">
-      <rect
-        v-for="bar in bars"
-        :key="bar.key"
-        :x="bar.x"
-        :y="bar.y"
-        :width="bar.width"
-        :height="bar.height"
-        :fill="bar.fill"
+      <polyline
+        v-for="line in lines"
+        :key="line.id"
+        :points="line.points"
+        :stroke="line.stroke"
+        fill="none"
+        stroke-width="2"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
       />
     </svg>
     <div

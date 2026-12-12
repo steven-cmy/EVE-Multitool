@@ -66,6 +66,8 @@
       "moveTo": "Déplacer vers un autre camp",
       "reset": "Réinitialiser les camps",
       "newSide": "Nouveau camp",
+      "exclude": "Exclure (ne compte pour aucun camp)",
+      "excluded": "Exclus (non comptés)",
       "noAlliance": "sans alliance",
       "moveLeft": "Vers le camp précédent",
       "moveRight": "Vers le camp suivant (nouveau depuis le dernier)"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
-      "axis": "{start} – {end} UTC, {minutes} min par barre"
+      "axis": "{start} – {end} UTC, {minutes} min par intervalle"
     },
     "links": {
       "title": "Pourquoi c’est une même bataille",

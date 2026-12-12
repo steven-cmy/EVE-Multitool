@@ -193,6 +193,34 @@ describe('analyzeKills 手动调整', () => {
   });
 });
 
+describe('analyzeKills 排除', () => {
+  it('被排除的一方不进任何统计，击杀里也去掉', () => {
+    const kills = normalizeKills(fight(0, 1, 1000));
+    const auto = analyzeKills(kills);
+    const moved = new Map(auto.assignment);
+    moved.set('a:2', 'excluded');
+    const result = analyzeKills(kills, moved);
+    expect(result.excluded).toEqual(['a:2']);
+    expect(result.other).not.toContain('a:2');
+    expect(result.sides.flatMap((side) => side.parties)).not.toContain('a:2');
+    expect(result.stats.has('excluded')).toBe(false);
+    expect(result.kills).toHaveLength(kills.length);
+    expect(result.kills.every((k) => k.victim.allianceID !== 2)).toBe(true);
+    expect(result.kills.every((k) => k.attackers.every((a) => a.allianceID !== 2))).toBe(true);
+  });
+});
+
+describe('analyzeKills 排除受害者', () => {
+  it('受害者被排除的击杀整封丢掉', () => {
+    const kills = normalizeKills(fight(0, 1, 1000));
+    const moved = new Map(analyzeKills(kills).assignment);
+    moved.set('a:1', 'excluded');
+    const result = analyzeKills(kills, moved);
+    expect(result.kills.every((k) => k.victim.allianceID !== 1)).toBe(true);
+    expect(result.kills.length).toBeLessThan(kills.length);
+  });
+});
+
 describe('buildTimeline', () => {
   it('按分钟分桶，空桶保留，损失记在受害者那一拨', () => {
     const kills = normalizeKills([kill(0, 1, 1, 101), kill(3, 1, 2, 102)]);
@@ -201,7 +229,7 @@ describe('buildTimeline', () => {
     expect(timeline.buckets).toHaveLength(4);
     expect(timeline.buckets[1]!.bySide.size).toBe(0);
     const victimSide = assignment.get('a:1')!;
-    expect(timeline.buckets[0]!.bySide.get(victimSide)).toEqual({ losses: 1, iskLost: 100 });
+    expect(timeline.buckets[0]!.bySide.get(victimSide)).toMatchObject({ losses: 1, iskLost: 100, pointsLost: 1 });
     expect(buildTimeline([], assignment).buckets).toEqual([]);
   });
 });

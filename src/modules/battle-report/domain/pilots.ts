@@ -181,7 +181,10 @@ export function computePilots(
       pilot.ships = [...shipDamage.entries()]
         .sort((a, b) => b[1] - a[1] || a[0] - b[0])
         .map(([typeID]) => typeID);
-      pilot.shipUse = pilot.ships.map((typeID) => use.get(typeID)!);
+      // 多个船体时，损失（ISK）大的排前面；损失相同再按伤害
+      pilot.shipUse = pilot.ships
+        .map((typeID) => use.get(typeID)!)
+        .sort((a, b) => b.lostValue - a.lostValue || b.damage - a.damage || a.shipTypeID - b.shipTypeID);
       return pilot as PilotRow;
     });
     list.sort((a, b) => b.damage - a.damage || a.characterID - b.characterID);

@@ -66,6 +66,8 @@
       "moveTo": "Move to another side",
       "reset": "Reset sides",
       "newSide": "New side",
+      "exclude": "Exclude (count for no side)",
+      "excluded": "Excluded (not counted)",
       "noAlliance": "no alliance",
       "moveLeft": "Move to the previous side",
       "moveRight": "Move to the next side (a new side from the last one)"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "ISK lost over time",
-      "axis": "{start} – {end} UTC, {minutes} min per bar"
+      "axis": "{start} – {end} UTC, {minutes} min per interval"
     },
     "links": {
       "title": "Why these are one battle",

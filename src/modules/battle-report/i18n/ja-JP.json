@@ -66,6 +66,8 @@
       "moveTo": "別の陣営へ移動",
       "reset": "陣営をリセット",
       "newSide": "新しい陣営",
+      "exclude": "除外（どの陣営にも含めない）",
+      "excluded": "除外済み（集計に含めない）",
       "noAlliance": "アライアンスなし",
       "moveLeft": "前の陣営へ移動",
       "moveRight": "次の陣営へ移動（最後からは新しい陣営）"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "時間ごとの損失 ISK",
-      "axis": "{start} – {end}（UTC）、1 本あたり {minutes} 分"
+      "axis": "{start} – {end}（UTC）、1 区間あたり {minutes} 分"
     },
     "links": {
       "title": "同じ戦闘とみなす理由",

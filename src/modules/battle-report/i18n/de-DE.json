@@ -66,6 +66,8 @@
       "moveTo": "Zu anderer Seite verschieben",
       "reset": "Seiten zurücksetzen",
       "newSide": "Neue Seite",
+      "exclude": "Ausschließen (keiner Seite zählen)",
+      "excluded": "Ausgeschlossen (nicht gezählt)",
       "noAlliance": "keine Allianz",
       "moveLeft": "Zur vorherigen Seite",
       "moveRight": "Zur nächsten Seite (von der letzten aus eine neue)"
@@ -92,7 +94,7 @@
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
-      "axis": "{start} – {end} UTC, {minutes} Min. pro Balken"
+      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt"
     },
     "links": {
       "title": "Warum das eine Schlacht ist",
