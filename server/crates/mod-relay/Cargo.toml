@@ -17,7 +17,7 @@ utoipa.workspace = true
 
 [dev-dependencies]
 tower.workspace = true
-tokio-tungstenite = "0.28"
+tokio-tungstenite = "0.29"
 futures-util = "0.3"
 
 [lints]
