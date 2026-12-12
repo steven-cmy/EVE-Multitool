@@ -6,15 +6,16 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./ui/LogAnalysisView.vue'),
     name: 'log-analysis',
   },
+  // 旧地址：实时统计和团队面板现在是日志分析页里的标签（小程序的配对链接仍指向 /log-live，保留片段）
   {
     path: '/log-live',
-    component: () => import('./ui/LiveView.vue'),
     name: 'log-live',
+    redirect: (to) => ({ name: 'log-analysis', query: { ...to.query, tab: 'live' }, hash: to.hash }),
   },
   {
     path: '/log-room',
-    component: () => import('./ui/RoomView.vue'),
     name: 'log-room',
+    redirect: (to) => ({ name: 'log-analysis', query: { ...to.query, tab: 'room' }, hash: to.hash }),
   },
 ];
 

@@ -158,6 +158,9 @@ async fn the_capture_page_carries_the_token_and_settings_and_unknown_files_are_4
     assert!(ok.contains(&format!("&quot;token&quot;:&quot;{}&quot;", "t".repeat(32))));
     assert!(ok.contains("https://api.example"));
     assert!(ok.to_lowercase().contains("content-security-policy"));
+    assert!(ok.contains(
+        "connect-src 'self' ws://127.0.0.1:* ws://localhost:* wss: https: https://api.example"
+    ));
     assert!(get("/nope.js", &format!("127.0.0.1:{port}"))
         .await
         .starts_with("HTTP/1.1 404"));

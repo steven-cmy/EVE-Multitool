@@ -109,12 +109,14 @@
       "noFit": "No se encontraron módulos instalados en la nave actual (puede estar solo en la cápsula).",
       "other": "No se pudo leer la nave o su ajuste desde ESI.",
       "note": "El DPS teórico usa la nave que pilota ahora el personaje, las habilidades configuradas en la herramienta de ajustes y los drones lanzados; si el registro es de otra nave, el porcentaje es solo orientativo. Los datos de ESI se guardan en caché hasta una hora."
+    },
+    "tabs": {
+      "offline": "Análisis sin conexión",
+      "live": "En vivo",
+      "room": "Sala de equipo"
     }
   },
   "live": {
-    "title": "Medidor de combate en vivo",
-    "open": "Medidor en vivo (lee tu carpeta de registros mientras juegas)",
-    "toOffline": "Analizar archivos de registro",
     "intro": "Elige tu carpeta Gamelogs y esta página seguirá los registros más recientes de todos tus personajes, mostrando daño y reparación por segundo. Mantén esta pestaña abierta mientras juegas.",
     "privacy": "Todo se lee y calcula en tu navegador; no se sube nada.",
     "unsupported": "Este navegador no puede leer una carpeta mientras cambia. Usa Chrome o Edge, instala la aplicación auxiliar (ver abajo) o analiza archivos en la página sin conexión.",
@@ -140,13 +142,13 @@
       "create": "Crear sala",
       "code": "Código de sala",
       "join": "Unirse a la sala",
-      "in": "Sala {code}: {status}; {backlog} segundos sin confirmar",
       "view": "Abrir vista de equipo",
       "leave": "Salir de la sala",
       "hide": "No subir nombres de objetivos (se muestran como «?»)",
       "rate": "Se crearon demasiadas salas desde aquí; inténtalo más tarde.",
       "failed": "No se pudo crear la sala.",
-      "notFound": "Esa sala no existe o se cerró."
+      "notFound": "Esa sala no existe o se cerró.",
+      "backlog": "{n} s sin confirmar"
     },
     "helper": {
       "use": "Usar la aplicación auxiliar",
@@ -154,12 +156,22 @@
       "following": "Siguiendo mediante la aplicación auxiliar: {status} {version}",
       "howto": "¿No usas Chrome ni Edge? Ejecuta la aplicación auxiliar en el equipo donde juegas: lee la carpeta Gamelogs y pasa las líneas de combate a esta página solo en tu propio equipo. Inícialo con la dirección de la web (ver su README) y abre el enlace que muestra; esta página se emparejará.",
       "lost": "La aplicación auxiliar no responde. Comprueba que sigue en marcha. Si el navegador pidió permiso para acceder a dispositivos de este equipo, permítelo para este sitio.",
-      "gaps": "La aplicación auxiliar ya había descartado líneas antes de que esta página se reconectara ({n} veces); faltan esos segundos."
+      "gaps": "La aplicación auxiliar ya había descartado líneas antes de que esta página se reconectara ({n} veces); faltan esos segundos.",
+      "download": "Descargar la aplicación auxiliar",
+      "paired": "Emparejado con la aplicación auxiliar de este equipo. Inícialo y pulsa el botón para usarla."
+    },
+    "source": {
+      "folder": {
+        "title": "Leer la carpeta en el navegador",
+        "desc": "Chrome y Edge: elige tu carpeta Gamelogs (Documentos/EVE/logs/Gamelogs). Nada que instalar; mantén esta pestaña abierta mientras juegas. El navegador recuerda la carpeta."
+      },
+      "helper": {
+        "title": "Aplicación auxiliar"
+      },
+      "resume": "Continuar con «{name}»"
     }
   },
   "room": {
-    "title": "Vista de equipo en vivo",
-    "toLive": "Mi medidor en vivo",
     "intro": "Introduce el código de sala que compartió un compañero para ver el daño, la reparación y el control de todos en un solo sitio. Solo se comparten totales por segundo, nunca líneas de registro en bruto.",
     "noBackend": "Las salas en vivo necesitan el servicio de backend, que no está configurado aquí.",
     "code": "Código de sala",
@@ -187,7 +199,13 @@
       "error": "La sala informó de un error."
     },
     "team": "{n} miembros · DPS del equipo {dps} (30 s) · reparación {hps}/s · concentración {focus} · actualizado {time} UTC",
-    "note": "Cada miembro sube como máximo un mensaje pequeño por segundo; la página muestra los últimos segundos, así que los valores van unos segundos por detrás del juego."
+    "note": "Cada miembro sube como máximo un mensaje pequeño por segundo; la página muestra los últimos segundos, así que los valores van unos segundos por detrás del juego.",
+    "relay": {
+      "disabled": "Este servidor aún no ofrece salas de equipo: la función no está activada o el servidor está desactualizado. Pide al administrador que la active.",
+      "offline": "No se puede conectar con el servidor ahora.",
+      "checking": "Comprobando el servidor…"
+    },
+    "members": "Miembros"
   },
   "capture": {
     "title": "Página de captura del asistente EVE",
