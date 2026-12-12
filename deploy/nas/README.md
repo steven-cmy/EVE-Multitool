@@ -3,7 +3,7 @@
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
 2. 镜像标签 `SERVER_TAG` 默认是 `latest`，不用填：正式发布（合并到 master）时 GitHub Actions 的「Server image」工作流会推送 `X.Y.Z`、`X.Y` 和 `latest`（后端和 kuma-provision 同步），版本号取自 package.json；集成分支只推 `mb-<提交短号>`，不动 `latest`。用 `latest` 时 Compose 不会自己拉新镜像：在 Unraid 的 Compose Manager 里先点 Compose Pull，再点 Compose Up 才会更新。想固定版本或回滚，在 Env File 里写 `SERVER_TAG=<版本号>`（例如 `1.0.0`）再 Pull 和 Up，改回上一个版本号就是回滚。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
-4. 前端（正式站）：compose 里的 `web` 服务就是前端镜像（`ghcr.io/steven-cmy/eve-multitool-web`，标签规则和后端一致，同一个 `SERVER_TAG`），不映射宿主机端口。在 Cloudflare Zero Trust 的同一个隧道里再加一条公共主机名：`<前端域名>` → `http://web:80`。上线后到 EVE 开发者后台，给正式的 client_id 登记回调地址 `https://<前端域名>/sso/callback`。页脚的状态页链接来自仓库变量 `VITE_STATUS_URL`（构建镜像时传入）。
+4. 前端（正式站）：compose 里的 `web` 服务就是前端镜像（`ghcr.io/steven-cmy/eve-multitool-web`，标签规则和后端一致，同一个 `SERVER_TAG`），不映射宿主机端口。在 Cloudflare Zero Trust 的同一个隧道里再加一条公共主机名：`<前端域名>` → `http://web:80`。上线后到 EVE 开发者后台，给正式的 client_id 登记回调地址 `https://<前端域名>/sso/callback`。前端的运行时配置写在 Env File 里（容器启动时生成 `/config.js`，不用重建镜像）：`EVE_SSO_CLIENT_ID` 填正式站的 client_id（公开值），`EVE_STATUS_URL` 填页脚的状态页链接；都不填就用镜像里构建时的默认值（`.env.production` 里 Pages 备用站的 client_id；状态页链接镜像里不带，不设就不显示）。最省事的写法是只填一行 `APP_BASE_DOMAIN=<基础域名>`（如 `example.com`）：后端、图标服务、状态页地址按 `api.`、`icons.`、`status.` 前缀自动拼出并放行 CSP（SSO 回调仍按访问域名生成）；也可以用单独的变量（`EVE_BACKEND_BASE` 等，见 `.env.example`）覆盖其中任何一项，填 `none` 关闭，优先级：单独变量 > `APP_BASE_DOMAIN` > 构建时默认值。非法的域名会被忽略并在容器日志里提示变量名。改了变量后在 Compose Manager 里 Up 重建 web 容器即可生效。
 5. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 6. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
@@ -51,7 +51,7 @@ compose 里带了一个 Uptime Kuma 容器，和后端在同一个网络里，�
 监控由 compose 里的常驻小容器 `kuma-provision` 自动配置（它不退出，因为 `compose up --wait` 遇到退出的服务会判定整个栈失败）：启动时和之后每小时，它把镜像里的 `deploy/nas/kuma-provision/monitors.json` 应用到 Kuma，缺的创建、内容变了的更新、你手动加的不动，也不会删除任何东西。首次启动还会用 Env File 里的 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD` 创建管理员账号。全新安装不需要手动做任何事：compose 里 Kuma 的启动命令在数据目录还没有 `db-config.json` 时先写一个 SQLite 的，Kuma 就不会停在“选数据库”向导上，账号和监控都由 `kuma-provision` 建好。已有数据的目录（含内置 MariaDB）原样保留。**不要给 Kuma 设置 `UPTIME_KUMA_DB_TYPE`**：它会覆盖并改写数据目录里的 `db-config.json`，已有数据的 Kuma 会因此读到一个空库。
 
 **首次需要做的**
-1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名）、`ADMIN_TOKEN`，Compose Up。
+1. Env File 里填 `KUMA_ADMIN_USER`、`KUMA_ADMIN_PASSWORD`（已有账号就填同一个，账号不要开两步验证）、`PUBLIC_URL`（后端对外域名；不填则取 `https://api.<APP_BASE_DOMAIN>`，和 web 用同一个变量，非法域名会被忽略并只在日志里提示变量名）、`ADMIN_TOKEN`，Compose Up。
 2. 打开看板 → 设置 → 通知：加你用的渠道（Telegram、Discord、邮件等），勾选“默认启用”。下次 Compose Up 会把默认渠道挂到所有受管监控上（已有的挂载不会被移除）。这是唯一需要手动的设置。
 3. 可选：打开 compose 里 `docker.sock` 那一行，再手动加一条“Docker 容器”检查，容器停止时立刻告警（有安全代价，注释里写了）。
 
@@ -69,7 +69,15 @@ Kuma 本身是管理后台，**不能整个暴露**。在 Cloudflare Zero Trust 
 ^/(status/|api/status-page/|assets/|upload/|icon\.svg$|favicon\.ico$)
 ```
 
-不匹配的路径（登录页、`/dashboard`、socket.io）落到兜底的 404。部署后用无痕窗口确认：`https://status.example.com/status/eve-multitool` 能打开，`https://status.example.com/dashboard` 打不开。前端页脚链接：在仓库的 Settings → Secrets and variables → Actions → Variables 里加 `VITE_STATUS_URL`（上面的完整地址），下次发布时生效；不设置则不显示。
+不匹配的路径（登录页、`/dashboard`、socket.io）落到兜底的 404。部署后用无痕窗口确认：`https://status.example.com/status/eve-multitool` 能打开，`https://status.example.com/dashboard` 打不开。前端页脚链接：在 Env File 里设 `EVE_STATUS_URL`（上面的完整地址），重建 web 容器后生效；不设置则不显示，填 `none` 也是不显示。
+
+**GitHub 上要配什么**：镜像构建、NAS 部署、后端、helper 都不读任何仓库变量或 secret（镜像推送只用工作流自带的 `GITHUB_TOKEN`），所有配置放在 NAS 的 Env File 里。只有 GitHub Pages 备用站用到仓库变量（Settings → Secrets and variables → Actions → Variables）：
+
+| 变量 | 用途 | 必填 |
+| --- | --- | --- |
+| `VITE_STATUS_URL` | Pages 站页脚的状态页链接，不设则不显示 | 否 |
+
+Pages 的其余配置（client_id、后端和图标服务地址）用仓库里 `.env.production` 的公开默认值。
 
 **在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先建好 `KUMA_DATA_PATH` 指向的目录，并在 Env File 里加上 `DATA_PATH` 和 `KUMA_DATA_PATH`（没有它们 compose 会报错）。
 

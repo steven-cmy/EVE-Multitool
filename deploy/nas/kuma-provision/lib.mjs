@@ -35,6 +35,26 @@ export const base = {
   description: '',
 };
 
+// Same rule as the web image: at least two labels of letters, digits and hyphens. Returns '' when invalid.
+export function validDomain(value) {
+  const domain = String(value ?? '').trim().toLowerCase();
+  const label = '[a-z0-9]([a-z0-9-]*[a-z0-9])?';
+  return domain.length <= 253 && new RegExp(`^${label}(\\.${label})+$`).test(domain) ? domain : '';
+}
+
+// PUBLIC_URL wins when set; otherwise it is https://api.<APP_BASE_DOMAIN>. An invalid domain is ignored
+// and only the variable name is logged, never the value.
+export function withPublicUrl(env, warn = () => {}) {
+  if ((env.PUBLIC_URL ?? '').trim() !== '') return env;
+  if ((env.APP_BASE_DOMAIN ?? '').trim() === '') return env;
+  const domain = validDomain(env.APP_BASE_DOMAIN);
+  if (!domain) {
+    warn('ignoring APP_BASE_DOMAIN: not a valid domain name');
+    return env;
+  }
+  return { ...env, PUBLIC_URL: `https://api.${domain}` };
+}
+
 // Replace ${VAR} in every string of a value. Returns { value, missing } where missing lists unset variables.
 export function expand(value, env) {
   const missing = new Set();

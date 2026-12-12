@@ -5,6 +5,7 @@ import pkceChallenge from 'pkce-challenge';
 import * as jose from 'jose';
 import { normalizeScopes } from '@/core/esi/scopes';
 import { clearCharacterData } from '@/core/db/db';
+import { ssoClientId } from '@/core/runtimeConfig';
 
 /**
  * EVE SSO（OAuth2 授权码 + PKCE，纯前端公开客户端：只发 client_id 与 code_verifier，没有 secret）。
@@ -141,7 +142,7 @@ const characterIdOf = (sub: unknown): number | undefined => {
   return match?.[1] ? Number(match[1]) : undefined;
 };
 
-const clientId = () => import.meta.env.VITE_EVE_ESI_CLIENT_ID as string;
+const clientId = () => ssoClientId();
 
 const randomString = (length: number) => {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

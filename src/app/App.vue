@@ -11,6 +11,7 @@ import { scaleThemeOverrides } from '@/app/theme/naive';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
 import { BASE_ROOT_PX } from '@/core/settings/settings';
 import { COMPAT_DATE } from '@/core/esi/client';
+import { statusUrl as readStatusUrl } from '@/core/runtimeConfig';
 
 const langStore = useLanguageStore();
 const settings = useSettingsStore();
@@ -20,8 +21,7 @@ const dLoc = ref<NDateLocale | null>(null);
 
 const version = __APP_VERSION__;
 const esiCompat = COMPAT_DATE;
-const statusRaw = (import.meta.env.VITE_STATUS_URL ?? '').trim();
-const statusUrl = /^https?:\/\//.test(statusRaw) ? statusRaw : '';
+const statusUrl = readStatusUrl();
 
 watch(
   () => langStore.getLocale(),

@@ -2,18 +2,20 @@
 // missing monitors are created, changed ones updated, anything else (added by hand) is left alone.
 // First run on an empty Kuma also creates the admin account from KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD.
 // Env: KUMA_URL, KUMA_ADMIN_USER, KUMA_ADMIN_PASSWORD, plus whatever ${VAR} the config uses (ADMIN_TOKEN, PUBLIC_URL, ADMIN_URL).
+// PUBLIC_URL defaults to https://api.<APP_BASE_DOMAIN> when unset.
 // Flags: --dry-run  print the plan without connecting to Kuma's data (needs no credentials).
 import { readFileSync } from 'node:fs';
 import { io } from 'socket.io-client';
-import { plan, defaultNotificationIds, mergeNotifications, buildStatusPage } from './lib.mjs';
+import { withPublicUrl, plan, defaultNotificationIds, mergeNotifications, buildStatusPage } from './lib.mjs';
 
 const KUMA_URL = process.env.KUMA_URL || 'http://uptime-kuma:3001';
 const user = process.env.KUMA_ADMIN_USER;
 const password = process.env.KUMA_ADMIN_PASSWORD;
+const env = withPublicUrl(process.env, (message) => console.warn(message));
 const config = JSON.parse(readFileSync(new URL('./monitors.json', import.meta.url), 'utf8'));
 
 if (process.argv.includes('--dry-run')) {
-  for (const step of plan(config.monitors, new Map(), process.env, config.defaults)) {
+  for (const step of plan(config.monitors, new Map(), env, config.defaults)) {
     console.log(`${step.action}: ${step.name}${step.reason ? ` (${step.reason})` : ''}`);
   }
   process.exit(0);
@@ -86,7 +88,7 @@ async function apply() {
   const defaults = defaultNotificationIds(notifications);
   let failed = false;
   const ids = new Map([...existing].map(([name, monitor]) => [name, monitor.id]));
-  for (const step of plan(config.monitors, existing, process.env, config.defaults)) {
+  for (const step of plan(config.monitors, existing, env, config.defaults)) {
     try {
       if (step.action === 'skip') {
         console.warn(`skipped ${step.name} (${step.reason})`);

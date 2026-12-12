@@ -1,4 +1,5 @@
 import { readonly, ref } from 'vue';
+import { backendBaseConfig } from '@/core/runtimeConfig';
 import type { components } from './schema';
 
 /**
@@ -27,7 +28,7 @@ let baseOverride: string | undefined;
 export const setBackendBase = (url: string | undefined): void => {
   baseOverride = url;
 };
-export const backendBase = (): string => (baseOverride ?? import.meta.env.VITE_BACKEND_BASE ?? '').trim().replace(/\/+$/, '');
+export const backendBase = (): string => (baseOverride ?? backendBaseConfig()).trim().replace(/\/+$/, '');
 
 export const isBackendOnline = (): boolean => stateRef.value === 'online';
 

@@ -61,6 +61,14 @@ services:
   web:
     image: ghcr.io/steven-cmy/eve-multitool-web:${SERVER_TAG:-latest}
     restart: unless-stopped
+    # 运行时配置：容器启动时按这些变量生成 /config.js，前端优先读它；没填的退回镜像里构建时的默认值，不用重建镜像
+    environment:
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-}
+      EVE_SSO_CLIENT_ID: ${EVE_SSO_CLIENT_ID:-}
+      EVE_STATUS_URL: ${EVE_STATUS_URL:-}
+      EVE_BACKEND_BASE: ${EVE_BACKEND_BASE:-}
+      EVE_ICON_SERVICE_BASE: ${EVE_ICON_SERVICE_BASE:-}
+      EVE_ICON_SERVICE_FALLBACK_BASE: ${EVE_ICON_SERVICE_FALLBACK_BASE:-}
     volumes:
       # sde-index 每天生成的 SDE 索引，只读；卷里没有的文件退回镜像里构建时生成的那份
       - ${SDE_DATA_PATH:?set SDE_DATA_PATH, the host folder for the generated SDE index}:/srv/sde-live:ro
@@ -145,6 +153,7 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       ADMIN_URL: http://server:8081
       PUBLIC_URL: ${PUBLIC_URL:-}
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-}
     mem_limit: 128m
     networks: [internal]
     logging: *logging

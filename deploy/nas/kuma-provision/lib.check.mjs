@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expand, plan, defaultNotificationIds, mergeNotifications } from './lib.mjs';
+import { withPublicUrl, expand, plan, defaultNotificationIds, mergeNotifications } from './lib.mjs';
 
 const env = { ADMIN_TOKEN: 'tok', ADMIN_URL: 'http://server:8081' };
 const entry = { name: 'a', type: 'json-query', url: '${ADMIN_URL}/x', headers: { Authorization: 'Bearer ${ADMIN_TOKEN}' } };
@@ -35,4 +35,17 @@ test('status page keeps only known monitors and hides addresses', () => {
   assert.deepEqual(page.publicGroupList, [{ name: 'g', monitorList: [{ id: 7, sendUrl: false }] }]);
   assert.equal(page.config.slug, 's');
   assert.equal(page.config.analyticsType, null);
+});
+
+test('PUBLIC_URL: explicit value wins, else derived from APP_BASE_DOMAIN, invalid ignored', () => {
+  const warnings = [];
+  const warn = (m) => warnings.push(m);
+  assert.equal(withPublicUrl({ APP_BASE_DOMAIN: 'Example.com' }, warn).PUBLIC_URL, 'https://api.example.com');
+  assert.equal(withPublicUrl({ PUBLIC_URL: 'https://x.test', APP_BASE_DOMAIN: 'example.com' }, warn).PUBLIC_URL, 'https://x.test');
+  assert.equal(withPublicUrl({ APP_BASE_DOMAIN: 'bad_domain/../x' }, warn).PUBLIC_URL, undefined);
+  assert.deepEqual(warnings, ['ignoring APP_BASE_DOMAIN: not a valid domain name']);
+  assert.equal(withPublicUrl({ APP_BASE_DOMAIN: 'localhost' }, warn).PUBLIC_URL, undefined);
+  const none = {};
+  assert.equal(withPublicUrl(none, warn), none);
+  assert.equal(warnings.length, 2);
 });
