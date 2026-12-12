@@ -137,7 +137,8 @@
       "jobs": "Lire les travaux industriels",
       "structures": "Lire les noms de structures",
       "location": "Lire la position du personnage",
-      "planets": "Lire les colonies planétaires"
+      "planets": "Lire les colonies planétaires",
+      "ship": "Lire le vaisseau actuel"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",

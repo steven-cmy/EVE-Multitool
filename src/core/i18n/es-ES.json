@@ -137,7 +137,8 @@
       "jobs": "Leer trabajos industriales",
       "structures": "Leer nombres de estructuras",
       "location": "Leer la ubicación del personaje",
-      "planets": "Leer colonias planetarias"
+      "planets": "Leer colonias planetarias",
+      "ship": "Leer la nave actual"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",

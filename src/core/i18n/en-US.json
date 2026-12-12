@@ -137,7 +137,8 @@
       "jobs": "Read industry jobs",
       "structures": "Read structure names",
       "location": "Read character location",
-      "planets": "Read planetary colonies"
+      "planets": "Read planetary colonies",
+      "ship": "Read current ship"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",

@@ -98,6 +98,17 @@
       "neut": "Neutraliseur",
       "nos": "Drain d’énergie",
       "more": "{n} autres périodes non affichées"
+    },
+    "fit": {
+      "calc": "Calculer le DPS théorique de {name} avec le vaisseau actuel",
+      "result": "{ship} : théorique {dps} DPS ; moyenne de ce journal {avg}. La colonne d’efficacité affiche maintenant moyenne ÷ théorique (marquée *).",
+      "grant": "Autoriser",
+      "missingScope": "Nécessite l’autorisation de lire le vaisseau actuel et les actifs. Sans elle, on utilise le meilleur DPS sur 30 secondes des journaux.",
+      "unauthorized": "Reconnectez-vous pour lire le vaisseau de ce personnage.",
+      "rateLimited": "L’ESI limite les requêtes ; réessayez dans {n} s.",
+      "noFit": "Aucun module installé trouvé sur le vaisseau actuel (peut-être seulement dans la capsule).",
+      "other": "Impossible de lire le vaisseau ou son équipement depuis l’ESI.",
+      "note": "Le DPS théorique utilise le vaisseau actuellement piloté, les compétences réglées dans l’outil d’équipement et les drones lancés ; si le journal vient d’un autre vaisseau, le pourcentage n’est qu’indicatif. Les données ESI sont mises en cache jusqu’à une heure."
     }
   }
 }
