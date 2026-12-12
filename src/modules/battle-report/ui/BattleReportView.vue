@@ -470,7 +470,7 @@
                                   :id="pilot.ships[0]"
                                   :size="32"
                                   :title="pilot.ships.map(shipName).join(', ')"
-                                  :href="lossUrl(pilot.shipRows[0]?.killmailID)"
+                                  :href="lossUrl(pilot.shipRows[0]?.killmailID, pilot.shipRows[0]?.shipTypeID)"
                                 />
                                 <div class="br-pilot-text">
                                   <strong>
@@ -561,7 +561,7 @@
                                     category="types"
                                     :id="use.shipTypeID"
                                     :size="24"
-                                    :href="lossUrl(use.killmailID)"
+                                    :href="lossUrl(use.killmailID, use.shipTypeID)"
                                   />
                                   <span>{{ shipName(use.shipTypeID) }}</span>
                                 </div>
@@ -599,8 +599,20 @@
                           >
                             <td>
                               <div class="br-pilot">
-                                <EveImage category="types" :id="ship.shipTypeID" :size="32" />
+                                <EveImage
+                                  category="types"
+                                  :id="ship.shipTypeID"
+                                  :size="32"
+                                  :href="zkillShipUrl(ship.shipTypeID)"
+                                />
                                 <strong>{{ shipName(ship.shipTypeID) }}</strong>
+                                <n-tag
+                                  v-if="techOf(ship.shipTypeID)"
+                                  size="tiny"
+                                  :type="techOf(ship.shipTypeID) === 't3' ? 'error' : techOf(ship.shipTypeID) === 't2' ? 'warning' : 'info'"
+                                  :bordered="false"
+                                  >{{ $t(`br.tech.${techOf(ship.shipTypeID)}`) }}</n-tag
+                                >
                               </div>
                             </td>
                             <td class="num">{{ ship.pilots }}</td>
@@ -658,6 +670,13 @@
                         <EveImage category="types" :id="ship.shipTypeID" :size="24" />
                         <span class="br-bar-name">
                           {{ shipName(ship.shipTypeID) }}
+                          <n-tag
+                            v-if="techOf(ship.shipTypeID)"
+                            size="tiny"
+                            :type="techOf(ship.shipTypeID) === 't3' ? 'error' : techOf(ship.shipTypeID) === 't2' ? 'warning' : 'info'"
+                            :bordered="false"
+                            >{{ $t(`br.tech.${techOf(ship.shipTypeID)}`) }}</n-tag
+                          >
                           <span class="br-muted">×{{ ship.pilots }}</span>
                         </span>
                         <span class="br-bar-track">
@@ -825,7 +844,12 @@
                     <ul v-else class="br-comp">
                       <li v-for="group in composition.get(row.id)" :key="group.groupID">
                         <div class="br-comp-group">
-                          <span class="br-comp-name">{{ group.name }}</span>
+                          <span class="br-comp-name">
+                            {{ group.name }}
+                            <n-tag v-if="group.t2" size="tiny" type="warning" :bordered="false">{{
+                              $t('br.tech.t2')
+                            }}</n-tag>
+                          </span>
                           <span class="num">{{ group.count }}</span>
                           <span v-if="group.lost" class="br-muted num">
                             · {{ $t('br.composition.lost', { count: group.lost }) }}
@@ -834,7 +858,16 @@
                         <ul class="br-comp-types">
                           <li v-for="type in group.types" :key="type.shipTypeID">
                             <EveImage category="types" :id="type.shipTypeID" :size="24" />
-                            <span class="br-comp-name">{{ shipName(type.shipTypeID) }}</span>
+                            <span class="br-comp-name">
+                              {{ shipName(type.shipTypeID) }}
+                              <n-tag
+                                v-if="type.tech"
+                                size="tiny"
+                                :type="type.tech === 't3' ? 'error' : type.tech === 't2' ? 'warning' : 'info'"
+                                :bordered="false"
+                                >{{ $t(`br.tech.${type.tech}`) }}</n-tag
+                              >
+                            </span>
                             <span class="num">{{ type.count }}</span>
                             <span v-if="type.lost" class="br-muted num">
                               · {{ $t('br.composition.lost', { count: type.lost }) }}
@@ -883,6 +916,8 @@ import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { buildComposition } from '@/modules/battle-report/domain/composition';
+import { buildShipTech, type ShipTech } from '@/modules/battle-report/domain/shipTech';
+import { loadFittingIndexRows } from '@/core/sde/fittingIndex';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
 import { buildCurves } from '@/modules/battle-report/domain/curves';
@@ -915,6 +950,7 @@ import {
   zkillEntityUrl,
   zkillKillUrl,
   zkillPartyUrl,
+  zkillShipUrl,
 } from '@/modules/battle-report/domain/killList';
 import { buildTimeline, type TimelineKill } from '@/modules/battle-report/domain/timeline';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
@@ -1089,6 +1125,14 @@ const shipNames = ref(new Map<number, string>());
 const shipGroups = ref(new Map<number, { groupID: number; name: string }>());
 /** 船型 → 体积（SDE），舰队组成按它从大到小排 */
 const shipVolumes = ref(new Map<number, number>());
+/** 船型和舰种的科技等级（T2、T3、势力），来自可装配物品索引；读不到就不加角标 */
+const shipTech = ref<ShipTech>({ byType: new Map(), t2Groups: new Set() });
+void loadFittingIndexRows()
+  .then((rows) => {
+    shipTech.value = buildShipTech(rows);
+  })
+  .catch(() => undefined);
+const techOf = (typeID: number) => shipTech.value.byType.get(typeID);
 
 const formatUtc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
@@ -1506,6 +1550,7 @@ const composition = computed(() =>
         shipGroups.value,
         i18n.t('br.composition.unknown'),
         shipVolumes.value,
+        shipTech.value,
       ),
     ]),
   ),
@@ -1524,8 +1569,9 @@ const durationMinutes = computed(() => {
 const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
 const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
 const partyId = (key: string) => Number(key.slice(2));
-const lossUrl = (killmailID: number | undefined): string | undefined =>
-  killmailID ? zkillKillUrl(killmailID) : undefined;
+/** 死过的船链到那条击杀，没死过的链到 zKill 的船型页 */
+const lossUrl = (killmailID: number | undefined, shipTypeID?: number): string | undefined =>
+  killmailID ? zkillKillUrl(killmailID) : shipTypeID ? zkillShipUrl(shipTypeID) : undefined;
 const openUrl = (url: string) => {
   window.open(url, '_blank', 'noopener,noreferrer');
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildComposition } from '../composition';
+import type { ShipTech } from '../shipTech';
 
 const groups = new Map([
   [1, { groupID: 10, name: 'Battleship' }],
@@ -33,5 +34,31 @@ describe('buildComposition', () => {
     expect(result[0]!.types.map((t) => t.shipTypeID)).toEqual([2, 1]); // 5 艘在前，3 艘在后
     // 没有体积数据的未知舰种排在最后，即使它的艘数比后勤少
     expect(result.map((g) => g.name)).toEqual(['Battleship', 'Logistics', 'Unknown']);
+  });
+
+  it('T2 舰种和各船型的角标取自科技等级表', () => {
+    const tech: ShipTech = {
+      byType: new Map([
+        [3, 't2' as const],
+        [1, 'faction' as const],
+      ]),
+      t2Groups: new Set([20]),
+    };
+    const result = buildComposition(
+      [
+        { shipTypeID: 1, pilots: 1, losses: 0 },
+        { shipTypeID: 3, pilots: 2, losses: 0 },
+      ],
+      groups,
+      'Unknown',
+      new Map(),
+      tech,
+    );
+    const logistics = result.find((g) => g.name === 'Logistics')!;
+    expect(logistics.t2).toBe(true);
+    expect(logistics.types[0]!.tech).toBe('t2');
+    const battleship = result.find((g) => g.name === 'Battleship')!;
+    expect(battleship.t2).toBe(false);
+    expect(battleship.types[0]!.tech).toBe('faction');
   });
 });

@@ -112,6 +112,7 @@
         "low": "geringe"
       }
     },
+    "tech": { "t2": "T2", "t3": "T3", "faction": "Fraktion" },
     "composition": { "title": "Flottenzusammensetzung", "unknown": "Unbekannte Klasse", "lost": "{count} verloren", "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen." },
     "listMode": { "pilot": "Piloten", "ship": "Schiffe", "shipCol": "Schiff" },
     "share": {

@@ -12,6 +12,10 @@ export const zkillEntityUrl = (
   id: number,
 ): string => `https://zkillboard.com/${category}/${id}/`;
 
+/** 船型在 zKillboard 上的页面（没死过的船的图标用它） */
+export const zkillShipUrl = (shipTypeID: number): string =>
+  `https://zkillboard.com/ship/${shipTypeID}/`;
+
 /** 联盟/军团键（a:123、c:456）对应的 zKillboard 页面 */
 export const zkillPartyUrl = (party: PartyKey): string =>
   zkillEntityUrl(party.startsWith('a:') ? 'alliance' : 'corporation', Number(party.slice(2)));

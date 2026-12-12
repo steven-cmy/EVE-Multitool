@@ -112,6 +112,7 @@
         "low": "low"
       }
     },
+    "tech": { "t2": "T2", "t3": "T3", "faction": "Faction" },
     "composition": { "title": "Fleet composition", "unknown": "Unknown class", "lost": "{count} lost", "note": "Counted from the ship types of participants on the killmails: a pilot who flew several ship types counts once for each. Capsules are excluded, and so is anyone who is not on a killmail." },
     "listMode": { "pilot": "Pilots", "ship": "Ships", "shipCol": "Ship" },
     "share": {

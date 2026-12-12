@@ -1,3 +1,4 @@
+import type { ShipTech, TechBadge } from './shipTech';
 import { CAPSULE_TYPE_IDS } from './stats';
 
 /** 一种船在一队里的出场与损失 */
@@ -12,6 +13,8 @@ export interface CompositionType {
   shipTypeID: number;
   count: number;
   lost: number;
+  /** T2、T3、势力版角标；T1 为空 */
+  tech?: TechBadge;
 }
 
 export interface CompositionGroup {
@@ -19,6 +22,8 @@ export interface CompositionGroup {
   name: string;
   count: number;
   lost: number;
+  /** 整个舰种都是 T2 */
+  t2: boolean;
   types: CompositionType[];
 }
 
@@ -33,6 +38,7 @@ export function buildComposition(
   groupOf: ReadonlyMap<number, { groupID: number; name: string }>,
   unknownName: string,
   volumeOf: ReadonlyMap<number, number> = new Map(),
+  tech?: ShipTech,
 ): CompositionGroup[] {
   const groups = new Map<number, CompositionGroup>();
   for (const ship of ships) {
@@ -43,15 +49,22 @@ export function buildComposition(
       name: info.name,
       count: 0,
       lost: 0,
+      t2: tech?.t2Groups.has(info.groupID) ?? false,
       types: [],
     };
     group.count += ship.pilots;
     group.lost += ship.losses;
-    group.types.push({ shipTypeID: ship.shipTypeID, count: ship.pilots, lost: ship.losses });
+    group.types.push({
+      shipTypeID: ship.shipTypeID,
+      count: ship.pilots,
+      lost: ship.losses,
+      tech: tech?.byType.get(ship.shipTypeID),
+    });
     groups.set(info.groupID, group);
   }
   const volume = (typeID: number) => volumeOf.get(typeID) ?? 0;
-  const biggest = (group: CompositionGroup) => Math.max(0, ...group.types.map((t) => volume(t.shipTypeID)));
+  const biggest = (group: CompositionGroup) =>
+    Math.max(0, ...group.types.map((t) => volume(t.shipTypeID)));
   for (const group of groups.values()) {
     group.types.sort((a, b) => b.count - a.count || a.shipTypeID - b.shipTypeID);
   }
