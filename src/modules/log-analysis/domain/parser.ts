@@ -49,6 +49,24 @@ export class LogParser {
     for (const l of lines) this.line(l);
   }
 
+  /** 实时用：取走并清空已解析出的事件（最后一条记录要等下一条或 `settle` 才会结算）。 */
+  drain(): ParsedLog['events'] {
+    const out = this.result.events;
+    this.result.events = [];
+    return out;
+  }
+
+  /** 实时用：当前没有更多数据时结算悬着的最后一条记录（少见的续行若随后才到会被当成独立行）。 */
+  settle(): void {
+    this.flush();
+  }
+
+  /** 目前读到的头部信息（听者名等）。 */
+  header(): Pick<ParsedLog, 'listenerName' | 'listenerId' | 'sessionStart' | 'lang'> {
+    const { listenerName, listenerId, sessionStart, lang } = this.result;
+    return { listenerName, listenerId, sessionStart, lang };
+  }
+
   finish(): ParsedLog {
     if (!this.done) {
       if (this.rest) this.line(this.rest);
