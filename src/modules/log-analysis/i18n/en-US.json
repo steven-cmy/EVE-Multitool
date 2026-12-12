@@ -98,6 +98,17 @@
       "neut": "Neutralizer",
       "nos": "Energy drain",
       "more": "{n} more periods not shown"
+    },
+    "fit": {
+      "calc": "Calculate theoretical DPS for {name} from the current ship",
+      "result": "{ship}: theoretical {dps} DPS; this log’s average is {avg}. The efficiency column now shows average ÷ theoretical (marked *).",
+      "grant": "Authorize",
+      "missingScope": "Needs permission to read the current ship and assets. Without it the estimate uses the highest 30-second DPS in the logs.",
+      "unauthorized": "Sign in again to read this character’s ship.",
+      "rateLimited": "ESI is rate limiting; try again in {n} s.",
+      "noFit": "No fitted modules were found on the current ship (the character may be docked in a different ship or only in a capsule).",
+      "other": "Could not read the ship or its fitting from ESI.",
+      "note": "The theoretical DPS uses the ship the character is flying now, all skills at the level set in the fitting tool, and drones launched; if the log came from another ship, the percentage is only indicative. ESI data is cached for up to an hour."
     }
   }
 }

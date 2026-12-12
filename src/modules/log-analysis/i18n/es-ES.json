@@ -98,6 +98,17 @@
       "neut": "Neutralizador",
       "nos": "Drenaje de energía",
       "more": "{n} tramos más no se muestran"
+    },
+    "fit": {
+      "calc": "Calcular el DPS teórico de {name} con la nave actual",
+      "result": "{ship}: teórico {dps} DPS; media de este registro {avg}. La columna de eficiencia muestra ahora media ÷ teórico (marcado con *).",
+      "grant": "Autorizar",
+      "missingScope": "Requiere permiso para leer la nave actual y los activos. Sin él se usa el mayor DPS en 30 segundos de los registros.",
+      "unauthorized": "Vuelve a iniciar sesión para leer la nave de este personaje.",
+      "rateLimited": "ESI limita las solicitudes; inténtalo de nuevo en {n} s.",
+      "noFit": "No se encontraron módulos instalados en la nave actual (puede estar solo en la cápsula).",
+      "other": "No se pudo leer la nave o su ajuste desde ESI.",
+      "note": "El DPS teórico usa la nave que pilota ahora el personaje, las habilidades configuradas en la herramienta de ajustes y los drones lanzados; si el registro es de otra nave, el porcentaje es solo orientativo. Los datos de ESI se guardan en caché hasta una hora."
     }
   }
 }

@@ -137,7 +137,8 @@
       "jobs": "Industrieaufträge lesen",
       "structures": "Strukturnamen lesen",
       "location": "Charakterstandort lesen",
-      "planets": "Planetare Kolonien lesen"
+      "planets": "Planetare Kolonien lesen",
+      "ship": "Aktuelles Schiff lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

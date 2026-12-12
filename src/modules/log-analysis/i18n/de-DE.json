@@ -98,6 +98,17 @@
       "neut": "Neutralisator",
       "nos": "Energie-Entzug",
       "more": "{n} weitere Abschnitte nicht angezeigt"
+    },
+    "fit": {
+      "calc": "Theoretisches DPS von {name} aus dem aktuellen Schiff berechnen",
+      "result": "{ship}: theoretisch {dps} DPS; Durchschnitt in diesem Log {avg}. Die Effizienzspalte zeigt jetzt Durchschnitt ÷ Theorie (mit * markiert).",
+      "grant": "Autorisieren",
+      "missingScope": "Benötigt die Berechtigung, aktuelles Schiff und Assets zu lesen. Ohne sie wird das höchste 30-Sekunden-DPS aus den Logs verwendet.",
+      "unauthorized": "Zum Lesen des Schiffs dieses Charakters erneut anmelden.",
+      "rateLimited": "ESI begrenzt die Anfragen; in {n} s erneut versuchen.",
+      "noFit": "Keine montierten Module am aktuellen Schiff gefunden (evtl. nur in der Kapsel).",
+      "other": "Schiff oder Ausrüstung konnte nicht von ESI gelesen werden.",
+      "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert."
     }
   }
 }

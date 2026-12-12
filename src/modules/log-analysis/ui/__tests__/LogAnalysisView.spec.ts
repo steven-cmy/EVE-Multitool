@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import en from '../../i18n/en-US.json';
@@ -17,8 +18,8 @@ const dmg = (t: string, n: number, dir: 'to' | 'from') =>
 const mountView = () =>
   mount(LogAnalysisView, {
     global: {
-      plugins: [createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } })],
-      stubs: { 'n-input-number': true, 'n-button': { template: '<button><slot /></button>' } },
+      plugins: [createPinia(), createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } })],
+      stubs: { RouterLink: true, 'n-input-number': true, 'n-button': { template: '<button><slot /></button>' } },
     },
   });
 

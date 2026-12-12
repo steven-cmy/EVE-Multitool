@@ -2,11 +2,13 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LogTimeline from './LogTimeline.vue';
+import { useFitDps } from './useFitDps';
 import { useLogSession } from './useLogSession';
 import type { Metrics } from '../domain/analysis';
 
 const { t } = useI18n();
 const s = useLogSession();
+const fitDps = useFitDps();
 const dragging = ref(false);
 const picker = ref<HTMLInputElement | null>(null);
 
@@ -38,7 +40,11 @@ const ambiguous = computed(() => paired.value.paired.filter((p) => p.ambiguous).
 const timelineLabel = computed(() => (s.timeline.value ? t('log.timeline.bucket', { n: s.timeline.value.bucketMs / 1000 }) : ''));
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 /** DPS 效率：实际平均 DPS ÷ 该玩家在日志里出现过的 30 秒峰值（没有配装时的估算上限）。 */
-const efficiency = (m: Metrics) => (m.peakDps[30] > 0 ? pct(Math.min(1, m.avgDps / m.peakDps[30])) : '—');
+const efficiency = (m: Metrics, playerId: string) => {
+  const r = fitDps.results[playerId];
+  if (r?.status === 'ok' && r.theoretical.dps > 0) return `${pct(m.avgDps / r.theoretical.dps)} *`;
+  return m.peakDps[30] > 0 ? pct(Math.min(1, m.avgDps / m.peakDps[30])) : '—';
+};
 const topTargets = computed(() => s.targets.value.slice(0, 15));
 const topControl = computed(() => [...s.control.value].sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 30));
 const playerLabel = (id: string) => s.players.value.find((p) => p.id === id)?.label ?? id;
@@ -119,7 +125,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
                 <td>{{ fmt(r.m.dmgOut) }}</td>
                 <td>{{ fmt(r.m.avgDps) }}</td>
                 <td>{{ fmt(r.m.peakDps[30]) }}</td>
-                <td>{{ efficiency(r.m) }}</td>
+                <td>{{ efficiency(r.m, r.player.id) }}</td>
                 <td>{{ missRate(r.m) }}</td>
                 <td>{{ fmt(r.m.dmgIn) }}</td>
                 <td>{{ fmt(sum3(r.m.repOut)) }}</td>
@@ -144,6 +150,21 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
           </table>
         </div>
         <p class="log-note">{{ $t('log.summary.efficiencyNote') }}</p>
+        <div v-for="r in rows.filter((x) => fitDps.available.value(x.player))" :key="'fit-' + r.player.id" class="log-fit">
+          <button type="button" :disabled="fitDps.results[r.player.id]?.status === 'loading'" @click="fitDps.calc(r.player)">
+            {{ $t('log.fit.calc', { name: r.player.label }) }}
+          </button>
+          <template v-for="res in [fitDps.results[r.player.id]]" :key="res?.status ?? 'none'">
+            <span v-if="res?.status === 'ok'">
+              {{ $t('log.fit.result', { ship: res.shipName, dps: fmt(res.theoretical.dps), avg: fmt(r.m.avgDps) }) }}
+            </span>
+            <span v-else-if="res?.status === 'error'">
+              {{ res.kind === 'rateLimited' ? $t('log.fit.rateLimited', { n: res.retryAfter ?? 60 }) : $t(`log.fit.${res.kind}`) }}
+              <RouterLink v-if="res.kind === 'missingScope' || res.kind === 'unauthorized'" :to="{ name: 'sso-login', query: fitDps.grantQuery(r.player) }">{{ $t('log.fit.grant') }}</RouterLink>
+            </span>
+          </template>
+        </div>
+        <p v-if="rows.some((x) => fitDps.available.value(x.player))" class="log-note">{{ $t('log.fit.note') }}</p>
         <p v-if="s.team.value.deflected" class="log-note">{{ $t('log.summary.deflected', { n: fmt(s.team.value.deflected) }) }}</p>
 
         <template v-if="s.timeline.value">
