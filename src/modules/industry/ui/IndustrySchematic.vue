@@ -981,7 +981,7 @@ const pickOutcome = (index: number) => {
 
 .isc-tile-plus {
   font-style: normal;
-  font-size: 28px;
+  font-size: 2rem;
   line-height: 1;
   color: #9a6a52;
 }

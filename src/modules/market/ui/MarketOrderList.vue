@@ -702,12 +702,11 @@ watch(() => [props.typeId, props.location.regionId, props.location.stationId, pr
 
 .swatch {
   display: inline-block;
-  width: 16px;
-  height: 12px;
+  width: 1.3333em;
+  height: 1em;
   border: 1px solid var(--line-soft);
   font-style: normal;
   font-size: var(--t-sm);
-  line-height: 10px;
   text-align: center;
 }
 

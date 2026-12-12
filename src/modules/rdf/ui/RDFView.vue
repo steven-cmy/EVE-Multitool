@@ -295,7 +295,7 @@
   }
   .rdd-note {
     display: block;
-    font-size: 14px;
+    font-size: var(--t-base);
   }
 }
 </style>

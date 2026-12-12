@@ -48,6 +48,7 @@ describe('总设置', () => {
   it('保存后能读回', () => {
     saveSettings({ ...defaultSettings(), fontSize: 'largest' });
     expect(loadSettings().fontSize).toBe('largest');
-    expect(rootPx('largest')).toBeCloseTo(18.2);
+    expect(rootPx('largest')).toBe(18);
+    expect(rootPx('normal')).toBe(14);
   });
 });

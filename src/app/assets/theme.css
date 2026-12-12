@@ -68,12 +68,12 @@
   --s10: 40px;
 
   /* 字号阶梯（相对根字号） */
-  --t-xs: 0.6429rem;
-  --t-sm: 0.7143rem;
-  --t-md: 0.8571rem;
+  --t-xs: 0.7857rem;
+  --t-sm: 0.8571rem;
+  --t-md: 0.9286rem;
   --t-base: 1rem;
-  --t-lg: 1.1429rem;
-  --t-xl: 1.4286rem;
+  --t-lg: 1.2143rem;
+  --t-xl: 1.5rem;
   --t-display: clamp(1.75rem, 4.2vw, 2.75rem);
 
   /* 字体 */
