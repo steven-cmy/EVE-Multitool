@@ -17,9 +17,8 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      # 版本只写在 server/rust-toolchain.toml 一处，升级由 Dependabot 提 PR
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: server

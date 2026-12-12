@@ -38,3 +38,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: rust-toolchain
+    directory: /server
+    schedule:
+      interval: weekly
+  - package-ecosystem: rust-toolchain
+    directory: /helper
+    schedule:
+      interval: weekly

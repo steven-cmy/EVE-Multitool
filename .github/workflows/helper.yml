@@ -23,9 +23,8 @@ jobs:
         working-directory: helper
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      # 版本只写在 helper/rust-toolchain.toml 一处，升级由 Dependabot 提 PR
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: helper
@@ -69,9 +68,11 @@ jobs:
         with:
           name: capture-page
           path: helper/capture
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - name: Toolchain
+        working-directory: helper
+        run: |
+          rustup toolchain install
+          rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: helper
