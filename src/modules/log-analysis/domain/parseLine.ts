@@ -22,6 +22,13 @@ const REP_LAYERS: Record<string, RepLayer | 'cap'> = {
   'capacitor transmitted': 'cap',
 };
 
+const ZH_REP_LAYERS: Record<string, RepLayer | 'cap'> = {
+  装甲维修: 'armor',
+  结构维修: 'hull',
+  护盾回充增: 'shield',
+  电容传输: 'cap',
+};
+
 /** 把 “X - 模块” 拆开；没有模块段时 module 为空。 */
 function splitModule(s: string): { head: string; module?: string } {
   const i = s.lastIndexOf(' - ');
@@ -113,6 +120,25 @@ export function parseCombatBody(raw: string): LineResult {
       who: parseActor(head),
       module,
     });
+  }
+
+  // 吸取（中）：`+N GJ …被从 X …`（吸到）、`-N GJ …被吸取到 X …`（被吸走）。
+  // 格式参考：PELD 的中文关键词（只取句式事实）；没有带电量的真实中文样本，句式其余部分按宽松匹配。
+  m = /^([+-]?\d[\d,]*)\D*?(被从|被吸取到) ?(.+?)$/.exec(plain);
+  if (m) {
+    const { head, module } = splitModule(m[3]);
+    return ok(m[2] === '被从' ? 'nosOut' : 'nosIn', { amount: Math.abs(num(m[1])), who: parseActor(head), module });
+  }
+
+  // 远程维修/电容（中）：至=给出，由=收到；传电收到写作“远程电容传输量由”。格式参考：PELD
+  m = /^(\d[\d,]*) ?远程(装甲维修量|结构维修量|护盾回充增量|电容传输量?)(至|由) ?(.+?)$/.exec(plain);
+  if (m) {
+    const layer = ZH_REP_LAYERS[m[2].replace(/量$/, '')];
+    const incoming = m[3] === '由';
+    const { head, module } = splitModule(m[4]);
+    const who = parseActor(head);
+    if (layer === 'cap') return ok(incoming ? 'capIn' : 'capOut', { amount: num(m[1]), who, module });
+    return ok(incoming ? 'repIn' : 'repOut', { amount: num(m[1]), layer, who, module });
   }
 
   // 远程维修/电容：by=收到，to=给出
