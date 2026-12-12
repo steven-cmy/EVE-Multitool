@@ -1,0 +1,217 @@
+{
+  "log": {
+    "title": "Log analysis",
+    "kicker": "GAMELOG MERGE",
+    "intro": "Drop the combat logs of several fleet members to merge them into one view: damage, repairs, neuts and control per player, with duplicated views of the same event counted once.",
+    "privacy": "Logs are parsed in your browser and are never uploaded.",
+    "drop": "Drop Gamelog .txt files here, or click to choose",
+    "parsing": "Parsing {name} ({done}/{total})",
+    "clear": "Clear all",
+    "failed": "Could not read {name}",
+    "notice": {
+      "anonymous": "{n} logged-out session files were ignored (no listener).",
+      "duplicates": "{n} identical files were skipped.",
+      "overlaps": "{n} pairs of files of the same character overlap in time; their events were all kept.",
+      "unknown": "{n} combat lines were not recognized and are not counted. The most common ones:"
+    },
+    "settings": {
+      "gap": "Idle gap (s)",
+      "gapHint": "Gaps between shots longer than this do not count as active time for average DPS."
+    },
+    "coverage": {
+      "title": "Coverage",
+      "note": "Team figures cover only the characters you uploaded. They are a lower bound, not the whole fleet.",
+      "character": "Character",
+      "files": "Files",
+      "from": "From (UTC)",
+      "to": "To (UTC)",
+      "events": "Events"
+    },
+    "players": {
+      "title": "Players",
+      "hint": "Put alts of the same human into one player so they are summed together.",
+      "own": "Own player"
+    },
+    "summary": {
+      "title": "Summary by player",
+      "player": "Player",
+      "damage": "Damage dealt",
+      "avgDps": "Avg DPS",
+      "peak30": "Peak 30 s",
+      "taken": "Damage taken",
+      "repOut": "Repaired (given)",
+      "repIn": "Repaired (received)",
+      "neutIn": "Neuted (GJ)",
+      "ewarIn": "Control received",
+      "missRate": "Miss rate",
+      "team": "Uploaded characters total",
+      "deflected": "{n} damage on structures was removed by the structure damage cap and is not counted.",
+      "efficiency": "DPS efficiency",
+      "efficiencyNote": "Efficiency is an estimate: average DPS divided by the highest 30-second DPS this player reached in the logs, because the fitted DPS is not available. It is not a comparison with the ship’s theoretical DPS."
+    },
+    "timeline": {
+      "title": "Timeline",
+      "taken": "Damage taken (all)",
+      "bucket": "{n} s per bar"
+    },
+    "pairing": {
+      "title": "Merging of both views",
+      "paired": "{n} events appear in both logs and are counted once.",
+      "giverOnly": "{n} only in the giver’s log (the receiver did not upload).",
+      "receiverOnly": "{n} only in the receiver’s log (lower bound).",
+      "anomalies": "{n} events could not be matched although both sides uploaded logs (time offset, parsing or value mismatch).",
+      "ambiguous": "{n} pairs had several equally good candidates and may be matched to the wrong character.",
+      "offset": "Clock offset {receiver} vs {giver}: {sec} s",
+      "none": "Only one character was uploaded, so there is nothing to merge yet."
+    },
+    "targets": {
+      "title": "Damage by target",
+      "target": "Target",
+      "damage": "Damage",
+      "share": "Share",
+      "top": "Top contributors",
+      "more": "{n} more targets not shown"
+    },
+    "focus": {
+      "title": "Focus fire",
+      "overall": "Whole fight",
+      "windowed": "Within {n} s windows",
+      "formula": "Focus rate = damage on the most-damaged target ÷ all damage dealt by the uploaded characters. 100% means everything went into one target; N equal targets give 1/N. It uses damage actually dealt, not theoretical DPS. The windowed value does the same inside each window and averages them by damage, so switching targets together does not lower it.",
+      "targets": "{n} targets took at least 5% of the damage."
+    },
+    "control": {
+      "title": "Control and suppression",
+      "note": "The log has no end line for these effects, so each period is the stretch of one source’s cycles with gaps of at most {gap} s. Lengths are estimates.",
+      "character": "Character",
+      "direction": "Direction",
+      "type": "Effect",
+      "other": "Source / target",
+      "start": "Start (UTC)",
+      "duration": "Duration (s)",
+      "cycles": "Cycles",
+      "energy": "Energy (GJ)",
+      "in": "Received",
+      "out": "Applied",
+      "scram": "Warp scramble",
+      "disrupt": "Warp disruption",
+      "ecm": "ECM jam",
+      "neut": "Neutralizer",
+      "nos": "Energy drain",
+      "more": "{n} more periods not shown"
+    },
+    "fit": {
+      "calc": "Calculate theoretical DPS for {name} from the current ship",
+      "result": "{ship}: theoretical {dps} DPS; this log’s average is {avg}. The efficiency column now shows average ÷ theoretical (marked *).",
+      "grant": "Authorize",
+      "missingScope": "Needs permission to read the current ship and assets. Without it the estimate uses the highest 30-second DPS in the logs.",
+      "unauthorized": "Sign in again to read this character’s ship.",
+      "rateLimited": "ESI is rate limiting; try again in {n} s.",
+      "noFit": "No fitted modules were found on the current ship (the character may be docked in a different ship or only in a capsule).",
+      "other": "Could not read the ship or its fitting from ESI.",
+      "note": "The theoretical DPS uses the ship the character is flying now, all skills at the level set in the fitting tool, and drones launched; if the log came from another ship, the percentage is only indicative. ESI data is cached for up to an hour."
+    },
+    "tabs": {
+      "offline": "Offline analysis",
+      "live": "Live",
+      "room": "Team room"
+    }
+  },
+  "live": {
+    "intro": "Pick your Gamelogs folder and this page follows the newest logs of all your characters, showing damage and repair per second. Keep this tab open while you play.",
+    "privacy": "Everything is read and computed in your browser; nothing is uploaded.",
+    "unsupported": "This browser cannot read a folder while it changes. Use Chrome or Edge, or install the helper app (see below), or analyse files with the offline page.",
+    "pick": "Choose Gamelogs folder",
+    "stop": "Stop",
+    "following": "Following {folder}",
+    "updated": "Updated {time} UTC",
+    "waiting": "Waiting for combat lines…",
+    "character": "Character",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Repair/s 30 s",
+    "taken10": "Taken/s 10 s",
+    "total": "Total damage",
+    "targets": "Targets",
+    "focus": "Focus",
+    "control": "Recent control and suppression",
+    "note": "The game writes logs with a delay of a few seconds, so figures lag slightly. Rates cover the last 10/30/60 seconds including the current one.",
+    "share": {
+      "title": "Share to a team room",
+      "intro": "Create a room and give its code to teammates, or join one. Only per-second totals are uploaded (damage by target, repairs, control), not raw log lines.",
+      "create": "Create room",
+      "code": "Room code",
+      "join": "Join room",
+      "view": "Open team view",
+      "leave": "Leave room",
+      "hide": "Do not upload target names (targets are shown as “?”)",
+      "rate": "Too many rooms created from here; try again later.",
+      "failed": "Could not create the room.",
+      "notFound": "That room does not exist or has closed.",
+      "backlog": "{n} s not yet confirmed"
+    },
+    "helper": {
+      "use": "Use the helper app",
+      "unpair": "Forget pairing",
+      "following": "Following through the helper app: {status} {version}",
+      "howto": "Not using Chrome or Edge? Run the helper app on the computer where you play: it reads the Gamelogs folder and passes combat lines to this page on your own computer only. Start it with the web page address (see its README) and open the link it prints; this page then pairs with it.",
+      "lost": "The helper app is not answering. Check that it is still running. If your browser asked for permission to reach devices on this computer, allow it for this site.",
+      "gaps": "The helper app had already dropped some lines before this page reconnected ({n} times); those seconds are missing.",
+      "download": "Download the helper app",
+      "paired": "Paired with the helper app on this computer. Start the helper and press the button to use it."
+    },
+    "source": {
+      "folder": {
+        "title": "Read the folder in the browser",
+        "desc": "Chrome and Edge: choose your Gamelogs folder (Documents/EVE/logs/Gamelogs). Nothing to install; keep this tab open while you play. The browser remembers the folder for next time."
+      },
+      "helper": {
+        "title": "Helper app"
+      },
+      "resume": "Continue with “{name}”"
+    }
+  },
+  "room": {
+    "intro": "Enter the room code a teammate shared to see everyone’s damage, repair and control in one place. Only per-second totals are shared, never raw log lines.",
+    "noBackend": "Live rooms need the backend service, which is not configured here.",
+    "code": "Room code",
+    "every": "Refresh",
+    "teamOnly": "Team totals only (saves bandwidth)",
+    "join": "Join",
+    "close": "Close room",
+    "kick": "Remove",
+    "idle": "Idle (s)",
+    "badCode": "A room code has 8 letters or digits (A–Z, 2–7).",
+    "status": {
+      "connecting": "Connecting…",
+      "open": "Connected",
+      "reconnecting": "Reconnecting…",
+      "closed": "Disconnected"
+    },
+    "errors": {
+      "full": "The room is full.",
+      "banned": "You were removed from this room.",
+      "closed": "The room was closed.",
+      "version": "This page is out of date for the server; reload it.",
+      "too-fast": "Sending too fast; the connection was closed.",
+      "too-large": "A message was too large; the connection was closed.",
+      "bad-message": "The server rejected a message.",
+      "error": "The room reported an error."
+    },
+    "team": "{n} members · team DPS {dps} (30 s) · repair {hps}/s · focus {focus} · updated {time} UTC",
+    "note": "Members upload at most one small message per second; the page shows the last few seconds, so values trail the game by a few seconds.",
+    "relay": {
+      "disabled": "This server does not offer team rooms yet: the room feature is not enabled or the server is out of date. Ask the site’s operator to enable it.",
+      "offline": "The server cannot be reached right now.",
+      "checking": "Checking the server…"
+    },
+    "members": "Members"
+  },
+  "capture": {
+    "title": "EVE helper capture page",
+    "intro": "This page runs on your own computer, inside the helper app. It reads combat lines from the helper, works out the numbers here, and can share per-second totals to a team room. Keep this tab open while you play.",
+    "noToken": "This page was not opened from the helper app. Open http://127.0.0.1:<port>/ shown in the helper window.",
+    "lost": "The helper app is not answering. Check that it is still running.",
+    "noBackend": "No team-room service is configured. Start the helper with --backend <address> to share to a room."
+  }
+}

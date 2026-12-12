@@ -6,16 +6,29 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "System und Zeit"
+        "system": "Systeme und Zeitraum",
+        "campaign": "Kampagne"
       },
       "kill": "Killmail-Link oder ID",
       "killHint": "Ein Killmail-Link von zKillboard oder ESI oder die numerische ID",
-      "system": "Sonnensystem",
+      "system": "Systeme (mehrere wählbar)",
       "systemHint": "Nach Name oder ID suchen",
       "time": "Zeit (UTC)",
       "timeHint": "Zum Beispiel 2026-12-01 18:30",
       "run": "Kämpfe finden",
-      "running": "Suche läuft…"
+      "running": "Suche läuft…",
+      "addKill": "Hinzufügen",
+      "addKillHint": "Weitere Quell-Killmail (Link oder ID)",
+      "removeKill": "Entfernen",
+      "from": "Von (UTC)",
+      "to": "Bis (UTC)",
+      "party": "Seite (Allianz oder Corporation)",
+      "partyHint": "Genauer Name, ID oder zKillboard-Link",
+      "opponent": "Gegner (optional)",
+      "opponentHint": "Leer lassen für alle Gegner",
+      "campaignHint": "Alles, was eine Allianz oder Corporation im ganzen Universum in einem Zeitraum getan hat; mit Gegner nur die Kämpfe zwischen beiden.",
+      "systemModeHint": "Alle Killmails der gewählten Systeme in einem Zeitraum zusammenzählen.",
+      "range": "Zeitraum (UTC)"
     },
     "errors": {
       "badKill": "Das ist kein Killmail-Link und keine ID.",
@@ -23,12 +36,16 @@
       "noSystem": "Wähle ein Sonnensystem.",
       "notFound": "zKillboard kennt diesen Killmail nicht.",
       "failed": "Killmails konnten nicht geladen werden: {message}",
-      "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}"
+      "trackFailed": "Die Schlacht konnte nicht über Systeme hinweg verfolgt werden: {message}",
+      "badRange": "Das Ende muss nach dem Start liegen, der Zeitraum höchstens 72 Stunden.",
+      "noParty": "Gib die Allianz oder Corporation ein.",
+      "partyNotFound": "Keine Allianz oder Corporation namens „{name}“ (genauer Name, ID oder Link nötig)."
     },
     "status": {
       "zkbFilling": "Punkte, Wert und weitere zKillboard-Daten für {count} Kills werden noch auf dem Server nachgeladen; die Seite aktualisiert sich selbst.",
       "loading": "Killmails werden von zKillboard geladen…",
-      "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…"
+      "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…",
+      "manyKills": "{count} Killmails in diesem Zeitraum – ein kürzerer lädt schneller und liest sich besser."
     },
     "results": {
       "title": "Gefechte",
@@ -47,7 +64,13 @@
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
       "moveTo": "Zu anderer Seite verschieben",
-      "reset": "Seiten zurücksetzen"
+      "reset": "Seiten zurücksetzen",
+      "newSide": "Neue Seite",
+      "exclude": "Ausschließen (keiner Seite zählen)",
+      "excluded": "Ausgeschlossen (nicht gezählt)",
+      "noAlliance": "keine Allianz",
+      "moveLeft": "Zur vorherigen Seite",
+      "moveRight": "Zur nächsten Seite (von der letzten aus eine neue)"
     },
     "cols": {
       "pilots": "Piloten",
@@ -64,11 +87,14 @@
       "battle": "Schlacht",
       "hint": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme zusammen. Eine Operation fasst mehrere Schlachten derselben Flotte innerhalb weniger Stunden zusammen, auch gegen verschiedene Gegner.",
       "operation": "Operation",
-      "ourSide": "Unsere Seite"
+      "ourSide": "Unsere Seite",
+      "hintKill": "Ein Gefecht ist ein Ort in einem System. Eine Schlacht fasst mehrere Orte oder eine Verfolgung über Systeme hinweg zusammen.",
+      "range": "Zeitraum gesamt",
+      "hintRange": "Die Zeitraum-Summe zählt alle Killmails der gewählten Systeme in dieser Zeit, ohne Verfolgung. Begegnungen sind Gefechte an einem Ort in einem System."
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
-      "axis": "{start} – {end} UTC, {minutes} Min. pro Balken"
+      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt"
     },
     "links": {
       "title": "Warum das eine Schlacht ist",
@@ -76,7 +102,7 @@
       "kind": {
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
-        "jump": "Sprung oder Cyno, {ly} LJ",
+        "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
         "wormhole": "Möglicher Wurmloch-Weg",
         "same-fleet": "Gleicher Flottenkern"
       },
@@ -91,7 +117,14 @@
       "copied": "Bild in die Zwischenablage kopiert.",
       "downloaded": "Der Browser erlaubte das Kopieren nicht, das Bild wurde stattdessen heruntergeladen.",
       "failed": "Das Bild konnte nicht erstellt werden.",
-      "range": "{start} – {end} UTC"
+      "range": "{start} – {end} UTC",
+      "moreGroups": "+{count} weitere",
+      "iskLost": "ISK-Verlust",
+      "duration": "Dauer",
+      "dps": "DPS",
+      "morePilots": "+{count} weitere Piloten",
+      "dpsNote": "DPS = Schaden ÷ oben gezeigte Dauer.",
+      "footer": "Erstellt mit EVE Multitool · Daten: zKillboard, ESI"
     },
     "kills": {
       "time": "Zeit (UTC)",
@@ -108,7 +141,9 @@
       "place": "Ort",
       "value": "Wert",
       "offset": "{distance} vom ersten Ort hier",
-      "inside": "{count} Begegnungen"
+      "inside": "{count} Begegnungen",
+      "near": "nahe {name}",
+      "open": "Dieses Gefecht öffnen"
     },
     "head": {
       "duration": "{minutes} Min.",
@@ -130,7 +165,8 @@
     "pilots": {
       "pilot": "Pilot",
       "damage": "Schaden",
-      "lostValue": "Verlustwert"
+      "lostValue": "Verlustwert",
+      "shipTypes": "{count} Schiffstypen"
     },
     "damage": {
       "byShip": "Schaden nach Schiffstyp",
@@ -141,6 +177,13 @@
       "inferred": "Aus aktuellen Killmails abgeleitet",
       "detail": "Von {looked} aktuellen Killmails: {together}× zusammen mit dieser Seite, {against}× gegeneinander",
       "looking": "Aktuelle Killmails einzelner Parteien werden abgefragt…"
+    },
+    "curves": {
+      "damage": "Gesamtschaden im Zeitverlauf",
+      "isk": "ISK-Verluste im Zeitverlauf (Wert der eigenen zerstörten Schiffe)",
+      "points": "Punkte im Zeitverlauf (für Abschüsse erhalten)",
+      "switchIsk": "ISK-Verlust",
+      "switchPoints": "Punkte"
     }
   }
 }

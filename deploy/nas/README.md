@@ -94,6 +94,7 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 - 击杀实时流：zKillboard R2Z2（<https://zkillboard.com/api/docs/>），低频访问，被限流时按提示退避。
 - 击杀历史回填：[EVE Ref](https://everef.net) 的每日击杀归档（<https://data.everef.net/killmails/>），内容是 ESI 的原始击杀邮件，没有 zKill 的 ISK 和点数。后端一次下载一个文件、文件之间留间隔、按文件大小判断是否变过。
 - zKill 独有数据（点数、ISK 价值、NPC/Solo/Awox 标记）按需懒取：只有用户打开某场战斗时，前端才把缺这些字段的击杀登记给后端，后端用文档里的 `GET /api/killID/{id}/` 逐封取、存库，已有的不重取。单线程、约每秒一次，带描述性 User-Agent 和 gzip；429 按 Retry-After 等、403 停一小时（等待时间存库，重启后接着等），5xx 退避；zKill 暂时没有的（还太新或没收录）隔几小时再试。采集和回填从不请求这个接口，浏览器也不直接访问 zKill。排队数在 `/v1/kills/status` 的 `zkbQueue`。
+- 击杀里出现的角色、军团、联盟名称：入库（实时和回填一样）时只登记 id，后台任务把没有名称的 id 攒成批，用 ESI 的 `POST /universe/names/`（一次最多 1000 个）异步补全，走和其他 ESI 调用共用的限流闸门（420/429 冷却、错误预算、`Retry-After`）；有积压时两批隔几秒，没有时每分钟看一次。ESI 认不出的 id 按 6 小时起翻倍退避（最长 30 天）重试；名称 30 天后过期，有空闲时才慢慢重新取（改名会跟上），取不到就保留旧名称；名称表不随击杀保留期清理，永久累积（击杀被清掉后名称仍保留，供搜索候选用）。升级时库里已有击杀的 id 一次性登记，按各自出现的击杀数从高到低慢速补齐（每批 500 个、两批隔 30 秒，优先级低于新入库的 id，进度在库里，重启后接着补）。已登记数、待补数、其中等慢速补齐的数量在 `/v1/kills/status` 的 `names`、`namesPending`、`namesBacklog`；`POST /v1/kills/names` 批量查已知名称，`GET /v1/kills/names/search?q=` 按名称前缀给候选（只在已见实体里找，ESI 没有公开的名称搜索）。名称表约占库的 1% 以下（每万个实体约 0.6 MB）。
 
 ## 图标（`MODULES` 里加 `icons`）
 
@@ -108,3 +109,13 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 - 地址默认 `https://sde.evetech.net`，测试时可用 `SDE_BASE` 指向别处；`USER_AGENT` 同其他模块。
 - 运维接口 `/v1/admin/status` 的 `sde` 里有命中、过期、未命中、上游请求数和按表的请求排名。
 - 后端没应答时，前端退回直连 CCP，每个浏览器是独立客户端，只受并发上限和 429/503 退避约束，不额外降频；前端在浏览器控制台运行 `__eveSdeStats()` 查看本页面发出的 SDE 请求数（按表，分 backend / fallback / direct）。
+
+## 实时房间转发（`MODULES` 里加 `relay`）
+
+给“多人实时战斗统计”用：队员的页面或本机小程序每秒上传自己的汇总数据，后端按房间合并，只把汇总（成员速率、目标表、控制表）以变化量的形式广播给观看端。只在内存里，不落库，重启后房间消失。
+
+- 创建房间 `POST /v1/relay/rooms` 得到 8 位房间码（A–Z、2–7）和房主令牌；队员只凭房间码加入，不要求登录；房主令牌只用于踢人（`POST /v1/relay/rooms/{码}/kick`）和关房（`.../close`）。
+- 上传和观看都走 WebSocket：`/v1/relay/rooms/{码}/ws`。上传端先发 `hello` 再发 `bins`（每条消息不超过 2 KB，稳态每秒一条；连接内令牌桶容量 30、每秒补 2 条，用于掉线重连后补发）；观看端发 `sub`，可选 `every`（1–10 秒一次）和 `detail`（`members` 或只要队伍汇总的 `team`）。
+- 限制：每房间 256 人；空闲 30 分钟、最长 6 小时关闭；每个 IP 同时最多 32 个连接、每小时最多建 10 个房间；全局最多 200 个房间（`RELAY_MAX_ROOMS`、`RELAY_MAX_MEMBERS` 可调）。客户端 IP 取 `CF-Connecting-IP`（Cloudflare 隧道会带上），没有时取 `X-Forwarded-For` 的第一项，再没有就共用一个桶。
+- WebSocket 要能穿过你的反向代理或隧道（Cloudflare 隧道默认支持）；服务端不做 permessage-deflate。
+- 带宽（序列化后的字节数，测试里 256 人的房间）：每人每秒一条上传约 330 B，256 人合计入站约 83 KB/s；观看端首次完整快照约 37 KB，之后只发变化的成员行（全员 DPS 都在变的战斗里，每秒约 256 行 × 120 B ≈ 30 KB/s 一个观看端，用 `every` 调到 2–5 秒或用 `team` 模式可降到每秒 4 KB 以下）。`/v1/admin/status` 的 `relay` 里有房间数、成员数、连接数和累计收发字节。

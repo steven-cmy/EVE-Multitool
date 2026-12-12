@@ -189,7 +189,22 @@ export async function discoverEngagements(
   for (let round = 0; ; round += 1) {
     const raw = await fetchSystemWindow(source, input.systemID, fromMs, toMs);
     const kills = normalizeKills(raw);
-    const { engagements, isolated } = clusterEngagements(kills);
+    const clustered = clusterEngagements(kills);
+    const { engagements } = clustered;
+    let { isolated } = clustered;
+    // 用户指定的那封击杀单独一封时，也给它一个只含这一封的遭遇，作为战斗层的起点
+    const lone = isolated.find((kill) => kill.killmailID === input.focusKillID);
+    if (lone && !engagements.some((e) => e.kills.some((k) => k.killmailID === lone.killmailID))) {
+      engagements.push({
+        id: lone.killmailID,
+        solarSystemID: lone.solarSystemID,
+        startedAt: lone.time,
+        endedAt: lone.time,
+        kills: [lone],
+      });
+      engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+      isolated = isolated.filter((kill) => kill !== lone);
+    }
     const selected = pickEngagement(engagements, input.atMs, input.focusKillID);
 
     const touchesStart = !!selected && Date.parse(selected.startedAt) - fromMs < EDGE_MS;
@@ -244,4 +259,114 @@ export function parseUtcTime(text: string): number | undefined {
     check.getUTCHours() === hour &&
     check.getUTCMinutes() === minute;
   return valid ? ms : undefined;
+}
+
+/**
+ * 多个源击杀：每个各自按星系和时间取窗口，击杀合并去重后重新聚类。
+ * 选中的遭遇是第一个输入所在的那个；其余输入的击杀即使单独一封也有自己的遭遇。
+ */
+export async function discoverAll(
+  source: KillSource,
+  inputs: DiscoverInput[],
+  options: DiscoverOptions = {},
+): Promise<DiscoverResult> {
+  const results: DiscoverResult[] = [];
+  for (const input of inputs) results.push(await discoverEngagements(source, input, options));
+  if (results.length === 1) return results[0]!;
+  const byId = new Map<number, BattleKill>();
+  for (const result of results) for (const kill of result.kills) byId.set(kill.killmailID, kill);
+  const kills = [...byId.values()].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+  const clustered = clusterEngagements(kills);
+  const { engagements } = clustered;
+  let { isolated } = clustered;
+  for (const input of inputs) {
+    const lone = isolated.find((kill) => kill.killmailID === input.focusKillID);
+    if (!lone) continue;
+    engagements.push({
+      id: lone.killmailID,
+      solarSystemID: lone.solarSystemID,
+      startedAt: lone.time,
+      endedAt: lone.time,
+      kills: [lone],
+    });
+    isolated = isolated.filter((kill) => kill !== lone);
+  }
+  engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+  const first = inputs[0]!;
+  const selected = pickEngagement(engagements, first.atMs, first.focusKillID);
+  return {
+    kills,
+    engagements,
+    isolated,
+    selectedID: selected?.id,
+    fromMs: Math.min(...results.map((r) => r.fromMs)),
+    toMs: Math.max(...results.map((r) => r.toMs)),
+  };
+}
+
+/** 区间统计最多覆盖多久：免得一次把 zKill 翻个底朝天 */
+export const MAX_RANGE_MS = 72 * HOUR;
+
+/**
+ * 传统的"星系 + 时间区间"：所有给定星系在这段时间里的全部击杀，不追击、不判定相关性。
+ * 遭遇仍按星系和地点划分，方便逐处查看；汇总单元由调用方用全部击杀生成。
+ */
+export async function discoverRange(
+  source: KillSource,
+  systemIDs: number[],
+  fromMs: number,
+  toMs: number,
+): Promise<DiscoverResult> {
+  const byId = new Map<number, BattleKill>();
+  for (const systemID of [...new Set(systemIDs)]) {
+    for (const kill of normalizeKills(await fetchSystemWindow(source, systemID, fromMs, toMs))) {
+      byId.set(kill.killmailID, kill);
+    }
+  }
+  const kills = [...byId.values()].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+  const { engagements, isolated } = clusterEngagements(kills);
+  const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
+  return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
+}
+
+/** 一个联盟或军团：zKill 的实体过滤 */
+export interface CampaignParty {
+  type: 'allianceID' | 'corporationID';
+  id: number;
+}
+
+const involves = (
+  who: { allianceID?: number; corporationID?: number },
+  party: CampaignParty,
+): boolean => (party.type === 'allianceID' ? who.allianceID : who.corporationID) === party.id;
+
+/**
+ * 战役：以一方（联盟或军团）的视角，取一段时间内它在全宇宙的全部击杀；
+ * 指定对手时，只留下双方互相交手的击杀（一方是受害者、另一方在攻击者里）。
+ * 取数只用这一方的 zKill 列表，不追击、不跨星系再搜。
+ */
+export async function discoverCampaign(
+  source: KillSource,
+  party: CampaignParty,
+  opponent: CampaignParty | undefined,
+  fromMs: number,
+  toMs: number,
+): Promise<DiscoverResult> {
+  const raw = await fetchWindow(source, { type: party.type, id: party.id }, fromMs, toMs);
+  let kills = normalizeKills(raw);
+  if (opponent) {
+    kills = kills.filter(
+      (kill) =>
+        (involves(kill.victim, party) && kill.attackers.some((a) => involves(a, opponent))) ||
+        (involves(kill.victim, opponent) && kill.attackers.some((a) => involves(a, party))),
+    );
+  }
+  kills.sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
+  const { engagements, isolated } = clusterEngagements(kills);
+  const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
+  return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
 }

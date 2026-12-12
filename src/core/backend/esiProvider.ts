@@ -59,3 +59,48 @@ export async function backendNames(ids: number[], fetchImpl?: FetchLike): Promis
   const result = await call('/v1/esi/universe/names', { method: 'POST', body: ids }, fetchImpl);
   return result && Array.isArray(result.data) ? (result.data as BackendNameRow[]) : undefined;
 }
+
+/**
+ * 后端在击杀入库时登记并补全的名称（`/v1/kills/names`）：角色、军团、联盟。
+ * `known` 是库里有的，`unknown` 是没有的 id（调用方再走 ESI）；后端取不到时为 `undefined`。
+ */
+export async function backendKillNames(
+  ids: number[],
+  fetchImpl?: FetchLike,
+): Promise<{ known: BackendNameRow[]; unknown: number[] } | undefined> {
+  const result = await call('/v1/kills/names', { method: 'POST', body: { ids } }, fetchImpl);
+  const data = result?.data as { names?: { id: number; name: string; kind: string }[]; unknown?: number[] } | undefined;
+  if (!data || !Array.isArray(data.names) || !Array.isArray(data.unknown)) {
+    return undefined;
+  }
+  return {
+    known: data.names.map((row) => ({ id: row.id, name: row.name, category: row.kind })),
+    unknown: data.unknown,
+  };
+}
+
+/** 后端已见实体的名称前缀搜索（至少 2 个字符）；后端取不到或没有结果时为空数组 */
+export async function backendNameSearch(
+  query: string,
+  kinds: ('character' | 'corporation' | 'alliance')[],
+  limit = 8,
+  fetchImpl?: FetchLike,
+): Promise<string[]> {
+  const text = query.trim();
+  if ([...text].length < 2) {
+    return [];
+  }
+  const lists = await Promise.all(
+    kinds.map((kind) =>
+      call(`/v1/kills/names/search?q=${encodeURIComponent(text)}&kind=${kind}&limit=${limit}`, {}, fetchImpl),
+    ),
+  );
+  const names: string[] = [];
+  for (const list of lists) {
+    if (!Array.isArray(list?.data)) continue;
+    for (const row of list.data as { name?: unknown }[]) {
+      if (typeof row.name === 'string') names.push(row.name);
+    }
+  }
+  return [...new Set(names)];
+}

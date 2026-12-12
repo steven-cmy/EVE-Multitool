@@ -22,7 +22,12 @@ export const backendState = readonly(stateRef);
 export const backendMeta = readonly(metaRef);
 
 /** 后端地址（不带结尾斜杠）；没配置时返回空串，表示关闭 */
-export const backendBase = (): string => (import.meta.env.VITE_BACKEND_BASE ?? '').trim().replace(/\/+$/, '');
+let baseOverride: string | undefined;
+/** 运行时指定后端地址（本机小程序的采集页由小程序告知，不依赖构建时的环境变量）。 */
+export const setBackendBase = (url: string | undefined): void => {
+  baseOverride = url;
+};
+export const backendBase = (): string => (baseOverride ?? import.meta.env.VITE_BACKEND_BASE ?? '').trim().replace(/\/+$/, '');
 
 export const isBackendOnline = (): boolean => stateRef.value === 'online';
 

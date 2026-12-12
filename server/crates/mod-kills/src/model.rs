@@ -221,6 +221,12 @@ pub struct KillsStatus {
     pub archive_days: i64,
     /// 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
     pub zkb_queue: i64,
+    /// 已登记的角色、军团、联盟名称数
+    pub names: i64,
+    /// 其中还没取到名称的
+    pub names_pending: i64,
+    /// 其中等着慢速补齐的历史 id
+    pub names_backlog: i64,
 }
 
 /// 登记需要 zkb 的击杀。

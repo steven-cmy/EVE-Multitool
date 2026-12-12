@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 import {
+  discoverAll,
   discoverEngagements,
+  discoverRange,
+  discoverCampaign,
   fetchSystemWindow,
   fetchWindow,
   monthsBetween,
@@ -10,6 +13,7 @@ import {
   pickEngagement,
   type KillSource,
 } from '../discover';
+import { unitOfRange } from '../analysis';
 import type { BattleKillmail } from '../types';
 
 let nextId = 1;
@@ -188,5 +192,102 @@ describe('fetchWindow 的整窗来源', () => {
     const without = { getKillmails, getWindow: vi.fn(async () => undefined) };
     expect(await fetchWindow(without, { type: 'systemID', id: 1 }, 0, 1000)).toEqual([]);
     expect(getKillmails).toHaveBeenCalled();
+  });
+});
+
+describe('discoverEngagements 起点是单封击杀', () => {
+  it('起点击杀没有凑成遭遇时，也给它一个只含这一封的遭遇并选中', async () => {
+    const lone = mk(T, 1, 5);
+    const farBurst = [mk(T + 30 * 60_000, 1, 8), mk(T + 31 * 60_000, 1, 9)];
+    const { source } = fakeSource([lone, ...farBurst]);
+    const result = await discoverEngagements(
+      source,
+      { systemID: 1, atMs: T, focusKillID: lone.killmailID },
+      { now: () => T + 6 * 3600_000 },
+    );
+    expect(result.selectedID).toBe(lone.killmailID);
+    const seed = result.engagements.find((e) => e.id === lone.killmailID);
+    expect(seed?.kills).toHaveLength(1);
+    expect(result.isolated.some((kill) => kill.killmailID === lone.killmailID)).toBe(false);
+  });
+});
+
+describe('discoverAll', () => {
+  it('多个源击杀：各星系的击杀合并去重，单独的一封也有自己的遭遇，选中第一个所在的', async () => {
+    const a = [mk(T, 1, 1), mk(T + 60_000, 1, 2), mk(T + 120_000, 1, 3)];
+    const lone = mk(T + 3 * 3_600_000, 2, 4);
+    const { source } = fakeSource([...a, lone]);
+    const result = await discoverAll(
+      source,
+      [
+        { systemID: 1, atMs: T, focusKillID: a[0]!.killmailID },
+        { systemID: 2, atMs: lone.time ? Date.parse(lone.time) : T, focusKillID: lone.killmailID },
+      ],
+      { now: () => T + 10 * 3_600_000 },
+    );
+    expect(result.kills).toHaveLength(4);
+    expect(result.engagements).toHaveLength(2);
+    expect(result.engagements.some((e) => e.kills.some((k) => k.killmailID === lone.killmailID))).toBe(true);
+    const picked = result.engagements.find((e) => e.id === result.selectedID)!;
+    expect(picked.kills.some((k) => k.killmailID === a[0]!.killmailID)).toBe(true);
+    expect(result.isolated).toHaveLength(0);
+  });
+});
+
+describe('discoverRange', () => {
+  it('多个星系同一段时间：全部击杀都算，区间外的不算，汇总单元按时间排并带上各处遭遇', async () => {
+    const a = [mk(T, 1, 1), mk(T + 60_000, 1, 2), mk(T + 120_000, 1, 3)];
+    const b = [mk(T + 90_000, 2, 4)];
+    const outside = [mk(T + 5 * 3_600_000, 1, 5), mk(T - 5 * 3_600_000, 2, 6)];
+    const { source } = fakeSource([...a, ...b, ...outside]);
+    const found = await discoverRange(source, [1, 2, 1], T - 60_000, T + 3_600_000);
+    expect(found.kills.map((k) => k.killmailID)).toEqual(
+      [...a, ...b].sort((x, y) => Date.parse(x.time) - Date.parse(y.time)).map((k) => k.killmailID),
+    );
+    const unit = unitOfRange(found.engagements, found.kills);
+    expect(unit.level).toBe('battle');
+    expect(unit.systems).toEqual([1, 2, 1].filter((v, i, all) => all.indexOf(v) === i));
+    expect(unit.kills).toHaveLength(4);
+    expect(unit.children!.length).toBe(found.engagements.length);
+    expect(found.isolated.length + found.engagements.reduce((n, e) => n + e.kills.length, 0)).toBe(4);
+  });
+});
+
+describe('discoverCampaign', () => {
+  const kill = (id: number, victimAlliance: number, attackerAlliances: number[], system = 1) => ({
+    ...mk(T + id * 60_000, system, id),
+    victim: { allianceID: victimAlliance, characterID: 1000 + id, shipTypeID: 587, damageTaken: 1 },
+    attackers: attackerAlliances.map((a, i) => ({
+      allianceID: a,
+      characterID: 2000 + id * 10 + i,
+      shipTypeID: 588,
+      damageDone: 1,
+      finalBlow: i === 0,
+    })),
+  });
+  it('一方视角取全宇宙的击杀；指定对手时只留双方交手的', async () => {
+    const all = [kill(1, 10, [20]), kill(2, 20, [10], 2), kill(3, 10, [30], 3), kill(4, 30, [10], 3)];
+    const asked: unknown[] = [];
+    const source: KillSource = {
+      async getKillmails(query) {
+        asked.push(query.entity);
+        return query.page && query.page > 1
+          ? []
+          : [...all].reverse().filter((k) =>
+              [k.victim, ...k.attackers].some((w) => w.allianceID === query.entity.id),
+            );
+      },
+    };
+    const range: [number, number] = [T - 60_000, T + 3_600_000];
+    const everything = await discoverCampaign(source, { type: 'allianceID', id: 10 }, undefined, ...range);
+    expect(everything.kills.map((k) => k.killmailID)).toEqual(all.map((k) => k.killmailID));
+    const versus = await discoverCampaign(
+      source,
+      { type: 'allianceID', id: 10 },
+      { type: 'allianceID', id: 20 },
+      ...range,
+    );
+    expect(versus.kills.map((k) => k.killmailID)).toEqual([all[0]!.killmailID, all[1]!.killmailID]);
+    expect(asked.every((entity) => (entity as { id: number }).id === 10)).toBe(true);
   });
 });

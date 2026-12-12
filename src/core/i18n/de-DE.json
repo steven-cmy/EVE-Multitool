@@ -83,6 +83,10 @@
       "br": {
         "title": "Kampfbericht",
         "desc": "Finde Gefechte rund um einen Killmail oder ein System samt Zeitpunkt und sieh ISK, Punkte und Schiffe jeder Seite."
+      },
+      "log": {
+        "title": "Logauswertung",
+        "desc": "Kampflogs mehrerer Flottenmitglieder zusammenführen: Schaden, Reparaturen, Neuts und Kontrolle pro Spieler."
       }
     },
     "external": {
@@ -133,7 +137,8 @@
       "jobs": "Industrieaufträge lesen",
       "structures": "Strukturnamen lesen",
       "location": "Charakterstandort lesen",
-      "planets": "Planetare Kolonien lesen"
+      "planets": "Planetare Kolonien lesen",
+      "ship": "Aktuelles Schiff lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

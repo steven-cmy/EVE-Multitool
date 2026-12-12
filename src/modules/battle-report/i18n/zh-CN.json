@@ -6,16 +6,29 @@
     "input": {
       "mode": {
         "kill": "击毁报告",
-        "system": "星系与时间"
+        "system": "星系与时间区间",
+        "campaign": "战役"
       },
       "kill": "击毁报告链接或 ID",
       "killHint": "zKillboard 或 ESI 的击毁报告链接，或纯数字 ID",
-      "system": "星系",
+      "system": "星系（可多选）",
       "systemHint": "按名称或 ID 搜索",
       "time": "时间（UTC）",
       "timeHint": "例如 2026-12-01 18:30",
       "run": "查找战斗",
-      "running": "查找中…"
+      "running": "查找中…",
+      "addKill": "追加",
+      "addKillHint": "追加源击杀（链接或 ID）",
+      "removeKill": "移除",
+      "from": "开始时间（UTC）",
+      "to": "结束时间（UTC）",
+      "party": "一方（联盟或军团）",
+      "partyHint": "完整名称、ID，或 zKillboard 链接",
+      "opponent": "对手（可选）",
+      "opponentHint": "留空就是所有对手",
+      "campaignHint": "指定一个联盟或军团，统计它在一段时间内全宇宙的战报；再指定对手，就只看双方之间的交战。",
+      "systemModeHint": "选一个或多个星系和同一段时间，直接统计这些星系在这段时间里的全部击毁。",
+      "range": "时间区间（UTC）"
     },
     "errors": {
       "badKill": "这不是击毁报告链接或 ID。",
@@ -23,12 +36,16 @@
       "noSystem": "请选择星系。",
       "notFound": "zKillboard 上没有这封击毁报告。",
       "failed": "无法加载击毁报告：{message}",
-      "trackFailed": "无法跨星系跟踪这场战斗：{message}"
+      "trackFailed": "无法跨星系跟踪这场战斗：{message}",
+      "badRange": "结束时间要晚于开始时间，且区间不超过 72 小时。",
+      "noParty": "请填写要查看的联盟或军团。",
+      "partyNotFound": "找不到名为「{name}」的联盟或军团（需要完整名称、ID 或链接）。"
     },
     "status": {
       "zkbFilling": "还有 {count} 封击毁报告的点数、价值等数据正在后台补全，页面会自动更新。",
       "loading": "正在从 zKillboard 获取击毁报告…",
-      "tracking": "正在跨星系跟踪主要各方…"
+      "tracking": "正在跨星系跟踪主要各方…",
+      "manyKills": "这个区间里有 {count} 封击毁，缩短区间会更快也更好读。"
     },
     "results": {
       "title": "遭遇",
@@ -47,7 +64,13 @@
       "pods": "损失胶囊：{count}",
       "parties": "联盟/军团",
       "moveTo": "移到另一方",
-      "reset": "重置阵营"
+      "reset": "重置阵营",
+      "newSide": "新建一方",
+      "exclude": "排除（不计入任何一边）",
+      "excluded": "已排除（不计入统计）",
+      "noAlliance": "无联盟",
+      "moveLeft": "移到上一方",
+      "moveRight": "移到下一方（最后一方再点会新建一方）"
     },
     "cols": {
       "pilots": "飞行员",
@@ -64,11 +87,14 @@
       "battle": "战斗",
       "hint": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起；行动是几个小时内同一支舰队打的几场战斗，对手可以各不相同。",
       "operation": "行动",
-      "ourSide": "我方"
+      "ourSide": "我方",
+      "hintKill": "遭遇是同一星系里同一位置的交火；战斗会把同星系的多处、或追击到别的星系的交火合在一起。",
+      "range": "区间汇总",
+      "hintRange": "区间汇总是所选星系在这段时间里的全部击毁，不做追击；遭遇是同一星系里同一位置的交火。"
     },
     "timeline": {
       "title": "各时段损失 ISK",
-      "axis": "{start} – {end}（UTC），每根柱 {minutes} 分钟"
+      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟"
     },
     "links": {
       "title": "为什么算同一场战斗",
@@ -76,7 +102,7 @@
       "kind": {
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
-        "jump": "跳跃或诱导传送，{ly} 光年",
+        "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
         "wormhole": "可能经由虫洞",
         "same-fleet": "同一批主力"
       },
@@ -91,7 +117,14 @@
       "copied": "图片已复制到剪贴板。",
       "downloaded": "浏览器不允许复制，已改为下载这张图片。",
       "failed": "生成图片失败。",
-      "range": "{start} – {end}（UTC）"
+      "range": "{start} – {end}（UTC）",
+      "moreGroups": "另有 {count} 个",
+      "iskLost": "ISK 损失",
+      "duration": "持续时间",
+      "dps": "DPS",
+      "morePilots": "另有 {count} 名飞行员",
+      "dpsNote": "DPS = 伤害 ÷ 上面的持续时间。",
+      "footer": "由 EVE Multitool 生成 · 数据来自 zKillboard、ESI"
     },
     "kills": {
       "time": "时间（UTC）",
@@ -108,7 +141,9 @@
       "place": "地点",
       "value": "价值",
       "offset": "距此星系第一处 {distance}",
-      "inside": "含 {count} 次遭遇"
+      "inside": "含 {count} 次遭遇",
+      "near": "靠近 {name}",
+      "open": "打开这个遭遇"
     },
     "head": {
       "duration": "历时 {minutes} 分钟",
@@ -130,7 +165,8 @@
     "pilots": {
       "pilot": "飞行员",
       "damage": "伤害",
-      "lostValue": "损失价值"
+      "lostValue": "损失价值",
+      "shipTypes": "{count} 种船体"
     },
     "damage": {
       "byShip": "按舰种的伤害",
@@ -141,6 +177,13 @@
       "inferred": "据近期 KB 推断",
       "detail": "近期 {looked} 封击毁里，与这一方同场 {together} 次、互相打 {against} 次",
       "looking": "正在查询落单方的近期击毁…"
+    },
+    "curves": {
+      "damage": "各方累计总伤害",
+      "isk": "各方累计损失 ISK（己方被击毁舰船的价值）",
+      "points": "各方累计点数（击毁所得点数）",
+      "switchIsk": "损失 ISK",
+      "switchPoints": "点数"
     }
   }
 }

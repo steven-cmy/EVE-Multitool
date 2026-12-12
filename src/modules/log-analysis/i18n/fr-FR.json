@@ -1,0 +1,217 @@
+{
+  "log": {
+    "title": "Analyse des journaux",
+    "kicker": "FUSION DE GAMELOGS",
+    "intro": "Déposez les journaux de combat de plusieurs membres de la flotte pour les fusionner : dégâts, réparations, neuts et contrôle par joueur, un même événement vu des deux côtés n’est compté qu’une fois.",
+    "privacy": "Les journaux sont analysés dans votre navigateur et ne sont jamais envoyés.",
+    "drop": "Déposez ici les .txt de Gamelog ou cliquez pour choisir",
+    "parsing": "Analyse de {name} ({done}/{total})",
+    "clear": "Tout effacer",
+    "failed": "Impossible de lire {name}",
+    "notice": {
+      "anonymous": "{n} fichiers de sessions non connectées (sans auditeur) ont été ignorés.",
+      "duplicates": "{n} fichiers identiques ont été ignorés.",
+      "overlaps": "{n} paires de fichiers du même personnage se chevauchent dans le temps ; tous les événements sont conservés.",
+      "unknown": "{n} lignes de combat n’ont pas été reconnues et ne sont pas comptées. Les plus fréquentes :"
+    },
+    "settings": {
+      "gap": "Seuil d’inactivité (s)",
+      "gapHint": "Les pauses entre tirs plus longues que cela ne comptent pas comme temps actif pour le DPS moyen."
+    },
+    "coverage": {
+      "title": "Couverture",
+      "note": "Les chiffres d’équipe ne couvrent que les personnages importés. C’est un minimum, pas toute la flotte.",
+      "character": "Personnage",
+      "files": "Fichiers",
+      "from": "De (UTC)",
+      "to": "À (UTC)",
+      "events": "Événements"
+    },
+    "players": {
+      "title": "Joueurs",
+      "hint": "Regroupez les personnages d’une même personne en un joueur pour les additionner.",
+      "own": "Joueur distinct"
+    },
+    "summary": {
+      "title": "Résumé par joueur",
+      "player": "Joueur",
+      "damage": "Dégâts infligés",
+      "avgDps": "DPS moyen",
+      "peak30": "Pic 30 s",
+      "taken": "Dégâts subis",
+      "repOut": "Réparé (donné)",
+      "repIn": "Réparé (reçu)",
+      "neutIn": "Neutralisé (GJ)",
+      "ewarIn": "Contrôle subi",
+      "missRate": "Taux de ratés",
+      "team": "Total des personnages importés",
+      "deflected": "{n} dégâts sur des structures ont été retirés par le plafond de dégâts et ne sont pas comptés.",
+      "efficiency": "Efficacité DPS",
+      "efficiencyNote": "L’efficacité est une estimation : DPS moyen divisé par le meilleur DPS sur 30 secondes de ce joueur dans les journaux, faute de DPS de l’équipement. Ce n’est pas une comparaison avec le DPS théorique du vaisseau."
+    },
+    "timeline": {
+      "title": "Chronologie",
+      "taken": "Dégâts subis (tous)",
+      "bucket": "{n} s par barre"
+    },
+    "pairing": {
+      "title": "Fusion des deux vues",
+      "paired": "{n} événements figurent dans les deux journaux et ne sont comptés qu’une fois.",
+      "giverOnly": "{n} uniquement dans le journal de l’émetteur (le receveur n’a rien importé).",
+      "receiverOnly": "{n} uniquement dans le journal du receveur (minimum).",
+      "anomalies": "{n} événements n’ont pas pu être appariés alors que les deux côtés ont importé leurs journaux (décalage horaire, analyse ou valeurs différentes).",
+      "ambiguous": "{n} paires avaient plusieurs candidats équivalents et peuvent être associées au mauvais personnage.",
+      "offset": "Décalage d’horloge de {receiver} par rapport à {giver} : {sec} s",
+      "none": "Un seul personnage a été importé, il n’y a donc rien à fusionner."
+    },
+    "targets": {
+      "title": "Dégâts par cible",
+      "target": "Cible",
+      "damage": "Dégâts",
+      "share": "Part",
+      "top": "Principaux contributeurs",
+      "more": "{n} autres cibles non affichées"
+    },
+    "focus": {
+      "title": "Tir concentré",
+      "overall": "Combat entier",
+      "windowed": "Par fenêtres de {n} s",
+      "formula": "Taux de concentration = dégâts sur la cible la plus touchée ÷ tous les dégâts des personnages importés. 100 % signifie que tout est allé sur une seule cible ; avec N cibles égales on obtient 1/N. Ce sont les dégâts réellement infligés, pas le DPS théorique. La valeur par fenêtres fait le même calcul dans chaque fenêtre puis pondère par les dégâts : changer de cible tous ensemble ne la fait pas baisser.",
+      "targets": "{n} cibles ont reçu au moins 5 % des dégâts."
+    },
+    "control": {
+      "title": "Contrôle et suppression",
+      "note": "Le journal n’a pas de ligne de fin pour ces effets ; chaque période regroupe les cycles d’une source séparés d’au plus {gap} s. Les durées sont estimées.",
+      "character": "Personnage",
+      "direction": "Sens",
+      "type": "Effet",
+      "other": "Source / cible",
+      "start": "Début (UTC)",
+      "duration": "Durée (s)",
+      "cycles": "Cycles",
+      "energy": "Énergie (GJ)",
+      "in": "Subi",
+      "out": "Appliqué",
+      "scram": "Brouilleur de warp",
+      "disrupt": "Perturbation de warp",
+      "ecm": "Brouillage ECM",
+      "neut": "Neutraliseur",
+      "nos": "Drain d’énergie",
+      "more": "{n} autres périodes non affichées"
+    },
+    "fit": {
+      "calc": "Calculer le DPS théorique de {name} avec le vaisseau actuel",
+      "result": "{ship} : théorique {dps} DPS ; moyenne de ce journal {avg}. La colonne d’efficacité affiche maintenant moyenne ÷ théorique (marquée *).",
+      "grant": "Autoriser",
+      "missingScope": "Nécessite l’autorisation de lire le vaisseau actuel et les actifs. Sans elle, on utilise le meilleur DPS sur 30 secondes des journaux.",
+      "unauthorized": "Reconnectez-vous pour lire le vaisseau de ce personnage.",
+      "rateLimited": "L’ESI limite les requêtes ; réessayez dans {n} s.",
+      "noFit": "Aucun module installé trouvé sur le vaisseau actuel (peut-être seulement dans la capsule).",
+      "other": "Impossible de lire le vaisseau ou son équipement depuis l’ESI.",
+      "note": "Le DPS théorique utilise le vaisseau actuellement piloté, les compétences réglées dans l’outil d’équipement et les drones lancés ; si le journal vient d’un autre vaisseau, le pourcentage n’est qu’indicatif. Les données ESI sont mises en cache jusqu’à une heure."
+    },
+    "tabs": {
+      "offline": "Analyse hors ligne",
+      "live": "En direct",
+      "room": "Salle d’équipe"
+    }
+  },
+  "live": {
+    "intro": "Choisissez votre dossier Gamelogs : cette page suit les journaux les plus récents de tous vos personnages et affiche dégâts et réparations par seconde. Gardez cet onglet ouvert pendant la partie.",
+    "privacy": "Tout est lu et calculé dans votre navigateur ; rien n’est envoyé.",
+    "unsupported": "Ce navigateur ne peut pas lire un dossier en continu. Utilisez Chrome ou Edge, installez l’application d’aide (voir ci-dessous) ou la page d’analyse hors ligne.",
+    "pick": "Choisir le dossier Gamelogs",
+    "stop": "Arrêter",
+    "following": "Suivi de {folder}",
+    "updated": "Mis à jour {time} UTC",
+    "waiting": "En attente de lignes de combat…",
+    "character": "Personnage",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Réparation/s 30 s",
+    "taken10": "Subi/s 10 s",
+    "total": "Dégâts totaux",
+    "targets": "Cibles",
+    "focus": "Concentration",
+    "control": "Contrôle et suppression récents",
+    "note": "Le jeu écrit les journaux avec quelques secondes de retard : les chiffres sont légèrement décalés. Les taux couvrent les 10/30/60 dernières secondes, seconde courante comprise.",
+    "share": {
+      "title": "Partager dans une salle d’équipe",
+      "intro": "Créez une salle et donnez son code à vos coéquipiers, ou rejoignez-en une. Seuls des totaux par seconde sont envoyés (dégâts par cible, réparations, contrôle), pas les lignes brutes.",
+      "create": "Créer une salle",
+      "code": "Code de salle",
+      "join": "Rejoindre la salle",
+      "view": "Ouvrir la vue d’équipe",
+      "leave": "Quitter la salle",
+      "hide": "Ne pas envoyer les noms de cibles (affichées « ? »)",
+      "rate": "Trop de salles créées d’ici ; réessayez plus tard.",
+      "failed": "Impossible de créer la salle.",
+      "notFound": "Cette salle n’existe pas ou est fermée.",
+      "backlog": "{n} s non confirmées"
+    },
+    "helper": {
+      "use": "Utiliser l’application d’aide",
+      "unpair": "Oublier l’appairage",
+      "following": "Suivi via l’application d’aide : {status} {version}",
+      "howto": "Pas Chrome ni Edge ? Lancez l’application d’aide sur l’ordinateur de jeu : elle lit le dossier Gamelogs et transmet les lignes de combat à cette page, uniquement sur votre ordinateur. Démarrez-la avec l’adresse du site (voir son README) et ouvrez le lien affiché ; la page s’appairera.",
+      "lost": "L’application d’aide ne répond pas. Vérifiez qu’elle tourne toujours. Si le navigateur a demandé l’autorisation d’accéder aux appareils de cet ordinateur, autorisez-la pour ce site.",
+      "gaps": "L’application d’aide avait déjà supprimé des lignes avant la reconnexion ({n} fois) ; ces secondes manquent.",
+      "download": "Télécharger l’application d’aide",
+      "paired": "Appairé avec l’application d’aide de cet ordinateur. Lancez-la et appuyez sur le bouton."
+    },
+    "source": {
+      "folder": {
+        "title": "Lire le dossier dans le navigateur",
+        "desc": "Chrome et Edge : choisissez votre dossier Gamelogs (Documents/EVE/logs/Gamelogs). Rien à installer ; gardez l’onglet ouvert pendant que vous jouez. Le navigateur retient le dossier."
+      },
+      "helper": {
+        "title": "Application d’aide"
+      },
+      "resume": "Continuer avec « {name} »"
+    }
+  },
+  "room": {
+    "intro": "Saisissez le code de salle partagé par un coéquipier pour voir dégâts, réparations et contrôle de tous au même endroit. Seuls des totaux par seconde sont partagés, jamais les lignes brutes.",
+    "noBackend": "Les salles en direct nécessitent le service backend, non configuré ici.",
+    "code": "Code de salle",
+    "every": "Actualisation",
+    "teamOnly": "Totaux d’équipe uniquement (économise la bande passante)",
+    "join": "Rejoindre",
+    "close": "Fermer la salle",
+    "kick": "Exclure",
+    "idle": "Inactif (s)",
+    "badCode": "Un code de salle comporte 8 caractères (A–Z, 2–7).",
+    "status": {
+      "connecting": "Connexion…",
+      "open": "Connecté",
+      "reconnecting": "Reconnexion…",
+      "closed": "Déconnecté"
+    },
+    "errors": {
+      "full": "La salle est pleine.",
+      "banned": "Vous avez été exclu de cette salle.",
+      "closed": "La salle a été fermée.",
+      "version": "Cette page ne correspond plus au serveur ; rechargez-la.",
+      "too-fast": "Envoi trop rapide ; la connexion a été fermée.",
+      "too-large": "Un message était trop gros ; la connexion a été fermée.",
+      "bad-message": "Le serveur a refusé un message.",
+      "error": "La salle a signalé une erreur."
+    },
+    "team": "{n} membres · DPS d’équipe {dps} (30 s) · réparation {hps}/s · concentration {focus} · mis à jour {time} UTC",
+    "note": "Chaque membre envoie au plus un petit message par seconde ; la page montre les dernières secondes, donc les valeurs ont quelques secondes de retard sur le jeu.",
+    "relay": {
+      "disabled": "Ce serveur ne propose pas encore les salles d’équipe : la fonction n’est pas activée ou le serveur est trop ancien. Demandez à l’exploitant de l’activer.",
+      "offline": "Le serveur est injoignable pour le moment.",
+      "checking": "Vérification du serveur…"
+    },
+    "members": "Membres"
+  },
+  "capture": {
+    "title": "Page de capture de l’assistant EVE",
+    "intro": "Cette page s’exécute sur votre ordinateur, dans l’application d’aide. Elle lit les lignes de combat, calcule ici et peut partager des totaux par seconde dans une salle d’équipe. Gardez cet onglet ouvert pendant que vous jouez.",
+    "noToken": "Cette page n’a pas été ouverte depuis l’application d’aide. Ouvrez l’adresse http://127.0.0.1:port/ affichée dans sa fenêtre.",
+    "lost": "L’application d’aide ne répond pas. Vérifiez qu’elle tourne toujours.",
+    "noBackend": "Aucun service de salles configuré. Lancez l’application avec --backend <adresse> pour partager dans une salle."
+  }
+}

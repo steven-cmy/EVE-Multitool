@@ -6,16 +6,29 @@
     "input": {
       "mode": {
         "kill": "킬메일",
-        "system": "성계와 시각"
+        "system": "성계와 시간 범위",
+        "campaign": "캠페인"
       },
       "kill": "킬메일 링크 또는 ID",
       "killHint": "zKillboard 또는 ESI 킬메일 링크, 혹은 숫자 ID",
-      "system": "성계",
+      "system": "성계 (여러 개 선택)",
       "systemHint": "이름 또는 ID로 검색",
       "time": "시각(UTC)",
       "timeHint": "예: 2026-12-01 18:30",
       "run": "전투 찾기",
-      "running": "검색 중…"
+      "running": "검색 중…",
+      "addKill": "추가",
+      "addKillHint": "기준 킬메일 추가 (링크 또는 ID)",
+      "removeKill": "제거",
+      "from": "시작 (UTC)",
+      "to": "종료 (UTC)",
+      "party": "진영 (얼라이언스 또는 코퍼레이션)",
+      "partyHint": "정확한 이름, ID 또는 zKillboard 링크",
+      "opponent": "상대 (선택)",
+      "opponentHint": "비우면 모든 상대",
+      "campaignHint": "얼라이언스나 코퍼레이션이 기간 동안 전 우주에서 한 일을 집계합니다. 상대를 지정하면 둘 사이의 교전만 남습니다.",
+      "systemModeHint": "선택한 성계의 지정 기간 킬메일을 모두 집계합니다.",
+      "range": "시간 범위 (UTC)"
     },
     "errors": {
       "badKill": "킬메일 링크나 ID가 아닙니다.",
@@ -23,12 +36,16 @@
       "noSystem": "성계를 선택하세요.",
       "notFound": "zKillboard에 해당 킬메일이 없습니다.",
       "failed": "킬메일을 불러오지 못했습니다: {message}",
-      "trackFailed": "성계를 넘나드는 전투를 추적하지 못했습니다: {message}"
+      "trackFailed": "성계를 넘나드는 전투를 추적하지 못했습니다: {message}",
+      "badRange": "종료는 시작보다 뒤여야 하고 범위는 72시간 이내여야 합니다.",
+      "noParty": "얼라이언스 또는 코퍼레이션을 입력하세요.",
+      "partyNotFound": "\"{name}\" 얼라이언스/코퍼레이션을 찾을 수 없습니다 (정확한 이름, ID, 링크 필요)."
     },
     "status": {
       "zkbFilling": "킬메일 {count}건의 포인트, 가치 등 zKillboard 데이터를 서버에서 채우는 중입니다. 페이지가 자동으로 갱신됩니다.",
       "loading": "zKillboard에서 킬메일을 가져오는 중…",
-      "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…"
+      "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…",
+      "manyKills": "이 기간에 킬메일이 {count}건입니다. 더 짧게 하면 빠르고 보기 좋습니다."
     },
     "results": {
       "title": "교전",
@@ -47,7 +64,13 @@
       "pods": "손실한 캡슐: {count}",
       "parties": "얼라이언스/코퍼레이션",
       "moveTo": "다른 진영으로 이동",
-      "reset": "진영 초기화"
+      "reset": "진영 초기화",
+      "newSide": "새 진영",
+      "exclude": "제외(어느 편에도 포함 안 함)",
+      "excluded": "제외됨(집계 안 함)",
+      "noAlliance": "얼라이언스 없음",
+      "moveLeft": "이전 진영으로 이동",
+      "moveRight": "다음 진영으로 이동 (마지막에서는 새 진영)"
     },
     "cols": {
       "pilots": "파일럿",
@@ -64,11 +87,14 @@
       "battle": "전투",
       "hint": "교전은 한 성계의 한 장소에서 벌어진 싸움입니다. 전투는 여러 장소나 성계를 넘는 추격을 묶은 것입니다. 작전은 몇 시간 안에 같은 함대가 치른 여러 전투로, 상대가 달라도 됩니다.",
       "operation": "작전",
-      "ourSide": "아군"
+      "ourSide": "아군",
+      "hintKill": "교전은 한 성계의 한 장소에서의 전투입니다. 전투는 여러 장소나 성계를 넘나드는 추격을 묶은 것입니다.",
+      "range": "기간 합계",
+      "hintRange": "기간 합계는 선택한 성계에서 그 기간의 킬메일을 모두 센 것입니다 (추적 없음). 조우는 한 성계의 한 장소에서의 교전입니다."
     },
     "timeline": {
       "title": "시간대별 손실 ISK",
-      "axis": "{start} – {end}(UTC), 막대 하나당 {minutes}분"
+      "axis": "{start} – {end}(UTC), 구간당 {minutes}분"
     },
     "links": {
       "title": "같은 전투로 보는 이유",
@@ -76,7 +102,7 @@
       "kind": {
         "same-system": "같은 성계",
         "gate": "스타게이트, {jumps}점프",
-        "jump": "점프 또는 사이노, {ly}광년",
+        "jump": "점프 또는 사이노, {ly}광년 (웜홀일 수도 있음)",
         "wormhole": "웜홀 경유 가능성",
         "same-fleet": "같은 주력 인원"
       },
@@ -91,7 +117,14 @@
       "copied": "이미지를 클립보드에 복사했습니다.",
       "downloaded": "브라우저가 복사를 허용하지 않아 이미지를 대신 다운로드했습니다.",
       "failed": "이미지를 만들지 못했습니다.",
-      "range": "{start} – {end}(UTC)"
+      "range": "{start} – {end}(UTC)",
+      "moreGroups": "외 {count}",
+      "iskLost": "ISK 손실",
+      "duration": "지속 시간",
+      "dps": "DPS",
+      "morePilots": "외 {count}명",
+      "dpsNote": "DPS = 피해량 ÷ 위의 지속 시간.",
+      "footer": "EVE Multitool로 생성 · 데이터: zKillboard, ESI"
     },
     "kills": {
       "time": "시간(UTC)",
@@ -108,7 +141,9 @@
       "place": "장소",
       "value": "가치",
       "offset": "이 성계의 첫 지점에서 {distance}",
-      "inside": "교전 {count}건 포함"
+      "inside": "교전 {count}건 포함",
+      "near": "{name} 근처",
+      "open": "이 교전 열기"
     },
     "head": {
       "duration": "{minutes}분 소요",
@@ -130,7 +165,8 @@
     "pilots": {
       "pilot": "파일럿",
       "damage": "피해",
-      "lostValue": "손실 가치"
+      "lostValue": "손실 가치",
+      "shipTypes": "함선 {count}종"
     },
     "damage": {
       "byShip": "함종별 피해",
@@ -141,6 +177,13 @@
       "inferred": "최근 킬메일로 추정",
       "detail": "최근 {looked}건 중 이 진영과 함께 {together}회, 적대 {against}회",
       "looking": "단독 세력의 최근 킬메일을 조회하는 중…"
+    },
+    "curves": {
+      "damage": "누적 총 피해량",
+      "isk": "누적 ISK 손실 (격파당한 아군 함선의 가치)",
+      "points": "누적 포인트 (격파로 얻은 포인트)",
+      "switchIsk": "ISK 손실",
+      "switchPoints": "포인트"
     }
   }
 }

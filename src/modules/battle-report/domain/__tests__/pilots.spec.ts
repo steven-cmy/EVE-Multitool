@@ -86,4 +86,32 @@ describe('computePilots', () => {
     expect(one.ships[0]!.share).toBeCloseTo(300 / 450);
     expect(one.groups).toEqual([{ party: 'a:1', pilots: 2 }]);
   });
+
+  it('同一人换了多个船体时，逐船给出伤害、击毁和损失', () => {
+    const pilot = one.pilots.find((row) => row.characterID === 11)!;
+    expect(pilot.ships).toEqual([20, 22]);
+    expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([20, 22]);
+    expect(pilot.shipUse[0]).toEqual({
+      shipTypeID: 20,
+      damage: 300,
+      kills: 1,
+      losses: 1,
+      lostValue: 900,
+    });
+    expect(pilot.shipUse[1]).toMatchObject({ shipTypeID: 22, damage: 50, kills: 1, losses: 0 });
+  });
+
+  it('多个船体：先死的在前（不看损失大小），没死的按伤害排在后面', () => {
+    const rows = computePilots(
+      [
+        kill(1, '2026-12-01T18:00:00Z', { ch: 91, a: 2, ship: 10 }, [{ ch: 11, a: 1, ship: 30, dmg: 500 }]),
+        kill(3, '2026-12-01T18:02:00Z', { ch: 11, a: 1, ship: 32 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 900),
+        kill(2, '2026-12-01T18:01:00Z', { ch: 11, a: 1, ship: 31 }, [{ ch: 91, a: 2, ship: 10, dmg: 10 }], 100),
+      ],
+      assignment,
+    );
+    const pilot = rows.get('side-1')!.pilots.find((row) => row.characterID === 11)!;
+    expect(pilot.shipUse.map((u) => u.shipTypeID)).toEqual([31, 32, 30]);
+    expect(pilot.ships[0]).toBe(31);
+  });
 });

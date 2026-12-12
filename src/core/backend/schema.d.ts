@@ -104,6 +104,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量查名称。名称由后台在击杀入库后向 ESI 批量补全，这里只读库，不会触发 ESI 请求；
+         *     前端优先用它，没有的再走 `/v1/esi/universe/names`。
+         */
+        post: operations["names"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/names/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。 */
+        get: operations["search_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/status": {
         parameters: {
             query?: never;
@@ -260,6 +297,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/relay/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_room"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/relay/rooms/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["room_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/relay/rooms/{code}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/relay/rooms/{code}/kick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["kick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/relay/rooms/{code}/ws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** WebSocket：上传端先发 `hello` 再发 `bins`；观看端发 `sub`。协议见 `protocol`。 */
+        get: operations["ws_route"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sde/release": {
         parameters: {
             query?: never;
@@ -326,6 +444,17 @@ export interface components {
             uptimeSeconds: number;
             version: string;
         };
+        CreatedRoom: {
+            /** @description 8 位房间码（A–Z、2–7），队员凭它加入 */
+            code: string;
+            /** @description 房主令牌，只用于踢人和关房，请妥善保管 */
+            hostToken: string;
+            /** Format: int64 */
+            idleSeconds: number;
+            maxMembers: number;
+            /** Format: int64 */
+            maxSeconds: number;
+        };
         /** @description 一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。 */
         EsiOrder: {
             /** Format: int32 */
@@ -363,6 +492,10 @@ export interface components {
             order_count: number;
             /** Format: int64 */
             volume: number;
+        };
+        KickRequest: {
+            /** @description 要踢出的角色键 */
+            char: string;
         };
         /** @description 一封击杀邮件，字段与前端战报用的 `BattleKillmail` 对齐。 */
         Kill: {
@@ -465,6 +598,21 @@ export interface components {
              * @description 已处理到的 R2Z2 序号，还没开始时为 0
              */
             lastSequence: number;
+            /**
+             * Format: int64
+             * @description 已登记的角色、军团、联盟名称数
+             */
+            names: number;
+            /**
+             * Format: int64
+             * @description 其中等着慢速补齐的历史 id
+             */
+            namesBacklog: number;
+            /**
+             * Format: int64
+             * @description 其中还没取到名称的
+             */
+            namesPending: number;
             /** Format: int64 */
             newest: number;
             /**
@@ -522,11 +670,29 @@ export interface components {
             /** @description 模块 id，对应路径前缀 `/v1/{id}/` */
             id: string;
         };
+        /** @description 一个已知名称。 */
+        NameEntry: {
+            /** Format: int64 */
+            id: number;
+            /** @description `character`、`corporation` 或 `alliance` */
+            kind: string;
+            name: string;
+        };
         NameRow: {
             category: string;
             /** Format: int64 */
             id: number;
             name: string;
+        };
+        NamesRequest: {
+            /** @description 角色、军团或联盟 id，一次最多 5000 个 */
+            ids: number[];
+        };
+        NamesResult: {
+            /** @description 已知的名称 */
+            names: components["schemas"]["NameEntry"][];
+            /** @description 库里没有名称的 id（还没取到，或者没在击杀里出现过） */
+            unknown: number[];
         };
         /** @description CCP 参考价。 */
         ReferencePrice: {
@@ -542,6 +708,11 @@ export interface components {
             buildNumber?: number | null;
             release: string;
             releaseDate?: string | null;
+        };
+        RoomInfo: {
+            /** Format: int64 */
+            ageSeconds: number;
+            members: number;
         };
         SideStats: {
             /**
@@ -829,6 +1000,71 @@ export interface operations {
             };
             /** @description 库里没有（可能早于保留期） */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamesRequest"];
+            };
+        };
+        responses: {
+            /** @description 名称 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamesResult"];
+                };
+            };
+            /** @description ID 太多 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 名称前缀，不区分大小写，至少 2 个字符 */
+                q: string;
+                /** @description `character`、`corporation` 或 `alliance`，不填是全部 */
+                kind: string | null;
+                /** @description 最多返回多少条，默认 10，上限 50 */
+                limit: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 候选 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameEntry"][];
+                };
+            };
+            /** @description 参数不合法 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1136,6 +1372,157 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Meta"];
                 };
+            };
+        };
+    };
+    create_room: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedRoom"];
+                };
+            };
+            /** @description 建房过于频繁或房间已满 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    room_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomInfo"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    kick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickRequest"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ws_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 升级为 WebSocket */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

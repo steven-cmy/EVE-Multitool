@@ -292,6 +292,99 @@
         }
       }
     },
+    "/v1/kills/names": {
+      "post": {
+        "tags": [],
+        "summary": "批量查名称。名称由后台在击杀入库后向 ESI 批量补全，这里只读库，不会触发 ESI 请求；\n前端优先用它，没有的再走 `/v1/esi/universe/names`。",
+        "operationId": "names",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "名称",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamesResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
+          }
+        }
+      }
+    },
+    "/v1/kills/names/search": {
+      "get": {
+        "tags": [],
+        "summary": "按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。",
+        "operationId": "search_names",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "path",
+            "description": "名称前缀，不区分大小写，至少 2 个字符",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "`character`、`corporation` 或 `alliance`，不填是全部",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "description": "最多返回多少条，默认 10，上限 50",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "候选",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NameEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
     "/v1/kills/status": {
       "get": {
         "tags": [],
@@ -647,6 +740,150 @@
         }
       }
     },
+    "/v1/relay/rooms": {
+      "post": {
+        "tags": [],
+        "operationId": "create_room",
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRoom"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "建房过于频繁或房间已满"
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}": {
+      "get": {
+        "tags": [],
+        "operationId": "room_info",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}/close": {
+      "post": {
+        "tags": [],
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}/kick": {
+      "post": {
+        "tags": [],
+        "operationId": "kick",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/relay/rooms/{code}/ws": {
+      "get": {
+        "tags": [],
+        "summary": "WebSocket：上传端先发 `hello` 再发 `bins`；观看端发 `sub`。协议见 `protocol`。",
+        "operationId": "ws_route",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "升级为 WebSocket"
+          },
+          "404": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/sde/release": {
       "get": {
         "tags": [],
@@ -803,6 +1040,38 @@
           }
         }
       },
+      "CreatedRoom": {
+        "type": "object",
+        "required": [
+          "code",
+          "hostToken",
+          "maxSeconds",
+          "idleSeconds",
+          "maxMembers"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "8 位房间码（A–Z、2–7），队员凭它加入"
+          },
+          "hostToken": {
+            "type": "string",
+            "description": "房主令牌，只用于踢人和关房，请妥善保管"
+          },
+          "idleSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxMembers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "EsiOrder": {
         "type": "object",
         "description": "一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。",
@@ -903,6 +1172,18 @@
           "volume": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "KickRequest": {
+        "type": "object",
+        "required": [
+          "char"
+        ],
+        "properties": {
+          "char": {
+            "type": "string",
+            "description": "要踢出的角色键"
           }
         }
       },
@@ -1171,7 +1452,10 @@
           "coverageFrom",
           "caughtUpAt",
           "archiveDays",
-          "zkbQueue"
+          "zkbQueue",
+          "names",
+          "namesPending",
+          "namesBacklog"
         ],
         "properties": {
           "archiveDays": {
@@ -1197,6 +1481,21 @@
             "type": "integer",
             "format": "int64",
             "description": "已处理到的 R2Z2 序号，还没开始时为 0"
+          },
+          "names": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已登记的角色、军团、联盟名称数"
+          },
+          "namesBacklog": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中等着慢速补齐的历史 id"
+          },
+          "namesPending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中还没取到名称的"
           },
           "newest": {
             "type": "integer",
@@ -1342,6 +1641,28 @@
           }
         }
       },
+      "NameEntry": {
+        "type": "object",
+        "description": "一个已知名称。",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`character`、`corporation` 或 `alliance`"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "NameRow": {
         "type": "object",
         "required": [
@@ -1359,6 +1680,46 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "NamesRequest": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "角色、军团或联盟 id，一次最多 5000 个"
+          }
+        }
+      },
+      "NamesResult": {
+        "type": "object",
+        "required": [
+          "names",
+          "unknown"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameEntry"
+            },
+            "description": "已知的名称"
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "库里没有名称的 id（还没取到，或者没在击杀里出现过）"
           }
         }
       },
@@ -1412,6 +1773,23 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RoomInfo": {
+        "type": "object",
+        "required": [
+          "members",
+          "ageSeconds"
+        ],
+        "properties": {
+          "ageSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "members": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

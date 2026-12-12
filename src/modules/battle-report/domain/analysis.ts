@@ -1,6 +1,13 @@
 import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
-import { clusterSides, OTHER_SIDE, type PartyKey, type SideGroup } from './sides';
+import {
+  clusterSides,
+  EXCLUDED_SIDE,
+  OTHER_SIDE,
+  partyKeyOf,
+  type PartyKey,
+  type SideGroup,
+} from './sides';
 import { computeSideStats, type SideStats } from './stats';
 import type { BattleKill } from './types';
 
@@ -35,6 +42,10 @@ export const unitOfEngagement = (engagement: Engagement): BattleUnit => ({
 export interface UnitAnalysis {
   sides: SideGroup[];
   other: PartyKey[];
+  /** 手动排除的参与方（不在任何统计里） */
+  excluded: PartyKey[];
+  /** 排除之后用于统计的击杀；没有排除时就是原击杀 */
+  kills: BattleKill[];
   assignment: Map<PartyKey, string>;
   stats: Map<string, SideStats>;
   iskTotal: number;
@@ -42,17 +53,41 @@ export interface UnitAnalysis {
 }
 
 /** 对一批击杀做阵营聚类并统计；`assignment` 给定时用它（手动调整后），不再重新聚类 */
-export function analyzeKills(
+/** 去掉被排除方：受害者被排除的击杀整封丢掉，攻击者被排除的从攻击者里去掉 */
+export function dropExcluded(
   kills: BattleKill[],
+  assignment: ReadonlyMap<PartyKey, string>,
+): BattleKill[] {
+  const gone = new Set<PartyKey>();
+  for (const [party, sideId] of assignment) if (sideId === EXCLUDED_SIDE) gone.add(party);
+  if (gone.size === 0) return kills;
+  const isGone = (ids: { allianceID?: number; corporationID?: number }) => {
+    const key = partyKeyOf(ids);
+    return key !== undefined && gone.has(key);
+  };
+  return kills
+    .filter((kill) => !isGone(kill.victim))
+    .map((kill) => ({
+      ...kill,
+      attackers: kill.attackers.filter((attacker) => !isGone(attacker)),
+    }));
+}
+
+export function analyzeKills(
+  allKills: BattleKill[],
   assignment?: Map<PartyKey, string>,
 ): UnitAnalysis {
-  const used = assignment ?? clusterSides(kills).assignment;
+  const used = assignment ?? clusterSides(allKills).assignment;
+  const kills = dropExcluded(allKills, used);
   const stats = computeSideStats(kills, used);
 
   const bySide = new Map<string, PartyKey[]>();
   const other: PartyKey[] = [];
+  const excluded: PartyKey[] = [];
   for (const [party, sideId] of used) {
-    if (sideId === OTHER_SIDE) {
+    if (sideId === EXCLUDED_SIDE) {
+      excluded.push(party);
+    } else if (sideId === OTHER_SIDE) {
       other.push(party);
     } else {
       bySide.set(sideId, [...(bySide.get(sideId) ?? []), party]);
@@ -69,6 +104,8 @@ export function analyzeKills(
   return {
     sides,
     other: other.sort(),
+    excluded: excluded.sort(),
+    kills,
     assignment: used,
     stats,
     iskTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
@@ -87,3 +124,22 @@ export function entityIdsOf(kills: BattleKill[]): number[] {
   }
   return [...ids];
 }
+
+/** 区间汇总：区间里的全部击杀合成一个"战斗"单元，下一级是各处遭遇 */
+export const unitOfRange = (engagements: Engagement[], kills: BattleKill[]): BattleUnit => {
+  const sorted = [...kills].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+  );
+  const children = engagements.map(unitOfEngagement);
+  const systems: number[] = [];
+  for (const kill of sorted) if (!systems.includes(kill.solarSystemID)) systems.push(kill.solarSystemID);
+  return {
+    id: sorted[0]?.killmailID ?? 0,
+    level: 'battle',
+    systems,
+    startedAt: sorted[0]?.time ?? '',
+    endedAt: sorted[sorted.length - 1]?.time ?? '',
+    kills: sorted,
+    children,
+  };
+};

@@ -6,16 +6,29 @@
     "input": {
       "mode": {
         "kill": "キルメール",
-        "system": "星系と時刻"
+        "system": "星系と時間範囲",
+        "campaign": "キャンペーン"
       },
       "kill": "キルメールのリンクまたは ID",
       "killHint": "zKillboard または ESI のキルメールのリンク、または数字の ID",
-      "system": "星系",
+      "system": "星系（複数選択可）",
       "systemHint": "名前または ID で検索",
       "time": "時刻（UTC）",
       "timeHint": "例：2026-12-01 18:30",
       "run": "戦闘を探す",
-      "running": "検索中…"
+      "running": "検索中…",
+      "addKill": "追加",
+      "addKillHint": "元のキルメールを追加（リンクまたは ID）",
+      "removeKill": "削除",
+      "from": "開始（UTC）",
+      "to": "終了（UTC）",
+      "party": "陣営（アライアンスまたはコーポレーション）",
+      "partyHint": "正確な名前、ID、または zKillboard のリンク",
+      "opponent": "相手（任意）",
+      "opponentHint": "空欄ならすべての相手",
+      "campaignHint": "アライアンスまたはコーポレーションが期間内に全宇宙で行ったことを集計します。相手を指定すると双方の交戦だけになります。",
+      "systemModeHint": "選んだ星系の指定期間内のキルメールをすべて集計します。",
+      "range": "時間範囲（UTC）"
     },
     "errors": {
       "badKill": "キルメールのリンクまたは ID ではありません。",
@@ -23,12 +36,16 @@
       "noSystem": "星系を選択してください。",
       "notFound": "zKillboard にそのキルメールはありません。",
       "failed": "キルメールを読み込めませんでした：{message}",
-      "trackFailed": "星系をまたいだ戦闘を追跡できませんでした：{message}"
+      "trackFailed": "星系をまたいだ戦闘を追跡できませんでした：{message}",
+      "badRange": "終了は開始より後で、範囲は 72 時間以内にしてください。",
+      "noParty": "アライアンスまたはコーポレーションを入力してください。",
+      "partyNotFound": "「{name}」というアライアンス／コーポレーションが見つかりません（正確な名前、ID、リンクが必要です）。"
     },
     "status": {
       "zkbFilling": "{count} 件のキルメールのポイントや価値などの zKillboard データをサーバーで取得中です。ページは自動で更新されます。",
       "loading": "zKillboard からキルメールを取得しています…",
-      "tracking": "主要な勢力を星系をまたいで追跡しています…"
+      "tracking": "主要な勢力を星系をまたいで追跡しています…",
+      "manyKills": "この期間にキルメールが {count} 件あります。短くすると速く読みやすくなります。"
     },
     "results": {
       "title": "交戦",
@@ -47,7 +64,13 @@
       "pods": "失ったカプセル：{count}",
       "parties": "アライアンス/コーポレーション",
       "moveTo": "別の陣営へ移動",
-      "reset": "陣営をリセット"
+      "reset": "陣営をリセット",
+      "newSide": "新しい陣営",
+      "exclude": "除外（どの陣営にも含めない）",
+      "excluded": "除外済み（集計に含めない）",
+      "noAlliance": "アライアンスなし",
+      "moveLeft": "前の陣営へ移動",
+      "moveRight": "次の陣営へ移動（最後からは新しい陣営）"
     },
     "cols": {
       "pilots": "パイロット",
@@ -64,11 +87,14 @@
       "battle": "戦闘",
       "hint": "交戦は同じ星系の同じ場所での撃ち合いです。戦闘は複数の場所や星系をまたぐ追撃をまとめたもの。作戦は数時間のうちに同じ艦隊が戦った複数の戦闘で、相手が違っていても構いません。",
       "operation": "作戦",
-      "ourSide": "自陣営"
+      "ourSide": "自陣営",
+      "hintKill": "遭遇は1つの星系の1か所での交戦です。戦闘は複数の場所や、星系をまたぐ追撃をまとめたものです。",
+      "range": "期間合計",
+      "hintRange": "期間合計は、選んだ星系の期間内のキルメールをすべて数えます（追跡なし）。遭遇は 1 つの星系の同じ場所での戦闘です。"
     },
     "timeline": {
       "title": "時間ごとの損失 ISK",
-      "axis": "{start} – {end}（UTC）、1 本あたり {minutes} 分"
+      "axis": "{start} – {end}（UTC）、1 区間あたり {minutes} 分"
     },
     "links": {
       "title": "同じ戦闘とみなす理由",
@@ -76,7 +102,7 @@
       "kind": {
         "same-system": "同じ星系",
         "gate": "スターゲート、{jumps} ジャンプ",
-        "jump": "ジャンプまたはシノ、{ly} 光年",
+        "jump": "ジャンプまたはサイノ、{ly} 光年（ワームホールの可能性もあり）",
         "wormhole": "ワームホール経由の可能性",
         "same-fleet": "同じ主力メンバー"
       },
@@ -91,7 +117,14 @@
       "copied": "画像をクリップボードにコピーしました。",
       "downloaded": "ブラウザがコピーを許可しなかったため、画像をダウンロードしました。",
       "failed": "画像を作成できませんでした。",
-      "range": "{start} – {end}（UTC）"
+      "range": "{start} – {end}（UTC）",
+      "moreGroups": "ほか {count}",
+      "iskLost": "ISK 損失",
+      "duration": "継続時間",
+      "dps": "DPS",
+      "morePilots": "ほか {count} 人",
+      "dpsNote": "DPS = ダメージ ÷ 上の継続時間。",
+      "footer": "EVE Multitool で生成 · データ: zKillboard、ESI"
     },
     "kills": {
       "time": "時刻（UTC）",
@@ -108,7 +141,9 @@
       "place": "場所",
       "value": "価値",
       "offset": "この星系の最初の地点から {distance}",
-      "inside": "遭遇 {count} 件を含む"
+      "inside": "遭遇 {count} 件を含む",
+      "near": "{name} の近く",
+      "open": "この遭遇を開く"
     },
     "head": {
       "duration": "所要 {minutes} 分",
@@ -130,7 +165,8 @@
     "pilots": {
       "pilot": "パイロット",
       "damage": "ダメージ",
-      "lostValue": "損失額"
+      "lostValue": "損失額",
+      "shipTypes": "{count} 種の船体"
     },
     "damage": {
       "byShip": "艦種別ダメージ",
@@ -141,6 +177,13 @@
       "inferred": "最近のキルメールから推定",
       "detail": "最近 {looked} 件のうち、この陣営と同じ場面 {together} 回、敵対 {against} 回",
       "looking": "単独の勢力の最近のキルメールを照会中…"
+    },
+    "curves": {
+      "damage": "累計ダメージの推移",
+      "isk": "累計 ISK 損失の推移（自陣営の撃破された船の価値）",
+      "points": "累計ポイントの推移（撃破で得たポイント）",
+      "switchIsk": "ISK 損失",
+      "switchPoints": "ポイント"
     }
   }
 }

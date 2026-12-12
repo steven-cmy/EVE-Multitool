@@ -6,7 +6,7 @@ export interface TimelineBucket {
   /** 桶的起点（毫秒） */
   at: number;
   /** 拨 → 这一桶里该拨的损失数与损失 ISK */
-  bySide: Map<string, { losses: number; iskLost: number }>;
+  bySide: Map<string, { losses: number; iskLost: number; pointsLost: number }>;
 }
 
 export interface Timeline {
@@ -36,10 +36,40 @@ export function buildTimeline(
     const party = partyKeyOf(kill.victim);
     const side = party ? (assignment.get(party) ?? OTHER_SIDE) : OTHER_SIDE;
     const bucket = buckets[Math.floor((Date.parse(kill.time) - startMs) / bucketMs)]!;
-    const entry = bucket.bySide.get(side) ?? { losses: 0, iskLost: 0 };
+    const entry = bucket.bySide.get(side) ?? { losses: 0, iskLost: 0, pointsLost: 0 };
     entry.losses += 1;
     entry.iskLost += kill.zkb?.totalValue ?? kill.iskValue;
+    entry.pointsLost += kill.zkb?.points ?? 0;
     bucket.bySide.set(side, entry);
   }
   return { bucketMs, startMs, buckets };
+}
+
+/** 时间线上的一封击杀：受害者舰船图标，点开跳到 zKill */
+export interface TimelineKill {
+  id: number;
+  time: string;
+  shipTypeID: number;
+  url: string;
+  color: string;
+  title: string;
+}
+
+/** 每拨按时间段累加的总量：第 i 个值是到第 i 段结束为止的累计损失（ISK 或点数） */
+export function cumulativeBySide(
+  timeline: Timeline,
+  sideIds: string[],
+  metric: 'isk' | 'points',
+): Map<string, number[]> {
+  return new Map(
+    sideIds.map((id) => {
+      let total = 0;
+      const values = timeline.buckets.map((bucket) => {
+        const entry = bucket.bySide.get(id);
+        total += (metric === 'points' ? entry?.pointsLost : entry?.iskLost) ?? 0;
+        return total;
+      });
+      return [id, values];
+    }),
+  );
 }

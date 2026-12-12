@@ -9,26 +9,80 @@
       <p class="br-note">{{ $t('br.intro') }}</p>
 
       <div class="br-input">
-        <n-radio-group v-model:value="mode" size="small" name="br-mode">
-          <n-radio-button value="kill">{{ $t('br.input.mode.kill') }}</n-radio-button>
-          <n-radio-button value="system">{{ $t('br.input.mode.system') }}</n-radio-button>
-        </n-radio-group>
+        <n-tabs :value="mode" type="line" size="small" @update:value="onModeChange">
+          <n-tab name="kill">{{ $t('br.input.mode.kill') }}</n-tab>
+          <n-tab name="system">{{ $t('br.input.mode.system') }}</n-tab>
+          <n-tab name="campaign">{{ $t('br.input.mode.campaign') }}</n-tab>
+        </n-tabs>
+        <p v-if="mode === 'system'" class="br-note">{{ $t('br.input.systemModeHint') }}</p>
+        <p v-if="mode === 'campaign'" class="br-note">{{ $t('br.input.campaignHint') }}</p>
 
         <div class="br-row">
-          <label v-if="mode === 'kill'" class="br-field br-grow">
-            <span>{{ $t('br.input.kill') }}</span>
-            <n-input
-              v-model:value="killText"
-              :placeholder="$t('br.input.killHint')"
-              clearable
-              @keyup.enter="run"
-            />
-          </label>
+          <div v-if="mode === 'kill'" class="br-grow br-kill-inputs">
+            <label class="br-field">
+              <span>{{ $t('br.input.kill') }}</span>
+              <n-input
+                v-model:value="killText"
+                :placeholder="$t('br.input.killHint')"
+                clearable
+                @keyup.enter="run"
+              />
+            </label>
+            <div class="br-extra-kills">
+              <n-input
+                v-model:value="extraKillText"
+                size="small"
+                :placeholder="$t('br.input.addKillHint')"
+                @keyup.enter="addExtraKill"
+              />
+              <n-button size="small" :disabled="!extraKillText.trim()" @click="addExtraKill">
+                {{ $t('br.input.addKill') }}
+              </n-button>
+              <span v-for="id in extraKills" :key="id" class="br-chip">
+                <a :href="`https://zkillboard.com/kill/${id}/`" target="_blank" rel="noopener noreferrer">{{ id }}</a>
+                <button type="button" :title="$t('br.input.removeKill')" @click="removeExtraKill(id)">×</button>
+              </span>
+            </div>
+          </div>
+          <template v-else-if="mode === 'campaign'">
+            <label class="br-field br-grow">
+              <span>{{ $t('br.input.party') }}</span>
+              <n-auto-complete
+                v-model:value="partyText"
+                :options="orgOptions(partyText)"
+                :placeholder="$t('br.input.partyHint')"
+                clearable
+                :get-show="() => true"
+                @keyup.enter="run"
+              />
+            </label>
+            <label class="br-field br-grow">
+              <span>{{ $t('br.input.opponent') }}</span>
+              <n-auto-complete
+                v-model:value="opponentText"
+                :options="orgOptions(opponentText)"
+                :placeholder="$t('br.input.opponentHint')"
+                clearable
+                :get-show="() => true"
+                @keyup.enter="run"
+              />
+            </label>
+            <label class="br-field">
+              <span>{{ $t('br.input.range') }}</span>
+              <n-date-picker
+                v-model:value="rangeValue"
+                type="datetimerange"
+                clearable
+                format="yyyy-MM-dd HH:mm 'UTC'"
+              />
+            </label>
+          </template>
           <template v-else>
             <label class="br-field br-grow">
               <span>{{ $t('br.input.system') }}</span>
               <n-select
-                v-model:value="systemID"
+                v-model:value="systemIDs"
+                multiple
                 filterable
                 remote
                 clearable
@@ -40,11 +94,12 @@
               />
             </label>
             <label class="br-field">
-              <span>{{ $t('br.input.time') }}</span>
-              <n-input
-                v-model:value="timeText"
-                :placeholder="$t('br.input.timeHint')"
-                @keyup.enter="run"
+              <span>{{ $t('br.input.range') }}</span>
+              <n-date-picker
+                v-model:value="rangeValue"
+                type="datetimerange"
+                clearable
+                format="yyyy-MM-dd HH:mm 'UTC'"
               />
             </label>
           </template>
@@ -54,6 +109,7 @@
         </div>
         <p v-if="error" class="br-error" role="alert">{{ error }}</p>
         <p v-else-if="loading" class="br-note">{{ $t('br.status.loading') }}</p>
+        <p v-if="rangeNote && !loading" class="br-note">{{ rangeNote }}</p>
       </div>
 
       <template v-if="result">
@@ -61,10 +117,7 @@
           <n-radio-group v-model:value="level" size="small" name="br-level">
             <n-radio-button value="engagement">{{ $t('br.level.engagement') }}</n-radio-button>
             <n-radio-button value="battle" :disabled="!seedEngagementId">
-              {{ $t('br.level.battle') }}
-            </n-radio-button>
-            <n-radio-button value="operation" :disabled="!seedEngagementId">
-              {{ $t('br.level.operation') }}
+              {{ $t(rangeExpansion ? 'br.level.range' : 'br.level.battle') }}
             </n-radio-button>
           </n-radio-group>
           <label v-if="level === 'operation' && seedSides.length" class="br-our">
@@ -75,7 +128,9 @@
               </option>
             </select>
           </label>
-          <span class="br-note">{{ $t('br.level.hint') }}</span>
+          <span class="br-note">{{
+            $t(mode === 'kill' ? 'br.level.hintKill' : 'br.level.hintRange')
+          }}</span>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
         <p v-if="zkbPending > 0" class="br-note" role="status">
@@ -134,6 +189,9 @@
                   }}
                   ·
                   {{ $t('br.head.duration', { minutes: durationMinutes }) }}
+                  <template v-if="currentNear">
+                    · {{ $t('br.children.near', { name: currentNear }) }}
+                  </template>
                 </p>
               </div>
               <div class="br-head-totals">
@@ -197,7 +255,10 @@
                       :size="24"
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
-                    <span class="br-group-name">{{ partyName(group.party) }}</span>
+                    <span class="br-group-name">{{ groupParts(row.id, group.party).main }}</span>
+                    <span v-if="groupParts(row.id, group.party).sub" class="br-muted br-group-corps">
+                      · {{ groupParts(row.id, group.party).sub }}
+                    </span>
                     <span
                       v-if="inferredParties.get(group.party)"
                       class="br-inferred"
@@ -217,6 +278,25 @@
                   <summary>{{ $t('br.detail.parties') }}</summary>
                   <ul>
                     <li v-for="key in row.partyKeys" :key="key">
+                      <button
+                        type="button"
+                        class="br-arrow"
+                        :disabled="index === 0"
+                        :title="$t('br.detail.moveLeft')"
+                        :aria-label="$t('br.detail.moveLeft')"
+                        @click="moveParty(key, rows[index - 1]!.id)"
+                      >
+                        ◀
+                      </button>
+                      <button
+                        type="button"
+                        class="br-arrow"
+                        :title="$t('br.detail.moveRight')"
+                        :aria-label="$t('br.detail.moveRight')"
+                        @click="moveParty(key, index === rows.length - 1 ? NEW_SIDE : rows[index + 1]!.id)"
+                      >
+                        ▶
+                      </button>
                       <span>{{ partyName(key) }}</span>
                       <select
                         :value="row.id"
@@ -226,12 +306,33 @@
                         <option v-for="side in sideOptions" :key="side.id" :value="side.id">
                           {{ side.label }}
                         </option>
+                        <option :value="NEW_SIDE">{{ $t('br.detail.newSide') }}</option>
+                        <option :value="EXCLUDED_SIDE">{{ $t('br.detail.exclude') }}</option>
                       </select>
                     </li>
                   </ul>
                 </details>
               </section>
             </div>
+            <section v-if="current.analysis.excluded.length" class="br-excluded">
+              <h4>{{ $t('br.detail.excluded') }}</h4>
+              <ul>
+                <li v-for="key in current.analysis.excluded" :key="key">
+                  <span>{{ partyName(key) }}</span>
+                  <select
+                    :value="EXCLUDED_SIDE"
+                    :aria-label="$t('br.detail.moveTo')"
+                    @change="moveParty(key, ($event.target as HTMLSelectElement).value)"
+                  >
+                    <option :value="EXCLUDED_SIDE">{{ $t('br.detail.exclude') }}</option>
+                    <option v-for="side in sideOptions" :key="side.id" :value="side.id">
+                      {{ side.label }}
+                    </option>
+                    <option :value="NEW_SIDE">{{ $t('br.detail.newSide') }}</option>
+                  </select>
+                </li>
+              </ul>
+            </section>
             <p v-if="lookingUpLone" class="br-note" role="status">{{ $t('br.lone.looking') }}</p>
             <p v-if="isManual" class="br-note">
               <n-button size="tiny" quaternary @click="resetSides">{{
@@ -239,8 +340,80 @@
               }}</n-button>
             </p>
 
+            <section v-if="childList.length" class="br-children-block">
+              <h3>
+                {{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}
+              </h3>
+              <div class="br-scroll">
+                <table class="br-table br-children">
+                  <thead>
+                    <tr>
+                      <th>{{ $t('br.kills.time') }}</th>
+                      <th>{{ $t('br.children.place') }}</th>
+                      <th class="num">{{ $t('br.cols.kills') }}</th>
+                      <th class="num">{{ $t('br.children.value') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="child in childList" :key="child.id">
+                      <td class="num">
+                        <a :href="child.url" target="_blank" rel="noopener noreferrer">
+                          {{ formatUtc(Date.parse(child.startedAt)) }}
+                        </a>
+                        <span class="br-muted">{{ childDuration(child) }}</span>
+                      </td>
+                      <td>
+                        <a
+                          href="#"
+                          class="br-child-link"
+                          :title="$t('br.children.open')"
+                          @click.prevent="openChild(child)"
+                        >
+                          {{ systemList(child.systems) }}
+                        </a>
+                        <span v-if="nearName(child.locationID)" class="br-muted">
+                          · {{ $t('br.children.near', { name: nearName(child.locationID) }) }}
+                        </span>
+                        <span v-if="child.offsetKm !== undefined && !nearName(child.locationID)" class="br-muted">
+                          ·
+                          {{
+                            $t('br.children.offset', {
+                              distance: formatDistance(child.offsetKm),
+                            })
+                          }}
+                        </span>
+                        <span v-if="child.children > 1" class="br-muted">
+                          · {{ $t('br.children.inside', { count: child.children }) }}
+                        </span>
+                      </td>
+                      <td class="num">{{ child.kills }}</td>
+                      <td class="num">{{ formatCompactPrice(child.isk) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
             <n-tabs v-model:value="detailTab" type="line" size="small" animated>
               <n-tab-pane name="involved" :tab="$t('br.tabs.involved')">
+                <n-radio-group
+                  v-model:value="scoreCurve"
+                  size="small"
+                  name="br-score-curve"
+                  class="br-curve-switch"
+                >
+                  <n-radio-button value="isk">{{ $t('br.curves.switchIsk') }}</n-radio-button>
+                  <n-radio-button value="points">{{ $t('br.curves.switchPoints') }}</n-radio-button>
+                </n-radio-group>
+                <BattleCurves
+                  :title="$t(`br.curves.${scoreCurve}`)"
+                  :series="curveSeries(scoreCurve)"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="sideLabels"
+                  :start-ms="curves.startMs"
+                  :end-ms="curves.endMs"
+                  :format="scoreCurve === 'isk' ? formatCompactPrice : formatPoints"
+                />
                 <div class="br-teams">
                   <section
                     v-for="(row, index) in rows"
@@ -260,11 +433,11 @@
                           </tr>
                         </thead>
                         <tbody>
-                          <tr
+                          <template
                             v-for="pilot in pilotData.get(row.id)?.pilots ?? []"
                             :key="pilot.characterID"
-                            :class="{ 'is-lost': pilot.losses > 0 }"
                           >
+                          <tr :class="{ 'is-lost': pilot.losses > 0 }">
                             <td>
                               <div class="br-pilot">
                                 <EveImage
@@ -275,11 +448,19 @@
                                 />
                                 <div class="br-pilot-text">
                                   <strong>{{ characterName(pilot.characterID) }}</strong>
+                                  <span class="br-muted br-pilot-org">{{ orgText(pilot) }}</span>
                                   <span class="br-muted">
                                     {{ shipName(pilot.ships[0] ?? 0) }}
-                                    <template v-if="pilot.ships.length > 1">
-                                      +{{ pilot.ships.length - 1 }}
-                                    </template>
+                                    <button
+                                      v-if="pilot.shipUse.length > 1"
+                                      type="button"
+                                      class="br-ship-toggle"
+                                      :aria-expanded="isShipsOpen(row.id, pilot.characterID)"
+                                      @click="toggleShips(row.id, pilot.characterID)"
+                                    >
+                                      {{ isShipsOpen(row.id, pilot.characterID) ? '▾' : '▸' }}
+                                      {{ $t('br.pilots.shipTypes', { count: pilot.shipUse.length }) }}
+                                    </button>
                                   </span>
                                 </div>
                                 <span class="br-pilot-orgs">
@@ -313,6 +494,29 @@
                               {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
                             </td>
                           </tr>
+                          <template v-if="isShipsOpen(row.id, pilot.characterID)">
+                            <tr
+                              v-for="use in pilot.shipUse"
+                              :key="use.shipTypeID"
+                              class="br-ship-use"
+                              :class="{ 'is-lost': use.losses > 0 }"
+                            >
+                              <td>
+                                <div class="br-pilot br-pilot-ship">
+                                  <EveImage category="types" :id="use.shipTypeID" :size="24" />
+                                  <span>{{ shipName(use.shipTypeID) }}</span>
+                                </div>
+                              </td>
+                              <td class="num">
+                                {{ use.damage > 0 ? formatDamage(use.damage) : '—' }}
+                              </td>
+                              <td class="num">{{ use.kills }}</td>
+                              <td class="num">
+                                {{ use.losses ? formatCompactPrice(use.lostValue) : '—' }}
+                              </td>
+                            </tr>
+                          </template>
+                          </template>
                         </tbody>
                       </table>
                     </div>
@@ -324,6 +528,15 @@
               </n-tab-pane>
 
               <n-tab-pane name="damage" :tab="$t('br.tabs.damage')">
+                <BattleCurves
+                  :title="$t('br.curves.damage')"
+                  :series="curveSeries('damage')"
+                  :side-ids="rows.map((row) => row.id)"
+                  :labels="sideLabels"
+                  :start-ms="curves.startMs"
+                  :end-ms="curves.endMs"
+                  :format="formatDamage"
+                />
                 <div class="br-teams">
                   <section
                     v-for="(row, index) in rows"
@@ -391,7 +604,19 @@
               </n-tab-pane>
 
               <n-tab-pane name="timeline" :tab="$t('br.tabs.timeline')">
+                <n-radio-group
+                  v-model:value="timelineMetric"
+                  size="small"
+                  name="br-timeline-metric"
+                  class="br-curve-switch"
+                >
+                  <n-radio-button value="isk">{{ $t('br.curves.switchIsk') }}</n-radio-button>
+                  <n-radio-button value="points">{{ $t('br.curves.switchPoints') }}</n-radio-button>
+                </n-radio-group>
                 <BattleTimeline
+                  :metric="timelineMetric"
+                  :format="timelineMetric === 'isk' ? formatCompactPrice : formatPoints"
+                  :kills="timelineKills"
                   :timeline="timeline"
                   :side-ids="rows.map((row) => row.id)"
                   :labels="Object.fromEntries(rows.map((row) => [row.id, row.label]))"
@@ -464,54 +689,10 @@
               </n-tab-pane>
 
               <n-tab-pane
-                v-if="childList.length || current.unit.links?.length"
+                v-if="current.unit.links?.length"
                 name="parts"
                 :tab="$t('br.tabs.parts')"
               >
-                <template v-if="childList.length">
-                  <h3>
-                    {{ $t(`br.children.${current.unit.level}`, { count: childList.length }) }}
-                  </h3>
-                  <div class="br-scroll">
-                    <table class="br-table br-children">
-                      <thead>
-                        <tr>
-                          <th>{{ $t('br.kills.time') }}</th>
-                          <th>{{ $t('br.children.place') }}</th>
-                          <th class="num">{{ $t('br.cols.kills') }}</th>
-                          <th class="num">{{ $t('br.children.value') }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="child in childList" :key="child.id">
-                          <td class="num">
-                            <a :href="child.url" target="_blank" rel="noopener noreferrer">
-                              {{ formatUtc(Date.parse(child.startedAt)) }}
-                            </a>
-                            <span class="br-muted">{{ childDuration(child) }}</span>
-                          </td>
-                          <td>
-                            {{ systemList(child.systems) }}
-                            <span v-if="child.offsetKm !== undefined" class="br-muted">
-                              ·
-                              {{
-                                $t('br.children.offset', {
-                                  distance: formatDistance(child.offsetKm),
-                                })
-                              }}
-                            </span>
-                            <span v-if="child.children > 1" class="br-muted">
-                              · {{ $t('br.children.inside', { count: child.children }) }}
-                            </span>
-                          </td>
-                          <td class="num">{{ child.kills }}</td>
-                          <td class="num">{{ formatCompactPrice(child.isk) }}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </template>
-
                 <template v-if="current.unit.links?.length">
                   <h3>{{ $t('br.links.title') }}</h3>
                   <ul class="br-links">
@@ -535,6 +716,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { resolveEntityNames } from '@/core/esi/entityNames';
+import { backendNameSearch } from '@/core/backend/esiProvider';
+import { resolveCelestialNames } from '@/core/esi/celestials';
 import {
   getSystemRow,
   searchSystems,
@@ -542,14 +725,18 @@ import {
   type SdeSystemSearchRow,
 } from '@/core/industry';
 import { getType, pickLocale } from '@/core/sde';
+import { getImageUrl } from '@/core/images';
 import { killSource } from '@/core/capabilities/kills';
 import { formatCompactPrice } from '@/shared/price/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
+import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
+import { buildCurves } from '@/modules/battle-report/domain/curves';
 import {
   analyzeKills,
   entityIdsOf,
   unitOfEngagement,
+  unitOfRange,
   type BattleLevel,
   type BattleUnit,
 } from '@/modules/battle-report/domain/analysis';
@@ -566,8 +753,13 @@ import { sideColor, OTHER_COLOR } from '@/modules/battle-report/domain/colors';
 import { findLoneParties, inferLoneParties, type LoneEvidence } from '@/modules/battle-report/domain/lone';
 import { characterIdsOf, computePilots } from '@/modules/battle-report/domain/pilots';
 import type { SideDamage } from '@/modules/battle-report/domain/pilots';
-import { buildChildList, buildKillList, type ChildRow } from '@/modules/battle-report/domain/killList';
-import { buildTimeline } from '@/modules/battle-report/domain/timeline';
+import {
+  buildChildList,
+  buildKillList,
+  commonLocation,
+  type ChildRow,
+} from '@/modules/battle-report/domain/killList';
+import { buildTimeline, type TimelineKill } from '@/modules/battle-report/domain/timeline';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
 import {
   expandBattles,
@@ -575,14 +767,19 @@ import {
   type BattleExpansion,
   type OperationExpansion,
 } from '@/modules/battle-report/domain/track';
+import { pickerValueToUtc, utcToPickerValue } from '@/modules/battle-report/domain/pickerTime';
+import { resolveOrganization } from '@/core/esi/organizations';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import {
-  discoverEngagements,
+  discoverAll,
+  discoverCampaign,
+  discoverRange,
+  MAX_RANGE_MS,
   parseKillInput,
   parseUtcTime,
   type DiscoverResult,
 } from '@/modules/battle-report/domain/discover';
-import { clusterSides, OTHER_SIDE, type PartyKey } from '@/modules/battle-report/domain/sides';
+import { clusterSides, EXCLUDED_SIDE, OTHER_SIDE, type PartyKey } from '@/modules/battle-report/domain/sides';
 import type { SideStats } from '@/modules/battle-report/domain/stats';
 
 const i18n = useI18n();
@@ -591,15 +788,130 @@ const router = useRouter();
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const mode = ref<'kill' | 'system'>('kill');
+const mode = ref<'kill' | 'system' | 'campaign'>('kill');
+const partyText = ref('');
+const opponentText = ref('');
+const rangeNote = ref('');
+
+/** 日期时间选择控件：值是毫秒时间戳，界面显示 UTC 的墙上时间 */
+const rangeValue = computed<[number, number] | null>({
+  get() {
+    const from = parseUtcTime(fromText.value);
+    const to = parseUtcTime(toText.value);
+    return from !== undefined && to !== undefined
+      ? ([utcToPickerValue(from), utcToPickerValue(to)] as [number, number])
+      : null;
+  },
+  set(value: [number, number] | null) {
+    if (!value) {
+      fromText.value = '';
+      toText.value = '';
+      return;
+    }
+    fromText.value = formatUtc(pickerValueToUtc(value[0]));
+    toText.value = formatUtc(pickerValueToUtc(value[1]));
+  },
+});
+
+/**
+ * 联盟/军团名称的自动完成。ESI 现在没有公开的名称搜索（只有要登录授权的角色搜索），
+ * zKillboard 也没有公开的搜索接口，所以候选来自三处：这个浏览器里查过的、当前战报里出现过的，
+ * 和后端在击杀里见过的联盟/军团（前缀匹配，后端不可用时没有这一项）。
+ */
+const RECENT_KEY = 'br.recentOrgs';
+const loadRecent = (): string[] => {
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((name) => typeof name === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+const recentOrgs = ref<string[]>(loadRecent());
+const rememberOrg = (name: string) => {
+  recentOrgs.value = [name, ...recentOrgs.value.filter((value) => value !== name)].slice(0, 30);
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrgs.value));
+  } catch {
+    // 存不下就只在本次页面里记着
+  }
+};
+const seenOrgNames = computed<string[]>(() => {
+  const names = new Set<string>();
+  for (const kill of result.value?.kills ?? []) {
+    for (const who of [kill.victim, ...kill.attackers]) {
+      for (const id of [who.allianceID, who.corporationID]) {
+        const name = id ? entityNames.value.get(id) : undefined;
+        if (name) names.add(name);
+      }
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+});
+/** 后端按前缀给的候选（击杀里见过的联盟和军团），按输入防抖后取；后端不可用时没有 */
+const remoteOrgs = ref(new Map<string, string[]>());
+const REMOTE_DEBOUNCE_MS = 300;
+const remoteTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const queryRemoteOrgs = (text: string) => {
+  const key = text.trim().toLowerCase();
+  if ([...key].length < 2 || remoteOrgs.value.has(key)) return;
+  clearTimeout(remoteTimers.get(key));
+  remoteTimers.set(
+    key,
+    setTimeout(async () => {
+      remoteTimers.delete(key);
+      const names = await backendNameSearch(key, ['alliance', 'corporation']);
+      remoteOrgs.value = new Map(remoteOrgs.value).set(key, names);
+    }, REMOTE_DEBOUNCE_MS),
+  );
+};
+watch([partyText, opponentText], ([party, opponent]) => {
+  queryRemoteOrgs(party);
+  queryRemoteOrgs(opponent);
+});
+onBeforeUnmount(() => {
+  for (const timer of remoteTimers.values()) clearTimeout(timer);
+});
+const orgOptions = (text: string) => {
+  const query = text.trim().toLowerCase();
+  const all = [
+    ...new Set([...recentOrgs.value, ...seenOrgNames.value, ...(remoteOrgs.value.get(query) ?? [])]),
+  ];
+  return all
+    .filter((name) => !query || name.toLowerCase().includes(query))
+    .filter((name) => name.toLowerCase() !== query)
+    .slice(0, 12)
+    .map((name) => ({ label: name, value: name }));
+};
+const RANGE_MANY = 1500;
 const killText = ref('');
-const systemID = ref<number | null>(null);
-const timeText = ref('');
+/** 追加的源击杀：把它们所在的战斗一起合并进来 */
+const extraKillText = ref('');
+const extraKills = ref<number[]>([]);
+const addExtraKill = () => {
+  const id = parseKillInput(extraKillText.value);
+  if (!id) {
+    error.value = i18n.t('br.errors.badKill');
+    return;
+  }
+  const primary = parseKillInput(killText.value);
+  if (id !== primary && !extraKills.value.includes(id)) extraKills.value = [...extraKills.value, id];
+  extraKillText.value = '';
+};
+const removeExtraKill = (id: number) => {
+  extraKills.value = extraKills.value.filter((value) => value !== id);
+};
+const systemIDs = ref<number[]>([]);
+const fromText = ref('');
+const toText = ref('');
+/** "星系与时间区间"的汇总：区间里的全部击杀合成一个单元，不做追击 */
+const rangeExpansion = ref<BattleExpansion | null>(null);
 const loading = ref(false);
 const error = ref('');
 
 const result = ref<DiscoverResult | null>(null);
-const level = ref<BattleLevel>('engagement');
+/** 按击杀查默认看整场战斗；"按系统与时间"附加模式从遭遇开始 */
+const level = ref<BattleLevel>('battle');
 const ourSideId = ref('side-1');
 const opExpansion = ref<OperationExpansion | null>(null);
 const opKey = ref('');
@@ -647,9 +959,11 @@ const onSystemSearch = (query: string) => {
   }, 200);
 };
 const systemOptions = computed(() => {
-  const chosen = systemID.value ? systemRows.value.get(systemID.value) : undefined;
   const list = [...systemSearchRows.value];
-  if (chosen && !list.some((row) => row[0] === chosen[0])) list.unshift(chosen);
+  for (const id of systemIDs.value) {
+    const chosen = systemRows.value.get(id);
+    if (chosen && !list.some((row) => row[0] === chosen[0])) list.unshift(chosen);
+  }
   return list.map((row) => ({
     value: row[0],
     label: `${systemRowName(row, lang.value)} (${row[4].toFixed(2)})`,
@@ -657,6 +971,43 @@ const systemOptions = computed(() => {
 });
 
 const systemList = (ids: number[]) => ids.map((id) => systemName(id)).join(' → ');
+
+/** 切换查询方式：丢掉上一个模式的结果，层级回到该模式的默认值 */
+const onModeChange = (value: string) => {
+  if (value !== 'kill' && value !== 'system' && value !== 'campaign') return;
+  if (mode.value === value) return;
+  stopZkbRefresh();
+  zkbTarget = undefined;
+  mode.value = value;
+  result.value = null;
+  expansion.value = null;
+  expansionSeed.value = undefined;
+  opExpansion.value = null;
+  opKey.value = '';
+  seedEngagementId.value = undefined;
+  selectedId.value = undefined;
+  expandError.value = '';
+  error.value = '';
+  level.value = value === 'kill' ? 'battle' : 'engagement';
+  router.replace({ query: {} }).catch(() => undefined);
+};
+
+/** zKill 标出的最近天体/空间站的名称；按星系懒加载，取不到的不显示 */
+const celestialNames = ref(new Map<number, string>());
+const nearName = (id: number | undefined): string | undefined =>
+  id ? celestialNames.value.get(id) : undefined;
+const loadCelestials = async (rows: { systems: number[]; locationID?: number }[]) => {
+  const bySystem = new Map<number, number[]>();
+  for (const row of rows) {
+    const system = row.systems[0];
+    if (system === undefined || !row.locationID || celestialNames.value.has(row.locationID)) continue;
+    bySystem.set(system, [...(bySystem.get(system) ?? []), row.locationID]);
+  }
+  for (const [system, ids] of bySystem) {
+    const found = await resolveCelestialNames(system, ids);
+    if (found.size) celestialNames.value = new Map([...celestialNames.value, ...found]);
+  }
+};
 
 const seedUnit = computed(() => {
   const engagement = result.value?.engagements.find((e) => e.id === seedEngagementId.value);
@@ -678,13 +1029,29 @@ const oursParties = computed(
   () => seedAnalysis.value?.sides.find((side) => side.id === ourSideId.value)?.parties ?? [],
 );
 
-const unitList = computed<BattleUnit[]>(() =>
-  level.value === 'operation'
+/** 某一层的全部单元；遭遇层在有战斗展开结果时，就是这些战斗里的遭遇 */
+const unitsOfLevel = (which: BattleLevel): BattleUnit[] =>
+  which === 'operation'
     ? (opExpansion.value?.operations ?? [])
-    : level.value === 'battle'
-      ? (expansion.value?.battles ?? [])
-      : (result.value?.engagements ?? []).map(unitOfEngagement),
-);
+    : which === 'battle'
+      ? (expansion.value?.battles ?? opExpansion.value?.battles ?? [])
+      : expansion.value
+        ? expansion.value.battles.flatMap((battle) => battle.children ?? [])
+        : (result.value?.engagements ?? []).map(unitOfEngagement);
+const unitList = computed<BattleUnit[]>(() => unitsOfLevel(level.value));
+
+/** 从"包含的遭遇/战斗"表跳到对应那一层的对应项 */
+let pendingSelect: number | undefined;
+const openChild = (child: ChildRow) => {
+  if (!unitsOfLevel(child.level).some((unit) => unit.id === child.id)) return;
+  pendingSelect = child.id;
+  if (level.value === child.level) {
+    selectedId.value = child.id;
+    pendingSelect = undefined;
+  } else {
+    level.value = child.level;
+  }
+};
 const units = computed(() =>
   unitList.value.map((unit) => ({
     unit,
@@ -712,7 +1079,7 @@ const current = computed(() => {
   } else {
     analysis = analyzeKills(unit.kills, override);
   }
-  return { unit, analysis };
+  return { unit: { ...unit, kills: analysis.kills }, analysis };
 });
 const inferredParties = computed(() => {
   const unit = currentUnit.value;
@@ -758,6 +1125,15 @@ const timeline = computed(() => {
   return buildTimeline(entry.unit.kills, entry.analysis.assignment, bucketMs);
 });
 
+/** 分享图用的图标地址（和页面上的小图标同一个图片服务） */
+const iconUrl = (category: 'alliances' | 'corporations' | 'types', id: number): string | undefined => {
+  try {
+    return getImageUrl({ category, id, size: 64 });
+  } catch {
+    return undefined;
+  }
+};
+
 const sharing = ref(false);
 const shareStatus = ref('');
 const copyShare = async () => {
@@ -767,46 +1143,73 @@ const copyShare = async () => {
   shareStatus.value = '';
   try {
     const { unit, analysis } = entry;
+    const spanMs = Date.parse(unit.endedAt) - Date.parse(unit.startedAt);
+    const durationSeconds = Math.max(60, spanMs / 1000);
+    const hours = Math.floor(durationSeconds / 3600);
+    const minutes = Math.round((durationSeconds % 3600) / 60);
     const model = buildShareModel({
-      title: `${i18n.t(`br.level.${unit.level}`)} · ${systemList(unit.systems)}`,
-      subtitle: i18n.t('br.share.range', {
+      title: systemList(unit.systems),
+      subtitle: `${i18n.t(`br.level.${unit.level}`)} · ${i18n.t('br.share.range', {
         start: formatUtc(Date.parse(unit.startedAt)),
         end: formatUtc(Date.parse(unit.endedAt)),
-      }),
-      summary: i18n.t('br.detail.summary', {
-        kills: unit.kills.length,
-        isk: formatCompactPrice(analysis.iskTotal),
-        points: analysis.pointsTotal,
-      }),
-      columns: {
-        side: i18n.t('br.detail.sideColumn'),
+      })}`,
+      metrics: [
+        { label: i18n.t('br.share.iskLost'), value: formatCompactPrice(analysis.iskTotal) },
+        {
+          label: i18n.t('br.team.shipsLost'),
+          value: String(rows.value.reduce((sum, row) => sum + row.stats.shipsLost, 0)),
+        },
+        { label: i18n.t('br.cols.pilots'), value: String(totalPilots.value) },
+        {
+          label: i18n.t('br.share.duration'),
+          value: hours ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`,
+        },
+      ],
+      durationSeconds,
+      labels: {
         pilots: i18n.t('br.cols.pilots'),
-        kills: i18n.t('br.cols.kills'),
-        losses: i18n.t('br.cols.losses'),
+        shipsLost: i18n.t('br.team.shipsLost'),
         iskKilled: i18n.t('br.cols.iskKilled'),
+        kills: i18n.t('br.cols.kills'),
         iskLost: i18n.t('br.cols.iskLost'),
         efficiency: i18n.t('br.cols.efficiency'),
-        points: i18n.t('br.cols.points'),
+        damage: i18n.t('br.team.damage'),
+        dps: i18n.t('br.share.dps'),
+        lostValue: i18n.t('br.pilots.lostValue'),
+        moreGroups: (count) => i18n.t('br.share.moreGroups', { count }),
+        morePilots: (count) => i18n.t('br.share.morePilots', { count }),
       },
-      rows: rows.value.map((row) => ({
-        id: row.id,
-        label: row.label,
-        parties: row.parties,
-        stats: row.stats,
-        ships: row.ships.map((ship) => ({
-          name: shipName(ship.typeID),
-          flown: ship.flown,
-          lost: ship.lost,
-        })),
-      })),
-      timeline: timeline.value,
-      timelineCaption: i18n.t('br.timeline.title'),
-      note: i18n.t('br.note'),
-      footer: 'EVE Multitool · zKillboard · ESI',
+      rows: rows.value.map((row) => {
+        const data = pilotData.value.get(row.id);
+        return {
+          id: row.id,
+          label: row.label,
+          stats: row.stats,
+          damage: data?.damage ?? 0,
+          groups: (data?.groups ?? []).map((group) => ({
+            icon: iconUrl(partyCategory(group.party), partyId(group.party)),
+            name: groupParts(row.id, group.party).main,
+            sub: groupParts(row.id, group.party).sub,
+            pilots: group.pilots,
+          })),
+          pilots: (data?.pilots ?? []).map((pilot) => ({
+            name: characterName(pilot.characterID),
+            shipName: shipName(pilot.ships[0] ?? 0) + (pilot.ships.length > 1 ? ` +${pilot.ships.length - 1}` : ''),
+            shipIcon: iconUrl('types', pilot.ships[0] ?? 0),
+            corpIcon: pilot.corporationID ? iconUrl('corporations', pilot.corporationID) : undefined,
+            allianceIcon: pilot.allianceID ? iconUrl('alliances', pilot.allianceID) : undefined,
+            org: orgText(pilot),
+            lostValue: pilot.lostValue,
+            losses: pilot.losses,
+            damage: pilot.damage,
+          })),
+        };
+      }),
+      footer: i18n.t('br.share.footer'),
       formatIsk: formatCompactPrice,
-      shipLine: (name, flown, lost) => `${name} ${flown}/${lost}`,
+      formatDamage,
     });
-    const blob = await canvasToBlob(renderShareCanvas(model));
+    const blob = await canvasToBlob(await renderShareCanvas(model));
     if (await copyImageBlob(blob)) {
       shareStatus.value = i18n.t('br.share.copied');
     } else {
@@ -820,10 +1223,21 @@ const copyShare = async () => {
   }
 };
 
-const moveParty = (party: PartyKey, sideId: string) => {
+/** 下拉里的"新建一方"：落到下一个没用过的 side-N */
+const NEW_SIDE = '__new';
+const nextSideId = (assignment: ReadonlyMap<PartyKey, string>): string => {
+  let max = 0;
+  for (const id of assignment.values()) {
+    const n = /^side-(\d+)$/.exec(id)?.[1];
+    if (n) max = Math.max(max, Number(n));
+  }
+  return `side-${max + 1}`;
+};
+const moveParty = (party: PartyKey, target: string) => {
   const entry = current.value;
   if (!entry) return;
   const next = new Map(entry.analysis.assignment);
+  const sideId = target === NEW_SIDE ? nextSideId(next) : target;
   next.set(party, sideId);
   manual.value = new Map(manual.value).set(unitKey(entry.unit), next);
 };
@@ -891,6 +1305,18 @@ const rows = computed<Row[]>(() => {
 });
 
 const detailTab = ref('involved');
+/** 展开了多船体明细的飞行员：拨 ID:角色 ID */
+const openShips = ref(new Set<string>());
+const shipsKey = (sideId: string, characterID: number) => `${sideId}:${characterID}`;
+const isShipsOpen = (sideId: string, characterID: number) =>
+  openShips.value.has(shipsKey(sideId, characterID));
+const toggleShips = (sideId: string, characterID: number) => {
+  const next = new Set(openShips.value);
+  const key = shipsKey(sideId, characterID);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  openShips.value = next;
+};
 const pilotData = computed(() =>
   current.value
     ? computePilots(current.value.unit.kills, current.value.analysis.assignment)
@@ -906,6 +1332,24 @@ const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.sta
 const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
 const partyId = (key: string) => Number(key.slice(2));
 const characterName = (id: number): string => entityNames.value.get(id) ?? String(id);
+const nameOf = (id: number | undefined): string | undefined =>
+  id ? (entityNames.value.get(id) ?? String(id)) : undefined;
+/** 飞行员所属的联盟与军团名：联盟在前；没有联盟就只写军团 */
+const orgText = (pilot: { corporationID?: number; allianceID?: number }): string =>
+  [nameOf(pilot.allianceID), nameOf(pilot.corporationID)].filter(Boolean).join(' · ');
+/** 一个参与方写成"联盟名 · 军团名"：联盟在前；没有联盟时军团名占联盟的位置，只写一个名字 */
+const groupParts = (sideId: string, party: string): { main: string; sub: string } => {
+  if (party.startsWith('c:')) return { main: partyName(party), sub: '' };
+  return { main: partyName(party), sub: groupCorps(sideId, party) };
+};
+/** 联盟下面实际出现的军团名 */
+const groupCorps = (sideId: string, party: string): string => {
+  const ids = new Set<number>();
+  for (const pilot of pilotData.value.get(sideId)?.pilots ?? []) {
+    if (pilot.party === party && pilot.corporationID) ids.add(pilot.corporationID);
+  }
+  return [...ids].map((id) => nameOf(id)).join(', ');
+};
 const shareOf = (value: number, total: number | undefined): number =>
   total && total > 0 ? value / total : 0;
 const formatDamage = (value: number): string =>
@@ -919,12 +1363,53 @@ const colorOfSide = (id: string): string => {
   return id === OTHER_SIDE ? OTHER_COLOR : sideColor(id, Math.max(0, index));
 };
 
+/** 各方累计曲线（总伤害、损失 ISK） */
+const curves = computed(() =>
+  current.value
+    ? buildCurves(
+        current.value.unit.kills,
+        current.value.analysis.assignment,
+        rows.value.map((row) => row.id),
+      )
+    : { startMs: 0, endMs: 0, bySide: new Map() },
+);
+const scoreCurve = ref<'isk' | 'points'>('isk');
+const timelineMetric = ref<'isk' | 'points'>('isk');
+const formatPoints = (value: number): string => String(Math.round(value));
+const curveSeries = (kind: 'damage' | 'isk' | 'points') =>
+  new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));
+
 const sideLabels = computed(() => Object.fromEntries(rows.value.map((row) => [row.id, row.label])));
 const killList = computed(() =>
   current.value ? buildKillList(current.value.unit.kills, current.value.analysis.assignment) : [],
 );
 
+const timelineKills = computed<TimelineKill[]>(() =>
+  killList.value.map((row) => ({
+    id: row.killmailID,
+    time: row.time,
+    shipTypeID: row.shipTypeID,
+    url: row.url,
+    color: row.sideId ? colorOfSide(row.sideId) : OTHER_COLOR,
+    title: `${formatUtc(Date.parse(row.time))} · ${shipName(row.shipTypeID)} · ${formatCompactPrice(row.isk)}`,
+  })),
+);
+
 const childList = computed(() => (current.value ? buildChildList(current.value.unit) : []));
+watch(childList, (list) => void loadCelestials(list), { immediate: true });
+/** 遭遇层：这一处在哪个天体/空间站附近 */
+const currentNear = computed(() => {
+  const unit = current.value?.unit;
+  return unit?.level === 'engagement' ? nearName(commonLocation(unit.kills)) : undefined;
+});
+watch(
+  current,
+  (entry) => {
+    if (entry?.unit.level !== 'engagement') return;
+    void loadCelestials([{ systems: entry.unit.systems, locationID: commonLocation(entry.unit.kills) }]);
+  },
+  { immediate: true },
+);
 const AU_KM = 149_597_871;
 const formatDistance = (km: number): string =>
   km >= 1_000_000 ? `${(km / AU_KM).toFixed(1)} AU` : `${km.toLocaleString()} km`;
@@ -973,6 +1458,12 @@ const expand = async () => {
   const seedId = seedEngagementId.value;
   const seedEngagement = found?.engagements.find((engagement) => engagement.id === seedId);
   if (!seedEngagement || seedId === undefined) return;
+  if (rangeExpansion.value) {
+    expansion.value = rangeExpansion.value;
+    expansionSeed.value = seedId;
+    selectedId.value = rangeExpansion.value.selectedID;
+    return;
+  }
   if (expansion.value && expansionSeed.value === seedId) {
     selectedId.value = expansion.value.selectedID;
     return;
@@ -981,9 +1472,21 @@ const expand = async () => {
   expandError.value = '';
   try {
     const seed = unitOfEngagement(seedEngagement);
+    const focusKillIDs = (zkbTarget ?? []).flatMap((t) => (t.focusKillID ? [t.focusKillID] : []));
+    const extraKillsFound = (found?.engagements ?? [])
+      .filter((engagement) => engagement.id !== seedId)
+      .flatMap((engagement) => engagement.kills)
+      .filter((kill) => focusKillIDs.includes(kill.killmailID));
     const expanded = await expandBattles(
       killSource,
-      { seed, kills: seed.kills, marginMs: 30 * 60_000 },
+      {
+        seed,
+        kills: seed.kills,
+        marginMs: 30 * 60_000,
+        focusKillID: focusKillIDs[0],
+        focusKillIDs,
+        extraKills: extraKillsFound,
+      },
       loadTopology,
     );
     expansion.value = expanded;
@@ -1035,17 +1538,24 @@ const expandOperation = async () => {
 watch(level, async (value) => {
   if (value === 'battle') {
     await expand();
+    if (pendingSelect !== undefined && unitsOfLevel('battle').some((u) => u.id === pendingSelect)) {
+      selectedId.value = pendingSelect;
+    }
   } else if (value === 'operation') {
     await expandOperation();
   } else {
-    selectedId.value = seedEngagementId.value;
+    selectedId.value = pendingSelect ?? seedEngagementId.value;
   }
+  pendingSelect = undefined;
 });
 watch(ourSideId, async () => {
   if (level.value === 'operation') await expandOperation();
 });
 watch(selectedId, (id) => {
-  if (level.value === 'engagement') seedEngagementId.value = id;
+  // 只有第一次查询里的遭遇能当战斗层的起点；战斗里新聚出来的遭遇不行
+  if (level.value === 'engagement' && result.value?.engagements.some((e) => e.id === id)) {
+    seedEngagementId.value = id;
+  }
 });
 
 /**
@@ -1055,7 +1565,12 @@ watch(selectedId, (id) => {
 const zkbPending = ref(0);
 const ZKB_POLL_MS = 20_000;
 const ZKB_MAX_POLLS = 45;
-let zkbTarget: { systemID: number; atMs: number; focusKillID?: number } | undefined;
+interface DiscoverTarget {
+  systemID: number;
+  atMs: number;
+  focusKillID?: number;
+}
+let zkbTarget: DiscoverTarget[] | undefined;
 let zkbTimer: ReturnType<typeof setTimeout> | undefined;
 let zkbPolls = 0;
 
@@ -1079,7 +1594,7 @@ const scheduleZkbRefresh = () => {
       return;
     }
     try {
-      const found = await discoverEngagements(killSource, target);
+      const found = await discoverAll(killSource, target);
       if (zkbTarget !== target) return;
       const keep = selectedId.value;
       result.value = found;
@@ -1105,11 +1620,130 @@ onBeforeUnmount(() => {
   stopZkbRefresh();
 });
 
+/** 星系 + 时间区间：直接统计这些星系在区间里的全部击杀 */
+const runRange = async () => {
+  const fromMs = parseUtcTime(fromText.value);
+  const toMs = parseUtcTime(toText.value);
+  if (!systemIDs.value.length) {
+    error.value = i18n.t('br.errors.noSystem');
+    return;
+  }
+  if (fromMs === undefined || toMs === undefined) {
+    error.value = i18n.t('br.errors.badTime');
+    return;
+  }
+  if (toMs <= fromMs || toMs - fromMs > MAX_RANGE_MS) {
+    error.value = i18n.t('br.errors.badRange');
+    return;
+  }
+  loading.value = true;
+  const found = await discoverRange(killSource, systemIDs.value, fromMs, Math.min(toMs, Date.now()));
+  await presentRange(found, systemIDs.value, {
+    systems: systemIDs.value.join(','),
+    from: fromText.value.trim(),
+    to: toText.value.trim(),
+  });
+};
+
+/** 战役：一方视角（可选对手）、一段时间、全宇宙 */
+const runCampaign = async () => {
+  const fromMs = parseUtcTime(fromText.value);
+  const toMs = parseUtcTime(toText.value);
+  if (!partyText.value.trim()) {
+    error.value = i18n.t('br.errors.noParty');
+    return;
+  }
+  if (fromMs === undefined || toMs === undefined) {
+    error.value = i18n.t('br.errors.badTime');
+    return;
+  }
+  if (toMs <= fromMs || toMs - fromMs > MAX_RANGE_MS) {
+    error.value = i18n.t('br.errors.badRange');
+    return;
+  }
+  loading.value = true;
+  const party = await resolveOrganization(partyText.value);
+  if (!party) {
+    error.value = i18n.t('br.errors.partyNotFound', { name: partyText.value.trim() });
+    return;
+  }
+  let opponent: Awaited<ReturnType<typeof resolveOrganization>>;
+  if (opponentText.value.trim()) {
+    opponent = await resolveOrganization(opponentText.value);
+    if (!opponent) {
+      error.value = i18n.t('br.errors.partyNotFound', { name: opponentText.value.trim() });
+      return;
+    }
+  }
+  rememberOrg(party.name);
+  partyText.value = party.name;
+  if (opponent) {
+    rememberOrg(opponent.name);
+    opponentText.value = opponent.name;
+  }
+  const found = await discoverCampaign(killSource, party, opponent, fromMs, Math.min(toMs, Date.now()));
+  const key = (o: { type: string; id: number }) => `${o.type === 'allianceID' ? 'a' : 'c'}:${o.id}`;
+  await presentRange(found, [], {
+    campaign: key(party),
+    ...(opponent ? { vs: key(opponent) } : {}),
+    from: fromText.value.trim(),
+    to: toText.value.trim(),
+  });
+  entityNames.value = new Map([
+    ...entityNames.value,
+    [party.id, party.name],
+    ...(opponent ? [[opponent.id, opponent.name] as [number, string]] : []),
+  ]);
+};
+
+/** 区间模式和战役模式共用：结果摆成"区间汇总 + 各处遭遇" */
+const presentRange = async (
+  found: DiscoverResult,
+  systems: number[],
+  query: Record<string, string>,
+) => {
+  const fromMs = found.fromMs;
+  const toMs = found.toMs;
+  result.value = found;
+  expansion.value = null;
+  expansionSeed.value = undefined;
+  opExpansion.value = null;
+  opKey.value = '';
+  ourSideId.value = 'side-1';
+  expandError.value = '';
+  manual.value = new Map();
+  searchedSystem.value = systems[0] ?? found.kills[0]?.solarSystemID ?? 0;
+  seedEngagementId.value = found.selectedID;
+  selectedId.value = found.selectedID;
+  zkbTarget = undefined;
+  if (found.kills.length) {
+    const unit = unitOfRange(found.engagements, found.kills);
+    rangeExpansion.value = {
+      kills: found.kills,
+      battles: [unit],
+      selectedID: unit.id,
+      fromMs,
+      toMs,
+      tracked: [],
+    };
+    level.value = 'battle';
+    expansion.value = rangeExpansion.value;
+    expansionSeed.value = found.selectedID;
+    selectedId.value = unit.id;
+  } else {
+    rangeExpansion.value = null;
+    level.value = 'engagement';
+  }
+  rangeNote.value = found.kills.length >= RANGE_MANY ? i18n.t('br.status.manyKills', { count: found.kills.length }) : '';
+  await loadLabels(found.kills, [...new Set([...systems, ...found.kills.map((k) => k.solarSystemID)])]);
+  router.replace({ query }).catch(() => undefined);
+};
+
 const run = async () => {
   stopZkbRefresh();
   zkbPolls = 0;
   error.value = '';
-  let target: { systemID: number; atMs: number; focusKillID?: number };
+  let targets: DiscoverTarget[];
   let query: Record<string, string>;
   try {
     if (mode.value === 'kill') {
@@ -1125,25 +1759,33 @@ const run = async () => {
         loading.value = false;
         return;
       }
-      target = { systemID: kill.solarSystemID, atMs: Date.parse(kill.time), focusKillID: killID };
+      targets = [{ systemID: kill.solarSystemID, atMs: Date.parse(kill.time), focusKillID: killID }];
+      for (const extraID of extraKills.value) {
+        const [extra] = await killSource.getKillmails({ entity: { type: 'killID', id: extraID } });
+        if (extra) {
+          targets.push({
+            systemID: extra.solarSystemID,
+            atMs: Date.parse(extra.time),
+            focusKillID: extraID,
+          });
+        }
+      }
       query = { kill: String(killID) };
+      if (extraKills.value.length) query.kills = extraKills.value.join(',');
+    } else if (mode.value === 'campaign') {
+      await runCampaign();
+      return;
     } else {
-      const atMs = parseUtcTime(timeText.value);
-      if (!systemID.value) {
-        error.value = i18n.t('br.errors.noSystem');
-        return;
-      }
-      if (atMs === undefined) {
-        error.value = i18n.t('br.errors.badTime');
-        return;
-      }
-      loading.value = true;
-      target = { systemID: systemID.value, atMs };
-      query = { system: String(systemID.value), time: timeText.value.trim() };
+      await runRange();
+      return;
     }
-    const found = await discoverEngagements(killSource, target);
+    rangeExpansion.value = null;
+    const target = targets[0]!;
+    const found = await discoverAll(killSource, targets);
     result.value = found;
-    level.value = 'engagement';
+    const wanted: BattleLevel = mode.value === 'kill' ? 'battle' : 'engagement';
+    const levelChanged = level.value !== wanted;
+    level.value = wanted;
     expansion.value = null;
     expansionSeed.value = undefined;
     opExpansion.value = null;
@@ -1154,10 +1796,12 @@ const run = async () => {
     searchedSystem.value = target.systemID;
     seedEngagementId.value = found.selectedID;
     selectedId.value = found.selectedID;
-    await loadLabels(found.kills, [target.systemID]);
+    await loadLabels(found.kills, [...new Set(targets.map((t) => t.systemID))]);
     router.replace({ query }).catch(() => undefined);
-    zkbTarget = target;
+    zkbTarget = targets;
     scheduleZkbRefresh();
+    // 层级没变时 watch 不会触发，默认的战斗层要自己展开一次
+    if (wanted === 'battle' && !levelChanged) await expand();
   } catch (caught) {
     error.value = i18n.t('br.errors.failed', { message: (caught as Error).message });
   } finally {
@@ -1170,21 +1814,48 @@ onMounted(async () => {
   if (typeof kill === 'string') {
     mode.value = 'kill';
     killText.value = kill;
+    const more = typeof route.query.kills === 'string' ? route.query.kills : '';
+    extraKills.value = more
+      .split(',')
+      .map((value) => Number(value))
+      .filter((value) => Number.isSafeInteger(value) && value > 0);
     await run();
-  } else if (typeof system === 'string' && typeof time === 'string') {
+  } else if (typeof route.query.campaign === 'string') {
+    mode.value = 'campaign';
+    const organizationLink = (value: string) =>
+      `${value.startsWith('a:') ? '/alliance/' : '/corporation/'}${value.slice(2)}`;
+    partyText.value = organizationLink(route.query.campaign);
+    if (typeof route.query.vs === 'string') opponentText.value = organizationLink(route.query.vs);
+    fromText.value = typeof route.query.from === 'string' ? route.query.from : '';
+    toText.value = typeof route.query.to === 'string' ? route.query.to : '';
+    await run();
+  } else if (typeof route.query.systems === 'string' || typeof system === 'string') {
     mode.value = 'system';
-    const id = Number(system);
-    if (Number.isInteger(id) && id > 0) {
-      const row = await getSystemRow(id).catch(() => undefined);
-      if (row) {
-        systemRows.value.set(id, row);
-        systemRows.value = new Map(systemRows.value);
-        systemSearchRows.value = [row];
-      }
-      systemID.value = id;
-      timeText.value = time;
-      await run();
+    const ids = (typeof route.query.systems === 'string' ? route.query.systems : String(system))
+      .split(',')
+      .map((value) => Number(value))
+      .filter((value) => Number.isSafeInteger(value) && value > 0);
+    if (!ids.length) return;
+    const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
+    for (const row of rows) {
+      if (row) systemRows.value.set(row[0], row);
     }
+    systemRows.value = new Map(systemRows.value);
+    systemSearchRows.value = rows.filter((row): row is SdeSystemSearchRow => !!row);
+    systemIDs.value = ids;
+    if (typeof route.query.from === 'string' && typeof route.query.to === 'string') {
+      fromText.value = route.query.from;
+      toText.value = route.query.to;
+    } else if (typeof time === 'string') {
+      // 旧链接：单个时间点，取前后各一小时
+      const at = parseUtcTime(time);
+      if (at === undefined) return;
+      fromText.value = formatUtc(at - 3_600_000);
+      toText.value = formatUtc(at + 3_600_000);
+    } else {
+      return;
+    }
+    await run();
   }
 });
 </script>
@@ -1266,6 +1937,72 @@ onMounted(async () => {
 .br-item.is-active {
   border-color: var(--accent);
   background: var(--panel-2);
+}
+.br-ship-toggle {
+  margin-left: var(--s2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #f0a830);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.br-ship-use td {
+  background: rgba(255, 255, 255, 0.03);
+}
+.br-pilot-ship {
+  padding-left: var(--s6);
+}
+.br-kill-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.br-extra-kills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.br-extra-kills :deep(.n-input) {
+  max-width: 320px;
+}
+.br-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 2px var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+}
+.br-chip button,
+.br-arrow {
+  padding: 0 var(--s2);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.br-arrow {
+  font-size: var(--t-sm);
+}
+.br-arrow:hover:not(:disabled),
+.br-chip button:hover {
+  color: var(--accent, #f0a830);
+}
+.br-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.br-curve-switch {
+  margin-bottom: var(--s3);
+}
+.br-child-link {
+  color: inherit;
+  text-decoration: underline dotted;
 }
 .br-muted {
   color: var(--muted);

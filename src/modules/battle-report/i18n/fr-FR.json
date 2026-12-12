@@ -6,16 +6,29 @@
     "input": {
       "mode": {
         "kill": "Killmail",
-        "system": "Système et heure"
+        "system": "Systèmes et plage horaire",
+        "campaign": "Campagne"
       },
       "kill": "Lien ou ID du killmail",
       "killHint": "Un lien de killmail zKillboard ou ESI, ou l’ID numérique",
-      "system": "Système solaire",
+      "system": "Systèmes (plusieurs)",
       "systemHint": "Rechercher par nom ou ID",
       "time": "Heure (UTC)",
       "timeHint": "Par exemple 2026-12-01 18:30",
       "run": "Trouver les combats",
-      "running": "Recherche…"
+      "running": "Recherche…",
+      "addKill": "Ajouter",
+      "addKillHint": "Ajouter un autre killmail source (lien ou ID)",
+      "removeKill": "Retirer",
+      "from": "De (UTC)",
+      "to": "À (UTC)",
+      "party": "Camp (alliance ou corporation)",
+      "partyHint": "Nom exact, ID ou lien zKillboard",
+      "opponent": "Adversaire (facultatif)",
+      "opponentHint": "Vide pour tous les adversaires",
+      "campaignHint": "Tout ce qu’une alliance ou corporation a fait dans tout l’univers sur une période ; avec un adversaire, seulement les combats entre les deux.",
+      "systemModeHint": "Additionne tous les killmails des systèmes choisis sur une plage horaire.",
+      "range": "Plage horaire (UTC)"
     },
     "errors": {
       "badKill": "Ce n’est ni un lien ni un ID de killmail.",
@@ -23,12 +36,16 @@
       "noSystem": "Choisissez un système solaire.",
       "notFound": "zKillboard ne connaît pas ce killmail.",
       "failed": "Impossible de charger les killmails : {message}",
-      "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}"
+      "trackFailed": "Impossible de suivre la bataille à travers les systèmes : {message}",
+      "badRange": "La fin doit suivre le début, et la plage ne dépasse pas 72 heures.",
+      "noParty": "Saisissez l’alliance ou la corporation.",
+      "partyNotFound": "Aucune alliance ni corporation nommée « {name} » (nom exact, ID ou lien requis)."
     },
     "status": {
       "zkbFilling": "Les points, la valeur et d’autres données zKillboard de {count} killmails sont en cours de récupération sur le serveur ; la page se met à jour toute seule.",
       "loading": "Récupération des killmails sur zKillboard…",
-      "tracking": "Suivi des principaux camps à travers les systèmes…"
+      "tracking": "Suivi des principaux camps à travers les systèmes…",
+      "manyKills": "{count} killmails sur cette plage : une plage plus courte charge plus vite et se lit mieux."
     },
     "results": {
       "title": "Engagements",
@@ -47,7 +64,13 @@
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
       "moveTo": "Déplacer vers un autre camp",
-      "reset": "Réinitialiser les camps"
+      "reset": "Réinitialiser les camps",
+      "newSide": "Nouveau camp",
+      "exclude": "Exclure (ne compte pour aucun camp)",
+      "excluded": "Exclus (non comptés)",
+      "noAlliance": "sans alliance",
+      "moveLeft": "Vers le camp précédent",
+      "moveRight": "Vers le camp suivant (nouveau depuis le dernier)"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -64,11 +87,14 @@
       "battle": "Bataille",
       "hint": "Un engagement est un lieu dans un système. Une bataille regroupe plusieurs lieux ou une poursuite entre systèmes. Une opération regroupe plusieurs batailles de la même flotte en quelques heures, même contre des ennemis différents.",
       "operation": "Opération",
-      "ourSide": "Notre camp"
+      "ourSide": "Notre camp",
+      "hintKill": "Un engagement est un lieu dans un système. Une bataille réunit plusieurs lieux, ou une poursuite entre systèmes.",
+      "range": "Total de la plage",
+      "hintRange": "Le total de la plage compte tous les killmails des systèmes choisis sur la période, sans poursuite. Les rencontres sont des combats en un lieu d’un système."
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
-      "axis": "{start} – {end} UTC, {minutes} min par barre"
+      "axis": "{start} – {end} UTC, {minutes} min par intervalle"
     },
     "links": {
       "title": "Pourquoi c’est une même bataille",
@@ -76,7 +102,7 @@
       "kind": {
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
-        "jump": "Saut ou cyno, {ly} al",
+        "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
         "wormhole": "Trou de ver possible",
         "same-fleet": "Même noyau de flotte"
       },
@@ -91,7 +117,14 @@
       "copied": "Image copiée dans le presse-papiers.",
       "downloaded": "Le navigateur a refusé la copie, l’image a été téléchargée à la place.",
       "failed": "Impossible de créer l’image.",
-      "range": "{start} – {end} UTC"
+      "range": "{start} – {end} UTC",
+      "moreGroups": "+{count} de plus",
+      "iskLost": "ISK perdus",
+      "duration": "Durée",
+      "dps": "DPS",
+      "morePilots": "+{count} pilotes de plus",
+      "dpsNote": "DPS = dégâts ÷ la durée indiquée ci-dessus.",
+      "footer": "Généré par EVE Multitool · Données : zKillboard, ESI"
     },
     "kills": {
       "time": "Heure (UTC)",
@@ -108,7 +141,9 @@
       "place": "Lieu",
       "value": "Valeur",
       "offset": "à {distance} du premier point ici",
-      "inside": "{count} engagements"
+      "inside": "{count} engagements",
+      "near": "près de {name}",
+      "open": "Ouvrir cet engagement"
     },
     "head": {
       "duration": "{minutes} min",
@@ -130,7 +165,8 @@
     "pilots": {
       "pilot": "Pilote",
       "damage": "Dégâts",
-      "lostValue": "Valeur perdue"
+      "lostValue": "Valeur perdue",
+      "shipTypes": "{count} types de vaisseau"
     },
     "damage": {
       "byShip": "Dégâts par type de vaisseau",
@@ -141,6 +177,13 @@
       "inferred": "Déduit des killmails récents",
       "detail": "Sur {looked} killmails récents : {together} avec ce camp, {against} contre",
       "looking": "Recherche des killmails récents des groupes isolés…"
+    },
+    "curves": {
+      "damage": "Dégâts totaux cumulés",
+      "isk": "ISK perdus cumulés (valeur des vaisseaux détruits du camp)",
+      "points": "Points cumulés (gagnés en détruisant des vaisseaux)",
+      "switchIsk": "ISK perdus",
+      "switchPoints": "Points"
     }
   }
 }

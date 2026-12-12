@@ -3,7 +3,7 @@ import { analyzeKills } from '../analysis';
 import { linkBetween, mergeBattles, overlapRatio, DEFAULT_BATTLE_OPTIONS } from '../battle';
 import { clusterEngagements } from '../engagement';
 import { normalizeKills } from '../normalize';
-import { buildTimeline } from '../timeline';
+import { buildTimeline, cumulativeBySide } from '../timeline';
 import { buildTopology } from '../topology';
 import { entityOfParty, expandBattles, topParties } from '../track';
 import type { KillSource } from '../discover';
@@ -22,6 +22,20 @@ const kill = (minutes: number, system: number, v: number, a: number): BattleKill
   zkb: { totalValue: 100, points: 1, npc: false, solo: false, awox: false, labels: [] },
   victim: { allianceID: 1, characterID: v, shipTypeID: 587, damageTaken: 1 },
   attackers: [{ allianceID: 2, characterID: a, shipTypeID: 588, damageDone: 1, finalBlow: true }],
+});
+
+/** 联盟 va 的受害者被联盟 aa 的攻击者击杀 */
+const killBetween = (
+  minutes: number,
+  system: number,
+  va: number,
+  aa: number,
+  v: number,
+  a: number,
+): BattleKillmail => ({
+  ...kill(minutes, system, v, a),
+  victim: { allianceID: va, characterID: v, shipTypeID: 587, damageTaken: 1 },
+  attackers: [{ allianceID: aa, characterID: a, shipTypeID: 588, damageDone: 1, finalBlow: true }],
 });
 
 /** 一个系统里的 3 封击杀，参战角色是 base+0..2 与 base+100..102 */
@@ -118,7 +132,7 @@ describe('mergeBattles', () => {
   });
 
   it('间隔太长不合并', () => {
-    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(60, 2, 1000)]);
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(90, 2, 1000)]);
     expect(mergeBattles(engagements, topology({ gates: [[1, 2]] }))).toHaveLength(2);
   });
 
@@ -179,6 +193,34 @@ describe('analyzeKills 手动调整', () => {
   });
 });
 
+describe('analyzeKills 排除', () => {
+  it('被排除的一方不进任何统计，击杀里也去掉', () => {
+    const kills = normalizeKills(fight(0, 1, 1000));
+    const auto = analyzeKills(kills);
+    const moved = new Map(auto.assignment);
+    moved.set('a:2', 'excluded');
+    const result = analyzeKills(kills, moved);
+    expect(result.excluded).toEqual(['a:2']);
+    expect(result.other).not.toContain('a:2');
+    expect(result.sides.flatMap((side) => side.parties)).not.toContain('a:2');
+    expect(result.stats.has('excluded')).toBe(false);
+    expect(result.kills).toHaveLength(kills.length);
+    expect(result.kills.every((k) => k.victim.allianceID !== 2)).toBe(true);
+    expect(result.kills.every((k) => k.attackers.every((a) => a.allianceID !== 2))).toBe(true);
+  });
+});
+
+describe('analyzeKills 排除受害者', () => {
+  it('受害者被排除的击杀整封丢掉', () => {
+    const kills = normalizeKills(fight(0, 1, 1000));
+    const moved = new Map(analyzeKills(kills).assignment);
+    moved.set('a:1', 'excluded');
+    const result = analyzeKills(kills, moved);
+    expect(result.kills.every((k) => k.victim.allianceID !== 1)).toBe(true);
+    expect(result.kills.length).toBeLessThan(kills.length);
+  });
+});
+
 describe('buildTimeline', () => {
   it('按分钟分桶，空桶保留，损失记在受害者那一拨', () => {
     const kills = normalizeKills([kill(0, 1, 1, 101), kill(3, 1, 2, 102)]);
@@ -187,8 +229,25 @@ describe('buildTimeline', () => {
     expect(timeline.buckets).toHaveLength(4);
     expect(timeline.buckets[1]!.bySide.size).toBe(0);
     const victimSide = assignment.get('a:1')!;
-    expect(timeline.buckets[0]!.bySide.get(victimSide)).toEqual({ losses: 1, iskLost: 100 });
+    expect(timeline.buckets[0]!.bySide.get(victimSide)).toMatchObject({ losses: 1, iskLost: 100, pointsLost: 1 });
     expect(buildTimeline([], assignment).buckets).toEqual([]);
+  });
+});
+
+describe('cumulativeBySide', () => {
+  it('按时间段累加，空桶保持上一段的总量', () => {
+    const timeline = {
+      bucketMs: 60_000,
+      startMs: 0,
+      buckets: [
+        { at: 0, bySide: new Map([['s', { losses: 1, iskLost: 100, pointsLost: 2 }]]) },
+        { at: 60_000, bySide: new Map() },
+        { at: 120_000, bySide: new Map([['s', { losses: 1, iskLost: 50, pointsLost: 3 }]]) },
+      ],
+    };
+    expect(cumulativeBySide(timeline, ['s'], 'isk').get('s')).toEqual([100, 100, 150]);
+    expect(cumulativeBySide(timeline, ['s'], 'points').get('s')).toEqual([2, 2, 5]);
+    expect(cumulativeBySide(timeline, ['x'], 'isk').get('x')).toEqual([0, 0, 0]);
   });
 });
 
@@ -229,5 +288,119 @@ describe('track', () => {
     expect(result.battles).toHaveLength(1);
     expect(result.battles[0]!.systems).toEqual([1, 2]);
     expect(result.selectedID).toBe(result.battles[0]!.id);
+  });
+
+  it('追击链上夹着单封击杀、跨进虫洞星系、窗口随战斗向外延伸 → 合并成一场战斗', async () => {
+    const J1 = 31000001;
+    const J2 = 31000002;
+    // 起点遭遇 → 单封（同星系）→ 单封（另一虫洞）→ 单封 → 第二处遭遇 → 一小时内同一批人再死一艘
+    const seedKills = fight(0, J1, 1000);
+    const chain = [
+      kill(14, J1, 1000, 1100),
+      kill(27, J2, 1001, 1101),
+      kill(40, J1, 1002, 1102),
+      ...fight(53, J1, 1000),
+      kill(110, J2, 1000, 1100),
+    ];
+    const everything = [...seedKills, ...chain];
+    const source: KillSource = {
+      async getKillmails(query) {
+        return query.page && query.page > 1 ? [] : [...everything].reverse();
+      },
+    };
+    const [engagement] = engagementsOf(seedKills);
+    const seed = {
+      id: engagement!.id,
+      level: 'engagement' as const,
+      systems: [J1],
+      startedAt: engagement!.startedAt,
+      endedAt: engagement!.endedAt,
+      kills: engagement!.kills,
+    };
+    const result = await expandBattles(
+      source,
+      { seed, kills: seed.kills, marginMs: 30 * 60_000, now: T0 + 12 * 3600_000 },
+      async () => topology({}),
+    );
+    expect(result.battles).toHaveLength(1);
+    const battle = result.battles[0]!;
+    expect(battle.kills).toHaveLength(everything.length);
+    expect(battle.systems).toEqual([J1, J2]);
+    expect(result.selectedID).toBe(battle.id);
+  });
+
+  it('只有一次的单封击杀本身不成遭遇，但在 mergeBattles 里可以和遭遇连起来', () => {
+    const near = fight(0, 1, 1000);
+    const single = kill(12, 1, 1000, 1100);
+    const { engagements } = clusterEngagements(normalizeKills([...near, single]), { minKills: 1 });
+    expect(engagements).toHaveLength(2);
+    expect(mergeBattles(engagements, topology({}))).toHaveLength(1);
+  });
+
+  it('参战者高度重合时，追击间隔放宽到一小时；重合低时仍是半小时', () => {
+    const a = fight(0, 1, 1000);
+    const b = fight(55, 2, 1000);
+    const c = fight(55, 2, 1002);
+    expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(1);
+    expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(2);
+  });
+
+  it('追击只收源击杀那两拨对上的交火：同星系同时间的无关混战、我方打路人都不算', async () => {
+    const seedKills = fight(0, 1, 1000);
+    // 联盟 3 打联盟 4：同星系、同时间，但和源击杀的两拨（联盟 1、2）无关
+    const bystanders = [0, 1, 2].map((i) => killBetween(8 + i, 1, 3, 4, 7000 + i, 7100 + i));
+    // 我方（联盟 2）打一个路人（联盟 5）：只有一拨人出现
+    const farmed = killBetween(12, 1, 5, 2, 8000, 1100);
+    const everything = [...seedKills, ...bystanders, farmed];
+    const source: KillSource = {
+      async getKillmails(query) {
+        return query.page && query.page > 1 ? [] : [...everything].reverse();
+      },
+    };
+    const [engagement] = engagementsOf(seedKills);
+    const seed = {
+      id: engagement!.id,
+      level: 'engagement' as const,
+      systems: [1],
+      startedAt: engagement!.startedAt,
+      endedAt: engagement!.endedAt,
+      kills: engagement!.kills,
+    };
+    const result = await expandBattles(
+      source,
+      { seed, kills: seed.kills, marginMs: 30 * 60_000, now: T0 + 6 * 3600_000 },
+      async () => topology({}),
+    );
+    expect(result.battles.flatMap((b) => b.kills)).toHaveLength(seedKills.length);
+  });
+
+  it('从同一场战斗里的任何一封进入，结果都一样', async () => {
+    const seedKills = [killBetween(0, 1, 1, 2, 1000, 1100), killBetween(1, 1, 3, 4, 2000, 2100)];
+    const later = killBetween(8, 1, 4, 3, 2100, 2000);
+    const everything = [...seedKills, later];
+    const source: KillSource = {
+      async getKillmails(query) {
+        return query.page && query.page > 1 ? [] : [...everything].reverse();
+      },
+    };
+    const seed = {
+      id: seedKills[0]!.killmailID,
+      level: 'engagement' as const,
+      systems: [1],
+      startedAt: seedKills[0]!.time,
+      endedAt: seedKills[1]!.time,
+      kills: normalizeKills(seedKills),
+    };
+    const run = (focusKillID?: number) =>
+      expandBattles(
+        source,
+        { seed, kills: seed.kills, marginMs: 30 * 60_000, focusKillID, now: T0 + 6 * 3600_000 },
+        async () => topology({}),
+      );
+    const idsOf = async (focusKillID: number) =>
+      (await run(focusKillID)).kills.map((k) => k.killmailID).sort((a, b) => a - b);
+    // 同一处交火里的两封都在战斗里，后面联盟 3 与 4 的那封也连得上；不管从哪一封进入，结果一样
+    const everyKill = [...seedKills, later].map((k) => k.killmailID).sort((a, b) => a - b);
+    for (const entry of everyKill) expect(await idsOf(entry)).toEqual(everyKill);
   });
 });

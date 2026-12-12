@@ -1,0 +1,217 @@
+{
+  "log": {
+    "title": "Análisis de registros",
+    "kicker": "FUSIÓN DE GAMELOGS",
+    "intro": "Suelta los registros de combate de varios miembros de la flota para fusionarlos: daño, reparaciones, neuts y control por jugador; los eventos duplicados cuentan una sola vez.",
+    "privacy": "Los registros se analizan en tu navegador y nunca se suben.",
+    "drop": "Suelta aquí los .txt de Gamelog o haz clic para elegirlos",
+    "parsing": "Analizando {name} ({done}/{total})",
+    "clear": "Vaciar todo",
+    "failed": "No se pudo leer {name}",
+    "notice": {
+      "anonymous": "Se ignoraron {n} archivos de sesiones sin iniciar (sin oyente).",
+      "duplicates": "Se omitieron {n} archivos idénticos.",
+      "overlaps": "{n} pares de archivos del mismo personaje se solapan en el tiempo; se conservaron todos los eventos.",
+      "unknown": "{n} líneas de combate no se reconocieron y no se cuentan. Las más comunes:"
+    },
+    "settings": {
+      "gap": "Pausa inactiva (s)",
+      "gapHint": "Las pausas entre disparos mayores que esto no cuentan como tiempo activo para el DPS medio."
+    },
+    "coverage": {
+      "title": "Cobertura",
+      "note": "Las cifras del equipo solo incluyen los personajes subidos. Son un mínimo, no toda la flota.",
+      "character": "Personaje",
+      "files": "Archivos",
+      "from": "Desde (UTC)",
+      "to": "Hasta (UTC)",
+      "events": "Eventos"
+    },
+    "players": {
+      "title": "Jugadores",
+      "hint": "Agrupa los personajes de la misma persona en un jugador para sumarlos.",
+      "own": "Jugador propio"
+    },
+    "summary": {
+      "title": "Resumen por jugador",
+      "player": "Jugador",
+      "damage": "Daño causado",
+      "avgDps": "DPS medio",
+      "peak30": "Pico 30 s",
+      "taken": "Daño recibido",
+      "repOut": "Reparado (dado)",
+      "repIn": "Reparado (recibido)",
+      "neutIn": "Neutralizado (GJ)",
+      "ewarIn": "Control recibido",
+      "missRate": "Tasa de fallo",
+      "team": "Total de personajes subidos",
+      "deflected": "{n} de daño a estructuras fue eliminado por el límite de daño de la estructura y no se cuenta.",
+      "efficiency": "Eficiencia de DPS",
+      "efficiencyNote": "La eficiencia es una estimación: DPS medio dividido por el mayor DPS en 30 segundos de este jugador en los registros, porque no se dispone del DPS del ajuste. No es una comparación con el DPS teórico de la nave."
+    },
+    "timeline": {
+      "title": "Línea de tiempo",
+      "taken": "Daño recibido (todos)",
+      "bucket": "{n} s por barra"
+    },
+    "pairing": {
+      "title": "Fusión de ambas vistas",
+      "paired": "{n} eventos aparecen en ambos registros y cuentan una vez.",
+      "giverOnly": "{n} solo en el registro de quien lo da (el receptor no subió el suyo).",
+      "receiverOnly": "{n} solo en el registro del receptor (mínimo).",
+      "anomalies": "{n} eventos no se pudieron emparejar aunque ambos subieron registros (desfase horario, análisis o valores distintos).",
+      "ambiguous": "{n} pares tenían varios candidatos igual de buenos y podrían estar con el personaje equivocado.",
+      "offset": "Desfase de reloj de {receiver} respecto a {giver}: {sec} s",
+      "none": "Solo se subió un personaje, así que aún no hay nada que fusionar."
+    },
+    "targets": {
+      "title": "Daño por objetivo",
+      "target": "Objetivo",
+      "damage": "Daño",
+      "share": "Parte",
+      "top": "Mayores contribuyentes",
+      "more": "{n} objetivos más no se muestran"
+    },
+    "focus": {
+      "title": "Fuego concentrado",
+      "overall": "Toda la pelea",
+      "windowed": "En ventanas de {n} s",
+      "formula": "Tasa de concentración = daño al objetivo más dañado ÷ todo el daño de los personajes subidos. 100 % significa que todo fue a un solo objetivo; con N objetivos iguales es 1/N. Usa el daño realmente causado, no el DPS teórico. El valor por ventanas hace lo mismo en cada ventana y promedia por daño, así que cambiar de objetivo en equipo no lo reduce.",
+      "targets": "{n} objetivos recibieron al menos el 5 % del daño."
+    },
+    "control": {
+      "title": "Control y supresión",
+      "note": "El registro no tiene línea de fin para estos efectos; cada tramo agrupa ciclos de una fuente con huecos de como máximo {gap} s. Las duraciones son estimadas.",
+      "character": "Personaje",
+      "direction": "Dirección",
+      "type": "Efecto",
+      "other": "Origen / objetivo",
+      "start": "Inicio (UTC)",
+      "duration": "Duración (s)",
+      "cycles": "Ciclos",
+      "energy": "Energía (GJ)",
+      "in": "Recibido",
+      "out": "Aplicado",
+      "scram": "Bloqueo de salto",
+      "disrupt": "Interrupción de salto",
+      "ecm": "Interferencia ECM",
+      "neut": "Neutralizador",
+      "nos": "Drenaje de energía",
+      "more": "{n} tramos más no se muestran"
+    },
+    "fit": {
+      "calc": "Calcular el DPS teórico de {name} con la nave actual",
+      "result": "{ship}: teórico {dps} DPS; media de este registro {avg}. La columna de eficiencia muestra ahora media ÷ teórico (marcado con *).",
+      "grant": "Autorizar",
+      "missingScope": "Requiere permiso para leer la nave actual y los activos. Sin él se usa el mayor DPS en 30 segundos de los registros.",
+      "unauthorized": "Vuelve a iniciar sesión para leer la nave de este personaje.",
+      "rateLimited": "ESI limita las solicitudes; inténtalo de nuevo en {n} s.",
+      "noFit": "No se encontraron módulos instalados en la nave actual (puede estar solo en la cápsula).",
+      "other": "No se pudo leer la nave o su ajuste desde ESI.",
+      "note": "El DPS teórico usa la nave que pilota ahora el personaje, las habilidades configuradas en la herramienta de ajustes y los drones lanzados; si el registro es de otra nave, el porcentaje es solo orientativo. Los datos de ESI se guardan en caché hasta una hora."
+    },
+    "tabs": {
+      "offline": "Análisis sin conexión",
+      "live": "En vivo",
+      "room": "Sala de equipo"
+    }
+  },
+  "live": {
+    "intro": "Elige tu carpeta Gamelogs y esta página seguirá los registros más recientes de todos tus personajes, mostrando daño y reparación por segundo. Mantén esta pestaña abierta mientras juegas.",
+    "privacy": "Todo se lee y calcula en tu navegador; no se sube nada.",
+    "unsupported": "Este navegador no puede leer una carpeta mientras cambia. Usa Chrome o Edge, instala la aplicación auxiliar (ver abajo) o analiza archivos en la página sin conexión.",
+    "pick": "Elegir carpeta Gamelogs",
+    "stop": "Detener",
+    "following": "Siguiendo {folder}",
+    "updated": "Actualizado {time} UTC",
+    "waiting": "Esperando líneas de combate…",
+    "character": "Personaje",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Reparación/s 30 s",
+    "taken10": "Recibido/s 10 s",
+    "total": "Daño total",
+    "targets": "Objetivos",
+    "focus": "Concentración",
+    "control": "Control y supresión recientes",
+    "note": "El juego escribe los registros con unos segundos de retraso, así que las cifras van algo atrasadas. Las tasas cubren los últimos 10/30/60 segundos incluido el actual.",
+    "share": {
+      "title": "Compartir en una sala de equipo",
+      "intro": "Crea una sala y pasa el código a tus compañeros, o únete a una. Solo se suben totales por segundo (daño por objetivo, reparación, control), no líneas en bruto.",
+      "create": "Crear sala",
+      "code": "Código de sala",
+      "join": "Unirse a la sala",
+      "view": "Abrir vista de equipo",
+      "leave": "Salir de la sala",
+      "hide": "No subir nombres de objetivos (se muestran como «?»)",
+      "rate": "Se crearon demasiadas salas desde aquí; inténtalo más tarde.",
+      "failed": "No se pudo crear la sala.",
+      "notFound": "Esa sala no existe o se cerró.",
+      "backlog": "{n} s sin confirmar"
+    },
+    "helper": {
+      "use": "Usar la aplicación auxiliar",
+      "unpair": "Olvidar emparejamiento",
+      "following": "Siguiendo mediante la aplicación auxiliar: {status} {version}",
+      "howto": "¿No usas Chrome ni Edge? Ejecuta la aplicación auxiliar en el equipo donde juegas: lee la carpeta Gamelogs y pasa las líneas de combate a esta página solo en tu propio equipo. Inícialo con la dirección de la web (ver su README) y abre el enlace que muestra; esta página se emparejará.",
+      "lost": "La aplicación auxiliar no responde. Comprueba que sigue en marcha. Si el navegador pidió permiso para acceder a dispositivos de este equipo, permítelo para este sitio.",
+      "gaps": "La aplicación auxiliar ya había descartado líneas antes de que esta página se reconectara ({n} veces); faltan esos segundos.",
+      "download": "Descargar la aplicación auxiliar",
+      "paired": "Emparejado con la aplicación auxiliar de este equipo. Inícialo y pulsa el botón para usarla."
+    },
+    "source": {
+      "folder": {
+        "title": "Leer la carpeta en el navegador",
+        "desc": "Chrome y Edge: elige tu carpeta Gamelogs (Documentos/EVE/logs/Gamelogs). Nada que instalar; mantén esta pestaña abierta mientras juegas. El navegador recuerda la carpeta."
+      },
+      "helper": {
+        "title": "Aplicación auxiliar"
+      },
+      "resume": "Continuar con «{name}»"
+    }
+  },
+  "room": {
+    "intro": "Introduce el código de sala que compartió un compañero para ver el daño, la reparación y el control de todos en un solo sitio. Solo se comparten totales por segundo, nunca líneas de registro en bruto.",
+    "noBackend": "Las salas en vivo necesitan el servicio de backend, que no está configurado aquí.",
+    "code": "Código de sala",
+    "every": "Actualización",
+    "teamOnly": "Solo totales del equipo (ahorra ancho de banda)",
+    "join": "Unirse",
+    "close": "Cerrar sala",
+    "kick": "Expulsar",
+    "idle": "Inactivo (s)",
+    "badCode": "Un código de sala tiene 8 caracteres (A–Z, 2–7).",
+    "status": {
+      "connecting": "Conectando…",
+      "open": "Conectado",
+      "reconnecting": "Reconectando…",
+      "closed": "Desconectado"
+    },
+    "errors": {
+      "full": "La sala está llena.",
+      "banned": "Te han expulsado de esta sala.",
+      "closed": "La sala se cerró.",
+      "version": "Esta página no coincide con la versión del servidor; recárgala.",
+      "too-fast": "Envío demasiado rápido; se cerró la conexión.",
+      "too-large": "Un mensaje era demasiado grande; se cerró la conexión.",
+      "bad-message": "El servidor rechazó un mensaje.",
+      "error": "La sala informó de un error."
+    },
+    "team": "{n} miembros · DPS del equipo {dps} (30 s) · reparación {hps}/s · concentración {focus} · actualizado {time} UTC",
+    "note": "Cada miembro sube como máximo un mensaje pequeño por segundo; la página muestra los últimos segundos, así que los valores van unos segundos por detrás del juego.",
+    "relay": {
+      "disabled": "Este servidor aún no ofrece salas de equipo: la función no está activada o el servidor está desactualizado. Pide al administrador que la active.",
+      "offline": "No se puede conectar con el servidor ahora.",
+      "checking": "Comprobando el servidor…"
+    },
+    "members": "Miembros"
+  },
+  "capture": {
+    "title": "Página de captura del asistente EVE",
+    "intro": "Esta página se ejecuta en tu propio equipo, dentro de la aplicación auxiliar. Lee líneas de combate de la aplicación, calcula aquí y puede compartir totales por segundo en una sala de equipo. Mantén esta pestaña abierta mientras juegas.",
+    "noToken": "Esta página no se abrió desde la aplicación auxiliar. Abre la dirección http://127.0.0.1:puerto/ que muestra su ventana.",
+    "lost": "La aplicación auxiliar no responde. Comprueba que sigue en marcha.",
+    "noBackend": "No hay servicio de salas configurado. Inicia la aplicación con --backend <dirección> para compartir en una sala."
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "log": {
+    "title": "Logauswertung",
+    "kicker": "GAMELOG-ZUSAMMENFÜHRUNG",
+    "intro": "Ziehe die Kampflogs mehrerer Flottenmitglieder hierher, um sie zusammenzuführen: Schaden, Reparaturen, Neuts und Kontrolle pro Spieler, doppelt erfasste Ereignisse zählen nur einmal.",
+    "privacy": "Die Logs werden in deinem Browser verarbeitet und nie hochgeladen.",
+    "drop": "Gamelog-.txt-Dateien hier ablegen oder zum Auswählen klicken",
+    "parsing": "Verarbeite {name} ({done}/{total})",
+    "clear": "Alles leeren",
+    "failed": "{name} konnte nicht gelesen werden",
+    "notice": {
+      "anonymous": "{n} Dateien ohne Listener (nicht eingeloggt) wurden ignoriert.",
+      "duplicates": "{n} identische Dateien wurden übersprungen.",
+      "overlaps": "{n} Dateipaare desselben Charakters überlappen sich zeitlich; alle Ereignisse wurden behalten.",
+      "unknown": "{n} Kampfzeilen wurden nicht erkannt und nicht gezählt. Die häufigsten:"
+    },
+    "settings": {
+      "gap": "Pausenschwelle (s)",
+      "gapHint": "Pausen zwischen Schüssen, die länger sind, zählen nicht zur aktiven Zeit für das durchschnittliche DPS."
+    },
+    "coverage": {
+      "title": "Abdeckung",
+      "note": "Teamwerte umfassen nur hochgeladene Charaktere. Sie sind eine Untergrenze, nicht die ganze Flotte.",
+      "character": "Charakter",
+      "files": "Dateien",
+      "from": "Von (UTC)",
+      "to": "Bis (UTC)",
+      "events": "Ereignisse"
+    },
+    "players": {
+      "title": "Spieler",
+      "hint": "Ordne Zweitcharaktere derselben Person einem Spieler zu, damit sie zusammengerechnet werden.",
+      "own": "Eigener Spieler"
+    },
+    "summary": {
+      "title": "Zusammenfassung pro Spieler",
+      "player": "Spieler",
+      "damage": "Verursachter Schaden",
+      "avgDps": "Ø DPS",
+      "peak30": "Spitze 30 s",
+      "taken": "Erlittener Schaden",
+      "repOut": "Reparatur (gegeben)",
+      "repIn": "Reparatur (erhalten)",
+      "neutIn": "Neutralisiert (GJ)",
+      "ewarIn": "Erhaltene Kontrolle",
+      "missRate": "Fehlschussquote",
+      "team": "Summe hochgeladener Charaktere",
+      "deflected": "{n} Schaden auf Strukturen wurde durch das Schadenslimit entfernt und nicht gezählt.",
+      "efficiency": "DPS-Effizienz",
+      "efficiencyNote": "Die Effizienz ist eine Schätzung: durchschnittliches DPS geteilt durch das höchste 30-Sekunden-DPS dieses Spielers in den Logs, da das Fitting-DPS nicht vorliegt. Es ist kein Vergleich mit dem theoretischen DPS des Schiffs."
+    },
+    "timeline": {
+      "title": "Zeitverlauf",
+      "taken": "Erlittener Schaden (alle)",
+      "bucket": "{n} s pro Balken"
+    },
+    "pairing": {
+      "title": "Zusammenführung beider Sichten",
+      "paired": "{n} Ereignisse stehen in beiden Logs und zählen einmal.",
+      "giverOnly": "{n} nur im Log des Gebers (Empfänger hat nichts hochgeladen).",
+      "receiverOnly": "{n} nur im Log des Empfängers (Untergrenze).",
+      "anomalies": "{n} Ereignisse ließen sich nicht zuordnen, obwohl beide Seiten Logs hochgeladen haben (Zeitversatz, Parsing oder abweichende Werte).",
+      "ambiguous": "{n} Paare hatten mehrere gleich gute Kandidaten und könnten dem falschen Charakter zugeordnet sein.",
+      "offset": "Zeitversatz {receiver} gegenüber {giver}: {sec} s",
+      "none": "Es wurde nur ein Charakter hochgeladen, daher gibt es nichts zusammenzuführen."
+    },
+    "targets": {
+      "title": "Schaden nach Ziel",
+      "target": "Ziel",
+      "damage": "Schaden",
+      "share": "Anteil",
+      "top": "Hauptbeitragende",
+      "more": "{n} weitere Ziele nicht angezeigt"
+    },
+    "focus": {
+      "title": "Fokusfeuer",
+      "overall": "Gesamter Kampf",
+      "windowed": "In {n}-s-Fenstern",
+      "formula": "Fokusrate = Schaden auf das am stärksten getroffene Ziel ÷ gesamter Schaden der hochgeladenen Charaktere. 100 % heißt, alles ging auf ein Ziel; bei N gleich stark getroffenen Zielen sind es 1/N. Es zählt tatsächlich verursachter Schaden, nicht theoretisches DPS. Der Fensterwert rechnet dasselbe pro Fenster und mittelt nach Schaden, gemeinsames Zielwechseln senkt ihn also nicht.",
+      "targets": "{n} Ziele erhielten mindestens 5 % des Schadens."
+    },
+    "control": {
+      "title": "Kontrolle und Unterdrückung",
+      "note": "Das Log hat für diese Effekte keine Endzeile; ein Abschnitt fasst Zyklen einer Quelle mit Lücken von höchstens {gap} s zusammen. Die Längen sind Schätzungen.",
+      "character": "Charakter",
+      "direction": "Richtung",
+      "type": "Effekt",
+      "other": "Quelle / Ziel",
+      "start": "Start (UTC)",
+      "duration": "Dauer (s)",
+      "cycles": "Zyklen",
+      "energy": "Energie (GJ)",
+      "in": "Erhalten",
+      "out": "Angewandt",
+      "scram": "Warp-Scrambler",
+      "disrupt": "Warp-Störung",
+      "ecm": "ECM-Störung",
+      "neut": "Neutralisator",
+      "nos": "Energie-Entzug",
+      "more": "{n} weitere Abschnitte nicht angezeigt"
+    },
+    "fit": {
+      "calc": "Theoretisches DPS von {name} aus dem aktuellen Schiff berechnen",
+      "result": "{ship}: theoretisch {dps} DPS; Durchschnitt in diesem Log {avg}. Die Effizienzspalte zeigt jetzt Durchschnitt ÷ Theorie (mit * markiert).",
+      "grant": "Autorisieren",
+      "missingScope": "Benötigt die Berechtigung, aktuelles Schiff und Assets zu lesen. Ohne sie wird das höchste 30-Sekunden-DPS aus den Logs verwendet.",
+      "unauthorized": "Zum Lesen des Schiffs dieses Charakters erneut anmelden.",
+      "rateLimited": "ESI begrenzt die Anfragen; in {n} s erneut versuchen.",
+      "noFit": "Keine montierten Module am aktuellen Schiff gefunden (evtl. nur in der Kapsel).",
+      "other": "Schiff oder Ausrüstung konnte nicht von ESI gelesen werden.",
+      "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert."
+    },
+    "tabs": {
+      "offline": "Offline-Analyse",
+      "live": "Live",
+      "room": "Teamraum"
+    }
+  },
+  "live": {
+    "intro": "Wählen Sie den Gamelogs-Ordner; diese Seite folgt den neuesten Logs aller Charaktere und zeigt Schaden und Reparatur pro Sekunde. Lassen Sie den Tab während des Spiels offen.",
+    "privacy": "Alles wird in Ihrem Browser gelesen und berechnet; es wird nichts hochgeladen.",
+    "unsupported": "Dieser Browser kann einen Ordner nicht fortlaufend lesen. Nutzen Sie Chrome oder Edge, installieren Sie das Hilfsprogramm (siehe unten) oder die Offline-Analyse.",
+    "pick": "Gamelogs-Ordner wählen",
+    "stop": "Stopp",
+    "following": "Folge {folder}",
+    "updated": "Aktualisiert {time} UTC",
+    "waiting": "Warte auf Kampfzeilen …",
+    "character": "Charakter",
+    "dps10": "DPS 10 s",
+    "dps30": "DPS 30 s",
+    "dps60": "DPS 60 s",
+    "hps30": "Reparatur/s 30 s",
+    "taken10": "Erlitten/s 10 s",
+    "total": "Gesamtschaden",
+    "targets": "Ziele",
+    "focus": "Fokus",
+    "control": "Letzte Kontrolle und Unterdrückung",
+    "note": "Das Spiel schreibt Logs mit einigen Sekunden Verzögerung, die Werte hinken leicht nach. Raten gelten für die letzten 10/30/60 Sekunden inklusive der aktuellen.",
+    "share": {
+      "title": "In Teamraum teilen",
+      "intro": "Erstellen Sie einen Raum und geben Sie den Code weiter oder treten Sie einem bei. Es werden nur Sekundensummen hochgeladen (Schaden je Ziel, Reparatur, Kontrolle), keine Roh-Logzeilen.",
+      "create": "Raum erstellen",
+      "code": "Raumcode",
+      "join": "Raum beitreten",
+      "view": "Teamansicht öffnen",
+      "leave": "Raum verlassen",
+      "hide": "Zielnamen nicht hochladen (Ziele erscheinen als „?“)",
+      "rate": "Zu viele Räume erstellt; später erneut versuchen.",
+      "failed": "Raum konnte nicht erstellt werden.",
+      "notFound": "Dieser Raum existiert nicht oder wurde geschlossen.",
+      "backlog": "{n} s noch unbestätigt"
+    },
+    "helper": {
+      "use": "Hilfsprogramm verwenden",
+      "unpair": "Kopplung vergessen",
+      "following": "Verfolgt über das Hilfsprogramm: {status} {version}",
+      "howto": "Nicht Chrome oder Edge? Starten Sie das Hilfsprogramm auf dem Spielrechner: Es liest den Gamelogs-Ordner und gibt Kampfzeilen nur auf Ihrem eigenen Rechner an diese Seite weiter. Starten Sie es mit der Webadresse (siehe README) und öffnen Sie den ausgegebenen Link; die Seite koppelt sich dann.",
+      "lost": "Das Hilfsprogramm antwortet nicht. Prüfen Sie, ob es noch läuft. Falls der Browser nach der Erlaubnis für Geräte auf diesem Computer fragt, erlauben Sie es für diese Seite.",
+      "gaps": "Das Hilfsprogramm hatte vor dem Wiederverbinden bereits Zeilen verworfen ({n}-mal); diese Sekunden fehlen.",
+      "download": "Hilfsprogramm herunterladen",
+      "paired": "Mit dem Hilfsprogramm auf diesem Rechner gekoppelt. Starten Sie es und drücken Sie die Schaltfläche."
+    },
+    "source": {
+      "folder": {
+        "title": "Ordner im Browser lesen",
+        "desc": "Chrome und Edge: Wählen Sie den Gamelogs-Ordner (Dokumente/EVE/logs/Gamelogs). Nichts zu installieren; lassen Sie den Tab beim Spielen offen. Der Browser merkt sich den Ordner."
+      },
+      "helper": {
+        "title": "Hilfsprogramm"
+      },
+      "resume": "Mit „{name}“ fortfahren"
+    }
+  },
+  "room": {
+    "intro": "Geben Sie den geteilten Raumcode ein, um Schaden, Reparatur und Kontrolle aller an einem Ort zu sehen. Es werden nur Sekundensummen geteilt, nie Roh-Logzeilen.",
+    "noBackend": "Live-Räume benötigen den Backend-Dienst, der hier nicht konfiguriert ist.",
+    "code": "Raumcode",
+    "every": "Aktualisierung",
+    "teamOnly": "Nur Teamsummen (spart Bandbreite)",
+    "join": "Beitreten",
+    "close": "Raum schließen",
+    "kick": "Entfernen",
+    "idle": "Leerlauf (s)",
+    "badCode": "Ein Raumcode besteht aus 8 Zeichen (A–Z, 2–7).",
+    "status": {
+      "connecting": "Verbinde …",
+      "open": "Verbunden",
+      "reconnecting": "Verbindung wird wiederhergestellt …",
+      "closed": "Getrennt"
+    },
+    "errors": {
+      "full": "Der Raum ist voll.",
+      "banned": "Sie wurden aus diesem Raum entfernt.",
+      "closed": "Der Raum wurde geschlossen.",
+      "version": "Diese Seite passt nicht zur Serverversion; bitte neu laden.",
+      "too-fast": "Zu schnell gesendet; die Verbindung wurde getrennt.",
+      "too-large": "Eine Nachricht war zu groß; die Verbindung wurde getrennt.",
+      "bad-message": "Der Server hat eine Nachricht abgelehnt.",
+      "error": "Der Raum meldete einen Fehler."
+    },
+    "team": "{n} Mitglieder · Team-DPS {dps} (30 s) · Reparatur {hps}/s · Fokus {focus} · aktualisiert {time} UTC",
+    "note": "Jedes Mitglied sendet höchstens eine kleine Nachricht pro Sekunde; die Seite zeigt die letzten Sekunden, daher hinken die Werte dem Spiel um einige Sekunden hinterher.",
+    "relay": {
+      "disabled": "Dieser Server bietet noch keine Teamräume an: Die Funktion ist nicht aktiviert oder der Server ist veraltet. Bitten Sie den Betreiber, sie zu aktivieren.",
+      "offline": "Der Server ist derzeit nicht erreichbar.",
+      "checking": "Server wird geprüft …"
+    },
+    "members": "Mitglieder"
+  },
+  "capture": {
+    "title": "EVE-Hilfsprogramm: Erfassungsseite",
+    "intro": "Diese Seite läuft auf Ihrem eigenen Rechner im Hilfsprogramm. Sie liest Kampfzeilen vom Hilfsprogramm, rechnet hier und kann Sekundensummen in einen Teamraum teilen. Lassen Sie den Tab beim Spielen offen.",
+    "noToken": "Diese Seite wurde nicht über das Hilfsprogramm geöffnet. Öffnen Sie die im Fenster des Hilfsprogramms angezeigte Adresse http://127.0.0.1:Port/.",
+    "lost": "Das Hilfsprogramm antwortet nicht. Prüfen Sie, ob es noch läuft.",
+    "noBackend": "Kein Teamraum-Dienst konfiguriert. Starten Sie das Hilfsprogramm mit --backend <Adresse>, um in einen Raum zu teilen."
+  }
+}
