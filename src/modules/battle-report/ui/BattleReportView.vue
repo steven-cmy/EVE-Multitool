@@ -461,7 +461,7 @@
                                   :id="pilot.ships[0]"
                                   :size="32"
                                   :title="pilot.ships.map(shipName).join(', ')"
-                                  :href="lossUrl(pilot.shipUse[0]?.lossKillID)"
+                                  :href="lossUrl(pilot.shipRows[0]?.killmailID)"
                                 />
                                 <div class="br-pilot-text">
                                   <strong>
@@ -495,7 +495,7 @@
                                   <span class="br-muted">
                                     {{ shipName(pilot.ships[0] ?? 0) }}
                                     <button
-                                      v-if="pilot.shipUse.length > 1"
+                                      v-if="pilot.shipRows.length > 1"
                                       type="button"
                                       class="br-ship-toggle"
                                       :aria-expanded="isShipsOpen(row.id, pilot.characterID)"
@@ -541,8 +541,8 @@
                           </tr>
                           <template v-if="isShipsOpen(row.id, pilot.characterID)">
                             <tr
-                              v-for="use in pilot.shipUse"
-                              :key="use.shipTypeID"
+                              v-for="use in pilot.shipRows"
+                              :key="`${use.shipTypeID}-${use.killmailID ?? 'alive'}`"
                               class="br-ship-use"
                               :class="{ 'is-lost': use.losses > 0 }"
                             >
@@ -552,7 +552,7 @@
                                     category="types"
                                     :id="use.shipTypeID"
                                     :size="24"
-                                    :href="lossUrl(use.lossKillID)"
+                                    :href="lossUrl(use.killmailID)"
                                   />
                                   <span>{{ shipName(use.shipTypeID) }}</span>
                                 </div>

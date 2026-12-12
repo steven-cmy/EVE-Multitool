@@ -15,6 +15,18 @@ export interface PilotShipUse {
   lossKillID?: number;
 }
 
+/** 展开明细里的一行：每次损失一行（同一种船死几次就几行，各链到自己的击杀），没死过的船一行 */
+export interface PilotShipRow {
+  shipTypeID: number;
+  /** 这一行对应的击杀；没死过的船为空 */
+  killmailID?: number;
+  /** 伤害与击毁数记在这种船的第一行，后面重复的行为 0 */
+  damage: number;
+  kills: number;
+  losses: number;
+  lostValue: number;
+}
+
 /** 一个飞行员（有角色 ID 的攻击者或受害者）在本级别里的表现 */
 export interface PilotRow {
   characterID: number;
@@ -36,6 +48,8 @@ export interface PilotRow {
   lostShips: number[];
   /** 每种舰船各自的表现（同一人在战斗中换了多个船体时用来展开），按伤害从多到少 */
   shipUse: PilotShipUse[];
+  /** 展开明细的行：先死的在前，死几次几行；舰种数仍以 shipUse 的个数为准 */
+  shipRows: PilotShipRow[];
 }
 
 export interface ShipDamage {
@@ -89,6 +103,7 @@ export function computePilots(
     shipDamage: Map<number, number>;
     use: Map<number, PilotShipUse>;
     diedAt: Map<number, number>;
+    lossList: { shipTypeID: number; killmailID: number; time: number; value: number }[];
   }
   const pilots = new Map<string, Map<number, Work>>();
   const sideDamage = new Map<string, number>();
@@ -119,6 +134,8 @@ export function computePilots(
         shipDamage: new Map(),
         use: new Map(),
         diedAt: new Map(),
+        lossList: [],
+        shipRows: [],
       };
       bySide.set(who.characterID, pilot);
     }
@@ -160,6 +177,12 @@ export function computePilots(
         const diedAt = Date.parse(kill.time);
         const prev = victim.diedAt.get(kill.victim.shipTypeID);
         if (prev === undefined || diedAt < prev) victim.diedAt.set(kill.victim.shipTypeID, diedAt);
+        victim.lossList.push({
+          shipTypeID: kill.victim.shipTypeID,
+          killmailID: kill.killmailID,
+          time: diedAt,
+          value: kill.zkb?.totalValue ?? kill.iskValue,
+        });
         const lostUse = victim.use.get(kill.victim.shipTypeID);
         if (lostUse) {
           if (prev === undefined || diedAt < prev) lostUse.lossKillID = kill.killmailID;
@@ -185,7 +208,7 @@ export function computePilots(
   const sideIds = new Set([...pilots.keys(), ...sideDamage.keys()]);
   for (const sideId of sideIds) {
     const list = [...(pilots.get(sideId)?.values() ?? [])].map((work) => {
-      const { shipDamage, use, diedAt, ...pilot } = work;
+      const { shipDamage, use, diedAt, lossList, ...pilot } = work;
       // 多个船体时，先死的船在前（大头像也取第一艘）；没死的按伤害从多到少排在后面
       pilot.ships = [...shipDamage.entries()]
         .sort((a, b) => {
@@ -198,6 +221,32 @@ export function computePilots(
         })
         .map(([typeID]) => typeID);
       pilot.shipUse = pilot.ships.map((typeID) => use.get(typeID)!);
+      const seen = new Set<number>();
+      const died = [...lossList].sort((a, b) => a.time - b.time || a.killmailID - b.killmailID);
+      pilot.shipRows = [
+        ...died.map((loss) => {
+          const first = !seen.has(loss.shipTypeID);
+          seen.add(loss.shipTypeID);
+          const info = use.get(loss.shipTypeID);
+          return {
+            shipTypeID: loss.shipTypeID,
+            killmailID: loss.killmailID,
+            damage: first ? (info?.damage ?? 0) : 0,
+            kills: first ? (info?.kills ?? 0) : 0,
+            losses: 1,
+            lostValue: loss.value,
+          };
+        }),
+        ...pilot.shipUse
+          .filter((info) => !seen.has(info.shipTypeID))
+          .map((info) => ({
+            shipTypeID: info.shipTypeID,
+            damage: info.damage,
+            kills: info.kills,
+            losses: 0,
+            lostValue: 0,
+          })),
+      ];
       return pilot as PilotRow;
     });
     list.sort((a, b) => b.damage - a.damage || a.characterID - b.characterID);
