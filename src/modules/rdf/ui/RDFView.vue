@@ -320,7 +320,11 @@ const dps_per_dp = 159.5;
 const ehp_per_dp = 4525;
 const wave_interval = 20;
 const focus_fire_efficiency = ref<number | null>(100);
-/** Data Dump 的系统回收价：固定、无限量，不受市场深度影响 */
+/**
+ * Data Dump 的系统回收价：固定、无限量，不受市场深度影响。
+ * 依据（游戏内观察）：这是 NPC 收单，买单剩余时间显示 365 天，玩家买单最长只能挂 90 天；
+ * 买单被吃完会立即刷新。网上资料只给出 200K ISK 的参考价，没有明确写回收机制。
+ */
 const rdd_price = 200000;
 
 /** 游戏内 Data Dump 商店（截图）：每件需要的 ISK 与 Rampancy Data Dump 数量 */
