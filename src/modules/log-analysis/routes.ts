@@ -11,6 +11,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./ui/LiveView.vue'),
     name: 'log-live',
   },
+  {
+    path: '/log-room',
+    component: () => import('./ui/RoomView.vue'),
+    name: 'log-room',
+  },
 ];
 
 export default routes;

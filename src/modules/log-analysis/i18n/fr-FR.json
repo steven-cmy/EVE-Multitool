@@ -133,6 +133,52 @@
     "targets": "Cibles",
     "focus": "Concentration",
     "control": "Contrôle et suppression récents",
-    "note": "Le jeu écrit les journaux avec quelques secondes de retard : les chiffres sont légèrement décalés. Les taux couvrent les 10/30/60 dernières secondes, seconde courante comprise."
+    "note": "Le jeu écrit les journaux avec quelques secondes de retard : les chiffres sont légèrement décalés. Les taux couvrent les 10/30/60 dernières secondes, seconde courante comprise.",
+    "share": {
+      "title": "Partager dans une salle d’équipe",
+      "intro": "Créez une salle et donnez son code à vos coéquipiers, ou rejoignez-en une. Seuls des totaux par seconde sont envoyés (dégâts par cible, réparations, contrôle), pas les lignes brutes.",
+      "create": "Créer une salle",
+      "code": "Code de salle",
+      "join": "Rejoindre la salle",
+      "in": "Salle {code} : {status} ; {backlog} secondes non confirmées",
+      "view": "Ouvrir la vue d’équipe",
+      "leave": "Quitter la salle",
+      "hide": "Ne pas envoyer les noms de cibles (affichées « ? »)",
+      "rate": "Trop de salles créées d’ici ; réessayez plus tard.",
+      "failed": "Impossible de créer la salle.",
+      "notFound": "Cette salle n’existe pas ou est fermée."
+    }
+  },
+  "room": {
+    "title": "Vue d’équipe en direct",
+    "toLive": "Mon compteur en direct",
+    "intro": "Saisissez le code de salle partagé par un coéquipier pour voir dégâts, réparations et contrôle de tous au même endroit. Seuls des totaux par seconde sont partagés, jamais les lignes brutes.",
+    "noBackend": "Les salles en direct nécessitent le service backend, non configuré ici.",
+    "code": "Code de salle",
+    "every": "Actualisation",
+    "teamOnly": "Totaux d’équipe uniquement (économise la bande passante)",
+    "join": "Rejoindre",
+    "close": "Fermer la salle",
+    "kick": "Exclure",
+    "idle": "Inactif (s)",
+    "badCode": "Un code de salle comporte 8 caractères (A–Z, 2–7).",
+    "status": {
+      "connecting": "Connexion…",
+      "open": "Connecté",
+      "reconnecting": "Reconnexion…",
+      "closed": "Déconnecté"
+    },
+    "errors": {
+      "full": "La salle est pleine.",
+      "banned": "Vous avez été exclu de cette salle.",
+      "closed": "La salle a été fermée.",
+      "version": "Cette page ne correspond plus au serveur ; rechargez-la.",
+      "too-fast": "Envoi trop rapide ; la connexion a été fermée.",
+      "too-large": "Un message était trop gros ; la connexion a été fermée.",
+      "bad-message": "Le serveur a refusé un message.",
+      "error": "La salle a signalé une erreur."
+    },
+    "team": "{n} membres · DPS d’équipe {dps} (30 s) · réparation {hps}/s · concentration {focus} · mis à jour {time} UTC",
+    "note": "Chaque membre envoie au plus un petit message par seconde ; la page montre les dernières secondes, donc les valeurs ont quelques secondes de retard sur le jeu."
   }
 }

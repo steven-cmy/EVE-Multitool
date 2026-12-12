@@ -133,6 +133,52 @@
     "targets": "Targets",
     "focus": "Focus",
     "control": "Recent control and suppression",
-    "note": "The game writes logs with a delay of a few seconds, so figures lag slightly. Rates cover the last 10/30/60 seconds including the current one."
+    "note": "The game writes logs with a delay of a few seconds, so figures lag slightly. Rates cover the last 10/30/60 seconds including the current one.",
+    "share": {
+      "title": "Share to a team room",
+      "intro": "Create a room and give its code to teammates, or join one. Only per-second totals are uploaded (damage by target, repairs, control), not raw log lines.",
+      "create": "Create room",
+      "code": "Room code",
+      "join": "Join room",
+      "in": "Room {code}: {status}; {backlog} seconds not yet confirmed",
+      "view": "Open team view",
+      "leave": "Leave room",
+      "hide": "Do not upload target names (targets are shown as “?”)",
+      "rate": "Too many rooms created from here; try again later.",
+      "failed": "Could not create the room.",
+      "notFound": "That room does not exist or has closed."
+    }
+  },
+  "room": {
+    "title": "Team live view",
+    "toLive": "My live meter",
+    "intro": "Enter the room code a teammate shared to see everyone’s damage, repair and control in one place. Only per-second totals are shared, never raw log lines.",
+    "noBackend": "Live rooms need the backend service, which is not configured here.",
+    "code": "Room code",
+    "every": "Refresh",
+    "teamOnly": "Team totals only (saves bandwidth)",
+    "join": "Join",
+    "close": "Close room",
+    "kick": "Remove",
+    "idle": "Idle (s)",
+    "badCode": "A room code has 8 letters or digits (A–Z, 2–7).",
+    "status": {
+      "connecting": "Connecting…",
+      "open": "Connected",
+      "reconnecting": "Reconnecting…",
+      "closed": "Disconnected"
+    },
+    "errors": {
+      "full": "The room is full.",
+      "banned": "You were removed from this room.",
+      "closed": "The room was closed.",
+      "version": "This page is out of date for the server; reload it.",
+      "too-fast": "Sending too fast; the connection was closed.",
+      "too-large": "A message was too large; the connection was closed.",
+      "bad-message": "The server rejected a message.",
+      "error": "The room reported an error."
+    },
+    "team": "{n} members · team DPS {dps} (30 s) · repair {hps}/s · focus {focus} · updated {time} UTC",
+    "note": "Members upload at most one small message per second; the page shows the last few seconds, so values trail the game by a few seconds."
   }
 }
