@@ -1,3 +1,5 @@
+import { iconServiceBase, iconServiceFallbackBase } from '@/core/runtimeConfig';
+
 export const BASE_PATH = 'https://images.evetech.net';
 
 export type CATEGORY = 'alliances' | 'characters' | 'corporations' | 'types';
@@ -16,7 +18,7 @@ export interface IMAGE {
 }
 
 /**
- * 外部图标服务（可选）。只有构建时设置了 VITE_ICON_SERVICE_BASE 才启用，未设置时全部走官方图片服务。
+ * 外部图标服务（可选）。只有设置了 VITE_ICON_SERVICE_BASE（构建时）或同名的运行时配置才启用，未设置时全部走官方图片服务。
  * 路径约定：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`，
  * 蓝图原版与普通物品相同；服务只支持 32/64/128/256，没传默认 64，
  * 其他尺寸（官方可到 1024）直接走官方图片服务。
@@ -24,11 +26,8 @@ export interface IMAGE {
  * 加载失败时按 主服务 → 备用服务（VITE_ICON_SERVICE_FALLBACK_BASE，可选）→ 官方图片服务 的顺序回退：
  * 主服务是自家后端的 /v1/icons，备用是原来的独立图标服务，两者路径约定相同。
  */
-const cleanBase = (value: string | undefined): string => (value ?? '').trim().replace(/\/+$/, '');
-const ICON_SERVICE_BASE = cleanBase(import.meta.env.VITE_ICON_SERVICE_BASE as string | undefined);
-const ICON_SERVICE_FALLBACK_BASE = cleanBase(
-  import.meta.env.VITE_ICON_SERVICE_FALLBACK_BASE as string | undefined,
-);
+const ICON_SERVICE_BASE = iconServiceBase();
+const ICON_SERVICE_FALLBACK_BASE = iconServiceFallbackBase();
 const ICON_SERVICE_DEFAULT_SIZE = 64;
 const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256]);
 const ICON_SERVICE_CLEAN_PREFIX = 'clean';

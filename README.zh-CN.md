@@ -82,6 +82,23 @@ docker run --rm -p 8080:80 eve-multitool
 
 Docker 构建过程中会自行生成 SDE 索引，因此需要能访问外网。
 
+### 运行时配置（一个镜像，任意域名）
+
+换成自己的域名或 SSO 应用不需要重建镜像。容器启动时会按下面的环境变量生成 `/config.js`，前端优先读它，没设的项退回构建时的 `VITE_*` 默认值；一个都不设时行为与以前完全一致。
+
+| 变量 | 含义 | 构建时默认值 |
+| --- | --- | --- |
+| `EVE_SSO_CLIENT_ID` | EVE SSO 的 `client_id`（公开值；回调地址始终是 `https://<你的域名>/sso/callback`） | `VITE_EVE_ESI_CLIENT_ID` |
+| `EVE_STATUS_URL` | 页脚的状态页链接 | `VITE_STATUS_URL` |
+| `EVE_BACKEND_BASE` | 后端地址，不带结尾斜杠 | `VITE_BACKEND_BASE` |
+| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | 物品图标服务 | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
+
+```bash
+docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<你的 client id> eve-multitool
+```
+
+地址类的变量填 `none` 表示在运行时关闭对应功能。值只接受白名单字符（不合法的会被忽略，日志里提示变量名），不可能借此注入脚本。后端和图标服务的域名会自动加进内容安全策略（`connect-src` / `img-src`）。GitHub Pages 这类静态托管带的是一个空的 `config.js`，继续用构建时的值。
+
 ### 自定义 Nginx 配置
 
 Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。

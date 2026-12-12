@@ -84,7 +84,6 @@ jobs:
           push: true
           build-args: |
             VITE_STATUS_URL=${{ vars.VITE_STATUS_URL }}
-            VITE_EVE_ESI_CLIENT_ID=${{ vars.VITE_EVE_ESI_CLIENT_ID }}
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web

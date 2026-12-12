@@ -81,6 +81,23 @@ If you want to rebuild after changing source files, run the build command again 
 
 The Docker build generates the SDE index itself, so it needs network access.
 
+### Runtime configuration (one image, any domain)
+
+The image does not have to be rebuilt to point it at your own domain or SSO application. On start, the container writes `/config.js` from these environment variables; the front end prefers them and falls back to the build-time `VITE_*` defaults for anything not set. With none set, behaviour is exactly the same as before.
+
+| Variable | Meaning | Build-time default |
+| --- | --- | --- |
+| `EVE_SSO_CLIENT_ID` | EVE SSO `client_id` (public; the callback URL is always `https://<your domain>/sso/callback`) | `VITE_EVE_ESI_CLIENT_ID` |
+| `EVE_STATUS_URL` | Footer status page link | `VITE_STATUS_URL` |
+| `EVE_BACKEND_BASE` | Backend address, no trailing slash | `VITE_BACKEND_BASE` |
+| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | Item icon services | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
+
+```bash
+docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<your client id> eve-multitool
+```
+
+Address variables accept `none` to turn the feature off at runtime. Values are checked against a whitelist of characters (invalid ones are ignored with a log line naming the variable), so they cannot inject script. The backend and icon service origins are added to the Content-Security-Policy (`connect-src` / `img-src`) automatically. Static hosting such as GitHub Pages ships an empty `config.js` and keeps using the build-time values.
+
 ### Custom Nginx configuration
 
 The Docker image uses `nginx.conf` from the repository to configure static file serving.

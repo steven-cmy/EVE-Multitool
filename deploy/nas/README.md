@@ -3,7 +3,7 @@
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
 2. 镜像标签 `SERVER_TAG` 默认是 `latest`，不用填：正式发布（合并到 master）时 GitHub Actions 的「Server image」工作流会推送 `X.Y.Z`、`X.Y` 和 `latest`（后端和 kuma-provision 同步），版本号取自 package.json；集成分支只推 `mb-<提交短号>`，不动 `latest`。用 `latest` 时 Compose 不会自己拉新镜像：在 Unraid 的 Compose Manager 里先点 Compose Pull，再点 Compose Up 才会更新。想固定版本或回滚，在 Env File 里写 `SERVER_TAG=<版本号>`（例如 `1.0.0`）再 Pull 和 Up，改回上一个版本号就是回滚。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
-4. 前端（正式站）：compose 里的 `web` 服务就是前端镜像（`ghcr.io/steven-cmy/eve-multitool-web`，标签规则和后端一致，同一个 `SERVER_TAG`），不映射宿主机端口。在 Cloudflare Zero Trust 的同一个隧道里再加一条公共主机名：`<前端域名>` → `http://web:80`。上线后到 EVE 开发者后台，给正式的 client_id 登记回调地址 `https://<前端域名>/sso/callback`。页脚的状态页链接来自仓库变量 `VITE_STATUS_URL`（构建镜像时传入）。正式站的 SSO client_id 来自仓库变量 `VITE_EVE_ESI_CLIENT_ID`（Settings → Secrets and variables → Actions → Variables，公开值）；不设置则用 `.env.production` 里 Pages 备用站的 client_id。改变量后要重新发布 master 才会烘焙进新镜像。
+4. 前端（正式站）：compose 里的 `web` 服务就是前端镜像（`ghcr.io/steven-cmy/eve-multitool-web`，标签规则和后端一致，同一个 `SERVER_TAG`），不映射宿主机端口。在 Cloudflare Zero Trust 的同一个隧道里再加一条公共主机名：`<前端域名>` → `http://web:80`。上线后到 EVE 开发者后台，给正式的 client_id 登记回调地址 `https://<前端域名>/sso/callback`。前端的运行时配置写在 Env File 里（容器启动时生成 `/config.js`，不用重建镜像）：`EVE_SSO_CLIENT_ID` 填正式站的 client_id（公开值），`EVE_STATUS_URL` 填页脚的状态页链接；都不填就用镜像里构建时的默认值（`.env.production` 里 Pages 备用站的 client_id、仓库变量 `VITE_STATUS_URL` 烘焙进去的链接）。后端、图标服务地址也有对应的变量，见 `.env.example`。改了变量后在 Compose Manager 里 Up 重建 web 容器即可生效。
 5. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 6. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
@@ -69,7 +69,7 @@ Kuma 本身是管理后台，**不能整个暴露**。在 Cloudflare Zero Trust 
 ^/(status/|api/status-page/|assets/|upload/|icon\.svg$|favicon\.ico$)
 ```
 
-不匹配的路径（登录页、`/dashboard`、socket.io）落到兜底的 404。部署后用无痕窗口确认：`https://status.example.com/status/eve-multitool` 能打开，`https://status.example.com/dashboard` 打不开。前端页脚链接：在仓库的 Settings → Secrets and variables → Actions → Variables 里加 `VITE_STATUS_URL`（上面的完整地址），下次发布时生效；不设置则不显示。
+不匹配的路径（登录页、`/dashboard`、socket.io）落到兜底的 404。部署后用无痕窗口确认：`https://status.example.com/status/eve-multitool` 能打开，`https://status.example.com/dashboard` 打不开。前端页脚链接：在 Env File 里设 `EVE_STATUS_URL`（上面的完整地址），重建 web 容器后生效；不设置则用镜像里构建时的默认值（仓库变量 `VITE_STATUS_URL`），都没有则不显示，填 `none` 强制不显示。
 
 **在 Unraid 更新 Compose File**：Docker → Compose 里点这个栈的“编辑栈”，把 Compose File 换成仓库里最新的 `deploy/nas/docker-compose.yml`（Env File 不用动，可按 `.env.example` 追加 `ADMIN_HOST_IP`、`KUMA_HOST_IP` 等可选项），然后 Compose Up。第一次先建好 `KUMA_DATA_PATH` 指向的目录，并在 Env File 里加上 `DATA_PATH` 和 `KUMA_DATA_PATH`（没有它们 compose 会报错）。
 
