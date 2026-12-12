@@ -3,8 +3,9 @@
 1. 在 Unraid 的 Compose Manager 里新建堆栈，粘贴 `docker-compose.yml`，把 `.env.example` 复制成 `.env` 并填写。
 2. 镜像标签 `SERVER_TAG` 默认是 `latest`，不用填：正式发布（合并到 master）时 GitHub Actions 的「Server image」工作流会推送 `X.Y.Z`、`X.Y` 和 `latest`（后端和 kuma-provision 同步），版本号取自 package.json；集成分支只推 `mb-<提交短号>`，不动 `latest`。用 `latest` 时 Compose 不会自己拉新镜像：在 Unraid 的 Compose Manager 里先点 Compose Pull，再点 Compose Up 才会更新。想固定版本或回滚，在 Env File 里写 `SERVER_TAG=<版本号>`（例如 `1.0.0`）再 Pull 和 Up，改回上一个版本号就是回滚。
 3. 在 Cloudflare Zero Trust 里建一个 Tunnel，把 `api.itworks.cc` 指到 `http://server:8080`，把令牌填进 `TUNNEL_TOKEN`。
-4. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
-5. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
+4. 前端（正式站）：compose 里的 `web` 服务就是前端镜像（`ghcr.io/steven-cmy/eve-multitool-web`，标签规则和后端一致，同一个 `SERVER_TAG`），不映射宿主机端口。在 Cloudflare Zero Trust 的同一个隧道里再加一条公共主机名：`<前端域名>` → `http://web:80`。上线后到 EVE 开发者后台，给正式的 client_id 登记回调地址 `https://<前端域名>/sso/callback`。页脚的状态页链接来自仓库变量 `VITE_STATUS_URL`（构建镜像时传入）。
+5. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
+6. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
 数据目录（Env File 里的 `DATA_PATH`，必填）要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 <DATA_PATH>`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
 

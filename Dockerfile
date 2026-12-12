@@ -9,6 +9,10 @@ RUN npm ci
 # 拷贝源码并构建
 COPY . .
 
+# 页脚的状态页链接（可选）：docker build --build-arg VITE_STATUS_URL=https://...
+ARG VITE_STATUS_URL=
+ENV VITE_STATUS_URL=$VITE_STATUS_URL
+
 # 构建时需要访问外网下载 SDE 的 types 整表，生成 public/sde/index.json
 RUN npm run sde:index
 

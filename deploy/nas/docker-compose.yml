@@ -56,6 +56,14 @@ services:
       retries: 3
       start_period: 10s
 
+  # 前端（正式站）：不映射宿主机端口，cloudflared 通过容器名访问 web:80。
+  # 镜像里 nginx 已带安全响应头、长缓存和深链接回退；健康检查用镜像自带的 HEALTHCHECK。
+  web:
+    image: ghcr.io/steven-cmy/eve-multitool-web:${SERVER_TAG:-latest}
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
@@ -64,6 +72,8 @@ services:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN from the Cloudflare Zero Trust dashboard}
     depends_on:
       server:
+        condition: service_healthy
+      web:
         condition: service_healthy
     networks: [internal]
     logging: *logging

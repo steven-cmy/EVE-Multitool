@@ -50,6 +50,43 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+  # 前端镜像（正式站）：根目录 Dockerfile（node 构建 + nginx），tag 规则和后端一致，base 保持 /
+  web-image:
+    name: Build and push web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        env:
+          IMAGE: ghcr.io/steven-cmy/eve-multitool-web
+        run: |
+          sha=$(git rev-parse --short=7 HEAD)
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF" = "refs/heads/master" ]; then
+            minor="${version%.*}"
+            tags="$IMAGE:$version,$IMAGE:$minor,$IMAGE:latest"
+          else
+            tags="$IMAGE:mb-$sha"
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VITE_STATUS_URL=${{ vars.VITE_STATUS_URL }}
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
   # 监控配置镜像：把 monitors.json 烤进去，部署时由 compose 里的 kuma-provision 应用到 Uptime Kuma，tag 和后端镜像同步
   provision-image:
     name: Build and push monitor provisioner
