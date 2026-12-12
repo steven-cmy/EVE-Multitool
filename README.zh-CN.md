@@ -34,6 +34,12 @@ ESI 导入（装配、技能、蓝图）需要手动填入访问令牌和角色 
 
 界面支持 English、简体中文、Deutsch、Español、Français、日本語、한국어、Русский 共 8 种语言。物品名和星系名按界面语言显示，取自 EVE SDE。
 
+## 架构总览
+
+- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站是 NAS 上的部署，GitHub Pages 作为备用。前端可以独立工作：所有数据源（ESI、SDE 文件、zKillboard、EVE Ref、图标服务）浏览器都能直连。
+- **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/nas/README.md](deploy/nas/README.md)，接口描述见 `contracts/openapi.json`。
+- **日志 helper**（可选，`helper/`）：运行在玩家本机的小程序，读取 EVE 游戏日志并交给日志分析工具。见 [helper/README.md](helper/README.md)。
+
 ## 环境要求
 
 Node.js 26（见 `.nvmrc`）。
@@ -186,7 +192,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 
 ## 外部图标服务
 
-默认物品图标走独立图标服务 `https://icons.itworks.cc`（`.env.production` 与 `.env.development` 里已设置），失败回退官方图片服务。要换成别的服务或关闭（置空）：
+默认物品图标先走后端的图标路由 `https://api.itworks.cc/v1/icons`（`VITE_ICON_SERVICE_BASE`），失败回退独立图标服务 `https://icons.itworks.cc`（`VITE_ICON_SERVICE_FALLBACK_BASE`），再失败回退官方图片服务（设置在 `.env.production`，`.env.development` 可能不同）。要换成别的服务或关闭（置空）：
 
 - 环境变量（构建时）：`VITE_ICON_SERVICE_BASE`，服务地址，不带结尾斜杠。不设置或为空表示关闭。
 - 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。服务只支持 32、64、128、256，调用方没传时默认 64；其他尺寸（官方可到 1024）直接走官方服务。渲染图、角色、军团和联盟仍用官方服务。
@@ -197,16 +203,19 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 
 ```text
 src/
-  views/        页面
-  components/   按功能分组的界面组件
-  router/       路由文件
-  tools/        功能逻辑（fitting、industry、appraisal、market、reprocess、br）
-  api/          ESI、SDE、市场和图片客户端及缓存
-  stores/       Pinia store
-  i18n/         每种语言一个 JSON 文件
+  app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
+  modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
+                log-analysis、market、mining、pi、rdf、reprocess），内含 manifest.ts、routes.ts、
+                index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
+  shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
+  core/         自身没有界面：ESI/SDE/HTTP 客户端、数据库、i18n、设置、SSO、事件、能力层（价格、击杀）
 scripts/        SDE 索引与装配数据脚本
 e2e/            Playwright 测试
 fixtures/       装配与工业的参考数据
+contracts/      后端接口的 OpenAPI 描述
+server/         可选的 Rust 后端（workspace：core、api，每个模块一个 crate）
+helper/         可选的本地日志 helper（Rust）
+deploy/         部署文件（deploy/nas：compose、监控、说明）
 ```
 
 ## 新增工具

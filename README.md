@@ -33,6 +33,12 @@ ESI imports (fittings, skills, blueprints) take an access token and character ID
 
 The UI is available in English, 简体中文, Deutsch, Español, Français, 日本語, 한국어 and Русский. Item and solar system names follow the UI language, using the names in the EVE SDE.
 
+## Architecture
+
+- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is the NAS deployment; GitHub Pages is the backup. It works on its own: every data source is also reachable directly from the browser (ESI, SDE files, zKillboard, EVE Ref, the icon service).
+- **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/nas/README.md](deploy/nas/README.md). API description: `contracts/openapi.json`.
+- **Log helper** (optional, `helper/`): a small local program that reads EVE game logs on the player's machine and feeds the log-analysis tool. See [helper/README.md](helper/README.md).
+
 ## Requirements
 
 Node.js 26 (see `.nvmrc`).
@@ -187,7 +193,7 @@ Licensing: the icons are © CCP hf. All rights reserved, and are used under the 
 
 ## External icon service
 
-By default item icons come from the standalone icon service `https://icons.itworks.cc` (set in `.env.production` and `.env.development`), falling back to the official image service on failure. To use another service, or disable it (empty value):
+By default item icons come from the backend's icon route `https://api.itworks.cc/v1/icons` (`VITE_ICON_SERVICE_BASE`), then the standalone icon service `https://icons.itworks.cc` (`VITE_ICON_SERVICE_FALLBACK_BASE`), and finally the official image service (set in `.env.production`; `.env.development` may differ). To use another service, or disable it (empty value):
 
 - Environment variable (build time): `VITE_ICON_SERVICE_BASE`, the service address without a trailing slash. Unset or empty means disabled.
 - Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. The service supports sizes 32, 64, 128 and 256 only (default 64 when the caller gives none); other sizes (the official service goes up to 1024) go straight to the official service. Renders, characters, corporations and alliances still use the official service.
@@ -200,13 +206,17 @@ By default item icons come from the standalone icon service `https://icons.itwor
 src/
   app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
   modules/      one folder per tool (appraisal, battle-report, character, epoch, fitting, industry, items,
-                market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
+                log-analysis, market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
                 domain/, ui/, i18n/ and __tests__/
   shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
   core/         no UI of its own: ESI/SDE/HTTP clients, db, i18n, settings, SSO, events, capabilities (prices, kills)
 scripts/        SDE index and fitting data scripts
 e2e/            Playwright tests
 fixtures/       reference data for fitting and industry
+contracts/      OpenAPI description of the backend API
+server/         optional Rust backend (workspace: core, api and one crate per module)
+helper/         optional local log helper (Rust)
+deploy/         deployment files (deploy/nas: compose, monitoring, README)
 ```
 
 ## Adding a tool

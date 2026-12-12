@@ -26,6 +26,8 @@ const REQUIRED = [
   'type-flags.json',
   'system-planets.json',
   'lists.json',
+  'gates.json',
+  'system-positions.json',
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';
