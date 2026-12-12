@@ -118,6 +118,8 @@ pub struct MemberRow {
     pub taken10: i64,
     pub dmg_out: i64,
     pub rep_out: i64,
+    /// 最近 30 秒的电容速率（GJ/s，取整）：毁电、吸电、传电给出，被毁电、被吸电、收到传电。
+    pub cap: [i64; 6],
     /// 最后一次收到数据距现在的秒数
     pub idle: i64,
 }
@@ -140,6 +142,29 @@ pub struct CtlRow {
     pub count: u32,
 }
 
+/// 某个目标上我方累计的毁电/吸电量（GJ）。键是日志里对方的名字。
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct EnergyRow {
+    pub key: String,
+    pub neut: i64,
+    pub nos: i64,
+}
+
+/// 毁空警告：某成员对某目标的毁电/吸电量为 0 或接近 0。
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct DryRow {
+    pub char: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub other: String,
+    /// 窗口内平均每周期量与该成员见过的满额周期量（GJ，一位小数）
+    pub per: f64,
+    pub full: f64,
+    pub cycles: u32,
+    pub start: i64,
+    pub end: i64,
+}
+
 /// 广播给观看端的快照。`full=false` 时 `members` 只含相比上次发生变化的成员；
 /// `targets`/`ctl` 缺省表示与上一条相同。
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -152,6 +177,7 @@ pub struct Snapshot {
     pub count: usize,
     pub team_dps: [i64; 3],
     pub team_hps30: i64,
+    pub team_cap: [i64; 6],
     pub focus: f64,
     pub members: Vec<MemberRow>,
     pub removed: Vec<String>,
@@ -159,4 +185,8 @@ pub struct Snapshot {
     pub targets: Option<Vec<TargetRow>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ctl: Option<Vec<CtlRow>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dry: Option<Vec<DryRow>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy: Option<Vec<EnergyRow>>,
 }

@@ -48,6 +48,8 @@ export interface LogEvent {
   layer?: RepLayer;
   ewar?: EwarType;
   who?: LogActor;
+  /** 第三方点/断跃（ewarOther）里被点的一方；who 是施加者。 */
+  victim?: LogActor;
   /** 武器/模块名（英文名；本地化客户端取 hint）。 */
   module?: string;
 }

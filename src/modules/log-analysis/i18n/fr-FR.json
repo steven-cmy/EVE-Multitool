@@ -165,7 +165,8 @@
       "ecm": "ECM : nous l’avons brouillée {out} fois, elle nous {inn} fois",
       "pinnedAt": "Scramblée à",
       "pinnedBy": "Nous a scramblés à",
-      "seen": "Vue {from}–{to} UTC"
+      "seen": "Vue {from}–{to} UTC",
+      "pinnedOthers": "Scramblée par d’autres"
     },
     "energy": {
       "title": "Capaciteur",
@@ -271,7 +272,8 @@
       "offline": "Le serveur est injoignable pour le moment.",
       "checking": "Vérification du serveur…"
     },
-    "members": "Membres"
+    "members": "Membres",
+    "curvesNote": "Les courbes de la salle sont enregistrées dès l’ouverture de la page : DPS en moyenne sur 10 s, réparation et capaciteur sur 30 s. La salle n’envoie que des débits, donc pas de dégâts subis ni de réparation reçue ; le seuil de vide est fixé à 5 %."
   },
   "capture": {
     "title": "Page de capture de l’assistant EVE",

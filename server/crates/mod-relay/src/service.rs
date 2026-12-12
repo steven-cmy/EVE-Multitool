@@ -542,8 +542,13 @@ async fn push_snapshot(
         && out.removed.is_empty()
         && out.targets.is_none()
         && out.ctl.is_none()
+        && out.dry.is_none()
+        && out.energy.is_none()
         && v.prev_snap.as_ref().is_some_and(|p| {
-            p.focus == snap.focus && p.team_dps == snap.team_dps && p.team_hps30 == snap.team_hps30
+            p.focus == snap.focus
+                && p.team_dps == snap.team_dps
+                && p.team_hps30 == snap.team_hps30
+                && p.team_cap == snap.team_cap
         });
     if !team {
         v.prev = Some(rows.iter().map(|r| (r.char.clone(), r.clone())).collect());

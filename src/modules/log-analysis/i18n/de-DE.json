@@ -165,7 +165,8 @@
       "ecm": "ECM: wir haben es {out}-mal gestört, es uns {inn}-mal",
       "pinnedAt": "Gepunktet um",
       "pinnedBy": "Hat uns gepunktet um",
-      "seen": "Gesehen {from}–{to} UTC"
+      "seen": "Gesehen {from}–{to} UTC",
+      "pinnedOthers": "Von anderen gepunktet"
     },
     "energy": {
       "title": "Kondensator",
@@ -271,7 +272,8 @@
       "offline": "Der Server ist derzeit nicht erreichbar.",
       "checking": "Server wird geprüft …"
     },
-    "members": "Mitglieder"
+    "members": "Mitglieder",
+    "curvesNote": "Die Kurven im Raum werden ab dem Öffnen der Seite aufgezeichnet: DPS als 10-Sekunden-, Reparatur und Kondensator als 30-Sekunden-Mittel. Der Raum sendet nur Raten, daher fehlen erlittener Schaden und erhaltene Reparatur; die Schwelle für „leergesaugt“ ist fest 5 %."
   },
   "capture": {
     "title": "EVE-Hilfsprogramm: Erfassungsseite",

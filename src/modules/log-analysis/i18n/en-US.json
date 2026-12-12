@@ -165,7 +165,8 @@
       "ecm": "ECM: we jammed it {out} times, it jammed us {inn} times",
       "pinnedAt": "Pointed it at",
       "pinnedBy": "Pointed us at",
-      "seen": "Seen {from}–{to} UTC"
+      "seen": "Seen {from}–{to} UTC",
+      "pinnedOthers": "Pointed by others"
     },
     "energy": {
       "title": "Capacitor",
@@ -271,7 +272,8 @@
       "offline": "The server cannot be reached right now.",
       "checking": "Checking the server…"
     },
-    "members": "Members"
+    "members": "Members",
+    "curvesNote": "Room curves start recording when you open the page: DPS is a 10-second average, repair and capacitor are 30-second averages. The room only sends rates, so damage taken and repair received are not shown; the drained-dry threshold is fixed at 5%."
   },
   "capture": {
     "title": "EVE helper capture page",

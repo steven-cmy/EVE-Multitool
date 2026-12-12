@@ -165,7 +165,8 @@
       "ecm": "ECM: lo interferimos {out} veces, nos interfirió {inn} veces",
       "pinnedAt": "Le pusimos scram a las",
       "pinnedBy": "Nos puso scram a las",
-      "seen": "Visto {from}–{to} UTC"
+      "seen": "Visto {from}–{to} UTC",
+      "pinnedOthers": "Con scram de otros"
     },
     "energy": {
       "title": "Condensador",
@@ -271,7 +272,8 @@
       "offline": "No se puede conectar con el servidor ahora.",
       "checking": "Comprobando el servidor…"
     },
-    "members": "Miembros"
+    "members": "Miembros",
+    "curvesNote": "Las curvas de la sala se graban desde que abres la página: el DPS es media de 10 s; la reparación y el condensador, de 30 s. La sala solo envía tasas, así que no hay daño recibido ni reparación recibida; el umbral de vaciado es fijo, 5 %."
   },
   "capture": {
     "title": "Página de captura del asistente EVE",

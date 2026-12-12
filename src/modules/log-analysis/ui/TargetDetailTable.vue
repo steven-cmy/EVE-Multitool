@@ -41,7 +41,7 @@ const pinText = (p: { start: number; end: number; type: string }) => `${clock(p.
             <td>{{ fmt(d.neutOut) }}</td>
             <td>{{ fmt(d.nosOut) }}</td>
             <td>{{ fmt(d.neutIn + d.nosIn) }}</td>
-            <td>{{ d.pinned.length || '—' }}</td>
+            <td>{{ d.pinned.length + d.pinnedByOthers.length || '—' }}</td>
           </tr>
           <tr v-if="open.has(d.key)" class="log-detail">
             <td :colspan="showTaken ? 7 : 6">
@@ -50,6 +50,7 @@ const pinText = (p: { start: number; end: number; type: string }) => `${clock(p.
               <div v-if="d.neutIn || d.nosIn">{{ $t('log.target.drainedDetail', { neut: fmt(d.neutIn), nos: fmt(d.nosIn) }) }}</div>
               <div v-if="d.ecmOut || d.ecmIn">{{ $t('log.target.ecm', { out: d.ecmOut, inn: d.ecmIn }) }}</div>
               <div v-if="d.pinned.length">{{ $t('log.target.pinnedAt') }}: {{ d.pinned.map((p) => `${$t(`log.control.${p.type}`)} ${pinText(p)}`).join(' · ') }}</div>
+              <div v-if="d.pinnedByOthers.length">{{ $t('log.target.pinnedOthers') }}: {{ d.pinnedByOthers.map((p) => `${p.by} ${$t(`log.control.${p.type}`)} ${pinText(p)}`).join(' · ') }}</div>
               <div v-if="d.pinnedBy.length">{{ $t('log.target.pinnedBy') }}: {{ d.pinnedBy.map((p) => `${$t(`log.control.${p.type}`)} ${pinText(p)}`).join(' · ') }}</div>
               <div>{{ $t('log.target.seen', { from: clock(d.first), to: clock(d.last) }) }}</div>
             </td>

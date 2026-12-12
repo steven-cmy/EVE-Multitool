@@ -123,3 +123,16 @@ describe('viewer', () => {
     expect(applySnapshot(s, { type: 'snap', full: false, t: 2, members: [] }).targets).toEqual([{ key: 'A', damage: 1 }]);
   });
 });
+
+describe('applySnapshot: 电容与毁空', () => {
+  it('并入 teamCap、dry、energy，缺省时保留上一条', async () => {
+    const { applySnapshot, emptyRoom } = await import('../relayClient');
+    const a = applySnapshot(emptyRoom(), { t: 5, full: true, teamCap: [1, 2, 3, 4, 5, 6], dry: [{ char: 'a', type: 'neut', other: 'Rat', per: 0, full: 360, cycles: 3, start: 1, end: 5 }], energy: [{ key: 'Rat', neut: 10, nos: 0 }], members: [] });
+    expect(a.teamCap).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(a.dry[0].other).toBe('Rat');
+    const b = applySnapshot(a, { t: 6, members: [] });
+    expect(b.dry).toBe(a.dry);
+    expect(b.energy).toBe(a.energy);
+    expect(b.teamCap).toBe(a.teamCap);
+  });
+});
