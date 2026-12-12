@@ -8,6 +8,7 @@ import { LogTailer, type TailFile } from '../domain/tail';
 import { loadDirHandle, saveDirHandle } from './dirStore';
 import { focusRate } from '../domain/targets';
 import type { ControlInterval } from '../domain/control';
+import type { SecondBin } from '../domain/bins';
 
 /** 只用到的 File System Access 接口（TypeScript 的 DOM 库里没有）。 */
 interface DirHandle {
@@ -31,12 +32,17 @@ export interface LiveRow {
   taken10: number;
   dmgOut: number;
   repOut: number;
+  /** 最近 30 秒的电容速率（GJ/s）。 */
+  cap: Record<'neutOut' | 'nosOut' | 'neutIn' | 'nosIn' | 'capOut' | 'capIn', number>;
 }
 export interface LiveSnapshot {
   rows: LiveRow[];
   targets: { key: string; damage: number; share: number }[];
   focus: number;
   control: ControlInterval[];
+  /** 各角色最近一小时的每秒桶（曲线、每目标统计与毁空判定的输入）。 */
+  bins: SecondBin[];
+  names: Record<string, string>;
   at: number;
 }
 
@@ -64,9 +70,11 @@ export function snapshotOf(session: LiveSession, now: number): LiveSnapshot {
   const rows: LiveRow[] = [];
   const total = new Map<string, number>();
   const control: ControlInterval[] = [];
+  const bins: SecondBin[] = [];
   for (const c of session.chars.values()) {
     const m = c.metrics;
-    rows.push({ char: c.char, name: c.name ?? c.char, dps: { 10: m.dps(10), 30: m.dps(30), 60: m.dps(60) }, hps30: m.hps(30), taken10: m.takenDps(10), dmgOut: m.totals.dmgOut, repOut: m.totals.repOut });
+    rows.push({ char: c.char, name: c.name ?? c.char, dps: { 10: m.dps(10), 30: m.dps(30), 60: m.dps(60) }, hps30: m.hps(30), taken10: m.takenDps(10), dmgOut: m.totals.dmgOut, repOut: m.totals.repOut, cap: { neutOut: m.rateOf('neutOut', 30), nosOut: m.rateOf('nosOut', 30), neutIn: m.rateOf('neutIn', 30), nosIn: m.rateOf('nosIn', 30), capOut: m.rateOf('capOut', 30), capIn: m.rateOf('capIn', 30) } });
+    bins.push(...m.history);
     for (const [k, v] of m.byTarget) total.set(k, (total.get(k) ?? 0) + v);
     control.push(...m.intervals());
   }
@@ -78,6 +86,8 @@ export function snapshotOf(session: LiveSession, now: number): LiveSnapshot {
     targets: all.slice(0, 8).map((t) => ({ ...t, share: sum ? t.damage / sum : 0 })),
     focus: focusRate(stats).rate,
     control: control.sort((a, b) => b.end - a.end).slice(0, 12),
+    bins,
+    names: Object.fromEntries(rows.map((r) => [r.char, r.name])),
     at: now,
   };
 }

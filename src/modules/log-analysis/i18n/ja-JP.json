@@ -114,6 +114,72 @@
       "offline": "オフライン解析",
       "live": "リアルタイム",
       "room": "チームルーム"
+    },
+    "curves": {
+      "title": "グラフ",
+      "group": {
+        "damage": "ダメージ",
+        "repair": "リペア",
+        "energy": "キャパシタ"
+      },
+      "team": "チーム全体",
+      "window": "平滑化",
+      "max": "ピーク {n}",
+      "empty": "まだデータがありません。",
+      "dry": "枯渇",
+      "s": {
+        "dmgOut": "与ダメージ",
+        "dmgIn": "被ダメージ",
+        "repOut": "与リペア",
+        "repIn": "被リペア",
+        "neutOut": "ニュート（自分側）",
+        "nosOut": "ノス（吸収量）",
+        "capOut": "送電（与）",
+        "neutIn": "ニュートされた",
+        "nosIn": "ノスされた",
+        "capIn": "送電を受けた"
+      }
+    },
+    "dry": {
+      "threshold": "枯渇のしきい値",
+      "rule": "1サイクルあたりの平均が、そのキャラクターが見た最大の1サイクル量の {n}% 以下（3サイクル以上）で警告します。",
+      "zero": "{who}：{other} への{type}が 0 です。",
+      "low": "{who}：{other} への{type}がほぼ 0 です。",
+      "detail": "1サイクル平均 {per} GJ（満額 約 {full} GJ）、{cycles} サイクル、{from}–{to} UTC。",
+      "nosHint": "ノスフェラトゥは自分のキャパシタが相手より低い時だけ吸収できます。自分の方が高いだけかもしれません。",
+      "none": "今は枯渇していません。",
+      "noneOffline": "このログに枯渇した対象はありません。"
+    },
+    "target": {
+      "title": "ターゲット別の統計",
+      "note": "行をクリックで展開：プレイヤーごとの貢献とポイントしていた時刻。",
+      "dmgOut": "与ダメージ",
+      "dmgIn": "相手のダメージ",
+      "neutOut": "ニュート（GJ）",
+      "nosOut": "ノス（GJ）",
+      "drained": "こちらから奪われた量（GJ）",
+      "pinned": "ポイント（区間）",
+      "byPlayer": "プレイヤー別ダメージ",
+      "hitWho": "攻撃した相手",
+      "drainedDetail": "ニュート {neut} GJ、ノス {nos} GJ を受けた",
+      "ecm": "ECM：こちらが {out} 回、相手が {inn} 回",
+      "pinnedAt": "ポイントした時刻",
+      "pinnedBy": "ポイントされた時刻",
+      "seen": "確認 {from}–{to} UTC"
+    },
+    "energy": {
+      "title": "キャパシタ",
+      "note": "ニュート・ノス・送電の合計（GJ）。相手のキャパシタが既に空のとき、ログ上の量は 0 GJ です。"
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux（Steam）",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "other": "他のOS",
+      "less": "閉じる",
+      "limit": "ブラウザはダイアログの開始位置をページから指定できません。ダイアログを開き、上のパスをアドレス欄に貼り付けてください（Windows：ファイル名欄、macOS：Cmd+Shift+G）。"
     }
   },
   "live": {

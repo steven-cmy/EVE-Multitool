@@ -114,6 +114,72 @@
       "offline": "Offline analysis",
       "live": "Live",
       "room": "Team room"
+    },
+    "curves": {
+      "title": "Curves",
+      "group": {
+        "damage": "Damage",
+        "repair": "Repair",
+        "energy": "Capacitor"
+      },
+      "team": "Whole team",
+      "window": "Smoothing",
+      "max": "peak {n}",
+      "empty": "No data yet.",
+      "dry": "Drained dry",
+      "s": {
+        "dmgOut": "Damage dealt",
+        "dmgIn": "Damage taken",
+        "repOut": "Repair given",
+        "repIn": "Repair received",
+        "neutOut": "Neutralized (ours)",
+        "nosOut": "Drained (gained)",
+        "capOut": "Transmitted (given)",
+        "neutIn": "Neutralized on us",
+        "nosIn": "Drained from us",
+        "capIn": "Transmitted to us"
+      }
+    },
+    "dry": {
+      "threshold": "Dry threshold",
+      "rule": "Warn when the average per cycle is at most {n}% of the largest single cycle that character has seen (and at least 3 cycles).",
+      "zero": "{who}: {type} on {other} is 0.",
+      "low": "{who}: {type} on {other} is near 0.",
+      "detail": "Average {per} GJ per cycle (full ≈ {full} GJ), {cycles} cycles, {from}–{to} UTC.",
+      "nosHint": "A nosferatu only drains when your capacitor is lower than the target, so your own capacitor may simply be higher.",
+      "none": "Nothing drained dry right now.",
+      "noneOffline": "No drained-dry targets found in these logs."
+    },
+    "target": {
+      "title": "Per-target statistics",
+      "note": "Click a row to expand: each player’s share and when the target was pointed.",
+      "dmgOut": "Our damage",
+      "dmgIn": "Its damage",
+      "neutOut": "Neut (GJ)",
+      "nosOut": "Nos (GJ)",
+      "drained": "Drained from us (GJ)",
+      "pinned": "Pointed (spans)",
+      "byPlayer": "Damage by player",
+      "hitWho": "It hit",
+      "drainedDetail": "Neutralized us for {neut} GJ, drained {nos} GJ from us",
+      "ecm": "ECM: we jammed it {out} times, it jammed us {inn} times",
+      "pinnedAt": "Pointed it at",
+      "pinnedBy": "Pointed us at",
+      "seen": "Seen {from}–{to} UTC"
+    },
+    "energy": {
+      "title": "Capacitor",
+      "note": "Totals for neutralizing, draining and transmitting (GJ). The log reports 0 GJ when the target’s capacitor is already empty."
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux (Steam)",
+      "copy": "Copy",
+      "copied": "Copied",
+      "other": "Other systems",
+      "less": "Hide",
+      "limit": "Browsers don’t let a page choose where the dialog starts: open the dialog, then paste the path above into its address bar (Windows: the file name box; macOS: press Cmd+Shift+G)."
     }
   },
   "live": {

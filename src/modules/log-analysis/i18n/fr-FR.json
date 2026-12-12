@@ -114,6 +114,72 @@
       "offline": "Analyse hors ligne",
       "live": "En direct",
       "room": "Salle d’équipe"
+    },
+    "curves": {
+      "title": "Courbes",
+      "group": {
+        "damage": "Dégâts",
+        "repair": "Réparation",
+        "energy": "Capaciteur"
+      },
+      "team": "Toute l’équipe",
+      "window": "Lissage",
+      "max": "pic {n}",
+      "empty": "Pas encore de données.",
+      "dry": "Vidé",
+      "s": {
+        "dmgOut": "Dégâts infligés",
+        "dmgIn": "Dégâts subis",
+        "repOut": "Réparation donnée",
+        "repIn": "Réparation reçue",
+        "neutOut": "Neutralisé (nous)",
+        "nosOut": "Drainé (obtenu)",
+        "capOut": "Transmis (donné)",
+        "neutIn": "Neutralisé sur nous",
+        "nosIn": "Drainé chez nous",
+        "capIn": "Transmis vers nous"
+      }
+    },
+    "dry": {
+      "threshold": "Seuil de vide",
+      "rule": "Avertit si la moyenne par cycle est au plus {n} % du plus gros cycle vu pour ce personnage (et au moins 3 cycles).",
+      "zero": "{who} : {type} sur {other} est à 0.",
+      "low": "{who} : {type} sur {other} est proche de 0.",
+      "detail": "Moyenne de {per} GJ par cycle (plein ≈ {full} GJ), {cycles} cycles, {from}–{to} UTC.",
+      "nosHint": "Un nosferatu ne draine que si votre capaciteur est plus bas que celui de la cible ; le vôtre est peut-être simplement plus haut.",
+      "none": "Rien n’est vidé pour l’instant.",
+      "noneOffline": "Aucune cible vidée dans ces journaux."
+    },
+    "target": {
+      "title": "Statistiques par cible",
+      "note": "Cliquez sur une ligne : contribution de chaque joueur et moments où la cible était scramblée.",
+      "dmgOut": "Nos dégâts",
+      "dmgIn": "Ses dégâts",
+      "neutOut": "Neut (GJ)",
+      "nosOut": "Nos (GJ)",
+      "drained": "Drainé chez nous (GJ)",
+      "pinned": "Scramblée (périodes)",
+      "byPlayer": "Dégâts par joueur",
+      "hitWho": "Elle a touché",
+      "drainedDetail": "Nous a neutralisés de {neut} GJ et drainé {nos} GJ",
+      "ecm": "ECM : nous l’avons brouillée {out} fois, elle nous {inn} fois",
+      "pinnedAt": "Scramblée à",
+      "pinnedBy": "Nous a scramblés à",
+      "seen": "Vue {from}–{to} UTC"
+    },
+    "energy": {
+      "title": "Capaciteur",
+      "note": "Totaux de neutralisation, drain et transmission (GJ). Le journal indique 0 GJ quand le capaciteur de la cible est déjà vide."
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux (Steam)",
+      "copy": "Copier",
+      "copied": "Copié",
+      "other": "Autres systèmes",
+      "less": "Masquer",
+      "limit": "Les navigateurs ne laissent pas une page choisir le dossier de départ : ouvrez la boîte, puis collez le chemin ci-dessus dans sa barre d’adresse (Windows : champ « Nom du fichier » ; macOS : Cmd+Maj+G)."
     }
   },
   "live": {

@@ -2,6 +2,10 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LogTimeline from './LogTimeline.vue';
+import LogCurves from './LogCurves.vue';
+import DryAlerts from './DryAlerts.vue';
+import GamelogsHint from './GamelogsHint.vue';
+import TargetDetailTable from './TargetDetailTable.vue';
 import { useFitDps } from './useFitDps';
 import { useLogSession } from './useLogSession';
 import type { Metrics } from '../domain/analysis';
@@ -34,6 +38,7 @@ const rows = computed(() =>
     .filter((r): r is { player: (typeof r)['player']; m: Metrics } => !!r.m)
     .sort((a, b) => b.m.dmgOut - a.m.dmgOut),
 );
+const ENERGY_KEYS = ['neutOut', 'nosOut', 'capOut', 'neutIn', 'nosIn', 'capIn'] as const;
 const hasData = computed(() => s.merged.value.characters.length > 0);
 const paired = computed(() => s.pairing.value);
 const ambiguous = computed(() => paired.value.paired.filter((p) => p.ambiguous).length);
@@ -48,6 +53,8 @@ const efficiency = (m: Metrics, playerId: string) => {
 const topTargets = computed(() => s.targets.value.slice(0, 15));
 const topControl = computed(() => [...s.control.value].sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 30));
 const playerLabel = (id: string) => s.players.value.find((p) => p.id === id)?.label ?? id;
+const scopes = computed(() => s.players.value.map((p) => ({ id: p.id, label: p.label, chars: p.characters })));
+const names = computed(() => Object.fromEntries(s.merged.value.characters.map((c) => [c.key, c.name ?? c.key])));
 const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === key)?.name ?? key;
 </script>
 
@@ -56,6 +63,7 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
       <p class="log-note">{{ $t('log.intro') }}</p>
       <p class="log-note">{{ $t('log.privacy') }}</p>
 
+      <GamelogsHint />
       <div
         class="log-drop"
         :class="{ 'log-drop-on': dragging }"
@@ -167,6 +175,9 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
           <LogTimeline :series="s.timeline.value" :players="s.players.value" :taken-label="$t('log.timeline.taken')" :bucket-label="timelineLabel" />
         </template>
 
+        <h2>{{ $t('log.curves.title') }}</h2>
+        <LogCurves :bins="s.bins.value" :dry="s.dry.value" :scopes="scopes" />
+
         <h2>{{ $t('log.focus.title') }}</h2>
         <ul class="log-list">
           <li>{{ $t('log.focus.overall') }}: <strong>{{ pct(s.focus.value.rate) }}</strong> <span v-if="s.focus.value.top">({{ s.focus.value.top }})</span></li>
@@ -197,6 +208,30 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
           </table>
         </div>
         <p v-if="s.targets.value.length > topTargets.length" class="log-note">{{ $t('log.targets.more', { n: s.targets.value.length - topTargets.length }) }}</p>
+
+        <h2>{{ $t('log.target.title') }}</h2>
+        <p class="log-note">{{ $t('log.target.note') }}</p>
+        <TargetDetailTable :rows="s.targetDetails.value" :label="playerLabel" show-taken />
+
+        <h2>{{ $t('log.energy.title') }}</h2>
+        <p class="log-note">{{ $t('log.energy.note') }}</p>
+        <div class="log-scroll">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>{{ $t('log.summary.player') }}</th>
+                <th v-for="k in ENERGY_KEYS" :key="k">{{ $t(`log.curves.s.${k}`) }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in s.energyByPlayer.value" :key="r.player.id">
+                <td>{{ r.player.label }}</td>
+                <td v-for="k in ENERGY_KEYS" :key="k">{{ fmt(r.totals[k]) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <DryAlerts v-model:percent="s.dryPercent.value" :warnings="s.dry.value" :names="names" />
 
         <template v-if="s.control.value.length">
           <h2>{{ $t('log.control.title') }}</h2>

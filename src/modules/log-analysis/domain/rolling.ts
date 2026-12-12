@@ -1,6 +1,9 @@
 import type { CtlKind, SecondBin } from './bins';
+import { binValues, type SeriesKey } from './energy';
 import type { ControlInterval } from './control';
 
+/** 曲线保留的历史长度（秒）。 */
+export const HISTORY_SECONDS = 3600;
 export type RollWindow = 10 | 30 | 60;
 export const ROLL_WINDOWS: RollWindow[] = [10, 30, 60];
 
@@ -16,6 +19,8 @@ export class RollingMetrics {
   readonly closed: ControlInterval[] = [];
   readonly totals = { dmgOut: 0, dmgIn: 0, repOut: 0, repIn: 0, hitsOut: 0, missOut: 0 };
   readonly byTarget = new Map<string, number>();
+  /** 最近一段时间的全部桶（曲线与毁空判定用），最多 `HISTORY_SECONDS` 秒。 */
+  readonly history: SecondBin[] = [];
   now = -Infinity;
 
   constructor(private readonly gapSec = 5) {}
@@ -25,6 +30,8 @@ export class RollingMetrics {
     this.lastT = bin.t;
     this.now = Math.max(this.now, bin.t);
     this.ring.push(bin);
+    this.history.push(bin);
+    while (this.history.length && this.history[0].t <= bin.t - HISTORY_SECONDS) this.history.shift();
     this.trim();
     this.totals.dmgOut += sum(bin.dmgOut);
     this.totals.dmgIn += bin.dmgIn;
@@ -51,6 +58,11 @@ export class RollingMetrics {
 
   private trim(): void {
     while (this.ring.length && this.ring[0].t <= this.now - 60) this.ring.shift();
+  }
+
+  /** 任一曲线量最近 `w` 秒的每秒速率（毁电、吸电、传电等）。 */
+  rateOf(key: SeriesKey, w: RollWindow): number {
+    return this.rate(w, (b) => binValues(b)[key]);
   }
 
   /** 最近 `w` 秒（含当前秒）的每秒速率。 */

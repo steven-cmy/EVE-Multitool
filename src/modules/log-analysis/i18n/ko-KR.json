@@ -114,6 +114,72 @@
       "offline": "오프라인 분석",
       "live": "실시간",
       "room": "팀 방"
+    },
+    "curves": {
+      "title": "그래프",
+      "group": {
+        "damage": "피해",
+        "repair": "수리",
+        "energy": "캐패시터"
+      },
+      "team": "팀 전체",
+      "window": "평활화",
+      "max": "최고 {n}",
+      "empty": "아직 데이터가 없습니다.",
+      "dry": "고갈",
+      "s": {
+        "dmgOut": "가한 피해",
+        "dmgIn": "받은 피해",
+        "repOut": "준 수리",
+        "repIn": "받은 수리",
+        "neutOut": "뉴트(아군)",
+        "nosOut": "노스(흡수량)",
+        "capOut": "전송(제공)",
+        "neutIn": "뉴트 당함",
+        "nosIn": "노스 당함",
+        "capIn": "전송 받음"
+      }
+    },
+    "dry": {
+      "threshold": "고갈 기준",
+      "rule": "사이클당 평균이 해당 캐릭터가 본 최대 1사이클 양의 {n}% 이하(최소 3사이클)이면 알립니다.",
+      "zero": "{who}: {other}에 대한 {type} 양이 0입니다.",
+      "low": "{who}: {other}에 대한 {type} 양이 0에 가깝습니다.",
+      "detail": "사이클당 평균 {per} GJ(최대 약 {full} GJ), {cycles}사이클, {from}–{to} UTC.",
+      "nosHint": "노스페라투는 내 캐패시터가 대상보다 낮을 때만 흡수합니다. 내 캐패시터가 더 높을 수도 있습니다.",
+      "none": "지금은 고갈된 대상이 없습니다.",
+      "noneOffline": "이 로그에서 고갈된 대상을 찾지 못했습니다."
+    },
+    "target": {
+      "title": "대상별 통계",
+      "note": "행을 누르면 펼쳐집니다: 플레이어별 기여와 포인트한 시각.",
+      "dmgOut": "아군 피해",
+      "dmgIn": "상대 피해",
+      "neutOut": "뉴트(GJ)",
+      "nosOut": "노스(GJ)",
+      "drained": "빼앗긴 양(GJ)",
+      "pinned": "포인트(구간)",
+      "byPlayer": "플레이어별 피해",
+      "hitWho": "공격한 대상",
+      "drainedDetail": "뉴트 {neut} GJ, 노스 {nos} GJ를 당함",
+      "ecm": "ECM: 아군이 {out}회, 상대가 {inn}회",
+      "pinnedAt": "포인트한 시각",
+      "pinnedBy": "포인트 당한 시각",
+      "seen": "확인 {from}–{to} UTC"
+    },
+    "energy": {
+      "title": "캐패시터",
+      "note": "뉴트·노스·전송 누적량(GJ). 대상의 캐패시터가 이미 비었으면 로그에는 0 GJ로 나옵니다."
+    },
+    "hint": {
+      "win": "Windows",
+      "mac": "macOS",
+      "linux": "Linux(Steam)",
+      "copy": "복사",
+      "copied": "복사됨",
+      "other": "다른 운영체제",
+      "less": "접기",
+      "limit": "브라우저는 페이지가 선택 창의 시작 위치를 지정하지 못하게 합니다. 창을 연 뒤 위 경로를 주소창에 붙여 넣으세요(Windows: 파일 이름 칸, macOS: Cmd+Shift+G)."
     }
   },
   "live": {
