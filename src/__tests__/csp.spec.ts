@@ -20,8 +20,9 @@ const metaCsp = (text: string) =>
 describe('内容安全策略', () => {
   it('构建出的 index.html 带 CSP meta，且脚本只允许自己', async () => {
     const csp = metaCsp(await built());
-    expect(csp).toContain("script-src 'self'");
-    expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+    // 配装引擎要编译 wasm，缺了 'wasm-unsafe-eval' 会报 instantiateStreaming blocked by CSP；绝不能放开 eval
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-(eval|inline)'/);
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("connect-src 'self' https://esi.evetech.net https://login.eveonline.com");
   });

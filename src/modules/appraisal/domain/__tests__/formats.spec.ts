@@ -106,6 +106,21 @@ describe('resolveLines', () => {
     });
   });
 
+  it('EFT 装备行逗号后没有空格，弹药数量按行累加', async () => {
+    const text = '200mm AutoCannon II,EMP S\n200mm AutoCannon II,EMP S\nRifter,EMP S x3';
+    expect(await resolved(text)).toEqual({
+      items: [
+        ['200mm AutoCannon II', 1],
+        ['EMP S', 1],
+        ['200mm AutoCannon II', 1],
+        ['EMP S', 1],
+        ['Rifter', 3],
+        ['EMP S', 3],
+      ],
+      unrecognized: [],
+    });
+  });
+
   it('数量无效的行不计入', async () => {
     expect(await resolved('Tritanium 0')).toEqual({ items: [], unrecognized: ['Tritanium 0'] });
   });
