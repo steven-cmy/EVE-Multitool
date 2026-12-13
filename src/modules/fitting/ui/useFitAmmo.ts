@@ -1,5 +1,6 @@
 import { reactive, watch, computed } from 'vue';
 import { getType, getTypeDogma } from '@/core/sde';
+import { fullLoadCount } from '@/shared/market/chargeLoad';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
 export /* ---------- 弹药装载比例：装进去的弹药体积 / 装备容量 ---------- */
@@ -53,7 +54,7 @@ export function useFitAmmo(deps: FitAmmoDeps) {
         map.set(key, { ratio: 0, count: 0 });
         continue;
       }
-      const count = Math.floor(info.capacity / volume + 1e-9);
+      const count = fullLoadCount(info.capacity, volume) ?? 0;
       map.set(key, { ratio: Math.min(1, (count * volume) / info.capacity), count });
     }
     return map;

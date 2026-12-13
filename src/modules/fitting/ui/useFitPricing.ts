@@ -1,7 +1,7 @@
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 import { makeBasis, basisPrice } from '@/shared/market/priceBasis';
 import { readPriceMethod } from '@/shared/market/priceMethod';
-import { shallowRef, computed, ref, watch, onBeforeUnmount } from 'vue';
+import { shallowRef, computed, ref, watch, onBeforeUnmount, reactive } from 'vue';
 import {
   type MarketStats,
   type ReferencePrice,
@@ -9,6 +9,8 @@ import {
   getReferencePrices,
 } from '@/core/capabilities/prices';
 import { hasListeners, emit } from '@/core/events/bus';
+import { getType } from '@/core/sde';
+import { buildPriceItems, type TypeVolume } from '@/modules/fitting/domain/priceItems';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
 export type FitPricingDeps = Pick<
@@ -44,22 +46,22 @@ export function useFitPricing(deps: FitPricingDeps) {
   let priceCacheKey = '';
   const PRICE_DELAY_MS = 400;
 
-  const priceItems = computed(() => {
-    const map = new Map<number, number>();
-    const add = (typeID: number, quantity = 1) => {
-      map.set(typeID, (map.get(typeID) ?? 0) + quantity);
-    };
-    if (hasShip.value) {
-      add(fit.value.ship.type_id);
-    }
-    for (const item of fit.value.items) {
-      add(item.type_id, item.quantity ?? 1);
-      if (item.charge?.type_id) {
-        add(item.charge.type_id);
+  /** 装备容量与弹药体积（弹药按装满计价）；查到后 priceItems 会重算 */
+  const volumes = reactive(new Map<number, TypeVolume>());
+  watch(
+    () => fit.value.items.flatMap((item) => [item.type_id, item.charge?.type_id ?? 0]),
+    async (ids) => {
+      for (const id of new Set(ids)) {
+        if (id && !volumes.has(id)) {
+          const type = await getType(id).catch(() => undefined);
+          volumes.set(id, { capacity: type?.capacity, volume: type?.volume });
+        }
       }
-    }
-    return [...map].map(([typeID, quantity]) => ({ typeID, quantity }));
-  });
+    },
+    { immediate: true },
+  );
+
+  const priceItems = computed(() => buildPriceItems(fit.value, hasShip.value, volumes));
 
   const priceKey = computed(
     () => `${JSON.stringify(marketStore.location)}:${JSON.stringify(priceItems.value)}`,
