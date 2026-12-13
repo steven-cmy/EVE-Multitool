@@ -62,6 +62,10 @@ pub struct Config {
     pub icons_dir: Option<String>,
     /// 图标生成器程序，环境变量 `ICONS_GENERATOR`，默认在 PATH 里找 `eveicongenerator`。
     pub icons_generator: String,
+    /// 图标服务的独立主机名：请求的 Host 等于它时，图标接口按根路径提供（不带 `/v1/icons`），
+    /// 根路径返回接口描述。环境变量 `ICONS_HOST`（`none` 关闭）优先，其次是 `APP_BASE_DOMAIN` 拼出的 `icons.<域名>`；
+    /// 都没有或不是合法域名时为 `None`（非法值会被忽略并在日志里只提示变量名）。
+    pub icons_host: Option<String>,
     /// 每日维护任务（图标检查、击杀记录清理、EVE Ref 回填）的统一时间（UTC，距 0 点的分钟数），
     /// 环境变量 `DAILY_CHECK_TIME`（`HH:MM`），默认 11:15（EVE 每日停机之后）。
     /// 旧名 `ICONS_CHECK_TIME` 仍然有效（`DAILY_CHECK_TIME` 没设或无效时才用它）。启动时每个任务也会先跑一次。
@@ -134,6 +138,7 @@ impl Default for Config {
             everef_base: "https://data.everef.net".to_owned(),
             icons_dir: None,
             icons_generator: "eveicongenerator".to_owned(),
+            icons_host: None,
             daily_check_minute: 11 * 60 + 15,
             icons_client_info_url: "https://binaries.eveonline.com/eveclient_TQ.json".to_owned(),
             admin_token: None,
@@ -168,6 +173,48 @@ fn split_list(value: &str) -> Vec<String> {
         .filter(|item| !item.is_empty())
         .map(str::to_owned)
         .collect()
+}
+
+/// 合法的域名：小写化后至少两段，每段字母数字加连字符，不以连字符开头或结尾。
+pub fn valid_domain(value: &str) -> Option<String> {
+    let domain = value.trim().to_ascii_lowercase();
+    let ok = domain.len() <= 253
+        && domain.split('.').count() >= 2
+        && domain.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        });
+    ok.then_some(domain)
+}
+
+/// 图标服务主机名：`ICONS_HOST` 优先（`none` 关闭），其次 `APP_BASE_DOMAIN` 拼成 `icons.<域名>`。
+fn icons_host(lookup: &impl Fn(&str) -> Option<String>) -> Option<String> {
+    let explicit = lookup("ICONS_HOST")
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    if let Some(value) = explicit {
+        if value.eq_ignore_ascii_case("none") {
+            return None;
+        }
+        let host = valid_domain(&value);
+        if host.is_none() {
+            tracing::warn!("ignoring ICONS_HOST: not a valid domain name");
+        }
+        return host;
+    }
+    let base = lookup("APP_BASE_DOMAIN")
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())?;
+    let domain = valid_domain(&base);
+    if domain.is_none() {
+        tracing::warn!("ignoring APP_BASE_DOMAIN: not a valid domain name");
+    }
+    domain.map(|domain| format!("icons.{domain}"))
 }
 
 impl Config {
@@ -241,6 +288,7 @@ impl Config {
         if let Some(program) = lookup("ICONS_GENERATOR").filter(|value| !value.trim().is_empty()) {
             config.icons_generator = program.trim().to_owned();
         }
+        config.icons_host = icons_host(&lookup);
         let daily = lookup("DAILY_CHECK_TIME").and_then(|value| parse_clock(&value));
         let legacy = lookup("ICONS_CHECK_TIME").and_then(|value| parse_clock(&value));
         if let Some(minute) = daily {
@@ -396,6 +444,33 @@ mod tests {
             config.cors_origins,
             ["https://a.example", "https://b.example"]
         );
+    }
+
+    #[test]
+    fn icons_host_comes_from_the_base_domain_unless_set() {
+        let host = |pairs: &'static [(&'static str, &'static str)]| {
+            Config::from_lookup(lookup(pairs)).icons_host
+        };
+        assert_eq!(host(&[]), None);
+        assert_eq!(
+            host(&[("APP_BASE_DOMAIN", " Example.COM ")]).as_deref(),
+            Some("icons.example.com")
+        );
+        assert_eq!(
+            host(&[
+                ("APP_BASE_DOMAIN", "example.com"),
+                ("ICONS_HOST", "img.other.org")
+            ])
+            .as_deref(),
+            Some("img.other.org")
+        );
+        assert_eq!(
+            host(&[("APP_BASE_DOMAIN", "example.com"), ("ICONS_HOST", "none")]),
+            None
+        );
+        assert_eq!(host(&[("APP_BASE_DOMAIN", "bad_domain/../x")]), None);
+        assert_eq!(host(&[("APP_BASE_DOMAIN", "localhost")]), None);
+        assert_eq!(host(&[("ICONS_HOST", "a b.example.com")]), None);
     }
 
     #[test]

@@ -188,10 +188,42 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
         .layer(CompressionLayer::new())
         .layer(cors(&config.cors_origins))
         .layer(middleware::from_fn(log_requests));
+    let router = match config.icons_host.as_deref() {
+        Some(host) if config.modules.contains(IconsModule::ID) => {
+            info!(%host, "icons also served at the root of this host name");
+            with_icons_host(router, host.to_owned())
+        }
+        _ => router,
+    };
     Ok(App {
         router,
         admin: admin_router,
         tasks,
+    })
+}
+
+/// 图标服务的独立主机名：Host 是它的请求按根路径交给图标接口（路径补上 `/v1/icons`），其余照旧。
+/// 图标接口的响应一律放行任何来源，不受 `CORS_ORIGINS` 限制（它是公开的图片服务）。
+fn with_icons_host(inner: Router, host: String) -> Router {
+    use tower::ServiceExt;
+    Router::new().fallback(move |request: Request| {
+        let inner = inner.clone();
+        let host = host.clone();
+        async move {
+            let request = eve_mod_icons::host::rewrite_for_host(request, &host);
+            let icons = eve_mod_icons::host::is_icons_path(request.uri().path());
+            let mut response = match inner.oneshot(request).await {
+                Ok(response) => response,
+                Err(never) => match never {},
+            };
+            if icons {
+                response.headers_mut().insert(
+                    axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                    HeaderValue::from_static("*"),
+                );
+            }
+            response
+        }
     })
 }
 
@@ -450,6 +482,118 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.headers()["access-control-allow-origin"], "*");
+    }
+
+    fn icons_app(host: Option<&str>, origins: &[&str]) -> Router {
+        let dir = std::env::temp_dir().join(format!("eve-api-icons-host-{}", std::process::id()));
+        let mut config = Config {
+            icons_host: host.map(str::to_owned),
+            icons_dir: Some(dir.to_string_lossy().into_owned()),
+            cors_origins: origins.iter().map(|origin| (*origin).to_owned()).collect(),
+            ..Config::default()
+        };
+        config.modules.insert("icons".to_owned());
+        build_app(config, "t".into()).unwrap()
+    }
+
+    async fn get_with_host(app: Router, path: &str, host: &str) -> axum::response::Response {
+        app.oneshot(
+            Request::builder()
+                .uri(path)
+                .header("host", host)
+                .header("origin", "https://elsewhere.example")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn the_icons_host_serves_icons_at_the_root() {
+        let app = icons_app(Some("icons.example.com"), &["https://a.example"]);
+        // 根路径是接口描述，服务根不带 /v1/icons，任何来源都能用（不受 CORS_ORIGINS 限制）
+        let root = get_with_host(app.clone(), "/", "icons.example.com").await;
+        assert_eq!(root.status(), 200);
+        assert_eq!(root.headers()["access-control-allow-origin"], "*");
+        let bytes = axum::body::to_bytes(root.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(doc["openapi"], "3.0.3");
+        assert_eq!(doc["servers"][0]["url"], "https://icons.example.com");
+        // 主机名大小写和端口不影响；老的根路径地址找不到图时是 404 文本，而不是别的路由
+        let missing = get_with_host(app.clone(), "/clean/34_64.png", "Icons.Example.com:443").await;
+        assert_eq!(missing.status(), 404);
+        assert_eq!(missing.headers()["access-control-allow-origin"], "*");
+        let badges = get_with_host(app.clone(), "/badges.json", "icons.example.com").await;
+        assert_eq!(badges.status(), 200);
+        // 图标主机上只有图标：别的接口不暴露
+        assert_eq!(
+            get_with_host(app.clone(), "/v1/meta", "icons.example.com")
+                .await
+                .status(),
+            404
+        );
+        assert_eq!(
+            get_with_host(app.clone(), "/healthz", "icons.example.com")
+                .await
+                .status(),
+            404
+        );
+    }
+
+    #[tokio::test]
+    async fn other_hosts_keep_the_prefixed_path_and_their_cors_rules() {
+        let app = icons_app(Some("icons.example.com"), &["https://a.example"]);
+        let prefixed = get_with_host(app.clone(), "/v1/icons", "api.example.com").await;
+        assert_eq!(prefixed.status(), 200);
+        // 老路径在别的主机上仍然可用，而且图标响应放行任何来源
+        assert_eq!(prefixed.headers()["access-control-allow-origin"], "*");
+        let bytes = axum::body::to_bytes(prefixed.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(doc["servers"][0]["url"], "https://api.example.com/v1/icons");
+        // 根路径在别的主机上不是图标
+        assert_eq!(
+            get_with_host(app.clone(), "/34_64.png", "api.example.com")
+                .await
+                .status(),
+            404
+        );
+        // 其他接口仍按 CORS_ORIGINS：没列出的来源不放行
+        let meta = get_with_host(app.clone(), "/v1/meta", "api.example.com").await;
+        assert_eq!(meta.status(), 200);
+        assert!(meta.headers().get("access-control-allow-origin").is_none());
+        // 没有 Host 头的请求（比如内部探测）照常
+        let bare = app
+            .oneshot(
+                Request::builder()
+                    .uri("/healthz")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(bare.status(), 200);
+    }
+
+    #[tokio::test]
+    async fn without_an_icons_host_the_root_is_not_rewritten() {
+        let app = icons_app(None, &["*"]);
+        assert_eq!(
+            get_with_host(app.clone(), "/", "icons.example.com")
+                .await
+                .status(),
+            404
+        );
+        assert_eq!(
+            get_with_host(app, "/v1/icons", "icons.example.com")
+                .await
+                .status(),
+            200
+        );
     }
 
     /// 契约漂移检查：改了接口必须重新导出 `contracts/openapi.json`

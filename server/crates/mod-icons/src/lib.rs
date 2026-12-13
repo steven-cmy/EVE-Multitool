@@ -7,11 +7,13 @@
 
 pub mod compose;
 pub mod generate;
+pub mod host;
 pub mod http;
 pub mod import;
 pub mod layout;
 pub mod route;
 pub mod run;
+pub mod spec;
 pub mod store;
 
 use std::path::PathBuf;
