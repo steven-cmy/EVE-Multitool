@@ -11,7 +11,7 @@
  * 1. 制表符分隔（物品栏、货柜扫描、合同物品）：`名称\t数量\t…` 或 `数量\t名称`；定向扫描取类型列
  * 2. `数量 x 名称`
  * 3. `名称 x 数量`
- * 4. `装备,弹药`（EFT 装备行，逗号后空格可有可无；末尾可带 ` x数量`）
+ * 4. `装备,弹药`（EFT 装备行，逗号后空格可有可无；没写数量时弹药按装满算，写了 x数量 以数量为准）
  * 5. `数量 名称`
  * 6. `名称 数量`（最后一段是数字）
  * 7. 只有名称 → 数量 1
@@ -39,6 +39,8 @@ export interface ParsedLine {
   quantity?: number;
   /** 装备行里装填的弹药，数量同 `quantity` */
   charge?: string;
+  /** 行里没写数量：弹药按装满算（容量 ÷ 体积）；写了数量（` x3`）则以数量为准 */
+  fillCharge?: boolean;
   /** 整行本身可能就是物品名；匹配时优先，命中则数量为 1 */
   whole?: string;
   error?: ParseError;
@@ -100,23 +102,23 @@ const parseTabbed =(line: string): ParsedLine | undefined => {
   return { ...entry(line, first, second), ...original };
 };
 
-const parseQuantityThenName = (line: string): ParsedLine | undefined => {
-  const match = /^(-?[\d.,\s\u3000]+?)\s*[xX×]\s+(.+)$/.exec(line);
-  return match ? entry(line, match[2]!.trim(), match[1]!) : undefined;
-};
-
 /** 逗号后可以没有空格：EFT 导出是 `装备,弹药` */
 const MODULE_CHARGE = /^(.*\p{L}.*?),\s*(\D.*)$/u;
 
-const parseNameThenQuantity = (line: string): ParsedLine | undefined => {
-  const match = /^(.+?)\s+[xX×]\s*(-?[\d.,\s\u3000]+)$/.exec(line);
-  if (!match) {
-    return undefined;
-  }
-  const parsed = entry(line, match[1]!.trim(), match[2]!);
-  // `装备,弹药 x3`：数量对装备和弹药都生效
+/** `装备,弹药 x3` / `3 x 装备,弹药`：数量对装备和弹药都生效 */
+const splitCharge = (parsed: ParsedLine): ParsedLine => {
   const split = parsed.error ? undefined : MODULE_CHARGE.exec(parsed.name ?? '');
   return split ? { ...parsed, name: split[1]!.trim(), charge: split[2]!.trim() } : parsed;
+};
+
+const parseQuantityThenName = (line: string): ParsedLine | undefined => {
+  const match = /^(-?[\d.,\s\u3000]+?)\s*[xX×]\s+(.+)$/.exec(line);
+  return match ? splitCharge(entry(line, match[2]!.trim(), match[1]!)) : undefined;
+};
+
+const parseNameThenQuantity = (line: string): ParsedLine | undefined => {
+  const match = /^(.+?)\s+[xX×]\s*(-?[\d.,\s\u3000]+)$/.exec(line);
+  return match ? splitCharge(entry(line, match[1]!.trim(), match[2]!)) : undefined;
 };
 
 const parseModuleWithCharge = (line: string): ParsedLine | undefined => {
@@ -128,6 +130,7 @@ const parseModuleWithCharge = (line: string): ParsedLine | undefined => {
     raw: line,
     name: match[1]!.trim(),
     charge: match[2]!.trim(),
+    fillCharge: true,
     quantity: 1,
     whole: line,
   };

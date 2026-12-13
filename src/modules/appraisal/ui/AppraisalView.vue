@@ -688,6 +688,7 @@ const estimate = async (source: string = text.value) => {
     const { items, unrecognized: unresolved } = await resolveLines(
       parseLines(source).lines,
       findTypeByExactName,
+      getType,
     );
     hasSections.value = items.some((item) => item.section);
     hasUnknownSection.value = items.some((item) => item.section === 'unknown');
