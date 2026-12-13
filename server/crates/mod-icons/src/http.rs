@@ -17,14 +17,20 @@ use crate::layout::{
 use crate::route::{self, IconRequest, Route};
 use crate::store::Store;
 
+/// 类型信息、角标目录：随游戏版本变，缓存一天。
 const CACHE_CONTROL: &str = "public, max-age=86400, stale-while-revalidate=604800";
+/// 找不到的图短缓存，避免同一个不存在的地址反复打到源站，又不会在新物品上线后挂太久。
+const NOT_FOUND_CACHE: &str = "public, max-age=300";
 /// 内存里最多留这么多张渲染好的图，满了清空重来。
 const RENDERED_LIMIT: usize = 4096;
+
+/// 渲染好的图和它的 ETag。
+type RenderedImage = (Vec<u8>, Option<String>);
 
 pub struct IconsState {
     pub store: Store,
     shards: Mutex<HashMap<String, Option<Arc<Shard>>>>,
-    rendered: Mutex<HashMap<String, Arc<Vec<u8>>>>,
+    rendered: Mutex<HashMap<String, Arc<RenderedImage>>>,
 }
 
 impl IconsState {
@@ -240,7 +246,7 @@ fn json(body: Vec<u8>, cache: &'static str) -> Response {
 fn png(bytes: Vec<u8>, etag: Option<String>) -> Response {
     let mut response = Response::builder()
         .header(header::CONTENT_TYPE, "image/png")
-        .header(header::CACHE_CONTROL, CACHE_CONTROL);
+        .header(header::CACHE_CONTROL, crate::spec::IMAGE_CACHE);
     if let Some(etag) = etag {
         if let Ok(value) = HeaderValue::from_str(&format!("\"{etag}\"")) {
             response = response.header(header::ETAG, value);
@@ -249,7 +255,65 @@ fn png(bytes: Vec<u8>, etag: Option<String>) -> Response {
     response.body(Body::from(bytes)).unwrap_or_default()
 }
 
+/// 公开接口：任何来源都能用，不受全局的 `CORS_ORIGINS` 限制；找不到的短缓存。
 async fn handle(State(state): State<Arc<IconsState>>, request: Request) -> Response {
+    let mut response = respond(state, request).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::ACCESS_CONTROL_ALLOW_ORIGIN,
+        HeaderValue::from_static("*"),
+    );
+    if response.status() == StatusCode::NOT_FOUND
+        && !response.headers().contains_key(header::CACHE_CONTROL)
+    {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(NOT_FOUND_CACHE),
+        );
+    }
+    response
+}
+
+/// 接口描述里的服务根：挂在根路径（独立主机名）时是 `https://主机`，否则带 `/v1/icons`。
+fn server_url(request: &Request) -> String {
+    let prefix = if request
+        .extensions()
+        .get::<crate::host::RootMount>()
+        .is_some()
+    {
+        ""
+    } else {
+        crate::host::PREFIX
+    };
+    let Some(host) = request
+        .headers()
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return if prefix.is_empty() {
+            "/".to_owned()
+        } else {
+            prefix.to_owned()
+        };
+    };
+    let forwarded = request
+        .headers()
+        .get("x-forwarded-proto")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(',').next())
+        .map(|value| value.trim().to_ascii_lowercase());
+    let local = host.starts_with("localhost") || host.starts_with("127.") || host.starts_with('[');
+    let scheme = match forwarded.as_deref() {
+        Some(scheme @ ("http" | "https")) => scheme,
+        _ if local => "http",
+        _ => "https",
+    };
+    format!("{scheme}://{host}{prefix}")
+}
+
+async fn respond(state: Arc<IconsState>, request: Request) -> Response {
     if request.method() != Method::GET && request.method() != Method::HEAD {
         let mut response = text(405, "Method not allowed");
         response
@@ -257,22 +321,14 @@ async fn handle(State(state): State<Arc<IconsState>>, request: Request) -> Respo
             .insert(header::ALLOW, HeaderValue::from_static("GET, HEAD"));
         return response;
     }
-    let parsed = route::parse(request.uri().path(), request.uri().query());
+    // 接口描述挂在 /v1/icons 或根路径，路由匹配里不带前缀；先取好要用的东西再解析
+    let base_path = request.uri().path().to_owned();
+    let parsed = route::parse(&base_path, request.uri().query());
     match parsed {
         Route::Error(status, message) => text(status, &message),
         Route::Info => json(
-            serde_json::to_vec(&serde_json::json!({
-                "name": "eve-icons (local)",
-                "paths": [
-                    "/{style}/{typeID}_{size}[_bpo|_bpc].png",
-                    "/badges/{old|new}/{name}.png", "/types/{typeID}.json", "/build.json", "/badges.json"
-                ],
-                "styles": crate::layout::STYLES,
-                "sizes": crate::layout::SIZES,
-                "query": ["overlays", "add", "badges"],
-            }))
-            .unwrap_or_default(),
-            "public, max-age=3600",
+            serde_json::to_vec(&crate::spec::openapi(&server_url(&request))).unwrap_or_default(),
+            crate::spec::JSON_CACHE,
         ),
         Route::Build => match state.store.get(BUILD_KEY).ok().flatten() {
             Some(bytes) => json(bytes, "public, max-age=300"),
@@ -317,8 +373,8 @@ async fn handle(State(state): State<Arc<IconsState>>, request: Request) -> Respo
                 .unwrap_or_else(|e| e.into_inner())
                 .get(&key)
                 .cloned();
-            if let Some(bytes) = hit {
-                return png((*bytes).clone(), None);
+            if let Some(hit) = hit {
+                return png(hit.0.clone(), hit.1.clone());
             }
             let worker = Arc::clone(&state);
             let result = tokio::task::spawn_blocking(move || render(&worker, &icon)).await;
@@ -328,7 +384,7 @@ async fn handle(State(state): State<Arc<IconsState>>, request: Request) -> Respo
                     if rendered.len() >= RENDERED_LIMIT {
                         rendered.clear();
                     }
-                    rendered.insert(key, Arc::new(bytes.clone()));
+                    rendered.insert(key, Arc::new((bytes.clone(), etag.clone())));
                     drop(rendered);
                     png(bytes, etag)
                 }

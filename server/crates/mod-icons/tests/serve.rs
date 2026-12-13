@@ -95,6 +95,17 @@ fn setup(name: &str) -> Router {
     Router::new().nest("/v1/icons", routes(Arc::new(IconsState::new(store))))
 }
 
+async fn get_full(app: &Router, uri: &str) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+    let response = app
+        .clone()
+        .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let (parts, body) = response.into_parts();
+    let bytes = axum::body::to_bytes(body, 1 << 24).await.unwrap();
+    (parts.status, parts.headers, bytes.to_vec())
+}
+
 async fn get(app: &Router, uri: &str) -> (StatusCode, Vec<u8>) {
     let response = app
         .clone()
@@ -243,4 +254,66 @@ async fn info_routes() {
     );
     assert_eq!(get(&app, "/v1/icons/badges.json").await.0, StatusCode::OK);
     assert_eq!(get(&app, "/v1/icons").await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn root_returns_the_openapi_spec_with_usage_and_license() {
+    let app = setup("spec");
+    for uri in ["/v1/icons", "/v1/icons/openapi.json"] {
+        let (status, headers, body) = get_full(&app, uri).await;
+        assert_eq!(status, StatusCode::OK, "{uri}");
+        assert_eq!(headers["content-type"], "application/json");
+        let doc: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(doc["openapi"], "3.0.3");
+        assert!(doc["paths"]["/badges/{set}/{name}.png"].is_object());
+        assert!(doc["paths"]["/{style}/{typeId}_{size}.png"].is_object());
+        assert!(doc["info"]["description"]
+            .as_str()
+            .unwrap()
+            .contains("CCP hf"));
+        assert_eq!(doc["x-badges"]["clone-omega"], "Omega clone");
+    }
+    // 没有反向代理头、Host 不是本机时按 https 写；挂在 /v1/icons 下所以带前缀
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/icons")
+                .header("host", "api.example.com")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(doc["servers"][0]["url"], "https://api.example.com/v1/icons");
+}
+
+#[tokio::test]
+async fn public_headers_cors_long_cache_and_short_cached_404() {
+    let app = setup("headers");
+    let (_, first, _) = get_full(&app, "/v1/icons/34_64.png").await;
+    assert_eq!(first["access-control-allow-origin"], "*");
+    assert_eq!(first["cache-control"], "public, max-age=604800, immutable");
+    assert_eq!(first["content-type"], "image/png");
+    let etag = first["etag"].clone();
+    // 第二次走内存里渲染好的缓存，响应头保持一致（含 ETag）
+    let (_, second, _) = get_full(&app, "/v1/icons/34_64.png").await;
+    assert_eq!(second["etag"], etag);
+    assert_eq!(second["cache-control"], first["cache-control"]);
+    // 合成出来的图和单个角标也一样长缓存
+    let (_, badge, _) = get_full(&app, "/v1/icons/badges/old/meta-t2.png").await;
+    assert_eq!(badge["cache-control"], "public, max-age=604800, immutable");
+    assert_eq!(badge["access-control-allow-origin"], "*");
+    // 找不到的短缓存，错误也带 CORS
+    let (status, missing, _) = get_full(&app, "/v1/icons/999_64.png").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(missing["cache-control"], "public, max-age=300");
+    assert_eq!(missing["access-control-allow-origin"], "*");
+    let (status, bad, _) = get_full(&app, "/v1/icons/34_65.png").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(bad.get("cache-control").is_none());
+    assert_eq!(bad["access-control-allow-origin"], "*");
 }
