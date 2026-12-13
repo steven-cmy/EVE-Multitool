@@ -147,7 +147,16 @@ class EngineClient {
     return this.readyPromise;
   }
 
-  calculate(request: CalcRequest): Promise<CalcResult> {
+  /**
+   * 引擎就绪后才能发请求：Worker 里 wasm 未初始化时调用任何引擎函数都会抛
+   * `__wbindgen_malloc` 的 undefined 错误。init 已在进行时复用同一个 Promise（不覆盖进度回调）。
+   */
+  private ready(): Promise<void> {
+    return this.readyPromise ?? this.init();
+  }
+
+  async calculate(request: CalcRequest): Promise<CalcResult> {
+    await this.ready();
     return new Promise<CalcResult>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {
@@ -164,11 +173,12 @@ class EngineClient {
     });
   }
 
-  importEft(
+  async importEft(
     format: 'eft' | 'dna' | 'esi' | 'esf',
     payload: string | import('@eveshipfit/dogma-engine').EsiFitting,
     skills: Record<number, number>,
   ): Promise<EsfFit> {
+    await this.ready();
     return new Promise<EsfFit>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {
@@ -187,7 +197,8 @@ class EngineClient {
   }
 
   /** 生成 esf/1 分享链接（二进制 base64url，和 eveship.fit 的 ?fit= 兼容） */
-  exportLink(fit: EsfFit): Promise<string> {
+  async exportLink(fit: EsfFit): Promise<string> {
+    await this.ready();
     return new Promise<string>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {
@@ -200,10 +211,11 @@ class EngineClient {
     });
   }
 
-  exportFit(
+  async exportFit(
     fit: EsfFit,
     format: 'eft' | 'esf' | 'esf-link' | 'esi',
   ): Promise<string> {
+    await this.ready();
     return new Promise<string>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {

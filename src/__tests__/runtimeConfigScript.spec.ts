@@ -111,7 +111,7 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
       expect(connect).toEqual(expect.arrayContaining(["'self'", 'https://esi.evetech.net', 'https://api.itworks.cc']));
       expect(connect).toContain('https://api.example.org');
       expect(connect).not.toContain('https://icons.example.org:8443');
-      expect(text).toContain("script-src 'self'");
+      expect(text).toContain("script-src 'self' 'wasm-unsafe-eval'");
     }
     // meta 和响应头的差别仍然只有 frame-ancestors
     const meta = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(box.read('html'))?.[1];

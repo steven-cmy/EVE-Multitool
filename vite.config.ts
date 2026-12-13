@@ -14,11 +14,12 @@ import Components from 'unplugin-vue-components/vite';
  * GitHub Pages 不能设响应头，所以构建时写进 index.html 的 meta；Docker/nginx 另有一份同内容的响应头
  * （nginx-security.conf，测试会校验两份一致）。开发服务器不加（HMR 需要内联脚本和 WebSocket）。
  * `style-src 'unsafe-inline'`：Naive UI 运行时会注入 <style>，样式注入的风险远小于脚本。
+ * script-src 的 'wasm-unsafe-eval'：配装引擎（wasm）要编译 WebAssembly，没有它浏览器会拒绝；它只放行 wasm，不放行 eval。
  * 注意：meta 里不能用 frame-ancestors，这一条只在 nginx 响应头里。
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc https://api.itworks.cc",
   "font-src 'self' data:",
