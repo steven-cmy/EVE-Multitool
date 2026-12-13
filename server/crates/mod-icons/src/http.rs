@@ -376,9 +376,13 @@ async fn respond(state: Arc<IconsState>, request: Request) -> Response {
             if let Some(hit) = hit {
                 return png(hit.0.clone(), hit.1.clone());
             }
+            let size = icon.size;
             let worker = Arc::clone(&state);
             let result = tokio::task::spawn_blocking(move || render(&worker, &icon)).await;
             match result {
+                Ok(Ok((bytes, etag))) if size > crate::layout::MEMORY_CACHE_MAX_SIZE => {
+                    png(bytes, etag)
+                }
                 Ok(Ok((bytes, etag))) => {
                     let mut rendered = state.rendered.lock().unwrap_or_else(|e| e.into_inner());
                     if rendered.len() >= RENDERED_LIMIT {

@@ -154,6 +154,22 @@ async fn serves_icons_in_each_size_with_style_badges() {
     );
     assert_eq!(size(&get(&app, "/v1/icons/34_128.png").await.1), (128, 128));
     assert_eq!(size(&get(&app, "/v1/icons/34_32.png").await.1), (32, 32));
+    // 老 Worker 没开的大尺寸：普通图标、带角标的合成图、蓝图外观都能出
+    for edge in [512, 1024] {
+        let (status, big) = get(&app, &format!("/v1/icons/34_{edge}.png")).await;
+        assert_eq!(status, StatusCode::OK, "{edge}");
+        assert_eq!(size(&big), (edge, edge));
+        let (_, drawn) = get(
+            &app,
+            &format!("/v1/icons/clean/34_{edge}_bpo.png?add=meta-t2"),
+        )
+        .await;
+        assert_eq!(size(&drawn), (edge, edge));
+    }
+    assert_eq!(
+        get(&app, "/v1/icons/34_2048.png").await.0,
+        StatusCode::BAD_REQUEST
+    );
     // clean 风格：不画角标
     let (_, clean) = get(&app, "/v1/icons/clean/34_64.png").await;
     assert_eq!(pixel(&clean, 3, 3), [0, 0, 0, 0]);

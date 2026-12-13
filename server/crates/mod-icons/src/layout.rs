@@ -17,7 +17,10 @@ pub const STYLES: [&str; 4] = ["old", "new", "bonus", "clean"];
 pub const DEFAULT_STYLE: &str = "old";
 /// 自定义角标组合用这个风格的基础图标。
 pub const BASE_STYLE: &str = "clean";
-pub const SIZES: [u32; 4] = [32, 64, 128, 256];
+/// 源图是 64 像素，其他尺寸都是重采样；512 和 1024 是老 Worker 因免费套餐的 CPU 限制没开的尺寸（CCP 官方图片服务也提供）。
+pub const SIZES: [u32; 6] = [32, 64, 128, 256, 512, 1024];
+/// 内存里只缓存不超过这个尺寸的渲染结果：大尺寸的图每张可能有几百 KB，交给 Cloudflare 缓存。
+pub const MEMORY_CACHE_MAX_SIZE: u32 = 256;
 pub const NATIVE_SIZE: u32 = 64;
 pub const SHARD_SIZE: u32 = 512;
 pub const BUILD_KEY: &str = "meta/build.json";

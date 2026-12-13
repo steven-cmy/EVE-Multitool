@@ -316,6 +316,8 @@ mod tests {
     #[test]
     fn rejects_bad_paths_sizes_and_overlay_use() {
         assert!(matches!(parse("/34_65.png", None), Route::Error(400, _)));
+        assert_eq!(icon("/34_1024.png", None).size, 1024);
+        assert_eq!(icon("/34_512.png", None).size, 512);
         assert!(matches!(
             parse("/nope/34_64.png", None),
             Route::Error(404, _)
