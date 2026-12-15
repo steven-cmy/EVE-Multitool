@@ -1,6 +1,8 @@
 name: Helper app
 # 检查：改动小程序或采集页时跑格式、clippy、测试。
-# 构建：Windows、macOS（Apple 芯片和 Intel）、Linux 各编一份，附带 SHA-256；打 helper-v* 标签时发布到 Releases。
+# 采集页构建：改动日志模块（采集页打包了它）时也跑，用来确认采集页还能编过。
+# 四平台构建：Windows、macOS（Apple 芯片和 Intel）、Linux 各编一份，附带 SHA-256。只在改动 helper/ 或本工作流、
+# 打 helper-v* 标签、手动触发时跑；打标签时会重新构建采集页并打包进去，再发布到 Releases。
 # 签名见 helper/README.md：证书和密钥只放在仓库的 Secrets 里，不进仓库。
 on:
   push:
@@ -17,6 +19,33 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 jobs:
+  # 判断这次改动要不要跑四平台构建（只改日志模块时不跑）。
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    outputs:
+      heavy: ${{ steps.s.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: s
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          heavy=true
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" != refs/tags/* ]]; then
+            base="$BEFORE"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base="$BASE_SHA"
+          fi
+          if [[ -n "${base:-}" ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            if git diff --name-only "$base" "$GITHUB_SHA" | grep -qE '^(helper/|\.github/workflows/helper\.yml$)'; then heavy=true; else heavy=false; fi
+          fi
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+          echo "four-platform build: $heavy"
+
   check:
     name: Rust checks
     timeout-minutes: 20
@@ -55,7 +84,8 @@ jobs:
 
   build:
     name: Build ${{ matrix.name }}
-    needs: [check, capture]
+    needs: [check, capture, scope]
+    if: success() && needs.scope.outputs.heavy == 'true'
     timeout-minutes: 30
     runs-on: ${{ matrix.os }}
     strategy:
