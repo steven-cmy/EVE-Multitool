@@ -47,7 +47,12 @@ const dropDecimalPart = (text: string): string => {
 
 /** 数量解析：小数部分舍去，其余分隔符按千分位去掉（`,` `.` `'` 与各种空白），再取正整数 */
 export function parseQuantity(raw: string): number | undefined {
-  const cleaned = dropDecimalPart(raw.trim()).replace(/[,'’.\s　]/g, '');
+  const trimmed = raw.trim();
+  // 只接受数字与分隔符：带单位的单元格（`50 m3`）不是数量
+  if (!/^[\d,'’.\s\u00a0\u202f\u3000]+$/.test(trimmed)) {
+    return undefined;
+  }
+  const cleaned = dropDecimalPart(trimmed).replace(/[,'’.\s　]/g, '');
   if (!/^\d+$/.test(cleaned)) {
     return undefined;
   }

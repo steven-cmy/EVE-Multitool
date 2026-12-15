@@ -21,6 +21,7 @@
  */
 
 import {
+  DATED_ROW,
   isLootHeader,
   parseContractDetails,
   parseKillmail,
@@ -257,6 +258,10 @@ export function parseLines(text: string): { lines: ParsedLine[] } {
     if (surveyScan && !line.includes('\t') && !/\d/.test(line)) {
       continue;
     }
+    // 工业窗口的分组行（`Components\t\t\t\t`）和没有数字的 4 列以上表头是标题，不是物品
+    if (/^[^\t]+\t{3,}\s*$/.test(rawLine) || (line.split('\t').length >= 4 && !/\d/.test(line))) {
+      continue;
+    }
     if (MUTATION_HEAD.test(line)) {
       inMutation = true;
       continue;
@@ -272,6 +277,10 @@ export function parseLines(text: string): { lines: ParsedLine[] } {
     const loot = parseLootLine(line);
     if (loot) {
       lines.push(loot);
+      continue;
+    }
+    // 日期开头但认不出是钱包 / 采矿 / 月矿 / 战利品的行（例如托管、订单变动）不是物品
+    if (DATED_ROW.test(line)) {
       continue;
     }
     const header = FIT_HEADER.exec(line);

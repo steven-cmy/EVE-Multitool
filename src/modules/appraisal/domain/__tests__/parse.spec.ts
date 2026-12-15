@@ -64,6 +64,8 @@ describe('parseLines / 数量', () => {
     expect(parseQuantity('1.234')).toBe(1234);
     expect(parseQuantity('abc')).toBeUndefined();
     expect(parseQuantity('0')).toBeUndefined();
+    expect(parseQuantity('50 m3')).toBeUndefined();
+    expect(parseQuantity('10.82 m3')).toBeUndefined();
   });
 });
 
