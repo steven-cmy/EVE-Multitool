@@ -78,6 +78,7 @@
         "not_an_implant": "Kein Implantat oder Booster",
         "wrong_slot_index": "Falsche Slotnummer",
         "subsystem_taken": "Subsystemtyp bereits eingebaut",
+        "no_pilot": "Kein Pilot",
         "capital_item": "Nur für Großkampfschiffe",
         "structure_item": "Strukturmodul, nicht für Schiffe",
         "ship_item": "Schiffsmodul, nicht für Strukturen",

@@ -78,6 +78,7 @@
         "not_an_implant": "No es un implante ni potenciador",
         "wrong_slot_index": "Número de ranura incorrecto",
         "subsystem_taken": "Ya hay un subsistema de ese tipo",
+        "no_pilot": "Sin piloto",
         "capital_item": "Solo para naves capitales",
         "structure_item": "Módulo de estructura, no válido en naves",
         "ship_item": "Módulo de nave, no válido en estructuras",

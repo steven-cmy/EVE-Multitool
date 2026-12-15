@@ -78,6 +78,7 @@
         "not_an_implant": "不是植入体或增效剂",
         "wrong_slot_index": "槽位编号错误",
         "subsystem_taken": "同类子系统已装配",
+        "no_pilot": "未指定驾驶员",
         "capital_item": "只能装在旗舰上",
         "structure_item": "建筑装备，不能装在舰船上",
         "ship_item": "舰船装备，不能装在建筑上",

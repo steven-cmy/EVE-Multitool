@@ -78,6 +78,7 @@
         "not_an_implant": "Ni un implant ni un booster",
         "wrong_slot_index": "Mauvais numéro d’emplacement",
         "subsystem_taken": "Un sous-système de ce type est déjà installé",
+        "no_pilot": "Aucun pilote",
         "capital_item": "Réservé aux vaisseaux capitaux",
         "structure_item": "Module de structure, impossible sur un vaisseau",
         "ship_item": "Module de vaisseau, impossible sur une structure",
