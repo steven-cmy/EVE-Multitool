@@ -127,7 +127,7 @@ describe('缺 zkb 的击杀交给后端懒加载', () => {
     let window = 0;
     const source = sourceWith((url) => {
       if (url.includes('/status')) return reply(status);
-      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 0, pending: 1, queue: 1 });
+      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 1, pending: 1, queue: 1 });
       window += 1;
       return reply({
         truncated: false,
@@ -145,7 +145,7 @@ describe('缺 zkb 的击杀交给后端懒加载', () => {
     let filled = false;
     const source = sourceWith((url) => {
       if (url.includes('/status')) return reply(status);
-      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 0, pending: 1, queue: 1 });
+      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 1, pending: 1, queue: 1 });
       return reply({
         truncated: false,
         kills: [filled ? kill(1, '2026-12-10T05:10:00Z') : bare(1, '2026-12-10T05:10:00Z')],
@@ -156,6 +156,17 @@ describe('缺 zkb 的击杀交给后端懒加载', () => {
     filled = true;
     await source.getWindow(system, from, to);
     expect(source.zkbPending()).toBe(0);
+  });
+
+  it('后端说补完了、但手里读到的窗口还是旧的（带缓存）时，继续等到读到 zkb 为止', async () => {
+    await goOnline();
+    const source = sourceWith((url) => {
+      if (url.includes('/status')) return reply(status);
+      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 1, pending: 0, queue: 0 });
+      return reply({ truncated: false, kills: [bare(1, '2026-12-10T05:10:00Z')] });
+    });
+    await source.getWindow(system, from, to);
+    expect(source.zkbPending()).toBe(1);
   });
 
   it('登记失败不影响窗口结果', async () => {

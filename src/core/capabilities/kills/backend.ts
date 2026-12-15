@@ -122,8 +122,9 @@ export function createBackendKillSource(
         signal: controller.signal,
       });
       const result = response.ok ? ((await response.json()) as components['schemas']['ZkbRequestResult']) : undefined;
-      // 登记失败，或后端说这批已经没有待补的，就不再等它们
-      if (!result || result.pending === 0) {
+      // 只有登记失败或后端根本没有这批击杀时才不再等；后端说“已经补完”不算数：
+      // 窗口响应带 30 秒缓存，手里的这份可能还是补完之前的，要等下次读到带 zkb 的才算
+      if (!result || result.known === 0) {
         for (const id of ids) outstanding.delete(id);
       }
     } catch {
