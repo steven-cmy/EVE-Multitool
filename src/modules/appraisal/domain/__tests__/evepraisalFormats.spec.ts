@@ -251,6 +251,21 @@ describe('go-evepraisal 格式', () => {
     expect(
       items(
         [
+          'Large Shield Extender II\t3\tShield Extender\tModule\tMedium\t10 m3\t45 m3\t5\t2',
+          'Warrior II\t10\tCombat Drone\tDrone\t\t5 m3\t50 m3\t5\t2',
+          'Tritanium\t5000\tMineral\tMaterial\t\t0.01 m3\t50 m3\t0\t1',
+          '200mm AutoCannon I\t1\tProjectile Weapon\tModule\tSmall\tHigh\t5 m3\t1',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      { name: 'Large Shield Extender II', quantity: 3 },
+      { name: 'Warrior II', quantity: 10 },
+      { name: 'Tritanium', quantity: 5000 },
+      { name: '200mm AutoCannon I', quantity: 1 },
+    ]);
+    expect(
+      items(
+        [
           'Hammerhead II\t5\tCombat Drone\tDrone\t\t\t50 m3',
           'Sleeper Data Library\t1080\tSleeper Components\t\t\t10.82 m3',
           '200mm AutoCannon I\t1\tProjectile Weapon\tModule\tSmall\tHigh\t5 m3\t1',
@@ -261,6 +276,20 @@ describe('go-evepraisal 格式', () => {
       { name: 'Sleeper Data Library', quantity: 1080 },
       { name: '200mm AutoCannon I', quantity: 1 },
     ]);
+  });
+
+  it('认不出的日期行和工业分组行不计入物品', () => {
+    expect(
+      items(
+        [
+          'Components\t\t\t\t',
+          'Item\tRequired\tAvailable\tEst. Unit price\ttypeID',
+          'Plasma Thruster\t30\t0\t75199.17\t11530',
+          '2014.01.04 05:49:31\tMarket Escrow\t-251.00 ISK\t325.22 ISK\tMarket escrow authorized by: Me',
+          '2014.01.04 06:00\tUnknown change\tfoo\tbar',
+        ].join('\n'),
+      ),
+    ).toEqual([{ name: 'Plasma Thruster', quantity: 30 }]);
   });
 
   it('资产与合同：空格/nbsp 千分位与星号名称', () => {

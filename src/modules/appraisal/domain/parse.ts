@@ -130,15 +130,6 @@ const parseTabbed = (line: string): ParsedLine | undefined => {
     };
   }
 
-  // 查看容器内容 / 货柜扫描：名称、分类、位置（可空）、最后一列是数量
-  if (
-    columns.length >= 3 &&
-    parseQuantity(columns[columns.length - 1]!) !== undefined &&
-    columns.slice(1, -1).some((column) => /\p{L}/u.test(column))
-  ) {
-    return entry(line, first, columns[columns.length - 1]!);
-  }
-
   if (parseQuantity(first) !== undefined && /\p{L}/u.test(second)) {
     return entry(line, second, first);
   }
@@ -151,6 +142,16 @@ const parseTabbed = (line: string): ParsedLine | undefined => {
       return { ...entry(line, first, second), bpc, bpcRuns, bpcMe };
     }
     return { ...entry(line, first, second), ...(bpo && { bpo }), ...original };
+  }
+  // 查看容器内容 / 货柜扫描：名称、分类、位置（可空）、最后一列是数量。
+  // 仅当第 2 列不是数量时生效；物品栏第 2 列是数量，行尾的元等级 / 科技等级列不能覆盖它。
+  if (
+    parseQuantity(second) === undefined &&
+    columns.length >= 3 &&
+    parseQuantity(columns[columns.length - 1]!) !== undefined &&
+    columns.slice(1, -1).some((column) => /\p{L}/u.test(column))
+  ) {
+    return entry(line, first, columns[columns.length - 1]!);
   }
   // 数量列为空（单个已组装物品）或根本不是数字（没显示数量列）时按 1
   if (!/\d/.test(second) || /\p{L}/u.test(second)) {
@@ -269,6 +270,7 @@ const IGNORED_HEADERS = [
 ];
 
 const SURVEY_ROW = /^[^\t]+\t[\d.,'’]+\t[\d.,'’\s\u00a0]+\s*(?:m|km)$/i;
+const DATED_ROW = /^\d{4}\.\d{2}\.\d{2}(?: \d{2}:\d{2}(?::\d{2})?)?\t/;
 
 export function parseLines(text: string): { lines: ParsedLine[] } {
   const killmail = parseKillmail(text);
@@ -296,6 +298,10 @@ export function parseLines(text: string): { lines: ParsedLine[] } {
       // 勘测扫描里只有矿名、没有数量和距离的行不算物品
       continue;
     }
+    // 工业窗口的分组行（Components 后跟多个空列）和没有数字的 4 列以上表头是标题，不是物品
+    if (/^[^\t]+\t{3,}\s*$/.test(rawLine) || (line.split('\t').length >= 4 && !/\d/.test(line))) {
+      continue;
+    }
     if (MUTATION_HEAD.test(line)) {
       inMutation = true;
       continue;
@@ -311,6 +317,10 @@ export function parseLines(text: string): { lines: ParsedLine[] } {
     const loot = parseLootLine(line);
     if (loot) {
       lines.push(fixParsed(loot));
+      continue;
+    }
+    // 日期开头但认不出是钱包 / 采矿 / 月矿 / 战利品的行（例如托管、订单变动）不是物品
+    if (DATED_ROW.test(line)) {
       continue;
     }
     const header = FIT_HEADER.exec(line);
