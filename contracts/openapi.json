@@ -781,7 +781,6 @@
         "operationId": "create_room",
         "responses": {
           "201": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -812,7 +811,6 @@
         ],
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -821,9 +819,7 @@
               }
             }
           },
-          "404": {
-            "description": ""
-          }
+          "404": {}
         }
       }
     },
@@ -842,15 +838,9 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
+          "204": {},
+          "401": {},
+          "404": {}
         }
       }
     },
@@ -879,15 +869,9 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
+          "204": {},
+          "401": {},
+          "404": {}
         }
       }
     },
@@ -910,12 +894,8 @@
           "101": {
             "description": "升级为 WebSocket"
           },
-          "404": {
-            "description": ""
-          },
-          "429": {
-            "description": ""
-          }
+          "404": {},
+          "429": {}
         }
       }
     },
@@ -1265,10 +1245,10 @@
           "position": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/KillPosition"
               },
               {
-                "$ref": "#/components/schemas/KillPosition"
+                "type": "null"
               }
             ]
           },
@@ -1286,11 +1266,11 @@
           "zkb": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/KillZkb",
                 "description": "zKill 附加信息；来自 EVE Ref 归档的历史击杀没有，这时不出现"
+              },
+              {
+                "type": "null"
               }
             ]
           }
