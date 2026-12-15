@@ -21,5 +21,8 @@ export function regionalDelta(
   if (Math.abs(diff) <= regional.average * 1e-9) {
     return undefined;
   }
-  return { direction: diff > 0 ? 'up' : 'down', percent: (Math.abs(diff) / regional.average) * 100 };
+  return {
+    direction: diff > 0 ? 'up' : 'down',
+    percent: (Math.abs(diff) / regional.average) * 100,
+  };
 }
