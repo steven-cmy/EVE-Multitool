@@ -167,7 +167,14 @@ import {
   type MarketWalkResult,
 } from '@/core/capabilities/prices';
 import { walkItemsOneByOne } from '@/modules/appraisal/domain/walkBooks';
-import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/core/sde';
+import {
+  findTypeByExactName,
+  getSearchRowMap,
+  getType,
+  loadAbyssalBases,
+  type SdeSearchRow,
+} from '@/core/sde';
+import { loadTypeInfos } from '@/modules/appraisal/domain/typeInfo';
 import { getBlueprintTable } from '@/core/sde/industry';
 import { parseLines } from '@/modules/appraisal/domain/parse';
 import { resolveLines } from '@/modules/appraisal/domain/resolve';
@@ -578,6 +585,10 @@ const withWalkPrices = (row: AppraisalRow, result: MarketWalkResult | undefined)
   };
 };
 
+/** 搜索索引（已加载，名称匹配也用它）；取不到时返回空表，调用方会回退到逐条取记录 */
+const searchRows = (): Promise<Map<number, SdeSearchRow>> =>
+  getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+
 const cancelPricing = () => {
   cancelling.value = true;
   abortController?.abort();
@@ -668,20 +679,26 @@ const refreshPrices = async () => {
     const sources = new Map(
       bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]),
     );
-    // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
+    // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是；成品资料一次查搜索索引，不逐个请求
     const removed = new Map<number, boolean>();
+    const productOf = (typeID: number) =>
+      byId.get(typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+    const products = await loadTypeInfos(
+      bpcRows.flatMap((row) => productOf(row.typeID) ?? []),
+      await searchRows(),
+      lang.value,
+      getType,
+    );
     const special = new Map(
-      await Promise.all(
-        bpcRows.map(async (row) => {
-          const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
-          const product = productID === undefined ? undefined : await getType(productID);
-          removed.set(row.typeID, row.published === false || product?.published === false);
-          return [
-            row.typeID,
-            isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
-          ] as const;
-        }),
-      ),
+      bpcRows.map((row) => {
+        const productID = productOf(row.typeID);
+        const product = productID === undefined ? undefined : products.get(productID);
+        removed.set(row.typeID, row.published === false || product?.published === false);
+        return [
+          row.typeID,
+          isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
+        ] as const;
+      }),
     );
 
     let withPrices: (row: AppraisalRow) => AppraisalRow;
@@ -798,18 +815,26 @@ const estimate = async (source: string = text.value) => {
     const table = (await getBlueprintTable().catch(() => [])).filter(
       (blueprint) => blueprint.activities.manufacturing,
     );
-    const blueprintIds = new Set(table.map((blueprint) => blueprint.blueprintTypeID));
+    const blueprintByID = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
+    const blueprintIds = new Set(blueprintByID.keys());
+    const indexRows = await searchRows();
     // 有没有原版：T1 才有（T2、T3、势力等按不存在处理）；没有原版的只能是副本，不给切换
+    // 蓝图自己和成品的元组别一次查搜索索引取齐，循环里不再等网络
+    const keptBlueprints = [...new Set(kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)))];
+    const productIdOf = (typeID: number) =>
+      blueprintByID.get(typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+    const infos = await loadTypeInfos(
+      keptBlueprints.flatMap((typeID) => productIdOf(typeID) ?? []).concat(keptBlueprints),
+      indexRows,
+      lang.value,
+      getType,
+    );
     const originals = new Map<number, boolean>();
-    for (const typeID of new Set(
-      kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)),
-    )) {
-      const blueprint = table.find((entry) => entry.blueprintTypeID === typeID);
-      const productID = blueprint?.activities.manufacturing?.products?.[0]?.typeID;
-      const [own, product] = await Promise.all([
-        getType(typeID),
-        productID === undefined ? undefined : getType(productID),
-      ]);
+    for (const typeID of keptBlueprints) {
+      const blueprint = blueprintByID.get(typeID);
+      const productID = productIdOf(typeID);
+      const own = infos.get(typeID);
+      const product = productID === undefined ? undefined : infos.get(productID);
       originals.set(
         typeID,
         hasOriginal({
@@ -858,12 +883,12 @@ const estimate = async (source: string = text.value) => {
 
     const entries = [...groups.entries()];
 
-    const types = new Map(
-      await Promise.all(
-        [...new Set(entries.map(([, group]) => group.typeID))].map(
-          async (id) => [id, await getType(id)] as const,
-        ),
-      ),
+    // 物品资料（名称、体积、元组别、是否发布）先查搜索索引，只有索引里找不到的才逐条取记录
+    const types = await loadTypeInfos(
+      entries.map(([, group]) => group.typeID),
+      indexRows,
+      lang.value,
+      getType,
     );
     if (run !== estimateRun) {
       return;
@@ -874,7 +899,7 @@ const estimate = async (source: string = text.value) => {
         ? [
             {
               key,
-              kind: type.published === false ? ('removed' as const) : group.kind,
+              kind: type.published ? group.kind : ('removed' as const),
               blueprint: group.blueprint,
               canToggle: group.canToggle,
               form: group.form,
@@ -884,9 +909,9 @@ const estimate = async (source: string = text.value) => {
               metaGroupID: type.metaGroupID,
               published: type.published,
               typeID: type.typeID,
-              name: pickLocale(type.name, lang.value),
+              name: type.name,
               quantity: group.quantity,
-              volume: type.volume ?? 0,
+              volume: type.volume,
               buy: 0,
               sell: 0,
             },

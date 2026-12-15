@@ -194,6 +194,9 @@ for await (const line of reader) {
       record.groupID,
       typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
       localizedNames,
+      // 第 7、8 位：估价页用，免得每个物品再请求一次记录
+      typeof record.volume === 'number' ? record.volume : 0,
+      typeof record.metaGroupID === 'number' ? record.metaGroupID : 0,
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
