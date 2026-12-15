@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::regional::RegionalAverage;
 use crate::stats;
 use crate::walk::WalkSide;
 
@@ -90,6 +91,17 @@ pub struct StatsRequest {
     pub type_ids: Vec<u32>,
 }
 
+/// 批量统计的一行：买卖统计加星域均价。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct StatsRow {
+    pub type_id: u32,
+    pub buy: stats::SideStats,
+    pub sell: stats::SideStats,
+    /// 最近一个完整交易日的星域均价；没有数据时为 null
+    pub regional_average: Option<RegionalAverage>,
+}
+
 /// 批量统计结果；没有订单的物品不出现在里面。
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -98,7 +110,7 @@ pub struct StatsResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub station_id: Option<i64>,
     pub fetched_at: i64,
-    pub types: Vec<TypeStats>,
+    pub types: Vec<StatsRow>,
 }
 
 /// 全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。
@@ -139,13 +151,15 @@ pub struct WalkRequest {
 }
 
 /// 一个物品买卖两侧的成交结果。
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct WalkItem {
     pub type_id: u32,
     pub quantity: i64,
     pub buy: WalkSide,
     pub sell: WalkSide,
+    /// 最近一个完整交易日的星域均价；没有数据时为 null
+    pub regional_average: Option<RegionalAverage>,
 }
 
 /// 批量逐档吃单结果：每个请求项都有一行，顺序与请求相同。

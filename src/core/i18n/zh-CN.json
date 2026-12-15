@@ -118,7 +118,9 @@
     "versionsTitle": "数据版本",
     "fittingDataVersion": "配装数据版本",
     "sdeIndexVersion": "SDE 索引版本",
-    "generatedAt": "生成于"
+    "generatedAt": "生成于",
+    "historyTitle": "市场历史",
+    "historyBody": "星域均价来自 EVE Ref 的每日市场历史归档（整理自 CCP 的 ESI 市场历史）。数据来源："
   },
   "errors": {
     "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",

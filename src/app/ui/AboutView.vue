@@ -66,6 +66,13 @@ onMounted(async () => {
           </p>
         </section>
         <section class="about-block">
+          <h3 class="kicker">{{ i18n.t('about.historyTitle') }}</h3>
+          <p class="prose">
+            {{ i18n.t('about.historyBody')
+            }}<a href="https://everef.net" target="_blank" rel="noopener">EVE Ref (everef.net)</a>
+          </p>
+        </section>
+        <section class="about-block">
           <h3 class="kicker">{{ i18n.t('about.chartsTitle') }}</h3>
           <p class="prose">{{ i18n.t('about.chartsBody') }}</p>
           <!-- 图表库 NOTICE 要求的署名原文，不翻译 -->

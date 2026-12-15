@@ -15,6 +15,8 @@ serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 utoipa.workspace = true
+sqlx.workspace = true
+bzip2.workspace = true
 
 [dev-dependencies]
 tower.workspace = true

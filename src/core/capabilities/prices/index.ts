@@ -162,6 +162,8 @@ export const clearMarketStatsCache = (): void => {
   inflight.clear();
 };
 
+export type { RegionalAverage } from './source';
+
 export type {
   HistoryEntry,
   MarketDataSource,

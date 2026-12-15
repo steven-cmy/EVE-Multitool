@@ -70,9 +70,19 @@ export interface MarketWalkItem {
   quantity: number;
 }
 
+/** 最近一个完整交易日的星域均价（后端从 EVE Ref 的每日市场历史读出） */
+export interface RegionalAverage {
+  average: number;
+  volume: number;
+  /** 交易日（UTC，YYYY-MM-DD） */
+  date: string;
+}
+
 export interface MarketWalkResult {
   buy: MarketWalkSide;
   sell: MarketWalkSide;
+  /** 没有数据时为 null；直连兜底路径没有这个字段 */
+  regionalAverage?: RegionalAverage | null;
 }
 
 export interface MarketDataSource {

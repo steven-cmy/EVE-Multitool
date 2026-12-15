@@ -745,6 +745,21 @@ export interface components {
             /** Format: int32 */
             type_id: number;
         };
+        /** @description 一个物品在一个星域里最新一个完整交易日的均价。 */
+        RegionalAverage: {
+            /**
+             * Format: double
+             * @description 当天成交均价（ISK）
+             */
+            average: number;
+            /** @description 交易日（UTC，`YYYY-MM-DD`） */
+            date: string;
+            /**
+             * Format: int64
+             * @description 当天成交量
+             */
+            volume: number;
+        };
         ReleaseInfo: {
             /** Format: int64 */
             buildNumber?: number | null;
@@ -813,7 +828,15 @@ export interface components {
             regionId: number;
             /** Format: int64 */
             stationId?: number | null;
-            types: components["schemas"]["TypeStats"][];
+            types: components["schemas"]["StatsRow"][];
+        };
+        /** @description 批量统计的一行：买卖统计加星域均价。 */
+        StatsRow: {
+            buy: components["schemas"]["SideStats"];
+            regionalAverage?: components["schemas"]["RegionalAverage"] | null;
+            sell: components["schemas"]["SideStats"];
+            /** Format: int32 */
+            typeId: number;
         };
         /** @description 一个物品的买卖统计。 */
         TypeStats: {
@@ -847,6 +870,7 @@ export interface components {
             buy: components["schemas"]["WalkSide"];
             /** Format: int64 */
             quantity: number;
+            regionalAverage?: components["schemas"]["RegionalAverage"] | null;
             sell: components["schemas"]["WalkSide"];
             /** Format: int32 */
             typeId: number;

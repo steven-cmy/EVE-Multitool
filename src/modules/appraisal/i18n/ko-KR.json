@@ -69,6 +69,9 @@
     "shortSummary": "주문이 부족한 품목: {n}개(빨간색). 합계에는 체결 가능한 부분만 포함됩니다.",
     "directNotice": "백엔드를 사용할 수 없어 ESI에서 하나씩 직접 가져오는 중입니다. 품목이 많으면 느립니다.",
     "cancel": "취소",
-    "cancelledNote": "취소됨: {total}개 중 {done}개를 감정했으며 나머지는 포함되지 않습니다."
+    "cancelledNote": "취소됨: {total}개 중 {done}개를 감정했으며 나머지는 포함되지 않습니다.",
+    "regionalAbove": "지역 평균보다 {percent}% 높음 (지역 평균 {average} ISK, 날짜 {date}, 거래량 {volume})",
+    "regionalBelow": "지역 평균보다 {percent}% 낮음 (지역 평균 {average} ISK, 날짜 {date}, 거래량 {volume})",
+    "regionalNote": "▲ / ▼ 는 단가가 지역 평균보다 높음 / 낮음을 뜻합니다. 지역 평균은 가장 최근의 완전한 거래일 평균 가격이며 게임과 약간 다를 수 있습니다. 출처: "
   }
 }

@@ -71,6 +71,25 @@ describe('批量成交（getMarketWalkBatch）', () => {
     expect(progress[progress.length - 1]).toBe(2500);
   });
 
+  it('后端返回星域均价时原样带到结果里，请求数不变（2500 种物品仍是 3 个 walk 请求）', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init?: { body?: string }) => {
+      const body = walkBody(init);
+      return reply(200, {
+        items: body.items.map((item, index) => ({
+          ...item,
+          regionalAverage: index % 2 === 0 ? { average: 3.5, volume: 10, date: '2026-12-13' } : null,
+        })),
+      });
+    });
+    setMarketSource(createBackendMarketSource(direct(), fetchImpl));
+    const { results } = await getMarketWalkBatch({ regionId: 10000002, stationId: 60003760 }, range(2500), {
+      fallback: async () => new Map(),
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(results.get(1000)?.regionalAverage).toEqual({ average: 3.5, volume: 10, date: '2026-12-13' });
+    expect(results.get(1001)?.regionalAverage).toBeNull();
+  });
+
   it('物品先去重：同一物品只请求一次', async () => {
     const fetchImpl = vi.fn(async (_url: string, init?: { body?: string }) => reply(200, walkBody(init)));
     setMarketSource(createBackendMarketSource(direct(), fetchImpl));

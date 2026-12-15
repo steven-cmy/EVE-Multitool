@@ -62,6 +62,10 @@
       <p v-if="mode === 'exact'" class="appraisal-note">
         {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
       </p>
+      <p v-if="mode === 'exact' && pricing === 'walk'" class="appraisal-note" data-test="regional-note">
+        {{ i18n.t('appraisal.regionalNote')
+        }}<a href="https://everef.net" target="_blank" rel="noopener">EVE Ref</a>
+      </p>
 
       <n-alert v-if="directNotice" type="info" :title="i18n.t('appraisal.directNotice')">
         <n-button size="tiny" :disabled="cancelling" @click="cancelPricing">
@@ -165,6 +169,7 @@ import {
   getReferencePrices,
   type MarketStats,
   type MarketWalkResult,
+  type RegionalAverage,
 } from '@/core/capabilities/prices';
 import { walkItemsOneByOne } from '@/modules/appraisal/domain/walkBooks';
 import {
@@ -202,6 +207,7 @@ import {
   type AppraisalPricing,
   type WalkFill,
 } from '@/modules/appraisal/domain/pricing';
+import { regionalDelta } from '@/modules/appraisal/domain/regional';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 
@@ -249,6 +255,8 @@ interface AppraisalRow {
   /** 成交模式的结果；此时 buy / sell 是能成交部分的均价 */
   buyFill?: WalkFill;
   sellFill?: WalkFill;
+  /** 最近一个完整交易日的星域均价（只有后端批量成交结果带；直连兜底、快速模式没有） */
+  regionalAverage?: RegionalAverage | null;
   /** 精确模式的价格已取回 */
   priced?: boolean;
 }
@@ -360,6 +368,30 @@ const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
   return title ? h('div', { class: 'appraisal-short', title }, [price(value)]) : price(value);
 };
 
+/** 买 / 卖单价列：单价比星域均价高 / 低时在后面加 ▲ / ▼（小计列、快速模式、直连兜底不显示） */
+const unitCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
+  const cell = sideCell(side, row, value);
+  const delta = isEstimated(row) ? undefined : regionalDelta(value, row.regionalAverage);
+  const regional = row.regionalAverage;
+  if (!delta || !regional) {
+    return cell;
+  }
+  const title = i18n.t(delta.direction === 'up' ? 'appraisal.regionalAbove' : 'appraisal.regionalBelow', {
+    percent: delta.percent.toLocaleString(lang.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    average: regional.average.toLocaleString(lang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    date: regional.date,
+    volume: regional.volume.toLocaleString(lang.value),
+  });
+  return h('div', { class: 'appraisal-unit' }, [
+    cell,
+    h(
+      'span',
+      { class: ['appraisal-delta', delta.direction === 'up' ? 'appraisal-above' : 'appraisal-below'], title },
+      delta.direction === 'up' ? '▲' : '▼',
+    ),
+  ]);
+};
+
 const allColumns = computed(() => [
   {
     title: '',
@@ -426,14 +458,14 @@ const allColumns = computed(() => [
           key: 'buy',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
-          render: (row: AppraisalRow) => sideCell('buy', row, row.buy),
+          render: (row: AppraisalRow) => unitCell('buy', row, row.buy),
         },
         {
           title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`),
           key: 'sell',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
-          render: (row: AppraisalRow) => sideCell('sell', row, row.sell),
+          render: (row: AppraisalRow) => unitCell('sell', row, row.sell),
         },
         {
           title: i18n.t('appraisal.column.buySubtotal'),
@@ -570,7 +602,15 @@ const withMethodPrices = (
 /** 没有结果（取消后没取到的物品）的行不标「无订单」，也不计入合计 */
 const withWalkPrices = (row: AppraisalRow, result: MarketWalkResult | undefined): AppraisalRow => {
   if (!result) {
-    return { ...row, priced: undefined, buy: 0, sell: 0, buyFill: undefined, sellFill: undefined };
+    return {
+      ...row,
+      priced: undefined,
+      buy: 0,
+      sell: 0,
+      buyFill: undefined,
+      sellFill: undefined,
+      regionalAverage: undefined,
+    };
   }
   const buyFill: WalkFill = result.buy;
   const sellFill: WalkFill = result.sell;
@@ -581,6 +621,7 @@ const withWalkPrices = (row: AppraisalRow, result: MarketWalkResult | undefined)
     sell: sellFill.average,
     buyFill,
     sellFill,
+    regionalAverage: result.regionalAverage ?? null,
     reference: undefined,
   };
 };
@@ -1040,6 +1081,26 @@ watch(
 }
 
 .appraisal-note.appraisal-short {
+  color: var(--danger);
+}
+
+.appraisal-unit {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--s1);
+}
+
+.appraisal-delta {
+  font-size: var(--t-sm);
+  cursor: help;
+}
+
+.appraisal-above {
+  color: var(--ok);
+}
+
+.appraisal-below {
   color: var(--danger);
 }
 

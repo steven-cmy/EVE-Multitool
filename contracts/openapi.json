@@ -1809,6 +1809,31 @@
           }
         }
       },
+      "RegionalAverage": {
+        "type": "object",
+        "description": "一个物品在一个星域里最新一个完整交易日的均价。",
+        "required": [
+          "average",
+          "volume",
+          "date"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double",
+            "description": "当天成交均价（ISK）"
+          },
+          "date": {
+            "type": "string",
+            "description": "交易日（UTC，`YYYY-MM-DD`）"
+          },
+          "volume": {
+            "type": "integer",
+            "format": "int64",
+            "description": "当天成交量"
+          }
+        }
+      },
       "ReleaseInfo": {
         "type": "object",
         "required": [
@@ -1990,8 +2015,41 @@
           "types": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TypeStats"
+              "$ref": "#/components/schemas/StatsRow"
             }
+          }
+        }
+      },
+      "StatsRow": {
+        "type": "object",
+        "description": "批量统计的一行：买卖统计加星域均价。",
+        "required": [
+          "typeId",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "regionalAverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RegionalAverage",
+                "description": "最近一个完整交易日的星域均价；没有数据时为 null"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sell": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -2086,6 +2144,17 @@
           "quantity": {
             "type": "integer",
             "format": "int64"
+          },
+          "regionalAverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RegionalAverage",
+                "description": "最近一个完整交易日的星域均价；没有数据时为 null"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "sell": {
             "$ref": "#/components/schemas/WalkSide"

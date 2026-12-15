@@ -578,11 +578,13 @@ name = "eve-mod-market"
 version = "1.8.0"
 dependencies = [
  "axum",
+ "bzip2",
  "eve-core",
  "httpdate",
  "reqwest",
  "serde",
  "serde_json",
+ "sqlx",
  "tokio",
  "tower",
  "tracing",

@@ -113,7 +113,9 @@
     "versionsTitle": "Версии данных",
     "fittingDataVersion": "Версия данных фитинга",
     "sdeIndexVersion": "Релиз индекса SDE",
-    "generatedAt": "создан"
+    "generatedAt": "создан",
+    "historyTitle": "История рынка",
+    "historyBody": "Средние цены по регионам берутся из ежедневного архива истории рынка EVE Ref, который перепубликует историю рынка ESI от CCP. Источник: "
   },
   "notFound": {
     "title": "Страница не найдена",

@@ -69,6 +69,9 @@
     "shortSummary": "Objetos sin órdenes suficientes: {n} (en rojo). Los totales solo incluyen la parte ejecutable.",
     "directNotice": "Backend no disponible; obteniendo las órdenes de una en una directamente de ESI. Con muchos objetos es lento.",
     "cancel": "Cancelar",
-    "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado."
+    "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado.",
+    "regionalAbove": "{percent} % por encima del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
+    "regionalBelow": "{percent} % por debajo del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
+    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Fuente: "
   }
 }

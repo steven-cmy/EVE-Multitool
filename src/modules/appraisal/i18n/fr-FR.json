@@ -69,6 +69,9 @@
     "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable.",
     "directNotice": "Backend indisponible ; récupération des ordres un par un directement depuis ESI. C’est lent avec beaucoup d’objets.",
     "cancel": "Annuler",
-    "cancelledNote": "Annulé : {done} objets sur {total} estimés ; les autres ne sont pas comptés."
+    "cancelledNote": "Annulé : {done} objets sur {total} estimés ; les autres ne sont pas comptés.",
+    "regionalAbove": "{percent} % au-dessus de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
+    "regionalBelow": "{percent} % en dessous de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
+    "regionalNote": "▲ / ▼ indiquent un prix unitaire au-dessus / en dessous de la moyenne régionale, qui est la moyenne du dernier jour de trading complet et peut différer légèrement du jeu. Source : "
   }
 }

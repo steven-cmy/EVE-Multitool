@@ -128,7 +128,11 @@ export const createBackendMarketSource = (
       );
       const result = new Map<number, MarketWalkResult>();
       for (const row of body.items) {
-        result.set(row.typeId, { buy: row.buy, sell: row.sell });
+        result.set(row.typeId, {
+          buy: row.buy,
+          sell: row.sell,
+          regionalAverage: row.regionalAverage ?? null,
+        });
       }
       onProgress?.(items.length, items.length);
       return result;

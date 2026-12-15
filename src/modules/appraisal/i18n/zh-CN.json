@@ -69,6 +69,9 @@
     "shortSummary": "订单量不足的物品：{n} 项（标红）。合计只含能成交的部分。",
     "directNotice": "后端暂不可用，正在直连 ESI 逐个获取，物品多时较慢",
     "cancel": "取消",
-    "cancelledNote": "已取消：已估价 {done} / {total} 个物品，其余未计入。"
+    "cancelledNote": "已取消：已估价 {done} / {total} 个物品，其余未计入。",
+    "regionalAbove": "比星域均价高 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
+    "regionalBelow": "比星域均价低 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
+    "regionalNote": "▲ / ▼ 表示单价高于 / 低于星域均价；星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。数据来源："
   }
 }

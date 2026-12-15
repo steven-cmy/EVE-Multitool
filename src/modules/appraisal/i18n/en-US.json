@@ -69,6 +69,9 @@
     "shortSummary": "Items short of orders: {n} (in red). Totals include only the fillable part.",
     "directNotice": "Backend unavailable; fetching orders directly from ESI one by one. This is slow for many items.",
     "cancel": "Cancel",
-    "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued."
+    "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued.",
+    "regionalAbove": "{percent}% above the regional average (regional average {average} ISK, {date}, volume {volume})",
+    "regionalBelow": "{percent}% below the regional average (regional average {average} ISK, {date}, volume {volume})",
+    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Source: "
   }
 }
