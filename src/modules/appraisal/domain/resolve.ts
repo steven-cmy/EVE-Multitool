@@ -15,7 +15,9 @@ export interface ResolvedItem {
   bpo?: boolean;
 }
 
-export type TypeVolumes = (typeID: number) => Promise<{ capacity?: number; volume?: number } | undefined>;
+export type TypeVolumes = (
+  typeID: number,
+) => Promise<{ capacity?: number; volume?: number } | undefined>;
 
 /**
  * 把解析出的行匹配成 typeID；名称查询方式由调用方给（同名只查一次）。

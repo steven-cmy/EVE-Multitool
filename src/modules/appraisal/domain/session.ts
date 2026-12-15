@@ -25,7 +25,9 @@ export function saveAppraisalSession(session: AppraisalSession): void {
 
 export function loadAppraisalSession(): AppraisalSession {
   try {
-    const parsed = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Partial<AppraisalSession> | null;
+    const parsed = JSON.parse(
+      sessionStorage.getItem(KEY) ?? 'null',
+    ) as Partial<AppraisalSession> | null;
     return {
       text: typeof parsed?.text === 'string' ? parsed.text : EMPTY.text,
       mode: parsed?.mode === 'quick' ? 'quick' : EMPTY.mode,

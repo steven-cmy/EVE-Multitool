@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SdeSearchRow, SdeType } from '@/core/sde/types';
 import { infoFromSearchRow, loadTypeInfos } from '../typeInfo';
 
-const row = (id: number, extra: Partial<Record<'volume' | 'meta' | 'names', unknown>> = {}): SdeSearchRow => [
+const row = (
+  id: number,
+  extra: Partial<Record<'volume' | 'meta' | 'names', unknown>> = {},
+): SdeSearchRow => [
   id,
   `Item ${id}`,
   `物品 ${id}`,
@@ -15,8 +18,17 @@ const row = (id: number, extra: Partial<Record<'volume' | 'meta' | 'names', unkn
 
 describe('搜索索引行（8 列）', () => {
   it('取出体积、元组别、名称；索引里的物品都是已发布的', () => {
-    const info = infoFromSearchRow(row(587, { volume: 27289, meta: 1, names: { de: 'Rifter DE' } }), 'de');
-    expect(info).toEqual({ typeID: 587, name: 'Rifter DE', published: true, metaGroupID: 1, volume: 27289 });
+    const info = infoFromSearchRow(
+      row(587, { volume: 27289, meta: 1, names: { de: 'Rifter DE' } }),
+      'de',
+    );
+    expect(info).toEqual({
+      typeID: 587,
+      name: 'Rifter DE',
+      published: true,
+      metaGroupID: 1,
+      volume: 27289,
+    });
   });
 
   it('元组别 0 表示没有；缺省的体积是 0', () => {
@@ -54,17 +66,37 @@ describe('loadTypeInfos', () => {
     const rows = new Map<number, SdeSearchRow>([[34, row(34)]]);
     const fetchType = vi.fn(
       async (id: number) =>
-        ({ typeID: id, name: { en: 'Old Thing' }, published: false, volume: 3, metaGroupID: 4 }) as unknown as SdeType,
+        ({
+          typeID: id,
+          name: { en: 'Old Thing' },
+          published: false,
+          volume: 3,
+          metaGroupID: 4,
+        }) as unknown as SdeType,
     );
     const infos = await loadTypeInfos([34, 9999, 9999], rows, 'en', fetchType);
     expect(fetchType).toHaveBeenCalledTimes(1);
     expect(fetchType).toHaveBeenCalledWith(9999);
-    expect(infos.get(9999)).toEqual({ typeID: 9999, name: 'Old Thing', published: false, metaGroupID: 4, volume: 3 });
+    expect(infos.get(9999)).toEqual({
+      typeID: 9999,
+      name: 'Old Thing',
+      published: false,
+      metaGroupID: 4,
+      volume: 3,
+    });
   });
 
   it('旧索引的行回退到记录', async () => {
     const rows = new Map<number, SdeSearchRow>([[34, [34, 'Tritanium', '三钛合金', 18, 1857]]]);
-    const fetchType = vi.fn(async (id: number) => ({ typeID: id, name: { en: 'Tritanium' }, published: true, volume: 0.01 }) as unknown as SdeType);
+    const fetchType = vi.fn(
+      async (id: number) =>
+        ({
+          typeID: id,
+          name: { en: 'Tritanium' },
+          published: true,
+          volume: 0.01,
+        }) as unknown as SdeType,
+    );
     const infos = await loadTypeInfos([34], rows, 'en', fetchType);
     expect(fetchType).toHaveBeenCalledTimes(1);
     expect(infos.get(34)?.volume).toBe(0.01);
