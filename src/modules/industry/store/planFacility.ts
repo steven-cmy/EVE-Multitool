@@ -7,10 +7,9 @@ import {
   getIndustrySystems,
   getReactionRigBonuses,
   getReactionStructureTime,
-  getRigBonuses,
   getSystemRow,
 } from '@/core/industry';
-import { getType } from '@/core/sde';
+import { loadManufacturingRigCatalog } from '@/modules/industry/store/rigCatalog';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,
@@ -92,9 +91,20 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
     if (activity === 'manufacturing') {
       const typeID = STRUCTURE_TYPE_IDS[kind];
       if (typeID) bonuses = await getEngineeringBonuses(typeID).catch(() => bonuses);
+      const rigCatalog = await loadManufacturingRigCatalog();
       for (const id of facility.rigs) {
-        const [type, bonus] = await Promise.all([getType(id), getRigBonuses(id).catch(() => undefined)]);
-        if (type && bonus) manufacturingRigs.push({ typeID: id, groupID: type.groupID, ...bonus });
+        const rig = rigCatalog.get(id);
+        if (!rig) continue;
+        manufacturingRigs.push({
+          typeID: rig.typeID,
+          groupID: rig.groupID,
+          materialPercent: rig.materialPercent,
+          timePercent: rig.timePercent,
+          costPercent: rig.costPercent,
+          hiSec: rig.hiSec,
+          lowSec: rig.lowSec,
+          nullSec: rig.nullSec,
+        });
       }
     } else if (kind === 'npc') {
       bonuses = { material: 1, ...STRUCTURE_SCIENCE_BONUS.npc };

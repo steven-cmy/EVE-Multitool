@@ -113,7 +113,8 @@
     "versionsTitle": "Data versions",
     "fittingDataVersion": "Fitting data version",
     "sdeIndexVersion": "SDE index release",
-    "generatedAt": "generated"
+    "generatedAt": "generated",
+    "marketHistoryBody": "Regional average prices in Appraisal come from the EVE Ref daily Market History dataset."
   },
   "notFound": {
     "title": "Page not found",

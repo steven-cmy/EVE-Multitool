@@ -9,6 +9,7 @@ export default mergeConfig(
       environment: 'node',
       exclude: [...configDefaults.exclude, 'e2e/**', '**/.wt-*/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
+      setupFiles: ['./src/__tests__/domLayout.ts'],
     },
   }),
 )

@@ -113,7 +113,8 @@
     "versionsTitle": "Версии данных",
     "fittingDataVersion": "Версия данных фитинга",
     "sdeIndexVersion": "Релиз индекса SDE",
-    "generatedAt": "создан"
+    "generatedAt": "создан",
+    "marketHistoryBody": "Средние цены по региону в оценке берутся из ежедневного набора данных Market History от EVE Ref."
   },
   "notFound": {
     "title": "Страница не найдена",

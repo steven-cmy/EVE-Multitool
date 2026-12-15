@@ -116,7 +116,8 @@
       "calibrationOver": "über dem Limit, im Spiel nicht montierbar",
       "structureBonus": "Strukturfaktoren (SDE): Materialien ×{material}, Auftragskosten ×{cost}, Zeit ×{time}",
       "note": "Rig-Werte stammen aus der SDE und skalieren mit der Systemsicherheit (×1 Highsec, ×1,9 Lowsec, ×2,1 Nullsec). Welche Produkte ein Rig beeinflusst, wird aus seiner Gruppe abgeleitet (Schätzung); mehrere Rigs werden multipliziert.",
-      "security": "Systemsicherheit: {klass} ({status})"
+      "security": "Systemsicherheit: {klass} ({status})",
+      "rigIndexMissing": "Index der Fertigungs-Rigs fehlt. Führe npm run sde:index aus."
     },
     "activityTabs": {
       "label": "Industrietätigkeiten"

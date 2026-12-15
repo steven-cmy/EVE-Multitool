@@ -1,14 +1,13 @@
-import { getRigBonuses, getRigFitInfo, getStructureRigSlots } from '@/core/industry';
-import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
+import { getStructureRigSlots } from '@/core/industry';
+import { loadManufacturingRigIndex, type SdeRigEntry } from '@/core/sde';
 import { STRUCTURE_TYPE_IDS, type StructureKind } from '@/modules/industry/domain/constants';
 import {
-  MANUFACTURING_RIG_GROUP_IDS,
   STRUCTURE_RIG_SIZE_FALLBACK,
   type ManufacturingRigBonus,
 } from '@/modules/industry/domain/rigs';
 
 export interface RigCatalogEntry extends ManufacturingRigBonus {
-  name: SdeType['name'];
+  name: SdeRigEntry['name'];
   /** 改装件尺寸（1547）：2 M / 3 L / 4 XL */
   size: number;
   calibration: number;
@@ -16,28 +15,34 @@ export interface RigCatalogEntry extends ManufacturingRigBonus {
 
 let catalog: Promise<Map<number, RigCatalogEntry>> | undefined;
 
-/** 全部制造改装件（SDE 按组列出，不写死 typeID）；整表只读一次 */
+/** 全部制造改装件（public/sde/rigs.json，构建时生成）；整表只读一次，不再逐个请求 SDE 记录 */
 export const loadManufacturingRigCatalog = (): Promise<Map<number, RigCatalogEntry>> => {
-  catalog ??= (async () => {
-    const ids = (
-      await Promise.all(MANUFACTURING_RIG_GROUP_IDS.map((groupID) => listTypeIdsByGroup(groupID, false).catch(() => [])))
-    ).flat();
-    const entries = await Promise.all(
-      ids.map(async (typeID) => {
-        const [type, bonus, fit] = await Promise.all([
-          getType(typeID),
-          getRigBonuses(typeID).catch(() => undefined),
-          getRigFitInfo(typeID).catch(() => undefined),
-        ]);
-        if (!type || !bonus || !fit) return undefined;
-        return [typeID, { typeID, groupID: type.groupID, name: type.name, ...bonus, size: fit.size, calibration: fit.calibration }] as const;
-      }),
-    );
-    return new Map(entries.flatMap((entry) => (entry ? [entry] : [])));
-  })().catch((error) => {
-    catalog = undefined;
-    throw error;
-  });
+  catalog ??= loadManufacturingRigIndex()
+    .then(
+      (index) =>
+        new Map(
+          [...index.values()].map((rig) => [
+            rig.typeID,
+            {
+              typeID: rig.typeID,
+              groupID: rig.groupID,
+              name: rig.name,
+              materialPercent: rig.materialPercent,
+              timePercent: rig.timePercent,
+              costPercent: rig.costPercent,
+              hiSec: rig.hiSec,
+              lowSec: rig.lowSec,
+              nullSec: rig.nullSec,
+              size: rig.size,
+              calibration: rig.calibration,
+            },
+          ]),
+        ),
+    )
+    .catch((error) => {
+      catalog = undefined;
+      throw error;
+    });
   return catalog;
 };
 

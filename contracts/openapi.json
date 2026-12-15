@@ -599,6 +599,44 @@
         }
       }
     },
+    "/v1/market/walk": {
+      "post": {
+        "tags": [],
+        "summary": "成交模式批量吃单：按请求顺序返回每个物品的买卖两侧成交结果。\n重复的 typeId 按出现的每一项各自计算（前端已合并，正常不会出现）。",
+        "operationId": "walk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "逐档吃单结果，items 与请求顺序相同",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "items 为空、超过 1000 项或数量不是正整数"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
     "/v1/market/{region}/snapshot": {
       "get": {
         "tags": [],
@@ -1771,6 +1809,28 @@
           }
         }
       },
+      "RegionalAverage": {
+        "type": "object",
+        "description": "星域均价（最近一个完整交易日）。",
+        "required": [
+          "average",
+          "volume",
+          "date"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ReleaseInfo": {
         "type": "object",
         "required": [
@@ -1969,6 +2029,17 @@
           "buy": {
             "$ref": "#/components/schemas/SideStats"
           },
+          "regionalAverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RegionalAverage",
+                "description": "星域最近一个完整交易日的成交均价；没有数据时为 null（M5）"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sell": {
             "$ref": "#/components/schemas/SideStats"
           },
@@ -2029,6 +2100,150 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          }
+        }
+      },
+      "WalkFill": {
+        "type": "object",
+        "required": [
+          "filled",
+          "total",
+          "average",
+          "short"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "filled": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WalkItemRequest": {
+        "type": "object",
+        "description": "成交模式批量请求中的一项。",
+        "required": [
+          "typeId",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "WalkItemResult": {
+        "type": "object",
+        "description": "成交模式单个物品的结果。",
+        "required": [
+          "typeId",
+          "quantity",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/WalkFill"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "regionalAverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RegionalAverage",
+                "description": "星域均价；没有数据时为 null"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sell": {
+            "$ref": "#/components/schemas/WalkFill"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "WalkRequest": {
+        "type": "object",
+        "description": "成交模式批量请求。",
+        "required": [
+          "regionId",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkItemRequest"
+            }
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "WalkResponse": {
+        "type": "object",
+        "description": "成交模式批量响应；items 与请求顺序相同，每个请求项都有一行。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "items"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkItemResult"
+            }
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },

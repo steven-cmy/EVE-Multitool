@@ -116,7 +116,8 @@
       "calibrationOver": "supera el límite, no se puede montar en el juego",
       "structureBonus": "Factores de la estructura (SDE): materiales ×{material}, coste del trabajo ×{cost}, tiempo ×{time}",
       "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig se infiere de su grupo (estimación); varios rigs se multiplican.",
-      "security": "Seguridad del sistema: {klass} ({status})"
+      "security": "Seguridad del sistema: {klass} ({status})",
+      "rigIndexMissing": "Falta el índice de módulos de mejora de fabricación. Ejecuta npm run sde:index."
     },
     "activityTabs": {
       "label": "Actividades industriales"

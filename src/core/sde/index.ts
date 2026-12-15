@@ -3,6 +3,7 @@ export * from './locale';
 export * from './client';
 export * from './queries';
 export * from './search';
+export * from './rigs';
 export * from './fittingIndex';
 export * from './relations';
 export { getBlueprint } from './industry';

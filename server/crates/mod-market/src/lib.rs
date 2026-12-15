@@ -1,12 +1,16 @@
 //! 市场镜像：订单采集、统计、对外接口（挂在 `/v1/market/`）。
 
+pub mod backfill;
 pub mod cache;
 pub mod collector;
 pub mod esi;
+pub mod history;
 pub mod http;
+pub mod import;
 pub mod model;
 pub mod stats;
 pub mod store;
+pub mod walk;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,6 +26,8 @@ pub struct MarketModule {
     stagger: Duration,
     fast_regions: Vec<u32>,
     slow_interval: Duration,
+    history_store: Arc<history::MarketHistoryStore>,
+    importer: import::RefImporter,
 }
 
 impl MarketModule {
@@ -34,19 +40,42 @@ impl MarketModule {
             &config.user_agent,
         )
         .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir));
-        let mut module =
-            Self::with_client(esi, config.market_regions.clone(), Duration::from_secs(5));
-        module.fast_regions.clone_from(&config.market_fast_regions);
-        module.slow_interval = Duration::from_secs(config.market_slow_interval_s);
-        module
+        let history_store = Arc::new(history::MarketHistoryStore::open(&config.data_dir));
+        let backfill = Arc::new(backfill::EsiBackfillQueue::new());
+        let state = Arc::new(http::MarketState::with_history(
+            Arc::new(esi),
+            config.market_regions.clone(),
+            Arc::clone(&history_store),
+            backfill,
+        ));
+        Self {
+            state,
+            stagger: Duration::from_secs(5),
+            fast_regions: config.market_fast_regions.clone(),
+            slow_interval: Duration::from_secs(config.market_slow_interval_s),
+            history_store,
+            importer: import::RefImporter::new(&config.everef_base, &config.user_agent),
+        }
     }
 
     pub fn with_client(esi: esi::EsiClient, regions: Vec<u32>, stagger: Duration) -> Self {
+        let history_store = Arc::new(history::MarketHistoryStore::in_memory());
+        let state = Arc::new(http::MarketState::with_history(
+            Arc::new(esi),
+            regions,
+            Arc::clone(&history_store),
+            Arc::new(backfill::EsiBackfillQueue::new()),
+        ));
         Self {
-            state: Arc::new(http::MarketState::new(Arc::new(esi), regions)),
+            state,
             stagger,
             fast_regions: Vec::new(),
             slow_interval: Duration::ZERO,
+            history_store,
+            importer: import::RefImporter::new(
+                "https://data.everef.net",
+                "eve-multitool-backend (+https://github.com/steven-cmy/EVE-Multitool)",
+            ),
         }
     }
 
@@ -88,13 +117,32 @@ impl Module for MarketModule {
                 let quota = state.esi().quota_estimate().map(|(remaining, limit)| {
                     serde_json::json!({ "remaining": remaining, "limit": limit })
                 });
-                serde_json::json!({ "regions": regions, "esiQuota": quota, "esiGate": state.esi().gate().snapshot() })
+                let today = history::today_utc();
+                let coverage = state
+                    .history_store()
+                    .coverage(state.regions(), &today)
+                    .await
+                    .unwrap_or_default();
+                let import_status = state.history_store().import_status().await.ok();
+                let esi_backfill_queue = state.backfill().len().await;
+                serde_json::json!({
+                    "regions": regions,
+                    "esiQuota": quota,
+                    "esiGate": state.esi().gate().snapshot(),
+                    "history": {
+                        "coverage": coverage,
+                        "everefLastDay": import_status.as_ref().and_then(|status| status.last_day.clone()),
+                        "everefLastImportedAt": import_status.and_then(|status| status.last_imported_at),
+                        "esiBackfillQueue": esi_backfill_queue,
+                    }
+                })
             })
         }))
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
-        self.state
+        let mut tasks: Vec<BackgroundTask> = self
+            .state
             .regions()
             .iter()
             .enumerate()
@@ -116,6 +164,24 @@ impl Module for MarketModule {
                     )),
                 }
             })
-            .collect()
+            .collect();
+        tasks.push(BackgroundTask {
+            name: "market-history-import",
+            future: Box::pin(import::run(
+                Arc::clone(&self.history_store),
+                self.importer.clone(),
+                self.state.regions().to_vec(),
+                Duration::from_secs(3600),
+            )),
+        });
+        tasks.push(BackgroundTask {
+            name: "market-history-backfill",
+            future: Box::pin(backfill::run(
+                Arc::clone(self.state.esi()),
+                Arc::clone(&self.history_store),
+                Arc::clone(self.state.backfill()),
+            )),
+        });
+        tasks
     }
 }

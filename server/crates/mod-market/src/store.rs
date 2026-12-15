@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::model::{EsiOrder, Snapshot, TypeStats};
 use crate::stats::compute_stats;
+use crate::walk::{walk_orders, SortedOrders, WalkFill};
 
 pub fn millis(time: SystemTime) -> i64 {
     time.duration_since(UNIX_EPOCH).map_or(0, |elapsed| {
@@ -25,12 +26,26 @@ pub struct RegionBook {
     pub fetched_at: SystemTime,
     pub expires: Option<SystemTime>,
     pub by_type: HashMap<u32, Vec<EsiOrder>>,
+    /// 按买卖两侧预排好序的订单簿，成交模式请求时只做过滤与线性吃单
+    pub walk_books: HashMap<u32, SortedOrders>,
     pub order_count: usize,
     pub version: u64,
     snapshots: Mutex<HashMap<Option<i64>, Arc<SnapshotBody>>>,
 }
 
 impl RegionBook {
+    pub fn walk_for(
+        &self,
+        type_id: u32,
+        station: Option<i64>,
+        quantity: i64,
+    ) -> (WalkFill, WalkFill) {
+        match self.walk_books.get(&type_id) {
+            Some(book) => walk_orders(book, station, quantity),
+            None => (WalkFill::default(), WalkFill::default()),
+        }
+    }
+
     pub fn stats_for(&self, type_id: u32, station: Option<i64>) -> Option<TypeStats> {
         let orders = self.by_type.get(&type_id)?;
         let converted: Vec<_> = orders.iter().map(EsiOrder::to_stat_order).collect();
@@ -42,6 +57,7 @@ impl RegionBook {
             type_id,
             buy: stats.buy,
             sell: stats.sell,
+            regional_average: None,
         })
     }
 
@@ -103,11 +119,16 @@ impl MarketStore {
         expires: Option<SystemTime>,
     ) -> Arc<RegionBook> {
         let order_count = by_type.values().map(Vec::len).sum();
+        let walk_books = by_type
+            .iter()
+            .map(|(type_id, orders)| (*type_id, SortedOrders::from_orders(orders)))
+            .collect();
         let book = Arc::new(RegionBook {
             region,
             fetched_at,
             expires,
             by_type,
+            walk_books,
             order_count,
             version: self.versions.fetch_add(1, Ordering::Relaxed) + 1,
             snapshots: Mutex::new(HashMap::new()),

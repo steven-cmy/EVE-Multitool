@@ -2,8 +2,6 @@ import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import {
   getEngineeringBonuses,
   getIndustrySystems,
-  getRigBonuses,
-  getRigFitInfo,
   getSkillBonus,
   getStructureRigSlots,
   getSystemRow,
@@ -11,7 +9,10 @@ import {
   type SystemCostIndices,
 } from '@/core/industry';
 import { getReferencePrices } from '@/core/capabilities/prices';
-import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
+import {
+  loadManufacturingRigCatalog,
+  type RigCatalogEntry,
+} from '@/modules/industry/store/rigCatalog';
 import { useCharacterStore } from '@/modules/character';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -24,23 +25,14 @@ import {
   STRUCTURE_TYPE_IDS,
 } from '@/modules/industry/domain/constants';
 import {
-  MANUFACTURING_RIG_GROUP_IDS,
   STRUCTURE_CALIBRATION_FALLBACK,
   STRUCTURE_RIG_SIZE_FALLBACK,
   combineRigs,
   totalCalibration,
-  type ManufacturingRigBonus,
   type RigProduct,
 } from '@/modules/industry/domain/rigs';
 import { industrySetup } from '@/modules/industry/domain/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
-
-export interface RigCatalogEntry extends ManufacturingRigBonus {
-  name: SdeType['name'];
-  /** 改装件尺寸（1547）：2 M / 3 L / 4 XL */
-  size: number;
-  calibration: number;
-}
 
 /**
  * 制造工具的设置与外部数据：技能来源（登录取 ESI 角色技能，未登录按全 V，可手填 / 一键预设）、
@@ -53,7 +45,9 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   const characters = useCharacterStore();
   const profiles = useProfileStore();
 
-  const esiSkills = computed(() => (tokens.activeId ? characters.data[tokens.activeId]?.skills : undefined));
+  const esiSkills = computed(() =>
+    tokens.activeId ? characters.data[tokens.activeId]?.skills : undefined,
+  );
   watch(
     () => tokens.activeId,
     (id) => {
@@ -70,7 +64,9 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     }),
   );
   const profile = computed(() =>
-    source.value.id === MANUAL_SOURCE_ID ? undefined : profiles.characters.find((entry) => entry.id === source.value.id),
+    source.value.id === MANUAL_SOURCE_ID
+      ? undefined
+      : profiles.characters.find((entry) => entry.id === source.value.id),
   );
   watch(
     () => [source.value.needsEsiProfile, esiSkills.value] as const,
@@ -83,7 +79,9 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   );
   const level = computed(() =>
     levelResolver(
-      profile.value ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base } : undefined,
+      profile.value
+        ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base }
+        : undefined,
       setup.manualLevels,
     ),
   );
@@ -102,7 +100,9 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   onMounted(async () => {
     const [industry, advanced] = await Promise.all([
       getSkillBonus(INDUSTRY_SKILL_TYPE_ID, INDUSTRY_TIME_ATTRIBUTE_ID).catch(() => -4),
-      getSkillBonus(ADVANCED_INDUSTRY_SKILL_TYPE_ID, ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID).catch(() => -3),
+      getSkillBonus(ADVANCED_INDUSTRY_SKILL_TYPE_ID, ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID).catch(
+        () => -3,
+      ),
     ]);
     industryPerLevel.value = industry;
     advancedPerLevel.value = advanced;
@@ -137,30 +137,20 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   // ---- 改装件目录：从 SDE 按组列出（不写死 typeID），只在装了建筑时才读 ----
   const catalog = ref<Map<number, RigCatalogEntry>>(new Map());
   const catalogLoading = ref(false);
+  const catalogError = ref(false);
   let catalogPromise: Promise<void> | undefined;
   const loadCatalog = (): Promise<void> => {
     if (catalogPromise) return catalogPromise;
     catalogLoading.value = true;
+    catalogError.value = false;
     catalogPromise = (async () => {
-      const ids = (
-        await Promise.all(MANUFACTURING_RIG_GROUP_IDS.map((groupID) => listTypeIdsByGroup(groupID, false).catch(() => [])))
-      ).flat();
-      const entries = await Promise.all(
-        ids.map(async (typeID) => {
-          const [type, bonus, fit] = await Promise.all([
-            getType(typeID),
-            getRigBonuses(typeID).catch(() => undefined),
-            getRigFitInfo(typeID).catch(() => undefined),
-          ]);
-          if (!type || !bonus || !fit) return undefined;
-          return [typeID, { typeID, groupID: type.groupID, name: type.name, ...bonus, size: fit.size, calibration: fit.calibration }] as const;
-        }),
-      );
-      catalog.value = new Map(entries.flatMap((entry) => (entry ? [entry] : [])));
+      catalog.value = await loadManufacturingRigCatalog();
       catalogLoading.value = false;
-    })().catch(() => {
+    })().catch((error) => {
       catalogLoading.value = false;
+      catalogError.value = true;
       catalogPromise = undefined;
+      console.error(error);
     });
     return catalogPromise;
   };
@@ -183,9 +173,13 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
       return rig && rig.size === structureSlots.value.size ? [rig] : [];
     }),
   );
-  const calibrationUsed = computed(() => totalCalibration(installedRigs.value.map((rig) => rig.calibration)));
+  const calibrationUsed = computed(() =>
+    totalCalibration(installedRigs.value.map((rig) => rig.calibration)),
+  );
   const calibrationOver = computed(
-    () => structureSlots.value.calibration > 0 && calibrationUsed.value > structureSlots.value.calibration,
+    () =>
+      structureSlots.value.calibration > 0 &&
+      calibrationUsed.value > structureSlots.value.calibration,
   );
 
   // ---- 星系 ----
@@ -223,7 +217,9 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   onMounted(async () => {
     try {
       const refs = await getReferencePrices();
-      adjustedPrices.value = new Map([...refs.entries()].map(([id, price]) => [id, price.adjustedPrice]));
+      adjustedPrices.value = new Map(
+        [...refs.entries()].map(([id, price]) => [id, price.adjustedPrice]),
+      );
     } catch {
       pricesError.value = true;
     }
@@ -249,6 +245,7 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     structureSlots,
     catalog,
     catalogLoading,
+    catalogError,
     fittableRigs,
     installedRigs,
     calibrationUsed,

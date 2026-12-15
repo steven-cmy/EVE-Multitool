@@ -80,6 +80,7 @@ describe('esiMarketSource（F2 阶段）', () => {
   it('能力声明正确', () => {
     expect(esiMarketSource.capabilities).toEqual({
       batchStats: false,
+      batchWalk: false,
       structures: false,
       referencePrices: true,
     });

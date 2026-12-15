@@ -8,7 +8,7 @@
     "modeExact": "精确",
     "modeQuick": "快速",
     "progress": "已估价 {done} / {total}",
-    "exactNote": "精确：所选市场的实时买卖单，每个物品一个请求。",
+    "exactNote": "精确：所选市场的实时买卖单，每批最多 1000 个物品。",
     "quickNote": "快速：CCP 参考价（全宇宙近期成交均价），不是某个市场的价格。",
     "capWarning": "超过 300 个物品，只计算前 300 个。",
     "unrecognized": "无法识别的行",
@@ -54,7 +54,9 @@
       "reference": "参考单价",
       "volume": "体积",
       "buyAverage": "买单均价",
-      "sellAverage": "卖单均价"
+      "sellAverage": "卖单均价",
+      "buySubtotal": "买单小计",
+      "sellSubtotal": "卖单小计"
     },
     "shortcutHint": "Ctrl+Enter 估价",
     "pricingLabel": "计价方式",
@@ -65,6 +67,11 @@
     "shortTag": "订单不足",
     "shortSell": "卖单量不足：{quantity} 个里只计入 {filled} 个",
     "shortBuy": "买单量不足：{quantity} 个里只计入 {filled} 个",
-    "shortSummary": "订单量不足的物品：{n} 项（标红）。合计只含能成交的部分。"
+    "shortSummary": "订单量不足的物品：{n} 项（标红）。合计只含能成交的部分。",
+    "walkFallback": "后端暂不可用，正在直连 ESI 逐个获取，物品多时较慢",
+    "cancel": "取消",
+    "regionalNote": "星域均价取最近一个交易日的成交均价（数据来自 EVE Ref），可能与游戏内显示略有差别。",
+    "avgHigher": "比星域均价高 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
+    "avgLower": "比星域均价低 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）"
   }
 }

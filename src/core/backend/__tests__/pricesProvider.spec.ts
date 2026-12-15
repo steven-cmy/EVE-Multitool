@@ -9,7 +9,7 @@ const side = (best: number) => ({ best, weightedAverage: best, median: best, per
 
 const fallback = (): MarketDataSource => ({
   id: 'esi',
-  capabilities: { batchStats: false, structures: false, referencePrices: true },
+  capabilities: { batchStats: false, batchWalk: false, structures: false, referencePrices: true },
   getStats: vi.fn(async (_location, typeIds: number[]) => new Map(typeIds.map((id) => [id, { typeId: id, buy: side(1), sell: side(1), fetchedAt: 0 }]))),
   getHistory: vi.fn(async () => []),
   getOrders: vi.fn(async () => []),
@@ -114,6 +114,58 @@ describe('全宇宙聚合', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     await goOnline();
     await expect(source.getUniverseOrders!(34)).rejects.toThrow();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('成交模式批量吃单', () => {
+  it('2500 种物品按 1000 一批发 3 个 walk 请求，不发 orders 请求', async () => {
+    await goOnline();
+    const calls: { url: string; size: number; inflight: number }[] = [];
+    let inflight = 0;
+    let maxInflight = 0;
+    const fetchImpl = vi.fn(async (url: string, init?: { body?: string }) => {
+      if (url.endsWith('/v1/market/walk')) {
+        const body = JSON.parse(init!.body!) as { items: { typeId: number; quantity: number }[] };
+        inflight++;
+        maxInflight = Math.max(maxInflight, inflight);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        inflight--;
+        calls.push({ url, size: body.items.length, inflight });
+        return reply(200, {
+          regionId: 10000002,
+          fetchedAt: 1,
+          items: body.items.map((item) => ({
+            typeId: item.typeId,
+            quantity: item.quantity,
+            buy: { filled: item.quantity, total: item.quantity, average: 1, short: false },
+            sell: { filled: item.quantity, total: item.quantity * 2, average: 2, short: false },
+            regionalAverage: null,
+          })),
+        });
+      }
+      return reply(500, {});
+    });
+    const source = createBackendMarketSource(fallback(), fetchImpl);
+    const items = Array.from({ length: 2500 }, (_, index) => ({ typeId: index + 1, quantity: 3 }));
+    const result = await source.walkBatch!({ regionId: 10000002, stationId: 60003760 }, items);
+    expect(result.size).toBe(2500);
+    expect(calls).toHaveLength(3);
+    expect(calls.map((call) => call.size).sort((a, b) => a - b)).toEqual([500, 1000, 1000]);
+    expect(maxInflight).toBeLessThanOrEqual(2);
+    expect(fetchImpl.mock.calls.every(([url]) => !String(url).includes('/orders'))).toBe(true);
+    expect(result.get(1)?.sell.average).toBe(2);
+  });
+
+  it('离线、建筑市场或后端报错时抛错，由门面回退直连', async () => {
+    const fetchImpl = vi.fn(async () => reply(503, {}));
+    const source = createBackendMarketSource(fallback(), fetchImpl);
+    await expect(source.walkBatch!({ regionId: 10000002 }, [{ typeId: 34, quantity: 1 }])).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await goOnline();
+    await expect(source.walkBatch!({ regionId: 10000002, structureId: 1 }, [{ typeId: 34, quantity: 1 }])).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await expect(source.walkBatch!({ regionId: 10000002 }, [{ typeId: 34, quantity: 1 }])).rejects.toThrow();
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

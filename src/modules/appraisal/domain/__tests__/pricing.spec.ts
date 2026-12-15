@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import { buildBook } from '@/modules/market/domain/depth';
@@ -67,4 +69,37 @@ describe('计价方式的保存', () => {
     writeAppraisalPricing('fivePercent');
     expect(readAppraisalPricing()).toBe('fivePercent');
   });
+});
+
+describe('与后端共用的成交模式夹具', () => {
+  const dir = join(process.cwd(), 'fixtures/appraisal-walk');
+  const files = readdirSync(dir).filter((name) => name.endsWith('.json'));
+  for (const file of files) {
+    it(`shared fixture ${file}`, () => {
+      const fixture = JSON.parse(readFileSync(join(dir, file), 'utf8')) as {
+        stationId?: number;
+        orders: MarketOrder[];
+        items: {
+          typeId: number;
+          quantity: number;
+          buy: { filled: number; total: number; average: number; short: boolean };
+          sell: { filled: number; total: number; average: number; short: boolean };
+        }[];
+      };
+      for (const item of fixture.items) {
+        const orders = fixture.orders.filter((order) => order.type_id === item.typeId);
+        const book = buildBook(orders, { scope: stationScope(fixture.stationId) });
+        for (const [side, expected] of [
+          ['buy', item.buy],
+          ['sell', item.sell],
+        ] as const) {
+          const actual = walkOrders(book[side], item.quantity);
+          expect(actual.filled).toBe(expected.filled);
+          expect(actual.short).toBe(expected.short);
+          expect(actual.total).toBeCloseTo(expected.total, 9);
+          expect(actual.average).toBeCloseTo(expected.average, 9);
+        }
+      }
+    });
+  }
 });

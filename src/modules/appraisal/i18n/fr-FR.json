@@ -8,7 +8,7 @@
     "modeExact": "Précis",
     "modeQuick": "Rapide",
     "progress": "Estimés : {done} / {total}",
-    "exactNote": "Précis : ordres d'achat et de vente en direct du marché choisi ; une requête par objet.",
+    "exactNote": "Exact : ordres d'achat et de vente en direct sur le marché sélectionné ; par lots de 1000 objets maximum.",
     "quickNote": "Rapide : prix moyen de référence CCP pour tout New Eden, pas un prix de marché local.",
     "capWarning": "Plus de 300 objets ; seuls les 300 premiers ont été estimés.",
     "unrecognized": "Lignes non reconnues",
@@ -54,7 +54,9 @@
       "reference": "Référence (unité)",
       "volume": "Volume",
       "buyAverage": "Achat (moyenne)",
-      "sellAverage": "Vente (moyenne)"
+      "sellAverage": "Vente (moyenne)",
+      "buySubtotal": "Sous-total d'achat",
+      "sellSubtotal": "Sous-total de vente"
     },
     "shortcutHint": "Ctrl+Entrée pour évaluer",
     "pricingLabel": "Calcul du prix",
@@ -65,6 +67,11 @@
     "shortTag": "Ordres insuffisants",
     "shortSell": "Ordres de vente insuffisants : seulement {filled} sur {quantity} comptés",
     "shortBuy": "Ordres d’achat insuffisants : seulement {filled} sur {quantity} comptés",
-    "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable."
+    "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable.",
+    "walkFallback": "Backend indisponible ; récupération des objets un par un directement depuis ESI. Les longues listes peuvent être lentes.",
+    "cancel": "Annuler",
+    "regionalNote": "La moyenne régionale est le prix moyen échangé lors du dernier jour de marché complet (source EVE Ref) ; elle peut différer légèrement de celle affichée en jeu.",
+    "avgHigher": "{percent}% au-dessus de la moyenne régionale (moyenne {average} ISK, {date}, volume {volume})",
+    "avgLower": "{percent}% en dessous de la moyenne régionale (moyenne {average} ISK, {date}, volume {volume})"
   }
 }

@@ -5,6 +5,8 @@ import type {
   MarketDataSource,
   MarketLocation,
   ReferencePrice,
+  WalkItemQuantity,
+  WalkQuote,
 } from '../capabilities/prices/source';
 import { computeStats, type MarketOrder, type MarketStats } from '../capabilities/prices/stats';
 import { backendBase, backendUrl, isBackendOnline } from '.';
@@ -20,6 +22,8 @@ type TypeStats = components['schemas']['TypeStats'];
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const STATS_CHUNK = 1000;
+const WALK_CHUNK = 1000;
+const WALK_CONCURRENCY = 2;
 
 type FetchLike = (
   input: string,
@@ -49,7 +53,11 @@ export const createBackendMarketSource = (
     !unmirrored.has(regionId) &&
     (location === undefined || location.structureId === undefined);
 
-  const request = async <T>(path: string, init?: { method?: string; body?: unknown }, region?: number): Promise<T> => {
+  const request = async <T>(
+    path: string,
+    init?: { method?: string; body?: unknown },
+    region?: number,
+  ): Promise<T> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -73,7 +81,7 @@ export const createBackendMarketSource = (
 
   return {
     id: 'backend',
-    capabilities: { batchStats: true, structures: false, referencePrices: true },
+    capabilities: { batchStats: true, batchWalk: true, structures: false, referencePrices: true },
 
     async getStats(location, typeIds, onProgress) {
       const unique = [...new Set(typeIds)];
@@ -87,11 +95,20 @@ export const createBackendMarketSource = (
           const chunk = unique.slice(start, start + STATS_CHUNK);
           const body = await request<{ types: TypeStats[] }>(
             '/v1/market/stats',
-            { method: 'POST', body: { regionId: location.regionId, stationId: location.stationId, typeIds: chunk } },
+            {
+              method: 'POST',
+              body: { regionId: location.regionId, stationId: location.stationId, typeIds: chunk },
+            },
             location.regionId,
           );
           for (const row of body.types) {
-            result.set(row.typeId, { typeId: row.typeId, buy: side(row.buy), sell: side(row.sell), fetchedAt });
+            result.set(row.typeId, {
+              typeId: row.typeId,
+              buy: side(row.buy),
+              sell: side(row.sell),
+              fetchedAt,
+              regionalAverage: row.regionalAverage ?? null,
+            });
           }
           onProgress?.(Math.min(start + chunk.length, unique.length), unique.length);
         }
@@ -107,12 +124,64 @@ export const createBackendMarketSource = (
       }
     },
 
+    async walkBatch(location, items, onProgress): Promise<Map<number, WalkQuote>> {
+      if (!eligible(location.regionId, location)) {
+        throw new Unavailable('backend unavailable for walk');
+      }
+      // 去重后按每批 1000 个切分，同一时间最多 2 批在途
+      const unique = new Map<number, WalkItemQuantity>();
+      for (const item of items) {
+        if (!unique.has(item.typeId)) {
+          unique.set(item.typeId, item);
+        }
+      }
+      const list = [...unique.values()];
+      const chunks: WalkItemQuantity[][] = [];
+      for (let start = 0; start < list.length; start += WALK_CHUNK) {
+        chunks.push(list.slice(start, start + WALK_CHUNK));
+      }
+      const result = new Map<number, WalkQuote>();
+      let next = 0;
+      let done = 0;
+      const worker = async () => {
+        while (next < chunks.length) {
+          const chunk = chunks[next++]!;
+          const body = await request<components['schemas']['WalkResponse']>(
+            '/v1/market/walk',
+            {
+              method: 'POST',
+              body: { regionId: location.regionId, stationId: location.stationId, items: chunk },
+            },
+            location.regionId,
+          );
+          for (const row of body.items) {
+            result.set(row.typeId, {
+              typeId: row.typeId,
+              quantity: row.quantity,
+              buy: row.buy,
+              sell: row.sell,
+              regionalAverage: row.regionalAverage ?? null,
+            });
+          }
+          done += chunk.length;
+          onProgress?.(Math.min(done, list.length), list.length);
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(WALK_CONCURRENCY, chunks.length) }, () => worker()),
+      );
+      return result;
+    },
     async getOrders(regionId, typeId): Promise<MarketOrder[]> {
       if (!eligible(regionId)) {
         return fallback.getOrders(regionId, typeId);
       }
       try {
-        return await request<MarketOrder[]>(`/v1/market/${regionId}/${typeId}/orders`, undefined, regionId);
+        return await request<MarketOrder[]>(
+          `/v1/market/${regionId}/${typeId}/orders`,
+          undefined,
+          regionId,
+        );
       } catch {
         return fallback.getOrders(regionId, typeId);
       }
@@ -123,7 +192,9 @@ export const createBackendMarketSource = (
       if (!isBackendOnline()) {
         throw new Unavailable('backend offline');
       }
-      const body = await request<components['schemas']['UniverseOrders']>(`/v1/market/universe/${typeId}/orders`);
+      const body = await request<components['schemas']['UniverseOrders']>(
+        `/v1/market/universe/${typeId}/orders`,
+      );
       return {
         orders: body.orders,
         mirroredRegions: body.mirroredRegions,
@@ -162,11 +233,16 @@ export const createBackendMarketSource = (
         return fallback.getReferencePrices();
       }
       try {
-        const rows = await request<components['schemas']['ReferencePrice'][]>('/v1/market/reference');
+        const rows =
+          await request<components['schemas']['ReferencePrice'][]>('/v1/market/reference');
         return new Map(
           rows.map((row) => [
             row.type_id,
-            { typeId: row.type_id, averagePrice: row.average_price ?? 0, adjustedPrice: row.adjusted_price ?? 0 },
+            {
+              typeId: row.type_id,
+              averagePrice: row.average_price ?? 0,
+              adjustedPrice: row.adjusted_price ?? 0,
+            },
           ]),
         );
       } catch {

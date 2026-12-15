@@ -254,15 +254,39 @@ export interface SdeGroupTypesIndex {
   groupTypes: Record<string, { published: number[]; unpublished: number[] }>;
 }
 
-/** [typeID, en, zh, groupID, marketGroupID(0 表示没有)] */
+/** [typeID, en, zh, groupID, marketGroupID(0 表示没有), 多语言名, volume, metaGroupID] */
 export type SdeSearchRow = [
   number,
   string,
   string,
   number,
   number,
-  Record<string, string>?,
+  Record<string, string>,
+  number,
+  number,
 ];
+
+/** public/sde/rigs.json 里的一个制造改装件 */
+export interface SdeRigEntry {
+  typeID: number;
+  groupID: number;
+  name: Localized;
+  materialPercent: number;
+  timePercent: number;
+  costPercent: number;
+  hiSec: number;
+  lowSec: number;
+  nullSec: number;
+  size: number;
+  calibration: number;
+}
+
+/** public/sde/rigs.json 的结构，由 scripts/build-sde-index.mjs 生成 */
+export interface SdeRigsIndex {
+  release: string;
+  generatedAt: string;
+  rigs: SdeRigEntry[];
+}
 
 /** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */
 export interface SdeSearchIndex {

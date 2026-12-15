@@ -8,7 +8,7 @@
     "modeExact": "Exact",
     "modeQuick": "Quick",
     "progress": "Priced {done} / {total}",
-    "exactNote": "Exact: live buy/sell orders in the selected market; one request per item.",
+    "exactNote": "Exact: live buy/sell orders in the selected market; requested in batches of up to 1000 items.",
     "quickNote": "Quick: CCP reference average price across all of New Eden, not a local market price.",
     "capWarning": "More than 300 items; only the first 300 were priced.",
     "unrecognized": "Unrecognized lines",
@@ -54,7 +54,9 @@
       "reference": "Reference (unit)",
       "volume": "Volume",
       "buyAverage": "Buy (average)",
-      "sellAverage": "Sell (average)"
+      "sellAverage": "Sell (average)",
+      "buySubtotal": "Buy subtotal",
+      "sellSubtotal": "Sell subtotal"
     },
     "shortcutHint": "Ctrl+Enter to appraise",
     "pricingLabel": "Pricing",
@@ -65,6 +67,11 @@
     "shortTag": "Not enough orders",
     "shortSell": "Not enough sell orders: only {filled} of {quantity} counted",
     "shortBuy": "Not enough buy orders: only {filled} of {quantity} counted",
-    "shortSummary": "Items short of orders: {n} (in red). Totals include only the fillable part."
+    "shortSummary": "Items short of orders: {n} (in red). Totals include only the fillable part.",
+    "walkFallback": "Backend unavailable; fetching items one by one directly from ESI. Long lists may be slow.",
+    "cancel": "Cancel",
+    "regionalNote": "Regional average is the average traded price on the most recent full trading day (from EVE Ref); it may differ slightly from the number shown in game.",
+    "avgHigher": "Higher than regional average by {percent}% (regional average {average} ISK, {date}, volume {volume})",
+    "avgLower": "Lower than regional average by {percent}% (regional average {average} ISK, {date}, volume {volume})"
   }
 }

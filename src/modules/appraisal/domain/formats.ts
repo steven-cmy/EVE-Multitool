@@ -18,9 +18,28 @@ const BPC_MARKERS = [/blueprint copy/i, /蓝图拷贝|蓝图复制|蓝图副本/
 /** 原版标记；认不出的语言靠“只有 ME、TE 两个数字”判断 */
 const BPO_MARKERS = [/original blueprint/i];
 
-/** 数量解析：去掉千位分隔符（`,` `.` `'` 与各种空白），再取正整数 */
+/**
+ * 数量解析。小数识别移植自 go-evepraisal 的 utils.go splitDecimal
+ * （https://github.com/steven-cmy/go-evepraisal，MIT License, Copyright (c) 2017 Kevin McDonald）：
+ * 倒数第 2 或第 3 个字符是分隔符时它是小数点，小数部分舍去；否则所有分隔符都是千分位。
+ */
+const QUANTITY_SEPARATORS = new Set([',', '.', "'", '’', ' ', '\u00a0', '\u202f', '\u3000']);
+const splitDecimal = (value: string): string => {
+  const chars = [...value];
+  if (chars.length > 3 && QUANTITY_SEPARATORS.has(chars[chars.length - 3]!)) {
+    return chars.slice(0, -3).join('');
+  }
+  if (chars.length > 2 && QUANTITY_SEPARATORS.has(chars[chars.length - 2]!)) {
+    return chars.slice(0, -2).join('');
+  }
+  return value;
+};
 export function parseQuantity(raw: string): number | undefined {
-  const cleaned = raw.replace(/[,'’.\s　]/g, '');
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  const cleaned = splitDecimal(trimmed).replace(/[,'’.\s　]/g, '');
   if (!/^\d+$/.test(cleaned)) {
     return undefined;
   }
@@ -91,11 +110,58 @@ export function parseKillmail(text: string): FormatLine[] | undefined {
 // ---------- 战利品记录 ----------
 
 /** `03:21:19 玩家 has looted 5 x 物品`：时间开头，第一个 `数量 x 名称` 之后是物品 */
-const LOOT_LINE = /^\[?\d{1,2}:\d{2}:\d{2}\]?\s+.+?\s(\d[\d,.'’   ]*)\s*[x×]\s+(.+)$/;
+const LOOT_LINE = /^\[?\d{1,2}:\d{2}:\d{2}\]?\s+.+?\s(\d[\d,.'’ \u00a0\u202f]*)\s*[x×]\s+(.+)$/;
 /** 制表符版：`日期时间\t角色\t物品\t数量\t分组` */
 const LOOT_TAB = /^\d{4}[./-]\d{2}[./-]\d{2} \d{2}:\d{2}(?::\d{2})?\t[^\t]*\t([^\t]+)\t([^\t]+)/;
+const DATE_ONLY_TAB = /^\d{4}\.\d{2}\.\d{2}\t/;
+const DATETIME_TAB = /^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}(?::\d{2})?\t/;
+const WALLET_AMOUNT = /^-?[\d.,'’\s\u00a0\u202f]+\s*(?:ISK|AUR)$/i;
+
+/**
+ * 账本与钱包行（移植 go-evepraisal 的 mining_ledger.go / moon_ledger.go / wallet.go 列规则，
+ * MIT License, Copyright (c) 2017 Kevin McDonald）：
+ * - 行首只有日期 + 制表符：采矿账本第 2 列是名称、第 3 列是数量；月矿账本第 4 列是名称、第 5 列是数量
+ * - 行首日期时间 + 制表符的钱包交易明细：名称在第 2 列、价格第 3 列、数量第 4 列、金额第 5 列
+ */
+function parseLedgerOrWallet(line: string): FormatLine | undefined {
+  if (DATE_ONLY_TAB.test(line)) {
+    const columns = line.split('\t').map((column) => column.trim());
+    if (columns.length >= 4) {
+      const moonQuantity = columns.length >= 5 ? parseQuantity(columns[4] ?? '') : undefined;
+      if (
+        moonQuantity !== undefined &&
+        columns[3] &&
+        /\p{L}/u.test(columns[3]) &&
+        parseQuantity(columns[2] ?? '') === undefined
+      ) {
+        return { raw: line, name: columns[3], quantity: moonQuantity };
+      }
+      const quantity = parseQuantity(columns[2] ?? '');
+      if (columns[1] && quantity !== undefined) {
+        return { raw: line, name: columns[1], quantity };
+      }
+    }
+  }
+  if (DATETIME_TAB.test(line)) {
+    const columns = line.split('\t').map((column) => column.trim());
+    const quantity = columns.length >= 6 ? parseQuantity(columns[3] ?? '') : undefined;
+    if (
+      quantity !== undefined &&
+      columns[1] &&
+      WALLET_AMOUNT.test(columns[2] ?? '') &&
+      WALLET_AMOUNT.test(columns[4] ?? '')
+    ) {
+      return { raw: line, name: columns[1], quantity };
+    }
+  }
+  return undefined;
+}
 
 export function parseLootLine(line: string): FormatLine | undefined {
+  const ledger = parseLedgerOrWallet(line);
+  if (ledger) {
+    return ledger;
+  }
   const tab = LOOT_TAB.exec(line);
   if (tab) {
     const quantity = parseQuantity(tab[2]!);

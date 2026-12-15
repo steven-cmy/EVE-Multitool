@@ -250,6 +250,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 成交模式批量吃单：按请求顺序返回每个物品的买卖两侧成交结果。
+         *     重复的 typeId 按出现的每一项各自计算（前端已合并，正常不会出现）。
+         */
+        post: operations["walk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/{region}/snapshot": {
         parameters: {
             query?: never;
@@ -725,6 +745,14 @@ export interface components {
             /** Format: int32 */
             type_id: number;
         };
+        /** @description 星域均价（最近一个完整交易日）。 */
+        RegionalAverage: {
+            /** Format: double */
+            average: number;
+            date: string;
+            /** Format: int64 */
+            volume: number;
+        };
         ReleaseInfo: {
             /** Format: int64 */
             buildNumber?: number | null;
@@ -798,6 +826,7 @@ export interface components {
         /** @description 一个物品的买卖统计。 */
         TypeStats: {
             buy: components["schemas"]["SideStats"];
+            regionalAverage?: components["schemas"]["RegionalAverage"] | null;
             sell: components["schemas"]["SideStats"];
             /** Format: int32 */
             typeId: number;
@@ -821,6 +850,50 @@ export interface components {
             orders: components["schemas"]["EsiOrder"][];
             /** Format: int32 */
             typeId: number;
+        };
+        WalkFill: {
+            /** Format: double */
+            average: number;
+            /** Format: int64 */
+            filled: number;
+            short: boolean;
+            /** Format: double */
+            total: number;
+        };
+        /** @description 成交模式批量请求中的一项。 */
+        WalkItemRequest: {
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 成交模式单个物品的结果。 */
+        WalkItemResult: {
+            buy: components["schemas"]["WalkFill"];
+            /** Format: int64 */
+            quantity: number;
+            regionalAverage?: components["schemas"]["RegionalAverage"] | null;
+            sell: components["schemas"]["WalkFill"];
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 成交模式批量请求。 */
+        WalkRequest: {
+            items: components["schemas"]["WalkItemRequest"][];
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
+        };
+        /** @description 成交模式批量响应；items 与请求顺序相同，每个请求项都有一行。 */
+        WalkResponse: {
+            /** Format: int64 */
+            fetchedAt: number;
+            items: components["schemas"]["WalkItemResult"][];
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
         };
         /** @description 登记需要 zkb 的击杀。 */
         ZkbRequest: {
@@ -1295,6 +1368,51 @@ export interface operations {
                 };
             };
             /** @description 还没有任何星域采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    walk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkRequest"];
+            };
+        };
+        responses: {
+            /** @description 逐档吃单结果，items 与请求顺序相同 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkResponse"];
+                };
+            };
+            /** @description items 为空、超过 1000 项或数量不是正整数 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 不镜像这个星域 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 数据还没有采集完成 */
             503: {
                 headers: {
                     [name: string]: unknown;

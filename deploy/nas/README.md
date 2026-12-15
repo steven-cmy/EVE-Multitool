@@ -7,14 +7,14 @@
 5. 验证：`https://api.itworks.cc/healthz` 返回 `ok`，`https://api.itworks.cc/v1/meta` 返回版本信息。
 6. 停掉后端不影响前端：前端探测不到后端时自动退回直连。
 
-数据目录（Env File 里的 `DATA_PATH`，必填）要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 <DATA_PATH>`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
+数据目录（Env File 里的 `DATA_PATH`，必填）要先建好，并归容器用户所有（默认 99:100，即 Unraid 的 nobody:users）：`chown -R 99:100 <DATA_PATH>`。击杀模块（`MODULES=market,kills`）把 SQLite 库 `kills.db` 和 `market-history.db`（星域均价，来自 EVE Ref Market History 每日数据集，每小时检查 totals.json，只重下记录数变过的最近 3 天）放在这里。备份用的 `litestream` 默认不启动（`--profile backup` 才会起），上线无误后再开，库路径是 `kills.db`。
 
 ## SDE 索引（前端数据）
 
-前端用到 10 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
+前端用到 11 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单、制造改装件目录等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
 
 - 生成：只访问 `sde.evetech.net`（每次 12 个 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
-- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，10 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，11 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
 - `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。

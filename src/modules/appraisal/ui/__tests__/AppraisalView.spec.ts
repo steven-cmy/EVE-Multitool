@@ -114,7 +114,8 @@ describe('估价页', () => {
       'Qty',
       'Buy (unit)',
       'Sell (unit)',
-      'Subtotal',
+      'Buy subtotal',
+      'Sell subtotal',
       'Volume',
     ]);
     // 按卖单小计排：Pyerite 50×10=500 在 Tritanium 4×100=400 前面
@@ -122,9 +123,11 @@ describe('估价页', () => {
     expect(priceLabels(wrapper)).toEqual([
       'ISK 40.00',
       'ISK 50.00',
+      'ISK 400.00',
       'ISK 500.00',
       'ISK 3.00',
       'ISK 4.00',
+      'ISK 300.00',
       'ISK 400.00',
     ]);
     expect(wrapper.text()).toContain('Total buy');
@@ -145,16 +148,19 @@ describe('估价页', () => {
       'Qty',
       'Buy (average)',
       'Sell (average)',
-      'Subtotal',
+      'Buy subtotal',
+      'Sell subtotal',
       'Volume',
     ]);
     // Tritanium 卖 4×60 + 6×40 = 480；Pyerite 要 10 个只有 4 个：50×1 + 100×3 = 350
     expect(priceLabels(wrapper)).toEqual([
       'ISK 3.00',
       'ISK 4.80',
+      'ISK 300.00',
       'ISK 480.00',
       'ISK 0.00',
       'ISK 87.50',
+      'ISK 0.00',
       'ISK 350.00',
     ]);
     const totals = wrapper

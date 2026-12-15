@@ -445,3 +445,154 @@ async fn universe_orders_are_not_ready_before_any_region_loads() {
     assert_eq!(status, 503);
     assert!(headers.contains_key("retry-after"));
 }
+
+#[tokio::test]
+async fn walk_returns_fills_in_request_order_and_validates_requests() {
+    let (router, _) = loaded_router(Arc::new(Fake::default())).await;
+    let (status, headers, body) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({
+            "regionId": 10_000_002,
+            "stationId": 60003760,
+            "items": [
+                {"typeId": 34, "quantity": 150},
+                {"typeId": 99999, "quantity": 5},
+                {"typeId": 34, "quantity": 2}
+            ]
+        })),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(headers["cache-control"]
+        .to_str()
+        .unwrap()
+        .contains("max-age=30"));
+    let items = body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    assert_eq!(items[0]["typeId"], 34);
+    assert_eq!(items[1]["typeId"], 99999);
+    assert_eq!(items[2]["typeId"], 34);
+    assert_eq!(items[0]["sell"]["filled"], 100);
+    assert_eq!(items[0]["sell"]["total"], 500.0);
+    assert_eq!(items[0]["sell"]["short"], true);
+    assert_eq!(items[0]["buy"]["filled"], 150);
+    assert_eq!(items[0]["buy"]["short"], false);
+    assert_eq!(items[1]["buy"]["short"], true);
+    assert_eq!(items[2]["sell"]["short"], false);
+
+    for payload in [
+        json!({"regionId": 10_000_002, "items": []}),
+        json!({"regionId": 10_000_002, "items": (0..1001).map(|i| json!({"typeId": i, "quantity": 1})).collect::<Vec<_>>()}),
+        json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": 0}]}),
+        json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": -1}]}),
+        json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": 1.5}]}),
+    ] {
+        let (status, _, _) = request(&router, "POST", "/walk", Some(payload), &[]).await;
+        assert_eq!(status, 400);
+    }
+
+    let (status, _, _) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({"regionId": 10_009_999, "items": [{"typeId": 34, "quantity": 1}]})),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 404);
+
+    let (status, _, _) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({"regionId": 10_000_043, "items": [{"typeId": 34, "quantity": 1}]})),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 503);
+}
+
+#[tokio::test]
+async fn walk_and_stats_include_regional_average_without_extra_esi_requests() {
+    use eve_mod_market::history::{today_utc, RegionalAverageRow};
+
+    let fake = Arc::new(Fake::default());
+    let (router, state) = loaded_router(Arc::clone(&fake)).await;
+    // 构造一个早于今天的日期，保证是完整交易日
+    let today = today_utc();
+    let [year, month, day] = today
+        .split('-')
+        .map(|part| part.parse::<u32>().unwrap())
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let date = if day > 1 {
+        format!("{year:04}-{month:02}-{:02}", day - 1)
+    } else {
+        "2020-01-01".to_owned()
+    };
+    state
+        .history_store()
+        .upsert_rows(
+            &[RegionalAverageRow {
+                region_id: 10_000_002,
+                type_id: 34,
+                date: date.clone(),
+                average: 4.25,
+                volume: 12345,
+            }],
+            "everef",
+            1,
+        )
+        .await
+        .unwrap();
+    let history_hits = fake.history_hits.load(Ordering::SeqCst);
+
+    let (status, _, body) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({
+            "regionId": 10_000_002,
+            "items": [{"typeId": 34, "quantity": 10}, {"typeId": 35, "quantity": 1}]
+        })),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(body["items"][0]["regionalAverage"]["average"], 4.25);
+    assert_eq!(body["items"][0]["regionalAverage"]["date"], date);
+    assert_eq!(body["items"][0]["regionalAverage"]["volume"], 12345);
+    assert!(body["items"][1]["regionalAverage"].is_null());
+
+    let (status, _, body) = request(
+        &router,
+        "POST",
+        "/stats",
+        Some(json!({"regionId": 10_000_002, "typeIds": [34, 35]})),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 200);
+    let tritanium = body["types"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["typeId"] == 34)
+        .unwrap();
+    assert_eq!(tritanium["regionalAverage"]["average"], 4.25);
+    let pyerite = body["types"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["typeId"] == 35)
+        .unwrap();
+    assert!(pyerite["regionalAverage"].is_null());
+
+    // 没有为均价发出任何 ESI 历史请求；缺失的 35 进了后台补缺队列
+    assert_eq!(fake.history_hits.load(Ordering::SeqCst), history_hits);
+    assert!(!state.backfill().is_empty().await);
+}

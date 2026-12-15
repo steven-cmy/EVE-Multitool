@@ -16,7 +16,7 @@ const order = (id: number, location: number): MarketOrder => ({
 
 const source = (overrides: Partial<MarketDataSource> = {}): MarketDataSource => ({
   id: 'test',
-  capabilities: { batchStats: false, structures: false, referencePrices: false },
+  capabilities: { batchStats: false, batchWalk: false, structures: false, referencePrices: false },
   getStats: async () => new Map(),
   getHistory: async () => [],
   getReferencePrices: async () => new Map(),

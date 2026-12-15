@@ -39,6 +39,7 @@ export const esiMarketSource: MarketDataSource = {
   id: 'esi',
   capabilities: {
     batchStats: false,
+    batchWalk: false,
     structures: false,
     referencePrices: true,
   },

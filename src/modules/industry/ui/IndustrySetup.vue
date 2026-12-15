@@ -205,6 +205,7 @@ const setTax = (value: number | null) => (setup.taxPercent = value ?? 0);
           :placeholder="setup.structure === 'npc' ? $t('industry.setup.rigsNpc') : $t('industry.setup.rigsPlaceholder')"
           @update:value="setRigs"
         />
+        <span v-if="api.catalogError.value" class="bp-note">{{ $t('industry.setup.rigIndexMissing') }}</span>
       </label>
       <label class="bp-field">
         <span>{{ $t('reaction.salesTax') }}</span>

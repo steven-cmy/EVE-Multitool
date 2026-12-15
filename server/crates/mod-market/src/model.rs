@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::stats;
+use crate::walk::WalkFill;
 
 /// 一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
@@ -57,12 +58,24 @@ pub struct ReferencePrice {
 }
 
 /// 一个物品的买卖统计。
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TypeStats {
     pub type_id: u32,
     pub buy: stats::SideStats,
     pub sell: stats::SideStats,
+    /// 星域最近一个完整交易日的成交均价；没有数据时为 null（M5）
+    #[serde(default)]
+    pub regional_average: Option<RegionalAverage>,
+}
+
+/// 星域均价（最近一个完整交易日）。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionalAverage {
+    pub average: f64,
+    pub volume: i64,
+    pub date: String,
 }
 
 /// 星域快照：该星域（或其中一个空间站）所有物品的统计。
@@ -98,6 +111,48 @@ pub struct StatsResponse {
     pub station_id: Option<i64>,
     pub fetched_at: i64,
     pub types: Vec<TypeStats>,
+}
+
+/// 成交模式批量请求中的一项。
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkItemRequest {
+    pub type_id: u32,
+    pub quantity: i64,
+}
+
+/// 成交模式批量请求。
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkRequest {
+    pub region_id: u32,
+    #[serde(default)]
+    pub station_id: Option<i64>,
+    pub items: Vec<WalkItemRequest>,
+}
+
+/// 成交模式单个物品的结果。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkItemResult {
+    pub type_id: u32,
+    pub quantity: i64,
+    pub buy: WalkFill,
+    pub sell: WalkFill,
+    /// 星域均价；没有数据时为 null
+    #[serde(default)]
+    pub regional_average: Option<RegionalAverage>,
+}
+
+/// 成交模式批量响应；items 与请求顺序相同，每个请求项都有一行。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkResponse {
+    pub region_id: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub station_id: Option<i64>,
+    pub fetched_at: i64,
+    pub items: Vec<WalkItemResult>,
 }
 
 /// 全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。

@@ -58,12 +58,16 @@ const systemSelectOptions = computed(() => {
 // ---- 改装件 ----
 const catalog = ref<Map<number, RigCatalogEntry>>(new Map());
 const rigSize = ref(0);
+const rigError = ref(false);
 watch(
   () => [props.show, draft.structure] as const,
   async ([show, structure]) => {
     if (!show || structure === 'athanor' || structure === 'tatara' || structure === 'npc') return;
     const [entries, size] = await Promise.all([
-      loadManufacturingRigCatalog().catch(() => new Map<number, RigCatalogEntry>()),
+      loadManufacturingRigCatalog().catch(() => {
+        rigError.value = true;
+        return new Map<number, RigCatalogEntry>();
+      }),
       structureRigSize(structure as StructureKind),
     ]);
     catalog.value = entries;
@@ -167,6 +171,7 @@ const remove = async () => {
             <span>{{ i18n.t('plan.facility.rigs', { max: maxRigs }) }}</span>
             <n-select :value="draft.rigs" :options="rigOptions" multiple filterable size="small" :max-tag-count="3" @update:value="onRigs" />
           </label>
+          <p v-if="rigError" class="bp-note">{{ i18n.t('industry.setup.rigIndexMissing') }}</p>
           <p v-if="isReaction" class="bp-note">{{ i18n.t('plan.facility.reactionRigNote') }}</p>
           <p v-else class="bp-note">{{ i18n.t('plan.facility.scienceNote') }}</p>
           <div class="bp-row">

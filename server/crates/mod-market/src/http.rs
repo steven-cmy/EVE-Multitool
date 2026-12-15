@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{rejection::JsonRejection, Path, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -12,11 +12,13 @@ use axum::{
 use serde::Deserialize;
 use utoipa::{IntoParams, OpenApi};
 
+use crate::backfill::EsiBackfillQueue;
 use crate::cache::TtlCache;
 use crate::esi::{EsiClient, EsiError};
+use crate::history::{today_utc, MarketHistoryStore};
 use crate::model::{
-    EsiOrder, HistoryEntry, ReferencePrice, Snapshot, StatsRequest, StatsResponse, TypeStats,
-    UniverseOrders,
+    EsiOrder, HistoryEntry, ReferencePrice, RegionalAverage, Snapshot, StatsRequest, StatsResponse,
+    TypeStats, UniverseOrders, WalkItemResult, WalkRequest, WalkResponse,
 };
 use crate::store::{millis, MarketStore};
 
@@ -28,17 +30,35 @@ pub struct MarketState {
     esi: Arc<EsiClient>,
     store: Arc<MarketStore>,
     regions: Vec<u32>,
-    history: TtlCache<Vec<HistoryEntry>>,
+    history: Arc<MarketHistoryStore>,
+    backfill: Arc<EsiBackfillQueue>,
+    history_cache: TtlCache<Vec<HistoryEntry>>,
     reference: TtlCache<Vec<ReferencePrice>>,
 }
 
 impl MarketState {
     pub fn new(esi: Arc<EsiClient>, regions: Vec<u32>) -> Self {
+        Self::with_history(
+            esi,
+            regions,
+            Arc::new(MarketHistoryStore::in_memory()),
+            Arc::new(EsiBackfillQueue::new()),
+        )
+    }
+
+    pub fn with_history(
+        esi: Arc<EsiClient>,
+        regions: Vec<u32>,
+        history: Arc<MarketHistoryStore>,
+        backfill: Arc<EsiBackfillQueue>,
+    ) -> Self {
         Self {
             esi,
             store: Arc::new(MarketStore::default()),
             regions,
-            history: TtlCache::default(),
+            history,
+            backfill,
+            history_cache: TtlCache::default(),
             reference: TtlCache::default(),
         }
     }
@@ -51,8 +71,40 @@ impl MarketState {
         &self.store
     }
 
+    pub fn history_store(&self) -> &Arc<MarketHistoryStore> {
+        &self.history
+    }
+
+    pub fn backfill(&self) -> &Arc<EsiBackfillQueue> {
+        &self.backfill
+    }
+
     pub fn regions(&self) -> &[u32] {
         &self.regions
+    }
+
+    /// 从本地 SQLite 读星域均价；没有的放进 ESI 补缺队列（本次响应仍为 null，不等待外部请求）。
+    async fn regional_averages(
+        &self,
+        region: u32,
+        type_ids: &[u32],
+    ) -> std::collections::HashMap<u32, RegionalAverage> {
+        let today = today_utc();
+        let found = self
+            .history
+            .lookup_many(region, type_ids, &today)
+            .await
+            .unwrap_or_default();
+        let missing: Vec<(u32, u32)> = type_ids
+            .iter()
+            .copied()
+            .filter(|id| !found.contains_key(id))
+            .map(|id| (region, id))
+            .collect();
+        if !missing.is_empty() {
+            self.backfill.enqueue(missing).await;
+        }
+        found
     }
 
     fn serves(&self, region: u32) -> bool {
@@ -172,16 +224,86 @@ async fn stats(State(state): Shared, Json(request): Json<StatsRequest>) -> Respo
     let Some(book) = state.store.get(request.region_id) else {
         return not_ready();
     };
+    let averages = state
+        .regional_averages(request.region_id, &request.type_ids)
+        .await;
     let types: Vec<TypeStats> = request
         .type_ids
         .iter()
-        .filter_map(|id| book.stats_for(*id, request.station_id))
+        .filter_map(|id| {
+            book.stats_for(*id, request.station_id).map(|mut stats| {
+                stats.regional_average = averages.get(id).cloned();
+                stats
+            })
+        })
         .collect();
     let response = Json(StatsResponse {
         region_id: request.region_id,
         station_id: request.station_id,
         fetched_at: millis(book.fetched_at),
         types,
+    })
+    .into_response();
+    with_cache(response, "public, max-age=30")
+}
+
+/// 成交模式批量吃单：按请求顺序返回每个物品的买卖两侧成交结果。
+/// 重复的 typeId 按出现的每一项各自计算（前端已合并，正常不会出现）。
+#[utoipa::path(
+    post,
+    path = "/v1/market/walk",
+    request_body = WalkRequest,
+    responses(
+        (status = 200, description = "逐档吃单结果，items 与请求顺序相同", body = WalkResponse),
+        (status = 400, description = "items 为空、超过 1000 项或数量不是正整数"),
+        (status = 404, description = "不镜像这个星域"),
+        (status = 503, description = "数据还没有采集完成"),
+    )
+)]
+async fn walk(State(state): Shared, request: Result<Json<WalkRequest>, JsonRejection>) -> Response {
+    let Json(request) = match request {
+        Ok(value) => value,
+        Err(_) => return error(StatusCode::BAD_REQUEST, "invalid request body"),
+    };
+    if request.items.is_empty() || request.items.len() > MAX_STATS_TYPES {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "items must contain 1 to 1000 entries",
+        );
+    }
+    if request.items.iter().any(|item| item.quantity <= 0) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "quantity must be a positive integer",
+        );
+    }
+    if !state.serves(request.region_id) {
+        return error(StatusCode::NOT_FOUND, "region is not mirrored");
+    }
+    let Some(book) = state.store.get(request.region_id) else {
+        return not_ready();
+    };
+    let type_ids: Vec<u32> = request.items.iter().map(|item| item.type_id).collect();
+    let averages = state.regional_averages(request.region_id, &type_ids).await;
+    let items = request
+        .items
+        .iter()
+        .map(|item| {
+            let (buy, sell) = book.walk_for(item.type_id, request.station_id, item.quantity);
+            WalkItemResult {
+                type_id: item.type_id,
+                quantity: item.quantity,
+                buy,
+                sell,
+                regional_average: averages.get(&item.type_id).cloned(),
+            }
+        })
+        .collect();
+    let response = Json(WalkResponse {
+        region_id: request.region_id,
+        station_id: request.station_id,
+        fetched_at: millis(book.fetched_at),
+        items,
     })
     .into_response();
     with_cache(response, "public, max-age=30")
@@ -269,7 +391,7 @@ async fn history(State(state): Shared, Path((region, type_id)): Path<(u32, u32)>
     let key = format!("{region}:{type_id}");
     let esi = Arc::clone(&state.esi);
     let result = state
-        .history
+        .history_cache
         .get_or_fetch(&key, || async move {
             let (entries, meta) = esi
                 .get_json_interactive::<Vec<HistoryEntry>>(&format!(
@@ -314,6 +436,7 @@ async fn reference(State(state): Shared) -> Response {
 pub fn routes(state: Arc<MarketState>) -> Router {
     Router::new()
         .route("/stats", post(stats))
+        .route("/walk", post(walk))
         .route("/reference", get(reference))
         .route("/universe/{type_id}/orders", get(universe_orders))
         .route("/{region}/snapshot", get(snapshot))
@@ -324,13 +447,19 @@ pub fn routes(state: Arc<MarketState>) -> Router {
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(snapshot, stats, orders, universe_orders, history, reference),
+    paths(snapshot, stats, walk, orders, universe_orders, history, reference),
     components(schemas(
         Snapshot,
         UniverseOrders,
         StatsRequest,
         StatsResponse,
         TypeStats,
+        crate::model::RegionalAverage,
+        WalkRequest,
+        crate::model::WalkItemRequest,
+        WalkResponse,
+        WalkItemResult,
+        crate::walk::WalkFill,
         EsiOrder,
         HistoryEntry,
         ReferencePrice,

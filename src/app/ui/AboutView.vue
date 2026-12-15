@@ -51,6 +51,12 @@ onMounted(async () => {
         <section class="about-block">
           <h3 class="kicker">{{ i18n.t('about.dataTitle') }}</h3>
           <p class="prose">{{ i18n.t('about.dataBody') }}</p>
+          <p class="prose">
+            {{ i18n.t('about.marketHistoryBody') }}
+            <a href="https://data.everef.net/market-history/" target="_blank" rel="noopener"
+              >EVE Ref Market History</a
+            >
+          </p>
         </section>
         <section class="about-block">
           <h3 class="kicker">{{ i18n.t('about.buildTitle') }}</h3>

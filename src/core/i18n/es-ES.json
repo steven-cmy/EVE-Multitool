@@ -113,7 +113,8 @@
     "versionsTitle": "Versiones de datos",
     "fittingDataVersion": "Versión de los datos de fitting",
     "sdeIndexVersion": "Versión del índice SDE",
-    "generatedAt": "generado"
+    "generatedAt": "generado",
+    "marketHistoryBody": "Los precios promedio regionales de la tasación proceden del conjunto de datos diario de historial de mercado de EVE Ref."
   },
   "notFound": {
     "title": "Página no encontrada",

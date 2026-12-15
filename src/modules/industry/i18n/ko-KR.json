@@ -116,7 +116,8 @@
       "calibrationOver": "한도 초과, 게임에서 장착할 수 없습니다",
       "structureBonus": "구조물 계수(SDE): 재료 ×{material}, 작업 비용 ×{cost}, 시간 ×{time}",
       "note": "리그 수치는 SDE에서 읽으며 성계 보안등급에 따라 커집니다(하이섹 ×1, 로섹 ×1.9, 널섹 ×2.1). 리그가 영향을 주는 제품은 그룹으로 추정합니다(추정). 여러 리그는 곱해집니다.",
-      "security": "성계 보안등급: {klass} ({status})"
+      "security": "성계 보안등급: {klass} ({status})",
+      "rigIndexMissing": "제조 리그 색인이 없습니다. npm run sde:index를 실행하세요."
     },
     "activityTabs": {
       "label": "산업 활동"

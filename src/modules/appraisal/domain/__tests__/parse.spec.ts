@@ -59,7 +59,9 @@ describe('parseLines / 数量', () => {
 
   it('parseQuantity 只接受正整数', () => {
     expect(parseQuantity(' 1 000 ')).toBe(1000);
-    expect(parseQuantity('1.5')).toBe(15);
+    expect(parseQuantity('1.5')).toBe(1);
+    expect(parseQuantity('123.12')).toBe(123);
+    expect(parseQuantity('331.0')).toBe(331);
     expect(parseQuantity('abc')).toBeUndefined();
     expect(parseQuantity('0')).toBeUndefined();
   });

@@ -1,0 +1,115 @@
+{
+  "types": [
+    {
+      "typeID": 43920,
+      "groupID": 1816,
+      "name": {
+        "en": "Standup M-Set Equipment Manufacturing Material Efficiency I"
+      },
+      "dogmaAttributes": [
+        {
+          "attributeID": 2594,
+          "value": -2
+        },
+        {
+          "attributeID": 2593,
+          "value": 0
+        },
+        {
+          "attributeID": 2595,
+          "value": 0
+        },
+        {
+          "attributeID": 2355,
+          "value": 1
+        },
+        {
+          "attributeID": 2356,
+          "value": 1.9
+        },
+        {
+          "attributeID": 2357,
+          "value": 2.1
+        },
+        {
+          "attributeID": 1547,
+          "value": 2
+        },
+        {
+          "attributeID": 1153,
+          "value": 100
+        }
+      ]
+    },
+    {
+      "typeID": 43921,
+      "groupID": 1828,
+      "name": {
+        "en": "Standup L-Set Basic Large Ship Manufacturing Time Efficiency I"
+      },
+      "dogmaAttributes": [
+        {
+          "attributeID": 2593,
+          "value": -20
+        },
+        {
+          "attributeID": 2355,
+          "value": 1
+        },
+        {
+          "attributeID": 2356,
+          "value": 1.9
+        },
+        {
+          "attributeID": 2357,
+          "value": 2.1
+        },
+        {
+          "attributeID": 1547,
+          "value": 3
+        },
+        {
+          "attributeID": 1153,
+          "value": 150
+        }
+      ]
+    },
+    {
+      "typeID": 43922,
+      "groupID": 1868,
+      "name": {
+        "en": "Standup XL-Set Ship Manufacturing Efficiency I"
+      },
+      "dogmaAttributes": [
+        {
+          "attributeID": 2594,
+          "value": -10
+        },
+        {
+          "attributeID": 2595,
+          "value": -10
+        },
+        {
+          "attributeID": 2355,
+          "value": 1
+        },
+        {
+          "attributeID": 2356,
+          "value": 1.9
+        },
+        {
+          "attributeID": 2357,
+          "value": 2.1
+        },
+        {
+          "attributeID": 1547,
+          "value": 4
+        },
+        {
+          "attributeID": 1153,
+          "value": 200
+        }
+      ]
+    }
+  ]
+}

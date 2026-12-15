@@ -18,7 +18,7 @@ const jita: MarketLocation = { regionId: 10000002, stationId: 60003760 };
 const fakeSource = (batchStats: boolean) => {
   const source: MarketDataSource = {
     id: 'fake',
-    capabilities: { batchStats, structures: false, referencePrices: false },
+    capabilities: { batchStats, batchWalk: false, structures: false, referencePrices: false },
     getStats: vi.fn<MarketDataSource['getStats']>(
       async (_location, typeIds) => new Map(typeIds.map((id) => [id, computeStats(id, [])])),
     ),

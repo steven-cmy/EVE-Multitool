@@ -1,0 +1,65 @@
+{
+  "name": "not enough orders",
+  "orders": [
+    {
+      "order_id": 1,
+      "type_id": 34,
+      "location_id": 60003760,
+      "price": 5,
+      "volume_remain": 10,
+      "volume_total": 10,
+      "is_buy_order": false,
+      "duration": 90,
+      "issued": "2026-12-01T00:00:00Z",
+      "min_volume": 1,
+      "range": "region",
+      "system_id": 30000142
+    },
+    {
+      "order_id": 2,
+      "type_id": 34,
+      "location_id": 60003760,
+      "price": 7,
+      "volume_remain": 5,
+      "volume_total": 5,
+      "is_buy_order": false,
+      "duration": 90,
+      "issued": "2026-12-01T00:00:00Z",
+      "min_volume": 1,
+      "range": "region",
+      "system_id": 30000142
+    },
+    {
+      "order_id": 3,
+      "type_id": 34,
+      "location_id": 60003760,
+      "price": 2,
+      "volume_remain": 3,
+      "volume_total": 3,
+      "is_buy_order": true,
+      "duration": 90,
+      "issued": "2026-12-01T00:00:00Z",
+      "min_volume": 1,
+      "range": "region",
+      "system_id": 30000142
+    }
+  ],
+  "items": [
+    {
+      "typeId": 34,
+      "quantity": 10,
+      "buy": {
+        "filled": 3,
+        "total": 6,
+        "average": 2,
+        "short": true
+      },
+      "sell": {
+        "filled": 10,
+        "total": 50,
+        "average": 5,
+        "short": false
+      }
+    }
+  ]
+}

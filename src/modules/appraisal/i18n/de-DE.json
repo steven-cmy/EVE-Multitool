@@ -8,7 +8,7 @@
     "modeExact": "Genau",
     "modeQuick": "Schnell",
     "progress": "Bewertet: {done} / {total}",
-    "exactNote": "Genau: aktuelle Kauf-/Verkaufsaufträge im ausgewählten Markt; eine Anfrage pro Gegenstand.",
+    "exactNote": "Genau: aktuelle Kauf-/Verkaufsaufträge im gewählten Markt; Abfrage in Stapeln von bis zu 1000 Artikeln.",
     "quickNote": "Schnell: CCP-Referenzdurchschnittspreis für ganz New Eden, kein lokaler Marktpreis.",
     "capWarning": "Mehr als 300 Gegenstände; nur die ersten 300 wurden bewertet.",
     "unrecognized": "Nicht erkannte Zeilen",
@@ -54,7 +54,9 @@
       "reference": "Referenz (Stück)",
       "volume": "Volumen",
       "buyAverage": "Kauf (Schnitt)",
-      "sellAverage": "Verkauf (Schnitt)"
+      "sellAverage": "Verkauf (Schnitt)",
+      "buySubtotal": "Kauf-Zwischensumme",
+      "sellSubtotal": "Verkaufs-Zwischensumme"
     },
     "shortcutHint": "Strg+Enter zum Bewerten",
     "pricingLabel": "Preisberechnung",
@@ -65,6 +67,11 @@
     "shortTag": "Zu wenig Orders",
     "shortSell": "Zu wenig Verkaufsorders: nur {filled} von {quantity} berechnet",
     "shortBuy": "Zu wenig Kauforders: nur {filled} von {quantity} berechnet",
-    "shortSummary": "Gegenstände mit zu wenig Orders: {n} (rot). Die Summen enthalten nur den erfüllbaren Teil."
+    "shortSummary": "Gegenstände mit zu wenig Orders: {n} (rot). Die Summen enthalten nur den erfüllbaren Teil.",
+    "walkFallback": "Backend nicht verfügbar; Artikel werden einzeln direkt von ESI abgerufen. Bei langen Listen kann das dauern.",
+    "cancel": "Abbrechen",
+    "regionalNote": "Der Regionsdurchschnitt ist der durchschnittliche Handelspreis des letzten vollständigen Handelstags (von EVE Ref) und kann leicht von der Anzeige im Spiel abweichen.",
+    "avgHigher": "Um {percent}% über dem Regionsdurchschnitt (Durchschnitt {average} ISK, {date}, Volumen {volume})",
+    "avgLower": "Um {percent}% unter dem Regionsdurchschnitt (Durchschnitt {average} ISK, {date}, Volumen {volume})"
   }
 }

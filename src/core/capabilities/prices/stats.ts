@@ -31,11 +31,19 @@ export interface MarketSideStats {
   orderCount: number;
 }
 
+export interface RegionalAverage {
+  average: number;
+  volume: number;
+  date: string;
+}
+
 export interface MarketStats {
   typeId: number;
   buy: MarketSideStats;
   sell: MarketSideStats;
   fetchedAt: number;
+  /** 星域最近一个完整交易日均价；后端没有数据时为 null / undefined */
+  regionalAverage?: RegionalAverage | null;
 }
 
 /** 5% */

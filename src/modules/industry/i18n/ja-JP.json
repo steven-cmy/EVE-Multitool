@@ -116,7 +116,8 @@
       "calibrationOver": "上限を超えており、ゲーム内では装備できません",
       "structureBonus": "構造物の係数（SDE）：材料 ×{material}、ジョブ費用 ×{cost}、時間 ×{time}",
       "note": "リグの数値はSDEから取得し、星系のセキュリティで拡大します（ハイセク ×1、ローセク ×1.9、ヌルセク ×2.1）。リグが効く製品はグループからの推定です（推定値）。複数のリグは掛け合わせます。",
-      "security": "星系のセキュリティ：{klass}（{status}）"
+      "security": "星系のセキュリティ：{klass}（{status}）",
+      "rigIndexMissing": "製造リグの索引がありません。npm run sde:index を実行してください。"
     },
     "activityTabs": {
       "label": "産業活動"

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SdeSearchRow } from '../types';
 
 const TYPES: SdeSearchRow[] = [
-  [34, 'Tritanium', '三钛合金', 18, 1857],
-  [35, 'Tritanium Bar', '三钛合金棒', 18, 0],
-  [587, 'Rifter', '裂谷级', 25, 64, { de: 'Rifter', ja: 'リフター', ru: 'Рифтер' }],
-  [1230, 'Veldspar', '凡晶石', 462, 516],
+  [34, 'Tritanium', '三钛合金', 18, 1857, {}, 0.01, 1],
+  [35, 'Tritanium Bar', '三钛合金棒', 18, 0, {}, 0.02, 1],
+  [587, 'Rifter', '裂谷级', 25, 64, { de: 'Rifter', ja: 'リフター', ru: 'Рифтер' }, 27289, 1],
+  [1230, 'Veldspar', '凡晶石', 462, 516, {}, 0.1, 1],
 ];
 
 const stubIndex = (ok = true) => {
@@ -117,8 +117,8 @@ describe('findTypeByExactName', () => {
           release: 'test-release',
           generatedAt: '2026-11-28T00:00:00.000Z',
           types: [
-            [900, 'Same Name', '', 1, 0],
-            [100, 'same name', '', 1, 0],
+            [900, 'Same Name', '', 1, 0, {}, 0, 0],
+            [100, 'same name', '', 1, 0, {}, 0, 0],
           ] satisfies SdeSearchRow[],
         }),
       })),

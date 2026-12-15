@@ -10,6 +10,8 @@ import type {
   MarketOrder,
   MarketStats,
   ReferencePrice,
+  WalkItemQuantity,
+  WalkQuote,
 } from './source';
 
 /**
@@ -154,6 +156,26 @@ export async function getMarketStatsBatch(
   return result;
 }
 
+/**
+ * 成交模式批量吃单。后端不支持、未就绪、星域未镜像、玩家建筑或请求失败时返回 undefined，
+ * 由调用方回退到逐物品直连路径（保留在估价页的 loadBooks）。
+ */
+export async function getMarketWalkBatch(
+  location: MarketLocation,
+  items: WalkItemQuantity[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Map<number, WalkQuote> | undefined> {
+  const source = getMarketSource();
+  if (!source.capabilities.batchWalk || !source.walkBatch) {
+    return undefined;
+  }
+  try {
+    return await source.walkBatch(location, items, onProgress);
+  } catch {
+    return undefined;
+  }
+}
+
 /** 清空门面缓存（切换数据源或测试时使用） */
 export const clearMarketStatsCache = (): void => {
   cache.clear();
@@ -168,7 +190,11 @@ export type {
   MarketSideStats,
   MarketStats,
   ReferencePrice,
+  RegionalAverage,
   UniverseOrders,
+  WalkFillResult,
+  WalkItemQuantity,
+  WalkQuote,
 } from './source';
 
 /** 星域内某物品的全部订单；缓存在 HTTP 层（按 ESI 的 Expires） */

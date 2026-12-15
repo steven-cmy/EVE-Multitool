@@ -113,7 +113,8 @@
     "versionsTitle": "データのバージョン",
     "fittingDataVersion": "フィッティングデータのバージョン",
     "sdeIndexVersion": "SDE インデックスのリリース",
-    "generatedAt": "生成日時"
+    "generatedAt": "生成日時",
+    "marketHistoryBody": "鑑定の地域平均価格は EVE Ref の毎日のマーケット履歴データセットに基づいています。"
   },
   "notFound": {
     "title": "ページが見つかりません",

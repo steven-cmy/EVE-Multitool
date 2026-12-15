@@ -54,6 +54,12 @@
         <span v-if="progress" class="appraisal-progress num">
           {{ i18n.t('appraisal.progress', { done: progress.done, total: progress.total }) }}
         </span>
+        <span v-if="walkFallback" class="appraisal-progress appraisal-fallback">
+          {{ i18n.t('appraisal.walkFallback') }}
+        </span>
+        <n-button v-if="walkFallback && pricingActive" size="tiny" @click="cancelPricing">
+          {{ i18n.t('appraisal.cancel') }}
+        </n-button>
       </div>
 
       <p class="appraisal-note">
@@ -62,8 +68,10 @@
       <p v-if="mode === 'exact'" class="appraisal-note">
         {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
       </p>
+      <p v-if="mode === 'exact'" class="appraisal-note">
+        {{ i18n.t('appraisal.regionalNote') }}
+      </p>
 
-      <n-alert v-if="capHit" type="warning" :title="i18n.t('appraisal.capWarning')" />
       <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
 
       <template v-if="rows.length > 0">
@@ -136,6 +144,8 @@
           size="small"
           :bordered="false"
           :single-line="false"
+          virtual-scroll
+          :max-height="600"
         />
       </template>
 
@@ -155,19 +165,30 @@ import { RouterLink } from 'vue-router';
 import {
   getMarketOrders,
   getMarketStatsBatch,
+  getMarketWalkBatch,
   getReferencePrices,
   type MarketLocation,
   type MarketStats,
+  type RegionalAverage,
+  type WalkQuote,
 } from '@/core/capabilities/prices';
-import { marketLocationFor } from '@/core/capabilities/prices/globalMarket';
-import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/core/sde';
+import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
+import {
+  findTypeByExactName,
+  getSearchRowMap,
+  getType,
+  loadAbyssalBases,
+  pickLocale,
+  searchRowName,
+  type SdeBlueprint,
+  type SdeSearchRow,
+} from '@/core/sde';
 import { getBlueprintTable } from '@/core/sde/industry';
 import { parseLines } from '@/modules/appraisal/domain/parse';
 import { resolveLines } from '@/modules/appraisal/domain/resolve';
 import {
   estimateBpc,
   hasOriginal,
-  inventionSourcesOf,
   isSpecialMetaGroup,
   type BpcBasis,
 } from '@/modules/appraisal/domain/estimate';
@@ -178,6 +199,7 @@ import {
   type AppraisalMode,
 } from '@/modules/appraisal/domain/session';
 import PriceText from '@/shared/price/PriceText.vue';
+import { formatPrice, formatQuantity } from '@/shared/price/format';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
 import { buildBook, type OrderBook } from '@/modules/market';
@@ -193,8 +215,6 @@ import {
 } from '@/modules/appraisal/domain/pricing';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
-
-const MAX_ITEMS = 300;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -238,6 +258,8 @@ interface AppraisalRow {
   sellFill?: WalkFill;
   /** 精确模式的价格已取回 */
   priced?: boolean;
+  /** 星域均价（最近一个完整交易日）；没有数据或走直连回退时为 null / undefined */
+  regionalAverage?: RegionalAverage | null;
 }
 
 const saved = loadAppraisalSession();
@@ -254,7 +276,9 @@ const error = ref<string>();
 const progress = ref<{ done: number; total: number }>();
 const rows = ref<AppraisalRow[]>([]);
 const unrecognized = ref<string[]>([]);
-const capHit = ref(false);
+const walkFallback = ref(false);
+const pricingActive = ref(false);
+let pricingCancelled = false;
 const scope = ref<'all' | 'dropped' | 'destroyed'>('all');
 const hasSections = ref(false);
 const hasUnknownSection = ref(false);
@@ -334,13 +358,49 @@ const shortText = (side: 'buy' | 'sell', row: AppraisalRow): string | undefined 
 const shortTitle = (row: AppraisalRow): string =>
   [shortText('sell', row), shortText('buy', row)].filter(Boolean).join('\n');
 
-/** 价格单元格：这一侧挂单不够时标红，悬停说明实际计入多少 */
-const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
+/** 星域均价小箭头：高于均价绿色 ▲、低于红色 ▼、相等或没有均价不显示 */
+const regionalArrow = (row: AppraisalRow, value: number) => {
+  const regional = row.regionalAverage;
+  if (!regional || !(regional.average > 0) || !(value > 0)) {
+    return undefined;
+  }
+  const diff = ((value - regional.average) / regional.average) * 100;
+  if (Math.abs(diff) < 1e-9) {
+    return undefined;
+  }
+  const higher = diff > 0;
+  const percent = Math.abs(diff).toLocaleString(lang.value, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const title = i18n.t(higher ? 'appraisal.avgHigher' : 'appraisal.avgLower', {
+    percent,
+    average: formatPrice(regional.average, lang.value),
+    date: regional.date,
+    volume: formatQuantity(regional.volume, lang.value),
+  });
+  return h(
+    'span',
+    {
+      class: ['appraisal-regional', higher ? 'appraisal-regional-up' : 'appraisal-regional-down'],
+      title,
+    },
+    higher ? '▲' : '▼',
+  );
+};
+
+/** 价格单元格：这一侧挂单不够时标红，悬停说明实际计入多少；单价列附带星域均价箭头 */
+const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number, showRegional = false) => {
   if (isEstimated(row)) {
     return '—';
   }
   const title = shortText(side, row);
-  return title ? h('div', { class: 'appraisal-short', title }, [price(value)]) : price(value);
+  const arrow = showRegional ? regionalArrow(row, value) : undefined;
+  const content = arrow ? [price(value), arrow] : [price(value)];
+  if (title) {
+    return h('div', { class: 'appraisal-short', title }, content);
+  }
+  return content.length > 1 ? h('span', { class: 'appraisal-price-cell' }, content) : price(value);
 };
 
 const allColumns = computed(() => [
@@ -409,18 +469,25 @@ const allColumns = computed(() => [
           key: 'buy',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
-          render: (row: AppraisalRow) => sideCell('buy', row, row.buy),
+          render: (row: AppraisalRow) => sideCell('buy', row, row.buy, true),
         },
         {
           title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`),
           key: 'sell',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
-          render: (row: AppraisalRow) => sideCell('sell', row, row.sell),
+          render: (row: AppraisalRow) => sideCell('sell', row, row.sell, true),
         },
         {
-          title: i18n.t('appraisal.column.subtotal'),
-          key: 'subtotal',
+          title: i18n.t('appraisal.column.buySubtotal'),
+          key: 'buySubtotal',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => buyValue(a) - buyValue(b),
+          align: 'right' as const,
+          render: (row: AppraisalRow) => sideCell('buy', row, buyValue(row)),
+        },
+        {
+          title: i18n.t('appraisal.column.sellSubtotal'),
+          key: 'sellSubtotal',
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => sellValue(a) - sellValue(b),
           align: 'right' as const,
@@ -513,6 +580,7 @@ const applyForm = (row: AppraisalRow, form: 'bpc' | 'bpo'): AppraisalRow => ({
   buyFill: undefined,
   sellFill: undefined,
   reference: undefined,
+  regionalAverage: undefined,
 });
 
 const setForm = (key: string, form: 'bpc' | 'bpo') => {
@@ -541,11 +609,15 @@ const withMethodPrices = (
   buyFill: undefined,
   sellFill: undefined,
   reference: undefined,
+  regionalAverage: stats?.regionalAverage ?? null,
 });
 
 const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): AppraisalRow => {
-  const buyFill = walkOrders(book?.buy ?? [], row.quantity);
-  const sellFill = walkOrders(book?.sell ?? [], row.quantity);
+  if (!book) {
+    return row;
+  }
+  const buyFill = walkOrders(book.buy, row.quantity);
+  const sellFill = walkOrders(book.sell, row.quantity);
   return {
     ...row,
     priced: true,
@@ -554,27 +626,66 @@ const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): Apprais
     buyFill,
     sellFill,
     reference: undefined,
+    regionalAverage: undefined,
   };
 };
+
+const withWalkQuote = (row: AppraisalRow, quote: WalkQuote | undefined): AppraisalRow =>
+  quote
+    ? {
+        ...row,
+        priced: true,
+        buy: quote.buy.average,
+        sell: quote.sell.average,
+        buyFill: quote.buy,
+        sellFill: quote.sell,
+        reference: undefined,
+        regionalAverage: quote.regionalAverage ?? null,
+      }
+    : row;
 
 /** 各物品在所选范围内的订单簿；订单请求的限流、合并与缓存都在市场门面之后 */
 const loadBooks = async (
   location: MarketLocation,
   typeIds: number[],
   onProgress: (done: number, total: number) => void,
+  shouldStop?: () => boolean,
 ): Promise<Map<number, OrderBook>> => {
   const unique = [...new Set(typeIds)];
+  const books = new Map<number, OrderBook>();
+  let next = 0;
   let done = 0;
-  return new Map(
-    await Promise.all(
-      unique.map(async (typeId) => {
-        const orders = await getMarketOrders(location.regionId, typeId);
-        onProgress(++done, unique.length);
-        const scope = stationScope(marketLocationFor(location, typeId).stationId);
-        return [typeId, buildBook(orders, { scope })] as const;
-      }),
-    ),
-  );
+  // 限速与并发仍交给 ESI 限速层；这里只负责逐物品取回并在取消时停止发新请求
+  const worker = async () => {
+    while (next < unique.length) {
+      if (shouldStop?.()) {
+        return;
+      }
+      const typeId = unique[next++]!;
+      const orders = await getMarketOrders(location.regionId, typeId);
+      const scope = stationScope(marketLocationFor(location, typeId).stationId);
+      books.set(typeId, buildBook(orders, { scope }));
+      onProgress(++done, unique.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, unique.length) }, () => worker()));
+  return books;
+};
+
+const inventionIndex = (table: SdeBlueprint[]): Map<number, SdeBlueprint[]> => {
+  const map = new Map<number, SdeBlueprint[]>();
+  for (const blueprint of table) {
+    for (const product of blueprint.activities.invention?.products ?? []) {
+      const list = map.get(product.typeID) ?? [];
+      list.push(blueprint);
+      map.set(product.typeID, list);
+    }
+  }
+  return map;
+};
+
+const cancelPricing = () => {
+  pricingCancelled = true;
 };
 
 const refreshPrices = async () => {
@@ -584,6 +695,7 @@ const refreshPrices = async () => {
   }
 
   error.value = undefined;
+  walkFallback.value = false;
 
   try {
     const current = rows.value;
@@ -595,24 +707,36 @@ const refreshPrices = async () => {
     const bpcRows = current.filter((row) => row.kind === 'bpc');
     const table = bpcRows.length > 0 ? await getBlueprintTable() : [];
     const byId = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
+    const inventionByType = inventionIndex(table);
     const sources = new Map(
-      bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]),
+      bpcRows.map((row) => [row.typeID, inventionByType.get(row.typeID) ?? []]),
+    );
+    const searchRows = await getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+    // 成品信息优先查搜索索引；索引里没有的（未发布等）才回退 getType
+    const productIDs = new Set<number>();
+    for (const row of bpcRows) {
+      const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+      if (productID !== undefined) productIDs.add(productID);
+    }
+    const missingProducts = [...productIDs].filter((id) => !searchRows.has(id));
+    const fallbackProduct = new Map(
+      await Promise.all(missingProducts.map(async (id) => [id, await getType(id)] as const)),
     );
     // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
     const removed = new Map<number, boolean>();
-    const special = new Map(
-      await Promise.all(
-        bpcRows.map(async (row) => {
-          const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
-          const product = productID === undefined ? undefined : await getType(productID);
-          removed.set(row.typeID, row.published === false || product?.published === false);
-          return [
-            row.typeID,
-            isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
-          ] as const;
-        }),
-      ),
-    );
+    const special = new Map<number, boolean>();
+    for (const row of bpcRows) {
+      const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+      const productRow = productID === undefined ? undefined : searchRows.get(productID);
+      const productType = productID === undefined ? undefined : fallbackProduct.get(productID);
+      const productPublished = productRow ? true : productType?.published;
+      const productMeta = productRow ? productRow[7] : productType?.metaGroupID;
+      removed.set(row.typeID, row.published === false || productPublished === false);
+      special.set(
+        row.typeID,
+        isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(productMeta),
+      );
+    }
 
     let withPrices: (row: AppraisalRow) => AppraisalRow;
     if (mode.value === 'quick') {
@@ -631,8 +755,54 @@ const refreshPrices = async () => {
       };
       const method = pricing.value;
       if (method === 'walk') {
-        const books = await loadBooks(marketStore.location, marketIds, onProgress);
-        withPrices = (row) => withWalkPrices(row, books.get(row.typeID));
+        pricingCancelled = false;
+        pricingActive.value = true;
+        const marketRows = current.filter((row) => row.kind === 'market');
+        const regularRows = marketRows.filter((row) => !isGlobalMarketType(row.typeID));
+        const plexIds = [
+          ...new Set(
+            marketRows.filter((row) => isGlobalMarketType(row.typeID)).map((row) => row.typeID),
+          ),
+        ];
+        const regularIds = [...new Set(regularRows.map((row) => row.typeID))];
+        const quantities = new Map<number, number>();
+        for (const row of regularRows) {
+          quantities.set(row.typeID, (quantities.get(row.typeID) ?? 0) + row.quantity);
+        }
+        const quotes =
+          regularIds.length > 0
+            ? await getMarketWalkBatch(
+                marketStore.location,
+                regularIds.map((typeId) => ({ typeId, quantity: quantities.get(typeId) ?? 1 })),
+                (done) =>
+                  onProgress(
+                    Math.min(done, regularIds.length),
+                    Math.max(marketIds.length, regularIds.length + plexIds.length),
+                  ),
+              )
+            : undefined;
+        if (regularIds.length > 0 && !quotes) {
+          walkFallback.value = true;
+          onProgress(0, new Set(marketIds).size);
+          const books = await loadBooks(
+            marketStore.location,
+            marketIds,
+            onProgress,
+            () => pricingCancelled || run !== priceRun,
+          );
+          withPrices = (row) => withWalkPrices(row, books.get(row.typeID));
+        } else {
+          let plexBooks = new Map<number, OrderBook>();
+          if (plexIds.length > 0) {
+            plexBooks = await loadBooks(marketStore.location, plexIds, (done) =>
+              onProgress(Math.min(regularIds.length + done, marketIds.length), marketIds.length),
+            );
+          }
+          withPrices = (row) =>
+            isGlobalMarketType(row.typeID)
+              ? withWalkPrices(row, plexBooks.get(row.typeID))
+              : withWalkQuote(row, quotes?.get(row.typeID));
+        }
       } else {
         const stats = await getMarketStatsBatch(marketStore.location, marketIds, onProgress);
         withPrices = (row) => withMethodPrices(row, stats.get(row.typeID), method);
@@ -671,6 +841,7 @@ const refreshPrices = async () => {
   } finally {
     if (run === priceRun) {
       progress.value = undefined;
+      pricingActive.value = false;
     }
   }
 };
@@ -682,7 +853,6 @@ const estimate = async (source: string = text.value) => {
   error.value = undefined;
   rows.value = [];
   unrecognized.value = [];
-  capHit.value = false;
 
   try {
     const { items, unrecognized: unresolved } = await resolveLines(
@@ -699,6 +869,7 @@ const estimate = async (source: string = text.value) => {
         item.section === 'unknown' ||
         item.section === scope.value,
     );
+    const searchRows = await getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
     const abyssalBases = await loadAbyssalBases().catch(() => new Map<number, number[]>());
     // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
     const groups = new Map<
@@ -720,23 +891,40 @@ const estimate = async (source: string = text.value) => {
       (blueprint) => blueprint.activities.manufacturing,
     );
     const blueprintIds = new Set(table.map((blueprint) => blueprint.blueprintTypeID));
+    const blueprintMap = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
+    const inventionByType = inventionIndex(table);
+    // 名称、体积、元组别优先查已经加载的搜索索引；只有索引里没有的 id 才回退 getType
+    const neededIDs = new Set<number>();
+    for (const item of kept) neededIDs.add(item.typeID);
+    for (const typeID of new Set(
+      kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)),
+    )) {
+      neededIDs.add(typeID);
+      const productID = blueprintMap.get(typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+      if (productID !== undefined) neededIDs.add(productID);
+    }
+    const missingIDs = [...neededIDs].filter((id) => !searchRows.has(id));
+    const fallbackTypes = new Map(
+      await Promise.all(missingIDs.map(async (id) => [id, await getType(id)] as const)),
+    );
+    const metaGroupOf = (id: number | undefined): number | undefined =>
+      id === undefined
+        ? undefined
+        : (searchRows.get(id)?.[7] ?? fallbackTypes.get(id)?.metaGroupID);
     // 有没有原版：T1 才有（T2、T3、势力等按不存在处理）；没有原版的只能是副本，不给切换
     const originals = new Map<number, boolean>();
     for (const typeID of new Set(
       kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)),
     )) {
-      const blueprint = table.find((entry) => entry.blueprintTypeID === typeID);
+      const blueprint = blueprintMap.get(typeID);
       const productID = blueprint?.activities.manufacturing?.products?.[0]?.typeID;
-      const [own, product] = await Promise.all([
-        getType(typeID),
-        productID === undefined ? undefined : getType(productID),
-      ]);
       originals.set(
         typeID,
         hasOriginal({
           blueprint,
-          sources: inventionSourcesOf(typeID, table),
-          special: isSpecialMetaGroup(own?.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
+          sources: inventionByType.get(typeID) ?? [],
+          special:
+            isSpecialMetaGroup(metaGroupOf(typeID)) || isSpecialMetaGroup(metaGroupOf(productID)),
         }),
       );
     }
@@ -777,46 +965,37 @@ const estimate = async (source: string = text.value) => {
       }
     }
 
-    let entries = [...groups.entries()];
-    if (entries.length > MAX_ITEMS) {
-      capHit.value = true;
-      entries = entries.slice(0, MAX_ITEMS);
-    }
-
-    const types = new Map(
-      await Promise.all(
-        [...new Set(entries.map(([, group]) => group.typeID))].map(
-          async (id) => [id, await getType(id)] as const,
-        ),
-      ),
-    );
+    const entries = [...groups.entries()];
     if (run !== estimateRun) {
       return;
     }
     rows.value = entries.flatMap(([key, group]) => {
-      const type = types.get(group.typeID);
-      return type
-        ? [
-            {
-              key,
-              kind: type.published === false ? ('removed' as const) : group.kind,
-              blueprint: group.blueprint,
-              canToggle: group.canToggle,
-              form: group.form,
-              formKnown: group.formKnown,
-              bpcRuns: group.bpcRuns,
-              bpcMe: group.bpcMe,
-              metaGroupID: type.metaGroupID,
-              published: type.published,
-              typeID: type.typeID,
-              name: pickLocale(type.name, lang.value),
-              quantity: group.quantity,
-              volume: type.volume ?? 0,
-              buy: 0,
-              sell: 0,
-            },
-          ]
-        : [];
+      const row = searchRows.get(group.typeID);
+      const fallback = fallbackTypes.get(group.typeID);
+      if (!row && !fallback) {
+        return [];
+      }
+      const published = row ? true : fallback?.published;
+      return [
+        {
+          key,
+          kind: published === false ? ('removed' as const) : group.kind,
+          blueprint: group.blueprint,
+          canToggle: group.canToggle,
+          form: group.form,
+          formKnown: group.formKnown,
+          bpcRuns: group.bpcRuns,
+          bpcMe: group.bpcMe,
+          metaGroupID: row ? row[7] : fallback?.metaGroupID,
+          published,
+          typeID: group.typeID,
+          name: row ? searchRowName(row, lang.value) : pickLocale(fallback?.name ?? {}, lang.value),
+          quantity: group.quantity,
+          volume: row ? row[6] : (fallback?.volume ?? 0),
+          buy: 0,
+          sell: 0,
+        },
+      ];
     });
     unrecognized.value = unresolved;
 
@@ -994,6 +1173,20 @@ watch(
 }
 
 .appraisal-table :deep(.appraisal-short) {
+  color: var(--danger);
+}
+
+.appraisal-table :deep(.appraisal-regional) {
+  margin-left: var(--s2);
+  font-size: 0.8em;
+  cursor: help;
+}
+
+.appraisal-table :deep(.appraisal-regional-up) {
+  color: var(--ok);
+}
+
+.appraisal-table :deep(.appraisal-regional-down) {
   color: var(--danger);
 }
 

@@ -113,7 +113,8 @@
     "versionsTitle": "Datenversionen",
     "fittingDataVersion": "Version der Fitting-Daten",
     "sdeIndexVersion": "SDE-Index-Release",
-    "generatedAt": "erzeugt"
+    "generatedAt": "erzeugt",
+    "marketHistoryBody": "Regionsdurchschnittspreise in der Bewertung stammen aus dem täglichen Markthistorien-Datensatz von EVE Ref."
   },
   "notFound": {
     "title": "Seite nicht gefunden",

@@ -15,6 +15,7 @@ import { Readable } from 'node:stream';
 import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
+import { buildRigEntry } from './rigs.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 NAS 上的 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -28,12 +29,14 @@ const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
 const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
 const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
 const MIN_GATE_COUNT = 1000;
+fs.mkdirSync(OUT_DIR, { recursive: true });
 /** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/core/sde/distance.ts 保持一致） */
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
 const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(OUT_DIR, 'type-relations.json');
 const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
+const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
@@ -133,12 +136,21 @@ const typesResponse = await fetchOk(typesUrl);
 
 /** @type {Record<string, {published: number[], unpublished: number[]}>} */
 const groupTypes = {};
-/** @type {[number, string, string, number, number][]} typeID, en, zh, groupID, marketGroupID */
+/** @type {[number, string, string, number, number, Record<string, string>, number, number][]} typeID, en, zh, groupID, marketGroupID, localized, volume, metaGroupID */
 const searchTypes = [];
 /** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
 const fittingTypes = [];
 /** 已发布物品 typeID → groupID，给关系索引用 */
 const publishedGroup = new Map();
+/** 制造类改装件组：与 src/modules/industry/domain/rigs.ts 的 RIG_GROUP_COVERAGE 保持一致 */
+const MANUFACTURING_RIG_GROUP_IDS = new Set([
+  1816, 1819, 1850, 1820, 1821, 1851, 1822, 1823, 1852, 1824, 1825, 1853, 1826, 1827, 1854,
+  1828, 1829, 1855, 1830, 1831, 1856, 1832, 1833, 1857, 1834, 1835, 1858, 1836, 1837, 1860, 1838,
+  1839, 1861, 1840, 1841, 1862, 1859, 1867, 1868, 1869,
+]);
+/** 制造改装件的名称与分组（后面 typeDogma 读属性生成 rigs.json） */
+const rigTypes = new Map();
+const rigAttributes = new Map();
 /** typeID → variationParentTypeID（SDE types 记录自带） */
 const variationParent = new Map();
 /** 舰船 typeID → factionID / raceID（types 记录自带） */
@@ -187,6 +199,9 @@ for await (const line of reader) {
         .map(([lang, value]) => [lang, cleanName(value)])
         .filter(([, value]) => Boolean(value)),
     );
+    if (MANUFACTURING_RIG_GROUP_IDS.has(record.groupID)) {
+      rigTypes.set(record.typeID, { groupID: record.groupID, name: localizedNames });
+    }
     searchTypes.push([
       record.typeID,
       cleanName(names.en),
@@ -194,6 +209,8 @@ for await (const line of reader) {
       record.groupID,
       typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
       localizedNames,
+      typeof record.volume === 'number' ? record.volume : 0,
+      typeof record.metaGroupID === 'number' ? record.metaGroupID : 0,
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
@@ -276,6 +293,9 @@ for await (const line of readline.createInterface({
     const attrs = new Map(
       (record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]),
     );
+    if (rigTypes.has(record.typeID)) {
+      rigAttributes.set(record.typeID, attrs);
+    }
     const seenSkills = new Set();
     for (const [skillAttr, levelAttr] of SKILL_ATTRS) {
       const skillID = attrs.get(skillAttr);
@@ -351,6 +371,17 @@ for (let i = 0; i < fittingTypes.length; i++) {
 }
 
 const generatedAt = new Date().toISOString();
+
+// 制造类改装件目录：构建时按组读出已发布改装件及其加成 / 尺寸 / 校准，运行时只下载这一个文件
+const rigs = [...rigTypes.entries()]
+  .map(([typeID, info]) =>
+    buildRigEntry(typeID, info.groupID, info.name, rigAttributes.get(typeID) ?? new Map()),
+  )
+  .sort((a, b) => a.typeID - b.typeID);
+fs.writeFileSync(RIGS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, rigs }));
+console.log(
+  `[sde:index] wrote ${RIGS_OUT_FILE} (${(fs.statSync(RIGS_OUT_FILE).size / 1024).toFixed(1)} KB, ${rigs.length} manufacturing rigs)`,
+);
 
 const payload = {
   release: info.release,

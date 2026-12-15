@@ -1,0 +1,51 @@
+{
+  "name": "skip by min_volume",
+  "orders": [
+    {
+      "order_id": 1,
+      "type_id": 34,
+      "location_id": 60003760,
+      "price": 30,
+      "volume_remain": 100,
+      "volume_total": 100,
+      "is_buy_order": true,
+      "duration": 90,
+      "issued": "2026-12-01T00:00:00Z",
+      "min_volume": 50,
+      "range": "region",
+      "system_id": 30000142
+    },
+    {
+      "order_id": 2,
+      "type_id": 34,
+      "location_id": 60003760,
+      "price": 10,
+      "volume_remain": 100,
+      "volume_total": 100,
+      "is_buy_order": true,
+      "duration": 90,
+      "issued": "2026-12-01T00:00:00Z",
+      "min_volume": 1,
+      "range": "region",
+      "system_id": 30000142
+    }
+  ],
+  "items": [
+    {
+      "typeId": 34,
+      "quantity": 4,
+      "buy": {
+        "filled": 4,
+        "total": 40,
+        "average": 10,
+        "short": false
+      },
+      "sell": {
+        "filled": 0,
+        "total": 0,
+        "average": 0,
+        "short": true
+      }
+    }
+  ]
+}

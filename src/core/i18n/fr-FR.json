@@ -113,7 +113,8 @@
     "versionsTitle": "Versions des données",
     "fittingDataVersion": "Version des données de fitting",
     "sdeIndexVersion": "Version de l’index SDE",
-    "generatedAt": "généré"
+    "generatedAt": "généré",
+    "marketHistoryBody": "Les prix moyens régionaux de l’estimation proviennent du jeu de données quotidien Market History d’EVE Ref."
   },
   "notFound": {
     "title": "Page introuvable",

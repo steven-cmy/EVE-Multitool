@@ -8,7 +8,7 @@
     "modeExact": "正確",
     "modeQuick": "簡易",
     "progress": "査定中 {done} / {total}",
-    "exactNote": "正確: 選択中マーケットの現在の売買注文。アイテムごとに1回リクエストします。",
+    "exactNote": "正確：選択した市場の売買注文をリアルタイムで取得します。最大1000品目ずつのバッチで問い合わせます。",
     "quickNote": "簡易: New Eden全体のCCP参考平均価格で、地域の市場価格ではありません。",
     "capWarning": "300件を超えています。最初の300件のみ査定しました。",
     "unrecognized": "認識できない行",
@@ -54,7 +54,9 @@
       "reference": "参考単価",
       "volume": "体積",
       "buyAverage": "買値（平均）",
-      "sellAverage": "売値（平均）"
+      "sellAverage": "売値（平均）",
+      "buySubtotal": "買い注文小計",
+      "sellSubtotal": "売り注文小計"
     },
     "shortcutHint": "Ctrl+Enter で査定",
     "pricingLabel": "価格の計算方法",
@@ -65,6 +67,11 @@
     "shortTag": "注文不足",
     "shortSell": "売り注文が不足：{quantity} 個中 {filled} 個のみ計上",
     "shortBuy": "買い注文が不足：{quantity} 個中 {filled} 個のみ計上",
-    "shortSummary": "注文が不足している品目：{n} 件（赤）。合計には約定できる分だけが含まれます。"
+    "shortSummary": "注文が不足している品目：{n} 件（赤）。合計には約定できる分だけが含まれます。",
+    "walkFallback": "バックエンドが利用できないため、ESI から直接1件ずつ取得しています。品目が多いと時間がかかります。",
+    "cancel": "キャンセル",
+    "regionalNote": "地域平均は直近の完全な取引日の平均成交価格（EVE Ref 提供）で、ゲーム内の表示と多少異なる場合があります。",
+    "avgHigher": "地域平均より {percent}% 高い（地域平均 {average} ISK、{date}、出来高 {volume}）",
+    "avgLower": "地域平均より {percent}% 低い（地域平均 {average} ISK、{date}、出来高 {volume}）"
   }
 }

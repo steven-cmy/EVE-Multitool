@@ -116,7 +116,8 @@
       "calibrationOver": "超出上限，游戏里装不上",
       "structureBonus": "建筑系数（SDE）：材料 ×{material}，任务费 ×{cost}，时间 ×{time}",
       "note": "改装件数值读自 SDE，并随星系安等放大（高安 ×1，低安 ×1.9，零安 ×2.1）。改装件对哪些产物生效按所在组推断（估算）；多个改装件相乘。",
-      "security": "星系安等：{klass}（{status}）"
+      "security": "星系安等：{klass}（{status}）",
+      "rigIndexMissing": "缺少制造改装件索引，请运行 npm run sde:index"
     },
     "activityTabs": {
       "label": "工业活动"

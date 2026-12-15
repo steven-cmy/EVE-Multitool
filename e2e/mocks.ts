@@ -21,7 +21,7 @@ export async function mockSdeIndex(page: Page) {
     json(route, {
       release: 'fixture',
       generatedAt: STAMP,
-      types: Object.values(TYPES).map((t) => [t.typeID, t.name.en, t.name.zh, t.groupID, t.marketGroupID]),
+      types: Object.values(TYPES).map((t) => [t.typeID, t.name.en, t.name.zh, t.groupID, t.marketGroupID, {}, 0.01, 1]),
     }),
   );
 }
