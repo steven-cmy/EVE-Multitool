@@ -50,6 +50,15 @@ function splitTarget(parts: string[]): { target: string; module?: string } {
 }
 
 /** 无人机 “X belonging to Y”。 */
+/** 中文无人机写作“主人的无人机名”，且武器段就是无人机名：`KoffinsHero的Warrior II*` + `Warrior II*`。 */
+function zhOwner(s: string, module?: string): LogActor {
+  if (module) {
+    const i = s.lastIndexOf(`的${module}`);
+    if (i > 0 && i + 1 + module.length === s.length) return { ...parseActor(module), owner: s.slice(0, i).trim() };
+  }
+  return actorWithOwner(s);
+}
+
 function actorWithOwner(plain: string): LogActor {
   const m = /^(.+?) belonging to (.+)$/.exec(plain);
   if (!m) return parseActor(plain);
@@ -97,10 +106,10 @@ export function parseCombatBody(raw: string): LineResult {
   m = /^(.+?) misses you completely(?: - (.+))?$/.exec(plain);
   if (m) return ok('missIn', { who: actorWithOwner(m[1]), module: m[2] });
   // Miss（中）：`你的X完全没有打中Y - X`、`Y完全没有打中你`
-  m = /^你的(?:一组)?(.+?)完全没有打中(.+?)(?: - (.+))?$/.exec(plain);
+  m = /^你的(?:一组)?(.+?)完全没有(?:打中|击中)(.+?)(?: - (.+))?$/.exec(plain);
   if (m) return ok('missOut', { who: parseActor(m[2]), module: m[3] ?? m[1] });
-  m = /^(.+?)完全没有打中你(?: - (.+))?$/.exec(plain);
-  if (m) return ok('missIn', { who: actorWithOwner(m[1]), module: m[2] });
+  m = /^(.+?)完全没有(?:打中|击中)你(?: - (.+))?$/.exec(plain);
+  if (m) return ok('missIn', { who: zhOwner(m[1], m[2]), module: m[2] });
 
   // 能量：中和靠色码区分方向（出 ff7fffff / 入 ffe57f7f），汲取靠 from/to
   m = /^(\d[\d,]*) GJ ?(?:energy neutralized|能量中和) ?(.+?)$/.exec(plain);
