@@ -72,6 +72,8 @@ const INTEGER = /^-?\d+$/;
  * 数量是名称前的 `N x`（没有就是 1），剩余流程大于 0 的是蓝图副本。
  * 移植自 go-evepraisal industry 解析器（MIT License, Copyright (c) 2017 Kevin McDonald）。
  */
+const INDUSTRY_HEADER = /^Item\tRequired\tAvailable\t/;
+
 const parseIndustryBlueprint = (line: string, columns: string[]): ParsedLine | undefined => {
   if (
     !INTEGER.test(columns[1] ?? '') ||
@@ -258,8 +260,8 @@ export function parseLines(text: string): { lines: ParsedLine[] } {
     if (surveyScan && !line.includes('\t') && !/\d/.test(line)) {
       continue;
     }
-    // 工业窗口的分组行（`Components\t\t\t\t`）和没有数字的 4 列以上表头是标题，不是物品
-    if (/^[^\t]+\t{3,}\s*$/.test(rawLine) || (line.split('\t').length >= 4 && !/\d/.test(line))) {
+    // 工业窗口的固定表头；不按列数或有没有数字猜，免得吞掉没有数量、没有体积列的真实物品行
+    if (INDUSTRY_HEADER.test(line)) {
       continue;
     }
     if (MUTATION_HEAD.test(line)) {
