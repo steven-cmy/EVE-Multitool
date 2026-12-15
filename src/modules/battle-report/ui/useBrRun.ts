@@ -99,6 +99,7 @@ export function useBrRun(deps: BrRunDeps) {
     if (mode.value === value) return;
     stopZkbRefresh();
     zkbState.target = undefined;
+    zkbState.refresh = undefined;
     mode.value = value;
     result.value = null;
     expansion.value = null;
@@ -136,11 +137,17 @@ export function useBrRun(deps: BrRunDeps) {
       fromMs,
       Math.min(toMs, Date.now()),
     );
-    await presentRange(found, systemIDs.value, {
-      systems: systemIDs.value.join(','),
-      from: fromText.value.trim(),
-      to: toText.value.trim(),
-    });
+    const systems = [...systemIDs.value];
+    await presentRange(
+      found,
+      systems,
+      {
+        systems: systems.join(','),
+        from: fromText.value.trim(),
+        to: toText.value.trim(),
+      },
+      () => discoverRange(killSource, systems, fromMs, Math.min(toMs, Date.now())),
+    );
   };
 
   /** 战役：一方视角（可选对手）、一段时间、全宇宙 */
@@ -188,12 +195,17 @@ export function useBrRun(deps: BrRunDeps) {
     );
     const key = (o: { type: string; id: number }) =>
       `${o.type === 'allianceID' ? 'a' : 'c'}:${o.id}`;
-    await presentRange(found, [], {
-      campaign: key(party),
-      ...(opponent ? { vs: key(opponent) } : {}),
-      from: fromText.value.trim(),
-      to: toText.value.trim(),
-    });
+    await presentRange(
+      found,
+      [],
+      {
+        campaign: key(party),
+        ...(opponent ? { vs: key(opponent) } : {}),
+        from: fromText.value.trim(),
+        to: toText.value.trim(),
+      },
+      () => discoverCampaign(killSource, party, opponent, fromMs, Math.min(toMs, Date.now())),
+    );
     entityNames.value = new Map([
       ...entityNames.value,
       [party.id, party.name],
@@ -206,6 +218,7 @@ export function useBrRun(deps: BrRunDeps) {
     found: DiscoverResult,
     systems: number[],
     query: Record<string, string>,
+    refetch: () => Promise<DiscoverResult>,
   ) => {
     const fromMs = found.fromMs;
     const toMs = found.toMs;
@@ -247,10 +260,35 @@ export function useBrRun(deps: BrRunDeps) {
       ...new Set([...systems, ...found.kills.map((k) => k.solarSystemID)]),
     ]);
     router.replace({ query: withListMode(query) }).catch(() => undefined);
+    // 后端补全点数和价值之后静默重新取一遍，保留当前的选择和手动挪过的各方
+    const refresh = async () => {
+      const next = await refetch();
+      if (zkbState.refresh !== refresh) return;
+      const keep = selectedId.value;
+      result.value = next;
+      if (next.kills.length) {
+        const unit = unitOfRange(next.engagements, next.kills);
+        rangeExpansion.value = {
+          kills: next.kills,
+          battles: [unit],
+          selectedID: unit.id,
+          fromMs: next.fromMs,
+          toMs: next.toMs,
+          tracked: [],
+        };
+        if (expansion.value) expansion.value = rangeExpansion.value;
+        if (keep !== undefined && keep !== unit.id && !next.engagements.some((e) => e.id === keep)) {
+          selectedId.value = level.value === 'battle' ? unit.id : next.selectedID;
+        }
+      }
+    };
+    zkbState.refresh = refresh;
+    scheduleZkbRefresh();
   };
 
   const run = async () => {
     stopZkbRefresh();
+    zkbState.refresh = undefined;
     zkbState.polls = 0;
     error.value = '';
     let targets: DiscoverTarget[];

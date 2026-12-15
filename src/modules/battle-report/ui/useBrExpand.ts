@@ -301,16 +301,25 @@ export function useBrExpand(deps: BrExpandDeps) {
     if (zkbTimer) clearTimeout(zkbTimer);
     zkbTimer = undefined;
     zkbPending.value = killSource.zkbPending();
-    if (zkbPending.value <= 0 || zkbState.polls >= ZKB_MAX_POLLS || !zkbState.target) return;
+    if (zkbPending.value <= 0 || zkbState.polls >= ZKB_MAX_POLLS) return;
+    if (!zkbState.target && !zkbState.refresh) return;
     zkbTimer = setTimeout(async () => {
       zkbTimer = undefined;
       zkbState.polls += 1;
       const target = zkbState.target;
-      if (!target || loading.value || expanding.value) {
+      const refresh = zkbState.refresh;
+      if ((!target && !refresh) || loading.value || expanding.value) {
         scheduleZkbRefresh();
         return;
       }
       try {
+        if (refresh) {
+          await refresh();
+          if (zkbState.refresh !== refresh) return;
+          scheduleZkbRefresh();
+          return;
+        }
+        if (!target) return;
         const found = await discoverAll(killSource, target);
         if (zkbState.target !== target) return;
         const keep = selectedId.value;
@@ -334,6 +343,7 @@ export function useBrExpand(deps: BrExpandDeps) {
 
   onBeforeUnmount(() => {
     zkbState.target = undefined;
+    zkbState.refresh = undefined;
     stopZkbRefresh();
   });
   return {

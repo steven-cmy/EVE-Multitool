@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
 import type { BattleKillmail } from '@/modules/battle-report/domain/types';
 import BattleReportView from '../BattleReportView.vue';
@@ -32,7 +32,13 @@ const getKillmails = vi.fn(
   async (query: { entity: { type: string; id: number }; year?: number }) =>
     query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
 );
-vi.mock('@/core/capabilities/kills', () => ({ killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => 0 } }));
+let zkbPendingCount = 0;
+vi.mock('@/core/capabilities/kills', () => ({
+  killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => zkbPendingCount },
+}));
+vi.mock('@/core/esi/organizations', () => ({
+  resolveOrganization: async () => ({ type: 'allianceID', id: 11, name: 'Alpha Alliance' }),
+}));
 vi.mock('@/core/esi/entityNames', () => ({
   resolveEntityNames: async () =>
     new Map([
@@ -115,6 +121,32 @@ describe('战报页面', () => {
     expect(wrapper.text()).toContain('Side (alliance or corporation)');
     expect(wrapper.text()).toContain('Opponent (optional)');
     expect(wrapper.text()).not.toContain('Extra modes');
+  });
+
+  describe('后端补全点数之后自动刷新', () => {
+    const original = KILLS.map((kill) => ({ ...kill }));
+    afterEach(() => {
+      vi.useRealTimers();
+      zkbPendingCount = 0;
+      KILLS.splice(0, KILLS.length, ...original);
+    });
+    const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+
+    it.each([
+      ['星系与时间区间', () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) })],
+      ['战役', () => ({ campaign: 'a:11', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) })],
+    ])('%s：补全后不用重新加载，数字就变成最新的', async (_name, query) => {
+      zkbPendingCount = 1;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(query());
+      expect(wrapper.text()).toContain('Points');
+      expect(wrapper.text()).not.toContain('39');
+      KILLS.splice(0, KILLS.length, ...original.map((kill) => ({ ...kill, zkb: { ...kill.zkb!, points: 13 } })));
+      zkbPendingCount = 0;
+      await vi.advanceTimersByTimeAsync(21_000);
+      await flushPromises();
+      expect(wrapper.text()).toContain('39');
+    });
   });
 
   it('输入不是击毁报告时提示，不发请求', async () => {

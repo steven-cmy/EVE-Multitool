@@ -83,7 +83,8 @@ export function createBackendKillSource(
   now: () => number = Date.now,
 ): Pick<ZkillClient, 'getKillmails'> & KillWindowSource {
   let cachedStatus: { at: number; status: KillsStatus | undefined } | undefined;
-  let pending = 0;
+  /** 看到过、但还没有 zkb 的击杀；每次取窗口只覆盖一部分击杀，不能用“最近一次”的数字代表整体 */
+  const outstanding = new Set<number>();
 
   const getJson = async <T>(path: string): Promise<T | undefined> => {
     const controller = new AbortController();
@@ -103,11 +104,14 @@ export function createBackendKillSource(
    * 由后端限速地逐封取、存库，浏览器不直接访问 zKill。失败一律忽略（数据只是暂时不全）。
    */
   const requestZkb = async (kills: BattleKillmail[]): Promise<void> => {
+    for (const kill of kills) {
+      if (kill.zkb) outstanding.delete(kill.killmailID);
+    }
     const ids = kills.filter((kill) => !kill.zkb).map((kill) => kill.killmailID).slice(0, ZKB_REQUEST_MAX);
     if (ids.length === 0) {
-      pending = 0;
       return;
     }
+    for (const id of ids) outstanding.add(id);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -118,9 +122,12 @@ export function createBackendKillSource(
         signal: controller.signal,
       });
       const result = response.ok ? ((await response.json()) as components['schemas']['ZkbRequestResult']) : undefined;
-      pending = result?.pending ?? 0;
+      // 登记失败，或后端说这批已经没有待补的，就不再等它们
+      if (!result || result.pending === 0) {
+        for (const id of ids) outstanding.delete(id);
+      }
     } catch {
-      pending = 0;
+      for (const id of ids) outstanding.delete(id);
     } finally {
       clearTimeout(timer);
     }
@@ -136,7 +143,7 @@ export function createBackendKillSource(
   };
 
   return {
-    zkbPending: () => pending,
+    zkbPending: () => outstanding.size,
     async getKillmails(query) {
       // 单封击杀先问后端，库里有就不用让浏览器去访问 zKill
       const { entity } = query;

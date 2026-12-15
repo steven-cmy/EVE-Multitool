@@ -112,8 +112,14 @@ export function useBrBase() {
 
   /** 从"包含的遭遇/战斗"表跳到对应那一层的对应项 */
   const pendingState: { select: number | undefined } = { select: undefined };
-  const zkbState: { target: DiscoverTarget[] | undefined; polls: number } = {
+  const zkbState: {
+    target: DiscoverTarget[] | undefined;
+    /** 区间和战役模式：重新取一遍并把结果摆回页面（不需要 target） */
+    refresh: (() => Promise<void>) | undefined;
+    polls: number;
+  } = {
     target: undefined,
+    refresh: undefined,
     polls: 0,
   };
   return {
