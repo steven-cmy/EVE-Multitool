@@ -17,7 +17,7 @@ import type { components } from './schema';
  * 用户看到的行为和直连时一致。
  */
 type SideStats = components['schemas']['SideStats'];
-type TypeStats = components['schemas']['TypeStats'];
+type TypeStats = components['schemas']['StatsRow'];
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const STATS_CHUNK = 1000;
@@ -94,7 +94,13 @@ export const createBackendMarketSource = (
             location.regionId,
           );
           for (const row of body.types) {
-            result.set(row.typeId, { typeId: row.typeId, buy: side(row.buy), sell: side(row.sell), fetchedAt });
+            result.set(row.typeId, {
+              typeId: row.typeId,
+              buy: side(row.buy),
+              sell: side(row.sell),
+              fetchedAt,
+              regionalAverage: row.regionalAverage ?? null,
+            });
           }
           onProgress?.(Math.min(start + chunk.length, unique.length), unique.length);
         }

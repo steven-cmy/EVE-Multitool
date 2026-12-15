@@ -62,7 +62,7 @@
       <p v-if="mode === 'exact'" class="appraisal-note">
         {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
       </p>
-      <p v-if="mode === 'exact' && pricing === 'walk'" class="appraisal-note" data-test="regional-note">
+      <p v-if="mode === 'exact'" class="appraisal-note" data-test="regional-note">
         {{ i18n.t('appraisal.regionalNote')
         }}<a href="https://everef.net" target="_blank" rel="noopener">EVE Ref</a>
       </p>
@@ -596,6 +596,7 @@ const withMethodPrices = (
   sell: sidePrice(stats?.sell, method),
   buyFill: undefined,
   sellFill: undefined,
+  regionalAverage: stats?.regionalAverage ?? null,
   reference: undefined,
 });
 
