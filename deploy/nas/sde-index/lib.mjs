@@ -15,6 +15,7 @@ export const FILES = [
   'type-relations.json',
   'type-flags.json',
   'lists.json',
+  'rigs.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;
@@ -93,7 +94,7 @@ export const runGenerator = ({ script, base, outDir }) =>
     );
   });
 
-/** 检查输出目录：10 个文件都在、能解析、release 字段一致。 */
+/** 检查输出目录：11 个文件都在、能解析、release 字段一致。 */
 export const validate = (dir, release) => {
   for (const name of FILES) {
     const file = path.join(dir, name);
@@ -179,7 +180,9 @@ export const recordCheck = (ctx, { error } = {}) => {
 export const checkOnce = async (ctx) => {
   const latest = await ctx.latest();
   const status = readStatus(ctx.volume);
-  if (status && status.release === latest && currentTarget(ctx.volume)) {
+  // 新版本的生成器多出文件（例如 rigs.json）时，旧的 current 不齐，即使 release 没变也要重新生成
+  const complete = FILES.every((name) => fs.existsSync(path.join(currentDir(ctx.volume), name)));
+  if (status && status.release === latest && currentTarget(ctx.volume) && complete) {
     recordCheck(ctx);
     ctx.log(`sde release ${latest} unchanged`);
     return 'unchanged';

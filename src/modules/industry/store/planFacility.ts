@@ -7,10 +7,9 @@ import {
   getIndustrySystems,
   getReactionRigBonuses,
   getReactionStructureTime,
-  getRigBonuses,
   getSystemRow,
 } from '@/core/industry';
-import { getType } from '@/core/sde';
+import { loadManufacturingRigCatalog } from '@/modules/industry/store/rigCatalog';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,
@@ -92,9 +91,23 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
     if (activity === 'manufacturing') {
       const typeID = STRUCTURE_TYPE_IDS[kind];
       if (typeID) bonuses = await getEngineeringBonuses(typeID).catch(() => bonuses);
+      // 改装件数值来自构建时生成的目录，不逐个请求 SDE
+      const rigCatalog = facility.rigs.length > 0 ? await loadManufacturingRigCatalog() : undefined;
       for (const id of facility.rigs) {
-        const [type, bonus] = await Promise.all([getType(id), getRigBonuses(id).catch(() => undefined)]);
-        if (type && bonus) manufacturingRigs.push({ typeID: id, groupID: type.groupID, ...bonus });
+        const rig = rigCatalog?.get(id);
+        if (rig) {
+          const { materialPercent, timePercent, costPercent, hiSec, lowSec, nullSec } = rig;
+          manufacturingRigs.push({
+            typeID: id,
+            groupID: rig.groupID,
+            materialPercent,
+            timePercent,
+            costPercent,
+            hiSec,
+            lowSec,
+            nullSec,
+          });
+        }
       }
     } else if (kind === 'npc') {
       bonuses = { material: 1, ...STRUCTURE_SCIENCE_BONUS.npc };

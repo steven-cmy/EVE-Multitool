@@ -26,6 +26,7 @@ const REQUIRED = [
   'type-flags.json',
   'system-planets.json',
   'lists.json',
+  'rigs.json',
   'gates.json',
   'system-positions.json',
 ];

@@ -1,11 +1,7 @@
-import { getRigBonuses, getRigFitInfo, getStructureRigSlots } from '@/core/industry';
-import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
+import { getStructureRigSlots } from '@/core/industry';
+import type { SdeType } from '@/core/sde';
 import { STRUCTURE_TYPE_IDS, type StructureKind } from '@/modules/industry/domain/constants';
-import {
-  MANUFACTURING_RIG_GROUP_IDS,
-  STRUCTURE_RIG_SIZE_FALLBACK,
-  type ManufacturingRigBonus,
-} from '@/modules/industry/domain/rigs';
+import { STRUCTURE_RIG_SIZE_FALLBACK, type ManufacturingRigBonus } from '@/modules/industry/domain/rigs';
 
 export interface RigCatalogEntry extends ManufacturingRigBonus {
   name: SdeType['name'];
@@ -14,26 +10,29 @@ export interface RigCatalogEntry extends ManufacturingRigBonus {
   calibration: number;
 }
 
+/** public/sde/rigs.json 的结构，由 `npm run sde:index` 在构建时从 SDE 的 dogma 属性生成 */
+interface RigsFile {
+  release: string;
+  generatedAt: string;
+  rigs: RigCatalogEntry[];
+}
+
 let catalog: Promise<Map<number, RigCatalogEntry>> | undefined;
 
-/** 全部制造改装件（SDE 按组列出，不写死 typeID）；整表只读一次 */
+/**
+ * 全部制造改装件，整表只读 public/sde/rigs.json 一次（不再逐个物品请求 SDE）。
+ * 文件缺失时直接报错，提示重新生成索引；失败不缓存，下次再试。
+ */
 export const loadManufacturingRigCatalog = (): Promise<Map<number, RigCatalogEntry>> => {
   catalog ??= (async () => {
-    const ids = (
-      await Promise.all(MANUFACTURING_RIG_GROUP_IDS.map((groupID) => listTypeIdsByGroup(groupID, false).catch(() => [])))
-    ).flat();
-    const entries = await Promise.all(
-      ids.map(async (typeID) => {
-        const [type, bonus, fit] = await Promise.all([
-          getType(typeID),
-          getRigBonuses(typeID).catch(() => undefined),
-          getRigFitInfo(typeID).catch(() => undefined),
-        ]);
-        if (!type || !bonus || !fit) return undefined;
-        return [typeID, { typeID, groupID: type.groupID, name: type.name, ...bonus, size: fit.size, calibration: fit.calibration }] as const;
-      }),
-    );
-    return new Map(entries.flatMap((entry) => (entry ? [entry] : [])));
+    // 注意用 BASE_URL：GitHub Pages 部署在子路径下
+    const response = await fetch(`${import.meta.env.BASE_URL}sde/rigs.json`).catch(() => undefined);
+    const looksJson = response?.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
+    const file = looksJson ? ((await response!.json().catch(() => undefined)) as RigsFile | undefined) : undefined;
+    if (!file || !Array.isArray(file.rigs)) {
+      throw new Error('SDE rig catalog (rigs.json) is missing, run npm run sde:index');
+    }
+    return new Map(file.rigs.map((rig) => [rig.typeID, rig] as const));
   })().catch((error) => {
     catalog = undefined;
     throw error;
