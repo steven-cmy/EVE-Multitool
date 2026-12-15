@@ -530,13 +530,13 @@ export interface components {
             items?: components["schemas"]["KillItem"][] | null;
             /** Format: int64 */
             killmailID: number;
-            position?: null | components["schemas"]["KillPosition"];
+            position?: components["schemas"]["KillPosition"] | null;
             /** Format: int64 */
             solarSystemID: number;
             /** @description `YYYY-MM-DDTHH:MM:SSZ` */
             time: string;
             victim: components["schemas"]["KillVictim"];
-            zkb?: null | components["schemas"]["KillZkb"];
+            zkb?: components["schemas"]["KillZkb"] | null;
         };
         KillAttacker: {
             /** Format: int64 */
