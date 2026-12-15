@@ -227,6 +227,10 @@ pub struct KillsStatus {
     pub names_pending: i64,
     /// 其中等着慢速补齐的历史 id
     pub names_backlog: i64,
+    /// 实时采集累计跳过的单个缺失序号数（R2Z2 中间缺文件；这些击杀由回填对账补回）
+    pub holes_skipped: i64,
+    /// 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
+    pub short_days: i64,
 }
 
 /// 登记需要 zkb 的击杀。

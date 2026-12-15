@@ -76,6 +76,20 @@ const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
 ];
 
+/// `kills_days` 的一行：某个 UTC 日的归档与对账记录。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DayRecord {
+    /// EVE Ref 归档文件大小
+    pub size: i64,
+    pub complete: bool,
+    /// 上次对账时库里这一天的击杀数
+    pub kills: i64,
+    /// 上次读到的 zKill（R2Z2）当日总数，没读过为 0
+    pub zkill: i64,
+    /// 上次取 R2Z2 当日索引的时间（秒），没取过为 0
+    pub zindex_at: i64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntityKind {
     Character,
@@ -218,6 +232,28 @@ impl KillsDb {
                     .execute(&mut *tx)
                     .await?;
                 }
+                // 旧库的 kills_days 没有 zKill 当日总数、上次取 zKill 索引的时间两列：补上，不清表
+                let day_columns = sqlx::query("PRAGMA table_info(kills_days)")
+                    .fetch_all(&mut *tx)
+                    .await?;
+                if !day_columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "zkill")
+                {
+                    sqlx::query("ALTER TABLE kills_days ADD COLUMN zkill INTEGER NOT NULL DEFAULT 0")
+                        .execute(&mut *tx)
+                        .await?;
+                }
+                if !day_columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "zindex_at")
+                {
+                    sqlx::query(
+                        "ALTER TABLE kills_days ADD COLUMN zindex_at INTEGER NOT NULL DEFAULT 0",
+                    )
+                    .execute(&mut *tx)
+                    .await?;
+                }
                 sqlx::query("CREATE INDEX IF NOT EXISTS kills_kill_zkb_wanted ON kills_kill (zkb_wanted) WHERE has_zkb = 0 AND zkb_wanted > 0")
                     .execute(&mut *tx)
                     .await?;
@@ -262,6 +298,60 @@ impl KillsDb {
         Ok(added)
     }
 
+    /// 写入一批对账补回的击杀：和归档一样没有 zkb，但带 R2Z2 索引给的 hash；已有的不动。
+    pub async fn insert_reconciled(
+        &self,
+        kills: &[(String, ArchiveKill)],
+    ) -> Result<u64, sqlx::Error> {
+        self.ready().await?;
+        let mut added = 0;
+        for batch in kills.chunks(ARCHIVE_BATCH) {
+            let mut transaction = self.pool.begin().await?;
+            for (hash, kill) in batch {
+                if insert_in(&mut transaction, kill.killmail_id, hash, &kill.esi, None).await? {
+                    added += 1;
+                }
+            }
+            transaction.commit().await?;
+        }
+        Ok(added)
+    }
+
+    /// 库里时间在 [from, to) 之间的击杀数。
+    pub async fn count_between(&self, from: i64, to: i64) -> Result<i64, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT COUNT(*) FROM kills_kill WHERE ts >= ? AND ts < ?")
+            .bind(from)
+            .bind(to)
+            .fetch_one(&self.pool)
+            .await?;
+        Ok(row.get(0))
+    }
+
+    /// 库里时间在 [from, to) 之间的击杀 id。
+    pub async fn ids_between(
+        &self,
+        from: i64,
+        to: i64,
+    ) -> Result<std::collections::HashSet<i64>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query("SELECT kill_id FROM kills_kill WHERE ts >= ? AND ts < ?")
+            .bind(from)
+            .bind(to)
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(rows.iter().map(|row| row.get::<i64, _>(0)).collect())
+    }
+
+    /// 实时采集跳过了一个缺失的序号；累计次数。
+    pub async fn add_hole_skipped(&self) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_state (key, value) VALUES ('holes_skipped', 1) ON CONFLICT(key) DO UPDATE SET value = value + 1")
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     pub async fn last_sequence(&self) -> Result<i64, sqlx::Error> {
         self.ready().await?;
         let row = sqlx::query("SELECT value FROM kills_state WHERE key = 'sequence'")
@@ -289,6 +379,33 @@ impl KillsDb {
         Ok(row.map(|row| (row.get::<i64, _>(0), row.get::<bool, _>(1))))
     }
 
+    /// 某天的完整记录。
+    pub async fn day_record(&self, day: &str) -> Result<Option<DayRecord>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query(
+            "SELECT size, complete, kills, zkill, zindex_at FROM kills_days WHERE day = ?",
+        )
+        .bind(day)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|row| DayRecord {
+            size: row.get(0),
+            complete: row.get(1),
+            kills: row.get(2),
+            zkill: row.get(3),
+            zindex_at: row.get(4),
+        }))
+    }
+
+    /// 记过的所有天（`YYYY-MM-DD`）。
+    pub async fn recorded_days(&self) -> Result<Vec<String>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query("SELECT day FROM kills_days ORDER BY day DESC")
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(rows.iter().map(|row| row.get::<String, _>(0)).collect())
+    }
+
     pub async fn record_day(
         &self,
         day: &str,
@@ -303,6 +420,26 @@ impl KillsDb {
             .bind(complete)
             .bind(kills)
             .bind(now_secs())
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// 对账结果：除了 `record_day` 的内容，还记 zKill 当日总数；`zindex_at` 为 0 时保留原来的取索引时间。
+    pub async fn record_reconciled_day(
+        &self,
+        day: &str,
+        record: &DayRecord,
+    ) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_days (day, size, complete, kills, at, zkill, zindex_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET size = excluded.size, complete = excluded.complete, kills = excluded.kills, at = excluded.at, zkill = excluded.zkill, zindex_at = CASE WHEN excluded.zindex_at > 0 THEN excluded.zindex_at ELSE zindex_at END")
+            .bind(day)
+            .bind(record.size)
+            .bind(record.complete)
+            .bind(record.kills)
+            .bind(now_secs())
+            .bind(record.zkill)
+            .bind(record.zindex_at)
             .execute(&self.pool)
             .await?;
         Ok(())
@@ -598,6 +735,13 @@ impl KillsDb {
         let complete = self.complete_days().await?;
         let coverage_from = extend_coverage(live_from, &complete);
         let names = self.name_counts().await?;
+        let cutoff_day = crate::time::day_string(now_secs() - i64::from(retention_days) * 86_400);
+        let short_days =
+            sqlx::query("SELECT COUNT(*) FROM kills_days WHERE day >= ? AND zkill > kills")
+                .bind(cutoff_day)
+                .fetch_one(&self.pool)
+                .await?
+                .get::<i64, _>(0);
         Ok(KillsStatus {
             last_sequence: self.last_sequence().await?,
             kill_count: row.get(0),
@@ -613,6 +757,8 @@ impl KillsDb {
             names: names.total,
             names_pending: names.pending,
             names_backlog: names.backlog,
+            holes_skipped: self.state_value("holes_skipped").await?.unwrap_or(0),
+            short_days,
         })
     }
 }

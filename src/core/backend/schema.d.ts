@@ -633,6 +633,11 @@ export interface components {
              *     比它更早的窗口，后端数据不完整，调用方应该走别的来源。
              */
             coverageFrom: number;
+            /**
+             * Format: int64
+             * @description 实时采集累计跳过的单个缺失序号数（R2Z2 中间缺文件；这些击杀由回填对账补回）
+             */
+            holesSkipped: number;
             /** Format: int64 */
             killCount: number;
             /**
@@ -664,6 +669,11 @@ export interface components {
             oldest: number;
             /** Format: int32 */
             retentionDays: number;
+            /**
+             * Format: int64
+             * @description 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
+             */
+            shortDays: number;
             /**
              * Format: int64
              * @description 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数

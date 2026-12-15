@@ -37,7 +37,16 @@ impl KillsModule {
             collector::Pacing::default(),
         )
         .with_backfill(
-            archive::ArchiveClient::new(&config.everef_base, &config.user_agent),
+            archive::ArchiveClient::new(&config.everef_base, &config.user_agent).with_reconcile(
+                collector::R2z2Client::new(&config.r2z2_base, &config.user_agent),
+                UpstreamClient::new(
+                    &config.esi_base,
+                    &config.esi_compat_date,
+                    &config.user_agent,
+                )
+                .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir)),
+                config.kills_retention_days,
+            ),
             config.kills_backfill_days,
         )
         .with_zkill(
