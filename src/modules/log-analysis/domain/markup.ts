@@ -57,6 +57,9 @@ export function parseActor(plain: string): LogActor {
 
   const tick = /^(.+?)\[([^\]]*)\]\(([^)]*)\)$/.exec(s);
   if (tick) return { name: tick[1].trim(), ticker: tick[2], ship: tick[3] };
+  // 国服的另一种写法：`玩家'标签'(船型)`
+  const quoted = /^(.+?)'([^']*)'\(([^)]*)\)$/.exec(s);
+  if (quoted) return { name: quoted[1].trim(), ticker: quoted[2], ship: quoted[3] };
 
   return { name: s };
 }
