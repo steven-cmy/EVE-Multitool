@@ -354,8 +354,14 @@ impl RegionalStore {
     // ---------- ESI 补缺 ----------
 
     /// 这个物品在这个星域没有均价时排进补缺队列（去重；24 小时内问过的不再排）。
+    ///
+    /// 库还没读完时不排：此时内存里没有均价也没有「最近问过」的记录，会把已有的物品当成缺的、
+    /// 把 24 小时内问过的再问一遍；这次返回空，下一次请求再排。
     pub fn want(&self, region: u32, type_id: u32) {
-        if !self.regions.contains(&region) || self.get(region, type_id).is_some() {
+        if !self.schema.initialized()
+            || !self.regions.contains(&region)
+            || self.get(region, type_id).is_some()
+        {
             return;
         }
         let key = (region, type_id);
@@ -542,9 +548,13 @@ pub fn parse_day_csv<R: BufRead>(reader: R, regions: &[u32]) -> Result<Vec<DayRo
     Ok(rows)
 }
 
-/// 解开 `.csv.bz2`（边解压边按行读）。
-pub fn parse_day_archive(bytes: &[u8], regions: &[u32]) -> Result<Vec<DayRow>, String> {
-    parse_day_csv(BufReader::new(bzip2::read::BzDecoder::new(bytes)), regions)
+/// 解开 `.csv.bz2`（从文件边解压边按行读，不把压缩包或解压后的全文读进内存）。
+pub fn parse_day_archive(path: &Path, regions: &[u32]) -> Result<Vec<DayRow>, String> {
+    let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+    parse_day_csv(
+        BufReader::new(bzip2::read::BzDecoder::new(BufReader::new(file))),
+        regions,
+    )
 }
 
 pub struct EverefClient {
@@ -616,12 +626,49 @@ impl EverefClient {
         serde_json::from_slice(&body).map_err(|error| error.to_string())
     }
 
-    pub async fn day_file(&self, day: &str) -> Result<Vec<u8>, String> {
-        self.get(&format!(
-            "/market-history/{}/market-history-{day}.csv.bz2",
-            &day[..4]
-        ))
-        .await
+    /// 一天的压缩文件分块写进临时文件（不整个读进内存），返回写入的字节数；失败按同样的退避重试。
+    pub async fn download_day(&self, day: &str, target: &Path) -> Result<u64, String> {
+        let path = format!("/market-history/{}/market-history-{day}.csv.bz2", &day[..4]);
+        let mut last = String::new();
+        for attempt in 0..IMPORT_ATTEMPTS {
+            match self.download_once(&path, target).await {
+                Ok(size) => return Ok(size),
+                Err(error) if error == "status 404 Not Found" => return Err(error),
+                Err(error) => {
+                    warn!(path, attempt = attempt + 1, %error, "everef download failed");
+                    last = error;
+                    if attempt + 1 < IMPORT_ATTEMPTS {
+                        tokio::time::sleep(self.backoff * 2_u32.pow(attempt)).await;
+                    }
+                }
+            }
+        }
+        Err(last)
+    }
+
+    async fn download_once(&self, path: &str, target: &Path) -> Result<u64, String> {
+        use tokio::io::AsyncWriteExt;
+        let mut response = self
+            .http
+            .get(format!("{}{path}", self.base))
+            .send()
+            .await
+            .map_err(|error| error.to_string())?;
+        if !response.status().is_success() {
+            return Err(format!("status {}", response.status()));
+        }
+        let mut file = tokio::fs::File::create(target)
+            .await
+            .map_err(|error| error.to_string())?;
+        let mut size = 0_u64;
+        while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
+            file.write_all(&chunk)
+                .await
+                .map_err(|error| error.to_string())?;
+            size += chunk.len() as u64;
+        }
+        file.flush().await.map_err(|error| error.to_string())?;
+        Ok(size)
     }
 }
 
@@ -696,12 +743,27 @@ pub async fn import_round(
             tokio::time::sleep(pause).await;
         }
         downloaded = true;
-        let bytes = client.day_file(&day).await?;
+        static DOWNLOADS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let temp = std::env::temp_dir().join(format!(
+            "eve-market-history-{day}-{}-{}.csv.bz2",
+            std::process::id(),
+            DOWNLOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
+        let downloaded_size = client.download_day(&day, &temp).await;
         let regions = store.regions.clone();
-        let size = bytes.len();
-        let rows = tokio::task::spawn_blocking(move || parse_day_archive(&bytes, &regions))
-            .await
-            .map_err(|error| error.to_string())??;
+        let parse_path = temp.clone();
+        let parsed = match downloaded_size {
+            Ok(size) => {
+                tokio::task::spawn_blocking(move || parse_day_archive(&parse_path, &regions))
+                    .await
+                    .map_err(|error| error.to_string())
+                    .and_then(|rows| rows.map(|rows| (size, rows)))
+            }
+            Err(error) => Err(error),
+        };
+        let _ = tokio::fs::remove_file(&temp).await;
+        let (size, rows) = parsed?;
+        let size = usize::try_from(size).unwrap_or(usize::MAX);
         let changed = store
             .apply(&rows, SOURCE_EVEREF)
             .await
@@ -770,6 +832,37 @@ mod tests {
             .iter()
             .map(|(day, total)| ((*day).to_owned(), *total))
             .collect()
+    }
+
+    #[tokio::test]
+    async fn nothing_is_queued_before_the_database_is_loaded() {
+        let dir = std::env::temp_dir().join(format!("eve-regional-{}", now_secs()));
+        let path = dir.to_string_lossy().into_owned();
+        // 第一次运行：问过一次 ESI，记下尝试
+        let first = RegionalStore::open(&path, vec![10000002]);
+        first.ready().await.unwrap();
+        first.want(10000002, 34);
+        assert_eq!(first.queue_len(), 1);
+        first.pop_wanted();
+        sqlx::query(
+            "INSERT INTO market_gap_attempt (region_id, type_id, at) VALUES (10000002, 34, ?)",
+        )
+        .bind(now_secs())
+        .execute(&first.pool)
+        .await
+        .unwrap();
+        first.pool.close().await;
+        // 重启：库读完之前不排队，读完之后 24 小时内问过的也不排
+        let second = RegionalStore::open(&path, vec![10000002]);
+        second.want(10000002, 34);
+        assert_eq!(second.queue_len(), 0);
+        second.ready().await.unwrap();
+        second.want(10000002, 34);
+        assert_eq!(second.queue_len(), 0);
+        second.want(10000002, 35);
+        assert_eq!(second.queue_len(), 1);
+        second.pool.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

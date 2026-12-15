@@ -375,6 +375,10 @@ async fn missing_averages_queue_once_and_are_filled_from_esi_at_most_once_a_day(
     let fake = Arc::new(EsiFake::default());
     let (router, state, esi) = market(Arc::clone(&fake)).await;
     let body = json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": 1}, {"typeId": 35, "quantity": 1}, {"typeId": 34, "quantity": 2}]});
+    // 库还没读完时不排队；读完之后才排
+    post(&router, "/walk", body.clone()).await;
+    assert_eq!(state.regional().queue_len(), 0);
+    state.regional().ready().await.unwrap();
     post(&router, "/walk", body.clone()).await;
     post(&router, "/walk", body.clone()).await;
     // 重复的请求、重复的物品都只排一次

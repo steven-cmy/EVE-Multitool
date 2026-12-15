@@ -21,11 +21,14 @@ struct Entry<T> {
     value: T,
 }
 
+/** 一次取数的结果：成功和失败都共享给同一个键的所有等待者 */
+type Flight<T> = Arc<OnceCell<Result<Arc<Entry<T>>, EsiError>>>;
+
 struct State<T> {
     /// 已经取到、还没过期的值
     ready: HashMap<String, Arc<Entry<T>>>,
     /// 正在向上游取的键：同一个键的并发调用共用一个格子
-    inflight: HashMap<String, Arc<OnceCell<Arc<Entry<T>>>>>,
+    inflight: HashMap<String, Flight<T>>,
 }
 
 pub struct TtlCache<T> {
@@ -64,9 +67,10 @@ impl<T: Clone> TtlCache<T> {
             Arc::clone(state.inflight.entry(key.to_owned()).or_default())
         };
 
-        // 格子里没有值时只有一个调用者真正去取，其余的在这里等；取失败了就轮到下一个等待者再试
+        // 格子里没有值时只有一个调用者真正去取，其余的在这里等；成功和失败都是同一个结果，
+        // 失败时等待者一起失败（不会各自再请求一次上游），失败不缓存，下一次调用换新格子
         let result = cell
-            .get_or_try_init(|| async {
+            .get_or_init(|| async {
                 let (value, expires) = fetch().await?;
                 let now = SystemTime::now();
                 let expires = expires
@@ -97,11 +101,10 @@ impl<T: Clone> TtlCache<T> {
                 Ok(entry.value.clone())
             }
             Err(error) => {
-                // 失败不缓存：让后来的调用者换一个新格子重新取
-                if same_cell && !cell.initialized() {
+                if same_cell {
                     state.inflight.remove(key);
                 }
-                Err(error)
+                Err(error.clone())
             }
         }
     }
@@ -182,6 +185,36 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(value, 3);
+    }
+
+    #[tokio::test]
+    async fn waiters_share_one_failure_instead_of_retrying() {
+        let cache = Arc::new(TtlCache::<u32>::default());
+        let hits = Arc::new(AtomicU32::new(0));
+        let mut tasks = Vec::new();
+        for _ in 0..8 {
+            let cache = Arc::clone(&cache);
+            let hits = Arc::clone(&hits);
+            tasks.push(tokio::spawn(async move {
+                cache
+                    .get_or_fetch("bad", || async move {
+                        hits.fetch_add(1, Ordering::SeqCst);
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        Err(EsiError::Status(500))
+                    })
+                    .await
+            }));
+        }
+        for task in tasks {
+            assert!(matches!(task.await.unwrap(), Err(EsiError::Status(500))));
+        }
+        assert_eq!(hits.load(Ordering::SeqCst), 1);
+        // 失败之后的下一次调用重新取
+        let value = cache
+            .get_or_fetch("bad", || async { Ok((5, None)) })
+            .await
+            .unwrap();
+        assert_eq!(value, 5);
     }
 
     #[tokio::test]

@@ -1,0 +1,7 @@
+{"name":"no orders (type 34)",
+"stationId":null,
+"quantity":5,
+"orders":[
+],
+"buy":{"filled":0,"total":0,"average":0,"short":true},
+"sell":{"filled":0,"total":0,"average":0,"short":true}}
