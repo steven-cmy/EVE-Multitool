@@ -17,7 +17,11 @@ import {
   securityClassOf,
   type SecurityClass,
 } from '@/modules/industry/domain/blueprints/science';
-import { FACILITY_TAX_NPC_DEFAULT, STRUCTURE_TYPE_IDS, type StructureKind } from '@/modules/industry/domain/constants';
+import {
+  FACILITY_TAX_NPC_DEFAULT,
+  STRUCTURE_TYPE_IDS,
+  type StructureKind,
+} from '@/modules/industry/domain/constants';
 import type { ManufacturingRigBonus } from '@/modules/industry/domain/rigs';
 import type { Activity, FacilityProfile } from '@/modules/industry/domain/plan/types';
 import {
@@ -57,7 +61,10 @@ const cache = new Map<string, Promise<LoadedFacility>>();
 const isReactionStructure = (structure: string): structure is ReactionStructure =>
   structure === 'athanor' || structure === 'tatara';
 
-const loadUncached = async (facility: FacilityProfile, activity: Activity): Promise<LoadedFacility> => {
+const loadUncached = async (
+  facility: FacilityProfile,
+  activity: Activity,
+): Promise<LoadedFacility> => {
   const reactionStructure = isReactionStructure(facility.structure);
   const mismatch = activity === 'reaction' ? !reactionStructure : reactionStructure;
   const row = await getSystemRow(facility.systemID).catch(() => undefined);
@@ -74,10 +81,11 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
 
   if (activity === 'reaction') {
     if (reactionStructure) {
-      reactionStructureTime = REACTION_FALLBACK.structureTime[facility.structure as ReactionStructure];
-      const value = await getReactionStructureTime(REACTION_STRUCTURE_TYPE_IDS[facility.structure as ReactionStructure]).catch(
-        () => undefined,
-      );
+      reactionStructureTime =
+        REACTION_FALLBACK.structureTime[facility.structure as ReactionStructure];
+      const value = await getReactionStructureTime(
+        REACTION_STRUCTURE_TYPE_IDS[facility.structure as ReactionStructure],
+      ).catch(() => undefined);
       if (value !== undefined) reactionStructureTime = value;
     }
     for (const id of facility.rigs) {
@@ -91,9 +99,9 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
     if (activity === 'manufacturing') {
       const typeID = STRUCTURE_TYPE_IDS[kind];
       if (typeID) bonuses = await getEngineeringBonuses(typeID).catch(() => bonuses);
-      const rigCatalog = await loadManufacturingRigCatalog();
+      const rigCatalog = facility.rigs.length > 0 ? await loadManufacturingRigCatalog() : undefined;
       for (const id of facility.rigs) {
-        const rig = rigCatalog.get(id);
+        const rig = rigCatalog?.get(id);
         if (!rig) continue;
         manufacturingRigs.push({
           typeID: rig.typeID,
@@ -110,8 +118,14 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
       bonuses = { material: 1, ...STRUCTURE_SCIENCE_BONUS.npc };
     } else {
       const fallback = STRUCTURE_SCIENCE_BONUS[kind];
-      const value = await getEngineeringBonuses(SCIENCE_STRUCTURE_TYPE_IDS[kind]).catch(() => undefined);
-      bonuses = { material: 1, cost: value?.cost ?? fallback.cost, time: value?.time ?? fallback.time };
+      const value = await getEngineeringBonuses(SCIENCE_STRUCTURE_TYPE_IDS[kind]).catch(
+        () => undefined,
+      );
+      bonuses = {
+        material: 1,
+        cost: value?.cost ?? fallback.cost,
+        time: value?.time ?? fallback.time,
+      };
     }
   }
 
@@ -131,8 +145,17 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
 };
 
 /** 缓存按档案内容（不含名称）和活动分；成本指数由 ESI 层按 expires 缓存，这里只缓存一次读取的结果 */
-export function loadFacility(facility: FacilityProfile, activity: Activity): Promise<LoadedFacility> {
-  const key = JSON.stringify([activity, facility.structure, facility.systemID, facility.rigs, facility.taxByActivity[activity]]);
+export function loadFacility(
+  facility: FacilityProfile,
+  activity: Activity,
+): Promise<LoadedFacility> {
+  const key = JSON.stringify([
+    activity,
+    facility.structure,
+    facility.systemID,
+    facility.rigs,
+    facility.taxByActivity[activity],
+  ]);
   let promise = cache.get(key);
   if (!promise) {
     promise = loadUncached(facility, activity).catch((error) => {

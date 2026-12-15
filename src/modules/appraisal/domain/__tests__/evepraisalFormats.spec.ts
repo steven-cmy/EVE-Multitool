@@ -247,6 +247,22 @@ describe('go-evepraisal 格式', () => {
     ]);
   });
 
+  it('物品栏带体积列时仍取第 2 列数量，不被体积列覆盖', () => {
+    expect(
+      items(
+        [
+          'Hammerhead II\t5\tCombat Drone\tDrone\t\t\t50 m3',
+          'Sleeper Data Library\t1080\tSleeper Components\t\t\t10.82 m3',
+          '200mm AutoCannon I\t1\tProjectile Weapon\tModule\tSmall\tHigh\t5 m3\t1',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      { name: 'Hammerhead II', quantity: 5 },
+      { name: 'Sleeper Data Library', quantity: 1080 },
+      { name: '200mm AutoCannon I', quantity: 1 },
+    ]);
+  });
+
   it('资产与合同：空格/nbsp 千分位与星号名称', () => {
     expect(
       items(

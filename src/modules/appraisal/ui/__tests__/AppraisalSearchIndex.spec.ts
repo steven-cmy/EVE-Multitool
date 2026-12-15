@@ -114,6 +114,28 @@ describe('物品资料查搜索索引', () => {
     expect(mocks.getType).not.toHaveBeenCalled();
   });
 
+  it('旧的 6 列搜索索引行视为缺失，回退 getType', async () => {
+    mocks.find.mockImplementation(async (name: string) => (name === 'Rare' ? 777 : undefined));
+    mocks.searchRows.mockResolvedValue(
+      new Map([[777, [777, 'Rare', '', 18, 0, {}] as unknown as SdeSearchRow]]),
+    );
+    mocks.blueprintTable.mockResolvedValue([]);
+    mocks.getType.mockResolvedValue({
+      typeID: 777,
+      volume: 2.5,
+      metaGroupID: 1,
+      name: { en: 'Rare' },
+      published: true,
+    });
+    sessionStorage.setItem(
+      'appraisal-session',
+      JSON.stringify({ text: 'Rare 2', mode: 'quick', submitted: 'Rare 2' }),
+    );
+    const wrapper = mountView();
+    await waitForRows(wrapper);
+    expect(mocks.getType).toHaveBeenCalledWith(777);
+  });
+
   it('索引里没有的 id 仍回退 getType', async () => {
     mocks.find.mockImplementation(async (name: string) => (name === 'Rare' ? 777 : undefined));
     mocks.searchRows.mockResolvedValue(new Map());

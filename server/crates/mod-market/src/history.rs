@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
-use sqlx::{Row, SqlitePool};
+use sqlx::{QueryBuilder, Row, Sqlite, SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::model::RegionalAverage;
@@ -183,23 +183,33 @@ impl MarketHistoryStore {
         self.ready().await?;
         let mut result = HashMap::new();
         let unique: HashSet<u32> = type_ids.iter().copied().collect();
-        for id in unique {
-            let row = sqlx::query(
-                "SELECT average, volume, date FROM regional_average
-                 WHERE region = ? AND type_id = ? AND date < ?",
-            )
-            .bind(i64::from(region))
-            .bind(i64::from(id))
-            .bind(today)
-            .fetch_optional(&self.pool)
-            .await?;
-            if let Some(row) = row {
+        let ids: Vec<u32> = unique.into_iter().collect();
+        for chunk in ids.chunks(800) {
+            let mut builder: QueryBuilder<Sqlite> = QueryBuilder::new(
+                "SELECT type_id, average, volume, date FROM regional_average WHERE region = ",
+            );
+            builder
+                .push_bind(i64::from(region))
+                .push(" AND date < ")
+                .push_bind(today)
+                .push(" AND type_id IN (");
+            {
+                let mut separated = builder.separated(", ");
+                for id in chunk {
+                    separated.push_bind(i64::from(*id));
+                }
+            }
+            builder.push(")");
+            let rows: Vec<(i64, f64, i64, String)> =
+                builder.build_query_as().fetch_all(&self.pool).await?;
+            for (type_id, average, volume, date) in rows {
+                let type_id = u32::try_from(type_id).unwrap_or(0);
                 result.insert(
-                    id,
+                    type_id,
                     RegionalAverage {
-                        average: row.get(0),
-                        volume: row.get(1),
-                        date: row.get(2),
+                        average,
+                        volume,
+                        date,
                     },
                 );
             }

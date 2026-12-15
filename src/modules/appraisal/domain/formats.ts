@@ -39,6 +39,10 @@ export function parseQuantity(raw: string): number | undefined {
   if (!trimmed) {
     return undefined;
   }
+  // 只接受数字与数量分隔符；带单位（例如体积单元格）的不是数量
+  if (!/^[\d,'’.\s\u00a0\u202f\u3000]+$/.test(trimmed)) {
+    return undefined;
+  }
   const cleaned = splitDecimal(trimmed).replace(/[,'’.\s　]/g, '');
   if (!/^\d+$/.test(cleaned)) {
     return undefined;

@@ -597,6 +597,18 @@ const setAllForms = (form: 'bpc' | 'bpo') => {
   void refreshPrices();
 };
 
+/** 价位计算前先清掉旧模式留下的价格，取消时未取到的行保持未估价而不是混用旧价格 */
+const clearPrices = (row: AppraisalRow): AppraisalRow => ({
+  ...row,
+  priced: undefined,
+  buy: 0,
+  sell: 0,
+  buyFill: undefined,
+  sellFill: undefined,
+  reference: undefined,
+  regionalAverage: undefined,
+});
+
 const withMethodPrices = (
   row: AppraisalRow,
   stats: MarketStats | undefined,
@@ -614,7 +626,7 @@ const withMethodPrices = (
 
 const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): AppraisalRow => {
   if (!book) {
-    return row;
+    return clearPrices(row);
   }
   const buyFill = walkOrders(book.buy, row.quantity);
   const sellFill = walkOrders(book.sell, row.quantity);
@@ -642,7 +654,7 @@ const withWalkQuote = (row: AppraisalRow, quote: WalkQuote | undefined): Apprais
         reference: undefined,
         regionalAverage: quote.regionalAverage ?? null,
       }
-    : row;
+    : clearPrices(row);
 
 /** 各物品在所选范围内的订单簿；订单请求的限流、合并与缓存都在市场门面之后 */
 const loadBooks = async (
@@ -711,7 +723,11 @@ const refreshPrices = async () => {
     const sources = new Map(
       bpcRows.map((row) => [row.typeID, inventionByType.get(row.typeID) ?? []]),
     );
-    const searchRows = await getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+    const loadedSearchRows = await getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+    // 旧的 6 列索引没有体积 / 元组别：当作缺失，回退 getType（生成时会自动重建）
+    const searchRows = new Map(
+      [...loadedSearchRows].filter(([, row]) => (row as unknown[]).length >= 8),
+    );
     // 成品信息优先查搜索索引；索引里没有的（未发布等）才回退 getType
     const productIDs = new Set<number>();
     for (const row of bpcRows) {
@@ -764,24 +780,40 @@ const refreshPrices = async () => {
             marketRows.filter((row) => isGlobalMarketType(row.typeID)).map((row) => row.typeID),
           ),
         ];
-        const regularIds = [...new Set(regularRows.map((row) => row.typeID))];
-        const quantities = new Map<number, number>();
+        // 同一 typeID 可能有多行（例如切换原版 / 副本或不同来源行）：按类型出现次序分层，
+        // 每层每个 typeID 只出现一次，各行按自己的数量独立吃单，避免合并数量后再分回导致重复计数
+        const layers: AppraisalRow[][] = [];
+        const layerCount = new Map<number, number>();
         for (const row of regularRows) {
-          quantities.set(row.typeID, (quantities.get(row.typeID) ?? 0) + row.quantity);
+          const layer = layerCount.get(row.typeID) ?? 0;
+          layerCount.set(row.typeID, layer + 1);
+          (layers[layer] ??= []).push(row);
         }
-        const quotes =
-          regularIds.length > 0
-            ? await getMarketWalkBatch(
-                marketStore.location,
-                regularIds.map((typeId) => ({ typeId, quantity: quantities.get(typeId) ?? 1 })),
-                (done) =>
-                  onProgress(
-                    Math.min(done, regularIds.length),
-                    Math.max(marketIds.length, regularIds.length + plexIds.length),
-                  ),
-              )
-            : undefined;
-        if (regularIds.length > 0 && !quotes) {
+        const quotesByKey = new Map<string, WalkQuote>();
+        let quotesFailed = false;
+        let regularDone = 0;
+        for (const layer of layers) {
+          const quotes = await getMarketWalkBatch(
+            marketStore.location,
+            layer.map((row) => ({ typeId: row.typeID, quantity: row.quantity })),
+            (done) =>
+              onProgress(
+                Math.min(regularDone + done, regularRows.length),
+                Math.max(marketIds.length, regularRows.length + plexIds.length),
+              ),
+          );
+          if (!quotes) {
+            quotesFailed = true;
+            break;
+          }
+          for (const row of layer) {
+            const quote = quotes.get(row.typeID);
+            if (quote) quotesByKey.set(row.key, quote);
+          }
+          regularDone += layer.length;
+        }
+        const regularPriced = quotesByKey.size === regularRows.length;
+        if (regularRows.length > 0 && (quotesFailed || !regularPriced)) {
           walkFallback.value = true;
           onProgress(0, new Set(marketIds).size);
           const books = await loadBooks(
@@ -795,13 +827,13 @@ const refreshPrices = async () => {
           let plexBooks = new Map<number, OrderBook>();
           if (plexIds.length > 0) {
             plexBooks = await loadBooks(marketStore.location, plexIds, (done) =>
-              onProgress(Math.min(regularIds.length + done, marketIds.length), marketIds.length),
+              onProgress(Math.min(regularRows.length + done, marketIds.length), marketIds.length),
             );
           }
           withPrices = (row) =>
             isGlobalMarketType(row.typeID)
               ? withWalkPrices(row, plexBooks.get(row.typeID))
-              : withWalkQuote(row, quotes?.get(row.typeID));
+              : withWalkQuote(row, quotesByKey.get(row.key));
         }
       } else {
         const stats = await getMarketStatsBatch(marketStore.location, marketIds, onProgress);
@@ -869,7 +901,11 @@ const estimate = async (source: string = text.value) => {
         item.section === 'unknown' ||
         item.section === scope.value,
     );
-    const searchRows = await getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+    const loadedSearchRows = await getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+    // 旧的 6 列索引没有体积 / 元组别：当作缺失，回退 getType（生成时会自动重建）
+    const searchRows = new Map(
+      [...loadedSearchRows].filter(([, row]) => (row as unknown[]).length >= 8),
+    );
     const abyssalBases = await loadAbyssalBases().catch(() => new Map<number, number[]>());
     // 同一物品合并；蓝图副本按（流程数、ME）分行，深渊装备单独标出
     const groups = new Map<

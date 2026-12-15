@@ -68,8 +68,23 @@ function rebuild(reason) {
   }
 }
 
+const searchRows = () => {
+  try {
+    const rows = JSON.parse(fs.readFileSync(path.join(dir, 'types-search.json'), 'utf8')).types;
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+};
+const staleSearchFormat = () => {
+  const rows = searchRows();
+  return rows.length > 0 && (!Array.isArray(rows[0]) || rows[0].length < 8);
+};
+
 if (missing.length > 0) {
   rebuild(`missing ${missing.join(', ')}`);
+} else if (staleSearchFormat()) {
+  rebuild('types-search.json is an old 6-column index');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {
   const local = localRelease();
   const latest = await latestRelease();

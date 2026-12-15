@@ -15,6 +15,7 @@ export const FILES = [
   'type-relations.json',
   'type-flags.json',
   'lists.json',
+  'rigs.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;
@@ -93,7 +94,7 @@ export const runGenerator = ({ script, base, outDir }) =>
     );
   });
 
-/** 检查输出目录：10 个文件都在、能解析、release 字段一致。 */
+/** 检查输出目录：11 个文件都在、能解析、release 字段一致；搜索索引必须是 8 列新格式。 */
 export const validate = (dir, release) => {
   for (const name of FILES) {
     const file = path.join(dir, name);
@@ -106,6 +107,12 @@ export const validate = (dir, release) => {
     }
     if (data && typeof data === 'object' && 'release' in data && String(data.release) !== release) {
       throw new Error(`${name} has release ${data.release}, expected ${release}`);
+    }
+    if (name === 'types-search.json') {
+      const rows = Array.isArray(data?.types) ? data.types : [];
+      if (rows.length > 0 && (!Array.isArray(rows[0]) || rows[0].length < 8)) {
+        throw new Error('types-search.json is an old format (expected 8 columns)');
+      }
     }
   }
 };
@@ -179,7 +186,14 @@ export const recordCheck = (ctx, { error } = {}) => {
 export const checkOnce = async (ctx) => {
   const latest = await ctx.latest();
   const status = readStatus(ctx.volume);
-  if (status && status.release === latest && currentTarget(ctx.volume)) {
+  let currentValid = false;
+  try {
+    validate(currentDir(ctx.volume), latest);
+    currentValid = true;
+  } catch {
+    currentValid = false;
+  }
+  if (status && status.release === latest && currentTarget(ctx.volume) && currentValid) {
     recordCheck(ctx);
     ctx.log(`sde release ${latest} unchanged`);
     return 'unchanged';
