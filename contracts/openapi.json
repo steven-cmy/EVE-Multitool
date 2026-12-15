@@ -599,6 +599,44 @@
         }
       }
     },
+    "/v1/market/walk": {
+      "post": {
+        "tags": [],
+        "summary": "批量逐档吃单：估价页成交模式用。每个请求项各自从最优价起吃单，买卖两侧都算；\n只读内存里预先排好序的订单簿，不发 ESI 请求。重复的 `typeId` 按出现的每一项各自计算。",
+        "operationId": "walk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "每个请求项一行，顺序与请求相同",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "物品为空、超过 1000 项或数量不是正整数"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
     "/v1/market/{region}/snapshot": {
       "get": {
         "tags": [],
@@ -2029,6 +2067,147 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          }
+        }
+      },
+      "WalkItem": {
+        "type": "object",
+        "description": "一个物品买卖两侧的成交结果。",
+        "required": [
+          "typeId",
+          "quantity",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/WalkSide"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sell": {
+            "$ref": "#/components/schemas/WalkSide"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "WalkItemRequest": {
+        "type": "object",
+        "description": "逐档吃单的一个物品。",
+        "required": [
+          "typeId",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "要成交的数量，必须是正整数"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "WalkRequest": {
+        "type": "object",
+        "description": "批量逐档吃单请求。",
+        "required": [
+          "regionId",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkItemRequest"
+            },
+            "description": "1～1000 项；重复的 `typeId` 按出现的每一项各自计算"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "省略 = 整个星域"
+          }
+        }
+      },
+      "WalkResponse": {
+        "type": "object",
+        "description": "批量逐档吃单结果：每个请求项都有一行，顺序与请求相同。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "items"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkItem"
+            }
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "WalkSide": {
+        "type": "object",
+        "description": "一侧的成交结果。",
+        "required": [
+          "filled",
+          "total",
+          "average",
+          "short"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double",
+            "description": "能成交部分的均价；一个都成交不了时为 0"
+          },
+          "filled": {
+            "type": "integer",
+            "format": "int64",
+            "description": "能成交的数量，不超过要估的数量"
+          },
+          "short": {
+            "type": "boolean",
+            "description": "挂单量不够"
+          },
+          "total": {
+            "type": "number",
+            "format": "double",
+            "description": "能成交部分的总金额"
           }
         }
       },

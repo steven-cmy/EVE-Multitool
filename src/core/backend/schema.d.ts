@@ -250,6 +250,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量逐档吃单：估价页成交模式用。每个请求项各自从最优价起吃单，买卖两侧都算；
+         *     只读内存里预先排好序的订单簿，不发 ESI 请求。重复的 `typeId` 按出现的每一项各自计算。
+         */
+        post: operations["walk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/{region}/snapshot": {
         parameters: {
             query?: never;
@@ -822,6 +842,67 @@ export interface components {
             /** Format: int32 */
             typeId: number;
         };
+        /** @description 一个物品买卖两侧的成交结果。 */
+        WalkItem: {
+            buy: components["schemas"]["WalkSide"];
+            /** Format: int64 */
+            quantity: number;
+            sell: components["schemas"]["WalkSide"];
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 逐档吃单的一个物品。 */
+        WalkItemRequest: {
+            /**
+             * Format: int64
+             * @description 要成交的数量，必须是正整数
+             */
+            quantity: number;
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 批量逐档吃单请求。 */
+        WalkRequest: {
+            /** @description 1～1000 项；重复的 `typeId` 按出现的每一项各自计算 */
+            items: components["schemas"]["WalkItemRequest"][];
+            /** Format: int32 */
+            regionId: number;
+            /**
+             * Format: int64
+             * @description 省略 = 整个星域
+             */
+            stationId?: number | null;
+        };
+        /** @description 批量逐档吃单结果：每个请求项都有一行，顺序与请求相同。 */
+        WalkResponse: {
+            /** Format: int64 */
+            fetchedAt: number;
+            items: components["schemas"]["WalkItem"][];
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
+        };
+        /** @description 一侧的成交结果。 */
+        WalkSide: {
+            /**
+             * Format: double
+             * @description 能成交部分的均价；一个都成交不了时为 0
+             */
+            average: number;
+            /**
+             * Format: int64
+             * @description 能成交的数量，不超过要估的数量
+             */
+            filled: number;
+            /** @description 挂单量不够 */
+            short: boolean;
+            /**
+             * Format: double
+             * @description 能成交部分的总金额
+             */
+            total: number;
+        };
         /** @description 登记需要 zkb 的击杀。 */
         ZkbRequest: {
             /** @description 击杀邮件 id，一次最多 5000 个 */
@@ -1295,6 +1376,51 @@ export interface operations {
                 };
             };
             /** @description 还没有任何星域采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    walk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkRequest"];
+            };
+        };
+        responses: {
+            /** @description 每个请求项一行，顺序与请求相同 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkResponse"];
+                };
+            };
+            /** @description 物品为空、超过 1000 项或数量不是正整数 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 不镜像这个星域 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 数据还没有采集完成 */
             503: {
                 headers: {
                     [name: string]: unknown;

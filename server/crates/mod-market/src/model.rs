@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::stats;
+use crate::walk::WalkSide;
 
 /// 一个挂单（字段与 ESI `/markets/{region}/orders` 一致）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
@@ -114,4 +115,46 @@ pub struct UniverseOrders {
     /// 计入的各星域里最新的采集时间（毫秒时间戳）
     pub newest_fetched_at: i64,
     pub orders: Vec<EsiOrder>,
+}
+
+/// 逐档吃单的一个物品。
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkItemRequest {
+    pub type_id: u32,
+    /// 要成交的数量，必须是正整数
+    pub quantity: i64,
+}
+
+/// 批量逐档吃单请求。
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkRequest {
+    pub region_id: u32,
+    /// 省略 = 整个星域
+    #[serde(default)]
+    pub station_id: Option<i64>,
+    /// 1～1000 项；重复的 `typeId` 按出现的每一项各自计算
+    pub items: Vec<WalkItemRequest>,
+}
+
+/// 一个物品买卖两侧的成交结果。
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkItem {
+    pub type_id: u32,
+    pub quantity: i64,
+    pub buy: WalkSide,
+    pub sell: WalkSide,
+}
+
+/// 批量逐档吃单结果：每个请求项都有一行，顺序与请求相同。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkResponse {
+    pub region_id: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub station_id: Option<i64>,
+    pub fetched_at: i64,
+    pub items: Vec<WalkItem>,
 }

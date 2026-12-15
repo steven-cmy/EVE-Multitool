@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './virtualScrollEnv';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';

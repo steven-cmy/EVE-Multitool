@@ -8,9 +8,8 @@
     "modeExact": "Précis",
     "modeQuick": "Rapide",
     "progress": "Estimés : {done} / {total}",
-    "exactNote": "Précis : ordres d'achat et de vente en direct du marché choisi ; une requête par objet.",
+    "exactNote": "Précis : ordres d'achat et de vente en direct du marché choisi.",
     "quickNote": "Rapide : prix moyen de référence CCP pour tout New Eden, pas un prix de marché local.",
-    "capWarning": "Plus de 300 objets ; seuls les 300 premiers ont été estimés.",
     "unrecognized": "Lignes non reconnues",
     "noReference": "Sans référence",
     "totalBuy": "Total achat",
@@ -50,6 +49,8 @@
       "buy": "Achat (unité)",
       "sell": "Vente (unité)",
       "subtotal": "Sous-total",
+      "buySubtotal": "Sous-total achat",
+      "sellSubtotal": "Sous-total vente",
       "estimate": "Estimation (bas – haut)",
       "reference": "Référence (unité)",
       "volume": "Volume",
@@ -65,6 +66,9 @@
     "shortTag": "Ordres insuffisants",
     "shortSell": "Ordres de vente insuffisants : seulement {filled} sur {quantity} comptés",
     "shortBuy": "Ordres d’achat insuffisants : seulement {filled} sur {quantity} comptés",
-    "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable."
+    "shortSummary": "Objets avec trop peu d’ordres : {n} (en rouge). Les totaux ne comprennent que la partie réalisable.",
+    "directNotice": "Backend indisponible ; récupération des ordres un par un directement depuis ESI. C’est lent avec beaucoup d’objets.",
+    "cancel": "Annuler",
+    "cancelledNote": "Annulé : {done} objets sur {total} estimés ; les autres ne sont pas comptés."
   }
 }

@@ -8,9 +8,8 @@
     "modeExact": "정확",
     "modeQuick": "빠름",
     "progress": "감정 중 {done} / {total}",
-    "exactNote": "정확: 선택한 거래소의 실시간 구매/판매 주문. 아이템마다 한 번 요청합니다.",
+    "exactNote": "정확: 선택한 거래소의 실시간 구매/판매 주문.",
     "quickNote": "빠름: New Eden 전체의 CCP 참고 평균가이며 현지 시세가 아닙니다.",
-    "capWarning": "300개를 넘어 처음 300개만 감정했습니다.",
     "unrecognized": "인식하지 못한 줄",
     "noReference": "참고가 없음",
     "totalBuy": "구매가 합계",
@@ -50,6 +49,8 @@
       "buy": "구매 단가",
       "sell": "판매 단가",
       "subtotal": "소계",
+      "buySubtotal": "매수 소계",
+      "sellSubtotal": "매도 소계",
       "estimate": "추정(하한 – 상한)",
       "reference": "참고 단가",
       "volume": "부피",
@@ -65,6 +66,9 @@
     "shortTag": "주문 부족",
     "shortSell": "판매 주문 부족: {quantity}개 중 {filled}개만 계산",
     "shortBuy": "구매 주문 부족: {quantity}개 중 {filled}개만 계산",
-    "shortSummary": "주문이 부족한 품목: {n}개(빨간색). 합계에는 체결 가능한 부분만 포함됩니다."
+    "shortSummary": "주문이 부족한 품목: {n}개(빨간색). 합계에는 체결 가능한 부분만 포함됩니다.",
+    "directNotice": "백엔드를 사용할 수 없어 ESI에서 하나씩 직접 가져오는 중입니다. 품목이 많으면 느립니다.",
+    "cancel": "취소",
+    "cancelledNote": "취소됨: {total}개 중 {done}개를 감정했으며 나머지는 포함되지 않습니다."
   }
 }

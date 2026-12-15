@@ -355,6 +355,72 @@ async fn batch_stats_and_orders() {
 }
 
 #[tokio::test]
+async fn walk_returns_a_row_per_item_and_validates_the_request() {
+    let (router, _) = loaded_router(Arc::new(Fake::default())).await;
+    let (status, headers, body) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({"regionId": 10_000_002, "items": [
+            {"typeId": 34, "quantity": 1},
+            {"typeId": 99999, "quantity": 5},
+            {"typeId": 34, "quantity": 1_000_000}
+        ]})),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(headers["cache-control"], "public, max-age=30");
+    let items = body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3, "one row per requested item, in order");
+    assert_eq!(items[0]["typeId"], 34);
+    assert_eq!(items[0]["sell"]["filled"], 1);
+    assert_eq!(items[0]["sell"]["short"], false);
+    assert_eq!(items[0]["sell"]["average"], 5.0);
+    assert_eq!(items[1]["typeId"], 99999);
+    assert_eq!(items[1]["buy"]["filled"], 0);
+    assert_eq!(items[1]["sell"]["short"], true);
+    assert_eq!(
+        items[2]["sell"]["short"], true,
+        "duplicates are computed on their own"
+    );
+
+    let too_many: Vec<_> = (0..1001)
+        .map(|id| json!({"typeId": id, "quantity": 1}))
+        .collect();
+    for bad in [
+        json!({"regionId": 10_000_002, "items": []}),
+        json!({"regionId": 10_000_002, "items": too_many}),
+        json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": 0}]}),
+        json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": -3}]}),
+        json!({"regionId": 10_000_002, "items": [{"typeId": 34, "quantity": 1.5}]}),
+    ] {
+        let (status, _, _) = request(&router, "POST", "/walk", Some(bad), &[]).await;
+        assert_eq!(status, 400);
+    }
+
+    let item = json!([{"typeId": 34, "quantity": 1}]);
+    let (status, _, _) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({"regionId": 10_000_999, "items": item})),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 404, "not mirrored");
+    let (status, _, _) = request(
+        &router,
+        "POST",
+        "/walk",
+        Some(json!({"regionId": 10_000_043, "items": item})),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 503, "mirrored but not loaded yet");
+}
+
+#[tokio::test]
 async fn history_and_reference_are_cached_until_expiry() {
     let fake = Arc::new(Fake::default());
     let (router, _) = loaded_router(Arc::clone(&fake)).await;

@@ -1,0 +1,3 @@
+{"name":"no orders at all","stationId":null,"quantity":10,"orders":[],
+"buy":{"filled":0,"total":0,"average":0,"short":true},
+"sell":{"filled":0,"total":0,"average":0,"short":true}}

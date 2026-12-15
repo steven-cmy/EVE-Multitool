@@ -63,7 +63,12 @@
         {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
       </p>
 
-      <n-alert v-if="capHit" type="warning" :title="i18n.t('appraisal.capWarning')" />
+      <n-alert v-if="directNotice" type="info" :title="i18n.t('appraisal.directNotice')">
+        <n-button size="tiny" :disabled="cancelling" @click="cancelPricing">
+          {{ i18n.t('appraisal.cancel') }}
+        </n-button>
+      </n-alert>
+      <p v-if="cancelledNote" class="appraisal-note appraisal-short">{{ cancelledNote }}</p>
       <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
 
       <template v-if="rows.length > 0">
@@ -136,6 +141,8 @@
           size="small"
           :bordered="false"
           :single-line="false"
+          virtual-scroll
+          :max-height="TABLE_MAX_HEIGHT"
         />
       </template>
 
@@ -153,13 +160,13 @@ import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
-  getMarketOrders,
   getMarketStatsBatch,
+  getMarketWalkBatch,
   getReferencePrices,
-  type MarketLocation,
   type MarketStats,
+  type MarketWalkResult,
 } from '@/core/capabilities/prices';
-import { marketLocationFor } from '@/core/capabilities/prices/globalMarket';
+import { walkItemsOneByOne } from '@/modules/appraisal/domain/walkBooks';
 import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/core/sde';
 import { getBlueprintTable } from '@/core/sde/industry';
 import { parseLines } from '@/modules/appraisal/domain/parse';
@@ -180,13 +187,10 @@ import {
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
-import { buildBook, type OrderBook } from '@/modules/market';
-import { stationScope } from '@/modules/market';
 import { sidePrice, type PriceMethod } from '@/shared/market/priceMethod';
 import {
   APPRAISAL_PRICINGS,
   readAppraisalPricing,
-  walkOrders,
   writeAppraisalPricing,
   type AppraisalPricing,
   type WalkFill,
@@ -194,7 +198,9 @@ import {
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 
-const MAX_ITEMS = 300;
+const PROGRESS_INTERVAL_MS = 100;
+/** 估价表格没有行数上限，固定高度 + 虚拟滚动 */
+const TABLE_MAX_HEIGHT = 640;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -254,7 +260,11 @@ const error = ref<string>();
 const progress = ref<{ done: number; total: number }>();
 const rows = ref<AppraisalRow[]>([]);
 const unrecognized = ref<string[]>([]);
-const capHit = ref(false);
+/** 后端不可用，正在直连 ESI 逐个取订单 */
+const directNotice = ref(false);
+const cancelling = ref(false);
+const cancelledNote = ref<string>();
+let abortController: AbortController | undefined;
 const scope = ref<'all' | 'dropped' | 'destroyed'>('all');
 const hasSections = ref(false);
 const hasUnknownSection = ref(false);
@@ -419,8 +429,15 @@ const allColumns = computed(() => [
           render: (row: AppraisalRow) => sideCell('sell', row, row.sell),
         },
         {
-          title: i18n.t('appraisal.column.subtotal'),
-          key: 'subtotal',
+          title: i18n.t('appraisal.column.buySubtotal'),
+          key: 'buySubtotal',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => buyValue(a) - buyValue(b),
+          align: 'right' as const,
+          render: (row: AppraisalRow) => sideCell('buy', row, buyValue(row)),
+        },
+        {
+          title: i18n.t('appraisal.column.sellSubtotal'),
+          key: 'sellSubtotal',
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => sellValue(a) - sellValue(b),
           align: 'right' as const,
@@ -481,7 +498,7 @@ const allColumns = computed(() => [
 
 // 窄屏（theme.css 里 600px 的那一档）只留名称、数量、单价（卖单价）和总价，其余列折叠，免得表格横向拖
 const narrow = ref(false);
-const NARROW_ONLY = new Set(['icon', 'buy', 'volume']);
+const NARROW_ONLY = new Set(['icon', 'buy', 'buySubtotal', 'volume']);
 onMounted(() => {
   if (typeof window.matchMedia !== 'function') return;
   const query = window.matchMedia('(max-width: 600px)');
@@ -543,9 +560,13 @@ const withMethodPrices = (
   reference: undefined,
 });
 
-const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): AppraisalRow => {
-  const buyFill = walkOrders(book?.buy ?? [], row.quantity);
-  const sellFill = walkOrders(book?.sell ?? [], row.quantity);
+/** 没有结果（取消后没取到的物品）的行不标「无订单」，也不计入合计 */
+const withWalkPrices = (row: AppraisalRow, result: MarketWalkResult | undefined): AppraisalRow => {
+  if (!result) {
+    return { ...row, priced: undefined, buy: 0, sell: 0, buyFill: undefined, sellFill: undefined };
+  }
+  const buyFill: WalkFill = result.buy;
+  const sellFill: WalkFill = result.sell;
   return {
     ...row,
     priced: true,
@@ -557,24 +578,73 @@ const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): Apprais
   };
 };
 
-/** 各物品在所选范围内的订单簿；订单请求的限流、合并与缓存都在市场门面之后 */
-const loadBooks = async (
-  location: MarketLocation,
-  typeIds: number[],
+const cancelPricing = () => {
+  cancelling.value = true;
+  abortController?.abort();
+};
+
+/**
+ * 成交模式取价：前端先汇总全部物品，后端一次批量吃单（每批 1000 个，最多 2 批在途）；
+ * 后端不可用时才逐个直连 ESI（不截断，可取消，取消后保留已取到的部分）。
+ * 同一物品有多行且数量不同时（蓝图原版 / 副本分行），按数量分层，每层内物品不重复。
+ */
+const loadWalkResults = async (
+  marketRows: AppraisalRow[],
+  run: number,
   onProgress: (done: number, total: number) => void,
-): Promise<Map<number, OrderBook>> => {
-  const unique = [...new Set(typeIds)];
-  let done = 0;
-  return new Map(
-    await Promise.all(
-      unique.map(async (typeId) => {
-        const orders = await getMarketOrders(location.regionId, typeId);
-        onProgress(++done, unique.length);
-        const scope = stationScope(marketLocationFor(location, typeId).stationId);
-        return [typeId, buildBook(orders, { scope })] as const;
-      }),
-    ),
-  );
+): Promise<Map<string, MarketWalkResult>> => {
+  const layers: Map<number, number>[] = [];
+  const seen = new Set<string>();
+  for (const row of marketRows) {
+    const id = `${row.typeID}:${row.quantity}`;
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    const layer = layers.find((entry) => !entry.has(row.typeID));
+    if (layer) {
+      layer.set(row.typeID, row.quantity);
+    } else {
+      layers.push(new Map([[row.typeID, row.quantity]]));
+    }
+  }
+  const total = seen.size;
+  const controller = new AbortController();
+  abortController = controller;
+  cancelling.value = false;
+  const results = new Map<string, MarketWalkResult>();
+  let offset = 0;
+  try {
+    for (const layer of layers) {
+      const items = [...layer].map(([typeId, quantity]) => ({ typeId, quantity }));
+      const base = offset;
+      const { results: part } = await getMarketWalkBatch(marketStore.location, items, {
+        onProgress: (done) => onProgress(base + done, total),
+        signal: controller.signal,
+        fallback: (list, report, signal) =>
+          walkItemsOneByOne(marketStore.location, list, report, signal),
+        onFallback: () => {
+          if (run === priceRun) {
+            directNotice.value = true;
+          }
+        },
+      });
+      for (const [typeId, value] of part) {
+        results.set(`${typeId}:${layer.get(typeId)}`, value);
+      }
+      offset += items.length;
+      if (controller.signal.aborted) {
+        break;
+      }
+    }
+    if (controller.signal.aborted && run === priceRun) {
+      cancelledNote.value = i18n.t('appraisal.cancelledNote', { done: results.size, total });
+    }
+  } finally {
+    directNotice.value = false;
+    abortController = undefined;
+  }
+  return results;
 };
 
 const refreshPrices = async () => {
@@ -624,15 +694,23 @@ const refreshPrices = async () => {
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
       progress.value = { done: 0, total: marketIds.length };
+      // 进度每 100 毫秒刷新一次：物品多时每个物品都刷一次会让页面反复重绘
+      let lastReport = 0;
       const onProgress = (done: number, total: number) => {
-        if (run === priceRun) {
+        const now = Date.now();
+        if (run === priceRun && (done >= total || now - lastReport >= PROGRESS_INTERVAL_MS)) {
+          lastReport = now;
           progress.value = { done, total };
         }
       };
       const method = pricing.value;
       if (method === 'walk') {
-        const books = await loadBooks(marketStore.location, marketIds, onProgress);
-        withPrices = (row) => withWalkPrices(row, books.get(row.typeID));
+        const results = await loadWalkResults(
+          current.filter((row) => row.kind === 'market'),
+          run,
+          onProgress,
+        );
+        withPrices = (row) => withWalkPrices(row, results.get(`${row.typeID}:${row.quantity}`));
       } else {
         const stats = await getMarketStatsBatch(marketStore.location, marketIds, onProgress);
         withPrices = (row) => withMethodPrices(row, stats.get(row.typeID), method);
@@ -682,7 +760,8 @@ const estimate = async (source: string = text.value) => {
   error.value = undefined;
   rows.value = [];
   unrecognized.value = [];
-  capHit.value = false;
+  directNotice.value = false;
+  cancelledNote.value = undefined;
 
   try {
     const { items, unrecognized: unresolved } = await resolveLines(
@@ -777,11 +856,7 @@ const estimate = async (source: string = text.value) => {
       }
     }
 
-    let entries = [...groups.entries()];
-    if (entries.length > MAX_ITEMS) {
-      capHit.value = true;
-      entries = entries.slice(0, MAX_ITEMS);
-    }
+    const entries = [...groups.entries()];
 
     const types = new Map(
       await Promise.all(

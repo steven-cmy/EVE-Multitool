@@ -8,9 +8,8 @@
     "modeExact": "Genau",
     "modeQuick": "Schnell",
     "progress": "Bewertet: {done} / {total}",
-    "exactNote": "Genau: aktuelle Kauf-/Verkaufsaufträge im ausgewählten Markt; eine Anfrage pro Gegenstand.",
+    "exactNote": "Genau: aktuelle Kauf-/Verkaufsaufträge im ausgewählten Markt.",
     "quickNote": "Schnell: CCP-Referenzdurchschnittspreis für ganz New Eden, kein lokaler Marktpreis.",
-    "capWarning": "Mehr als 300 Gegenstände; nur die ersten 300 wurden bewertet.",
     "unrecognized": "Nicht erkannte Zeilen",
     "noReference": "Keine Referenz",
     "totalBuy": "Kauf gesamt",
@@ -50,6 +49,8 @@
       "buy": "Kauf (Stück)",
       "sell": "Verkauf (Stück)",
       "subtotal": "Zwischensumme",
+      "buySubtotal": "Zwischensumme Kauf",
+      "sellSubtotal": "Zwischensumme Verkauf",
       "estimate": "Schätzung (unten – oben)",
       "reference": "Referenz (Stück)",
       "volume": "Volumen",
@@ -65,6 +66,9 @@
     "shortTag": "Zu wenig Orders",
     "shortSell": "Zu wenig Verkaufsorders: nur {filled} von {quantity} berechnet",
     "shortBuy": "Zu wenig Kauforders: nur {filled} von {quantity} berechnet",
-    "shortSummary": "Gegenstände mit zu wenig Orders: {n} (rot). Die Summen enthalten nur den erfüllbaren Teil."
+    "shortSummary": "Gegenstände mit zu wenig Orders: {n} (rot). Die Summen enthalten nur den erfüllbaren Teil.",
+    "directNotice": "Backend nicht erreichbar; Aufträge werden einzeln direkt von ESI geladen. Bei vielen Gegenständen dauert das länger.",
+    "cancel": "Abbrechen",
+    "cancelledNote": "Abgebrochen: {done} von {total} Gegenständen bewertet; der Rest ist nicht berücksichtigt."
   }
 }

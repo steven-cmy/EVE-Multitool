@@ -7,6 +7,7 @@ pub mod http;
 pub mod model;
 pub mod stats;
 pub mod store;
+pub mod walk;
 
 use std::sync::Arc;
 use std::time::Duration;

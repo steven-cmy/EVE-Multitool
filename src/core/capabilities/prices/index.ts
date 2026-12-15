@@ -9,6 +9,8 @@ import type {
   MarketLocation,
   MarketOrder,
   MarketStats,
+  MarketWalkItem,
+  MarketWalkResult,
   ReferencePrice,
 } from './source';
 
@@ -167,9 +169,135 @@ export type {
   MarketOrder,
   MarketSideStats,
   MarketStats,
+  MarketWalkItem,
+  MarketWalkResult,
+  MarketWalkSide,
   ReferencePrice,
   UniverseOrders,
 } from './source';
+
+/** 后端一次请求最多问多少个物品（与 `/v1/market/walk` 的上限一致） */
+export const WALK_BATCH_SIZE = 1000;
+/** 同一时间在途的批次数 */
+export const WALK_BATCH_CONCURRENCY = 2;
+
+export interface WalkBatchOptions {
+  onProgress?: (done: number, total: number) => void;
+  signal?: AbortSignal;
+  /**
+   * 后端不可用或某一批失败时改走的逐物品路径（页面提供，沿用逐个取订单再吃单）。
+   * 门面在改走之前先调 `onFallback`，页面据此提示「直连 ESI 逐个获取」。
+   */
+  fallback: (
+    items: MarketWalkItem[],
+    onProgress: (done: number, total: number) => void,
+    signal?: AbortSignal,
+  ) => Promise<Map<number, MarketWalkResult>>;
+  onFallback?: () => void;
+}
+
+/**
+ * 批量逐档吃单。前端先把全部物品去重，按每批 1000 个切分，同一时间最多 2 批在途，进度按批更新；
+ * 全宇宙市场的物品（PLEX）地点不同，不放进批里，直接走逐物品路径。
+ * 后端不可用（离线、星域未镜像、玩家建筑）或请求失败时，整体改走 `fallback`，不截断。
+ */
+export async function getMarketWalkBatch(
+  location: MarketLocation,
+  items: MarketWalkItem[],
+  options: WalkBatchOptions,
+): Promise<{ results: Map<number, MarketWalkResult>; viaBackend: boolean }> {
+  const { onProgress, signal, fallback, onFallback } = options;
+  // 去重：同一物品只算第一次出现的那一项（页面保证同一批里物品不重复）
+  const merged = new Map<number, number>();
+  for (const item of items) {
+    if (!merged.has(item.typeId)) {
+      merged.set(item.typeId, item.quantity);
+    }
+  }
+  const all = [...merged].map(([typeId, quantity]) => ({ typeId, quantity }));
+  const batchable = all.filter((item) => !isGlobalMarketType(item.typeId));
+  const special = all.filter((item) => isGlobalMarketType(item.typeId));
+  const total = all.length;
+  const results = new Map<number, MarketWalkResult>();
+  let done = 0;
+  const report = () => onProgress?.(done, total);
+
+  const source = getMarketSource();
+  const walkBatch = source.capabilities.batchWalk ? source.walkBatch : undefined;
+  let viaBackend = false;
+
+  if (batchable.length > 0) {
+    let usedFallback = false;
+    if (walkBatch) {
+      const batches: MarketWalkItem[][] = [];
+      for (let start = 0; start < batchable.length; start += WALK_BATCH_SIZE) {
+        batches.push(batchable.slice(start, start + WALK_BATCH_SIZE));
+      }
+      const gathered = new Map<number, MarketWalkResult>();
+      let next = 0;
+      let doneBackend = 0;
+      try {
+        const worker = async () => {
+          while (next < batches.length) {
+            if (signal?.aborted) {
+              return;
+            }
+            const batch = batches[next++]!;
+            const part = await walkBatch.call(source, location, batch);
+            for (const [typeId, value] of part) {
+              gathered.set(typeId, value);
+            }
+            doneBackend += batch.length;
+            done = doneBackend;
+            report();
+          }
+        };
+        await Promise.all(
+          Array.from({ length: Math.min(WALK_BATCH_CONCURRENCY, batches.length) }, worker),
+        );
+        for (const [typeId, value] of gathered) {
+          results.set(typeId, value);
+        }
+        viaBackend = true;
+      } catch {
+        usedFallback = true;
+      }
+    } else {
+      usedFallback = true;
+    }
+    if (usedFallback) {
+      done = 0;
+      onFallback?.();
+      const part = await fallback(
+        batchable,
+        (stepDone) => {
+          done = stepDone;
+          report();
+        },
+        signal,
+      );
+      for (const [typeId, value] of part) {
+        results.set(typeId, value);
+      }
+    }
+  }
+
+  if (special.length > 0) {
+    const base = done;
+    const part = await fallback(
+      special,
+      (stepDone) => {
+        done = base + stepDone;
+        report();
+      },
+      signal,
+    );
+    for (const [typeId, value] of part) {
+      results.set(typeId, value);
+    }
+  }
+  return { results, viaBackend };
+}
 
 /** 星域内某物品的全部订单；缓存在 HTTP 层（按 ESI 的 Expires） */
 export const getMarketOrders = (regionId: number, typeId: number): Promise<MarketOrder[]> =>

@@ -8,9 +8,8 @@
     "modeExact": "Exacto",
     "modeQuick": "Rápido",
     "progress": "Tasados {done} / {total}",
-    "exactNote": "Exacto: órdenes de compra y venta en vivo del mercado seleccionado; una petición por objeto.",
+    "exactNote": "Exacto: órdenes de compra y venta en vivo del mercado seleccionado.",
     "quickNote": "Rápido: precio medio de referencia de CCP en todo New Eden, no un precio de mercado local.",
-    "capWarning": "Más de 300 objetos; solo se han tasado los primeros 300.",
     "unrecognized": "Líneas no reconocidas",
     "noReference": "Sin referencia",
     "totalBuy": "Total compra",
@@ -50,6 +49,8 @@
       "buy": "Compra (ud.)",
       "sell": "Venta (ud.)",
       "subtotal": "Subtotal",
+      "buySubtotal": "Subtotal compra",
+      "sellSubtotal": "Subtotal venta",
       "estimate": "Estimación (mín. – máx.)",
       "reference": "Referencia (ud.)",
       "volume": "Volumen",
@@ -65,6 +66,9 @@
     "shortTag": "Faltan órdenes",
     "shortSell": "Faltan órdenes de venta: solo se cuentan {filled} de {quantity}",
     "shortBuy": "Faltan órdenes de compra: solo se cuentan {filled} de {quantity}",
-    "shortSummary": "Objetos sin órdenes suficientes: {n} (en rojo). Los totales solo incluyen la parte ejecutable."
+    "shortSummary": "Objetos sin órdenes suficientes: {n} (en rojo). Los totales solo incluyen la parte ejecutable.",
+    "directNotice": "Backend no disponible; obteniendo las órdenes de una en una directamente de ESI. Con muchos objetos es lento.",
+    "cancel": "Cancelar",
+    "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado."
   }
 }

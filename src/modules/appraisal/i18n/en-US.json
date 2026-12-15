@@ -8,9 +8,8 @@
     "modeExact": "Exact",
     "modeQuick": "Quick",
     "progress": "Priced {done} / {total}",
-    "exactNote": "Exact: live buy/sell orders in the selected market; one request per item.",
+    "exactNote": "Exact: live buy/sell orders in the selected market.",
     "quickNote": "Quick: CCP reference average price across all of New Eden, not a local market price.",
-    "capWarning": "More than 300 items; only the first 300 were priced.",
     "unrecognized": "Unrecognized lines",
     "noReference": "No reference",
     "totalBuy": "Total buy",
@@ -50,6 +49,8 @@
       "buy": "Buy (unit)",
       "sell": "Sell (unit)",
       "subtotal": "Subtotal",
+      "buySubtotal": "Buy subtotal",
+      "sellSubtotal": "Sell subtotal",
       "estimate": "Estimate (low – high)",
       "reference": "Reference (unit)",
       "volume": "Volume",
@@ -65,6 +66,9 @@
     "shortTag": "Not enough orders",
     "shortSell": "Not enough sell orders: only {filled} of {quantity} counted",
     "shortBuy": "Not enough buy orders: only {filled} of {quantity} counted",
-    "shortSummary": "Items short of orders: {n} (in red). Totals include only the fillable part."
+    "shortSummary": "Items short of orders: {n} (in red). Totals include only the fillable part.",
+    "directNotice": "Backend unavailable; fetching orders directly from ESI one by one. This is slow for many items.",
+    "cancel": "Cancel",
+    "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued."
   }
 }

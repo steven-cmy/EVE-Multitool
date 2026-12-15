@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::model::{EsiOrder, Snapshot, TypeStats};
 use crate::stats::compute_stats;
+use crate::walk::TypeBook;
 
 pub fn millis(time: SystemTime) -> i64 {
     time.duration_since(UNIX_EPOCH).map_or(0, |elapsed| {
@@ -25,6 +26,8 @@ pub struct RegionBook {
     pub fetched_at: SystemTime,
     pub expires: Option<SystemTime>,
     pub by_type: HashMap<u32, Vec<EsiOrder>>,
+    /// 每个物品预先拆好买卖两侧并排好序的订单簿（逐档吃单用），每次刷新排一次
+    pub walk_books: HashMap<u32, TypeBook>,
     pub order_count: usize,
     pub version: u64,
     snapshots: Mutex<HashMap<Option<i64>, Arc<SnapshotBody>>>,
@@ -103,11 +106,16 @@ impl MarketStore {
         expires: Option<SystemTime>,
     ) -> Arc<RegionBook> {
         let order_count = by_type.values().map(Vec::len).sum();
+        let walk_books = by_type
+            .iter()
+            .map(|(id, orders)| (*id, TypeBook::from_orders(orders)))
+            .collect();
         let book = Arc::new(RegionBook {
             region,
             fetched_at,
             expires,
             by_type,
+            walk_books,
             order_count,
             version: self.versions.fetch_add(1, Ordering::Relaxed) + 1,
             snapshots: Mutex::new(HashMap::new()),

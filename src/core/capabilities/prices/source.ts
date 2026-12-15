@@ -11,6 +11,8 @@ export interface MarketSourceCapabilities {
   structures: boolean;
   /** 支持参考价（F3；现在的 ESI 实现为 true，但 F2 阶段还没实现） */
   referencePrices: boolean;
+  /** 一次请求多个物品的逐档吃单（自建后端的 `/v1/market/walk`） */
+  batchWalk?: boolean;
 }
 
 /** ESI 的「地点」是星域 + 可选空间站；以后自建后端可以扩展建筑 */
@@ -51,6 +53,28 @@ export interface UniverseOrders {
   oldestFetchedAt: number;
 }
 
+/** 逐档吃单一侧的结果（与估价页的 `WalkFill` 同形） */
+export interface MarketWalkSide {
+  /** 能成交的数量，不超过要估的数量 */
+  filled: number;
+  /** 能成交部分的总金额 */
+  total: number;
+  /** 能成交部分的均价；一个都成交不了时为 0 */
+  average: number;
+  /** 挂单量不够 */
+  short: boolean;
+}
+
+export interface MarketWalkItem {
+  typeId: number;
+  quantity: number;
+}
+
+export interface MarketWalkResult {
+  buy: MarketWalkSide;
+  sell: MarketWalkSide;
+}
+
 export interface MarketDataSource {
   id: string;
   capabilities: MarketSourceCapabilities;
@@ -65,6 +89,15 @@ export interface MarketDataSource {
   getOrders: (regionId: number, typeId: number) => Promise<MarketOrder[]>;
   /** 一个物品在数据源已采集到的所有星域里的订单（只有自建后端有；没有时门面用交易中心星域代替） */
   getUniverseOrders?: (typeId: number) => Promise<UniverseOrders>;
+  /**
+   * 批量逐档吃单（只有自建后端有）：位置不可用或请求失败时抛出，调用方改用逐物品路径。
+   * 每个请求项都有结果；请求里的物品要先去重，一次最多 1000 项。
+   */
+  walkBatch?: (
+    location: MarketLocation,
+    items: MarketWalkItem[],
+    onProgress?: (done: number, total: number) => void,
+  ) => Promise<Map<number, MarketWalkResult>>;
 }
 
 export type { MarketOrder, MarketSideStats, MarketStats };
