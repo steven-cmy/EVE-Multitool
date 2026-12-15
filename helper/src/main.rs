@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use eve_helper::paths::default_log_dir;
 use eve_helper::server::{origin_of, serve, spawn_feeder, Shared};
 use eve_helper::tail::Tailer;
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 const DEFAULT_PORT: u16 = 47821;
