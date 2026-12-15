@@ -78,6 +78,7 @@
         "not_an_implant": "Not an implant or booster",
         "wrong_slot_index": "Wrong slot number",
         "subsystem_taken": "Subsystem type already fitted",
+        "no_pilot": "No pilot",
         "capital_item": "Capital ships only",
         "structure_item": "Structure module, cannot be fitted to a ship",
         "ship_item": "Ship module, cannot be fitted to a structure",

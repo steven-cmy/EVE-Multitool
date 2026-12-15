@@ -78,6 +78,7 @@
         "not_an_implant": "インプラントまたはブースターではありません",
         "wrong_slot_index": "スロット番号が違います",
         "subsystem_taken": "同種のサブシステムが装備済みです",
+        "no_pilot": "パイロットが指定されていません",
         "capital_item": "主力艦専用です",
         "structure_item": "ストラクチャ用で艦船には装備できません",
         "ship_item": "艦船用でストラクチャには装備できません",
