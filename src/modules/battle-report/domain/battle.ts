@@ -109,6 +109,8 @@ export interface BattleOptions {
   requireCrossContinuity: boolean;
   /** 没有星门可走的跳转 */
   noGateMaxGapMs: number;
+  /** 跨星系连接：新遭遇离已经合并起来的整场最后一封最多隔多久（战斗计时器），并且要有共同角色 */
+  crossMaxGapMs: number;
   noGateMinShared: number;
   noGatePartySimilarity: number;
   maxGateJumps: number;
@@ -167,6 +169,7 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   crossMinAttackersShared: 2,
   requireCrossContinuity: true,
   noGateMaxGapMs: 30 * 60_000,
+  crossMaxGapMs: 15 * 60_000,
   noGateMinShared: 5,
   noGatePartySimilarity: 0.6,
   maxGateJumps: 5,
@@ -616,6 +619,10 @@ export function mergeBattles(
     );
   };
 
+  /** 跨星系连接还要赶在整场的战斗计时器内，并且至少有一个角色在整场里出现过 */
+  const crossInTime = (g: Group, node: Node): boolean =>
+    node.start - g.end <= options.crossMaxGapMs && intersects(node.who, whoOf(g));
+
   /** 跨星系连接要求新遭遇和已合并的整场战斗有参战方连续性 */
   const crossContinuity = (g: Group, node: Node): boolean => {
     if (
@@ -643,6 +650,7 @@ export function mergeBattles(
       const ra = find(i);
       const rb = find(j);
       const cross = nodes[i]!.engagement.solarSystemID !== nodes[j]!.engagement.solarSystemID;
+      if (cross && ra !== rb && !crossInTime(group[ra]!, nodes[j]!)) continue;
       if (cross && options.requireCrossContinuity && !crossContinuity(group[ra]!, nodes[j]!)) {
         continue;
       }

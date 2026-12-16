@@ -181,6 +181,21 @@ describe('mergeBattles', () => {
   });
 });
 
+describe('跨星系连接的时间上限', () => {
+  const merged = (start: number, base: number) =>
+    mergeBattles(
+      engagementsOf([...fight(0, 1, 100), ...fight(start, 2, base)]),
+      topology({ gates: [[1, 2]] }),
+    ).length;
+
+  // 第一处最后一封在第 2 分钟
+  it('同一批人相邻星系隔 14 分钟算一场', () => expect(merged(16, 100)).toBe(1));
+
+  it('隔 16 分钟分开', () => expect(merged(18, 100)).toBe(2));
+
+  it('隔 10 分钟但没有共同角色，分开', () => expect(merged(12, 500)).toBe(2));
+});
+
 describe('analyzeKills 手动调整', () => {
   it('给定归属表时按它统计，并从归属表还原各拨', () => {
     const kills = normalizeKills(fight(0, 1, 1000));
@@ -299,14 +314,14 @@ describe('track', () => {
   it('追击链上夹着单封击杀、跨进虫洞星系、窗口随战斗向外延伸 → 合并成一场战斗', async () => {
     const J1 = 31000001;
     const J2 = 31000002;
-    // 起点遭遇 → 单封（同星系）→ 单封（另一虫洞）→ 单封 → 第二处遭遇 → 一小时内同一批人再死一艘
+    // 起点遭遇 → 单封（同星系）→ 单封（另一虫洞）→ 单封 → 第二处遭遇 → 15 分钟内同一批人在另一虫洞再死一艘
     const seedKills = fight(0, J1, 1000);
     const chain = [
       kill(14, J1, 1000, 1100),
-      kill(27, J2, 1001, 1101),
-      kill(40, J1, 1002, 1102),
+      kill(27, J2, 1000, 1100),
+      kill(40, J1, 1000, 1100),
       ...fight(53, J1, 1000),
-      kill(82, J2, 1000, 1100),
+      kill(68, J2, 1000, 1100),
     ];
     const everything = [...seedKills, ...chain];
     const source: KillSource = {
@@ -343,10 +358,10 @@ describe('track', () => {
     expect(mergeBattles(engagements, topology({}))).toHaveLength(1);
   });
 
-  it('参战者高度重合时，追击间隔放宽到一小时；重合低时仍是半小时', () => {
+  it('跨星系追击最多隔 15 分钟，参战者完全相同也一样', () => {
     const a = fight(0, 1, 1000);
-    const b = fight(55, 2, 1000);
-    const c = fight(55, 2, 1002);
+    const b = fight(16, 2, 1000);
+    const c = fight(18, 2, 1000);
     expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(
       1,
     );

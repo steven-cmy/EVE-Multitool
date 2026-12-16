@@ -107,11 +107,13 @@ describe('语料：战斗判定（V2）', () => {
     expect(sameGroup('c03', a, b)).toBe(true);
   });
 
-  it('9. c10：09:25 起跨 5 个星系共 29 封，和 12:25 起的一场同组', () => {
+  it('9. c10：09:25 起跨 5 个星系共 27 封，和 12:16 起的 12 封同组', () => {
     const battle = battleAt('c10', '09:25');
-    expect(battle.kills).toHaveLength(29);
+    expect(battle.kills).toHaveLength(27);
     expect(battle.systems).toHaveLength(5);
-    expect(sameGroup('c10', battle, battleAt('c10', '12:25'))).toBe(true);
+    const later = battleAt('c10', '12:16');
+    expect(later.kills).toHaveLength(12);
+    expect(sameGroup('c10', battle, later)).toBe(true);
   });
 
   it('10. c20：15:22 的 117 封和 18:48 的 29 封是两场，在同一个相似组', () => {
@@ -153,19 +155,22 @@ describe('语料：战斗判定（V2）', () => {
     expect(battle.systems).toHaveLength(3);
   });
 
-  it('14. c11：19:42 到 20:51 一场 51 封；20:27 起跨 3 个星系共 21 封', () => {
+  it('14. c11：19:42 到 20:51 一场 51 封；20:37 起跨 2 个星系共 19 封，20:27 那 2 封单独', () => {
     const main = battleAt('c11', '19:42');
     expect(main.kills).toHaveLength(51);
     expect(endHhmm(main)).toBe('20:51');
-    const chase = battleAt('c11', '20:27');
-    expect(chase.kills).toHaveLength(21);
-    expect(chase.systems).toHaveLength(3);
+    const chase = battleAt('c11', '20:37');
+    expect(chase.kills).toHaveLength(19);
+    expect(chase.systems).toHaveLength(2);
+    const before = run('c11').battles.find((battle) => hhmm(battle) === '20:27')!;
+    expect(before.kills).toHaveLength(2);
   });
 
-  it('15. c07：01:18 起跨 2 个虫洞星系共 12 封', () => {
+  it('15. c07：01:18 起跨 2 个虫洞星系共 11 封，49 分钟后那一封单独', () => {
     const battle = battleAt('c07', '01:18');
-    expect(battle.kills).toHaveLength(12);
+    expect(battle.kills).toHaveLength(11);
     expect(battle.systems).toHaveLength(2);
+    expect(run('c07').isolated.some((kill) => kill.time.slice(11, 16) === '02:54')).toBe(true);
   });
 });
 
