@@ -18,7 +18,10 @@ export const zkillShipUrl = (shipTypeID: number): string =>
 
 /** 联盟/军团键（a:123、c:456）对应的 zKillboard 页面 */
 export const zkillPartyUrl = (party: PartyKey): string =>
-  zkillEntityUrl(party.startsWith('a:') ? 'alliance' : 'corporation', Number(party.slice(2)));
+  zkillEntityUrl(
+    party.startsWith('a:') ? 'alliance' : party.startsWith('p:') ? 'character' : 'corporation',
+    Number(party.slice(2)),
+  );
 
 export interface KillListRow {
   killmailID: number;

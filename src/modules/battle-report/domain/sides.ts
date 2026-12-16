@@ -1,4 +1,5 @@
-import { isPvpKill } from './engagement';
+import { battleEnv, type BattleEnv } from './env';
+import { isPvpKill, MILITIA_CORPORATION_IDS, NPC_CORPORATION_MAX_ID } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -8,8 +9,9 @@ import type { BattleKill } from './types';
  * - 同盟边：同一封击杀里一起出现的攻击者；
  * - 敌对边：攻击者 → 受害者。
  * 先用同盟边连通分量成"拨"，再用敌对边把"同时是敌人"的连接剪掉（蓝加蓝、路人蹭伤害）；
- * 只在受害者位置出现、没有同盟证据的一方，归到攻击它的那拨的对立面；
- * 占参战者不到 5% 的拨并入"其他"。
+ * 只在受害者位置出现、没有同盟证据的一方各自单独一方（玩家可以手动合并），
+ * 唯一的例外是虫洞驻地：建筑的主人，和建筑被打前后一小时内被同一批人打掉的受害方，是同一个势力；
+ * 人数和参与击杀数都不到 5% 的拨并入"其他"。
  */
 
 export const OTHER_SIDE = 'other';
@@ -18,11 +20,23 @@ export const EXCLUDED_SIDE = 'excluded';
 
 export type PartyKey = string;
 
+/**
+ * 联盟，没联盟用军团。NPC 军团（ID < 2000000，阵营战民兵除外）按角色算：玩家会用 NPC 军团的小号，
+ * 同一个 NPC 军团不代表同一方；没有角色的返回 undefined。
+ */
 export const partyKeyOf = (ids: {
   allianceID?: number;
   corporationID?: number;
-}): PartyKey | undefined =>
-  ids.allianceID ? `a:${ids.allianceID}` : ids.corporationID ? `c:${ids.corporationID}` : undefined;
+  characterID?: number;
+}): PartyKey | undefined => {
+  if (ids.allianceID) return `a:${ids.allianceID}`;
+  const corporationID = ids.corporationID;
+  if (!corporationID) return undefined;
+  if (corporationID < NPC_CORPORATION_MAX_ID && !MILITIA_CORPORATION_IDS.has(corporationID)) {
+    return ids.characterID ? `p:${ids.characterID}` : undefined;
+  }
+  return `c:${corporationID}`;
+};
 
 export interface SideGroup {
   /** `side-1`…，按参战者从多到少 */
@@ -41,11 +55,22 @@ export interface SideClustering {
 }
 
 export interface SideOptions {
-  /** 低于参战者总数这个比例的拨并入"其他" */
+  /** 人数占比和参与击杀数占比都低于这个比例的拨并入"其他" */
   minShare: number;
+  /** 虫洞驻地和建筑船型 */
+  env: BattleEnv;
+  /** 虫洞里建筑被打后，前后多久内的损失算它掉出来的 */
+  residencyWindowMs: number;
 }
 
-export const DEFAULT_SIDE_OPTIONS: SideOptions = { minShare: 0.05 };
+export const DEFAULT_SIDE_OPTIONS: SideOptions = {
+  minShare: 0.05,
+  env: battleEnv,
+  residencyWindowMs: 60 * 60_000,
+};
+
+/** 逃生舱（胶囊和新手胶囊）：丢了逃生舱说明人当时在飞 */
+const POD_TYPE_IDS: ReadonlySet<number> = new Set([670, 33328]);
 
 const bump = <K>(map: Map<K, number>, key: K, by = 1) => map.set(key, (map.get(key) ?? 0) + by);
 
@@ -62,8 +87,8 @@ export function clusterSides(
   const attackerAppearances = new Map<PartyKey, number>();
   const friendly = new Map<string, number>();
   const hostile = new Map<string, number>(); // `${attacker}>${victim}`
-  const killedBy = new Map<PartyKey, Map<PartyKey, number>>();
   const members = new Map<PartyKey, Set<number>>();
+  const involved = new Map<PartyKey, Set<number>>();
 
   const addMember = (party: PartyKey, characterID?: number) => {
     const set = members.get(party) ?? new Set<number>();
@@ -73,7 +98,13 @@ export function clusterSides(
     members.set(party, set);
   };
 
-  for (const kill of kills) {
+  const touch = (party: PartyKey, index: number) => {
+    const set = involved.get(party) ?? new Set<number>();
+    set.add(index);
+    involved.set(party, set);
+  };
+
+  kills.forEach((kill, killIndex) => {
     const victim = partyKeyOf(kill.victim);
     const attackers = new Set<PartyKey>();
     for (const attacker of kill.attackers) {
@@ -81,11 +112,13 @@ export function clusterSides(
       if (party) {
         attackers.add(party);
         addMember(party, attacker.characterID);
+        touch(party, killIndex);
       }
     }
     if (victim) {
       addMember(victim, kill.victim.characterID);
       bump(appearances, victim);
+      touch(victim, killIndex);
     }
     const list = [...attackers];
     for (const party of list) {
@@ -105,12 +138,9 @@ export function clusterSides(
           continue;
         }
         bump(hostile, `${party}>${victim}`);
-        const byVictim = killedBy.get(victim) ?? new Map<PartyKey, number>();
-        bump(byVictim, party);
-        killedBy.set(victim, byVictim);
       }
     }
-  }
+  });
 
   const parties = [...appearances.keys()];
   const parent = new Map<PartyKey, PartyKey>(parties.map((party) => [party, party]));
@@ -141,6 +171,49 @@ export function clusterSides(
     parent.set(find(a), find(b));
   }
 
+  // 虫洞驻地：建筑的主人和建筑被打前后一小时内被同一批人打掉的受害方是同一个势力。
+  // 没有资产安全的虫洞里，建筑被打后里面的船会掉出来被打掉；丢了逃生舱的那方当时人在飞，可能是来救的或路过的，不并
+  const structureKills = kills.filter(
+    (kill) =>
+      options.env.isResidentialWormhole(kill.solarSystemID) &&
+      options.env.structureTypeIDs.has(kill.victim.shipTypeID),
+  );
+  if (structureKills.length > 0) {
+    const owners = structureKills
+      .map((kill) => partyKeyOf(kill.victim))
+      .filter((party): party is PartyKey => party !== undefined);
+    const resident = owners[0];
+    if (resident) {
+      for (const owner of owners) parent.set(find(owner), find(resident));
+      const withPod = new Set<PartyKey>();
+      for (const kill of kills) {
+        const party = partyKeyOf(kill.victim);
+        if (party && POD_TYPE_IDS.has(kill.victim.shipTypeID)) withPod.add(party);
+      }
+      const structureInfo = structureKills.map((kill) => ({
+        at: Date.parse(kill.time),
+        attackers: new Set(
+          kill.attackers.map((attacker) => attacker.characterID).filter((id): id is number => !!id),
+        ),
+      }));
+      for (const kill of kills) {
+        const party = partyKeyOf(kill.victim);
+        if (!party || attackerAppearances.has(party) || withPod.has(party)) continue;
+        if (find(party) === find(resident)) continue;
+        if (!options.env.isResidentialWormhole(kill.solarSystemID)) continue;
+        const at = Date.parse(kill.time);
+        const hit = structureInfo.some(
+          (structure) =>
+            Math.abs(structure.at - at) <= options.residencyWindowMs &&
+            kill.attackers.some(
+              (attacker) => attacker.characterID && structure.attackers.has(attacker.characterID),
+            ),
+        );
+        if (hit) parent.set(find(party), find(resident));
+      }
+    }
+  }
+
   const groups = new Map<PartyKey, PartyKey[]>();
   for (const party of parties) {
     const root = find(party);
@@ -156,45 +229,13 @@ export function clusterSides(
     }
     return ids.size;
   };
-
-  // 只当过受害者、没有同盟证据的一方：归到攻击它的那拨的对立面（最大的其他拨）
-  const rootOf = (party: PartyKey) => find(party);
-  const victimOnly = parties.filter(
-    (party) => !attackerAppearances.has(party) && groups.get(rootOf(party))!.length === 1,
-  );
-  const anchors = new Map<PartyKey, PartyKey>();
-  for (const party of victimOnly) {
-    const killers = killedBy.get(party);
-    if (!killers) {
-      continue;
+  const participation = (partiesInGroup: PartyKey[]) => {
+    const ids = new Set<number>();
+    for (const party of partiesInGroup) {
+      for (const index of involved.get(party) ?? []) ids.add(index);
     }
-    const weightByGroup = new Map<PartyKey, number>();
-    for (const [killer, count] of killers) {
-      bump(weightByGroup, rootOf(killer), count);
-    }
-    const mainKillerGroup = [...weightByGroup.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    const candidates = [...groups.entries()]
-      .filter(
-        ([root, list]) =>
-          !weightByGroup.has(root) &&
-          root !== rootOf(party) &&
-          list.some((p) => attackerAppearances.has(p)),
-      )
-      .sort((a, b) => headcount(b[1]) - headcount(a[1]));
-    let target: PartyKey | undefined = candidates[0]?.[0];
-    if (!target && mainKillerGroup) {
-      // 没有别的拨可归时，被同一拨打的受害方合并成同一拨
-      target = anchors.get(mainKillerGroup);
-      if (!target) {
-        anchors.set(mainKillerGroup, rootOf(party));
-      }
-    }
-    if (target) {
-      groups.delete(rootOf(party));
-      parent.set(party, target);
-      groups.set(target, [...groups.get(target)!, party]);
-    }
-  }
+    return ids.size;
+  };
 
   const total = headcount(parties) || 1;
   const sized = [...groups.values()]
@@ -205,7 +246,10 @@ export function clusterSides(
   const other: PartyKey[] = [];
   const assignment = new Map<PartyKey, string>();
   for (const { list, count } of sized) {
-    if (count / total < options.minShare) {
+    if (
+      count / total < options.minShare &&
+      participation(list) / (kills.length || 1) < options.minShare
+    ) {
       other.push(...list);
       continue;
     }

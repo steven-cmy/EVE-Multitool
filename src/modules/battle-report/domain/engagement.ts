@@ -1,12 +1,40 @@
+import { battleEnv } from './env';
 import type { BattleKill } from './types';
 
 /**
  * 遭遇（Engagement）聚类：同星系、时间接近、位置在同一个 grid 附近的击杀。
  * 不跨星门/虫洞，也不把星系内相距很远的地点并在一起。
  *
- * 位置用 ESI 受害者坐标（米）。一个 grid 的范围是数万公里以上，所以距离阈值取 10 万 km，
- * 偏大一点好过把同一个战场拆开；真实战斗拿到后再按位置分布调参。
+ * 位置用 ESI 受害者坐标（米）。距离阈值取 1 万 km：同星系 5 分钟内的击杀对里，1 万 km 以内的
+ * 绝大多数有共同角色，1 万到 10 万 km 那一段基本是同一时间在不同地点的不相干交火。
+ *
+ * 聚类之后再按对手拆一次（见 `splitByOpponent`）：同一伙人在几分钟里分别打互不相干的几拨人，
+ * 每拨单独成一场；只有双方互有损失的混战、以及混战进行中被卷进来的第三方，才算同一场。
  */
+
+/** 势力战争民兵军团：虽然是 NPC 军团，但里面是真人，照常当一方 */
+export const MILITIA_CORPORATION_IDS: ReadonlySet<number> = new Set([
+  1_000_179, 1_000_180, 1_000_181, 1_000_182, 1_000_436, 1_000_437,
+]);
+
+export const NPC_CORPORATION_MAX_ID = 2_000_000;
+
+/**
+ * 阵营标识：联盟，没有联盟用军团。NPC 军团（ID < 2000000，民兵除外）返回 undefined：
+ * 玩家会用 NPC 军团的小号，同一个 NPC 军团不代表同一方。
+ */
+export const sideKey = (entity: {
+  allianceID?: number;
+  corporationID?: number;
+}): string | undefined => {
+  if (entity.allianceID) return `a:${entity.allianceID}`;
+  const corporationID = entity.corporationID;
+  if (!corporationID) return undefined;
+  if (corporationID < NPC_CORPORATION_MAX_ID && !MILITIA_CORPORATION_IDS.has(corporationID)) {
+    return undefined;
+  }
+  return `c:${corporationID}`;
+};
 
 export interface EngagementOptions {
   /** 间隔不超过它就连边（位置也要近） */
@@ -17,13 +45,34 @@ export interface EngagementOptions {
   maxDistanceMeters: number;
   /** 少于这个数量的聚类不算遭遇 */
   minKills: number;
+  /** 聚类之后按对手再拆一次 */
+  splitByOpponent: boolean;
+  /** 单方组并入混战组时，双方时间范围各自前后放宽多久 */
+  brawlAbsorbPadMs: number;
+  /** 一起被打掉的联合舰队：主力组至少几封、最长跨度、前后放宽多久 */
+  fleetWipeMinKills: number;
+  fleetWipeMaxSpanMs: number;
+  fleetWipePadMs: number;
+  /** 虫洞里同时被清的几方：每组至少几封、时间重叠占较短一组跨度的比例 */
+  siegeMinKills: number;
+  siegeOverlap: number;
+  /** 这个星系是不是可驻地的虫洞（虫洞里同时被清的几方只在这里合并） */
+  isResidentialWormhole: (systemID: number) => boolean;
 }
 
 export const DEFAULT_ENGAGEMENT_OPTIONS: EngagementOptions = {
   maxGapMs: 5 * 60_000,
   softGapMs: 10 * 60_000,
-  maxDistanceMeters: 100_000_000,
+  maxDistanceMeters: 10_000_000,
   minKills: 2,
+  splitByOpponent: true,
+  brawlAbsorbPadMs: 5 * 60_000,
+  fleetWipeMinKills: 5,
+  fleetWipeMaxSpanMs: 10 * 60_000,
+  fleetWipePadMs: 60_000,
+  siegeMinKills: 5,
+  siegeOverlap: 0.5,
+  isResidentialWormhole: (systemID) => battleEnv.isResidentialWormhole(systemID),
 };
 
 export interface Engagement {
@@ -76,6 +125,238 @@ export const isPvpKill = (kill: BattleKill): boolean => {
   }
   return kill.attackers.some((attacker) => attacker.characterID || attacker.corporationID);
 };
+
+
+interface GroupInfo {
+  kills: BattleKill[];
+  start: number;
+  end: number;
+  attackerSides: Set<string>;
+  victimSides: Set<string>;
+  attackerChars: Set<number>;
+  allChars: Set<number>;
+  brawl: boolean;
+}
+
+const infoOf = (kills: BattleKill[]): GroupInfo => {
+  const attackerSides = new Set<string>();
+  const victimSides = new Set<string>();
+  const attackerChars = new Set<number>();
+  const allChars = new Set<number>();
+  let start = Infinity;
+  let end = -Infinity;
+  for (const kill of kills) {
+    const at = Date.parse(kill.time);
+    start = Math.min(start, at);
+    end = Math.max(end, at);
+    const victim = sideKey(kill.victim);
+    if (victim) victimSides.add(victim);
+    if (kill.victim.characterID) allChars.add(kill.victim.characterID);
+    for (const attacker of kill.attackers) {
+      const side = sideKey(attacker);
+      if (side) attackerSides.add(side);
+      if (attacker.characterID) {
+        attackerChars.add(attacker.characterID);
+        allChars.add(attacker.characterID);
+      }
+    }
+  }
+  let brawl = false;
+  for (const side of attackerSides) {
+    if (victimSides.has(side)) {
+      brawl = true;
+      break;
+    }
+  }
+  return { kills, start, end, attackerSides, victimSides, attackerChars, allChars, brawl };
+};
+
+const intersects = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => {
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  for (const item of small) if (large.has(item)) return true;
+  return false;
+};
+
+const countShared = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): number => {
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  let count = 0;
+  for (const item of small) if (large.has(item)) count += 1;
+  return count;
+};
+
+/** 按对手把一个时空聚类拆成几组：每组 = 同一拨人的陆续损失、互有损失的混战，以及混战里被卷进来的第三方 */
+function splitCluster(
+  list: BattleKill[],
+  systemID: number,
+  options: EngagementOptions,
+): BattleKill[][] {
+  const count = list.length;
+  const parent = list.map((_, index) => index);
+  const find = (index: number): number => {
+    while (parent[index] !== index) {
+      parent[index] = parent[parent[index]!]!;
+      index = parent[index]!;
+    }
+    return index;
+  };
+  const union = (a: number, b: number) => {
+    parent[find(a)] = find(b);
+  };
+
+  const victimSides = list.map((kill) => sideKey(kill.victim));
+  const attackerSideSets = list.map((kill) => {
+    const sides = new Set<string>();
+    for (const attacker of kill.attackers) {
+      const side = sideKey(attacker);
+      if (side) sides.add(side);
+    }
+    return sides;
+  });
+
+  // 1. 受害者阵营相同
+  const firstOfVictim = new Map<string, number>();
+  victimSides.forEach((side, index) => {
+    if (!side) return;
+    const first = firstOfVictim.get(side);
+    if (first === undefined) firstOfVictim.set(side, index);
+    else union(index, first);
+  });
+
+  // 2. 互有损失：一封的受害者阵营出现在另一封的攻击者阵营里
+  attackerSideSets.forEach((sides, index) => {
+    for (const side of sides) {
+      const first = firstOfVictim.get(side);
+      if (first !== undefined) union(index, first);
+    }
+  });
+
+  // 3. 同一角色的船和逃生舱；受害者角色出现在另一封的攻击者里
+  const killsOfAttacker = new Map<number, number[]>();
+  list.forEach((kill, index) => {
+    for (const attacker of kill.attackers) {
+      if (!attacker.characterID) continue;
+      const kills = killsOfAttacker.get(attacker.characterID) ?? [];
+      if (kills[kills.length - 1] !== index) kills.push(index);
+      killsOfAttacker.set(attacker.characterID, kills);
+    }
+  });
+  const firstOfVictimChar = new Map<number, number>();
+  list.forEach((kill, index) => {
+    const character = kill.victim.characterID;
+    if (!character) return;
+    const first = firstOfVictimChar.get(character);
+    if (first === undefined) firstOfVictimChar.set(character, index);
+    else union(index, first);
+    for (const other of killsOfAttacker.get(character) ?? []) union(index, other);
+  });
+
+  const raw = new Map<number, BattleKill[]>();
+  for (let index = 0; index < count; index += 1) {
+    const root = find(index);
+    const group = raw.get(root) ?? [];
+    group.push(list[index]!);
+    raw.set(root, group);
+  }
+  let groups = [...raw.values()].map(infoOf);
+
+  // 混战吸收第三方
+  const brawls = groups.filter((group) => group.brawl);
+  const singles = groups.filter((group) => !group.brawl);
+  const pad = options.brawlAbsorbPadMs;
+  const absorbed = new Map<GroupInfo, GroupInfo[]>();
+  const leftover: GroupInfo[] = [];
+  for (const single of singles) {
+    let best: GroupInfo | undefined;
+    let bestScore = 0;
+    for (const brawl of brawls) {
+      if (single.start - pad > brawl.end + pad || brawl.start - pad > single.end + pad) continue;
+      const sidesMatch =
+        intersects(single.attackerSides, brawl.attackerSides) ||
+        intersects(single.attackerSides, brawl.victimSides);
+      const shared = countShared(single.attackerChars, brawl.allChars);
+      if (!sidesMatch && shared === 0) continue;
+      const score = shared + (sidesMatch ? 5 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = brawl;
+      }
+    }
+    if (best) absorbed.set(best, [...(absorbed.get(best) ?? []), single]);
+    else leftover.push(single);
+  }
+  groups = brawls.map((brawl) =>
+    absorbed.has(brawl)
+      ? infoOf([...brawl.kills, ...absorbed.get(brawl)!.flatMap((group) => group.kills)])
+      : brawl,
+  );
+
+  // 一起被打掉的联合舰队
+  const merged = new Set<GroupInfo>();
+  const wiped: GroupInfo[] = [];
+  const bySize = [...leftover].sort((a, b) => b.kills.length - a.kills.length || a.start - b.start);
+  for (const main of bySize) {
+    if (merged.has(main)) continue;
+    let result = main;
+    if (
+      main.kills.length >= options.fleetWipeMinKills &&
+      main.end - main.start <= options.fleetWipeMaxSpanMs
+    ) {
+      const taken: GroupInfo[] = [];
+      for (const other of bySize) {
+        if (other === main || merged.has(other)) continue;
+        if (other.kills.length > main.kills.length) continue;
+        if (
+          other.start < main.start - options.fleetWipePadMs ||
+          other.end > main.end + options.fleetWipePadMs
+        ) {
+          continue;
+        }
+        if (
+          intersects(other.attackerSides, main.attackerSides) ||
+          intersects(other.attackerChars, main.attackerChars)
+        ) {
+          taken.push(other);
+        }
+      }
+      if (taken.length > 0) {
+        for (const other of taken) merged.add(other);
+        result = infoOf([...main.kills, ...taken.flatMap((group) => group.kills)]);
+      }
+    }
+    wiped.push(result);
+  }
+
+  // 虫洞里同时被清的几方
+  let remaining = wiped;
+  if (options.isResidentialWormhole(systemID)) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      outer: for (let i = 0; i < remaining.length; i += 1) {
+        const x = remaining[i]!;
+        if (x.kills.length < options.siegeMinKills) continue;
+        for (let j = i + 1; j < remaining.length; j += 1) {
+          const y = remaining[j]!;
+          if (y.kills.length < options.siegeMinKills) continue;
+          if (!intersects(x.attackerSides, y.attackerSides)) continue;
+          const overlap = Math.min(x.end, y.end) - Math.max(x.start, y.start);
+          const shorter = Math.min(x.end - x.start, y.end - y.start);
+          if (overlap < options.siegeOverlap * shorter) continue;
+          remaining = remaining.filter((_, index) => index !== i && index !== j);
+          remaining.push(infoOf([...x.kills, ...y.kills]));
+          changed = true;
+          break outer;
+        }
+      }
+    }
+  }
+
+  return [...groups, ...remaining].map((group) =>
+    [...group.kills].sort(
+      (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
+    ),
+  );
+}
 
 export function clusterEngagements(
   kills: BattleKill[],
@@ -143,7 +424,12 @@ export function clusterEngagements(
       groups.set(root, group);
     });
 
-    for (const group of groups.values()) {
+    const finalGroups = [...groups.values()].flatMap((group) =>
+      options.splitByOpponent && group.length > 1
+        ? splitCluster(group, solarSystemID, options)
+        : [group],
+    );
+    for (const group of finalGroups) {
       if (group.length < options.minKills) {
         isolated.push(...group);
         continue;

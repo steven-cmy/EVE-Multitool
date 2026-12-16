@@ -81,7 +81,8 @@ export function useBrDetail(deps: BrDetailDeps) {
       : 0;
   });
   const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
-  const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
+  const partyCategory = (key: string) =>
+    key.startsWith('a:') ? 'alliances' : key.startsWith('p:') ? 'characters' : 'corporations';
   const partyId = (key: string) => Number(key.slice(2));
   /** 死过的船链到那条击杀，没死过的链到 zKill 的船型页 */
   const lossUrl = (killmailID: number | undefined, shipTypeID?: number): string | undefined =>
@@ -105,7 +106,7 @@ export function useBrDetail(deps: BrDetailDeps) {
     [nameOf(pilot.allianceID), nameOf(pilot.corporationID)].filter(Boolean).join(' · ');
   /** 一个参与方写成"联盟名 · 军团名"：联盟在前；没有联盟时军团名占联盟的位置，只写一个名字 */
   const groupParts = (sideId: string, party: string): { main: string; sub: string } => {
-    if (party.startsWith('c:')) return { main: partyName(party), sub: '' };
+    if (!party.startsWith('a:')) return { main: partyName(party), sub: '' };
     return { main: partyName(party), sub: groupCorps(sideId, party) };
   };
   /** 联盟下面实际出现的军团名 */
