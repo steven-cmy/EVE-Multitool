@@ -674,7 +674,8 @@ async fn an_old_kills_days_table_gets_the_new_columns() {
     }
     let db = KillsDb::open(dir.to_str().unwrap());
     let record = db.day_record("2026-12-09").await.unwrap().unwrap();
-    assert!(record.complete, "the old record is kept");
+    // 记录保留，但这个旧库没有原文列：标成未完成、等归档回填重写
+    assert_eq!((record.kills, record.complete, record.size), (5, false, -1));
     assert_eq!(record.zkill, 0);
-    assert_eq!(db.status(90).await.unwrap().archive_days, 1);
+    assert_eq!(db.status(90).await.unwrap().archive_days, 0);
 }

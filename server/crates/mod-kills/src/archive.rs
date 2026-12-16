@@ -16,7 +16,7 @@ use tracing::{debug, error, info, warn};
 use eve_mod_esi::client::{UpstreamClient, UpstreamError};
 
 use crate::collector::{remember_block, R2z2Client, R2z2Error};
-use crate::db::{DayRecord, KillsDb};
+use crate::db::{DayRecord, KillsDb, RAW_REBUILD_KEY, REBUILD_SIZE};
 use crate::model::ArchiveKill;
 use crate::time::{day_start, day_string};
 
@@ -257,14 +257,8 @@ async fn fetch_missing(
             .get(&format!("/killmails/{id}/{hash}/"))
             .await
         {
-            Ok(upstream) => match serde_json::from_slice::<serde_json::Value>(&upstream.body) {
-                Ok(mut value) => {
-                    value["killmail_id"] = serde_json::json!(id);
-                    match serde_json::from_value::<ArchiveKill>(value) {
-                        Ok(kill) => fetched.push((hash, kill)),
-                        Err(error) => warn!(%error, id, "cannot read the esi killmail"),
-                    }
-                }
+            Ok(upstream) => match ArchiveKill::from_slice_with_id(id, &upstream.body) {
+                Ok(kill) => fetched.push((hash, kill)),
                 Err(error) => warn!(%error, id, "cannot read the esi killmail"),
             },
             // 这一封 ESI 没有（或被拒）：跳过，别的照取
@@ -342,7 +336,9 @@ async fn process_day(
     let mut stored = db.count_between(range.0, range.1).await.map_err(db_error)?;
     let mut ingested: Option<i64> = None;
     let short = |stored: i64| expected.is_none_or(|expected| stored < expected);
-    if short(stored) && seen_size != Some(size) {
+    // 原文列是后加的：迁移把每一天的大小记成 REBUILD_SIZE，这样的天条数够了也重新下载一遍
+    let rebuild = seen_size == Some(REBUILD_SIZE);
+    if (short(stored) || rebuild) && seen_size != Some(size) {
         ingested = Some(ingest_day(client, db, day).await?);
         stored = db.count_between(range.0, range.1).await.map_err(db_error)?;
     }
@@ -443,6 +439,18 @@ pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i
             }
         }
     }
+    // 等着重写原文的天：保留期内的都要重下，不限于回填范围
+    if let Ok(rebuild) = db.rebuild_days().await {
+        for day in rebuild {
+            let Some((from, _)) = day_range(&day) else {
+                continue;
+            };
+            let back = (today - from) / 86_400;
+            if back >= 1 && !backs.contains(&back) {
+                backs.push(back);
+            }
+        }
+    }
     let mut indexes: HashMap<String, HashMap<String, i64>> = HashMap::new();
     let mut finished = true;
     for back in backs {
@@ -496,6 +504,11 @@ pub async fn run_round(client: &ArchiveClient, db: &KillsDb, days: u32, today: i
                 finished = false;
                 tokio::time::sleep(GAP_BETWEEN_FILES).await;
             }
+        }
+    }
+    if finished {
+        if let Err(error) = db.set_state_i64(RAW_REBUILD_KEY, 0).await {
+            warn!(%error, "cannot record the raw rebuild");
         }
     }
     if first_pass && finished {

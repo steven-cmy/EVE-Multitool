@@ -258,6 +258,28 @@
         }
       }
     },
+    "/v1/kills/fw": {
+      "get": {
+        "tags": [],
+        "summary": "势力战争的敌对对子和民兵军团，每天刷新一次。",
+        "operationId": "faction_warfare",
+        "responses": {
+          "200": {
+            "description": "势力战争数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactionWarfare"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没取到过"
+          }
+        }
+      }
+    },
     "/v1/kills/ids": {
       "post": {
         "tags": [],
@@ -1328,6 +1350,42 @@
           }
         }
       },
+      "FactionWarfare": {
+        "type": "object",
+        "required": [
+          "wars",
+          "militia",
+          "fetchedAt"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "string",
+            "description": "两份数据里较旧那份的取得时间"
+          },
+          "militia": {
+            "type": "object",
+            "description": "势力 ID → 民兵军团 ID",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "wars": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "有向敌对对子 `[势力, 敌对势力]`"
+          }
+        }
+      },
       "HistoryEntry": {
         "type": "object",
         "description": "历史走势的一天（星域级日线）。",
@@ -1494,6 +1552,13 @@
             "type": "integer",
             "format": "int64"
           },
+          "factionID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
           "finalBlow": {
             "type": "boolean"
           },
@@ -1598,6 +1663,13 @@
             "type": "integer",
             "format": "int64"
           },
+          "factionID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
           "shipTypeID": {
             "type": "integer",
             "format": "int64"
@@ -1665,7 +1737,8 @@
           "holesSkipped",
           "shortDays",
           "shares",
-          "pinnedKills"
+          "pinnedKills",
+          "missingRaw"
         ],
         "properties": {
           "archiveDays": {
@@ -1696,6 +1769,11 @@
             "type": "integer",
             "format": "int64",
             "description": "已处理到的 R2Z2 序号，还没开始时为 0"
+          },
+          "missingRaw": {
+            "type": "integer",
+            "format": "int64",
+            "description": "还没存下 ESI 原文的击杀数"
           },
           "names": {
             "type": "integer",

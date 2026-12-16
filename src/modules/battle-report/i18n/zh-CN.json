@@ -109,6 +109,7 @@
         "straggler": "大战后的零星补刀",
         "same-spot": "同一地点，接着打",
         "residency": "虫洞建筑被打，掉出来的船",
+        "same-sides": "同一星系，同样的两方 15 分钟内接着打",
         "manual": "手动合并"
       },
       "confidence": {

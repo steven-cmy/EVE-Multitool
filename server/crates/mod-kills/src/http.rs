@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
 use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
+use crate::fw::FactionWarfare;
 use crate::model::{
     Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
     ZkbRequestResult,
@@ -555,6 +556,7 @@ async fn get_share(State(state): Shared, Path(code): Path<String>) -> Response {
 pub fn routes(state: Arc<KillsState>) -> Router {
     Router::new()
         .route("/status", get(status))
+        .route("/fw", get(faction_warfare))
         .route("/window", get(window))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
@@ -574,6 +576,20 @@ pub fn routes(state: Arc<KillsState>) -> Router {
 /// 单次查询条数上限，写进文档。
 pub const RESULT_LIMIT: i64 = MAX_RESULT;
 
+/// 势力战争的敌对对子和民兵军团，每天刷新一次。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/fw",
+    responses((status = 200, description = "势力战争数据", body = FactionWarfare), (status = 503, description = "还没取到过"))
+)]
+async fn faction_warfare(State(state): Shared) -> Response {
+    match crate::fw::stored(&state.db).await {
+        Ok(Some(data)) => cached(Json(data).into_response(), "public, max-age=3600"),
+        Ok(None) => error(StatusCode::SERVICE_UNAVAILABLE, "fw_unavailable"),
+        Err(failure) => database_error(&failure),
+    }
+}
+
 #[derive(OpenApi)]
 #[openapi(
     paths(
@@ -587,7 +603,8 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
         missing,
         by_ids,
         create_share,
-        get_share
+        get_share,
+        faction_warfare
     ),
     components(schemas(
         Kill,
@@ -606,7 +623,8 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
         MissingResult,
         ShareRequest,
         ShareCreated,
-        Share
+        Share,
+        FactionWarfare
     ))
 )]
 pub struct KillsApi;

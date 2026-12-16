@@ -76,6 +76,7 @@ export function useBrSides(deps: BrSidesDeps) {
         id === OTHER_SIDE
           ? analysis.other
           : (analysis.sides.find((side) => side.id === id)?.parties ?? []);
+      const faction = analysis.sides.find((side) => side.id === id)?.factionID;
       const shown = parties.slice(0, MAX_PARTIES).map(partyName).join(', ');
       return [
         {
@@ -83,7 +84,9 @@ export function useBrSides(deps: BrSidesDeps) {
           label:
             id === OTHER_SIDE
               ? i18n.t('br.detail.other')
-              : i18n.t('br.detail.side', { n: index + 1 }),
+              : faction
+                ? partyName(`f:${faction}`)
+                : i18n.t('br.detail.side', { n: index + 1 }),
           parties:
             parties.length > MAX_PARTIES ? `${shown} +${parties.length - MAX_PARTIES}` : shown,
           partyKeys: parties,

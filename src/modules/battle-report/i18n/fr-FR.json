@@ -109,6 +109,7 @@
         "straggler": "Retardataires abattus après un gros combat",
         "same-spot": "Même endroit, le combat a continué",
         "residency": "Structure de trou de ver attaquée, vaisseaux perdus autour",
+        "same-sides": "Même système, les deux mêmes camps se sont de nouveau affrontés en moins de 15 minutes",
         "manual": "Fusionnées à la main"
       },
       "confidence": {

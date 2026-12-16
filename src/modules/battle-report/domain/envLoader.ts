@@ -1,7 +1,9 @@
+import { backendBase, backendUrl } from '@/core/backend';
 import { getSystemRow } from '@/core/industry';
 import { getSolarSystem, listGroupsByCategory, listTypeIdsByGroup } from '@/core/sde/queries';
 import {
   battleEnv,
+  type FactionWarfareData,
   isResidentialWormhole,
   isWormholeSystemID,
   STRUCTURE_CATEGORY_IDS,
@@ -22,7 +24,9 @@ const loadStructureTypes = (): Promise<void> => {
       const ids = new Set<number>();
       for (const categoryID of STRUCTURE_CATEGORY_IDS) {
         const groups = await listGroupsByCategory(categoryID);
-        const lists = await Promise.all(groups.map((group) => listTypeIdsByGroup(group.groupID, true)));
+        const lists = await Promise.all(
+          groups.map((group) => listTypeIdsByGroup(group.groupID, true)),
+        );
         for (const list of lists) for (const id of list) ids.add(id);
       }
       battleEnv.setStructureTypes(ids);
@@ -32,6 +36,37 @@ const loadStructureTypes = (): Promise<void> => {
   }
   return structureTypes;
 };
+
+const FW_TIMEOUT_MS = 5000;
+/** 敌对关系会变，拿到之后隔这么久再取 */
+const FW_TTL_MS = 6 * 3_600_000;
+let factionWarfareAt: number | undefined;
+
+/**
+ * 势力战争的敌对关系和民兵军团，归类击杀之前取好。取不到（没配后端、离线、旧版本后端）
+ * 就保持现状：不启用势力规则。
+ */
+export async function loadFactionWarfare(
+  fetchImpl: typeof fetch = fetch,
+  now: number = Date.now(),
+): Promise<void> {
+  if (!backendBase()) return;
+  if (factionWarfareAt !== undefined && now - factionWarfareAt < FW_TTL_MS) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FW_TIMEOUT_MS);
+  try {
+    const response = await fetchImpl(backendUrl('/v1/kills/fw'), { signal: controller.signal });
+    if (!response.ok) return;
+    const data = (await response.json()) as FactionWarfareData;
+    if (!Array.isArray(data?.wars) || !data.militia) return;
+    battleEnv.setFactionWarfare(data);
+    factionWarfareAt = now;
+  } catch {
+    // 下次查询再试
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function loadBattleEnv(systemIDs: Iterable<number>): Promise<void> {
   const jobs: Promise<void>[] = [loadStructureTypes()];

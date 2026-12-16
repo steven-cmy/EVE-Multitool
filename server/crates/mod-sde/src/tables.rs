@@ -19,6 +19,7 @@ pub const RECORD_TABLES: &[&str] = &[
     "mapConstellations",
     "npcStations",
     "planetSchematics",
+    "factions",
 ];
 
 /// 可以整表取的小表（整表 jsonl 不超过几 MB）。`types`、`typeDogma` 这类大表绝不能整表取。
@@ -34,6 +35,7 @@ pub const TABLE_TABLES: &[&str] = &[
     "compressibleTypes",
     "blueprints",
     "planetSchematics",
+    "factions",
 ];
 
 pub fn is_record_table(name: &str) -> bool {

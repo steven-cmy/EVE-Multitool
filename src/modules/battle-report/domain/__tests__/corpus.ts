@@ -20,6 +20,29 @@ interface WindowFile {
   windows: { response: { kills: BattleKill[] } }[];
 }
 
+interface FactionRow {
+  v: number | null;
+  vc: number | null;
+  a: [number | null, number | null, number | null][];
+}
+
+/** 语料的势力字段（scripts/build-battle-factions.mjs 从 zKill 的按天归档取的） */
+let factions: Record<string, FactionRow> | undefined;
+const withFactions = (kill: BattleKill): BattleKill => {
+  factions ??= JSON.parse(
+    gunzipSync(readFileSync(join(DIR, 'factions.json.gz'))).toString('utf8'),
+  ) as Record<string, FactionRow>;
+  const row = factions[String(kill.killmailID)]!;
+  return {
+    ...kill,
+    victim: { ...kill.victim, factionID: row.v ?? undefined },
+    attackers: kill.attackers.map((attacker, index) => ({
+      ...attacker,
+      factionID: row.a[index]?.[2] ?? undefined,
+    })),
+  };
+};
+
 /** 读一场语料：按 killmailID 去重各窗口的击杀，NPC 击杀照常保留 */
 export function loadCorpus(id: string): BattleKill[] {
   const file = JSON.parse(
@@ -31,7 +54,7 @@ export function loadCorpus(id: string): BattleKill[] {
       if (!byID.has(kill.killmailID)) byID.set(kill.killmailID, { ...kill, iskValue: 0 });
     }
   }
-  return [...byID.values()].map(dropNpcAttackers);
+  return [...byID.values()].map(withFactions).map(dropNpcAttackers);
 }
 
 export const CORPUS_IDS = Array.from(
@@ -58,10 +81,23 @@ export function corpusTopology(): Topology {
   });
 }
 
+/** 语料收集时的敌对关系（产品里从后端取） */
+const WARS = [
+  [500_003, 500_002],
+  [500_001, 500_004],
+  [500_011, 500_003],
+  [500_011, 500_002],
+  [500_010, 500_001],
+  [500_010, 500_004],
+];
+export const corpusHostile = (a: number, b: number): boolean =>
+  WARS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
 /** 注入式环境：不联网取 SDE；除席拉、破碎洞、漂流者洞外的虫洞都可驻地 */
 export const corpusEnv: BattleEnv = {
   isResidentialWormhole: (id) => id >= 31_000_000 && id <= 31_999_999 && !NON_RESIDENTIAL.has(id),
   structureTypeIDs: new Set(),
+  hostileFactions: corpusHostile,
 };
 const NON_RESIDENTIAL = new Set<number>([]);
 
@@ -72,12 +108,17 @@ export interface CorpusResult {
 }
 
 /** 遭遇聚类 → 战斗合并（孤立击杀参与）→ 相似分组 */
-export function runCorpus(id: string, topology = corpusTopology()): CorpusResult {
+export function runCorpus(
+  id: string,
+  topology = corpusTopology(),
+  env: BattleEnv = corpusEnv,
+): CorpusResult {
   const kills = loadCorpus(id);
   const { engagements, isolated } = clusterEngagements(kills, {
-    isResidentialWormhole: corpusEnv.isResidentialWormhole,
+    isResidentialWormhole: env.isResidentialWormhole,
+    env,
   });
-  const merged = mergeBattles(engagements, topology, { env: corpusEnv }, isolated);
+  const merged = mergeBattles(engagements, topology, { env }, isolated);
   return {
     battles: merged,
     isolated: leftoverIsolated(isolated, merged),
