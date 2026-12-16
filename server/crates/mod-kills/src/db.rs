@@ -13,7 +13,13 @@ use crate::model::{
     ArchiveKill, EsiKillmail, Kill, KillAttacker, KillItem, KillList, KillPosition, KillVictim,
     KillZkb, KillsStatus, R2z2Entry, ZkbInput,
 };
+use crate::raw::{Aggregate, RawParts};
 use crate::time::{format_iso, parse_iso};
+
+/// `kills_days.size` 的占位值：这一天要重新下载归档，把原文补进库里。
+pub const REBUILD_SIZE: i64 = -1;
+/// `kills_state` 里“归档还在重写历史”的标记。
+pub const RAW_REBUILD_KEY: &str = "raw_rebuild";
 
 pub const MAX_RESULT: i64 = 20_000;
 
@@ -68,6 +74,7 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_attacker_corp ON kills_attacker (corporation_id, kill_id)",
     "CREATE INDEX IF NOT EXISTS kills_attacker_alliance ON kills_attacker (alliance_id, kill_id)",
     "CREATE TABLE IF NOT EXISTS kills_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_doc (key TEXT PRIMARY KEY, value TEXT NOT NULL, fetched_at INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS kills_name (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT, fetched_at INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0, backlog INTEGER NOT NULL DEFAULT 0, weight INTEGER NOT NULL DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS kills_name_todo ON kills_name (next_try) WHERE name IS NULL",
     "CREATE INDEX IF NOT EXISTS kills_name_backlog ON kills_name (weight DESC) WHERE name IS NULL AND backlog = 1",
@@ -153,7 +160,7 @@ pub struct KillsDb {
 /// 归档回填每个事务写多少条。
 const ARCHIVE_BATCH: usize = 500;
 
-const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels, has_zkb, items";
+const KILL_COLUMNS: &str = "kill_id, hash, ts, system_id, victim_character, victim_corporation, victim_alliance, victim_ship, damage_taken, total_value, points, npc, solo, awox, location_id, pos_x, pos_y, pos_z, labels, has_zkb, items, victim_faction";
 
 impl KillsDb {
     /// 连接到数据目录下的 `kills.db`；连接是惰性的，表结构在第一次使用时建立。
@@ -268,6 +275,29 @@ impl KillsDb {
                     .execute(&mut *tx)
                     .await?;
                 }
+                // 原文和势力是后加的列：补上，并让归档回填把每一天重新写一遍
+                if !columns.iter().any(|column| column.get::<String, _>(1) == "raw") {
+                    for statement in [
+                        "ALTER TABLE kills_kill ADD COLUMN raw BLOB",
+                        "ALTER TABLE kills_kill ADD COLUMN victim_faction INTEGER",
+                        "ALTER TABLE kills_kill ADD COLUMN has_esi INTEGER NOT NULL DEFAULT 0",
+                        "ALTER TABLE kills_kill ADD COLUMN raw_next_try INTEGER NOT NULL DEFAULT 0",
+                        "ALTER TABLE kills_attacker ADD COLUMN faction_id INTEGER",
+                    ] {
+                        sqlx::query(statement).execute(&mut *tx).await?;
+                    }
+                    sqlx::query("UPDATE kills_days SET complete = 0, size = ?")
+                        .bind(REBUILD_SIZE)
+                        .execute(&mut *tx)
+                        .await?;
+                    sqlx::query("INSERT INTO kills_state (key, value) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET value = 1")
+                        .bind(RAW_REBUILD_KEY)
+                        .execute(&mut *tx)
+                        .await?;
+                }
+                sqlx::query("CREATE INDEX IF NOT EXISTS kills_kill_no_raw ON kills_kill (kill_id) WHERE has_esi = 0")
+                    .execute(&mut *tx)
+                    .await?;
                 sqlx::query("CREATE INDEX IF NOT EXISTS kills_kill_zkb_wanted ON kills_kill (zkb_wanted) WHERE has_zkb = 0 AND zkb_wanted > 0")
                     .execute(&mut *tx)
                     .await?;
@@ -288,6 +318,7 @@ impl KillsDb {
             &entry.hash,
             &entry.esi,
             Some(&entry.zkb),
+            Some(("r2z2", &entry.raw)),
         )
         .await?;
         transaction.commit().await?;
@@ -303,7 +334,17 @@ impl KillsDb {
         for batch in kills.chunks(ARCHIVE_BATCH) {
             let mut transaction = self.pool.begin().await?;
             for kill in batch {
-                if insert_in(&mut transaction, kill.killmail_id, "", &kill.esi, None).await? {
+                let raw = archive_parts(kill);
+                if insert_in(
+                    &mut transaction,
+                    kill.killmail_id,
+                    "",
+                    &kill.esi,
+                    None,
+                    Some(("everef", &raw)),
+                )
+                .await?
+                {
                     added += 1;
                 }
             }
@@ -322,7 +363,17 @@ impl KillsDb {
         for batch in kills.chunks(ARCHIVE_BATCH) {
             let mut transaction = self.pool.begin().await?;
             for (hash, kill) in batch {
-                if insert_in(&mut transaction, kill.killmail_id, hash, &kill.esi, None).await? {
+                let raw = archive_parts(kill);
+                if insert_in(
+                    &mut transaction,
+                    kill.killmail_id,
+                    hash,
+                    &kill.esi,
+                    None,
+                    Some(("esi", &raw)),
+                )
+                .await?
+                {
                     added += 1;
                 }
             }
@@ -552,7 +603,84 @@ impl KillsDb {
         .bind(kill_id)
         .execute(&self.pool)
         .await?;
+        if let Some(raw) = &zkb.raw {
+            let mut transaction = self.pool.begin().await?;
+            let parts = RawParts {
+                zkb: Some(raw.clone()),
+                ..RawParts::default()
+            };
+            merge_raw(&mut transaction, kill_id, "zkill", &parts).await?;
+            transaction.commit().await?;
+        }
         Ok(done.rows_affected() > 0)
+    }
+
+    /// 某封击杀存下的原文（解压后）。
+    pub async fn raw(&self, kill_id: i64) -> Result<Option<Aggregate>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT raw FROM kills_kill WHERE kill_id = ?")
+            .bind(kill_id)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row
+            .and_then(|row| row.get::<Option<Vec<u8>>, _>(0))
+            .and_then(|bytes| Aggregate::decompress(&bytes).ok()))
+    }
+
+    /// 下一封该向 ESI 补原文的击杀：(id, hash)；没有 hash 的跳过，等归档。
+    pub async fn next_without_raw(&self, now: i64) -> Result<Option<(i64, String)>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT kill_id, hash FROM kills_kill WHERE has_esi = 0 AND hash != '' AND raw_next_try <= ? ORDER BY kill_id DESC LIMIT 1")
+            .bind(now)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map(|row| (row.get(0), row.get(1))))
+    }
+
+    pub async fn retry_raw_after(&self, kill_id: i64, at: i64) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("UPDATE kills_kill SET raw_next_try = ? WHERE kill_id = ?")
+            .bind(at)
+            .bind(kill_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// 归档回填还没把历史原文写完。
+    pub async fn raw_rebuild_pending(&self) -> Result<bool, sqlx::Error> {
+        Ok(self.state_value(RAW_REBUILD_KEY).await? == Some(1))
+    }
+
+    /// 还等着重新下载归档的天。
+    pub async fn rebuild_days(&self) -> Result<Vec<String>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query("SELECT day FROM kills_days WHERE size = ? ORDER BY day DESC")
+            .bind(REBUILD_SIZE)
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(rows.iter().map(|row| row.get::<String, _>(0)).collect())
+    }
+
+    pub async fn set_doc(&self, key: &str, value: &str, now: i64) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_doc (key, value, fetched_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at")
+            .bind(key)
+            .bind(value)
+            .bind(now)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// (内容, 取得时间)
+    pub async fn doc(&self, key: &str) -> Result<Option<(String, i64)>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT value, fetched_at FROM kills_doc WHERE key = ?")
+            .bind(key)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map(|row| (row.get(0), row.get(1))))
     }
 
     /// 这封暂时取不到（zKill 还没有、或出错）：到 `at`（秒）之前不再试。
@@ -635,7 +763,7 @@ impl KillsDb {
         let mut attackers: HashMap<i64, Vec<KillAttacker>> = HashMap::new();
         for chunk in kills.chunks(500) {
             let marks = vec!["?"; chunk.len()].join(",");
-            let sql = format!("SELECT kill_id, character_id, corporation_id, alliance_id, ship_type_id, damage_done, final_blow FROM kills_attacker WHERE kill_id IN ({marks}) ORDER BY rowid");
+            let sql = format!("SELECT kill_id, character_id, corporation_id, alliance_id, ship_type_id, damage_done, final_blow, faction_id FROM kills_attacker WHERE kill_id IN ({marks}) ORDER BY rowid");
             let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
             for kill in chunk {
                 query = query.bind(kill.killmail_id);
@@ -648,6 +776,7 @@ impl KillsDb {
                     ship_type_id: row.get(4),
                     damage_done: row.get(5),
                     final_blow: row.get(6),
+                    faction_id: row.get(7),
                 });
             }
         }
@@ -787,6 +916,7 @@ impl KillsDb {
                     solo: zkb.solo,
                     awox: zkb.awox,
                     labels: zkb.labels.clone(),
+                    raw: None,
                 });
                 if insert_in(
                     &mut transaction,
@@ -794,6 +924,7 @@ impl KillsDb {
                     &kill.hash,
                     &esi,
                     zkb.as_ref(),
+                    None,
                 )
                 .await?
                 {
@@ -931,6 +1062,9 @@ impl KillsDb {
             names_backlog: names.backlog,
             holes_skipped: self.state_value("holes_skipped").await?.unwrap_or(0),
             short_days,
+            missing_raw: self
+                .count("SELECT COUNT(*) FROM kills_kill WHERE has_esi = 0")
+                .await?,
             shares: self.count("SELECT COUNT(*) FROM kills_share").await?,
             pinned_kills: self
                 .count("SELECT COUNT(DISTINCT kill_id) FROM kills_share_kill")
@@ -963,6 +1097,7 @@ fn esi_from_kill(kill: &Kill) -> EsiKillmail {
             character_id: kill.victim.character_id,
             corporation_id: kill.victim.corporation_id,
             alliance_id: kill.victim.alliance_id,
+            faction_id: kill.victim.faction_id,
             ship_type_id: kill.victim.ship_type_id,
             damage_taken: kill.victim.damage_taken,
             position: kill.position.as_ref().map(|p| crate::model::Position {
@@ -989,6 +1124,7 @@ fn esi_from_kill(kill: &Kill) -> EsiKillmail {
                 character_id: attacker.character_id,
                 corporation_id: attacker.corporation_id,
                 alliance_id: attacker.alliance_id,
+                faction_id: attacker.faction_id,
                 ship_type_id: attacker.ship_type_id,
                 weapon_type_id: None,
                 damage_done: attacker.damage_done,
@@ -1006,12 +1142,21 @@ fn items_json(items: &[crate::model::EsiItem]) -> String {
     serde_json::to_string(&merged).unwrap_or_else(|_| "[]".to_owned())
 }
 
+fn archive_parts(kill: &ArchiveKill) -> RawParts {
+    RawParts {
+        esi: Some(kill.raw.clone()),
+        ..RawParts::default()
+    }
+}
+
+/// 写入一封击杀；已有的行只补原文缺的部分（以及之前没有原文时的势力、攻击者、zkb）。
 async fn insert_in(
     transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     killmail_id: i64,
     hash: &str,
     esi: &EsiKillmail,
     zkb: Option<&ZkbInput>,
+    raw: Option<(&str, &RawParts)>,
 ) -> Result<bool, sqlx::Error> {
     let Some(ts) = parse_iso(&esi.killmail_time) else {
         return Ok(false);
@@ -1019,8 +1164,9 @@ async fn insert_in(
     let victim = &esi.victim;
     let default_zkb = ZkbInput::default();
     let zkb_values = zkb.unwrap_or(&default_zkb);
+    let labels = serde_json::to_string(&zkb_values.labels).unwrap_or_else(|_| "[]".to_owned());
     let inserted = sqlx::query(sqlx::AssertSqlSafe(format!(
-        "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        "INSERT OR IGNORE INTO kills_kill ({KILL_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
     )))
     .bind(killmail_id)
     .bind(hash)
@@ -1040,30 +1186,112 @@ async fn insert_in(
     .bind(victim.position.as_ref().map(|p| p.x))
     .bind(victim.position.as_ref().map(|p| p.y))
     .bind(victim.position.as_ref().map(|p| p.z))
-    .bind(serde_json::to_string(&zkb_values.labels).unwrap_or_else(|_| "[]".to_owned()))
+    .bind(&labels)
     .bind(zkb.is_some())
-    .bind(items_json(&esi.victim.items))
+    .bind(items_json(&victim.items))
+    .bind(victim.faction_id)
     .execute(&mut **transaction)
     .await?
     .rows_affected()
         > 0;
-    if inserted {
-        remember_names(transaction, esi).await?;
-        for attacker in &esi.attackers {
-            sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow) VALUES (?,?,?,?,?,?,?,?)")
+    let had_esi: bool = if inserted {
+        false
+    } else if raw.is_some() {
+        sqlx::query("SELECT has_esi FROM kills_kill WHERE kill_id = ?")
+            .bind(killmail_id)
+            .fetch_one(&mut **transaction)
+            .await?
+            .get(0)
+    } else {
+        return Ok(false);
+    };
+    if let Some((source, parts)) = raw {
+        merge_raw(transaction, killmail_id, source, parts).await?;
+    }
+    if !inserted {
+        // 实时流晚到时给归档写的行补上 zkb；已有的不动
+        if let Some(zkb) = zkb {
+            sqlx::query("UPDATE kills_kill SET total_value = ?, points = ?, npc = ?, solo = ?, awox = ?, location_id = ?, labels = ?, has_zkb = 1, zkb_wanted = 0 WHERE kill_id = ? AND has_zkb = 0")
+                .bind(zkb.total_value)
+                .bind(zkb.points)
+                .bind(zkb.npc)
+                .bind(zkb.solo)
+                .bind(zkb.awox)
+                .bind(zkb.location_id)
+                .bind(&labels)
                 .bind(killmail_id)
-                .bind(attacker.character_id)
-                .bind(attacker.corporation_id)
-                .bind(attacker.alliance_id)
-                .bind(attacker.ship_type_id)
-                .bind(attacker.weapon_type_id)
-                .bind(attacker.damage_done)
-                .bind(attacker.final_blow)
                 .execute(&mut **transaction)
                 .await?;
         }
+        if had_esi || raw.is_none_or(|(_, parts)| parts.esi.is_none()) {
+            return Ok(false);
+        }
+        // 之前没有原文（前端回传的、旧数据）：按原文重写势力、物品和攻击者
+        sqlx::query("UPDATE kills_kill SET victim_faction = ?, damage_taken = ?, items = ?, hash = CASE WHEN hash = '' THEN ? ELSE hash END WHERE kill_id = ?")
+            .bind(victim.faction_id)
+            .bind(victim.damage_taken)
+            .bind(items_json(&victim.items))
+            .bind(hash)
+            .bind(killmail_id)
+            .execute(&mut **transaction)
+            .await?;
+        sqlx::query("DELETE FROM kills_attacker WHERE kill_id = ?")
+            .bind(killmail_id)
+            .execute(&mut **transaction)
+            .await?;
+    }
+    remember_names(transaction, esi).await?;
+    for attacker in &esi.attackers {
+        sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow, faction_id) VALUES (?,?,?,?,?,?,?,?,?)")
+            .bind(killmail_id)
+            .bind(attacker.character_id)
+            .bind(attacker.corporation_id)
+            .bind(attacker.alliance_id)
+            .bind(attacker.ship_type_id)
+            .bind(attacker.weapon_type_id)
+            .bind(attacker.damage_done)
+            .bind(attacker.final_blow)
+            .bind(attacker.faction_id)
+            .execute(&mut **transaction)
+            .await?;
     }
     Ok(inserted)
+}
+
+/// 把这次收到的原文并进库里那份。
+async fn merge_raw(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    killmail_id: i64,
+    source: &str,
+    parts: &RawParts,
+) -> Result<(), sqlx::Error> {
+    let Some(row) = sqlx::query("SELECT raw FROM kills_kill WHERE kill_id = ?")
+        .bind(killmail_id)
+        .fetch_optional(&mut **transaction)
+        .await?
+    else {
+        return Ok(());
+    };
+    let mut aggregate = match row.get::<Option<Vec<u8>>, _>(0) {
+        Some(bytes) => Aggregate::decompress(&bytes).unwrap_or_else(|error| {
+            tracing::warn!(%error, killmail_id, "stored killmail is unreadable, replacing it");
+            Aggregate::default()
+        }),
+        None => Aggregate::default(),
+    };
+    if !aggregate.merge(killmail_id, source, parts) {
+        return Ok(());
+    }
+    let bytes = aggregate
+        .compress()
+        .map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
+    sqlx::query("UPDATE kills_kill SET raw = ?, has_esi = ? WHERE kill_id = ?")
+        .bind(bytes)
+        .bind(aggregate.esi.is_some())
+        .bind(killmail_id)
+        .execute(&mut **transaction)
+        .await?;
+    Ok(())
 }
 
 /// 把这封击杀里出现的角色、军团、联盟 id 登记成待补名称的占位行（已有的不动）；
@@ -1134,6 +1362,7 @@ fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
             character_id: row.get(4),
             corporation_id: row.get(5),
             alliance_id: row.get(6),
+            faction_id: row.get(21),
             ship_type_id: row.get(7),
             damage_taken: row.get(8),
         },

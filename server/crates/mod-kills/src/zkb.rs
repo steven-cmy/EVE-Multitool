@@ -141,8 +141,9 @@ fn parse_response(kill_id: i64, body: &serde_json::Value) -> Result<ZkbFetched, 
         return Ok(ZkbFetched::Missing);
     };
     let hash = zkb["hash"].as_str().unwrap_or_default().to_owned();
-    let parsed: ZkbInput = serde_json::from_value(zkb.clone())
+    let mut parsed: ZkbInput = serde_json::from_value(zkb.clone())
         .map_err(|error| ZkillError::Parse(format!("bad zkb: {error}")))?;
+    parsed.raw = serde_json::value::to_raw_value(zkb).ok();
     Ok(ZkbFetched::Found {
         hash,
         zkb: Box::new(parsed),

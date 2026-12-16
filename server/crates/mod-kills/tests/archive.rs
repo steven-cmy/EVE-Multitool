@@ -221,3 +221,23 @@ async fn a_round_reports_when_yesterdays_archive_is_not_published_yet() {
     // 今天是 12-10：昨天 12-09 没有归档，要稍后重试
     assert!(run_round(&client, &db, 3, 1_796_860_800).await);
 }
+
+#[tokio::test]
+async fn a_day_marked_for_rewriting_is_downloaded_again_even_though_it_is_complete() {
+    let day7 = make_archive(&[kill_json(10, "2026-12-07T10:00:00Z")]);
+    let base = spawn(Fake {
+        files: vec![("2026-12-07".into(), day7)],
+        totals: json!({ "20261207": 1 }),
+    })
+    .await;
+    let client = ArchiveClient::new(&base, "eve-multitool-test");
+    let db = KillsDb::in_memory();
+    run_round(&client, &db, 3, 1_796_688_000).await;
+    assert!(db.rebuild_days().await.unwrap().is_empty());
+    db.record_day("2026-12-07", -1, false, 1).await.unwrap();
+    // 回填范围只有 1 天，也要重下这一天
+    run_round(&client, &db, 1, 1_796_860_800).await;
+    assert!(db.rebuild_days().await.unwrap().is_empty());
+    assert!(!db.raw_rebuild_pending().await.unwrap());
+    assert!(db.day_record("2026-12-07").await.unwrap().unwrap().complete);
+}
