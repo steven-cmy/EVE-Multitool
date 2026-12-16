@@ -181,6 +181,21 @@ describe('mergeBattles', () => {
   });
 });
 
+describe('跨星系连接的时间上限', () => {
+  const merged = (start: number, base: number) =>
+    mergeBattles(
+      engagementsOf([...fight(0, 1, 100), ...fight(start, 2, base)]),
+      topology({ gates: [[1, 2]] }),
+    ).length;
+
+  // 第一处最后一封在第 2 分钟
+  it('同一批人相邻星系隔 14 分钟算一场', () => expect(merged(16, 100)).toBe(1));
+
+  it('隔 16 分钟分开', () => expect(merged(18, 100)).toBe(2));
+
+  it('隔 10 分钟但没有共同角色，分开', () => expect(merged(12, 500)).toBe(2));
+});
+
 describe('analyzeKills 手动调整', () => {
   it('给定归属表时按它统计，并从归属表还原各拨', () => {
     const kills = normalizeKills(fight(0, 1, 1000));
