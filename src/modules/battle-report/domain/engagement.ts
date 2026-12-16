@@ -47,7 +47,7 @@ export interface EngagementOptions {
   minKills: number;
   /** 聚类之后按对手再拆一次 */
   splitByOpponent: boolean;
-  /** 单方组并入混战组时，双方时间范围各自前后放宽多久 */
+  /** 单方组并入混战组时，两组时间范围最多相隔多久 */
   brawlAbsorbPadMs: number;
   /** 一起被打掉的联合舰队：主力组至少几封、最长跨度、前后放宽多久 */
   fleetWipeMinKills: number;
@@ -125,7 +125,6 @@ export const isPvpKill = (kill: BattleKill): boolean => {
   }
   return kill.attackers.some((attacker) => attacker.characterID || attacker.corporationID);
 };
-
 
 interface GroupInfo {
   kills: BattleKill[];
@@ -269,7 +268,8 @@ function splitCluster(
     let best: GroupInfo | undefined;
     let bestScore = 0;
     for (const brawl of brawls) {
-      if (single.start - pad > brawl.end + pad || brawl.start - pad > single.end + pad) continue;
+      // 两组的间隔不超过 pad（只放宽一次，不是两边各放宽）
+      if (single.end < brawl.start - pad || single.start > brawl.end + pad) continue;
       const sidesMatch =
         intersects(single.attackerSides, brawl.attackerSides) ||
         intersects(single.attackerSides, brawl.victimSides);

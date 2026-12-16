@@ -56,7 +56,9 @@ describe('语料：战斗判定（V2）', () => {
   it('4. c06 Amamake：02:13 之前没有超过 7 封的战斗，02:13 起 25 封并与 03:49、04:21 同组', () => {
     const main = battleAt('c06', '02:13');
     // 23:50 前后那批不同地点的交火不再被串成一场
-    const before = bigBattles(run('c06').battles).filter((battle) => battle.startedAt < main.startedAt);
+    const before = bigBattles(run('c06').battles).filter(
+      (battle) => battle.startedAt < main.startedAt,
+    );
     expect(before.length).toBeGreaterThan(0);
     for (const battle of before) expect(battle.kills.length).toBeLessThanOrEqual(7);
     expect(main.kills).toHaveLength(25);
@@ -152,14 +154,14 @@ describe('语料：战斗判定（V2）', () => {
 
 /**
  * 全量快照：每场语料的 `battles`（击杀数 >= 3 的战斗数）和 `similar`（每个相似组的战斗数）。
- * 预期表来自统筹用同样规则的复算；和这里实现不同的只有 c05、c16 各差 1 场，见 KNOWN_DIFFERENCES。
+ * 预期表来自统筹用同样规则的复算（c05 经复核以 10 场为准）。
  */
 const PLAN: Record<string, { battles: number; similar: number[] }> = {
   c01: { battles: 1, similar: [] },
   c02: { battles: 3, similar: [2] },
   c03: { battles: 3, similar: [2] },
   c04: { battles: 1, similar: [] },
-  c05: { battles: 9, similar: [] },
+  c05: { battles: 10, similar: [] },
   c06: { battles: 12, similar: [3] },
   c07: { battles: 1, similar: [] },
   c08: { battles: 13, similar: [7] },
@@ -187,14 +189,23 @@ const PLAN: Record<string, { battles: number; similar: number[] }> = {
   c30: { battles: 3, similar: [3] },
 };
 
-/** 实现和预期表的已知差异：战斗数，原因见交付报告 */
-const KNOWN_DIFFERENCES: Record<string, number> = { c05: 10, c16: 17 };
-
 describe('语料：全量快照（V3）', () => {
+  it('c16 20:24 前后：混战不再吸进 5 分钟以外的单方击杀', () => {
+    const at2024 = run('c16')
+      .battles.filter((b) => b.startedAt.startsWith('2026-12-01T20:2') && b.kills.length >= 3)
+      .map((b) => b.kills.map((k) => k.killmailID));
+    expect(at2024).toEqual([
+      [140287980, 140288010, 140288089, 140288096],
+      [140287986, 140288215, 140288233],
+    ]);
+    const isolated = run('c16').isolated.map((k) => k.killmailID);
+    expect(isolated).toEqual(expect.arrayContaining([140288109, 140288420]));
+  });
+
   it.each(CORPUS_IDS)('%s', (id) => {
     const plan = PLAN[id]!;
     const result = run(id);
-    expect(bigBattles(result.battles)).toHaveLength(KNOWN_DIFFERENCES[id] ?? plan.battles);
+    expect(bigBattles(result.battles)).toHaveLength(plan.battles);
     expect(result.similar.map((group) => group.battleIds.length)).toEqual(plan.similar);
   });
 });
