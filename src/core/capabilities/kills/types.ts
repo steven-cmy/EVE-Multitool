@@ -26,6 +26,8 @@ export interface BattleKillmail {
     characterID?: number;
     corporationID?: number;
     allianceID?: number;
+    /** 参加势力战争时的势力 */
+    factionID?: number;
     shipTypeID: number;
     damageTaken: number;
   };
@@ -33,6 +35,7 @@ export interface BattleKillmail {
     characterID?: number;
     corporationID?: number;
     allianceID?: number;
+    factionID?: number;
     shipTypeID?: number;
     damageDone: number;
     finalBlow: boolean;

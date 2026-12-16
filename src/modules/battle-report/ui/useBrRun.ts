@@ -8,6 +8,7 @@ import {
   discoverAll,
 } from '@/modules/battle-report/domain/discover';
 import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
+import { loadFactionWarfare } from '@/modules/battle-report/domain/envLoader';
 import { resolveOrganization } from '@/core/esi/organizations';
 import { rangeUnits, type BattleLevel } from '@/modules/battle-report/domain/analysis';
 import { emptyEdits } from '@/modules/battle-report/domain/battleEdits';
@@ -304,6 +305,7 @@ export function useBrRun(deps: BrRunDeps) {
     let targets: DiscoverTarget[];
     let query: Record<string, string>;
     try {
+      await loadFactionWarfare();
       if (mode.value === 'kill') {
         const killID = parseKillInput(killText.value);
         if (!killID) {

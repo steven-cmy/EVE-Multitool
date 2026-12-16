@@ -38,7 +38,9 @@ export const adaptBackendKill = (kill: Kill): BattleKillmail => ({
   hash: kill.hash,
   time: kill.time,
   solarSystemID: kill.solarSystemID,
-  position: kill.position ? { x: kill.position.x, y: kill.position.y, z: kill.position.z } : undefined,
+  position: kill.position
+    ? { x: kill.position.x, y: kill.position.y, z: kill.position.z }
+    : undefined,
   zkb: kill.zkb
     ? {
         totalValue: kill.zkb.totalValue,
@@ -55,6 +57,7 @@ export const adaptBackendKill = (kill: Kill): BattleKillmail => ({
     characterID: orUndefined(kill.victim.characterID),
     corporationID: orUndefined(kill.victim.corporationID),
     allianceID: orUndefined(kill.victim.allianceID),
+    factionID: orUndefined(kill.victim.factionID),
     shipTypeID: kill.victim.shipTypeID,
     damageTaken: kill.victim.damageTaken,
   },
@@ -62,6 +65,7 @@ export const adaptBackendKill = (kill: Kill): BattleKillmail => ({
     characterID: orUndefined(attacker.characterID),
     corporationID: orUndefined(attacker.corporationID),
     allianceID: orUndefined(attacker.allianceID),
+    factionID: orUndefined(attacker.factionID),
     shipTypeID: orUndefined(attacker.shipTypeID),
     damageDone: attacker.damageDone,
     finalBlow: attacker.finalBlow,
@@ -74,7 +78,11 @@ export interface KillWindowSource {
   /** 后端还在向 zKill 补点数、价值等的击杀数（最近一次登记的结果）；为 0 表示都齐了或后端不可用 */
   zkbPending(): number;
   /** 窗口内的击杀（新到旧）；后端不能保证完整时返回 `undefined` */
-  getWindow(entity: ZkillQuery['entity'], fromMs: number, toMs: number): Promise<BattleKillmail[] | undefined>;
+  getWindow(
+    entity: ZkillQuery['entity'],
+    fromMs: number,
+    toMs: number,
+  ): Promise<BattleKillmail[] | undefined>;
 }
 
 export function createBackendKillSource(
@@ -107,7 +115,10 @@ export function createBackendKillSource(
     for (const kill of kills) {
       if (kill.zkb) outstanding.delete(kill.killmailID);
     }
-    const ids = kills.filter((kill) => !kill.zkb).map((kill) => kill.killmailID).slice(0, ZKB_REQUEST_MAX);
+    const ids = kills
+      .filter((kill) => !kill.zkb)
+      .map((kill) => kill.killmailID)
+      .slice(0, ZKB_REQUEST_MAX);
     if (ids.length === 0) {
       return;
     }
@@ -121,7 +132,9 @@ export function createBackendKillSource(
         body: JSON.stringify({ ids }),
         signal: controller.signal,
       });
-      const result = response.ok ? ((await response.json()) as components['schemas']['ZkbRequestResult']) : undefined;
+      const result = response.ok
+        ? ((await response.json()) as components['schemas']['ZkbRequestResult'])
+        : undefined;
       // 只有登记失败或后端根本没有这批击杀时才不再等；后端说“已经补完”不算数：
       // 窗口响应带 30 秒缓存，手里的这份可能还是补完之前的，要等下次读到带 zkb 的才算
       if (!result || result.known === 0) {
@@ -172,7 +185,12 @@ export function createBackendKillSource(
         return undefined;
       }
       const info = await status();
-      if (!info || info.caughtUpAt <= 0 || fromMs < info.coverageFrom * 1000 || toMs > info.caughtUpAt * 1000) {
+      if (
+        !info ||
+        info.caughtUpAt <= 0 ||
+        fromMs < info.coverageFrom * 1000 ||
+        toMs > info.caughtUpAt * 1000
+      ) {
         return undefined;
       }
       const list = await getJson<components['schemas']['KillList']>(path);

@@ -87,6 +87,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/fw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 势力战争的敌对对子和民兵军团，每天刷新一次。 */
+        get: operations["faction_warfare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/ids": {
         parameters: {
             query?: never;
@@ -592,6 +609,16 @@ export interface components {
             /** Format: int64 */
             volume_total: number;
         };
+        FactionWarfare: {
+            /** @description 两份数据里较旧那份的取得时间 */
+            fetchedAt: string;
+            /** @description 势力 ID → 民兵军团 ID */
+            militia: {
+                [key: string]: number;
+            };
+            /** @description 有向敌对对子 `[势力, 敌对势力]` */
+            wars: number[][];
+        };
         /** @description 历史走势的一天（星域级日线）。 */
         HistoryEntry: {
             /** Format: double */
@@ -642,6 +669,8 @@ export interface components {
             corporationID?: number | null;
             /** Format: int64 */
             damageDone: number;
+            /** Format: int64 */
+            factionID?: number | null;
             finalBlow: boolean;
             /** Format: int64 */
             shipTypeID?: number | null;
@@ -676,6 +705,8 @@ export interface components {
             corporationID?: number | null;
             /** Format: int64 */
             damageTaken: number;
+            /** Format: int64 */
+            factionID?: number | null;
             /** Format: int64 */
             shipTypeID: number;
         };
@@ -720,6 +751,11 @@ export interface components {
              * @description 已处理到的 R2Z2 序号，还没开始时为 0
              */
             lastSequence: number;
+            /**
+             * Format: int64
+             * @description 还没存下 ESI 原文的击杀数
+             */
+            missingRaw: number;
             /**
              * Format: int64
              * @description 已登记的角色、军团、联盟名称数
@@ -1240,6 +1276,33 @@ export interface operations {
             };
             /** @description 参数不合法 */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    faction_warfare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 势力战争数据 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionWarfare"];
+                };
+            };
+            /** @description 还没取到过 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

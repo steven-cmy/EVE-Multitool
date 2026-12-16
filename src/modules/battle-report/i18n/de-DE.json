@@ -109,6 +109,7 @@
         "straggler": "Nachzügler nach einem großen Kampf abgeschossen",
         "same-spot": "Derselbe Ort, Kampf ging weiter",
         "residency": "Wurmloch-Struktur angegriffen, Schiffe in der Nähe verloren",
+        "same-sides": "Gleiches System, dieselben zwei Seiten kämpften innerhalb von 15 Minuten erneut",
         "manual": "Von Hand zusammengeführt"
       },
       "confidence": {

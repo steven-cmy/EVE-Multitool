@@ -1,7 +1,7 @@
 import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
 import { battleEnv, type BattleEnv } from './env';
-import { isNpcKill, sideKey, type Engagement } from './engagement';
+import { isNpcKill, killSides as sidesOfKill, type Engagement } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -38,6 +38,7 @@ export type LinkKind =
   | 'straggler'
   | 'same-spot'
   | 'residency'
+  | 'same-sides'
   | 'manual';
 export type Confidence = 'high' | 'medium' | 'low';
 
@@ -78,6 +79,8 @@ export interface BattleOptions {
   regroupMinShared: number;
   regroupOverlap: number;
   regroupPartySimilarity: number;
+  /** 同样的两方接着打：间隔上限（游戏里 PvP 战斗计时器是 15 分钟） */
+  sameSidesGapMs: number;
   /** 补刀 */
   stragglerGapMs: number;
   stragglerMaxKills: number;
@@ -136,6 +139,7 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   sameSystemMidOverlap: 0.35,
   sameSystemMidSimilarity: 0.3,
   requireBrawlContinuity: true,
+  sameSidesGapMs: 15 * 60_000,
   sameSpotGapMs: 30 * 60_000,
   sameSpotMinShared: 5,
   sameSpotOverlap: 0.2,
@@ -282,19 +286,19 @@ export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, sin
   for (const kill of engagement.kills) {
     const killAttackers = new Set<number>();
     const killSides = new Set<string>();
+    const of = sidesOfKill(kill, env);
     for (const attacker of kill.attackers) {
       if (attacker.characterID) {
         attackers.add(attacker.characterID);
         killAttackers.add(attacker.characterID);
       }
-      const side = sideKey(attacker);
+      const side = of.attacker(attacker);
       if (side) {
         attackerSides.add(side);
         killSides.add(side);
       }
     }
-    const victim = sideKey(kill.victim);
-    if (victim) victimSides.add(victim);
+    if (of.victim) victimSides.add(of.victim);
     if (kill.position) {
       sum = [sum[0] + kill.position.x, sum[1] + kill.position.y, sum[2] + kill.position.z];
       located += 1;
@@ -365,6 +369,11 @@ function brawlContinuity(a: Node, b: Node): boolean {
   return intersects(a.victimSides, b.attackerSides);
 }
 
+/** 进攻方和受害方两边阵营都对得上（方向可以反过来） */
+const sameSides = (a: Node, b: Node): boolean =>
+  (intersects(a.attackerSides, b.attackerSides) && intersects(a.victimSides, b.victimSides)) ||
+  (intersects(a.attackerSides, b.victimSides) && intersects(a.victimSides, b.attackerSides));
+
 const distanceBetween = (a: [number, number, number], b: [number, number, number]) =>
   Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -405,7 +414,12 @@ export function linkBetween(
     if (residencyBetween(a, b, options)) {
       return { ...base, kind: 'residency', confidence: 'high' };
     }
-    if (options.requireBrawlContinuity && !brawlContinuity(a, b)) return undefined;
+    // 同样的两方接着打：不要求共同角色和混战，所以混战连续性没过也算
+    const sameSidesLink =
+      !a.npc && gapMs <= options.sameSidesGapMs && sameSides(a, b)
+        ? ({ ...base, kind: 'same-sides', confidence: 'medium' } as const)
+        : undefined;
+    if (options.requireBrawlContinuity && !brawlContinuity(a, b)) return sameSidesLink;
 
     if (gapMs <= options.sameSystemGapMs) {
       const near =
@@ -449,7 +463,7 @@ export function linkBetween(
     ) {
       return { ...base, kind: 'straggler', confidence: 'medium' };
     }
-    return undefined;
+    return sameSidesLink;
   }
 
   const jumps = topology.gateJumps(systemA, systemB);

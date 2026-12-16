@@ -3,6 +3,8 @@ import type { Engagement } from './engagement';
 import { isNpcKill, isNpcOnly } from './engagement';
 import {
   clusterSides,
+  commonFaction,
+  partyFactions,
   EXCLUDED_SIDE,
   OTHER_SIDE,
   partyKeyOf,
@@ -98,11 +100,13 @@ export function analyzeKills(
       bySide.set(sideId, [...(bySide.get(sideId) ?? []), party]);
     }
   }
+  const factions = partyFactions(kills);
   const sides: SideGroup[] = [...bySide.entries()]
     .map(([id, parties]) => ({
       id,
       parties: parties.sort(),
       participants: stats.get(id)?.pilots ?? 0,
+      factionID: commonFaction(parties, factions),
     }))
     .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
 
@@ -125,6 +129,7 @@ export function entityIdsOf(kills: BattleKill[]): number[] {
     for (const who of [kill.victim, ...kill.attackers]) {
       if (who.allianceID) ids.add(who.allianceID);
       if (who.corporationID) ids.add(who.corporationID);
+      if (who.factionID) ids.add(who.factionID);
     }
   }
   return [...ids];

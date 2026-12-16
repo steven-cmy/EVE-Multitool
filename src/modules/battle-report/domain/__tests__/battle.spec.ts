@@ -94,7 +94,10 @@ describe('mergeBattles', () => {
   });
 
   it('同星系但参战者不同 → 不合并', () => {
-    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(12, 1, 5000)]);
+    const engagements = engagementsOf([
+      ...fight(0, 1, 1000),
+      ...[0, 1, 2].map((i) => killBetween(12 + i, 1, 3, 4, 5000 + i, 5100 + i)),
+    ]);
     expect(engagements).toHaveLength(2);
     expect(mergeBattles(engagements, topology({}))).toHaveLength(2);
   });
@@ -228,7 +231,11 @@ describe('buildTimeline', () => {
     expect(timeline.buckets).toHaveLength(6);
     expect(timeline.buckets[2]!.bySide.size).toBe(0);
     const victimSide = assignment.get('a:1')!;
-    expect(timeline.buckets[1]!.bySide.get(victimSide)).toMatchObject({ losses: 1, iskLost: 100, pointsLost: 1 });
+    expect(timeline.buckets[1]!.bySide.get(victimSide)).toMatchObject({
+      losses: 1,
+      iskLost: 100,
+      pointsLost: 1,
+    });
     expect(buildTimeline([], assignment).buckets).toEqual([]);
   });
 });
@@ -340,8 +347,12 @@ describe('track', () => {
     const a = fight(0, 1, 1000);
     const b = fight(55, 2, 1000);
     const c = fight(55, 2, 1002);
-    expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(1);
-    expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(2);
+    expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(
+      1,
+    );
+    expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(
+      2,
+    );
   });
 
   it('追击只收源击杀那两拨对上的交火：同星系同时间的无关混战、我方打路人都不算', async () => {

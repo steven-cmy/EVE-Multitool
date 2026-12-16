@@ -1,4 +1,4 @@
-import { battleEnv } from './env';
+import { battleEnv, type BattleEnv } from './env';
 import type { BattleKill } from './types';
 
 /**
@@ -11,11 +11,6 @@ import type { BattleKill } from './types';
  * 聚类之后再按对手拆一次（见 `splitByOpponent`）：同一伙人在几分钟里分别打互不相干的几拨人，
  * 每拨单独成一场；只有双方互有损失的混战、以及混战进行中被卷进来的第三方，才算同一场。
  */
-
-/** 势力战争民兵军团：虽然是 NPC 军团，但里面是真人，照常当一方 */
-export const MILITIA_CORPORATION_IDS: ReadonlySet<number> = new Set([
-  1_000_179, 1_000_180, 1_000_181, 1_000_182, 1_000_436, 1_000_437,
-]);
 
 export const NPC_CORPORATION_MAX_ID = 2_000_000;
 
@@ -30,11 +25,52 @@ export const sideKey = (entity: {
   if (entity.allianceID) return `a:${entity.allianceID}`;
   const corporationID = entity.corporationID;
   if (!corporationID) return undefined;
-  if (corporationID < NPC_CORPORATION_MAX_ID && !MILITIA_CORPORATION_IDS.has(corporationID)) {
+  if (
+    corporationID < NPC_CORPORATION_MAX_ID &&
+    !battleEnv.militiaCorporationIDs.has(corporationID)
+  ) {
     return undefined;
   }
   return `c:${corporationID}`;
 };
+
+export interface KillSides {
+  victim?: string;
+  attacker(attacker: BattleKill['attackers'][number]): string | undefined;
+}
+
+type Hostility = NonNullable<BattleEnv['hostileFactions']>;
+const sidesCache = new WeakMap<Hostility, WeakMap<BattleKill, KillSides>>();
+
+/**
+ * 一封击杀里，受害者和攻击者各算哪一方。受害者势力和某个攻击者势力互相敌对时，这两方按势力
+ * `f:<factionID>` 算；其他人照旧用 sideKey。
+ */
+export function killSides(kill: BattleKill, env: BattleEnv = battleEnv): KillSides {
+  const hostile = env.hostileFactions;
+  const victimFaction = kill.victim.factionID;
+  if (!hostile || !victimFaction || isNpcKill(kill)) {
+    return { victim: sideKey(kill.victim), attacker: sideKey };
+  }
+  let cache = sidesCache.get(hostile);
+  if (!cache) sidesCache.set(hostile, (cache = new WeakMap()));
+  let found = cache.get(kill);
+  if (!found) {
+    const enemies = new Set<number>();
+    for (const { factionID } of kill.attackers) {
+      if (factionID && hostile(factionID, victimFaction)) enemies.add(factionID);
+    }
+    found = {
+      victim: enemies.size ? `f:${victimFaction}` : sideKey(kill.victim),
+      attacker: (attacker) =>
+        attacker.factionID && enemies.has(attacker.factionID)
+          ? `f:${attacker.factionID}`
+          : sideKey(attacker),
+    };
+    cache.set(kill, found);
+  }
+  return found;
+}
 
 export interface EngagementOptions {
   /** 间隔不超过它就连边（位置也要近） */
@@ -56,6 +92,8 @@ export interface EngagementOptions {
   /** 虫洞里同时被清的几方：每组至少几封、时间重叠占较短一组跨度的比例 */
   siegeMinKills: number;
   siegeOverlap: number;
+  /** 势力敌对关系 */
+  env: BattleEnv;
   /** 这个星系是不是可驻地的虫洞（虫洞里同时被清的几方只在这里合并） */
   isResidentialWormhole: (systemID: number) => boolean;
 }
@@ -72,6 +110,7 @@ export const DEFAULT_ENGAGEMENT_OPTIONS: EngagementOptions = {
   fleetWipePadMs: 60_000,
   siegeMinKills: 5,
   siegeOverlap: 0.5,
+  env: battleEnv,
   isResidentialWormhole: (systemID) => battleEnv.isResidentialWormhole(systemID),
 };
 
@@ -174,7 +213,7 @@ interface GroupInfo {
   brawl: boolean;
 }
 
-const infoOf = (kills: BattleKill[]): GroupInfo => {
+const infoOf = (kills: BattleKill[], env: BattleEnv): GroupInfo => {
   const attackerSides = new Set<string>();
   const victimSides = new Set<string>();
   const attackerChars = new Set<number>();
@@ -185,11 +224,11 @@ const infoOf = (kills: BattleKill[]): GroupInfo => {
     const at = Date.parse(kill.time);
     start = Math.min(start, at);
     end = Math.max(end, at);
-    const victim = sideKey(kill.victim);
-    if (victim) victimSides.add(victim);
+    const sides = killSides(kill, env);
+    if (sides.victim) victimSides.add(sides.victim);
     if (kill.victim.characterID) allChars.add(kill.victim.characterID);
     for (const attacker of kill.attackers) {
-      const side = sideKey(attacker);
+      const side = sides.attacker(attacker);
       if (side) attackerSides.add(side);
       if (attacker.characterID) {
         attackerChars.add(attacker.characterID);
@@ -239,11 +278,12 @@ function splitCluster(
     parent[find(a)] = find(b);
   };
 
-  const victimSides = list.map((kill) => sideKey(kill.victim));
+  const victimSides = list.map((kill) => killSides(kill, options.env).victim);
   const attackerSideSets = list.map((kill) => {
     const sides = new Set<string>();
+    const of = killSides(kill, options.env);
     for (const attacker of kill.attackers) {
-      const side = sideKey(attacker);
+      const side = of.attacker(attacker);
       if (side) sides.add(side);
     }
     return sides;
@@ -293,7 +333,7 @@ function splitCluster(
     group.push(list[index]!);
     raw.set(root, group);
   }
-  let groups = [...raw.values()].map(infoOf);
+  let groups = [...raw.values()].map((group) => infoOf(group, options.env));
 
   // 混战吸收第三方
   const brawls = groups.filter((group) => group.brawl);
@@ -323,7 +363,10 @@ function splitCluster(
   }
   groups = brawls.map((brawl) =>
     absorbed.has(brawl)
-      ? infoOf([...brawl.kills, ...absorbed.get(brawl)!.flatMap((group) => group.kills)])
+      ? infoOf(
+          [...brawl.kills, ...absorbed.get(brawl)!.flatMap((group) => group.kills)],
+          options.env,
+        )
       : brawl,
   );
 
@@ -357,7 +400,7 @@ function splitCluster(
       }
       if (taken.length > 0) {
         for (const other of taken) merged.add(other);
-        result = infoOf([...main.kills, ...taken.flatMap((group) => group.kills)]);
+        result = infoOf([...main.kills, ...taken.flatMap((group) => group.kills)], options.env);
       }
     }
     wiped.push(result);
@@ -380,7 +423,7 @@ function splitCluster(
           const shorter = Math.min(x.end - x.start, y.end - y.start);
           if (overlap < options.siegeOverlap * shorter) continue;
           remaining = remaining.filter((_, index) => index !== i && index !== j);
-          remaining.push(infoOf([...x.kills, ...y.kills]));
+          remaining.push(infoOf([...x.kills, ...y.kills], options.env));
           changed = true;
           break outer;
         }
@@ -393,6 +436,59 @@ function splitCluster(
       (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
     ),
   );
+}
+
+/** 按时间和距离连边，返回各连通分量（组内按时间排序） */
+function connectedByTime(list: BattleKill[], options: EngagementOptions): BattleKill[][] {
+  const sorted = list
+    .map((kill) => ({ kill, at: Date.parse(kill.time), who: participants(kill) }))
+    .sort((a, b) => a.at - b.at || a.kill.killmailID - b.kill.killmailID);
+
+  const parent = sorted.map((_, index) => index);
+  const find = (index: number): number => {
+    let root = index;
+    while (parent[root] !== root) {
+      root = parent[root]!;
+    }
+    while (parent[index] !== root) {
+      const next = parent[index]!;
+      parent[index] = root;
+      index = next;
+    }
+    return root;
+  };
+
+  for (let i = 0; i < sorted.length; i += 1) {
+    const a = sorted[i]!;
+    for (let j = i + 1; j < sorted.length; j += 1) {
+      const b = sorted[j]!;
+      const gap = b.at - a.at;
+      if (gap > options.softGapMs) {
+        break;
+      }
+      const shared = overlaps(a.who, b.who);
+      let near: boolean;
+      if (a.kill.position && b.kill.position) {
+        near = distance(a.kill.position, b.kill.position) <= options.maxDistanceMeters;
+      } else {
+        // 缺坐标时没法比位置，只能靠共同参战者
+        near = shared;
+      }
+      const linked = gap <= options.maxGapMs ? near : near && shared;
+      if (linked) {
+        parent[find(j)] = find(i);
+      }
+    }
+  }
+
+  const groups = new Map<number, BattleKill[]>();
+  sorted.forEach((entry, index) => {
+    const root = find(index);
+    const group = groups.get(root) ?? [];
+    group.push(entry.kill);
+    groups.set(root, group);
+  });
+  return [...groups.values()];
 }
 
 export function clusterEngagements(
@@ -416,63 +512,17 @@ export function clusterEngagements(
   for (const list of bySystem.values()) {
     const { solarSystemID } = list[0]!;
     const npc = isNpcKill(list[0]!);
-    const sorted = list
-      .map((kill) => ({ kill, at: Date.parse(kill.time), who: participants(kill) }))
-      .sort((a, b) => a.at - b.at || a.kill.killmailID - b.kill.killmailID);
+    const groups = connectedByTime(list, options);
 
-    const parent = sorted.map((_, index) => index);
-    const find = (index: number): number => {
-      let root = index;
-      while (parent[root] !== root) {
-        root = parent[root]!;
-      }
-      while (parent[index] !== root) {
-        const next = parent[index]!;
-        parent[index] = root;
-        index = next;
-      }
-      return root;
-    };
-
-    for (let i = 0; i < sorted.length; i += 1) {
-      const a = sorted[i]!;
-      for (let j = i + 1; j < sorted.length; j += 1) {
-        const b = sorted[j]!;
-        const gap = b.at - a.at;
-        if (gap > options.softGapMs) {
-          break;
-        }
-        const shared = overlaps(a.who, b.who);
-        let near: boolean;
-        if (a.kill.position && b.kill.position) {
-          near = distance(a.kill.position, b.kill.position) <= options.maxDistanceMeters;
-        } else {
-          // 缺坐标时没法比位置，只能靠共同参战者
-          near = shared;
-        }
-        const linked = gap <= options.maxGapMs ? near : near && shared;
-        if (linked) {
-          parent[find(j)] = find(i);
-        }
-      }
-    }
-
-    const groups = new Map<number, BattleKill[]>();
-    sorted.forEach((entry, index) => {
-      const root = find(index);
-      const group = groups.get(root) ?? [];
-      group.push(entry.kill);
-      groups.set(root, group);
-    });
-
-    const finalGroups = [...groups.values()].flatMap((group) =>
+    const finalGroups = groups.flatMap((group) =>
       options.splitByOpponent && group.length > 1
         ? npc
           ? splitByVictim(group)
           : splitCluster(group, solarSystemID, options)
         : [group],
     );
-    for (const group of finalGroups) {
+    // 拆分后的组只用自己的击杀再连一遍：不相干的击杀不能把同一组的时间串起来
+    for (const group of finalGroups.flatMap((part) => connectedByTime(part, options))) {
       if (group.length < options.minKills) {
         isolated.push(...group);
         continue;

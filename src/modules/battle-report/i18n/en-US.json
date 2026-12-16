@@ -109,6 +109,7 @@
         "straggler": "Stragglers picked off after a big fight",
         "same-spot": "Same spot, fighting continued",
         "residency": "Wormhole structure attacked, ships lost around it",
+        "same-sides": "Same system, same two sides fought again within 15 minutes",
         "manual": "Merged by hand"
       },
       "confidence": {
