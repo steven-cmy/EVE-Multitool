@@ -15,7 +15,7 @@ import {
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
 import { applyBattleEdits } from '@/modules/battle-report/domain/battleEdits';
 import { findSimilarGroups } from '@/modules/battle-report/domain/similar';
-import { killSource } from '@/core/capabilities/kills';
+import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { buildTimeline } from '@/modules/battle-report/domain/timeline';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrNames } from '@/modules/battle-report/ui/useBrNames';

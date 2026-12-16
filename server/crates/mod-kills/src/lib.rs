@@ -71,7 +71,7 @@ impl KillsModule {
         pacing: collector::Pacing,
     ) -> Self {
         Self {
-            state: Arc::new(http::KillsState { db, retention_days }),
+            state: Arc::new(http::KillsState::new(db, retention_days)),
             client: Arc::new(client),
             pacing,
             backfill: None,

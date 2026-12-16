@@ -87,6 +87,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 按 ID 取击杀，格式同 `/window`；库里没有的跳过。 */
+        post: operations["by_ids"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/kill/{id}": {
         parameters: {
             query?: never;
@@ -98,6 +115,23 @@ export interface paths {
         get: operations["one"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 给的 ID 里库里没有的。保存战报前用它找出需要前端补上的击杀。 */
+        post: operations["missing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -133,6 +167,43 @@ export interface paths {
         };
         /** 按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。 */
         get: operations["search_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 保存一份战报快照：冻结用到的击杀 ID 和前端的编辑状态，返回可分享的短码。
+         *     快照引用的击杀不会被保留期清理删掉；不提供修改、删除，再保存就是新的码。
+         */
+        post: operations["create_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/shares/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读一份保存的战报快照。快照不可变，可以长期缓存。 */
+        get: operations["get_share"];
         put?: never;
         post?: never;
         delete?: never;
@@ -535,6 +606,10 @@ export interface components {
             /** Format: int64 */
             volume: number;
         };
+        IdsRequest: {
+            /** @description 击杀邮件 id，一次最多 1000 个 */
+            ids: number[];
+        };
         KickRequest: {
             /** @description 要踢出的角色键 */
             char: string;
@@ -667,8 +742,18 @@ export interface components {
              * @description 最旧和最新击杀的时间（秒级时间戳），库为空时为 0
              */
             oldest: number;
+            /**
+             * Format: int64
+             * @description 被快照引用、不会被保留期清理删掉的击杀数
+             */
+            pinnedKills: number;
             /** Format: int32 */
             retentionDays: number;
+            /**
+             * Format: int64
+             * @description 保存的战报快照数
+             */
+            shares: number;
             /**
              * Format: int64
              * @description 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
@@ -716,6 +801,10 @@ export interface components {
             uptime_seconds: number;
             /** @description 服务版本 */
             version: string;
+        };
+        MissingResult: {
+            /** @description 库里没有的 id（升序、去重） */
+            missing: number[];
         };
         ModuleStatus: {
             enabled: boolean;
@@ -780,6 +869,30 @@ export interface components {
             /** Format: int64 */
             ageSeconds: number;
             members: number;
+        };
+        Share: {
+            code: string;
+            /**
+             * Format: int64
+             * @description 保存时间（秒级时间戳）
+             */
+            createdAt: number;
+            /** Format: int64 */
+            killCount: number;
+            killIds: number[];
+            state: Record<string, never>;
+        };
+        ShareCreated: {
+            /** @description 10 位随机码 */
+            code: string;
+        };
+        ShareRequest: {
+            /** @description 快照用到的全部击杀 ID，去重后 1 到 20000 个 */
+            killIds: number[];
+            /** @description 前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里 */
+            kills?: components["schemas"]["Kill"][];
+            /** @description 前端的编辑状态，原样保存，序列化后不超过 64 KB */
+            state: Record<string, never>;
         };
         SideStats: {
             /**
@@ -1134,6 +1247,37 @@ export interface operations {
             };
         };
     };
+    by_ids: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 击杀列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillList"];
+                };
+            };
+            /** @description ID 太多 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     one: {
         parameters: {
             query?: never;
@@ -1157,6 +1301,37 @@ export interface operations {
             };
             /** @description 库里没有（可能早于保留期） */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    missing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 缺的 id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingResult"];
+                };
+            };
+            /** @description ID 太多 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1222,6 +1397,74 @@ export interface operations {
             };
             /** @description 参数不合法 */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRequest"];
+            };
+        };
+        responses: {
+            /** @description 已保存 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareCreated"];
+                };
+            };
+            /** @description too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids） */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description rate_limited：同一 IP 每小时最多 30 次 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 保存时返回的 10 位码 */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 快照 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Share"];
+                };
+            };
+            /** @description 没有这个码 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

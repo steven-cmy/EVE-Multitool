@@ -214,6 +214,24 @@
       "splitEngagements": "拆成遭遇",
       "restore": "恢复自动合并",
       "pick": "选择这场战斗用于合并"
+    },
+    "save": {
+      "button": "保存并分享",
+      "copied": "链接已复制",
+      "copyFailed": "已保存，请手动复制链接：{url}",
+      "viewing": "你在看一份保存的战报（{time} 保存，UTC）",
+      "requery": "用最新数据重新查询",
+      "notFound": "找不到这份保存的战报",
+      "errors": {
+        "offline": "后端不可用，无法保存或打开分享的战报",
+        "network": "网络出错，请稍后再试",
+        "rate_limited": "保存太频繁，请一小时后再试",
+        "too_many_kills": "这份战报的击杀太多（上限 20000 封），缩小范围后再保存",
+        "state_too_large": "编辑状态太大，无法保存",
+        "too_many_new_kills": "后端缺的击杀太多（上限 5000 封），请等后端补齐后再保存",
+        "kills_missing": "有些击杀后端没有收下，请稍后重试",
+        "failed": "保存失败，请稍后再试"
+      }
     }
   }
 }

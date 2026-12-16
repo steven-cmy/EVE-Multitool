@@ -14,7 +14,7 @@ import { resolveEntityNames } from '@/core/esi/entityNames';
 import { getSystemRow } from '@/core/industry';
 import { getType, pickLocale, getGroup } from '@/core/sde';
 import { expandBattles, expandOperations } from '@/modules/battle-report/domain/track';
-import { killSource } from '@/core/capabilities/kills';
+import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import { discoverAll } from '@/modules/battle-report/domain/discover';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';

@@ -214,6 +214,24 @@
       "splitEngagements": "Dividir en enfrentamientos",
       "restore": "Restaurar la agrupación automática",
       "pick": "Seleccionar esta batalla para unirla"
+    },
+    "save": {
+      "button": "Guardar y compartir",
+      "copied": "Enlace copiado",
+      "copyFailed": "Guardado. Copia el enlace a mano: {url}",
+      "viewing": "Estás viendo un informe guardado (guardado {time} UTC)",
+      "requery": "Consultar de nuevo con los datos más recientes",
+      "notFound": "No se encontró este informe guardado",
+      "errors": {
+        "offline": "El backend no está disponible, así que no se puede guardar ni abrir un informe",
+        "network": "Error de red, inténtalo más tarde",
+        "rate_limited": "Guardas con demasiada frecuencia, inténtalo en una hora",
+        "too_many_kills": "Demasiadas bajas en este informe (límite 20000); acótalo antes de guardar",
+        "state_too_large": "Los cambios son demasiado grandes para guardarlos",
+        "too_many_new_kills": "Al backend le faltan demasiadas bajas (límite 5000); espera a que se ponga al día",
+        "kills_missing": "El backend no aceptó algunas bajas, inténtalo de nuevo en un momento",
+        "failed": "No se pudo guardar, inténtalo más tarde"
+      }
     }
   }
 }

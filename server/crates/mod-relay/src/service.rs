@@ -1,7 +1,6 @@
 //! 房间中心（Hub）、REST 接口与 WebSocket 连接处理。
 
 use std::collections::HashMap;
-use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -12,6 +11,7 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use eve_core::net::client_ip;
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 use tracing::{debug, info};
@@ -88,20 +88,6 @@ fn random_string(alphabet: &[u8], n: usize) -> String {
     (0..n)
         .map(|_| alphabet[rng.random_range(0..alphabet.len())] as char)
         .collect()
-}
-
-fn client_ip(headers: &HeaderMap) -> String {
-    // 部署在 Cloudflare 隧道后面，取 CF-Connecting-IP；没有时取 X-Forwarded-For 的第一项，再没有就共用一个桶（更严格）。
-    let pick = |name: &str| {
-        headers
-            .get(name)
-            .and_then(|v| v.to_str().ok())
-            .map(|v| v.split(',').next().unwrap_or("").trim().to_owned())
-    };
-    pick("cf-connecting-ip")
-        .or_else(|| pick("x-forwarded-for"))
-        .filter(|s| s.parse::<IpAddr>().is_ok())
-        .unwrap_or_else(|| "unknown".to_owned())
 }
 
 impl Hub {

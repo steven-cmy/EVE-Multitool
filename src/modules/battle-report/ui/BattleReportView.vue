@@ -143,6 +143,10 @@
             $t(mode === 'kill' ? 'br.level.hintKill' : 'br.level.hintRange')
           }}</span>
         </div>
+        <div v-if="sharedAt" class="br-snapshot" role="status">
+          <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
+          <n-button size="small" @click="requery">{{ $t('br.save.requery') }}</n-button>
+        </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
         <p v-if="zkbPending > 0" class="br-note" role="status">
           {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
@@ -278,6 +282,11 @@
                   {{ $t('br.share.copy') }}
                 </n-button>
                 <span v-if="shareStatus" class="br-note" role="status">{{ shareStatus }}</span>
+                <n-button size="small" type="primary" :loading="saving" @click="save">
+                  {{ $t('br.save.button') }}
+                </n-button>
+                <span v-if="saveStatus" class="br-note" role="status">{{ saveStatus }}</span>
+                <span v-if="saveError" class="br-error" role="alert">{{ saveError }}</span>
               </div>
             </header>
 
@@ -1031,6 +1040,7 @@ import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
 import { useBrCelestials } from '@/modules/battle-report/ui/useBrCelestials';
 import { useBrSystemSearch } from '@/modules/battle-report/ui/useBrSystemSearch';
+import { useBrSnapshot } from '@/modules/battle-report/ui/useBrSnapshot';
 import { useBrBattleList } from '@/modules/battle-report/ui/useBrBattleList';
 import { editsFromQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
@@ -1075,6 +1085,8 @@ const {
   expandError,
   manual,
   battleEdits,
+  shareCode,
+  sharedAt,
   searchedSystem,
   selectedId,
   entityNames,
@@ -1163,6 +1175,7 @@ const {
   route,
   router,
   battleEdits,
+  shareCode,
   shipGroups,
   i18n,
   shipVolumes,
@@ -1293,35 +1306,35 @@ const { onModeChange, run } = useBrRun({
   withListMode,
 });
 
-onMounted(async () => {
-  if (route.query.view === 'ship') listMode.value = 'ship';
-  const { kill, system, time } = route.query;
-  const initialEdits = editsFromQuery(route.query.bm, route.query.bs);
+/** 按一套查询参数发起查询（地址栏里的，或者快照里保存的）；返回是否真的查了 */
+const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> => {
+  if (query.view === 'ship') listMode.value = 'ship';
+  const { kill, system, time } = query;
   if (typeof kill === 'string') {
     mode.value = 'kill';
     killText.value = kill;
-    const more = typeof route.query.kills === 'string' ? route.query.kills : '';
+    const more = typeof query.kills === 'string' ? query.kills : '';
     extraKills.value = more
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
     await run();
-  } else if (typeof route.query.campaign === 'string') {
+  } else if (typeof query.campaign === 'string') {
     mode.value = 'campaign';
     const organizationLink = (value: string) =>
       `${value.startsWith('a:') ? '/alliance/' : '/corporation/'}${value.slice(2)}`;
-    partyText.value = organizationLink(route.query.campaign);
-    if (typeof route.query.vs === 'string') opponentText.value = organizationLink(route.query.vs);
-    fromText.value = typeof route.query.from === 'string' ? route.query.from : '';
-    toText.value = typeof route.query.to === 'string' ? route.query.to : '';
+    partyText.value = organizationLink(query.campaign);
+    if (typeof query.vs === 'string') opponentText.value = organizationLink(query.vs);
+    fromText.value = typeof query.from === 'string' ? query.from : '';
+    toText.value = typeof query.to === 'string' ? query.to : '';
     await run();
-  } else if (typeof route.query.systems === 'string' || typeof system === 'string') {
+  } else if (typeof query.systems === 'string' || typeof system === 'string') {
     mode.value = 'system';
-    const ids = (typeof route.query.systems === 'string' ? route.query.systems : String(system))
+    const ids = (typeof query.systems === 'string' ? query.systems : String(system))
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
-    if (!ids.length) return;
+    if (!ids.length) return false;
     const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
     for (const row of rows) {
       if (row) systemRows.value.set(row[0], row);
@@ -1329,22 +1342,52 @@ onMounted(async () => {
     systemRows.value = new Map(systemRows.value);
     systemSearchRows.value = rows.filter((row): row is SdeSystemSearchRow => !!row);
     systemIDs.value = ids;
-    if (typeof route.query.from === 'string' && typeof route.query.to === 'string') {
-      fromText.value = route.query.from;
-      toText.value = route.query.to;
+    if (typeof query.from === 'string' && typeof query.to === 'string') {
+      fromText.value = query.from;
+      toText.value = query.to;
     } else if (typeof time === 'string') {
       // 旧链接：单个时间点，取前后各一小时
       const at = parseUtcTime(time);
-      if (at === undefined) return;
+      if (at === undefined) return false;
       fromText.value = formatUtc(at - 3_600_000);
       toText.value = formatUtc(at + 3_600_000);
     } else {
-      return;
+      return false;
     }
     await run();
   }
+  return result.value !== null;
+};
+const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapshot({
+  route,
+  router,
+  i18n,
+  level,
+  selectedId,
+  ourSideId,
+  manual,
+  battleEdits,
+  result,
+  expansion,
+  opExpansion,
+  shareCode,
+  sharedAt,
+  error,
+  withListMode,
+  startFromQuery: (query) => startFromQuery(query),
+  stopZkbRefresh,
+});
+onMounted(async () => {
+  if (typeof route.query.share === 'string' && route.query.share) {
+    await openShare(route.query.share);
+    return;
+  }
+  const initialEdits = editsFromQuery(route.query.bm, route.query.bs);
+  const ran = await startFromQuery(route.query);
   // 链接里带的手动合并/拆开：等战斗列表出来之后再套上
-  if (initialEdits.merges.length || initialEdits.splits.length) battleEdits.value = initialEdits;
+  if (ran && (initialEdits.merges.length || initialEdits.splits.length)) {
+    battleEdits.value = initialEdits;
+  }
 });
 </script>
 
@@ -1421,6 +1464,16 @@ onMounted(async () => {
   border-radius: var(--radius);
   cursor: pointer;
   font: inherit;
+}
+.br-snapshot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel-2);
 }
 .br-item-row {
   display: flex;

@@ -36,6 +36,11 @@ let zkbPendingCount = 0;
 vi.mock('@/core/capabilities/kills', () => ({
   killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => zkbPendingCount },
 }));
+const loadShareMock = vi.fn();
+vi.mock('@/modules/battle-report/domain/shareApi', async (original) => ({
+  ...(await original<typeof import('@/modules/battle-report/domain/shareApi')>()),
+  loadShare: (code: string) => loadShareMock(code),
+}));
 vi.mock('@/core/esi/organizations', () => ({
   resolveOrganization: async () => ({ type: 'allianceID', id: 11, name: 'Alpha Alliance' }),
 }));
@@ -115,6 +120,48 @@ describe('战报页面', () => {
     expect(lastRouter?.currentRoute.value.query).toMatchObject({ kill: '1', bm: '1.2', bs: '9' });
   });
 
+  describe('保存的战报', () => {
+    const snapshot = () => ({
+      code: 'Abc123XyZ0',
+      createdAt: Math.floor(Date.UTC(2026, 11, 2, 3, 4) / 1000),
+      kills: KILLS,
+      state: {
+        v: 1,
+        query: { kill: '1' },
+        level: 'battle',
+        selectedId: undefined,
+        edits: { merges: [], splits: [] },
+        manual: [],
+        ourSideId: 'side-1',
+      },
+    });
+
+    it('打开分享链接：用保存的击杀重算，不访问实时数据，顶部有提示；点重新查询才回到实时', async () => {
+      loadShareMock.mockResolvedValue(snapshot());
+      const wrapper = await mountView({ share: 'Abc123XyZ0' });
+      expect(loadShareMock).toHaveBeenCalledWith('Abc123XyZ0');
+      expect(wrapper.find('.br-snapshot').text()).toContain('2026-12-02 03:04');
+      expect(wrapper.text()).toContain('Alpha Alliance');
+      expect(getKillmails).not.toHaveBeenCalled();
+      expect(lastRouter?.currentRoute.value.query.share).toBe('Abc123XyZ0');
+
+      const requery = wrapper.find('.br-snapshot button');
+      await requery.trigger('click');
+      await flushPromises();
+      expect(wrapper.find('.br-snapshot').exists()).toBe(false);
+      expect(getKillmails).toHaveBeenCalled();
+      expect(lastRouter?.currentRoute.value.query.share).toBeUndefined();
+      expect(lastRouter?.currentRoute.value.query.kill).toBe('1');
+    });
+
+    it('找不到快照时显示提示', async () => {
+      loadShareMock.mockResolvedValue(undefined);
+      const wrapper = await mountView({ share: 'nope' });
+      expect(wrapper.text()).toContain('This saved report was not found');
+      expect(wrapper.find('.br-snapshot').exists()).toBe(false);
+    });
+  });
+
   it('三个并列模式：按击杀查、星系与时间区间、战役', async () => {
     const wrapper = await mountView({ kill: '1' });
     const level = wrapper.find('.br-levels');
@@ -156,7 +203,8 @@ describe('战报页面', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const wrapper = await mountView(query());
       expect(wrapper.text()).toContain('Points');
-      expect(wrapper.text()).not.toContain('39');
+      // 不能拿 '39' 这类数字当判据：窗口的起止时间也会出现在页面文字里，碰上整点就误判
+      const before = wrapper.text();
       KILLS.splice(
         0,
         KILLS.length,
@@ -165,6 +213,7 @@ describe('战报页面', () => {
       zkbPendingCount = 0;
       await vi.advanceTimersByTimeAsync(21_000);
       await flushPromises();
+      expect(wrapper.text()).not.toBe(before);
       expect(wrapper.text()).toContain('39');
     });
   });

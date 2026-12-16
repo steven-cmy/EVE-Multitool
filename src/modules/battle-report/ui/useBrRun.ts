@@ -7,7 +7,7 @@ import {
   parseKillInput,
   discoverAll,
 } from '@/modules/battle-report/domain/discover';
-import { killSource } from '@/core/capabilities/kills';
+import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { resolveOrganization } from '@/core/esi/organizations';
 import { unitOfRange, type BattleLevel } from '@/modules/battle-report/domain/analysis';
 import { emptyEdits } from '@/modules/battle-report/domain/battleEdits';

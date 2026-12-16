@@ -74,7 +74,21 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_name_refresh ON kills_name (fetched_at) WHERE name IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS kills_name_search ON kills_name (kind, name COLLATE NOCASE) WHERE name IS NOT NULL",
     "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_share_kill (code TEXT NOT NULL, kill_id INTEGER NOT NULL, PRIMARY KEY (code, kill_id))",
+    "CREATE INDEX IF NOT EXISTS kills_share_kill_id ON kills_share_kill (kill_id)",
 ];
+
+/// 一份保存的战报快照。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShareRecord {
+    pub code: String,
+    pub created_at: i64,
+    pub kill_count: i64,
+    /// 前端给的 JSON 原文
+    pub state: String,
+    pub kill_ids: Vec<i64>,
+}
 
 /// `kills_days` 的一行：某个 UTC 日的归档与对账记录。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -563,6 +577,13 @@ impl KillsDb {
         Ok(row.get(0))
     }
 
+    async fn count(&self, sql: &'static str) -> Result<i64, sqlx::Error> {
+        Ok(sqlx::query(sql)
+            .fetch_one(&self.pool)
+            .await?
+            .get::<i64, _>(0))
+    }
+
     async fn state_value(&self, key: &str) -> Result<Option<i64>, sqlx::Error> {
         self.ready().await?;
         let row = sqlx::query("SELECT value FROM kills_state WHERE key = ?")
@@ -703,15 +724,166 @@ impl KillsDb {
         Ok(self.load(rows, 1).await?.kills.into_iter().next())
     }
 
+    /// 给的 ID 里库里没有的（升序、去重）。
+    pub async fn missing_ids(&self, ids: &[i64]) -> Result<Vec<i64>, sqlx::Error> {
+        self.ready().await?;
+        let mut wanted: Vec<i64> = ids.to_vec();
+        wanted.sort_unstable();
+        wanted.dedup();
+        let mut present = std::collections::HashSet::new();
+        for chunk in wanted.chunks(500) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let sql = format!("SELECT kill_id FROM kills_kill WHERE kill_id IN ({marks})");
+            let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
+            for id in chunk {
+                query = query.bind(id);
+            }
+            for row in query.fetch_all(&self.pool).await? {
+                present.insert(row.get::<i64, _>(0));
+            }
+        }
+        Ok(wanted
+            .into_iter()
+            .filter(|id| !present.contains(id))
+            .collect())
+    }
+
+    /// 按 ID 取击杀（库里没有的跳过），按时间升序。
+    pub async fn kills_by_ids(&self, ids: &[i64]) -> Result<KillList, sqlx::Error> {
+        self.ready().await?;
+        let mut wanted: Vec<i64> = ids.to_vec();
+        wanted.sort_unstable();
+        wanted.dedup();
+        let mut rows = Vec::new();
+        for chunk in wanted.chunks(500) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let sql = format!("SELECT {KILL_COLUMNS} FROM kills_kill WHERE kill_id IN ({marks})");
+            let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
+            for id in chunk {
+                query = query.bind(id);
+            }
+            rows.extend(query.fetch_all(&self.pool).await?);
+        }
+        rows.sort_by_key(|row| (row.get::<i64, _>(2), row.get::<i64, _>(0)));
+        let limit = i64::try_from(rows.len()).unwrap_or(i64::MAX).max(1);
+        self.load(rows, limit).await
+    }
+
+    /// 写入调用方带来的、库里没有的击杀（格式同对外输出）；已有的不动。
+    /// 带 zkb 的照存，没有的登记补 zkb。返回新增条数。
+    pub async fn insert_supplied(&self, kills: &[Kill], now: i64) -> Result<u64, sqlx::Error> {
+        self.ready().await?;
+        let mut added = 0;
+        let mut without_zkb = Vec::new();
+        for batch in kills.chunks(ARCHIVE_BATCH) {
+            let mut transaction = self.pool.begin().await?;
+            for kill in batch {
+                let esi = esi_from_kill(kill);
+                let zkb = kill.zkb.as_ref().map(|zkb| ZkbInput {
+                    location_id: zkb.location_id,
+                    total_value: zkb.total_value,
+                    points: zkb.points,
+                    npc: zkb.npc,
+                    solo: zkb.solo,
+                    awox: zkb.awox,
+                    labels: zkb.labels.clone(),
+                });
+                if insert_in(
+                    &mut transaction,
+                    kill.killmail_id,
+                    &kill.hash,
+                    &esi,
+                    zkb.as_ref(),
+                )
+                .await?
+                {
+                    added += 1;
+                    if zkb.is_none() {
+                        without_zkb.push(kill.killmail_id);
+                    }
+                }
+            }
+            transaction.commit().await?;
+        }
+        if !without_zkb.is_empty() {
+            self.want_zkb(&without_zkb, now).await?;
+        }
+        Ok(added)
+    }
+
+    /// 保存一份战报快照；code 已被占用返回 false（调用方换一个再试）。
+    pub async fn create_share(
+        &self,
+        code: &str,
+        now: i64,
+        state: &str,
+        kill_ids: &[i64],
+    ) -> Result<bool, sqlx::Error> {
+        self.ready().await?;
+        let mut transaction = self.pool.begin().await?;
+        let inserted = sqlx::query(
+            "INSERT OR IGNORE INTO kills_share (code, created_at, kill_count, state) VALUES (?,?,?,?)",
+        )
+        .bind(code)
+        .bind(now)
+        .bind(i64::try_from(kill_ids.len()).unwrap_or(i64::MAX))
+        .bind(state)
+        .execute(&mut *transaction)
+        .await?
+        .rows_affected()
+            > 0;
+        if !inserted {
+            return Ok(false);
+        }
+        for id in kill_ids {
+            sqlx::query("INSERT OR IGNORE INTO kills_share_kill (code, kill_id) VALUES (?,?)")
+                .bind(code)
+                .bind(id)
+                .execute(&mut *transaction)
+                .await?;
+        }
+        transaction.commit().await?;
+        Ok(true)
+    }
+
+    pub async fn get_share(&self, code: &str) -> Result<Option<ShareRecord>, sqlx::Error> {
+        self.ready().await?;
+        let Some(row) = sqlx::query(
+            "SELECT code, created_at, kill_count, state FROM kills_share WHERE code = ?",
+        )
+        .bind(code)
+        .fetch_optional(&self.pool)
+        .await?
+        else {
+            return Ok(None);
+        };
+        let kill_ids =
+            sqlx::query("SELECT kill_id FROM kills_share_kill WHERE code = ? ORDER BY kill_id")
+                .bind(code)
+                .fetch_all(&self.pool)
+                .await?
+                .iter()
+                .map(|row| row.get::<i64, _>(0))
+                .collect();
+        Ok(Some(ShareRecord {
+            code: row.get(0),
+            created_at: row.get(1),
+            kill_count: row.get(2),
+            state: row.get(3),
+            kill_ids,
+        }))
+    }
+
     /// 删除早于时间戳的击杀，返回删除条数。
     pub async fn purge_before(&self, ts: i64) -> Result<u64, sqlx::Error> {
         self.ready().await?;
         let mut transaction = self.pool.begin().await?;
-        sqlx::query("DELETE FROM kills_attacker WHERE kill_id IN (SELECT kill_id FROM kills_kill WHERE ts < ?)")
+        // 被保存的战报引用的击杀不删：分享链接打开时还要用它们
+        sqlx::query("DELETE FROM kills_attacker WHERE kill_id IN (SELECT kill_id FROM kills_kill WHERE ts < ? AND kill_id NOT IN (SELECT kill_id FROM kills_share_kill))")
             .bind(ts)
             .execute(&mut *transaction)
             .await?;
-        let removed = sqlx::query("DELETE FROM kills_kill WHERE ts < ?")
+        let removed = sqlx::query("DELETE FROM kills_kill WHERE ts < ? AND kill_id NOT IN (SELECT kill_id FROM kills_share_kill)")
             .bind(ts)
             .execute(&mut *transaction)
             .await?
@@ -759,6 +931,10 @@ impl KillsDb {
             names_backlog: names.backlog,
             holes_skipped: self.state_value("holes_skipped").await?.unwrap_or(0),
             short_days,
+            shares: self.count("SELECT COUNT(*) FROM kills_share").await?,
+            pinned_kills: self
+                .count("SELECT COUNT(DISTINCT kill_id) FROM kills_share_kill")
+                .await?,
         })
     }
 }
@@ -776,6 +952,50 @@ pub fn extend_coverage(live_from: i64, complete: &std::collections::HashSet<Stri
         day -= 86_400;
     }
     covered
+}
+
+/// 对外输出的击杀转回 ESI 形态，走和别的来源一样的写入。
+fn esi_from_kill(kill: &Kill) -> EsiKillmail {
+    EsiKillmail {
+        killmail_time: kill.time.clone(),
+        solar_system_id: kill.solar_system_id,
+        victim: crate::model::EsiVictim {
+            character_id: kill.victim.character_id,
+            corporation_id: kill.victim.corporation_id,
+            alliance_id: kill.victim.alliance_id,
+            ship_type_id: kill.victim.ship_type_id,
+            damage_taken: kill.victim.damage_taken,
+            position: kill.position.as_ref().map(|p| crate::model::Position {
+                x: p.x,
+                y: p.y,
+                z: p.z,
+            }),
+            items: kill
+                .items
+                .iter()
+                .flatten()
+                .map(|item| crate::model::EsiItem {
+                    item_type_id: item.type_id,
+                    quantity_destroyed: Some(item.quantity),
+                    quantity_dropped: None,
+                    items: Vec::new(),
+                })
+                .collect(),
+        },
+        attackers: kill
+            .attackers
+            .iter()
+            .map(|attacker| crate::model::EsiAttacker {
+                character_id: attacker.character_id,
+                corporation_id: attacker.corporation_id,
+                alliance_id: attacker.alliance_id,
+                ship_type_id: attacker.ship_type_id,
+                weapon_type_id: None,
+                damage_done: attacker.damage_done,
+                final_blow: attacker.final_blow,
+            })
+            .collect(),
+    }
 }
 
 fn items_json(items: &[crate::model::EsiItem]) -> String {

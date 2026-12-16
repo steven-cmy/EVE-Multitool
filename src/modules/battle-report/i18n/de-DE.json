@@ -214,6 +214,24 @@
       "splitEngagements": "In Gefechte aufteilen",
       "restore": "Automatische Gruppierung wiederherstellen",
       "pick": "Diesen Kampf zum Zusammenführen auswählen"
+    },
+    "save": {
+      "button": "Speichern und teilen",
+      "copied": "Link kopiert",
+      "copyFailed": "Gespeichert. Link bitte von Hand kopieren: {url}",
+      "viewing": "Du siehst einen gespeicherten Bericht (gespeichert {time} UTC)",
+      "requery": "Mit aktuellen Daten neu abfragen",
+      "notFound": "Dieser gespeicherte Bericht wurde nicht gefunden",
+      "errors": {
+        "offline": "Das Backend ist nicht erreichbar, daher kann kein Bericht gespeichert oder geöffnet werden",
+        "network": "Netzwerkfehler, bitte später erneut versuchen",
+        "rate_limited": "Zu häufig gespeichert, bitte in einer Stunde erneut versuchen",
+        "too_many_kills": "Zu viele Kills in diesem Bericht (Limit 20000); bitte vor dem Speichern eingrenzen",
+        "state_too_large": "Die Änderungen sind zu groß zum Speichern",
+        "too_many_new_kills": "Dem Backend fehlen zu viele Kills (Limit 5000); bitte warten, bis es aufgeholt hat",
+        "kills_missing": "Das Backend hat einige Kills nicht angenommen, bitte gleich erneut versuchen",
+        "failed": "Speichern fehlgeschlagen, bitte später erneut versuchen"
+      }
     }
   }
 }

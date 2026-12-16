@@ -319,10 +319,7 @@ async fn get_json(router: &Router, path: &str) -> (u16, Value) {
 #[tokio::test]
 async fn http_endpoints_return_the_battle_report_shape() {
     let db = Arc::new(seeded().await);
-    let router = http::routes(Arc::new(KillsState {
-        db,
-        retention_days: 90,
-    }));
+    let router = http::routes(Arc::new(KillsState::new(db, 90)));
 
     let (status, body) = get_json(
         &router,

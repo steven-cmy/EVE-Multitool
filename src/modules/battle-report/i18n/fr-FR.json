@@ -214,6 +214,24 @@
       "splitEngagements": "Diviser en engagements",
       "restore": "Rétablir le regroupement automatique",
       "pick": "Sélectionner cette bataille pour la fusion"
+    },
+    "save": {
+      "button": "Enregistrer et partager",
+      "copied": "Lien copié",
+      "copyFailed": "Enregistré. Copiez le lien à la main : {url}",
+      "viewing": "Vous consultez un rapport enregistré (enregistré {time} UTC)",
+      "requery": "Interroger à nouveau avec les dernières données",
+      "notFound": "Ce rapport enregistré est introuvable",
+      "errors": {
+        "offline": "Le backend est indisponible, impossible d’enregistrer ou d’ouvrir un rapport",
+        "network": "Erreur réseau, réessayez plus tard",
+        "rate_limited": "Enregistrements trop fréquents, réessayez dans une heure",
+        "too_many_kills": "Trop de destructions dans ce rapport (limite 20000) ; restreignez-le avant d’enregistrer",
+        "state_too_large": "Les modifications sont trop volumineuses pour être enregistrées",
+        "too_many_new_kills": "Il manque trop de destructions au backend (limite 5000) ; attendez qu’il rattrape son retard",
+        "kills_missing": "Le backend n’a pas accepté certaines destructions, réessayez dans un instant",
+        "failed": "Échec de l’enregistrement, réessayez plus tard"
+      }
     }
   }
 }

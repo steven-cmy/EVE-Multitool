@@ -126,10 +126,7 @@ async fn call(router: &Router, request: Request<Body>) -> (u16, Value) {
 }
 
 fn router(db: &Arc<KillsDb>) -> Router {
-    http::routes(Arc::new(KillsState {
-        db: Arc::clone(db),
-        retention_days: 90,
-    }))
+    http::routes(Arc::new(KillsState::new(Arc::clone(db), 90)))
 }
 
 #[tokio::test]

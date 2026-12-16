@@ -258,6 +258,38 @@
         }
       }
     },
+    "/v1/kills/ids": {
+      "post": {
+        "tags": [],
+        "summary": "按 ID 取击杀，格式同 `/window`；库里没有的跳过。",
+        "operationId": "by_ids",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "击杀列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
+          }
+        }
+      }
+    },
     "/v1/kills/kill/{id}": {
       "get": {
         "tags": [],
@@ -288,6 +320,38 @@
           },
           "404": {
             "description": "库里没有（可能早于保留期）"
+          }
+        }
+      }
+    },
+    "/v1/kills/missing": {
+      "post": {
+        "tags": [],
+        "summary": "给的 ID 里库里没有的。保存战报前用它找出需要前端补上的击杀。",
+        "operationId": "missing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "缺的 id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
           }
         }
       }
@@ -381,6 +445,74 @@
           },
           "400": {
             "description": "参数不合法"
+          }
+        }
+      }
+    },
+    "/v1/kills/shares": {
+      "post": {
+        "tags": [],
+        "summary": "保存一份战报快照：冻结用到的击杀 ID 和前端的编辑状态，返回可分享的短码。\n快照引用的击杀不会被保留期清理删掉；不提供修改、删除，再保存就是新的码。",
+        "operationId": "create_share",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "已保存",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"
+          },
+          "429": {
+            "description": "rate_limited：同一 IP 每小时最多 30 次"
+          }
+        }
+      }
+    },
+    "/v1/kills/shares/{code}": {
+      "get": {
+        "tags": [],
+        "summary": "读一份保存的战报快照。快照不可变，可以长期缓存。",
+        "operationId": "get_share",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "保存时返回的 10 位码",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "没有这个码"
           }
         }
       }
@@ -1233,6 +1365,22 @@
           }
         }
       },
+      "IdsRequest": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "击杀邮件 id，一次最多 1000 个"
+          }
+        }
+      },
       "KickRequest": {
         "type": "object",
         "required": [
@@ -1515,7 +1663,9 @@
           "namesPending",
           "namesBacklog",
           "holesSkipped",
-          "shortDays"
+          "shortDays",
+          "shares",
+          "pinnedKills"
         ],
         "properties": {
           "archiveDays": {
@@ -1571,10 +1721,20 @@
             "format": "int64",
             "description": "最旧和最新击杀的时间（秒级时间戳），库为空时为 0"
           },
+          "pinnedKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "被快照引用、不会被保留期清理删掉的击杀数"
+          },
           "retentionDays": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "shares": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保存的战报快照数"
           },
           "shortDays": {
             "type": "integer",
@@ -1692,6 +1852,22 @@
           "version": {
             "type": "string",
             "description": "服务版本"
+          }
+        }
+      },
+      "MissingResult": {
+        "type": "object",
+        "required": [
+          "missing"
+        ],
+        "properties": {
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "库里没有的 id（升序、去重）"
           }
         }
       },
@@ -1885,6 +2061,80 @@
           "members": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "Share": {
+        "type": "object",
+        "required": [
+          "code",
+          "createdAt",
+          "killCount",
+          "state",
+          "killIds"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保存时间（秒级时间戳）"
+          },
+          "killCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "killIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "state": {
+            "type": "object"
+          }
+        }
+      },
+      "ShareCreated": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "10 位随机码"
+          }
+        }
+      },
+      "ShareRequest": {
+        "type": "object",
+        "required": [
+          "state",
+          "killIds"
+        ],
+        "properties": {
+          "killIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "快照用到的全部击杀 ID，去重后 1 到 20000 个"
+          },
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kill"
+            },
+            "description": "前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里"
+          },
+          "state": {
+            "type": "object",
+            "description": "前端的编辑状态，原样保存，序列化后不超过 64 KB"
           }
         }
       },

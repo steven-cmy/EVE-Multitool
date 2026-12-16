@@ -214,6 +214,24 @@
       "splitEngagements": "Split into engagements",
       "restore": "Restore automatic grouping",
       "pick": "Select this battle to merge"
+    },
+    "save": {
+      "button": "Save and share",
+      "copied": "Link copied",
+      "copyFailed": "Saved. Copy the link by hand: {url}",
+      "viewing": "You are viewing a saved report (saved {time} UTC)",
+      "requery": "Query again with the latest data",
+      "notFound": "This saved report was not found",
+      "errors": {
+        "offline": "The backend is not available, so a report cannot be saved or opened",
+        "network": "Network error, try again later",
+        "rate_limited": "Saving too often, try again in an hour",
+        "too_many_kills": "Too many kills in this report (limit 20000); narrow it down before saving",
+        "state_too_large": "The edits are too large to save",
+        "too_many_new_kills": "The backend is missing too many kills (limit 5000); wait for it to catch up and save again",
+        "kills_missing": "The backend did not accept some kills, try again shortly",
+        "failed": "Saving failed, try again later"
+      }
     }
   }
 }
