@@ -150,7 +150,7 @@ describe('单封入口的纯 NPC 击杀', () => {
 
 describe('单封入口的续战', () => {
   /** 按星系、联盟、军团查时间窗口；起点是那处交火里的全部击杀 */
-  const check = async (raw: BattleKillmail[], seedID: number) => {
+  const run = async (raw: BattleKillmail[], seedID: number) => {
     const all = normalizeKills(raw);
     const source: KillSource = {
       getKillmails: async () => [],
@@ -166,7 +166,6 @@ describe('单封入口的续战', () => {
     const seed = clusterEngagements(all, { minKills: 1 }).engagements.find((e) =>
       e.kills.some((kill) => kill.killmailID === seedID),
     )!;
-    expect(seed.kills.length).toBeLessThan(all.length);
     const expanded = await expandBattles(
       source,
       {
@@ -179,10 +178,22 @@ describe('单封入口的续战', () => {
       async () => corpusTopology(),
     );
     const battle = expanded.battles.find((b) => b.kills.some((k) => k.killmailID === seedID))!;
-    expect(battle.kills.map((k) => k.killmailID)).toEqual(all.map((k) => k.killmailID));
+    return {
+      seed: seed.kills.length,
+      all: all.map((k) => k.killmailID),
+      battle: battle.kills.map((k) => k.killmailID),
+    };
   };
 
-  it('同一对隔 12 分钟算一场', () => check(pair as BattleKillmail[], 140150468));
+  it('同一对隔 12 分钟算一场', async () => {
+    const result = await run(pair as BattleKillmail[], 140150468);
+    expect(result.seed).toBeLessThan(result.all.length);
+    expect(result.battle).toEqual(result.all);
+  });
 
-  it('同一联盟内部隔 9 分钟算一场', () => check(infight as BattleKillmail[], 140002235));
+  it('同一联盟内部隔 9 分钟算一场', async () => {
+    const result = await run(infight as BattleKillmail[], 140002235);
+    expect(result.seed).toBeLessThan(result.all.length);
+    expect(result.battle).toEqual(result.all);
+  });
 });
