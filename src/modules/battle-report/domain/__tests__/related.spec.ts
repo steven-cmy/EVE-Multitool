@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { battleEnv } from '../env';
 import { closeBattle, closeOverPairs, significantAttackers } from '../related';
 import type { BattleKill } from '../types';
 
@@ -92,5 +93,31 @@ describe('closeOverPairs / closeBattle', () => {
     const withExtra = ids(closeBattle(pool, [fight[0]!, bystanders[0]!]));
     expect(withExtra.length).toBeGreaterThan(base.length);
     expect(withExtra).toEqual(expect.arrayContaining(base));
+  });
+});
+
+describe('单封入口按势力扩展', () => {
+  afterEach(() => battleEnv.setFactionWarfare(undefined));
+
+  /** 给击杀两边补上势力 */
+  const militia = (k: BattleKill, victim: number, attacker: number): BattleKill => ({
+    ...k,
+    victim: { ...k.victim, factionID: victim },
+    attackers: k.attackers.map((a) => ({ ...a, factionID: attacker })),
+  });
+  // 两场交火双方的联盟完全不同，只有势力相同
+  const first = militia(kill(1, [2], 0), 500_002, 500_003);
+  const second = militia(kill(3, [4], 30, 2), 500_003, 500_002);
+  const neutral = kill(5, [6], 31, 2);
+
+  it('敌对势力之间算同一组对立双方', () => {
+    battleEnv.setFactionWarfare({ wars: [[500_002, 500_003]], militia: {} });
+    expect(ids(closeBattle([first, second, neutral], [first]))).toEqual(
+      ids(new Map([first, second].map((k) => [k.killmailID, k]))),
+    );
+  });
+
+  it('没有敌对关系数据时还是按联盟', () => {
+    expect(ids(closeBattle([first, second, neutral], [first]))).toEqual([first.killmailID]);
   });
 });
