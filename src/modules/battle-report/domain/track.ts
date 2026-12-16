@@ -27,7 +27,8 @@ export function topParties(
   const members = new Map<PartyKey, Set<number>>();
   const add = (who: { allianceID?: number; corporationID?: number; characterID?: number }) => {
     const party = partyKeyOf(who);
-    if (!party || !who.characterID) return;
+    // `p:` 是 NPC 军团里的单个角色，没法按军团跟踪
+    if (!party || party.startsWith('p:') || !who.characterID) return;
     const set = members.get(party) ?? new Set<number>();
     set.add(who.characterID);
     members.set(party, set);
@@ -101,7 +102,7 @@ function trackedOf(kills: BattleKill[]): PartyKey[] {
   const members = new Map<PartyKey, Set<number>>();
   const add = (who: { allianceID?: number; corporationID?: number; characterID?: number }) => {
     const party = partyKeyOf(who);
-    if (!party) return;
+    if (!party || party.startsWith('p:')) return;
     const set = members.get(party) ?? new Set<number>();
     if (who.characterID) set.add(who.characterID);
     members.set(party, set);
@@ -158,8 +159,8 @@ export async function expandBattles(
   const MAX_PASSES = 12;
 
   const merge = async (kills: BattleKill[]) => {
-    const { engagements } = clusterEngagements(kills, { minKills: 1 });
     const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
+    const { engagements } = clusterEngagements(kills, { minKills: 1 });
     return mergeBattles(engagements, topology, battleOptions);
   };
 
@@ -266,8 +267,8 @@ export async function expandOperations(
     (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
   );
 
-  const { engagements } = clusterEngagements(kills, { minKills: 1 });
   const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
+  const { engagements } = clusterEngagements(kills, { minKills: 1 });
   const battles = mergeBattles(engagements, topology, options.battle);
   const operations = mergeOperations(battles, oursSet, options.operation);
   const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));

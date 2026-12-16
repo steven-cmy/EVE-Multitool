@@ -1,6 +1,7 @@
 import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
-import type { Engagement } from './engagement';
+import { battleEnv, type BattleEnv } from './env';
+import { sideKey, type Engagement } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -8,10 +9,13 @@ import type { BattleKill } from './types';
  * 同星系内多个地点按时间接近合并（只有一封击杀的孤立击杀也算一个地点，它常是追击链上的一环）；追击到别的星系/虫洞则看"星系之间走得通不通"加参战者重合。
  *
  * 两个遭遇之间有四种连法，置信度依次降低：
- * - 同星系：间隔近、参战者有重合；
+ * - 同星系：混战连续性（至少一个是混战，或被打的一方在对方出现过）加参战者重合与阵营相似度，
+ *   另有原地接着打、整队再打、补刀、虫洞建筑被打几种；
  * - 星门：跳数 n 以内，且时间来得及；
  * - 投送（跳跃/诱导传送）：光年距离近、低安/零安；killmail 看不到诱导信标，只能凭距离和重合推断；
  * - 虫洞：killmail 与 SDE 都没有虫洞连接，只能要求更高的参战者重合。
+ *
+ * 跨星系还要过两关：追击的是"打人的那批人"（阵营相似或攻击者跟过去），以及按整场战斗判断的参战方连续性。
  */
 
 export interface Topology {
@@ -24,7 +28,17 @@ export interface Topology {
   canCyno(id: number): boolean;
 }
 
-export type LinkKind = 'same-system' | 'gate' | 'jump' | 'wormhole' | 'same-fleet';
+export type LinkKind =
+  | 'same-system'
+  | 'gate'
+  | 'jump'
+  | 'wormhole'
+  | 'same-fleet'
+  | 'regroup'
+  | 'straggler'
+  | 'same-spot'
+  | 'residency'
+  | 'manual';
 export type Confidence = 'high' | 'medium' | 'low';
 
 export interface UnitLink {
@@ -44,6 +58,35 @@ export interface UnitLink {
 export interface BattleOptions {
   sameSystemGapMs: number;
   sameSystemOverlap: number;
+  sameSystemTightOverlap: number;
+  sameSystemMinShared: number;
+  sameSystemLooseShared: number;
+  minPartySimilarity: number;
+  sameSystemHighSimilarity: number;
+  sameSystemMidShared: number;
+  sameSystemMidOverlap: number;
+  sameSystemMidSimilarity: number;
+  /** 同星系：至少一个是混战，或被打的一方在对方出现过，才连 */
+  requireBrawlContinuity: boolean;
+  /** 原地接着打 */
+  sameSpotGapMs: number;
+  sameSpotMinShared: number;
+  sameSpotOverlap: number;
+  sameSpotMaxDistanceMeters: number;
+  /** 整队再打 */
+  regroupGapMs: number;
+  regroupMinShared: number;
+  regroupOverlap: number;
+  regroupPartySimilarity: number;
+  /** 补刀 */
+  stragglerGapMs: number;
+  stragglerMaxKills: number;
+  stragglerMinMainKills: number;
+  stragglerOverlap: number;
+  stragglerMinShared: number;
+  stragglerPartySimilarity: number;
+  /** 虫洞建筑被打后，前后多久内的击杀算它掉出来的 */
+  residencyWindowMs: number;
   chaseGapMs: number;
   chaseOverlap: number;
   /** 参战者重合达到 chaseLongOverlap 时，追击的间隔上限放宽到它（同一批人隔一会儿又出现） */
@@ -53,6 +96,18 @@ export interface BattleOptions {
   wormholeOverlap: number;
   /** 至少一端在虫洞空间时的重合门槛 */
   wormholeSpaceOverlap: number;
+  /** 跨星系补刀：星门跳数和间隔上限 */
+  crossStragglerMaxJumps: number;
+  crossStragglerGapMs: number;
+  /** 跨星系前置：阵营相似度，或后一处攻击者里有这么多人来自前一处 */
+  crossPartySimilarity: number;
+  crossMinAttackersShared: number;
+  /** 跨星系：已合并的整场战斗里要有参战方连续性 */
+  requireCrossContinuity: boolean;
+  /** 没有星门可走的跳转 */
+  noGateMaxGapMs: number;
+  noGateMinShared: number;
+  noGatePartySimilarity: number;
   maxGateJumps: number;
   maxJumpLightYears: number;
   gateSecondsPerJump: number;
@@ -60,30 +115,95 @@ export interface BattleOptions {
   jumpMinMs: number;
   maxSpanMs: number;
   maxSystems: number;
+  /** 打到一半被 maxSpanMs 切断时的续上条件 */
+  longFightMaxSpanMs: number;
+  longFightGapMs: number;
+  longFightOverlap: number;
+  longFightPartySimilarity: number;
+  /** 虫洞驻地和建筑船型 */
+  env: BattleEnv;
 }
 
 export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   sameSystemGapMs: 15 * 60_000,
   sameSystemOverlap: 0.2,
+  sameSystemTightOverlap: 0.5,
+  sameSystemMinShared: 2,
+  sameSystemLooseShared: 5,
+  minPartySimilarity: 0.4,
+  sameSystemHighSimilarity: 0.7,
+  sameSystemMidShared: 3,
+  sameSystemMidOverlap: 0.35,
+  sameSystemMidSimilarity: 0.3,
+  requireBrawlContinuity: true,
+  sameSpotGapMs: 30 * 60_000,
+  sameSpotMinShared: 5,
+  sameSpotOverlap: 0.2,
+  sameSpotMaxDistanceMeters: 10_000_000,
+  regroupGapMs: 40 * 60_000,
+  regroupMinShared: 8,
+  regroupOverlap: 0.5,
+  regroupPartySimilarity: 0.6,
+  stragglerGapMs: 30 * 60_000,
+  stragglerMaxKills: 3,
+  stragglerMinMainKills: 10,
+  stragglerOverlap: 0.67,
+  stragglerMinShared: 2,
+  stragglerPartySimilarity: 0.4,
+  residencyWindowMs: 60 * 60_000,
   chaseGapMs: 30 * 60_000,
   chaseOverlap: 0.3,
   chaseLongGapMs: 60 * 60_000,
   chaseLongOverlap: 0.5,
   wormholeOverlap: 0.5,
   wormholeSpaceOverlap: 0.4,
+  crossStragglerMaxJumps: 2,
+  crossStragglerGapMs: 15 * 60_000,
+  crossPartySimilarity: 0.4,
+  crossMinAttackersShared: 2,
+  requireCrossContinuity: true,
+  noGateMaxGapMs: 30 * 60_000,
+  noGateMinShared: 5,
+  noGatePartySimilarity: 0.6,
   maxGateJumps: 5,
   maxJumpLightYears: 10,
   gateSecondsPerJump: 20,
   jumpMinMs: 3 * 60_000,
   maxSpanMs: 3 * 3_600_000,
   maxSystems: 5,
+  longFightMaxSpanMs: 6 * 3_600_000,
+  longFightGapMs: 10 * 60_000,
+  longFightOverlap: 0.5,
+  longFightPartySimilarity: 0.8,
+  env: battleEnv,
 };
 
-interface Node {
+interface StructureKill {
+  at: number;
+  attackers: Set<number>;
+  attackerSides: Set<string>;
+}
+
+export interface Node {
   engagement: Engagement;
   start: number;
   end: number;
   who: Set<number>;
+  /** 联盟（没联盟用军团）→ 出现次数，给阵营相似度用 */
+  parties: Map<number, number>;
+  kills: number;
+  /** 有 characterID 的攻击者 */
+  attackers: Set<number>;
+  attackerSides: Set<string>;
+  victimSides: Set<string>;
+  /** 有阵营既打人又被打 */
+  brawl: boolean;
+  /** 有坐标的击杀的平均位置 */
+  center?: [number, number, number];
+  /** 被击毁的建筑 */
+  structures: StructureKill[];
+  /** 孤立的单封击杀 */
+  single: boolean;
 }
 
 const charactersOf = (kills: BattleKill[]): Set<number> => {
@@ -97,16 +217,154 @@ const charactersOf = (kills: BattleKill[]): Set<number> => {
   return ids;
 };
 
+/** 一批击杀里各方的出现次数：有 characterID 的攻击者和受害者各记一次（受害者没有 characterID 也算），按联盟，没联盟用军团 */
+export function partiesOf(kills: BattleKill[]): Map<number, number> {
+  const parties = new Map<number, number>();
+  const bump = (id: number | undefined) => {
+    if (id) parties.set(id, (parties.get(id) ?? 0) + 1);
+  };
+  for (const kill of kills) {
+    bump(kill.victim.allianceID ?? kill.victim.corporationID);
+    for (const attacker of kill.attackers) {
+      if (attacker.characterID) bump(attacker.allianceID ?? attacker.corporationID);
+    }
+  }
+  return parties;
+}
+
+/** 两组"各方出现次数"的余弦相似度；任一为空返回 0 */
+export function partySimilarity(a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  let dot = 0;
+  for (const [key, value] of small) dot += value * (large.get(key) ?? 0);
+  let normA = 0;
+  for (const value of a.values()) normA += value * value;
+  let normB = 0;
+  for (const value of b.values()) normB += value * value;
+  return dot / Math.sqrt(normA * normB);
+}
+
 /** 共同角色数 / 较小一方的角色数 */
 export function overlapRatio(a: ReadonlySet<number>, b: ReadonlySet<number>): number {
   if (a.size === 0 || b.size === 0) return 0;
+  return sharedCount(a, b) / Math.min(a.size, b.size);
+}
+
+const sharedCount = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): number => {
   const [small, large] = a.size <= b.size ? [a, b] : [b, a];
   let shared = 0;
   for (const id of small) {
     if (large.has(id)) shared += 1;
   }
-  return shared / small.size;
+  return shared;
+};
+
+const intersects = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => {
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  for (const id of small) if (large.has(id)) return true;
+  return false;
+};
+
+/** 由遭遇算出连接判断要用的各项；`single` 表示它是孤立的单封击杀 */
+export function makeNode(
+  engagement: Engagement,
+  env: BattleEnv = battleEnv,
+  single = false,
+): Node {
+  const attackers = new Set<number>();
+  const attackerSides = new Set<string>();
+  const victimSides = new Set<string>();
+  const structures: StructureKill[] = [];
+  let sum: [number, number, number] = [0, 0, 0];
+  let located = 0;
+  for (const kill of engagement.kills) {
+    const killAttackers = new Set<number>();
+    const killSides = new Set<string>();
+    for (const attacker of kill.attackers) {
+      if (attacker.characterID) {
+        attackers.add(attacker.characterID);
+        killAttackers.add(attacker.characterID);
+      }
+      const side = sideKey(attacker);
+      if (side) {
+        attackerSides.add(side);
+        killSides.add(side);
+      }
+    }
+    const victim = sideKey(kill.victim);
+    if (victim) victimSides.add(victim);
+    if (kill.position) {
+      sum = [sum[0] + kill.position.x, sum[1] + kill.position.y, sum[2] + kill.position.z];
+      located += 1;
+    }
+    if (env.structureTypeIDs.has(kill.victim.shipTypeID)) {
+      structures.push({
+        at: Date.parse(kill.time),
+        attackers: killAttackers,
+        attackerSides: killSides,
+      });
+    }
+  }
+  let brawl = false;
+  for (const side of attackerSides) {
+    if (victimSides.has(side)) {
+      brawl = true;
+      break;
+    }
+  }
+  return {
+    engagement,
+    start: Date.parse(engagement.startedAt),
+    end: Date.parse(engagement.endedAt),
+    who: charactersOf(engagement.kills),
+    parties: partiesOf(engagement.kills),
+    kills: engagement.kills.length,
+    attackers,
+    attackerSides,
+    victimSides,
+    brawl,
+    center: located > 0 ? [sum[0] / located, sum[1] / located, sum[2] / located] : undefined,
+    structures,
+    single,
+  };
 }
+
+/** 同星系：被击毁的建筑和它前后一小时内的损失是同一件事（虫洞里没有资产安全，建筑被打掉后里面的船会掉出来） */
+function residencyBetween(a: Node, b: Node, options: BattleOptions): boolean {
+  const systemID = a.engagement.solarSystemID;
+  if (!options.env.isResidentialWormhole(systemID)) return false;
+  for (const [owner, other] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    for (const structure of owner.structures) {
+      const distance =
+        other.start > structure.at
+          ? other.start - structure.at
+          : structure.at > other.end
+            ? structure.at - other.end
+            : 0;
+      if (distance > options.residencyWindowMs) continue;
+      if (!intersects(other.attackers, structure.attackers)) continue;
+      if (intersects(other.victimSides, structure.attackerSides)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 同星系的混战连续性：至少一个是混战，或后一个的受害者阵营在前一个出现过，或前一个的受害者阵营在后一个的攻击者里 */
+function brawlContinuity(a: Node, b: Node): boolean {
+  if (a.brawl || b.brawl) return true;
+  for (const side of b.victimSides) {
+    if (a.attackerSides.has(side) || a.victimSides.has(side)) return true;
+  }
+  return intersects(a.victimSides, b.attackerSides);
+}
+
+const distanceBetween = (a: [number, number, number], b: [number, number, number]) =>
+  Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** 两个遭遇（a 不晚于 b 开始）之间能不能连，能的话给出怎么连 */
 export function linkBetween(
@@ -116,25 +374,105 @@ export function linkBetween(
   options: BattleOptions,
 ): UnitLink | undefined {
   const gapMs = Math.max(0, b.start - a.end);
-  const overlap = overlapRatio(a.who, b.who);
-  const from = a.engagement.id;
-  const to = b.engagement.id;
-  const base = { from, to, overlap, gapMs };
   const systemA = a.engagement.solarSystemID;
   const systemB = b.engagement.solarSystemID;
+  const from = a.engagement.id;
+  const to = b.engagement.id;
+
+  const widest = Math.max(
+    options.regroupGapMs,
+    options.chaseLongGapMs,
+    options.sameSpotGapMs,
+    options.residencyWindowMs,
+  );
+  if (gapMs > widest) return undefined;
+
+  const shared = sharedCount(a.who, b.who);
+  const smaller = Math.min(a.who.size, b.who.size);
+  const overlap = smaller === 0 ? 0 : shared / smaller;
+  const base = { from, to, overlap, gapMs };
+  let similarity: number | undefined;
+  const sim = () => (similarity ??= partySimilarity(a.parties, b.parties));
+  const small = Math.min(a.kills, b.kills);
+  const big = Math.max(a.kills, b.kills);
 
   if (systemA === systemB) {
-    return gapMs <= options.sameSystemGapMs && overlap >= options.sameSystemOverlap
-      ? { ...base, kind: 'same-system', confidence: 'high' }
-      : undefined;
+    if (residencyBetween(a, b, options)) {
+      return { ...base, kind: 'residency', confidence: 'high' };
+    }
+    if (options.requireBrawlContinuity && !brawlContinuity(a, b)) return undefined;
+
+    if (gapMs <= options.sameSystemGapMs) {
+      const near =
+        (shared >= options.sameSystemMinShared &&
+          overlap >= options.sameSystemTightOverlap &&
+          sim() >= options.minPartySimilarity) ||
+        (shared >= options.sameSystemLooseShared && overlap >= options.sameSystemOverlap) ||
+        (shared >= 1 &&
+          overlap >= options.sameSystemOverlap &&
+          sim() >= options.sameSystemHighSimilarity) ||
+        (shared >= options.sameSystemMidShared &&
+          overlap >= options.sameSystemMidOverlap &&
+          sim() >= options.sameSystemMidSimilarity);
+      if (near) return { ...base, kind: 'same-system', confidence: 'high' };
+    }
+    if (
+      a.center &&
+      b.center &&
+      gapMs <= options.sameSpotGapMs &&
+      shared >= options.sameSpotMinShared &&
+      overlap >= options.sameSpotOverlap &&
+      distanceBetween(a.center, b.center) <= options.sameSpotMaxDistanceMeters
+    ) {
+      return { ...base, kind: 'same-spot', confidence: 'medium' };
+    }
+    if (
+      gapMs <= options.regroupGapMs &&
+      shared >= options.regroupMinShared &&
+      overlap >= options.regroupOverlap &&
+      sim() >= options.regroupPartySimilarity
+    ) {
+      return { ...base, kind: 'regroup', confidence: 'medium' };
+    }
+    if (
+      small <= options.stragglerMaxKills &&
+      big >= options.stragglerMinMainKills &&
+      gapMs <= options.stragglerGapMs &&
+      shared >= options.stragglerMinShared &&
+      overlap >= options.stragglerOverlap &&
+      sim() >= options.stragglerPartySimilarity
+    ) {
+      return { ...base, kind: 'straggler', confidence: 'medium' };
+    }
+    return undefined;
   }
+
+  const jumps = topology.gateJumps(systemA, systemB);
+  if (
+    jumps !== undefined &&
+    jumps <= options.crossStragglerMaxJumps &&
+    gapMs <= options.crossStragglerGapMs &&
+    small <= options.stragglerMaxKills &&
+    big >= options.stragglerMinMainKills &&
+    shared >= options.stragglerMinShared &&
+    overlap >= options.stragglerOverlap
+  ) {
+    return { ...base, kind: 'straggler', confidence: 'medium', jumps };
+  }
+
+  // 追击是"打人的那批人"跟过去了
+  if (sim() < options.crossPartySimilarity) {
+    let attackersShared = 0;
+    for (const id of b.attackers) if (a.who.has(id)) attackersShared += 1;
+    if (attackersShared < options.crossMinAttackersShared) return undefined;
+  }
+
   const gapLimit =
     overlap >= options.chaseLongOverlap
       ? Math.max(options.chaseGapMs, options.chaseLongGapMs)
       : options.chaseGapMs;
   if (gapMs > gapLimit) return undefined;
 
-  const jumps = topology.gateJumps(systemA, systemB);
   if (
     jumps !== undefined &&
     jumps <= options.maxGateJumps &&
@@ -157,27 +495,49 @@ export function linkBetween(
 
   const wormholeSpace = topology.isWormhole(systemA) || topology.isWormhole(systemB);
   const needed = wormholeSpace ? options.wormholeSpaceOverlap : options.wormholeOverlap;
-  if (overlap >= needed) {
+  if (
+    gapMs <= options.noGateMaxGapMs &&
+    overlap >= needed &&
+    (shared >= options.noGateMinShared || sim() >= options.noGatePartySimilarity)
+  ) {
     return { ...base, kind: 'wormhole', confidence: 'low' };
   }
   return undefined;
 }
 
-/** 把遭遇合并成战斗；一个遭遇没有任何连接时也单独成一场战斗 */
+interface Group {
+  start: number;
+  end: number;
+  systems: Set<number>;
+  members: number[];
+  attackerSides: Set<string>;
+  victimSides: Set<string>;
+}
+
+const singleEngagement = (kill: BattleKill): Engagement => ({
+  id: kill.killmailID,
+  solarSystemID: kill.solarSystemID,
+  startedAt: kill.time,
+  endedAt: kill.time,
+  kills: [kill],
+});
+
+/**
+ * 把遭遇合并成战斗；一个遭遇没有任何连接时也单独成一场战斗。
+ * `isolated` 里的单封击杀各作为一个只有 1 封的节点参与连接；最后只由单封节点构成的战斗不输出，
+ * 调用方用 `leftoverIsolated` 把它们留在孤立击杀里。
+ */
 export function mergeBattles(
   engagements: Engagement[],
   topology: Topology,
   overrides: Partial<BattleOptions> = {},
+  isolated: BattleKill[] = [],
 ): BattleUnit[] {
   const options = { ...DEFAULT_BATTLE_OPTIONS, ...overrides };
-  const nodes: Node[] = engagements
-    .map((engagement) => ({
-      engagement,
-      start: Date.parse(engagement.startedAt),
-      end: Date.parse(engagement.endedAt),
-      who: charactersOf(engagement.kills),
-    }))
-    .sort((a, b) => a.start - b.start || a.engagement.id - b.engagement.id);
+  const nodes: Node[] = [
+    ...engagements.map((engagement) => makeNode(engagement, options.env)),
+    ...isolated.map((kill) => makeNode(singleEngagement(kill), options.env, true)),
+  ].sort((a, b) => a.start - b.start || a.engagement.id - b.engagement.id);
 
   const parent = nodes.map((_, index) => index);
   const find = (index: number): number => {
@@ -187,34 +547,86 @@ export function mergeBattles(
     }
     return index;
   };
-  const group = nodes.map((node) => ({
+  const group: Group[] = nodes.map((node, index) => ({
     start: node.start,
     end: node.end,
     systems: new Set([node.engagement.solarSystemID]),
+    members: [index],
+    attackerSides: new Set(node.attackerSides),
+    victimSides: new Set(node.victimSides),
   }));
   const links: UnitLink[] = [];
 
+  const whoOf = (g: Group) => {
+    const ids = new Set<number>();
+    for (const index of g.members) for (const id of nodes[index]!.who) ids.add(id);
+    return ids;
+  };
+  const partiesOfGroup = (g: Group) => {
+    const parties = new Map<number, number>();
+    for (const index of g.members) {
+      for (const [key, value] of nodes[index]!.parties) {
+        parties.set(key, (parties.get(key) ?? 0) + value);
+      }
+    }
+    return parties;
+  };
+
+  /** 打到一半被时间上限切断：跨度在 6 小时内，间隔短、人几乎一样、阵营几乎一样才放行 */
+  const longFightAllowed = (x: Group, y: Group, span: number): boolean => {
+    if (span > options.longFightMaxSpanMs) return false;
+    const [earlier, later] = x.start <= y.start ? [x, y] : [y, x];
+    if (later.start - earlier.end > options.longFightGapMs) return false;
+    if (overlapRatio(whoOf(earlier), whoOf(later)) < options.longFightOverlap) return false;
+    return (
+      partySimilarity(partiesOfGroup(earlier), partiesOfGroup(later)) >=
+      options.longFightPartySimilarity
+    );
+  };
+
+  /** 跨星系连接要求新遭遇和已合并的整场战斗有参战方连续性 */
+  const crossContinuity = (g: Group, node: Node): boolean => {
+    if (intersects(node.victimSides, g.attackerSides) || intersects(node.victimSides, g.victimSides)) {
+      return true;
+    }
+    if (intersects(node.attackerSides, g.victimSides)) return true;
+    return (
+      node.brawl &&
+      (intersects(node.attackerSides, g.attackerSides) ||
+        intersects(node.attackerSides, g.victimSides) ||
+        intersects(node.victimSides, g.attackerSides) ||
+        intersects(node.victimSides, g.victimSides))
+    );
+  };
+
   for (let j = 0; j < nodes.length; j += 1) {
     for (let i = j - 1; i >= 0; i -= 1) {
-      if (nodes[j]!.start - nodes[i]!.start > options.maxSpanMs) break;
+      // 3 小时以上的跨度只有「打到一半被切断」能续上，这时前一个遭遇本身就很长
+      if (nodes[j]!.start - nodes[i]!.start > options.longFightMaxSpanMs) break;
       const link = linkBetween(nodes[i]!, nodes[j]!, topology, options);
       if (!link) continue;
       const ra = find(i);
       const rb = find(j);
+      const cross = nodes[i]!.engagement.solarSystemID !== nodes[j]!.engagement.solarSystemID;
+      if (cross && options.requireCrossContinuity && !crossContinuity(group[ra]!, nodes[j]!)) {
+        continue;
+      }
       if (ra !== rb) {
         const merged = {
           start: Math.min(group[ra]!.start, group[rb]!.start),
           end: Math.max(group[ra]!.end, group[rb]!.end),
           systems: new Set([...group[ra]!.systems, ...group[rb]!.systems]),
         };
-        if (
-          merged.end - merged.start > options.maxSpanMs ||
-          merged.systems.size > options.maxSystems
-        ) {
-          continue;
-        }
+        const span = merged.end - merged.start;
+        if (merged.systems.size > options.maxSystems) continue;
+        if (span > options.maxSpanMs && !longFightAllowed(group[ra]!, group[rb]!, span)) continue;
         parent[rb] = ra;
-        group[ra] = merged;
+        group[ra] = {
+          ...merged,
+          members: [...group[ra]!.members, ...group[rb]!.members],
+          attackerSides: new Set([...group[ra]!.attackerSides, ...group[rb]!.attackerSides]),
+          victimSides: new Set([...group[ra]!.victimSides, ...group[rb]!.victimSides]),
+        };
       }
       links.push(link);
     }
@@ -228,6 +640,7 @@ export function mergeBattles(
 
   const battles: BattleUnit[] = [];
   for (const list of members.values()) {
+    if (list.length === 1 && list[0]!.single) continue;
     const ids = new Set(list.map((node) => node.engagement.id));
     const seen = new Set<number>();
     const kills: BattleKill[] = [];
@@ -257,4 +670,11 @@ export function mergeBattles(
   }
   battles.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
   return battles;
+}
+
+/** 孤立击杀里没被并进任何战斗的那些 */
+export function leftoverIsolated(isolated: BattleKill[], battles: BattleUnit[]): BattleKill[] {
+  const used = new Set<number>();
+  for (const battle of battles) for (const kill of battle.kills) used.add(kill.killmailID);
+  return isolated.filter((kill) => !used.has(kill.killmailID));
 }

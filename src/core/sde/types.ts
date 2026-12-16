@@ -106,6 +106,8 @@ export interface SdeSolarSystem {
   constellationID?: number;
   securityStatus?: number;
   securityClass?: string;
+  /** 不能锚定的建筑类别（席拉、破碎洞、漂流者洞带 [65]） */
+  disallowedAnchorCategories?: number[];
 }
 
 /** 实测 npcStations 没有名称字段 */
