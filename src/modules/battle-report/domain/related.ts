@@ -1,3 +1,4 @@
+import { isRematch, makeNode, type BattleOptions } from './battle';
 import { clusterEngagements, isPvpKill, killSides } from './engagement';
 import { partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
@@ -118,16 +119,26 @@ export function closeOverPairs(pool: BattleKill[], start: BattleKill[]): Map<num
 
 /**
  * 战斗成员：对立关系的闭包，再把成员所在的整处交火补齐（同一处、同一时间的击杀本来就是一次交火，
- * 比如我方顺手打掉的侦察舰），补进来的击杀又会带来新的关系，所以两步交替做到不再增加。
- * 两步都是对已收集合单调的运算，所以整体仍然是包含起点的最小封闭集合：成员里的任何一封再当起点，集合不变。
+ * 比如我方顺手打掉的侦察舰），同样的两方隔一会儿接着打的那处也补进来（和区间查询同一条续战规则），
+ * 补进来的击杀又会带来新的关系，所以几步交替做到不再增加。
+ * 每一步都是对已收集合单调的运算，所以整体仍然是包含起点的最小封闭集合：成员里的任何一封再当起点，集合不变。
  */
-export function closeBattle(pool: BattleKill[], start: BattleKill[]): Map<number, BattleKill> {
+export function closeBattle(
+  pool: BattleKill[],
+  start: BattleKill[],
+  options?: Pick<BattleOptions, 'sameSidesGapMs'>,
+): Map<number, BattleKill> {
   const engagements = clusterEngagements(pool, { minKills: 1 }).engagements;
+  const nodes = engagements.map((engagement) => makeNode(engagement));
   let members = closeOverPairs(pool, start);
+  const joined = (engagement: (typeof engagements)[number]) =>
+    engagement.kills.some((kill) => members.has(kill.killmailID));
   for (;;) {
     let grew = false;
-    for (const engagement of engagements) {
-      if (!engagement.kills.some((kill) => members.has(kill.killmailID))) continue;
+    for (const [index, engagement] of engagements.entries()) {
+      const rematch = () =>
+        nodes.some((node) => joined(node.engagement) && isRematch(node, nodes[index]!, options));
+      if (!joined(engagement) && !rematch()) continue;
       for (const kill of engagement.kills) {
         if (!members.has(kill.killmailID)) {
           members.set(kill.killmailID, kill);

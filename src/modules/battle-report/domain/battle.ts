@@ -377,6 +377,20 @@ const sameSides = (a: Node, b: Node): boolean =>
 const distanceBetween = (a: [number, number, number], b: [number, number, number]) =>
   Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+/**
+ * 续战：同一星系、进攻方和受害方两边阵营都对得上、间隔不超过 `sameSidesGapMs` 的两处玩家交火算一场。
+ * 两个参数先后不限。区间查询的合并和单封入口的收集共用这一条。
+ */
+export function isRematch(
+  a: Node,
+  b: Node,
+  options: Pick<BattleOptions, 'sameSidesGapMs'> = DEFAULT_BATTLE_OPTIONS,
+): boolean {
+  if (a.engagement.solarSystemID !== b.engagement.solarSystemID || a.npc || b.npc) return false;
+  const gapMs = Math.max(0, Math.max(a.start, b.start) - Math.min(a.end, b.end));
+  return gapMs <= options.sameSidesGapMs && sameSides(a, b);
+}
+
 /** 两个遭遇（a 不晚于 b 开始）之间能不能连，能的话给出怎么连 */
 export function linkBetween(
   a: Node,
@@ -415,10 +429,9 @@ export function linkBetween(
       return { ...base, kind: 'residency', confidence: 'high' };
     }
     // 同样的两方接着打：不要求共同角色和混战，所以混战连续性没过也算
-    const sameSidesLink =
-      !a.npc && gapMs <= options.sameSidesGapMs && sameSides(a, b)
-        ? ({ ...base, kind: 'same-sides', confidence: 'medium' } as const)
-        : undefined;
+    const sameSidesLink = isRematch(a, b, options)
+      ? ({ ...base, kind: 'same-sides', confidence: 'medium' } as const)
+      : undefined;
     if (options.requireBrawlContinuity && !brawlContinuity(a, b)) return sameSidesLink;
 
     if (gapMs <= options.sameSystemGapMs) {
