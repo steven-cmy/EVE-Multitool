@@ -10,6 +10,7 @@ import {
 import { killSource } from '@/core/capabilities/kills';
 import { resolveOrganization } from '@/core/esi/organizations';
 import { unitOfRange, type BattleLevel } from '@/modules/battle-report/domain/analysis';
+import { emptyEdits } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
@@ -41,6 +42,7 @@ export type BrRunDeps = Pick<
   | 'entityNames'
   | 'ourSideId'
   | 'manual'
+  | 'battleEdits'
   | 'searchedSystem'
   | 'rangeExpansion'
   | 'rangeNote'
@@ -80,6 +82,7 @@ export function useBrRun(deps: BrRunDeps) {
     entityNames,
     ourSideId,
     manual,
+    battleEdits,
     searchedSystem,
     rangeExpansion,
     rangeNote,
@@ -230,6 +233,7 @@ export function useBrRun(deps: BrRunDeps) {
     ourSideId.value = 'side-1';
     expandError.value = '';
     manual.value = new Map();
+    battleEdits.value = emptyEdits();
     searchedSystem.value = systems[0] ?? found.kills[0]?.solarSystemID ?? 0;
     seedEngagementId.value = found.selectedID;
     selectedId.value = found.selectedID;
@@ -277,7 +281,11 @@ export function useBrRun(deps: BrRunDeps) {
           tracked: [],
         };
         if (expansion.value) expansion.value = rangeExpansion.value;
-        if (keep !== undefined && keep !== unit.id && !next.engagements.some((e) => e.id === keep)) {
+        if (
+          keep !== undefined &&
+          keep !== unit.id &&
+          !next.engagements.some((e) => e.id === keep)
+        ) {
           selectedId.value = level.value === 'battle' ? unit.id : next.selectedID;
         }
       }
@@ -345,6 +353,7 @@ export function useBrRun(deps: BrRunDeps) {
       ourSideId.value = 'side-1';
       expandError.value = '';
       manual.value = new Map();
+      battleEdits.value = emptyEdits();
       searchedSystem.value = target.systemID;
       seedEngagementId.value = found.selectedID;
       selectedId.value = found.selectedID;

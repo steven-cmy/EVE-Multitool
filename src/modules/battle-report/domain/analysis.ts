@@ -28,6 +28,10 @@ export interface BattleUnit {
   children?: BattleUnit[];
   /** 子单元之间的连接及判据，给界面解释"为什么连在一起" */
   links?: UnitLink[];
+  /** 手动合并而成时，被合并的原战斗 ID */
+  merged?: number[];
+  /** 手动拆开时，原来所在战斗的 ID */
+  splitFrom?: number;
 }
 
 export const unitOfEngagement = (engagement: Engagement): BattleUnit => ({

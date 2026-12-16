@@ -27,7 +27,16 @@ describe('BattleCurves 悬停', () => {
     });
     const wrap = wrapper.find('.hover-wrap');
     (wrap.element as HTMLElement).getBoundingClientRect = () =>
-      ({ left: 0, width: 200, top: 0, height: 100, right: 200, bottom: 100, x: 0, y: 0 }) as DOMRect;
+      ({
+        left: 0,
+        width: 200,
+        top: 0,
+        height: 100,
+        right: 200,
+        bottom: 100,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
     expect(wrapper.find('.hover-tip').exists()).toBe(false);
     await wrap.trigger('mousemove', { clientX: 120 });
     expect(wrapper.find('.hover-tip').text()).toContain('300 pts');

@@ -66,11 +66,13 @@ vi.mock('@/core/industry', async (original) => ({
   searchSystems: async () => [],
 }));
 
+let lastRouter: ReturnType<typeof createRouter> | undefined;
 const mountView = async (query: Record<string, string>) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/battle-report', name: 'battle-report', component: BattleReportView }],
   });
+  lastRouter = router;
   await router.push({ path: '/battle-report', query });
   await router.isReady();
   const wrapper = mount(BattleReportView, { global: { plugins: [i18n, createPinia(), router] } });
@@ -96,7 +98,9 @@ describe('战报页面', () => {
     // 战斗下面逐个列出遭遇
     expect(wrapper.findAll('.br-children tbody tr')).toHaveLength(1);
     expect(wrapper.findAll('.br-head + .br-teams .br-team')).toHaveLength(2);
-    const killsTab = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text().startsWith('Killmails'));
+    const killsTab = wrapper
+      .findAll('.n-tabs-tab')
+      .find((tab) => tab.text().startsWith('Killmails'));
     await killsTab?.trigger('click');
     await flushPromises();
     expect(
@@ -104,11 +108,20 @@ describe('战报页面', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('链接里的手动合并参数在页面加载后保持不变；只有一场战斗时不出现合并按钮', async () => {
+    const wrapper = await mountView({ kill: '1', bm: '1.2', bs: '9' });
+    expect(wrapper.findAll('.br-item')).toHaveLength(1);
+    expect(wrapper.find('.br-pick').exists()).toBe(false);
+    expect(lastRouter?.currentRoute.value.query).toMatchObject({ kill: '1', bm: '1.2', bs: '9' });
+  });
+
   it('三个并列模式：按击杀查、星系与时间区间、战役', async () => {
     const wrapper = await mountView({ kill: '1' });
     const level = wrapper.find('.br-levels');
     expect(level.text()).not.toContain('Operation');
-    const extra = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Systems and time range');
+    const extra = wrapper
+      .findAll('.n-tabs-tab')
+      .find((tab) => tab.text() === 'Systems and time range');
     await extra?.trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Systems (pick several)');
@@ -133,7 +146,10 @@ describe('战报页面', () => {
     const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 
     it.each([
-      ['星系与时间区间', () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) })],
+      [
+        '星系与时间区间',
+        () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) }),
+      ],
       ['战役', () => ({ campaign: 'a:11', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) })],
     ])('%s：补全后不用重新加载，数字就变成最新的', async (_name, query) => {
       zkbPendingCount = 1;
@@ -141,7 +157,11 @@ describe('战报页面', () => {
       const wrapper = await mountView(query());
       expect(wrapper.text()).toContain('Points');
       expect(wrapper.text()).not.toContain('39');
-      KILLS.splice(0, KILLS.length, ...original.map((kill) => ({ ...kill, zkb: { ...kill.zkb!, points: 13 } })));
+      KILLS.splice(
+        0,
+        KILLS.length,
+        ...original.map((kill) => ({ ...kill, zkb: { ...kill.zkb!, points: 13 } })),
+      );
       zkbPendingCount = 0;
       await vi.advanceTimersByTimeAsync(21_000);
       await flushPromises();

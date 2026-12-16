@@ -103,8 +103,13 @@
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
         "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
-        "wormhole": "Trou de ver possible",
-        "same-fleet": "Même noyau de flotte"
+        "wormhole": "Peut-être via un trou de ver (lien sans porte en 30 minutes)",
+        "same-fleet": "Même noyau de flotte",
+        "regroup": "Les mêmes pilotes se sont regroupés",
+        "straggler": "Des retardataires ont continué à se battre à proximité",
+        "same-spot": "Le combat a continué au même endroit",
+        "residency": "Résidents du trou de ver défendant leurs structures",
+        "manual": "Fusionnées à la main"
       },
       "confidence": {
         "high": "élevée",
@@ -112,9 +117,22 @@
         "low": "faible"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Faction" },
-    "composition": { "title": "Composition de la flotte", "unknown": "Classe inconnue", "lost": "{count} perdus", "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues." },
-    "listMode": { "pilot": "Pilotes", "ship": "Vaisseaux", "shipCol": "Vaisseau" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Faction"
+    },
+    "composition": {
+      "title": "Composition de la flotte",
+      "unknown": "Classe inconnue",
+      "lost": "{count} perdus",
+      "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues."
+    },
+    "listMode": {
+      "pilot": "Pilotes",
+      "ship": "Vaisseaux",
+      "shipCol": "Vaisseau"
+    },
     "share": {
       "shipPilots": "{count} pilotes",
       "copy": "Copier en image",
@@ -186,6 +204,16 @@
       "points": "Points cumulés (gagnés en détruisant des vaisseaux)",
       "switchIsk": "ISK perdus",
       "switchPoints": "Points"
+    },
+    "similar": {
+      "group": "{count} batailles similaires",
+      "mergeAll": "Tout fusionner",
+      "mergeChecked": "Fusionner la sélection ({count})",
+      "merged": "{count} fusionnées",
+      "split": "Séparer",
+      "splitEngagements": "Diviser en engagements",
+      "restore": "Rétablir le regroupement automatique",
+      "pick": "Sélectionner cette bataille pour la fusion"
     }
   }
 }

@@ -16,6 +16,7 @@ import { type BattleLevel } from '@/modules/battle-report/domain/analysis';
 import { type PartyKey } from '@/modules/battle-report/domain/sides';
 import { type SdeSystemSearchRow } from '@/core/industry';
 import { type ShipTech } from '@/modules/battle-report/domain/shipTech';
+import { type BattleEdits, emptyEdits } from '@/modules/battle-report/domain/battleEdits';
 
 export interface DiscoverTarget {
   systemID: number;
@@ -95,6 +96,8 @@ export function useBrBase() {
   const expandError = ref('');
   /** 手动调整过的归属，按 层级:单元 保存 */
   const manual = ref(new Map<string, Map<PartyKey, string>>());
+  /** 手动合并/拆开战斗的调整（写进链接的 bm/bs） */
+  const battleEdits = ref<BattleEdits>(emptyEdits());
   const searchedSystem = ref(0);
   const selectedId = ref<number | undefined>();
   const entityNames = ref(new Map<number, string>());
@@ -155,6 +158,7 @@ export function useBrBase() {
     expanding,
     expandError,
     manual,
+    battleEdits,
     searchedSystem,
     selectedId,
     entityNames,
