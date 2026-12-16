@@ -207,6 +207,9 @@ export function useBrExpand(deps: BrExpandDeps) {
           focusKillID: focusKillIDs[0],
           focusKillIDs,
           extraKills: extraKillsFound,
+          systemKills: found?.kills.filter(
+            (kill) => kill.solarSystemID === seedEngagement.solarSystemID,
+          ),
         },
         loadTopology,
       );

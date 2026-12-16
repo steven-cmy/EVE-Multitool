@@ -1,7 +1,7 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements } from './engagement';
+import { clusterEngagements, killSides } from './engagement';
 import { normalizeKills } from './normalize';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
@@ -80,6 +80,8 @@ export interface ExpandInput {
   marginMs: number;
   /** 用户给的源击杀：追击只算和它的两拨对上的交火；没有时用起点遭遇里的两拨 */
   focusKillID?: number;
+  /** 起点星系在查询窗口里已经取到的全部击杀 */
+  systemKills?: BattleKill[];
   /** 追加的源击杀（可以在别的遭遇、别的星系）：它们所在遭遇的击杀并进来一起跟踪 */
   extraKills?: BattleKill[];
   /** 全部源击杀的 ID（含 focusKillID）；追击对每一封分别判断相关性后取并集 */
@@ -96,6 +98,12 @@ export interface BattleExpansion {
   toMs: number;
   tracked: PartyKey[];
 }
+
+const byTime = (a: BattleKill, b: BattleKill) =>
+  Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID;
+
+/** 这封击杀是按势力分边的（受害方和某个攻击方的势力敌对） */
+const isFactionFight = (kill: BattleKill) => !!killSides(kill).victim?.startsWith('f:');
 
 /** 要跟踪的联盟/军团：战斗里至少有两名不同角色出现的；击杀还很少（不到 4 封）时全部都跟 */
 function trackedOf(kills: BattleKill[]): PartyKey[] {
@@ -132,9 +140,13 @@ export async function expandBattles(
   const { seed, marginMs } = input;
   const now = input.now ?? Date.now();
   const available = new Map<number, BattleKill>();
-  for (const kill of [...seed.kills, ...(input.extraKills ?? [])]) available.set(kill.killmailID, kill);
+  for (const kill of [...seed.kills, ...(input.extraKills ?? [])])
+    available.set(kill.killmailID, kill);
 
-  const wanted = new Set([...(input.focusKillIDs ?? []), ...(input.focusKillID ? [input.focusKillID] : [])]);
+  const wanted = new Set([
+    ...(input.focusKillIDs ?? []),
+    ...(input.focusKillID ? [input.focusKillID] : []),
+  ]);
   const given = [...available.values()].filter((kill) => wanted.has(kill.killmailID));
   const sources = given.length ? given : seed.kills;
   const { maxExtensions = 6, ...battleOptions } = options;
@@ -164,6 +176,20 @@ export async function expandBattles(
     return mergeBattles(engagements, topology, battleOptions);
   };
 
+  // 势力战里同一场的人常常没有共同的联盟/军团，只靠跟踪参战方收不全：
+  // 起点星系已经取到的击杀按战斗规则先归一遍，含起点的那场是按势力分边的就整场作为起点
+  const local = input.systemKills?.length
+    ? (await merge([...input.systemKills].sort(byTime))).find((battle) =>
+        battle.kills.some((kill) => members.has(kill.killmailID)),
+      )
+    : undefined;
+  if (local?.kills.some(isFactionFight)) {
+    for (const kill of local.kills) {
+      members.set(kill.killmailID, kill);
+      pool.set(kill.killmailID, kill);
+    }
+  }
+
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     const kills = [...members.values()];
     ({ first, last } = span(kills));
@@ -181,9 +207,7 @@ export async function expandBattles(
     }
 
     const closed = closeBattle([...pool.values()], kills);
-    const sorted = [...closed.values()].sort(
-      (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
-    );
+    const sorted = [...closed.values()].sort(byTime);
     const battles = await merge(sorted);
     const selected = battles.filter((battle) =>
       battle.kills.some((kill) => members.has(kill.killmailID)),
@@ -204,9 +228,7 @@ export async function expandBattles(
     }
   }
 
-  const kills = [...members.values()].sort(
-    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
-  );
+  const kills = [...members.values()].sort(byTime);
   const battles = await merge(kills);
   const selected = battles.find((battle) =>
     battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID),

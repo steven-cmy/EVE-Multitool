@@ -1,16 +1,35 @@
-import { clusterEngagements, isPvpKill } from './engagement';
+import { clusterEngagements, isPvpKill, killSides } from './engagement';
 import { partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
-/** 实质攻击方：占这封击杀总伤害至少一成的联盟/军团，加上最后一击所属的。只由这封击杀本身决定。 */
+/** 按势力算一方时的标识；它只代表势力本身，不和任何联盟/军团连成一边 */
+const isFactionSide = (side: string | undefined): side is string => !!side?.startsWith('f:');
+
+/**
+ * 这封击杀里受害方和各攻击方算哪一方：敌对势力之间按势力（和 `killSides` 同一套规则），
+ * 其他人按联盟/军团。没有敌对关系数据时全部按联盟/军团。
+ */
+function partiesInKill(kill: BattleKill) {
+  const sides = killSides(kill);
+  return {
+    victim: isFactionSide(sides.victim) ? sides.victim : partyKeyOf(kill.victim),
+    attacker: (attacker: BattleKill['attackers'][number]): string | undefined => {
+      const side = sides.attacker(attacker);
+      return isFactionSide(side) ? side : partyKeyOf(attacker);
+    },
+  };
+}
+
+/** 实质攻击方：占这封击杀总伤害至少一成的一方，加上最后一击所属的。只由这封击杀本身决定。 */
 const SIGNIFICANT_DAMAGE = 0.1;
 
-export function significantAttackers(kill: BattleKill): Set<PartyKey> {
-  const damage = new Map<PartyKey, number>();
+export function significantAttackers(kill: BattleKill): Set<string> {
+  const damage = new Map<string, number>();
   let total = 0;
-  const heads = new Set<PartyKey>();
+  const heads = new Set<string>();
+  const keyOf = partiesInKill(kill).attacker;
   for (const attacker of kill.attackers) {
-    const party = partyKeyOf(attacker);
+    const party = keyOf(attacker);
     if (!party) continue;
     damage.set(party, (damage.get(party) ?? 0) + attacker.damageDone);
     total += attacker.damageDone;
@@ -46,7 +65,7 @@ const alliesOf = (kills: Iterable<BattleKill>): Allies => {
   const allies = new Allies();
   for (const kill of kills) {
     if (!isPvpKill(kill) || kill.zkb?.awox) continue;
-    const parties = [...significantAttackers(kill)];
+    const parties = [...significantAttackers(kill)].filter((party) => !isFactionSide(party));
     for (const party of parties.slice(1)) allies.union(parties[0]!, party);
   }
   return allies;
@@ -59,7 +78,7 @@ const alliesOf = (kills: Iterable<BattleKill>): Allies => {
 function sidePairs(kill: BattleKill, allies: Allies): Set<string> {
   const pairs = new Set<string>();
   if (!isPvpKill(kill) || kill.zkb?.awox) return pairs;
-  const victim = partyKeyOf(kill.victim);
+  const victim = partiesInKill(kill).victim;
   if (!victim) return pairs;
   const victimSide = allies.find(victim);
   for (const attacker of significantAttackers(kill)) {
@@ -80,11 +99,12 @@ function sidePairs(kill: BattleKill, allies: Allies): Set<string> {
  */
 export function closeOverPairs(pool: BattleKill[], start: BattleKill[]): Map<number, BattleKill> {
   const members = new Map<number, BattleKill>(start.map((kill) => [kill.killmailID, kill]));
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false;
     const allies = alliesOf(members.values());
     const known = new Set<string>();
-    for (const kill of members.values()) for (const pair of sidePairs(kill, allies)) known.add(pair);
+    for (const kill of members.values())
+      for (const pair of sidePairs(kill, allies)) known.add(pair);
     for (const kill of pool) {
       if (members.has(kill.killmailID)) continue;
       if ([...sidePairs(kill, allies)].some((pair) => known.has(pair))) {
