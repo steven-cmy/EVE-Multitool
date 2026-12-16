@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { discoverAll, type KillSource } from '../discover';
 import { battleEnv } from '../env';
+import { normalizeKills } from '../normalize';
 import { partyKeyOf } from '../sides';
 import { expandBattles } from '../track';
+import type { BattleKill, BattleKillmail } from '../types';
 import { corpusTopology, loadCorpus } from './corpus';
+import npcRun from './fixtures/npc-run.json';
 
 /** 用语料当击杀源：按星系、联盟、军团查一个时间窗口 */
 const corpusSource = (id: string): KillSource => {
@@ -74,5 +77,70 @@ describe('单封入口按势力扩展', () => {
 
   it('没有敌对关系数据时不变', async () => {
     expect((await fromSingleKill('c16', 140287324)).kills.length).toBeLessThan(10);
+  });
+});
+
+/** 按星系和时间过滤的击杀源；按联盟/军团查什么都查不到 */
+const listSource = (all: BattleKill[]): KillSource => ({
+  getKillmails: async () => [],
+  getWindow: async (entity, from, to) =>
+    all.filter((kill) => {
+      const at = Date.parse(kill.time);
+      return (
+        entity.type === 'systemID' && kill.solarSystemID === entity.id && at >= from && at <= to
+      );
+    }),
+});
+
+/** 和界面一样：`engagement` 是起点那处交火里的击杀 */
+const entryOf = async (all: BattleKill[], killID: number, engagement?: BattleKill[]) => {
+  const start = all.find((kill) => kill.killmailID === killID)!;
+  const seeds = engagement ?? [start];
+  const expanded = await expandBattles(
+    listSource(all),
+    {
+      seed: {
+        id: killID,
+        level: 'engagement',
+        solarSystemID: start.solarSystemID,
+        startedAt: start.time,
+        endedAt: start.time,
+        kills: seeds,
+      } as never,
+      kills: seeds,
+      marginMs: 30 * 60_000,
+      focusKillID: killID,
+      focusKillIDs: [killID],
+    },
+    async () => corpusTopology(),
+  );
+  return expanded.battles
+    .find((b) => b.kills.some((k) => k.killmailID === killID))!
+    .kills.map((k) => k.killmailID);
+};
+
+describe('单封入口的纯 NPC 击杀', () => {
+  const run = normalizeKills(npcRun as BattleKillmail[]);
+
+  it('从任一封进去都扩展到整场 8 封', async () => {
+    const ids = run.map((kill) => kill.killmailID);
+    expect(ids).toHaveLength(8);
+    for (const id of ids) expect(await entryOf(run, id)).toEqual(ids);
+  });
+
+  it('不会被收进同一受害方的玩家战斗', async () => {
+    const first = run[0]!;
+    const player = (killmailID: number, minutes: number): BattleKill => ({
+      ...first,
+      killmailID,
+      time: new Date(Date.parse(first.time) + minutes * 60_000).toISOString(),
+      attackers: [{ characterID: 1, corporationID: 98_000_001, damageDone: 1, finalBlow: true }],
+    });
+    // 两小时前同一受害方的一场玩家战斗
+    const fight = [player(1, -121), player(2, -120)];
+    expect(await entryOf([...fight, ...run], 1, fight)).toEqual([1, 2]);
+    expect(await entryOf([...fight, ...run], first.killmailID)).toEqual(
+      run.map((kill) => kill.killmailID),
+    );
   });
 });
