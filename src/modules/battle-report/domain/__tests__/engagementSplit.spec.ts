@@ -92,6 +92,19 @@ describe('遭遇按对手拆分（B0）', () => {
     expect(isolated).toHaveLength(0);
   });
 
+  it.each([
+    [4.9, 1],
+    [5.8, 2],
+  ])('单方组在混战最后一封 %s 分钟后 → %i 个遭遇', (gap, expected) => {
+    const kills = [
+      kill(0, { a: 2, ch: 201 }, [...crew(1, 101, 2), ...crew(4, 401, 2)]),
+      kill(1, { a: 1, ch: 102 }, crew(2, 202, 2)),
+      kill(1 + gap, { a: 3, ch: 301 }, crew(4, 401, 2)),
+      kill(1.2 + gap, { a: 3, ch: 302 }, crew(4, 401, 2)),
+    ];
+    expect(clusterEngagements(kills).engagements).toHaveLength(expected);
+  });
+
   it('NPC 军团受害者不靠军团相连，民兵军团照常相连', () => {
     const npc = [
       kill(0, { c: 1_000_002, ch: 11 }, crew(9, 901, 2)),
