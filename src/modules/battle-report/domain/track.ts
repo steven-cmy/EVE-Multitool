@@ -1,7 +1,7 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements, killSides } from './engagement';
+import { clusterEngagements, isPvpKill, killSides } from './engagement';
 import { normalizeKills } from './normalize';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
@@ -127,6 +127,41 @@ function trackedOf(kills: BattleKill[]): PartyKey[] {
 }
 
 /**
+ * 起点星系里含这封击杀的那场战斗（和区间查询同样的合并）。战斗离取数窗口边缘不到能连上的最长间隔时，
+ * 向外扩窗口重取。
+ */
+async function localBattle(
+  source: KillSource,
+  origin: BattleKill,
+  merge: (kills: BattleKill[]) => Promise<BattleUnit[]>,
+  now: number,
+  maxExtensions: number,
+): Promise<{ kills: BattleKill[]; fromMs: number; toMs: number }> {
+  const at = Date.parse(origin.time);
+  const reach = 2 * EDGE_MS;
+  let fromMs = at - reach;
+  let toMs = Math.min(at + reach, now);
+  for (let round = 0; ; round += 1) {
+    const fetched = normalizeKills(
+      await fetchWindow(source, { type: 'systemID', id: origin.solarSystemID }, fromMs, toMs),
+    );
+    const pool = new Map(fetched.map((kill) => [kill.killmailID, kill]));
+    pool.set(origin.killmailID, origin);
+    const battle = (await merge([...pool.values()].sort(byTime))).find((unit) =>
+      unit.kills.some((kill) => kill.killmailID === origin.killmailID),
+    );
+    const kills = battle?.kills ?? [origin];
+    const start = Date.parse(kills[0]!.time);
+    const end = Date.parse(kills[kills.length - 1]!.time);
+    const touchesStart = start - fromMs < EDGE_MS;
+    const touchesEnd = toMs - end < EDGE_MS && toMs < now;
+    if (round >= maxExtensions || !(touchesStart || touchesEnd)) return { kills, fromMs, toMs };
+    if (touchesStart) fromMs = start - reach;
+    if (touchesEnd) toMs = Math.min(end + reach, now);
+  }
+}
+
+/**
  * 战斗层：从源击杀出发，把对立关系相同的击杀收成一个闭包（见 related.ts），
  * 再按星门/投送/虫洞合并成战斗。跟踪的联盟/军团、取数窗口都随闭包增长，一路取到不再增加。
  * 结果只取决于闭包里的内容：闭包里的任何一封再当源击杀，闭包不变。
@@ -175,6 +210,31 @@ export async function expandBattles(
     const { engagements } = clusterEngagements(kills, { minKills: 1 });
     return mergeBattles(engagements, topology, battleOptions);
   };
+
+  // 纯 NPC 击杀没有对立的各方可追：按区间查询同一套时间、地点规则，取起点星系里含它的那一场
+  if (sources.every((kill) => !isPvpKill(kill))) {
+    const found = new Map<number, BattleKill>();
+    for (const origin of sources) {
+      if (found.has(origin.killmailID)) continue;
+      const local = await localBattle(source, origin, merge, now, maxExtensions);
+      from = Math.min(from, local.fromMs);
+      to = Math.max(to, local.toMs);
+      for (const kill of local.kills) found.set(kill.killmailID, kill);
+    }
+    const kills = [...found.values()].sort(byTime);
+    const battles = await merge(kills);
+    const selected = battles.find((battle) =>
+      battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID),
+    );
+    return {
+      kills,
+      battles,
+      selectedID: selected?.id,
+      fromMs: from,
+      toMs: to,
+      tracked: trackedOf(kills),
+    };
+  }
 
   // 势力战里同一场的人常常没有共同的联盟/军团，只靠跟踪参战方收不全：
   // 起点星系已经取到的击杀按战斗规则先归一遍，含起点的那场是按势力分边的就整场作为起点
