@@ -1,7 +1,7 @@
 import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
 import { battleEnv, type BattleEnv } from './env';
-import { sideKey, type Engagement } from './engagement';
+import { isNpcKill, sideKey, type Engagement } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -185,6 +185,8 @@ interface StructureKill {
 }
 
 export interface Node {
+  /** 纯 NPC 击杀的遭遇 */
+  npc?: boolean;
   engagement: Engagement;
   start: number;
   end: number;
@@ -233,7 +235,10 @@ export function partiesOf(kills: BattleKill[]): Map<number, number> {
 }
 
 /** 两组"各方出现次数"的余弦相似度；任一为空返回 0 */
-export function partySimilarity(a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>): number {
+export function partySimilarity(
+  a: ReadonlyMap<number, number>,
+  b: ReadonlyMap<number, number>,
+): number {
   if (a.size === 0 || b.size === 0) return 0;
   const [small, large] = a.size <= b.size ? [a, b] : [b, a];
   let dot = 0;
@@ -267,11 +272,7 @@ const intersects = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => {
 };
 
 /** 由遭遇算出连接判断要用的各项；`single` 表示它是孤立的单封击杀 */
-export function makeNode(
-  engagement: Engagement,
-  env: BattleEnv = battleEnv,
-  single = false,
-): Node {
+export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, single = false): Node {
   const attackers = new Set<number>();
   const attackerSides = new Set<string>();
   const victimSides = new Set<string>();
@@ -324,6 +325,7 @@ export function makeNode(
     attackerSides,
     victimSides,
     brawl,
+    npc: engagement.kills.every(isNpcKill),
     center: located > 0 ? [sum[0] / located, sum[1] / located, sum[2] / located] : undefined,
     structures,
     single,
@@ -386,6 +388,9 @@ export function linkBetween(
     options.residencyWindowMs,
   );
   if (gapMs > widest) return undefined;
+
+  // NPC 击杀只和 NPC 击杀连
+  if (!!a.npc !== !!b.npc) return undefined;
 
   const shared = sharedCount(a.who, b.who);
   const smaller = Math.min(a.who.size, b.who.size);
@@ -586,7 +591,10 @@ export function mergeBattles(
 
   /** 跨星系连接要求新遭遇和已合并的整场战斗有参战方连续性 */
   const crossContinuity = (g: Group, node: Node): boolean => {
-    if (intersects(node.victimSides, g.attackerSides) || intersects(node.victimSides, g.victimSides)) {
+    if (
+      intersects(node.victimSides, g.attackerSides) ||
+      intersects(node.victimSides, g.victimSides)
+    ) {
       return true;
     }
     if (intersects(node.attackerSides, g.victimSides)) return true;

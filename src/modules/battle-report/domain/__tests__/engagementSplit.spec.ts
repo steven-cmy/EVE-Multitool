@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { clusterEngagements, sideKey } from '../engagement';
-import { crew, kill, MINUTE, range } from './helpers';
+import { rangeUnits } from '../analysis';
+import { mergeBattles } from '../battle';
+import { applyBattleEdits } from '../battleEdits';
+import { normalizeKills } from '../normalize';
+import { discoverEngagements } from '../discover';
+import { clusterEngagements, isNpcKill, sideKey } from '../engagement';
+import { clusterSides } from '../sides';
+import { buildTopology } from '../topology';
+import { crew, kill, MINUTE, plainEnv, range } from './helpers';
+
+const topology = buildTopology({ graph: new Map(), positions: new Map(), security: new Map() });
 
 /** B0：遭遇按对手拆分；B0a：按坐标收紧 */
 
@@ -284,5 +293,75 @@ describe('虫洞里同时被清的几方（B0 第 3c 步）', () => {
       isResidentialWormhole: siege(WH),
     });
     expect(apart.engagements).toHaveLength(2);
+  });
+});
+
+describe('NPC 击杀（B0b）', () => {
+  const rats = [{ c: 1_000_125, ship: 33_500 }];
+  const npcKill = (minutes: number, ch: number, alliance = 5) =>
+    kill(minutes, { a: alliance, ch }, rats, { zkb: undefined });
+
+  it('NPC 军团里有角色的攻击者是玩家', () => {
+    expect(isNpcKill(kill(0, { a: 1, ch: 1 }, [{ c: 1_000_002, ch: 9 }]))).toBe(false);
+    expect(isNpcKill(npcKill(0, 1))).toBe(true);
+  });
+
+  it('只有 NPC 攻击者、没有 zkb 的一封击杀 → 自己成一场 1 封的战斗', async () => {
+    const lone = npcKill(0, 11);
+    const source = {
+      getKillmails: async () => [],
+      getWindow: async () => [lone],
+    };
+    const found = await discoverEngagements(source as never, {
+      systemID: lone.solarSystemID,
+      atMs: Date.parse(lone.time),
+      focusKillID: lone.killmailID,
+    });
+    const battles = mergeBattles(found.engagements, topology, { env: plainEnv }, found.isolated);
+    expect(battles.map((b) => b.kills.map((k) => k.killmailID))).toEqual([[lone.killmailID]]);
+  });
+
+  it('同时同地的玩家击杀和 NPC 击杀 → 两场', () => {
+    const players = [0, 1].map((i) => kill(i, { a: 5, ch: 20 + i }, crew(9, 901, 3)));
+    const npcs = [0.5, 1.5].map((i) => npcKill(i, 30 + i * 2));
+    const { engagements, isolated } = clusterEngagements([...players, ...npcs]);
+    expect(isolated).toHaveLength(0);
+    const battles = mergeBattles(engagements, topology, { env: plainEnv });
+    expect(battles.map((b) => b.kills.map((k) => k.killmailID).sort())).toEqual([
+      players.map((k) => k.killmailID),
+      npcs.map((k) => k.killmailID),
+    ]);
+    const sides = clusterSides(npcs, { env: plainEnv });
+    expect(sides.sides.flatMap((s) => s.parties).sort()).toEqual(['a:5', 'npc']);
+  });
+});
+
+describe('玩家战斗里没有 NPC', () => {
+  const rat = { c: 1_000_125, ship: 33_500 };
+  const militiaRat = { c: 1_000_179, ship: 17_634 };
+  const players = () =>
+    normalizeKills(
+      [0, 1].map((i) => kill(i, { a: 5, ch: 40 + i }, [...crew(9, 901, 2), rat, militiaRat])),
+    );
+
+  it('玩家和 NPC 共同击杀算玩家击杀，阵营、参战者里没有 NPC', () => {
+    const kills = players();
+    for (const k of kills) expect(k.attackers.map((a) => a.characterID)).toEqual([901, 902]);
+    expect(kills[0]!.npcAttackers).toHaveLength(2);
+    const { engagements } = clusterEngagements(kills);
+    expect(engagements).toHaveLength(1);
+    const sides = clusterSides(kills, { env: plainEnv });
+    expect(sides.sides.flatMap((s) => s.parties).sort()).toEqual(['a:5', 'a:9']);
+    expect(sides.other).toEqual([]);
+  });
+
+  it('区间汇总和手动合并都不把纯 NPC 击杀混进玩家战斗', () => {
+    const npc = [0.5, 1.5].map((i) => kill(i, { a: 5, ch: 60 }, [rat]));
+    const all = [...players(), ...npc];
+    const { engagements } = clusterEngagements(all);
+    const units = rangeUnits(engagements, all);
+    expect(units.map((u) => u.kills.length)).toEqual([2, 2]);
+    const merged = applyBattleEdits(units, { merges: [units.map((u) => u.id)], splits: [] });
+    expect(merged).toHaveLength(2);
   });
 });

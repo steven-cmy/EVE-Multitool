@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { BattleUnit } from '../analysis';
 import { leftoverIsolated, mergeBattles, type Topology } from '../battle';
 import type { BattleEnv } from '../env';
-import { clusterEngagements, isPvpKill } from '../engagement';
+import { clusterEngagements, dropNpcAttackers, isPvpKill } from '../engagement';
 import { findSimilarGroups, type SimilarGroup } from '../similar';
 import { buildTopology } from '../topology';
 import type { BattleKill } from '../types';
@@ -20,7 +20,7 @@ interface WindowFile {
   windows: { response: { kills: BattleKill[] } }[];
 }
 
-/** 读一场语料：按 killmailID 去重各窗口的击杀，丢掉 NPC 击杀和没有玩家攻击者的击杀 */
+/** 读一场语料：按 killmailID 去重各窗口的击杀，NPC 击杀照常保留 */
 export function loadCorpus(id: string): BattleKill[] {
   const file = JSON.parse(
     gunzipSync(readFileSync(join(DIR, `${id}.json.gz`))).toString('utf8'),
@@ -31,10 +31,13 @@ export function loadCorpus(id: string): BattleKill[] {
       if (!byID.has(kill.killmailID)) byID.set(kill.killmailID, { ...kill, iskValue: 0 });
     }
   }
-  return [...byID.values()].filter(isPvpKill);
+  return [...byID.values()].map(dropNpcAttackers);
 }
 
-export const CORPUS_IDS = Array.from({ length: 30 }, (_, index) => `c${String(index + 1).padStart(2, '0')}`);
+export const CORPUS_IDS = Array.from(
+  { length: 30 },
+  (_, index) => `c${String(index + 1).padStart(2, '0')}`,
+);
 
 /** 真实拓扑：星门图、星系坐标和语料涉及星系的安等 */
 export function corpusTopology(): Topology {
@@ -82,6 +85,6 @@ export function runCorpus(id: string, topology = corpusTopology()): CorpusResult
   };
 }
 
-/** 击杀数 >= 3 的战斗 */
+/** 击杀数 >= 3 且有玩家攻击者的战斗 */
 export const bigBattles = (battles: BattleUnit[]): BattleUnit[] =>
-  battles.filter((battle) => battle.kills.length >= 3);
+  battles.filter((battle) => battle.kills.length >= 3 && battle.kills.some(isPvpKill));

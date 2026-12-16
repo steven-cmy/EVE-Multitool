@@ -1,5 +1,4 @@
-import { isPvpKill } from './engagement';
-import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { OTHER_SIDE, attackerPartyKey, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
 /** 胶囊：损失单独计，不算进"损失舰船" */
@@ -98,7 +97,7 @@ export function computeSideStats(
   };
 
   for (const kill of allKills) {
-    if (!isPvpKill(kill) || kill.zkb?.awox) {
+    if (kill.zkb?.awox) {
       continue;
     }
     const value = kill.zkb?.totalValue ?? kill.iskValue;
@@ -124,7 +123,8 @@ export function computeSideStats(
     const damageBySide = new Map<string, number>();
     const headBySide = new Map<string, number>();
     for (const attacker of kill.attackers) {
-      const side = sideOf(attacker);
+      const party = attackerPartyKey(kill, attacker);
+      const side = party ? (assignment.get(party) ?? OTHER_SIDE) : undefined;
       if (!side) {
         continue;
       }

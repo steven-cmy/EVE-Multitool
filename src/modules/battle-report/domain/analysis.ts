@@ -1,5 +1,6 @@
 import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
+import { isNpcKill, isNpcOnly } from './engagement';
 import {
   clusterSides,
   EXCLUDED_SIDE,
@@ -129,6 +130,19 @@ export function entityIdsOf(kills: BattleKill[]): number[] {
   return [...ids];
 }
 
+/** 区间里的汇总单元：玩家击杀一场，纯 NPC 击杀另算一场 */
+export const rangeUnits = (engagements: Engagement[], kills: BattleKill[]): BattleUnit[] =>
+  [false, true].flatMap((npc) => {
+    const picked = kills.filter((kill) => isNpcKill(kill) === npc);
+    if (!picked.length) return [];
+    return [
+      unitOfRange(
+        engagements.filter((e) => isNpcOnly(e.kills) === npc),
+        picked,
+      ),
+    ];
+  });
+
 /** 区间汇总：区间里的全部击杀合成一个"战斗"单元，下一级是各处遭遇 */
 export const unitOfRange = (engagements: Engagement[], kills: BattleKill[]): BattleUnit => {
   const sorted = [...kills].sort(
@@ -136,7 +150,8 @@ export const unitOfRange = (engagements: Engagement[], kills: BattleKill[]): Bat
   );
   const children = engagements.map(unitOfEngagement);
   const systems: number[] = [];
-  for (const kill of sorted) if (!systems.includes(kill.solarSystemID)) systems.push(kill.solarSystemID);
+  for (const kill of sorted)
+    if (!systems.includes(kill.solarSystemID)) systems.push(kill.solarSystemID);
   return {
     id: sorted[0]?.killmailID ?? 0,
     level: 'battle',
