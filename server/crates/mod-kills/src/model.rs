@@ -231,6 +231,10 @@ pub struct KillsStatus {
     pub holes_skipped: i64,
     /// 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
     pub short_days: i64,
+    /// 保存的战报快照数
+    pub shares: i64,
+    /// 被快照引用、不会被保留期清理删掉的击杀数
+    pub pinned_kills: i64,
 }
 
 /// 登记需要 zkb 的击杀。

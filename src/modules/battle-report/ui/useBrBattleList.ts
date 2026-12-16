@@ -10,8 +10,9 @@ export function useBrBattleList(deps: {
   battleEdits: Base['battleEdits'];
   selectedId: Base['selectedId'];
   similarGroups: { value: SimilarGroup[] };
+  unitList: { value: BattleUnit[] };
 }) {
-  const { battleEdits, selectedId, similarGroups } = deps;
+  const { battleEdits, selectedId, similarGroups, unitList } = deps;
   const checked = ref(new Set<number>());
   const isChecked = (id: number) => checked.value.has(id);
   const toggleChecked = (id: number) => {
@@ -30,6 +31,16 @@ export function useBrBattleList(deps: {
   const groupHeads = computed(
     () => new Map(similarGroups.value.map((group) => [group.battleIds[0]!, group])),
   );
+
+  /** 相似组从最早开始到最晚结束的跨度，写成 3h 12m 这样的短格式 */
+  const groupSpan = (group: SimilarGroup): string => {
+    const members = unitList.value.filter((unit) => group.battleIds.includes(unit.id));
+    if (!members.length) return '';
+    const from = Math.min(...members.map((unit) => Date.parse(unit.startedAt)));
+    const to = Math.max(...members.map((unit) => Date.parse(unit.endedAt)));
+    const minutes = Math.max(1, Math.round((to - from) / 60_000));
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  };
 
   const mergeIDs = (ids: number[]) => {
     const unique = [...new Set(ids)];
@@ -82,6 +93,7 @@ export function useBrBattleList(deps: {
     mergeIDs,
     mergeChecked,
     mergeGroup,
+    groupSpan,
     splitUnit,
     restoreUnit,
     clearChecked,

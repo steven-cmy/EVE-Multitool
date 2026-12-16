@@ -103,12 +103,12 @@
         "same-system": "같은 성계",
         "gate": "스타게이트, {jumps}점프",
         "jump": "점프 또는 사이노, {ly}광년 (웜홀일 수도 있음)",
-        "wormhole": "웜홀을 통했을 가능성 (30분 이내 비게이트 연결)",
+        "wormhole": "게이트 없는 경로 (웜홀, 어비설 필라멘트 또는 브리지)",
         "same-fleet": "같은 주력 인원",
-        "regroup": "같은 파일럿이 재집결",
-        "straggler": "낙오자가 근처에서 계속 교전",
+        "regroup": "같은 성계에서 재집결해 다시 교전",
+        "straggler": "대규모 전투 뒤 낙오자 격파",
         "same-spot": "같은 장소에서 교전 지속",
-        "residency": "웜홀 거주자가 구조물을 방어",
+        "residency": "웜홀 구조물이 공격받아 주변에서 함선 격침",
         "manual": "수동으로 합침"
       },
       "confidence": {
@@ -206,14 +206,32 @@
       "switchPoints": "포인트"
     },
     "similar": {
-      "group": "비슷한 전투 {count}건",
+      "title": "비슷한 전투 · {count}건",
+      "hint": "같은 상대, {span} 이내",
       "mergeAll": "모두 합치기",
-      "mergeChecked": "선택 합치기 ({count})",
+      "mergeSelected": "선택 합치기 ({count})",
+      "select": "합칠 전투로 선택",
       "merged": "{count}건 합침",
       "split": "나누기",
-      "splitEngagements": "교전으로 나누기",
-      "restore": "자동 묶음으로 되돌리기",
-      "pick": "합칠 전투로 선택"
+      "splitToEngagements": "교전으로 나누기",
+      "restore": "자동 묶음으로 되돌리기"
+    },
+    "save": {
+      "button": "저장하고 공유",
+      "saving": "저장 중…",
+      "copied": "링크를 복사했습니다",
+      "copyFailed": "저장했습니다. 링크를 직접 복사하세요: {url}",
+      "failed": "저장에 실패했습니다. 잠시 후 다시 시도하세요",
+      "tooMany": "킬이 너무 많습니다. 최대 {max}건까지 저장할 수 있습니다",
+      "rateLimited": "저장이 너무 잦습니다. 잠시 후 다시 시도하세요",
+      "viewing": "저장된 보고서를 보고 있습니다 ({time} UTC에 저장)",
+      "notFound": "저장된 보고서를 찾을 수 없습니다",
+      "openLive": "최신 데이터로 다시 조회",
+      "offline": "백엔드를 쓸 수 없어 보고서를 저장하거나 열 수 없습니다",
+      "network": "네트워크 오류입니다. 잠시 후 다시 시도하세요",
+      "stateTooLarge": "편집 내용이 너무 커서 저장할 수 없습니다",
+      "tooManyNew": "백엔드에 없는 킬이 너무 많습니다(최대 5000건). 따라잡을 때까지 기다린 뒤 다시 저장하세요",
+      "killsMissing": "일부 킬을 백엔드가 받지 못했습니다. 잠시 후 다시 시도하세요"
     }
   }
 }

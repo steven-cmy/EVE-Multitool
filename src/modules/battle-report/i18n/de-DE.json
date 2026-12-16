@@ -103,12 +103,12 @@
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
         "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
-        "wormhole": "Möglicherweise über ein Wurmloch (Verbindung ohne Sternentor innerhalb von 30 Minuten)",
+        "wormhole": "Weg ohne Sternentor (Wurmloch, Abyssal-Filament oder Brücke)",
         "same-fleet": "Gleicher Flottenkern",
-        "regroup": "Dieselben Piloten haben sich neu gesammelt",
-        "straggler": "Nachzügler kämpften in der Nähe weiter",
-        "same-spot": "Kampf am selben Ort fortgesetzt",
-        "residency": "Wurmloch-Bewohner verteidigen ihre Strukturen",
+        "regroup": "Dasselbe System, neu formiert und weitergekämpft",
+        "straggler": "Nachzügler nach einem großen Kampf abgeschossen",
+        "same-spot": "Derselbe Ort, Kampf ging weiter",
+        "residency": "Wurmloch-Struktur angegriffen, Schiffe in der Nähe verloren",
         "manual": "Von Hand zusammengeführt"
       },
       "confidence": {
@@ -206,14 +206,32 @@
       "switchPoints": "Punkte"
     },
     "similar": {
-      "group": "{count} ähnliche Kämpfe",
+      "title": "Ähnliche Kämpfe · {count}",
+      "hint": "Dieselben Gegner, innerhalb von {span}",
       "mergeAll": "Alle zusammenführen",
-      "mergeChecked": "Auswahl zusammenführen ({count})",
+      "mergeSelected": "Auswahl zusammenführen ({count})",
+      "select": "Diesen Kampf zum Zusammenführen auswählen",
       "merged": "{count} zusammengeführt",
       "split": "Trennen",
-      "splitEngagements": "In Gefechte aufteilen",
-      "restore": "Automatische Gruppierung wiederherstellen",
-      "pick": "Diesen Kampf zum Zusammenführen auswählen"
+      "splitToEngagements": "In Gefechte aufteilen",
+      "restore": "Automatische Gruppierung wiederherstellen"
+    },
+    "save": {
+      "button": "Speichern und teilen",
+      "saving": "Wird gespeichert…",
+      "copied": "Link kopiert",
+      "copyFailed": "Gespeichert. Link bitte von Hand kopieren: {url}",
+      "failed": "Speichern fehlgeschlagen, bitte später erneut versuchen",
+      "tooMany": "Zu viele Kills, höchstens {max} lassen sich speichern",
+      "rateLimited": "Zu häufig gespeichert, bitte später erneut versuchen",
+      "viewing": "Du siehst einen gespeicherten Bericht (gespeichert {time} UTC)",
+      "notFound": "Dieser gespeicherte Bericht wurde nicht gefunden",
+      "openLive": "Mit aktuellen Daten neu abfragen",
+      "offline": "Das Backend ist nicht erreichbar, daher kann kein Bericht gespeichert oder geöffnet werden",
+      "network": "Netzwerkfehler, bitte später erneut versuchen",
+      "stateTooLarge": "Die Änderungen sind zu groß zum Speichern",
+      "tooManyNew": "Dem Backend fehlen zu viele Kills (Limit 5000); bitte warten, bis es aufgeholt hat",
+      "killsMissing": "Das Backend hat einige Kills nicht angenommen, bitte gleich erneut versuchen"
     }
   }
 }

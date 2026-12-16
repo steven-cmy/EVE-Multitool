@@ -103,12 +103,12 @@
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
         "jump": "Jump or cyno, {ly} ly (could also be a wormhole)",
-        "wormhole": "Possibly through a wormhole (non-gate link within 30 minutes)",
+        "wormhole": "Non-gate route (wormhole, abyssal filament or bridge)",
         "same-fleet": "Same fleet core",
-        "regroup": "Same pilots regrouped",
-        "straggler": "Stragglers kept fighting nearby",
-        "same-spot": "Fighting continued at the same spot",
-        "residency": "Wormhole residents defending their structures",
+        "regroup": "Same system, regrouped and fought again",
+        "straggler": "Stragglers picked off after a big fight",
+        "same-spot": "Same spot, fighting continued",
+        "residency": "Wormhole structure attacked, ships lost around it",
         "manual": "Merged by hand"
       },
       "confidence": {
@@ -206,14 +206,32 @@
       "switchPoints": "Points"
     },
     "similar": {
-      "group": "{count} similar battles",
+      "title": "Similar battles · {count}",
+      "hint": "Same opponents, within {span}",
       "mergeAll": "Merge all",
-      "mergeChecked": "Merge selected ({count})",
+      "mergeSelected": "Merge selected ({count})",
+      "select": "Select this battle to merge",
       "merged": "{count} merged",
       "split": "Separate",
-      "splitEngagements": "Split into engagements",
-      "restore": "Restore automatic grouping",
-      "pick": "Select this battle to merge"
+      "splitToEngagements": "Split into engagements",
+      "restore": "Restore automatic grouping"
+    },
+    "save": {
+      "button": "Save and share",
+      "saving": "Saving…",
+      "copied": "Link copied",
+      "copyFailed": "Saved. Copy the link by hand: {url}",
+      "failed": "Saving failed, try again later",
+      "tooMany": "Too many kills, at most {max} can be saved",
+      "rateLimited": "Saving too often, try again later",
+      "viewing": "You are viewing a saved report (saved {time} UTC)",
+      "notFound": "This saved report was not found",
+      "openLive": "Query again with the latest data",
+      "offline": "The backend is not available, so a report cannot be saved or opened",
+      "network": "Network error, try again later",
+      "stateTooLarge": "The edits are too large to save",
+      "tooManyNew": "The backend is missing too many kills (limit 5000); wait for it to catch up and save again",
+      "killsMissing": "The backend did not accept some kills, try again shortly"
     }
   }
 }

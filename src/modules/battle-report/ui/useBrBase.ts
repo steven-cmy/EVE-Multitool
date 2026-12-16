@@ -98,6 +98,10 @@ export function useBrBase() {
   const manual = ref(new Map<string, Map<PartyKey, string>>());
   /** 手动合并/拆开战斗的调整（写进链接的 bm/bs） */
   const battleEdits = ref<BattleEdits>(emptyEdits());
+  /** 地址栏里的保存快照码；有它时链接里带 share */
+  const shareCode = ref('');
+  /** 打开的是别人保存的快照时，它的保存时间（秒）；0 表示不是 */
+  const sharedAt = ref(0);
   const searchedSystem = ref(0);
   const selectedId = ref<number | undefined>();
   const entityNames = ref(new Map<number, string>());
@@ -159,6 +163,8 @@ export function useBrBase() {
     expandError,
     manual,
     battleEdits,
+    shareCode,
+    sharedAt,
     searchedSystem,
     selectedId,
     entityNames,

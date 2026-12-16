@@ -143,6 +143,10 @@
             $t(mode === 'kill' ? 'br.level.hintKill' : 'br.level.hintRange')
           }}</span>
         </div>
+        <div v-if="sharedAt" class="br-snapshot" role="status">
+          <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
+          <n-button size="small" @click="requery">{{ $t('br.save.openLive') }}</n-button>
+        </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
         <p v-if="zkbPending > 0" class="br-note" role="status">
           {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
@@ -171,13 +175,20 @@
               type="primary"
               @click="mergeChecked"
             >
-              {{ $t('br.similar.mergeChecked', { count: checked.size }) }}
+              {{ $t('br.similar.mergeSelected', { count: checked.size }) }}
             </n-button>
             <template v-for="entry in units" :key="entry.unit.id">
               <div v-if="groupHeads.has(entry.unit.id)" class="br-similar-head">
-                <span class="br-note">{{
-                  $t('br.similar.group', { count: groupHeads.get(entry.unit.id)!.battleIds.length })
-                }}</span>
+                <div class="br-similar-title">
+                  <span>{{
+                    $t('br.similar.title', {
+                      count: groupHeads.get(entry.unit.id)!.battleIds.length,
+                    })
+                  }}</span>
+                  <span class="br-muted">{{
+                    $t('br.similar.hint', { span: groupSpan(groupHeads.get(entry.unit.id)!) })
+                  }}</span>
+                </div>
                 <n-button size="tiny" @click="mergeGroup(groupHeads.get(entry.unit.id)!)">
                   {{ $t('br.similar.mergeAll') }}
                 </n-button>
@@ -191,7 +202,7 @@
                   type="checkbox"
                   class="br-pick"
                   :checked="isChecked(entry.unit.id)"
-                  :aria-label="$t('br.similar.pick')"
+                  :aria-label="$t('br.similar.select')"
                   @change="toggleChecked(entry.unit.id)"
                 />
                 <div class="br-item-col">
@@ -215,35 +226,6 @@
                       $t('br.similar.merged', { count: entry.unit.merged.length })
                     }}</span>
                   </button>
-                  <span
-                    v-if="level === 'battle' && entry.unit.id === selectedId"
-                    class="br-item-actions"
-                  >
-                    <button
-                      v-if="entry.unit.merged"
-                      type="button"
-                      class="br-ship-toggle"
-                      @click.stop="restoreUnit(entry.unit)"
-                    >
-                      {{ $t('br.similar.split') }}
-                    </button>
-                    <button
-                      v-else-if="entry.unit.splitFrom !== undefined"
-                      type="button"
-                      class="br-ship-toggle"
-                      @click.stop="restoreUnit(entry.unit)"
-                    >
-                      {{ $t('br.similar.restore') }}
-                    </button>
-                    <button
-                      v-else-if="(entry.unit.children?.length ?? 0) > 1"
-                      type="button"
-                      class="br-ship-toggle"
-                      @click.stop="splitUnit(entry.unit)"
-                    >
-                      {{ $t('br.similar.splitEngagements') }}
-                    </button>
-                  </span>
                 </div>
               </div>
             </template>
@@ -274,10 +256,38 @@
                 }}</span>
                 <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
                 <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
+                <template v-if="level === 'battle' && !rangeExpansion">
+                  <n-button
+                    v-if="current.unit.merged"
+                    size="small"
+                    @click="restoreUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.split') }}
+                  </n-button>
+                  <n-button
+                    v-else-if="current.unit.splitFrom !== undefined"
+                    size="small"
+                    @click="restoreUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.restore') }}
+                  </n-button>
+                  <n-button
+                    v-else-if="(current.unit.children?.length ?? 0) > 1"
+                    size="small"
+                    @click="splitUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.splitToEngagements') }}
+                  </n-button>
+                </template>
                 <n-button size="small" :loading="sharing" @click="copyShare">
                   {{ $t('br.share.copy') }}
                 </n-button>
                 <span v-if="shareStatus" class="br-note" role="status">{{ shareStatus }}</span>
+                <n-button size="small" type="primary" :loading="saving" @click="save">
+                  {{ $t('br.save.button') }}
+                </n-button>
+                <span v-if="saveStatus" class="br-note" role="status">{{ saveStatus }}</span>
+                <span v-if="saveError" class="br-error" role="alert">{{ saveError }}</span>
               </div>
             </header>
 
@@ -1031,6 +1041,7 @@ import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
 import { useBrCelestials } from '@/modules/battle-report/ui/useBrCelestials';
 import { useBrSystemSearch } from '@/modules/battle-report/ui/useBrSystemSearch';
+import { useBrSnapshot } from '@/modules/battle-report/ui/useBrSnapshot';
 import { useBrBattleList } from '@/modules/battle-report/ui/useBrBattleList';
 import { editsFromQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
@@ -1075,6 +1086,8 @@ const {
   expandError,
   manual,
   battleEdits,
+  shareCode,
+  sharedAt,
   searchedSystem,
   selectedId,
   entityNames,
@@ -1163,6 +1176,7 @@ const {
   route,
   router,
   battleEdits,
+  shareCode,
   shipGroups,
   i18n,
   shipVolumes,
@@ -1180,9 +1194,10 @@ const {
   groupHeads,
   mergeChecked,
   mergeGroup,
+  groupSpan,
   splitUnit,
   restoreUnit,
-} = useBrBattleList({ battleEdits, selectedId, similarGroups });
+} = useBrBattleList({ battleEdits, selectedId, similarGroups, unitList });
 const { sharing, shareStatus, copyShare } = useBrShare({
   current,
   systemList,
@@ -1293,35 +1308,35 @@ const { onModeChange, run } = useBrRun({
   withListMode,
 });
 
-onMounted(async () => {
-  if (route.query.view === 'ship') listMode.value = 'ship';
-  const { kill, system, time } = route.query;
-  const initialEdits = editsFromQuery(route.query.bm, route.query.bs);
+/** 按一套查询参数发起查询（地址栏里的，或者快照里保存的）；返回是否真的查了 */
+const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> => {
+  if (query.view === 'ship') listMode.value = 'ship';
+  const { kill, system, time } = query;
   if (typeof kill === 'string') {
     mode.value = 'kill';
     killText.value = kill;
-    const more = typeof route.query.kills === 'string' ? route.query.kills : '';
+    const more = typeof query.kills === 'string' ? query.kills : '';
     extraKills.value = more
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
     await run();
-  } else if (typeof route.query.campaign === 'string') {
+  } else if (typeof query.campaign === 'string') {
     mode.value = 'campaign';
     const organizationLink = (value: string) =>
       `${value.startsWith('a:') ? '/alliance/' : '/corporation/'}${value.slice(2)}`;
-    partyText.value = organizationLink(route.query.campaign);
-    if (typeof route.query.vs === 'string') opponentText.value = organizationLink(route.query.vs);
-    fromText.value = typeof route.query.from === 'string' ? route.query.from : '';
-    toText.value = typeof route.query.to === 'string' ? route.query.to : '';
+    partyText.value = organizationLink(query.campaign);
+    if (typeof query.vs === 'string') opponentText.value = organizationLink(query.vs);
+    fromText.value = typeof query.from === 'string' ? query.from : '';
+    toText.value = typeof query.to === 'string' ? query.to : '';
     await run();
-  } else if (typeof route.query.systems === 'string' || typeof system === 'string') {
+  } else if (typeof query.systems === 'string' || typeof system === 'string') {
     mode.value = 'system';
-    const ids = (typeof route.query.systems === 'string' ? route.query.systems : String(system))
+    const ids = (typeof query.systems === 'string' ? query.systems : String(system))
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
-    if (!ids.length) return;
+    if (!ids.length) return false;
     const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
     for (const row of rows) {
       if (row) systemRows.value.set(row[0], row);
@@ -1329,22 +1344,52 @@ onMounted(async () => {
     systemRows.value = new Map(systemRows.value);
     systemSearchRows.value = rows.filter((row): row is SdeSystemSearchRow => !!row);
     systemIDs.value = ids;
-    if (typeof route.query.from === 'string' && typeof route.query.to === 'string') {
-      fromText.value = route.query.from;
-      toText.value = route.query.to;
+    if (typeof query.from === 'string' && typeof query.to === 'string') {
+      fromText.value = query.from;
+      toText.value = query.to;
     } else if (typeof time === 'string') {
       // 旧链接：单个时间点，取前后各一小时
       const at = parseUtcTime(time);
-      if (at === undefined) return;
+      if (at === undefined) return false;
       fromText.value = formatUtc(at - 3_600_000);
       toText.value = formatUtc(at + 3_600_000);
     } else {
-      return;
+      return false;
     }
     await run();
   }
+  return result.value !== null;
+};
+const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapshot({
+  route,
+  router,
+  i18n,
+  level,
+  selectedId,
+  ourSideId,
+  manual,
+  battleEdits,
+  result,
+  expansion,
+  opExpansion,
+  shareCode,
+  sharedAt,
+  error,
+  withListMode,
+  startFromQuery: (query) => startFromQuery(query),
+  stopZkbRefresh,
+});
+onMounted(async () => {
+  if (typeof route.query.share === 'string' && route.query.share) {
+    await openShare(route.query.share);
+    return;
+  }
+  const initialEdits = editsFromQuery(route.query.bm, route.query.bs);
+  const ran = await startFromQuery(route.query);
   // 链接里带的手动合并/拆开：等战斗列表出来之后再套上
-  if (initialEdits.merges.length || initialEdits.splits.length) battleEdits.value = initialEdits;
+  if (ran && (initialEdits.merges.length || initialEdits.splits.length)) {
+    battleEdits.value = initialEdits;
+  }
 });
 </script>
 
@@ -1422,6 +1467,16 @@ onMounted(async () => {
   cursor: pointer;
   font: inherit;
 }
+.br-snapshot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
 .br-item-row {
   display: flex;
   align-items: flex-start;
@@ -1457,6 +1512,10 @@ onMounted(async () => {
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   font-size: var(--t-sm);
+}
+.br-similar-title {
+  display: flex;
+  flex-direction: column;
 }
 .br-item-actions {
   display: flex;

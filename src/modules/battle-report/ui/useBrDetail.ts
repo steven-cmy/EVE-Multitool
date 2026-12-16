@@ -16,6 +16,7 @@ export type BrDetailDeps = Pick<
   | 'route'
   | 'router'
   | 'battleEdits'
+  | 'shareCode'
   | 'shipGroups'
   | 'i18n'
   | 'shipVolumes'
@@ -31,6 +32,7 @@ export function useBrDetail(deps: BrDetailDeps) {
     route,
     router,
     battleEdits,
+    shareCode,
     shipGroups,
     i18n,
     shipVolumes,
@@ -46,6 +48,7 @@ export function useBrDetail(deps: BrDetailDeps) {
   const withListMode = (query: Record<string, string>): Record<string, string> => ({
     ...query,
     ...(listMode.value === 'ship' ? { view: 'ship' } : {}),
+    ...(shareCode.value ? { share: shareCode.value } : {}),
     ...editsToQuery(battleEdits.value),
   });
   watch([listMode, battleEdits], () => {

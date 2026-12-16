@@ -103,12 +103,12 @@
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
         "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
-        "wormhole": "可能经由虫洞（30 分钟内的非星门连接）",
+        "wormhole": "非星门路线（虫洞、深渊纤维或桥接）",
         "same-fleet": "同一批主力",
-        "regroup": "同一批人重新集结",
-        "straggler": "落单的人在附近继续作战",
-        "same-spot": "同一地点继续作战",
-        "residency": "虫洞住户的据点被攻击",
+        "regroup": "同一星系，整队后再打",
+        "straggler": "大战后的零星补刀",
+        "same-spot": "同一地点，接着打",
+        "residency": "虫洞建筑被打，掉出来的船",
         "manual": "手动合并"
       },
       "confidence": {
@@ -206,14 +206,32 @@
       "switchPoints": "点数"
     },
     "similar": {
-      "group": "相似战斗 {count} 场",
+      "title": "相似战斗 · {count} 场",
+      "hint": "同一批对手，{span} 内",
       "mergeAll": "全部合并",
-      "mergeChecked": "合并所选（{count}）",
+      "mergeSelected": "合并所选（{count}）",
+      "select": "选中这场用于合并",
       "merged": "已合并 {count} 场",
       "split": "拆开",
-      "splitEngagements": "拆成遭遇",
-      "restore": "恢复自动合并",
-      "pick": "选择这场战斗用于合并"
+      "splitToEngagements": "拆成遭遇",
+      "restore": "恢复自动合并"
+    },
+    "save": {
+      "button": "保存并分享",
+      "saving": "正在保存…",
+      "copied": "链接已复制",
+      "copyFailed": "已保存，请手动复制链接：{url}",
+      "failed": "保存失败，请稍后再试",
+      "tooMany": "击杀太多，最多保存 {max} 封",
+      "rateLimited": "保存太频繁，请稍后再试",
+      "viewing": "你在看一份保存的战报（{time} 保存，UTC）",
+      "notFound": "找不到这份保存的战报",
+      "openLive": "用最新数据重新查询",
+      "offline": "后端不可用，无法保存或打开分享的战报",
+      "network": "网络出错，请稍后再试",
+      "stateTooLarge": "编辑状态太大，无法保存",
+      "tooManyNew": "后端缺的击杀太多（上限 5000 封），请等后端补齐后再保存",
+      "killsMissing": "有些击杀后端没有收下，请稍后重试"
     }
   }
 }

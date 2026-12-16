@@ -17,6 +17,7 @@ tar.workspace = true
 bzip2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+rand = "0.10"
 utoipa.workspace = true
 
 [dev-dependencies]

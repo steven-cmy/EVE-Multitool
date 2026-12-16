@@ -18,7 +18,12 @@ const unit = (id: number, extra: Partial<BattleUnit> = {}): BattleUnit => ({
 const setup = (groups = [{ id: 1, battleIds: [1, 2, 3] }]) => {
   const battleEdits = ref<BattleEdits>(emptyEdits());
   const selectedId = ref<number | undefined>(1);
-  const list = useBrBattleList({ battleEdits, selectedId, similarGroups: { value: groups } });
+  const list = useBrBattleList({
+    battleEdits,
+    selectedId,
+    similarGroups: { value: groups },
+    unitList: { value: [] },
+  });
   return { battleEdits, selectedId, list };
 };
 
