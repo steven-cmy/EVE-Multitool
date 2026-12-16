@@ -62,16 +62,23 @@ export function useBrSnapshot(deps: BrSnapshotDeps) {
 
   const errorText = (failure: unknown): string => {
     const code = failure instanceof ShareError ? failure.code : 'failed';
-    const known = [
-      'offline',
-      'network',
-      'rate_limited',
-      'too_many_kills',
-      'state_too_large',
-      'too_many_new_kills',
-      'kills_missing',
-    ];
-    return i18n.t(`br.save.errors.${known.includes(code) ? code : 'failed'}`);
+    switch (code) {
+      case 'offline':
+      case 'network':
+        return i18n.t(`br.save.${code}`);
+      case 'rate_limited':
+        return i18n.t('br.save.rateLimited');
+      case 'too_many_kills':
+        return i18n.t('br.save.tooMany', { max: 20000 });
+      case 'state_too_large':
+        return i18n.t('br.save.stateTooLarge');
+      case 'too_many_new_kills':
+        return i18n.t('br.save.tooManyNew');
+      case 'kills_missing':
+        return i18n.t('br.save.killsMissing');
+      default:
+        return i18n.t('br.save.failed');
+    }
   };
 
   const save = async () => {

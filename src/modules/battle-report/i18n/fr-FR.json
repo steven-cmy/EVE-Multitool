@@ -103,12 +103,12 @@
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
         "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
-        "wormhole": "Peut-être via un trou de ver (lien sans porte en 30 minutes)",
+        "wormhole": "Trajet sans porte (trou de ver, filament abyssal ou pont)",
         "same-fleet": "Même noyau de flotte",
-        "regroup": "Les mêmes pilotes se sont regroupés",
-        "straggler": "Des retardataires ont continué à se battre à proximité",
-        "same-spot": "Le combat a continué au même endroit",
-        "residency": "Résidents du trou de ver défendant leurs structures",
+        "regroup": "Même système, regroupés et de nouveau au combat",
+        "straggler": "Retardataires abattus après un gros combat",
+        "same-spot": "Même endroit, le combat a continué",
+        "residency": "Structure de trou de ver attaquée, vaisseaux perdus autour",
         "manual": "Fusionnées à la main"
       },
       "confidence": {
@@ -206,32 +206,32 @@
       "switchPoints": "Points"
     },
     "similar": {
-      "group": "{count} batailles similaires",
+      "title": "Batailles similaires · {count}",
+      "hint": "Mêmes adversaires, en {span}",
       "mergeAll": "Tout fusionner",
-      "mergeChecked": "Fusionner la sélection ({count})",
+      "mergeSelected": "Fusionner la sélection ({count})",
+      "select": "Sélectionner cette bataille pour la fusion",
       "merged": "{count} fusionnées",
       "split": "Séparer",
-      "splitEngagements": "Diviser en engagements",
-      "restore": "Rétablir le regroupement automatique",
-      "pick": "Sélectionner cette bataille pour la fusion"
+      "splitToEngagements": "Diviser en engagements",
+      "restore": "Rétablir le regroupement automatique"
     },
     "save": {
       "button": "Enregistrer et partager",
+      "saving": "Enregistrement…",
       "copied": "Lien copié",
       "copyFailed": "Enregistré. Copiez le lien à la main : {url}",
+      "failed": "Échec de l’enregistrement, réessayez plus tard",
+      "tooMany": "Trop de destructions, {max} au maximum peuvent être enregistrées",
+      "rateLimited": "Enregistrements trop fréquents, réessayez plus tard",
       "viewing": "Vous consultez un rapport enregistré (enregistré {time} UTC)",
-      "requery": "Interroger à nouveau avec les dernières données",
       "notFound": "Ce rapport enregistré est introuvable",
-      "errors": {
-        "offline": "Le backend est indisponible, impossible d’enregistrer ou d’ouvrir un rapport",
-        "network": "Erreur réseau, réessayez plus tard",
-        "rate_limited": "Enregistrements trop fréquents, réessayez dans une heure",
-        "too_many_kills": "Trop de destructions dans ce rapport (limite 20000) ; restreignez-le avant d’enregistrer",
-        "state_too_large": "Les modifications sont trop volumineuses pour être enregistrées",
-        "too_many_new_kills": "Il manque trop de destructions au backend (limite 5000) ; attendez qu’il rattrape son retard",
-        "kills_missing": "Le backend n’a pas accepté certaines destructions, réessayez dans un instant",
-        "failed": "Échec de l’enregistrement, réessayez plus tard"
-      }
+      "openLive": "Interroger à nouveau avec les dernières données",
+      "offline": "Le backend est indisponible, impossible d’enregistrer ou d’ouvrir un rapport",
+      "network": "Erreur réseau, réessayez plus tard",
+      "stateTooLarge": "Les modifications sont trop volumineuses pour être enregistrées",
+      "tooManyNew": "Il manque trop de destructions au backend (limite 5000) ; attendez qu’il rattrape son retard",
+      "killsMissing": "Le backend n’a pas accepté certaines destructions, réessayez dans un instant"
     }
   }
 }

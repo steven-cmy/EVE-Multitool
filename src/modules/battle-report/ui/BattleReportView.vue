@@ -145,7 +145,7 @@
         </div>
         <div v-if="sharedAt" class="br-snapshot" role="status">
           <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
-          <n-button size="small" @click="requery">{{ $t('br.save.requery') }}</n-button>
+          <n-button size="small" @click="requery">{{ $t('br.save.openLive') }}</n-button>
         </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
         <p v-if="zkbPending > 0" class="br-note" role="status">
@@ -175,13 +175,20 @@
               type="primary"
               @click="mergeChecked"
             >
-              {{ $t('br.similar.mergeChecked', { count: checked.size }) }}
+              {{ $t('br.similar.mergeSelected', { count: checked.size }) }}
             </n-button>
             <template v-for="entry in units" :key="entry.unit.id">
               <div v-if="groupHeads.has(entry.unit.id)" class="br-similar-head">
-                <span class="br-note">{{
-                  $t('br.similar.group', { count: groupHeads.get(entry.unit.id)!.battleIds.length })
-                }}</span>
+                <div class="br-similar-title">
+                  <span>{{
+                    $t('br.similar.title', {
+                      count: groupHeads.get(entry.unit.id)!.battleIds.length,
+                    })
+                  }}</span>
+                  <span class="br-muted">{{
+                    $t('br.similar.hint', { span: groupSpan(groupHeads.get(entry.unit.id)!) })
+                  }}</span>
+                </div>
                 <n-button size="tiny" @click="mergeGroup(groupHeads.get(entry.unit.id)!)">
                   {{ $t('br.similar.mergeAll') }}
                 </n-button>
@@ -195,7 +202,7 @@
                   type="checkbox"
                   class="br-pick"
                   :checked="isChecked(entry.unit.id)"
-                  :aria-label="$t('br.similar.pick')"
+                  :aria-label="$t('br.similar.select')"
                   @change="toggleChecked(entry.unit.id)"
                 />
                 <div class="br-item-col">
@@ -219,35 +226,6 @@
                       $t('br.similar.merged', { count: entry.unit.merged.length })
                     }}</span>
                   </button>
-                  <span
-                    v-if="level === 'battle' && entry.unit.id === selectedId"
-                    class="br-item-actions"
-                  >
-                    <button
-                      v-if="entry.unit.merged"
-                      type="button"
-                      class="br-ship-toggle"
-                      @click.stop="restoreUnit(entry.unit)"
-                    >
-                      {{ $t('br.similar.split') }}
-                    </button>
-                    <button
-                      v-else-if="entry.unit.splitFrom !== undefined"
-                      type="button"
-                      class="br-ship-toggle"
-                      @click.stop="restoreUnit(entry.unit)"
-                    >
-                      {{ $t('br.similar.restore') }}
-                    </button>
-                    <button
-                      v-else-if="(entry.unit.children?.length ?? 0) > 1"
-                      type="button"
-                      class="br-ship-toggle"
-                      @click.stop="splitUnit(entry.unit)"
-                    >
-                      {{ $t('br.similar.splitEngagements') }}
-                    </button>
-                  </span>
                 </div>
               </div>
             </template>
@@ -278,6 +256,29 @@
                 }}</span>
                 <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
                 <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
+                <template v-if="level === 'battle' && !rangeExpansion">
+                  <n-button
+                    v-if="current.unit.merged"
+                    size="small"
+                    @click="restoreUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.split') }}
+                  </n-button>
+                  <n-button
+                    v-else-if="current.unit.splitFrom !== undefined"
+                    size="small"
+                    @click="restoreUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.restore') }}
+                  </n-button>
+                  <n-button
+                    v-else-if="(current.unit.children?.length ?? 0) > 1"
+                    size="small"
+                    @click="splitUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.splitToEngagements') }}
+                  </n-button>
+                </template>
                 <n-button size="small" :loading="sharing" @click="copyShare">
                   {{ $t('br.share.copy') }}
                 </n-button>
@@ -1193,9 +1194,10 @@ const {
   groupHeads,
   mergeChecked,
   mergeGroup,
+  groupSpan,
   splitUnit,
   restoreUnit,
-} = useBrBattleList({ battleEdits, selectedId, similarGroups });
+} = useBrBattleList({ battleEdits, selectedId, similarGroups, unitList });
 const { sharing, shareStatus, copyShare } = useBrShare({
   current,
   systemList,
@@ -1510,6 +1512,10 @@ onMounted(async () => {
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   font-size: var(--t-sm);
+}
+.br-similar-title {
+  display: flex;
+  flex-direction: column;
 }
 .br-item-actions {
   display: flex;

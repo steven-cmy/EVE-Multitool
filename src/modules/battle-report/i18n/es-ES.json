@@ -103,12 +103,12 @@
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
         "jump": "Salto o cyno, {ly} al (también podría ser un agujero de gusano)",
-        "wormhole": "Posiblemente por un agujero de gusano (enlace sin puerta en 30 minutos)",
+        "wormhole": "Ruta sin puerta (agujero de gusano, filamento abisal o puente)",
         "same-fleet": "Mismo núcleo de flota",
-        "regroup": "Los mismos pilotos se reagruparon",
-        "straggler": "Rezagados siguieron luchando cerca",
-        "same-spot": "El combate continuó en el mismo lugar",
-        "residency": "Residentes del agujero de gusano defendiendo sus estructuras",
+        "regroup": "Mismo sistema, se reagruparon y volvieron a luchar",
+        "straggler": "Rezagados abatidos tras una gran batalla",
+        "same-spot": "Mismo lugar, el combate continuó",
+        "residency": "Estructura de agujero de gusano atacada, naves perdidas alrededor",
         "manual": "Unidas a mano"
       },
       "confidence": {
@@ -206,32 +206,32 @@
       "switchPoints": "Puntos"
     },
     "similar": {
-      "group": "{count} batallas similares",
+      "title": "Batallas similares · {count}",
+      "hint": "Mismos oponentes, en {span}",
       "mergeAll": "Unir todas",
-      "mergeChecked": "Unir las seleccionadas ({count})",
+      "mergeSelected": "Unir las seleccionadas ({count})",
+      "select": "Seleccionar esta batalla para unirla",
       "merged": "{count} unidas",
       "split": "Separar",
-      "splitEngagements": "Dividir en enfrentamientos",
-      "restore": "Restaurar la agrupación automática",
-      "pick": "Seleccionar esta batalla para unirla"
+      "splitToEngagements": "Dividir en enfrentamientos",
+      "restore": "Restaurar la agrupación automática"
     },
     "save": {
       "button": "Guardar y compartir",
+      "saving": "Guardando…",
       "copied": "Enlace copiado",
       "copyFailed": "Guardado. Copia el enlace a mano: {url}",
+      "failed": "No se pudo guardar, inténtalo más tarde",
+      "tooMany": "Demasiadas bajas, se pueden guardar como máximo {max}",
+      "rateLimited": "Guardas con demasiada frecuencia, inténtalo más tarde",
       "viewing": "Estás viendo un informe guardado (guardado {time} UTC)",
-      "requery": "Consultar de nuevo con los datos más recientes",
       "notFound": "No se encontró este informe guardado",
-      "errors": {
-        "offline": "El backend no está disponible, así que no se puede guardar ni abrir un informe",
-        "network": "Error de red, inténtalo más tarde",
-        "rate_limited": "Guardas con demasiada frecuencia, inténtalo en una hora",
-        "too_many_kills": "Demasiadas bajas en este informe (límite 20000); acótalo antes de guardar",
-        "state_too_large": "Los cambios son demasiado grandes para guardarlos",
-        "too_many_new_kills": "Al backend le faltan demasiadas bajas (límite 5000); espera a que se ponga al día",
-        "kills_missing": "El backend no aceptó algunas bajas, inténtalo de nuevo en un momento",
-        "failed": "No se pudo guardar, inténtalo más tarde"
-      }
+      "openLive": "Consultar de nuevo con los datos más recientes",
+      "offline": "El backend no está disponible, así que no se puede guardar ni abrir un informe",
+      "network": "Error de red, inténtalo más tarde",
+      "stateTooLarge": "Los cambios son demasiado grandes para guardarlos",
+      "tooManyNew": "Al backend le faltan demasiadas bajas (límite 5000); espera a que se ponga al día",
+      "killsMissing": "El backend no aceptó algunas bajas, inténtalo de nuevo en un momento"
     }
   }
 }
