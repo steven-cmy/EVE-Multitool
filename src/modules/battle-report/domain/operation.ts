@@ -1,3 +1,4 @@
+import { isNpcOnly } from './engagement';
 import { analyzeKills, type BattleUnit, type UnitAnalysis } from './analysis';
 import { overlapRatio, type UnitLink } from './battle';
 import { clusterSides, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
@@ -49,7 +50,7 @@ export function mergeOperations(
       end: Date.parse(battle.endedAt),
       core: coreCharacters(battle.kills, ours),
     }))
-    .filter((node) => node.core.size > 0)
+    .filter((node) => node.core.size > 0 && !isNpcOnly(node.battle.kills))
     .sort((a, b) => a.start - b.start || a.battle.id - b.battle.id);
 
   const parent = nodes.map((_, index) => index);

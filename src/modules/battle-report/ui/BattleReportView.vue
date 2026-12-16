@@ -198,7 +198,12 @@
                 :class="{ 'in-group': level === 'battle' && groupOf.has(entry.unit.id) }"
               >
                 <input
-                  v-if="level === 'battle' && !rangeExpansion && units.length > 1"
+                  v-if="
+                    level === 'battle' &&
+                    !rangeExpansion &&
+                    units.length > 1 &&
+                    !isNpcOnly(entry.unit.kills)
+                  "
                   type="checkbox"
                   class="br-pick"
                   :checked="isChecked(entry.unit.id)"
@@ -256,7 +261,9 @@
                 }}</span>
                 <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
                 <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
-                <template v-if="level === 'battle' && !rangeExpansion">
+                <template
+                  v-if="level === 'battle' && !rangeExpansion && !isNpcOnly(current.unit.kills)"
+                >
                   <n-button
                     v-if="current.unit.merged"
                     size="small"
@@ -332,6 +339,9 @@
                   </div>
                 </dl>
                 <ul class="br-groups">
+                  <li v-if="row.partyKeys.includes('npc')">
+                    <span class="br-group-name">NPC</span>
+                  </li>
                   <li v-for="group in pilotData.get(row.id)?.groups ?? []" :key="group.party">
                     <EveImage
                       :category="partyCategory(group.party)"
@@ -1028,6 +1038,7 @@ import { formatCompactPrice } from '@/shared/price/format';
 import TechBadge from '@/modules/battle-report/ui/TechBadge.vue';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
+import { isNpcOnly } from '@/modules/battle-report/domain/engagement';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import {

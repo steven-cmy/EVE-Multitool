@@ -5,6 +5,8 @@ import type { BattleKillmail } from '@/core/capabilities/kills/types';
 export type { BattleKillmail, ZkbInfo } from '@/core/capabilities/kills/types';
 
 export interface BattleKill extends BattleKillmail {
+  /** 从 attackers 里去掉的 NPC 攻击者 */
+  npcAttackers?: BattleKillmail['attackers'];
   iskValue: number;
 }
 

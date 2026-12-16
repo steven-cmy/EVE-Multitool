@@ -80,7 +80,15 @@ export async function saveShare(
     if (status !== 200 || !body) throw new ShareError('failed');
     for (const id of body.missing) missing.add(id);
   }
-  const extra = input.kills.filter((kill) => missing.has(kill.killmailID));
+  // 归一化时从攻击者里拿掉的 NPC 放回去，后端存完整的击杀
+  const extra = input.kills
+    .filter((kill) => missing.has(kill.killmailID))
+    .map((kill) => {
+      const { npcAttackers, ...rest } = kill as BattleKillmail & {
+        npcAttackers?: typeof kill.attackers;
+      };
+      return npcAttackers ? { ...rest, attackers: [...rest.attackers, ...npcAttackers] } : kill;
+    });
   const { status, body } = await call<{ code?: string; error?: string; ids?: number[] }>(
     fetchImpl,
     '/v1/kills/shares',

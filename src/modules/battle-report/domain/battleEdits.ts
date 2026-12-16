@@ -1,4 +1,5 @@
 import type { BattleUnit } from './analysis';
+import { isNpcOnly } from './engagement';
 import type { UnitLink } from './battle';
 import type { BattleKill } from './types';
 
@@ -63,7 +64,7 @@ export function applyBattleEdits(battles: BattleUnit[], edits: BattleEdits): Bat
   if (!hasEdits(edits)) return battles;
   const split = new Set(edits.splits);
   let list: BattleUnit[] = battles.flatMap((battle) =>
-    split.has(battle.id) && battle.children?.length
+    split.has(battle.id) && battle.children?.length && !isNpcOnly(battle.kills)
       ? battle.children.map((child) => ({
           ...child,
           level: 'battle' as const,
@@ -73,10 +74,10 @@ export function applyBattleEdits(battles: BattleUnit[], edits: BattleEdits): Bat
   );
   for (const group of edits.merges) {
     const ids = new Set(group);
-    const picked = list.filter((unit) => ids.has(unit.id));
+    const picked = list.filter((unit) => ids.has(unit.id) && !isNpcOnly(unit.kills));
     if (picked.length < 2) continue;
     const merged = mergeUnits(picked);
-    list = [...list.filter((unit) => !ids.has(unit.id)), merged];
+    list = [...list.filter((unit) => !picked.includes(unit)), merged];
   }
   return list.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
 }

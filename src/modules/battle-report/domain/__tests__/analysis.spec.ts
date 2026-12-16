@@ -89,17 +89,15 @@ describe('clusterEngagements', () => {
     expect(isolated).toHaveLength(2);
   });
 
-  it('不同星系不并入，NPC 击杀被排除', () => {
+  it('不同星系不并入，NPC 击杀不和玩家击杀连', () => {
     const kills = normalizeKills([
       kill(0, { a: 1, ch: 11 }, [{ a: 2, ch: 21 }]),
       kill(1, { a: 1, ch: 12 }, [{ a: 2, ch: 22 }], { solarSystemID: 2 }),
-      kill(2, { a: 1, ch: 13 }, [{ a: 2, ch: 23 }], {
-        zkb: { totalValue: 1, points: 1, npc: true, solo: false, awox: false, labels: [] },
-      }),
+      kill(2, { a: 1, ch: 13 }, [{ c: 1_000_125 }]),
     ]);
     const { engagements, isolated } = clusterEngagements(kills);
     expect(engagements).toHaveLength(0);
-    expect(isolated).toHaveLength(2);
+    expect(isolated).toHaveLength(3);
   });
 
   it('缺坐标时靠共同参战者判断', () => {

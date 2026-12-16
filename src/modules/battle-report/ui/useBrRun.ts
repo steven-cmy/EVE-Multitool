@@ -9,7 +9,7 @@ import {
 } from '@/modules/battle-report/domain/discover';
 import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { resolveOrganization } from '@/core/esi/organizations';
-import { unitOfRange, type BattleLevel } from '@/modules/battle-report/domain/analysis';
+import { rangeUnits, type BattleLevel } from '@/modules/battle-report/domain/analysis';
 import { emptyEdits } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
@@ -239,10 +239,11 @@ export function useBrRun(deps: BrRunDeps) {
     selectedId.value = found.selectedID;
     zkbState.target = undefined;
     if (found.kills.length) {
-      const unit = unitOfRange(found.engagements, found.kills);
+      const units = rangeUnits(found.engagements, found.kills);
+      const unit = units[0]!;
       rangeExpansion.value = {
         kills: found.kills,
-        battles: [unit],
+        battles: units,
         selectedID: unit.id,
         fromMs,
         toMs,
@@ -271,10 +272,11 @@ export function useBrRun(deps: BrRunDeps) {
       const keep = selectedId.value;
       result.value = next;
       if (next.kills.length) {
-        const unit = unitOfRange(next.engagements, next.kills);
+        const units = rangeUnits(next.engagements, next.kills);
+        const unit = units[0]!;
         rangeExpansion.value = {
           kills: next.kills,
-          battles: [unit],
+          battles: units,
           selectedID: unit.id,
           fromMs: next.fromMs,
           toMs: next.toMs,
@@ -283,7 +285,7 @@ export function useBrRun(deps: BrRunDeps) {
         if (expansion.value) expansion.value = rangeExpansion.value;
         if (
           keep !== undefined &&
-          keep !== unit.id &&
+          !units.some((u) => u.id === keep) &&
           !next.engagements.some((e) => e.id === keep)
         ) {
           selectedId.value = level.value === 'battle' ? unit.id : next.selectedID;

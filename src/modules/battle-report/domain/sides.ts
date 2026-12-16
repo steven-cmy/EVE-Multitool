@@ -1,5 +1,5 @@
 import { battleEnv, type BattleEnv } from './env';
-import { isPvpKill, MILITIA_CORPORATION_IDS, NPC_CORPORATION_MAX_ID } from './engagement';
+import { isNpcKill, MILITIA_CORPORATION_IDS, NPC_CORPORATION_MAX_ID } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -20,6 +20,9 @@ export const EXCLUDED_SIDE = 'excluded';
 
 export type PartyKey = string;
 
+/** NPC 击杀的攻击方，显示成一方「NPC」 */
+export const NPC_PARTY: PartyKey = 'npc';
+
 /**
  * 联盟，没联盟用军团。NPC 军团（ID < 2000000，阵营战民兵除外）按角色算：玩家会用 NPC 军团的小号，
  * 同一个 NPC 军团不代表同一方；没有角色的返回 undefined。
@@ -37,6 +40,12 @@ export const partyKeyOf = (ids: {
   }
   return `c:${corporationID}`;
 };
+
+/** 一封击杀里某个攻击者算哪一方；NPC 击杀的攻击者都算 NPC */
+export const attackerPartyKey = (
+  kill: BattleKill,
+  attacker: BattleKill['attackers'][number],
+): PartyKey | undefined => (isNpcKill(kill) ? NPC_PARTY : partyKeyOf(attacker));
 
 export interface SideGroup {
   /** `side-1`…，按参战者从多到少 */
@@ -81,7 +90,7 @@ export function clusterSides(
   overrides: Partial<SideOptions> = {},
 ): SideClustering {
   const options = { ...DEFAULT_SIDE_OPTIONS, ...overrides };
-  const kills = allKills.filter((kill) => isPvpKill(kill) && !kill.zkb?.awox);
+  const kills = allKills.filter((kill) => !kill.zkb?.awox);
 
   const appearances = new Map<PartyKey, number>();
   const attackerAppearances = new Map<PartyKey, number>();
@@ -108,7 +117,7 @@ export function clusterSides(
     const victim = partyKeyOf(kill.victim);
     const attackers = new Set<PartyKey>();
     for (const attacker of kill.attackers) {
-      const party = partyKeyOf(attacker);
+      const party = attackerPartyKey(kill, attacker);
       if (party) {
         attackers.add(party);
         addMember(party, attacker.characterID);

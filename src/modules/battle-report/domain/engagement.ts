@@ -118,13 +118,50 @@ const overlaps = (a: Set<number>, b: Set<number>): boolean => {
 const distance = (a: NonNullable<BattleKill['position']>, b: NonNullable<BattleKill['position']>) =>
   Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-/** NPC 击杀、没有任何玩家参与的击杀不进战报 */
-export const isPvpKill = (kill: BattleKill): boolean => {
-  if (kill.zkb?.npc) {
-    return false;
+/**
+ * NPC 击杀：攻击者里没有任何带角色 ID 的玩家（不看 zkb）。NPC 军团里有角色的是玩家。
+ * NPC 击杀照常进战报和损失统计，但只和 NPC 击杀连成遭遇、战斗。
+ */
+export const isNpcKill = (kill: BattleKill): boolean =>
+  !kill.attackers.some((attacker) => attacker.characterID);
+
+export const isPvpKill = (kill: BattleKill): boolean => !isNpcKill(kill);
+
+/** 整场都是 NPC 击杀 */
+export const isNpcOnly = (kills: readonly BattleKill[]): boolean =>
+  kills.length > 0 && kills.every(isNpcKill);
+
+/** NPC 攻击者：没有角色、联盟，军团也不是玩家军团（玩家建筑属于玩家军团，不算 NPC） */
+const isNpcAttacker = (attacker: BattleKill['attackers'][number]): boolean =>
+  !attacker.characterID &&
+  !attacker.allianceID &&
+  !(attacker.corporationID && attacker.corporationID >= NPC_CORPORATION_MAX_ID);
+
+/**
+ * 玩家和 NPC 共同击杀算玩家击杀，NPC 攻击者从战报里去掉；原样留在 npcAttackers 里，
+ * 保存分享时还给后端。纯 NPC 击杀不动。
+ */
+export function dropNpcAttackers(kill: BattleKill): BattleKill {
+  if (isNpcKill(kill)) return kill;
+  const npcAttackers = kill.attackers.filter(isNpcAttacker);
+  if (!npcAttackers.length) return kill;
+  return {
+    ...kill,
+    attackers: kill.attackers.filter((attacker) => !isNpcAttacker(attacker)),
+    npcAttackers,
+  };
+}
+
+/** NPC 击杀按受害者阵营拆开；没有阵营的按角色，连角色也没有的各自一组 */
+function splitByVictim(list: BattleKill[]): BattleKill[][] {
+  const groups = new Map<string, BattleKill[]>();
+  for (const kill of list) {
+    const { characterID } = kill.victim;
+    const key = sideKey(kill.victim) ?? (characterID ? `p:${characterID}` : `k:${kill.killmailID}`);
+    groups.set(key, [...(groups.get(key) ?? []), kill]);
   }
-  return kill.attackers.some((attacker) => attacker.characterID || attacker.corporationID);
-};
+  return [...groups.values()];
+}
 
 interface GroupInfo {
   kills: BattleKill[];
@@ -364,17 +401,21 @@ export function clusterEngagements(
 ): EngagementResult {
   const options = { ...DEFAULT_ENGAGEMENT_OPTIONS, ...overrides };
 
-  const bySystem = new Map<number, BattleKill[]>();
-  for (const kill of kills.filter(isPvpKill)) {
-    const list = bySystem.get(kill.solarSystemID) ?? [];
+  // 玩家击杀和 NPC 击杀分开聚类
+  const bySystem = new Map<string, BattleKill[]>();
+  for (const kill of kills) {
+    const key = `${kill.solarSystemID}:${isNpcKill(kill) ? 'npc' : 'player'}`;
+    const list = bySystem.get(key) ?? [];
     list.push(kill);
-    bySystem.set(kill.solarSystemID, list);
+    bySystem.set(key, list);
   }
 
   const engagements: Engagement[] = [];
   const isolated: BattleKill[] = [];
 
-  for (const [solarSystemID, list] of bySystem) {
+  for (const list of bySystem.values()) {
+    const { solarSystemID } = list[0]!;
+    const npc = isNpcKill(list[0]!);
     const sorted = list
       .map((kill) => ({ kill, at: Date.parse(kill.time), who: participants(kill) }))
       .sort((a, b) => a.at - b.at || a.kill.killmailID - b.kill.killmailID);
@@ -426,7 +467,9 @@ export function clusterEngagements(
 
     const finalGroups = [...groups.values()].flatMap((group) =>
       options.splitByOpponent && group.length > 1
-        ? splitCluster(group, solarSystemID, options)
+        ? npc
+          ? splitByVictim(group)
+          : splitCluster(group, solarSystemID, options)
         : [group],
     );
     for (const group of finalGroups) {

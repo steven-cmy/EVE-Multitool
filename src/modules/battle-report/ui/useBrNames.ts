@@ -1,4 +1,5 @@
 import { loadFittingIndexRows } from '@/core/sde/fittingIndex';
+import { NPC_PARTY } from '@/modules/battle-report/domain/sides';
 import { buildShipTech } from '@/modules/battle-report/domain/shipTech';
 import { systemRowName } from '@/core/industry';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
@@ -23,6 +24,7 @@ export function useBrNames(deps: BrNamesDeps) {
   };
   const shipName = (id: number): string => shipNames.value.get(id) ?? String(id);
   const partyName = (key: string): string => {
+    if (key === NPC_PARTY) return 'NPC';
     const id = Number(key.slice(2));
     return entityNames.value.get(id) ?? key.slice(2);
   };

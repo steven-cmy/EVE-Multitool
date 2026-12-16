@@ -1,5 +1,5 @@
-import { isPvpKill } from './engagement';
-import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { isNpcKill } from './engagement';
+import { NPC_PARTY, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import { CAPSULE_TYPE_IDS } from './stats';
 import type { BattleKill } from './types';
 
@@ -100,7 +100,7 @@ export function computePilots(
   allKills: BattleKill[],
   assignment: ReadonlyMap<PartyKey, string>,
 ): Map<string, SideDamage> {
-  const kills = allKills.filter((kill) => isPvpKill(kill) && !kill.zkb?.awox);
+  const kills = allKills.filter((kill) => !kill.zkb?.awox);
   const sideOf = (ids: { allianceID?: number; corporationID?: number }) => {
     const party = partyKeyOf(ids);
     return party ? (assignment.get(party) ?? OTHER_SIDE) : undefined;
@@ -205,8 +205,9 @@ export function computePilots(
         }
       }
     }
+    const npc = isNpcKill(kill) ? assignment.get(NPC_PARTY) : undefined;
     for (const attacker of kill.attackers) {
-      const side = sideOf(attacker);
+      const side = npc ?? sideOf(attacker);
       if (!side) continue;
       sideDamage.set(side, (sideDamage.get(side) ?? 0) + attacker.damageDone);
       const pilot = pilotOf(side, attacker);
@@ -214,7 +215,8 @@ export function computePilots(
       pilot.damage += attacker.damageDone;
       if (side !== victimSide) pilot.kills += 1;
       noteShip(side, pilot, attacker.shipTypeID, attacker.damageDone);
-      if (side !== victimSide && attacker.shipTypeID) pilot.use.get(attacker.shipTypeID)!.kills += 1;
+      if (side !== victimSide && attacker.shipTypeID)
+        pilot.use.get(attacker.shipTypeID)!.kills += 1;
     }
   }
 

@@ -1,4 +1,5 @@
 import type { BattleUnit } from './analysis';
+import { isPvpKill } from './engagement';
 import { overlapRatio, partiesOf, partySimilarity } from './battle';
 
 /**
@@ -40,7 +41,7 @@ export function findSimilarGroups(
 ): SimilarGroup[] {
   const options = { ...DEFAULT_SIMILAR_OPTIONS, ...overrides };
   const nodes = battles
-    .filter((battle) => battle.kills.length >= options.minKills)
+    .filter((battle) => battle.kills.length >= options.minKills && battle.kills.some(isPvpKill))
     .map((battle) => {
       const who = new Set<number>();
       for (const kill of battle.kills) {
@@ -108,7 +109,11 @@ export function findSimilarGroups(
       const sorted = members
         .map((index) => nodes[index]!)
         .sort((a, b) => a.start - b.start || a.id - b.id);
-      return { id: sorted[0]!.id, battleIds: sorted.map((node) => node.id), start: sorted[0]!.start };
+      return {
+        id: sorted[0]!.id,
+        battleIds: sorted.map((node) => node.id),
+        start: sorted[0]!.start,
+      };
     })
     .sort((a, b) => a.start - b.start || a.id - b.id)
     .map(({ id, battleIds }) => ({ id, battleIds }));
