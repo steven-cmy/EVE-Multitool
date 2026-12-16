@@ -5,6 +5,7 @@ import type { SideDamage } from '@/modules/battle-report/domain/pilots';
 import { zkillKillUrl, zkillShipUrl } from '@/modules/battle-report/domain/killList';
 import { OTHER_SIDE } from '@/modules/battle-report/domain/sides';
 import { OTHER_COLOR, sideColor } from '@/modules/battle-report/domain/colors';
+import { editsToQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
@@ -12,7 +13,14 @@ import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
 
 export type BrDetailDeps = Pick<
   ReturnType<typeof useBrBase>,
-  'route' | 'router' | 'shipGroups' | 'i18n' | 'shipVolumes' | 'shipTech' | 'entityNames'
+  | 'route'
+  | 'router'
+  | 'battleEdits'
+  | 'shipGroups'
+  | 'i18n'
+  | 'shipVolumes'
+  | 'shipTech'
+  | 'entityNames'
 > &
   Pick<ReturnType<typeof useBrSides>, 'rows'> &
   Pick<ReturnType<typeof useBrUnits>, 'current'> &
@@ -22,6 +30,7 @@ export function useBrDetail(deps: BrDetailDeps) {
   const {
     route,
     router,
+    battleEdits,
     shipGroups,
     i18n,
     shipVolumes,
@@ -34,11 +43,16 @@ export function useBrDetail(deps: BrDetailDeps) {
   const detailTab = ref('involved');
   /** 「参战」和「伤害」两个标签页共用：按飞行员还是按船体统计；也写进链接，默认飞行员 */
   const listMode = ref<'pilot' | 'ship'>('pilot');
-  const withListMode = (query: Record<string, string>): Record<string, string> =>
-    listMode.value === 'ship' ? { ...query, view: 'ship' } : query;
-  watch(listMode, () => {
+  const withListMode = (query: Record<string, string>): Record<string, string> => ({
+    ...query,
+    ...(listMode.value === 'ship' ? { view: 'ship' } : {}),
+    ...editsToQuery(battleEdits.value),
+  });
+  watch([listMode, battleEdits], () => {
     const rest = Object.fromEntries(
-      Object.entries(route.query as Record<string, string>).filter(([key]) => key !== 'view'),
+      Object.entries(route.query as Record<string, string>).filter(
+        ([key]) => key !== 'view' && key !== 'bm' && key !== 'bs',
+      ),
     );
     router.replace({ query: withListMode(rest) }).catch(() => undefined);
   });

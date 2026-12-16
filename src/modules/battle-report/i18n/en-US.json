@@ -103,8 +103,13 @@
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
         "jump": "Jump or cyno, {ly} ly (could also be a wormhole)",
-        "wormhole": "Possible wormhole",
-        "same-fleet": "Same fleet core"
+        "wormhole": "Possibly through a wormhole (non-gate link within 30 minutes)",
+        "same-fleet": "Same fleet core",
+        "regroup": "Same pilots regrouped",
+        "straggler": "Stragglers kept fighting nearby",
+        "same-spot": "Fighting continued at the same spot",
+        "residency": "Wormhole residents defending their structures",
+        "manual": "Merged by hand"
       },
       "confidence": {
         "high": "high",
@@ -112,9 +117,22 @@
         "low": "low"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Faction" },
-    "composition": { "title": "Fleet composition", "unknown": "Unknown class", "lost": "{count} lost", "note": "Counted from the ship types of participants on the killmails: a pilot who flew several ship types counts once for each. Capsules are excluded, and so is anyone who is not on a killmail." },
-    "listMode": { "pilot": "Pilots", "ship": "Ships", "shipCol": "Ship" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Faction"
+    },
+    "composition": {
+      "title": "Fleet composition",
+      "unknown": "Unknown class",
+      "lost": "{count} lost",
+      "note": "Counted from the ship types of participants on the killmails: a pilot who flew several ship types counts once for each. Capsules are excluded, and so is anyone who is not on a killmail."
+    },
+    "listMode": {
+      "pilot": "Pilots",
+      "ship": "Ships",
+      "shipCol": "Ship"
+    },
     "share": {
       "shipPilots": "{count} pilots",
       "copy": "Copy as image",
@@ -186,6 +204,16 @@
       "points": "Points won over time (points earned for kills)",
       "switchIsk": "ISK lost",
       "switchPoints": "Points"
+    },
+    "similar": {
+      "group": "{count} similar battles",
+      "mergeAll": "Merge all",
+      "mergeChecked": "Merge selected ({count})",
+      "merged": "{count} merged",
+      "split": "Separate",
+      "splitEngagements": "Split into engagements",
+      "restore": "Restore automatic grouping",
+      "pick": "Select this battle to merge"
     }
   }
 }

@@ -103,8 +103,13 @@
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
         "jump": "Salto o cyno, {ly} al (también podría ser un agujero de gusano)",
-        "wormhole": "Posible agujero de gusano",
-        "same-fleet": "Mismo núcleo de flota"
+        "wormhole": "Posiblemente por un agujero de gusano (enlace sin puerta en 30 minutos)",
+        "same-fleet": "Mismo núcleo de flota",
+        "regroup": "Los mismos pilotos se reagruparon",
+        "straggler": "Rezagados siguieron luchando cerca",
+        "same-spot": "El combate continuó en el mismo lugar",
+        "residency": "Residentes del agujero de gusano defendiendo sus estructuras",
+        "manual": "Unidas a mano"
       },
       "confidence": {
         "high": "alta",
@@ -112,9 +117,22 @@
         "low": "baja"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Facción" },
-    "composition": { "title": "Composición de la flota", "unknown": "Clase desconocida", "lost": "{count} perdidas", "note": "Se cuenta según los tipos de nave de los participantes en los killmails: quien pilotó varios tipos cuenta una vez por cada uno. No incluye cápsulas ni a quien no aparece en un killmail." },
-    "listMode": { "pilot": "Pilotos", "ship": "Naves", "shipCol": "Nave" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Facción"
+    },
+    "composition": {
+      "title": "Composición de la flota",
+      "unknown": "Clase desconocida",
+      "lost": "{count} perdidas",
+      "note": "Se cuenta según los tipos de nave de los participantes en los killmails: quien pilotó varios tipos cuenta una vez por cada uno. No incluye cápsulas ni a quien no aparece en un killmail."
+    },
+    "listMode": {
+      "pilot": "Pilotos",
+      "ship": "Naves",
+      "shipCol": "Nave"
+    },
     "share": {
       "shipPilots": "{count} pilotos",
       "copy": "Copiar como imagen",
@@ -186,6 +204,16 @@
       "points": "Puntos acumulados (ganados por destruir naves)",
       "switchIsk": "ISK perdidos",
       "switchPoints": "Puntos"
+    },
+    "similar": {
+      "group": "{count} batallas similares",
+      "mergeAll": "Unir todas",
+      "mergeChecked": "Unir las seleccionadas ({count})",
+      "merged": "{count} unidas",
+      "split": "Separar",
+      "splitEngagements": "Dividir en enfrentamientos",
+      "restore": "Restaurar la agrupación automática",
+      "pick": "Seleccionar esta batalla para unirla"
     }
   }
 }

@@ -103,8 +103,13 @@
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
         "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
-        "wormhole": "可能经由虫洞",
-        "same-fleet": "同一批主力"
+        "wormhole": "可能经由虫洞（30 分钟内的非星门连接）",
+        "same-fleet": "同一批主力",
+        "regroup": "同一批人重新集结",
+        "straggler": "落单的人在附近继续作战",
+        "same-spot": "同一地点继续作战",
+        "residency": "虫洞住户的据点被攻击",
+        "manual": "手动合并"
       },
       "confidence": {
         "high": "高",
@@ -112,9 +117,22 @@
         "low": "低"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "势力" },
-    "composition": { "title": "舰队组成", "unknown": "未知舰种", "lost": "损失 {count}", "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。" },
-    "listMode": { "pilot": "飞行员", "ship": "船体", "shipCol": "船体" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "势力"
+    },
+    "composition": {
+      "title": "舰队组成",
+      "unknown": "未知舰种",
+      "lost": "损失 {count}",
+      "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。"
+    },
+    "listMode": {
+      "pilot": "飞行员",
+      "ship": "船体",
+      "shipCol": "船体"
+    },
     "share": {
       "shipPilots": "{count} 名飞行员",
       "copy": "复制为图片",
@@ -186,6 +204,16 @@
       "points": "各方累计点数（击毁所得点数）",
       "switchIsk": "损失 ISK",
       "switchPoints": "点数"
+    },
+    "similar": {
+      "group": "相似战斗 {count} 场",
+      "mergeAll": "全部合并",
+      "mergeChecked": "合并所选（{count}）",
+      "merged": "已合并 {count} 场",
+      "split": "拆开",
+      "splitEngagements": "拆成遭遇",
+      "restore": "恢复自动合并",
+      "pick": "选择这场战斗用于合并"
     }
   }
 }

@@ -13,6 +13,8 @@ import {
   inferLoneParties,
 } from '@/modules/battle-report/domain/lone';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
+import { applyBattleEdits } from '@/modules/battle-report/domain/battleEdits';
+import { findSimilarGroups } from '@/modules/battle-report/domain/similar';
 import { killSource } from '@/core/capabilities/kills';
 import { buildTimeline } from '@/modules/battle-report/domain/timeline';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
@@ -30,6 +32,7 @@ export type BrUnitsDeps = Pick<
   | 'pendingState'
   | 'selectedId'
   | 'manual'
+  | 'battleEdits'
 > &
   Pick<ReturnType<typeof useBrNames>, 'partyName'>;
 
@@ -45,6 +48,7 @@ export function useBrUnits(deps: BrUnitsDeps) {
     pendingState,
     selectedId,
     manual,
+    battleEdits,
     partyName,
   } = deps;
   const seedUnit = computed(() => {
@@ -72,11 +76,29 @@ export function useBrUnits(deps: BrUnitsDeps) {
     which === 'operation'
       ? (opExpansion.value?.operations ?? [])
       : which === 'battle'
-        ? (expansion.value?.battles ?? opExpansion.value?.battles ?? [])
+        ? applyBattleEdits(
+            expansion.value?.battles ?? opExpansion.value?.battles ?? [],
+            battleEdits.value,
+          )
         : expansion.value
           ? expansion.value.battles.flatMap((battle) => battle.children ?? [])
           : (result.value?.engagements ?? []).map(unitOfEngagement);
   const unitList = computed<BattleUnit[]>(() => unitsOfLevel(level.value));
+  /** 战斗层里相似战斗的分组（只在战斗层、至少两场时有） */
+  const similarGroups = computed(() =>
+    level.value === 'battle' && unitList.value.length > 1 ? findSimilarGroups(unitList.value) : [],
+  );
+  /** 手动调整后选中的战斗不见了：改选合并后的那场，或拆开后的第一段 */
+  watch(battleEdits, () => {
+    if (level.value !== 'battle' || selectedId.value === undefined) return;
+    if (unitList.value.some((unit) => unit.id === selectedId.value)) return;
+    const wanted = selectedId.value;
+    const next =
+      unitList.value.find((unit) => unit.merged?.includes(wanted)) ??
+      unitList.value.find((unit) => unit.splitFrom === wanted) ??
+      unitList.value[0];
+    selectedId.value = next?.id;
+  });
   const openChild = (child: ChildRow) => {
     if (!unitsOfLevel(child.level).some((unit) => unit.id === child.id)) return;
     pendingState.select = child.id;
@@ -165,6 +187,7 @@ export function useBrUnits(deps: BrUnitsDeps) {
     oursParties,
     unitsOfLevel,
     unitList,
+    similarGroups,
     openChild,
     units,
     unitKey,

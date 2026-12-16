@@ -103,8 +103,13 @@
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
         "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
-        "wormhole": "Möglicher Wurmloch-Weg",
-        "same-fleet": "Gleicher Flottenkern"
+        "wormhole": "Möglicherweise über ein Wurmloch (Verbindung ohne Sternentor innerhalb von 30 Minuten)",
+        "same-fleet": "Gleicher Flottenkern",
+        "regroup": "Dieselben Piloten haben sich neu gesammelt",
+        "straggler": "Nachzügler kämpften in der Nähe weiter",
+        "same-spot": "Kampf am selben Ort fortgesetzt",
+        "residency": "Wurmloch-Bewohner verteidigen ihre Strukturen",
+        "manual": "Von Hand zusammengeführt"
       },
       "confidence": {
         "high": "hohe",
@@ -112,9 +117,22 @@
         "low": "geringe"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Fraktion" },
-    "composition": { "title": "Flottenzusammensetzung", "unknown": "Unbekannte Klasse", "lost": "{count} verloren", "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen." },
-    "listMode": { "pilot": "Piloten", "ship": "Schiffe", "shipCol": "Schiff" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Fraktion"
+    },
+    "composition": {
+      "title": "Flottenzusammensetzung",
+      "unknown": "Unbekannte Klasse",
+      "lost": "{count} verloren",
+      "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen."
+    },
+    "listMode": {
+      "pilot": "Piloten",
+      "ship": "Schiffe",
+      "shipCol": "Schiff"
+    },
     "share": {
       "shipPilots": "{count} Piloten",
       "copy": "Als Bild kopieren",
@@ -186,6 +204,16 @@
       "points": "Punkte im Zeitverlauf (für Abschüsse erhalten)",
       "switchIsk": "ISK-Verlust",
       "switchPoints": "Punkte"
+    },
+    "similar": {
+      "group": "{count} ähnliche Kämpfe",
+      "mergeAll": "Alle zusammenführen",
+      "mergeChecked": "Auswahl zusammenführen ({count})",
+      "merged": "{count} zusammengeführt",
+      "split": "Trennen",
+      "splitEngagements": "In Gefechte aufteilen",
+      "restore": "Automatische Gruppierung wiederherstellen",
+      "pick": "Diesen Kampf zum Zusammenführen auswählen"
     }
   }
 }
