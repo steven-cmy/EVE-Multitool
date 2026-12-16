@@ -1,0 +1,178 @@
+[
+  {
+    "killmailID": 140150340,
+    "hash": "",
+    "time": "2026-11-25T00:41:07Z",
+    "solarSystemID": 30004684,
+    "position": { "x": -3769810014149.2524, "y": 3316401684566.154, "z": -1814197124209.2998 },
+    "victim": {
+      "characterID": 2115728224,
+      "corporationID": 98626718,
+      "allianceID": 99009163,
+      "shipTypeID": 643,
+      "damageTaken": 32104
+    },
+    "attackers": [
+      {
+        "characterID": 2122771811,
+        "corporationID": 98715093,
+        "allianceID": 99003581,
+        "shipTypeID": 622,
+        "damageDone": 32104,
+        "finalBlow": true
+      }
+    ]
+  },
+  {
+    "killmailID": 140150464,
+    "hash": "",
+    "time": "2026-11-25T00:53:17Z",
+    "solarSystemID": 30004684,
+    "position": { "x": -3769810014424.2524, "y": 3316401684291.1533, "z": -1814197123934.2998 },
+    "victim": {
+      "characterID": 2115728224,
+      "corporationID": 98626718,
+      "allianceID": 99009163,
+      "shipTypeID": 670,
+      "damageTaken": 481
+    },
+    "attackers": [
+      {
+        "characterID": 2122771811,
+        "corporationID": 98715093,
+        "allianceID": 99003581,
+        "shipTypeID": 622,
+        "damageDone": 481,
+        "finalBlow": true
+      }
+    ]
+  },
+  {
+    "killmailID": 140150468,
+    "hash": "",
+    "time": "2026-11-25T00:53:20Z",
+    "solarSystemID": 30004684,
+    "position": { "x": -3769810015638.329, "y": 3316401683930.6587, "z": -1814197134617.8074 },
+    "victim": {
+      "characterID": 2123407381,
+      "corporationID": 98626718,
+      "allianceID": 99009163,
+      "shipTypeID": 643,
+      "damageTaken": 179321
+    },
+    "attackers": [
+      {
+        "characterID": 2123424852,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 643,
+        "damageDone": 70804,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2124486438,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 670,
+        "damageDone": 65749,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2122771811,
+        "corporationID": 98715093,
+        "allianceID": 99003581,
+        "shipTypeID": 622,
+        "damageDone": 42768,
+        "finalBlow": true
+      }
+    ]
+  },
+  {
+    "killmailID": 140150486,
+    "hash": "",
+    "time": "2026-11-25T00:55:09Z",
+    "solarSystemID": 30004684,
+    "position": { "x": -3769810015599.2095, "y": 3316401683920.6074, "z": -1814197134660.5164 },
+    "victim": {
+      "characterID": 2123424852,
+      "corporationID": 98626718,
+      "allianceID": 99009163,
+      "shipTypeID": 643,
+      "damageTaken": 157447
+    },
+    "attackers": [
+      {
+        "characterID": 2123407381,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 670,
+        "damageDone": 70458,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2124486438,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 670,
+        "damageDone": 65416,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2122771811,
+        "corporationID": 98715093,
+        "allianceID": 99003581,
+        "shipTypeID": 622,
+        "damageDone": 21573,
+        "finalBlow": true
+      }
+    ]
+  },
+  {
+    "killmailID": 140150518,
+    "hash": "",
+    "time": "2026-11-25T00:57:53Z",
+    "solarSystemID": 30004684,
+    "position": { "x": -3769810063888.1177, "y": 3316401674886.6016, "z": -1814197173740.2346 },
+    "victim": {
+      "characterID": 2122771811,
+      "corporationID": 98715093,
+      "allianceID": 99003581,
+      "shipTypeID": 622,
+      "damageTaken": 17138
+    },
+    "attackers": [
+      {
+        "characterID": 2115775562,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 643,
+        "damageDone": 15822,
+        "finalBlow": true
+      },
+      {
+        "characterID": 2123424852,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 670,
+        "damageDone": 1177,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2123407381,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 670,
+        "damageDone": 139,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2124486438,
+        "corporationID": 98626718,
+        "allianceID": 99009163,
+        "shipTypeID": 670,
+        "damageDone": 0,
+        "finalBlow": false
+      }
+    ]
+  }
+]

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { discoverAll, type KillSource } from '../discover';
+import { clusterEngagements } from '../engagement';
 import { battleEnv } from '../env';
 import { normalizeKills } from '../normalize';
 import { partyKeyOf } from '../sides';
@@ -7,6 +8,8 @@ import { expandBattles } from '../track';
 import type { BattleKill, BattleKillmail } from '../types';
 import { corpusTopology, loadCorpus } from './corpus';
 import npcRun from './fixtures/npc-run.json';
+import infight from './fixtures/rematch-infight.json';
+import pair from './fixtures/rematch-pair.json';
 
 /** 用语料当击杀源：按星系、联盟、军团查一个时间窗口 */
 const corpusSource = (id: string): KillSource => {
@@ -143,4 +146,43 @@ describe('单封入口的纯 NPC 击杀', () => {
       run.map((kill) => kill.killmailID),
     );
   });
+});
+
+describe('单封入口的续战', () => {
+  /** 按星系、联盟、军团查时间窗口；起点是那处交火里的全部击杀 */
+  const check = async (raw: BattleKillmail[], seedID: number) => {
+    const all = normalizeKills(raw);
+    const source: KillSource = {
+      getKillmails: async () => [],
+      getWindow: async (entity, from, to) =>
+        all.filter((kill) => {
+          const at = Date.parse(kill.time);
+          if (at < from || at > to) return false;
+          if (entity.type === 'systemID') return kill.solarSystemID === entity.id;
+          const key = `${entity.type === 'allianceID' ? 'a' : 'c'}:${entity.id}`;
+          return [kill.victim, ...kill.attackers].some((who) => partyKeyOf(who) === key);
+        }),
+    };
+    const seed = clusterEngagements(all, { minKills: 1 }).engagements.find((e) =>
+      e.kills.some((kill) => kill.killmailID === seedID),
+    )!;
+    expect(seed.kills.length).toBeLessThan(all.length);
+    const expanded = await expandBattles(
+      source,
+      {
+        seed: { ...seed, level: 'engagement' } as never,
+        kills: seed.kills,
+        marginMs: 30 * 60_000,
+        focusKillID: seedID,
+        focusKillIDs: [seedID],
+      },
+      async () => corpusTopology(),
+    );
+    const battle = expanded.battles.find((b) => b.kills.some((k) => k.killmailID === seedID))!;
+    expect(battle.kills.map((k) => k.killmailID)).toEqual(all.map((k) => k.killmailID));
+  };
+
+  it('同一对隔 12 分钟算一场', () => check(pair as BattleKillmail[], 140150468));
+
+  it('同一联盟内部隔 9 分钟算一场', () => check(infight as BattleKillmail[], 140002235));
 });

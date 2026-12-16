@@ -266,7 +266,10 @@ export async function expandBattles(
       fetched.set(party, { from, to });
     }
 
-    const closed = closeBattle([...pool.values()], kills);
+    const closed = closeBattle([...pool.values()], kills, {
+      ...DEFAULT_BATTLE_OPTIONS,
+      ...battleOptions,
+    });
     const sorted = [...closed.values()].sort(byTime);
     const battles = await merge(sorted);
     const selected = battles.filter((battle) =>
