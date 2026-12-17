@@ -89,6 +89,10 @@ export interface EngagementOptions {
   fleetWipeMinKills: number;
   fleetWipeMaxSpanMs: number;
   fleetWipePadMs: number;
+  /** 蹲点吸收：两个单方组时间间隔不超过它，且有同一个攻击者、位置相近时合并 */
+  campAbsorbGapMs: number;
+  /** 蹲点吸收合并后的最长跨度 */
+  campAbsorbMaxSpanMs: number;
   /** 虫洞里同时被清的几方：每组至少几封、时间重叠占较短一组跨度的比例 */
   siegeMinKills: number;
   siegeOverlap: number;
@@ -108,6 +112,8 @@ export const DEFAULT_ENGAGEMENT_OPTIONS: EngagementOptions = {
   fleetWipeMinKills: 5,
   fleetWipeMaxSpanMs: 10 * 60_000,
   fleetWipePadMs: 60_000,
+  campAbsorbGapMs: 5 * 60_000,
+  campAbsorbMaxSpanMs: 3 * 3_600_000,
   siegeMinKills: 5,
   siegeOverlap: 0.5,
   env: battleEnv,
@@ -122,6 +128,8 @@ export interface Engagement {
   endedAt: string;
   /** 按时间从早到晚 */
   kills: BattleKill[];
+  /** 其中由蹲点吸收并进来的击杀 */
+  campAbsorbedKillIds?: number[];
 }
 
 export interface EngagementResult {
@@ -259,11 +267,67 @@ const countShared = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): number => {
   return count;
 };
 
+/** 时间上最接近的一对击杀（两组各取一封）是否在同一处；缺位置的不算 */
+function sameSpot(x: GroupInfo, y: GroupInfo, maxDistanceMeters: number): boolean {
+  let best = Infinity;
+  let near = false;
+  for (const a of x.kills) {
+    for (const b of y.kills) {
+      const gap = Math.abs(Date.parse(a.time) - Date.parse(b.time));
+      if (gap > best) continue;
+      const here =
+        !!a.position && !!b.position && distance(a.position, b.position) <= maxDistanceMeters;
+      near = gap < best ? here : near || here;
+      best = gap;
+    }
+  }
+  return near;
+}
+
+/**
+ * 蹲点吸收：同一个人在同一处接连打了几拨互不相干的人，这几个单方组算一场。
+ * 只认攻击者角色相同（不看阵营），可以连锁。
+ * 每次合并里击杀少的那组（一样多时开始晚的）记进 `absorbed`。
+ */
+function absorbCamp(
+  groups: GroupInfo[],
+  options: EngagementOptions,
+  absorbed: Set<number>,
+): GroupInfo[] {
+  const gap = options.campAbsorbGapMs;
+  let remaining = groups;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    outer: for (let i = 0; i < remaining.length; i += 1) {
+      const x = remaining[i]!;
+      for (let j = i + 1; j < remaining.length; j += 1) {
+        const y = remaining[j]!;
+        if (y.start - x.end > gap || x.start - y.end > gap) continue;
+        const span = Math.max(x.end, y.end) - Math.min(x.start, y.start);
+        if (span > options.campAbsorbMaxSpanMs) continue;
+        if (!intersects(x.attackerChars, y.attackerChars)) continue;
+        if (!sameSpot(x, y, options.maxDistanceMeters)) continue;
+        remaining = remaining.filter((_, index) => index !== i && index !== j);
+        remaining.push(infoOf([...x.kills, ...y.kills], options.env));
+        const xIsHost =
+          x.kills.length > y.kills.length ||
+          (x.kills.length === y.kills.length && x.start <= y.start);
+        for (const kill of (xIsHost ? y : x).kills) absorbed.add(kill.killmailID);
+        changed = true;
+        break outer;
+      }
+    }
+  }
+  return remaining;
+}
+
 /** 按对手把一个时空聚类拆成几组：每组 = 同一拨人的陆续损失、互有损失的混战，以及混战里被卷进来的第三方 */
 function splitCluster(
   list: BattleKill[],
   systemID: number,
   options: EngagementOptions,
+  absorbedKillIds: Set<number>,
 ): BattleKill[][] {
   const count = list.length;
   const parent = list.map((_, index) => index);
@@ -406,8 +470,10 @@ function splitCluster(
     wiped.push(result);
   }
 
+  // 蹲点吸收
+  let remaining = absorbCamp(wiped, options, absorbedKillIds);
+
   // 虫洞里同时被清的几方
-  let remaining = wiped;
   if (options.isResidentialWormhole(systemID)) {
     let changed = true;
     while (changed) {
@@ -513,12 +579,13 @@ export function clusterEngagements(
     const { solarSystemID } = list[0]!;
     const npc = isNpcKill(list[0]!);
     const groups = connectedByTime(list, options);
+    const absorbed = new Set<number>();
 
     const finalGroups = groups.flatMap((group) =>
       options.splitByOpponent && group.length > 1
         ? npc
           ? splitByVictim(group)
-          : splitCluster(group, solarSystemID, options)
+          : splitCluster(group, solarSystemID, options, absorbed)
         : [group],
     );
     // 拆分后的组只用自己的击杀再连一遍：不相干的击杀不能把同一组的时间串起来
@@ -527,7 +594,12 @@ export function clusterEngagements(
         isolated.push(...group);
         continue;
       }
+      const marked = group.filter((kill) => absorbed.has(kill.killmailID));
       engagements.push({
+        // 整组都是并进来的（主组被时间距离拆开了）就不算吸收
+        ...(marked.length > 0 && marked.length < group.length
+          ? { campAbsorbedKillIds: marked.map((kill) => kill.killmailID) }
+          : {}),
         id: group[0]!.killmailID,
         solarSystemID,
         startedAt: group[0]!.time,

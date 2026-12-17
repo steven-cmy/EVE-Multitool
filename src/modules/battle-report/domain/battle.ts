@@ -207,6 +207,8 @@ export interface Node {
   who: Set<number>;
   /** 联盟（没联盟用军团）→ 出现次数，给阵营相似度用 */
   parties: Map<number, number>;
+  /** 同星系连接用的阵营出现次数：不含蹲点吸收带进来的只挨打组织的损失 */
+  localParties: Map<number, number>;
   kills: number;
   /** 有 characterID 的攻击者 */
   attackers: Set<number>;
@@ -285,6 +287,26 @@ const intersects = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => {
   return false;
 };
 
+const orgOf = (who: { allianceID?: number; corporationID?: number }) =>
+  who.allianceID ?? who.corporationID;
+
+/** 蹲点吸收带进来的只挨打的组织：这处交火里只在被吸收的击杀里当受害者，从不出手 */
+function campVictims(engagement: Engagement): Set<number> {
+  const found = new Set<number>();
+  const absorbed = new Set(engagement.campAbsorbedKillIds);
+  if (!absorbed.size) return found;
+  const others = new Set<number | undefined>();
+  for (const kill of engagement.kills) {
+    for (const attacker of kill.attackers) others.add(orgOf(attacker));
+    if (!absorbed.has(kill.killmailID)) others.add(orgOf(kill.victim));
+  }
+  for (const kill of engagement.kills) {
+    const org = orgOf(kill.victim);
+    if (org && absorbed.has(kill.killmailID) && !others.has(org)) found.add(org);
+  }
+  return found;
+}
+
 /** 由遭遇算出连接判断要用的各项；`single` 表示它是孤立的单封击杀 */
 export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, single = false): Node {
   const attackers = new Set<number>();
@@ -328,12 +350,18 @@ export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, sin
       break;
     }
   }
+  const parties = partiesOf(engagement.kills);
+  const ignored = campVictims(engagement);
+  const localParties = ignored.size
+    ? partiesOf(engagement.kills.filter((kill) => !ignored.has(orgOf(kill.victim) ?? 0)))
+    : parties;
   return {
     engagement,
     start: Date.parse(engagement.startedAt),
     end: Date.parse(engagement.endedAt),
     who: charactersOf(engagement.kills),
-    parties: partiesOf(engagement.kills),
+    parties,
+    localParties,
     kills: engagement.kills.length,
     attackers,
     attackerSides,
@@ -431,7 +459,11 @@ export function linkBetween(
   const overlap = smaller === 0 ? 0 : shared / smaller;
   const base = { from, to, overlap, gapMs };
   let similarity: number | undefined;
-  const sim = () => (similarity ??= partySimilarity(a.parties, b.parties));
+  const sim = () =>
+    (similarity ??=
+      systemA === systemB
+        ? partySimilarity(a.localParties, b.localParties)
+        : partySimilarity(a.parties, b.parties));
   const small = Math.min(a.kills, b.kills);
   const big = Math.max(a.kills, b.kills);
 

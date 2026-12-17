@@ -181,3 +181,73 @@ describe('inferLoneParties', () => {
     expect(result.size).toBe(0);
   });
 });
+
+describe('inferLoneParties 长窗口', () => {
+  const DAY = 86_400_000;
+  /** 10 天前的击杀：军团 98000000+n 总和联盟 1 一起开火 */
+  const old = (corporation: number) =>
+    Array.from({ length: 4 }, (_, i) => {
+      const k = kill(T - 10 * DAY - i * 3_600_000, { a: 3, ch: 300 + i }, [{ a: 1, ch: 100 + i }]);
+      k.attackers.push({ corporationID: corporation, characterID: 1, damageDone: 1 } as never);
+      return k;
+    });
+  const source = (): { source: KillSource; windows: [number, number][] } => {
+    const windows: [number, number][] = [];
+    return {
+      windows,
+      source: {
+        async getKillmails() {
+          return [];
+        },
+        async getWindow(entity, fromMs, toMs) {
+          windows.push([entity.id, toMs - fromMs]);
+          return old(entity.id).filter((k) => Date.parse(k.time) >= fromMs);
+        },
+      },
+    };
+  };
+  type Victim = { corporationID: number; allianceID?: number; factionID?: number };
+  /** 一拨大部队打对手，对手顺手打掉几个落单军团 */
+  const scene = (lonely: Victim[], shooter?: number) => {
+    const kills = battle().filter((k) => k.victim.allianceID !== 9);
+    lonely.forEach((victim, i) => {
+      const k = kill(T + 5000 + i, { a: 3, ch: 900 + i }, [{ a: 3, ch: 33 }]);
+      k.victim = { ...k.victim, allianceID: undefined, ...victim };
+      kills.push(...normalizeKills([k]));
+    });
+    if (shooter) {
+      const k = kill(T + 9000, { a: 3, ch: 39 }, []);
+      k.attackers = [{ corporationID: shooter, characterID: 1, damageDone: 1 } as never];
+      kills.push(...normalizeKills([k]));
+    }
+    return kills;
+  };
+  const infer = async (kills: ReturnType<typeof scene>) => {
+    const { source: from, windows } = source();
+    const found = await inferLoneParties(from, {
+      kills,
+      clustering: clusterSides(kills),
+      atMs: T,
+      now: () => T + DAY,
+    });
+    return { found, long: windows.filter(([, span]) => span > 20 * DAY).map(([id]) => id) };
+  };
+  const A = 98_000_001;
+
+  it('3 天窗口证据不足时用 30 天窗口', async () => {
+    const { found, long } = await infer(scene([{ corporationID: A }]));
+    expect(long).toEqual([A]);
+    expect(found.get(`c:${A}`)).toMatchObject({ window: 'long', together: 4 });
+  });
+
+  it('有联盟、有民兵、当过攻击者的落单方不用长窗口', async () => {
+    expect((await infer(scene([{ corporationID: A, allianceID: 9 }]))).long).toEqual([]);
+    expect((await infer(scene([{ corporationID: A, factionID: 500_001 }]))).long).toEqual([]);
+    expect((await infer(scene([{ corporationID: A }], A))).long).toEqual([]);
+  });
+
+  it('长窗口最多 2 个', async () => {
+    const lonely = [A, A + 1, A + 2].map((corporationID) => ({ corporationID }));
+    expect((await infer(scene(lonely))).long).toHaveLength(2);
+  });
+});

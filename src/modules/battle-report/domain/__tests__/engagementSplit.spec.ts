@@ -15,6 +15,9 @@ const topology = buildTopology({ graph: new Map(), positions: new Map(), securit
 
 const siege = (system: number) => (id: number) => id === system;
 
+/** 关掉蹲点吸收，单看按对手拆分、联合舰队、虫洞合并这几条规则本身 */
+const noCamp = { campAbsorbMaxSpanMs: -1 };
+
 describe('sideKey', () => {
   it('联盟优先，没联盟用军团；NPC 军团没有阵营，民兵军团照常有', () => {
     expect(sideKey({ allianceID: 5, corporationID: 98_000_001 })).toBe('a:5');
@@ -60,14 +63,18 @@ describe('遭遇按坐标收紧（B0a）', () => {
 describe('遭遇按对手拆分（B0）', () => {
   const gang = crew(9, 901, 5);
 
-  it('堵门：同一批攻击者、受害者阵营各不相同 → 每拨一个遭遇', () => {
+  it('堵门：同一批攻击者在同一处打不同阵营 → 合成一场，受害阵营各自成方', () => {
     const kills = [1, 2, 3].flatMap((alliance, wave) => [
       kill(wave * 3, { a: alliance, ch: 100 + alliance }, gang),
       kill(wave * 3 + 1, { a: alliance, ch: 110 + alliance }, gang),
     ]);
     const { engagements } = clusterEngagements(kills);
-    expect(engagements).toHaveLength(3);
-    for (const engagement of engagements) expect(engagement.kills).toHaveLength(2);
+    expect(engagements).toHaveLength(1);
+    expect(engagements[0]!.kills).toHaveLength(6);
+    const { assignment } = clusterSides(engagements[0]!.kills);
+    expect(new Set(['a:1', 'a:2', 'a:3', 'a:9'].map((key) => assignment.get(key))).size).toBe(4);
+    const split = clusterEngagements(kills, noCamp).engagements;
+    expect(split.map((e) => e.kills.length)).toEqual([2, 2, 2]);
   });
 
   it('同一受害者阵营被陆续打掉 → 一个遭遇', () => {
@@ -141,7 +148,8 @@ describe('遭遇按对手拆分（B0）', () => {
       kill(alliance + 0.5, { a: alliance, ch: 110 + alliance }, gang),
     ]);
     expect(clusterEngagements(kills, { splitByOpponent: false }).engagements).toHaveLength(1);
-    expect(clusterEngagements(kills).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills, noCamp).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills).engagements).toHaveLength(1);
   });
 });
 
@@ -163,7 +171,7 @@ describe('一起被打掉的联合舰队（B0 第 3b 步）', () => {
     expect(engagements[0]!.kills).toHaveLength(10);
   });
 
-  it('其它组落在主力组最后一封 3 分钟之后 → 各自单独成场', () => {
+  it('其它组落在主力组最后一封 3 分钟之后 → 联合舰队规则不并，蹲点吸收合成一场', () => {
     const kills = [
       ...mainKills(6),
       kill(8, { a: 2, ch: 201 }, gang),
@@ -171,35 +179,39 @@ describe('一起被打掉的联合舰队（B0 第 3b 步）', () => {
       kill(9, { c: 98_000_003, ch: 301 }, gang),
       kill(9.5, { c: 98_000_003, ch: 302 }, gang),
     ];
-    const { engagements } = clusterEngagements(kills);
+    const { engagements } = clusterEngagements(kills, noCamp);
     expect(engagements.map((e) => e.kills.length).sort()).toEqual([2, 2, 6]);
+    expect(clusterEngagements(kills).engagements.map((e) => e.kills.length)).toEqual([10]);
   });
 
-  it('主力组跨度 12 分钟 → 不并', () => {
+  it('主力组跨度 12 分钟 → 联合舰队规则不并，蹲点吸收合成一场', () => {
     const kills = [
       ...range(0, 5).map((i) => kill(i * 3, { a: 1, ch: 100 + i }, gang)),
       kill(4, { a: 2, ch: 201 }, gang),
       kill(5, { a: 2, ch: 202 }, gang),
     ];
-    expect(clusterEngagements(kills).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills, noCamp).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills).engagements).toHaveLength(1);
   });
 
-  it('主力组只有 4 封 → 不并', () => {
+  it('主力组只有 4 封 → 联合舰队规则不并，蹲点吸收合成一场', () => {
     const kills = [
       ...mainKills(4),
       kill(1, { a: 2, ch: 201 }, gang),
       kill(2, { a: 2, ch: 202 }, gang),
     ];
-    expect(clusterEngagements(kills).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills, noCamp).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills).engagements).toHaveLength(1);
   });
 
-  it('其它组有 1 封在主力组最后一封 2 分钟后 → 不并', () => {
+  it('其它组有 1 封在主力组最后一封 2 分钟后 → 联合舰队规则不并，蹲点吸收合成一场', () => {
     const kills = [
       ...mainKills(6),
       kill(1, { a: 2, ch: 201 }, gang),
       kill(7, { a: 2, ch: 202 }, gang),
     ];
-    expect(clusterEngagements(kills).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills, noCamp).engagements).toHaveLength(2);
+    expect(clusterEngagements(kills).engagements).toHaveLength(1);
   });
 
   it('攻击者阵营和角色都不重合 → 不并', () => {
@@ -228,33 +240,52 @@ describe('虫洞里同时被清的几方（B0 第 3c 步）', () => {
     expect(engagements[0]!.kills).toHaveLength(10);
   });
 
-  it('同样两组放在高安星系 → 不合并', () => {
+  it('同样两组放在高安星系 → 虫洞规则不合并，蹲点吸收合成一场', () => {
     const kills = [...wave(98_000_001, 0), ...wave(98_000_002, 6)];
-    const { engagements } = clusterEngagements(kills, { isResidentialWormhole: () => false });
+    const { engagements } = clusterEngagements(kills, {
+      ...{ isResidentialWormhole: () => false },
+      ...noCamp,
+    });
     expect(engagements).toHaveLength(2);
+    expect(
+      clusterEngagements(kills, { isResidentialWormhole: () => false }).engagements,
+    ).toHaveLength(1);
   });
 
-  it('席拉、破碎洞、漂流者洞（环境说不可驻地）→ 不合并', () => {
+  it('席拉、破碎洞、漂流者洞（环境说不可驻地）→ 虫洞规则不合并，蹲点吸收合成一场', () => {
     for (const system of [31_000_005, 31_002_000, 31_002_500]) {
       const kills = [...wave(98_000_001, 0), ...wave(98_000_002, 6)].map((k) => ({
         ...k,
         solarSystemID: system,
       }));
-      const { engagements } = clusterEngagements(kills, { isResidentialWormhole: () => false });
-      expect(engagements).toHaveLength(2);
+      const options = { isResidentialWormhole: () => false };
+      expect(clusterEngagements(kills, { ...options, ...noCamp }).engagements).toHaveLength(2);
+      expect(clusterEngagements(kills, options).engagements).toHaveLength(1);
     }
   });
 
-  it('重叠 40% → 不合并', () => {
+  it('重叠 40% → 虫洞规则不合并，蹲点吸收合成一场', () => {
     const kills = inWormhole([...wave(98_000_001, 0), ...wave(98_000_002, 7.2)]);
-    const { engagements } = clusterEngagements(kills, { isResidentialWormhole: siege(WH) });
+    const { engagements } = clusterEngagements(kills, {
+      ...{ isResidentialWormhole: siege(WH) },
+      ...noCamp,
+    });
     expect(engagements).toHaveLength(2);
+    expect(
+      clusterEngagements(kills, { isResidentialWormhole: siege(WH) }).engagements,
+    ).toHaveLength(1);
   });
 
-  it('一组只有 4 封 → 不合并', () => {
+  it('一组只有 4 封 → 虫洞规则不合并，蹲点吸收合成一场', () => {
     const kills = inWormhole([...wave(98_000_001, 0), ...wave(98_000_002, 6, 4)]);
-    const { engagements } = clusterEngagements(kills, { isResidentialWormhole: siege(WH) });
+    const { engagements } = clusterEngagements(kills, {
+      ...{ isResidentialWormhole: siege(WH) },
+      ...noCamp,
+    });
     expect(engagements).toHaveLength(2);
+    expect(
+      clusterEngagements(kills, { isResidentialWormhole: siege(WH) }).engagements,
+    ).toHaveLength(1);
   });
 
   it('攻击者阵营不相交 → 不合并', () => {
