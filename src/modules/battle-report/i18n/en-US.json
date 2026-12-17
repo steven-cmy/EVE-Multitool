@@ -106,8 +106,9 @@
       "kind": {
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
-        "jump": "Jump or cyno, {ly} ly (could also be a wormhole)",
-        "wormhole": "Non-gate route (wormhole, abyssal filament or bridge)",
+        "bridge": "Possibly via jump bridge, {ly} ly",
+        "jump": "Capital jump or cyno bridge, {ly} ly",
+        "wormhole": "Non-gate route (wormhole or filament)",
         "same-fleet": "Same fleet core",
         "regroup": "Same system, regrouped and fought again",
         "straggler": "Stragglers picked off after a big fight",

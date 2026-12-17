@@ -17,10 +17,11 @@ import type { BattleKill } from './types';
  * 战斗（Battle）：把遭遇合并成"一场战斗"。
  * 同星系内多个地点按时间接近合并（只有一封击杀的孤立击杀也算一个地点，它常是追击链上的一环）；追击到别的星系/虫洞则看"星系之间走得通不通"加参战者重合。
  *
- * 两个遭遇之间有四种连法，置信度依次降低：
+ * 两个遭遇之间有五种连法：
  * - 同星系：混战连续性（至少一个是混战，或被打的一方在对方出现过）加参战者重合与阵营相似度，
  *   另有原地接着打、整队再打、补刀、虫洞建筑被打几种；
  * - 星门：跳数 n 以内，且时间来得及；
+ * - 跳桥：两端都是玩家主权 0.0、直线距离在跳桥射程内；
  * - 投送（跳跃/诱导传送）：光年距离近、低安/零安；killmail 看不到诱导信标，只能凭距离和重合推断；
  * - 虫洞：killmail 与 SDE 都没有虫洞连接，只能要求更高的参战者重合。
  *
@@ -35,11 +36,14 @@ export interface Topology {
   isWormhole(id: number): boolean;
   /** 能点诱导信标的星系（低安/零安） */
   canCyno(id: number): boolean;
+  /** 玩家主权 0.0（安等为负、无势力归属、不含虫洞空间）：只有这里能架跳桥 */
+  isSovNullsec(id: number): boolean;
 }
 
 export type LinkKind =
   | 'same-system'
   | 'gate'
+  | 'bridge'
   | 'jump'
   | 'wormhole'
   | 'same-fleet'
@@ -127,9 +131,7 @@ export interface BattleOptions {
   noGatePartySimilarity: number;
   maxGateJumps: number;
   maxJumpLightYears: number;
-  gateSecondsPerJump: number;
-  /** 投送（诱导 + 跳跃）至少需要的时间 */
-  jumpMinMs: number;
+  maxBridgeLightYears: number;
   maxSpanMs: number;
   maxSystems: number;
   /** 打到一半被 maxSpanMs 切断时的续上条件 */
@@ -193,8 +195,7 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   noGatePartySimilarity: 0.6,
   maxGateJumps: 5,
   maxJumpLightYears: 10,
-  gateSecondsPerJump: 20,
-  jumpMinMs: 3 * 60_000,
+  maxBridgeLightYears: 5,
   maxSpanMs: 3 * 3_600_000,
   maxSystems: 5,
   longFightMaxSpanMs: 6 * 3_600_000,
@@ -565,8 +566,7 @@ export function linkBetween(
   if (
     jumps !== undefined &&
     jumps <= options.maxGateJumps &&
-    overlap >= options.chaseOverlap &&
-    b.end - a.start >= jumps * options.gateSecondsPerJump * 1000
+    overlap >= options.chaseOverlap
   ) {
     return { ...base, kind: 'gate', confidence: 'high', jumps };
   }
@@ -574,10 +574,19 @@ export function linkBetween(
   const lightYears = topology.lightYears(systemA, systemB);
   if (
     lightYears !== undefined &&
+    lightYears <= options.maxBridgeLightYears &&
+    topology.isSovNullsec(systemA) &&
+    topology.isSovNullsec(systemB) &&
+    overlap >= options.chaseOverlap
+  ) {
+    return { ...base, kind: 'bridge', confidence: 'medium', lightYears };
+  }
+
+  if (
+    lightYears !== undefined &&
     lightYears <= options.maxJumpLightYears &&
     topology.canCyno(systemB) &&
-    overlap >= options.chaseOverlap &&
-    b.end - a.start >= options.jumpMinMs
+    overlap >= options.chaseOverlap
   ) {
     return { ...base, kind: 'jump', confidence: 'medium', lightYears };
   }

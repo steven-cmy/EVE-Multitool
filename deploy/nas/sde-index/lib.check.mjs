@@ -30,7 +30,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sde-index-test-'));
 const target = (volume) => path.basename(fs.readlinkSync(path.join(volume, 'current')));
 const releases = (volume) => fs.readdirSync(path.join(volume, 'releases')).sort();
 
-/** 假生成器：写全部（11 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
+/** 假生成器：写全部（12 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
 const fakeRun = (written, mutate) => async ({ outDir, release }) => {
   for (const name of FILES) {
     fs.writeFileSync(path.join(outDir, name), JSON.stringify({ release: written ?? release }));
@@ -56,7 +56,7 @@ const makeCtx = (volume, over = {}) => {
   return { ctx, clock };
 };
 
-test('成功时切换 current，写好 status.json，11 个文件齐全', async () => {
+test('成功时切换 current，写好 status.json，12 个文件齐全', async () => {
   const volume = tmp();
   const { ctx } = makeCtx(volume);
   assert.equal(await checkOnce(ctx), 'generated');
@@ -239,7 +239,7 @@ test('向 SDE 站问版本：非 200 或没有 release 都报错', async () => {
 
 // ---- 用真正的生成脚本对着假 SDE 服务 ----
 
-test('真实生成脚本：产出 11 个文件，每次正好 12 个请求，切换成功', async () => {
+test('真实生成脚本：产出 12 个文件，每次正好 14 个请求，切换成功', async () => {
   const fx = await startFixture();
   const volume = tmp();
   try {
@@ -250,8 +250,8 @@ test('真实生成脚本：产出 11 个文件，每次正好 12 个请求，切
     assert.equal(await checkOnce(ctx), 'generated');
     for (const name of FILES) assert.ok(fs.existsSync(path.join(currentDir(volume), name)), name);
     assert.equal(readStatus(volume).release, '2026-12-01');
-    // latest 1 次（检查）+ 生成脚本里的 12 个 GET（latest 1 次 + 11 个 .jsonl）= 13；其中脚本自己是 12
-    assert.equal(fx.requests(), 13);
+    // latest 1 次（检查）+ 生成脚本里的 14 个 GET（latest 1 次 + 13 个 .jsonl）= 15
+    assert.equal(fx.requests(), 15);
   } finally {
     await fx.close();
   }

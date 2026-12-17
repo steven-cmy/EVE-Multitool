@@ -68,6 +68,7 @@ export function corpusTopology(): Topology {
     'system-positions.json',
   );
   const { security } = readJson<{ security: Record<string, number> }>('security.json');
+  const { systems: npcNull } = readJson<{ systems: number[] }>('npc-null-systems.json');
   const graph = new Map<number, number[]>();
   for (const [a, b] of gates.edges) {
     graph.set(a, [...(graph.get(a) ?? []), b]);
@@ -77,6 +78,7 @@ export function corpusTopology(): Topology {
     graph,
     positions: new Map(positions.positions.map(([id, x, y, z]) => [id, [x, y, z] as const])),
     security: new Map(Object.entries(security).map(([id, value]) => [Number(id), value])),
+    npcNullSystems: new Set(npcNull),
   });
 }
 
