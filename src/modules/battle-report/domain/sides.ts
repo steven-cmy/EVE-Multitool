@@ -72,6 +72,35 @@ export function partyFactions(
   return factions;
 }
 
+/**
+ * 组织在这批击杀里的主民兵身份：出场（攻击者和受害者都算）次数最多的那个民兵势力。
+ * 不带民兵身份的出场更多，或两个势力次数并列时，算没有势力。
+ */
+export function mainFactions(kills: BattleKill[]): Map<PartyKey, number> {
+  const counts = new Map<PartyKey, Map<number, number>>();
+  const note = (party: PartyKey | undefined, factionID = 0) => {
+    if (!party) return;
+    const mine = counts.get(party) ?? new Map<number, number>();
+    bump(mine, factionID);
+    counts.set(party, mine);
+  };
+  for (const kill of kills) {
+    note(partyKeyOf(kill.victim), kill.victim.factionID);
+    for (const attacker of kill.attackers) {
+      note(attackerPartyKey(kill, attacker), attacker.factionID);
+    }
+  }
+  const result = new Map<PartyKey, number>();
+  for (const [party, mine] of counts) {
+    const militia = [...mine].filter(([id]) => id !== 0).sort((x, y) => y[1] - x[1]);
+    const [first, second] = militia;
+    const total = militia.reduce((sum, [, count]) => sum + count, 0);
+    if (!first || (mine.get(0) ?? 0) > total || second?.[1] === first[1]) continue;
+    result.set(party, first[0]);
+  }
+  return result;
+}
+
 /** 一边的全部参与方都以同一个势力出现过时返回它 */
 export function commonFaction(
   parties: readonly PartyKey[],
@@ -206,11 +235,11 @@ export function clusterSides(
     return root;
   };
 
-  // 按一起出手归边。势力只用来判断敌对：敌对的两家永远不合
-  const factions = partyFactions(kills, options.env);
+  // 按一起出手归边。势力只用来判断敌对：主民兵身份敌对的两家永远不合
+  const mainFaction = mainFactions(kills);
   const rootFactions = new Map<PartyKey, Set<number>>();
-  for (const [party, ids] of factions) {
-    if (parent.has(party)) rootFactions.set(party, new Set(ids));
+  for (const [party, id] of mainFaction) {
+    if (parent.has(party)) rootFactions.set(party, new Set([id]));
   }
   /** 拨 → 它出手过的击杀、它挨打的击杀 */
   const attacked = new Map<PartyKey, Set<number>>();
@@ -299,16 +328,6 @@ export function clusterSides(
   }
 
   // 只挨打、没还手、又只被一拨打过的组织：和另一拨同属一个势力时并进那一拨
-  const factionOf = new Map<PartyKey, Set<number>>();
-  const noteFaction = (party: PartyKey | undefined, id: number | undefined) => {
-    if (party && id) factionOf.set(party, (factionOf.get(party) ?? new Set()).add(id));
-  };
-  for (const kill of kills) {
-    noteFaction(partyKeyOf(kill.victim), kill.victim.factionID);
-    for (const attacker of kill.attackers) {
-      noteFaction(attackerPartyKey(kill, attacker), attacker.factionID);
-    }
-  }
   const size = new Map<PartyKey, number>();
   for (const party of parties) bump(size, find(party), members.get(party)?.size ?? 0);
   const victimOnly: [PartyKey, PartyKey][] = [];
@@ -327,14 +346,14 @@ export function clusterSides(
       }
     }
     if (hitters.size !== 1) continue;
-    const mine = factionOf.get(party);
+    const mine = mainFaction.get(party);
     if (!mine) continue;
     const [best] = parties
       .filter(
         (other) =>
           attackerAppearances.has(other) &&
           !hitters.has(find(other)) &&
-          [...(factionOf.get(other) ?? [])].some((id) => mine.has(id)),
+          mainFaction.get(other) === mine,
       )
       .map(find)
       .sort((x, y) => size.get(y)! - size.get(x)! || (x < y ? -1 : 1));

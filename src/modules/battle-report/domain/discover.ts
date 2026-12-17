@@ -8,7 +8,11 @@ import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 export interface KillSource {
   getKillmails(query: ZkillQuery): Promise<BattleKillmail[]>;
   /** 可选：整段窗口一次取完（后端击杀库）；拿不到完整数据时返回 `undefined`，走分页兜底 */
-  getWindow?(entity: ZkillQuery['entity'], fromMs: number, toMs: number): Promise<BattleKillmail[] | undefined>;
+  getWindow?(
+    entity: ZkillQuery['entity'],
+    fromMs: number,
+    toMs: number,
+  ): Promise<BattleKillmail[] | undefined>;
 }
 
 const HOUR = 3_600_000;
@@ -47,10 +51,12 @@ export async function fetchWindow(
   entity: ZkillQuery['entity'],
   fromMs: number,
   toMs: number,
+  /** `values: false`：不等估价，由调用方事后补 */
+  options: { values?: boolean } = {},
 ): Promise<BattleKillmail[]> {
   const direct = await source.getWindow?.(entity, fromMs, toMs);
   if (direct) {
-    await ensureKillValues(direct);
+    if (options.values !== false) await ensureKillValues(direct);
     return direct;
   }
   const result: BattleKillmail[] = [];
@@ -329,7 +335,9 @@ export async function discoverRange(
     (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
   );
   const { engagements, isolated } = clusterEngagements(kills);
-  const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
+  const biggest = [...engagements].sort(
+    (a, b) => b.kills.length - a.kills.length || a.id - b.id,
+  )[0];
   return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
 }
 
@@ -367,6 +375,8 @@ export async function discoverCampaign(
   }
   kills.sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
   const { engagements, isolated } = clusterEngagements(kills);
-  const biggest = [...engagements].sort((a, b) => b.kills.length - a.kills.length || a.id - b.id)[0];
+  const biggest = [...engagements].sort(
+    (a, b) => b.kills.length - a.kills.length || a.id - b.id,
+  )[0];
   return { kills, engagements, isolated, selectedID: biggest?.id, fromMs, toMs };
 }

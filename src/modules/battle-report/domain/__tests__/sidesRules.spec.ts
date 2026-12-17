@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clusterSides, partyKeyOf } from '../sides';
+import { clusterSides, mainFactions, partyKeyOf } from '../sides';
 import { crew, kill, range, wormholeEnv, plainEnv } from './helpers';
 
 /** B2d：分阵营 */
@@ -104,5 +104,30 @@ describe('NPC 军团和「其他」的门槛', () => {
     expect(other).toEqual([]);
     expect(assignment.get('a:7')).toBeDefined();
     expect(assignment.get('a:8')).toBeDefined();
+  });
+});
+
+describe('主民兵身份', () => {
+  const as = (alliance: number, factionID?: number) => ({
+    allianceID: alliance,
+    characterID: alliance * 10,
+    shipTypeID: 588,
+    damageDone: 1,
+    finalBlow: false,
+    factionID,
+  });
+  const factionsOf = (...ids: (number | undefined)[]) =>
+    mainFactions(
+      ids.map((id, index) => ({ ...kill(index, { a: 9, ch: 901 }, []), attackers: [as(1, id)] })),
+    ).get('a:1');
+
+  it('取出场最多的民兵势力', () => {
+    expect(factionsOf(500_002, 500_002, 500_011)).toBe(500_002);
+  });
+
+  it('两个势力并列，或不带民兵身份的出场更多时没有势力', () => {
+    expect(factionsOf(500_002, 500_011)).toBeUndefined();
+    expect(factionsOf(500_002, undefined, undefined)).toBeUndefined();
+    expect(factionsOf(500_002, undefined)).toBe(500_002);
   });
 });

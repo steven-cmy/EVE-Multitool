@@ -51,22 +51,20 @@ describe('语料：战斗判定（V2）', () => {
     expect(battle.kills.some((kill) => kill.time.slice(11, 16) >= '20:00')).toBe(false);
   });
 
-  it('4. c06 Amamake：23:50 起 14 封；02:13 起 27 封；03:49 起一场 9 封', () => {
+  it('4. c06 Amamake：23:50 起 14 封；02:13 起 36 封', () => {
     const first = battleAt('c06', '23:50');
     expect(first.kills).toHaveLength(14);
+    // 03:49、04:21、04:45 三段由回场连接接进 02:13 这场
     const main = battleAt('c06', '02:13');
-    expect(main.kills).toHaveLength(27);
-    expect(endHhmm(main)).toBe('03:11');
-    const later = battleAt('c06', '03:49');
-    expect(later.kills).toHaveLength(9);
-    expect(endHhmm(later)).toBe('04:47');
-    expect(later.kills.some((kill) => kill.killmailID === 140375455)).toBe(true);
+    expect(main.kills).toHaveLength(36);
+    expect(endHhmm(main)).toBe('04:47');
+    expect(main.kills.some((kill) => kill.killmailID === 140375455)).toBe(true);
   });
 
-  it('5. c12：19:10 到 19:53 的大战正好 382 封，16:14 开始的那场 6 封', () => {
+  it('5. c12：19:10 起的大战正好 384 封，16:14 开始的那场 6 封', () => {
     const battle = battleAt('c12', '19:10');
-    expect(battle.kills).toHaveLength(382);
-    expect(endHhmm(battle)).toBe('19:53');
+    expect(battle.kills).toHaveLength(384);
+    expect(endHhmm(battle)).toBe('20:12');
     expect(battle.kills.some((kill) => kill.killmailID === 140504079)).toBe(true);
     const militia = battleAt('c12', '16:14');
     expect(militia.kills).toHaveLength(6);
@@ -77,7 +75,8 @@ describe('语料：战斗判定（V2）', () => {
         .find((entry) => entry.corporationID === corporationID)!;
       return assignment.get(partyKeyOf(who)!);
     };
-    const caldari = [98631060, 98399497, 98832942, 98520878].map(sideOfCorp);
+    // 98520878 只在分出去的那 2 封里（140500380、140500412）
+    const caldari = [98631060, 98399497, 98832942].map(sideOfCorp);
     expect(new Set(caldari).size).toBe(1);
     expect(sideOfCorp(1000181)).toBe(sideOfCorp(98715717));
     expect(sideOfCorp(1000181)).not.toBe(caldari[0]);
@@ -126,7 +125,7 @@ describe('语料：战斗判定（V2）', () => {
     const big = bigBattles(run('c08').battles).filter((battle) => battle.kills.length > 100);
     expect(big).toHaveLength(1);
     expect(hhmm(big[0]!)).toBe('02:56');
-    expect(big[0]!.kills).toHaveLength(201);
+    expect(big[0]!.kills).toHaveLength(202);
     expect(big[0]!.kills.every((kill) => kill.solarSystemID !== 30_000_142)).toBe(true);
     const jita = bigBattles(run('c08').battles).filter((battle) =>
       battle.kills.every((kill) => kill.solarSystemID === 30_000_142),
@@ -154,15 +153,14 @@ describe('语料：战斗判定（V2）', () => {
     expect(battle.kills.some((kill) => kill.killmailID === 140373820)).toBe(true);
   });
 
-  it('16. c23：12:07 起一场 74 封，到 14:34', () => {
+  it('16. c23：12:07 起一场 72 封', () => {
     const battle = battleAt('c23', '12:07');
-    expect(battle.kills).toHaveLength(74);
-    expect(endHhmm(battle)).toBe('14:34');
+    expect(battle.kills).toHaveLength(72);
   });
 
-  it('17. c17：02:35 起 10 封，03:55 起 15 封', () => {
-    expect(battleAt('c17', '02:35').kills).toHaveLength(10);
-    expect(battleAt('c17', '03:55').kills).toHaveLength(15);
+  it('17. c17：02:35 起 3 封（两边各只回来 1 人，不够回场），03:21 起 23 封', () => {
+    expect(battleAt('c17', '02:35').kills).toHaveLength(3);
+    expect(battleAt('c17', '03:21').kills).toHaveLength(23);
   });
 
   it('18. c05：18:38 起 37 封', () => {
@@ -179,21 +177,21 @@ const PLAN: Record<string, number> = {
   c02: 3,
   c03: 3,
   c04: 1,
-  c05: 8,
-  c06: 8,
+  c05: 9,
+  c06: 9,
   c07: 1,
-  c08: 13,
+  c08: 12,
   c09: 2,
-  c10: 2,
-  c11: 3,
-  c12: 7,
+  c10: 4,
+  c11: 4,
+  c12: 5,
   c13: 1,
   c14: 2,
   c15: 1,
-  c16: 17,
+  c16: 20,
   c17: 3,
   c18: 4,
-  c19: 6,
+  c19: 5,
   c20: 2,
   c21: 2,
   c22: 3,

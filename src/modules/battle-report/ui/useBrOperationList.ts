@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import type { BattleUnit } from '@/modules/battle-report/domain/analysis';
 import { mergeBattles } from '@/modules/battle-report/domain/battle';
 import { clusterEngagements, isNpcOnly } from '@/modules/battle-report/domain/engagement';
+import { ensureKillValues } from '@/modules/battle-report/domain/killValue';
 import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { normalizeKills } from '@/modules/battle-report/domain/normalize';
 import {
@@ -42,6 +43,18 @@ export function useBrOperationList(deps: {
   const { pool } = deps;
   watch(deps.generation, () => cache.clear());
 
+  /** 列表出来以后再补估值：只改这些新查到的战斗里的击杀，取不到价格就保持原值 */
+  const fillValues = async (raw: Parameters<typeof normalizeKills>[0], battles: BattleUnit[]) => {
+    await ensureKillValues(raw);
+    const values = new Map(normalizeKills(raw).map((kill) => [kill.killmailID, kill.iskValue]));
+    for (const battle of battles) {
+      for (const unit of [battle, ...(battle.children ?? [])]) {
+        for (const kill of unit.kills) kill.iskValue = values.get(kill.killmailID) ?? kill.iskValue;
+      }
+    }
+    pool.value = new Map(pool.value);
+  };
+
   const target = computed(() => deps.target());
   const key = computed(() => {
     const now = target.value;
@@ -65,7 +78,8 @@ export function useBrOperationList(deps: {
         const parties = topParties(report.kills, assignment, sides, 5);
         const from = Date.parse(report.startedAt) - WINDOW_MS;
         const to = Math.min(Date.parse(report.endedAt) + WINDOW_MS, Date.now());
-        const fetched = normalizeKills(await trackParties(killSource, parties, from, to));
+        const raw = await trackParties(killSource, parties, from, to, { values: false });
+        const fetched = normalizeKills(raw);
         const listed = deps.unitList();
         const used = new Set(
           [report, ...listed].flatMap((unit) => unit.kills.map((kill) => kill.killmailID)),
@@ -73,9 +87,10 @@ export function useBrOperationList(deps: {
         const kills = fetched.filter((kill) => !used.has(kill.killmailID));
         const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
         const { engagements } = clusterEngagements(kills, { minKills: 1 });
+        const merged = mergeBattles(engagements, topology);
         const battles = [
           ...listed.filter((unit) => unit.id !== report.id && !isNpcOnly(unit.kills)),
-          ...mergeBattles(engagements, topology),
+          ...merged,
         ];
         const found = findOperationList(report, assignment, battles);
         const listedKills = found.flatMap((row) => row.battle.kills);
@@ -88,6 +103,7 @@ export function useBrOperationList(deps: {
         for (const battle of battles) next.set(battle.id, battle);
         pool.value = next;
         if (key.value === wanted) rows.value = found;
+        void fillValues(raw, merged).catch(() => undefined);
       } catch (caught) {
         if (key.value === wanted) error.value = (caught as Error).message;
       } finally {

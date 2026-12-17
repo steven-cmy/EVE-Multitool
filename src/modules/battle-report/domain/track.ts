@@ -58,10 +58,11 @@ export async function trackParties(
   parties: PartyKey[],
   fromMs: number,
   toMs: number,
+  options?: { values?: boolean },
 ): Promise<BattleKillmail[]> {
   const byId = new Map<number, BattleKillmail>();
   for (const party of parties) {
-    for (const kill of await fetchWindow(source, entityOfParty(party), fromMs, toMs)) {
+    for (const kill of await fetchWindow(source, entityOfParty(party), fromMs, toMs, options)) {
       byId.set(kill.killmailID, kill);
     }
   }
@@ -159,6 +160,41 @@ async function localBattle(
     if (touchesStart) fromMs = start - reach;
     if (touchesEnd) toMs = Math.min(end + reach, now);
   }
+}
+
+/** 战斗开始前这么久以内的同星系击杀也要取来，免得开场前的小交火没有着落 */
+const NEARBY_LEAD_MS = DEFAULT_BATTLE_OPTIONS.stragglerGapMs;
+
+/**
+ * 和这场同一批星系、同一时段（开始前半小时到结束）、有共同角色的击杀。
+ * 取到了就不丢：合并规则连得上的并进这场，连不上的自己单独成场。
+ */
+async function nearbyKills(
+  source: KillSource,
+  battle: BattleUnit,
+  known: ReadonlyMap<number, BattleKill>,
+  now: number,
+): Promise<BattleKill[]> {
+  const from = Date.parse(battle.startedAt) - NEARBY_LEAD_MS;
+  const to = Math.min(Date.parse(battle.endedAt), now);
+  const systems = new Set(battle.kills.map((kill) => kill.solarSystemID));
+  const found = new Map(known);
+  for (const id of systems) {
+    const fetched = await fetchWindow(source, { type: 'systemID', id }, from, to);
+    for (const kill of normalizeKills(fetched)) found.set(kill.killmailID, kill);
+  }
+  const charactersOf = (kill: BattleKill) =>
+    [kill.victim, ...kill.attackers].flatMap((who) => who.characterID ?? []);
+  const mine = new Set(battle.kills.flatMap(charactersOf));
+  return [...found.values()].filter((kill) => {
+    const at = Date.parse(kill.time);
+    return (
+      at >= from &&
+      at <= to &&
+      systems.has(kill.solarSystemID) &&
+      charactersOf(kill).some((id) => mine.has(id))
+    );
+  });
 }
 
 /**
@@ -291,11 +327,19 @@ export async function expandBattles(
     }
   }
 
+  const holdsSource = (battle: BattleUnit) =>
+    battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID);
+  const main = (await merge([...members.values()].sort(byTime))).find(holdsSource);
+  if (main) {
+    const known = new Map(pool);
+    for (const kill of input.systemKills ?? []) known.set(kill.killmailID, kill);
+    for (const kill of await nearbyKills(source, main, known, now)) {
+      members.set(kill.killmailID, kill);
+    }
+  }
   const kills = [...members.values()].sort(byTime);
   const battles = await merge(kills);
-  const selected = battles.find((battle) =>
-    battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID),
-  );
+  const selected = battles.find(holdsSource);
   return {
     kills,
     battles,
