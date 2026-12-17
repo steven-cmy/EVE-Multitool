@@ -106,8 +106,9 @@
       "kind": {
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
-        "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
-        "wormhole": "Weg ohne Sternentor (Wurmloch, Abyssal-Filament oder Brücke)",
+        "bridge": "Möglicherweise per Sprungbrücke, {ly} LJ",
+        "jump": "Capital-Sprung oder Cyno-Brücke, {ly} LJ",
+        "wormhole": "Weg ohne Sternentor (Wurmloch oder Filament)",
         "same-fleet": "Gleicher Flottenkern",
         "regroup": "Dasselbe System, neu formiert und weitergekämpft",
         "straggler": "Nachzügler nach einem großen Kampf abgeschossen",

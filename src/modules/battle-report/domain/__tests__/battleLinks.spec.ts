@@ -19,6 +19,7 @@ const topology = (overrides: Partial<Topology> = {}): Topology => ({
   lightYears: () => undefined,
   isWormhole: () => false,
   canCyno: () => false,
+  isNullsec: () => false,
   ...overrides,
 });
 

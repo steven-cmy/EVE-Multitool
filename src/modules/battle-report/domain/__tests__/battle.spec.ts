@@ -160,24 +160,40 @@ describe('mergeBattles', () => {
     }
   });
 
-  it('linkBetween 判断时间来不及的星门追击不成立', () => {
-    const [a, b] = engagementsOf([...fight(0, 1, 1000), ...fight(2, 2, 1000)]).map((engagement) =>
-      makeNode(engagement),
-    );
+  it('间隔很短的星门追击也能连上（击杀记录会把伤害算给已离开的人）', () => {
+    const engagements = engagementsOf([...fight(0, 1, 1000), ...fight(2, 2, 1000)]);
     const far = topology({ gates: [[1, 2]] });
-    expect(
-      linkBetween(
-        a!,
-        b!,
-        { ...far, gateJumps: () => 5 },
-        {
-          ...DEFAULT_BATTLE_OPTIONS,
-          gateSecondsPerJump: 600,
-          wormholeOverlap: 2,
-          wormholeSpaceOverlap: 2,
-        },
-      ),
-    ).toBeUndefined();
+    const [battle] = mergeBattles(engagements, { ...far, gateJumps: () => 5 });
+    expect(battle!.links![0]).toMatchObject({ kind: 'gate', jumps: 5 });
+  });
+});
+
+describe('跳桥', () => {
+  // 两处各 5 人，共 2 人相同（含攻击者）：重合 40%
+  const kills = () => [
+    ...[0, 1, 2, 3].map((i) => kill(i, 1, 1000 + i, 1100)),
+    ...[0, 1, 2, 3].map((i) => kill(10 + i, 2, i < 1 ? 1000 : 2000 + i, 1100)),
+  ];
+  const linkWith = (ly: number, security: Record<number, number>) => {
+    const [a, b] = engagementsOf(kills()).map((engagement) => makeNode(engagement));
+    return linkBetween(a!, b!, topology({ ly: { '1-2': ly }, security }), DEFAULT_BATTLE_OPTIONS);
+  };
+
+  it('两端 0.0、4 光年、无星门路线、重合 40% → 跳桥', () => {
+    expect(linkWith(4, { 1: -0.2, 2: -0.6 })).toMatchObject({
+      kind: 'bridge',
+      confidence: 'medium',
+      lightYears: 4,
+      overlap: 0.4,
+    });
+  });
+
+  it('一端低安 → 不是跳桥', () => {
+    expect(linkWith(4, { 1: 0.3, 2: -0.6 })?.kind).toBe('jump');
+  });
+
+  it('超过 5 光年 → 不是跳桥', () => {
+    expect(linkWith(6, { 1: -0.2, 2: -0.6 })?.kind).toBe('jump');
   });
 });
 

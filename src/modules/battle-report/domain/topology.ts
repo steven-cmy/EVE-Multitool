@@ -51,6 +51,7 @@ export function buildTopology(input: TopologyInput): Topology {
       return Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]) / UNITS_PER_LY;
     },
     isWormhole: (id) => id >= WORMHOLE_SYSTEM_MIN,
+    isNullsec: (id) => id < WORMHOLE_SYSTEM_MIN && (input.security.get(id) ?? 0) < 0,
     canCyno: (id) => id >= WORMHOLE_SYSTEM_MIN || (input.security.get(id) ?? 0) < 0.5,
   };
 }

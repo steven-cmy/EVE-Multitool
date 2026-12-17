@@ -106,8 +106,9 @@
       "kind": {
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
-        "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
-        "wormhole": "Trajet sans porte (trou de ver, filament abyssal ou pont)",
+        "bridge": "Probablement via un pont de saut, {ly} al",
+        "jump": "Saut de capital ou cyno, {ly} al",
+        "wormhole": "Trajet sans porte (trou de ver ou filament)",
         "same-fleet": "Même noyau de flotte",
         "regroup": "Même système, regroupés et de nouveau au combat",
         "straggler": "Retardataires abattus après un gros combat",

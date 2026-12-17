@@ -106,8 +106,9 @@
       "kind": {
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
-        "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
-        "wormhole": "非星门路线（虫洞、深渊纤维或桥接）",
+        "bridge": "可能经由跳桥，{ly} 光年",
+        "jump": "旗舰跳跃或诱导传送，{ly} 光年",
+        "wormhole": "非星门路线（虫洞或纤维）",
         "same-fleet": "同一批主力",
         "regroup": "同一星系，整队后再打",
         "straggler": "大战后的零星补刀",

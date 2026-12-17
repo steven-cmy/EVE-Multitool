@@ -106,8 +106,9 @@
       "kind": {
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
-        "jump": "Salto o cyno, {ly} al (también podría ser un agujero de gusano)",
-        "wormhole": "Ruta sin puerta (agujero de gusano, filamento abisal o puente)",
+        "bridge": "Posiblemente por puente de salto, {ly} al",
+        "jump": "Salto de capital o cyno, {ly} al",
+        "wormhole": "Ruta sin puerta (agujero de gusano o filamento)",
         "same-fleet": "Mismo núcleo de flota",
         "regroup": "Mismo sistema, se reagruparon y volvieron a luchar",
         "straggler": "Rezagados abatidos tras una gran batalla",
