@@ -15,34 +15,39 @@ const unit = (id: number, extra: Partial<BattleUnit> = {}): BattleUnit => ({
   ...extra,
 });
 
-const setup = (groups = [{ id: 1, battleIds: [1, 2, 3] }]) => {
+const setup = () => {
   const battleEdits = ref<BattleEdits>(emptyEdits());
   const selectedId = ref<number | undefined>(1);
   const list = useBrBattleList({
     battleEdits,
     selectedId,
-    similarGroups: { value: groups },
-    unitList: { value: [] },
   });
   return { battleEdits, selectedId, list };
 };
 
 describe('useBrBattleList', () => {
-  it('相似组：第一场带组标题，组内每场都标记成组', () => {
-    const { list } = setup();
-    expect(list.groupHeads.value.get(1)?.battleIds).toEqual([1, 2, 3]);
-    expect(list.groupHeads.value.has(2)).toBe(false);
-    expect(list.groupOf.value.has(3)).toBe(true);
-    expect(list.groupOf.value.has(9)).toBe(false);
-  });
-
-  it('全部合并整组；勾选少于两场时不合并', () => {
+  it('勾选少于两场时不合并', () => {
     const { battleEdits, list } = setup();
     list.toggleChecked(5);
     list.mergeChecked();
     expect(battleEdits.value.merges).toEqual([]);
-    list.mergeGroup(list.groupHeads.value.get(1)!);
-    expect(battleEdits.value.merges).toEqual([[1, 2, 3]]);
+  });
+
+  it('加入一行：记下加入的战斗，并和战报合并成一组', () => {
+    const { battleEdits, list } = setup();
+    list.addToReport(unit(1), [9]);
+    expect(battleEdits.value.adds).toEqual([9]);
+    expect(battleEdits.value.merges).toEqual([[1, 9]]);
+  });
+
+  it('接着全部加入：旧的合并组换成包含全部的一组；拆开后加入过的记录还在', () => {
+    const { battleEdits, list } = setup();
+    list.addToReport(unit(1), [9]);
+    list.addToReport(unit(1, { merged: [1, 9] }), [12, 15]);
+    expect(battleEdits.value.merges).toEqual([[1, 9, 12, 15]]);
+    list.restoreUnit(unit(1, { merged: [1, 9, 12, 15] }));
+    expect(battleEdits.value.merges).toEqual([]);
+    expect(battleEdits.value.adds).toEqual([9, 12, 15]);
   });
 
   it('合并所选后清空勾选', () => {

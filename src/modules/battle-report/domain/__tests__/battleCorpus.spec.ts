@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleUnit } from '../analysis';
+import { findOperationList } from '../operationList';
 import { clusterSides, partyKeyOf } from '../sides';
 import { bigBattles, CORPUS_IDS, corpusEnv, runCorpus, type CorpusResult } from './corpus';
 
-/** 语料夹具：12-15 收集的 30 场真实击杀，用真实星门图和坐标跑完整的 遭遇 → 战斗 → 相似分组。时间都是 UTC */
+/** 语料夹具：12-15 收集的 30 场真实击杀，用真实星门图和坐标跑完整的 遭遇 → 战斗。时间都是 UTC */
 
 const cache = new Map<string, CorpusResult>();
 const run = (id: string): CorpusResult => {
@@ -27,16 +28,13 @@ const battleAt = (id: string, start: string): BattleUnit => {
   return found[0]!;
 };
 
-const sameGroup = (id: string, ...battles: BattleUnit[]) =>
-  run(id).similar.some((group) => battles.every((battle) => group.battleIds.includes(battle.id)));
-
 describe('语料：战斗判定（V2）', () => {
-  it('1. c01 J105433 撤退整队后再打：一场 40 封，01:45 到 03:10', () => {
+  it('1. c01 J105433 撤退整队后再打：一场 42 封，01:45 到 03:11', () => {
     const battles = bigBattles(run('c01').battles);
     expect(battles).toHaveLength(1);
-    expect(battles[0]!.kills).toHaveLength(40);
+    expect(battles[0]!.kills).toHaveLength(42);
     expect(hhmm(battles[0]!)).toBe('01:45');
-    expect(endHhmm(battles[0]!)).toBe('03:10');
+    expect(endHhmm(battles[0]!)).toBe('03:11');
   });
 
   it('2. c02 Siseide：03:16 起一场 81 封到 04:50，03:50 和 04:35 两段都在里面', () => {
@@ -54,23 +52,23 @@ describe('语料：战斗判定（V2）', () => {
     expect(battle.kills.some((kill) => kill.time.slice(11, 16) >= '20:00')).toBe(false);
   });
 
-  it('4. c06 Amamake：23:50 起 17 封；02:13 起 27 封并与 03:49、04:21 同组', () => {
+  it('4. c06 Amamake：23:50 起 14 封；02:13 起 36 封', () => {
     const first = battleAt('c06', '23:50');
-    expect(first.kills).toHaveLength(17);
-    expect(endHhmm(first)).toBe('00:25');
+    expect(first.kills).toHaveLength(14);
+    // 03:49、04:21、04:45 三段由回场连接接进 02:13 这场
     const main = battleAt('c06', '02:13');
-    expect(main.kills).toHaveLength(27);
-    expect(endHhmm(main)).toBe('03:11');
-    expect(sameGroup('c06', main, battleAt('c06', '03:49'), battleAt('c06', '04:21'))).toBe(true);
+    expect(main.kills).toHaveLength(36);
+    expect(endHhmm(main)).toBe('04:47');
+    expect(main.kills.some((kill) => kill.killmailID === 140375455)).toBe(true);
   });
 
-  it('5. c12：19:10 到 19:53 的大战正好 382 封，16:14 开始的那场 8 封', () => {
+  it('5. c12：19:10 起的大战正好 384 封，16:14 开始的那场 6 封', () => {
     const battle = battleAt('c12', '19:10');
-    expect(battle.kills).toHaveLength(382);
-    expect(endHhmm(battle)).toBe('19:53');
+    expect(battle.kills).toHaveLength(384);
+    expect(endHhmm(battle)).toBe('20:12');
     expect(battle.kills.some((kill) => kill.killmailID === 140504079)).toBe(true);
     const militia = battleAt('c12', '16:14');
-    expect(militia.kills).toHaveLength(8);
+    expect(militia.kills).toHaveLength(6);
     const { assignment } = clusterSides(militia.kills, { env: corpusEnv });
     const sideOfCorp = (corporationID: number) => {
       const who = militia.kills
@@ -78,7 +76,8 @@ describe('语料：战斗判定（V2）', () => {
         .find((entry) => entry.corporationID === corporationID)!;
       return assignment.get(partyKeyOf(who)!);
     };
-    const caldari = [98631060, 98399497, 98832942, 98520878].map(sideOfCorp);
+    // 98520878 只在分出去的那 2 封里（140500380、140500412）
+    const caldari = [98631060, 98399497, 98832942].map(sideOfCorp);
     expect(new Set(caldari).size).toBe(1);
     expect(sideOfCorp(1000181)).toBe(sideOfCorp(98715717));
     expect(sideOfCorp(1000181)).not.toBe(caldari[0]);
@@ -92,123 +91,129 @@ describe('语料：战斗判定（V2）', () => {
     expect(endHhmm(battles[0]!)).toBe('01:58');
   });
 
-  it('7. c14：19:19 到 20:55 是一场 314 封，21:17 的 5 封单独一场', () => {
+  it('7. c14：19:19 到 20:55 是一场 314 封，21:17 的 6 封单独一场', () => {
     const main = battleAt('c14', '19:19');
     expect(main.kills).toHaveLength(314);
     expect(endHhmm(main)).toBe('20:55');
-    expect(battleAt('c14', '21:17').kills).toHaveLength(5);
-    expect(run('c14').similar).toEqual([]);
+    expect(battleAt('c14', '21:17').kills).toHaveLength(6);
   });
 
-  it('8. c03：20:35 和 22:17 两场，同在一个相似组', () => {
-    const a = battleAt('c03', '20:35');
-    const b = battleAt('c03', '22:17');
-    expect(a.id).not.toBe(b.id);
-    expect(sameGroup('c03', a, b)).toBe(true);
+  it('8. c03：20:35 和 22:17 是两场', () => {
+    expect(battleAt('c03', '20:35').id).not.toBe(battleAt('c03', '22:17').id);
   });
 
-  it('9. c10：09:25 起跨 5 个星系共 27 封，和 12:16 起的 12 封同组', () => {
-    const battle = battleAt('c10', '09:25');
-    expect(battle.kills).toHaveLength(27);
-    expect(battle.systems).toHaveLength(5);
-    const later = battleAt('c10', '12:16');
-    expect(later.kills).toHaveLength(12);
-    expect(sameGroup('c10', battle, later)).toBe(true);
+  it('9. c10：打海关的击杀没有人开船，跨星系按星系分开；12:25 起 10 封', () => {
+    expect(battleAt('c10', '09:25').systems).toHaveLength(1);
+    expect(battleAt('c10', '12:25').kills).toHaveLength(10);
   });
 
-  it('10. c20：15:22 的 117 封和 18:48 的 29 封是两场，在同一个相似组', () => {
+  it('10. c20：15:22 的 117 封和 18:48 的 29 封是两场', () => {
     // 之前那几封建筑击杀和后面的大战没有混战连续性，仍单独成单元
     const a = battleAt('c20', '15:22');
     const b = battleAt('c20', '18:48');
     expect(a.kills).toHaveLength(117);
     expect(b.kills).toHaveLength(29);
     expect(endHhmm(b)).toBe('19:24');
-    expect(sameGroup('c20', a, b)).toBe(true);
   });
 
-  it('11. c16 Amamake 一整天背景击杀：一个相似组，19:48 的 36 封和 20:52 的 18 封', () => {
-    expect(run('c16').similar).toHaveLength(1);
-    const a = battleAt('c16', '19:48');
-    const b = battleAt('c16', '20:52');
-    expect([a.kills.length, b.kills.length]).toEqual([36, 18]);
-    expect(sameGroup('c16', a, b)).toBe(true);
+  it('11. c16 Amamake 一整天背景击杀：19:48 起的整场 43 封', () => {
+    const battle = battleAt('c16', '19:48');
+    expect(battle.kills).toHaveLength(43);
   });
 
-  it('12. c08：30005196 的大战不含任何 Jita 的击杀，也和 Jita 的战斗不同组；Jita 的 7 场同组', () => {
+  it('12. c08：30005196 的大战不含任何 Jita 的击杀；Jita 的战斗至少 7 场', () => {
     const big = bigBattles(run('c08').battles).filter((battle) => battle.kills.length > 100);
     expect(big).toHaveLength(1);
-    expect(hhmm(big[0]!)).toBe('02:56');
-    expect(big[0]!.kills).toHaveLength(197);
+    expect(hhmm(big[0]!)).toBe('02:36');
+    expect(big[0]!.kills).toHaveLength(204);
     expect(big[0]!.kills.every((kill) => kill.solarSystemID !== 30_000_142)).toBe(true);
     const jita = bigBattles(run('c08').battles).filter((battle) =>
       battle.kills.every((kill) => kill.solarSystemID === 30_000_142),
     );
     expect(jita.length).toBeGreaterThanOrEqual(7);
-    const groups = run('c08').similar;
-    expect(groups.some((group) => group.battleIds.includes(big[0]!.id))).toBe(false);
-    expect(groups.some((group) => group.battleIds.length === 7)).toBe(true);
   });
 
-  it('13. c09：01:53 起跨 3 个星系共 32 封（星门游荡）', () => {
-    const battle = battleAt('c09', '01:53');
-    expect(battle.kills).toHaveLength(32);
-    expect(battle.systems).toHaveLength(3);
+  it('13. c09：对面全是新人的不自动连，01:53 起 6 封，02:03 起 26 封', () => {
+    expect(battleAt('c09', '01:53').kills).toHaveLength(6);
+    expect(battleAt('c09', '02:03').kills).toHaveLength(26);
   });
 
-  it('14. c11：19:42 到 20:51 一场 51 封；20:37 起跨 2 个星系共 19 封，20:27 那 2 封单独', () => {
+  it('14. c11：19:42 到 20:51 一场 51 封；20:49 起 15 封，20:37 起 4 封单独', () => {
     const main = battleAt('c11', '19:42');
     expect(main.kills).toHaveLength(51);
     expect(endHhmm(main)).toBe('20:51');
-    const chase = battleAt('c11', '20:37');
-    expect(chase.kills).toHaveLength(19);
-    expect(chase.systems).toHaveLength(2);
-    const before = run('c11').battles.find((battle) => hhmm(battle) === '20:27')!;
-    expect(before.kills).toHaveLength(2);
+    expect(battleAt('c11', '20:49').kills).toHaveLength(15);
+    expect(battleAt('c11', '20:37').kills).toHaveLength(4);
   });
 
-  it('15. c07：01:18 起跨 2 个虫洞星系共 11 封，49 分钟后那一封单独', () => {
+  it('15. c07：01:18 起一场 12 封，含 02:54 那一封', () => {
     const battle = battleAt('c07', '01:18');
-    expect(battle.kills).toHaveLength(11);
+    expect(battle.kills).toHaveLength(12);
     expect(battle.systems).toHaveLength(2);
-    expect(run('c07').isolated.some((kill) => kill.time.slice(11, 16) === '02:54')).toBe(true);
+    expect(battle.kills.some((kill) => kill.killmailID === 140373820)).toBe(true);
+  });
+
+  it('16. c23：12:07 起 45 封、14:21 起 27 封，后者列在前者的同一行动里', () => {
+    const first = battleAt('c23', '12:07');
+    const later = battleAt('c23', '14:21');
+    expect(first.kills).toHaveLength(45);
+    expect(later.kills).toHaveLength(27);
+    expect([later.kills[0]!.killmailID, later.kills[later.kills.length - 1]!.killmailID]).toEqual([
+      140007222, 140007457,
+    ]);
+    const { assignment } = clusterSides(first.kills, { env: corpusEnv });
+    const rows = findOperationList(first, assignment, [later], {}, corpusEnv);
+    expect(rows.map((row) => row.battle.id)).toEqual([later.id]);
+    expect([rows[0]!.returned, rows[0]!.reportSideSize, rows[0]!.theirSideSize]).toEqual([
+      31, 46, 51,
+    ]);
+  });
+
+  it('17. c17：02:35 起 3 封（两边各只回来 1 人，不够回场），03:21 起 23 封', () => {
+    expect(battleAt('c17', '02:35').kills).toHaveLength(3);
+    expect(battleAt('c17', '03:21').kills).toHaveLength(23);
+  });
+
+  it('18. c05：18:38 起 37 封', () => {
+    expect(battleAt('c05', '18:38').kills).toHaveLength(37);
   });
 });
 
 /**
- * 全量快照：每场语料的 `battles`（击杀数 >= 3 的战斗数）和 `similar`（每个相似组的战斗数）。
+ * 全量快照：每场语料里击杀数 >= 3 的战斗数。
  * 预期表来自统筹用同样规则的复算。
  */
-const PLAN: Record<string, { battles: number; similar: number[] }> = {
-  c01: { battles: 1, similar: [] },
-  c02: { battles: 3, similar: [2] },
-  c03: { battles: 3, similar: [2] },
-  c04: { battles: 1, similar: [] },
-  c05: { battles: 9, similar: [] },
-  c06: { battles: 9, similar: [3] },
-  c07: { battles: 1, similar: [] },
-  c08: { battles: 13, similar: [7] },
-  c09: { battles: 2, similar: [] },
-  c10: { battles: 2, similar: [2] },
-  c11: { battles: 3, similar: [] },
-  c12: { battles: 8, similar: [2, 2] },
-  c13: { battles: 1, similar: [] },
-  c14: { battles: 2, similar: [] },
-  c15: { battles: 1, similar: [] },
-  c16: { battles: 16, similar: [2] },
-  c17: { battles: 4, similar: [4] },
-  c18: { battles: 4, similar: [3] },
-  c19: { battles: 6, similar: [] },
-  c20: { battles: 2, similar: [2] },
-  c21: { battles: 2, similar: [] },
-  c22: { battles: 3, similar: [] },
-  c23: { battles: 8, similar: [4, 2] },
-  c24: { battles: 3, similar: [2] },
-  c25: { battles: 3, similar: [2] },
-  c26: { battles: 4, similar: [] },
-  c27: { battles: 0, similar: [] },
-  c28: { battles: 1, similar: [] },
-  c29: { battles: 2, similar: [] },
-  c30: { battles: 3, similar: [3] },
+const PLAN: Record<string, number> = {
+  c01: 1,
+  c02: 3,
+  c03: 3,
+  c04: 1,
+  c05: 9,
+  c06: 9,
+  c07: 1,
+  c08: 12,
+  c09: 2,
+  c10: 4,
+  c11: 4,
+  c12: 5,
+  c13: 1,
+  c14: 2,
+  c15: 1,
+  c16: 20,
+  c17: 3,
+  c18: 4,
+  c19: 5,
+  c20: 2,
+  c21: 2,
+  c22: 3,
+  c23: 7,
+  c24: 3,
+  c25: 3,
+  c26: 4,
+  c27: 1,
+  c28: 1,
+  c29: 2,
+  c30: 3,
 };
 
 describe('语料：全量快照（V3）', () => {
@@ -221,7 +226,6 @@ describe('语料：全量快照（V3）', () => {
   it.each(CORPUS_IDS)('%s', (id) => {
     const plan = PLAN[id]!;
     const result = run(id);
-    expect(bigBattles(result.battles)).toHaveLength(plan.battles);
-    expect(result.similar.map((group) => group.battleIds.length)).toEqual(plan.similar);
+    expect(bigBattles(result.battles)).toHaveLength(plan);
   });
 });

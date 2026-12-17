@@ -110,7 +110,8 @@
         "same-spot": "Même endroit, le combat a continué",
         "residency": "Structure de trou de ver attaquée, vaisseaux perdus autour",
         "same-sides": "Même système, les deux mêmes camps se sont de nouveau affrontés en moins de 15 minutes",
-        "manual": "Fusionnées à la main"
+        "manual": "Fusionnées à la main",
+        "same-sides-return": "Les deux mêmes camps se sont de nouveau affrontés en moins de 60 minutes, avec des pilotes revenus des deux côtés"
       },
       "confidence": {
         "high": "élevée",
@@ -207,9 +208,6 @@
       "switchPoints": "Points"
     },
     "similar": {
-      "title": "Batailles similaires · {count}",
-      "hint": "Mêmes adversaires, en {span}",
-      "mergeAll": "Tout fusionner",
       "mergeSelected": "Fusionner la sélection ({count})",
       "select": "Sélectionner cette bataille pour la fusion",
       "merged": "{count} fusionnées",
@@ -233,6 +231,18 @@
       "stateTooLarge": "Les modifications sont trop volumineuses pour être enregistrées",
       "tooManyNew": "Il manque trop de destructions au backend (limite 5000) ; attendez qu’il rattrape son retard",
       "killsMissing": "Le backend n’a pas accepté certaines destructions, réessayez dans un instant"
+    },
+    "opList": {
+      "title": "Probablement la même opération ({count})",
+      "hint": "Des pilotes d'un camp de cette bataille ont aussi livré ces batailles en moins de 6 heures (60 minutes au plus entre deux combats voisins)",
+      "loading": "Recherche des batailles liées…",
+      "none": "Aucune trouvée",
+      "error": "La recherche a échoué : {message}",
+      "versus": "contre {name}",
+      "kills": "{count} destructions",
+      "returned": "{count} de retour de {side}",
+      "add": "Ajouter",
+      "addAll": "Tout ajouter"
     }
   }
 }

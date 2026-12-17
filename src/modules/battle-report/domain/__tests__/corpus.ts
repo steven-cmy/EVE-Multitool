@@ -5,7 +5,6 @@ import type { BattleUnit } from '../analysis';
 import { leftoverIsolated, mergeBattles, type Topology } from '../battle';
 import type { BattleEnv } from '../env';
 import { clusterEngagements, dropNpcAttackers, isPvpKill } from '../engagement';
-import { findSimilarGroups, type SimilarGroup } from '../similar';
 import { buildTopology } from '../topology';
 import type { BattleKill } from '../types';
 
@@ -97,6 +96,7 @@ export const corpusHostile = (a: number, b: number): boolean =>
 export const corpusEnv: BattleEnv = {
   isResidentialWormhole: (id) => id >= 31_000_000 && id <= 31_999_999 && !NON_RESIDENTIAL.has(id),
   structureTypeIDs: new Set(),
+  nonPilotTypeIDs: new Set(readJson<{ ids: number[] }>('non-pilot-types.json').ids),
   hostileFactions: corpusHostile,
 };
 const NON_RESIDENTIAL = new Set<number>([]);
@@ -104,10 +104,9 @@ const NON_RESIDENTIAL = new Set<number>([]);
 export interface CorpusResult {
   battles: BattleUnit[];
   isolated: BattleKill[];
-  similar: SimilarGroup[];
 }
 
-/** 遭遇聚类 → 战斗合并（孤立击杀参与）→ 相似分组 */
+/** 遭遇聚类 → 战斗合并（孤立击杀参与） */
 export function runCorpus(
   id: string,
   topology = corpusTopology(),
@@ -122,7 +121,6 @@ export function runCorpus(
   return {
     battles: merged,
     isolated: leftoverIsolated(isolated, merged),
-    similar: findSimilarGroups(merged),
   };
 }
 

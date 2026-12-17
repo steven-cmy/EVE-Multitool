@@ -15,6 +15,9 @@ export const NON_RESIDENTIAL_REGION_IDS: ReadonlySet<number> = new Set([
 /** 建筑 Structure 与 Starbase 的物品分类 */
 export const STRUCTURE_CATEGORY_IDS = [65, 23] as const;
 
+/** 没有人开船的物品分类：建筑、星堡、部署物、轨道设施；打它们的击杀不计入「回来的人」 */
+export const NON_PILOT_CATEGORY_IDS = [65, 23, 22, 46] as const;
+
 export const isWormholeSystemID = (id: number): boolean =>
   id >= WORMHOLE_ID_MIN && id <= WORMHOLE_ID_MAX;
 
@@ -37,6 +40,8 @@ export interface BattleEnv {
   isResidentialWormhole(systemID: number): boolean;
   /** 建筑、星堡的船型 ID */
   structureTypeIDs: ReadonlySet<number>;
+  /** 没有人开船的船型 ID（分类见 NON_PILOT_CATEGORY_IDS） */
+  nonPilotTypeIDs?: ReadonlySet<number>;
 }
 
 /** 星系记录里和驻地判断有关的几项（SDE mapSolarSystems 的子集） */
@@ -97,6 +102,7 @@ export async function isResidentialWormhole(
 
 const residentialCache = new Map<number, boolean>();
 let structureTypes: ReadonlySet<number> = new Set();
+let nonPilotTypes: ReadonlySet<number> = new Set();
 let militia = MILITIA_CORPORATION_IDS;
 const noHostility = () => false;
 let hostility: (a: number, b: number) => boolean = noHostility;
@@ -105,6 +111,7 @@ let hostility: (a: number, b: number) => boolean = noHostility;
 export const battleEnv: BattleEnv & {
   setResidential(systemID: number, value: boolean): void;
   setStructureTypes(ids: ReadonlySet<number>): void;
+  setNonPilotTypes(ids: ReadonlySet<number>): void;
   hasResidential(systemID: number): boolean;
   /** 民兵军团 */
   readonly militiaCorporationIDs: ReadonlySet<number>;
@@ -138,6 +145,12 @@ export const battleEnv: BattleEnv & {
   },
   setStructureTypes: (ids) => {
     structureTypes = ids;
+  },
+  get nonPilotTypeIDs() {
+    return nonPilotTypes;
+  },
+  setNonPilotTypes: (ids) => {
+    nonPilotTypes = ids;
   },
   hasResidential: (systemID) => residentialCache.has(systemID),
 };

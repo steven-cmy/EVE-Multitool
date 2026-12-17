@@ -48,7 +48,11 @@ describe('applyBattleEdits', () => {
 
   it('合并：击杀合在一起、记录被合并的 ID、加手动连接、结果按开始时间排序', () => {
     const { b1, b2, b3 } = make();
-    const merged = applyBattleEdits([b1, b2, b3], { merges: [[b1.id, b3.id]], splits: [] });
+    const merged = applyBattleEdits([b1, b2, b3], {
+      merges: [[b1.id, b3.id]],
+      splits: [],
+      adds: [],
+    });
     expect(merged.map((unit) => unit.id)).toEqual([b1.id, b2.id]);
     const unit = merged[0]!;
     expect(unit.merged).toEqual([b1.id, b3.id]);
@@ -61,7 +65,7 @@ describe('applyBattleEdits', () => {
 
   it('拆开：战斗换成它的遭遇，并记下原战斗', () => {
     const { b1, b2, e1, e2 } = make();
-    const out = applyBattleEdits([b1, b2], { merges: [], splits: [b1.id] });
+    const out = applyBattleEdits([b1, b2], { merges: [], splits: [b1.id], adds: [] });
     expect(out.map((unit) => unit.id)).toEqual([e1.id, e2.id, b2.id]);
     expect(out[0]!.level).toBe('battle');
     expect(out[0]!.splitFrom).toBe(b1.id);
@@ -75,13 +79,14 @@ describe('applyBattleEdits', () => {
         [999, 998],
       ],
       splits: [12345],
+      adds: [],
     };
     expect(applyBattleEdits([b1, b2], edits).map((unit) => unit.id)).toEqual([b1.id, b2.id]);
   });
 
   it('先拆再合：拆出来的遭遇可以和别的战斗合并', () => {
     const { b1, b2, e1, e2 } = make();
-    const out = applyBattleEdits([b1, b2], { merges: [[e2.id, b2.id]], splits: [b1.id] });
+    const out = applyBattleEdits([b1, b2], { merges: [[e2.id, b2.id]], splits: [b1.id], adds: [] });
     expect(out.map((unit) => unit.id)).toEqual([e1.id, e2.id]);
     expect(out[1]!.merged).toEqual([e2.id, b2.id]);
   });
@@ -95,6 +100,7 @@ describe('bm / bs 链接参数', () => {
         [4, 5],
       ],
       splits: [7, 8],
+      adds: [],
     };
     const query = editsToQuery(edits);
     expect(query).toEqual({ bm: '1.2.3~4.5', bs: '7.8' });
@@ -106,7 +112,16 @@ describe('bm / bs 链接参数', () => {
   });
 
   it('坏参数当作没有：非数字、单个 ID 的合并组', () => {
-    expect(editsFromQuery('a.b~5', 'x.-1.0')).toEqual({ merges: [], splits: [] });
+    expect(editsFromQuery('a.b~5', 'x.-1.0')).toEqual({ merges: [], splits: [], adds: [] });
     expect(editsFromQuery(undefined, undefined)).toEqual(emptyEdits());
+  });
+});
+
+describe('加入的战斗', () => {
+  it('写进链接的 ba，读回来一致', () => {
+    const edits = { merges: [[1, 9]], splits: [], adds: [9] };
+    expect(editsToQuery(edits)).toEqual({ bm: '1.9', ba: '9' });
+    expect(editsFromQuery('1.9', undefined, '9')).toEqual(edits);
+    expect(editsFromQuery(undefined, undefined, 'x')).toEqual(emptyEdits());
   });
 });

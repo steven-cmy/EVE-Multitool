@@ -7,7 +7,7 @@ import type { BattleKillmail } from './types';
 /** 保存快照里存的页面状态（后端原样保管，不解释） */
 export interface ShareState {
   v: 1;
-  /** 保存时地址栏的查询参数（去掉 share、bm、bs） */
+  /** 保存时地址栏的查询参数（去掉 share、bm、bs、ba） */
   query: Record<string, string>;
   level: BattleLevel;
   selectedId?: number;
@@ -17,7 +17,7 @@ export interface ShareState {
   ourSideId: string;
 }
 
-export const SHARE_PARAMS = ['share', 'bm', 'bs'] as const;
+export const SHARE_PARAMS = ['share', 'bm', 'bs', 'ba'] as const;
 
 export function serializeState(input: {
   query: Record<string, unknown>;
@@ -40,6 +40,7 @@ export function serializeState(input: {
     edits: {
       merges: input.edits.merges.map((group) => [...group]),
       splits: [...input.edits.splits],
+      adds: [...input.edits.adds],
     },
     manual: [...input.manual].map(([key, assignment]) => [key, [...assignment]]),
     ourSideId: input.ourSideId,
@@ -71,6 +72,7 @@ export function parseState(raw: unknown): ShareState | undefined {
     edits.merges = rawEdits.merges.filter(isIdList).filter((group) => group.length >= 2);
   }
   if (rawEdits && isIdList(rawEdits.splits)) edits.splits = rawEdits.splits;
+  if (rawEdits && isIdList(rawEdits.adds)) edits.adds = rawEdits.adds;
   const manual: ShareState['manual'] = [];
   if (Array.isArray(value.manual)) {
     for (const entry of value.manual) {

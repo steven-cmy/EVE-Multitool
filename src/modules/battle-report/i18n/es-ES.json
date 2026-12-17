@@ -110,7 +110,8 @@
         "same-spot": "Mismo lugar, el combate continuó",
         "residency": "Estructura de agujero de gusano atacada, naves perdidas alrededor",
         "same-sides": "Mismo sistema, los mismos dos bandos volvieron a combatir en menos de 15 minutos",
-        "manual": "Unidas a mano"
+        "manual": "Unidas a mano",
+        "same-sides-return": "Los mismos dos bandos volvieron a combatir en menos de 60 minutos, con pilotos de vuelta en ambos bandos"
       },
       "confidence": {
         "high": "alta",
@@ -207,9 +208,6 @@
       "switchPoints": "Puntos"
     },
     "similar": {
-      "title": "Batallas similares · {count}",
-      "hint": "Mismos oponentes, en {span}",
-      "mergeAll": "Unir todas",
       "mergeSelected": "Unir las seleccionadas ({count})",
       "select": "Seleccionar esta batalla para unirla",
       "merged": "{count} unidas",
@@ -233,6 +231,18 @@
       "stateTooLarge": "Los cambios son demasiado grandes para guardarlos",
       "tooManyNew": "Al backend le faltan demasiadas bajas (límite 5000); espera a que se ponga al día",
       "killsMissing": "El backend no aceptó algunas bajas, inténtalo de nuevo en un momento"
+    },
+    "opList": {
+      "title": "Probablemente la misma operación ({count})",
+      "hint": "Pilotos de un bando de esta batalla también libraron estas batallas en un plazo de 6 horas (no más de 60 minutos entre combates contiguos)",
+      "loading": "Buscando batallas relacionadas…",
+      "none": "No se encontró ninguna",
+      "error": "La búsqueda falló: {message}",
+      "versus": "contra {name}",
+      "kills": "{count} derribos",
+      "returned": "{count} de vuelta de {side}",
+      "add": "Añadir",
+      "addAll": "Añadir todas"
     }
   }
 }

@@ -75,7 +75,7 @@ describe('快照状态', () => {
       query: { kill: '123', kills: '4,5', share: 'old', bm: '1.2', bs: '3', view: 'ship' },
       level: 'battle',
       selectedId: 5,
-      edits: { merges: [[1, 2]], splits: [3] },
+      edits: { merges: [[1, 2]], splits: [3], adds: [] },
       manual,
       ourSideId: 'side-1',
     });
@@ -92,12 +92,12 @@ describe('快照状态', () => {
       v: 1,
       query: { kill: '1', x: 5 },
       level: 'nope',
-      edits: { merges: [[1], [2, 3], 'x'], splits: ['a'] },
+      edits: { merges: [[1], [2, 3], 'x'], splits: ['a'], adds: [] },
       manual: [['k', [['a:1', 's']]], 'bad'],
     });
     expect(parsed?.level).toBe('battle');
     expect(parsed?.query).toEqual({ kill: '1' });
-    expect(parsed?.edits).toEqual({ merges: [[2, 3]], splits: [] });
+    expect(parsed?.edits).toEqual({ merges: [[2, 3]], splits: [], adds: [] });
     expect(parsed?.manual).toHaveLength(1);
   });
 
@@ -130,7 +130,7 @@ describe('saveShare', () => {
     query: { kill: '1' },
     level: 'battle',
     selectedId: undefined,
-    edits: { merges: [], splits: [] },
+    edits: { merges: [], splits: [], adds: [] },
     manual: new Map(),
     ourSideId: 'side-1',
   });
@@ -191,7 +191,7 @@ describe('loadShare', () => {
       query: { kill: '1' },
       level: 'battle',
       selectedId: 4,
-      edits: { merges: [[1, 2]], splits: [] },
+      edits: { merges: [[1, 2]], splits: [], adds: [] },
       manual: new Map(),
       ourSideId: 'side-1',
     });

@@ -110,7 +110,8 @@
         "same-spot": "Same spot, fighting continued",
         "residency": "Wormhole structure attacked, ships lost around it",
         "same-sides": "Same system, same two sides fought again within 15 minutes",
-        "manual": "Merged by hand"
+        "manual": "Merged by hand",
+        "same-sides-return": "Same two sides fought again within 60 minutes, with pilots back on both sides"
       },
       "confidence": {
         "high": "high",
@@ -207,9 +208,6 @@
       "switchPoints": "Points"
     },
     "similar": {
-      "title": "Similar battles · {count}",
-      "hint": "Same opponents, within {span}",
-      "mergeAll": "Merge all",
       "mergeSelected": "Merge selected ({count})",
       "select": "Select this battle to merge",
       "merged": "{count} merged",
@@ -233,6 +231,18 @@
       "stateTooLarge": "The edits are too large to save",
       "tooManyNew": "The backend is missing too many kills (limit 5000); wait for it to catch up and save again",
       "killsMissing": "The backend did not accept some kills, try again shortly"
+    },
+    "opList": {
+      "title": "Likely the same operation ({count})",
+      "hint": "Pilots from one side of this battle also fought these battles within 6 hours (no more than 60 minutes between neighbouring fights)",
+      "loading": "Looking for related battles…",
+      "none": "None found",
+      "error": "Lookup failed: {message}",
+      "versus": "vs {name}",
+      "kills": "{count} kills",
+      "returned": "{count} back from {side}",
+      "add": "Add",
+      "addAll": "Add all"
     }
   }
 }

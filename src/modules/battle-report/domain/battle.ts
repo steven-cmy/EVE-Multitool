@@ -2,6 +2,7 @@ import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
 import { battleEnv, type BattleEnv } from './env';
 import { isNpcKill, killSides as sidesOfKill, type Engagement } from './engagement';
+import { FightJudge } from './fought';
 import type { BattleKill } from './types';
 
 /**
@@ -39,6 +40,7 @@ export type LinkKind =
   | 'same-spot'
   | 'residency'
   | 'same-sides'
+  | 'same-sides-return'
   | 'manual';
 export type Confidence = 'high' | 'medium' | 'low';
 
@@ -81,6 +83,8 @@ export interface BattleOptions {
   regroupPartySimilarity: number;
   /** 同样的两方接着打：间隔上限（游戏里 PvP 战斗计时器是 15 分钟） */
   sameSidesGapMs: number;
+  /** 回场：同样的两方隔这么久之内回来再打，两边都有人回来就连（不限星系和路线） */
+  returnGapMs: number;
   /** 补刀 */
   stragglerGapMs: number;
   stragglerMaxKills: number;
@@ -127,6 +131,8 @@ export interface BattleOptions {
   longFightPartySimilarity: number;
   /** 虫洞驻地和建筑船型 */
   env: BattleEnv;
+  /** 只用来聚拨、不参与合并的击杀：「两拨打过」要看整个星系，手里这批只是其中一部分时补上 */
+  context?: BattleKill[];
 }
 
 export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
@@ -142,6 +148,7 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   sameSystemMidSimilarity: 0.3,
   requireBrawlContinuity: true,
   sameSidesGapMs: 15 * 60_000,
+  returnGapMs: 60 * 60_000,
   sameSpotGapMs: 30 * 60_000,
   sameSpotMinShared: 5,
   sameSpotOverlap: 0.2,
@@ -372,26 +379,26 @@ function brawlContinuity(a: Node, b: Node): boolean {
   return intersects(a.victimSides, b.attackerSides);
 }
 
-/** 进攻方和受害方两边阵营都对得上（方向可以反过来） */
-const sameSides = (a: Node, b: Node): boolean =>
-  (intersects(a.attackerSides, b.attackerSides) && intersects(a.victimSides, b.victimSides)) ||
-  (intersects(a.attackerSides, b.victimSides) && intersects(a.victimSides, b.attackerSides));
-
 const distanceBetween = (a: [number, number, number], b: [number, number, number]) =>
   Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /**
- * 续战：同一星系、进攻方和受害方两边阵营都对得上、间隔不超过 `sameSidesGapMs` 的两处玩家交火算一场。
+ * 续战：同一星系、间隔不超过 `sameSidesGapMs`，后一处里互相打的某两拨在前一处就打过。
  * 两个参数先后不限。区间查询的合并和单封入口的收集共用这一条。
  */
 export function isRematch(
   a: Node,
   b: Node,
   options: Pick<BattleOptions, 'sameSidesGapMs'> = DEFAULT_BATTLE_OPTIONS,
+  judge?: FightJudge,
 ): boolean {
   if (a.engagement.solarSystemID !== b.engagement.solarSystemID || a.npc || b.npc) return false;
   const gapMs = Math.max(0, Math.max(a.start, b.start) - Math.min(a.end, b.end));
-  return gapMs <= options.sameSidesGapMs && sameSides(a, b);
+  if (gapMs > options.sameSidesGapMs) return false;
+  const [before, now] = a.start <= b.start ? [a, b] : [b, a];
+  const used =
+    judge ?? new FightJudge([...before.engagement.kills, ...now.engagement.kills], battleEnv);
+  return !!used.fought(before.engagement.kills, now.engagement.kills, { requireReturn: false });
 }
 
 /** 两个遭遇（a 不晚于 b 开始）之间能不能连，能的话给出怎么连 */
@@ -400,6 +407,7 @@ export function linkBetween(
   b: Node,
   topology: Topology,
   options: BattleOptions,
+  judge?: FightJudge,
 ): UnitLink | undefined {
   const gapMs = Math.max(0, b.start - a.end);
   const systemA = a.engagement.solarSystemID;
@@ -432,7 +440,7 @@ export function linkBetween(
       return { ...base, kind: 'residency', confidence: 'high' };
     }
     // 同样的两方接着打：不要求共同角色和混战，所以混战连续性没过也算
-    const sameSidesLink = isRematch(a, b, options)
+    const sameSidesLink = isRematch(a, b, options, judge)
       ? ({ ...base, kind: 'same-sides', confidence: 'medium' } as const)
       : undefined;
     if (options.requireBrawlContinuity && !brawlContinuity(a, b)) return sameSidesLink;
@@ -591,6 +599,11 @@ export function mergeBattles(
     victimSides: new Set(node.victimSides),
   }));
   const links: UnitLink[] = [];
+  const judge = new FightJudge(
+    [...(options.context ?? []), ...nodes.flatMap((node) => node.engagement.kills)],
+    options.env,
+  );
+  const killsOf = (g: Group) => g.members.flatMap((index) => nodes[index]!.engagement.kills);
 
   const whoOf = (g: Group) => {
     const ids = new Set<number>();
@@ -623,29 +636,24 @@ export function mergeBattles(
   const crossInTime = (g: Group, node: Node): boolean =>
     node.start - g.end <= options.crossMaxGapMs && intersects(node.who, whoOf(g));
 
-  /** 跨星系连接要求新遭遇和已合并的整场战斗有参战方连续性 */
+  /** 跨星系连接要求新遭遇里互相打的两拨在已合并的整场里打过，两边都有人回来 */
   const crossContinuity = (g: Group, node: Node): boolean => {
-    if (
-      intersects(node.victimSides, g.attackerSides) ||
-      intersects(node.victimSides, g.victimSides)
-    ) {
-      return true;
-    }
-    if (intersects(node.attackerSides, g.victimSides)) return true;
-    return (
-      node.brawl &&
-      (intersects(node.attackerSides, g.attackerSides) ||
-        intersects(node.attackerSides, g.victimSides) ||
+    // 纯 NPC 击杀之间没有「两拨」：按阵营有没有出现过判断
+    if (node.npc) {
+      return (
         intersects(node.victimSides, g.attackerSides) ||
-        intersects(node.victimSides, g.victimSides))
-    );
+        intersects(node.victimSides, g.victimSides) ||
+        intersects(node.attackerSides, g.victimSides)
+      );
+    }
+    return !!judge.fought(killsOf(g), node.engagement.kills, { requireReturn: true });
   };
 
   for (let j = 0; j < nodes.length; j += 1) {
     for (let i = j - 1; i >= 0; i -= 1) {
       // 3 小时以上的跨度只有「打到一半被切断」能续上，这时前一个遭遇本身就很长
       if (nodes[j]!.start - nodes[i]!.start > options.longFightMaxSpanMs) break;
-      const link = linkBetween(nodes[i]!, nodes[j]!, topology, options);
+      const link = linkBetween(nodes[i]!, nodes[j]!, topology, options, judge);
       if (!link) continue;
       const ra = find(i);
       const rb = find(j);
@@ -680,9 +688,10 @@ export function mergeBattles(
     const root = find(index);
     members.set(root, [...(members.get(root) ?? []), node]);
   });
+  const joined = joinReturningSides([...members.values()], links, judge, options);
 
   const battles: BattleUnit[] = [];
-  for (const list of members.values()) {
+  for (const list of joined) {
     if (list.length === 1 && list[0]!.single) continue;
     const ids = new Set(list.map((node) => node.engagement.id));
     const seen = new Set<number>();
@@ -713,6 +722,81 @@ export function mergeBattles(
   }
   battles.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
   return battles;
+}
+
+/** 两边回来的人都不少于这个数的场次，优先接 */
+const SOLID_RETURN = 2;
+
+/**
+ * 回场：按开始时间看每一组，能接到前面某一组后面就并进去（两边各自整队后回来再打）。
+ * 组内原有的连接不变，新连接记进 `links`。
+ */
+function joinReturningSides(
+  groups: Node[][],
+  links: UnitLink[],
+  judge: FightJudge,
+  options: BattleOptions,
+): Node[][] {
+  interface Round {
+    nodes: Node[];
+    kills: BattleKill[];
+    start: number;
+    end: number;
+    systems: Set<number>;
+  }
+  const rounds: Round[] = groups
+    .map((list) => ({
+      nodes: list,
+      kills: list.flatMap((node) => node.engagement.kills),
+      start: Math.min(...list.map((node) => node.start)),
+      end: Math.max(...list.map((node) => node.end)),
+      systems: new Set(list.map((node) => node.engagement.solarSystemID)),
+    }))
+    .sort((a, b) => a.start - b.start || a.nodes[0]!.engagement.id - b.nodes[0]!.engagement.id);
+
+  const done: Round[] = [];
+  for (const next of rounds) {
+    // 能接好几场时只接一场：优先两边都回来至少 2 人的，再取时间上最近的
+    let best: { round: Round; gap: number; overlap: number; solid: boolean } | undefined;
+    for (const round of next.nodes[0]!.npc ? [] : done) {
+      const gap = next.start - round.end;
+      if (round.nodes[0]!.npc || gap <= 0 || gap > options.returnGapMs) continue;
+      if (Math.max(next.end, round.end) - round.start > options.maxSpanMs) continue;
+      if (new Set([...round.systems, ...next.systems]).size > options.maxSystems) continue;
+      // 任意一对之前打过、两边都有人回来就算，不只看新一段打得最多的那一对
+      const found = judge.fought(round.kills, next.kills, { requireReturn: true, rejoin: true });
+      if (!found?.returns) continue;
+      const [x, y] = found.returns;
+      const solid = Math.min(x.count, y.count) >= SOLID_RETURN;
+      if (!best || (solid && !best.solid) || (solid === best.solid && gap < best.gap)) {
+        const total = x.count + y.count;
+        const overlap = total / (Math.min(x.before, x.now) + Math.min(y.before, y.now) || 1);
+        best = { round, gap, overlap, solid };
+      }
+    }
+    if (!best) {
+      done.push(next);
+      continue;
+    }
+    const into = best.round;
+    const last = into.nodes.reduce((a, b) => (b.end >= a.end ? b : a));
+    const first = next.nodes.reduce((a, b) => (b.start < a.start ? b : a));
+    links.push({
+      from: last.engagement.id,
+      to: first.engagement.id,
+      kind: 'same-sides-return',
+      confidence: 'medium',
+      overlap: Math.min(1, best.overlap),
+      gapMs: next.start - into.end,
+    });
+    into.nodes = [...into.nodes, ...next.nodes];
+    into.kills = [...into.kills, ...next.kills];
+    into.end = Math.max(into.end, next.end);
+    for (const system of next.systems) into.systems.add(system);
+  }
+  return done.map((round) =>
+    round.nodes.sort((a, b) => a.start - b.start || a.engagement.id - b.engagement.id),
+  );
 }
 
 /** 孤立击杀里没被并进任何战斗的那些 */

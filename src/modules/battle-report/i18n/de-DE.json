@@ -110,7 +110,8 @@
         "same-spot": "Derselbe Ort, Kampf ging weiter",
         "residency": "Wurmloch-Struktur angegriffen, Schiffe in der Nähe verloren",
         "same-sides": "Gleiches System, dieselben zwei Seiten kämpften innerhalb von 15 Minuten erneut",
-        "manual": "Von Hand zusammengeführt"
+        "manual": "Von Hand zusammengeführt",
+        "same-sides-return": "Dieselben zwei Seiten kämpften innerhalb von 60 Minuten erneut, auf beiden Seiten mit zurückgekehrten Piloten"
       },
       "confidence": {
         "high": "hohe",
@@ -207,9 +208,6 @@
       "switchPoints": "Punkte"
     },
     "similar": {
-      "title": "Ähnliche Kämpfe · {count}",
-      "hint": "Dieselben Gegner, innerhalb von {span}",
-      "mergeAll": "Alle zusammenführen",
       "mergeSelected": "Auswahl zusammenführen ({count})",
       "select": "Diesen Kampf zum Zusammenführen auswählen",
       "merged": "{count} zusammengeführt",
@@ -233,6 +231,18 @@
       "stateTooLarge": "Die Änderungen sind zu groß zum Speichern",
       "tooManyNew": "Dem Backend fehlen zu viele Kills (Limit 5000); bitte warten, bis es aufgeholt hat",
       "killsMissing": "Das Backend hat einige Kills nicht angenommen, bitte gleich erneut versuchen"
+    },
+    "opList": {
+      "title": "Wahrscheinlich derselbe Einsatz ({count})",
+      "hint": "Piloten einer Seite dieser Schlacht kämpften innerhalb von 6 Stunden auch diese Schlachten (höchstens 60 Minuten zwischen benachbarten Kämpfen)",
+      "loading": "Suche nach zugehörigen Schlachten…",
+      "none": "Keine gefunden",
+      "error": "Suche fehlgeschlagen: {message}",
+      "versus": "gegen {name}",
+      "kills": "{count} Abschüsse",
+      "returned": "{count} von {side} zurück",
+      "add": "Hinzufügen",
+      "addAll": "Alle hinzufügen"
     }
   }
 }

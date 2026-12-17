@@ -110,7 +110,8 @@
         "same-spot": "같은 장소에서 교전 지속",
         "residency": "웜홀 구조물이 공격받아 주변에서 함선 격침",
         "same-sides": "같은 성계에서 같은 두 진영이 15분 안에 다시 교전",
-        "manual": "수동으로 합침"
+        "manual": "수동으로 합침",
+        "same-sides-return": "같은 두 진영이 60분 안에 다시 교전 (양쪽 모두 이전 파일럿 복귀)"
       },
       "confidence": {
         "high": "높음",
@@ -207,9 +208,6 @@
       "switchPoints": "포인트"
     },
     "similar": {
-      "title": "비슷한 전투 · {count}건",
-      "hint": "같은 상대, {span} 이내",
-      "mergeAll": "모두 합치기",
       "mergeSelected": "선택 합치기 ({count})",
       "select": "합칠 전투로 선택",
       "merged": "{count}건 합침",
@@ -233,6 +231,18 @@
       "stateTooLarge": "편집 내용이 너무 커서 저장할 수 없습니다",
       "tooManyNew": "백엔드에 없는 킬이 너무 많습니다(최대 5000건). 따라잡을 때까지 기다린 뒤 다시 저장하세요",
       "killsMissing": "일부 킬을 백엔드가 받지 못했습니다. 잠시 후 다시 시도하세요"
+    },
+    "opList": {
+      "title": "같은 작전일 가능성 ({count})",
+      "hint": "이 전투 한쪽의 파일럿이 6시간 안에 치른 다른 전투 (이웃한 전투 간격 60분 이내)",
+      "loading": "관련 전투를 찾는 중…",
+      "none": "찾지 못했습니다",
+      "error": "찾기 실패: {message}",
+      "versus": "상대 {name}",
+      "kills": "{count} 격파",
+      "returned": "{side}에서 {count}명 복귀",
+      "add": "추가",
+      "addAll": "모두 추가"
     }
   }
 }

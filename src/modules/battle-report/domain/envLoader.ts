@@ -6,6 +6,7 @@ import {
   type FactionWarfareData,
   isResidentialWormhole,
   isWormholeSystemID,
+  NON_PILOT_CATEGORY_IDS,
   STRUCTURE_CATEGORY_IDS,
 } from './env';
 
@@ -21,15 +22,23 @@ const pending = new Map<number, Promise<void>>();
 const loadStructureTypes = (): Promise<void> => {
   if (!structureTypes) {
     structureTypes = (async () => {
-      const ids = new Set<number>();
-      for (const categoryID of STRUCTURE_CATEGORY_IDS) {
+      const structures = new Set<number>();
+      const nonPilot = new Set<number>();
+      for (const categoryID of NON_PILOT_CATEGORY_IDS) {
         const groups = await listGroupsByCategory(categoryID);
         const lists = await Promise.all(
           groups.map((group) => listTypeIdsByGroup(group.groupID, true)),
         );
-        for (const list of lists) for (const id of list) ids.add(id);
+        const isStructure = (STRUCTURE_CATEGORY_IDS as readonly number[]).includes(categoryID);
+        for (const list of lists) {
+          for (const id of list) {
+            nonPilot.add(id);
+            if (isStructure) structures.add(id);
+          }
+        }
       }
-      battleEnv.setStructureTypes(ids);
+      battleEnv.setStructureTypes(structures);
+      battleEnv.setNonPilotTypes(nonPilot);
     })().catch(() => {
       structureTypes = null;
     });

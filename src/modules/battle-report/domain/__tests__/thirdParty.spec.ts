@@ -11,11 +11,10 @@ describe('跨星系连接里的第三方', () => {
   afterAll(() => battleEnv.setFactionWarfare(undefined));
 
   /**
-   * 已知问题（140249338）：Renarelle 里加达里民兵和另一拨人各打盖伦特，是第三方；合成一场后
-   * “两方相同”按全部阵营的合集判断，Deven 的战斗因此连了上来。应约 19–21 封，目前是 33。
-   * 第三方规则另行修改时这里的预期要跟着改。
+   * 140249338：Renarelle 里加达里民兵和另一拨人各打盖伦特，是第三方；按「两拨打过」判断后，
+   * Renarelle 的击杀不再并进 Deven 的战斗。
    */
-  it('已知问题：第三方让 Renarelle 的击杀并进 Deven 的战斗，现在是 33 封', () => {
+  it('第三方不把 Renarelle 的击杀带进 Deven 的战斗，18 封', () => {
     battleEnv.setFactionWarfare({
       wars: [
         [500_003, 500_002],
@@ -45,6 +44,6 @@ describe('跨星系连接里的第三方', () => {
     const kills = normalizeKills(fixture.kills as BattleKillmail[]);
     const battles = mergeBattles(clusterEngagements(kills, { minKills: 1 }).engagements, topology);
     const battle = battles.find((b) => b.kills.some((k) => k.killmailID === 140249338))!;
-    expect(battle.kills).toHaveLength(33);
+    expect(battle.kills).toHaveLength(18);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clusterSides, partyKeyOf } from '../sides';
+import { clusterSides, mainFactions, partyKeyOf } from '../sides';
 import { crew, kill, range, wormholeEnv, plainEnv } from './helpers';
 
 /** B2d：分阵营 */
@@ -88,13 +88,60 @@ describe('NPC 军团和「其他」的门槛', () => {
     expect(sides.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('人数少于 5% 且参与击杀也不到 5% → 进「其他」', () => {
+  it('人数很少的参与方也要出现在某一边，不进「其他」', () => {
     const main = range(0, 60).map((i) => kill(i, { a: 2, ch: 1000 + i }, crew(1, 1, 3)));
     const stray = kill(70, { a: 7, ch: 7001 }, [{ a: 8, ch: 8001 }]);
-    const { other } = clusterSides([...main, ...range(0, 40).map((i) => kill(100 + i, { a: 2, ch: 2000 + i }, crew(1, 1, 3))), stray], {
-      env: plainEnv,
-    });
-    expect(other).toContain('a:7');
-    expect(other).toContain('a:8');
+    const { other, assignment } = clusterSides(
+      [
+        ...main,
+        ...range(0, 40).map((i) => kill(100 + i, { a: 2, ch: 2000 + i }, crew(1, 1, 3))),
+        stray,
+      ],
+      {
+        env: plainEnv,
+      },
+    );
+    expect(other).toEqual([]);
+    expect(assignment.get('a:7')).toBeDefined();
+    expect(assignment.get('a:8')).toBeDefined();
+  });
+});
+
+describe('主民兵身份', () => {
+  const as = (alliance: number, factionID?: number) => ({
+    allianceID: alliance,
+    characterID: alliance * 10,
+    shipTypeID: 588,
+    damageDone: 1,
+    finalBlow: false,
+    factionID,
+  });
+  const factionsOf = (...ids: (number | undefined)[]) =>
+    mainFactions(
+      ids.map((id, index) => ({ ...kill(index, { a: 9, ch: 901 }, []), attackers: [as(1, id)] })),
+    ).get('a:1');
+
+  it('取出场最多的民兵势力', () => {
+    expect(factionsOf(500_002, 500_002, 500_011)).toBe(500_002);
+  });
+
+  it('两个势力并列，或不带民兵身份的出场更多时没有势力', () => {
+    expect(factionsOf(500_002, 500_011)).toBeUndefined();
+    expect(factionsOf(500_002, undefined, undefined)).toBeUndefined();
+    expect(factionsOf(500_002, undefined)).toBe(500_002);
+  });
+});
+
+describe('只挨打的同势力组织', () => {
+  const victim = (alliance: number, minute: number, by: number) => {
+    const base = kill(minute, { a: alliance, ch: alliance * 10 }, crew(by, by * 100, 3));
+    return { ...base, victim: { ...base.victim, factionID: 500_001 } };
+  };
+
+  it('被同一拨打掉的合成一方，被不同拨打掉的各自成方', () => {
+    const same = clusterSides([victim(1, 0, 9), victim(2, 1, 9)]).assignment;
+    expect(same.get('a:1')).toBe(same.get('a:2'));
+    const apart = clusterSides([victim(1, 0, 9), victim(2, 1, 8)]).assignment;
+    expect(apart.get('a:1')).not.toBe(apart.get('a:2'));
   });
 });
