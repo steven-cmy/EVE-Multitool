@@ -755,7 +755,8 @@ impl KillsDb {
     pub async fn save_batch(&self, entries: &[BatchEntry]) -> Result<(i64, i64), sqlx::Error> {
         self.ready().await?;
         let (mut filled, mut inserted) = (0, 0);
-        let mut transaction = self.pool.begin().await?;
+        // 先读后写：开头就拿写锁，让 busy_timeout 生效；否则中途别处写过就直接报 database is locked
+        let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         for entry in entries {
             let stored: Option<(bool, bool)> =
                 sqlx::query("SELECT has_zkb, has_esi FROM kills_kill WHERE kill_id = ?")

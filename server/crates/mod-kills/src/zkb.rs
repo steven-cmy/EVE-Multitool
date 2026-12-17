@@ -502,7 +502,14 @@ async fn batch_page(
             return Err((error, Duration::ZERO));
         }
     };
-    let (filled, inserted) = db.save_batch(&entries).await.map_err(storage)?;
+    let (filled, inserted) = match db.save_batch(&entries).await {
+        Ok(saved) => saved,
+        Err(error) => {
+            // 存不进去也要放开这批，让逐封队列能取到
+            batcher.lock().await.finish(query, now);
+            return Err(storage(error));
+        }
+    };
     for entry in &entries {
         query.targets.remove(&entry.killmail_id);
     }
