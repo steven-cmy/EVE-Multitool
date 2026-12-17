@@ -1,6 +1,6 @@
 import { type PartyKey, OTHER_SIDE } from '@/modules/battle-report/domain/sides';
 import { compareTeams } from '@/modules/battle-report/domain/teams';
-import { partyPilots, teamName } from '@/modules/battle-report/ui/useTeamName';
+import { teamNamesOfKills } from '@/modules/battle-report/ui/useTeamName';
 import type { UnitLink } from '@/modules/battle-report/domain/battle';
 import type { SideStats } from '@/modules/battle-report/domain/stats';
 import { computed } from 'vue';
@@ -71,7 +71,13 @@ export function useBrSides(deps: BrSidesDeps) {
     if (!entry) return [];
     const { analysis } = entry;
     const ids = [...analysis.sides.map((side) => side.id), OTHER_SIDE];
-    const pilots = partyPilots(entry.unit.kills, analysis.assignment);
+    const names = teamNamesOfKills(
+      analysis.sides,
+      entry.unit.kills,
+      analysis.assignment,
+      partyName,
+      i18n,
+    );
     const listed = ids.flatMap((id) => {
       const stats = analysis.stats.get(id);
       if (!stats) return [];
@@ -79,7 +85,6 @@ export function useBrSides(deps: BrSidesDeps) {
         id === OTHER_SIDE
           ? analysis.other
           : (analysis.sides.find((side) => side.id === id)?.parties ?? []);
-      const factionID = analysis.sides.find((side) => side.id === id)?.factionID;
       const shown = parties.slice(0, MAX_PARTIES).map(partyName).join(', ');
       return [
         {
@@ -87,7 +92,7 @@ export function useBrSides(deps: BrSidesDeps) {
           label:
             id === OTHER_SIDE
               ? i18n.t('br.detail.other')
-              : teamName({ parties, factionID }, pilots, partyName, i18n),
+              : (names.get(id) ?? ''),
           parties:
             parties.length > MAX_PARTIES ? `${shown} +${parties.length - MAX_PARTIES}` : shown,
           partyKeys: parties,
