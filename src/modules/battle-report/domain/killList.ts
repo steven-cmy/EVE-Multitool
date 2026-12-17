@@ -1,5 +1,5 @@
 import type { BattleUnit } from './analysis';
-import { partyKeyOf, type PartyKey } from './sides';
+import { partyIdOf, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
 /** 击毁报告在 zKillboard 上的页面 */
@@ -20,7 +20,7 @@ export const zkillShipUrl = (shipTypeID: number): string =>
 export const zkillPartyUrl = (party: PartyKey): string =>
   zkillEntityUrl(
     party.startsWith('a:') ? 'alliance' : party.startsWith('p:') ? 'character' : 'corporation',
-    Number(party.slice(2)),
+    partyIdOf(party),
   );
 
 export interface KillListRow {
@@ -76,7 +76,11 @@ export function commonLocation(kills: BattleKill[]): number | undefined {
   }
   let best: number | undefined;
   for (const [id, count] of counts) {
-    if (best === undefined || count > counts.get(best)! || (count === counts.get(best) && id < best)) {
+    if (
+      best === undefined ||
+      count > counts.get(best)! ||
+      (count === counts.get(best) && id < best)
+    ) {
       best = id;
     }
   }

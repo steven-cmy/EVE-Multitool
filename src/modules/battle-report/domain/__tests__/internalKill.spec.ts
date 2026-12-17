@@ -4,6 +4,7 @@ import { leftoverIsolated, mergeBattles } from '../battle';
 import { clusterEngagements, isInternalKill } from '../engagement';
 import { normalizeKills } from '../normalize';
 import { computeSideStats } from '../stats';
+import { clusterSides, partyKeyOf } from '../sides';
 import { buildTimeline } from '../timeline';
 import type { BattleKill, BattleKillmail } from '../types';
 import { corpusTopology, runCorpus } from './corpus';
@@ -39,17 +40,76 @@ describe('内部击杀判定', () => {
   });
 });
 
-describe('内部击杀不成战斗', () => {
-  it.each([
-    ['Jita 同公司互杀 16 封', runs.jitaSameCorp, 16],
-    ['N-5QPW 联盟内部每 23 分钟一艘', runs.n5qpwSameAlliance, 6],
-  ])('%s：0 场战斗，全部进孤立且标内部', (_, raw, count) => {
-    const kills = normalizeKills(raw as BattleKillmail[]);
-    expect(kills).toHaveLength(count);
-    const result = judge(kills);
-    expect(result.battles).toEqual([]);
-    expect(result.isolated).toHaveLength(count);
-    expect(result.isolated.every(isInternalKill)).toBe(true);
+/** 一场战斗里每一拨的角色 ID */
+const teams = (kills: BattleKill[]) => {
+  const { assignment } = clusterSides(kills);
+  const heads = new Map<string, Set<number>>();
+  for (const item of kills) {
+    for (const who of [item.victim, ...item.attackers]) {
+      const side = who.characterID ? assignment.get(partyKeyOf(who)!) : undefined;
+      if (side) heads.set(side, (heads.get(side) ?? new Set()).add(who.characterID!));
+    }
+  }
+  return [...heads.values()]
+    .map((set) => [...set].sort((a, b) => a - b))
+    .sort((a, b) => a[0]! - b[0]!);
+};
+
+/** 同一联盟里指定军团的一名角色 */
+const pilot = (corporation: number, ch: number) => ({ a: 1, c: corporation, ch });
+
+describe('内部击杀自成内部战斗', () => {
+  it('同一军团 3 封：一场，按人分成开火方和损失方', () => {
+    const killer = [pilot(98_000_001, 1)];
+    const { battles } = judge([0, 1, 2].map((m) => kill(m, pilot(98_000_001, 10 + m), killer)));
+    expect(battles).toHaveLength(1);
+    expect(battles[0]!.internal).toBe(true);
+    expect(teams(battles[0]!.kills)).toEqual([[1], [10, 11, 12]]);
+    expect(analyzeKills(battles[0]!.kills).oneSided).toBe(true);
+  });
+
+  it('同一联盟两个军团互打：按军团分两方', () => {
+    const { battles } = judge([
+      kill(0, pilot(98_000_002, 20), [pilot(98_000_001, 1), pilot(98_000_001, 2)]),
+      kill(1, pilot(98_000_001, 3), [pilot(98_000_002, 21), pilot(98_000_002, 22)]),
+    ]);
+    expect(battles).toHaveLength(1);
+    expect(battles[0]!.internal).toBe(true);
+    expect(teams(battles[0]!.kills)).toEqual([
+      [1, 2, 3],
+      [20, 21, 22],
+    ]);
+    expect(analyzeKills(battles[0]!.kills).oneSided).toBe(false);
+  });
+
+  it('只有 1 封不成战斗', () => {
+    const { battles, isolated } = judge([kill(0, pilot(98_000_001, 10), [pilot(98_000_001, 1)])]);
+    expect(battles).toEqual([]);
+    expect(isolated).toHaveLength(1);
+  });
+
+  it('同时同地的普通击杀另成一场，不和内部击杀混', () => {
+    const inside = [0, 1].map((m) =>
+      kill(m, { a: 3, c: 98_000_003, ch: 30 + m }, [{ a: 3, c: 98_000_003, ch: 39 }]),
+    );
+    const outside = [
+      kill(0, member(2, 20), crew(1, 10, 3)),
+      kill(1, member(2, 21), crew(1, 10, 3)),
+    ];
+    const { battles } = judge([...inside, ...outside]);
+    expect(battles.map((b) => [!!b.internal, b.kills.map((k) => k.killmailID).sort()])).toEqual(
+      expect.arrayContaining([
+        [false, outside.map((k) => k.killmailID)],
+        [true, inside.map((k) => k.killmailID)],
+      ]),
+    );
+    expect(battles).toHaveLength(2);
+  });
+
+  it('Jita 同公司互杀 16 封：一场 16 封的内部战斗', () => {
+    const { battles, isolated } = judge(normalizeKills(runs.jitaSameCorp as BattleKillmail[]));
+    expect(battles.map((b) => [b.internal, b.kills.length])).toEqual([[true, 16]]);
+    expect(isolated).toEqual([]);
   });
 
   const fight = () => [

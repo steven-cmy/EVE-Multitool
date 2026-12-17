@@ -1,6 +1,6 @@
 import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
-import { isInternalKill, isNpcKill, isNpcOnly } from './engagement';
+import { isNpcKill, isNpcOnly, isSidelessInternal } from './engagement';
 import {
   clusterSides,
   commonFaction,
@@ -21,6 +21,8 @@ export interface BattleUnit {
   /** 第一封击杀的 ID */
   id: number;
   level: BattleLevel;
+  /** 全由内部击杀聚成的战斗 */
+  internal?: boolean;
   /** 涉及的星系，按首次出现的时间排序 */
   systems: number[];
   startedAt: string;
@@ -77,7 +79,7 @@ function isOneSided(
   };
   const shooting = new Set<string>();
   for (const kill of kills) {
-    if (isNpcKill(kill) || isInternalKill(kill)) continue;
+    if (isNpcKill(kill) || isSidelessInternal(kill)) continue;
     const victim = sideOf(kill.victim);
     for (const attacker of kill.attackers) {
       const side = attacker.characterID ? sideOf(attacker) : undefined;
@@ -147,7 +149,7 @@ export function analyzeKills(
     stats,
     iskTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
     pointsTotal: kills
-      .filter((kill) => !isInternalKill(kill))
+      .filter((kill) => !isSidelessInternal(kill))
       .reduce((sum, kill) => sum + (kill.zkb?.points ?? 0), 0),
     oneSided: isOneSided(kills, used),
   };

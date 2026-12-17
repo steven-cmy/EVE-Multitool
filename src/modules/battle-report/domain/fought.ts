@@ -1,4 +1,4 @@
-import { isInternalKill, isNpcKill } from './engagement';
+import { isNpcKill, isSidelessKill } from './engagement';
 import type { BattleEnv } from './env';
 import { isWormholeSystemID } from './env';
 import { clusterSides, EXCLUDED_SIDE, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
@@ -26,7 +26,7 @@ const sideOfParty = (
 
 /** 玩家互相打的击杀（NPC 击杀和打自己人的不算） */
 const fights = (kills: readonly BattleKill[]) =>
-  kills.filter((kill) => !isNpcKill(kill) && !kill.zkb?.awox && !isInternalKill(kill));
+  kills.filter((kill) => !isNpcKill(kill) && !isSidelessKill(kill));
 
 interface FightStats {
   /** `x|y`（两边不分先后）→ 互相打的击杀数 */

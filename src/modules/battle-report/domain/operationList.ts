@@ -1,5 +1,5 @@
 import type { BattleUnit } from './analysis';
-import { isInternalKill, isNpcKill, isNpcOnly } from './engagement';
+import { isNpcKill, isNpcOnly, isSidelessInternal } from './engagement';
 import { battleEnv, type BattleEnv } from './env';
 import {
   clusterSides,
@@ -54,7 +54,7 @@ function pilotsBySide(
 ): Map<string, Set<number>> {
   const sides = new Map<string, Set<number>>();
   for (const kill of kills) {
-    if (isNpcKill(kill) || isInternalKill(kill)) continue;
+    if (isNpcKill(kill) || isSidelessInternal(kill)) continue;
     if (env.nonPilotTypeIDs?.has(kill.victim.shipTypeID)) continue;
     for (const who of [kill.victim, ...kill.attackers]) {
       const party = partyKeyOf(who);
@@ -80,7 +80,7 @@ function opponentsOf(
   const fights = new Map<string, number>();
   const bump = (other: string) => fights.set(other, (fights.get(other) ?? 0) + 1);
   for (const kill of kills) {
-    if (isNpcKill(kill) || isInternalKill(kill)) continue;
+    if (isNpcKill(kill) || isSidelessInternal(kill)) continue;
     const victim = sideOf(kill.victim);
     const attackers = new Set(kill.attackers.map(sideOf).filter((s): s is string => !!s));
     if (victim === side) for (const other of attackers) if (other !== side) bump(other);

@@ -1,4 +1,4 @@
-import { isInternalKill } from './engagement';
+import { isSidelessInternal, isSidelessKill } from './engagement';
 import { OTHER_SIDE, attackerPartyKey, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -99,8 +99,8 @@ export function computeSideStats(
 
   for (const kill of allKills) {
     // 内部击杀只记受害方的损失；其他带 awox 标记的整封不计
-    const internal = isInternalKill(kill);
-    if (kill.zkb?.awox && !internal) {
+    const internal = isSidelessInternal(kill);
+    if (!internal && isSidelessKill(kill)) {
       continue;
     }
     const value = kill.zkb?.totalValue ?? kill.iskValue;

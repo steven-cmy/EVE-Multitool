@@ -73,7 +73,8 @@
       "noAlliance": "アライアンスなし",
       "dropNew": "ここにドロップして新しいチームを作成",
       "dropExclude": "ここにドロップして除外",
-      "oneSided": "一方的"
+      "oneSided": "一方的",
+      "internal": "内部"
     },
     "cols": {
       "pilots": "パイロット",

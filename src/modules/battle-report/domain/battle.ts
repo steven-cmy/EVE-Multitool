@@ -2,6 +2,7 @@ import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
 import { battleEnv, type BattleEnv } from './env';
 import {
+  clusterEngagements,
   isInternalKill,
   isNpcKill,
   isNpcOnly,
@@ -135,6 +136,8 @@ export interface BattleOptions {
   longFightGapMs: number;
   longFightOverlap: number;
   longFightPartySimilarity: number;
+  /** 内部击杀单独处理；只有聚内部战斗时关掉 */
+  separateInternal: boolean;
   /** 内部击杀挂回一场战斗时，离它在该星系的开始、结束最多隔多久 */
   internalPadMs: number;
   /** 虫洞驻地和建筑船型 */
@@ -198,6 +201,7 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   longFightOverlap: 0.5,
   longFightPartySimilarity: 0.8,
   internalPadMs: 5 * 60_000,
+  separateInternal: true,
   env: battleEnv,
 };
 
@@ -610,7 +614,8 @@ const singleEngagement = (kill: BattleKill): Engagement => ({
  * 把遭遇合并成战斗；一个遭遇没有任何连接时也单独成一场战斗。
  * `isolated` 里的单封击杀各作为一个只有 1 封的节点参与连接；最后只由单封节点构成的战斗不输出，
  * 调用方用 `leftoverIsolated` 把它们留在孤立击杀里。
- * 其中的内部击杀不建节点：战斗全部合并完后，才按 `attachInternal` 挂到某一场里。
+ * 其中的内部击杀不建节点：战斗全部合并完后，才按 `attachInternal` 挂到某一场里；
+ * 挂不上的自己按同一套规则聚成内部战斗（`internalBattles`）。
  */
 export function mergeBattles(
   engagements: Engagement[],
@@ -622,7 +627,7 @@ export function mergeBattles(
   const nodes: Node[] = [
     ...engagements.map((engagement) => makeNode(engagement, options.env)),
     ...isolated
-      .filter((kill) => !isInternalKill(kill))
+      .filter((kill) => !options.separateInternal || !isInternalKill(kill))
       .map((kill) => makeNode(singleEngagement(kill), options.env, true)),
   ].sort((a, b) => a.start - b.start || a.engagement.id - b.engagement.id);
 
@@ -765,8 +770,66 @@ export function mergeBattles(
     });
   }
   battles.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
-  attachInternal(battles, isolated.filter(isInternalKill), options.internalPadMs);
-  return battles;
+  if (!options.separateInternal) return battles;
+  const internal = isolated.filter(isInternalKill);
+  attachInternal(battles, internal, options.internalPadMs);
+  const attached = new Set(battles.flatMap((battle) => battle.kills.map((k) => k.killmailID)));
+  const rest = internal.filter((kill) => !attached.has(kill.killmailID));
+  if (!rest.length) return battles;
+  return [...battles, ...internalBattles(rest, topology, overrides)].sort(
+    (a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id,
+  );
+}
+
+/** 没挂上任何战斗的内部击杀，按和普通击杀同一套规则彼此聚成战斗；只有 1 封的不算 */
+function internalBattles(
+  kills: BattleKill[],
+  topology: Topology,
+  overrides: Partial<BattleOptions>,
+): BattleUnit[] {
+  const env = overrides.env ?? DEFAULT_BATTLE_OPTIONS.env;
+  const { engagements, isolated } = clusterEngagements(
+    kills.map((kill) => ({ ...kill, internalBattle: true })),
+    { env, isResidentialWormhole: env.isResidentialWormhole, separateInternal: false },
+  );
+  const options = { ...overrides, context: undefined, separateInternal: false };
+  return mergeBattles(engagements, topology, options, isolated)
+    .filter((battle) => battle.kills.length > 1)
+    .map((battle) => {
+      const split = new Map(splitInternalSides(battle.kills).map((k) => [k.killmailID, k]));
+      const apply = (unit: BattleUnit): BattleUnit => ({
+        ...unit,
+        internal: true,
+        kills: unit.kills.map((kill) => split.get(kill.killmailID)!),
+      });
+      return { ...apply(battle), children: battle.children?.map(apply) };
+    });
+}
+
+/**
+ * 内部战斗的归属键：参战的有几个军团时按军团分；只有一个军团时按人分两方，
+ * 有损失的玩家一方（`c:ID`），只开火没损失的玩家一方（`c:ID~2`）。
+ */
+function splitInternalSides(kills: BattleKill[]): BattleKill[] {
+  const corporations = new Set<number>();
+  const losers = new Set<number>();
+  for (const kill of kills) {
+    for (const who of [kill.victim, ...kill.attackers]) {
+      if (who.characterID && who.corporationID) corporations.add(who.corporationID);
+    }
+    if (kill.victim.characterID) losers.add(kill.victim.characterID);
+  }
+  const keyOf = (who: { corporationID?: number; characterID?: number }, lost: boolean) => {
+    if (!who.corporationID) return undefined;
+    const shooterOnly =
+      corporations.size === 1 && !lost && !(who.characterID && losers.has(who.characterID));
+    return `c:${who.corporationID}${shooterOnly ? '~2' : ''}`;
+  };
+  return kills.map((kill) => ({
+    ...kill,
+    victim: { ...kill.victim, party: keyOf(kill.victim, true) },
+    attackers: kill.attackers.map((who) => ({ ...who, party: keyOf(who, false) })),
+  }));
 }
 
 const byTime = (a: BattleKill, b: BattleKill) =>

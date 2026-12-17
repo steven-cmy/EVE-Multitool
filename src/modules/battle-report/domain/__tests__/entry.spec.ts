@@ -194,9 +194,9 @@ describe('单封入口的续战', () => {
     expect(result.battle).toEqual(result.all);
   });
 
-  it('同一联盟内部互打是内部击杀，不成战斗', async () => {
+  it('同一联盟内部互打单独成内部战斗', async () => {
     const result = await run(infight as BattleKillmail[], 140002235);
-    expect(result.battle).toBeUndefined();
+    expect(result.battle).toEqual(result.all);
   });
 });
 

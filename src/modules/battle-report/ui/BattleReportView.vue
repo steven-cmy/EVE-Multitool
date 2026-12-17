@@ -164,8 +164,8 @@
               system: systemName(searchedSystem),
             })
           }}
-          <template v-if="result.isolated.length">
-            {{ $t('br.results.isolated', { count: result.isolated.length }) }}
+          <template v-if="isolatedShown.length">
+            {{ $t('br.results.isolated', { count: isolatedShown.length }) }}
           </template>
           <template v-if="internalIsolated">
             {{ $t('br.results.internalIsolated', { count: internalIsolated }) }}
@@ -255,6 +255,9 @@
               <div>
                 <h2>
                   {{ systemList(current.unit.systems) }}
+                  <span v-if="current.unit.internal" class="br-tag br-one-sided">{{
+                    $t('br.detail.internal')
+                  }}</span>
                   <span v-if="current.analysis.oneSided" class="br-tag br-one-sided">{{
                     $t('br.detail.oneSided')
                   }}</span>
@@ -1262,7 +1265,14 @@ const {
   manual,
   partyName,
 });
-const internalIsolated = computed(() => result.value?.isolated.filter(isInternalKill).length ?? 0);
+/** 搜索里没进任何一场的单封：已经归进当前列表里某一场的不再报 */
+const isolatedShown = computed(() => {
+  const used = new Set(
+    units.value.flatMap((entry) => entry.unit.kills.map((kill) => kill.killmailID)),
+  );
+  return (result.value?.isolated ?? []).filter((kill) => !used.has(kill.killmailID));
+});
+const internalIsolated = computed(() => isolatedShown.value.filter(isInternalKill).length);
 /** 从一封内部击杀进来、又挂不上任何战斗：只显示这一封 */
 const loneInternal = computed(() => {
   const kills = seedUnit.value?.kills;

@@ -1,4 +1,4 @@
-import { isInternalKill, isNpcOnly } from './engagement';
+import { isNpcOnly, isSidelessInternal } from './engagement';
 import { analyzeKills, type BattleUnit, type UnitAnalysis } from './analysis';
 import { overlapRatio, type UnitLink } from './battle';
 import { clusterSides, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
@@ -29,7 +29,7 @@ export const DEFAULT_OPERATION_OPTIONS: OperationOptions = {
 export function coreCharacters(kills: BattleKill[], ours: ReadonlySet<PartyKey>): Set<number> {
   const ids = new Set<number>();
   for (const kill of kills) {
-    if (isInternalKill(kill)) continue;
+    if (isSidelessInternal(kill)) continue;
     for (const who of [kill.victim, ...kill.attackers]) {
       const party = partyKeyOf(who);
       if (party && ours.has(party) && who.characterID) ids.add(who.characterID);

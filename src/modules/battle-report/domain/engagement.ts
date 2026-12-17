@@ -83,6 +83,8 @@ export interface EngagementOptions {
   minKills: number;
   /** 聚类之后按对手再拆一次 */
   splitByOpponent: boolean;
+  /** 内部击杀不参与聚类，原样放进 `isolated`；只有聚内部战斗时关掉 */
+  separateInternal: boolean;
   /** 单方组并入混战组时，两组时间范围最多相隔多久 */
   brawlAbsorbPadMs: number;
   /** 一起被打掉的联合舰队：主力组至少几封、最长跨度、前后放宽多久 */
@@ -108,6 +110,7 @@ export const DEFAULT_ENGAGEMENT_OPTIONS: EngagementOptions = {
   maxDistanceMeters: 10_000_000,
   minKills: 2,
   splitByOpponent: true,
+  separateInternal: true,
   brawlAbsorbPadMs: 5 * 60_000,
   fleetWipeMinKills: 5,
   fleetWipeMaxSpanMs: 10 * 60_000,
@@ -185,6 +188,27 @@ export function isInternalKill(kill: BattleKill): boolean {
   if (allianceID) return players.every((attacker) => attacker.allianceID === allianceID);
   if (!corporationID || corporationID < NPC_CORPORATION_MAX_ID) return false;
   return players.every((attacker) => attacker.corporationID === corporationID);
+}
+
+/** 不在内部战斗里的内部击杀：只计受害方的损失，不参与分方和连接 */
+export const isSidelessInternal = (kill: BattleKill): boolean =>
+  !kill.internalBattle && isInternalKill(kill);
+
+/** 分方、连接时不看的击杀：带 awox 标记的和内部击杀；内部战斗里的照常看 */
+export const isSidelessKill = (kill: BattleKill): boolean =>
+  !kill.internalBattle && (!!kill.zkb?.awox || isInternalKill(kill));
+
+/** 去掉内部战斗加上的标记和归属键 */
+export function withoutInternalMarks(kill: BattleKill): BattleKill {
+  if (!kill.internalBattle) return kill;
+  const plain = <T extends { party?: string }>(who: T): T => {
+    const copy = { ...who };
+    delete copy.party;
+    return copy;
+  };
+  const rest = { ...kill, victim: plain(kill.victim), attackers: kill.attackers.map(plain) };
+  delete rest.internalBattle;
+  return rest;
 }
 
 /** 整场都是 NPC 击杀 */
@@ -580,8 +604,8 @@ export function clusterEngagements(
   const bySystem = new Map<string, BattleKill[]>();
   const internal: BattleKill[] = [];
   for (const kill of kills) {
-    if (isInternalKill(kill)) {
-      internal.push(kill);
+    if (options.separateInternal && isInternalKill(kill)) {
+      internal.push(withoutInternalMarks(kill));
       continue;
     }
     const key = `${kill.solarSystemID}:${isNpcKill(kill) ? 'npc' : 'player'}`;

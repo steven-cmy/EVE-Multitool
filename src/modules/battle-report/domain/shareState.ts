@@ -1,8 +1,9 @@
 import type { BattleLevel } from './analysis';
 import type { BattleEdits } from './battleEdits';
 import { emptyEdits } from './battleEdits';
+import { withoutInternalMarks } from './engagement';
 import type { PartyKey } from './sides';
-import type { BattleKillmail } from './types';
+import type { BattleKill, BattleKillmail } from './types';
 
 /** 保存快照里存的页面状态（后端原样保管，不解释） */
 export interface ShareState {
@@ -104,6 +105,9 @@ export function collectKills(
   ...lists: (readonly BattleKillmail[] | undefined)[]
 ): BattleKillmail[] {
   const byID = new Map<number, BattleKillmail>();
-  for (const list of lists) for (const kill of list ?? []) byID.set(kill.killmailID, kill);
+  for (const list of lists) {
+    for (const kill of list ?? [])
+      byID.set(kill.killmailID, withoutInternalMarks(kill as BattleKill));
+  }
   return [...byID.values()];
 }

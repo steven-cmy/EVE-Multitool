@@ -4,7 +4,14 @@ import type { BattleKillmail } from '@/core/capabilities/kills/types';
 
 export type { BattleKillmail, ZkbInfo } from '@/core/capabilities/kills/types';
 
+/** 参战的一方；`party` 只在内部战斗里有，盖过按联盟/军团推出的归属键 */
+type Participant<T> = T & { party?: string };
+
 export interface BattleKill extends BattleKillmail {
+  /** 这封在内部战斗里：分方、统计时和普通击杀一样算 */
+  internalBattle?: boolean;
+  victim: Participant<BattleKillmail['victim']>;
+  attackers: Participant<BattleKillmail['attackers'][number]>[];
   /** 从 attackers 里去掉的 NPC 攻击者 */
   npcAttackers?: BattleKillmail['attackers'];
   iskValue: number;

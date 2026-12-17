@@ -1,4 +1,4 @@
-import { isInternalKill, isNpcKill } from './engagement';
+import { isNpcKill, isSidelessKill } from './engagement';
 import { NPC_PARTY, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -33,7 +33,7 @@ export function buildCurves(
   sideIds: string[],
 ): Curves {
   const kills = allKills
-    .filter((kill) => !kill.zkb?.awox && !isInternalKill(kill))
+    .filter((kill) => !isSidelessKill(kill))
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
   const sideOf = (who: { allianceID?: number; corporationID?: number }) => {
     const party = partyKeyOf(who);

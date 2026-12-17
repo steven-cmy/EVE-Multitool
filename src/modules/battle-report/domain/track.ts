@@ -1,13 +1,13 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements, isInternalKill, isPvpKill } from './engagement';
+import { clusterEngagements, isInternalKill, isPvpKill, isSidelessInternal } from './engagement';
 import { ensureKillValues } from './killValue';
 import { normalizeKills } from './normalize';
 import { withoutValues, type OnProgress } from './progress';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
-import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { OTHER_SIDE, partyIdOf, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill, BattleKillmail } from './types';
 
 /** 联盟 `a:ID` / 军团 `c:ID` → zKill 的实体过滤 */
@@ -15,7 +15,7 @@ export function entityOfParty(party: PartyKey): {
   type: 'allianceID' | 'corporationID';
   id: number;
 } {
-  const id = Number(party.slice(2));
+  const id = partyIdOf(party);
   return { type: party.startsWith('a:') ? 'allianceID' : 'corporationID', id };
 }
 
@@ -36,7 +36,7 @@ export function topParties(
     members.set(party, set);
   };
   for (const kill of kills) {
-    if (isInternalKill(kill)) continue;
+    if (isSidelessInternal(kill)) continue;
     add(kill.victim);
     kill.attackers.forEach(add);
   }
@@ -345,10 +345,12 @@ export async function expandBattles(
     }
   }
 
-  // 源击杀全是内部击杀、又挂不上任何战斗：不成战斗，也没有可追的
+  // 源击杀全是内部击杀、也没挂上别的战斗：只有它们自己的内部战斗，没有可追的
   if ([...members.values()].every(isInternalKill)) {
+    const battles = await merge([...members.values()].sort(byTime));
     const kills = [...members.values()].sort(byTime);
-    return { kills, battles: [], fromMs: from, toMs: to, tracked: [] };
+    const holds = battles.find((b) => b.kills.some((k) => k.killmailID === sources[0]!.killmailID));
+    return { kills, battles, selectedID: holds?.id, fromMs: from, toMs: to, tracked: [] };
   }
 
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
@@ -408,7 +410,10 @@ export async function expandBattles(
   const inner = [...context, ...pool.values(), ...(input.systemKills ?? [])].filter(isInternalKill);
   const merged = new Map(inner.map((kill) => [kill.killmailID, kill]));
   for (const kill of members.values()) merged.set(kill.killmailID, kill);
-  const battles = await merge([...merged.values()].sort(byTime));
+  // 别处的内部击杀自己聚出的内部战斗和这次查询无关
+  const battles = (await merge([...merged.values()].sort(byTime))).filter(
+    (battle) => !battle.internal || battle.kills.some((kill) => members.has(kill.killmailID)),
+  );
   for (const battle of battles) for (const kill of battle.kills) members.set(kill.killmailID, kill);
   const kills = [...members.values()].sort(byTime);
   const selected = battles.find(holdsSource);

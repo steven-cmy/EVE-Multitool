@@ -1,3 +1,4 @@
+import { partyIdOf } from '@/modules/battle-report/domain/sides';
 import { ref, watch, computed } from 'vue';
 import { buildComposition } from '@/modules/battle-report/domain/composition';
 import { computePilots } from '@/modules/battle-report/domain/pilots';
@@ -99,7 +100,7 @@ export function useBrDetail(deps: BrDetailDeps) {
   const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
   const partyCategory = (key: string) =>
     key.startsWith('a:') ? 'alliances' : key.startsWith('p:') ? 'characters' : 'corporations';
-  const partyId = (key: string) => Number(key.slice(2));
+  const partyId = (key: string) => partyIdOf(key);
   /** 死过的船链到那条击杀，没死过的链到 zKill 的船型页 */
   const lossUrl = (killmailID: number | undefined, shipTypeID?: number): string | undefined =>
     killmailID ? zkillKillUrl(killmailID) : shipTypeID ? zkillShipUrl(shipTypeID) : undefined;

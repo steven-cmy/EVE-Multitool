@@ -73,7 +73,8 @@
       "noAlliance": "얼라이언스 없음",
       "dropNew": "여기에 놓아 새 팀 만들기",
       "dropExclude": "여기에 놓아 제외",
-      "oneSided": "일방적"
+      "oneSided": "일방적",
+      "internal": "내부"
     },
     "cols": {
       "pilots": "파일럿",

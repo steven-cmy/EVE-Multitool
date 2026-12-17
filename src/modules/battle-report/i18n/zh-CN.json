@@ -73,7 +73,8 @@
       "noAlliance": "无联盟",
       "dropNew": "拖到这里新建团队",
       "dropExclude": "拖到这里排除",
-      "oneSided": "单方面"
+      "oneSided": "单方面",
+      "internal": "内部"
     },
     "cols": {
       "pilots": "飞行员",

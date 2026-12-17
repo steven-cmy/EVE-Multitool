@@ -73,7 +73,8 @@
       "noAlliance": "keine Allianz",
       "dropNew": "Hier ablegen für ein neues Team",
       "dropExclude": "Hier ablegen zum Ausschließen",
-      "oneSided": "Einseitig"
+      "oneSided": "Einseitig",
+      "internal": "Intern"
     },
     "cols": {
       "pilots": "Piloten",
