@@ -108,6 +108,9 @@ export function useBrRun(deps: BrRunDeps) {
     stopZkbRefresh();
     zkbState.target = undefined;
     zkbState.refresh = undefined;
+    zkbState.polls = 0;
+    zkbState.recomputed = false;
+    killSource.resetZkb();
     mode.value = value;
     result.value = null;
     expansion.value = null;
@@ -307,6 +310,8 @@ export function useBrRun(deps: BrRunDeps) {
     stopZkbRefresh();
     zkbState.refresh = undefined;
     zkbState.polls = 0;
+    zkbState.recomputed = false;
+    killSource.resetZkb();
     error.value = '';
     let targets: DiscoverTarget[];
     let query: Record<string, string>;

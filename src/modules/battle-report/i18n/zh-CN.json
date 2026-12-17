@@ -42,7 +42,6 @@
       "partyNotFound": "找不到名为「{name}」的联盟或军团（需要完整名称、ID 或链接）。"
     },
     "status": {
-      "zkbFilling": "还有 {count} 封击毁报告的点数、价值等数据正在后台补全，页面会自动更新。",
       "loading": "正在从 zKillboard 获取击毁报告…",
       "tracking": "正在跨星系跟踪主要各方…",
       "manyKills": "这个区间里有 {count} 封击毁，缩短区间会更快也更好读。"
@@ -255,14 +254,24 @@
       "window": "正在读取击杀…",
       "windowMore": "正在读取击杀…（已取 {kills} 封）",
       "zkillPages": "正在从 zKillboard 补取：第 {done} 页（已取 {kills} 封）",
-      "valuesStart": "正在估值 {kills} 封…",
-      "values": "正在估值 {kills} 封：物品价格 {done}/{total}",
+      "values": "估价 已取 {done} / 共 {total} 种物品",
       "track": "正在追踪各方去向：第 {done}/{total} 个联盟/军团（已取 {kills} 封）",
-      "labels": "正在取名字：{done}/{total}"
+      "labels": "正在取名字：{done}/{total}",
+      "zkb": "批量补全",
+      "zkbSlow": "zKillboard 响应慢，逐封补全 {done}/{total}"
     },
     "internal": {
       "tag": "内部击杀",
       "note": "同一组织内部的击杀，不分边，也不算作战斗。"
+    },
+    "value": {
+      "estimate": "估算",
+      "estimateHint": "按舰体均价估算",
+      "includesEstimate": "含估算"
+    },
+    "refill": {
+      "stopped": "还有 {count} 封未补全",
+      "retry": "刷新"
     }
   }
 }

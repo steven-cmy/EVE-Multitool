@@ -1736,6 +1736,13 @@
           "namesBacklog",
           "holesSkipped",
           "shortDays",
+          "zkbBatchFetches",
+          "zkbBatchFilled",
+          "zkbBatchInserted",
+          "zkbSlowQueries",
+          "zkbSlowKills",
+          "zkbSlowFilled",
+          "zkbRetryPending",
           "shares",
           "pinnedKills",
           "missingRaw"
@@ -1819,10 +1826,45 @@
             "format": "int64",
             "description": "保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）"
           },
+          "zkbBatchFetches": {
+            "type": "integer",
+            "format": "int64",
+            "description": "批量补 zkb 累计发出的请求数"
+          },
+          "zkbBatchFilled": {
+            "type": "integer",
+            "format": "int64",
+            "description": "批量查询累计补到 zkb 的封数"
+          },
+          "zkbBatchInserted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "批量查询累计新入库的封数"
+          },
           "zkbQueue": {
             "type": "integer",
             "format": "int64",
             "description": "排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数"
+          },
+          "zkbRetryPending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "等着在后台重试一次的批量查询数"
+          },
+          "zkbSlowFilled": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中已经补上的累计封数"
+          },
+          "zkbSlowKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "因此改走逐封的击杀累计封数"
+          },
+          "zkbSlowQueries": {
+            "type": "integer",
+            "format": "int64",
+            "description": "超时或出错、改走逐封的批量查询累计次数"
           }
         }
       },

@@ -42,7 +42,6 @@
       "partyNotFound": "No hay alianza ni corporación llamada «{name}» (hace falta nombre exacto, ID o enlace)."
     },
     "status": {
-      "zkbFilling": "Los puntos, el valor y otros datos de zKillboard de {count} killmails se están completando en el servidor; la página se actualiza sola.",
       "loading": "Obteniendo killmails de zKillboard…",
       "tracking": "Siguiendo a las partes principales entre sistemas…",
       "manyKills": "{count} killmails en este rango: uno más corto carga más rápido y se lee mejor."
@@ -255,14 +254,24 @@
       "window": "Leyendo bajas…",
       "windowMore": "Leyendo bajas… ({kills} hasta ahora)",
       "zkillPages": "Obteniendo de zKillboard: página {done} ({kills} bajas)",
-      "valuesStart": "Valorando {kills} killmails…",
-      "values": "Valorando {kills} killmails: precios de objetos {done}/{total}",
+      "values": "Valorando: {done} de {total} tipos de objeto",
       "track": "Siguiendo a cada bando: alianza/corp {done}/{total} ({kills} bajas)",
-      "labels": "Obteniendo nombres: {done}/{total}"
+      "labels": "Obteniendo nombres: {done}/{total}",
+      "zkb": "Completando por lotes",
+      "zkbSlow": "zKillboard va lento, completando una a una {done}/{total}"
     },
     "internal": {
       "tag": "Baja interna",
       "note": "Una baja dentro de una misma organización: no tiene bandos y no cuenta como batalla."
+    },
+    "value": {
+      "estimate": "estimado",
+      "estimateHint": "Estimado a partir del precio medio del casco",
+      "includesEstimate": "incl. estimados"
+    },
+    "refill": {
+      "stopped": "Faltan datos de {count} kills",
+      "retry": "Actualizar"
     }
   }
 }

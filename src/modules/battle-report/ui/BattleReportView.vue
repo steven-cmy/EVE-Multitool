@@ -152,9 +152,16 @@
           <BrProgress v-if="progress" :info="progress" />
           <p v-else class="br-note">{{ $t('br.status.tracking') }}</p>
         </template>
-        <p v-if="zkbPending > 0" class="br-note" role="status">
-          {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
-        </p>
+        <div v-if="zkbBar && !loading && !(expanding && progress)" class="br-refill">
+          <BrProgress
+            :info="{ stage: 'zkb', done: zkbBar.done, total: zkbBar.total }"
+            :stopped="zkbBar.stopped"
+            :slow="zkbBar.slow"
+          />
+          <n-button v-if="zkbBar.stopped" size="small" @click="retryZkb">
+            {{ $t('br.refill.retry') }}
+          </n-button>
+        </div>
         <p v-if="expandError" class="br-error" role="alert">{{ expandError }}</p>
         <p class="br-note">
           {{
@@ -240,6 +247,7 @@
                           isk: formatCompactPrice(entry.isk),
                         })
                       }}
+                      <EstimateTag v-if="entry.estimated" total />
                     </span>
                     <span v-if="entry.unit.merged" class="br-tag">{{
                       $t('br.similar.merged', { count: entry.unit.merged.length })
@@ -278,9 +286,11 @@
                 </p>
               </div>
               <div class="br-head-totals">
-                <span>{{
-                  $t('br.head.totalLost', { isk: formatCompactPrice(current.analysis.iskTotal) })
-                }}</span>
+                <span
+                  >{{
+                    $t('br.head.totalLost', { isk: formatCompactPrice(current.analysis.iskTotal) })
+                  }}<EstimateTag v-if="current.analysis.iskEstimated" total
+                /></span>
                 <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
                 <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
                 <template
@@ -396,11 +406,17 @@
                 <dl class="br-team-stats">
                   <div>
                     <dt>{{ $t('br.cols.iskLost') }}</dt>
-                    <dd class="num">{{ formatCompactPrice(row.stats.iskLost) }}</dd>
+                    <dd class="num">
+                      {{ formatCompactPrice(row.stats.iskLost)
+                      }}<EstimateTag v-if="row.stats.lostEstimated" total />
+                    </dd>
                   </div>
                   <div>
                     <dt>{{ $t('br.cols.iskKilled') }}</dt>
-                    <dd class="num">{{ formatCompactPrice(row.stats.iskKilled) }}</dd>
+                    <dd class="num">
+                      {{ formatCompactPrice(row.stats.iskKilled)
+                      }}<EstimateTag v-if="row.stats.killedEstimated" total />
+                    </dd>
                   </div>
                   <div>
                     <dt>{{ $t('br.cols.efficiency') }}</dt>
@@ -612,7 +628,10 @@
                         </span>
                       </td>
                       <td class="num">{{ child.kills }}</td>
-                      <td class="num">{{ formatCompactPrice(child.isk) }}</td>
+                      <td class="num">
+                        {{ formatCompactPrice(child.isk)
+                        }}<EstimateTag v-if="child.estimated" total />
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -763,7 +782,8 @@
                               </td>
                               <td class="num">{{ pilot.kills }}</td>
                               <td class="num">
-                                {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
+                                {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—'
+                                }}<EstimateTag v-if="pilot.estimated" />
                               </td>
                             </tr>
                             <template v-if="isShipsOpen(row.id, pilot.characterID)">
@@ -789,7 +809,8 @@
                                 </td>
                                 <td class="num">{{ use.kills }}</td>
                                 <td class="num">
-                                  {{ use.losses ? formatCompactPrice(use.lostValue) : '—' }}
+                                  {{ use.losses ? formatCompactPrice(use.lostValue) : '—'
+                                  }}<EstimateTag v-if="use.estimated" />
                                 </td>
                               </tr>
                             </template>
@@ -837,7 +858,8 @@
                             </td>
                             <td class="num">{{ ship.kills }}</td>
                             <td class="num">
-                              {{ ship.losses ? formatCompactPrice(ship.lostValue) : '—' }}
+                              {{ ship.losses ? formatCompactPrice(ship.lostValue) : '—'
+                              }}<EstimateTag v-if="ship.estimated" total />
                             </td>
                             <td class="num">{{ ship.losses ? Math.round(ship.points) : '—' }}</td>
                           </tr>
@@ -1072,7 +1094,9 @@
                           />
                           {{ row.sideId ? (sideLabels[row.sideId] ?? row.sideId) : '—' }}
                         </td>
-                        <td class="num">{{ formatCompactPrice(row.isk) }}</td>
+                        <td class="num">
+                          {{ formatCompactPrice(row.isk) }}<EstimateTag v-if="row.estimated" />
+                        </td>
                         <td class="num">{{ row.points }}</td>
                       </tr>
                     </tbody>
@@ -1141,8 +1165,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import BrProgress from '@/modules/battle-report/ui/BrProgress.vue';
+import EstimateTag from '@/modules/battle-report/ui/EstimateTag.vue';
+import { resetKillPrices } from '@/modules/battle-report/domain/killValue';
 import { vEdgeFade } from '@/modules/battle-report/ui/edgeFade';
 import { useBrDrag } from '@/modules/battle-report/ui/useBrDrag';
 import { useBrProgress } from '@/modules/battle-report/ui/useBrProgress';
@@ -1295,6 +1321,7 @@ const { NEW_SIDE, moveParty, resetSides, linkText, rows } = useBrSides({
 });
 const { dragging, over, onPointerDown } = useBrDrag(moveParty);
 const tracker = useBrProgress();
+onBeforeUnmount(resetKillPrices);
 const { progress } = tracker;
 const {
   detailTab,
@@ -1370,7 +1397,8 @@ const {
   sideOptions,
   loadLabels,
   expand,
-  zkbPending,
+  zkbBar,
+  retryZkb,
   stopZkbRefresh,
   scheduleZkbRefresh,
 } = useBrExpand({
@@ -1402,6 +1430,7 @@ const {
   ourSideId,
   opExpansion,
   opKey,
+  operationPool,
   pendingState,
   loading,
   tracker,
@@ -1561,6 +1590,15 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.br-refill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+.br-refill .br-progress {
+  flex: 1;
+}
 .br-body {
   display: flex;
   flex-direction: column;

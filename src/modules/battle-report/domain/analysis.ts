@@ -1,3 +1,4 @@
+import { isEstimated } from './killValue';
 import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
 import { isNpcKill, isNpcOnly, isSidelessInternal } from './engagement';
@@ -58,6 +59,8 @@ export interface UnitAnalysis {
   assignment: Map<PartyKey, string>;
   stats: Map<string, SideStats>;
   iskTotal: number;
+  /** 总值里有按舰体均价估的 */
+  iskEstimated: boolean;
   pointsTotal: number;
   /** 这场的玩家击杀只有一方打出来过 */
   oneSided: boolean;
@@ -148,6 +151,7 @@ export function analyzeKills(
     assignment: used,
     stats,
     iskTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
+    iskEstimated: kills.some(isEstimated),
     pointsTotal: kills
       .filter((kill) => !isSidelessInternal(kill))
       .reduce((sum, kill) => sum + (kill.zkb?.points ?? 0), 0),

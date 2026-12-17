@@ -1,4 +1,5 @@
 import { isSidelessInternal, isSidelessKill } from './engagement';
+import { isEstimated } from './killValue';
 import { OTHER_SIDE, attackerPartyKey, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -20,6 +21,9 @@ export interface SideStats {
   /** 击毁价值：zKill 价值按各拨伤害占比分摊 */
   iskKilled: number;
   iskLost: number;
+  /** 上面两个合计里有按舰体均价估的 */
+  killedEstimated?: boolean;
+  lostEstimated?: boolean;
   /** 击毁/(击毁+损失)；两者都是 0 时为 null */
   efficiency: number | null;
   /** 攻击者所得的 zKill 点数（按伤害占比分摊） */
@@ -111,6 +115,7 @@ export function computeSideStats(
       const victim = get(victimSide);
       victim.losses += 1;
       victim.iskLost += value;
+      if (isEstimated(kill)) victim.lostEstimated = true;
       if (!internal) victim.pointsLost += points;
       if (CAPSULE_TYPE_IDS.has(kill.victim.shipTypeID)) {
         victim.capsulesLost += 1;
@@ -150,6 +155,7 @@ export function computeSideStats(
       const entry = get(side);
       entry.kills += 1;
       entry.iskKilled += value * share;
+      if (isEstimated(kill)) entry.killedEstimated = true;
       entry.pointsEarned += points * share;
     }
   }

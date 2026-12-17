@@ -1,4 +1,5 @@
-import { computed, watch, ref, onBeforeUnmount } from 'vue';
+import { computed, watch, shallowRef, onBeforeUnmount } from 'vue';
+import { patchZkb } from '@/modules/battle-report/domain/zkbPatch';
 import {
   buildChildList,
   commonLocation,
@@ -51,6 +52,7 @@ export type BrExpandDeps = Pick<
     | 'ourSideId'
     | 'opExpansion'
     | 'opKey'
+    | 'operationPool'
     | 'pendingState'
     | 'loading'
   > & { tracker: ReturnType<typeof useBrProgress> };
@@ -85,6 +87,7 @@ export function useBrExpand(deps: BrExpandDeps) {
     ourSideId,
     opExpansion,
     opKey,
+    operationPool,
     pendingState,
     loading,
     tracker,
@@ -298,62 +301,123 @@ export function useBrExpand(deps: BrExpandDeps) {
   });
 
   /**
-   * 后端还在向 zKill 补点数、价值、NPC/Solo/Awox 的击杀数：这些数据是后端懒加载的，
-   * 补完之前先按已有的数据显示，隔一阵静默地重新读一遍（浏览器不访问 zKill）。
+   * 后端还在向 zKill 补点数、价值、NPC/Solo/Awox：补完之前先按已有的数据显示，
+   * 隔一阵只按 ID 重读还缺的那几封，就地换上（浏览器不访问 zKill）。
+   * 补齐或到轮数上限时整场重算一次。
    */
-  const zkbPending = ref(0);
-  const ZKB_POLL_MS = 20_000;
-  const ZKB_MAX_POLLS = 45;
+  const zkbBar = shallowRef<{
+    done: number;
+    total: number;
+    stopped: boolean;
+    slow?: { done: number; total: number };
+  } | null>(null);
+  /** 只读本机后端：隔得短一些，进度条跟得上逐封补全。最多 15 分钟 */
+  const ZKB_POLL_MS = 3_000;
+  const ZKB_MAX_POLLS = 300;
+  let zkbSlow: { done: number; total: number } | undefined;
   let zkbTimer: ReturnType<typeof setTimeout> | undefined;
+  let zkbEpoch = 0;
+  let recomputing = false;
 
   const stopZkbRefresh = () => {
     if (zkbTimer) clearTimeout(zkbTimer);
     zkbTimer = undefined;
-    zkbPending.value = 0;
+    zkbEpoch += 1;
+    zkbSlow = undefined;
+    zkbBar.value = null;
+  };
+
+  const showZkbBar = () => {
+    const stopped = zkbState.polls >= ZKB_MAX_POLLS;
+    zkbBar.value = { ...killSource.zkbProgress(), stopped, slow: zkbSlow };
+  };
+
+  /** 整场重算：保留当前的选择和手动挪过的各方 */
+  const recompute = async () => {
+    const { target, refresh } = zkbState;
+    recomputing = true;
+    try {
+      if (refresh) {
+        await refresh();
+        return;
+      }
+      if (!target) return;
+      const found = await discoverAll(killSource, target);
+      if (zkbState.target !== target) return;
+      const keep = selectedId.value;
+      result.value = found;
+      if (level.value === 'battle' && expansion.value) {
+        expansion.value = null;
+        await expand();
+      } else if (level.value === 'operation' && opExpansion.value) {
+        opExpansion.value = null;
+        opKey.value = '';
+        await expandOperation();
+      }
+      const stillThere = unitList.value.some((unit) => unit.id === keep);
+      if (keep !== undefined && stillThere) selectedId.value = keep;
+    } finally {
+      recomputing = false;
+    }
+  };
+
+  const pollZkb = async () => {
+    zkbTimer = undefined;
+    if (loading.value || expanding.value) {
+      scheduleZkbRefresh();
+      return;
+    }
+    const epoch = zkbEpoch;
+    zkbState.polls += 1;
+    try {
+      const found = await killSource.refillZkb();
+      const slow = killSource.zkbPending() > 0 ? await killSource.zkbSlow() : undefined;
+      if (epoch !== zkbEpoch) return;
+      zkbSlow = slow;
+      patchZkb(
+        [
+          result.value,
+          rangeExpansion.value,
+          expansion.value,
+          opExpansion.value,
+          operationPool.value,
+        ],
+        new Map(found.flatMap((kill) => (kill.zkb ? [[kill.killmailID, kill.zkb] as const] : []))),
+      );
+      showZkbBar();
+      const finished = killSource.zkbPending() <= 0 || zkbState.polls >= ZKB_MAX_POLLS;
+      if (finished && !zkbState.recomputed) {
+        zkbState.recomputed = true;
+        await recompute();
+      }
+    } catch {
+      // 静默刷新失败就保留现有数据，下一轮再试
+    }
+    if (epoch === zkbEpoch) scheduleZkbRefresh();
   };
 
   const scheduleZkbRefresh = () => {
+    // 重算里会再走到这里，等重算完统一安排
+    if (recomputing) return;
     if (zkbTimer) clearTimeout(zkbTimer);
     zkbTimer = undefined;
-    zkbPending.value = killSource.zkbPending();
-    if (zkbPending.value <= 0 || zkbState.polls >= ZKB_MAX_POLLS) return;
-    if (!zkbState.target && !zkbState.refresh) return;
-    zkbTimer = setTimeout(async () => {
-      zkbTimer = undefined;
-      zkbState.polls += 1;
-      const target = zkbState.target;
-      const refresh = zkbState.refresh;
-      if ((!target && !refresh) || loading.value || expanding.value) {
-        scheduleZkbRefresh();
-        return;
-      }
-      try {
-        if (refresh) {
-          await refresh();
-          if (zkbState.refresh !== refresh) return;
-          scheduleZkbRefresh();
-          return;
-        }
-        if (!target) return;
-        const found = await discoverAll(killSource, target);
-        if (zkbState.target !== target) return;
-        const keep = selectedId.value;
-        result.value = found;
-        if (level.value === 'battle' && expansion.value) {
-          expansion.value = null;
-          await expand();
-        } else if (level.value === 'operation' && opExpansion.value) {
-          opExpansion.value = null;
-          opKey.value = '';
-          await expandOperation();
-        }
-        const stillThere = unitList.value.some((unit) => unit.id === keep);
-        if (keep !== undefined && stillThere) selectedId.value = keep;
-      } catch {
-        // 静默刷新失败就保留现有数据，下一轮再试
-      }
-      scheduleZkbRefresh();
-    }, ZKB_POLL_MS);
+    if (killSource.zkbPending() <= 0 || (!zkbState.target && !zkbState.refresh)) {
+      zkbBar.value = null;
+      return;
+    }
+    showZkbBar();
+    if (zkbState.polls >= ZKB_MAX_POLLS) return;
+    zkbTimer = setTimeout(() => void pollZkb(), ZKB_POLL_MS);
+  };
+
+  /** 到了轮数上限后用户点“刷新”：重新登记还缺的，重新轮询 */
+  const retryZkb = async () => {
+    const epoch = zkbEpoch;
+    zkbState.polls = 0;
+    zkbState.recomputed = false;
+    showZkbBar();
+    await killSource.retryZkb();
+    if (epoch === zkbEpoch) scheduleZkbRefresh();
   };
 
   onBeforeUnmount(() => {
@@ -369,7 +433,8 @@ export function useBrExpand(deps: BrExpandDeps) {
     sideOptions,
     loadLabels,
     expand,
-    zkbPending,
+    zkbBar,
+    retryZkb,
     stopZkbRefresh,
     scheduleZkbRefresh,
   };

@@ -1,5 +1,6 @@
 /** 长任务当前在做哪一步 */
-export type ProgressStage = 'kill' | 'window' | 'zkillPages' | 'values' | 'track' | 'labels';
+export type ProgressStage =
+  'kill' | 'window' | 'zkillPages' | 'values' | 'track' | 'labels' | 'zkb';
 
 export interface ProgressInfo {
   stage: ProgressStage;
@@ -13,10 +14,3 @@ export interface ProgressInfo {
 }
 
 export type OnProgress = (info: ProgressInfo) => void;
-
-/** 嵌在别的步骤里的取数：估价很快，不让它一闪一闪地盖掉外层的进度 */
-export const withoutValues = (onProgress?: OnProgress): OnProgress | undefined =>
-  onProgress &&
-  ((info) => {
-    if (info.stage !== 'values') onProgress(info);
-  });
