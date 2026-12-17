@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeKills } from '../analysis';
+import { buildCurves } from '../curves';
 import { leftoverIsolated, mergeBattles } from '../battle';
 import { buildKillList } from '../killList';
 import { clusterEngagements, isInternalKill } from '../engagement';
@@ -165,6 +166,19 @@ describe('内部击杀自成内部战斗', () => {
         .buckets.flatMap((b) => [...b.bySide.values()])
         .reduce((sum, entry) => sum + entry.losses, 0);
       expect(losses).toBe(battle.kills.filter((k) => !k.zkb?.awox || isInternalKill(k)).length);
+      // 语料里没有价值，给每封一个不同的价值再比曲线终点和统计
+      const priced = battle.kills.map((k) => ({
+        ...k,
+        zkb: { ...k.zkb!, totalValue: 1000 + (k.killmailID % 97) },
+      }));
+      const stats = computeSideStats(priced, assignment);
+      const curves = buildCurves(priced, assignment, [...stats.keys()]);
+      for (const [side, entry] of stats) {
+        const points = curves.bySide.get(side)!.isk;
+        expect(points[points.length - 1]!.value).toBe(entry.iskLost);
+      }
+      const total = [...stats.values()].reduce((sum, entry) => sum + entry.iskLost, 0);
+      expect(total).toBeGreaterThan(0);
     }
   });
 

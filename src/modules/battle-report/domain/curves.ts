@@ -1,4 +1,4 @@
-import { isNpcKill, isSidelessKill } from './engagement';
+import { isNpcKill, isSidelessInternal, isSidelessKill } from './engagement';
 import { NPC_PARTY, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -33,7 +33,8 @@ export function buildCurves(
   sideIds: string[],
 ): Curves {
   const kills = allKills
-    .filter((kill) => !isSidelessKill(kill))
+    // 挂进战斗的内部击杀和统计里一样只记受害方的损失
+    .filter((kill) => !isSidelessKill(kill) || isSidelessInternal(kill))
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
   const sideOf = (who: { allianceID?: number; corporationID?: number }) => {
     const party = partyKeyOf(who);
@@ -63,10 +64,11 @@ export function buildCurves(
       lost.isk += kill.zkb?.totalValue ?? kill.iskValue;
       touched.add(victim);
     }
+    const internal = isSidelessInternal(kill);
     const damageBySide = new Map<string, number>();
     const headsBySide = new Map<string, number>();
     const npc = isNpcKill(kill) ? (assignment.get(NPC_PARTY) ?? OTHER_SIDE) : undefined;
-    for (const attacker of kill.attackers) {
+    for (const attacker of internal ? [] : kill.attackers) {
       const side = npc ?? sideOf(attacker);
       const entry = totals.get(side);
       if (!entry) continue;
