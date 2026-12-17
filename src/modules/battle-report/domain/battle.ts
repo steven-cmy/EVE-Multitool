@@ -753,7 +753,8 @@ function joinReturningSides(
 
   const done: Round[] = [];
   for (const next of rounds) {
-    let best: { round: Round; total: number; overlap: number } | undefined;
+    // 能接好几场时只接时间上最近的那一场
+    let best: { round: Round; gap: number; overlap: number } | undefined;
     for (const round of next.nodes[0]!.npc ? [] : done) {
       const gap = next.start - round.end;
       if (round.nodes[0]!.npc || gap <= 0 || gap > options.returnGapMs) continue;
@@ -763,10 +764,10 @@ function joinReturningSides(
       const found = judge.fought(round.kills, next.kills, { requireReturn: true, rejoin: true });
       if (!found?.returns) continue;
       const [x, y] = found.returns;
-      const total = x.count + y.count;
-      if (!best || total > best.total) {
+      if (!best || gap < best.gap) {
+        const total = x.count + y.count;
         const overlap = total / (Math.min(x.before, x.now) + Math.min(y.before, y.now) || 1);
-        best = { round, total, overlap };
+        best = { round, gap, overlap };
       }
     }
     if (!best) {

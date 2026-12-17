@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleUnit } from '../analysis';
+import { findOperationList } from '../operationList';
 import { clusterSides, partyKeyOf } from '../sides';
 import { bigBattles, CORPUS_IDS, corpusEnv, runCorpus, type CorpusResult } from './corpus';
 
@@ -152,9 +153,20 @@ describe('语料：战斗判定（V2）', () => {
     expect(battle.kills.some((kill) => kill.killmailID === 140373820)).toBe(true);
   });
 
-  it('16. c23：12:07 起一场 72 封', () => {
-    const battle = battleAt('c23', '12:07');
-    expect(battle.kills).toHaveLength(72);
+  it('16. c23：12:07 起 45 封、14:21 起 27 封，后者列在前者的同一行动里', () => {
+    const first = battleAt('c23', '12:07');
+    const later = battleAt('c23', '14:21');
+    expect(first.kills).toHaveLength(45);
+    expect(later.kills).toHaveLength(27);
+    expect([later.kills[0]!.killmailID, later.kills.at(-1)!.killmailID]).toEqual([
+      140007222, 140007457,
+    ]);
+    const { assignment } = clusterSides(first.kills, { env: corpusEnv });
+    const rows = findOperationList(first, assignment, [later], {}, corpusEnv);
+    expect(rows.map((row) => row.battle.id)).toEqual([later.id]);
+    expect([rows[0]!.returned, rows[0]!.reportSideSize, rows[0]!.theirSideSize]).toEqual([
+      31, 46, 51,
+    ]);
   });
 
   it('17. c17：02:35 起 3 封（两边各只回来 1 人，不够回场），03:21 起 23 封', () => {
@@ -194,7 +206,7 @@ const PLAN: Record<string, number> = {
   c20: 2,
   c21: 2,
   c22: 3,
-  c23: 6,
+  c23: 7,
   c24: 3,
   c25: 3,
   c26: 4,
