@@ -760,7 +760,7 @@ function joinReturningSides(
       if (Math.max(next.end, round.end) - round.start > options.maxSpanMs) continue;
       if (new Set([...round.systems, ...next.systems]).size > options.maxSystems) continue;
       // 任意一对之前打过、两边都有人回来就算，不只看新一段打得最多的那一对
-      const found = judge.fought(round.kills, next.kills, { requireReturn: true });
+      const found = judge.fought(round.kills, next.kills, { requireReturn: true, rejoin: true });
       if (!found?.returns) continue;
       const [x, y] = found.returns;
       const total = x.count + y.count;

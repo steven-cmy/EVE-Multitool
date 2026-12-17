@@ -123,8 +123,8 @@ describe('语料：战斗判定（V2）', () => {
   it('12. c08：30005196 的大战不含任何 Jita 的击杀；Jita 的战斗至少 7 场', () => {
     const big = bigBattles(run('c08').battles).filter((battle) => battle.kills.length > 100);
     expect(big).toHaveLength(1);
-    expect(hhmm(big[0]!)).toBe('02:56');
-    expect(big[0]!.kills).toHaveLength(202);
+    expect(hhmm(big[0]!)).toBe('02:36');
+    expect(big[0]!.kills).toHaveLength(204);
     expect(big[0]!.kills.every((kill) => kill.solarSystemID !== 30_000_142)).toBe(true);
     const jita = bigBattles(run('c08').battles).filter((battle) =>
       battle.kills.every((kill) => kill.solarSystemID === 30_000_142),

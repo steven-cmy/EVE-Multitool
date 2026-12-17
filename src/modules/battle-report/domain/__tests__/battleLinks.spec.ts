@@ -394,10 +394,10 @@ describe('同两方回场连接（A）', () => {
     expect(battles(kills)).toHaveLength(2);
   });
 
-  it('40 人的一边回来 3 人（够 3 人）、另一边 4/10 → 一场', () => {
+  it('回来 3 人但只占新一段 40 人的不到 1/4 → 两场', () => {
     const many = range(100, 40);
     const kills = [...round(0, 1, many, Y), ...round(46, 2, back(many, 3, 500), back(Y, 4, 400))];
-    expect(battles(kills)).toHaveLength(1);
+    expect(battles(kills)).toHaveLength(2);
   });
 
   it('第二回合对面只有建筑被打 → 不连', () => {

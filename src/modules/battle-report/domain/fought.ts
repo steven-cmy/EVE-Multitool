@@ -107,14 +107,21 @@ const returned = (before: Set<number>, now: Set<number>): Returned => {
   return { count, before: before.size, now: now.size };
 };
 
-const enough = (r: Returned) =>
-  r.count >= 1 && (r.count >= RETURN_MIN || r.count >= Math.min(r.before, r.now) * RETURN_SHARE);
+/** 回场连接里，只凭「≥3 人」达标时，这些人还要占这一方新一段人数的这个比例 */
+const RETURN_NOW_SHARE = 1 / 4;
+
+const enough = (r: Returned, minNowShare = 0) =>
+  r.count >= 1 &&
+  (r.count >= Math.min(r.before, r.now) * RETURN_SHARE ||
+    (r.count >= RETURN_MIN && r.count >= r.now * minNowShare));
 
 export interface FoughtOptions {
   /** 两边（虫洞追击时只要追的一方）都要有足够的人回来 */
   requireReturn: boolean;
   /** 只看这一对 */
   only?: readonly [string, string];
+  /** 回场连接：见 `RETURN_NOW_SHARE` */
+  rejoin?: boolean;
 }
 
 export interface Fought {
@@ -200,7 +207,8 @@ export class FightJudge {
         );
       const returns: [Returned, Returned] = [of(x, y), of(y, x)];
       const [rx, ry] = returns;
-      let ok = enough(rx) && enough(ry);
+      const nowShare = options.rejoin ? RETURN_NOW_SHARE : 0;
+      let ok = enough(rx, nowShare) && enough(ry, nowShare);
       // 两边都只回来 1 个人：只有新一回合就是这几个人在单挑时才算
       if (ok && rx.count === 1 && ry.count === 1) ok = rx.now <= 2 && ry.now <= 2;
       // 虫洞里追杀：追的一方回来人数够，挨打的一方之前打过追的一方
@@ -214,7 +222,7 @@ export class FightJudge {
           ([hunter, prey, r]) =>
             later.directed.has(`${hunter}>${prey}`) &&
             earlier.directed.has(`${prey}>${hunter}`) &&
-            enough(r),
+            enough(r, nowShare),
         );
       }
       if (!ok) continue;
