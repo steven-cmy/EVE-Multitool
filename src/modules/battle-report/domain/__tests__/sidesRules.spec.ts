@@ -131,3 +131,17 @@ describe('主民兵身份', () => {
     expect(factionsOf(500_002, undefined)).toBe(500_002);
   });
 });
+
+describe('只挨打的同势力组织', () => {
+  const victim = (alliance: number, minute: number, by: number) => {
+    const base = kill(minute, { a: alliance, ch: alliance * 10 }, crew(by, by * 100, 3));
+    return { ...base, victim: { ...base.victim, factionID: 500_001 } };
+  };
+
+  it('被同一拨打掉的合成一方，被不同拨打掉的各自成方', () => {
+    const same = clusterSides([victim(1, 0, 9), victim(2, 1, 9)]).assignment;
+    expect(same.get('a:1')).toBe(same.get('a:2'));
+    const apart = clusterSides([victim(1, 0, 9), victim(2, 1, 8)]).assignment;
+    expect(apart.get('a:1')).not.toBe(apart.get('a:2'));
+  });
+});

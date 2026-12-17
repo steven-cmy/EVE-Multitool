@@ -759,10 +759,8 @@ function joinReturningSides(
       if (round.nodes[0]!.npc || gap <= 0 || gap > options.returnGapMs) continue;
       if (Math.max(next.end, round.end) - round.start > options.maxSpanMs) continue;
       if (new Set([...round.systems, ...next.systems]).size > options.maxSystems) continue;
-      const assignment = judge.assignmentFor(round.kills, next.kills);
-      const pair = judge.mainPair(next.kills, assignment);
-      if (!pair || !judge.mainPair(round.kills, assignment)) continue;
-      const found = judge.fought(round.kills, next.kills, { requireReturn: true, only: pair });
+      // 任意一对之前打过、两边都有人回来就算，不只看新一段打得最多的那一对
+      const found = judge.fought(round.kills, next.kills, { requireReturn: true });
       if (!found?.returns) continue;
       const [x, y] = found.returns;
       const total = x.count + y.count;

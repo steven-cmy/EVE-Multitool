@@ -331,6 +331,8 @@ export function clusterSides(
   const size = new Map<PartyKey, number>();
   for (const party of parties) bump(size, find(party), members.get(party)?.size ?? 0);
   const victimOnly: [PartyKey, PartyKey][] = [];
+  /** 找不到同势力出手方可并时：同势力、被同一拨打掉的只挨打组织彼此合成一方 */
+  const sameVictims = new Map<string, PartyKey>();
   for (const party of parties) {
     if (
       attackerAppearances.has(party) ||
@@ -357,7 +359,10 @@ export function clusterSides(
       )
       .map(find)
       .sort((x, y) => size.get(y)! - size.get(x)! || (x < y ? -1 : 1));
-    if (best) victimOnly.push([party, best]);
+    const key = `${mine}|${[...hitters][0]}`;
+    const peer = best ?? sameVictims.get(key);
+    if (peer) victimOnly.push([party, peer]);
+    else sameVictims.set(key, party);
   }
   for (const [party, root] of victimOnly) parent.set(find(party), find(root));
 
