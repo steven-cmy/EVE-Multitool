@@ -28,9 +28,18 @@ const mk = (id: number, minutesAgo: number, victim: number, attacker: number): B
 });
 
 const KILLS = [mk(1, 60, 11, 22), mk(2, 58, 11, 22), mk(3, 56, 11, 22)];
+/** 同一批人 36 分钟后去打别人：行动列表里的另一场 */
+const NEXT: BattleKillmail[] = [4, 5, 6].map((id) => {
+  const kill = mk(id, 26 - id, 33, 22);
+  return {
+    ...kill,
+    attackers: [1, 2, 3].map((n) => ({ ...kill.attackers[0]!, characterID: 5000 + n })),
+  };
+});
+let extra: BattleKillmail[] = [];
 const getKillmails = vi.fn(
   async (query: { entity: { type: string; id: number }; year?: number }) =>
-    query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
+    query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? [...KILLS, ...extra].reverse() : [],
 );
 let zkbPendingCount = 0;
 vi.mock('@/core/capabilities/kills', () => ({
@@ -88,6 +97,26 @@ const mountView = async (query: Record<string, string>) => {
 describe('战报页面', () => {
   beforeEach(() => {
     getKillmails.mockClear();
+    extra = [];
+  });
+
+  it('行动列表：全部加入后并进当前战报，链接里带 ba；拆开后加入过的战斗留在左侧', async () => {
+    extra = NEXT;
+    const wrapper = await mountView({ kill: '1' });
+    await flushPromises();
+    expect(wrapper.findAll('.br-oplist-row')).toHaveLength(1);
+    await wrapper.find('.br-oplist-all').trigger('click');
+    await flushPromises();
+    expect(lastRouter?.currentRoute.value.query).toMatchObject({ ba: '4', bm: '1.4' });
+    expect(wrapper.findAll('.br-item')).toHaveLength(1);
+    expect(wrapper.findAll('.br-oplist-row')).toHaveLength(0);
+    const split = wrapper
+      .findAll('button')
+      .find((b) => b.text() === i18n.global.t('br.similar.split'));
+    await split!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.br-item')).toHaveLength(2);
+    expect(lastRouter?.currentRoute.value.query.ba).toBe('4');
   });
 
   it('按击毁报告链接参数自动查找，并列出双方的统计', async () => {
@@ -102,7 +131,7 @@ describe('战报页面', () => {
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
     // 战斗下面逐个列出遭遇
     expect(wrapper.findAll('.br-children tbody tr')).toHaveLength(1);
-    expect(wrapper.findAll('.br-head + .br-teams .br-team')).toHaveLength(2);
+    expect(wrapper.findAll('.br-oplist + .br-teams .br-team')).toHaveLength(2);
     const killsTab = wrapper
       .findAll('.n-tabs-tab')
       .find((tab) => tab.text().startsWith('Killmails'));
@@ -130,7 +159,7 @@ describe('战报页面', () => {
         query: { kill: '1' },
         level: 'battle',
         selectedId: undefined,
-        edits: { merges: [], splits: [] },
+        edits: { merges: [], splits: [], adds: [] },
         manual: [],
         ourSideId: 'side-1',
       },

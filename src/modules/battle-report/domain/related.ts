@@ -1,5 +1,7 @@
 import { isRematch, makeNode, type BattleOptions } from './battle';
 import { clusterEngagements, isPvpKill, killSides } from './engagement';
+import { battleEnv } from './env';
+import { FightJudge } from './fought';
 import { partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -128,6 +130,7 @@ export function closeBattle(
   start: BattleKill[],
   options?: Pick<BattleOptions, 'sameSidesGapMs'>,
 ): Map<number, BattleKill> {
+  const judge = new FightJudge(pool, battleEnv);
   const engagements = clusterEngagements(pool, { minKills: 1 }).engagements;
   const nodes = engagements.map((engagement) => makeNode(engagement));
   let members = closeOverPairs(pool, start);
@@ -137,7 +140,9 @@ export function closeBattle(
     let grew = false;
     for (const [index, engagement] of engagements.entries()) {
       const rematch = () =>
-        nodes.some((node) => joined(node.engagement) && isRematch(node, nodes[index]!, options));
+        nodes.some(
+          (node) => joined(node.engagement) && isRematch(node, nodes[index]!, options, judge),
+        );
       if (!joined(engagement) && !rematch()) continue;
       for (const kill of engagement.kills) {
         if (!members.has(kill.killmailID)) {

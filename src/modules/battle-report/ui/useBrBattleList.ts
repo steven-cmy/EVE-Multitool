@@ -1,18 +1,15 @@
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import type { BattleUnit } from '@/modules/battle-report/domain/analysis';
-import type { SimilarGroup } from '@/modules/battle-report/domain/similar';
 import type { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 
 type Base = ReturnType<typeof useBrBase>;
 
-/** 战斗列表里的手动合并/拆开：勾选、合并相似组、拆开、恢复 */
+/** 战斗列表里的手动合并/拆开：勾选、加入、拆开、恢复 */
 export function useBrBattleList(deps: {
   battleEdits: Base['battleEdits'];
   selectedId: Base['selectedId'];
-  similarGroups: { value: SimilarGroup[] };
-  unitList: { value: BattleUnit[] };
 }) {
-  const { battleEdits, selectedId, similarGroups, unitList } = deps;
+  const { battleEdits, selectedId } = deps;
   const checked = ref(new Set<number>());
   const isChecked = (id: number) => checked.value.has(id);
   const toggleChecked = (id: number) => {
@@ -21,27 +18,6 @@ export function useBrBattleList(deps: {
     else next.add(id);
     checked.value = next;
   };
-  /** 战斗 ID → 它所在的相似组 */
-  const groupOf = computed(() => {
-    const map = new Map<number, SimilarGroup>();
-    for (const group of similarGroups.value) for (const id of group.battleIds) map.set(id, group);
-    return map;
-  });
-  /** 每个相似组的第一场（用来在它上面画组标题） */
-  const groupHeads = computed(
-    () => new Map(similarGroups.value.map((group) => [group.battleIds[0]!, group])),
-  );
-
-  /** 相似组从最早开始到最晚结束的跨度，写成 3h 12m 这样的短格式 */
-  const groupSpan = (group: SimilarGroup): string => {
-    const members = unitList.value.filter((unit) => group.battleIds.includes(unit.id));
-    if (!members.length) return '';
-    const from = Math.min(...members.map((unit) => Date.parse(unit.startedAt)));
-    const to = Math.max(...members.map((unit) => Date.parse(unit.endedAt)));
-    const minutes = Math.max(1, Math.round((to - from) / 60_000));
-    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
-  };
-
   const mergeIDs = (ids: number[]) => {
     const unique = [...new Set(ids)];
     if (unique.length < 2) return;
@@ -57,7 +33,15 @@ export function useBrBattleList(deps: {
     checked.value = new Set();
   };
   const mergeChecked = () => mergeIDs([...checked.value]);
-  const mergeGroup = (group: SimilarGroup) => mergeIDs(group.battleIds);
+  /** 把行动列表里的战斗加进当前战报：记下它们，再和战报合并成一场 */
+  const addToReport = (report: BattleUnit, ids: number[]) => {
+    if (!ids.length) return;
+    battleEdits.value = {
+      ...battleEdits.value,
+      adds: [...new Set([...battleEdits.value.adds, ...ids])],
+    };
+    mergeIDs([...(report.merged ?? [report.id]), ...ids]);
+  };
 
   /** 把一场战斗拆成它的遭遇 */
   const splitUnit = (unit: BattleUnit) => {
@@ -88,12 +72,9 @@ export function useBrBattleList(deps: {
     checked,
     isChecked,
     toggleChecked,
-    groupOf,
-    groupHeads,
     mergeIDs,
     mergeChecked,
-    mergeGroup,
-    groupSpan,
+    addToReport,
     splitUnit,
     restoreUnit,
     clearChecked,

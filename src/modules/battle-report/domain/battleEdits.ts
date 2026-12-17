@@ -9,12 +9,14 @@ export interface BattleEdits {
   merges: number[][];
   /** 拆成遭遇的战斗 */
   splits: number[];
+  /** 从「可能是同一趟行动」加入的战斗（ID = 那场第一封击杀） */
+  adds: number[];
 }
 
-export const emptyEdits = (): BattleEdits => ({ merges: [], splits: [] });
+export const emptyEdits = (): BattleEdits => ({ merges: [], splits: [], adds: [] });
 
 export const hasEdits = (edits: BattleEdits): boolean =>
-  edits.merges.length > 0 || edits.splits.length > 0;
+  edits.merges.length > 0 || edits.splits.length > 0 || edits.adds.length > 0;
 
 const time = (kill: BattleKill) => Date.parse(kill.time);
 
@@ -82,11 +84,12 @@ export function applyBattleEdits(battles: BattleUnit[], edits: BattleEdits): Bat
   return list.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
 }
 
-/** URL 参数：bm = 合并组（组内 ID 用 . 连接，组之间用 ~ 连接），bs = 拆开的 ID（用 . 连接） */
-export function editsToQuery(edits: BattleEdits): { bm?: string; bs?: string } {
-  const out: { bm?: string; bs?: string } = {};
+/** URL 参数：bm = 合并组（组内 ID 用 . 连接，组之间用 ~ 连接），bs = 拆开的 ID，ba = 加入的 ID（用 . 连接） */
+export function editsToQuery(edits: BattleEdits): { bm?: string; bs?: string; ba?: string } {
+  const out: { bm?: string; bs?: string; ba?: string } = {};
   if (edits.merges.length) out.bm = edits.merges.map((group) => group.join('.')).join('~');
   if (edits.splits.length) out.bs = edits.splits.join('.');
+  if (edits.adds.length) out.ba = edits.adds.join('.');
   return out;
 }
 
@@ -96,7 +99,7 @@ const parseIDs = (text: string): number[] =>
     .map((part) => Number(part))
     .filter((value) => Number.isInteger(value) && value > 0);
 
-export function editsFromQuery(bm: unknown, bs: unknown): BattleEdits {
+export function editsFromQuery(bm: unknown, bs: unknown, ba?: unknown): BattleEdits {
   const merges =
     typeof bm === 'string' && bm
       ? bm
@@ -105,5 +108,6 @@ export function editsFromQuery(bm: unknown, bs: unknown): BattleEdits {
           .filter((group) => group.length >= 2)
       : [];
   const splits = typeof bs === 'string' && bs ? parseIDs(bs) : [];
-  return { merges, splits };
+  const adds = typeof ba === 'string' && ba ? parseIDs(ba) : [];
+  return { merges, splits, adds };
 }

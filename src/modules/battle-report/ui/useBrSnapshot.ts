@@ -27,6 +27,7 @@ export type BrSnapshotDeps = Pick<
   | 'shareCode'
   | 'sharedAt'
   | 'error'
+  | 'operationPool'
 > & {
   withListMode: (query: Record<string, string>) => Record<string, string>;
   /** 按查询参数发起一次查询（地址栏里的那一套），返回是否真的查了 */
@@ -51,6 +52,7 @@ export function useBrSnapshot(deps: BrSnapshotDeps) {
     shareCode,
     sharedAt,
     error,
+    operationPool,
     withListMode,
     startFromQuery,
     stopZkbRefresh,
@@ -99,6 +101,8 @@ export function useBrSnapshot(deps: BrSnapshotDeps) {
         result.value.kills,
         expansion.value?.kills,
         opExpansion.value?.kills,
+        // 只带上已经加入战报的那些
+        battleEdits.value.adds.flatMap((id) => operationPool.value.get(id)?.kills ?? []),
       );
       const code = await saveShare({ state, kills });
       shareCode.value = code;
@@ -133,7 +137,7 @@ export function useBrSnapshot(deps: BrSnapshotDeps) {
       return;
     }
     stopZkbRefresh();
-    const fromUrl = editsFromQuery(route.query.bm, route.query.bs);
+    const fromUrl = editsFromQuery(route.query.bm, route.query.bs, route.query.ba);
     setFrozenKills(loaded.kills);
     shareCode.value = loaded.code;
     sharedAt.value = loaded.createdAt;
@@ -141,7 +145,9 @@ export function useBrSnapshot(deps: BrSnapshotDeps) {
     const ran = await startFromQuery(state.query);
     if (!ran) return;
     battleEdits.value = state.edits;
-    if (fromUrl.merges.length || fromUrl.splits.length) battleEdits.value = fromUrl;
+    if (fromUrl.merges.length || fromUrl.splits.length || fromUrl.adds.length) {
+      battleEdits.value = fromUrl;
+    }
     manual.value = manualFromState(state);
     ourSideId.value = state.ourSideId;
     if (level.value !== state.level) {

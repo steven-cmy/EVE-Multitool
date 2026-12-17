@@ -14,7 +14,6 @@ import {
 } from '@/modules/battle-report/domain/lone';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
 import { applyBattleEdits } from '@/modules/battle-report/domain/battleEdits';
-import { findSimilarGroups } from '@/modules/battle-report/domain/similar';
 import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { buildTimeline } from '@/modules/battle-report/domain/timeline';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
@@ -33,6 +32,7 @@ export type BrUnitsDeps = Pick<
   | 'selectedId'
   | 'manual'
   | 'battleEdits'
+  | 'operationPool'
 > &
   Pick<ReturnType<typeof useBrNames>, 'partyName'>;
 
@@ -49,6 +49,7 @@ export function useBrUnits(deps: BrUnitsDeps) {
     selectedId,
     manual,
     battleEdits,
+    operationPool,
     partyName,
   } = deps;
   const seedUnit = computed(() => {
@@ -71,23 +72,31 @@ export function useBrUnits(deps: BrUnitsDeps) {
     () => seedAnalysis.value?.sides.find((side) => side.id === ourSideId.value)?.parties ?? [],
   );
 
+  /** 战斗列表，加上已经加入、列表里还没有的那些战斗（取到之前不认识，先忽略） */
+  const withAdded = (battles: BattleUnit[]): BattleUnit[] => {
+    // 战斗列表还没取到（或正在重取）时不单独摆出加入的战斗
+    if (!battles.length) return battles;
+    const listed = new Set(battles.map((battle) => battle.id));
+    const added = battleEdits.value.adds.flatMap((id) => {
+      const found = listed.has(id) ? undefined : operationPool.value.get(id);
+      return found ? [found] : [];
+    });
+    return added.length ? [...battles, ...added] : battles;
+  };
+
   /** 某一层的全部单元；遭遇层在有战斗展开结果时，就是这些战斗里的遭遇 */
   const unitsOfLevel = (which: BattleLevel): BattleUnit[] =>
     which === 'operation'
       ? (opExpansion.value?.operations ?? [])
       : which === 'battle'
         ? applyBattleEdits(
-            expansion.value?.battles ?? opExpansion.value?.battles ?? [],
+            withAdded(expansion.value?.battles ?? opExpansion.value?.battles ?? []),
             battleEdits.value,
           )
         : expansion.value
           ? expansion.value.battles.flatMap((battle) => battle.children ?? [])
           : (result.value?.engagements ?? []).map(unitOfEngagement);
   const unitList = computed<BattleUnit[]>(() => unitsOfLevel(level.value));
-  /** 战斗层里相似战斗的分组（只在战斗层、至少两场时有） */
-  const similarGroups = computed(() =>
-    level.value === 'battle' && unitList.value.length > 1 ? findSimilarGroups(unitList.value) : [],
-  );
   /** 手动调整后选中的战斗不见了：改选合并后的那场，或拆开后的第一段 */
   watch(battleEdits, () => {
     if (level.value !== 'battle' || selectedId.value === undefined) return;
@@ -98,6 +107,13 @@ export function useBrUnits(deps: BrUnitsDeps) {
       unitList.value.find((unit) => unit.splitFrom === wanted) ??
       unitList.value[0];
     selectedId.value = next?.id;
+  });
+  /** 加入的战斗是稍后才取到的：并进战报后 ID 可能变成那一场的，选中跟着走 */
+  watch(unitList, (list) => {
+    const wanted = selectedId.value;
+    if (wanted === undefined || list.some((unit) => unit.id === wanted)) return;
+    const merged = list.find((unit) => unit.merged?.includes(wanted));
+    if (merged) selectedId.value = merged.id;
   });
   const openChild = (child: ChildRow) => {
     if (!unitsOfLevel(child.level).some((unit) => unit.id === child.id)) return;
@@ -187,7 +203,6 @@ export function useBrUnits(deps: BrUnitsDeps) {
     oursParties,
     unitsOfLevel,
     unitList,
-    similarGroups,
     openChild,
     units,
     unitKey,

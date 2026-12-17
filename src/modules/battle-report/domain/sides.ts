@@ -11,7 +11,7 @@ import type { BattleKill } from './types';
  * 先用同盟边连通分量成"拨"，再用敌对边把"同时是敌人"的连接剪掉（蓝加蓝、路人蹭伤害）；
  * 只在受害者位置出现、没有同盟证据的一方各自单独一方（玩家可以手动合并），
  * 唯一的例外是虫洞驻地：建筑的主人，和建筑被打前后一小时内被同一批人打掉的受害方，是同一个势力；
- * 人数和参与击杀数都不到 5% 的拨并入"其他"。
+ * 每个参与方都出现在某一边（不按占比归「其他」，那一栏只留给手动调整）。
  */
 
 export const OTHER_SIDE = 'other';
@@ -112,7 +112,7 @@ export interface SideOptions {
 }
 
 export const DEFAULT_SIDE_OPTIONS: SideOptions = {
-  minShare: 0.05,
+  minShare: 0,
   env: battleEnv,
   residencyWindowMs: 60 * 60_000,
 };
@@ -190,7 +190,7 @@ export function clusterSides(
     }
   });
 
-  const parties = [...appearances.keys()];
+  const parties = [...involved.keys()];
   const parent = new Map<PartyKey, PartyKey>(parties.map((party) => [party, party]));
   const find = (party: PartyKey): PartyKey => {
     let root = party;
@@ -206,45 +206,53 @@ export function clusterSides(
     return root;
   };
 
-  // 同一势力的归到一边；之后的同盟边不能把两个敌对势力连到一起
+  // 按一起出手归边。势力只用来判断敌对：敌对的两家永远不合
   const factions = partyFactions(kills, options.env);
   const rootFactions = new Map<PartyKey, Set<number>>();
-  const join = (a: PartyKey, b: PartyKey) => {
-    const from = find(a);
-    const to = find(b);
-    if (from === to) return;
-    parent.set(from, to);
-    const merged = new Set([...(rootFactions.get(from) ?? []), ...(rootFactions.get(to) ?? [])]);
-    rootFactions.set(to, merged);
-  };
-  const atWar = (a: PartyKey, b: PartyKey) =>
-    [...(rootFactions.get(find(a)) ?? [])].some((x) =>
-      [...(rootFactions.get(find(b)) ?? [])].some((y) => options.env.hostileFactions?.(x, y)),
-    );
-  const firstOfFaction = new Map<number, PartyKey>();
   for (const [party, ids] of factions) {
     if (parent.has(party)) rootFactions.set(party, new Set(ids));
   }
-  for (const [party, ids] of factions) {
-    // 换过阵营、两个敌对势力都出现过的一方不参与归并
-    const [id, another] = [...ids];
-    if (id === undefined || another !== undefined || !parent.has(party)) continue;
-    const first = firstOfFaction.get(id);
-    if (first === undefined) firstOfFaction.set(id, party);
-    else join(party, first);
-  }
-
-  for (const [key, weight] of friendly) {
+  /** 拨 → 它出手过的击杀、它挨打的击杀 */
+  const attacked = new Map<PartyKey, Set<number>>();
+  const lost = new Map<PartyKey, Set<number>>();
+  kills.forEach((kill, index) => {
+    const note = (map: Map<PartyKey, Set<number>>, party: PartyKey | undefined) => {
+      if (party) map.set(party, (map.get(party) ?? new Set()).add(index));
+    };
+    note(lost, partyKeyOf(kill.victim));
+    for (const attacker of kill.attackers) note(attacked, attackerPartyKey(kill, attacker));
+  });
+  const common = (x?: ReadonlySet<number>, y?: ReadonlySet<number>) => {
+    let count = 0;
+    for (const value of x ?? []) if (y?.has(value)) count += 1;
+    return count;
+  };
+  const join = (from: PartyKey, to: PartyKey) => {
+    parent.set(from, to);
+    rootFactions.set(
+      to,
+      new Set([...(rootFactions.get(from) ?? []), ...(rootFactions.get(to) ?? [])]),
+    );
+    for (const map of [attacked, lost]) {
+      map.set(to, new Set([...(map.get(from) ?? []), ...(map.get(to) ?? [])]));
+    }
+  };
+  const atWar = (a: PartyKey, b: PartyKey) =>
+    [...(rootFactions.get(a) ?? [])].some((x) =>
+      [...(rootFactions.get(b) ?? [])].some((y) => options.env.hostileFactions?.(x, y)),
+    );
+  const together = [...friendly].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+  for (const [key] of together) {
     const [a, b] = key.split('|') as [PartyKey, PartyKey];
-    const smaller = Math.min(appearances.get(a) ?? 0, appearances.get(b) ?? 0);
-    if (weight < Math.min(2, smaller)) {
-      continue;
-    }
-    const enemy = (hostile.get(`${a}>${b}`) ?? 0) + (hostile.get(`${b}>${a}`) ?? 0);
-    if (enemy >= weight || atWar(a, b)) {
-      continue;
-    }
-    join(a, b);
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb || atWar(ra, rb)) continue;
+    const ka = attacked.get(ra);
+    const kb = attacked.get(rb);
+    const co = common(ka, kb);
+    const enough = co >= 2 || co >= (ka?.size ?? 0) / 4 || co >= (kb?.size ?? 0) / 4;
+    const enemy = common(ka, lost.get(rb)) + common(kb, lost.get(ra));
+    if (enough && enemy < co) join(ra, rb);
   }
 
   // 虫洞驻地：建筑的主人和建筑被打前后一小时内被同一批人打掉的受害方是同一个势力。
@@ -289,6 +297,50 @@ export function clusterSides(
       }
     }
   }
+
+  // 只挨打、没还手、又只被一拨打过的组织：和另一拨同属一个势力时并进那一拨
+  const factionOf = new Map<PartyKey, Set<number>>();
+  const noteFaction = (party: PartyKey | undefined, id: number | undefined) => {
+    if (party && id) factionOf.set(party, (factionOf.get(party) ?? new Set()).add(id));
+  };
+  for (const kill of kills) {
+    noteFaction(partyKeyOf(kill.victim), kill.victim.factionID);
+    for (const attacker of kill.attackers) {
+      noteFaction(attackerPartyKey(kill, attacker), attacker.factionID);
+    }
+  }
+  const size = new Map<PartyKey, number>();
+  for (const party of parties) bump(size, find(party), members.get(party)?.size ?? 0);
+  const victimOnly: [PartyKey, PartyKey][] = [];
+  for (const party of parties) {
+    if (
+      attackerAppearances.has(party) ||
+      parties.some((p) => p !== party && find(p) === find(party))
+    )
+      continue;
+    const hitters = new Set<PartyKey>();
+    for (const kill of kills) {
+      if (isNpcKill(kill) || partyKeyOf(kill.victim) !== party) continue;
+      for (const attacker of kill.attackers) {
+        const by = partyKeyOf(attacker);
+        if (by && find(by) !== find(party)) hitters.add(find(by));
+      }
+    }
+    if (hitters.size !== 1) continue;
+    const mine = factionOf.get(party);
+    if (!mine) continue;
+    const [best] = parties
+      .filter(
+        (other) =>
+          attackerAppearances.has(other) &&
+          !hitters.has(find(other)) &&
+          [...(factionOf.get(other) ?? [])].some((id) => mine.has(id)),
+      )
+      .map(find)
+      .sort((x, y) => size.get(y)! - size.get(x)! || (x < y ? -1 : 1));
+    if (best) victimOnly.push([party, best]);
+  }
+  for (const [party, root] of victimOnly) parent.set(find(party), find(root));
 
   const groups = new Map<PartyKey, PartyKey[]>();
   for (const party of parties) {

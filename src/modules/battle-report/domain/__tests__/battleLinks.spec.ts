@@ -10,15 +10,7 @@ import {
   type Topology,
 } from '../battle';
 import { clusterEngagements } from '../engagement';
-import {
-  crew,
-  engagementOf,
-  fakeNode,
-  kill,
-  plainEnv,
-  range,
-  wormholeEnv,
-} from './helpers';
+import { crew, engagementOf, fakeNode, kill, plainEnv, range, wormholeEnv } from './helpers';
 
 const options = { ...DEFAULT_BATTLE_OPTIONS, env: plainEnv };
 
@@ -51,7 +43,8 @@ describe('partySimilarity', () => {
 });
 
 describe('同星系连接（B2）', () => {
-  const a = (who: number[], extra = {}) => fakeNode({ start: 0, end: 0, who, parties: { 1: 1 }, ...extra });
+  const a = (who: number[], extra = {}) =>
+    fakeNode({ start: 0, end: 0, who, parties: { 1: 1 }, ...extra });
   const b = (who: number[], parties: Record<number, number>, start = 10, extra = {}) =>
     fakeNode({ start, end: start, who, parties, ...extra });
   const kind = (x: ReturnType<typeof fakeNode>, y: ReturnType<typeof fakeNode>) =>
@@ -186,14 +179,24 @@ describe('虫洞建筑被打（residency）', () => {
   });
 
   it('另一方的受害者阵营是建筑击杀的攻击者 → 不连', () => {
-    expect(link([structure(0), drop(10, crew(9, 901, 1), { a: 9, ch: 901 })])).not.toBe('residency');
+    expect(link([structure(0), drop(10, crew(9, 901, 1), { a: 9, ch: 901 })])).not.toBe(
+      'residency',
+    );
   });
 });
 
 describe('跨星系连接（B2b）', () => {
   const gate = (jumps: number) => topology({ gateJumps: () => jumps });
   const big = (extra = {}) =>
-    fakeNode({ system: 1, start: 0, end: 10, who: range(1, 70), kills: 119, attackers: [], ...extra });
+    fakeNode({
+      system: 1,
+      start: 0,
+      end: 10,
+      who: range(1, 70),
+      kills: 119,
+      attackers: [],
+      ...extra,
+    });
 
   it('跨星系补刀：1 跳、0 分钟、2 封对 119 封、共同 3 人、重合 1.0、相似度 0.27 → 连；3 跳 → 不连', () => {
     const small = fakeNode({
@@ -274,8 +277,8 @@ describe('跨星系参战方连续性（mergeBattles）', () => {
       kill(5, { a: 12, ch: 122 }, gang, { solarSystemID: 1 }),
     ];
     const chase = (victim: number) => [
-      kill(9, { a: victim, ch: 131 }, gang, { solarSystemID: 2 }),
-      kill(10, { a: victim, ch: 132 }, gang, { solarSystemID: 2 }),
+      kill(9, { a: victim, ch: 111 }, gang, { solarSystemID: 2 }),
+      kill(10, { a: victim, ch: 112 }, gang, { solarSystemID: 2 }),
     ];
     const run = (victim: number) =>
       mergeBattles(engagementsIn([...early, ...second, ...chase(victim)]), gate, {

@@ -12,7 +12,7 @@ import {
   type BattleExpansion,
   type OperationExpansion,
 } from '@/modules/battle-report/domain/track';
-import { type BattleLevel } from '@/modules/battle-report/domain/analysis';
+import { type BattleLevel, type BattleUnit } from '@/modules/battle-report/domain/analysis';
 import { type PartyKey } from '@/modules/battle-report/domain/sides';
 import { type SdeSystemSearchRow } from '@/core/industry';
 import { type ShipTech } from '@/modules/battle-report/domain/shipTech';
@@ -98,6 +98,8 @@ export function useBrBase() {
   const manual = ref(new Map<string, Map<PartyKey, string>>());
   /** 手动合并/拆开战斗的调整（写进链接的 bm/bs） */
   const battleEdits = ref<BattleEdits>(emptyEdits());
+  /** 「可能是同一趟行动」查到的战斗，按 ID */
+  const operationPool = ref(new Map<number, BattleUnit>());
   /** 地址栏里的保存快照码；有它时链接里带 share */
   const shareCode = ref('');
   /** 打开的是别人保存的快照时，它的保存时间（秒）；0 表示不是 */
@@ -163,6 +165,7 @@ export function useBrBase() {
     expandError,
     manual,
     battleEdits,
+    operationPool,
     shareCode,
     sharedAt,
     searchedSystem,

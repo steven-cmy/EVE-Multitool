@@ -110,7 +110,8 @@
         "same-spot": "同一地点，接着打",
         "residency": "虫洞建筑被打，掉出来的船",
         "same-sides": "同一星系，同样的两方 15 分钟内接着打",
-        "manual": "手动合并"
+        "manual": "手动合并",
+        "same-sides-return": "同样的两方 60 分钟内各有人回来再打"
       },
       "confidence": {
         "high": "高",
@@ -207,9 +208,6 @@
       "switchPoints": "点数"
     },
     "similar": {
-      "title": "相似战斗 · {count} 场",
-      "hint": "同一批对手，{span} 内",
-      "mergeAll": "全部合并",
       "mergeSelected": "合并所选（{count}）",
       "select": "选中这场用于合并",
       "merged": "已合并 {count} 场",
@@ -233,6 +231,18 @@
       "stateTooLarge": "编辑状态太大，无法保存",
       "tooManyNew": "后端缺的击杀太多（上限 5000 封），请等后端补齐后再保存",
       "killsMissing": "有些击杀后端没有收下，请稍后重试"
+    },
+    "opList": {
+      "title": "可能是同一趟行动（{count}）",
+      "hint": "这场的一方有人在前后 6 小时内又打了这些战斗（相邻两场间隔不超过 60 分钟）",
+      "loading": "正在查找…",
+      "none": "没有找到",
+      "error": "查找失败：{message}",
+      "versus": "对 {name}",
+      "kills": "{count} 次击毁",
+      "returned": "{side} 回来 {count} 人",
+      "add": "加入",
+      "addAll": "全部加入"
     }
   }
 }

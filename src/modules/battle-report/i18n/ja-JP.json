@@ -110,7 +110,8 @@
         "same-spot": "同じ場所で戦闘が継続",
         "residency": "ワームホールの建造物が攻撃され、周辺で艦船が撃破",
         "same-sides": "同じ星系で、同じ2陣営が15分以内に再び交戦",
-        "manual": "手動で統合"
+        "manual": "手動で統合",
+        "same-sides-return": "同じ2陣営が60分以内に再び交戦（双方に前回のパイロットが復帰）"
       },
       "confidence": {
         "high": "高",
@@ -207,9 +208,6 @@
       "switchPoints": "ポイント"
     },
     "similar": {
-      "title": "似た戦闘 · {count} 件",
-      "hint": "同じ相手、{span} 以内",
-      "mergeAll": "すべて統合",
       "mergeSelected": "選択を統合（{count}）",
       "select": "この戦闘を統合対象に選ぶ",
       "merged": "{count} 件を統合済み",
@@ -233,6 +231,18 @@
       "stateTooLarge": "編集内容が大きすぎて保存できません",
       "tooManyNew": "バックエンドに無いキルが多すぎます（上限 5000 件）。追いつくまで待ってから保存してください",
       "killsMissing": "一部のキルをバックエンドが受け付けませんでした。少し待ってからもう一度お試しください"
+    },
+    "opList": {
+      "title": "同じ作戦の可能性（{count}）",
+      "hint": "この戦闘の一方のパイロットが6時間以内に戦ったほかの戦闘（隣り合う戦闘の間隔は60分以内）",
+      "loading": "関連する戦闘を検索中…",
+      "none": "見つかりませんでした",
+      "error": "検索に失敗しました: {message}",
+      "versus": "対 {name}",
+      "kills": "{count} 撃破",
+      "returned": "{side} から {count} 人が復帰",
+      "add": "追加",
+      "addAll": "すべて追加"
     }
   }
 }

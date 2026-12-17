@@ -361,7 +361,11 @@ describe('玩家战斗里没有 NPC', () => {
     const { engagements } = clusterEngagements(all);
     const units = rangeUnits(engagements, all);
     expect(units.map((u) => u.kills.length)).toEqual([2, 2]);
-    const merged = applyBattleEdits(units, { merges: [units.map((u) => u.id)], splits: [] });
+    const merged = applyBattleEdits(units, {
+      merges: [units.map((u) => u.id)],
+      splits: [],
+      adds: [],
+    });
     expect(merged).toHaveLength(2);
   });
 });

@@ -88,13 +88,21 @@ describe('NPC 军团和「其他」的门槛', () => {
     expect(sides.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('人数少于 5% 且参与击杀也不到 5% → 进「其他」', () => {
+  it('人数很少的参与方也要出现在某一边，不进「其他」', () => {
     const main = range(0, 60).map((i) => kill(i, { a: 2, ch: 1000 + i }, crew(1, 1, 3)));
     const stray = kill(70, { a: 7, ch: 7001 }, [{ a: 8, ch: 8001 }]);
-    const { other } = clusterSides([...main, ...range(0, 40).map((i) => kill(100 + i, { a: 2, ch: 2000 + i }, crew(1, 1, 3))), stray], {
-      env: plainEnv,
-    });
-    expect(other).toContain('a:7');
-    expect(other).toContain('a:8');
+    const { other, assignment } = clusterSides(
+      [
+        ...main,
+        ...range(0, 40).map((i) => kill(100 + i, { a: 2, ch: 2000 + i }, crew(1, 1, 3))),
+        stray,
+      ],
+      {
+        env: plainEnv,
+      },
+    );
+    expect(other).toEqual([]);
+    expect(assignment.get('a:7')).toBeDefined();
+    expect(assignment.get('a:8')).toBeDefined();
   });
 });

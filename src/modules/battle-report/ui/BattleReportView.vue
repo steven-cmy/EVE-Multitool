@@ -178,25 +178,7 @@
               {{ $t('br.similar.mergeSelected', { count: checked.size }) }}
             </n-button>
             <template v-for="entry in units" :key="entry.unit.id">
-              <div v-if="groupHeads.has(entry.unit.id)" class="br-similar-head">
-                <div class="br-similar-title">
-                  <span>{{
-                    $t('br.similar.title', {
-                      count: groupHeads.get(entry.unit.id)!.battleIds.length,
-                    })
-                  }}</span>
-                  <span class="br-muted">{{
-                    $t('br.similar.hint', { span: groupSpan(groupHeads.get(entry.unit.id)!) })
-                  }}</span>
-                </div>
-                <n-button size="tiny" @click="mergeGroup(groupHeads.get(entry.unit.id)!)">
-                  {{ $t('br.similar.mergeAll') }}
-                </n-button>
-              </div>
-              <div
-                class="br-item-row"
-                :class="{ 'in-group': level === 'battle' && groupOf.has(entry.unit.id) }"
-              >
+              <div class="br-item-row">
                 <input
                   v-if="
                     level === 'battle' &&
@@ -297,6 +279,61 @@
                 <span v-if="saveError" class="br-error" role="alert">{{ saveError }}</span>
               </div>
             </header>
+
+            <section v-if="operationList.report" class="br-oplist">
+              <header class="br-oplist-head">
+                <div>
+                  <h3>{{ $t('br.opList.title', { count: operationList.rows.length }) }}</h3>
+                  <p class="br-note">{{ $t('br.opList.hint') }}</p>
+                </div>
+                <n-button
+                  v-if="operationList.rows.length"
+                  size="small"
+                  class="br-oplist-all"
+                  @click="addRows(operationList.rows)"
+                >
+                  {{ $t('br.opList.addAll') }}
+                </n-button>
+              </header>
+              <p v-if="operationList.loading" class="br-note" role="status">
+                {{ $t('br.opList.loading') }}
+              </p>
+              <p v-else-if="operationList.error" class="br-error" role="alert">
+                {{ $t('br.opList.error', { message: operationList.error }) }}
+              </p>
+              <p v-else-if="!operationList.rows.length" class="br-note">
+                {{ $t('br.opList.none') }}
+              </p>
+              <ul v-else>
+                <li v-for="row in operationList.rows" :key="row.battle.id" class="br-oplist-row">
+                  <button type="button" class="br-oplist-main" @click="selectRow(row)">
+                    <span class="num">{{ formatUtc(Date.parse(row.battle.startedAt)) }}</span>
+                    <span>{{ systemList(row.battle.systems) }}</span>
+                    <span v-if="row.opponents.length">
+                      {{
+                        $t('br.opList.versus', {
+                          name: row.opponents.slice(0, 2).map(partyName).join(', '),
+                        })
+                      }}
+                    </span>
+                    <span class="br-muted">
+                      {{ $t('br.opList.kills', { count: row.battle.kills.length }) }}
+                    </span>
+                    <span class="br-muted">
+                      {{
+                        $t('br.opList.returned', {
+                          side: sideLabel(row.reportSideId),
+                          count: row.returned,
+                        })
+                      }}
+                    </span>
+                  </button>
+                  <n-button size="tiny" class="br-oplist-add" @click="addRows([row])">
+                    {{ $t('br.opList.add') }}
+                  </n-button>
+                </li>
+              </ul>
+            </section>
 
             <div class="br-teams">
               <section
@@ -1052,6 +1089,8 @@ import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
 import { useBrCelestials } from '@/modules/battle-report/ui/useBrCelestials';
 import { useBrSystemSearch } from '@/modules/battle-report/ui/useBrSystemSearch';
+import { useBrOperationList } from '@/modules/battle-report/ui/useBrOperationList';
+import type { OperationCandidate } from '@/modules/battle-report/domain/operationList';
 import { useBrSnapshot } from '@/modules/battle-report/ui/useBrSnapshot';
 import { useBrBattleList } from '@/modules/battle-report/ui/useBrBattleList';
 import { editsFromQuery } from '@/modules/battle-report/domain/battleEdits';
@@ -1097,6 +1136,7 @@ const {
   expandError,
   manual,
   battleEdits,
+  operationPool,
   shareCode,
   sharedAt,
   searchedSystem,
@@ -1134,12 +1174,12 @@ const {
   unitKey,
   currentUnit,
   lookingUpLone,
-  similarGroups,
   current,
   inferredParties,
   isManual,
   timeline,
 } = useBrUnits({
+  operationPool,
   battleEdits,
   result,
   seedEngagementId,
@@ -1197,18 +1237,8 @@ const {
   current,
   partyName,
 });
-const {
-  checked,
-  isChecked,
-  toggleChecked,
-  groupOf,
-  groupHeads,
-  mergeChecked,
-  mergeGroup,
-  groupSpan,
-  splitUnit,
-  restoreUnit,
-} = useBrBattleList({ battleEdits, selectedId, similarGroups, unitList });
+const { checked, isChecked, toggleChecked, mergeChecked, splitUnit, restoreUnit, addToReport } =
+  useBrBattleList({ battleEdits, selectedId });
 const { sharing, shareStatus, copyShare } = useBrShare({
   current,
   systemList,
@@ -1280,6 +1310,38 @@ const {
   pendingState,
   loading,
 });
+const { operationList } = useBrOperationList({
+  target: () => {
+    const entry = current.value;
+    if (level.value !== 'battle' || rangeExpansion.value || !entry) return undefined;
+    if (isNpcOnly(entry.unit.kills)) return undefined;
+    return { report: entry.unit, assignment: entry.analysis.assignment };
+  },
+  unitList: () => unitList.value,
+  pool: operationPool,
+  loadLabels,
+  generation: () => result.value,
+});
+/** 行动列表里「回来的是哪一边」：沿用「第 N 方: 前两个名字」的写法 */
+const sideLabel = (sideId: string): string => {
+  const sides = current.value?.analysis.sides ?? [];
+  const index = sides.findIndex((side) => side.id === sideId);
+  const names = (sides[index]?.parties ?? []).slice(0, 2).map(partyName).join(', ');
+  return i18n.t('br.detail.side', { n: index + 1 }) + ': ' + names;
+};
+const addRows = (picked: OperationCandidate[]) => {
+  const report = operationList.value.report;
+  if (report) {
+    addToReport(
+      report,
+      picked.map((row) => row.battle.id),
+    );
+  }
+};
+/** 点一行：这场在左侧列表里时选中它；新查到、还没加入的只能加入 */
+const selectRow = (row: OperationCandidate) => {
+  if (unitList.value.some((unit) => unit.id === row.battle.id)) selectedId.value = row.battle.id;
+};
 const { onModeChange, run } = useBrRun({
   mode,
   zkbState,
@@ -1372,6 +1434,7 @@ const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> 
   return result.value !== null;
 };
 const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapshot({
+  operationPool,
   route,
   router,
   i18n,
@@ -1395,7 +1458,7 @@ onMounted(async () => {
     await openShare(route.query.share);
     return;
   }
-  const initialEdits = editsFromQuery(route.query.bm, route.query.bs);
+  const initialEdits = editsFromQuery(route.query.bm, route.query.bs, route.query.ba);
   const ran = await startFromQuery(route.query);
   // 链接里带的手动合并/拆开：等战斗列表出来之后再套上
   if (ran && (initialEdits.merges.length || initialEdits.splits.length)) {
@@ -1503,19 +1566,8 @@ onMounted(async () => {
 .br-item-col .br-item {
   width: 100%;
 }
-.br-item-row.in-group {
-  margin-left: 12px;
-  padding-left: var(--s2);
-  border-left: 2px solid var(--border, var(--line));
-}
 .br-pick {
   margin-top: var(--s4);
-}
-.br-similar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
 }
 .br-tag {
   align-self: flex-start;
@@ -1523,10 +1575,6 @@ onMounted(async () => {
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   font-size: var(--t-sm);
-}
-.br-similar-title {
-  display: flex;
-  flex-direction: column;
 }
 .br-item-actions {
   display: flex;
@@ -1899,5 +1947,51 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   gap: var(--s4);
+}
+.br-oplist {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.br-oplist-head {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.br-oplist-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.br-oplist ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.br-oplist-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+
+.br-oplist-main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 </style>

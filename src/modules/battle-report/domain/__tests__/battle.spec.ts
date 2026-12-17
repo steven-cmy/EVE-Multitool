@@ -182,16 +182,20 @@ describe('mergeBattles', () => {
 });
 
 describe('跨星系连接的时间上限', () => {
-  const merged = (start: number, base: number) =>
+  const battles = (start: number, base: number) =>
     mergeBattles(
       engagementsOf([...fight(0, 1, 100), ...fight(start, 2, base)]),
       topology({ gates: [[1, 2]] }),
-    ).length;
+    );
+  const merged = (start: number, base: number) => battles(start, base).length;
 
   // 第一处最后一封在第 2 分钟
   it('同一批人相邻星系隔 14 分钟算一场', () => expect(merged(16, 100)).toBe(1));
 
-  it('隔 16 分钟分开', () => expect(merged(18, 100)).toBe(2));
+  it('隔 16 分钟不算追击；两边原班人马 → 按回场连接', () =>
+    expect(battles(18, 100).map((b) => b.links?.map((link) => link.kind))).toEqual([
+      ['same-sides-return'],
+    ]));
 
   it('隔 10 分钟但没有共同角色，分开', () => expect(merged(12, 500)).toBe(2));
 });
@@ -365,9 +369,8 @@ describe('track', () => {
     expect(mergeBattles(engagementsOf([...a, ...b]), topology({ gates: [[1, 2]] }))).toHaveLength(
       1,
     );
-    expect(mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }))).toHaveLength(
-      2,
-    );
+    const late = mergeBattles(engagementsOf([...a, ...c]), topology({ gates: [[1, 2]] }));
+    expect(late.map((b) => b.links?.map((link) => link.kind))).toEqual([['same-sides-return']]);
   });
 
   it('追击只收源击杀那两拨对上的交火：同星系同时间的无关混战、我方打路人都不算', async () => {
