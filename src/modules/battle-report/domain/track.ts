@@ -1,7 +1,8 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements, isPvpKill, killSides } from './engagement';
+import { clusterEngagements, isPvpKill } from './engagement';
+import { ensureKillValues } from './killValue';
 import { normalizeKills } from './normalize';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
@@ -103,9 +104,6 @@ export interface BattleExpansion {
 const byTime = (a: BattleKill, b: BattleKill) =>
   Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID;
 
-/** 这封击杀是按势力分边的（受害方和某个攻击方的势力敌对） */
-const isFactionFight = (kill: BattleKill) => !!killSides(kill).victim?.startsWith('f:');
-
 /** 要跟踪的联盟/军团：战斗里至少有两名不同角色出现的；击杀还很少（不到 4 封）时全部都跟 */
 function trackedOf(kills: BattleKill[]): PartyKey[] {
   const members = new Map<PartyKey, Set<number>>();
@@ -197,6 +195,9 @@ async function nearbyKills(
   });
 }
 
+/** 单封入口取源击杀星系前后这么久：「两拨打过」按整个星系的击杀聚拨，取短了结果会跟着窗口长短变 */
+const CONTEXT_MS = 12 * 3_600_000;
+
 /**
  * 战斗层：从源击杀出发，把对立关系相同的击杀收成一个闭包（见 related.ts），
  * 再按星门/投送/虫洞合并成战斗。跟踪的联盟/军团、取数窗口都随闭包增长，一路取到不再增加。
@@ -241,10 +242,12 @@ export async function expandBattles(
   let extensions = 0;
   const MAX_PASSES = 12;
 
+  /** 源击杀星系前后一段时间的全部击杀 */
+  const context: BattleKill[] = [];
   const merge = async (kills: BattleKill[]) => {
     const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
     const { engagements } = clusterEngagements(kills, { minKills: 1 });
-    return mergeBattles(engagements, topology, battleOptions);
+    return mergeBattles(engagements, topology, { ...battleOptions, context });
   };
 
   // 纯 NPC 击杀没有对立的各方可追：按区间查询同一套时间、地点规则，取起点星系里含它的那一场
@@ -272,15 +275,30 @@ export async function expandBattles(
     };
   }
 
-  // 势力战里同一场的人常常没有共同的联盟/军团，只靠跟踪参战方收不全：
-  // 起点星系已经取到的击杀按战斗规则先归一遍，含起点的那场是按势力分边的就整场作为起点
-  const local = input.systemKills?.length
-    ? (await merge([...input.systemKills].sort(byTime))).find((battle) =>
-        battle.kills.some((kill) => members.has(kill.killmailID)),
-      )
-    : undefined;
-  if (local?.kills.some(isFactionFight)) {
-    for (const kill of local.kills) {
+  // 单封入口要和区间查询一致：源击杀所在的那场窗口战斗整场作为起点。
+  // 只靠跟踪参战方收不全：势力战里同一场的人常常没有共同的联盟/军团，「两拨打过」也要看整个星系的击杀
+  for (const origin of sources) {
+    if (!isPvpKill(origin)) continue;
+    const at = Date.parse(origin.time);
+    // 这一大段只用来聚拨，不等估价；真正进战斗的那些再估
+    const raw = await fetchWindow(
+      source,
+      { type: 'systemID', id: origin.solarSystemID },
+      at - CONTEXT_MS,
+      Math.min(at + CONTEXT_MS, now),
+      { values: false },
+    );
+    const around = normalizeKills(raw);
+    context.push(...around);
+    const known = new Map(around.map((kill) => [kill.killmailID, kill]));
+    known.set(origin.killmailID, origin);
+    const local = (await merge([...known.values()].sort(byTime))).find((battle) =>
+      battle.kills.some((kill) => kill.killmailID === origin.killmailID),
+    );
+    const inside = new Set(local?.kills.map((kill) => kill.killmailID));
+    const used = raw.filter((kill) => inside.has(kill.killmailID));
+    await ensureKillValues(used);
+    for (const kill of normalizeKills(used)) {
       members.set(kill.killmailID, kill);
       pool.set(kill.killmailID, kill);
     }

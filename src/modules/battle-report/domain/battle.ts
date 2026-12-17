@@ -131,6 +131,8 @@ export interface BattleOptions {
   longFightPartySimilarity: number;
   /** 虫洞驻地和建筑船型 */
   env: BattleEnv;
+  /** 只用来聚拨、不参与合并的击杀：「两拨打过」要看整个星系，手里这批只是其中一部分时补上 */
+  context?: BattleKill[];
 }
 
 export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
@@ -598,7 +600,7 @@ export function mergeBattles(
   }));
   const links: UnitLink[] = [];
   const judge = new FightJudge(
-    nodes.flatMap((node) => node.engagement.kills),
+    [...(options.context ?? []), ...nodes.flatMap((node) => node.engagement.kills)],
     options.env,
   );
   const killsOf = (g: Group) => g.members.flatMap((index) => nodes[index]!.engagement.kills);

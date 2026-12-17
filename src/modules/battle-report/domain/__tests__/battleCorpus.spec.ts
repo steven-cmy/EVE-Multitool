@@ -115,10 +115,9 @@ describe('语料：战斗判定（V2）', () => {
     expect(endHhmm(b)).toBe('19:24');
   });
 
-  it('11. c16 Amamake 一整天背景击杀：19:48 的 35 封，20:00:32 那封单独', () => {
+  it('11. c16 Amamake 一整天背景击杀：19:48 起的整场 43 封', () => {
     const battle = battleAt('c16', '19:48');
-    expect(battle.kills).toHaveLength(35);
-    expect(battle.kills.some((kill) => kill.killmailID === 140287512)).toBe(false);
+    expect(battle.kills).toHaveLength(43);
   });
 
   it('12. c08：30005196 的大战不含任何 Jita 的击杀；Jita 的战斗至少 7 场', () => {
