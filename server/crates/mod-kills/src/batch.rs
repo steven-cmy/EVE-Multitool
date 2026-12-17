@@ -70,6 +70,8 @@ pub struct Query {
     pub oldest: i64,
     /// 这次查询应该带回、还没带回的待补击杀
     pub targets: HashSet<i64>,
+    /// 当前这一页已经重试过
+    pub retried: bool,
 }
 
 /// 批量查询的内存状态，重启清零。
@@ -250,6 +252,7 @@ impl Batcher {
             next_page: 1,
             oldest,
             targets,
+            retried: false,
         }))
     }
 

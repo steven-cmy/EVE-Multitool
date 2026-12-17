@@ -49,6 +49,8 @@ struct Fake {
     /// 批量查询返回什么
     list: Mutex<Vec<Value>>,
     limited: Mutex<bool>,
+    /// 接下来几次请求回 502
+    broken: Mutex<u32>,
 }
 
 async fn any(State(fake): State<Arc<Fake>>, uri: Uri) -> Response {
@@ -57,6 +59,13 @@ async fn any(State(fake): State<Arc<Fake>>, uri: Uri) -> Response {
     fake.paths.lock().unwrap().push(path.clone());
     if *fake.limited.lock().unwrap() {
         return (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "90")]).into_response();
+    }
+    {
+        let mut broken = fake.broken.lock().unwrap();
+        if *broken > 0 {
+            *broken -= 1;
+            return StatusCode::BAD_GATEWAY.into_response();
+        }
     }
     if let Some(id) = path.strip_prefix("/api/killID/") {
         let id: i64 = id.trim_end_matches('/').parse().unwrap();
@@ -255,6 +264,23 @@ async fn a_rate_limited_page_is_retried_after_the_wait() {
     let seen = paths(&fake);
     assert_eq!(seen.len(), 2);
     assert_eq!(seen[0], seen[1]);
+}
+
+#[tokio::test]
+async fn a_failed_page_is_retried_once_before_falling_back() {
+    let ts = at("2026-12-10T03:00:00Z");
+    let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 7)]).await;
+    db.want_zkb(&[1, 2], now()).await.unwrap();
+    let (fake, client) = spawn().await;
+    *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 7, 2.0), listed(1, ts, 7, 1.0)];
+    *fake.broken.lock().unwrap() = 1;
+    let mut batcher = Batcher::default();
+    assert!(zkb::step(&client, &db, &mut batcher, now()).await.is_err());
+    drain(&client, &db, &mut batcher).await;
+    let seen = paths(&fake);
+    assert_eq!(seen.len(), 2, "{seen:?}");
+    assert_eq!(seen[0], seen[1]);
+    assert!(db.get(1).await.unwrap().unwrap().zkb.is_some());
 }
 
 #[tokio::test]

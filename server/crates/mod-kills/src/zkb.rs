@@ -37,6 +37,8 @@ const FRESH_KILL_SECS: i64 = 3600;
 const FRESH_RETRY_SECS: i64 = 15 * 60;
 /// 老的击杀取不到（zKill 没收录）时，多久后才再试。
 const MISSING_RETRY_SECS: i64 = 6 * 3600;
+/// 列表查询的超时：zKill 没缓存过的查询实测要二三十秒才返回。
+const QUERY_TIMEOUT: Duration = Duration::from_secs(90);
 const BLOCK_KEY: &str = "zkill_blocked_until";
 
 #[derive(Debug)]
@@ -102,7 +104,7 @@ impl ZkillClient {
     /// `GET /api/killID/{id}/`（路径末尾的斜杠必须保留，也不能带查询串）。
     pub async fn fetch(&self, kill_id: i64) -> Result<ZkbFetched, ZkillError> {
         let url = format!("{}/api/killID/{kill_id}/", self.base);
-        let body = self.get(&url).await?;
+        let body = self.get(&url, None).await?;
         parse_response(kill_id, &body)
     }
 
@@ -113,16 +115,24 @@ impl ZkillClient {
         page: usize,
     ) -> Result<Vec<BatchEntry>, ZkillError> {
         let url = format!("{}/api/{path}/page/{page}/", self.base);
-        let body = self.get(&url).await?;
+        let body = self.get(&url, Some(QUERY_TIMEOUT)).await?;
         parse_list(&body)
     }
 
-    async fn get(&self, url: &str) -> Result<serde_json::Value, ZkillError> {
+    async fn get(
+        &self,
+        url: &str,
+        timeout: Option<Duration>,
+    ) -> Result<serde_json::Value, ZkillError> {
         let started = std::time::Instant::now();
-        let response = self
+        let mut request = self
             .http
             .get(url)
-            .header(reqwest::header::ACCEPT, "application/json")
+            .header(reqwest::header::ACCEPT, "application/json");
+        if let Some(timeout) = timeout {
+            request = request.timeout(timeout);
+        }
+        let response = request
             .send()
             .await
             .map_err(|error| ZkillError::Network(error.to_string()))?;
@@ -329,8 +339,14 @@ async fn batch_page(
                     batcher.query = Some(query);
                     wait
                 }
+                // 超时或 5xx：同一页再试一次（zKill 那边通常已经生成好了），还不行就走逐封
                 _ => {
-                    batcher.finish(query, now);
+                    if query.retried {
+                        batcher.finish(query, now);
+                    } else {
+                        query.retried = true;
+                        batcher.query = Some(query);
+                    }
                     Duration::ZERO
                 }
             };
@@ -363,6 +379,7 @@ async fn batch_page(
         batcher.finish(query, now);
     } else {
         query.next_page += 1;
+        query.retried = false;
         batcher.query = Some(query);
     }
     Ok(true)
