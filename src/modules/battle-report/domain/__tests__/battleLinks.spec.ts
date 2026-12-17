@@ -344,3 +344,100 @@ describe('打到一半被 3 小时上限切断（B2c）', () => {
     expect(merged(engagement(0, 385, crewA), engagement(390, 391, crewA.slice(0, 6)))).toBe(2);
   });
 });
+
+describe('同两方回场连接（A）', () => {
+  const STRUCTURE = 35_832;
+  const env = {
+    ...plainEnv,
+    structureTypeIDs: new Set([STRUCTURE]),
+    nonPilotTypeIDs: new Set([STRUCTURE]),
+  };
+  /** 一个回合：`x`、`y` 是两边的角色，互相各打掉一艘 */
+  const round = (minute: number, system: number, x: number[], y: number[]) => {
+    const who = (a: number, ids: number[]) => ids.map((ch) => ({ a, ch }));
+    return [
+      kill(minute, { a: 2, ch: y[0]! }, who(1, x), { solarSystemID: system }),
+      kill(minute + 1, { a: 1, ch: x[0]! }, who(2, y), { solarSystemID: system }),
+    ];
+  };
+  const X = range(100, 10);
+  const Y = range(200, 10);
+  const battles = (kills: ReturnType<typeof round>) =>
+    mergeBattles(clusterEngagements(kills, { minKills: 1 }).engagements, topology(), { env });
+  const returns = (kills: ReturnType<typeof round>) =>
+    battles(kills)
+      .flatMap((battle) => battle.links ?? [])
+      .filter((link) => link.kind === 'same-sides-return').length;
+  const back = (ids: number[], count: number, fresh: number) => [
+    ...ids.slice(0, count),
+    ...range(fresh, ids.length - count),
+  ];
+
+  it('45 分钟后在很远的星系再打，两边各回来 4 人 → 一场', () => {
+    const kills = [...round(0, 1, X, Y), ...round(46, 2, back(X, 4, 300), back(Y, 4, 400))];
+    expect(battles(kills)).toHaveLength(1);
+    expect(returns(kills)).toBe(1);
+  });
+
+  it('隔 61 分钟 → 两场', () => {
+    const kills = [...round(0, 1, X, Y), ...round(62, 2, back(X, 4, 300), back(Y, 4, 400))];
+    expect(battles(kills)).toHaveLength(2);
+  });
+
+  it('一边全换了新人 → 两场', () => {
+    const kills = [...round(0, 1, X, Y), ...round(46, 2, back(X, 4, 300), range(400, 10))];
+    expect(battles(kills)).toHaveLength(2);
+  });
+
+  it('一边 10 人只回来 1 人 → 两场', () => {
+    const kills = [...round(0, 1, X, Y), ...round(46, 2, back(X, 4, 300), back(Y, 1, 400))];
+    expect(battles(kills)).toHaveLength(2);
+  });
+
+  it('40 人的一边回来 3 人（够 3 人）、另一边 4/10 → 一场', () => {
+    const many = range(100, 40);
+    const kills = [...round(0, 1, many, Y), ...round(46, 2, back(many, 3, 500), back(Y, 4, 400))];
+    expect(battles(kills)).toHaveLength(1);
+  });
+
+  it('第二回合对面只有建筑被打 → 不连', () => {
+    const kills = [
+      ...round(0, 1, X, Y),
+      kill(
+        46,
+        { a: 2, ship: STRUCTURE },
+        X.map((ch) => ({ a: 1, ch })),
+        { solarSystemID: 2 },
+      ),
+      kill(
+        47,
+        { a: 2, ship: STRUCTURE },
+        X.map((ch) => ({ a: 1, ch })),
+        { solarSystemID: 2 },
+      ),
+    ];
+    expect(returns(kills)).toBe(0);
+  });
+
+  it('合并后超过 3 小时 → 不连', () => {
+    const long = range(0, 12).flatMap((n) => round(n * 14, 1, X, Y));
+    const kills = [...long, ...round(200, 2, X, Y)];
+    expect(returns(kills)).toBe(0);
+  });
+
+  it('纯 NPC 的击杀不参与', () => {
+    const rats = [46, 47].map((minute) =>
+      kill(minute, { a: 1, ch: 100 }, [{}], {
+        solarSystemID: 2,
+        zkb: { totalValue: 1, points: 1, npc: true, solo: false, awox: false, labels: [] },
+      }),
+    );
+    expect(returns([...round(0, 1, X, Y), ...rats])).toBe(0);
+  });
+
+  it('三个回合先后回场 → 一场三段', () => {
+    const kills = [...round(0, 1, X, Y), ...round(53, 2, X, Y), ...round(78, 3, X, Y)];
+    expect(battles(kills)).toHaveLength(1);
+    expect(returns(kills)).toBe(2);
+  });
+});
