@@ -158,7 +158,7 @@ describe('语料：战斗判定（V2）', () => {
     const later = battleAt('c23', '14:21');
     expect(first.kills).toHaveLength(45);
     expect(later.kills).toHaveLength(27);
-    expect([later.kills[0]!.killmailID, later.kills.at(-1)!.killmailID]).toEqual([
+    expect([later.kills[0]!.killmailID, later.kills[later.kills.length - 1]!.killmailID]).toEqual([
       140007222, 140007457,
     ]);
     const { assignment } = clusterSides(first.kills, { env: corpusEnv });
