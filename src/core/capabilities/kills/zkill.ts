@@ -155,6 +155,36 @@ export function adaptZkillKillmail(raw: RawZkillKillmail): BattleKillmail {
   };
 }
 
+/** `/api/stats/` 支持的实体（这里只列本站用到的） */
+export type ZkillStatsType = 'characterID' | 'corporationID' | 'allianceID';
+
+/** 统计接口返回的部分字段；新角色或没有记录时大多缺省 */
+export interface ZkillStats {
+  shipsDestroyed?: number;
+  shipsLost?: number;
+  iskDestroyed?: number;
+  iskLost?: number;
+  soloKills?: number;
+  dangerRatio?: number;
+  gangRatio?: number;
+  soloRatio?: number;
+  avgGangSize?: number;
+  /** 统计生成时间（秒） */
+  epoch?: number;
+  topAllTime?: {
+    type: string;
+    data: { kills: number; shipTypeID?: number; solarSystemID?: number }[];
+  }[];
+}
+
+/** 末尾的 `/kills/` 是榜单排序方式；不写会被 302 重定向 */
+export function buildZkillStatsPath(type: ZkillStatsType, id: number): string {
+  if (!isPositiveInt(id)) {
+    throw new Error(`zkill: bad entity id ${id}`);
+  }
+  return `/stats/${type}/${id}/kills/`;
+}
+
 export interface ZkillClientOptions {
   fetch?: typeof fetch;
   now?: () => number;
@@ -197,12 +227,12 @@ export function createZkillClient(options: ZkillClientOptions = {}) {
   const defaultTtlMs = options.defaultTtlMs ?? 3_600_000;
   const defaultRetryAfterMs = options.defaultRetryAfterMs ?? 60_000;
 
-  const cache = new Map<string, { expiresAt: number; data: BattleKillmail[] }>();
-  const inflight = new Map<string, Promise<BattleKillmail[]>>();
+  const cache = new Map<string, { expiresAt: number; data: unknown }>();
+  const inflight = new Map<string, Promise<unknown>>();
   let queue: Promise<unknown> = Promise.resolve();
   let lastRequestAt = 0;
 
-  const request = async (path: string): Promise<BattleKillmail[]> => {
+  const request = async <T>(path: string, parse: (body: unknown) => T | undefined): Promise<T> => {
     let attempt = 0;
     for (;;) {
       const wait = lastRequestAt + minIntervalMs - now();
@@ -223,14 +253,14 @@ export function createZkillClient(options: ZkillClientOptions = {}) {
 
       if (response?.ok) {
         const body: unknown = await response.json();
-        if (!Array.isArray(body)) {
+        const data = parse(body);
+        if (data === undefined) {
           const message =
             body && typeof body === 'object' && 'error' in body
               ? String(body.error)
               : 'bad response';
           throw new ZkillError(`zkill: ${message}`, response.status);
         }
-        const data = (body as RawZkillKillmail[]).map(adaptZkillKillmail);
         const ttl = parseMaxAgeMs(response.headers.get('cache-control')) ?? defaultTtlMs;
         cache.set(path, { expiresAt: now() + ttl, data });
         return data;
@@ -261,17 +291,17 @@ export function createZkillClient(options: ZkillClientOptions = {}) {
     }
   };
 
-  const getKillmails = (query: ZkillQuery): Promise<BattleKillmail[]> => {
-    const path = buildZkillPath(query);
+  /** 所有端点共用同一条队列、缓存和限速 */
+  const load = <T>(path: string, parse: (body: unknown) => T | undefined): Promise<T> => {
     const cached = cache.get(path);
     if (cached && cached.expiresAt > now()) {
-      return Promise.resolve(cached.data);
+      return Promise.resolve(cached.data as T);
     }
     const running = inflight.get(path);
     if (running) {
-      return running;
+      return running as Promise<T>;
     }
-    const task = queue.then(() => request(path));
+    const task = queue.then(() => request(path, parse));
     // 队列里前一个失败不能拖垮后一个
     queue = task.catch(() => undefined);
     const tracked = task.finally(() => inflight.delete(path));
@@ -279,7 +309,19 @@ export function createZkillClient(options: ZkillClientOptions = {}) {
     return tracked;
   };
 
-  return { getKillmails };
+  const getKillmails = (query: ZkillQuery): Promise<BattleKillmail[]> =>
+    load(buildZkillPath(query), (body) =>
+      Array.isArray(body) ? (body as RawZkillKillmail[]).map(adaptZkillKillmail) : undefined,
+    );
+
+  const getStats = (type: ZkillStatsType, id: number): Promise<ZkillStats> =>
+    load(buildZkillStatsPath(type, id), (body) =>
+      body && typeof body === 'object' && !Array.isArray(body) && !('error' in body)
+        ? (body as ZkillStats)
+        : undefined,
+    );
+
+  return { getKillmails, getStats };
 }
 
 export type ZkillClient = ReturnType<typeof createZkillClient>;
