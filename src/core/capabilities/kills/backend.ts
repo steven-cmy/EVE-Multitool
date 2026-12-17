@@ -82,6 +82,10 @@ export interface KillWindowSource {
   zkbPending(): number;
   /** 补全进度：当前这次查询里缺 zkb 的总封数，和其中已经补到的 */
   zkbProgress(): { done: number; total: number };
+  /**
+   * 这次查询里因 zKill 响应慢改走逐封的封数和其中已补到的；没有还在逐封补的返回 `undefined`。
+   */
+  zkbSlow(): Promise<{ done: number; total: number } | undefined>;
   /** 只按 ID 重读还缺 zkb 的那几封，返回这次读到带 zkb 的 */
   refillZkb(): Promise<BattleKillmail[]>;
   /** 把还缺的重新登记一次（用户点“刷新”时） */
@@ -112,6 +116,9 @@ export function createBackendKillSource(
   const unknown = new Set<number>();
   /** 按 ID 重读拿到的 zkb：窗口响应带缓存，之后读到的旧数据用它补上 */
   const filled = new Map<number, ZkbInfo>();
+
+  /** 这次查询第一次登记前的后端累计数，慢查询按差值算 */
+  let slowBase: Promise<KillsStatus | undefined> | undefined;
 
   const forget = (id: number) => {
     outstanding.delete(id);
@@ -151,6 +158,9 @@ export function createBackendKillSource(
 
   /** 登记失败时撤掉记录，下次读到还会再试 */
   const register = async (ids: number[]): Promise<void> => {
+    if (!ids.length) return;
+    slowBase ??= getJson<KillsStatus>('/v1/kills/status');
+    await slowBase;
     for (let at = 0; at < ids.length; at += ZKB_REQUEST_MAX) {
       const chunk = ids.slice(at, at + ZKB_REQUEST_MAX);
       for (const id of chunk) registered.add(id);
@@ -203,6 +213,13 @@ export function createBackendKillSource(
   return {
     zkbPending: () => outstanding.size,
     zkbProgress: () => ({ done: tracked.size - outstanding.size, total: tracked.size }),
+    async zkbSlow() {
+      const [before, after] = [await slowBase, await getJson<KillsStatus>('/v1/kills/status')];
+      if (!before || !after) return undefined;
+      const total = (after.zkbSlowKills ?? 0) - (before.zkbSlowKills ?? 0);
+      const done = Math.max(0, (after.zkbSlowFilled ?? 0) - (before.zkbSlowFilled ?? 0));
+      return total > done ? { done, total } : undefined;
+    },
     async refillZkb() {
       const ids = [...outstanding];
       const found: BattleKillmail[] = [];
@@ -233,6 +250,7 @@ export function createBackendKillSource(
     resetZkb() {
       outstanding.clear();
       tracked.clear();
+      slowBase = undefined;
     },
     async getKillmails(query) {
       // 单封击杀先问后端，库里有就不用让浏览器去访问 zKill

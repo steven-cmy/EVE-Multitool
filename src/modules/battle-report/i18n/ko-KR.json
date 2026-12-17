@@ -253,7 +253,8 @@
       "values": "가치 계산: 아이템 {total}종 중 {done}종 조회",
       "track": "각 세력 추적 중: 얼라이언스/코퍼레이션 {done}/{total} ({kills}건 수집)",
       "labels": "이름 가져오는 중: {done}/{total}",
-      "zkb": "zKill 데이터 보충: {total}건 중 {done}건"
+      "zkb": "일괄 보완 중",
+      "zkbSlow": "zKillboard 응답이 느려 하나씩 보완 중 {done}/{total}"
     },
     "value": {
       "estimate": "추정",

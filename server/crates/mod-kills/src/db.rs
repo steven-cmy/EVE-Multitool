@@ -29,6 +29,10 @@ pub const MAX_RESULT: i64 = 20_000;
 const BATCH_FETCHES_KEY: &str = "zkb_batch_fetches";
 const BATCH_FILLED_KEY: &str = "zkb_batch_filled";
 const BATCH_INSERTED_KEY: &str = "zkb_batch_inserted";
+const SLOW_QUERIES_KEY: &str = "zkb_slow_queries";
+const SLOW_KILLS_KEY: &str = "zkb_slow_kills";
+const SLOW_FILLED_KEY: &str = "zkb_slow_filled";
+const RETRY_PENDING_KEY: &str = "zkb_retry_pending";
 
 fn add_named(
     named: &mut std::collections::HashSet<Entity>,
@@ -582,21 +586,20 @@ impl KillsDb {
         Ok(wanted)
     }
 
-    /// 下一封该去 zKill 取 zkb 的击杀：最近登记的优先，跳过还没到重试时间的。返回 (id, 击杀时间)。
-    pub async fn next_wanted_zkb(
-        &self,
-        now: i64,
-        ttl: i64,
-    ) -> Result<Option<(i64, i64)>, sqlx::Error> {
+    /// 该去 zKill 取 zkb 的击杀，按优先级：最近登记的优先，跳过还没到重试时间的。(id, 击杀时间)。
+    pub async fn wanted_queue(&self, now: i64, ttl: i64) -> Result<Vec<(i64, i64)>, sqlx::Error> {
         self.ready().await?;
-        let row = sqlx::query(
-            "SELECT kill_id, ts FROM kills_kill WHERE has_zkb = 0 AND zkb_wanted > ? AND zkb_next_try <= ? ORDER BY zkb_wanted DESC, kill_id DESC LIMIT 1",
+        let rows = sqlx::query(
+            "SELECT kill_id, ts FROM kills_kill WHERE has_zkb = 0 AND zkb_wanted > ? AND zkb_next_try <= ? ORDER BY zkb_wanted DESC, kill_id DESC LIMIT 20000",
         )
         .bind(now - ttl)
         .bind(now)
-        .fetch_optional(&self.pool)
+        .fetch_all(&self.pool)
         .await?;
-        Ok(row.map(|row| (row.get::<i64, _>(0), row.get::<i64, _>(1))))
+        Ok(rows
+            .iter()
+            .map(|row| (row.get::<i64, _>(0), row.get::<i64, _>(1)))
+            .collect())
     }
 
     /// 用 zKill 的回答补上这封击杀的 zkb；只改 zkb 相关的列，已经有 zkb 的不动。
@@ -714,6 +717,27 @@ impl KillsDb {
     /// 记一次批量请求。
     pub async fn count_batch_fetch(&self) -> Result<(), sqlx::Error> {
         self.add_state(BATCH_FETCHES_KEY, 1).await
+    }
+
+    /// 一次批量查询超时或出错，`kills` 封改走逐封。
+    pub async fn count_slow_batch(&self, kills: usize) -> Result<(), sqlx::Error> {
+        self.add_state(SLOW_QUERIES_KEY, 1).await?;
+        self.add_state(SLOW_KILLS_KEY, i64::try_from(kills).unwrap_or(i64::MAX))
+            .await
+    }
+
+    /// 改走逐封的击杀又补上了几封。
+    pub async fn count_slow_filled(&self, kills: usize) -> Result<(), sqlx::Error> {
+        if kills == 0 {
+            return Ok(());
+        }
+        self.add_state(SLOW_FILLED_KEY, i64::try_from(kills).unwrap_or(i64::MAX))
+            .await
+    }
+
+    pub async fn set_retry_pending(&self, count: usize) -> Result<(), sqlx::Error> {
+        self.set_state_i64(RETRY_PENDING_KEY, i64::try_from(count).unwrap_or(i64::MAX))
+            .await
     }
 
     async fn add_state(&self, key: &str, amount: i64) -> Result<(), sqlx::Error> {
@@ -1249,6 +1273,10 @@ impl KillsDb {
             zkb_batch_fetches: self.state_value(BATCH_FETCHES_KEY).await?.unwrap_or(0),
             zkb_batch_filled: self.state_value(BATCH_FILLED_KEY).await?.unwrap_or(0),
             zkb_batch_inserted: self.state_value(BATCH_INSERTED_KEY).await?.unwrap_or(0),
+            zkb_slow_queries: self.state_value(SLOW_QUERIES_KEY).await?.unwrap_or(0),
+            zkb_slow_kills: self.state_value(SLOW_KILLS_KEY).await?.unwrap_or(0),
+            zkb_slow_filled: self.state_value(SLOW_FILLED_KEY).await?.unwrap_or(0),
+            zkb_retry_pending: self.state_value(RETRY_PENDING_KEY).await?.unwrap_or(0),
             pinned_kills: self
                 .count("SELECT COUNT(DISTINCT kill_id) FROM kills_share_kill")
                 .await?,

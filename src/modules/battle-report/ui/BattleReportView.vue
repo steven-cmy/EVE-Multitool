@@ -156,6 +156,7 @@
           <BrProgress
             :info="{ stage: 'zkb', done: zkbBar.done, total: zkbBar.total }"
             :stopped="zkbBar.stopped"
+            :slow="zkbBar.slow"
           />
           <n-button v-if="zkbBar.stopped" size="small" @click="retryZkb">
             {{ $t('br.refill.retry') }}

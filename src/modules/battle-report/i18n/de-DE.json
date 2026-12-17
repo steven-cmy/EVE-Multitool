@@ -253,7 +253,8 @@
       "values": "Bewertung: {done} von {total} Gegenstandstypen geladen",
       "track": "Verfolge die Parteien: Allianz/Corp {done}/{total} (bisher {kills} Abschüsse)",
       "labels": "Lade Namen: {done}/{total}",
-      "zkb": "zKill-Daten ergänzen: {done} von {total} Kills"
+      "zkb": "Ergänzung in Stapeln",
+      "zkbSlow": "zKillboard antwortet langsam, Ergänzung einzeln {done}/{total}"
     },
     "value": {
       "estimate": "geschätzt",

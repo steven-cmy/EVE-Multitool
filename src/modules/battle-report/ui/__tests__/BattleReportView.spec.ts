@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
 import type { BattleKillmail } from '@/modules/battle-report/domain/types';
 import BattleReportView from '../BattleReportView.vue';
+import BrProgress from '../BrProgress.vue';
 
 const NOW = Date.now();
 const mk = (id: number, minutesAgo: number, victim: number, attacker: number): BattleKillmail => ({
@@ -45,6 +46,7 @@ let zkbPendingCount = 0;
 let zkbTotal = 0;
 const refillZkb = vi.fn(async (): Promise<BattleKillmail[]> => []);
 const retryZkb = vi.fn(async () => undefined);
+const zkbSlow = vi.fn(async (): Promise<{ done: number; total: number } | undefined> => undefined);
 vi.mock('@/core/capabilities/kills', () => ({
   killSource: {
     getKillmails: (q: never) => getKillmails(q),
@@ -52,6 +54,7 @@ vi.mock('@/core/capabilities/kills', () => ({
     zkbProgress: () => ({ done: zkbTotal - zkbPendingCount, total: zkbTotal }),
     refillZkb: () => refillZkb(),
     retryZkb: () => retryZkb(),
+    zkbSlow: () => zkbSlow(),
     resetZkb: () => undefined,
   },
 }));
@@ -252,6 +255,8 @@ describe('战报页面', () => {
       refillZkb.mockReset();
       refillZkb.mockImplementation(async () => []);
       retryZkb.mockClear();
+      zkbSlow.mockReset();
+      zkbSlow.mockImplementation(async () => undefined);
       KILLS.splice(0, KILLS.length, ...original);
     });
     const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
@@ -283,7 +288,7 @@ describe('战报页面', () => {
 
     const range = () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) });
     const advance = async () => {
-      await vi.advanceTimersByTimeAsync(20_000);
+      await vi.advanceTimersByTimeAsync(3_000);
       await flushPromises();
     };
 
@@ -293,14 +298,16 @@ describe('战报页面', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const wrapper = await mountView(range());
       const bar = () => wrapper.find('.br-refill');
-      expect(bar().text()).toContain('0 of 2');
+      const info = () => wrapper.findComponent(BrProgress).props('info');
+      expect(bar().text()).toContain('Filling in batches');
+      expect(info()).toMatchObject({ done: 0, total: 2 });
       const fetches = getKillmails.mock.calls.length;
       refillZkb.mockImplementationOnce(async () => {
         zkbPendingCount = 1;
         return [];
       });
       await advance();
-      expect(bar().text()).toContain('1 of 2');
+      expect(info()).toMatchObject({ done: 1, total: 2 });
       expect(getKillmails.mock.calls.length).toBe(fetches);
       refillZkb.mockImplementationOnce(async () => {
         zkbPendingCount = 0;
@@ -315,19 +322,35 @@ describe('战报页面', () => {
       expect(refillZkb).toHaveBeenCalledTimes(2);
     });
 
-    it('45 轮还没补完：停下并给出刷新按钮，点了重新登记、重新轮询', async () => {
+    it('zKill 响应慢改走逐封时，进度条的标签带逐封计数', async () => {
+      zkbPendingCount = 30;
+      zkbTotal = 40;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(range());
+      const text = () => wrapper.find('.br-refill').text();
+      await advance();
+      expect(text()).toBe('Filling in batches');
+      zkbSlow.mockImplementation(async () => ({ done: 12, total: 37 }));
+      await advance();
+      expect(text()).toContain('one by one 12/37');
+      zkbSlow.mockImplementation(async () => undefined);
+      await advance();
+      expect(text()).toBe('Filling in batches');
+    });
+
+    it('300 轮还没补完：停下并给出刷新按钮，点了重新登记、重新轮询', async () => {
       zkbPendingCount = 1;
       zkbTotal = 3;
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const wrapper = await mountView(range());
-      for (let round = 0; round < 46; round += 1) await advance();
-      expect(refillZkb).toHaveBeenCalledTimes(45);
+      for (let round = 0; round < 301; round += 1) await advance();
+      expect(refillZkb).toHaveBeenCalledTimes(300);
       expect(wrapper.find('.br-refill').text()).toContain('1 kills still missing data');
       await wrapper.find('.br-refill button').trigger('click');
       await flushPromises();
       expect(retryZkb).toHaveBeenCalledTimes(1);
       await advance();
-      expect(refillZkb).toHaveBeenCalledTimes(46);
+      expect(refillZkb).toHaveBeenCalledTimes(301);
     });
   });
 

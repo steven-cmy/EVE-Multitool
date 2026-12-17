@@ -815,6 +815,26 @@ export interface components {
              * @description 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
              */
             zkbQueue: number;
+            /**
+             * Format: int64
+             * @description 等着在后台重试一次的批量查询数
+             */
+            zkbRetryPending: number;
+            /**
+             * Format: int64
+             * @description 其中已经补上的累计封数
+             */
+            zkbSlowFilled: number;
+            /**
+             * Format: int64
+             * @description 因此改走逐封的击杀累计封数
+             */
+            zkbSlowKills: number;
+            /**
+             * Format: int64
+             * @description 超时或出错、改走逐封的批量查询累计次数
+             */
+            zkbSlowQueries: number;
         };
         LogBufferInfo: {
             capacity: number;

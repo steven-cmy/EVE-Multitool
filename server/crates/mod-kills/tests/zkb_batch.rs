@@ -13,8 +13,9 @@ use eve_mod_kills::batch::Batcher;
 use eve_mod_kills::db::KillsDb;
 use eve_mod_kills::model::ArchiveKill;
 use eve_mod_kills::time::{format_iso, parse_iso};
-use eve_mod_kills::zkb::{self, ZkillClient, ZkillError};
+use eve_mod_kills::zkb::{self, Step, ZkillClient, ZkillError};
 use serde_json::{json, Value};
+use tokio::sync::Mutex as AsyncMutex;
 
 const SYSTEM: i64 = 30_005_196;
 
@@ -51,6 +52,8 @@ struct Fake {
     limited: Mutex<bool>,
     /// 接下来几次请求回 502
     broken: Mutex<u32>,
+    /// 批量查询拖多久才回
+    stall: Mutex<Duration>,
 }
 
 async fn any(State(fake): State<Arc<Fake>>, uri: Uri) -> Response {
@@ -72,6 +75,8 @@ async fn any(State(fake): State<Arc<Fake>>, uri: Uri) -> Response {
         return Json(json!([{"killmail_id": id, "zkb": {"hash": "single", "totalValue": 1.0}}]))
             .into_response();
     }
+    let stall = *fake.stall.lock().unwrap();
+    tokio::time::sleep(stall).await;
     Json(Value::Array(fake.list.lock().unwrap().clone())).into_response()
 }
 
@@ -101,7 +106,7 @@ fn paths(fake: &Fake) -> Vec<String> {
     fake.paths.lock().unwrap().clone()
 }
 
-async fn drain(client: &ZkillClient, db: &KillsDb, batcher: &mut Batcher) {
+async fn drain(client: &ZkillClient, db: &KillsDb, batcher: &AsyncMutex<Batcher>) {
     for _ in 0..20 {
         if !zkb::step(client, db, batcher, now()).await.unwrap() {
             return;
@@ -124,7 +129,7 @@ async fn one_query_fills_the_system_and_stores_unknown_kills() {
     ];
     // zKill 那份的字段可能和归档的不完全一样
     fake.list.lock().unwrap()[3]["victim"]["damage_taken"] = json!(2);
-    drain(&client, &db, &mut Batcher::default()).await;
+    drain(&client, &db, &AsyncMutex::default()).await;
 
     assert_eq!(
         paths(&fake),
@@ -162,13 +167,13 @@ async fn values_already_stored_are_not_overwritten() {
     let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 7), esi(3, ts + 2, 7)]).await;
     db.want_zkb(&[1], now()).await.unwrap();
     let (fake, client) = spawn().await;
-    drain(&client, &db, &mut Batcher::default()).await;
+    drain(&client, &db, &AsyncMutex::default()).await;
     assert_eq!(paths(&fake), ["/api/killID/1/"], "a single wanted kill");
 
     db.want_zkb(&[2, 3], now()).await.unwrap();
     *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 7, 2.0), listed(1, ts, 7, 99.0)];
-    let mut batcher = Batcher::default();
-    assert!(zkb::step(&client, &db, &mut batcher, now()).await.unwrap());
+    let batcher = AsyncMutex::new(Batcher::default());
+    assert!(zkb::step(&client, &db, &batcher, now()).await.unwrap());
     let kill = db.get(1).await.unwrap().unwrap();
     assert_eq!(kill.zkb.unwrap().total_value, 1.0);
 }
@@ -183,7 +188,7 @@ async fn a_busy_system_is_queried_by_alliance_and_stops_at_the_oldest_target() {
     db.want_zkb(&[1, 2], now()).await.unwrap();
     let (fake, client) = spawn().await;
     *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 7, 2.0), listed(1, ts, 7, 1.0)];
-    drain(&client, &db, &mut Batcher::default()).await;
+    drain(&client, &db, &AsyncMutex::default()).await;
     assert_eq!(
         paths(&fake),
         [format!(
@@ -200,7 +205,7 @@ async fn scattered_kills_in_a_busy_system_are_fetched_one_by_one() {
     let db = db_with(&kills).await;
     db.want_zkb(&[1, 2], now()).await.unwrap();
     let (fake, client) = spawn().await;
-    drain(&client, &db, &mut Batcher::default()).await;
+    drain(&client, &db, &AsyncMutex::default()).await;
     assert_eq!(paths(&fake), ["/api/killID/2/", "/api/killID/1/"]);
 }
 
@@ -210,8 +215,8 @@ async fn kills_the_query_did_not_return_fall_back_to_single_requests() {
     let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 7), esi(3, ts + 2, 7)]).await;
     db.want_zkb(&[1, 2, 3], now()).await.unwrap();
     let (fake, client) = spawn().await;
-    let mut batcher = Batcher::default();
-    drain(&client, &db, &mut batcher).await;
+    let batcher = AsyncMutex::new(Batcher::default());
+    drain(&client, &db, &batcher).await;
     let seen = paths(&fake);
     assert_eq!(seen.len(), 4, "{seen:?}");
     assert!(seen[0].starts_with("/api/solarSystemID/"));
@@ -226,16 +231,16 @@ async fn the_same_path_is_not_requested_again_within_an_hour() {
     let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 8), esi(3, ts + 2, 9)]).await;
     let (fake, client) = spawn().await;
     *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 8, 2.0), listed(1, ts, 7, 1.0)];
-    let mut batcher = Batcher::default();
+    let batcher = AsyncMutex::new(Batcher::default());
     db.want_zkb(&[1, 2], now()).await.unwrap();
-    drain(&client, &db, &mut batcher).await;
+    drain(&client, &db, &batcher).await;
     assert_eq!(paths(&fake).len(), 1);
 
     db.insert_archive(&[serde_json::from_value(esi(4, ts + 3, 9)).unwrap()])
         .await
         .unwrap();
     db.want_zkb(&[3, 4], now()).await.unwrap();
-    drain(&client, &db, &mut batcher).await;
+    drain(&client, &db, &batcher).await;
     let seen = paths(&fake);
     assert_eq!(
         seen.iter()
@@ -253,34 +258,102 @@ async fn a_rate_limited_page_is_retried_after_the_wait() {
     db.want_zkb(&[1, 2], now()).await.unwrap();
     let (fake, client) = spawn().await;
     *fake.limited.lock().unwrap() = true;
-    let mut batcher = Batcher::default();
-    match zkb::step(&client, &db, &mut batcher, now()).await {
+    let batcher = AsyncMutex::new(Batcher::default());
+    match zkb::step(&client, &db, &batcher, now()).await {
         Err((ZkillError::Blocked(_), wait)) => assert_eq!(wait, Duration::from_secs(90)),
         other => panic!("expected a block, got {other:?}"),
     }
     *fake.limited.lock().unwrap() = false;
     *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 7, 2.0), listed(1, ts, 7, 1.0)];
-    drain(&client, &db, &mut batcher).await;
+    drain(&client, &db, &batcher).await;
     let seen = paths(&fake);
     assert_eq!(seen.len(), 2);
     assert_eq!(seen[0], seen[1]);
 }
 
 #[tokio::test]
-async fn a_failed_page_is_retried_once_before_falling_back() {
+async fn a_slow_query_falls_back_to_single_requests_and_is_retried_once() {
     let ts = at("2026-12-10T03:00:00Z");
     let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 7)]).await;
     db.want_zkb(&[1, 2], now()).await.unwrap();
     let (fake, client) = spawn().await;
-    *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 7, 2.0), listed(1, ts, 7, 1.0)];
-    *fake.broken.lock().unwrap() = 1;
-    let mut batcher = Batcher::default();
-    assert!(zkb::step(&client, &db, &mut batcher, now()).await.is_err());
-    drain(&client, &db, &mut batcher).await;
+    let client = client.with_query_timeout(Duration::from_millis(100));
+    *fake.stall.lock().unwrap() = Duration::from_secs(1);
+    let batcher = AsyncMutex::new(Batcher::default());
+    assert!(matches!(
+        zkb::step(&client, &db, &batcher, now()).await,
+        Err((ZkillError::Timeout, wait)) if wait.is_zero()
+    ));
+    let status = db.status(90).await.unwrap();
+    assert_eq!(
+        (
+            status.zkb_slow_queries,
+            status.zkb_slow_kills,
+            status.zkb_retry_pending
+        ),
+        (1, 2, 1)
+    );
+
+    drain(&client, &db, &batcher).await;
     let seen = paths(&fake);
-    assert_eq!(seen.len(), 2, "{seen:?}");
-    assert_eq!(seen[0], seen[1]);
-    assert!(db.get(1).await.unwrap().unwrap().zkb.is_some());
+    assert_eq!(seen.len(), 3, "no immediate retry: {seen:?}");
+    assert!(seen[1..]
+        .iter()
+        .all(|path| path.starts_with("/api/killID/")));
+    assert_eq!(db.status(90).await.unwrap().zkb_slow_filled, 2);
+
+    // 五分钟后再请求一次，再超时就放弃
+    assert!(zkb::step(&client, &db, &batcher, now() + 301)
+        .await
+        .is_err());
+    assert_eq!(paths(&fake).len(), 4);
+    assert_eq!(paths(&fake)[3], paths(&fake)[0]);
+    assert!(!zkb::step(&client, &db, &batcher, now() + 900)
+        .await
+        .unwrap());
+    assert_eq!(paths(&fake).len(), 4);
+    let status = db.status(90).await.unwrap();
+    assert_eq!((status.zkb_slow_queries, status.zkb_retry_pending), (1, 0));
+}
+
+#[tokio::test]
+async fn a_successful_retry_stores_what_it_returns() {
+    let ts = at("2026-12-10T03:00:00Z");
+    let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 7)]).await;
+    db.want_zkb(&[1, 2], now()).await.unwrap();
+    let (fake, client) = spawn().await;
+    *fake.broken.lock().unwrap() = 1;
+    let batcher = AsyncMutex::new(Batcher::default());
+    assert!(zkb::step(&client, &db, &batcher, now()).await.is_err());
+    drain(&client, &db, &batcher).await;
+    *fake.list.lock().unwrap() = vec![listed(3, ts + 2, 7, 3.0)];
+    assert!(zkb::step(&client, &db, &batcher, now() + 301)
+        .await
+        .unwrap());
+    assert!(db.get(3).await.unwrap().is_some());
+    assert_eq!(db.status(90).await.unwrap().zkb_retry_pending, 0);
+}
+
+#[tokio::test]
+async fn a_hanging_batch_query_does_not_block_single_requests() {
+    let ts = at("2026-12-10T03:00:00Z");
+    let mut elsewhere = esi(3, ts, 9);
+    elsewhere["solar_system_id"] = json!(SYSTEM + 1);
+    let db = db_with(&[esi(1, ts, 7), esi(2, ts + 1, 7), elsewhere]).await;
+    db.want_zkb(&[1, 2, 3], now()).await.unwrap();
+    let (fake, client) = spawn().await;
+    *fake.stall.lock().unwrap() = Duration::from_millis(1500);
+    let batcher = AsyncMutex::new(Batcher::default());
+    let batch = zkb::batch_step(&client, &db, &batcher, now());
+    let single = async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let step = zkb::single_step(&client, &db, &batcher, now()).await;
+        (step.unwrap(), paths(&fake))
+    };
+    let (batch, (step, seen)) = tokio::join!(batch, single);
+    assert_eq!(batch.unwrap(), Step::Sent);
+    assert_eq!(step, Step::Sent);
+    assert_eq!(seen.last().unwrap(), "/api/killID/3/");
 }
 
 #[tokio::test]
@@ -291,7 +364,7 @@ async fn recent_kills_may_be_queried_by_past_seconds() {
     db.want_zkb(&[1, 2], now()).await.unwrap();
     let (fake, client) = spawn().await;
     *fake.list.lock().unwrap() = vec![listed(2, ts + 1, 8, 2.0), listed(1, ts, 7, 1.0)];
-    drain(&client, &db, &mut Batcher::default()).await;
+    drain(&client, &db, &AsyncMutex::default()).await;
     let seen = paths(&fake);
     assert_eq!(seen.len(), 1);
     assert!(

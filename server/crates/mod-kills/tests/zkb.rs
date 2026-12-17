@@ -12,7 +12,6 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use eve_mod_kills::batch::Batcher;
 use eve_mod_kills::db::KillsDb;
 use eve_mod_kills::http::{self, KillsState};
 use eve_mod_kills::model::ArchiveKill;
@@ -144,7 +143,7 @@ fn router(db: &Arc<KillsDb>) -> Router {
 async fn nothing_is_fetched_until_someone_asks() {
     let db = db_with_archive_kills().await;
     let (fake, client) = spawn(Reply::Found).await;
-    assert!(!zkb::step(&client, &db, &mut Batcher::default(), now())
+    assert!(!zkb::step(&client, &db, &Default::default(), now())
         .await
         .unwrap());
     assert_eq!(fake.hits.load(Ordering::SeqCst), 0);
@@ -162,11 +161,11 @@ async fn requested_kills_are_filled_once_and_never_refetched() {
     assert_eq!(body["known"], 1, "999 is not in the database");
     assert_eq!(body["pending"], 1);
 
-    assert!(zkb::step(&client, &db, &mut Batcher::default(), now())
+    assert!(zkb::step(&client, &db, &Default::default(), now())
         .await
         .unwrap());
     assert!(
-        !zkb::step(&client, &db, &mut Batcher::default(), now())
+        !zkb::step(&client, &db, &Default::default(), now())
             .await
             .unwrap(),
         "only kill 1 was wanted"
@@ -193,7 +192,7 @@ async fn requested_kills_are_filled_once_and_never_refetched() {
         (body["known"].as_i64(), body["pending"].as_i64()),
         (Some(1), Some(0))
     );
-    assert!(!zkb::step(&client, &db, &mut Batcher::default(), now())
+    assert!(!zkb::step(&client, &db, &Default::default(), now())
         .await
         .unwrap());
     assert_eq!(fake.hits.load(Ordering::SeqCst), 1);
@@ -205,11 +204,11 @@ async fn unknown_to_zkill_is_retried_later_not_immediately() {
     let (fake, client) = spawn(Reply::Empty).await;
     post_ids(&router(&db), &[1]).await;
 
-    assert!(zkb::step(&client, &db, &mut Batcher::default(), now())
+    assert!(zkb::step(&client, &db, &Default::default(), now())
         .await
         .unwrap());
     assert!(
-        !zkb::step(&client, &db, &mut Batcher::default(), now() + 60)
+        !zkb::step(&client, &db, &Default::default(), now() + 60)
             .await
             .unwrap(),
         "an empty answer is not asked again right away"
@@ -220,7 +219,7 @@ async fn unknown_to_zkill_is_retried_later_not_immediately() {
     // 几小时后再试，这次有了
     *fake.reply.lock().unwrap() = Reply::Found;
     assert!(
-        zkb::step(&client, &db, &mut Batcher::default(), now() + 7 * 3600)
+        zkb::step(&client, &db, &Default::default(), now() + 7 * 3600)
             .await
             .unwrap()
     );
@@ -237,7 +236,7 @@ async fn wanted_expires_when_nobody_asks_again() {
         !zkb::step(
             &client,
             &db,
-            &mut Batcher::default(),
+            &Default::default(),
             now + zkb::WANTED_TTL_SECS + 10
         )
         .await
@@ -253,7 +252,7 @@ async fn rate_limit_forbidden_and_error_bodies_back_off() {
     let (fake, client) = spawn(Reply::TooMany).await;
     post_ids(&router(&db), &[1]).await;
 
-    match zkb::step(&client, &db, &mut Batcher::default(), now()).await {
+    match zkb::step(&client, &db, &Default::default(), now()).await {
         Err((ZkillError::Blocked(wait), blocked)) => {
             assert_eq!(wait, Duration::from_secs(120), "Retry-After is honoured");
             assert_eq!(blocked, Duration::from_secs(120));
@@ -262,12 +261,12 @@ async fn rate_limit_forbidden_and_error_bodies_back_off() {
     }
     *fake.reply.lock().unwrap() = Reply::Forbidden;
     assert!(matches!(
-        zkb::step(&client, &db, &mut Batcher::default(), now() + 61).await,
+        zkb::step(&client, &db, &Default::default(), now() + 61).await,
         Err((ZkillError::Blocked(_), _))
     ));
     *fake.reply.lock().unwrap() = Reply::ErrorBody;
     assert!(matches!(
-        zkb::step(&client, &db, &mut Batcher::default(), now() + 122).await,
+        zkb::step(&client, &db, &Default::default(), now() + 122).await,
         Err((ZkillError::Parse(_), _))
     ));
     assert!(db.get(1).await.unwrap().unwrap().zkb.is_none());

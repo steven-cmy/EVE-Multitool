@@ -5,7 +5,7 @@ import type { KillSource } from './discover';
 
 /** 战报取数用的数据源：实时的，或者保存快照里冻结的那一批击杀 */
 export type BattleSource = KillSource &
-  Pick<KillWindowSource, 'zkbPending' | 'zkbProgress' | 'refillZkb' | 'retryZkb' | 'resetZkb'>;
+  Pick<KillWindowSource, 'zkbPending' | 'zkbProgress' | 'zkbSlow' | 'refillZkb' | 'retryZkb' | 'resetZkb'>;
 
 const involves = (
   kill: BattleKillmail,
@@ -48,6 +48,7 @@ export function createFrozenKillSource(kills: BattleKillmail[]): BattleSource {
   return {
     zkbPending: () => 0,
     zkbProgress: () => ({ done: 0, total: 0 }),
+    zkbSlow: async () => undefined,
     refillZkb: async () => [],
     retryZkb: async () => undefined,
     resetZkb: () => undefined,
@@ -84,6 +85,7 @@ export const isFrozen = (): boolean => frozen !== undefined;
 export const battleSource: BattleSource = {
   zkbPending: () => (frozen ?? killSource).zkbPending(),
   zkbProgress: () => (frozen ?? killSource).zkbProgress(),
+  zkbSlow: () => (frozen ?? killSource).zkbSlow(),
   refillZkb: () => (frozen ?? killSource).refillZkb(),
   retryZkb: () => (frozen ?? killSource).retryZkb(),
   resetZkb: () => (frozen ?? killSource).resetZkb(),

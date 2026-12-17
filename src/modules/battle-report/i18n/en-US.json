@@ -253,7 +253,8 @@
       "values": "Valuing: {done} of {total} item types priced",
       "track": "Tracking where each party went: alliance/corp {done}/{total} ({kills} kills so far)",
       "labels": "Fetching names: {done}/{total}",
-      "zkb": "Filling zKill data: {done} of {total} kills"
+      "zkb": "Filling in batches",
+      "zkbSlow": "zKillboard is slow, filling one by one {done}/{total}"
     },
     "value": {
       "estimate": "est.",

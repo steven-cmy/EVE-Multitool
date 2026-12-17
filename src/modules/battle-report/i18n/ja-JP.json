@@ -253,7 +253,8 @@
       "values": "査定中：アイテム {done} / {total} 種類を取得",
       "track": "各勢力の動きを追跡中：同盟/コープ {done}/{total}（{kills} 件取得）",
       "labels": "名前を取得中：{done}/{total}",
-      "zkb": "zKill データ補完中：{done} / {total} 件"
+      "zkb": "一括で補完中",
+      "zkbSlow": "zKillboard の応答が遅いため 1 件ずつ補完中 {done}/{total}"
     },
     "value": {
       "estimate": "推定",

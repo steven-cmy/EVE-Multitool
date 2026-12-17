@@ -305,9 +305,16 @@ export function useBrExpand(deps: BrExpandDeps) {
    * 隔一阵只按 ID 重读还缺的那几封，就地换上（浏览器不访问 zKill）。
    * 补齐或到轮数上限时整场重算一次。
    */
-  const zkbBar = shallowRef<{ done: number; total: number; stopped: boolean } | null>(null);
-  const ZKB_POLL_MS = 20_000;
-  const ZKB_MAX_POLLS = 45;
+  const zkbBar = shallowRef<{
+    done: number;
+    total: number;
+    stopped: boolean;
+    slow?: { done: number; total: number };
+  } | null>(null);
+  /** 只读本机后端：隔得短一些，进度条跟得上逐封补全。最多 15 分钟 */
+  const ZKB_POLL_MS = 3_000;
+  const ZKB_MAX_POLLS = 300;
+  let zkbSlow: { done: number; total: number } | undefined;
   let zkbTimer: ReturnType<typeof setTimeout> | undefined;
   let zkbEpoch = 0;
   let recomputing = false;
@@ -316,12 +323,13 @@ export function useBrExpand(deps: BrExpandDeps) {
     if (zkbTimer) clearTimeout(zkbTimer);
     zkbTimer = undefined;
     zkbEpoch += 1;
+    zkbSlow = undefined;
     zkbBar.value = null;
   };
 
   const showZkbBar = () => {
     const stopped = zkbState.polls >= ZKB_MAX_POLLS;
-    zkbBar.value = { ...killSource.zkbProgress(), stopped };
+    zkbBar.value = { ...killSource.zkbProgress(), stopped, slow: zkbSlow };
   };
 
   /** 整场重算：保留当前的选择和手动挪过的各方 */
@@ -363,7 +371,9 @@ export function useBrExpand(deps: BrExpandDeps) {
     zkbState.polls += 1;
     try {
       const found = await killSource.refillZkb();
+      const slow = killSource.zkbPending() > 0 ? await killSource.zkbSlow() : undefined;
       if (epoch !== zkbEpoch) return;
+      zkbSlow = slow;
       patchZkb(
         [
           result.value,

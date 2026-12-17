@@ -318,6 +318,14 @@ pub struct KillsStatus {
     pub zkb_batch_filled: i64,
     /// 批量查询累计新入库的封数
     pub zkb_batch_inserted: i64,
+    /// 超时或出错、改走逐封的批量查询累计次数
+    pub zkb_slow_queries: i64,
+    /// 因此改走逐封的击杀累计封数
+    pub zkb_slow_kills: i64,
+    /// 其中已经补上的累计封数
+    pub zkb_slow_filled: i64,
+    /// 等着在后台重试一次的批量查询数
+    pub zkb_retry_pending: i64,
     /// 保存的战报快照数
     pub shares: i64,
     /// 被快照引用、不会被保留期清理删掉的击杀数

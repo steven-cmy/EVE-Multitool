@@ -253,7 +253,8 @@
       "values": "Valorando: {done} de {total} tipos de objeto",
       "track": "Siguiendo a cada bando: alianza/corp {done}/{total} ({kills} bajas)",
       "labels": "Obteniendo nombres: {done}/{total}",
-      "zkb": "Completando datos de zKill: {done} de {total} kills"
+      "zkb": "Completando por lotes",
+      "zkbSlow": "zKillboard va lento, completando una a una {done}/{total}"
     },
     "value": {
       "estimate": "estimado",

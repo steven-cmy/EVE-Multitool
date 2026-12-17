@@ -22,6 +22,8 @@ const QUERY_CACHE_SECS: i64 = 3600;
 /// `pastSeconds` 的上下限。
 const PAST_MIN: i64 = 3600;
 const PAST_MAX: i64 = 604_800;
+/// 超时或出错的批量查询，多久后在后台再请求一次
+const RETRY_AFTER_SECS: i64 = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Entity {
@@ -70,8 +72,14 @@ pub struct Query {
     pub oldest: i64,
     /// 这次查询应该带回、还没带回的待补击杀
     pub targets: HashSet<i64>,
-    /// 当前这一页已经重试过
-    pub retried: bool,
+    /// 这是后台重试：补全早已改走逐封，再失败就放弃
+    pub is_retry: bool,
+}
+
+#[derive(Debug)]
+struct Retry {
+    query: Query,
+    due: i64,
 }
 
 /// 批量查询的内存状态，重启清零。
@@ -84,6 +92,15 @@ pub struct Batcher {
     missed: HashMap<i64, i64>,
     /// (星系, 月初) 上次挑不出查询时的待补数：没有变多就不重新挑
     hopeless: HashMap<(i64, i64), (usize, i64)>,
+    /// 正在进行的批量查询盖住的击杀：逐封队列不碰
+    pub claimed: HashSet<i64>,
+    /// 挑过查询、结论是只能逐封的击杀和时间
+    pub single: HashMap<i64, i64>,
+    retries: Vec<Retry>,
+    /// 因超时改走逐封、还没补上的击杀（给进度条数数）
+    pub slow: HashSet<i64>,
+    /// 当前批量请求发出的时间
+    pub busy_since: Option<std::time::Instant>,
 }
 
 fn month_range(ts: i64) -> Option<(i64, i64, i64, i64)> {
@@ -119,6 +136,7 @@ impl Batcher {
     fn expire(&mut self, now: i64) {
         self.requested.retain(|_, at| now - *at < QUERY_CACHE_SECS);
         self.missed.retain(|_, at| now - *at < QUERY_CACHE_SECS);
+        self.single.retain(|_, at| now - *at < QUERY_CACHE_SECS);
         self.hopeless
             .retain(|_, (_, at)| now - *at < QUERY_CACHE_SECS);
     }
@@ -252,14 +270,52 @@ impl Batcher {
             next_page: 1,
             oldest,
             targets,
-            retried: false,
+            is_retry: false,
         }))
     }
 
     /// 查询翻完了：应该带回却没带回的，之后走逐封。
     pub fn finish(&mut self, query: Query, now: i64) {
+        self.claimed.clear();
+        if query.is_retry {
+            return;
+        }
         for id in query.targets {
             self.missed.insert(id, now);
         }
+    }
+
+    /// 查询超时或出错：要补的立刻改走逐封，第一次失败的记下来，过几分钟再请求一次。
+    pub fn fail(&mut self, query: Query, now: i64) {
+        if query.is_retry {
+            self.finish(query, now);
+            return;
+        }
+        self.slow.extend(query.targets.iter().copied());
+        let retry = Query {
+            path: query.path.clone(),
+            targets: HashSet::new(),
+            is_retry: true,
+            ..query
+        };
+        self.finish(query, now);
+        self.retries.push(Retry {
+            query: retry,
+            due: now + RETRY_AFTER_SECS,
+        });
+    }
+
+    pub fn take_due_retry(&mut self, now: i64) -> Option<Query> {
+        let index = self.retries.iter().position(|retry| retry.due <= now)?;
+        Some(self.retries.remove(index).query)
+    }
+
+    pub fn retries_pending(&self) -> usize {
+        self.retries.len()
+    }
+
+    /// 已经确定要逐封取的
+    pub fn decided_single(&self, kill_id: i64) -> bool {
+        self.missed.contains_key(&kill_id) || self.single.contains_key(&kill_id)
     }
 }

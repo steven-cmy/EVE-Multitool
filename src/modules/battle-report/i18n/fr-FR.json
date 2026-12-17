@@ -253,7 +253,8 @@
       "values": "Évaluation : {done} types d’objets sur {total}",
       "track": "Suivi des participants : alliance/corpo {done}/{total} ({kills} destructions)",
       "labels": "Récupération des noms : {done}/{total}",
-      "zkb": "Ajout des données zKill : {done} killmails sur {total}"
+      "zkb": "Complément par lots",
+      "zkbSlow": "zKillboard est lent, complément un par un {done}/{total}"
     },
     "value": {
       "estimate": "estimé",

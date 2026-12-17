@@ -253,7 +253,8 @@
       "values": "估价 已取 {done} / 共 {total} 种物品",
       "track": "正在追踪各方去向：第 {done}/{total} 个联盟/军团（已取 {kills} 封）",
       "labels": "正在取名字：{done}/{total}",
-      "zkb": "补全 zKill 数据 已补 {done} / 共 {total} 封"
+      "zkb": "批量补全",
+      "zkbSlow": "zKillboard 响应慢，逐封补全 {done}/{total}"
     },
     "value": {
       "estimate": "估算",
