@@ -8,7 +8,11 @@ export interface BattleKill extends BattleKillmail {
   /** 从 attackers 里去掉的 NPC 攻击者 */
   npcAttackers?: BattleKillmail['attackers'];
   iskValue: number;
+  /** ISK 取自哪里；`estimate` 是按舰体均价估的 */
+  valueSource?: KillValueSource;
 }
+
+export type KillValueSource = 'zkb' | 'items' | 'estimate' | 'none';
 
 export interface BattleSide {
   key: string;

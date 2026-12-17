@@ -4,7 +4,7 @@ import { fetchWindow, type KillSource } from './discover';
 import { clusterEngagements, isPvpKill } from './engagement';
 import { ensureKillValues } from './killValue';
 import { normalizeKills } from './normalize';
-import { withoutValues, type OnProgress } from './progress';
+import type { OnProgress } from './progress';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
 import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
@@ -201,7 +201,7 @@ async function nearbyKills(
       label: String(id),
     });
     const fetched = await fetchWindow(source, { type: 'systemID', id }, from, to, {
-      onProgress: withoutValues(onProgress),
+      onProgress,
     });
     for (const kill of normalizeKills(fetched)) found.set(kill.killmailID, kill);
   }
@@ -256,7 +256,7 @@ export async function expandBattles(
     looked.add(party);
     onProgress?.({ stage: 'track', done: looked.size, total: found.size, kills: pool.size });
     const raw = await trackParties(source, [party], from, to, {
-      onProgress: withoutValues(onProgress),
+      onProgress,
     });
     for (const kill of normalizeKills(raw)) {
       pool.set(kill.killmailID, kill);
@@ -450,9 +450,7 @@ export async function expandOperations(
   const tracked = topParties(seed.kills, assignment, 1, 2).filter((party) => oursSet.has(party));
   const { onProgress } = input;
   if (tracked.length === 1) onProgress?.({ stage: 'track', done: 1, total: 1 });
-  const fetched = normalizeKills(
-    await trackParties(source, tracked, fromMs, toMs, { onProgress: withoutValues(onProgress) }),
-  );
+  const fetched = normalizeKills(await trackParties(source, tracked, fromMs, toMs, { onProgress }));
 
   const byId = new Map<number, BattleKill>(seed.kills.map((kill) => [kill.killmailID, kill]));
   for (const kill of fetched) byId.set(kill.killmailID, kill);

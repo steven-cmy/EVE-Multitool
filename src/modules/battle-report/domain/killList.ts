@@ -1,6 +1,7 @@
 import type { BattleUnit } from './analysis';
 import { partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
+import { isEstimated } from './killValue';
 
 /** 击毁报告在 zKillboard 上的页面 */
 export const zkillKillUrl = (killmailID: number): string =>
@@ -37,6 +38,8 @@ export interface KillListRow {
   /** 受害者所在的拨；没有归属时为空 */
   sideId?: string;
   isk: number;
+  /** `isk` 是按舰体均价估的 */
+  estimated: boolean;
   points: number;
   url: string;
 }
@@ -60,6 +63,7 @@ export function buildKillList(
         victimAllianceID: kill.victim.allianceID,
         sideId: victimParty ? assignment.get(victimParty) : undefined,
         isk: kill.zkb?.totalValue ?? kill.iskValue,
+        estimated: isEstimated(kill),
         points: kill.zkb?.points ?? 0,
         url: zkillKillUrl(kill.killmailID),
       };
@@ -76,7 +80,11 @@ export function commonLocation(kills: BattleKill[]): number | undefined {
   }
   let best: number | undefined;
   for (const [id, count] of counts) {
-    if (best === undefined || count > counts.get(best)! || (count === counts.get(best) && id < best)) {
+    if (
+      best === undefined ||
+      count > counts.get(best)! ||
+      (count === counts.get(best) && id < best)
+    ) {
       best = id;
     }
   }
@@ -91,6 +99,8 @@ export interface ChildRow {
   systems: number[];
   kills: number;
   isk: number;
+  /** `isk` 里有按舰体均价估的 */
+  estimated: boolean;
   /** 下一级的数量（战斗里的遭遇数、行动里的战斗数时，给再下一级用；遭遇为 0） */
   children: number;
   /** 同一星系里有多处遭遇时，与该星系里第一处的直线距离（千米） */
@@ -155,6 +165,7 @@ export function buildChildList(unit: BattleUnit): ChildRow[] {
       systems: child.systems,
       kills: child.kills.length,
       isk: child.kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
+      estimated: child.kills.some(isEstimated),
       children: child.children?.length ?? 0,
       offsetKm,
       locationID: commonLocation(child.kills),

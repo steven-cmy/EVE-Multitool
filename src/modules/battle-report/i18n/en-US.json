@@ -42,7 +42,6 @@
       "partyNotFound": "No alliance or corporation named \"{name}\" (exact name, ID, or link needed)."
     },
     "status": {
-      "zkbFilling": "Points, value and other zKillboard data for {count} kills are still being filled in on the server; this page updates by itself.",
       "loading": "Fetching killmails from zKillboard…",
       "tracking": "Following the main parties across systems…",
       "manyKills": "{count} killmails in this range — a shorter range loads faster and reads better."
@@ -251,10 +250,19 @@
       "window": "Reading kills…",
       "windowMore": "Reading kills… ({kills} so far)",
       "zkillPages": "Fetching from zKillboard: page {done} ({kills} kills so far)",
-      "valuesStart": "Valuing {kills} killmails…",
-      "values": "Valuing {kills} killmails: item prices {done}/{total}",
+      "values": "Valuing: {done} of {total} item types priced",
       "track": "Tracking where each party went: alliance/corp {done}/{total} ({kills} kills so far)",
-      "labels": "Fetching names: {done}/{total}"
+      "labels": "Fetching names: {done}/{total}",
+      "zkb": "Filling zKill data: {done} of {total} kills"
+    },
+    "value": {
+      "estimate": "est.",
+      "estimateHint": "Estimated from the average hull price",
+      "includesEstimate": "incl. est."
+    },
+    "refill": {
+      "stopped": "{count} kills still missing data",
+      "retry": "Refresh"
     }
   }
 }

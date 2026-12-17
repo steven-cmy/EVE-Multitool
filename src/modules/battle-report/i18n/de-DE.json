@@ -42,7 +42,6 @@
       "partyNotFound": "Keine Allianz oder Corporation namens „{name}“ (genauer Name, ID oder Link nötig)."
     },
     "status": {
-      "zkbFilling": "Punkte, Wert und weitere zKillboard-Daten für {count} Kills werden noch auf dem Server nachgeladen; die Seite aktualisiert sich selbst.",
       "loading": "Killmails werden von zKillboard geladen…",
       "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…",
       "manyKills": "{count} Killmails in diesem Zeitraum – ein kürzerer lädt schneller und liest sich besser."
@@ -251,10 +250,19 @@
       "window": "Lese Abschüsse…",
       "windowMore": "Lese Abschüsse… (bisher {kills})",
       "zkillPages": "Lade von zKillboard: Seite {done} (bisher {kills} Abschüsse)",
-      "valuesStart": "Bewerte {kills} Killmails…",
-      "values": "Bewerte {kills} Killmails: Gegenstandspreise {done}/{total}",
+      "values": "Bewertung: {done} von {total} Gegenstandstypen geladen",
       "track": "Verfolge die Parteien: Allianz/Corp {done}/{total} (bisher {kills} Abschüsse)",
-      "labels": "Lade Namen: {done}/{total}"
+      "labels": "Lade Namen: {done}/{total}",
+      "zkb": "zKill-Daten ergänzen: {done} von {total} Kills"
+    },
+    "value": {
+      "estimate": "geschätzt",
+      "estimateHint": "Aus dem durchschnittlichen Rumpfpreis geschätzt",
+      "includesEstimate": "mit Schätzung"
+    },
+    "refill": {
+      "stopped": "{count} Kills noch ohne Daten",
+      "retry": "Aktualisieren"
     }
   }
 }

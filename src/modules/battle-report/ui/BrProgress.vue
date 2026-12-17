@@ -4,7 +4,11 @@ import { NProgress } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import type { ProgressInfo } from '@/modules/battle-report/domain/progress';
 
-const props = defineProps<{ info: ProgressInfo }>();
+const props = defineProps<{
+  info: ProgressInfo;
+  /** 补全停在上限时，改说还剩多少 */
+  stopped?: boolean;
+}>();
 const { t, locale } = useI18n();
 
 const percentage = computed(() => {
@@ -16,16 +20,10 @@ const text = computed(() => {
   const { stage, done, total, kills } = props.info;
   const num = (value: number) => value.toLocaleString(locale.value);
   const values = { done: num(done), total: num(total ?? 0), kills: num(kills ?? 0) };
-  const key =
-    stage === 'window'
-      ? total
-        ? 'windowOf'
-        : kills
-          ? 'windowMore'
-          : 'window'
-      : stage === 'values' && !total
-        ? 'valuesStart'
-        : stage;
+  if (props.stopped) {
+    return t('br.refill.stopped', { count: num(Math.max(0, (total ?? 0) - done)) });
+  }
+  const key = stage === 'window' ? (total ? 'windowOf' : kills ? 'windowMore' : 'window') : stage;
   return t(`br.progress.${key}`, values);
 });
 </script>

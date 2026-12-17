@@ -1,21 +1,25 @@
 import { dropNpcAttackers } from './engagement';
-import { estimateKillValue, estimateShipValue } from './killValue';
+import { estimateKillValue, estimateShipValue, killValueSource } from './killValue';
 import type { BattleKill, BattleKillmail } from './types';
 
 /**
  * 把原始 killmail 归一化成 BR 用的击杀。
- * ISK：有物品清单的击杀按全部物品算我们自己的估价（默认 Jita 最优卖价）；算不出时用 zKill 的 `totalValue`；
- * 两者都没有就用舰体平均价，再没有就是 0。
+ * ISK：有 zkb 用 zKill 的 `totalValue`；没有时按全部物品算（默认 Jita 最优卖价）；
+ * 再算不出用舰体平均价，还没有就是 0。取自哪里记在 `valueSource`。
  */
 export function normalizeKill(
   killmail: BattleKillmail,
   shipValue: (shipTypeID: number) => number = estimateShipValue,
 ): BattleKill {
   const iskValue =
-    estimateKillValue(killmail) ??
     killmail.zkb?.totalValue ??
+    estimateKillValue(killmail) ??
     shipValue(killmail.victim.shipTypeID);
-  return dropNpcAttackers({ ...killmail, iskValue });
+  return dropNpcAttackers({
+    ...killmail,
+    iskValue,
+    valueSource: killValueSource(killmail, shipValue),
+  });
 }
 
 export function normalizeKills(

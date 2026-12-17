@@ -42,7 +42,6 @@
       "partyNotFound": "「{name}」というアライアンス／コーポレーションが見つかりません（正確な名前、ID、リンクが必要です）。"
     },
     "status": {
-      "zkbFilling": "{count} 件のキルメールのポイントや価値などの zKillboard データをサーバーで取得中です。ページは自動で更新されます。",
       "loading": "zKillboard からキルメールを取得しています…",
       "tracking": "主要な勢力を星系をまたいで追跡しています…",
       "manyKills": "この期間にキルメールが {count} 件あります。短くすると速く読みやすくなります。"
@@ -251,10 +250,19 @@
       "window": "キルを読み込み中…",
       "windowMore": "キルを読み込み中…（{kills} 件取得）",
       "zkillPages": "zKillboard から取得中：{done} ページ目（{kills} 件取得）",
-      "valuesStart": "{kills} 件を評価中…",
-      "values": "{kills} 件を評価中：アイテム価格 {done}/{total}",
+      "values": "査定中：アイテム {done} / {total} 種類を取得",
       "track": "各勢力の動きを追跡中：同盟/コープ {done}/{total}（{kills} 件取得）",
-      "labels": "名前を取得中：{done}/{total}"
+      "labels": "名前を取得中：{done}/{total}",
+      "zkb": "zKill データ補完中：{done} / {total} 件"
+    },
+    "value": {
+      "estimate": "推定",
+      "estimateHint": "船体の平均価格から推定",
+      "includesEstimate": "推定を含む"
+    },
+    "refill": {
+      "stopped": "{count} 件が未補完です",
+      "retry": "更新"
     }
   }
 }

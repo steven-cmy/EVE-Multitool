@@ -42,7 +42,6 @@
       "partyNotFound": "Aucune alliance ni corporation nommée « {name} » (nom exact, ID ou lien requis)."
     },
     "status": {
-      "zkbFilling": "Les points, la valeur et d’autres données zKillboard de {count} killmails sont en cours de récupération sur le serveur ; la page se met à jour toute seule.",
       "loading": "Récupération des killmails sur zKillboard…",
       "tracking": "Suivi des principaux camps à travers les systèmes…",
       "manyKills": "{count} killmails sur cette plage : une plage plus courte charge plus vite et se lit mieux."
@@ -251,10 +250,19 @@
       "window": "Lecture des destructions…",
       "windowMore": "Lecture des destructions… ({kills} pour l’instant)",
       "zkillPages": "Récupération depuis zKillboard : page {done} ({kills} destructions)",
-      "valuesStart": "Évaluation de {kills} killmails…",
-      "values": "Évaluation de {kills} killmails : prix des objets {done}/{total}",
+      "values": "Évaluation : {done} types d’objets sur {total}",
       "track": "Suivi des participants : alliance/corpo {done}/{total} ({kills} destructions)",
-      "labels": "Récupération des noms : {done}/{total}"
+      "labels": "Récupération des noms : {done}/{total}",
+      "zkb": "Ajout des données zKill : {done} killmails sur {total}"
+    },
+    "value": {
+      "estimate": "estimé",
+      "estimateHint": "Estimé à partir du prix moyen de la coque",
+      "includesEstimate": "avec estimation"
+    },
+    "refill": {
+      "stopped": "Données manquantes pour {count} killmails",
+      "retry": "Actualiser"
     }
   }
 }

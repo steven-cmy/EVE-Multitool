@@ -126,10 +126,13 @@ export function useBrBase() {
     /** 区间和战役模式：重新取一遍并把结果摆回页面（不需要 target） */
     refresh: (() => Promise<void>) | undefined;
     polls: number;
+    /** 这次查询的补全是否已经整场重算过 */
+    recomputed: boolean;
   } = {
     target: undefined,
     refresh: undefined,
     polls: 0,
+    recomputed: false,
   };
   return {
     i18n,

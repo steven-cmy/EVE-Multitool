@@ -204,3 +204,65 @@ describe('缺 zkb 的击杀交给后端懒加载', () => {
     expect(direct).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('登记去重与按 ID 重读', () => {
+  const bare = (id: number) => ({ ...kill(id, '2026-12-10T05:10:00Z'), zkb: null });
+
+  const setup = (ids: (body: { ids: number[] }) => unknown, windowKills = [bare(1), bare(2), bare(3)]) => {
+    const posts: { url: string; ids: number[] }[] = [];
+    const source = createBackendKillSource(
+      fallback,
+      vi.fn(async (url: string, init?: { body?: string }) => {
+        if (url.includes('/status')) return reply(status);
+        if (init?.body) {
+          const body = JSON.parse(init.body) as { ids: number[] };
+          posts.push({ url: url.replace('https://api.example', ''), ids: body.ids });
+          return url.endsWith('/zkb') ? reply({ known: body.ids.length, pending: body.ids.length, queue: 1 }) : reply(ids(body));
+        }
+        return reply({ truncated: false, kills: windowKills });
+      }) as never,
+      () => NOW,
+    );
+    return { source, posts };
+  };
+
+  it('同一封只登记一次', async () => {
+    await goOnline();
+    const { source, posts } = setup(() => ({}));
+    await source.getWindow(system, from, to);
+    await source.getWindow(system, from, to);
+    await source.getWindow(system, from, to);
+    expect(posts).toHaveLength(1);
+    expect(source.zkbProgress()).toEqual({ done: 0, total: 3 });
+  });
+
+  it('按 ID 只重读还缺的，补到的记进进度；库里没有的不再等；之后读到的旧窗口也带上 zkb', async () => {
+    await goOnline();
+    const { source, posts } = setup(() => ({
+      truncated: false,
+      kills: [kill(1, '2026-12-10T05:10:00Z'), bare(2)],
+    }));
+    await source.getWindow(system, from, to);
+    const found = await source.refillZkb();
+    expect(found.map((k) => k.killmailID)).toEqual([1]);
+    expect(posts[posts.length - 1]).toEqual({ url: '/v1/kills/ids', ids: [1, 2, 3] });
+    expect(source.zkbPending()).toBe(1);
+    expect(source.zkbProgress()).toEqual({ done: 1, total: 2 });
+    const again = await source.getWindow(system, from, to);
+    expect(again?.find((k) => k.killmailID === 1)?.zkb?.totalValue).toBe(1);
+    expect(source.zkbPending()).toBe(1);
+  });
+
+  it('换一次查询进度清零，但不重复登记；刷新才重新登记', async () => {
+    await goOnline();
+    const { source, posts } = setup(() => ({}));
+    await source.getWindow(system, from, to);
+    source.resetZkb();
+    expect(source.zkbProgress()).toEqual({ done: 0, total: 0 });
+    await source.getWindow(system, from, to);
+    expect(posts).toHaveLength(1);
+    expect(source.zkbPending()).toBe(3);
+    await source.retryZkb();
+    expect(posts).toHaveLength(2);
+  });
+});

@@ -42,8 +42,18 @@ const getKillmails = vi.fn(
     query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? [...KILLS, ...extra].reverse() : [],
 );
 let zkbPendingCount = 0;
+let zkbTotal = 0;
+const refillZkb = vi.fn(async (): Promise<BattleKillmail[]> => []);
+const retryZkb = vi.fn(async () => undefined);
 vi.mock('@/core/capabilities/kills', () => ({
-  killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => zkbPendingCount },
+  killSource: {
+    getKillmails: (q: never) => getKillmails(q),
+    zkbPending: () => zkbPendingCount,
+    zkbProgress: () => ({ done: zkbTotal - zkbPendingCount, total: zkbTotal }),
+    refillZkb: () => refillZkb(),
+    retryZkb: () => retryZkb(),
+    resetZkb: () => undefined,
+  },
 }));
 const loadShareMock = vi.fn();
 vi.mock('@/modules/battle-report/domain/shareApi', async (original) => ({
@@ -238,6 +248,10 @@ describe('战报页面', () => {
     afterEach(() => {
       vi.useRealTimers();
       zkbPendingCount = 0;
+      zkbTotal = 0;
+      refillZkb.mockReset();
+      refillZkb.mockImplementation(async () => []);
+      retryZkb.mockClear();
       KILLS.splice(0, KILLS.length, ...original);
     });
     const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
@@ -265,6 +279,55 @@ describe('战报页面', () => {
       await flushPromises();
       expect(wrapper.text()).not.toBe(before);
       expect(wrapper.text()).toContain('39');
+    });
+
+    const range = () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) });
+    const advance = async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+      await flushPromises();
+    };
+
+    it('进度条随每轮按 ID 重读推进；轮询中不重新取数，补齐时整场只重算一次', async () => {
+      zkbPendingCount = 2;
+      zkbTotal = 2;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(range());
+      const bar = () => wrapper.find('.br-refill');
+      expect(bar().text()).toContain('0 of 2');
+      const fetches = getKillmails.mock.calls.length;
+      refillZkb.mockImplementationOnce(async () => {
+        zkbPendingCount = 1;
+        return [];
+      });
+      await advance();
+      expect(bar().text()).toContain('1 of 2');
+      expect(getKillmails.mock.calls.length).toBe(fetches);
+      refillZkb.mockImplementationOnce(async () => {
+        zkbPendingCount = 0;
+        return [];
+      });
+      await advance();
+      expect(bar().exists()).toBe(false);
+      const after = getKillmails.mock.calls.length;
+      expect(after).toBe(fetches * 2);
+      await advance();
+      expect(getKillmails.mock.calls.length).toBe(after);
+      expect(refillZkb).toHaveBeenCalledTimes(2);
+    });
+
+    it('45 轮还没补完：停下并给出刷新按钮，点了重新登记、重新轮询', async () => {
+      zkbPendingCount = 1;
+      zkbTotal = 3;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(range());
+      for (let round = 0; round < 46; round += 1) await advance();
+      expect(refillZkb).toHaveBeenCalledTimes(45);
+      expect(wrapper.find('.br-refill').text()).toContain('1 kills still missing data');
+      await wrapper.find('.br-refill button').trigger('click');
+      await flushPromises();
+      expect(retryZkb).toHaveBeenCalledTimes(1);
+      await advance();
+      expect(refillZkb).toHaveBeenCalledTimes(46);
     });
   });
 

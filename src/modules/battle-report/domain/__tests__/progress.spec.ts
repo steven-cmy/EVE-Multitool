@@ -79,11 +79,11 @@ describe('进度回调', () => {
 
   it('估价报要查价的物品数', async () => {
     setKillPrices(new Map());
-    const mails: BattleKillmail[] = [{ ...kills[0]!, items: [{ typeID: 34, quantity: 1 }] }];
+    const mails: BattleKillmail[] = [{ ...kills[0]!, zkb: undefined, items: [{ typeID: 34, quantity: 1 }] }];
     const seen: ProgressInfo[] = [];
     await ensureKillValues(mails, (info) => seen.push(info));
     expect(seen.map((info) => [info.stage, info.done, info.total, info.kills])).toEqual([
-      ['values', 0, undefined, 1],
+      ['values', 0, 2, 1],
       ['values', 1, 2, 1],
       ['values', 2, 2, 1],
     ]);

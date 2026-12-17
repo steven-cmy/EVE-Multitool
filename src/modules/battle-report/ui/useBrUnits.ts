@@ -1,3 +1,4 @@
+import { isEstimated } from '@/modules/battle-report/domain/killValue';
 import { computed, ref, watch } from 'vue';
 import {
   unitOfEngagement,
@@ -133,6 +134,7 @@ export function useBrUnits(deps: BrUnitsDeps) {
     unitList.value.map((unit) => ({
       unit,
       isk: unit.kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
+      estimated: unit.kills.some(isEstimated),
     })),
   );
   const unitKey = (unit: BattleUnit) => `${unit.level}:${unit.id}`;

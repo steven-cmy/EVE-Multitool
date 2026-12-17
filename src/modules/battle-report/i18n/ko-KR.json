@@ -42,7 +42,6 @@
       "partyNotFound": "\"{name}\" 얼라이언스/코퍼레이션을 찾을 수 없습니다 (정확한 이름, ID, 링크 필요)."
     },
     "status": {
-      "zkbFilling": "킬메일 {count}건의 포인트, 가치 등 zKillboard 데이터를 서버에서 채우는 중입니다. 페이지가 자동으로 갱신됩니다.",
       "loading": "zKillboard에서 킬메일을 가져오는 중…",
       "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…",
       "manyKills": "이 기간에 킬메일이 {count}건입니다. 더 짧게 하면 빠르고 보기 좋습니다."
@@ -251,10 +250,19 @@
       "window": "킬 읽는 중…",
       "windowMore": "킬 읽는 중… ({kills}건 수집)",
       "zkillPages": "zKillboard에서 가져오는 중: {done}페이지 ({kills}건 수집)",
-      "valuesStart": "{kills}건 평가 중…",
-      "values": "{kills}건 평가 중: 아이템 가격 {done}/{total}",
+      "values": "가치 계산: 아이템 {total}종 중 {done}종 조회",
       "track": "각 세력 추적 중: 얼라이언스/코퍼레이션 {done}/{total} ({kills}건 수집)",
-      "labels": "이름 가져오는 중: {done}/{total}"
+      "labels": "이름 가져오는 중: {done}/{total}",
+      "zkb": "zKill 데이터 보충: {total}건 중 {done}건"
+    },
+    "value": {
+      "estimate": "추정",
+      "estimateHint": "선체 평균가로 추정",
+      "includesEstimate": "추정 포함"
+    },
+    "refill": {
+      "stopped": "{count}건이 아직 보충되지 않았습니다",
+      "retry": "새로고침"
     }
   }
 }

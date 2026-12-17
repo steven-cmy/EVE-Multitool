@@ -1,10 +1,11 @@
-import { killSource } from '@/core/capabilities/kills';
+import { killSource, type KillWindowSource } from '@/core/capabilities/kills';
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
 import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
 import type { KillSource } from './discover';
 
 /** 战报取数用的数据源：实时的，或者保存快照里冻结的那一批击杀 */
-export type BattleSource = KillSource & { zkbPending(): number };
+export type BattleSource = KillSource &
+  Pick<KillWindowSource, 'zkbPending' | 'zkbProgress' | 'refillZkb' | 'retryZkb' | 'resetZkb'>;
 
 const involves = (
   kill: BattleKillmail,
@@ -46,6 +47,10 @@ export function createFrozenKillSource(kills: BattleKillmail[]): BattleSource {
     );
   return {
     zkbPending: () => 0,
+    zkbProgress: () => ({ done: 0, total: 0 }),
+    refillZkb: async () => [],
+    retryZkb: async () => undefined,
+    resetZkb: () => undefined,
     async getKillmails(query) {
       if (query.entity.type === 'killID') {
         const found = kills.find((kill) => kill.killmailID === query.entity.id);
@@ -78,6 +83,10 @@ export const isFrozen = (): boolean => frozen !== undefined;
 /** 战报页面统一用它取击杀：没冻结时就是全站的击杀源 */
 export const battleSource: BattleSource = {
   zkbPending: () => (frozen ?? killSource).zkbPending(),
+  zkbProgress: () => (frozen ?? killSource).zkbProgress(),
+  refillZkb: () => (frozen ?? killSource).refillZkb(),
+  retryZkb: () => (frozen ?? killSource).retryZkb(),
+  resetZkb: () => (frozen ?? killSource).resetZkb(),
   getKillmails: (query) => (frozen ?? killSource).getKillmails(query),
   getWindow: (entity, fromMs, toMs) =>
     frozen
