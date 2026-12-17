@@ -98,11 +98,11 @@ describe('语料：战斗判定（V2）', () => {
     expect(battleAt('c14', '21:17').kills).toHaveLength(6);
   });
 
-  it('8. c03：20:35 起的全内部击杀单独成一场内部战斗，共 56 封', () => {
-    // 挂回别的战斗的 4 封拿掉后，剩下两段按续战规则连成一场
-    const battle = battleAt('c03', '20:35');
-    expect(battle.internal).toBe(true);
-    expect(battle.kills).toHaveLength(56);
+  it('8. c03：20:35 和 22:17 起是两场内部战斗，挂走的 4 封摘掉后不重新合并', () => {
+    const first = battleAt('c03', '20:35');
+    const later = battleAt('c03', '22:17');
+    expect([first.internal, later.internal]).toEqual([true, true]);
+    expect([first.kills.length, later.kills.length]).toEqual([36, 20]);
   });
 
   it('9. c10：打海关的击杀没有人开船，跨星系按星系分开；12:25 起 11 封', () => {
@@ -190,7 +190,7 @@ describe('语料：战斗判定（V2）', () => {
 const PLAN: Record<string, number> = {
   c01: 1,
   c02: 2,
-  c03: 3,
+  c03: 4,
   c04: 1,
   c05: 9,
   c06: 9,

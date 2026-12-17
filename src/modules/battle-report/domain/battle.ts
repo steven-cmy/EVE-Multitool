@@ -615,7 +615,7 @@ const singleEngagement = (kill: BattleKill): Engagement => ({
  * `isolated` 里的单封击杀各作为一个只有 1 封的节点参与连接；最后只由单封节点构成的战斗不输出，
  * 调用方用 `leftoverIsolated` 把它们留在孤立击杀里。
  * 其中的内部击杀不建节点：战斗全部合并完后，才按 `attachInternal` 挂到某一场里；
- * 挂不上的自己按同一套规则聚成内部战斗（`internalBattles`）。
+ * 内部击杀另外整体聚成内部战斗（`internalBattles`），再从里面摘掉挂走的。
  */
 export function mergeBattles(
   engagements: Engagement[],
@@ -774,16 +774,19 @@ export function mergeBattles(
   const internal = isolated.filter(isInternalKill);
   attachInternal(battles, internal, options.internalPadMs);
   const attached = new Set(battles.flatMap((battle) => battle.kills.map((k) => k.killmailID)));
-  const rest = internal.filter((kill) => !attached.has(kill.killmailID));
-  if (!rest.length) return battles;
-  return [...battles, ...internalBattles(rest, topology, overrides)].sort(
+  if (!internal.length) return battles;
+  return [...battles, ...internalBattles(internal, attached, topology, overrides)].sort(
     (a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id,
   );
 }
 
-/** 没挂上任何战斗的内部击杀，按和普通击杀同一套规则彼此聚成战斗；只有 1 封的不算 */
+/**
+ * 全部内部击杀按和普通击杀同一套规则彼此聚成战斗，再摘掉已挂回真实战斗的（`attached`）；
+ * 摘完不重新合并，剩下不到 2 封的不算。
+ */
 function internalBattles(
   kills: BattleKill[],
+  attached: ReadonlySet<number>,
   topology: Topology,
   overrides: Partial<BattleOptions>,
 ): BattleUnit[] {
@@ -794,6 +797,7 @@ function internalBattles(
   );
   const options = { ...overrides, context: undefined, separateInternal: false };
   return mergeBattles(engagements, topology, options, isolated)
+    .flatMap((battle) => without(battle, attached))
     .filter((battle) => battle.kills.length > 1)
     .map((battle) => {
       const split = new Map(splitInternalSides(battle.kills).map((k) => [k.killmailID, k]));
@@ -806,9 +810,31 @@ function internalBattles(
     });
 }
 
+/** 摘掉一些击杀后的单元：编号、起止时间、星系和下级跟着剩下的击杀走；摘空了返回空 */
+function without(unit: BattleUnit, removed: ReadonlySet<number>): BattleUnit[] {
+  const kills = unit.kills.filter((kill) => !removed.has(kill.killmailID));
+  if (!kills.length) return [];
+  if (kills.length === unit.kills.length) return [unit];
+  const children = unit.children?.flatMap((child) => without(child, removed));
+  const ids = new Set(children?.map((child) => child.id));
+  return [
+    {
+      ...unit,
+      id: kills[0]!.killmailID,
+      systems: [...new Set(kills.map((kill) => kill.solarSystemID))],
+      startedAt: kills[0]!.time,
+      endedAt: kills[kills.length - 1]!.time,
+      kills,
+      children,
+      links: unit.links?.filter((link) => ids.has(link.from) && ids.has(link.to)),
+    },
+  ];
+}
+
 /**
  * 内部战斗的归属键：参战的有几个军团时按军团分；只有一个军团时按人分两方，
  * 有损失的玩家一方（`c:ID`），只开火没损失的玩家一方（`c:ID~2`）。
+ * 出手的人个个都有损失时分不出这两方，每个飞行员各算一方（`p:角色ID`）。
  */
 function splitInternalSides(kills: BattleKill[]): BattleKill[] {
   const corporations = new Set<number>();
@@ -819,7 +845,13 @@ function splitInternalSides(kills: BattleKill[]): BattleKill[] {
     }
     if (kill.victim.characterID) losers.add(kill.victim.characterID);
   }
+  const perPilot =
+    corporations.size === 1 &&
+    kills.every((kill) =>
+      kill.attackers.every((who) => !who.characterID || losers.has(who.characterID)),
+    );
   const keyOf = (who: { corporationID?: number; characterID?: number }, lost: boolean) => {
+    if (perPilot && who.characterID) return `p:${who.characterID}`;
     if (!who.corporationID) return undefined;
     const shooterOnly =
       corporations.size === 1 && !lost && !(who.characterID && losers.has(who.characterID));
@@ -827,6 +859,7 @@ function splitInternalSides(kills: BattleKill[]): BattleKill[] {
   };
   return kills.map((kill) => ({
     ...kill,
+    ...(perPilot ? { perPilot } : {}),
     victim: { ...kill.victim, party: keyOf(kill.victim, true) },
     attackers: kill.attackers.map((who) => ({ ...who, party: keyOf(who, false) })),
   }));

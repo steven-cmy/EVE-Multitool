@@ -10,6 +10,8 @@ type Participant<T> = T & { party?: string };
 export interface BattleKill extends BattleKillmail {
   /** 这封在内部战斗里：分方、统计时和普通击杀一样算 */
   internalBattle?: boolean;
+  /** 内部战斗里每个飞行员各算一方：分方时不按一起出手合并 */
+  perPilot?: boolean;
   victim: Participant<BattleKillmail['victim']>;
   attackers: Participant<BattleKillmail['attackers'][number]>[];
   /** 从 attackers 里去掉的 NPC 攻击者 */

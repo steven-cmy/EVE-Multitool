@@ -275,7 +275,9 @@ export function clusterSides(
     [...(rootFactions.get(a) ?? [])].some((x) =>
       [...(rootFactions.get(b) ?? [])].some((y) => options.env.hostileFactions?.(x, y)),
     );
-  const together = [...friendly].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+  // 按飞行员分方的内部战斗：一起出手也不合
+  const apart = kills.length > 0 && kills.every((kill) => kill.perPilot);
+  const together = apart ? [] : [...friendly].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
   for (const [key] of together) {
     const [a, b] = key.split('|') as [PartyKey, PartyKey];
     const ra = find(a);
@@ -296,7 +298,7 @@ export function clusterSides(
       options.env.isResidentialWormhole(kill.solarSystemID) &&
       options.env.structureTypeIDs.has(kill.victim.shipTypeID),
   );
-  if (structureKills.length > 0) {
+  if (structureKills.length > 0 && !apart) {
     const owners = structureKills
       .map((kill) => partyKeyOf(kill.victim))
       .filter((party): party is PartyKey => party !== undefined);

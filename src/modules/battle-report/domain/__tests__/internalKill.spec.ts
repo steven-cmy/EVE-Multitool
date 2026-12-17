@@ -68,6 +68,17 @@ describe('内部击杀自成内部战斗', () => {
     expect(analyzeKills(battles[0]!.kills).oneSided).toBe(true);
   });
 
+  it('出手的人个个都有损失：每个飞行员各算一方，一起出手也不合', () => {
+    const [x, y, z] = [1, 2, 3].map((ch) => pilot(98_000_001, ch));
+    const { battles } = judge([kill(0, x!, [y!, z!]), kill(1, y!, [z!]), kill(2, z!, [x!])]);
+    expect(teams(battles[0]!.kills)).toEqual([[1], [2], [3]]);
+    const { assignment, oneSided } = analyzeKills(battles[0]!.kills);
+    expect(oneSided).toBe(false);
+    const stats = [...computeSideStats(battles[0]!.kills, assignment).values()];
+    expect(stats.map((side) => side.losses)).toEqual([1, 1, 1]);
+    expect(stats.every((side) => side.kills > 0)).toBe(true);
+  });
+
   it('同一联盟两个军团互打：按军团分两方', () => {
     const { battles } = judge([
       kill(0, pilot(98_000_002, 20), [pilot(98_000_001, 1), pilot(98_000_001, 2)]),

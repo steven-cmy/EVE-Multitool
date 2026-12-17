@@ -208,6 +208,7 @@ export function withoutInternalMarks(kill: BattleKill): BattleKill {
   };
   const rest = { ...kill, victim: plain(kill.victim), attackers: kill.attackers.map(plain) };
   delete rest.internalBattle;
+  delete rest.perPilot;
   return rest;
 }
 
