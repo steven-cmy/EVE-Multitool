@@ -15,6 +15,16 @@
           <span class="muted">{{ $t('map.color.label') }}</span>
           <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
         </label>
+        <template v-if="coloringID === 'kills'">
+          <n-radio-group v-model:value="period" size="small" name="map-period">
+            <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
+              $t(`map.heat.period${hours}`)
+            }}</n-radio-button>
+          </n-radio-group>
+          <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
+            $t('map.heat.playersOnly')
+          }}</n-checkbox>
+        </template>
         <SystemPicker
           class="search"
           :value="selected"
@@ -23,8 +33,15 @@
           @update:value="(id: number | undefined) => id && select(id, true)"
         />
       </div>
-      <ul v-if="coloring.legend" class="legend">
-        <li v-for="[color, text] in coloring.legend" :key="text">
+      <p v-if="heatFailed && period !== 1" role="alert">{{ $t('map.heat.unavailable') }}</p>
+      <p v-else-if="heat?.partialSince && period !== 1" class="muted">
+        {{ $t('map.heat.partial', { since: new Date(heat.partialSince * 1000).toLocaleString() }) }}
+      </p>
+      <p v-if="coloringID === 'kills' && period === 1" class="muted">
+        {{ $t('map.heat.oneHour') }}
+      </p>
+      <ul v-if="legend" class="legend">
+        <li v-for="[color, text] in legend" :key="text">
           <span class="swatch" :style="{ background: color }" />
           {{ text.startsWith('map.') ? $t(text) : text }}
         </li>
@@ -49,6 +66,8 @@
                 :lang="lang"
                 :sovereignty="data.sovereignty"
                 :kills="data.kills"
+                :period="period"
+                :heat="heat"
                 :jumps="jumps"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
@@ -104,7 +123,7 @@
                   </p>
                   <template v-else>
                     <p>{{ $t('map.route.jumps', { count: route.systems.length - 1 }) }}</p>
-                    <SendWaypoints :route="route.systems" :stops="stops" />
+                    <SendWaypoints :targets="stops.slice(1)" :all="route.systems.slice(1)" />
                   </template>
                   <RouteList
                     :rows="routeRows"
@@ -215,8 +234,16 @@ import { loadGateGraph } from '@/core/sde/gates';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { loadSovereignty, loadSystemJumps, loadSystemKills } from '../domain/activity';
+import {
+  loadSovereignty,
+  loadSystemJumps,
+  loadSystemKills,
+  type Sovereignty,
+  type SystemKills,
+} from '../domain/activity';
 import { COLORINGS, type ColoringData } from '../domain/coloring';
+import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
+import { killScale } from '../domain/scale';
 import {
   FIRST_UNKNOWN_SPACE_ID,
   jumpRange,
@@ -243,7 +270,12 @@ const lang = computed(() => langStore.getShortLocale());
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
 const failed = ref(false);
-const data = reactive<ColoringData>({});
+const data = reactive<{
+  kills?: ReadonlyMap<number, SystemKills>;
+  sovereignty?: ReadonlyMap<number, Sovereignty>;
+}>({});
+const heat = shallowRef<Heat>();
+const heatFailed = ref(false);
 const jumps = shallowRef<ReadonlyMap<number, number>>();
 const marks = ref(loadMarks());
 
@@ -270,9 +302,12 @@ const via = ref<number[]>(numbers(query('via')));
 const avoid = ref<number[]>(numbers(query('avoid')));
 const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
 const shipID = ref<number | null>(Number(query('ship')) || null);
+const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
+const playersOnly = ref(query('players') === '1');
 const skill = ref<number | null>(query('jdc') ? Number(query('jdc')) : 5);
 
-watch([mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill], () => {
+const urlState = [mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill];
+watch([...urlState, period, playersOnly], () => {
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
@@ -288,6 +323,8 @@ watch([mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID,
   put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
   put('ship', shipID.value);
   put('jdc', shipID.value ? skill.value : undefined);
+  put('period', period.value === 1 ? undefined : period.value);
+  put('players', playersOnly.value ? 1 : undefined);
   router.replace({ query: next }).catch(() => undefined);
 });
 
@@ -298,8 +335,31 @@ const nameOf = (id: number) => systems.value.get(id)?.name ?? String(id);
 
 const coloring = computed(() => COLORINGS.find((c) => c.id === coloringID.value) ?? COLORINGS[0]!);
 const coloringOptions = computed(() =>
-  COLORINGS.map((c) => ({ value: c.id, label: i18n.t(`map.color.${c.id}`), disabled: c.disabled })),
+  COLORINGS.map((c) => ({ value: c.id, label: i18n.t(`map.color.${c.id}`) })),
 );
+
+const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
+  if (period.value === 1) {
+    if (!data.kills) return undefined;
+    return new Map([...data.kills].map(([id, k]) => [id, k.ships + k.pods]));
+  }
+  if (!heat.value) return undefined;
+  return new Map(
+    [...heat.value.systems].map(([id, s]) => [
+      id,
+      playersOnly.value ? s.kills - s.npcKills : s.kills,
+    ]),
+  );
+});
+const coloringData = computed<ColoringData>(() => ({
+  sovereignty: data.sovereignty,
+  counts: counts.value,
+  scale: killScale(counts.value?.values() ?? []),
+}));
+const legend = computed(() => {
+  const value = coloring.value.legend;
+  return typeof value === 'function' ? value(coloringData.value) : value;
+});
 
 const stops = computed(() =>
   [from.value, ...via.value, to.value].filter((id): id is number => !!id),
@@ -407,7 +467,8 @@ const centroidLabels = (
 };
 
 const paint = () => {
-  map?.setColors((id) => coloring.value.color(systems.value.get(id)!, data));
+  const current = coloringData.value;
+  map?.setColors((id) => coloring.value.color(systems.value.get(id)!, current));
   highlight();
 };
 
@@ -464,16 +525,40 @@ const select = (id: number, focus = false) => {
 
 const loadNeeded = async (need: keyof ColoringData | undefined) => {
   try {
-    if (need === 'kills') data.kills = await loadSystemKills();
+    if (need === 'counts') {
+      if (period.value === 1) data.kills = await loadSystemKills();
+      else await loadHeat();
+    }
     if (need === 'sovereignty') data.sovereignty = await loadSovereignty();
   } catch {
     // 公开数据取不到时保持无色，不影响其它功能
   }
 };
 
+// 时间段切换得快时，只留最后一次的结果
+let heatTicket = 0;
+const loadHeat = async () => {
+  const hours = period.value;
+  if (hours === 1) return;
+  const ticket = ++heatTicket;
+  try {
+    const value = await loadKillHeat(hours);
+    if (ticket !== heatTicket) return;
+    heat.value = value;
+    heatFailed.value = false;
+  } catch {
+    if (ticket !== heatTicket) return;
+    heat.value = undefined;
+    heatFailed.value = true;
+  }
+};
+
 const loadDetail = () => {
   if (!selected.value) return;
-  void loadNeeded('kills');
+  void loadSystemKills()
+    .then((value) => (data.kills = value))
+    .catch(() => undefined);
+  void loadHeat();
   void loadNeeded('sovereignty');
   void loadSystemJumps()
     .then((value) => (jumps.value = value))
@@ -487,6 +572,13 @@ watch(coloring, async (next) => {
 });
 watch([tab, selected, stops, avoid, marks, inRange, jumpRoute, route], highlight);
 watch(selected, loadDetail);
+watch(period, async () => {
+  heat.value = undefined;
+  heatFailed.value = false;
+  if (coloring.value.needs === 'counts') await loadNeeded('counts');
+  else if (selected.value) await loadHeat();
+});
+watch(coloringData, paint);
 
 const load = async () => {
   failed.value = false;

@@ -11,8 +11,8 @@ use tokio::sync::OnceCell;
 
 use crate::batch::{Entity, LocalKill};
 use crate::model::{
-    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillItem, KillList, KillPosition, KillVictim,
-    KillZkb, KillsStatus, R2z2Entry, ZkbInput,
+    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillHeatSystem, KillItem, KillList, KillPosition,
+    KillVictim, KillZkb, KillsStatus, R2z2Entry, ZkbInput,
 };
 use crate::raw::{Aggregate, RawParts};
 use crate::time::{format_iso, parse_iso};
@@ -1011,6 +1011,29 @@ impl KillsDb {
         .fetch_all(&self.pool)
         .await?;
         self.load(rows, limit).await
+    }
+
+    /// 时间窗口 `[from, to]` 内按星系汇总。指定走时间索引：按星系索引分组要扫全表。
+    pub async fn heat(&self, from: i64, to: i64) -> Result<Vec<KillHeatSystem>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query(
+            "SELECT system_id, COUNT(*), SUM(npc != 0), SUM(victim_ship IN (670, 33328)), TOTAL(total_value) \
+             FROM kills_kill INDEXED BY kills_kill_ts WHERE ts >= ? AND ts <= ? GROUP BY system_id ORDER BY system_id",
+        )
+        .bind(from)
+        .bind(to)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .iter()
+            .map(|row| KillHeatSystem {
+                system_id: row.get(0),
+                kills: row.get(1),
+                npc_kills: row.get(2),
+                pod_kills: row.get(3),
+                value: row.get(4),
+            })
+            .collect())
     }
 
     /// 某个角色/军团/联盟在时间窗口内的击杀和损失。

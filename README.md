@@ -25,7 +25,7 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
   - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
   - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
 - **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
-- **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills in the last hour, system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
+- **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand (zKillboard and ESI data)
 
 ESI imports (fittings, skills, blueprints) take an access token and character ID that you paste in.

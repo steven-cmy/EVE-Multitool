@@ -14,16 +14,33 @@ export class WaypointError extends Error {
   }
 }
 
+export type WaypointFailure = 'auth' | 'limited' | 'unavailable' | 'other';
+
+/** ESI 返回码归类，界面按类给说明 */
+export const waypointFailure = (status: number): WaypointFailure => {
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 420 || status === 429) return 'limited';
+  return status >= 500 ? 'unavailable' : 'other';
+};
+
+export interface SendOptions {
+  /** true：追加在游戏现有路点后面；否则第一个会清掉原有路点 */
+  append?: boolean;
+  onProgress?: (sent: number) => void;
+  fetchImpl?: typeof esiFetch;
+}
+
+/** 返回最后一次请求的状态码 */
 export async function sendWaypoints(
   accessToken: string,
   systemIDs: number[],
-  onProgress?: (sent: number) => void,
-  fetchImpl: typeof esiFetch = esiFetch,
-): Promise<void> {
+  { append = false, onProgress, fetchImpl = esiFetch }: SendOptions = {},
+): Promise<number> {
+  let status = 0;
   for (const [index, id] of systemIDs.entries()) {
     const query = new URLSearchParams({
       add_to_beginning: 'false',
-      clear_other_waypoints: String(index === 0),
+      clear_other_waypoints: String(!append && index === 0),
       destination_id: String(id),
       datasource: TENANT,
     });
@@ -32,6 +49,8 @@ export async function sendWaypoints(
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!response.ok) throw new WaypointError(response.status, index);
+    status = response.status;
     onProgress?.(index + 1);
   }
+  return status;
 }

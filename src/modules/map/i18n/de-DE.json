@@ -12,8 +12,7 @@
       "security": "Sicherheitsstatus",
       "region": "Region",
       "sovereignty": "Souveränität",
-      "kills1h": "Abschüsse, letzte Stunde",
-      "kills24h": "Abschüsse, 24 Stunden (braucht Server-Unterstützung)"
+      "kills": "Abschüsse"
     },
     "sov": {
       "npc": "NPC",
@@ -39,7 +38,9 @@
       "recent": "Letzte Abschüsse (24 Stunden)",
       "killsFailed": "Abschüsse konnten nicht geladen werden.",
       "noKills": "Keine Abschüsse in den letzten 24 Stunden.",
-      "killCount": "{count} Abschüsse"
+      "killCount": "{count} Abschüsse",
+      "heat": "Abschüsse, {period}",
+      "heatValue": "{kills} ({players} durch Spieler), {value} ISK verloren"
     },
     "actions": {
       "from": "Hier starten",
@@ -82,8 +83,25 @@
       "every": "Jedes System senden",
       "needScope": "Dafür ist die Berechtigung nötig, Wegpunkte im Spielclient zu setzen.",
       "progress": "Sende {sent} von {total}…",
-      "done": "{count} Wegpunkte an {name} gesendet.",
-      "failed": "Nach {sent} Wegpunkten abgebrochen: {message}"
+      "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
+      "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
+      "setDestination": "Als Ziel im Spiel setzen",
+      "appendOne": "An Route im Spiel anhängen",
+      "append": "An bestehende Wegpunkte anhängen",
+      "auth": "Anmeldung abgelehnt oder Berechtigung für Wegpunkte fehlt (ESI {status}). Bitte neu autorisieren.",
+      "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
+      "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
+      "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
+      "network": "ESI nicht erreichbar: {message}"
+    },
+    "heat": {
+      "period1": "1 Stunde",
+      "period24": "24 Stunden",
+      "period168": "7 Tage",
+      "playersOnly": "Nur Abschüsse durch Spieler",
+      "oneHour": "Die letzte Stunde zählt Schiffe und Kapseln laut ESI.",
+      "unavailable": "Daten für 24 Stunden und 7 Tage brauchen den Server, der gerade nicht erreichbar ist.",
+      "partial": "Der Server hat erst seit {since} vollständige Daten."
     }
   }
 }

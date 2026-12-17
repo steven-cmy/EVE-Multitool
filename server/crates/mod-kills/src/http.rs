@@ -16,8 +16,8 @@ use utoipa::{IntoParams, OpenApi, ToSchema};
 use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
-    Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
-    ZkbRequestResult,
+    Kill, KillAttacker, KillHeat, KillHeatSystem, KillList, KillPosition, KillVictim, KillZkb,
+    KillsStatus, ZkbRequest, ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -117,6 +117,16 @@ pub struct WindowQuery {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct HeatQuery {
+    /// 往前看多少小时，1 到 168，默认 24
+    pub hours: Option<u32>,
+}
+
+/// `/heat` 最长看多久。
+pub const MAX_HEAT_HOURS: u32 = 168;
+
+#[derive(Debug, Deserialize, IntoParams)]
 pub struct EntityQuery {
     pub from: String,
     pub to: String,
@@ -153,6 +163,33 @@ async fn window(State(state): Shared, Query(query): Query<WindowQuery>) -> Respo
         .await
     {
         Ok(list) => cached(Json(list).into_response(), "public, max-age=30"),
+        Err(failure) => database_error(&failure),
+    }
+}
+
+/// 最近一段时间里每个星系的击杀汇总，给星图着色用。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/heat",
+    params(HeatQuery),
+    responses((status = 200, description = "各星系汇总", body = KillHeat), (status = 400, description = "hours 超出 1..168"))
+)]
+async fn heat(State(state): Shared, Query(query): Query<HeatQuery>) -> Response {
+    let hours = query.hours.unwrap_or(24);
+    if !(1..=MAX_HEAT_HOURS).contains(&hours) {
+        return error(StatusCode::BAD_REQUEST, "hours must be between 1 and 168");
+    }
+    let now = now_secs();
+    match state.db.heat(now - i64::from(hours) * 3600, now).await {
+        Ok(systems) => cached(
+            Json(KillHeat {
+                hours,
+                generated_at: now,
+                systems,
+            })
+            .into_response(),
+            "public, max-age=60",
+        ),
         Err(failure) => database_error(&failure),
     }
 }
@@ -558,6 +595,7 @@ pub fn routes(state: Arc<KillsState>) -> Router {
         .route("/status", get(status))
         .route("/fw", get(faction_warfare))
         .route("/window", get(window))
+        .route("/heat", get(heat))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
         .route("/zkb", post(request_zkb))
@@ -594,6 +632,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
 #[openapi(
     paths(
         window,
+        heat,
         entity,
         one,
         status,
@@ -609,6 +648,8 @@ async fn faction_warfare(State(state): Shared) -> Response {
     components(schemas(
         Kill,
         KillAttacker,
+        KillHeat,
+        KillHeatSystem,
         KillList,
         KillPosition,
         KillVictim,

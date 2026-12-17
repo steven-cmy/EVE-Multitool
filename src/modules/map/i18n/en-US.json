@@ -12,8 +12,7 @@
       "security": "Security",
       "region": "Region",
       "sovereignty": "Sovereignty",
-      "kills1h": "Kills, last hour",
-      "kills24h": "Kills, last 24 hours (needs server support)"
+      "kills": "Kills"
     },
     "sov": {
       "npc": "NPC",
@@ -39,7 +38,9 @@
       "recent": "Recent kills (24 hours)",
       "killsFailed": "Could not load kills.",
       "noKills": "No kills in the last 24 hours.",
-      "killCount": "{count} kills"
+      "killCount": "{count} kills",
+      "heat": "Kills, {period}",
+      "heatValue": "{kills} ({players} by players), {value} ISK lost"
     },
     "actions": {
       "from": "Start here",
@@ -82,8 +83,25 @@
       "every": "Send every system",
       "needScope": "This needs permission to set waypoints in your game client.",
       "progress": "Sending {sent} of {total}…",
-      "done": "Sent {count} waypoints to {name}.",
-      "failed": "Stopped after {sent} waypoints: {message}"
+      "done": "Sent {count} waypoints to {name} (ESI {status}).",
+      "failed": "Stopped after {sent} waypoints. {reason}",
+      "setDestination": "Set as in-game destination",
+      "appendOne": "Add to in-game route",
+      "append": "Append to current waypoints",
+      "auth": "The login was rejected or lacks the waypoint permission (ESI {status}). Authorize again.",
+      "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
+      "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
+      "other": "ESI refused the request (ESI {status}).",
+      "network": "Could not reach ESI: {message}"
+    },
+    "heat": {
+      "period1": "1 hour",
+      "period24": "24 hours",
+      "period168": "7 days",
+      "playersOnly": "Player kills only",
+      "oneHour": "Last hour counts ships and pods as reported by ESI.",
+      "unavailable": "24-hour and 7-day data need the server, which is not available right now.",
+      "partial": "The server only has complete data since {since}."
     }
   }
 }

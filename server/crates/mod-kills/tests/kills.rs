@@ -595,3 +595,75 @@ async fn the_retention_purge_runs_at_start_and_at_the_daily_time() {
     );
     assert_eq!(db.status(90).await.unwrap().kill_count, 0);
 }
+
+/// 一封只改了时间、星系、受害舰船和 npc 标记的击杀
+fn heat_entry(id: i64, time: &str, system: i64, ship: i64, npc: bool) -> R2z2Entry {
+    let mut value = entry(id, time, system, 100, 200);
+    value["esi"]["victim"]["ship_type_id"] = json!(ship);
+    value["zkb"]["npc"] = json!(npc);
+    parsed(&value)
+}
+
+#[tokio::test]
+async fn heat_sums_each_system_inside_the_window_including_both_ends() {
+    let db = KillsDb::in_memory();
+    for kill in [
+        heat_entry(1, "2026-12-09T09:59:59Z", 30000142, 587, false),
+        heat_entry(2, "2026-12-09T10:00:00Z", 30000142, 670, false),
+        heat_entry(3, "2026-12-09T11:00:00Z", 30000142, 33328, true),
+        heat_entry(4, "2026-12-09T12:00:00Z", 30000142, 587, true),
+        heat_entry(5, "2026-12-09T12:00:01Z", 30000142, 587, false),
+        heat_entry(6, "2026-12-09T11:30:00Z", 30000144, 587, false),
+    ] {
+        assert!(db.insert(&kill).await.unwrap());
+    }
+    let systems = db
+        .heat(ts("2026-12-09T10:00:00Z"), ts("2026-12-09T12:00:00Z"))
+        .await
+        .unwrap();
+    let got: Vec<_> = systems
+        .iter()
+        .map(|s| (s.system_id, s.kills, s.npc_kills, s.pod_kills, s.value))
+        .collect();
+    assert_eq!(
+        got,
+        [(30000142, 3, 2, 2, 3703.5), (30000144, 1, 0, 0, 1234.5)]
+    );
+}
+
+#[tokio::test]
+async fn heat_of_an_empty_window_lists_no_systems() {
+    let db = seeded().await;
+    let systems = db
+        .heat(ts("2026-11-01T00:00:00Z"), ts("2026-11-02T00:00:00Z"))
+        .await
+        .unwrap();
+    assert!(systems.is_empty());
+}
+
+#[tokio::test]
+async fn heat_endpoint_defaults_to_a_day_and_rejects_other_ranges() {
+    let app = http::routes(Arc::new(KillsState::new(Arc::new(seeded().await), 30)));
+    let get = |uri: &'static str| {
+        let app = app.clone();
+        async move {
+            app.oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap()
+        }
+    };
+    let response = get("/heat").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "public, max-age=60");
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let body: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(body["hours"], 24);
+    assert!(body["generatedAt"].as_i64().unwrap() > 0);
+    assert!(body["systems"].is_array());
+    for uri in ["/heat?hours=0", "/heat?hours=169"] {
+        assert_eq!(get(uri).await.status(), StatusCode::BAD_REQUEST, "{uri}");
+    }
+    assert_eq!(get("/heat?hours=168").await.status(), StatusCode::OK);
+}

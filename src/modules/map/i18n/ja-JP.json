@@ -12,8 +12,7 @@
       "security": "セキュリティ",
       "region": "リージョン",
       "sovereignty": "領有権",
-      "kills1h": "直近1時間のキル",
-      "kills24h": "直近24時間のキル（サーバー対応が必要）"
+      "kills": "キル"
     },
     "sov": {
       "npc": "NPC",
@@ -39,7 +38,9 @@
       "recent": "最近のキル（24時間）",
       "killsFailed": "キルを読み込めませんでした。",
       "noKills": "直近24時間のキルはありません。",
-      "killCount": "キル {count} 件"
+      "killCount": "キル {count} 件",
+      "heat": "{period}のキル",
+      "heatValue": "{kills} 件（プレイヤー {players}）、損失 {value} ISK"
     },
     "actions": {
       "from": "出発地にする",
@@ -82,8 +83,25 @@
       "every": "途中の全星系を送る",
       "needScope": "ゲームクライアントに経由地を設定する権限が必要です。",
       "progress": "送信中 {sent} / {total}…",
-      "done": "{name} に経由地を {count} 件送信しました。",
-      "failed": "{sent} 件で中断しました：{message}"
+      "done": "{name} に経由地を {count} 件送信しました（ESI {status}）。",
+      "failed": "{sent} 件で中断しました。{reason}",
+      "setDestination": "ゲーム内の目的地にする",
+      "appendOne": "ゲーム内ルートに追加",
+      "append": "現在の経由地に追加",
+      "auth": "ログインが拒否されたか、経由地の権限がありません（ESI {status}）。再度認可してください。",
+      "limited": "ESIがリクエストを制限しています（ESI {status}）。後で再試行してください。",
+      "unavailable": "ESIは現在利用できません（ESI {status}）。後で再試行してください。",
+      "other": "ESIがリクエストを拒否しました（ESI {status}）。",
+      "network": "ESIに接続できません：{message}"
+    },
+    "heat": {
+      "period1": "1時間",
+      "period24": "24時間",
+      "period168": "7日間",
+      "playersOnly": "プレイヤーによるキルのみ",
+      "oneHour": "直近1時間はESIの艦船とポッドの数です。",
+      "unavailable": "24時間と7日間のデータにはサーバーが必要ですが、現在利用できません。",
+      "partial": "サーバーに完全なデータがあるのは {since} 以降です。"
     }
   }
 }

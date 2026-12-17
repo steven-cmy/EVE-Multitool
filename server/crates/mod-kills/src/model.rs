@@ -283,6 +283,31 @@ pub struct KillList {
     pub truncated: bool,
 }
 
+/// 一个星系在时间窗口内的击杀汇总。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillHeatSystem {
+    pub system_id: i64,
+    /// 全部击杀
+    pub kills: i64,
+    /// 其中只被 NPC 打掉的
+    pub npc_kills: i64,
+    /// 其中被打掉的是逃生舱
+    pub pod_kills: i64,
+    /// 损失价值合计（ISK）；还没从 zKill 补到价值的击杀按 0 计
+    pub value: f64,
+}
+
+/// 全图热度：只列有击杀的星系。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillHeat {
+    pub hours: u32,
+    /// 生成时间（秒级时间戳），也是窗口的终点
+    pub generated_at: i64,
+    pub systems: Vec<KillHeatSystem>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KillsStatus {

@@ -280,6 +280,41 @@
         }
       }
     },
+    "/v1/kills/heat": {
+      "get": {
+        "tags": [],
+        "summary": "最近一段时间里每个星系的击杀汇总，给星图着色用。",
+        "operationId": "heat",
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "description": "往前看多少小时，1 到 168，默认 24",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "各星系汇总",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillHeat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "hours 超出 1..168"
+          }
+        }
+      }
+    },
     "/v1/kills/ids": {
       "post": {
         "tags": [],
@@ -1568,6 +1603,70 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "KillHeat": {
+        "type": "object",
+        "description": "全图热度：只列有击杀的星系。",
+        "required": [
+          "hours",
+          "generatedAt",
+          "systems"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "生成时间（秒级时间戳），也是窗口的终点"
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillHeatSystem"
+            }
+          }
+        }
+      },
+      "KillHeatSystem": {
+        "type": "object",
+        "description": "一个星系在时间窗口内的击杀汇总。",
+        "required": [
+          "systemId",
+          "kills",
+          "npcKills",
+          "podKills",
+          "value"
+        ],
+        "properties": {
+          "kills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "全部击杀"
+          },
+          "npcKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中只被 NPC 打掉的"
+          },
+          "podKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中被打掉的是逃生舱"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "损失价值合计（ISK）；还没从 zKill 补到价值的击杀按 0 计"
           }
         }
       },

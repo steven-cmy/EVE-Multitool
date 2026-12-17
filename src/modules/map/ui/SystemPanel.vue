@@ -21,6 +21,10 @@
             : '—'
         }}
       </dd>
+      <template v-if="period !== 1">
+        <dt>{{ $t('map.detail.heat', { period: $t(`map.heat.period${period}`) }) }}</dt>
+        <dd class="num">{{ heatText }}</dd>
+      </template>
       <dt>{{ $t('map.detail.jumps1h') }}</dt>
       <dd class="num">{{ jumps ? (jumps.get(system.id) ?? 0) : '—' }}</dd>
     </dl>
@@ -32,6 +36,7 @@
         $t('map.actions.avoid')
       }}</n-button>
     </n-space>
+    <SendWaypoints :targets="[system.id]" single />
     <div class="mark">
       <n-input
         :value="mark?.note ?? ''"
@@ -62,11 +67,14 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import type { GateGraph } from '@/core/sde/gateRoute';
+import { formatCompactPrice } from '@/shared/price/format';
 import type { Sovereignty, SystemKills } from '../domain/activity';
+import type { Heat, KillPeriod } from '../domain/heat';
 import type { SystemMark } from '../domain/marks';
 import type { Universe } from '../domain/universe';
 import RecentKills from './RecentKills.vue';
 import SecurityTag from './SecurityTag.vue';
+import SendWaypoints from './SendWaypoints.vue';
 
 const props = defineProps<{
   universe: Universe;
@@ -77,6 +85,8 @@ const props = defineProps<{
   kills?: ReadonlyMap<number, SystemKills>;
   jumps?: ReadonlyMap<number, number>;
   mark?: SystemMark;
+  period: KillPeriod;
+  heat?: Heat;
 }>();
 const emit = defineEmits<{
   select: [id: number];
@@ -96,6 +106,17 @@ const neighbours = computed(() =>
     (id) => props.universe.systems.get(id) ?? [],
   ),
 );
+
+const heatText = computed(() => {
+  if (!props.heat) return '—';
+  const row = props.heat.systems.get(props.systemId ?? 0);
+  return i18n.t('map.detail.heatValue', {
+    kills: row?.kills ?? 0,
+    players: row ? row.kills - row.npcKills : 0,
+    // 库里有击杀但价值还没从 zKill 补到时不显示 0
+    value: row?.value ? formatCompactPrice(row.value) : '—',
+  });
+});
 
 const ownerID = computed(() => {
   const sov = props.sovereignty?.get(props.systemId ?? 0);

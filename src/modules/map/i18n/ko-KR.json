@@ -12,8 +12,7 @@
       "security": "보안 등급",
       "region": "리전",
       "sovereignty": "주권",
-      "kills1h": "최근 1시간 킬",
-      "kills24h": "최근 24시간 킬 (서버 지원 필요)"
+      "kills": "킬"
     },
     "sov": {
       "npc": "NPC",
@@ -39,7 +38,9 @@
       "recent": "최근 킬 (24시간)",
       "killsFailed": "킬을 불러오지 못했습니다.",
       "noKills": "최근 24시간 동안 킬이 없습니다.",
-      "killCount": "킬 {count}건"
+      "killCount": "킬 {count}건",
+      "heat": "{period} 킬",
+      "heatValue": "{kills}건 (플레이어 {players}), 손실 {value} ISK"
     },
     "actions": {
       "from": "출발지로",
@@ -82,8 +83,25 @@
       "every": "모든 성계 보내기",
       "needScope": "게임 클라이언트에 경유지를 설정할 권한이 필요합니다.",
       "progress": "보내는 중 {sent} / {total}…",
-      "done": "{name}에게 경유지 {count}개를 보냈습니다.",
-      "failed": "{sent}개 전송 후 중단: {message}"
+      "done": "{name}에게 경유지 {count}개를 보냈습니다 (ESI {status}).",
+      "failed": "{sent}개 전송 후 중단. {reason}",
+      "setDestination": "게임 내 목적지로 설정",
+      "appendOne": "게임 내 경로에 추가",
+      "append": "현재 경유지에 추가",
+      "auth": "로그인이 거부되었거나 경유지 권한이 없습니다 (ESI {status}). 다시 인증하세요.",
+      "limited": "ESI가 요청을 제한하고 있습니다 (ESI {status}). 나중에 다시 시도하세요.",
+      "unavailable": "ESI를 지금 사용할 수 없습니다 (ESI {status}). 나중에 다시 시도하세요.",
+      "other": "ESI가 요청을 거부했습니다 (ESI {status}).",
+      "network": "ESI에 연결할 수 없습니다: {message}"
+    },
+    "heat": {
+      "period1": "1시간",
+      "period24": "24시간",
+      "period168": "7일",
+      "playersOnly": "플레이어 킬만",
+      "oneHour": "최근 1시간은 ESI의 함선과 팟 수입니다.",
+      "unavailable": "24시간과 7일 데이터는 서버가 필요하지만 지금은 연결할 수 없습니다.",
+      "partial": "서버에는 {since} 이후의 데이터만 온전합니다."
     }
   }
 }

@@ -12,8 +12,7 @@
       "security": "安全等级",
       "region": "星域",
       "sovereignty": "主权",
-      "kills1h": "近 1 小时击杀",
-      "kills24h": "近 24 小时击杀（需要服务端支持）"
+      "kills": "击杀"
     },
     "sov": {
       "npc": "NPC",
@@ -39,7 +38,9 @@
       "recent": "最近击杀（24 小时）",
       "killsFailed": "击杀加载失败。",
       "noKills": "近 24 小时没有击杀。",
-      "killCount": "{count} 条击杀"
+      "killCount": "{count} 条击杀",
+      "heat": "{period}击杀",
+      "heatValue": "{kills} 次（玩家 {players}），损失 {value} ISK"
     },
     "actions": {
       "from": "设为起点",
@@ -82,8 +83,25 @@
       "every": "发送途中每个星系",
       "needScope": "需要授权在游戏客户端中设置路点。",
       "progress": "正在发送 {sent} / {total}…",
-      "done": "已向 {name} 发送 {count} 个路点。",
-      "failed": "发送 {sent} 个后停止：{message}"
+      "done": "已向 {name} 发送 {count} 个路点（ESI {status}）。",
+      "failed": "发送 {sent} 个后停止。{reason}",
+      "setDestination": "设为游戏目的地",
+      "appendOne": "追加到游戏路线",
+      "append": "追加到现有路点",
+      "auth": "登录被拒绝或缺少路点权限（ESI {status}），请重新授权。",
+      "limited": "ESI 正在限速（ESI {status}），请稍后再试。",
+      "unavailable": "ESI 暂时不可用（ESI {status}），请稍后再试。",
+      "other": "ESI 拒绝了请求（ESI {status}）。",
+      "network": "连不上 ESI：{message}"
+    },
+    "heat": {
+      "period1": "1 小时",
+      "period24": "24 小时",
+      "period168": "7 天",
+      "playersOnly": "只看玩家击杀",
+      "oneHour": "近 1 小时按 ESI 的舰船与逃生舱击杀数计算。",
+      "unavailable": "24 小时和 7 天的数据需要服务端，目前连不上。",
+      "partial": "服务端只有 {since} 之后的完整数据。"
     }
   }
 }
