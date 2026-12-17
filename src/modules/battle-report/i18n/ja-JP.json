@@ -52,7 +52,8 @@
       "none": "その時刻付近に交戦は見つかりませんでした。5 分未満のキルメールはまだ取得できません。",
       "window": "{system} で {from} から {to}（UTC）を検索しました。",
       "isolated": "{count} 件のキルは交戦にまとまりませんでした。",
-      "item": "{kills} キル · {isk} ISK"
+      "item": "{kills} キル · {isk} ISK",
+      "internalIsolated": "うち内部キルは {count} 件です。"
     },
     "detail": {
       "span": "{start} – {end}（UTC）· {system}",
@@ -71,7 +72,9 @@
       "excluded": "除外済み（集計に含めない）",
       "noAlliance": "アライアンスなし",
       "dropNew": "ここにドロップして新しいチームを作成",
-      "dropExclude": "ここにドロップして除外"
+      "dropExclude": "ここにドロップして除外",
+      "oneSided": "一方的",
+      "internal": "内部"
     },
     "cols": {
       "pilots": "パイロット",
@@ -95,7 +98,8 @@
     },
     "timeline": {
       "title": "時間ごとの損失 ISK",
-      "axis": "{start} – {end}（UTC）、1 区間あたり {minutes} 分"
+      "axis": "{start} – {end}（UTC）、1 区間あたり {minutes} 分",
+      "internalHint": "同じアライアンス／コーポレーション内のキル"
     },
     "links": {
       "title": "同じ戦闘とみなす理由",
@@ -255,6 +259,10 @@
       "values": "{kills} 件を評価中：アイテム価格 {done}/{total}",
       "track": "各勢力の動きを追跡中：同盟/コープ {done}/{total}（{kills} 件取得）",
       "labels": "名前を取得中：{done}/{total}"
+    },
+    "internal": {
+      "tag": "内部キル",
+      "note": "同じ組織内のキルです。陣営分けはせず、戦闘として数えません。"
     }
   }
 }

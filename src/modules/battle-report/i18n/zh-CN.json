@@ -52,7 +52,8 @@
       "none": "该时间附近没有找到遭遇。不足 5 分钟的击毁报告暂时还取不到。",
       "window": "在 {system} 搜索了 {from} 至 {to}（UTC）。",
       "isolated": "有 {count} 封击毁没有形成遭遇。",
-      "item": "{kills} 次击毁 · {isk} ISK"
+      "item": "{kills} 次击毁 · {isk} ISK",
+      "internalIsolated": "其中 {count} 封是内部击杀。"
     },
     "detail": {
       "span": "{start} – {end}（UTC）· {system}",
@@ -71,7 +72,9 @@
       "excluded": "已排除（不计入统计）",
       "noAlliance": "无联盟",
       "dropNew": "拖到这里新建团队",
-      "dropExclude": "拖到这里排除"
+      "dropExclude": "拖到这里排除",
+      "oneSided": "单方面",
+      "internal": "内部"
     },
     "cols": {
       "pilots": "飞行员",
@@ -95,7 +98,8 @@
     },
     "timeline": {
       "title": "各时段损失 ISK",
-      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟"
+      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟",
+      "internalHint": "同一联盟/军团内部的击杀"
     },
     "links": {
       "title": "为什么算同一场战斗",
@@ -255,6 +259,10 @@
       "values": "正在估值 {kills} 封：物品价格 {done}/{total}",
       "track": "正在追踪各方去向：第 {done}/{total} 个联盟/军团（已取 {kills} 封）",
       "labels": "正在取名字：{done}/{total}"
+    },
+    "internal": {
+      "tag": "内部击杀",
+      "note": "同一组织内部的击杀，不分边，也不算作战斗。"
     }
   }
 }

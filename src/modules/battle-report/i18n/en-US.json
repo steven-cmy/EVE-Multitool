@@ -52,7 +52,8 @@
       "none": "No engagements found near that time. Killmails less than 5 minutes old are not available yet.",
       "window": "Searched {from} to {to} UTC in {system}.",
       "isolated": "{count} kills did not form an engagement.",
-      "item": "{kills} kills · {isk} ISK"
+      "item": "{kills} kills · {isk} ISK",
+      "internalIsolated": "{count} of the killmails are internal kills."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
@@ -71,7 +72,9 @@
       "excluded": "Excluded (not counted)",
       "noAlliance": "no alliance",
       "dropNew": "Drop here for a new team",
-      "dropExclude": "Drop here to exclude"
+      "dropExclude": "Drop here to exclude",
+      "oneSided": "One-sided",
+      "internal": "Internal"
     },
     "cols": {
       "pilots": "Pilots",
@@ -95,7 +98,8 @@
     },
     "timeline": {
       "title": "ISK lost over time",
-      "axis": "{start} – {end} UTC, {minutes} min per interval"
+      "axis": "{start} – {end} UTC, {minutes} min per interval",
+      "internalHint": "A kill within the same alliance or corporation"
     },
     "links": {
       "title": "Why these are one battle",
@@ -255,6 +259,10 @@
       "values": "Valuing {kills} killmails: item prices {done}/{total}",
       "track": "Tracking where each party went: alliance/corp {done}/{total} ({kills} kills so far)",
       "labels": "Fetching names: {done}/{total}"
+    },
+    "internal": {
+      "tag": "Internal kill",
+      "note": "A kill within one organization: it has no sides and does not count as a battle."
     }
   }
 }

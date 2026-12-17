@@ -1,3 +1,4 @@
+import { isSidelessInternal, isSidelessKill } from './engagement';
 import { OTHER_SIDE, attackerPartyKey, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -97,7 +98,9 @@ export function computeSideStats(
   };
 
   for (const kill of allKills) {
-    if (kill.zkb?.awox) {
+    // 内部击杀只记受害方的损失；其他带 awox 标记的整封不计
+    const internal = isSidelessInternal(kill);
+    if (!internal && isSidelessKill(kill)) {
       continue;
     }
     const value = kill.zkb?.totalValue ?? kill.iskValue;
@@ -108,7 +111,7 @@ export function computeSideStats(
       const victim = get(victimSide);
       victim.losses += 1;
       victim.iskLost += value;
-      victim.pointsLost += points;
+      if (!internal) victim.pointsLost += points;
       if (CAPSULE_TYPE_IDS.has(kill.victim.shipTypeID)) {
         victim.capsulesLost += 1;
       } else {
@@ -119,6 +122,8 @@ export function computeSideStats(
       victim.ships.set(kill.victim.shipTypeID, usage);
       addPilot(victimSide, kill.victim.characterID, kill.victim.shipTypeID);
     }
+
+    if (internal) continue;
 
     const damageBySide = new Map<string, number>();
     const headBySide = new Map<string, number>();

@@ -83,6 +83,8 @@ export interface EngagementOptions {
   minKills: number;
   /** 聚类之后按对手再拆一次 */
   splitByOpponent: boolean;
+  /** 内部击杀不参与聚类，原样放进 `isolated`；只有聚内部战斗时关掉 */
+  separateInternal: boolean;
   /** 单方组并入混战组时，两组时间范围最多相隔多久 */
   brawlAbsorbPadMs: number;
   /** 一起被打掉的联合舰队：主力组至少几封、最长跨度、前后放宽多久 */
@@ -108,6 +110,7 @@ export const DEFAULT_ENGAGEMENT_OPTIONS: EngagementOptions = {
   maxDistanceMeters: 10_000_000,
   minKills: 2,
   splitByOpponent: true,
+  separateInternal: true,
   brawlAbsorbPadMs: 5 * 60_000,
   fleetWipeMinKills: 5,
   fleetWipeMaxSpanMs: 10 * 60_000,
@@ -134,7 +137,7 @@ export interface Engagement {
 
 export interface EngagementResult {
   engagements: Engagement[];
-  /** 没凑够 minKills 的击杀（孤立击杀） */
+  /** 没凑够 minKills 的击杀（孤立击杀），以及全部内部击杀（不参与聚类，合并完战斗后再挂回） */
   isolated: BattleKill[];
 }
 
@@ -170,9 +173,45 @@ const distance = (a: NonNullable<BattleKill['position']>, b: NonNullable<BattleK
  * NPC 击杀照常进战报和损失统计，但只和 NPC 击杀连成遭遇、战斗。
  */
 export const isNpcKill = (kill: BattleKill): boolean =>
-  !kill.attackers.some((attacker) => attacker.characterID);
+  !kill.byStructure && !kill.attackers.some((attacker) => attacker.characterID);
 
 export const isPvpKill = (kill: BattleKill): boolean => !isNpcKill(kill);
+
+/**
+ * 内部击杀：受害者和全部玩家攻击者属于同一组织（联盟；受害者没有联盟时看军团，NPC 军团不算）。
+ * 不看 zkb.awox：zKill 只要有一个攻击者和受害者同组织就标，混战里的误伤也会带上。
+ */
+export function isInternalKill(kill: BattleKill): boolean {
+  const players = kill.attackers.filter((attacker) => attacker.characterID);
+  if (!players.length) return false;
+  const { allianceID, corporationID } = kill.victim;
+  if (allianceID) return players.every((attacker) => attacker.allianceID === allianceID);
+  if (!corporationID || corporationID < NPC_CORPORATION_MAX_ID) return false;
+  return players.every((attacker) => attacker.corporationID === corporationID);
+}
+
+/** 不在内部战斗里的内部击杀：只计受害方的损失，不参与分方和连接 */
+export const isSidelessInternal = (kill: BattleKill): boolean =>
+  !kill.internalBattle && isInternalKill(kill);
+
+/** 分方、连接时不看的击杀：带 awox 标记的和内部击杀；内部战斗里的照常看 */
+export const isSidelessKill = (kill: BattleKill): boolean =>
+  !kill.internalBattle && (!!kill.zkb?.awox || isInternalKill(kill));
+
+/** 去掉内部战斗加上的标记和归属键 */
+export function withoutInternalMarks(kill: BattleKill): BattleKill {
+  if (!kill.internalBattle && !kill.byStructure) return kill;
+  const plain = <T extends { party?: string }>(who: T): T => {
+    const copy = { ...who };
+    delete copy.party;
+    return copy;
+  };
+  const rest = { ...kill, victim: plain(kill.victim), attackers: kill.attackers.map(plain) };
+  delete rest.internalBattle;
+  delete rest.perPilot;
+  delete rest.byStructure;
+  return rest;
+}
 
 /** 整场都是 NPC 击杀 */
 export const isNpcOnly = (kills: readonly BattleKill[]): boolean =>
@@ -565,7 +604,12 @@ export function clusterEngagements(
 
   // 玩家击杀和 NPC 击杀分开聚类
   const bySystem = new Map<string, BattleKill[]>();
+  const internal: BattleKill[] = [];
   for (const kill of kills) {
+    if (options.separateInternal && isInternalKill(kill)) {
+      internal.push(withoutInternalMarks(kill));
+      continue;
+    }
     const key = `${kill.solarSystemID}:${isNpcKill(kill) ? 'npc' : 'player'}`;
     const list = bySystem.get(key) ?? [];
     list.push(kill);
@@ -610,6 +654,7 @@ export function clusterEngagements(
   }
 
   engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+  isolated.push(...internal);
   return { engagements, isolated };
 }
 

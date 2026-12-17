@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
-import { cumulativeBySide, type Timeline, type TimelineKill } from '@/modules/battle-report/domain/timeline';
+import {
+  cumulativeBySide,
+  type Timeline,
+  type TimelineKill,
+} from '@/modules/battle-report/domain/timeline';
 import { clockUtc, useHoverFraction } from '@/modules/battle-report/ui/useHover';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 
@@ -45,10 +49,7 @@ const hover = computed(() => {
 
 const lines = computed(() => {
   const { buckets } = props.timeline;
-  const max = Math.max(
-    1,
-    ...[...totals.value.values()].flat(),
-  );
+  const max = Math.max(1, ...[...totals.value.values()].flat());
   const step = WIDTH / Math.max(1, buckets.length);
   return props.sideIds.map((id) => ({
     id,
@@ -123,6 +124,7 @@ const markerRows = computed(() =>
         v-for="marker in markers"
         :key="marker.kill.id"
         class="tl-kill"
+        :class="{ internal: marker.kill.internal }"
         :href="marker.kill.url"
         target="_blank"
         rel="noopener noreferrer"
@@ -140,6 +142,10 @@ const markerRows = computed(() =>
       <li v-for="id in sideIds" :key="id">
         <span class="tl-dot" :style="{ background: sideColor(id) }" />
         {{ labels[id] ?? id }}
+      </li>
+      <li v-if="markers.some((marker) => marker.kill.internal)">
+        <span class="tl-dot tl-dot-internal" />
+        {{ $t('br.detail.internal') }}: {{ $t('br.timeline.internalHint') }}
       </li>
     </ul>
   </div>
@@ -167,6 +173,14 @@ const markerRows = computed(() =>
   border-radius: 4px;
   overflow: hidden;
   line-height: 0;
+}
+.tl-kill.internal {
+  border-style: dashed;
+  /* 图标挤在一起时也要看得见 */
+  z-index: 1;
+}
+.tl-dot-internal {
+  border: 2px dashed var(--muted);
 }
 .tl-legend {
   display: flex;

@@ -52,7 +52,8 @@
       "none": "Aucun engagement trouvé à cette heure. Les killmails de moins de 5 minutes ne sont pas encore disponibles.",
       "window": "Recherche de {from} à {to} UTC dans {system}.",
       "isolated": "{count} kills n’ont formé aucun engagement.",
-      "item": "{kills} kills · {isk} ISK"
+      "item": "{kills} kills · {isk} ISK",
+      "internalIsolated": "Dont destructions internes : {count}."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
@@ -71,7 +72,9 @@
       "excluded": "Exclus (non comptés)",
       "noAlliance": "sans alliance",
       "dropNew": "Déposez ici pour créer une équipe",
-      "dropExclude": "Déposez ici pour exclure"
+      "dropExclude": "Déposez ici pour exclure",
+      "oneSided": "À sens unique",
+      "internal": "Interne"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -95,7 +98,8 @@
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
-      "axis": "{start} – {end} UTC, {minutes} min par intervalle"
+      "axis": "{start} – {end} UTC, {minutes} min par intervalle",
+      "internalHint": "Destruction au sein d’une même alliance ou corporation"
     },
     "links": {
       "title": "Pourquoi c’est une même bataille",
@@ -255,6 +259,10 @@
       "values": "Évaluation de {kills} killmails : prix des objets {done}/{total}",
       "track": "Suivi des participants : alliance/corpo {done}/{total} ({kills} destructions)",
       "labels": "Récupération des noms : {done}/{total}"
+    },
+    "internal": {
+      "tag": "Destruction interne",
+      "note": "Une destruction au sein d’une même organisation : elle n’a pas de camps et ne compte pas comme une bataille."
     }
   }
 }

@@ -1,5 +1,6 @@
 import type { BattleUnit } from './analysis';
-import { partyKeyOf, type PartyKey } from './sides';
+import { isSidelessInternal } from './engagement';
+import { partyIdOf, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
 /** 击毁报告在 zKillboard 上的页面 */
@@ -20,7 +21,7 @@ export const zkillShipUrl = (shipTypeID: number): string =>
 export const zkillPartyUrl = (party: PartyKey): string =>
   zkillEntityUrl(
     party.startsWith('a:') ? 'alliance' : party.startsWith('p:') ? 'character' : 'corporation',
-    Number(party.slice(2)),
+    partyIdOf(party),
   );
 
 export interface KillListRow {
@@ -39,6 +40,8 @@ export interface KillListRow {
   isk: number;
   points: number;
   url: string;
+  /** 挂进这场战斗的内部击杀（内部战斗里的击杀不标） */
+  internal: boolean;
 }
 
 /** 本级别里的击杀列表，按时间从早到晚；ISK 和点数取自 zKill */
@@ -62,6 +65,7 @@ export function buildKillList(
         isk: kill.zkb?.totalValue ?? kill.iskValue,
         points: kill.zkb?.points ?? 0,
         url: zkillKillUrl(kill.killmailID),
+        internal: isSidelessInternal(kill),
       };
     })
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
@@ -76,7 +80,11 @@ export function commonLocation(kills: BattleKill[]): number | undefined {
   }
   let best: number | undefined;
   for (const [id, count] of counts) {
-    if (best === undefined || count > counts.get(best)! || (count === counts.get(best) && id < best)) {
+    if (
+      best === undefined ||
+      count > counts.get(best)! ||
+      (count === counts.get(best) && id < best)
+    ) {
       best = id;
     }
   }

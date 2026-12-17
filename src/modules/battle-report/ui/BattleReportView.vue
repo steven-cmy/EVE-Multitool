@@ -164,11 +164,39 @@
               system: systemName(searchedSystem),
             })
           }}
-          <template v-if="result.isolated.length">
-            {{ $t('br.results.isolated', { count: result.isolated.length }) }}
+          <template v-if="isolatedShown.length">
+            {{ $t('br.results.isolated', { count: isolatedShown.length }) }}
+          </template>
+          <template v-if="internalIsolated">
+            {{ $t('br.results.internalIsolated', { count: internalIsolated }) }}
           </template>
         </p>
-        <p v-if="!units.length && !expanding" class="br-note">{{ $t('br.results.none') }}</p>
+        <section v-if="loneInternal" class="br-internal">
+          <p>
+            <span class="br-tag">{{ $t('br.internal.tag') }}</span>
+            {{ $t('br.internal.note') }}
+          </p>
+          <a
+            class="br-zk br-internal-kill"
+            :href="zkillKillUrl(loneInternal.killmailID)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <EveImage category="types" :id="loneInternal.victim.shipTypeID" :size="32" />
+            <span class="num">{{ formatUtc(Date.parse(loneInternal.time)) }}</span>
+            <span>{{ systemName(loneInternal.solarSystemID) }}</span>
+            <span v-if="loneInternal.victim.characterID">{{
+              nameOf(loneInternal.victim.characterID)
+            }}</span>
+            <span v-if="loneInternal.victim.allianceID || loneInternal.victim.corporationID">{{
+              nameOf((loneInternal.victim.allianceID ?? loneInternal.victim.corporationID)!)
+            }}</span>
+            <span class="num">{{
+              formatCompactPrice(loneInternal.zkb?.totalValue ?? loneInternal.iskValue)
+            }}</span>
+          </a>
+        </section>
+        <p v-else-if="!units.length && !expanding" class="br-note">{{ $t('br.results.none') }}</p>
 
         <div v-else-if="units.length" class="br-layout">
           <aside class="br-list" :aria-label="$t('br.results.title')">
@@ -225,7 +253,15 @@
           <div v-if="current" class="br-detail">
             <header class="br-head">
               <div>
-                <h2>{{ systemList(current.unit.systems) }}</h2>
+                <h2>
+                  {{ systemList(current.unit.systems) }}
+                  <span v-if="current.unit.internal" class="br-tag br-one-sided">{{
+                    $t('br.detail.internal')
+                  }}</span>
+                  <span v-if="current.analysis.oneSided" class="br-tag br-one-sided">{{
+                    $t('br.detail.oneSided')
+                  }}</span>
+                </h2>
                 <p class="br-note">
                   {{
                     $t('br.detail.span', {
@@ -970,6 +1006,12 @@
                             v-if="techOf(row.shipTypeID)"
                             :tech="techOf(row.shipTypeID)!"
                           />
+                          <span
+                            v-if="row.internal"
+                            class="br-tag"
+                            :title="$t('br.timeline.internalHint')"
+                            >{{ $t('br.detail.internal') }}</span
+                          >
                         </td>
                         <td class="br-victim">
                           <a
@@ -1099,7 +1141,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import BrProgress from '@/modules/battle-report/ui/BrProgress.vue';
 import { vEdgeFade } from '@/modules/battle-report/ui/edgeFade';
 import { useBrDrag } from '@/modules/battle-report/ui/useBrDrag';
@@ -1110,11 +1152,12 @@ import { formatCompactPrice } from '@/shared/price/format';
 import TechBadge from '@/modules/battle-report/ui/TechBadge.vue';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
-import { isNpcOnly } from '@/modules/battle-report/domain/engagement';
+import { isInternalKill, isNpcOnly } from '@/modules/battle-report/domain/engagement';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import {
   zkillEntityUrl,
+  zkillKillUrl,
   zkillPartyUrl,
   zkillShipUrl,
 } from '@/modules/battle-report/domain/killList';
@@ -1227,6 +1270,20 @@ const {
   selectedId,
   manual,
   partyName,
+});
+/** 搜索里没进任何一场的单封：已经归进当前列表里某一场的不再报 */
+const isolatedShown = computed(() => {
+  const used = new Set(
+    units.value.flatMap((entry) => entry.unit.kills.map((kill) => kill.killmailID)),
+  );
+  return (result.value?.isolated ?? []).filter((kill) => !used.has(kill.killmailID));
+});
+const internalIsolated = computed(() => isolatedShown.value.filter(isInternalKill).length);
+/** 从一封内部击杀进来、又挂不上任何战斗：只显示这一封 */
+const loneInternal = computed(() => {
+  const kills = seedUnit.value?.kills;
+  if (expanding.value || units.value.length || kills?.length !== 1) return undefined;
+  return isInternalKill(kills[0]!) ? kills[0] : undefined;
 });
 const { NEW_SIDE, moveParty, resetSides, linkText, rows } = useBrSides({
   current,
@@ -1604,6 +1661,16 @@ onMounted(async () => {
 }
 .br-pick {
   margin-top: var(--s4);
+}
+.br-one-sided {
+  vertical-align: middle;
+  font-weight: normal;
+}
+.br-internal-kill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
 }
 .br-tag {
   align-self: flex-start;

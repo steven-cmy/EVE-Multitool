@@ -1,5 +1,5 @@
 import { battleEnv, type BattleEnv } from './env';
-import { isNpcKill, killSides, NPC_CORPORATION_MAX_ID } from './engagement';
+import { isNpcKill, isSidelessKill, killSides, NPC_CORPORATION_MAX_ID } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -23,15 +23,20 @@ export type PartyKey = string;
 /** NPC 击杀的攻击方，显示成一方「NPC」 */
 export const NPC_PARTY: PartyKey = 'npc';
 
+/** 归属键里的联盟/军团/角色 ID；内部战斗按人分出的另一半（`c:ID~2`）指同一个军团 */
+export const partyIdOf = (party: PartyKey): number => Number.parseInt(party.slice(2), 10);
+
 /**
  * 联盟，没联盟用军团。NPC 军团（ID < 2000000，阵营战民兵除外）按角色算：玩家会用 NPC 军团的小号，
  * 同一个 NPC 军团不代表同一方；没有角色的返回 undefined。
  */
 export const partyKeyOf = (ids: {
+  party?: PartyKey;
   allianceID?: number;
   corporationID?: number;
   characterID?: number;
 }): PartyKey | undefined => {
+  if (ids.party) return ids.party;
   if (ids.allianceID) return `a:${ids.allianceID}`;
   const corporationID = ids.corporationID;
   if (!corporationID) return undefined;
@@ -158,7 +163,7 @@ export function clusterSides(
   overrides: Partial<SideOptions> = {},
 ): SideClustering {
   const options = { ...DEFAULT_SIDE_OPTIONS, ...overrides };
-  const kills = allKills.filter((kill) => !kill.zkb?.awox);
+  const kills = allKills.filter((kill) => !isSidelessKill(kill));
 
   const appearances = new Map<PartyKey, number>();
   const attackerAppearances = new Map<PartyKey, number>();
@@ -270,7 +275,9 @@ export function clusterSides(
     [...(rootFactions.get(a) ?? [])].some((x) =>
       [...(rootFactions.get(b) ?? [])].some((y) => options.env.hostileFactions?.(x, y)),
     );
-  const together = [...friendly].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+  // 按飞行员分方的内部战斗：一起出手也不合
+  const apart = kills.length > 0 && kills.every((kill) => kill.perPilot);
+  const together = apart ? [] : [...friendly].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
   for (const [key] of together) {
     const [a, b] = key.split('|') as [PartyKey, PartyKey];
     const ra = find(a);
@@ -291,7 +298,7 @@ export function clusterSides(
       options.env.isResidentialWormhole(kill.solarSystemID) &&
       options.env.structureTypeIDs.has(kill.victim.shipTypeID),
   );
-  if (structureKills.length > 0) {
+  if (structureKills.length > 0 && !apart) {
     const owners = structureKills
       .map((kill) => partyKeyOf(kill.victim))
       .filter((party): party is PartyKey => party !== undefined);

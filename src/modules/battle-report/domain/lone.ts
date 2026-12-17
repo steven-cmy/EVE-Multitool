@@ -1,5 +1,5 @@
 import { fetchWindow, type KillSource } from './discover';
-import { isPvpKill } from './engagement';
+import { isInternalKill, isPvpKill } from './engagement';
 import { normalizeKills } from './normalize';
 import { OTHER_SIDE, partyKeyOf, type PartyKey, type SideClustering } from './sides';
 import { entityOfParty } from './track';
@@ -49,7 +49,7 @@ export function findLoneParties(
   const options = { ...DEFAULT_LONE_OPTIONS, ...overrides };
   const members = new Map<PartyKey, Set<number>>();
   const all = new Set<number>();
-  for (const kill of kills.filter(isPvpKill)) {
+  for (const kill of kills.filter((k) => isPvpKill(k) && !isInternalKill(k))) {
     for (const who of [kill.victim, ...kill.attackers]) {
       const party = partyKeyOf(who);
       if (!party || !who.characterID) continue;
@@ -110,7 +110,8 @@ export function judgeFromRecent(
 
   let looked = 0;
   for (const kill of recent) {
-    if (ignoreKillIDs.has(kill.killmailID) || !isPvpKill(kill) || kill.zkb?.awox) continue;
+    if (ignoreKillIDs.has(kill.killmailID) || !isPvpKill(kill)) continue;
+    if (kill.zkb?.awox || isInternalKill(kill)) continue;
     const victim = partyKeyOf(kill.victim);
     const attackers = new Set(kill.attackers.map(partyKeyOf).filter((p): p is PartyKey => !!p));
     const mine = victim === party ? 'victim' : attackers.has(party) ? 'attacker' : undefined;
@@ -150,7 +151,9 @@ export function judgeFromRecent(
 /** 能不能用长窗口：军团、无联盟无民兵，并且本级别里只当过受害者 */
 function isLoneVictimCorporation(party: PartyKey, kills: BattleKill[]): boolean {
   if (!party.startsWith('c:')) return false;
-  if (kills.some((kill) => kill.attackers.some((a) => partyKeyOf(a) === party))) return false;
+  const fought = (kill: BattleKill) =>
+    !isInternalKill(kill) && kill.attackers.some((a) => partyKeyOf(a) === party);
+  if (kills.some(fought)) return false;
   const losses = kills.filter((kill) => partyKeyOf(kill.victim) === party);
   return losses.length > 0 && losses.every(({ victim }) => !victim.allianceID && !victim.factionID);
 }

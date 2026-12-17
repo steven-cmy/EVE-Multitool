@@ -86,8 +86,8 @@ export function useBrOperationList(deps: {
         );
         const kills = fetched.filter((kill) => !used.has(kill.killmailID));
         const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-        const { engagements } = clusterEngagements(kills, { minKills: 1 });
-        const merged = mergeBattles(engagements, topology);
+        const { engagements, isolated } = clusterEngagements(kills, { minKills: 1 });
+        const merged = mergeBattles(engagements, topology, {}, isolated);
         const battles = [
           ...listed.filter((unit) => unit.id !== report.id && !isNpcOnly(unit.kills)),
           ...merged,

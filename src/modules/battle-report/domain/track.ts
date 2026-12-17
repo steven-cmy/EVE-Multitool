@@ -1,13 +1,13 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements, isPvpKill } from './engagement';
+import { clusterEngagements, isInternalKill, isPvpKill, isSidelessInternal } from './engagement';
 import { ensureKillValues } from './killValue';
 import { normalizeKills } from './normalize';
 import { withoutValues, type OnProgress } from './progress';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
-import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { OTHER_SIDE, partyIdOf, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill, BattleKillmail } from './types';
 
 /** 联盟 `a:ID` / 军团 `c:ID` → zKill 的实体过滤 */
@@ -15,7 +15,7 @@ export function entityOfParty(party: PartyKey): {
   type: 'allianceID' | 'corporationID';
   id: number;
 } {
-  const id = Number(party.slice(2));
+  const id = partyIdOf(party);
   return { type: party.startsWith('a:') ? 'allianceID' : 'corporationID', id };
 }
 
@@ -36,6 +36,7 @@ export function topParties(
     members.set(party, set);
   };
   for (const kill of kills) {
+    if (isSidelessInternal(kill)) continue;
     add(kill.victim);
     kill.attackers.forEach(add);
   }
@@ -125,6 +126,7 @@ function trackedOf(kills: BattleKill[]): PartyKey[] {
     members.set(party, set);
   };
   for (const kill of kills) {
+    if (isInternalKill(kill)) continue;
     add(kill.victim);
     kill.attackers.forEach(add);
   }
@@ -207,7 +209,7 @@ async function nearbyKills(
   }
   const charactersOf = (kill: BattleKill) =>
     [kill.victim, ...kill.attackers].flatMap((who) => who.characterID ?? []);
-  const mine = new Set(battle.kills.flatMap(charactersOf));
+  const mine = new Set(battle.kills.filter((k) => !isInternalKill(k)).flatMap(charactersOf));
   return [...found.values()].filter((kill) => {
     const at = Date.parse(kill.time);
     return (
@@ -278,8 +280,8 @@ export async function expandBattles(
   const context: BattleKill[] = [];
   const merge = async (kills: BattleKill[]) => {
     const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-    const { engagements } = clusterEngagements(kills, { minKills: 1 });
-    return mergeBattles(engagements, topology, { ...battleOptions, context });
+    const { engagements, isolated } = clusterEngagements(kills, { minKills: 1 });
+    return mergeBattles(engagements, topology, { ...battleOptions, context }, isolated);
   };
 
   // 纯 NPC 击杀没有对立的各方可追：按区间查询同一套时间、地点规则，取起点星系里含它的那一场
@@ -343,6 +345,14 @@ export async function expandBattles(
     }
   }
 
+  // 源击杀全是内部击杀、也没挂上别的战斗：只有它们自己的内部战斗，没有可追的
+  if ([...members.values()].every(isInternalKill)) {
+    const battles = await merge([...members.values()].sort(byTime));
+    const kills = [...members.values()].sort(byTime);
+    const holds = battles.find((b) => b.kills.some((k) => k.killmailID === sources[0]!.killmailID));
+    return { kills, battles, selectedID: holds?.id, fromMs: from, toMs: to, tracked: [] };
+  }
+
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     const kills = [...members.values()];
     ({ first, last } = span(kills));
@@ -396,8 +406,16 @@ export async function expandBattles(
       members.set(kill.killmailID, kill);
     }
   }
+  // 内部击杀不在闭包里：把取到过的都交给合并，能挂上的跟着进击杀列表
+  const inner = [...context, ...pool.values(), ...(input.systemKills ?? [])].filter(isInternalKill);
+  const merged = new Map(inner.map((kill) => [kill.killmailID, kill]));
+  for (const kill of members.values()) merged.set(kill.killmailID, kill);
+  // 别处的内部击杀自己聚出的内部战斗和这次查询无关
+  const battles = (await merge([...merged.values()].sort(byTime))).filter(
+    (battle) => !battle.internal || battle.kills.some((kill) => members.has(kill.killmailID)),
+  );
+  for (const battle of battles) for (const kill of battle.kills) members.set(kill.killmailID, kill);
   const kills = [...members.values()].sort(byTime);
-  const battles = await merge(kills);
   const selected = battles.find(holdsSource);
   return {
     kills,
@@ -461,8 +479,8 @@ export async function expandOperations(
   );
 
   const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-  const { engagements } = clusterEngagements(kills, { minKills: 1 });
-  const battles = mergeBattles(engagements, topology, options.battle);
+  const { engagements, isolated } = clusterEngagements(kills, { minKills: 1 });
+  const battles = mergeBattles(engagements, topology, options.battle, isolated);
   const operations = mergeOperations(battles, oursSet, options.operation);
   const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));
   const selected = operations.find((op) => op.kills.some((kill) => seedIDs.has(kill.killmailID)));

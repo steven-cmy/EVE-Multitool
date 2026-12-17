@@ -52,7 +52,8 @@
       "none": "Um diese Zeit wurden keine Gefechte gefunden. Killmails, die jünger als 5 Minuten sind, sind noch nicht verfügbar.",
       "window": "Gesucht wurde von {from} bis {to} UTC in {system}.",
       "isolated": "{count} Kills bildeten kein Gefecht.",
-      "item": "{kills} Kills · {isk} ISK"
+      "item": "{kills} Kills · {isk} ISK",
+      "internalIsolated": "Davon interne Abschüsse: {count}."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
@@ -71,7 +72,9 @@
       "excluded": "Ausgeschlossen (nicht gezählt)",
       "noAlliance": "keine Allianz",
       "dropNew": "Hier ablegen für ein neues Team",
-      "dropExclude": "Hier ablegen zum Ausschließen"
+      "dropExclude": "Hier ablegen zum Ausschließen",
+      "oneSided": "Einseitig",
+      "internal": "Intern"
     },
     "cols": {
       "pilots": "Piloten",
@@ -95,7 +98,8 @@
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
-      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt"
+      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt",
+      "internalHint": "Abschuss innerhalb derselben Allianz oder Corporation"
     },
     "links": {
       "title": "Warum das eine Schlacht ist",
@@ -255,6 +259,10 @@
       "values": "Bewerte {kills} Killmails: Gegenstandspreise {done}/{total}",
       "track": "Verfolge die Parteien: Allianz/Corp {done}/{total} (bisher {kills} Abschüsse)",
       "labels": "Lade Namen: {done}/{total}"
+    },
+    "internal": {
+      "tag": "Interner Abschuss",
+      "note": "Ein Abschuss innerhalb einer Organisation: Er hat keine Seiten und zählt nicht als Gefecht."
     }
   }
 }

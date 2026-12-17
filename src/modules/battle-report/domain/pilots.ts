@@ -1,4 +1,4 @@
-import { isNpcKill } from './engagement';
+import { isNpcKill, isSidelessInternal, isSidelessKill } from './engagement';
 import { NPC_PARTY, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import { CAPSULE_TYPE_IDS } from './stats';
 import type { BattleKill } from './types';
@@ -100,7 +100,8 @@ export function computePilots(
   allKills: BattleKill[],
   assignment: ReadonlyMap<PartyKey, string>,
 ): Map<string, SideDamage> {
-  const kills = allKills.filter((kill) => !kill.zkb?.awox);
+  // 内部击杀只记受害者的损失，和阵营统计一致
+  const kills = allKills.filter((kill) => !isSidelessKill(kill) || isSidelessInternal(kill));
   const sideOf = (ids: { allianceID?: number; corporationID?: number }) => {
     const party = partyKeyOf(ids);
     return party ? (assignment.get(party) ?? OTHER_SIDE) : undefined;
@@ -188,7 +189,8 @@ export function computePilots(
         const pointsOf = shipPoints.get(victimSide) ?? new Map<number, number>();
         pointsOf.set(
           kill.victim.shipTypeID,
-          (pointsOf.get(kill.victim.shipTypeID) ?? 0) + (kill.zkb?.points ?? 0),
+          (pointsOf.get(kill.victim.shipTypeID) ?? 0) +
+            (isSidelessInternal(kill) ? 0 : (kill.zkb?.points ?? 0)),
         );
         shipPoints.set(victimSide, pointsOf);
         victim.lossList.push({
@@ -205,6 +207,7 @@ export function computePilots(
         }
       }
     }
+    if (isSidelessInternal(kill)) continue;
     const npc = isNpcKill(kill) ? assignment.get(NPC_PARTY) : undefined;
     for (const attacker of kill.attackers) {
       const side = npc ?? sideOf(attacker);
