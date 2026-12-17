@@ -724,6 +724,9 @@ export function mergeBattles(
   return battles;
 }
 
+/** 两边回来的人都不少于这个数的场次，优先接 */
+const SOLID_RETURN = 2;
+
 /**
  * 回场：按开始时间看每一组，能接到前面某一组后面就并进去（两边各自整队后回来再打）。
  * 组内原有的连接不变，新连接记进 `links`。
@@ -753,8 +756,8 @@ function joinReturningSides(
 
   const done: Round[] = [];
   for (const next of rounds) {
-    // 能接好几场时只接时间上最近的那一场
-    let best: { round: Round; gap: number; overlap: number } | undefined;
+    // 能接好几场时只接一场：优先两边都回来至少 2 人的，再取时间上最近的
+    let best: { round: Round; gap: number; overlap: number; solid: boolean } | undefined;
     for (const round of next.nodes[0]!.npc ? [] : done) {
       const gap = next.start - round.end;
       if (round.nodes[0]!.npc || gap <= 0 || gap > options.returnGapMs) continue;
@@ -764,10 +767,11 @@ function joinReturningSides(
       const found = judge.fought(round.kills, next.kills, { requireReturn: true, rejoin: true });
       if (!found?.returns) continue;
       const [x, y] = found.returns;
-      if (!best || gap < best.gap) {
+      const solid = Math.min(x.count, y.count) >= SOLID_RETURN;
+      if (!best || (solid && !best.solid) || (solid === best.solid && gap < best.gap)) {
         const total = x.count + y.count;
         const overlap = total / (Math.min(x.before, x.now) + Math.min(y.before, y.now) || 1);
-        best = { round, gap, overlap };
+        best = { round, gap, overlap, solid };
       }
     }
     if (!best) {
