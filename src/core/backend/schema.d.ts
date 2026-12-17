@@ -797,6 +797,21 @@ export interface components {
             shortDays: number;
             /**
              * Format: int64
+             * @description 批量补 zkb 累计发出的请求数
+             */
+            zkbBatchFetches: number;
+            /**
+             * Format: int64
+             * @description 批量查询累计补到 zkb 的封数
+             */
+            zkbBatchFilled: number;
+            /**
+             * Format: int64
+             * @description 批量查询累计新入库的封数
+             */
+            zkbBatchInserted: number;
+            /**
+             * Format: int64
              * @description 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
              */
             zkbQueue: number;

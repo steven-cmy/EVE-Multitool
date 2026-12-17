@@ -2,21 +2,26 @@
 //!
 //! EVE Ref 归档回填的击杀只有 ESI 原文，没有这些字段，而它们只有 zKillboard 提供。
 //! 这里不在采集或回填时取，而是前端打开某场战斗时，通过 `POST /v1/kills/zkb` 登记“想要哪些击杀”，
-//! 由这个后台工作协程一封一封取、补进库里；已经有的不重取。
+//! 由这个后台工作协程补进库里；已经有的不重取。同一星系一次查询能盖住多封时批量取
+//! （见 [`crate::batch`]），其余一封一封取。两种请求走同一个串行队列。
 //!
-//! 只用文档里的 `GET /api/killID/{id}/`（<https://zkillboard.com/api/docs/>），并遵守：
+//! 只用文档里的 `GET /api/{修饰符}/` 和 `GET /api/killID/{id}/`（<https://zkillboard.com/api/docs/>），并遵守：
 //! 描述性 User-Agent、gzip、保留路径末尾的 `/`、不带查询串、单线程串行并限速、
 //! 429 按 `Retry-After` 等（封禁时间存库，重启后接着等）、403 视为封禁停手、5xx 和网络错误指数退避、
 //! 200 里带 `error` 字段也当错误处理、不足 5 分钟的击杀接口不返回（返回空数组），隔一段时间再试。
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::StatusCode;
+use serde_json::value::RawValue;
 use tracing::{debug, error, info, warn};
 
+use crate::batch::{Batcher, Query, PAGE_SIZE};
 use crate::db::KillsDb;
-use crate::model::ZkbInput;
+use crate::model::{EsiKillmail, ZkbInput};
+use crate::time::parse_iso;
 
 /// 登记之后多久内还算“想要”：超过这个时间没人再要，就不取了。
 pub const WANTED_TTL_SECS: i64 = 24 * 3600;
@@ -65,6 +70,16 @@ pub enum ZkbFetched {
     Missing,
 }
 
+/// 批量查询返回的一封击杀。
+#[derive(Debug)]
+pub struct BatchEntry {
+    pub killmail_id: i64,
+    pub hash: String,
+    pub zkb: ZkbInput,
+    /// ESI 原文（解析结果和原样文本）
+    pub esi: Option<(EsiKillmail, Box<RawValue>)>,
+}
+
 pub struct ZkillClient {
     http: reqwest::Client,
     base: String,
@@ -87,10 +102,26 @@ impl ZkillClient {
     /// `GET /api/killID/{id}/`（路径末尾的斜杠必须保留，也不能带查询串）。
     pub async fn fetch(&self, kill_id: i64) -> Result<ZkbFetched, ZkillError> {
         let url = format!("{}/api/killID/{kill_id}/", self.base);
+        let body = self.get(&url).await?;
+        parse_response(kill_id, &body)
+    }
+
+    /// `GET /api/{修饰符}/page/{n}/`：最多 200 封，新的在前。
+    pub async fn fetch_query(
+        &self,
+        path: &str,
+        page: usize,
+    ) -> Result<Vec<BatchEntry>, ZkillError> {
+        let url = format!("{}/api/{path}/page/{page}/", self.base);
+        let body = self.get(&url).await?;
+        parse_list(&body)
+    }
+
+    async fn get(&self, url: &str) -> Result<serde_json::Value, ZkillError> {
         let started = std::time::Instant::now();
         let response = self
             .http
-            .get(&url)
+            .get(url)
             .header(reqwest::header::ACCEPT, "application/json")
             .send()
             .await
@@ -115,22 +146,60 @@ impl ZkillClient {
             status if !status.is_success() => return Err(ZkillError::Status(status.as_u16())),
             _ => {}
         }
-        let body: serde_json::Value = response
+        response
             .json()
             .await
-            .map_err(|error| ZkillError::Parse(error.to_string()))?;
-        parse_response(kill_id, &body)
+            .map_err(|error| ZkillError::Parse(error.to_string()))
     }
 }
 
-fn parse_response(kill_id: i64, body: &serde_json::Value) -> Result<ZkbFetched, ZkillError> {
+fn entries(body: &serde_json::Value) -> Result<&Vec<serde_json::Value>, ZkillError> {
     // 文档：即使 HTTP 状态是 200 也要看 JSON 里的 error 字段
     if let Some(message) = body.get("error") {
         return Err(ZkillError::Parse(format!("zkill error: {message}")));
     }
-    let Some(list) = body.as_array() else {
-        return Err(ZkillError::Parse("response is not an array".to_owned()));
-    };
+    body.as_array()
+        .ok_or_else(|| ZkillError::Parse("response is not an array".to_owned()))
+}
+
+fn parse_zkb(zkb: &serde_json::Value) -> Result<(String, ZkbInput), ZkillError> {
+    let hash = zkb["hash"].as_str().unwrap_or_default().to_owned();
+    let mut parsed: ZkbInput = serde_json::from_value(zkb.clone())
+        .map_err(|error| ZkillError::Parse(format!("bad zkb: {error}")))?;
+    parsed.raw = serde_json::value::to_raw_value(zkb).ok();
+    Ok((hash, parsed))
+}
+
+/// 列表里的每一项是 ESI 原文加一个 `zkb`；没有 id 或 zkb 的项跳过。
+fn parse_list(body: &serde_json::Value) -> Result<Vec<BatchEntry>, ZkillError> {
+    let mut parsed = Vec::new();
+    for entry in entries(body)? {
+        let Some(killmail_id) = entry["killmail_id"].as_i64() else {
+            continue;
+        };
+        let Some(zkb) = entry.get("zkb") else {
+            continue;
+        };
+        let (hash, zkb) = parse_zkb(zkb)?;
+        let esi = entry.as_object().and_then(|fields| {
+            let fields: BTreeMap<&String, &serde_json::Value> =
+                fields.iter().filter(|(name, _)| *name != "zkb").collect();
+            let raw = serde_json::value::to_raw_value(&fields).ok()?;
+            let esi: EsiKillmail = serde_json::from_str(raw.get()).ok()?;
+            Some((esi, raw))
+        });
+        parsed.push(BatchEntry {
+            killmail_id,
+            hash,
+            zkb,
+            esi,
+        });
+    }
+    Ok(parsed)
+}
+
+fn parse_response(kill_id: i64, body: &serde_json::Value) -> Result<ZkbFetched, ZkillError> {
+    let list = entries(body)?;
     let Some(entry) = list
         .iter()
         .find(|entry| entry["killmail_id"].as_i64() == Some(kill_id))
@@ -140,10 +209,7 @@ fn parse_response(kill_id: i64, body: &serde_json::Value) -> Result<ZkbFetched, 
     let Some(zkb) = entry.get("zkb") else {
         return Ok(ZkbFetched::Missing);
     };
-    let hash = zkb["hash"].as_str().unwrap_or_default().to_owned();
-    let mut parsed: ZkbInput = serde_json::from_value(zkb.clone())
-        .map_err(|error| ZkillError::Parse(format!("bad zkb: {error}")))?;
-    parsed.raw = serde_json::value::to_raw_value(zkb).ok();
+    let (hash, parsed) = parse_zkb(zkb)?;
     Ok(ZkbFetched::Found {
         hash,
         zkb: Box::new(parsed),
@@ -178,24 +244,38 @@ fn now_secs() -> i64 {
         })
 }
 
-/// 取一封待补的击杀；返回是否取了（没有待取的返回 false，调用方该歇一会儿）。
+fn storage(error: sqlx::Error) -> (ZkillError, Duration) {
+    (
+        ZkillError::Network(error.to_string()),
+        Duration::from_secs(30),
+    )
+}
+
+/// 向 zKill 发一次请求（批量查询的一页，或一封待补的击杀）；
+/// 返回是否发了（没有待取的返回 false，调用方该歇一会儿）。
 pub async fn step(
     client: &ZkillClient,
     db: &KillsDb,
+    batcher: &mut Batcher,
     now: i64,
 ) -> Result<bool, (ZkillError, Duration)> {
+    if let Some(query) = batcher.query.take() {
+        return batch_page(client, db, batcher, query, now).await;
+    }
     let Some((kill_id, ts)) = db
         .next_wanted_zkb(now, WANTED_TTL_SECS)
         .await
-        .map_err(|error| {
-            (
-                ZkillError::Network(error.to_string()),
-                Duration::from_secs(30),
-            )
-        })?
+        .map_err(storage)?
     else {
         return Ok(false);
     };
+    let planned = batcher
+        .plan(db, now, WANTED_TTL_SECS, kill_id, ts)
+        .await
+        .map_err(storage)?;
+    if let Some(query) = planned {
+        return batch_page(client, db, batcher, query, now).await;
+    }
     match client.fetch(kill_id).await {
         Ok(ZkbFetched::Found { hash, zkb }) => {
             if let Err(error) = db.fill_zkb(kill_id, &hash, &zkb).await {
@@ -230,6 +310,64 @@ pub async fn step(
     Ok(true)
 }
 
+/// 取批量查询的下一页并入库。
+async fn batch_page(
+    client: &ZkillClient,
+    db: &KillsDb,
+    batcher: &mut Batcher,
+    mut query: Query,
+    now: i64,
+) -> Result<bool, (ZkillError, Duration)> {
+    db.count_batch_fetch().await.map_err(storage)?;
+    let entries = match client.fetch_query(&query.path, query.next_page).await {
+        Ok(entries) => entries,
+        Err(error) => {
+            let wait = match &error {
+                // 被限流：等完接着取这一页
+                ZkillError::Blocked(wait) => {
+                    let wait = *wait;
+                    batcher.query = Some(query);
+                    wait
+                }
+                _ => {
+                    batcher.finish(query, now);
+                    Duration::ZERO
+                }
+            };
+            return Err((error, wait));
+        }
+    };
+    let (filled, inserted) = db.save_batch(&entries).await.map_err(storage)?;
+    for entry in &entries {
+        query.targets.remove(&entry.killmail_id);
+    }
+    debug!(
+        path = %query.path,
+        page = query.next_page,
+        returned = entries.len(),
+        filled,
+        inserted,
+        "zkill batch page"
+    );
+    let past_oldest = entries
+        .iter()
+        .filter_map(|entry| entry.esi.as_ref())
+        .filter_map(|(esi, _)| parse_iso(&esi.killmail_time))
+        .min()
+        .is_some_and(|oldest| oldest < query.oldest);
+    let done = entries.len() < PAGE_SIZE
+        || past_oldest
+        || query.next_page >= query.pages
+        || query.targets.is_empty();
+    if done {
+        batcher.finish(query, now);
+    } else {
+        query.next_page += 1;
+        batcher.query = Some(query);
+    }
+    Ok(true)
+}
+
 /// 懒加载循环，永不返回。
 pub async fn run(client: Arc<ZkillClient>, db: Arc<KillsDb>, pacing: ZkbPacing) {
     if let Ok(until) = db.state_i64(BLOCK_KEY).await {
@@ -243,8 +381,9 @@ pub async fn run(client: Arc<ZkillClient>, db: Arc<KillsDb>, pacing: ZkbPacing) 
         }
     }
     let mut failures: u32 = 0;
+    let mut batcher = Batcher::default();
     loop {
-        match step(&client, &db, now_secs()).await {
+        match step(&client, &db, &mut batcher, now_secs()).await {
             Ok(true) => {
                 failures = 0;
                 tokio::time::sleep(pacing.pace).await;
