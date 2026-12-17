@@ -48,14 +48,17 @@
     "killsDb": "Kill database",
     "similar": "Pilots active in the same places",
     "guess": "Guess",
-    "similarBasis": "Compared systems: {systems}; period: {from} to {to}. These pilots never appear on a killmail together with the target.",
-    "skipped": "Systems with too many kills to compare: {systems}",
     "noCandidates": "No matching pilot found",
     "pilot": "Pilot",
-    "sharedSystems": "Shared systems (appearances)",
-    "placeOverlap": "Place overlap",
     "timeOverlap": "Hour similarity",
-    "peakHours": "Busiest hours",
-    "period": "Seen between"
+    "sharedDays": "{k} shared days",
+    "chance": "About 1 in {x} by chance",
+    "chanceRare": "Under 1 in {limit} by chance",
+    "similarHow": "Ranked by how unusual the shared places are; busy public systems carry very little weight.",
+    "similarScope": "Compared over the last {days} days, {count} pilots. None of them ever appears on a killmail together with the target.",
+    "details": "Shared systems and dates",
+    "date": "Date",
+    "system": "Solar system",
+    "pilotsThatDay": "Pilots that day"
   }
 }

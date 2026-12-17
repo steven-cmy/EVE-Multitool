@@ -190,6 +190,40 @@ pub struct ZkbInput {
 
 // ---------- 对外输出 ----------
 
+/// 同一天同一星系的一次重合。
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CopresenceShared {
+    pub system_id: i64,
+    /// UTC 日期 `YYYY-MM-DD`
+    pub day: String,
+    /// 当天该星系出现过的角色数
+    pub pilots: usize,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CopresencePilot {
+    pub character_id: i64,
+    /// 和目标同天同星系的不同日数
+    pub shared_days: usize,
+    /// 纯属偶然能重合这么多天的概率
+    pub chance: f64,
+    /// 24 小时分布的余弦相似度，0 到 1
+    pub hour_similarity: f64,
+    /// 人数最少的前 10 次重合
+    pub shared: Vec<CopresenceShared>,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Copresence {
+    pub window_days: i64,
+    /// 比较过的候选人数
+    pub candidates_tested: usize,
+    pub results: Vec<CopresencePilot>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct KillPosition {
     pub x: f64,

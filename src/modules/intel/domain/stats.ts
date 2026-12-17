@@ -155,3 +155,12 @@ export function tenures(
     })
     .reverse();
 }
+
+/** 超过这个分母就不写具体数字 */
+export const CHANCE_LIMIT = 1_000_000;
+
+/** 偶然概率写成“约 1/x”；比百万分之一还小只给上限 */
+export function chanceOdds(chance: number): { rare: boolean; x: number } {
+  if (chance < 1 / CHANCE_LIMIT) return { rare: true, x: CHANCE_LIMIT };
+  return { rare: false, x: Math.max(1, Math.round(1 / chance)) };
+}

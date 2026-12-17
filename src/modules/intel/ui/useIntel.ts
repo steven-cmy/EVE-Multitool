@@ -8,17 +8,17 @@ import {
   IntelError,
   killsCoverage,
   loadCharacter,
+  loadCopresence,
   loadCorpHistory,
   loadOwnKills,
   loadStats,
-  loadSystemKills,
   loadZkillKills,
   WINDOW_DAYS,
   type CharacterPublic,
+  type Copresence,
   type CorpHistoryEntry,
   type Coverage,
 } from '../domain/api';
-import { comparisonSystems, similarPilots, type Candidate } from '../domain/similarity';
 import { associations, mergeKills, tenures, topCounts } from '../domain/stats';
 
 /** 一块数据：读取中、结果、或失败；`at` 是数据截止时间 */
@@ -47,21 +47,12 @@ export interface KillData {
   zkill: boolean;
 }
 
-export interface SimilarData {
-  candidates: Candidate[];
-  systems: number[];
-  coverage: Coverage;
-  /** 击杀太多、没能读全而跳过的星系 */
-  skipped: number[];
-}
-
 export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
   const character = shallowRef<Block<CharacterPublic>>(pending());
   const history = shallowRef<Block<CorpHistoryEntry[]>>(pending());
   const stats = shallowRef<Block<ZkillStats>>(pending());
   const kills = shallowRef<Block<KillData>>(pending());
-  /** data 为 undefined 且没失败：数据不足或击杀库不可用 */
-  const similar = shallowRef<Block<SimilarData>>(pending());
+  const similar = shallowRef<Block<Copresence>>(pending());
   const notFound = ref(false);
 
   const names = ref(new Map<number, string>());
@@ -86,49 +77,18 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
 
   let run = 0;
 
-  const loadSimilar = async (
-    characterID: number,
-    sample: BattleKillmail[],
-    coverage: Coverage | undefined,
-    current: () => boolean,
-  ) => {
-    // 相似度只在本站击杀库里算
-    const ownSample = coverage
-      ? sample.filter((kill) => Date.parse(kill.time) >= coverage.fromMs)
-      : [];
-    const compared = comparisonSystems(ownSample);
-    if (!coverage || !compared.length) {
-      similar.value = { loading: false, failed: false, at: coverage?.toMs };
-      return;
-    }
-    // 最多 MAX_SYSTEMS 个请求；后端没有一次取多个星系的接口
-    const windows = await Promise.all(compared.map((system) => loadSystemKills(system, coverage)));
+  const loadSimilar = async (characterID: number, current: () => boolean) => {
+    const found = await loadCopresence(characterID);
     if (!current()) return;
-    const usable = compared.filter((_, i) => windows[i] && !windows[i]!.truncated);
-    if (!usable.length) {
+    if (!found) {
       similar.value = broken();
       return;
     }
-    const candidates = similarPilots(
-      characterID,
-      ownSample,
-      windows.flatMap((w) => (w && !w.truncated ? w.kills : [])),
-      usable,
-    );
     await Promise.all([
-      resolveNames(candidates.map((c) => c.characterID)),
-      resolveSystems(compared),
+      resolveNames(found.results.map((pilot) => pilot.characterId)),
+      resolveSystems(found.results.flatMap((pilot) => pilot.shared.map((s) => s.systemId))),
     ]);
-    if (!current()) return;
-    similar.value = done(
-      {
-        candidates,
-        systems: usable,
-        coverage,
-        skipped: compared.filter((system) => !usable.includes(system)),
-      },
-      coverage.toMs,
-    );
+    if (current()) similar.value = done(found);
   };
 
   const load = async (characterID: number) => {
@@ -188,7 +148,6 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
       if (!current()) return;
       if (!recent && !own) {
         kills.value = broken();
-        similar.value = broken();
         return;
       }
       const since = Date.now() - WINDOW_DAYS * 86_400_000;
@@ -207,14 +166,16 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
           ),
         );
       }
-      await loadSimilar(characterID, merged, own ? coverage : undefined, current);
     })().catch(() => {
       if (!current()) return;
       if (kills.value.loading) kills.value = broken();
-      similar.value = broken();
     });
 
-    await Promise.allSettled([publicData, historyData, statsData, killData]);
+    const similarData = loadSimilar(characterID, current).catch(() => {
+      if (current()) similar.value = broken();
+    });
+
+    await Promise.allSettled([publicData, historyData, statsData, killData, similarData]);
   };
 
   watch(

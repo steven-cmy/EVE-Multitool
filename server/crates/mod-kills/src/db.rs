@@ -106,6 +106,10 @@ const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS kills_share_kill (code TEXT NOT NULL, kill_id INTEGER NOT NULL, PRIMARY KEY (code, kill_id))",
     "CREATE INDEX IF NOT EXISTS kills_share_kill_id ON kills_share_kill (kill_id)",
+    // 同地点活动用的按天缓存：day 是 UTC 日序号（时间戳 / 86400）
+    "CREATE TABLE IF NOT EXISTS kills_day_stat (day INTEGER PRIMARY KEY, characters INTEGER NOT NULL, computed_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_day_char (character_id INTEGER NOT NULL, day INTEGER NOT NULL, PRIMARY KEY (character_id, day)) WITHOUT ROWID",
+    "CREATE INDEX IF NOT EXISTS kills_day_char_day ON kills_day_char (day)",
 ];
 
 /// 一份保存的战报快照。
@@ -1228,8 +1232,34 @@ impl KillsDb {
             .bind(crate::time::day_string(ts))
             .execute(&mut *transaction)
             .await?;
+        for statement in [
+            "DELETE FROM kills_day_stat WHERE day < ?",
+            "DELETE FROM kills_day_char WHERE day < ?",
+        ] {
+            sqlx::query(statement)
+                .bind(ts.div_euclid(86_400))
+                .execute(&mut *transaction)
+                .await?;
+        }
         transaction.commit().await?;
         Ok(removed)
+    }
+
+    pub(crate) fn pool(&self) -> &sqlx::SqlitePool {
+        &self.pool
+    }
+
+    /// 库里数据从什么时候起是完整的；没开过采集时退回最早一封击杀，空库返回 None。
+    pub(crate) async fn coverage_start(&self) -> Result<Option<i64>, sqlx::Error> {
+        let live_from = self.state_value("coverage_from").await?.unwrap_or(0);
+        if live_from > 0 {
+            let complete = self.complete_days().await?;
+            return Ok(Some(extend_coverage(live_from, &complete)));
+        }
+        let row = sqlx::query("SELECT MIN(ts) FROM kills_kill")
+            .fetch_one(&self.pool)
+            .await?;
+        Ok(row.get(0))
     }
 
     pub async fn status(&self, retention_days: u32) -> Result<KillsStatus, sqlx::Error> {
@@ -1452,6 +1482,12 @@ async fn insert_in(
             .execute(&mut **transaction)
             .await?;
     }
+    // 回填、对账往过去的日子写了东西：那天的人数缓存作废（今天和昨天按时间过期）
+    sqlx::query("DELETE FROM kills_day_stat WHERE day = ? AND day < ?")
+        .bind(ts.div_euclid(86_400))
+        .bind(now_secs().div_euclid(86_400) - 1)
+        .execute(&mut **transaction)
+        .await?;
     remember_names(transaction, esi).await?;
     for attacker in &esi.attackers {
         sqlx::query("INSERT INTO kills_attacker (kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done, final_blow, faction_id) VALUES (?,?,?,?,?,?,?,?,?)")

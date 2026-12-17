@@ -16,8 +16,8 @@ use utoipa::{IntoParams, OpenApi, ToSchema};
 use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
-    Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
-    ZkbRequestResult,
+    Copresence, CopresencePilot, CopresenceShared, Kill, KillAttacker, KillList, KillPosition,
+    KillVictim, KillZkb, KillsStatus, ZkbRequest, ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -153,6 +153,37 @@ async fn window(State(state): Shared, Query(query): Query<WindowQuery>) -> Respo
         .await
     {
         Ok(list) => cached(Json(list).into_response(), "public, max-age=30"),
+        Err(failure) => database_error(&failure),
+    }
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct CopresenceQuery {
+    /// 往前看的天数（含今天），1 到 90，默认 90；库里没那么久时按实际天数
+    pub days: Option<u32>,
+}
+
+/// 和某角色多次同天同星系出现、却从没上过同一封击杀的角色，按偶然重合的概率从低到高。只读本库。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/copresence/{id}",
+    params(("id" = i64, Path, description = "角色 id"), CopresenceQuery),
+    responses((status = 200, description = "结果", body = Copresence), (status = 400, description = "参数不合法"))
+)]
+async fn copresence(
+    State(state): Shared,
+    Path(id): Path<i64>,
+    Query(query): Query<CopresenceQuery>,
+) -> Response {
+    let days = query.days.unwrap_or(90);
+    if id <= 0 || !(1..=90).contains(&days) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "id must be positive and days 1..90",
+        );
+    }
+    match state.db.copresence(id, days, now_secs()).await {
+        Ok(result) => cached(Json(result).into_response(), "public, max-age=300"),
         Err(failure) => database_error(&failure),
     }
 }
@@ -558,6 +589,7 @@ pub fn routes(state: Arc<KillsState>) -> Router {
         .route("/status", get(status))
         .route("/fw", get(faction_warfare))
         .route("/window", get(window))
+        .route("/copresence/{id}", get(copresence))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
         .route("/zkb", post(request_zkb))
@@ -594,6 +626,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
 #[openapi(
     paths(
         window,
+        copresence,
         entity,
         one,
         status,
@@ -607,6 +640,9 @@ async fn faction_warfare(State(state): Shared) -> Response {
         faction_warfare
     ),
     components(schemas(
+        Copresence,
+        CopresencePilot,
+        CopresenceShared,
         Kill,
         KillAttacker,
         KillList,

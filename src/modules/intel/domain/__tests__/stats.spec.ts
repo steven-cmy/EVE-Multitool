@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
-import { activityHeatmap, associations, gangProfile, mergeKills, tenures } from '../stats';
+import {
+  activityHeatmap,
+  associations,
+  chanceOdds,
+  gangProfile,
+  mergeKills,
+  tenures,
+} from '../stats';
 import { kill } from './fixtures';
 
 const ME = 1;
@@ -84,5 +91,15 @@ describe('tenures', () => {
         days: 10,
       },
     ]);
+  });
+});
+
+describe('chanceOdds', () => {
+  it('换算成几分之一，超过百万只给上限', () => {
+    expect(chanceOdds(0.004)).toEqual({ rare: false, x: 250 });
+    expect(chanceOdds(1)).toEqual({ rare: false, x: 1 });
+    expect(chanceOdds(1e-6)).toEqual({ rare: false, x: 1_000_000 });
+    expect(chanceOdds(9e-7)).toEqual({ rare: true, x: 1_000_000 });
+    expect(chanceOdds(0)).toEqual({ rare: true, x: 1_000_000 });
   });
 });

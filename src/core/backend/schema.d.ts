@@ -70,6 +70,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/copresence/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 和某角色多次同天同星系出现、却从没上过同一封击杀的角色，按偶然重合的概率从低到高。只读本库。 */
+        get: operations["copresence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/entity/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -573,6 +590,40 @@ export interface components {
             /** Format: int64 */
             uptimeSeconds: number;
             version: string;
+        };
+        Copresence: {
+            /** @description 比较过的候选人数 */
+            candidatesTested: number;
+            results: components["schemas"]["CopresencePilot"][];
+            /** Format: int64 */
+            windowDays: number;
+        };
+        CopresencePilot: {
+            /**
+             * Format: double
+             * @description 纯属偶然能重合这么多天的概率
+             */
+            chance: number;
+            /** Format: int64 */
+            characterId: number;
+            /**
+             * Format: double
+             * @description 24 小时分布的余弦相似度，0 到 1
+             */
+            hourSimilarity: number;
+            /** @description 人数最少的前 10 次重合 */
+            shared: components["schemas"]["CopresenceShared"][];
+            /** @description 和目标同天同星系的不同日数 */
+            sharedDays: number;
+        };
+        /** @description 同一天同一星系的一次重合。 */
+        CopresenceShared: {
+            /** @description UTC 日期 `YYYY-MM-DD` */
+            day: string;
+            /** @description 当天该星系出现过的角色数 */
+            pilots: number;
+            /** Format: int64 */
+            systemId: number;
         };
         CreatedRoom: {
             /** @description 8 位房间码（A–Z、2–7），队员凭它加入 */
@@ -1274,6 +1325,38 @@ export interface operations {
             };
             /** @description 上游取不到 */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    copresence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 角色 id */
+                id: number;
+                /** @description 往前看的天数（含今天），1 到 90，默认 90；库里没那么久时按实际天数 */
+                days: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Copresence"];
+                };
+            };
+            /** @description 参数不合法 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

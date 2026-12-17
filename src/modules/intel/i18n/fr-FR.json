@@ -48,14 +48,17 @@
     "killsDb": "Base des destructions",
     "similar": "Pilotes actifs aux mêmes endroits",
     "guess": "Supposition",
-    "similarBasis": "Systèmes comparés : {systems} ; période : du {from} au {to}. Ces pilotes n’apparaissent jamais sur le même killmail que la cible.",
-    "skipped": "Systèmes trop chargés pour être comparés : {systems}",
     "noCandidates": "Aucun pilote correspondant",
     "pilot": "Pilote",
-    "sharedSystems": "Systèmes communs (apparitions)",
-    "placeOverlap": "Recouvrement des lieux",
     "timeOverlap": "Similarité horaire",
-    "peakHours": "Heures les plus actives",
-    "period": "Vu entre"
+    "sharedDays": "{k} jours en commun",
+    "chance": "Probabilité du hasard : environ 1 sur {x}",
+    "chanceRare": "Probabilité du hasard inférieure à 1 sur {limit}",
+    "similarHow": "Classement selon la rareté des lieux communs ; les systèmes publics fréquentés comptent très peu.",
+    "similarScope": "Comparaison sur les {days} derniers jours, {count} pilotes. Aucun ne figure sur le même killmail que la cible.",
+    "details": "Systèmes et dates en commun",
+    "date": "Date",
+    "system": "Système",
+    "pilotsThatDay": "Pilotes ce jour-là"
   }
 }

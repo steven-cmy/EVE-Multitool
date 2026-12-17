@@ -48,14 +48,17 @@
     "killsDb": "사이트 킬 데이터베이스",
     "similar": "활동 지역이 비슷한 파일럿",
     "guess": "추정",
-    "similarBasis": "비교한 시스템: {systems}; 기간: {from} ~ {to}. 이 파일럿들은 대상과 같은 킬메일에 등장한 적이 없습니다.",
-    "skipped": "킬이 너무 많아 비교하지 못한 시스템: {systems}",
     "noCandidates": "조건에 맞는 파일럿이 없습니다",
     "pilot": "파일럿",
-    "sharedSystems": "겹치는 시스템 (등장 횟수)",
-    "placeOverlap": "지역 중첩도",
     "timeOverlap": "시간대 유사도",
-    "peakHours": "주 활동 시각",
-    "period": "확인된 기간"
+    "sharedDays": "함께 활동한 {k}일",
+    "chance": "우연일 확률 약 1/{x}",
+    "chanceRare": "우연일 확률 1/{limit} 미만",
+    "similarHow": "함께 나타난 장소가 얼마나 드문 곳인지로 계산하며, 붐비는 공용 시스템은 비중이 매우 낮습니다.",
+    "similarScope": "최근 {days}일, {count}명을 비교했습니다. 모두 대상과 같은 킬메일에 등장한 적이 없습니다.",
+    "details": "겹치는 시스템과 날짜",
+    "date": "날짜",
+    "system": "솔라 시스템",
+    "pilotsThatDay": "그날 인원"
   }
 }

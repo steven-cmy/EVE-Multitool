@@ -3,6 +3,7 @@
 pub mod archive;
 pub mod batch;
 pub mod collector;
+pub mod copresence;
 pub mod db;
 pub mod fw;
 pub mod http;

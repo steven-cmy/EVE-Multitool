@@ -111,5 +111,8 @@ const loadList = async (path: string, range: Coverage): Promise<KillSample | und
 export const loadOwnKills = (id: number, range: Coverage) =>
   loadList(`/v1/kills/entity/character/${id}`, range);
 
-export const loadSystemKills = (system: number, range: Coverage) =>
-  loadList(`/v1/kills/window?system=${system}`, range);
+export type Copresence = components['schemas']['Copresence'];
+
+/** 同地点活动：后端一次算完；后端不可用或还没有这个接口时返回 undefined */
+export const loadCopresence = (id: number) =>
+  getJson<Copresence>(`/v1/kills/copresence/${id}?days=${WINDOW_DAYS}`);

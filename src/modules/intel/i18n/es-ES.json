@@ -48,14 +48,17 @@
     "killsDb": "Base de datos de bajas",
     "similar": "Pilotos activos en los mismos lugares",
     "guess": "Suposición",
-    "similarBasis": "Sistemas comparados: {systems}; periodo: {from} a {to}. Estos pilotos nunca aparecen en la misma killmail que el objetivo.",
-    "skipped": "Sistemas con demasiadas bajas para comparar: {systems}",
     "noCandidates": "No se encontró ningún piloto",
     "pilot": "Piloto",
-    "sharedSystems": "Sistemas en común (apariciones)",
-    "placeOverlap": "Coincidencia de lugares",
     "timeOverlap": "Similitud horaria",
-    "peakHours": "Horas más activas",
-    "period": "Visto entre"
+    "sharedDays": "{k} días en común",
+    "chance": "Probabilidad por azar: 1 entre {x}",
+    "chanceRare": "Probabilidad por azar menor de 1 entre {limit}",
+    "similarHow": "Se ordena por lo raro de los lugares en común; los sistemas públicos concurridos pesan muy poco.",
+    "similarScope": "Comparación de los últimos {days} días, {count} pilotos. Ninguno aparece en la misma killmail que el objetivo.",
+    "details": "Sistemas y fechas en común",
+    "date": "Fecha",
+    "system": "Sistema",
+    "pilotsThatDay": "Pilotos ese día"
   }
 }

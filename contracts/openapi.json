@@ -175,6 +175,54 @@
         }
       }
     },
+    "/v1/kills/copresence/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "和某角色多次同天同星系出现、却从没上过同一封击杀的角色，按偶然重合的概率从低到高。只读本库。",
+        "operationId": "copresence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "角色 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "days",
+            "in": "path",
+            "description": "往前看的天数（含今天），1 到 90，默认 90；库里没那么久时按实际天数",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Copresence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
     "/v1/kills/entity/{kind}/{id}": {
       "get": {
         "tags": [],
@@ -1249,6 +1297,93 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "Copresence": {
+        "type": "object",
+        "required": [
+          "windowDays",
+          "candidatesTested",
+          "results"
+        ],
+        "properties": {
+          "candidatesTested": {
+            "type": "integer",
+            "description": "比较过的候选人数",
+            "minimum": 0
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopresencePilot"
+            }
+          },
+          "windowDays": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CopresencePilot": {
+        "type": "object",
+        "required": [
+          "characterId",
+          "sharedDays",
+          "chance",
+          "hourSimilarity",
+          "shared"
+        ],
+        "properties": {
+          "chance": {
+            "type": "number",
+            "format": "double",
+            "description": "纯属偶然能重合这么多天的概率"
+          },
+          "characterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hourSimilarity": {
+            "type": "number",
+            "format": "double",
+            "description": "24 小时分布的余弦相似度，0 到 1"
+          },
+          "shared": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopresenceShared"
+            },
+            "description": "人数最少的前 10 次重合"
+          },
+          "sharedDays": {
+            "type": "integer",
+            "description": "和目标同天同星系的不同日数",
+            "minimum": 0
+          }
+        }
+      },
+      "CopresenceShared": {
+        "type": "object",
+        "description": "同一天同一星系的一次重合。",
+        "required": [
+          "systemId",
+          "day",
+          "pilots"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "UTC 日期 `YYYY-MM-DD`"
+          },
+          "pilots": {
+            "type": "integer",
+            "description": "当天该星系出现过的角色数",
+            "minimum": 0
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

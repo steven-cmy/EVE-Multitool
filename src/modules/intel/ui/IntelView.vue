@@ -6,7 +6,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { IntelError, resolveCharacterId, WINDOW_DAYS } from '../domain/api';
-import { activityHeatmap, associations, gangProfile, MIN_KILLS } from '../domain/stats';
+import { activityHeatmap, associations, chanceOdds, gangProfile, MIN_KILLS } from '../domain/stats';
 import IntelHeatmap from './IntelHeatmap.vue';
 import IntelImage from './IntelImage.vue';
 import IntelSection from './IntelSection.vue';
@@ -60,7 +60,10 @@ const isk = (value: number) =>
 const percent = (share: number) =>
   new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 0 }).format(share);
 const date = (value: string | number) => new Date(value).toISOString().slice(0, 10);
-const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const chanceText = (chance: number) => {
+  const { rare, x } = chanceOdds(chance);
+  return rare ? t('intel.chanceRare', { limit: number(x) }) : t('intel.chance', { x: number(x) });
+};
 
 const age = computed(() => {
   const birthday = character.value.data?.birthday;
@@ -351,62 +354,60 @@ const relationColumns = computed(() =>
         :as-of="similar.at"
         :loading="similar.loading"
         :failed="similar.failed"
-        :insufficient="!similar.data"
+        :insufficient="!similar.data?.candidatesTested"
       >
         <template #head>
           <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
         </template>
         <template v-if="similar.data">
+          <p class="intel-muted">{{ $t('intel.similarHow') }}</p>
           <p class="intel-muted">
             {{
-              $t('intel.similarBasis', {
-                systems: similar.data.systems.map(systemName).join(', '),
-                from: date(similar.data.coverage.fromMs),
-                to: date(similar.data.coverage.toMs),
+              $t('intel.similarScope', {
+                days: number(similar.data.windowDays),
+                count: number(similar.data.candidatesTested),
               })
             }}
           </p>
-          <p v-if="similar.data.skipped.length" class="intel-muted">
-            {{ $t('intel.skipped', { systems: similar.data.skipped.map(systemName).join(', ') }) }}
-          </p>
-          <p v-if="!similar.data.candidates.length" class="intel-muted">
+          <p v-if="!similar.data.results.length" class="intel-muted">
             {{ $t('intel.noCandidates') }}
           </p>
-          <table v-else class="intel-table">
-            <thead>
-              <tr>
-                <th>{{ $t('intel.pilot') }}</th>
-                <th />
-                <th>{{ $t('intel.sharedSystems') }}</th>
-                <th>{{ $t('intel.placeOverlap') }}</th>
-                <th>{{ $t('intel.timeOverlap') }}</th>
-                <th>{{ $t('intel.peakHours') }}</th>
-                <th>{{ $t('intel.period') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in similar.data.candidates" :key="row.characterID">
-                <td>
-                  <span class="intel-line">
-                    <IntelImage :id="row.characterID" category="characters" />
-                    <router-link :to="{ name: 'intel', params: { id: row.characterID } }">
-                      {{ nameOf(row.characterID) }}
-                    </router-link>
-                  </span>
-                </td>
-                <td>
-                  <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
-                </td>
-                <td>
-                  {{ row.systems.map((s) => `${systemName(s.id)} ×${number(s.count)}`).join(', ') }}
-                </td>
-                <td>{{ percent(row.overlap) }}</td>
-                <td>{{ percent(row.timeSimilarity) }}</td>
-                <td>{{ row.peakHours.map(hourLabel).join(' ') }}</td>
-                <td>{{ date(row.first) }} → {{ date(row.last) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <ol v-else class="intel-list">
+            <li v-for="row in similar.data.results" :key="row.characterId" class="intel-pilot">
+              <div class="intel-line intel-wrap">
+                <IntelImage :id="row.characterId" category="characters" />
+                <router-link
+                  class="intel-grow"
+                  :to="{ name: 'intel', params: { id: row.characterId } }"
+                >
+                  {{ nameOf(row.characterId) }}
+                </router-link>
+                <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
+                <span>{{ $t('intel.sharedDays', { k: number(row.sharedDays) }) }}</span>
+                <span>{{ chanceText(row.chance) }}</span>
+                <span>{{ $t('intel.timeOverlap') }} {{ percent(row.hourSimilarity) }}</span>
+              </div>
+              <details>
+                <summary class="intel-muted">{{ $t('intel.details') }}</summary>
+                <table class="intel-table">
+                  <thead>
+                    <tr>
+                      <th>{{ $t('intel.date') }}</th>
+                      <th>{{ $t('intel.system') }}</th>
+                      <th>{{ $t('intel.pilotsThatDay') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="place in row.shared" :key="`${place.day}-${place.systemId}`">
+                      <td>{{ place.day }}</td>
+                      <td>{{ systemName(place.systemId) }}</td>
+                      <td>{{ number(place.pilots) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </details>
+            </li>
+          </ol>
         </template>
       </IntelSection>
     </template>
@@ -470,6 +471,12 @@ const relationColumns = computed(() =>
 .intel-grow {
   flex: 1;
   min-width: 0;
+}
+.intel-list li.intel-pilot {
+  display: block;
+}
+.intel-wrap {
+  flex-wrap: wrap;
 }
 .intel-ship {
   width: 32px;

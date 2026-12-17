@@ -48,14 +48,17 @@
     "killsDb": "本サイトのキルデータベース",
     "similar": "活動場所が似ているパイロット",
     "guess": "推測",
-    "similarBasis": "比較した星系: {systems}、期間: {from}〜{to}。これらのパイロットは対象と同じキルメールに一度も載っていません。",
-    "skipped": "キルが多すぎて比較できなかった星系: {systems}",
     "noCandidates": "該当するパイロットはいません",
     "pilot": "パイロット",
-    "sharedSystems": "共通の星系（出現回数）",
-    "placeOverlap": "場所の重なり",
     "timeOverlap": "時間帯の類似度",
-    "peakHours": "活動の多い時刻",
-    "period": "確認された期間"
+    "sharedDays": "同日の活動 {k} 日",
+    "chance": "偶然の確率 約 1/{x}",
+    "chanceRare": "偶然の確率 1/{limit} 未満",
+    "similarHow": "共通の場所がどれだけ珍しいかで評価します。人の多い公共星系の重みはごく小さくなります。",
+    "similarScope": "直近 {days} 日で {count} 人を比較。いずれも対象と同じキルメールに載ったことはありません。",
+    "details": "共通の星系と日付",
+    "date": "日付",
+    "system": "星系",
+    "pilotsThatDay": "その日の人数"
   }
 }

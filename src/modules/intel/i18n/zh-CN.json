@@ -48,14 +48,17 @@
     "killsDb": "本站击杀库",
     "similar": "活动地点相似的角色",
     "guess": "推测",
-    "similarBasis": "比对星系：{systems}；时间段：{from} 至 {to}。这些角色从未和目标出现在同一封击杀里。",
-    "skipped": "击杀过多、未能比对的星系：{systems}",
     "noCandidates": "没有找到符合条件的角色",
     "pilot": "角色",
-    "sharedSystems": "重合星系（出现次数）",
-    "placeOverlap": "地点重合度",
     "timeOverlap": "时段相似度",
-    "peakHours": "常活跃时刻",
-    "period": "出现时间段"
+    "sharedDays": "共同活跃 {k} 天",
+    "chance": "偶然概率约 1/{x}",
+    "chanceRare": "偶然概率 <1/{limit}",
+    "similarHow": "按共同出现的冷门程度计算，公共星系权重很低。",
+    "similarScope": "比对范围：近 {days} 天，{count} 个候选角色。这些角色从未和目标出现在同一封击杀里。",
+    "details": "共同星系与日期",
+    "date": "日期",
+    "system": "星系",
+    "pilotsThatDay": "当天人数"
   }
 }
