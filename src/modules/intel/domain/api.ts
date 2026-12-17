@@ -4,6 +4,7 @@ import { backendBase, backendUrl } from '@/core/backend';
 import type { components } from '@/core/backend/schema';
 import { ESI_BASE } from '@/core/esi/constants';
 import { esiFetch } from '@/core/esi/rateLimit';
+import type { EntityKind } from './stats';
 
 export type LookupFailure = 'notFound' | 'request';
 
@@ -37,18 +38,48 @@ const esiJson = async <T>(path: string, init?: RequestInit): Promise<T> => {
   return (await response.json()) as T;
 };
 
-/** 纯数字当角色 ID；否则用 `/universe/ids` 做精确匹配 */
-export async function resolveCharacterId(input: string): Promise<number> {
+export interface EntityRef {
+  kind: EntityKind;
+  id: number;
+}
+
+const post = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+const KINDS: EntityKind[] = ['character', 'corporation', 'alliance'];
+
+/**
+ * 名字走 `/universe/ids` 精确匹配（同名可能同时是角色和军团，全部返回）；
+ * 纯数字走 `/universe/names` 问它是哪一类。
+ */
+export async function resolveEntity(input: string): Promise<EntityRef[]> {
   const text = input.trim();
-  if (/^\d+$/.test(text)) return Number(text);
-  const data = await esiJson<{ characters?: { id: number }[] }>('/universe/ids', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify([text]),
-  });
-  const id = data.characters?.[0]?.id;
-  if (!id) throw new IntelError('notFound');
-  return id;
+  let found: EntityRef[];
+  if (/^\d+$/.test(text)) {
+    const rows = await esiJson<{ id: number; category: string }[]>(
+      '/universe/names',
+      post([Number(text)]),
+    );
+    found = rows.flatMap((row) =>
+      KINDS.includes(row.category as EntityKind)
+        ? [{ kind: row.category as EntityKind, id: row.id }]
+        : [],
+    );
+  } else {
+    const data = await esiJson<Partial<Record<`${EntityKind}s`, { id: number }[]>>>(
+      '/universe/ids',
+      post([text]),
+    );
+    found = KINDS.flatMap((kind) => {
+      const id = data[`${kind}s`]?.[0]?.id;
+      return id ? [{ kind, id }] : [];
+    });
+  }
+  if (!found.length) throw new IntelError('notFound');
+  return found;
 }
 
 export const loadCharacter = (id: number) => esiJson<CharacterPublic>(`/characters/${id}/`);
@@ -56,11 +87,77 @@ export const loadCharacter = (id: number) => esiJson<CharacterPublic>(`/characte
 export const loadCorpHistory = (id: number) =>
   esiJson<CorpHistoryEntry[]>(`/characters/${id}/corporationhistory/`);
 
-export const loadStats = (id: number) => zkillClient.getStats('characterID', id);
+export interface CorporationPublic {
+  name: string;
+  ticker: string;
+  member_count: number;
+  alliance_id?: number;
+  ceo_id: number;
+  date_founded?: string;
+}
+
+export interface AlliancePublic {
+  name: string;
+  ticker: string;
+  date_founded: string;
+  executor_corporation_id?: number;
+}
+
+export interface CorpAllianceEntry {
+  alliance_id?: number;
+  record_id: number;
+  start_date: string;
+}
+
+export const loadCorporation = (id: number) => esiJson<CorporationPublic>(`/corporations/${id}/`);
+export const loadCorpAllianceHistory = (id: number) =>
+  esiJson<CorpAllianceEntry[]>(`/corporations/${id}/alliancehistory/`);
+export const loadAlliance = (id: number) => esiJson<AlliancePublic>(`/alliances/${id}/`);
+export const loadAllianceCorps = (id: number) =>
+  esiJson<number[]>(`/alliances/${id}/corporations/`);
+
+/** 角色现在所在的军团；ESI 单次最多 1000 个 */
+export async function loadAffiliations(ids: number[]) {
+  const rows: { character_id: number; corporation_id: number }[] = [];
+  for (let start = 0; start < ids.length; start += 1000) {
+    rows.push(
+      ...(await esiJson<typeof rows>(
+        '/characters/affiliation/',
+        post(ids.slice(start, start + 1000)),
+      )),
+    );
+  }
+  return rows;
+}
+
+/** 没有批量接口的逐个读取：限制并发，单个失败跳过并计数（限流走 esiFetch 自己的处理） */
+export async function loadEach<T>(
+  ids: number[],
+  load: (id: number) => Promise<T>,
+  concurrency = 6,
+): Promise<{ found: Map<number, T>; failed: number }> {
+  const found = new Map<number, T>();
+  let failed = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < ids.length) {
+      const id = ids[next++]!;
+      try {
+        found.set(id, await load(id));
+      } catch {
+        failed++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, ids.length) }, worker));
+  return { found, failed };
+}
+
+export const loadStats = (kind: EntityKind, id: number) => zkillClient.getStats(`${kind}ID`, id);
 
 /** zKill 最近的击杀和损失（一页，最多 200 封） */
-export const loadZkillKills = (id: number) =>
-  zkillClient.getKillmails({ entity: { type: 'characterID', id } });
+export const loadZkillKills = (kind: EntityKind, id: number) =>
+  zkillClient.getKillmails({ entity: { type: `${kind}ID`, id } });
 
 // ---------- 本站击杀库（只读） ----------
 
@@ -108,8 +205,42 @@ const loadList = async (path: string, range: Coverage): Promise<KillSample | und
   return list && { kills: list.kills.map(adaptBackendKill), truncated: list.truncated };
 };
 
-export const loadOwnKills = (id: number, range: Coverage) =>
-  loadList(`/v1/kills/entity/character/${id}`, range);
+const DAY_MS = 86_400_000;
+const SAMPLE_CAP = 20_000;
+const SLICE_TARGET = 10_000;
+
+/**
+ * 后端按时间升序截断，一次要整个窗口会丢掉最新的。所以从最新往回分段取：
+ * 先取 7 天，再按密度决定下一段多长，够 `SAMPLE_CAP` 封就停。
+ */
+export async function loadOwnKills(
+  kind: EntityKind,
+  id: number,
+  range: Coverage,
+): Promise<KillSample | undefined> {
+  const path = `/v1/kills/entity/${kind}/${id}`;
+  const kills: BattleKillmail[] = [];
+  let truncated = false;
+  let to = range.toMs;
+  let span = 7 * DAY_MS;
+  while (to > range.fromMs && kills.length < SAMPLE_CAP) {
+    const from = Math.max(range.fromMs, to - span);
+    const slice = await loadList(path, { fromMs: from, toMs: to });
+    if (!slice) return kills.length ? { kills, truncated: true } : undefined;
+    if (slice.truncated && to - from > DAY_MS) {
+      span = Math.max(DAY_MS, Math.floor((to - from) / 3));
+      continue;
+    }
+    kills.push(...slice.kills);
+    truncated ||= slice.truncated;
+    span = slice.kills.length
+      ? Math.max(DAY_MS, Math.floor(((to - from) * SLICE_TARGET) / slice.kills.length))
+      : range.toMs - range.fromMs;
+    // 两端都包含，下一段从前一秒开始
+    to = from - 1000;
+  }
+  return { kills, truncated: truncated || to > range.fromMs };
+}
 
 export type Copresence = components['schemas']['Copresence'];
 

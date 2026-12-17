@@ -7,6 +7,16 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./ui/IntelView.vue'),
     name: 'intel',
   },
+  {
+    path: '/intel/corporation/:id(\\d+)',
+    component: () => import('./ui/IntelGroupView.vue'),
+    name: 'intel-corporation',
+  },
+  {
+    path: '/intel/alliance/:id(\\d+)',
+    component: () => import('./ui/IntelGroupView.vue'),
+    name: 'intel-alliance',
+  },
 ];
 
 export default routes;

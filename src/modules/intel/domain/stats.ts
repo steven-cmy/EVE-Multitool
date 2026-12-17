@@ -8,22 +8,27 @@ import type { BattleKillmail } from '@/core/capabilities/kills/types';
 /** 参与方式、热力图、关联至少需要这么多封击杀 */
 export const MIN_KILLS = 10;
 
-export const killedBy = (kill: BattleKillmail, id: number): boolean =>
-  kill.attackers.some((attacker) => attacker.characterID === id);
+export type EntityKind = 'character' | 'corporation' | 'alliance';
+export type Field = `${EntityKind}ID`;
 
-export const involves = (kill: BattleKillmail, id: number): boolean =>
-  kill.victim.characterID === id || killedBy(kill, id);
+export const killedBy = (kill: BattleKillmail, id: number, field: Field = 'characterID'): boolean =>
+  kill.attackers.some((attacker) => attacker[field] === id);
+
+export const involves = (kill: BattleKillmail, id: number, field: Field = 'characterID'): boolean =>
+  kill.victim[field] === id || killedBy(kill, id, field);
 
 /** 按击杀 ID 合并去重，只留与该角色有关、不早于 `sinceMs` 的，新到旧 */
 export function mergeKills(
   id: number,
   sinceMs: number,
-  ...lists: BattleKillmail[][]
+  lists: BattleKillmail[][],
+  field: Field = 'characterID',
 ): BattleKillmail[] {
   const byId = new Map<number, BattleKillmail>();
   for (const list of lists) {
     for (const kill of list) {
-      if (Date.parse(kill.time) >= sinceMs && involves(kill, id)) byId.set(kill.killmailID, kill);
+      if (Date.parse(kill.time) >= sinceMs && involves(kill, id, field))
+        byId.set(kill.killmailID, kill);
     }
   }
   return [...byId.values()].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
@@ -39,8 +44,12 @@ export interface GangProfile {
 }
 
 /** 跟队还是 solo：只看他作为攻击者的击杀；参战人数只数玩家（NPC 没有角色 ID） */
-export function gangProfile(kills: BattleKillmail[], id: number): GangProfile | undefined {
-  const own = kills.filter((kill) => killedBy(kill, id));
+export function gangProfile(
+  kills: BattleKillmail[],
+  id: number,
+  field: Field = 'characterID',
+): GangProfile | undefined {
+  const own = kills.filter((kill) => killedBy(kill, id, field));
   if (own.length < MIN_KILLS) return undefined;
   let solo = 0;
   let pilots = 0;
@@ -97,8 +106,9 @@ export function associations(
   kills: BattleKillmail[],
   id: number,
   limit = 10,
+  field: Field = 'characterID',
 ): Associations | undefined {
-  const own = kills.filter((kill) => killedBy(kill, id));
+  const own = kills.filter((kill) => killedBy(kill, id, field));
   if (own.length < MIN_KILLS) return undefined;
   const side = () => ({
     characters: new Map<number, number>(),
@@ -108,7 +118,7 @@ export function associations(
   const allies = side();
   const targets = side();
   for (const kill of own) {
-    const others = kill.attackers.filter((a) => a.characterID !== id);
+    const others = kill.attackers.filter((a) => a[field] !== id);
     for (const [key, map] of [
       ['characterID', allies.characters],
       ['corporationID', allies.corporations],

@@ -20,7 +20,10 @@ describe('mergeKills', () => {
     const a = kill(2, { attackers: [ME], time: '2026-12-01T00:00:00Z' });
     const b = kill(3, { victim: ME, attackers: [9], time: '2026-12-02T00:00:00Z' });
     const other = kill(4, { attackers: [9], time: '2026-12-02T00:00:00Z' });
-    const merged = mergeKills(ME, Date.parse('2026-09-01T00:00:00Z'), [a, old, other], [a, b]);
+    const merged = mergeKills(ME, Date.parse('2026-09-01T00:00:00Z'), [
+      [a, old, other],
+      [a, b],
+    ]);
     expect(merged.map((k) => k.killmailID)).toEqual([3, 2]);
   });
 });
