@@ -113,6 +113,8 @@ async fn one_query_fills_the_system_and_stores_unknown_kills() {
         listed(2, ts + 1, 7, 20.0),
         listed(1, ts, 7, 10.0),
     ];
+    // zKill 那份的字段可能和归档的不完全一样
+    fake.list.lock().unwrap()[3]["victim"]["damage_taken"] = json!(2);
     drain(&client, &db, &mut Batcher::default()).await;
 
     assert_eq!(
@@ -129,6 +131,10 @@ async fn one_query_fills_the_system_and_stores_unknown_kills() {
     }
     let raw = db.raw(1).await.unwrap().unwrap();
     assert!(raw.zkb.is_some() && raw.esi.is_some());
+    assert!(
+        raw.esi_conflicts.is_empty(),
+        "the stored original is not compared with zKill's copy"
+    );
     assert!(raw.sources.iter().any(|source| source == "zkill"));
     let status = db.status(90).await.unwrap();
     assert_eq!(

@@ -733,14 +733,22 @@ impl KillsDb {
         let (mut filled, mut inserted) = (0, 0);
         let mut transaction = self.pool.begin().await?;
         for entry in entries {
-            let had_zkb: Option<bool> =
-                sqlx::query("SELECT has_zkb FROM kills_kill WHERE kill_id = ?")
+            let stored: Option<(bool, bool)> =
+                sqlx::query("SELECT has_zkb, has_esi FROM kills_kill WHERE kill_id = ?")
                     .bind(entry.killmail_id)
                     .fetch_optional(&mut *transaction)
                     .await?
-                    .map(|row| row.get(0));
+                    .map(|row| (row.get(0), row.get(1)));
+            let had_zkb = stored.map(|(zkb, _)| zkb);
+            // 已经有原文的不再带上 zKill 这份：它的字段、小数位和攻击者顺序和别的来源不一样，
+            // 比对只会把同一封当成两份原文存下来
+            let has_esi = stored.is_some_and(|(_, esi)| esi);
             let parts = RawParts {
-                esi: entry.esi.as_ref().map(|(_, raw)| raw.clone()),
+                esi: entry
+                    .esi
+                    .as_ref()
+                    .filter(|_| !has_esi)
+                    .map(|(_, raw)| raw.clone()),
                 zkb: entry.zkb.raw.clone(),
                 ..RawParts::default()
             };
