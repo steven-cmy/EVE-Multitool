@@ -159,8 +159,8 @@ describe('势力战争数据', () => {
     expect(battleEnv.militiaCorporationIDs).toBe(MILITIA_CORPORATION_IDS);
   });
 
-  it('没有敌对关系时 c12 是 7 场', () => {
+  it('没有敌对关系时 c12 是 8 场', () => {
     const env = { ...corpusEnv, hostileFactions: () => false };
-    expect(bigBattles(runCorpus('c12', undefined, env).battles)).toHaveLength(7);
+    expect(bigBattles(runCorpus('c12', undefined, env).battles)).toHaveLength(8);
   });
 });

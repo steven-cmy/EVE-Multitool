@@ -173,7 +173,7 @@ const distance = (a: NonNullable<BattleKill['position']>, b: NonNullable<BattleK
  * NPC 击杀照常进战报和损失统计，但只和 NPC 击杀连成遭遇、战斗。
  */
 export const isNpcKill = (kill: BattleKill): boolean =>
-  !kill.attackers.some((attacker) => attacker.characterID);
+  !kill.byStructure && !kill.attackers.some((attacker) => attacker.characterID);
 
 export const isPvpKill = (kill: BattleKill): boolean => !isNpcKill(kill);
 
@@ -200,7 +200,7 @@ export const isSidelessKill = (kill: BattleKill): boolean =>
 
 /** 去掉内部战斗加上的标记和归属键 */
 export function withoutInternalMarks(kill: BattleKill): BattleKill {
-  if (!kill.internalBattle) return kill;
+  if (!kill.internalBattle && !kill.byStructure) return kill;
   const plain = <T extends { party?: string }>(who: T): T => {
     const copy = { ...who };
     delete copy.party;
@@ -209,6 +209,7 @@ export function withoutInternalMarks(kill: BattleKill): BattleKill {
   const rest = { ...kill, victim: plain(kill.victim), attackers: kill.attackers.map(plain) };
   delete rest.internalBattle;
   delete rest.perPilot;
+  delete rest.byStructure;
   return rest;
 }
 

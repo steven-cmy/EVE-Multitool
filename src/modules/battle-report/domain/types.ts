@@ -8,6 +8,8 @@ export type { BattleKillmail, ZkbInfo } from '@/core/capabilities/kills/types';
 type Participant<T> = T & { party?: string };
 
 export interface BattleKill extends BattleKillmail {
+  /** 只有建筑动手、记给建筑所属一方的击杀：不按 NPC 击杀算 */
+  byStructure?: boolean;
   /** 这封在内部战斗里：分方、统计时和普通击杀一样算 */
   internalBattle?: boolean;
   /** 内部战斗里每个飞行员各算一方：分方时不按一起出手合并 */

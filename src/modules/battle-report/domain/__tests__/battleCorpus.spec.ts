@@ -57,14 +57,14 @@ describe('语料：战斗判定（V2）', () => {
     expect(first.kills).toHaveLength(14);
     // 03:49、04:21、04:45 三段由回场连接接进 02:13 这场
     const main = battleAt('c06', '02:13');
-    expect(main.kills).toHaveLength(38);
+    expect(main.kills).toHaveLength(39);
     expect(endHhmm(main)).toBe('04:47');
     expect(main.kills.some((kill) => kill.killmailID === 140375455)).toBe(true);
   });
 
   it('5. c12：19:10 起的大战正好 384 封，16:14 开始的那场 6 封', () => {
     const battle = battleAt('c12', '19:10');
-    expect(battle.kills).toHaveLength(384);
+    expect(battle.kills).toHaveLength(385);
     expect(endHhmm(battle)).toBe('20:12');
     expect(battle.kills.some((kill) => kill.killmailID === 140504079)).toBe(true);
     const militia = battleAt('c12', '16:14');
@@ -86,7 +86,7 @@ describe('语料：战斗判定（V2）', () => {
   it('6. c13：00:38 到 01:58 是同一场共 501 封', () => {
     const battles = bigBattles(run('c13').battles);
     expect(battles).toHaveLength(1);
-    expect(battles[0]!.kills).toHaveLength(501);
+    expect(battles[0]!.kills).toHaveLength(502);
     expect(hhmm(battles[0]!)).toBe('00:38');
     expect(endHhmm(battles[0]!)).toBe('01:58');
   });
@@ -121,14 +121,15 @@ describe('语料：战斗判定（V2）', () => {
 
   it('11. c16 Amamake 一整天背景击杀：19:48 起的整场 45 封', () => {
     const battle = battleAt('c16', '19:48');
-    expect(battle.kills).toHaveLength(45);
+    expect(battle.kills).toHaveLength(49);
   });
 
   it('12. c08：30005196 的大战不含任何 Jita 的击杀；Jita 的战斗至少 7 场', () => {
     const big = bigBattles(run('c08').battles).filter((battle) => battle.kills.length > 100);
     expect(big).toHaveLength(1);
     expect(hhmm(big[0]!)).toBe('02:36');
-    expect(big[0]!.kills).toHaveLength(207);
+    // 207 封加上 41 封只有 Fortizar 动手的和 2 封同伙在星系另一处的
+    expect(big[0]!.kills).toHaveLength(250);
     expect(big[0]!.kills.every((kill) => kill.solarSystemID !== 30_000_142)).toBe(true);
     const jita = bigBattles(run('c08').battles).filter((battle) =>
       battle.kills.every((kill) => kill.solarSystemID === 30_000_142),
@@ -160,9 +161,9 @@ describe('语料：战斗判定（V2）', () => {
     const first = battleAt('c23', '12:07');
     const later = battleAt('c23', '14:21');
     expect(first.kills).toHaveLength(45);
-    expect(later.kills).toHaveLength(27);
+    expect(later.kills).toHaveLength(29);
     expect([later.kills[0]!.killmailID, later.kills[later.kills.length - 1]!.killmailID]).toEqual([
-      140007222, 140007457,
+      140007222, 140007459,
     ]);
     const { assignment } = clusterSides(first.kills, { env: corpusEnv });
     const rows = findOperationList(first, assignment, [later], {}, corpusEnv);
@@ -193,7 +194,7 @@ const PLAN: Record<string, number> = {
   c03: 4,
   c04: 1,
   c05: 9,
-  c06: 9,
+  c06: 11,
   c07: 1,
   c08: 11,
   c09: 2,

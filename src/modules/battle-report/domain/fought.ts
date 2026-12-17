@@ -24,9 +24,9 @@ const sideOfParty = (
   return side === OTHER_SIDE || side === EXCLUDED_SIDE ? undefined : side;
 };
 
-/** 玩家互相打的击杀（NPC 击杀和打自己人的不算） */
+/** 玩家互相打的击杀（NPC 击杀、只有建筑动手的和打自己人的不算） */
 const fights = (kills: readonly BattleKill[]) =>
-  kills.filter((kill) => !isNpcKill(kill) && !isSidelessKill(kill));
+  kills.filter((kill) => !isNpcKill(kill) && !kill.byStructure && !isSidelessKill(kill));
 
 interface FightStats {
   /** `x|y`（两边不分先后）→ 互相打的击杀数 */

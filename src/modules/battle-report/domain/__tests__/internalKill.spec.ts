@@ -151,7 +151,7 @@ describe('内部击杀自成内部战斗', () => {
 
   it('语料里的内部击杀挂回所在的大战', () => {
     for (const [corpus, id, size] of [
-      ['c13', 140327932, 501],
+      ['c13', 140327932, 502],
       ['c14', 139992134, 314],
     ] as const) {
       const battle = runCorpus(corpus).battles.find((b) =>
