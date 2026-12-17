@@ -1,0 +1,89 @@
+{
+  "map": {
+    "title": "Carte stellaire",
+    "kicker": "NAVIGATION DE NEW EDEN",
+    "loading": "Chargement de la carte…",
+    "failed": "Impossible de charger la carte. Vérifiez la connexion et la prise en charge de WebGL par votre navigateur.",
+    "search": "Rechercher un système",
+    "hint2d": "Glissez pour déplacer, molette ou pincement pour zoomer. Cliquez sur un système pour les détails.",
+    "hint3d": "Glissez pour pivoter, clic droit ou deux doigts pour déplacer, molette ou pincement pour zoomer.",
+    "color": {
+      "label": "Colorer par",
+      "security": "Sécurité",
+      "region": "Région",
+      "sovereignty": "Souveraineté",
+      "kills1h": "Pertes, dernière heure",
+      "kills24h": "Pertes, 24 dernières heures (serveur requis)"
+    },
+    "sov": {
+      "npc": "PNJ",
+      "player": "Joueurs",
+      "none": "Non revendiqué"
+    },
+    "tabs": {
+      "detail": "Détails",
+      "route": "Route",
+      "jump": "Saut",
+      "marks": "Repères"
+    },
+    "detail": {
+      "empty": "Choisissez un système sur la carte ou recherchez-le.",
+      "constellation": "Constellation",
+      "region": "Région",
+      "sovereignty": "Souveraineté",
+      "kills1h": "Pertes, dernière heure",
+      "killsValue": "{ships} vaisseaux, {pods} capsules, {npc} PNJ",
+      "jumps1h": "Sauts, dernière heure",
+      "neighbours": "Voisins par portail",
+      "noGates": "Aucun portail.",
+      "recent": "Pertes récentes (24 heures)",
+      "killsFailed": "Impossible de charger les pertes.",
+      "noKills": "Aucune perte sur les 24 dernières heures.",
+      "killCount": "{count} pertes"
+    },
+    "actions": {
+      "from": "Partir d'ici",
+      "via": "Ajouter une étape",
+      "to": "Aller ici",
+      "avoid": "Éviter"
+    },
+    "marks": {
+      "note": "Note du repère",
+      "add": "Marquer",
+      "remove": "Retirer le repère",
+      "empty": "Aucun repère. Ils sont conservés uniquement dans ce navigateur."
+    },
+    "plan": {
+      "from": "Système de départ",
+      "via": "Étapes",
+      "to": "Destination",
+      "avoid": "Systèmes à éviter",
+      "pick": "Choisissez un départ et une destination.",
+      "noRoute": "Aucune route de {from} à {to} avec ces réglages."
+    },
+    "route": {
+      "shortest": "La plus courte",
+      "highsec": "Haute sécurité seule",
+      "avoidUnsafe": "Éviter basse et nulle",
+      "jumps": "{count} sauts"
+    },
+    "jump": {
+      "ship": "Vaisseau",
+      "skill": "Jump Drive Calibration",
+      "range": "Portée : {ly} al",
+      "pickShip": "Choisissez un vaisseau pour voir sa portée de saut.",
+      "inRange": "{count} systèmes à portée du départ",
+      "rule": "Un saut ne peut pas arriver en haute sécurité, à Pochven, à Zarzakh ni dans un trou de ver.",
+      "hops": "{count} sauts, {ly} al au total",
+      "ly": "{ly} al"
+    },
+    "waypoint": {
+      "send": "Envoyer la route au jeu",
+      "every": "Envoyer chaque système",
+      "needScope": "Il faut autoriser la définition de points de passage dans le client du jeu.",
+      "progress": "Envoi {sent} sur {total}…",
+      "done": "{count} points de passage envoyés à {name}.",
+      "failed": "Arrêt après {sent} points : {message}"
+    }
+  }
+}

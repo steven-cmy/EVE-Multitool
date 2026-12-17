@@ -1,0 +1,650 @@
+<template>
+  <section class="panel">
+    <header class="panel-head">
+      <span class="panel-kicker">{{ $t('map.kicker') }}</span>
+      <h1>{{ $t('map.title') }}</h1>
+    </header>
+    <div class="panel-body">
+      <p v-if="failed" role="alert">{{ $t('map.failed') }}</p>
+      <div class="toolbar">
+        <n-radio-group v-model:value="mode" size="small" name="map-mode">
+          <n-radio-button value="2d">2D</n-radio-button>
+          <n-radio-button value="3d">3D</n-radio-button>
+        </n-radio-group>
+        <label class="field">
+          <span class="muted">{{ $t('map.color.label') }}</span>
+          <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
+        </label>
+        <SystemPicker
+          class="search"
+          :value="selected"
+          :systems="systems"
+          :placeholder="$t('map.search')"
+          @update:value="(id: number | undefined) => id && select(id, true)"
+        />
+      </div>
+      <ul v-if="coloring.legend" class="legend">
+        <li v-for="[color, text] in coloring.legend" :key="text">
+          <span class="swatch" :style="{ background: color }" />
+          {{ text.startsWith('map.') ? $t(text) : text }}
+        </li>
+      </ul>
+      <div class="layout">
+        <div class="stage">
+          <div ref="container" class="canvas" role="application" :aria-label="$t('map.title')">
+            <div ref="overlay" class="overlay" />
+          </div>
+          <p v-if="!universe && !failed" class="stage-note" role="status">
+            {{ $t('map.loading') }}
+          </p>
+          <p class="stage-hint muted">{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
+        </div>
+        <aside v-if="universe && graph" class="side">
+          <n-tabs v-model:value="tab" type="line" size="small">
+            <n-tab-pane name="detail" :tab="$t('map.tabs.detail')">
+              <SystemPanel
+                :universe="universe"
+                :graph="graph"
+                :system-id="selected"
+                :lang="lang"
+                :sovereignty="data.sovereignty"
+                :kills="data.kills"
+                :jumps="jumps"
+                :mark="selected ? marks[selected] : undefined"
+                @select="(id) => select(id, true)"
+                @from="(id) => ((from = id), (tab = 'route'))"
+                @via="(id) => (via = [...via, id])"
+                @to="(id) => ((to = id), (tab = 'route'))"
+                @avoid="(id) => (avoid = [...new Set([...avoid, id])])"
+                @mark="setMark"
+              />
+            </n-tab-pane>
+            <n-tab-pane name="route" :tab="$t('map.tabs.route')">
+              <div class="plan">
+                <SystemPicker
+                  :value="from"
+                  :systems="systems"
+                  :placeholder="$t('map.plan.from')"
+                  @update:value="(v) => (from = v)"
+                />
+                <SystemPicker
+                  :value="via"
+                  multiple
+                  :systems="systems"
+                  :placeholder="$t('map.plan.via')"
+                  @update:value="(v) => (via = v ?? [])"
+                />
+                <SystemPicker
+                  :value="to"
+                  :systems="systems"
+                  :placeholder="$t('map.plan.to')"
+                  @update:value="(v) => (to = v)"
+                />
+                <SystemPicker
+                  :value="avoid"
+                  multiple
+                  :systems="systems"
+                  :placeholder="$t('map.plan.avoid')"
+                  @update:value="(v) => (avoid = v ?? [])"
+                />
+                <n-radio-group v-model:value="routeMode" size="small" name="map-route-mode">
+                  <n-radio-button value="shortest">{{ $t('map.route.shortest') }}</n-radio-button>
+                  <n-radio-button value="highsec">{{ $t('map.route.highsec') }}</n-radio-button>
+                  <n-radio-button value="avoid">{{ $t('map.route.avoidUnsafe') }}</n-radio-button>
+                </n-radio-group>
+                <p v-if="!route" class="muted">{{ $t('map.plan.pick') }}</p>
+                <template v-else>
+                  <p v-if="route.failed" role="alert">
+                    {{
+                      $t('map.plan.noRoute', {
+                        from: nameOf(route.failed[0]),
+                        to: nameOf(route.failed[1]),
+                      })
+                    }}
+                  </p>
+                  <template v-else>
+                    <p>{{ $t('map.route.jumps', { count: route.systems.length - 1 }) }}</p>
+                    <SendWaypoints :route="route.systems" :stops="stops" />
+                  </template>
+                  <RouteList
+                    :rows="routeRows"
+                    :regions="universe.regions"
+                    @select="(id) => select(id, true)"
+                  />
+                </template>
+              </div>
+            </n-tab-pane>
+            <n-tab-pane name="jump" :tab="$t('map.tabs.jump')">
+              <div class="plan">
+                <n-select
+                  v-model:value="shipID"
+                  size="small"
+                  filterable
+                  :options="shipOptions"
+                  :placeholder="$t('map.jump.ship')"
+                  :aria-label="$t('map.jump.ship')"
+                />
+                <label class="field">
+                  <span class="muted">{{ $t('map.jump.skill') }}</span>
+                  <n-input-number v-model:value="skill" size="small" :min="0" :max="5" />
+                </label>
+                <p v-if="range" class="num">{{ $t('map.jump.range', { ly: range.toFixed(2) }) }}</p>
+                <SystemPicker
+                  :value="from"
+                  :systems="systems"
+                  :placeholder="$t('map.plan.from')"
+                  @update:value="(v) => (from = v)"
+                />
+                <SystemPicker
+                  :value="via"
+                  multiple
+                  :systems="systems"
+                  :placeholder="$t('map.plan.via')"
+                  @update:value="(v) => (via = v ?? [])"
+                />
+                <SystemPicker
+                  :value="to"
+                  :systems="systems"
+                  :placeholder="$t('map.plan.to')"
+                  @update:value="(v) => (to = v)"
+                />
+                <SystemPicker
+                  :value="avoid"
+                  multiple
+                  :systems="systems"
+                  :placeholder="$t('map.plan.avoid')"
+                  @update:value="(v) => (avoid = v ?? [])"
+                />
+                <p v-if="!range" class="muted">{{ $t('map.jump.pickShip') }}</p>
+                <p v-else-if="from" class="muted">
+                  {{ $t('map.jump.inRange', { count: inRange.length }) }}
+                </p>
+                <p class="muted">{{ $t('map.jump.rule') }}</p>
+                <template v-if="jumpRoute">
+                  <p v-if="jumpRoute.failed" role="alert">
+                    {{
+                      $t('map.plan.noRoute', {
+                        from: nameOf(jumpRoute.failed[0]),
+                        to: nameOf(jumpRoute.failed[1]),
+                      })
+                    }}
+                  </p>
+                  <p v-else>
+                    {{
+                      $t('map.jump.hops', {
+                        count: jumpRoute.systems.length - 1,
+                        ly: jumpTotal.toFixed(2),
+                      })
+                    }}
+                  </p>
+                  <RouteList
+                    :rows="jumpRows"
+                    :regions="universe.regions"
+                    @select="(id) => select(id, true)"
+                  />
+                </template>
+              </div>
+            </n-tab-pane>
+            <n-tab-pane name="marks" :tab="$t('map.tabs.marks')">
+              <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
+              <ul v-else class="marks">
+                <li v-for="row in markList" :key="row.system.id">
+                  <button type="button" @click="select(row.system.id, true)">
+                    {{ row.system.name }}
+                  </button>
+                  <span class="muted">{{ row.note }}</span>
+                  <n-button size="tiny" @click="setMark(row.system.id, undefined)">{{
+                    $t('map.marks.remove')
+                  }}</n-button>
+                </li>
+              </ul>
+            </n-tab-pane>
+          </n-tabs>
+        </aside>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import type { GateGraph } from '@/core/sde/gateRoute';
+import { loadGateGraph } from '@/core/sde/gates';
+import { pickLocale } from '@/core/sde/locale';
+import { getType } from '@/core/sde/queries';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { loadSovereignty, loadSystemJumps, loadSystemKills } from '../domain/activity';
+import { COLORINGS, type ColoringData } from '../domain/coloring';
+import {
+  FIRST_UNKNOWN_SPACE_ID,
+  jumpRange,
+  lightYears,
+  planJumpRoute,
+  systemsInRange,
+} from '../domain/jump';
+import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
+import { planRoute, type RouteMode } from '../domain/routing';
+import type { MapMode, MapSystem } from '../domain/types';
+import { loadUniverse, type Universe } from '../domain/universe';
+import RouteList from './RouteList.vue';
+import SendWaypoints from './SendWaypoints.vue';
+import { StarMap, type LabelLevels, type MapPoint } from './starMap';
+import SystemPanel from './SystemPanel.vue';
+import SystemPicker from './SystemPicker.vue';
+
+const i18n = useI18n();
+const router = useRouter();
+const current = useRoute();
+const langStore = useLanguageStore();
+const lang = computed(() => langStore.getShortLocale());
+
+const universe = shallowRef<Universe>();
+const graph = shallowRef<GateGraph>();
+const failed = ref(false);
+const data = reactive<ColoringData>({});
+const jumps = shallowRef<ReadonlyMap<number, number>>();
+const marks = ref(loadMarks());
+
+const query = (key: string) => {
+  const value = current.query[key];
+  return typeof value === 'string' ? value : '';
+};
+const numbers = (value: string) =>
+  value
+    .split(',')
+    .map(Number)
+    .filter((n) => n > 0);
+
+// 选择写进地址栏：授权跳转回来、分享链接时都还在
+const mode = ref<MapMode>(query('view') === '3d' ? '3d' : '2d');
+const coloringID = ref(
+  COLORINGS.some((c) => c.id === query('color')) ? query('color') : 'security',
+);
+const selected = ref<number | undefined>(Number(query('system')) || undefined);
+const tab = ref(query('tab') || 'detail');
+const from = ref<number | undefined>(Number(query('from')) || undefined);
+const to = ref<number | undefined>(Number(query('to')) || undefined);
+const via = ref<number[]>(numbers(query('via')));
+const avoid = ref<number[]>(numbers(query('avoid')));
+const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
+const shipID = ref<number | null>(Number(query('ship')) || null);
+const skill = ref<number | null>(query('jdc') ? Number(query('jdc')) : 5);
+
+watch([mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill], () => {
+  const next: Record<string, string> = {};
+  const put = (key: string, value: unknown) => {
+    if (value !== undefined && value !== null && value !== '') next[key] = String(value);
+  };
+  put('view', mode.value === '3d' ? '3d' : undefined);
+  put('color', coloringID.value === 'security' ? undefined : coloringID.value);
+  put('system', selected.value);
+  put('tab', tab.value === 'detail' ? undefined : tab.value);
+  put('from', from.value);
+  put('to', to.value);
+  put('via', via.value.join(','));
+  put('avoid', avoid.value.join(','));
+  put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
+  put('ship', shipID.value);
+  put('jdc', shipID.value ? skill.value : undefined);
+  router.replace({ query: next }).catch(() => undefined);
+});
+
+const systems = computed<ReadonlyMap<number, MapSystem>>(
+  () => universe.value?.systems ?? new Map(),
+);
+const nameOf = (id: number) => systems.value.get(id)?.name ?? String(id);
+
+const coloring = computed(() => COLORINGS.find((c) => c.id === coloringID.value) ?? COLORINGS[0]!);
+const coloringOptions = computed(() =>
+  COLORINGS.map((c) => ({ value: c.id, label: i18n.t(`map.color.${c.id}`), disabled: c.disabled })),
+);
+
+const stops = computed(() =>
+  [from.value, ...via.value, to.value].filter((id): id is number => !!id),
+);
+const route = computed(() => {
+  if (!graph.value || !universe.value || !from.value || !to.value) return undefined;
+  return planRoute(graph.value, stops.value, {
+    mode: routeMode.value,
+    avoid: new Set(avoid.value),
+    securityOf: (id) => systems.value.get(id)?.security ?? 0,
+  });
+});
+const routeRows = computed(() =>
+  (route.value?.systems ?? []).flatMap((id) => {
+    const system = systems.value.get(id);
+    return system ? [{ system }] : [];
+  }),
+);
+
+const shipNames = shallowRef(new Map<number, string>());
+const shipOptions = computed(() =>
+  (universe.value?.jumpShips ?? [])
+    .map(([id, base]) => ({ value: id, label: `${shipNames.value.get(id) ?? id} (${base} ly)` }))
+    .sort((a, b) => a.label.localeCompare(b.label)),
+);
+watch([universe, lang], async () => {
+  const entries = await Promise.all(
+    (universe.value?.jumpShips ?? []).map(
+      async ([id]) => [id, pickLocale((await getType(id))?.name, lang.value)] as const,
+    ),
+  );
+  shipNames.value = new Map(entries.filter(([, name]) => name));
+});
+const range = computed(() => {
+  const ship = universe.value?.jumpShips.find(([id]) => id === shipID.value);
+  return ship ? jumpRange(ship[1], skill.value ?? 0, universe.value!.jumpRangeBonus) : undefined;
+});
+const inRange = computed(() => {
+  const origin = systems.value.get(from.value ?? 0);
+  return tab.value === 'jump' && origin && range.value
+    ? systemsInRange(origin, systems.value.values(), range.value)
+    : [];
+});
+const jumpRoute = computed(() => {
+  if (tab.value !== 'jump' || !universe.value || !range.value || !from.value || !to.value) {
+    return undefined;
+  }
+  return planJumpRoute(systems.value, stops.value, range.value, new Set(avoid.value));
+});
+const jumpRows = computed(() =>
+  (jumpRoute.value?.systems ?? []).flatMap((id, index, all) => {
+    const system = systems.value.get(id);
+    const previous = systems.value.get(all[index - 1] ?? 0);
+    return system
+      ? [{ system, distance: previous ? lightYears(previous, system) : undefined }]
+      : [];
+  }),
+);
+const jumpTotal = computed(() => jumpRows.value.reduce((sum, row) => sum + (row.distance ?? 0), 0));
+
+const markList = computed(() =>
+  Object.entries(marks.value).flatMap(([id, mark]) => {
+    const system = systems.value.get(Number(id));
+    return system ? [{ system, note: mark.note }] : [];
+  }),
+);
+const setMark = (id: number, mark: SystemMark | undefined) => {
+  const next = { ...marks.value };
+  if (mark) next[id] = mark;
+  else delete next[id];
+  marks.value = next;
+  saveMarks(next);
+};
+
+// ---------- 画布 ----------
+const container = ref<HTMLElement>();
+const overlay = ref<HTMLElement>();
+let map: StarMap | undefined;
+
+/** 3D 用真实坐标（游戏里的 y 朝上），2D 用星图布局 */
+const pointOf = (system: MapSystem): MapPoint | undefined => {
+  if (mode.value === '3d') {
+    const [x, y, z] = system.position;
+    return { id: system.id, x, y, z: -z };
+  }
+  return system.flat ? { id: system.id, x: system.flat[0], y: system.flat[1], z: 0 } : undefined;
+};
+
+const centroidLabels = (
+  points: MapPoint[],
+  keyOf: (s: MapSystem) => number,
+  nameOfKey: (key: number) => string | undefined,
+) => {
+  const sums = new Map<number, [number, number, number, number]>();
+  for (const point of points) {
+    if (point.id >= FIRST_UNKNOWN_SPACE_ID) continue;
+    const key = keyOf(systems.value.get(point.id)!);
+    const sum = sums.get(key) ?? [0, 0, 0, 0];
+    sums.set(key, [sum[0] + point.x, sum[1] + point.y, sum[2] + point.z, sum[3] + 1]);
+  }
+  return [...sums].flatMap(([id, [x, y, z, n]]) => {
+    const text = nameOfKey(id);
+    return text ? [{ id, text, x: x / n, y: y / n, z: z / n }] : [];
+  });
+};
+
+const paint = () => {
+  map?.setColors((id) => coloring.value.color(systems.value.get(id)!, data));
+  highlight();
+};
+
+const highlight = () => {
+  if (!map) return;
+  const entries: { id: number; color: string }[] = [];
+  entries.push(...inRange.value.map((r) => ({ id: r.system.id, color: '#2f9fb5' })));
+  entries.push(...Object.keys(marks.value).map((id) => ({ id: Number(id), color: '#ffd54a' })));
+  entries.push(...avoid.value.map((id) => ({ id, color: '#ff4d4f' })));
+  entries.push(...stops.value.map((id) => ({ id, color: '#35e0ff' })));
+  if (selected.value) entries.push({ id: selected.value, color: '#ffffff' });
+  map.setRings(entries);
+  const path = tab.value === 'jump' ? jumpRoute.value?.systems : route.value?.systems;
+  map.setRoute(path ?? [], tab.value === 'jump' ? '#ff9f43' : '#35e0ff');
+  map.setSphere(tab.value === 'jump' && range.value ? from.value : undefined, range.value ?? 0);
+};
+
+const rebuild = () => {
+  const world = universe.value;
+  if (!map || !world || !graph.value) return;
+  const points = [...world.systems.values()].flatMap((s) => pointOf(s) ?? []);
+  const edges: [number, number][] = [];
+  for (const [a, next] of graph.value) {
+    for (const b of next) if (a < b) edges.push([a, b]);
+  }
+  map.setData(
+    mode.value,
+    points,
+    edges,
+    points.filter((p) => p.id < FIRST_UNKNOWN_SPACE_ID),
+  );
+  const labels: LabelLevels = {
+    region: centroidLabels(
+      points,
+      (s) => s.regionID,
+      (id) => world.regions.get(id),
+    ),
+    constellation: centroidLabels(
+      points,
+      (s) => s.constellationID,
+      (id) => world.constellations.get(id)?.name,
+    ),
+    system: points.map((p) => ({ ...p, text: nameOf(p.id) })),
+  };
+  map.setLabels(labels);
+  paint();
+};
+
+const select = (id: number, focus = false) => {
+  selected.value = id;
+  if (focus) map?.focus(id);
+  else tab.value = 'detail';
+};
+
+const loadNeeded = async (need: keyof ColoringData | undefined) => {
+  try {
+    if (need === 'kills') data.kills = await loadSystemKills();
+    if (need === 'sovereignty') data.sovereignty = await loadSovereignty();
+  } catch {
+    // 公开数据取不到时保持无色，不影响其它功能
+  }
+};
+
+const loadDetail = () => {
+  if (!selected.value) return;
+  void loadNeeded('kills');
+  void loadNeeded('sovereignty');
+  void loadSystemJumps()
+    .then((value) => (jumps.value = value))
+    .catch(() => undefined);
+};
+
+watch([mode, universe, graph], rebuild);
+watch(coloring, async (next) => {
+  await loadNeeded(next.needs);
+  paint();
+});
+watch([tab, selected, stops, avoid, marks, inRange, jumpRoute, route], highlight);
+watch(selected, loadDetail);
+
+const load = async () => {
+  failed.value = false;
+  try {
+    [universe.value, graph.value] = await Promise.all([loadUniverse(lang.value), loadGateGraph()]);
+  } catch {
+    failed.value = true;
+  }
+};
+watch(lang, load);
+
+onMounted(async () => {
+  try {
+    map = new StarMap(container.value!, overlay.value!, { onPick: (id) => select(id) });
+  } catch {
+    failed.value = true;
+    return;
+  }
+  await load();
+  rebuild();
+  await loadNeeded(coloring.value.needs);
+  paint();
+  loadDetail();
+  if (selected.value) map?.focus(selected.value);
+});
+onBeforeUnmount(() => map?.dispose());
+</script>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
+}
+.field {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+.field .n-select {
+  width: 170px;
+}
+.search {
+  flex: 1;
+  min-width: 180px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  list-style: none;
+  padding: 0;
+  font-size: var(--t-sm);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--s4);
+  margin-top: var(--s3);
+}
+.stage {
+  position: relative;
+  min-width: 0;
+}
+.canvas {
+  position: relative;
+  height: min(72vh, 820px);
+  min-height: 360px;
+  overflow: hidden;
+  background: #0b0f16;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.overlay :deep(.map-label) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: #c9d3e3;
+  font-size: 11px;
+  text-shadow: 0 0 3px #000;
+}
+.overlay :deep(button.map-label) {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.overlay :deep(.map-label-region) {
+  font-size: 12px;
+  font-weight: 600;
+}
+.stage-note {
+  position: absolute;
+  top: 45%;
+  width: 100%;
+  text-align: center;
+  color: #c9d3e3;
+}
+.stage-hint {
+  font-size: var(--t-sm);
+  margin: var(--s2) 0 0;
+}
+.side {
+  min-width: 0;
+  max-height: min(78vh, 880px);
+  overflow-y: auto;
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.marks {
+  list-style: none;
+  padding: 0;
+}
+.marks li {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s1) 0;
+}
+.marks li > span {
+  flex: 1;
+}
+.marks li > button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.muted {
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .canvas {
+    height: 62vh;
+  }
+  .side {
+    max-height: none;
+  }
+}
+</style>

@@ -1,0 +1,89 @@
+{
+  "map": {
+    "title": "Mapa estelar",
+    "kicker": "NAVEGACIÓN DE NUEVO EDÉN",
+    "loading": "Cargando datos del mapa…",
+    "failed": "No se pudo cargar el mapa. Comprueba la conexión y que tu navegador admita WebGL.",
+    "search": "Buscar sistemas",
+    "hint2d": "Arrastra para desplazar, rueda o pellizco para ampliar. Pulsa un sistema para ver detalles.",
+    "hint3d": "Arrastra para rotar, botón derecho o dos dedos para desplazar, rueda o pellizco para ampliar.",
+    "color": {
+      "label": "Colorear por",
+      "security": "Seguridad",
+      "region": "Región",
+      "sovereignty": "Soberanía",
+      "kills1h": "Bajas, última hora",
+      "kills24h": "Bajas, últimas 24 horas (requiere servidor)"
+    },
+    "sov": {
+      "npc": "PNJ",
+      "player": "Jugadores",
+      "none": "Sin reclamar"
+    },
+    "tabs": {
+      "detail": "Detalles",
+      "route": "Ruta",
+      "jump": "Salto",
+      "marks": "Marcas"
+    },
+    "detail": {
+      "empty": "Elige un sistema en el mapa o búscalo.",
+      "constellation": "Constelación",
+      "region": "Región",
+      "sovereignty": "Soberanía",
+      "kills1h": "Bajas, última hora",
+      "killsValue": "{ships} naves, {pods} cápsulas, {npc} PNJ",
+      "jumps1h": "Saltos, última hora",
+      "neighbours": "Vecinos por portal",
+      "noGates": "Sin portales estelares.",
+      "recent": "Bajas recientes (24 horas)",
+      "killsFailed": "No se pudieron cargar las bajas.",
+      "noKills": "Sin bajas en las últimas 24 horas.",
+      "killCount": "{count} bajas"
+    },
+    "actions": {
+      "from": "Salir de aquí",
+      "via": "Añadir parada",
+      "to": "Ir aquí",
+      "avoid": "Evitar"
+    },
+    "marks": {
+      "note": "Nota de la marca",
+      "add": "Marcar",
+      "remove": "Quitar marca",
+      "empty": "Aún no hay marcas. Solo se guardan en este navegador."
+    },
+    "plan": {
+      "from": "Sistema de origen",
+      "via": "Paradas",
+      "to": "Destino",
+      "avoid": "Sistemas a evitar",
+      "pick": "Elige un origen y un destino.",
+      "noRoute": "No hay ruta de {from} a {to} con estos ajustes."
+    },
+    "route": {
+      "shortest": "Más corta",
+      "highsec": "Solo alta seguridad",
+      "avoidUnsafe": "Evitar baja y nula",
+      "jumps": "{count} saltos"
+    },
+    "jump": {
+      "ship": "Nave",
+      "skill": "Jump Drive Calibration",
+      "range": "Alcance: {ly} al",
+      "pickShip": "Elige una nave para ver su alcance de salto.",
+      "inRange": "{count} sistemas al alcance del origen",
+      "rule": "Los saltos no pueden terminar en alta seguridad, Pochven, Zarzakh ni en agujeros de gusano.",
+      "hops": "{count} saltos, {ly} al en total",
+      "ly": "{ly} al"
+    },
+    "waypoint": {
+      "send": "Enviar ruta al juego",
+      "every": "Enviar todos los sistemas",
+      "needScope": "Hace falta permiso para fijar puntos de ruta en el cliente del juego.",
+      "progress": "Enviando {sent} de {total}…",
+      "done": "{count} puntos de ruta enviados a {name}.",
+      "failed": "Detenido tras {sent} puntos: {message}"
+    }
+  }
+}

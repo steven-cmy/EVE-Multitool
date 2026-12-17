@@ -1,0 +1,89 @@
+{
+  "map": {
+    "title": "星図",
+    "kicker": "NEW EDEN ナビゲーション",
+    "loading": "星図データを読み込み中…",
+    "failed": "星図を読み込めませんでした。接続と、ブラウザがWebGLに対応しているかを確認してください。",
+    "search": "星系を検索",
+    "hint2d": "ドラッグで移動、ホイールやピンチで拡大縮小。星系をクリックで詳細。",
+    "hint3d": "ドラッグで回転、右ドラッグや2本指で移動、ホイールやピンチで拡大縮小。",
+    "color": {
+      "label": "色分け",
+      "security": "セキュリティ",
+      "region": "リージョン",
+      "sovereignty": "領有権",
+      "kills1h": "直近1時間のキル",
+      "kills24h": "直近24時間のキル（サーバー対応が必要）"
+    },
+    "sov": {
+      "npc": "NPC",
+      "player": "プレイヤー",
+      "none": "領有なし"
+    },
+    "tabs": {
+      "detail": "詳細",
+      "route": "ルート",
+      "jump": "ジャンプ",
+      "marks": "マーク"
+    },
+    "detail": {
+      "empty": "地図で星系を選ぶか、検索してください。",
+      "constellation": "コンステレーション",
+      "region": "リージョン",
+      "sovereignty": "領有権",
+      "kills1h": "直近1時間のキル",
+      "killsValue": "艦船 {ships}、ポッド {pods}、NPC {npc}",
+      "jumps1h": "直近1時間のジャンプ",
+      "neighbours": "隣接する星系（ゲート）",
+      "noGates": "スターゲートはありません。",
+      "recent": "最近のキル（24時間）",
+      "killsFailed": "キルを読み込めませんでした。",
+      "noKills": "直近24時間のキルはありません。",
+      "killCount": "キル {count} 件"
+    },
+    "actions": {
+      "from": "出発地にする",
+      "via": "経由地に追加",
+      "to": "目的地にする",
+      "avoid": "回避"
+    },
+    "marks": {
+      "note": "マークのメモ",
+      "add": "マーク",
+      "remove": "マークを削除",
+      "empty": "マークはまだありません。このブラウザにのみ保存されます。"
+    },
+    "plan": {
+      "from": "出発星系",
+      "via": "経由地",
+      "to": "目的地",
+      "avoid": "回避する星系",
+      "pick": "出発地と目的地を選んでください。",
+      "noRoute": "この設定では {from} から {to} へのルートがありません。"
+    },
+    "route": {
+      "shortest": "最短",
+      "highsec": "ハイセクのみ",
+      "avoidUnsafe": "ローとヌルを回避",
+      "jumps": "{count} ジャンプ"
+    },
+    "jump": {
+      "ship": "艦船",
+      "skill": "Jump Drive Calibration",
+      "range": "ジャンプ距離：{ly} 光年",
+      "pickShip": "艦船を選ぶとジャンプ距離が表示されます。",
+      "inRange": "出発地の範囲内に {count} 星系",
+      "rule": "ハイセク、Pochven、Zarzakh、ワームホール星系へはジャンプできません。",
+      "hops": "{count} ジャンプ、合計 {ly} 光年",
+      "ly": "{ly} 光年"
+    },
+    "waypoint": {
+      "send": "経由地をゲームに送る",
+      "every": "途中の全星系を送る",
+      "needScope": "ゲームクライアントに経由地を設定する権限が必要です。",
+      "progress": "送信中 {sent} / {total}…",
+      "done": "{name} に経由地を {count} 件送信しました。",
+      "failed": "{sent} 件で中断しました：{message}"
+    }
+  }
+}

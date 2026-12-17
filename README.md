@@ -25,6 +25,7 @@ A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to s
   - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
   - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
 - **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
+- **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills in the last hour, system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand (zKillboard and ESI data)
 
 ESI imports (fittings, skills, blueprints) take an access token and character ID that you paste in.
@@ -114,7 +115,7 @@ Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public
 
 - Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
 - Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
-- Only read-only scopes are requested (skills, blueprints, assets, character industry jobs, optionally structure names), incrementally: login asks for skills only; the rest is requested when a tool imports that data. No write scopes, no corporation scopes.
+- Read-only scopes are requested (skills, blueprints, assets, character industry jobs, optionally structure names), incrementally: login asks for skills only; the rest is requested when a tool imports that data. The only write scope is `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game; no corporation scopes.
 - Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
 - A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
 - Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
@@ -225,7 +226,7 @@ By default item icons come from the backend's icon route `https://api.itworks.cc
 src/
   app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
   modules/      one folder per tool (appraisal, battle-report, character, epoch, fitting, industry, items,
-                log-analysis, market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
+                log-analysis, map, market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
                 domain/, ui/, i18n/ and __tests__/
   shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
   core/         no UI of its own: ESI/SDE/HTTP clients, db, i18n, settings, SSO, events, capabilities (prices, kills)

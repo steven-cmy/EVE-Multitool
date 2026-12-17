@@ -35,6 +35,7 @@
     "naive-ui": "^2.44.1",
     "pinia": "^4.1.0",
     "pkce-challenge": "^6.0.1",
+    "three": "0.187.0",
     "vue": "^3.5.47",
     "vue-i18n": "^11.4.28",
     "vue-router": "^5.7.0"
@@ -44,6 +45,7 @@
     "@tsconfig/node26": "^26.0.2",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
+    "@types/three": "0.187.0",
     "@vicons/tabler": "^0.13.0",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitejs/plugin-vue-jsx": "^5.1.7",

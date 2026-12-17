@@ -26,6 +26,7 @@
   - 货舱、无人机舱、舰载机仓、植入体和增效剂；估价，可复制到批量购买（Multibuy）或打开估价页
   - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接、ESI 角色装配）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
 - **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
+- **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或近 1 小时击杀着色，星系详情与最近击杀、本地标记、星门路线和跳跃规划，可把路线作为自动导航路点发送到游戏
 - **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开（数据来自 zKillboard 和 ESI）
 
 ESI 导入（装配、技能、蓝图）需要手动填入访问令牌和角色 ID。
@@ -115,7 +116,7 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 - 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
 - 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
-- 只申请只读 scope（技能、蓝图、资产、角色工业任务，可选建筑名称），并且增量申请：登录时只要技能，其余在工具里点“导入”时才申请。不申请任何写权限和军团权限。
+- 申请只读 scope（技能、蓝图、资产、角色工业任务，可选建筑名称），并且增量申请：登录时只要技能，其余在工具里点“导入”时才申请。唯一的写权限是 `esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；不申请军团权限。
 - token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
 - 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
 - 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
@@ -224,7 +225,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 src/
   app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
   modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
-                log-analysis、market、mining、pi、rdf、reprocess），内含 manifest.ts、routes.ts、
+                log-analysis、map、market、mining、pi、rdf、reprocess），内含 manifest.ts、routes.ts、
                 index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
   shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
   core/         自身没有界面：ESI/SDE/HTTP 客户端、数据库、i18n、设置、SSO、事件、能力层（价格、击杀）

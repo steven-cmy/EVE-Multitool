@@ -39,6 +39,7 @@ const MODULE_RANK = [
   'rdf',
   'epoch',
   'battle-report',
+  'map',
   'log-analysis',
 ];
 

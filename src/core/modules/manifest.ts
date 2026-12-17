@@ -14,6 +14,7 @@ export const groups = [
   { id: 'appraisal', menu: false },
   { id: 'production', menu: true, title: 'nav.production' },
   { id: 'combat', menu: true, title: 'nav.combat' },
+  { id: 'navigation', menu: true, title: 'nav.navigation' },
   { id: 'time', menu: false },
 ] as const;
 
