@@ -118,7 +118,6 @@ export const fakeNode = (input: FakeNodeInput = {}): Node => {
     who,
     parties: partiesFrom(input),
     localParties: partiesFrom(input),
-    fightKills: [],
     kills,
     attackers: new Set(input.attackers ?? [...who]),
     attackerSides: new Set(input.attackerSides ?? []),

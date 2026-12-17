@@ -207,10 +207,8 @@ export interface Node {
   who: Set<number>;
   /** 联盟（没联盟用军团）→ 出现次数，给阵营相似度用 */
   parties: Map<number, number>;
-  /** 同星系连接用的阵营出现次数：按 fightKills 算 */
+  /** 同星系连接用的阵营出现次数：不含蹲点吸收带进来的只挨打组织的损失 */
   localParties: Map<number, number>;
-  /** 不含蹲点吸收带进来的只挨打组织的损失，同星系相似度和重打配对用 */
-  fightKills: BattleKill[];
   kills: number;
   /** 有 characterID 的攻击者 */
   attackers: Set<number>;
@@ -354,10 +352,9 @@ export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, sin
   }
   const parties = partiesOf(engagement.kills);
   const ignored = campVictims(engagement);
-  const fightKills = ignored.size
-    ? engagement.kills.filter((kill) => !ignored.has(orgOf(kill.victim) ?? 0))
-    : engagement.kills;
-  const localParties = ignored.size ? partiesOf(fightKills) : parties;
+  const localParties = ignored.size
+    ? partiesOf(engagement.kills.filter((kill) => !ignored.has(orgOf(kill.victim) ?? 0)))
+    : parties;
   return {
     engagement,
     start: Date.parse(engagement.startedAt),
@@ -365,7 +362,6 @@ export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, sin
     who: charactersOf(engagement.kills),
     parties,
     localParties,
-    fightKills,
     kills: engagement.kills.length,
     attackers,
     attackerSides,
@@ -430,7 +426,7 @@ export function isRematch(
   const [before, now] = a.start <= b.start ? [a, b] : [b, a];
   const used =
     judge ?? new FightJudge([...before.engagement.kills, ...now.engagement.kills], battleEnv);
-  return !!used.fought(before.fightKills, now.fightKills, { requireReturn: false });
+  return !!used.fought(before.engagement.kills, now.engagement.kills, { requireReturn: false });
 }
 
 /** 两个遭遇（a 不晚于 b 开始）之间能不能连，能的话给出怎么连 */
@@ -783,7 +779,7 @@ function joinReturningSides(
   const rounds: Round[] = groups
     .map((list) => ({
       nodes: list,
-      kills: list.flatMap((node) => node.fightKills),
+      kills: list.flatMap((node) => node.engagement.kills),
       start: Math.min(...list.map((node) => node.start)),
       end: Math.max(...list.map((node) => node.end)),
       systems: new Set(list.map((node) => node.engagement.solarSystemID)),
