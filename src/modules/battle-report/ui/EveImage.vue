@@ -39,6 +39,7 @@ const src = computed(() => {
     target="_blank"
     rel="noopener noreferrer"
     class="eve-img-link"
+    draggable="false"
     @click.stop
   >
     <img
@@ -48,6 +49,7 @@ const src = computed(() => {
       :height="px"
       :title="title"
       alt=""
+      draggable="false"
       loading="lazy"
       class="eve-img"
       @error="failed = true"
@@ -61,6 +63,7 @@ const src = computed(() => {
     :height="px"
     :title="title"
     alt=""
+    draggable="false"
     loading="lazy"
     class="eve-img"
     @error="failed = true"

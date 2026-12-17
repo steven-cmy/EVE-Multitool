@@ -3,8 +3,7 @@ import { buildComposition } from '@/modules/battle-report/domain/composition';
 import { computePilots } from '@/modules/battle-report/domain/pilots';
 import type { SideDamage } from '@/modules/battle-report/domain/pilots';
 import { zkillKillUrl, zkillShipUrl } from '@/modules/battle-report/domain/killList';
-import { OTHER_SIDE } from '@/modules/battle-report/domain/sides';
-import { OTHER_COLOR, sideColor } from '@/modules/battle-report/domain/colors';
+import { sideColor } from '@/modules/battle-report/domain/colors';
 import { editsToQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
@@ -142,10 +141,7 @@ export function useBrDetail(deps: BrDetailDeps) {
       : value >= 1000
         ? `${(value / 1000).toFixed(1)}k`
         : String(Math.round(value));
-  const colorOfSide = (id: string): string => {
-    const index = rows.value.findIndex((row) => row.id === id);
-    return id === OTHER_SIDE ? OTHER_COLOR : sideColor(id, Math.max(0, index));
-  };
+  const colorOfSide = sideColor;
   return {
     detailTab,
     listMode,

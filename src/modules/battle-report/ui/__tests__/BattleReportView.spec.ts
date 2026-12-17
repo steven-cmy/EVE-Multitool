@@ -131,7 +131,7 @@ describe('战报页面', () => {
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
     // 战斗下面逐个列出遭遇
     expect(wrapper.findAll('.br-children tbody tr')).toHaveLength(1);
-    expect(wrapper.findAll('.br-oplist + .br-teams .br-team')).toHaveLength(2);
+    expect(wrapper.findAll('[data-drag-teams] .br-team')).toHaveLength(2);
     const killsTab = wrapper
       .findAll('.n-tabs-tab')
       .find((tab) => tab.text().startsWith('Killmails'));
@@ -140,6 +140,27 @@ describe('战报页面', () => {
     expect(
       wrapper.findAll('.br-kills tbody tr a[href^="https://zkillboard.com/kill/"]').length,
     ).toBeGreaterThan(0);
+  });
+
+  it('团队按人数排序并用人数最多的联盟命名；移动后重排，颜色跟着编号走', async () => {
+    const wrapper = await mountView({ kill: '1' });
+    const teams = () =>
+      wrapper.findAll('[data-drag-teams] .br-team').map((team) => ({
+        name: team.find('.br-team-head').text(),
+        color: (team.element as HTMLElement).style.getPropertyValue('--side'),
+      }));
+    const before = teams();
+    // 受害者 3 人，攻击者 3 人：人数一样，按编号
+    expect(before.map((team) => team.name)).toEqual([
+      expect.stringMatching(/^Team (Alpha|Beta) Alliance \(3\)$/),
+      expect.stringMatching(/^Team (Alpha|Beta) Alliance \(3\)$/),
+    ]);
+    expect(wrapper.findAll('.br-arrow')).toHaveLength(0);
+    // 第一队并进第二队：剩下的一队排到最前，颜色还是它原来的
+    await wrapper.find('[data-drag-teams] .br-move select').setValue('side-2');
+    await flushPromises();
+    expect(teams()).toEqual([expect.objectContaining({ color: before[1]!.color })]);
+    expect(teams()[0]!.name).toContain('(6)');
   });
 
   it('链接里的手动合并参数在页面加载后保持不变；只有一场战斗时不出现合并按钮', async () => {

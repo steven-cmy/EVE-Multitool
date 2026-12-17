@@ -58,19 +58,19 @@
       "span": "{start} – {end}(UTC) · {system}",
       "summary": "킬 {kills}건 · 격파 {isk} ISK · {points}점",
       "sideColumn": "진영",
-      "side": "{n}번째 진영",
+      "team": "{name} 팀",
       "other": "기타",
       "shipLine": "출격 {flown}, 손실 {lost}",
       "pods": "손실한 캡슐: {count}",
       "parties": "얼라이언스/코퍼레이션",
-      "moveTo": "다른 진영으로 이동",
+      "moveTo": "다른 팀으로 이동",
       "reset": "진영 초기화",
-      "newSide": "새 진영",
+      "newSide": "새 팀",
       "exclude": "제외(어느 편에도 포함 안 함)",
       "excluded": "제외됨(집계 안 함)",
       "noAlliance": "얼라이언스 없음",
-      "moveLeft": "이전 진영으로 이동",
-      "moveRight": "다음 진영으로 이동 (마지막에서는 새 진영)"
+      "dropNew": "여기에 놓아 새 팀 만들기",
+      "dropExclude": "여기에 놓아 제외"
     },
     "cols": {
       "pilots": "파일럿",
@@ -243,6 +243,17 @@
       "returned": "{side}에서 {count}명 복귀",
       "add": "추가",
       "addAll": "모두 추가"
+    },
+    "progress": {
+      "kill": "킬메일 읽는 중: {done}/{total}",
+      "windowOf": "킬 읽는 중: 성계 {done}/{total} ({kills}건 수집)",
+      "window": "킬 읽는 중…",
+      "windowMore": "킬 읽는 중… ({kills}건 수집)",
+      "zkillPages": "zKillboard에서 가져오는 중: {done}페이지 ({kills}건 수집)",
+      "valuesStart": "{kills}건 평가 중…",
+      "values": "{kills}건 평가 중: 아이템 가격 {done}/{total}",
+      "track": "각 세력 추적 중: 얼라이언스/코퍼레이션 {done}/{total} ({kills}건 수집)",
+      "labels": "이름 가져오는 중: {done}/{total}"
     }
   }
 }

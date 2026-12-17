@@ -14,6 +14,7 @@ import { rangeUnits, type BattleLevel } from '@/modules/battle-report/domain/ana
 import { emptyEdits } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
+import type { useBrProgress } from '@/modules/battle-report/ui/useBrProgress';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
 import { useBrDetail } from '@/modules/battle-report/ui/useBrDetail';
 import type { DiscoverTarget } from '@/modules/battle-report/ui/useBrBase';
@@ -56,7 +57,9 @@ export type BrRunDeps = Pick<
     'stopZkbRefresh' | 'loadLabels' | 'scheduleZkbRefresh' | 'expand'
   > &
   Pick<ReturnType<typeof useBrOrgs>, 'rememberOrg'> &
-  Pick<ReturnType<typeof useBrDetail>, 'withListMode'>;
+  Pick<ReturnType<typeof useBrDetail>, 'withListMode'> & {
+    tracker: ReturnType<typeof useBrProgress>;
+  };
 
 export function useBrRun(deps: BrRunDeps) {
   const {
@@ -96,6 +99,7 @@ export function useBrRun(deps: BrRunDeps) {
     expand,
     rememberOrg,
     withListMode,
+    tracker,
   } = deps;
   /** 切换查询方式：丢掉上一个模式的结果，层级回到该模式的默认值 */
   const onModeChange = (value: string) => {
@@ -140,6 +144,7 @@ export function useBrRun(deps: BrRunDeps) {
       systemIDs.value,
       fromMs,
       Math.min(toMs, Date.now()),
+      tracker.report,
     );
     const systems = [...systemIDs.value];
     await presentRange(
@@ -196,6 +201,7 @@ export function useBrRun(deps: BrRunDeps) {
       opponent,
       fromMs,
       Math.min(toMs, Date.now()),
+      tracker.report,
     );
     const key = (o: { type: string; id: number }) =>
       `${o.type === 'allianceID' ? 'a' : 'c'}:${o.id}`;
@@ -304,6 +310,7 @@ export function useBrRun(deps: BrRunDeps) {
     error.value = '';
     let targets: DiscoverTarget[];
     let query: Record<string, string>;
+    tracker.begin();
     try {
       await loadFactionWarfare();
       if (mode.value === 'kill') {
@@ -313,6 +320,8 @@ export function useBrRun(deps: BrRunDeps) {
           return;
         }
         loading.value = true;
+        const seeds = 1 + extraKills.value.length;
+        tracker.report({ stage: 'kill', done: 1, total: seeds });
         const [kill] = await killSource.getKillmails({ entity: { type: 'killID', id: killID } });
         if (!kill) {
           error.value = i18n.t('br.errors.notFound');
@@ -322,7 +331,8 @@ export function useBrRun(deps: BrRunDeps) {
         targets = [
           { systemID: kill.solarSystemID, atMs: Date.parse(kill.time), focusKillID: killID },
         ];
-        for (const extraID of extraKills.value) {
+        for (const [index, extraID] of extraKills.value.entries()) {
+          tracker.report({ stage: 'kill', done: index + 2, total: seeds });
           const [extra] = await killSource.getKillmails({
             entity: { type: 'killID', id: extraID },
           });
@@ -345,7 +355,7 @@ export function useBrRun(deps: BrRunDeps) {
       }
       rangeExpansion.value = null;
       const target = targets[0]!;
-      const found = await discoverAll(killSource, targets);
+      const found = await discoverAll(killSource, targets, { onProgress: tracker.report });
       result.value = found;
       const wanted: BattleLevel = mode.value === 'kill' ? 'battle' : 'engagement';
       const levelChanged = level.value !== wanted;
@@ -371,6 +381,7 @@ export function useBrRun(deps: BrRunDeps) {
       error.value = i18n.t('br.errors.failed', { message: (caught as Error).message });
     } finally {
       loading.value = false;
+      tracker.end();
     }
   };
   return { onModeChange, run };

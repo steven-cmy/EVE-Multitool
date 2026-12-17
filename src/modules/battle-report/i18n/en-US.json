@@ -58,19 +58,19 @@
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} kills · {isk} ISK destroyed · {points} points",
       "sideColumn": "Side",
-      "side": "Side {n}",
+      "team": "Team {name}",
       "other": "Others",
       "shipLine": "{flown} flown, {lost} lost",
       "pods": "Capsules lost: {count}",
       "parties": "Parties",
-      "moveTo": "Move to another side",
+      "moveTo": "Move to another team",
       "reset": "Reset sides",
-      "newSide": "New side",
+      "newSide": "New team",
       "exclude": "Exclude (count for no side)",
       "excluded": "Excluded (not counted)",
       "noAlliance": "no alliance",
-      "moveLeft": "Move to the previous side",
-      "moveRight": "Move to the next side (a new side from the last one)"
+      "dropNew": "Drop here for a new team",
+      "dropExclude": "Drop here to exclude"
     },
     "cols": {
       "pilots": "Pilots",
@@ -243,6 +243,17 @@
       "returned": "{count} back from {side}",
       "add": "Add",
       "addAll": "Add all"
+    },
+    "progress": {
+      "kill": "Reading killmail {done}/{total}",
+      "windowOf": "Reading kills: system {done}/{total} ({kills} so far)",
+      "window": "Reading kills…",
+      "windowMore": "Reading kills… ({kills} so far)",
+      "zkillPages": "Fetching from zKillboard: page {done} ({kills} kills so far)",
+      "valuesStart": "Valuing {kills} killmails…",
+      "values": "Valuing {kills} killmails: item prices {done}/{total}",
+      "track": "Tracking where each party went: alliance/corp {done}/{total} ({kills} kills so far)",
+      "labels": "Fetching names: {done}/{total}"
     }
   }
 }

@@ -34,7 +34,7 @@ const { fraction, onMove, onLeave } = useHoverFraction();
 const hover = computed(() => {
   if (fraction.value === null) return null;
   const at = props.startMs + fraction.value * span.value;
-  const rows = props.sideIds.flatMap((id, index) => {
+  const rows = props.sideIds.flatMap((id) => {
     const points = props.series.get(id);
     if (!points?.length) return [];
     let value = 0;
@@ -42,13 +42,13 @@ const hover = computed(() => {
       if (point.at <= at) value = point.value;
       else break;
     }
-    return [{ id, color: sideColor(id, index), text: props.format(value) }];
+    return [{ id, color: sideColor(id), text: props.format(value) }];
   });
   return { at: fraction.value, time: clockUtc(at), rows };
 });
 
 const lines = computed(() =>
-  props.sideIds.flatMap((id, index) => {
+  props.sideIds.flatMap((id) => {
     const points = props.series.get(id);
     if (!points?.length) return [];
     // 阶梯：先水平走到下一个时刻，再竖直跳到新值
@@ -61,7 +61,7 @@ const lines = computed(() =>
       coords.push(`${x.toFixed(1)},${before.toFixed(1)}`, `${x.toFixed(1)},${y.toFixed(1)}`);
       previous = point.value;
     }
-    return [{ id, color: sideColor(id, index), points: coords.join(' ') }];
+    return [{ id, color: sideColor(id), points: coords.join(' ') }];
   }),
 );
 </script>
@@ -104,8 +104,8 @@ const lines = computed(() =>
       </div>
     </div>
     <ul class="curves-legend">
-      <li v-for="(id, index) in sideIds" :key="id">
-        <span class="curves-dot" :style="{ background: sideColor(id, index) }" />
+      <li v-for="id in sideIds" :key="id">
+        <span class="curves-dot" :style="{ background: sideColor(id) }" />
         {{ labels[id] ?? id }}
         <span class="curves-end">
           {{ format(endValue(id)) }}

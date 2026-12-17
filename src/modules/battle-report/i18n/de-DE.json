@@ -58,19 +58,19 @@
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} Kills · {isk} ISK zerstört · {points} Punkte",
       "sideColumn": "Seite",
-      "side": "Seite {n}",
+      "team": "Team {name}",
       "other": "Andere",
       "shipLine": "{flown} eingesetzt, {lost} verloren",
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
-      "moveTo": "Zu anderer Seite verschieben",
+      "moveTo": "In ein anderes Team verschieben",
       "reset": "Seiten zurücksetzen",
-      "newSide": "Neue Seite",
+      "newSide": "Neues Team",
       "exclude": "Ausschließen (keiner Seite zählen)",
       "excluded": "Ausgeschlossen (nicht gezählt)",
       "noAlliance": "keine Allianz",
-      "moveLeft": "Zur vorherigen Seite",
-      "moveRight": "Zur nächsten Seite (von der letzten aus eine neue)"
+      "dropNew": "Hier ablegen für ein neues Team",
+      "dropExclude": "Hier ablegen zum Ausschließen"
     },
     "cols": {
       "pilots": "Piloten",
@@ -243,6 +243,17 @@
       "returned": "{count} von {side} zurück",
       "add": "Hinzufügen",
       "addAll": "Alle hinzufügen"
+    },
+    "progress": {
+      "kill": "Lese Killmail {done}/{total}",
+      "windowOf": "Lese Abschüsse: System {done}/{total} (bisher {kills})",
+      "window": "Lese Abschüsse…",
+      "windowMore": "Lese Abschüsse… (bisher {kills})",
+      "zkillPages": "Lade von zKillboard: Seite {done} (bisher {kills} Abschüsse)",
+      "valuesStart": "Bewerte {kills} Killmails…",
+      "values": "Bewerte {kills} Killmails: Gegenstandspreise {done}/{total}",
+      "track": "Verfolge die Parteien: Allianz/Corp {done}/{total} (bisher {kills} Abschüsse)",
+      "labels": "Lade Namen: {done}/{total}"
     }
   }
 }
