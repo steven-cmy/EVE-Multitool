@@ -59,6 +59,7 @@
       "summary": "{kills} 次击毁 · 击毁 {isk} ISK · {points} 点",
       "sideColumn": "阵营",
       "team": "{name} 团队",
+      "teamLettered": "{team} {letter}",
       "other": "其他",
       "shipLine": "出场 {flown}，损失 {lost}",
       "pods": "损失胶囊：{count}",

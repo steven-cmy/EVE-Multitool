@@ -59,6 +59,7 @@
       "summary": "킬 {kills}건 · 격파 {isk} ISK · {points}점",
       "sideColumn": "진영",
       "team": "{name} 팀",
+      "teamLettered": "{team} {letter}",
       "other": "기타",
       "shipLine": "출격 {flown}, 손실 {lost}",
       "pods": "손실한 캡슐: {count}",

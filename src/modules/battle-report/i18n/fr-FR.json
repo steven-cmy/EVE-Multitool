@@ -59,6 +59,7 @@
       "summary": "{kills} kills · {isk} ISK détruits · {points} points",
       "sideColumn": "Camp",
       "team": "Équipe {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Autres",
       "shipLine": "{flown} engagés, {lost} perdus",
       "pods": "Capsules perdues : {count}",

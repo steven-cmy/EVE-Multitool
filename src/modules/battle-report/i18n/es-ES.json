@@ -59,6 +59,7 @@
       "summary": "{kills} kills · {isk} ISK destruidos · {points} puntos",
       "sideColumn": "Bando",
       "team": "Equipo {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Otros",
       "shipLine": "{flown} usadas, {lost} perdidas",
       "pods": "Cápsulas perdidas: {count}",

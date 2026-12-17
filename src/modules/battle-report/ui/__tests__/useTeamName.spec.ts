@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { SideDamage } from '../../domain/pilots';
 import { teamNames } from '../useTeamName';
 
-const i18n = { t: (_key: string, values: { name: string }) => `Team ${values.name}` } as never;
+const i18n = {
+  t: (key: string, values: { name?: string; team?: string; letter?: string }) =>
+    key === 'br.detail.teamLettered' ? `${values.team} ${values.letter}` : `Team ${values.name}`,
+} as never;
 const names: Record<string, string> = {
   'a:1': 'Goonswarm Federation',
   'a:2': 'Empyrean Edict',
@@ -114,5 +117,24 @@ describe('团队名', () => {
       'side-2': { groups: [['a:7', 1]] as [string, number][], corps: [7] },
     };
     expect(named(sides, teams)).toEqual(['Team Twin · Deep Cats', 'Team Twin · Red Sky Morning']);
+  });
+
+  it('加公司名后仍重名，按团队大小依次加 A、B', () => {
+    names['a:8'] = 'Mirror';
+    names['a:9'] = 'Mirror';
+    const sides = [
+      { id: 'side-1', parties: ['a:8'] },
+      { id: 'side-2', parties: ['a:9'] },
+      { id: 'side-3', parties: ['a:1'] },
+    ];
+    const teams = {
+      'side-1': { groups: [['a:8', 1]] as [string, number][], corps: [9] },
+      'side-2': { groups: [['a:9', 3]] as [string, number][], corps: [9, 9, 9] },
+    };
+    expect(named(sides, teams)).toEqual([
+      'Team Mirror · Deep Cats B',
+      'Team Mirror · Deep Cats A',
+      'Team Goonswarm Federation',
+    ]);
   });
 });

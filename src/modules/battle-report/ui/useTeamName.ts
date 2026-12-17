@@ -1,5 +1,5 @@
 import { computePilots, type SideDamage } from '@/modules/battle-report/domain/pilots';
-import { leadingParty } from '@/modules/battle-report/domain/teams';
+import { compareTeams, leadingParty } from '@/modules/battle-report/domain/teams';
 import type { PartyKey } from '@/modules/battle-report/domain/sides';
 import type { BattleKill } from '@/modules/battle-report/domain/types';
 import type { useBrBase } from '@/modules/battle-report/ui/useBrBase';
@@ -12,7 +12,8 @@ interface TeamSide {
 
 /**
  * 各团队的「某某团队」：有共同势力时用势力名，否则用人数最多的联盟/军团。
- * 默认名撞车的团队改用自己人数最多的联盟（没有联盟用军团），仍撞车再加上人数最多的军团。
+ * 默认名撞车的团队改用自己人数最多的联盟（没有联盟用军团），仍撞车再加上人数最多的军团，
+ * 还撞车就按团队排序依次加 A、B、C。
  */
 export function teamNames(
   sides: readonly TeamSide[],
@@ -68,7 +69,19 @@ export function teamNames(
     }
   }
 
-  return new Map([...names].map(([id, name]) => [id, i18n.t('br.detail.team', { name })] as const));
+  const labels = new Map(
+    [...names].map(([id, name]) => [id, i18n.t('br.detail.team', { name })] as const),
+  );
+  const size = (side: TeamSide) => ({ id: side.id, pilots: data.get(side.id)?.pilots.length ?? 0 });
+  const used = new Map<string, number>();
+  for (const side of clashing().sort((a, b) => compareTeams(size(a), size(b)))) {
+    const name = names.get(side.id)!;
+    const index = used.get(name) ?? 0;
+    used.set(name, index + 1);
+    const letter = String.fromCharCode(65 + index);
+    labels.set(side.id, i18n.t('br.detail.teamLettered', { team: labels.get(side.id)!, letter }));
+  }
+  return labels;
 }
 
 export const teamNamesOfKills = (

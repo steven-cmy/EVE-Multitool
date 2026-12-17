@@ -59,6 +59,7 @@
       "summary": "{kills} Kills · {isk} ISK zerstört · {points} Punkte",
       "sideColumn": "Seite",
       "team": "Team {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Andere",
       "shipLine": "{flown} eingesetzt, {lost} verloren",
       "pods": "Verlorene Kapseln: {count}",

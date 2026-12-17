@@ -59,6 +59,7 @@
       "summary": "{kills} キル · 撃破 {isk} ISK · {points} ポイント",
       "sideColumn": "陣営",
       "team": "{name} チーム",
+      "teamLettered": "{team} {letter}",
       "other": "その他",
       "shipLine": "出撃 {flown}、喪失 {lost}",
       "pods": "失ったカプセル：{count}",
