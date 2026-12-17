@@ -1,4 +1,6 @@
 import { type PartyKey, OTHER_SIDE } from '@/modules/battle-report/domain/sides';
+import { compareTeams } from '@/modules/battle-report/domain/teams';
+import { teamNamesOfKills } from '@/modules/battle-report/ui/useTeamName';
 import type { UnitLink } from '@/modules/battle-report/domain/battle';
 import type { SideStats } from '@/modules/battle-report/domain/stats';
 import { computed } from 'vue';
@@ -69,14 +71,20 @@ export function useBrSides(deps: BrSidesDeps) {
     if (!entry) return [];
     const { analysis } = entry;
     const ids = [...analysis.sides.map((side) => side.id), OTHER_SIDE];
-    return ids.flatMap((id, index) => {
+    const names = teamNamesOfKills(
+      analysis.sides,
+      entry.unit.kills,
+      analysis.assignment,
+      partyName,
+      i18n,
+    );
+    const listed = ids.flatMap((id) => {
       const stats = analysis.stats.get(id);
       if (!stats) return [];
       const parties =
         id === OTHER_SIDE
           ? analysis.other
           : (analysis.sides.find((side) => side.id === id)?.parties ?? []);
-      const faction = analysis.sides.find((side) => side.id === id)?.factionID;
       const shown = parties.slice(0, MAX_PARTIES).map(partyName).join(', ');
       return [
         {
@@ -84,9 +92,7 @@ export function useBrSides(deps: BrSidesDeps) {
           label:
             id === OTHER_SIDE
               ? i18n.t('br.detail.other')
-              : faction
-                ? partyName(`f:${faction}`)
-                : i18n.t('br.detail.side', { n: index + 1 }),
+              : (names.get(id) ?? ''),
           parties:
             parties.length > MAX_PARTIES ? `${shown} +${parties.length - MAX_PARTIES}` : shown,
           partyKeys: parties,
@@ -98,6 +104,9 @@ export function useBrSides(deps: BrSidesDeps) {
         },
       ];
     });
+    return listed.sort((a, b) =>
+      compareTeams({ id: a.id, pilots: a.stats.pilots }, { id: b.id, pilots: b.stats.pilots }),
+    );
   });
   return { NEW_SIDE, moveParty, resetSides, linkText, rows };
 }

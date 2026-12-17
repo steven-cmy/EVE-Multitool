@@ -58,19 +58,20 @@
       "span": "{start} – {end}（UTC）· {system}",
       "summary": "{kills} キル · 撃破 {isk} ISK · {points} ポイント",
       "sideColumn": "陣営",
-      "side": "第 {n} 陣営",
+      "team": "{name} チーム",
+      "teamLettered": "{team} {letter}",
       "other": "その他",
       "shipLine": "出撃 {flown}、喪失 {lost}",
       "pods": "失ったカプセル：{count}",
       "parties": "アライアンス/コーポレーション",
-      "moveTo": "別の陣営へ移動",
+      "moveTo": "別のチームに移動",
       "reset": "陣営をリセット",
-      "newSide": "新しい陣営",
+      "newSide": "新しいチーム",
       "exclude": "除外（どの陣営にも含めない）",
       "excluded": "除外済み（集計に含めない）",
       "noAlliance": "アライアンスなし",
-      "moveLeft": "前の陣営へ移動",
-      "moveRight": "次の陣営へ移動（最後からは新しい陣営）"
+      "dropNew": "ここにドロップして新しいチームを作成",
+      "dropExclude": "ここにドロップして除外"
     },
     "cols": {
       "pilots": "パイロット",
@@ -243,6 +244,17 @@
       "returned": "{side} から {count} 人が復帰",
       "add": "追加",
       "addAll": "すべて追加"
+    },
+    "progress": {
+      "kill": "キルメールを読み込み中：{done}/{total}",
+      "windowOf": "キルを読み込み中：星系 {done}/{total}（{kills} 件取得）",
+      "window": "キルを読み込み中…",
+      "windowMore": "キルを読み込み中…（{kills} 件取得）",
+      "zkillPages": "zKillboard から取得中：{done} ページ目（{kills} 件取得）",
+      "valuesStart": "{kills} 件を評価中…",
+      "values": "{kills} 件を評価中：アイテム価格 {done}/{total}",
+      "track": "各勢力の動きを追跡中：同盟/コープ {done}/{total}（{kills} 件取得）",
+      "labels": "名前を取得中：{done}/{total}"
     }
   }
 }

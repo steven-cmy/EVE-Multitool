@@ -2,5 +2,8 @@
 export const SIDE_COLORS = ['#5aa9e6', '#e66a5a', '#e6c35a', '#7bc67b', '#b58ae0'];
 export const OTHER_COLOR = '#8a98a5';
 
-export const sideColor = (id: string, index: number): string =>
-  id === 'other' ? OTHER_COLOR : SIDE_COLORS[index % SIDE_COLORS.length]!;
+/** 颜色跟着 `side-N` 的编号走，团队按人数换了位置颜色也不变 */
+export const sideColor = (id: string): string => {
+  const n = Number(/^side-(\d+)$/.exec(id)?.[1] ?? 0);
+  return n ? SIDE_COLORS[(n - 1) % SIDE_COLORS.length]! : OTHER_COLOR;
+};

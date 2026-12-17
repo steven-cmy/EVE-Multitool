@@ -12,6 +12,8 @@ import {
   findLoneParties,
   inferLoneParties,
 } from '@/modules/battle-report/domain/lone';
+import { compareTeams } from '@/modules/battle-report/domain/teams';
+import { teamNamesOfKills } from '@/modules/battle-report/ui/useTeamName';
 import { analyzeOperation } from '@/modules/battle-report/domain/operation';
 import { applyBattleEdits } from '@/modules/battle-report/domain/battleEdits';
 import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
@@ -59,15 +61,17 @@ export function useBrUnits(deps: BrUnitsDeps) {
   const seedAnalysis = computed(() =>
     seedUnit.value ? analyzeKills(seedUnit.value.kills) : undefined,
   );
-  const seedSides = computed(() =>
-    (seedAnalysis.value?.sides ?? []).map((side, index) => ({
-      id: side.id,
-      label:
-        i18n.t('br.detail.side', { n: index + 1 }) +
-        ': ' +
-        side.parties.slice(0, 2).map(partyName).join(', '),
-    })),
-  );
+  const seedSides = computed(() => {
+    const analysis = seedAnalysis.value;
+    if (!analysis) return [];
+    const { sides, kills, assignment } = analysis;
+    const names = teamNamesOfKills(sides, kills, assignment, partyName, i18n);
+    return [...analysis.sides]
+      .sort((a, b) =>
+        compareTeams({ id: a.id, pilots: a.participants }, { id: b.id, pilots: b.participants }),
+      )
+      .map((side) => ({ id: side.id, label: names.get(side.id) ?? '' }));
+  });
   const oursParties = computed(
     () => seedAnalysis.value?.sides.find((side) => side.id === ourSideId.value)?.parties ?? [],
   );

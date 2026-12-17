@@ -35,9 +35,9 @@ const hover = computed(() => {
   return {
     at: (index + 0.5) / buckets.length,
     time: `${clockUtc(startMs + index * bucketMs)} – ${clockUtc(startMs + (index + 1) * bucketMs)}`,
-    rows: props.sideIds.map((id, sideIndex) => ({
+    rows: props.sideIds.map((id) => ({
       id,
-      color: sideColor(id, sideIndex),
+      color: sideColor(id),
       text: text(totals.value.get(id)?.[index] ?? 0),
     })),
   };
@@ -50,9 +50,9 @@ const lines = computed(() => {
     ...[...totals.value.values()].flat(),
   );
   const step = WIDTH / Math.max(1, buckets.length);
-  return props.sideIds.map((id, sideIndex) => ({
+  return props.sideIds.map((id) => ({
     id,
-    stroke: sideColor(id, sideIndex),
+    stroke: sideColor(id),
     points: buckets
       .map((bucket, index) => {
         const x = (index + 0.5) * step;
@@ -137,8 +137,8 @@ const markerRows = computed(() =>
       </a>
     </div>
     <ul class="tl-legend">
-      <li v-for="(id, index) in sideIds" :key="id">
-        <span class="tl-dot" :style="{ background: sideColor(id, index) }" />
+      <li v-for="id in sideIds" :key="id">
+        <span class="tl-dot" :style="{ background: sideColor(id) }" />
         {{ labels[id] ?? id }}
       </li>
     </ul>

@@ -112,7 +112,7 @@ const MAX_PILOTS = 250;
 
 export function buildShareModel(input: ShareInput): ShareModel {
   const { labels } = input;
-  const columns: ShareColumn[] = input.rows.map((row, index) => {
+  const columns: ShareColumn[] = input.rows.map((row) => {
     const { stats } = row;
     const ranked = [...row.groups].sort((a, b) => b.pilots - a.pilots);
     const shown = ranked.slice(0, MAX_GROUPS);
@@ -144,7 +144,7 @@ export function buildShareModel(input: ShareInput): ShareModel {
           : '',
     }));
     return {
-      color: sideColor(row.id, index),
+      color: sideColor(row.id),
       label: row.label,
       headline: input.formatIsk(stats.iskLost),
       headlineLabel: labels.iskLost,

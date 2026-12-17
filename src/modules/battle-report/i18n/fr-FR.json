@@ -58,19 +58,20 @@
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} kills · {isk} ISK détruits · {points} points",
       "sideColumn": "Camp",
-      "side": "Camp {n}",
+      "team": "Équipe {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Autres",
       "shipLine": "{flown} engagés, {lost} perdus",
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
-      "moveTo": "Déplacer vers un autre camp",
+      "moveTo": "Déplacer vers une autre équipe",
       "reset": "Réinitialiser les camps",
-      "newSide": "Nouveau camp",
+      "newSide": "Nouvelle équipe",
       "exclude": "Exclure (ne compte pour aucun camp)",
       "excluded": "Exclus (non comptés)",
       "noAlliance": "sans alliance",
-      "moveLeft": "Vers le camp précédent",
-      "moveRight": "Vers le camp suivant (nouveau depuis le dernier)"
+      "dropNew": "Déposez ici pour créer une équipe",
+      "dropExclude": "Déposez ici pour exclure"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -243,6 +244,17 @@
       "returned": "{count} de retour de {side}",
       "add": "Ajouter",
       "addAll": "Tout ajouter"
+    },
+    "progress": {
+      "kill": "Lecture du killmail {done}/{total}",
+      "windowOf": "Lecture des destructions : système {done}/{total} ({kills} pour l’instant)",
+      "window": "Lecture des destructions…",
+      "windowMore": "Lecture des destructions… ({kills} pour l’instant)",
+      "zkillPages": "Récupération depuis zKillboard : page {done} ({kills} destructions)",
+      "valuesStart": "Évaluation de {kills} killmails…",
+      "values": "Évaluation de {kills} killmails : prix des objets {done}/{total}",
+      "track": "Suivi des participants : alliance/corpo {done}/{total} ({kills} destructions)",
+      "labels": "Récupération des noms : {done}/{total}"
     }
   }
 }

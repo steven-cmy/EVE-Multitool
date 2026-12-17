@@ -1,5 +1,6 @@
 import { getMarketSource, getMarketStatsBatch, getReferencePrices } from '@/core/capabilities/prices';
 import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
+import type { OnProgress } from './progress';
 import type { BattleKillmail } from './types';
 
 /**
@@ -48,7 +49,7 @@ const jita = () => {
   return hub ? { regionId: hub.regionId, stationId: hub.stationId } : { regionId: 10000002, stationId: 60003760 };
 };
 
-async function load(kills: BattleKillmail[]): Promise<void> {
+async function load(kills: BattleKillmail[], onProgress?: OnProgress): Promise<void> {
   const needHulls = kills.some((kill) => !kill.zkb || kill.items);
   if (needHulls && (!hullsAt || Date.now() - hullsAt > HULL_TTL_MS)) {
     try {
@@ -70,8 +71,13 @@ async function load(kills: BattleKillmail[]): Promise<void> {
   if (wanted.length === 0 || !getMarketSource().capabilities.batchStats) {
     return;
   }
+  // 进度按要查价的物品种类算：价格一批批回来，到齐了这些击杀才估得出
+  const report = (done: number, total?: number) =>
+    onProgress?.({ stage: 'values', done, total, kills: kills.length });
+  report(0);
   try {
-    const stats = await getMarketStatsBatch(jita(), wanted);
+    const stats = await getMarketStatsBatch(jita(), wanted, report);
+    report(wanted.length, wanted.length);
     const next = Date.now() - pricesAt > TTL_MS ? new Map<number, number>() : new Map(prices);
     for (const [typeId, stat] of stats) {
       const price = stat.sell.best || stat.buy.best || 0;
@@ -85,9 +91,12 @@ async function load(kills: BattleKillmail[]): Promise<void> {
 }
 
 /** 估价前调用：把这批击杀需要的价格取到手（失败时静默，估价会退回兜底值） */
-export async function ensureKillValues(kills: BattleKillmail[]): Promise<void> {
+export async function ensureKillValues(
+  kills: BattleKillmail[],
+  onProgress?: OnProgress,
+): Promise<void> {
   if (!needsEstimate(kills)) return;
-  const run = load(kills);
+  const run = load(kills, onProgress);
   loading = run;
   try {
     await run;

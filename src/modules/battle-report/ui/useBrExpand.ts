@@ -19,6 +19,7 @@ import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import { discoverAll } from '@/modules/battle-report/domain/discover';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
 import { useBrCelestials } from '@/modules/battle-report/ui/useBrCelestials';
+import type { useBrProgress } from '@/modules/battle-report/ui/useBrProgress';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 
@@ -52,7 +53,7 @@ export type BrExpandDeps = Pick<
     | 'opKey'
     | 'pendingState'
     | 'loading'
-  >;
+  > & { tracker: ReturnType<typeof useBrProgress> };
 
 export function useBrExpand(deps: BrExpandDeps) {
   const {
@@ -86,6 +87,7 @@ export function useBrExpand(deps: BrExpandDeps) {
     opKey,
     pendingState,
     loading,
+    tracker,
   } = deps;
   const childList = computed(() => (current.value ? buildChildList(current.value.unit) : []));
   watch(childList, (list) => void loadCelestials(list), { immediate: true });
@@ -117,7 +119,7 @@ export function useBrExpand(deps: BrExpandDeps) {
   const loadLabels = async (unitKills: BattleUnit['kills'], systems: number[]) => {
     const ids = [...entityIdsOf(unitKills), ...characterIdsOf(unitKills)];
     const [names, rowsList] = await Promise.all([
-      resolveEntityNames(ids),
+      resolveEntityNames(ids, (done, total) => tracker.report({ stage: 'labels', done, total })),
       Promise.all(systems.map((id) => getSystemRow(id).catch(() => undefined))),
     ]);
     entityNames.value = new Map([...entityNames.value, ...names]);
@@ -189,6 +191,7 @@ export function useBrExpand(deps: BrExpandDeps) {
     }
     expanding.value = true;
     expandError.value = '';
+    tracker.begin();
     try {
       const seed = unitOfEngagement(seedEngagement);
       const focusKillIDs = (zkbState.target ?? []).flatMap((t) =>
@@ -210,6 +213,7 @@ export function useBrExpand(deps: BrExpandDeps) {
           systemKills: found?.kills.filter(
             (kill) => kill.solarSystemID === seedEngagement.solarSystemID,
           ),
+          onProgress: tracker.report,
         },
         loadTopology,
       );
@@ -225,6 +229,7 @@ export function useBrExpand(deps: BrExpandDeps) {
       level.value = 'engagement';
     } finally {
       expanding.value = false;
+      tracker.end();
     }
   };
 
@@ -238,10 +243,16 @@ export function useBrExpand(deps: BrExpandDeps) {
     }
     expanding.value = true;
     expandError.value = '';
+    tracker.begin();
     try {
       const expanded = await expandOperations(
         killSource,
-        { seed, ours: oursParties.value, marginMs: 3 * 3_600_000 },
+        {
+          seed,
+          ours: oursParties.value,
+          marginMs: 3 * 3_600_000,
+          onProgress: tracker.report,
+        },
         loadTopology,
       );
       opExpansion.value = expanded;
@@ -256,6 +267,7 @@ export function useBrExpand(deps: BrExpandDeps) {
       level.value = 'engagement';
     } finally {
       expanding.value = false;
+      tracker.end();
     }
   };
 

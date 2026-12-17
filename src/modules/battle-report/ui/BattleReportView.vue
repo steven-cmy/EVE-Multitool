@@ -119,6 +119,7 @@
           </n-button>
         </div>
         <p v-if="error" class="br-error" role="alert">{{ error }}</p>
+        <BrProgress v-else-if="loading && progress" :info="progress" />
         <p v-else-if="loading" class="br-note">{{ $t('br.status.loading') }}</p>
         <p v-if="rangeNote && !loading" class="br-note">{{ rangeNote }}</p>
       </div>
@@ -147,7 +148,10 @@
           <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
           <n-button size="small" @click="requery">{{ $t('br.save.openLive') }}</n-button>
         </div>
-        <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
+        <template v-if="expanding && !loading">
+          <BrProgress v-if="progress" :info="progress" />
+          <p v-else class="br-note">{{ $t('br.status.tracking') }}</p>
+        </template>
         <p v-if="zkbPending > 0" class="br-note" role="status">
           {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
         </p>
@@ -335,12 +339,19 @@
               </ul>
             </section>
 
-            <div class="br-teams">
+            <div
+              v-edge-fade="current.unit.id"
+              class="br-teams"
+              :class="{ 'is-dragging': dragging }"
+              data-drag-teams
+            >
               <section
-                v-for="(row, index) in rows"
+                v-for="row in rows"
                 :key="row.id"
                 class="br-team"
-                :style="{ '--side': sideColor(row.id, index) }"
+                :class="{ 'is-over': over === row.id && dragging?.from !== row.id }"
+                :data-drop-side="row.id"
+                :style="{ '--side': sideColor(row.id) }"
               >
                 <h3 class="br-team-head">
                   {{ row.label }}
@@ -376,10 +387,22 @@
                   </div>
                 </dl>
                 <ul class="br-groups">
-                  <li v-if="row.partyKeys.includes('npc')">
+                  <li
+                    v-if="row.partyKeys.includes('npc')"
+                    class="br-drag"
+                    :class="{ 'is-source': dragging?.party === 'npc' }"
+                    @pointerdown="onPointerDown($event, 'npc', row.id)"
+                  >
                     <span class="br-group-name">NPC</span>
                   </li>
-                  <li v-for="group in pilotData.get(row.id)?.groups ?? []" :key="group.party">
+                  <li
+                    v-for="group in pilotData.get(row.id)?.groups ?? []"
+                    :key="group.party"
+                    class="br-drag"
+                    :class="{ 'is-source': dragging?.party === group.party }"
+                    @pointerdown="onPointerDown($event, group.party, row.id)"
+                    @dragstart.prevent
+                  >
                     <EveImage
                       :category="partyCategory(group.party)"
                       :id="partyId(group.party)"
@@ -389,6 +412,7 @@
                     <span class="br-group-count">({{ group.pilots }})</span>
                     <a
                       class="br-zk br-group-name"
+                      draggable="false"
                       :href="zkillPartyUrl(group.party)"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -406,6 +430,7 @@
                         <template v-if="i">, </template>
                         <a
                           class="br-zk"
+                          draggable="false"
                           :href="zkillEntityUrl('corporation', corpID)"
                           target="_blank"
                           rel="noopener noreferrer"
@@ -432,27 +457,6 @@
                   <summary>{{ $t('br.detail.parties') }}</summary>
                   <ul>
                     <li v-for="key in row.partyKeys" :key="key">
-                      <button
-                        type="button"
-                        class="br-arrow"
-                        :disabled="index === 0"
-                        :title="$t('br.detail.moveLeft')"
-                        :aria-label="$t('br.detail.moveLeft')"
-                        @click="moveParty(key, rows[index - 1]!.id)"
-                      >
-                        ◀
-                      </button>
-                      <button
-                        type="button"
-                        class="br-arrow"
-                        :title="$t('br.detail.moveRight')"
-                        :aria-label="$t('br.detail.moveRight')"
-                        @click="
-                          moveParty(key, index === rows.length - 1 ? NEW_SIDE : rows[index + 1]!.id)
-                        "
-                      >
-                        ▶
-                      </button>
                       <span>{{ partyName(key) }}</span>
                       <select
                         :value="row.id"
@@ -469,11 +473,30 @@
                   </ul>
                 </details>
               </section>
+              <div
+                v-if="dragging"
+                class="br-team br-drop-zone"
+                :class="{ 'is-over': over === NEW_SIDE }"
+                :data-drop-side="NEW_SIDE"
+              >
+                {{ $t('br.detail.dropNew') }}
+              </div>
             </div>
-            <section v-if="current.analysis.excluded.length" class="br-excluded">
+            <section
+              v-if="current.analysis.excluded.length"
+              class="br-excluded"
+              :class="{ 'is-over': over === EXCLUDED_SIDE && dragging?.from !== EXCLUDED_SIDE }"
+              :data-drop-side="EXCLUDED_SIDE"
+            >
               <h4>{{ $t('br.detail.excluded') }}</h4>
               <ul>
-                <li v-for="key in current.analysis.excluded" :key="key">
+                <li
+                  v-for="key in current.analysis.excluded"
+                  :key="key"
+                  class="br-drag"
+                  :class="{ 'is-source': dragging?.party === key }"
+                  @pointerdown="onPointerDown($event, key, EXCLUDED_SIDE)"
+                >
                   <span>{{ partyName(key) }}</span>
                   <select
                     :value="EXCLUDED_SIDE"
@@ -489,6 +512,14 @@
                 </li>
               </ul>
             </section>
+            <div
+              v-if="dragging && !current.analysis.excluded.length"
+              class="br-drop-zone"
+              :class="{ 'is-over': over === EXCLUDED_SIDE }"
+              :data-drop-side="EXCLUDED_SIDE"
+            >
+              {{ $t('br.detail.dropExclude') }}
+            </div>
             <p v-if="lookingUpLone" class="br-note" role="status">{{ $t('br.lone.looking') }}</p>
             <p v-if="isManual" class="br-note">
               <n-button size="tiny" quaternary @click="resetSides">{{
@@ -581,12 +612,12 @@
                   :end-ms="curves.endMs"
                   :format="scoreCurve === 'isk' ? formatCompactPrice : formatPoints"
                 />
-                <div class="br-teams">
+                <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
-                    v-for="(row, index) in rows"
+                    v-for="row in rows"
                     :key="row.id"
                     class="br-team"
-                    :style="{ '--side': sideColor(row.id, index) }"
+                    :style="{ '--side': sideColor(row.id) }"
                   >
                     <h4 class="br-team-head">{{ row.label }}</h4>
                     <div v-if="listMode === 'pilot'" class="br-scroll">
@@ -794,12 +825,12 @@
                   :end-ms="curves.endMs"
                   :format="formatDamage"
                 />
-                <div class="br-teams">
+                <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
-                    v-for="(row, index) in rows"
+                    v-for="row in rows"
                     :key="row.id"
                     class="br-team"
-                    :style="{ '--side': sideColor(row.id, index) }"
+                    :style="{ '--side': sideColor(row.id) }"
                   >
                     <h4 class="br-team-head">
                       {{ row.label }}
@@ -1010,12 +1041,12 @@
 
               <n-tab-pane v-if="current.unit.links?.length" name="parts" :tab="$t('br.tabs.parts')">
                 <h3>{{ $t('br.composition.title') }}</h3>
-                <div class="br-teams">
+                <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
-                    v-for="(row, index) in rows"
+                    v-for="row in rows"
                     :key="row.id"
                     class="br-team"
-                    :style="{ '--side': sideColor(row.id, index) }"
+                    :style="{ '--side': sideColor(row.id) }"
                   >
                     <h4 class="br-team-head">{{ row.label }}</h4>
                     <p v-if="!composition.get(row.id)?.length" class="br-muted">—</p>
@@ -1069,6 +1100,10 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
+import BrProgress from '@/modules/battle-report/ui/BrProgress.vue';
+import { vEdgeFade } from '@/modules/battle-report/ui/edgeFade';
+import { useBrDrag } from '@/modules/battle-report/ui/useBrDrag';
+import { useBrProgress } from '@/modules/battle-report/ui/useBrProgress';
 import { getSystemRow, type SdeSystemSearchRow } from '@/core/industry';
 import { parseUtcTime } from '@/modules/battle-report/domain/discover';
 import { formatCompactPrice } from '@/shared/price/format';
@@ -1201,6 +1236,9 @@ const { NEW_SIDE, moveParty, resetSides, linkText, rows } = useBrSides({
   i18n,
   partyName,
 });
+const { dragging, over, onPointerDown } = useBrDrag(moveParty);
+const tracker = useBrProgress();
+const { progress } = tracker;
 const {
   detailTab,
   listMode,
@@ -1309,6 +1347,7 @@ const {
   opKey,
   pendingState,
   loading,
+  tracker,
 });
 const { operationList } = useBrOperationList({
   target: () => {
@@ -1322,13 +1361,9 @@ const { operationList } = useBrOperationList({
   loadLabels,
   generation: () => result.value,
 });
-/** 行动列表里「回来的是哪一边」：沿用「第 N 方: 前两个名字」的写法 */
-const sideLabel = (sideId: string): string => {
-  const sides = current.value?.analysis.sides ?? [];
-  const index = sides.findIndex((side) => side.id === sideId);
-  const names = (sides[index]?.parties ?? []).slice(0, 2).map(partyName).join(', ');
-  return i18n.t('br.detail.side', { n: index + 1 }) + ': ' + names;
-};
+/** 行动列表里「回来的是哪一边」：团队名 */
+const sideLabel = (sideId: string): string =>
+  rows.value.find((row) => row.id === sideId)?.label ?? '';
 const addRows = (picked: OperationCandidate[]) => {
   const report = operationList.value.report;
   if (report) {
@@ -1379,6 +1414,7 @@ const { onModeChange, run } = useBrRun({
   expand,
   rememberOrg,
   withListMode,
+  tracker,
 });
 
 /** 按一套查询参数发起查询（地址栏里的，或者快照里保存的）；返回是否真的查了 */
@@ -1624,24 +1660,8 @@ onMounted(async () => {
   font-size: var(--t-sm);
 }
 .br-chip button,
-.br-arrow {
-  padding: 0 var(--s2);
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.br-arrow {
-  font-size: var(--t-sm);
-}
-.br-arrow:hover:not(:disabled),
 .br-chip button:hover {
   color: var(--accent, #f0a830);
-}
-.br-arrow:disabled {
-  opacity: 0.3;
-  cursor: default;
 }
 .br-curve-switch {
   margin-bottom: var(--s3);
@@ -1728,18 +1748,80 @@ onMounted(async () => {
   font-size: var(--t-sm);
 }
 .br-teams {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   gap: var(--s5);
-  align-items: start;
+  align-items: flex-start;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+/* 吸附会把拖拽时的自动滚动拉回去 */
+.br-teams.is-dragging {
+  scroll-snap-type: none;
+  /* 矮卡片下面的空白也能放 */
+  align-items: stretch;
+}
+.br-teams[data-fade-right='true'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.br-teams[data-fade-left='true'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.br-teams[data-fade-left='true'][data-fade-right='true'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
 }
 .br-team {
+  /* 放得下就拉伸铺满，放不下保持固定宽度、横向滚动 */
+  flex: 1 0 min(380px, 85vw);
+  scroll-snap-align: start;
   min-width: 0;
   padding: var(--s4);
   border: 1px solid var(--line);
   border-top: 3px solid var(--side);
   border-radius: var(--radius);
   background: var(--panel);
+}
+.br-team.is-over {
+  border-color: var(--side);
+  box-shadow: inset 0 0 0 1px var(--side);
+}
+.br-drop-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s5);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--t-sm);
+  text-align: center;
+}
+.br-team.br-drop-zone {
+  --side: var(--accent, #f0a830);
+  flex-grow: 0;
+  align-self: stretch;
+  border: 1px dashed var(--line);
+  background: none;
+}
+.br-drop-zone.is-over,
+.br-excluded.is-over {
+  border-color: var(--accent, #f0a830);
+  outline: 1px solid var(--accent, #f0a830);
+}
+.br-drag {
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.br-drag.is-source {
+  opacity: 0.35;
 }
 .br-team-head {
   margin: 0 0 var(--s3);
@@ -1790,6 +1872,9 @@ onMounted(async () => {
   color: var(--muted);
 }
 .br-group-name {
+  /* 名字先占位，后面的军团列表自己换行 */
+  flex-shrink: 0;
+  max-width: 60%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -58,19 +58,20 @@
       "span": "{start} – {end}（UTC）· {system}",
       "summary": "{kills} 次击毁 · 击毁 {isk} ISK · {points} 点",
       "sideColumn": "阵营",
-      "side": "第 {n} 方",
+      "team": "{name} 团队",
+      "teamLettered": "{team} {letter}",
       "other": "其他",
       "shipLine": "出场 {flown}，损失 {lost}",
       "pods": "损失胶囊：{count}",
       "parties": "联盟/军团",
-      "moveTo": "移到另一方",
+      "moveTo": "移到另一团队",
       "reset": "重置阵营",
-      "newSide": "新建一方",
+      "newSide": "新建团队",
       "exclude": "排除（不计入任何一边）",
       "excluded": "已排除（不计入统计）",
       "noAlliance": "无联盟",
-      "moveLeft": "移到上一方",
-      "moveRight": "移到下一方（最后一方再点会新建一方）"
+      "dropNew": "拖到这里新建团队",
+      "dropExclude": "拖到这里排除"
     },
     "cols": {
       "pilots": "飞行员",
@@ -243,6 +244,17 @@
       "returned": "{side} 回来 {count} 人",
       "add": "加入",
       "addAll": "全部加入"
+    },
+    "progress": {
+      "kill": "正在读取击毁报告：第 {done}/{total} 封",
+      "windowOf": "正在读取击杀：第 {done}/{total} 个星系（已取 {kills} 封）",
+      "window": "正在读取击杀…",
+      "windowMore": "正在读取击杀…（已取 {kills} 封）",
+      "zkillPages": "正在从 zKillboard 补取：第 {done} 页（已取 {kills} 封）",
+      "valuesStart": "正在估值 {kills} 封…",
+      "values": "正在估值 {kills} 封：物品价格 {done}/{total}",
+      "track": "正在追踪各方去向：第 {done}/{total} 个联盟/军团（已取 {kills} 封）",
+      "labels": "正在取名字：{done}/{total}"
     }
   }
 }
