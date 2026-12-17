@@ -10,6 +10,8 @@ export interface TopologyInput {
   positions: ReadonlyMap<number, readonly [number, number, number]>;
   /** 星系 → 安等；未知的星系当作可以点诱导 */
   security: ReadonlyMap<number, number>;
+  /** 有势力归属的负安等星系（NPC 0.0、Pochven）；没给时不知道哪些是玩家主权，一律不判跳桥 */
+  npcNullSystems?: ReadonlySet<number>;
   /** 星门跳数上限，超过就当不可达（省掉整图搜索） */
   maxJumps?: number;
 }
@@ -51,7 +53,10 @@ export function buildTopology(input: TopologyInput): Topology {
       return Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]) / UNITS_PER_LY;
     },
     isWormhole: (id) => id >= WORMHOLE_SYSTEM_MIN,
-    isNullsec: (id) => id < WORMHOLE_SYSTEM_MIN && (input.security.get(id) ?? 0) < 0,
+    isSovNullsec: (id) =>
+      id < WORMHOLE_SYSTEM_MIN &&
+      (input.security.get(id) ?? 0) < 0 &&
+      input.npcNullSystems?.has(id) === false,
     canCyno: (id) => id >= WORMHOLE_SYSTEM_MIN || (input.security.get(id) ?? 0) < 0.5,
   };
 }

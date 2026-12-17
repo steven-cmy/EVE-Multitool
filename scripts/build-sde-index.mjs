@@ -28,6 +28,7 @@ const SEARCH_OUT_FILE = path.join(OUT_DIR, 'types-search.json');
 const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
 const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
 const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
+const NPC_NULL_OUT_FILE = path.join(OUT_DIR, 'npc-null-systems.json');
 const MIN_GATE_COUNT = 1000;
 /** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/core/sde/distance.ts 保持一致） */
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
@@ -405,6 +406,8 @@ const systems = [];
 const positions = [];
 let systemCount = 0;
 let badSystemLines = 0;
+/** 负安等的已知空间星系（不含虫洞空间），下面按势力归属筛出 NPC 0.0 和 Pochven */
+const nullSystems = [];
 
 const systemsReader = readline.createInterface({
   input: Readable.fromWeb(systemsResponse.body),
@@ -443,6 +446,9 @@ for await (const line of systemsReader) {
     row.push(Object.fromEntries(otherNames));
   }
   systems.push(row);
+  if (record.solarSystemID < 31_000_000 && record.securityStatus < 0) {
+    nullSystems.push(record);
+  }
   const p = record.position;
   if (p && [p.x, p.y, p.z].every((v) => typeof v === 'number')) {
     positions.push([record.solarSystemID, ...[p.x, p.y, p.z].map((v) => Math.round((v / METERS_PER_LIGHT_YEAR) * 1000))]);
@@ -473,6 +479,22 @@ fs.writeFileSync(
 console.log(
   `[sde:index] wrote ${POSITIONS_OUT_FILE} (${(fs.statSync(POSITIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions.length} systems)`,
 );
+
+// 有势力归属的负安等星系（NPC 0.0、Pochven，架不了跳桥）。星系自己没写 factionID 时按 SDE 的规则沿用星座、星域的
+const constellationFaction = new Map();
+await readJsonl('mapConstellations', (record) => {
+  if (record.factionID) constellationFaction.set(record.constellationID, record.factionID);
+});
+const regionFaction = new Map();
+await readJsonl('mapRegions', (record) => {
+  if (record.factionID) regionFaction.set(record.regionID, record.factionID);
+});
+const npcNull = nullSystems
+  .filter((s) => s.factionID || constellationFaction.get(s.constellationID) || regionFaction.get(s.regionID))
+  .map((s) => s.solarSystemID)
+  .sort((a, b) => a - b);
+fs.writeFileSync(NPC_NULL_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, systems: npcNull }));
+console.log(`[sde:index] wrote ${NPC_NULL_OUT_FILE} (${npcNull.length} systems)`);
 
 // 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）
 const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;

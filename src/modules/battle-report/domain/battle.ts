@@ -21,7 +21,7 @@ import type { BattleKill } from './types';
  * - 同星系：混战连续性（至少一个是混战，或被打的一方在对方出现过）加参战者重合与阵营相似度，
  *   另有原地接着打、整队再打、补刀、虫洞建筑被打几种；
  * - 星门：跳数 n 以内，且时间来得及；
- * - 跳桥：两端都是 0.0、直线距离在跳桥射程内；
+ * - 跳桥：两端都是玩家主权 0.0、直线距离在跳桥射程内；
  * - 投送（跳跃/诱导传送）：光年距离近、低安/零安；killmail 看不到诱导信标，只能凭距离和重合推断；
  * - 虫洞：killmail 与 SDE 都没有虫洞连接，只能要求更高的参战者重合。
  *
@@ -36,8 +36,8 @@ export interface Topology {
   isWormhole(id: number): boolean;
   /** 能点诱导信标的星系（低安/零安） */
   canCyno(id: number): boolean;
-  /** 0.0 星系（安等为负，不含虫洞空间）：可能架有跳桥 */
-  isNullsec(id: number): boolean;
+  /** 玩家主权 0.0（安等为负、无势力归属、不含虫洞空间）：只有这里能架跳桥 */
+  isSovNullsec(id: number): boolean;
 }
 
 export type LinkKind =
@@ -575,8 +575,8 @@ export function linkBetween(
   if (
     lightYears !== undefined &&
     lightYears <= options.maxBridgeLightYears &&
-    topology.isNullsec(systemA) &&
-    topology.isNullsec(systemB) &&
+    topology.isSovNullsec(systemA) &&
+    topology.isSovNullsec(systemB) &&
     overlap >= options.chaseOverlap
   ) {
     return { ...base, kind: 'bridge', confidence: 'medium', lightYears };

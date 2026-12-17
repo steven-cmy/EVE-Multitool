@@ -52,6 +52,7 @@ const topology = (opts: {
   gates?: [number, number][];
   ly?: Record<string, number>;
   security?: Record<number, number>;
+  npcNull?: number[];
 }) => {
   const edges = opts.gates ?? [];
   const graph = new Map<number, number[]>();
@@ -63,6 +64,7 @@ const topology = (opts: {
     graph,
     positions: new Map(),
     security: new Map(Object.entries(opts.security ?? {}).map(([k, v]) => [Number(k), v])),
+    npcNullSystems: new Set(opts.npcNull ?? []),
   });
   return {
     ...base,
@@ -174,12 +176,13 @@ describe('跳桥', () => {
     ...[0, 1, 2, 3].map((i) => kill(i, 1, 1000 + i, 1100)),
     ...[0, 1, 2, 3].map((i) => kill(10 + i, 2, i < 1 ? 1000 : 2000 + i, 1100)),
   ];
-  const linkWith = (ly: number, security: Record<number, number>) => {
+  const linkWith = (ly: number, security: Record<number, number>, npcNull: number[] = []) => {
     const [a, b] = engagementsOf(kills()).map((engagement) => makeNode(engagement));
-    return linkBetween(a!, b!, topology({ ly: { '1-2': ly }, security }), DEFAULT_BATTLE_OPTIONS);
+    const map = topology({ ly: { '1-2': ly }, security, npcNull });
+    return linkBetween(a!, b!, map, DEFAULT_BATTLE_OPTIONS);
   };
 
-  it('两端 0.0、4 光年、无星门路线、重合 40% → 跳桥', () => {
+  it('两端玩家 0.0、4 光年、无星门路线、重合 40% → 跳桥', () => {
     expect(linkWith(4, { 1: -0.2, 2: -0.6 })).toMatchObject({
       kind: 'bridge',
       confidence: 'medium',
@@ -190,6 +193,14 @@ describe('跳桥', () => {
 
   it('一端低安 → 不是跳桥', () => {
     expect(linkWith(4, { 1: 0.3, 2: -0.6 })?.kind).toBe('jump');
+  });
+
+  it('两端 NPC 0.0 → 不是跳桥', () => {
+    expect(linkWith(4, { 1: -0.2, 2: -0.6 }, [1, 2])?.kind).toBe('jump');
+  });
+
+  it('一端是 Pochven（安等 -1.0、有势力归属）→ 不是跳桥', () => {
+    expect(linkWith(4, { 1: -1, 2: -0.6 }, [1])?.kind).toBe('jump');
   });
 
   it('超过 5 光年 → 不是跳桥', () => {
