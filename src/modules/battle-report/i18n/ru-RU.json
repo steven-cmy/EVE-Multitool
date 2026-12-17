@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "Потери ISK по времени",
-      "axis": "{start} – {end} UTC, {minutes} мин на интервал"
+      "axis": "{start} – {end} UTC, {minutes} мин на интервал",
+      "internalHint": "Убийство внутри одного альянса или корпорации"
     },
     "links": {
       "title": "Почему это одна битва",

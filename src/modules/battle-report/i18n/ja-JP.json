@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "時間ごとの損失 ISK",
-      "axis": "{start} – {end}（UTC）、1 区間あたり {minutes} 分"
+      "axis": "{start} – {end}（UTC）、1 区間あたり {minutes} 分",
+      "internalHint": "同じアライアンス／コーポレーション内のキル"
     },
     "links": {
       "title": "同じ戦闘とみなす理由",

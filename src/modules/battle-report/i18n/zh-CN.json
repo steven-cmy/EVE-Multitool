@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "各时段损失 ISK",
-      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟"
+      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟",
+      "internalHint": "同一联盟/军团内部的击杀"
     },
     "links": {
       "title": "为什么算同一场战斗",

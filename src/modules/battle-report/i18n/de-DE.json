@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
-      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt"
+      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt",
+      "internalHint": "Abschuss innerhalb derselben Allianz oder Corporation"
     },
     "links": {
       "title": "Warum das eine Schlacht ist",

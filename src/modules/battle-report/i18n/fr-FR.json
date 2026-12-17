@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
-      "axis": "{start} – {end} UTC, {minutes} min par intervalle"
+      "axis": "{start} – {end} UTC, {minutes} min par intervalle",
+      "internalHint": "Destruction au sein d’une même alliance ou corporation"
     },
     "links": {
       "title": "Pourquoi c’est une même bataille",

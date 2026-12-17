@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "시간대별 손실 ISK",
-      "axis": "{start} – {end}(UTC), 구간당 {minutes}분"
+      "axis": "{start} – {end}(UTC), 구간당 {minutes}분",
+      "internalHint": "같은 얼라이언스/코퍼레이션 내부의 킬"
     },
     "links": {
       "title": "같은 전투로 보는 이유",

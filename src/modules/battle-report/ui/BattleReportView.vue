@@ -1006,6 +1006,12 @@
                             v-if="techOf(row.shipTypeID)"
                             :tech="techOf(row.shipTypeID)!"
                           />
+                          <span
+                            v-if="row.internal"
+                            class="br-tag"
+                            :title="$t('br.timeline.internalHint')"
+                            >{{ $t('br.detail.internal') }}</span
+                          >
                         </td>
                         <td class="br-victim">
                           <a

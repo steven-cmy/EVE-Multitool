@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "ISK lost over time",
-      "axis": "{start} – {end} UTC, {minutes} min per interval"
+      "axis": "{start} – {end} UTC, {minutes} min per interval",
+      "internalHint": "A kill within the same alliance or corporation"
     },
     "links": {
       "title": "Why these are one battle",

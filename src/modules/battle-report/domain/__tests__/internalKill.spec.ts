@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeKills } from '../analysis';
 import { leftoverIsolated, mergeBattles } from '../battle';
+import { buildKillList } from '../killList';
 import { clusterEngagements, isInternalKill } from '../engagement';
 import { normalizeKills } from '../normalize';
 import { computeSideStats } from '../stats';
@@ -157,6 +158,13 @@ describe('内部击杀自成内部战斗', () => {
       )!;
       expect(battle.kills).toHaveLength(size);
       expect(isInternalKill(battle.kills.find((k) => k.killmailID === id)!)).toBe(true);
+      const { assignment } = analyzeKills(battle.kills);
+      const row = buildKillList(battle.kills, assignment).find((k) => k.killmailID === id)!;
+      expect(row.internal).toBe(true);
+      const losses = buildTimeline(battle.kills, assignment)
+        .buckets.flatMap((b) => [...b.bySide.values()])
+        .reduce((sum, entry) => sum + entry.losses, 0);
+      expect(losses).toBe(battle.kills.filter((k) => !k.zkb?.awox || isInternalKill(k)).length);
     }
   });
 
@@ -178,7 +186,9 @@ describe('内部击杀自成内部战斗', () => {
       pilots: 1,
     });
     expect(analyzeKills([awox], assignment).pointsTotal).toBe(0);
-    expect(buildTimeline([awox], assignment).buckets).toEqual([]);
+    const lost = buildTimeline([awox], assignment).buckets.flatMap((b) => [...b.bySide]);
+    expect(lost).toEqual([['side-1', { losses: 1, iskLost: 7, pointsLost: 0 }]]);
+    expect(buildKillList([awox], assignment)[0]!.internal).toBe(true);
   });
 });
 

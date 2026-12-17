@@ -98,7 +98,8 @@
     },
     "timeline": {
       "title": "ISK perdidos a lo largo del tiempo",
-      "axis": "{start} – {end} UTC, {minutes} min por intervalo"
+      "axis": "{start} – {end} UTC, {minutes} min por intervalo",
+      "internalHint": "Baja dentro de la misma alianza o corporación"
     },
     "links": {
       "title": "Por qué es una sola batalla",
