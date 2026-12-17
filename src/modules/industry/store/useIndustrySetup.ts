@@ -2,8 +2,6 @@ import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import {
   getEngineeringBonuses,
   getIndustrySystems,
-  getRigBonuses,
-  getRigFitInfo,
   getSkillBonus,
   getStructureRigSlots,
   getSystemRow,
@@ -11,7 +9,6 @@ import {
   type SystemCostIndices,
 } from '@/core/industry';
 import { getReferencePrices } from '@/core/capabilities/prices';
-import { getType, listTypeIdsByGroup, type SdeType } from '@/core/sde';
 import { useCharacterStore } from '@/modules/character';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -24,23 +21,18 @@ import {
   STRUCTURE_TYPE_IDS,
 } from '@/modules/industry/domain/constants';
 import {
-  MANUFACTURING_RIG_GROUP_IDS,
   STRUCTURE_CALIBRATION_FALLBACK,
   STRUCTURE_RIG_SIZE_FALLBACK,
   combineRigs,
   totalCalibration,
-  type ManufacturingRigBonus,
   type RigProduct,
 } from '@/modules/industry/domain/rigs';
 import { industrySetup } from '@/modules/industry/domain/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
 
-export interface RigCatalogEntry extends ManufacturingRigBonus {
-  name: SdeType['name'];
-  /** 改装件尺寸（1547）：2 M / 3 L / 4 XL */
-  size: number;
-  calibration: number;
-}
+import { loadManufacturingRigCatalog, type RigCatalogEntry } from '@/modules/industry/store/rigCatalog';
+
+export type { RigCatalogEntry };
 
 /**
  * 制造工具的设置与外部数据：技能来源（登录取 ESI 角色技能，未登录按全 V，可手填 / 一键预设）、
@@ -141,27 +133,17 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   const loadCatalog = (): Promise<void> => {
     if (catalogPromise) return catalogPromise;
     catalogLoading.value = true;
-    catalogPromise = (async () => {
-      const ids = (
-        await Promise.all(MANUFACTURING_RIG_GROUP_IDS.map((groupID) => listTypeIdsByGroup(groupID, false).catch(() => [])))
-      ).flat();
-      const entries = await Promise.all(
-        ids.map(async (typeID) => {
-          const [type, bonus, fit] = await Promise.all([
-            getType(typeID),
-            getRigBonuses(typeID).catch(() => undefined),
-            getRigFitInfo(typeID).catch(() => undefined),
-          ]);
-          if (!type || !bonus || !fit) return undefined;
-          return [typeID, { typeID, groupID: type.groupID, name: type.name, ...bonus, size: fit.size, calibration: fit.calibration }] as const;
-        }),
-      );
-      catalog.value = new Map(entries.flatMap((entry) => (entry ? [entry] : [])));
-      catalogLoading.value = false;
-    })().catch(() => {
-      catalogLoading.value = false;
-      catalogPromise = undefined;
-    });
+    catalogPromise = loadManufacturingRigCatalog()
+      .then((entries) => {
+        catalog.value = entries;
+      })
+      .catch((error) => {
+        console.error(error);
+        catalogPromise = undefined;
+      })
+      .finally(() => {
+        catalogLoading.value = false;
+      });
     return catalogPromise;
   };
   watch(

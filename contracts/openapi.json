@@ -258,6 +258,60 @@
         }
       }
     },
+    "/v1/kills/fw": {
+      "get": {
+        "tags": [],
+        "summary": "势力战争的敌对对子和民兵军团，每天刷新一次。",
+        "operationId": "faction_warfare",
+        "responses": {
+          "200": {
+            "description": "势力战争数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactionWarfare"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没取到过"
+          }
+        }
+      }
+    },
+    "/v1/kills/ids": {
+      "post": {
+        "tags": [],
+        "summary": "按 ID 取击杀，格式同 `/window`；库里没有的跳过。",
+        "operationId": "by_ids",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "击杀列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
+          }
+        }
+      }
+    },
     "/v1/kills/kill/{id}": {
       "get": {
         "tags": [],
@@ -288,6 +342,38 @@
           },
           "404": {
             "description": "库里没有（可能早于保留期）"
+          }
+        }
+      }
+    },
+    "/v1/kills/missing": {
+      "post": {
+        "tags": [],
+        "summary": "给的 ID 里库里没有的。保存战报前用它找出需要前端补上的击杀。",
+        "operationId": "missing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "缺的 id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID 太多"
           }
         }
       }
@@ -381,6 +467,74 @@
           },
           "400": {
             "description": "参数不合法"
+          }
+        }
+      }
+    },
+    "/v1/kills/shares": {
+      "post": {
+        "tags": [],
+        "summary": "保存一份战报快照：冻结用到的击杀 ID 和前端的编辑状态，返回可分享的短码。\n快照引用的击杀不会被保留期清理删掉；不提供修改、删除，再保存就是新的码。",
+        "operationId": "create_share",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "已保存",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"
+          },
+          "429": {
+            "description": "rate_limited：同一 IP 每小时最多 30 次"
+          }
+        }
+      }
+    },
+    "/v1/kills/shares/{code}": {
+      "get": {
+        "tags": [],
+        "summary": "读一份保存的战报快照。快照不可变，可以长期缓存。",
+        "operationId": "get_share",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "保存时返回的 10 位码",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "没有这个码"
           }
         }
       }
@@ -599,6 +753,44 @@
         }
       }
     },
+    "/v1/market/walk": {
+      "post": {
+        "tags": [],
+        "summary": "批量逐档吃单：估价页成交模式用。每个请求项各自从最优价起吃单，买卖两侧都算；\n只读内存里预先排好序的订单簿，不发 ESI 请求。重复的 `typeId` 按出现的每一项各自计算。",
+        "operationId": "walk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "每个请求项一行，顺序与请求相同",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "物品为空、超过 1000 项或数量不是正整数"
+          },
+          "404": {
+            "description": "不镜像这个星域"
+          },
+          "503": {
+            "description": "数据还没有采集完成"
+          }
+        }
+      }
+    },
     "/v1/market/{region}/snapshot": {
       "get": {
         "tags": [],
@@ -781,7 +973,6 @@
         "operationId": "create_room",
         "responses": {
           "201": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -812,7 +1003,6 @@
         ],
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -821,9 +1011,7 @@
               }
             }
           },
-          "404": {
-            "description": ""
-          }
+          "404": {}
         }
       }
     },
@@ -842,15 +1030,9 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
+          "204": {},
+          "401": {},
+          "404": {}
         }
       }
     },
@@ -879,15 +1061,9 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
+          "204": {},
+          "401": {},
+          "404": {}
         }
       }
     },
@@ -910,12 +1086,8 @@
           "101": {
             "description": "升级为 WebSocket"
           },
-          "404": {
-            "description": ""
-          },
-          "429": {
-            "description": ""
-          }
+          "404": {},
+          "429": {}
         }
       }
     },
@@ -1178,6 +1350,42 @@
           }
         }
       },
+      "FactionWarfare": {
+        "type": "object",
+        "required": [
+          "wars",
+          "militia",
+          "fetchedAt"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "string",
+            "description": "两份数据里较旧那份的取得时间"
+          },
+          "militia": {
+            "type": "object",
+            "description": "势力 ID → 民兵军团 ID",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "wars": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "有向敌对对子 `[势力, 敌对势力]`"
+          }
+        }
+      },
       "HistoryEntry": {
         "type": "object",
         "description": "历史走势的一天（星域级日线）。",
@@ -1212,6 +1420,22 @@
           "volume": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "IdsRequest": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "击杀邮件 id，一次最多 1000 个"
           }
         }
       },
@@ -1265,10 +1489,10 @@
           "position": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/KillPosition"
               },
               {
-                "$ref": "#/components/schemas/KillPosition"
+                "type": "null"
               }
             ]
           },
@@ -1286,11 +1510,11 @@
           "zkb": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/KillZkb",
                 "description": "zKill 附加信息；来自 EVE Ref 归档的历史击杀没有，这时不出现"
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -1326,6 +1550,13 @@
           },
           "damageDone": {
             "type": "integer",
+            "format": "int64"
+          },
+          "factionID": {
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           },
           "finalBlow": {
@@ -1432,6 +1663,13 @@
             "type": "integer",
             "format": "int64"
           },
+          "factionID": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
           "shipTypeID": {
             "type": "integer",
             "format": "int64"
@@ -1495,7 +1733,12 @@
           "zkbQueue",
           "names",
           "namesPending",
-          "namesBacklog"
+          "namesBacklog",
+          "holesSkipped",
+          "shortDays",
+          "shares",
+          "pinnedKills",
+          "missingRaw"
         ],
         "properties": {
           "archiveDays": {
@@ -1513,6 +1756,11 @@
             "format": "int64",
             "description": "从这个时间（秒）起的击杀都完整收到了：首次启动或序号断档时重置，也不早于保留期。\n比它更早的窗口，后端数据不完整，调用方应该走别的来源。"
           },
+          "holesSkipped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "实时采集累计跳过的单个缺失序号数（R2Z2 中间缺文件；这些击杀由回填对账补回）"
+          },
           "killCount": {
             "type": "integer",
             "format": "int64"
@@ -1521,6 +1769,11 @@
             "type": "integer",
             "format": "int64",
             "description": "已处理到的 R2Z2 序号，还没开始时为 0"
+          },
+          "missingRaw": {
+            "type": "integer",
+            "format": "int64",
+            "description": "还没存下 ESI 原文的击杀数"
           },
           "names": {
             "type": "integer",
@@ -1546,10 +1799,25 @@
             "format": "int64",
             "description": "最旧和最新击杀的时间（秒级时间戳），库为空时为 0"
           },
+          "pinnedKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "被快照引用、不会被保留期清理删掉的击杀数"
+          },
           "retentionDays": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "shares": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保存的战报快照数"
+          },
+          "shortDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）"
           },
           "zkbQueue": {
             "type": "integer",
@@ -1662,6 +1930,22 @@
           "version": {
             "type": "string",
             "description": "服务版本"
+          }
+        }
+      },
+      "MissingResult": {
+        "type": "object",
+        "required": [
+          "missing"
+        ],
+        "properties": {
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "库里没有的 id（升序、去重）"
           }
         }
       },
@@ -1791,6 +2075,31 @@
           }
         }
       },
+      "RegionalAverage": {
+        "type": "object",
+        "description": "一个物品在一个星域里最新一个完整交易日的均价。",
+        "required": [
+          "average",
+          "volume",
+          "date"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double",
+            "description": "当天成交均价（ISK）"
+          },
+          "date": {
+            "type": "string",
+            "description": "交易日（UTC，`YYYY-MM-DD`）"
+          },
+          "volume": {
+            "type": "integer",
+            "format": "int64",
+            "description": "当天成交量"
+          }
+        }
+      },
       "ReleaseInfo": {
         "type": "object",
         "required": [
@@ -1830,6 +2139,80 @@
           "members": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "Share": {
+        "type": "object",
+        "required": [
+          "code",
+          "createdAt",
+          "killCount",
+          "state",
+          "killIds"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保存时间（秒级时间戳）"
+          },
+          "killCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "killIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "state": {
+            "type": "object"
+          }
+        }
+      },
+      "ShareCreated": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "10 位随机码"
+          }
+        }
+      },
+      "ShareRequest": {
+        "type": "object",
+        "required": [
+          "state",
+          "killIds"
+        ],
+        "properties": {
+          "killIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "快照用到的全部击杀 ID，去重后 1 到 20000 个"
+          },
+          "kills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kill"
+            },
+            "description": "前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里"
+          },
+          "state": {
+            "type": "object",
+            "description": "前端的编辑状态，原样保存，序列化后不超过 64 KB"
           }
         }
       },
@@ -1972,8 +2355,41 @@
           "types": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TypeStats"
+              "$ref": "#/components/schemas/StatsRow"
             }
+          }
+        }
+      },
+      "StatsRow": {
+        "type": "object",
+        "description": "批量统计的一行：买卖统计加星域均价。",
+        "required": [
+          "typeId",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "regionalAverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RegionalAverage",
+                "description": "最近一个完整交易日的星域均价；没有数据时为 null"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sell": {
+            "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -2049,6 +2465,158 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          }
+        }
+      },
+      "WalkItem": {
+        "type": "object",
+        "description": "一个物品买卖两侧的成交结果。",
+        "required": [
+          "typeId",
+          "quantity",
+          "buy",
+          "sell"
+        ],
+        "properties": {
+          "buy": {
+            "$ref": "#/components/schemas/WalkSide"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "regionalAverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RegionalAverage",
+                "description": "最近一个完整交易日的星域均价；没有数据时为 null"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sell": {
+            "$ref": "#/components/schemas/WalkSide"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "WalkItemRequest": {
+        "type": "object",
+        "description": "逐档吃单的一个物品。",
+        "required": [
+          "typeId",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "要成交的数量，必须是正整数"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "WalkRequest": {
+        "type": "object",
+        "description": "批量逐档吃单请求。",
+        "required": [
+          "regionId",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkItemRequest"
+            },
+            "description": "1～1000 项；重复的 `typeId` 按出现的每一项各自计算"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "省略 = 整个星域"
+          }
+        }
+      },
+      "WalkResponse": {
+        "type": "object",
+        "description": "批量逐档吃单结果：每个请求项都有一行，顺序与请求相同。",
+        "required": [
+          "regionId",
+          "fetchedAt",
+          "items"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkItem"
+            }
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "WalkSide": {
+        "type": "object",
+        "description": "一侧的成交结果。",
+        "required": [
+          "filled",
+          "total",
+          "average",
+          "short"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double",
+            "description": "能成交部分的均价；一个都成交不了时为 0"
+          },
+          "filled": {
+            "type": "integer",
+            "format": "int64",
+            "description": "能成交的数量，不超过要估的数量"
+          },
+          "short": {
+            "type": "boolean",
+            "description": "挂单量不够"
+          },
+          "total": {
+            "type": "number",
+            "format": "double",
+            "description": "能成交部分的总金额"
           }
         }
       },

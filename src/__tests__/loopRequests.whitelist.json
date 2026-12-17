@@ -1,0 +1,169 @@
+{
+  "entries": [
+    {
+      "file": "appraisal/domain/walkBooks.ts",
+      "call": "getMarketOrders",
+      "reason": "退路：后端批量接口不可用（503 / 离线）或玩家建筑市场时，只有直连 ESI 能逐个物品取订单；后端可用时不走这里（AppraisalWalk.spec 断言 0 次 orders 请求）。"
+    },
+    {
+      "file": "battle-report/ui/useBrExpand.ts",
+      "call": "getType",
+      "reason": "只读战报里出现的少量 typeID 的名称与分组，战报页的数据量由单场战斗决定；不是估值，没有批量接口可用。"
+    },
+    {
+      "file": "fitting/ui/useFitAmmo.ts",
+      "call": "getType",
+      "reason": "配装里的装备槽位（最多约 50 件）逐个读体积等信息，数量由配装大小限定；配装页没有批量记录接口。"
+    },
+    {
+      "file": "fitting/ui/useFitAmmo.ts",
+      "call": "getTypeDogma",
+      "reason": "同上：只读配装里的装备属性，数量由配装大小限定。"
+    },
+    {
+      "file": "fitting/ui/useFitCharges.ts",
+      "call": "getTypeDogma",
+      "reason": "只读当前装备可用弹药的属性（一个武器组的弹药，几十个以内）；没有批量属性接口。"
+    },
+    {
+      "file": "fitting/ui/useFitInfo.ts",
+      "call": "getType",
+      "reason": "读配装信息里每个组的代表物品，数量等于组数（个位数）。"
+    },
+    {
+      "file": "fitting/ui/useFitModes.ts",
+      "call": "getType",
+      "reason": "只读战术驱逐舰的几个模式物品（3 个）。"
+    },
+    {
+      "file": "fitting/ui/useFitPricing.ts",
+      "call": "getType",
+      "reason": "配装估价时读配装里物品的体积（最多约 50 个不同物品）；价格本身走批量 walk，这里只是名称与体积。"
+    },
+    {
+      "file": "fitting/ui/useFitSlots.ts",
+      "call": "getType",
+      "reason": "配装槽位里的物品（最多约 50 件）逐个读类型记录，数量由配装大小限定。"
+    },
+    {
+      "file": "fitting/ui/useFitSlots.ts",
+      "call": "getTypeDogma",
+      "reason": "同上：读配装槽位里装填弹药的属性。"
+    },
+    {
+      "file": "fitting/ui/useFitView.ts",
+      "call": "getType",
+      "reason": "配装里的物品（最多约 50 件）读类型记录，数量由配装大小限定。"
+    },
+    {
+      "file": "fitting/ui/useFitView.ts",
+      "call": "getTypeDogma",
+      "reason": "同上：读配装物品的 dogma 属性来算配装数值。"
+    },
+    {
+      "file": "industry/store/usePlan.ts",
+      "call": "getTypeDogma",
+      "reason": "读一个蓝图的产物 / 材料里的技能与属性，条目数由单个蓝图决定（几十个以内）。"
+    },
+    {
+      "file": "industry/ui/Activities/InventionPanel.vue",
+      "call": "getTypeDogma",
+      "reason": "读单个蓝图可发明的产物的属性（个位数）。"
+    },
+    {
+      "file": "industry/ui/Activities/ReverseEngineeringPanel.vue",
+      "call": "getTypeDogma",
+      "reason": "读单个解码器可得到的蓝图的属性（个位数到十几个）。"
+    },
+    {
+      "file": "industry/ui/IndustrySetup.vue",
+      "call": "getType",
+      "reason": "读制造相关的几个技能的名称（固定的 5 个以内）。"
+    },
+    {
+      "file": "industry/ui/IndustryView.vue",
+      "call": "getType",
+      "reason": "读单个蓝图的材料、技能、角色资产物品的名称（几十个以内），不是估值。"
+    },
+    {
+      "file": "industry/ui/typeTabs/ActivityBlock.vue",
+      "call": "getType",
+      "reason": "读单个活动的材料 / 产物名称（几十个以内）。"
+    },
+    {
+      "file": "industry/ui/typeTabs/IndustryTab.vue",
+      "call": "getBlueprint",
+      "reason": "物品详情页的“制造”页签：该物品的蓝图只有个位数。"
+    },
+    {
+      "file": "industry/ui/typeTabs/IndustryTab.vue",
+      "call": "getType",
+      "reason": "同上：蓝图的类型记录，个位数。"
+    },
+    {
+      "file": "items/ui/attributeModel.ts",
+      "call": "getType",
+      "reason": "物品详情页属性表里引用其他物品的属性值（每个物品几个）。"
+    },
+    {
+      "file": "items/ui/MarketView.vue",
+      "call": "getType",
+      "reason": "市场页读当前分组列表里的物品名（一页的量）。"
+    },
+    {
+      "file": "items/ui/TypeBonuses.vue",
+      "call": "getType",
+      "reason": "读一个物品的加成技能名称（个位数）。"
+    },
+    {
+      "file": "items/ui/TypeCompare.vue",
+      "call": "getType",
+      "reason": "物品对比最多选几个物品（界面上限），逐个读记录。"
+    },
+    {
+      "file": "items/ui/TypeCompare.vue",
+      "call": "getTypeDogma",
+      "reason": "同上：对比选中的物品（界面上限）。"
+    },
+    {
+      "file": "items/ui/TypeSkills.vue",
+      "call": "getType",
+      "reason": "读一个物品需要的技能名称（个位数）。"
+    },
+    {
+      "file": "market/ui/analysis/ComparePanel.vue",
+      "call": "getMarketOrders",
+      "reason": "对比 5 大贸易中心：循环次数是固定的几个中心，每个中心一个区域的订单（同一物品），不是对物品列表估值。"
+    },
+    {
+      "file": "mining/domain/harvest/data.ts",
+      "call": "getType",
+      "reason": "采集计算器读一个目录（气云 / 冰 / 矿）的物品，目录大小固定（几十个），结果整页缓存。"
+    },
+    {
+      "file": "mining/domain/harvest/data.ts",
+      "call": "getTypeDogma",
+      "reason": "同上：读目录物品的属性。"
+    },
+    {
+      "file": "mining/ui/harvest/GasHarvest.vue",
+      "call": "getType",
+      "reason": "读气云目录的几十个物品名称，一页一次。"
+    },
+    {
+      "file": "mining/ui/harvest/HarvestCalculator.vue",
+      "call": "getType",
+      "reason": "读采集目录物品的名称（几十个），一页一次。"
+    },
+    {
+      "file": "mining/ui/MiningSetup.vue",
+      "call": "getType",
+      "reason": "读采矿设置里的矿石目录名称（几十个），一页一次。"
+    },
+    {
+      "file": "reprocess/ui/ReprocessView.vue",
+      "call": "getType",
+      "reason": "精炼页读用户当前列表里的物品记录（体积、分组、精炼产物），不是估值；列表规模由手填 / 粘贴决定，后续可改走搜索索引。"
+    }
+  ]
+}

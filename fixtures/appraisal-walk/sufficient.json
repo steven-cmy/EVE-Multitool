@@ -1,0 +1,8 @@
+{"name":"enough orders on both sides","stationId":null,"quantity":1000000,
+"orders":[
+{"is_buy_order":false,"price":4.4,"volume_remain":600000},
+{"is_buy_order":false,"price":4.3,"volume_remain":600000},
+{"is_buy_order":true,"price":4.0,"volume_remain":800000},
+{"is_buy_order":true,"price":4.1,"volume_remain":800000}],
+"buy":{"filled":1000000,"total":4080000,"average":4.08,"short":false},
+"sell":{"filled":1000000,"total":4340000,"average":4.34,"short":false}}

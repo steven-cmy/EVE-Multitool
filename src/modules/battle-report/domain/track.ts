@@ -1,7 +1,8 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements } from './engagement';
+import { clusterEngagements, isPvpKill } from './engagement';
+import { ensureKillValues } from './killValue';
 import { normalizeKills } from './normalize';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
@@ -27,7 +28,8 @@ export function topParties(
   const members = new Map<PartyKey, Set<number>>();
   const add = (who: { allianceID?: number; corporationID?: number; characterID?: number }) => {
     const party = partyKeyOf(who);
-    if (!party || !who.characterID) return;
+    // `p:` 是 NPC 军团里的单个角色，没法按军团跟踪
+    if (!party || party.startsWith('p:') || !who.characterID) return;
     const set = members.get(party) ?? new Set<number>();
     set.add(who.characterID);
     members.set(party, set);
@@ -57,10 +59,11 @@ export async function trackParties(
   parties: PartyKey[],
   fromMs: number,
   toMs: number,
+  options?: { values?: boolean },
 ): Promise<BattleKillmail[]> {
   const byId = new Map<number, BattleKillmail>();
   for (const party of parties) {
-    for (const kill of await fetchWindow(source, entityOfParty(party), fromMs, toMs)) {
+    for (const kill of await fetchWindow(source, entityOfParty(party), fromMs, toMs, options)) {
       byId.set(kill.killmailID, kill);
     }
   }
@@ -79,6 +82,8 @@ export interface ExpandInput {
   marginMs: number;
   /** 用户给的源击杀：追击只算和它的两拨对上的交火；没有时用起点遭遇里的两拨 */
   focusKillID?: number;
+  /** 起点星系在查询窗口里已经取到的全部击杀 */
+  systemKills?: BattleKill[];
   /** 追加的源击杀（可以在别的遭遇、别的星系）：它们所在遭遇的击杀并进来一起跟踪 */
   extraKills?: BattleKill[];
   /** 全部源击杀的 ID（含 focusKillID）；追击对每一封分别判断相关性后取并集 */
@@ -96,12 +101,15 @@ export interface BattleExpansion {
   tracked: PartyKey[];
 }
 
+const byTime = (a: BattleKill, b: BattleKill) =>
+  Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID;
+
 /** 要跟踪的联盟/军团：战斗里至少有两名不同角色出现的；击杀还很少（不到 4 封）时全部都跟 */
 function trackedOf(kills: BattleKill[]): PartyKey[] {
   const members = new Map<PartyKey, Set<number>>();
   const add = (who: { allianceID?: number; corporationID?: number; characterID?: number }) => {
     const party = partyKeyOf(who);
-    if (!party) return;
+    if (!party || party.startsWith('p:')) return;
     const set = members.get(party) ?? new Set<number>();
     if (who.characterID) set.add(who.characterID);
     members.set(party, set);
@@ -118,6 +126,79 @@ function trackedOf(kills: BattleKill[]): PartyKey[] {
 }
 
 /**
+ * 起点星系里含这封击杀的那场战斗（和区间查询同样的合并）。战斗离取数窗口边缘不到能连上的最长间隔时，
+ * 向外扩窗口重取。
+ */
+async function localBattle(
+  source: KillSource,
+  origin: BattleKill,
+  merge: (kills: BattleKill[]) => Promise<BattleUnit[]>,
+  now: number,
+  maxExtensions: number,
+): Promise<{ kills: BattleKill[]; fromMs: number; toMs: number }> {
+  const at = Date.parse(origin.time);
+  const reach = 2 * EDGE_MS;
+  let fromMs = at - reach;
+  let toMs = Math.min(at + reach, now);
+  for (let round = 0; ; round += 1) {
+    const fetched = normalizeKills(
+      await fetchWindow(source, { type: 'systemID', id: origin.solarSystemID }, fromMs, toMs),
+    );
+    const pool = new Map(fetched.map((kill) => [kill.killmailID, kill]));
+    pool.set(origin.killmailID, origin);
+    const battle = (await merge([...pool.values()].sort(byTime))).find((unit) =>
+      unit.kills.some((kill) => kill.killmailID === origin.killmailID),
+    );
+    const kills = battle?.kills ?? [origin];
+    const start = Date.parse(kills[0]!.time);
+    const end = Date.parse(kills[kills.length - 1]!.time);
+    const touchesStart = start - fromMs < EDGE_MS;
+    const touchesEnd = toMs - end < EDGE_MS && toMs < now;
+    if (round >= maxExtensions || !(touchesStart || touchesEnd)) return { kills, fromMs, toMs };
+    if (touchesStart) fromMs = start - reach;
+    if (touchesEnd) toMs = Math.min(end + reach, now);
+  }
+}
+
+/** 战斗开始前这么久以内的同星系击杀也要取来，免得开场前的小交火没有着落 */
+const NEARBY_LEAD_MS = DEFAULT_BATTLE_OPTIONS.stragglerGapMs;
+
+/**
+ * 和这场同一批星系、同一时段（开始前半小时到结束）、有共同角色的击杀。
+ * 取到了就不丢：合并规则连得上的并进这场，连不上的自己单独成场。
+ */
+async function nearbyKills(
+  source: KillSource,
+  battle: BattleUnit,
+  known: ReadonlyMap<number, BattleKill>,
+  now: number,
+): Promise<BattleKill[]> {
+  const from = Date.parse(battle.startedAt) - NEARBY_LEAD_MS;
+  const to = Math.min(Date.parse(battle.endedAt), now);
+  const systems = new Set(battle.kills.map((kill) => kill.solarSystemID));
+  const found = new Map(known);
+  for (const id of systems) {
+    const fetched = await fetchWindow(source, { type: 'systemID', id }, from, to);
+    for (const kill of normalizeKills(fetched)) found.set(kill.killmailID, kill);
+  }
+  const charactersOf = (kill: BattleKill) =>
+    [kill.victim, ...kill.attackers].flatMap((who) => who.characterID ?? []);
+  const mine = new Set(battle.kills.flatMap(charactersOf));
+  return [...found.values()].filter((kill) => {
+    const at = Date.parse(kill.time);
+    return (
+      at >= from &&
+      at <= to &&
+      systems.has(kill.solarSystemID) &&
+      charactersOf(kill).some((id) => mine.has(id))
+    );
+  });
+}
+
+/** 单封入口取源击杀星系前后这么久：「两拨打过」按整个星系的击杀聚拨，取短了结果会跟着窗口长短变 */
+const CONTEXT_MS = 12 * 3_600_000;
+
+/**
  * 战斗层：从源击杀出发，把对立关系相同的击杀收成一个闭包（见 related.ts），
  * 再按星门/投送/虫洞合并成战斗。跟踪的联盟/军团、取数窗口都随闭包增长，一路取到不再增加。
  * 结果只取决于闭包里的内容：闭包里的任何一封再当源击杀，闭包不变。
@@ -131,9 +212,13 @@ export async function expandBattles(
   const { seed, marginMs } = input;
   const now = input.now ?? Date.now();
   const available = new Map<number, BattleKill>();
-  for (const kill of [...seed.kills, ...(input.extraKills ?? [])]) available.set(kill.killmailID, kill);
+  for (const kill of [...seed.kills, ...(input.extraKills ?? [])])
+    available.set(kill.killmailID, kill);
 
-  const wanted = new Set([...(input.focusKillIDs ?? []), ...(input.focusKillID ? [input.focusKillID] : [])]);
+  const wanted = new Set([
+    ...(input.focusKillIDs ?? []),
+    ...(input.focusKillID ? [input.focusKillID] : []),
+  ]);
   const given = [...available.values()].filter((kill) => wanted.has(kill.killmailID));
   const sources = given.length ? given : seed.kills;
   const { maxExtensions = 6, ...battleOptions } = options;
@@ -157,11 +242,67 @@ export async function expandBattles(
   let extensions = 0;
   const MAX_PASSES = 12;
 
+  /** 源击杀星系前后一段时间的全部击杀 */
+  const context: BattleKill[] = [];
   const merge = async (kills: BattleKill[]) => {
-    const { engagements } = clusterEngagements(kills, { minKills: 1 });
     const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-    return mergeBattles(engagements, topology, battleOptions);
+    const { engagements } = clusterEngagements(kills, { minKills: 1 });
+    return mergeBattles(engagements, topology, { ...battleOptions, context });
   };
+
+  // 纯 NPC 击杀没有对立的各方可追：按区间查询同一套时间、地点规则，取起点星系里含它的那一场
+  if (sources.every((kill) => !isPvpKill(kill))) {
+    const found = new Map<number, BattleKill>();
+    for (const origin of sources) {
+      if (found.has(origin.killmailID)) continue;
+      const local = await localBattle(source, origin, merge, now, maxExtensions);
+      from = Math.min(from, local.fromMs);
+      to = Math.max(to, local.toMs);
+      for (const kill of local.kills) found.set(kill.killmailID, kill);
+    }
+    const kills = [...found.values()].sort(byTime);
+    const battles = await merge(kills);
+    const selected = battles.find((battle) =>
+      battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID),
+    );
+    return {
+      kills,
+      battles,
+      selectedID: selected?.id,
+      fromMs: from,
+      toMs: to,
+      tracked: trackedOf(kills),
+    };
+  }
+
+  // 单封入口要和区间查询一致：源击杀所在的那场窗口战斗整场作为起点。
+  // 只靠跟踪参战方收不全：势力战里同一场的人常常没有共同的联盟/军团，「两拨打过」也要看整个星系的击杀
+  for (const origin of sources) {
+    if (!isPvpKill(origin)) continue;
+    const at = Date.parse(origin.time);
+    // 这一大段只用来聚拨，不等估价；真正进战斗的那些再估
+    const raw = await fetchWindow(
+      source,
+      { type: 'systemID', id: origin.solarSystemID },
+      at - CONTEXT_MS,
+      Math.min(at + CONTEXT_MS, now),
+      { values: false },
+    );
+    const around = normalizeKills(raw);
+    context.push(...around);
+    const known = new Map(around.map((kill) => [kill.killmailID, kill]));
+    known.set(origin.killmailID, origin);
+    const local = (await merge([...known.values()].sort(byTime))).find((battle) =>
+      battle.kills.some((kill) => kill.killmailID === origin.killmailID),
+    );
+    const inside = new Set(local?.kills.map((kill) => kill.killmailID));
+    const used = raw.filter((kill) => inside.has(kill.killmailID));
+    await ensureKillValues(used);
+    for (const kill of normalizeKills(used)) {
+      members.set(kill.killmailID, kill);
+      pool.set(kill.killmailID, kill);
+    }
+  }
 
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     const kills = [...members.values()];
@@ -179,10 +320,11 @@ export async function expandBattles(
       fetched.set(party, { from, to });
     }
 
-    const closed = closeBattle([...pool.values()], kills);
-    const sorted = [...closed.values()].sort(
-      (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
-    );
+    const closed = closeBattle([...pool.values()], kills, {
+      ...DEFAULT_BATTLE_OPTIONS,
+      ...battleOptions,
+    });
+    const sorted = [...closed.values()].sort(byTime);
     const battles = await merge(sorted);
     const selected = battles.filter((battle) =>
       battle.kills.some((kill) => members.has(kill.killmailID)),
@@ -203,13 +345,19 @@ export async function expandBattles(
     }
   }
 
-  const kills = [...members.values()].sort(
-    (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
-  );
+  const holdsSource = (battle: BattleUnit) =>
+    battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID);
+  const main = (await merge([...members.values()].sort(byTime))).find(holdsSource);
+  if (main) {
+    const known = new Map(pool);
+    for (const kill of input.systemKills ?? []) known.set(kill.killmailID, kill);
+    for (const kill of await nearbyKills(source, main, known, now)) {
+      members.set(kill.killmailID, kill);
+    }
+  }
+  const kills = [...members.values()].sort(byTime);
   const battles = await merge(kills);
-  const selected = battles.find((battle) =>
-    battle.kills.some((kill) => kill.killmailID === sources[0]!.killmailID),
-  );
+  const selected = battles.find(holdsSource);
   return {
     kills,
     battles,
@@ -266,8 +414,8 @@ export async function expandOperations(
     (a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID,
   );
 
-  const { engagements } = clusterEngagements(kills, { minKills: 1 });
   const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
+  const { engagements } = clusterEngagements(kills, { minKills: 1 });
   const battles = mergeBattles(engagements, topology, options.battle);
   const operations = mergeOperations(battles, oursSet, options.operation);
   const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));

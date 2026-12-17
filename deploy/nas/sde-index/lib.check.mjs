@@ -30,7 +30,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sde-index-test-'));
 const target = (volume) => path.basename(fs.readlinkSync(path.join(volume, 'current')));
 const releases = (volume) => fs.readdirSync(path.join(volume, 'releases')).sort();
 
-/** 假生成器：写 10 个文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
+/** 假生成器：写全部（11 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
 const fakeRun = (written, mutate) => async ({ outDir, release }) => {
   for (const name of FILES) {
     fs.writeFileSync(path.join(outDir, name), JSON.stringify({ release: written ?? release }));
@@ -56,7 +56,7 @@ const makeCtx = (volume, over = {}) => {
   return { ctx, clock };
 };
 
-test('成功时切换 current，写好 status.json，10 个文件齐全', async () => {
+test('成功时切换 current，写好 status.json，11 个文件齐全', async () => {
   const volume = tmp();
   const { ctx } = makeCtx(volume);
   assert.equal(await checkOnce(ctx), 'generated');
@@ -68,6 +68,18 @@ test('成功时切换 current，写好 status.json，10 个文件齐全', async 
   assert.ok(!fs.existsSync(path.join(volume, 'current.tmp')));
   // current 是相对符号链接
   assert.ok(!path.isAbsolute(fs.readlinkSync(path.join(volume, 'current'))));
+});
+
+test('release 没变但 current 缺文件（升级后多了新文件）：重新生成', async () => {
+  const volume = tmp();
+  let runs = 0;
+  const { ctx, clock } = makeCtx(volume, { run: async (args) => { runs += 1; return fakeRun()(args); } });
+  await checkOnce(ctx);
+  fs.rmSync(path.join(currentDir(volume), 'rigs.json'));
+  clock.now += 3600;
+  assert.equal(await checkOnce(ctx), 'generated');
+  assert.equal(runs, 2);
+  assert.ok(fs.existsSync(path.join(currentDir(volume), 'rigs.json')));
 });
 
 test('release 没变：不生成，只更新检查时间', async () => {
@@ -227,7 +239,7 @@ test('向 SDE 站问版本：非 200 或没有 release 都报错', async () => {
 
 // ---- 用真正的生成脚本对着假 SDE 服务 ----
 
-test('真实生成脚本：产出 10 个文件，每次正好 12 个请求，切换成功', async () => {
+test('真实生成脚本：产出 11 个文件，每次正好 12 个请求，切换成功', async () => {
   const fx = await startFixture();
   const volume = tmp();
   try {

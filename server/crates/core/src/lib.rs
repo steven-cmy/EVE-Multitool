@@ -11,6 +11,7 @@ pub mod daily;
 pub mod esi_gate;
 pub mod log;
 pub mod logbuf;
+pub mod net;
 
 /// 目前支持的租户。接口里预留 tenant，现阶段只做 Tranquility。
 pub const DEFAULT_TENANT: &str = "tranquility";

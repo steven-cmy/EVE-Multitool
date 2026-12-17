@@ -1,3 +1,4 @@
+import { dropNpcAttackers } from './engagement';
 import { estimateKillValue, estimateShipValue } from './killValue';
 import type { BattleKill, BattleKillmail } from './types';
 
@@ -11,8 +12,10 @@ export function normalizeKill(
   shipValue: (shipTypeID: number) => number = estimateShipValue,
 ): BattleKill {
   const iskValue =
-    estimateKillValue(killmail) ?? killmail.zkb?.totalValue ?? shipValue(killmail.victim.shipTypeID);
-  return { ...killmail, iskValue };
+    estimateKillValue(killmail) ??
+    killmail.zkb?.totalValue ??
+    shipValue(killmail.victim.shipTypeID);
+  return dropNpcAttackers({ ...killmail, iskValue });
 }
 
 export function normalizeKills(

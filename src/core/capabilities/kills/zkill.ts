@@ -91,6 +91,7 @@ interface RawZkillKillmail {
     character_id?: number;
     corporation_id?: number;
     alliance_id?: number;
+    faction_id?: number;
     ship_type_id: number;
     damage_taken: number;
     position?: { x: number; y: number; z: number };
@@ -99,6 +100,7 @@ interface RawZkillKillmail {
     character_id?: number;
     corporation_id?: number;
     alliance_id?: number;
+    faction_id?: number;
     ship_type_id?: number;
     damage_done: number;
     final_blow: boolean;
@@ -137,6 +139,7 @@ export function adaptZkillKillmail(raw: RawZkillKillmail): BattleKillmail {
       characterID: raw.victim.character_id,
       corporationID: raw.victim.corporation_id,
       allianceID: raw.victim.alliance_id,
+      factionID: raw.victim.faction_id,
       shipTypeID: raw.victim.ship_type_id,
       damageTaken: raw.victim.damage_taken,
     },
@@ -144,6 +147,7 @@ export function adaptZkillKillmail(raw: RawZkillKillmail): BattleKillmail {
       characterID: attacker.character_id,
       corporationID: attacker.corporation_id,
       allianceID: attacker.alliance_id,
+      factionID: attacker.faction_id,
       shipTypeID: attacker.ship_type_id,
       damageDone: attacker.damage_done,
       finalBlow: attacker.final_blow,

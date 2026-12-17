@@ -122,6 +122,53 @@ describe('缺 zkb 的击杀交给后端懒加载', () => {
     expect(source.zkbPending()).toBe(2);
   });
 
+  it('后面取到的窗口全都齐了，也不能让前面窗口还没补完的击杀被当成补完', async () => {
+    await goOnline();
+    let window = 0;
+    const source = sourceWith((url) => {
+      if (url.includes('/status')) return reply(status);
+      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 1, pending: 1, queue: 1 });
+      window += 1;
+      return reply({
+        truncated: false,
+        kills: window === 1 ? [bare(1, '2026-12-10T05:10:00Z')] : [kill(2, '2026-12-10T05:20:00Z')],
+      });
+    });
+    await source.getWindow(system, from, to);
+    expect(source.zkbPending()).toBe(1);
+    await source.getWindow(system, from, to);
+    expect(source.zkbPending()).toBe(1);
+  });
+
+  it('补完之后再取同一封，待补数量就减下来', async () => {
+    await goOnline();
+    let filled = false;
+    const source = sourceWith((url) => {
+      if (url.includes('/status')) return reply(status);
+      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 1, pending: 1, queue: 1 });
+      return reply({
+        truncated: false,
+        kills: [filled ? kill(1, '2026-12-10T05:10:00Z') : bare(1, '2026-12-10T05:10:00Z')],
+      });
+    });
+    await source.getWindow(system, from, to);
+    expect(source.zkbPending()).toBe(1);
+    filled = true;
+    await source.getWindow(system, from, to);
+    expect(source.zkbPending()).toBe(0);
+  });
+
+  it('后端说补完了、但手里读到的窗口还是旧的（带缓存）时，继续等到读到 zkb 为止', async () => {
+    await goOnline();
+    const source = sourceWith((url) => {
+      if (url.includes('/status')) return reply(status);
+      if (url.endsWith('/v1/kills/zkb')) return reply({ known: 1, pending: 0, queue: 0 });
+      return reply({ truncated: false, kills: [bare(1, '2026-12-10T05:10:00Z')] });
+    });
+    await source.getWindow(system, from, to);
+    expect(source.zkbPending()).toBe(1);
+  });
+
   it('登记失败不影响窗口结果', async () => {
     await goOnline();
     const source = sourceWith((url) => {

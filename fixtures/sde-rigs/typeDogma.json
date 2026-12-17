@@ -1,0 +1,253 @@
+[
+ {
+  "typeID": 37146,
+  "dogmaAttributes": [
+   {
+    "attributeID": 9,
+    "value": 40
+   },
+   {
+    "attributeID": 182,
+    "value": 26252
+   },
+   {
+    "attributeID": 277,
+    "value": 1
+   },
+   {
+    "attributeID": 422,
+    "value": 1
+   },
+   {
+    "attributeID": 1153,
+    "value": 100
+   },
+   {
+    "attributeID": 1298,
+    "value": 1657
+   },
+   {
+    "attributeID": 1299,
+    "value": 1404
+   },
+   {
+    "attributeID": 1300,
+    "value": 1406
+   },
+   {
+    "attributeID": 1544,
+    "value": 1
+   },
+   {
+    "attributeID": 1547,
+    "value": 2
+   },
+   {
+    "attributeID": 2095,
+    "value": 32
+   },
+   {
+    "attributeID": 2096,
+    "value": 3.2
+   },
+   {
+    "attributeID": 2334,
+    "value": 1
+   },
+   {
+    "attributeID": 2355,
+    "value": 1
+   },
+   {
+    "attributeID": 2356,
+    "value": 1.9
+   },
+   {
+    "attributeID": 2357,
+    "value": 2.1
+   },
+   {
+    "attributeID": 2358,
+    "value": 1
+   },
+   {
+    "attributeID": 2593,
+    "value": 0
+   },
+   {
+    "attributeID": 2594,
+    "value": -2
+   },
+   {
+    "attributeID": 2595,
+    "value": 0
+   }
+  ]
+ },
+ {
+  "typeID": 37166,
+  "dogmaAttributes": [
+   {
+    "attributeID": 9,
+    "value": 40
+   },
+   {
+    "attributeID": 182,
+    "value": 26252
+   },
+   {
+    "attributeID": 277,
+    "value": 1
+   },
+   {
+    "attributeID": 422,
+    "value": 1
+   },
+   {
+    "attributeID": 1153,
+    "value": 100
+   },
+   {
+    "attributeID": 1298,
+    "value": 1657
+   },
+   {
+    "attributeID": 1299,
+    "value": 1404
+   },
+   {
+    "attributeID": 1300,
+    "value": 1406
+   },
+   {
+    "attributeID": 1544,
+    "value": 1
+   },
+   {
+    "attributeID": 1547,
+    "value": 3
+   },
+   {
+    "attributeID": 2095,
+    "value": 32
+   },
+   {
+    "attributeID": 2096,
+    "value": 3.2
+   },
+   {
+    "attributeID": 2334,
+    "value": 1
+   },
+   {
+    "attributeID": 2355,
+    "value": 1
+   },
+   {
+    "attributeID": 2356,
+    "value": 1.9
+   },
+   {
+    "attributeID": 2357,
+    "value": 2.1
+   },
+   {
+    "attributeID": 2358,
+    "value": 1
+   },
+   {
+    "attributeID": 2593,
+    "value": -20
+   },
+   {
+    "attributeID": 2594,
+    "value": -2
+   },
+   {
+    "attributeID": 2595,
+    "value": 0
+   }
+  ]
+ },
+ {
+  "typeID": 37180,
+  "dogmaAttributes": [
+   {
+    "attributeID": 9,
+    "value": 40
+   },
+   {
+    "attributeID": 182,
+    "value": 26252
+   },
+   {
+    "attributeID": 277,
+    "value": 1
+   },
+   {
+    "attributeID": 422,
+    "value": 1
+   },
+   {
+    "attributeID": 1153,
+    "value": 100
+   },
+   {
+    "attributeID": 1298,
+    "value": 1657
+   },
+   {
+    "attributeID": 1299,
+    "value": 1404
+   },
+   {
+    "attributeID": 1544,
+    "value": 1
+   },
+   {
+    "attributeID": 1547,
+    "value": 4
+   },
+   {
+    "attributeID": 2095,
+    "value": 32
+   },
+   {
+    "attributeID": 2096,
+    "value": 3.2
+   },
+   {
+    "attributeID": 2334,
+    "value": 1
+   },
+   {
+    "attributeID": 2355,
+    "value": 1
+   },
+   {
+    "attributeID": 2356,
+    "value": 1.9
+   },
+   {
+    "attributeID": 2357,
+    "value": 2.1
+   },
+   {
+    "attributeID": 2358,
+    "value": 1
+   },
+   {
+    "attributeID": 2593,
+    "value": -20
+   },
+   {
+    "attributeID": 2594,
+    "value": -2
+   },
+   {
+    "attributeID": 2595,
+    "value": 0
+   }
+  ]
+ }
+]

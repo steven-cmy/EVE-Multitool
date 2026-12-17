@@ -37,7 +37,9 @@ pub fn route_key(path: &str) -> String {
     let path = path.split('?').next().unwrap_or("");
     path.split('/')
         .map(|part| {
-            if !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()) {
+            // 数字 id，和击杀邮件的 40 位十六进制 hash，都折成同一个占位，免得每封击杀各占一条路由
+            let is_hash = part.len() == 40 && part.bytes().all(|b| b.is_ascii_hexdigit());
+            if !part.is_empty() && (is_hash || part.bytes().all(|b| b.is_ascii_digit())) {
                 "{}"
             } else {
                 part
@@ -398,6 +400,10 @@ mod tests {
             "/markets/{}/orders/"
         );
         assert_eq!(route_key("/markets/prices/"), "/markets/prices/");
+        assert_eq!(
+            route_key("/killmails/139997115/b833aa784b08da8eda0b695d4e76d3786925772e/"),
+            "/killmails/{}/{}/"
+        );
         assert_eq!(
             route_key("/markets/10000002/history/?type_id=34"),
             "/markets/{}/history/"

@@ -103,8 +103,15 @@
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
         "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
-        "wormhole": "Trou de ver possible",
-        "same-fleet": "Même noyau de flotte"
+        "wormhole": "Trajet sans porte (trou de ver, filament abyssal ou pont)",
+        "same-fleet": "Même noyau de flotte",
+        "regroup": "Même système, regroupés et de nouveau au combat",
+        "straggler": "Retardataires abattus après un gros combat",
+        "same-spot": "Même endroit, le combat a continué",
+        "residency": "Structure de trou de ver attaquée, vaisseaux perdus autour",
+        "same-sides": "Même système, les deux mêmes camps se sont de nouveau affrontés en moins de 15 minutes",
+        "manual": "Fusionnées à la main",
+        "same-sides-return": "Les deux mêmes camps se sont de nouveau affrontés en moins de 60 minutes, avec des pilotes revenus des deux côtés"
       },
       "confidence": {
         "high": "élevée",
@@ -112,9 +119,22 @@
         "low": "faible"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Faction" },
-    "composition": { "title": "Composition de la flotte", "unknown": "Classe inconnue", "lost": "{count} perdus", "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues." },
-    "listMode": { "pilot": "Pilotes", "ship": "Vaisseaux", "shipCol": "Vaisseau" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Faction"
+    },
+    "composition": {
+      "title": "Composition de la flotte",
+      "unknown": "Classe inconnue",
+      "lost": "{count} perdus",
+      "note": "Compté d’après les types de vaisseaux des participants sur les killmails : un pilote ayant volé plusieurs types compte une fois par type. Capsules et personnes absentes des killmails exclues."
+    },
+    "listMode": {
+      "pilot": "Pilotes",
+      "ship": "Vaisseaux",
+      "shipCol": "Vaisseau"
+    },
     "share": {
       "shipPilots": "{count} pilotes",
       "copy": "Copier en image",
@@ -186,6 +206,43 @@
       "points": "Points cumulés (gagnés en détruisant des vaisseaux)",
       "switchIsk": "ISK perdus",
       "switchPoints": "Points"
+    },
+    "similar": {
+      "mergeSelected": "Fusionner la sélection ({count})",
+      "select": "Sélectionner cette bataille pour la fusion",
+      "merged": "{count} fusionnées",
+      "split": "Séparer",
+      "splitToEngagements": "Diviser en engagements",
+      "restore": "Rétablir le regroupement automatique"
+    },
+    "save": {
+      "button": "Enregistrer et partager",
+      "saving": "Enregistrement…",
+      "copied": "Lien copié",
+      "copyFailed": "Enregistré. Copiez le lien à la main : {url}",
+      "failed": "Échec de l’enregistrement, réessayez plus tard",
+      "tooMany": "Trop de destructions, {max} au maximum peuvent être enregistrées",
+      "rateLimited": "Enregistrements trop fréquents, réessayez plus tard",
+      "viewing": "Vous consultez un rapport enregistré (enregistré {time} UTC)",
+      "notFound": "Ce rapport enregistré est introuvable",
+      "openLive": "Interroger à nouveau avec les dernières données",
+      "offline": "Le backend est indisponible, impossible d’enregistrer ou d’ouvrir un rapport",
+      "network": "Erreur réseau, réessayez plus tard",
+      "stateTooLarge": "Les modifications sont trop volumineuses pour être enregistrées",
+      "tooManyNew": "Il manque trop de destructions au backend (limite 5000) ; attendez qu’il rattrape son retard",
+      "killsMissing": "Le backend n’a pas accepté certaines destructions, réessayez dans un instant"
+    },
+    "opList": {
+      "title": "Probablement la même opération ({count})",
+      "hint": "Des pilotes d'un camp de cette bataille ont aussi livré ces batailles en moins de 6 heures (60 minutes au plus entre deux combats voisins)",
+      "loading": "Recherche des batailles liées…",
+      "none": "Aucune trouvée",
+      "error": "La recherche a échoué : {message}",
+      "versus": "contre {name}",
+      "kills": "{count} destructions",
+      "returned": "{count} de retour de {side}",
+      "add": "Ajouter",
+      "addAll": "Tout ajouter"
     }
   }
 }

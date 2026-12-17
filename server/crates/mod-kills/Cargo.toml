@@ -15,8 +15,11 @@ serde_json.workspace = true
 sqlx.workspace = true
 tar.workspace = true
 bzip2.workspace = true
+zstd.workspace = true
+eve-mod-sde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+rand = "0.10"
 utoipa.workspace = true
 
 [dev-dependencies]

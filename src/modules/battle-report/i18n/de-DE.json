@@ -103,8 +103,15 @@
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
         "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
-        "wormhole": "Möglicher Wurmloch-Weg",
-        "same-fleet": "Gleicher Flottenkern"
+        "wormhole": "Weg ohne Sternentor (Wurmloch, Abyssal-Filament oder Brücke)",
+        "same-fleet": "Gleicher Flottenkern",
+        "regroup": "Dasselbe System, neu formiert und weitergekämpft",
+        "straggler": "Nachzügler nach einem großen Kampf abgeschossen",
+        "same-spot": "Derselbe Ort, Kampf ging weiter",
+        "residency": "Wurmloch-Struktur angegriffen, Schiffe in der Nähe verloren",
+        "same-sides": "Gleiches System, dieselben zwei Seiten kämpften innerhalb von 15 Minuten erneut",
+        "manual": "Von Hand zusammengeführt",
+        "same-sides-return": "Dieselben zwei Seiten kämpften innerhalb von 60 Minuten erneut, auf beiden Seiten mit zurückgekehrten Piloten"
       },
       "confidence": {
         "high": "hohe",
@@ -112,9 +119,22 @@
         "low": "geringe"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Fraktion" },
-    "composition": { "title": "Flottenzusammensetzung", "unknown": "Unbekannte Klasse", "lost": "{count} verloren", "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen." },
-    "listMode": { "pilot": "Piloten", "ship": "Schiffe", "shipCol": "Schiff" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Fraktion"
+    },
+    "composition": {
+      "title": "Flottenzusammensetzung",
+      "unknown": "Unbekannte Klasse",
+      "lost": "{count} verloren",
+      "note": "Gezählt nach den Schiffstypen der Beteiligten auf den Killmails: Wer mehrere Schiffstypen flog, zählt je Typ einmal. Kapseln und Personen ohne Killmail fehlen."
+    },
+    "listMode": {
+      "pilot": "Piloten",
+      "ship": "Schiffe",
+      "shipCol": "Schiff"
+    },
     "share": {
       "shipPilots": "{count} Piloten",
       "copy": "Als Bild kopieren",
@@ -186,6 +206,43 @@
       "points": "Punkte im Zeitverlauf (für Abschüsse erhalten)",
       "switchIsk": "ISK-Verlust",
       "switchPoints": "Punkte"
+    },
+    "similar": {
+      "mergeSelected": "Auswahl zusammenführen ({count})",
+      "select": "Diesen Kampf zum Zusammenführen auswählen",
+      "merged": "{count} zusammengeführt",
+      "split": "Trennen",
+      "splitToEngagements": "In Gefechte aufteilen",
+      "restore": "Automatische Gruppierung wiederherstellen"
+    },
+    "save": {
+      "button": "Speichern und teilen",
+      "saving": "Wird gespeichert…",
+      "copied": "Link kopiert",
+      "copyFailed": "Gespeichert. Link bitte von Hand kopieren: {url}",
+      "failed": "Speichern fehlgeschlagen, bitte später erneut versuchen",
+      "tooMany": "Zu viele Kills, höchstens {max} lassen sich speichern",
+      "rateLimited": "Zu häufig gespeichert, bitte später erneut versuchen",
+      "viewing": "Du siehst einen gespeicherten Bericht (gespeichert {time} UTC)",
+      "notFound": "Dieser gespeicherte Bericht wurde nicht gefunden",
+      "openLive": "Mit aktuellen Daten neu abfragen",
+      "offline": "Das Backend ist nicht erreichbar, daher kann kein Bericht gespeichert oder geöffnet werden",
+      "network": "Netzwerkfehler, bitte später erneut versuchen",
+      "stateTooLarge": "Die Änderungen sind zu groß zum Speichern",
+      "tooManyNew": "Dem Backend fehlen zu viele Kills (Limit 5000); bitte warten, bis es aufgeholt hat",
+      "killsMissing": "Das Backend hat einige Kills nicht angenommen, bitte gleich erneut versuchen"
+    },
+    "opList": {
+      "title": "Wahrscheinlich derselbe Einsatz ({count})",
+      "hint": "Piloten einer Seite dieser Schlacht kämpften innerhalb von 6 Stunden auch diese Schlachten (höchstens 60 Minuten zwischen benachbarten Kämpfen)",
+      "loading": "Suche nach zugehörigen Schlachten…",
+      "none": "Keine gefunden",
+      "error": "Suche fehlgeschlagen: {message}",
+      "versus": "gegen {name}",
+      "kills": "{count} Abschüsse",
+      "returned": "{count} von {side} zurück",
+      "add": "Hinzufügen",
+      "addAll": "Alle hinzufügen"
     }
   }
 }

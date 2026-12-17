@@ -14,7 +14,7 @@ import { resolveEntityNames } from '@/core/esi/entityNames';
 import { getSystemRow } from '@/core/industry';
 import { getType, pickLocale, getGroup } from '@/core/sde';
 import { expandBattles, expandOperations } from '@/modules/battle-report/domain/track';
-import { killSource } from '@/core/capabilities/kills';
+import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
 import { loadTopology } from '@/modules/battle-report/domain/topologyLoader';
 import { discoverAll } from '@/modules/battle-report/domain/discover';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
@@ -207,6 +207,9 @@ export function useBrExpand(deps: BrExpandDeps) {
           focusKillID: focusKillIDs[0],
           focusKillIDs,
           extraKills: extraKillsFound,
+          systemKills: found?.kills.filter(
+            (kill) => kill.solarSystemID === seedEngagement.solarSystemID,
+          ),
         },
         loadTopology,
       );
@@ -301,16 +304,25 @@ export function useBrExpand(deps: BrExpandDeps) {
     if (zkbTimer) clearTimeout(zkbTimer);
     zkbTimer = undefined;
     zkbPending.value = killSource.zkbPending();
-    if (zkbPending.value <= 0 || zkbState.polls >= ZKB_MAX_POLLS || !zkbState.target) return;
+    if (zkbPending.value <= 0 || zkbState.polls >= ZKB_MAX_POLLS) return;
+    if (!zkbState.target && !zkbState.refresh) return;
     zkbTimer = setTimeout(async () => {
       zkbTimer = undefined;
       zkbState.polls += 1;
       const target = zkbState.target;
-      if (!target || loading.value || expanding.value) {
+      const refresh = zkbState.refresh;
+      if ((!target && !refresh) || loading.value || expanding.value) {
         scheduleZkbRefresh();
         return;
       }
       try {
+        if (refresh) {
+          await refresh();
+          if (zkbState.refresh !== refresh) return;
+          scheduleZkbRefresh();
+          return;
+        }
+        if (!target) return;
         const found = await discoverAll(killSource, target);
         if (zkbState.target !== target) return;
         const keep = selectedId.value;
@@ -334,6 +346,7 @@ export function useBrExpand(deps: BrExpandDeps) {
 
   onBeforeUnmount(() => {
     zkbState.target = undefined;
+    zkbState.refresh = undefined;
     stopZkbRefresh();
   });
   return {

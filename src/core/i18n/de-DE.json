@@ -113,7 +113,9 @@
     "versionsTitle": "Datenversionen",
     "fittingDataVersion": "Version der Fitting-Daten",
     "sdeIndexVersion": "SDE-Index-Release",
-    "generatedAt": "erzeugt"
+    "generatedAt": "erzeugt",
+    "historyTitle": "Marktverlauf",
+    "historyBody": "Die Regionsdurchschnittspreise stammen aus dem täglichen Marktverlauf-Archiv von EVE Ref, das den ESI-Marktverlauf von CCP weiterverbreitet. Quelle: "
   },
   "notFound": {
     "title": "Seite nicht gefunden",

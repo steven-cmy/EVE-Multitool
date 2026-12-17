@@ -1,0 +1,8 @@
+{"name":"only orders at the station","stationId":100,"quantity":20,
+"orders":[
+{"is_buy_order":false,"price":10,"volume_remain":10,"location_id":100},
+{"is_buy_order":false,"price":9,"volume_remain":100,"location_id":200},
+{"is_buy_order":true,"price":5,"volume_remain":10,"location_id":100},
+{"is_buy_order":true,"price":7,"volume_remain":100,"location_id":200}],
+"buy":{"filled":10,"total":50,"average":5,"short":true},
+"sell":{"filled":10,"total":100,"average":10,"short":true}}

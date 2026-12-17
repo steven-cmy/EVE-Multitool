@@ -8,9 +8,8 @@
     "modeExact": "正確",
     "modeQuick": "簡易",
     "progress": "査定中 {done} / {total}",
-    "exactNote": "正確: 選択中マーケットの現在の売買注文。アイテムごとに1回リクエストします。",
+    "exactNote": "正確: 選択中マーケットの現在の売買注文。",
     "quickNote": "簡易: New Eden全体のCCP参考平均価格で、地域の市場価格ではありません。",
-    "capWarning": "300件を超えています。最初の300件のみ査定しました。",
     "unrecognized": "認識できない行",
     "noReference": "参考価格なし",
     "totalBuy": "買値合計",
@@ -50,6 +49,8 @@
       "buy": "買値（単価）",
       "sell": "売値（単価）",
       "subtotal": "小計",
+      "buySubtotal": "買い注文小計",
+      "sellSubtotal": "売り注文小計",
       "estimate": "推定（下限 – 上限）",
       "reference": "参考単価",
       "volume": "体積",
@@ -65,6 +66,12 @@
     "shortTag": "注文不足",
     "shortSell": "売り注文が不足：{quantity} 個中 {filled} 個のみ計上",
     "shortBuy": "買い注文が不足：{quantity} 個中 {filled} 個のみ計上",
-    "shortSummary": "注文が不足している品目：{n} 件（赤）。合計には約定できる分だけが含まれます。"
+    "shortSummary": "注文が不足している品目：{n} 件（赤）。合計には約定できる分だけが含まれます。",
+    "directNotice": "バックエンドに接続できないため、ESIから1件ずつ直接取得しています。件数が多いと時間がかかります。",
+    "cancel": "キャンセル",
+    "cancelledNote": "キャンセルしました。{total}件中{done}件を査定済みで、残りは含まれません。",
+    "regionalAbove": "星域平均より {percent}% 高い（星域平均 {average} ISK、日付 {date}、取引量 {volume}）",
+    "regionalBelow": "星域平均より {percent}% 低い（星域平均 {average} ISK、日付 {date}、取引量 {volume}）",
+    "regionalNote": "▲ / ▼ は単価が星域平均より高い / 低いことを示します。星域平均は直近の完全な取引日の平均価格で、ゲーム内と多少異なる場合があります。データ提供: "
   }
 }

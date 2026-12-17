@@ -39,6 +39,25 @@ describe('价格能力的后端提供者', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('统计行带星域均价，没有时是 null，请求数不变', async () => {
+    await goOnline();
+    const average = { average: 3.89, volume: 100, date: '2026-12-13' };
+    const fetchImpl = vi.fn(async () =>
+      reply(200, {
+        types: [
+          { typeId: 34, buy: side(4), sell: side(5), regionalAverage: average },
+          { typeId: 35, buy: side(4), sell: side(5), regionalAverage: null },
+        ],
+      }),
+    );
+    const source = createBackendMarketSource(fallback(), fetchImpl);
+    const stats = await source.getStats({ regionId: 10000002 }, [34, 35, 36]);
+    expect(stats.get(34)?.regionalAverage).toEqual(average);
+    expect(stats.get(35)?.regionalAverage).toBeNull();
+    expect(stats.get(36)?.regionalAverage).toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('离线、建筑市场、请求失败都退回直连', async () => {
     const direct = fallback();
     const fetchImpl = vi.fn(async () => reply(500, {}));

@@ -22,6 +22,8 @@ const ERROR_MAX_WAIT: Duration = Duration::from_secs(300);
 /// 追平后这么久还没有任何新击杀，才怀疑文件已过期、去查一次 sequence.json
 const STALL_BEFORE_GAP_CHECK: Duration = Duration::from_secs(300);
 const GAP_THRESHOLD: i64 = 2000;
+/// sequence.json 每 51 封更新一次：落后不超过这个数算还在实时边缘
+const HEAD_UPDATE_STEP: i64 = 51;
 const PROGRESS_EVERY: u64 = 500;
 const SAVE_SEQUENCE_EVERY: u64 = 20;
 
@@ -132,6 +134,36 @@ impl R2z2Client {
             .ok_or_else(|| R2z2Error::Parse("missing sequence".to_owned()))
     }
 
+    /// 每个 UTC 日的击杀总数（`YYYYMMDD` -> 数量），一天缓存一次。
+    pub async fn history_totals(
+        &self,
+    ) -> Result<std::collections::HashMap<String, i64>, R2z2Error> {
+        self.history_json("/history/totals.json").await
+    }
+
+    /// 某个 UTC 日全部击杀的索引（`killID` -> hash）。
+    pub async fn history_day(
+        &self,
+        day: &str,
+    ) -> Result<std::collections::HashMap<String, String>, R2z2Error> {
+        self.history_json(&format!("/history/{day}.json")).await
+    }
+
+    async fn history_json<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+    ) -> Result<T, R2z2Error> {
+        let response = self.get(path).await?;
+        check_rate_limit(&response)?;
+        if !response.status().is_success() {
+            return Err(R2z2Error::Status(response.status().as_u16()));
+        }
+        response
+            .json()
+            .await
+            .map_err(|error| R2z2Error::Parse(error.to_string()))
+    }
+
     pub async fn fetch(&self, sequence: i64) -> Result<Fetched, R2z2Error> {
         let response = self.get(&format!("/ephemeral/{sequence}.json")).await?;
         check_rate_limit(&response)?;
@@ -212,6 +244,8 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, pacing: Pacing) {
     let mut since_save = 0_u64;
     let mut last_new = Instant::now();
     let mut gap_checked_at: Option<Instant> = None;
+    // 最近一次读到的 sequence.json
+    let mut known_head: Option<i64> = None;
     let mut failures = 0_u32;
 
     loop {
@@ -249,9 +283,6 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, pacing: Pacing) {
             Ok(Fetched::NotFound) => {
                 save(&db, next - 1).await;
                 since_save = 0;
-                if let Err(error) = db.mark_caught_up(now_secs()).await {
-                    warn!(%error, "cannot record kills catch-up time");
-                }
                 // sequence.json 请求太多也会被封：启动后查一次，之后只有长时间没有新击杀才再查
                 let check_gap = gap_checked_at.is_none_or(|at| {
                     at.elapsed() >= STALL_BEFORE_GAP_CHECK
@@ -264,20 +295,66 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, pacing: Pacing) {
                     Err(R2z2Error::Status(0))
                 };
                 match current {
-                    Ok(current) if current - next > GAP_THRESHOLD => {
-                        warn!(
-                            from = next,
-                            to = current,
-                            "kills sequence gap: files are gone, skipping ahead"
-                        );
-                        next = current;
-                        caught_up = false;
-                        if let Err(error) = db.reset_coverage(now_secs()).await {
-                            error!(%error, "cannot reset kills coverage");
+                    Ok(current) => {
+                        known_head = Some(current);
+                        if current - next > GAP_THRESHOLD {
+                            warn!(
+                                from = next,
+                                to = current,
+                                "kills sequence gap: files are gone, skipping ahead"
+                            );
+                            next = current;
+                            caught_up = false;
+                            if let Err(error) = db.reset_coverage(now_secs()).await {
+                                error!(%error, "cannot reset kills coverage");
+                            }
+                            continue;
                         }
+                        if current - next > HEAD_UPDATE_STEP {
+                            // 落后不多却一直 404：中间缺了一个文件？只再看一次下一个
+                            match client.fetch(next + 1).await {
+                                Ok(Fetched::Entry(entry)) => match db.insert(&entry).await {
+                                    Ok(_) => {
+                                        warn!(sequence = next, "kills sequence hole, skipping one");
+                                        if let Err(error) = db.add_hole_skipped().await {
+                                            error!(%error, "cannot count the skipped hole");
+                                        }
+                                        last_new = Instant::now();
+                                        next += 2;
+                                        save(&db, next - 1).await;
+                                        since_save = 0;
+                                        continue;
+                                    }
+                                    Err(error) => {
+                                        error!(%error, sequence = next + 1, "cannot store kill");
+                                    }
+                                },
+                                Ok(Fetched::NotFound) => {}
+                                Err(error) => {
+                                    warn!(%error, sequence = next + 1, "hole check failed");
+                                    if matches!(error, R2z2Error::RateLimited(_)) {
+                                        let wait = error.wait(Duration::ZERO);
+                                        remember_block(&db, wait).await;
+                                        tokio::time::sleep(wait).await;
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Err(R2z2Error::RateLimited(wait)) => {
+                        let wait = R2z2Error::RateLimited(wait).wait(Duration::ZERO);
+                        remember_block(&db, wait).await;
+                        tokio::time::sleep(wait).await;
                         continue;
                     }
-                    Ok(_) | Err(_) => {}
+                    Err(_) => {}
+                }
+                // 已知落后（中间缺文件）时不刷新追平时间：战报要靠它判断结果是不是最新
+                if known_head.is_none_or(|head| head <= next + HEAD_UPDATE_STEP) {
+                    if let Err(error) = db.mark_caught_up(now_secs()).await {
+                        warn!(%error, "cannot record kills catch-up time");
+                    }
                 }
                 if !caught_up {
                     caught_up = true;
@@ -306,7 +383,7 @@ pub async fn run(client: Arc<R2z2Client>, db: Arc<KillsDb>, pacing: Pacing) {
 }
 
 /// 把“要等到什么时候”记进库里（只记限流造成的长等待）。
-async fn remember_block(db: &KillsDb, wait: Duration) {
+pub(crate) async fn remember_block(db: &KillsDb, wait: Duration) {
     if wait >= RATE_LIMIT_MIN_WAIT {
         if let Err(error) = db
             .set_blocked_until(now_secs() + wait.as_secs() as i64)

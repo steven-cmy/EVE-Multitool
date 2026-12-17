@@ -1,5 +1,5 @@
-import { isPvpKill } from './engagement';
-import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { isNpcKill } from './engagement';
+import { NPC_PARTY, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
 /** 一条累计曲线：(时间, 累计值) 的阶梯点，第一个点是起点的 0 */
@@ -33,7 +33,7 @@ export function buildCurves(
   sideIds: string[],
 ): Curves {
   const kills = allKills
-    .filter((kill) => isPvpKill(kill) && !kill.zkb?.awox)
+    .filter((kill) => !kill.zkb?.awox)
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID);
   const sideOf = (who: { allianceID?: number; corporationID?: number }) => {
     const party = partyKeyOf(who);
@@ -45,11 +45,14 @@ export function buildCurves(
 
   const totals = new Map(sideIds.map((id) => [id, { damage: 0, isk: 0, points: 0 }]));
   const bySide = new Map<string, SideCurves>(
-    sideIds.map((id) => [id, {
+    sideIds.map((id) => [
+      id,
+      {
         damage: [{ at: startMs, value: 0 }],
         isk: [{ at: startMs, value: 0 }],
         points: [{ at: startMs, value: 0 }],
-      }]),
+      },
+    ]),
   );
   for (const kill of kills) {
     const at = Date.parse(kill.time);
@@ -62,8 +65,9 @@ export function buildCurves(
     }
     const damageBySide = new Map<string, number>();
     const headsBySide = new Map<string, number>();
+    const npc = isNpcKill(kill) ? (assignment.get(NPC_PARTY) ?? OTHER_SIDE) : undefined;
     for (const attacker of kill.attackers) {
-      const side = sideOf(attacker);
+      const side = npc ?? sideOf(attacker);
       const entry = totals.get(side);
       if (!entry) continue;
       entry.damage += attacker.damageDone;
@@ -76,7 +80,8 @@ export function buildCurves(
     const totalDamage = [...damageBySide.values()].reduce((sum, v) => sum + v, 0);
     const totalHeads = [...headsBySide.values()].reduce((sum, v) => sum + v, 0);
     for (const [side, damage] of damageBySide) {
-      const share = totalDamage > 0 ? damage / totalDamage : (headsBySide.get(side) ?? 0) / (totalHeads || 1);
+      const share =
+        totalDamage > 0 ? damage / totalDamage : (headsBySide.get(side) ?? 0) / (totalHeads || 1);
       totals.get(side)!.points += points * share;
     }
     for (const id of touched) {

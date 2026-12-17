@@ -113,7 +113,9 @@
     "versionsTitle": "Versiones de datos",
     "fittingDataVersion": "Versión de los datos de fitting",
     "sdeIndexVersion": "Versión del índice SDE",
-    "generatedAt": "generado"
+    "generatedAt": "generado",
+    "historyTitle": "Historial de mercado",
+    "historyBody": "Los promedios regionales provienen del archivo diario de historial de mercado de EVE Ref, que republica el historial de mercado de ESI de CCP. Fuente: "
   },
   "notFound": {
     "title": "Página no encontrada",

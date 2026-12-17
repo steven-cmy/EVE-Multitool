@@ -12,10 +12,11 @@ import {
   type BattleExpansion,
   type OperationExpansion,
 } from '@/modules/battle-report/domain/track';
-import { type BattleLevel } from '@/modules/battle-report/domain/analysis';
+import { type BattleLevel, type BattleUnit } from '@/modules/battle-report/domain/analysis';
 import { type PartyKey } from '@/modules/battle-report/domain/sides';
 import { type SdeSystemSearchRow } from '@/core/industry';
 import { type ShipTech } from '@/modules/battle-report/domain/shipTech';
+import { type BattleEdits, emptyEdits } from '@/modules/battle-report/domain/battleEdits';
 
 export interface DiscoverTarget {
   systemID: number;
@@ -95,6 +96,14 @@ export function useBrBase() {
   const expandError = ref('');
   /** 手动调整过的归属，按 层级:单元 保存 */
   const manual = ref(new Map<string, Map<PartyKey, string>>());
+  /** 手动合并/拆开战斗的调整（写进链接的 bm/bs） */
+  const battleEdits = ref<BattleEdits>(emptyEdits());
+  /** 「可能是同一趟行动」查到的战斗，按 ID */
+  const operationPool = ref(new Map<number, BattleUnit>());
+  /** 地址栏里的保存快照码；有它时链接里带 share */
+  const shareCode = ref('');
+  /** 打开的是别人保存的快照时，它的保存时间（秒）；0 表示不是 */
+  const sharedAt = ref(0);
   const searchedSystem = ref(0);
   const selectedId = ref<number | undefined>();
   const entityNames = ref(new Map<number, string>());
@@ -112,8 +121,14 @@ export function useBrBase() {
 
   /** 从"包含的遭遇/战斗"表跳到对应那一层的对应项 */
   const pendingState: { select: number | undefined } = { select: undefined };
-  const zkbState: { target: DiscoverTarget[] | undefined; polls: number } = {
+  const zkbState: {
+    target: DiscoverTarget[] | undefined;
+    /** 区间和战役模式：重新取一遍并把结果摆回页面（不需要 target） */
+    refresh: (() => Promise<void>) | undefined;
+    polls: number;
+  } = {
     target: undefined,
+    refresh: undefined,
     polls: 0,
   };
   return {
@@ -149,6 +164,10 @@ export function useBrBase() {
     expanding,
     expandError,
     manual,
+    battleEdits,
+    operationPool,
+    shareCode,
+    sharedAt,
     searchedSystem,
     selectedId,
     entityNames,

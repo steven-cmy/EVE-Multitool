@@ -1,7 +1,10 @@
 import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
+import { isNpcKill, isNpcOnly } from './engagement';
 import {
   clusterSides,
+  commonFaction,
+  partyFactions,
   EXCLUDED_SIDE,
   OTHER_SIDE,
   partyKeyOf,
@@ -28,6 +31,10 @@ export interface BattleUnit {
   children?: BattleUnit[];
   /** 子单元之间的连接及判据，给界面解释"为什么连在一起" */
   links?: UnitLink[];
+  /** 手动合并而成时，被合并的原战斗 ID */
+  merged?: number[];
+  /** 手动拆开时，原来所在战斗的 ID */
+  splitFrom?: number;
 }
 
 export const unitOfEngagement = (engagement: Engagement): BattleUnit => ({
@@ -93,11 +100,13 @@ export function analyzeKills(
       bySide.set(sideId, [...(bySide.get(sideId) ?? []), party]);
     }
   }
+  const factions = partyFactions(kills);
   const sides: SideGroup[] = [...bySide.entries()]
     .map(([id, parties]) => ({
       id,
       parties: parties.sort(),
       participants: stats.get(id)?.pilots ?? 0,
+      factionID: commonFaction(parties, factions),
     }))
     .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
 
@@ -120,10 +129,24 @@ export function entityIdsOf(kills: BattleKill[]): number[] {
     for (const who of [kill.victim, ...kill.attackers]) {
       if (who.allianceID) ids.add(who.allianceID);
       if (who.corporationID) ids.add(who.corporationID);
+      if (who.factionID) ids.add(who.factionID);
     }
   }
   return [...ids];
 }
+
+/** 区间里的汇总单元：玩家击杀一场，纯 NPC 击杀另算一场 */
+export const rangeUnits = (engagements: Engagement[], kills: BattleKill[]): BattleUnit[] =>
+  [false, true].flatMap((npc) => {
+    const picked = kills.filter((kill) => isNpcKill(kill) === npc);
+    if (!picked.length) return [];
+    return [
+      unitOfRange(
+        engagements.filter((e) => isNpcOnly(e.kills) === npc),
+        picked,
+      ),
+    ];
+  });
 
 /** 区间汇总：区间里的全部击杀合成一个"战斗"单元，下一级是各处遭遇 */
 export const unitOfRange = (engagements: Engagement[], kills: BattleKill[]): BattleUnit => {
@@ -132,7 +155,8 @@ export const unitOfRange = (engagements: Engagement[], kills: BattleKill[]): Bat
   );
   const children = engagements.map(unitOfEngagement);
   const systems: number[] = [];
-  for (const kill of sorted) if (!systems.includes(kill.solarSystemID)) systems.push(kill.solarSystemID);
+  for (const kill of sorted)
+    if (!systems.includes(kill.solarSystemID)) systems.push(kill.solarSystemID);
   return {
     id: sorted[0]?.killmailID ?? 0,
     level: 'battle',

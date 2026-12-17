@@ -15,7 +15,7 @@ const MAX_ATTEMPTS: u32 = 4;
 /// 用户请求最多等闸门这么久，等不到就让调用方回 503。
 pub const INTERACTIVE_WAIT: Duration = Duration::from_secs(5);
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum EsiError {
     /// 连不上或超时
     Network(String),

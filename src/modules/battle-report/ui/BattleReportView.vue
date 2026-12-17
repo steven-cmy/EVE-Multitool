@@ -39,8 +39,19 @@
                 {{ $t('br.input.addKill') }}
               </n-button>
               <span v-for="id in extraKills" :key="id" class="br-chip">
-                <a :href="`https://zkillboard.com/kill/${id}/`" target="_blank" rel="noopener noreferrer">{{ id }}</a>
-                <button type="button" :title="$t('br.input.removeKill')" @click="removeExtraKill(id)">×</button>
+                <a
+                  :href="`https://zkillboard.com/kill/${id}/`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ id }}</a
+                >
+                <button
+                  type="button"
+                  :title="$t('br.input.removeKill')"
+                  @click="removeExtraKill(id)"
+                >
+                  ×
+                </button>
               </span>
             </div>
           </div>
@@ -132,6 +143,10 @@
             $t(mode === 'kill' ? 'br.level.hintKill' : 'br.level.hintRange')
           }}</span>
         </div>
+        <div v-if="sharedAt" class="br-snapshot" role="status">
+          <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
+          <n-button size="small" @click="requery">{{ $t('br.save.openLive') }}</n-button>
+        </div>
         <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
         <p v-if="zkbPending > 0" class="br-note" role="status">
           {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
@@ -154,25 +169,53 @@
         <div v-else-if="units.length" class="br-layout">
           <aside class="br-list" :aria-label="$t('br.results.title')">
             <h2>{{ $t(`br.level.${level}`) }}</h2>
-            <button
-              v-for="entry in units"
-              :key="entry.unit.id"
-              type="button"
-              class="br-item"
-              :class="{ 'is-active': entry.unit.id === selectedId }"
-              @click="selectedId = entry.unit.id"
+            <n-button
+              v-if="level === 'battle' && !rangeExpansion && checked.size >= 2"
+              size="small"
+              type="primary"
+              @click="mergeChecked"
             >
-              <span class="num">{{ formatUtc(Date.parse(entry.unit.startedAt)) }}</span>
-              <span>{{ systemList(entry.unit.systems) }}</span>
-              <span class="br-muted">
-                {{
-                  $t('br.results.item', {
-                    kills: entry.unit.kills.length,
-                    isk: formatCompactPrice(entry.isk),
-                  })
-                }}
-              </span>
-            </button>
+              {{ $t('br.similar.mergeSelected', { count: checked.size }) }}
+            </n-button>
+            <template v-for="entry in units" :key="entry.unit.id">
+              <div class="br-item-row">
+                <input
+                  v-if="
+                    level === 'battle' &&
+                    !rangeExpansion &&
+                    units.length > 1 &&
+                    !isNpcOnly(entry.unit.kills)
+                  "
+                  type="checkbox"
+                  class="br-pick"
+                  :checked="isChecked(entry.unit.id)"
+                  :aria-label="$t('br.similar.select')"
+                  @change="toggleChecked(entry.unit.id)"
+                />
+                <div class="br-item-col">
+                  <button
+                    type="button"
+                    class="br-item"
+                    :class="{ 'is-active': entry.unit.id === selectedId }"
+                    @click="selectedId = entry.unit.id"
+                  >
+                    <span class="num">{{ formatUtc(Date.parse(entry.unit.startedAt)) }}</span>
+                    <span>{{ systemList(entry.unit.systems) }}</span>
+                    <span class="br-muted">
+                      {{
+                        $t('br.results.item', {
+                          kills: entry.unit.kills.length,
+                          isk: formatCompactPrice(entry.isk),
+                        })
+                      }}
+                    </span>
+                    <span v-if="entry.unit.merged" class="br-tag">{{
+                      $t('br.similar.merged', { count: entry.unit.merged.length })
+                    }}</span>
+                  </button>
+                </div>
+              </div>
+            </template>
           </aside>
 
           <div v-if="current" class="br-detail">
@@ -200,12 +243,97 @@
                 }}</span>
                 <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
                 <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
+                <template
+                  v-if="level === 'battle' && !rangeExpansion && !isNpcOnly(current.unit.kills)"
+                >
+                  <n-button
+                    v-if="current.unit.merged"
+                    size="small"
+                    @click="restoreUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.split') }}
+                  </n-button>
+                  <n-button
+                    v-else-if="current.unit.splitFrom !== undefined"
+                    size="small"
+                    @click="restoreUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.restore') }}
+                  </n-button>
+                  <n-button
+                    v-else-if="(current.unit.children?.length ?? 0) > 1"
+                    size="small"
+                    @click="splitUnit(current.unit)"
+                  >
+                    {{ $t('br.similar.splitToEngagements') }}
+                  </n-button>
+                </template>
                 <n-button size="small" :loading="sharing" @click="copyShare">
                   {{ $t('br.share.copy') }}
                 </n-button>
                 <span v-if="shareStatus" class="br-note" role="status">{{ shareStatus }}</span>
+                <n-button size="small" type="primary" :loading="saving" @click="save">
+                  {{ $t('br.save.button') }}
+                </n-button>
+                <span v-if="saveStatus" class="br-note" role="status">{{ saveStatus }}</span>
+                <span v-if="saveError" class="br-error" role="alert">{{ saveError }}</span>
               </div>
             </header>
+
+            <section v-if="operationList.report" class="br-oplist">
+              <header class="br-oplist-head">
+                <div>
+                  <h3>{{ $t('br.opList.title', { count: operationList.rows.length }) }}</h3>
+                  <p class="br-note">{{ $t('br.opList.hint') }}</p>
+                </div>
+                <n-button
+                  v-if="operationList.rows.length"
+                  size="small"
+                  class="br-oplist-all"
+                  @click="addRows(operationList.rows)"
+                >
+                  {{ $t('br.opList.addAll') }}
+                </n-button>
+              </header>
+              <p v-if="operationList.loading" class="br-note" role="status">
+                {{ $t('br.opList.loading') }}
+              </p>
+              <p v-else-if="operationList.error" class="br-error" role="alert">
+                {{ $t('br.opList.error', { message: operationList.error }) }}
+              </p>
+              <p v-else-if="!operationList.rows.length" class="br-note">
+                {{ $t('br.opList.none') }}
+              </p>
+              <ul v-else>
+                <li v-for="row in operationList.rows" :key="row.battle.id" class="br-oplist-row">
+                  <button type="button" class="br-oplist-main" @click="selectRow(row)">
+                    <span class="num">{{ formatUtc(Date.parse(row.battle.startedAt)) }}</span>
+                    <span>{{ systemList(row.battle.systems) }}</span>
+                    <span v-if="row.opponents.length">
+                      {{
+                        $t('br.opList.versus', {
+                          name: row.opponents.slice(0, 2).map(partyName).join(', '),
+                        })
+                      }}
+                    </span>
+                    <span class="br-muted">
+                      {{ $t('br.opList.kills', { count: row.battle.kills.length }) }}
+                    </span>
+                    <span class="br-muted">
+                      {{
+                        $t('br.opList.returned', {
+                          side: sideLabel(row.reportSideId),
+                          count: row.returned,
+                        })
+                      }}
+                    </span>
+                  </button>
+                  <n-button size="tiny" class="br-oplist-add" @click="addRows([row])">
+                    {{ $t('br.opList.add') }}
+                  </n-button>
+                </li>
+              </ul>
+            </section>
 
             <div class="br-teams">
               <section
@@ -248,6 +376,9 @@
                   </div>
                 </dl>
                 <ul class="br-groups">
+                  <li v-if="row.partyKeys.includes('npc')">
+                    <span class="br-group-name">NPC</span>
+                  </li>
                   <li v-for="group in pilotData.get(row.id)?.groups ?? []" :key="group.party">
                     <EveImage
                       :category="partyCategory(group.party)"
@@ -263,9 +394,15 @@
                       rel="noopener noreferrer"
                       >{{ groupParts(row.id, group.party).main }}</a
                     >
-                    <span v-if="groupCorpIds(row.id, group.party).length" class="br-muted br-group-corps">
+                    <span
+                      v-if="groupCorpIds(row.id, group.party).length"
+                      class="br-muted br-group-corps"
+                    >
                       ·
-                      <template v-for="(corpID, i) in groupCorpIds(row.id, group.party)" :key="corpID">
+                      <template
+                        v-for="(corpID, i) in groupCorpIds(row.id, group.party)"
+                        :key="corpID"
+                      >
                         <template v-if="i">, </template>
                         <a
                           class="br-zk"
@@ -310,7 +447,9 @@
                         class="br-arrow"
                         :title="$t('br.detail.moveRight')"
                         :aria-label="$t('br.detail.moveRight')"
-                        @click="moveParty(key, index === rows.length - 1 ? NEW_SIDE : rows[index + 1]!.id)"
+                        @click="
+                          moveParty(key, index === rows.length - 1 ? NEW_SIDE : rows[index + 1]!.id)
+                        "
                       >
                         ▶
                       </button>
@@ -390,7 +529,10 @@
                         <span v-if="nearName(child.locationID)" class="br-muted">
                           · {{ $t('br.children.near', { name: nearName(child.locationID) }) }}
                         </span>
-                        <span v-if="child.offsetKm !== undefined && !nearName(child.locationID)" class="br-muted">
+                        <span
+                          v-if="child.offsetKm !== undefined && !nearName(child.locationID)"
+                          class="br-muted"
+                        >
                           ·
                           {{
                             $t('br.children.offset', {
@@ -462,119 +604,128 @@
                             v-for="pilot in pilotData.get(row.id)?.pilots ?? []"
                             :key="pilot.characterID"
                           >
-                          <tr :class="{ 'is-lost': pilot.losses > 0 }">
-                            <td>
-                              <div class="br-pilot">
-                                <EveImage
-                                  category="types"
-                                  :id="pilot.ships[0]"
-                                  :size="32"
-                                  :title="pilot.ships.map(shipName).join(', ')"
-                                  :href="lossUrl(pilot.shipRows[0]?.killmailID, pilot.shipRows[0]?.shipTypeID)"
-                                />
-                                <div class="br-pilot-text">
-                                  <strong>
-                                    <a
-                                      class="br-zk"
-                                      :href="zkillEntityUrl('character', pilot.characterID)"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      >{{ characterName(pilot.characterID) }}</a
-                                    >
-                                  </strong>
-                                  <span class="br-muted br-pilot-org">
-                                    <a
-                                      v-if="pilot.allianceID"
-                                      class="br-zk"
-                                      :href="zkillEntityUrl('alliance', pilot.allianceID)"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      >{{ nameOf(pilot.allianceID) }}</a
-                                    >
-                                    <template v-if="pilot.allianceID && pilot.corporationID"> · </template>
-                                    <a
-                                      v-if="pilot.corporationID"
-                                      class="br-zk"
-                                      :href="zkillEntityUrl('corporation', pilot.corporationID)"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      >{{ nameOf(pilot.corporationID) }}</a
-                                    >
-                                  </span>
-                                  <span class="br-muted">
-                                    {{ shipName(pilot.ships[0] ?? 0) }}
-                                    <button
-                                      v-if="pilot.shipRows.length > 1"
-                                      type="button"
-                                      class="br-ship-toggle"
-                                      :aria-expanded="isShipsOpen(row.id, pilot.characterID)"
-                                      @click="toggleShips(row.id, pilot.characterID)"
-                                    >
-                                      {{ isShipsOpen(row.id, pilot.characterID) ? '▾' : '▸' }}
-                                      {{ $t('br.pilots.shipTypes', { count: pilot.shipUse.length }) }}
-                                    </button>
-                                  </span>
-                                </div>
-                                <span class="br-pilot-orgs">
-                                  <EveImage
-                                    v-if="pilot.corporationID"
-                                    category="corporations"
-                                    :id="pilot.corporationID"
-                                    :size="24"
-                                    :title="entityNames.get(pilot.corporationID)"
-                                    :href="zkillEntityUrl('corporation', pilot.corporationID)"
-                                  />
-                                  <EveImage
-                                    v-if="pilot.allianceID"
-                                    category="alliances"
-                                    :id="pilot.allianceID"
-                                    :size="24"
-                                    :title="entityNames.get(pilot.allianceID)"
-                                    :href="zkillEntityUrl('alliance', pilot.allianceID)"
-                                  />
-                                </span>
-                              </div>
-                            </td>
-                            <td class="num">
-                              {{ formatDamage(pilot.damage) }}
-                              <span class="br-muted">
-                                ({{
-                                  percent(shareOf(pilot.damage, pilotData.get(row.id)?.damage))
-                                }})
-                              </span>
-                            </td>
-                            <td class="num">{{ pilot.kills }}</td>
-                            <td class="num">
-                              {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
-                            </td>
-                          </tr>
-                          <template v-if="isShipsOpen(row.id, pilot.characterID)">
-                            <tr
-                              v-for="use in pilot.shipRows"
-                              :key="`${use.shipTypeID}-${use.killmailID ?? 'alive'}`"
-                              class="br-ship-use"
-                              :class="{ 'is-lost': use.losses > 0 }"
-                            >
+                            <tr :class="{ 'is-lost': pilot.losses > 0 }">
                               <td>
-                                <div class="br-pilot br-pilot-ship">
+                                <div class="br-pilot">
                                   <EveImage
                                     category="types"
-                                    :id="use.shipTypeID"
-                                    :size="24"
-                                    :href="lossUrl(use.killmailID, use.shipTypeID)"
+                                    :id="pilot.ships[0]"
+                                    :size="32"
+                                    :title="pilot.ships.map(shipName).join(', ')"
+                                    :href="
+                                      lossUrl(
+                                        pilot.shipRows[0]?.killmailID,
+                                        pilot.shipRows[0]?.shipTypeID,
+                                      )
+                                    "
                                   />
-                                  <span>{{ shipName(use.shipTypeID) }}</span>
+                                  <div class="br-pilot-text">
+                                    <strong>
+                                      <a
+                                        class="br-zk"
+                                        :href="zkillEntityUrl('character', pilot.characterID)"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{{ characterName(pilot.characterID) }}</a
+                                      >
+                                    </strong>
+                                    <span class="br-muted br-pilot-org">
+                                      <a
+                                        v-if="pilot.allianceID"
+                                        class="br-zk"
+                                        :href="zkillEntityUrl('alliance', pilot.allianceID)"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{{ nameOf(pilot.allianceID) }}</a
+                                      >
+                                      <template v-if="pilot.allianceID && pilot.corporationID">
+                                        ·
+                                      </template>
+                                      <a
+                                        v-if="pilot.corporationID"
+                                        class="br-zk"
+                                        :href="zkillEntityUrl('corporation', pilot.corporationID)"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{{ nameOf(pilot.corporationID) }}</a
+                                      >
+                                    </span>
+                                    <span class="br-muted">
+                                      {{ shipName(pilot.ships[0] ?? 0) }}
+                                      <button
+                                        v-if="pilot.shipRows.length > 1"
+                                        type="button"
+                                        class="br-ship-toggle"
+                                        :aria-expanded="isShipsOpen(row.id, pilot.characterID)"
+                                        @click="toggleShips(row.id, pilot.characterID)"
+                                      >
+                                        {{ isShipsOpen(row.id, pilot.characterID) ? '▾' : '▸' }}
+                                        {{
+                                          $t('br.pilots.shipTypes', { count: pilot.shipUse.length })
+                                        }}
+                                      </button>
+                                    </span>
+                                  </div>
+                                  <span class="br-pilot-orgs">
+                                    <EveImage
+                                      v-if="pilot.corporationID"
+                                      category="corporations"
+                                      :id="pilot.corporationID"
+                                      :size="24"
+                                      :title="entityNames.get(pilot.corporationID)"
+                                      :href="zkillEntityUrl('corporation', pilot.corporationID)"
+                                    />
+                                    <EveImage
+                                      v-if="pilot.allianceID"
+                                      category="alliances"
+                                      :id="pilot.allianceID"
+                                      :size="24"
+                                      :title="entityNames.get(pilot.allianceID)"
+                                      :href="zkillEntityUrl('alliance', pilot.allianceID)"
+                                    />
+                                  </span>
                                 </div>
                               </td>
                               <td class="num">
-                                {{ use.damage > 0 ? formatDamage(use.damage) : '—' }}
+                                {{ formatDamage(pilot.damage) }}
+                                <span class="br-muted">
+                                  ({{
+                                    percent(shareOf(pilot.damage, pilotData.get(row.id)?.damage))
+                                  }})
+                                </span>
                               </td>
-                              <td class="num">{{ use.kills }}</td>
+                              <td class="num">{{ pilot.kills }}</td>
                               <td class="num">
-                                {{ use.losses ? formatCompactPrice(use.lostValue) : '—' }}
+                                {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
                               </td>
                             </tr>
-                          </template>
+                            <template v-if="isShipsOpen(row.id, pilot.characterID)">
+                              <tr
+                                v-for="use in pilot.shipRows"
+                                :key="`${use.shipTypeID}-${use.killmailID ?? 'alive'}`"
+                                class="br-ship-use"
+                                :class="{ 'is-lost': use.losses > 0 }"
+                              >
+                                <td>
+                                  <div class="br-pilot br-pilot-ship">
+                                    <EveImage
+                                      category="types"
+                                      :id="use.shipTypeID"
+                                      :size="24"
+                                      :href="lossUrl(use.killmailID, use.shipTypeID)"
+                                    />
+                                    <span>{{ shipName(use.shipTypeID) }}</span>
+                                  </div>
+                                </td>
+                                <td class="num">
+                                  {{ use.damage > 0 ? formatDamage(use.damage) : '—' }}
+                                </td>
+                                <td class="num">{{ use.kills }}</td>
+                                <td class="num">
+                                  {{ use.losses ? formatCompactPrice(use.lostValue) : '—' }}
+                                </td>
+                              </tr>
+                            </template>
                           </template>
                         </tbody>
                       </table>
@@ -606,7 +757,10 @@
                                   :href="zkillShipUrl(ship.shipTypeID)"
                                 />
                                 <strong>{{ shipName(ship.shipTypeID) }}</strong>
-                                <TechBadge v-if="techOf(ship.shipTypeID)" :tech="techOf(ship.shipTypeID)!" />
+                                <TechBadge
+                                  v-if="techOf(ship.shipTypeID)"
+                                  :tech="techOf(ship.shipTypeID)!"
+                                />
                               </div>
                             </td>
                             <td class="num">{{ ship.pilots }}</td>
@@ -664,7 +818,10 @@
                         <EveImage category="types" :id="ship.shipTypeID" :size="24" />
                         <span class="br-bar-name">
                           {{ shipName(ship.shipTypeID) }}
-                          <TechBadge v-if="techOf(ship.shipTypeID)" :tech="techOf(ship.shipTypeID)!" />
+                          <TechBadge
+                            v-if="techOf(ship.shipTypeID)"
+                            :tech="techOf(ship.shipTypeID)!"
+                          />
                           <span class="br-muted">×{{ ship.pilots }}</span>
                         </span>
                         <span class="br-bar-track">
@@ -778,7 +935,10 @@
                         <td>
                           <EveImage category="types" :id="row.shipTypeID" :size="20" />
                           {{ shipName(row.shipTypeID) }}
-                          <TechBadge v-if="techOf(row.shipTypeID)" :tech="techOf(row.shipTypeID)!" />
+                          <TechBadge
+                            v-if="techOf(row.shipTypeID)"
+                            :tech="techOf(row.shipTypeID)!"
+                          />
                         </td>
                         <td class="br-victim">
                           <a
@@ -822,7 +982,12 @@
                               >{{ nameOf(row.victimAllianceID) }}</a
                             >
                           </div>
-                          <template v-if="!row.victimCharacterID && !row.victimCorporationID && !row.victimAllianceID"
+                          <template
+                            v-if="
+                              !row.victimCharacterID &&
+                              !row.victimCorporationID &&
+                              !row.victimAllianceID
+                            "
                             >—</template
                           >
                         </td>
@@ -843,11 +1008,7 @@
                 <p class="br-note">{{ $t('br.kills.hint') }}</p>
               </n-tab-pane>
 
-              <n-tab-pane
-                v-if="current.unit.links?.length"
-                name="parts"
-                :tab="$t('br.tabs.parts')"
-              >
+              <n-tab-pane v-if="current.unit.links?.length" name="parts" :tab="$t('br.tabs.parts')">
                 <h3>{{ $t('br.composition.title') }}</h3>
                 <div class="br-teams">
                   <section
@@ -914,6 +1075,7 @@ import { formatCompactPrice } from '@/shared/price/format';
 import TechBadge from '@/modules/battle-report/ui/TechBadge.vue';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
+import { isNpcOnly } from '@/modules/battle-report/domain/engagement';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import {
@@ -927,6 +1089,11 @@ import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
 import { useBrCelestials } from '@/modules/battle-report/ui/useBrCelestials';
 import { useBrSystemSearch } from '@/modules/battle-report/ui/useBrSystemSearch';
+import { useBrOperationList } from '@/modules/battle-report/ui/useBrOperationList';
+import type { OperationCandidate } from '@/modules/battle-report/domain/operationList';
+import { useBrSnapshot } from '@/modules/battle-report/ui/useBrSnapshot';
+import { useBrBattleList } from '@/modules/battle-report/ui/useBrBattleList';
+import { editsFromQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
 import { useBrDetail } from '@/modules/battle-report/ui/useBrDetail';
@@ -968,6 +1135,10 @@ const {
   expanding,
   expandError,
   manual,
+  battleEdits,
+  operationPool,
+  shareCode,
+  sharedAt,
   searchedSystem,
   selectedId,
   entityNames,
@@ -1008,6 +1179,8 @@ const {
   isManual,
   timeline,
 } = useBrUnits({
+  operationPool,
+  battleEdits,
   result,
   seedEngagementId,
   i18n,
@@ -1053,6 +1226,8 @@ const {
 } = useBrDetail({
   route,
   router,
+  battleEdits,
+  shareCode,
   shipGroups,
   i18n,
   shipVolumes,
@@ -1062,6 +1237,8 @@ const {
   current,
   partyName,
 });
+const { checked, isChecked, toggleChecked, mergeChecked, splitUnit, restoreUnit, addToReport } =
+  useBrBattleList({ battleEdits, selectedId });
 const { sharing, shareStatus, copyShare } = useBrShare({
   current,
   systemList,
@@ -1133,6 +1310,38 @@ const {
   pendingState,
   loading,
 });
+const { operationList } = useBrOperationList({
+  target: () => {
+    const entry = current.value;
+    if (level.value !== 'battle' || rangeExpansion.value || !entry) return undefined;
+    if (isNpcOnly(entry.unit.kills)) return undefined;
+    return { report: entry.unit, assignment: entry.analysis.assignment };
+  },
+  unitList: () => unitList.value,
+  pool: operationPool,
+  loadLabels,
+  generation: () => result.value,
+});
+/** 行动列表里「回来的是哪一边」：沿用「第 N 方: 前两个名字」的写法 */
+const sideLabel = (sideId: string): string => {
+  const sides = current.value?.analysis.sides ?? [];
+  const index = sides.findIndex((side) => side.id === sideId);
+  const names = (sides[index]?.parties ?? []).slice(0, 2).map(partyName).join(', ');
+  return i18n.t('br.detail.side', { n: index + 1 }) + ': ' + names;
+};
+const addRows = (picked: OperationCandidate[]) => {
+  const report = operationList.value.report;
+  if (report) {
+    addToReport(
+      report,
+      picked.map((row) => row.battle.id),
+    );
+  }
+};
+/** 点一行：这场在左侧列表里时选中它；新查到、还没加入的只能加入 */
+const selectRow = (row: OperationCandidate) => {
+  if (unitList.value.some((unit) => unit.id === row.battle.id)) selectedId.value = row.battle.id;
+};
 const { onModeChange, run } = useBrRun({
   mode,
   zkbState,
@@ -1157,6 +1366,7 @@ const { onModeChange, run } = useBrRun({
   entityNames,
   ourSideId,
   manual,
+  battleEdits,
   searchedSystem,
   rangeExpansion,
   rangeNote,
@@ -1171,34 +1381,35 @@ const { onModeChange, run } = useBrRun({
   withListMode,
 });
 
-onMounted(async () => {
-  if (route.query.view === 'ship') listMode.value = 'ship';
-  const { kill, system, time } = route.query;
+/** 按一套查询参数发起查询（地址栏里的，或者快照里保存的）；返回是否真的查了 */
+const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> => {
+  if (query.view === 'ship') listMode.value = 'ship';
+  const { kill, system, time } = query;
   if (typeof kill === 'string') {
     mode.value = 'kill';
     killText.value = kill;
-    const more = typeof route.query.kills === 'string' ? route.query.kills : '';
+    const more = typeof query.kills === 'string' ? query.kills : '';
     extraKills.value = more
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
     await run();
-  } else if (typeof route.query.campaign === 'string') {
+  } else if (typeof query.campaign === 'string') {
     mode.value = 'campaign';
     const organizationLink = (value: string) =>
       `${value.startsWith('a:') ? '/alliance/' : '/corporation/'}${value.slice(2)}`;
-    partyText.value = organizationLink(route.query.campaign);
-    if (typeof route.query.vs === 'string') opponentText.value = organizationLink(route.query.vs);
-    fromText.value = typeof route.query.from === 'string' ? route.query.from : '';
-    toText.value = typeof route.query.to === 'string' ? route.query.to : '';
+    partyText.value = organizationLink(query.campaign);
+    if (typeof query.vs === 'string') opponentText.value = organizationLink(query.vs);
+    fromText.value = typeof query.from === 'string' ? query.from : '';
+    toText.value = typeof query.to === 'string' ? query.to : '';
     await run();
-  } else if (typeof route.query.systems === 'string' || typeof system === 'string') {
+  } else if (typeof query.systems === 'string' || typeof system === 'string') {
     mode.value = 'system';
-    const ids = (typeof route.query.systems === 'string' ? route.query.systems : String(system))
+    const ids = (typeof query.systems === 'string' ? query.systems : String(system))
       .split(',')
       .map((value) => Number(value))
       .filter((value) => Number.isSafeInteger(value) && value > 0);
-    if (!ids.length) return;
+    if (!ids.length) return false;
     const rows = await Promise.all(ids.map((id) => getSystemRow(id).catch(() => undefined)));
     for (const row of rows) {
       if (row) systemRows.value.set(row[0], row);
@@ -1206,19 +1417,52 @@ onMounted(async () => {
     systemRows.value = new Map(systemRows.value);
     systemSearchRows.value = rows.filter((row): row is SdeSystemSearchRow => !!row);
     systemIDs.value = ids;
-    if (typeof route.query.from === 'string' && typeof route.query.to === 'string') {
-      fromText.value = route.query.from;
-      toText.value = route.query.to;
+    if (typeof query.from === 'string' && typeof query.to === 'string') {
+      fromText.value = query.from;
+      toText.value = query.to;
     } else if (typeof time === 'string') {
       // 旧链接：单个时间点，取前后各一小时
       const at = parseUtcTime(time);
-      if (at === undefined) return;
+      if (at === undefined) return false;
       fromText.value = formatUtc(at - 3_600_000);
       toText.value = formatUtc(at + 3_600_000);
     } else {
-      return;
+      return false;
     }
     await run();
+  }
+  return result.value !== null;
+};
+const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapshot({
+  operationPool,
+  route,
+  router,
+  i18n,
+  level,
+  selectedId,
+  ourSideId,
+  manual,
+  battleEdits,
+  result,
+  expansion,
+  opExpansion,
+  shareCode,
+  sharedAt,
+  error,
+  withListMode,
+  startFromQuery: (query) => startFromQuery(query),
+  stopZkbRefresh,
+});
+onMounted(async () => {
+  if (typeof route.query.share === 'string' && route.query.share) {
+    await openShare(route.query.share);
+    return;
+  }
+  const initialEdits = editsFromQuery(route.query.bm, route.query.bs, route.query.ba);
+  const ran = await startFromQuery(route.query);
+  // 链接里带的手动合并/拆开：等战斗列表出来之后再套上
+  if (ran && (initialEdits.merges.length || initialEdits.splits.length)) {
+    battleEdits.value = initialEdits;
   }
 });
 </script>
@@ -1296,6 +1540,45 @@ onMounted(async () => {
   border-radius: var(--radius);
   cursor: pointer;
   font: inherit;
+}
+.br-snapshot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.br-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.br-item-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.br-item-col .br-item {
+  width: 100%;
+}
+.br-pick {
+  margin-top: var(--s4);
+}
+.br-tag {
+  align-self: flex-start;
+  padding: 0 var(--s2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+}
+.br-item-actions {
+  display: flex;
+  gap: var(--s3);
 }
 .br-item.is-active {
   border-color: var(--accent);
@@ -1664,5 +1947,51 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   gap: var(--s4);
+}
+.br-oplist {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.br-oplist-head {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.br-oplist-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.br-oplist ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.br-oplist-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+
+.br-oplist-main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 </style>

@@ -2,6 +2,8 @@
  * 市场统计的纯函数（不依赖 axios / Dexie / Vue），方便单测与以后放进 Worker。
  */
 
+
+import type { RegionalAverage } from './source';
 /** 只保留统计需要的字段，ESI 返回的完整订单结构可以结构化赋给它 */
 export interface MarketOrder {
   is_buy_order: boolean;
@@ -36,6 +38,8 @@ export interface MarketStats {
   buy: MarketSideStats;
   sell: MarketSideStats;
   fetchedAt: number;
+  /** 最近一个完整交易日的星域均价；只有自建后端的统计带，没有数据时为 null */
+  regionalAverage?: RegionalAverage | null;
 }
 
 /** 5% */

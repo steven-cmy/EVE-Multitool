@@ -1,0 +1,9 @@
+{"name":"several orders at the same price","stationId":null,"quantity":12,
+"orders":[
+{"is_buy_order":false,"price":10,"volume_remain":5},
+{"is_buy_order":false,"price":10,"volume_remain":5},
+{"is_buy_order":false,"price":10,"volume_remain":5},
+{"is_buy_order":true,"price":8,"volume_remain":4},
+{"is_buy_order":true,"price":8,"volume_remain":4}],
+"buy":{"filled":8,"total":64,"average":8,"short":true},
+"sell":{"filled":12,"total":120,"average":10,"short":false}}

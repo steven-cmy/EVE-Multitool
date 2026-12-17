@@ -144,8 +144,17 @@ export async function findTypeByExactName(name: string): Promise<number | undefi
   return map.get(key);
 }
 
-/** typeID → 搜索行（名称、分组等），用于给已知 typeID 的列表补名称 */
-export async function getSearchRowMap(): Promise<Map<number, SdeSearchRow>> {
-  const index = await loadSearchIndex();
-  return new Map(index.types.map((row) => [row[0], row]));
+let searchRowMap: Promise<Map<number, SdeSearchRow>> | null = null;
+
+/** typeID → 搜索行（名称、分组、体积、元组别等），用于给已知 typeID 的列表补名称与资料；整个会话只建一次 */
+export function getSearchRowMap(): Promise<Map<number, SdeSearchRow>> {
+  if (!searchRowMap) {
+    searchRowMap = loadSearchIndex()
+      .then((index) => new Map(index.types.map((row) => [row[0], row])))
+      .catch((error) => {
+        searchRowMap = null;
+        throw error;
+      });
+  }
+  return searchRowMap;
 }

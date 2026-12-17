@@ -5,6 +5,7 @@ import type { SideDamage } from '@/modules/battle-report/domain/pilots';
 import { zkillKillUrl, zkillShipUrl } from '@/modules/battle-report/domain/killList';
 import { OTHER_SIDE } from '@/modules/battle-report/domain/sides';
 import { OTHER_COLOR, sideColor } from '@/modules/battle-report/domain/colors';
+import { editsToQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
@@ -12,7 +13,15 @@ import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
 
 export type BrDetailDeps = Pick<
   ReturnType<typeof useBrBase>,
-  'route' | 'router' | 'shipGroups' | 'i18n' | 'shipVolumes' | 'shipTech' | 'entityNames'
+  | 'route'
+  | 'router'
+  | 'battleEdits'
+  | 'shareCode'
+  | 'shipGroups'
+  | 'i18n'
+  | 'shipVolumes'
+  | 'shipTech'
+  | 'entityNames'
 > &
   Pick<ReturnType<typeof useBrSides>, 'rows'> &
   Pick<ReturnType<typeof useBrUnits>, 'current'> &
@@ -22,6 +31,8 @@ export function useBrDetail(deps: BrDetailDeps) {
   const {
     route,
     router,
+    battleEdits,
+    shareCode,
     shipGroups,
     i18n,
     shipVolumes,
@@ -34,11 +45,17 @@ export function useBrDetail(deps: BrDetailDeps) {
   const detailTab = ref('involved');
   /** 「参战」和「伤害」两个标签页共用：按飞行员还是按船体统计；也写进链接，默认飞行员 */
   const listMode = ref<'pilot' | 'ship'>('pilot');
-  const withListMode = (query: Record<string, string>): Record<string, string> =>
-    listMode.value === 'ship' ? { ...query, view: 'ship' } : query;
-  watch(listMode, () => {
+  const withListMode = (query: Record<string, string>): Record<string, string> => ({
+    ...query,
+    ...(listMode.value === 'ship' ? { view: 'ship' } : {}),
+    ...(shareCode.value ? { share: shareCode.value } : {}),
+    ...editsToQuery(battleEdits.value),
+  });
+  watch([listMode, battleEdits], () => {
     const rest = Object.fromEntries(
-      Object.entries(route.query as Record<string, string>).filter(([key]) => key !== 'view'),
+      Object.entries(route.query as Record<string, string>).filter(
+        ([key]) => key !== 'view' && key !== 'bm' && key !== 'bs',
+      ),
     );
     router.replace({ query: withListMode(rest) }).catch(() => undefined);
   });
@@ -81,7 +98,8 @@ export function useBrDetail(deps: BrDetailDeps) {
       : 0;
   });
   const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
-  const partyCategory = (key: string) => (key.startsWith('a:') ? 'alliances' : 'corporations');
+  const partyCategory = (key: string) =>
+    key.startsWith('a:') ? 'alliances' : key.startsWith('p:') ? 'characters' : 'corporations';
   const partyId = (key: string) => Number(key.slice(2));
   /** 死过的船链到那条击杀，没死过的链到 zKill 的船型页 */
   const lossUrl = (killmailID: number | undefined, shipTypeID?: number): string | undefined =>
@@ -105,7 +123,7 @@ export function useBrDetail(deps: BrDetailDeps) {
     [nameOf(pilot.allianceID), nameOf(pilot.corporationID)].filter(Boolean).join(' · ');
   /** 一个参与方写成"联盟名 · 军团名"：联盟在前；没有联盟时军团名占联盟的位置，只写一个名字 */
   const groupParts = (sideId: string, party: string): { main: string; sub: string } => {
-    if (party.startsWith('c:')) return { main: partyName(party), sub: '' };
+    if (!party.startsWith('a:')) return { main: partyName(party), sub: '' };
     return { main: partyName(party), sub: groupCorps(sideId, party) };
   };
   /** 联盟下面实际出现的军团名 */

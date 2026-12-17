@@ -1,0 +1,8 @@
+{"name":"same price multiple orders (type 34)",
+"stationId":null,
+"quantity":8,
+"orders":[
+{"is_buy_order":false,"price":5,"volume_remain":3,"location_id":60003760},
+{"is_buy_order":false,"price":5,"volume_remain":7,"location_id":60003760}],
+"buy":{"filled":0,"total":0,"average":0,"short":true},
+"sell":{"filled":8,"total":40,"average":5,"short":false}}

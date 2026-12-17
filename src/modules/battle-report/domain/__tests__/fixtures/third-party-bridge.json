@@ -1,0 +1,1988 @@
+{
+  "positions": [
+    [30003829, -26305, 12046, 12769],
+    [30003836, -26309, 12688, 13318],
+    [30004985, -21504, 4310, 8673]
+  ],
+  "security": [
+    [30003829, 0.309963],
+    [30003836, 0.289309],
+    [30004985, 0.317772]
+  ],
+  "gates": [[30003829, 30003836]],
+  "kills": [
+    {
+      "killmailID": 140248525,
+      "hash": "",
+      "time": "2026-11-29T18:48:13Z",
+      "solarSystemID": 30003829,
+      "position": { "x": 119722473004.59329, "y": -259156869383.87845, "z": -93636526229.04813 },
+      "victim": {
+        "characterID": 2124851877,
+        "corporationID": 98812791,
+        "factionID": 500004,
+        "shipTypeID": 670,
+        "damageTaken": 451
+      },
+      "attackers": [
+        {
+          "characterID": 93216880,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 17619,
+          "damageDone": 228,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 223,
+          "finalBlow": true
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140248533,
+      "hash": "",
+      "time": "2026-11-29T18:48:55Z",
+      "solarSystemID": 30003829,
+      "position": { "x": 119722380780.12698, "y": -259156827737.03745, "z": -93636535426.39677 },
+      "victim": {
+        "characterID": 93957177,
+        "corporationID": 763255741,
+        "allianceID": 99015041,
+        "factionID": 500004,
+        "shipTypeID": 72872,
+        "damageTaken": 39109
+      },
+      "attackers": [
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 15299,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 7308,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 6386,
+          "finalBlow": false
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3370,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3247,
+          "finalBlow": true
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 2662,
+          "finalBlow": false
+        },
+        {
+          "characterID": 93216880,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 17619,
+          "damageDone": 837,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2121475828,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140248557,
+      "hash": "",
+      "time": "2026-11-29T18:50:02Z",
+      "solarSystemID": 30003829,
+      "position": { "x": 119722430331.08415, "y": -259156806646.16418, "z": -93636529062.6158 },
+      "victim": {
+        "characterID": 2122787917,
+        "corporationID": 763255741,
+        "allianceID": 99015041,
+        "factionID": 500004,
+        "shipTypeID": 585,
+        "damageTaken": 2597
+      },
+      "attackers": [
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 1254,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 445,
+          "finalBlow": false
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 421,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 240,
+          "finalBlow": false
+        },
+        {
+          "characterID": 93216880,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 17619,
+          "damageDone": 237,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2121475828,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140248654,
+      "hash": "",
+      "time": "2026-11-29T18:54:13Z",
+      "solarSystemID": 30003829,
+      "position": { "x": -160019235207.2843, "y": -31028667962.0267, "z": 12429566056.771626 },
+      "victim": {
+        "characterID": 2115836531,
+        "corporationID": 679900455,
+        "allianceID": 1354830081,
+        "factionID": 500001,
+        "shipTypeID": 32872,
+        "damageTaken": 4112
+      },
+      "attackers": [
+        {
+          "characterID": 2117909424,
+          "corporationID": 98715535,
+          "factionID": 500004,
+          "shipTypeID": 73796,
+          "damageDone": 2279,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112459221,
+          "corporationID": 98715535,
+          "factionID": 500004,
+          "shipTypeID": 73796,
+          "damageDone": 1816,
+          "finalBlow": true
+        },
+        { "factionID": 500004, "shipTypeID": 90854, "damageDone": 17, "finalBlow": false }
+      ]
+    },
+    {
+      "killmailID": 140248677,
+      "hash": "",
+      "time": "2026-11-29T18:55:13Z",
+      "solarSystemID": 30003829,
+      "position": { "x": -160019235387.74826, "y": -31028668173.218067, "z": 12429566154.070375 },
+      "victim": {
+        "characterID": 2115836531,
+        "corporationID": 679900455,
+        "allianceID": 1354830081,
+        "factionID": 500001,
+        "shipTypeID": 670,
+        "damageTaken": 478
+      },
+      "attackers": [
+        {
+          "characterID": 2112459221,
+          "corporationID": 98715535,
+          "factionID": 500004,
+          "shipTypeID": 73796,
+          "damageDone": 478,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140248791,
+      "hash": "",
+      "time": "2026-11-29T19:01:52Z",
+      "solarSystemID": 30003829,
+      "position": { "x": 119722471751.90433, "y": -259156865292.34827, "z": -93636535152.60876 },
+      "victim": {
+        "characterID": 2121475828,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 32872,
+        "damageTaken": 4765
+      },
+      "attackers": [
+        {
+          "characterID": 2117909424,
+          "corporationID": 98715535,
+          "factionID": 500004,
+          "shipTypeID": 73796,
+          "damageDone": 3121,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2112459221,
+          "corporationID": 98715535,
+          "factionID": 500004,
+          "shipTypeID": 73796,
+          "damageDone": 1644,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140248796,
+      "hash": "",
+      "time": "2026-11-29T19:02:15Z",
+      "solarSystemID": 30003829,
+      "position": { "x": 119722468792.81285, "y": -259156864177.3136, "z": -93636527745.10738 },
+      "victim": {
+        "characterID": 2117909424,
+        "corporationID": 98715535,
+        "factionID": 500004,
+        "shipTypeID": 73796,
+        "damageTaken": 8027
+      },
+      "attackers": [
+        {
+          "characterID": 2121475828,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 670,
+          "damageDone": 3203,
+          "finalBlow": false
+        },
+        {
+          "characterID": 93216880,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 17619,
+          "damageDone": 2061,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 862,
+          "finalBlow": false
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 841,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 588,
+          "finalBlow": false
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 179,
+          "finalBlow": false
+        },
+        { "factionID": 500001, "shipTypeID": 90853, "damageDone": 148, "finalBlow": false },
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 145,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140248798,
+      "hash": "",
+      "time": "2026-11-29T19:02:25Z",
+      "solarSystemID": 30003829,
+      "position": { "x": 119722472555.02391, "y": -259156873909.45746, "z": -93636541634.22923 },
+      "victim": {
+        "characterID": 2112459221,
+        "corporationID": 98715535,
+        "factionID": 500004,
+        "shipTypeID": 73796,
+        "damageTaken": 9451
+      },
+      "attackers": [
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 4133,
+          "finalBlow": false
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 1610,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115836531,
+          "corporationID": 679900455,
+          "allianceID": 1354830081,
+          "factionID": 500001,
+          "damageDone": 1394,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 709,
+          "finalBlow": false
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 488,
+          "finalBlow": true
+        },
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 421,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 399,
+          "finalBlow": false
+        },
+        { "factionID": 500001, "shipTypeID": 90853, "damageDone": 297, "finalBlow": false },
+        {
+          "characterID": 93216880,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 17619,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249038,
+      "hash": "",
+      "time": "2026-11-29T19:15:21Z",
+      "solarSystemID": 30003829,
+      "position": { "x": -17122700110.02308, "y": 2400654834731.807, "z": 2053119714737.5596 },
+      "victim": {
+        "characterID": 93216880,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 17619,
+        "damageTaken": 1436
+      },
+      "attackers": [
+        {
+          "characterID": 2122787917,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 1035,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124718041,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 345,
+          "finalBlow": false
+        },
+        {
+          "characterID": 1001481856,
+          "corporationID": 98807228,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 56,
+          "finalBlow": true
+        },
+        { "factionID": 500027, "shipTypeID": 54579, "damageDone": 0, "finalBlow": false },
+        {
+          "characterID": 1637379381,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112459221,
+          "corporationID": 98715535,
+          "factionID": 500004,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 988165132,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 11387,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249055,
+      "hash": "",
+      "time": "2026-11-29T19:16:13Z",
+      "solarSystemID": 30003829,
+      "position": { "x": -17122700148.52308, "y": 2400654834770.307, "z": 2053119714699.0593 },
+      "victim": {
+        "characterID": 93216880,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 670,
+        "damageTaken": 480
+      },
+      "attackers": [
+        {
+          "characterID": 2122787917,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 402,
+          "finalBlow": false
+        },
+        {
+          "characterID": 1001481856,
+          "corporationID": 98807228,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 78,
+          "finalBlow": true
+        },
+        {
+          "characterID": 1637379381,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249059,
+      "hash": "",
+      "time": "2026-11-29T19:16:22Z",
+      "solarSystemID": 30003829,
+      "position": { "x": -17122700996.957083, "y": 2400654816503.597, "z": 2053119717482.97 },
+      "victim": {
+        "characterID": 2122313774,
+        "corporationID": 98824106,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 11172,
+        "damageTaken": 1991
+      },
+      "attackers": [
+        {
+          "characterID": 2122787917,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 689,
+          "finalBlow": true
+        },
+        {
+          "characterID": 1001481856,
+          "corporationID": 98807228,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 502,
+          "finalBlow": false
+        },
+        {
+          "characterID": 1645648256,
+          "corporationID": 98834246,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 483,
+          "finalBlow": false
+        },
+        {
+          "characterID": 321276265,
+          "corporationID": 98778569,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 276,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124718041,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 41,
+          "finalBlow": false
+        },
+        {
+          "characterID": 142363027,
+          "corporationID": 98807228,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 17841,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 988165132,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 11387,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 1637379381,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124750707,
+          "corporationID": 98829294,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 11186,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249120,
+      "hash": "",
+      "time": "2026-11-29T19:19:37Z",
+      "solarSystemID": 30003836,
+      "position": { "x": 24494043591.18673, "y": -3434125032184.868, "z": -2936977846072.794 },
+      "victim": {
+        "characterID": 2121594673,
+        "corporationID": 98407286,
+        "factionID": 500001,
+        "shipTypeID": 585,
+        "damageTaken": 2296
+      },
+      "attackers": [
+        {
+          "characterID": 1001481856,
+          "corporationID": 98807228,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 1634,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124718041,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 338,
+          "finalBlow": false
+        },
+        {
+          "characterID": 988165132,
+          "corporationID": 763255741,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 11387,
+          "damageDone": 253,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123701397,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 71,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2124009334,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 37454,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 1637379381,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2122538081,
+          "corporationID": 98816011,
+          "allianceID": 99003916,
+          "factionID": 500004,
+          "shipTypeID": 585,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249129,
+      "hash": "",
+      "time": "2026-11-29T19:20:12Z",
+      "solarSystemID": 30003836,
+      "position": { "x": 24494043277.579548, "y": -3434125031789.5996, "z": -2936977846813.4854 },
+      "victim": {
+        "characterID": 2121594673,
+        "corporationID": 98407286,
+        "factionID": 500001,
+        "shipTypeID": 670,
+        "damageTaken": 458
+      },
+      "attackers": [
+        {
+          "characterID": 1001481856,
+          "corporationID": 98807228,
+          "allianceID": 99015041,
+          "factionID": 500004,
+          "shipTypeID": 35683,
+          "damageDone": 458,
+          "finalBlow": true
+        },
+        {
+          "characterID": 1637379381,
+          "corporationID": 1239884823,
+          "allianceID": 933731581,
+          "factionID": 500004,
+          "shipTypeID": 11198,
+          "damageDone": 0,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2122538081,
+          "corporationID": 98816011,
+          "allianceID": 99003916,
+          "factionID": 500004,
+          "shipTypeID": 585,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249281,
+      "hash": "",
+      "time": "2026-11-29T19:26:05Z",
+      "solarSystemID": 30004985,
+      "position": { "x": -435600738737.38806, "y": -61589396851.5918, "z": -693542568440.8511 },
+      "victim": {
+        "characterID": 2124772358,
+        "corporationID": 98733616,
+        "factionID": 500004,
+        "shipTypeID": 73796,
+        "damageTaken": 8407
+      },
+      "attackers": [
+        {
+          "characterID": 2123892992,
+          "corporationID": 98837133,
+          "factionID": 500001,
+          "shipTypeID": 73796,
+          "damageDone": 6367,
+          "finalBlow": true
+        },
+        { "factionID": 500001, "shipTypeID": 90853, "damageDone": 2040, "finalBlow": false }
+      ]
+    },
+    {
+      "killmailID": 140249334,
+      "hash": "",
+      "time": "2026-11-29T19:28:13Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541036442.03616, "y": -21733026638.283184, "z": 244238264486.6022 },
+      "victim": {
+        "characterID": 2123662155,
+        "corporationID": 98767024,
+        "allianceID": 99013563,
+        "factionID": 500001,
+        "shipTypeID": 73796,
+        "damageTaken": 4974
+      },
+      "attackers": [
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3058,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 1284,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 632,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249338,
+      "hash": "",
+      "time": "2026-11-29T19:28:17Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541035534.25952, "y": -21733026158.02861, "z": 244238264401.64227 },
+      "victim": {
+        "characterID": 91333134,
+        "corporationID": 98828231,
+        "factionID": 500001,
+        "shipTypeID": 16240,
+        "damageTaken": 5501
+      },
+      "attackers": [
+        { "corporationID": 1000437, "shipTypeID": 27379, "damageDone": 2791, "finalBlow": false },
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 2623,
+          "finalBlow": false
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 87,
+          "finalBlow": true
+        },
+        { "factionID": 500010, "shipTypeID": 79350, "damageDone": 0, "finalBlow": false }
+      ]
+    },
+    {
+      "killmailID": 140249342,
+      "hash": "",
+      "time": "2026-11-29T19:28:25Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541037416.1933, "y": -21733026218.274982, "z": 244238264761.04312 },
+      "victim": {
+        "characterID": 93432882,
+        "corporationID": 98828231,
+        "factionID": 500001,
+        "shipTypeID": 627,
+        "damageTaken": 5992
+      },
+      "attackers": [
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 2108,
+          "finalBlow": true
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 1775,
+          "finalBlow": false
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 1274,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 612,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 223,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249350,
+      "hash": "",
+      "time": "2026-11-29T19:28:45Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541047906.6575, "y": -21733030466.54768, "z": 244238265461.21008 },
+      "victim": {
+        "characterID": 92399698,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 634,
+        "damageTaken": 15936
+      },
+      "attackers": [
+        {
+          "characterID": 2115649345,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 6663,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662125,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2631,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662152,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2469,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2123662134,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1824,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2122545209,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1624,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662110,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 725,
+          "finalBlow": false
+        },
+        {
+          "characterID": 90297226,
+          "corporationID": 98842285,
+          "factionID": 500001,
+          "shipTypeID": 632,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249353,
+      "hash": "",
+      "time": "2026-11-29T19:28:49Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541039476.83704, "y": -21733030206.86606, "z": 244238264562.8417 },
+      "victim": {
+        "characterID": 2123528723,
+        "corporationID": 98258093,
+        "allianceID": 99009268,
+        "factionID": 500001,
+        "shipTypeID": 29344,
+        "damageTaken": 15290
+      },
+      "attackers": [
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 5868,
+          "finalBlow": true
+        },
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 4890,
+          "finalBlow": false
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3909,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 354,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 269,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249359,
+      "hash": "",
+      "time": "2026-11-29T19:29:15Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541041800.9877, "y": -21733026120.57064, "z": 244238268184.81766 },
+      "victim": {
+        "characterID": 2112930999,
+        "corporationID": 98161032,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 29344,
+        "damageTaken": 15235
+      },
+      "attackers": [
+        {
+          "characterID": 2115649345,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 4090,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662148,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2812,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2123662134,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2514,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662152,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1650,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662125,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1332,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2122545209,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1146,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124371986,
+          "corporationID": 1000180,
+          "factionID": 500001,
+          "shipTypeID": 621,
+          "damageDone": 823,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662110,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 682,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124019115,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 620,
+          "damageDone": 186,
+          "finalBlow": false
+        },
+        {
+          "characterID": 90297226,
+          "corporationID": 98842285,
+          "factionID": 500001,
+          "shipTypeID": 632,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249364,
+      "hash": "",
+      "time": "2026-11-29T19:29:22Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541046360.8648, "y": -21733029331.101986, "z": 244238265517.0037 },
+      "victim": {
+        "characterID": 2123662110,
+        "corporationID": 98767024,
+        "allianceID": 99013563,
+        "factionID": 500001,
+        "shipTypeID": 29344,
+        "damageTaken": 15305
+      },
+      "attackers": [
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 15305,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140249366,
+      "hash": "",
+      "time": "2026-11-29T19:29:26Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541044524.93527, "y": -21733028701.49961, "z": 244238267270.77228 },
+      "victim": {
+        "characterID": 2124371986,
+        "corporationID": 1000180,
+        "factionID": 500001,
+        "shipTypeID": 621,
+        "damageTaken": 13279
+      },
+      "attackers": [
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 5828,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 4760,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 1785,
+          "finalBlow": false
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 906,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140249373,
+      "hash": "",
+      "time": "2026-11-29T19:29:47Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541042793.07962, "y": -21733027132.414948, "z": 244238267868.55005 },
+      "victim": {
+        "characterID": 2123662152,
+        "corporationID": 98767024,
+        "allianceID": 99013563,
+        "factionID": 500001,
+        "shipTypeID": 29344,
+        "damageTaken": 16733
+      },
+      "attackers": [
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 7019,
+          "finalBlow": false
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3318,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3264,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2116187569,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 3132,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140249376,
+      "hash": "",
+      "time": "2026-11-29T19:29:51Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541044227.8661, "y": -21733029900.137318, "z": 244238265455.87622 },
+      "victim": {
+        "characterID": 2116187569,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 29344,
+        "damageTaken": 16707
+      },
+      "attackers": [
+        {
+          "characterID": 2115649345,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 5491,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2122545209,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 5454,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662148,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2067,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662152,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 670,
+          "damageDone": 1380,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2120919450,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 32876,
+          "damageDone": 786,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2123662134,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 589,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662156,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 579,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123798284,
+          "corporationID": 98815087,
+          "allianceID": 99014495,
+          "factionID": 500001,
+          "shipTypeID": 625,
+          "damageDone": 181,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124019115,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 620,
+          "damageDone": 180,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249385,
+      "hash": "",
+      "time": "2026-11-29T19:30:14Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541042527.95453, "y": -21733026049.617435, "z": 244238261795.55197 },
+      "victim": {
+        "characterID": 736558197,
+        "corporationID": 98161032,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 29344,
+        "damageTaken": 15442
+      },
+      "attackers": [
+        {
+          "characterID": 2115649345,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2966,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662125,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2822,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2122545209,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 2568,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2123662110,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 670,
+          "damageDone": 1628,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662148,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1451,
+          "finalBlow": false
+        },
+        {
+          "characterID": 95419209,
+          "corporationID": 98686050,
+          "allianceID": 1042504553,
+          "factionID": 500001,
+          "shipTypeID": 73796,
+          "damageDone": 1262,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2120919450,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 32876,
+          "damageDone": 998,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662156,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 642,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662152,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 670,
+          "damageDone": 516,
+          "finalBlow": false
+        },
+        {
+          "characterID": 90297226,
+          "corporationID": 98842285,
+          "factionID": 500001,
+          "shipTypeID": 632,
+          "damageDone": 418,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123798284,
+          "corporationID": 98815087,
+          "allianceID": 99014495,
+          "factionID": 500001,
+          "shipTypeID": 625,
+          "damageDone": 86,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2124019115,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 620,
+          "damageDone": 85,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662134,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249389,
+      "hash": "",
+      "time": "2026-11-29T19:30:19Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541043430.06677, "y": -21733029211.394043, "z": 244238263243.54184 },
+      "victim": {
+        "characterID": 2123662125,
+        "corporationID": 98767024,
+        "allianceID": 99013563,
+        "factionID": 500001,
+        "shipTypeID": 29344,
+        "damageTaken": 15081
+      },
+      "attackers": [
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 8101,
+          "finalBlow": true
+        },
+        {
+          "characterID": 736558197,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 670,
+          "damageDone": 6980,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249399,
+      "hash": "",
+      "time": "2026-11-29T19:30:59Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541038788.6663, "y": -21733029400.000755, "z": 244238268814.8828 },
+      "victim": {
+        "characterID": 2123662134,
+        "corporationID": 98767024,
+        "allianceID": 99013563,
+        "factionID": 500001,
+        "shipTypeID": 29344,
+        "damageTaken": 56141
+      },
+      "attackers": [
+        {
+          "characterID": 2112930999,
+          "corporationID": 98161032,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "damageDone": 19543,
+          "finalBlow": false
+        },
+        {
+          "characterID": 96871790,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 13634,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 12077,
+          "finalBlow": true
+        },
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 10887,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249407,
+      "hash": "",
+      "time": "2026-11-29T19:31:13Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541038925.59204, "y": -21733029910.208866, "z": 244238268899.18436 },
+      "victim": {
+        "characterID": 96871790,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 29344,
+        "damageTaken": 24266
+      },
+      "attackers": [
+        {
+          "characterID": 2115649345,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 6107,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123528723,
+          "corporationID": 98258093,
+          "allianceID": 99009268,
+          "factionID": 500001,
+          "damageDone": 5825,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662148,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 5630,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2120919450,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 32876,
+          "damageDone": 3063,
+          "finalBlow": false
+        },
+        {
+          "characterID": 95419209,
+          "corporationID": 98686050,
+          "allianceID": 1042504553,
+          "factionID": 500001,
+          "shipTypeID": 73796,
+          "damageDone": 2296,
+          "finalBlow": false
+        },
+        { "corporationID": 1000128, "shipTypeID": 210, "damageDone": 626, "finalBlow": false },
+        {
+          "characterID": 2124019115,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 620,
+          "damageDone": 481,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123798284,
+          "corporationID": 98815087,
+          "allianceID": 99014495,
+          "factionID": 500001,
+          "shipTypeID": 625,
+          "damageDone": 238,
+          "finalBlow": false
+        },
+        {
+          "characterID": 90297226,
+          "corporationID": 98842285,
+          "factionID": 500001,
+          "shipTypeID": 632,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249408,
+      "hash": "",
+      "time": "2026-11-29T19:31:14Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541041554.24725, "y": -21733025901.203056, "z": 244238267913.13724 },
+      "victim": {
+        "characterID": 2112930999,
+        "corporationID": 98161032,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 670,
+        "damageTaken": 461
+      },
+      "attackers": [
+        {
+          "characterID": 2123662125,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 461,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140249409,
+      "hash": "",
+      "time": "2026-11-29T19:31:15Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541055215.17233, "y": -21733042434.336205, "z": 244238269650.8995 },
+      "victim": {
+        "characterID": 2120919450,
+        "corporationID": 98767024,
+        "allianceID": 99013563,
+        "factionID": 500001,
+        "shipTypeID": 32876,
+        "damageTaken": 4101
+      },
+      "attackers": [
+        {
+          "characterID": 91076879,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "shipTypeID": 29344,
+          "damageDone": 4101,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140249414,
+      "hash": "",
+      "time": "2026-11-29T19:31:24Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145541040965.27127, "y": -21733028464.642307, "z": 244238267533.27344 },
+      "victim": {
+        "characterID": 2115540800,
+        "corporationID": 1836808734,
+        "allianceID": 99012611,
+        "factionID": 500010,
+        "shipTypeID": 29344,
+        "damageTaken": 32372
+      },
+      "attackers": [
+        {
+          "characterID": 2122545209,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 11891,
+          "finalBlow": false
+        },
+        {
+          "characterID": 95419209,
+          "corporationID": 98686050,
+          "allianceID": 1042504553,
+          "factionID": 500001,
+          "shipTypeID": 73796,
+          "damageDone": 5939,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2123662156,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 5826,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123662134,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 670,
+          "damageDone": 5657,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115649345,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 29344,
+          "damageDone": 1493,
+          "finalBlow": false
+        },
+        {
+          "characterID": 93432882,
+          "corporationID": 98828231,
+          "factionID": 500001,
+          "shipTypeID": 670,
+          "damageDone": 1352,
+          "finalBlow": false
+        },
+        {
+          "characterID": 90297226,
+          "corporationID": 98842285,
+          "factionID": 500001,
+          "shipTypeID": 632,
+          "damageDone": 183,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2123798284,
+          "corporationID": 98815087,
+          "allianceID": 99014495,
+          "factionID": 500001,
+          "shipTypeID": 625,
+          "damageDone": 31,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2120919450,
+          "corporationID": 98767024,
+          "allianceID": 99013563,
+          "factionID": 500001,
+          "shipTypeID": 670,
+          "damageDone": 0,
+          "finalBlow": false
+        }
+      ]
+    },
+    {
+      "killmailID": 140249520,
+      "hash": "",
+      "time": "2026-11-29T19:35:10Z",
+      "solarSystemID": 30004985,
+      "position": { "x": -423642204435.5727, "y": -60400080805.06011, "z": -757766674784.89 },
+      "victim": {
+        "characterID": 446001483,
+        "corporationID": 98700073,
+        "allianceID": 99012021,
+        "factionID": 500001,
+        "shipTypeID": 91857,
+        "damageTaken": 6422
+      },
+      "attackers": [
+        {
+          "characterID": 2116683038,
+          "corporationID": 98714140,
+          "allianceID": 99011952,
+          "factionID": 500004,
+          "shipTypeID": 17841,
+          "damageDone": 4697,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2116565824,
+          "corporationID": 98714140,
+          "allianceID": 99011952,
+          "factionID": 500004,
+          "shipTypeID": 73796,
+          "damageDone": 1725,
+          "finalBlow": true
+        },
+        { "factionID": 500010, "shipTypeID": 79351, "damageDone": 0, "finalBlow": false }
+      ]
+    },
+    {
+      "killmailID": 140249795,
+      "hash": "",
+      "time": "2026-11-29T19:45:04Z",
+      "solarSystemID": 30004985,
+      "position": { "x": 145509568094.69412, "y": -21733048094.68166, "z": 244238280270.24365 },
+      "victim": {
+        "characterID": 95419209,
+        "corporationID": 98686050,
+        "allianceID": 1042504553,
+        "factionID": 500001,
+        "shipTypeID": 73796,
+        "damageTaken": 6701
+      },
+      "attackers": [
+        {
+          "characterID": 145453134,
+          "corporationID": 98047875,
+          "factionID": 500004,
+          "shipTypeID": 33816,
+          "damageDone": 5782,
+          "finalBlow": true
+        },
+        {
+          "characterID": 2115540800,
+          "corporationID": 1836808734,
+          "allianceID": 99012611,
+          "factionID": 500010,
+          "damageDone": 646,
+          "finalBlow": false
+        },
+        { "corporationID": 1000437, "shipTypeID": 27379, "damageDone": 273, "finalBlow": false }
+      ]
+    }
+  ]
+}

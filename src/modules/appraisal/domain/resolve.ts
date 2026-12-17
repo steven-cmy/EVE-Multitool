@@ -1,5 +1,6 @@
 import type { KillmailSection } from './formats';
 import type { ParsedLine } from './parse';
+import { fullLoadCount } from '@/shared/market/chargeLoad';
 
 export interface ResolvedItem {
   typeID: number;
@@ -14,10 +15,18 @@ export interface ResolvedItem {
   bpo?: boolean;
 }
 
-/** 把解析出的行匹配成 typeID；名称查询方式由调用方给（同名只查一次） */
+export type TypeVolumes = (
+  typeID: number,
+) => Promise<{ capacity?: number; volume?: number } | undefined>;
+
+/**
+ * 把解析出的行匹配成 typeID；名称查询方式由调用方给（同名只查一次）。
+ * `getVolumes` 给出来，没写数量的「装备,弹药」行里弹药按装满算；缺容量/体积数据时按 1 发。
+ */
 export async function resolveLines(
   lines: ParsedLine[],
   findType: (name: string) => Promise<number | undefined>,
+  getVolumes?: TypeVolumes,
 ): Promise<{ items: ResolvedItem[]; unrecognized: string[] }> {
   const items: ResolvedItem[] = [];
   const unrecognized: string[] = [];
@@ -57,7 +66,12 @@ export async function resolveLines(
       if (chargeID === undefined) {
         unrecognized.push(line.charge);
       } else {
-        items.push({ typeID: chargeID, quantity });
+        let chargeQuantity = quantity;
+        if (line.fillCharge && getVolumes) {
+          const [module, charge] = await Promise.all([getVolumes(typeID), getVolumes(chargeID)]);
+          chargeQuantity = (fullLoadCount(module?.capacity, charge?.volume) ?? 1) * quantity;
+        }
+        items.push({ typeID: chargeID, quantity: chargeQuantity });
       }
     }
   }

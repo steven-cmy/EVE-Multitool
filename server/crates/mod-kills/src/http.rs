@@ -1,10 +1,11 @@
 //! `/v1/kills/*` 接口。
 
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 
 use axum::{
-    extract::{Path, Query, State},
-    http::{header, HeaderValue, StatusCode},
+    extract::{DefaultBodyLimit, Path, Query, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -12,7 +13,8 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
-use crate::db::{EntityKind, KillsDb, Side, MAX_RESULT};
+use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
+use crate::fw::FactionWarfare;
 use crate::model::{
     Kill, KillAttacker, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
     ZkbRequestResult,
@@ -24,6 +26,64 @@ use crate::zkb::{MAX_REQUEST_IDS, WANTED_TTL_SECS};
 pub struct KillsState {
     pub db: Arc<KillsDb>,
     pub retention_days: u32,
+    shares: ShareLimiter,
+}
+
+impl KillsState {
+    pub fn new(db: Arc<KillsDb>, retention_days: u32) -> Self {
+        Self {
+            db,
+            retention_days,
+            shares: ShareLimiter::new(SHARES_PER_HOUR),
+        }
+    }
+}
+
+/// 保存战报：每个客户端 IP 每小时最多这么多次。
+pub const SHARES_PER_HOUR: usize = 30;
+/// `/ids` 和 `/missing` 一次最多多少个 ID。
+pub const MAX_ID_BATCH: usize = 1000;
+/// 一份快照最多引用多少封击杀。
+pub const MAX_SHARE_KILLS: usize = 20_000;
+/// 快照里前端状态的大小上限（字节）。
+pub const MAX_STATE_BYTES: usize = 64 * 1024;
+/// 一次保存最多随带多少封库里没有的击杀。
+pub const MAX_NEW_KILLS: usize = 5000;
+/// 保存请求的请求体上限（带 5000 封击杀时比默认的 2 MiB 大得多）。
+const SHARE_BODY_LIMIT: usize = 32 * 1024 * 1024;
+
+/// 内存里的固定窗口计数，重启清零。
+struct ShareLimiter {
+    per_hour: usize,
+    hits: Mutex<HashMap<String, Vec<i64>>>,
+}
+
+impl ShareLimiter {
+    fn new(per_hour: usize) -> Self {
+        Self {
+            per_hour,
+            hits: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// 记一次；超限返回 false。
+    fn allow(&self, ip: &str, now: i64) -> bool {
+        let mut hits = self
+            .hits
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let since = now - 3600;
+        if hits.len() > 10_000 {
+            hits.retain(|_, times| times.iter().any(|time| *time > since));
+        }
+        let times = hits.entry(ip.to_owned()).or_default();
+        times.retain(|time| *time > since);
+        if times.len() >= self.per_hour {
+            return false;
+        }
+        times.push(now);
+        true
+    }
 }
 
 type Shared = State<Arc<KillsState>>;
@@ -278,24 +338,274 @@ async fn status(State(state): Shared) -> Response {
     }
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct IdsRequest {
+    /// 击杀邮件 id，一次最多 1000 个
+    pub ids: Vec<i64>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MissingResult {
+    /// 库里没有的 id（升序、去重）
+    pub missing: Vec<i64>,
+}
+
+/// 给的 ID 里库里没有的。保存战报前用它找出需要前端补上的击杀。
+#[utoipa::path(
+    post,
+    path = "/v1/kills/missing",
+    request_body = IdsRequest,
+    responses((status = 200, description = "缺的 id", body = MissingResult), (status = 400, description = "ID 太多"))
+)]
+async fn missing(State(state): Shared, Json(body): Json<IdsRequest>) -> Response {
+    if body.ids.len() > MAX_ID_BATCH {
+        return error(StatusCode::BAD_REQUEST, "too_many_ids");
+    }
+    match state.db.missing_ids(&body.ids).await {
+        Ok(missing) => Json(MissingResult { missing }).into_response(),
+        Err(failure) => database_error(&failure),
+    }
+}
+
+/// 按 ID 取击杀，格式同 `/window`；库里没有的跳过。
+#[utoipa::path(
+    post,
+    path = "/v1/kills/ids",
+    request_body = IdsRequest,
+    responses((status = 200, description = "击杀列表", body = KillList), (status = 400, description = "ID 太多"))
+)]
+async fn by_ids(State(state): Shared, Json(body): Json<IdsRequest>) -> Response {
+    if body.ids.len() > MAX_ID_BATCH {
+        return error(StatusCode::BAD_REQUEST, "too_many_ids");
+    }
+    match state.db.kills_by_ids(&body.ids).await {
+        Ok(list) => Json(list).into_response(),
+        Err(failure) => database_error(&failure),
+    }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ShareRequest {
+    /// 前端的编辑状态，原样保存，序列化后不超过 64 KB
+    #[schema(value_type = Object)]
+    pub state: serde_json::Value,
+    /// 快照用到的全部击杀 ID，去重后 1 到 20000 个
+    pub kill_ids: Vec<i64>,
+    /// 前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里
+    #[serde(default)]
+    pub kills: Vec<Kill>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ShareCreated {
+    /// 10 位随机码
+    pub code: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Share {
+    pub code: String,
+    /// 保存时间（秒级时间戳）
+    pub created_at: i64,
+    pub kill_count: i64,
+    #[schema(value_type = Object)]
+    pub state: serde_json::Value,
+    pub kill_ids: Vec<i64>,
+}
+
+const BASE62: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+fn new_code() -> String {
+    use rand::RngExt;
+    let mut rng = rand::rng();
+    (0..10)
+        .map(|_| BASE62[rng.random_range(0..BASE62.len())] as char)
+        .collect()
+}
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
+}
+
+/// 前端随带的击杀要过的结构检查。
+fn valid_supplied(kill: &Kill) -> bool {
+    kill.killmail_id > 0
+        && kill.solar_system_id > 0
+        && kill.victim.ship_type_id > 0
+        && parse_iso(&kill.time).is_some()
+        && kill.hash.len() <= 64
+        && kill.attackers.len() <= 5000
+        && kill
+            .items
+            .as_ref()
+            .is_none_or(|items| items.len() <= 20_000)
+}
+
+/// 保存一份战报快照：冻结用到的击杀 ID 和前端的编辑状态，返回可分享的短码。
+/// 快照引用的击杀不会被保留期清理删掉；不提供修改、删除，再保存就是新的码。
+#[utoipa::path(
+    post,
+    path = "/v1/kills/shares",
+    request_body = ShareRequest,
+    responses(
+        (status = 201, description = "已保存", body = ShareCreated),
+        (status = 400, description = "too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"),
+        (status = 429, description = "rate_limited：同一 IP 每小时最多 30 次")
+    )
+)]
+async fn create_share(
+    State(state): Shared,
+    headers: HeaderMap,
+    Json(body): Json<ShareRequest>,
+) -> Response {
+    let now = now_secs();
+    if !state.shares.allow(&eve_core::net::client_ip(&headers), now) {
+        return error(StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+    }
+    let mut ids = body.kill_ids;
+    ids.sort_unstable();
+    ids.dedup();
+    if ids.is_empty() || ids.len() > MAX_SHARE_KILLS {
+        return error(StatusCode::BAD_REQUEST, "too_many_kills");
+    }
+    if !body.state.is_object() {
+        return error(StatusCode::BAD_REQUEST, "bad_state");
+    }
+    let state_text = body.state.to_string();
+    if state_text.len() > MAX_STATE_BYTES {
+        return error(StatusCode::BAD_REQUEST, "state_too_large");
+    }
+    if body.kills.len() > MAX_NEW_KILLS {
+        return error(StatusCode::BAD_REQUEST, "too_many_new_kills");
+    }
+    let listed: HashSet<i64> = ids.iter().copied().collect();
+    for kill in &body.kills {
+        if !listed.contains(&kill.killmail_id) {
+            return error(StatusCode::BAD_REQUEST, "kill_not_listed");
+        }
+        if !valid_supplied(kill) {
+            return error(StatusCode::BAD_REQUEST, "invalid_kill");
+        }
+    }
+    if !body.kills.is_empty() {
+        if let Err(failure) = state.db.insert_supplied(&body.kills, now).await {
+            return database_error(&failure);
+        }
+    }
+    match state.db.missing_ids(&ids).await {
+        Ok(missing) if missing.is_empty() => {}
+        Ok(missing) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({ "error": "kills_missing", "ids": missing })),
+            )
+                .into_response();
+        }
+        Err(failure) => return database_error(&failure),
+    }
+    for _ in 0..8 {
+        let code = new_code();
+        match state.db.create_share(&code, now, &state_text, &ids).await {
+            Ok(true) => {
+                return (StatusCode::CREATED, Json(ShareCreated { code })).into_response();
+            }
+            Ok(false) => {}
+            Err(failure) => return database_error(&failure),
+        }
+    }
+    error(StatusCode::INTERNAL_SERVER_ERROR, "code_exhausted")
+}
+
+fn share_json(record: ShareRecord) -> Share {
+    Share {
+        code: record.code,
+        created_at: record.created_at,
+        kill_count: record.kill_count,
+        state: serde_json::from_str(&record.state).unwrap_or(serde_json::Value::Null),
+        kill_ids: record.kill_ids,
+    }
+}
+
+/// 读一份保存的战报快照。快照不可变，可以长期缓存。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/shares/{code}",
+    params(("code" = String, Path, description = "保存时返回的 10 位码")),
+    responses((status = 200, description = "快照", body = Share), (status = 404, description = "没有这个码"))
+)]
+async fn get_share(State(state): Shared, Path(code): Path<String>) -> Response {
+    if code.len() > 32 {
+        return error(StatusCode::NOT_FOUND, "share not found");
+    }
+    match state.db.get_share(&code).await {
+        Ok(Some(record)) => cached(
+            Json(share_json(record)).into_response(),
+            "public, max-age=31536000, immutable",
+        ),
+        Ok(None) => error(StatusCode::NOT_FOUND, "share not found"),
+        Err(failure) => database_error(&failure),
+    }
+}
+
 pub fn routes(state: Arc<KillsState>) -> Router {
     Router::new()
         .route("/status", get(status))
+        .route("/fw", get(faction_warfare))
         .route("/window", get(window))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
         .route("/zkb", post(request_zkb))
         .route("/names", post(names))
         .route("/names/search", get(search_names))
+        .route("/missing", post(missing))
+        .route("/ids", post(by_ids))
+        .route(
+            "/shares",
+            post(create_share).layer(DefaultBodyLimit::max(SHARE_BODY_LIMIT)),
+        )
+        .route("/shares/{code}", get(get_share))
         .with_state(state)
 }
 
 /// 单次查询条数上限，写进文档。
 pub const RESULT_LIMIT: i64 = MAX_RESULT;
 
+/// 势力战争的敌对对子和民兵军团，每天刷新一次。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/fw",
+    responses((status = 200, description = "势力战争数据", body = FactionWarfare), (status = 503, description = "还没取到过"))
+)]
+async fn faction_warfare(State(state): Shared) -> Response {
+    match crate::fw::stored(&state.db).await {
+        Ok(Some(data)) => cached(Json(data).into_response(), "public, max-age=3600"),
+        Ok(None) => error(StatusCode::SERVICE_UNAVAILABLE, "fw_unavailable"),
+        Err(failure) => database_error(&failure),
+    }
+}
+
 #[derive(OpenApi)]
 #[openapi(
-    paths(window, entity, one, status, request_zkb, names, search_names),
+    paths(
+        window,
+        entity,
+        one,
+        status,
+        request_zkb,
+        names,
+        search_names,
+        missing,
+        by_ids,
+        create_share,
+        get_share,
+        faction_warfare
+    ),
     components(schemas(
         Kill,
         KillAttacker,
@@ -308,7 +618,13 @@ pub const RESULT_LIMIT: i64 = MAX_RESULT;
         ZkbRequestResult,
         NamesRequest,
         NamesResult,
-        NameEntry
+        NameEntry,
+        IdsRequest,
+        MissingResult,
+        ShareRequest,
+        ShareCreated,
+        Share,
+        FactionWarfare
     ))
 )]
 pub struct KillsApi;

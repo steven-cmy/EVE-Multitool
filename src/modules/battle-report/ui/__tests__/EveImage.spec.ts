@@ -12,6 +12,10 @@ describe('EveImage 链接', () => {
     expect(a.attributes('href')).toBe('https://zkillboard.com/kill/1/');
     expect(a.attributes('target')).toBe('_blank');
     expect(a.attributes('rel')).toContain('noopener');
-    expect(mount(EveImage, { props: { category: 'types', id: 587 } }).find('a').exists()).toBe(false);
+    expect(
+      mount(EveImage, { props: { category: 'types', id: 587 } })
+        .find('a')
+        .exists(),
+    ).toBe(false);
   });
 });

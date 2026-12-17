@@ -1,0 +1,9 @@
+{"name":"not enough orders (type 34)",
+"stationId":null,
+"quantity":10,
+"orders":[
+{"is_buy_order":false,"price":5,"volume_remain":10,"location_id":60003760},
+{"is_buy_order":false,"price":7,"volume_remain":5,"location_id":60003760},
+{"is_buy_order":true,"price":2,"volume_remain":3,"location_id":60003760}],
+"buy":{"filled":3,"total":6,"average":2,"short":true},
+"sell":{"filled":10,"total":50,"average":5,"short":false}}

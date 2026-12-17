@@ -1,27 +1,99 @@
 //! R2Z2 的输入结构，和对外接口返回的击杀结构（字段名与前端 `BattleKillmail` 一致）。
 
-use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+use serde::de::Error as _;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::value::RawValue;
 use utoipa::ToSchema;
+
+use crate::raw::RawParts;
 
 // ---------- R2Z2 输入 ----------
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct R2z2Entry {
     pub killmail_id: i64,
     pub hash: String,
     pub esi: EsiKillmail,
-    #[serde(default)]
     pub zkb: ZkbInput,
-    #[serde(default)]
     pub sequence_id: i64,
+    /// 收到的原文：`esi`、`zkb` 和其余的外层字段
+    pub raw: RawParts,
+}
+
+impl<'de> Deserialize<'de> for R2z2Entry {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let mut fields = BTreeMap::<String, Box<RawValue>>::deserialize(deserializer)?;
+        let esi = fields
+            .remove("esi")
+            .ok_or_else(|| D::Error::missing_field("esi"))?;
+        let zkb = fields.remove("zkb");
+        let number = |name: &str| {
+            fields
+                .get(name)
+                .and_then(|value| serde_json::from_str::<i64>(value.get()).ok())
+        };
+        let killmail_id =
+            number("killmail_id").ok_or_else(|| D::Error::missing_field("killmail_id"))?;
+        let sequence_id = number("sequence_id").unwrap_or_default();
+        let hash = fields
+            .get("hash")
+            .and_then(|value| serde_json::from_str::<String>(value.get()).ok())
+            .ok_or_else(|| D::Error::missing_field("hash"))?;
+        Ok(Self {
+            killmail_id,
+            hash,
+            sequence_id,
+            esi: serde_json::from_str(esi.get()).map_err(D::Error::custom)?,
+            zkb: match &zkb {
+                Some(zkb) => serde_json::from_str(zkb.get()).map_err(D::Error::custom)?,
+                None => ZkbInput::default(),
+            },
+            raw: RawParts {
+                r2z2: serde_json::value::to_raw_value(&fields).ok(),
+                esi: Some(esi),
+                zkb,
+            },
+        })
+    }
 }
 
 /// EVE Ref 归档里的一封击杀：ESI 原样，没有 zKill 附加信息。
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct ArchiveKill {
     pub killmail_id: i64,
-    #[serde(flatten)]
     pub esi: EsiKillmail,
+    /// 收到的原文
+    pub raw: Box<RawValue>,
+}
+
+impl ArchiveKill {
+    /// 原文里没带 `killmail_id` 时用请求里的 `id`；原文照原样保留。
+    pub fn from_slice_with_id(id: i64, bytes: &[u8]) -> Result<Self, serde_json::Error> {
+        let raw: Box<RawValue> = serde_json::from_slice(bytes)?;
+        Ok(Self {
+            killmail_id: id,
+            esi: serde_json::from_str(raw.get())?,
+            raw,
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for ArchiveKill {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Id {
+            killmail_id: i64,
+        }
+        let raw = Box::<RawValue>::deserialize(deserializer)?;
+        let Id { killmail_id } = serde_json::from_str(raw.get()).map_err(D::Error::custom)?;
+        Ok(Self {
+            killmail_id,
+            esi: serde_json::from_str(raw.get()).map_err(D::Error::custom)?,
+            raw,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -45,6 +117,7 @@ pub struct EsiVictim {
     pub character_id: Option<i64>,
     pub corporation_id: Option<i64>,
     pub alliance_id: Option<i64>,
+    pub faction_id: Option<i64>,
     pub ship_type_id: i64,
     #[serde(default)]
     pub damage_taken: i64,
@@ -85,6 +158,7 @@ pub struct EsiAttacker {
     pub character_id: Option<i64>,
     pub corporation_id: Option<i64>,
     pub alliance_id: Option<i64>,
+    pub faction_id: Option<i64>,
     pub ship_type_id: Option<i64>,
     pub weapon_type_id: Option<i64>,
     #[serde(default)]
@@ -109,6 +183,9 @@ pub struct ZkbInput {
     pub awox: bool,
     #[serde(default)]
     pub labels: Vec<String>,
+    /// zKill 懒加载取到的原文
+    #[serde(skip)]
+    pub raw: Option<Box<RawValue>>,
 }
 
 // ---------- 对外输出 ----------
@@ -141,6 +218,8 @@ pub struct KillVictim {
     pub corporation_id: Option<i64>,
     #[serde(rename = "allianceID", skip_serializing_if = "Option::is_none")]
     pub alliance_id: Option<i64>,
+    #[serde(rename = "factionID", skip_serializing_if = "Option::is_none")]
+    pub faction_id: Option<i64>,
     #[serde(rename = "shipTypeID")]
     pub ship_type_id: i64,
     #[serde(rename = "damageTaken")]
@@ -155,6 +234,8 @@ pub struct KillAttacker {
     pub corporation_id: Option<i64>,
     #[serde(rename = "allianceID", skip_serializing_if = "Option::is_none")]
     pub alliance_id: Option<i64>,
+    #[serde(rename = "factionID", skip_serializing_if = "Option::is_none")]
+    pub faction_id: Option<i64>,
     #[serde(rename = "shipTypeID", skip_serializing_if = "Option::is_none")]
     pub ship_type_id: Option<i64>,
     #[serde(rename = "damageDone")]
@@ -227,6 +308,16 @@ pub struct KillsStatus {
     pub names_pending: i64,
     /// 其中等着慢速补齐的历史 id
     pub names_backlog: i64,
+    /// 实时采集累计跳过的单个缺失序号数（R2Z2 中间缺文件；这些击杀由回填对账补回）
+    pub holes_skipped: i64,
+    /// 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
+    pub short_days: i64,
+    /// 保存的战报快照数
+    pub shares: i64,
+    /// 被快照引用、不会被保留期清理删掉的击杀数
+    pub pinned_kills: i64,
+    /// 还没存下 ESI 原文的击杀数
+    pub missing_raw: i64,
 }
 
 /// 登记需要 zkb 的击杀。

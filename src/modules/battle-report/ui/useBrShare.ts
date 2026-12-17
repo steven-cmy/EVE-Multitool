@@ -54,7 +54,7 @@ export function useBrShare(deps: BrShareDeps) {
   } = deps;
   /** 分享图用的图标地址（和页面上的小图标同一个图片服务） */
   const iconUrl = (
-    category: 'alliances' | 'corporations' | 'types',
+    category: 'alliances' | 'characters' | 'corporations' | 'types',
     id: number,
   ): string | undefined => {
     try {

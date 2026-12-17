@@ -890,6 +890,7 @@ const runPaste = async () => {
     const { items: resolved, unrecognized } = await resolveLines(
       parseLines(pasteText.value).lines,
       findTypeByExactName,
+      getType,
     );
 
     const merged = mergeInventoryLines(resolved).slice(0, MAX_PASTE_ITEMS);

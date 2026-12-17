@@ -113,7 +113,9 @@
     "versionsTitle": "データのバージョン",
     "fittingDataVersion": "フィッティングデータのバージョン",
     "sdeIndexVersion": "SDE インデックスのリリース",
-    "generatedAt": "生成日時"
+    "generatedAt": "生成日時",
+    "historyTitle": "市場履歴",
+    "historyBody": "星域平均価格は、CCP の ESI 市場履歴を再公開している EVE Ref の日次市場履歴アーカイブによるものです。データ提供: "
   },
   "notFound": {
     "title": "ページが見つかりません",

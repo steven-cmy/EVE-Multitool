@@ -7,9 +7,11 @@ import {
   parseKillInput,
   discoverAll,
 } from '@/modules/battle-report/domain/discover';
-import { killSource } from '@/core/capabilities/kills';
+import { battleSource as killSource } from '@/modules/battle-report/domain/frozenSource';
+import { loadFactionWarfare } from '@/modules/battle-report/domain/envLoader';
 import { resolveOrganization } from '@/core/esi/organizations';
-import { unitOfRange, type BattleLevel } from '@/modules/battle-report/domain/analysis';
+import { rangeUnits, type BattleLevel } from '@/modules/battle-report/domain/analysis';
+import { emptyEdits } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
 import { useBrOrgs } from '@/modules/battle-report/ui/useBrOrgs';
@@ -41,6 +43,7 @@ export type BrRunDeps = Pick<
   | 'entityNames'
   | 'ourSideId'
   | 'manual'
+  | 'battleEdits'
   | 'searchedSystem'
   | 'rangeExpansion'
   | 'rangeNote'
@@ -80,6 +83,7 @@ export function useBrRun(deps: BrRunDeps) {
     entityNames,
     ourSideId,
     manual,
+    battleEdits,
     searchedSystem,
     rangeExpansion,
     rangeNote,
@@ -99,6 +103,7 @@ export function useBrRun(deps: BrRunDeps) {
     if (mode.value === value) return;
     stopZkbRefresh();
     zkbState.target = undefined;
+    zkbState.refresh = undefined;
     mode.value = value;
     result.value = null;
     expansion.value = null;
@@ -136,11 +141,17 @@ export function useBrRun(deps: BrRunDeps) {
       fromMs,
       Math.min(toMs, Date.now()),
     );
-    await presentRange(found, systemIDs.value, {
-      systems: systemIDs.value.join(','),
-      from: fromText.value.trim(),
-      to: toText.value.trim(),
-    });
+    const systems = [...systemIDs.value];
+    await presentRange(
+      found,
+      systems,
+      {
+        systems: systems.join(','),
+        from: fromText.value.trim(),
+        to: toText.value.trim(),
+      },
+      () => discoverRange(killSource, systems, fromMs, Math.min(toMs, Date.now())),
+    );
   };
 
   /** 战役：一方视角（可选对手）、一段时间、全宇宙 */
@@ -188,12 +199,17 @@ export function useBrRun(deps: BrRunDeps) {
     );
     const key = (o: { type: string; id: number }) =>
       `${o.type === 'allianceID' ? 'a' : 'c'}:${o.id}`;
-    await presentRange(found, [], {
-      campaign: key(party),
-      ...(opponent ? { vs: key(opponent) } : {}),
-      from: fromText.value.trim(),
-      to: toText.value.trim(),
-    });
+    await presentRange(
+      found,
+      [],
+      {
+        campaign: key(party),
+        ...(opponent ? { vs: key(opponent) } : {}),
+        from: fromText.value.trim(),
+        to: toText.value.trim(),
+      },
+      () => discoverCampaign(killSource, party, opponent, fromMs, Math.min(toMs, Date.now())),
+    );
     entityNames.value = new Map([
       ...entityNames.value,
       [party.id, party.name],
@@ -206,6 +222,7 @@ export function useBrRun(deps: BrRunDeps) {
     found: DiscoverResult,
     systems: number[],
     query: Record<string, string>,
+    refetch: () => Promise<DiscoverResult>,
   ) => {
     const fromMs = found.fromMs;
     const toMs = found.toMs;
@@ -217,15 +234,17 @@ export function useBrRun(deps: BrRunDeps) {
     ourSideId.value = 'side-1';
     expandError.value = '';
     manual.value = new Map();
+    battleEdits.value = emptyEdits();
     searchedSystem.value = systems[0] ?? found.kills[0]?.solarSystemID ?? 0;
     seedEngagementId.value = found.selectedID;
     selectedId.value = found.selectedID;
     zkbState.target = undefined;
     if (found.kills.length) {
-      const unit = unitOfRange(found.engagements, found.kills);
+      const units = rangeUnits(found.engagements, found.kills);
+      const unit = units[0]!;
       rangeExpansion.value = {
         kills: found.kills,
-        battles: [unit],
+        battles: units,
         selectedID: unit.id,
         fromMs,
         toMs,
@@ -247,15 +266,46 @@ export function useBrRun(deps: BrRunDeps) {
       ...new Set([...systems, ...found.kills.map((k) => k.solarSystemID)]),
     ]);
     router.replace({ query: withListMode(query) }).catch(() => undefined);
+    // 后端补全点数和价值之后静默重新取一遍，保留当前的选择和手动挪过的各方
+    const refresh = async () => {
+      const next = await refetch();
+      if (zkbState.refresh !== refresh) return;
+      const keep = selectedId.value;
+      result.value = next;
+      if (next.kills.length) {
+        const units = rangeUnits(next.engagements, next.kills);
+        const unit = units[0]!;
+        rangeExpansion.value = {
+          kills: next.kills,
+          battles: units,
+          selectedID: unit.id,
+          fromMs: next.fromMs,
+          toMs: next.toMs,
+          tracked: [],
+        };
+        if (expansion.value) expansion.value = rangeExpansion.value;
+        if (
+          keep !== undefined &&
+          !units.some((u) => u.id === keep) &&
+          !next.engagements.some((e) => e.id === keep)
+        ) {
+          selectedId.value = level.value === 'battle' ? unit.id : next.selectedID;
+        }
+      }
+    };
+    zkbState.refresh = refresh;
+    scheduleZkbRefresh();
   };
 
   const run = async () => {
     stopZkbRefresh();
+    zkbState.refresh = undefined;
     zkbState.polls = 0;
     error.value = '';
     let targets: DiscoverTarget[];
     let query: Record<string, string>;
     try {
+      await loadFactionWarfare();
       if (mode.value === 'kill') {
         const killID = parseKillInput(killText.value);
         if (!killID) {
@@ -307,6 +357,7 @@ export function useBrRun(deps: BrRunDeps) {
       ourSideId.value = 'side-1';
       expandError.value = '';
       manual.value = new Map();
+      battleEdits.value = emptyEdits();
       searchedSystem.value = target.systemID;
       seedEngagementId.value = found.selectedID;
       selectedId.value = found.selectedID;

@@ -1,0 +1,8 @@
+{"name":"skip by min_volume (type 34)",
+"stationId":null,
+"quantity":4,
+"orders":[
+{"is_buy_order":true,"price":30,"volume_remain":100,"location_id":60003760,"min_volume":50},
+{"is_buy_order":true,"price":10,"volume_remain":100,"location_id":60003760}],
+"buy":{"filled":4,"total":40,"average":10,"short":false},
+"sell":{"filled":0,"total":0,"average":0,"short":true}}

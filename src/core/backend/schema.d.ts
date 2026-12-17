@@ -87,6 +87,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/fw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 势力战争的敌对对子和民兵军团，每天刷新一次。 */
+        get: operations["faction_warfare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 按 ID 取击杀，格式同 `/window`；库里没有的跳过。 */
+        post: operations["by_ids"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/kill/{id}": {
         parameters: {
             query?: never;
@@ -98,6 +132,23 @@ export interface paths {
         get: operations["one"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 给的 ID 里库里没有的。保存战报前用它找出需要前端补上的击杀。 */
+        post: operations["missing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -133,6 +184,43 @@ export interface paths {
         };
         /** 按名称前缀搜索击杀里出现过的角色、军团、联盟（ESI 没有公开的名称搜索，这是本地已见实体的候选）。 */
         get: operations["search_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 保存一份战报快照：冻结用到的击杀 ID 和前端的编辑状态，返回可分享的短码。
+         *     快照引用的击杀不会被保留期清理删掉；不提供修改、删除，再保存就是新的码。
+         */
+        post: operations["create_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/shares/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读一份保存的战报快照。快照不可变，可以长期缓存。 */
+        get: operations["get_share"];
         put?: never;
         post?: never;
         delete?: never;
@@ -244,6 +332,26 @@ export interface paths {
         get: operations["universe_orders"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量逐档吃单：估价页成交模式用。每个请求项各自从最优价起吃单，买卖两侧都算；
+         *     只读内存里预先排好序的订单簿，不发 ESI 请求。重复的 `typeId` 按出现的每一项各自计算。
+         */
+        post: operations["walk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -501,6 +609,16 @@ export interface components {
             /** Format: int64 */
             volume_total: number;
         };
+        FactionWarfare: {
+            /** @description 两份数据里较旧那份的取得时间 */
+            fetchedAt: string;
+            /** @description 势力 ID → 民兵军团 ID */
+            militia: {
+                [key: string]: number;
+            };
+            /** @description 有向敌对对子 `[势力, 敌对势力]` */
+            wars: number[][];
+        };
         /** @description 历史走势的一天（星域级日线）。 */
         HistoryEntry: {
             /** Format: double */
@@ -514,6 +632,10 @@ export interface components {
             order_count: number;
             /** Format: int64 */
             volume: number;
+        };
+        IdsRequest: {
+            /** @description 击杀邮件 id，一次最多 1000 个 */
+            ids: number[];
         };
         KickRequest: {
             /** @description 要踢出的角色键 */
@@ -530,13 +652,13 @@ export interface components {
             items?: components["schemas"]["KillItem"][] | null;
             /** Format: int64 */
             killmailID: number;
-            position?: null | components["schemas"]["KillPosition"];
+            position?: components["schemas"]["KillPosition"] | null;
             /** Format: int64 */
             solarSystemID: number;
             /** @description `YYYY-MM-DDTHH:MM:SSZ` */
             time: string;
             victim: components["schemas"]["KillVictim"];
-            zkb?: null | components["schemas"]["KillZkb"];
+            zkb?: components["schemas"]["KillZkb"] | null;
         };
         KillAttacker: {
             /** Format: int64 */
@@ -547,6 +669,8 @@ export interface components {
             corporationID?: number | null;
             /** Format: int64 */
             damageDone: number;
+            /** Format: int64 */
+            factionID?: number | null;
             finalBlow: boolean;
             /** Format: int64 */
             shipTypeID?: number | null;
@@ -582,6 +706,8 @@ export interface components {
             /** Format: int64 */
             damageTaken: number;
             /** Format: int64 */
+            factionID?: number | null;
+            /** Format: int64 */
             shipTypeID: number;
         };
         KillZkb: {
@@ -613,6 +739,11 @@ export interface components {
              *     比它更早的窗口，后端数据不完整，调用方应该走别的来源。
              */
             coverageFrom: number;
+            /**
+             * Format: int64
+             * @description 实时采集累计跳过的单个缺失序号数（R2Z2 中间缺文件；这些击杀由回填对账补回）
+             */
+            holesSkipped: number;
             /** Format: int64 */
             killCount: number;
             /**
@@ -620,6 +751,11 @@ export interface components {
              * @description 已处理到的 R2Z2 序号，还没开始时为 0
              */
             lastSequence: number;
+            /**
+             * Format: int64
+             * @description 还没存下 ESI 原文的击杀数
+             */
+            missingRaw: number;
             /**
              * Format: int64
              * @description 已登记的角色、军团、联盟名称数
@@ -642,8 +778,23 @@ export interface components {
              * @description 最旧和最新击杀的时间（秒级时间戳），库为空时为 0
              */
             oldest: number;
+            /**
+             * Format: int64
+             * @description 被快照引用、不会被保留期清理删掉的击杀数
+             */
+            pinnedKills: number;
             /** Format: int32 */
             retentionDays: number;
+            /**
+             * Format: int64
+             * @description 保存的战报快照数
+             */
+            shares: number;
+            /**
+             * Format: int64
+             * @description 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
+             */
+            shortDays: number;
             /**
              * Format: int64
              * @description 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
@@ -687,6 +838,10 @@ export interface components {
             /** @description 服务版本 */
             version: string;
         };
+        MissingResult: {
+            /** @description 库里没有的 id（升序、去重） */
+            missing: number[];
+        };
         ModuleStatus: {
             enabled: boolean;
             /** @description 模块 id，对应路径前缀 `/v1/{id}/` */
@@ -725,6 +880,21 @@ export interface components {
             /** Format: int32 */
             type_id: number;
         };
+        /** @description 一个物品在一个星域里最新一个完整交易日的均价。 */
+        RegionalAverage: {
+            /**
+             * Format: double
+             * @description 当天成交均价（ISK）
+             */
+            average: number;
+            /** @description 交易日（UTC，`YYYY-MM-DD`） */
+            date: string;
+            /**
+             * Format: int64
+             * @description 当天成交量
+             */
+            volume: number;
+        };
         ReleaseInfo: {
             /** Format: int64 */
             buildNumber?: number | null;
@@ -735,6 +905,30 @@ export interface components {
             /** Format: int64 */
             ageSeconds: number;
             members: number;
+        };
+        Share: {
+            code: string;
+            /**
+             * Format: int64
+             * @description 保存时间（秒级时间戳）
+             */
+            createdAt: number;
+            /** Format: int64 */
+            killCount: number;
+            killIds: number[];
+            state: Record<string, never>;
+        };
+        ShareCreated: {
+            /** @description 10 位随机码 */
+            code: string;
+        };
+        ShareRequest: {
+            /** @description 快照用到的全部击杀 ID，去重后 1 到 20000 个 */
+            killIds: number[];
+            /** @description 前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里 */
+            kills?: components["schemas"]["Kill"][];
+            /** @description 前端的编辑状态，原样保存，序列化后不超过 64 KB */
+            state: Record<string, never>;
         };
         SideStats: {
             /**
@@ -793,7 +987,15 @@ export interface components {
             regionId: number;
             /** Format: int64 */
             stationId?: number | null;
-            types: components["schemas"]["TypeStats"][];
+            types: components["schemas"]["StatsRow"][];
+        };
+        /** @description 批量统计的一行：买卖统计加星域均价。 */
+        StatsRow: {
+            buy: components["schemas"]["SideStats"];
+            regionalAverage?: components["schemas"]["RegionalAverage"] | null;
+            sell: components["schemas"]["SideStats"];
+            /** Format: int32 */
+            typeId: number;
         };
         /** @description 一个物品的买卖统计。 */
         TypeStats: {
@@ -821,6 +1023,68 @@ export interface components {
             orders: components["schemas"]["EsiOrder"][];
             /** Format: int32 */
             typeId: number;
+        };
+        /** @description 一个物品买卖两侧的成交结果。 */
+        WalkItem: {
+            buy: components["schemas"]["WalkSide"];
+            /** Format: int64 */
+            quantity: number;
+            regionalAverage?: components["schemas"]["RegionalAverage"] | null;
+            sell: components["schemas"]["WalkSide"];
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 逐档吃单的一个物品。 */
+        WalkItemRequest: {
+            /**
+             * Format: int64
+             * @description 要成交的数量，必须是正整数
+             */
+            quantity: number;
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 批量逐档吃单请求。 */
+        WalkRequest: {
+            /** @description 1～1000 项；重复的 `typeId` 按出现的每一项各自计算 */
+            items: components["schemas"]["WalkItemRequest"][];
+            /** Format: int32 */
+            regionId: number;
+            /**
+             * Format: int64
+             * @description 省略 = 整个星域
+             */
+            stationId?: number | null;
+        };
+        /** @description 批量逐档吃单结果：每个请求项都有一行，顺序与请求相同。 */
+        WalkResponse: {
+            /** Format: int64 */
+            fetchedAt: number;
+            items: components["schemas"]["WalkItem"][];
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            stationId?: number | null;
+        };
+        /** @description 一侧的成交结果。 */
+        WalkSide: {
+            /**
+             * Format: double
+             * @description 能成交部分的均价；一个都成交不了时为 0
+             */
+            average: number;
+            /**
+             * Format: int64
+             * @description 能成交的数量，不超过要估的数量
+             */
+            filled: number;
+            /** @description 挂单量不够 */
+            short: boolean;
+            /**
+             * Format: double
+             * @description 能成交部分的总金额
+             */
+            total: number;
         };
         /** @description 登记需要 zkb 的击杀。 */
         ZkbRequest: {
@@ -1019,6 +1283,64 @@ export interface operations {
             };
         };
     };
+    faction_warfare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 势力战争数据 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionWarfare"];
+                };
+            };
+            /** @description 还没取到过 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    by_ids: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 击杀列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillList"];
+                };
+            };
+            /** @description ID 太多 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     one: {
         parameters: {
             query?: never;
@@ -1042,6 +1364,37 @@ export interface operations {
             };
             /** @description 库里没有（可能早于保留期） */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    missing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdsRequest"];
+            };
+        };
+        responses: {
+            /** @description 缺的 id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingResult"];
+                };
+            };
+            /** @description ID 太多 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1107,6 +1460,74 @@ export interface operations {
             };
             /** @description 参数不合法 */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRequest"];
+            };
+        };
+        responses: {
+            /** @description 已保存 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareCreated"];
+                };
+            };
+            /** @description too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids） */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description rate_limited：同一 IP 每小时最多 30 次 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 保存时返回的 10 位码 */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 快照 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Share"];
+                };
+            };
+            /** @description 没有这个码 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1295,6 +1716,51 @@ export interface operations {
                 };
             };
             /** @description 还没有任何星域采集完成 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    walk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkRequest"];
+            };
+        };
+        responses: {
+            /** @description 每个请求项一行，顺序与请求相同 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkResponse"];
+                };
+            };
+            /** @description 物品为空、超过 1000 项或数量不是正整数 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 不镜像这个星域 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 数据还没有采集完成 */
             503: {
                 headers: {
                     [name: string]: unknown;

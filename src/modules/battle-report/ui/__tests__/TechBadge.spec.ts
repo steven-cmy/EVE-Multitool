@@ -24,9 +24,13 @@ afterEach(() => vi.unstubAllEnvs());
 describe('TechBadge', () => {
   it('配了图标服务就用官方角标图；加载失败先试备用服务，都失败退回文字标签', async () => {
     const wrapper = await mountBadge('https://api.example/v1/icons', 'https://icons.example');
-    expect(wrapper.find('img').attributes('src')).toBe('https://api.example/v1/icons/badges/new/meta-t2.png');
+    expect(wrapper.find('img').attributes('src')).toBe(
+      'https://api.example/v1/icons/badges/new/meta-t2.png',
+    );
     await wrapper.find('img').trigger('error');
-    expect(wrapper.find('img').attributes('src')).toBe('https://icons.example/badges/new/meta-t2.png');
+    expect(wrapper.find('img').attributes('src')).toBe(
+      'https://icons.example/badges/new/meta-t2.png',
+    );
     await wrapper.find('img').trigger('error');
     expect(wrapper.find('img').exists()).toBe(false);
     expect(wrapper.find('.n-tag').text()).toBe('T2');

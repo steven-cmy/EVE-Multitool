@@ -103,8 +103,15 @@
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
         "jump": "Jump or cyno, {ly} ly (could also be a wormhole)",
-        "wormhole": "Possible wormhole",
-        "same-fleet": "Same fleet core"
+        "wormhole": "Non-gate route (wormhole, abyssal filament or bridge)",
+        "same-fleet": "Same fleet core",
+        "regroup": "Same system, regrouped and fought again",
+        "straggler": "Stragglers picked off after a big fight",
+        "same-spot": "Same spot, fighting continued",
+        "residency": "Wormhole structure attacked, ships lost around it",
+        "same-sides": "Same system, same two sides fought again within 15 minutes",
+        "manual": "Merged by hand",
+        "same-sides-return": "Same two sides fought again within 60 minutes, with pilots back on both sides"
       },
       "confidence": {
         "high": "high",
@@ -112,9 +119,22 @@
         "low": "low"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Faction" },
-    "composition": { "title": "Fleet composition", "unknown": "Unknown class", "lost": "{count} lost", "note": "Counted from the ship types of participants on the killmails: a pilot who flew several ship types counts once for each. Capsules are excluded, and so is anyone who is not on a killmail." },
-    "listMode": { "pilot": "Pilots", "ship": "Ships", "shipCol": "Ship" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Faction"
+    },
+    "composition": {
+      "title": "Fleet composition",
+      "unknown": "Unknown class",
+      "lost": "{count} lost",
+      "note": "Counted from the ship types of participants on the killmails: a pilot who flew several ship types counts once for each. Capsules are excluded, and so is anyone who is not on a killmail."
+    },
+    "listMode": {
+      "pilot": "Pilots",
+      "ship": "Ships",
+      "shipCol": "Ship"
+    },
     "share": {
       "shipPilots": "{count} pilots",
       "copy": "Copy as image",
@@ -186,6 +206,43 @@
       "points": "Points won over time (points earned for kills)",
       "switchIsk": "ISK lost",
       "switchPoints": "Points"
+    },
+    "similar": {
+      "mergeSelected": "Merge selected ({count})",
+      "select": "Select this battle to merge",
+      "merged": "{count} merged",
+      "split": "Separate",
+      "splitToEngagements": "Split into engagements",
+      "restore": "Restore automatic grouping"
+    },
+    "save": {
+      "button": "Save and share",
+      "saving": "Saving…",
+      "copied": "Link copied",
+      "copyFailed": "Saved. Copy the link by hand: {url}",
+      "failed": "Saving failed, try again later",
+      "tooMany": "Too many kills, at most {max} can be saved",
+      "rateLimited": "Saving too often, try again later",
+      "viewing": "You are viewing a saved report (saved {time} UTC)",
+      "notFound": "This saved report was not found",
+      "openLive": "Query again with the latest data",
+      "offline": "The backend is not available, so a report cannot be saved or opened",
+      "network": "Network error, try again later",
+      "stateTooLarge": "The edits are too large to save",
+      "tooManyNew": "The backend is missing too many kills (limit 5000); wait for it to catch up and save again",
+      "killsMissing": "The backend did not accept some kills, try again shortly"
+    },
+    "opList": {
+      "title": "Likely the same operation ({count})",
+      "hint": "Pilots from one side of this battle also fought these battles within 6 hours (no more than 60 minutes between neighbouring fights)",
+      "loading": "Looking for related battles…",
+      "none": "None found",
+      "error": "Lookup failed: {message}",
+      "versus": "vs {name}",
+      "kills": "{count} kills",
+      "returned": "{count} back from {side}",
+      "add": "Add",
+      "addAll": "Add all"
     }
   }
 }

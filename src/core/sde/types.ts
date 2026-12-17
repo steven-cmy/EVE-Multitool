@@ -106,6 +106,8 @@ export interface SdeSolarSystem {
   constellationID?: number;
   securityStatus?: number;
   securityClass?: string;
+  /** 不能锚定的建筑类别（席拉、破碎洞、漂流者洞带 [65]） */
+  disallowedAnchorCategories?: number[];
 }
 
 /** 实测 npcStations 没有名称字段 */
@@ -254,7 +256,12 @@ export interface SdeGroupTypesIndex {
   groupTypes: Record<string, { published: number[]; unpublished: number[] }>;
 }
 
-/** [typeID, en, zh, groupID, marketGroupID(0 表示没有)] */
+/**
+ * [typeID, en, zh, groupID, marketGroupID(0 表示没有), 多语言名, volume(缺省 0), metaGroupID(缺省 0)]
+ *
+ * 构建脚本总是写满 8 列（多语言名没有时写 `{}`）；后三列是后加的，所以类型上仍标成可选，
+ * 读的时候要容忍旧索引（浏览器缓存里的旧文件只有 5～6 列）。
+ */
 export type SdeSearchRow = [
   number,
   string,
@@ -262,6 +269,8 @@ export type SdeSearchRow = [
   number,
   number,
   Record<string, string>?,
+  number?,
+  number?,
 ];
 
 /** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */

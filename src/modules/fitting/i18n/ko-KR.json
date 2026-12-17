@@ -78,6 +78,7 @@
         "not_an_implant": "임플란트나 부스터가 아닙니다",
         "wrong_slot_index": "슬롯 번호가 잘못되었습니다",
         "subsystem_taken": "같은 종류의 서브시스템이 이미 장착됨",
+        "no_pilot": "파일럿이 지정되지 않았습니다",
         "capital_item": "캐피탈 함선 전용",
         "structure_item": "구조물 전용 모듈은 함선에 장착할 수 없음",
         "ship_item": "함선 전용 모듈은 구조물에 장착할 수 없음",

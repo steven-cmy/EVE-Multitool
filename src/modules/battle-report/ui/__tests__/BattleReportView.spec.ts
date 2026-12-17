@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
 import type { BattleKillmail } from '@/modules/battle-report/domain/types';
 import BattleReportView from '../BattleReportView.vue';
@@ -28,11 +28,31 @@ const mk = (id: number, minutesAgo: number, victim: number, attacker: number): B
 });
 
 const KILLS = [mk(1, 60, 11, 22), mk(2, 58, 11, 22), mk(3, 56, 11, 22)];
+/** 同一批人 36 分钟后去打别人：行动列表里的另一场 */
+const NEXT: BattleKillmail[] = [4, 5, 6].map((id) => {
+  const kill = mk(id, 26 - id, 33, 22);
+  return {
+    ...kill,
+    attackers: [1, 2, 3].map((n) => ({ ...kill.attackers[0]!, characterID: 5000 + n })),
+  };
+});
+let extra: BattleKillmail[] = [];
 const getKillmails = vi.fn(
   async (query: { entity: { type: string; id: number }; year?: number }) =>
-    query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? KILLS.slice().reverse() : [],
+    query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? [...KILLS, ...extra].reverse() : [],
 );
-vi.mock('@/core/capabilities/kills', () => ({ killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => 0 } }));
+let zkbPendingCount = 0;
+vi.mock('@/core/capabilities/kills', () => ({
+  killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => zkbPendingCount },
+}));
+const loadShareMock = vi.fn();
+vi.mock('@/modules/battle-report/domain/shareApi', async (original) => ({
+  ...(await original<typeof import('@/modules/battle-report/domain/shareApi')>()),
+  loadShare: (code: string) => loadShareMock(code),
+}));
+vi.mock('@/core/esi/organizations', () => ({
+  resolveOrganization: async () => ({ type: 'allianceID', id: 11, name: 'Alpha Alliance' }),
+}));
 vi.mock('@/core/esi/entityNames', () => ({
   resolveEntityNames: async () =>
     new Map([
@@ -60,11 +80,13 @@ vi.mock('@/core/industry', async (original) => ({
   searchSystems: async () => [],
 }));
 
+let lastRouter: ReturnType<typeof createRouter> | undefined;
 const mountView = async (query: Record<string, string>) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/battle-report', name: 'battle-report', component: BattleReportView }],
   });
+  lastRouter = router;
   await router.push({ path: '/battle-report', query });
   await router.isReady();
   const wrapper = mount(BattleReportView, { global: { plugins: [i18n, createPinia(), router] } });
@@ -75,6 +97,26 @@ const mountView = async (query: Record<string, string>) => {
 describe('战报页面', () => {
   beforeEach(() => {
     getKillmails.mockClear();
+    extra = [];
+  });
+
+  it('行动列表：全部加入后并进当前战报，链接里带 ba；拆开后加入过的战斗留在左侧', async () => {
+    extra = NEXT;
+    const wrapper = await mountView({ kill: '1' });
+    await flushPromises();
+    expect(wrapper.findAll('.br-oplist-row')).toHaveLength(1);
+    await wrapper.find('.br-oplist-all').trigger('click');
+    await flushPromises();
+    expect(lastRouter?.currentRoute.value.query).toMatchObject({ ba: '4', bm: '1.4' });
+    expect(wrapper.findAll('.br-item')).toHaveLength(1);
+    expect(wrapper.findAll('.br-oplist-row')).toHaveLength(0);
+    const split = wrapper
+      .findAll('button')
+      .find((b) => b.text() === i18n.global.t('br.similar.split'));
+    await split!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.br-item')).toHaveLength(2);
+    expect(lastRouter?.currentRoute.value.query.ba).toBe('4');
   });
 
   it('按击毁报告链接参数自动查找，并列出双方的统计', async () => {
@@ -89,8 +131,10 @@ describe('战报页面', () => {
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
     // 战斗下面逐个列出遭遇
     expect(wrapper.findAll('.br-children tbody tr')).toHaveLength(1);
-    expect(wrapper.findAll('.br-head + .br-teams .br-team')).toHaveLength(2);
-    const killsTab = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text().startsWith('Killmails'));
+    expect(wrapper.findAll('.br-oplist + .br-teams .br-team')).toHaveLength(2);
+    const killsTab = wrapper
+      .findAll('.n-tabs-tab')
+      .find((tab) => tab.text().startsWith('Killmails'));
     await killsTab?.trigger('click');
     await flushPromises();
     expect(
@@ -98,11 +142,62 @@ describe('战报页面', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('链接里的手动合并参数在页面加载后保持不变；只有一场战斗时不出现合并按钮', async () => {
+    const wrapper = await mountView({ kill: '1', bm: '1.2', bs: '9' });
+    expect(wrapper.findAll('.br-item')).toHaveLength(1);
+    expect(wrapper.find('.br-pick').exists()).toBe(false);
+    expect(lastRouter?.currentRoute.value.query).toMatchObject({ kill: '1', bm: '1.2', bs: '9' });
+  });
+
+  describe('保存的战报', () => {
+    const snapshot = () => ({
+      code: 'Abc123XyZ0',
+      createdAt: Math.floor(Date.UTC(2026, 11, 2, 3, 4) / 1000),
+      kills: KILLS,
+      state: {
+        v: 1,
+        query: { kill: '1' },
+        level: 'battle',
+        selectedId: undefined,
+        edits: { merges: [], splits: [], adds: [] },
+        manual: [],
+        ourSideId: 'side-1',
+      },
+    });
+
+    it('打开分享链接：用保存的击杀重算，不访问实时数据，顶部有提示；点重新查询才回到实时', async () => {
+      loadShareMock.mockResolvedValue(snapshot());
+      const wrapper = await mountView({ share: 'Abc123XyZ0' });
+      expect(loadShareMock).toHaveBeenCalledWith('Abc123XyZ0');
+      expect(wrapper.find('.br-snapshot').text()).toContain('2026-12-02 03:04');
+      expect(wrapper.text()).toContain('Alpha Alliance');
+      expect(getKillmails).not.toHaveBeenCalled();
+      expect(lastRouter?.currentRoute.value.query.share).toBe('Abc123XyZ0');
+
+      const requery = wrapper.find('.br-snapshot button');
+      await requery.trigger('click');
+      await flushPromises();
+      expect(wrapper.find('.br-snapshot').exists()).toBe(false);
+      expect(getKillmails).toHaveBeenCalled();
+      expect(lastRouter?.currentRoute.value.query.share).toBeUndefined();
+      expect(lastRouter?.currentRoute.value.query.kill).toBe('1');
+    });
+
+    it('找不到快照时显示提示', async () => {
+      loadShareMock.mockResolvedValue(undefined);
+      const wrapper = await mountView({ share: 'nope' });
+      expect(wrapper.text()).toContain('This saved report was not found');
+      expect(wrapper.find('.br-snapshot').exists()).toBe(false);
+    });
+  });
+
   it('三个并列模式：按击杀查、星系与时间区间、战役', async () => {
     const wrapper = await mountView({ kill: '1' });
     const level = wrapper.find('.br-levels');
     expect(level.text()).not.toContain('Operation');
-    const extra = wrapper.findAll('.n-tabs-tab').find((tab) => tab.text() === 'Systems and time range');
+    const extra = wrapper
+      .findAll('.n-tabs-tab')
+      .find((tab) => tab.text() === 'Systems and time range');
     await extra?.trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Systems (pick several)');
@@ -115,6 +210,41 @@ describe('战报页面', () => {
     expect(wrapper.text()).toContain('Side (alliance or corporation)');
     expect(wrapper.text()).toContain('Opponent (optional)');
     expect(wrapper.text()).not.toContain('Extra modes');
+  });
+
+  describe('后端补全点数之后自动刷新', () => {
+    const original = KILLS.map((kill) => ({ ...kill }));
+    afterEach(() => {
+      vi.useRealTimers();
+      zkbPendingCount = 0;
+      KILLS.splice(0, KILLS.length, ...original);
+    });
+    const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+
+    it.each([
+      [
+        '星系与时间区间',
+        () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) }),
+      ],
+      ['战役', () => ({ campaign: 'a:11', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) })],
+    ])('%s：补全后不用重新加载，数字就变成最新的', async (_name, query) => {
+      zkbPendingCount = 1;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(query());
+      expect(wrapper.text()).toContain('Points');
+      // 不能拿 '39' 这类数字当判据：窗口的起止时间也会出现在页面文字里，碰上整点就误判
+      const before = wrapper.text();
+      KILLS.splice(
+        0,
+        KILLS.length,
+        ...original.map((kill) => ({ ...kill, zkb: { ...kill.zkb!, points: 13 } })),
+      );
+      zkbPendingCount = 0;
+      await vi.advanceTimersByTimeAsync(21_000);
+      await flushPromises();
+      expect(wrapper.text()).not.toBe(before);
+      expect(wrapper.text()).toContain('39');
+    });
   });
 
   it('输入不是击毁报告时提示，不发请求', async () => {

@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
+import { buildRigRows, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
@@ -34,6 +35,7 @@ const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(OUT_DIR, 'type-relations.json');
 const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
+const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
@@ -194,6 +196,9 @@ for await (const line of reader) {
       record.groupID,
       typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
       localizedNames,
+      // 第 7、8 位：估价页用，免得每个物品再请求一次记录
+      typeof record.volume === 'number' ? record.volume : 0,
+      typeof record.metaGroupID === 'number' ? record.metaGroupID : 0,
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
@@ -231,6 +236,9 @@ for (const key of Object.keys(groupTypes)) {
 // 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
 const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
 const typeStats = new Map();
+/** 制造改装件：typeID → 属性表（构建 rigs.json 用） */
+const rigAttributes = new Map();
+const RIG_GROUP_SET = new Set(MANUFACTURING_RIG_GROUPS);
 
 // 物品关系索引（type-relations.json）：详情页 Used by / Used with 标签用。
 // 技能需求属性：182/183/184/1285/1289/1290，对应等级 277/278/279/1286/1287/1288。
@@ -270,6 +278,12 @@ for await (const line of readline.createInterface({
   }
   if (typeof record.typeID !== 'number') {
     continue;
+  }
+  if (RIG_GROUP_SET.has(publishedGroup.get(record.typeID))) {
+    rigAttributes.set(
+      record.typeID,
+      new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value])),
+    );
   }
   if (publishedGroup.has(record.typeID)) {
     listsCollector.addDogma(record);
@@ -544,6 +558,13 @@ await readJsonl('races', (record) => {
   const top = [...tally].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
   if (top) empires.push({ factionID: top[0], name: record.name });
 });
+
+// 制造改装件目录：数值与默认值同 getRigBonuses / getRigFitInfo（src/core/sde/industry.ts）
+const rigRows = buildRigRows(searchTypes, rigAttributes);
+fs.writeFileSync(RIGS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, rigs: rigRows }));
+console.log(
+  `[sde:index] wrote ${RIGS_OUT_FILE} (${(fs.statSync(RIGS_OUT_FILE).size / 1024).toFixed(1)} KB, ${rigRows.length} manufacturing rigs)`,
+);
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
 fittingTypes.sort((a, b) => a[0] - b[0]);

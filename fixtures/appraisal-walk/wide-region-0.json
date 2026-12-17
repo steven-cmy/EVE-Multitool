@@ -1,0 +1,8 @@
+{"name":"whole region (type 34)",
+"stationId":null,
+"quantity":10,
+"orders":[
+{"is_buy_order":false,"price":500,"volume_remain":1,"location_id":60003760},
+{"is_buy_order":false,"price":100,"volume_remain":50,"location_id":60008494}],
+"buy":{"filled":0,"total":0,"average":0,"short":true},
+"sell":{"filled":10,"total":1000,"average":100,"short":false}}

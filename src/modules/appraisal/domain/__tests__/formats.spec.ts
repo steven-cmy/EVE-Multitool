@@ -13,8 +13,19 @@ const find = async (name: string) => {
   const index = KNOWN.findIndex((known) => known.toLowerCase() === name.toLowerCase());
   return index < 0 ? undefined : index;
 };
-const resolved = async (text: string) => {
-  const { items, unrecognized } = await resolveLines(parseLines(text).lines, find);
+/** 装备容量与弹药体积；不给就等于没有数据 */
+const VOLUMES: Record<string, { capacity?: number; volume?: number }> = {
+  '200mm AutoCannon II': { capacity: 6 },
+  'EMP S': { volume: 0.7 },
+  Rifter: { capacity: 0 },
+};
+const volumes = async (typeID: number) => VOLUMES[KNOWN[typeID]!];
+const resolved = async (text: string, withVolumes = false) => {
+  const { items, unrecognized } = await resolveLines(
+    parseLines(text).lines,
+    find,
+    withVolumes ? volumes : undefined,
+  );
   return { items: items.map((item) => [KNOWN[item.typeID], item.quantity]), unrecognized };
 };
 
@@ -119,6 +130,25 @@ describe('resolveLines', () => {
       ],
       unrecognized: [],
     });
+  });
+
+  it('没写数量的装备,弹药行按装满算，写了数量以数量为准，缺数据按 1 发', async () => {
+    const text = [
+      '200mm AutoCannon II,EMP S',
+      '2 x 200mm AutoCannon II,EMP S',
+      '200mm AutoCannon II,EMP S x3',
+      'Rifter,EMP S',
+    ].join('\n');
+    expect((await resolved(text, true)).items).toEqual([
+      ['200mm AutoCannon II', 1],
+      ['EMP S', 8],
+      ['200mm AutoCannon II', 2],
+      ['EMP S', 2],
+      ['200mm AutoCannon II', 3],
+      ['EMP S', 3],
+      ['Rifter', 1],
+      ['EMP S', 1],
+    ]);
   });
 
   it('数量无效的行不计入', async () => {

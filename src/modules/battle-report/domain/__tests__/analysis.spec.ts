@@ -55,8 +55,8 @@ describe('clusterEngagements', () => {
   it('同星系、时间接近、位置接近的击杀成一次遭遇', () => {
     const kills = normalizeKills([
       kill(0, { a: 1, ch: 11 }, [{ a: 2, ch: 21 }], near(0)),
-      kill(2, { a: 1, ch: 12 }, [{ a: 2, ch: 22 }], near(30_000_000)),
-      kill(4, { a: 1, ch: 13 }, [{ a: 2, ch: 21 }], near(60_000_000)),
+      kill(2, { a: 1, ch: 12 }, [{ a: 2, ch: 22 }], near(3_000_000)),
+      kill(4, { a: 1, ch: 13 }, [{ a: 2, ch: 21 }], near(6_000_000)),
     ]);
     const { engagements, isolated } = clusterEngagements(kills);
     expect(engagements).toHaveLength(1);
@@ -68,7 +68,7 @@ describe('clusterEngagements', () => {
   it('位置相距很远（星系内另一处）不并入', () => {
     const kills = normalizeKills([
       kill(0, { a: 1, ch: 11 }, [{ a: 2, ch: 21 }], near(0)),
-      kill(1, { a: 1, ch: 12 }, [{ a: 2, ch: 22 }], near(10_000_000)),
+      kill(1, { a: 1, ch: 12 }, [{ a: 2, ch: 22 }], near(1_000_000)),
       kill(2, { a: 3, ch: 31 }, [{ a: 4, ch: 41 }], near(5_000_000_000)),
       kill(3, { a: 3, ch: 32 }, [{ a: 4, ch: 42 }], near(5_010_000_000)),
     ]);
@@ -89,17 +89,15 @@ describe('clusterEngagements', () => {
     expect(isolated).toHaveLength(2);
   });
 
-  it('不同星系不并入，NPC 击杀被排除', () => {
+  it('不同星系不并入，NPC 击杀不和玩家击杀连', () => {
     const kills = normalizeKills([
       kill(0, { a: 1, ch: 11 }, [{ a: 2, ch: 21 }]),
       kill(1, { a: 1, ch: 12 }, [{ a: 2, ch: 22 }], { solarSystemID: 2 }),
-      kill(2, { a: 1, ch: 13 }, [{ a: 2, ch: 23 }], {
-        zkb: { totalValue: 1, points: 1, npc: true, solo: false, awox: false, labels: [] },
-      }),
+      kill(2, { a: 1, ch: 13 }, [{ c: 1_000_125 }]),
     ]);
     const { engagements, isolated } = clusterEngagements(kills);
     expect(engagements).toHaveLength(0);
-    expect(isolated).toHaveLength(2);
+    expect(isolated).toHaveLength(3);
   });
 
   it('缺坐标时靠共同参战者判断', () => {
@@ -162,13 +160,15 @@ describe('clusterSides', () => {
     expect(assignment.get('a:3')).not.toBe(assignment.get('a:1'));
   });
 
-  it('只出现在受害者位置的一方归到攻击者的对立面', () => {
+  it('只出现在受害者位置、没有同盟证据的一方单独一方，不替人归队', () => {
     const kills = [
       ...twoSided(),
       ...normalizeKills([kill(6, { a: 9, ch: 91 }, [{ a: 3, ch: 34 }])]),
     ];
-    const { assignment } = clusterSides(kills);
-    expect(assignment.get('a:9')).toBe(assignment.get('a:1'));
+    const { assignment, sides } = clusterSides(kills, { minShare: 0 });
+    expect(assignment.get('a:9')).not.toBe(assignment.get('a:1'));
+    expect(assignment.get('a:9')).not.toBe(assignment.get('a:3'));
+    expect(sides).toHaveLength(3);
   });
 
   it('同时是敌人的联盟不会被一次共同出现粘成一拨', () => {

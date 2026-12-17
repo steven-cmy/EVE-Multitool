@@ -10,7 +10,7 @@ describe('击杀报告', () => {
     '2013.06.15 17:28:00',
     '',
     'Victim: Some poor victim',
-    'Corp: Victim\'s Corp',
+    "Corp: Victim's Corp",
     'Destroyed: Scimitar',
     'Security: 0.9',
     '',
@@ -31,7 +31,9 @@ describe('击杀报告', () => {
   ].join('\n');
 
   it('只取物品行，并标出掉落 / 摧毁段', () => {
-    expect(parseKillmail(killmail)?.map(({ name, quantity, section }) => [name, quantity, section])).toEqual([
+    expect(
+      parseKillmail(killmail)?.map(({ name, quantity, section }) => [name, quantity, section]),
+    ).toEqual([
       ['Medium Armor Maintenance Bot I', 3, 'destroyed'],
       ['Tengu Engineering - Capacitor Regeneration Matrix', 1, 'destroyed'],
       ['Power Diagnostic System II', 1, 'destroyed'],
@@ -40,8 +42,11 @@ describe('击杀报告', () => {
   });
 
   it('数量标签不论什么语言；中文段标题认得出，不认识的语言归入未知段', () => {
-    const text = '2013.06.15 17:28:00\n\n被摧毁的物品:\n\n中型装甲维修机器人 I, 数量: 3 (无人机挂舱)\n\n掉落物品:\n\n勇士 II\n\nZerstörte Gegenstände:\n\nRifter';
-    expect(parseKillmail(text)?.map(({ name, quantity, section }) => [name, quantity, section])).toEqual([
+    const text =
+      '2013.06.15 17:28:00\n\n被摧毁的物品:\n\n中型装甲维修机器人 I, 数量: 3 (无人机挂舱)\n\n掉落物品:\n\n勇士 II\n\nZerstörte Gegenstände:\n\nRifter';
+    expect(
+      parseKillmail(text)?.map(({ name, quantity, section }) => [name, quantity, section]),
+    ).toEqual([
       ['中型装甲维修机器人 I', 3, 'destroyed'],
       ['勇士 II', 1, 'dropped'],
       ['Rifter', 1, 'unknown'],
@@ -59,17 +64,29 @@ describe('击杀报告', () => {
 
 describe('战利品记录', () => {
   it('has looted 行，千位分隔符含撇号', () => {
-    expect(parseLootLine('03:21:19 Some dude has looted 5 x Garde II')).toMatchObject({ name: 'Garde II', quantity: 5 });
-    expect(parseLootLine("03:21:19 A cool dude has looted 5'000 x Garde II")).toMatchObject({ name: 'Garde II', quantity: 5000 });
+    expect(parseLootLine('03:21:19 Some dude has looted 5 x Garde II')).toMatchObject({
+      name: 'Garde II',
+      quantity: 5,
+    });
+    expect(parseLootLine("03:21:19 A cool dude has looted 5'000 x Garde II")).toMatchObject({
+      name: 'Garde II',
+      quantity: 5000,
+    });
   });
 
   it('不依赖英文单词：任何 `时间 玩家 … 数量 x 名称` 都行', () => {
-    expect(parseLootLine('03:21:19 某玩家 拾取了 12 x 加德 II')).toMatchObject({ name: '加德 II', quantity: 12 });
+    expect(parseLootLine('03:21:19 某玩家 拾取了 12 x 加德 II')).toMatchObject({
+      name: '加德 II',
+      quantity: 12,
+    });
   });
 
   it('制表符版和表头', () => {
-    const text = 'Time\tCharacter\tItem Type\tQuantity\tItem Group\n2019.01.01 10:00\tBob\tTritanium\t1,000\tMineral';
-    expect(parseLines(text).lines.map(({ name, quantity }) => [name, quantity])).toEqual([['Tritanium', 1000]]);
+    const text =
+      'Time\tCharacter\tItem Type\tQuantity\tItem Group\n2019.01.01 10:00\tBob\tTritanium\t1,000\tMineral';
+    expect(parseLines(text).lines.map(({ name, quantity }) => [name, quantity])).toEqual([
+      ['Tritanium', 1000],
+    ]);
   });
 
   it('普通行不受影响', () => {
@@ -83,11 +100,19 @@ describe('合同物品与 BPC', () => {
       parseContractDetails('BLUEPRINT COPY - Runs: 9 - Material Level: 29 - Productivity Level: 0'),
     ).toEqual({ bpc: true, bpcRuns: 9, bpcMe: 29 });
     expect(parseContractDetails('BLUEPRINT COPY')).toEqual({ bpc: true, bpcRuns: 1 });
-    expect(parseContractDetails('蓝图拷贝 - 运行: 3 - 材料: 2 - 生产力: 4')).toEqual({ bpc: true, bpcRuns: 3, bpcMe: 2 });
+    expect(parseContractDetails('蓝图拷贝 - 运行: 3 - 材料: 2 - 生产力: 4')).toEqual({
+      bpc: true,
+      bpcRuns: 3,
+      bpcMe: 2,
+    });
   });
 
   it('没有语言标记时，三个 `标签: 数字` 也认作 BPC', () => {
-    expect(parseContractDetails('Kopie - Läufe: 5 - ME: 2 - TE: 4')).toEqual({ bpc: true, bpcRuns: 5, bpcMe: 2 });
+    expect(parseContractDetails('Kopie - Läufe: 5 - ME: 2 - TE: 4')).toEqual({
+      bpc: true,
+      bpcRuns: 5,
+      bpcMe: 2,
+    });
   });
 
   it('其它详情不是 BPC', () => {
@@ -106,7 +131,14 @@ describe('合同物品与 BPC', () => {
       'Rokh\t1\tBattleship\tShip\t',
       'Scorch M\t2\tAdvanced Pulse Laser Crystal\tCharge\tFitted 72% damaged',
     ].join('\n');
-    expect(parseLines(text).lines.map(({ name, quantity, bpc, bpcRuns }) => [name, quantity, bpc, bpcRuns])).toEqual([
+    expect(
+      parseLines(text).lines.map(({ name, quantity, bpc, bpcRuns }) => [
+        name,
+        quantity,
+        bpc,
+        bpcRuns,
+      ]),
+    ).toEqual([
       ['Armageddon Blueprint', 1, true, 9],
       ['Rokh', 1, undefined, undefined],
       ['Scorch M', 2, undefined, undefined],
@@ -114,7 +146,8 @@ describe('合同物品与 BPC', () => {
   });
 
   it('resolveLines 把 BPC 与击杀段带到结果里', async () => {
-    const find = async (name: string) => (name === 'Armageddon Blueprint' ? 1 : name === 'Rifter' ? 2 : undefined);
+    const find = async (name: string) =>
+      name === 'Armageddon Blueprint' ? 1 : name === 'Rifter' ? 2 : undefined;
     const { items } = await resolveLines(
       [
         { raw: 'a', name: 'Armageddon Blueprint', quantity: 1, bpc: true, bpcRuns: 9 },
@@ -157,7 +190,10 @@ describe('BPC 估价区间', () => {
     },
   };
   // 900：不可能有原图的 T2（没有拷贝活动，只能发明）；910：SDE 里带拷贝活动的 T2（只是数据库定义，仍按发明）
-  const t2NoOriginal: SdeBlueprint = { blueprintTypeID: 900, activities: { manufacturing: manufacturing(10) } };
+  const t2NoOriginal: SdeBlueprint = {
+    blueprintTypeID: 900,
+    activities: { manufacturing: manufacturing(10) },
+  };
   const t2Original: SdeBlueprint = {
     blueprintTypeID: 910,
     activities: { copying: { time: 100 }, manufacturing: manufacturing(10) },
@@ -167,7 +203,10 @@ describe('BPC 估价区间', () => {
     blueprintTypeID: 700,
     activities: { copying: { time: 100 }, manufacturing: manufacturing(11) },
   };
-  const nothing: SdeBlueprint = { blueprintTypeID: 800, activities: { manufacturing: manufacturing(11) } };
+  const nothing: SdeBlueprint = {
+    blueprintTypeID: 800,
+    activities: { manufacturing: manufacturing(11) },
+  };
   // T3：遗物 5000 逆向出两种 T3 蓝图（只有 invention 活动）；950 是其中一种
   const relic: SdeBlueprint = {
     blueprintTypeID: 5000,
@@ -181,7 +220,10 @@ describe('BPC 估价区间', () => {
       },
     },
   };
-  const t3: SdeBlueprint = { blueprintTypeID: 950, activities: { copying: { time: 100 }, manufacturing: manufacturing(12) } };
+  const t3: SdeBlueprint = {
+    blueprintTypeID: 950,
+    activities: { copying: { time: 100 }, manufacturing: manufacturing(12) },
+  };
   const table = [t1, t2NoOriginal, t2Original, faction, nothing, relic, t3];
   const adjusted = (id: number) => (id === 34 ? 5 : 10);
   const prices = (map: Record<number, number>) => (id: number) => map[id] ?? 0;
@@ -253,7 +295,10 @@ describe('BPC 估价区间', () => {
   });
 
   it('T3 没有遗物价格：下限为 0，仍标为逆向工程', () => {
-    expect(estimate(t3, 5, { price: prices({ 34: 6, 35: 10 }) })).toMatchObject({ basis: 'reverse', low: 0 });
+    expect(estimate(t3, 5, { price: prices({ 34: 6, 35: 10 }) })).toMatchObject({
+      basis: 'reverse',
+      low: 0,
+    });
   });
 
   it('势力等特殊蓝图：即使 SDE 里有拷贝活动，下限也是 0，上限按剩余价值', () => {
@@ -274,7 +319,9 @@ describe('BPC 估价区间', () => {
 
   it('合同里的 ME 会减少材料，上限升高', () => {
     // ME10：材料 5×50×0.9 = 225 个
-    expect(estimate(t2NoOriginal, 5, { me: 10 }).high).toBeGreaterThan(estimate(t2NoOriginal, 5).high);
+    expect(estimate(t2NoOriginal, 5, { me: 10 }).high).toBeGreaterThan(
+      estimate(t2NoOriginal, 5).high,
+    );
   });
 
   it('造一遍亏钱：上限压到下限，并标出', () => {
@@ -292,6 +339,9 @@ describe('BPC 估价区间', () => {
 
   it('成品或材料没有价格：上限 = 下限', () => {
     expect(estimate(nothing, 5, { price: prices({ 34: 6 }) })).toMatchObject({ low: 0, high: 0 });
-    expect(estimate(nothing, 5, { price: prices({ 11: 1000 }) })).toMatchObject({ low: 0, high: 0 });
+    expect(estimate(nothing, 5, { price: prices({ 11: 1000 }) })).toMatchObject({
+      low: 0,
+      high: 0,
+    });
   });
 });

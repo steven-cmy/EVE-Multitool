@@ -4,7 +4,7 @@ exclude = ["vendor"]
 members = ["crates/core", "crates/mod-relay", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/mod-esi", "crates/mod-icons", "crates/mod-sde", "crates/api", "bin/server"]
 
 [workspace.package]
-version = "1.8.0"
+version = "1.12.0"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -13,8 +13,9 @@ publish = false
 axum = { version = "0.8", features = ["ws"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "time"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-utoipa = "5"
+serde_json = { version = "1", features = ["raw_value"] }
+zstd = "0.13"
+utoipa = "6"
 tower = "0.5"
 tower-http = { version = "0.7", features = ["cors", "trace", "compression-gzip", "timeout"] }
 tracing = "0.1"

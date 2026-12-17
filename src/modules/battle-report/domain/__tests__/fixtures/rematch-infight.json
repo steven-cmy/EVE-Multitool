@@ -1,0 +1,91 @@
+[
+  {
+    "killmailID": 140002123,
+    "hash": "",
+    "time": "2026-11-18T06:23:50Z",
+    "solarSystemID": 30000837,
+    "position": { "x": -469629676663.93756, "y": -251646442368.48172, "z": -1982834934560.2297 },
+    "victim": {
+      "characterID": 94408984,
+      "corporationID": 98315666,
+      "allianceID": 1354830081,
+      "shipTypeID": 33475,
+      "damageTaken": 50129
+    },
+    "attackers": [
+      {
+        "characterID": 2122540318,
+        "corporationID": 98777162,
+        "allianceID": 1354830081,
+        "shipTypeID": 19726,
+        "damageDone": 50129,
+        "finalBlow": true
+      }
+    ]
+  },
+  {
+    "killmailID": 140002235,
+    "hash": "",
+    "time": "2026-11-18T06:33:12Z",
+    "solarSystemID": 30000837,
+    "position": { "x": -57916783095.56367, "y": -161930283104.94876, "z": -8214274716.879296 },
+    "victim": {
+      "characterID": 2122540318,
+      "corporationID": 98777162,
+      "allianceID": 1354830081,
+      "shipTypeID": 47466,
+      "damageTaken": 25994
+    },
+    "attackers": [
+      {
+        "characterID": 2122805254,
+        "corporationID": 98777162,
+        "allianceID": 1354830081,
+        "shipTypeID": 47466,
+        "damageDone": 8795,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2123847675,
+        "corporationID": 98777162,
+        "allianceID": 1354830081,
+        "shipTypeID": 47466,
+        "damageDone": 8642,
+        "finalBlow": false
+      },
+      {
+        "characterID": 2122792704,
+        "corporationID": 98777162,
+        "allianceID": 1354830081,
+        "shipTypeID": 47466,
+        "damageDone": 7021,
+        "finalBlow": true
+      },
+      { "factionID": 500011, "shipTypeID": 24129, "damageDone": 1536, "finalBlow": false }
+    ]
+  },
+  {
+    "killmailID": 140002236,
+    "hash": "",
+    "time": "2026-11-18T06:33:13Z",
+    "solarSystemID": 30000837,
+    "position": { "x": -57916783095.56367, "y": -161930283104.94876, "z": -8214274716.879296 },
+    "victim": {
+      "characterID": 2122540318,
+      "corporationID": 98777162,
+      "allianceID": 1354830081,
+      "shipTypeID": 670,
+      "damageTaken": 445
+    },
+    "attackers": [
+      {
+        "characterID": 2122792704,
+        "corporationID": 98777162,
+        "allianceID": 1354830081,
+        "shipTypeID": 47466,
+        "damageDone": 445,
+        "finalBlow": true
+      }
+    ]
+  }
+]

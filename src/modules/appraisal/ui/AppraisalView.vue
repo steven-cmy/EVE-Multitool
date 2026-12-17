@@ -62,8 +62,17 @@
       <p v-if="mode === 'exact'" class="appraisal-note">
         {{ pricing === 'walk' ? i18n.t('appraisal.walkNote') : i18n.t('market.priceMethod.note') }}
       </p>
+      <p v-if="mode === 'exact'" class="appraisal-note" data-test="regional-note">
+        {{ i18n.t('appraisal.regionalNote')
+        }}<a href="https://everef.net" target="_blank" rel="noopener">EVE Ref</a>
+      </p>
 
-      <n-alert v-if="capHit" type="warning" :title="i18n.t('appraisal.capWarning')" />
+      <n-alert v-if="directNotice" type="info" :title="i18n.t('appraisal.directNotice')">
+        <n-button size="tiny" :disabled="cancelling" @click="cancelPricing">
+          {{ i18n.t('appraisal.cancel') }}
+        </n-button>
+      </n-alert>
+      <p v-if="cancelledNote" class="appraisal-note appraisal-short">{{ cancelledNote }}</p>
       <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
 
       <template v-if="rows.length > 0">
@@ -136,6 +145,8 @@
           size="small"
           :bordered="false"
           :single-line="false"
+          virtual-scroll
+          :max-height="TABLE_MAX_HEIGHT"
         />
       </template>
 
@@ -153,14 +164,22 @@ import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
-  getMarketOrders,
   getMarketStatsBatch,
+  getMarketWalkBatch,
   getReferencePrices,
-  type MarketLocation,
   type MarketStats,
+  type MarketWalkResult,
+  type RegionalAverage,
 } from '@/core/capabilities/prices';
-import { marketLocationFor } from '@/core/capabilities/prices/globalMarket';
-import { findTypeByExactName, getType, loadAbyssalBases, pickLocale } from '@/core/sde';
+import { walkItemsOneByOne } from '@/modules/appraisal/domain/walkBooks';
+import {
+  findTypeByExactName,
+  getSearchRowMap,
+  getType,
+  loadAbyssalBases,
+  type SdeSearchRow,
+} from '@/core/sde';
+import { loadTypeInfos } from '@/modules/appraisal/domain/typeInfo';
 import { getBlueprintTable } from '@/core/sde/industry';
 import { parseLines } from '@/modules/appraisal/domain/parse';
 import { resolveLines } from '@/modules/appraisal/domain/resolve';
@@ -180,21 +199,21 @@ import {
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
-import { buildBook, type OrderBook } from '@/modules/market';
-import { stationScope } from '@/modules/market';
 import { sidePrice, type PriceMethod } from '@/shared/market/priceMethod';
 import {
   APPRAISAL_PRICINGS,
   readAppraisalPricing,
-  walkOrders,
   writeAppraisalPricing,
   type AppraisalPricing,
   type WalkFill,
 } from '@/modules/appraisal/domain/pricing';
+import { regionalDelta } from '@/modules/appraisal/domain/regional';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 
-const MAX_ITEMS = 300;
+const PROGRESS_INTERVAL_MS = 100;
+/** 估价表格没有行数上限，固定高度 + 虚拟滚动 */
+const TABLE_MAX_HEIGHT = 640;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -236,6 +255,8 @@ interface AppraisalRow {
   /** 成交模式的结果；此时 buy / sell 是能成交部分的均价 */
   buyFill?: WalkFill;
   sellFill?: WalkFill;
+  /** 最近一个完整交易日的星域均价（只有后端批量成交结果带；直连兜底、快速模式没有） */
+  regionalAverage?: RegionalAverage | null;
   /** 精确模式的价格已取回 */
   priced?: boolean;
 }
@@ -254,7 +275,11 @@ const error = ref<string>();
 const progress = ref<{ done: number; total: number }>();
 const rows = ref<AppraisalRow[]>([]);
 const unrecognized = ref<string[]>([]);
-const capHit = ref(false);
+/** 后端不可用，正在直连 ESI 逐个取订单 */
+const directNotice = ref(false);
+const cancelling = ref(false);
+const cancelledNote = ref<string>();
+let abortController: AbortController | undefined;
 const scope = ref<'all' | 'dropped' | 'destroyed'>('all');
 const hasSections = ref(false);
 const hasUnknownSection = ref(false);
@@ -343,6 +368,30 @@ const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
   return title ? h('div', { class: 'appraisal-short', title }, [price(value)]) : price(value);
 };
 
+/** 买 / 卖单价列：单价比星域均价高 / 低时在后面加 ▲ / ▼（小计列、快速模式、直连兜底不显示） */
+const unitCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
+  const cell = sideCell(side, row, value);
+  const delta = isEstimated(row) ? undefined : regionalDelta(value, row.regionalAverage);
+  const regional = row.regionalAverage;
+  if (!delta || !regional) {
+    return cell;
+  }
+  const title = i18n.t(delta.direction === 'up' ? 'appraisal.regionalAbove' : 'appraisal.regionalBelow', {
+    percent: delta.percent.toLocaleString(lang.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    average: regional.average.toLocaleString(lang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    date: regional.date,
+    volume: regional.volume.toLocaleString(lang.value),
+  });
+  return h('div', { class: 'appraisal-unit' }, [
+    cell,
+    h(
+      'span',
+      { class: ['appraisal-delta', delta.direction === 'up' ? 'appraisal-above' : 'appraisal-below'], title },
+      delta.direction === 'up' ? '▲' : '▼',
+    ),
+  ]);
+};
+
 const allColumns = computed(() => [
   {
     title: '',
@@ -409,18 +458,25 @@ const allColumns = computed(() => [
           key: 'buy',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
-          render: (row: AppraisalRow) => sideCell('buy', row, row.buy),
+          render: (row: AppraisalRow) => unitCell('buy', row, row.buy),
         },
         {
           title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`),
           key: 'sell',
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
-          render: (row: AppraisalRow) => sideCell('sell', row, row.sell),
+          render: (row: AppraisalRow) => unitCell('sell', row, row.sell),
         },
         {
-          title: i18n.t('appraisal.column.subtotal'),
-          key: 'subtotal',
+          title: i18n.t('appraisal.column.buySubtotal'),
+          key: 'buySubtotal',
+          sorter: (a: AppraisalRow, b: AppraisalRow) => buyValue(a) - buyValue(b),
+          align: 'right' as const,
+          render: (row: AppraisalRow) => sideCell('buy', row, buyValue(row)),
+        },
+        {
+          title: i18n.t('appraisal.column.sellSubtotal'),
+          key: 'sellSubtotal',
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => sellValue(a) - sellValue(b),
           align: 'right' as const,
@@ -481,7 +537,7 @@ const allColumns = computed(() => [
 
 // 窄屏（theme.css 里 600px 的那一档）只留名称、数量、单价（卖单价）和总价，其余列折叠，免得表格横向拖
 const narrow = ref(false);
-const NARROW_ONLY = new Set(['icon', 'buy', 'volume']);
+const NARROW_ONLY = new Set(['icon', 'buy', 'buySubtotal', 'volume']);
 onMounted(() => {
   if (typeof window.matchMedia !== 'function') return;
   const query = window.matchMedia('(max-width: 600px)');
@@ -540,12 +596,25 @@ const withMethodPrices = (
   sell: sidePrice(stats?.sell, method),
   buyFill: undefined,
   sellFill: undefined,
+  regionalAverage: stats?.regionalAverage ?? null,
   reference: undefined,
 });
 
-const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): AppraisalRow => {
-  const buyFill = walkOrders(book?.buy ?? [], row.quantity);
-  const sellFill = walkOrders(book?.sell ?? [], row.quantity);
+/** 没有结果（取消后没取到的物品）的行不标「无订单」，也不计入合计 */
+const withWalkPrices = (row: AppraisalRow, result: MarketWalkResult | undefined): AppraisalRow => {
+  if (!result) {
+    return {
+      ...row,
+      priced: undefined,
+      buy: 0,
+      sell: 0,
+      buyFill: undefined,
+      sellFill: undefined,
+      regionalAverage: undefined,
+    };
+  }
+  const buyFill: WalkFill = result.buy;
+  const sellFill: WalkFill = result.sell;
   return {
     ...row,
     priced: true,
@@ -553,28 +622,82 @@ const withWalkPrices = (row: AppraisalRow, book: OrderBook | undefined): Apprais
     sell: sellFill.average,
     buyFill,
     sellFill,
+    regionalAverage: result.regionalAverage ?? null,
     reference: undefined,
   };
 };
 
-/** 各物品在所选范围内的订单簿；订单请求的限流、合并与缓存都在市场门面之后 */
-const loadBooks = async (
-  location: MarketLocation,
-  typeIds: number[],
+/** 搜索索引（已加载，名称匹配也用它）；取不到时返回空表，调用方会回退到逐条取记录 */
+const searchRows = (): Promise<Map<number, SdeSearchRow>> =>
+  getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+
+const cancelPricing = () => {
+  cancelling.value = true;
+  abortController?.abort();
+};
+
+/**
+ * 成交模式取价：前端先汇总全部物品，后端一次批量吃单（每批 1000 个，最多 2 批在途）；
+ * 后端不可用时才逐个直连 ESI（不截断，可取消，取消后保留已取到的部分）。
+ * 同一物品有多行且数量不同时（蓝图原版 / 副本分行），按数量分层，每层内物品不重复。
+ */
+const loadWalkResults = async (
+  marketRows: AppraisalRow[],
+  run: number,
   onProgress: (done: number, total: number) => void,
-): Promise<Map<number, OrderBook>> => {
-  const unique = [...new Set(typeIds)];
-  let done = 0;
-  return new Map(
-    await Promise.all(
-      unique.map(async (typeId) => {
-        const orders = await getMarketOrders(location.regionId, typeId);
-        onProgress(++done, unique.length);
-        const scope = stationScope(marketLocationFor(location, typeId).stationId);
-        return [typeId, buildBook(orders, { scope })] as const;
-      }),
-    ),
-  );
+): Promise<Map<string, MarketWalkResult>> => {
+  const layers: Map<number, number>[] = [];
+  const seen = new Set<string>();
+  for (const row of marketRows) {
+    const id = `${row.typeID}:${row.quantity}`;
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    const layer = layers.find((entry) => !entry.has(row.typeID));
+    if (layer) {
+      layer.set(row.typeID, row.quantity);
+    } else {
+      layers.push(new Map([[row.typeID, row.quantity]]));
+    }
+  }
+  const total = seen.size;
+  const controller = new AbortController();
+  abortController = controller;
+  cancelling.value = false;
+  const results = new Map<string, MarketWalkResult>();
+  let offset = 0;
+  try {
+    for (const layer of layers) {
+      const items = [...layer].map(([typeId, quantity]) => ({ typeId, quantity }));
+      const base = offset;
+      const { results: part } = await getMarketWalkBatch(marketStore.location, items, {
+        onProgress: (done) => onProgress(base + done, total),
+        signal: controller.signal,
+        fallback: (list, report, signal) =>
+          walkItemsOneByOne(marketStore.location, list, report, signal),
+        onFallback: () => {
+          if (run === priceRun) {
+            directNotice.value = true;
+          }
+        },
+      });
+      for (const [typeId, value] of part) {
+        results.set(`${typeId}:${layer.get(typeId)}`, value);
+      }
+      offset += items.length;
+      if (controller.signal.aborted) {
+        break;
+      }
+    }
+    if (controller.signal.aborted && run === priceRun) {
+      cancelledNote.value = i18n.t('appraisal.cancelledNote', { done: results.size, total });
+    }
+  } finally {
+    directNotice.value = false;
+    abortController = undefined;
+  }
+  return results;
 };
 
 const refreshPrices = async () => {
@@ -598,20 +721,26 @@ const refreshPrices = async () => {
     const sources = new Map(
       bpcRows.map((row) => [row.typeID, inventionSourcesOf(row.typeID, table)]),
     );
-    // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是
+    // 势力 / 剧情等特殊蓝图：蓝图自己或成品的元组别命中即是；成品资料一次查搜索索引，不逐个请求
     const removed = new Map<number, boolean>();
+    const productOf = (typeID: number) =>
+      byId.get(typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+    const products = await loadTypeInfos(
+      bpcRows.flatMap((row) => productOf(row.typeID) ?? []),
+      await searchRows(),
+      lang.value,
+      getType,
+    );
     const special = new Map(
-      await Promise.all(
-        bpcRows.map(async (row) => {
-          const productID = byId.get(row.typeID)?.activities.manufacturing?.products?.[0]?.typeID;
-          const product = productID === undefined ? undefined : await getType(productID);
-          removed.set(row.typeID, row.published === false || product?.published === false);
-          return [
-            row.typeID,
-            isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
-          ] as const;
-        }),
-      ),
+      bpcRows.map((row) => {
+        const productID = productOf(row.typeID);
+        const product = productID === undefined ? undefined : products.get(productID);
+        removed.set(row.typeID, row.published === false || product?.published === false);
+        return [
+          row.typeID,
+          isSpecialMetaGroup(row.metaGroupID) || isSpecialMetaGroup(product?.metaGroupID),
+        ] as const;
+      }),
     );
 
     let withPrices: (row: AppraisalRow) => AppraisalRow;
@@ -624,15 +753,23 @@ const refreshPrices = async () => {
     } else {
       const marketIds = current.filter((row) => row.kind === 'market').map((row) => row.typeID);
       progress.value = { done: 0, total: marketIds.length };
+      // 进度每 100 毫秒刷新一次：物品多时每个物品都刷一次会让页面反复重绘
+      let lastReport = 0;
       const onProgress = (done: number, total: number) => {
-        if (run === priceRun) {
+        const now = Date.now();
+        if (run === priceRun && (done >= total || now - lastReport >= PROGRESS_INTERVAL_MS)) {
+          lastReport = now;
           progress.value = { done, total };
         }
       };
       const method = pricing.value;
       if (method === 'walk') {
-        const books = await loadBooks(marketStore.location, marketIds, onProgress);
-        withPrices = (row) => withWalkPrices(row, books.get(row.typeID));
+        const results = await loadWalkResults(
+          current.filter((row) => row.kind === 'market'),
+          run,
+          onProgress,
+        );
+        withPrices = (row) => withWalkPrices(row, results.get(`${row.typeID}:${row.quantity}`));
       } else {
         const stats = await getMarketStatsBatch(marketStore.location, marketIds, onProgress);
         withPrices = (row) => withMethodPrices(row, stats.get(row.typeID), method);
@@ -682,12 +819,14 @@ const estimate = async (source: string = text.value) => {
   error.value = undefined;
   rows.value = [];
   unrecognized.value = [];
-  capHit.value = false;
+  directNotice.value = false;
+  cancelledNote.value = undefined;
 
   try {
     const { items, unrecognized: unresolved } = await resolveLines(
       parseLines(source).lines,
       findTypeByExactName,
+      getType,
     );
     hasSections.value = items.some((item) => item.section);
     hasUnknownSection.value = items.some((item) => item.section === 'unknown');
@@ -718,18 +857,26 @@ const estimate = async (source: string = text.value) => {
     const table = (await getBlueprintTable().catch(() => [])).filter(
       (blueprint) => blueprint.activities.manufacturing,
     );
-    const blueprintIds = new Set(table.map((blueprint) => blueprint.blueprintTypeID));
+    const blueprintByID = new Map(table.map((blueprint) => [blueprint.blueprintTypeID, blueprint]));
+    const blueprintIds = new Set(blueprintByID.keys());
+    const indexRows = await searchRows();
     // 有没有原版：T1 才有（T2、T3、势力等按不存在处理）；没有原版的只能是副本，不给切换
+    // 蓝图自己和成品的元组别一次查搜索索引取齐，循环里不再等网络
+    const keptBlueprints = [...new Set(kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)))];
+    const productIdOf = (typeID: number) =>
+      blueprintByID.get(typeID)?.activities.manufacturing?.products?.[0]?.typeID;
+    const infos = await loadTypeInfos(
+      keptBlueprints.flatMap((typeID) => productIdOf(typeID) ?? []).concat(keptBlueprints),
+      indexRows,
+      lang.value,
+      getType,
+    );
     const originals = new Map<number, boolean>();
-    for (const typeID of new Set(
-      kept.map((item) => item.typeID).filter((id) => blueprintIds.has(id)),
-    )) {
-      const blueprint = table.find((entry) => entry.blueprintTypeID === typeID);
-      const productID = blueprint?.activities.manufacturing?.products?.[0]?.typeID;
-      const [own, product] = await Promise.all([
-        getType(typeID),
-        productID === undefined ? undefined : getType(productID),
-      ]);
+    for (const typeID of keptBlueprints) {
+      const blueprint = blueprintByID.get(typeID);
+      const productID = productIdOf(typeID);
+      const own = infos.get(typeID);
+      const product = productID === undefined ? undefined : infos.get(productID);
       originals.set(
         typeID,
         hasOriginal({
@@ -776,18 +923,14 @@ const estimate = async (source: string = text.value) => {
       }
     }
 
-    let entries = [...groups.entries()];
-    if (entries.length > MAX_ITEMS) {
-      capHit.value = true;
-      entries = entries.slice(0, MAX_ITEMS);
-    }
+    const entries = [...groups.entries()];
 
-    const types = new Map(
-      await Promise.all(
-        [...new Set(entries.map(([, group]) => group.typeID))].map(
-          async (id) => [id, await getType(id)] as const,
-        ),
-      ),
+    // 物品资料（名称、体积、元组别、是否发布）先查搜索索引，只有索引里找不到的才逐条取记录
+    const types = await loadTypeInfos(
+      entries.map(([, group]) => group.typeID),
+      indexRows,
+      lang.value,
+      getType,
     );
     if (run !== estimateRun) {
       return;
@@ -798,7 +941,7 @@ const estimate = async (source: string = text.value) => {
         ? [
             {
               key,
-              kind: type.published === false ? ('removed' as const) : group.kind,
+              kind: type.published ? group.kind : ('removed' as const),
               blueprint: group.blueprint,
               canToggle: group.canToggle,
               form: group.form,
@@ -808,9 +951,9 @@ const estimate = async (source: string = text.value) => {
               metaGroupID: type.metaGroupID,
               published: type.published,
               typeID: type.typeID,
-              name: pickLocale(type.name, lang.value),
+              name: type.name,
               quantity: group.quantity,
-              volume: type.volume ?? 0,
+              volume: type.volume,
               buy: 0,
               sell: 0,
             },
@@ -939,6 +1082,26 @@ watch(
 }
 
 .appraisal-note.appraisal-short {
+  color: var(--danger);
+}
+
+.appraisal-unit {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--s1);
+}
+
+.appraisal-delta {
+  font-size: var(--t-sm);
+  cursor: help;
+}
+
+.appraisal-above {
+  color: var(--ok);
+}
+
+.appraisal-below {
   color: var(--danger);
 }
 

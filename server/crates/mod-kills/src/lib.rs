@@ -3,9 +3,12 @@
 pub mod archive;
 pub mod collector;
 pub mod db;
+pub mod fw;
 pub mod http;
 pub mod model;
 pub mod names;
+pub mod raw;
+pub mod raw_fill;
 pub mod time;
 pub mod zkb;
 
@@ -14,8 +17,14 @@ use std::sync::Arc;
 use axum::Router;
 use eve_core::{BackgroundTask, Config, Ctx, Module, StatusFn};
 use eve_mod_esi::client::UpstreamClient;
+use eve_mod_sde::service::SdeService;
 
 pub use http::KillsApi;
+
+const FW_RETRY: eve_core::daily::Retry = eve_core::daily::Retry {
+    wait: std::time::Duration::from_secs(600),
+    max: 6,
+};
 
 pub struct KillsModule {
     state: Arc<http::KillsState>,
@@ -24,12 +33,22 @@ pub struct KillsModule {
     backfill: Option<(Arc<archive::ArchiveClient>, u32)>,
     zkill: Option<(Arc<zkb::ZkillClient>, zkb::ZkbPacing)>,
     names: Option<(Arc<UpstreamClient>, names::NamePacing)>,
+    raw: Option<(Arc<UpstreamClient>, raw_fill::RawPacing)>,
+    fw: Option<(Arc<UpstreamClient>, Arc<SdeService>)>,
 }
 
 impl KillsModule {
     pub const ID: &'static str = "kills";
 
     pub fn new(config: &Config) -> Self {
+        let esi = || {
+            UpstreamClient::new(
+                &config.esi_base,
+                &config.esi_compat_date,
+                &config.user_agent,
+            )
+            .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir))
+        };
         Self::with_parts(
             Arc::new(db::KillsDb::open(&config.data_dir)),
             collector::R2z2Client::new(&config.r2z2_base, &config.user_agent),
@@ -37,22 +56,25 @@ impl KillsModule {
             collector::Pacing::default(),
         )
         .with_backfill(
-            archive::ArchiveClient::new(&config.everef_base, &config.user_agent),
+            archive::ArchiveClient::new(&config.everef_base, &config.user_agent).with_reconcile(
+                collector::R2z2Client::new(&config.r2z2_base, &config.user_agent),
+                UpstreamClient::new(
+                    &config.esi_base,
+                    &config.esi_compat_date,
+                    &config.user_agent,
+                )
+                .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir)),
+                config.kills_retention_days,
+            ),
             config.kills_backfill_days,
         )
         .with_zkill(
             zkb::ZkillClient::new(&config.zkill_base, &config.user_agent),
             zkb::ZkbPacing::default(),
         )
-        .with_names(
-            UpstreamClient::new(
-                &config.esi_base,
-                &config.esi_compat_date,
-                &config.user_agent,
-            )
-            .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir)),
-            names::NamePacing::default(),
-        )
+        .with_names(esi(), names::NamePacing::default())
+        .with_raw_fill(esi(), raw_fill::RawPacing::default())
+        .with_faction_warfare(esi(), eve_mod_sde::SdeModule::new(config).service())
     }
 
     pub fn with_parts(
@@ -62,12 +84,14 @@ impl KillsModule {
         pacing: collector::Pacing,
     ) -> Self {
         Self {
-            state: Arc::new(http::KillsState { db, retention_days }),
+            state: Arc::new(http::KillsState::new(db, retention_days)),
             client: Arc::new(client),
             pacing,
             backfill: None,
             zkill: None,
             names: None,
+            raw: None,
+            fw: None,
         }
     }
 
@@ -82,6 +106,20 @@ impl KillsModule {
     #[must_use]
     pub fn with_names(mut self, client: UpstreamClient, pacing: names::NamePacing) -> Self {
         self.names = Some((Arc::new(client), pacing));
+        self
+    }
+
+    /// 打开补原文：缺原文又有 hash 的击杀向 ESI 逐封取。
+    #[must_use]
+    pub fn with_raw_fill(mut self, client: UpstreamClient, pacing: raw_fill::RawPacing) -> Self {
+        self.raw = Some((Arc::new(client), pacing));
+        self
+    }
+
+    /// 打开势力战争数据的每日刷新。
+    #[must_use]
+    pub fn with_faction_warfare(mut self, esi: UpstreamClient, sde: Arc<SdeService>) -> Self {
+        self.fw = Some((Arc::new(esi), sde));
         self
     }
 
@@ -170,6 +208,46 @@ impl Module for KillsModule {
                     Arc::clone(client),
                     Arc::clone(&self.state.db),
                     *pacing,
+                )),
+            });
+        }
+        if let Some((client, pacing)) = &self.raw {
+            tasks.push(BackgroundTask {
+                name: "kills-raw",
+                future: Box::pin(raw_fill::run(
+                    Arc::clone(client),
+                    Arc::clone(&self.state.db),
+                    *pacing,
+                    self.backfill.is_some(),
+                )),
+            });
+        }
+        if let Some((esi, sde)) = &self.fw {
+            let (esi, sde) = (Arc::clone(esi), Arc::clone(sde));
+            let db = Arc::clone(&self.state.db);
+            tasks.push(BackgroundTask {
+                name: "kills-fw",
+                future: Box::pin(eve_core::daily::run_forever(
+                    "kills-fw",
+                    check_minute,
+                    FW_RETRY,
+                    move || {
+                        let (esi, sde, db) = (Arc::clone(&esi), Arc::clone(&sde), Arc::clone(&db));
+                        eve_core::daily::boxed(async move {
+                            let now = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map_or(0, |elapsed| {
+                                    i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+                                });
+                            if fw::refresh(&esi, &sde, &db, now).await {
+                                eve_core::daily::Outcome::Done
+                            } else {
+                                eve_core::daily::Outcome::Retry(
+                                    "faction warfare data unavailable".to_owned(),
+                                )
+                            }
+                        })
+                    },
                 )),
             });
         }

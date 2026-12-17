@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{rejection::JsonRejection, Path, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -15,19 +15,24 @@ use utoipa::{IntoParams, OpenApi};
 use crate::cache::TtlCache;
 use crate::esi::{EsiClient, EsiError};
 use crate::model::{
-    EsiOrder, HistoryEntry, ReferencePrice, Snapshot, StatsRequest, StatsResponse, TypeStats,
-    UniverseOrders,
+    EsiOrder, HistoryEntry, ReferencePrice, Snapshot, StatsRequest, StatsResponse, StatsRow,
+    TypeStats, UniverseOrders, WalkItem, WalkRequest, WalkResponse,
 };
+use crate::regional::{RegionalAverage, RegionalStore};
 use crate::store::{millis, MarketStore};
+use crate::walk::{walk_book, WalkSide};
 
 /// 批量统计一次最多问多少个物品
 pub const MAX_STATS_TYPES: usize = 1000;
+/// 逐档吃单一次最多问多少个物品
+pub const MAX_WALK_ITEMS: usize = 1000;
 const SNAPSHOT_CACHE_CONTROL: &str = "public, s-maxage=60, stale-while-revalidate=300";
 
 pub struct MarketState {
     esi: Arc<EsiClient>,
     store: Arc<MarketStore>,
     regions: Vec<u32>,
+    regional: Arc<RegionalStore>,
     history: TtlCache<Vec<HistoryEntry>>,
     reference: TtlCache<Vec<ReferencePrice>>,
 }
@@ -37,10 +42,22 @@ impl MarketState {
         Self {
             esi,
             store: Arc::new(MarketStore::default()),
+            regional: Arc::new(RegionalStore::in_memory(regions.clone())),
             regions,
             history: TtlCache::default(),
             reference: TtlCache::default(),
         }
+    }
+
+    /// 换成落盘的星域均价库（默认是内存库）。
+    #[must_use]
+    pub fn with_regional(mut self, regional: Arc<RegionalStore>) -> Self {
+        self.regional = regional;
+        self
+    }
+
+    pub fn regional(&self) -> &Arc<RegionalStore> {
+        &self.regional
     }
 
     pub fn esi(&self) -> &Arc<EsiClient> {
@@ -53,6 +70,15 @@ impl MarketState {
 
     pub fn regions(&self) -> &[u32] {
         &self.regions
+    }
+
+    /// 星域均价：只读库里的数据；没有的排进后台补缺队列（不在这里发任何请求）。
+    fn regional_average(&self, region: u32, type_id: u32) -> Option<RegionalAverage> {
+        let average = self.regional.get(region, type_id);
+        if average.is_none() {
+            self.regional.want(region, type_id);
+        }
+        average
     }
 
     fn serves(&self, region: u32) -> bool {
@@ -172,16 +198,82 @@ async fn stats(State(state): Shared, Json(request): Json<StatsRequest>) -> Respo
     let Some(book) = state.store.get(request.region_id) else {
         return not_ready();
     };
-    let types: Vec<TypeStats> = request
+    let types: Vec<StatsRow> = request
         .type_ids
         .iter()
-        .filter_map(|id| book.stats_for(*id, request.station_id))
+        .filter_map(|id| {
+            let stats = book.stats_for(*id, request.station_id)?;
+            Some(StatsRow {
+                type_id: stats.type_id,
+                buy: stats.buy,
+                sell: stats.sell,
+                regional_average: state.regional_average(request.region_id, *id),
+            })
+        })
         .collect();
     let response = Json(StatsResponse {
         region_id: request.region_id,
         station_id: request.station_id,
         fetched_at: millis(book.fetched_at),
         types,
+    })
+    .into_response();
+    with_cache(response, "public, max-age=30")
+}
+
+/// 批量逐档吃单：估价页成交模式用。每个请求项各自从最优价起吃单，买卖两侧都算；
+/// 只读内存里预先排好序的订单簿，不发 ESI 请求。重复的 `typeId` 按出现的每一项各自计算。
+#[utoipa::path(
+    post,
+    path = "/v1/market/walk",
+    request_body = WalkRequest,
+    responses(
+        (status = 200, description = "每个请求项一行，顺序与请求相同", body = WalkResponse),
+        (status = 400, description = "物品为空、超过 1000 项或数量不是正整数"),
+        (status = 404, description = "不镜像这个星域"),
+        (status = 503, description = "数据还没有采集完成"),
+    )
+)]
+async fn walk(State(state): Shared, request: Result<Json<WalkRequest>, JsonRejection>) -> Response {
+    // 数量不是整数等格式问题也按 400 回答（默认的 422 对调用方没有额外信息）
+    let Ok(Json(request)) = request else {
+        return error(StatusCode::BAD_REQUEST, "invalid items");
+    };
+    if request.items.is_empty()
+        || request.items.len() > MAX_WALK_ITEMS
+        || request.items.iter().any(|item| item.quantity <= 0)
+    {
+        return error(StatusCode::BAD_REQUEST, "invalid items");
+    }
+    if !state.serves(request.region_id) {
+        return error(StatusCode::NOT_FOUND, "region is not mirrored");
+    }
+    let Some(book) = state.store.get(request.region_id) else {
+        return not_ready();
+    };
+    let items: Vec<WalkItem> = request
+        .items
+        .iter()
+        .map(|item| {
+            let (buy, sell): (WalkSide, WalkSide) = walk_book(
+                book.walk_books.get(&item.type_id),
+                request.station_id,
+                item.quantity,
+            );
+            WalkItem {
+                type_id: item.type_id,
+                quantity: item.quantity,
+                buy,
+                sell,
+                regional_average: state.regional_average(request.region_id, item.type_id),
+            }
+        })
+        .collect();
+    let response = Json(WalkResponse {
+        region_id: request.region_id,
+        station_id: request.station_id,
+        fetched_at: millis(book.fetched_at),
+        items,
     })
     .into_response();
     with_cache(response, "public, max-age=30")
@@ -314,6 +406,7 @@ async fn reference(State(state): Shared) -> Response {
 pub fn routes(state: Arc<MarketState>) -> Router {
     Router::new()
         .route("/stats", post(stats))
+        .route("/walk", post(walk))
         .route("/reference", get(reference))
         .route("/universe/{type_id}/orders", get(universe_orders))
         .route("/{region}/snapshot", get(snapshot))
@@ -324,13 +417,20 @@ pub fn routes(state: Arc<MarketState>) -> Router {
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(snapshot, stats, orders, universe_orders, history, reference),
+    paths(snapshot, stats, walk, orders, universe_orders, history, reference),
     components(schemas(
         Snapshot,
         UniverseOrders,
         StatsRequest,
         StatsResponse,
+        WalkRequest,
+        WalkResponse,
+        WalkItem,
+        crate::model::WalkItemRequest,
+        crate::walk::WalkSide,
         TypeStats,
+        StatsRow,
+        RegionalAverage,
         EsiOrder,
         HistoryEntry,
         ReferencePrice,

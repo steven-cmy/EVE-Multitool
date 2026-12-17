@@ -103,8 +103,15 @@
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
         "jump": "Salto o cyno, {ly} al (también podría ser un agujero de gusano)",
-        "wormhole": "Posible agujero de gusano",
-        "same-fleet": "Mismo núcleo de flota"
+        "wormhole": "Ruta sin puerta (agujero de gusano, filamento abisal o puente)",
+        "same-fleet": "Mismo núcleo de flota",
+        "regroup": "Mismo sistema, se reagruparon y volvieron a luchar",
+        "straggler": "Rezagados abatidos tras una gran batalla",
+        "same-spot": "Mismo lugar, el combate continuó",
+        "residency": "Estructura de agujero de gusano atacada, naves perdidas alrededor",
+        "same-sides": "Mismo sistema, los mismos dos bandos volvieron a combatir en menos de 15 minutos",
+        "manual": "Unidas a mano",
+        "same-sides-return": "Los mismos dos bandos volvieron a combatir en menos de 60 minutos, con pilotos de vuelta en ambos bandos"
       },
       "confidence": {
         "high": "alta",
@@ -112,9 +119,22 @@
         "low": "baja"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "Facción" },
-    "composition": { "title": "Composición de la flota", "unknown": "Clase desconocida", "lost": "{count} perdidas", "note": "Se cuenta según los tipos de nave de los participantes en los killmails: quien pilotó varios tipos cuenta una vez por cada uno. No incluye cápsulas ni a quien no aparece en un killmail." },
-    "listMode": { "pilot": "Pilotos", "ship": "Naves", "shipCol": "Nave" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "Facción"
+    },
+    "composition": {
+      "title": "Composición de la flota",
+      "unknown": "Clase desconocida",
+      "lost": "{count} perdidas",
+      "note": "Se cuenta según los tipos de nave de los participantes en los killmails: quien pilotó varios tipos cuenta una vez por cada uno. No incluye cápsulas ni a quien no aparece en un killmail."
+    },
+    "listMode": {
+      "pilot": "Pilotos",
+      "ship": "Naves",
+      "shipCol": "Nave"
+    },
     "share": {
       "shipPilots": "{count} pilotos",
       "copy": "Copiar como imagen",
@@ -186,6 +206,43 @@
       "points": "Puntos acumulados (ganados por destruir naves)",
       "switchIsk": "ISK perdidos",
       "switchPoints": "Puntos"
+    },
+    "similar": {
+      "mergeSelected": "Unir las seleccionadas ({count})",
+      "select": "Seleccionar esta batalla para unirla",
+      "merged": "{count} unidas",
+      "split": "Separar",
+      "splitToEngagements": "Dividir en enfrentamientos",
+      "restore": "Restaurar la agrupación automática"
+    },
+    "save": {
+      "button": "Guardar y compartir",
+      "saving": "Guardando…",
+      "copied": "Enlace copiado",
+      "copyFailed": "Guardado. Copia el enlace a mano: {url}",
+      "failed": "No se pudo guardar, inténtalo más tarde",
+      "tooMany": "Demasiadas bajas, se pueden guardar como máximo {max}",
+      "rateLimited": "Guardas con demasiada frecuencia, inténtalo más tarde",
+      "viewing": "Estás viendo un informe guardado (guardado {time} UTC)",
+      "notFound": "No se encontró este informe guardado",
+      "openLive": "Consultar de nuevo con los datos más recientes",
+      "offline": "El backend no está disponible, así que no se puede guardar ni abrir un informe",
+      "network": "Error de red, inténtalo más tarde",
+      "stateTooLarge": "Los cambios son demasiado grandes para guardarlos",
+      "tooManyNew": "Al backend le faltan demasiadas bajas (límite 5000); espera a que se ponga al día",
+      "killsMissing": "El backend no aceptó algunas bajas, inténtalo de nuevo en un momento"
+    },
+    "opList": {
+      "title": "Probablemente la misma operación ({count})",
+      "hint": "Pilotos de un bando de esta batalla también libraron estas batallas en un plazo de 6 horas (no más de 60 minutos entre combates contiguos)",
+      "loading": "Buscando batallas relacionadas…",
+      "none": "No se encontró ninguna",
+      "error": "La búsqueda falló: {message}",
+      "versus": "contra {name}",
+      "kills": "{count} derribos",
+      "returned": "{count} de vuelta de {side}",
+      "add": "Añadir",
+      "addAll": "Añadir todas"
     }
   }
 }

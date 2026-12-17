@@ -5,8 +5,10 @@ pub mod collector;
 pub mod esi;
 pub mod http;
 pub mod model;
+pub mod regional;
 pub mod stats;
 pub mod store;
+pub mod walk;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,6 +24,8 @@ pub struct MarketModule {
     stagger: Duration,
     fast_regions: Vec<u32>,
     slow_interval: Duration,
+    /// EVE Ref 每日市场历史的导入（星域均价）；没有就不导入，只剩 ESI 补缺
+    importer: Option<Arc<regional::EverefClient>>,
 }
 
 impl MarketModule {
@@ -36,6 +40,21 @@ impl MarketModule {
         .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir));
         let mut module =
             Self::with_client(esi, config.market_regions.clone(), Duration::from_secs(5));
+        let regional = Arc::new(regional::RegionalStore::open(
+            &config.data_dir,
+            config.market_regions.clone(),
+        ));
+        module.state = Arc::new(
+            http::MarketState::new(
+                Arc::clone(module.state.esi()),
+                config.market_regions.clone(),
+            )
+            .with_regional(regional),
+        );
+        module.importer = Some(Arc::new(regional::EverefClient::new(
+            &config.everef_base,
+            &config.user_agent,
+        )));
         module.fast_regions.clone_from(&config.market_fast_regions);
         module.slow_interval = Duration::from_secs(config.market_slow_interval_s);
         module
@@ -47,6 +66,7 @@ impl MarketModule {
             stagger,
             fast_regions: Vec::new(),
             slow_interval: Duration::ZERO,
+            importer: None,
         }
     }
 
@@ -88,13 +108,19 @@ impl Module for MarketModule {
                 let quota = state.esi().quota_estimate().map(|(remaining, limit)| {
                     serde_json::json!({ "remaining": remaining, "limit": limit })
                 });
-                serde_json::json!({ "regions": regions, "esiQuota": quota, "esiGate": state.esi().gate().snapshot() })
+                serde_json::json!({
+                    "regions": regions,
+                    "esiQuota": quota,
+                    "esiGate": state.esi().gate().snapshot(),
+                    "regionalAverage": state.regional().status(),
+                })
             })
         }))
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
-        self.state
+        let mut tasks: Vec<BackgroundTask> = self
+            .state
             .regions()
             .iter()
             .enumerate()
@@ -116,6 +142,22 @@ impl Module for MarketModule {
                     )),
                 }
             })
-            .collect()
+            .collect();
+        // 星域均价：先把库里的数据读进内存，再每小时从 EVE Ref 核对；缺的物品由补缺任务向 ESI 要
+        let regional = Arc::clone(self.state.regional());
+        if let Some(importer) = &self.importer {
+            let importer = Arc::clone(importer);
+            let store = Arc::clone(&regional);
+            tasks.push(BackgroundTask {
+                name: "market-history-import",
+                future: Box::pin(async move { regional::run_importer(store, importer).await }),
+            });
+        }
+        let esi = Arc::clone(self.state.esi());
+        tasks.push(BackgroundTask {
+            name: "market-regional-gap-fill",
+            future: Box::pin(async move { regional.run_gap_fill(esi).await }),
+        });
+        tasks
     }
 }

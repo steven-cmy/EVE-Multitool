@@ -26,6 +26,7 @@ const REQUIRED = [
   'type-flags.json',
   'system-planets.json',
   'lists.json',
+  'rigs.json',
   'gates.json',
   'system-positions.json',
 ];
@@ -67,8 +68,20 @@ function rebuild(reason) {
   }
 }
 
+/** 搜索索引每行要有 8 列（含体积、元组别）；旧格式的索引同一个 release 下也要重新生成 */
+const searchFormatOutdated = () => {
+  try {
+    const index = JSON.parse(fs.readFileSync(path.join(dir, 'types-search.json'), 'utf8'));
+    return !(Array.isArray(index.types) && index.types.every((row) => row.length >= 8));
+  } catch {
+    return true;
+  }
+};
+
 if (missing.length > 0) {
   rebuild(`missing ${missing.join(', ')}`);
+} else if (searchFormatOutdated()) {
+  rebuild('types-search.json has an older row format');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {
   const local = localRelease();
   const latest = await latestRelease();

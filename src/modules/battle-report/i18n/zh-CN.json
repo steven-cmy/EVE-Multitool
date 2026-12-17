@@ -103,8 +103,15 @@
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
         "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
-        "wormhole": "可能经由虫洞",
-        "same-fleet": "同一批主力"
+        "wormhole": "非星门路线（虫洞、深渊纤维或桥接）",
+        "same-fleet": "同一批主力",
+        "regroup": "同一星系，整队后再打",
+        "straggler": "大战后的零星补刀",
+        "same-spot": "同一地点，接着打",
+        "residency": "虫洞建筑被打，掉出来的船",
+        "same-sides": "同一星系，同样的两方 15 分钟内接着打",
+        "manual": "手动合并",
+        "same-sides-return": "同样的两方 60 分钟内各有人回来再打"
       },
       "confidence": {
         "high": "高",
@@ -112,9 +119,22 @@
         "low": "低"
       }
     },
-    "tech": { "t2": "T2", "t3": "T3", "faction": "势力" },
-    "composition": { "title": "舰队组成", "unknown": "未知舰种", "lost": "损失 {count}", "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。" },
-    "listMode": { "pilot": "飞行员", "ship": "船体", "shipCol": "船体" },
+    "tech": {
+      "t2": "T2",
+      "t3": "T3",
+      "faction": "势力"
+    },
+    "composition": {
+      "title": "舰队组成",
+      "unknown": "未知舰种",
+      "lost": "损失 {count}",
+      "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。"
+    },
+    "listMode": {
+      "pilot": "飞行员",
+      "ship": "船体",
+      "shipCol": "船体"
+    },
     "share": {
       "shipPilots": "{count} 名飞行员",
       "copy": "复制为图片",
@@ -186,6 +206,43 @@
       "points": "各方累计点数（击毁所得点数）",
       "switchIsk": "损失 ISK",
       "switchPoints": "点数"
+    },
+    "similar": {
+      "mergeSelected": "合并所选（{count}）",
+      "select": "选中这场用于合并",
+      "merged": "已合并 {count} 场",
+      "split": "拆开",
+      "splitToEngagements": "拆成遭遇",
+      "restore": "恢复自动合并"
+    },
+    "save": {
+      "button": "保存并分享",
+      "saving": "正在保存…",
+      "copied": "链接已复制",
+      "copyFailed": "已保存，请手动复制链接：{url}",
+      "failed": "保存失败，请稍后再试",
+      "tooMany": "击杀太多，最多保存 {max} 封",
+      "rateLimited": "保存太频繁，请稍后再试",
+      "viewing": "你在看一份保存的战报（{time} 保存，UTC）",
+      "notFound": "找不到这份保存的战报",
+      "openLive": "用最新数据重新查询",
+      "offline": "后端不可用，无法保存或打开分享的战报",
+      "network": "网络出错，请稍后再试",
+      "stateTooLarge": "编辑状态太大，无法保存",
+      "tooManyNew": "后端缺的击杀太多（上限 5000 封），请等后端补齐后再保存",
+      "killsMissing": "有些击杀后端没有收下，请稍后重试"
+    },
+    "opList": {
+      "title": "可能是同一趟行动（{count}）",
+      "hint": "这场的一方有人在前后 6 小时内又打了这些战斗（相邻两场间隔不超过 60 分钟）",
+      "loading": "正在查找…",
+      "none": "没有找到",
+      "error": "查找失败：{message}",
+      "versus": "对 {name}",
+      "kills": "{count} 次击毁",
+      "returned": "{side} 回来 {count} 人",
+      "add": "加入",
+      "addAll": "全部加入"
     }
   }
 }

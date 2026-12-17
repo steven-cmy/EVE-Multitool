@@ -59,9 +59,13 @@ describe('parseLines / 数量', () => {
 
   it('parseQuantity 只接受正整数', () => {
     expect(parseQuantity(' 1 000 ')).toBe(1000);
-    expect(parseQuantity('1.5')).toBe(15);
+    // 一位或两位小数的小数部分舍去（见 go-evepraisal splitDecimal）
+    expect(parseQuantity('1.5')).toBe(1);
+    expect(parseQuantity('1.234')).toBe(1234);
     expect(parseQuantity('abc')).toBeUndefined();
     expect(parseQuantity('0')).toBeUndefined();
+    expect(parseQuantity('50 m3')).toBeUndefined();
+    expect(parseQuantity('10.82 m3')).toBeUndefined();
   });
 });
 

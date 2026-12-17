@@ -233,7 +233,12 @@ function residualValue(input: BpcEstimateInput): number | undefined {
     materialBonus: 1,
     costBonus: 1,
     timeBonus: 1,
-    skills: { industry: 5, advancedIndustry: 5, industryPerLevel: -4, advancedIndustryPerLevel: -3 },
+    skills: {
+      industry: 5,
+      advancedIndustry: 5,
+      industryPerLevel: -4,
+      advancedIndustryPerLevel: -3,
+    },
     facilityTax: BPC_COST_ASSUMPTIONS.facilityTax,
     sccSurcharge: BPC_COST_ASSUMPTIONS.sccSurcharge,
     alphaTax: BPC_COST_ASSUMPTIONS.alphaTax,
@@ -265,7 +270,8 @@ export const hasOriginal = (input: {
   blueprint: SdeBlueprint | undefined;
   sources: SdeBlueprint[];
   special: boolean;
-}): boolean => !input.special && input.sources.length === 0 && Boolean(input.blueprint?.activities.copying);
+}): boolean =>
+  !input.special && input.sources.length === 0 && Boolean(input.blueprint?.activities.copying);
 
 export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
   const runs = Math.max(1, input.runs);
@@ -281,7 +287,12 @@ export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
     basis = input.sources.every(isRelic) ? 'reverse' : 'invention';
     const perRun = input.sources
       .map((source) =>
-        inventionCostPerRun(source, input.blueprint?.blueprintTypeID ?? 0, input.adjustedPrice, input.referencePrice),
+        inventionCostPerRun(
+          source,
+          input.blueprint?.blueprintTypeID ?? 0,
+          input.adjustedPrice,
+          input.referencePrice,
+        ),
       )
       .filter((value): value is number => value !== undefined);
     low = perRun.length > 0 ? Math.min(...perRun) * runs : undefined;

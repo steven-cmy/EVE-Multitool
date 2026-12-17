@@ -4,6 +4,7 @@ import type {
   HistoryEntry,
   MarketDataSource,
   MarketLocation,
+  MarketWalkResult,
   ReferencePrice,
 } from '../capabilities/prices/source';
 import { computeStats, type MarketOrder, type MarketStats } from '../capabilities/prices/stats';
@@ -16,10 +17,12 @@ import type { components } from './schema';
  * 用户看到的行为和直连时一致。
  */
 type SideStats = components['schemas']['SideStats'];
-type TypeStats = components['schemas']['TypeStats'];
+type TypeStats = components['schemas']['StatsRow'];
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const STATS_CHUNK = 1000;
+/** 与后端 `MAX_WALK_ITEMS` 一致 */
+export const WALK_CHUNK = 1000;
 
 type FetchLike = (
   input: string,
@@ -73,7 +76,7 @@ export const createBackendMarketSource = (
 
   return {
     id: 'backend',
-    capabilities: { batchStats: true, structures: false, referencePrices: true },
+    capabilities: { batchStats: true, structures: false, referencePrices: true, batchWalk: true },
 
     async getStats(location, typeIds, onProgress) {
       const unique = [...new Set(typeIds)];
@@ -91,7 +94,13 @@ export const createBackendMarketSource = (
             location.regionId,
           );
           for (const row of body.types) {
-            result.set(row.typeId, { typeId: row.typeId, buy: side(row.buy), sell: side(row.sell), fetchedAt });
+            result.set(row.typeId, {
+              typeId: row.typeId,
+              buy: side(row.buy),
+              sell: side(row.sell),
+              fetchedAt,
+              regionalAverage: row.regionalAverage ?? null,
+            });
           }
           onProgress?.(Math.min(start + chunk.length, unique.length), unique.length);
         }
@@ -105,6 +114,34 @@ export const createBackendMarketSource = (
       } catch {
         return fallback.getStats(location, typeIds, onProgress);
       }
+    },
+
+    /** 一批最多 1000 项；调用方负责分批与并发（见门面 `getMarketWalkBatch`） */
+    async walkBatch(location, items, onProgress) {
+      if (!eligible(location.regionId, location)) {
+        throw new Unavailable('backend not available for this market');
+      }
+      if (items.length === 0 || items.length > WALK_CHUNK) {
+        throw new Unavailable('invalid batch size');
+      }
+      const body = await request<components['schemas']['WalkResponse']>(
+        '/v1/market/walk',
+        {
+          method: 'POST',
+          body: { regionId: location.regionId, stationId: location.stationId, items },
+        },
+        location.regionId,
+      );
+      const result = new Map<number, MarketWalkResult>();
+      for (const row of body.items) {
+        result.set(row.typeId, {
+          buy: row.buy,
+          sell: row.sell,
+          regionalAverage: row.regionalAverage ?? null,
+        });
+      }
+      onProgress?.(items.length, items.length);
+      return result;
     },
 
     async getOrders(regionId, typeId): Promise<MarketOrder[]> {
