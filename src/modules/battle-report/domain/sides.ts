@@ -1,5 +1,5 @@
 import { battleEnv, type BattleEnv } from './env';
-import { isNpcKill, killSides, NPC_CORPORATION_MAX_ID } from './engagement';
+import { isInternalKill, isNpcKill, killSides, NPC_CORPORATION_MAX_ID } from './engagement';
 import type { BattleKill } from './types';
 
 /**
@@ -158,7 +158,7 @@ export function clusterSides(
   overrides: Partial<SideOptions> = {},
 ): SideClustering {
   const options = { ...DEFAULT_SIDE_OPTIONS, ...overrides };
-  const kills = allKills.filter((kill) => !kill.zkb?.awox);
+  const kills = allKills.filter((kill) => !kill.zkb?.awox && !isInternalKill(kill));
 
   const appearances = new Map<PartyKey, number>();
   const attackerAppearances = new Map<PartyKey, number>();

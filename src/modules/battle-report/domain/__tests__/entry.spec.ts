@@ -7,6 +7,7 @@ import { partyKeyOf } from '../sides';
 import { expandBattles } from '../track';
 import type { BattleKill, BattleKillmail } from '../types';
 import { corpusTopology, loadCorpus } from './corpus';
+import { crew, engagementOf, kill } from './helpers';
 import npcRun from './fixtures/npc-run.json';
 import infight from './fixtures/rematch-infight.json';
 import pair from './fixtures/rematch-pair.json';
@@ -163,9 +164,11 @@ describe('单封入口的续战', () => {
           return [kill.victim, ...kill.attackers].some((who) => partyKeyOf(who) === key);
         }),
     };
-    const seed = clusterEngagements(all, { minKills: 1 }).engagements.find((e) =>
-      e.kills.some((kill) => kill.killmailID === seedID),
-    )!;
+    // 内部击杀不在遭遇里：和页面一样，给它一个只含自己的起点
+    const seed =
+      clusterEngagements(all, { minKills: 1 }).engagements.find((e) =>
+        e.kills.some((kill) => kill.killmailID === seedID),
+      ) ?? engagementOf(all.filter((kill) => kill.killmailID === seedID) as BattleKill[]);
     const expanded = await expandBattles(
       source,
       {
@@ -177,11 +180,11 @@ describe('单封入口的续战', () => {
       },
       async () => corpusTopology(),
     );
-    const battle = expanded.battles.find((b) => b.kills.some((k) => k.killmailID === seedID))!;
+    const battle = expanded.battles.find((b) => b.kills.some((k) => k.killmailID === seedID));
     return {
       seed: seed.kills.length,
       all: all.map((k) => k.killmailID),
-      battle: battle.kills.map((k) => k.killmailID),
+      battle: battle?.kills.map((k) => k.killmailID),
     };
   };
 
@@ -191,9 +194,40 @@ describe('单封入口的续战', () => {
     expect(result.battle).toEqual(result.all);
   });
 
-  it('同一联盟内部隔 9 分钟算一场', async () => {
+  it('同一联盟内部互打是内部击杀，不成战斗', async () => {
     const result = await run(infight as BattleKillmail[], 140002235);
-    expect(result.seed).toBeLessThan(result.all.length);
-    expect(result.battle).toEqual(result.all);
+    expect(result.battle).toBeUndefined();
+  });
+});
+
+describe('从内部击杀进来', () => {
+  it('挂得上真实战斗时照常给出那场战斗', async () => {
+    const fight = [
+      kill(0, { a: 2, ch: 20 }, crew(1, 10, 3)),
+      kill(2, { a: 1, ch: 10 }, crew(2, 20, 3)),
+    ];
+    const awox = kill(4, { a: 1, ch: 11 }, crew(1, 10, 1));
+    const all = [...fight, awox];
+    const source: KillSource = {
+      getKillmails: async () => [],
+      getWindow: async (_entity, from, to) =>
+        all.filter((k) => Date.parse(k.time) >= from && Date.parse(k.time) <= to),
+    };
+    const expanded = await expandBattles(
+      source,
+      {
+        seed: { ...engagementOf([awox]), level: 'engagement' } as never,
+        kills: [awox],
+        marginMs: 30 * 60_000,
+        focusKillID: awox.killmailID,
+        focusKillIDs: [awox.killmailID],
+      },
+      async () => corpusTopology(),
+    );
+    expect(expanded.battles).toHaveLength(1);
+    expect(expanded.battles[0]!.kills.map((k) => k.killmailID)).toEqual(
+      all.map((k) => k.killmailID),
+    );
+    expect(expanded.selectedID).toBe(expanded.battles[0]!.id);
   });
 });

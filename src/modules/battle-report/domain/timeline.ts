@@ -1,3 +1,4 @@
+import { isInternalKill } from './engagement';
 import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -20,7 +21,7 @@ export function buildTimeline(
   assignment: ReadonlyMap<PartyKey, string>,
   bucketMs = 60_000,
 ): Timeline {
-  const pvp = kills.filter((kill) => !kill.zkb?.awox);
+  const pvp = kills.filter((kill) => !kill.zkb?.awox && !isInternalKill(kill));
   if (pvp.length === 0) {
     return { bucketMs, startMs: 0, buckets: [] };
   }

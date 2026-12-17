@@ -52,7 +52,8 @@
       "none": "No se encontraron enfrentamientos cerca de esa hora. Los killmails de menos de 5 minutos aún no están disponibles.",
       "window": "Búsqueda de {from} a {to} UTC en {system}.",
       "isolated": "{count} kills no formaron un enfrentamiento.",
-      "item": "{kills} kills · {isk} ISK"
+      "item": "{kills} kills · {isk} ISK",
+      "internalIsolated": "Bajas internas entre ellas: {count}."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
@@ -71,7 +72,8 @@
       "excluded": "Excluidos (no se cuentan)",
       "noAlliance": "sin alianza",
       "dropNew": "Suelta aquí para crear un equipo",
-      "dropExclude": "Suelta aquí para excluir"
+      "dropExclude": "Suelta aquí para excluir",
+      "oneSided": "Unilateral"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -255,6 +257,10 @@
       "values": "Valorando {kills} killmails: precios de objetos {done}/{total}",
       "track": "Siguiendo a cada bando: alianza/corp {done}/{total} ({kills} bajas)",
       "labels": "Obteniendo nombres: {done}/{total}"
+    },
+    "internal": {
+      "tag": "Baja interna",
+      "note": "Una baja dentro de una misma organización: no tiene bandos y no cuenta como batalla."
     }
   }
 }

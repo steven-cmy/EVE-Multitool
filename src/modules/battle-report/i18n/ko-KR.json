@@ -52,7 +52,8 @@
       "none": "그 시각 근처에서 교전을 찾지 못했습니다. 5분이 지나지 않은 킬메일은 아직 가져올 수 없습니다.",
       "window": "{system}에서 {from}부터 {to}(UTC)까지 검색했습니다.",
       "isolated": "킬 {count}건은 교전으로 묶이지 않았습니다.",
-      "item": "킬 {kills}건 · {isk} ISK"
+      "item": "킬 {kills}건 · {isk} ISK",
+      "internalIsolated": "그중 내부 킬은 {count}건입니다."
     },
     "detail": {
       "span": "{start} – {end}(UTC) · {system}",
@@ -71,7 +72,8 @@
       "excluded": "제외됨(집계 안 함)",
       "noAlliance": "얼라이언스 없음",
       "dropNew": "여기에 놓아 새 팀 만들기",
-      "dropExclude": "여기에 놓아 제외"
+      "dropExclude": "여기에 놓아 제외",
+      "oneSided": "일방적"
     },
     "cols": {
       "pilots": "파일럿",
@@ -255,6 +257,10 @@
       "values": "{kills}건 평가 중: 아이템 가격 {done}/{total}",
       "track": "각 세력 추적 중: 얼라이언스/코퍼레이션 {done}/{total} ({kills}건 수집)",
       "labels": "이름 가져오는 중: {done}/{total}"
+    },
+    "internal": {
+      "tag": "내부 킬",
+      "note": "같은 조직 내부의 킬입니다. 진영을 나누지 않고 전투로 세지 않습니다."
     }
   }
 }

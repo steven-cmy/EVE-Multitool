@@ -98,8 +98,10 @@ describe('语料：战斗判定（V2）', () => {
     expect(battleAt('c14', '21:17').kills).toHaveLength(6);
   });
 
-  it('8. c03：20:35 和 22:17 是两场', () => {
-    expect(battleAt('c03', '20:35').id).not.toBe(battleAt('c03', '22:17').id);
+  it('8. c03：20:35 和 22:17 起的两段全是内部击杀，不成战斗', () => {
+    const starts = bigBattles(run('c03').battles).map(hhmm);
+    expect(starts).not.toContain('20:35');
+    expect(starts).not.toContain('22:17');
   });
 
   it('9. c10：打海关的击杀没有人开船，跨星系按星系分开；12:25 起 11 封', () => {
@@ -169,8 +171,9 @@ describe('语料：战斗判定（V2）', () => {
     ]);
   });
 
-  it('17. c17：02:35 起 3 封（两边各只回来 1 人，不够回场），03:21 起 23 封', () => {
-    expect(battleAt('c17', '02:35').kills).toHaveLength(3);
+  it('17. c17：02:35 那封是内部击杀，剩下 2 封单独一场；03:21 起 23 封', () => {
+    const early = run('c17').battles.find((battle) => hhmm(battle) === '02:47')!;
+    expect(early.kills).toHaveLength(2);
     expect(battleAt('c17', '03:21').kills).toHaveLength(23);
   });
 
@@ -186,7 +189,7 @@ describe('语料：战斗判定（V2）', () => {
 const PLAN: Record<string, number> = {
   c01: 1,
   c02: 2,
-  c03: 3,
+  c03: 2,
   c04: 1,
   c05: 9,
   c06: 9,
@@ -200,7 +203,7 @@ const PLAN: Record<string, number> = {
   c14: 2,
   c15: 1,
   c16: 20,
-  c17: 3,
+  c17: 2,
   c18: 7,
   c19: 10,
   c20: 2,
@@ -209,10 +212,10 @@ const PLAN: Record<string, number> = {
   c23: 8,
   c24: 3,
   c25: 3,
-  c26: 4,
+  c26: 1,
   c27: 1,
   c28: 1,
-  c29: 2,
+  c29: 3,
   c30: 3,
 };
 
@@ -223,11 +226,12 @@ describe('语料：全量快照（V3）', () => {
     for (const id of [140287980, 140288010, 140287986, 140288233]) expect(ids.has(id)).toBe(true);
   });
 
-  it('c26 蹲点吸收带进来的只挨打组织不参与相似度：01:22:44 那封仍在 01:12 这场里，共 17 封', () => {
+  it('c26 蹲点吸收带进来的只挨打组织不参与相似度：01:22:44 那封仍在 01:12 这场里', () => {
     const battle = battleAt('c26', '01:12');
     const ids = new Set(battle.kills.map((kill) => kill.killmailID));
     for (const id of [139847823, 139847857, 139847863]) expect(ids.has(id)).toBe(true);
-    expect(battle.kills).toHaveLength(17);
+    // 17 封加上挂回来的 8 封内部击杀
+    expect(battle.kills).toHaveLength(25);
   });
 
   it.each(CORPUS_IDS)('%s', (id) => {

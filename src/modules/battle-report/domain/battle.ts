@@ -1,7 +1,13 @@
 import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
 import { battleEnv, type BattleEnv } from './env';
-import { isNpcKill, killSides as sidesOfKill, type Engagement } from './engagement';
+import {
+  isInternalKill,
+  isNpcKill,
+  isNpcOnly,
+  killSides as sidesOfKill,
+  type Engagement,
+} from './engagement';
 import { FightJudge } from './fought';
 import type { BattleKill } from './types';
 
@@ -129,6 +135,8 @@ export interface BattleOptions {
   longFightGapMs: number;
   longFightOverlap: number;
   longFightPartySimilarity: number;
+  /** 内部击杀挂回一场战斗时，离它在该星系的开始、结束最多隔多久 */
+  internalPadMs: number;
   /** 虫洞驻地和建筑船型 */
   env: BattleEnv;
   /** 只用来聚拨、不参与合并的击杀：「两拨打过」要看整个星系，手里这批只是其中一部分时补上 */
@@ -189,6 +197,7 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   longFightGapMs: 10 * 60_000,
   longFightOverlap: 0.5,
   longFightPartySimilarity: 0.8,
+  internalPadMs: 5 * 60_000,
   env: battleEnv,
 };
 
@@ -601,6 +610,7 @@ const singleEngagement = (kill: BattleKill): Engagement => ({
  * 把遭遇合并成战斗；一个遭遇没有任何连接时也单独成一场战斗。
  * `isolated` 里的单封击杀各作为一个只有 1 封的节点参与连接；最后只由单封节点构成的战斗不输出，
  * 调用方用 `leftoverIsolated` 把它们留在孤立击杀里。
+ * 其中的内部击杀不建节点：战斗全部合并完后，才按 `attachInternal` 挂到某一场里。
  */
 export function mergeBattles(
   engagements: Engagement[],
@@ -611,7 +621,9 @@ export function mergeBattles(
   const options = { ...DEFAULT_BATTLE_OPTIONS, ...overrides };
   const nodes: Node[] = [
     ...engagements.map((engagement) => makeNode(engagement, options.env)),
-    ...isolated.map((kill) => makeNode(singleEngagement(kill), options.env, true)),
+    ...isolated
+      .filter((kill) => !isInternalKill(kill))
+      .map((kill) => makeNode(singleEngagement(kill), options.env, true)),
   ].sort((a, b) => a.start - b.start || a.engagement.id - b.engagement.id);
 
   const parent = nodes.map((_, index) => index);
@@ -753,7 +765,68 @@ export function mergeBattles(
     });
   }
   battles.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+  attachInternal(battles, isolated.filter(isInternalKill), options.internalPadMs);
   return battles;
+}
+
+const byTime = (a: BattleKill, b: BattleKill) =>
+  Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID;
+
+/** 时间点离一段时间多远；落在里面为 0 */
+const awayFrom = (at: number, [start, end]: [number, number]) => Math.max(start - at, at - end, 0);
+
+/**
+ * 内部击杀挂回战斗：同星系、时间在这场该星系的开始和结束前后 `padMs` 内、受害者的组织是这场的参战方；
+ * 多场时取时间最近的。只加进击杀列表（和时间最近的那处交火），不改战斗的编号、起止时间和连接。
+ */
+function attachInternal(battles: BattleUnit[], internal: BattleKill[], padMs: number): void {
+  if (!internal.length) return;
+  const targets = battles
+    .filter((battle) => !isNpcOnly(battle.kills))
+    .map((battle) => {
+      const orgs = new Set<number>();
+      const spans = new Map<number, [number, number]>();
+      for (const kill of battle.kills) {
+        const at = Date.parse(kill.time);
+        const [start, end] = spans.get(kill.solarSystemID) ?? [at, at];
+        spans.set(kill.solarSystemID, [Math.min(start, at), Math.max(end, at)]);
+        for (const who of [kill.victim, ...kill.attackers.filter((a) => a.characterID)]) {
+          const org = orgOf(who);
+          if (org) orgs.add(org);
+        }
+      }
+      return { battle, orgs, spans, found: [] as BattleKill[] };
+    });
+  for (const kill of [...internal].sort(byTime)) {
+    const org = orgOf(kill.victim);
+    if (!org) continue;
+    const at = Date.parse(kill.time);
+    let best: (typeof targets)[number] | undefined;
+    let bestAway = Infinity;
+    for (const target of targets) {
+      const span = target.spans.get(kill.solarSystemID);
+      if (!span || !target.orgs.has(org)) continue;
+      const away = awayFrom(at, span);
+      if (away <= padMs && away < bestAway) {
+        best = target;
+        bestAway = away;
+      }
+    }
+    best?.found.push(kill);
+  }
+  for (const { battle, found } of targets) {
+    if (!found.length) continue;
+    battle.kills = [...battle.kills, ...found].sort(byTime);
+    for (const kill of found) {
+      const at = Date.parse(kill.time);
+      const away = (unit: BattleUnit) =>
+        awayFrom(at, [Date.parse(unit.startedAt), Date.parse(unit.endedAt)]);
+      const [child] = (battle.children ?? [])
+        .filter((unit) => unit.systems[0] === kill.solarSystemID)
+        .sort((a, b) => away(a) - away(b));
+      if (child) child.kills = [...child.kills, kill].sort(byTime);
+    }
+  }
 }
 
 /** 两边回来的人都不少于这个数的场次，优先接 */

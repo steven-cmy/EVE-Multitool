@@ -134,7 +134,7 @@ export interface Engagement {
 
 export interface EngagementResult {
   engagements: Engagement[];
-  /** 没凑够 minKills 的击杀（孤立击杀） */
+  /** 没凑够 minKills 的击杀（孤立击杀），以及全部内部击杀（不参与聚类，合并完战斗后再挂回） */
   isolated: BattleKill[];
 }
 
@@ -173,6 +173,19 @@ export const isNpcKill = (kill: BattleKill): boolean =>
   !kill.attackers.some((attacker) => attacker.characterID);
 
 export const isPvpKill = (kill: BattleKill): boolean => !isNpcKill(kill);
+
+/**
+ * 内部击杀：受害者和全部玩家攻击者属于同一组织（联盟；受害者没有联盟时看军团，NPC 军团不算）。
+ * 不看 zkb.awox：zKill 只要有一个攻击者和受害者同组织就标，混战里的误伤也会带上。
+ */
+export function isInternalKill(kill: BattleKill): boolean {
+  const players = kill.attackers.filter((attacker) => attacker.characterID);
+  if (!players.length) return false;
+  const { allianceID, corporationID } = kill.victim;
+  if (allianceID) return players.every((attacker) => attacker.allianceID === allianceID);
+  if (!corporationID || corporationID < NPC_CORPORATION_MAX_ID) return false;
+  return players.every((attacker) => attacker.corporationID === corporationID);
+}
 
 /** 整场都是 NPC 击杀 */
 export const isNpcOnly = (kills: readonly BattleKill[]): boolean =>
@@ -565,7 +578,12 @@ export function clusterEngagements(
 
   // 玩家击杀和 NPC 击杀分开聚类
   const bySystem = new Map<string, BattleKill[]>();
+  const internal: BattleKill[] = [];
   for (const kill of kills) {
+    if (isInternalKill(kill)) {
+      internal.push(kill);
+      continue;
+    }
     const key = `${kill.solarSystemID}:${isNpcKill(kill) ? 'npc' : 'player'}`;
     const list = bySystem.get(key) ?? [];
     list.push(kill);
@@ -610,6 +628,7 @@ export function clusterEngagements(
   }
 
   engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+  isolated.push(...internal);
   return { engagements, isolated };
 }
 
