@@ -106,6 +106,16 @@ const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS kills_share_kill (code TEXT NOT NULL, kill_id INTEGER NOT NULL, PRIMARY KEY (code, kill_id))",
     "CREATE INDEX IF NOT EXISTS kills_share_kill_id ON kills_share_kill (kill_id)",
+    // 同地点活动用的按天缓存：day 是 UTC 日序号（时间戳 / 86400）
+    "CREATE TABLE IF NOT EXISTS kills_seen_stat (day INTEGER PRIMARY KEY, characters INTEGER NOT NULL, computed_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_day_seen (character_id INTEGER NOT NULL, day INTEGER NOT NULL, system_id INTEGER NOT NULL, PRIMARY KEY (character_id, day, system_id)) WITHOUT ROWID",
+    "CREATE INDEX IF NOT EXISTS kills_day_seen_day ON kills_day_seen (day)",
+    // 联盟进出（intel.rs）：打开过的联盟、每天的军团名单、军团联盟记录缓存和待取队列
+    "CREATE TABLE IF NOT EXISTS intel_watch (alliance_id INTEGER PRIMARY KEY, added_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS intel_snapshot (alliance_id INTEGER NOT NULL, day INTEGER NOT NULL, corps TEXT NOT NULL, PRIMARY KEY (alliance_id, day))",
+    "CREATE TABLE IF NOT EXISTS intel_corp_history (corp_id INTEGER PRIMARY KEY, history TEXT NOT NULL, fetched_at INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS intel_queue (corp_id INTEGER PRIMARY KEY, queued_at INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS kills_system_stat (first_day INTEGER NOT NULL, system_id INTEGER NOT NULL, residents INTEGER NOT NULL, computed_at INTEGER NOT NULL, PRIMARY KEY (first_day, system_id)) WITHOUT ROWID",
 ];
 
 /// 一份保存的战报快照。
@@ -1251,8 +1261,34 @@ impl KillsDb {
             .bind(crate::time::day_string(ts))
             .execute(&mut *transaction)
             .await?;
+        for statement in [
+            "DELETE FROM kills_seen_stat WHERE day < ?",
+            "DELETE FROM kills_day_seen WHERE day < ?",
+        ] {
+            sqlx::query(statement)
+                .bind(ts.div_euclid(86_400))
+                .execute(&mut *transaction)
+                .await?;
+        }
         transaction.commit().await?;
         Ok(removed)
+    }
+
+    pub(crate) fn pool(&self) -> &sqlx::SqlitePool {
+        &self.pool
+    }
+
+    /// 库里数据从什么时候起是完整的；没开过采集时退回最早一封击杀，空库返回 None。
+    pub(crate) async fn coverage_start(&self) -> Result<Option<i64>, sqlx::Error> {
+        let live_from = self.state_value("coverage_from").await?.unwrap_or(0);
+        if live_from > 0 {
+            let complete = self.complete_days().await?;
+            return Ok(Some(extend_coverage(live_from, &complete)));
+        }
+        let row = sqlx::query("SELECT MIN(ts) FROM kills_kill")
+            .fetch_one(&self.pool)
+            .await?;
+        Ok(row.get(0))
     }
 
     pub async fn status(&self, retention_days: u32) -> Result<KillsStatus, sqlx::Error> {
@@ -1472,6 +1508,17 @@ async fn insert_in(
             .await?;
         sqlx::query("DELETE FROM kills_attacker WHERE kill_id = ?")
             .bind(killmail_id)
+            .execute(&mut **transaction)
+            .await?;
+    }
+    // 回填、对账往过去的日子写了东西：那天的人数缓存作废（今天和昨天按时间过期）
+    let changed = sqlx::query("DELETE FROM kills_seen_stat WHERE day = ? AND day < ?")
+        .bind(ts.div_euclid(86_400))
+        .bind(now_secs().div_euclid(86_400) - 1)
+        .execute(&mut **transaction)
+        .await?;
+    if changed.rows_affected() > 0 {
+        sqlx::query("DELETE FROM kills_system_stat")
             .execute(&mut **transaction)
             .await?;
     }

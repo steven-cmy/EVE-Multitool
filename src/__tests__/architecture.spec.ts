@@ -41,6 +41,7 @@ const MODULE_RANK = [
   'battle-report',
   'map',
   'log-analysis',
+  'intel',
 ];
 
 const LEGACY_DIRS = ['api', 'tools', 'views', 'components', 'stores', 'composables', 'router', 'i18n', 'settings'];

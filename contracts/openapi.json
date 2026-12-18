@@ -175,6 +175,91 @@
         }
       }
     },
+    "/v1/intel/alliance/{id}/changes": {
+      "get": {
+        "tags": [],
+        "summary": "联盟最近加入和离开的军团。名单里缺 ESI 记录的会在后台补，`pending` 归零前可以隔一会再取。",
+        "operationId": "alliance_changes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "联盟 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "进出名单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllianceChanges"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "没有这个联盟"
+          },
+          "503": {
+            "description": "第一次打开时 ESI 暂时取不到名单"
+          }
+        }
+      }
+    },
+    "/v1/kills/copresence/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "和某角色多次同天同星系出现、却从没上过同一封击杀的角色，按偶然重合的概率从低到高。只读本库。",
+        "operationId": "copresence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "角色 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "days",
+            "in": "path",
+            "description": "往前看的天数（含今天），1 到 90，默认 90；库里没那么久时按实际天数",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Copresence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法"
+          }
+        }
+      }
+    },
     "/v1/kills/entity/{kind}/{id}": {
       "get": {
         "tags": [],
@@ -1284,6 +1369,163 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "AllianceChange": {
+        "type": "object",
+        "required": [
+          "corporationId",
+          "date",
+          "source"
+        ],
+        "properties": {
+          "corporationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "description": "UTC 日期 `YYYY-MM-DD`"
+          },
+          "otherAllianceId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "加入的是原联盟，离开的是新联盟；只有 `esi` 来源知道"
+          },
+          "source": {
+            "type": "string",
+            "description": "`esi`、`snapshot` 或 `kills`（推测）"
+          }
+        }
+      },
+      "AllianceChanges": {
+        "type": "object",
+        "required": [
+          "joined",
+          "left",
+          "pending",
+          "total"
+        ],
+        "properties": {
+          "joined": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllianceChange"
+            }
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllianceChange"
+            }
+          },
+          "pending": {
+            "type": "integer",
+            "description": "还在队列里、没有 ESI 记录的军团数",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "description": "一共要看多少个军团",
+            "minimum": 0
+          }
+        }
+      },
+      "Copresence": {
+        "type": "object",
+        "required": [
+          "windowDays",
+          "candidatesTested",
+          "results"
+        ],
+        "properties": {
+          "candidatesTested": {
+            "type": "integer",
+            "description": "比较过的候选人数",
+            "minimum": 0
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopresencePilot"
+            }
+          },
+          "windowDays": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CopresencePilot": {
+        "type": "object",
+        "required": [
+          "characterId",
+          "sameDays",
+          "chance",
+          "placeChance",
+          "timeChance",
+          "hourSimilarity",
+          "systems"
+        ],
+        "properties": {
+          "chance": {
+            "type": "number",
+            "format": "double",
+            "description": "两项合并后的偶然概率"
+          },
+          "characterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hourSimilarity": {
+            "type": "number",
+            "format": "double",
+            "description": "24 小时分布的余弦相似度，0 到 1"
+          },
+          "placeChance": {
+            "type": "number",
+            "format": "double",
+            "description": "已知至少有一个共同星系时，偶然能有这么多个的概率"
+          },
+          "sameDays": {
+            "type": "integer",
+            "description": "两人都在共同星系出现的天数",
+            "minimum": 0
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopresenceSystem"
+            },
+            "description": "共同星系，常客少的在前"
+          },
+          "timeChance": {
+            "type": "number",
+            "format": "double",
+            "description": "在共同星系里已知至少撞上一天时，偶然能撞上这么多天的概率"
+          }
+        }
+      },
+      "CopresenceSystem": {
+        "type": "object",
+        "description": "一个共同星系。",
+        "required": [
+          "systemId",
+          "residents"
+        ],
+        "properties": {
+          "residents": {
+            "type": "integer",
+            "format": "int64",
+            "description": "窗口内在该星系出现过的角色数"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
