@@ -1,5 +1,8 @@
 //! 同地点活动：找和某角色多次在同一星系、同一天出现，却从没上过同一封击杀的角色。
 //!
+//! 候选人本来就是“和目标同一天在同一星系出现过至少一次”才进名单的，所以两项都只看在这个前提下
+//! 多出来的部分，即 P(≥k) / P(≥1)：只重合一次什么也说明不了。
+//!
 //! 两个独立的偶然概率相乘（Fisher 合并）：
 //! - 地点：共同星系有多难撞上。热门星系（常客多）几乎人人都去，权重很低。
 //! - 同步：在共同星系里，两人出现的日子撞到一起有多难。长期常驻、天天都在的人在这一项上说明不了什么。
@@ -21,18 +24,44 @@ pub const MAX_RESULTS: usize = 20;
 const RECENT_TTL: i64 = 3600;
 const CHUNK: usize = 500;
 
-/// 泊松二项分布的右尾 P(X ≥ k)：X 是独立伯努利（概率依次为 `probabilities`）之和。
-/// 按天 DP 精确算；尾部直接相加（不用 1 − 前缀），很小的概率也不丢精度。
-pub fn tail_probability(probabilities: &[f64], k: usize) -> f64 {
-    let mut distribution = vec![0.0_f64; probabilities.len() + 1];
-    distribution[0] = 1.0;
-    for (seen, &p) in probabilities.iter().enumerate() {
-        for count in (1..=seen + 1).rev() {
-            distribution[count] = distribution[count] * (1.0 - p) + distribution[count - 1] * p;
-        }
-        distribution[0] *= 1.0 - p;
+/// ln(eᵃ + eᵇ)
+fn ln_add(a: f64, b: f64) -> f64 {
+    let (high, low) = if a > b { (a, b) } else { (b, a) };
+    if low == f64::NEG_INFINITY {
+        high
+    } else {
+        high + (low - high).exp().ln_1p()
     }
-    distribution.iter().skip(k).sum::<f64>().min(1.0)
+}
+
+/// 两个对数概率的比；分母为 0（含下溢）时按 1 处理。
+fn ratio(ln_numerator: f64, ln_denominator: f64) -> f64 {
+    if ln_denominator.is_finite() {
+        (ln_numerator - ln_denominator).exp().min(1.0)
+    } else {
+        1.0
+    }
+}
+
+/// 互相独立的几次尝试（各自概率 `p`，泊松二项分布）里，已知至少成功 1 次时至少成功 `k` 次的概率。
+pub fn place_tail(probabilities: &[f64], k: usize) -> f64 {
+    if k <= 1 {
+        return 1.0;
+    }
+    // dist[j] 是恰好 j 次的对数概率，dist[k] 收 ≥k
+    let mut dist = vec![f64::NEG_INFINITY; k + 1];
+    dist[0] = 0.0;
+    let mut ln_none = 0.0_f64;
+    for &p in probabilities {
+        let (hit, miss) = (p.ln(), (-p).ln_1p());
+        ln_none += miss;
+        dist[k] = ln_add(dist[k], dist[k - 1] + hit);
+        for j in (1..k).rev() {
+            dist[j] = ln_add(dist[j] + miss, dist[j - 1] + hit);
+        }
+        dist[0] += miss;
+    }
+    ratio(dist[k], (-ln_none.exp_m1()).ln())
 }
 
 /// 一个去过 `systems` 个星系的角色偶然去到某星系的概率；`residents` 是该星系的常客数，
@@ -44,11 +73,12 @@ pub fn place_probability(systems: usize, residents: i64, total: i64) -> f64 {
     (systems as f64 * residents as f64 / total as f64).min(1.0)
 }
 
-/// 超几何分布右尾 P(Y ≥ k)：`window` 天里一方占了 `a` 天，另一方随机占 `b` 天，重合至少 `k` 天。
-pub fn hypergeometric_tail(window: usize, a: usize, b: usize, k: usize) -> f64 {
+/// 超几何分布：`window` 天里一方占了 `a` 天，另一方随机占 `b` 天，已知至少重合 1 天时
+/// 重合至少 `k` 天的概率。
+pub fn time_tail(window: usize, a: usize, b: usize, k: usize) -> f64 {
     let (a, b) = (a.min(window), b.min(window));
     // 重合天数最少是 a + b - window
-    if k <= (a + b).saturating_sub(window) {
+    if k <= 1 || k <= (a + b).saturating_sub(window) {
         return 1.0;
     }
     let mut ln_factorial = vec![0.0_f64; window + 1];
@@ -57,11 +87,13 @@ pub fn hypergeometric_tail(window: usize, a: usize, b: usize, k: usize) -> f64 {
     }
     let ln_choose = |n: usize, r: usize| ln_factorial[n] - ln_factorial[r] - ln_factorial[n - r];
     let total = ln_choose(window, b);
-    (k..=a.min(b))
-        .filter(|&y| b - y <= window - a)
-        .map(|y| (ln_choose(a, y) + ln_choose(window - a, b - y) - total).exp())
-        .sum::<f64>()
-        .min(1.0)
+    let ln_at_least = |k: usize| {
+        (k..=a.min(b))
+            .filter(|&y| b - y <= window - a)
+            .map(|y| ln_choose(a, y) + ln_choose(window - a, b - y) - total)
+            .fold(f64::NEG_INFINITY, ln_add)
+    };
+    ratio(ln_at_least(k), ln_at_least(1))
 }
 
 /// 两个独立概率的 Fisher 合并：x = p·q，结果是 x(1 − ln x)。
@@ -265,8 +297,8 @@ fn compare(
     // 常客少的更说明问题，排前面
     systems.sort_by_key(|s| (s.residents, s.system_id));
     let same_days = mine.intersection(&theirs).count();
-    let place_chance = tail_probability(&probabilities, systems.len());
-    let time_chance = hypergeometric_tail(window, mine.len(), theirs.len(), same_days);
+    let place_chance = place_tail(&probabilities, systems.len());
+    let time_chance = time_tail(window, mine.len(), theirs.len(), same_days);
     Candidate {
         id,
         same_days,

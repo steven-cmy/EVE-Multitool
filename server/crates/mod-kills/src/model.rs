@@ -207,9 +207,9 @@ pub struct CopresencePilot {
     pub same_days: usize,
     /// 两项合并后的偶然概率
     pub chance: f64,
-    /// 纯属偶然能有这么多共同星系的概率
+    /// 已知至少有一个共同星系时，偶然能有这么多个的概率
     pub place_chance: f64,
-    /// 在共同星系里纯属偶然能撞上这么多天的概率
+    /// 在共同星系里已知至少撞上一天时，偶然能撞上这么多天的概率
     pub time_chance: f64,
     /// 24 小时分布的余弦相似度，0 到 1
     pub hour_similarity: f64,

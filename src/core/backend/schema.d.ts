@@ -651,7 +651,7 @@ export interface components {
             hourSimilarity: number;
             /**
              * Format: double
-             * @description 纯属偶然能有这么多共同星系的概率
+             * @description 已知至少有一个共同星系时，偶然能有这么多个的概率
              */
             placeChance: number;
             /** @description 两人都在共同星系出现的天数 */
@@ -660,7 +660,7 @@ export interface components {
             systems: components["schemas"]["CopresenceSystem"][];
             /**
              * Format: double
-             * @description 在共同星系里纯属偶然能撞上这么多天的概率
+             * @description 在共同星系里已知至少撞上一天时，偶然能撞上这么多天的概率
              */
             timeChance: number;
         };

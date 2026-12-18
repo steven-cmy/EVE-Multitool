@@ -7,7 +7,7 @@ use axum::{
     http::{Request, StatusCode},
 };
 use eve_mod_kills::{
-    copresence::{fisher, hypergeometric_tail, place_probability, tail_probability},
+    copresence::{fisher, place_probability, place_tail, time_tail},
     db::KillsDb,
     http::{self, KillsState},
     model::R2z2Entry,
@@ -23,38 +23,54 @@ const HUB_ONLY: i64 = 4;
 const REGULAR: i64 = 5;
 const HUB: i64 = 30000142;
 const HOLE: i64 = 31000001;
+const HOLE2: i64 = 31000002;
 
 fn close(a: f64, b: f64) {
     assert!((a - b).abs() <= 1e-12 * b.abs().max(1.0), "{a} != {b}");
 }
 
 #[test]
-fn tail_matches_hand_calculation() {
-    let p = [0.5, 0.2, 0.1];
-    close(tail_probability(&p, 0), 1.0);
-    // 1 - 0.5*0.8*0.9
-    close(tail_probability(&p, 1), 0.64);
-    // 恰好两次：.5*.2*.9 + .5*.8*.1 + .5*.2*.1 = .14；加上三次 .01
-    close(tail_probability(&p, 2), 0.15);
-    close(tail_probability(&p, 3), 0.01);
-    close(tail_probability(&p, 4), 0.0);
-    // 很小的尾部不因为相减丢精度
-    close(tail_probability(&[1e-9, 1e-9], 2) * 1e18, 1.0);
-}
-
-#[test]
-fn hypergeometric_and_fisher_match_hand_calculation() {
-    // 10 天里对方占 3 天，我占 4 天：恰好重合 2 天 3·21/210，3 天 7/210
-    close(hypergeometric_tail(10, 3, 4, 2), 1.0 / 3.0);
-    close(hypergeometric_tail(10, 3, 4, 3), 1.0 / 30.0);
-    close(hypergeometric_tail(10, 3, 4, 0), 1.0);
-    close(hypergeometric_tail(10, 3, 4, 4), 0.0);
+fn conditional_tails_match_hand_calculation() {
+    // 概率 0.5、0.2：至少一次 1 − 0.4 = 0.6，两次都中 0.1
+    close(place_tail(&[0.5, 0.2], 2), 0.1 / 0.6);
+    close(place_tail(&[0.5, 0.2], 1), 1.0);
+    // 10 天里对方占 3 天，我占 4 天：一天不重合 35/210，恰好 2 天 63/210，3 天 7/210
+    close(time_tail(10, 3, 4, 2), 70.0 / 175.0);
+    close(time_tail(10, 3, 4, 3), 7.0 / 175.0);
+    close(time_tail(10, 3, 4, 1), 1.0);
+    close(time_tail(10, 3, 4, 4), 0.0);
     // 天天都在的人重合多少天都不稀奇
-    close(hypergeometric_tail(21, 21, 17, 17), 1.0);
+    close(time_tail(21, 21, 17, 17), 1.0);
+    // 分母为 0
+    close(place_tail(&[0.0, 0.0], 2), 1.0);
+    close(time_tail(10, 0, 4, 2), 1.0);
     // x = 0.05，x(1 − ln x)
     close(fisher(0.1, 0.5), 0.05 * (1.0 - 0.05_f64.ln()));
     close(fisher(1.0, 1.0), 1.0);
     close(fisher(0.0, 0.5), 0.0);
+}
+
+#[test]
+fn log_domain_agrees_with_direct_enumeration() {
+    let p = [0.3, 0.01, 0.7, 1.0, 0.05, 0.2];
+    // 直接枚举所有成败组合
+    let at_least = |k: u32| -> f64 {
+        (0_u32..1 << p.len())
+            .filter(|mask| mask.count_ones() >= k)
+            .map(|mask| {
+                p.iter()
+                    .enumerate()
+                    .map(|(i, p)| if mask >> i & 1 == 1 { *p } else { 1.0 - p })
+                    .product::<f64>()
+            })
+            .sum()
+    };
+    for k in 2..=6 {
+        close(place_tail(&p, k), at_least(k as u32) / at_least(1));
+    }
+    // 很小的概率也不丢精度
+    let tiny = [1e-200, 1e-200];
+    close(place_tail(&tiny, 2), 5e-201);
 }
 
 #[test]
@@ -91,7 +107,7 @@ async fn add(db: &KillsDb, value: Value) {
     assert!(db.insert(&parsed).await.unwrap());
 }
 
-/// 3 天里：`ME` 和队友在冷门虫洞，小号在同一虫洞单独出现；`REGULAR` 和 `HUB_ONLY` 各自在热闹的贸易星系。
+/// 3 天里：`ME` 和队友在两个冷门虫洞，小号在同样两个虫洞单独出现；`REGULAR` 和 `HUB_ONLY` 各自在热闹的贸易星系。
 async fn seeded() -> KillsDb {
     let db = KillsDb::in_memory();
     let mut id = 0;
@@ -102,6 +118,8 @@ async fn seeded() -> KillsDb {
     for day in 1..=3 {
         add(&db, entry(next(), day, HOLE, &[900, ME, MATE])).await;
         add(&db, entry(next(), day, HOLE, &[901, ALT])).await;
+        add(&db, entry(next(), day, HOLE2, &[900, ME, MATE])).await;
+        add(&db, entry(next(), day, HOLE2, &[901, ALT])).await;
         add(&db, entry(next(), day, HUB, &[902, REGULAR])).await;
         add(&db, entry(next(), day, HUB, &[903, HUB_ONLY])).await;
         // 贸易星系里一大群人
@@ -128,7 +146,7 @@ async fn quiet_company_is_returned_and_shared_killmails_excluded() {
     assert_eq!(ids, vec![ALT, 901]);
     let alt = &found.results[0];
     assert_eq!(alt.same_days, 3);
-    assert_eq!(alt.systems.len(), 1);
+    assert_eq!(alt.systems.len(), 2);
     assert_eq!(alt.systems[0].system_id, HOLE);
     // 虫洞常客 5 人：目标、队友、小号和两个受害者
     assert_eq!(alt.systems[0].residents, 5);
@@ -149,7 +167,7 @@ async fn residents_of_a_busy_system_are_not_returned() {
 }
 
 #[tokio::test]
-async fn same_hole_on_different_days_has_no_time_signal() {
+async fn one_shared_system_on_one_day_is_not_returned() {
     let db = KillsDb::in_memory();
     let mut id = 0;
     for day in 1..=6 {
@@ -167,13 +185,38 @@ async fn same_hole_on_different_days_has_no_time_signal() {
     }
     let now = parse_iso("2026-12-06T23:00:00Z").unwrap();
     let found = db.copresence(ME, 90, now).await.unwrap();
+    // 只共用一个星系、只撞上一天：P = 1
+    assert!(found.candidates_tested > 0);
+    assert!(found.results.is_empty());
+}
+
+#[tokio::test]
+async fn one_shared_busy_system_leaves_only_the_dates() {
+    let db = KillsDb::in_memory();
+    let mut id = 0;
+    for day in 1..=20 {
+        // 目标和小号分开上击杀，只在同样的 10 天出现在同一个热门星系
+        if day % 2 == 0 {
+            for pilots in [[900, ME], [901, ALT]] {
+                id += 1;
+                add(&db, entry(id, day, 30000142, &pilots)).await;
+            }
+        }
+        id += 1;
+        let crowd: Vec<i64> = (5000..5300).collect();
+        add(&db, entry(id, day, 30000142, &crowd)).await;
+    }
+    let now = parse_iso("2026-12-20T23:00:00Z").unwrap();
+    let found = db.copresence(ME, 90, now).await.unwrap();
     let alt = found
         .results
         .iter()
         .find(|r| r.character_id == ALT)
         .unwrap();
-    assert_eq!(alt.same_days, 1);
-    close(alt.time_chance, 1.0);
+    assert_eq!((alt.systems.len(), alt.same_days), (1, 10));
+    close(alt.place_chance, 1.0);
+    close(alt.time_chance, time_tail(20, 10, 10, 10));
+    close(alt.chance, fisher(1.0, alt.time_chance));
 }
 
 #[tokio::test]
