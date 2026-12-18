@@ -115,8 +115,6 @@ const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS intel_snapshot (alliance_id INTEGER NOT NULL, day INTEGER NOT NULL, corps TEXT NOT NULL, PRIMARY KEY (alliance_id, day))",
     "CREATE TABLE IF NOT EXISTS intel_corp_history (corp_id INTEGER PRIMARY KEY, history TEXT NOT NULL, fetched_at INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS intel_queue (corp_id INTEGER PRIMARY KEY, queued_at INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0)",
-    "CREATE TABLE IF NOT EXISTS kills_constellation (system_id INTEGER PRIMARY KEY, constellation_id INTEGER NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS kills_unit_stat (first_day INTEGER NOT NULL, unit INTEGER NOT NULL, pilots INTEGER NOT NULL, computed_at INTEGER NOT NULL, PRIMARY KEY (first_day, unit)) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS kills_system_stat (first_day INTEGER NOT NULL, system_id INTEGER NOT NULL, residents INTEGER NOT NULL, computed_at INTEGER NOT NULL, PRIMARY KEY (first_day, system_id)) WITHOUT ROWID",
 ];
 
@@ -1497,11 +1495,9 @@ async fn insert_in(
         .execute(&mut **transaction)
         .await?;
     if changed.rows_affected() > 0 {
-        for table in ["kills_system_stat", "kills_unit_stat"] {
-            sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}").as_str()))
-                .execute(&mut **transaction)
-                .await?;
-        }
+        sqlx::query("DELETE FROM kills_system_stat")
+            .execute(&mut **transaction)
+            .await?;
     }
     remember_names(transaction, esi).await?;
     for attacker in &esi.attackers {

@@ -3,7 +3,6 @@
 pub mod archive;
 pub mod batch;
 pub mod collector;
-pub mod constellations;
 pub mod copresence;
 pub mod db;
 pub mod fw;
@@ -278,13 +277,11 @@ impl Module for KillsModule {
                                 .map_or(0, |elapsed| {
                                     i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
                                 });
-                            let wars = fw::refresh(&esi, &sde, &db, now).await;
-                            let constellations = constellations::refresh(&sde, &db).await;
-                            if wars && constellations {
+                            if fw::refresh(&esi, &sde, &db, now).await {
                                 eve_core::daily::Outcome::Done
                             } else {
                                 eve_core::daily::Outcome::Retry(
-                                    "faction warfare or constellation data unavailable".to_owned(),
+                                    "faction warfare data unavailable".to_owned(),
                                 )
                             }
                         })

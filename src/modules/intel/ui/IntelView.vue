@@ -30,15 +30,11 @@ const {
   nameOf,
   systemName,
   regionName,
-  areaName,
 } = useIntel(id, lang);
 
 const { number, percent, date } = useFormat();
-/** 这处地方有多大比例的其他候选人也去过 */
-const shareText = (baseline: { unitId: number; share: number }[], unit: number) => {
-  const share = baseline.find((entry) => entry.unitId === unit)?.share;
-  return share === undefined ? '' : `${number(share * 100, 1)}%`;
-};
+const averageResidents = (systems: { residents: number }[]) =>
+  Math.round(systems.reduce((sum, s) => sum + s.residents, 0) / Math.max(1, systems.length));
 const chanceText = (chance: number) => {
   const { rare, x } = chanceOdds(chance);
   return rare ? t('intel.chanceRare', { limit: number(x) }) : t('intel.chance', { x: number(x) });
@@ -163,9 +159,9 @@ const age = computed(() => {
                 <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
                 <span>
                   {{
-                    $t('intel.sharedAreas', {
-                      k: number(row.sharedAreas.length),
-                      systems: number(row.systems.length),
+                    $t('intel.sharedSystems', {
+                      k: number(row.systems.length),
+                      residents: number(averageResidents(row.systems)),
                     })
                   }}
                 </span>
@@ -178,24 +174,14 @@ const age = computed(() => {
                 <table class="intel-table">
                   <thead>
                     <tr>
-                      <th>{{ $t('intel.area') }}</th>
+                      <th>{{ $t('intel.system') }}</th>
                       <th>{{ $t('intel.residents') }}</th>
-                      <th>{{ $t('intel.share') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="place in row.sharedAreas" :key="`${place.kind}-${place.id}`">
-                      <td>
-                        {{ areaName(place) }}
-                        <small
-                          v-if="place.kind === 'constellation'"
-                          class="intel-muted intel-block"
-                        >
-                          {{ place.systems.map(systemName).join(', ') }}
-                        </small>
-                      </td>
-                      <td>{{ number(place.pilots) }}</td>
-                      <td>{{ shareText(row.baseline, place.id) }}</td>
+                    <tr v-for="place in row.systems" :key="place.systemId">
+                      <td>{{ systemName(place.systemId) }}</td>
+                      <td>{{ number(place.residents) }}</td>
                     </tr>
                   </tbody>
                 </table>

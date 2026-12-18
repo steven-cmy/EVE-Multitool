@@ -636,36 +636,7 @@ export interface components {
             /** Format: int64 */
             windowDays: number;
         };
-        /** @description 一处共同活动的地方：一个星座，或一个单独的星系（虫洞）。 */
-        CopresenceArea: {
-            /** Format: int64 */
-            id: number;
-            /** @description `constellation` 或 `system` */
-            kind: string;
-            /**
-             * Format: int64
-             * @description 窗口内在这里任一星系出现过的角色数
-             */
-            pilots: number;
-            /** @description 目标在这里去过的星系 */
-            systems: number[];
-        };
-        /** @description 共同的一处地方在候选人群里的实际去过的比例。 */
-        CopresenceBaseline: {
-            /**
-             * Format: double
-             * @description 其他候选人里去过那里的比例（不含这个候选人自己）
-             */
-            share: number;
-            /**
-             * Format: int64
-             * @description 星座或虫洞星系的 ID，对应 `sharedAreas[].id`
-             */
-            unitId: number;
-        };
         CopresencePilot: {
-            /** @description 共同的地方各有多大比例的其他候选人也去过，比例小的在前 */
-            baseline: components["schemas"]["CopresenceBaseline"][];
             /**
              * Format: double
              * @description 两项合并后的偶然概率
@@ -680,13 +651,11 @@ export interface components {
             hourSimilarity: number;
             /**
              * Format: double
-             * @description 已知至少有一处共同的地方时，偶然能有这么多处的概率
+             * @description 已知至少有一个共同星系时，偶然能有这么多个的概率
              */
             placeChance: number;
             /** @description 两人都在共同星系出现的天数 */
             sameDays: number;
-            /** @description 含有共同星系的地方，人数少的在前 */
-            sharedAreas: components["schemas"]["CopresenceArea"][];
             /** @description 共同星系，常客少的在前 */
             systems: components["schemas"]["CopresenceSystem"][];
             /**

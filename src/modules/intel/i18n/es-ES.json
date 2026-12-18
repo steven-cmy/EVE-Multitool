@@ -53,9 +53,9 @@
     "timeOverlap": "Similitud horaria",
     "chance": "Probabilidad por azar: 1 entre {x}",
     "chanceRare": "Probabilidad por azar menor de 1 entre {limit}",
-    "similarHow": "Combina lo poco frecuentados que son los lugares comunes con lo improbable que es coincidir en esas fechas; “poco frecuentado” se mide por la proporción de los demás candidatos que realmente estuvieron allí (sin contar a este). El espacio conocido se divide por constelaciones y los agujeros de gusano por sistema. Los lugares que todos visitan en una zona concurrida apenas suman.",
+    "similarHow": "Combina lo poco frecuentados que son los sistemas comunes con lo improbable que es coincidir en esas fechas; los sistemas concurridos y la actividad diaria apenas suman.",
     "similarScope": "Comparación de los últimos {days} días, {count} pilotos. Ninguno aparece en la misma killmail que el objetivo.",
-    "details": "Lugares comunes",
+    "details": "Sistemas comunes",
     "system": "Sistema",
     "pickKind": "Este nombre corresponde a varias entidades:",
     "corpProfile": "Perfil de corporación",
@@ -92,14 +92,12 @@
       "bomber": "Bombardero",
       "capital": "Capital"
     },
+    "sharedSystems": "{k} sistemas comunes (media de {residents} habituales)",
     "sameDays": "{days} días coincidentes",
     "residents": "Habituales",
     "filling": "Completando {done}/{total}",
     "attendance": "{count} participaciones",
     "secondEvidence": "Prueba secundaria",
-    "similarEvidence": "Aparecer en los mismos killmails es una prueba más fuerte; aquí solo figuran pilotos que nunca lo hicieron, pero cuyas zonas y horas de actividad coinciden.",
-    "sharedAreas": "{k} lugares comunes ({systems} sistemas)",
-    "area": "Lugar",
-    "share": "Candidatos que fueron"
+    "similarEvidence": "Aparecer en los mismos killmails es una prueba más fuerte; aquí solo figuran pilotos que nunca lo hicieron, pero cuyas zonas y horas de actividad coinciden."
   }
 }

@@ -53,9 +53,9 @@
     "timeOverlap": "Hour similarity",
     "chance": "About 1 in {x} by chance",
     "chanceRare": "Under 1 in {limit} by chance",
-    "similarHow": "Combines how obscure the shared places are with how unlikely the matching dates are; “obscure” is measured by the share of the other candidates who actually went there (excluding this one). Known space is split by constellation and wormholes by single system. Places everyone in a busy area visits add almost nothing.",
+    "similarHow": "Combines how obscure the shared systems are with how unlikely the matching dates are; busy hubs and everyday activity add almost nothing.",
     "similarScope": "Compared over the last {days} days, {count} pilots. None of them ever appears on a killmail together with the target.",
-    "details": "Shared places",
+    "details": "Shared systems",
     "system": "Solar system",
     "pickKind": "This name matches more than one entity:",
     "corpProfile": "Corporation profile",
@@ -92,14 +92,12 @@
       "bomber": "Bomber",
       "capital": "Capital"
     },
+    "sharedSystems": "{k} shared systems (avg. {residents} regulars)",
     "sameDays": "{days} same days",
     "residents": "Regulars",
     "filling": "Filling in {done}/{total}",
     "attendance": "{count} pilot-outings",
     "secondEvidence": "Secondary evidence",
-    "similarEvidence": "Flying on the same killmails is stronger evidence; this lists only pilots who never did, but whose active areas and times overlap.",
-    "sharedAreas": "{k} shared places ({systems} systems)",
-    "area": "Place",
-    "share": "Candidates who went there"
+    "similarEvidence": "Flying on the same killmails is stronger evidence; this lists only pilots who never did, but whose active areas and times overlap."
   }
 }

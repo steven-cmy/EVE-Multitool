@@ -7,7 +7,6 @@ use axum::{
     http::{Request, StatusCode},
 };
 use eve_mod_kills::{
-    constellations::{parse_systems, Constellations, Unit},
     copresence::{fisher, place_probability, place_tail, time_tail},
     db::KillsDb,
     http::{self, KillsState},
@@ -75,13 +74,10 @@ fn log_domain_agrees_with_direct_enumeration() {
 }
 
 #[test]
-fn place_probability_follows_the_share_and_the_candidates_own_reach() {
-    close(place_probability(0.1, 2, 2.0), 0.1);
-    // 自己去过的地方多的人，偶然去到某处的可能更大
-    close(place_probability(0.1, 4, 2.0), 0.2);
-    close(place_probability(0.9, 4, 2.0), 1.0);
-    close(place_probability(0.0, 4, 2.0), 0.0);
-    close(place_probability(0.5, 1, 0.0), 1.0);
+fn place_probability_follows_residents_and_is_capped() {
+    close(place_probability(2, 50, 1000), 0.1);
+    close(place_probability(3, 500, 1000), 1.0);
+    close(place_probability(1, 5, 0), 1.0);
 }
 
 /// 一封击杀：`pilots[0]` 是受害者，其余是攻击者。
@@ -141,14 +137,24 @@ fn now() -> i64 {
 }
 
 #[tokio::test]
-async fn shared_killmail_partners_are_not_candidates() {
+async fn quiet_company_is_returned_and_shared_killmails_excluded() {
     let db = seeded().await;
     let found = db.copresence(ME, 90, now()).await.unwrap();
     assert_eq!(found.window_days, 3, "库里只有 3 天");
-    // 虫洞里只有小号和那几封的受害者（队友和 900 上过同一封击杀，不算候选）；
-    // 两人做的事一模一样，在候选人群里不显眼
-    assert_eq!(found.candidates_tested, 2);
-    assert!(found.results.is_empty());
+    let ids: Vec<i64> = found.results.iter().map(|r| r.character_id).collect();
+    // 901 是小号那几封的受害者，出现情况和小号一样，同分按 id 排
+    assert_eq!(ids, vec![ALT, 901]);
+    let alt = &found.results[0];
+    assert_eq!(alt.same_days, 3);
+    assert_eq!(alt.systems.len(), 2);
+    assert_eq!(alt.systems[0].system_id, HOLE);
+    // 虫洞常客 5 人：目标、队友、小号和两个受害者
+    assert_eq!(alt.systems[0].residents, 5);
+    // 三天全在，同步这一项说明不了什么，全靠地点
+    close(alt.time_chance, 1.0);
+    assert!(alt.place_chance < 0.01);
+    close(alt.chance, fisher(alt.place_chance, alt.time_chance));
+    close(alt.hour_similarity, 1.0);
 }
 
 #[tokio::test]
@@ -213,246 +219,33 @@ async fn one_shared_busy_system_leaves_only_the_dates() {
     close(alt.chance, fisher(1.0, alt.time_chance));
 }
 
-#[test]
-fn systems_are_parsed_and_mapped_to_units() {
-    let line = |system: i64, constellation: i64| {
-        format!(r#"{{"_key":{system},"solarSystemID":{system},"constellationID":{constellation}}}"#)
-    };
-    let body = [line(2, 20), line(1, 20), line(1, 20), "坏行".to_owned()].join("\n");
-    assert_eq!(parse_systems(body.as_bytes()), Some(vec![[1, 20], [2, 20]]));
-    assert_eq!(parse_systems(b""), None);
-
-    // 虫洞星系即使有星座也各自一处；没有星座信息的星系也是
-    let map: Constellations = [(1, 20), (2, 20), (3, 21), (HOLE, 21), (HOLE2, 21)].into();
-    assert_eq!(Unit::of(1, &map), Unit::of(2, &map));
-    assert_ne!(Unit::of(1, &map), Unit::of(3, &map));
-    assert_ne!(Unit::of(HOLE, &map), Unit::of(HOLE2, &map));
-    assert_eq!(Unit::of(HOLE, &map), Unit::System(HOLE));
-    assert_eq!(Unit::of(99, &map), Unit::System(99));
-    for unit in [Unit::Constellation(20), Unit::System(HOLE)] {
-        assert_eq!(Unit::from_code(unit.code()), unit);
-    }
-}
-
-/// 一个人在一个星系出现一次：只有受害者，没有攻击者，所以谁也没有和谁同过一封击杀。
-async fn world(visits: &[(i64, i64, i64)]) -> KillsDb {
-    let db = KillsDb::in_memory();
-    for (index, &(pilot, day, system)) in visits.iter().enumerate() {
-        add(&db, entry(index as i64 + 1, day, system, &[pilot])).await;
-    }
-    // 每个星系各自一个星座
-    let mut systems: Vec<i64> = visits.iter().map(|v| v.2).collect();
-    systems.sort_unstable();
-    systems.dedup();
-    let map: Vec<[i64; 2]> = systems.iter().map(|&s| [s, s - 10_000_000]).collect();
-    db.set_constellations(&map).await.unwrap();
-    db
-}
-
-const S0: i64 = 30_000_001;
-const POPULAR: i64 = 30_000_002;
-const ELSEWHERE: i64 = 30_002_187;
-
-fn ids(found: &eve_mod_kills::model::Copresence) -> Vec<i64> {
-    found.results.iter().map(|r| r.character_id).collect()
-}
-
 #[tokio::test]
-async fn a_place_most_candidates_visit_adds_nothing() {
-    // 50 个候选人都去了 S0，其中 45 个也去了热门的 POPULAR；小号和目标一样两处都去
-    let mut visits = vec![
-        (ME, 1, S0),
-        (ME, 2, POPULAR),
-        (ALT, 1, S0),
-        (ALT, 2, POPULAR),
-    ];
-    for filler in 100..150 {
-        visits.push((filler, 1, S0));
-        if filler < 145 {
-            visits.push((filler, 2, POPULAR));
-        }
-    }
-    let db = world(&visits).await;
-    let now = parse_iso("2026-12-02T23:00:00Z").unwrap();
-    let found = db.copresence(ME, 90, now).await.unwrap();
-    assert_eq!(found.candidates_tested, 51);
-    // 人人都去的两处：偶然概率接近 1，不会被返回
-    assert!(!ids(&found).contains(&ALT));
-}
+async fn late_kills_for_past_days_refresh_the_day_counts() {
+    let db = seeded().await;
+    let later = parse_iso("2030-01-01T00:00:00Z").unwrap();
 
-#[tokio::test]
-async fn places_few_candidates_visit_count_and_the_baseline_is_reported() {
-    // 同样 51 个候选人，但 3 个冷门地方只有小号和另一个人去过（2%）
-    let quiet = [30_000_011, 30_000_012, 30_000_013];
-    let mut visits = vec![(ME, 1, S0), (ALT, 1, S0)];
-    for (day, &system) in (3..).zip(&quiet) {
-        visits.extend([(ME, day, system), (ALT, day, system), (100, day, system)]);
-    }
-    for filler in 100..150 {
-        visits.push((filler, 1, S0));
-    }
-    let db = world(&visits).await;
-    let now = parse_iso("2026-12-05T23:00:00Z").unwrap();
-    let found = db.copresence(ME, 90, now).await.unwrap();
-    assert_eq!(found.candidates_tested, 51);
-    let alt = found
+    // 2030 年看：90 天窗口里没有目标的活动
+    assert!(db
+        .copresence(ME, 90, later)
+        .await
+        .unwrap()
         .results
-        .iter()
-        .find(|r| r.character_id == ALT)
-        .expect("returned");
-    assert!(alt.place_chance < 0.01);
-    assert_eq!(alt.baseline.len(), 4);
-    // 冷门地方：别的 50 个候选人里只有 1 个去过；S0 人人都去
-    let shares: Vec<f64> = alt.baseline.iter().map(|b| b.share).collect();
-    close(shares[0], 1.0 / 50.0);
-    close(shares[2], 1.0 / 50.0);
-    close(shares[3], 1.0);
-}
+        .is_empty());
 
-#[tokio::test]
-async fn leaving_one_out_matters_when_there_are_few_candidates() {
-    // 两个候选人：小号去了 S0 和一个只有他去过的地方，另一个人只去了 S0
-    let lonely = 30_000_021;
-    let visits = [
-        (ME, 1, S0),
-        (ME, 2, lonely),
-        (ALT, 1, S0),
-        (ALT, 2, lonely),
-        (100, 1, S0),
-    ];
-    let db = world(&visits).await;
-    let now = parse_iso("2026-12-02T23:00:00Z").unwrap();
-    let found = db.copresence(ME, 90, now).await.unwrap();
-    assert_eq!(found.candidates_tested, 2);
-    let alt = found
-        .results
-        .iter()
-        .find(|r| r.character_id == ALT)
-        .expect("returned");
-    let share = |unit: i64| {
-        alt.baseline
+    let before = db.copresence(ME, 3, now()).await.unwrap();
+    let chance = |found: &eve_mod_kills::model::Copresence| {
+        found
+            .results
             .iter()
-            .find(|b| b.unit_id == unit)
+            .find(|r| r.character_id == ALT)
             .unwrap()
-            .share
+            .chance
     };
-    // 不算他自己，没有别人去过那里：0，而不是 1/2
-    close(share(lonely - 10_000_000), 0.0);
-    close(share(S0 - 10_000_000), 1.0);
-}
-
-#[tokio::test]
-async fn a_single_candidate_has_no_baseline() {
-    // 只有小号一个候选人，另有其他人撑大窗口里的天数
-    let mut visits = vec![];
-    for day in 1..=4 {
-        for system in [S0, POPULAR] {
-            visits.extend([(ME, day, system), (ALT, day, system)]);
-        }
-    }
-    for day in 1..=10 {
-        visits.push((3000 + day, day, ELSEWHERE));
-    }
-    let db = world(&visits).await;
-    let now = parse_iso("2026-12-10T23:00:00Z").unwrap();
-    let found = db.copresence(ME, 90, now).await.unwrap();
-    assert_eq!(found.candidates_tested, 1);
-    let alt = &found.results[0];
-    assert_eq!(alt.character_id, ALT);
-    close(alt.place_chance, 1.0);
-    assert!(alt.time_chance < 0.01);
-}
-
-/// 目标和小号在 S0 同一天出现，之后各自去了每个冷门星系（候选人里只有另一个人也去过）；
-/// 另有 50 个人只去了 S0。`map` 给出星系 → 星座，缺省时每个星系各自一个星座。
-async fn quiet_world(quiet: &[i64], map: Option<&[[i64; 2]]>) -> (KillsDb, i64) {
-    let mut visits = vec![(ME, 1, S0), (ALT, 1, S0)];
-    for (day, &system) in (3..).zip(quiet) {
-        visits.extend([(ME, day, system), (ALT, day, system), (100, day, system)]);
-    }
-    for filler in 100..150 {
-        visits.push((filler, 1, S0));
-    }
-    let db = world(&visits).await;
-    if let Some(map) = map {
-        db.set_constellations(map).await.unwrap();
-    }
-    let now = parse_iso(&format!("2026-12-{:02}T23:00:00Z", quiet.len() + 2)).unwrap();
-    (db, now)
-}
-
-async fn alt_in(db: &KillsDb, now: i64) -> Option<eve_mod_kills::model::CopresencePilot> {
-    let found = db.copresence(ME, 90, now).await.unwrap();
-    found.results.into_iter().find(|r| r.character_id == ALT)
-}
-
-#[tokio::test]
-async fn one_constellation_counts_once_and_separate_ones_count_each() {
-    let quiet = [30_000_101, 30_000_102, 30_000_103, 30_000_104, 30_000_105];
-    // 5 个冷门星系各属不同星座：6 处共同的地方，偶然概率很小
-    let (db, now) = quiet_world(&quiet, None).await;
-    let apart = alt_in(&db, now).await.expect("returned");
-    assert_eq!(apart.shared_areas.len(), 6);
-    assert_eq!(apart.systems.len(), 6);
-    // 一处的人数是处内所有星系出现过的不同角色：冷门的是目标、小号和另一个人
-    let quiet_area = apart
-        .shared_areas
-        .iter()
-        .find(|a| a.id == quiet[0] - 10_000_000)
-        .unwrap();
-    assert_eq!(quiet_area.pilots, 3);
-    let hub = apart
-        .shared_areas
-        .iter()
-        .find(|a| a.id == S0 - 10_000_000)
-        .unwrap();
-    assert_eq!(hub.pilots, 52);
-
-    // 同样的 5 个星系都在同一个星座里：只算 1 处，共 2 处，概率大得多
-    let one: Vec<[i64; 2]> = quiet
-        .iter()
-        .map(|&s| [s, 20_000_001])
-        .chain([[S0, 20_000_002]])
-        .collect();
-    let (db, now) = quiet_world(&quiet, Some(&one)).await;
-    let together = alt_in(&db, now).await;
-    assert!(together.is_none_or(|t| t.place_chance > 100.0 * apart.place_chance));
-    let found = db.copresence(ME, 90, now).await.unwrap();
-    assert_eq!(found.candidates_tested, 51);
-}
-
-#[tokio::test]
-async fn wormhole_systems_in_one_constellation_are_separate_units() {
-    let holes = [31_000_101, 31_000_102, 31_000_103, 31_000_104];
-    let map: Vec<[i64; 2]> = holes
-        .iter()
-        .map(|&s| [s, 21_000_001])
-        .chain([[S0, 20_000_002]])
-        .collect();
-    let (db, now) = quiet_world(&holes, Some(&map)).await;
-    let alt = alt_in(&db, now).await.expect("returned");
-    assert_eq!(alt.shared_areas.len(), 5);
-    assert_eq!(
-        alt.shared_areas
-            .iter()
-            .filter(|a| a.kind == "system")
-            .count(),
-        4
-    );
-}
-
-#[tokio::test]
-async fn late_kills_for_past_days_refresh_the_places_a_candidate_has_been() {
-    let quiet = [30_000_011, 30_000_012, 30_000_013];
-    let (db, now) = quiet_world(&quiet, None).await;
-    let before = alt_in(&db, now).await.expect("returned");
-
-    // 回填 12-01 的几封击杀：小号那天还去过别的星系，去过的地方多了，偶然撞上的可能更大
-    for (index, system) in (30_000_201..30_000_204).enumerate() {
-        add(&db, entry(9000 + index as i64, 1, system, &[ALT])).await;
-    }
-    let after = alt_in(&db, now).await.expect("still returned");
-    assert!(after.place_chance > before.place_chance);
+    // 回填 12-01 的一大批人：当天总数变大，偶然概率变小
+    let late: Vec<i64> = (5000..5500).collect();
+    add(&db, entry(500, 1, 30002659, &late)).await;
+    let after = db.copresence(ME, 3, now()).await.unwrap();
+    assert!(chance(&after) < chance(&before));
 }
 
 #[tokio::test]
