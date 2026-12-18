@@ -36,6 +36,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contracts/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一个物品当前的单品合同挂单（可按星域过滤）。数据最多晚约半小时，合同可能已经被买走。 */
+        get: operations["orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contracts/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量问挂单价：每项一个键，没有数据（样本不足）的项不返回。 */
+        post: operations["prices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/esi/industry/systems": {
         parameters: {
             query?: never;
@@ -646,6 +680,60 @@ export interface components {
             /** @description 一共要看多少个军团 */
             total: number;
         };
+        /**
+         * @description 价格里用的是哪一级的样本。
+         * @enum {string}
+         */
+        Basis: "exact" | "any_me" | "type";
+        /** @description 一份通过过滤的单品合同。 */
+        ContractOrder: {
+            /** Format: int64 */
+            contractId: number;
+            /** @description 突变（深渊）装备 */
+            dynamic: boolean;
+            expires: string;
+            isCopy: boolean;
+            issued: string;
+            /**
+             * Format: int64
+             * @description 空间站；没有空间站时是合同的起点（可能是玩家建筑）
+             */
+            locationId: number;
+            /** Format: int64 */
+            me?: number | null;
+            /**
+             * Format: double
+             * @description 合同总价
+             */
+            price: number;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            runs?: number | null;
+            /** Format: int64 */
+            systemId: number;
+            /** Format: int64 */
+            te?: number | null;
+            /** Format: int32 */
+            typeId: number;
+            /**
+             * Format: double
+             * @description 总价 ÷ 数量
+             */
+            unitPrice: number;
+        };
+        ContractOrdersResponse: {
+            orders: components["schemas"]["ContractOrder"][];
+            /**
+             * Format: int64
+             * @description 快照结束时间（毫秒时间戳），还没有快照时为 0
+             */
+            snapshotAt: number;
+            /** Format: int32 */
+            typeId: number;
+        };
         Copresence: {
             /** @description 比较过的候选人数 */
             candidatesTested: number;
@@ -1059,6 +1147,58 @@ export interface components {
             /** @description 库里没有名称的 id（还没取到，或者没在击杀里出现过） */
             unknown: number[];
         };
+        PriceRequestItem: {
+            /** @description 蓝图：`true` 副本，`false` 原版；不给就是普通物品 */
+            copy?: boolean | null;
+            /** Format: int32 */
+            me?: number | null;
+            /**
+             * Format: int32
+             * @description 副本的流程数，返回的价格已乘上它（不给按 1）
+             */
+            runs?: number | null;
+            /** Format: int32 */
+            te?: number | null;
+            /** Format: int32 */
+            typeId: number;
+        };
+        PriceRow: {
+            basis: components["schemas"]["Basis"];
+            /** @description 请求里第几项（从 0 起）；没有数据的项不返回 */
+            index: number;
+            /**
+             * Format: double
+             * @description 第 25 百分位
+             */
+            low: number;
+            /** Format: double */
+            median: number;
+            /**
+             * Format: double
+             * @description 最低价
+             */
+            min: number;
+            /**
+             * Format: int32
+             * @description 样本数
+             */
+            n: number;
+            /**
+             * Format: int64
+             * @description 快照结束时间（毫秒时间戳）
+             */
+            snapshotAt: number;
+            /** Format: int32 */
+            typeId: number;
+        };
+        PricesRequest: {
+            items: components["schemas"]["PriceRequestItem"][];
+        };
+        PricesResponse: {
+            rows: components["schemas"]["PriceRow"][];
+            /** Format: int64 */
+            snapshotAt: number;
+        };
         /** @description CCP 参考价。 */
         ReferencePrice: {
             /** Format: double */
@@ -1362,6 +1502,75 @@ export interface operations {
             };
             /** @description 令牌不对 */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: number;
+                /** @description 不给就是所有星域 */
+                region_id: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 该物品的合同挂单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractOrdersResponse"];
+                };
+            };
+            /** @description 还没有任何快照 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricesRequest"];
+            };
+        };
+        responses: {
+            /** @description 有数据的项，index 对应请求里的位置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesResponse"];
+                };
+            };
+            /** @description 没有项或超过 1000 项 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 还没有任何快照 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

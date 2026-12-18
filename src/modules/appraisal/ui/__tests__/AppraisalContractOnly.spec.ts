@@ -6,9 +6,11 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
 import AppraisalView from '../AppraisalView.vue';
+import { contractKey, type ContractPrice, type ContractPriceRequest } from '@/core/backend/contracts';
 
 const TYPES: Record<number, string> = {
   34: 'Tritanium',
+  36: 'Mexallon',
   900: 'Armageddon Blueprint',
   910: 'Hammerhead II Blueprint',
   911: 'Navy Thing Blueprint',
@@ -71,6 +73,13 @@ vi.mock('@/core/sde/industry', async (original) => ({
     },
   ],
 }));
+const contractPrices = vi.fn<(requests: ContractPriceRequest[]) => Promise<Map<string, ContractPrice>>>(
+  async () => new Map(),
+);
+vi.mock('@/core/backend/contracts', async (original) => ({
+  ...(await original<typeof import('@/core/backend/contracts')>()),
+  getContractPrices: (requests: ContractPriceRequest[]) => contractPrices(requests),
+}));
 const marketStats = vi.fn<(location: unknown, ids: number[]) => Promise<Map<number, unknown>>>(
   async () => new Map([[34, { buy: { best: 3 }, sell: { best: 4 } }]]),
 );
@@ -121,6 +130,8 @@ describe('估价页：只在合同里流通的物品', () => {
   });
 
   beforeEach(() => {
+    contractPrices.mockReset();
+    contractPrices.mockImplementation(async () => new Map());
     sessionStorage.clear();
     i18n.global.locale.value = 'en-US';
   });
@@ -254,5 +265,78 @@ describe('估价页：只在合同里流通的物品', () => {
     );
     expect(wrapper.text()).not.toContain('Version not stated');
     expect(wrapper.text()).not.toContain('runs');
+  });
+
+  const contractRow = (n: number, low: number, median: number, basis: ContractPrice['basis']): ContractPrice => ({
+    n,
+    min: low,
+    low,
+    median,
+    basis,
+    snapshotAt: Date.UTC(2026, 11, 18, 14, 31),
+  });
+  const BPC10 =
+    'Armageddon Blueprint\t1\tBattleship Blueprint\tBlueprint\tBLUEPRINT COPY - Runs: 10 - Material Level: 2 - Productivity Level: 4';
+
+  it('有合同数据：BPC、深渊装备、市场没价的物品用合同挂价区间，一次批量请求，不进买卖合计', async () => {
+    contractPrices.mockImplementation(async (requests) => {
+      const answers = new Map<string, ContractPrice>();
+      for (const request of requests) {
+        if (request.typeId === 900) {
+          answers.set(contractKey(request), contractRow(12, 1000, 2000, 'any_me'));
+        } else if (request.typeId === 901) {
+          answers.set(contractKey(request), contractRow(7, 300, 500, 'type'));
+        } else if (request.typeId === 36) {
+          answers.set(contractKey(request), contractRow(5, 20, 30, 'type'));
+        }
+      }
+      return answers;
+    });
+    const wrapper = await mountWith(['Tritanium 100', 'Mexallon 10', BPC10, 'Abyssal Thing'].join('\n'), 4);
+
+    // 一次批量请求；Tritanium 有市场价，不在里面；BPC 带流程数和 ME
+    await vi.waitFor(() => expect(contractPrices).toHaveBeenCalledTimes(1));
+    const requests = contractPrices.mock.calls[0]![0];
+    expect(requests).toHaveLength(3);
+    expect(requests).toContainEqual({ typeId: 900, copy: true, runs: 10, me: 2 });
+    expect(requests).toContainEqual({ typeId: 901 });
+    expect(requests).toContainEqual({ typeId: 36 });
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Abyssal · contract asks · 7 listings · rolls not considered'));
+    const text = wrapper.text();
+    expect(text).toContain('Copy · 10 runs · contract asks · 12 listings · any ME/TE');
+    expect(text).toContain('Contract asks · 5 listings');
+    expect(text).not.toContain('Abyssal · not priced');
+    expect(text).toContain('Contract prices come from public single-item contracts');
+
+    // 买卖合计只含 Tritanium（买 3×100，卖 4×100），合同价只进区间：
+    // 低 = 1000 + 300 + 20×10，高 = 2000 + 500 + 30×10
+    const totals = wrapper.findAll('.appraisal-total').map((el) => el.text());
+    expect(totals.find((t) => t.startsWith('Total buy'))).toContain('300.00');
+    expect(totals.find((t) => t.startsWith('Total sell'))).toContain('400.00');
+    const range = totals.find((t) => t.startsWith('Estimated range'))!.replace(/,/g, '');
+    expect(range).toContain('1900.00 – 3200.00');
+    expect(range).toContain('1800.00 – 3100.00');
+  });
+
+  it('没有合同数据时保持原样：BPC 用估算，深渊装备不估价，没价的物品不出区间', async () => {
+    const wrapper = await mountWith(['Tritanium 100', 'Mexallon 10', BPC10, 'Abyssal Thing'].join('\n'), 4);
+    await vi.waitFor(() => expect(contractPrices).toHaveBeenCalled());
+    await flushPromises();
+    expect(wrapper.text()).toContain('Copy · 10 runs · low: copy cost');
+    expect(wrapper.text()).toContain('Abyssal · not priced');
+    expect(wrapper.text()).not.toContain('contract asks');
+    expect(wrapper.text()).not.toContain('Contract asks');
+    expect(wrapper.text()).not.toContain('Contract prices come from');
+  });
+
+  it('同一物品多行只请求一次，没有需要合同价的行时不发请求', async () => {
+    await mountWith('Tritanium 100', 1);
+    await flushPromises();
+    expect(contractPrices).not.toHaveBeenCalled();
+    contractPrices.mockClear();
+    await mountWith(['Abyssal Thing', 'Abyssal Thing'].join('\n'), 1);
+    await vi.waitFor(() => expect(contractPrices).toHaveBeenCalledTimes(1));
+    expect(contractPrices.mock.calls[0]![0]).toHaveLength(1);
   });
 });

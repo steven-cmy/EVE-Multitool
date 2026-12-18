@@ -17,6 +17,12 @@
     "totalReference": "Total reference",
     "totalVolume": "Total volume",
     "abyssalTag": "Abyssal · not priced",
+    "contractTagMarket": "Contract asks · {n} listings",
+    "contractTagAbyssal": "Abyssal · contract asks · {n} listings · rolls not considered",
+    "contractTagBpc": "Copy · {runs} runs · contract asks · {n} listings",
+    "contractTagBpcAny": "Copy · {runs} runs · contract asks · {n} listings · any ME/TE",
+    "contractTitle": "Public contracts, snapshot {time}: 25th percentile to median of the asking prices of {n} single-item contracts (EVE Ref).",
+    "contractNote": "Contract prices come from public single-item contracts (EVE Ref snapshot, refreshed about every 30 minutes). The range runs from the 25th percentile to the median of what sellers ask for that item, so it is not a sale price, and abyssal modules are not split by their rolled attributes. Where the market has no price or the item only trades by contract, this range is used instead; it goes only into the estimated range, never into the buy or sell totals.",
     "noMarket": "No orders",
     "unknownSectionNote": "Some killmail sections were not recognized by language; their items are always counted, whichever of Dropped / Destroyed is selected.",
     "bpcTag": {

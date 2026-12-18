@@ -17,6 +17,12 @@
     "totalReference": "Referenz gesamt",
     "totalVolume": "Volumen gesamt",
     "abyssalTag": "Abyssal · nicht bewertet",
+    "contractTagMarket": "Vertragspreise · {n} Angebote",
+    "contractTagAbyssal": "Abyssal · Vertragspreise · {n} Angebote · Rolls nicht berücksichtigt",
+    "contractTagBpc": "Kopie · {runs} Läufe · Vertragspreise · {n} Angebote",
+    "contractTagBpcAny": "Kopie · {runs} Läufe · Vertragspreise · {n} Angebote · beliebiges ME/TE",
+    "contractTitle": "Öffentliche Verträge, Stand {time}: 25. Perzentil bis Median der Angebotspreise von {n} Einzelgegenstand-Verträgen (EVE Ref).",
+    "contractNote": "Vertragspreise stammen aus öffentlichen Einzelgegenstand-Verträgen (EVE-Ref-Schnappschuss, etwa alle 30 Minuten aktualisiert). Die Spanne reicht vom 25. Perzentil bis zum Median der Angebotspreise, ist also kein Verkaufspreis; Abyssal-Module werden nicht nach ihren gewürfelten Attributen getrennt. Hat der Markt keinen Preis oder wird der Gegenstand nur per Vertrag gehandelt, wird diese Spanne verwendet; sie fließt nur in die geschätzte Spanne ein, nie in die Kauf- oder Verkaufssummen.",
     "noMarket": "Keine Aufträge",
     "unknownSectionNote": "Einige Killmail-Abschnitte wurden sprachlich nicht erkannt; ihre Gegenstände werden immer mitgezählt, egal ob Gedroppt oder Zerstört gewählt ist.",
     "bpcTag": {

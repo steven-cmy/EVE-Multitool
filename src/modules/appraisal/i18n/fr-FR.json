@@ -17,6 +17,12 @@
     "totalReference": "Total référence",
     "totalVolume": "Volume total",
     "abyssalTag": "Abyssal · non valorisé",
+    "contractTagMarket": "Prix de contrats · {n} annonces",
+    "contractTagAbyssal": "Abyssal · prix de contrats · {n} annonces · attributs ignorés",
+    "contractTagBpc": "Copie · {runs} exécutions · prix de contrats · {n} annonces",
+    "contractTagBpcAny": "Copie · {runs} exécutions · prix de contrats · {n} annonces · tout ME/TE",
+    "contractTitle": "Contrats publics, instantané du {time} : du 25e centile à la médiane des prix demandés dans {n} contrats à objet unique (EVE Ref).",
+    "contractNote": "Les prix de contrats viennent des contrats publics à objet unique (instantané EVE Ref, actualisé environ toutes les 30 minutes). La fourchette va du 25e centile à la médiane des prix demandés ; ce n'est donc pas un prix de vente, et les modules abyssaux ne sont pas distingués selon leurs attributs. Quand le marché n'a pas de prix ou que l'objet ne circule que par contrat, cette fourchette est utilisée ; elle ne va que dans la fourchette estimée, jamais dans les totaux d'achat ou de vente.",
     "noMarket": "Aucun ordre",
     "unknownSectionNote": "Certaines sections du killmail n'ont pas été reconnues selon la langue ; leurs objets sont toujours comptés, quelle que soit la sélection Largués / Détruits.",
     "bpcTag": {

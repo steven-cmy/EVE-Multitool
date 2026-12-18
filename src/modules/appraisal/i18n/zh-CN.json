@@ -17,6 +17,12 @@
     "totalReference": "参考价合计",
     "totalVolume": "总体积",
     "abyssalTag": "深渊 · 未估价",
+    "contractTagMarket": "合同挂价 · {n} 单",
+    "contractTagAbyssal": "深渊 · 合同挂价 · {n} 单 · 不区分属性",
+    "contractTagBpc": "副本 · {runs} 流程 · 合同挂价 · {n} 单",
+    "contractTagBpcAny": "副本 · {runs} 流程 · 合同挂价 · {n} 单 · 不区分 ME/TE",
+    "contractTitle": "公开合同，快照 {time}：{n} 份单品合同挂价的第 25 百分位到中位数（EVE Ref）。",
+    "contractNote": "合同价来自公开的单品合同（EVE Ref 快照，约每 30 分钟更新）。区间是该物品卖家挂价的第 25 百分位到中位数，不是成交价；深渊装备也不按突变后的属性区分。市场没有价格或只在合同里流通的物品改用这个区间，只进估价区间，不进买单、卖单合计。",
     "noMarket": "无订单",
     "unknownSectionNote": "击杀报告里有些段落的语言没认出来；这些段落的物品始终计入，不受“掉落 / 摧毁”选择影响。",
     "bpcTag": {

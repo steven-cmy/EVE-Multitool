@@ -131,6 +131,7 @@
         </div>
 
         <p v-if="hasContractOnly" class="appraisal-note">{{ i18n.t('appraisal.estimateNote') }}</p>
+        <p v-if="hasContractPrices" class="appraisal-note">{{ i18n.t('appraisal.contractNote') }}</p>
         <p v-if="hasSections && hasUnknownSection" class="appraisal-note">
           {{ i18n.t('appraisal.unknownSectionNote') }}
         </p>
@@ -210,6 +211,12 @@ import {
 import { regionalDelta } from '@/modules/appraisal/domain/regional';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
+import {
+  contractKey,
+  getContractPrices,
+  type ContractPrice,
+  type ContractPriceRequest,
+} from '@/core/backend/contracts';
 
 const PROGRESS_INTERVAL_MS = 100;
 /** 估价表格没有行数上限，固定高度 + 虚拟滚动 */
@@ -259,6 +266,8 @@ interface AppraisalRow {
   regionalAverage?: RegionalAverage | null;
   /** 精确模式的价格已取回 */
   priced?: boolean;
+  /** 估价区间来自公开合同挂价（下限 = 第 25 百分位，上限 = 中位数）；没有这个字段的区间是估算 */
+  contract?: Pick<ContractPrice, 'n' | 'basis' | 'snapshotAt'>;
 }
 
 const saved = loadAppraisalSession();
@@ -289,9 +298,9 @@ const isEstimated = (row: AppraisalRow): boolean => row.kind !== 'market';
 
 const marketRows = computed(() => rows.value.filter((row) => !isEstimated(row)));
 const hasContractOnly = computed(() => rows.value.some(isEstimated));
-const estimatedRows = computed(() =>
-  rows.value.filter((row) => isEstimated(row) && (row.estimateHigh ?? 0) > 0),
-);
+/** 有估价区间的行：BPC、深渊装备，以及市场上没有价格、改用合同挂价的普通物品 */
+const estimatedRows = computed(() => rows.value.filter((row) => (row.estimateHigh ?? 0) > 0));
+const hasContractPrices = computed(() => rows.value.some((row) => row.contract));
 const blueprintRows = computed(() =>
   rows.value.filter((row) => row.canToggle && row.kind !== 'removed'),
 );
@@ -337,7 +346,27 @@ const noOrders = (row: AppraisalRow): boolean =>
 const bpcTagText = (row: AppraisalRow): string =>
   i18n.t(`appraisal.bpcTag.${row.bpcBasis ?? 'none'}`, { n: row.bpcRuns ?? 1 });
 
-const tag = (text: string) => h('span', { class: 'appraisal-tag' }, text);
+const tag = (text: string, title?: string) => h('span', { class: 'appraisal-tag', title }, text);
+
+/** 合同挂价行的标注：几单、BPC 是否放宽了 ME / TE、深渊装备不区分属性；悬停给快照时间 */
+const contractTagText = (row: AppraisalRow): string => {
+  const contract = row.contract!;
+  const n = contract.n.toLocaleString(lang.value);
+  if (row.kind === 'bpc') {
+    return i18n.t(contract.basis === 'exact' ? 'appraisal.contractTagBpc' : 'appraisal.contractTagBpcAny', {
+      runs: row.bpcRuns ?? 1,
+      n,
+    });
+  }
+  return i18n.t(row.kind === 'abyssal' ? 'appraisal.contractTagAbyssal' : 'appraisal.contractTagMarket', { n });
+};
+const contractTagTitle = (row: AppraisalRow): string =>
+  i18n.t('appraisal.contractTitle', {
+    time: new Date(row.contract!.snapshotAt).toLocaleString(lang.value),
+    n: row.contract!.n.toLocaleString(lang.value),
+  });
+const contractTag = (row: AppraisalRow) =>
+  row.contract ? tag(contractTagText(row), contractTagTitle(row)) : undefined;
 
 // 买单、卖单、参考价列是单价，小计列是单价 × 数量
 const referenceValue = (row: AppraisalRow) => (row.reference ?? 0) * row.quantity;
@@ -419,8 +448,9 @@ const allColumns = computed(() => [
             i18n.t('appraisal.shortTag'),
           )
         : undefined,
-      row.kind === 'bpc' ? tag(bpcTagText(row)) : undefined,
-      row.kind === 'abyssal' ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
+      row.kind === 'bpc' && !row.contract ? tag(bpcTagText(row)) : undefined,
+      row.kind === 'abyssal' && !row.contract ? tag(i18n.t('appraisal.abyssalTag')) : undefined,
+      contractTag(row),
       row.kind === 'removed' ? tag(i18n.t('appraisal.removedTag')) : undefined,
       row.lossMaking ? tag(i18n.t('appraisal.bpcLoss')) : undefined,
       row.canToggle && row.kind !== 'removed' && !row.formKnown
@@ -515,7 +545,7 @@ const allColumns = computed(() => [
           key: 'estimate',
           align: 'right' as const,
           render: (row: AppraisalRow) =>
-            isEstimated(row) && (row.estimateHigh ?? 0) > 0
+            (row.estimateHigh ?? 0) > 0
               ? h('span', [
                   price((row.estimateLow ?? 0) * row.quantity),
                   ' – ',
@@ -700,6 +730,44 @@ const loadWalkResults = async (
   return results;
 };
 
+/** 市场上查不到价格的普通物品：精确模式买卖都没有订单，快速模式没有参考价 */
+const hasNoMarketPrice = (row: AppraisalRow): boolean =>
+  row.kind === 'market' &&
+  (mode.value === 'quick'
+    ? row.reference === undefined
+    : row.priced === true && row.buy === 0 && row.sell === 0);
+
+const contractRequestOf = (row: AppraisalRow): ContractPriceRequest | undefined => {
+  if (row.kind === 'bpc') {
+    return { typeId: row.typeID, copy: true, runs: row.bpcRuns ?? 1, me: row.bpcMe };
+  }
+  return row.kind === 'abyssal' || hasNoMarketPrice(row) ? { typeId: row.typeID } : undefined;
+};
+
+/**
+ * 公开合同挂价：BPC、深渊装备和市场没价的物品一次汇总去重，每 1000 个键一次请求。
+ * 有数据就用「第 25 百分位 – 中位数」做估价区间（只进区间合计，不进买卖合计）；没有就保持原样。
+ */
+const applyContractPrices = async (list: AppraisalRow[]): Promise<AppraisalRow[]> => {
+  const requests = list.flatMap((row) => contractRequestOf(row) ?? []);
+  if (requests.length === 0) {
+    return list;
+  }
+  const prices = await getContractPrices(requests);
+  return list.map((row) => {
+    const request = contractRequestOf(row);
+    const price = request ? prices.get(contractKey(request)) : undefined;
+    return price && price.median > 0
+      ? {
+          ...row,
+          estimateLow: price.low,
+          estimateHigh: price.median,
+          contract: { n: price.n, basis: price.basis, snapshotAt: price.snapshotAt },
+        }
+      : row;
+  });
+};
+
 const refreshPrices = async () => {
   const run = ++priceRun;
   if (rows.value.length === 0) {
@@ -779,7 +847,7 @@ const refreshPrices = async () => {
       return;
     }
 
-    rows.value = current.map((row) => {
+    const priced = current.map((row): AppraisalRow => {
       if (row.kind === 'bpc') {
         const result = estimateBpc({
           blueprint: byId.get(row.typeID),
@@ -797,10 +865,18 @@ const refreshPrices = async () => {
           estimateLow: result.low,
           estimateHigh: result.high,
           lossMaking: result.lossMaking,
+          contract: undefined,
         };
       }
-      return row.kind === 'abyssal' || row.kind === 'removed' ? row : withPrices(row);
+      return row.kind === 'abyssal' || row.kind === 'removed'
+        ? { ...row, estimateLow: undefined, estimateHigh: undefined, contract: undefined }
+        : { ...withPrices(row), estimateLow: undefined, estimateHigh: undefined, contract: undefined };
     });
+    const withContracts = await applyContractPrices(priced);
+    if (run !== priceRun) {
+      return;
+    }
+    rows.value = withContracts;
   } catch (err) {
     if (run === priceRun) {
       error.value = err instanceof Error ? err.message : String(err);

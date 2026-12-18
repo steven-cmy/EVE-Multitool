@@ -17,6 +17,12 @@
     "totalReference": "참고가 합계",
     "totalVolume": "총 부피",
     "abyssalTag": "어비설 · 가격 미산정",
+    "contractTagMarket": "계약 희망가 · {n}건",
+    "contractTagAbyssal": "어비설 · 계약 희망가 · {n}건 · 속성 미반영",
+    "contractTagBpc": "복사본 · {runs}회 · 계약 희망가 · {n}건",
+    "contractTagBpcAny": "복사본 · {runs}회 · 계약 희망가 · {n}건 · ME/TE 무관",
+    "contractTitle": "공개 계약, {time} 스냅샷: 단일 아이템 계약 {n}건 희망가의 25번째 백분위수에서 중앙값까지 (EVE Ref).",
+    "contractNote": "계약 가격은 공개된 단일 아이템 계약(EVE Ref 스냅샷, 약 30분마다 갱신)에서 가져옵니다. 범위는 판매자 희망가의 25번째 백분위수에서 중앙값까지이므로 거래가가 아니며, 어비설 모듈도 변이된 속성으로 구분하지 않습니다. 시장에 가격이 없거나 계약으로만 유통되는 아이템은 이 범위를 쓰고, 추정 범위에만 더해지며 구매·판매 합계에는 들어가지 않습니다.",
     "noMarket": "주문 없음",
     "unknownSectionNote": "킬메일의 일부 구역은 언어를 인식하지 못했습니다. 그 구역의 아이템은 드롭 / 파괴 선택과 관계없이 항상 포함됩니다.",
     "bpcTag": {
