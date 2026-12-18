@@ -9,6 +9,7 @@ use axum::{
 use eve_mod_kills::{
     copresence::{fisher, place_probability, place_tail, time_tail},
     db::KillsDb,
+    gates::{areas, parse_gates, GateGraph, GATES_KEY},
     http::{self, KillsState},
     model::R2z2Entry,
     time::parse_iso,
@@ -217,6 +218,72 @@ async fn one_shared_busy_system_leaves_only_the_dates() {
     close(alt.place_chance, 1.0);
     close(alt.time_chance, time_tail(20, 10, 10, 10));
     close(alt.chance, fisher(1.0, alt.time_chance));
+}
+
+#[test]
+fn stargates_are_parsed_and_split_systems_into_areas() {
+    let line = |from: i64, to: i64| {
+        format!(r#"{{"_key":1,"solarSystemID":{from},"destination":{{"solarSystemID":{to}}}}}"#)
+    };
+    let body = [line(1, 2), line(2, 1), line(2, 3), "坏行".to_owned()].join("\n");
+    assert_eq!(parse_gates(body.as_bytes()), Some(vec![[1, 2], [2, 3]]));
+    assert_eq!(parse_gates(b""), None);
+
+    let graph: GateGraph = [(1, vec![2]), (2, vec![1, 3]), (3, vec![2])].into();
+    // 只走组内的星系：少了 2，1 和 3 就不相连；虫洞没有星门，各自一块
+    assert_eq!(areas([3, 1, 2], &graph), vec![vec![1, 2, 3]]);
+    assert_eq!(areas([3, 1], &graph), vec![vec![1], vec![3]]);
+    assert_eq!(areas([HOLE2, HOLE], &graph), vec![vec![HOLE], vec![HOLE2]]);
+}
+
+/// `ME` 和 `ALT` 分开上击杀，三天里都走遍 `systems`；别处有一大群人。
+async fn travelled(systems: &[i64], edges: &[[i64; 2]]) -> eve_mod_kills::model::CopresencePilot {
+    let db = KillsDb::in_memory();
+    let mut id = 0;
+    for day in 1..=3 {
+        for &system in systems {
+            for pilots in [[900, ME], [901, ALT]] {
+                id += 1;
+                add(&db, entry(id, day, system, &pilots)).await;
+            }
+        }
+        id += 1;
+        let elsewhere: Vec<i64> = (3000..3500).collect();
+        add(&db, entry(id, day, 30002187, &elsewhere)).await;
+    }
+    db.set_doc(GATES_KEY, &serde_json::to_string(edges).unwrap(), 0)
+        .await
+        .unwrap();
+    let found = db.copresence(ME, 90, now()).await.unwrap();
+    assert!(found.candidates_tested > 0);
+    found
+        .results
+        .into_iter()
+        .find(|r| r.character_id == ALT)
+        .unwrap_or_else(|| eve_mod_kills::model::CopresencePilot {
+            character_id: ALT,
+            same_days: 0,
+            chance: 1.0,
+            place_chance: 1.0,
+            time_chance: 1.0,
+            hour_similarity: 0.0,
+            systems: Vec::new(),
+            shared_areas: Vec::new(),
+        })
+}
+
+#[tokio::test]
+async fn a_route_counts_once_and_separate_places_count_each() {
+    let route = [1, 2, 3, 4, 5];
+    let chain = [[1, 2], [2, 3], [3, 4], [4, 5]];
+    // 一条路线只是一块区域，什么也说明不了
+    let along = travelled(&route, &chain).await;
+    close(along.place_chance, 1.0);
+    // 三个互不相连的冷门地方
+    let apart = travelled(&[11, 21, 31], &[]).await;
+    assert_eq!(apart.shared_areas.len(), 3);
+    assert_eq!(apart.systems.len(), 3);
+    assert!(apart.chance < 0.01 * along.chance);
 }
 
 #[tokio::test]

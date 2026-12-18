@@ -53,7 +53,7 @@
     "timeOverlap": "Similarité horaire",
     "chance": "Probabilité du hasard : environ 1 sur {x}",
     "chanceRare": "Probabilité du hasard inférieure à 1 sur {limit}",
-    "similarHow": "Combine la rareté des systèmes communs et l’improbabilité des dates communes ; les systèmes fréquentés et l’activité quotidienne ne comptent presque pas.",
+    "similarHow": "Combine la rareté des zones communes et l’improbabilité des dates communes ; les systèmes reliés par des portes stellaires comptent comme une seule zone, et les zones fréquentées ou l’activité quotidienne ne comptent presque pas.",
     "similarScope": "Comparaison sur les {days} derniers jours, {count} pilotes. Aucun ne figure sur le même killmail que la cible.",
     "details": "Systèmes communs",
     "system": "Système",
@@ -92,10 +92,12 @@
       "bomber": "Bombardier",
       "capital": "Capital"
     },
-    "sharedSystems": "{k} systèmes communs ({residents} habitués en moyenne)",
     "sameDays": "{days} jours communs",
     "residents": "Habitués",
     "filling": "Complément en cours {done}/{total}",
-    "attendance": "{count} participations"
+    "attendance": "{count} participations",
+    "secondEvidence": "Indice secondaire",
+    "similarEvidence": "Figurer sur les mêmes killmails est un indice plus fort ; seuls sont listés les pilotes qui ne l’ont jamais fait, mais dont les zones et les horaires d’activité se recoupent.",
+    "sharedAreas": "{k} zones communes ({systems} systèmes)"
   }
 }

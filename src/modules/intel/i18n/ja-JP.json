@@ -53,7 +53,7 @@
     "timeOverlap": "時間帯の類似度",
     "chance": "偶然の確率 約 1/{x}",
     "chanceRare": "偶然の確率 1/{limit} 未満",
-    "similarHow": "共通星系の珍しさと、同じ日に現れる偶然の起こりにくさを合わせて計算します。混雑星系や毎日の活動はほとんど加点されません。",
+    "similarHow": "共通エリアの珍しさと、同じ日に現れる偶然の起こりにくさを合わせて計算します。スターゲートでつながる星系は一つのエリアとして扱い、混雑エリアや毎日の活動はほとんど加点されません。",
     "similarScope": "直近 {days} 日で {count} 人を比較。いずれも対象と同じキルメールに載ったことはありません。",
     "details": "共通星系",
     "system": "星系",
@@ -92,10 +92,12 @@
       "bomber": "爆撃",
       "capital": "主力艦級"
     },
-    "sharedSystems": "共通星系 {k} 件（常連平均 {residents} 人）",
     "sameDays": "同日 {days} 日",
     "residents": "常連数",
     "filling": "補完中 {done}/{total}",
-    "attendance": "延べ {count} 人"
+    "attendance": "延べ {count} 人",
+    "secondEvidence": "第二の根拠",
+    "similarEvidence": "同じキルメールに載ることのほうが強い根拠です。ここには一度も一緒に攻撃していないが、活動エリアと時間が重なる人だけを載せています。",
+    "sharedAreas": "共通エリア {k}（全 {systems} 星系）"
   }
 }

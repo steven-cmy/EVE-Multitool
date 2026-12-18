@@ -53,7 +53,7 @@
     "timeOverlap": "Zeit-Ähnlichkeit",
     "chance": "Zufall etwa 1 zu {x}",
     "chanceRare": "Zufall unter 1 zu {limit}",
-    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Systeme sind und wie unwahrscheinlich die übereinstimmenden Tage sind; belebte Systeme und tägliche Aktivität zählen kaum.",
+    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Gebiete sind und wie unwahrscheinlich die übereinstimmenden Tage sind; durch Sprungtore verbundene Systeme zählen als ein Gebiet, belebte Gebiete und tägliche Aktivität zählen kaum.",
     "similarScope": "Verglichen über die letzten {days} Tage, {count} Piloten. Keiner steht je mit dem Ziel auf derselben Killmail.",
     "details": "Gemeinsame Systeme",
     "system": "Sonnensystem",
@@ -92,10 +92,12 @@
       "bomber": "Bomber",
       "capital": "Großkampfschiff"
     },
-    "sharedSystems": "{k} gemeinsame Systeme (Ø {residents} Stammpiloten)",
     "sameDays": "{days} gleiche Tage",
     "residents": "Stammpiloten",
     "filling": "Wird ergänzt {done}/{total}",
-    "attendance": "{count} Piloteneinsätze"
+    "attendance": "{count} Piloteneinsätze",
+    "secondEvidence": "Zweitrangiger Hinweis",
+    "similarEvidence": "Gemeinsame Killmails sind der stärkere Hinweis; hier stehen nur Piloten ohne gemeinsame Killmails, deren Einsatzgebiete und Zeiten sich überschneiden.",
+    "sharedAreas": "{k} gemeinsame Gebiete ({systems} Systeme)"
   }
 }

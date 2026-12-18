@@ -6,6 +6,7 @@ pub mod collector;
 pub mod copresence;
 pub mod db;
 pub mod fw;
+pub mod gates;
 pub mod http;
 pub mod intel;
 pub mod model;
@@ -277,11 +278,13 @@ impl Module for KillsModule {
                                 .map_or(0, |elapsed| {
                                     i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
                                 });
-                            if fw::refresh(&esi, &sde, &db, now).await {
+                            let wars = fw::refresh(&esi, &sde, &db, now).await;
+                            let stargates = gates::refresh(&sde, &db, now).await;
+                            if wars && stargates {
                                 eve_core::daily::Outcome::Done
                             } else {
                                 eve_core::daily::Outcome::Retry(
-                                    "faction warfare data unavailable".to_owned(),
+                                    "faction warfare or stargate data unavailable".to_owned(),
                                 )
                             }
                         })

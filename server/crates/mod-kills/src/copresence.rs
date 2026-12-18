@@ -4,7 +4,8 @@
 //! 多出来的部分，即 P(≥k) / P(≥1)：只重合一次什么也说明不了。
 //!
 //! 两个独立的偶然概率相乘（Fisher 合并）：
-//! - 地点：共同星系有多难撞上。热门星系（常客多）几乎人人都去，权重很低。
+//! - 地点：共同区域有多难撞上。区域是星门直接相连的一片星系（虫洞各自一块）：沿着一条路线
+//!   经过的相邻星系只算一次。热门区域（去过的人多）几乎人人都去，权重很低。
 //! - 同步：在共同星系里，两人出现的日子撞到一起有多难。长期常驻、天天都在的人在这一项上说明不了什么。
 //!
 //! 没有手调的权重和阈值。
@@ -14,7 +15,8 @@ use std::collections::{HashMap, HashSet};
 use sqlx::{Row, SqlitePool};
 
 use crate::db::KillsDb;
-use crate::model::{Copresence, CopresencePilot, CopresenceSystem};
+use crate::gates::{self, areas, GateGraph};
+use crate::model::{Copresence, CopresenceArea, CopresencePilot, CopresenceSystem};
 use crate::time::day_start;
 
 const DAY: i64 = 86_400;
@@ -64,13 +66,13 @@ pub fn place_tail(probabilities: &[f64], k: usize) -> f64 {
     ratio(dist[k], (-ln_none.exp_m1()).ln())
 }
 
-/// 一个去过 `systems` 个星系的角色偶然去到某星系的概率；`residents` 是该星系的常客数，
+/// 一个去过 `visited` 块区域的角色偶然去到某区域的概率；`residents` 是该区域的角色数，
 /// `total` 是各星系常客数之和。
-pub fn place_probability(systems: usize, residents: i64, total: i64) -> f64 {
+pub fn place_probability(visited: usize, residents: i64, total: i64) -> f64 {
     if total <= 0 {
         return 1.0;
     }
-    (systems as f64 * residents as f64 / total as f64).min(1.0)
+    (visited as f64 * residents as f64 / total as f64).min(1.0)
 }
 
 /// 超几何分布：`window` 天里一方占了 `a` 天，另一方随机占 `b` 天，已知至少重合 1 天时
@@ -268,37 +270,52 @@ struct Candidate {
     place_chance: f64,
     time_chance: f64,
     systems: Vec<CopresenceSystem>,
+    shared_areas: Vec<CopresenceArea>,
+}
+
+/// 比较时各候选人共用的数据。
+struct Universe {
+    window: usize,
+    /// 每个星系的常客数和它们的和
+    residents: HashMap<i64, i64>,
+    total: i64,
+    graph: GateGraph,
+    /// 目标去过的区域
+    areas: Vec<CopresenceArea>,
 }
 
 /// 目标和一个候选人比较：地点和同步两项。
-fn compare(
-    id: i64,
-    target: &Visits,
-    other: &Visits,
-    window: usize,
-    residents: &HashMap<i64, i64>,
-    total: i64,
-) -> Candidate {
+fn compare(id: i64, target: &Visits, other: &Visits, universe: &Universe) -> Candidate {
     let mut systems = Vec::new();
     let (mut mine, mut theirs) = (HashSet::new(), HashSet::new());
-    let mut probabilities = Vec::with_capacity(target.len());
     for (system, days) in target {
-        let count = residents.get(system).copied().unwrap_or(1);
-        probabilities.push(place_probability(other.len(), count, total));
         if let Some(seen) = other.get(system) {
             mine.extend(days.iter().copied());
             theirs.extend(seen.iter().copied());
             systems.push(CopresenceSystem {
                 system_id: *system,
-                residents: count,
+                residents: universe.residents.get(system).copied().unwrap_or(1),
             });
         }
     }
+    let visited = areas(other.keys().copied(), &universe.graph).len();
+    let probabilities: Vec<f64> = universe
+        .areas
+        .iter()
+        .map(|area| place_probability(visited, area.pilots, universe.total))
+        .collect();
+    let mut shared_areas: Vec<CopresenceArea> = universe
+        .areas
+        .iter()
+        .filter(|area| area.systems.iter().any(|system| other.contains_key(system)))
+        .cloned()
+        .collect();
+    shared_areas.sort_by_key(|area| (area.pilots, area.systems[0]));
     // 常客少的更说明问题，排前面
     systems.sort_by_key(|s| (s.residents, s.system_id));
     let same_days = mine.intersection(&theirs).count();
-    let place_chance = place_tail(&probabilities, systems.len());
-    let time_chance = time_tail(window, mine.len(), theirs.len(), same_days);
+    let place_chance = place_tail(&probabilities, shared_areas.len());
+    let time_chance = time_tail(universe.window, mine.len(), theirs.len(), same_days);
     Candidate {
         id,
         same_days,
@@ -306,7 +323,43 @@ fn compare(
         place_chance,
         time_chance,
         systems,
+        shared_areas,
     }
+}
+
+/// 各区域里任一星系出现过的不同角色数。
+async fn area_pilots(
+    pool: &SqlitePool,
+    areas: Vec<Vec<i64>>,
+    first: i64,
+) -> Result<Vec<CopresenceArea>, sqlx::Error> {
+    let area_of: HashMap<i64, usize> = areas
+        .iter()
+        .enumerate()
+        .flat_map(|(index, systems)| systems.iter().map(move |system| (*system, index)))
+        .collect();
+    let sql = format!(
+        "SELECT character_id, system_id FROM kills_day_seen WHERE day >= ? AND system_id IN ({})",
+        marks(area_of.len())
+    );
+    let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str())).bind(first);
+    for system in area_of.keys() {
+        query = query.bind(system);
+    }
+    let mut pilots: Vec<HashSet<i64>> = vec![HashSet::new(); areas.len()];
+    for row in query.fetch_all(pool).await? {
+        if let Some(&index) = area_of.get(&row.get(1)) {
+            pilots[index].insert(row.get(0));
+        }
+    }
+    Ok(areas
+        .into_iter()
+        .zip(pilots)
+        .map(|(systems, pilots)| CopresenceArea {
+            systems,
+            pilots: i64::try_from(pilots.len()).unwrap_or(i64::MAX),
+        })
+        .collect())
 }
 
 impl KillsDb {
@@ -417,10 +470,18 @@ impl KillsDb {
         }
 
         let tested = visits.len() as f64;
-        let window_days = usize::try_from(window).unwrap_or(1);
+        let graph = gates::stored(self).await?;
+        let target_areas = areas(target.keys().copied(), &graph);
+        let universe = Universe {
+            window: usize::try_from(window).unwrap_or(1),
+            areas: area_pilots(pool, target_areas, first).await?,
+            residents,
+            total,
+            graph,
+        };
         let likely: Vec<Candidate> = visits
             .iter()
-            .map(|(&other, seen)| compare(other, &target, seen, window_days, &residents, total))
+            .map(|(&other, seen)| compare(other, &target, seen, &universe))
             // 比了 M 个人，偶然撞出这么低概率的期望人数还不到一个才算
             .filter(|candidate| tested * candidate.chance < 1.0)
             .collect();
@@ -442,6 +503,7 @@ impl KillsDb {
                     .get(&candidate.id)
                     .map_or(0.0, |theirs| cosine(&hours, theirs)),
                 systems: candidate.systems,
+                shared_areas: candidate.shared_areas,
             })
             .collect();
         results.sort_by(|a, b| {

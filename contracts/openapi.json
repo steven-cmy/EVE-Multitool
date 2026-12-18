@@ -1425,6 +1425,28 @@
           }
         }
       },
+      "CopresenceArea": {
+        "type": "object",
+        "description": "一块共同活动区域：目标去过的星系里星门相连的一组。",
+        "required": [
+          "systems",
+          "pilots"
+        ],
+        "properties": {
+          "pilots": {
+            "type": "integer",
+            "format": "int64",
+            "description": "窗口内在区域里任一星系出现过的角色数"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
       "CopresencePilot": {
         "type": "object",
         "required": [
@@ -1434,7 +1456,8 @@
           "placeChance",
           "timeChance",
           "hourSimilarity",
-          "systems"
+          "systems",
+          "sharedAreas"
         ],
         "properties": {
           "chance": {
@@ -1454,12 +1477,19 @@
           "placeChance": {
             "type": "number",
             "format": "double",
-            "description": "已知至少有一个共同星系时，偶然能有这么多个的概率"
+            "description": "已知至少有一块共同区域时，偶然能有这么多块的概率"
           },
           "sameDays": {
             "type": "integer",
             "description": "两人都在共同星系出现的天数",
             "minimum": 0
+          },
+          "sharedAreas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopresenceArea"
+            },
+            "description": "含有共同星系的区域，人数少的在前"
           },
           "systems": {
             "type": "array",

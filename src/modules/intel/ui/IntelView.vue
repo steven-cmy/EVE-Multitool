@@ -33,8 +33,6 @@ const {
 } = useIntel(id, lang);
 
 const { number, percent, date } = useFormat();
-const averageResidents = (systems: { residents: number }[]) =>
-  Math.round(systems.reduce((sum, s) => sum + s.residents, 0) / Math.max(1, systems.length));
 const chanceText = (chance: number) => {
   const { rare, x } = chanceOdds(chance);
   return rare ? t('intel.chanceRare', { limit: number(x) }) : t('intel.chance', { x: number(x) });
@@ -129,9 +127,11 @@ const age = computed(() => {
         :insufficient="!similar.data?.candidatesTested"
       >
         <template #head>
+          <n-tag size="small">{{ $t('intel.secondEvidence') }}</n-tag>
           <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
         </template>
         <template v-if="similar.data">
+          <p>{{ $t('intel.similarEvidence') }}</p>
           <p class="intel-muted">{{ $t('intel.similarHow') }}</p>
           <p class="intel-muted">
             {{
@@ -157,9 +157,9 @@ const age = computed(() => {
                 <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
                 <span>
                   {{
-                    $t('intel.sharedSystems', {
-                      k: number(row.systems.length),
-                      residents: number(averageResidents(row.systems)),
+                    $t('intel.sharedAreas', {
+                      k: number(row.sharedAreas.length),
+                      systems: number(row.systems.length),
                     })
                   }}
                 </span>

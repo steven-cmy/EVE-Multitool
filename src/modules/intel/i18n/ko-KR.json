@@ -53,7 +53,7 @@
     "timeOverlap": "시간대 유사도",
     "chance": "우연일 확률 약 1/{x}",
     "chanceRare": "우연일 확률 1/{limit} 미만",
-    "similarHow": "공통 성계가 얼마나 한적한지와 같은 날에 나타날 우연이 얼마나 드문지를 합산합니다. 붐비는 성계나 매일 활동은 거의 반영되지 않습니다.",
+    "similarHow": "공통 지역이 얼마나 한적한지와 같은 날에 나타날 우연이 얼마나 드문지를 합산합니다. 스타게이트로 이어진 성계는 한 지역으로 보며, 붐비는 지역이나 매일 활동은 거의 반영되지 않습니다.",
     "similarScope": "최근 {days}일, {count}명을 비교했습니다. 모두 대상과 같은 킬메일에 등장한 적이 없습니다.",
     "details": "공통 성계",
     "system": "솔라 시스템",
@@ -92,10 +92,12 @@
       "bomber": "폭격",
       "capital": "캐피탈"
     },
-    "sharedSystems": "공통 성계 {k}곳(평균 상주 {residents}명)",
     "sameDays": "같은 날 {days}일",
     "residents": "상주 인원",
     "filling": "보완 중 {done}/{total}",
-    "attendance": "연 {count}명"
+    "attendance": "연 {count}명",
+    "secondEvidence": "2차 근거",
+    "similarEvidence": "같은 킬메일에 함께 오른 것이 더 강한 근거입니다. 여기에는 함께 공격한 적은 없지만 활동 지역과 시간이 겹치는 사람만 표시합니다.",
+    "sharedAreas": "공통 지역 {k}곳(총 {systems}개 성계)"
   }
 }

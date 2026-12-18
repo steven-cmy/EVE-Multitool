@@ -16,8 +16,8 @@ use utoipa::{IntoParams, OpenApi, ToSchema};
 use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
-    Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillList, KillPosition,
-    KillVictim, KillZkb, KillsStatus, ZkbRequest, ZkbRequestResult,
+    Copresence, CopresenceArea, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillList,
+    KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest, ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -641,6 +641,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
     ),
     components(schemas(
         Copresence,
+        CopresenceArea,
         CopresencePilot,
         CopresenceSystem,
         Kill,

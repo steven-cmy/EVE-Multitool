@@ -53,7 +53,7 @@
     "timeOverlap": "时段相似度",
     "chance": "偶然概率约 1/{x}",
     "chanceRare": "偶然概率 <1/{limit}",
-    "similarHow": "按共同星系有多冷门、以及出现日期撞得有多巧合并计算；常驻热门星系或天天在线几乎不加分。",
+    "similarHow": "按共同区域有多冷门、以及出现日期撞得有多巧合并计算；星门相连的星系算作一个区域，常驻热门区域或天天在线几乎不加分。",
     "similarScope": "比对范围：近 {days} 天，{count} 个候选角色。这些角色从未和目标出现在同一封击杀里。",
     "details": "共同星系",
     "system": "星系",
@@ -92,10 +92,12 @@
       "bomber": "轰炸",
       "capital": "旗舰"
     },
-    "sharedSystems": "共同星系 {k} 个（平均常客 {residents}）",
     "sameDays": "同天 {days} 天",
     "residents": "常客数",
     "filling": "补全中 {done}/{total}",
-    "attendance": "{count} 人次"
+    "attendance": "{count} 人次",
+    "secondEvidence": "第二证据",
+    "similarEvidence": "共同出手是更有力的证据；这里只列从没共同出手、但活跃区域和时间重合的人。",
+    "sharedAreas": "共同区域 {k}（共 {systems} 个星系）"
   }
 }
