@@ -23,7 +23,8 @@
       "label": "External links",
       "fitdle": "Fitdle",
       "newTab": "opens in a new tab"
-    }
+    },
+    "navigation": "Navigation"
   },
   "search": {
     "placeholder": "Search items…",
@@ -87,6 +88,10 @@
       "log": {
         "title": "Log analysis",
         "desc": "Merge the combat logs of several fleet members: damage, repairs, neuts and control per player."
+      },
+      "map": {
+        "title": "Star map",
+        "desc": "2D and 3D map of New Eden with sovereignty and recent kills, route and jump planning."
       }
     },
     "external": {
@@ -134,7 +139,7 @@
     "grantMore": "Grant more access",
     "logout": "Log out",
     "addCharacter": "Add another character",
-    "privacy": "Read-only access. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
+    "privacy": "Read-only by default; the one write permission (setting in-game waypoints) is requested only when you use it. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
     "manageApps": "Revoke access on CCP's third-party apps page",
     "scopes": {
       "skills": "Read skills",
@@ -146,7 +151,8 @@
       "characterOrders": "Read your own market orders",
       "location": "Read character location",
       "planets": "Read planetary colonies",
-      "ship": "Read current ship"
+      "ship": "Read current ship",
+      "waypoint": "Set in-game waypoints"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",
@@ -154,7 +160,7 @@
       "validate": "Login failed: the token could not be verified."
     },
     "whatIsAsked": "What login asks for",
-    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only."
+    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only, except setting waypoints, which is requested only when you send a route to the game."
   },
   "settings": {
     "title": "Settings",

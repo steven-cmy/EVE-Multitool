@@ -1,0 +1,107 @@
+{
+  "map": {
+    "title": "Sternenkarte",
+    "kicker": "NAVIGATION IN NEW EDEN",
+    "loading": "Kartendaten werden geladen…",
+    "failed": "Die Karte konnte nicht geladen werden. Prüfe die Verbindung und ob dein Browser WebGL unterstützt.",
+    "search": "Systeme suchen",
+    "hint2d": "Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. System anklicken für Details.",
+    "hint3d": "Ziehen zum Drehen, rechte Taste oder zwei Finger zum Verschieben, Mausrad zum Zoomen.",
+    "color": {
+      "label": "Färben nach",
+      "security": "Sicherheitsstatus",
+      "region": "Region",
+      "sovereignty": "Souveränität",
+      "kills": "Abschüsse"
+    },
+    "sov": {
+      "npc": "NPC",
+      "player": "Spieler",
+      "none": "Nicht beansprucht"
+    },
+    "tabs": {
+      "detail": "Details",
+      "route": "Route",
+      "jump": "Sprung",
+      "marks": "Markierungen"
+    },
+    "detail": {
+      "empty": "Wähle ein System auf der Karte oder suche danach.",
+      "constellation": "Konstellation",
+      "region": "Region",
+      "sovereignty": "Souveränität",
+      "kills1h": "Abschüsse, letzte Stunde",
+      "killsValue": "{ships} Schiffe, {pods} Kapseln, {npc} NPCs",
+      "jumps1h": "Sprünge, letzte Stunde",
+      "neighbours": "Sprungtor-Nachbarn",
+      "noGates": "Keine Sprungtore.",
+      "recent": "Letzte Abschüsse (24 Stunden)",
+      "killsFailed": "Abschüsse konnten nicht geladen werden.",
+      "noKills": "Keine Abschüsse in den letzten 24 Stunden.",
+      "killCount": "{count} Abschüsse",
+      "heat": "Abschüsse, {period}",
+      "heatValue": "{kills} ({players} durch Spieler), {value} ISK verloren"
+    },
+    "actions": {
+      "from": "Hier starten",
+      "via": "Zwischenziel",
+      "to": "Hierhin",
+      "avoid": "Meiden"
+    },
+    "marks": {
+      "note": "Notiz zur Markierung",
+      "add": "Markieren",
+      "remove": "Markierung entfernen",
+      "empty": "Noch keine Markierungen. Sie werden nur in diesem Browser gespeichert."
+    },
+    "plan": {
+      "from": "Startsystem",
+      "via": "Zwischenziele",
+      "to": "Zielsystem",
+      "avoid": "Zu meidende Systeme",
+      "pick": "Wähle Start und Ziel.",
+      "noRoute": "Mit diesen Einstellungen gibt es keine Route von {from} nach {to}."
+    },
+    "route": {
+      "shortest": "Kürzeste",
+      "highsec": "Nur Highsec",
+      "avoidUnsafe": "Low und Null meiden",
+      "jumps": "{count} Sprünge"
+    },
+    "jump": {
+      "ship": "Schiff",
+      "skill": "Jump Drive Calibration",
+      "range": "Reichweite: {ly} Lj",
+      "pickShip": "Wähle ein Schiff, um die Sprungreichweite zu sehen.",
+      "inRange": "{count} Systeme in Reichweite des Starts",
+      "rule": "Sprünge können nicht im Highsec, in Pochven, Zarzakh oder im Wurmlochraum enden.",
+      "hops": "{count} Sprünge, insgesamt {ly} Lj",
+      "ly": "{ly} Lj"
+    },
+    "waypoint": {
+      "send": "Wegpunkte ans Spiel senden",
+      "every": "Jedes System senden",
+      "needScope": "Dafür ist die Berechtigung nötig, Wegpunkte im Spielclient zu setzen.",
+      "progress": "Sende {sent} von {total}…",
+      "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
+      "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
+      "setDestination": "Als Ziel im Spiel setzen",
+      "appendOne": "An Route im Spiel anhängen",
+      "append": "An bestehende Wegpunkte anhängen",
+      "auth": "Anmeldung abgelehnt oder Berechtigung für Wegpunkte fehlt (ESI {status}). Bitte neu autorisieren.",
+      "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
+      "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
+      "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
+      "network": "ESI nicht erreichbar: {message}"
+    },
+    "heat": {
+      "period1": "1 Stunde",
+      "period24": "24 Stunden",
+      "period168": "7 Tage",
+      "playersOnly": "Nur Abschüsse durch Spieler",
+      "oneHour": "Die letzte Stunde zählt Schiffe und Kapseln laut ESI.",
+      "unavailable": "Daten für 24 Stunden und 7 Tage brauchen den Server, der gerade nicht erreichbar ist.",
+      "partial": "Der Server hat erst seit {since} vollständige Daten."
+    }
+  }
+}

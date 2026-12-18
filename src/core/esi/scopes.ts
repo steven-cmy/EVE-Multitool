@@ -1,5 +1,6 @@
 /**
- * 本应用会向 CCP 申请的 ESI scope。全部只读，绝不申请任何写权限，也不含军团类 scope。
+ * 本应用会向 CCP 申请的 ESI scope。默认只读，不含军团类 scope；唯一的写权限（游戏内路点）按需申请：
+ * 只有用户点「发送路点到游戏」时才申请。
  * 采用增量授权：登录时默认只要技能，其余在对应工具里点“导入”时才申请。
  */
 
@@ -17,6 +18,9 @@ export const SCOPE_LOCATION = 'esi-location.read_location.v1';
 export const SCOPE_SHIP = 'esi-location.read_ship_type.v1';
 /** 行星开发殖民地（只读：只用 GET /characters/{id}/planets 与其详情，不调用任何写入口） */
 export const SCOPE_PLANETS = 'esi-planets.manage_planets.v1';
+
+/** 写游戏内自动导航路点（`POST /ui/autopilot/waypoint/`），只在发送路点时申请 */
+export const SCOPE_WAYPOINT = 'esi-ui.write_waypoint.v1';
 
 /** 登录入口的默认 scope */
 export const DEFAULT_SCOPES = [SCOPE_SKILLS] as const;
@@ -38,6 +42,7 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_LOCATION, desc: 'sso.scopes.location' },
   { scope: SCOPE_SHIP, desc: 'sso.scopes.ship' },
   { scope: SCOPE_PLANETS, desc: 'sso.scopes.planets' },
+  { scope: SCOPE_WAYPOINT, desc: 'sso.scopes.waypoint' },
 ];
 
 const ALLOWED = new Set(SCOPE_CATALOG.map((entry) => entry.scope));

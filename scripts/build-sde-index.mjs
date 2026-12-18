@@ -29,6 +29,12 @@ const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
 const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
 const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
 const NPC_NULL_OUT_FILE = path.join(OUT_DIR, 'npc-null-systems.json');
+const POSITIONS_2D_OUT_FILE = path.join(OUT_DIR, 'system-positions-2d.json');
+const MAP_OUT_FILE = path.join(OUT_DIR, 'map-universe.json');
+/** 跳跃引擎距离（光年）属性，和「跳跃引擎校正」技能每级的百分比加成属性 */
+const ATTRIBUTE_JUMP_RANGE = 867;
+const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
+const SKILL_JUMP_DRIVE_CALIBRATION = 21611;
 const MIN_GATE_COUNT = 1000;
 /** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/core/sde/distance.ts 保持一致） */
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
@@ -237,6 +243,9 @@ for (const key of Object.keys(groupTypes)) {
 // 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
 const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
 const typeStats = new Map();
+/** 带跳跃引擎的舰船：[typeID, 基础距离（光年）]；每级技能加成百分比 */
+const jumpShips = [];
+let jumpRangeBonus = 0;
 /** 制造改装件：typeID → 属性表（构建 rigs.json 用） */
 const rigAttributes = new Map();
 const RIG_GROUP_SET = new Set(MANUFACTURING_RIG_GROUPS);
@@ -279,6 +288,14 @@ for await (const line of readline.createInterface({
   }
   if (typeof record.typeID !== 'number') {
     continue;
+  }
+  if (record.typeID === SKILL_JUMP_DRIVE_CALIBRATION) {
+    jumpRangeBonus =
+      (record.dogmaAttributes ?? []).find((a) => a.attributeID === ATTRIBUTE_JUMP_RANGE_BONUS)?.value ?? 0;
+  }
+  if (groupCategory.get(publishedGroup.get(record.typeID)) === 6) {
+    const range = (record.dogmaAttributes ?? []).find((a) => a.attributeID === ATTRIBUTE_JUMP_RANGE)?.value;
+    if (range > 0) jumpShips.push([record.typeID, range]);
   }
   if (RIG_GROUP_SET.has(publishedGroup.get(record.typeID))) {
     rigAttributes.set(
@@ -404,6 +421,10 @@ const systemsResponse = await fetchOk(systemsUrl);
 const systems = [];
 /** @type {[number, number, number, number][]} solarSystemID, x, y, z（单位 0.001 光年，取整） */
 const positions = [];
+/** 二维星图布局（只有已知空间有 position2D），单位同上 */
+const positions2d = [];
+/** [solarSystemID, constellationID, factionID（自身的，没有为 0）] */
+const mapSystems = [];
 let systemCount = 0;
 let badSystemLines = 0;
 /** 负安等的已知空间星系（不含虫洞空间），下面按势力归属筛出 NPC 0.0 和 Pochven */
@@ -449,6 +470,11 @@ for await (const line of systemsReader) {
   if (record.solarSystemID < 31_000_000 && record.securityStatus < 0) {
     nullSystems.push(record);
   }
+  mapSystems.push([record.solarSystemID, record.constellationID ?? 0, record.factionID ?? 0]);
+  const flat = record.position2D;
+  if (record.solarSystemID < 31_000_000 && flat && [flat.x, flat.y].every((v) => typeof v === 'number')) {
+    positions2d.push([record.solarSystemID, ...[flat.x, flat.y].map((v) => Math.round((v / METERS_PER_LIGHT_YEAR) * 1000))]);
+  }
   const p = record.position;
   if (p && [p.x, p.y, p.z].every((v) => typeof v === 'number')) {
     positions.push([record.solarSystemID, ...[p.x, p.y, p.z].map((v) => Math.round((v / METERS_PER_LIGHT_YEAR) * 1000))]);
@@ -482,11 +508,17 @@ console.log(
 
 // 有势力归属的负安等星系（NPC 0.0、Pochven，架不了跳桥）。星系自己没写 factionID 时按 SDE 的规则沿用星座、星域的
 const constellationFaction = new Map();
+/** [constellationID, regionID, 各语言名称] */
+const constellations = [];
 await readJsonl('mapConstellations', (record) => {
+  constellations.push([record.constellationID, record.regionID, record.name ?? {}]);
   if (record.factionID) constellationFaction.set(record.constellationID, record.factionID);
 });
 const regionFaction = new Map();
+/** [regionID, 各语言名称] */
+const regions = [];
 await readJsonl('mapRegions', (record) => {
+  regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
 const npcNull = nullSystems
@@ -495,6 +527,34 @@ const npcNull = nullSystems
   .sort((a, b) => a - b);
 fs.writeFileSync(NPC_NULL_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, systems: npcNull }));
 console.log(`[sde:index] wrote ${NPC_NULL_OUT_FILE} (${npcNull.length} systems)`);
+
+// 星图工具：二维布局、星座/星域名称、势力归属、可跳跃的舰船
+positions2d.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  POSITIONS_2D_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, positions: positions2d }),
+);
+mapSystems.sort((a, b) => a[0] - b[0]);
+jumpShips.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  MAP_OUT_FILE,
+  JSON.stringify({
+    release: info.release,
+    generatedAt,
+    systems: mapSystems.map(([id, constellationID, factionID]) => [
+      id,
+      constellationID,
+      factionID || constellationFaction.get(constellationID) || 0,
+    ]),
+    constellations,
+    regions: regions.map(([id, name]) => [id, name, regionFaction.get(id) ?? 0]),
+    jumpShips,
+    jumpRangeBonus,
+  }),
+);
+console.log(
+  `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
+);
 
 // 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）
 const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;

@@ -30,6 +30,8 @@ const REQUIRED = [
   'gates.json',
   'system-positions.json',
   'npc-null-systems.json',
+  'system-positions-2d.json',
+  'map-universe.json',
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';

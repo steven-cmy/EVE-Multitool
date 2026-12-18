@@ -1,0 +1,107 @@
+{
+  "map": {
+    "title": "성계 지도",
+    "kicker": "뉴 에덴 항법",
+    "loading": "지도 데이터를 불러오는 중…",
+    "failed": "지도를 불러오지 못했습니다. 연결 상태와 브라우저의 WebGL 지원을 확인하세요.",
+    "search": "성계 검색",
+    "hint2d": "끌어서 이동, 휠이나 두 손가락으로 확대/축소. 성계를 누르면 상세 정보.",
+    "hint3d": "끌어서 회전, 오른쪽 끌기나 두 손가락으로 이동, 휠이나 핀치로 확대/축소.",
+    "color": {
+      "label": "색 기준",
+      "security": "보안 등급",
+      "region": "리전",
+      "sovereignty": "주권",
+      "kills": "킬"
+    },
+    "sov": {
+      "npc": "NPC",
+      "player": "플레이어",
+      "none": "주권 없음"
+    },
+    "tabs": {
+      "detail": "상세",
+      "route": "경로",
+      "jump": "점프",
+      "marks": "표시"
+    },
+    "detail": {
+      "empty": "지도에서 성계를 고르거나 검색하세요.",
+      "constellation": "컨스텔레이션",
+      "region": "리전",
+      "sovereignty": "주권",
+      "kills1h": "최근 1시간 킬",
+      "killsValue": "함선 {ships}, 팟 {pods}, NPC {npc}",
+      "jumps1h": "최근 1시간 점프",
+      "neighbours": "스타게이트 인접 성계",
+      "noGates": "스타게이트가 없습니다.",
+      "recent": "최근 킬 (24시간)",
+      "killsFailed": "킬을 불러오지 못했습니다.",
+      "noKills": "최근 24시간 동안 킬이 없습니다.",
+      "killCount": "킬 {count}건",
+      "heat": "{period} 킬",
+      "heatValue": "{kills}건 (플레이어 {players}), 손실 {value} ISK"
+    },
+    "actions": {
+      "from": "출발지로",
+      "via": "경유지 추가",
+      "to": "목적지로",
+      "avoid": "회피"
+    },
+    "marks": {
+      "note": "표시 메모",
+      "add": "표시",
+      "remove": "표시 삭제",
+      "empty": "아직 표시가 없습니다. 이 브라우저에만 저장됩니다."
+    },
+    "plan": {
+      "from": "출발 성계",
+      "via": "경유지",
+      "to": "목적지",
+      "avoid": "회피할 성계",
+      "pick": "출발지와 목적지를 고르세요.",
+      "noRoute": "이 설정으로는 {from}에서 {to}까지 경로가 없습니다."
+    },
+    "route": {
+      "shortest": "최단",
+      "highsec": "하이섹만",
+      "avoidUnsafe": "로우/널 회피",
+      "jumps": "{count} 점프"
+    },
+    "jump": {
+      "ship": "함선",
+      "skill": "Jump Drive Calibration",
+      "range": "점프 거리: {ly} 광년",
+      "pickShip": "함선을 고르면 점프 거리가 표시됩니다.",
+      "inRange": "출발지 범위 안에 성계 {count}개",
+      "rule": "하이섹, Pochven, Zarzakh, 웜홀 성계로는 점프할 수 없습니다.",
+      "hops": "{count}회 점프, 총 {ly} 광년",
+      "ly": "{ly} 광년"
+    },
+    "waypoint": {
+      "send": "경유지를 게임에 보내기",
+      "every": "모든 성계 보내기",
+      "needScope": "게임 클라이언트에 경유지를 설정할 권한이 필요합니다.",
+      "progress": "보내는 중 {sent} / {total}…",
+      "done": "{name}에게 경유지 {count}개를 보냈습니다 (ESI {status}).",
+      "failed": "{sent}개 전송 후 중단. {reason}",
+      "setDestination": "게임 내 목적지로 설정",
+      "appendOne": "게임 내 경로에 추가",
+      "append": "현재 경유지에 추가",
+      "auth": "로그인이 거부되었거나 경유지 권한이 없습니다 (ESI {status}). 다시 인증하세요.",
+      "limited": "ESI가 요청을 제한하고 있습니다 (ESI {status}). 나중에 다시 시도하세요.",
+      "unavailable": "ESI를 지금 사용할 수 없습니다 (ESI {status}). 나중에 다시 시도하세요.",
+      "other": "ESI가 요청을 거부했습니다 (ESI {status}).",
+      "network": "ESI에 연결할 수 없습니다: {message}"
+    },
+    "heat": {
+      "period1": "1시간",
+      "period24": "24시간",
+      "period168": "7일",
+      "playersOnly": "플레이어 킬만",
+      "oneHour": "최근 1시간은 ESI의 함선과 팟 수입니다.",
+      "unavailable": "24시간과 7일 데이터는 서버가 필요하지만 지금은 연결할 수 없습니다.",
+      "partial": "서버에는 {since} 이후의 데이터만 온전합니다."
+    }
+  }
+}

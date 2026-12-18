@@ -23,7 +23,8 @@
       "label": "外部链接",
       "fitdle": "Fitdle 猜装配",
       "newTab": "在新标签页打开"
-    }
+    },
+    "navigation": "导航"
   },
   "search": {
     "placeholder": "搜索物品…",
@@ -87,6 +88,10 @@
       "log": {
         "title": "日志分析",
         "desc": "合并多名队员的战斗日志，按玩家看伤害、维修、中和和被控。"
+      },
+      "map": {
+        "title": "星图",
+        "desc": "新伊甸 2D / 3D 星图，带主权和近期击杀，支持路线与跳跃规划。"
       }
     },
     "external": {
@@ -134,7 +139,7 @@
     "grantMore": "授权更多权限",
     "logout": "退出",
     "addCharacter": "添加其他角色",
-    "privacy": "只读授权。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
+    "privacy": "默认只读；唯一的写权限（设置游戏内路点）只在你使用时才申请。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
     "manageApps": "到 CCP 第三方应用页面撤销授权",
     "scopes": {
       "skills": "读取技能",
@@ -146,7 +151,8 @@
       "characterOrders": "读取自己的市场挂单",
       "location": "读取角色位置",
       "planets": "读取行星殖民地",
-      "ship": "读取当前驾驶的舰船"
+      "ship": "读取当前驾驶的舰船",
+      "waypoint": "设置游戏内路点"
     },
     "errors": {
       "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",
@@ -154,7 +160,7 @@
       "validate": "登录失败：token 校验未通过。"
     },
     "whatIsAsked": "登录会申请哪些权限",
-    "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。全部为只读。"
+    "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。除设置路点外全部为只读，写路点的权限只在发送路线到游戏时申请。"
   },
   "settings": {
     "title": "设置",
