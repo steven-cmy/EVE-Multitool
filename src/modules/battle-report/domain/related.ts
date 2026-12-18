@@ -1,5 +1,5 @@
 import { isRematch, makeNode, type BattleOptions } from './battle';
-import { clusterEngagements, isPvpKill, killSides } from './engagement';
+import { clusterEngagements, isPvpKill, isSidelessKill, killSides } from './engagement';
 import { battleEnv } from './env';
 import { FightJudge } from './fought';
 import { partyKeyOf, type PartyKey } from './sides';
@@ -67,7 +67,7 @@ class Allies {
 const alliesOf = (kills: Iterable<BattleKill>): Allies => {
   const allies = new Allies();
   for (const kill of kills) {
-    if (!isPvpKill(kill) || kill.zkb?.awox) continue;
+    if (!isPvpKill(kill) || isSidelessKill(kill)) continue;
     const parties = [...significantAttackers(kill)].filter((party) => !isFactionSide(party));
     for (const party of parties.slice(1)) allies.union(parties[0]!, party);
   }
@@ -80,7 +80,7 @@ const alliesOf = (kills: Iterable<BattleKill>): Allies => {
  */
 function sidePairs(kill: BattleKill, allies: Allies): Set<string> {
   const pairs = new Set<string>();
-  if (!isPvpKill(kill) || kill.zkb?.awox) return pairs;
+  if (!isPvpKill(kill) || isSidelessKill(kill)) return pairs;
   const victim = partiesInKill(kill).victim;
   if (!victim) return pairs;
   const victimSide = allies.find(victim);

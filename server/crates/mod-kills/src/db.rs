@@ -9,12 +9,14 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, S
 use sqlx::{Row, SqlitePool};
 use tokio::sync::OnceCell;
 
+use crate::batch::{Entity, LocalKill};
 use crate::model::{
-    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillItem, KillList, KillPosition, KillVictim,
-    KillZkb, KillsStatus, R2z2Entry, ZkbInput,
+    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillHeatSystem, KillItem, KillList, KillPosition,
+    KillVictim, KillZkb, KillsStatus, R2z2Entry, ZkbInput,
 };
 use crate::raw::{Aggregate, RawParts};
 use crate::time::{format_iso, parse_iso};
+use crate::zkb::BatchEntry;
 
 /// `kills_days.size` 的占位值：这一天要重新下载归档，把原文补进库里。
 pub const REBUILD_SIZE: i64 = -1;
@@ -22,6 +24,26 @@ pub const REBUILD_SIZE: i64 = -1;
 pub const RAW_REBUILD_KEY: &str = "raw_rebuild";
 
 pub const MAX_RESULT: i64 = 20_000;
+
+/// 批量补 zkb 的累计计数。
+const BATCH_FETCHES_KEY: &str = "zkb_batch_fetches";
+const BATCH_FILLED_KEY: &str = "zkb_batch_filled";
+const BATCH_INSERTED_KEY: &str = "zkb_batch_inserted";
+const SLOW_QUERIES_KEY: &str = "zkb_slow_queries";
+const SLOW_KILLS_KEY: &str = "zkb_slow_kills";
+const SLOW_FILLED_KEY: &str = "zkb_slow_filled";
+const RETRY_PENDING_KEY: &str = "zkb_retry_pending";
+
+fn add_named(
+    named: &mut std::collections::HashSet<Entity>,
+    alliance: Option<i64>,
+    corporation: Option<i64>,
+    character: Option<i64>,
+) {
+    named.extend(alliance.map(Entity::Alliance));
+    named.extend(corporation.map(Entity::Corporation));
+    named.extend(character.map(Entity::Character));
+}
 
 /// `want_zkb` 的结果。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -564,21 +586,20 @@ impl KillsDb {
         Ok(wanted)
     }
 
-    /// 下一封该去 zKill 取 zkb 的击杀：最近登记的优先，跳过还没到重试时间的。返回 (id, 击杀时间)。
-    pub async fn next_wanted_zkb(
-        &self,
-        now: i64,
-        ttl: i64,
-    ) -> Result<Option<(i64, i64)>, sqlx::Error> {
+    /// 该去 zKill 取 zkb 的击杀，按优先级：最近登记的优先，跳过还没到重试时间的。(id, 击杀时间)。
+    pub async fn wanted_queue(&self, now: i64, ttl: i64) -> Result<Vec<(i64, i64)>, sqlx::Error> {
         self.ready().await?;
-        let row = sqlx::query(
-            "SELECT kill_id, ts FROM kills_kill WHERE has_zkb = 0 AND zkb_wanted > ? AND zkb_next_try <= ? ORDER BY zkb_wanted DESC, kill_id DESC LIMIT 1",
+        let rows = sqlx::query(
+            "SELECT kill_id, ts FROM kills_kill WHERE has_zkb = 0 AND zkb_wanted > ? AND zkb_next_try <= ? ORDER BY zkb_wanted DESC, kill_id DESC LIMIT 20000",
         )
         .bind(now - ttl)
         .bind(now)
-        .fetch_optional(&self.pool)
+        .fetch_all(&self.pool)
         .await?;
-        Ok(row.map(|row| (row.get::<i64, _>(0), row.get::<i64, _>(1))))
+        Ok(rows
+            .iter()
+            .map(|row| (row.get::<i64, _>(0), row.get::<i64, _>(1)))
+            .collect())
     }
 
     /// 用 zKill 的回答补上这封击杀的 zkb；只改 zkb 相关的列，已经有 zkb 的不动。
@@ -613,6 +634,190 @@ impl KillsDb {
             transaction.commit().await?;
         }
         Ok(done.rows_affected() > 0)
+    }
+
+    pub async fn system_of(&self, kill_id: i64) -> Result<Option<i64>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT system_id FROM kills_kill WHERE kill_id = ?")
+            .bind(kill_id)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map(|row| row.get::<i64, _>(0)))
+    }
+
+    /// 某星系 `[from, to)` 里此刻该补 zkb 的击杀：(id, 击杀时间)。
+    pub async fn wanted_in(
+        &self,
+        system: i64,
+        from: i64,
+        to: i64,
+        now: i64,
+        ttl: i64,
+    ) -> Result<Vec<(i64, i64)>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query(
+            "SELECT kill_id, ts FROM kills_kill WHERE system_id = ? AND ts >= ? AND ts < ? AND has_zkb = 0 AND zkb_wanted > ? AND zkb_next_try <= ?",
+        )
+        .bind(system)
+        .bind(from)
+        .bind(to)
+        .bind(now - ttl)
+        .bind(now)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .iter()
+            .map(|row| (row.get::<i64, _>(0), row.get::<i64, _>(1)))
+            .collect())
+    }
+
+    /// 某星系 `[from, to)` 里每封击杀的参与实体，用来数批量查询要翻几页。
+    pub async fn local_kills(
+        &self,
+        system: i64,
+        from: i64,
+        to: i64,
+    ) -> Result<HashMap<i64, LocalKill>, sqlx::Error> {
+        self.ready().await?;
+        let mut kills: HashMap<i64, LocalKill> = HashMap::new();
+        let rows = sqlx::query(
+            "SELECT kill_id, ts, victim_alliance, victim_corporation, victim_character, victim_ship FROM kills_kill WHERE system_id = ? AND ts >= ? AND ts < ?",
+        )
+        .bind(system)
+        .bind(from)
+        .bind(to)
+        .fetch_all(&self.pool)
+        .await?;
+        for row in rows {
+            let kill = kills.entry(row.get(0)).or_default();
+            kill.ts = row.get(1);
+            add_named(&mut kill.named, row.get(2), row.get(3), row.get(4));
+            kill.named.insert(Entity::ShipType(row.get(5)));
+        }
+        let rows = sqlx::query(
+            "SELECT a.kill_id, a.alliance_id, a.corporation_id, a.character_id, a.ship_type_id FROM kills_kill k JOIN kills_attacker a ON a.kill_id = k.kill_id WHERE k.system_id = ? AND k.ts >= ? AND k.ts < ?",
+        )
+        .bind(system)
+        .bind(from)
+        .bind(to)
+        .fetch_all(&self.pool)
+        .await?;
+        for row in rows {
+            let Some(kill) = kills.get_mut(&row.get::<i64, _>(0)) else {
+                continue;
+            };
+            add_named(&mut kill.named, row.get(1), row.get(2), row.get(3));
+            if let Some(ship) = row.get::<Option<i64>, _>(4) {
+                kill.attacker_ships.insert(ship);
+            }
+        }
+        Ok(kills)
+    }
+
+    /// 记一次批量请求。
+    pub async fn count_batch_fetch(&self) -> Result<(), sqlx::Error> {
+        self.add_state(BATCH_FETCHES_KEY, 1).await
+    }
+
+    /// 一次批量查询超时或出错，`kills` 封改走逐封。
+    pub async fn count_slow_batch(&self, kills: usize) -> Result<(), sqlx::Error> {
+        self.add_state(SLOW_QUERIES_KEY, 1).await?;
+        self.add_state(SLOW_KILLS_KEY, i64::try_from(kills).unwrap_or(i64::MAX))
+            .await
+    }
+
+    /// 改走逐封的击杀又补上了几封。
+    pub async fn count_slow_filled(&self, kills: usize) -> Result<(), sqlx::Error> {
+        if kills == 0 {
+            return Ok(());
+        }
+        self.add_state(SLOW_FILLED_KEY, i64::try_from(kills).unwrap_or(i64::MAX))
+            .await
+    }
+
+    pub async fn set_retry_pending(&self, count: usize) -> Result<(), sqlx::Error> {
+        self.set_state_i64(RETRY_PENDING_KEY, i64::try_from(count).unwrap_or(i64::MAX))
+            .await
+    }
+
+    async fn add_state(&self, key: &str, amount: i64) -> Result<(), sqlx::Error> {
+        self.ready().await?;
+        sqlx::query("INSERT INTO kills_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value")
+            .bind(key)
+            .bind(amount)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// 批量查询带回的击杀入库：缺 zkb 的补上，库里没有的新插入，原文只补缺的部分。
+    /// 返回 (补到 zkb 的封数, 新插入的封数)。
+    pub async fn save_batch(&self, entries: &[BatchEntry]) -> Result<(i64, i64), sqlx::Error> {
+        self.ready().await?;
+        let (mut filled, mut inserted) = (0, 0);
+        // 先读后写：开头就拿写锁，让 busy_timeout 生效；否则中途别处写过就直接报 database is locked
+        let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        for entry in entries {
+            let stored: Option<(bool, bool)> =
+                sqlx::query("SELECT has_zkb, has_esi FROM kills_kill WHERE kill_id = ?")
+                    .bind(entry.killmail_id)
+                    .fetch_optional(&mut *transaction)
+                    .await?
+                    .map(|row| (row.get(0), row.get(1)));
+            let had_zkb = stored.map(|(zkb, _)| zkb);
+            // 已经有原文的不再带上 zKill 这份：它的字段、小数位和攻击者顺序和别的来源不一样，
+            // 比对只会把同一封当成两份原文存下来
+            let has_esi = stored.is_some_and(|(_, esi)| esi);
+            let parts = RawParts {
+                esi: entry
+                    .esi
+                    .as_ref()
+                    .filter(|_| !has_esi)
+                    .map(|(_, raw)| raw.clone()),
+                zkb: entry.zkb.raw.clone(),
+                ..RawParts::default()
+            };
+            if let Some((esi, _)) = &entry.esi {
+                insert_in(
+                    &mut transaction,
+                    entry.killmail_id,
+                    &entry.hash,
+                    esi,
+                    Some(&entry.zkb),
+                    Some(("zkill", &parts)),
+                )
+                .await?;
+            } else if had_zkb.is_some() {
+                sqlx::query("UPDATE kills_kill SET total_value = ?, points = ?, npc = ?, solo = ?, awox = ?, location_id = ?, labels = ?, has_zkb = 1, zkb_wanted = 0 WHERE kill_id = ? AND has_zkb = 0")
+                    .bind(entry.zkb.total_value)
+                    .bind(entry.zkb.points)
+                    .bind(entry.zkb.npc)
+                    .bind(entry.zkb.solo)
+                    .bind(entry.zkb.awox)
+                    .bind(entry.zkb.location_id)
+                    .bind(serde_json::to_string(&entry.zkb.labels).unwrap_or_else(|_| "[]".to_owned()))
+                    .bind(entry.killmail_id)
+                    .execute(&mut *transaction)
+                    .await?;
+                merge_raw(&mut transaction, entry.killmail_id, "zkill", &parts).await?;
+            }
+            if had_zkb.is_some() {
+                sqlx::query("UPDATE kills_kill SET hash = ? WHERE kill_id = ? AND hash = ''")
+                    .bind(&entry.hash)
+                    .bind(entry.killmail_id)
+                    .execute(&mut *transaction)
+                    .await?;
+            }
+            match had_zkb {
+                Some(false) => filled += 1,
+                None if entry.esi.is_some() => inserted += 1,
+                _ => {}
+            }
+        }
+        transaction.commit().await?;
+        self.add_state(BATCH_FILLED_KEY, filled).await?;
+        self.add_state(BATCH_INSERTED_KEY, inserted).await?;
+        Ok((filled, inserted))
     }
 
     /// 某封击杀存下的原文（解压后）。
@@ -806,6 +1011,29 @@ impl KillsDb {
         .fetch_all(&self.pool)
         .await?;
         self.load(rows, limit).await
+    }
+
+    /// 时间窗口 `[from, to]` 内按星系汇总。指定走时间索引：按星系索引分组要扫全表。
+    pub async fn heat(&self, from: i64, to: i64) -> Result<Vec<KillHeatSystem>, sqlx::Error> {
+        self.ready().await?;
+        let rows = sqlx::query(
+            "SELECT system_id, COUNT(*), SUM(npc != 0), SUM(victim_ship IN (670, 33328)), TOTAL(total_value) \
+             FROM kills_kill INDEXED BY kills_kill_ts WHERE ts >= ? AND ts <= ? GROUP BY system_id ORDER BY system_id",
+        )
+        .bind(from)
+        .bind(to)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .iter()
+            .map(|row| KillHeatSystem {
+                system_id: row.get(0),
+                kills: row.get(1),
+                npc_kills: row.get(2),
+                pod_kills: row.get(3),
+                value: row.get(4),
+            })
+            .collect())
     }
 
     /// 某个角色/军团/联盟在时间窗口内的击杀和损失。
@@ -1066,6 +1294,13 @@ impl KillsDb {
                 .count("SELECT COUNT(*) FROM kills_kill WHERE has_esi = 0")
                 .await?,
             shares: self.count("SELECT COUNT(*) FROM kills_share").await?,
+            zkb_batch_fetches: self.state_value(BATCH_FETCHES_KEY).await?.unwrap_or(0),
+            zkb_batch_filled: self.state_value(BATCH_FILLED_KEY).await?.unwrap_or(0),
+            zkb_batch_inserted: self.state_value(BATCH_INSERTED_KEY).await?.unwrap_or(0),
+            zkb_slow_queries: self.state_value(SLOW_QUERIES_KEY).await?.unwrap_or(0),
+            zkb_slow_kills: self.state_value(SLOW_KILLS_KEY).await?.unwrap_or(0),
+            zkb_slow_filled: self.state_value(SLOW_FILLED_KEY).await?.unwrap_or(0),
+            zkb_retry_pending: self.state_value(RETRY_PENDING_KEY).await?.unwrap_or(0),
             pinned_kills: self
                 .count("SELECT COUNT(DISTINCT kill_id) FROM kills_share_kill")
                 .await?,

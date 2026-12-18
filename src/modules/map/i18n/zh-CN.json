@@ -1,0 +1,107 @@
+{
+  "map": {
+    "title": "星图",
+    "kicker": "新伊甸导航",
+    "loading": "正在加载星图数据…",
+    "failed": "星图加载失败。请检查网络，并确认浏览器支持 WebGL。",
+    "search": "搜索星系",
+    "hint2d": "拖动平移，滚轮或双指缩放，点击星系看详情。",
+    "hint3d": "拖动旋转，右键或双指拖动平移，滚轮或双指缩放。",
+    "color": {
+      "label": "着色",
+      "security": "安全等级",
+      "region": "星域",
+      "sovereignty": "主权",
+      "kills": "击杀"
+    },
+    "sov": {
+      "npc": "NPC",
+      "player": "玩家",
+      "none": "无主权"
+    },
+    "tabs": {
+      "detail": "详情",
+      "route": "路线",
+      "jump": "跳跃",
+      "marks": "标记"
+    },
+    "detail": {
+      "empty": "在图上点选星系，或搜索一个。",
+      "constellation": "星座",
+      "region": "星域",
+      "sovereignty": "主权",
+      "kills1h": "近 1 小时击杀",
+      "killsValue": "舰船 {ships}，逃生舱 {pods}，NPC {npc}",
+      "jumps1h": "近 1 小时跳跃",
+      "neighbours": "星门邻居",
+      "noGates": "没有星门。",
+      "recent": "最近击杀（24 小时）",
+      "killsFailed": "击杀加载失败。",
+      "noKills": "近 24 小时没有击杀。",
+      "killCount": "{count} 条击杀",
+      "heat": "{period}击杀",
+      "heatValue": "{kills} 次（玩家 {players}），损失 {value} ISK"
+    },
+    "actions": {
+      "from": "设为起点",
+      "via": "加途经点",
+      "to": "设为终点",
+      "avoid": "避开"
+    },
+    "marks": {
+      "note": "标记备注",
+      "add": "标记",
+      "remove": "移除标记",
+      "empty": "还没有标记。标记只保存在本浏览器。"
+    },
+    "plan": {
+      "from": "起点星系",
+      "via": "途经点",
+      "to": "终点星系",
+      "avoid": "避开的星系",
+      "pick": "请选择起点和终点。",
+      "noRoute": "按当前设置找不到从 {from} 到 {to} 的路线。"
+    },
+    "route": {
+      "shortest": "最短",
+      "highsec": "只走高安",
+      "avoidUnsafe": "避开低安和 0.0",
+      "jumps": "{count} 跳"
+    },
+    "jump": {
+      "ship": "舰船",
+      "skill": "跳跃引擎校准",
+      "range": "跳跃距离：{ly} 光年",
+      "pickShip": "选择舰船后显示跳跃距离。",
+      "inRange": "起点范围内有 {count} 个星系",
+      "rule": "跳跃目的地不能是高安、波赫文、扎尔扎克或虫洞星系。",
+      "hops": "{count} 次跳跃，共 {ly} 光年",
+      "ly": "{ly} 光年"
+    },
+    "waypoint": {
+      "send": "发送路点到游戏",
+      "every": "发送途中每个星系",
+      "needScope": "需要授权在游戏客户端中设置路点。",
+      "progress": "正在发送 {sent} / {total}…",
+      "done": "已向 {name} 发送 {count} 个路点（ESI {status}）。",
+      "failed": "发送 {sent} 个后停止。{reason}",
+      "setDestination": "设为游戏目的地",
+      "appendOne": "追加到游戏路线",
+      "append": "追加到现有路点",
+      "auth": "登录被拒绝或缺少路点权限（ESI {status}），请重新授权。",
+      "limited": "ESI 正在限速（ESI {status}），请稍后再试。",
+      "unavailable": "ESI 暂时不可用（ESI {status}），请稍后再试。",
+      "other": "ESI 拒绝了请求（ESI {status}）。",
+      "network": "连不上 ESI：{message}"
+    },
+    "heat": {
+      "period1": "1 小时",
+      "period24": "24 小时",
+      "period168": "7 天",
+      "playersOnly": "只看玩家击杀",
+      "oneHour": "近 1 小时按 ESI 的舰船与逃生舱击杀数计算。",
+      "unavailable": "24 小时和 7 天的数据需要服务端，目前连不上。",
+      "partial": "服务端只有 {since} 之后的完整数据。"
+    }
+  }
+}

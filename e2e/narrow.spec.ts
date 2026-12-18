@@ -64,7 +64,7 @@ for (const width of WIDTHS) {
       await page.goto('/battle-report');
       await page.getByPlaceholder(/kill/i).first().fill('101');
       await page.getByRole('button', { name: /find battles/i }).click();
-      await expect(page.locator('main')).toContainText(/Side 1 \(3\)/);
+      await expect(page.locator('main')).toContainText(/Team Alpha Alliance \(3\)/);
       await shot(page, 'battle-report', width);
       await noPageOverflow(page);
     });

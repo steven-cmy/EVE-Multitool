@@ -1,6 +1,7 @@
 //! 击杀流：R2Z2 采集、SQLite 存储、窗口/实体查询（挂在 `/v1/kills/`）。
 
 pub mod archive;
+pub mod batch;
 pub mod collector;
 pub mod db;
 pub mod fw;

@@ -1,5 +1,6 @@
 import { normalizeKills } from './normalize';
 import { ensureKillValues } from './killValue';
+import type { OnProgress } from './progress';
 import { clusterEngagements, type Engagement } from './engagement';
 import type { BattleKill, BattleKillmail } from './types';
 import type { ZkillQuery } from '@/core/capabilities/kills/zkill';
@@ -52,16 +53,22 @@ export async function fetchWindow(
   fromMs: number,
   toMs: number,
   /** `values: false`：不等估价，由调用方事后补 */
-  options: { values?: boolean } = {},
+  options: { values?: boolean; onProgress?: OnProgress } = {},
 ): Promise<BattleKillmail[]> {
   const direct = await source.getWindow?.(entity, fromMs, toMs);
   if (direct) {
-    if (options.values !== false) await ensureKillValues(direct);
+    if (options.values !== false) await ensureKillValues(direct, options.onProgress);
     return direct;
   }
   const result: BattleKillmail[] = [];
+  let pages = 0;
   for (const { year, month } of monthsBetween(fromMs, toMs)) {
-    const page = (p: number) => source.getKillmails({ entity, year, month, page: p });
+    const page = async (p: number) => {
+      const kills = await source.getKillmails({ entity, year, month, page: p });
+      pages += 1;
+      options.onProgress?.({ stage: 'zkillPages', done: pages, kills: result.length });
+      return kills;
+    };
     const oldest = (kills: BattleKillmail[]) => timeOf(kills[kills.length - 1]!);
     // 这一页已经没有比 to 更新的击杀，或已经翻过末页
     const reached = (kills: BattleKillmail[]) => kills.length === 0 || oldest(kills) <= toMs;
@@ -126,8 +133,9 @@ export const fetchSystemWindow = (
   systemID: number,
   fromMs: number,
   toMs: number,
+  onProgress?: OnProgress,
 ): Promise<BattleKillmail[]> =>
-  fetchWindow(source, { type: 'systemID', id: systemID }, fromMs, toMs);
+  fetchWindow(source, { type: 'systemID', id: systemID }, fromMs, toMs, { onProgress });
 
 export interface DiscoverInput {
   systemID: number;
@@ -143,6 +151,7 @@ export interface DiscoverOptions {
   /** 遭遇碰到窗口边缘时最多向外扩几次 */
   maxExtensions?: number;
   now?: () => number;
+  onProgress?: OnProgress;
 }
 
 export interface DiscoverResult {
@@ -193,7 +202,12 @@ export async function discoverEngagements(
   let toMs = Math.min(input.atMs + windowMs, now);
 
   for (let round = 0; ; round += 1) {
-    const raw = await fetchSystemWindow(source, input.systemID, fromMs, toMs);
+    options.onProgress?.({
+      stage: 'window',
+      done: round + 1,
+      label: String(input.systemID),
+    });
+    const raw = await fetchSystemWindow(source, input.systemID, fromMs, toMs, options.onProgress);
     const kills = normalizeKills(raw);
     const clustered = clusterEngagements(kills);
     const { engagements } = clustered;
@@ -277,7 +291,23 @@ export async function discoverAll(
   options: DiscoverOptions = {},
 ): Promise<DiscoverResult> {
   const results: DiscoverResult[] = [];
-  for (const input of inputs) results.push(await discoverEngagements(source, input, options));
+  const { onProgress } = options;
+  let fetched = 0;
+  for (const [index, input] of inputs.entries()) {
+    // 几个源击杀时，读窗口的进度按第几个目标报
+    const inner: OnProgress | undefined =
+      onProgress && inputs.length > 1
+        ? (info) =>
+            onProgress(
+              info.stage === 'window'
+                ? { ...info, done: index + 1, total: inputs.length, kills: fetched }
+                : info,
+            )
+        : onProgress;
+    const result = await discoverEngagements(source, input, { ...options, onProgress: inner });
+    fetched += result.kills.length;
+    results.push(result);
+  }
   if (results.length === 1) return results[0]!;
   const byId = new Map<number, BattleKill>();
   for (const result of results) for (const kill of result.kills) byId.set(kill.killmailID, kill);
@@ -324,10 +354,20 @@ export async function discoverRange(
   systemIDs: number[],
   fromMs: number,
   toMs: number,
+  onProgress?: OnProgress,
 ): Promise<DiscoverResult> {
   const byId = new Map<number, BattleKill>();
-  for (const systemID of [...new Set(systemIDs)]) {
-    for (const kill of normalizeKills(await fetchSystemWindow(source, systemID, fromMs, toMs))) {
+  const systems = [...new Set(systemIDs)];
+  for (const [index, systemID] of systems.entries()) {
+    onProgress?.({
+      stage: 'window',
+      done: index + 1,
+      total: systems.length,
+      kills: byId.size,
+      label: String(systemID),
+    });
+    const raw = await fetchSystemWindow(source, systemID, fromMs, toMs, onProgress);
+    for (const kill of normalizeKills(raw)) {
       byId.set(kill.killmailID, kill);
     }
   }
@@ -363,8 +403,12 @@ export async function discoverCampaign(
   opponent: CampaignParty | undefined,
   fromMs: number,
   toMs: number,
+  onProgress?: OnProgress,
 ): Promise<DiscoverResult> {
-  const raw = await fetchWindow(source, { type: party.type, id: party.id }, fromMs, toMs);
+  onProgress?.({ stage: 'window', done: 0 });
+  const raw = await fetchWindow(source, { type: party.type, id: party.id }, fromMs, toMs, {
+    onProgress,
+  });
   let kills = normalizeKills(raw);
   if (opponent) {
     kills = kills.filter(

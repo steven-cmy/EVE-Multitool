@@ -40,6 +40,7 @@ describe('模块清单', () => {
       'battle-report',
       'log-analysis',
       'epoch',
+      'map',
     ]);
   });
 

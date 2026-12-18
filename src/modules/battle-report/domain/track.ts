@@ -1,12 +1,13 @@
 import type { BattleUnit } from './analysis';
 import { DEFAULT_BATTLE_OPTIONS, mergeBattles, type BattleOptions, type Topology } from './battle';
 import { fetchWindow, type KillSource } from './discover';
-import { clusterEngagements, isPvpKill } from './engagement';
+import { clusterEngagements, isInternalKill, isPvpKill, isSidelessInternal } from './engagement';
 import { ensureKillValues } from './killValue';
 import { normalizeKills } from './normalize';
+import type { OnProgress } from './progress';
 import { mergeOperations, type OperationOptions } from './operation';
 import { closeBattle } from './related';
-import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
+import { OTHER_SIDE, partyIdOf, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill, BattleKillmail } from './types';
 
 /** 联盟 `a:ID` / 军团 `c:ID` → zKill 的实体过滤 */
@@ -14,7 +15,7 @@ export function entityOfParty(party: PartyKey): {
   type: 'allianceID' | 'corporationID';
   id: number;
 } {
-  const id = Number(party.slice(2));
+  const id = partyIdOf(party);
   return { type: party.startsWith('a:') ? 'allianceID' : 'corporationID', id };
 }
 
@@ -35,6 +36,7 @@ export function topParties(
     members.set(party, set);
   };
   for (const kill of kills) {
+    if (isSidelessInternal(kill)) continue;
     add(kill.victim);
     kill.attackers.forEach(add);
   }
@@ -59,10 +61,18 @@ export async function trackParties(
   parties: PartyKey[],
   fromMs: number,
   toMs: number,
-  options?: { values?: boolean },
+  options?: { values?: boolean; onProgress?: OnProgress },
 ): Promise<BattleKillmail[]> {
   const byId = new Map<number, BattleKillmail>();
-  for (const party of parties) {
+  for (const [index, party] of parties.entries()) {
+    // 只有一方时由调用方报第几个
+    if (parties.length > 1)
+      options?.onProgress?.({
+        stage: 'track',
+        done: index + 1,
+        total: parties.length,
+        kills: byId.size,
+      });
     for (const kill of await fetchWindow(source, entityOfParty(party), fromMs, toMs, options)) {
       byId.set(kill.killmailID, kill);
     }
@@ -89,6 +99,7 @@ export interface ExpandInput {
   /** 全部源击杀的 ID（含 focusKillID）；追击对每一封分别判断相关性后取并集 */
   focusKillIDs?: number[];
   now?: number;
+  onProgress?: OnProgress;
 }
 
 export interface BattleExpansion {
@@ -115,6 +126,7 @@ function trackedOf(kills: BattleKill[]): PartyKey[] {
     members.set(party, set);
   };
   for (const kill of kills) {
+    if (isInternalKill(kill)) continue;
     add(kill.victim);
     kill.attackers.forEach(add);
   }
@@ -135,14 +147,18 @@ async function localBattle(
   merge: (kills: BattleKill[]) => Promise<BattleUnit[]>,
   now: number,
   maxExtensions: number,
+  onProgress?: OnProgress,
 ): Promise<{ kills: BattleKill[]; fromMs: number; toMs: number }> {
   const at = Date.parse(origin.time);
   const reach = 2 * EDGE_MS;
   let fromMs = at - reach;
   let toMs = Math.min(at + reach, now);
   for (let round = 0; ; round += 1) {
+    onProgress?.({ stage: 'window', done: round + 1, label: String(origin.solarSystemID) });
     const fetched = normalizeKills(
-      await fetchWindow(source, { type: 'systemID', id: origin.solarSystemID }, fromMs, toMs),
+      await fetchWindow(source, { type: 'systemID', id: origin.solarSystemID }, fromMs, toMs, {
+        onProgress,
+      }),
     );
     const pool = new Map(fetched.map((kill) => [kill.killmailID, kill]));
     pool.set(origin.killmailID, origin);
@@ -172,18 +188,28 @@ async function nearbyKills(
   battle: BattleUnit,
   known: ReadonlyMap<number, BattleKill>,
   now: number,
+  onProgress?: OnProgress,
 ): Promise<BattleKill[]> {
   const from = Date.parse(battle.startedAt) - NEARBY_LEAD_MS;
   const to = Math.min(Date.parse(battle.endedAt), now);
   const systems = new Set(battle.kills.map((kill) => kill.solarSystemID));
   const found = new Map(known);
-  for (const id of systems) {
-    const fetched = await fetchWindow(source, { type: 'systemID', id }, from, to);
+  for (const [index, id] of [...systems].entries()) {
+    onProgress?.({
+      stage: 'window',
+      done: index + 1,
+      total: systems.size,
+      kills: found.size,
+      label: String(id),
+    });
+    const fetched = await fetchWindow(source, { type: 'systemID', id }, from, to, {
+      onProgress,
+    });
     for (const kill of normalizeKills(fetched)) found.set(kill.killmailID, kill);
   }
   const charactersOf = (kill: BattleKill) =>
     [kill.victim, ...kill.attackers].flatMap((who) => who.characterID ?? []);
-  const mine = new Set(battle.kills.flatMap(charactersOf));
+  const mine = new Set(battle.kills.filter((k) => !isInternalKill(k)).flatMap(charactersOf));
   return [...found.values()].filter((kill) => {
     const at = Date.parse(kill.time);
     return (
@@ -209,7 +235,7 @@ export async function expandBattles(
   loadTopology: (systems: number[]) => Promise<Topology>,
   options: Partial<BattleOptions> & { maxExtensions?: number } = {},
 ): Promise<BattleExpansion> {
-  const { seed, marginMs } = input;
+  const { seed, marginMs, onProgress } = input;
   const now = input.now ?? Date.now();
   const available = new Map<number, BattleKill>();
   for (const kill of [...seed.kills, ...(input.extraKills ?? [])])
@@ -225,8 +251,16 @@ export async function expandBattles(
 
   const pool = new Map<number, BattleKill>(available);
   const fetched = new Map<PartyKey, { from: number; to: number }>();
+  /** 进度里的"第几个"：已经查过的和这一轮发现要查的联盟/军团 */
+  const looked = new Set<PartyKey>();
+  const found = new Set<PartyKey>();
   const take = async (party: PartyKey, from: number, to: number) => {
-    for (const kill of normalizeKills(await trackParties(source, [party], from, to))) {
+    looked.add(party);
+    onProgress?.({ stage: 'track', done: looked.size, total: found.size, kills: pool.size });
+    const raw = await trackParties(source, [party], from, to, {
+      onProgress,
+    });
+    for (const kill of normalizeKills(raw)) {
       pool.set(kill.killmailID, kill);
     }
   };
@@ -246,8 +280,8 @@ export async function expandBattles(
   const context: BattleKill[] = [];
   const merge = async (kills: BattleKill[]) => {
     const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-    const { engagements } = clusterEngagements(kills, { minKills: 1 });
-    return mergeBattles(engagements, topology, { ...battleOptions, context });
+    const { engagements, isolated } = clusterEngagements(kills, { minKills: 1 });
+    return mergeBattles(engagements, topology, { ...battleOptions, context }, isolated);
   };
 
   // 纯 NPC 击杀没有对立的各方可追：按区间查询同一套时间、地点规则，取起点星系里含它的那一场
@@ -255,7 +289,7 @@ export async function expandBattles(
     const found = new Map<number, BattleKill>();
     for (const origin of sources) {
       if (found.has(origin.killmailID)) continue;
-      const local = await localBattle(source, origin, merge, now, maxExtensions);
+      const local = await localBattle(source, origin, merge, now, maxExtensions, onProgress);
       from = Math.min(from, local.fromMs);
       to = Math.max(to, local.toMs);
       for (const kill of local.kills) found.set(kill.killmailID, kill);
@@ -277,8 +311,15 @@ export async function expandBattles(
 
   // 单封入口要和区间查询一致：源击杀所在的那场窗口战斗整场作为起点。
   // 只靠跟踪参战方收不全：势力战里同一场的人常常没有共同的联盟/军团，「两拨打过」也要看整个星系的击杀
-  for (const origin of sources) {
+  for (const [index, origin] of sources.entries()) {
     if (!isPvpKill(origin)) continue;
+    onProgress?.({
+      stage: 'window',
+      done: index + 1,
+      total: sources.length,
+      kills: pool.size,
+      label: String(origin.solarSystemID),
+    });
     const at = Date.parse(origin.time);
     // 这一大段只用来聚拨，不等估价；真正进战斗的那些再估
     const raw = await fetchWindow(
@@ -286,7 +327,7 @@ export async function expandBattles(
       { type: 'systemID', id: origin.solarSystemID },
       at - CONTEXT_MS,
       Math.min(at + CONTEXT_MS, now),
-      { values: false },
+      { values: false, onProgress },
     );
     const around = normalizeKills(raw);
     context.push(...around);
@@ -297,11 +338,19 @@ export async function expandBattles(
     );
     const inside = new Set(local?.kills.map((kill) => kill.killmailID));
     const used = raw.filter((kill) => inside.has(kill.killmailID));
-    await ensureKillValues(used);
+    await ensureKillValues(used, onProgress);
     for (const kill of normalizeKills(used)) {
       members.set(kill.killmailID, kill);
       pool.set(kill.killmailID, kill);
     }
+  }
+
+  // 源击杀全是内部击杀、也没挂上别的战斗：只有它们自己的内部战斗，没有可追的
+  if ([...members.values()].every(isInternalKill)) {
+    const battles = await merge([...members.values()].sort(byTime));
+    const kills = [...members.values()].sort(byTime);
+    const holds = battles.find((b) => b.kills.some((k) => k.killmailID === sources[0]!.killmailID));
+    return { kills, battles, selectedID: holds?.id, fromMs: from, toMs: to, tracked: [] };
   }
 
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
@@ -309,7 +358,9 @@ export async function expandBattles(
     ({ first, last } = span(kills));
     from = Math.min(from, first - marginMs);
     to = Math.max(to, Math.min(last + marginMs, now));
-    for (const party of trackedOf(kills)) {
+    const parties = trackedOf(kills);
+    for (const party of parties) found.add(party);
+    for (const party of parties) {
       const done = fetched.get(party);
       if (!done) {
         await take(party, from, to);
@@ -351,12 +402,20 @@ export async function expandBattles(
   if (main) {
     const known = new Map(pool);
     for (const kill of input.systemKills ?? []) known.set(kill.killmailID, kill);
-    for (const kill of await nearbyKills(source, main, known, now)) {
+    for (const kill of await nearbyKills(source, main, known, now, onProgress)) {
       members.set(kill.killmailID, kill);
     }
   }
+  // 内部击杀不在闭包里：把取到过的都交给合并，能挂上的跟着进击杀列表
+  const inner = [...context, ...pool.values(), ...(input.systemKills ?? [])].filter(isInternalKill);
+  const merged = new Map(inner.map((kill) => [kill.killmailID, kill]));
+  for (const kill of members.values()) merged.set(kill.killmailID, kill);
+  // 别处的内部击杀自己聚出的内部战斗和这次查询无关
+  const battles = (await merge([...merged.values()].sort(byTime))).filter(
+    (battle) => !battle.internal || battle.kills.some((kill) => members.has(kill.killmailID)),
+  );
+  for (const battle of battles) for (const kill of battle.kills) members.set(kill.killmailID, kill);
   const kills = [...members.values()].sort(byTime);
-  const battles = await merge(kills);
   const selected = battles.find(holdsSource);
   return {
     kills,
@@ -376,6 +435,7 @@ export interface OperationInput {
   /** 起点前后各向外取多久 */
   marginMs: number;
   now?: number;
+  onProgress?: OnProgress;
 }
 
 export interface OperationExpansion {
@@ -406,7 +466,9 @@ export async function expandOperations(
   const oursSet = new Set(ours);
   const assignment = new Map<PartyKey, string>(ours.map((party) => [party, 'ours']));
   const tracked = topParties(seed.kills, assignment, 1, 2).filter((party) => oursSet.has(party));
-  const fetched = normalizeKills(await trackParties(source, tracked, fromMs, toMs));
+  const { onProgress } = input;
+  if (tracked.length === 1) onProgress?.({ stage: 'track', done: 1, total: 1 });
+  const fetched = normalizeKills(await trackParties(source, tracked, fromMs, toMs, { onProgress }));
 
   const byId = new Map<number, BattleKill>(seed.kills.map((kill) => [kill.killmailID, kill]));
   for (const kill of fetched) byId.set(kill.killmailID, kill);
@@ -415,8 +477,8 @@ export async function expandOperations(
   );
 
   const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-  const { engagements } = clusterEngagements(kills, { minKills: 1 });
-  const battles = mergeBattles(engagements, topology, options.battle);
+  const { engagements, isolated } = clusterEngagements(kills, { minKills: 1 });
+  const battles = mergeBattles(engagements, topology, options.battle, isolated);
   const operations = mergeOperations(battles, oursSet, options.operation);
   const seedIDs = new Set(seed.kills.map((kill) => kill.killmailID));
   const selected = operations.find((op) => op.kills.some((kill) => seedIDs.has(kill.killmailID)));

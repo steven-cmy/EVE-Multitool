@@ -1,0 +1,510 @@
+{
+  "jitaSameCorp": [
+    {
+      "killmailID": 139965583,
+      "hash": "",
+      "time": "2026-11-16T14:13:13Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452343070.2557, "y": -111356492568.37505, "z": -1111149167217.847 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965602,
+      "hash": "",
+      "time": "2026-11-16T14:14:04Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452345370.3738, "y": -111356494618.75856, "z": -1111149164025.8926 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965638,
+      "hash": "",
+      "time": "2026-11-16T14:16:14Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452345450.2825, "y": -111356493701.21892, "z": -1111149164190.1084 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965640,
+      "hash": "",
+      "time": "2026-11-16T14:16:23Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452341786.1713, "y": -111356496197.58723, "z": -1111149165302.0986 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965675,
+      "hash": "",
+      "time": "2026-11-16T14:18:53Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452342404.6267, "y": -111356495802.13097, "z": -1111149167031.4883 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965734,
+      "hash": "",
+      "time": "2026-11-16T14:20:56Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452344955.8761, "y": -111356493302.55664, "z": -1111149166957.3103 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965739,
+      "hash": "",
+      "time": "2026-11-16T14:21:08Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452341287.9827, "y": -111356495060.54764, "z": -1111149166566.6057 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 672,
+        "damageTaken": 539
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 539,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965805,
+      "hash": "",
+      "time": "2026-11-16T14:24:50Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452343624.7999, "y": -111356491946.37718, "z": -1111149166370.4346 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 672,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965828,
+      "hash": "",
+      "time": "2026-11-16T14:25:46Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452343559.6079, "y": -111356491761.04984, "z": -1111149164824.9878 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965849,
+      "hash": "",
+      "time": "2026-11-16T14:27:00Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452341850.6276, "y": -111356494924.43118, "z": -1111149163414.4573 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 672,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965901,
+      "hash": "",
+      "time": "2026-11-16T14:28:49Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452344600.7124, "y": -111356492986.56116, "z": -1111149163583.4722 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 527
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 527,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139965922,
+      "hash": "",
+      "time": "2026-11-16T14:29:46Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452342182.7091, "y": -111356492768.09816, "z": -1111149163594.783 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 672,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139966018,
+      "hash": "",
+      "time": "2026-11-16T14:34:04Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452343251.6284, "y": -111356496435.2412, "z": -1111149164224.046 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 672,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139966030,
+      "hash": "",
+      "time": "2026-11-16T14:34:23Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452342131.8291, "y": -111356494179.45926, "z": -1111149163109.3086 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139966093,
+      "hash": "",
+      "time": "2026-11-16T14:37:17Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452344002.3851, "y": -111356496061.3739, "z": -1111149163833.6868 },
+      "victim": {
+        "characterID": 2124818499,
+        "corporationID": 98781311,
+        "shipTypeID": 672,
+        "damageTaken": 534
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 534,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 139966099,
+      "hash": "",
+      "time": "2026-11-16T14:37:26Z",
+      "solarSystemID": 30000142,
+      "position": { "x": -637452345014.2341, "y": -111356492675.24834, "z": -1111149164361.1538 },
+      "victim": {
+        "characterID": 2124785084,
+        "corporationID": 98781311,
+        "shipTypeID": 11134,
+        "damageTaken": 523
+      },
+      "attackers": [
+        {
+          "characterID": 2112862146,
+          "corporationID": 98781311,
+          "shipTypeID": 629,
+          "damageDone": 523,
+          "finalBlow": true
+        }
+      ]
+    }
+  ],
+  "n5qpwSameAlliance": [
+    {
+      "killmailID": 140192591,
+      "hash": "",
+      "time": "2026-11-27T11:48:36Z",
+      "solarSystemID": 30000236,
+      "position": { "x": -755083977583.6262, "y": 70707319262.75494, "z": -284622305762.17505 },
+      "victim": {
+        "characterID": 2114865561,
+        "corporationID": 98540583,
+        "allianceID": 99003581,
+        "shipTypeID": 60244,
+        "damageTaken": 62211
+      },
+      "attackers": [
+        {
+          "characterID": 2115453502,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 62211,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140192854,
+      "hash": "",
+      "time": "2026-11-27T12:10:28Z",
+      "solarSystemID": 30000236,
+      "position": { "x": -755083981143.4509, "y": 70707321473.71419, "z": -284622306810.6069 },
+      "victim": {
+        "characterID": 2115453502,
+        "corporationID": 98540583,
+        "allianceID": 99003581,
+        "shipTypeID": 60244,
+        "damageTaken": 30614
+      },
+      "attackers": [
+        {
+          "characterID": 2114865561,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 30614,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140193126,
+      "hash": "",
+      "time": "2026-11-27T12:33:28Z",
+      "solarSystemID": 30000236,
+      "position": { "x": -755083973389.2793, "y": 70707318968.85246, "z": -284622304506.80316 },
+      "victim": {
+        "characterID": 2114865561,
+        "corporationID": 98540583,
+        "allianceID": 99003581,
+        "shipTypeID": 60244,
+        "damageTaken": 105608
+      },
+      "attackers": [
+        {
+          "characterID": 2115453502,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 105608,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140193457,
+      "hash": "",
+      "time": "2026-11-27T12:56:27Z",
+      "solarSystemID": 30000236,
+      "position": { "x": -755083977942.8402, "y": 70707316493.25778, "z": -284622307291.10767 },
+      "victim": {
+        "characterID": 2115453502,
+        "corporationID": 98540583,
+        "allianceID": 99003581,
+        "shipTypeID": 60244,
+        "damageTaken": 77899
+      },
+      "attackers": [
+        {
+          "characterID": 2114865561,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 77899,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140193853,
+      "hash": "",
+      "time": "2026-11-27T13:19:23Z",
+      "solarSystemID": 30000236,
+      "position": { "x": -755083974042.193, "y": 70707315442.7783, "z": -284622303968.14404 },
+      "victim": {
+        "characterID": 2114865561,
+        "corporationID": 98540583,
+        "allianceID": 99003581,
+        "shipTypeID": 60244,
+        "damageTaken": 110757
+      },
+      "attackers": [
+        {
+          "characterID": 2115453502,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 110757,
+          "finalBlow": true
+        }
+      ]
+    },
+    {
+      "killmailID": 140194274,
+      "hash": "",
+      "time": "2026-11-27T13:45:02Z",
+      "solarSystemID": 30000236,
+      "position": { "x": -755083981196.8301, "y": 70707319082.83557, "z": -284622304724.4931 },
+      "victim": {
+        "characterID": 2115453502,
+        "corporationID": 98540583,
+        "allianceID": 99003581,
+        "shipTypeID": 60244,
+        "damageTaken": 16946
+      },
+      "attackers": [
+        {
+          "characterID": 2114865561,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 14246,
+          "finalBlow": false
+        },
+        {
+          "characterID": 2115453502,
+          "corporationID": 98540583,
+          "allianceID": 99003581,
+          "shipTypeID": 73790,
+          "damageDone": 2700,
+          "finalBlow": true
+        }
+      ]
+    }
+  ]
+}

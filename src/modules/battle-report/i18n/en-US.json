@@ -42,7 +42,6 @@
       "partyNotFound": "No alliance or corporation named \"{name}\" (exact name, ID, or link needed)."
     },
     "status": {
-      "zkbFilling": "Points, value and other zKillboard data for {count} kills are still being filled in on the server; this page updates by itself.",
       "loading": "Fetching killmails from zKillboard…",
       "tracking": "Following the main parties across systems…",
       "manyKills": "{count} killmails in this range — a shorter range loads faster and reads better."
@@ -52,25 +51,29 @@
       "none": "No engagements found near that time. Killmails less than 5 minutes old are not available yet.",
       "window": "Searched {from} to {to} UTC in {system}.",
       "isolated": "{count} kills did not form an engagement.",
-      "item": "{kills} kills · {isk} ISK"
+      "item": "{kills} kills · {isk} ISK",
+      "internalIsolated": "{count} of the killmails are internal kills."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} kills · {isk} ISK destroyed · {points} points",
       "sideColumn": "Side",
-      "side": "Side {n}",
+      "team": "Team {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Others",
       "shipLine": "{flown} flown, {lost} lost",
       "pods": "Capsules lost: {count}",
       "parties": "Parties",
-      "moveTo": "Move to another side",
+      "moveTo": "Move to another team",
       "reset": "Reset sides",
-      "newSide": "New side",
+      "newSide": "New team",
       "exclude": "Exclude (count for no side)",
       "excluded": "Excluded (not counted)",
       "noAlliance": "no alliance",
-      "moveLeft": "Move to the previous side",
-      "moveRight": "Move to the next side (a new side from the last one)"
+      "dropNew": "Drop here for a new team",
+      "dropExclude": "Drop here to exclude",
+      "oneSided": "One-sided",
+      "internal": "Internal"
     },
     "cols": {
       "pilots": "Pilots",
@@ -94,7 +97,8 @@
     },
     "timeline": {
       "title": "ISK lost over time",
-      "axis": "{start} – {end} UTC, {minutes} min per interval"
+      "axis": "{start} – {end} UTC, {minutes} min per interval",
+      "internalHint": "A kill within the same alliance or corporation"
     },
     "links": {
       "title": "Why these are one battle",
@@ -102,8 +106,9 @@
       "kind": {
         "same-system": "Same system",
         "gate": "Stargates, {jumps} jumps",
-        "jump": "Jump or cyno, {ly} ly (could also be a wormhole)",
-        "wormhole": "Non-gate route (wormhole, abyssal filament or bridge)",
+        "bridge": "Possibly via jump bridge, {ly} ly",
+        "jump": "Capital jump or cyno bridge, {ly} ly",
+        "wormhole": "Non-gate route (wormhole or filament)",
         "same-fleet": "Same fleet core",
         "regroup": "Same system, regrouped and fought again",
         "straggler": "Stragglers picked off after a big fight",
@@ -243,6 +248,31 @@
       "returned": "{count} back from {side}",
       "add": "Add",
       "addAll": "Add all"
+    },
+    "progress": {
+      "kill": "Reading killmail {done}/{total}",
+      "windowOf": "Reading kills: system {done}/{total} ({kills} so far)",
+      "window": "Reading kills…",
+      "windowMore": "Reading kills… ({kills} so far)",
+      "zkillPages": "Fetching from zKillboard: page {done} ({kills} kills so far)",
+      "values": "Valuing: {done} of {total} item types priced",
+      "track": "Tracking where each party went: alliance/corp {done}/{total} ({kills} kills so far)",
+      "labels": "Fetching names: {done}/{total}",
+      "zkb": "Filling in batches",
+      "zkbSlow": "zKillboard is slow, filling one by one {done}/{total}"
+    },
+    "internal": {
+      "tag": "Internal kill",
+      "note": "A kill within one organization: it has no sides and does not count as a battle."
+    },
+    "value": {
+      "estimate": "est.",
+      "estimateHint": "Estimated from the average hull price",
+      "includesEstimate": "incl. est."
+    },
+    "refill": {
+      "stopped": "{count} kills still missing data",
+      "retry": "Refresh"
     }
   }
 }

@@ -1,10 +1,10 @@
+import { partyIdOf } from '@/modules/battle-report/domain/sides';
 import { ref, watch, computed } from 'vue';
 import { buildComposition } from '@/modules/battle-report/domain/composition';
 import { computePilots } from '@/modules/battle-report/domain/pilots';
 import type { SideDamage } from '@/modules/battle-report/domain/pilots';
 import { zkillKillUrl, zkillShipUrl } from '@/modules/battle-report/domain/killList';
-import { OTHER_SIDE } from '@/modules/battle-report/domain/sides';
-import { OTHER_COLOR, sideColor } from '@/modules/battle-report/domain/colors';
+import { sideColor } from '@/modules/battle-report/domain/colors';
 import { editsToQuery } from '@/modules/battle-report/domain/battleEdits';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
@@ -100,7 +100,7 @@ export function useBrDetail(deps: BrDetailDeps) {
   const totalPilots = computed(() => rows.value.reduce((sum, row) => sum + row.stats.pilots, 0));
   const partyCategory = (key: string) =>
     key.startsWith('a:') ? 'alliances' : key.startsWith('p:') ? 'characters' : 'corporations';
-  const partyId = (key: string) => Number(key.slice(2));
+  const partyId = (key: string) => partyIdOf(key);
   /** 死过的船链到那条击杀，没死过的链到 zKill 的船型页 */
   const lossUrl = (killmailID: number | undefined, shipTypeID?: number): string | undefined =>
     killmailID ? zkillKillUrl(killmailID) : shipTypeID ? zkillShipUrl(shipTypeID) : undefined;
@@ -142,10 +142,7 @@ export function useBrDetail(deps: BrDetailDeps) {
       : value >= 1000
         ? `${(value / 1000).toFixed(1)}k`
         : String(Math.round(value));
-  const colorOfSide = (id: string): string => {
-    const index = rows.value.findIndex((row) => row.id === id);
-    return id === OTHER_SIDE ? OTHER_COLOR : sideColor(id, Math.max(0, index));
-  };
+  const colorOfSide = sideColor;
   return {
     detailTab,
     listMode,

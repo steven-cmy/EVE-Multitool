@@ -83,12 +83,18 @@ export interface EngagementOptions {
   minKills: number;
   /** 聚类之后按对手再拆一次 */
   splitByOpponent: boolean;
+  /** 内部击杀不参与聚类，原样放进 `isolated`；只有聚内部战斗时关掉 */
+  separateInternal: boolean;
   /** 单方组并入混战组时，两组时间范围最多相隔多久 */
   brawlAbsorbPadMs: number;
   /** 一起被打掉的联合舰队：主力组至少几封、最长跨度、前后放宽多久 */
   fleetWipeMinKills: number;
   fleetWipeMaxSpanMs: number;
   fleetWipePadMs: number;
+  /** 蹲点吸收：两个单方组时间间隔不超过它，且有同一个攻击者、位置相近时合并 */
+  campAbsorbGapMs: number;
+  /** 蹲点吸收合并后的最长跨度 */
+  campAbsorbMaxSpanMs: number;
   /** 虫洞里同时被清的几方：每组至少几封、时间重叠占较短一组跨度的比例 */
   siegeMinKills: number;
   siegeOverlap: number;
@@ -104,10 +110,13 @@ export const DEFAULT_ENGAGEMENT_OPTIONS: EngagementOptions = {
   maxDistanceMeters: 10_000_000,
   minKills: 2,
   splitByOpponent: true,
+  separateInternal: true,
   brawlAbsorbPadMs: 5 * 60_000,
   fleetWipeMinKills: 5,
   fleetWipeMaxSpanMs: 10 * 60_000,
   fleetWipePadMs: 60_000,
+  campAbsorbGapMs: 5 * 60_000,
+  campAbsorbMaxSpanMs: 3 * 3_600_000,
   siegeMinKills: 5,
   siegeOverlap: 0.5,
   env: battleEnv,
@@ -122,11 +131,13 @@ export interface Engagement {
   endedAt: string;
   /** 按时间从早到晚 */
   kills: BattleKill[];
+  /** 其中由蹲点吸收并进来的击杀 */
+  campAbsorbedKillIds?: number[];
 }
 
 export interface EngagementResult {
   engagements: Engagement[];
-  /** 没凑够 minKills 的击杀（孤立击杀） */
+  /** 没凑够 minKills 的击杀（孤立击杀），以及全部内部击杀（不参与聚类，合并完战斗后再挂回） */
   isolated: BattleKill[];
 }
 
@@ -162,9 +173,45 @@ const distance = (a: NonNullable<BattleKill['position']>, b: NonNullable<BattleK
  * NPC 击杀照常进战报和损失统计，但只和 NPC 击杀连成遭遇、战斗。
  */
 export const isNpcKill = (kill: BattleKill): boolean =>
-  !kill.attackers.some((attacker) => attacker.characterID);
+  !kill.byStructure && !kill.attackers.some((attacker) => attacker.characterID);
 
 export const isPvpKill = (kill: BattleKill): boolean => !isNpcKill(kill);
+
+/**
+ * 内部击杀：受害者和全部玩家攻击者属于同一组织（联盟；受害者没有联盟时看军团，NPC 军团不算）。
+ * 不看 zkb.awox：zKill 只要有一个攻击者和受害者同组织就标，混战里的误伤也会带上。
+ */
+export function isInternalKill(kill: BattleKill): boolean {
+  const players = kill.attackers.filter((attacker) => attacker.characterID);
+  if (!players.length) return false;
+  const { allianceID, corporationID } = kill.victim;
+  if (allianceID) return players.every((attacker) => attacker.allianceID === allianceID);
+  if (!corporationID || corporationID < NPC_CORPORATION_MAX_ID) return false;
+  return players.every((attacker) => attacker.corporationID === corporationID);
+}
+
+/** 不在内部战斗里的内部击杀：只计受害方的损失，不参与分方和连接 */
+export const isSidelessInternal = (kill: BattleKill): boolean =>
+  !kill.internalBattle && isInternalKill(kill);
+
+/** 分方、连接时不看的击杀：带 awox 标记的和内部击杀；内部战斗里的照常看 */
+export const isSidelessKill = (kill: BattleKill): boolean =>
+  !kill.internalBattle && (!!kill.zkb?.awox || isInternalKill(kill));
+
+/** 去掉内部战斗加上的标记和归属键 */
+export function withoutInternalMarks(kill: BattleKill): BattleKill {
+  if (!kill.internalBattle && !kill.byStructure) return kill;
+  const plain = <T extends { party?: string }>(who: T): T => {
+    const copy = { ...who };
+    delete copy.party;
+    return copy;
+  };
+  const rest = { ...kill, victim: plain(kill.victim), attackers: kill.attackers.map(plain) };
+  delete rest.internalBattle;
+  delete rest.perPilot;
+  delete rest.byStructure;
+  return rest;
+}
 
 /** 整场都是 NPC 击杀 */
 export const isNpcOnly = (kills: readonly BattleKill[]): boolean =>
@@ -259,11 +306,67 @@ const countShared = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): number => {
   return count;
 };
 
+/** 时间上最接近的一对击杀（两组各取一封）是否在同一处；缺位置的不算 */
+function sameSpot(x: GroupInfo, y: GroupInfo, maxDistanceMeters: number): boolean {
+  let best = Infinity;
+  let near = false;
+  for (const a of x.kills) {
+    for (const b of y.kills) {
+      const gap = Math.abs(Date.parse(a.time) - Date.parse(b.time));
+      if (gap > best) continue;
+      const here =
+        !!a.position && !!b.position && distance(a.position, b.position) <= maxDistanceMeters;
+      near = gap < best ? here : near || here;
+      best = gap;
+    }
+  }
+  return near;
+}
+
+/**
+ * 蹲点吸收：同一个人在同一处接连打了几拨互不相干的人，这几个单方组算一场。
+ * 只认攻击者角色相同（不看阵营），可以连锁。
+ * 每次合并里击杀少的那组（一样多时开始晚的）记进 `absorbed`。
+ */
+function absorbCamp(
+  groups: GroupInfo[],
+  options: EngagementOptions,
+  absorbed: Set<number>,
+): GroupInfo[] {
+  const gap = options.campAbsorbGapMs;
+  let remaining = groups;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    outer: for (let i = 0; i < remaining.length; i += 1) {
+      const x = remaining[i]!;
+      for (let j = i + 1; j < remaining.length; j += 1) {
+        const y = remaining[j]!;
+        if (y.start - x.end > gap || x.start - y.end > gap) continue;
+        const span = Math.max(x.end, y.end) - Math.min(x.start, y.start);
+        if (span > options.campAbsorbMaxSpanMs) continue;
+        if (!intersects(x.attackerChars, y.attackerChars)) continue;
+        if (!sameSpot(x, y, options.maxDistanceMeters)) continue;
+        remaining = remaining.filter((_, index) => index !== i && index !== j);
+        remaining.push(infoOf([...x.kills, ...y.kills], options.env));
+        const xIsHost =
+          x.kills.length > y.kills.length ||
+          (x.kills.length === y.kills.length && x.start <= y.start);
+        for (const kill of (xIsHost ? y : x).kills) absorbed.add(kill.killmailID);
+        changed = true;
+        break outer;
+      }
+    }
+  }
+  return remaining;
+}
+
 /** 按对手把一个时空聚类拆成几组：每组 = 同一拨人的陆续损失、互有损失的混战，以及混战里被卷进来的第三方 */
 function splitCluster(
   list: BattleKill[],
   systemID: number,
   options: EngagementOptions,
+  absorbedKillIds: Set<number>,
 ): BattleKill[][] {
   const count = list.length;
   const parent = list.map((_, index) => index);
@@ -406,8 +509,10 @@ function splitCluster(
     wiped.push(result);
   }
 
+  // 蹲点吸收
+  let remaining = absorbCamp(wiped, options, absorbedKillIds);
+
   // 虫洞里同时被清的几方
-  let remaining = wiped;
   if (options.isResidentialWormhole(systemID)) {
     let changed = true;
     while (changed) {
@@ -499,7 +604,12 @@ export function clusterEngagements(
 
   // 玩家击杀和 NPC 击杀分开聚类
   const bySystem = new Map<string, BattleKill[]>();
+  const internal: BattleKill[] = [];
   for (const kill of kills) {
+    if (options.separateInternal && isInternalKill(kill)) {
+      internal.push(withoutInternalMarks(kill));
+      continue;
+    }
     const key = `${kill.solarSystemID}:${isNpcKill(kill) ? 'npc' : 'player'}`;
     const list = bySystem.get(key) ?? [];
     list.push(kill);
@@ -513,12 +623,13 @@ export function clusterEngagements(
     const { solarSystemID } = list[0]!;
     const npc = isNpcKill(list[0]!);
     const groups = connectedByTime(list, options);
+    const absorbed = new Set<number>();
 
     const finalGroups = groups.flatMap((group) =>
       options.splitByOpponent && group.length > 1
         ? npc
           ? splitByVictim(group)
-          : splitCluster(group, solarSystemID, options)
+          : splitCluster(group, solarSystemID, options, absorbed)
         : [group],
     );
     // 拆分后的组只用自己的击杀再连一遍：不相干的击杀不能把同一组的时间串起来
@@ -527,7 +638,12 @@ export function clusterEngagements(
         isolated.push(...group);
         continue;
       }
+      const marked = group.filter((kill) => absorbed.has(kill.killmailID));
       engagements.push({
+        // 整组都是并进来的（主组被时间距离拆开了）就不算吸收
+        ...(marked.length > 0 && marked.length < group.length
+          ? { campAbsorbedKillIds: marked.map((kill) => kill.killmailID) }
+          : {}),
         id: group[0]!.killmailID,
         solarSystemID,
         startedAt: group[0]!.time,
@@ -538,6 +654,7 @@ export function clusterEngagements(
   }
 
   engagements.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+  isolated.push(...internal);
   return { engagements, isolated };
 }
 

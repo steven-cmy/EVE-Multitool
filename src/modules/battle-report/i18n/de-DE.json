@@ -42,7 +42,6 @@
       "partyNotFound": "Keine Allianz oder Corporation namens „{name}“ (genauer Name, ID oder Link nötig)."
     },
     "status": {
-      "zkbFilling": "Punkte, Wert und weitere zKillboard-Daten für {count} Kills werden noch auf dem Server nachgeladen; die Seite aktualisiert sich selbst.",
       "loading": "Killmails werden von zKillboard geladen…",
       "tracking": "Die wichtigsten Parteien werden über Systeme hinweg verfolgt…",
       "manyKills": "{count} Killmails in diesem Zeitraum – ein kürzerer lädt schneller und liest sich besser."
@@ -52,25 +51,29 @@
       "none": "Um diese Zeit wurden keine Gefechte gefunden. Killmails, die jünger als 5 Minuten sind, sind noch nicht verfügbar.",
       "window": "Gesucht wurde von {from} bis {to} UTC in {system}.",
       "isolated": "{count} Kills bildeten kein Gefecht.",
-      "item": "{kills} Kills · {isk} ISK"
+      "item": "{kills} Kills · {isk} ISK",
+      "internalIsolated": "Davon interne Abschüsse: {count}."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} Kills · {isk} ISK zerstört · {points} Punkte",
       "sideColumn": "Seite",
-      "side": "Seite {n}",
+      "team": "Team {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Andere",
       "shipLine": "{flown} eingesetzt, {lost} verloren",
       "pods": "Verlorene Kapseln: {count}",
       "parties": "Allianzen/Corporations",
-      "moveTo": "Zu anderer Seite verschieben",
+      "moveTo": "In ein anderes Team verschieben",
       "reset": "Seiten zurücksetzen",
-      "newSide": "Neue Seite",
+      "newSide": "Neues Team",
       "exclude": "Ausschließen (keiner Seite zählen)",
       "excluded": "Ausgeschlossen (nicht gezählt)",
       "noAlliance": "keine Allianz",
-      "moveLeft": "Zur vorherigen Seite",
-      "moveRight": "Zur nächsten Seite (von der letzten aus eine neue)"
+      "dropNew": "Hier ablegen für ein neues Team",
+      "dropExclude": "Hier ablegen zum Ausschließen",
+      "oneSided": "Einseitig",
+      "internal": "Intern"
     },
     "cols": {
       "pilots": "Piloten",
@@ -94,7 +97,8 @@
     },
     "timeline": {
       "title": "Verlorene ISK im Zeitverlauf",
-      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt"
+      "axis": "{start} – {end} UTC, {minutes} Min. pro Zeitabschnitt",
+      "internalHint": "Abschuss innerhalb derselben Allianz oder Corporation"
     },
     "links": {
       "title": "Warum das eine Schlacht ist",
@@ -102,8 +106,9 @@
       "kind": {
         "same-system": "Gleiches System",
         "gate": "Sternentore, {jumps} Sprünge",
-        "jump": "Sprung oder Cyno, {ly} LJ (könnte auch ein Wurmloch sein)",
-        "wormhole": "Weg ohne Sternentor (Wurmloch, Abyssal-Filament oder Brücke)",
+        "bridge": "Möglicherweise per Sprungbrücke, {ly} LJ",
+        "jump": "Capital-Sprung oder Cyno-Brücke, {ly} LJ",
+        "wormhole": "Weg ohne Sternentor (Wurmloch oder Filament)",
         "same-fleet": "Gleicher Flottenkern",
         "regroup": "Dasselbe System, neu formiert und weitergekämpft",
         "straggler": "Nachzügler nach einem großen Kampf abgeschossen",
@@ -243,6 +248,31 @@
       "returned": "{count} von {side} zurück",
       "add": "Hinzufügen",
       "addAll": "Alle hinzufügen"
+    },
+    "progress": {
+      "kill": "Lese Killmail {done}/{total}",
+      "windowOf": "Lese Abschüsse: System {done}/{total} (bisher {kills})",
+      "window": "Lese Abschüsse…",
+      "windowMore": "Lese Abschüsse… (bisher {kills})",
+      "zkillPages": "Lade von zKillboard: Seite {done} (bisher {kills} Abschüsse)",
+      "values": "Bewertung: {done} von {total} Gegenstandstypen geladen",
+      "track": "Verfolge die Parteien: Allianz/Corp {done}/{total} (bisher {kills} Abschüsse)",
+      "labels": "Lade Namen: {done}/{total}",
+      "zkb": "Ergänzung in Stapeln",
+      "zkbSlow": "zKillboard antwortet langsam, Ergänzung einzeln {done}/{total}"
+    },
+    "internal": {
+      "tag": "Interner Abschuss",
+      "note": "Ein Abschuss innerhalb einer Organisation: Er hat keine Seiten und zählt nicht als Gefecht."
+    },
+    "value": {
+      "estimate": "geschätzt",
+      "estimateHint": "Aus dem durchschnittlichen Rumpfpreis geschätzt",
+      "includesEstimate": "mit Schätzung"
+    },
+    "refill": {
+      "stopped": "{count} Kills noch ohne Daten",
+      "retry": "Aktualisieren"
     }
   }
 }

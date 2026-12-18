@@ -42,7 +42,6 @@
       "partyNotFound": "找不到名为「{name}」的联盟或军团（需要完整名称、ID 或链接）。"
     },
     "status": {
-      "zkbFilling": "还有 {count} 封击毁报告的点数、价值等数据正在后台补全，页面会自动更新。",
       "loading": "正在从 zKillboard 获取击毁报告…",
       "tracking": "正在跨星系跟踪主要各方…",
       "manyKills": "这个区间里有 {count} 封击毁，缩短区间会更快也更好读。"
@@ -52,25 +51,29 @@
       "none": "该时间附近没有找到遭遇。不足 5 分钟的击毁报告暂时还取不到。",
       "window": "在 {system} 搜索了 {from} 至 {to}（UTC）。",
       "isolated": "有 {count} 封击毁没有形成遭遇。",
-      "item": "{kills} 次击毁 · {isk} ISK"
+      "item": "{kills} 次击毁 · {isk} ISK",
+      "internalIsolated": "其中 {count} 封是内部击杀。"
     },
     "detail": {
       "span": "{start} – {end}（UTC）· {system}",
       "summary": "{kills} 次击毁 · 击毁 {isk} ISK · {points} 点",
       "sideColumn": "阵营",
-      "side": "第 {n} 方",
+      "team": "{name} 团队",
+      "teamLettered": "{team} {letter}",
       "other": "其他",
       "shipLine": "出场 {flown}，损失 {lost}",
       "pods": "损失胶囊：{count}",
       "parties": "联盟/军团",
-      "moveTo": "移到另一方",
+      "moveTo": "移到另一团队",
       "reset": "重置阵营",
-      "newSide": "新建一方",
+      "newSide": "新建团队",
       "exclude": "排除（不计入任何一边）",
       "excluded": "已排除（不计入统计）",
       "noAlliance": "无联盟",
-      "moveLeft": "移到上一方",
-      "moveRight": "移到下一方（最后一方再点会新建一方）"
+      "dropNew": "拖到这里新建团队",
+      "dropExclude": "拖到这里排除",
+      "oneSided": "单方面",
+      "internal": "内部"
     },
     "cols": {
       "pilots": "飞行员",
@@ -94,7 +97,8 @@
     },
     "timeline": {
       "title": "各时段损失 ISK",
-      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟"
+      "axis": "{start} – {end}（UTC），每个时段 {minutes} 分钟",
+      "internalHint": "同一联盟/军团内部的击杀"
     },
     "links": {
       "title": "为什么算同一场战斗",
@@ -102,8 +106,9 @@
       "kind": {
         "same-system": "同一星系",
         "gate": "星门，{jumps} 跳",
-        "jump": "跳跃或诱导传送，{ly} 光年（也可能是虫洞）",
-        "wormhole": "非星门路线（虫洞、深渊纤维或桥接）",
+        "bridge": "可能经由跳桥，{ly} 光年",
+        "jump": "旗舰跳跃或诱导传送，{ly} 光年",
+        "wormhole": "非星门路线（虫洞或纤维）",
         "same-fleet": "同一批主力",
         "regroup": "同一星系，整队后再打",
         "straggler": "大战后的零星补刀",
@@ -243,6 +248,31 @@
       "returned": "{side} 回来 {count} 人",
       "add": "加入",
       "addAll": "全部加入"
+    },
+    "progress": {
+      "kill": "正在读取击毁报告：第 {done}/{total} 封",
+      "windowOf": "正在读取击杀：第 {done}/{total} 个星系（已取 {kills} 封）",
+      "window": "正在读取击杀…",
+      "windowMore": "正在读取击杀…（已取 {kills} 封）",
+      "zkillPages": "正在从 zKillboard 补取：第 {done} 页（已取 {kills} 封）",
+      "values": "估价 已取 {done} / 共 {total} 种物品",
+      "track": "正在追踪各方去向：第 {done}/{total} 个联盟/军团（已取 {kills} 封）",
+      "labels": "正在取名字：{done}/{total}",
+      "zkb": "批量补全",
+      "zkbSlow": "zKillboard 响应慢，逐封补全 {done}/{total}"
+    },
+    "internal": {
+      "tag": "内部击杀",
+      "note": "同一组织内部的击杀，不分边，也不算作战斗。"
+    },
+    "value": {
+      "estimate": "估算",
+      "estimateHint": "按舰体均价估算",
+      "includesEstimate": "含估算"
+    },
+    "refill": {
+      "stopped": "还有 {count} 封未补全",
+      "retry": "刷新"
     }
   }
 }

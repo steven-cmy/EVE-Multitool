@@ -42,7 +42,6 @@
       "partyNotFound": "\"{name}\" 얼라이언스/코퍼레이션을 찾을 수 없습니다 (정확한 이름, ID, 링크 필요)."
     },
     "status": {
-      "zkbFilling": "킬메일 {count}건의 포인트, 가치 등 zKillboard 데이터를 서버에서 채우는 중입니다. 페이지가 자동으로 갱신됩니다.",
       "loading": "zKillboard에서 킬메일을 가져오는 중…",
       "tracking": "주요 세력을 성계를 넘나들며 추적하는 중…",
       "manyKills": "이 기간에 킬메일이 {count}건입니다. 더 짧게 하면 빠르고 보기 좋습니다."
@@ -52,25 +51,29 @@
       "none": "그 시각 근처에서 교전을 찾지 못했습니다. 5분이 지나지 않은 킬메일은 아직 가져올 수 없습니다.",
       "window": "{system}에서 {from}부터 {to}(UTC)까지 검색했습니다.",
       "isolated": "킬 {count}건은 교전으로 묶이지 않았습니다.",
-      "item": "킬 {kills}건 · {isk} ISK"
+      "item": "킬 {kills}건 · {isk} ISK",
+      "internalIsolated": "그중 내부 킬은 {count}건입니다."
     },
     "detail": {
       "span": "{start} – {end}(UTC) · {system}",
       "summary": "킬 {kills}건 · 격파 {isk} ISK · {points}점",
       "sideColumn": "진영",
-      "side": "{n}번째 진영",
+      "team": "{name} 팀",
+      "teamLettered": "{team} {letter}",
       "other": "기타",
       "shipLine": "출격 {flown}, 손실 {lost}",
       "pods": "손실한 캡슐: {count}",
       "parties": "얼라이언스/코퍼레이션",
-      "moveTo": "다른 진영으로 이동",
+      "moveTo": "다른 팀으로 이동",
       "reset": "진영 초기화",
-      "newSide": "새 진영",
+      "newSide": "새 팀",
       "exclude": "제외(어느 편에도 포함 안 함)",
       "excluded": "제외됨(집계 안 함)",
       "noAlliance": "얼라이언스 없음",
-      "moveLeft": "이전 진영으로 이동",
-      "moveRight": "다음 진영으로 이동 (마지막에서는 새 진영)"
+      "dropNew": "여기에 놓아 새 팀 만들기",
+      "dropExclude": "여기에 놓아 제외",
+      "oneSided": "일방적",
+      "internal": "내부"
     },
     "cols": {
       "pilots": "파일럿",
@@ -94,7 +97,8 @@
     },
     "timeline": {
       "title": "시간대별 손실 ISK",
-      "axis": "{start} – {end}(UTC), 구간당 {minutes}분"
+      "axis": "{start} – {end}(UTC), 구간당 {minutes}분",
+      "internalHint": "같은 얼라이언스/코퍼레이션 내부의 킬"
     },
     "links": {
       "title": "같은 전투로 보는 이유",
@@ -102,8 +106,9 @@
       "kind": {
         "same-system": "같은 성계",
         "gate": "스타게이트, {jumps}점프",
-        "jump": "점프 또는 사이노, {ly}광년 (웜홀일 수도 있음)",
-        "wormhole": "게이트 없는 경로 (웜홀, 어비설 필라멘트 또는 브리지)",
+        "bridge": "점프 브리지 경유 가능성, {ly}광년",
+        "jump": "캐피털 점프 또는 사이노 브리지, {ly}광년",
+        "wormhole": "게이트 없는 경로 (웜홀 또는 필라멘트)",
         "same-fleet": "같은 주력 인원",
         "regroup": "같은 성계에서 재집결해 다시 교전",
         "straggler": "대규모 전투 뒤 낙오자 격파",
@@ -243,6 +248,31 @@
       "returned": "{side}에서 {count}명 복귀",
       "add": "추가",
       "addAll": "모두 추가"
+    },
+    "progress": {
+      "kill": "킬메일 읽는 중: {done}/{total}",
+      "windowOf": "킬 읽는 중: 성계 {done}/{total} ({kills}건 수집)",
+      "window": "킬 읽는 중…",
+      "windowMore": "킬 읽는 중… ({kills}건 수집)",
+      "zkillPages": "zKillboard에서 가져오는 중: {done}페이지 ({kills}건 수집)",
+      "values": "가치 계산: 아이템 {total}종 중 {done}종 조회",
+      "track": "각 세력 추적 중: 얼라이언스/코퍼레이션 {done}/{total} ({kills}건 수집)",
+      "labels": "이름 가져오는 중: {done}/{total}",
+      "zkb": "일괄 보완 중",
+      "zkbSlow": "zKillboard 응답이 느려 하나씩 보완 중 {done}/{total}"
+    },
+    "internal": {
+      "tag": "내부 킬",
+      "note": "같은 조직 내부의 킬입니다. 진영을 나누지 않고 전투로 세지 않습니다."
+    },
+    "value": {
+      "estimate": "추정",
+      "estimateHint": "선체 평균가로 추정",
+      "includesEstimate": "추정 포함"
+    },
+    "refill": {
+      "stopped": "{count}건이 아직 보충되지 않았습니다",
+      "retry": "새로고침"
     }
   }
 }

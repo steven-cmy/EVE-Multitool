@@ -104,6 +104,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/heat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 最近一段时间里每个星系的击杀汇总，给星图着色用。 */
+        get: operations["heat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/ids": {
         parameters: {
             query?: never;
@@ -675,6 +692,42 @@ export interface components {
             /** Format: int64 */
             shipTypeID?: number | null;
         };
+        /** @description 全图热度：只列有击杀的星系。 */
+        KillHeat: {
+            /**
+             * Format: int64
+             * @description 生成时间（秒级时间戳），也是窗口的终点
+             */
+            generatedAt: number;
+            /** Format: int32 */
+            hours: number;
+            systems: components["schemas"]["KillHeatSystem"][];
+        };
+        /** @description 一个星系在时间窗口内的击杀汇总。 */
+        KillHeatSystem: {
+            /**
+             * Format: int64
+             * @description 全部击杀
+             */
+            kills: number;
+            /**
+             * Format: int64
+             * @description 其中只被 NPC 打掉的
+             */
+            npcKills: number;
+            /**
+             * Format: int64
+             * @description 其中被打掉的是逃生舱
+             */
+            podKills: number;
+            /** Format: int64 */
+            systemId: number;
+            /**
+             * Format: double
+             * @description 损失价值合计（ISK）；还没从 zKill 补到价值的击杀按 0 计
+             */
+            value: number;
+        };
         KillItem: {
             /** Format: int64 */
             quantity: number;
@@ -797,9 +850,44 @@ export interface components {
             shortDays: number;
             /**
              * Format: int64
+             * @description 批量补 zkb 累计发出的请求数
+             */
+            zkbBatchFetches: number;
+            /**
+             * Format: int64
+             * @description 批量查询累计补到 zkb 的封数
+             */
+            zkbBatchFilled: number;
+            /**
+             * Format: int64
+             * @description 批量查询累计新入库的封数
+             */
+            zkbBatchInserted: number;
+            /**
+             * Format: int64
              * @description 排队等着向 zKill 懒取 zkb（点数、价值等）的击杀数
              */
             zkbQueue: number;
+            /**
+             * Format: int64
+             * @description 等着在后台重试一次的批量查询数
+             */
+            zkbRetryPending: number;
+            /**
+             * Format: int64
+             * @description 其中已经补上的累计封数
+             */
+            zkbSlowFilled: number;
+            /**
+             * Format: int64
+             * @description 因此改走逐封的击杀累计封数
+             */
+            zkbSlowKills: number;
+            /**
+             * Format: int64
+             * @description 超时或出错、改走逐封的批量查询累计次数
+             */
+            zkbSlowQueries: number;
         };
         LogBufferInfo: {
             capacity: number;
@@ -1303,6 +1391,36 @@ export interface operations {
             };
             /** @description 还没取到过 */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    heat: {
+        parameters: {
+            query?: {
+                /** @description 往前看多少小时，1 到 168，默认 24 */
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 各星系汇总 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillHeat"];
+                };
+            };
+            /** @description hours 超出 1..168 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

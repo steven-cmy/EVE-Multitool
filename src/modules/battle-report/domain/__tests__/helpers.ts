@@ -95,6 +95,9 @@ export interface FakeNodeInput {
   center?: [number, number, number];
 }
 
+const partiesFrom = (input: FakeNodeInput) =>
+  new Map(Object.entries(input.parties ?? { 1: 1 }).map(([k, v]) => [Number(k), v]));
+
 /** 直接指定判断要用的各项，不经过击杀 */
 export const fakeNode = (input: FakeNodeInput = {}): Node => {
   const id = input.id ?? nextId++;
@@ -113,7 +116,8 @@ export const fakeNode = (input: FakeNodeInput = {}): Node => {
     start,
     end,
     who,
-    parties: new Map(Object.entries(input.parties ?? { 1: 1 }).map(([k, v]) => [Number(k), v])),
+    parties: partiesFrom(input),
+    localParties: partiesFrom(input),
     kills,
     attackers: new Set(input.attackers ?? [...who]),
     attackerSides: new Set(input.attackerSides ?? []),

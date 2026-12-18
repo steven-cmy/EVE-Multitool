@@ -119,6 +119,7 @@
           </n-button>
         </div>
         <p v-if="error" class="br-error" role="alert">{{ error }}</p>
+        <BrProgress v-else-if="loading && progress" :info="progress" />
         <p v-else-if="loading" class="br-note">{{ $t('br.status.loading') }}</p>
         <p v-if="rangeNote && !loading" class="br-note">{{ rangeNote }}</p>
       </div>
@@ -147,10 +148,20 @@
           <span>{{ $t('br.save.viewing', { time: formatUtc(sharedAt * 1000) }) }}</span>
           <n-button size="small" @click="requery">{{ $t('br.save.openLive') }}</n-button>
         </div>
-        <p v-if="expanding" class="br-note">{{ $t('br.status.tracking') }}</p>
-        <p v-if="zkbPending > 0" class="br-note" role="status">
-          {{ $t('br.status.zkbFilling', { count: zkbPending }) }}
-        </p>
+        <template v-if="expanding && !loading">
+          <BrProgress v-if="progress" :info="progress" />
+          <p v-else class="br-note">{{ $t('br.status.tracking') }}</p>
+        </template>
+        <div v-if="zkbBar && !loading && !(expanding && progress)" class="br-refill">
+          <BrProgress
+            :info="{ stage: 'zkb', done: zkbBar.done, total: zkbBar.total }"
+            :stopped="zkbBar.stopped"
+            :slow="zkbBar.slow"
+          />
+          <n-button v-if="zkbBar.stopped" size="small" @click="retryZkb">
+            {{ $t('br.refill.retry') }}
+          </n-button>
+        </div>
         <p v-if="expandError" class="br-error" role="alert">{{ expandError }}</p>
         <p class="br-note">
           {{
@@ -160,11 +171,39 @@
               system: systemName(searchedSystem),
             })
           }}
-          <template v-if="result.isolated.length">
-            {{ $t('br.results.isolated', { count: result.isolated.length }) }}
+          <template v-if="isolatedShown.length">
+            {{ $t('br.results.isolated', { count: isolatedShown.length }) }}
+          </template>
+          <template v-if="internalIsolated">
+            {{ $t('br.results.internalIsolated', { count: internalIsolated }) }}
           </template>
         </p>
-        <p v-if="!units.length && !expanding" class="br-note">{{ $t('br.results.none') }}</p>
+        <section v-if="loneInternal" class="br-internal">
+          <p>
+            <span class="br-tag">{{ $t('br.internal.tag') }}</span>
+            {{ $t('br.internal.note') }}
+          </p>
+          <a
+            class="br-zk br-internal-kill"
+            :href="zkillKillUrl(loneInternal.killmailID)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <EveImage category="types" :id="loneInternal.victim.shipTypeID" :size="32" />
+            <span class="num">{{ formatUtc(Date.parse(loneInternal.time)) }}</span>
+            <span>{{ systemName(loneInternal.solarSystemID) }}</span>
+            <span v-if="loneInternal.victim.characterID">{{
+              nameOf(loneInternal.victim.characterID)
+            }}</span>
+            <span v-if="loneInternal.victim.allianceID || loneInternal.victim.corporationID">{{
+              nameOf((loneInternal.victim.allianceID ?? loneInternal.victim.corporationID)!)
+            }}</span>
+            <span class="num">{{
+              formatCompactPrice(loneInternal.zkb?.totalValue ?? loneInternal.iskValue)
+            }}</span>
+          </a>
+        </section>
+        <p v-else-if="!units.length && !expanding" class="br-note">{{ $t('br.results.none') }}</p>
 
         <div v-else-if="units.length" class="br-layout">
           <aside class="br-list" :aria-label="$t('br.results.title')">
@@ -208,6 +247,7 @@
                           isk: formatCompactPrice(entry.isk),
                         })
                       }}
+                      <EstimateTag v-if="entry.estimated" total />
                     </span>
                     <span v-if="entry.unit.merged" class="br-tag">{{
                       $t('br.similar.merged', { count: entry.unit.merged.length })
@@ -221,7 +261,15 @@
           <div v-if="current" class="br-detail">
             <header class="br-head">
               <div>
-                <h2>{{ systemList(current.unit.systems) }}</h2>
+                <h2>
+                  {{ systemList(current.unit.systems) }}
+                  <span v-if="current.unit.internal" class="br-tag br-one-sided">{{
+                    $t('br.detail.internal')
+                  }}</span>
+                  <span v-if="current.analysis.oneSided" class="br-tag br-one-sided">{{
+                    $t('br.detail.oneSided')
+                  }}</span>
+                </h2>
                 <p class="br-note">
                   {{
                     $t('br.detail.span', {
@@ -238,9 +286,11 @@
                 </p>
               </div>
               <div class="br-head-totals">
-                <span>{{
-                  $t('br.head.totalLost', { isk: formatCompactPrice(current.analysis.iskTotal) })
-                }}</span>
+                <span
+                  >{{
+                    $t('br.head.totalLost', { isk: formatCompactPrice(current.analysis.iskTotal) })
+                  }}<EstimateTag v-if="current.analysis.iskEstimated" total
+                /></span>
                 <span>{{ $t('br.head.pilots', { count: totalPilots }) }}</span>
                 <span>{{ $t('br.head.kills', { count: current.unit.kills.length }) }}</span>
                 <template
@@ -335,12 +385,19 @@
               </ul>
             </section>
 
-            <div class="br-teams">
+            <div
+              v-edge-fade="current.unit.id"
+              class="br-teams"
+              :class="{ 'is-dragging': dragging }"
+              data-drag-teams
+            >
               <section
-                v-for="(row, index) in rows"
+                v-for="row in rows"
                 :key="row.id"
                 class="br-team"
-                :style="{ '--side': sideColor(row.id, index) }"
+                :class="{ 'is-over': over === row.id && dragging?.from !== row.id }"
+                :data-drop-side="row.id"
+                :style="{ '--side': sideColor(row.id) }"
               >
                 <h3 class="br-team-head">
                   {{ row.label }}
@@ -349,11 +406,17 @@
                 <dl class="br-team-stats">
                   <div>
                     <dt>{{ $t('br.cols.iskLost') }}</dt>
-                    <dd class="num">{{ formatCompactPrice(row.stats.iskLost) }}</dd>
+                    <dd class="num">
+                      {{ formatCompactPrice(row.stats.iskLost)
+                      }}<EstimateTag v-if="row.stats.lostEstimated" total />
+                    </dd>
                   </div>
                   <div>
                     <dt>{{ $t('br.cols.iskKilled') }}</dt>
-                    <dd class="num">{{ formatCompactPrice(row.stats.iskKilled) }}</dd>
+                    <dd class="num">
+                      {{ formatCompactPrice(row.stats.iskKilled)
+                      }}<EstimateTag v-if="row.stats.killedEstimated" total />
+                    </dd>
                   </div>
                   <div>
                     <dt>{{ $t('br.cols.efficiency') }}</dt>
@@ -376,10 +439,22 @@
                   </div>
                 </dl>
                 <ul class="br-groups">
-                  <li v-if="row.partyKeys.includes('npc')">
+                  <li
+                    v-if="row.partyKeys.includes('npc')"
+                    class="br-drag"
+                    :class="{ 'is-source': dragging?.party === 'npc' }"
+                    @pointerdown="onPointerDown($event, 'npc', row.id)"
+                  >
                     <span class="br-group-name">NPC</span>
                   </li>
-                  <li v-for="group in pilotData.get(row.id)?.groups ?? []" :key="group.party">
+                  <li
+                    v-for="group in pilotData.get(row.id)?.groups ?? []"
+                    :key="group.party"
+                    class="br-drag"
+                    :class="{ 'is-source': dragging?.party === group.party }"
+                    @pointerdown="onPointerDown($event, group.party, row.id)"
+                    @dragstart.prevent
+                  >
                     <EveImage
                       :category="partyCategory(group.party)"
                       :id="partyId(group.party)"
@@ -389,6 +464,7 @@
                     <span class="br-group-count">({{ group.pilots }})</span>
                     <a
                       class="br-zk br-group-name"
+                      draggable="false"
                       :href="zkillPartyUrl(group.party)"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -406,6 +482,7 @@
                         <template v-if="i">, </template>
                         <a
                           class="br-zk"
+                          draggable="false"
                           :href="zkillEntityUrl('corporation', corpID)"
                           target="_blank"
                           rel="noopener noreferrer"
@@ -432,27 +509,6 @@
                   <summary>{{ $t('br.detail.parties') }}</summary>
                   <ul>
                     <li v-for="key in row.partyKeys" :key="key">
-                      <button
-                        type="button"
-                        class="br-arrow"
-                        :disabled="index === 0"
-                        :title="$t('br.detail.moveLeft')"
-                        :aria-label="$t('br.detail.moveLeft')"
-                        @click="moveParty(key, rows[index - 1]!.id)"
-                      >
-                        ◀
-                      </button>
-                      <button
-                        type="button"
-                        class="br-arrow"
-                        :title="$t('br.detail.moveRight')"
-                        :aria-label="$t('br.detail.moveRight')"
-                        @click="
-                          moveParty(key, index === rows.length - 1 ? NEW_SIDE : rows[index + 1]!.id)
-                        "
-                      >
-                        ▶
-                      </button>
                       <span>{{ partyName(key) }}</span>
                       <select
                         :value="row.id"
@@ -469,11 +525,30 @@
                   </ul>
                 </details>
               </section>
+              <div
+                v-if="dragging"
+                class="br-team br-drop-zone"
+                :class="{ 'is-over': over === NEW_SIDE }"
+                :data-drop-side="NEW_SIDE"
+              >
+                {{ $t('br.detail.dropNew') }}
+              </div>
             </div>
-            <section v-if="current.analysis.excluded.length" class="br-excluded">
+            <section
+              v-if="current.analysis.excluded.length"
+              class="br-excluded"
+              :class="{ 'is-over': over === EXCLUDED_SIDE && dragging?.from !== EXCLUDED_SIDE }"
+              :data-drop-side="EXCLUDED_SIDE"
+            >
               <h4>{{ $t('br.detail.excluded') }}</h4>
               <ul>
-                <li v-for="key in current.analysis.excluded" :key="key">
+                <li
+                  v-for="key in current.analysis.excluded"
+                  :key="key"
+                  class="br-drag"
+                  :class="{ 'is-source': dragging?.party === key }"
+                  @pointerdown="onPointerDown($event, key, EXCLUDED_SIDE)"
+                >
                   <span>{{ partyName(key) }}</span>
                   <select
                     :value="EXCLUDED_SIDE"
@@ -489,6 +564,14 @@
                 </li>
               </ul>
             </section>
+            <div
+              v-if="dragging && !current.analysis.excluded.length"
+              class="br-drop-zone"
+              :class="{ 'is-over': over === EXCLUDED_SIDE }"
+              :data-drop-side="EXCLUDED_SIDE"
+            >
+              {{ $t('br.detail.dropExclude') }}
+            </div>
             <p v-if="lookingUpLone" class="br-note" role="status">{{ $t('br.lone.looking') }}</p>
             <p v-if="isManual" class="br-note">
               <n-button size="tiny" quaternary @click="resetSides">{{
@@ -545,7 +628,10 @@
                         </span>
                       </td>
                       <td class="num">{{ child.kills }}</td>
-                      <td class="num">{{ formatCompactPrice(child.isk) }}</td>
+                      <td class="num">
+                        {{ formatCompactPrice(child.isk)
+                        }}<EstimateTag v-if="child.estimated" total />
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -581,12 +667,12 @@
                   :end-ms="curves.endMs"
                   :format="scoreCurve === 'isk' ? formatCompactPrice : formatPoints"
                 />
-                <div class="br-teams">
+                <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
-                    v-for="(row, index) in rows"
+                    v-for="row in rows"
                     :key="row.id"
                     class="br-team"
-                    :style="{ '--side': sideColor(row.id, index) }"
+                    :style="{ '--side': sideColor(row.id) }"
                   >
                     <h4 class="br-team-head">{{ row.label }}</h4>
                     <div v-if="listMode === 'pilot'" class="br-scroll">
@@ -696,7 +782,8 @@
                               </td>
                               <td class="num">{{ pilot.kills }}</td>
                               <td class="num">
-                                {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—' }}
+                                {{ pilot.losses ? formatCompactPrice(pilot.lostValue) : '—'
+                                }}<EstimateTag v-if="pilot.estimated" />
                               </td>
                             </tr>
                             <template v-if="isShipsOpen(row.id, pilot.characterID)">
@@ -722,7 +809,8 @@
                                 </td>
                                 <td class="num">{{ use.kills }}</td>
                                 <td class="num">
-                                  {{ use.losses ? formatCompactPrice(use.lostValue) : '—' }}
+                                  {{ use.losses ? formatCompactPrice(use.lostValue) : '—'
+                                  }}<EstimateTag v-if="use.estimated" />
                                 </td>
                               </tr>
                             </template>
@@ -770,7 +858,8 @@
                             </td>
                             <td class="num">{{ ship.kills }}</td>
                             <td class="num">
-                              {{ ship.losses ? formatCompactPrice(ship.lostValue) : '—' }}
+                              {{ ship.losses ? formatCompactPrice(ship.lostValue) : '—'
+                              }}<EstimateTag v-if="ship.estimated" total />
                             </td>
                             <td class="num">{{ ship.losses ? Math.round(ship.points) : '—' }}</td>
                           </tr>
@@ -794,12 +883,12 @@
                   :end-ms="curves.endMs"
                   :format="formatDamage"
                 />
-                <div class="br-teams">
+                <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
-                    v-for="(row, index) in rows"
+                    v-for="row in rows"
                     :key="row.id"
                     class="br-team"
-                    :style="{ '--side': sideColor(row.id, index) }"
+                    :style="{ '--side': sideColor(row.id) }"
                   >
                     <h4 class="br-team-head">
                       {{ row.label }}
@@ -939,6 +1028,12 @@
                             v-if="techOf(row.shipTypeID)"
                             :tech="techOf(row.shipTypeID)!"
                           />
+                          <span
+                            v-if="row.internal"
+                            class="br-tag"
+                            :title="$t('br.timeline.internalHint')"
+                            >{{ $t('br.detail.internal') }}</span
+                          >
                         </td>
                         <td class="br-victim">
                           <a
@@ -999,7 +1094,9 @@
                           />
                           {{ row.sideId ? (sideLabels[row.sideId] ?? row.sideId) : '—' }}
                         </td>
-                        <td class="num">{{ formatCompactPrice(row.isk) }}</td>
+                        <td class="num">
+                          {{ formatCompactPrice(row.isk) }}<EstimateTag v-if="row.estimated" />
+                        </td>
                         <td class="num">{{ row.points }}</td>
                       </tr>
                     </tbody>
@@ -1010,12 +1107,12 @@
 
               <n-tab-pane v-if="current.unit.links?.length" name="parts" :tab="$t('br.tabs.parts')">
                 <h3>{{ $t('br.composition.title') }}</h3>
-                <div class="br-teams">
+                <div v-edge-fade="current.unit.id" class="br-teams">
                   <section
-                    v-for="(row, index) in rows"
+                    v-for="row in rows"
                     :key="row.id"
                     class="br-team"
-                    :style="{ '--side': sideColor(row.id, index) }"
+                    :style="{ '--side': sideColor(row.id) }"
                   >
                     <h4 class="br-team-head">{{ row.label }}</h4>
                     <p v-if="!composition.get(row.id)?.length" class="br-muted">—</p>
@@ -1068,18 +1165,25 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
+import BrProgress from '@/modules/battle-report/ui/BrProgress.vue';
+import EstimateTag from '@/modules/battle-report/ui/EstimateTag.vue';
+import { resetKillPrices } from '@/modules/battle-report/domain/killValue';
+import { vEdgeFade } from '@/modules/battle-report/ui/edgeFade';
+import { useBrDrag } from '@/modules/battle-report/ui/useBrDrag';
+import { useBrProgress } from '@/modules/battle-report/ui/useBrProgress';
 import { getSystemRow, type SdeSystemSearchRow } from '@/core/industry';
 import { parseUtcTime } from '@/modules/battle-report/domain/discover';
 import { formatCompactPrice } from '@/shared/price/format';
 import TechBadge from '@/modules/battle-report/ui/TechBadge.vue';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
-import { isNpcOnly } from '@/modules/battle-report/domain/engagement';
+import { isInternalKill, isNpcOnly } from '@/modules/battle-report/domain/engagement';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import {
   zkillEntityUrl,
+  zkillKillUrl,
   zkillPartyUrl,
   zkillShipUrl,
 } from '@/modules/battle-report/domain/killList';
@@ -1193,6 +1297,20 @@ const {
   manual,
   partyName,
 });
+/** 搜索里没进任何一场的单封：已经归进当前列表里某一场的不再报 */
+const isolatedShown = computed(() => {
+  const used = new Set(
+    units.value.flatMap((entry) => entry.unit.kills.map((kill) => kill.killmailID)),
+  );
+  return (result.value?.isolated ?? []).filter((kill) => !used.has(kill.killmailID));
+});
+const internalIsolated = computed(() => isolatedShown.value.filter(isInternalKill).length);
+/** 从一封内部击杀进来、又挂不上任何战斗：只显示这一封 */
+const loneInternal = computed(() => {
+  const kills = seedUnit.value?.kills;
+  if (expanding.value || units.value.length || kills?.length !== 1) return undefined;
+  return isInternalKill(kills[0]!) ? kills[0] : undefined;
+});
 const { NEW_SIDE, moveParty, resetSides, linkText, rows } = useBrSides({
   current,
   unitKey,
@@ -1201,6 +1319,10 @@ const { NEW_SIDE, moveParty, resetSides, linkText, rows } = useBrSides({
   i18n,
   partyName,
 });
+const { dragging, over, onPointerDown } = useBrDrag(moveParty);
+const tracker = useBrProgress();
+onBeforeUnmount(resetKillPrices);
+const { progress } = tracker;
 const {
   detailTab,
   listMode,
@@ -1275,7 +1397,8 @@ const {
   sideOptions,
   loadLabels,
   expand,
-  zkbPending,
+  zkbBar,
+  retryZkb,
   stopZkbRefresh,
   scheduleZkbRefresh,
 } = useBrExpand({
@@ -1307,8 +1430,10 @@ const {
   ourSideId,
   opExpansion,
   opKey,
+  operationPool,
   pendingState,
   loading,
+  tracker,
 });
 const { operationList } = useBrOperationList({
   target: () => {
@@ -1322,13 +1447,9 @@ const { operationList } = useBrOperationList({
   loadLabels,
   generation: () => result.value,
 });
-/** 行动列表里「回来的是哪一边」：沿用「第 N 方: 前两个名字」的写法 */
-const sideLabel = (sideId: string): string => {
-  const sides = current.value?.analysis.sides ?? [];
-  const index = sides.findIndex((side) => side.id === sideId);
-  const names = (sides[index]?.parties ?? []).slice(0, 2).map(partyName).join(', ');
-  return i18n.t('br.detail.side', { n: index + 1 }) + ': ' + names;
-};
+/** 行动列表里「回来的是哪一边」：团队名 */
+const sideLabel = (sideId: string): string =>
+  rows.value.find((row) => row.id === sideId)?.label ?? '';
 const addRows = (picked: OperationCandidate[]) => {
   const report = operationList.value.report;
   if (report) {
@@ -1379,6 +1500,7 @@ const { onModeChange, run } = useBrRun({
   expand,
   rememberOrg,
   withListMode,
+  tracker,
 });
 
 /** 按一套查询参数发起查询（地址栏里的，或者快照里保存的）；返回是否真的查了 */
@@ -1468,6 +1590,15 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.br-refill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+.br-refill .br-progress {
+  flex: 1;
+}
 .br-body {
   display: flex;
   flex-direction: column;
@@ -1569,6 +1700,16 @@ onMounted(async () => {
 .br-pick {
   margin-top: var(--s4);
 }
+.br-one-sided {
+  vertical-align: middle;
+  font-weight: normal;
+}
+.br-internal-kill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
 .br-tag {
   align-self: flex-start;
   padding: 0 var(--s2);
@@ -1624,24 +1765,8 @@ onMounted(async () => {
   font-size: var(--t-sm);
 }
 .br-chip button,
-.br-arrow {
-  padding: 0 var(--s2);
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.br-arrow {
-  font-size: var(--t-sm);
-}
-.br-arrow:hover:not(:disabled),
 .br-chip button:hover {
   color: var(--accent, #f0a830);
-}
-.br-arrow:disabled {
-  opacity: 0.3;
-  cursor: default;
 }
 .br-curve-switch {
   margin-bottom: var(--s3);
@@ -1728,18 +1853,80 @@ onMounted(async () => {
   font-size: var(--t-sm);
 }
 .br-teams {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   gap: var(--s5);
-  align-items: start;
+  align-items: flex-start;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+/* 吸附会把拖拽时的自动滚动拉回去 */
+.br-teams.is-dragging {
+  scroll-snap-type: none;
+  /* 矮卡片下面的空白也能放 */
+  align-items: stretch;
+}
+.br-teams[data-fade-right='true'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.br-teams[data-fade-left='true'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.br-teams[data-fade-left='true'][data-fade-right='true'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
 }
 .br-team {
+  /* 放得下就拉伸铺满，放不下保持固定宽度、横向滚动 */
+  flex: 1 0 min(380px, 85vw);
+  scroll-snap-align: start;
   min-width: 0;
   padding: var(--s4);
   border: 1px solid var(--line);
   border-top: 3px solid var(--side);
   border-radius: var(--radius);
   background: var(--panel);
+}
+.br-team.is-over {
+  border-color: var(--side);
+  box-shadow: inset 0 0 0 1px var(--side);
+}
+.br-drop-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s5);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--t-sm);
+  text-align: center;
+}
+.br-team.br-drop-zone {
+  --side: var(--accent, #f0a830);
+  flex-grow: 0;
+  align-self: stretch;
+  border: 1px dashed var(--line);
+  background: none;
+}
+.br-drop-zone.is-over,
+.br-excluded.is-over {
+  border-color: var(--accent, #f0a830);
+  outline: 1px solid var(--accent, #f0a830);
+}
+.br-drag {
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.br-drag.is-source {
+  opacity: 0.35;
 }
 .br-team-head {
   margin: 0 0 var(--s3);
@@ -1790,6 +1977,9 @@ onMounted(async () => {
   color: var(--muted);
 }
 .br-group-name {
+  /* 名字先占位，后面的军团列表自己换行 */
+  flex-shrink: 0;
+  max-width: 60%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

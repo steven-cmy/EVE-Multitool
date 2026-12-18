@@ -1,0 +1,107 @@
+{
+  "map": {
+    "title": "Star map",
+    "kicker": "NEW EDEN NAVIGATION",
+    "loading": "Loading map data…",
+    "failed": "The map could not be loaded. Check your connection and that your browser supports WebGL.",
+    "search": "Search systems",
+    "hint2d": "Drag to pan, scroll or pinch to zoom. Click a system for details.",
+    "hint3d": "Drag to rotate, right-drag or two fingers to pan, scroll or pinch to zoom.",
+    "color": {
+      "label": "Color by",
+      "security": "Security",
+      "region": "Region",
+      "sovereignty": "Sovereignty",
+      "kills": "Kills"
+    },
+    "sov": {
+      "npc": "NPC",
+      "player": "Players",
+      "none": "Unclaimed"
+    },
+    "tabs": {
+      "detail": "Details",
+      "route": "Route",
+      "jump": "Jump",
+      "marks": "Marks"
+    },
+    "detail": {
+      "empty": "Pick a system on the map or search for one.",
+      "constellation": "Constellation",
+      "region": "Region",
+      "sovereignty": "Sovereignty",
+      "kills1h": "Kills, last hour",
+      "killsValue": "{ships} ships, {pods} pods, {npc} NPCs",
+      "jumps1h": "Jumps, last hour",
+      "neighbours": "Stargate neighbours",
+      "noGates": "No stargates.",
+      "recent": "Recent kills (24 hours)",
+      "killsFailed": "Could not load kills.",
+      "noKills": "No kills in the last 24 hours.",
+      "killCount": "{count} kills",
+      "heat": "Kills, {period}",
+      "heatValue": "{kills} ({players} by players), {value} ISK lost"
+    },
+    "actions": {
+      "from": "Start here",
+      "via": "Add stop",
+      "to": "Go here",
+      "avoid": "Avoid"
+    },
+    "marks": {
+      "note": "Note for your mark",
+      "add": "Mark",
+      "remove": "Remove mark",
+      "empty": "No marks yet. Marks are stored in this browser only."
+    },
+    "plan": {
+      "from": "Start system",
+      "via": "Waypoints",
+      "to": "Destination",
+      "avoid": "Systems to avoid",
+      "pick": "Choose a start and a destination.",
+      "noRoute": "No route from {from} to {to} with these settings."
+    },
+    "route": {
+      "shortest": "Shortest",
+      "highsec": "High-sec only",
+      "avoidUnsafe": "Avoid low and null",
+      "jumps": "{count} jumps"
+    },
+    "jump": {
+      "ship": "Ship",
+      "skill": "Jump Drive Calibration",
+      "range": "Range: {ly} ly",
+      "pickShip": "Choose a ship to see its jump range.",
+      "inRange": "{count} systems in range of the start",
+      "rule": "Jumps cannot end in high-security space, Pochven, Zarzakh or wormhole space.",
+      "hops": "{count} jumps, {ly} ly in total",
+      "ly": "{ly} ly"
+    },
+    "waypoint": {
+      "send": "Send waypoints to game",
+      "every": "Send every system",
+      "needScope": "This needs permission to set waypoints in your game client.",
+      "progress": "Sending {sent} of {total}…",
+      "done": "Sent {count} waypoints to {name} (ESI {status}).",
+      "failed": "Stopped after {sent} waypoints. {reason}",
+      "setDestination": "Set as in-game destination",
+      "appendOne": "Add to in-game route",
+      "append": "Append to current waypoints",
+      "auth": "The login was rejected or lacks the waypoint permission (ESI {status}). Authorize again.",
+      "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
+      "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
+      "other": "ESI refused the request (ESI {status}).",
+      "network": "Could not reach ESI: {message}"
+    },
+    "heat": {
+      "period1": "1 hour",
+      "period24": "24 hours",
+      "period168": "7 days",
+      "playersOnly": "Player kills only",
+      "oneHour": "Last hour counts ships and pods as reported by ESI.",
+      "unavailable": "24-hour and 7-day data need the server, which is not available right now.",
+      "partial": "The server only has complete data since {since}."
+    }
+  }
+}

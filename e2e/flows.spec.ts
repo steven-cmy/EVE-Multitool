@@ -43,8 +43,8 @@ test('battle report: a killmail id produces a report with both sides listed', as
   await page.getByPlaceholder(/kill/i).first().fill('101');
   await page.getByRole('button', { name: /find battles/i }).click();
   const main = page.locator('main');
-  await expect(main).toContainText(/Side 1 \(3\)/);
-  await expect(main).toContainText(/Side 2 \(3\)/);
+  await expect(main).toContainText(/Team Alpha Alliance \(3\)/);
+  await expect(main).toContainText(/Team Beta Alliance \(3\)/);
   await expect(main).toContainText('Alpha Alliance');
   await expect(main).toContainText('Beta Alliance');
 });

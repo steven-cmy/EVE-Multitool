@@ -1,3 +1,4 @@
+import { isSidelessInternal, isSidelessKill } from './engagement';
 import { OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import type { BattleKill } from './types';
 
@@ -20,7 +21,8 @@ export function buildTimeline(
   assignment: ReadonlyMap<PartyKey, string>,
   bucketMs = 60_000,
 ): Timeline {
-  const pvp = kills.filter((kill) => !kill.zkb?.awox);
+  // 挂进战斗的内部击杀和统计里一样算受害方的损失、不算点数；其他带 awox 标记的不画
+  const pvp = kills.filter((kill) => !isSidelessKill(kill) || isSidelessInternal(kill));
   if (pvp.length === 0) {
     return { bucketMs, startMs: 0, buckets: [] };
   }
@@ -40,7 +42,7 @@ export function buildTimeline(
     const entry = bucket.bySide.get(side) ?? { losses: 0, iskLost: 0, pointsLost: 0 };
     entry.losses += 1;
     entry.iskLost += kill.zkb?.totalValue ?? kill.iskValue;
-    entry.pointsLost += kill.zkb?.points ?? 0;
+    if (!isSidelessInternal(kill)) entry.pointsLost += kill.zkb?.points ?? 0;
     bucket.bySide.set(side, entry);
   }
   return { bucketMs, startMs, buckets };
@@ -54,6 +56,8 @@ export interface TimelineKill {
   url: string;
   color: string;
   title: string;
+  /** 挂进这场战斗的内部击杀 */
+  internal?: boolean;
 }
 
 /** 每拨按时间段累加的总量：第 i 个值是到第 i 段结束为止的累计损失（ISK 或点数） */

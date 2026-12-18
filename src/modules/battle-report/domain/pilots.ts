@@ -1,4 +1,5 @@
-import { isNpcKill } from './engagement';
+import { isNpcKill, isSidelessInternal, isSidelessKill } from './engagement';
+import { isEstimated } from './killValue';
 import { NPC_PARTY, OTHER_SIDE, partyKeyOf, type PartyKey } from './sides';
 import { CAPSULE_TYPE_IDS } from './stats';
 import type { BattleKill } from './types';
@@ -11,6 +12,8 @@ export interface PilotShipUse {
   kills: number;
   losses: number;
   lostValue: number;
+  /** `lostValue` 里有按舰体均价估的 */
+  estimated?: boolean;
   /** 这艘船最早被击毁的那封击杀；没死过为空 */
   lossKillID?: number;
 }
@@ -25,6 +28,7 @@ export interface PilotShipRow {
   kills: number;
   losses: number;
   lostValue: number;
+  estimated?: boolean;
 }
 
 /** 一个飞行员（有角色 ID 的攻击者或受害者）在本级别里的表现 */
@@ -42,6 +46,7 @@ export interface PilotRow {
   losses: number;
   /** 损失价值：zKill 的 totalValue 之和 */
   lostValue: number;
+  estimated?: boolean;
   /** 受到的伤害（受害者的 damageTaken 之和） */
   tanked: number;
   /** 损失的舰船（不含胶囊），按时间 */
@@ -63,6 +68,7 @@ export interface ShipDamage {
   /** 这种船被击毁的次数与损失价值 */
   losses: number;
   lostValue: number;
+  estimated?: boolean;
   /** 这种船被击毁的那些击杀的 zKill 点数合计 */
   points: number;
 }
@@ -100,7 +106,8 @@ export function computePilots(
   allKills: BattleKill[],
   assignment: ReadonlyMap<PartyKey, string>,
 ): Map<string, SideDamage> {
-  const kills = allKills.filter((kill) => !kill.zkb?.awox);
+  // 内部击杀只记受害者的损失，和阵营统计一致
+  const kills = allKills.filter((kill) => !isSidelessKill(kill) || isSidelessInternal(kill));
   const sideOf = (ids: { allianceID?: number; corporationID?: number }) => {
     const party = partyKeyOf(ids);
     return party ? (assignment.get(party) ?? OTHER_SIDE) : undefined;
@@ -110,7 +117,13 @@ export function computePilots(
     shipDamage: Map<number, number>;
     use: Map<number, PilotShipUse>;
     diedAt: Map<number, number>;
-    lossList: { shipTypeID: number; killmailID: number; time: number; value: number }[];
+    lossList: {
+      shipTypeID: number;
+      killmailID: number;
+      time: number;
+      value: number;
+      estimated: boolean;
+    }[];
   }
   const pilots = new Map<string, Map<number, Work>>();
   const sideDamage = new Map<string, number>();
@@ -177,6 +190,7 @@ export function computePilots(
       if (victim) {
         victim.losses += 1;
         victim.lostValue += kill.zkb?.totalValue ?? kill.iskValue;
+        if (isEstimated(kill)) victim.estimated = true;
         victim.tanked += kill.victim.damageTaken;
         if (!CAPSULE_TYPE_IDS.has(kill.victim.shipTypeID)) {
           victim.lostShips.push(kill.victim.shipTypeID);
@@ -188,7 +202,8 @@ export function computePilots(
         const pointsOf = shipPoints.get(victimSide) ?? new Map<number, number>();
         pointsOf.set(
           kill.victim.shipTypeID,
-          (pointsOf.get(kill.victim.shipTypeID) ?? 0) + (kill.zkb?.points ?? 0),
+          (pointsOf.get(kill.victim.shipTypeID) ?? 0) +
+            (isSidelessInternal(kill) ? 0 : (kill.zkb?.points ?? 0)),
         );
         shipPoints.set(victimSide, pointsOf);
         victim.lossList.push({
@@ -196,15 +211,18 @@ export function computePilots(
           killmailID: kill.killmailID,
           time: diedAt,
           value: kill.zkb?.totalValue ?? kill.iskValue,
+          estimated: isEstimated(kill),
         });
         const lostUse = victim.use.get(kill.victim.shipTypeID);
         if (lostUse) {
           if (prev === undefined || diedAt < prev) lostUse.lossKillID = kill.killmailID;
           lostUse.losses += 1;
           lostUse.lostValue += kill.zkb?.totalValue ?? kill.iskValue;
+          if (isEstimated(kill)) lostUse.estimated = true;
         }
       }
     }
+    if (isSidelessInternal(kill)) continue;
     const npc = isNpcKill(kill) ? assignment.get(NPC_PARTY) : undefined;
     for (const attacker of kill.attackers) {
       const side = npc ?? sideOf(attacker);
@@ -251,6 +269,7 @@ export function computePilots(
             kills: first ? (info?.kills ?? 0) : 0,
             losses: 1,
             lostValue: loss.value,
+            estimated: loss.estimated,
           };
         }),
         ...pilot.shipUse
@@ -267,13 +286,17 @@ export function computePilots(
     });
     list.sort((a, b) => b.damage - a.damage || a.characterID - b.characterID);
     const damage = sideDamage.get(sideId) ?? 0;
-    const shipTotals = new Map<number, { kills: number; losses: number; lostValue: number }>();
+    const shipTotals = new Map<
+      number,
+      { kills: number; losses: number; lostValue: number; estimated?: boolean }
+    >();
     for (const pilot of list) {
       for (const use of pilot.shipUse) {
         const total = shipTotals.get(use.shipTypeID) ?? { kills: 0, losses: 0, lostValue: 0 };
         total.kills += use.kills;
         total.losses += use.losses;
         total.lostValue += use.lostValue;
+        if (use.estimated) total.estimated = true;
         shipTotals.set(use.shipTypeID, total);
       }
     }

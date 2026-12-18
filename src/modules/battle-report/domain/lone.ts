@@ -1,5 +1,5 @@
 import { fetchWindow, type KillSource } from './discover';
-import { isPvpKill } from './engagement';
+import { isInternalKill, isPvpKill } from './engagement';
 import { normalizeKills } from './normalize';
 import { OTHER_SIDE, partyKeyOf, type PartyKey, type SideClustering } from './sides';
 import { entityOfParty } from './track';
@@ -19,6 +19,10 @@ export interface LoneOptions {
   maxLookups: number;
   /** 近期窗口：战斗时间前后各多少毫秒 */
   windowMs: number;
+  /** 长窗口：只当过受害者、无联盟无民兵的落单军团，近期判不出时往前看多少毫秒 */
+  longWindowMs: number;
+  /** 一次最多做几个长窗口查询（不占 maxLookups） */
+  maxLongLookups: number;
   /** 归队需要至少这么多封近期击杀里与该拨同场 */
   minEvidence: number;
   /** 且同场次数至少是第二名的这么多倍 */
@@ -30,6 +34,8 @@ export const DEFAULT_LONE_OPTIONS: LoneOptions = {
   maxShare: 0.1,
   maxLookups: 3,
   windowMs: 3 * 24 * 3_600_000,
+  longWindowMs: 30 * 24 * 3_600_000,
+  maxLongLookups: 2,
   minEvidence: 3,
   dominance: 2,
 };
@@ -43,7 +49,7 @@ export function findLoneParties(
   const options = { ...DEFAULT_LONE_OPTIONS, ...overrides };
   const members = new Map<PartyKey, Set<number>>();
   const all = new Set<number>();
-  for (const kill of kills.filter(isPvpKill)) {
+  for (const kill of kills.filter((k) => isPvpKill(k) && !isInternalKill(k))) {
     for (const who of [kill.victim, ...kill.attackers]) {
       const party = partyKeyOf(who);
       if (!party || !who.characterID) continue;
@@ -81,6 +87,8 @@ export interface LoneEvidence {
   against: number;
   /** 一共看了多少封近期击杀 */
   looked: number;
+  /** 依据的是前后几天的窗口，还是长窗口 */
+  window: 'recent' | 'long';
 }
 
 /** 依据近期击杀判断落单方站哪一拨；证据不够时返回 undefined */
@@ -90,7 +98,7 @@ export function judgeFromRecent(
   assignment: ReadonlyMap<PartyKey, string>,
   ignoreKillIDs: ReadonlySet<number>,
   overrides: Partial<LoneOptions> = {},
-): LoneEvidence | undefined {
+): Omit<LoneEvidence, 'window'> | undefined {
   const options = { ...DEFAULT_LONE_OPTIONS, ...overrides };
   const together = new Map<string, number>();
   const against = new Map<string, number>();
@@ -102,7 +110,8 @@ export function judgeFromRecent(
 
   let looked = 0;
   for (const kill of recent) {
-    if (ignoreKillIDs.has(kill.killmailID) || !isPvpKill(kill) || kill.zkb?.awox) continue;
+    if (ignoreKillIDs.has(kill.killmailID) || !isPvpKill(kill)) continue;
+    if (kill.zkb?.awox || isInternalKill(kill)) continue;
     const victim = partyKeyOf(kill.victim);
     const attackers = new Set(kill.attackers.map(partyKeyOf).filter((p): p is PartyKey => !!p));
     const mine = victim === party ? 'victim' : attackers.has(party) ? 'attacker' : undefined;
@@ -139,6 +148,16 @@ export function judgeFromRecent(
   return { party, sideId, together: count, against: hostile, looked };
 }
 
+/** 能不能用长窗口：军团、无联盟无民兵，并且本级别里只当过受害者 */
+function isLoneVictimCorporation(party: PartyKey, kills: BattleKill[]): boolean {
+  if (!party.startsWith('c:')) return false;
+  const fought = (kill: BattleKill) =>
+    !isInternalKill(kill) && kill.attackers.some((a) => partyKeyOf(a) === party);
+  if (kills.some(fought)) return false;
+  const losses = kills.filter((kill) => partyKeyOf(kill.victim) === party);
+  return losses.length > 0 && losses.every(({ victim }) => !victim.allianceID && !victim.factionID);
+}
+
 export interface LoneInput {
   /** 本级别的击杀 */
   kills: BattleKill[];
@@ -163,22 +182,29 @@ export async function inferLoneParties(
   const lone = findLoneParties(input.kills, input.clustering, options).slice(0, options.maxLookups);
   const ignore = new Set(input.kills.map((kill) => kill.killmailID));
   const now = (input.now ?? Date.now)();
-  const from = input.atMs - options.windowMs;
   const to = Math.min(now, input.atMs + options.windowMs);
+  const judge = async (party: PartyKey, window: LoneEvidence['window']) => {
+    const from = input.atMs - (window === 'long' ? options.longWindowMs : options.windowMs);
+    const recent = normalizeKills(await fetchWindow(source, entityOfParty(party), from, to));
+    const inWindow = recent.filter((kill) => {
+      const ms = Date.parse(kill.time);
+      return ms >= from && ms <= to;
+    });
+    const evidence = judgeFromRecent(party, inWindow, input.clustering.assignment, ignore, options);
+    return evidence && { ...evidence, window };
+  };
+  let longLookups = 0;
   for (const party of lone) {
     try {
-      const recent = normalizeKills(await fetchWindow(source, entityOfParty(party), from, to));
-      const inWindow = recent.filter((kill) => {
-        const ms = Date.parse(kill.time);
-        return ms >= from && ms <= to;
-      });
-      const evidence = judgeFromRecent(
-        party,
-        inWindow,
-        input.clustering.assignment,
-        ignore,
-        options,
-      );
+      let evidence = await judge(party, 'recent');
+      if (
+        !evidence &&
+        longLookups < options.maxLongLookups &&
+        isLoneVictimCorporation(party, input.kills)
+      ) {
+        longLookups += 1;
+        evidence = await judge(party, 'long');
+      }
       if (evidence) found.set(party, evidence);
     } catch (error) {
       console.warn('Recent killmail lookup failed:', (error as Error)?.message);

@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { buildCurves } from '@/modules/battle-report/domain/curves';
 import { buildKillList } from '@/modules/battle-report/domain/killList';
 import { type TimelineKill } from '@/modules/battle-report/domain/timeline';
@@ -17,6 +18,7 @@ export type BrCurvesDeps = Pick<ReturnType<typeof useBrUnits>, 'current'> &
   Pick<ReturnType<typeof useBrNames>, 'shipName'>;
 
 export function useBrCurves(deps: BrCurvesDeps) {
+  const { t } = useI18n();
   const { current, rows, colorOfSide, formatUtc, shipName } = deps;
   /** 各方累计曲线（总伤害、损失 ISK） */
   const curves = computed(() =>
@@ -48,7 +50,13 @@ export function useBrCurves(deps: BrCurvesDeps) {
       shipTypeID: row.shipTypeID,
       url: row.url,
       color: row.sideId ? colorOfSide(row.sideId) : OTHER_COLOR,
-      title: `${formatUtc(Date.parse(row.time))} · ${shipName(row.shipTypeID)} · ${formatCompactPrice(row.isk)}`,
+      title: [
+        formatUtc(Date.parse(row.time)),
+        shipName(row.shipTypeID),
+        formatCompactPrice(row.isk),
+        ...(row.internal ? [`${t('br.detail.internal')}: ${t('br.timeline.internalHint')}`] : []),
+      ].join(' · '),
+      internal: row.internal,
     })),
   );
   return {

@@ -1,7 +1,15 @@
 import type { BattleUnit } from './analysis';
 import { unitOfEngagement } from './analysis';
 import { battleEnv, type BattleEnv } from './env';
-import { isNpcKill, killSides as sidesOfKill, type Engagement } from './engagement';
+import {
+  clusterEngagements,
+  isInternalKill,
+  isNpcKill,
+  isNpcOnly,
+  NPC_CORPORATION_MAX_ID,
+  killSides as sidesOfKill,
+  type Engagement,
+} from './engagement';
 import { FightJudge } from './fought';
 import type { BattleKill } from './types';
 
@@ -9,10 +17,11 @@ import type { BattleKill } from './types';
  * 战斗（Battle）：把遭遇合并成"一场战斗"。
  * 同星系内多个地点按时间接近合并（只有一封击杀的孤立击杀也算一个地点，它常是追击链上的一环）；追击到别的星系/虫洞则看"星系之间走得通不通"加参战者重合。
  *
- * 两个遭遇之间有四种连法，置信度依次降低：
+ * 两个遭遇之间有五种连法：
  * - 同星系：混战连续性（至少一个是混战，或被打的一方在对方出现过）加参战者重合与阵营相似度，
  *   另有原地接着打、整队再打、补刀、虫洞建筑被打几种；
  * - 星门：跳数 n 以内，且时间来得及；
+ * - 跳桥：两端都是玩家主权 0.0、直线距离在跳桥射程内；
  * - 投送（跳跃/诱导传送）：光年距离近、低安/零安；killmail 看不到诱导信标，只能凭距离和重合推断；
  * - 虫洞：killmail 与 SDE 都没有虫洞连接，只能要求更高的参战者重合。
  *
@@ -27,11 +36,14 @@ export interface Topology {
   isWormhole(id: number): boolean;
   /** 能点诱导信标的星系（低安/零安） */
   canCyno(id: number): boolean;
+  /** 玩家主权 0.0（安等为负、无势力归属、不含虫洞空间）：只有这里能架跳桥 */
+  isSovNullsec(id: number): boolean;
 }
 
 export type LinkKind =
   | 'same-system'
   | 'gate'
+  | 'bridge'
   | 'jump'
   | 'wormhole'
   | 'same-fleet'
@@ -119,9 +131,7 @@ export interface BattleOptions {
   noGatePartySimilarity: number;
   maxGateJumps: number;
   maxJumpLightYears: number;
-  gateSecondsPerJump: number;
-  /** 投送（诱导 + 跳跃）至少需要的时间 */
-  jumpMinMs: number;
+  maxBridgeLightYears: number;
   maxSpanMs: number;
   maxSystems: number;
   /** 打到一半被 maxSpanMs 切断时的续上条件 */
@@ -129,6 +139,10 @@ export interface BattleOptions {
   longFightGapMs: number;
   longFightOverlap: number;
   longFightPartySimilarity: number;
+  /** 内部击杀单独处理；只有聚内部战斗时关掉 */
+  separateInternal: boolean;
+  /** 落单击杀挂回一场战斗时（见 `attachLoose`），离它在该星系的开始、结束最多隔多久 */
+  internalPadMs: number;
   /** 虫洞驻地和建筑船型 */
   env: BattleEnv;
   /** 只用来聚拨、不参与合并的击杀：「两拨打过」要看整个星系，手里这批只是其中一部分时补上 */
@@ -181,14 +195,15 @@ export const DEFAULT_BATTLE_OPTIONS: BattleOptions = {
   noGatePartySimilarity: 0.6,
   maxGateJumps: 5,
   maxJumpLightYears: 10,
-  gateSecondsPerJump: 20,
-  jumpMinMs: 3 * 60_000,
+  maxBridgeLightYears: 5,
   maxSpanMs: 3 * 3_600_000,
   maxSystems: 5,
   longFightMaxSpanMs: 6 * 3_600_000,
   longFightGapMs: 10 * 60_000,
   longFightOverlap: 0.5,
   longFightPartySimilarity: 0.8,
+  internalPadMs: 5 * 60_000,
+  separateInternal: true,
   env: battleEnv,
 };
 
@@ -207,6 +222,8 @@ export interface Node {
   who: Set<number>;
   /** 联盟（没联盟用军团）→ 出现次数，给阵营相似度用 */
   parties: Map<number, number>;
+  /** 同星系连接用的阵营出现次数：不含蹲点吸收带进来的只挨打组织的损失 */
+  localParties: Map<number, number>;
   kills: number;
   /** 有 characterID 的攻击者 */
   attackers: Set<number>;
@@ -285,6 +302,26 @@ const intersects = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => {
   return false;
 };
 
+const orgOf = (who: { allianceID?: number; corporationID?: number }) =>
+  who.allianceID ?? who.corporationID;
+
+/** 蹲点吸收带进来的只挨打的组织：这处交火里只在被吸收的击杀里当受害者，从不出手 */
+function campVictims(engagement: Engagement): Set<number> {
+  const found = new Set<number>();
+  const absorbed = new Set(engagement.campAbsorbedKillIds);
+  if (!absorbed.size) return found;
+  const others = new Set<number | undefined>();
+  for (const kill of engagement.kills) {
+    for (const attacker of kill.attackers) others.add(orgOf(attacker));
+    if (!absorbed.has(kill.killmailID)) others.add(orgOf(kill.victim));
+  }
+  for (const kill of engagement.kills) {
+    const org = orgOf(kill.victim);
+    if (org && absorbed.has(kill.killmailID) && !others.has(org)) found.add(org);
+  }
+  return found;
+}
+
 /** 由遭遇算出连接判断要用的各项；`single` 表示它是孤立的单封击杀 */
 export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, single = false): Node {
   const attackers = new Set<number>();
@@ -328,12 +365,18 @@ export function makeNode(engagement: Engagement, env: BattleEnv = battleEnv, sin
       break;
     }
   }
+  const parties = partiesOf(engagement.kills);
+  const ignored = campVictims(engagement);
+  const localParties = ignored.size
+    ? partiesOf(engagement.kills.filter((kill) => !ignored.has(orgOf(kill.victim) ?? 0)))
+    : parties;
   return {
     engagement,
     start: Date.parse(engagement.startedAt),
     end: Date.parse(engagement.endedAt),
     who: charactersOf(engagement.kills),
-    parties: partiesOf(engagement.kills),
+    parties,
+    localParties,
     kills: engagement.kills.length,
     attackers,
     attackerSides,
@@ -431,7 +474,11 @@ export function linkBetween(
   const overlap = smaller === 0 ? 0 : shared / smaller;
   const base = { from, to, overlap, gapMs };
   let similarity: number | undefined;
-  const sim = () => (similarity ??= partySimilarity(a.parties, b.parties));
+  const sim = () =>
+    (similarity ??=
+      systemA === systemB
+        ? partySimilarity(a.localParties, b.localParties)
+        : partySimilarity(a.parties, b.parties));
   const small = Math.min(a.kills, b.kills);
   const big = Math.max(a.kills, b.kills);
 
@@ -519,8 +566,7 @@ export function linkBetween(
   if (
     jumps !== undefined &&
     jumps <= options.maxGateJumps &&
-    overlap >= options.chaseOverlap &&
-    b.end - a.start >= jumps * options.gateSecondsPerJump * 1000
+    overlap >= options.chaseOverlap
   ) {
     return { ...base, kind: 'gate', confidence: 'high', jumps };
   }
@@ -528,10 +574,19 @@ export function linkBetween(
   const lightYears = topology.lightYears(systemA, systemB);
   if (
     lightYears !== undefined &&
+    lightYears <= options.maxBridgeLightYears &&
+    topology.isSovNullsec(systemA) &&
+    topology.isSovNullsec(systemB) &&
+    overlap >= options.chaseOverlap
+  ) {
+    return { ...base, kind: 'bridge', confidence: 'medium', lightYears };
+  }
+
+  if (
+    lightYears !== undefined &&
     lightYears <= options.maxJumpLightYears &&
     topology.canCyno(systemB) &&
-    overlap >= options.chaseOverlap &&
-    b.end - a.start >= options.jumpMinMs
+    overlap >= options.chaseOverlap
   ) {
     return { ...base, kind: 'jump', confidence: 'medium', lightYears };
   }
@@ -569,6 +624,8 @@ const singleEngagement = (kill: BattleKill): Engagement => ({
  * 把遭遇合并成战斗；一个遭遇没有任何连接时也单独成一场战斗。
  * `isolated` 里的单封击杀各作为一个只有 1 封的节点参与连接；最后只由单封节点构成的战斗不输出，
  * 调用方用 `leftoverIsolated` 把它们留在孤立击杀里。
+ * 其中的内部击杀不建节点：战斗全部合并完后，才按 `attachInternal` 挂到某一场里；
+ * 内部击杀另外整体聚成内部战斗（`internalBattles`），再从里面摘掉挂走的。
  */
 export function mergeBattles(
   engagements: Engagement[],
@@ -579,7 +636,9 @@ export function mergeBattles(
   const options = { ...DEFAULT_BATTLE_OPTIONS, ...overrides };
   const nodes: Node[] = [
     ...engagements.map((engagement) => makeNode(engagement, options.env)),
-    ...isolated.map((kill) => makeNode(singleEngagement(kill), options.env, true)),
+    ...isolated
+      .filter((kill) => !options.separateInternal || !isInternalKill(kill))
+      .map((kill) => makeNode(singleEngagement(kill), options.env, true)),
   ].sort((a, b) => a.start - b.start || a.engagement.id - b.engagement.id);
 
   const parent = nodes.map((_, index) => index);
@@ -721,7 +780,295 @@ export function mergeBattles(
     });
   }
   battles.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
-  return battles;
+  if (!options.separateInternal) return battles;
+  const internal = isolated.filter(isInternalKill);
+  const merged = attachLoose(battles, isolated, topology, options);
+  const attached = new Set(merged.flatMap((battle) => battle.kills.map((k) => k.killmailID)));
+  if (internal.length) merged.push(...internalBattles(internal, attached, topology, overrides));
+  return merged.sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt) || a.id - b.id);
+}
+
+/**
+ * 全部内部击杀按和普通击杀同一套规则彼此聚成战斗，再摘掉已挂回真实战斗的（`attached`）；
+ * 摘完不重新合并，剩下不到 2 封的不算。
+ */
+function internalBattles(
+  kills: BattleKill[],
+  attached: ReadonlySet<number>,
+  topology: Topology,
+  overrides: Partial<BattleOptions>,
+): BattleUnit[] {
+  const env = overrides.env ?? DEFAULT_BATTLE_OPTIONS.env;
+  const { engagements, isolated } = clusterEngagements(
+    kills.map((kill) => ({ ...kill, internalBattle: true })),
+    { env, isResidentialWormhole: env.isResidentialWormhole, separateInternal: false },
+  );
+  const options = { ...overrides, context: undefined, separateInternal: false };
+  return mergeBattles(engagements, topology, options, isolated)
+    .flatMap((battle) => without(battle, attached))
+    .filter((battle) => battle.kills.length > 1)
+    .map((battle) => {
+      const split = new Map(splitInternalSides(battle.kills).map((k) => [k.killmailID, k]));
+      const apply = (unit: BattleUnit): BattleUnit => ({
+        ...unit,
+        internal: true,
+        kills: unit.kills.map((kill) => split.get(kill.killmailID)!),
+      });
+      return { ...apply(battle), children: battle.children?.map(apply) };
+    });
+}
+
+/** 摘掉一些击杀后的单元：编号、起止时间、星系和下级跟着剩下的击杀走；摘空了返回空 */
+function without(unit: BattleUnit, removed: ReadonlySet<number>): BattleUnit[] {
+  const kills = unit.kills.filter((kill) => !removed.has(kill.killmailID));
+  if (!kills.length) return [];
+  if (kills.length === unit.kills.length) return [unit];
+  const children = unit.children?.flatMap((child) => without(child, removed));
+  const ids = new Set(children?.map((child) => child.id));
+  return [
+    {
+      ...unit,
+      id: kills[0]!.killmailID,
+      systems: [...new Set(kills.map((kill) => kill.solarSystemID))],
+      startedAt: kills[0]!.time,
+      endedAt: kills[kills.length - 1]!.time,
+      kills,
+      children,
+      links: unit.links?.filter((link) => ids.has(link.from) && ids.has(link.to)),
+    },
+  ];
+}
+
+/**
+ * 内部战斗的归属键：参战的有几个军团时按军团分；只有一个军团时按人分两方，
+ * 有损失的玩家一方（`c:ID`），只开火没损失的玩家一方（`c:ID~2`）。
+ * 出手的人个个都有损失时分不出这两方，每个飞行员各算一方（`p:角色ID`）。
+ */
+function splitInternalSides(kills: BattleKill[]): BattleKill[] {
+  const corporations = new Set<number>();
+  const losers = new Set<number>();
+  for (const kill of kills) {
+    for (const who of [kill.victim, ...kill.attackers]) {
+      if (who.characterID && who.corporationID) corporations.add(who.corporationID);
+    }
+    if (kill.victim.characterID) losers.add(kill.victim.characterID);
+  }
+  const perPilot =
+    corporations.size === 1 &&
+    kills.every((kill) =>
+      kill.attackers.every((who) => !who.characterID || losers.has(who.characterID)),
+    );
+  const keyOf = (who: { corporationID?: number; characterID?: number }, lost: boolean) => {
+    if (perPilot && who.characterID) return `p:${who.characterID}`;
+    if (!who.corporationID) return undefined;
+    const shooterOnly =
+      corporations.size === 1 && !lost && !(who.characterID && losers.has(who.characterID));
+    return `c:${who.corporationID}${shooterOnly ? '~2' : ''}`;
+  };
+  return kills.map((kill) => ({
+    ...kill,
+    ...(perPilot ? { perPilot } : {}),
+    victim: { ...kill.victim, party: keyOf(kill.victim, true) },
+    attackers: kill.attackers.map((who) => ({ ...who, party: keyOf(who, false) })),
+  }));
+}
+
+const byTime = (a: BattleKill, b: BattleKill) =>
+  Date.parse(a.time) - Date.parse(b.time) || a.killmailID - b.killmailID;
+
+/** 时间点离一段时间多远；落在里面为 0 */
+const awayFrom = (at: number, [start, end]: [number, number]) => Math.max(start - at, at - end, 0);
+
+/** 攻击方只有玩家组织的建筑时，建筑所属的军团/联盟；其他击杀返回空 */
+function structureOwners(kill: BattleKill, env: BattleEnv): number[] {
+  const owned = kill.attackers.every(
+    (who) =>
+      !who.characterID &&
+      !!env.nonPilotTypeIDs?.has(who.shipTypeID ?? 0) &&
+      (!!who.allianceID || (who.corporationID ?? 0) >= NPC_CORPORATION_MAX_ID),
+  );
+  if (!owned || isInternalKill(kill) || kill.zkb?.awox) return [];
+  return kill.attackers.map((who) => orgOf(who)!);
+}
+
+const aloneCache = new WeakMap<BattleKill[], { size: number; ids: Set<number> }>();
+
+/**
+ * 周围的全部击杀按默认规则合并后仍不在任何战斗里的击杀；没有周围击杀时返回空。
+ * 周围击杀里没有的单封也按落单算。
+ */
+function aloneIn(
+  singles: BattleUnit[],
+  topology: Topology,
+  options: BattleOptions,
+): Set<number> | undefined {
+  const { context, env } = options;
+  if (!context?.length) return undefined;
+  let found = aloneCache.get(context);
+  if (found?.size !== context.length) {
+    const kills = context.filter((kill) => !isInternalKill(kill));
+    const { engagements, isolated } = clusterEngagements(kills, {
+      env,
+      isResidentialWormhole: env.isResidentialWormhole,
+    });
+    const together = mergeBattles(
+      engagements,
+      topology,
+      { ...options, context: undefined, separateInternal: false },
+      isolated,
+    ).filter((battle) => battle.kills.length > 1);
+    const used = new Set(together.flatMap((battle) => battle.kills.map((k) => k.killmailID)));
+    found = {
+      size: context.length,
+      ids: new Set(kills.map((k) => k.killmailID).filter((id) => !used.has(id))),
+    };
+    aloneCache.set(context, found);
+  }
+  const known = new Set(context.map((kill) => kill.killmailID));
+  const ids = new Set(found.ids);
+  for (const battle of singles) {
+    const id = battle.kills[0]!.killmailID;
+    if (!known.has(id)) ids.add(id);
+  }
+  return ids;
+}
+
+interface Target {
+  battle: BattleUnit;
+  /** 参战的军团/联盟和飞行员 */
+  orgs: Set<number>;
+  pilots: Set<number>;
+  /** 星系 → 这场在那里的开始和结束 */
+  spans: Map<number, [number, number]>;
+  found: BattleKill[];
+}
+
+function targetOf(battle: BattleUnit): Target {
+  const target: Target = {
+    battle,
+    orgs: new Set(),
+    pilots: new Set(),
+    spans: new Map(),
+    found: [],
+  };
+  for (const kill of battle.kills) {
+    const at = Date.parse(kill.time);
+    const [start, end] = target.spans.get(kill.solarSystemID) ?? [at, at];
+    target.spans.set(kill.solarSystemID, [Math.min(start, at), Math.max(end, at)]);
+    for (const who of [kill.victim, ...kill.attackers.filter((a) => a.characterID)]) {
+      const org = orgOf(who);
+      if (org) target.orgs.add(org);
+      if (who.characterID) target.pilots.add(who.characterID);
+    }
+  }
+  return target;
+}
+
+/**
+ * 战斗都合并完后，把落单的几类击杀挂回某一场：同星系、时间在这场该星系的开始和结束前后
+ * `internalPadMs` 内，多场时取时间最近的。只加进击杀列表（和时间最近的那处交火），
+ * 不改战斗的编号、起止时间和连接。
+ * - 内部击杀：受害者的组织是这场的参战方；
+ * - 没进任何战斗的单封：攻击者里有这场出现过的飞行员（同一伙人在星系另一处打别人）；
+ * - 只有建筑动手的击杀（单封或只由这类击杀组成的战斗里的）：建筑所属组织是这场的参战方。
+ *   这类击杀（含本来就在场内的）记作所属一方的击杀，不再算 NPC。
+ * 返回新的战斗列表：被挪空的战斗去掉。
+ */
+function attachLoose(
+  battles: BattleUnit[],
+  isolated: BattleKill[],
+  topology: Topology,
+  options: BattleOptions,
+): BattleUnit[] {
+  const { env, internalPadMs: padMs } = options;
+  const byStructure = (kill: BattleKill) => structureOwners(kill, env).length > 0;
+  // 单封入口里落单击杀也各成一场；那里手上的击杀不全，要在整个星系的击杀里也落单才算
+  const singles = battles.filter((battle) => battle.kills.length === 1);
+  const alone = singles.length ? aloneIn(singles, topology, options) : undefined;
+  // 可能整个挪走的：只有建筑击杀的战斗，以及落单的 1 封
+  const sources = new Set(
+    battles.filter(
+      (battle) =>
+        battle.kills.every(byStructure) ||
+        (battle.kills.length === 1 && (!alone || alone.has(battle.kills[0]!.killmailID))),
+    ),
+  );
+  const targets = battles
+    .filter((battle) => !battle.kills.every(byStructure) && !isNpcOnly(battle.kills))
+    .map(targetOf);
+  const used = new Set(battles.flatMap((battle) => battle.kills.map((k) => k.killmailID)));
+  const loose = [
+    ...isolated.filter((kill) => !used.has(kill.killmailID)),
+    ...[...sources].flatMap((battle) => battle.kills),
+  ].sort(byTime);
+
+  const moved = new Set<number>();
+  /** 挂到时间最近的、接受它的那一场 */
+  const attach = (kill: BattleKill, accepts: (target: Target) => boolean) => {
+    const at = Date.parse(kill.time);
+    let best: Target | undefined;
+    let bestAway = Infinity;
+    for (const target of targets) {
+      // 自己和已经整个挪走的那场不算
+      if (target.battle.kills.some((k) => k.killmailID === kill.killmailID)) continue;
+      if (target.battle.kills.every((k) => moved.has(k.killmailID))) continue;
+      const span = target.spans.get(kill.solarSystemID);
+      if (!span || !accepts(target)) continue;
+      const away = awayFrom(at, span);
+      if (away <= padMs && away < bestAway) {
+        best = target;
+        bestAway = away;
+      }
+    }
+    if (!best) return;
+    best.found.push(kill);
+    moved.add(kill.killmailID);
+  };
+
+  // 先挂同伙和建筑的（只挂进 2 封以上的战斗），再挂内部击杀
+  for (const kill of loose) {
+    if (isInternalKill(kill)) continue;
+    const owners = structureOwners(kill, env);
+    if (owners.length) {
+      attach(kill, (t) => t.battle.kills.length > 1 && owners.some((org) => t.orgs.has(org)));
+    } else if (!isNpcKill(kill) && !kill.zkb?.awox) {
+      attach(
+        kill,
+        (t) =>
+          t.battle.kills.length > 1 &&
+          kill.attackers.some((who) => !!who.characterID && t.pilots.has(who.characterID)),
+      );
+    }
+  }
+  for (const kill of loose) {
+    const org = orgOf(kill.victim);
+    if (org && isInternalKill(kill)) attach(kill, (t) => t.orgs.has(org));
+  }
+
+  const left = battles.flatMap((battle) =>
+    sources.has(battle) && battle.kills.some((k) => moved.has(k.killmailID))
+      ? without(battle, moved)
+      : [battle],
+  );
+  for (const { battle, orgs, found } of targets) {
+    const owned = (kill: BattleKill) =>
+      structureOwners(kill, env).some((org) => orgs.has(org))
+        ? { ...kill, byStructure: true }
+        : kill;
+    battle.kills = [...battle.kills, ...found].sort(byTime);
+    for (const kill of found) {
+      const at = Date.parse(kill.time);
+      const away = (unit: BattleUnit) =>
+        awayFrom(at, [Date.parse(unit.startedAt), Date.parse(unit.endedAt)]);
+      const [child] = (battle.children ?? [])
+        .filter((unit) => unit.systems[0] === kill.solarSystemID)
+        .sort((a, b) => away(a) - away(b));
+      if (child) child.kills = [...child.kills, kill].sort(byTime);
+    }
+    battle.kills = battle.kills.map(owned);
+    for (const child of battle.children ?? []) child.kills = child.kills.map(owned);
+  }
+  return left;
 }
 
 /** 两边回来的人都不少于这个数的场次，优先接 */

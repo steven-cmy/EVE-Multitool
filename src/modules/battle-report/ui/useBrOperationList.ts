@@ -46,10 +46,15 @@ export function useBrOperationList(deps: {
   /** 列表出来以后再补估值：只改这些新查到的战斗里的击杀，取不到价格就保持原值 */
   const fillValues = async (raw: Parameters<typeof normalizeKills>[0], battles: BattleUnit[]) => {
     await ensureKillValues(raw);
-    const values = new Map(normalizeKills(raw).map((kill) => [kill.killmailID, kill.iskValue]));
+    const values = new Map(normalizeKills(raw).map((kill) => [kill.killmailID, kill]));
     for (const battle of battles) {
       for (const unit of [battle, ...(battle.children ?? [])]) {
-        for (const kill of unit.kills) kill.iskValue = values.get(kill.killmailID) ?? kill.iskValue;
+        for (const kill of unit.kills) {
+          const next = values.get(kill.killmailID);
+          if (!next) continue;
+          kill.iskValue = next.iskValue;
+          kill.valueSource = next.valueSource;
+        }
       }
     }
     pool.value = new Map(pool.value);
@@ -86,8 +91,8 @@ export function useBrOperationList(deps: {
         );
         const kills = fetched.filter((kill) => !used.has(kill.killmailID));
         const topology = await loadTopology([...new Set(kills.map((kill) => kill.solarSystemID))]);
-        const { engagements } = clusterEngagements(kills, { minKills: 1 });
-        const merged = mergeBattles(engagements, topology);
+        const { engagements, isolated } = clusterEngagements(kills, { minKills: 1 });
+        const merged = mergeBattles(engagements, topology, {}, isolated);
         const battles = [
           ...listed.filter((unit) => unit.id !== report.id && !isNpcOnly(unit.kills)),
           ...merged,

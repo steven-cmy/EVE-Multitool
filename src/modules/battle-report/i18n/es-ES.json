@@ -42,7 +42,6 @@
       "partyNotFound": "No hay alianza ni corporación llamada «{name}» (hace falta nombre exacto, ID o enlace)."
     },
     "status": {
-      "zkbFilling": "Los puntos, el valor y otros datos de zKillboard de {count} killmails se están completando en el servidor; la página se actualiza sola.",
       "loading": "Obteniendo killmails de zKillboard…",
       "tracking": "Siguiendo a las partes principales entre sistemas…",
       "manyKills": "{count} killmails en este rango: uno más corto carga más rápido y se lee mejor."
@@ -52,25 +51,29 @@
       "none": "No se encontraron enfrentamientos cerca de esa hora. Los killmails de menos de 5 minutos aún no están disponibles.",
       "window": "Búsqueda de {from} a {to} UTC en {system}.",
       "isolated": "{count} kills no formaron un enfrentamiento.",
-      "item": "{kills} kills · {isk} ISK"
+      "item": "{kills} kills · {isk} ISK",
+      "internalIsolated": "Bajas internas entre ellas: {count}."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} kills · {isk} ISK destruidos · {points} puntos",
       "sideColumn": "Bando",
-      "side": "Bando {n}",
+      "team": "Equipo {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Otros",
       "shipLine": "{flown} usadas, {lost} perdidas",
       "pods": "Cápsulas perdidas: {count}",
       "parties": "Alianzas/corporaciones",
-      "moveTo": "Mover a otro bando",
+      "moveTo": "Mover a otro equipo",
       "reset": "Restablecer bandos",
-      "newSide": "Nuevo bando",
+      "newSide": "Nuevo equipo",
       "exclude": "Excluir (no cuenta para ningún bando)",
       "excluded": "Excluidos (no se cuentan)",
       "noAlliance": "sin alianza",
-      "moveLeft": "Mover al bando anterior",
-      "moveRight": "Mover al siguiente bando (desde el último, uno nuevo)"
+      "dropNew": "Suelta aquí para crear un equipo",
+      "dropExclude": "Suelta aquí para excluir",
+      "oneSided": "Unilateral",
+      "internal": "Interna"
     },
     "cols": {
       "pilots": "Pilotos",
@@ -94,7 +97,8 @@
     },
     "timeline": {
       "title": "ISK perdidos a lo largo del tiempo",
-      "axis": "{start} – {end} UTC, {minutes} min por intervalo"
+      "axis": "{start} – {end} UTC, {minutes} min por intervalo",
+      "internalHint": "Baja dentro de la misma alianza o corporación"
     },
     "links": {
       "title": "Por qué es una sola batalla",
@@ -102,8 +106,9 @@
       "kind": {
         "same-system": "Mismo sistema",
         "gate": "Puertas estelares, {jumps} saltos",
-        "jump": "Salto o cyno, {ly} al (también podría ser un agujero de gusano)",
-        "wormhole": "Ruta sin puerta (agujero de gusano, filamento abisal o puente)",
+        "bridge": "Posiblemente por puente de salto, {ly} al",
+        "jump": "Salto de capital o cyno, {ly} al",
+        "wormhole": "Ruta sin puerta (agujero de gusano o filamento)",
         "same-fleet": "Mismo núcleo de flota",
         "regroup": "Mismo sistema, se reagruparon y volvieron a luchar",
         "straggler": "Rezagados abatidos tras una gran batalla",
@@ -243,6 +248,31 @@
       "returned": "{count} de vuelta de {side}",
       "add": "Añadir",
       "addAll": "Añadir todas"
+    },
+    "progress": {
+      "kill": "Leyendo killmail {done}/{total}",
+      "windowOf": "Leyendo bajas: sistema {done}/{total} ({kills} hasta ahora)",
+      "window": "Leyendo bajas…",
+      "windowMore": "Leyendo bajas… ({kills} hasta ahora)",
+      "zkillPages": "Obteniendo de zKillboard: página {done} ({kills} bajas)",
+      "values": "Valorando: {done} de {total} tipos de objeto",
+      "track": "Siguiendo a cada bando: alianza/corp {done}/{total} ({kills} bajas)",
+      "labels": "Obteniendo nombres: {done}/{total}",
+      "zkb": "Completando por lotes",
+      "zkbSlow": "zKillboard va lento, completando una a una {done}/{total}"
+    },
+    "internal": {
+      "tag": "Baja interna",
+      "note": "Una baja dentro de una misma organización: no tiene bandos y no cuenta como batalla."
+    },
+    "value": {
+      "estimate": "estimado",
+      "estimateHint": "Estimado a partir del precio medio del casco",
+      "includesEstimate": "incl. estimados"
+    },
+    "refill": {
+      "stopped": "Faltan datos de {count} kills",
+      "retry": "Actualizar"
     }
   }
 }

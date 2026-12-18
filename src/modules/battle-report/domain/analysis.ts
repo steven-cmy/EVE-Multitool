@@ -1,6 +1,7 @@
+import { isEstimated } from './killValue';
 import type { UnitLink } from './battle';
 import type { Engagement } from './engagement';
-import { isNpcKill, isNpcOnly } from './engagement';
+import { isNpcKill, isNpcOnly, isSidelessInternal } from './engagement';
 import {
   clusterSides,
   commonFaction,
@@ -21,6 +22,8 @@ export interface BattleUnit {
   /** 第一封击杀的 ID */
   id: number;
   level: BattleLevel;
+  /** 全由内部击杀聚成的战斗 */
+  internal?: boolean;
   /** 涉及的星系，按首次出现的时间排序 */
   systems: number[];
   startedAt: string;
@@ -56,7 +59,37 @@ export interface UnitAnalysis {
   assignment: Map<PartyKey, string>;
   stats: Map<string, SideStats>;
   iskTotal: number;
+  /** 总值里有按舰体均价估的 */
+  iskEstimated: boolean;
   pointsTotal: number;
+  /** 这场的玩家击杀只有一方打出来过 */
+  oneSided: boolean;
+}
+
+/**
+ * 单方面：至少两封击杀，玩家击杀（不含内部击杀、NPC 击杀）里出手的只有一拨。
+ * 打自己一拨的攻击者不算，手动归到「其他」和排除的也不算一方。
+ */
+function isOneSided(
+  kills: readonly BattleKill[],
+  assignment: ReadonlyMap<PartyKey, string>,
+): boolean {
+  if (kills.length < 2) return false;
+  const sideOf = (who: { allianceID?: number; corporationID?: number; characterID?: number }) => {
+    const party = partyKeyOf(who);
+    const side = party && assignment.get(party);
+    return side === OTHER_SIDE || side === EXCLUDED_SIDE ? undefined : side;
+  };
+  const shooting = new Set<string>();
+  for (const kill of kills) {
+    if (isNpcKill(kill) || isSidelessInternal(kill)) continue;
+    const victim = sideOf(kill.victim);
+    for (const attacker of kill.attackers) {
+      const side = attacker.characterID ? sideOf(attacker) : undefined;
+      if (side && side !== victim) shooting.add(side);
+    }
+  }
+  return shooting.size === 1;
 }
 
 /** 对一批击杀做阵营聚类并统计；`assignment` 给定时用它（手动调整后），不再重新聚类 */
@@ -118,7 +151,11 @@ export function analyzeKills(
     assignment: used,
     stats,
     iskTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.totalValue ?? kill.iskValue), 0),
-    pointsTotal: kills.reduce((sum, kill) => sum + (kill.zkb?.points ?? 0), 0),
+    iskEstimated: kills.some(isEstimated),
+    pointsTotal: kills
+      .filter((kill) => !isSidelessInternal(kill))
+      .reduce((sum, kill) => sum + (kill.zkb?.points ?? 0), 0),
+    oneSided: isOneSided(kills, used),
   };
 }
 

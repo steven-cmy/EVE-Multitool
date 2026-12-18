@@ -283,6 +283,31 @@ pub struct KillList {
     pub truncated: bool,
 }
 
+/// 一个星系在时间窗口内的击杀汇总。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillHeatSystem {
+    pub system_id: i64,
+    /// 全部击杀
+    pub kills: i64,
+    /// 其中只被 NPC 打掉的
+    pub npc_kills: i64,
+    /// 其中被打掉的是逃生舱
+    pub pod_kills: i64,
+    /// 损失价值合计（ISK）；还没从 zKill 补到价值的击杀按 0 计
+    pub value: f64,
+}
+
+/// 全图热度：只列有击杀的星系。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillHeat {
+    pub hours: u32,
+    /// 生成时间（秒级时间戳），也是窗口的终点
+    pub generated_at: i64,
+    pub systems: Vec<KillHeatSystem>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KillsStatus {
@@ -312,6 +337,20 @@ pub struct KillsStatus {
     pub holes_skipped: i64,
     /// 保留期内，库里击杀数还少于 zKill 当日总数的天数（0 表示都对上了）
     pub short_days: i64,
+    /// 批量补 zkb 累计发出的请求数
+    pub zkb_batch_fetches: i64,
+    /// 批量查询累计补到 zkb 的封数
+    pub zkb_batch_filled: i64,
+    /// 批量查询累计新入库的封数
+    pub zkb_batch_inserted: i64,
+    /// 超时或出错、改走逐封的批量查询累计次数
+    pub zkb_slow_queries: i64,
+    /// 因此改走逐封的击杀累计封数
+    pub zkb_slow_kills: i64,
+    /// 其中已经补上的累计封数
+    pub zkb_slow_filled: i64,
+    /// 等着在后台重试一次的批量查询数
+    pub zkb_retry_pending: i64,
     /// 保存的战报快照数
     pub shares: i64,
     /// 被快照引用、不会被保留期清理删掉的击杀数

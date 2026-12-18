@@ -31,6 +31,8 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
         position: { x: i * 1e15, y: 0, z: 0 },
       })),
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
+    mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),
+    mapRegions: () => lines(1, () => ({ regionID: 10000001 })),
     dynamicItemAttributes: () => lines(1, () => ({ typeID: 1, inputOutputMapping: [] })),
     races: () => lines(1, () => ({ raceID: 1, name: { en: 'Caldari' }, skills: {} })),
     blueprints: () =>

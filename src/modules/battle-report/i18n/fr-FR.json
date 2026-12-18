@@ -42,7 +42,6 @@
       "partyNotFound": "Aucune alliance ni corporation nommée « {name} » (nom exact, ID ou lien requis)."
     },
     "status": {
-      "zkbFilling": "Les points, la valeur et d’autres données zKillboard de {count} killmails sont en cours de récupération sur le serveur ; la page se met à jour toute seule.",
       "loading": "Récupération des killmails sur zKillboard…",
       "tracking": "Suivi des principaux camps à travers les systèmes…",
       "manyKills": "{count} killmails sur cette plage : une plage plus courte charge plus vite et se lit mieux."
@@ -52,25 +51,29 @@
       "none": "Aucun engagement trouvé à cette heure. Les killmails de moins de 5 minutes ne sont pas encore disponibles.",
       "window": "Recherche de {from} à {to} UTC dans {system}.",
       "isolated": "{count} kills n’ont formé aucun engagement.",
-      "item": "{kills} kills · {isk} ISK"
+      "item": "{kills} kills · {isk} ISK",
+      "internalIsolated": "Dont destructions internes : {count}."
     },
     "detail": {
       "span": "{start} – {end} UTC · {system}",
       "summary": "{kills} kills · {isk} ISK détruits · {points} points",
       "sideColumn": "Camp",
-      "side": "Camp {n}",
+      "team": "Équipe {name}",
+      "teamLettered": "{team} {letter}",
       "other": "Autres",
       "shipLine": "{flown} engagés, {lost} perdus",
       "pods": "Capsules perdues : {count}",
       "parties": "Alliances/corporations",
-      "moveTo": "Déplacer vers un autre camp",
+      "moveTo": "Déplacer vers une autre équipe",
       "reset": "Réinitialiser les camps",
-      "newSide": "Nouveau camp",
+      "newSide": "Nouvelle équipe",
       "exclude": "Exclure (ne compte pour aucun camp)",
       "excluded": "Exclus (non comptés)",
       "noAlliance": "sans alliance",
-      "moveLeft": "Vers le camp précédent",
-      "moveRight": "Vers le camp suivant (nouveau depuis le dernier)"
+      "dropNew": "Déposez ici pour créer une équipe",
+      "dropExclude": "Déposez ici pour exclure",
+      "oneSided": "À sens unique",
+      "internal": "Interne"
     },
     "cols": {
       "pilots": "Pilotes",
@@ -94,7 +97,8 @@
     },
     "timeline": {
       "title": "ISK perdus dans le temps",
-      "axis": "{start} – {end} UTC, {minutes} min par intervalle"
+      "axis": "{start} – {end} UTC, {minutes} min par intervalle",
+      "internalHint": "Destruction au sein d’une même alliance ou corporation"
     },
     "links": {
       "title": "Pourquoi c’est une même bataille",
@@ -102,8 +106,9 @@
       "kind": {
         "same-system": "Même système",
         "gate": "Portails, {jumps} sauts",
-        "jump": "Saut ou cyno, {ly} al (peut aussi être un trou de ver)",
-        "wormhole": "Trajet sans porte (trou de ver, filament abyssal ou pont)",
+        "bridge": "Probablement via un pont de saut, {ly} al",
+        "jump": "Saut de capital ou cyno, {ly} al",
+        "wormhole": "Trajet sans porte (trou de ver ou filament)",
         "same-fleet": "Même noyau de flotte",
         "regroup": "Même système, regroupés et de nouveau au combat",
         "straggler": "Retardataires abattus après un gros combat",
@@ -243,6 +248,31 @@
       "returned": "{count} de retour de {side}",
       "add": "Ajouter",
       "addAll": "Tout ajouter"
+    },
+    "progress": {
+      "kill": "Lecture du killmail {done}/{total}",
+      "windowOf": "Lecture des destructions : système {done}/{total} ({kills} pour l’instant)",
+      "window": "Lecture des destructions…",
+      "windowMore": "Lecture des destructions… ({kills} pour l’instant)",
+      "zkillPages": "Récupération depuis zKillboard : page {done} ({kills} destructions)",
+      "values": "Évaluation : {done} types d’objets sur {total}",
+      "track": "Suivi des participants : alliance/corpo {done}/{total} ({kills} destructions)",
+      "labels": "Récupération des noms : {done}/{total}",
+      "zkb": "Complément par lots",
+      "zkbSlow": "zKillboard est lent, complément un par un {done}/{total}"
+    },
+    "internal": {
+      "tag": "Destruction interne",
+      "note": "Une destruction au sein d’une même organisation : elle n’a pas de camps et ne compte pas comme une bataille."
+    },
+    "value": {
+      "estimate": "estimé",
+      "estimateHint": "Estimé à partir du prix moyen de la coque",
+      "includesEstimate": "avec estimation"
+    },
+    "refill": {
+      "stopped": "Données manquantes pour {count} killmails",
+      "retry": "Actualiser"
     }
   }
 }

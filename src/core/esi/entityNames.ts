@@ -9,10 +9,15 @@ const failed = new Set<number>();
 
 export const getCachedEntityName = (id: number): string | undefined => names.get(id);
 
-export async function resolveEntityNames(ids: Iterable<number>): Promise<Map<number, string>> {
+export async function resolveEntityNames(
+  ids: Iterable<number>,
+  onBatch?: (done: number, total: number) => void,
+): Promise<Map<number, string>> {
   const wanted = [...new Set(ids)].filter((id) => Number.isInteger(id) && id > 0);
   const missing = wanted.filter((id) => !names.has(id) && !failed.has(id));
+  const batches = Math.ceil(missing.length / NAMES_BATCH);
   for (let start = 0; start < missing.length; start += NAMES_BATCH) {
+    onBatch?.(start / NAMES_BATCH + 1, batches);
     const chunk = missing.slice(start, start + NAMES_BATCH);
     try {
       for (const row of await fetchEntityNames(chunk)) {

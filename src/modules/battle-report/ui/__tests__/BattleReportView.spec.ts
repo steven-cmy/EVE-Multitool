@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
 import type { BattleKillmail } from '@/modules/battle-report/domain/types';
 import BattleReportView from '../BattleReportView.vue';
+import BrProgress from '../BrProgress.vue';
 
 const NOW = Date.now();
 const mk = (id: number, minutesAgo: number, victim: number, attacker: number): BattleKillmail => ({
@@ -42,8 +43,20 @@ const getKillmails = vi.fn(
     query.entity.type === 'killID' ? [KILLS[0]!] : query.year ? [...KILLS, ...extra].reverse() : [],
 );
 let zkbPendingCount = 0;
+let zkbTotal = 0;
+const refillZkb = vi.fn(async (): Promise<BattleKillmail[]> => []);
+const retryZkb = vi.fn(async () => undefined);
+const zkbSlow = vi.fn(async (): Promise<{ done: number; total: number } | undefined> => undefined);
 vi.mock('@/core/capabilities/kills', () => ({
-  killSource: { getKillmails: (q: never) => getKillmails(q), zkbPending: () => zkbPendingCount },
+  killSource: {
+    getKillmails: (q: never) => getKillmails(q),
+    zkbPending: () => zkbPendingCount,
+    zkbProgress: () => ({ done: zkbTotal - zkbPendingCount, total: zkbTotal }),
+    refillZkb: () => refillZkb(),
+    retryZkb: () => retryZkb(),
+    zkbSlow: () => zkbSlow(),
+    resetZkb: () => undefined,
+  },
 }));
 const loadShareMock = vi.fn();
 vi.mock('@/modules/battle-report/domain/shareApi', async (original) => ({
@@ -131,7 +144,7 @@ describe('战报页面', () => {
     expect(wrapper.findAll('.br-item')).toHaveLength(1);
     // 战斗下面逐个列出遭遇
     expect(wrapper.findAll('.br-children tbody tr')).toHaveLength(1);
-    expect(wrapper.findAll('.br-oplist + .br-teams .br-team')).toHaveLength(2);
+    expect(wrapper.findAll('[data-drag-teams] .br-team')).toHaveLength(2);
     const killsTab = wrapper
       .findAll('.n-tabs-tab')
       .find((tab) => tab.text().startsWith('Killmails'));
@@ -140,6 +153,27 @@ describe('战报页面', () => {
     expect(
       wrapper.findAll('.br-kills tbody tr a[href^="https://zkillboard.com/kill/"]').length,
     ).toBeGreaterThan(0);
+  });
+
+  it('团队按人数排序并用人数最多的联盟命名；移动后重排，颜色跟着编号走', async () => {
+    const wrapper = await mountView({ kill: '1' });
+    const teams = () =>
+      wrapper.findAll('[data-drag-teams] .br-team').map((team) => ({
+        name: team.find('.br-team-head').text(),
+        color: (team.element as HTMLElement).style.getPropertyValue('--side'),
+      }));
+    const before = teams();
+    // 受害者 3 人，攻击者 3 人：人数一样，按编号
+    expect(before.map((team) => team.name)).toEqual([
+      expect.stringMatching(/^Team (Alpha|Beta) Alliance \(3\)$/),
+      expect.stringMatching(/^Team (Alpha|Beta) Alliance \(3\)$/),
+    ]);
+    expect(wrapper.findAll('.br-arrow')).toHaveLength(0);
+    // 第一队并进第二队：剩下的一队排到最前，颜色还是它原来的
+    await wrapper.find('[data-drag-teams] .br-move select').setValue('side-2');
+    await flushPromises();
+    expect(teams()).toEqual([expect.objectContaining({ color: before[1]!.color })]);
+    expect(teams()[0]!.name).toContain('(6)');
   });
 
   it('链接里的手动合并参数在页面加载后保持不变；只有一场战斗时不出现合并按钮', async () => {
@@ -217,6 +251,12 @@ describe('战报页面', () => {
     afterEach(() => {
       vi.useRealTimers();
       zkbPendingCount = 0;
+      zkbTotal = 0;
+      refillZkb.mockReset();
+      refillZkb.mockImplementation(async () => []);
+      retryZkb.mockClear();
+      zkbSlow.mockReset();
+      zkbSlow.mockImplementation(async () => undefined);
       KILLS.splice(0, KILLS.length, ...original);
     });
     const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
@@ -244,6 +284,73 @@ describe('战报页面', () => {
       await flushPromises();
       expect(wrapper.text()).not.toBe(before);
       expect(wrapper.text()).toContain('39');
+    });
+
+    const range = () => ({ systems: '30000142', from: utc(NOW - 3 * 3_600_000), to: utc(NOW) });
+    const advance = async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+      await flushPromises();
+    };
+
+    it('进度条随每轮按 ID 重读推进；轮询中不重新取数，补齐时整场只重算一次', async () => {
+      zkbPendingCount = 2;
+      zkbTotal = 2;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(range());
+      const bar = () => wrapper.find('.br-refill');
+      const info = () => wrapper.findComponent(BrProgress).props('info');
+      expect(bar().text()).toContain('Filling in batches');
+      expect(info()).toMatchObject({ done: 0, total: 2 });
+      const fetches = getKillmails.mock.calls.length;
+      refillZkb.mockImplementationOnce(async () => {
+        zkbPendingCount = 1;
+        return [];
+      });
+      await advance();
+      expect(info()).toMatchObject({ done: 1, total: 2 });
+      expect(getKillmails.mock.calls.length).toBe(fetches);
+      refillZkb.mockImplementationOnce(async () => {
+        zkbPendingCount = 0;
+        return [];
+      });
+      await advance();
+      expect(bar().exists()).toBe(false);
+      const after = getKillmails.mock.calls.length;
+      expect(after).toBe(fetches * 2);
+      await advance();
+      expect(getKillmails.mock.calls.length).toBe(after);
+      expect(refillZkb).toHaveBeenCalledTimes(2);
+    });
+
+    it('zKill 响应慢改走逐封时，进度条的标签带逐封计数', async () => {
+      zkbPendingCount = 30;
+      zkbTotal = 40;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(range());
+      const text = () => wrapper.find('.br-refill').text();
+      await advance();
+      expect(text()).toBe('Filling in batches');
+      zkbSlow.mockImplementation(async () => ({ done: 12, total: 37 }));
+      await advance();
+      expect(text()).toContain('one by one 12/37');
+      zkbSlow.mockImplementation(async () => undefined);
+      await advance();
+      expect(text()).toBe('Filling in batches');
+    });
+
+    it('300 轮还没补完：停下并给出刷新按钮，点了重新登记、重新轮询', async () => {
+      zkbPendingCount = 1;
+      zkbTotal = 3;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const wrapper = await mountView(range());
+      for (let round = 0; round < 301; round += 1) await advance();
+      expect(refillZkb).toHaveBeenCalledTimes(300);
+      expect(wrapper.find('.br-refill').text()).toContain('1 kills still missing data');
+      await wrapper.find('.br-refill button').trigger('click');
+      await flushPromises();
+      expect(retryZkb).toHaveBeenCalledTimes(1);
+      await advance();
+      expect(refillZkb).toHaveBeenCalledTimes(301);
     });
   });
 
