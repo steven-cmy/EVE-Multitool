@@ -28,6 +28,7 @@
         </ul>
         <p v-if="coverageText" class="order-hint">{{ coverageText }}</p>
         <StructureMarketControl :status="structureStatus" />
+        <p v-if="openMessage" role="status" class="order-hint">{{ openMessage }}</p>
         <span class="spacer"></span>
         <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
         <IconButton
@@ -46,6 +47,11 @@
       >
         <OrderSettingsPanel />
       </n-modal>
+      <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
+      <div v-if="openNeedsLogin" class="order-open-login">
+        <p class="order-hint">{{ i18n.t('market.orderList.contract.needScope') }}</p>
+        <SSOLogin :scope="openScope" :character="tokens.activeCharacter?.id" size="small" />
+      </div>
       <p v-if="showStructureHint" class="order-hint">
         {{ i18n.t('market.orderList.structureHint') }}
         <RouterLink :to="{ name: 'sso-login', query: grantQuery }">
@@ -138,6 +144,21 @@
                     <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                   </div>
+                  <div v-if="row.contract" class="order-contract">
+                    <span class="order-contract-tag" :title="row.contractTitle">{{
+                      i18n.t('market.orderList.contract.badge')
+                    }}</span>
+                    <span v-if="row.copyText" class="order-contract-copy">{{ row.copyText }}</span>
+                    <n-button
+                      size="tiny"
+                      secondary
+                      :loading="openingId === row.contract.id"
+                      :disabled="openingId !== undefined"
+                      @click="openContract(row.contract.id)"
+                    >
+                      {{ i18n.t('market.orderList.contract.open') }}
+                    </n-button>
+                  </div>
                 </td>
                 <td v-if="prefs.mark" class="num">{{ row.distance }}</td>
                 <td class="opt">{{ row.range }}</td>
@@ -180,6 +201,11 @@ import {
   SCOPE_STRUCTURE_MARKETS,
   SCOPE_STRUCTURES,
 } from '@/core/esi/scopes';
+import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { openContractWindow, openWindowFailure, OpenWindowError } from '@/core/esi/openWindow';
+import { getContractOrders } from '@/core/backend/contracts';
+import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import { contractToOrder, mergeContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -342,12 +368,27 @@ const rangeOf = (order: MarketOrder): string => {
 const structureOrders = shallowRef<MarketOrder[]>([]);
 const structureStatus = ref<string>();
 
+/** 单品公开合同（按卖单显示；只用于这张列表，不进任何统计） */
+const contractOrders = shallowRef<MarketOrder[]>([]);
+
+const contractsInScope = computed(() => {
+  if (props.universe === 'hubs') {
+    const stations = new Set(TRADE_HUBS.map((hub) => hub.stationId));
+    return contractOrders.value.filter((order) => stations.has(order.location_id));
+  }
+  const scope = props.universe ? undefined : stationScope(props.location.stationId);
+  return scope ? contractOrders.value.filter(scope) : contractOrders.value;
+});
+
 const inScope = computed(() => {
   const scope = props.universe ? undefined : stationScope(props.location.stationId);
   const base = scope ? orders.value.filter(scope) : orders.value;
-  if (structureOrders.value.length === 0) return base;
   const known = new Set(base.map((order) => order.order_id));
-  return [...base, ...structureOrders.value.filter((order) => !known.has(order.order_id))];
+  const withStructures =
+    structureOrders.value.length === 0
+      ? base
+      : [...base, ...structureOrders.value.filter((order) => !known.has(order.order_id))];
+  return mergeContractOrders(withStructures, contractsInScope.value, prefs.value.showContracts);
 });
 
 const structureStore = useStructureMarketStore();
@@ -425,6 +466,89 @@ const loadStructures = async () => {
   structureStatus.value = result.total === 0 ? undefined : parts.join(' · ');
 };
 
+/** 订单行里出现的星系还没查过名称 / 安全等级的，补查一次 */
+const ensureSystems = async (ids: (number | undefined)[]) => {
+  const missing = [
+    ...new Set(ids.filter((id): id is number => id !== undefined && !systems.value.has(id))),
+  ];
+  if (missing.length === 0) return false;
+  const rows = await Promise.all(missing.map((id) => getSystemRow(id).catch(() => undefined)));
+  const next = new Map(systems.value);
+  for (const row of rows) {
+    if (row)
+      next.set(row[0], { name: systemRowName(row, lang.value), security: row[4], regionId: row[3] });
+  }
+  systems.value = next;
+  return true;
+};
+
+let contractRequest = 0;
+/** 合同挂单在订单列表显示后在后台取：取不到（后端不在线、没有快照）就当没有，不影响订单本身 */
+const loadContracts = async () => {
+  const request = ++contractRequest;
+  if (
+    !prefs.value.showContracts ||
+    loading.value ||
+    error.value ||
+    props.location.structureId !== undefined
+  ) {
+    contractOrders.value = [];
+    return;
+  }
+  const result = await getContractOrders(
+    props.typeId,
+    props.universe ? undefined : props.location.regionId,
+  );
+  if (request !== contractRequest) return;
+  const list = result.orders.map((order) => contractToOrder(order, result.snapshotAt));
+  await ensureSystems(list.map((order) => order.system_id));
+  if (request !== contractRequest) return;
+  contractOrders.value = list;
+};
+
+const openingId = ref<number>();
+const openMessage = ref('');
+const openNeedsLogin = ref(false);
+const openScope = computed(() =>
+  [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(' '),
+);
+
+/** 在游戏客户端里打开这份合同；缺授权时只提示并给登录入口，不做别的写操作 */
+const openContract = async (contractId: number) => {
+  openMessage.value = '';
+  const character = tokens.activeCharacter;
+  openNeedsLogin.value = !character || !tokens.hasScope(character.id, SCOPE_OPEN_WINDOW);
+  if (openNeedsLogin.value || !character) return;
+  openingId.value = contractId;
+  try {
+    const token = await tokens.getValidAccessToken(character.id);
+    if (!token) {
+      openNeedsLogin.value = true;
+      return;
+    }
+    const status = await openContractWindow(token, contractId);
+    openMessage.value = i18n.t('market.orderList.contract.opened', {
+      id: contractId,
+      name: character.name,
+      status,
+    });
+  } catch (err) {
+    if (err instanceof OpenWindowError) {
+      const kind = openWindowFailure(err.status);
+      if (kind === 'auth') openNeedsLogin.value = true;
+      openMessage.value = i18n.t(`market.orderList.contract.${kind}`, { status: err.status });
+    } else {
+      // esiFetch 限流时抛的对象自带翻译好的说明
+      const text = (err as { message?: string }).message ?? String(err);
+      openMessage.value = (err as { __rateLimited?: boolean }).__rateLimited
+        ? text
+        : i18n.t('market.orderList.contract.network', { message: text });
+    }
+  } finally {
+    openingId.value = undefined;
+  }
+};
+
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
   (order.system_id === undefined ? undefined : systems.value.get(order.system_id)?.name) ??
@@ -433,6 +557,27 @@ const locationLabel = (order: MarketOrder): string =>
 /** 距离（光年）：未知显示 —，同星系 0，其余两位小数 */
 const formatLy = (value: number | undefined): string =>
   value === undefined ? '—' : value === 0 ? '0' : value.toFixed(2);
+
+type ContractInfo = NonNullable<MarketOrder['contract']>;
+
+/** 副本合同：流程数和 ME / TE（合同里缺的不写） */
+const copyTextOf = (contract: ContractInfo): string => {
+  const parts = [i18n.t('market.orderList.contract.copy')];
+  if (contract.runs !== undefined) {
+    parts.push(i18n.t('market.orderList.contract.runs', { runs: int(contract.runs) }));
+  }
+  if (contract.me !== undefined && contract.te !== undefined) {
+    parts.push(`ME ${contract.me} / TE ${contract.te}`);
+  }
+  return parts.join(' · ');
+};
+
+/** 悬停说明：有效期、快照时间，以及可能已被买走、要整单购买 */
+const contractTitleOf = (contract: ContractInfo): string =>
+  i18n.t('market.orderList.contract.title', {
+    expires: new Date(contract.expires).toLocaleString(lang.value),
+    time: new Date(contract.snapshotAt).toLocaleString(lang.value),
+  });
 
 const buildRow = (order: MarketOrder) => {
   const place = nameOf(order.location_id);
@@ -462,6 +607,9 @@ const buildRow = (order: MarketOrder) => {
     range: rangeOf(order),
     minVolume: int(order.min_volume ?? 1),
     expires: expiryOf(order),
+    contract: order.contract,
+    contractTitle: order.contract ? contractTitleOf(order.contract) : '',
+    copyText: order.contract?.isCopy ? copyTextOf(order.contract) : '',
   };
 };
 
@@ -615,6 +763,8 @@ const load = async () => {
   error.value = undefined;
   structureOrders.value = [];
   structureStatus.value = undefined;
+  contractOrders.value = [];
+  openMessage.value = '';
   try {
     const list = await loadOrders();
     const ids = [
@@ -639,6 +789,7 @@ const load = async () => {
     // 星域订单先显示，建筑订单簿（整本翻页）在后台取到后并入
     loading.value = false;
     void loadStructures();
+    void loadContracts();
   } catch (err) {
     if (request !== latest) return;
     error.value =
@@ -651,6 +802,11 @@ const load = async () => {
 watch(
   () => [marketCharacter.value, structureStore.manualIds.join(',')],
   () => void loadStructures(),
+);
+
+watch(
+  () => prefs.value.showContracts,
+  () => void loadContracts(),
 );
 
 watch(
@@ -680,6 +836,34 @@ watch(
   margin: 0;
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.order-contract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s1, 2px);
+}
+
+.order-contract-tag {
+  padding: 0 var(--s2);
+  border: 1px solid var(--border, currentColor);
+  border-radius: 3px;
+  font-size: var(--t-xs);
+  color: var(--accent, inherit);
+  cursor: help;
+}
+
+.order-contract-copy {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+.order-open-login {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
 }
 
 .order-retry {

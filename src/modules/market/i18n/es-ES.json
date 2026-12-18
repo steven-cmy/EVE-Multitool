@@ -223,7 +223,23 @@
         "rowsNote": "Las demás órdenes se desplazan dentro de la tabla.",
         "mark": "Marcar órdenes según la ubicación del personaje (tras iniciar sesión)",
         "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee una vez al cargar las órdenes o al pulsar actualizar, y no se actualiza automáticamente. Los alcances en saltos se calculan localmente con los datos de portales del SDE (solo portales; sin agujeros de gusano ni puentes de salto).",
+        "contracts": "Mostrar contratos",
+        "contractsNote": "Activado por defecto. Añade contratos públicos de un solo objeto a la lista de venta, marcados como contratos (datos de una instantánea de unos 30 minutos como máximo). Solo se muestran y nunca cuentan en el mejor precio, la profundidad, el arbitraje ni la liquidez.",
         "reset": "Restaurar valores"
+      },
+      "contract": {
+        "badge": "Contrato",
+        "copy": "Copia",
+        "runs": "{runs} ejecuciones",
+        "open": "Abrir en el juego",
+        "title": "Contrato público de un solo objeto, solo se compra completo. Caduca {expires}. De una instantánea de {time}, actualizada cada 30 minutos aproximadamente, así que puede haberse comprado ya. No cuenta en el mejor precio, la profundidad, el arbitraje ni la liquidez.",
+        "needScope": "Abrir un contrato en el juego requiere un permiso adicional (esi-ui.open_window.v1), que se pide solo ahora. Autorízalo abajo y vuelve a pulsar «Abrir en el juego».",
+        "opened": "Se pidió al cliente del juego de {name} que abra el contrato {id} (estado {status}). El cliente debe estar abierto y con la sesión iniciada.",
+        "auth": "El juego lo rechazó ({status}): este personaje no tiene permiso para abrir ventanas o el token caducó. Autoriza de nuevo abajo.",
+        "limited": "La interfaz del juego está limitada por tasa ({status}); espera un momento e inténtalo otra vez.",
+        "unavailable": "La interfaz del juego no está disponible ahora ({status}); inténtalo más tarde.",
+        "other": "El juego no aceptó la solicitud ({status}).",
+        "network": "La solicitud falló: {message}"
       },
       "legend": {
         "title": "Leyenda del marcado de órdenes",

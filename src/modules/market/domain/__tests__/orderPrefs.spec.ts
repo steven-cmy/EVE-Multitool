@@ -29,6 +29,7 @@ describe('orderPrefs', () => {
       buy: [{ column: 'price', direction: 'desc' }],
       rows: 15,
       mark: false,
+      showContracts: true,
     });
   });
 

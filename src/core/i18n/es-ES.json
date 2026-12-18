@@ -152,7 +152,8 @@
       "location": "Leer la ubicación del personaje",
       "planets": "Leer colonias planetarias",
       "ship": "Leer la nave actual",
-      "waypoint": "Fijar puntos de ruta en el juego"
+      "waypoint": "Fijar puntos de ruta en el juego",
+      "openWindow": "Abrir ventanas en el cliente del juego"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",

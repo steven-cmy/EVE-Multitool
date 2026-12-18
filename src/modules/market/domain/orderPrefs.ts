@@ -18,6 +18,8 @@ export interface OrderPrefs {
   rows: number;
   /** 登录后按角色位置标记订单（默认关闭） */
   mark: boolean;
+  /** 卖单列表里并入单品公开合同（默认开启） */
+  showContracts: boolean;
 }
 
 /** 默认按价格：卖单价低优先，买单价高优先 */
@@ -30,6 +32,7 @@ export const defaultOrderPrefs = (): OrderPrefs => ({
   buy: defaultSort('buy'),
   rows: DEFAULT_ROWS,
   mark: false,
+  showContracts: true,
 });
 
 const isColumn = (value: unknown): value is OrderColumn =>
@@ -64,6 +67,7 @@ export function sanitizeOrderPrefs(input: unknown): OrderPrefs {
     buy: sanitizeSort(raw.buy, defaults.buy),
     rows: clampRows(raw.rows),
     mark: raw.mark === true,
+    showContracts: raw.showContracts !== false,
   };
 }
 

@@ -223,7 +223,23 @@
         "rowsNote": "Weitere Aufträge scrollen innerhalb der Tabelle.",
         "mark": "Aufträge nach Charakterstandort markieren (nach Anmeldung)",
         "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird einmal beim Laden der Aufträge oder beim Aktualisieren gelesen und nicht automatisch erneuert. Sprungreichweiten werden lokal aus den SDE-Sternentordaten berechnet (nur Tore; keine Wurmlöcher oder Sprungbrücken).",
+        "contracts": "Verträge anzeigen",
+        "contractsNote": "Standardmäßig an. Fügt öffentliche Einzelgegenstand-Verträge der Verkaufsliste hinzu und kennzeichnet sie als Verträge (Daten aus einem Schnappschuss, höchstens etwa 30 Minuten alt). Sie werden nur angezeigt und zählen nie für Bestpreis, Tiefe, Arbitrage oder Liquidität.",
         "reset": "Standard wiederherstellen"
+      },
+      "contract": {
+        "badge": "Vertrag",
+        "copy": "Kopie",
+        "runs": "{runs} Läufe",
+        "open": "Im Spiel öffnen",
+        "title": "Öffentlicher Einzelgegenstand-Vertrag, nur komplett kaufbar. Läuft ab: {expires}. Aus einem Schnappschuss von {time} (etwa alle 30 Minuten aktualisiert), kann also schon gekauft sein. Zählt nicht für Bestpreis, Tiefe, Arbitrage oder Liquidität.",
+        "needScope": "Zum Öffnen eines Vertrags im Spiel ist eine zusätzliche Berechtigung nötig (esi-ui.open_window.v1), die erst jetzt angefragt wird. Unten autorisieren und dann erneut „Im Spiel öffnen“ klicken.",
+        "opened": "Der Spielclient von {name} wurde gebeten, Vertrag {id} zu öffnen (Status {status}). Der Client muss laufen und angemeldet sein.",
+        "auth": "Das Spiel hat abgelehnt ({status}): Dieser Charakter darf keine Fenster öffnen, oder das Token ist abgelaufen. Unten erneut autorisieren.",
+        "limited": "Die Spielschnittstelle ist ratenbegrenzt ({status}); kurz warten und erneut versuchen.",
+        "unavailable": "Die Spielschnittstelle ist gerade nicht verfügbar ({status}); später erneut versuchen.",
+        "other": "Das Spiel hat die Anfrage nicht akzeptiert ({status}).",
+        "network": "Anfrage fehlgeschlagen: {message}"
       },
       "legend": {
         "title": "Legende der Auftragsmarkierung",

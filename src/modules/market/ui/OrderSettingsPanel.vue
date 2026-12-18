@@ -20,6 +20,12 @@
     </label>
     <p class="order-settings-note">{{ i18n.t('market.orderList.settings.markNote') }}</p>
 
+    <label class="order-settings-row">
+      <span>{{ i18n.t('market.orderList.settings.contracts') }}</span>
+      <n-switch v-model:value="prefs.showContracts" />
+    </label>
+    <p class="order-settings-note">{{ i18n.t('market.orderList.settings.contractsNote') }}</p>
+
     <div>
       <n-button size="small" tertiary type="warning" @click="store.reset()">
         {{ i18n.t('market.orderList.settings.reset') }}

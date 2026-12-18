@@ -152,7 +152,8 @@
       "location": "Lire la position du personnage",
       "planets": "Lire les colonies planétaires",
       "ship": "Lire le vaisseau actuel",
-      "waypoint": "Définir des points de passage en jeu"
+      "waypoint": "Définir des points de passage en jeu",
+      "openWindow": "Ouvrir des fenêtres dans le client du jeu"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",
