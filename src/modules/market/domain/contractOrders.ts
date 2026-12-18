@@ -1,5 +1,6 @@
-import type { ContractOrder } from '@/core/backend/contracts';
-import type { MarketOrder } from '@/core/capabilities/prices/stats';
+import { getContractOrders, type ContractOrder } from '@/core/backend/contracts';
+import { computeSideStats, type MarketOrder, type MarketSideStats } from '@/core/capabilities/prices/stats';
+import { stationScope } from './orderScope';
 
 /**
  * 单品公开合同当作卖单显示在订单列表里（只显示：不进最低卖价、深度、套利、逐档吃单、流动性
@@ -53,3 +54,27 @@ export function mergeContractOrders(
 ): MarketOrder[] {
   return showContracts && contracts.length > 0 ? [...orders, ...contracts] : orders;
 }
+
+/**
+ * 计入统计的合同卖单：只要同一物品的原版 / 普通合同（副本合同永远不计入），
+ * 并按市场地点过滤（交易中心 = 该空间站，星域 = 整个星域）。取不到（后端不在线）就是空。
+ */
+export async function getStatsContractOrders(
+  typeId: number,
+  regionId: number,
+  stationId?: number,
+): Promise<MarketOrder[]> {
+  const { snapshotAt, orders } = await getContractOrders(typeId, regionId);
+  const scope = stationScope(stationId);
+  const list = orders
+    .filter((order) => order.typeId === typeId && !order.isCopy)
+    .map((order) => contractToOrder(order, snapshotAt));
+  return scope ? list.filter(scope) : list;
+}
+
+/** 卖单一侧：市场卖单 + 合同卖单，仍用同一个 computeSideStats */
+export const sellStatsWithContracts = (
+  marketOrders: MarketOrder[],
+  contracts: MarketOrder[],
+): MarketSideStats =>
+  computeSideStats([...marketOrders.filter((order) => !order.is_buy_order), ...contracts], 'sell');

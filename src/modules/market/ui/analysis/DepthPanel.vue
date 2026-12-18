@@ -56,6 +56,8 @@ import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/core/c
 import { useChartSettingsStore } from '@/modules/market/store/ChartSettingsStore';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '@/modules/market/domain/depth';
 import { stationScope } from '@/modules/market/domain/orderScope';
+import { getStatsContractOrders } from '@/modules/market/domain/contractOrders';
+import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import DepthChart from './DepthChart.vue';
 import NumberKnob from './NumberKnob.vue';
 import { useMarketFormat } from './format';
@@ -131,7 +133,12 @@ const load = async () => {
   loading.value = true;
   error.value = undefined;
   try {
-    orders.value = await getMarketOrders(props.location.regionId, props.typeId);
+    const market = await getMarketOrders(props.location.regionId, props.typeId);
+    // 「合同计入统计」打开时，同一物品的原版 / 普通合同当卖单进入深度图和价差
+    const contracts = useOrderPrefsStore().prefs.contractsInStats
+      ? await getStatsContractOrders(props.typeId, props.location.regionId, props.location.stationId)
+      : [];
+    orders.value = contracts.length > 0 ? [...market, ...contracts] : market;
   } catch (err) {
     error.value = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
   } finally {

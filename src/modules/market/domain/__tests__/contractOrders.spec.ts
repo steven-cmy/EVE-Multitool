@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as backend from '@/core/backend/contracts';
 import type { ContractOrder } from '@/core/backend/contracts';
-import { computeStats, type MarketOrder } from '@/core/capabilities/prices/stats';
-import { contractOrderId, contractToOrder, isContractOrder, mergeContractOrders } from '../contractOrders';
+import { computeSideStats, computeStats, type MarketOrder } from '@/core/capabilities/prices/stats';
+import {
+  contractOrderId,
+  contractToOrder,
+  getStatsContractOrders,
+  isContractOrder,
+  mergeContractOrders,
+  sellStatsWithContracts,
+} from '../contractOrders';
 import { sortOrders } from '../orderSort';
 import { defaultSort } from '../orderPrefs';
 
@@ -81,5 +89,51 @@ describe('合同并入卖单列表', () => {
     expect(after.buy).toEqual(before.buy);
     // 合并后的数组才含合同；统计一律用原订单数组，所以最低价仍是 90
     expect(before.sell.best).toBe(90);
+  });
+});
+
+describe('合同计入统计', () => {
+  const orig = contract({ contractId: 1, unitPrice: 50, price: 500, quantity: 10 });
+  const copy = contract({ contractId: 2, isCopy: true, runs: 5, me: 1, te: 1, quantity: 1, price: 10, unitPrice: 10 });
+  const other = contract({ contractId: 3, typeId: 35, unitPrice: 1, price: 1, quantity: 1 });
+
+  it('卖单一侧用市场卖单 + 合同，副本合同和别的物品的合同不计入，买单不变', async () => {
+    vi.spyOn(backend, 'getContractOrders').mockResolvedValue({ snapshotAt: 0, orders: [orig, copy, other] });
+    const contracts = await getStatsContractOrders(34, 10000002, 60003760);
+    expect(contracts.map((order) => order.contract?.id)).toEqual([1]);
+    const market = [sell(1, 90), sell(2, 150), { ...sell(3, 80), is_buy_order: true }];
+    const without = computeStats(34, market);
+    const merged = sellStatsWithContracts(market, contracts);
+    expect(without.sell.best).toBe(90);
+    expect(merged.best).toBe(50);
+    expect(merged.orderCount).toBe(3);
+    expect(merged.volume).toBe(20);
+    // 与直接对合并订单调用 computeSideStats 一致，没有另写算法
+    expect(merged).toEqual(computeSideStats([sell(1, 90), sell(2, 150), ...contracts], 'sell'));
+  });
+
+  it('按交易中心的空间站过滤合同', async () => {
+    vi.spyOn(backend, 'getContractOrders').mockResolvedValue({
+      snapshotAt: 0,
+      orders: [orig, contract({ contractId: 9, locationId: 60008494 })],
+    });
+    expect(await getStatsContractOrders(34, 10000002, 60003760)).toHaveLength(1);
+    expect(await getStatsContractOrders(34, 10000002)).toHaveLength(2);
+  });
+
+  it('只有订单列表、分析页和估价用合同数据：其他模块（估价取价、配装、行业等）的价格接口不引用它', () => {
+    const files = import.meta.glob('/src/**/*.{ts,vue}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const users = Object.entries(files)
+      .filter(([path]) => !path.includes('__tests__'))
+      .filter(([, source]) => /backend\/contracts'|domain\/contractOrders'|\.\/contractOrders'/.test(source))
+      .map(([path]) => path)
+      .sort();
+    expect(users).toEqual([
+      '/src/modules/appraisal/ui/AppraisalView.vue',
+      '/src/modules/market/domain/contractOrders.ts',
+      '/src/modules/market/ui/MarketOrderList.vue',
+      '/src/modules/market/ui/TypeMarketAnalysis.vue',
+      '/src/modules/market/ui/analysis/DepthPanel.vue',
+    ]);
   });
 });

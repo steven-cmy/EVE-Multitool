@@ -25,6 +25,10 @@
     "best": "Meilleur prix",
     "percentile": "Prix 5 %",
     "fivePercentNote": "Prix 5 % : les ordres à plus de 10 fois du meilleur prix sont ignorés, puis les meilleurs 5 % du volume restant de chaque côté sont pondérés par le volume.",
+    "contractsInStats": {
+      "badge": "Contrats inclus",
+      "note": "Côté vente, {n} contrats comptent comme ordres de vente (instantané d’au plus environ 30 minutes)."
+    },
     "weightedAverage": "Moyenne pondérée",
     "volume": "Volume",
     "orders": "Ordres",
@@ -224,7 +228,9 @@
         "mark": "Marquer les ordres selon la position du personnage (après connexion)",
         "markNote": "Désactivé par défaut. Nécessite une connexion et un accès en lecture seule à la position (esi-location.read_location.v1), demandé seulement quand vous activez l’option et cliquez sur Autoriser. La position est lue une fois au chargement des ordres ou à l’actualisation, sans mise à jour automatique. Les portées en sauts sont calculées localement à partir des portes du SDE (portes uniquement ; ni trous de ver ni ponts de saut).",
         "contracts": "Afficher les contrats",
-        "contractsNote": "Activé par défaut. Ajoute les contrats publics à objet unique à la liste de vente, signalés comme contrats (données d'un instantané vieux d'environ 30 minutes au plus). Ils sont affichés seulement et ne comptent jamais dans le meilleur prix, la profondeur, l'arbitrage ni la liquidité.",
+        "contractsNote": "Activé par défaut. Ajoute les contrats publics à objet unique à la liste de vente, signalés comme contrats (données d'un instantané vieux d'environ 30 minutes au plus). Leur prise en compte dans les statistiques de l'analyse dépend de l'interrupteur ci-dessous ; les autres outils ne les utilisent jamais pour les prix.",
+        "contractsInStats": "Compter les contrats dans les statistiques",
+        "contractsInStatsNote": "Désactivé par défaut, indépendant de « Afficher les contrats ». Activé, les contrats publics à objet unique du même objet (originaux et objets ordinaires, jamais les copies de plans) comptent comme ordres de vente dans les statistiques de l’analyse : meilleur prix, prix à 5 %, moyenne pondérée, volume, nombre d’ordres, graphique de profondeur et écart. Prix unitaire = prix total divisé par la quantité. Les contrats ne s’achètent qu’en entier et les données peuvent dater d’environ 30 minutes. Les autres outils (estimation, fit, industrie) n’utilisent toujours que les ordres de marché.",
         "reset": "Rétablir les valeurs par défaut"
       },
       "contract": {
@@ -232,7 +238,7 @@
         "copy": "Copie",
         "runs": "{runs} exécutions",
         "open": "Ouvrir en jeu",
-        "title": "Contrat public à objet unique, achat complet uniquement. Expire {expires}. Issu d'un instantané de {time}, actualisé environ toutes les 30 minutes : il a peut-être déjà été acheté. Non compté dans le meilleur prix, la profondeur, l'arbitrage ni la liquidité.",
+        "title": "Contrat public à objet unique, achat complet uniquement. Expire {expires}. Issu d'un instantané de {time}, actualisé environ toutes les 30 minutes : il a peut-être déjà été acheté.",
         "needScope": "Ouvrir un contrat en jeu demande une autorisation supplémentaire (esi-ui.open_window.v1), demandée seulement maintenant. Autorisez-la ci-dessous, puis cliquez de nouveau sur « Ouvrir en jeu ».",
         "opened": "Le client du jeu de {name} a reçu la demande d'ouvrir le contrat {id} (statut {status}). Le client doit être lancé et connecté.",
         "auth": "Le jeu a refusé ({status}) : ce personnage n'a pas le droit d'ouvrir des fenêtres, ou le jeton a expiré. Autorisez de nouveau ci-dessous.",

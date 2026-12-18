@@ -25,6 +25,10 @@
     "best": "Bester Preis",
     "percentile": "5-%-Preis",
     "fivePercentNote": "5-%-Preis: Orders, die mehr als das 10-Fache vom besten Preis abweichen, werden ignoriert; vom restlichen Volumen jeder Seite werden die besten 5 % volumengewichtet gemittelt.",
+    "contractsInStats": {
+      "badge": "Mit Verträgen",
+      "note": "Auf der Verkaufsseite zählen {n} Verträge als Verkaufsaufträge (Schnappschuss bis zu etwa 30 Minuten alt)."
+    },
     "weightedAverage": "Gewichteter Durchschnitt",
     "volume": "Volumen",
     "orders": "Aufträge",
@@ -224,7 +228,9 @@
         "mark": "Aufträge nach Charakterstandort markieren (nach Anmeldung)",
         "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird einmal beim Laden der Aufträge oder beim Aktualisieren gelesen und nicht automatisch erneuert. Sprungreichweiten werden lokal aus den SDE-Sternentordaten berechnet (nur Tore; keine Wurmlöcher oder Sprungbrücken).",
         "contracts": "Verträge anzeigen",
-        "contractsNote": "Standardmäßig an. Fügt öffentliche Einzelgegenstand-Verträge der Verkaufsliste hinzu und kennzeichnet sie als Verträge (Daten aus einem Schnappschuss, höchstens etwa 30 Minuten alt). Sie werden nur angezeigt und zählen nie für Bestpreis, Tiefe, Arbitrage oder Liquidität.",
+        "contractsNote": "Standardmäßig an. Fügt öffentliche Einzelgegenstand-Verträge der Verkaufsliste hinzu und kennzeichnet sie als Verträge (Daten aus einem Schnappschuss, höchstens etwa 30 Minuten alt). Ob sie in die Statistik der Analyseseite eingehen, bestimmt der Schalter darunter; andere Werkzeuge nutzen sie nie für Preise.",
+        "contractsInStats": "Verträge in Statistik einrechnen",
+        "contractsInStatsNote": "Standardmäßig aus, unabhängig von „Verträge anzeigen“. Wenn an, zählen öffentliche Einzelgegenstand-Verträge desselben Gegenstands (Originale und normale Gegenstände, nie Blaupausenkopien) in der Statistik der Analyse als Verkaufsaufträge: Bestpreis, 5-%-Preis, gewichteter Durchschnitt, Menge, Auftragszahl, Tiefendiagramm und Spanne. Einzelpreis = Gesamtpreis geteilt durch Menge. Verträge sind nur komplett kaufbar, die Daten können etwa 30 Minuten alt sein. Andere Werkzeuge wie Bewertung, Fitting und Industrie nutzen weiter nur Marktaufträge.",
         "reset": "Standard wiederherstellen"
       },
       "contract": {
@@ -232,7 +238,7 @@
         "copy": "Kopie",
         "runs": "{runs} Läufe",
         "open": "Im Spiel öffnen",
-        "title": "Öffentlicher Einzelgegenstand-Vertrag, nur komplett kaufbar. Läuft ab: {expires}. Aus einem Schnappschuss von {time} (etwa alle 30 Minuten aktualisiert), kann also schon gekauft sein. Zählt nicht für Bestpreis, Tiefe, Arbitrage oder Liquidität.",
+        "title": "Öffentlicher Einzelgegenstand-Vertrag, nur komplett kaufbar. Läuft ab: {expires}. Aus einem Schnappschuss von {time} (etwa alle 30 Minuten aktualisiert), kann also schon gekauft sein.",
         "needScope": "Zum Öffnen eines Vertrags im Spiel ist eine zusätzliche Berechtigung nötig (esi-ui.open_window.v1), die erst jetzt angefragt wird. Unten autorisieren und dann erneut „Im Spiel öffnen“ klicken.",
         "opened": "Der Spielclient von {name} wurde gebeten, Vertrag {id} zu öffnen (Status {status}). Der Client muss laufen und angemeldet sein.",
         "auth": "Das Spiel hat abgelehnt ({status}): Dieser Charakter darf keine Fenster öffnen, oder das Token ist abgelaufen. Unten erneut autorisieren.",

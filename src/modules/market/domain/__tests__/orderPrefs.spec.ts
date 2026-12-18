@@ -30,6 +30,7 @@ describe('orderPrefs', () => {
       rows: 15,
       mark: false,
       showContracts: true,
+      contractsInStats: false,
     });
   });
 
@@ -57,6 +58,17 @@ describe('orderPrefs', () => {
     expect(clampRows(20.4)).toBe(20);
     expect(clampRows('20')).toBe(DEFAULT_ROWS);
     expect(clampRows(NaN)).toBe(DEFAULT_ROWS);
+  });
+
+  it('两个合同开关：显示默认开、计入统计默认关，写入后读回保持', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    expect(defaultOrderPrefs()).toMatchObject({ showContracts: true, contractsInStats: false });
+    expect(sanitizeOrderPrefs({ showContracts: 'x', contractsInStats: 'x' })).toMatchObject({
+      showContracts: true,
+      contractsInStats: false,
+    });
+    writeOrderPrefs({ ...defaultOrderPrefs(), showContracts: false, contractsInStats: true });
+    expect(readOrderPrefs()).toMatchObject({ showContracts: false, contractsInStats: true });
   });
 
   it('只有 mark === true 才开启', () => {
