@@ -8,6 +8,7 @@ import character from '@/modules/character/manifest';
 import epoch from '@/modules/epoch/manifest';
 import fitting from '@/modules/fitting/manifest';
 import industry from '@/modules/industry/manifest';
+import intel from '@/modules/intel/manifest';
 import items from '@/modules/items/manifest';
 import logAnalysis from '@/modules/log-analysis/manifest';
 import market from '@/modules/market/manifest';
@@ -30,6 +31,7 @@ export const allManifests: ModuleManifest[] = [
   rdf,
   map,
   battleReport,
+  intel,
   logAnalysis,
   epoch,
   character,

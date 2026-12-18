@@ -195,3 +195,31 @@ describe('createZkillClient', () => {
     expect(await second).toHaveLength(1);
   });
 });
+
+describe('zKill 统计接口', () => {
+  it('带排序段（否则 302），与击杀列表共用限速队列并缓存', async () => {
+    const urls: string[] = [];
+    const sleeps: number[] = [];
+    const client = createZkillClient({
+      fetch: (async (url: string) => {
+        urls.push(url);
+        const body = url.includes('/stats/') ? { shipsDestroyed: 3 } : [];
+        return new Response(JSON.stringify(body));
+      }) as unknown as typeof fetch,
+      now: () => 0,
+      sleep: async (ms) => void sleeps.push(ms),
+    });
+    const [stats] = await Promise.all([
+      client.getStats('characterID', 5),
+      client.getKillmails({ entity: { type: 'characterID', id: 5 } }),
+    ]);
+    await client.getStats('characterID', 5);
+    expect(stats.shipsDestroyed).toBe(3);
+    expect(urls).toEqual([
+      'https://zkillboard.com/api/stats/characterID/5/kills/',
+      'https://zkillboard.com/api/characterID/5/',
+    ]);
+    // now() 恒为 0，两次请求各排队一次
+    expect(sleeps).toEqual([750, 750]);
+  });
+});

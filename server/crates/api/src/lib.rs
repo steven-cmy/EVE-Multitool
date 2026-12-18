@@ -17,7 +17,7 @@ use axum::{
 use eve_core::{BackgroundTask, Config, Ctx, Module};
 use eve_mod_esi::{EsiApi, EsiModule};
 use eve_mod_icons::IconsModule;
-use eve_mod_kills::{KillsApi, KillsModule};
+use eve_mod_kills::{IntelApi, KillsApi, KillsModule};
 use eve_mod_market::{MarketApi, MarketModule};
 use eve_mod_meta::{MetaApi, MetaModule};
 use eve_mod_relay::{RelayApi, RelayModule};
@@ -124,7 +124,9 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
         modules.push(Box::new(MarketModule::new(&config)));
     }
     if config.modules.contains(KillsModule::ID) {
-        modules.push(Box::new(KillsModule::new(&config)));
+        let kills = KillsModule::new(&config);
+        modules.push(Box::new(kills.intel(&config)));
+        modules.push(Box::new(kills));
     }
     if config.modules.contains(IconsModule::ID) {
         modules.push(Box::new(IconsModule::new(&config)));
@@ -235,6 +237,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(MetaApi::openapi());
     doc.merge(MarketApi::openapi());
     doc.merge(KillsApi::openapi());
+    doc.merge(IntelApi::openapi());
     doc.merge(EsiApi::openapi());
     doc.merge(SdeApi::openapi());
     doc.merge(RelayApi::openapi());
