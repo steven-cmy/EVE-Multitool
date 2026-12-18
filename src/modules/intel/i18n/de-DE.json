@@ -53,9 +53,9 @@
     "timeOverlap": "Zeit-Ähnlichkeit",
     "chance": "Zufall etwa 1 zu {x}",
     "chanceRare": "Zufall unter 1 zu {limit}",
-    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Gebiete sind und wie unwahrscheinlich die übereinstimmenden Tage sind; durch Sprungtore verbundene Systeme zählen als ein Gebiet, belebte Gebiete und tägliche Aktivität zählen kaum.",
+    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Orte sind und wie unwahrscheinlich die übereinstimmenden Tage sind; bekannter Raum wird nach Konstellationen, Wurmlöcher nach einzelnen Systemen aufgeteilt, benachbarte Systeme einer Konstellation zählen also einmal, belebte Orte und tägliche Aktivität zählen kaum.",
     "similarScope": "Verglichen über die letzten {days} Tage, {count} Piloten. Keiner steht je mit dem Ziel auf derselben Killmail.",
-    "details": "Gemeinsame Systeme",
+    "details": "Gemeinsame Orte",
     "system": "Sonnensystem",
     "pickKind": "Dieser Name passt zu mehreren Einträgen:",
     "corpProfile": "Corporation-Profil",
@@ -98,6 +98,7 @@
     "attendance": "{count} Piloteneinsätze",
     "secondEvidence": "Zweitrangiger Hinweis",
     "similarEvidence": "Gemeinsame Killmails sind der stärkere Hinweis; hier stehen nur Piloten ohne gemeinsame Killmails, deren Einsatzgebiete und Zeiten sich überschneiden.",
-    "sharedAreas": "{k} gemeinsame Gebiete ({systems} Systeme)"
+    "sharedAreas": "{k} gemeinsame Orte ({systems} Systeme)",
+    "area": "Ort"
   }
 }

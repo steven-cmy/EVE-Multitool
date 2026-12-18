@@ -199,12 +199,16 @@ pub struct CopresenceSystem {
     pub residents: i64,
 }
 
-/// 一块共同活动区域：目标去过的星系里星门相连的一组。
+/// 一处共同活动的地方：一个星座，或一个单独的星系（虫洞）。
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CopresenceArea {
+    /// `constellation` 或 `system`
+    pub kind: String,
+    pub id: i64,
+    /// 目标在这里去过的星系
     pub systems: Vec<i64>,
-    /// 窗口内在区域里任一星系出现过的角色数
+    /// 窗口内在这里任一星系出现过的角色数
     pub pilots: i64,
 }
 
@@ -216,7 +220,7 @@ pub struct CopresencePilot {
     pub same_days: usize,
     /// 两项合并后的偶然概率
     pub chance: f64,
-    /// 已知至少有一块共同区域时，偶然能有这么多块的概率
+    /// 已知至少有一处共同的地方时，偶然能有这么多处的概率
     pub place_chance: f64,
     /// 在共同星系里已知至少撞上一天时，偶然能撞上这么多天的概率
     pub time_chance: f64,
@@ -224,7 +228,7 @@ pub struct CopresencePilot {
     pub hour_similarity: f64,
     /// 共同星系，常客少的在前
     pub systems: Vec<CopresenceSystem>,
-    /// 含有共同星系的区域，人数少的在前
+    /// 含有共同星系的地方，人数少的在前
     pub shared_areas: Vec<CopresenceArea>,
 }
 

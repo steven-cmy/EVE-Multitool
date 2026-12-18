@@ -53,9 +53,9 @@
     "timeOverlap": "Hour similarity",
     "chance": "About 1 in {x} by chance",
     "chanceRare": "Under 1 in {limit} by chance",
-    "similarHow": "Combines how obscure the shared areas are with how unlikely the matching dates are; systems linked by stargates count as one area, and busy areas or everyday activity add almost nothing.",
+    "similarHow": "Combines how obscure the shared places are with how unlikely the matching dates are; known space is split by constellation and wormholes by single system, so neighbouring systems of one constellation count once, and busy places or everyday activity add almost nothing.",
     "similarScope": "Compared over the last {days} days, {count} pilots. None of them ever appears on a killmail together with the target.",
-    "details": "Shared systems",
+    "details": "Shared places",
     "system": "Solar system",
     "pickKind": "This name matches more than one entity:",
     "corpProfile": "Corporation profile",
@@ -98,6 +98,7 @@
     "attendance": "{count} pilot-outings",
     "secondEvidence": "Secondary evidence",
     "similarEvidence": "Flying on the same killmails is stronger evidence; this lists only pilots who never did, but whose active areas and times overlap.",
-    "sharedAreas": "{k} shared areas ({systems} systems)"
+    "sharedAreas": "{k} shared places ({systems} systems)",
+    "area": "Place"
   }
 }

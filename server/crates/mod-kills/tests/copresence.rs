@@ -7,9 +7,9 @@ use axum::{
     http::{Request, StatusCode},
 };
 use eve_mod_kills::{
+    constellations::{parse_systems, Constellations, Unit},
     copresence::{fisher, place_probability, place_tail, time_tail},
     db::KillsDb,
-    gates::{areas, parse_gates, GateGraph, GATES_KEY},
     http::{self, KillsState},
     model::R2z2Entry,
     time::parse_iso,
@@ -221,23 +221,32 @@ async fn one_shared_busy_system_leaves_only_the_dates() {
 }
 
 #[test]
-fn stargates_are_parsed_and_split_systems_into_areas() {
-    let line = |from: i64, to: i64| {
-        format!(r#"{{"_key":1,"solarSystemID":{from},"destination":{{"solarSystemID":{to}}}}}"#)
+fn systems_are_parsed_and_mapped_to_units() {
+    let line = |system: i64, constellation: i64| {
+        format!(r#"{{"_key":{system},"solarSystemID":{system},"constellationID":{constellation}}}"#)
     };
-    let body = [line(1, 2), line(2, 1), line(2, 3), "坏行".to_owned()].join("\n");
-    assert_eq!(parse_gates(body.as_bytes()), Some(vec![[1, 2], [2, 3]]));
-    assert_eq!(parse_gates(b""), None);
+    let body = [line(2, 20), line(1, 20), line(1, 20), "坏行".to_owned()].join("\n");
+    assert_eq!(parse_systems(body.as_bytes()), Some(vec![[1, 20], [2, 20]]));
+    assert_eq!(parse_systems(b""), None);
 
-    let graph: GateGraph = [(1, vec![2]), (2, vec![1, 3]), (3, vec![2])].into();
-    // 只走组内的星系：少了 2，1 和 3 就不相连；虫洞没有星门，各自一块
-    assert_eq!(areas([3, 1, 2], &graph), vec![vec![1, 2, 3]]);
-    assert_eq!(areas([3, 1], &graph), vec![vec![1], vec![3]]);
-    assert_eq!(areas([HOLE2, HOLE], &graph), vec![vec![HOLE], vec![HOLE2]]);
+    // 虫洞星系即使有星座也各自一处；没有星座信息的星系也是
+    let map: Constellations = [(1, 20), (2, 20), (3, 21), (HOLE, 21), (HOLE2, 21)].into();
+    assert_eq!(Unit::of(1, &map), Unit::of(2, &map));
+    assert_ne!(Unit::of(1, &map), Unit::of(3, &map));
+    assert_ne!(Unit::of(HOLE, &map), Unit::of(HOLE2, &map));
+    assert_eq!(Unit::of(HOLE, &map), Unit::System(HOLE));
+    assert_eq!(Unit::of(99, &map), Unit::System(99));
+    for unit in [Unit::Constellation(20), Unit::System(HOLE)] {
+        assert_eq!(Unit::from_code(unit.code()), unit);
+    }
 }
 
-/// `ME` 和 `ALT` 分开上击杀，三天里都走遍 `systems`；别处有一大群人。
-async fn travelled(systems: &[i64], edges: &[[i64; 2]]) -> eve_mod_kills::model::CopresencePilot {
+/// `ME` 和 `ALT` 分开上击杀，三天里都走遍 `systems`；别处有一大群人。`map` 是星系 → 星座。
+async fn travelled(
+    systems: &[i64],
+    map: &[[i64; 2]],
+    crowd: &[(i64, i64)],
+) -> (eve_mod_kills::model::CopresencePilot, i64) {
     let db = KillsDb::in_memory();
     let mut id = 0;
     for day in 1..=3 {
@@ -247,16 +256,23 @@ async fn travelled(systems: &[i64], edges: &[[i64; 2]]) -> eve_mod_kills::model:
                 add(&db, entry(id, day, system, &pilots)).await;
             }
         }
+        // 一些星系里各有一群人
+        for &(system, size) in crowd {
+            id += 1;
+            let people: Vec<i64> = (0..size)
+                .map(|n| 10_000 + system % 1000 * 1000 + n)
+                .collect();
+            add(&db, entry(id, day, system, &people)).await;
+        }
         id += 1;
         let elsewhere: Vec<i64> = (3000..3500).collect();
         add(&db, entry(id, day, 30002187, &elsewhere)).await;
     }
-    db.set_doc(GATES_KEY, &serde_json::to_string(edges).unwrap(), 0)
-        .await
-        .unwrap();
+    db.set_constellations(map).await.unwrap();
     let found = db.copresence(ME, 90, now()).await.unwrap();
     assert!(found.candidates_tested > 0);
-    found
+    let candidates = found.candidates_tested as i64;
+    let alt = found
         .results
         .into_iter()
         .find(|r| r.character_id == ALT)
@@ -269,21 +285,46 @@ async fn travelled(systems: &[i64], edges: &[[i64; 2]]) -> eve_mod_kills::model:
             hour_similarity: 0.0,
             systems: Vec::new(),
             shared_areas: Vec::new(),
-        })
+        });
+    (alt, candidates)
 }
 
 #[tokio::test]
-async fn a_route_counts_once_and_separate_places_count_each() {
-    let route = [1, 2, 3, 4, 5];
-    let chain = [[1, 2], [2, 3], [3, 4], [4, 5]];
-    // 一条路线只是一块区域，什么也说明不了
-    let along = travelled(&route, &chain).await;
+async fn one_constellation_counts_once_and_separate_ones_count_each() {
+    // 同一个星座里的 5 个星系：只算 1 处，什么也说明不了
+    let route = [101, 102, 103, 104, 105];
+    let one: Vec<[i64; 2]> = route.iter().map(|&s| [s, 20]).collect();
+    let (along, _) = travelled(&route, &one, &[]).await;
+    // 只有 1 处、天天都在：偶然概率为 1，不会被返回
+    assert!(along.shared_areas.is_empty());
     close(along.place_chance, 1.0);
-    // 三个互不相连的冷门地方
-    let apart = travelled(&[11, 21, 31], &[]).await;
+
+    // 三个不同星座里各一个冷门星系
+    let apart = [[201, 31], [301, 32], [401, 33]];
+    let (apart, _) = travelled(&[201, 301, 401], &apart, &[]).await;
     assert_eq!(apart.shared_areas.len(), 3);
-    assert_eq!(apart.systems.len(), 3);
     assert!(apart.chance < 0.01 * along.chance);
+}
+
+#[tokio::test]
+async fn the_busy_constellation_adds_nothing_and_unit_totals_add_up() {
+    // 星座 40 里还有一个热闹的星系：目标去的冷门星系和它同属一处，一处的人数是各星系的并集
+    let map = [[501, 40], [502, 40], [601, 41]];
+    let (alt, _) = travelled(&[501, 601], &map, &[(502, 300)]).await;
+    let busy = alt.shared_areas.iter().find(|a| a.id == 40).unwrap();
+    // 300 个路人 + 目标 + 小号 + 两个受害者
+    assert_eq!(busy.pilots, 300 + 4);
+    assert_eq!(busy.systems, vec![501]);
+    let quiet = alt.shared_areas.iter().find(|a| a.id == 41).unwrap();
+    assert_eq!(quiet.pilots, 4);
+}
+
+#[tokio::test]
+async fn wormhole_systems_in_one_constellation_are_separate_units() {
+    let map = [[HOLE, 21_000_001], [HOLE2, 21_000_001]];
+    let (alt, _) = travelled(&[HOLE, HOLE2], &map, &[]).await;
+    assert_eq!(alt.shared_areas.len(), 2);
+    assert!(alt.shared_areas.iter().all(|a| a.kind == "system"));
 }
 
 #[tokio::test]

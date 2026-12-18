@@ -636,13 +636,18 @@ export interface components {
             /** Format: int64 */
             windowDays: number;
         };
-        /** @description 一块共同活动区域：目标去过的星系里星门相连的一组。 */
+        /** @description 一处共同活动的地方：一个星座，或一个单独的星系（虫洞）。 */
         CopresenceArea: {
+            /** Format: int64 */
+            id: number;
+            /** @description `constellation` 或 `system` */
+            kind: string;
             /**
              * Format: int64
-             * @description 窗口内在区域里任一星系出现过的角色数
+             * @description 窗口内在这里任一星系出现过的角色数
              */
             pilots: number;
+            /** @description 目标在这里去过的星系 */
             systems: number[];
         };
         CopresencePilot: {
@@ -660,12 +665,12 @@ export interface components {
             hourSimilarity: number;
             /**
              * Format: double
-             * @description 已知至少有一块共同区域时，偶然能有这么多块的概率
+             * @description 已知至少有一处共同的地方时，偶然能有这么多处的概率
              */
             placeChance: number;
             /** @description 两人都在共同星系出现的天数 */
             sameDays: number;
-            /** @description 含有共同星系的区域，人数少的在前 */
+            /** @description 含有共同星系的地方，人数少的在前 */
             sharedAreas: components["schemas"]["CopresenceArea"][];
             /** @description 共同星系，常客少的在前 */
             systems: components["schemas"]["CopresenceSystem"][];

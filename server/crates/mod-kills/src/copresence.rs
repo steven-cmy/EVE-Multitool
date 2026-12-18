@@ -4,8 +4,9 @@
 //! 多出来的部分，即 P(≥k) / P(≥1)：只重合一次什么也说明不了。
 //!
 //! 两个独立的偶然概率相乘（Fisher 合并）：
-//! - 地点：共同区域有多难撞上。区域是星门直接相连的一片星系（虫洞各自一块）：沿着一条路线
-//!   经过的相邻星系只算一次。热门区域（去过的人多）几乎人人都去，权重很低。
+//! - 地点：共同的地方有多难撞上。地方按全宇宙统一的划分：已知空间用星座，虫洞每个星系单独一处
+//!   （见 `constellations`）；沿着一条路线经过的相邻星系只算一次。热门的地方（去过的人多）几乎人人都去，
+//!   权重很低。
 //! - 同步：在共同星系里，两人出现的日子撞到一起有多难。长期常驻、天天都在的人在这一项上说明不了什么。
 //!
 //! 没有手调的权重和阈值。
@@ -14,8 +15,8 @@ use std::collections::{HashMap, HashSet};
 
 use sqlx::{Row, SqlitePool};
 
+use crate::constellations::{Constellations, Unit, WORMHOLE_SYSTEMS};
 use crate::db::KillsDb;
-use crate::gates::{self, areas, GateGraph};
 use crate::model::{Copresence, CopresenceArea, CopresencePilot, CopresenceSystem};
 use crate::time::day_start;
 
@@ -66,8 +67,8 @@ pub fn place_tail(probabilities: &[f64], k: usize) -> f64 {
     ratio(dist[k], (-ln_none.exp_m1()).ln())
 }
 
-/// 一个去过 `visited` 块区域的角色偶然去到某区域的概率；`residents` 是该区域的角色数，
-/// `total` 是各星系常客数之和。
+/// 一个去过 `visited` 处的角色偶然去到某处的概率；`residents` 是该处的角色数，
+/// `total` 是各处角色数之和（同一口径）。
 pub fn place_probability(visited: usize, residents: i64, total: i64) -> f64 {
     if total <= 0 {
         return 1.0;
@@ -273,15 +274,19 @@ struct Candidate {
     shared_areas: Vec<CopresenceArea>,
 }
 
+/// 各处的角色数
+type UnitPilots = HashMap<Unit, i64>;
+
 /// 比较时各候选人共用的数据。
 struct Universe {
     window: usize,
-    /// 每个星系的常客数和它们的和
+    /// 每个星系的常客数
     residents: HashMap<i64, i64>,
+    constellations: Constellations,
+    /// 各处的角色数之和
     total: i64,
-    graph: GateGraph,
-    /// 目标去过的区域
-    areas: Vec<CopresenceArea>,
+    /// 目标去过的地方，人数是该处的角色数
+    units: Vec<(Unit, CopresenceArea)>,
 }
 
 /// 目标和一个候选人比较：地点和同步两项。
@@ -298,19 +303,22 @@ fn compare(id: i64, target: &Visits, other: &Visits, universe: &Universe) -> Can
             });
         }
     }
-    let visited = areas(other.keys().copied(), &universe.graph).len();
+    let other_units: HashSet<Unit> = other
+        .keys()
+        .map(|&system| Unit::of(system, &universe.constellations))
+        .collect();
     let probabilities: Vec<f64> = universe
-        .areas
+        .units
         .iter()
-        .map(|area| place_probability(visited, area.pilots, universe.total))
+        .map(|(_, unit)| place_probability(other_units.len(), unit.pilots, universe.total))
         .collect();
     let mut shared_areas: Vec<CopresenceArea> = universe
-        .areas
+        .units
         .iter()
-        .filter(|area| area.systems.iter().any(|system| other.contains_key(system)))
-        .cloned()
+        .filter(|(unit, _)| other_units.contains(unit))
+        .map(|(_, area)| area.clone())
         .collect();
-    shared_areas.sort_by_key(|area| (area.pilots, area.systems[0]));
+    shared_areas.sort_by_key(|area| (area.pilots, area.id));
     // 常客少的更说明问题，排前面
     systems.sort_by_key(|s| (s.residents, s.system_id));
     let same_days = mine.intersection(&theirs).count();
@@ -327,38 +335,47 @@ fn compare(id: i64, target: &Visits, other: &Visits, universe: &Universe) -> Can
     }
 }
 
-/// 各区域里任一星系出现过的不同角色数。
-async fn area_pilots(
-    pool: &SqlitePool,
-    areas: Vec<Vec<i64>>,
-    first: i64,
-) -> Result<Vec<CopresenceArea>, sqlx::Error> {
-    let area_of: HashMap<i64, usize> = areas
+/// 各处（星座或虫洞星系）里任一星系出现过的不同角色数，缓存一小时。
+async fn unit_pilots(pool: &SqlitePool, first: i64, now: i64) -> Result<UnitPilots, sqlx::Error> {
+    let load = || {
+        sqlx::query(
+            "SELECT unit, pilots FROM kills_unit_stat WHERE first_day = ? AND computed_at > ?",
+        )
+        .bind(first)
+        .bind(now - RECENT_TTL)
+        .fetch_all(pool)
+    };
+    let mut rows = load().await?;
+    if rows.is_empty() {
+        let mut transaction = pool.begin_with("BEGIN IMMEDIATE").await?;
+        sqlx::query("DELETE FROM kills_unit_stat WHERE first_day = ? OR computed_at <= ?")
+            .bind(first)
+            .bind(now - RECENT_TTL)
+            .execute(&mut *transaction)
+            .await?;
+        // 和 `Unit::of` 同一个规则：虫洞星系和没有星座信息的星系各自一处（编码为负）
+        sqlx::query(
+            "INSERT INTO kills_unit_stat (first_day, unit, pilots, computed_at)
+             SELECT ?1, unit, COUNT(DISTINCT character_id), ?2 FROM (
+               SELECT s.character_id AS character_id,
+                      CASE WHEN s.system_id BETWEEN ?3 AND ?4 OR c.constellation_id IS NULL
+                           THEN -s.system_id ELSE c.constellation_id END AS unit
+               FROM kills_day_seen s LEFT JOIN kills_constellation c ON c.system_id = s.system_id
+               WHERE s.day >= ?1
+             ) GROUP BY unit",
+        )
+        .bind(first)
+        .bind(now)
+        .bind(*WORMHOLE_SYSTEMS.start())
+        .bind(*WORMHOLE_SYSTEMS.end())
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        rows = load().await?;
+    }
+    Ok(rows
         .iter()
-        .enumerate()
-        .flat_map(|(index, systems)| systems.iter().map(move |system| (*system, index)))
-        .collect();
-    let sql = format!(
-        "SELECT character_id, system_id FROM kills_day_seen WHERE day >= ? AND system_id IN ({})",
-        marks(area_of.len())
-    );
-    let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str())).bind(first);
-    for system in area_of.keys() {
-        query = query.bind(system);
-    }
-    let mut pilots: Vec<HashSet<i64>> = vec![HashSet::new(); areas.len()];
-    for row in query.fetch_all(pool).await? {
-        if let Some(&index) = area_of.get(&row.get(1)) {
-            pilots[index].insert(row.get(0));
-        }
-    }
-    Ok(areas
-        .into_iter()
-        .zip(pilots)
-        .map(|(systems, pilots)| CopresenceArea {
-            systems,
-            pilots: i64::try_from(pilots.len()).unwrap_or(i64::MAX),
-        })
+        .map(|row| (Unit::from_code(row.get(0)), row.get(1)))
         .collect())
 }
 
@@ -413,7 +430,6 @@ impl KillsDb {
             ensure_day(pool, day, now).await?;
         }
         let residents = residents(pool, first, now).await?;
-        let total: i64 = residents.values().sum();
 
         // 候选：和目标同一天在同一星系出现过、又没同场过的
         let excluded = met(pool, id).await?;
@@ -470,14 +486,35 @@ impl KillsDb {
         }
 
         let tested = visits.len() as f64;
-        let graph = gates::stored(self).await?;
-        let target_areas = areas(target.keys().copied(), &graph);
+        let constellations = self.constellations().await?;
+        let unit_pilots = unit_pilots(pool, first, now).await?;
+        let mut by_unit: HashMap<Unit, Vec<i64>> = HashMap::new();
+        for &system in target.keys() {
+            by_unit
+                .entry(Unit::of(system, &constellations))
+                .or_default()
+                .push(system);
+        }
+        let mut units: Vec<(Unit, CopresenceArea)> = by_unit
+            .into_iter()
+            .map(|(unit, mut systems)| {
+                systems.sort_unstable();
+                let area = CopresenceArea {
+                    kind: unit.kind().to_owned(),
+                    id: unit.id(),
+                    systems,
+                    pilots: unit_pilots.get(&unit).copied().unwrap_or(1),
+                };
+                (unit, area)
+            })
+            .collect();
+        units.sort_by_key(|(unit, _)| *unit);
         let universe = Universe {
             window: usize::try_from(window).unwrap_or(1),
-            areas: area_pilots(pool, target_areas, first).await?,
             residents,
-            total,
-            graph,
+            constellations,
+            total: unit_pilots.values().sum(),
+            units,
         };
         let likely: Vec<Candidate> = visits
             .iter()

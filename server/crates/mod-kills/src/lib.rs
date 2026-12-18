@@ -3,10 +3,10 @@
 pub mod archive;
 pub mod batch;
 pub mod collector;
+pub mod constellations;
 pub mod copresence;
 pub mod db;
 pub mod fw;
-pub mod gates;
 pub mod http;
 pub mod intel;
 pub mod model;
@@ -279,12 +279,12 @@ impl Module for KillsModule {
                                     i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
                                 });
                             let wars = fw::refresh(&esi, &sde, &db, now).await;
-                            let stargates = gates::refresh(&sde, &db, now).await;
-                            if wars && stargates {
+                            let constellations = constellations::refresh(&sde, &db).await;
+                            if wars && constellations {
                                 eve_core::daily::Outcome::Done
                             } else {
                                 eve_core::daily::Outcome::Retry(
-                                    "faction warfare or stargate data unavailable".to_owned(),
+                                    "faction warfare or constellation data unavailable".to_owned(),
                                 )
                             }
                         })

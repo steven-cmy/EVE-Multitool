@@ -1427,23 +1427,34 @@
       },
       "CopresenceArea": {
         "type": "object",
-        "description": "一块共同活动区域：目标去过的星系里星门相连的一组。",
+        "description": "一处共同活动的地方：一个星座，或一个单独的星系（虫洞）。",
         "required": [
+          "kind",
+          "id",
           "systems",
           "pilots"
         ],
         "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`constellation` 或 `system`"
+          },
           "pilots": {
             "type": "integer",
             "format": "int64",
-            "description": "窗口内在区域里任一星系出现过的角色数"
+            "description": "窗口内在这里任一星系出现过的角色数"
           },
           "systems": {
             "type": "array",
             "items": {
               "type": "integer",
               "format": "int64"
-            }
+            },
+            "description": "目标在这里去过的星系"
           }
         }
       },
@@ -1477,7 +1488,7 @@
           "placeChance": {
             "type": "number",
             "format": "double",
-            "description": "已知至少有一块共同区域时，偶然能有这么多块的概率"
+            "description": "已知至少有一处共同的地方时，偶然能有这么多处的概率"
           },
           "sameDays": {
             "type": "integer",
@@ -1489,7 +1500,7 @@
             "items": {
               "$ref": "#/components/schemas/CopresenceArea"
             },
-            "description": "含有共同星系的区域，人数少的在前"
+            "description": "含有共同星系的地方，人数少的在前"
           },
           "systems": {
             "type": "array",

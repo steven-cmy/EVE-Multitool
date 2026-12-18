@@ -30,6 +30,7 @@ const {
   nameOf,
   systemName,
   regionName,
+  areaName,
 } = useIntel(id, lang);
 
 const { number, percent, date } = useFormat();
@@ -172,14 +173,22 @@ const age = computed(() => {
                 <table class="intel-table">
                   <thead>
                     <tr>
-                      <th>{{ $t('intel.system') }}</th>
+                      <th>{{ $t('intel.area') }}</th>
                       <th>{{ $t('intel.residents') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="place in row.systems" :key="place.systemId">
-                      <td>{{ systemName(place.systemId) }}</td>
-                      <td>{{ number(place.residents) }}</td>
+                    <tr v-for="place in row.sharedAreas" :key="`${place.kind}-${place.id}`">
+                      <td>
+                        {{ areaName(place) }}
+                        <small
+                          v-if="place.kind === 'constellation'"
+                          class="intel-muted intel-block"
+                        >
+                          {{ place.systems.map(systemName).join(', ') }}
+                        </small>
+                      </td>
+                      <td>{{ number(place.pilots) }}</td>
                     </tr>
                   </tbody>
                 </table>

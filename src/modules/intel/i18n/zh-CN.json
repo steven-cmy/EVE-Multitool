@@ -53,9 +53,9 @@
     "timeOverlap": "时段相似度",
     "chance": "偶然概率约 1/{x}",
     "chanceRare": "偶然概率 <1/{limit}",
-    "similarHow": "按共同区域有多冷门、以及出现日期撞得有多巧合并计算；星门相连的星系算作一个区域，常驻热门区域或天天在线几乎不加分。",
+    "similarHow": "按共同的地方有多冷门、以及出现日期撞得有多巧合并计算；已知空间按星座、虫洞按单个星系划分，同一星座里相连的星系只算一处，常驻热门地方或天天在线几乎不加分。",
     "similarScope": "比对范围：近 {days} 天，{count} 个候选角色。这些角色从未和目标出现在同一封击杀里。",
-    "details": "共同星系",
+    "details": "共同地点",
     "system": "星系",
     "pickKind": "这个名字对应多个对象，请选择：",
     "corpProfile": "军团档案",
@@ -98,6 +98,7 @@
     "attendance": "{count} 人次",
     "secondEvidence": "第二证据",
     "similarEvidence": "共同出手是更有力的证据；这里只列从没共同出手、但活跃区域和时间重合的人。",
-    "sharedAreas": "共同区域 {k}（共 {systems} 个星系）"
+    "sharedAreas": "共同地点 {k}（共 {systems} 个星系）",
+    "area": "地点"
   }
 }
