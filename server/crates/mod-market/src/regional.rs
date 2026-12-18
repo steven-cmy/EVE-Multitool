@@ -629,9 +629,14 @@ impl EverefClient {
     /// 一天的压缩文件分块写进临时文件（不整个读进内存），返回写入的字节数；失败按同样的退避重试。
     pub async fn download_day(&self, day: &str, target: &Path) -> Result<u64, String> {
         let path = format!("/market-history/{}/market-history-{day}.csv.bz2", &day[..4]);
+        self.download_file(&path, target).await
+    }
+
+    /// 任意路径的文件分块写进临时文件，失败按同样的退避重试；404 不重试。
+    pub async fn download_file(&self, path: &str, target: &Path) -> Result<u64, String> {
         let mut last = String::new();
         for attempt in 0..IMPORT_ATTEMPTS {
-            match self.download_once(&path, target).await {
+            match self.download_once(path, target).await {
                 Ok(size) => return Ok(size),
                 Err(error) if error == "status 404 Not Found" => return Err(error),
                 Err(error) => {
