@@ -51,15 +51,12 @@
     "noCandidates": "Aucun pilote correspondant",
     "pilot": "Pilote",
     "timeOverlap": "Similarité horaire",
-    "sharedDays": "{k} jours en commun",
     "chance": "Probabilité du hasard : environ 1 sur {x}",
     "chanceRare": "Probabilité du hasard inférieure à 1 sur {limit}",
-    "similarHow": "Classement selon la rareté des lieux communs ; les systèmes publics fréquentés comptent très peu.",
+    "similarHow": "Combine la rareté des systèmes communs et l’improbabilité des dates communes ; les systèmes fréquentés et l’activité quotidienne ne comptent presque pas.",
     "similarScope": "Comparaison sur les {days} derniers jours, {count} pilotes. Aucun ne figure sur le même killmail que la cible.",
-    "details": "Systèmes et dates en commun",
-    "date": "Date",
+    "details": "Systèmes communs",
     "system": "Système",
-    "pilotsThatDay": "Pilotes ce jour-là",
     "pickKind": "Ce nom correspond à plusieurs entités :",
     "corpProfile": "Profil de corporation",
     "allianceProfile": "Profil d’alliance",
@@ -69,7 +66,7 @@
     "executor": "Corporation exécutrice",
     "recentJoins": "Arrivées récentes",
     "joinsNote": "Uniquement les membres présents sur des killmails (vus ces {days} derniers jours et toujours membres).",
-    "movesNote": "D’après l’historique d’alliance ESI. Les corporations parties se limitent à celles vues sur des killmails sous cette alliance.",
+    "movesNote": "Historique d’alliance ESI d’abord, puis comparaison quotidienne des membres ; à défaut, estimation d’après la première ou dernière apparition sur les killmails.",
     "joinsSkipped": "Seuls les {limit} pilotes apparus le plus récemment ont été vérifiés ; {count} ne l’ont pas été.",
     "failedCount": "{count} requêtes ont échoué ; la liste peut être incomplète.",
     "recentCorps": "Corporations arrivées récemment",
@@ -94,6 +91,11 @@
       "command": "Commandement",
       "bomber": "Bombardier",
       "capital": "Capital"
-    }
+    },
+    "sharedSystems": "{k} systèmes communs ({residents} habitués en moyenne)",
+    "sameDays": "{days} jours communs",
+    "residents": "Habitués",
+    "filling": "Complément en cours {done}/{total}",
+    "attendance": "{count} participations"
   }
 }

@@ -51,15 +51,12 @@
     "noCandidates": "No matching pilot found",
     "pilot": "Pilot",
     "timeOverlap": "Hour similarity",
-    "sharedDays": "{k} shared days",
     "chance": "About 1 in {x} by chance",
     "chanceRare": "Under 1 in {limit} by chance",
-    "similarHow": "Ranked by how unusual the shared places are; busy public systems carry very little weight.",
+    "similarHow": "Combines how obscure the shared systems are with how unlikely the matching dates are; busy hubs and everyday activity add almost nothing.",
     "similarScope": "Compared over the last {days} days, {count} pilots. None of them ever appears on a killmail together with the target.",
-    "details": "Shared systems and dates",
-    "date": "Date",
+    "details": "Shared systems",
     "system": "Solar system",
-    "pilotsThatDay": "Pilots that day",
     "pickKind": "This name matches more than one entity:",
     "corpProfile": "Corporation profile",
     "allianceProfile": "Alliance profile",
@@ -69,7 +66,7 @@
     "executor": "Executor corporation",
     "recentJoins": "Recently joined",
     "joinsNote": "Only members who appear on killmails (seen in the last {days} days and still in this corporation).",
-    "movesNote": "From ESI alliance history. Departed corporations are limited to those seen on killmails under this alliance.",
+    "movesNote": "ESI alliance history first, then daily member-list comparison; without either, guessed from first or last appearance on killmails.",
     "joinsSkipped": "Only the {limit} most recently first-seen pilots were checked; {count} were not.",
     "failedCount": "{count} lookups failed; the list may be incomplete.",
     "recentCorps": "Recently joined corporations",
@@ -94,6 +91,11 @@
       "command": "Command",
       "bomber": "Bomber",
       "capital": "Capital"
-    }
+    },
+    "sharedSystems": "{k} shared systems (avg. {residents} regulars)",
+    "sameDays": "{days} same days",
+    "residents": "Regulars",
+    "filling": "Filling in {done}/{total}",
+    "attendance": "{count} pilot-outings"
   }
 }

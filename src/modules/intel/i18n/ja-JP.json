@@ -51,15 +51,12 @@
     "noCandidates": "該当するパイロットはいません",
     "pilot": "パイロット",
     "timeOverlap": "時間帯の類似度",
-    "sharedDays": "同日の活動 {k} 日",
     "chance": "偶然の確率 約 1/{x}",
     "chanceRare": "偶然の確率 1/{limit} 未満",
-    "similarHow": "共通の場所がどれだけ珍しいかで評価します。人の多い公共星系の重みはごく小さくなります。",
+    "similarHow": "共通星系の珍しさと、同じ日に現れる偶然の起こりにくさを合わせて計算します。混雑星系や毎日の活動はほとんど加点されません。",
     "similarScope": "直近 {days} 日で {count} 人を比較。いずれも対象と同じキルメールに載ったことはありません。",
-    "details": "共通の星系と日付",
-    "date": "日付",
+    "details": "共通星系",
     "system": "星系",
-    "pilotsThatDay": "その日の人数",
     "pickKind": "この名前は複数の対象に一致します：",
     "corpProfile": "コーポレーション情報",
     "allianceProfile": "アライアンス情報",
@@ -69,7 +66,7 @@
     "executor": "執行コーポ",
     "recentJoins": "最近の加入",
     "joinsNote": "キルメールに登場したメンバーのみ（直近 {days} 日に登場し、現在も所属）。",
-    "movesNote": "ESI のアライアンス履歴に基づきます。脱退コーポはキルメールにこのアライアンス所属で登場したもののみ。",
+    "movesNote": "ESI のアライアンス履歴を優先し、次に毎日の名簿比較を使います。どちらもない場合はキルメールの初回・最終登場からの推測です。",
     "joinsSkipped": "初登場が新しい {limit} 人のみ確認しました。未確認 {count} 人。",
     "failedCount": "{count} 件の取得に失敗。一覧は不完全な可能性があります。",
     "recentCorps": "最近加入したコーポ",
@@ -94,6 +91,11 @@
       "command": "指揮",
       "bomber": "爆撃",
       "capital": "主力艦級"
-    }
+    },
+    "sharedSystems": "共通星系 {k} 件（常連平均 {residents} 人）",
+    "sameDays": "同日 {days} 日",
+    "residents": "常連数",
+    "filling": "補完中 {done}/{total}",
+    "attendance": "延べ {count} 人"
   }
 }

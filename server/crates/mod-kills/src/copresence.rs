@@ -1,22 +1,23 @@
-//! 同地点活动：找和某角色多次在同一天出现在同一星系、却从没上过同一封击杀的角色。
+//! 同地点活动：找和某角色多次在同一星系、同一天出现，却从没上过同一封击杀的角色。
 //!
-//! 每个候选按“纯属偶然能重合这么多天”的概率排序：某天目标去过的星系人越少、候选人活跃得越少，
-//! 重合一次就越说明问题；天数越多概率指数级下降。没有手调的权重。
+//! 两个独立的偶然概率相乘（Fisher 合并）：
+//! - 地点：共同星系有多难撞上。热门星系（常客多）几乎人人都去，权重很低。
+//! - 同步：在共同星系里，两人出现的日子撞到一起有多难。长期常驻、天天都在的人在这一项上说明不了什么。
+//!
+//! 没有手调的权重和阈值。
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use sqlx::{Row, SqlitePool};
 
 use crate::db::KillsDb;
-use crate::model::{Copresence, CopresencePilot, CopresenceShared};
-use crate::time::{day_start, day_string};
+use crate::model::{Copresence, CopresencePilot, CopresenceSystem};
+use crate::time::day_start;
 
 const DAY: i64 = 86_400;
 /// 最多返回多少个
 pub const MAX_RESULTS: usize = 20;
-/// 每个结果最多带多少条共同星系/日期
-pub const MAX_SHARED: usize = 10;
-/// 今天和昨天的全宇宙人数缓存多久
+/// 今天、昨天和星系常客数缓存多久
 const RECENT_TTL: i64 = 3600;
 const CHUNK: usize = 500;
 
@@ -34,12 +35,42 @@ pub fn tail_probability(probabilities: &[f64], k: usize) -> f64 {
     distribution.iter().skip(k).sum::<f64>().min(1.0)
 }
 
-/// 目标某个活跃日里，一个活跃率为 `rate` 的角色偶然出现在同一星系的概率。
-pub fn day_probability(rate: f64, pilots_in_systems: usize, pilots_that_day: i64) -> f64 {
-    if pilots_that_day <= 0 {
+/// 一个去过 `systems` 个星系的角色偶然去到某星系的概率；`residents` 是该星系的常客数，
+/// `total` 是各星系常客数之和。
+pub fn place_probability(systems: usize, residents: i64, total: i64) -> f64 {
+    if total <= 0 {
         return 1.0;
     }
-    (rate * pilots_in_systems as f64 / pilots_that_day as f64).min(1.0)
+    (systems as f64 * residents as f64 / total as f64).min(1.0)
+}
+
+/// 超几何分布右尾 P(Y ≥ k)：`window` 天里一方占了 `a` 天，另一方随机占 `b` 天，重合至少 `k` 天。
+pub fn hypergeometric_tail(window: usize, a: usize, b: usize, k: usize) -> f64 {
+    let (a, b) = (a.min(window), b.min(window));
+    // 重合天数最少是 a + b - window
+    if k <= (a + b).saturating_sub(window) {
+        return 1.0;
+    }
+    let mut ln_factorial = vec![0.0_f64; window + 1];
+    for n in 2..=window {
+        ln_factorial[n] = ln_factorial[n - 1] + (n as f64).ln();
+    }
+    let ln_choose = |n: usize, r: usize| ln_factorial[n] - ln_factorial[r] - ln_factorial[n - r];
+    let total = ln_choose(window, b);
+    (k..=a.min(b))
+        .filter(|&y| b - y <= window - a)
+        .map(|y| (ln_choose(a, y) + ln_choose(window - a, b - y) - total).exp())
+        .sum::<f64>()
+        .min(1.0)
+}
+
+/// 两个独立概率的 Fisher 合并：x = p·q，结果是 x(1 − ln x)。
+pub fn fisher(p: f64, q: f64) -> f64 {
+    let x = p * q;
+    if x <= 0.0 {
+        return 0.0;
+    }
+    (x * (1.0 - x.ln())).min(1.0)
 }
 
 fn cosine(a: &[f64; 24], b: &[f64; 24]) -> f64 {
@@ -61,15 +92,15 @@ fn marks(count: usize) -> String {
     vec!["?"; count].join(",")
 }
 
-/// 某个 UTC 日出现过的角色（受害者或攻击者）写进 `kills_day_char`，人数记到 `kills_day_stat`。
-/// 过去的日子算一次就一直用（回填写入新击杀时删掉该行）；今天和昨天超过一小时重算。
-async fn ensure_day(pool: &SqlitePool, day: i64, now: i64) -> Result<i64, sqlx::Error> {
-    let cached = sqlx::query("SELECT characters, computed_at FROM kills_day_stat WHERE day = ?")
+/// 某个 UTC 日谁在哪个星系出现过（受害者或攻击者）写进 `kills_day_seen`，当天人数记到
+/// `kills_seen_stat`。过去的日子算一次就一直用（回填写入新击杀时删掉该行）；今天和昨天超过一小时重算。
+async fn ensure_day(pool: &SqlitePool, day: i64, now: i64) -> Result<(), sqlx::Error> {
+    let cached = sqlx::query("SELECT computed_at FROM kills_seen_stat WHERE day = ?")
         .bind(day)
         .fetch_optional(pool)
         .await?;
     if let Some(row) = cached {
-        let computed_at: i64 = row.get(1);
+        let computed_at: i64 = row.get(0);
         let recent = day >= now.div_euclid(DAY) - 1;
         let fresh = if recent {
             now - computed_at < RECENT_TTL
@@ -78,37 +109,67 @@ async fn ensure_day(pool: &SqlitePool, day: i64, now: i64) -> Result<i64, sqlx::
             computed_at >= (day + 2) * DAY
         };
         if fresh {
-            return Ok(row.get(0));
+            return Ok(());
         }
     }
     let (from, to) = (day * DAY, (day + 1) * DAY);
     let mut transaction = pool.begin_with("BEGIN IMMEDIATE").await?;
-    sqlx::query("DELETE FROM kills_day_char WHERE day = ?")
+    sqlx::query("DELETE FROM kills_day_seen WHERE day = ?")
         .bind(day)
         .execute(&mut *transaction)
         .await?;
-    let characters = sqlx::query(
-        "INSERT INTO kills_day_char (character_id, day)
-         SELECT victim_character, ?1 FROM kills_kill WHERE ts >= ?2 AND ts < ?3 AND victim_character IS NOT NULL
+    sqlx::query(
+        "INSERT INTO kills_day_seen (character_id, day, system_id)
+         SELECT victim_character, ?1, system_id FROM kills_kill WHERE ts >= ?2 AND ts < ?3 AND victim_character IS NOT NULL
          UNION
-         SELECT a.character_id, ?1 FROM kills_kill k JOIN kills_attacker a ON a.kill_id = k.kill_id
+         SELECT a.character_id, ?1, k.system_id FROM kills_kill k JOIN kills_attacker a ON a.kill_id = k.kill_id
          WHERE k.ts >= ?2 AND k.ts < ?3 AND a.character_id IS NOT NULL",
     )
     .bind(day)
     .bind(from)
     .bind(to)
     .execute(&mut *transaction)
-    .await?
-    .rows_affected();
-    let characters = i64::try_from(characters).unwrap_or(i64::MAX);
-    sqlx::query("INSERT INTO kills_day_stat (day, characters, computed_at) VALUES (?,?,?) ON CONFLICT(day) DO UPDATE SET characters = excluded.characters, computed_at = excluded.computed_at")
+    .await?;
+    sqlx::query("INSERT INTO kills_seen_stat (day, characters, computed_at) SELECT ?1, COUNT(DISTINCT character_id), ?2 FROM kills_day_seen WHERE day = ?1 ON CONFLICT(day) DO UPDATE SET characters = excluded.characters, computed_at = excluded.computed_at")
         .bind(day)
-        .bind(characters)
         .bind(now)
         .execute(&mut *transaction)
         .await?;
     transaction.commit().await?;
-    Ok(characters)
+    Ok(())
+}
+
+/// 从 `first` 那天起每个星系的常客数（不同角色数），缓存一小时。
+async fn residents(
+    pool: &SqlitePool,
+    first: i64,
+    now: i64,
+) -> Result<HashMap<i64, i64>, sqlx::Error> {
+    let load = || {
+        sqlx::query(
+            "SELECT system_id, residents FROM kills_system_stat WHERE first_day = ? AND computed_at > ?",
+        )
+        .bind(first)
+        .bind(now - RECENT_TTL)
+        .fetch_all(pool)
+    };
+    let mut rows = load().await?;
+    if rows.is_empty() {
+        let mut transaction = pool.begin_with("BEGIN IMMEDIATE").await?;
+        sqlx::query("DELETE FROM kills_system_stat WHERE first_day = ? OR computed_at <= ?")
+            .bind(first)
+            .bind(now - RECENT_TTL)
+            .execute(&mut *transaction)
+            .await?;
+        sqlx::query("INSERT INTO kills_system_stat (first_day, system_id, residents, computed_at) SELECT ?1, system_id, COUNT(DISTINCT character_id), ?2 FROM kills_day_seen WHERE day >= ?1 GROUP BY system_id")
+            .bind(first)
+            .bind(now)
+            .execute(&mut *transaction)
+            .await?;
+        transaction.commit().await?;
+        rows = load().await?;
+    }
+    Ok(rows.iter().map(|row| (row.get(0), row.get(1))).collect())
 }
 
 /// 和目标上过同一封击杀的全部角色（不分同边对立、不限时间），含目标自己。
@@ -165,10 +226,55 @@ async fn appearances(
     Ok(found)
 }
 
+/// 星系 → 出现过的日子
+type Visits = HashMap<i64, HashSet<i64>>;
+
 struct Candidate {
     id: i64,
-    shared_days: usize,
+    same_days: usize,
     chance: f64,
+    place_chance: f64,
+    time_chance: f64,
+    systems: Vec<CopresenceSystem>,
+}
+
+/// 目标和一个候选人比较：地点和同步两项。
+fn compare(
+    id: i64,
+    target: &Visits,
+    other: &Visits,
+    window: usize,
+    residents: &HashMap<i64, i64>,
+    total: i64,
+) -> Candidate {
+    let mut systems = Vec::new();
+    let (mut mine, mut theirs) = (HashSet::new(), HashSet::new());
+    let mut probabilities = Vec::with_capacity(target.len());
+    for (system, days) in target {
+        let count = residents.get(system).copied().unwrap_or(1);
+        probabilities.push(place_probability(other.len(), count, total));
+        if let Some(seen) = other.get(system) {
+            mine.extend(days.iter().copied());
+            theirs.extend(seen.iter().copied());
+            systems.push(CopresenceSystem {
+                system_id: *system,
+                residents: count,
+            });
+        }
+    }
+    // 常客少的更说明问题，排前面
+    systems.sort_by_key(|s| (s.residents, s.system_id));
+    let same_days = mine.intersection(&theirs).count();
+    let place_chance = tail_probability(&probabilities, systems.len());
+    let time_chance = hypergeometric_tail(window, mine.len(), theirs.len(), same_days);
+    Candidate {
+        id,
+        same_days,
+        chance: fisher(place_chance, time_chance),
+        place_chance,
+        time_chance,
+        systems,
+    }
 }
 
 impl KillsDb {
@@ -193,41 +299,42 @@ impl KillsDb {
             results: Vec::new(),
         };
 
-        // 目标的活跃 (日, 星系) 和小时分布
+        // 目标去过的星系和日子，以及小时分布
         let rows = sqlx::query(
-            "SELECT ts, system_id FROM kills_kill WHERE ts >= ?2 AND kill_id IN (
+            "SELECT ts, system_id FROM kills_kill WHERE ts >= ?2 AND ts < ?3 AND kill_id IN (
                 SELECT kill_id FROM kills_kill WHERE victim_character = ?1
                 UNION SELECT kill_id FROM kills_attacker WHERE character_id = ?1)",
         )
         .bind(id)
         .bind(first * DAY)
+        .bind((today + 1) * DAY)
         .fetch_all(pool)
         .await?;
-        let mut active: BTreeMap<i64, HashSet<i64>> = BTreeMap::new();
+        let mut target = Visits::new();
         let mut hours = [0.0_f64; 24];
         for row in &rows {
             let ts: i64 = row.get(0);
-            active
-                .entry(ts.div_euclid(DAY))
+            target
+                .entry(row.get(1))
                 .or_default()
-                .insert(row.get(1));
+                .insert(ts.div_euclid(DAY));
             hours[hour_of(ts)] += 1.0;
         }
-        if active.is_empty() {
+        if target.is_empty() {
             return Ok(result);
         }
 
-        let mut day_characters = HashMap::new();
         for day in first..=today {
-            day_characters.insert(day, ensure_day(pool, day, now).await?);
+            ensure_day(pool, day, now).await?;
         }
+        let residents = residents(pool, first, now).await?;
+        let total: i64 = residents.values().sum();
 
+        // 候选：和目标同一天在同一星系出现过、又没同场过的
         let excluded = met(pool, id).await?;
-        // 每个目标活跃日里那些星系的人数之和，和每个候选重合过的 (日, 星系, 当天人数)
-        let mut crowd: BTreeMap<i64, usize> = BTreeMap::new();
-        let mut shared: HashMap<i64, Vec<(i64, i64, usize)>> = HashMap::new();
-        for (&day, systems) in &active {
-            for &system in systems {
+        let mut visits: HashMap<i64, Visits> = HashMap::new();
+        for (&system, days) in &target {
+            for &day in days {
                 let rows = sqlx::query(
                     "SELECT k.victim_character, a.character_id FROM kills_kill k
                      LEFT JOIN kills_attacker a ON a.kill_id = k.kill_id
@@ -238,31 +345,32 @@ impl KillsDb {
                 .bind((day + 1) * DAY)
                 .fetch_all(pool)
                 .await?;
-                let present: HashSet<i64> = rows
-                    .iter()
-                    .flat_map(|row| [row.get::<Option<i64>, _>(0), row.get::<Option<i64>, _>(1)])
-                    .flatten()
-                    .collect();
-                *crowd.entry(day).or_default() += present.len();
-                for &other in present.iter().filter(|other| !excluded.contains(other)) {
-                    shared
-                        .entry(other)
-                        .or_default()
-                        .push((day, system, present.len()));
+                for row in &rows {
+                    for other in [row.get::<Option<i64>, _>(0), row.get::<Option<i64>, _>(1)]
+                        .into_iter()
+                        .flatten()
+                        .filter(|other| !excluded.contains(other))
+                    {
+                        // 直接记下看到的这一次：今天的缓存最多旧一小时
+                        visits
+                            .entry(other)
+                            .or_default()
+                            .entry(system)
+                            .or_default()
+                            .insert(day);
+                    }
                 }
             }
         }
-        result.candidates_tested = shared.len();
-        if shared.is_empty() {
+        result.candidates_tested = visits.len();
+        if visits.is_empty() {
             return Ok(result);
         }
 
-        // 每个候选在窗口里活跃了几天
-        let ids: Vec<i64> = shared.keys().copied().collect();
-        let mut active_days: HashMap<i64, i64> = HashMap::new();
+        let ids: Vec<i64> = visits.keys().copied().collect();
         for chunk in ids.chunks(CHUNK) {
             let sql = format!(
-                "SELECT character_id, COUNT(*) FROM kills_day_char WHERE character_id IN ({}) AND day >= ? AND day <= ? GROUP BY character_id",
+                "SELECT character_id, system_id, day FROM kills_day_seen WHERE character_id IN ({}) AND day >= ? AND day <= ?",
                 marks(chunk.len())
             );
             let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
@@ -270,37 +378,20 @@ impl KillsDb {
                 query = query.bind(other);
             }
             for row in query.bind(first).bind(today).fetch_all(pool).await? {
-                active_days.insert(row.get(0), row.get(1));
+                if let Some(seen) = visits.get_mut(&row.get(0)) {
+                    seen.entry(row.get(1)).or_default().insert(row.get(2));
+                }
             }
         }
 
-        let tested = shared.len() as f64;
-        let mut likely: Vec<Candidate> = Vec::new();
-        for (&other, places) in &shared {
-            let shared_days = places.iter().map(|p| p.0).collect::<HashSet<_>>().len();
-            // 今天的缓存最多旧一小时，候选的活跃日数不会少于重合日数
-            let days_seen = active_days
-                .get(&other)
-                .copied()
-                .unwrap_or(0)
-                .max(i64::try_from(shared_days).unwrap_or(0));
-            let rate = days_seen as f64 / window as f64;
-            let probabilities: Vec<f64> = crowd
-                .iter()
-                .map(|(day, &pilots)| {
-                    day_probability(rate, pilots, day_characters.get(day).copied().unwrap_or(0))
-                })
-                .collect();
-            let chance = tail_probability(&probabilities, shared_days);
+        let tested = visits.len() as f64;
+        let window_days = usize::try_from(window).unwrap_or(1);
+        let likely: Vec<Candidate> = visits
+            .iter()
+            .map(|(&other, seen)| compare(other, &target, seen, window_days, &residents, total))
             // 比了 M 个人，偶然撞出这么低概率的期望人数还不到一个才算
-            if tested * chance < 1.0 {
-                likely.push(Candidate {
-                    id: other,
-                    shared_days,
-                    chance,
-                });
-            }
-        }
+            .filter(|candidate| tested * candidate.chance < 1.0)
+            .collect();
 
         let likely_ids: Vec<i64> = likely.iter().map(|c| c.id).collect();
         let mut their_hours: HashMap<i64, [f64; 24]> = HashMap::new();
@@ -309,27 +400,16 @@ impl KillsDb {
         }
         let mut results: Vec<CopresencePilot> = likely
             .into_iter()
-            .map(|candidate| {
-                let mut places = shared.remove(&candidate.id).unwrap_or_default();
-                // 人越少越说明问题，排前面；同样多时新的在前
-                places.sort_by(|a, b| a.2.cmp(&b.2).then(b.0.cmp(&a.0)).then(a.1.cmp(&b.1)));
-                CopresencePilot {
-                    character_id: candidate.id,
-                    shared_days: candidate.shared_days,
-                    chance: candidate.chance,
-                    hour_similarity: their_hours
-                        .get(&candidate.id)
-                        .map_or(0.0, |theirs| cosine(&hours, theirs)),
-                    shared: places
-                        .into_iter()
-                        .take(MAX_SHARED)
-                        .map(|(day, system, pilots)| CopresenceShared {
-                            system_id: system,
-                            day: day_string(day * DAY),
-                            pilots,
-                        })
-                        .collect(),
-                }
+            .map(|candidate| CopresencePilot {
+                character_id: candidate.id,
+                same_days: candidate.same_days,
+                chance: candidate.chance,
+                place_chance: candidate.place_chance,
+                time_chance: candidate.time_chance,
+                hour_similarity: their_hours
+                    .get(&candidate.id)
+                    .map_or(0.0, |theirs| cosine(&hours, theirs)),
+                systems: candidate.systems,
             })
             .collect();
         results.sort_by(|a, b| {

@@ -51,15 +51,12 @@
     "noCandidates": "Kein passender Pilot gefunden",
     "pilot": "Pilot",
     "timeOverlap": "Zeit-Ähnlichkeit",
-    "sharedDays": "{k} gemeinsame Tage",
     "chance": "Zufall etwa 1 zu {x}",
     "chanceRare": "Zufall unter 1 zu {limit}",
-    "similarHow": "Bewertet danach, wie ungewöhnlich die gemeinsamen Orte sind; belebte öffentliche Systeme zählen kaum.",
+    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Systeme sind und wie unwahrscheinlich die übereinstimmenden Tage sind; belebte Systeme und tägliche Aktivität zählen kaum.",
     "similarScope": "Verglichen über die letzten {days} Tage, {count} Piloten. Keiner steht je mit dem Ziel auf derselben Killmail.",
-    "details": "Gemeinsame Systeme und Tage",
-    "date": "Datum",
+    "details": "Gemeinsame Systeme",
     "system": "Sonnensystem",
-    "pilotsThatDay": "Piloten an dem Tag",
     "pickKind": "Dieser Name passt zu mehreren Einträgen:",
     "corpProfile": "Corporation-Profil",
     "allianceProfile": "Allianz-Profil",
@@ -69,7 +66,7 @@
     "executor": "Exekutiv-Corporation",
     "recentJoins": "Kürzlich beigetreten",
     "joinsNote": "Nur Mitglieder, die auf Killmails vorkommen (in den letzten {days} Tagen gesehen und noch dabei).",
-    "movesNote": "Laut ESI-Allianzhistorie. Ausgetretene Corporations nur, wenn sie auf Killmails unter dieser Allianz vorkommen.",
+    "movesNote": "Zuerst ESI-Allianzhistorie, dann täglicher Listenvergleich; fehlt beides, Schätzung aus erstem bzw. letztem Auftreten auf Killmails.",
     "joinsSkipped": "Nur die {limit} zuletzt erstmals gesehenen Piloten wurden geprüft; {count} nicht.",
     "failedCount": "{count} Abfragen fehlgeschlagen; die Liste ist eventuell unvollständig.",
     "recentCorps": "Kürzlich beigetretene Corporations",
@@ -94,6 +91,11 @@
       "command": "Kommando",
       "bomber": "Bomber",
       "capital": "Großkampfschiff"
-    }
+    },
+    "sharedSystems": "{k} gemeinsame Systeme (Ø {residents} Stammpiloten)",
+    "sameDays": "{days} gleiche Tage",
+    "residents": "Stammpiloten",
+    "filling": "Wird ergänzt {done}/{total}",
+    "attendance": "{count} Piloteneinsätze"
   }
 }

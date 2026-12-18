@@ -103,15 +103,7 @@ export interface AlliancePublic {
   executor_corporation_id?: number;
 }
 
-export interface CorpAllianceEntry {
-  alliance_id?: number;
-  record_id: number;
-  start_date: string;
-}
-
 export const loadCorporation = (id: number) => esiJson<CorporationPublic>(`/corporations/${id}/`);
-export const loadCorpAllianceHistory = (id: number) =>
-  esiJson<CorpAllianceEntry[]>(`/corporations/${id}/alliancehistory/`);
 export const loadAlliance = (id: number) => esiJson<AlliancePublic>(`/alliances/${id}/`);
 export const loadAllianceCorps = (id: number) =>
   esiJson<number[]>(`/alliances/${id}/corporations/`);
@@ -247,3 +239,9 @@ export type Copresence = components['schemas']['Copresence'];
 /** 同地点活动：后端一次算完；后端不可用或还没有这个接口时返回 undefined */
 export const loadCopresence = (id: number) =>
   getJson<Copresence>(`/v1/kills/copresence/${id}?days=${WINDOW_DAYS}`);
+
+export type AllianceChanges = components['schemas']['AllianceChanges'];
+
+/** 联盟的军团进出：后端整理；缺的记录它在后台补，pending 为 0 前可以再取 */
+export const loadAllianceChanges = (id: number) =>
+  getJson<AllianceChanges>(`/v1/intel/alliance/${id}/changes`);

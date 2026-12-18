@@ -51,15 +51,12 @@
     "noCandidates": "No se encontró ningún piloto",
     "pilot": "Piloto",
     "timeOverlap": "Similitud horaria",
-    "sharedDays": "{k} días en común",
     "chance": "Probabilidad por azar: 1 entre {x}",
     "chanceRare": "Probabilidad por azar menor de 1 entre {limit}",
-    "similarHow": "Se ordena por lo raro de los lugares en común; los sistemas públicos concurridos pesan muy poco.",
+    "similarHow": "Combina lo poco frecuentados que son los sistemas comunes con lo improbable que es coincidir en esas fechas; los sistemas concurridos y la actividad diaria apenas suman.",
     "similarScope": "Comparación de los últimos {days} días, {count} pilotos. Ninguno aparece en la misma killmail que el objetivo.",
-    "details": "Sistemas y fechas en común",
-    "date": "Fecha",
+    "details": "Sistemas comunes",
     "system": "Sistema",
-    "pilotsThatDay": "Pilotos ese día",
     "pickKind": "Este nombre corresponde a varias entidades:",
     "corpProfile": "Perfil de corporación",
     "allianceProfile": "Perfil de alianza",
@@ -69,7 +66,7 @@
     "executor": "Corporación ejecutora",
     "recentJoins": "Incorporaciones recientes",
     "joinsNote": "Solo miembros que aparecen en killmails (vistos en los últimos {days} días y que siguen en la corporación).",
-    "movesNote": "Según el historial de alianzas de ESI. Las corporaciones que salieron solo si aparecen en killmails con esta alianza.",
+    "movesNote": "Primero el historial de alianzas de ESI, luego la comparación diaria de miembros; si no hay ninguno, estimado por la primera o última aparición en killmails.",
     "joinsSkipped": "Solo se revisaron los {limit} pilotos vistos por primera vez más recientemente; faltan {count}.",
     "failedCount": "Fallaron {count} consultas; la lista puede estar incompleta.",
     "recentCorps": "Corporaciones recién incorporadas",
@@ -94,6 +91,11 @@
       "command": "Mando",
       "bomber": "Bombardero",
       "capital": "Capital"
-    }
+    },
+    "sharedSystems": "{k} sistemas comunes (media de {residents} habituales)",
+    "sameDays": "{days} días coincidentes",
+    "residents": "Habituales",
+    "filling": "Completando {done}/{total}",
+    "attendance": "{count} participaciones"
   }
 }

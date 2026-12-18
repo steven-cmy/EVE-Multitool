@@ -91,7 +91,7 @@ const moves = computed(() => {
 
       <IntelSection
         :title="$t('intel.recentJoins')"
-        :source="kind === 'corporation' ? `${$t('intel.killsDb')} + ESI` : 'ESI'"
+        :source="`${$t('intel.killsDb')} + ESI`"
         :as-of="recent.at"
         :loading="recent.loading"
         :failed="recent.failed"
@@ -103,6 +103,14 @@ const moves = computed(() => {
               kind === 'corporation'
                 ? $t('intel.joinsNote', { days: RECENT_DAYS })
                 : $t('intel.movesNote')
+            }}
+          </p>
+          <p v-if="recent.data.pending" class="intel-muted">
+            {{
+              $t('intel.filling', {
+                done: number(recent.data.checked - recent.data.pending),
+                total: number(recent.data.checked),
+              })
             }}
           </p>
           <p v-if="recent.data.skipped" class="intel-muted">
@@ -128,6 +136,7 @@ const moves = computed(() => {
                     {{ $t('intel.movedTo', { name: nameOf(row.to) }) }}
                   </small>
                 </span>
+                <n-tag v-if="row.guess" type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
                 <span>{{ date(row.date) }}</span>
               </li>
             </ol>
@@ -160,6 +169,7 @@ const moves = computed(() => {
               <p class="intel-muted">
                 {{ $t('intel.avgSize', { count: number(entry.pilots, 1) }) }} ·
                 {{ $t('intel.times', { count: number(entry.times) }) }} ·
+                {{ $t('intel.attendance', { count: number(entry.attendance) }) }} ·
                 {{ $t('intel.lastSeen', { date: date(entry.lastAt) }) }}
               </p>
               <template

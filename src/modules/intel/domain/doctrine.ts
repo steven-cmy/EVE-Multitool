@@ -236,6 +236,8 @@ export interface Doctrine {
   support: DoctrineShip[];
   pilots: number;
   times: number;
+  /** 总人次 = 出勤次数 × 平均人数 */
+  attendance: number;
   lastAt: number;
   /** 代表战斗：组成最接近本类平均的那次 */
   killmailID: number;
@@ -280,11 +282,12 @@ export function doctrines(all: Sortie[], groupOf: GroupOf, limit = 3): Doctrines
         support: ships.filter((ship) => !main.includes(ship)).slice(0, SUPPORT_SHIPS),
         pilots: members.reduce((sum, m) => sum + m.pilots, 0) / members.length,
         times: members.length,
+        attendance: members.reduce((sum, m) => sum + m.pilots, 0),
         lastAt: Math.max(...members.map((m) => m.end)),
         killmailID: example.killmailID,
       };
     })
-    .sort((a, b) => b.times - a.times || b.pilots - a.pilots)
+    .sort((a, b) => b.attendance - a.attendance || b.times - a.times)
     .slice(0, limit);
   return { list, sorties: recent.length, threshold };
 }

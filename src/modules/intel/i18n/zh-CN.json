@@ -51,15 +51,12 @@
     "noCandidates": "没有找到符合条件的角色",
     "pilot": "角色",
     "timeOverlap": "时段相似度",
-    "sharedDays": "共同活跃 {k} 天",
     "chance": "偶然概率约 1/{x}",
     "chanceRare": "偶然概率 <1/{limit}",
-    "similarHow": "按共同出现的冷门程度计算，公共星系权重很低。",
+    "similarHow": "按共同星系有多冷门、以及出现日期撞得有多巧合并计算；常驻热门星系或天天在线几乎不加分。",
     "similarScope": "比对范围：近 {days} 天，{count} 个候选角色。这些角色从未和目标出现在同一封击杀里。",
-    "details": "共同星系与日期",
-    "date": "日期",
+    "details": "共同星系",
     "system": "星系",
-    "pilotsThatDay": "当天人数",
     "pickKind": "这个名字对应多个对象，请选择：",
     "corpProfile": "军团档案",
     "allianceProfile": "联盟档案",
@@ -69,7 +66,7 @@
     "executor": "执行军团",
     "recentJoins": "最近加入",
     "joinsNote": "只包括在击杀里出现过的成员（近 {days} 天出现过且仍在本军团）。",
-    "movesNote": "按 ESI 联盟记录。离开的军团只包括在击杀里以本联盟身份出现过的。",
+    "movesNote": "优先用 ESI 联盟记录，其次每日名单对比；两者都没有时按击杀里首次或最后出现推测。",
     "joinsSkipped": "只检查了最近首次出现的 {limit} 人，另有 {count} 人未检查。",
     "failedCount": "{count} 个读取失败，名单可能不全。",
     "recentCorps": "最近加入的军团",
@@ -94,6 +91,11 @@
       "command": "指挥",
       "bomber": "轰炸",
       "capital": "旗舰"
-    }
+    },
+    "sharedSystems": "共同星系 {k} 个（平均常客 {residents}）",
+    "sameDays": "同天 {days} 天",
+    "residents": "常客数",
+    "filling": "补全中 {done}/{total}",
+    "attendance": "{count} 人次"
   }
 }

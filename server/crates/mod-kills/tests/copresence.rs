@@ -7,7 +7,7 @@ use axum::{
     http::{Request, StatusCode},
 };
 use eve_mod_kills::{
-    copresence::{day_probability, tail_probability},
+    copresence::{fisher, hypergeometric_tail, place_probability, tail_probability},
     db::KillsDb,
     http::{self, KillsState},
     model::R2z2Entry,
@@ -43,23 +43,25 @@ fn tail_matches_hand_calculation() {
 }
 
 #[test]
-fn crowded_systems_prove_little_and_more_days_drop_exponentially() {
-    // 10 个活跃日，对方每 3 天活跃 1 天
-    let chance = |pilots: usize, days: usize| {
-        let p = vec![day_probability(1.0 / 3.0, pilots, 30_000); 10];
-        tail_probability(&p, days)
-    };
-    assert!(chance(3_000, 3) > 1_000.0 * chance(5, 3));
-    let (one, two, three) = (chance(5, 1), chance(5, 2), chance(5, 3));
-    assert!(one > two && two > three);
-    // 每多一天至少小三个数量级
-    assert!(two < one * 1e-3 && three < two * 1e-3);
+fn hypergeometric_and_fisher_match_hand_calculation() {
+    // 10 天里对方占 3 天，我占 4 天：恰好重合 2 天 3·21/210，3 天 7/210
+    close(hypergeometric_tail(10, 3, 4, 2), 1.0 / 3.0);
+    close(hypergeometric_tail(10, 3, 4, 3), 1.0 / 30.0);
+    close(hypergeometric_tail(10, 3, 4, 0), 1.0);
+    close(hypergeometric_tail(10, 3, 4, 4), 0.0);
+    // 天天都在的人重合多少天都不稀奇
+    close(hypergeometric_tail(21, 21, 17, 17), 1.0);
+    // x = 0.05，x(1 − ln x)
+    close(fisher(0.1, 0.5), 0.05 * (1.0 - 0.05_f64.ln()));
+    close(fisher(1.0, 1.0), 1.0);
+    close(fisher(0.0, 0.5), 0.0);
 }
 
 #[test]
-fn day_probability_is_capped_at_one() {
-    close(day_probability(1.0, 500, 100), 1.0);
-    close(day_probability(0.5, 10, 100), 0.05);
+fn place_probability_follows_residents_and_is_capped() {
+    close(place_probability(2, 50, 1000), 0.1);
+    close(place_probability(3, 500, 1000), 1.0);
+    close(place_probability(1, 5, 0), 1.0);
 }
 
 /// 一封击杀：`pilots[0]` 是受害者，其余是攻击者。
@@ -117,33 +119,61 @@ fn now() -> i64 {
 }
 
 #[tokio::test]
-async fn ranks_quiet_company_and_excludes_shared_killmails() {
+async fn quiet_company_is_returned_and_shared_killmails_excluded() {
     let db = seeded().await;
     let found = db.copresence(ME, 90, now()).await.unwrap();
     assert_eq!(found.window_days, 3, "库里只有 3 天");
     let ids: Vec<i64> = found.results.iter().map(|r| r.character_id).collect();
     // 901 是小号那几封的受害者，出现情况和小号一样，同分按 id 排
     assert_eq!(ids, vec![ALT, 901]);
-    for excluded in [ME, MATE, 900] {
-        assert!(!ids.contains(&excluded), "{excluded} 和目标同场过");
+    let alt = &found.results[0];
+    assert_eq!(alt.same_days, 3);
+    assert_eq!(alt.systems.len(), 1);
+    assert_eq!(alt.systems[0].system_id, HOLE);
+    // 虫洞常客 5 人：目标、队友、小号和两个受害者
+    assert_eq!(alt.systems[0].residents, 5);
+    // 三天全在，同步这一项说明不了什么，全靠地点
+    close(alt.time_chance, 1.0);
+    assert!(alt.place_chance < 0.01);
+    close(alt.chance, fisher(alt.place_chance, alt.time_chance));
+    close(alt.hour_similarity, 1.0);
+}
+
+#[tokio::test]
+async fn residents_of_a_busy_system_are_not_returned() {
+    let db = seeded().await;
+    // 同样三天全勤，但去的是热闹星系：完全可能是偶然
+    let public = db.copresence(REGULAR, 90, now()).await.unwrap();
+    assert!(public.candidates_tested > 1000);
+    assert!(public.results.is_empty());
+}
+
+#[tokio::test]
+async fn same_hole_on_different_days_has_no_time_signal() {
+    let db = KillsDb::in_memory();
+    let mut id = 0;
+    for day in 1..=6 {
+        if day <= 3 {
+            id += 1;
+            add(&db, entry(id, day, HOLE, &[900, ME])).await;
+        }
+        if day >= 3 {
+            id += 1;
+            add(&db, entry(id, day, HOLE, &[901, ALT])).await;
+        }
+        id += 1;
+        let elsewhere: Vec<i64> = (3000..3200).collect();
+        add(&db, entry(id, day, 30002187, &elsewhere)).await;
     }
+    let now = parse_iso("2026-12-06T23:00:00Z").unwrap();
+    let found = db.copresence(ME, 90, now).await.unwrap();
     let alt = found
         .results
         .iter()
         .find(|r| r.character_id == ALT)
         .unwrap();
-    assert_eq!(alt.shared_days, 3);
-    assert_eq!(alt.shared.len(), 3);
-    assert_eq!(alt.shared[0].system_id, HOLE);
-    // 虫洞当天 5 人：目标、队友、小号和两个受害者
-    assert_eq!(alt.shared[0].pilots, 5);
-    assert_eq!(alt.shared[0].day, "2026-12-03");
-    close(alt.hour_similarity, 1.0);
-
-    // 同样三天全勤，但去的是热闹星系：完全可能是偶然
-    let public = db.copresence(REGULAR, 90, now()).await.unwrap();
-    assert!(public.candidates_tested > 1000);
-    assert!(public.results.is_empty());
+    assert_eq!(alt.same_days, 1);
+    close(alt.time_chance, 1.0);
 }
 
 #[tokio::test]

@@ -51,15 +51,12 @@
     "noCandidates": "조건에 맞는 파일럿이 없습니다",
     "pilot": "파일럿",
     "timeOverlap": "시간대 유사도",
-    "sharedDays": "함께 활동한 {k}일",
     "chance": "우연일 확률 약 1/{x}",
     "chanceRare": "우연일 확률 1/{limit} 미만",
-    "similarHow": "함께 나타난 장소가 얼마나 드문 곳인지로 계산하며, 붐비는 공용 시스템은 비중이 매우 낮습니다.",
+    "similarHow": "공통 성계가 얼마나 한적한지와 같은 날에 나타날 우연이 얼마나 드문지를 합산합니다. 붐비는 성계나 매일 활동은 거의 반영되지 않습니다.",
     "similarScope": "최근 {days}일, {count}명을 비교했습니다. 모두 대상과 같은 킬메일에 등장한 적이 없습니다.",
-    "details": "겹치는 시스템과 날짜",
-    "date": "날짜",
+    "details": "공통 성계",
     "system": "솔라 시스템",
-    "pilotsThatDay": "그날 인원",
     "pickKind": "이 이름은 여러 대상과 일치합니다:",
     "corpProfile": "코퍼레이션 정보",
     "allianceProfile": "얼라이언스 정보",
@@ -69,7 +66,7 @@
     "executor": "집행 코퍼레이션",
     "recentJoins": "최근 가입",
     "joinsNote": "킬메일에 등장한 멤버만 포함합니다(최근 {days}일 내 등장, 현재 소속).",
-    "movesNote": "ESI 얼라이언스 기록 기준. 탈퇴 코퍼레이션은 킬메일에 이 얼라이언스 소속으로 등장한 곳만 포함합니다.",
+    "movesNote": "ESI 얼라이언스 기록을 우선하고, 다음으로 일일 명단 비교를 씁니다. 둘 다 없으면 킬메일의 첫 등장·마지막 등장으로 추정합니다.",
     "joinsSkipped": "처음 등장이 가장 최근인 {limit}명만 확인했고 {count}명은 확인하지 않았습니다.",
     "failedCount": "{count}건 조회 실패. 목록이 불완전할 수 있습니다.",
     "recentCorps": "최근 가입한 코퍼레이션",
@@ -94,6 +91,11 @@
       "command": "지휘",
       "bomber": "폭격",
       "capital": "캐피탈"
-    }
+    },
+    "sharedSystems": "공통 성계 {k}곳(평균 상주 {residents}명)",
+    "sameDays": "같은 날 {days}일",
+    "residents": "상주 인원",
+    "filling": "보완 중 {done}/{total}",
+    "attendance": "연 {count}명"
   }
 }

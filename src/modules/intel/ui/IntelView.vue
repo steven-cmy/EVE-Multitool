@@ -33,6 +33,8 @@ const {
 } = useIntel(id, lang);
 
 const { number, percent, date } = useFormat();
+const averageResidents = (systems: { residents: number }[]) =>
+  Math.round(systems.reduce((sum, s) => sum + s.residents, 0) / Math.max(1, systems.length));
 const chanceText = (chance: number) => {
   const { rare, x } = chanceOdds(chance);
   return rare ? t('intel.chanceRare', { limit: number(x) }) : t('intel.chance', { x: number(x) });
@@ -153,7 +155,15 @@ const age = computed(() => {
                   {{ nameOf(row.characterId) }}
                 </router-link>
                 <n-tag type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
-                <span>{{ $t('intel.sharedDays', { k: number(row.sharedDays) }) }}</span>
+                <span>
+                  {{
+                    $t('intel.sharedSystems', {
+                      k: number(row.systems.length),
+                      residents: number(averageResidents(row.systems)),
+                    })
+                  }}
+                </span>
+                <span>{{ $t('intel.sameDays', { days: number(row.sameDays) }) }}</span>
                 <span>{{ chanceText(row.chance) }}</span>
                 <span>{{ $t('intel.timeOverlap') }} {{ percent(row.hourSimilarity) }}</span>
               </div>
@@ -162,16 +172,14 @@ const age = computed(() => {
                 <table class="intel-table">
                   <thead>
                     <tr>
-                      <th>{{ $t('intel.date') }}</th>
                       <th>{{ $t('intel.system') }}</th>
-                      <th>{{ $t('intel.pilotsThatDay') }}</th>
+                      <th>{{ $t('intel.residents') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="place in row.shared" :key="`${place.day}-${place.systemId}`">
-                      <td>{{ place.day }}</td>
+                    <tr v-for="place in row.systems" :key="place.systemId">
                       <td>{{ systemName(place.systemId) }}</td>
-                      <td>{{ number(place.pilots) }}</td>
+                      <td>{{ number(place.residents) }}</td>
                     </tr>
                   </tbody>
                 </table>

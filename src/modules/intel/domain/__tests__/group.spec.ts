@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
 import { cluster, doctrines, fleetKills, kneeValue, sorties } from '../doctrine';
-import { allianceMoves, corpJoins, joinCandidates, memberSightings } from '../joins';
+import { corpJoins, joinCandidates, memberSightings } from '../joins';
 
 const CORP = 500;
 const [HAC, LOGI, BOMBER, POD] = [100, 200, 300, 670];
@@ -87,6 +87,8 @@ describe('cluster', () => {
     const found = doctrines(sorties(kills, CORP, 'corporationID', groupOf), groupOf);
     expect(found.sorties).toBe(5);
     expect(found.list.map((d) => d.times)).toEqual([3, 2]);
+    expect(found.list[0]!.attendance).toBeCloseTo(found.list[0]!.pilots * found.list[0]!.times);
+    expect(found.list[0]!.attendance).toBeGreaterThanOrEqual(found.list[1]!.attendance);
     const first = found.list[0]!;
     expect(first.main.map((s) => s.typeID)).toEqual([HAC]);
     expect(first.support).toEqual([{ typeID: LOGI, role: 'logi', average: 2 }]);
@@ -140,23 +142,5 @@ describe('joins', () => {
       { id: 3, date: day(9), from: undefined },
       { id: 1, date: day(5), from: 7 },
     ]);
-  });
-
-  it('联盟的加入和离开', () => {
-    const entry = (record_id: number, alliance_id: number | undefined, start_date: string) => ({
-      record_id,
-      alliance_id,
-      start_date,
-    });
-    const moves = allianceMoves(
-      new Map([
-        [1, [entry(1, 8, day(1)), entry(2, 99, day(3)), entry(3, 99, day(6))]],
-        [2, [entry(1, 99, day(1)), entry(2, undefined, day(7))]],
-        [3, [entry(1, 8, day(2))]],
-      ]),
-      99,
-    );
-    expect(moves.joined).toEqual([{ id: 1, date: day(3), from: 8 }]);
-    expect(moves.left).toEqual([{ id: 2, date: day(7), to: undefined }]);
   });
 });

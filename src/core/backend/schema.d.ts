@@ -70,6 +70,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/intel/alliance/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 联盟最近加入和离开的军团。名单里缺 ESI 记录的会在后台补，`pending` 归零前可以隔一会再取。 */
+        get: operations["alliance_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/copresence/{id}": {
         parameters: {
             query?: never;
@@ -591,6 +608,27 @@ export interface components {
             uptimeSeconds: number;
             version: string;
         };
+        AllianceChange: {
+            /** Format: int64 */
+            corporationId: number;
+            /** @description UTC 日期 `YYYY-MM-DD` */
+            date: string;
+            /**
+             * Format: int64
+             * @description 加入的是原联盟，离开的是新联盟；只有 `esi` 来源知道
+             */
+            otherAllianceId?: number | null;
+            /** @description `esi`、`snapshot` 或 `kills`（推测） */
+            source: string;
+        };
+        AllianceChanges: {
+            joined: components["schemas"]["AllianceChange"][];
+            left: components["schemas"]["AllianceChange"][];
+            /** @description 还在队列里、没有 ESI 记录的军团数 */
+            pending: number;
+            /** @description 一共要看多少个军团 */
+            total: number;
+        };
         Copresence: {
             /** @description 比较过的候选人数 */
             candidatesTested: number;
@@ -601,7 +639,7 @@ export interface components {
         CopresencePilot: {
             /**
              * Format: double
-             * @description 纯属偶然能重合这么多天的概率
+             * @description 两项合并后的偶然概率
              */
             chance: number;
             /** Format: int64 */
@@ -611,17 +649,28 @@ export interface components {
              * @description 24 小时分布的余弦相似度，0 到 1
              */
             hourSimilarity: number;
-            /** @description 人数最少的前 10 次重合 */
-            shared: components["schemas"]["CopresenceShared"][];
-            /** @description 和目标同天同星系的不同日数 */
-            sharedDays: number;
+            /**
+             * Format: double
+             * @description 纯属偶然能有这么多共同星系的概率
+             */
+            placeChance: number;
+            /** @description 两人都在共同星系出现的天数 */
+            sameDays: number;
+            /** @description 共同星系，常客少的在前 */
+            systems: components["schemas"]["CopresenceSystem"][];
+            /**
+             * Format: double
+             * @description 在共同星系里纯属偶然能撞上这么多天的概率
+             */
+            timeChance: number;
         };
-        /** @description 同一天同一星系的一次重合。 */
-        CopresenceShared: {
-            /** @description UTC 日期 `YYYY-MM-DD` */
-            day: string;
-            /** @description 当天该星系出现过的角色数 */
-            pilots: number;
+        /** @description 一个共同星系。 */
+        CopresenceSystem: {
+            /**
+             * Format: int64
+             * @description 窗口内在该星系出现过的角色数
+             */
+            residents: number;
             /** Format: int64 */
             systemId: number;
         };
@@ -1325,6 +1374,43 @@ export interface operations {
             };
             /** @description 上游取不到 */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    alliance_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 联盟 id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 进出名单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllianceChanges"];
+                };
+            };
+            /** @description 没有这个联盟 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 第一次打开时 ESI 暂时取不到名单 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

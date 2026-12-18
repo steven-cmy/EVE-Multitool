@@ -50,7 +50,7 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
     }
     await Promise.all([
       resolveNames(found.results.map((pilot) => pilot.characterId)),
-      resolveSystems(found.results.flatMap((pilot) => pilot.shared.map((s) => s.systemId))),
+      resolveSystems(found.results.flatMap((pilot) => pilot.systems.map((s) => s.systemId))),
     ]);
     if (current()) similar.value = done(found);
   };

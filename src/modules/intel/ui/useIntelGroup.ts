@@ -1,22 +1,22 @@
-import { ref, shallowRef, watch, type Ref } from 'vue';
+import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import type { ZkillStats } from '@/core/capabilities/kills/zkill';
 import { getSearchRowMap } from '@/core/sde';
 import {
   IntelError,
   loadAffiliations,
   loadAlliance,
+  loadAllianceChanges,
   loadAllianceCorps,
-  loadCorpAllianceHistory,
   loadCorporation,
   loadCorpHistory,
   loadEach,
   loadStats,
+  type AllianceChanges,
   type AlliancePublic,
   type CorporationPublic,
 } from '../domain/api';
 import { doctrines, sorties, type Doctrines } from '../domain/doctrine';
 import {
-  allianceMoves,
   corpJoins,
   HISTORY_LIMIT,
   joinCandidates,
@@ -49,7 +49,29 @@ export interface Recent {
   failed: number;
   /** 超过上限没有查的人数 */
   skipped: number;
+  /** 联盟页：后端还在补记录的军团数 */
+  pending: number;
 }
+
+/** 后端还在补记录时多久再取一次 */
+const REFETCH_MS = 30_000;
+
+const fromChanges = (found: AllianceChanges): Recent => {
+  const join = (change: AllianceChanges['joined'][number], side: 'from' | 'to'): Join => ({
+    id: change.corporationId,
+    date: change.date,
+    [side]: change.otherAllianceId ?? undefined,
+    guess: change.source === 'kills',
+  });
+  return {
+    joined: found.joined.map((change) => join(change, 'from')),
+    left: found.left.map((change) => join(change, 'to')),
+    checked: found.total,
+    failed: 0,
+    skipped: 0,
+    pending: found.pending,
+  };
+};
 
 export function useIntelGroup(
   target: Ref<{ kind: GroupKind; id: number } | undefined>,
@@ -96,23 +118,31 @@ export function useIntelGroup(
       checked: wanted.length,
       failed,
       skipped: candidates.length - wanted.length,
+      pending: 0,
     };
   };
 
-  const allianceRecent = async (
-    id: number,
-    current: number[],
-    sample: KillData | undefined,
-  ): Promise<Recent> => {
-    // 已经离开的军团 ESI 不给列表，只能从击杀里找以本联盟身份出现过的
-    const seen = new Set(current);
-    for (const kill of sample?.kills ?? []) {
-      for (const pilot of [kill.victim, ...kill.attackers]) {
-        if (pilot.allianceID === id && pilot.corporationID) seen.add(pilot.corporationID);
-      }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onScopeDispose(() => {
+    run++;
+    clearTimeout(timer);
+  });
+
+  const showRecent = async (found: Recent) => {
+    recent.value = done(found);
+    const moves = [...found.joined, ...found.left];
+    await resolveNames(moves.flatMap((move) => [move.id, move.from, move.to]));
+  };
+
+  /** 联盟进出；后端还没补完就过一会再取，取不到时保留上一份 */
+  const allianceRecent = async (id: number, mine: number) => {
+    const found = await loadAllianceChanges(id);
+    if (mine !== run) return;
+    if (found) await showRecent(fromChanges(found));
+    else if (recent.value.loading) recent.value = broken();
+    if (mine === run && recent.value.data?.pending) {
+      timer = setTimeout(() => void allianceRecent(id, mine), REFETCH_MS);
     }
-    const { found, failed } = await loadEach([...seen], loadCorpAllianceHistory);
-    return { ...allianceMoves(found, id), checked: seen.size, failed, skipped: 0 };
   };
 
   const loadDoctrines = async (kind: GroupKind, id: number, sample: KillData) => {
@@ -123,6 +153,7 @@ export function useIntelGroup(
 
   const load = async (kind: GroupKind, id: number) => {
     const mine = ++run;
+    clearTimeout(timer);
     const current = () => mine === run;
     notFound.value = false;
     info.value = pending();
@@ -191,22 +222,17 @@ export function useIntelGroup(
     });
 
     const recentData = (async () => {
-      const [data, sample] = await Promise.all([publicData, sampleData]);
+      if (kind === 'alliance') return allianceRecent(id, mine);
+      const sample = await sampleData;
       if (!current()) return;
-      let found: Recent | undefined;
-      if (data?.kind === 'alliance') found = await allianceRecent(id, data.corporations, sample);
-      else if (kind === 'corporation' && sample) found = await corpRecent(id, sample);
+      const found = sample ? await corpRecent(id, sample) : undefined;
       if (!current()) return;
-      if (!found) {
-        recent.value = broken();
-        return;
-      }
-      recent.value = done(found);
-      const moves = [...found.joined, ...found.left];
-      await resolveNames(moves.flatMap((move) => [move.id, move.from, move.to]));
+      if (found) await showRecent(found);
+      else recent.value = broken();
     })();
 
     await Promise.allSettled([
+      publicData,
       statsData,
       relationData,
       doctrineData.catch(() => {

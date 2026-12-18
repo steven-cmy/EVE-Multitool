@@ -1,5 +1,5 @@
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
-import type { CorpAllianceEntry, CorpHistoryEntry } from './api';
+import type { CorpHistoryEntry } from './api';
 import type { Field } from './stats';
 
 /** “最近加入”用到的纯函数。 */
@@ -53,6 +53,8 @@ export interface Join {
   from?: number;
   /** 离开后去了哪个联盟 */
   to?: number;
+  /** 日期是按击杀出现时间推测的 */
+  guess?: boolean;
 }
 
 const newest = (list: Join[]) =>
@@ -68,27 +70,4 @@ export function corpJoins(histories: Map<number, CorpHistoryEntry[]>, corporatio
     list.push({ id, date: current.start_date, from: sorted[sorted.length - 2]?.corporation_id });
   }
   return newest(list);
-}
-
-/** 各军团的联盟记录 → 最近加入和最近离开本联盟的军团 */
-export function allianceMoves(
-  histories: Map<number, CorpAllianceEntry[]>,
-  alliance: number,
-): { joined: Join[]; left: Join[] } {
-  const joined: Join[] = [];
-  const left: Join[] = [];
-  for (const [id, history] of histories) {
-    const sorted = [...history].sort((a, b) => a.record_id - b.record_id);
-    const last = sorted.map((e) => e.alliance_id).lastIndexOf(alliance);
-    if (last < 0) continue;
-    if (last === sorted.length - 1) {
-      let first = last;
-      while (first > 0 && sorted[first - 1]!.alliance_id === alliance) first--;
-      joined.push({ id, date: sorted[first]!.start_date, from: sorted[first - 1]?.alliance_id });
-    } else {
-      const next = sorted[last + 1]!;
-      left.push({ id, date: next.start_date, to: next.alliance_id });
-    }
-  }
-  return { joined: newest(joined), left: newest(left) };
 }

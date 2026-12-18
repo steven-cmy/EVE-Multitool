@@ -7,6 +7,7 @@ pub mod copresence;
 pub mod db;
 pub mod fw;
 pub mod http;
+pub mod intel;
 pub mod model;
 pub mod names;
 pub mod raw;
@@ -22,6 +23,29 @@ use eve_mod_esi::client::UpstreamClient;
 use eve_mod_sde::service::SdeService;
 
 pub use http::KillsApi;
+pub use intel::IntelApi;
+
+/// 角色情报的后端接口（挂在 `/v1/intel/`）：和击杀模块共用同一个库，跟它一起启用。
+pub struct IntelModule {
+    state: Arc<intel::IntelState>,
+}
+
+impl Module for IntelModule {
+    fn id(&self) -> &'static str {
+        "intel"
+    }
+
+    fn routes(&self, _ctx: &Ctx) -> Router {
+        intel::routes(Arc::clone(&self.state))
+    }
+
+    fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
+        vec![BackgroundTask {
+            name: "intel-changes",
+            future: Box::pin(intel::run(Arc::clone(&self.state))),
+        }]
+    }
+}
 
 const FW_RETRY: eve_core::daily::Retry = eve_core::daily::Retry {
     wait: std::time::Duration::from_secs(600),
@@ -77,6 +101,18 @@ impl KillsModule {
         .with_names(esi(), names::NamePacing::default())
         .with_raw_fill(esi(), raw_fill::RawPacing::default())
         .with_faction_warfare(esi(), eve_mod_sde::SdeModule::new(config).service())
+    }
+
+    pub fn intel(&self, config: &Config) -> IntelModule {
+        let esi = UpstreamClient::new(
+            &config.esi_base,
+            &config.esi_compat_date,
+            &config.user_agent,
+        )
+        .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir));
+        IntelModule {
+            state: Arc::new(intel::IntelState::new(Arc::clone(&self.state.db), esi)),
+        }
     }
 
     pub fn with_parts(
