@@ -53,7 +53,7 @@
     "timeOverlap": "Similarité horaire",
     "chance": "Probabilité du hasard : environ 1 sur {x}",
     "chanceRare": "Probabilité du hasard inférieure à 1 sur {limit}",
-    "similarHow": "Combine la rareté des lieux communs et l’improbabilité des dates communes ; l’espace connu est découpé par constellation et les trous de ver par système, donc les systèmes voisins d’une même constellation comptent une fois, et les lieux fréquentés ou l’activité quotidienne ne comptent presque pas.",
+    "similarHow": "Combine la rareté des lieux communs et l’improbabilité des dates communes ; la « rareté » se mesure à la part des autres candidats qui y sont réellement allés (hors celui-ci). L’espace connu est découpé par constellation et les trous de ver par système. Les lieux que tout le monde visite dans une zone fréquentée ne comptent presque pas.",
     "similarScope": "Comparaison sur les {days} derniers jours, {count} pilotes. Aucun ne figure sur le même killmail que la cible.",
     "details": "Lieux communs",
     "system": "Système",
@@ -99,6 +99,7 @@
     "secondEvidence": "Indice secondaire",
     "similarEvidence": "Figurer sur les mêmes killmails est un indice plus fort ; seuls sont listés les pilotes qui ne l’ont jamais fait, mais dont les zones et les horaires d’activité se recoupent.",
     "sharedAreas": "{k} lieux communs ({systems} systèmes)",
-    "area": "Lieu"
+    "area": "Lieu",
+    "share": "Candidats y étant allés"
   }
 }

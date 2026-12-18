@@ -1458,6 +1458,26 @@
           }
         }
       },
+      "CopresenceBaseline": {
+        "type": "object",
+        "description": "共同的一处地方在候选人群里的实际去过的比例。",
+        "required": [
+          "unitId",
+          "share"
+        ],
+        "properties": {
+          "share": {
+            "type": "number",
+            "format": "double",
+            "description": "其他候选人里去过那里的比例（不含这个候选人自己）"
+          },
+          "unitId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "星座或虫洞星系的 ID，对应 `sharedAreas[].id`"
+          }
+        }
+      },
       "CopresencePilot": {
         "type": "object",
         "required": [
@@ -1468,9 +1488,17 @@
           "timeChance",
           "hourSimilarity",
           "systems",
-          "sharedAreas"
+          "sharedAreas",
+          "baseline"
         ],
         "properties": {
+          "baseline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopresenceBaseline"
+            },
+            "description": "共同的地方各有多大比例的其他候选人也去过，比例小的在前"
+          },
           "chance": {
             "type": "number",
             "format": "double",

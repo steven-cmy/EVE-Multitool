@@ -34,6 +34,11 @@ const {
 } = useIntel(id, lang);
 
 const { number, percent, date } = useFormat();
+/** 这处地方有多大比例的其他候选人也去过 */
+const shareText = (baseline: { unitId: number; share: number }[], unit: number) => {
+  const share = baseline.find((entry) => entry.unitId === unit)?.share;
+  return share === undefined ? '' : `${number(share * 100, 1)}%`;
+};
 const chanceText = (chance: number) => {
   const { rare, x } = chanceOdds(chance);
   return rare ? t('intel.chanceRare', { limit: number(x) }) : t('intel.chance', { x: number(x) });
@@ -175,6 +180,7 @@ const age = computed(() => {
                     <tr>
                       <th>{{ $t('intel.area') }}</th>
                       <th>{{ $t('intel.residents') }}</th>
+                      <th>{{ $t('intel.share') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -189,6 +195,7 @@ const age = computed(() => {
                         </small>
                       </td>
                       <td>{{ number(place.pilots) }}</td>
+                      <td>{{ shareText(row.baseline, place.id) }}</td>
                     </tr>
                   </tbody>
                 </table>

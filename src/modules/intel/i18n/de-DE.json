@@ -53,7 +53,7 @@
     "timeOverlap": "Zeit-Ähnlichkeit",
     "chance": "Zufall etwa 1 zu {x}",
     "chanceRare": "Zufall unter 1 zu {limit}",
-    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Orte sind und wie unwahrscheinlich die übereinstimmenden Tage sind; bekannter Raum wird nach Konstellationen, Wurmlöcher nach einzelnen Systemen aufgeteilt, benachbarte Systeme einer Konstellation zählen also einmal, belebte Orte und tägliche Aktivität zählen kaum.",
+    "similarHow": "Kombiniert, wie abgelegen die gemeinsamen Orte sind und wie unwahrscheinlich die übereinstimmenden Tage sind; „abgelegen“ misst sich am Anteil der anderen Kandidaten, die tatsächlich dort waren (ohne diesen). Bekannter Raum wird nach Konstellationen, Wurmlöcher nach einzelnen Systemen aufgeteilt. Orte, die in einer belebten Gegend jeder besucht, zählen kaum.",
     "similarScope": "Verglichen über die letzten {days} Tage, {count} Piloten. Keiner steht je mit dem Ziel auf derselben Killmail.",
     "details": "Gemeinsame Orte",
     "system": "Sonnensystem",
@@ -99,6 +99,7 @@
     "secondEvidence": "Zweitrangiger Hinweis",
     "similarEvidence": "Gemeinsame Killmails sind der stärkere Hinweis; hier stehen nur Piloten ohne gemeinsame Killmails, deren Einsatzgebiete und Zeiten sich überschneiden.",
     "sharedAreas": "{k} gemeinsame Orte ({systems} Systeme)",
-    "area": "Ort"
+    "area": "Ort",
+    "share": "Kandidaten, die dort waren"
   }
 }

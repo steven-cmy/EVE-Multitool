@@ -53,7 +53,7 @@
     "timeOverlap": "Similitud horaria",
     "chance": "Probabilidad por azar: 1 entre {x}",
     "chanceRare": "Probabilidad por azar menor de 1 entre {limit}",
-    "similarHow": "Combina lo poco frecuentados que son los lugares comunes con lo improbable que es coincidir en esas fechas; el espacio conocido se divide por constelaciones y los agujeros de gusano por sistema, así que los sistemas vecinos de una constelación cuentan una vez, y los lugares concurridos o la actividad diaria apenas suman.",
+    "similarHow": "Combina lo poco frecuentados que son los lugares comunes con lo improbable que es coincidir en esas fechas; “poco frecuentado” se mide por la proporción de los demás candidatos que realmente estuvieron allí (sin contar a este). El espacio conocido se divide por constelaciones y los agujeros de gusano por sistema. Los lugares que todos visitan en una zona concurrida apenas suman.",
     "similarScope": "Comparación de los últimos {days} días, {count} pilotos. Ninguno aparece en la misma killmail que el objetivo.",
     "details": "Lugares comunes",
     "system": "Sistema",
@@ -99,6 +99,7 @@
     "secondEvidence": "Prueba secundaria",
     "similarEvidence": "Aparecer en los mismos killmails es una prueba más fuerte; aquí solo figuran pilotos que nunca lo hicieron, pero cuyas zonas y horas de actividad coinciden.",
     "sharedAreas": "{k} lugares comunes ({systems} sistemas)",
-    "area": "Lugar"
+    "area": "Lugar",
+    "share": "Candidatos que fueron"
   }
 }

@@ -212,6 +212,16 @@ pub struct CopresenceArea {
     pub pilots: i64,
 }
 
+/// 共同的一处地方在候选人群里的实际去过的比例。
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CopresenceBaseline {
+    /// 星座或虫洞星系的 ID，对应 `sharedAreas[].id`
+    pub unit_id: i64,
+    /// 其他候选人里去过那里的比例（不含这个候选人自己）
+    pub share: f64,
+}
+
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CopresencePilot {
@@ -230,6 +240,8 @@ pub struct CopresencePilot {
     pub systems: Vec<CopresenceSystem>,
     /// 含有共同星系的地方，人数少的在前
     pub shared_areas: Vec<CopresenceArea>,
+    /// 共同的地方各有多大比例的其他候选人也去过，比例小的在前
+    pub baseline: Vec<CopresenceBaseline>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]

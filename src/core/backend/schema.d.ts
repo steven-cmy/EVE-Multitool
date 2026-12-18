@@ -650,7 +650,22 @@ export interface components {
             /** @description 目标在这里去过的星系 */
             systems: number[];
         };
+        /** @description 共同的一处地方在候选人群里的实际去过的比例。 */
+        CopresenceBaseline: {
+            /**
+             * Format: double
+             * @description 其他候选人里去过那里的比例（不含这个候选人自己）
+             */
+            share: number;
+            /**
+             * Format: int64
+             * @description 星座或虫洞星系的 ID，对应 `sharedAreas[].id`
+             */
+            unitId: number;
+        };
         CopresencePilot: {
+            /** @description 共同的地方各有多大比例的其他候选人也去过，比例小的在前 */
+            baseline: components["schemas"]["CopresenceBaseline"][];
             /**
              * Format: double
              * @description 两项合并后的偶然概率

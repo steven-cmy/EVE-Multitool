@@ -5,8 +5,9 @@
 //!
 //! 两个独立的偶然概率相乘（Fisher 合并）：
 //! - 地点：共同的地方有多难撞上。地方按全宇宙统一的划分：已知空间用星座，虫洞每个星系单独一处
-//!   （见 `constellations`）；沿着一条路线经过的相邻星系只算一次。热门的地方（去过的人多）几乎人人都去，
-//!   权重很低。
+//!   （见 `constellations`）。基准不是公式，而是候选人群的实际分布：每个地方有多大比例的候选人也去过
+//!   （留一法，不算这个候选人自己），再按这个候选人去过的地方多少折算。真实玩家按地理成片活动，
+//!   这样热门片区里人人都去的地方不加分，只有少数人去的地方重合才算数。
 //! - 同步：在共同星系里，两人出现的日子撞到一起有多难。长期常驻、天天都在的人在这一项上说明不了什么。
 //!
 //! 没有手调的权重和阈值。
@@ -17,7 +18,9 @@ use sqlx::{Row, SqlitePool};
 
 use crate::constellations::{Constellations, Unit, WORMHOLE_SYSTEMS};
 use crate::db::KillsDb;
-use crate::model::{Copresence, CopresenceArea, CopresencePilot, CopresenceSystem};
+use crate::model::{
+    Copresence, CopresenceArea, CopresenceBaseline, CopresencePilot, CopresenceSystem,
+};
 use crate::time::day_start;
 
 const DAY: i64 = 86_400;
@@ -67,13 +70,13 @@ pub fn place_tail(probabilities: &[f64], k: usize) -> f64 {
     ratio(dist[k], (-ln_none.exp_m1()).ln())
 }
 
-/// 一个去过 `visited` 处的角色偶然去到某处的概率；`residents` 是该处的角色数，
-/// `total` 是各处角色数之和（同一口径）。
-pub fn place_probability(visited: usize, residents: i64, total: i64) -> f64 {
-    if total <= 0 {
+/// 一个去过 `units` 处的候选人偶然去到某处的概率：`share` 是其他候选人里去过那里的比例，
+/// `mean_units` 是所有候选人平均去过几处。
+pub fn place_probability(share: f64, units: usize, mean_units: f64) -> f64 {
+    if mean_units <= 0.0 {
         return 1.0;
     }
-    (visited as f64 * residents as f64 / total as f64).min(1.0)
+    (share * units as f64 / mean_units).min(1.0)
 }
 
 /// 超几何分布：`window` 天里一方占了 `a` 天，另一方随机占 `b` 天，已知至少重合 1 天时
@@ -272,6 +275,7 @@ struct Candidate {
     time_chance: f64,
     systems: Vec<CopresenceSystem>,
     shared_areas: Vec<CopresenceArea>,
+    baseline: Vec<CopresenceBaseline>,
 }
 
 /// 各处的角色数
@@ -283,8 +287,12 @@ struct Universe {
     /// 每个星系的常客数
     residents: HashMap<i64, i64>,
     constellations: Constellations,
-    /// 各处的角色数之和
-    total: i64,
+    /// 候选人数 M
+    candidates: usize,
+    /// 候选人平均去过几处
+    mean_units: f64,
+    /// 各处有多少候选人去过（只统计目标去过的地方）
+    visited: HashMap<Unit, usize>,
     /// 目标去过的地方，人数是该处的角色数
     units: Vec<(Unit, CopresenceArea)>,
 }
@@ -307,11 +315,30 @@ fn compare(id: i64, target: &Visits, other: &Visits, universe: &Universe) -> Can
         .keys()
         .map(|&system| Unit::of(system, &universe.constellations))
         .collect();
+    // 留一法：别的候选人里去过这里的比例；只有一个候选人时没有基准
+    let share = |unit: &Unit| {
+        if universe.candidates < 2 {
+            return 1.0;
+        }
+        let others = universe.visited.get(unit).copied().unwrap_or(0)
+            - usize::from(other_units.contains(unit));
+        others as f64 / (universe.candidates - 1) as f64
+    };
     let probabilities: Vec<f64> = universe
         .units
         .iter()
-        .map(|(_, unit)| place_probability(other_units.len(), unit.pilots, universe.total))
+        .map(|(unit, _)| place_probability(share(unit), other_units.len(), universe.mean_units))
         .collect();
+    let mut baseline: Vec<CopresenceBaseline> = universe
+        .units
+        .iter()
+        .filter(|(unit, _)| other_units.contains(unit))
+        .map(|(unit, area)| CopresenceBaseline {
+            unit_id: area.id,
+            share: share(unit),
+        })
+        .collect();
+    baseline.sort_by(|a, b| a.share.total_cmp(&b.share).then(a.unit_id.cmp(&b.unit_id)));
     let mut shared_areas: Vec<CopresenceArea> = universe
         .units
         .iter()
@@ -322,7 +349,11 @@ fn compare(id: i64, target: &Visits, other: &Visits, universe: &Universe) -> Can
     // 常客少的更说明问题，排前面
     systems.sort_by_key(|s| (s.residents, s.system_id));
     let same_days = mine.intersection(&theirs).count();
-    let place_chance = place_tail(&probabilities, shared_areas.len());
+    let place_chance = if universe.candidates < 2 {
+        1.0
+    } else {
+        place_tail(&probabilities, shared_areas.len())
+    };
     let time_chance = time_tail(universe.window, mine.len(), theirs.len(), same_days);
     Candidate {
         id,
@@ -332,6 +363,7 @@ fn compare(id: i64, target: &Visits, other: &Visits, universe: &Universe) -> Can
         time_chance,
         systems,
         shared_areas,
+        baseline,
     }
 }
 
@@ -509,11 +541,28 @@ impl KillsDb {
             })
             .collect();
         units.sort_by_key(|(unit, _)| *unit);
+        // 候选人各去过哪些地方（按目标去过的地方统计），和平均每人去过几处
+        let mut visited: HashMap<Unit, usize> = HashMap::new();
+        let mut total_units = 0_usize;
+        for seen in visits.values() {
+            let own: HashSet<Unit> = seen
+                .keys()
+                .map(|&system| Unit::of(system, &constellations))
+                .collect();
+            total_units += own.len();
+            for (unit, _) in &units {
+                if own.contains(unit) {
+                    *visited.entry(*unit).or_default() += 1;
+                }
+            }
+        }
         let universe = Universe {
             window: usize::try_from(window).unwrap_or(1),
             residents,
             constellations,
-            total: unit_pilots.values().sum(),
+            candidates: visits.len(),
+            mean_units: total_units as f64 / visits.len() as f64,
+            visited,
             units,
         };
         let likely: Vec<Candidate> = visits
@@ -541,6 +590,7 @@ impl KillsDb {
                     .map_or(0.0, |theirs| cosine(&hours, theirs)),
                 systems: candidate.systems,
                 shared_areas: candidate.shared_areas,
+                baseline: candidate.baseline,
             })
             .collect();
         results.sort_by(|a, b| {
