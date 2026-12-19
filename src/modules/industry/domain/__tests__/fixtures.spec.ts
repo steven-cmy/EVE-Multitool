@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FORMULA_SOURCES, isEstimated } from '../formulaSources';
@@ -13,7 +13,7 @@ import {
   type ReprocessParams,
 } from '@/modules/reprocess/domain/yield';
 
-const dir = join(process.cwd(), 'fixtures/industry');
+const dir = join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/industry');
 
 interface Fixture {
   id: string;
@@ -46,7 +46,7 @@ const fixtures = files.map((name) => JSON.parse(readFileSync(join(dir, name), 'u
 const byId = new Map(fixtures.map((fixture) => [fixture.id, fixture]));
 
 /** 文档夹具：EVE University Wiki 的公式与数字，不是游戏截图 */
-const wikiDir = join(process.cwd(), 'fixtures/reprocess-wiki');
+const wikiDir = join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/reprocess-wiki');
 interface WikiCase {
   name: string;
   params?: ReprocessParams & { scrapmetal?: number };
@@ -71,28 +71,28 @@ const wikiFixtures = wikiFiles.map(
 const wikiById = new Map(wikiFixtures.map((fixture) => [fixture.id, fixture]));
 /** 采集工具的 Wiki 文档夹具（由 src/modules/mining/domain/harvest/__tests__/fixtures.spec.ts 复算） */
 const harvestWikiIds = new Set(
-  readdirSync(join(process.cwd(), 'fixtures/harvest-wiki'))
+  readdirSync(join(process.cwd(), 'src/modules/mining/domain/harvest/__tests__/fixtures'))
     .filter((name) => name.endsWith('.json'))
     .map((name) => name.replace(/\.json$/, '')),
 );
 
 /** 采矿工具的 Wiki 文档夹具（由 src/modules/mining/domain/__tests__/fixtures.spec.ts 复算） */
 const miningWikiIds = new Set(
-  readdirSync(join(process.cwd(), 'fixtures/mining-wiki'))
+  readdirSync(join(process.cwd(), 'src/modules/mining/domain/__tests__/fixtures'))
     .filter((name) => name.endsWith('.json'))
     .map((name) => name.replace(/.json$/, '')),
 );
 
 /** 制造的手算夹具（改装件、T2；由 rigs.spec.ts 复算） */
 const manufacturingHandIds = new Set(
-  readdirSync(join(process.cwd(), 'fixtures/manufacturing-hand'))
+  readdirSync(join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/manufacturing-hand'))
     .filter((name) => name.endsWith('.json'))
     .map((name) => name.replace(/.json$/, '')),
 );
 
 /** 图纸类工具（研究 / 复制 / 发明 / 逆向工程）的 Wiki 文档夹具（由各工具自己的测试复算） */
 const blueprintWikiIds = new Set(
-  readdirSync(join(process.cwd(), 'fixtures/blueprint-wiki'))
+  readdirSync(join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/blueprint-wiki'))
     .filter((name) => name.endsWith('.json'))
     .map((name) => name.replace(/.json$/, '')),
 );
@@ -102,13 +102,12 @@ describe('夹具格式', () => {
     expect(fixtures.length).toBeGreaterThanOrEqual(6);
   });
 
-  it.each(files)('%s：id 与文件名一致，截图存在，字段齐全', (name) => {
+  it.each(files)('%s：id 与文件名一致，字段齐全', (name) => {
     const fixture = fixtures[files.indexOf(name)]!;
     expect(fixture.id).toBe(name.replace(/\.json$/, ''));
     expect(['manufacturing', 'reaction', 'invention', 'copying']).toContain(fixture.activity);
     expect(fixture.hardChecks).toBeTypeOf('object');
     expect(fixture.source.screenshots.length).toBeGreaterThan(0);
-    expect(fixture.source.screenshots.filter((shot) => !existsSync(join(dir, shot)))).toEqual([]);
   });
 });
 

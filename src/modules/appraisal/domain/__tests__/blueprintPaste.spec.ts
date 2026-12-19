@@ -1,5 +1,5 @@
 /**
- * 游戏客户端里复制出来的真实样本（fixtures/appraisal）：资产、合同、物品列表三种粘贴。
+ * 游戏客户端里复制出来的真实样本（./fixtures）：资产、合同、物品列表三种粘贴。
  * form 里的 `?` 表示文本没写明版本，页面按副本估。
  */
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { parseLines, type ParsedLine } from '../parse';
 
 const lines = (name: string): ParsedLine[] =>
-  parseLines(readFileSync(resolve(process.cwd(), 'fixtures/appraisal', name), 'utf8')).lines;
+  parseLines(readFileSync(resolve(process.cwd(), 'src/modules/appraisal/domain/__tests__/fixtures', name), 'utf8')).lines;
 
 const form = (line: ParsedLine) => (line.bpc ? 'bpc' : line.bpo ? 'bpo' : '?');
 

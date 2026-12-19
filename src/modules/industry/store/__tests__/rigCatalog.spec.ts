@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { getRigBonuses, getRigFitInfo } from '@/core/sde/industry';
 import { MANUFACTURING_RIG_GROUP_IDS, combineRigs, type RigProduct } from '@/modules/industry/domain/rigs';
 import { buildRigRows, MANUFACTURING_RIG_GROUPS } from '../../../../../scripts/sdeRigs.mjs';
-import dogma from '../../../../../fixtures/sde-rigs/typeDogma.json';
+import dogma from './fixtures/typeDogma.json';
 
 /** 三个改装件：M（制造材料）、L（单船型）、XL（全舰船），分属不同的组 */
 const RIGS = [

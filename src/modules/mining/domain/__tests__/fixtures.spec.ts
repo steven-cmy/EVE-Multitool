@@ -5,7 +5,7 @@ import { parseCrystal } from '../catalog';
 import { stackedMultiplier, stackingFactor } from '../engine';
 
 /** 文档夹具：EVE University Wiki「Stacking penalties」「Mining crystals」的数字，不是游戏截图 */
-const dir = join(process.cwd(), 'fixtures/mining-wiki');
+const dir = join(process.cwd(), 'src/modules/mining/domain/__tests__/fixtures');
 
 interface Fixture {
   id: string;

@@ -5,7 +5,7 @@ import { RELIC_GROUP_IDS, inventionOrReverseLocation, isRelicGroup, parseReverse
 import { RELIC_TABLE, computeReverse, relicCondition, type ReverseInput } from '../reverse';
 import { parseDecryptor } from '../../invention/invention';
 
-const wiki = JSON.parse(readFileSync(join(process.cwd(), 'fixtures/blueprint-wiki/wiki-reverse-engineering.json'), 'utf8')) as {
+const wiki = JSON.parse(readFileSync(join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/blueprint-wiki/wiki-reverse-engineering.json'), 'utf8')) as {
   id: string;
   licence: string;
   relics: { condition: keyof typeof RELIC_TABLE; probability: number; runs: number; example: { sdeName: string; typeID: number } }[];

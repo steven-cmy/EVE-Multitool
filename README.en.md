@@ -241,7 +241,7 @@ Licensing: the icons are © CCP hf. All rights reserved, and are used under the 
 By default item icons come from the backend's icon route `https://api.itworks.cc/v1/icons` (`VITE_ICON_SERVICE_BASE`), then the separate icon host `https://icons.itworks.cc` (`VITE_ICON_SERVICE_FALLBACK_BASE`), and finally the official image service (set in `.env.production`; `.env.development` may differ). Both addresses are now served by the same backend; see the [icon service docs](server/crates/mod-icons/README.en.md) for the API. To use another service, or disable it (empty value):
 
 - Environment variable (build time): `VITE_ICON_SERVICE_BASE`, the service address without a trailing slash. Unset or empty means disabled.
-- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. Sizes 32, 64, 128, 256, 512 and 1024 are supported (the same range as the official service), default 64 when the caller gives none. Renders, characters, corporations and alliances still use the official service.
+- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. The icon service supports 32, 64, 128, 256, 512 and 1024 (the same maximum as the official service); the frontend currently asks it for 32 to 256 only (default 64), and 512 and 1024 go to the official service. Renders, characters, corporations and alliances still use the official service.
 - Fallback: if an icon fails to load, the `<img>` is switched once to the official image service (same typeID and size). For the rest of the page session an address that failed is replaced by the backup service (`VITE_ICON_SERVICE_FALLBACK_BASE`), or by the official one if there is no backup or it failed too; after 8 failures in a row the primary service is paused for 5 minutes.
 - CSP: add the service's origin to `img-src` in the CSP. It is defined in `vite.config.ts` (the meta tag) and must match `nginx-security.conf`; `src/__tests__/csp.spec.ts` checks that they agree.
 
@@ -257,7 +257,6 @@ src/
   core/         no UI of its own: ESI/SDE/HTTP/backend clients, db, i18n, settings, SSO, events, module manifest types, capabilities (prices, kills)
 scripts/        SDE index and fitting data scripts
 e2e/            Playwright tests
-fixtures/       reference data for fitting and industry
 contracts/      OpenAPI description of the backend API
 server/         optional Rust backend (workspace: core, api and one crate per module)
 helper/         optional local log helper (Rust)
@@ -283,8 +282,8 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 | [Backend deployment](deploy/nas/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
 | [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md)) | URLs, styles, sizes and badges of the backend icon API |
 | [Log helper](helper/README.md) | The small local program that passes game logs to the browser |
-| [Industry fixtures](fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |
-| [Hand-computed manufacturing fixtures](fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing |
+| [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |
+| [Hand-computed manufacturing fixtures](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing |
 | [Icon generator origin](server/vendor/turtletools/VENDOR.md) | The bundled third-party generator: version and how to update |
 
 ## Special thanks

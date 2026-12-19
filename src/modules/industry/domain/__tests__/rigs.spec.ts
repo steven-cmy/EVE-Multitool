@@ -24,7 +24,7 @@ import {
 } from '../rigs';
 import { INDUSTRY_SKILL_IDS, migrateLegacyParams, parseIndustrySetup } from '../setup';
 
-const dir = join(process.cwd(), 'fixtures/manufacturing-hand');
+const dir = join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/manufacturing-hand');
 const load = <T>(name: string): T => JSON.parse(readFileSync(join(dir, name), 'utf8')) as T;
 
 interface RigSde {

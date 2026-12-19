@@ -24,7 +24,7 @@ import {
 } from '../reaction';
 
 /** 夹具 05：游戏截图 2026-12-02，Steven 提供（C3-FTM Acid，Oijanen 的 Athanor） */
-const fixture = JSON.parse(readFileSync(join(process.cwd(), 'fixtures/industry/05-reaction-c3ftm-oijanen.json'), 'utf8')) as {
+const fixture = JSON.parse(readFileSync(join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/industry/05-reaction-c3ftm-oijanen.json'), 'utf8')) as {
   hardChecks: { materials: Record<string, number>; jobCost: { total: number; eivAtFixtureDate: number; costIndexAtFixtureDate: number; tolerancePercent: number } };
   facility: { taxPercent: number };
 };
