@@ -37,7 +37,8 @@ const hover = computed(() => {
   const index = Math.min(buckets.length - 1, Math.floor(fraction.value * buckets.length));
   const text = props.format ?? ((value: number) => String(Math.round(value)));
   return {
-    at: (index + 0.5) / buckets.length,
+    // 竖线跟着鼠标走，提示里的数据是鼠标所在那一格的
+    at: fraction.value,
     time: `${clockUtc(startMs + index * bucketMs)} – ${clockUtc(startMs + (index + 1) * bucketMs)}`,
     rows: props.sideIds.map((id) => ({
       id,
@@ -92,7 +93,13 @@ const markerRows = computed(() =>
 
 <template>
   <div class="tl">
-    <div class="hover-wrap" @mousemove="onMove" @mouseleave="onLeave">
+    <div
+      class="hover-wrap"
+      @pointerdown="onMove"
+      @pointermove="onMove"
+      @pointerleave="onLeave"
+      @pointercancel="onLeave"
+    >
       <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" preserveAspectRatio="none" role="img">
         <polyline
           v-for="line in lines"
@@ -200,6 +207,8 @@ const markerRows = computed(() =>
 }
 .hover-wrap {
   position: relative;
+  /* 手指横向划过时跟手，竖向仍然滚动页面 */
+  touch-action: pan-y;
 }
 .hover-line {
   position: absolute;
