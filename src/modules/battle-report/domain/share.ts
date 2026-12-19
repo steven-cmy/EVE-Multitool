@@ -492,6 +492,9 @@ export const OG_HEIGHT = 630;
 /** 预览图最多画几方、每方几行；多的写成省略 */
 const OG_SIDES = 2;
 const OG_ROWS = 7;
+/** 第三方起放进右边窄卡片，最多几张；再多的写成省略 */
+const OG_CARDS = 4;
+const OG_STRIP = 214;
 
 /**
  * 画链接预览图（固定 1200×630）：只放标题、总数字，前两方的头部和损失最大的几行，
@@ -547,7 +550,9 @@ export async function renderOgCanvas(model: ShareModel, scale = 1): Promise<HTML
 
   const gap = 14;
   const top = 110;
-  const colWidth = (inner - gap * (shown.length - 1)) / Math.max(1, shown.length);
+  const extra = model.columns.slice(OG_SIDES, OG_SIDES + OG_CARDS);
+  const strip = extra.length ? OG_STRIP + gap : 0;
+  const colWidth = (inner - strip - gap * (shown.length - 1)) / Math.max(1, shown.length);
   const rowHeight = 46;
   const colHeight = OG_HEIGHT - top - 40;
   shown.forEach((column, index) => {
@@ -627,9 +632,44 @@ export async function renderOgCanvas(model: ShareModel, scale = 1): Promise<HTML
     }
   });
 
+  // 其余各方：右边一列窄卡片，只放拨名、损失、人数和效率
+  if (extra.length) {
+    const sx = pad + inner - OG_STRIP;
+    const cardGap = 10;
+    const cardHeight = (colHeight - cardGap * (extra.length - 1)) / extra.length;
+    extra.forEach((column, index) => {
+      const cy = top + index * (cardHeight + cardGap);
+      ctx.fillStyle = PANEL;
+      ctx.fillRect(sx, cy, OG_STRIP, cardHeight);
+      ctx.fillStyle = column.color;
+      ctx.fillRect(sx, cy, 5, cardHeight);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = TEXT;
+      ctx.font = `700 22px ${FONT}`;
+      ctx.fillText(ellipsize(ctx, column.label, OG_STRIP - 28), sx + 16, cy + 30);
+      ctx.fillStyle = column.color;
+      ctx.font = `700 30px ${FONT}`;
+      ctx.fillText(ellipsize(ctx, column.headline, OG_STRIP - 28), sx + 16, cy + 66);
+      const pilots = column.stats[0];
+      if (pilots && cardHeight >= 100) {
+        ctx.fillStyle = MUTED;
+        ctx.font = `400 16px ${FONT}`;
+        ctx.fillText(
+          ellipsize(
+            ctx,
+            `${pilots.value} ${pilots.label} · ${column.efficiencyText}`,
+            OG_STRIP - 28,
+          ),
+          sx + 16,
+          cy + 90,
+        );
+      }
+    });
+  }
+
   ctx.font = `400 16px ${FONT}`;
   ctx.fillStyle = MUTED;
-  const hiddenSides = model.columns.length - shown.length;
+  const hiddenSides = model.columns.length - shown.length - extra.length;
   if (hiddenSides > 0) {
     ctx.textAlign = 'left';
     ctx.fillText(model.more.sides(hiddenSides), pad, OG_HEIGHT - 12);
