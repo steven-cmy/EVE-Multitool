@@ -66,12 +66,11 @@ export function useBrShare(deps: BrShareDeps) {
 
   const sharing = ref(false);
   const shareStatus = ref('');
-  const copyShare = async () => {
+  /** 把当前这场画成 PNG；没有选中的战斗返回 undefined。scale 2 是复制用的高清图，1 是保存分享时给链接预览的图（两边 1200 宽） */
+  const makeShareBlob = async (scale = 2): Promise<Blob | undefined> => {
     const entry = current.value;
-    if (!entry) return;
-    sharing.value = true;
-    shareStatus.value = '';
-    try {
+    if (!entry) return undefined;
+    {
       const { unit, analysis } = entry;
       const spanMs = Date.parse(unit.endedAt) - Date.parse(unit.startedAt);
       const durationSeconds = Math.max(60, spanMs / 1000);
@@ -160,7 +159,19 @@ export function useBrShare(deps: BrShareDeps) {
         formatIsk: formatCompactPrice,
         formatDamage,
       });
-      const blob = await canvasToBlob(await renderShareCanvas(model));
+      return canvasToBlob(await renderShareCanvas(model, scale));
+    }
+  };
+
+  const copyShare = async () => {
+    const entry = current.value;
+    if (!entry) return;
+    sharing.value = true;
+    shareStatus.value = '';
+    try {
+      const { unit } = entry;
+      const blob = await makeShareBlob();
+      if (!blob) return;
       if (await copyImageBlob(blob)) {
         shareStatus.value = i18n.t('br.share.copied');
       } else {
@@ -173,5 +184,5 @@ export function useBrShare(deps: BrShareDeps) {
       sharing.value = false;
     }
   };
-  return { sharing, shareStatus, copyShare };
+  return { sharing, shareStatus, copyShare, makeShareBlob };
 }

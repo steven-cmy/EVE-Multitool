@@ -1352,7 +1352,7 @@ const {
 });
 const { checked, isChecked, toggleChecked, mergeChecked, splitUnit, restoreUnit, addToReport } =
   useBrBattleList({ battleEdits, selectedId });
-const { sharing, shareStatus, copyShare } = useBrShare({
+const { sharing, shareStatus, copyShare, makeShareBlob } = useBrShare({
   current,
   systemList,
   i18n,
@@ -1547,6 +1547,7 @@ const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> 
   return result.value !== null;
 };
 const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapshot({
+  makeShareImage: () => makeShareBlob(1),
   operationPool,
   route,
   router,
