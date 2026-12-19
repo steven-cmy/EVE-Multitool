@@ -151,9 +151,9 @@ describe('buildShareModel', () => {
   it('各方并排：宽度随列数增加，高度由最高的一列决定', () => {
     const model = buildShareModel(input());
     const three = { ...model, columns: [...model.columns, model.columns[0]!] };
-    expect(shareWidth(model)).toBe(900);
-    expect(shareWidth({ ...model, columns: [model.columns[0]!] })).toBe(480);
-    expect(shareWidth(three)).toBe(16 + 3 * 440 + 2 * 8);
+    expect(shareWidth(model)).toBe(1000);
+    expect(shareWidth({ ...model, columns: [model.columns[0]!] })).toBe(520);
+    expect(shareWidth(three)).toBe(16 + 3 * 480 + 2 * 8);
     const shorter = {
       ...model,
       columns: [{ ...model.columns[0]!, pilots: [], groups: [] }, model.columns[1]!],

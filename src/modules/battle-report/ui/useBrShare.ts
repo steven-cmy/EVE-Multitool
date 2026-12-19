@@ -66,7 +66,7 @@ export function useBrShare(deps: BrShareDeps) {
 
   const sharing = ref(false);
   const shareStatus = ref('');
-  /** 把当前这场画成 PNG；没有选中的战斗返回 undefined。scale 2 是复制用的高清图，1 是保存分享时给链接预览的图（两边 900 宽） */
+  /** 把当前这场画成 PNG；没有选中的战斗返回 undefined。scale 2 是复制用的高清图，1 是保存分享时给链接预览的图（两边 1000 宽） */
   const makeShareBlob = async (scale = 2): Promise<Blob | undefined> => {
     const entry = current.value;
     if (!entry) return undefined;
