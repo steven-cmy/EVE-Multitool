@@ -5,15 +5,18 @@ import {
   IntelError,
   loadAffiliations,
   loadAlliance,
+  loadBackendMoves,
   loadAllianceChanges,
   loadAllianceCorps,
   loadCorporation,
   loadCorpHistory,
   loadEach,
+  loadEveWhoMoves,
   loadStats,
   type AllianceChanges,
   type AlliancePublic,
   type CorporationPublic,
+  type CorpMoves,
 } from '../domain/api';
 import { doctrines, sorties, type Doctrines } from '../domain/doctrine';
 import {
@@ -23,6 +26,8 @@ import {
   memberSightings,
   type Join,
 } from '../domain/joins';
+import { historyContext } from '../domain/moves';
+import { recentNamesForAllModes } from '../domain/ships';
 import { associations } from '../domain/stats';
 import {
   broken,
@@ -51,6 +56,12 @@ export interface Recent {
   skipped: number;
   /** 联盟页：后端还在补记录的军团数 */
   pending: number;
+  /** 军团页的数据来源：EveWho（ESI 数据），没有就是击杀推断 */
+  source?: 'evewho';
+  /** EveWho 数据取得的时间（毫秒） */
+  fetchedAt?: number;
+  /** 上游暂时取不到，用的是过期缓存 */
+  stale?: boolean;
 }
 
 /** 后端还在补记录时多久再取一次 */
@@ -84,10 +95,17 @@ export function useIntelGroup(
   const doctrine = shallowRef<Block<Doctrines>>(pending());
   const notFound = ref(false);
 
-  const { resolveNames, resolveStatsSystems, nameOf, systemName, regionName, tops } = useLookups(
-    lang,
-    stats,
-  );
+  const {
+    resolveNames,
+    resolveStatsSystems,
+    resolveSampleSystems,
+    regionOf,
+    securityOf,
+    nameOf,
+    systemName,
+    regionName,
+    tops,
+  } = useLookups(lang, stats);
 
   let run = 0;
 
@@ -95,6 +113,51 @@ export function useIntelGroup(
     if (kind === 'corporation') return { kind, ...(await loadCorporation(id)) };
     const [alliance, corporations] = await Promise.all([loadAlliance(id), loadAllianceCorps(id)]);
     return { kind, corporations, ...alliance };
+  };
+
+  /** 后端取 EveWho 并缓存；后端不可用就前端直连 EveWho；都不行抛错，由调用方退回击杀推断 */
+  const eveWhoMoves = async (id: number): Promise<CorpMoves> => {
+    try {
+      return await loadBackendMoves(id);
+    } catch (error) {
+      if (error instanceof IntelError && error.kind === 'notFound') throw error;
+      return loadEveWhoMoves(id);
+    }
+  };
+
+  const fromMoves = (found: CorpMoves): Recent => ({
+    joined: found.joined.map((move) => ({ id: move.id, date: move.start })),
+    left: found.departed.map((move) => ({ id: move.id, date: move.end ?? move.start })),
+    checked: found.joined.length + found.departed.length,
+    failed: 0,
+    skipped: 0,
+    pending: 0,
+    source: 'evewho',
+    fetchedAt: found.fetchedAt * 1000,
+    stale: found.stale ?? false,
+  });
+
+  /** 前 50 个人的雇佣记录里找来源军团和去向军团；读不到的人只是没有这一行说明 */
+  const withContext = async (id: number, base: Recent): Promise<Recent> => {
+    const people = [...new Set([...base.joined, ...base.left].map((row) => row.id))];
+    const { found, failed } = await loadEach(people, loadCorpHistory);
+    return {
+      ...base,
+      failed,
+      joined: base.joined.map((row) => ({
+        ...row,
+        from: historyContext(found.get(row.id) ?? [], id, row.date).from,
+      })),
+      left: base.left.map((row) => {
+        const history = found.get(row.id) ?? [];
+        // 离开日期记在 end；这一段的开始时间不知道，用离开前最近的一段
+        const mine = history
+          .filter((entry) => entry.corporation_id === id)
+          .sort((a, b) => b.record_id - a.record_id)[0];
+        const context = mine ? historyContext(history, id, mine.start_date) : {};
+        return { ...row, to: context.to };
+      }),
+    };
   };
 
   const corpRecent = async (id: number, sample: KillData): Promise<Recent> => {
@@ -202,6 +265,9 @@ export function useIntelGroup(
 
     const relationData = sampleData.then(async (sample) => {
       if (!sample || !current()) return;
+      const recentNames = resolveNames(recentNamesForAllModes(sample.kills, id, `${kind}ID`));
+      await resolveSampleSystems(sample.kills);
+      await recentNames;
       const relations = associations(sample.kills, id, 10, `${kind}ID`);
       if (!relations) return;
       await resolveNames(
@@ -223,6 +289,14 @@ export function useIntelGroup(
 
     const recentData = (async () => {
       if (kind === 'alliance') return allianceRecent(id, mine);
+      const moved = await eveWhoMoves(id).then(fromMoves, () => undefined);
+      if (!current()) return;
+      if (moved) {
+        await showRecent(moved);
+        const detailed = await withContext(id, moved);
+        if (current()) await showRecent(detailed);
+        return;
+      }
       const sample = await sampleData;
       if (!current()) return;
       const found = sample ? await corpRecent(id, sample) : undefined;
@@ -253,5 +327,18 @@ export function useIntelGroup(
     { immediate: true },
   );
 
-  return { info, stats, kills, recent, doctrine, notFound, tops, nameOf, systemName, regionName };
+  return {
+    info,
+    stats,
+    kills,
+    recent,
+    doctrine,
+    notFound,
+    tops,
+    nameOf,
+    systemName,
+    regionName,
+    regionOf,
+    securityOf,
+  };
 }

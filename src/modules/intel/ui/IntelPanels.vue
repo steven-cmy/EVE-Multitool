@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ZkillStats } from '@/core/capabilities/kills/zkill';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { WINDOW_DAYS } from '../domain/api';
+import { recentPlaces, recentShips } from '../domain/ships';
 import { activityHeatmap, associations, gangProfile, MIN_KILLS, type Field } from '../domain/stats';
-import { intelRoute } from './route';
+import { intelRoute, intelShipRoute } from './route';
 import IntelHeatmap from './IntelHeatmap.vue';
 import IntelImage from './IntelImage.vue';
+import IntelRecent from './IntelRecent.vue';
 import IntelSection from './IntelSection.vue';
+import IntelTabs from './IntelTabs.vue';
 import { useFormat } from './useFormat';
 import type { Block, KillData, Tops } from './useLookups';
 
@@ -23,6 +26,8 @@ const props = defineProps<{
   nameOf: (entity: number) => string;
   systemName: (system: number) => string;
   regionName: (region: number) => string;
+  regionOf: (system: number) => number | undefined;
+  securityOf: (system: number) => number | undefined;
 }>();
 
 const { t } = useI18n();
@@ -45,6 +50,19 @@ const heat = computed(() =>
   sample.value && sample.value.kills.length >= MIN_KILLS
     ? activityHeatmap(sample.value.kills)
     : undefined,
+);
+
+type Tab = 'recent' | 'all';
+/** 爱用船、常去地点各自的分页，默认近期 */
+const shipTab = ref<Tab>('recent');
+const placeTab = ref<Tab>('recent');
+const entity = computed(() => props.field.slice(0, -2) as 'character' | 'corporation' | 'alliance');
+
+const recentShipList = computed(() =>
+  sample.value ? recentShips(sample.value.kills, props.id, props.field) : undefined,
+);
+const recentPlaceList = computed(() =>
+  sample.value ? recentPlaces(sample.value.kills, props.regionOf) : undefined,
 );
 
 /** 样本的实际范围：读到了多少封、从哪天到哪天 */
@@ -153,50 +171,73 @@ const relationColumns = computed(() =>
 
   <IntelSection
     :title="$t('intel.ships')"
-    :source="$t('intel.allTime', { source: 'zKillboard' })"
-    :as-of="stats.at"
-    :loading="stats.loading"
-    :failed="stats.failed"
-    :insufficient="!tops.ships.length"
+    :source="shipTab === 'recent' ? sampleSource : $t('intel.allTime', { source: 'zKillboard' })"
+    :as-of="shipTab === 'recent' ? kills.at : stats.at"
+    :loading="shipTab === 'recent' ? kills.loading : stats.loading"
+    :failed="shipTab === 'recent' ? kills.failed : stats.failed"
+    :insufficient="shipTab === 'recent' ? !recentShipList : !tops.ships.length"
   >
+    <template #head><IntelTabs v-model="shipTab" /></template>
     <ol class="intel-list">
-      <li v-for="ship in tops.ships" :key="ship.id">
+      <li v-for="ship in shipTab === 'recent' ? recentShipList : tops.ships" :key="ship.id">
         <TypeImage :typeid="ship.id" class="intel-ship" />
-        <span class="intel-grow">{{ typeName(ship.id) }}</span>
+        <router-link class="intel-grow" :to="intelShipRoute(entity, id, ship.id)">
+          {{ typeName(ship.id) }}
+        </router-link>
         <strong>{{ number(ship.count) }}</strong>
       </li>
     </ol>
+    <p v-if="shipTab === 'recent'" class="intel-muted">{{ sampleNote }}</p>
   </IntelSection>
 
   <IntelSection
     :title="$t('intel.places')"
-    :source="$t('intel.allTime', { source: 'zKillboard' })"
-    :as-of="stats.at"
-    :loading="stats.loading"
-    :failed="stats.failed"
-    :insufficient="!tops.systems.length"
+    :source="placeTab === 'recent' ? sampleSource : $t('intel.allTime', { source: 'zKillboard' })"
+    :as-of="placeTab === 'recent' ? kills.at : stats.at"
+    :loading="placeTab === 'recent' ? kills.loading : stats.loading"
+    :failed="placeTab === 'recent' ? kills.failed : stats.failed"
+    :insufficient="placeTab === 'recent' ? !recentPlaceList : !tops.systems.length"
   >
+    <template #head><IntelTabs v-model="placeTab" /></template>
     <div class="intel-columns">
       <div>
         <h3>{{ $t('intel.systems') }}</h3>
         <ol class="intel-list">
-          <li v-for="system in tops.systems" :key="system.id">
+          <li
+            v-for="system in placeTab === 'recent' ? recentPlaceList?.systems : tops.systems"
+            :key="system.id"
+          >
             <span class="intel-grow">{{ systemName(system.id) }}</span>
             <strong>{{ number(system.count) }}</strong>
           </li>
         </ol>
       </div>
       <div>
-        <h3>{{ $t('intel.regions') }}</h3>
+        <h3>{{ placeTab === 'recent' ? $t('intel.regionsRecent') : $t('intel.regions') }}</h3>
         <ol class="intel-list">
-          <li v-for="region in tops.regions" :key="region.id">
+          <li
+            v-for="region in placeTab === 'recent' ? recentPlaceList?.regions : tops.regions"
+            :key="region.id"
+          >
             <span class="intel-grow">{{ regionName(region.id) }}</span>
             <strong>{{ number(region.count) }}</strong>
           </li>
         </ol>
       </div>
     </div>
+    <p v-if="placeTab === 'recent'" class="intel-muted">{{ sampleNote }}</p>
   </IntelSection>
+
+  <IntelRecent
+    :id="id"
+    :field="field"
+    :kills="kills"
+    :source="sampleSource"
+    :sample-note="sampleNote"
+    :name-of="nameOf"
+    :system-name="systemName"
+    :security-of="securityOf"
+  />
 
   <IntelSection
     class="intel-wide"

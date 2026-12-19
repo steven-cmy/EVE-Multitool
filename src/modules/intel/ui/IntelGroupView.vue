@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { HISTORY_LIMIT, RECENT_DAYS } from '../domain/joins';
+import IntelBio from './IntelBio.vue';
 import IntelImage from './IntelImage.vue';
 import IntelPanels from './IntelPanels.vue';
+import IntelProfileActions from './IntelProfileActions.vue';
 import IntelSearch from './IntelSearch.vue';
 import IntelSection from './IntelSection.vue';
 import { intelRoute } from './route';
@@ -14,6 +17,7 @@ import { useFormat } from './useFormat';
 import { useIntelGroup, type GroupKind } from './useIntelGroup';
 import './intel.css';
 
+const { t } = useI18n();
 const route = useRoute();
 const kind = computed<GroupKind>(() =>
   route.name === 'intel-alliance' ? 'alliance' : 'corporation',
@@ -22,8 +26,20 @@ const id = computed(() => Number(route.params.id) || undefined);
 const target = computed(() => (id.value ? { kind: kind.value, id: id.value } : undefined));
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 
-const { info, stats, kills, recent, doctrine, notFound, tops, nameOf, systemName, regionName } =
-  useIntelGroup(target, lang);
+const {
+  info,
+  stats,
+  kills,
+  recent,
+  doctrine,
+  notFound,
+  tops,
+  nameOf,
+  systemName,
+  regionName,
+  regionOf,
+  securityOf,
+} = useIntelGroup(target, lang);
 const { number, date } = useFormat();
 const { nameOf: typeName } = useTypeNames();
 
@@ -33,8 +49,13 @@ const moves = computed(() => {
   const data = recent.value.data;
   if (!data) return [];
   const list = [{ key: 'joined', rows: data.joined }];
-  if (kind.value === 'alliance') list.push({ key: 'left', rows: data.left });
+  if (kind.value === 'alliance' || data.source === 'evewho') list.push({ key: 'left', rows: data.left });
   return list;
+});
+const recentSource = computed(() => {
+  const data = recent.value.data;
+  if (data?.source !== 'evewho') return `${t('intel.killsDb')} + ESI`;
+  return data.stale ? `${t('intel.evewho')} · ${t('intel.cached')}` : t('intel.evewho');
 });
 </script>
 
@@ -50,6 +71,7 @@ const moves = computed(() => {
         :loading="info.loading"
         :failed="info.failed"
       >
+        <template #head><IntelProfileActions :kind="kind" :id="id" /></template>
         <div v-if="info.data" class="intel-head">
           <IntelImage :id="id" :category="`${kind}s`" :size="128" />
           <div>
@@ -87,18 +109,22 @@ const moves = computed(() => {
             </template>
           </div>
         </div>
+        <IntelBio v-if="info.data?.kind === 'corporation'" :text="info.data.description" />
       </IntelSection>
 
       <IntelSection
         :title="$t('intel.recentJoins')"
-        :source="`${$t('intel.killsDb')} + ESI`"
-        :as-of="recent.at"
+        :source="recentSource"
+        :as-of="recent.data?.fetchedAt ?? recent.at"
         :loading="recent.loading"
         :failed="recent.failed"
         :insufficient="!recent.data?.checked"
       >
         <template v-if="recent.data">
-          <p class="intel-muted">
+          <p v-if="recent.data.source === 'evewho'" class="intel-muted">
+            {{ $t('intel.evewhoNote') }}
+          </p>
+          <p v-else class="intel-muted">
             {{
               kind === 'corporation'
                 ? $t('intel.joinsNote', { days: RECENT_DAYS })
@@ -122,6 +148,9 @@ const moves = computed(() => {
           <div v-for="list in moves" :key="list.key">
             <h3 v-if="kind === 'alliance'">
               {{ $t(list.key === 'left' ? 'intel.recentLeft' : 'intel.recentCorps') }}
+            </h3>
+            <h3 v-else-if="recent.data.source === 'evewho'">
+              {{ $t(list.key === 'left' ? 'intel.recentDeparted' : 'intel.recentJoins') }}
             </h3>
             <p v-if="!list.rows.length" class="intel-muted">{{ $t('intel.none') }}</p>
             <ol v-else class="intel-timeline">
@@ -212,6 +241,8 @@ const moves = computed(() => {
         :name-of="nameOf"
         :system-name="systemName"
         :region-name="regionName"
+        :region-of="regionOf"
+        :security-of="securityOf"
       />
     </template>
   </div>

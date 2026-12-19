@@ -1,6 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SCOPE_CATALOG, SCOPE_OPEN_WINDOW, normalizeScopes } from '../scopes';
-import { OpenWindowError, openContractWindow, openWindowFailure } from '../openWindow';
+import {
+  OpenWindowError,
+  openContractWindow,
+  openInformationWindow,
+  openWindowFailure,
+} from '../openWindow';
+
+describe('openInformationWindow', () => {
+  it('POST 到信息窗口接口，带 target_id 和令牌', async () => {
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
+    expect(await openInformationWindow('token', 2112625428, fetchImpl as never)).toBe(204);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const parsed = new URL(url);
+    expect(parsed.pathname).toMatch(/\/ui\/openwindow\/information\/$/);
+    expect(parsed.searchParams.get('target_id')).toBe('2112625428');
+    expect(init.method).toBe('POST');
+  });
+
+  it('非 2xx 抛出带状态码的错误', async () => {
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 403 }));
+    await expect(openInformationWindow('t', 1, fetchImpl as never)).rejects.toMatchObject({ status: 403 });
+  });
+});
 
 describe('openContractWindow', () => {
   it('POST 到打开合同的接口，带 contract_id 和令牌，成功返回 204', async () => {

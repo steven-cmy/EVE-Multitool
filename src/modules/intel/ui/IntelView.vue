@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { chanceOdds } from '../domain/stats';
+import IntelBio from './IntelBio.vue';
 import IntelImage from './IntelImage.vue';
 import IntelPanels from './IntelPanels.vue';
+import IntelProfileActions from './IntelProfileActions.vue';
 import IntelSearch from './IntelSearch.vue';
 import IntelSection from './IntelSection.vue';
 import { intelRoute } from './route';
@@ -30,6 +32,8 @@ const {
   nameOf,
   systemName,
   regionName,
+  regionOf,
+  securityOf,
 } = useIntel(id, lang);
 
 const { number, percent, date } = useFormat();
@@ -60,6 +64,7 @@ const age = computed(() => {
         :loading="character.loading"
         :failed="character.failed"
       >
+        <template #head><IntelProfileActions kind="character" :id="id" /></template>
         <div v-if="character.data" class="intel-head">
           <IntelImage :id="id" category="characters" :size="128" />
           <div>
@@ -82,6 +87,7 @@ const age = computed(() => {
             </p>
           </div>
         </div>
+        <IntelBio v-if="character.data" :text="character.data.description" />
       </IntelSection>
 
       <IntelSection
@@ -117,6 +123,8 @@ const age = computed(() => {
         :name-of="nameOf"
         :system-name="systemName"
         :region-name="regionName"
+        :region-of="regionOf"
+        :security-of="securityOf"
       />
 
       <IntelSection

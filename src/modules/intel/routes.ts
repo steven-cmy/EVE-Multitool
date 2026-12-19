@@ -17,6 +17,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./ui/IntelGroupView.vue'),
     name: 'intel-alliance',
   },
+  ...(['character', 'corporation', 'alliance'] as const).map(
+    (kind): RouteRecordRaw => ({
+      path: `/intel/${kind}/:id(\\d+)/ship/:type(\\d+)`,
+      component: () => import('./ui/IntelShipView.vue'),
+      name: `intel-${kind}-ship`,
+    }),
+  ),
 ];
 
 export default routes;

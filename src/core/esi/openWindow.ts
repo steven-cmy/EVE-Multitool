@@ -35,3 +35,21 @@ export async function openContractWindow(
   if (!response.ok) throw new OpenWindowError(response.status);
   return response.status;
 }
+
+/**
+ * 在游戏里打开角色、军团或联盟的信息窗口：`POST /ui/openwindow/information/?target_id=…`
+ * （ESI operationId `PostUiOpenwindowInformation`，同样需要 `esi-ui.open_window.v1`，成功返回 204）。
+ */
+export async function openInformationWindow(
+  accessToken: string,
+  targetId: number,
+  fetchImpl: typeof esiFetch = esiFetch,
+): Promise<number> {
+  const query = new URLSearchParams({ target_id: String(targetId), datasource: TENANT });
+  const response = await fetchImpl(`${ESI_BASE}/ui/openwindow/information/?${query}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) throw new OpenWindowError(response.status);
+  return response.status;
+}
