@@ -24,12 +24,12 @@ export interface IMAGE {
  * 其他尺寸（官方可到 1024）直接走官方图片服务。
  * 启用后要把该服务的域名加进 CSP 的 img-src。
  * 加载失败时按 主服务 → 备用服务（VITE_ICON_SERVICE_FALLBACK_BASE，可选）→ 官方图片服务 的顺序回退：
- * 主服务是自家后端的 /v1/icons，备用是原来的独立图标服务，两者路径约定相同。
+ * 主服务是自家后端的 /v1/icons，备用是同一后端的独立图标主机名，两者路径约定相同。
  */
 const ICON_SERVICE_BASE = iconServiceBase();
 const ICON_SERVICE_FALLBACK_BASE = iconServiceFallbackBase();
 const ICON_SERVICE_DEFAULT_SIZE = 64;
-const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256]);
+const ICON_SERVICE_SIZES = new Set([32, 64, 128, 256, 512, 1024]);
 const ICON_SERVICE_CLEAN_PREFIX = 'clean';
 const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
 

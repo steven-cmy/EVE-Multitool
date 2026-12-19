@@ -6,7 +6,7 @@
 
 接口挂在 `https://<后端域名>/v1/icons/` 下；配置了独立的图标主机名时，同一套接口也在 `https://<图标主机名>/` 根路径提供。主机名、生成时间、磁盘占用和缓存清理见[部署文档的“图标”一节](../../../deploy/nas/README.md#图标modules-里加-icons)。
 
-本项目的图标服务原先是独立仓库 [eve-icons](https://github.com/steven-cmy/eve-icons)（Cloudflare Worker + R2）。
+旧的图标服务（独立仓库 [eve-icons](https://github.com/steven-cmy/eve-icons)，Cloudflare Worker + R2）已迁移到 <https://eve-icons.itworks.cc/>，最大尺寸 256。本项目不使用它。
 
 ## URL
 

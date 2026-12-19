@@ -6,7 +6,7 @@ Serves EVE Online item icons by typeID. It is a backend module (add `icons` to `
 
 The API is under `https://<backend domain>/v1/icons/`; when a separate icon host name is configured, the same API is also served at the root of `https://<icon host>/`. For the host name, generation schedule, disk use and cache purging, see the [icons section of the deployment guide](../../../deploy/nas/README.md#图标modules-里加-icons) (Chinese).
 
-The icon service used to be a separate repository, [eve-icons](https://github.com/steven-cmy/eve-icons) (Cloudflare Worker + R2).
+The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve-icons) repository, Cloudflare Worker + R2) has moved to <https://eve-icons.itworks.cc/> and goes up to size 256. This project does not use it.
 
 ## URLs
 
