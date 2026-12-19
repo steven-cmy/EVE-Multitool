@@ -64,7 +64,7 @@ describe('getImageUrl', () => {
       'https://icons.example/t/clean/34_64.png',
     );
     expect(getImageUrl({ category: 'types', id: 34, size: 512, style: 'clean' })).toBe(
-      'https://icons.example/t/clean/34_512.png',
+      'https://images.evetech.net/types/34/icon?size=512',
     );
     expect(officialFallbackFor('https://icons.example/t/clean/34_64.png')).toBe(
       'https://images.evetech.net/types/34/icon?size=64',
@@ -75,14 +75,13 @@ describe('getImageUrl', () => {
     );
   });
 
-  it('512、1024 也走图标服务，失败回退官方同尺寸', async () => {
-    const { getImageUrl, officialFallbackFor } = await load('https://icons.example/t');
+  it('服务不支持的尺寸（512、1024）走官方', async () => {
+    const { getImageUrl } = await load('https://icons.example/t');
     expect(getImageUrl({ category: 'types', id: 34, size: 256 })).toBe('https://icons.example/t/34_256.png');
-    expect(getImageUrl({ category: 'types', id: 34, size: 512 })).toBe('https://icons.example/t/34_512.png');
-    expect(getImageUrl({ category: 'types', id: 34, size: 1024 })).toBe('https://icons.example/t/34_1024.png');
-    expect(officialFallbackFor('https://icons.example/t/34_1024.png')).toBe(
-      'https://images.evetech.net/types/34/icon?size=1024',
+    expect(getImageUrl({ category: 'types', id: 34, size: 512 })).toBe(
+      'https://images.evetech.net/types/34/icon?size=512',
     );
+    expect(getImageUrl({ category: 'types', id: 34, size: 1024 })).toContain('images.evetech.net');
   });
 
   it('渲染图、其他类别和非法 size 不走外部服务', async () => {

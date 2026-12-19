@@ -9,7 +9,7 @@
  *   注意：Wiki 写明“基础时间以秒计”，但直接按秒代入，Armageddon（rank 60）ME 0→10 要付约 3 万亿 ISK，量级明显不对；
  *   这里把时间换成小时（秒 ÷ 3600）再乘 0.02105（同一例子约 8.4 亿 ISK）。这个单位解读只是让量级不离谱的推测，
  *   没有游戏截图核对，所以研究任务费整体登记为“估算”，界面上也标“估算”，等一张研究任务的游戏截图
- *   （见 fixtures/blueprint-wiki 的 openQuestions）。
+ *   （见 __tests__/fixtures/blueprint-wiki 的 openQuestions）。
  * SDE 的 research_material / research_time 的 time 正好是 105 × rank（Armageddon 6300 = 105 × 60），
  * 所以 rank = time / 105，不用另外查。
  *

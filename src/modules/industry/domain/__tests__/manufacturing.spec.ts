@@ -167,12 +167,12 @@ describe('computeManufacturing', () => {
   });
 });
 
-describe('fixtures/industry（可选的合理性检查）', () => {
+describe('游戏截图夹具 01（可选的合理性检查）', () => {
   const fixture = JSON.parse(
     readFileSync(
       join(
         process.cwd(),
-        'src/modules/industry/domain/__tests__/fixtures/01-drekavac-npc-jita.json',
+        'src/modules/industry/domain/__tests__/fixtures/industry/01-drekavac-npc-jita.json',
       ),
       'utf8',
     ),

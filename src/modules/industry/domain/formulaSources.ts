@@ -1,12 +1,12 @@
 /**
  * 工业公式的口径来源与核对状态（纯数据，界面据此给没核对过的数字标“估算”）。
  *
- * - `verified`：已用夹具核对，数字在容差内对上。夹具有两种：游戏截图夹具（`fixtures/industry/<id>.json`），
- *   以及文档夹具（`fixtures/reprocess-wiki/<id>.json`，EVE University Wiki 的公式与数字交叉核对，不是游戏截图）。
+ * - `verified`：已用夹具核对，数字在容差内对上。夹具有两种：游戏截图夹具（`__tests__/fixtures/industry/<id>.json`），
+ *   以及文档夹具（`__tests__/fixtures/reprocess-wiki/<id>.json`，EVE University Wiki 的公式与数字交叉核对，不是游戏截图）。
  * - `estimated`：口径来自第三方说明或推算，还没有游戏内数据核对；界面必须标“估算”。
  *
  * 新增或修改公式时在这里登记；`verified` 必须列出至少一个夹具 id，测试会检查夹具文件存在。
- * 夹具框架与新增夹具的流程见 `fixtures/industry/README.md`。
+ * 夹具框架与新增夹具的流程见 `__tests__/fixtures/industry/README.md`。
  */
 
 export type FormulaStatus = 'verified' | 'estimated';
@@ -17,7 +17,7 @@ export interface FormulaSource {
   status: FormulaStatus;
   /** 口径出处 */
   source: string;
-  /** 用来核对的夹具 id（fixtures/industry 或 fixtures/reprocess-wiki 下的文件名，不含扩展名） */
+  /** 用来核对的夹具 id（__tests__/fixtures/industry 或 __tests__/fixtures/reprocess-wiki 下的文件名，不含扩展名） */
   fixtures: string[];
   note?: string;
 }

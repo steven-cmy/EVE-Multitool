@@ -26,7 +26,7 @@ interface WikiCase {
   expectedSeconds: number;
 }
 const fixture = JSON.parse(
-  readFileSync(join(process.cwd(), 'fixtures/blueprint-wiki/wiki-research-time.json'), 'utf8'),
+  readFileSync(join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/blueprint-wiki/wiki-research-time.json'), 'utf8'),
 ) as { id: string; source: { wikiPage: string; retrievedAt: string }; licence: string; cases: WikiCase[] };
 
 describe('文档夹具 wiki-research-time（Wiki 数字复算）', () => {

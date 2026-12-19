@@ -15,7 +15,7 @@ import {
   type InventionPlanInput,
 } from '../invention';
 
-const wiki = JSON.parse(readFileSync(join(process.cwd(), 'fixtures/blueprint-wiki/wiki-invention.json'), 'utf8')) as {
+const wiki = JSON.parse(readFileSync(join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/blueprint-wiki/wiki-invention.json'), 'utf8')) as {
   id: string;
   licence: string;
   cases: {

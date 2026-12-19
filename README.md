@@ -239,7 +239,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 默认物品图标先走后端的图标路由 `https://api.itworks.cc/v1/icons`（`VITE_ICON_SERVICE_BASE`），失败回退独立图标主机名 `https://icons.itworks.cc`（`VITE_ICON_SERVICE_FALLBACK_BASE`），再失败回退官方图片服务（设置在 `.env.production`，`.env.development` 可能不同）。这两个地址现在由同一个后端提供，接口说明见[图标服务文档](server/crates/mod-icons/README.md)。要换成别的服务或关闭（置空）：
 
 - 环境变量（构建时）：`VITE_ICON_SERVICE_BASE`，服务地址，不带结尾斜杠。不设置或为空表示关闭。
-- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。支持 32、64、128、256、512、1024（与官方图片服务的范围一致），调用方没传时默认 64。渲染图、角色、军团和联盟仍用官方服务。
+- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。图标服务支持 32、64、128、256、512、1024（上限与官方图片服务一致）；前端目前只向它请求 32 到 256（没传时默认 64），512 和 1024 走官方服务。渲染图、角色、军团和联盟仍用官方服务。
 - 回退：图标加载失败时，`<img>` 会改用官方图片服务（同一 typeID 和 size），每张图只换一次。失败过的地址在本次页面会话内改用备用服务（`VITE_ICON_SERVICE_FALLBACK_BASE`），没有备用或备用也失败过则直接走官方；连续失败 8 次后暂停使用主服务 5 分钟。
 - CSP：要把该服务的域名加进 CSP 的 `img-src`。CSP 定义在 `vite.config.ts`（meta 标签），并且要与 `nginx-security.conf` 保持一致，`src/__tests__/csp.spec.ts` 会检查两者是否一致。
 
@@ -255,7 +255,6 @@ src/
   core/         自身没有界面：ESI/SDE/HTTP/后端客户端、数据库、i18n、设置、SSO、事件、模块清单定义、能力层（价格、击杀）
 scripts/        SDE 索引与装配数据脚本
 e2e/            Playwright 测试
-fixtures/       装配与工业的参考数据
 contracts/      后端接口的 OpenAPI 描述
 server/         可选的 Rust 后端（workspace：core、api，每个模块一个 crate）
 helper/         可选的本地日志 helper（Rust）
@@ -281,8 +280,8 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 | [后端部署](deploy/nas/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
 | [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标 |
 | [日志 helper](helper/README.md)（英文） | 在本机读取游戏日志、交给浏览器的小程序 |
-| [工业夹具](fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |
-| [制造手算夹具](fixtures/manufacturing-hand/README.md) | 改装件和 T2 制造的手算测试数据 |
+| [工业夹具](src/modules/industry/domain/__tests__/fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |
+| [制造手算夹具](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) | 改装件和 T2 制造的手算测试数据 |
 | [图标生成器来源](server/vendor/turtletools/VENDOR.md)（英文） | 随仓库附带的第三方生成器：版本与更新方法 |
 
 ## 特别鸣谢

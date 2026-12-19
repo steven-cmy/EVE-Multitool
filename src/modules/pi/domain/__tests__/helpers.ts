@@ -4,7 +4,7 @@ import type { SdePlanetSchematic } from '@/core/sde/types';
 import { buildPiGraph } from '../graph';
 
 /** SDE planetSchematics（2026-12-02 版本，68 条）的原样副本 */
-export const records: SdePlanetSchematic[] = readFileSync(join(process.cwd(), 'fixtures/pi/planetSchematics.jsonl'), 'utf8')
+export const records: SdePlanetSchematic[] = readFileSync(join(process.cwd(), 'src/modules/pi/domain/__tests__/fixtures/planetSchematics.jsonl'), 'utf8')
   .trim()
   .split('\n')
   .map((line) => JSON.parse(line) as SdePlanetSchematic);

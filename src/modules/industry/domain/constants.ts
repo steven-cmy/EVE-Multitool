@@ -1,7 +1,7 @@
 /**
  * 工业计算的常量。
  *
- * 来源与日期（2026-11-28，见第三阶段方案 I2 与 fixtures/industry 的说明）：
+ * 来源与日期（2026-11-28，见第三阶段方案 I2 与 __tests__/fixtures/industry 的说明）：
  * - NPC 空间站设施税默认 0.25%
  * - SCC 附加费 4%（EVE University 2026-10）
  * - Alpha 克隆税 0.25%（只有 Alpha 收）

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computeHarvest } from '../engine';
 
 /** 文档夹具：EVE University Wiki「Gas cloud harvesting」的数字，不是游戏截图 */
-const dir = join(process.cwd(), 'fixtures/harvest-wiki');
+const dir = join(process.cwd(), 'src/modules/mining/domain/harvest/__tests__/fixtures');
 
 interface Case {
   name: string;
