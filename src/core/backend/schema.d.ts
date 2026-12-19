@@ -36,6 +36,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contracts/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一个物品当前的单品合同挂单（可按星域过滤）。数据最多晚约半小时，合同可能已经被买走。 */
+        get: operations["orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contracts/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量问挂单价：每项一个键，没有数据（样本不足）的项不返回。 */
+        post: operations["prices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/esi/industry/systems": {
         parameters: {
             query?: never;
@@ -79,6 +113,26 @@ export interface paths {
         };
         /** 联盟最近加入和离开的军团。名单里缺 ESI 记录的会在后台补，`pending` 归零前可以隔一会再取。 */
         get: operations["alliance_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/intel/corporation/{id}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 军团最近加入（仍在职）和最近离开的角色，来自 EveWho（它用 ESI 的批量归属接口轮询，日期准确）。
+         *     每个军团缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。
+         */
+        get: operations["corporation_moves"];
         put?: never;
         post?: never;
         delete?: never;
@@ -272,6 +326,23 @@ export interface paths {
         };
         /** 读一份保存的战报快照。快照不可变，可以长期缓存。 */
         get: operations["get_share"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/shares/{code}/image.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 保存战报时带的分享图（PNG），给聊天软件做链接预览。快照不可变，可以长期缓存。 */
+        get: operations["get_share_image"];
         put?: never;
         post?: never;
         delete?: never;
@@ -646,6 +717,60 @@ export interface components {
             /** @description 一共要看多少个军团 */
             total: number;
         };
+        /**
+         * @description 价格里用的是哪一级的样本。
+         * @enum {string}
+         */
+        Basis: "exact" | "any_me" | "type";
+        /** @description 一份通过过滤的单品合同。 */
+        ContractOrder: {
+            /** Format: int64 */
+            contractId: number;
+            /** @description 突变（深渊）装备 */
+            dynamic: boolean;
+            expires: string;
+            isCopy: boolean;
+            issued: string;
+            /**
+             * Format: int64
+             * @description 空间站；没有空间站时是合同的起点（可能是玩家建筑）
+             */
+            locationId: number;
+            /** Format: int64 */
+            me?: number | null;
+            /**
+             * Format: double
+             * @description 合同总价
+             */
+            price: number;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int64 */
+            runs?: number | null;
+            /** Format: int64 */
+            systemId: number;
+            /** Format: int64 */
+            te?: number | null;
+            /** Format: int32 */
+            typeId: number;
+            /**
+             * Format: double
+             * @description 总价 ÷ 数量
+             */
+            unitPrice: number;
+        };
+        ContractOrdersResponse: {
+            orders: components["schemas"]["ContractOrder"][];
+            /**
+             * Format: int64
+             * @description 快照结束时间（毫秒时间戳），还没有快照时为 0
+             */
+            snapshotAt: number;
+            /** Format: int32 */
+            typeId: number;
+        };
         Copresence: {
             /** @description 比较过的候选人数 */
             candidatesTested: number;
@@ -690,6 +815,32 @@ export interface components {
             residents: number;
             /** Format: int64 */
             systemId: number;
+        };
+        CorpMove: {
+            /** @description 离开的时间；仍在本军团的没有 */
+            end?: string | null;
+            /**
+             * Format: int64
+             * @description 角色 ID
+             */
+            id: number;
+            /** @description 加入本军团的时间，`YYYY-MM-DDTHH:MM:SSZ` */
+            start: string;
+        };
+        CorpMoves: {
+            /** @description 最近离开的角色，新到旧，最多 50 个 */
+            departed: components["schemas"]["CorpMove"][];
+            /**
+             * Format: int64
+             * @description 取自 EveWho 的时间（秒）
+             */
+            fetchedAt: number;
+            /** @description 最近加入且仍在军团的角色，新到旧，最多 50 个 */
+            joined: components["schemas"]["CorpMove"][];
+            /** @description 固定为 `evewho` */
+            source: string;
+            /** @description 上游暂时取不到，这是过期的缓存 */
+            stale?: boolean;
         };
         CreatedRoom: {
             /** @description 8 位房间码（A–Z、2–7），队员凭它加入 */
@@ -1059,6 +1210,58 @@ export interface components {
             /** @description 库里没有名称的 id（还没取到，或者没在击杀里出现过） */
             unknown: number[];
         };
+        PriceRequestItem: {
+            /** @description 蓝图：`true` 副本，`false` 原版；不给就是普通物品 */
+            copy?: boolean | null;
+            /** Format: int32 */
+            me?: number | null;
+            /**
+             * Format: int32
+             * @description 副本的流程数，返回的价格已乘上它（不给按 1）
+             */
+            runs?: number | null;
+            /** Format: int32 */
+            te?: number | null;
+            /** Format: int32 */
+            typeId: number;
+        };
+        PriceRow: {
+            basis: components["schemas"]["Basis"];
+            /** @description 请求里第几项（从 0 起）；没有数据的项不返回 */
+            index: number;
+            /**
+             * Format: double
+             * @description 第 25 百分位
+             */
+            low: number;
+            /** Format: double */
+            median: number;
+            /**
+             * Format: double
+             * @description 最低价
+             */
+            min: number;
+            /**
+             * Format: int32
+             * @description 样本数
+             */
+            n: number;
+            /**
+             * Format: int64
+             * @description 快照结束时间（毫秒时间戳）
+             */
+            snapshotAt: number;
+            /** Format: int32 */
+            typeId: number;
+        };
+        PricesRequest: {
+            items: components["schemas"]["PriceRequestItem"][];
+        };
+        PricesResponse: {
+            rows: components["schemas"]["PriceRow"][];
+            /** Format: int64 */
+            snapshotAt: number;
+        };
         /** @description CCP 参考价。 */
         ReferencePrice: {
             /** Format: double */
@@ -1111,6 +1314,8 @@ export interface components {
             code: string;
         };
         ShareRequest: {
+            /** @description 分享图：base64 编码的 PNG，解码后不超过 2 MB；可以不带 */
+            image?: string | null;
             /** @description 快照用到的全部击杀 ID，去重后 1 到 20000 个 */
             killIds: number[];
             /** @description 前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里 */
@@ -1369,6 +1574,75 @@ export interface operations {
             };
         };
     };
+    orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: number;
+                /** @description 不给就是所有星域 */
+                region_id: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 该物品的合同挂单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractOrdersResponse"];
+                };
+            };
+            /** @description 还没有任何快照 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricesRequest"];
+            };
+        };
+        responses: {
+            /** @description 有数据的项，index 对应请求里的位置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesResponse"];
+                };
+            };
+            /** @description 没有项或超过 1000 项 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 还没有任何快照 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     industry_systems: {
         parameters: {
             query?: never;
@@ -1471,6 +1745,50 @@ export interface operations {
             };
         };
     };
+    corporation_moves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 军团 id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 进出名单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpMoves"];
+                };
+            };
+            /** @description 没有这个军团 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description EveWho 取不到，也没有缓存 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 后端没有启用这个来源 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     copresence: {
         parameters: {
             query?: never;
@@ -1517,6 +1835,8 @@ export interface operations {
                 /** @description `kills`（只要击杀）、`losses`（只要损失），不填是两者 */
                 side: string | null;
                 limit: number | null;
+                /** @description 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失 */
+                ship_type_id: number | null;
             };
             cookie?: never;
         };
@@ -1776,7 +2096,7 @@ export interface operations {
                     "application/json": components["schemas"]["ShareCreated"];
                 };
             };
-            /** @description too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids） */
+            /** @description too_many_kills、bad_image（不是 2 MB 以内的 PNG）、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids） */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1814,6 +2134,36 @@ export interface operations {
                 };
             };
             /** @description 没有这个码 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_share_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 保存时返回的 10 位码 */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PNG 图片 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description 没有这个码，或这份快照没存图 */
             404: {
                 headers: {
                     [name: string]: unknown;

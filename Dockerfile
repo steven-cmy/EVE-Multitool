@@ -22,6 +22,8 @@ FROM nginx:1.31.0-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-security.conf /etc/nginx/conf.d/security-headers.inc
+# 链接预览用的后端地址：默认空，runtime-config.sh 按环境变量重写
+RUN printf 'set $og_backend "";\n' > /etc/nginx/conf.d/og-backend.inc
 # 运行时配置：nginx 官方入口启动时执行 /docker-entrypoint.d/*.sh，按 EVE_* 环境变量生成 /config.js 并补 CSP；
 # 一个都没设就什么都不改，用构建时的默认值
 COPY deploy/web/runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh

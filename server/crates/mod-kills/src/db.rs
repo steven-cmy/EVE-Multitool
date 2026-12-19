@@ -6,7 +6,7 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
-use sqlx::{Row, SqlitePool};
+use sqlx::{Connection, Row, SqliteConnection, SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::batch::{Entity, LocalKill};
@@ -103,7 +103,7 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_name_refresh ON kills_name (fetched_at) WHERE name IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS kills_name_search ON kills_name (kind, name COLLATE NOCASE) WHERE name IS NOT NULL",
     "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL, image BLOB)",
     "CREATE TABLE IF NOT EXISTS kills_share_kill (code TEXT NOT NULL, kill_id INTEGER NOT NULL, PRIMARY KEY (code, kill_id))",
     "CREATE INDEX IF NOT EXISTS kills_share_kill_id ON kills_share_kill (kill_id)",
     // 同地点活动用的按天缓存：day 是 UTC 日序号（时间戳 / 86400）
@@ -184,10 +184,32 @@ pub enum Side {
     Losses,
 }
 
+/// 实体查询的筛选：哪一侧，以及可选的只要某艘船。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntityFilter {
+    pub side: Side,
+    /// 只要该实体用这个舰船类型出手的击杀、和丢了这艘船的损失
+    pub ship: Option<i64>,
+}
+
+impl From<Side> for EntityFilter {
+    fn from(side: Side) -> Self {
+        Self { side, ship: None }
+    }
+}
+
 pub struct KillsDb {
     pub(crate) pool: SqlitePool,
     schema: OnceCell<()>,
+    /// 内存库（测试用）：连接被丢弃（比如查询被取消）后重新连上的是一个空库，
+    /// 所以另外开一个连接占着共享缓存的库，库才不会随池里的连接消失。
+    memory: Option<(
+        SqliteConnectOptions,
+        tokio::sync::Mutex<Option<SqliteConnection>>,
+    )>,
 }
+
+static MEMORY_DBS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// 归档回填每个事务写多少条。
 const ARCHIVE_BATCH: usize = 500;
@@ -208,10 +230,18 @@ impl KillsDb {
         Self::from_options(options, 4)
     }
 
-    /// 内存库（测试用）；内存库每个连接各自独立，所以只开一个连接。
+    /// 内存库（测试用）：每个实例一个命名的共享缓存库，池里只开一个连接，
+    /// 另有一个连接在第一次使用时打开并一直占着，防止库在池里的连接被丢弃时消失。
     pub fn in_memory() -> Self {
-        let options = SqliteConnectOptions::from_str("sqlite::memory:").expect("valid sqlite url");
-        Self::from_options(options, 1)
+        let id = MEMORY_DBS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let url = format!(
+            "sqlite:file:kills_mem_{}_{id}?mode=memory&cache=shared",
+            std::process::id()
+        );
+        let options = SqliteConnectOptions::from_str(&url).expect("valid sqlite url");
+        let mut db = Self::from_options(options.clone(), 1);
+        db.memory = Some((options, tokio::sync::Mutex::new(None)));
+        db
     }
 
     fn from_options(options: SqliteConnectOptions, connections: u32) -> Self {
@@ -221,12 +251,19 @@ impl KillsDb {
         Self {
             pool,
             schema: OnceCell::new(),
+            memory: None,
         }
     }
 
     pub async fn ready(&self) -> Result<(), sqlx::Error> {
         self.schema
             .get_or_try_init(|| async {
+                if let Some((options, keeper)) = &self.memory {
+                    let mut keeper = keeper.lock().await;
+                    if keeper.is_none() {
+                        *keeper = Some(SqliteConnection::connect_with(options).await?);
+                    }
+                }
                 let mut tx = self.pool.begin().await?;
                 for statement in SCHEMA {
                     sqlx::query(*statement).execute(&mut *tx).await?;
@@ -284,6 +321,18 @@ impl KillsDb {
                     )
                     .execute(&mut *tx)
                     .await?;
+                }
+                // 分享图是后加的列：旧库补上（旧快照没有图）
+                let share_columns = sqlx::query("PRAGMA table_info(kills_share)")
+                    .fetch_all(&mut *tx)
+                    .await?;
+                if !share_columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "image")
+                {
+                    sqlx::query("ALTER TABLE kills_share ADD COLUMN image BLOB")
+                        .execute(&mut *tx)
+                        .await?;
                 }
                 // 旧库的 kills_days 没有 zKill 当日总数、上次取 zKill 索引的时间两列：补上，不清表
                 let day_columns = sqlx::query("PRAGMA table_info(kills_days)")
@@ -1051,16 +1100,23 @@ impl KillsDb {
         &self,
         kind: EntityKind,
         id: i64,
-        side: Side,
+        filter: impl Into<EntityFilter>,
         from: i64,
         to: i64,
         limit: i64,
     ) -> Result<KillList, sqlx::Error> {
+        let EntityFilter { side, ship } = filter.into();
         self.ready().await?;
         let limit = limit.clamp(1, MAX_RESULT);
-        let victim = format!("{} = ?1", kind.victim_column());
+        // 指定舰船：受害者只算丢了这艘船的，攻击者只算该实体用这艘船出手的
+        let (victim_ship, attacker_ship) = if ship.is_some() {
+            (" AND victim_ship = ?5", " AND ship_type_id = ?5")
+        } else {
+            ("", "")
+        };
+        let victim = format!("{} = ?1{victim_ship}", kind.victim_column());
         let attacker = format!(
-            "kill_id IN (SELECT kill_id FROM kills_attacker WHERE {} = ?1)",
+            "kill_id IN (SELECT kill_id FROM kills_attacker WHERE {} = ?1{attacker_ship})",
             kind.attacker_column()
         );
         let condition = match side {
@@ -1068,15 +1124,17 @@ impl KillsDb {
             Side::Kills => attacker,
             Side::Losses => victim,
         };
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {KILL_COLUMNS} FROM kills_kill WHERE {condition} AND ts >= ?2 AND ts <= ?3 ORDER BY ts ASC, kill_id ASC LIMIT ?4"
         )))
         .bind(id)
         .bind(from)
         .bind(to)
-        .bind(limit + 1)
-        .fetch_all(&self.pool)
-        .await?;
+        .bind(limit + 1);
+        if let Some(ship) = ship {
+            query = query.bind(ship);
+        }
+        let rows = query.fetch_all(&self.pool).await?;
         self.load(rows, limit).await
     }
 
@@ -1187,16 +1245,18 @@ impl KillsDb {
         now: i64,
         state: &str,
         kill_ids: &[i64],
+        image: Option<&[u8]>,
     ) -> Result<bool, sqlx::Error> {
         self.ready().await?;
         let mut transaction = self.pool.begin().await?;
         let inserted = sqlx::query(
-            "INSERT OR IGNORE INTO kills_share (code, created_at, kill_count, state) VALUES (?,?,?,?)",
+            "INSERT OR IGNORE INTO kills_share (code, created_at, kill_count, state, image) VALUES (?,?,?,?,?)",
         )
         .bind(code)
         .bind(now)
         .bind(i64::try_from(kill_ids.len()).unwrap_or(i64::MAX))
         .bind(state)
+        .bind(image)
         .execute(&mut *transaction)
         .await?
         .rows_affected()
@@ -1213,6 +1273,16 @@ impl KillsDb {
         }
         transaction.commit().await?;
         Ok(true)
+    }
+
+    /// 快照的分享图；没有这个码或没存图都是 None。
+    pub async fn share_image(&self, code: &str) -> Result<Option<Vec<u8>>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT image FROM kills_share WHERE code = ?")
+            .bind(code)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.and_then(|row| row.get::<Option<Vec<u8>>, _>(0)))
     }
 
     pub async fn get_share(&self, code: &str) -> Result<Option<ShareRecord>, sqlx::Error> {

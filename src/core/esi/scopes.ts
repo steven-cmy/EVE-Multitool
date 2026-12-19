@@ -22,6 +22,9 @@ export const SCOPE_PLANETS = 'esi-planets.manage_planets.v1';
 /** 写游戏内自动导航路点（`POST /ui/autopilot/waypoint/`），只在发送路点时申请 */
 export const SCOPE_WAYPOINT = 'esi-ui.write_waypoint.v1';
 
+/** 在游戏里打开合同窗口（`POST /ui/openwindow/contract/`），只在点「在游戏里打开」时申请 */
+export const SCOPE_OPEN_WINDOW = 'esi-ui.open_window.v1';
+
 /** 登录入口的默认 scope */
 export const DEFAULT_SCOPES = [SCOPE_SKILLS] as const;
 
@@ -43,6 +46,7 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_SHIP, desc: 'sso.scopes.ship' },
   { scope: SCOPE_PLANETS, desc: 'sso.scopes.planets' },
   { scope: SCOPE_WAYPOINT, desc: 'sso.scopes.waypoint' },
+  { scope: SCOPE_OPEN_WINDOW, desc: 'sso.scopes.openWindow' },
 ];
 
 const ALLOWED = new Set(SCOPE_CATALOG.map((entry) => entry.scope));

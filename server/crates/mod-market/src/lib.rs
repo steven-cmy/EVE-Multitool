@@ -2,6 +2,7 @@
 
 pub mod cache;
 pub mod collector;
+pub mod contracts;
 pub mod esi;
 pub mod http;
 pub mod model;
@@ -16,6 +17,7 @@ use std::time::Duration;
 use axum::Router;
 use eve_core::{BackgroundTask, Config, Ctx, Module, StatusFn};
 
+pub use contracts::{ContractsApi, ContractsModule};
 pub use http::MarketApi;
 
 pub struct MarketModule {

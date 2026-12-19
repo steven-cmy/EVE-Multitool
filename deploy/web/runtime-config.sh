@@ -20,11 +20,14 @@
 # 不合法的值直接忽略并在日志里提示变量名，所以不可能把引号、反斜杠、换行或脚本带进 config.js。
 # 后端和图标服务的域名还会加进 CSP（页面的 meta 和 nginx 响应头）的 connect-src / img-src，否则浏览器会拦截。
 #
-# EVE_WEB_ROOT / EVE_CSP_INC / EVE_WEB_BACKUP 只给测试用，改它们指向临时目录。
+# 后端地址同时写进 nginx 的 og-backend.inc，战报分享链接的预览图（og:image）指向它。
+#
+# EVE_WEB_ROOT / EVE_CSP_INC / EVE_OG_INC / EVE_WEB_BACKUP 只给测试用，改它们指向临时目录。
 set -eu
 
 ROOT="${EVE_WEB_ROOT:-/usr/share/nginx/html}"
 CSP_INC="${EVE_CSP_INC:-/etc/nginx/conf.d/security-headers.inc}"
+OG_INC="${EVE_OG_INC:-/etc/nginx/conf.d/og-backend.inc}"
 BACKUP="${EVE_WEB_BACKUP:-/tmp/runtime-config}"
 
 log() { echo "runtime-config: $*" >&2; }
@@ -47,6 +50,7 @@ add() { json="${json:+$json,}\"$1\":\"$2\""; }
 
 IMG=""
 CONN=""
+BACKEND_ORIGIN=""
 # 把地址的 origin 加进 CSP 要放的列表（已有的不重复）；origin 不规整时只提示，不影响配置本身
 csp_origin() { # <变量名> <地址> <img|both>
   origin=$(printf '%s' "$2" | sed -E 's|^(https?://[^/?#]+).*|\1|')
@@ -75,6 +79,7 @@ item_url() { # <json 键> <变量名> <值> <csp: none|img|both>
   elif valid_url "$v"; then
     add "$1" "$v"
     [ "$4" = none ] || csp_origin "$2" "$v" "$4"
+    [ "$1" != backendBase ] || BACKEND_ORIGIN=$(printf '%s' "$v" | sed -E 's|^(https?://[^/?#]+).*|\1|')
   else
     log "ignoring $2: not a valid http(s) address"
   fi
@@ -103,6 +108,12 @@ item_url statusUrl EVE_STATUS_URL "$(derived "${EVE_STATUS_URL:-}" "https://stat
 item_url backendBase EVE_BACKEND_BASE "$(derived "${EVE_BACKEND_BASE:-}" "https://api.$D")" both
 item_url iconServiceBase EVE_ICON_SERVICE_BASE "$(derived "${EVE_ICON_SERVICE_BASE:-}" "https://api.$D/v1/icons")" img
 item_url iconServiceFallbackBase EVE_ICON_SERVICE_FALLBACK_BASE "$(derived "${EVE_ICON_SERVICE_FALLBACK_BASE:-}" "https://icons.$D")" img
+
+# 战报链接预览要的后端地址（只写 origin，且必须是规整的 http(s) 主机名）；写给 nginx 的 og-backend.inc
+if printf '%s' "$BACKEND_ORIGIN" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$' && [ -f "$OG_INC" ]; then
+  printf 'set $og_backend "%s";\n' "$BACKEND_ORIGIN" >"$OG_INC"
+  log "wrote $OG_INC"
+fi
 
 # 没有任何有效配置：不动任何文件
 if [ -z "$json" ]; then

@@ -17,6 +17,8 @@ tracing.workspace = true
 utoipa.workspace = true
 sqlx.workspace = true
 bzip2.workspace = true
+csv.workspace = true
+tar.workspace = true
 
 [dev-dependencies]
 tower.workspace = true

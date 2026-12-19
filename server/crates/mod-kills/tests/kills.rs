@@ -14,7 +14,7 @@ use axum::{
 };
 use eve_mod_kills::{
     collector::{self, Pacing, R2z2Client},
-    db::{EntityKind, KillsDb, Side},
+    db::{EntityFilter, EntityKind, KillsDb, Side},
     http::{self, KillsState},
     model::R2z2Entry,
     time::parse_iso,
@@ -147,6 +147,85 @@ async fn entity_queries_split_kills_and_losses() {
         .await
         .unwrap();
     assert_eq!(ids(character), [2], "character 20 is the victim of kill 2");
+}
+
+#[tokio::test]
+async fn entity_ship_filter_keeps_flown_and_lost_ships_only() {
+    let db = seeded().await;
+    let (from, to) = (0, i64::MAX / 2);
+    let ids = |list: eve_mod_kills::model::KillList| {
+        list.kills.iter().map(|k| k.killmail_id).collect::<Vec<_>>()
+    };
+    // 每封的受害者都驾驶 670；攻击者 1 驾驶 72872
+    let lost = db
+        .entity(
+            EntityKind::Alliance,
+            100,
+            EntityFilter {
+                side: Side::Both,
+                ship: Some(670),
+            },
+            from,
+            to,
+            100,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        ids(lost),
+        [1, 3],
+        "alliance 100 lost a 670 in kills 1 and 3"
+    );
+    let flown = db
+        .entity(
+            EntityKind::Alliance,
+            100,
+            EntityFilter {
+                side: Side::Both,
+                ship: Some(72872),
+            },
+            from,
+            to,
+            100,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        ids(flown),
+        [2, 4],
+        "alliance 100 flew a 72872 in kills 2 and 4"
+    );
+    let none = db
+        .entity(
+            EntityKind::Alliance,
+            100,
+            EntityFilter {
+                side: Side::Both,
+                ship: Some(1),
+            },
+            from,
+            to,
+            100,
+        )
+        .await
+        .unwrap();
+    assert!(none.kills.is_empty());
+    // 角色 1 没有丢过船，只出过手
+    let character = db
+        .entity(
+            EntityKind::Character,
+            1,
+            EntityFilter {
+                side: Side::Both,
+                ship: Some(72872),
+            },
+            from,
+            to,
+            100,
+        )
+        .await
+        .unwrap();
+    assert_eq!(ids(character), [1, 2, 3, 4]);
 }
 
 #[tokio::test]

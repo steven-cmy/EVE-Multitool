@@ -13,7 +13,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
-use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
+use crate::db::{EntityFilter, EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
     Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillHeat, KillHeatSystem,
@@ -47,6 +47,8 @@ pub const MAX_ID_BATCH: usize = 1000;
 pub const MAX_SHARE_KILLS: usize = 20_000;
 /// 快照里前端状态的大小上限（字节）。
 pub const MAX_STATE_BYTES: usize = 64 * 1024;
+/// 分享图（PNG）解码后的大小上限
+pub const MAX_IMAGE_BYTES: usize = 2 * 1024 * 1024;
 /// 一次保存最多随带多少封库里没有的击杀。
 pub const MAX_NEW_KILLS: usize = 5000;
 /// 保存请求的请求体上限（带 5000 封击杀时比默认的 2 MiB 大得多）。
@@ -133,6 +135,8 @@ pub struct EntityQuery {
     /// `kills`（只要击杀）、`losses`（只要损失），不填是两者
     pub side: Option<String>,
     pub limit: Option<i64>,
+    /// 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失
+    pub ship_type_id: Option<i64>,
 }
 
 fn range(from: &str, to: &str) -> Result<(i64, i64), Response> {
@@ -255,7 +259,17 @@ async fn entity(
     };
     match state
         .db
-        .entity(kind, id, side, from, to, query.limit.unwrap_or(5000))
+        .entity(
+            kind,
+            id,
+            EntityFilter {
+                side,
+                ship: query.ship_type_id,
+            },
+            from,
+            to,
+            query.limit.unwrap_or(5000),
+        )
         .await
     {
         Ok(list) => cached(Json(list).into_response(), "public, max-age=30"),
@@ -463,6 +477,9 @@ pub struct ShareRequest {
     /// 前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里
     #[serde(default)]
     pub kills: Vec<Kill>,
+    /// 分享图：base64 编码的 PNG，解码后不超过 2 MB；可以不带
+    #[serde(default)]
+    pub image: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -523,7 +540,7 @@ fn valid_supplied(kill: &Kill) -> bool {
     request_body = ShareRequest,
     responses(
         (status = 201, description = "已保存", body = ShareCreated),
-        (status = 400, description = "too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"),
+        (status = 400, description = "too_many_kills、bad_image（不是 2 MB 以内的 PNG）、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"),
         (status = 429, description = "rate_limited：同一 IP 每小时最多 30 次")
     )
 )]
@@ -545,6 +562,10 @@ async fn create_share(
     if !body.state.is_object() {
         return error(StatusCode::BAD_REQUEST, "bad_state");
     }
+    let image = match body.image.as_deref().map(decode_png).transpose() {
+        Ok(image) => image,
+        Err(()) => return error(StatusCode::BAD_REQUEST, "bad_image"),
+    };
     let state_text = body.state.to_string();
     if state_text.len() > MAX_STATE_BYTES {
         return error(StatusCode::BAD_REQUEST, "state_too_large");
@@ -579,7 +600,11 @@ async fn create_share(
     }
     for _ in 0..8 {
         let code = new_code();
-        match state.db.create_share(&code, now, &state_text, &ids).await {
+        match state
+            .db
+            .create_share(&code, now, &state_text, &ids, image.as_deref())
+            .await
+        {
             Ok(true) => {
                 return (StatusCode::CREATED, Json(ShareCreated { code })).into_response();
             }
@@ -588,6 +613,47 @@ async fn create_share(
         }
     }
     error(StatusCode::INTERNAL_SERVER_ERROR, "code_exhausted")
+}
+
+const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+/// base64 的 PNG：先按长度挡一道再解码，解码后检查文件头和大小。
+fn decode_png(text: &str) -> Result<Vec<u8>, ()> {
+    use base64::Engine;
+    if text.len() > MAX_IMAGE_BYTES.div_ceil(3) * 4 + 4 {
+        return Err(());
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(text.trim())
+        .map_err(|_| ())?;
+    if bytes.len() > MAX_IMAGE_BYTES || !bytes.starts_with(PNG_MAGIC) {
+        return Err(());
+    }
+    Ok(bytes)
+}
+
+/// 保存战报时带的分享图（PNG），给聊天软件做链接预览。快照不可变，可以长期缓存。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/shares/{code}/image.png",
+    params(("code" = String, Path, description = "保存时返回的 10 位码")),
+    responses(
+        (status = 200, description = "PNG 图片", content_type = "image/png"),
+        (status = 404, description = "没有这个码，或这份快照没存图")
+    )
+)]
+async fn get_share_image(State(state): Shared, Path(code): Path<String>) -> Response {
+    if code.len() > 32 {
+        return error(StatusCode::NOT_FOUND, "image not found");
+    }
+    match state.db.share_image(&code).await {
+        Ok(Some(bytes)) => cached(
+            ([(header::CONTENT_TYPE, "image/png")], bytes).into_response(),
+            "public, max-age=31536000, immutable",
+        ),
+        Ok(None) => error(StatusCode::NOT_FOUND, "image not found"),
+        Err(failure) => database_error(&failure),
+    }
 }
 
 fn share_json(record: ShareRecord) -> Share {
@@ -640,6 +706,7 @@ pub fn routes(state: Arc<KillsState>) -> Router {
             post(create_share).layer(DefaultBodyLimit::max(SHARE_BODY_LIMIT)),
         )
         .route("/shares/{code}", get(get_share))
+        .route("/shares/{code}/image.png", get(get_share_image))
         .with_state(state)
 }
 
@@ -676,6 +743,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
         by_ids,
         create_share,
         get_share,
+        get_share_image,
         faction_warfare
     ),
     components(schemas(

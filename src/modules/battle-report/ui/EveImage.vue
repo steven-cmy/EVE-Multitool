@@ -10,6 +10,8 @@ const props = defineProps<{
   title?: string;
   /** 给了就把图标做成新标签页打开的链接 */
   href?: string;
+  /** 给了就把图标做成站内链接（同页打开） */
+  to?: string;
 }>();
 
 const failed = ref(false);
@@ -33,8 +35,23 @@ const src = computed(() => {
 </script>
 
 <template>
+  <router-link v-if="to" :to="to" class="eve-img-link" draggable="false" @click.stop>
+    <img
+      v-if="src && !failed"
+      :src="src"
+      :width="px"
+      :height="px"
+      :title="title"
+      alt=""
+      draggable="false"
+      loading="lazy"
+      class="eve-img"
+      @error="failed = true"
+    />
+    <span v-else class="eve-img eve-img-empty" :style="{ width: `${px}px`, height: `${px}px` }" />
+  </router-link>
   <a
-    v-if="href"
+    v-else-if="href"
     :href="href"
     target="_blank"
     rel="noopener noreferrer"

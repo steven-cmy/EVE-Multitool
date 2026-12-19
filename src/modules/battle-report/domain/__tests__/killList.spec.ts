@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleUnit } from '../analysis';
-import { buildChildList, buildKillList, commonLocation, zkillEntityUrl, zkillKillUrl, zkillPartyUrl, zkillShipUrl } from '../killList';
+import { buildChildList, buildKillList, commonLocation, intelEntityPath, intelPartyPath, zkillKillUrl, zkillShipUrl } from '../killList';
 import type { BattleKill } from '../types';
 
 const kill = (id: number, time: string, victim: BattleKill['victim'], zkb = true): BattleKill => ({
@@ -105,9 +105,12 @@ describe('commonLocation', () => {
 
 describe('zKill 站点链接', () => {
   it('角色、军团、联盟和击杀的页面地址', () => {
-    expect(zkillEntityUrl('character', 5)).toBe('https://zkillboard.com/character/5/');
-    expect(zkillPartyUrl('a:7')).toBe('https://zkillboard.com/alliance/7/');
-    expect(zkillPartyUrl('c:8')).toBe('https://zkillboard.com/corporation/8/');
+    expect(intelEntityPath('character', 5)).toBe('/intel/5');
+    expect(intelEntityPath('corporation', 6)).toBe('/intel/corporation/6');
+    expect(intelEntityPath('alliance', 7)).toBe('/intel/alliance/7');
+    expect(intelPartyPath('a:7')).toBe('/intel/alliance/7');
+    expect(intelPartyPath('c:8')).toBe('/intel/corporation/8');
+    expect(intelPartyPath('p:9')).toBe('/intel/9');
     expect(zkillShipUrl(587)).toBe('https://zkillboard.com/ship/587/');
     expect(zkillKillUrl(9)).toBe('https://zkillboard.com/kill/9/');
   });

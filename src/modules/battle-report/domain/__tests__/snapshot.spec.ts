@@ -162,6 +162,33 @@ describe('saveShare', () => {
     expect(save.state).toEqual(state);
   });
 
+  it('带分享图时以 base64 放进 image，太大的图不带', async () => {
+    const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], {
+      type: 'image/png',
+    });
+    const sent = fakeFetch((call) =>
+      call.url.endsWith('/missing')
+        ? { status: 200, body: { missing: [] } }
+        : { status: 201, body: { code: 'Abc123XyZ0' } },
+    );
+    await saveShare({ state, kills: [kill(1, 0)], image: png }, sent.fetchImpl);
+    const body = sent.calls.find((call) => call.url.endsWith('/shares'))!.body as {
+      image?: string;
+    };
+    expect(body.image).toBe('iVBORwECAw==');
+    const big = new Blob([new Uint8Array(2 * 1024 * 1024 + 1)]);
+    const skipped = fakeFetch((call) =>
+      call.url.endsWith('/missing')
+        ? { status: 200, body: { missing: [] } }
+        : { status: 201, body: { code: 'Abc123XyZ0' } },
+    );
+    await saveShare({ state, kills: [kill(1, 0)], image: big }, skipped.fetchImpl);
+    expect(
+      (skipped.calls.find((call) => call.url.endsWith('/shares'))!.body as { image?: string })
+        .image,
+    ).toBeUndefined();
+  });
+
   it('后端错误码原样带出；离线时不发请求', async () => {
     const limited = fakeFetch((call) =>
       call.url.endsWith('/missing')

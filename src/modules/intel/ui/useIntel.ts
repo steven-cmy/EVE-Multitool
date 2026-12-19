@@ -10,6 +10,7 @@ import {
   type Copresence,
   type CorpHistoryEntry,
 } from '../domain/api';
+import { recentNamesForAllModes } from '../domain/ships';
 import { associations, tenures } from '../domain/stats';
 import {
   broken,
@@ -33,6 +34,9 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
     resolveNames,
     resolveSystems,
     resolveStatsSystems,
+    resolveSampleSystems,
+    regionOf,
+    securityOf,
     nameOf,
     systemName,
     regionName,
@@ -109,6 +113,9 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
         return;
       }
       kills.value = done(sample);
+      const recentNames = resolveNames(recentNamesForAllModes(sample.kills, characterID, 'characterID'));
+      await resolveSampleSystems(sample.kills);
+      await recentNames;
       const relations = associations(sample.kills, characterID);
       if (relations) {
         await resolveNames(
@@ -154,5 +161,7 @@ export function useIntel(id: Ref<number | undefined>, lang: Ref<string>) {
     nameOf,
     systemName,
     regionName,
+    regionOf,
+    securityOf,
   };
 }

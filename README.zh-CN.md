@@ -116,7 +116,7 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 - 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
 - 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
-- 申请只读 scope（技能、蓝图、资产、角色工业任务，可选建筑名称），并且增量申请：登录时只要技能，其余在工具里点“导入”时才申请。唯一的写权限是 `esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；不申请军团权限。
+- 申请只读 scope（技能、蓝图、资产、角色工业任务，可选建筑名称），并且增量申请：登录时只要技能，其余在工具里点“导入”时才申请。写权限只有两个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请（两个都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
 - token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
 - 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
 - 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。

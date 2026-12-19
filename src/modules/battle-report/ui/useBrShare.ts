@@ -4,6 +4,7 @@ import {
   buildShareModel,
   canvasToBlob,
   renderShareCanvas,
+  renderOgCanvas,
   copyImageBlob,
   downloadBlob,
 } from '@/modules/battle-report/domain/share';
@@ -66,12 +67,11 @@ export function useBrShare(deps: BrShareDeps) {
 
   const sharing = ref(false);
   const shareStatus = ref('');
-  const copyShare = async () => {
+  /** 把当前这场画成 PNG；没有选中的战斗返回 undefined。full 是复制用的完整高清图，og 是保存分享时给链接预览的固定 1200×630 图（多的方和行省略） */
+  const makeShareBlob = async (kind: 'full' | 'og' = 'full'): Promise<Blob | undefined> => {
     const entry = current.value;
-    if (!entry) return;
-    sharing.value = true;
-    shareStatus.value = '';
-    try {
+    if (!entry) return undefined;
+    {
       const { unit, analysis } = entry;
       const spanMs = Date.parse(unit.endedAt) - Date.parse(unit.startedAt);
       const durationSeconds = Math.max(60, spanMs / 1000);
@@ -106,6 +106,7 @@ export function useBrShare(deps: BrShareDeps) {
           lostValue: i18n.t('br.pilots.lostValue'),
           morePeople: (count) => i18n.t('br.share.morePeople', { count }),
           morePilots: (count) => i18n.t('br.share.morePilots', { count }),
+          moreSides: (count) => i18n.t('br.share.moreSides', { count }),
         },
         rows: rows.value.map((row) => {
           const data = pilotData.value.get(row.id);
@@ -160,7 +161,21 @@ export function useBrShare(deps: BrShareDeps) {
         formatIsk: formatCompactPrice,
         formatDamage,
       });
-      const blob = await canvasToBlob(await renderShareCanvas(model));
+      return canvasToBlob(
+        kind === 'og' ? await renderOgCanvas(model) : await renderShareCanvas(model, 2),
+      );
+    }
+  };
+
+  const copyShare = async () => {
+    const entry = current.value;
+    if (!entry) return;
+    sharing.value = true;
+    shareStatus.value = '';
+    try {
+      const { unit } = entry;
+      const blob = await makeShareBlob();
+      if (!blob) return;
       if (await copyImageBlob(blob)) {
         shareStatus.value = i18n.t('br.share.copied');
       } else {
@@ -173,5 +188,5 @@ export function useBrShare(deps: BrShareDeps) {
       sharing.value = false;
     }
   };
-  return { sharing, shareStatus, copyShare };
+  return { sharing, shareStatus, copyShare, makeShareBlob };
 }

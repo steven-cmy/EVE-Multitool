@@ -29,6 +29,8 @@ export type BrSnapshotDeps = Pick<
   | 'error'
   | 'operationPool'
 > & {
+  /** 当前这场的分享图（PNG）；画不出来就返回 undefined，保存照样进行 */
+  makeShareImage?: () => Promise<Blob | undefined>;
   withListMode: (query: Record<string, string>) => Record<string, string>;
   /** 按查询参数发起一次查询（地址栏里的那一套），返回是否真的查了 */
   startFromQuery: (query: Record<string, unknown>) => Promise<boolean>;
@@ -104,7 +106,9 @@ export function useBrSnapshot(deps: BrSnapshotDeps) {
         // 只带上已经加入战报的那些
         battleEdits.value.adds.flatMap((id) => operationPool.value.get(id)?.kills ?? []),
       );
-      const code = await saveShare({ state, kills });
+      // 链接预览用的图：画失败了不影响保存
+      const image = await Promise.resolve(deps.makeShareImage?.()).catch(() => undefined);
+      const code = await saveShare({ state, kills, image });
       shareCode.value = code;
       sharedAt.value = 0;
       await router.replace({ query: withListMode({}) }).catch(() => undefined);

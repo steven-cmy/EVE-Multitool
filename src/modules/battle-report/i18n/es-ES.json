@@ -51,6 +51,7 @@
       "none": "No se encontraron enfrentamientos cerca de esa hora. Los killmails de menos de 5 minutos aún no están disponibles.",
       "window": "Búsqueda de {from} a {to} UTC en {system}.",
       "isolated": "{count} kills no formaron un enfrentamiento.",
+      "isolatedHint": "Pueden formar parte de esta batalla; si es así, añádelos a mano arriba en «Añadir baja de origen».",
       "item": "{kills} kills · {isk} ISK",
       "internalIsolated": "Bajas internas entre ellas: {count}."
     },
@@ -151,6 +152,7 @@
       "iskLost": "ISK perdidos",
       "duration": "Duración",
       "morePilots": "+{count} pilotos más",
+      "moreSides": "+{count} bandos más",
       "footer": "Generado por EVE Multitool · Datos: zKillboard, ESI"
     },
     "kills": {

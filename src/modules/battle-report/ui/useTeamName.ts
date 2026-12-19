@@ -26,8 +26,13 @@ export function teamNames(
       side.groups.map((group) => [group.party, group.pilots] as const),
     ),
   );
+  const damage = new Map(
+    [...data.values()].flatMap((side) =>
+      side.groups.map((group) => [group.party, group.damage] as const),
+    ),
+  );
   const lead = (parties: readonly PartyKey[]) => {
-    const party = leadingParty(parties, pilots, partyName);
+    const party = leadingParty(parties, pilots, partyName, damage);
     return party ? partyName(party) : '';
   };
   const names = new Map(
@@ -57,12 +62,14 @@ export function teamNames(
 
   for (const side of clashing()) {
     const sizes = new Map<PartyKey, number>();
+    const hits = new Map<PartyKey, number>();
     for (const pilot of data.get(side.id)?.pilots ?? []) {
       if (!pilot.corporationID) continue;
       const key = `c:${pilot.corporationID}`;
       sizes.set(key, (sizes.get(key) ?? 0) + 1);
+      hits.set(key, (hits.get(key) ?? 0) + pilot.damage);
     }
-    const largest = leadingParty([...sizes.keys()], sizes, partyName);
+    const largest = leadingParty([...sizes.keys()], sizes, partyName, hits);
     const name = names.get(side.id)!;
     if (largest && partyName(largest) !== name) {
       names.set(side.id, `${name} · ${partyName(largest)}`);

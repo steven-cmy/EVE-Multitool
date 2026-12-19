@@ -25,6 +25,10 @@
     "best": "Best price",
     "percentile": "5% price",
     "fivePercentNote": "5% price: orders more than 10× away from the best price are ignored, then the best 5% of the remaining volume on each side is volume-weighted.",
+    "contractsInStats": {
+      "badge": "Includes contracts",
+      "note": "Sell side counts {n} contracts as sell orders (snapshot up to about 30 minutes old)."
+    },
     "weightedAverage": "Weighted average",
     "volume": "Volume",
     "orders": "Orders",
@@ -223,7 +227,25 @@
         "rowsNote": "More orders scroll inside the table.",
         "mark": "Mark orders by character location after login",
         "markNote": "Off by default. Needs a login and read-only location access (esi-location.read_location.v1), requested only when you turn this on and click Authorize. The location is read once when orders load or when you click refresh, and is not updated automatically. Jump ranges are computed locally from SDE stargate data (gates only; no wormholes or jump bridges).",
+        "contracts": "Show contracts",
+        "contractsNote": "On by default. Adds public single-item contracts to the sell list, tagged as contracts (data is from a snapshot about every 30 minutes old at most). Whether they count in the analysis statistics is set by the switch below; other tools never use them for prices.",
+        "contractsInStats": "Count contracts in statistics",
+        "contractsInStatsNote": "Off by default, independent of \"Show contracts\". When on, public single-item contracts for the same item (originals and ordinary items, never blueprint copies) count as sell orders in the statistics of the analysis tab: best price, 5% price, weighted average, volume, order count, depth chart and spread. Unit price is total price divided by quantity. Contracts can only be bought whole and the data can be about 30 minutes old. Other tools such as appraisal, fitting and industry keep using market orders only.",
         "reset": "Restore defaults"
+      },
+      "contract": {
+        "badge": "Contract",
+        "copy": "Copy",
+        "runs": "{runs} runs",
+        "open": "Open in game",
+        "title": "Public single-item contract, buy it whole. Expires {expires}. From a snapshot taken {time}, refreshed about every 30 minutes, so it may already have been bought.",
+        "needScope": "Opening a contract in the game needs one extra permission (esi-ui.open_window.v1), requested only now. Authorize it below, then click Open in game again.",
+        "opened": "Asked the game client of {name} to open contract {id} (status {status}). The client must be running and logged in.",
+        "auth": "The game refused ({status}): this character has no permission to open windows, or the token expired. Authorize again below.",
+        "limited": "The game interface is rate limited ({status}); wait a moment and try again.",
+        "unavailable": "The game interface is unavailable right now ({status}); try again later.",
+        "other": "The game did not accept the request ({status}).",
+        "network": "Request failed: {message}"
       },
       "legend": {
         "title": "Order marking legend",

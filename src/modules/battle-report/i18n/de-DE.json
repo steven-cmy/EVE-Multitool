@@ -51,6 +51,7 @@
       "none": "Um diese Zeit wurden keine Gefechte gefunden. Killmails, die jünger als 5 Minuten sind, sind noch nicht verfügbar.",
       "window": "Gesucht wurde von {from} bis {to} UTC in {system}.",
       "isolated": "{count} Kills bildeten kein Gefecht.",
+      "isolatedHint": "Sie gehören eventuell zu diesem Gefecht; falls ja, oben unter „Quell-Kill hinzufügen“ von Hand ergänzen.",
       "item": "{kills} Kills · {isk} ISK",
       "internalIsolated": "Davon interne Abschüsse: {count}."
     },
@@ -151,6 +152,7 @@
       "iskLost": "ISK-Verlust",
       "duration": "Dauer",
       "morePilots": "+{count} weitere Piloten",
+      "moreSides": "+{count} weitere Seiten",
       "footer": "Erstellt mit EVE Multitool · Daten: zKillboard, ESI"
     },
     "kills": {

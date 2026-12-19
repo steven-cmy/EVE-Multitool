@@ -19,6 +19,17 @@ export interface MarketOrder {
   min_volume?: number;
   volume_total?: number;
   system_id?: number;
+  /** 公开合同（只在订单列表里显示，合同行不进任何统计） */
+  contract?: {
+    id: number;
+    isCopy: boolean;
+    runs?: number;
+    me?: number;
+    te?: number;
+    expires: string;
+    /** 数据快照时间（毫秒） */
+    snapshotAt: number;
+  };
 }
 
 export interface MarketSideStats {

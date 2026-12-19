@@ -4,6 +4,7 @@ import { backendBase, backendUrl } from '@/core/backend';
 import type { components } from '@/core/backend/schema';
 import { ESI_BASE } from '@/core/esi/constants';
 import { esiFetch } from '@/core/esi/rateLimit';
+import { eveWhoMoves, gone, stillHere } from './moves';
 import type { EntityKind } from './stats';
 
 export type LookupFailure = 'notFound' | 'request';
@@ -21,6 +22,8 @@ export interface CharacterPublic {
   corporation_id: number;
   alliance_id?: number;
   security_status?: number;
+  /** 游戏内富文本，用 `parseBio` 解析 */
+  description?: string;
 }
 
 export interface CorpHistoryEntry {
@@ -94,6 +97,7 @@ export interface CorporationPublic {
   alliance_id?: number;
   ceo_id: number;
   date_founded?: string;
+  description?: string;
 }
 
 export interface AlliancePublic {
@@ -146,6 +150,10 @@ export async function loadEach<T>(
 }
 
 export const loadStats = (kind: EntityKind, id: number) => zkillClient.getStats(`${kind}ID`, id);
+
+/** zKill 上该实体用这艘船出手、或丢了这艘船的击杀（一页，最多 200 封） */
+export const loadZkillShipKills = (kind: EntityKind, id: number, ship: number) =>
+  zkillClient.getKillmails({ entity: { type: `${kind}ID`, id }, shipTypeID: ship });
 
 /** zKill 最近的击杀和损失（一页，最多 200 封） */
 export const loadZkillKills = (kind: EntityKind, id: number) =>
@@ -209,8 +217,9 @@ export async function loadOwnKills(
   kind: EntityKind,
   id: number,
   range: Coverage,
+  ship?: number,
 ): Promise<KillSample | undefined> {
-  const path = `/v1/kills/entity/${kind}/${id}`;
+  const path = `/v1/kills/entity/${kind}/${id}${ship ? `?ship_type_id=${ship}` : ''}`;
   const kills: BattleKillmail[] = [];
   let truncated = false;
   let to = range.toMs;
@@ -245,3 +254,50 @@ export type AllianceChanges = components['schemas']['AllianceChanges'];
 /** 联盟的军团进出：后端整理；缺的记录它在后台补，pending 为 0 前可以再取 */
 export const loadAllianceChanges = (id: number) =>
   getJson<AllianceChanges>(`/v1/intel/alliance/${id}/changes`);
+
+export type CorpMoves = components['schemas']['CorpMoves'];
+
+/**
+ * 军团最近加入/离开：后端取 EveWho 并缓存。军团不存在抛 notFound；
+ * 后端不可用（网络错误、5xx、没启用）抛 request，调用方可以改走前端直连。
+ */
+export async function loadBackendMoves(id: number): Promise<CorpMoves> {
+  if (!backendBase()) throw new IntelError('request');
+  let response: Response;
+  try {
+    response = await fetch(backendUrl(`/v1/intel/corporation/${id}/moves`), {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new IntelError('request');
+  }
+  if (response.status === 404) throw new IntelError('notFound');
+  if (!response.ok) throw new IntelError('request');
+  return (await response.json()) as CorpMoves;
+}
+
+export const EVEWHO_BASE = 'https://evewho.com/api';
+
+/**
+ * 后端取不到时前端直接问 EveWho（它的接口带 `Access-Control-Allow-Origin: *`）：
+ * 两个接口各取第 1 页，规则和后端一样。浏览器不能设置 User-Agent，按默认发；遇到 429 就放弃，由调用方退回击杀推断。
+ */
+export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
+  const page = async (kind: 'corpjoined' | 'corpdeparted') => {
+    const response = await fetch(`${EVEWHO_BASE}/${kind}/${id}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (response.status === 404) throw new IntelError('notFound');
+    if (!response.ok) throw new IntelError('request');
+    return eveWhoMoves(await response.json());
+  };
+  const [joined, departed] = await Promise.all([page('corpjoined'), page('corpdeparted')]);
+  return {
+    joined: stillHere(joined),
+    departed: gone(departed),
+    fetchedAt: Math.floor(Date.now() / 1000),
+    source: 'evewho',
+    stale: false,
+  };
+}

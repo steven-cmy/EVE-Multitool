@@ -89,6 +89,12 @@ export function useLookups(lang: Ref<string>, stats: Ref<Block<ZkillStats>>) {
     await resolveSystems(list.flatMap((e) => (e.solarSystemID ? [e.solarSystemID] : [])));
   };
 
+  /** 样本里出现过的星系都查一遍星域和安等（本地索引，不发请求） */
+  const resolveSampleSystems = (kills: BattleKillmail[]) =>
+    resolveSystems(kills.map((kill) => kill.solarSystemID));
+  const regionOf = (system: number) => systems.value.get(system)?.[3];
+  const securityOf = (system: number) => systems.value.get(system)?.[4];
+
   const nameOf = (entity: number) => names.value.get(entity) ?? String(entity);
   const systemName = (system: number) => {
     const row = systems.value.get(system);
@@ -119,6 +125,9 @@ export function useLookups(lang: Ref<string>, stats: Ref<Block<ZkillStats>>) {
     resolveNames,
     resolveSystems,
     resolveStatsSystems,
+    resolveSampleSystems,
+    regionOf,
+    securityOf,
     nameOf,
     systemName,
     regionName,

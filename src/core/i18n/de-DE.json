@@ -152,7 +152,8 @@
       "location": "Charakterstandort lesen",
       "planets": "Planetare Kolonien lesen",
       "ship": "Aktuelles Schiff lesen",
-      "waypoint": "Wegpunkte im Spiel setzen"
+      "waypoint": "Wegpunkte im Spiel setzen",
+      "openWindow": "Fenster im Spielclient öffnen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

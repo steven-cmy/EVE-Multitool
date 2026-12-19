@@ -84,7 +84,9 @@ describe('computePilots', () => {
   it('舰种伤害给出飞行员数和占比，联盟分组给出人数', () => {
     expect(one.ships[0]).toMatchObject({ shipTypeID: 20, pilots: 1, damage: 300 });
     expect(one.ships[0]!.share).toBeCloseTo(300 / 450);
-    expect(one.groups).toEqual([{ party: 'a:1', pilots: 2 }]);
+    expect(one.groups).toEqual([
+      { party: 'a:1', pilots: 2, damage: one.pilots.reduce((sum, p) => sum + p.damage, 0) },
+    ]);
   });
 
   it('同一人换了多个船体时，逐船给出伤害、击毁和损失', () => {

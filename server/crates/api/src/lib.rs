@@ -18,7 +18,7 @@ use eve_core::{BackgroundTask, Config, Ctx, Module};
 use eve_mod_esi::{EsiApi, EsiModule};
 use eve_mod_icons::IconsModule;
 use eve_mod_kills::{IntelApi, KillsApi, KillsModule};
-use eve_mod_market::{MarketApi, MarketModule};
+use eve_mod_market::{ContractsApi, ContractsModule, MarketApi, MarketModule};
 use eve_mod_meta::{MetaApi, MetaModule};
 use eve_mod_relay::{RelayApi, RelayModule};
 use eve_mod_sde::{SdeApi, SdeModule};
@@ -122,6 +122,7 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     let mut modules: Vec<Box<dyn Module>> = vec![Box::new(MetaModule)];
     if config.modules.contains(MarketModule::ID) {
         modules.push(Box::new(MarketModule::new(&config)));
+        modules.push(Box::new(ContractsModule::new(&config)));
     }
     if config.modules.contains(KillsModule::ID) {
         let kills = KillsModule::new(&config);
@@ -236,6 +237,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.info.version = "1".to_owned();
     doc.merge(MetaApi::openapi());
     doc.merge(MarketApi::openapi());
+    doc.merge(ContractsApi::openapi());
     doc.merge(KillsApi::openapi());
     doc.merge(IntelApi::openapi());
     doc.merge(EsiApi::openapi());

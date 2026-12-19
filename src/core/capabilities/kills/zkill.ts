@@ -27,6 +27,8 @@ export type ZkillEntityType = (typeof ZKILL_ENTITY_TYPES)[number];
 
 export interface ZkillQuery {
   entity: { type: ZkillEntityType; id: number };
+  /** 只要这个舰船类型的（该实体用它出手，或丢了它） */
+  shipTypeID?: number;
   /** 只要击杀或只要损失，不填就是两者 */
   side?: 'kills' | 'losses';
   /** 回溯秒数，3600 的整数倍，≤ 604800 */
@@ -44,11 +46,15 @@ const isPositiveInt = (value: number) => Number.isInteger(value) && value > 0;
 
 /** 拼出 `/api/…/` 路径（不含域名）；参数不合法就抛错，免得白白打一次网络请求 */
 export function buildZkillPath(query: ZkillQuery): string {
-  const { entity, side, pastSeconds, year, month, page } = query;
+  const { entity, shipTypeID, side, pastSeconds, year, month, page } = query;
   if (!isPositiveInt(entity.id)) {
     throw new Error(`zkill: bad entity id ${entity.id}`);
   }
   const parts: string[] = [entity.type, String(entity.id)];
+  if (shipTypeID !== undefined) {
+    if (!isPositiveInt(shipTypeID)) throw new Error(`zkill: bad shipTypeID ${shipTypeID}`);
+    parts.push('shipTypeID', String(shipTypeID));
+  }
   if (side) {
     parts.push(side);
   }

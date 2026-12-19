@@ -64,9 +64,21 @@ const batches = <T>(items: T[], size: number): T[][] => {
   return out;
 };
 
+/** PNG 转 base64（分块转，避免大图一次展开参数栈溢出）；超过后端上限 2 MB 的不带 */
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+async function blobToBase64(blob: Blob): Promise<string | undefined> {
+  if (blob.size > MAX_IMAGE_BYTES) return undefined;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
 /** 保存一份快照：库里缺的击杀由调用方带上（取自当前内存里的完整数据）；成功返回短码 */
 export async function saveShare(
-  input: { state: ShareState; kills: BattleKillmail[] },
+  input: { state: ShareState; kills: BattleKillmail[]; image?: Blob },
   fetchImpl: FetchLike = fetch as unknown as FetchLike,
 ): Promise<string> {
   if (!(await backendReady())) throw new ShareError('offline');
@@ -89,10 +101,19 @@ export async function saveShare(
       };
       return npcAttackers ? { ...rest, attackers: [...rest.attackers, ...npcAttackers] } : kill;
     });
+  const image = input.image ? await blobToBase64(input.image) : undefined;
   const { status, body } = await call<{ code?: string; error?: string; ids?: number[] }>(
     fetchImpl,
     '/v1/kills/shares',
-    { method: 'POST', body: { state: input.state, killIds: ids, kills: extra } },
+    {
+      method: 'POST',
+      body: {
+        state: input.state,
+        killIds: ids,
+        kills: extra,
+        ...(image ? { image } : {}),
+      },
+    },
   );
   if (status === 201 && body?.code) return body.code;
   throw new ShareError(body?.error ?? (status === 429 ? 'rate_limited' : 'failed'), body?.ids);

@@ -17,6 +17,12 @@
     "totalReference": "Total referencia",
     "totalVolume": "Volumen total",
     "abyssalTag": "Abisal · sin valorar",
+    "contractTagMarket": "Precios de contrato · {n} anuncios",
+    "contractTagAbyssal": "Abisal · precios de contrato · {n} anuncios · atributos no considerados",
+    "contractTagBpc": "Copia · {runs} ejecuciones · precios de contrato · {n} anuncios",
+    "contractTagBpcAny": "Copia · {runs} ejecuciones · precios de contrato · {n} anuncios · cualquier ME/TE",
+    "contractTitle": "Contratos públicos, instantánea de {time}: del percentil 25 a la mediana de los precios pedidos en {n} contratos de un solo objeto (EVE Ref).",
+    "contractNote": "Los precios de contrato proceden de contratos públicos de un solo objeto (instantánea de EVE Ref, actualizada cada 30 minutos aproximadamente). El rango va del percentil 25 a la mediana de lo que piden los vendedores, así que no es un precio de venta, y los módulos abisales no se separan por sus atributos. Si el mercado no tiene precio o el objeto solo circula por contrato, se usa este rango; solo entra en el rango estimado, nunca en los totales de compra o venta.",
     "noMarket": "Sin órdenes",
     "unknownSectionNote": "Algunas secciones del killmail no se reconocieron por idioma; sus objetos siempre se cuentan, esté seleccionado Soltados o Destruidos.",
     "bpcTag": {

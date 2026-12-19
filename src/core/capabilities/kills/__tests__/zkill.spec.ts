@@ -52,6 +52,13 @@ const fixture = () => {
 };
 
 describe('buildZkillPath', () => {
+  it('舰船过滤紧跟实体', () => {
+    expect(buildZkillPath({ entity: { type: 'characterID', id: 5 }, shipTypeID: 587 })).toBe(
+      '/characterID/5/shipTypeID/587/',
+    );
+    expect(() => buildZkillPath({ entity: { type: 'characterID', id: 5 }, shipTypeID: 0 })).toThrow();
+  });
+
   it('实体过滤在前，时间与分页在后，保留结尾斜杠', () => {
     expect(buildZkillPath({ entity: { type: 'systemID', id: 30000142 } })).toBe(
       '/systemID/30000142/',

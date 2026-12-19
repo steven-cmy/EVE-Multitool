@@ -76,6 +76,8 @@ export interface ShipDamage {
 export interface PartyGroup {
   party: PartyKey;
   pilots: number;
+  /** 这个联盟/军团的飞行员在本场造成的伤害合计 */
+  damage: number;
 }
 
 export interface SideDamage {
@@ -310,12 +312,16 @@ export function computePilots(
         points: shipPoints.get(sideId)?.get(shipTypeID) ?? 0,
       }))
       .sort((a, b) => b.damage - a.damage || a.shipTypeID - b.shipTypeID);
-    const counts = new Map<PartyKey, number>();
+    const counts = new Map<PartyKey, { pilots: number; damage: number }>();
     for (const pilot of list) {
-      if (pilot.party) counts.set(pilot.party, (counts.get(pilot.party) ?? 0) + 1);
+      if (!pilot.party) continue;
+      const entry = counts.get(pilot.party) ?? { pilots: 0, damage: 0 };
+      entry.pilots += 1;
+      entry.damage += pilot.damage;
+      counts.set(pilot.party, entry);
     }
     const groups = [...counts]
-      .map(([party, pilotsCount]) => ({ party, pilots: pilotsCount }))
+      .map(([party, entry]) => ({ party, ...entry }))
       .sort((a, b) => b.pilots - a.pilots || (a.party < b.party ? -1 : 1));
     sides.set(sideId, { sideId, pilots: list, ships, groups, damage });
   }

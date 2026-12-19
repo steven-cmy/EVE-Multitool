@@ -12,6 +12,10 @@
     <template v-else>
       <p class="market-scope">{{ scopeNote }}</p>
       <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
+      <p v-if="contractsIncluded !== undefined" class="market-scope market-contracts">
+        <span class="market-contracts-tag">{{ i18n.t('market.contractsInStats.badge') }}</span>
+        {{ i18n.t('market.contractsInStats.note', { n: contractsIncluded }) }}
+      </p>
 
       <n-empty v-if="noOrders" size="small" :description="i18n.t('market.chart.noOrders')" />
 
@@ -49,6 +53,7 @@ import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getMarketHistory,
+  getMarketOrders,
   getMarketStats,
   type HistoryEntry,
   type MarketLocation,
@@ -63,6 +68,9 @@ import PriceText from '@/shared/price/PriceText.vue';
 import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
 import { spreadOf } from '@/modules/market/domain/depth';
+import { stationScope } from '@/modules/market/domain/orderScope';
+import { getStatsContractOrders, sellStatsWithContracts } from '@/modules/market/domain/contractOrders';
+import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 
 /** 图表库只在需要显示分析时加载 */
 const MarketAnalysis = defineAsyncComponent({
@@ -78,6 +86,10 @@ const i18n = useI18n();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
+
+const prefsStore = useOrderPrefsStore();
+/** 本次统计含合同时，计入了多少份；没开这个开关时是 undefined */
+const contractsIncluded = ref<number>();
 
 const loading = ref(false);
 const error = ref<string>();
@@ -142,6 +154,16 @@ const regionLabel = async (regionId: number): Promise<string> => {
 const messageOf = (err: unknown): string =>
   (err as { message?: string })?.message ?? String(err);
 
+/** 统计要含合同时才取：该地点的市场订单和同一物品的合同卖单（订单有缓存，不额外请求） */
+const contractsAndOrders = async (location: MarketLocation, typeId: number) => {
+  const scope = stationScope(location.stationId);
+  const [all, contracts] = await Promise.all([
+    getMarketOrders(location.regionId, typeId),
+    getStatsContractOrders(typeId, location.regionId, location.stationId),
+  ]);
+  return { orders: scope ? all.filter(scope) : all, contracts };
+};
+
 /** 只认最后一次请求的结果：快速切换物品或地点时丢掉旧响应 */
 let latest = 0;
 
@@ -159,7 +181,8 @@ const load = async () => {
   let failedHistory: string | undefined;
 
   try {
-    const [nextStats, nextHistory, nextRegionName] = await Promise.all([
+    const withContracts = prefsStore.prefs.contractsInStats;
+    const [baseStats, nextHistory, nextRegionName, extra] = await Promise.all([
       getMarketStats(location, typeId),
       // 历史取不到时订单统计、深度和对比照常显示
       getMarketHistory(location.regionId, typeId).catch((err: unknown) => {
@@ -167,16 +190,22 @@ const load = async () => {
         return [];
       }),
       regionLabel(location.regionId),
+      withContracts ? contractsAndOrders(location, typeId) : undefined,
     ]);
     if (request !== latest) {
       return;
     }
+    // 开关打开：卖单一侧用「市场卖单 + 合同」重算，买单、历史、均价不变
+    const nextStats: MarketStats | undefined = baseStats && extra
+      ? { ...baseStats, sell: sellStatsWithContracts(extra.orders, extra.contracts) }
+      : baseStats;
+    contractsIncluded.value = extra?.contracts.length;
     stats.value = nextStats;
     history.value = nextHistory;
     historyError.value = failedHistory;
     regionName.value = nextRegionName;
     shownLocation.value = location;
-    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0].join('|');
+    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, withContracts ? 'c' : ''].join('|');
   } catch (err) {
     if (request !== latest) {
       return;
@@ -192,7 +221,13 @@ const load = async () => {
 };
 
 watch(
-  () => [props.type?.typeID, marketStore.mode, marketStore.hubKey, marketStore.regionId],
+  () => [
+    props.type?.typeID,
+    marketStore.mode,
+    marketStore.hubKey,
+    marketStore.regionId,
+    prefsStore.prefs.contractsInStats,
+  ],
   () => {
     void load();
   },
@@ -209,6 +244,13 @@ watch(
 
 .market-retry {
   margin-left: var(--s4);
+}
+
+.market-contracts-tag {
+  padding: 0 var(--s2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--accent, inherit);
 }
 
 .market-scope {

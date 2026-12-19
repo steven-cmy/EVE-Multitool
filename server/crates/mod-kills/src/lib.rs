@@ -5,6 +5,7 @@ pub mod batch;
 pub mod collector;
 pub mod copresence;
 pub mod db;
+pub mod evewho;
 pub mod fw;
 pub mod http;
 pub mod intel;
@@ -111,7 +112,11 @@ impl KillsModule {
         )
         .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir));
         IntelModule {
-            state: Arc::new(intel::IntelState::new(Arc::clone(&self.state.db), esi)),
+            state: Arc::new(
+                intel::IntelState::new(Arc::clone(&self.state.db), esi).with_evewho(
+                    evewho::EveWhoClient::new(&config.evewho_base, &config.user_agent),
+                ),
+            ),
         }
     }
 

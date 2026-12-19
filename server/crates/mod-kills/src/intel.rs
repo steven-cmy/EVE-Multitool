@@ -28,6 +28,7 @@ use tracing::warn;
 use utoipa::{OpenApi, ToSchema};
 
 use crate::db::KillsDb;
+use crate::evewho::{self, CorpMove, CorpMoves, EveWhoClient, EveWhoError};
 use crate::time::{day_string, format_iso, parse_iso};
 
 const DAY: i64 = 86_400;
@@ -333,6 +334,7 @@ pub async fn changes(
 pub struct IntelState {
     pub db: Arc<KillsDb>,
     esi: Arc<UpstreamClient>,
+    evewho: Option<EveWhoClient>,
     wake: Notify,
 }
 
@@ -341,8 +343,16 @@ impl IntelState {
         Self {
             db,
             esi: Arc::new(esi),
+            evewho: None,
             wake: Notify::new(),
         }
+    }
+
+    /// 打开军团进出（EveWho）。
+    #[must_use]
+    pub fn with_evewho(mut self, client: EveWhoClient) -> Self {
+        self.evewho = Some(client);
+        self
     }
 
     async fn fetch_snapshot(&self, alliance: i64, now: i64) -> Result<(), Failure> {
@@ -541,15 +551,53 @@ async fn answer(state: &IntelState, alliance: i64, now: i64) -> Result<AllianceC
     Ok(found)
 }
 
+/// 军团最近加入（仍在职）和最近离开的角色，来自 EveWho（它用 ESI 的批量归属接口轮询，日期准确）。
+/// 每个军团缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。
+#[utoipa::path(
+    get,
+    path = "/v1/intel/corporation/{id}/moves",
+    params(("id" = i64, Path, description = "军团 id")),
+    responses(
+        (status = 200, description = "进出名单", body = CorpMoves),
+        (status = 404, description = "没有这个军团"),
+        (status = 502, description = "EveWho 取不到，也没有缓存"),
+        (status = 503, description = "后端没有启用这个来源")
+    )
+)]
+async fn corporation_moves(
+    State(state): State<Arc<IntelState>>,
+    Path(corp): Path<i64>,
+) -> Response {
+    if corp <= 0 {
+        return failed(StatusCode::BAD_REQUEST, "id must be positive");
+    }
+    let Some(client) = state.evewho.as_ref() else {
+        return failed(StatusCode::SERVICE_UNAVAILABLE, "evewho_disabled");
+    };
+    match evewho::corporation_moves(&state.db, client, corp, now_secs()).await {
+        Ok(found) => {
+            let mut response = Json(found).into_response();
+            response.headers_mut().insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=60"),
+            );
+            response
+        }
+        Err(EveWhoError::NotFound) => failed(StatusCode::NOT_FOUND, "corporation_not_found"),
+        Err(_) => failed(StatusCode::BAD_GATEWAY, "evewho_unavailable"),
+    }
+}
+
 pub fn routes(state: Arc<IntelState>) -> Router {
     Router::new()
         .route("/alliance/{id}/changes", get(alliance_changes))
+        .route("/corporation/{id}/moves", get(corporation_moves))
         .with_state(state)
 }
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(alliance_changes),
-    components(schemas(AllianceChange, AllianceChanges))
+    paths(alliance_changes, corporation_moves),
+    components(schemas(AllianceChange, AllianceChanges, CorpMove, CorpMoves))
 )]
 pub struct IntelApi;

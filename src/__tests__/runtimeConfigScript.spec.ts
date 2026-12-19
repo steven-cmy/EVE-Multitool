@@ -34,6 +34,8 @@ const sandbox = () => {
   writeFileSync(join(web, 'config.js'), 'window.__EVE_CONFIG__ = {};\n');
   const inc = join(dir, 'security-headers.inc');
   writeFileSync(inc, readFileSync(`${root}nginx-security.conf`, 'utf8'));
+  const og = join(dir, 'og-backend.inc');
+  writeFileSync(og, 'set $og_backend "";\n');
   const run = (env: Record<string, string>) =>
     spawnSync('sh', [script], {
       encoding: 'utf8',
@@ -41,18 +43,23 @@ const sandbox = () => {
         PATH: process.env.PATH ?? '',
         EVE_WEB_ROOT: web,
         EVE_CSP_INC: inc,
+        EVE_OG_INC: og,
         EVE_WEB_BACKUP: join(dir, 'backup'),
         ...env,
       },
     });
   const read = (file: 'config' | 'html' | 'inc') =>
-    readFileSync(file === 'config' ? join(web, 'config.js') : file === 'html' ? join(web, 'index.html') : inc, 'utf8');
+    readFileSync(
+      file === 'config' ? join(web, 'config.js') : file === 'html' ? join(web, 'index.html') : inc,
+      'utf8',
+    );
   const config = () => {
     const text = read('config');
     const body = /^window\.__EVE_CONFIG__ = (.*);\n$/.exec(text)?.[1] ?? 'null';
     return JSON.parse(body) as Record<string, string>;
   };
-  return { run, read, config, web };
+  const ogBackend = () => readFileSync(og, 'utf8');
+  return { run, read, config, web, ogBackend };
 };
 
 const directive = (text: string, name: string) =>
@@ -60,8 +67,12 @@ const directive = (text: string, name: string) =>
 
 describe('运行时配置的接线', () => {
   it('index.html 加载 /config.js，静态部署带一个空的占位文件', () => {
-    expect(readFileSync(`${root}index.html`, 'utf8')).toContain('<script src="/config.js"></script>');
-    expect(readFileSync(`${root}public/config.js`, 'utf8')).toContain('window.__EVE_CONFIG__ = {};');
+    expect(readFileSync(`${root}index.html`, 'utf8')).toContain(
+      '<script src="/config.js"></script>',
+    );
+    expect(readFileSync(`${root}public/config.js`, 'utf8')).toContain(
+      'window.__EVE_CONFIG__ = {};',
+    );
   });
 
   it('nginx 不缓存 /config.js，Dockerfile 把脚本装进入口目录', () => {
@@ -73,7 +84,7 @@ describe('运行时配置的接线', () => {
   });
 });
 
-describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
+describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', { timeout: 30_000 }, () => {
   it('一个变量都没设：什么都不改', () => {
     const box = sandbox();
     const before = { html: box.read('html'), inc: box.read('inc'), config: box.read('config') };
@@ -82,6 +93,29 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
     expect(box.read('html')).toBe(before.html);
     expect(box.read('inc')).toBe(before.inc);
     expect(box.read('config')).toBe(before.config);
+  });
+
+  it('链接预览的后端地址：只把规整的 origin 写进 og-backend.inc', () => {
+    const box = sandbox();
+    expect(box.ogBackend()).toBe('set $og_backend "";\n');
+    expect(box.run({ EVE_BACKEND_BASE: 'https://api.example.org/v1?x=1' }).status).toBe(0);
+    expect(box.ogBackend()).toBe('set $og_backend "https://api.example.org";\n');
+    const derived = sandbox();
+    derived.run({ APP_BASE_DOMAIN: 'example.com' });
+    expect(derived.ogBackend()).toBe('set $og_backend "https://api.example.com";\n');
+    const off = sandbox();
+    off.run({ EVE_BACKEND_BASE: 'none', EVE_SSO_CLIENT_ID: 'abc' });
+    expect(off.ogBackend()).toBe('set $og_backend "";\n');
+  });
+
+  it('nginx 只给带有效 share 码的 /battle-report 注入 og 标签，index.html 留有占位注释', () => {
+    const nginx = readFileSync(`${root}nginx.conf`, 'utf8');
+    expect(readFileSync(`${root}index.html`, 'utf8')).toContain('<!--og-meta-->');
+    expect(nginx).toContain('"~^[0-9A-Za-z]{10}$" $arg_share;');
+    const block = /location = \/battle-report \{([^}]*)\}/.exec(nginx)?.[1] ?? '';
+    expect(block).toContain("sub_filter '<!--og-meta-->'");
+    expect(nginx).toContain('og:image');
+    expect(nginx).toContain('summary_large_image');
   });
 
   it('设了值：生成 config.js，后端和图标服务的域名补进 CSP', () => {
@@ -105,16 +139,22 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
       const img = directive(text, 'img-src');
       const connect = directive(text, 'connect-src');
       // 原有的来源都还在，新的只加一次
-      expect(img).toEqual(expect.arrayContaining(["'self'", 'https://images.evetech.net', 'https://api.itworks.cc']));
+      expect(img).toEqual(
+        expect.arrayContaining(["'self'", 'https://images.evetech.net', 'https://api.itworks.cc']),
+      );
       expect(img.filter((item) => item === 'https://api.example.org')).toHaveLength(1);
       expect(img).toContain('https://icons.example.org:8443');
-      expect(connect).toEqual(expect.arrayContaining(["'self'", 'https://esi.evetech.net', 'https://api.itworks.cc']));
+      expect(connect).toEqual(
+        expect.arrayContaining(["'self'", 'https://esi.evetech.net', 'https://api.itworks.cc']),
+      );
       expect(connect).toContain('https://api.example.org');
       expect(connect).not.toContain('https://icons.example.org:8443');
       expect(text).toContain("script-src 'self' 'wasm-unsafe-eval'");
     }
     // meta 和响应头的差别仍然只有 frame-ancestors
-    const meta = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(box.read('html'))?.[1];
+    const meta = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(
+      box.read('html'),
+    )?.[1];
     const header = /add_header Content-Security-Policy "([^"]+)"/.exec(box.read('inc'))?.[1];
     expect(header?.replace("; frame-ancestors 'none'", '')).toBe(meta);
   });
