@@ -299,4 +299,4 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 
 > © 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
 
-本项目自身的代码按仓库根目录的 [LICENSE](LICENSE)（GPL-3.0）发布。
+本项目自身的代码按 [GPL-3.0-only](LICENSE) 发布（含 `server/` 和 `helper/`）。上面这些 CCP 素材（包括内嵌字体）、`server/vendor/` 和移植代码不在其中，详见 [NOTICE](NOTICE)。构建产物里附带第三方库的许可声明。

@@ -113,6 +113,8 @@
     "buildBody": "Vue 3 + Vite + Naive UI。Dexie / IndexedDBでキャッシュし、SDEレコードはブラウザのHTTPキャッシュを利用します。",
     "sourceTitle": "ソースコード",
     "sourceBody": "プロジェクトはGitHubで公開しています。EVE Online、EVEロゴ、関連素材はすべてCCP hf.に帰属します。このツールは非公式のファン作品です。",
+    "licenseBody": "コードは GPL-3.0-only で公開しています（CCP の素材は対象外）。",
+    "thirdParty": "サードパーティ通知",
     "chartsTitle": "チャート",
     "chartsBody": "価格チャートはTradingView Lightweight Charts™で描画しています（Apache 2.0ライセンス）。",
     "versionsTitle": "データのバージョン",

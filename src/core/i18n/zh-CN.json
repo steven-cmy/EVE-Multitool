@@ -118,6 +118,8 @@
     "buildBody": "Vue 3 + Vite + Naive UI，Dexie / IndexedDB 做请求缓存，SDE 记录依赖浏览器 HTTP 缓存。",
     "sourceTitle": "源码",
     "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。",
+    "licenseBody": "代码按 GPL-3.0-only 许可发布，CCP 素材除外。",
+    "thirdParty": "第三方许可声明",
     "chartsTitle": "图表",
     "chartsBody": "价格图表使用 TradingView Lightweight Charts™ 绘制，遵循 Apache 2.0 许可。",
     "versionsTitle": "数据版本",

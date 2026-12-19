@@ -301,4 +301,4 @@ This is a fan project. It is not affiliated with or endorsed by CCP hf. (branded
 
 > © 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
 
-The project's own code is released under the [LICENSE](LICENSE) file in the repository root (GPL-3.0).
+The project's own code (including `server/` and `helper/`) is released under [GPL-3.0-only](LICENSE). The CCP materials above (including the embedded fonts), `server/vendor/` and ported code are excluded; see [NOTICE](NOTICE). Builds ship the third-party libraries' license notices.

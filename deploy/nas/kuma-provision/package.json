@@ -1,6 +1,7 @@
 {
   "name": "eve-multitool-kuma-provision",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "description": "Applies monitors.json to Uptime Kuma, idempotently",
   "scripts": { "test": "node --test lib.check.mjs" },
