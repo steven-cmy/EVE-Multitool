@@ -197,8 +197,8 @@ mod tests {
     /// 和前端共用的夹具：`filled`、`short` 完全相等，`total`、`average` 相对误差 1e-9 以内。
     #[test]
     fn matches_the_shared_fixtures() {
-        let dir =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts/testdata/appraisal-walk");
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../contracts/testdata/appraisal-walk");
         let mut checked = 0;
         for entry in fs::read_dir(&dir).expect("contracts/testdata/appraisal-walk exists") {
             let path = entry.unwrap().path();

@@ -178,7 +178,8 @@ mod tests {
     /// 和前端共用的夹具：两边算出来的结果必须一致（浮点误差 1e-9 以内）。
     #[test]
     fn matches_the_shared_fixtures() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts/testdata/market-stats");
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../contracts/testdata/market-stats");
         let mut checked = 0;
         for entry in fs::read_dir(&dir).expect("contracts/testdata/market-stats exists") {
             let path = entry.unwrap().path();
