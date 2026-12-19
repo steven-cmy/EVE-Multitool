@@ -152,6 +152,7 @@
       "iskLost": "ISK perdus",
       "duration": "Durée",
       "morePilots": "+{count} pilotes de plus",
+      "moreSides": "+{count} camps de plus",
       "footer": "Généré par EVE Multitool · Données : zKillboard, ESI"
     },
     "kills": {

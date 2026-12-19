@@ -152,6 +152,7 @@
       "iskLost": "ISK 損失",
       "duration": "継続時間",
       "morePilots": "ほか {count} 人",
+      "moreSides": "ほか {count} 陣営",
       "footer": "EVE Multitool で生成 · データ: zKillboard、ESI"
     },
     "kills": {

@@ -4,6 +4,7 @@ import {
   buildShareModel,
   canvasToBlob,
   renderShareCanvas,
+  renderOgCanvas,
   copyImageBlob,
   downloadBlob,
 } from '@/modules/battle-report/domain/share';
@@ -66,8 +67,8 @@ export function useBrShare(deps: BrShareDeps) {
 
   const sharing = ref(false);
   const shareStatus = ref('');
-  /** 把当前这场画成 PNG；没有选中的战斗返回 undefined。scale 2 是复制用的高清图，1 是保存分享时给链接预览的图（两边 1000 宽） */
-  const makeShareBlob = async (scale = 2): Promise<Blob | undefined> => {
+  /** 把当前这场画成 PNG；没有选中的战斗返回 undefined。full 是复制用的完整高清图，og 是保存分享时给链接预览的固定 1200×630 图（多的方和行省略） */
+  const makeShareBlob = async (kind: 'full' | 'og' = 'full'): Promise<Blob | undefined> => {
     const entry = current.value;
     if (!entry) return undefined;
     {
@@ -105,6 +106,7 @@ export function useBrShare(deps: BrShareDeps) {
           lostValue: i18n.t('br.pilots.lostValue'),
           morePeople: (count) => i18n.t('br.share.morePeople', { count }),
           morePilots: (count) => i18n.t('br.share.morePilots', { count }),
+          moreSides: (count) => i18n.t('br.share.moreSides', { count }),
         },
         rows: rows.value.map((row) => {
           const data = pilotData.value.get(row.id);
@@ -159,7 +161,9 @@ export function useBrShare(deps: BrShareDeps) {
         formatIsk: formatCompactPrice,
         formatDamage,
       });
-      return canvasToBlob(await renderShareCanvas(model, scale));
+      return canvasToBlob(
+        kind === 'og' ? await renderOgCanvas(model) : await renderShareCanvas(model, 2),
+      );
     }
   };
 

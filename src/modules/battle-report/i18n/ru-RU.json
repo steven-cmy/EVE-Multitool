@@ -152,6 +152,7 @@
       "iskLost": "Потери ISK",
       "duration": "Длительность",
       "morePilots": "ещё {count} пилотов",
+      "moreSides": "ещё сторон: {count}",
       "footer": "Создано в EVE Multitool · Данные: zKillboard, ESI"
     },
     "kills": {

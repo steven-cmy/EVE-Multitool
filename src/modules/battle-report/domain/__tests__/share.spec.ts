@@ -51,6 +51,7 @@ const input = (): ShareInput => ({
     lostValue: 'Loss',
     morePeople: (count) => `${count} more pilots`,
     morePilots: (count) => `+${count} pilots`,
+    moreSides: (count) => `+${count} sides`,
   },
   rows: [
     {
@@ -81,7 +82,7 @@ const input = (): ShareInput => ({
 });
 
 describe('buildShareModel', () => {
-  it('每拨一列：头部 ISK、统计、效率、最多 3 个势力（按人数排）加一行「还有 N 人」，两边行数一致，飞行员列表最多 15 行', () => {
+  it('每拨一列：头部 ISK、统计、效率、最多 3 个势力（按人数排）加一行「还有 N 人」，两边行数一致，飞行员列表完整不省略', () => {
     const model = buildShareModel(input());
     const side = model.columns[0]!;
     expect(side.headline).toBe('0.5M');
@@ -96,8 +97,7 @@ describe('buildShareModel', () => {
     });
     expect(side.groups[2]!.text).toBe('(6) Alliance 2');
     expect(side.groups[3]!.text).toBe('15 more pilots');
-    expect(side.pilots).toHaveLength(15);
-    expect(side.morePilots).toBe('+15 pilots');
+    expect(side.pilots).toHaveLength(30);
     expect(model.columns[1]!.efficiencyText).toBe('Eff —');
     expect(model.metrics).toHaveLength(4);
   });
@@ -119,7 +119,7 @@ describe('buildShareModel', () => {
     expect(pilots.slice(1).every((line) => !line.lossRow)).toBe(true);
   });
 
-  it('超过 15 行：损失价值大的排前面，同价值按伤害，多出的折成一行', () => {
+  it('生成图不省略：行再多也全带上，损失价值大的排前面，同价值按伤害', () => {
     const data = input();
     data.rows[0]!.pilots = [
       { ...pilot(1, 50), lostValue: 0, losses: 0 },
@@ -128,17 +128,16 @@ describe('buildShareModel', () => {
       ...Array.from({ length: 15 }, (_, i) => ({ ...pilot(10 + i, 5), lostValue: 0, losses: 0 })),
     ];
     const side = buildShareModel(data).columns[0]!;
-    expect(side.pilots).toHaveLength(15);
+    expect(side.pilots).toHaveLength(18);
     expect(side.pilots[0]!.name).toBe('Pilot 3');
     expect(side.pilots[1]!.name).toBe('Pilot 2');
     expect(side.pilots[2]!.name).toBe('Pilot 1');
-    expect(side.morePilots).toBe('+3 pilots');
   });
 
-  it('一行都不多时不出现折叠行', () => {
-    const data = input();
-    data.rows[0]!.pilots = data.rows[0]!.pilots.slice(0, 15);
-    expect(buildShareModel(data).columns[0]!.morePilots).toBe('');
+  it('预览图用的省略文字随模型带出', () => {
+    const model = buildShareModel(input());
+    expect(model.more.pilots(5)).toBe('+5 pilots');
+    expect(model.more.sides(1)).toBe('+1 sides');
   });
 
   it('图片不再带时间线柱图和说明，署名原样带上', () => {

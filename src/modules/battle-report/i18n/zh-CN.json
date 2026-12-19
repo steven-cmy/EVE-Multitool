@@ -152,6 +152,7 @@
       "iskLost": "ISK 损失",
       "duration": "持续时间",
       "morePilots": "另有 {count} 名飞行员",
+      "moreSides": "另有 {count} 方未显示",
       "footer": "由 EVE Multitool 生成 · 数据来自 zKillboard、ESI"
     },
     "kills": {

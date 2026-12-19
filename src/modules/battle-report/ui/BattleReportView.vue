@@ -1547,7 +1547,7 @@ const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> 
   return result.value !== null;
 };
 const { saving, saveStatus, saveError, save, openShare, requery } = useBrSnapshot({
-  makeShareImage: () => makeShareBlob(1),
+  makeShareImage: () => makeShareBlob('og'),
   operationPool,
   route,
   router,
