@@ -236,10 +236,10 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 
 ## 物品图标服务
 
-默认物品图标先走后端的图标路由 `https://api.itworks.cc/v1/icons`（`VITE_ICON_SERVICE_BASE`），失败回退独立图标服务 `https://icons.itworks.cc`（`VITE_ICON_SERVICE_FALLBACK_BASE`），再失败回退官方图片服务（设置在 `.env.production`，`.env.development` 可能不同）。这两个地址现在由同一个后端提供，接口说明见[图标服务文档](server/crates/mod-icons/README.md)。要换成别的服务或关闭（置空）：
+默认物品图标先走后端的图标路由 `https://api.itworks.cc/v1/icons`（`VITE_ICON_SERVICE_BASE`），失败回退独立图标主机名 `https://icons.itworks.cc`（`VITE_ICON_SERVICE_FALLBACK_BASE`），再失败回退官方图片服务（设置在 `.env.production`，`.env.development` 可能不同）。这两个地址现在由同一个后端提供，接口说明见[图标服务文档](server/crates/mod-icons/README.md)。要换成别的服务或关闭（置空）：
 
 - 环境变量（构建时）：`VITE_ICON_SERVICE_BASE`，服务地址，不带结尾斜杠。不设置或为空表示关闭。
-- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。前端只把 32、64、128、256 的请求发给图标服务，调用方没传时默认 64；其他尺寸直接走官方服务。渲染图、角色、军团和联盟仍用官方服务。
+- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。支持 32、64、128、256、512、1024（与官方图片服务的范围一致），调用方没传时默认 64。渲染图、角色、军团和联盟仍用官方服务。
 - 回退：图标加载失败时，`<img>` 会改用官方图片服务（同一 typeID 和 size），每张图只换一次。失败过的地址在本次页面会话内改用备用服务（`VITE_ICON_SERVICE_FALLBACK_BASE`），没有备用或备用也失败过则直接走官方；连续失败 8 次后暂停使用主服务 5 分钟。
 - CSP：要把该服务的域名加进 CSP 的 `img-src`。CSP 定义在 `vite.config.ts`（meta 标签），并且要与 `nginx-security.conf` 保持一致，`src/__tests__/csp.spec.ts` 会检查两者是否一致。
 

@@ -10,7 +10,7 @@
 #   APP_BASE_DOMAIN                基础域名（如 example.com），按约定拼出上面的服务地址（全部 https）：
 #                                    后端            https://api.<域名>
 #                                    图标服务（主）  https://api.<域名>/v1/icons   （后端自带的图标接口，与构建时默认一致）
-#                                    图标服务（备用）https://icons.<域名>          （独立图标服务，与构建时默认一致）
+#                                    图标服务（备用）https://icons.<域名>          （独立图标主机名，与构建时默认一致）
 #                                    状态页          https://status.<域名>/status/eve-multitool
 #                                  优先级：上面单独的变量 > APP_BASE_DOMAIN 拼出的值 > 构建时的 VITE_* 默认值。
 #                                  只用来拼这些服务地址，SSO 回调始终按当前页面域名生成，不受它影响。
