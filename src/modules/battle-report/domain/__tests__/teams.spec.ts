@@ -58,6 +58,43 @@ describe('团队用谁命名', () => {
     expect(leadingParty(['a:1', 'a:2'], pilots, nameOf)).toBe('a:2');
   });
 
+  it('人数一样时伤害高的优先，不看名字', () => {
+    const pilots = new Map([
+      ['a:1', 3],
+      ['a:2', 3],
+    ]);
+    const damage = new Map([
+      ['a:1', 900],
+      ['a:2', 100],
+    ]);
+    // 名字靠前的是 Alpha（a:2），但 Zulu（a:1）伤害更高
+    expect(leadingParty(['a:2', 'a:1'], pilots, nameOf, damage)).toBe('a:1');
+  });
+
+  it('人数和伤害都一样才取名字靠前的', () => {
+    const pilots = new Map([
+      ['a:1', 3],
+      ['a:2', 3],
+    ]);
+    const damage = new Map([
+      ['a:1', 500],
+      ['a:2', 500],
+    ]);
+    expect(leadingParty(['a:1', 'a:2'], pilots, nameOf, damage)).toBe('a:2');
+  });
+
+  it('人数多的伤害再低也先', () => {
+    const pilots = new Map([
+      ['a:1', 5],
+      ['a:2', 2],
+    ]);
+    const damage = new Map([
+      ['a:1', 10],
+      ['a:2', 9999],
+    ]);
+    expect(leadingParty(['a:2', 'a:1'], pilots, nameOf, damage)).toBe('a:1');
+  });
+
   it('NPC 只有整边只剩它时才算', () => {
     expect(leadingParty(['npc', 'a:1'], new Map([['npc', 50]]), nameOf)).toBe('a:1');
     expect(leadingParty(['npc'], new Map(), nameOf)).toBe('npc');

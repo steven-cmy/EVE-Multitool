@@ -12,16 +12,20 @@ export function compareTeams(
 }
 
 /**
- * 一个团队用谁命名：参与人数最多的联盟/军团，一样多时取名字靠前的。
+ * 一个团队用谁命名：参与人数最多的联盟/军团；人数一样时伤害高的优先，再一样才取名字靠前的。
  * NPC 只有在整边没有别人时才算。
  */
 export function leadingParty(
   parties: readonly PartyKey[],
   pilots: ReadonlyMap<PartyKey, number>,
   nameOf: (party: PartyKey) => string,
+  damage: ReadonlyMap<PartyKey, number> = new Map(),
 ): PartyKey | undefined {
   const players = parties.filter((party) => party !== NPC_PARTY);
   return [...(players.length ? players : parties)].sort(
-    (a, b) => (pilots.get(b) ?? 0) - (pilots.get(a) ?? 0) || nameOf(a).localeCompare(nameOf(b)),
+    (a, b) =>
+      (pilots.get(b) ?? 0) - (pilots.get(a) ?? 0) ||
+      (damage.get(b) ?? 0) - (damage.get(a) ?? 0) ||
+      nameOf(a).localeCompare(nameOf(b)),
   )[0];
 }
