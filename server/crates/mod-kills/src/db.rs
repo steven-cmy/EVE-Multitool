@@ -184,6 +184,20 @@ pub enum Side {
     Losses,
 }
 
+/// 实体查询的筛选：哪一侧，以及可选的只要某艘船。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntityFilter {
+    pub side: Side,
+    /// 只要该实体用这个舰船类型出手的击杀、和丢了这艘船的损失
+    pub ship: Option<i64>,
+}
+
+impl From<Side> for EntityFilter {
+    fn from(side: Side) -> Self {
+        Self { side, ship: None }
+    }
+}
+
 pub struct KillsDb {
     pub(crate) pool: SqlitePool,
     schema: OnceCell<()>,
@@ -1051,16 +1065,23 @@ impl KillsDb {
         &self,
         kind: EntityKind,
         id: i64,
-        side: Side,
+        filter: impl Into<EntityFilter>,
         from: i64,
         to: i64,
         limit: i64,
     ) -> Result<KillList, sqlx::Error> {
+        let EntityFilter { side, ship } = filter.into();
         self.ready().await?;
         let limit = limit.clamp(1, MAX_RESULT);
-        let victim = format!("{} = ?1", kind.victim_column());
+        // 指定舰船：受害者只算丢了这艘船的，攻击者只算该实体用这艘船出手的
+        let (victim_ship, attacker_ship) = if ship.is_some() {
+            (" AND victim_ship = ?5", " AND ship_type_id = ?5")
+        } else {
+            ("", "")
+        };
+        let victim = format!("{} = ?1{victim_ship}", kind.victim_column());
         let attacker = format!(
-            "kill_id IN (SELECT kill_id FROM kills_attacker WHERE {} = ?1)",
+            "kill_id IN (SELECT kill_id FROM kills_attacker WHERE {} = ?1{attacker_ship})",
             kind.attacker_column()
         );
         let condition = match side {
@@ -1068,15 +1089,17 @@ impl KillsDb {
             Side::Kills => attacker,
             Side::Losses => victim,
         };
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {KILL_COLUMNS} FROM kills_kill WHERE {condition} AND ts >= ?2 AND ts <= ?3 ORDER BY ts ASC, kill_id ASC LIMIT ?4"
         )))
         .bind(id)
         .bind(from)
         .bind(to)
-        .bind(limit + 1)
-        .fetch_all(&self.pool)
-        .await?;
+        .bind(limit + 1);
+        if let Some(ship) = ship {
+            query = query.bind(ship);
+        }
+        let rows = query.fetch_all(&self.pool).await?;
         self.load(rows, limit).await
     }
 

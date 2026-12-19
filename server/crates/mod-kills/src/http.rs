@@ -13,7 +13,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
-use crate::db::{EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
+use crate::db::{EntityFilter, EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
     Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillHeat, KillHeatSystem,
@@ -133,6 +133,8 @@ pub struct EntityQuery {
     /// `kills`（只要击杀）、`losses`（只要损失），不填是两者
     pub side: Option<String>,
     pub limit: Option<i64>,
+    /// 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失
+    pub ship_type_id: Option<i64>,
 }
 
 fn range(from: &str, to: &str) -> Result<(i64, i64), Response> {
@@ -255,7 +257,17 @@ async fn entity(
     };
     match state
         .db
-        .entity(kind, id, side, from, to, query.limit.unwrap_or(5000))
+        .entity(
+            kind,
+            id,
+            EntityFilter {
+                side,
+                ship: query.ship_type_id,
+            },
+            from,
+            to,
+            query.limit.unwrap_or(5000),
+        )
         .await
     {
         Ok(list) => cached(Json(list).into_response(), "public, max-age=30"),

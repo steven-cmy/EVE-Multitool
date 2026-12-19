@@ -295,6 +295,46 @@
         }
       }
     },
+    "/v1/intel/corporation/{id}/moves": {
+      "get": {
+        "tags": [],
+        "summary": "军团最近加入（仍在职）和最近离开的角色，来自 EveWho（它用 ESI 的批量归属接口轮询，日期准确）。\n每个军团缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。",
+        "operationId": "corporation_moves",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "军团 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "进出名单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpMoves"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "没有这个军团"
+          },
+          "502": {
+            "description": "EveWho 取不到，也没有缓存"
+          },
+          "503": {
+            "description": "后端没有启用这个来源"
+          }
+        }
+      }
+    },
     "/v1/kills/copresence/{id}": {
       "get": {
         "tags": [],
@@ -399,6 +439,19 @@
           {
             "name": "limit",
             "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ship_type_id",
+            "in": "path",
+            "description": "只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失",
             "required": true,
             "schema": {
               "type": [
@@ -1735,6 +1788,69 @@
           "systemId": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CorpMove": {
+        "type": "object",
+        "required": [
+          "id",
+          "start"
+        ],
+        "properties": {
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "离开的时间；仍在本军团的没有"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "角色 ID"
+          },
+          "start": {
+            "type": "string",
+            "description": "加入本军团的时间，`YYYY-MM-DDTHH:MM:SSZ`"
+          }
+        }
+      },
+      "CorpMoves": {
+        "type": "object",
+        "required": [
+          "joined",
+          "departed",
+          "fetchedAt",
+          "source"
+        ],
+        "properties": {
+          "departed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorpMove"
+            },
+            "description": "最近离开的角色，新到旧，最多 50 个"
+          },
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "取自 EveWho 的时间（秒）"
+          },
+          "joined": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorpMove"
+            },
+            "description": "最近加入且仍在军团的角色，新到旧，最多 50 个"
+          },
+          "source": {
+            "type": "string",
+            "description": "固定为 `evewho`"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "上游暂时取不到，这是过期的缓存"
           }
         }
       },

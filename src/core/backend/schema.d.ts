@@ -121,6 +121,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/intel/corporation/{id}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 军团最近加入（仍在职）和最近离开的角色，来自 EveWho（它用 ESI 的批量归属接口轮询，日期准确）。
+         *     每个军团缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。
+         */
+        get: operations["corporation_moves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/copresence/{id}": {
         parameters: {
             query?: never;
@@ -778,6 +798,32 @@ export interface components {
             residents: number;
             /** Format: int64 */
             systemId: number;
+        };
+        CorpMove: {
+            /** @description 离开的时间；仍在本军团的没有 */
+            end?: string | null;
+            /**
+             * Format: int64
+             * @description 角色 ID
+             */
+            id: number;
+            /** @description 加入本军团的时间，`YYYY-MM-DDTHH:MM:SSZ` */
+            start: string;
+        };
+        CorpMoves: {
+            /** @description 最近离开的角色，新到旧，最多 50 个 */
+            departed: components["schemas"]["CorpMove"][];
+            /**
+             * Format: int64
+             * @description 取自 EveWho 的时间（秒）
+             */
+            fetchedAt: number;
+            /** @description 最近加入且仍在军团的角色，新到旧，最多 50 个 */
+            joined: components["schemas"]["CorpMove"][];
+            /** @description 固定为 `evewho` */
+            source: string;
+            /** @description 上游暂时取不到，这是过期的缓存 */
+            stale?: boolean;
         };
         CreatedRoom: {
             /** @description 8 位房间码（A–Z、2–7），队员凭它加入 */
@@ -1680,6 +1726,50 @@ export interface operations {
             };
         };
     };
+    corporation_moves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 军团 id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 进出名单 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpMoves"];
+                };
+            };
+            /** @description 没有这个军团 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description EveWho 取不到，也没有缓存 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 后端没有启用这个来源 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     copresence: {
         parameters: {
             query?: never;
@@ -1726,6 +1816,8 @@ export interface operations {
                 /** @description `kills`（只要击杀）、`losses`（只要损失），不填是两者 */
                 side: string | null;
                 limit: number | null;
+                /** @description 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失 */
+                ship_type_id: number | null;
             };
             cookie?: never;
         };
