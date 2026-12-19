@@ -117,6 +117,12 @@ export const MAX_PILOTS = 15;
 
 export function buildShareModel(input: ShareInput): ShareModel {
   const { labels } = input;
+  // 两边势力行数取较大者对齐，不再固定留空行；有人被折起才多一行「还有 N 人」
+  const shownCount = Math.min(
+    MAX_GROUPS,
+    Math.max(0, ...input.rows.map((row) => row.groups.length)),
+  );
+  const anyHidden = input.rows.some((row) => row.groups.length > MAX_GROUPS);
   const columns: ShareColumn[] = input.rows.map((row) => {
     const { stats } = row;
     const ranked = [...row.groups].sort((a, b) => b.pilots - a.pilots);
@@ -128,12 +134,14 @@ export function buildShareModel(input: ShareInput): ShareModel {
       sub: group.sub,
     }));
     // 不够的用空行占位，最后一行留给「还有 N 人」
-    while (groups.length < MAX_GROUPS) groups.push({ icon: undefined, text: '', sub: '' });
-    groups.push({
-      icon: undefined,
-      text: hiddenPeople > 0 ? labels.morePeople(hiddenPeople) : '',
-      sub: '',
-    });
+    while (groups.length < shownCount) groups.push({ icon: undefined, text: '', sub: '' });
+    if (anyHidden) {
+      groups.push({
+        icon: undefined,
+        text: hiddenPeople > 0 ? labels.morePeople(hiddenPeople) : '',
+        sub: '',
+      });
+    }
     // 损失价值大的排前面，同价值按伤害
     const ordered = [...row.pilots].sort(
       (a, b) => b.lostValue - a.lostValue || b.damage - a.damage,
