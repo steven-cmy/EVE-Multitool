@@ -98,6 +98,8 @@ export interface Returned {
   now: number;
 }
 
+/** 虫洞追杀：挨打的一方没还过手时，追的一方之前至少已经打掉它这么多封 */
+const HUNT_MIN_KILLS = 2;
 const RETURN_MIN = 3;
 const RETURN_SHARE = 1 / 3;
 
@@ -191,6 +193,9 @@ export class FightJudge {
     const earlier = fightStats(before, assignment);
     const later = fightStats(now, assignment);
     const wormholes = [...before, ...now].every((kill) => isClosedWormhole(kill.solarSystemID));
+    // 追到了别的星系：这一回合的星系和上一回合的没有交集
+    const beforeSystems = new Set(before.map((kill) => kill.solarSystemID));
+    const moved = now.every((kill) => !beforeSystems.has(kill.solarSystemID));
     let best: (Fought & { total: number }) | undefined;
     const pairs = options.only ? [pairOf(...options.only)] : [...later.pairs.keys()];
     for (const pair of pairs) {
@@ -211,7 +216,8 @@ export class FightJudge {
       let ok = enough(rx, nowShare) && enough(ry, nowShare);
       // 两边都只回来 1 个人：只有新一回合就是这几个人在单挑时才算
       if (ok && rx.count === 1 && ry.count === 1) ok = rx.now <= 2 && ry.now <= 2;
-      // 虫洞里追杀：追的一方回来人数够，挨打的一方之前打过追的一方
+      // 虫洞里追杀：追的一方回来人数够；挨打的一方之前要么还过手，要么（追到了别的星系时）已经被追的一方
+      // 连着打掉至少 2 封（挨打的一方换了新人开船再被打掉，回来的人数为 0，但追的还是同一批人、打的还是同一拨）
       if (!ok && wormholes) {
         ok = (
           [
@@ -221,7 +227,8 @@ export class FightJudge {
         ).some(
           ([hunter, prey, r]) =>
             later.directed.has(`${hunter}>${prey}`) &&
-            earlier.directed.has(`${prey}>${hunter}`) &&
+            (earlier.directed.has(`${prey}>${hunter}`) ||
+              (moved && (earlier.directed.get(`${hunter}>${prey}`) ?? 0) >= HUNT_MIN_KILLS)) &&
             enough(r, nowShare),
         );
       }
