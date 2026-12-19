@@ -8,10 +8,10 @@ on:
   push:
     branches: [develop]
     tags: ['helper-v*']
-    paths: ['helper/**', 'capture.html', 'vite.capture.config.ts', 'src/modules/log-analysis/**', '.github/workflows/helper.yml']
+    paths: ['helper/**', 'capture.html', 'vite.capture.config.ts', 'scripts/third-party-notices.mjs', 'src/modules/log-analysis/**', '.github/workflows/helper.yml']
   pull_request:
     branches: [main, master, develop]
-    paths: ['helper/**', 'capture.html', 'vite.capture.config.ts', 'src/modules/log-analysis/**', '.github/workflows/helper.yml']
+    paths: ['helper/**', 'capture.html', 'vite.capture.config.ts', 'scripts/third-party-notices.mjs', 'src/modules/log-analysis/**', '.github/workflows/helper.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
             base="$BASE_SHA"
           fi
           if [[ -n "${base:-}" ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
-            if git diff --name-only "$base" "$GITHUB_SHA" | grep -qE '^(helper/|\.github/workflows/helper\.yml$)'; then heavy=true; else heavy=false; fi
+            if git diff --name-only "$base" "$GITHUB_SHA" | grep -qE '^(helper/|scripts/third-party-notices\.mjs$|\.github/workflows/helper\.yml$)'; then heavy=true; else heavy=false; fi
           fi
           echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
           echo "four-platform build: $heavy"
@@ -114,6 +114,8 @@ jobs:
       - name: Build
         working-directory: helper
         run: cargo build --release --target ${{ matrix.target }}
+      - name: License notices
+        run: node scripts/third-party-notices.mjs cargo --target ${{ matrix.target }} --out helper/THIRD-PARTY-NOTICES.txt helper/Cargo.toml
       - name: Package (zip)
         if: matrix.archive == 'zip'
         shell: pwsh
@@ -121,7 +123,8 @@ jobs:
           $dir = "eve-helper-${{ matrix.name }}"
           New-Item -ItemType Directory $dir | Out-Null
           Copy-Item "helper/target/${{ matrix.target }}/release/${{ matrix.exe }}" $dir
-          Copy-Item helper/README.md $dir
+          Copy-Item helper/README.md, LICENSE, NOTICE, helper/THIRD-PARTY-NOTICES.txt $dir
+          Copy-Item helper/capture/third-party-notices.txt "$dir/THIRD-PARTY-NOTICES-capture-page.txt"
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
           $hash = (Get-FileHash "$dir.zip" -Algorithm SHA256).Hash.ToLower()
           "$hash  $dir.zip" | Out-File -Encoding ascii "$dir.zip.sha256"
@@ -131,7 +134,8 @@ jobs:
           dir="eve-helper-${{ matrix.name }}"
           mkdir "$dir"
           cp "helper/target/${{ matrix.target }}/release/${{ matrix.exe }}" "$dir/"
-          cp helper/README.md "$dir/"
+          cp helper/README.md LICENSE NOTICE helper/THIRD-PARTY-NOTICES.txt "$dir/"
+          cp helper/capture/third-party-notices.txt "$dir/THIRD-PARTY-NOTICES-capture-page.txt"
           tar -czf "$dir.tar.gz" "$dir"
           shasum -a 256 "$dir.tar.gz" > "$dir.tar.gz.sha256"
       - uses: actions/upload-artifact@v7

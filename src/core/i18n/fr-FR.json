@@ -113,6 +113,8 @@
     "buildBody": "Vue 3 + Vite + Naive UI. Cache avec Dexie / IndexedDB ; les enregistrements du SDE utilisent le cache HTTP du navigateur.",
     "sourceTitle": "Code source",
     "sourceBody": "Le projet est hébergé sur GitHub. EVE Online, le logo EVE et toutes les ressources associées appartiennent à CCP hf. ; cet outil est un travail de fan indépendant.",
+    "licenseBody": "Code sous licence GPL-3.0-only ; les contenus de CCP en sont exclus.",
+    "thirdParty": "Mentions tierces",
     "chartsTitle": "Graphiques",
     "chartsBody": "Les graphiques de prix utilisent TradingView Lightweight Charts™, sous licence Apache 2.0.",
     "versionsTitle": "Versions des données",

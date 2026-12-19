@@ -78,5 +78,6 @@ server/target
 server/vendor/**/target
 
 # Capture page build and the helper app build output
+helper/THIRD-PARTY-NOTICES.txt
 dist-capture/
 helper/target/

@@ -27,6 +27,10 @@ helper for Firefox, Safari and other browsers.
 | Firefox and others that allow it | Start the helper, open the link it prints. The website page connects to `ws://127.0.0.1`. The browser may ask for permission to reach devices on this computer: allow it. |
 | Safari, or when the browser blocks the above | Open `http://127.0.0.1:47821/` (printed by the helper). This page is served by the helper itself and does the parsing and uploading; open the team view in another tab. Release builds include this page. |
 
+## License
+
+GPL-3.0-only. Release archives include `LICENSE`, `NOTICE` and the third-party notices.
+
 ## Run
 
 ```

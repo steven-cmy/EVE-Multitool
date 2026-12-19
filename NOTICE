@@ -1,0 +1,68 @@
+EVE-Multitool
+Copyright (C) 2025-2026 steven-cmy
+Source code: https://github.com/steven-cmy/EVE-Multitool
+
+The project's own source code is licensed under the GNU General Public License,
+version 3 only (SPDX: GPL-3.0-only). The license text is in the LICENSE file.
+
+The material listed below is NOT covered by that license. Each item keeps its own
+terms, and nothing in this project grants any right to it.
+
+1. CCP materials and data
+   EVE Online trademarks, images, icons (including public/ui-icons/ and
+   public/images/), screenshots and game data (including data derived from the
+   EVE Static Data Export and the fitting data from @eveshipfit/sde) belong to
+   CCP hf. and are used under the EVE Developer License Agreement:
+   https://developers.eveonline.com/license-agreement
+
+   (c) 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all
+   related logos and images are trademarks or registered trademarks of CCP hf.
+
+   This is a fan project. It is not affiliated with or endorsed by CCP hf.
+
+2. CCP fonts (src/app/assets/eve-fonts.css)
+   The fonts embedded in that file were converted from proprietary assets owned
+   by CCP. The Developer License Agreement does not mention fonts, and this
+   project holds no separate font license. They are included for visual style
+   only. We have no right to license or sublicense them: do not reuse them on the
+   strength of this repository. They will be removed if the rights holder asks.
+
+3. TurtleTools (server/vendor/turtletools/)
+   MIT License, Copyright (c) 2026 SentientTurtle, except the files that are
+   subject to the EVE Developer License Agreement. See LICENSE.md and VENDOR.md
+   in that directory.
+
+4. go-evepraisal
+   Some paste-format parsing rules and test samples in src/modules/appraisal/ are
+   ported from https://github.com/evepraisal/go-evepraisal :
+
+   MIT License
+
+   Copyright (c) 2017 Kevin McDonald
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+5. EVE University Wiki
+   Some formulas and figures (fixtures/*-wiki/) were checked against
+   https://wiki.eveuniversity.org/ , whose content is under CC BY-SA.
+
+6. Third-party libraries
+   Libraries bundled into the builds keep their own licenses. The builds carry
+   them in third-party-notices.txt (web pages) or THIRD-PARTY-NOTICES*.txt
+   (server image and helper app).

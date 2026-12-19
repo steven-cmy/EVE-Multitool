@@ -2,7 +2,7 @@
 name = "eve-helper"
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
+license = "GPL-3.0-only"
 publish = false
 description = "Follows the EVE Gamelogs folder and forwards combat lines to the browser over a local WebSocket"
 
