@@ -6,7 +6,7 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
-use sqlx::{Row, SqlitePool};
+use sqlx::{Connection, Row, SqliteConnection, SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::batch::{Entity, LocalKill};
@@ -201,7 +201,15 @@ impl From<Side> for EntityFilter {
 pub struct KillsDb {
     pub(crate) pool: SqlitePool,
     schema: OnceCell<()>,
+    /// 内存库（测试用）：连接被丢弃（比如查询被取消）后重新连上的是一个空库，
+    /// 所以另外开一个连接占着共享缓存的库，库才不会随池里的连接消失。
+    memory: Option<(
+        SqliteConnectOptions,
+        tokio::sync::Mutex<Option<SqliteConnection>>,
+    )>,
 }
+
+static MEMORY_DBS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// 归档回填每个事务写多少条。
 const ARCHIVE_BATCH: usize = 500;
@@ -222,10 +230,18 @@ impl KillsDb {
         Self::from_options(options, 4)
     }
 
-    /// 内存库（测试用）；内存库每个连接各自独立，所以只开一个连接。
+    /// 内存库（测试用）：每个实例一个命名的共享缓存库，池里只开一个连接，
+    /// 另有一个连接在第一次使用时打开并一直占着，防止库在池里的连接被丢弃时消失。
     pub fn in_memory() -> Self {
-        let options = SqliteConnectOptions::from_str("sqlite::memory:").expect("valid sqlite url");
-        Self::from_options(options, 1)
+        let id = MEMORY_DBS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let url = format!(
+            "sqlite:file:kills_mem_{}_{id}?mode=memory&cache=shared",
+            std::process::id()
+        );
+        let options = SqliteConnectOptions::from_str(&url).expect("valid sqlite url");
+        let mut db = Self::from_options(options.clone(), 1);
+        db.memory = Some((options, tokio::sync::Mutex::new(None)));
+        db
     }
 
     fn from_options(options: SqliteConnectOptions, connections: u32) -> Self {
@@ -235,12 +251,19 @@ impl KillsDb {
         Self {
             pool,
             schema: OnceCell::new(),
+            memory: None,
         }
     }
 
     pub async fn ready(&self) -> Result<(), sqlx::Error> {
         self.schema
             .get_or_try_init(|| async {
+                if let Some((options, keeper)) = &self.memory {
+                    let mut keeper = keeper.lock().await;
+                    if keeper.is_none() {
+                        *keeper = Some(SqliteConnection::connect_with(options).await?);
+                    }
+                }
                 let mut tx = self.pool.begin().await?;
                 for statement in SCHEMA {
                     sqlx::query(*statement).execute(&mut *tx).await?;
