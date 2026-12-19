@@ -226,7 +226,7 @@ For browser-specific or debug options, use the same flags supported by Playwrigh
 
 ## Icons
 
-UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/core/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Item icons are not bundled; see "External icon service" below.
+UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/core/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Item icons are not bundled; see "Item icon service" below.
 
 To update them, download `Utility.Icons.zip` from the [icons release](https://github.com/SentientTurtle/EVE-TurtleTools/releases) manually (about 49 MB, keep it outside the repo) and run:
 
@@ -236,13 +236,13 @@ npm run icons:ui -- path/to/Utility.Icons.zip
 
 Licensing: the icons are © CCP hf. All rights reserved, and are used under the [EVE Developer License Agreement](https://developers.eveonline.com/license-agreement). They are not covered by this project's license.
 
-## External icon service
+## Item icon service
 
-By default item icons come from the backend's icon route `https://api.itworks.cc/v1/icons` (`VITE_ICON_SERVICE_BASE`), then the standalone icon service `https://icons.itworks.cc` (`VITE_ICON_SERVICE_FALLBACK_BASE`), and finally the official image service (set in `.env.production`; `.env.development` may differ). To use another service, or disable it (empty value):
+By default item icons come from the backend's icon route `https://api.itworks.cc/v1/icons` (`VITE_ICON_SERVICE_BASE`), then the standalone icon service `https://icons.itworks.cc` (`VITE_ICON_SERVICE_FALLBACK_BASE`), and finally the official image service (set in `.env.production`; `.env.development` may differ). Both addresses are now served by the same backend; see the [icon service docs](server/crates/mod-icons/README.en.md) for the API. To use another service, or disable it (empty value):
 
 - Environment variable (build time): `VITE_ICON_SERVICE_BASE`, the service address without a trailing slash. Unset or empty means disabled.
-- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. The service supports sizes 32, 64, 128 and 256 only (default 64 when the caller gives none); other sizes (the official service goes up to 1024) go straight to the official service. Renders, characters, corporations and alliances still use the official service.
-- Fallback: if an icon fails to load, the `<img>` is switched once to the official image service (same typeID and size).
+- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. The frontend only sends sizes 32, 64, 128 and 256 to the icon service (default 64 when the caller gives none); other sizes go straight to the official service. Renders, characters, corporations and alliances still use the official service.
+- Fallback: if an icon fails to load, the `<img>` is switched once to the official image service (same typeID and size). For the rest of the page session an address that failed is replaced by the backup service (`VITE_ICON_SERVICE_FALLBACK_BASE`), or by the official one if there is no backup or it failed too; after 8 failures in a row the primary service is paused for 5 minutes.
 - CSP: add the service's origin to `img-src` in the CSP. It is defined in `vite.config.ts` (the meta tag) and must match `nginx-security.conf`; `src/__tests__/csp.spec.ts` checks that they agree.
 
 ## Project structure
