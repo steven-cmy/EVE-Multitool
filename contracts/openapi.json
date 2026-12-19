@@ -754,7 +754,7 @@
             }
           },
           "400": {
-            "description": "too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"
+            "description": "too_many_kills、bad_image（不是 2 MB 以内的 PNG）、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids）"
           },
           "429": {
             "description": "rate_limited：同一 IP 每小时最多 30 次"
@@ -791,6 +791,35 @@
           },
           "404": {
             "description": "没有这个码"
+          }
+        }
+      }
+    },
+    "/v1/kills/shares/{code}/image.png": {
+      "get": {
+        "tags": [],
+        "summary": "保存战报时带的分享图（PNG），给聊天软件做链接预览。快照不可变，可以长期缓存。",
+        "operationId": "get_share_image",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "保存时返回的 10 位码",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG 图片",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "没有这个码，或这份快照没存图"
           }
         }
       }
@@ -3034,6 +3063,13 @@
           "killIds"
         ],
         "properties": {
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "分享图：base64 编码的 PNG，解码后不超过 2 MB；可以不带"
+          },
           "killIds": {
             "type": "array",
             "items": {

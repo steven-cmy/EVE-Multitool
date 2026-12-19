@@ -103,7 +103,7 @@ const SCHEMA: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS kills_name_refresh ON kills_name (fetched_at) WHERE name IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS kills_name_search ON kills_name (kind, name COLLATE NOCASE) WHERE name IS NOT NULL",
     "CREATE TABLE IF NOT EXISTS kills_days (day TEXT PRIMARY KEY, size INTEGER NOT NULL, complete INTEGER NOT NULL, kills INTEGER NOT NULL, at INTEGER NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS kills_share (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, kill_count INTEGER NOT NULL, state TEXT NOT NULL, image BLOB)",
     "CREATE TABLE IF NOT EXISTS kills_share_kill (code TEXT NOT NULL, kill_id INTEGER NOT NULL, PRIMARY KEY (code, kill_id))",
     "CREATE INDEX IF NOT EXISTS kills_share_kill_id ON kills_share_kill (kill_id)",
     // 同地点活动用的按天缓存：day 是 UTC 日序号（时间戳 / 86400）
@@ -298,6 +298,18 @@ impl KillsDb {
                     )
                     .execute(&mut *tx)
                     .await?;
+                }
+                // 分享图是后加的列：旧库补上（旧快照没有图）
+                let share_columns = sqlx::query("PRAGMA table_info(kills_share)")
+                    .fetch_all(&mut *tx)
+                    .await?;
+                if !share_columns
+                    .iter()
+                    .any(|column| column.get::<String, _>(1) == "image")
+                {
+                    sqlx::query("ALTER TABLE kills_share ADD COLUMN image BLOB")
+                        .execute(&mut *tx)
+                        .await?;
                 }
                 // 旧库的 kills_days 没有 zKill 当日总数、上次取 zKill 索引的时间两列：补上，不清表
                 let day_columns = sqlx::query("PRAGMA table_info(kills_days)")
@@ -1210,16 +1222,18 @@ impl KillsDb {
         now: i64,
         state: &str,
         kill_ids: &[i64],
+        image: Option<&[u8]>,
     ) -> Result<bool, sqlx::Error> {
         self.ready().await?;
         let mut transaction = self.pool.begin().await?;
         let inserted = sqlx::query(
-            "INSERT OR IGNORE INTO kills_share (code, created_at, kill_count, state) VALUES (?,?,?,?)",
+            "INSERT OR IGNORE INTO kills_share (code, created_at, kill_count, state, image) VALUES (?,?,?,?,?)",
         )
         .bind(code)
         .bind(now)
         .bind(i64::try_from(kill_ids.len()).unwrap_or(i64::MAX))
         .bind(state)
+        .bind(image)
         .execute(&mut *transaction)
         .await?
         .rows_affected()
@@ -1236,6 +1250,16 @@ impl KillsDb {
         }
         transaction.commit().await?;
         Ok(true)
+    }
+
+    /// 快照的分享图；没有这个码或没存图都是 None。
+    pub async fn share_image(&self, code: &str) -> Result<Option<Vec<u8>>, sqlx::Error> {
+        self.ready().await?;
+        let row = sqlx::query("SELECT image FROM kills_share WHERE code = ?")
+            .bind(code)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.and_then(|row| row.get::<Option<Vec<u8>>, _>(0)))
     }
 
     pub async fn get_share(&self, code: &str) -> Result<Option<ShareRecord>, sqlx::Error> {

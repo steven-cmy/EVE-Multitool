@@ -334,6 +334,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/shares/{code}/image.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 保存战报时带的分享图（PNG），给聊天软件做链接预览。快照不可变，可以长期缓存。 */
+        get: operations["get_share_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/status": {
         parameters: {
             query?: never;
@@ -1297,6 +1314,8 @@ export interface components {
             code: string;
         };
         ShareRequest: {
+            /** @description 分享图：base64 编码的 PNG，解码后不超过 2 MB；可以不带 */
+            image?: string | null;
             /** @description 快照用到的全部击杀 ID，去重后 1 到 20000 个 */
             killIds: number[];
             /** @description 前端补上的、库里没有的击杀，最多 5000 封；ID 必须在 `killIds` 里 */
@@ -2077,7 +2096,7 @@ export interface operations {
                     "application/json": components["schemas"]["ShareCreated"];
                 };
             };
-            /** @description too_many_kills、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids） */
+            /** @description too_many_kills、bad_image（不是 2 MB 以内的 PNG）、state_too_large、too_many_new_kills、bad_state、invalid_kill、kill_not_listed 或 kills_missing（带缺的 ids） */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2115,6 +2134,36 @@ export interface operations {
                 };
             };
             /** @description 没有这个码 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_share_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 保存时返回的 10 位码 */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PNG 图片 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description 没有这个码，或这份快照没存图 */
             404: {
                 headers: {
                     [name: string]: unknown;

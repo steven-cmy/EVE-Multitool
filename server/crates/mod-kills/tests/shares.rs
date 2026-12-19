@@ -348,3 +348,106 @@ async fn missing_and_ids_are_batched_and_capped() {
         );
     }
 }
+
+async fn raw_get(
+    router: &Router,
+    path: &str,
+) -> (StatusCode, Option<String>, Option<String>, Vec<u8>) {
+    let response = router
+        .clone()
+        .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let kind = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    let cache = response
+        .headers()
+        .get("cache-control")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap()
+        .to_vec();
+    (status, kind, cache, bytes)
+}
+
+fn png_base64(extra: usize) -> (String, Vec<u8>) {
+    use base64::Engine;
+    let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+    bytes.extend(std::iter::repeat_n(7u8, extra));
+    (
+        base64::engine::general_purpose::STANDARD.encode(&bytes),
+        bytes,
+    )
+}
+
+#[tokio::test]
+async fn a_share_with_an_image_serves_it_as_a_long_cached_png() {
+    let db = seeded().await;
+    let router = router(&db);
+    let (image, bytes) = png_base64(300);
+    let (status, body, _) = send(
+        &router,
+        "POST",
+        "/shares",
+        Some(json!({"state": {"v": 1}, "killIds": [1, 2], "image": image})),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let code = body["code"].as_str().unwrap().to_owned();
+    let (status, kind, cache, served) =
+        raw_get(&router, &format!("/shares/{code}/image.png")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(kind.as_deref(), Some("image/png"));
+    assert_eq!(
+        cache.as_deref(),
+        Some("public, max-age=31536000, immutable")
+    );
+    assert_eq!(served, bytes);
+}
+
+#[tokio::test]
+async fn a_share_without_an_image_or_an_unknown_code_has_no_image() {
+    let db = seeded().await;
+    let router = router(&db);
+    let (_, body, _) = send(
+        &router,
+        "POST",
+        "/shares",
+        Some(json!({"state": {"v": 1}, "killIds": [1]})),
+        None,
+    )
+    .await;
+    let code = body["code"].as_str().unwrap().to_owned();
+    let (status, ..) = raw_get(&router, &format!("/shares/{code}/image.png")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, ..) = raw_get(&router, "/shares/nope/image.png").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_image_that_is_not_a_png_or_is_too_big_is_refused() {
+    use base64::Engine;
+    let db = seeded().await;
+    let router = router(&db);
+    let fake = base64::engine::general_purpose::STANDARD.encode(b"GIF89a not a png");
+    let (too_big, _) = png_base64(2 * 1024 * 1024);
+    for image in [fake, too_big, "!!!not base64!!!".to_owned()] {
+        let (status, body, _) = send(
+            &router,
+            "POST",
+            "/shares",
+            Some(json!({"state": {"v": 1}, "killIds": [1], "image": image})),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["error"], "bad_image");
+    }
+}
