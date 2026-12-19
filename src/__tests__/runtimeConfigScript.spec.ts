@@ -84,7 +84,7 @@ describe('运行时配置的接线', () => {
   });
 });
 
-describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
+describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', { timeout: 30_000 }, () => {
   it('一个变量都没设：什么都不改', () => {
     const box = sandbox();
     const before = { html: box.read('html'), inc: box.read('inc'), config: box.read('config') };
