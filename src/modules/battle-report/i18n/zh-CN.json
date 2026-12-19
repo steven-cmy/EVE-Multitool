@@ -51,6 +51,7 @@
       "none": "该时间附近没有找到遭遇。不足 5 分钟的击毁报告暂时还取不到。",
       "window": "在 {system} 搜索了 {from} 至 {to}（UTC）。",
       "isolated": "有 {count} 封击毁没有形成遭遇。",
+      "isolatedHint": "它们可能和这场有关；需要的话，在上方“追加源击杀”里手动加入。",
       "item": "{kills} 次击毁 · {isk} ISK",
       "internalIsolated": "其中 {count} 封是内部击杀。"
     },

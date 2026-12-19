@@ -51,6 +51,7 @@
       "none": "Aucun engagement trouvé à cette heure. Les killmails de moins de 5 minutes ne sont pas encore disponibles.",
       "window": "Recherche de {from} à {to} UTC dans {system}.",
       "isolated": "{count} kills n’ont formé aucun engagement.",
+      "isolatedHint": "Ils font peut-être partie de ce combat ; si c’est le cas, ajoutez-les à la main plus haut avec « Ajouter un kill source ».",
       "item": "{kills} kills · {isk} ISK",
       "internalIsolated": "Dont destructions internes : {count}."
     },
