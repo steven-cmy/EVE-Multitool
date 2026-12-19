@@ -111,7 +111,7 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', () => {
   it('nginx 只给带有效 share 码的 /battle-report 注入 og 标签，index.html 留有占位注释', () => {
     const nginx = readFileSync(`${root}nginx.conf`, 'utf8');
     expect(readFileSync(`${root}index.html`, 'utf8')).toContain('<!--og-meta-->');
-    expect(nginx).toContain('~^[0-9A-Za-z]{10}$ $arg_share;');
+    expect(nginx).toContain('"~^[0-9A-Za-z]{10}$" $arg_share;');
     const block = /location = \/battle-report \{([^}]*)\}/.exec(nginx)?.[1] ?? '';
     expect(block).toContain("sub_filter '<!--og-meta-->'");
     expect(nginx).toContain('og:image');
