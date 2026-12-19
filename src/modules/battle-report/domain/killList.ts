@@ -8,19 +8,19 @@ import { isEstimated } from './killValue';
 export const zkillKillUrl = (killmailID: number): string =>
   `https://zkillboard.com/kill/${killmailID}/`;
 
-/** 角色、军团、联盟在 zKillboard 上的页面（只是站点链接） */
-export const zkillEntityUrl = (
+/** 角色、军团、联盟在本站情报页的路径（和情报模块的路由一致，同页打开） */
+export const intelEntityPath = (
   category: 'character' | 'corporation' | 'alliance',
   id: number,
-): string => `https://zkillboard.com/${category}/${id}/`;
+): string => (category === 'character' ? `/intel/${id}` : `/intel/${category}/${id}`);
 
 /** 船型在 zKillboard 上的页面（没死过的船的图标用它） */
 export const zkillShipUrl = (shipTypeID: number): string =>
   `https://zkillboard.com/ship/${shipTypeID}/`;
 
-/** 联盟/军团键（a:123、c:456）对应的 zKillboard 页面 */
-export const zkillPartyUrl = (party: PartyKey): string =>
-  zkillEntityUrl(
+/** 联盟/军团键（a:123、c:456）对应的情报页路径 */
+export const intelPartyPath = (party: PartyKey): string =>
+  intelEntityPath(
     party.startsWith('a:') ? 'alliance' : party.startsWith('p:') ? 'character' : 'corporation',
     partyIdOf(party),
   );

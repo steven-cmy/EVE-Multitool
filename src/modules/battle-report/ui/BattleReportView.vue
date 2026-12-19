@@ -467,16 +467,14 @@
                       :category="partyCategory(group.party)"
                       :id="partyId(group.party)"
                       :size="24"
-                      :href="zkillPartyUrl(group.party)"
+                      :to="intelPartyPath(group.party)"
                     />
                     <span class="br-group-count">({{ group.pilots }})</span>
-                    <a
+                    <router-link
                       class="br-zk br-group-name"
                       draggable="false"
-                      :href="zkillPartyUrl(group.party)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      >{{ groupParts(row.id, group.party).main }}</a
+                      :to="intelPartyPath(group.party)"
+                      >{{ groupParts(row.id, group.party).main }}</router-link
                     >
                     <span
                       v-if="groupCorpIds(row.id, group.party).length"
@@ -488,13 +486,11 @@
                         :key="corpID"
                       >
                         <template v-if="i">, </template>
-                        <a
+                        <router-link
                           class="br-zk"
                           draggable="false"
-                          :href="zkillEntityUrl('corporation', corpID)"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          >{{ nameOf(corpID) }}</a
+                          :to="intelEntityPath('corporation', corpID)"
+                          >{{ nameOf(corpID) }}</router-link
                         >
                       </template>
                     </span>
@@ -715,33 +711,27 @@
                                   />
                                   <div class="br-pilot-text">
                                     <strong>
-                                      <a
+                                      <router-link
                                         class="br-zk"
-                                        :href="zkillEntityUrl('character', pilot.characterID)"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >{{ characterName(pilot.characterID) }}</a
+                                        :to="intelEntityPath('character', pilot.characterID)"
+                                        >{{ characterName(pilot.characterID) }}</router-link
                                       >
                                     </strong>
                                     <span class="br-muted br-pilot-org">
-                                      <a
+                                      <router-link
                                         v-if="pilot.allianceID"
                                         class="br-zk"
-                                        :href="zkillEntityUrl('alliance', pilot.allianceID)"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >{{ nameOf(pilot.allianceID) }}</a
+                                        :to="intelEntityPath('alliance', pilot.allianceID)"
+                                        >{{ nameOf(pilot.allianceID) }}</router-link
                                       >
                                       <template v-if="pilot.allianceID && pilot.corporationID">
                                         ·
                                       </template>
-                                      <a
+                                      <router-link
                                         v-if="pilot.corporationID"
                                         class="br-zk"
-                                        :href="zkillEntityUrl('corporation', pilot.corporationID)"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        >{{ nameOf(pilot.corporationID) }}</a
+                                        :to="intelEntityPath('corporation', pilot.corporationID)"
+                                        >{{ nameOf(pilot.corporationID) }}</router-link
                                       >
                                     </span>
                                     <span class="br-muted">
@@ -767,7 +757,7 @@
                                       :id="pilot.corporationID"
                                       :size="24"
                                       :title="entityNames.get(pilot.corporationID)"
-                                      :href="zkillEntityUrl('corporation', pilot.corporationID)"
+                                      :to="intelEntityPath('corporation', pilot.corporationID)"
                                     />
                                     <EveImage
                                       v-if="pilot.allianceID"
@@ -775,7 +765,7 @@
                                       :id="pilot.allianceID"
                                       :size="24"
                                       :title="entityNames.get(pilot.allianceID)"
-                                      :href="zkillEntityUrl('alliance', pilot.allianceID)"
+                                      :to="intelEntityPath('alliance', pilot.allianceID)"
                                     />
                                   </span>
                                 </div>
@@ -940,12 +930,10 @@
                       >
                         <EveImage category="types" :id="pilot.ships[0]" :size="24" />
                         <span class="br-bar-name">
-                          <a
+                          <router-link
                             class="br-zk"
-                            :href="zkillEntityUrl('character', pilot.characterID)"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            >{{ characterName(pilot.characterID) }}</a
+                            :to="intelEntityPath('character', pilot.characterID)"
+                            >{{ characterName(pilot.characterID) }}</router-link
                           >
                         </span>
                         <span class="br-bar-track">
@@ -1044,29 +1032,25 @@
                           >
                         </td>
                         <td class="br-victim">
-                          <a
+                          <router-link
                             v-if="row.victimCharacterID"
                             class="br-zk"
-                            :href="zkillEntityUrl('character', row.victimCharacterID)"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            :to="intelEntityPath('character', row.victimCharacterID)"
                             @click.stop
-                            ><strong>{{ characterName(row.victimCharacterID) }}</strong></a
+                            ><strong>{{ characterName(row.victimCharacterID) }}</strong></router-link
                           >
                           <div v-if="row.victimCorporationID">
                             <EveImage
                               category="corporations"
                               :id="row.victimCorporationID"
                               :size="20"
-                              :href="zkillEntityUrl('corporation', row.victimCorporationID)"
+                              :to="intelEntityPath('corporation', row.victimCorporationID)"
                             />
-                            <a
+                            <router-link
                               class="br-zk"
-                              :href="zkillEntityUrl('corporation', row.victimCorporationID)"
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              :to="intelEntityPath('corporation', row.victimCorporationID)"
                               @click.stop
-                              >{{ nameOf(row.victimCorporationID) }}</a
+                              >{{ nameOf(row.victimCorporationID) }}</router-link
                             >
                           </div>
                           <div v-if="row.victimAllianceID">
@@ -1074,15 +1058,13 @@
                               category="alliances"
                               :id="row.victimAllianceID"
                               :size="20"
-                              :href="zkillEntityUrl('alliance', row.victimAllianceID)"
+                              :to="intelEntityPath('alliance', row.victimAllianceID)"
                             />
-                            <a
+                            <router-link
                               class="br-zk"
-                              :href="zkillEntityUrl('alliance', row.victimAllianceID)"
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              :to="intelEntityPath('alliance', row.victimAllianceID)"
                               @click.stop
-                              >{{ nameOf(row.victimAllianceID) }}</a
+                              >{{ nameOf(row.victimAllianceID) }}</router-link
                             >
                           </div>
                           <template
@@ -1191,9 +1173,9 @@ import { isInternalKill, isNpcOnly } from '@/modules/battle-report/domain/engage
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import {
-  zkillEntityUrl,
+  intelEntityPath,
   zkillKillUrl,
-  zkillPartyUrl,
+  intelPartyPath,
   zkillShipUrl,
 } from '@/modules/battle-report/domain/killList';
 import { EXCLUDED_SIDE } from '@/modules/battle-report/domain/sides';
