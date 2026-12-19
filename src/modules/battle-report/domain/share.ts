@@ -196,27 +196,27 @@ export function buildShareModel(input: ShareInput): ShareModel {
   };
 }
 
-/** 一边的宽度：两边并排共 1200 逻辑像素，单边 640，三边及以上每列 560 */
-const WIDTH_TWO = 1200;
-const WIDTH_ONE = 640;
-const COL_MANY = 560;
-const COL_GAP = 16;
-const PAD = 16;
-const HEADER_HEIGHT = 92;
-const COL_HEAD = 112;
-const GROUP_ROW = 30;
-const PILOT_HEAD = 26;
-const PILOT_ROW = 48;
+/** 一边的宽度：为手机聊天里缩小着看设计。两边并排共 900 逻辑像素，单边 480，三边及以上每列 440 */
+const WIDTH_TWO = 900;
+const WIDTH_ONE = 480;
+const COL_MANY = 440;
+const COL_GAP = 8;
+const PAD = 8;
+const HEADER_HEIGHT = 72;
+const COL_HEAD = 104;
+const GROUP_ROW = 26;
+const PILOT_HEAD = 22;
+const PILOT_ROW = 40;
 const FONT =
   '"Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
 
 const BG = '#0a1118';
 const PANEL = '#111d27';
 const PANEL_ALT = '#0e1822';
-const LOSS_ROW = 'rgba(232, 80, 80, 0.16)';
+const LOSS_ROW = 'rgba(232, 80, 80, 0.18)';
 const LINE = '#25404f';
-const TEXT = '#d3dee7';
-const MUTED = '#7e94a2';
+const TEXT = '#e4edf3';
+const MUTED = '#8ea4b2';
 const ACCENT = '#f0a830';
 const DANGER = '#e8744a';
 const LOSS_TEXT = '#ff6b6b';
@@ -231,11 +231,11 @@ export function ellipsize(ctx: CanvasRenderingContext2D, text: string, maxWidth:
 
 const columnHeight = (column: ShareColumn): number =>
   COL_HEAD +
-  (column.groups.length ? 6 + column.groups.length * GROUP_ROW + 6 : 0) +
+  (column.groups.length ? 4 + column.groups.length * GROUP_ROW + 4 : 0) +
   PILOT_HEAD +
   column.pilots.length * PILOT_ROW +
-  (column.morePilots ? 30 : 0) +
-  8;
+  (column.morePilots ? 26 : 0) +
+  6;
 
 export const shareWidth = (model: ShareModel): number => {
   const count = model.columns.length;
@@ -251,7 +251,7 @@ const columnWidth = (model: ShareModel): number => {
 
 export function shareHeight(model: ShareModel): number {
   const tallest = Math.max(0, ...model.columns.map(columnHeight));
-  return HEADER_HEIGHT + tallest + 10 + 34;
+  return HEADER_HEIGHT + tallest + 8 + 26;
 }
 
 /** 加载一张图标；失败（网络、跨域）返回 undefined，调用方留空位 */
@@ -270,9 +270,9 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
   const urls = new Set<string>();
   for (const column of model.columns) {
     for (const group of column.groups) if (group.icon) urls.add(group.icon);
+    // 紧凑版每行只画舰船图标；军团、联盟图标不画
     for (const pilot of column.pilots) {
-      for (const url of [pilot.shipIcon, pilot.corpIcon, pilot.allianceIcon, pilot.badgeUrl])
-        if (url) urls.add(url);
+      for (const url of [pilot.shipIcon, pilot.badgeUrl]) if (url) urls.add(url);
     }
   }
   const loaded = new Map<string, HTMLImageElement | undefined>(
@@ -311,28 +311,28 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
 
   // 顶部：位置与时间，右边几个大数字
   ctx.fillStyle = PANEL;
-  ctx.fillRect(PAD, 12, inner, HEADER_HEIGHT - 16);
+  ctx.fillRect(PAD, 8, inner, HEADER_HEIGHT - 12);
   ctx.fillStyle = ACCENT;
-  ctx.fillRect(PAD, 12, 4, HEADER_HEIGHT - 16);
+  ctx.fillRect(PAD, 8, 4, HEADER_HEIGHT - 12);
   ctx.textAlign = 'left';
   ctx.fillStyle = TEXT;
-  ctx.font = `700 28px ${FONT}`;
-  const titleWidth = Math.min(inner * 0.4, 520);
-  ctx.fillText(ellipsize(ctx, model.title, titleWidth), PAD + 18, 50);
+  ctx.font = `700 24px ${FONT}`;
+  const titleWidth = Math.min(inner * 0.42, 420);
+  ctx.fillText(ellipsize(ctx, model.title, titleWidth), PAD + 14, 38);
   ctx.fillStyle = MUTED;
-  ctx.font = `400 17px ${FONT}`;
-  ctx.fillText(ellipsize(ctx, model.subtitle, titleWidth), PAD + 18, 78);
-  const metricArea = inner - titleWidth - 50;
+  ctx.font = `400 15px ${FONT}`;
+  ctx.fillText(ellipsize(ctx, model.subtitle, titleWidth), PAD + 14, 60);
+  const metricArea = inner - titleWidth - 36;
   const metricWidth = metricArea / Math.max(1, model.metrics.length);
   model.metrics.forEach((metric, index) => {
-    const cx = PAD + 18 + titleWidth + 30 + metricWidth * (index + 0.5);
+    const cx = PAD + 14 + titleWidth + 22 + metricWidth * (index + 0.5);
     ctx.textAlign = 'center';
     ctx.fillStyle = index === 0 ? ACCENT : index === 1 ? DANGER : TEXT;
-    ctx.font = `700 34px ${FONT}`;
-    ctx.fillText(ellipsize(ctx, metric.value, metricWidth - 8), cx, 56);
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText(ellipsize(ctx, metric.value, metricWidth - 6), cx, 40);
     ctx.fillStyle = MUTED;
-    ctx.font = `400 16px ${FONT}`;
-    ctx.fillText(ellipsize(ctx, metric.label, metricWidth - 8), cx, 80);
+    ctx.font = `400 14px ${FONT}`;
+    ctx.fillText(ellipsize(ctx, metric.label, metricWidth - 6), cx, 60);
   });
 
   const top = HEADER_HEIGHT;
@@ -347,88 +347,82 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
     // 第一行：拨名；右边是损失 ISK 大字
     ctx.textAlign = 'right';
     ctx.fillStyle = column.color;
-    ctx.font = `700 30px ${FONT}`;
-    ctx.fillText(column.headline, x + colWidth - 12, top + 40);
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText(column.headline, x + colWidth - 10, top + 32);
     const headWidth = ctx.measureText(column.headline).width;
     ctx.textAlign = 'left';
     ctx.fillStyle = TEXT;
-    ctx.font = `700 22px ${FONT}`;
-    ctx.fillText(ellipsize(ctx, column.label, colWidth - 24 - headWidth - 8), x + 12, top + 38);
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText(ellipsize(ctx, column.label, colWidth - 20 - headWidth - 8), x + 10, top + 30);
 
-    // 四项小统计排成一行
+    // 四项小统计排成一行：数值在上，名称在下
     const small = column.stats.slice(0, 4);
-    const cell = (colWidth - 24) / Math.max(1, small.length);
+    const cell = (colWidth - 20) / Math.max(1, small.length);
     small.forEach((stat, i) => {
-      const sx = x + 12 + i * cell;
+      const sx = x + 10 + i * cell;
       ctx.textAlign = 'left';
       ctx.fillStyle = TEXT;
-      ctx.font = `600 18px ${FONT}`;
-      const value = ellipsize(ctx, stat.value, cell - 8);
-      ctx.fillText(value, sx, top + 66);
-      const valueWidth = ctx.measureText(value).width;
+      ctx.font = `600 17px ${FONT}`;
+      ctx.fillText(ellipsize(ctx, stat.value, cell - 6), sx, top + 54);
       ctx.fillStyle = MUTED;
-      ctx.font = `400 14px ${FONT}`;
-      ctx.fillText(
-        ellipsize(ctx, stat.label, cell - valueWidth - 12),
-        sx + valueWidth + 4,
-        top + 66,
-      );
+      ctx.font = `400 12px ${FONT}`;
+      ctx.fillText(ellipsize(ctx, stat.label, cell - 6), sx, top + 68);
     });
 
     // 效率条
-    const barY = top + 78;
+    const barY = top + 76;
     ctx.fillStyle = PANEL_ALT;
-    ctx.fillRect(x + 12, barY, colWidth - 24, 22);
+    ctx.fillRect(x + 10, barY, colWidth - 20, 20);
     if (column.efficiency !== null) {
       ctx.fillStyle = column.color;
       ctx.globalAlpha = 0.55;
-      ctx.fillRect(x + 12, barY, (colWidth - 24) * Math.min(1, Math.max(0, column.efficiency)), 22);
+      ctx.fillRect(x + 10, barY, (colWidth - 20) * Math.min(1, Math.max(0, column.efficiency)), 20);
       ctx.globalAlpha = 1;
     }
     ctx.fillStyle = TEXT;
-    ctx.font = `500 15px ${FONT}`;
+    ctx.font = `500 14px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(column.efficiencyText, x + colWidth / 2, barY + 16);
+    ctx.fillText(column.efficiencyText, x + colWidth / 2, barY + 15);
 
     let y = top + COL_HEAD;
     ctx.textAlign = 'left';
     if (column.groups.length) {
-      y += 6;
+      y += 4;
       for (const group of column.groups) {
         if (!group.text) {
           y += GROUP_ROW;
           continue;
         }
-        icon(ctx, group.icon, x + 12, y + 2, 26);
+        icon(ctx, group.icon, x + 10, y + 2, 22);
         ctx.fillStyle = TEXT;
-        ctx.font = `500 18px ${FONT}`;
-        const text = ellipsize(ctx, group.text, colWidth - 64);
-        ctx.fillText(text, x + 46, y + 21);
+        ctx.font = `500 16px ${FONT}`;
+        const text = ellipsize(ctx, group.text, colWidth - 50);
+        ctx.fillText(text, x + 38, y + 18);
         if (group.sub) {
           const used = ctx.measureText(text).width;
           ctx.fillStyle = MUTED;
-          ctx.font = `400 15px ${FONT}`;
+          ctx.font = `400 13px ${FONT}`;
           ctx.fillText(
-            ellipsize(ctx, `· ${group.sub}`, Math.max(0, colWidth - 64 - used - 8)),
-            x + 46 + used + 8,
-            y + 21,
+            ellipsize(ctx, `· ${group.sub}`, Math.max(0, colWidth - 50 - used - 6)),
+            x + 38 + used + 6,
+            y + 18,
           );
         }
         y += GROUP_ROW;
       }
-      y += 6;
+      y += 4;
     }
 
     // 飞行员表头
     ctx.fillStyle = PANEL_ALT;
     ctx.fillRect(x, y, colWidth, PILOT_HEAD);
     ctx.fillStyle = MUTED;
-    ctx.font = `600 14px ${FONT}`;
-    const rightDmg = x + colWidth - 12 - 64 - 6;
-    const rightLost = rightDmg - 118;
+    ctx.font = `600 13px ${FONT}`;
+    const rightDmg = x + colWidth - 10;
+    const rightLost = rightDmg - 112;
     ctx.textAlign = 'right';
-    ctx.fillText(column.heads.lost, rightLost, y + 19);
-    ctx.fillText(column.heads.damage, rightDmg, y + 19);
+    ctx.fillText(column.heads.lost, rightLost, y + 16);
+    ctx.fillText(column.heads.damage, rightDmg, y + 16);
     y += PILOT_HEAD;
 
     column.pilots.forEach((pilot, row) => {
@@ -439,71 +433,53 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
         ctx.fillStyle = PANEL_ALT;
         ctx.fillRect(x, y, colWidth, PILOT_ROW);
       }
-      icon(ctx, pilot.shipIcon, x + 8, y + 6, 36);
+      icon(ctx, pilot.shipIcon, x + 6, y + 4, 32);
       ctx.textAlign = 'left';
       ctx.fillStyle = TEXT;
-      ctx.font = `600 20px ${FONT}`;
-      const nameMax = rightLost - 90 - (x + 52);
-      const nameText = ellipsize(ctx, pilot.name, nameMax - 40);
-      ctx.fillText(nameText, x + 52, y + 22);
+      ctx.font = `600 18px ${FONT}`;
+      const nameMax = rightLost - 70 - (x + 44);
+      const nameText = ellipsize(ctx, pilot.name, nameMax - 30);
+      ctx.fillText(nameText, x + 44, y + 19);
       if (pilot.badgeUrl || pilot.badgeText) {
-        const badgeX = x + 52 + ctx.measureText(nameText).width + 6;
+        const badgeX = x + 44 + ctx.measureText(nameText).width + 5;
         const badge = pilot.badgeUrl ? loaded.get(pilot.badgeUrl) : undefined;
         if (badge) {
-          ctx.drawImage(badge, badgeX, y + 7, 16, 16);
+          ctx.drawImage(badge, badgeX, y + 6, 14, 14);
         } else if (pilot.badgeText) {
           ctx.fillStyle = ACCENT;
-          ctx.font = `700 14px ${FONT}`;
-          ctx.fillText(pilot.badgeText, badgeX, y + 22);
+          ctx.font = `700 13px ${FONT}`;
+          ctx.fillText(pilot.badgeText, badgeX, y + 19);
           ctx.fillStyle = TEXT;
-          ctx.font = `600 20px ${FONT}`;
+          ctx.font = `600 18px ${FONT}`;
         }
       }
-      // 第二行：舰船（损失时红色）· 军团联盟
-      ctx.font = `400 16px ${FONT}`;
-      let subX = x + 52;
-      if (pilot.lossRow && pilot.ship) {
-        const ship = ellipsize(ctx, pilot.ship, nameMax);
-        ctx.fillStyle = LOSS_TEXT;
-        ctx.fillText(ship, subX, y + 41);
-        subX += ctx.measureText(ship).width;
-        if (pilot.org) {
-          ctx.fillStyle = MUTED;
-          ctx.fillText(
-            ellipsize(ctx, ` · ${pilot.org}`, Math.max(0, nameMax - (subX - (x + 52)))),
-            subX,
-            y + 41,
-          );
-        }
-      } else {
-        ctx.fillStyle = MUTED;
-        ctx.fillText(ellipsize(ctx, pilot.sub, nameMax), subX, y + 41);
-      }
+      // 第二行：只写舰船（损失时红色）；军团联盟不占版面，页面上能看
+      ctx.font = `400 14px ${FONT}`;
+      ctx.fillStyle = pilot.lossRow ? LOSS_TEXT : MUTED;
+      ctx.fillText(ellipsize(ctx, pilot.ship || pilot.sub, nameMax), x + 44, y + 35);
       ctx.textAlign = 'right';
       if (pilot.lost) {
         ctx.fillStyle = pilot.lossRow ? LOSS_TEXT : DANGER;
-        ctx.font = `600 19px ${FONT}`;
-        ctx.fillText(pilot.lost, rightLost, y + 30);
+        ctx.font = `600 17px ${FONT}`;
+        ctx.fillText(pilot.lost, rightLost, y + 26);
       }
       ctx.fillStyle = TEXT;
-      ctx.font = `400 17px ${FONT}`;
-      ctx.fillText(pilot.damage, rightDmg + 4, y + 30);
-      icon(ctx, pilot.corpIcon, x + colWidth - 12 - 56, y + 10, 28);
-      icon(ctx, pilot.allianceIcon, x + colWidth - 12 - 28, y + 10, 28);
+      ctx.font = `400 15px ${FONT}`;
+      ctx.fillText(pilot.damage, rightDmg, y + 26);
       y += PILOT_ROW;
     });
     if (column.morePilots) {
       ctx.textAlign = 'left';
       ctx.fillStyle = MUTED;
-      ctx.font = `400 16px ${FONT}`;
-      ctx.fillText(column.morePilots, x + 12, y + 21);
+      ctx.font = `400 14px ${FONT}`;
+      ctx.fillText(column.morePilots, x + 10, y + 18);
     }
   });
 
   ctx.textAlign = 'right';
   ctx.fillStyle = MUTED;
-  ctx.font = `400 13px ${FONT}`;
-  ctx.fillText(ellipsize(ctx, model.footer, inner), width - PAD, height - 12);
+  ctx.font = `400 12px ${FONT}`;
+  ctx.fillText(ellipsize(ctx, model.footer, inner), width - PAD, height - 9);
   return canvas;
 }
 
