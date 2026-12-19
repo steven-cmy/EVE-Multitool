@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import SecurityTag from '@/modules/map/ui/SecurityTag.vue';
+import IntelSecurity from './IntelSecurity.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { recentRows, type RecentMode } from '../domain/ships';
@@ -86,7 +86,7 @@ const victimName = (row: (typeof rows.value)[number]) => {
         <tr v-for="row in rows" :key="row.kill.killmailID" :class="{ 'intel-loss': row.loss }">
           <td class="num">{{ time(row.kill.time) }}</td>
           <td>
-            <SecurityTag
+            <IntelSecurity
               v-if="securityOf(row.kill.solarSystemID) !== undefined"
               :security="securityOf(row.kill.solarSystemID)!"
             />
