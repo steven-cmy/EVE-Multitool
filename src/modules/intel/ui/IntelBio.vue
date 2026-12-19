@@ -6,7 +6,8 @@ import { intelRoute } from './route';
 /** 角色或军团简介：用解析后的节点渲染，不使用 v-html */
 const props = defineProps<{ text?: string }>();
 const nodes = computed(() => parseBio(props.text));
-const style = (node: { bold?: boolean; italic?: boolean; underline?: boolean }) => ({
+const style = (node: { bold?: boolean; italic?: boolean; underline?: boolean; color?: string }) => ({
+  color: node.color,
   fontWeight: node.bold ? '600' : undefined,
   fontStyle: node.italic ? 'italic' : undefined,
   textDecoration: node.underline ? 'underline' : undefined,

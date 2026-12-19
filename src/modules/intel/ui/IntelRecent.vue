@@ -21,6 +21,8 @@ const props = defineProps<{
   nameOf: (entity: number) => string;
   systemName: (system: number) => string;
   securityOf: (system: number) => number | undefined;
+  /** 舰船页：本方只列开这艘船的飞行员 */
+  ship?: number;
 }>();
 
 const { t } = useI18n();
@@ -29,7 +31,12 @@ const { nameOf: typeName } = useTypeNames();
 const mode = ref<RecentMode>('all');
 
 const rows = computed(() =>
-  props.kills.data ? recentRows(props.kills.data.kills, props.id, props.field, mode.value) : [],
+  props.kills.data
+    ? recentRows(props.kills.data.kills, props.id, props.field, mode.value).map((row) => ({
+        ...row,
+        mine: props.ship ? row.mine.filter((pilot) => pilot.shipTypeID === props.ship) : row.mine,
+      }))
+    : [],
 );
 const time = (value: string) => value.slice(0, 16).replace('T', ' ');
 const victimLink = (row: (typeof rows.value)[number]) => {

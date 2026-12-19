@@ -11,13 +11,13 @@ describe('parseBio', () => {
     expect(parseBio('   ')).toEqual([{ type: 'text', text: '   ' }]);
   });
 
-  it('保留换行和粗斜下划线，丢掉 font 的颜色和大小', () => {
+  it('保留换行、粗斜下划线和字体颜色，丢掉字号', () => {
     const nodes = parseBio(
       '<font size="14" color="#ffff0000">Hello <b>bold</b></font><br><i>it</i> <u>under</u>',
     );
     expect(nodes).toEqual([
-      { type: 'text', text: 'Hello ' },
-      { type: 'text', text: 'bold', bold: true },
+      { type: 'text', text: 'Hello ', color: '#ff0000' },
+      { type: 'text', text: 'bold', bold: true, color: '#ff0000' },
       { type: 'br' },
       { type: 'text', text: 'it', italic: true },
       { type: 'text', text: ' ' },
@@ -87,5 +87,15 @@ describe('parseBio', () => {
   it('残缺的标签不会把后面的文字吃掉或抛错', () => {
     expect(texts('before <b>bold')).toBe('before bold');
     expect(texts('x <a href="http://a.example/')).toBe('x ');
+  });
+  it('keeps only valid font colours', () => {
+    const nodes = parseBio('<font size="14" color="#ffff0000">red</font> <font color="red;x">plain</font> <font color="#00ff00">green</font>');
+    expect(nodes.filter((n) => n.type === 'text').map((n) => [n.type === 'text' && n.text, (n as { color?: string }).color])).toEqual([
+      ['red', '#ff0000'],
+      [' ', undefined],
+      ['plain', undefined],
+      [' ', undefined],
+      ['green', '#00ff00'],
+    ]);
   });
 });

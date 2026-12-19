@@ -190,6 +190,7 @@ const asOf = computed(() => ship.value.at);
 
     <IntelRecent
       :id="id"
+      :ship="type"
       :field="field"
       :kills="killsBlock"
       :source="sampleSource"

@@ -65,6 +65,7 @@ export function useIntelShip(
   const load = async (kind: EntityKind, id: number, type: number) => {
     const mine = ++run;
     ship.value = pending();
+    void resolveNames([id]);
     const field = `${kind}ID` as const;
     try {
       const coverage = await killsCoverage();

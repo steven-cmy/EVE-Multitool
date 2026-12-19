@@ -11,6 +11,8 @@ export interface BioStyle {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  /** 字体颜色，只接受 #RRGGBB（游戏里的 #AARRGGBB 去掉透明度） */
+  color?: string;
 }
 
 export type BioNode =
@@ -61,6 +63,12 @@ function unwrapPython(raw: string): string {
   });
 }
 
+/** 只认 #RRGGBB 和 #AARRGGBB，其余一律不要，免得把任意样式带进页面 */
+export function fontColor(value: string | undefined): string | undefined {
+  const match = /^#(?:[0-9a-f]{2})?([0-9a-f]{6})$/i.exec(value ?? '');
+  return match ? `#${match[1]!.toLowerCase()}` : undefined;
+}
+
 const attribute = (attrs: string, name: string): string | undefined => {
   const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(attrs);
   const value = match?.[1] ?? match?.[2] ?? match?.[3];
@@ -98,6 +106,7 @@ export function parseBio(raw: string | undefined): BioNode[] {
   const source = unwrapPython(raw);
   const nodes: BioNode[] = [];
   const style = { b: 0, i: 0, u: 0 };
+  const colors: (string | undefined)[] = [];
   let link: { target: Target; text: string } | undefined;
   let skipUntil: string | undefined;
 
@@ -105,6 +114,7 @@ export function parseBio(raw: string | undefined): BioNode[] {
     ...(style.b > 0 ? { bold: true } : {}),
     ...(style.i > 0 ? { italic: true } : {}),
     ...(style.u > 0 ? { underline: true } : {}),
+    ...(colors[colors.length - 1] ? { color: colors[colors.length - 1] } : {}),
   });
   const lineBreak = () => {
     let run = 0;
@@ -160,6 +170,10 @@ export function parseBio(raw: string | undefined): BioNode[] {
         break;
       case 'u':
         style.u = Math.max(0, style.u + (closing ? -1 : 1));
+        break;
+      case 'font':
+        if (closing) colors.pop();
+        else colors.push(fontColor(attribute(match[3] ?? '', 'color')));
         break;
       case 'a':
         if (closing) closeLink();
