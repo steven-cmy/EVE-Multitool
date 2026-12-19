@@ -274,6 +274,17 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/modules/industry/domain/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]`（`bpc=1` 表示蓝图副本，流程上限取传入的 runs，发明工具的“送去制造”用它）。`type` 永远是产物，不是蓝图。其它活动用 `src/modules/industry/domain/jobs/<活动>/entry.ts` 里的入口函数（`researchLocation`、`copyingLocation`、`inventionLocation`、`reverseLocation`、`reactionLocation`）打开，它们现在返回 `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…`（活动解析与标签切换在 `src/modules/industry/domain/activities.ts`，各活动面板在 `src/modules/industry/ui/Activities/`）。
 9. 所有 ISK 金额都必须用 `PriceText`（`src/shared/price/PriceText.vue`）按会计格式显示：模板里写 `<PriceText :value="price" />`，表格 `render` 里写 `h(PriceText, { value })`（该列加 `align: 'right'`）。`ISK` 前缀靠左、数值靠右，固定两位小数；千分位和小数点随界面语言（`Intl.NumberFormat`，强制分组，所以西班牙语四位数也分组）；空值或非有限数显示 `—`；负数保留前置负号。前缀和千分位符号用 CSS 绘制（`user-select: none`，不在 DOM 文本里），因此复制价格得到的是纯数值，例如 `1234567.89`。属性：`compact`（M/B 紧凑写法，仅用于空间极紧处，如装配窗口的价格按钮）、`inline`（用在句子中间）、`currency`（传空字符串则不显示前缀）。价格列要留足宽度（约 170px）。放不下组件的纯文本场合（`title`、图表标签、拼接字符串）用 `src/shared/price/format.ts` 的 `formatPrice(value, locale)`，非价格的数量/体积用 `formatQuantity`。不要自己对价格调用 `toLocaleString` 或 `toFixed`。
 
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [后端部署](deploy/nas/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
+| [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标 |
+| [日志 helper](helper/README.md)（英文） | 在本机读取游戏日志、交给浏览器的小程序 |
+| [工业夹具](fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |
+| [制造手算夹具](fixtures/manufacturing-hand/README.md) | 改装件和 T2 制造的手算测试数据 |
+| [图标生成器来源](server/vendor/turtletools/VENDOR.md)（英文） | 随仓库附带的第三方生成器：版本与更新方法 |
+
 ## 特别鸣谢
 
 数据与服务：

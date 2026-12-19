@@ -276,6 +276,17 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 8. To let another page open the Industry tool with an item, use `industryImportLocation` (`src/modules/industry/domain/importLink.ts`): `/industry?type=<product typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]` (`bpc=1` means a blueprint copy: the run limit is the passed `runs`; the Invention tool's hand-off uses it). `type` is always the product, not the blueprint. Only manufacturing is imported through `type`; for the other activities link with the entry functions above. The other activities are opened by the entry functions in `src/modules/industry/domain/jobs/<activity>/entry.ts` (`researchLocation`, `copyingLocation`, `inventionLocation`, `reverseLocation`, `reactionLocation`), which now return `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…` (activity parsing and tab switching live in `src/modules/industry/domain/activities.ts`; the panels are in `src/modules/industry/ui/Activities/`). A new calculator for another activity should read the same query through `parseIndustryImport` and extend `importableActivity`.
 9. Every ISK amount must be shown in accounting format with `PriceText` (`src/shared/price/PriceText.vue`): `<PriceText :value="price" />` in templates, `h(PriceText, { value })` in table `render` functions (add `align: 'right'` to the column). The `ISK` prefix is left-aligned and the number right-aligned in the cell, always with two decimals; thousands and decimal separators follow the interface language (`Intl.NumberFormat`, grouping forced on so Spanish also groups four digits); empty / non-finite values show `—`; negatives keep a leading minus. The prefix and the separators are drawn with CSS (`user-select: none`, not in the DOM text), so copying a price gives a plain number such as `1234567.89`. Props: `compact` (M/B notation, only where space is very tight, e.g. the fitting window price button), `inline` (inside a sentence), `currency` (empty string hides the prefix). Give the price column enough width (about 170px) for the prefix. For plain text that cannot hold a component (`title`, chart labels, concatenated strings) use `formatPrice(value, locale)` from `src/shared/price/format.ts`, and `formatQuantity` for non-price counts or volumes. Do not call `toLocaleString` or `toFixed` on prices yourself.
 
+## Documentation
+
+| Document | Content |
+|---|---|
+| [Backend deployment](deploy/nas/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
+| [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md)) | URLs, styles, sizes and badges of the backend icon API |
+| [Log helper](helper/README.md) | The small local program that passes game logs to the browser |
+| [Industry fixtures](fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |
+| [Hand-computed manufacturing fixtures](fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing |
+| [Icon generator origin](server/vendor/turtletools/VENDOR.md) | The bundled third-party generator: version and how to update |
+
 ## Special thanks
 
 Data and services:
