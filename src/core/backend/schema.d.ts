@@ -406,6 +406,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/lp/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一个物品的全部兑换方式；没有就是空数组。 */
+        get: operations["offers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market/lp/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 能在 NPC 军团忠诚点商店换到的物品列表。 */
+        get: operations["types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/reference": {
         parameters: {
             query?: never;
@@ -1158,6 +1192,42 @@ export interface components {
         LogList: {
             entries: components["schemas"]["LogLine"][];
         };
+        /** @description 某个军团的一条兑换。 */
+        LpOffer: {
+            /** Format: int64 */
+            akCost: number;
+            /** Format: int32 */
+            corporationId: number;
+            /** Format: int64 */
+            iskCost: number;
+            /** Format: int64 */
+            lpCost: number;
+            /** Format: int64 */
+            offerId: number;
+            /**
+             * Format: int64
+             * @description 一次换到多少个
+             */
+            quantity: number;
+            requiredItems: components["schemas"]["RequiredItem"][];
+        };
+        LpOffersResponse: {
+            offers: components["schemas"]["LpOffer"][];
+            /**
+             * Format: int64
+             * @description 拉取时间（毫秒时间戳）
+             */
+            pulledAt: number;
+        };
+        LpTypesResponse: {
+            /**
+             * Format: int64
+             * @description 拉取时间（毫秒时间戳）
+             */
+            pulledAt: number;
+            /** @description 能用 LP 换到的物品 */
+            typeIds: number[];
+        };
         Meta: {
             /** @description 接口版本（路径前缀） */
             api: string;
@@ -1291,6 +1361,13 @@ export interface components {
             buildNumber?: number | null;
             release: string;
             releaseDate?: string | null;
+        };
+        /** @description 兑换时除 LP 和 ISK 外还要交出的物品。 */
+        RequiredItem: {
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int32 */
+            typeId: number;
         };
         RoomInfo: {
             /** Format: int64 */
@@ -2252,6 +2329,62 @@ export interface operations {
             };
             /** @description ID 太多 */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    offers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 兑换方式 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LpOffersResponse"];
+                };
+            };
+            /** @description 还没有拉到数据 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 物品 id 列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LpTypesResponse"];
+                };
+            };
+            /** @description 还没有拉到数据 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

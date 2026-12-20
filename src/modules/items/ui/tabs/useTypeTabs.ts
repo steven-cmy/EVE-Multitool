@@ -33,18 +33,21 @@ export function useTypeTabs(type: Ref<SdeType | undefined>) {
       const categoryID = await getGroup(entry.groupID)
         .then((group) => group?.categoryID)
         .catch(() => undefined);
-      const checks = await Promise.all(
-        getTypeTabs().map(async (tab) => {
+      // 哪个标签先判断完就先显示，要等网络的标签不拖住其他的
+      const defs = getTypeTabs();
+      const shown = new Set<string>();
+      await Promise.all(
+        defs.map(async (tab) => {
           try {
-            return (await tab.supported({ type: entry, categoryID })) ? tab : undefined;
+            if (!(await tab.supported({ type: entry, categoryID }))) return;
           } catch {
-            return undefined;
+            return;
           }
+          if (current !== token) return;
+          shown.add(tab.key);
+          tabs.value = defs.filter((def) => shown.has(def.key));
         }),
       );
-      if (current === token) {
-        tabs.value = checks.filter((tab): tab is TypeTabDef => tab !== undefined);
-      }
     },
     { immediate: true },
   );
