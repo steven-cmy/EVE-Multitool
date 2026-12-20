@@ -18,6 +18,14 @@ export interface PilotShipUse {
   lossKillID?: number;
 }
 
+/** 跟在一次舰船损失后面丢掉的逃生舱 */
+export interface PodLoss {
+  shipTypeID: number;
+  killmailID: number;
+  value: number;
+  estimated: boolean;
+}
+
 /** 展开明细里的一行：每次损失一行（同一种船死几次就几行，各链到自己的击杀），没死过的船一行 */
 export interface PilotShipRow {
   shipTypeID: number;
@@ -27,8 +35,10 @@ export interface PilotShipRow {
   damage: number;
   kills: number;
   losses: number;
+  /** 只算这艘船，不含跟着丢的逃生舱 */
   lostValue: number;
   estimated?: boolean;
+  pod?: PodLoss;
 }
 
 /** 一个飞行员（有角色 ID 的攻击者或受害者）在本级别里的表现 */
@@ -90,6 +100,12 @@ export interface SideDamage {
   damage: number;
 }
 
+/** 主图标（`ships[0]`）旁边要带的逃生舱：它第一次损失后面跟着的那个 */
+export const mainPod = (pilot: PilotRow): PodLoss | undefined => {
+  const first = pilot.shipRows[0];
+  return first?.shipTypeID === pilot.ships[0] ? first?.pod : undefined;
+};
+
 export const characterIdsOf = (kills: BattleKill[]): number[] => {
   const ids = new Set<number>();
   for (const kill of kills) {
@@ -107,6 +123,8 @@ export const characterIdsOf = (kills: BattleKill[]): number[] => {
 export function computePilots(
   allKills: BattleKill[],
   assignment: ReadonlyMap<PartyKey, string>,
+  /** 击杀属于哪场战斗；行动里逃生舱不跨战斗并到船上。不给就都算同一场 */
+  battleOf: (killmailID: number) => number | undefined = () => undefined,
 ): Map<string, SideDamage> {
   // 内部击杀只记受害者的损失，和阵营统计一致
   const kills = allKills.filter((kill) => !isSidelessKill(kill) || isSidelessInternal(kill));
@@ -243,7 +261,7 @@ export function computePilots(
   const sides = new Map<string, SideDamage>();
   const sideIds = new Set([...pilots.keys(), ...sideDamage.keys()]);
   for (const sideId of sideIds) {
-    const list = [...(pilots.get(sideId)?.values() ?? [])].map((work) => {
+    const built = [...(pilots.get(sideId)?.values() ?? [])].map((work) => {
       const { shipDamage, use, diedAt, lossList, ...pilot } = work;
       // 多个船体时，先死的船在前（大头像也取第一艘）；没死的按伤害从多到少排在后面
       pilot.ships = [...shipDamage.entries()]
@@ -256,14 +274,61 @@ export function computePilots(
           return b[1] - a[1] || a[0] - b[0];
         })
         .map(([typeID]) => typeID);
-      pilot.shipUse = pilot.ships.map((typeID) => use.get(typeID)!);
-      const seen = new Set<number>();
       const died = [...lossList].sort((a, b) => a.time - b.time || a.killmailID - b.killmailID);
+      // 同一场里紧跟在舰船损失后面的逃生舱并到那艘船上
+      const pods = new Map<number, PodLoss>();
+      const attached = new Set<number>();
+      const last = new Map<number | undefined, (typeof died)[number]>();
+      for (const loss of died) {
+        const battle = battleOf(loss.killmailID);
+        const previous = last.get(battle);
+        last.set(battle, loss);
+        if (
+          CAPSULE_TYPE_IDS.has(loss.shipTypeID) &&
+          previous &&
+          !CAPSULE_TYPE_IDS.has(previous.shipTypeID)
+        ) {
+          pods.set(previous.killmailID, {
+            shipTypeID: loss.shipTypeID,
+            killmailID: loss.killmailID,
+            value: loss.value,
+            estimated: loss.estimated,
+          });
+          attached.add(loss.killmailID);
+        }
+      }
+      const rows = died.filter((loss) => !attached.has(loss.killmailID));
+      // 逃生舱只剩并到船上的那些时，不再算作开过的一种船体
+      const uses = new Map<number, PilotShipUse>();
+      for (const [typeID, info] of use) {
+        if (!CAPSULE_TYPE_IDS.has(typeID)) {
+          uses.set(typeID, info);
+          continue;
+        }
+        const own = rows.filter((loss) => loss.shipTypeID === typeID);
+        const merged = info.losses - own.length;
+        if (!merged) uses.set(typeID, info);
+        else if (own.length || info.damage || info.kills) {
+          uses.set(typeID, {
+            ...info,
+            losses: own.length,
+            lostValue: own.reduce((sum, loss) => sum + loss.value, 0),
+            estimated: own.some((loss) => loss.estimated) || undefined,
+            lossKillID: own[0]?.killmailID,
+          });
+        }
+      }
+      // 真正开过的船排在逃生舱前面
+      pilot.ships = pilot.ships
+        .filter((typeID) => uses.has(typeID))
+        .sort((a, b) => Number(CAPSULE_TYPE_IDS.has(a)) - Number(CAPSULE_TYPE_IDS.has(b)));
+      pilot.shipUse = pilot.ships.map((typeID) => uses.get(typeID)!);
+      const seen = new Set<number>();
       pilot.shipRows = [
-        ...died.map((loss) => {
+        ...rows.map((loss) => {
           const first = !seen.has(loss.shipTypeID);
           seen.add(loss.shipTypeID);
-          const info = use.get(loss.shipTypeID);
+          const info = uses.get(loss.shipTypeID);
           return {
             shipTypeID: loss.shipTypeID,
             killmailID: loss.killmailID,
@@ -272,6 +337,7 @@ export function computePilots(
             losses: 1,
             lostValue: loss.value,
             estimated: loss.estimated,
+            pod: pods.get(loss.killmailID),
           };
         }),
         ...pilot.shipUse
@@ -284,16 +350,18 @@ export function computePilots(
             lostValue: 0,
           })),
       ];
-      return pilot as PilotRow;
+      return { pilot: pilot as PilotRow, use };
     });
+    const list = built.map((entry) => entry.pilot);
     list.sort((a, b) => b.damage - a.damage || a.characterID - b.characterID);
     const damage = sideDamage.get(sideId) ?? 0;
     const shipTotals = new Map<
       number,
       { kills: number; losses: number; lostValue: number; estimated?: boolean }
     >();
-    for (const pilot of list) {
-      for (const use of pilot.shipUse) {
+    // 船型合计照旧包括并到舰船行里的逃生舱
+    for (const entry of built) {
+      for (const use of entry.use.values()) {
         const total = shipTotals.get(use.shipTypeID) ?? { kills: 0, losses: 0, lostValue: 0 };
         total.kills += use.kills;
         total.losses += use.losses;
@@ -326,4 +394,18 @@ export function computePilots(
     sides.set(sideId, { sideId, pilots: list, ships, groups, damage });
   }
   return sides;
+}
+
+/** 行动里每封击杀属于哪场战斗；单场或遭遇返回 `undefined` */
+export function battleOfKills(unit: {
+  level: string;
+  children?: { id: number; kills: BattleKill[] }[];
+}): ((killmailID: number) => number | undefined) | undefined {
+  if (unit.level !== 'operation') return undefined;
+  const battle = new Map(
+    (unit.children ?? []).flatMap((child) =>
+      child.kills.map((kill) => [kill.killmailID, child.id] as const),
+    ),
+  );
+  return (killmailID) => battle.get(killmailID);
 }

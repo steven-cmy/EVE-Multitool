@@ -704,9 +704,20 @@
                                     :title="pilot.ships.map(shipName).join(', ')"
                                     :href="
                                       lossUrl(
-                                        pilot.shipRows[0]?.killmailID,
-                                        pilot.shipRows[0]?.shipTypeID,
+                                        pilot.shipUse[0]?.lossKillID,
+                                        pilot.ships[0],
                                       )
+                                    "
+                                  />
+                                  <EveImage
+                                    v-if="mainPod(pilot)"
+                                    class="br-pod"
+                                    category="types"
+                                    :id="mainPod(pilot)!.shipTypeID"
+                                    :size="18"
+                                    :title="podTitle(mainPod(pilot)!)"
+                                    :href="
+                                      lossUrl(mainPod(pilot)!.killmailID, mainPod(pilot)!.shipTypeID)
                                     "
                                   />
                                   <div class="br-pilot-text">
@@ -798,6 +809,15 @@
                                       :id="use.shipTypeID"
                                       :size="24"
                                       :href="lossUrl(use.killmailID, use.shipTypeID)"
+                                    />
+                                    <EveImage
+                                      v-if="use.pod"
+                                      class="br-pod"
+                                      category="types"
+                                      :id="use.pod.shipTypeID"
+                                      :size="18"
+                                      :title="podTitle(use.pod)"
+                                      :href="lossUrl(use.pod.killmailID, use.pod.shipTypeID)"
                                     />
                                     <span>{{ shipName(use.shipTypeID) }}</span>
                                   </div>
@@ -1171,6 +1191,7 @@ import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
 import { isInternalKill, isNpcOnly } from '@/modules/battle-report/domain/engagement';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
+import { mainPod, type PodLoss } from '@/modules/battle-report/domain/pilots';
 import { sideColor } from '@/modules/battle-report/domain/colors';
 import {
   intelEntityPath,
@@ -1579,6 +1600,10 @@ onMounted(async () => {
     battleEdits.value = initialEdits;
   }
 });
+
+/** 逃生舱图标的悬停说明：名字和它的 ISK */
+const podTitle = (pod: PodLoss) =>
+  `${shipName(pod.shipTypeID)} · ${formatCompactPrice(pod.value)} ISK${pod.estimated ? ' ≈' : ''}`;
 </script>
 
 <style scoped>
@@ -1730,6 +1755,13 @@ onMounted(async () => {
 .br-ship-use td {
   background: rgba(255, 255, 255, 0.03);
 }
+/* 逃生舱小图标贴在舰船图标旁 */
+.br-pod {
+  align-self: flex-end;
+  flex: none;
+  margin-left: -6px;
+}
+
 .br-pilot-ship {
   padding-left: var(--s6);
 }

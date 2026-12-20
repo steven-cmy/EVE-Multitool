@@ -9,6 +9,7 @@ import {
   downloadBlob,
 } from '@/modules/battle-report/domain/share';
 import { formatCompactPrice } from '@/shared/price/format';
+import { mainPod } from '@/modules/battle-report/domain/pilots';
 import { useBrUnits } from '@/modules/battle-report/ui/useBrUnits';
 import { useBrSystemSearch } from '@/modules/battle-report/ui/useBrSystemSearch';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
@@ -144,6 +145,7 @@ export function useBrShare(deps: BrShareDeps) {
                       shipName(pilot.ships[0] ?? 0) +
                       (pilot.ships.length > 1 ? ` +${pilot.ships.length - 1}` : ''),
                     shipIcon: iconUrl('types', pilot.ships[0] ?? 0),
+                    podIcon: mainPod(pilot) && iconUrl('types', mainPod(pilot)!.shipTypeID),
                     corpIcon: pilot.corporationID
                       ? iconUrl('corporations', pilot.corporationID)
                       : undefined,
