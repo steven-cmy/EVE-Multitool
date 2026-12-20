@@ -93,7 +93,8 @@
       "industry": "Industrie",
       "process": "Prozess",
       "pi": "Planetar",
-      "mine": "Bergbau"
+      "mine": "Bergbau",
+      "lpOffers": "LP-Laden"
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",
@@ -152,7 +153,14 @@
         "reaction": "Im Reaktionswerkzeug öffnen"
       }
     },
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "lp": {
+      "empty": "Keine Angebote im LP-Laden.",
+      "updated": "Stand: {date}",
+      "corporation": "Konzern",
+      "quantity": "Menge",
+      "requiredItems": "Benötigte Gegenstände"
+    }
   },
   "browse": {
     "title": "Gegenstandsbrowser",

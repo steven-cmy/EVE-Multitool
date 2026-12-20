@@ -19,7 +19,7 @@ interface Fixture {
   sell: WalkFill;
 }
 
-const dir = join(__dirname, '../../../../../fixtures/appraisal-walk');
+const dir = join(__dirname, '../../../../../contracts/testdata/appraisal-walk');
 const files = readdirSync(dir).filter((file) => file.endsWith('.json'));
 
 const close = (actual: number, expected: number) =>

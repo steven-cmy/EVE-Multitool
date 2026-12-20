@@ -134,16 +134,12 @@
     "iskKilled": "ISK destroyed",
     "iskLost": "ISK lost",
     "commonFit": "Common fit",
-    "fitNote": "From {count} losses with item records (at least {min} needed). The figure is the share of losses containing the item; modules in the cargo hold are counted too.",
+    "fitClusterNote": "Grouped by the kinds of modules in high, mid, low, rig and subsystem slots (charges and drones ignored). Each shows the most recent real fit.",
+    "showAll": "Show all ({count} fits)",
+    "fitMissing": "{count} losses have no fitting data",
+    "noDoctrineLoss": "No losses of this ship in this doctrine",
+    "openShipIntel": "Open this ship’s intel",
     "shipPlaces": "Systems and regions",
-    "shipPilots": "Top pilots of this ship",
-    "slot": {
-      "high": "High slots",
-      "mid": "Mid slots",
-      "low": "Low slots",
-      "rig": "Rigs",
-      "subsystem": "Subsystems",
-      "drone": "Drones"
-    }
+    "shipPilots": "Top pilots of this ship"
   }
 }

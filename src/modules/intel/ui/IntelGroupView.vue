@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import { NPopover } from 'naive-ui';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { HISTORY_LIMIT, RECENT_DAYS } from '../domain/joins';
 import IntelBio from './IntelBio.vue';
+import IntelDoctrineFits from './IntelDoctrineFits.vue';
 import IntelImage from './IntelImage.vue';
 import IntelPanels from './IntelPanels.vue';
 import IntelProfileActions from './IntelProfileActions.vue';
@@ -213,7 +215,20 @@ const recentSource = computed(() => {
                   <li v-for="ship in part.ships" :key="ship.typeID">
                     <TypeImage :typeid="ship.typeID" class="intel-ship" />
                     <span class="intel-grow">
-                      {{ typeName(ship.typeID) }}
+                      <n-popover trigger="click" scrollable style="max-height: 50vh">
+                        <template #trigger>
+                          <button type="button" class="intel-doctrine-ship">
+                            {{ typeName(ship.typeID) }}
+                          </button>
+                        </template>
+                        <IntelDoctrineFits
+                          :kills="kills.data?.kills ?? []"
+                          :kind="kind"
+                          :id="id"
+                          :ship="ship.typeID"
+                          :members="entry.members"
+                        />
+                      </n-popover>
                       <small v-if="ship.role !== 'line'" class="intel-muted">
                         {{ $t(`intel.role.${ship.role}`) }}
                       </small>
@@ -247,3 +262,15 @@ const recentSource = computed(() => {
     </template>
   </div>
 </template>
+
+<style scoped>
+.intel-doctrine-ship {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+</style>

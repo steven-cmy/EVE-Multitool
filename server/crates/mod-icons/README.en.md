@@ -1,0 +1,61 @@
+# Icon service
+
+[中文](README.md)
+
+Serves EVE Online item icons by typeID. It is a backend module (add `icons` to `MODULES`). The server generates the icons from CCP's own data and keeps them in its local data directory, with no CI or object storage involved.
+
+The API is under `https://<backend domain>/v1/icons/`; when a separate icon host name is configured, the same API is also served at the root of `https://<icon host>/`. For the host name, generation schedule, disk use and cache purging, see the [icons section of the deployment guide](../../../deploy/nas/README.md#图标modules-里加-icons) (Chinese).
+
+The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve-icons) repository, Cloudflare Worker + R2) has moved to <https://eve-icons.itworks.cc/> and goes up to size 256. This project does not use it.
+
+## URLs
+
+| URL | Result |
+|---|---|
+| `/{typeID}_{size}.png` | Icon in the default style (`old`) |
+| `/{style}/{typeID}_{size}.png` | Icon in a given style |
+| `/{style}/{typeID}_{size}_bpo.png` | The type with the blueprint original look |
+| `/{style}/{typeID}_{size}_bpc.png` | The type with the blueprint copy look |
+| `/clean/{typeID}_{size}.png?overlays=…&add=…&badges=…` | Clean icon with the badges you choose |
+| `/` or `/openapi.json` | The whole API as an OpenAPI 3 document |
+| `/badges.json` | All badge names |
+| `/badges/{old\|new}/{name}.png` | A single badge image (16×16) |
+| `/types/{typeID}.json` | Which badges a type has, and whether it has a blueprint copy look |
+| `/build.json` | Game build the icons were generated for |
+
+**Styles**
+
+| Style | Content |
+|---|---|
+| `old` (default) | Old glossy tech-tier badges |
+| `new` | Tech-tier badges as the game shows them today |
+| `bonus` | `new` plus module-slot and Alpha/Omega badges |
+| `clean` | No badges |
+
+**Sizes** are 32, 64, 128, 256, 512 and 1024; other sizes return 400. The source icons are 64 px, so every other size is resampled.
+
+**Blueprint looks.** For a blueprint, `_bpo` is the same as the plain URL and `_bpc` is the copy. For any other item both suffixes draw the blueprint background and overlay around its icon. Reaction formulas have no copy look, and relics have neither.
+
+**Custom badges** (`overlays` and `add` work on the `clean` style only):
+
+- `overlays` draws badges that belong to the item: comma-separated families (`meta`, `module`, `clone`) or single badge names; `none` draws nothing.
+- `add` draws the badges you name whether or not the item has them, in order; later ones cover earlier ones in the same corner.
+- `badges` picks the artwork: `old` (default) or `new`.
+
+Badge names are listed at `/badges.json`. The prefix decides the corner: `meta-*` top left, `clone-*` top right, `module-*` bottom right.
+
+Examples:
+
+- `/clean/2048_128.png?overlays=meta,module&badges=new`
+- `/clean/648_64.png?add=meta-faction,clone-omega`
+- `/clean/648_64_bpc.png?add=meta-t2`
+
+## Responses
+
+- Cross-origin use is allowed from anywhere (`Access-Control-Allow-Origin: *`); only GET and HEAD are accepted.
+- Images are cached for 7 days (`public, max-age=604800, immutable`); a missing icon returns 404, cached for 5 minutes.
+- An `ETag` is sent only when the stored image is returned as is (64 px, no custom badges).
+
+## Legal
+
+The icons are CCP's assets, used under the [EVE Online Developer License Agreement](https://developers.eveonline.com/license-agreement). The generator is TurtleTools' `eveicongenerator`, see [server/vendor/turtletools](../../vendor/turtletools/VENDOR.md).

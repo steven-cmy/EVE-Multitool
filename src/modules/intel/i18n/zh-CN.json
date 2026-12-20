@@ -134,16 +134,12 @@
     "iskKilled": "击毁价值",
     "iskLost": "损失价值",
     "commonFit": "常见装配",
-    "fitNote": "来自 {count} 封带物品记录的损失（至少需要 {min} 封）。数字是该物品出现在多少比例的损失里；货舱里的同类模块也会被算进去。",
+    "fitClusterNote": "按高、中、低槽、改装件和子系统里装备的类别归类（不看弹药和无人机），展示每套配置最近一次的实际装配。",
+    "showAll": "显示全部（{count} 套）",
+    "fitMissing": "{count} 次损失缺少装配数据",
+    "noDoctrineLoss": "这个建制里没有这艘船的损失记录",
+    "openShipIntel": "查看这艘船的情报",
     "shipPlaces": "常去星系与星域",
-    "shipPilots": "开这艘船最多的飞行员",
-    "slot": {
-      "high": "高槽",
-      "mid": "中槽",
-      "low": "低槽",
-      "rig": "改装件",
-      "subsystem": "子系统",
-      "drone": "无人机"
-    }
+    "shipPilots": "开这艘船最多的飞行员"
   }
 }

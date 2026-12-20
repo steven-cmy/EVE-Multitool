@@ -6,6 +6,7 @@ const i18n = useI18n();
 
 const version = __APP_VERSION__;
 const repoUrl = 'https://github.com/steven-cmy/EVE-Multitool';
+const base = import.meta.env.BASE_URL;
 
 // 数据版本：文件读不到（缺失、断网、旧部署）就不显示那一行，也不报错
 const fittingData = ref<string>();
@@ -63,6 +64,14 @@ onMounted(async () => {
             <a :href="repoUrl" target="_blank" rel="noopener"
               >github.com/steven-cmy/EVE-Multitool</a
             >
+          </p>
+          <p class="prose">
+            {{ i18n.t('about.licenseBody') }}
+            <a :href="`${base}NOTICE.txt`" target="_blank" rel="noopener">NOTICE</a>
+            ·
+            <a :href="`${base}third-party-notices.txt`" target="_blank" rel="noopener">{{
+              i18n.t('about.thirdParty')
+            }}</a>
           </p>
         </section>
         <section class="about-block">

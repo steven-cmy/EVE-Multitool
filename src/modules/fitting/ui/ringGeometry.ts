@@ -1,5 +1,5 @@
 /**
- * 装配圆环的几何规则（对照游戏截图 fixtures/ui/fitting-window.png 与 Loki / Hecate 截图总结）。
+ * 装配圆环的几何规则（对照游戏装配窗口、 Loki / Hecate 截图总结）。
  *
  * 所有长度以圆环外沿半径 R 为 1，角度从正上方起算、顺时针（度）。
  *

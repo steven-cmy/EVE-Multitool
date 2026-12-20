@@ -134,16 +134,12 @@
     "iskKilled": "ISK zerstört",
     "iskLost": "ISK verloren",
     "commonFit": "Häufige Ausrüstung",
-    "fitNote": "Aus {count} Verlusten mit Gegenstandsdaten (mindestens {min} nötig). Die Zahl ist der Anteil der Verluste mit diesem Gegenstand; Module im Frachtraum werden mitgezählt.",
+    "fitClusterNote": "Nach Modulgruppen in Hoch-, Mittel-, Niedrig-, Rig- und Subsystemslots gruppiert (ohne Munition und Drohnen). Gezeigt wird jeweils das neueste echte Fitting.",
+    "showAll": "Alle anzeigen ({count} Fittings)",
+    "fitMissing": "{count} Verluste ohne Fittingdaten",
+    "noDoctrineLoss": "Keine Verluste dieses Schiffs in dieser Doktrin",
+    "openShipIntel": "Aufklärung zu diesem Schiff öffnen",
     "shipPlaces": "Systeme und Regionen",
-    "shipPilots": "Häufigste Piloten dieses Schiffs",
-    "slot": {
-      "high": "Hohe Slots",
-      "mid": "Mittlere Slots",
-      "low": "Niedrige Slots",
-      "rig": "Rigs",
-      "subsystem": "Subsysteme",
-      "drone": "Drohnen"
-    }
+    "shipPilots": "Häufigste Piloten dieses Schiffs"
   }
 }

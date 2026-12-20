@@ -1,5 +1,5 @@
 //! 逐档吃单：按最优价从前往后成交，口径与前端 `src/modules/appraisal/domain/pricing.ts` 的
-//! `walkOrders` 完全一致，两边共用 `fixtures/appraisal-walk/*.json` 夹具。
+//! `walkOrders` 完全一致，两边共用 `contracts/testdata/appraisal-walk/*.json` 夹具。
 //!
 //! 每次刷新（`store.put`）时为每个物品预先拆好买卖两侧并排好序，请求时只按空间站过滤后线性吃单。
 
@@ -197,10 +197,10 @@ mod tests {
     /// 和前端共用的夹具：`filled`、`short` 完全相等，`total`、`average` 相对误差 1e-9 以内。
     #[test]
     fn matches_the_shared_fixtures() {
-        let dir =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/appraisal-walk");
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../contracts/testdata/appraisal-walk");
         let mut checked = 0;
-        for entry in fs::read_dir(&dir).expect("fixtures/appraisal-walk exists") {
+        for entry in fs::read_dir(&dir).expect("contracts/testdata/appraisal-walk exists") {
             let path = entry.unwrap().path();
             if path.extension().is_none_or(|ext| ext != "json") {
                 continue;

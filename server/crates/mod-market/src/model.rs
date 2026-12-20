@@ -126,7 +126,26 @@ pub struct UniverseOrders {
     pub oldest_fetched_at: i64,
     /// 计入的各星域里最新的采集时间（毫秒时间戳）
     pub newest_fetched_at: i64,
-    pub orders: Vec<EsiOrder>,
+    /// 实时镜像之外、由 EVE Ref 订单快照补上的星域；快照还没有时为空
+    pub snapshot_regions: Vec<u32>,
+    /// 这些星域里最旧的快照时间（毫秒时间戳），没有快照时为 0
+    pub snapshot_oldest_at: i64,
+    /// 这些星域里最新的快照时间（毫秒时间戳），没有快照时为 0
+    pub snapshot_newest_at: i64,
+    pub orders: Vec<UniverseOrder>,
+    /// 订单里出现的、名字公开的玩家建筑（id -> 名字，来源 EVE Ref）
+    #[schema(value_type = std::collections::HashMap<String, String>)]
+    pub structure_names: std::collections::BTreeMap<i64, String>,
+}
+
+/// 全宇宙列表里的一张订单。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct UniverseOrder {
+    #[serde(flatten)]
+    pub order: EsiOrder,
+    /// 来自 EVE Ref 快照（不是实时镜像）时为 true，否则不带这个字段
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub snapshot: bool,
 }
 
 /// 逐档吃单的一个物品。

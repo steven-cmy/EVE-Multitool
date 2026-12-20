@@ -113,6 +113,8 @@
     "buildBody": "Vue 3 + Vite + Naive UI. Dexie / IndexedDB로 캐시하며 SDE 기록은 브라우저 HTTP 캐시를 사용합니다.",
     "sourceTitle": "소스 코드",
     "sourceBody": "프로젝트는 GitHub에 있습니다. EVE Online, EVE 로고 및 관련 자산은 CCP hf.의 소유이며 이 도구는 비공식 팬 제작물입니다.",
+    "licenseBody": "코드는 GPL-3.0-only로 배포되며 CCP 소재는 제외됩니다.",
+    "thirdParty": "서드파티 고지",
     "chartsTitle": "차트",
     "chartsBody": "가격 차트는 TradingView Lightweight Charts™로 그립니다(Apache 2.0 라이선스).",
     "versionsTitle": "데이터 버전",
@@ -176,6 +178,22 @@
       "normal": "표준",
       "larger": "크게",
       "largest": "가장 크게"
+    }
+  },
+  "fitPopover": {
+    "failed": "피팅을 불러오지 못했습니다",
+    "loading": "불러오는 중…",
+    "copyEft": "EFT 복사",
+    "copied": "복사됨",
+    "openInFitting": "피팅 도구에서 열기",
+    "slot": {
+      "high": "하이 슬롯",
+      "mid": "미드 슬롯",
+      "low": "로우 슬롯",
+      "rig": "리그",
+      "subsystem": "서브시스템",
+      "drone": "드론 격납고",
+      "fighter": "함재기"
     }
   }
 }

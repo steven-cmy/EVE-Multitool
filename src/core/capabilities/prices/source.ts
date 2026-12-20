@@ -51,6 +51,13 @@ export interface UniverseOrders {
   loadedRegions: number[];
   /** 计入的星域里最旧的数据时间（毫秒时间戳） */
   oldestFetchedAt: number;
+  /** 实时部分之外、由订单快照补上的星域（只有自建后端给） */
+  snapshotRegions?: number[];
+  /** 这些星域里最旧 / 最新的快照时间（毫秒时间戳） */
+  snapshotOldestAt?: number;
+  snapshotNewestAt?: number;
+  /** 订单里出现的、名字公开的玩家建筑（id -> 名字） */
+  structureNames?: Record<string, string>;
 }
 
 /** 逐档吃单一侧的结果（与估价页的 `WalkFill` 同形） */

@@ -113,6 +113,8 @@
     "buildBody": "Vue 3 + Vite + Naive UI. Cached with Dexie / IndexedDB; SDE records rely on the browser HTTP cache.",
     "sourceTitle": "Source",
     "sourceBody": "The project lives on GitHub. EVE Online, the EVE logo and all related assets belong to CCP hf.; this tool is unaffiliated fan work.",
+    "licenseBody": "Code licensed under GPL-3.0-only; CCP materials are excluded.",
+    "thirdParty": "Third-party notices",
     "chartsTitle": "Charts",
     "chartsBody": "Price charts are drawn with TradingView Lightweight Charts™, under the Apache 2.0 license.",
     "versionsTitle": "Data versions",
@@ -176,6 +178,22 @@
       "normal": "Standard",
       "larger": "Larger",
       "largest": "Largest"
+    }
+  },
+  "fitPopover": {
+    "failed": "Could not load the fit",
+    "loading": "Loading…",
+    "copyEft": "Copy EFT",
+    "copied": "Copied",
+    "openInFitting": "Open in fitting tool",
+    "slot": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystems",
+      "drone": "Drone bay",
+      "fighter": "Fighters"
     }
   }
 }

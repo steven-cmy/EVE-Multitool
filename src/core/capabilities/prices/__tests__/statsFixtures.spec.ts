@@ -5,12 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { computeStats, type MarketOrder } from '../stats';
 
 /**
- * 跨语言口径夹具：`fixtures/market-stats/*.json` 同时被这里和后端（Rust）的测试读取，
+ * 跨语言口径夹具：`contracts/testdata/market-stats/*.json` 同时被这里和后端（Rust）的测试读取，
  * 保证两边的统计结果一致。改了 `stats.ts` 的口径后用
  * `UPDATE_MARKET_FIXTURES=1 npx vitest run src/core/capabilities/prices/__tests__/statsFixtures.spec.ts`
  * 重新生成，并同步修改 `server/crates/mod-market/src/stats.rs`。
  */
-const dir = fileURLToPath(new URL('../../../../../fixtures/market-stats/', import.meta.url));
+const dir = fileURLToPath(new URL('../../../../../contracts/testdata/market-stats/', import.meta.url));
 
 interface Case {
   name: string;

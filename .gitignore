@@ -78,5 +78,9 @@ server/target
 server/vendor/**/target
 
 # Capture page build and the helper app build output
+helper/THIRD-PARTY-NOTICES.txt
 dist-capture/
 helper/target/
+
+# 本地参考资料（游戏截图等），不提交；测试数据放在各测试旁的 __tests__/fixtures
+/fixtures/

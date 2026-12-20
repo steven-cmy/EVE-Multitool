@@ -93,7 +93,8 @@
       "industry": "工业",
       "process": "流程",
       "pi": "行星开发",
-      "mine": "采矿"
+      "mine": "采矿",
+      "lpOffers": "LP 兑换"
     },
     "usage": {
       "empty": "没有找到相关物品。",
@@ -152,7 +153,14 @@
         "reaction": "在反应工具中打开"
       }
     },
-    "retry": "重试"
+    "retry": "重试",
+    "lp": {
+      "empty": "没有兑换方式。",
+      "updated": "数据日期：{date}",
+      "corporation": "军团",
+      "quantity": "获得数量",
+      "requiredItems": "需要物品"
+    }
   },
   "browse": {
     "title": "物品浏览器",

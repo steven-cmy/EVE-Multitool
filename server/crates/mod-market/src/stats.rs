@@ -1,5 +1,5 @@
 //! 市场统计。口径与前端 `src/core/capabilities/prices/stats.ts` 完全一致，
-//! 两边共用 `fixtures/market-stats/*.json` 夹具；改口径时两边一起改并重新生成夹具。
+//! 两边共用 `contracts/testdata/market-stats/*.json` 夹具；改口径时两边一起改并重新生成夹具。
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -178,9 +178,10 @@ mod tests {
     /// 和前端共用的夹具：两边算出来的结果必须一致（浮点误差 1e-9 以内）。
     #[test]
     fn matches_the_shared_fixtures() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/market-stats");
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../contracts/testdata/market-stats");
         let mut checked = 0;
-        for entry in fs::read_dir(&dir).expect("fixtures/market-stats exists") {
+        for entry in fs::read_dir(&dir).expect("contracts/testdata/market-stats exists") {
             let path = entry.unwrap().path();
             if path.extension().is_none_or(|ext| ext != "json") {
                 continue;

@@ -14,13 +14,13 @@ import {
 import { copyingLocation, isCopyingActivity, parseCopyingQuery } from '../entry';
 
 const root = process.cwd();
-const wiki = JSON.parse(readFileSync(join(root, 'fixtures/blueprint-wiki/wiki-copy-time.json'), 'utf8')) as {
+const wiki = JSON.parse(readFileSync(join(root, 'src/modules/industry/domain/__tests__/fixtures/blueprint-wiki/wiki-copy-time.json'), 'utf8')) as {
   id: string;
   licence: string;
   source: { wikiPage: string };
   cases: { name: string; sdeSeconds: number; runsPerCopy: number; copies: number; factor: number; expectedSeconds: number }[];
 };
-const fixture06 = JSON.parse(readFileSync(join(root, 'fixtures/industry/06-copy-armageddon-otitoh.json'), 'utf8')) as {
+const fixture06 = JSON.parse(readFileSync(join(root, 'src/modules/industry/domain/__tests__/fixtures/industry/06-copy-armageddon-otitoh.json'), 'utf8')) as {
   copies: number;
   runsPerCopy: number;
   facility: { assumedTaxPercent: number };

@@ -218,8 +218,11 @@ export async function loadOwnKills(
   id: number,
   range: Coverage,
   ship?: number,
+  /** 带上自己损失的装配 */
+  fit?: boolean,
 ): Promise<KillSample | undefined> {
-  const path = `/v1/kills/entity/${kind}/${id}${ship ? `?ship_type_id=${ship}` : ''}`;
+  const params = [ship ? `ship_type_id=${ship}` : '', fit ? 'fit=1' : ''].filter(Boolean);
+  const path = `/v1/kills/entity/${kind}/${id}${params.length ? `?${params.join('&')}` : ''}`;
   const kills: BattleKillmail[] = [];
   let truncated = false;
   let to = range.toMs;

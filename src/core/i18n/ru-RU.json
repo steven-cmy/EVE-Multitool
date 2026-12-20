@@ -113,6 +113,8 @@
     "buildBody": "Vue 3 + Vite + Naive UI. Кэш на Dexie / IndexedDB; записи SDE используют HTTP-кэш браузера.",
     "sourceTitle": "Исходный код",
     "sourceBody": "Проект размещён на GitHub. EVE Online, логотип EVE и все связанные материалы принадлежат CCP hf.; это неофициальная фанатская работа.",
+    "licenseBody": "Код распространяется по GPL-3.0-only; материалы CCP исключены.",
+    "thirdParty": "Уведомления о сторонних компонентах",
     "chartsTitle": "Графики",
     "chartsBody": "Графики цен построены с помощью TradingView Lightweight Charts™ (лицензия Apache 2.0).",
     "versionsTitle": "Версии данных",
@@ -176,6 +178,22 @@
       "normal": "Обычный",
       "larger": "Больше",
       "largest": "Максимум"
+    }
+  },
+  "fitPopover": {
+    "failed": "Не удалось загрузить оснастку",
+    "loading": "Загрузка…",
+    "copyEft": "Копировать EFT",
+    "copied": "Скопировано",
+    "openInFitting": "Открыть в инструменте оснастки",
+    "slot": {
+      "high": "Высокие слоты",
+      "mid": "Средние слоты",
+      "low": "Низкие слоты",
+      "rig": "Тюнинг",
+      "subsystem": "Подсистемы",
+      "drone": "Отсек дронов",
+      "fighter": "Истребители"
     }
   }
 }

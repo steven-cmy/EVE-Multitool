@@ -8,6 +8,7 @@ import vueDevTools from 'vite-plugin-vue-devtools';
 import AutoImport from 'unplugin-auto-import/vite';
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import Components from 'unplugin-vue-components/vite';
+import { noticesPlugin } from './scripts/third-party-notices.mjs';
 /**
  * 内容安全策略（防泄漏措施 2）：只允许自己的脚本，禁止内联脚本和第三方脚本；
  * 网络只放行 ESI / SSO / SDE，图片只放行 EVE 官方图片域名。
@@ -41,6 +42,9 @@ const cspPlugin = (): Plugin => ({
       ),
   },
 });
+
+// 装配数据由 scripts/copy-esf-data.mjs 直接复制进产物，打包器看不到，单独列出
+const notices = noticesPlugin({ extraPackages: ['@eveshipfit/sde'] });
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
@@ -76,6 +80,7 @@ export default defineConfig({
     vueJsx(),
     vueDevTools(),
     cspPlugin(),
+    notices.main(),
     // visualizer({ open: true }),
     AutoImport({
       imports: [
@@ -91,6 +96,7 @@ export default defineConfig({
       resolvers: [NaiveUiResolver()],
     }),
   ],
+  worker: { plugins: () => [notices.worker()] },
   // 依赖预构建只从 index.html 扫描，避免扫进 .wt-* 里的源码
   optimizeDeps: { entries: ['index.html'] },
   server: { watch: { ignored: isTempFile } },

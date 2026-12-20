@@ -1,52 +1,77 @@
 # EVE-Multitool
 
-A multilingual Vue 3 + Vite frontend for EVE and gaming utilities, designed to support many languages and cover a wide range of gaming tools.
+面向 EVE Online 玩家的多语言工具箱：Vue 3 + Vite 网页前端，可选配 Rust 后端和本机日志小程序。非官方项目。
 
-[简体中文](README.zh-CN.md)
+[English](README.en.md)
 
-## Features
+## 功能
 
-- **Item browser**: categories, groups and item details from the EVE SDE, with item search; detail tabs (loaded only when opened): Used by (skill → items that need it, material → products, ammo → weapons, restricted modules → ships), Used with (weapon → ammo, ship → items restricted to it), Industry (materials with ME and skills, import into the Industry tool) and Process (every blueprint or reaction formula activity: inputs, outputs, skills, time)
-- **Market**: browse market groups; item pages show order stats and price analysis for a trade hub or region:
-  - price history (range bars, SMA/EMA, Bollinger bands, high/low channel, volume or turnover, volatility, volume spikes, log scale, fullscreen, CSV and PNG export), with adjustable settings saved in the browser
-  - liquidity score, order depth chart and slippage calculator
-  - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
-  - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
-- **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
-- **Mining**: ore, ice, moon ore and gas cloud (the former Harvest tool, `/harvest` redirects here) prices, plus m³ and ISK per hour by ship, mining or harvesting module, crystal, upgrade, skills, implant and command burst; compares selling raw, selling compressed and refining, with hold fill time, round trips and hauler trips (crystal, stacking and bonus numbers are estimates until checked in game)
-- **Reprocessing**: ore refine value versus direct sale, based on facility, rig, security, skills, implant and tax
-- **Appraisal**: paste an item list and value it at market (best price or 5% price) or CCP reference prices. Understands inventory, cargo scan, contract items, EFT fits, killmails (dropped / destroyed) and loot history; item names match in every UI language. Totals contain only prices taken from the market; blueprint copies (no market orders) get a separate estimated range shown beside them: low = cost to make the copy again (T1: copy fee; T2: expected invention cost, treating T2 originals as nonexistent; T3: expected reverse-engineering cost; faction and other special blueprints 0), high = what a builder could pay (product revenue − materials at the contract's ME − job fee − profit), priced at CCP reference averages. Unpublished items are not valued. Blueprints with no stated version are assumed to be copies; a toggle switches one or all blueprints between copy and original (originals are valued at market; only T1 blueprints have an original, the rest are always copies and show no toggle). Abyssal modules are flagged as not priced
-- **Industry**: manufacturing materials, job cost and profit (with sales tax / broker fee and ISK per slot-hour), NPC / Raitaru / Azbel / Sotiyo with up to 3 engineering rigs (values read from the SDE, scaled by system security), skill source (ESI skills when signed in, all V otherwise, editable with presets), T2 blueprint copies (BPC) and one-click hand-off from the Invention tool, job-split hint and one-click shopping list, manufacturing tree, blueprints from ESI. Research (ME / TE), copying, invention, reverse engineering and reactions are activities of the same page: switch them with the activity tabs (or the activity bar under the schematic), which carry the current blueprint along; the old `/research`, `/copying`, `/invention`, `/reverse-engineering` and `/reaction` paths redirect to `/industry?activity=…`. The schematic's job counter uses your slots (1 + Mass Production + Advanced Mass Production), the control range shows the system, the input / output location, payer and facility boxes open the facility and price settings, the blueprint slot opens the blueprint picker, nodes pin their material tooltip on click, and Start became "To plan" (adds the product and quantity to the production plan); below 720 px wide the schematic is hidden because the cards under it carry the same numbers
-- **Reactions**: reaction formulas in an Athanor or Tatara (the Reactions activity of the Industry page, `/industry?activity=reaction`): materials, time, job fee, profit and ISK per hour with reactor rigs (SDE attributes 2713 / 2714, low-sec ×1.0, null-sec ×1.1, not in high-sec), Reactions skills and multi-step chains; opened from the formula or product item page. Material rounding and the formula-group → rig-type mapping are estimates until checked in game
-- **Production plan** (`/industry/plan`): pick products and quantities, expand the whole chain (T1 → T2, reaction → component → raw material), merge demand per item and round once per merged demand with each tool's own rules, choose buy / build / auto per item with a side-by-side comparison on a left-to-right flow chart (raw materials on the left, products on the right; click a card to highlight its chain, fold upstream with ◂, or switch back to the indented list), job list with time and fee, copyable shopping list, self-supplied materials, separate material / product price profiles, sales tax and broker fee, profit, ISK per job-hour and per critical-path hour, per-activity facility profiles. Without a blueprint library T1 blueprints are assumed ME 10 / TE 20 and T2 ones come from invention; both are labelled assumptions. The blueprints & stock tab merges ESI blueprints (several characters, incremental `esi-characters.read_blueprints.v1` authorization, manual refresh) with manual / pasted / JSON blueprints, so real ME / TE and BPC runs replace the assumptions (an owned T2 blueprint skips invention), and deducts ESI assets (optionally per location) or pasted stock before deciding what to build or buy; without authorization everything can be entered by hand. Opened from an item page (Industry tab). Per-item recommendation (bottom-up DP over buy / build with pinned items as constants and demand re-expanded until stable) for lowest cost / highest profit / highest ISK per hour / shortest time, a current-vs-optimum bar with adopt / reset, T2 BPC buy-or-invent, T1 BPC buy-or-copy and decryptor none / auto / specific with a comparison table (BPC and decryptor prices are entered or taken from the market). Multi-character: the top panel picks which character profiles take part (each with its own skills, from ESI, manual entry or presets), computes manufacturing / science / reaction slots (1 + Mass Production / Advanced Mass Production, Laboratory Operation / Advanced Laboratory Operation, Mass Reactions / Advanced Mass Reactions; skill typeIDs are looked up in the SDE by name, the slot formula is the usual in-game rule and is labelled an estimate), re-times and re-prices every job per character, and assigns jobs automatically within slot limits (a character lacking a blueprint's required skills never gets that job; you can also pin a character per job) with per-character load, rounds and an over-capacity warning. Jobs are split by blueprint runs and an optional max-hours-per-job cap, each job rounding its own materials; invention (by attempts) and copying (by copies) are split by the same cap and the 30-day limit, with time multiplied then rounded once per job, and take science slots. Hand-editing an ESI character keeps its ESI source: edited skills are an override layer over the ESI skills. Running ESI industry jobs (`esi-industry.read_character_jobs.v1`, read-only, manual refresh only) occupy their character's slots and warn about duplicate starts, and can optionally count as stock. A batches tab shows surplus products and previews several rounds with or without carrying surplus into the next round, and with "highest ISK per hour" and a planning window the optimum keeps only the builds with the best saving per task hour when slot-hours run out. Pure calculation lives in `src/modules/industry/domain/plan/`
-- **Fitting**:
-  - up to 8 tabs, ring and list views, drag and drop, undo/redo, simulation history and snapshots
-  - live stats, skill presets or skills imported from ESI, reactive armor toggle, per-effect booster side effects
-  - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
-  - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
-- **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
-- **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
-- **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand (zKillboard and ESI data)
+按站内导航的顺序排列。
 
-ESI imports (fittings, skills, blueprints) take an access token and character ID that you paste in.
+### 物品与市场
 
-## Languages
+- **物品浏览**：来自 EVE SDE 的分类、分组和物品详情，支持物品搜索；详情页标签（点开才加载）：被使用（技能→需要它的物品、材料→产物、弹药→武器、限定装备→舰船）、配合使用（武器→弹药、舰船→限定它的物品）、工业（含 ME 的材料与技能，可导入工业工具）、流程（蓝图或反应配方每个活动的输入、输出、技能和时间）、行星开发和采矿（仅相关物品显示）
+- **市场**：按市场分组浏览；物品页显示所选交易中心或星域的订单统计和价格分析：
+  - 价格走势（高低区间、SMA/EMA 均线、布林带、高低通道、成交量/成交额、波动率、放量标记、对数坐标、全屏、导出 CSV 和 PNG），参数可调并保存在浏览器
+  - 流动性评分、订单深度图和吃单滑点计算
+  - 五大交易中心对比和搬运套利提示（点击后才请求数据）
+  - 图表使用 [TradingView](https://www.tradingview.com/) Lightweight Charts™
+  - 订单列表：公开的单品合同（需要后端）、建筑市场和自己挂单的标记（登录授权后）、几个交易中心或全部星域（全部星域需要后端）
 
-The UI is available in English, 简体中文, Deutsch, Español, Français, 日本語, 한국어 and Русский. Item and solar system names follow the UI language, using the names in the EVE SDE.
+### 估价
 
-## Architecture
+- **估价**：粘贴物品清单，按市场价（最优单价或 5% 价）或 CCP 参考价估值。认得物品栏、货柜扫描、合同物品、EFT 配装、击杀报告（掉落 / 摧毁）和战利品记录，物品名在任何界面语言下都能匹配。合计只含从市场取到的准确价格；蓝图副本（没有市场订单）在旁边单独给一个估价区间：下限 = 重做一份的成本（T1 按拷贝费；T2 按期望发明成本（T2 原图按不存在处理）；T3 按逆向工程期望成本；势力等特殊蓝图为 0），上限 = 造的人最多愿意付的价（成品收入 − 按合同 ME 算的材料 − 任务费 − 利润），价格统一用 CCP 参考均价。未发布的物品不估价。没写明版本的蓝图默认按副本估，可以逐个或整体切换副本 / 原版（原版按市场价；只有 T1 蓝图有原版，其余只能是副本，不显示切换）。深渊装备不按市场价估。有后端时，深渊装备和只在合同里流通的物品按公开单品合同的挂价给出区间（来自 EVE Ref 快照，是挂价不是成交价）；否则标为未估价。「成交模式」可按挂单逐档累计到估价数量
 
-- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is the NAS deployment; GitHub Pages is the backup. It works on its own: every data source is also reachable directly from the browser (ESI, SDE files, zKillboard, EVE Ref, the icon service).
-- **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/nas/README.md](deploy/nas/README.md). API description: `contracts/openapi.json`.
-- **Log helper** (optional, `helper/`): a small local program that reads EVE game logs on the player's machine and feeds the log-analysis tool. See [helper/README.md](helper/README.md).
+### 工业与资源
 
-## Requirements
+- **采矿与采气**（`/mining`，旧的 `/harvest` 重定向到气云页签）：矿石、冰、月矿和气云价格，按舰船、采矿模块、晶体、增幅器、技能、植入体、指挥爆发算每小时采集量（m³）与收益；比较直接卖、压缩后卖和精炼，含装满舱时间、往返卸货和运输船趟数（晶体、堆叠和加成数字在游戏内核对前标“估算”）
+- **精炼**：按设施、改装件、安全等级、技能、植入体和税率比较矿石精炼价值与直接出售
+- **行星开发**（`/pi`）：规划 P0–P4 生产链（数量、工厂、买还是自产、海关税、每小时 ISK）；按手上的星球类型判断能做哪些产物；读取自己的殖民地（需登录授权）；提取器衰减模型。提取器和殖民地速率尚未用实机数据核对，界面标为估算
+- **工业**：制造材料、作业费用与利润（含销售税 / 经纪费与每槽位小时 ISK），NPC / Raitaru / Azbel / Sotiyo 与最多 3 个工程改装件（数值读 SDE，按星系安等放大），技能来源（登录用 ESI 技能，未登录按全 V，可手填 / 一键预设），T2 蓝图副本（BPC）与从发明工具一键带入，任务拆分提示与采购清单一键复制，制造树，从 ESI 读取蓝图。研究（ME / TE）、复制、发明、逆向工程和反应都是同一页里的活动：用顶部活动标签（或示意图下方的活动栏）切换，会带上当前蓝图；原来的 `/research`、`/copying`、`/invention`、`/reverse-engineering`、`/reaction` 路径重定向到 `/industry?activity=…`。示意图上的任务计数按你的槽位（1 + Mass Production + Advanced Mass Production）显示，控制范围显示星系，输入 / 输出位置、付款人和设施框点开设施与价格设置，蓝图槽点开蓝图选择，节点点击可固定材料提示框，「开始」改成「加入计划」（把产物和数量加入生产计划）；宽度小于 720 px 时示意图隐藏，下方的卡片包含同样的数字
+- **反应**：在 Athanor / Tatara 里跑反应配方（工业页的「反应」活动，`/industry?activity=reaction`）：材料、时间、任务费、利润与每小时 ISK，含反应改装件（SDE 属性 2713 / 2714，低安 ×1.0、零安 ×1.1，高安不能装）、Reactions 技能与多级反应链；从配方或产物的物品详情页进入。材料取整与「配方组 → 改装件类型」的映射在游戏里核对前都是估算
+- **生产计划**（`/industry/plan`）：选择产物和数量，展开完整产业链（T1 → T2、反应 → 组件 → 原料），按物品合并需求并按各工具规则统一取整一次，逐个物品选买 / 造 / 自动并排对比，以从左到右的流程图呈现（原材料在左、成品在右；点卡片高亮整条链路，◂ 折叠上游，也可切回缩进列表），任务清单（时间与任务费）、可复制采购清单、自产原料、材料与产物各自独立的价格档案、销售税与经纪费、利润、每任务小时与每关键路径小时 ISK、按活动分别设置的设施档案。没有蓝图库时 T1 蓝图按 ME 10 / TE 20 假设，T2 蓝图走发明，均标注为假设。「蓝图库与库存」标签页把 ESI 蓝图（可多角色，增量授权 `esi-characters.read_blueprints.v1`，手动刷新）与手填 / 粘贴 / JSON 导入的蓝图合并，用真实 ME / TE 与 BPC 流程数取代假设（已有的 T2 蓝图不再发明），并在决定造 / 买之前先扣掉 ESI 资产（可按位置过滤）或粘贴的库存；没有授权时全部可手填。从物品详情页的工业标签进入；逐物品最优推荐（自底向上动态规划，固定的节点当常数，需求展开迭代到稳定），目标可选最低成本 / 最高利润 / 最高每小时 ISK / 最短时间，顶部「当前 vs 最优」可一键采用或重置；T2 BPC 买或发明、T1 BPC 买或拷贝、解码器不用 / 自动 / 指定并有对比表（BPC 价格手填，解码器价格取市场）。多角色：顶部面板选择哪些角色档案参与（各自有自己的技能，可来自 ESI、手填或预设），按各角色技能算出制造 / 科研 / 反应槽位（1 + Mass Production / Advanced Mass Production、Laboratory Operation / Advanced Laboratory Operation、Mass Reactions / Advanced Mass Reactions；技能 typeID 按名字在 SDE 查，槽位公式沿用游戏通行规则，标注为估算），逐角色重算每个任务的耗时与任务费，并在槽位限制内自动分配任务（技能不满足蓝图要求的角色不会被分到该任务，也可逐个任务指定角色），给出每个角色的负载、轮数和「超出槽位」警告。任务按蓝图流程上限和可选的每任务最长小时拆分，每个任务各自对材料取整；发明（按尝试次数）和拷贝（按份数）也按同一个小时上限与 30 天上限拆分，耗时先乘系数再对每个任务取整一次，并占用科研槽位。手改 ESI 角色的技能后仍保留 ESI 来源，手改的技能作为覆盖层叠加在 ESI 技能之上。ESI 在跑任务（`esi-industry.read_character_jobs.v1`，只读，仅手动刷新）占用对应角色的槽位并提示重复开工，也可选择把产出算作库存。「批次与剩余」标签页显示剩余产物，并对比多轮生产时结转与不结转；目标为最高每小时 ISK 且设了计划窗口时，槽位小时不够就只保留每任务小时节省最多的自造。纯计算在 `src/modules/industry/domain/plan/`
 
-Node.js 26 (see `.nvmrc`).
+### 装配与战斗
 
-## Deployment
+- **装配**：
+  - 最多 8 个标签页，圆环和列表视图，拖放，撤销/重做，模拟历史与快照
+  - 实时属性，技能预设或从 ESI 导入技能，反应装甲开关，逐项设置增效剂副作用
+  - 货舱、无人机舱、舰载机仓、植入体和增效剂；估价，可复制到批量购买（Multibuy）或打开估价页
+  - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接、ESI 角色装配）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
+- **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
+- **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开；也可以按联盟 / 军团查一段时间内的全部战斗（数据来自 zKillboard 和 ESI）
+- **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
+- **角色情报**（`/intel`）：按名称或 ID 查角色、军团、联盟的公开档案、雇佣记录和战斗画像（爱用舰船、常去地点、常见配装），只用公开数据（ESI、zKillboard、EveWho）
 
-### Build locally
+### 导航与时间
+
+- **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或击杀着色（近 1 小时来自 ESI，24 小时和 7 天需要后端），星系详情与最近击杀、本地标记、星门路线和跳跃规划，可把路线作为自动导航路点发送到游戏
+- **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
+
+### 账号与其他
+
+- **登录与角色数据**：EVE SSO 登录（可多角色），在「角色数据」页手动导入技能、蓝图、资产、工业任务和行星殖民地，供各工具使用；数据只存在本浏览器
+- **首页与搜索**：全站物品搜索、最近使用的工具，以及外部小游戏 [Fitdle](https://fitdle.itworks.cc/) 的入口
+
+装配工具里的 ESI 导入（技能、角色装配）目前仍需手动填入访问令牌和角色 ID；其他工具使用 SSO 登录。
+
+## 语言
+
+界面支持 English、简体中文、Deutsch、Español、Français、日本語、한국어、Русский 共 8 种语言。物品名和星系名按界面语言显示，取自 EVE SDE。
+
+## 架构总览
+
+- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站是 NAS 上的部署，GitHub Pages 作为备用。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
+- **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/nas/README.md](deploy/nas/README.md)，接口描述见 `contracts/openapi.json`。
+- **日志 helper**（可选，`helper/`）：运行在玩家本机的小程序，读取 EVE 游戏日志并交给日志分析工具。见 [helper/README.md](helper/README.md)。
+
+## 环境要求
+
+Node.js 26（见 `.nvmrc`）。
+
+## 部署
+
+### 本地构建
 
 ```sh
 npm install
@@ -54,142 +79,140 @@ npm run sde:index
 npm run build
 ```
 
-### Run locally without Docker
+### 本地运行（不使用 Docker）
 
 ```sh
 npm run preview
 ```
 
-### Deploy with Docker
+### 使用 Docker 部署
 
-This project includes a multi-stage Docker build and serves the production build with Nginx.
+此项目包含一个多阶段 Docker 构建，并使用 Nginx 提供生产构建结果。
 
-1. Build the Docker image:
+1. 构建 Docker 镜像：
 
 ```sh
 docker build -t eve-multitool .
 ```
 
-2. Run a container:
+2. 运行容器：
 
 ```sh
 docker run --rm -p 8080:80 eve-multitool
 ```
 
-3. Open your browser at `http://localhost:8080`.
+3. 在浏览器中打开 `http://localhost:8080`。
 
-If you want to rebuild after changing source files, run the build command again before rebuilding the Docker image.
+若更改源代码后需要重新构建，请先运行构建命令，然后重新构建 Docker 镜像。
 
-The Docker build generates the SDE index itself, so it needs network access.
+Docker 构建过程中会自行生成 SDE 索引，因此需要能访问外网。
 
-### Runtime configuration (one image, any domain)
+### 运行时配置（一个镜像，任意域名）
 
-The image does not have to be rebuilt to point it at your own domain or SSO application. On start, the container writes `/config.js` from these environment variables; the front end prefers them and falls back to the build-time `VITE_*` defaults for anything not set. With none set, behaviour is exactly the same as before.
+换成自己的域名或 SSO 应用不需要重建镜像。容器启动时会按下面的环境变量生成 `/config.js`，前端优先读它，没设的项退回构建时的 `VITE_*` 默认值；一个都不设时行为与以前完全一致。
 
-| Variable | Meaning | Build-time default |
+| 变量 | 含义 | 构建时默认值 |
 | --- | --- | --- |
-| `EVE_SSO_CLIENT_ID` | EVE SSO `client_id` (public; the callback URL is always `https://<your domain>/sso/callback`) | `VITE_EVE_ESI_CLIENT_ID` |
-| `EVE_STATUS_URL` | Footer status page link | `VITE_STATUS_URL` |
-| `EVE_BACKEND_BASE` | Backend address, no trailing slash | `VITE_BACKEND_BASE` |
-| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | Item icon services | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
+| `EVE_SSO_CLIENT_ID` | EVE SSO 的 `client_id`（公开值；回调地址始终是 `https://<你的域名>/sso/callback`） | `VITE_EVE_ESI_CLIENT_ID` |
+| `EVE_STATUS_URL` | 页脚的状态页链接 | `VITE_STATUS_URL` |
+| `EVE_BACKEND_BASE` | 后端地址，不带结尾斜杠 | `VITE_BACKEND_BASE` |
+| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | 物品图标服务 | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
 
 ```bash
-docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<your client id> eve-multitool
+docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<你的 client id> eve-multitool
 ```
 
-Address variables accept `none` to turn the feature off at runtime. Values are checked against a whitelist of characters (invalid ones are ignored with a log line naming the variable), so they cannot inject script. The backend and icon service origins are added to the Content-Security-Policy (`connect-src` / `img-src`) automatically. Static hosting such as GitHub Pages ships an empty `config.js` and keeps using the build-time values.
+地址类的变量填 `none` 表示在运行时关闭对应功能。值只接受白名单字符（不合法的会被忽略，日志里提示变量名），不可能借此注入脚本。后端和图标服务的域名会自动加进内容安全策略（`connect-src` / `img-src`）。GitHub Pages 这类静态托管带的是一个空的 `config.js`，继续用构建时的值。
 
-### Custom Nginx configuration
+### 自定义 Nginx 配置
 
-The Docker image uses `nginx.conf` from the repository to configure static file serving.
+Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
+`.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
 
-It is the only workflow that reads a repository variable: `VITE_STATUS_URL` (Settings → Secrets and variables → Actions → Variables, optional, the footer status link; unset hides it). Image builds, deployment, the backend and the helper use no repository variables or secrets (image pushes use the built-in `GITHUB_TOKEN`); their settings live in the deployment environment.
+只有它读取仓库变量：`VITE_STATUS_URL`（Settings → Secrets and variables → Actions → Variables，可选，页脚的状态页链接，不设则不显示）。镜像构建、部署、后端和 helper 不使用任何仓库变量或 secret（推送镜像用自带的 `GITHUB_TOKEN`），它们的配置放在部署环境里。
 
-### EVE SSO login and privacy
+### EVE SSO 登录与隐私
 
-Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public `client_id` and a `code_verifier` are sent; there is **no client secret** and none must ever be added to the repository or the bundle.
+登录是纯前端的 OAuth2 授权码 + PKCE 流程：只发送公开的 `client_id` 和 `code_verifier`，**没有 client secret**，也绝不能把 secret 放进仓库或打包产物。
 
-- Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
-- Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
-- Read-only scopes are requested (skills, blueprints, assets, character industry jobs, optionally structure names), incrementally: login asks for skills only; the rest is requested when a tool imports that data. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, and `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list (both must be enabled on your EVE developer application); no corporation scopes.
-- Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
-- A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
-- Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
-- Verification status (2026-12-02): a real login round trip with an EVE character works. Still **to be verified** (not yet observed, do not assume): whether refreshing with only `client_id` succeeds, whether the refresh token rotates (the code always stores a new one if returned), and whether the revoke endpoint can be called from the browser (CORS; a failure is logged and does not block local sign-out).
-- A browser-only app cannot be fully safe against XSS, so the design limits the damage instead: read-only scopes, short-lived tokens, easy revocation. You can revoke access at any time on CCP's [authorized applications page](https://developers.eveonline.com/authorized-apps).
+- 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
+- 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
+- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、建筑市场、自己的订单、角色位置和所乘舰船在用到对应功能时才申请。写权限只有两个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请（两个都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
+- token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
+- 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
+- 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
+- 验证状态（2026-12-02）：已用真实 EVE 角色走通登录。**待验证**（尚未观察到，不要当作已确认）：只凭 `client_id` 能否刷新 token、refresh token 是否轮换（代码在响应带新 token 时一律保存新的）、浏览器能否直接调用撤销端点（CORS；失败只记录日志，不影响本机退出）。
+- 纯前端无法彻底防住 XSS，所以设计上是“限制损失”：只读 scope、短有效期、可随时撤销。你可以随时到 CCP 的[第三方应用管理页](https://developers.eveonline.com/authorized-apps)撤销授权。
 
-## Development
+## 开发
 
-### Recommended IDE setup
+### 推荐 IDE 配置
 
 - Visual Studio Code
-- Volar extension for Vue 3 support
-- Disable Vetur if installed
+- 安装 Volar Vue 3 插件
+- 禁用 Vetur（如果已安装）
 
-### Install dependencies
+### 安装依赖
 
 ```sh
 npm install
 ```
 
-### Generate the SDE index
+### 生成 SDE 索引
 
-Item browsing, item and solar system search, harvesting and fitting read the JSON files in
-`public/sde/`, which are generated from the EVE SDE (they are not committed). Run this once
-before the first build or dev session, and re-run it when the SDE is updated or after pulling
-changes to `scripts/build-sde-index.mjs`:
+物品浏览、物品与星系搜索、采集和装配依赖 `public/sde/` 下的 JSON 文件，它们从 EVE SDE 生成，不提交到仓库。
+首次构建或启动开发服务器前运行一次；SDE 更新后，或拉取到 `scripts/build-sde-index.mjs` 的改动后，需要重新运行：
 
 ```sh
 npm run sde:index
 ```
 
-`npm run dev` and `npm run build` generate any missing index file automatically, and regenerate the index when its SDE release is older than the latest one (this needs network access; offline you only get a stale-index warning; set `SDE_INDEX_NO_REFRESH=1` to skip the freshness check). If an item page shows a JSON parse error or a tab is missing, an old index is the usual cause: run `npm run sde:index` again. `public/sde/lists.json` holds the SDE-derived item lists the tools pick from (mining and gas ships, mining implants, reaction rigs, ore / ice / moon group kinds); the hard-coded lists in the code are only fallbacks for when it is missing.
+`npm run dev` 和 `npm run build` 会自动生成缺失的索引文件，索引的 SDE release 比线上最新版旧时也会重新生成（需要联网；离线时只提示索引可能过期，设置 `SDE_INDEX_NO_REFRESH=1` 可跳过过期检查）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。`public/sde/lists.json` 存放各工具从 SDE 挑选物品用的清单（采矿 / 采气舰船、采矿植入体、反应改装件、矿石 / 冰 / 月矿组分类），代码里写死的清单只在它缺失时作后备。
 
-### Start development server
+### 启动开发服务器
 
 ```sh
 npm run dev
 ```
 
-`npm run dev` and `npm run build` first copy the fitting engine data into `public/esf/` (`npm run esf:data`).
+`npm run dev` 和 `npm run build` 会先把装配引擎数据复制到 `public/esf/`（`npm run esf:data`）。
 
-### Build for production
+### 生产构建
 
 ```sh
 npm run build
 ```
 
-### Type checking
+### 类型检查
 
-Use the Vue TypeScript checker for `.vue` imports (`npm run build` also runs it):
+使用 Vue TypeScript 检查器处理 `.vue` 导入（`npm run build` 也会执行）：
 
 ```sh
 npm run type-check
 ```
 
-### Linting
+### 代码风格检查
 
 ```sh
 npm run lint
 ```
 
-`npm run lint:fix` fixes what it can, and `npm run format` runs Prettier on `src/`.
+`npm run lint:fix` 自动修复可修复的问题，`npm run format` 用 Prettier 格式化 `src/`。
 
-### Run tests
+### 运行测试
 
-#### Unit tests
+#### 单元测试
 
 ```sh
 npm run test:unit
 ```
 
-This starts Vitest in watch mode; use `npx vitest run` for a single run.
+该命令以监听模式启动 Vitest；只运行一次请用 `npx vitest run`。
 
-#### End-to-end tests
+#### 端到端测试
 
 ```sh
 npx playwright install
@@ -197,56 +220,93 @@ npm run build
 npm run test:e2e
 ```
 
-For browser-specific or debug options, use the same flags supported by Playwright.
+对于特定浏览器或调试选项，请使用 Playwright 支持的相同标志。
 
-## Icons
+## 图标
 
-UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/core/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Item icons are not bundled; see "External icon service" below.
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。物品图标不打包，见下面的“物品图标服务”。
 
-To update them, download `Utility.Icons.zip` from the [icons release](https://github.com/SentientTurtle/EVE-TurtleTools/releases) manually (about 49 MB, keep it outside the repo) and run:
+更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 
 ```sh
-npm run icons:ui -- path/to/Utility.Icons.zip
+npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 ```
 
-Licensing: the icons are © CCP hf. All rights reserved, and are used under the [EVE Developer License Agreement](https://developers.eveonline.com/license-agreement). They are not covered by this project's license.
+授权说明：图标版权归 CCP hf. 所有（© CCP hf. All rights reserved.），依 [EVE 开发者许可协议](https://developers.eveonline.com/license-agreement)使用，不适用本项目的开源许可。
 
-## External icon service
+## 物品图标服务
 
-By default item icons come from the backend's icon route `https://api.itworks.cc/v1/icons` (`VITE_ICON_SERVICE_BASE`), then the standalone icon service `https://icons.itworks.cc` (`VITE_ICON_SERVICE_FALLBACK_BASE`), and finally the official image service (set in `.env.production`; `.env.development` may differ). To use another service, or disable it (empty value):
+默认物品图标先走后端的图标路由 `https://api.itworks.cc/v1/icons`（`VITE_ICON_SERVICE_BASE`），失败回退独立图标主机名 `https://icons.itworks.cc`（`VITE_ICON_SERVICE_FALLBACK_BASE`），再失败回退官方图片服务（设置在 `.env.production`，`.env.development` 可能不同）。这两个地址现在由同一个后端提供，接口说明见[图标服务文档](server/crates/mod-icons/README.md)。要换成别的服务或关闭（置空）：
 
-- Environment variable (build time): `VITE_ICON_SERVICE_BASE`, the service address without a trailing slash. Unset or empty means disabled.
-- Path format: item icons `{base}/{typeID}_{size}.png`, blueprint copies `{base}/{typeID}_{size}_bpc.png`; blueprint originals use the same path as ordinary items. The service supports sizes 32, 64, 128 and 256 only (default 64 when the caller gives none); other sizes (the official service goes up to 1024) go straight to the official service. Renders, characters, corporations and alliances still use the official service.
-- Fallback: if an icon fails to load, the `<img>` is switched once to the official image service (same typeID and size).
-- CSP: add the service's origin to `img-src` in the CSP. It is defined in `vite.config.ts` (the meta tag) and must match `nginx-security.conf`; `src/__tests__/csp.spec.ts` checks that they agree.
+- 环境变量（构建时）：`VITE_ICON_SERVICE_BASE`，服务地址，不带结尾斜杠。不设置或为空表示关闭。
+- 路径格式：物品图标 `{base}/{typeID}_{size}.png`，蓝图拷贝 `{base}/{typeID}_{size}_bpc.png`；蓝图原版与普通物品路径相同。图标服务支持 32、64、128、256、512、1024（上限与官方图片服务一致）；前端目前只向它请求 32 到 256（没传时默认 64），512 和 1024 走官方服务。渲染图、角色、军团和联盟仍用官方服务。
+- 回退：图标加载失败时，`<img>` 会改用官方图片服务（同一 typeID 和 size），每张图只换一次。失败过的地址在本次页面会话内改用备用服务（`VITE_ICON_SERVICE_FALLBACK_BASE`），没有备用或备用也失败过则直接走官方；连续失败 8 次后暂停使用主服务 5 分钟。
+- CSP：要把该服务的域名加进 CSP 的 `img-src`。CSP 定义在 `vite.config.ts`（meta 标签），并且要与 `nginx-security.conf` 保持一致，`src/__tests__/csp.spec.ts` 会检查两者是否一致。
 
-## Project structure
+## 项目结构
 
 ```text
 src/
-  app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
-  modules/      one folder per tool (appraisal, battle-report, character, epoch, fitting, industry, items,
-                log-analysis, map, market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
-                domain/, ui/, i18n/ and __tests__/
-  shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
-  core/         no UI of its own: ESI/SDE/HTTP clients, db, i18n, settings, SSO, events, capabilities (prices, kills)
-scripts/        SDE index and fitting data scripts
-e2e/            Playwright tests
-fixtures/       reference data for fitting and industry
-contracts/      OpenAPI description of the backend API
-server/         optional Rust backend (workspace: core, api and one crate per module)
-helper/         optional local log helper (Rust)
-deploy/         deployment files (deploy/nas: compose, monitoring, README)
+  app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
+  modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
+                intel、log-analysis、map、market、mining、pi、rdf、reprocess），内含 manifest.ts、routes.ts、
+                index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
+  shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
+  core/         自身没有界面：ESI/SDE/HTTP/后端客户端、数据库、i18n、设置、SSO、事件、模块清单定义、能力层（价格、击杀）
+scripts/        SDE 索引与装配数据脚本
+e2e/            Playwright 测试
+contracts/      后端接口的 OpenAPI 描述
+server/         可选的 Rust 后端（workspace：core、api，每个模块一个 crate）
+helper/         可选的本地日志 helper（Rust）
+deploy/         部署文件（deploy/nas：compose、监控、说明）
 ```
 
-## Adding a tool
+## 新增工具
 
-1. Create `src/modules/<tool>/` with `domain/` (logic), `ui/` (pages and components) and `i18n/<locale>.json` (strings). Other modules may only import it through its `index.ts`.
-2. Describe the tool in `src/modules/<tool>/manifest.ts` (`defineModule`: routes, nav entry, optional item-page tabs, optional `setup`) and add it to `src/app/modules.ts`. Add the module to `MODULE_RANK` in `src/__tests__/architecture.spec.ts`; that test fails on upward or cross-module imports.
-3. The navigation bar and the home page are built from the manifests' `nav` entries (`src/app/registry.ts`).
-4. Add the strings to every language file: shared ones in `src/core/i18n/<locale>.json`, tool ones in `src/modules/<tool>/i18n/<locale>.json`. Languages load on demand; unit tests check that all languages have the same keys.
-5. Every item name shown in a table, list or tooltip must use `TypeLabel` (`src/shared/type/TypeLabel.vue`), which links to the item detail page (`/type/:typeid`, route `types-showinfo`). Props: `typeId`, `name` (use the existing localized name), `icon` (default on), `link` (default on), `newTab`. Entries without a detail page (typeId <= 0, e.g. some NPC entries) fall back to plain text automatically. Skip the link only inside elements that are already clickable (buttons, selectable rows). Tests that mount such components need a router with the `types-showinfo` route.
-6. Any tool that uses market prices must use the shared price basis (buy/sell orders × best price/5% price): keep it in a ref from `usePriceBasis(storageKey, default)` (`src/shared/market/usePriceBasis.ts`, one storage key per tool), let the user change it with `PriceBasisPicker` (`src/shared/market/PriceBasisPicker.vue`, `sides` limits the choice), and read prices with `basisPrice(stats, basis)` (`src/shared/market/priceBasis.ts`). Do not write your own price lookup. The 5% price is computed only in `src/core/capabilities/prices/stats.ts`, and requests keep going through the existing rate-limit and cache layers. Show the basis in the UI next to the numbers; when two prices are involved (e.g. market analysis hub comparison: buy at the origin, sell at the destination) use one basis for each. Old stored values `buyPercentile` / `sellPercentile` are still understood.
-7. Tabs on the item detail page are registered in `TYPE_TABS` (`src/modules/items/ui/tabs/registry.ts`): one component file per tab plus one registry entry with a cheap `supported` check (only in-memory data or small indexes; unsupported items must not show the tab). Tab content is mounted only when opened, so fetch data inside the tab component. Item relations (skill users, ammo, tab flags) come from `public/sde/type-relations.json` and `type-flags.json` (decides which tabs show), generated by `npm run sde:index`.
-8. To let another page open the Industry tool with an item, use `industryImportLocation` (`src/modules/industry/domain/importLink.ts`): `/industry?type=<product typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]` (`bpc=1` means a blueprint copy: the run limit is the passed `runs`; the Invention tool's hand-off uses it). `type` is always the product, not the blueprint. Only manufacturing is imported through `type`; for the other activities link with the entry functions above. The other activities are opened by the entry functions in each module's `domain/entry.ts` (`researchLocation`, `copyingLocation`, `inventionLocation`, `reverseLocation`, `reactionLocation`), which now return `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…` (activity parsing and tab switching live in `src/modules/industry/domain/activities.ts`; the panels are in `src/modules/industry/ui/Activities/`). A new calculator for another activity should read the same query through `parseIndustryImport` and extend `importableActivity`.
-9. Every ISK amount must be shown in accounting format with `PriceText` (`src/shared/price/PriceText.vue`): `<PriceText :value="price" />` in templates, `h(PriceText, { value })` in table `render` functions (add `align: 'right'` to the column). The `ISK` prefix is left-aligned and the number right-aligned in the cell, always with two decimals; thousands and decimal separators follow the interface language (`Intl.NumberFormat`, grouping forced on so Spanish also groups four digits); empty / non-finite values show `—`; negatives keep a leading minus. The prefix and the separators are drawn with CSS (`user-select: none`, not in the DOM text), so copying a price gives a plain number such as `1234567.89`. Props: `compact` (M/B notation, only where space is very tight, e.g. the fitting window price button), `inline` (inside a sentence), `currency` (empty string hides the prefix). Give the price column enough width (about 170px) for the prefix. For plain text that cannot hold a component (`title`, chart labels, concatenated strings) use `formatPrice(value, locale)` from `src/shared/price/format.ts`, and `formatQuantity` for non-price counts or volumes. Do not call `toLocaleString` or `toFixed` on prices yourself.
+1. 新建 `src/modules/<tool>/`：`domain/`（逻辑）、`ui/`（页面与组件）、`i18n/<语言>.json`（文案）。其他模块只能通过它的 `index.ts` 引用它。
+2. 在 `src/modules/<tool>/manifest.ts` 里描述工具（`defineModule`：路由、导航入口、可选的物品页标签和 `setup`），并加到 `src/app/modules.ts`。把模块加进 `src/__tests__/architecture.spec.ts` 的 `MODULE_RANK`；向上引用或跨模块引用会让该测试失败。
+3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。
+4. 每个语言文件都要加文案：公共的在 `src/core/i18n/<语言>.json`，工具自己的在 `src/modules/<tool>/i18n/<语言>.json`。语言按需加载；单元测试检查各语言的 key 是否一致。
+5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
+6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/shared/market/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/shared/market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/shared/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/core/capabilities/prices/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
+7. 物品详情页的标签由各模块在清单的 `typeTabs` 里登记（`src/core/modules/typeTabs.ts`）：每个标签一个组件文件，加一项登记和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。
+8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/modules/industry/domain/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]`（`bpc=1` 表示蓝图副本，流程上限取传入的 runs，发明工具的“送去制造”用它）。`type` 永远是产物，不是蓝图。其它活动用 `src/modules/industry/domain/jobs/<活动>/entry.ts` 里的入口函数（`researchLocation`、`copyingLocation`、`inventionLocation`、`reverseLocation`、`reactionLocation`）打开，它们现在返回 `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…`（活动解析与标签切换在 `src/modules/industry/domain/activities.ts`，各活动面板在 `src/modules/industry/ui/Activities/`）。
+9. 所有 ISK 金额都必须用 `PriceText`（`src/shared/price/PriceText.vue`）按会计格式显示：模板里写 `<PriceText :value="price" />`，表格 `render` 里写 `h(PriceText, { value })`（该列加 `align: 'right'`）。`ISK` 前缀靠左、数值靠右，固定两位小数；千分位和小数点随界面语言（`Intl.NumberFormat`，强制分组，所以西班牙语四位数也分组）；空值或非有限数显示 `—`；负数保留前置负号。前缀和千分位符号用 CSS 绘制（`user-select: none`，不在 DOM 文本里），因此复制价格得到的是纯数值，例如 `1234567.89`。属性：`compact`（M/B 紧凑写法，仅用于空间极紧处，如装配窗口的价格按钮）、`inline`（用在句子中间）、`currency`（传空字符串则不显示前缀）。价格列要留足宽度（约 170px）。放不下组件的纯文本场合（`title`、图表标签、拼接字符串）用 `src/shared/price/format.ts` 的 `formatPrice(value, locale)`，非价格的数量/体积用 `formatQuantity`。不要自己对价格调用 `toLocaleString` 或 `toFixed`。
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [后端部署](deploy/nas/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
+| [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标 |
+| [日志 helper](helper/README.md)（英文） | 在本机读取游戏日志、交给浏览器的小程序 |
+| [工业夹具](src/modules/industry/domain/__tests__/fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |
+| [制造手算夹具](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) | 改装件和 T2 制造的手算测试数据 |
+| [图标生成器来源](server/vendor/turtletools/VENDOR.md)（英文） | 随仓库附带的第三方生成器：版本与更新方法 |
+
+## 特别鸣谢
+
+数据与服务：
+
+- **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）和官方图片服务
+- [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图）
+- [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用）
+- [EveWho](https://evewho.com/)：军团加入与离开记录（角色情报）
+- [EVE University Wiki](https://wiki.eveuniversity.org/)：部分公式与数值的核对来源（CC BY-SA，只引用公式和数字）
+
+代码与素材：
+
+- [EVEShipFit](https://github.com/EVEShipFit)：装配计算引擎 `@eveshipfit/dogma-engine` 与装配数据 `@eveshipfit/sde`，以及 [eveship.fit](https://eveship.fit/) 链接格式
+- [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle）：界面图标，以及后端生成物品图标用的生成器（随仓库附带，许可见 `server/vendor/turtletools/LICENSE.md`）
+- [go-evepraisal](https://github.com/evepraisal/go-evepraisal)：估价粘贴格式的部分解析规则与测试样例移植自该项目（MIT License, Copyright (c) 2017 Kevin McDonald）
+- [pyfa](https://github.com/pyfa-org/Pyfa)：装配计算结果的对照参考
+- [TradingView Lightweight Charts™](https://www.tradingview.com/)：价格图表（Apache 2.0；Copyright (c) 2025 TradingView, Inc.）
+- [Vue](https://vuejs.org/)、[Vite](https://vite.dev/)、[Naive UI](https://www.naiveui.com/)、[Pinia](https://pinia.vuejs.org/)、[Vue I18n](https://vue-i18n.intlify.dev/)、[Dexie](https://dexie.org/)、[three.js](https://threejs.org/)、[Tabler Icons](https://tabler.io/icons)；后端与小程序使用 [Tokio](https://tokio.rs/) / [axum](https://github.com/tokio-rs/axum) 等 Rust 库
+
+## 版权声明
+
+本项目是爱好者作品，与 CCP hf.（2026 年起品牌名为 Fenris Creations）没有隶属关系，也未获其背书。EVE Online 相关的商标、图片、图标、字体和游戏数据归 CCP 所有，依 [EVE 开发者许可协议](https://developers.eveonline.com/license-agreement)使用，不适用本项目的开源许可。协议要求的声明原文：
+
+> © 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
+
+本项目自身的代码按 [GPL-3.0-only](LICENSE) 发布（含 `server/` 和 `helper/`）。上面这些 CCP 素材（包括内嵌字体）、`server/vendor/` 和移植代码不在其中，详见 [NOTICE](NOTICE)。构建产物里附带第三方库的许可声明。

@@ -1,7 +1,7 @@
 /**
  * 单个制造任务的纯计算（不依赖 Vue / Pinia / axios）。
  *
- * 公式来源：EVE University Wiki（只引用公式与数字）+ 游戏工业窗口截图（见 fixtures/industry）。
+ * 公式来源：EVE University Wiki（只引用公式与数字）+ 游戏工业窗口截图（见 __tests__/fixtures/industry）。
  * 测试数据来源见 constants.ts 与方案 I2。
  *
  * 取整规则（按游戏的步骤与顺序，不是只在最后取整）：
