@@ -446,6 +446,15 @@ impl SnapshotStore {
             .await
             .map_err(db)?;
         tx.commit().await.map_err(db)?;
+        // The import rewrites every row in one transaction; without this the WAL keeps that size on disk.
+        match sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+            .fetch_one(&self.pool)
+            .await
+        {
+            Ok(row) if row.get::<i64, _>(0) == 0 => {}
+            Ok(_) => tracing::warn!("universe order snapshot checkpoint skipped: database busy"),
+            Err(error) => tracing::warn!(%error, "universe order snapshot checkpoint failed"),
+        }
         let mut meta = self.meta.write().unwrap_or_else(PoisonError::into_inner);
         meta.etag = etag.to_owned();
         meta.skipped = skipped;
