@@ -963,6 +963,8 @@ export interface components {
         /** @description 一封击杀邮件，字段与前端战报用的 `BattleKillmail` 对齐。 */
         Kill: {
             attackers: components["schemas"]["KillAttacker"][];
+            /** @description 受害者的装配；只有实体查询带 `fit=true`、该实体是受害者且库里有原文时出现。 */
+            fit?: components["schemas"]["KillFitItem"][] | null;
             hash: string;
             /**
              * @description 受害者的全部物品（舰体之外：装备、货舱，摧毁加掉落），按类型合并；
@@ -993,6 +995,14 @@ export interface components {
             finalBlow: boolean;
             /** Format: int64 */
             shipTypeID?: number | null;
+        };
+        KillFitItem: {
+            /** Format: int64 */
+            flag: number;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            typeID: number;
         };
         /** @description 全图热度：只列有击杀的星系。 */
         KillHeat: {
@@ -1961,6 +1971,8 @@ export interface operations {
                 limit: number | null;
                 /** @description 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失 */
                 ship_type_id: number | null;
+                /** @description `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文 */
+                fit: boolean;
             };
             cookie?: never;
         };

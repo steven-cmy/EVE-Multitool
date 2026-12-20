@@ -303,3 +303,55 @@ async fn kills_carry_faction_ids_only_when_they_have_one() {
     assert_eq!(kill["attackers"][0]["factionID"], 500004);
     assert_eq!(kill["attackers"][1].get("factionID"), None);
 }
+
+#[tokio::test]
+async fn entity_fit_lists_fitted_slots_of_own_losses() {
+    let db = Arc::new(KillsDb::in_memory());
+    let item = |type_id: i64, flag: i64, quantity: i64| json!({ "item_type_id": type_id, "flag": flag, "quantity_destroyed": quantity, "singleton": 0 });
+    let mut body = esi(1);
+    body["victim"]["items"] = json!([
+        item(2048, 11, 1),
+        { "item_type_id": 2048, "flag": 11, "quantity_dropped": 1, "singleton": 0 },
+        item(3170, 27, 1),
+        item(215, 27, 120),
+        item(2456, 87, 5),
+        item(34, 5, 1000),
+        item(33, 89, 1),
+        { "item_type_id": 3467, "flag": 5, "quantity_destroyed": 1, "singleton": 0, "items": [item(2048, 12, 1)] }
+    ]);
+    db.insert_archive(&[archived(1, &body)]).await.unwrap();
+    let app = http::routes(Arc::new(KillsState::new(db, 90)));
+    let base = "/entity/character/97?from=2026-12-09T00:00:00Z&to=2026-12-10T00:00:00Z";
+    let get = |path: String| {
+        let app = app.clone();
+        async move {
+            let response = app
+                .oneshot(Request::get(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            serde_json::from_slice::<Value>(&bytes).unwrap()
+        }
+    };
+
+    assert!(get(base.to_owned()).await["kills"][0].get("fit").is_none());
+    assert_eq!(
+        get(format!("{base}&fit=true")).await["kills"][0]["fit"],
+        json!([
+            { "flag": 11, "typeID": 2048, "quantity": 2 },
+            { "flag": 27, "typeID": 215, "quantity": 120 },
+            { "flag": 27, "typeID": 3170, "quantity": 1 },
+            { "flag": 87, "typeID": 2456, "quantity": 5 }
+        ])
+    );
+    // 别人的损失（这个角色只是攻击者）不带装配
+    let other = get(format!(
+        "{}&fit=true",
+        base.replace("character/97", "character/1")
+    ))
+    .await;
+    assert_eq!(other["kills"].as_array().unwrap().len(), 1);
+    assert!(other["kills"][0].get("fit").is_none());
+}

@@ -16,8 +16,9 @@ use utoipa::{IntoParams, OpenApi, ToSchema};
 use crate::db::{EntityFilter, EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
-    Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillHeat, KillHeatSystem,
-    KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest, ZkbRequestResult,
+    Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillFitItem, KillHeat,
+    KillHeatSystem, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
+    ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -137,6 +138,9 @@ pub struct EntityQuery {
     pub limit: Option<i64>,
     /// 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失
     pub ship_type_id: Option<i64>,
+    /// `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文
+    #[serde(default)]
+    pub fit: bool,
 }
 
 fn range(from: &str, to: &str) -> Result<(i64, i64), Response> {
@@ -272,7 +276,14 @@ async fn entity(
         )
         .await
     {
-        Ok(list) => cached(Json(list).into_response(), "public, max-age=30"),
+        Ok(mut list) => {
+            if query.fit {
+                if let Err(failure) = state.db.attach_fits(kind, id, &mut list.kills).await {
+                    return database_error(&failure);
+                }
+            }
+            cached(Json(list).into_response(), "public, max-age=30")
+        }
         Err(failure) => database_error(&failure),
     }
 }
@@ -752,6 +763,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
         CopresenceSystem,
         Kill,
         KillAttacker,
+        KillFitItem,
         KillHeat,
         KillHeatSystem,
         KillList,
