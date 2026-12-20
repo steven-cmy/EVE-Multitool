@@ -166,6 +166,11 @@ export const createBackendMarketSource = (
         mirroredRegions: body.mirroredRegions,
         loadedRegions: body.loadedRegions,
         oldestFetchedAt: body.oldestFetchedAt,
+        // 旧版本后端没有下面这些字段
+        snapshotRegions: body.snapshotRegions ?? [],
+        snapshotOldestAt: body.snapshotOldestAt ?? 0,
+        snapshotNewestAt: body.snapshotNewestAt ?? 0,
+        structureNames: body.structureNames ?? {},
       };
     },
 

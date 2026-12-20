@@ -1059,10 +1059,45 @@
         }
       }
     },
+    "/v1/market/structures/names": {
+      "post": {
+        "tags": [],
+        "summary": "批量查公开玩家建筑的名字。",
+        "operationId": "structure_names",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureNamesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "有名字的那些",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureNamesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "没有 id 或超过 1000 个"
+          },
+          "503": {
+            "description": "建筑列表不可用"
+          }
+        }
+      }
+    },
     "/v1/market/universe/{type_id}/orders": {
       "get": {
         "tags": [],
-        "summary": "一个物品在所有已镜像星域里的订单（全宇宙市场）。只读内存里的订单簿，不额外调用 ESI；\n还没采集到的星域不计入，响应里的 `loadedRegions` / `mirroredRegions` 告诉前端覆盖了多少。",
+        "summary": "一个物品的全宇宙订单：实时镜像的星域读内存里的订单簿，其余星域读 EVE Ref 订单快照，不额外调用 ESI。\n覆盖范围见响应里的 `loadedRegions` / `mirroredRegions`（实时）和 `snapshotRegions`（快照）。",
         "operationId": "universe_orders",
         "parameters": [
           {
@@ -1079,7 +1114,7 @@
         ],
         "responses": {
           "200": {
-            "description": "已镜像星域里的订单与覆盖范围",
+            "description": "订单与覆盖范围",
             "content": {
               "application/json": {
                 "schema": {
@@ -3433,6 +3468,39 @@
           }
         }
       },
+      "StructureNamesRequest": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "StructureNamesResponse": {
+        "type": "object",
+        "required": [
+          "names"
+        ],
+        "properties": {
+          "names": {
+            "type": "object",
+            "description": "只有名字公开的建筑（来源 EVE Ref）",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "TypeStats": {
         "type": "object",
         "description": "一个物品的买卖统计。",
@@ -3455,6 +3523,23 @@
           }
         }
       },
+      "UniverseOrder": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EsiOrder"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "snapshot": {
+                "type": "boolean",
+                "description": "来自 EVE Ref 快照（不是实时镜像）时为 true，否则不带这个字段"
+              }
+            }
+          }
+        ],
+        "description": "全宇宙列表里的一张订单。"
+      },
       "UniverseOrders": {
         "type": "object",
         "description": "全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。",
@@ -3464,7 +3549,11 @@
           "loadedRegions",
           "oldestFetchedAt",
           "newestFetchedAt",
-          "orders"
+          "snapshotRegions",
+          "snapshotOldestAt",
+          "snapshotNewestAt",
+          "orders",
+          "structureNames"
         ],
         "properties": {
           "loadedRegions": {
@@ -3498,7 +3587,36 @@
           "orders": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EsiOrder"
+              "$ref": "#/components/schemas/UniverseOrder"
+            }
+          },
+          "snapshotNewestAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "这些星域里最新的快照时间（毫秒时间戳），没有快照时为 0"
+          },
+          "snapshotOldestAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "这些星域里最旧的快照时间（毫秒时间戳），没有快照时为 0"
+          },
+          "snapshotRegions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "实时镜像之外、由 EVE Ref 订单快照补上的星域；快照还没有时为空"
+          },
+          "structureNames": {
+            "type": "object",
+            "description": "订单里出现的、名字公开的玩家建筑（id -> 名字，来源 EVE Ref）",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
             }
           },
           "typeId": {

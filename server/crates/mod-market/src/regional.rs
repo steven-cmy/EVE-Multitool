@@ -602,7 +602,7 @@ impl EverefClient {
     }
 
     /// 失败后指数退避重试；404 不重试（那一天还没出）。
-    async fn get(&self, path: &str) -> Result<Vec<u8>, String> {
+    pub async fn get(&self, path: &str) -> Result<Vec<u8>, String> {
         let mut last = String::new();
         for attempt in 0..IMPORT_ATTEMPTS {
             match self.get_once(path).await {

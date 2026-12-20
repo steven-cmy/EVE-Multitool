@@ -143,6 +143,12 @@
                     </span>
                     <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
+                    <span
+                      v-if="row.snapshot"
+                      class="order-snapshot-tag"
+                      :title="i18n.t('market.orderList.snapshotTitle')"
+                      >{{ i18n.t('market.orderList.snapshotTag') }}</span
+                    >
                   </div>
                   <div v-if="row.contract" class="order-contract">
                     <span class="order-contract-tag" :title="row.contractTitle">{{
@@ -316,13 +322,25 @@ const grantQuery = computed(() => {
   };
 });
 
+/** 随全宇宙订单返回的公开建筑名（EVE Ref） */
+const publicNames = shallowRef<Record<string, string>>({});
+
+/** 建筑名优先用登录查询到的；查不到（未登录、没授权、无权查看）才用公开列表里的 */
 const nameOf = (locationId: number): string | undefined =>
   placeNames.value.get(locationId) ??
   (isStructureId(locationId)
-    ? structureCharacter.value === undefined
-      ? undefined
-      : getCachedStructureName(structureCharacter.value, locationId)
+    ? ((structureCharacter.value === undefined
+        ? undefined
+        : getCachedStructureName(structureCharacter.value, locationId)) ??
+      publicNames.value[locationId])
     : getCachedStationName(locationId));
+
+/** 名字查不到的玩家建筑写成“玩家建筑 · 星系” */
+const unnamedStructure = (order: MarketOrder): string | undefined => {
+  if (!isStructureId(order.location_id) || order.system_id === undefined) return undefined;
+  const system = systems.value.get(order.system_id)?.name;
+  return system === undefined ? undefined : i18n.t('market.orderList.structureIn', { system });
+};
 
 /** 当前星系安全等级配色：高安绿、低安橙、null 红 */
 const secColor = (security: number): string => {
@@ -551,6 +569,7 @@ const openContract = async (contractId: number) => {
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
+  unnamedStructure(order) ??
   (order.system_id === undefined ? undefined : systems.value.get(order.system_id)?.name) ??
   String(order.system_id ?? order.location_id);
 
@@ -597,13 +616,16 @@ const buildRow = (order: MarketOrder) => {
     secColor: system ? secColor(system.security) : undefined,
     location:
       place ??
+      unnamedStructure(order) ??
       system?.name ??
       (order.system_id === undefined ? String(order.location_id) : String(order.system_id)),
-    kind: place
-      ? ''
-      : order.location_id >= 1_000_000_000_000
-        ? i18n.t('market.orderList.structure')
-        : i18n.t('market.orderList.station'),
+    kind:
+      place || unnamedStructure(order)
+        ? ''
+        : isStructureId(order.location_id)
+          ? i18n.t('market.orderList.structure')
+          : i18n.t('market.orderList.station'),
+    snapshot: order.snapshot === true,
     range: rangeOf(order),
     minVolume: int(order.min_volume ?? 1),
     expires: expiryOf(order),
@@ -683,7 +705,9 @@ const shownLocationIds = computed(() => {
 });
 
 const showStructureHint = computed(
-  () => structureCharacter.value === undefined && shownLocationIds.value.some(isStructureId),
+  () =>
+    structureCharacter.value === undefined &&
+    shownLocationIds.value.some((id) => isStructureId(id) && !publicNames.value[id]),
 );
 
 let namesRequest = 0;
@@ -722,10 +746,20 @@ watch(
 );
 
 /** 全宇宙「所有星域」标签的覆盖范围；其它情况为空 */
-const coverage = ref<{ loaded: number; total: number; oldest: number }>();
+const coverage = ref<{
+  live: number;
+  liveOldest: number;
+  snapshot: number;
+  snapshotOldest: number;
+  total: number;
+}>();
+
+/** 只数已知空间（不含虫洞、深渊） */
+const isKnownSpace = (regionId: number): boolean => regionId >= 10_000_000 && regionId < 11_000_000;
 
 const loadOrders = async (): Promise<MarketOrder[]> => {
   coverage.value = undefined;
+  publicNames.value = {};
   if (props.universe === 'hubs') {
     return getHubOrders(props.typeId);
   }
@@ -734,14 +768,17 @@ const loadOrders = async (): Promise<MarketOrder[]> => {
       getUniverseOrders(props.typeId),
       listRegions().catch(() => []),
     ]);
-    const known = regions.filter(
-      (region) => region.regionID >= 10_000_000 && region.regionID < 11_000_000,
-    ).length;
+    const known = regions.filter((region) => isKnownSpace(region.regionID)).length;
+    const live = result.loadedRegions.filter(isKnownSpace).length;
+    const snapshot = (result.snapshotRegions ?? []).filter(isKnownSpace).length;
     coverage.value = {
-      loaded: result.loadedRegions.length,
-      total: Math.max(known, result.mirroredRegions.length),
-      oldest: result.oldestFetchedAt,
+      live,
+      liveOldest: result.oldestFetchedAt,
+      snapshot,
+      snapshotOldest: result.snapshotOldestAt ?? 0,
+      total: Math.max(known, live + snapshot),
     };
+    publicNames.value = result.structureNames ?? {};
     return result.orders;
   }
   return getMarketOrders(props.location.regionId, props.typeId);
@@ -750,8 +787,23 @@ const loadOrders = async (): Promise<MarketOrder[]> => {
 const coverageText = computed(() => {
   const value = coverage.value;
   if (!value) return undefined;
-  const minutes = Math.max(0, Math.round((Date.now() - value.oldest) / 60_000));
-  return i18n.t('market.universeCoverage', { loaded: value.loaded, total: value.total, minutes });
+  const minutes = (since: number) => Math.max(0, Math.round((Date.now() - since) / 60_000));
+  const parts = [
+    i18n.t('market.universeCoverage', {
+      loaded: value.live + value.snapshot,
+      total: value.total,
+    }),
+    i18n.t('market.universeLive', { count: value.live, minutes: minutes(value.liveOldest) }),
+  ];
+  if (value.snapshot > 0) {
+    parts.push(
+      i18n.t('market.universeSnapshot', {
+        count: value.snapshot,
+        minutes: minutes(value.snapshotOldest),
+      }),
+    );
+  }
+  return parts.join(' · ');
 });
 
 /** 只认最后一次请求 */
@@ -836,6 +888,16 @@ watch(
   margin: 0;
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.order-snapshot-tag {
+  flex: none;
+  padding: 0 var(--s2);
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  cursor: help;
 }
 
 .order-contract {

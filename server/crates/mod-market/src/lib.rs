@@ -8,6 +8,7 @@ pub mod http;
 pub mod loyalty;
 pub mod model;
 pub mod regional;
+pub mod snapshot_orders;
 pub mod stats;
 pub mod store;
 pub mod walk;
@@ -55,7 +56,10 @@ impl MarketModule {
                 Arc::clone(module.state.esi()),
                 config.market_regions.clone(),
             )
-            .with_regional(regional),
+            .with_regional(regional)
+            .with_snapshot(Arc::new(snapshot_orders::SnapshotStore::open(
+                &config.data_dir,
+            ))),
         );
         module.loyalty = Arc::new(loyalty::LoyaltyStore::open(&config.data_dir));
         module.importer = Some(Arc::new(regional::EverefClient::new(
@@ -124,6 +128,7 @@ impl Module for MarketModule {
                     "esiGate": state.esi().gate().snapshot(),
                     "regionalAverage": state.regional().status(),
                     "loyalty": loyalty.status(),
+                    "universeSnapshot": state.snapshot().status(),
                 })
             })
         }))
@@ -157,6 +162,14 @@ impl Module for MarketModule {
         // 星域均价：先把库里的数据读进内存，再每小时从 EVE Ref 核对；缺的物品由补缺任务向 ESI 要
         let regional = Arc::clone(self.state.regional());
         if let Some(importer) = &self.importer {
+            tasks.push(BackgroundTask {
+                name: "market-universe-snapshot",
+                future: Box::pin(snapshot_orders::run_puller(
+                    Arc::clone(self.state.snapshot()),
+                    Arc::clone(importer),
+                    self.state.regions().to_vec(),
+                )),
+            });
             let importer = Arc::clone(importer);
             let store = Arc::clone(&regional);
             tasks.push(BackgroundTask {

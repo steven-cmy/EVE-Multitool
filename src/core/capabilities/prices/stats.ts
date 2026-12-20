@@ -19,6 +19,8 @@ export interface MarketOrder {
   min_volume?: number;
   volume_total?: number;
   system_id?: number;
+  /** 来自订单快照而不是实时数据（全宇宙列表） */
+  snapshot?: boolean;
   /** 公开合同（只在订单列表里显示，合同行不进任何统计） */
   contract?: {
     id: number;

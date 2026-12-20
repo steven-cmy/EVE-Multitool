@@ -7,7 +7,7 @@
     "universe": "Universum",
     "universeHubs": "Handelsplätze",
     "universeAll": "Alle Regionen",
-    "universeCoverage": "{loaded} von {total} Regionen abgedeckt · Daten bis zu {minutes} Min. alt, nicht in Echtzeit",
+    "universeCoverage": "{loaded} von {total} Regionen abgedeckt",
     "structures": {
       "grant": "Strukturmarkt autorisieren",
       "login": "Anmelden und autorisieren",
@@ -259,7 +259,12 @@
         "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
       },
       "refresh": "Aufträge und Standort aktualisieren",
-      "distanceNeed": "Nach Anmeldung und mit aktivierter Standortmarkierung (Standortzugriff autorisieren) verfügbar"
-    }
+      "distanceNeed": "Nach Anmeldung und mit aktivierter Standortmarkierung (Standortzugriff autorisieren) verfügbar",
+      "snapshotTag": "Abbild",
+      "snapshotTitle": "EVE-Ref-Abbild, nicht live",
+      "structureIn": "Spielerstruktur · {system}"
+    },
+    "universeLive": "live: {count} Regionen (vor etwa {minutes} Min.)",
+    "universeSnapshot": "Abbild: {count} Regionen (vor etwa {minutes} Min.)"
   }
 }
