@@ -179,5 +179,21 @@
       "larger": "Larger",
       "largest": "Largest"
     }
+  },
+  "fitPopover": {
+    "failed": "Could not load the fit",
+    "loading": "Loading…",
+    "copyEft": "Copy EFT",
+    "copied": "Copied",
+    "openInFitting": "Open in fitting tool",
+    "slot": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystems",
+      "drone": "Drone bay",
+      "fighter": "Fighters"
+    }
   }
 }

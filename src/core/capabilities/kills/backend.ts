@@ -53,6 +53,11 @@ export const adaptBackendKill = (kill: Kill): BattleKillmail => ({
       }
     : undefined,
   items: kill.items?.map((item) => ({ typeID: item.typeID, quantity: item.quantity })),
+  fit: kill.fit?.map((item) => ({
+    flag: item.flag,
+    typeID: item.typeID,
+    quantity: item.quantity,
+  })),
   victim: {
     characterID: orUndefined(kill.victim.characterID),
     corporationID: orUndefined(kill.victim.corporationID),

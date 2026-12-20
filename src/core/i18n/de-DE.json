@@ -179,5 +179,21 @@
       "larger": "Größer",
       "largest": "Größte"
     }
+  },
+  "fitPopover": {
+    "failed": "Fitting konnte nicht geladen werden",
+    "loading": "Wird geladen…",
+    "copyEft": "EFT kopieren",
+    "copied": "Kopiert",
+    "openInFitting": "Im Fitting-Werkzeug öffnen",
+    "slot": {
+      "high": "Hochslots",
+      "mid": "Mittelslots",
+      "low": "Niedrigslots",
+      "rig": "Rigs",
+      "subsystem": "Subsysteme",
+      "drone": "Drohnenhangar",
+      "fighter": "Jäger"
+    }
   }
 }

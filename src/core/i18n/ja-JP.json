@@ -179,5 +179,21 @@
       "larger": "大",
       "largest": "最大"
     }
+  },
+  "fitPopover": {
+    "failed": "装備構成を読み込めませんでした",
+    "loading": "読み込み中…",
+    "copyEft": "EFTをコピー",
+    "copied": "コピーしました",
+    "openInFitting": "フィッティングツールで開く",
+    "slot": {
+      "high": "ハイスロット",
+      "mid": "ミドルスロット",
+      "low": "ロースロット",
+      "rig": "リグ",
+      "subsystem": "サブシステム",
+      "drone": "ドローンベイ",
+      "fighter": "戦闘機"
+    }
   }
 }

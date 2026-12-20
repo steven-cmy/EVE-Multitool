@@ -179,5 +179,21 @@
       "larger": "크게",
       "largest": "가장 크게"
     }
+  },
+  "fitPopover": {
+    "failed": "피팅을 불러오지 못했습니다",
+    "loading": "불러오는 중…",
+    "copyEft": "EFT 복사",
+    "copied": "복사됨",
+    "openInFitting": "피팅 도구에서 열기",
+    "slot": {
+      "high": "하이 슬롯",
+      "mid": "미드 슬롯",
+      "low": "로우 슬롯",
+      "rig": "리그",
+      "subsystem": "서브시스템",
+      "drone": "드론 격납고",
+      "fighter": "함재기"
+    }
   }
 }
