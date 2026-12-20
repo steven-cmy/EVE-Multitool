@@ -93,7 +93,8 @@
       "industry": "Industry",
       "process": "Process",
       "pi": "Planetary",
-      "mine": "Mining"
+      "mine": "Mining",
+      "lpOffers": "LP store"
     },
     "usage": {
       "empty": "Nothing found for this item.",
@@ -152,7 +153,14 @@
         "reaction": "Open in the Reaction tool"
       }
     },
-    "retry": "Retry"
+    "retry": "Retry",
+    "lp": {
+      "empty": "No LP store offers.",
+      "updated": "Data from {date}",
+      "corporation": "Corporation",
+      "quantity": "Quantity",
+      "requiredItems": "Required items"
+    }
   },
   "browse": {
     "title": "Item browser",

@@ -93,7 +93,8 @@
       "industry": "産業",
       "process": "プロセス",
       "pi": "惑星開発",
-      "mine": "採掘"
+      "mine": "採掘",
+      "lpOffers": "LP交換"
     },
     "usage": {
       "empty": "このアイテムに関する情報は見つかりませんでした。",
@@ -152,7 +153,14 @@
         "reaction": "リアクションツールで開く"
       }
     },
-    "retry": "再試行"
+    "retry": "再試行",
+    "lp": {
+      "empty": "交換できるオファーはありません。",
+      "updated": "データ日付：{date}",
+      "corporation": "コーポレーション",
+      "quantity": "入手数",
+      "requiredItems": "必要アイテム"
+    }
   },
   "browse": {
     "title": "アイテムブラウザ",

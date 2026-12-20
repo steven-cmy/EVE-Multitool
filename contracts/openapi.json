@@ -940,6 +940,62 @@
         }
       }
     },
+    "/v1/market/lp/offers": {
+      "get": {
+        "tags": [],
+        "summary": "一个物品的全部兑换方式；没有就是空数组。",
+        "operationId": "offers",
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "兑换方式",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LpOffersResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有拉到数据"
+          }
+        }
+      }
+    },
+    "/v1/market/lp/types": {
+      "get": {
+        "tags": [],
+        "summary": "能在 NPC 军团忠诚点商店换到的物品列表。",
+        "operationId": "types",
+        "responses": {
+          "200": {
+            "description": "物品 id 列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LpTypesResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有拉到数据"
+          }
+        }
+      }
+    },
     "/v1/market/reference": {
       "get": {
         "tags": [],
@@ -2623,6 +2679,96 @@
           }
         }
       },
+      "LpOffer": {
+        "type": "object",
+        "description": "某个军团的一条兑换。",
+        "required": [
+          "offerId",
+          "corporationId",
+          "quantity",
+          "lpCost",
+          "iskCost",
+          "akCost",
+          "requiredItems"
+        ],
+        "properties": {
+          "akCost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "corporationId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "iskCost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lpCost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "offerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "一次换到多少个"
+          },
+          "requiredItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequiredItem"
+            }
+          }
+        }
+      },
+      "LpOffersResponse": {
+        "type": "object",
+        "required": [
+          "pulledAt",
+          "offers"
+        ],
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LpOffer"
+            }
+          },
+          "pulledAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "拉取时间（毫秒时间戳）"
+          }
+        }
+      },
+      "LpTypesResponse": {
+        "type": "object",
+        "required": [
+          "pulledAt",
+          "typeIds"
+        ],
+        "properties": {
+          "pulledAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "拉取时间（毫秒时间戳）"
+          },
+          "typeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "能用 LP 换到的物品"
+          }
+        }
+      },
       "Meta": {
         "type": "object",
         "required": [
@@ -2990,6 +3136,25 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RequiredItem": {
+        "type": "object",
+        "description": "兑换时除 LP 和 ISK 外还要交出的物品。",
+        "required": [
+          "typeId",
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

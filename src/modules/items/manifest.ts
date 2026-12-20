@@ -36,5 +36,21 @@ export default defineModule({
         (ctx.categoryID === SHIP_CATEGORY || ctx.categoryID === MODULE_CATEGORY) &&
         byFlags(ctx.type.typeID, (flags) => flags.usedWith),
     },
+    {
+      key: 'lpOffers',
+      labelKey: 'types.tabs.lpOffers',
+      order: 30,
+      component: () => import('./ui/tabs/LpOffersTab.vue'),
+      // 只在确实能兑换时显示，所以和 byFlags 相反：清单读不到时不显示标签
+      supported: async (ctx) => {
+        try {
+          const { hasLpOffers } = await import('@/core/backend/loyalty');
+          return await hasLpOffers(ctx.type.typeID);
+        } catch (error) {
+          console.error('[type tabs] cannot read the LP store item list, hiding the tab:', error);
+          return false;
+        }
+      },
+    },
   ],
 });

@@ -5,6 +5,7 @@ pub mod collector;
 pub mod contracts;
 pub mod esi;
 pub mod http;
+pub mod loyalty;
 pub mod model;
 pub mod regional;
 pub mod stats;
@@ -19,6 +20,7 @@ use eve_core::{BackgroundTask, Config, Ctx, Module, StatusFn};
 
 pub use contracts::{ContractsApi, ContractsModule};
 pub use http::MarketApi;
+pub use loyalty::LoyaltyApi;
 
 pub struct MarketModule {
     state: Arc<http::MarketState>,
@@ -28,6 +30,8 @@ pub struct MarketModule {
     slow_interval: Duration,
     /// EVE Ref 每日市场历史的导入（星域均价）；没有就不导入，只剩 ESI 补缺
     importer: Option<Arc<regional::EverefClient>>,
+    /// NPC 军团忠诚点商店的兑换清单
+    loyalty: Arc<loyalty::LoyaltyStore>,
 }
 
 impl MarketModule {
@@ -53,6 +57,7 @@ impl MarketModule {
             )
             .with_regional(regional),
         );
+        module.loyalty = Arc::new(loyalty::LoyaltyStore::open(&config.data_dir));
         module.importer = Some(Arc::new(regional::EverefClient::new(
             &config.everef_base,
             &config.user_agent,
@@ -69,6 +74,7 @@ impl MarketModule {
             fast_regions: Vec::new(),
             slow_interval: Duration::ZERO,
             importer: None,
+            loyalty: Arc::new(loyalty::LoyaltyStore::in_memory()),
         }
     }
 
@@ -83,13 +89,15 @@ impl Module for MarketModule {
     }
 
     fn routes(&self, _ctx: &Ctx) -> Router {
-        http::routes(Arc::clone(&self.state))
+        http::routes(Arc::clone(&self.state)).merge(loyalty::routes(Arc::clone(&self.loyalty)))
     }
 
     fn status(&self) -> Option<StatusFn> {
         let state = Arc::clone(&self.state);
+        let loyalty = Arc::clone(&self.loyalty);
         Some(Arc::new(move || {
             let state = Arc::clone(&state);
+            let loyalty = Arc::clone(&loyalty);
             Box::pin(async move {
                 let now = std::time::SystemTime::now();
                 let regions: Vec<serde_json::Value> = state
@@ -115,6 +123,7 @@ impl Module for MarketModule {
                     "esiQuota": quota,
                     "esiGate": state.esi().gate().snapshot(),
                     "regionalAverage": state.regional().status(),
+                    "loyalty": loyalty.status(),
                 })
             })
         }))
@@ -155,6 +164,12 @@ impl Module for MarketModule {
                 future: Box::pin(async move { regional::run_importer(store, importer).await }),
             });
         }
+        let loyalty = Arc::clone(&self.loyalty);
+        let esi = Arc::clone(self.state.esi());
+        tasks.push(BackgroundTask {
+            name: "market-loyalty-puller",
+            future: Box::pin(loyalty::run_puller(loyalty, esi)),
+        });
         let esi = Arc::clone(self.state.esi());
         tasks.push(BackgroundTask {
             name: "market-regional-gap-fill",

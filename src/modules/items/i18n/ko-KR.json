@@ -93,7 +93,8 @@
       "industry": "산업",
       "process": "프로세스",
       "pi": "행성 산업",
-      "mine": "채굴"
+      "mine": "채굴",
+      "lpOffers": "LP 교환"
     },
     "usage": {
       "empty": "이 아이템과 관련된 항목이 없습니다.",
@@ -152,7 +153,14 @@
         "reaction": "반응 도구에서 열기"
       }
     },
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "lp": {
+      "empty": "교환 가능한 상품이 없습니다.",
+      "updated": "데이터 날짜: {date}",
+      "corporation": "코퍼레이션",
+      "quantity": "획득 수량",
+      "requiredItems": "필요 아이템"
+    }
   },
   "browse": {
     "title": "아이템 브라우저",

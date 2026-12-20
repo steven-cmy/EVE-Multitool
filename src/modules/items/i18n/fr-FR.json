@@ -93,7 +93,8 @@
       "industry": "Industrie",
       "process": "Processus",
       "pi": "Planétaire",
-      "mine": "Minage"
+      "mine": "Minage",
+      "lpOffers": "Boutique LP"
     },
     "usage": {
       "empty": "Rien trouvé pour cet objet.",
@@ -152,7 +153,14 @@
         "reaction": "Ouvrir dans l’outil Réactions"
       }
     },
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "lp": {
+      "empty": "Aucune offre en LP.",
+      "updated": "Données du {date}",
+      "corporation": "Corporation",
+      "quantity": "Quantité",
+      "requiredItems": "Objets requis"
+    }
   },
   "browse": {
     "title": "Navigateur d’objets",
