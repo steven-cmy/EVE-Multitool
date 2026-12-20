@@ -7,7 +7,7 @@
     "universe": "全宇宙市场",
     "universeHubs": "几个交易中心",
     "universeAll": "所有星域",
-    "universeCoverage": "已覆盖 {loaded} / {total} 个星域 · 数据最早约 {minutes} 分钟前，非实时",
+    "universeCoverage": "已覆盖 {loaded} / {total} 个星域",
     "structures": {
       "grant": "授权建筑市场",
       "login": "登录并授权",
@@ -259,7 +259,12 @@
         "error": "暂时读不到角色位置，稍后会自动重试。"
       },
       "refresh": "刷新订单和位置",
-      "distanceNeed": "登录并开启位置标记（授权位置）后才可用"
-    }
+      "distanceNeed": "登录并开启位置标记（授权位置）后才可用",
+      "snapshotTag": "快照",
+      "snapshotTitle": "EVE Ref 快照，非实时",
+      "structureIn": "玩家建筑 · {system}"
+    },
+    "universeLive": "实时：{count} 个星域（约 {minutes} 分钟前）",
+    "universeSnapshot": "快照：{count} 个星域（约 {minutes} 分钟前）"
   }
 }

@@ -7,7 +7,7 @@
     "universe": "Universo",
     "universeHubs": "Centros comerciales",
     "universeAll": "Todas las regiones",
-    "universeCoverage": "{loaded} de {total} regiones cubiertas · datos de hasta {minutes} min, no en tiempo real",
+    "universeCoverage": "{loaded} de {total} regiones cubiertas",
     "structures": {
       "grant": "Autorizar mercados de estructuras",
       "login": "Iniciar sesión y autorizar",
@@ -259,7 +259,12 @@
         "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
       },
       "refresh": "Actualizar órdenes y ubicación",
-      "distanceNeed": "Disponible tras iniciar sesión y activar el marcado por ubicación (autorizar la ubicación)"
-    }
+      "distanceNeed": "Disponible tras iniciar sesión y activar el marcado por ubicación (autorizar la ubicación)",
+      "snapshotTag": "instantánea",
+      "snapshotTitle": "Instantánea de EVE Ref, no en tiempo real",
+      "structureIn": "Estructura de jugador · {system}"
+    },
+    "universeLive": "en vivo: {count} regiones (hace unos {minutes} min)",
+    "universeSnapshot": "instantánea: {count} regiones (hace unos {minutes} min)"
   }
 }

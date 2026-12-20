@@ -7,7 +7,7 @@
     "universe": "全宇宙",
     "universeHubs": "主要ハブ",
     "universeAll": "全リージョン",
-    "universeCoverage": "{total} 中 {loaded} リージョンを集計 · データは最大 {minutes} 分前（リアルタイムではありません）",
+    "universeCoverage": "{total} リージョン中 {loaded} を対象",
     "structures": {
       "grant": "ストラクチャ市場を許可",
       "login": "ログインして許可",
@@ -259,7 +259,12 @@
         "error": "現在地を読み取れませんでした。しばらくして再試行します。"
       },
       "refresh": "注文と現在地を更新",
-      "distanceNeed": "ログインして位置マークをオンにし、現在地を許可すると使えます"
-    }
+      "distanceNeed": "ログインして位置マークをオンにし、現在地を許可すると使えます",
+      "snapshotTag": "スナップショット",
+      "snapshotTitle": "EVE Ref のスナップショット（リアルタイムではありません）",
+      "structureIn": "プレイヤー建造物 · {system}"
+    },
+    "universeLive": "リアルタイム：{count} リージョン（約 {minutes} 分前）",
+    "universeSnapshot": "スナップショット：{count} リージョン（約 {minutes} 分前）"
   }
 }

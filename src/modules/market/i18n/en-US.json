@@ -7,7 +7,7 @@
     "universe": "Universe",
     "universeHubs": "Trade hubs",
     "universeAll": "All regions",
-    "universeCoverage": "{loaded} of {total} regions covered · data up to {minutes} min old, not real time",
+    "universeCoverage": "{loaded} of {total} regions covered",
     "structures": {
       "grant": "Authorize structure markets",
       "login": "Log in and authorize",
@@ -259,7 +259,12 @@
         "error": "Could not read the character location right now; will retry."
       },
       "refresh": "Refresh orders and location",
-      "distanceNeed": "Log in and turn on location marking (authorize location access) to use this column"
-    }
+      "distanceNeed": "Log in and turn on location marking (authorize location access) to use this column",
+      "snapshotTag": "snapshot",
+      "snapshotTitle": "EVE Ref snapshot, not live",
+      "structureIn": "Player structure · {system}"
+    },
+    "universeLive": "live: {count} regions (about {minutes} min ago)",
+    "universeSnapshot": "snapshot: {count} regions (about {minutes} min ago)"
   }
 }

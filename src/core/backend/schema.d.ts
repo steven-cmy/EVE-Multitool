@@ -474,6 +474,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/structures/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量查公开玩家建筑的名字。 */
+        post: operations["structure_names"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/universe/{type_id}/orders": {
         parameters: {
             query?: never;
@@ -482,8 +499,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 一个物品在所有已镜像星域里的订单（全宇宙市场）。只读内存里的订单簿，不额外调用 ESI；
-         *     还没采集到的星域不计入，响应里的 `loadedRegions` / `mirroredRegions` 告诉前端覆盖了多少。
+         * 一个物品的全宇宙订单：实时镜像的星域读内存里的订单簿，其余星域读 EVE Ref 订单快照，不额外调用 ESI。
+         *     覆盖范围见响应里的 `loadedRegions` / `mirroredRegions`（实时）和 `snapshotRegions`（快照）。
          */
         get: operations["universe_orders"];
         put?: never;
@@ -1467,12 +1484,26 @@ export interface components {
             /** Format: int32 */
             typeId: number;
         };
+        StructureNamesRequest: {
+            ids: number[];
+        };
+        StructureNamesResponse: {
+            /** @description 只有名字公开的建筑（来源 EVE Ref） */
+            names: {
+                [key: string]: string;
+            };
+        };
         /** @description 一个物品的买卖统计。 */
         TypeStats: {
             buy: components["schemas"]["SideStats"];
             sell: components["schemas"]["SideStats"];
             /** Format: int32 */
             typeId: number;
+        };
+        /** @description 全宇宙列表里的一张订单。 */
+        UniverseOrder: components["schemas"]["EsiOrder"] & {
+            /** @description 来自 EVE Ref 快照（不是实时镜像）时为 true，否则不带这个字段 */
+            snapshot?: boolean;
         };
         /** @description 全宇宙聚合：某个物品在所有已镜像星域里的订单，连同覆盖范围。 */
         UniverseOrders: {
@@ -1490,7 +1521,23 @@ export interface components {
              * @description 计入的各星域里最旧的采集时间（毫秒时间戳）
              */
             oldestFetchedAt: number;
-            orders: components["schemas"]["EsiOrder"][];
+            orders: components["schemas"]["UniverseOrder"][];
+            /**
+             * Format: int64
+             * @description 这些星域里最新的快照时间（毫秒时间戳），没有快照时为 0
+             */
+            snapshotNewestAt: number;
+            /**
+             * Format: int64
+             * @description 这些星域里最旧的快照时间（毫秒时间戳），没有快照时为 0
+             */
+            snapshotOldestAt: number;
+            /** @description 实时镜像之外、由 EVE Ref 订单快照补上的星域；快照还没有时为空 */
+            snapshotRegions: number[];
+            /** @description 订单里出现的、名字公开的玩家建筑（id -> 名字，来源 EVE Ref） */
+            structureNames: {
+                [key: string]: string;
+            };
             /** Format: int32 */
             typeId: number;
         };
@@ -2464,6 +2511,44 @@ export interface operations {
             };
         };
     };
+    structure_names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureNamesRequest"];
+            };
+        };
+        responses: {
+            /** @description 有名字的那些 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureNamesResponse"];
+                };
+            };
+            /** @description 没有 id 或超过 1000 个 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 建筑列表不可用 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     universe_orders: {
         parameters: {
             query?: never;
@@ -2476,7 +2561,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 已镜像星域里的订单与覆盖范围 */
+            /** @description 订单与覆盖范围 */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -9,16 +9,17 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use serde::Deserialize;
-use utoipa::{IntoParams, OpenApi};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, OpenApi, ToSchema};
 
 use crate::cache::TtlCache;
 use crate::esi::{EsiClient, EsiError};
 use crate::model::{
     EsiOrder, HistoryEntry, ReferencePrice, Snapshot, StatsRequest, StatsResponse, StatsRow,
-    TypeStats, UniverseOrders, WalkItem, WalkRequest, WalkResponse,
+    TypeStats, UniverseOrder, UniverseOrders, WalkItem, WalkRequest, WalkResponse,
 };
 use crate::regional::{RegionalAverage, RegionalStore};
+use crate::snapshot_orders::{SnapshotStore, STRUCTURE_ID_MIN};
 use crate::store::{millis, MarketStore};
 use crate::walk::{walk_book, WalkSide};
 
@@ -26,6 +27,8 @@ use crate::walk::{walk_book, WalkSide};
 pub const MAX_STATS_TYPES: usize = 1000;
 /// 逐档吃单一次最多问多少个物品
 pub const MAX_WALK_ITEMS: usize = 1000;
+/// 一次最多问多少个建筑名
+pub const MAX_STRUCTURE_IDS: usize = 1000;
 const SNAPSHOT_CACHE_CONTROL: &str = "public, s-maxage=60, stale-while-revalidate=300";
 
 pub struct MarketState {
@@ -33,6 +36,7 @@ pub struct MarketState {
     store: Arc<MarketStore>,
     regions: Vec<u32>,
     regional: Arc<RegionalStore>,
+    snapshot: Arc<SnapshotStore>,
     history: TtlCache<Vec<HistoryEntry>>,
     reference: TtlCache<Vec<ReferencePrice>>,
 }
@@ -44,6 +48,7 @@ impl MarketState {
             store: Arc::new(MarketStore::default()),
             regional: Arc::new(RegionalStore::in_memory(regions.clone())),
             regions,
+            snapshot: Arc::new(SnapshotStore::in_memory()),
             history: TtlCache::default(),
             reference: TtlCache::default(),
         }
@@ -54,6 +59,17 @@ impl MarketState {
     pub fn with_regional(mut self, regional: Arc<RegionalStore>) -> Self {
         self.regional = regional;
         self
+    }
+
+    /// 换成落盘的全宇宙订单快照库（默认是内存库）。
+    #[must_use]
+    pub fn with_snapshot(mut self, snapshot: Arc<SnapshotStore>) -> Self {
+        self.snapshot = snapshot;
+        self
+    }
+
+    pub fn snapshot(&self) -> &Arc<SnapshotStore> {
+        &self.snapshot
     }
 
     pub fn regional(&self) -> &Arc<RegionalStore> {
@@ -301,20 +317,20 @@ async fn orders(State(state): Shared, Path((region, type_id)): Path<(u32, u32)>)
     with_cache(Json(list).into_response(), "public, max-age=30")
 }
 
-/// 一个物品在所有已镜像星域里的订单（全宇宙市场）。只读内存里的订单簿，不额外调用 ESI；
-/// 还没采集到的星域不计入，响应里的 `loadedRegions` / `mirroredRegions` 告诉前端覆盖了多少。
+/// 一个物品的全宇宙订单：实时镜像的星域读内存里的订单簿，其余星域读 EVE Ref 订单快照，不额外调用 ESI。
+/// 覆盖范围见响应里的 `loadedRegions` / `mirroredRegions`（实时）和 `snapshotRegions`（快照）。
 #[utoipa::path(
     get,
     path = "/v1/market/universe/{type_id}/orders",
     params(("type_id" = u32, Path, description = "物品 id")),
     responses(
-        (status = 200, description = "已镜像星域里的订单与覆盖范围", body = UniverseOrders),
+        (status = 200, description = "订单与覆盖范围", body = UniverseOrders),
         (status = 503, description = "还没有任何星域采集完成"),
     )
 )]
 async fn universe_orders(State(state): Shared, Path(type_id): Path<u32>) -> Response {
     let mut loaded_regions = Vec::new();
-    let mut orders: Vec<EsiOrder> = Vec::new();
+    let mut orders: Vec<UniverseOrder> = Vec::new();
     let mut oldest = i64::MAX;
     let mut newest = 0_i64;
     for region in state.regions() {
@@ -326,14 +342,64 @@ async fn universe_orders(State(state): Shared, Path(type_id): Path<u32>) -> Resp
         oldest = oldest.min(fetched);
         newest = newest.max(fetched);
         if let Some(list) = book.by_type.get(&type_id) {
-            orders.extend(list.iter().cloned());
+            orders.extend(list.iter().map(|order| UniverseOrder {
+                order: order.clone(),
+                snapshot: false,
+            }));
         }
     }
     if loaded_regions.is_empty() {
         return not_ready();
     }
+    // 快照库读不出来时只返回实时部分
+    let mut snapshot_regions = Vec::new();
+    let (mut snapshot_oldest, mut snapshot_newest) = (0, 0);
+    match state.snapshot.orders(type_id).await {
+        Ok(list) => {
+            let meta = state.snapshot.meta();
+            // 导入之后镜像星域可能换过：实时镜像的星域一律不用快照
+            let regions = meta
+                .regions
+                .iter()
+                .filter(|(region, _)| !state.serves(**region));
+            for (region, at) in regions {
+                snapshot_regions.push(*region);
+                snapshot_oldest = if snapshot_oldest == 0 {
+                    *at
+                } else {
+                    snapshot_oldest.min(*at)
+                };
+                snapshot_newest = snapshot_newest.max(*at);
+            }
+            orders.extend(
+                list.into_iter()
+                    .filter(|(region, _)| !state.serves(*region))
+                    .map(|(_, order)| UniverseOrder {
+                        order,
+                        snapshot: true,
+                    }),
+            );
+        }
+        Err(error) => tracing::warn!(%error, "cannot read the universe order snapshot"),
+    }
+    let mut structures: Vec<i64> = orders
+        .iter()
+        .map(|o| o.order.location_id)
+        .filter(|id| *id >= STRUCTURE_ID_MIN)
+        .collect();
+    structures.sort_unstable();
+    structures.dedup();
+    let structure_names = state
+        .snapshot
+        .structure_names(&structures)
+        .await
+        .unwrap_or_default();
     let body = UniverseOrders {
         type_id,
+        snapshot_regions,
+        snapshot_oldest_at: snapshot_oldest,
+        snapshot_newest_at: snapshot_newest,
+        structure_names,
         mirrored_regions: state.regions().to_vec(),
         loaded_regions,
         oldest_fetched_at: oldest,
@@ -341,6 +407,51 @@ async fn universe_orders(State(state): Shared, Path(type_id): Path<u32>) -> Resp
         orders,
     };
     with_cache(Json(body).into_response(), "public, max-age=30")
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct StructureNamesRequest {
+    pub ids: Vec<i64>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StructureNamesResponse {
+    /// 只有名字公开的建筑（来源 EVE Ref）
+    #[schema(value_type = std::collections::HashMap<String, String>)]
+    pub names: std::collections::BTreeMap<i64, String>,
+}
+
+/// 批量查公开玩家建筑的名字。
+#[utoipa::path(
+    post,
+    path = "/v1/market/structures/names",
+    request_body = StructureNamesRequest,
+    responses(
+        (status = 200, description = "有名字的那些", body = StructureNamesResponse),
+        (status = 400, description = "没有 id 或超过 1000 个"),
+        (status = 503, description = "建筑列表不可用"),
+    )
+)]
+async fn structure_names(
+    State(state): Shared,
+    Json(request): Json<StructureNamesRequest>,
+) -> Response {
+    if request.ids.is_empty() || request.ids.len() > MAX_STRUCTURE_IDS {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "ids must have between 1 and 1000 entries",
+        );
+    }
+    match state.snapshot.structure_names(&request.ids).await {
+        Ok(names) => with_cache(
+            Json(StructureNamesResponse { names }).into_response(),
+            "public, max-age=600",
+        ),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "structure list is not usable",
+        ),
+    }
 }
 
 /// 历史走势（星域级日线）。按需向 ESI 取并缓存到它给的过期时间。
@@ -409,6 +520,7 @@ pub fn routes(state: Arc<MarketState>) -> Router {
         .route("/walk", post(walk))
         .route("/reference", get(reference))
         .route("/universe/{type_id}/orders", get(universe_orders))
+        .route("/structures/names", post(structure_names))
         .route("/{region}/snapshot", get(snapshot))
         .route("/{region}/{type_id}/orders", get(orders))
         .route("/{region}/{type_id}/history", get(history))
@@ -417,10 +529,22 @@ pub fn routes(state: Arc<MarketState>) -> Router {
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(snapshot, stats, walk, orders, universe_orders, history, reference),
+    paths(
+        snapshot,
+        stats,
+        walk,
+        orders,
+        universe_orders,
+        structure_names,
+        history,
+        reference
+    ),
     components(schemas(
         Snapshot,
         UniverseOrders,
+        UniverseOrder,
+        StructureNamesRequest,
+        StructureNamesResponse,
         StatsRequest,
         StatsResponse,
         WalkRequest,
