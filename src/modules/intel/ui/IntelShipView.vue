@@ -6,8 +6,8 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { WINDOW_DAYS } from '../domain/api';
-import { MIN_FIT_LOSSES } from '../domain/ships';
 import type { EntityKind } from '../domain/stats';
+import IntelFitList from './IntelFitList.vue';
 import IntelImage from './IntelImage.vue';
 import IntelRecent from './IntelRecent.vue';
 import IntelSection from './IntelSection.vue';
@@ -118,23 +118,11 @@ const asOf = computed(() => ship.value.at);
       :as-of="asOf"
       :loading="ship.loading"
       :failed="ship.failed"
-      :insufficient="!ship.data?.fits"
+      :insufficient="!ship.data?.fits.clusters.length && !ship.data?.fits.missing"
     >
-      <template v-if="ship.data?.fits">
-        <p class="intel-muted">
-          {{ $t('intel.fitNote', { count: number(ship.data.fits.losses), min: MIN_FIT_LOSSES }) }}
-        </p>
-        <template v-for="group in ship.data.fits.groups" :key="group.slot">
-          <h3>{{ $t(`intel.slot.${group.slot}`) }}</h3>
-          <ol class="intel-list">
-            <li v-for="row in group.rows" :key="row.typeID" class="intel-line">
-              <TypeImage :typeid="row.typeID" class="intel-ship" />
-              <span class="intel-grow">{{ typeName(row.typeID) }}</span>
-              <span>{{ percent(row.rate) }}</span>
-              <small class="intel-muted">{{ number(row.kills) }}/{{ number(ship.data.fits.losses) }}</small>
-            </li>
-          </ol>
-        </template>
+      <template v-if="ship.data">
+        <p class="intel-muted">{{ $t('intel.fitClusterNote') }}</p>
+        <IntelFitList :key="`${kind}-${id}-${type}`" :fits="ship.data.fits" :ship-type-i-d="type" />
       </template>
     </IntelSection>
 

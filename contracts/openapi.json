@@ -464,10 +464,13 @@
           {
             "name": "fit",
             "in": "path",
-            "description": "`true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文",
+            "description": "`1` 或 `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文",
             "required": true,
             "schema": {
-              "type": "boolean"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         ],

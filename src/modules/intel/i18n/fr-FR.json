@@ -134,16 +134,12 @@
     "iskKilled": "ISK détruits",
     "iskLost": "ISK perdus",
     "commonFit": "Équipement courant",
-    "fitNote": "À partir de {count} pertes avec objets enregistrés ({min} minimum). Le chiffre est la part des pertes contenant l’objet ; les modules en soute sont aussi comptés.",
+    "fitClusterNote": "Regroupés selon les catégories de modules des emplacements hauts, intermédiaires, bas, calibrages et sous-systèmes (hors munitions et drones). Le montage réel le plus récent est affiché.",
+    "showAll": "Tout afficher ({count})",
+    "fitMissing": "{count} pertes sans données de montage",
+    "noDoctrineLoss": "Aucune perte de ce vaisseau dans cette doctrine",
+    "openShipIntel": "Voir le renseignement sur ce vaisseau",
     "shipPlaces": "Systèmes et régions",
-    "shipPilots": "Pilotes les plus fréquents de ce vaisseau",
-    "slot": {
-      "high": "Emplacements hauts",
-      "mid": "Emplacements moyens",
-      "low": "Emplacements bas",
-      "rig": "Rigs",
-      "subsystem": "Sous-systèmes",
-      "drone": "Drones"
-    }
+    "shipPilots": "Pilotes les plus fréquents de ce vaisseau"
   }
 }

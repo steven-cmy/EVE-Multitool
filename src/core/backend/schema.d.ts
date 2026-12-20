@@ -1971,8 +1971,8 @@ export interface operations {
                 limit: number | null;
                 /** @description 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失 */
                 ship_type_id: number | null;
-                /** @description `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文 */
-                fit: boolean;
+                /** @description `1` 或 `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文 */
+                fit: string | null;
             };
             cookie?: never;
         };

@@ -134,16 +134,12 @@
     "iskKilled": "격파 가치",
     "iskLost": "손실 가치",
     "commonFit": "자주 쓰는 피팅",
-    "fitNote": "아이템 기록이 있는 손실 {count}건 기준(최소 {min}건 필요). 수치는 해당 아이템이 들어 있던 손실의 비율이며, 화물창 속 모듈도 포함됩니다.",
+    "fitClusterNote": "하이·미드·로우·리그·서브시스템 슬롯의 모듈 종류로 묶었습니다(탄약과 드론 제외). 각 구성은 가장 최근의 실제 피팅을 보여 줍니다.",
+    "showAll": "모두 보기 ({count}개)",
+    "fitMissing": "{count}건의 손실은 피팅 데이터가 없습니다",
+    "noDoctrineLoss": "이 독트린에서 이 함선의 손실 기록이 없습니다",
+    "openShipIntel": "이 함선의 정보 보기",
     "shipPlaces": "성계와 리전",
-    "shipPilots": "이 함선을 가장 많이 쓴 파일럿",
-    "slot": {
-      "high": "상단 슬롯",
-      "mid": "중단 슬롯",
-      "low": "하단 슬롯",
-      "rig": "리그",
-      "subsystem": "서브시스템",
-      "drone": "드론"
-    }
+    "shipPilots": "이 함선을 가장 많이 쓴 파일럿"
   }
 }

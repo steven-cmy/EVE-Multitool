@@ -138,9 +138,8 @@ pub struct EntityQuery {
     pub limit: Option<i64>,
     /// 只要这艘船的：该实体用这个舰船类型出手的击杀，和丢了这艘船的损失
     pub ship_type_id: Option<i64>,
-    /// `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文
-    #[serde(default)]
-    pub fit: bool,
+    /// `1` 或 `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文
+    pub fit: Option<String>,
 }
 
 fn range(from: &str, to: &str) -> Result<(i64, i64), Response> {
@@ -277,7 +276,7 @@ async fn entity(
         .await
     {
         Ok(mut list) => {
-            if query.fit {
+            if matches!(query.fit.as_deref(), Some("1" | "true")) {
                 if let Err(failure) = state.db.attach_fits(kind, id, &mut list.kills).await {
                     return database_error(&failure);
                 }

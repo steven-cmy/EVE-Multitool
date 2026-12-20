@@ -27,8 +27,15 @@ export function mergeKills(
   const byId = new Map<number, BattleKillmail>();
   for (const list of lists) {
     for (const kill of list) {
-      if (Date.parse(kill.time) >= sinceMs && involves(kill, id, field))
-        byId.set(kill.killmailID, kill);
+      if (Date.parse(kill.time) >= sinceMs && involves(kill, id, field)) {
+        // zKill 的那份没有本站库才有的物品和装配，别被它盖掉
+        const known = byId.get(kill.killmailID);
+        byId.set(kill.killmailID, {
+          ...kill,
+          ...(known?.items && !kill.items ? { items: known.items } : {}),
+          ...(known?.fit && !kill.fit ? { fit: known.fit } : {}),
+        });
+      }
     }
   }
   return [...byId.values()].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));

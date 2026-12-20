@@ -1,5 +1,4 @@
 import { computed, onScopeDispose, shallowRef, watch, type Ref } from 'vue';
-import { loadFittingIndexRows } from '@/core/sde/fittingIndex';
 import {
   killsCoverage,
   loadOwnKills,
@@ -7,25 +6,21 @@ import {
   WINDOW_DAYS,
 } from '../domain/api';
 import {
-  commonFits,
   recentNamesForAllModes,
   shipKills,
   shipPilots,
+  lostShip,
   shipSummary,
-  type FitSlot,
-  type Fits,
   type ShipSummary,
 } from '../domain/ships';
+import { clusterFits, loadModuleGroups, type FitClusters } from '../domain/fitClusters';
 import { mergeKills, topCounts, type Count, type EntityKind } from '../domain/stats';
 import { broken, done, pending, useLookups, type Block, type KillData } from './useLookups';
-
-const SLOTS: Record<number, FitSlot> = { 1: 'high', 2: 'mid', 3: 'low', 4: 'rig', 5: 'subsystem' };
-const DRONE_CATEGORY = 18;
 
 export interface ShipData {
   data: KillData;
   summary: ShipSummary;
-  fits?: Fits;
+  fits: FitClusters;
   systems: Count[];
   regions: Count[];
   pilots: Count[];
@@ -48,17 +43,6 @@ export function useIntelShip(
     regionName,
   } = useLookups(lang, empty);
 
-  /** 物品属于哪一组：来自装配索引的槽位和类别；货舱里的同类模块也会被算进去 */
-  const slotIndex = async () => {
-    const rows = await loadFittingIndexRows();
-    const map = new Map<number, FitSlot>();
-    for (const row of rows) {
-      const slot = row[1] === DRONE_CATEGORY ? 'drone' : SLOTS[row[5] ?? 0];
-      if (slot) map.set(row[0], slot);
-    }
-    return (typeID: number) => map.get(typeID);
-  };
-
   let run = 0;
   onScopeDispose(() => run++);
 
@@ -69,10 +53,9 @@ export function useIntelShip(
     const field = `${kind}ID` as const;
     try {
       const coverage = await killsCoverage();
-      const [zkill, own, slotOf] = await Promise.all([
+      const [zkill, own] = await Promise.all([
         loadZkillShipKills(kind, id, type).catch(() => undefined),
-        coverage ? loadOwnKills(kind, id, coverage, type) : undefined,
-        slotIndex(),
+        coverage ? loadOwnKills(kind, id, coverage, type, true) : undefined,
       ]);
       if (mine !== run) return;
       if (!zkill && !own) {
@@ -95,7 +78,9 @@ export function useIntelShip(
         const region = regionOf(system);
         if (region) regions.set(region, (regions.get(region) ?? 0) + count);
       }
-      const fits = commonFits(kills, id, field, type, slotOf);
+      const losses = kills.filter((kill) => lostShip(kill, id, field, type));
+      const fits = clusterFits(losses, await loadModuleGroups(losses));
+      if (mine !== run) return;
       ship.value = done({
         data: {
           kills,
