@@ -66,7 +66,10 @@ vi.mock('@/core/sso/TokenStore', () => ({
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: [{ path: '/', component: { template: '<div />' } }],
+  routes: [
+    { path: '/', component: { template: '<div />' } },
+    { path: '/sso/login', name: 'sso-login', component: { template: '<div />' } },
+  ],
 });
 
 const render = async () => {
