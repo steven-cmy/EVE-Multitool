@@ -460,6 +460,18 @@
               ],
               "format": "int64"
             }
+          },
+          {
+            "name": "fit",
+            "in": "path",
+            "description": "`1` 或 `true` 时给该实体丢的击杀带上装配（`fit`），需要库里有原文",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2191,6 +2203,16 @@
               "$ref": "#/components/schemas/KillAttacker"
             }
           },
+          "fit": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/KillFitItem"
+            },
+            "description": "受害者的装配；只有实体查询带 `fit=true`、该实体是受害者且库里有原文时出现。"
+          },
           "hash": {
             "type": "string"
           },
@@ -2289,6 +2311,28 @@
               "integer",
               "null"
             ],
+            "format": "int64"
+          }
+        }
+      },
+      "KillFitItem": {
+        "type": "object",
+        "required": [
+          "flag",
+          "typeID",
+          "quantity"
+        ],
+        "properties": {
+          "flag": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "typeID": {
+            "type": "integer",
             "format": "int64"
           }
         }

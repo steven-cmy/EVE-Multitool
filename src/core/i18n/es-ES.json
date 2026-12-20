@@ -179,5 +179,21 @@
       "larger": "Mayor",
       "largest": "Máximo"
     }
+  },
+  "fitPopover": {
+    "failed": "No se pudo cargar el equipamiento",
+    "loading": "Cargando…",
+    "copyEft": "Copiar EFT",
+    "copied": "Copiado",
+    "openInFitting": "Abrir en la herramienta de equipamiento",
+    "slot": {
+      "high": "Ranuras altas",
+      "mid": "Ranuras medias",
+      "low": "Ranuras bajas",
+      "rig": "Mejoras",
+      "subsystem": "Subsistemas",
+      "drone": "Bodega de drones",
+      "fighter": "Cazas"
+    }
   }
 }

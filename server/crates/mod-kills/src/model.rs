@@ -130,6 +130,8 @@ pub struct EsiVictim {
 #[derive(Debug, Clone, Deserialize)]
 pub struct EsiItem {
     pub item_type_id: i64,
+    /// 物品所在的槽位/舱室编号（ESI 的 `flag`）
+    pub flag: Option<i64>,
     pub quantity_destroyed: Option<i64>,
     pub quantity_dropped: Option<i64>,
     #[serde(default)]
@@ -151,6 +153,30 @@ pub fn aggregate_items(items: &[EsiItem]) -> Vec<(i64, i64)> {
     let mut totals = std::collections::BTreeMap::new();
     walk(items, &mut totals);
     totals.into_iter().collect()
+}
+
+/// 装配位置：低/中/高槽、改装件、子系统、无人机舱、战斗机舱与发射管。
+fn is_fit_flag(flag: i64) -> bool {
+    matches!(flag, 11..=34 | 87 | 92..=99 | 125..=132 | 158..=163)
+}
+
+/// 受害者装配位上的东西（只看顶层，不含货舱、容器内容和植入体），按 (槽位, 类型) 合并。
+pub fn fit_items(items: &[EsiItem]) -> Vec<KillFitItem> {
+    let mut totals = std::collections::BTreeMap::new();
+    for item in items {
+        let quantity = item.quantity_destroyed.unwrap_or(0) + item.quantity_dropped.unwrap_or(0);
+        if let Some(flag) = item.flag.filter(|flag| is_fit_flag(*flag) && quantity > 0) {
+            *totals.entry((flag, item.item_type_id)).or_insert(0) += quantity;
+        }
+    }
+    totals
+        .into_iter()
+        .map(|((flag, type_id), quantity)| KillFitItem {
+            flag,
+            type_id,
+            quantity,
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -301,6 +327,17 @@ pub struct Kill {
     /// 用来按我们自己的价格算 ISK。库里没有记录（旧数据）时不出现。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<KillItem>>,
+    /// 受害者的装配；只有实体查询带 `fit=true`、该实体是受害者且库里有原文时出现。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fit: Option<Vec<KillFitItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct KillFitItem {
+    pub flag: i64,
+    #[serde(rename = "typeID")]
+    pub type_id: i64,
+    pub quantity: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]

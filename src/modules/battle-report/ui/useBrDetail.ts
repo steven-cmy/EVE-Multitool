@@ -1,7 +1,7 @@
 import { partyIdOf } from '@/modules/battle-report/domain/sides';
 import { ref, watch, computed } from 'vue';
 import { buildComposition } from '@/modules/battle-report/domain/composition';
-import { computePilots } from '@/modules/battle-report/domain/pilots';
+import { battleOfKills, computePilots } from '@/modules/battle-report/domain/pilots';
 import type { SideDamage } from '@/modules/battle-report/domain/pilots';
 import { zkillKillUrl, zkillShipUrl } from '@/modules/battle-report/domain/killList';
 import { sideColor } from '@/modules/battle-report/domain/colors';
@@ -88,7 +88,11 @@ export function useBrDetail(deps: BrDetailDeps) {
   );
   const pilotData = computed(() =>
     current.value
-      ? computePilots(current.value.unit.kills, current.value.analysis.assignment)
+      ? computePilots(
+          current.value.unit.kills,
+          current.value.analysis.assignment,
+          battleOfKills(current.value.unit),
+        )
       : new Map<string, SideDamage>(),
   );
   const durationMinutes = computed(() => {

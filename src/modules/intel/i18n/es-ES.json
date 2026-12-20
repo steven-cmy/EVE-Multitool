@@ -134,16 +134,12 @@
     "iskKilled": "ISK destruidos",
     "iskLost": "ISK perdidos",
     "commonFit": "Equipamiento habitual",
-    "fitNote": "De {count} pérdidas con objetos registrados (mínimo {min}). La cifra es el porcentaje de pérdidas con ese objeto; los módulos de la bodega también cuentan.",
+    "fitClusterNote": "Agrupados por el tipo de módulos en ranuras altas, medias, bajas, mejoras y subsistemas (sin munición ni drones). Se muestra el equipamiento real más reciente.",
+    "showAll": "Mostrar todo ({count})",
+    "fitMissing": "{count} pérdidas sin datos de equipamiento",
+    "noDoctrineLoss": "No hay pérdidas de esta nave en esta doctrina",
+    "openShipIntel": "Ver la información de esta nave",
     "shipPlaces": "Sistemas y regiones",
-    "shipPilots": "Pilotos más frecuentes de esta nave",
-    "slot": {
-      "high": "Ranuras altas",
-      "mid": "Ranuras medias",
-      "low": "Ranuras bajas",
-      "rig": "Aparejos",
-      "subsystem": "Subsistemas",
-      "drone": "Drones"
-    }
+    "shipPilots": "Pilotos más frecuentes de esta nave"
   }
 }

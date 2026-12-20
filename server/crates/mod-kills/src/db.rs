@@ -11,8 +11,8 @@ use tokio::sync::OnceCell;
 
 use crate::batch::{Entity, LocalKill};
 use crate::model::{
-    ArchiveKill, EsiKillmail, Kill, KillAttacker, KillHeatSystem, KillItem, KillList, KillPosition,
-    KillVictim, KillZkb, KillsStatus, R2z2Entry, ZkbInput,
+    fit_items, ArchiveKill, EsiKillmail, Kill, KillAttacker, KillHeatSystem, KillItem, KillList,
+    KillPosition, KillVictim, KillZkb, KillsStatus, R2z2Entry, ZkbInput,
 };
 use crate::raw::{Aggregate, RawParts};
 use crate::time::{format_iso, parse_iso};
@@ -1138,6 +1138,53 @@ impl KillsDb {
         self.load(rows, limit).await
     }
 
+    /// 给这个实体丢的那些击杀补上装配（从原文解析）；没有原文的保持不带。
+    pub async fn attach_fits(
+        &self,
+        kind: EntityKind,
+        id: i64,
+        kills: &mut [Kill],
+    ) -> Result<(), sqlx::Error> {
+        let lost = |kill: &Kill| {
+            let victim = &kill.victim;
+            let owner = match kind {
+                EntityKind::Character => victim.character_id,
+                EntityKind::Corporation => victim.corporation_id,
+                EntityKind::Alliance => victim.alliance_id,
+            };
+            owner == Some(id)
+        };
+        let ids: Vec<i64> = kills
+            .iter()
+            .filter(|kill| lost(kill))
+            .map(|kill| kill.killmail_id)
+            .collect();
+        let mut fits = HashMap::new();
+        for chunk in ids.chunks(500) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let sql = format!(
+                "SELECT kill_id, raw FROM kills_kill WHERE raw IS NOT NULL AND kill_id IN ({marks})"
+            );
+            let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
+            for kill_id in chunk {
+                query = query.bind(kill_id);
+            }
+            for row in query.fetch_all(&self.pool).await? {
+                let esi = Aggregate::decompress(&row.get::<Vec<u8>, _>(1))
+                    .ok()
+                    .and_then(|raw| raw.esi)
+                    .and_then(|esi| serde_json::from_str::<EsiKillmail>(esi.get()).ok());
+                if let Some(esi) = esi {
+                    fits.insert(row.get::<i64, _>(0), fit_items(&esi.victim.items));
+                }
+            }
+        }
+        for kill in kills {
+            kill.fit = fits.remove(&kill.killmail_id);
+        }
+        Ok(())
+    }
+
     pub async fn get(&self, kill_id: i64) -> Result<Option<Kill>, sqlx::Error> {
         self.ready().await?;
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
@@ -1451,6 +1498,7 @@ fn esi_from_kill(kill: &Kill) -> EsiKillmail {
                 .iter()
                 .flatten()
                 .map(|item| crate::model::EsiItem {
+                    flag: None,
                     item_type_id: item.type_id,
                     quantity_destroyed: Some(item.quantity),
                     quantity_dropped: None,
@@ -1696,6 +1744,7 @@ fn kill_from_row(row: &sqlx::sqlite::SqliteRow) -> Kill {
     };
     let labels: String = row.get(18);
     Kill {
+        fit: None,
         killmail_id: row.get(0),
         hash: row.get(1),
         time: format_iso(row.get(2)),

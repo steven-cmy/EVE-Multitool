@@ -12,6 +12,7 @@ import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
 import { findTypeByExactName, getTypeDogma, getType } from '@/core/sde';
 import { normalizeDna } from '@/modules/fitting/domain/dna';
 import { parseEft } from '@/modules/fitting/domain/eft';
+import { decodeEft } from '@/shared/fit/fit';
 import { fetchCharacterFittings, type EsiFittingSummary } from '@/core/esi/character';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
@@ -99,7 +100,33 @@ export function useFitImport(deps: FitImportDeps) {
     await router.replace({ query, hash: route.hash });
   };
 
+  /** 装配弹窗的“导入装配工具”：/fitting?eft=<base64url 的 EFT 文本> */
+  const eftFromQuery = async () => {
+    const encoded = new URLSearchParams(window.location.search).get('eft');
+    if (!encoded) {
+      return;
+    }
+    try {
+      const text = decodeEft(encoded);
+      const imported = await getEngineClient().importEft('eft', normalizeEft(text), {
+        ...skillStore.skills,
+      });
+      if (!applyImported(imported, parseEft(text).fitName)) {
+        // 标签页开满：保留链接，关掉一个后刷新即可导入
+        flash(i18n.t('fitting.window.maxTabs'));
+        return;
+      }
+      flash(i18n.t('fitting.window.imported', { format: 'EFT' }));
+      const query = { ...route.query };
+      delete query.eft;
+      await router.replace({ query, hash: route.hash });
+    } catch (err) {
+      flash(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const importFromQuery = async () => {
+    await eftFromQuery();
     const raw = new URLSearchParams(window.location.search).get('fit');
     if (!raw) {
       return;

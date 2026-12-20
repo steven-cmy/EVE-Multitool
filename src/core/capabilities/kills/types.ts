@@ -11,6 +11,13 @@ export interface ZkbInfo {
   labels: string[];
 }
 
+/** 受害者装配位上的一项（`flag` 是 ESI 的槽位/舱室编号） */
+export interface FitItem {
+  flag: number;
+  typeID: number;
+  quantity: number;
+}
+
 export interface BattleKillmail {
   killmailID: number;
   hash: string;
@@ -22,6 +29,8 @@ export interface BattleKillmail {
   zkb?: ZkbInfo;
   /** 受害者的物品（装备、货舱，摧毁加掉落，按类型合并）；只有后端击杀库给，用来自己估价 */
   items?: { typeID: number; quantity: number }[];
+  /** 受害者的装配；只有后端击杀库在要求时给 */
+  fit?: FitItem[];
   victim: {
     characterID?: number;
     corporationID?: number;

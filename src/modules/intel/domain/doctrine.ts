@@ -224,6 +224,29 @@ export function cluster(vectors: Map<number, number>[]): Clustering {
   return { threshold, groups: [...groups.values()] };
 }
 
+/** 出勤前后这么久以内、同一星系的损失，算这次出勤里丢的 */
+const LOSS_SLACK_MS = 3_600_000;
+
+/** 这个建制的出勤里丢掉的某种船 */
+export function doctrineLosses(
+  kills: BattleKillmail[],
+  id: number,
+  field: Field,
+  ship: number,
+  members: Doctrine['members'],
+): BattleKillmail[] {
+  return kills.filter((kill) => {
+    if (kill.victim[field] !== id || kill.victim.shipTypeID !== ship) return false;
+    const time = Date.parse(kill.time);
+    return members.some(
+      (sortie) =>
+        sortie.systemID === kill.solarSystemID &&
+        time >= sortie.start - LOSS_SLACK_MS &&
+        time <= sortie.end + LOSS_SLACK_MS,
+    );
+  });
+}
+
 export interface DoctrineShip {
   typeID: number;
   role: ShipRole;
@@ -241,6 +264,8 @@ export interface Doctrine {
   lastAt: number;
   /** 代表战斗：组成最接近本类平均的那次 */
   killmailID: number;
+  /** 归到这个建制的各次出勤 */
+  members: Pick<Sortie, 'systemID' | 'start' | 'end'>[];
 }
 
 export interface Doctrines {
@@ -285,6 +310,7 @@ export function doctrines(all: Sortie[], groupOf: GroupOf, limit = 3): Doctrines
         attendance: members.reduce((sum, m) => sum + m.pilots, 0),
         lastAt: Math.max(...members.map((m) => m.end)),
         killmailID: example.killmailID,
+        members: members.map(({ systemID, start, end }) => ({ systemID, start, end })),
       };
     })
     .sort((a, b) => b.attendance - a.attendance || b.times - a.times)

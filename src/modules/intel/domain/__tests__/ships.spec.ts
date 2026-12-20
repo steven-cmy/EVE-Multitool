@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
 import {
-  commonFits,
   recentPlaces,
   recentShips,
   shipPilots,
   shipSummary,
   shipsIn,
-  type FitSlot,
 } from '../ships';
 import { kill } from './fixtures';
 
@@ -121,47 +119,6 @@ describe('shipSummary / shipPilots', () => {
       { id: 1, count: 3 },
       { id: 5, count: 1 },
     ]);
-  });
-});
-
-describe('commonFits', () => {
-  const slotOf = (typeID: number): FitSlot | undefined =>
-    ({ 1: 'high', 2: 'high', 3: 'low', 4: 'drone' } as Record<number, FitSlot>)[typeID];
-  const loss = (id: number, items: number[]): BattleKillmail => ({
-    ...kill(id, { victim: ME, attackers: [9] }),
-    victim: { characterID: ME, corporationID: 500, shipTypeID: 11, damageTaken: 1 },
-    items: items.map((typeID) => ({ typeID, quantity: 1 })),
-  });
-
-  it('损失少于 3 封返回 undefined', () => {
-    expect(commonFits([loss(1, [1]), loss(2, [1])], ME, 'characterID', 11, slotOf)).toBeUndefined();
-    // 没有物品记录的损失不算
-    const bare = { ...loss(3, []), items: undefined };
-    expect(
-      commonFits([loss(1, [1]), loss(2, [1]), bare], ME, 'characterID', 11, slotOf),
-    ).toBeUndefined();
-  });
-
-  it('按槽位分组、按出现率排序，忽略不属于任何组的物品和别的船', () => {
-    const fits = commonFits(
-      [
-        loss(1, [1, 3, 99, 1]),
-        loss(2, [1, 2, 4]),
-        loss(3, [2, 3]),
-        { ...loss(4, [2]), victim: { ...loss(4, []).victim, shipTypeID: 12 } },
-      ],
-      ME,
-      'characterID',
-      11,
-      slotOf,
-    );
-    expect(fits?.losses).toBe(3);
-    expect(fits?.groups.map((g) => g.slot)).toEqual(['high', 'low', 'drone']);
-    expect(fits?.groups[0]?.rows).toEqual([
-      { typeID: 1, kills: 2, rate: 2 / 3 },
-      { typeID: 2, kills: 2, rate: 2 / 3 },
-    ]);
-    expect(fits?.groups[1]?.rows).toEqual([{ typeID: 3, kills: 2, rate: 2 / 3 }]);
   });
 });
 

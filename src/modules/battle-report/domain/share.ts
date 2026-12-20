@@ -11,6 +11,8 @@ export interface SharePilotInput {
   name: string;
   shipName: string;
   shipIcon?: string;
+  /** 这艘船之后丢了逃生舱：画在舰船图标右下角 */
+  podIcon?: string;
   corpIcon?: string;
   allianceIcon?: string;
   /** 军团名 · 联盟名 */
@@ -71,6 +73,7 @@ export interface ShareInput {
 
 export interface SharePilotLine {
   shipIcon?: string;
+  podIcon?: string;
   corpIcon?: string;
   allianceIcon?: string;
   name: string;
@@ -149,6 +152,7 @@ export function buildShareModel(input: ShareInput): ShareModel {
     );
     const pilots = ordered.map((pilot) => ({
       shipIcon: pilot.shipIcon,
+      podIcon: pilot.podIcon,
       corpIcon: pilot.corpIcon,
       allianceIcon: pilot.allianceIcon,
       name: pilot.name,
@@ -268,7 +272,7 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
   for (const column of model.columns) {
     for (const group of column.groups) if (group.icon) urls.add(group.icon);
     for (const pilot of column.pilots) {
-      for (const url of [pilot.shipIcon, pilot.corpIcon, pilot.allianceIcon, pilot.badgeUrl])
+      for (const url of [pilot.shipIcon, pilot.podIcon, pilot.corpIcon, pilot.allianceIcon, pilot.badgeUrl])
         if (url) urls.add(url);
     }
   }
@@ -431,6 +435,7 @@ export async function renderShareCanvas(model: ShareModel, scale = 2): Promise<H
         ctx.fillRect(x, y, colWidth, PILOT_ROW);
       }
       icon(ctx, pilot.shipIcon, x + 6, y + 5, 36);
+      icon(ctx, pilot.podIcon, x + 26, y + 25, 18);
       ctx.textAlign = 'left';
       ctx.fillStyle = TEXT;
       ctx.font = `600 20px ${FONT}`;
@@ -505,7 +510,7 @@ export async function renderOgCanvas(model: ShareModel, scale = 1): Promise<HTML
   const urls = new Set<string>();
   for (const column of shown) {
     for (const pilot of column.pilots.slice(0, OG_ROWS)) {
-      for (const url of [pilot.shipIcon, pilot.badgeUrl]) if (url) urls.add(url);
+      for (const url of [pilot.shipIcon, pilot.podIcon, pilot.badgeUrl]) if (url) urls.add(url);
     }
   }
   const loaded = new Map<string, HTMLImageElement | undefined>(
@@ -607,6 +612,8 @@ export async function renderOgCanvas(model: ShareModel, scale = 1): Promise<HTML
       }
       const image = pilot.shipIcon ? loaded.get(pilot.shipIcon) : undefined;
       if (image) ctx.drawImage(image, x + 8, y + 5, 36, 36);
+      const pod = pilot.podIcon ? loaded.get(pilot.podIcon) : undefined;
+      if (pod) ctx.drawImage(pod, x + 28, y + 25, 18, 18);
       ctx.textAlign = 'left';
       ctx.fillStyle = TEXT;
       ctx.font = `600 21px ${FONT}`;

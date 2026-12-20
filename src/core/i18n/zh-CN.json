@@ -179,5 +179,21 @@
       "larger": "更大",
       "largest": "最大"
     }
+  },
+  "fitPopover": {
+    "failed": "装配载入失败",
+    "loading": "载入中…",
+    "copyEft": "复制 EFT",
+    "copied": "已复制",
+    "openInFitting": "导入装配工具",
+    "slot": {
+      "high": "高槽",
+      "mid": "中槽",
+      "low": "低槽",
+      "rig": "改装件",
+      "subsystem": "子系统",
+      "drone": "无人机舱",
+      "fighter": "战斗机"
+    }
   }
 }

@@ -179,5 +179,21 @@
       "larger": "Plus grand",
       "largest": "Maximum"
     }
+  },
+  "fitPopover": {
+    "failed": "Impossible de charger le montage",
+    "loading": "Chargement…",
+    "copyEft": "Copier l’EFT",
+    "copied": "Copié",
+    "openInFitting": "Ouvrir dans l’outil de montage",
+    "slot": {
+      "high": "Emplacements hauts",
+      "mid": "Emplacements intermédiaires",
+      "low": "Emplacements bas",
+      "rig": "Calibrages",
+      "subsystem": "Sous-systèmes",
+      "drone": "Soute à drones",
+      "fighter": "Chasseurs"
+    }
   }
 }

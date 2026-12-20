@@ -50,7 +50,8 @@ export async function loadSample(kind: EntityKind, id: number): Promise<KillData
   const coverage = await killsCoverage();
   const [recent, own] = await Promise.all([
     loadZkillKills(kind, id).catch(() => undefined),
-    coverage ? loadOwnKills(kind, id, coverage) : undefined,
+    // 军团和联盟页的建制弹窗要看损失的装配
+    coverage ? loadOwnKills(kind, id, coverage, undefined, kind !== 'character') : undefined,
   ]);
   if (!recent && !own) return undefined;
   const since = Date.now() - WINDOW_DAYS * 86_400_000;

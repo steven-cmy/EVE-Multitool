@@ -9,10 +9,6 @@ import { killedBy, MIN_KILLS, topCounts, type Count, type Field } from './stats'
 const CAPSULES = new Set([670, 33328]);
 
 export const TOP = 10;
-/** 常见装配每组显示多少件 */
-export const FIT_ROWS = 8;
-/** 常见装配至少要有这么多封带物品的损失 */
-export const MIN_FIT_LOSSES = 3;
 /** 舰船页“最近击杀和损失”显示多少条 */
 export const RECENT_ROWS = 50;
 
@@ -158,63 +154,6 @@ export function shipPilots(
     }
   }
   return topCounts(counts, limit);
-}
-
-export type FitSlot = 'high' | 'mid' | 'low' | 'rig' | 'subsystem' | 'drone';
-export const FIT_SLOTS: FitSlot[] = ['high', 'mid', 'low', 'rig', 'subsystem', 'drone'];
-
-export interface FitRow {
-  typeID: number;
-  /** 多少封损失里出现过 */
-  kills: number;
-  /** 0–1，占带物品的损失的比例 */
-  rate: number;
-}
-
-export interface Fits {
-  /** 参与统计的损失数（有物品记录的） */
-  losses: number;
-  groups: { slot: FitSlot; rows: FitRow[] }[];
-}
-
-/**
- * 常见装配：只看该实体丢了这艘船、且库里有物品记录的损失，按物品出现率排，每组前 `FIT_ROWS`。
- * `slotOf` 给出物品属于哪一组（不属于任何组的，如弹药、货舱杂物，不统计）。
- * 损失少于 `MIN_FIT_LOSSES` 封时返回 `undefined`。
- */
-export function commonFits(
-  kills: BattleKillmail[],
-  id: number,
-  field: Field,
-  ship: number,
-  slotOf: (typeID: number) => FitSlot | undefined,
-): Fits | undefined {
-  const losses = kills.filter((kill) => lostShip(kill, id, field, ship) && kill.items?.length);
-  if (losses.length < MIN_FIT_LOSSES) return undefined;
-  const counts = new Map<FitSlot, Map<number, number>>();
-  for (const kill of losses) {
-    // 同一封里同一种物品只算一次，出现率才不会超过 100%
-    for (const typeID of new Set(kill.items!.map((item) => item.typeID))) {
-      const slot = slotOf(typeID);
-      if (!slot) continue;
-      const map = counts.get(slot) ?? new Map<number, number>();
-      map.set(typeID, (map.get(typeID) ?? 0) + 1);
-      counts.set(slot, map);
-    }
-  }
-  return {
-    losses: losses.length,
-    groups: FIT_SLOTS.flatMap((slot) => {
-      const map = counts.get(slot);
-      if (!map) return [];
-      const rows = topCounts(map, FIT_ROWS).map(({ id: typeID, count }) => ({
-        typeID,
-        kills: count,
-        rate: count / losses.length,
-      }));
-      return [{ slot, rows }];
-    }),
-  };
 }
 
 /** 该实体的这艘船相关的击杀和损失，新到旧（输入已经是新到旧时顺序不变） */
