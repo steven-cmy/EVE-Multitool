@@ -215,7 +215,7 @@ const recentSource = computed(() => {
                   <li v-for="ship in part.ships" :key="ship.typeID">
                     <TypeImage :typeid="ship.typeID" class="intel-ship" />
                     <span class="intel-grow">
-                      <n-popover trigger="click" scrollable style="max-height: 70vh">
+                      <n-popover trigger="click" scrollable style="max-height: 50vh">
                         <template #trigger>
                           <button type="button" class="intel-doctrine-ship">
                             {{ typeName(ship.typeID) }}

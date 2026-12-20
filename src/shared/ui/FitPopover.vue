@@ -10,7 +10,7 @@ const trigger = window.matchMedia?.('(hover: none)').matches ? 'click' : 'hover'
 </script>
 
 <template>
-  <NPopover :trigger="trigger" scrollable style="max-height: 70vh">
+  <NPopover :trigger="trigger" scrollable style="max-height: 50vh">
     <template #trigger>
       <slot />
     </template>
