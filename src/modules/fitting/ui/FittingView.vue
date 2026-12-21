@@ -192,6 +192,7 @@
           :gauges="gauges"
           :hardpoints="hardpoints"
           :preview="dragPreview"
+          :menu-open="menu.show"
           :modes="shipModes"
           :ammo="ammo"
           :invalid="invalidSlots"
