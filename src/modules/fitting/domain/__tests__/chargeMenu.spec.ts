@@ -11,7 +11,7 @@ const charge = (name: string, extra: Partial<ChargeCandidate> = {}): ChargeCandi
   groupID: 83,
   size: 1,
   meta: 1,
-  marketPath: [],
+  useGroup: 83,
   name,
   ...extra,
 });
@@ -56,16 +56,18 @@ describe('usableCharges', () => {
 });
 
 describe('groupCharges', () => {
-  const at = (meta: number, ...marketPath: number[]) => ({ meta, marketPath });
+  const of = (name: string, useGroup: number) => ({ name, useGroup });
 
-  it('按公共路径的下一层分组，组按 meta 类别排序', () => {
-    // 弹药(1) > 混合(2) > 势力(9) / 标准(3) > 中型 / 高级(5) > 中型
-    const list = [at(4, 1, 2, 9), at(2, 1, 2, 5, 6), at(1, 1, 2, 3, 4)];
-    expect(groupCharges(list)?.map((entry) => entry.id)).toEqual([3, 5, 9]);
+  it('按用途分组，组按物品组 id 排序，组内保持传入顺序', () => {
+    const list = [of('auto', 396), of('fury', 386), of('navy', 386)];
+    expect(groupCharges(list)).toEqual([
+      { id: 386, charges: [of('fury', 386), of('navy', 386)] },
+      { id: 396, charges: [of('auto', 396)] },
+    ]);
   });
 
   it('只有一个分组时不分组', () => {
-    expect(groupCharges([at(1, 1, 7), at(1, 1, 7)])).toBeUndefined();
+    expect(groupCharges([of('a', 85), of('b', 85)])).toBeUndefined();
     expect(groupCharges([])).toBeUndefined();
   });
 });

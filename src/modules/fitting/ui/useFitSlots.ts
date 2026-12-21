@@ -18,6 +18,7 @@ import {
   type SdeMarketGroup,
   type FittingIndexRow,
   getType,
+  getGroup,
   pickLocale,
   META_LEVEL_COLUMN,
 } from '@/core/sde';
@@ -377,7 +378,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
   const charges = shallowRef<ChargeCandidate[]>([]);
   /** 每次右键递增；过期的结果丢弃 */
   let menuRequest = 0;
-  let marketNames = new Map<number, string>();
+  let chargeGroupNames = new Map<number, string>();
   const listCache = new Map<string, Lists>();
   let buckets:
     | { source: Map<number, FittingIndexRow>; bySlot: Map<number | undefined, FittingIndexRow[]> }
@@ -515,18 +516,16 @@ export function useFitSlots(deps: FitSlotsDeps) {
     const current = () => request === menuRequest && menu.show;
     chargesLoading.value = true;
     try {
-      const marketGroups = await getMarketGroupMap().catch(() => new Map<number, SdeMarketGroup>());
-      const pathOf = (marketGroup: number): number[] => {
-        const path: number[] = [];
-        let group = marketGroups.get(marketGroup);
-        while (group && !path.includes(group.marketGroupID)) {
-          path.unshift(group.marketGroupID);
-          group = group.parentGroupID ? marketGroups.get(group.parentGroupID) : undefined;
-        }
-        return path;
-      };
-      marketNames = new Map(
-        [...marketGroups].map(([id, group]) => [id, pickLocale(group.name, lang.value)]),
+      // 第 12 列是变种家族的基础物品：二级、势力弹药归到基础弹药的物品组
+      const useGroupOf = (row: FittingIndexRow) =>
+        indexByType.value.get(row[12] ?? row[0])?.[2] ?? row[2];
+      chargeGroupNames = new Map(
+        await Promise.all(
+          [...new Set(rows.map(useGroupOf))].map(async (id) => {
+            const group = await getGroup(id).catch(() => undefined);
+            return [id, group ? pickLocale(group.name, lang.value) : ''] as const;
+          }),
+        ),
       );
       const candidates: ChargeCandidate[] = await Promise.all(
         rows.map(async (row) => {
@@ -539,7 +538,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
             name: typeName(row[0]),
             meta: row[3] ?? 0,
             metaLevel: row[META_LEVEL_COLUMN],
-            marketPath: pathOf(row[4]),
+            useGroup: useGroupOf(row),
             size: attribute(128),
             rangeMultiplier: attribute(120),
             falloffMultiplier: attribute(517),
@@ -710,7 +709,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
     } else if (groups) {
       children.push(
         ...groups.map((entry) => ({
-          label: marketNames.get(entry.id) || i18n.t('fitting.window.similarOther'),
+          label: chargeGroupNames.get(entry.id) || i18n.t('fitting.window.similarOther'),
           key: `charge-group:${entry.id}`,
           children: entry.charges.map(option),
         })),
