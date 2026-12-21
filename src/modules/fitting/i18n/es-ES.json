@@ -118,7 +118,35 @@
       "custom": "Personalizado",
       "reactive": "El blindaje reactivo se adapta",
       "reactiveHint": "Solo cambia las resistencias si hay un Reactive Armor Hardener equipado.",
-      "noSideEffects": "Sin efectos secundarios"
+      "noSideEffects": "Sin efectos secundarios",
+      "single": "Daño único",
+      "npcMenu": "Facciones PNJ",
+      "ammoMenu": "Munición",
+      "ammoKind": {
+        "hybrid": "Híbrida",
+        "laser": "Láser",
+        "projectile": "Proyectil",
+        "missile": "Misil"
+      },
+      "npc": {
+        "angel": "Angel Cartel",
+        "bloodRaiders": "Blood Raiders",
+        "guristas": "Guristas Pirates",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Rogue Drones",
+        "triglavian": "Triglavian Collective",
+        "drifters": "Drifters",
+        "sleepers": "Sleepers",
+        "mordu": "Mordu's Legion",
+        "thukker": "Thukker Tribe",
+        "amarr": "Amarr Empire",
+        "caldari": "Caldari State",
+        "gallente": "Gallente Federation",
+        "minmatar": "Minmatar Republic",
+        "khanid": "Khanid Kingdom",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "Condensador",
@@ -243,12 +271,6 @@
       "stateMixed": "Varios",
       "chargeMenu": "Cargas",
       "menuLoading": "Cargando…",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "Facción",
-        "other": "Otros"
-      },
       "gauge": {
         "cpu": "CPU",
         "power": "Red eléctrica",

@@ -280,6 +280,12 @@
             :class="{ 'is-over': res.over }"
           >
             <span class="fw-resource-label">{{ res.label }}</span>
+            <span
+              v-if="resourceDelta(res.key)"
+              class="fw-resource-delta num"
+              :class="[`is-${res.key}`, { 'is-over': resourceDelta(res.key)!.over }]"
+              >{{ resourceDelta(res.key)!.text }}</span
+            >
             <span class="fw-resource-value num"
               ><b class="fw-resource-left">{{ res.left }}</b
               >/{{ res.total }}</span
@@ -440,6 +446,7 @@
       :y="menu.y"
       :options="menuOptions"
       :menu-props="menuProps"
+      scrollable
       @select="onMenuSelect"
       @clickoutside="menu.show = false"
     />
@@ -575,6 +582,7 @@ import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 import SlotRing from '@/modules/fitting/ui/SlotRing.vue';
 import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
+import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
@@ -897,9 +905,22 @@ const hasReactiveArmor = computed(() =>
   fit.value.items.some((item) => indexByType.value.get(item.type_id)?.[2] === 1150),
 );
 
-/** 右键菜单里没有子菜单的一层可能很长，限制高度滚动 */
-const menuProps = (_option: unknown, children: { children?: unknown }[]) =>
-  children.some((child) => child.children) ? {} : { style: 'max-height: 80vh; overflow-y: auto' };
+/** 菜单项太多时每一层都限制高度，出滚动条 */
+const menuProps = () => ({ style: 'max-height: 60vh' });
+
+/** 拖拽预览时接在资源读数后面的变化量 */
+const resourceDelta = (key: string) => {
+  const name = key as GaugeResource;
+  const change = dragPreview.value?.[name];
+  const current = gauges.value?.[name];
+  if (!change || !current || Math.abs(change.delta) < 1e-6) {
+    return undefined;
+  }
+  return {
+    text: gaugeDelta(name, change.delta),
+    over: change.delta > 0 && current.used + change.delta > change.total + 1e-9,
+  };
+};
 const { groupedViolations, savedFits, saveFit, loadSaved, removeSaved } = useFitSaved({
   violations,
   violationText,
@@ -1364,6 +1385,33 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--s4);
+}
+
+.fw-resource-delta {
+  font-weight: 600;
+  animation: fw-breathe 1.1s ease-in-out infinite;
+}
+
+.fw-resource-delta.is-cpu {
+  color: #e06a58;
+}
+
+.fw-resource-delta.is-power {
+  color: #67c3c9;
+}
+
+.fw-resource-delta.is-calibration {
+  color: #c3ced5;
+}
+
+.fw-resource-delta.is-over {
+  color: #ff3728;
+}
+
+@keyframes fw-breathe {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .fw-name {

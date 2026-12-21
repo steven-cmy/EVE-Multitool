@@ -118,7 +118,35 @@
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
       "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
-      "noSideEffects": "No side effects"
+      "noSideEffects": "No side effects",
+      "single": "Single damage",
+      "npcMenu": "NPC factions",
+      "ammoMenu": "Ammunition",
+      "ammoKind": {
+        "hybrid": "Hybrid",
+        "laser": "Laser",
+        "projectile": "Projectile",
+        "missile": "Missile"
+      },
+      "npc": {
+        "angel": "Angel Cartel",
+        "bloodRaiders": "Blood Raiders",
+        "guristas": "Guristas Pirates",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Rogue Drones",
+        "triglavian": "Triglavian Collective",
+        "drifters": "Drifters",
+        "sleepers": "Sleepers",
+        "mordu": "Mordu's Legion",
+        "thukker": "Thukker Tribe",
+        "amarr": "Amarr Empire",
+        "caldari": "Caldari State",
+        "gallente": "Gallente Federation",
+        "minmatar": "Minmatar Republic",
+        "khanid": "Khanid Kingdom",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "Capacitor",
@@ -243,12 +271,6 @@
       "stateMixed": "Mixed",
       "chargeMenu": "Charges",
       "menuLoading": "Loading…",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "Faction",
-        "other": "Other"
-      },
       "gauge": {
         "cpu": "CPU",
         "power": "Power grid",

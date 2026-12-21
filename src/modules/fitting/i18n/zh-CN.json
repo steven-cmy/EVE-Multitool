@@ -118,7 +118,35 @@
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
       "reactiveHint": "只有装备反应式装甲硬化器时才会改变抗性。",
-      "noSideEffects": "无副作用"
+      "noSideEffects": "无副作用",
+      "single": "单一伤害",
+      "npcMenu": "NPC 势力",
+      "ammoMenu": "弹药",
+      "ammoKind": {
+        "hybrid": "混合",
+        "laser": "激光",
+        "projectile": "射弹",
+        "missile": "导弹"
+      },
+      "npc": {
+        "angel": "天使企业联合体",
+        "bloodRaiders": "血袭者同盟",
+        "guristas": "古斯塔斯海盗",
+        "sansha": "萨沙共和国",
+        "serpentis": "天蛇集团",
+        "rogueDrones": "自由无人机",
+        "triglavian": "三神裔",
+        "drifters": "流浪者",
+        "sleepers": "沉睡者",
+        "mordu": "莫德团",
+        "thukker": "图克尔部落",
+        "amarr": "艾玛帝国",
+        "caldari": "加达里合众国",
+        "gallente": "盖伦特联邦",
+        "minmatar": "米玛塔尔共和国",
+        "khanid": "卡尼迪王国",
+        "concord": "统合部"
+      }
     },
     "panel": {
       "capacitor": "电容",
@@ -243,12 +271,6 @@
       "stateMixed": "混合",
       "chargeMenu": "弹药",
       "menuLoading": "加载中…",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "势力",
-        "other": "其他"
-      },
       "gauge": {
         "cpu": "CPU",
         "power": "能量栅格",

@@ -118,7 +118,35 @@
       "custom": "カスタム",
       "reactive": "リアクティブアーマーの適応",
       "reactiveHint": "Reactive Armor Hardenerを装備している場合のみ耐性が変化します。",
-      "noSideEffects": "副作用なし"
+      "noSideEffects": "副作用なし",
+      "single": "単一ダメージ",
+      "npcMenu": "NPC勢力",
+      "ammoMenu": "弾薬",
+      "ammoKind": {
+        "hybrid": "ハイブリッド",
+        "laser": "レーザー",
+        "projectile": "プロジェクタイル",
+        "missile": "ミサイル"
+      },
+      "npc": {
+        "angel": "エンジェルカルテル",
+        "bloodRaiders": "ブラッドレイダー盟約",
+        "guristas": "ガリスタス海賊団",
+        "sansha": "サンシャ国",
+        "serpentis": "サーペンティス",
+        "rogueDrones": "ローグドローン",
+        "triglavian": "トリグラビアンコレクティブ",
+        "drifters": "漂流者",
+        "sleepers": "スリーパー",
+        "mordu": "モーダスリージョン",
+        "thukker": "サッカー部族",
+        "amarr": "アマー帝国",
+        "caldari": "カルダリ連合",
+        "gallente": "ガレンテ連邦",
+        "minmatar": "ミンマター共和国",
+        "khanid": "クーニッド王国",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "キャパシタ",
@@ -243,12 +271,6 @@
       "stateMixed": "混在",
       "chargeMenu": "弾薬",
       "menuLoading": "読み込み中…",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "勢力",
-        "other": "その他"
-      },
       "gauge": {
         "cpu": "CPU",
         "power": "パワーグリッド",

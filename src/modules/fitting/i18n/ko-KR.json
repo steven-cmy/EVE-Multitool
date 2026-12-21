@@ -118,7 +118,35 @@
       "custom": "사용자 지정",
       "reactive": "반응형 장갑 적응",
       "reactiveHint": "Reactive Armor Hardener를 장착한 경우에만 저항이 변합니다.",
-      "noSideEffects": "부작용 없음"
+      "noSideEffects": "부작용 없음",
+      "single": "단일 피해",
+      "npcMenu": "NPC 세력",
+      "ammoMenu": "탄약",
+      "ammoKind": {
+        "hybrid": "하이브리드",
+        "laser": "레이저",
+        "projectile": "발사체",
+        "missile": "미사일"
+      },
+      "npc": {
+        "angel": "Angel Cartel",
+        "bloodRaiders": "Blood Raiders",
+        "guristas": "Guristas Pirates",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Rogue Drones",
+        "triglavian": "Triglavian Collective",
+        "drifters": "Drifters",
+        "sleepers": "Sleepers",
+        "mordu": "Mordu's Legion",
+        "thukker": "Thukker Tribe",
+        "amarr": "Amarr Empire",
+        "caldari": "Caldari State",
+        "gallente": "Gallente Federation",
+        "minmatar": "Minmatar Republic",
+        "khanid": "Khanid Kingdom",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "캐패시터",
@@ -243,12 +271,6 @@
       "stateMixed": "혼합",
       "chargeMenu": "탄약",
       "menuLoading": "불러오는 중…",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "팩션",
-        "other": "기타"
-      },
       "gauge": {
         "cpu": "CPU",
         "power": "파워그리드",

@@ -118,7 +118,35 @@
       "custom": "Свой",
       "reactive": "Адаптация реактивной брони",
       "reactiveHint": "Меняет сопротивления только при установленном Reactive Armor Hardener.",
-      "noSideEffects": "Без побочных эффектов"
+      "noSideEffects": "Без побочных эффектов",
+      "single": "Один тип урона",
+      "npcMenu": "Фракции NPC",
+      "ammoMenu": "Боеприпасы",
+      "ammoKind": {
+        "hybrid": "Гибридные",
+        "laser": "Лазерные",
+        "projectile": "Снаряды",
+        "missile": "Ракеты"
+      },
+      "npc": {
+        "angel": "«Картель ангелов»",
+        "bloodRaiders": "«Союз охотников за кровью»",
+        "guristas": "«Гуристас»",
+        "sansha": "«Нация Санши»",
+        "serpentis": "«Серпентис»",
+        "rogueDrones": "Восставшие дроны",
+        "triglavian": "Сообщество Триглава",
+        "drifters": "Скитальцы",
+        "sleepers": "Спящие",
+        "mordu": "Легион Морду",
+        "thukker": "Племя таккеров",
+        "amarr": "Амаррская Империя",
+        "caldari": "Государство Калдари",
+        "gallente": "Галлентская Федерация",
+        "minmatar": "Республика Минматар",
+        "khanid": "Ханидское Королевство",
+        "concord": "КОНКОРД"
+      }
     },
     "panel": {
       "capacitor": "Накопитель",
@@ -243,12 +271,6 @@
       "stateMixed": "Разное",
       "chargeMenu": "Боеприпасы",
       "menuLoading": "Загрузка…",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "Фракционные",
-        "other": "Прочие"
-      },
       "gauge": {
         "cpu": "ЦПУ",
         "power": "Энергосеть",
