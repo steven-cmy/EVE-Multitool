@@ -184,7 +184,8 @@ class EngineClient {
       const timer = window.setTimeout(() => {
         this.importPending.delete(id);
         reject(new Error('engine import timed out'));
-      }, 10000);
+        // 非英文 EFT 第一次导入要先下载各语言物品名
+      }, format === 'eft' ? 60000 : 10000);
       this.importPending.set(id, { resolve, reject, timer });
       this.ensureWorker().postMessage({
         type: 'import',

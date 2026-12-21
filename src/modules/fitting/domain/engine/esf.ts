@@ -2,6 +2,7 @@ import wasmUrl from '@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url';
 import wasmInit, {
   calculate,
   load_eft,
+  load_names,
   load_sde,
   post_load,
   type Calculation,
@@ -109,6 +110,43 @@ export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promis
     });
   }
   return initPromise;
+}
+
+export async function fetchNames(url: string): Promise<Uint8Array> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`failed to load ${url}: HTTP ${response.status}`);
+  }
+  return gunzip(await readBody(response));
+}
+
+let namesPromise: Promise<void> | null = null;
+
+/**
+ * 引擎默认只认英文物品名；中文等客户端复制出来的 EFT 需要先载入 names.dat。
+ * 只在遇到不认识的名字时才下载，`load_names` 只能调用一次。
+ */
+export async function loadEftAnyLanguage(
+  eft: string,
+  getNames: () => Promise<Uint8Array>,
+): Promise<EsfFit> {
+  try {
+    return load_eft(eft);
+  } catch (error) {
+    if (!/unknown type/i.test(String(error))) {
+      throw error;
+    }
+    namesPromise ??= getNames()
+      .then((bytes) => {
+        load_names(bytes);
+      })
+      .catch((failure) => {
+        namesPromise = null;
+        throw failure;
+      });
+    await namesPromise;
+    return load_eft(eft);
+  }
 }
 
 /** 测试专用：直接给 wasm 与 sde.dat 的字节 */

@@ -140,6 +140,11 @@
     "noDoctrineLoss": "Keine Verluste dieses Schiffs in dieser Doktrin",
     "openShipIntel": "Aufklärung zu diesem Schiff öffnen",
     "shipPlaces": "Systeme und Regionen",
-    "shipPilots": "Häufigste Piloten dieses Schiffs"
+    "shipPilots": "Häufigste Piloten dieses Schiffs",
+    "paste": {
+      "failed": "Die Zwischenablage enthält keinen erkannten Charakter, keine Korporation oder Allianz, bitte prüfen und manuell suchen",
+      "denied": "Zwischenablage nicht lesbar, bitte direkt in das Feld einfügen",
+      "empty": "Zwischenablage ist leer"
+    }
   }
 }

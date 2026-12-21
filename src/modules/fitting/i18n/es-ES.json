@@ -277,7 +277,8 @@
         "calibration": "Calibración",
         "remaining": "Restante",
         "over": "Exceso"
-      }
+      },
+      "pasteFailed": "No se reconoce el portapapeles, revísalo e impórtalo manualmente ({error})"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",

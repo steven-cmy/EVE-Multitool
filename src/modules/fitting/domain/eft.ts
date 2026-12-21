@@ -97,7 +97,7 @@ const parseMutationBlocks = (block: string[]): EftMutation[] => {
 };
 
 export function parseEft(text: string): EftFit {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const lines = text.trimStart().replace(/\r\n/g, '\n').split('\n');
   const headerMatch = HEADER.exec(lines[0]?.trim() ?? '');
   if (!headerMatch) {
     throw new Error(i18n.global.t('fitting.errors.eftHeader'));
