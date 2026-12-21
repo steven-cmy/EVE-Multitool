@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue';
 import type { ShipInfo } from '@/modules/fitting/domain/shipFilter';
-import { getTypeDogma, getType } from '@/core/sde';
+import { getTypeDogma, getType, CAPITAL_COLUMN } from '@/core/sde';
 import { withDisplayStates } from '@/modules/fitting/domain/model';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
@@ -22,7 +22,14 @@ export function useFitView(deps: FitViewDeps) {
     const rigSize = shipDogma.value?.dogmaAttributes.find(
       (entry) => entry.attributeID === 1547,
     )?.value;
-    return { typeID: fit.value.ship.type_id, groupID: row[2], rigSize };
+    const capital = row[CAPITAL_COLUMN];
+    return {
+      typeID: fit.value.ship.type_id,
+      categoryID: row[1],
+      groupID: row[2],
+      rigSize,
+      capital: capital === undefined ? undefined : capital > 0,
+    };
   });
 
   /* ---------- 圆环外的资源弧、硬点点阵、货舱容量 ---------- */
