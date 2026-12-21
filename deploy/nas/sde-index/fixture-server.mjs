@@ -10,6 +10,8 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
   const files = {
     groups: () => lines(20, (i) => ({ groupID: i + 1, categoryID: i === 0 ? 6 : i === 1 ? 7 : 4, name: { en: `G${i + 1}` } })),
     dogmaEffects: () => lines(3, (i) => ({ effectID: i + 1, name: `e${i}` })),
+    dogmaAttributes: () =>
+      lines(3, (i) => ({ attributeID: 100 + i, name: ['canFitShipGroup01', 'canFitShipType1', 'isCapitalSize'][i] })),
     marketGroups: () => lines(3, (i) => ({ marketGroupID: i + 1, parentGroupID: i })),
     types: () =>
       lines(state.shortTypes ? 50 : 10050, (i) => ({
