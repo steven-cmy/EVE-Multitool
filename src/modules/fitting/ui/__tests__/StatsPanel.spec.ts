@@ -61,7 +61,11 @@ describe('StatsPanel', () => {
 
   it('可以切换维修量显示的层', async () => {
     const wrapper = render();
-    const dropdown = wrapper.findComponent({ name: 'Dropdown' });
+    const dropdown = wrapper
+      .findAllComponents({ name: 'Dropdown' })
+      .find((entry) =>
+        (entry.props('options') as { key: string }[]).some((option) => option.key === 'armor'),
+      )!;
     const options = dropdown.props('options') as { key: string }[];
     expect(options.map((option) => option.key)).toEqual([
       'shield',
@@ -99,5 +103,34 @@ describe('StatsPanel 反应装甲开关', () => {
     expect(toggle.element.parentElement!.textContent).toContain(
       i18n.global.t('fitting.conditions.damage'),
     );
+  });
+});
+
+describe('StatsPanel 伤害类型菜单', () => {
+  it('均匀在最上、自定义在最下，其余分子菜单，选中后写入占比', async () => {
+    i18n.global.locale.value = 'en-US';
+    const conditions = useConditions();
+    const wrapper = mount(StatsPanel, {
+      props: { stats, conditions },
+      global: { plugins: [i18n] },
+    });
+    const dropdown = wrapper
+      .findAllComponents({ name: 'Dropdown' })
+      .find((entry) =>
+        (entry.props('options') as { key: string }[]).some((option) => option.key === 'uniform'),
+      )!;
+    const options = dropdown.props('options') as { key: string; children?: unknown[] }[];
+    expect(options.map((option) => option.key)).toEqual([
+      'uniform',
+      'single',
+      'npc',
+      'ammo',
+      'custom',
+    ]);
+    (dropdown.props('onSelect') as (key: string) => void)('npc:guristas');
+    await wrapper.vm.$nextTick();
+    expect(conditions.damage.value.kinetic).toBeCloseTo(7413 / 9241);
+    expect(conditions.damage.value.em).toBe(0);
+    conditions.setDamagePreset('uniform');
   });
 });

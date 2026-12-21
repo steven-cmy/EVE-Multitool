@@ -1,23 +1,17 @@
 import { computed, ref } from 'vue';
+import { DAMAGE_PRESETS } from '@/modules/fitting/domain/damageProfiles';
 
 /**
  * 装配的计算条件：伤害类型占比、反应式装甲、增效剂副作用、放出的无人机。
  * 写进 localStorage（只保存这些条件，不含装配本身）。
  */
 
-export type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
+/** uniform、单一类型、npc:<势力>、ammo:<typeID> 或 custom */
+export type DamagePreset = string;
 export type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
 
 /** 界面不提供安全等级选项：按 0.0 计算，这里什么装备都能开启 */
 export const FITTING_SECURITY: SecurityLevel = 'null_sec';
-
-export const DAMAGE_PRESETS: Record<Exclude<DamagePreset, 'custom'>, Record<string, number>> = {
-  uniform: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
-  em: { em: 1, thermal: 0, kinetic: 0, explosive: 0 },
-  thermal: { em: 0, thermal: 1, kinetic: 0, explosive: 0 },
-  kinetic: { em: 0, thermal: 0, kinetic: 1, explosive: 0 },
-  explosive: { em: 0, thermal: 0, kinetic: 0, explosive: 1 },
-};
 
 const STORAGE_KEY = 'fitting-conditions';
 
@@ -96,8 +90,9 @@ export function useConditions() {
 
   const setDamagePreset = (preset: DamagePreset) => {
     damagePreset.value = preset;
-    if (preset !== 'custom') {
-      damage.value = { ...DAMAGE_PRESETS[preset] };
+    const shares = DAMAGE_PRESETS[preset];
+    if (shares) {
+      damage.value = { ...shares };
     }
   };
 

@@ -66,19 +66,6 @@
         />
       </g>
 
-      <!-- 拖拽预览的变化量：写在圆外的两个角上 -->
-      <text
-        v-for="label in previewLabels"
-        :key="label.key"
-        :x="label.x"
-        :y="label.y"
-        :text-anchor="label.anchor"
-        class="gauge-delta"
-        :class="{ 'is-over': label.over }"
-      >
-        {{ label.text }}
-      </text>
-
       <g v-for="group in hardpointGroups" :key="group.key" class="ring-hardpoints">
         <g class="hardpoint-icon" :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale})`">
           <!-- 炮台：底座 + 炮管；发射器：带三个孔的发射舱 -->
@@ -221,7 +208,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useThemeVars } from 'naive-ui';
-import { gaugeDelta, gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
+import { gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
 import { endFitDrag, fitDrag, startFitDrag } from './dragState';
 import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
@@ -306,31 +293,8 @@ const dragCancelled = ref(false);
 const dragging = ref<SlotDropPayload>();
 
 const ringElement = ref<HTMLElement>();
-/** 从槽位拖出时指针是否已经离开圆环 */
-const outside = ref(false);
-const trackOutside = (event: DragEvent) => {
-  const rect = ringElement.value?.getBoundingClientRect();
-  if (!rect || rect.width === 0) {
-    return;
-  }
-  const radius = (geo.rim * rect.width) / BOX;
-  outside.value =
-    Math.hypot(
-      event.clientX - (rect.left + rect.width / 2),
-      event.clientY - (rect.top + rect.height / 2),
-    ) > radius;
-};
-const stopDragTracking = () => {
-  window.removeEventListener('dragover', trackOutside);
-  outside.value = false;
-  endFitDrag();
-};
-
-/** 圆环内换位不改变资源，只有拖到环外才显示减少预览 */
-const shownPreview = computed(() => {
-  const drag = fitDrag.value;
-  return drag && (drag.source === 'outside' || outside.value) ? props.preview : undefined;
-});
+/** 开始拖动就显示预览 */
+const shownPreview = computed(() => (fitDrag.value ? props.preview : undefined));
 
 const onEscape = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
@@ -374,9 +338,7 @@ const onDragStart = (
   dragHandled.value = false;
   dragCancelled.value = false;
   window.addEventListener('keydown', onEscape);
-  outside.value = false;
   startFitDrag({ source: 'ring', typeID: item.type_id, fromKind: kind, fromIndex: index });
-  window.addEventListener('dragover', trackOutside);
   event.dataTransfer?.setData('application/x-eve-fit', JSON.stringify(payload));
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
@@ -396,7 +358,7 @@ const onDragLeave = (kind: RackKind, index: number) => {
 
 const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   dragOver.value = undefined;
-  stopDragTracking();
+  endFitDrag();
   const raw = event.dataTransfer?.getData('application/x-eve-fit');
   if (!raw) {
     return;
@@ -425,7 +387,7 @@ const onRingDragOver = () => {
 
 const onRingDrop = (event: DragEvent) => {
   dragOver.value = undefined;
-  stopDragTracking();
+  endFitDrag();
   const raw = event.dataTransfer?.getData('application/x-eve-fit');
   if (!raw) {
     return;
@@ -442,7 +404,7 @@ const onRingDrop = (event: DragEvent) => {
 /** 拖拽结束但没落在槽位/圆环上：卸下（Esc 取消除外） */
 const onDragEnd = () => {
   window.removeEventListener('keydown', onEscape);
-  stopDragTracking();
+  endFitDrag();
   const payload = dragging.value;
   if (payload && payload.kind === 'slot' && !dragHandled.value && !dragCancelled.value) {
     emit('unfit', payload);
@@ -562,30 +524,6 @@ const previewChange = (key: GaugeKey, arc: { from: number; to: number }, ratio: 
   return end > start ? { kind, path: arcSector(arc, start, end) } : undefined;
 };
 
-const LABEL_AT: Record<GaugeKey, { x: number; y: number; anchor: 'start' | 'end' }> = {
-  cpu: { x: 102.5, y: 97, anchor: 'end' },
-  power: { x: 102.5, y: 101.5, anchor: 'end' },
-  calibration: { x: -2.5, y: 1.5, anchor: 'start' },
-};
-
-const previewLabels = computed(() =>
-  GAUGE_KEYS.flatMap((key) => {
-    const change = shownPreview.value?.[key];
-    if (!change || Math.abs(change.delta) < 1e-6) {
-      return [];
-    }
-    const next = (props.gauges?.[key].used ?? 0) + change.delta;
-    return [
-      {
-        key,
-        ...LABEL_AT[key],
-        text: `${t(`fitting.window.gauge.${key}`)} ${gaugeDelta(key, change.delta)}`,
-        over: change.delta > 0 && next > change.total + 1e-9,
-      },
-    ];
-  }),
-);
-
 /* ---------- 资源弧悬停数值 ---------- */
 const gaugeTip = ref<{ key: GaugeKey; x: number; y: number }>();
 let gaugeTimer: number | undefined;
@@ -620,7 +558,6 @@ const gaugeDetail = computed(() => {
 watch(fitDrag, hideGauge);
 onBeforeUnmount(() => {
   window.clearTimeout(gaugeTimer);
-  window.removeEventListener('dragover', trackOutside);
   window.removeEventListener('keydown', onEscape);
 });
 
@@ -915,41 +852,26 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke: #858c90;
 }
 
-/* 拖拽预览：增加段浅色，超出时红色；释放段压暗加虚线 */
+/* 拖拽预览：变动的那一段用对应颜色高亮呼吸，超出总量时红色 */
 .gauge-preview {
   pointer-events: none;
+  animation: gauge-breathe 1.1s ease-in-out infinite;
 }
 
-.gauge-cpu .gauge-preview.is-add {
-  fill: rgba(200, 80, 65, 0.55);
+.gauge-cpu .gauge-preview {
+  fill: #e06a58;
 }
 
-.gauge-power .gauge-preview.is-add {
-  fill: rgba(95, 165, 170, 0.6);
+.gauge-power .gauge-preview {
+  fill: #67c3c9;
 }
 
-.gauge-calibration .gauge-preview.is-add {
-  fill: rgba(170, 182, 190, 0.6);
+.gauge-calibration .gauge-preview {
+  fill: #c3ced5;
 }
 
 .ring-gauge .gauge-preview.is-over {
-  fill: rgba(255, 55, 40, 0.9);
-}
-
-.ring-gauge .gauge-preview.is-free {
-  fill: rgba(0, 0, 0, 0.6);
-  stroke: rgba(220, 230, 235, 0.8);
-  stroke-width: 0.3;
-  stroke-dasharray: 0.8 0.6;
-}
-
-.gauge-delta {
-  fill: currentColor;
-  font-size: 2.6px;
-}
-
-.gauge-delta.is-over {
-  fill: #e05648;
+  fill: #ff3728;
 }
 
 .gauge-tip {

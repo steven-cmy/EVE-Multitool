@@ -24,8 +24,8 @@ import {
 import { menuLists, slotBuckets } from '@/modules/fitting/domain/menuLists';
 import { compareMeta } from '@/modules/fitting/domain/metaSort';
 import {
-  chargeTiers,
   commonChargeGroups,
+  groupCharges,
   usableCharges,
   type ChargeCandidate,
   type ChargeModule,
@@ -377,6 +377,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
   const charges = shallowRef<ChargeCandidate[]>([]);
   /** 每次右键递增；过期的结果丢弃 */
   let menuRequest = 0;
+  let marketNames = new Map<number, string>();
   const listCache = new Map<string, Lists>();
   let buckets:
     | { source: Map<number, FittingIndexRow>; bySlot: Map<number | undefined, FittingIndexRow[]> }
@@ -514,6 +515,19 @@ export function useFitSlots(deps: FitSlotsDeps) {
     const current = () => request === menuRequest && menu.show;
     chargesLoading.value = true;
     try {
+      const marketGroups = await getMarketGroupMap().catch(() => new Map<number, SdeMarketGroup>());
+      const pathOf = (marketGroup: number): number[] => {
+        const path: number[] = [];
+        let group = marketGroups.get(marketGroup);
+        while (group && !path.includes(group.marketGroupID)) {
+          path.unshift(group.marketGroupID);
+          group = group.parentGroupID ? marketGroups.get(group.parentGroupID) : undefined;
+        }
+        return path;
+      };
+      marketNames = new Map(
+        [...marketGroups].map(([id, group]) => [id, pickLocale(group.name, lang.value)]),
+      );
       const candidates: ChargeCandidate[] = await Promise.all(
         rows.map(async (row) => {
           const dogma = await getTypeDogma(row[0]).catch(() => undefined);
@@ -525,6 +539,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
             name: typeName(row[0]),
             meta: row[3] ?? 0,
             metaLevel: row[META_LEVEL_COLUMN],
+            marketPath: pathOf(row[4]),
             size: attribute(128),
             rangeMultiplier: attribute(120),
             falloffMultiplier: attribute(517),
@@ -689,14 +704,14 @@ export function useFitSlots(deps: FitSlotsDeps) {
         'charge-load',
         items.every((item) => item.charge?.type_id === charge.typeID),
       );
-    const tiers = chargeTiers(charges.value);
+    const groups = groupCharges(charges.value);
     if (chargesLoading.value) {
       children.push(...loadingChild('charges'));
-    } else if (tiers) {
+    } else if (groups) {
       children.push(
-        ...tiers.map((entry) => ({
-          label: i18n.t(`fitting.window.chargeTier.${entry.tier}`),
-          key: `charge-tier:${entry.tier}`,
+        ...groups.map((entry) => ({
+          label: marketNames.get(entry.id) || i18n.t('fitting.window.similarOther'),
+          key: `charge-group:${entry.id}`,
           children: entry.charges.map(option),
         })),
       );

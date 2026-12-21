@@ -1,5 +1,5 @@
 import { chargeFits } from './model';
-import { compareMeta, type MetaEntry } from './metaSort';
+import { compareMeta, metaGroupRank, type MetaEntry } from './metaSort';
 
 /** 能装弹药的装备：可用弹药组和弹药尺寸 */
 export interface ChargeModule {
@@ -11,6 +11,8 @@ export interface ChargeCandidate extends MetaEntry {
   typeID: number;
   groupID: number;
   size?: number;
+  /** 市场分组从根到叶的 id */
+  marketPath: number[];
   /** 属性 120：射程倍率 */
   rangeMultiplier?: number;
   /** 属性 517：失准倍率 */
@@ -71,21 +73,40 @@ export function usableCharges(
     .sort(compareCharge(lang));
 }
 
-export type ChargeTier = 't1' | 't2' | 'faction' | 'other';
-const TIERS: ChargeTier[] = ['t1', 't2', 'faction', 'other'];
-const tierOf = (metaGroup: number): ChargeTier =>
-  metaGroup === 1 ? 't1' : metaGroup === 2 ? 't2' : metaGroup === 4 ? 'faction' : 'other';
+/** 弹药子菜单里的一组 */
+export interface ChargeGroup<T> {
+  /** 市场分组 id；没有市场分组的归为 0 */
+  id: number;
+  charges: T[];
+}
 
-/** 超过 15 种且跨多个类别时分层；返回 undefined 表示平铺。层内保持传入的顺序 */
-export function chargeTiers<T extends { meta: number }>(
+/**
+ * 按物品分组分子菜单：取所有弹药市场路径的公共部分，下一层就是分组
+ * （例如 混合弹药 下的 标准 / 高级磁轨炮 / 势力）。只有一组时返回 undefined。
+ * 组按其中最靠前的 meta 类别排序，组内保持传入的顺序。
+ */
+export function groupCharges<T extends { meta: number; marketPath: readonly number[] }>(
   charges: readonly T[],
-): { tier: ChargeTier; charges: T[] }[] | undefined {
-  if (charges.length <= 15) {
+): ChargeGroup<T>[] | undefined {
+  const paths = charges.map((charge) => charge.marketPath).filter((path) => path.length > 0);
+  let common = 0;
+  while (paths.length > 0 && paths.every((path) => path[common] === paths[0]![common])) {
+    if (paths[0]![common] === undefined) break;
+    common++;
+  }
+  const groups = new Map<number, T[]>();
+  for (const charge of charges) {
+    const path = charge.marketPath;
+    const id = path[common] ?? path[path.length - 1] ?? 0;
+    const list = groups.get(id);
+    if (list) list.push(charge);
+    else groups.set(id, [charge]);
+  }
+  if (groups.size < 2) {
     return undefined;
   }
-  const tiers = TIERS.map((tier) => ({
-    tier,
-    charges: charges.filter((charge) => tierOf(charge.meta) === tier),
-  })).filter((entry) => entry.charges.length > 0);
-  return tiers.length > 1 ? tiers : undefined;
+  const rank = (list: T[]) => Math.min(...list.map((charge) => metaGroupRank(charge.meta)));
+  return [...groups]
+    .map(([id, list]) => ({ id, charges: list }))
+    .sort((a, b) => rank(a.charges) - rank(b.charges));
 }

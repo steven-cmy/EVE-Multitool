@@ -31,14 +31,20 @@
               <template #trigger>
                 <div class="stats-profile-control">
                   <span class="stats-label">{{ i18n.t('fitting.conditions.damage') }}</span>
-                  <n-select
-                    :value="damagePreset"
+                  <n-dropdown
+                    trigger="click"
+                    scrollable
                     :options="damageOptions"
-                    size="tiny"
-                    class="stats-profile-select"
-                    @click.stop
-                    @update:value="onDamagePreset"
-                  />
+                    :menu-props="damageMenuProps"
+                    size="small"
+                    @select="onDamagePreset"
+                    @update:show="(value: boolean) => value && loadAmmoNames()"
+                  >
+                    <button type="button" class="stats-profile-select" @click.stop>
+                      <span>{{ damageLabel(damagePreset) }}</span>
+                      <span aria-hidden="true">▾</span>
+                    </button>
+                  </n-dropdown>
                 </div>
               </template>
               <div class="stats-damage-custom">
@@ -157,7 +163,11 @@ const open = reactive<Record<string, boolean>>({
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import type { DropdownOption } from 'naive-ui';
+import { getType, pickLocale } from '@/core/sde';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { AMMO_PROFILES, NPC_PROFILES, SINGLE_DAMAGE } from '@/modules/fitting/domain/damageProfiles';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import type { Conditions } from '@/modules/fitting/ui/useConditions';
@@ -202,12 +212,77 @@ const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 const conditions = props.conditions;
 const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
 
-const damageOptions = computed(() =>
-  ['uniform', 'em', 'thermal', 'kinetic', 'explosive', 'custom'].map((key) => ({
-    value: key,
-    label: i18n.t(`fitting.conditions.${key}`),
-  })),
-);
+const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+/** 弹药名称：打开菜单时从 SDE 读 */
+const ammoNames = ref(new Map<number, string>());
+const loadAmmoNames = async () => {
+  await Promise.all(
+    AMMO_PROFILES.filter((entry) => !ammoNames.value.has(entry.typeID)).map(async (entry) => {
+      const type = await getType(entry.typeID).catch(() => undefined);
+      if (type) {
+        ammoNames.value = new Map(ammoNames.value).set(
+          entry.typeID,
+          pickLocale(type.name, lang.value),
+        );
+      }
+    }),
+  );
+};
+
+const damageLabel = (key: string): string => {
+  if (key.startsWith('npc:')) {
+    return i18n.t(`fitting.conditions.npc.${key.slice(4)}`);
+  }
+  if (key.startsWith('ammo:')) {
+    const typeID = Number(key.slice(5));
+    return (
+      ammoNames.value.get(typeID) ??
+      AMMO_PROFILES.find((entry) => entry.typeID === typeID)?.name ??
+      key
+    );
+  }
+  return i18n.t(`fitting.conditions.${key}`);
+};
+
+/** 均匀在最上，自定义在最下，单一伤害、NPC、弹药各自一个子菜单 */
+const damageOptions = computed<DropdownOption[]>(() => {
+  const option = (key: string): DropdownOption => ({ key, label: damageLabel(key) });
+  const ammoKinds = [...new Set(AMMO_PROFILES.map((entry) => entry.kind))];
+  return [
+    option('uniform'),
+    {
+      key: 'single',
+      label: i18n.t('fitting.conditions.single'),
+      children: SINGLE_DAMAGE.map(option),
+    },
+    {
+      key: 'npc',
+      label: i18n.t('fitting.conditions.npcMenu'),
+      children: Object.keys(NPC_PROFILES).map((key) => option(`npc:${key}`)),
+    },
+    {
+      key: 'ammo',
+      label: i18n.t('fitting.conditions.ammoMenu'),
+      children: ammoKinds.map((kind) => ({
+        key: `ammo-kind:${kind}`,
+        label: i18n.t(`fitting.conditions.ammoKind.${kind}`),
+        children: AMMO_PROFILES.filter((entry) => entry.kind === kind).map((entry) =>
+          option(`ammo:${entry.typeID}`),
+        ),
+      })),
+    },
+    option('custom'),
+  ];
+});
+
+const damageMenuProps = () => ({ style: 'max-height: 60vh' });
+
+// 上次选的是弹药预设时，挂载后把名称读回来
+onMounted(() => {
+  if (damagePreset.value.startsWith('ammo:')) {
+    void loadAmmoNames();
+  }
+});
 
 /** 没手动选过时跟随装配：显示维修量最大的那一层 */
 const chosenRepairLayer = ref<RepairLayer>();
@@ -226,7 +301,7 @@ const onRepairLayer = (value: string) => {
 };
 
 const onDamagePreset = (value: string) => {
-  setDamagePreset(value as Parameters<typeof setDamagePreset>[0]);
+  setDamagePreset(value);
   showCustomDamage.value = value === 'custom';
 };
 
@@ -620,6 +695,20 @@ const groups = computed<Group[]>(() => {
 
 .stats-profile-select {
   width: 128px;
+}
+
+.stats-profile-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgba(150, 190, 215, 0.32);
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .stats-reactive {

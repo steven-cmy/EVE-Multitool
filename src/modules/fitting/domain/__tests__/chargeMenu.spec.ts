@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chargeTiers,
   commonChargeGroups,
+  groupCharges,
   usableCharges,
   type ChargeCandidate,
 } from '../chargeMenu';
@@ -11,6 +11,7 @@ const charge = (name: string, extra: Partial<ChargeCandidate> = {}): ChargeCandi
   groupID: 83,
   size: 1,
   meta: 1,
+  marketPath: [],
   name,
   ...extra,
 });
@@ -54,11 +55,17 @@ describe('usableCharges', () => {
   });
 });
 
-describe('chargeTiers', () => {
-  it('超过 15 种且跨多个类别才分层', () => {
-    const many = Array.from({ length: 16 }, (_, index) => ({ meta: index < 8 ? 1 : 4 }));
-    expect(chargeTiers(many)?.map((entry) => entry.tier)).toEqual(['t1', 'faction']);
-    expect(chargeTiers(many.slice(1))).toBeUndefined();
-    expect(chargeTiers(Array.from({ length: 16 }, () => ({ meta: 1 })))).toBeUndefined();
+describe('groupCharges', () => {
+  const at = (meta: number, ...marketPath: number[]) => ({ meta, marketPath });
+
+  it('按公共路径的下一层分组，组按 meta 类别排序', () => {
+    // 弹药(1) > 混合(2) > 势力(9) / 标准(3) > 中型 / 高级(5) > 中型
+    const list = [at(4, 1, 2, 9), at(2, 1, 2, 5, 6), at(1, 1, 2, 3, 4)];
+    expect(groupCharges(list)?.map((entry) => entry.id)).toEqual([3, 5, 9]);
+  });
+
+  it('只有一个分组时不分组', () => {
+    expect(groupCharges([at(1, 1, 7), at(1, 1, 7)])).toBeUndefined();
+    expect(groupCharges([])).toBeUndefined();
   });
 });

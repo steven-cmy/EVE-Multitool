@@ -118,7 +118,35 @@
       "custom": "Benutzerdefiniert",
       "reactive": "Reaktive Panzerung passt sich an",
       "reactiveHint": "Verschiebt Resistenzen nur, wenn ein Reactive Armor Hardener eingebaut ist.",
-      "noSideEffects": "Keine Nebenwirkungen"
+      "noSideEffects": "Keine Nebenwirkungen",
+      "single": "Einzelschaden",
+      "npcMenu": "NPC-Fraktionen",
+      "ammoMenu": "Munition",
+      "ammoKind": {
+        "hybrid": "Hybrid",
+        "laser": "Laser",
+        "projectile": "Projektil",
+        "missile": "Lenkwaffe"
+      },
+      "npc": {
+        "angel": "Angel Cartel",
+        "bloodRaiders": "Blood Raider-Bund",
+        "guristas": "Guristas Pirates",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Raubdrohnen",
+        "triglavian": "Triglavia-Kollektiv",
+        "drifters": "Drifters",
+        "sleepers": "Sleeper",
+        "mordu": "Mordu's Legion",
+        "thukker": "Thukker Tribe",
+        "amarr": "Amarr Empire",
+        "caldari": "Caldari State",
+        "gallente": "Gallente Federation",
+        "minmatar": "Minmatar Republic",
+        "khanid": "Khanid Kingdom",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "Energiespeicher",
@@ -243,12 +271,6 @@
       "stateMixed": "Gemischt",
       "chargeMenu": "Munition",
       "menuLoading": "Wird geladen …",
-      "chargeTier": {
-        "t1": "T1",
-        "t2": "T2",
-        "faction": "Fraktion",
-        "other": "Andere"
-      },
       "gauge": {
         "cpu": "CPU",
         "power": "Energienetz",
