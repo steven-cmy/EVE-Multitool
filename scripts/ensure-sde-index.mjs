@@ -81,10 +81,22 @@ const searchFormatOutdated = () => {
   }
 };
 
+/** 装配索引每行要有 18 列（含 meta 等级） */
+const fittingFormatOutdated = () => {
+  try {
+    const index = JSON.parse(fs.readFileSync(path.join(dir, 'fitting-index.json'), 'utf8'));
+    return !(Array.isArray(index.types) && index.types[0]?.length >= 18);
+  } catch {
+    return true;
+  }
+};
+
 if (missing.length > 0) {
   rebuild(`missing ${missing.join(', ')}`);
 } else if (searchFormatOutdated()) {
   rebuild('types-search.json has an older row format');
+} else if (fittingFormatOutdated()) {
+  rebuild('fitting-index.json has an older row format');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {
   const local = localRelease();
   const latest = await latestRelease();

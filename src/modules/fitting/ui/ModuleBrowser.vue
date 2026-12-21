@@ -130,6 +130,7 @@
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"
+                @dragend="endFitDrag"
                 @click="onRowClick(row.id)"
                 @dblclick="onRowDblClick(row.id)"
               >
@@ -150,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import { endFitDrag, startFitDrag } from './dragState';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/core/images';
@@ -551,6 +553,7 @@ const dragStart = (event: DragEvent, typeID: number) => {
     return;
   }
   const slotKind = rackFromCode(row[5]) ?? slotKindCache.get(typeID);
+  startFitDrag({ source: 'outside', typeID, categoryID: row[1], slotKind });
   event.dataTransfer?.setData(
     'application/x-eve-fit',
     JSON.stringify({ kind: 'type', typeID, categoryID: row[1], slotKind, name: typeName(typeID) }),

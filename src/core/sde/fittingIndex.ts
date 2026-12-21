@@ -7,7 +7,7 @@
  * slotCode：0 unknown / 1 high / 2 mid / 3 low / 4 rig / 5 subsystem。
  * shipTypes/shipGroups 为限制该物品的船型/船组（0 表示无限制），rigSize 为改装件尺寸。
  * familyID 为变种家族根，boosterSlot 为 SDE 增效剂槽位（属性 1087）。
- * 之后依次是无人机带宽、fitsToShipType（子系统限定的船型，属性 1380，0 表示无限制）、舰船的 factionID（非舰船为 0）。
+ * 之后依次是无人机带宽、fitsToShipType（子系统限定的船型，属性 1380，0 表示无限制）、舰船的 factionID（非舰船为 0）、meta 等级（属性 633，没有为 0）。
  * 旧索引可能只有前几列，读取方需要容忍字段缺失。
  */
 
@@ -31,12 +31,15 @@ export type FittingIndexRow = [
   number?,
   number?,
   number?,
+  number?,
 ];
 
 /** 行里“子系统限定船型（fitsToShipType）”所在的列（旧索引没有这一列） */
 export const FITS_TO_COLUMN = 15;
 /** 行里“舰船势力 factionID”所在的列（旧索引没有这一列） */
 export const FACTION_COLUMN = 16;
+/** 行里“meta 等级”所在的列（旧索引没有这一列） */
+export const META_LEVEL_COLUMN = 17;
 
 interface FittingIndexFile {
   types: FittingIndexRow[];

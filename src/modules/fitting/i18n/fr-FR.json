@@ -238,7 +238,24 @@
       },
       "cloakActive": "Un système de camouflage est actif : désactivez-le d'abord",
       "importDnaHint": "Collez un DNA ou un lien fitting:…",
-      "snapshotDefault": "Instantané {time}"
+      "snapshotDefault": "Instantané {time}",
+      "stateMenu": "État : {state}",
+      "stateMixed": "Mixte",
+      "chargeMenu": "Charges",
+      "menuLoading": "Chargement…",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "Faction",
+        "other": "Autres"
+      },
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Réseau électrique",
+        "calibration": "Calibrage",
+        "remaining": "Restant",
+        "over": "Dépassement"
+      }
     },
     "browser": {
       "hullsTab": "Coques et équipements",

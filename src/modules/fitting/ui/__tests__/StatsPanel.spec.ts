@@ -84,3 +84,20 @@ describe('StatsPanel', () => {
     expect(render().find('.stats-group-head').attributes('aria-expanded')).toBe('false');
   });
 });
+
+describe('StatsPanel 反应装甲开关', () => {
+  it('没装反应装甲时不渲染，装了渲染在防御区块', () => {
+    expect(render().find('.stats-reactive').exists()).toBe(false);
+    i18n.global.locale.value = 'en-US';
+    const wrapper = mount(StatsPanel, {
+      props: { stats, conditions: useConditions(), showReactive: true },
+      global: { plugins: [i18n] },
+    });
+    const toggle = wrapper.find('.stats-reactive');
+    expect(toggle.exists()).toBe(true);
+    expect(toggle.text()).toContain(i18n.global.t('fitting.conditions.reactive'));
+    expect(toggle.element.parentElement!.textContent).toContain(
+      i18n.global.t('fitting.conditions.damage'),
+    );
+  });
+});
