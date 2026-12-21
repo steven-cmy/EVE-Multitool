@@ -55,7 +55,7 @@ describe('menuLists', () => {
     const bases = new Map([[10, [1, 2]]]);
     const result = menuLists({ row: rows[5]!, rows: [...rows, extra], abyssalBases: bases, marketParent });
     expect(result.variants).toEqual([1, 2]);
-    expect(result.similar).toEqual([4, 20]);
+    expect(result.similar).toEqual([3, 4, 20]);
   });
 
   it('没有映射的深渊装备退回家族逻辑（无变种）', () => {
