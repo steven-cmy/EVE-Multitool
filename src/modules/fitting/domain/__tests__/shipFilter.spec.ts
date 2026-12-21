@@ -33,9 +33,61 @@ describe('shipFilter', () => {
     expect(shipAllowed(rig, { typeID: 587, groupID: 25, rigSize: 2 }, 'rig')).toBe(true);
   });
 
+  const module_ = (category: number, capital: number): FittingIndexRow => [
+    1,
+    category,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    capital,
+  ];
+  const frigate = { typeID: 587, groupID: 25, categoryID: 6, capital: false };
+  const carrier = { typeID: 23757, groupID: 547, categoryID: 6, capital: true };
+  const citadel = { typeID: 35832, groupID: 1657, categoryID: 65, capital: true };
+
+  it('旗舰尺寸装备只能装在旗舰上', () => {
+    expect(shipAllowed(module_(7, 1), frigate)).toBe(false);
+    expect(shipAllowed(module_(7, 1), carrier)).toBe(true);
+    expect(shipAllowed(module_(7, 0), frigate)).toBe(true);
+  });
+
+  it('建筑装备和舰船装备不能互换', () => {
+    expect(shipAllowed(module_(66, 0), frigate)).toBe(false);
+    expect(shipAllowed(module_(66, 0), citadel)).toBe(true);
+    expect(shipAllowed(module_(7, 0), citadel)).toBe(false);
+  });
+
   // 子系统限定船型（fitsToShipType）：Tengu 29984 / Legion 29986 / Proteus 29988 / Loki 29990
   const subsystem = (fitsTo: number): FittingIndexRow => [
-    45586, 32, 954, 14, 1126, 5, 0, 0, 0, 0, 0, 0, 45586, 0, 0, fitsTo,
+    45586,
+    32,
+    954,
+    14,
+    1126,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    45586,
+    0,
+    0,
+    fitsTo,
   ];
   const T3 = [
     { name: 'Tengu', typeID: 29984 },
@@ -58,7 +110,24 @@ describe('shipFilter', () => {
   }
 
   it('子系统限制与船型/船组限制同时成立', () => {
-    const both: FittingIndexRow = [1, 32, 954, 14, 1126, 5, 0, 0, 0, [29984, 29986], 0, 0, 1, 0, 0, 29984];
+    const both: FittingIndexRow = [
+      1,
+      32,
+      954,
+      14,
+      1126,
+      5,
+      0,
+      0,
+      0,
+      [29984, 29986],
+      0,
+      0,
+      1,
+      0,
+      0,
+      29984,
+    ];
     expect(shipAllowed(both, { typeID: 29984, groupID: 963 }, 'subsystem')).toBe(true);
     expect(shipAllowed(both, { typeID: 29986, groupID: 963 }, 'subsystem')).toBe(false);
   });

@@ -132,6 +132,23 @@ await readJsonl('marketGroups', (record) => {
     marketGroupParent.set(record.marketGroupID, record.parentGroupID);
   }
 });
+// 船型限制属性按名字取：canFitShipGroup01..20、canFitShipType1..12，编号不连续，新增时自动带上
+const shipGroupAttributes = [];
+const shipTypeAttributes = [];
+let capitalAttribute;
+await readJsonl('dogmaAttributes', (record) => {
+  if (/^canFitShipGroup\d+$/.test(record.name)) shipGroupAttributes.push(record.attributeID);
+  if (/^canFitShipType\d+$/.test(record.name)) shipTypeAttributes.push(record.attributeID);
+  if (record.name === 'isCapitalSize') capitalAttribute = record.attributeID;
+});
+if (shipGroupAttributes.length === 0 || shipTypeAttributes.length === 0 || !capitalAttribute) {
+  console.error('[sde:index] ship restriction attributes not found in dogmaAttributes');
+  process.exit(1);
+}
+/** 装备超过这个体积就是旗舰装备（改装件另按尺寸区分） */
+const CAPITAL_VOLUME = 3500;
+/** typeID → 体积 */
+const typeVolume = new Map();
 const listsCollector = createListsCollector({ effects: dogmaEffects });
 for (const [groupID, categoryID, englishName] of groupRecords) {
   listsCollector.addGroup(groupID, categoryID, englishName);
@@ -189,6 +206,7 @@ for await (const line of reader) {
   if (record.published === true) {
     entry.published.push(record.typeID);
     publishedGroup.set(record.typeID, record.groupID);
+    typeVolume.set(record.typeID, record.volume ?? 0);
     publishedCount++;
     const names = record.name ?? {};
     const localizedNames = Object.fromEntries(
@@ -332,10 +350,10 @@ for await (const line of readline.createInterface({
   const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
   const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : 0;
   const attributes = new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
-  const shipTypes = [1302, 1303, 1304, 1305]
+  const shipTypes = shipTypeAttributes
     .map((id) => attributes.get(id))
     .filter((value) => typeof value === 'number' && value > 0);
-  const shipGroups = [1298, 1299, 1300, 1301]
+  const shipGroups = shipGroupAttributes
     .map((id) => attributes.get(id))
     .filter((value) => typeof value === 'number' && value > 0);
   // 子系统的船型限制用 fitsToShipType(1380)，和 canFitShipType 是两套属性
@@ -355,6 +373,7 @@ for await (const line of readline.createInterface({
     droneBandwidth,
     fitsToShipType,
     attributes.get(633) ?? 0,
+    attributes.get(capitalAttribute) ? 1 : 0,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
@@ -372,6 +391,18 @@ const familyRoot = (typeID) => {
 for (let i = 0; i < fittingTypes.length; i++) {
   const row = fittingTypes[i];
   const stats = typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const [typeID, categoryID] = row;
+  // 舰船：能否装旗舰装备（建筑总是可以）；装备：是否旗舰尺寸
+  const capital =
+    categoryID === 6
+      ? (stats[11] ?? 0)
+      : categoryID === 65
+        ? 1
+        : (categoryID === 7 || categoryID === 66) &&
+            stats[0] !== 4 &&
+            (typeVolume.get(typeID) ?? 0) > CAPITAL_VOLUME
+          ? 1
+          : 0;
   fittingTypes[i] = [
     ...row,
     ...stats.slice(0, 7),
@@ -381,6 +412,7 @@ for (let i = 0; i < fittingTypes.length; i++) {
     stats[9] ?? 0,
     shipFaction.get(row[0]) ?? 0,
     stats[10] ?? 0,
+    capital,
   ];
 }
 

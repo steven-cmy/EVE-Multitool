@@ -5,7 +5,19 @@ import { shipAllowed } from '../shipFilter';
 
 // [typeID, category, group, meta, marketGroup, slot, 0, 0, 0, 0, 0, 0, family]
 const mod = (id: number, group: number, meta: number, market: number, family = id): MenuRow => [
-  id, 7, group, meta, market, 2, 0, 0, 0, 0, 0, 0, family,
+  id,
+  7,
+  group,
+  meta,
+  market,
+  2,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  family,
 ];
 
 describe('menuLists', () => {
@@ -42,6 +54,11 @@ describe('menuLists', () => {
     expect(result.similar).toEqual([3, 4]);
   });
 
+  it('装不上当前船的变种也不列出', () => {
+    const result = menuLists({ row: rows[0]!, rows, marketParent, allowed: (row) => row[0] !== 2 });
+    expect(result.variants).toEqual([]);
+  });
+
   it('深渊装备的变种 = 原版装备的所有 meta 级别', () => {
     const bases = new Map([[10, [1, 2, 3]]]);
     const result = menuLists({ row: rows[5]!, rows, abyssalBases: bases, marketParent });
@@ -53,7 +70,12 @@ describe('menuLists', () => {
   it('深渊装备的相似参照原版：同父分组的其它组出现', () => {
     const extra: MenuRow = mod(20, 52, 2, 1936, 20);
     const bases = new Map([[10, [1, 2]]]);
-    const result = menuLists({ row: rows[5]!, rows: [...rows, extra], abyssalBases: bases, marketParent });
+    const result = menuLists({
+      row: rows[5]!,
+      rows: [...rows, extra],
+      abyssalBases: bases,
+      marketParent,
+    });
     expect(result.variants).toEqual([1, 2]);
     expect(result.similar).toEqual([3, 4, 20]);
   });

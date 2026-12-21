@@ -13,7 +13,7 @@ export interface MenuListInput {
   /** 市场分组 → 父市场分组 */
   marketParent?: ReadonlyMap<number, number | undefined>;
   limit?: number;
-  /** 相似候选的静态预筛（船型、改装件尺寸等） */
+  /** 变种和相似候选的静态预筛（船型、改装件尺寸等） */
   allowed?: (row: MenuRow) => boolean;
 }
 
@@ -42,7 +42,7 @@ export function slotBuckets<T extends MenuRow>(rows: Iterable<T>): Map<number | 
  * - 相似：按“父市场分组”放宽的其它装备组里的装备，不限 meta 类别，
  *   例如跃迁扰断器（市场组 1935）与跃迁扰频器（市场组 1936）同属一个父分组，所以互相出现在对方的相似里。
  *   没有父分组（顶层）时退回同市场分组。右键装备自己所在的市场分组（和变种重复）以及已在变种里的不出现。
- *   装不装得上只用 `allowed` 做静态预筛；数量、CPU、技能等在选中时校验。
+ *   两个列表里装不上当前船的都用 `allowed` 去掉；数量、CPU、技能等在选中时校验。
  */
 export function menuLists(input: MenuListInput): { variants: number[]; similar: number[] } {
   const { row, abyssalBases, marketParent, limit = 300, allowed } = input;
@@ -72,7 +72,9 @@ export function menuLists(input: MenuListInput): { variants: number[]; similar: 
   // 深渊装备自己没有市场分组和家族：相似按它的原版装备处理（取 meta 最高的那个原版作参照）
   const reference =
     bases && variants.length > 0
-      ? variants.reduce((best, entry) => ((entry[3] as number) > (best[3] as number) ? entry : best))
+      ? variants.reduce((best, entry) =>
+          (entry[3] as number) > (best[3] as number) ? entry : best,
+        )
       : row;
   const market = reference[4] as number;
   const scope = (marketGroup: number): number => {
@@ -91,7 +93,9 @@ export function menuLists(input: MenuListInput): { variants: number[]; similar: 
       (allowed?.(entry) ?? true),
   );
   return {
-    variants: variants.map((entry) => entry[0] as number),
+    variants: variants
+      .filter((entry) => allowed?.(entry) ?? true)
+      .map((entry) => entry[0] as number),
     similar: similar.slice(0, limit).map((entry) => entry[0] as number),
   };
 }

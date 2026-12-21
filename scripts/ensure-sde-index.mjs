@@ -81,11 +81,11 @@ const searchFormatOutdated = () => {
   }
 };
 
-/** 装配索引每行要有 18 列（含 meta 等级） */
+/** 装配索引每行要有 19 列（含旗舰标记） */
 const fittingFormatOutdated = () => {
   try {
     const index = JSON.parse(fs.readFileSync(path.join(dir, 'fitting-index.json'), 'utf8'));
-    return !(Array.isArray(index.types) && index.types[0]?.length >= 18);
+    return !(Array.isArray(index.types) && index.types[0]?.length >= 19);
   } catch {
     return true;
   }
