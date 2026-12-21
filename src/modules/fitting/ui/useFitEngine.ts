@@ -46,6 +46,39 @@ export function useFitEngine(deps: FitEngineDeps) {
   /* ---------- 计算 ---------- */
   let calcToken = 0;
 
+  /** 按当前的技能、条件和放出的无人机计算任意一个装配 */
+  const calculateFit = (target: EsfFit) => {
+    // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
+    const requested = (
+      stacks: { typeID: number }[],
+      counts: Record<number, number>,
+    ): { typeID: number; count: number }[] =>
+      stacks
+        .map(({ typeID }) => ({ typeID, count: counts[typeID] ?? 0 }))
+        .filter((entry) => entry.count > 0);
+    const boosterEffects = target.items
+      .filter((item) => item.slot.type === 'booster' && item.state !== 'offline')
+      .map((item) => ({
+        typeID: item.type_id,
+        effects: [...boosterSideEffects(item.type_id)],
+      }));
+
+    return getEngineClient().calculate({
+      // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
+      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(target, abyssalTypes.value))) as EsfFit,
+      skills: { ...skillStore.skills },
+      environment: {
+        damage_profile: conditions.damageProfile.value,
+        reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
+        security: FITTING_SECURITY,
+      },
+      drones: requested(drones.value, conditions.activeDrones.value),
+      fighters: requested(fighters.value, conditions.activeFighters.value),
+      boosterEffects,
+      validate: true,
+    });
+  };
+
   const recalculate = async () => {
     // 先换 token：切到空标签页后，上一艘船还没返回的结果要丢掉
     const token = ++calcToken;
@@ -60,40 +93,7 @@ export function useFitEngine(deps: FitEngineDeps) {
       return;
     }
     try {
-      // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
-      const requested = (
-        stacks: { typeID: number }[],
-        counts: Record<number, number>,
-      ): { typeID: number; count: number }[] =>
-        stacks
-          .map(({ typeID }) => ({ typeID, count: counts[typeID] ?? 0 }))
-          .filter((entry) => entry.count > 0);
-      const activeDrones = requested(drones.value, conditions.activeDrones.value);
-      const activeFighters = requested(fighters.value, conditions.activeFighters.value);
-
-      const boosterEffects = fit.value.items
-        .filter((item) => item.slot.type === 'booster' && item.state !== 'offline')
-        .map((item) => ({
-          typeID: item.type_id,
-          effects: [...boosterSideEffects(item.type_id)],
-        }));
-
-      const result = await getEngineClient().calculate({
-        // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-        fit: JSON.parse(
-          JSON.stringify(stripTemplateAbyssal(fit.value, abyssalTypes.value)),
-        ) as EsfFit,
-        skills: { ...skillStore.skills },
-        environment: {
-          damage_profile: conditions.damageProfile.value,
-          reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
-          security: FITTING_SECURITY,
-        },
-        drones: activeDrones,
-        fighters: activeFighters,
-        boosterEffects,
-        validate: true,
-      });
+      const result = await calculateFit(fit.value);
       if (token !== calcToken) {
         return;
       }
@@ -125,5 +125,5 @@ export function useFitEngine(deps: FitEngineDeps) {
       engineError.value = err instanceof Error ? err.message : String(err);
     }
   };
-  return { recalculate, loadEngine };
+  return { recalculate, loadEngine, calculateFit };
 }

@@ -238,7 +238,24 @@
       },
       "cloakActive": "遮蔽装置が起動中です。先に停止してください",
       "importDnaHint": "DNAまたはfitting:…リンクを貼り付け",
-      "snapshotDefault": "スナップショット {time}"
+      "snapshotDefault": "スナップショット {time}",
+      "stateMenu": "状態：{state}",
+      "stateMixed": "混在",
+      "chargeMenu": "弾薬",
+      "menuLoading": "読み込み中…",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "勢力",
+        "other": "その他"
+      },
+      "gauge": {
+        "cpu": "CPU",
+        "power": "パワーグリッド",
+        "calibration": "キャリブレーション",
+        "remaining": "残り",
+        "over": "超過"
+      }
     },
     "browser": {
       "hullsTab": "艦船と装備構成",

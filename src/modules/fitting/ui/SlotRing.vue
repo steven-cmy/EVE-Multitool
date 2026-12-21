@@ -1,9 +1,10 @@
 <template>
   <div
+    ref="ringElement"
     class="ring"
     role="group"
     :aria-label="shipName"
-    @click="onRingClick"
+    @click="onRingClick($event); hideGauge()"
     @dragover.prevent="onRingDragOver"
     @drop.prevent="onRingDrop"
   >
@@ -42,6 +43,9 @@
         :key="gauge.key"
         class="ring-gauge"
         :class="[`gauge-${gauge.key}`, { 'is-over': gauge.over }]"
+        @mouseenter="onGaugeEnter($event, gauge.key)"
+        @mouseleave="hideGauge"
+        @click.stop="onGaugeClick($event, gauge.key)"
       >
         <path :d="gauge.base" class="gauge-base" />
         <path v-if="gauge.band" :d="gauge.band" class="gauge-band" />
@@ -54,7 +58,26 @@
           :y2="tick.y2"
           :class="{ 'is-lit': tick.lit, 'is-long': tick.long }"
         />
+        <path
+          v-if="gauge.change"
+          :d="gauge.change.path"
+          class="gauge-preview"
+          :class="[`is-${gauge.change.kind}`]"
+        />
       </g>
+
+      <!-- 拖拽预览的变化量：写在圆外的两个角上 -->
+      <text
+        v-for="label in previewLabels"
+        :key="label.key"
+        :x="label.x"
+        :y="label.y"
+        :text-anchor="label.anchor"
+        class="gauge-delta"
+        :class="{ 'is-over': label.over }"
+      >
+        {{ label.text }}
+      </text>
 
       <g v-for="group in hardpointGroups" :key="group.key" class="ring-hardpoints">
         <g class="hardpoint-icon" :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale})`">
@@ -154,6 +177,23 @@
       </template>
     </template>
 
+    <n-popover
+      trigger="manual"
+      :show="Boolean(gaugeTip)"
+      :x="gaugeTip?.x"
+      :y="gaugeTip?.y"
+      placement="top"
+    >
+      <div v-if="gaugeDetail" class="gauge-tip">
+        <b>{{ t(`fitting.window.gauge.${gaugeDetail.key}`) }}</b>
+        <span>{{ gaugeDetail.used }} / {{ gaugeDetail.total }} ({{ gaugeDetail.percent }})</span>
+        <span :class="{ 'is-over': gaugeDetail.over }">
+          {{ t(`fitting.window.gauge.${gaugeDetail.over ? 'over' : 'remaining'}`) }}
+          {{ gaugeDetail.rest }}
+        </span>
+      </div>
+    </n-popover>
+
     <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
     <button
       v-for="mode in modeSlots"
@@ -173,7 +213,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { NPopover } from 'naive-ui';
+import { gaugeDelta, gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
+import { endFitDrag, fitDrag, startFitDrag } from './dragState';
+import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
@@ -212,6 +257,8 @@ export interface SlotDropPayload {
   fromIndex?: number;
 }
 
+const { t } = useI18n();
+
 const props = defineProps<{
   fit: Fit;
   counts: Record<RackKind, number>;
@@ -221,6 +268,8 @@ const props = defineProps<{
   selected?: { kind: RackKind; index: number }[];
   gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
   hardpoints?: { turret: RingGauge; launcher: RingGauge };
+  /** 正在拖拽的装备放下/卸下后资源的变化 */
+  preview?: GaugePreview;
   /** T3 驱逐舰的模式（其它舰船为空） */
   modes?: RingMode[];
   /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
@@ -247,6 +296,33 @@ const dragOver = ref<string>();
 const dragHandled = ref(false);
 const dragCancelled = ref(false);
 const dragging = ref<SlotDropPayload>();
+
+const ringElement = ref<HTMLElement>();
+/** 从槽位拖出时指针是否已经离开圆环 */
+const outside = ref(false);
+const trackOutside = (event: DragEvent) => {
+  const rect = ringElement.value?.getBoundingClientRect();
+  if (!rect || rect.width === 0) {
+    return;
+  }
+  const radius = (geo.rim * rect.width) / BOX;
+  outside.value =
+    Math.hypot(
+      event.clientX - (rect.left + rect.width / 2),
+      event.clientY - (rect.top + rect.height / 2),
+    ) > radius;
+};
+const stopDragTracking = () => {
+  window.removeEventListener('dragover', trackOutside);
+  outside.value = false;
+  endFitDrag();
+};
+
+/** 圆环内换位不改变资源，只有拖到环外才显示减少预览 */
+const shownPreview = computed(() => {
+  const drag = fitDrag.value;
+  return drag && (drag.source === 'outside' || outside.value) ? props.preview : undefined;
+});
 
 const onEscape = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
@@ -290,6 +366,9 @@ const onDragStart = (
   dragHandled.value = false;
   dragCancelled.value = false;
   window.addEventListener('keydown', onEscape);
+  outside.value = false;
+  startFitDrag({ source: 'ring', typeID: item.type_id, fromKind: kind, fromIndex: index });
+  window.addEventListener('dragover', trackOutside);
   event.dataTransfer?.setData('application/x-eve-fit', JSON.stringify(payload));
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
@@ -309,6 +388,7 @@ const onDragLeave = (kind: RackKind, index: number) => {
 
 const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   dragOver.value = undefined;
+  stopDragTracking();
   const raw = event.dataTransfer?.getData('application/x-eve-fit');
   if (!raw) {
     return;
@@ -337,6 +417,7 @@ const onRingDragOver = () => {
 
 const onRingDrop = (event: DragEvent) => {
   dragOver.value = undefined;
+  stopDragTracking();
   const raw = event.dataTransfer?.getData('application/x-eve-fit');
   if (!raw) {
     return;
@@ -353,6 +434,7 @@ const onRingDrop = (event: DragEvent) => {
 /** 拖拽结束但没落在槽位/圆环上：卸下（Esc 取消除外） */
 const onDragEnd = () => {
   window.removeEventListener('keydown', onEscape);
+  stopDragTracking();
   const payload = dragging.value;
   if (payload && payload.kind === 'slot' && !dragHandled.value && !dragCancelled.value) {
     emit('unfit', payload);
@@ -450,6 +532,86 @@ const sector = (a0: number, a1: number, r0: number, r1: number): string => {
   return `M ${p(a0, r1)} A ${r1} ${r1} 0 ${large} 1 ${p(a1, r1)} L ${p(a1, r0)} A ${r0} ${r0} 0 ${large} 0 ${p(a0, r0)} Z`;
 };
 
+const arcSector = (arc: { from: number; to: number }, start: number, end: number): string => {
+  const a = arc.from + (arc.to - arc.from) * start;
+  const b = arc.from + (arc.to - arc.from) * end;
+  return sector(Math.min(a, b), Math.max(a, b), OUT_IN, OUT_OUT);
+};
+
+/** 预览段：增加的接在已点亮部分之后（超出总量时红色），释放的是已点亮部分的末尾 */
+const previewChange = (key: GaugeKey, arc: { from: number; to: number }, ratio: number) => {
+  const change = shownPreview.value?.[key];
+  const used = props.gauges?.[key].used ?? 0;
+  if (!change || Math.abs(change.delta) < 1e-6) {
+    return undefined;
+  }
+  const next = used + change.delta;
+  const nextRatio = Math.min(1, Math.max(0, change.total > 0 ? next / change.total : next > 0 ? 1 : 0));
+  const over = change.delta > 0 && next > change.total + 1e-9;
+  const kind = change.delta < 0 ? 'free' : over ? 'over' : 'add';
+  const start = Math.min(ratio, nextRatio);
+  const end = Math.max(ratio, nextRatio);
+  return end > start ? { kind, path: arcSector(arc, start, end) } : undefined;
+};
+
+const LABEL_AT: Record<GaugeKey, { x: number; y: number; anchor: 'start' | 'end' }> = {
+  cpu: { x: 102.5, y: 97, anchor: 'end' },
+  power: { x: 102.5, y: 101.5, anchor: 'end' },
+  calibration: { x: -2.5, y: 1.5, anchor: 'start' },
+};
+
+const previewLabels = computed(() =>
+  GAUGE_KEYS.flatMap((key) => {
+    const change = shownPreview.value?.[key];
+    if (!change || Math.abs(change.delta) < 1e-6) {
+      return [];
+    }
+    const next = (props.gauges?.[key].used ?? 0) + change.delta;
+    return [
+      {
+        key,
+        ...LABEL_AT[key],
+        text: `${t(`fitting.window.gauge.${key}`)} ${gaugeDelta(key, change.delta)}`,
+        over: change.delta > 0 && next > change.total + 1e-9,
+      },
+    ];
+  }),
+);
+
+/* ---------- 资源弧悬停数值 ---------- */
+const gaugeTip = ref<{ key: GaugeKey; x: number; y: number }>();
+let gaugeTimer: number | undefined;
+const hideGauge = () => {
+  window.clearTimeout(gaugeTimer);
+  gaugeTip.value = undefined;
+};
+const onGaugeEnter = (event: MouseEvent, key: GaugeKey) => {
+  const { clientX: x, clientY: y } = event;
+  window.clearTimeout(gaugeTimer);
+  gaugeTimer = window.setTimeout(() => {
+    gaugeTip.value = { key, x, y };
+  }, 350);
+};
+/** 触屏没有悬停：点按弹出，再点收起 */
+const onGaugeClick = (event: MouseEvent, key: GaugeKey) => {
+  const open = gaugeTip.value?.key === key;
+  hideGauge();
+  if (!open) {
+    gaugeTip.value = { key, x: event.clientX, y: event.clientY };
+  }
+};
+const gaugeDetail = computed(() => {
+  const key = gaugeTip.value?.key;
+  const gauge = key ? props.gauges?.[key] : undefined;
+  return key && gauge ? { key, ...gaugeInfo(key, gauge.used, gauge.total) } : undefined;
+});
+watch(fitDrag, hideGauge);
+onBeforeUnmount(() => {
+  window.clearTimeout(gaugeTimer);
+  window.removeEventListener('dragover', trackOutside);
+  window.removeEventListener('keydown', onEscape);
+});
+
 const gaugeArcs = computed(() =>
   GAUGE_KEYS.map((key) => {
     const arc = gaugeArc(key);
@@ -471,7 +633,7 @@ const gaugeArcs = computed(() =>
       const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.88 : 0.72));
       return { i, long, x1: a.x, y1: a.y, x2: b.x, y2: b.y, lit: gauge !== undefined && at <= ratio + 1e-9 };
     });
-    return { key, ticks, base, band, over };
+    return { key, ticks, base, band, over, change: previewChange(key, arc, ratio) };
   }),
 );
 
@@ -739,6 +901,52 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .gauge-calibration line.is-long.is-lit {
   stroke: #858c90;
+}
+
+/* 拖拽预览：增加段浅色，超出时红色；释放段压暗加虚线 */
+.gauge-preview {
+  pointer-events: none;
+}
+
+.gauge-cpu .gauge-preview.is-add {
+  fill: rgba(200, 80, 65, 0.55);
+}
+
+.gauge-power .gauge-preview.is-add {
+  fill: rgba(95, 165, 170, 0.6);
+}
+
+.gauge-calibration .gauge-preview.is-add {
+  fill: rgba(170, 182, 190, 0.6);
+}
+
+.ring-gauge .gauge-preview.is-over {
+  fill: rgba(255, 55, 40, 0.9);
+}
+
+.ring-gauge .gauge-preview.is-free {
+  fill: rgba(0, 0, 0, 0.6);
+  stroke: rgba(220, 230, 235, 0.8);
+  stroke-width: 0.3;
+  stroke-dasharray: 0.8 0.6;
+}
+
+.gauge-delta {
+  fill: currentColor;
+  font-size: 3.2px;
+}
+
+.gauge-delta.is-over {
+  fill: #e05648;
+}
+
+.gauge-tip {
+  display: flex;
+  flex-direction: column;
+}
+
+.gauge-tip .is-over {
+  color: #e05648;
 }
 
 /* 超出总量：只让色带呼吸闪烁，不改变颜色 */

@@ -106,12 +106,6 @@
             :placeholder="i18n.t('fitting.editor.name')"
             @input="persist"
           />
-          <div class="fw-head-conditions">
-            <label class="fw-head-condition" :title="i18n.t('fitting.conditions.reactiveHint')">
-              <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
-              <n-switch v-model:value="reactiveAdapt" size="small" />
-            </label>
-          </div>
           <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
             <template #trigger>
               <button
@@ -197,6 +191,7 @@
           :selected="selected"
           :gauges="gauges"
           :hardpoints="hardpoints"
+          :preview="dragPreview"
           :modes="shipModes"
           :ammo="ammo"
           :invalid="invalidSlots"
@@ -381,7 +376,12 @@
 
       <!-- 右栏：属性面板 -->
       <aside class="fw-right">
-        <StatsPanel v-if="stats" :stats="stats" :conditions="conditions" />
+        <StatsPanel
+          v-if="stats"
+          :stats="stats"
+          :conditions="conditions"
+          :show-reactive="hasReactiveArmor"
+        />
         <div v-else class="fw-banner">
           {{
             engineStatus === 'ready'
@@ -438,6 +438,7 @@
       :x="menu.x"
       :y="menu.y"
       :options="menuOptions"
+      :menu-props="menuProps"
       @select="onMenuSelect"
       @clickoutside="menu.show = false"
     />
@@ -564,7 +565,7 @@
 </template>
 
 <script setup lang="ts">
-import { watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
@@ -572,6 +573,7 @@ import FitDock from '@/modules/fitting/ui/FitDock.vue';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 import SlotRing from '@/modules/fitting/ui/SlotRing.vue';
+import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
@@ -606,7 +608,6 @@ const {
   router,
   route,
   conditions,
-  reactiveAdapt,
   lang,
   fit,
   history,
@@ -671,7 +672,7 @@ const {
   historyLabel,
   violationText,
 } = useFitBase();
-const { recalculate, loadEngine } = useFitEngine({
+const { recalculate, loadEngine, calculateFit } = useFitEngine({
   hasShip,
   stats,
   launchLimits,
@@ -866,6 +867,9 @@ const {
   lang,
   violationText,
   caps,
+  browserShip,
+  typeName,
+  chargeModules,
   updateFit,
   counts,
   rackTitles,
@@ -878,6 +882,23 @@ const {
   groupsOf,
   applyChargeToAll,
 });
+const dragPreview = useFitDragPreview({
+  fit,
+  stats,
+  counts,
+  slotKindOf,
+  calculate: async (candidate) =>
+    engineStatus.value === 'ready' ? (await calculateFit(candidate)).stats : undefined,
+});
+
+/** 反应装甲硬化器（组 1150）：装了才显示自适应开关 */
+const hasReactiveArmor = computed(() =>
+  fit.value.items.some((item) => indexByType.value.get(item.type_id)?.[2] === 1150),
+);
+
+/** 右键菜单里没有子菜单的一层可能很长，限制高度滚动 */
+const menuProps = (_option: unknown, children: { children?: unknown }[]) =>
+  children.some((child) => child.children) ? {} : { style: 'max-height: 80vh; overflow-y: auto' };
 const { groupedViolations, savedFits, saveFit, loadSaved, removeSaved } = useFitSaved({
   violations,
   violationText,
@@ -1342,21 +1363,6 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--s4);
-}
-
-.fw-head-conditions {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  margin-left: auto;
-}
-
-.fw-head-condition {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: var(--t-xs);
 }
 
 .fw-name {

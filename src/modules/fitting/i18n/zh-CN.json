@@ -238,7 +238,24 @@
       },
       "cloakActive": "隐身装置已开启，先关掉它才能开其它装备",
       "importDnaHint": "粘贴 DNA 或 fitting:… 链接",
-      "snapshotDefault": "快照 {time}"
+      "snapshotDefault": "快照 {time}",
+      "stateMenu": "状态：{state}",
+      "stateMixed": "混合",
+      "chargeMenu": "弹药",
+      "menuLoading": "加载中…",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "势力",
+        "other": "其他"
+      },
+      "gauge": {
+        "cpu": "CPU",
+        "power": "能量栅格",
+        "calibration": "校准值",
+        "remaining": "剩余",
+        "over": "超出"
+      }
     },
     "browser": {
       "hullsTab": "舰船和装配",

@@ -90,8 +90,10 @@ export function useFitBase() {
       ),
   );
   const invalidSlots = computed(() => templateAbyssalSlots(fit.value, abyssalTypes.value));
-  const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
-  const similar = ref<{ typeID: number; name: string; meta: number; group: string }[]>([]);
+  const variants = ref<{ typeID: number; name: string; meta: number; metaLevel?: number }[]>([]);
+  const similar = ref<
+    { typeID: number; name: string; meta: number; metaLevel?: number; group: string }[]
+  >([]);
 
   const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
   const engineStage = ref<'engine' | 'data' | 'init'>('engine');

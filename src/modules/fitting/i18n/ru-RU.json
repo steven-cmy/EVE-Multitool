@@ -238,7 +238,24 @@
       },
       "cloakActive": "Активна маскировочная установка — сначала отключите её",
       "importDnaHint": "Вставьте DNA или ссылку fitting:…",
-      "snapshotDefault": "Снимок {time}"
+      "snapshotDefault": "Снимок {time}",
+      "stateMenu": "Состояние: {state}",
+      "stateMixed": "Разное",
+      "chargeMenu": "Боеприпасы",
+      "menuLoading": "Загрузка…",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "Фракционные",
+        "other": "Прочие"
+      },
+      "gauge": {
+        "cpu": "ЦПУ",
+        "power": "Энергосеть",
+        "calibration": "Калибровка",
+        "remaining": "Остаток",
+        "over": "Превышение"
+      }
     },
     "browser": {
       "hullsTab": "Корабли и оснастки",

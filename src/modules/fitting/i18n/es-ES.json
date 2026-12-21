@@ -238,7 +238,24 @@
       },
       "cloakActive": "Hay un dispositivo de camuflaje activo: desactívalo primero",
       "importDnaHint": "Pega un DNA o un enlace fitting:…",
-      "snapshotDefault": "Instantánea {time}"
+      "snapshotDefault": "Instantánea {time}",
+      "stateMenu": "Estado: {state}",
+      "stateMixed": "Varios",
+      "chargeMenu": "Cargas",
+      "menuLoading": "Cargando…",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "Facción",
+        "other": "Otros"
+      },
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Red eléctrica",
+        "calibration": "Calibración",
+        "remaining": "Restante",
+        "over": "Exceso"
+      }
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",

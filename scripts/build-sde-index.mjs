@@ -354,6 +354,7 @@ for await (const line of readline.createInterface({
     boosterSlot,
     droneBandwidth,
     fitsToShipType,
+    attributes.get(633) ?? 0,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
@@ -379,6 +380,7 @@ for (let i = 0; i < fittingTypes.length; i++) {
     stats[8] ?? 0,
     stats[9] ?? 0,
     shipFaction.get(row[0]) ?? 0,
+    stats[10] ?? 0,
   ];
 }
 

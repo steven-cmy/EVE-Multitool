@@ -72,6 +72,14 @@
           </div>
         </div>
 
+        <label
+          v-if="group.key === 'defense' && showReactive"
+          class="stats-reactive"
+          :title="i18n.t('fitting.conditions.reactiveHint')"
+        >
+          <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
+          <n-switch v-model:value="conditions.reactiveAdapt.value" size="small" />
+        </label>
         <div v-if="group.key === 'defense'" class="stats-defense-head">
           <div class="stats-cell">
             <div class="stats-repair-controls">
@@ -173,6 +181,8 @@ import {
 const props = defineProps<{
   stats: FitStats;
   conditions: Conditions;
+  /** 装了反应装甲时显示自适应开关 */
+  showReactive?: boolean;
 }>();
 const i18n = useI18n();
 
@@ -610,6 +620,14 @@ const groups = computed<Group[]>(() => {
 
 .stats-profile-select {
   width: 128px;
+}
+
+.stats-reactive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
 }
 
 .stats-damage-custom {

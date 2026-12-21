@@ -238,7 +238,24 @@
       },
       "cloakActive": "A cloaking device is active — deactivate it first",
       "importDnaHint": "Paste DNA or a fitting:… link",
-      "snapshotDefault": "Snapshot {time}"
+      "snapshotDefault": "Snapshot {time}",
+      "stateMenu": "State: {state}",
+      "stateMixed": "Mixed",
+      "chargeMenu": "Charges",
+      "menuLoading": "Loading…",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "Faction",
+        "other": "Other"
+      },
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Power grid",
+        "calibration": "Calibration",
+        "remaining": "Remaining",
+        "over": "Over by"
+      }
     },
     "browser": {
       "hullsTab": "Hulls & Fits",

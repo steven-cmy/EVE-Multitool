@@ -238,7 +238,24 @@
       },
       "cloakActive": "Ein Tarngerät ist aktiv – deaktiviere es zuerst",
       "importDnaHint": "DNA oder fitting:…-Link einfügen",
-      "snapshotDefault": "Schnappschuss {time}"
+      "snapshotDefault": "Schnappschuss {time}",
+      "stateMenu": "Status: {state}",
+      "stateMixed": "Gemischt",
+      "chargeMenu": "Munition",
+      "menuLoading": "Wird geladen …",
+      "chargeTier": {
+        "t1": "T1",
+        "t2": "T2",
+        "faction": "Fraktion",
+        "other": "Andere"
+      },
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Energienetz",
+        "calibration": "Kalibrierung",
+        "remaining": "Verbleibend",
+        "over": "Überschritten um"
+      }
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
