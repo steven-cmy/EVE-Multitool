@@ -105,7 +105,7 @@
 
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
-      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item">
+      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item || menuOpen">
         <template #trigger>
         <button
         type="button"
@@ -177,14 +177,19 @@
       </template>
     </template>
 
-    <n-popover
-      trigger="manual"
-      :show="Boolean(gaugeTip)"
-      :x="gaugeTip?.x"
-      :y="gaugeTip?.y"
-      placement="top"
-    >
-      <div v-if="gaugeDetail" class="gauge-tip">
+    <Teleport v-if="gaugeTip && gaugeDetail" to="body">
+      <div
+        class="gauge-tip"
+        role="tooltip"
+        :style="{
+          left: `${gaugeTip.x}px`,
+          top: `${gaugeTip.y}px`,
+          background: theme.popoverColor,
+          color: theme.textColor2,
+          boxShadow: theme.boxShadow2,
+          borderRadius: theme.borderRadius,
+        }"
+      >
         <b>{{ t(`fitting.window.gauge.${gaugeDetail.key}`) }}</b>
         <span>{{ gaugeDetail.used }} / {{ gaugeDetail.total }} ({{ gaugeDetail.percent }})</span>
         <span :class="{ 'is-over': gaugeDetail.over }">
@@ -192,7 +197,7 @@
           {{ gaugeDetail.rest }}
         </span>
       </div>
-    </n-popover>
+    </Teleport>
 
     <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
     <button
@@ -215,7 +220,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { NPopover } from 'naive-ui';
+import { useThemeVars } from 'naive-ui';
 import { gaugeDelta, gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
 import { endFitDrag, fitDrag, startFitDrag } from './dragState';
 import type { GaugePreview } from './useFitDragPreview';
@@ -258,6 +263,7 @@ export interface SlotDropPayload {
 }
 
 const { t } = useI18n();
+const theme = useThemeVars();
 
 const props = defineProps<{
   fit: Fit;
@@ -268,6 +274,8 @@ const props = defineProps<{
   selected?: { kind: RackKind; index: number }[];
   gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
   hardpoints?: { turret: RingGauge; launcher: RingGauge };
+  /** 右键菜单打开时不弹装备提示，免得盖住菜单 */
+  menuOpen?: boolean;
   /** 正在拖拽的装备放下/卸下后资源的变化 */
   preview?: GaugePreview;
   /** T3 驱逐舰的模式（其它舰船为空） */
@@ -585,11 +593,15 @@ const hideGauge = () => {
   window.clearTimeout(gaugeTimer);
   gaugeTip.value = undefined;
 };
+/** 弹在指针上方；横向和顶部夹在视口内（提示约 220×90） */
+const openGauge = (key: GaugeKey, x: number, y: number) => {
+  gaugeTip.value = { key, x: Math.max(118, Math.min(x, window.innerWidth - 118)), y: Math.max(108, y) };
+};
 const onGaugeEnter = (event: MouseEvent, key: GaugeKey) => {
   const { clientX: x, clientY: y } = event;
   window.clearTimeout(gaugeTimer);
   gaugeTimer = window.setTimeout(() => {
-    gaugeTip.value = { key, x, y };
+    openGauge(key, x, y);
   }, 350);
 };
 /** 触屏没有悬停：点按弹出，再点收起 */
@@ -597,7 +609,7 @@ const onGaugeClick = (event: MouseEvent, key: GaugeKey) => {
   const open = gaugeTip.value?.key === key;
   hideGauge();
   if (!open) {
-    gaugeTip.value = { key, x: event.clientX, y: event.clientY };
+    openGauge(key, event.clientX, event.clientY);
   }
 };
 const gaugeDetail = computed(() => {
@@ -933,7 +945,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .gauge-delta {
   fill: currentColor;
-  font-size: 3.2px;
+  font-size: 2.6px;
 }
 
 .gauge-delta.is-over {
@@ -941,8 +953,15 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 }
 
 .gauge-tip {
+  position: fixed;
+  z-index: 3000;
   display: flex;
   flex-direction: column;
+  width: max-content;
+  padding: 8px 14px;
+  font-size: 14px;
+  pointer-events: none;
+  translate: -50% calc(-100% - 10px);
 }
 
 .gauge-tip .is-over {
