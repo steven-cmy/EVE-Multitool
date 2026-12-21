@@ -165,7 +165,7 @@ const open = reactive<Record<string, boolean>>({
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import type { DropdownOption } from 'naive-ui';
-import { getType, pickLocale } from '@/core/sde';
+import { getSearchRowMap } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { AMMO_PROFILES, NPC_PROFILES, SINGLE_DAMAGE } from '@/modules/fitting/domain/damageProfiles';
 import { useI18n } from 'vue-i18n';
@@ -216,15 +216,16 @@ const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 /** 弹药名称：打开菜单时从 SDE 读 */
 const ammoNames = ref(new Map<number, string>());
 const loadAmmoNames = async () => {
-  await Promise.all(
-    AMMO_PROFILES.filter((entry) => !ammoNames.value.has(entry.typeID)).map(async (entry) => {
-      const type = await getType(entry.typeID).catch(() => undefined);
-      if (type) {
-        ammoNames.value = new Map(ammoNames.value).set(
-          entry.typeID,
-          pickLocale(type.name, lang.value),
-        );
-      }
+  // 名称从搜索索引里一次读出，不逐个请求
+  const rows = await getSearchRowMap().catch(() => undefined);
+  if (!rows) {
+    return;
+  }
+  ammoNames.value = new Map(
+    AMMO_PROFILES.flatMap(({ typeID }) => {
+      const row = rows.get(typeID);
+      const name = row && (row[5]?.[lang.value] || (lang.value === 'zh' ? row[2] : row[1]) || row[1]);
+      return name ? [[typeID, name] as const] : [];
     }),
   );
 };
