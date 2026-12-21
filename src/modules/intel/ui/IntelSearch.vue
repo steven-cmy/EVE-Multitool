@@ -2,7 +2,9 @@
 import { ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IntelError, resolveEntity, type EntityRef } from '../domain/api';
+import { parsePasteInput } from '../domain/pasteInput';
 import { intelRoute } from './route';
+import { usePasteShortcut } from '@/shared/ui/pasteShortcut';
 
 /** 页面顶部的查询框：角色、军团、联盟名或 ID */
 defineProps<{ failed?: boolean; hint?: boolean }>();
@@ -14,11 +16,14 @@ const searching = ref(false);
 const error = ref<'notFound' | 'request'>();
 /** 同一个名字对上多类实体时让用户选 */
 const matches = ref<EntityRef[]>([]);
+/** Ctrl+V 没认出来时的提示 */
+const pasteProblem = ref<'failed' | 'denied' | 'empty'>();
 
 watch(
   () => route.path,
   () => {
     error.value = undefined;
+    pasteProblem.value = undefined;
     matches.value = [];
   },
 );
@@ -27,6 +32,7 @@ const search = async () => {
   if (!input.value.trim() || searching.value) return;
   searching.value = true;
   error.value = undefined;
+  pasteProblem.value = undefined;
   matches.value = [];
   try {
     const found = await resolveEntity(input.value);
@@ -38,6 +44,23 @@ const search = async () => {
     searching.value = false;
   }
 };
+
+usePasteShortcut(async (clipboard) => {
+  if (searching.value) return;
+  if ('problem' in clipboard) {
+    pasteProblem.value = clipboard.problem;
+    return;
+  }
+  const target = parsePasteInput(clipboard.text);
+  if (target && 'entity' in target) {
+    input.value = clipboard.text.trim();
+    await router.push(intelRoute(target.entity.kind, target.entity.id));
+    return;
+  }
+  input.value = target?.query ?? clipboard.text.trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (target) await search();
+  if (!target || error.value === 'notFound') pasteProblem.value = 'failed';
+});
 </script>
 
 <template>
@@ -53,7 +76,10 @@ const search = async () => {
           {{ $t('intel.search') }}
         </n-button>
       </form>
-      <p v-if="matches.length" class="intel-line intel-wrap">
+      <p v-if="pasteProblem" class="intel-muted" role="alert">
+        {{ $t(`intel.paste.${pasteProblem}`) }}
+      </p>
+      <p v-else-if="matches.length" class="intel-line intel-wrap">
         {{ $t('intel.pickKind') }}
         <router-link
           v-for="match in matches"

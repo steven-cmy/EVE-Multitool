@@ -1,4 +1,4 @@
-import { isTextEditingTarget } from '@/modules/fitting/domain/keyboard';
+import { isTextEditingTarget, readClipboard } from '@/shared/ui/pasteShortcut';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitImport } from '@/modules/fitting/ui/useFitImport';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
@@ -35,24 +35,31 @@ export function useFitKeys(deps: FitKeysDeps) {
     undoFit,
     openExport,
   } = deps;
-  /** Ctrl+V：读剪贴板，用自动识别直接导入；失败时打开导入窗口，带着内容和错误 */
+  /** Ctrl+V：读剪贴板，用自动识别直接导入；失败时打开导入窗口并提示 */
+  const openWithNotice = (notice: string) => {
+    importError.value = notice;
+    showImport.value = true;
+    flash(notice);
+  };
+  let pasting = false;
   const pasteImport = async () => {
-    let text = '';
-    try {
-      text = await navigator.clipboard.readText();
-    } catch {
-      flash(i18n.t('fitting.window.clipboardDenied'));
-      return;
-    }
-    if (text.trim() === '') {
-      flash(i18n.t('fitting.window.clipboardEmpty'));
+    const clipboard = await readClipboard();
+    if ('problem' in clipboard) {
+      importText.value = '';
+      openWithNotice(
+        i18n.t(
+          clipboard.problem === 'empty'
+            ? 'fitting.window.clipboardEmpty'
+            : 'fitting.window.clipboardDenied',
+        ),
+      );
       return;
     }
     importFormat.value = 'auto';
-    importText.value = text;
+    importText.value = clipboard.text;
     await importFit();
     if (importError.value) {
-      showImport.value = true;
+      openWithNotice(i18n.t('fitting.window.pasteFailed', { error: importError.value }));
     }
   };
 
@@ -68,8 +75,11 @@ export function useFitKeys(deps: FitKeysDeps) {
           if (hasShip.value && !showExport.value) {
             openExport();
           }
-        } else if (!showImport.value) {
-          void pasteImport();
+        } else if (!showImport.value && !pasting) {
+          pasting = true;
+          void pasteImport().finally(() => {
+            pasting = false;
+          });
         }
       }
       return;

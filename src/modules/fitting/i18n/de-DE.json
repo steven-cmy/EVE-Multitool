@@ -277,7 +277,8 @@
         "calibration": "Kalibrierung",
         "remaining": "Verbleibend",
         "over": "Überschritten um"
-      }
+      },
+      "pasteFailed": "Zwischenablage nicht erkannt, bitte prüfen und manuell importieren ({error})"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",

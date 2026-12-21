@@ -277,7 +277,8 @@
         "calibration": "Calibrage",
         "remaining": "Restant",
         "over": "Dépassement"
-      }
+      },
+      "pasteFailed": "Contenu du presse-papiers non reconnu, vérifiez-le et importez manuellement ({error})"
     },
     "browser": {
       "hullsTab": "Coques et équipements",

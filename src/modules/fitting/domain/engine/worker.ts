@@ -10,7 +10,11 @@ import {
   save_esf_link,
   save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
-import { initEngine } from './esf';
+import {
+  initEngine,
+  fetchNames,
+  loadEftAnyLanguage,
+} from './esf';
 import { computeFit, type ComputeResult } from './compute';
 
 /** 主线程 → Worker */
@@ -70,10 +74,16 @@ const restoreStates = (settled: EsfFit, source: EsfFit): EsfFit => {
   };
 };
 
+/** names.dat.gz 和 sde.dat.gz 放在一起，初始化时记下地址 */
+let namesUrl = `${import.meta.env.BASE_URL}esf/names.dat.gz`;
+
 self.onmessage = async (event: MessageEvent<EngineRequest>) => {
   const data = event.data;
 
   if (data.type === 'init') {
+    if (data.sdeUrl) {
+      namesUrl = new URL('names.dat.gz', data.sdeUrl).href;
+    }
     if (ready) {
       self.postMessage({ type: 'ready' } satisfies EngineResponse);
       return;
@@ -102,7 +112,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
             ? load_esi_fitting(data.payload as EsiFitting)
             : data.format === 'esf'
               ? load_esf_link(data.payload as string)
-              : load_eft(data.payload as string);
+              : await loadEftAnyLanguage(data.payload as string, () => fetchNames(namesUrl));
       const fit = post_load({
         ...loaded,
         character: { skills: data.skills ?? {} },

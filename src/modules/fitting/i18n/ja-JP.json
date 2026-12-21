@@ -277,7 +277,8 @@
         "calibration": "キャリブレーション",
         "remaining": "残り",
         "over": "超過"
-      }
+      },
+      "pasteFailed": "クリップボードの内容を認識できません。確認して手動でインポートしてください（{error}）"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",

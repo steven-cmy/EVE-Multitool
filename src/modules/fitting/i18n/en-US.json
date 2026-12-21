@@ -277,7 +277,8 @@
         "calibration": "Calibration",
         "remaining": "Remaining",
         "over": "Over by"
-      }
+      },
+      "pasteFailed": "Could not recognize the clipboard, check it and import manually ({error})"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",

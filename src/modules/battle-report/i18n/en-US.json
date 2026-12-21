@@ -275,6 +275,11 @@
     "refill": {
       "stopped": "{count} kills still missing data",
       "retry": "Refresh"
+    },
+    "paste": {
+      "failed": "The clipboard is not a kill link or ID, check it and search manually",
+      "denied": "Cannot read the clipboard, paste into the box instead",
+      "empty": "Clipboard is empty"
     }
   }
 }

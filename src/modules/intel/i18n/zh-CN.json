@@ -140,6 +140,11 @@
     "noDoctrineLoss": "这个建制里没有这艘船的损失记录",
     "openShipIntel": "查看这艘船的情报",
     "shipPlaces": "常去星系与星域",
-    "shipPilots": "开这艘船最多的飞行员"
+    "shipPilots": "开这艘船最多的飞行员",
+    "paste": {
+      "failed": "剪贴板内容不是可识别的角色、军团或联盟，请检查后手动查询",
+      "denied": "无法读取剪贴板，请直接粘贴到输入框",
+      "empty": "剪贴板是空的"
+    }
   }
 }

@@ -277,7 +277,8 @@
         "calibration": "校准值",
         "remaining": "剩余",
         "over": "超出"
-      }
+      },
+      "pasteFailed": "无法识别剪贴板内容，请检查后手动导入（{error}）"
     },
     "browser": {
       "hullsTab": "舰船和装配",
