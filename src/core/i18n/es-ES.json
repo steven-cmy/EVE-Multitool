@@ -105,6 +105,10 @@
       "wormhole": {
         "title": "Agujeros de gusano",
         "desc": "Busca sistemas por clase, estáticos, efecto y planetas, además del destino, la masa y la duración de cada tipo de agujero."
+      },
+      "icons": {
+        "title": "Compositor de iconos",
+        "desc": "Combina iconos de objetos, fondos de plano, capas e insignias y obtén un enlace de imagen listo para usar."
       }
     },
     "external": {

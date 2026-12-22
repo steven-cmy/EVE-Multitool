@@ -45,6 +45,7 @@ describe('模块清单', () => {
       'map',
       'system-map',
       'wormhole',
+      'icons',
     ]);
   });
 

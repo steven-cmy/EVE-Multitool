@@ -16,6 +16,7 @@ export const groups = [
   { id: 'combat', menu: true, title: 'nav.combat' },
   { id: 'navigation', menu: true, title: 'nav.navigation' },
   { id: 'time', menu: false },
+  { id: 'reference', menu: false },
 ] as const;
 
 export type GroupId = (typeof groups)[number]['id'];

@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import {
+  classicPath,
+  composePath,
+  compositionQuery,
+  htmlImage,
+  isDrawable,
+  markdownImage,
+  parseComposition,
+  type Composition,
+} from '../composition';
+import { probeService } from '../service';
+
+const make = (over: Partial<Composition> = {}): Composition => ({
+  size: 64,
+  icon: 587,
+  badges: {},
+  ...over,
+});
+
+describe('图标组合的地址', () => {
+  it('原有链接能表示的组合用原有链接', () => {
+    expect(classicPath(make(), false)).toBe('/clean/587_64.png');
+    const look = make({
+      background: 'bpc',
+      overlay: 'bpc',
+      badges: { meta: { set: 'new', name: 't2' }, clone: { set: 'new', name: 'omega' } },
+    });
+    expect(classicPath(look, false)).toBe(
+      '/clean/587_64_bpc.png?add=meta-t2,clone-omega&badges=new',
+    );
+  });
+
+  it('只有一层、混用两套角标、没有图标、给蓝图再加背景：只能用自由组合接口', () => {
+    const badges: Composition['badges'] = {
+      meta: { set: 'old', name: 't2' },
+      module: { set: 'new', name: 'rig' },
+    };
+    expect(classicPath(make({ background: 'bpo' }), false)).toBeUndefined();
+    expect(classicPath(make({ badges }), false)).toBeUndefined();
+    expect(classicPath(make({ icon: undefined, background: 'bpo' }), false)).toBeUndefined();
+    expect(classicPath(make({ background: 'bpo', overlay: 'bpo' }), true)).toBeUndefined();
+    expect(composePath(make({ background: 'bpo', badges }))).toBe(
+      '/compose/64.png?icon=587&background=bpo&badges=old:meta-t2,new:module-rig',
+    );
+  });
+
+  it('画不出东西的组合', () => {
+    const badges: Composition['badges'] = { meta: { set: 'old', name: 't1' } };
+    expect(isDrawable(make({ icon: undefined }))).toBe(false);
+    expect(isDrawable(make({ icon: undefined, badges: { meta: undefined } }))).toBe(false);
+    expect(isDrawable(make({ icon: undefined, overlay: 'bpo', badges }))).toBe(false);
+    expect(isDrawable(make({ icon: undefined, badges }))).toBe(true);
+  });
+});
+
+describe('页面网址', () => {
+  it('来回不变，认不出的值忽略', () => {
+    const query = {
+      icon: 'none',
+      background: 'bpo',
+      overlay: 'bpc',
+      badges: 'old:meta-structure-t2,new:clone-alpha',
+      size: '256',
+    };
+    expect(compositionQuery(parseComposition(query))).toEqual(query);
+    const bad = {
+      icon: '-3',
+      background: 'xl',
+      badges: 'old:meta-nope,huge:clone-alpha',
+      size: '65',
+    };
+    expect(compositionQuery(parseComposition(bad))).toEqual({ icon: '587', size: '128' });
+  });
+});
+
+describe('代码片段', () => {
+  it('转义名称和地址', () => {
+    expect(markdownImage('https://i/1.png', 'A [B]')).toBe('![A \\[B\\]](https://i/1.png)');
+    expect(htmlImage('https://i/1.png?a=1&b=2', '"X"', 64)).toBe(
+      '<img src="https://i/1.png?a=1&amp;b=2" alt="&quot;X&quot;" width="64" height="64">',
+    );
+  });
+});
+
+describe('识别图标服务的版本', () => {
+  it('新版、旧版、连不上', async () => {
+    const only = (part: string) => async (url: string) => url.includes(part);
+    expect(await probeService('https://i', only('/compose/'))).toBe('full');
+    expect(await probeService('https://i', only('/34_32.png'))).toBe('classic');
+    expect(await probeService('https://i', only('nothing'))).toBe('offline');
+  });
+});

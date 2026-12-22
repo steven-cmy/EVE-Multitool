@@ -1,0 +1,137 @@
+/**
+ * 图标组合 → 图标服务的地址。可用的素材和 server/crates/mod-icons 的白名单一致（layout.rs）。
+ */
+export const SIZES = [32, 64, 128, 256, 512, 1024] as const;
+export const LAYERS = ['bpo', 'bpc'] as const;
+export type Layer = (typeof LAYERS)[number];
+export const BADGE_SETS = ['old', 'new'] as const;
+export type BadgeSet = (typeof BADGE_SETS)[number];
+
+/** 角标按位置分三组：左上、右上、右下，每个位置最多一个 */
+export const BADGES = {
+  meta: [
+    't1',
+    't2',
+    't3',
+    'faction',
+    'deadspace',
+    'officer',
+    'storyline',
+    'abyssal',
+    'aberrant',
+    'academy',
+    'nes',
+    'timelimited',
+    'structure-t1',
+    'structure-t2',
+    'structure-faction',
+  ],
+  clone: ['alpha', 'omega'],
+  module: ['high', 'medium', 'low', 'rig', 'subsystem'],
+} as const;
+export type Corner = keyof typeof BADGES;
+export const CORNERS = Object.keys(BADGES) as Corner[];
+
+export interface PlacedBadge {
+  set: BadgeSet;
+  /** 不含位置前缀，如 `t2` */
+  name: string;
+}
+
+export interface Composition {
+  size: number;
+  icon?: number;
+  background?: Layer;
+  overlay?: Layer;
+  badges: Partial<Record<Corner, PlacedBadge>>;
+}
+
+export const DEFAULT_ICON = 587;
+export const DEFAULT_SIZE = 128;
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+const oneOf = <T extends string>(list: readonly T[], value: string): T | undefined =>
+  list.find((item) => item === value);
+
+const placed = (composition: Composition) =>
+  CORNERS.flatMap((corner) => {
+    const badge = composition.badges[corner];
+    return badge ? [{ set: badge.set, name: `${corner}-${badge.name}` }] : [];
+  });
+const badgeList = (composition: Composition): string =>
+  placed(composition)
+    .map(({ set, name }) => `${set}:${name}`)
+    .join(',');
+
+/** 页面网址里的参数 → 组合；认不出的值忽略。没有 `icon` 参数时用默认物品，`none` 表示不要图标 */
+export function parseComposition(query: Record<string, unknown>): Composition {
+  const icon = text(query.icon);
+  const badges: Composition['badges'] = {};
+  for (const token of text(query.badges).split(',')) {
+    const [, set, corner, name] = /^(\w+):(\w+)-(.+)$/.exec(token) ?? [];
+    const knownSet = oneOf(BADGE_SETS, set ?? '');
+    const knownCorner = oneOf(CORNERS, corner ?? '');
+    const names: readonly string[] = knownCorner ? BADGES[knownCorner] : [];
+    if (knownSet && knownCorner && name && names.includes(name)) {
+      badges[knownCorner] = { set: knownSet, name };
+    }
+  }
+  return {
+    size: SIZES.find((size) => String(size) === query.size) ?? DEFAULT_SIZE,
+    icon: icon === 'none' ? undefined : /^[1-9]\d{0,8}$/.test(icon) ? Number(icon) : DEFAULT_ICON,
+    background: oneOf(LAYERS, text(query.background)),
+    overlay: oneOf(LAYERS, text(query.overlay)),
+    badges,
+  };
+}
+
+export const compositionQuery = (composition: Composition): Record<string, string> => ({
+  icon: String(composition.icon ?? 'none'),
+  ...(composition.background && { background: composition.background }),
+  ...(composition.overlay && { overlay: composition.overlay }),
+  ...(badgeList(composition) && { badges: badgeList(composition) }),
+  size: String(composition.size),
+});
+
+/** 有没有东西可画：叠加层只给下面的图加颜色，下面必须有图标或背景 */
+export const isDrawable = (composition: Composition): boolean =>
+  Boolean(composition.icon || composition.background) ||
+  (!composition.overlay && placed(composition).length > 0);
+
+/**
+ * 能用原有链接表示时返回它（旧版服务也认）：有图标，背景和叠加层同时是一种或都没有，角标出自同一套。
+ * 蓝图、反应公式和遗物的图标自带背景，原有链接的 `_bpo` / `_bpc` 对它们是另外的意思，所以加了图层就不能用。
+ */
+export function classicPath(
+  composition: Composition,
+  hasOwnBackground: boolean,
+): string | undefined {
+  const { icon, size, background, overlay } = composition;
+  if (!icon || background !== overlay || (background && hasOwnBackground)) return undefined;
+  const badges = placed(composition);
+  const set = badges[0]?.set;
+  if (badges.some((badge) => badge.set !== set)) return undefined;
+  const file = `/clean/${icon}_${size}${background ? `_${background}` : ''}.png`;
+  return set ? `${file}?add=${badges.map((badge) => badge.name).join(',')}&badges=${set}` : file;
+}
+
+/** 自由组合接口的地址 */
+export function composePath(composition: Composition): string {
+  const { icon, size, background, overlay } = composition;
+  const badges = badgeList(composition);
+  const params = [
+    icon && `icon=${icon}`,
+    background && `background=${background}`,
+    overlay && `overlay=${overlay}`,
+    badges && `badges=${badges}`,
+  ].filter(Boolean);
+  return `/compose/${size}.png?${params.join('&')}`;
+}
+
+const escapeHtml = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+export const markdownImage = (url: string, alt: string): string =>
+  `![${alt.replace(/[[\]\\]/g, '\\$&')}](${url})`;
+export const htmlImage = (url: string, alt: string, size: number): string =>
+  `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" width="${size}" height="${size}">`;

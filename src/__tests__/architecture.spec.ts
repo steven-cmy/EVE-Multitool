@@ -42,6 +42,7 @@ const MODULE_RANK = [
   'intel',
   'map',
   'wormhole',
+  'icons',
   'log-analysis',
   'overview',
 ];

@@ -105,6 +105,10 @@
       "wormhole": {
         "title": "Trous de ver",
         "desc": "Cherchez les systèmes par classe, statiques, effet et planètes, avec la destination, la masse et la durée de chaque type."
+      },
+      "icons": {
+        "title": "Composeur d'icônes",
+        "desc": "Combinez icônes d'objets, fonds de plan, calques et badges, et obtenez un lien d'image prêt à l'emploi."
       }
     },
     "external": {

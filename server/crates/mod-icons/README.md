@@ -17,6 +17,7 @@
 | `/{style}/{typeID}_{size}_bpo.png` | 该物品的蓝图原版外观 |
 | `/{style}/{typeID}_{size}_bpc.png` | 该物品的蓝图拷贝外观 |
 | `/clean/{typeID}_{size}.png?overlays=…&add=…&badges=…` | Clean 底图加上自选角标 |
+| `/compose/{size}.png?icon=…&background=…&overlay=…&badges=…` | 自由组合各图层 |
 | `/` 或 `/openapi.json` | 整个接口的 OpenAPI 3 描述 |
 | `/badges.json` | 所有角标名称 |
 | `/badges/{old\|new}/{名称}.png` | 单个角标图（16×16） |
@@ -49,6 +50,15 @@
 - `/clean/2048_128.png?overlays=meta,module&badges=new`
 - `/clean/648_64.png?add=meta-faction,clone-omega`
 - `/clean/648_64_bpc.png?add=meta-t2`
+
+**自由组合**（`/compose/{size}.png`）：每一层都可以不写，按背景、图标、叠加层、角标的顺序画。
+
+- `icon`：物品的 typeID，用 `clean` 底图。
+- `background`、`overlay`：蓝图背景和叠加层，各自选 `bpo` 或 `bpc`。叠加层只给下面的图加颜色，所以下面要有图标或背景。
+- `badges`：逗号分隔的 `样式:角标名`，样式是 `old` 或 `new`，可以混用；每个角最多一个。
+- 结果不进服务端内存缓存，同时最多画 4 张，其余排队。
+
+例如 `/compose/128.png?icon=587&background=bpc&badges=old:meta-t2,new:clone-omega`。前端的“图标组合”页（`/icons`）可以在界面上拼出链接。
 
 ## 响应
 

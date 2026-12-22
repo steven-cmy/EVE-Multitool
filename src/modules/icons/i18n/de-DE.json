@@ -1,0 +1,45 @@
+{
+  "icons": {
+    "title": "Icon-Baukasten",
+    "kicker": "Testseite für den Icon-Dienst",
+    "unconfigured": "Es ist kein Icon-Dienst eingerichtet, daher ist diese Seite nicht nutzbar.",
+    "offline": "Der Icon-Dienst ist nicht erreichbar. Bitte später erneut versuchen.",
+    "classic": "Dieser Icon-Dienst ist eine ältere Version und unterstützt nur einige Kombinationen",
+    "classicHint": "Hintergrund und Overlay müssen gleich sein, Abzeichen aus einem Satz stammen, und ein Gegenstand ist nötig. Andere Kombinationen brauchen einen neueren Dienst.",
+    "item": "Gegenstands-Icon",
+    "noItem": "Kein Gegenstands-Icon",
+    "removeItem": "Icon entfernen",
+    "background": "Hintergrund",
+    "overlay": "Overlay",
+    "badges": "Abzeichen",
+    "size": "Größe (Pixel)",
+    "sizeNote": "Die Originale haben 64 px; andere Größen sind skaliert.",
+    "empty": "Noch nichts zu zeichnen: Gegenstand, Hintergrund oder Abzeichen wählen. Ein Overlay braucht ein Icon oder einen Hintergrund darunter.",
+    "failed": "Der Icon-Dienst hat diese Kombination nicht gezeichnet. Vielleicht hat der Gegenstand kein Icon.",
+    "unsupported": "Dieser Icon-Dienst unterstützt diese Kombination noch nicht.",
+    "loading": "Lädt…",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "open": "In neuem Tab öffnen",
+    "legal": "Die Icons gehören CCP und werden gemäß dem EVE Developer License Agreement nur nicht kommerziell genutzt.",
+    "layer": {
+      "none": "Keiner",
+      "bpo": "Blaupausen-Original",
+      "bpc": "Blaupausen-Kopie"
+    },
+    "corner": {
+      "meta": "Oben links: Technologiestufe",
+      "clone": "Oben rechts: Klonstatus",
+      "module": "Unten rechts: Slot"
+    },
+    "set": {
+      "old": "Alt",
+      "new": "Neu"
+    },
+    "format": {
+      "url": "Link",
+      "markdown": "Markdown",
+      "html": "HTML"
+    }
+  }
+}

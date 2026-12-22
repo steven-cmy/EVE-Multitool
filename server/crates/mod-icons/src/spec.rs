@@ -3,7 +3,9 @@
 
 use serde_json::{json, Value};
 
-use crate::layout::{BADGE_CATALOG, BADGE_SETS, BASE_STYLE, DEFAULT_STYLE, SIZES, STYLES};
+use crate::layout::{
+    BADGE_CATALOG, BADGE_SETS, BASE_STYLE, BLUEPRINT_KINDS, DEFAULT_STYLE, SIZES, STYLES,
+};
 
 const REPO: &str = "https://github.com/steven-cmy/EVE-Multitool";
 const MAX_ENTRIES: u32 = 16;
@@ -75,6 +77,27 @@ fn custom_parameters() -> Vec<Value> {
     ]
 }
 
+fn compose_operation(size: Value) -> Value {
+    let layer = |name: &str, description: &str| json!({ "name": name, "in": "query", "required": false, "schema": { "type": "string", "enum": [BLUEPRINT_KINDS[0], BLUEPRINT_KINDS[1], "none"], "default": "none" }, "description": description });
+    json!({ "get": {
+        "summary": "Free combination of a background, an item icon, an overlay and badges",
+        "description": "Every layer is optional, but there must be something to draw. Layers are drawn in this order: background, icon, overlay, badges.",
+        "parameters": [
+            size,
+            { "name": "icon", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 }, "description": "EVE type ID whose clean icon is drawn." },
+            layer("background", "Blueprint original (bpo) or copy (bpc) background."),
+            layer("overlay", "Blueprint original (bpo) or copy (bpc) overlay. Needs an icon or a background below it."),
+            { "name": "badges", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Comma separated `set:name`, where set is old or new and name is listed in /badges.json. At most one badge per corner (meta top left, clone top right, module bottom right).", "example": "old:meta-t2,new:clone-omega" },
+        ],
+        "responses": {
+            "200": png("The combined icon"),
+            "400": text_error("Unsupported size, unknown layer or badge, two badges in one corner, or nothing to draw."),
+            "404": text_error("No icon for this type, or the badge is not in this build."),
+            "503": text_error("Blueprint artwork is not available yet."),
+        },
+    } })
+}
+
 /// `server_url` 是这个服务的根（根路径部署时是 `https://主机`，挂在后端时带 `/v1/icons`）。
 pub fn openapi(server_url: &str) -> Value {
     let type_id = json!({ "name": "typeId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "EVE type ID" });
@@ -111,7 +134,8 @@ pub fn openapi(server_url: &str) -> Value {
             "/{typeId}_{size}.png": icon_operation(&format!("Icon in the default style ({DEFAULT_STYLE})"), vec![type_id.clone(), size.clone()], false),
             "/{typeId}_{size}_{variant}.png": icon_operation("Default style, drawn as a blueprint original or copy", vec![type_id.clone(), size.clone(), variant.clone()], false),
             "/{style}/{typeId}_{size}.png": icon_operation("Icon in a chosen style. Query parameters apply to clean only.", vec![style.clone(), type_id.clone(), size.clone()], true),
-            "/{style}/{typeId}_{size}_{variant}.png": icon_operation("Chosen style, drawn as a blueprint original or copy. Query parameters apply to clean only.", vec![style, type_id.clone(), size, variant], true),
+            "/{style}/{typeId}_{size}_{variant}.png": icon_operation("Chosen style, drawn as a blueprint original or copy. Query parameters apply to clean only.", vec![style, type_id.clone(), size.clone(), variant], true),
+            "/compose/{size}.png": compose_operation(size.clone()),
             "/badges/{set}/{name}.png": { "get": {
                 "summary": "One badge as a 16x16 image",
                 "parameters": [set, badge],
