@@ -113,6 +113,7 @@
         </aside>
       </div>
     </div>
+    <MapMenu ref="menu" />
   </section>
 </template>
 
@@ -140,6 +141,7 @@ import type { MapSystem } from '../domain/types';
 import { loadUniverse, type Universe } from '../domain/universe';
 import BodyList from './BodyList.vue';
 import BodyPanel from './BodyPanel.vue';
+import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import { SystemMap } from './systemMap';
 import SystemPanel from './SystemPanel.vue';
 import SystemPicker from './SystemPicker.vue';
@@ -219,6 +221,52 @@ const select = (id: number, focus = false) => {
 const open = (id: number) => router.push({ name: 'system-map', params: { id } });
 const plan = (key: 'from' | 'via' | 'to' | 'avoid', id: number) =>
   router.push({ name: 'map', query: { system: id, tab: 'route', [key]: id } });
+
+// ---------- 右键菜单 ----------
+const menu = ref<InstanceType<typeof MapMenu>>();
+const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
+  const t = i18n.t;
+  const body = byID.value.get(id ?? 0);
+  const items: MapMenuItem[] = [];
+  const add = (label: string, run: () => void) => items.push({ label, run });
+  if (body) {
+    const to = body.destination;
+    if (to) {
+      add(t('map.local.enter', { name: to.name }), () =>
+        router.push({
+          name: 'system-map',
+          params: { id: to.systemID },
+          query: { select: to.gateID },
+        }),
+      );
+    }
+    add(t('map.menu.center'), () => {
+      select(body.id);
+      map?.center(body.id);
+    });
+    add(t('map.local.focus'), () => select(body.id, true));
+    add(t('map.menu.detail'), () => select(body.id));
+    const measuring = body.id === reference.value;
+    add(t(measuring ? 'map.local.clearReference' : 'map.local.setReference'), () => {
+      reference.value = measuring ? undefined : body.id;
+    });
+    if (body.kind === 'planet' && planetKeyOfTypeID(body.typeID)) {
+      add(t('map.planets.openPi'), () =>
+        router.push({ name: 'pi', query: { tab: 'planet', system: systemID.value } }),
+      );
+    }
+    if (to) {
+      add(t('map.local.showOnMap'), () =>
+        router.push({ name: 'map', query: { system: to.systemID } }),
+      );
+    }
+  } else {
+    add(t('map.local.whole'), () => map?.reset(false));
+    add(t('map.local.top'), () => map?.reset(true));
+    if (onStarMap.value) add(t('map.local.showOnMap'), () => router.push(starMapLink.value));
+  }
+  void menu.value?.open(page, body?.name ?? '', items);
+};
 
 // ---------- 数据 ----------
 const { values: sourceValues, status: sourceStatus, ensure: ensureSources } = useSources();
@@ -356,7 +404,7 @@ watch(lang, () => {
 onMounted(() => {
   map = new SystemMap(
     container.value!,
-    { onPick: (id) => select(id), onOpen: (id) => select(id, true) },
+    { onPick: (id) => select(id), onMenu: openMenu, onPress: () => menu.value?.close() },
     colorOf,
   );
   selected.value = queryID('select');

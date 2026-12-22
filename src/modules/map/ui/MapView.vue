@@ -116,10 +116,10 @@
                 :mine="mineTotals"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
-                @from="(id) => ((from = id), (tab = 'route'))"
-                @via="(id) => (via = [...via, id])"
-                @to="(id) => ((to = id), (tab = 'route'))"
-                @avoid="(id) => (avoid = [...new Set([...avoid, id])])"
+                @from="planFrom"
+                @via="planVia"
+                @to="planTo"
+                @avoid="planAvoid"
                 @mark="setMark"
               />
             </n-tab-pane>
@@ -276,6 +276,7 @@
         </aside>
       </div>
     </div>
+    <MapMenu ref="menu" />
   </section>
 </template>
 
@@ -315,6 +316,7 @@ import { loadUniverse, type Universe } from '../domain/universe';
 import RouteList from './RouteList.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
+import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
@@ -685,6 +687,46 @@ const select = (id: number, focus = false) => {
   else tab.value = 'detail';
 };
 
+const planFrom = (id: number) => {
+  from.value = id;
+  tab.value = 'route';
+};
+const planTo = (id: number) => {
+  to.value = id;
+  tab.value = 'route';
+};
+const planVia = (id: number) => (via.value = [...via.value, id]);
+const planAvoid = (id: number) => (avoid.value = [...new Set([...avoid.value, id])]);
+
+/** 3D 的右键菜单 */
+const menu = ref<InstanceType<typeof MapMenu>>();
+const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
+  const t = i18n.t;
+  const items: MapMenuItem[] = [];
+  const add = (label: string, run: () => void) => items.push({ label, run });
+  if (id) {
+    add(t('map.menu.center'), () => {
+      select(id);
+      map?.center(id);
+    });
+    add(t('map.local.focus'), () => select(id, true));
+    add(t('map.menu.detail'), () => select(id));
+    add(t('map.detail.openSystemMap'), () => router.push({ name: 'system-map', params: { id } }));
+    if (id >= FIRST_UNKNOWN_SPACE_ID) {
+      add(t('map.detail.openWormhole'), () =>
+        router.push({ name: 'wormhole-system', params: { system: id } }),
+      );
+    }
+    add(t('map.actions.from'), () => planFrom(id));
+    add(t('map.actions.via'), () => planVia(id));
+    add(t('map.actions.to'), () => planTo(id));
+    add(t('map.actions.avoid'), () => planAvoid(id));
+  } else {
+    add(t('map.menu.reset'), () => map?.reset());
+  }
+  void menu.value?.open(page, id ? nameOf(id) : '', items);
+};
+
 const loadNeeded = async (needs: Coloring['needs'] = []) => {
   const keys = needs.filter((key): key is SourceKey => key !== 'counts');
   await Promise.all([
@@ -811,7 +853,11 @@ watch(lang, load);
 
 onMounted(async () => {
   try {
-    map = new StarMap(container.value!, overlay.value!, { onPick: (id) => select(id) });
+    map = new StarMap(container.value!, overlay.value!, {
+      onPick: (id) => select(id),
+      onMenu: openMenu,
+      onPress: () => menu.value?.close(),
+    });
   } catch {
     failed.value = true;
     return;

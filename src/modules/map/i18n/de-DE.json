@@ -6,7 +6,7 @@
     "failed": "Die Karte konnte nicht geladen werden. Prüfe die Verbindung und ob dein Browser WebGL unterstützt.",
     "search": "Systeme suchen",
     "hint2d": "Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. System anklicken für Details.",
-    "hint3d": "Ziehen zum Drehen, rechte Taste oder zwei Finger zum Verschieben, Mausrad zum Zoomen.",
+    "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü.",
     "color": {
       "label": "Färben nach",
       "security": "Sicherheitsstatus",
@@ -297,7 +297,7 @@
       "missing": "Es gibt kein Sonnensystem mit dieser ID.",
       "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
       "loading": "Himmelskörper werden geladen…",
-      "hint": "Ziehen dreht, Rechtsziehen oder zwei Finger verschieben, Mausrad oder Fingergeste zoomt. Klick wählt aus, Doppelklick zoomt heran. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "hint": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
       "tabs": {
         "body": "Auswahl",
         "list": "Objekte",
@@ -311,6 +311,11 @@
       "none": "Keine Planeten.",
       "openPi": "In der Planetenindustrie öffnen",
       "noColony": "Kein Planet hier kann kolonisiert werden."
+    },
+    "menu": {
+      "center": "Zentrieren",
+      "detail": "Details anzeigen",
+      "reset": "Ansicht zurücksetzen"
     }
   }
 }
