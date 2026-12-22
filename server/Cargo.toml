@@ -14,7 +14,7 @@ axum = { version = "0.8", features = ["ws"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
-zstd = "0.13"
+zstd = "0.14"
 utoipa = "6"
 tower = "0.5"
 tower-http = { version = "0.7", features = ["cors", "trace", "compression-gzip", "timeout"] }
