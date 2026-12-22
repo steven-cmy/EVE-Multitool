@@ -7,23 +7,26 @@ import {
   renamePreset,
   setBracket,
   setMembers,
+  setShowAllBrackets,
   setStateMode,
   stateMode,
 } from '../edit';
 import { bucketGroups, CATEGORY_UNKNOWN, unlistedGroups } from '../groups';
 import {
+  backgroundCss,
   judge,
   markOf,
   markupColors,
   replaceMarkupColor,
   hexToRgb,
   rgbToHex,
-  SAMPLES,
   shipLabelMarkup,
+  takesMark,
   targetOf,
   visibleColumns,
 } from '../preview';
 import { BRACKET_SHOW_ALL, parseProfile, serializeProfile } from '../profile';
+import { buildBattle, SAMPLES } from '../samples';
 import { buildStarter } from '../starter';
 
 const group = (groupID: number, categoryID: number): SdeGroup => ({
@@ -98,6 +101,22 @@ describe('修改', () => {
     ];
     setBracket(tab, 'Ships');
     expect(tab.extra).toEqual([['other', 1]]);
+  });
+
+  it('“显示所有 bracket”开关改的就是标签页的 bracket 那一行，关掉时换回原来的预设', () => {
+    const profile = starter();
+    const tab = profile.tabs[0]!;
+    setBracket(tab, 'Ships');
+    setShowAllBrackets(profile, tab, true);
+    expect(serializeProfile(profile)).toMatch(/- bracket\n\s+- _BracketFilterShowAll/);
+    setShowAllBrackets(profile, tab, false, 'Ships');
+    expect(tab.bracket).toBe('Ships');
+    // 不知道原来用什么时，用列表的预设；本来就关着则不动
+    setShowAllBrackets(profile, tab, true);
+    setShowAllBrackets(profile, tab, false);
+    expect(tab.bracket).toBe(tab.overview);
+    setShowAllBrackets(profile, tab, false, 'Travel');
+    expect(tab.bracket).toBe(tab.overview);
   });
 
   it('状态三选一，集合保持升序，移动不越界', () => {
@@ -175,6 +194,41 @@ describe('预览', () => {
     expect(shipLabelMarkup(profile, solo, 'Ibis')).toBe(
       '<fontsize=12><b>Ibis</b></fontsize><fontsize=12> [SOLO]</fontsize>\n<fontsize=12>Edda Quill</fontsize>',
     );
+  });
+
+  it('色标和背景按配置里的开关决定要不要用在建筑和其他对象上', () => {
+    const profile = starter();
+    profile.userSettings = [];
+    expect(
+      (['ship', 'drone', 'structure', 'other'] as const).map((k) => takesMark(profile, k)),
+    ).toEqual([true, true, true, false]);
+    profile.userSettings = [
+      ['applyOnlyToShips', true],
+      ['applyToOtherObjects', true],
+    ];
+    expect(
+      (['ship', 'drone', 'structure', 'other'] as const).map((k) => takesMark(profile, k)),
+    ).toEqual([true, true, false, true]);
+  });
+
+  it('开了隐藏军团简称时，有联盟的驾驶员不显示军团', () => {
+    const profile = starter();
+    profile.userSettings = [['hideCorpTicker', true]];
+    const byID = (id: string) => SAMPLES.find((item) => item.id === id)!;
+    expect(shipLabelMarkup(profile, byID('war'), 'Rifter')).not.toContain('[WAR]');
+    expect(shipLabelMarkup(profile, byID('criminal'), 'Ibis')).toContain('[SOLO]');
+  });
+
+  it('背景比色标暗，并且半透明', () => {
+    expect(backgroundCss('#ff5900')).toBe('rgb(191 67 0 / 60%)');
+  });
+
+  it('会战场景每次都一样，对象多、编号不重复、都在画面里', () => {
+    const battle = buildBattle();
+    expect(battle).toEqual(buildBattle());
+    expect(battle.length).toBeGreaterThan(200);
+    expect(new Set(battle.map((item) => item.id)).size).toBe(battle.length);
+    expect(battle.every((item) => item.x >= 0 && item.x <= 100 && item.distance > 0)).toBe(true);
   });
 
   it('只替换文字里指定的那个颜色，透明度不动', () => {

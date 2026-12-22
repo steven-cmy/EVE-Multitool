@@ -10,297 +10,8 @@ import {
   type Rgb,
   type ShipLabel,
 } from './profile';
+import type { SampleKind, SampleObject } from './samples';
 import { fallbackColor, STATE_COLORS } from './states';
-
-export type BracketShape =
-  | 'ship'
-  | 'capital'
-  | 'pod'
-  | 'drone'
-  | 'npc'
-  | 'wreck'
-  | 'gate'
-  | 'station'
-  | 'structure'
-  | 'planet'
-  | 'rock'
-  | 'beacon';
-
-/** 预览用的假想对象：类型是真实的，驾驶员和军团是编的 */
-export interface SampleObject {
-  id: string;
-  typeID: number;
-  groupID: number;
-  shape: BracketShape;
-  states: number[];
-  /** 驾驶员；没有驾驶员的对象显示类型名 */
-  pilot?: string;
-  shipName?: string;
-  corporation?: string;
-  alliance?: string;
-  tag?: string;
-  /** 米 */
-  distance: number;
-  /** 米/秒：总速度、径向、横向 */
-  velocity?: number;
-  radial?: number;
-  transversal?: number;
-  size: number;
-  /** 太空画面里的位置（百分比） */
-  x: number;
-  y: number;
-}
-
-export const SAMPLES: readonly SampleObject[] = [
-  {
-    id: 'fleet',
-    typeID: 11987,
-    groupID: 832,
-    shape: 'ship',
-    states: [11, 12, 14],
-    pilot: 'Ada Voss',
-    shipName: 'Lifeline',
-    corporation: 'HOME',
-    alliance: 'ALLY',
-    distance: 4200,
-    velocity: 212,
-    radial: -8,
-    transversal: 211,
-    size: 260,
-    x: 22,
-    y: 62,
-  },
-  {
-    id: 'corp',
-    typeID: 12015,
-    groupID: 358,
-    shape: 'ship',
-    states: [12, 14],
-    pilot: 'Bran Okoye',
-    shipName: 'Second Shift',
-    corporation: 'HOME',
-    alliance: 'ALLY',
-    distance: 11800,
-    velocity: 640,
-    radial: 120,
-    transversal: 628,
-    size: 270,
-    x: 36,
-    y: 76,
-  },
-  {
-    id: 'blue',
-    typeID: 17720,
-    groupID: 26,
-    shape: 'ship',
-    states: [16],
-    pilot: 'Cato Lindqvist',
-    shipName: 'Tailwind',
-    corporation: 'PALS',
-    alliance: 'FRND',
-    distance: 26000,
-    velocity: 1480,
-    radial: -310,
-    transversal: 1447,
-    size: 250,
-    x: 13,
-    y: 34,
-  },
-  {
-    id: 'war',
-    typeID: 587,
-    groupID: 25,
-    shape: 'ship',
-    states: [13, 19],
-    pilot: 'Dax Mercer',
-    shipName: 'Knife',
-    corporation: 'WAR',
-    alliance: 'FOES',
-    tag: '1',
-    distance: 18400,
-    velocity: 2350,
-    radial: -1900,
-    transversal: 1383,
-    size: 35,
-    x: 62,
-    y: 28,
-  },
-  {
-    id: 'criminal',
-    typeID: 601,
-    groupID: 237,
-    shape: 'ship',
-    states: [51, 9, 48],
-    pilot: 'Edda Quill',
-    shipName: 'Oops',
-    corporation: 'SOLO',
-    distance: 7300,
-    velocity: 0,
-    radial: 0,
-    transversal: 0,
-    size: 30,
-    x: 48,
-    y: 55,
-  },
-  {
-    id: 'suspect',
-    typeID: 28606,
-    groupID: 941,
-    shape: 'ship',
-    states: [50, 48],
-    pilot: 'Finn Arroyo',
-    shipName: 'Heavy Bag',
-    corporation: 'ROCK',
-    distance: 9100,
-    velocity: 74,
-    radial: 20,
-    transversal: 71,
-    size: 800,
-    x: 73,
-    y: 72,
-  },
-  {
-    id: 'neutral',
-    typeID: 670,
-    groupID: 29,
-    shape: 'pod',
-    states: [48, 10],
-    pilot: 'Gwen Tarrant',
-    shipName: "Gwen Tarrant's Capsule",
-    corporation: 'NEWB',
-    distance: 15200,
-    velocity: 150,
-    radial: 150,
-    transversal: 0,
-    size: 25,
-    x: 84,
-    y: 46,
-  },
-  {
-    id: 'dread',
-    typeID: 19722,
-    groupID: 485,
-    shape: 'capital',
-    states: [19],
-    pilot: 'Hale Sorokin',
-    shipName: 'Anvil',
-    corporation: 'WAR',
-    alliance: 'FOES',
-    tag: 'A',
-    distance: 41000,
-    velocity: 0,
-    radial: 0,
-    transversal: 0,
-    size: 2870,
-    x: 71,
-    y: 13,
-  },
-  {
-    id: 'drone',
-    typeID: 2185,
-    groupID: 100,
-    shape: 'drone',
-    states: [13],
-    distance: 3100,
-    velocity: 1310,
-    radial: -200,
-    transversal: 1295,
-    size: 25,
-    x: 42,
-    y: 40,
-  },
-  {
-    id: 'npc',
-    typeID: 2384,
-    groupID: 562,
-    shape: 'npc',
-    states: [],
-    distance: 22600,
-    velocity: 410,
-    radial: 60,
-    transversal: 405,
-    size: 45,
-    x: 90,
-    y: 24,
-  },
-  {
-    id: 'wreck',
-    typeID: 26468,
-    groupID: 186,
-    shape: 'wreck',
-    states: [],
-    distance: 13500,
-    size: 70,
-    x: 56,
-    y: 86,
-  },
-  {
-    id: 'emptyWreck',
-    typeID: 26468,
-    groupID: 186,
-    shape: 'wreck',
-    states: [36, 37],
-    distance: 16900,
-    size: 70,
-    x: 90,
-    y: 88,
-  },
-  {
-    id: 'gate',
-    typeID: 16,
-    groupID: 10,
-    shape: 'gate',
-    states: [],
-    distance: 58000,
-    size: 15000,
-    x: 28,
-    y: 12,
-  },
-  {
-    id: 'station',
-    typeID: 54,
-    groupID: 15,
-    shape: 'station',
-    states: [],
-    distance: 74000000,
-    size: 22000,
-    x: 8,
-    y: 14,
-  },
-  {
-    id: 'citadel',
-    typeID: 35832,
-    groupID: 1657,
-    shape: 'structure',
-    states: [12, 14],
-    distance: 132000,
-    size: 24000,
-    x: 43,
-    y: 10,
-  },
-  {
-    id: 'rock',
-    typeID: 1230,
-    groupID: 462,
-    shape: 'rock',
-    states: [],
-    distance: 8800,
-    size: 1400,
-    x: 7,
-    y: 84,
-  },
-  {
-    id: 'planet',
-    typeID: 11,
-    groupID: 7,
-    shape: 'planet',
-    states: [],
-    distance: 9400000000,
-    size: 6100000,
-    x: 93,
-    y: 64,
-  },
-];
 
 export type Verdict = 'shown' | 'rescued' | 'type' | 'state';
 
@@ -347,6 +58,19 @@ export const hexToRgb = (hex: string): Rgb | null => {
   if (!match) return null;
   const part = (index: number) => Math.round((parseInt(match[index]!, 16) / 255) * 1e4) / 1e4;
   return [part(1), part(2), part(3)];
+};
+
+/** 色标和背景默认只给舰船和无人机；建筑和其他对象由配置末尾的开关决定（没写时建筑上色、其他不上） */
+export function takesMark(profile: OverviewProfile, kind: SampleKind): boolean {
+  const setting = (name: string) => profile.userSettings.find(([key]) => key === name)?.[1];
+  if (kind === 'structure') return setting('applyOnlyToShips') !== true;
+  return kind !== 'other' || setting('applyToOtherObjects') === true;
+}
+
+/** 背景在游戏里比色标暗：颜色压到 75%，再以 60% 不透明度铺在行上 */
+export const backgroundCss = (hex: string): string => {
+  const rgb = hexToRgb(hex) ?? [0, 0, 0];
+  return `rgb(${rgb.map((part) => Math.round(part * 0.75 * 255)).join(' ')} / 60%)`;
 };
 
 export interface Mark {
@@ -420,10 +144,15 @@ export function shipLabelMarkup(
   object: SampleObject,
   typeName: string,
 ): string {
+  const hideCorporation = profile.userSettings.some(
+    ([key, value]) => key === 'hideCorpTicker' && value === true,
+  );
   return profile.shipLabelOrder
     .map((type) => {
       if (type === 'linebreak') return '\n';
       const label = profile.shipLabels.find((item) => item.type === type);
+      // “驾驶员有联盟时不显示军团简称”
+      if (type === 'corporation' && object.alliance && hideCorporation) return '';
       const value = labelValue(type, object, typeName);
       if (!label?.shown || value === undefined) return '';
       return wrap(label, `${label.pre ?? ''}${value}${label.post ?? ''}`);

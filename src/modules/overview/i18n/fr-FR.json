@@ -156,17 +156,22 @@
     },
     "preview": {
       "title": "Aperçu",
-      "list": "Liste de l'aperçu",
+      "scene": {
+        "small": "Petit groupe",
+        "battle": "Bataille de flottes"
+      },
+      "window": "Vue d’ensemble",
       "space": "Marqueurs dans l'espace",
       "builtin": "Cet onglet utilise un préréglage absent du fichier ; tout est donc affiché ici.",
       "empty": "Ce préréglage n'affiche rien de l'exemple.",
       "showHidden": "Afficher aussi les objets filtrés, estompés",
       "statesOf": "États de {name} dans l'exemple",
-      "note": "Les objets sont des exemples inventés. Cliquez sur un objet pour changer ses états. Icônes, teintes et espacements sont simplifiés par rapport au jeu.",
+      "note": "Ces objets sont inventés ; cliquez sur l’un d’eux pour changer ses états. Les icônes sont celles du jeu. Les teintes, espacements et positions des textes suivent des captures du jeu et peuvent différer légèrement.",
       "why": {
         "type": "Masqué : son groupe n’est pas coché dans le préréglage",
         "state": "Masqué : un de ses états est filtré"
-      }
+      },
+      "allLabels": "Afficher tous les textes (en jeu, seulement au survol ou à la sélection)"
     },
     "error": {
       "tooLarge": "Le fichier est trop volumineux pour être un export d'aperçu.",

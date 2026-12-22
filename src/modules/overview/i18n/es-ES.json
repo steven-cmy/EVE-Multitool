@@ -156,17 +156,22 @@
     },
     "preview": {
       "title": "Vista previa",
-      "list": "Lista de la vista general",
+      "scene": {
+        "small": "Grupo pequeño",
+        "battle": "Batalla de flotas"
+      },
+      "window": "Vista general",
       "space": "Corchetes en el espacio",
       "builtin": "Esta pestaña usa un ajuste que no está en el archivo, así que aquí se muestra todo.",
       "empty": "Este ajuste no muestra nada del ejemplo.",
       "showHidden": "Mostrar también los objetos filtrados, atenuados",
       "statesOf": "Estados de {name} en el ejemplo",
-      "note": "Los objetos son ejemplos inventados. Haz clic en uno para cambiar sus estados. Los iconos, tonos y espacios están simplificados respecto al juego.",
+      "note": "Estos objetos son inventados; pulsa uno para cambiar sus estados. Los iconos son los del juego. Los tonos, espacios y posiciones del texto siguen capturas del juego y pueden variar un poco.",
       "why": {
         "type": "Oculto: su grupo no está marcado en el ajuste",
         "state": "Oculto: uno de sus estados está filtrado"
-      }
+      },
+      "allLabels": "Mostrar todos los textos (en el juego solo al señalar o seleccionar)"
     },
     "error": {
       "tooLarge": "El archivo es demasiado grande para ser una vista general.",

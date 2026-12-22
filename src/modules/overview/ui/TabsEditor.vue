@@ -45,24 +45,32 @@
               <span>{{ $t('overview.tabs.overview') }}</span>
               <n-select
                 :value="profile.tabs[index]!.overview"
-                :options="optionsFor(profile.tabs[index]!.overview, false)"
+                :options="optionsFor(profile.tabs[index]!.overview)"
                 size="small"
                 filterable
                 :placeholder="$t('overview.tabs.unset')"
                 @update:value="(name: string) => change(index, (tab) => (tab.overview = name))"
               />
             </label>
-            <label class="field">
+            <div class="field wide">
               <span>{{ $t('overview.tabs.bracket') }}</span>
+              <n-checkbox
+                :checked="profile.tabs[index]!.bracket === BRACKET_SHOW_ALL"
+                size="small"
+                @update:checked="(on: boolean) => showAll(index, on)"
+                >{{ $t('overview.tabs.showAll') }}</n-checkbox
+              >
               <n-select
+                v-if="profile.tabs[index]!.bracket !== BRACKET_SHOW_ALL"
                 :value="profile.tabs[index]!.bracket"
-                :options="optionsFor(profile.tabs[index]!.bracket, true)"
+                :options="optionsFor(profile.tabs[index]!.bracket)"
                 size="small"
                 filterable
                 :placeholder="$t('overview.tabs.unset')"
+                :aria-label="$t('overview.tabs.bracket')"
                 @update:value="(name: string) => change(index, (tab) => setBracket(tab, name))"
               />
-            </label>
+            </div>
           </div>
         </div>
       </template>
@@ -88,19 +96,24 @@ import ColorField from './ColorField.vue';
 import MarkupColors from './MarkupColors.vue';
 import SortableRows from './SortableRows.vue';
 import type { Edit } from './useEditor';
+import type { ShowAll } from './useShowAll';
 
-const props = defineProps<{ profile: OverviewProfile; active: number; edit: Edit }>();
+const props = defineProps<{
+  profile: OverviewProfile;
+  active: number;
+  edit: Edit;
+  showAll: ShowAll;
+}>();
 const emit = defineEmits<{ activate: [index: number] }>();
 const { t } = useI18n();
 
 const hexOf = (tab: OverviewTab) => (tab.color ? rgbToHex(tab.color) : null);
 
-function optionsFor(current: string | null, bracket: boolean): SelectOption[] {
+function optionsFor(current: string | null): SelectOption[] {
   const options: SelectOption[] = props.profile.presets.map((preset) => ({
     value: preset.name,
     label: plainText(preset.name),
   }));
-  if (bracket) options.unshift({ value: BRACKET_SHOW_ALL, label: t('overview.tabs.showAll') });
   // 引用了客户端内置预设（内容不在文件里）：保留原值，能看到也能换掉
   if (current && !options.some((option) => option.value === current))
     options.push({ value: current, label: t('overview.tabs.builtin', { name: current }) });
@@ -161,10 +174,20 @@ function add() {
   align-items: center;
   gap: var(--s3);
 }
+.field.wide {
+  flex-basis: 300px;
+}
 .field > span {
   flex: none;
   font-size: var(--t-sm);
   color: var(--muted);
+}
+.field :deep(.n-checkbox) {
+  flex: none;
+  white-space: nowrap;
+}
+.field :deep(.n-select) {
+  min-width: 110px;
 }
 .hint {
   margin: 0 0 var(--s4);

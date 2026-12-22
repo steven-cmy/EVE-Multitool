@@ -1,70 +1,87 @@
 <template>
   <aside class="preview" :aria-label="$t('overview.preview.title')">
-    <div class="tabs" role="tablist">
-      <button
-        v-for="(item, index) in profile.tabs"
-        :key="index"
-        type="button"
-        role="tab"
-        :aria-selected="index === active"
-        :class="{ on: index === active }"
-        :style="item.color ? { color: rgbToHex(item.color) } : undefined"
-        @click="emit('activate', index)"
-      >
-        <OverviewMarkup :text="item.name || String(index + 1)" />
-      </button>
-    </div>
+    <n-radio-group v-model:value="scene" size="small" name="overview-scene">
+      <n-radio-button value="small">{{ $t('overview.preview.scene.small') }}</n-radio-button>
+      <n-radio-button value="battle">{{ $t('overview.preview.scene.battle') }}</n-radio-button>
+    </n-radio-group>
 
-    <h3>{{ $t('overview.preview.list') }}</h3>
-    <p v-if="list.kind === 'unknown'" class="hint">{{ $t('overview.preview.builtin') }}</p>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th v-for="column in columns" :key="column">
-              {{ te(`overview.column.${column}`) ? $t(`overview.column.${column}`) : column }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="row in listRows"
-            :key="row.object.id"
-            :class="{ hidden: isHidden(row.listed), selected: row.object.id === selectedID }"
-            :title="isHidden(row.listed) ? $t(`overview.preview.why.${row.listed}`) : undefined"
-            @click="selectedID = row.object.id"
-          >
-            <td
-              v-for="(column, position) in columns"
-              :key="column"
-              :class="{ num: NUMERIC.has(column) }"
+    <div class="window">
+      <div class="title">
+        {{ $t('overview.preview.window') }} (<OverviewMarkup :text="tab?.overview ?? '—'" />)
+      </div>
+      <div class="tabs" role="tablist">
+        <button
+          v-for="(item, index) in profile.tabs"
+          :key="index"
+          type="button"
+          role="tab"
+          :aria-selected="index === active"
+          :class="{ on: index === active }"
+          :style="item.color ? { color: rgbToHex(item.color) } : undefined"
+          @click="emit('activate', index)"
+        >
+          <OverviewMarkup :text="item.name || String(index + 1)" />
+        </button>
+      </div>
+      <p v-if="list.kind === 'unknown'" class="hint inside">{{ $t('overview.preview.builtin') }}</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th v-for="column in columns" :key="column" :class="{ num: NUMERIC.has(column) }">
+                <template v-if="column !== 'ICON'">{{ columnName(column) }}</template>
+                <span v-if="column === 'DISTANCE'" class="sort" aria-hidden="true"></span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in listRows"
+              :key="row.object.id"
+              :class="{ hidden: isHidden(row.listed), selected: row.object.id === selectedID }"
+              :title="isHidden(row.listed) ? $t(`overview.preview.why.${row.listed}`) : undefined"
+              @click="selectedID = row.object.id"
             >
-              <span
-                v-if="position === 0 && row.background"
-                class="fill"
-                :class="{ 'overview-blink': row.background.blink }"
-                :style="{ background: row.background.color }"
-              ></span>
-              <span v-if="column === 'ICON'" class="icon" :class="`is-${row.object.shape}`">
-                <BracketIcon :shape="row.object.shape" />
+              <td
+                v-for="(column, position) in columns"
+                :key="column"
+                :class="{ num: NUMERIC.has(column) }"
+              >
                 <span
-                  v-if="row.flag"
-                  class="flag"
-                  :class="{ 'overview-blink': row.flag.blink }"
-                  :style="{ background: row.flag.color }"
-                  :title="stateName(row.flag.state)"
+                  v-if="position === 0 && row.background"
+                  class="fill"
+                  :class="{ 'overview-blink': row.background.blink }"
+                  :style="{ background: backgroundCss(row.background.color) }"
                 ></span>
-              </span>
-              <span v-else class="cell">{{ cell(row.object, column) }}</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p v-if="listRows.length === 0" class="hint">{{ $t('overview.preview.empty') }}</p>
+                <span v-if="column === 'ICON'" class="icon">
+                  <BracketIcon :icon="row.object.icon" :hostile="row.object.kind === 'npc'" />
+                  <ColorTag
+                    v-if="row.flag"
+                    class="flag"
+                    v-bind="row.flag"
+                    :title="stateName(row.flag.state)"
+                  />
+                </span>
+                <span v-else class="cell">{{ cell(row.object, column) }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="listRows.length === 0" class="hint inside">{{ $t('overview.preview.empty') }}</p>
+      </div>
     </div>
     <n-checkbox v-model:checked="showHidden">{{ $t('overview.preview.showHidden') }}</n-checkbox>
 
     <h3>{{ $t('overview.preview.space') }}</h3>
+    <div class="switches">
+      <n-checkbox
+        :checked="tab?.bracket === BRACKET_SHOW_ALL"
+        :disabled="!tab"
+        @update:checked="(on: boolean) => showAll(active, on)"
+        >{{ $t('overview.tabs.showAll') }}</n-checkbox
+      >
+      <code>bracket: {{ tab?.bracket ?? 'null' }}</code>
+    </div>
     <p v-if="space.kind === 'unknown'" class="hint">{{ $t('overview.preview.builtin') }}</p>
     <div class="space">
       <button
@@ -72,26 +89,27 @@
         :key="row.object.id"
         type="button"
         class="bracket"
-        :class="[`is-${row.object.shape}`, { selected: row.object.id === selectedID }]"
+        :class="{ selected: row.object.id === selectedID }"
         :style="{ left: `${row.object.x}%`, top: `${row.object.y}%` }"
         :aria-label="row.object.pilot ?? typeName(row.object)"
         @click="selectedID = row.object.id"
+        @mouseenter="hoveredID = row.object.id"
+        @mouseleave="hoveredID = undefined"
       >
         <span class="icon">
-          <BracketIcon :shape="row.object.shape" />
-          <span
-            v-if="row.flag"
-            class="flag"
-            :class="{ 'overview-blink': row.flag.blink }"
-            :style="{ background: row.flag.color }"
-          ></span>
+          <BracketIcon :icon="row.object.icon" :hostile="row.object.kind === 'npc'" />
+          <ColorTag v-if="row.flag" class="flag" v-bind="row.flag" />
         </span>
-        <span class="text" :class="{ left: row.object.x > 60 }">
-          <OverviewMarkup v-if="row.object.pilot" :text="row.label" />
-          <template v-else>{{ typeName(row.object) }}</template>
+        <span
+          v-if="allLabels || row.object.id === selectedID || row.object.id === hoveredID"
+          class="text"
+          :class="{ left: row.object.x > 70 }"
+        >
+          <OverviewMarkup :text="labelOf(row.object)" />
         </span>
       </button>
     </div>
+    <n-checkbox v-model:checked="allLabels">{{ $t('overview.preview.allLabels') }}</n-checkbox>
 
     <div v-if="selected" class="states">
       <span>{{
@@ -112,28 +130,36 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
+  backgroundCss,
   formatDistance,
   judgeTarget,
   markOf,
   rgbToHex,
-  SAMPLES,
   shipLabelMarkup,
+  takesMark,
   targetOf,
   visibleColumns,
-  type SampleObject,
   type Verdict,
 } from '@/modules/overview/domain/preview';
-import type { OverviewProfile } from '@/modules/overview/domain/profile';
+import { BRACKET_SHOW_ALL, type OverviewProfile } from '@/modules/overview/domain/profile';
+import { buildBattle, SAMPLES, type SampleObject } from '@/modules/overview/domain/samples';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import BracketIcon from './BracketIcon.vue';
+import ColorTag from './ColorTag.vue';
 import OverviewMarkup from './OverviewMarkup.vue';
 import type { Groups } from './useGroups';
+import type { ShowAll } from './useShowAll';
 
-const props = defineProps<{ profile: OverviewProfile; active: number; groups: Groups }>();
+const props = defineProps<{
+  profile: OverviewProfile;
+  active: number;
+  groups: Groups;
+  showAll: ShowAll;
+}>();
 const emit = defineEmits<{ activate: [index: number] }>();
 const { t, te } = useI18n();
 const names = useTypeNames();
@@ -147,9 +173,16 @@ const NUMERIC = new Set([
   'ANGULARVELOCITY',
 ]);
 
-const objects = ref<SampleObject[]>(structuredClone([...SAMPLES]));
-const selectedID = ref<string>();
+/** 小队：零星几个对象；会战：两百多个挤在一起 */
+const scene = ref<'small' | 'battle'>('small');
+const scenes = ref({ small: structuredClone([...SAMPLES]), battle: buildBattle() });
+const objects = computed<SampleObject[]>(() => scenes.value[scene.value]);
+// 游戏里只有指向或选中的对象才显示文字，所以先选中一艘舰船
+const selectedID = ref<string | undefined>('war');
+const hoveredID = ref<string>();
+watch(scene, (next) => (selectedID.value = next === 'small' ? 'war' : 'ship-0'));
 const showHidden = ref(false);
+const allLabels = ref(false);
 
 const tab = computed(() => props.profile.tabs[props.active]);
 const columns = computed(() => visibleColumns(props.profile, tab.value));
@@ -166,9 +199,10 @@ const rows = computed(() =>
     object,
     listed: judgeTarget(object, list.value),
     inSpace: judgeTarget(object, space.value),
-    flag: markOf(props.profile, 'flag', object.states),
-    background: markOf(props.profile, 'background', object.states),
-    label: shipLabelMarkup(props.profile, object, typeName(object)),
+    ...(takesMark(props.profile, object.kind) && {
+      flag: markOf(props.profile, 'flag', object.states),
+      background: markOf(props.profile, 'background', object.states),
+    }),
   })),
 );
 const listRows = computed(() =>
@@ -176,10 +210,25 @@ const listRows = computed(() =>
     .filter((row) => showHidden.value || !isHidden(row.listed))
     .sort((a, b) => a.object.distance - b.object.distance),
 );
-const spaceRows = computed(() => rows.value.filter((row) => !isHidden(row.inSpace)));
+/** 近的画在远的上面 */
+const spaceRows = computed(() =>
+  rows.value
+    .filter((row) => !isHidden(row.inSpace))
+    .sort((a, b) => b.object.distance - a.object.distance),
+);
+
+/** bracket 旁的文字：舰船按“舰船文字”设置，其他对象是名称；后面跟着距离，沿用文字里没有关闭的样式 */
+const labelOf = (object: SampleObject) => {
+  const name = object.pilot
+    ? shipLabelMarkup(props.profile, object, typeName(object))
+    : typeName(object);
+  return `${name} ${formatDistance(object.distance)}`;
+};
+const columnName = (column: string) =>
+  te(`overview.column.${column}`) ? t(`overview.column.${column}`) : column;
 
 const speed = (value: number | undefined) =>
-  value === undefined ? '—' : value.toLocaleString('en-US');
+  value === undefined ? '-' : value.toLocaleString('en-US');
 
 function cell(object: SampleObject, column: string): string {
   switch (column) {
@@ -205,8 +254,8 @@ function cell(object: SampleObject, column: string): string {
       return speed(object.transversal);
     case 'ANGULARVELOCITY':
       return object.transversal === undefined
-        ? '—'
-        : (object.transversal / object.distance).toFixed(4);
+        ? '-'
+        : (object.transversal / object.distance).toFixed(5);
     default:
       return '';
   }
@@ -233,89 +282,113 @@ h3 {
   margin: var(--s2) 0 0;
   font-size: var(--t-base);
 }
+/* 仿照游戏里的总览窗口 */
+.window {
+  min-width: 0;
+  border: 1px solid #2a2d30;
+  background: linear-gradient(160deg, #24272a, #121416 70%);
+  color: #d6d6d6;
+}
+.title {
+  padding: var(--s2) var(--s4);
+  font-size: 12px;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
+  padding: 0 var(--s2);
 }
 .tabs button {
   padding: var(--s2) var(--s5);
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid transparent;
   background: none;
-  color: var(--text-soft);
+  color: #d6d6d6;
   font: inherit;
-  font-size: var(--t-sm);
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
 }
 .tabs button.on {
-  border-bottom-color: var(--accent);
-  background: var(--accent-soft);
+  border-bottom-color: #d6d6d6;
 }
 .scroll {
-  overflow-x: auto;
-  background: #000;
-  border: 1px solid var(--line-soft);
+  max-height: 420px;
+  overflow: auto;
 }
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--t-sm);
+  font-size: 12px;
   white-space: nowrap;
 }
 th {
-  padding: var(--s1) var(--s4);
-  color: var(--muted);
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: var(--s2) var(--s4);
+  background: #1c1f21;
+  color: #8f9396;
   font-weight: 400;
   text-align: left;
-  border-bottom: 1px solid var(--line-soft);
 }
-tr {
+.sort {
+  display: inline-block;
+  margin-left: var(--s2);
+  border: 4px solid transparent;
+  border-top-width: 0;
+  border-bottom-color: #d6d6d6;
+  vertical-align: 2px;
+}
+tbody tr {
   position: relative;
+  height: 21px;
   cursor: pointer;
 }
-td {
-  padding: 1px var(--s4);
+tbody tr:hover,
+tbody tr.selected {
+  background: rgb(80 130 150 / 25%);
 }
-td.num {
+td {
+  padding: 0 var(--s4);
+  text-shadow: 1px 1px 0 rgb(0 0 0 / 60%);
+}
+.num {
   text-align: right;
 }
 tr.hidden {
   opacity: 0.4;
 }
-tr.selected {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
-}
 /* 整行背景：铺在行上，文字在它上面 */
 .fill {
   position: absolute;
   inset: 0;
-  opacity: 0.45;
 }
 .cell,
 .icon {
   position: relative;
 }
 .icon {
-  display: inline-flex;
-  color: #d8dee4;
-}
-.is-npc .icon,
-.is-npc.icon {
-  color: #e05048;
-}
-.is-wreck .icon,
-.is-wreck.icon {
-  color: #c8b26a;
+  display: inline-block;
+  width: 20px;
+  height: 16px;
+  vertical-align: middle;
 }
 .flag {
   position: absolute;
-  right: -3px;
-  bottom: -1px;
-  width: 8px;
-  height: 8px;
-  border: 1px solid #000;
+  top: 7px;
+  left: 8px;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+code {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
 }
 .space {
   position: relative;
@@ -330,26 +403,42 @@ tr.selected {
   position: absolute;
   width: 16px;
   height: 16px;
+  margin: -8px 0 0 -8px;
   padding: 0;
   border: 0;
   background: none;
-  color: #d8dee4;
+  color: #fff;
   font: inherit;
   font-size: 12px;
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
 }
+.bracket .icon {
+  display: block;
+}
+/* 指向或选中时外面有一圈，并且盖在其他 bracket 上面 */
+.bracket:hover,
 .bracket.selected {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
+  z-index: 1;
+}
+.bracket:hover::before,
+.bracket.selected::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
 }
 .text {
   position: absolute;
   top: 0;
   left: 24px;
   width: max-content;
-  max-width: 260px;
+  max-width: 300px;
+  text-shadow: 1px 1px 1px #000;
+  pointer-events: none;
 }
 .text.left {
   right: 24px;
@@ -360,6 +449,9 @@ tr.selected {
   display: grid;
   gap: var(--s2);
   font-size: var(--t-sm);
+}
+.hint.inside {
+  padding: var(--s2) var(--s4);
 }
 .hint {
   margin: 0;
