@@ -121,6 +121,11 @@ export interface SdePlanet {
   /** 第几颗行星 */
   celestialIndex: number;
   uniqueName?: Localized;
+  typeID?: number;
+  moonIDs?: number[];
+  asteroidBeltIDs?: number[];
+  /** 轨道半径，单位米 */
+  statistics?: { orbitRadius?: number };
 }
 
 /** 卫星和小行星带：`orbitID` 是所属行星，`orbitIndex` 是在这颗行星下的序号 */

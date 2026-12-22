@@ -1,0 +1,110 @@
+{
+  "wormhole": {
+    "title": "虫洞",
+    "kicker": "虫洞星系与虫洞类型",
+    "tab": "虫洞",
+    "openTool": "在虫洞工具中打开",
+    "failed": "虫洞数据加载失败",
+    "retry": "重试",
+    "shattered": "破碎",
+    "count": "{count} / {total} 个星系",
+    "sources": "星系、效应和虫洞属性来自 SDE；SDE 没有固定洞和虫洞来源，这两项用社区资料（{date}）：",
+    "nav": {
+      "systems": "星系",
+      "types": "虫洞类型"
+    },
+    "space": {
+      "high": "高安",
+      "low": "低安",
+      "null": "零安",
+      "pochven": "波赫文",
+      "drifter": "流浪者虫洞"
+    },
+    "filter": {
+      "search": "星系、星座、星域或固定洞代码",
+      "class": "等级",
+      "statics": "固定洞通往",
+      "effect": "效应",
+      "planets": "行星（全部包含）",
+      "shattered": "破碎星系",
+      "yes": "是",
+      "no": "否",
+      "reset": "清除筛选"
+    },
+    "column": {
+      "system": "星系",
+      "class": "等级",
+      "statics": "固定洞",
+      "effect": "效应",
+      "planets": "行星",
+      "constellation": "星域 › 星座"
+    },
+    "effect": {
+      "none": "无效应",
+      "blackHole": "黑洞",
+      "cataclysmic": "激变变星",
+      "magnetar": "磁星",
+      "pulsar": "脉冲星",
+      "redGiant": "红巨星",
+      "wolfRayet": "沃尔夫-拉叶星"
+    },
+    "attribute": {
+      "armorResist": "装甲抗性",
+      "shieldResist": "护盾抗性",
+      "signature": "信号半径",
+      "capRecharge": "电容回充时间",
+      "remoteCap": "远程电容传输量"
+    },
+    "ship": {
+      "small": "驱逐舰及以下",
+      "medium": "战列巡洋舰及以下",
+      "large": "战列舰及以下",
+      "freighter": "货舰及以下",
+      "capital": "可通过旗舰"
+    },
+    "type": {
+      "target": "通往",
+      "k162": "K162 是其他虫洞的出口一侧，通往打开它的那个星系",
+      "origins": "出现在",
+      "lifetime": "存在时间",
+      "hours": "{hours} 小时",
+      "jump": "单次跳跃质量",
+      "mass": "总质量",
+      "regen": "每周期恢复质量",
+      "missing": "没有找到虫洞类型 {code}",
+      "massNote": "每个虫洞的实际总质量会在标称值上下浮动约 10%。",
+      "staticIn": "作为固定洞的星系：{count}",
+      "wandering": "不是任何虫洞星系的固定洞，只会随机出现。",
+      "item": "查看物品详情"
+    },
+    "matrix": {
+      "hint": "行是虫洞出现的地方，列是它通往的地方。",
+      "corner": "从 \\ 到",
+      "unknown": "来源不明："
+    },
+    "system": {
+      "missing": "没有找到虫洞星系 {name}",
+      "staticFacts": "{hours} 小时 · 总质量 {mass} kt · 单次 {jump} kt",
+      "wandering": "可能出现的随机洞",
+      "wanderingNote": "这一等级的星系都可能随机刷出这些虫洞；另外还会出现从别处打开的 K162。",
+      "effectLevel": "{level} 级强度"
+    },
+    "celestials": {
+      "title": "天体",
+      "failed": "天体加载失败",
+      "name": "编号",
+      "type": "类型",
+      "distance": "轨道半径",
+      "moons": "卫星",
+      "star": "恒星"
+    },
+    "activity": {
+      "title": "击杀活跃时段",
+      "failed": "zKillboard 数据加载失败",
+      "none": "近期没有击杀记录",
+      "note": "EVE 时间，按星期和小时统计；描边的是现在。数据来自 zKillboard。",
+      "corporation": "活跃军团",
+      "alliance": "活跃联盟"
+    }
+  }
+}

@@ -97,6 +97,10 @@
       "map": {
         "title": "Star map",
         "desc": "2D and 3D map of New Eden with sovereignty and recent kills, route and jump planning."
+      },
+      "wormhole": {
+        "title": "Wormholes",
+        "desc": "Look up wormhole systems by class, statics, effect and planets, plus where each wormhole type leads, its mass and lifetime."
       }
     },
     "external": {

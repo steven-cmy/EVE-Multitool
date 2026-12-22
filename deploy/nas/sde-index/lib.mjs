@@ -20,6 +20,7 @@ export const FILES = [
   'npc-null-systems.json',
   'system-positions-2d.json',
   'map-universe.json',
+  'wormholes.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;

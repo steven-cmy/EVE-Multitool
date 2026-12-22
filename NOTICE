@@ -62,7 +62,12 @@ terms, and nothing in this project grants any right to it.
    Some formulas and figures (fixtures/*-wiki/) were checked against
    https://wiki.eveuniversity.org/ , whose content is under CC BY-SA.
 
-6. Third-party libraries
+6. Tripwire
+   The wormhole statics and origins in src/modules/wormhole/data/community.json
+   are derived from https://bitbucket.org/daimian/tripwire , which its README and
+   package.json place under the MIT License (same terms as printed in item 4).
+
+7. Third-party libraries
    Libraries bundled into the builds keep their own licenses. The builds carry
    them in third-party-notices.txt (web pages) or THIRD-PARTY-NOTICES*.txt
    (server image and helper app).

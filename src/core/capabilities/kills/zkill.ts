@@ -162,7 +162,7 @@ export function adaptZkillKillmail(raw: RawZkillKillmail): BattleKillmail {
 }
 
 /** `/api/stats/` 支持的实体（这里只列本站用到的） */
-export type ZkillStatsType = 'characterID' | 'corporationID' | 'allianceID';
+export type ZkillStatsType = 'characterID' | 'corporationID' | 'allianceID' | 'solarSystemID';
 
 /** 统计接口返回的部分字段；新角色或没有记录时大多缺省 */
 export interface ZkillStats {
@@ -181,6 +181,13 @@ export interface ZkillStats {
     type: string;
     data: { kills: number; shipTypeID?: number; solarSystemID?: number }[];
   }[];
+  /**
+   * 各星期几（0 = 周日）各小时（EVE 时间）的击杀数。一天可能是 24 项数组，也可能是只列非零小时的对象；
+   * 同级还有 `max`、`days` 两个附带字段
+   */
+  activity?: Record<string, unknown>;
+  /** 近期榜单；没有近期击杀时 values 为空 */
+  topLists?: { type: string; values: { id: number; name: string; kills: number }[] }[];
 }
 
 /** 末尾的 `/kills/` 是榜单排序方式；不写会被 302 重定向 */
