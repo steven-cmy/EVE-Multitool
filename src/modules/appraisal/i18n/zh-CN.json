@@ -78,6 +78,32 @@
     "cancelledNote": "已取消：已估价 {done} / {total} 个物品，其余未计入。",
     "regionalAbove": "比星域均价高 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
     "regionalBelow": "比星域均价低 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
-    "regionalNote": "▲ / ▼ 表示单价高于 / 低于星域均价；星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。数据来源："
+    "regionalNote": "▲ / ▼ 表示单价高于 / 低于星域均价；星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。数据来源：",
+    "share": "分享",
+    "shareHint": "保存这次的估价快照（物品、数量和价格）并复制链接",
+    "copyLink": "复制链接",
+    "linkCopied": "链接已复制",
+    "copyLinkFailed": "无法自动复制，链接：{url}",
+    "shareError": {
+      "offline": "分享需要服务器，目前不可用。",
+      "network": "连不上服务器，请稍后再试。",
+      "tooLarge": "这次的结果太大，无法分享。",
+      "rateLimited": "你所在的网络最近分享太频繁，请稍后再试。",
+      "failed": "分享失败，请稍后再试。"
+    },
+    "snapshot": {
+      "title": "分享的快照",
+      "info": "保存于 {time} · {detail}",
+      "expires": "链接有效期至 {time}",
+      "priceLabel": "价格",
+      "priceThen": "当时价格",
+      "priceLive": "实时价格",
+      "liveNote": "实时价格按本页当前选择的市场和计价方式计算。",
+      "notFound": "找不到这个分享快照，可能已过期或被清除。",
+      "invalid": "这个分享快照无法读取。",
+      "unavailable": "这台服务器没有开启分享快照。",
+      "failed": "分享快照加载失败，请稍后再试。",
+      "failedTitle": "快照未加载"
+    }
   }
 }

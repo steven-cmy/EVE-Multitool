@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useCopyFlash } from '@/shared/ui/copyValue';
 import {
   EMPTY_PRICE,
   formatCompactPrice,
@@ -26,11 +27,17 @@ const props = withDefaults(
     compact?: boolean;
     /** 行内：不撑满容器，用于句子中间 */
     inline?: boolean;
+    /** 单击复制实际数值（不带千分位、币种）；默认不开，放在可点击的行或链接里时会和它们抢点击 */
+    copyable?: boolean;
   }>(),
-  { currency: 'ISK', compact: false, inline: false },
+  { currency: 'ISK', compact: false, inline: false, copyable: false },
 );
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
+const { flashed, copy } = useCopyFlash();
+const onCopy = () => {
+  if (props.copyable) void copy(props.value);
+};
 
 const valid = computed(() => isPrice(props.value));
 const text = computed(() => formatPrice(props.value, locale.value));
@@ -44,7 +51,17 @@ const label = computed(() =>
 </script>
 
 <template>
-  <span class="price" :class="{ 'price--inline': inline }" :aria-label="label">
+  <span
+    class="price"
+    :class="{
+      'price--inline': inline,
+      'price--copy': copyable && valid,
+      'price--flash': flashed,
+    }"
+    :aria-label="label"
+    :title="copyable && valid ? t('app.clickToCopy') : undefined"
+    @click="onCopy"
+  >
     <span v-if="currency" class="price-cur" :data-cur="currency" aria-hidden="true" />
     <span class="price-num num" aria-hidden="true">
       <template v-if="!valid">{{ EMPTY_PRICE }}</template>
@@ -69,6 +86,16 @@ const label = computed(() =>
 }
 .price--inline {
   display: inline-flex;
+}
+.price--copy {
+  cursor: copy;
+}
+.price--copy:hover .price-num {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.price--flash {
+  background: var(--ok-soft);
 }
 .price-cur {
   user-select: none;

@@ -1590,6 +1590,77 @@
           }
         }
       }
+    },
+    "/v1/share/snapshots": {
+      "post": {
+        "tags": [],
+        "summary": "保存一份分享快照，返回随机 id。快照不可修改、不可删除，再保存就是新的 id。",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "已保存",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_kind（类型不在允许列表里）或 bad_data（内容不是 JSON 对象）"
+          },
+          "413": {
+            "description": "too_large：快照超过 1 MiB"
+          },
+          "429": {
+            "description": "rate_limited：同一 IP 每小时的保存次数用完了（SHARE_PER_IP_PER_HOUR）"
+          }
+        }
+      }
+    },
+    "/v1/share/snapshots/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "读一份分享快照。",
+        "operationId": "read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "保存时返回的 12 位 id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareSnapshot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "没有这个 id、已过期或已被清除"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3288,6 +3359,23 @@
           }
         }
       },
+      "ShareCreateRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "快照内容（JSON 对象），序列化后不超过 1 MiB；后端原样保存，不解释"
+          },
+          "kind": {
+            "type": "string",
+            "description": "快照类型，目前只有 `appraisal`"
+          }
+        }
+      },
       "ShareCreated": {
         "type": "object",
         "required": [
@@ -3332,6 +3420,39 @@
           "state": {
             "type": "object",
             "description": "前端的编辑状态，原样保存，序列化后不超过 64 KB"
+          }
+        }
+      },
+      "ShareSnapshot": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "createdAt",
+          "data"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保存时间（秒级时间戳）"
+          },
+          "data": {
+            "type": "object"
+          },
+          "expiresAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "过期时间（秒级时间戳）；没有配置保存天数时为空，此时只会因为存储超限被清除"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
           }
         }
       },
