@@ -730,6 +730,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/share/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 保存一份分享快照，返回随机 id。快照不可修改、不可删除，再保存就是新的 id。 */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/share/snapshots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读一份分享快照。 */
+        get: operations["read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1413,6 +1447,12 @@ export interface components {
             killIds: number[];
             state: Record<string, never>;
         };
+        ShareCreateRequest: {
+            /** @description 快照内容（JSON 对象），序列化后不超过 1 MiB；后端原样保存，不解释 */
+            data: Record<string, never>;
+            /** @description 快照类型，目前只有 `appraisal` */
+            kind: string;
+        };
         ShareCreated: {
             /** @description 10 位随机码 */
             code: string;
@@ -1426,6 +1466,21 @@ export interface components {
             kills?: components["schemas"]["Kill"][];
             /** @description 前端的编辑状态，原样保存，序列化后不超过 64 KB */
             state: Record<string, never>;
+        };
+        ShareSnapshot: {
+            /**
+             * Format: int64
+             * @description 保存时间（秒级时间戳）
+             */
+            createdAt: number;
+            data: Record<string, never>;
+            /**
+             * Format: int64
+             * @description 过期时间（秒级时间戳）；没有配置保存天数时为空，此时只会因为存储超限被清除
+             */
+            expiresAt?: number | null;
+            id: string;
+            kind: string;
         };
         SideStats: {
             /**
@@ -3048,6 +3103,81 @@ export interface operations {
             };
             /** @description 限流闸门关着，按 Retry-After 稍后再来 */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description 已保存 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareCreated"];
+                };
+            };
+            /** @description bad_kind（类型不在允许列表里）或 bad_data（内容不是 JSON 对象） */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description too_large：快照超过 1 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description rate_limited：同一 IP 每小时的保存次数用完了（SHARE_PER_IP_PER_HOUR） */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 保存时返回的 12 位 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 快照 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareSnapshot"];
+                };
+            };
+            /** @description 没有这个 id、已过期或已被清除 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
