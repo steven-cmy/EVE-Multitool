@@ -114,6 +114,15 @@ watch(
   overflow: hidden;
 }
 
+/* 图标按原比例放进固定方框，不被 flex 压扁 */
+.group-item-icon :deep(.n-image),
+.group-item-icon :deep(img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .group-item-body {
   display: flex;
   flex-direction: column;
