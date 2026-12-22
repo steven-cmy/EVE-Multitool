@@ -168,7 +168,11 @@
     "modeCategory": "분류",
     "expand": "펼치기",
     "collapse": "접기",
-    "collapseAll": "모두 접기"
+    "collapseAll": "모두 접기",
+    "tabBrowse": "탐색",
+    "tabQuickbar": "퀵바",
+    "settings": "설정",
+    "byCategory": "카테고리별로 보기"
   },
   "marketBrowser": {
     "tabDetails": "상세",
@@ -182,6 +186,20 @@
     "viewDetails": "상세 보기",
     "compare": "비교",
     "ticker": "가격 티커",
-    "market": "시장"
+    "market": "시장",
+    "openMarket": "이 아이템의 시장 열기(성계)"
+  },
+  "quickbar": {
+    "add": "퀵바에 추가",
+    "inBar": "퀵바에 있음",
+    "remove": "제거",
+    "newFolder": "새 폴더",
+    "newFolderName": "새 폴더",
+    "rename": "이름 바꾸기",
+    "deleteFolder": "폴더 삭제(항목은 최상위로 이동)",
+    "moveTo": "이동",
+    "root": "최상위",
+    "menu": "더 보기",
+    "empty": "퀵바가 비어 있습니다. 아이템 상세에서 “퀵바에 추가”를 누르고 폴더로 정리하세요."
   }
 }

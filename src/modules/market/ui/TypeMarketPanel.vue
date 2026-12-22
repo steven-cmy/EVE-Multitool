@@ -1,8 +1,8 @@
 <template>
   <div v-if="type" class="type-market">
-    <div class="type-market-bar">
-      <span v-if="global" class="market-global">{{ i18n.t('market.globalMarket') }}</span>
-      <MarketLocationPicker v-else universe />
+    <!-- 市场范围（星系 / 星域 / 全宇宙）的选择器在市场页右上角，这里只提示全宇宙市场的物品 -->
+    <div v-if="global" class="type-market-bar">
+      <span class="market-global">{{ i18n.t('market.globalMarket') }}</span>
     </div>
 
     <!-- 子标签只在点开时才挂载，订单与统计请求随之发出（数据层已缓存并合并在途请求） -->
@@ -31,7 +31,6 @@ import { useI18n } from 'vue-i18n';
 import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
 import type { SdeType } from '@/core/sde';
 import { useMarketStore } from '@/shared/market/MarketStore';
-import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
 import MarketOrderList from './MarketOrderList.vue';
 import TypeMarketAnalysis from './TypeMarketAnalysis.vue';
 

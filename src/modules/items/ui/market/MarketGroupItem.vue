@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
-import { getMarketStats, type MarketStats } from '@/core/capabilities/prices';
-import { getType, pickLocale, type SdeType } from '@/core/sde';
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
+import { getMarketStats, getUniverseOrders, type MarketStats } from '@/core/capabilities/prices';
+import { isGlobalMarketType } from '@/core/capabilities/prices/globalMarket';
+import { getVariantIds } from '@/core/sde/fittingIndex';
+import { getType, getTypeDogma, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -28,12 +30,18 @@ const props = defineProps<{ typeId?: number; group?: GroupEntry }>();
 const emit = defineEmits<{ select: [typeId: number, tab: 'description' | 'compare' | 'market'] }>();
 
 const i18n = useI18n();
+const route = useRoute();
+const router = useRouter();
 const langStore = useLanguageStore();
 const market = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const type = ref<SdeType>();
 const stats = ref<MarketStats>();
+/** 详情里有“对比”标签才可点：有属性并且同族变体不止自己 */
+const canCompare = ref(false);
+/** 全宇宙范围的最优卖价 */
+const universe = ref<{ best: number; units: number }>();
 const priceFailed = ref(false);
 const priceLoading = ref(false);
 
@@ -49,8 +57,25 @@ const description = computed(() => {
         .trim()
     : '';
 });
-const best = computed(() => (stats.value && stats.value.sell.orderCount > 0 ? stats.value.sell.best : undefined));
-const units = computed(() => stats.value?.sell.volume ?? 0);
+const best = computed(() => {
+  if (universe.value) return universe.value.best;
+  return stats.value && stats.value.sell.orderCount > 0 ? stats.value.sell.best : undefined;
+});
+const units = computed(() => universe.value?.units ?? stats.value?.sell.volume ?? 0);
+
+/** 物品名称和图标的真实地址：当前页的详情（描述）；点击时由父级切换，不整页跳转 */
+const detailHref = computed(() =>
+  props.typeId === undefined
+    ? undefined
+    : router.resolve({ query: { ...route.query, type: String(props.typeId), tab: 'description' } }).href,
+);
+
+/** 最优价：打开该物品的市场标签，范围切到“星系”（交易中心）这一档 */
+const openMarketBySystem = () => {
+  if (props.typeId === undefined) return;
+  if (market.mode !== 'hub') market.setMode('hub');
+  emit('select', props.typeId, 'market');
+};
 
 let token = 0;
 const load = async () => {
@@ -60,10 +85,30 @@ const load = async () => {
   priceLoading.value = true;
   priceFailed.value = false;
   stats.value = undefined;
+  universe.value = undefined;
   try {
     type.value = await getType(id);
-    const result = await getMarketStats(market.location, id);
-    if (mine === token) stats.value = result;
+    void Promise.all([getTypeDogma(id), getVariantIds(id)])
+      .then(([dogma, variants]) => {
+        if (mine === token) canCompare.value = (dogma?.dogmaAttributes.length ?? 0) > 0 && variants.length > 1;
+      })
+      .catch(() => {
+        if (mine === token) canCompare.value = false;
+      });
+    if (market.mode === 'universe' && !isGlobalMarketType(id)) {
+      // 全宇宙：合并已采集星域的卖单，取最低价（合同行不算）
+      const { orders } = await getUniverseOrders(id);
+      const sells = orders.filter((order) => !order.is_buy_order && !order.contract);
+      if (mine === token && sells.length > 0) {
+        universe.value = {
+          best: Math.min(...sells.map((order) => order.price)),
+          units: sells.reduce((sum, order) => sum + order.volume_remain, 0),
+        };
+      }
+    } else {
+      const result = await getMarketStats(market.location, id);
+      if (mine === token) stats.value = result;
+    }
   } catch {
     if (mine === token) priceFailed.value = true;
   } finally {
@@ -71,7 +116,14 @@ const load = async () => {
   }
 };
 watch(
-  () => [props.typeId, market.location.regionId, market.location.stationId] as const,
+  () =>
+    [
+      props.typeId,
+      market.location.regionId,
+      market.location.stationId,
+      market.mode,
+      market.universeTab,
+    ] as const,
   load,
   { immediate: true },
 );
@@ -81,9 +133,16 @@ watch(
   <!-- 分组：整行就是链接；物品：普通卡片加三个按钮 -->
   <component :is="group ? RouterLink : 'article'" class="group-item" :class="{ 'is-link': group }" :to="group?.to">
     <header class="group-item-head">
-      <span v-if="typeId !== undefined" class="group-item-icon" aria-hidden="true">
+      <a
+        v-if="typeId !== undefined"
+        class="group-item-icon"
+        :href="detailHref"
+        tabindex="-1"
+        aria-hidden="true"
+        @click.prevent="emit('select', typeId, 'description')"
+      >
         <TypeImage :typeid="typeId" />
-      </span>
+      </a>
       <CrumbIcon
         v-else-if="group"
         class="group-item-icon"
@@ -91,7 +150,16 @@ watch(
         :icon-type-id="group.iconTypeId"
         :size="48"
       />
-      <h3 class="group-item-name">{{ name }}</h3>
+      <h3 class="group-item-name">
+        <a
+          v-if="typeId !== undefined"
+          class="group-item-name-link"
+          :href="detailHref"
+          @click.prevent="emit('select', typeId, 'description')"
+          >{{ name }}</a
+        >
+        <template v-else>{{ name }}</template>
+      </h3>
     </header>
     <div class="group-item-body">
       <p v-if="description" class="group-item-desc">{{ description }}</p>
@@ -99,7 +167,15 @@ watch(
         <span class="group-item-label">{{ i18n.t('marketBrowser.bestPrice') }}</span>
         <n-skeleton v-if="priceLoading" text style="width: 8rem" />
         <span v-else-if="priceFailed" class="group-item-muted">{{ i18n.t('marketBrowser.priceFailed') }}</span>
-        <PriceText v-else-if="best !== undefined" :value="best" inline />
+        <a
+          v-else-if="best !== undefined"
+          class="group-item-price-link"
+          href="#"
+          :title="i18n.t('marketBrowser.openMarket')"
+          @click.prevent="openMarketBySystem"
+        >
+          <PriceText :value="best" inline />
+        </a>
         <span v-else class="group-item-muted">{{ i18n.t('marketBrowser.noSellOrders') }}</span>
         <span v-if="best !== undefined" class="group-item-muted">
           {{ i18n.t('marketBrowser.units', { count: formatQuantity(units, i18n.locale.value) }) }}
@@ -110,7 +186,12 @@ watch(
           <button type="button" class="group-btn" @click="emit('select', typeId, 'description')">
             {{ i18n.t('marketBrowser.viewDetails') }}
           </button>
-          <button type="button" class="group-btn" @click="emit('select', typeId, 'compare')">
+          <button
+            type="button"
+            class="group-btn"
+            :disabled="!canCompare"
+            @click="emit('select', typeId, 'compare')"
+          >
             {{ i18n.t('marketBrowser.compare') }}
           </button>
           <button type="button" class="group-btn group-btn-primary" @click="emit('select', typeId, 'market')">
@@ -183,6 +264,20 @@ watch(
   font-weight: 600;
 }
 
+.group-item-name-link,
+.group-item-price-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.group-item-name-link:hover,
+.group-item-name-link:focus-visible,
+.group-item-price-link:hover,
+.group-item-price-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .group-item-desc {
   margin: 0;
   color: var(--muted);
@@ -225,6 +320,12 @@ watch(
 .group-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.group-btn:disabled {
+  border-color: var(--line-soft);
+  color: var(--dim);
+  cursor: not-allowed;
 }
 
 .group-btn-primary {

@@ -168,7 +168,11 @@
     "modeCategory": "Categories",
     "expand": "Expand",
     "collapse": "Collapse",
-    "collapseAll": "Collapse all"
+    "collapseAll": "Collapse all",
+    "tabBrowse": "Browse",
+    "tabQuickbar": "Quickbar",
+    "settings": "Settings",
+    "byCategory": "Show by category"
   },
   "marketBrowser": {
     "tabDetails": "Details",
@@ -182,6 +186,20 @@
     "viewDetails": "View details",
     "compare": "Compare",
     "ticker": "Price ticker",
-    "market": "Market"
+    "market": "Market",
+    "openMarket": "Open this item's market (system)"
+  },
+  "quickbar": {
+    "add": "Add to quickbar",
+    "inBar": "In quickbar",
+    "remove": "Remove",
+    "newFolder": "New folder",
+    "newFolderName": "New folder",
+    "rename": "Rename",
+    "deleteFolder": "Delete folder (items move to the root)",
+    "moveTo": "Move to",
+    "root": "Root",
+    "menu": "More actions",
+    "empty": "The quickbar is empty. Use “Add to quickbar” in an item’s details, then organize with folders."
   }
 }

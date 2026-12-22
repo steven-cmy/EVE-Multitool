@@ -2,13 +2,13 @@
   <div class="market-location">
     <n-radio-group :value="shownMode" size="small" @update:value="onMode">
       <n-radio-button value="hub">
-        {{ i18n.t('market.hub') }}
+        {{ i18n.t('market.scope.system') }}
       </n-radio-button>
       <n-radio-button value="region">
-        {{ i18n.t('market.region') }}
+        {{ i18n.t('market.scope.region') }}
       </n-radio-button>
       <n-radio-button v-if="universe" value="universe">
-        {{ i18n.t('market.universe') }}
+        {{ i18n.t('market.scope.universe') }}
       </n-radio-button>
     </n-radio-group>
 

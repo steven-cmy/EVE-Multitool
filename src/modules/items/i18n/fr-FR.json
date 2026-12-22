@@ -168,7 +168,11 @@
     "modeCategory": "Catégories",
     "expand": "Développer",
     "collapse": "Réduire",
-    "collapseAll": "Tout replier"
+    "collapseAll": "Tout replier",
+    "tabBrowse": "Parcourir",
+    "tabQuickbar": "Barre rapide",
+    "settings": "Paramètres",
+    "byCategory": "Afficher par catégorie"
   },
   "marketBrowser": {
     "tabDetails": "Détails",
@@ -182,6 +186,20 @@
     "viewDetails": "Voir les détails",
     "compare": "Comparer",
     "ticker": "Bandeau des prix",
-    "market": "Marché"
+    "market": "Marché",
+    "openMarket": "Ouvrir le marché de l'objet (système)"
+  },
+  "quickbar": {
+    "add": "Ajouter à la barre rapide",
+    "inBar": "Dans la barre rapide",
+    "remove": "Retirer",
+    "newFolder": "Nouveau dossier",
+    "newFolderName": "Nouveau dossier",
+    "rename": "Renommer",
+    "deleteFolder": "Supprimer le dossier (les objets retournent à la racine)",
+    "moveTo": "Déplacer vers",
+    "root": "Racine",
+    "menu": "Plus d’actions",
+    "empty": "La barre rapide est vide. Utilisez « Ajouter à la barre rapide » dans les détails d’un objet, puis classez-les en dossiers."
   }
 }

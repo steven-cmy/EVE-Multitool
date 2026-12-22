@@ -265,6 +265,18 @@
       "structureIn": "玩家建筑 · {system}"
     },
     "universeLive": "实时：{count} 个星域（约 {minutes} 分钟前）",
-    "universeSnapshot": "快照：{count} 个星域（约 {minutes} 分钟前）"
+    "universeSnapshot": "快照：{count} 个星域（约 {minutes} 分钟前）",
+    "scope": {
+      "system": "星系",
+      "region": "星域",
+      "universe": "全宇宙"
+    },
+    "defaultLocation": {
+      "title": "默认位置",
+      "auto": "自动（已登录用角色位置，否则 Jita）",
+      "login": "未登录，暂用 Jita。",
+      "scope": "还没授权读取角色位置，暂用 Jita。",
+      "grant": "去授权"
+    }
   }
 }

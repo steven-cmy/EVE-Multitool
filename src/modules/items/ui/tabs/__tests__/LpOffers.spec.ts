@@ -80,7 +80,7 @@ describe('LpOffersTab', () => {
     return wrapper;
   };
 
-  it('合并军团，多于三个收进 +N，没有 AK 时不显示 AK 列', async () => {
+  it('合并军团，全部列出不收起，没有 AK 时不显示 AK 列', async () => {
     const offers = [1, 2, 3, 4, 5].map((corporationId) => ({
       offerId: 1,
       corporationId,
@@ -94,8 +94,8 @@ describe('LpOffersTab', () => {
     const wrapper = await render();
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
     expect(wrapper.text()).toContain('Corp 3');
-    expect(wrapper.text()).not.toContain('Corp 4');
-    expect(wrapper.text()).toContain('+2');
+    expect(wrapper.text()).toContain('Corp 5');
+    expect(wrapper.text()).not.toContain('+2');
     expect(wrapper.text()).toContain('Item 2506');
     expect(wrapper.findAll('th').map((th) => th.text())).not.toContain('AK');
   });

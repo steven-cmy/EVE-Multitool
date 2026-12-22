@@ -12,10 +12,11 @@
       <header class="panel-head">
         <span class="panel-kicker">{{ $t('market.kicker') }}</span>
         <h1>{{ title }}</h1>
-        <span v-if="tab === 'groups' && entryCount" class="spacer" />
         <span v-if="tab === 'groups' && entryCount" class="panel-count">
           {{ $t('types.itemsCount', { count: entryCount }) }}
         </span>
+        <span class="spacer" />
+        <MarketLocationPicker universe class="panel-location" />
       </header>
 
       <n-tabs v-model:value="tab" type="line" class="market-tabs" :animated="false">
@@ -42,6 +43,13 @@
                   </n-tooltip>
                   <n-button v-if="isShip" size="small" tag="a" :href="fittingLink" target="_blank" rel="noopener">
                     {{ $t('types.openInFitting') }}
+                  </n-button>
+                  <n-button
+                    size="small"
+                    :disabled="quickbar.has(selectedType.typeID)"
+                    @click="quickbar.add(selectedType.typeID)"
+                  >
+                    {{ quickbar.has(selectedType.typeID) ? $t('quickbar.inBar') : $t('quickbar.add') }}
                   </n-button>
                   <TypeRawData :type="selectedType" />
                 </div>
@@ -133,6 +141,9 @@ import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Eye, EyeOff } from '@vicons/tabler';
+import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
+import { applyDefaultLocation } from '@/shared/market/defaultLocation';
+import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import TypeRawData from '@/modules/items/ui/TypeRawData.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 
@@ -155,6 +166,8 @@ const parents = ref<SdeMarketGroup[]>([]);
 const children = ref<SdeMarketGroup[]>([]);
 const typeIds = ref<number[]>([]);
 const representatives = ref<RepresentativeTypes>();
+const quickbar = useQuickbarStore();
+void applyDefaultLocation();
 const route = useRoute();
 const router = useRouter();
 
@@ -283,6 +296,10 @@ getRepresentativeTypes()
 <style scoped>
 .spacer {
   flex: 1;
+}
+
+.panel-location {
+  flex: none;
 }
 
 .panel-count {

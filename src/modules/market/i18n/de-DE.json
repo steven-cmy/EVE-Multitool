@@ -265,6 +265,18 @@
       "structureIn": "Spielerstruktur · {system}"
     },
     "universeLive": "live: {count} Regionen (vor etwa {minutes} Min.)",
-    "universeSnapshot": "Abbild: {count} Regionen (vor etwa {minutes} Min.)"
+    "universeSnapshot": "Abbild: {count} Regionen (vor etwa {minutes} Min.)",
+    "scope": {
+      "system": "System",
+      "region": "Region",
+      "universe": "Universum"
+    },
+    "defaultLocation": {
+      "title": "Standardort",
+      "auto": "Automatisch (Charakterposition bei Anmeldung, sonst Jita)",
+      "login": "Nicht angemeldet; Jita wird verwendet.",
+      "scope": "Standortzugriff nicht erteilt; Jita wird verwendet.",
+      "grant": "Autorisieren"
+    }
   }
 }

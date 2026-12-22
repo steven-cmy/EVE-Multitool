@@ -168,7 +168,11 @@
     "modeCategory": "Kategorien",
     "expand": "Aufklappen",
     "collapse": "Zuklappen",
-    "collapseAll": "Alle einklappen"
+    "collapseAll": "Alle einklappen",
+    "tabBrowse": "Durchsuchen",
+    "tabQuickbar": "Schnellleiste",
+    "settings": "Einstellungen",
+    "byCategory": "Nach Kategorie anzeigen"
   },
   "marketBrowser": {
     "tabDetails": "Details",
@@ -182,6 +186,20 @@
     "viewDetails": "Details ansehen",
     "compare": "Vergleichen",
     "ticker": "Preisticker",
-    "market": "Markt"
+    "market": "Markt",
+    "openMarket": "Markt dieses Gegenstands öffnen (System)"
+  },
+  "quickbar": {
+    "add": "Zur Schnellleiste",
+    "inBar": "In der Schnellleiste",
+    "remove": "Entfernen",
+    "newFolder": "Neuer Ordner",
+    "newFolderName": "Neuer Ordner",
+    "rename": "Umbenennen",
+    "deleteFolder": "Ordner löschen (Inhalt wandert ins Hauptverzeichnis)",
+    "moveTo": "Verschieben nach",
+    "root": "Hauptverzeichnis",
+    "menu": "Weitere Aktionen",
+    "empty": "Die Schnellleiste ist leer. Nutze „Zur Schnellleiste“ in den Details eines Objekts und ordne sie in Ordnern."
   }
 }

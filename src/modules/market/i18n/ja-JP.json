@@ -265,6 +265,18 @@
       "structureIn": "プレイヤー建造物 · {system}"
     },
     "universeLive": "リアルタイム：{count} リージョン（約 {minutes} 分前）",
-    "universeSnapshot": "スナップショット：{count} リージョン（約 {minutes} 分前）"
+    "universeSnapshot": "スナップショット：{count} リージョン（約 {minutes} 分前）",
+    "scope": {
+      "system": "星系",
+      "region": "リージョン",
+      "universe": "全宇宙"
+    },
+    "defaultLocation": {
+      "title": "既定の場所",
+      "auto": "自動（ログイン中はキャラクターの現在地、未ログインはジタ）",
+      "login": "未ログインのためジタを使用します。",
+      "scope": "現在地の読み取りが未許可のためジタを使用します。",
+      "grant": "許可する"
+    }
   }
 }

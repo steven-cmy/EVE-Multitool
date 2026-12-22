@@ -265,6 +265,18 @@
       "structureIn": "Structure de joueur · {system}"
     },
     "universeLive": "en direct : {count} régions (il y a environ {minutes} min)",
-    "universeSnapshot": "instantané : {count} régions (il y a environ {minutes} min)"
+    "universeSnapshot": "instantané : {count} régions (il y a environ {minutes} min)",
+    "scope": {
+      "system": "Système",
+      "region": "Région",
+      "universe": "Univers"
+    },
+    "defaultLocation": {
+      "title": "Emplacement par défaut",
+      "auto": "Auto (position du personnage si connecté, sinon Jita)",
+      "login": "Non connecté ; Jita est utilisé.",
+      "scope": "Accès à la position non autorisé ; Jita est utilisé.",
+      "grant": "Autoriser"
+    }
   }
 }
