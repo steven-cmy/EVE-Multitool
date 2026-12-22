@@ -287,8 +287,9 @@ mod tests {
         store.put("new", "appraisal", "{}", 900).await.unwrap();
         assert!(store.get("old", 999).await.unwrap().is_some());
         assert!(store.get("old", 1000).await.unwrap().is_none());
-        assert_eq!(store.sweep(1900).await.unwrap(), 1);
         assert!(store.get("new", 1899).await.unwrap().is_some());
+        assert_eq!(store.sweep(1899).await.unwrap(), 0);
+        assert_eq!(store.sweep(1900).await.unwrap(), 1);
         assert!(store.get("new", 1900).await.unwrap().is_none());
         assert_eq!(store.totals().await.unwrap().snapshots, 0);
     }
@@ -309,7 +310,8 @@ mod tests {
 
     #[tokio::test]
     async fn over_capacity_removes_the_least_recently_opened_first() {
-        let store = ShareStore::in_memory(5000, None);
+        // 每份压缩后约 1.3 KB：放得下两份，放不下三份
+        let store = ShareStore::in_memory(3200, None);
         store
             .put("a", "appraisal", &noisy(1, 2000), 100)
             .await
@@ -330,7 +332,7 @@ mod tests {
         );
         assert!(store.get("a", 1200).await.unwrap().is_some());
         assert!(store.get("c", 1200).await.unwrap().is_some());
-        assert!(store.totals().await.unwrap().bytes <= 5000);
+        assert!(store.totals().await.unwrap().bytes <= 3200);
     }
 
     #[tokio::test]
