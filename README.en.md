@@ -42,7 +42,7 @@ Listed in the order of the site navigation.
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand ; or list all battles of an alliance or corporation over a period (zKillboard and ESI data)
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
 - **Intel** (`/intel`): public profile, employment history and combat picture (favourite ships, usual places, common fits) of a character, corporation or alliance by name or ID, using public data only (ESI, zKillboard, EveWho)
-- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns and ship labels with a live preview drawn like the game, for a small gang or a fleet battle, then export it for the game; it can also edit the “always show ship text” line of the client’s `prefs.ini`; it can list item groups no preset covers yet
+- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns and ship labels with a live preview drawn like the game, for a small gang or a fleet battle, then export it for the game; Chrome and Edge can save straight back to the opened file. It can also give you a PowerShell command that edits the “always show ship text” line of the client’s `prefs.ini`; it can list item groups no preset covers yet
 
 ### Navigation and time
 
@@ -112,12 +112,12 @@ The Docker build generates the SDE index itself, so it needs network access.
 
 The image does not have to be rebuilt to point it at your own domain or SSO application. On start, the container writes `/config.js` from these environment variables; the front end prefers them and falls back to the build-time `VITE_*` defaults for anything not set. With none set, behaviour is exactly the same as before.
 
-| Variable | Meaning | Build-time default |
-| --- | --- | --- |
-| `EVE_SSO_CLIENT_ID` | EVE SSO `client_id` (public; the callback URL is always `https://<your domain>/sso/callback`) | `VITE_EVE_ESI_CLIENT_ID` |
-| `EVE_STATUS_URL` | Footer status page link | `VITE_STATUS_URL` |
-| `EVE_BACKEND_BASE` | Backend address, no trailing slash | `VITE_BACKEND_BASE` |
-| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | Item icon services | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
+| Variable                                                   | Meaning                                                                                       | Build-time default                                           |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `EVE_SSO_CLIENT_ID`                                        | EVE SSO `client_id` (public; the callback URL is always `https://<your domain>/sso/callback`) | `VITE_EVE_ESI_CLIENT_ID`                                     |
+| `EVE_STATUS_URL`                                           | Footer status page link                                                                       | `VITE_STATUS_URL`                                            |
+| `EVE_BACKEND_BASE`                                         | Backend address, no trailing slash                                                            | `VITE_BACKEND_BASE`                                          |
+| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | Item icon services                                                                            | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
 
 ```bash
 docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<your client id> eve-multitool
@@ -278,14 +278,14 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 
 ## Documentation
 
-| Document | Content |
-|---|---|
-| [Backend deployment](deploy/nas/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
-| [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md)) | URLs, styles, sizes and badges of the backend icon API |
-| [Log helper](helper/README.md) | The small local program that passes game logs to the browser |
-| [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |
-| [Hand-computed manufacturing fixtures](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing |
-| [Icon generator origin](server/vendor/turtletools/VENDOR.md) | The bundled third-party generator: version and how to update |
+| Document                                                                                                                      | Content                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [Backend deployment](deploy/nas/README.md) (Chinese)                                                                          | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
+| [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md))                              | URLs, styles, sizes and badges of the backend icon API                                              |
+| [Log helper](helper/README.md)                                                                                                | The small local program that passes game logs to the browser                                        |
+| [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese)                              | Test data for industry calculations, checked against game screenshots                               |
+| [Hand-computed manufacturing fixtures](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing                                               |
+| [Icon generator origin](server/vendor/turtletools/VENDOR.md)                                                                  | The bundled third-party generator: version and how to update                                        |
 
 ## Special thanks
 

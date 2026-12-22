@@ -8,10 +8,13 @@
     "redo": "Wiederholen",
     "fileName": "Dateiname",
     "export": "YAML exportieren",
+    "save": "In {name} speichern",
+    "saveChanged": "{name} wurde nach dem Öffnen von einem anderen Programm geändert. Es wurde nichts gespeichert.",
+    "saveAnyway": "Trotzdem überschreiben",
     "intro": "Bearbeite ein aus dem Spiel exportiertes Übersichtsprofil: Tabs, Inhalt der Voreinstellungen, Farben, Spalten und den Text neben Schiffen im All. Die Vorschau ändert sich sofort mit.",
     "step1": "Öffne im Spiel die Übersichtseinstellungen und exportiere sie. Die Datei liegt in Dokumente\\EVE\\Overview.",
     "step2": "Importiere die .yaml-Datei hier oder ziehe sie auf diese Seite.",
-    "step3": "Exportiere nach dem Bearbeiten, lege die Datei in denselben Ordner und importiere sie im Spiel. Behalte den ursprünglichen Export als Sicherung.",
+    "step3": "Danach in denselben Ordner speichern oder exportieren und im Spiel importieren. Bewahre eine eigene Kopie des ursprünglichen Exports auf.",
     "privacy": "Die Datei wird nur in deinem Browser gelesen, der Entwurf bleibt ebenfalls dort.",
     "delete": "Löschen",
     "retry": "Erneut versuchen",
@@ -182,15 +185,20 @@
       "same": "Wie in der Datei.",
       "wrong": "Das sieht nicht wie die prefs.ini des Clients aus und wurde nicht gelesen.",
       "how": "Wo diese Option steht und wie man sie ändert",
-      "where": "Sie steht nicht in der Übersichtsdatei, sondern in der prefs.ini jedes Client-Profils. Das Standardprofil liegt hier (andere heißen settings_Name daneben):",
-      "replace": "Spiel-Client schließen, Datei hier öffnen, Schalter umlegen, herunterladen und das Original ersetzen. Oder die Zeile kopieren und selbst ans Ende setzen. Eine Webseite kann die Datei nicht direkt überschreiben.",
-      "warning": "Das Spiel unterstützt diese Option nicht offiziell, und so viel Text kann in einer Flottenschlacht die Bildrate senken. Die Datei wird nur im Browser gelesen und nicht gespeichert."
+      "where": "Sie steht nicht in der Übersichtsdatei, sondern in der prefs.ini jedes Client-Profils. Browser erlauben Webseiten nicht, Dateien an diesem Ort zu überschreiben:",
+      "warning": "Das Spiel unterstützt diese Option nicht offiziell, und so viel Text kann in einer Flottenschlacht die Bildrate senken. Die Datei wird nur im Browser gelesen und nicht gespeichert.",
+      "command": "PowerShell-Befehl kopieren",
+      "profile": "Client-Profil",
+      "run": "Spiel schließen, Befehl in PowerShell einfügen und ausführen. Er fügt die Zeile passend zum Schalter hinzu oder entfernt sie und behält eine prefs.ini.bak.",
+      "manual": "Lieber von Hand? prefs.ini öffnen, die geänderte Datei herunterladen und das Original ersetzen, oder die Zeile selbst ans Ende setzen."
     },
     "error": {
       "tooLarge": "Die Datei ist zu groß für einen Übersichtsexport.",
       "syntax": "Die Datei ist kein gültiges YAML: {detail}",
       "notOverview": "Das ist kein Übersichtsexport: keine Übersichtseinstellungen gefunden.",
-      "section": "Der Abschnitt „{detail}“ hat ein unerwartetes Format. Nichts wurde geändert."
+      "section": "Der Abschnitt „{detail}“ hat ein unerwartetes Format. Nichts wurde geändert.",
+      "denied": "Schreiben in {name} wurde nicht erlaubt; es wurde nichts gespeichert.",
+      "failed": "{name} konnte nicht geschrieben werden; es wurde nichts gespeichert. Nutze stattdessen den YAML-Export."
     },
     "starter": {
       "all": "Alles",

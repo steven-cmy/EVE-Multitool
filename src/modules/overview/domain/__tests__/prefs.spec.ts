@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   bytesToText,
+  cleanProfileName,
   looksLikePrefs,
   readShipText,
   SHIP_TEXT_LINE,
+  shipTextCommand,
   textToBytes,
   writeShipText,
 } from '../prefs';
@@ -43,6 +45,14 @@ describe('prefs.ini 的舰船文字选项', () => {
     ]);
     const back = textToBytes(writeShipText(writeShipText(bytesToText(bytes), true), false));
     expect([...back]).toEqual([...bytes]);
+  });
+
+  it('命令只有一行，配置名里的特殊字符不会混进去', () => {
+    expect(shipTextCommand(true, '')).toContain('\\settings_Default\\prefs.ini');
+    expect(shipTextCommand(true, '')).toContain(`'${SHIP_TEXT_LINE}'`);
+    expect(shipTextCommand(false, '')).not.toContain(SHIP_TEXT_LINE);
+    expect(shipTextCommand(true, 'a')).not.toMatch(/[\r\n]/);
+    expect(cleanProfileName(`a"; rm $x '*[1]\\..\\主号`)).toBe('a rm x 1..主号');
   });
 
   it('认得出选错的文件', () => {
