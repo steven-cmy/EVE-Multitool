@@ -32,7 +32,7 @@ import TypeCompare from './TypeCompare.vue';
 import TypeSkills from './TypeSkills.vue';
 import TypeRawData from './TypeRawData.vue';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
-import { SHOW_TYPE_ID } from '@/shared/type/showTypeId';
+import { SHOW_UNPUBLISHED } from '@/shared/type/showUnpublished';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -49,7 +49,7 @@ const props = defineProps({
 });
 
 // 详情页里（所有标签）的物品名后面都带 typeID 角标
-provide(SHOW_TYPE_ID, true);
+provide(SHOW_UNPUBLISHED, true);
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 

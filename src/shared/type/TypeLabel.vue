@@ -6,7 +6,7 @@
     :class="{ 'type-label-link': linked }"
   >
     <img v-if="showIcon && icon" :src="icon" alt="" loading="lazy" class="type-label-icon" />
-    <span>{{ name }}<TypeIdTag v-if="showTypeId && typeId > 0" :type-id="typeId" /></span>
+    <span>{{ name }}<TypeIdTag v-if="showUnpublished && typeId > 0" :type-id="typeId" /></span>
   </component>
 </template>
 
@@ -15,7 +15,7 @@ import { computed, inject } from 'vue';
 import { RouterLink } from 'vue-router';
 import { getImageUrl } from '@/core/images';
 import TypeIdTag from './TypeIdTag.vue';
-import { SHOW_TYPE_ID } from './showTypeId';
+import { SHOW_UNPUBLISHED } from './showUnpublished';
 
 /**
  * 全站统一的“物品名”组件：可选图标，默认链接到物品详情页（/type/:typeid）。
@@ -35,7 +35,7 @@ const props = withDefaults(
   { icon: true, link: true, newTab: false },
 );
 
-const showTypeId = inject(SHOW_TYPE_ID, false);
+const showUnpublished = inject(SHOW_UNPUBLISHED, false);
 const showIcon = computed(() => props.icon);
 const linked = computed(() => props.link && Number.isInteger(props.typeId) && props.typeId > 0);
 

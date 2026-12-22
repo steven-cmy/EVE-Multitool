@@ -1,6 +1,6 @@
 <template>
-  <span class="type-id-tag"
-    ><sup class="type-id-number num">{{ typeId }}</sup
+  <span v-if="showId || unpublished" class="type-id-tag"
+    ><sup v-if="showId" class="type-id-number num">{{ typeId }}</sup
     ><n-icon
       v-if="unpublished"
       class="type-id-unpublished"
@@ -18,10 +18,11 @@ import { EyeOff } from '@vicons/tabler';
 import { getSearchRowMap } from '@/core/sde';
 
 /**
- * 跟在物品名后面的小标记：typeID 角标，未发布的物品再加一个划线眼睛。
+ * 跟在物品名后面的小标记：未发布的物品加一个划线眼睛；
+ * `showId` 再加 typeID 角标，只给详情页标题处的主条目用。
  * 没给 `published` 时查搜索索引（只收已发布物品）；索引取不到就不显示眼睛。
  */
-const props = withDefaults(defineProps<{ typeId: number; published?: boolean }>(), {
+const props = withDefaults(defineProps<{ typeId: number; published?: boolean; showId?: boolean }>(), {
   published: undefined,
 });
 
