@@ -395,7 +395,7 @@ const restrictionRows = (stats: FitStats): Row[] => {
   if (!restrictions) {
     return [];
   }
-  const flags = (['warp', 'dock', 'tether', 'assistance', 'ewarImmune'] as const)
+  const flags = (['warp', 'dock', 'tether', 'cloak', 'assistance', 'ewarImmune'] as const)
     .filter((key) => restrictions[key])
     .map((key) => i18n.t(`fitting.rows.restriction.${key}`));
   const { noJumpOrCloak, immobile } = restrictions.afterFire;

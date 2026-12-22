@@ -57,4 +57,40 @@ describe('模块开启时的限制', () => {
       afterFire: { noJumpOrCloak: 300, immobile: 30 },
     });
   });
+
+  it('侦察连接器：最高速度不超过 4000 m/s，无法隐形', () => {
+    const fast = [
+      '[Stiletto, t]',
+      'Overdrive Injector System II',
+      'Overdrive Injector System II',
+      'Nanofiber Internal Structure II',
+      '',
+      '5MN Microwarpdrive II',
+      'Entosis Link II',
+      '',
+      '',
+      'Small Polycarbon Engine Housing II',
+      'Small Polycarbon Engine Housing II',
+      '',
+    ].join('\n');
+    const speedOf = (active: string[]) => {
+      const loaded = post_load({ ...load_eft(fast), environment: { security: 'null_sec' } } as Fit);
+      return computeFit(
+        {
+          ...loaded,
+          items: loaded.items.map((item) =>
+            ['high', 'medium', 'low'].includes(item.slot.type)
+              ? { ...item, state: active.includes(String(item.type_id)) ? 'active' : 'online' }
+              : item,
+          ),
+        },
+        { validate: false },
+      ).stats;
+    };
+    // 5MN MWD II = 440，Entosis Link II = 34595
+    expect(speedOf(['440']).maxSpeed).toBeGreaterThan(4000);
+    const capped = speedOf(['440', '34595']);
+    expect(capped.maxSpeed).toBe(4000);
+    expect(capped.restrictions!.cloak).toBe(true);
+  });
 });

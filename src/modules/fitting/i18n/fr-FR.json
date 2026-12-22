@@ -29,6 +29,7 @@
         "warp": "Warp impossible",
         "dock": "Amarrage impossible",
         "tether": "Pas d’arrimage (tether)",
+        "cloak": "Camouflage impossible",
         "assistance": "Aucune assistance à distance",
         "ewarImmune": "Immunisé à la guerre électronique",
         "afterFire": "Après le doomsday : {noJump} s sans saut, amarrage, arrimage ni camouflage, {immobile} s immobile",

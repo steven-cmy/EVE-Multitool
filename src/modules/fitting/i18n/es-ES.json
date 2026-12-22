@@ -29,6 +29,7 @@
         "warp": "No puede hacer warp",
         "dock": "No puede atracar",
         "tether": "Sin anclaje (tether)",
+        "cloak": "No puede camuflarse",
         "assistance": "No recibe asistencia remota",
         "ewarImmune": "Inmune a guerra electrónica",
         "afterFire": "Tras el doomsday: {noJump} s sin saltar, atracar, anclar ni camuflarse, {immobile} s inmóvil",

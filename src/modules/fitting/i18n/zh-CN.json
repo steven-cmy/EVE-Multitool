@@ -29,6 +29,7 @@
         "warp": "无法跃迁",
         "dock": "无法停靠",
         "tether": "无法系留",
+        "cloak": "无法隐形",
         "assistance": "无法接受远程协助",
         "ewarImmune": "免疫电子战",
         "afterFire": "末日开火后 {noJump} 秒无法跳跃、停靠、系留或隐形，{immobile} 秒无法移动",

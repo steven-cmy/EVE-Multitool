@@ -400,6 +400,8 @@ export interface FitRestrictions {
   dock: boolean;
   /** 无法系留 */
   tether: boolean;
+  /** 无法隐形（canCloak = 0：诱导、侦察连接器、末日等） */
+  cloak: boolean;
   /** 无法接受远程协助 */
   assistance: boolean;
   /** 不受电子战影响 */
@@ -414,6 +416,7 @@ const RESTRICTION_ATTRIBUTES = {
   disallowAssistance: 854,
   disallowOffensiveModifiers: 872,
   disallowTethering: 2343,
+  canCloak: 1163,
   disallowDocking: 2354,
   doomsdayNoJumpOrCloakDuration: 2427,
   doomsdayImmobilityDuration: 2428,
@@ -430,6 +433,7 @@ export function readRestrictions(
         0) > 0,
     dock: false,
     tether: false,
+    cloak: false,
     assistance: false,
     ewarImmune: false,
     afterFire: { noJumpOrCloak: 0, immobile: 0 },
@@ -442,6 +446,7 @@ export function readRestrictions(
     restrictions.warp ||= value(RESTRICTION_ATTRIBUTES.siegeModeWarpStatus) > 0;
     restrictions.dock ||= value(RESTRICTION_ATTRIBUTES.disallowDocking) > 0;
     restrictions.tether ||= value(RESTRICTION_ATTRIBUTES.disallowTethering) > 0;
+    restrictions.cloak ||= item.attributes.get(RESTRICTION_ATTRIBUTES.canCloak)?.value === 0;
     restrictions.assistance ||= value(RESTRICTION_ATTRIBUTES.disallowAssistance) > 0;
     restrictions.ewarImmune ||= value(RESTRICTION_ATTRIBUTES.disallowOffensiveModifiers) > 0;
     restrictions.afterFire.noJumpOrCloak = Math.max(
