@@ -162,7 +162,10 @@ fn structures_with_neither_a_name_nor_a_system_are_dropped() {
     assert_eq!(list.len(), 3);
     assert!(list[0].is_market_structure);
     assert!(!list[1].is_market_structure);
-    assert_eq!((&list[2].name, list[2].solar_system_id), (&None, Some(30_000_142)));
+    assert_eq!(
+        (&list[2].name, list[2].solar_system_id),
+        (&None, Some(30_000_142))
+    );
 }
 
 #[tokio::test]
@@ -253,7 +256,11 @@ async fn structure_names_endpoint() {
             .body(Body::from(body.to_string()))
             .unwrap()
     };
-    let (status, body) = send(&state, post(json!({"ids": [1021011818054_i64, 1055000000000_i64, 5]}))).await;
+    let (status, body) = send(
+        &state,
+        post(json!({"ids": [1021011818054_i64, 1055000000000_i64, 5]})),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body["names"],

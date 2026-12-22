@@ -207,11 +207,9 @@ import {
   SCOPE_STRUCTURE_MARKETS,
   SCOPE_STRUCTURES,
 } from '@/core/esi/scopes';
-import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
-import { openContractWindow, openWindowFailure, OpenWindowError } from '@/core/esi/openWindow';
 import { getContractOrders } from '@/core/backend/contracts';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { contractToOrder, mergeContractOrders } from '@/modules/market/domain/contractOrders';
+import { contractsToOrders, mergeContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -240,6 +238,8 @@ import MarketSkeleton from './MarketSkeleton.vue';
 import { isNpcOrder } from '@/modules/market/domain/npcOrder';
 import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import { useOrderMarks } from './useOrderMarks';
+import { useOpenContract } from './useOpenContract';
+import { formatLeft, formatSecurity, secColor } from './orderFormat';
 import { useMarketFormat } from './analysis/format';
 
 /**
@@ -341,28 +341,10 @@ const unnamedStructure = (order: MarketOrder): string | undefined => {
   return system === undefined ? undefined : i18n.t('market.orderList.structureIn', { system });
 };
 
-/** 当前星系安全等级配色：高安绿、低安橙、null 红 */
-const secColor = (security: number): string => {
-  if (security >= 0.5) return 'var(--ok, #69b38a)';
-  if (security > 0) return 'var(--warn, #d7a34a)';
-  return 'var(--danger, #e86b63)';
-};
-
-const formatSecurity = (security: number): string => {
-  const rounded = Math.round(security * 10) / 10;
-  return (rounded <= 0 ? Math.min(0, rounded) : rounded).toFixed(1);
-};
-
 const expiryOf = (order: MarketOrder): string => {
   if (!order.issued || !order.duration) return '—';
   const left = new Date(order.issued).getTime() + order.duration * 86_400_000 - Date.now();
-  if (!Number.isFinite(left)) return '—';
-  if (left <= 0) return '0';
-  const days = Math.floor(left / 86_400_000);
-  const hours = Math.floor((left % 86_400_000) / 3_600_000);
-  if (days > 0) return `${days}d ${hours}h`;
-  const minutes = Math.floor((left % 3_600_000) / 60_000);
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  return formatLeft(left);
 };
 
 const rangeOf = (order: MarketOrder): string => {
@@ -385,7 +367,7 @@ const rangeOf = (order: MarketOrder): string => {
 const structureOrders = shallowRef<MarketOrder[]>([]);
 const structureStatus = ref<string>();
 
-/** 单品公开合同（按卖单显示；只用于这张列表，不进任何统计） */
+/** 单品公开合同（出售按卖单、收购按买单显示；只用于这张列表，不进任何统计） */
 const contractOrders = shallowRef<MarketOrder[]>([]);
 
 const contractsInScope = computed(() => {
@@ -518,54 +500,19 @@ const loadContracts = async () => {
     props.universe ? undefined : props.location.regionId,
   );
   if (request !== contractRequest) return;
-  const list = result.orders.map((order) => contractToOrder(order, result.snapshotAt));
+  const list = contractsToOrders(result);
   await ensureSystems(list.map((order) => order.system_id));
   if (request !== contractRequest) return;
   contractOrders.value = list;
 };
 
-const openingId = ref<number>();
-const openMessage = ref('');
-const openNeedsLogin = ref(false);
-const openScope = computed(() =>
-  [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(' '),
-);
-
-/** 在游戏客户端里打开这份合同；缺授权时只提示并给登录入口，不做别的写操作 */
-const openContract = async (contractId: number) => {
-  openMessage.value = '';
-  const character = tokens.activeCharacter;
-  openNeedsLogin.value = !character || !tokens.hasScope(character.id, SCOPE_OPEN_WINDOW);
-  if (openNeedsLogin.value || !character) return;
-  openingId.value = contractId;
-  try {
-    const token = await tokens.getValidAccessToken(character.id);
-    if (!token) {
-      openNeedsLogin.value = true;
-      return;
-    }
-    const status = await openContractWindow(token, contractId);
-    openMessage.value = i18n.t('market.orderList.contract.opened', {
-      id: contractId,
-      name: character.name,
-      status,
-    });
-  } catch (err) {
-    if (err instanceof OpenWindowError) {
-      const kind = openWindowFailure(err.status);
-      if (kind === 'auth') openNeedsLogin.value = true;
-      openMessage.value = i18n.t(`market.orderList.contract.${kind}`, { status: err.status });
-    } else {
-      // esiFetch 限流时抛的对象自带翻译好的说明
-      const text = (err as { message?: string }).message ?? String(err);
-      openMessage.value = (err as { __rateLimited?: boolean }).__rateLimited
-        ? text
-        : i18n.t('market.orderList.contract.network', { message: text });
-    }
-  } finally {
-    openingId.value = undefined;
-  }
-};
+const {
+  openingId,
+  message: openMessage,
+  needsLogin: openNeedsLogin,
+  scope: openScope,
+  open: openContract,
+} = useOpenContract();
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
@@ -591,9 +538,9 @@ const copyTextOf = (contract: ContractInfo): string => {
   return parts.join(' · ');
 };
 
-/** 悬停说明：有效期、快照时间，以及可能已被买走、要整单购买 */
-const contractTitleOf = (contract: ContractInfo): string =>
-  i18n.t('market.orderList.contract.title', {
+/** 悬停说明：有效期、快照时间，以及可能已被接受、要整单成交 */
+const contractTitleOf = (contract: ContractInfo, buying: boolean): string =>
+  i18n.t(buying ? 'market.orderList.contract.buyTitle' : 'market.orderList.contract.title', {
     expires: new Date(contract.expires).toLocaleString(lang.value),
     time: new Date(contract.snapshotAt).toLocaleString(lang.value),
   });
@@ -631,7 +578,7 @@ const buildRow = (order: MarketOrder) => {
     minVolume: int(order.min_volume ?? 1),
     expires: expiryOf(order),
     contract: order.contract,
-    contractTitle: order.contract ? contractTitleOf(order.contract) : '',
+    contractTitle: order.contract ? contractTitleOf(order.contract, order.is_buy_order) : '',
     copyText: order.contract?.isCopy ? copyTextOf(order.contract) : '',
   };
 };

@@ -14,7 +14,7 @@
       <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
       <p v-if="contractsIncluded !== undefined" class="market-scope market-contracts">
         <span class="market-contracts-tag">{{ i18n.t('market.contractsInStats.badge') }}</span>
-        {{ i18n.t('market.contractsInStats.note', { n: contractsIncluded }) }}
+        {{ i18n.t('market.contractsInStats.note', contractsIncluded) }}
       </p>
 
       <n-empty v-if="noOrders" size="small" :description="i18n.t('market.chart.noOrders')" />
@@ -69,7 +69,7 @@ import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
 import { spreadOf } from '@/modules/market/domain/depth';
 import { locationScope } from '@/modules/market/domain/orderScope';
-import { getStatsContractOrders, sellStatsWithContracts } from '@/modules/market/domain/contractOrders';
+import { getStatsContractOrders, sideStatsWithContracts } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 
 /** 图表库只在需要显示分析时加载 */
@@ -88,8 +88,8 @@ const marketStore = useMarketPageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const prefsStore = useOrderPrefsStore();
-/** 本次统计含合同时，计入了多少份；没开这个开关时是 undefined */
-const contractsIncluded = ref<number>();
+/** 本次统计含合同时，两侧各计入了多少份；没开这个开关时是 undefined */
+const contractsIncluded = ref<{ sell: number; buy: number }>();
 
 const loading = ref(false);
 const error = ref<string>();
@@ -154,7 +154,7 @@ const regionLabel = async (regionId: number): Promise<string> => {
 const messageOf = (err: unknown): string =>
   (err as { message?: string })?.message ?? String(err);
 
-/** 统计要含合同时才取：该地点的市场订单和同一物品的合同卖单（订单有缓存，不额外请求） */
+/** 统计要含合同时才取：该地点的市场订单和同一物品的出售、收购合同（订单有缓存，不额外请求） */
 const contractsAndOrders = async (location: MarketLocation, typeId: number) => {
   const scope = locationScope(location);
   const [all, contracts] = await Promise.all([
@@ -195,11 +195,16 @@ const load = async () => {
     if (request !== latest) {
       return;
     }
-    // 开关打开：卖单一侧用「市场卖单 + 合同」重算，买单、历史、均价不变
+    // 开关打开：两侧各用「市场订单 + 同侧合同」重算，历史、均价不变
     const nextStats: MarketStats | undefined = baseStats && extra
-      ? { ...baseStats, sell: sellStatsWithContracts(extra.orders, extra.contracts) }
+      ? {
+          ...baseStats,
+          sell: sideStatsWithContracts(extra.orders, extra.contracts, 'sell'),
+          buy: sideStatsWithContracts(extra.orders, extra.contracts, 'buy'),
+        }
       : baseStats;
-    contractsIncluded.value = extra?.contracts.length;
+    const buying = extra?.contracts.filter((order) => order.is_buy_order).length ?? 0;
+    contractsIncluded.value = extra && { sell: extra.contracts.length - buying, buy: buying };
     stats.value = nextStats;
     history.value = nextHistory;
     historyError.value = failedHistory;

@@ -134,7 +134,7 @@ const load = async () => {
   error.value = undefined;
   try {
     const market = await getMarketOrders(props.location.regionId, props.typeId);
-    // 「合同计入统计」打开时，同一物品的原版 / 普通合同当卖单进入深度图和价差
+    // 「合同计入统计」打开时，同一物品的出售、收购合同（不含副本）进入深度图和价差
     const contracts = useOrderPrefsStore().prefs.contractsInStats
       ? await getStatsContractOrders(props.typeId, props.location.regionId, props.location.stationId, props.location.systemId)
       : [];

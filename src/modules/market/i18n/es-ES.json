@@ -26,7 +26,7 @@
     "fivePercentNote": "Precio 5 %: se ignoran las órdenes que se alejan más de 10 veces del mejor precio y se pondera por volumen el mejor 5 % del volumen restante de cada lado.",
     "contractsInStats": {
       "badge": "Incluye contratos",
-      "note": "En el lado de venta se cuentan {n} contratos como órdenes de venta (instantánea de hasta unos 30 minutos)."
+      "note": "El lado de venta cuenta {sell} contratos de venta y el de compra {buy} contratos de compra (instantánea de hasta unos 30 minutos)."
     },
     "weightedAverage": "Media ponderada",
     "volume": "Volumen",
@@ -197,6 +197,7 @@
     },
     "tab": {
       "orders": "Órdenes",
+      "contracts": "Contratos",
       "analysis": "Análisis"
     },
     "orderList": {
@@ -227,9 +228,9 @@
         "mark": "Marcar órdenes según la ubicación del personaje (tras iniciar sesión)",
         "markNote": "Desactivado por defecto. Requiere iniciar sesión y acceso de solo lectura a la ubicación (esi-location.read_location.v1), que solo se solicita al activar esto y pulsar Autorizar. La ubicación se lee una vez al cargar las órdenes o al pulsar actualizar, y no se actualiza automáticamente. Los alcances en saltos se calculan localmente con los datos de portales del SDE (solo portales; sin agujeros de gusano ni puentes de salto).",
         "contracts": "Mostrar contratos",
-        "contractsNote": "Activado por defecto. Añade contratos públicos de un solo objeto a la lista de venta, marcados como contratos (datos de una instantánea de unos 30 minutos como máximo). Si cuentan en las estadísticas del análisis lo decide el interruptor de abajo; las demás herramientas nunca los usan para precios.",
+        "contractsNote": "Activado por defecto. Añade a la lista de órdenes los contratos públicos de un solo objeto, marcados como contratos: los de venta van a las órdenes de venta y los de compra a las de compra (de una instantánea que se actualiza cada 30 minutos aproximadamente). El interruptor de abajo decide si cuentan en las estadísticas del análisis; las demás herramientas nunca usan contratos de compra para los precios.",
         "contractsInStats": "Contar contratos en las estadísticas",
-        "contractsInStatsNote": "Desactivado por defecto, independiente de «Mostrar contratos». Si se activa, los contratos públicos de un solo objeto del mismo objeto (originales y objetos normales, nunca copias de planos) cuentan como órdenes de venta en las estadísticas del análisis: mejor precio, precio al 5 %, media ponderada, volumen, número de órdenes, gráfico de profundidad y diferencial. Precio unitario = precio total entre cantidad. Los contratos solo se compran completos y los datos pueden tener unos 30 minutos. Otras herramientas, como valoración, ajuste e industria, siguen usando solo órdenes de mercado.",
+        "contractsInStatsNote": "Desactivado por defecto e independiente de «Mostrar contratos». Al activarlo, los contratos públicos de un solo objeto (originales y objetos normales, nunca copias de planos) cuentan en las estadísticas del análisis: los de venta como órdenes de venta y los de compra como órdenes de compra. Afecta al mejor precio, precio del 5 %, media ponderada, volumen, número de órdenes, gráfico de profundidad y diferencial. Precio unitario = precio total (o recompensa) ÷ cantidad. Los contratos solo se completan enteros y los datos pueden tener unos 30 minutos de antigüedad. Otras herramientas, como tasación, equipamiento e industria, no cambian.",
         "reset": "Restaurar valores"
       },
       "contract": {
@@ -238,6 +239,7 @@
         "runs": "{runs} ejecuciones",
         "open": "Abrir en el juego",
         "title": "Contrato público de un solo objeto, solo se compra completo. Caduca {expires}. De una instantánea de {time}, actualizada cada 30 minutos aproximadamente, así que puede haberse comprado ya.",
+        "buyTitle": "Contrato público de compra de un solo objeto: hay que entregar toda la cantidad de una vez en el lugar del contrato. Precio = recompensa ÷ cantidad. Caduca el {expires}. Procede de una instantánea del {time}, que se actualiza cada 30 minutos aproximadamente, así que puede que alguien ya lo haya completado.",
         "needScope": "Abrir un contrato en el juego requiere un permiso adicional (esi-ui.open_window.v1), que se pide solo ahora. Autorízalo abajo y vuelve a pulsar «Abrir en el juego».",
         "opened": "Se pidió al cliente del juego de {name} que abra el contrato {id} (estado {status}). El cliente debe estar abierto y con la sesión iniciada.",
         "auth": "El juego lo rechazó ({status}): este personaje no tiene permiso para abrir ventanas o el token caducó. Autoriza de nuevo abajo.",
@@ -278,6 +280,61 @@
       "login": "Sin sesión; se usa Jita.",
       "scope": "Sin permiso de ubicación; se usa Jita.",
       "grant": "Autorizar"
+    },
+    "contracts": {
+      "all": "Todos",
+      "here": "Solo el lugar elegido arriba",
+      "free": "Gratis",
+      "empty": "No hay contratos públicos que coincidan",
+      "mutated": "Mutado",
+      "requested": "Solicitado",
+      "others": "{count} tipos de objeto más",
+      "public": "Público",
+      "detail": "Detalles del contrato",
+      "exchange": "Intercambio de objetos",
+      "auction": "Subasta",
+      "note": "Contratos públicos de todas las regiones que contienen este objeto. Proceden de una instantánea del {time}, que se actualiza cada 30 minutos aproximadamente, así que un contrato puede estar ya aceptado. Los contratos de transporte y los internos de una corporación o alianza no están en los datos públicos.",
+      "unavailable": "Ahora no hay datos de contratos: el servidor debe estar en línea y haber importado una instantánea de contratos.",
+      "gone": "Este contrato ya no está en la última instantánea. Puede que se haya aceptado, eliminado o caducado.",
+      "more": "Mostrar más ({shown} / {total})",
+      "view": "Ver los detalles del contrato {id} ({kind})",
+      "itemCount": "{count} entradas",
+      "forCorporation": "{name}, en nombre de {corporation}",
+      "snapshot": "De una instantánea del {time}; el contrato puede estar ya aceptado.",
+      "kind": {
+        "sell": "Venta",
+        "buy": "Compra",
+        "trade": "Trueque",
+        "auction": "Subasta"
+      },
+      "column": {
+        "kind": "Tipo",
+        "quantity": "Cantidad",
+        "price": "Precio del contrato",
+        "unitPrice": "Precio unitario",
+        "location": "Ubicación",
+        "expires": "Tiempo restante"
+      },
+      "field": {
+        "issuer": "Emitido por",
+        "availability": "Disponibilidad",
+        "location": "Ubicación",
+        "issued": "Fecha de emisión",
+        "expires": "Fecha de caducidad",
+        "volume": "Volumen",
+        "id": "Número de contrato"
+      },
+      "money": {
+        "pay": "Pagarás",
+        "get": "Recibirás",
+        "start": "Puja inicial",
+        "bid": "Puja actual ({count} pujas)",
+        "buyout": "Precio de compra inmediata"
+      },
+      "items": {
+        "get": "Recibirás estos objetos",
+        "give": "Entregarás estos objetos"
+      }
     }
   }
 }

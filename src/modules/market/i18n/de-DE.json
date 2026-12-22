@@ -26,7 +26,7 @@
     "fivePercentNote": "5-%-Preis: Orders, die mehr als das 10-Fache vom besten Preis abweichen, werden ignoriert; vom restlichen Volumen jeder Seite werden die besten 5 % volumengewichtet gemittelt.",
     "contractsInStats": {
       "badge": "Mit Verträgen",
-      "note": "Auf der Verkaufsseite zählen {n} Verträge als Verkaufsaufträge (Schnappschuss bis zu etwa 30 Minuten alt)."
+      "note": "Auf der Verkaufsseite zählen {sell} Verkaufsverträge, auf der Kaufseite {buy} Ankaufverträge (Snapshot höchstens etwa 30 Minuten alt)."
     },
     "weightedAverage": "Gewichteter Durchschnitt",
     "volume": "Volumen",
@@ -197,6 +197,7 @@
     },
     "tab": {
       "orders": "Aufträge",
+      "contracts": "Verträge",
       "analysis": "Analyse"
     },
     "orderList": {
@@ -227,9 +228,9 @@
         "mark": "Aufträge nach Charakterstandort markieren (nach Anmeldung)",
         "markNote": "Standardmäßig aus. Erfordert Anmeldung und schreibgeschützten Standortzugriff (esi-location.read_location.v1), der erst beim Aktivieren und Klick auf „Autorisieren“ angefragt wird. Der Standort wird einmal beim Laden der Aufträge oder beim Aktualisieren gelesen und nicht automatisch erneuert. Sprungreichweiten werden lokal aus den SDE-Sternentordaten berechnet (nur Tore; keine Wurmlöcher oder Sprungbrücken).",
         "contracts": "Verträge anzeigen",
-        "contractsNote": "Standardmäßig an. Fügt öffentliche Einzelgegenstand-Verträge der Verkaufsliste hinzu und kennzeichnet sie als Verträge (Daten aus einem Schnappschuss, höchstens etwa 30 Minuten alt). Ob sie in die Statistik der Analyseseite eingehen, bestimmt der Schalter darunter; andere Werkzeuge nutzen sie nie für Preise.",
+        "contractsNote": "Standardmäßig an. Fügt öffentliche Verträge mit einem einzelnen Gegenstand in die Orderliste ein und markiert sie: Verkaufsverträge bei den Verkaufsorders, Ankaufverträge bei den Kauforders (aus einem etwa alle 30 Minuten aktualisierten Snapshot). Ob sie in der Statistik der Analyse zählen, legt der Schalter darunter fest; andere Werkzeuge verwenden Ankaufverträge nie für Preise.",
         "contractsInStats": "Verträge in Statistik einrechnen",
-        "contractsInStatsNote": "Standardmäßig aus, unabhängig von „Verträge anzeigen“. Wenn an, zählen öffentliche Einzelgegenstand-Verträge desselben Gegenstands (Originale und normale Gegenstände, nie Blaupausenkopien) in der Statistik der Analyse als Verkaufsaufträge: Bestpreis, 5-%-Preis, gewichteter Durchschnitt, Menge, Auftragszahl, Tiefendiagramm und Spanne. Einzelpreis = Gesamtpreis geteilt durch Menge. Verträge sind nur komplett kaufbar, die Daten können etwa 30 Minuten alt sein. Andere Werkzeuge wie Bewertung, Fitting und Industrie nutzen weiter nur Marktaufträge.",
+        "contractsInStatsNote": "Standardmäßig aus, unabhängig von „Verträge anzeigen“. Wenn aktiv, zählen öffentliche Verträge mit einem einzelnen Gegenstand (Originale und gewöhnliche Gegenstände, nie Blaupausenkopien) in der Statistik der Analyse: Verkaufsverträge als Verkaufsorders, Ankaufverträge als Kauforders. Das betrifft Bestpreis, 5%-Preis, gewichteten Durchschnitt, Menge, Orderanzahl, Tiefendiagramm und Spanne. Stückpreis = Gesamtpreis (oder Belohnung) ÷ Menge. Verträge können nur als Ganzes erfüllt werden, und die Daten können etwa 30 Minuten alt sein. Andere Werkzeuge wie Schätzung, Ausrüstung und Industrie sind nicht betroffen.",
         "reset": "Standard wiederherstellen"
       },
       "contract": {
@@ -238,6 +239,7 @@
         "runs": "{runs} Läufe",
         "open": "Im Spiel öffnen",
         "title": "Öffentlicher Einzelgegenstand-Vertrag, nur komplett kaufbar. Läuft ab: {expires}. Aus einem Schnappschuss von {time} (etwa alle 30 Minuten aktualisiert), kann also schon gekauft sein.",
+        "buyTitle": "Öffentlicher Ankaufvertrag für einen einzelnen Gegenstand: Die volle Menge muss am Vertragsort auf einmal geliefert werden. Preis = Belohnung ÷ Menge. Läuft am {expires} ab. Aus einem Snapshot vom {time}, der etwa alle 30 Minuten aktualisiert wird; der Vertrag kann bereits erfüllt sein.",
         "needScope": "Zum Öffnen eines Vertrags im Spiel ist eine zusätzliche Berechtigung nötig (esi-ui.open_window.v1), die erst jetzt angefragt wird. Unten autorisieren und dann erneut „Im Spiel öffnen“ klicken.",
         "opened": "Der Spielclient von {name} wurde gebeten, Vertrag {id} zu öffnen (Status {status}). Der Client muss laufen und angemeldet sein.",
         "auth": "Das Spiel hat abgelehnt ({status}): Dieser Charakter darf keine Fenster öffnen, oder das Token ist abgelaufen. Unten erneut autorisieren.",
@@ -278,6 +280,61 @@
       "login": "Nicht angemeldet; Jita wird verwendet.",
       "scope": "Standortzugriff nicht erteilt; Jita wird verwendet.",
       "grant": "Autorisieren"
+    },
+    "contracts": {
+      "all": "Alle",
+      "here": "Nur der oben gewählte Ort",
+      "free": "Kostenlos",
+      "empty": "Keine passenden öffentlichen Verträge",
+      "mutated": "Mutiert",
+      "requested": "Gefordert",
+      "others": "{count} weitere Gegenstandstypen",
+      "public": "Öffentlich",
+      "detail": "Vertragsdetails",
+      "exchange": "Gegenstandstausch",
+      "auction": "Auktion",
+      "note": "Öffentliche Verträge aller Regionen, die diesen Gegenstand enthalten. Aus einem Snapshot vom {time}, etwa alle 30 Minuten aktualisiert; ein Vertrag kann bereits angenommen sein. Kurierverträge und Verträge innerhalb einer Corporation oder Allianz sind nicht in den öffentlichen Daten.",
+      "unavailable": "Vertragsdaten sind gerade nicht verfügbar: Das Backend muss online sein und bereits einen Vertrags-Snapshot importiert haben.",
+      "gone": "Dieser Vertrag ist nicht mehr im neuesten Snapshot. Er wurde vielleicht angenommen, gelöscht oder ist abgelaufen.",
+      "more": "Mehr anzeigen ({shown} / {total})",
+      "view": "Details zu Vertrag {id} ansehen ({kind})",
+      "itemCount": "{count} Einträge",
+      "forCorporation": "{name}, im Namen von {corporation}",
+      "snapshot": "Aus einem Snapshot vom {time}; der Vertrag kann bereits angenommen sein.",
+      "kind": {
+        "sell": "Verkauf",
+        "buy": "Ankauf",
+        "trade": "Tausch",
+        "auction": "Auktion"
+      },
+      "column": {
+        "kind": "Typ",
+        "quantity": "Menge",
+        "price": "Vertragspreis",
+        "unitPrice": "Stückpreis",
+        "location": "Ort",
+        "expires": "Restzeit"
+      },
+      "field": {
+        "issuer": "Ausgestellt von",
+        "availability": "Verfügbarkeit",
+        "location": "Ort",
+        "issued": "Ausgestellt am",
+        "expires": "Läuft ab am",
+        "volume": "Volumen",
+        "id": "Vertragsnummer"
+      },
+      "money": {
+        "pay": "Sie zahlen",
+        "get": "Sie erhalten",
+        "start": "Startgebot",
+        "bid": "Aktuelles Höchstgebot ({count} Gebote)",
+        "buyout": "Sofortkaufpreis"
+      },
+      "items": {
+        "get": "Sie erhalten diese Gegenstände",
+        "give": "Sie geben diese Gegenstände ab"
+      }
     }
   }
 }
