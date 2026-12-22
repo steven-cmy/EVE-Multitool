@@ -74,7 +74,16 @@ describe('模块开启时的限制', () => {
       '',
     ].join('\n');
     const speedOf = (active: string[]) => {
-      const loaded = post_load({ ...load_eft(fast), environment: { security: 'null_sec' } } as Fit);
+      // 全 5 技能（技能列表取对拍夹具里的）
+      const { skillIDs } = JSON.parse(
+        readFileSync(join(__dirname, 'fixtures/pyfa/cases.json'), 'utf8'),
+      ) as { skillIDs: number[] };
+      const skills = Object.fromEntries(skillIDs.map((id) => [id, 5]));
+      const loaded = post_load({
+        ...load_eft(fast),
+        character: { skills },
+        environment: { security: 'null_sec' },
+      } as Fit);
       return computeFit(
         {
           ...loaded,
