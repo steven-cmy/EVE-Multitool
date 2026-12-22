@@ -226,7 +226,21 @@
         "http": "{name}: ESI hat die Anfrage abgelehnt."
       },
       "summaryValue": "ca. {total} ISK in {systems} Systemen",
-      "unplacedValue": "Weitere ca. {count} ISK konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt."
+      "unplacedValue": "Weitere ca. {count} ISK konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
+      "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher."
+    },
+    "retry": "Erneut versuchen",
+    "sourceFailed": "Nicht geladen: {names}. Diese Daten fehlen auf der Karte und in den Details; das heißt nicht, dass es keine gibt.",
+    "source": {
+      "kills": "Abschüsse, letzte Stunde",
+      "jumps": "Sprünge, letzte Stunde",
+      "sovereignty": "Souveränität",
+      "incursions": "Einfälle",
+      "factionWarfare": "Fraktionskrieg",
+      "sovCampaigns": "Souveränitätskampagnen",
+      "industry": "Industriekostenindex",
+      "planetTypes": "Planetentypen",
+      "marketPrices": "Marktpreise"
     }
   }
 }

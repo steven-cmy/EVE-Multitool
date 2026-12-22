@@ -226,7 +226,21 @@
         "http": "{name}：ESI 拒绝了请求。"
       },
       "summaryValue": "约 {total} ISK，{systems} 个星系",
-      "unplacedValue": "另有约 {count} ISK 的资产找不到所在星系（例如没有权限读取的私人建筑），没有计入图上。"
+      "unplacedValue": "另有约 {count} ISK 的资产找不到所在星系（例如没有权限读取的私人建筑），没有计入图上。",
+      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机舱里的物品，实际价值会更高。"
+    },
+    "retry": "重试",
+    "sourceFailed": "没有取到：{names}。图上和详情里缺少这些数据，不代表没有。",
+    "source": {
+      "kills": "近 1 小时击杀",
+      "jumps": "近 1 小时跳跃",
+      "sovereignty": "主权",
+      "incursions": "入侵",
+      "factionWarfare": "势力战争",
+      "sovCampaigns": "主权战役",
+      "industry": "工业成本指数",
+      "planetTypes": "行星类型",
+      "marketPrices": "市场均价"
     }
   }
 }

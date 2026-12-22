@@ -226,7 +226,21 @@
         "http": "{name}: ESI rejected the request."
       },
       "summaryValue": "about {total} ISK in {systems} systems",
-      "unplacedValue": "About {count} ISK more could not be placed in a system (for example private structures you cannot read), so it is not drawn."
+      "unplacedValue": "About {count} ISK more could not be placed in a system (for example private structures you cannot read), so it is not drawn.",
+      "valueNote": "The value leaves out fitted modules and anything in drone or fighter bays, so the real value is higher."
+    },
+    "retry": "Retry",
+    "sourceFailed": "Could not load: {names}. This data is missing from the map and details; it does not mean there is none.",
+    "source": {
+      "kills": "Kills, last hour",
+      "jumps": "Jumps, last hour",
+      "sovereignty": "Sovereignty",
+      "incursions": "Incursions",
+      "factionWarfare": "Faction warfare",
+      "sovCampaigns": "Sovereignty campaigns",
+      "industry": "Industry cost index",
+      "planetTypes": "Planet types",
+      "marketPrices": "Market prices"
     }
   }
 }

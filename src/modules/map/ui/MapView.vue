@@ -69,6 +69,10 @@
       <p v-if="extraHeatFailed && ['killValue', 'killTrend'].includes(coloringID)" role="alert">
         {{ $t('map.heat.unavailable') }}
       </p>
+      <p v-if="failedSources.length" role="alert" data-test="source-failed">
+        {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
+        <n-button size="tiny" @click="ensureSources(failedSources)">{{ $t('map.retry') }}</n-button>
+      </p>
       <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
         <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
         <template v-else-if="entityState === 'notFound'">{{ $t('map.entity.notFound') }}</template>
@@ -326,7 +330,16 @@ const lang = computed(() => langStore.getShortLocale());
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
 const failed = ref(false);
-const { values: sourceValues, ensure: ensureSources } = useSources();
+const { values: sourceValues, status: sourceStatus, ensure: ensureSources } = useSources();
+/** 取失败、手上也没有旧数据的源：要提示，不然图上没标出来像是“没有” */
+const failedSources = computed(() =>
+  (Object.keys(sourceStatus) as SourceKey[]).filter(
+    (key) => sourceStatus[key] === 'failed' && !sourceValues.value[key],
+  ),
+);
+const failedSourceNames = computed(() =>
+  failedSources.value.map((key) => i18n.t(`map.source.${key}`)).join(' · '),
+);
 const heat = shallowRef<Heat>();
 const heatFailed = ref(false);
 const marks = ref(loadMarks());
@@ -456,9 +469,14 @@ const mineTotals = computed(() =>
     HOLDING_KINDS.map((kind) => [kind, holdings.totals(kind)] as const).filter(([, m]) => m.size),
   ),
 );
-watch([() => coloring.value.id, variant, holdings.selected], () => {
-  if (coloring.value.id === 'mine') void holdings.refresh(variant.value as HoldingKind);
-});
+// immediate：用链接直接打开“我的财产”着色时也要读取
+watch(
+  [() => coloring.value.id, variant, holdings.selected],
+  () => {
+    if (coloring.value.id === 'mine') void holdings.refresh(variant.value as HoldingKind);
+  },
+  { immediate: true },
+);
 
 const layerValues = computed(() => {
   if (coloring.value.id === 'killValue') {

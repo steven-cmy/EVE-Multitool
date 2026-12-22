@@ -226,7 +226,21 @@
         "http": "{name}：ESI がリクエストを拒否しました。"
       },
       "summaryValue": "{systems} システムで約 {total} ISK",
-      "unplacedValue": "さらに約 {count} ISK 分はシステムを特定できず（読み取り権限のない私設建造物など）、地図には表示されません。"
+      "unplacedValue": "さらに約 {count} ISK 分はシステムを特定できず（読み取り権限のない私設建造物など）、地図には表示されません。",
+      "valueNote": "評価額には装備中のモジュールと、ドローンベイ・戦闘機ベイの中身は含まれません。実際の価値はこれより高くなります。"
+    },
+    "retry": "再試行",
+    "sourceFailed": "取得できませんでした：{names}。マップと詳細にこれらのデータが欠けていますが、存在しないという意味ではありません。",
+    "source": {
+      "kills": "直近1時間のキル",
+      "jumps": "直近1時間のジャンプ",
+      "sovereignty": "領有権",
+      "incursions": "インカージョン",
+      "factionWarfare": "派閥戦争",
+      "sovCampaigns": "主権キャンペーン",
+      "industry": "産業コスト指数",
+      "planetTypes": "惑星タイプ",
+      "marketPrices": "市場価格"
     }
   }
 }

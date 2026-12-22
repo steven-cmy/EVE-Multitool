@@ -226,7 +226,21 @@
         "http": "{name} : ESI a refusé la requête."
       },
       "summaryValue": "environ {total} ISK dans {systems} systèmes",
-      "unplacedValue": "Environ {count} ISK de plus n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés."
+      "unplacedValue": "Environ {count} ISK de plus n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés.",
+      "valueNote": "La valeur ne compte pas les modules équipés ni le contenu des baies de drones ou de chasseurs ; la valeur réelle est donc plus élevée."
+    },
+    "retry": "Réessayer",
+    "sourceFailed": "Chargement impossible : {names}. Ces données manquent sur la carte et dans les détails ; cela ne veut pas dire qu’il n’y en a pas.",
+    "source": {
+      "kills": "Pertes, dernière heure",
+      "jumps": "Sauts, dernière heure",
+      "sovereignty": "Souveraineté",
+      "incursions": "Incursions",
+      "factionWarfare": "Guerre des factions",
+      "sovCampaigns": "Campagnes de souveraineté",
+      "industry": "Indice de coût industriel",
+      "planetTypes": "Types de planète",
+      "marketPrices": "Prix du marché"
     }
   }
 }
