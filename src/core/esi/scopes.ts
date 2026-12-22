@@ -19,6 +19,11 @@ export const SCOPE_SHIP = 'esi-location.read_ship_type.v1';
 /** 行星开发殖民地（只读：只用 GET /characters/{id}/planets 与其详情，不调用任何写入口） */
 export const SCOPE_PLANETS = 'esi-planets.manage_planets.v1';
 
+/** 读克隆体（家和跳跃克隆的位置，`GET /characters/{id}/clones`） */
+export const SCOPE_CLONES = 'esi-clones.read_clones.v1';
+/** 读自己的合同（`GET /characters/{id}/contracts`，星图里按起点位置汇总） */
+export const SCOPE_CONTRACTS = 'esi-contracts.read_character_contracts.v1';
+
 /** 写游戏内自动导航路点（`POST /ui/autopilot/waypoint/`），只在发送路点时申请 */
 export const SCOPE_WAYPOINT = 'esi-ui.write_waypoint.v1';
 
@@ -45,6 +50,8 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_LOCATION, desc: 'sso.scopes.location' },
   { scope: SCOPE_SHIP, desc: 'sso.scopes.ship' },
   { scope: SCOPE_PLANETS, desc: 'sso.scopes.planets' },
+  { scope: SCOPE_CLONES, desc: 'sso.scopes.clones' },
+  { scope: SCOPE_CONTRACTS, desc: 'sso.scopes.contracts' },
   { scope: SCOPE_WAYPOINT, desc: 'sso.scopes.waypoint' },
   { scope: SCOPE_OPEN_WINDOW, desc: 'sso.scopes.openWindow' },
 ];

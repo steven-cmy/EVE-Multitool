@@ -106,6 +106,7 @@
                 :jumps="sourceValues.jumps"
                 :sources="sourceValues"
                 :entity="entity?.systems"
+                :mine="mineTotals"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
                 @from="(id) => ((from = id), (tab = 'route'))"
@@ -241,6 +242,15 @@
                 </template>
               </div>
             </n-tab-pane>
+            <n-tab-pane name="mine" :tab="$t('map.tabs.mine')">
+              <MinePanel
+                :holdings="holdings"
+                :variant="mineKind"
+                :universe="universe"
+                @select="(id) => select(id, true)"
+                @variant="chooseMine"
+              />
+            </n-tab-pane>
             <n-tab-pane name="marks" :tab="$t('map.tabs.marks')">
               <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
               <ul v-else class="marks">
@@ -290,6 +300,7 @@ import {
   type EntityHeat,
   type EntityWindow,
 } from '../domain/entityHeat';
+import { HOLDING_KINDS, type HoldingKind } from '../domain/holdings';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import { planRoute, type RouteMode } from '../domain/routing';
 import type { MapMode, MapSystem } from '../domain/types';
@@ -298,7 +309,9 @@ import RouteList from './RouteList.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
 import SystemPanel from './SystemPanel.vue';
+import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useHoldings } from './useHoldings';
 import { useSources } from './useSources';
 
 const i18n = useI18n();
@@ -424,7 +437,31 @@ const variantOptions = computed(() =>
     label: i18n.t(`map.variant.${coloring.value.id}.${v}`),
   })),
 );
+const holdings = useHoldings();
+const mineKind = computed(() =>
+  coloring.value.id === 'mine'
+    ? (variant.value as HoldingKind)
+    : (variantQuery.value as HoldingKind),
+);
+const chooseMine = (kind: HoldingKind) => {
+  coloringID.value = 'mine';
+  variantQuery.value = kind;
+};
+/** 每种已读到的财产在各星系的合计，详情面板用 */
+const mineTotals = computed(() =>
+  Object.fromEntries(
+    HOLDING_KINDS.map((kind) => [kind, holdings.totals(kind)] as const).filter(([, m]) => m.size),
+  ),
+);
+watch([() => coloring.value.id, variant, holdings.selected], () => {
+  if (coloring.value.id === 'mine') void holdings.refresh(variant.value as HoldingKind);
+});
+
 const layerValues = computed(() => {
+  if (coloring.value.id === 'mine') {
+    const totals = holdings.totals(variant.value as HoldingKind);
+    return new Map([...totals].map(([id, row]) => [id, row.total]));
+  }
   if (coloring.value.id === 'entity') {
     const systems = entity.value?.systems;
     return systems && new Map([...systems].map(([id, s]) => [id, s.kills + s.losses]));

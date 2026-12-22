@@ -20,7 +20,8 @@
       "sovWindow": "Ventana de vulnerabilidad",
       "sovDevelopment": "Desarrollo de soberanía",
       "industry": "Índice de coste industrial",
-      "entity": "Actividad de entidad"
+      "entity": "Actividad de entidad",
+      "mine": "Mis posesiones"
     },
     "sov": {
       "npc": "PNJ",
@@ -31,7 +32,8 @@
       "detail": "Detalles",
       "route": "Ruta",
       "jump": "Salto",
-      "marks": "Marcas"
+      "marks": "Marcas",
+      "mine": "Mío"
     },
     "detail": {
       "empty": "Elige un sistema en el mapa o búscalo.",
@@ -160,6 +162,15 @@
         "invention": "Invención",
         "researching_time_efficiency": "Investigación de eficiencia de tiempo",
         "researching_material_efficiency": "Investigación de eficiencia de materiales"
+      },
+      "mine": {
+        "location": "Ubicación actual",
+        "assets": "Activos",
+        "orders": "Órdenes de mercado",
+        "jobs": "Trabajos de industria",
+        "planets": "Colonias PI",
+        "clones": "Clones",
+        "contracts": "Contratos abiertos"
       }
     },
     "entity": {
@@ -171,6 +182,23 @@
       "failed": "Sin datos: el backend debe estar accesible.",
       "shown": "{name}: bajas o pérdidas en {count} sistemas.",
       "incomplete": "Datos incompletos (supera el límite por petición o queda fuera de la cobertura)."
+    },
+    "mine": {
+      "login": "Inicia sesión y autoriza para ver en el mapa la ubicación, activos, órdenes, industria, colonias, clones y contratos de tus personajes.",
+      "charactersHint": "Sin marcar = todos los personajes conectados; varios personajes se suman.",
+      "refresh": "Actualizar",
+      "summary": "{total} en {systems} sistemas",
+      "unplaced": "{count} más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
+      "needScope": "A estos personajes les faltan permisos; vuelve a autorizar para leer los datos:",
+      "error": {
+        "unauthorized": "{name}: inicia sesión de nuevo.",
+        "missingScope": "{name}: estos datos no están autorizados.",
+        "rateLimited": "{name}: ESI limita, reintenta en {seconds} s.",
+        "notFound": "{name}: sin datos.",
+        "server": "{name}: ESI no disponible temporalmente.",
+        "network": "{name}: no se puede conectar con ESI.",
+        "http": "{name}: ESI rechazó la solicitud."
+      }
     }
   }
 }

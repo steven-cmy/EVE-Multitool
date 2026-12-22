@@ -156,7 +156,9 @@
       "planets": "Planetare Kolonien lesen",
       "ship": "Aktuelles Schiff lesen",
       "waypoint": "Wegpunkte im Spiel setzen",
-      "openWindow": "Fenster im Spielclient öffnen"
+      "openWindow": "Fenster im Spielclient öffnen",
+      "clones": "Klon-Standorte lesen",
+      "contracts": "Eigene Verträge lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

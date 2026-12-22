@@ -76,6 +76,7 @@ import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import type { SystemMark } from '../domain/marks';
 import type { EntitySystem } from '../domain/entityHeat';
+import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
 import type { Universe } from '../domain/universe';
 import RecentKills from './RecentKills.vue';
@@ -96,6 +97,8 @@ const props = defineProps<{
   sources?: Partial<SourceValues>;
   /** 当前选的角色、军团或联盟在各星系的击杀和损失 */
   entity?: ReadonlyMap<number, EntitySystem>;
+  /** 登录角色的财产：种类 → 星系 → 合计 */
+  mine?: Partial<Record<HoldingKind, ReadonlyMap<number, HoldingSystemTotal>>>;
 }>();
 const emit = defineEmits<{
   select: [id: number];
@@ -189,6 +192,10 @@ const extraRows = computed<[string, string][]>(() => {
         ? `${date(sov.vulnerability.start)} – ${date(sov.vulnerability.end)}`
         : i18n.t('map.detail.windowActive'),
     ]);
+  }
+  for (const [kind, totals] of Object.entries(props.mine ?? {})) {
+    const row = totals?.get(id);
+    if (row) rows.push([i18n.t(`map.variant.mine.${kind}`), String(row.total)]);
   }
   const own = props.entity?.get(id);
   if (props.entity) {

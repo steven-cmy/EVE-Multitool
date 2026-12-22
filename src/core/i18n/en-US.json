@@ -156,7 +156,9 @@
       "planets": "Read planetary colonies",
       "ship": "Read current ship",
       "waypoint": "Set in-game waypoints",
-      "openWindow": "Open windows in the game client"
+      "openWindow": "Open windows in the game client",
+      "clones": "Read clone locations",
+      "contracts": "Read your contracts"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",
