@@ -1,5 +1,5 @@
 # ---- 构建阶段 ----
-FROM node:26.15.0-alpine3.25 AS build
+FROM node:26.15.1-alpine3.25 AS build
 WORKDIR /app
 
 # 先拷依赖清单，利用 Docker 层缓存（package.json 没变时 npm ci 不会重跑）
