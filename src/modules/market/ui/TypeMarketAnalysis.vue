@@ -40,6 +40,7 @@
         :location="shownLocation"
         :region-name="global ? i18n.t('market.globalMarket') : regionName"
         :single-market="global"
+        :universe-history="historyScope?.kind === 'universe'"
         :history="history"
         :history-error="historyError"
         :spread="spread"
@@ -55,6 +56,7 @@ import {
   getMarketHistory,
   getMarketOrders,
   getMarketStats,
+  getUniverseHistory,
   type HistoryEntry,
   type MarketLocation,
   type MarketSideStats,
@@ -96,6 +98,15 @@ const error = ref<string>();
 const stats = ref<MarketStats>();
 const history = shallowRef<HistoryEntry[]>([]);
 const historyError = ref<string>();
+/**
+ * 选全宇宙时历史实际用的范围：`universe` 是所有星域合并；后端还在回填（`filling`）或
+ * 取不到（`unavailable`）时，用的是所选星系所在的星域。其他粒度没有这一项。
+ */
+const historyScope = shallowRef<{
+  kind: 'universe' | 'filling' | 'unavailable';
+  from?: string;
+  to?: string;
+}>();
 const regionName = ref('');
 /** 当前画面上这批数据对应的物品与地点 */
 const shownLocation = shallowRef<MarketLocation>(marketStore.location);
@@ -118,8 +129,15 @@ const scopeNote = computed(() => {
   if (global.value) {
     return i18n.t('market.scopeGlobal');
   }
-  if (marketStore.mode === 'universe') {
-    return i18n.t('market.scopeUniverse', { region: regionName.value });
+  if (historyScope.value) {
+    const { kind, from, to } = historyScope.value;
+    const values = { region: regionName.value, from, to };
+    if (kind === 'universe') {
+      return i18n.t('market.scopeUniverse', values);
+    }
+    return kind === 'filling'
+      ? i18n.t('market.scopeUniverseFilling', values)
+      : i18n.t('market.scopeUniverseUnavailable', values);
   }
   return marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion');
 });
@@ -180,20 +198,35 @@ const load = async () => {
   error.value = undefined;
 
   const typeId = props.type.typeID;
-  // ESI 的历史只按星域提供，没有全宇宙汇总：选全宇宙时看所选星系所在的整个星域
+  // 全宇宙没有单一的订单簿：选全宇宙时，订单统计和深度看所选星系所在的整个星域
   const { location: selected, mode } = marketStore;
   const location = marketLocationFor(
     mode === 'universe' ? { regionId: selected.regionId } : selected,
     typeId,
   );
   let failedHistory: string | undefined;
+  let nextScope: typeof historyScope.value;
+
+  /** 选全宇宙时优先用合并的历史；没有或还没回填完时退回星域的历史 */
+  const loadHistory = async (): Promise<HistoryEntry[]> => {
+    if (mode === 'universe' && !isGlobalMarketType(typeId)) {
+      const merged = await getUniverseHistory(typeId);
+      const { from, to } = merged ?? {};
+      if (merged?.complete) {
+        nextScope = { kind: 'universe', from, to };
+        return merged.entries;
+      }
+      nextScope = { kind: from && to ? 'filling' : 'unavailable', from, to };
+    }
+    return getMarketHistory(location.regionId, typeId);
+  };
 
   try {
     const withContracts = prefsStore.prefs.contractsInStats;
     const [baseStats, nextHistory, nextRegionName, extra] = await Promise.all([
       getMarketStats(location, typeId),
       // 历史取不到时订单统计、深度和对比照常显示
-      getMarketHistory(location.regionId, typeId).catch((err: unknown) => {
+      loadHistory().catch((err: unknown) => {
         failedHistory = messageOf(err);
         return [];
       }),
@@ -216,9 +249,10 @@ const load = async () => {
     stats.value = nextStats;
     history.value = nextHistory;
     historyError.value = failedHistory;
+    historyScope.value = nextScope;
     regionName.value = nextRegionName;
     shownLocation.value = location;
-    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, location.systemId ?? 0, withContracts ? 'c' : ''].join('|');
+    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, location.systemId ?? 0, withContracts ? 'c' : '', nextScope?.kind ?? ''].join('|');
   } catch (err) {
     if (request !== latest) {
       return;

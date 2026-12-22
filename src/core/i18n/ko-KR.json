@@ -139,7 +139,7 @@
     "sdeIndexVersion": "SDE 인덱스 릴리스",
     "generatedAt": "생성 시각",
     "historyTitle": "시장 기록",
-    "historyBody": "지역 평균 가격은 CCP의 ESI 시장 기록을 재배포하는 EVE Ref의 일일 시장 기록 아카이브에서 가져옵니다. 출처: "
+    "historyBody": "지역 평균 가격과 전 우주 기록은 CCP의 ESI 시장 기록을 재배포하는 EVE Ref의 일일 시장 기록 아카이브에서 가져옵니다. 출처: "
   },
   "notFound": {
     "title": "페이지를 찾을 수 없음",

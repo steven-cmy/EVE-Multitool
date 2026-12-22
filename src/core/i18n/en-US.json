@@ -139,7 +139,7 @@
     "sdeIndexVersion": "SDE index release",
     "generatedAt": "generated",
     "historyTitle": "Market history",
-    "historyBody": "Regional average prices come from EVE Ref's daily market history archive, which republishes CCP's ESI market history. Source: "
+    "historyBody": "Regional average prices and universe-wide history come from EVE Ref's daily market history archive, which republishes CCP's ESI market history. Source: "
   },
   "notFound": {
     "title": "Page not found",

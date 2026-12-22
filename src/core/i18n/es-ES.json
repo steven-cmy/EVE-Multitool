@@ -139,7 +139,7 @@
     "sdeIndexVersion": "Versión del índice SDE",
     "generatedAt": "generado",
     "historyTitle": "Historial de mercado",
-    "historyBody": "Los promedios regionales provienen del archivo diario de historial de mercado de EVE Ref, que republica el historial de mercado de ESI de CCP. Fuente: "
+    "historyBody": "Los promedios regionales y el historial de todo el universo provienen del archivo diario de historial de mercado de EVE Ref, que republica el historial de mercado de ESI de CCP. Fuente: "
   },
   "notFound": {
     "title": "Página no encontrada",

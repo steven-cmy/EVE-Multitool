@@ -85,7 +85,7 @@ Pages 的其余配置（client_id、后端和图标服务地址）用仓库里 `
 
 ## 备份与恢复演练
 
-击杀库 `kills.db` 和分享快照 `share.db`（都是 WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份。`share.db` 丢了，已经发出去的分享链接就全部打不开；没启用 `share` 模块时没有这个文件，`litestream` 会跳过它。
+击杀库 `kills.db` 和分享快照 `share.db`（都是 WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份；`market-universe-history.db`（全宇宙市场历史，约 150 MB，首次启动后在后台用一个多小时从 EVE Ref 回填一年）同样可以重建，也不备份。`share.db` 丢了，已经发出去的分享链接就全部打不开；没启用 `share` 模块时没有这个文件，`litestream` 会跳过它。
 
 **开启**：在 R2 里建一个专用的桶和只对该桶有“读写对象”权限的 API 令牌，Env File 填 `R2_BUCKET`、`R2_ENDPOINT`（`https://<账号 ID>.r2.cloudflarestorage.com`）、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，然后：
 
