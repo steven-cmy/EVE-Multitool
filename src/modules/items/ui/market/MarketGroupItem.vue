@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { RouteLocationRaw } from 'vue-router';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import { getMarketStats, type MarketStats } from '@/core/capabilities/prices';
 import { getType, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -78,7 +78,8 @@ watch(
 </script>
 
 <template>
-  <article class="group-item">
+  <!-- 分组：整行就是链接；物品：普通卡片加三个按钮 -->
+  <component :is="group ? RouterLink : 'article'" class="group-item" :class="{ 'is-link': group }" :to="group?.to">
     <header class="group-item-head">
       <span v-if="typeId !== undefined" class="group-item-icon" aria-hidden="true">
         <TypeImage :typeid="typeId" />
@@ -104,7 +105,7 @@ watch(
           {{ i18n.t('marketBrowser.units', { count: formatQuantity(units, i18n.locale.value) }) }}
         </span>
       </p>
-      <div class="group-item-actions">
+      <div v-if="typeId !== undefined" class="group-item-actions">
         <template v-if="typeId !== undefined">
           <button type="button" class="group-btn" @click="emit('select', typeId, 'description')">
             {{ i18n.t('marketBrowser.viewDetails') }}
@@ -116,12 +117,9 @@ watch(
             {{ i18n.t('marketBrowser.market') }}
           </button>
         </template>
-        <RouterLink v-else-if="group" class="group-btn group-btn-primary" :to="group.to">
-          {{ i18n.t('marketBrowser.openGroup') }}
-        </RouterLink>
       </div>
     </div>
-  </article>
+  </component>
 </template>
 
 <style scoped>
@@ -132,6 +130,20 @@ watch(
   gap: var(--s3);
   padding: var(--s5);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.group-item.is-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.group-item.is-link:hover,
+.group-item.is-link:focus-visible {
+  background: var(--row-hover);
+}
+
+.group-item.is-link:hover .group-item-name {
+  color: var(--accent);
 }
 
 .group-item-head {

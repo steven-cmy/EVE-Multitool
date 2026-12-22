@@ -38,12 +38,13 @@ describe('分组列表项', () => {
     expect(wrapper.emitted('select')).toEqual([[34, 'description'], [34, 'compare'], [34, 'market']]);
   });
 
-  it('分组项只有一个打开分组的链接', async () => {
+  it('分组项整行是链接，没有按钮', async () => {
     const wrapper = mountItem({ group: { to: { name: 'market-group' }, name: '舰船', description: '说明' } });
     await flushPromises();
 
     expect(wrapper.find('.group-item-name').text()).toBe('舰船');
     expect(wrapper.findAll('button.group-btn')).toHaveLength(0);
-    expect(wrapper.find('a.link').text()).toBe(i18n.global.t('marketBrowser.openGroup'));
+    expect(wrapper.find('a.link').exists()).toBe(true);
+    expect(wrapper.text()).toContain('舰船');
   });
 });
