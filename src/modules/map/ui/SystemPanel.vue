@@ -12,13 +12,20 @@
       <dt>{{ $t('map.detail.kills1h') }}</dt>
       <dd class="num">
         {{
-          kills
-            ? $t('map.detail.killsValue', {
-                ships: kills.get(system.id)?.ships ?? 0,
-                pods: kills.get(system.id)?.pods ?? 0,
-                npc: kills.get(system.id)?.npc ?? 0,
-              })
-            : '—'
+          unlisted
+            ? $t('map.detail.notProvided')
+            : kills
+              ? $t('map.detail.killsValue', {
+                  ships: kills.get(system.id)?.ships ?? 0,
+                  pods: kills.get(system.id)?.pods ?? 0,
+                })
+              : '—'
+        }}
+      </dd>
+      <dt>{{ $t('map.detail.npc1h') }}</dt>
+      <dd class="num">
+        {{
+          unlisted ? $t('map.detail.notProvided') : kills ? (kills.get(system.id)?.npc ?? 0) : '—'
         }}
       </dd>
       <template v-if="period !== 1">
@@ -26,12 +33,24 @@
         <dd class="num">{{ heatText }}</dd>
       </template>
       <dt>{{ $t('map.detail.jumps1h') }}</dt>
-      <dd class="num">{{ jumps ? (jumps.get(system.id) ?? 0) : '—' }}</dd>
+      <dd class="num">
+        {{ unlisted ? $t('map.detail.notProvided') : jumps ? (jumps.get(system.id) ?? 0) : '—' }}
+      </dd>
       <template v-for="row in extraRows" :key="row[0]">
         <dt>{{ row[0] }}</dt>
         <dd class="num">{{ row[1] }}</dd>
       </template>
     </dl>
+    <router-link v-if="!inSystemMap" :to="{ name: 'system-map', params: { id: system.id } }">{{
+      $t('map.detail.openSystemMap')
+    }}</router-link>
+    <router-link
+      v-if="unlisted"
+      class="br-link"
+      :to="{ name: 'wormhole-system', params: { system: system.id } }"
+      >{{ $t('map.detail.openWormhole') }}</router-link
+    >
+    <PlanetStats :system-id="system.id" :lang="lang" />
     <n-space size="small">
       <n-button size="tiny" @click="emit('from', system.id)">{{ $t('map.actions.from') }}</n-button>
       <n-button size="tiny" @click="emit('via', system.id)">{{ $t('map.actions.via') }}</n-button>
@@ -82,6 +101,8 @@ import type { EntitySystem } from '../domain/entityHeat';
 import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
 import type { Universe } from '../domain/universe';
+import { FIRST_UNKNOWN_SPACE_ID } from '../domain/jump';
+import PlanetStats from './PlanetStats.vue';
 import RecentKills from './RecentKills.vue';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
@@ -90,6 +111,8 @@ const props = defineProps<{
   universe: Universe;
   graph: GateGraph;
   systemId?: number;
+  /** 已经在星系内地图里了，不再显示去那里的链接 */
+  inSystemMap?: boolean;
   lang: string;
   sovereignty?: ReadonlyMap<number, Sovereignty>;
   kills?: ReadonlyMap<number, SystemKills>;
@@ -134,6 +157,8 @@ const battleReport = computed(() => {
 const system = computed(() =>
   props.systemId ? props.universe.systems.get(props.systemId) : undefined,
 );
+/** ESI 的击杀和跳跃统计不含虫洞空间，不能当成 0 */
+const unlisted = computed(() => (props.systemId ?? 0) >= FIRST_UNKNOWN_SPACE_ID);
 const neighbours = computed(() =>
   (props.graph.get(props.systemId ?? 0) ?? []).flatMap(
     (id) => props.universe.systems.get(id) ?? [],

@@ -87,7 +87,8 @@
       "staticFacts": "{hours} h · {mass} kt en total · {jump} kt por salto",
       "wandering": "Posibles agujeros errantes",
       "wanderingNote": "Cualquier sistema de esta clase puede generarlos al azar. También pueden aparecer salidas K162.",
-      "effectLevel": "Intensidad {level}"
+      "effectLevel": "Intensidad {level}",
+      "openMap": "Mapa del sistema solar"
     },
     "celestials": {
       "title": "Cuerpos celestes",

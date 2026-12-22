@@ -466,6 +466,7 @@ const positions = [];
 const positions2d = [];
 /** [solarSystemID, constellationID, factionID（自身的，没有为 0）] */
 const mapSystems = [];
+const starIDs = new Set();
 let systemCount = 0;
 let badSystemLines = 0;
 /** 负安等的已知空间星系（不含虫洞空间），下面按势力归属筛出 NPC 0.0 和 Pochven */
@@ -511,6 +512,7 @@ for await (const line of systemsReader) {
   if (record.solarSystemID < 31_000_000 && record.securityStatus < 0) {
     nullSystems.push(record);
   }
+  if (record.starID) starIDs.add(record.starID);
   wormholesCollector.addSystem(record);
   mapSystems.push([record.solarSystemID, record.constellationID ?? 0, record.factionID ?? 0]);
   const flat = record.position2D;
@@ -578,6 +580,17 @@ fs.writeFileSync(
   POSITIONS_2D_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, positions: positions2d }),
 );
+// 星系记录里没有列出、要按星系反查的实体（星系内地图用）：虫洞的效应恒星，和直接绕恒星的空间站（扎尔扎克）
+/** [solarSystemID, sunID] */
+const effectSuns = [];
+await readJsonl('mapSecondarySuns', (record) =>
+  effectSuns.push([record.solarSystemID, record.sunID]),
+);
+/** [solarSystemID, stationID] */
+const starStations = [];
+await readJsonl('npcStations', (record) => {
+  if (starIDs.has(record.orbitID)) starStations.push([record.solarSystemID, record.stationID]);
+});
 mapSystems.sort((a, b) => a[0] - b[0]);
 jumpShips.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
@@ -594,6 +607,8 @@ fs.writeFileSync(
     regions: regions.map(([id, name]) => [id, name, regionFaction.get(id) ?? 0]),
     jumpShips,
     jumpRangeBonus,
+    effectSuns,
+    starStations,
   }),
 );
 console.log(

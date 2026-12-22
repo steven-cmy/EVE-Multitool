@@ -78,7 +78,8 @@ const load = async () => {
         id: planet.planetID,
         index: planet.celestialIndex,
         typeID: planet.typeID ?? 0,
-        au: (planet.statistics?.orbitRadius ?? 0) / METERS_PER_AU,
+        // 轨道是以恒星为圆心的正圆，用坐标算；SDE 的 orbitRadius 不可靠，和星系内地图会对不上
+        au: Math.hypot(planet.position.x, planet.position.y, planet.position.z) / METERS_PER_AU,
         moons: planet.moonIDs?.length ?? 0,
       }));
     bodies.push({ id: 0, index: 0, typeID: props.system.starTypeID, au: 0, moons: 0 });

@@ -87,7 +87,8 @@
       "staticFacts": "{hours} Std. · {mass} kt gesamt · {jump} kt pro Sprung",
       "wandering": "Mögliche wandernde Wurmlöcher",
       "wanderingNote": "Jedes System dieser Klasse kann sie zufällig enthalten. Dazu kommen K162-Ausgänge von anderswo.",
-      "effectLevel": "Stärke {level}"
+      "effectLevel": "Stärke {level}",
+      "openMap": "Sonnensystemkarte"
     },
     "celestials": {
       "title": "Himmelskörper",

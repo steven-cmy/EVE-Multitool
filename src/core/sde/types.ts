@@ -106,6 +106,10 @@ export interface SdeSolarSystem {
   constellationID?: number;
   securityStatus?: number;
   securityClass?: string;
+  /** 星系半径，单位米 */
+  radius?: number;
+  /** 恒星光度，以太阳为 1 */
+  luminosity?: number;
   /** 不能锚定的建筑类别（席拉、破碎洞、漂流者洞带 [65]） */
   disallowedAnchorCategories?: number[];
   /** 深渊空间没有恒星 */
@@ -114,18 +118,60 @@ export interface SdeSolarSystem {
   stargateIDs?: number[];
 }
 
-/** 天体记录里取名用得到的字段；只有少数带专名（`uniqueName`） */
+/** 相对恒星的坐标，单位米 */
+export interface SdePosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * 天体的物理数据。`orbitRadius`、`eccentricity` 和实际位置对不上，轨道要用坐标算：
+ * https://developers.eveonline.com/docs/guides/map-data/#orbit-paths
+ */
+export interface SdeCelestialStatistics {
+  density?: number;
+  escapeVelocity?: number;
+  locked?: boolean;
+  orbitPeriod?: number;
+  pressure?: number;
+  rotationRate?: number;
+  surfaceGravity?: number;
+  temperature?: number;
+}
+
+/** 行星；只有少数带专名（`uniqueName`） */
 export interface SdePlanet {
   planetID: number;
   solarSystemID: number;
   /** 第几颗行星 */
   celestialIndex: number;
   uniqueName?: Localized;
-  typeID?: number;
+  typeID: number;
+  position: SdePosition;
+  radius?: number;
   moonIDs?: number[];
   asteroidBeltIDs?: number[];
-  /** 轨道半径，单位米 */
-  statistics?: { orbitRadius?: number };
+  npcStationIDs?: number[];
+  statistics?: SdeCelestialStatistics;
+}
+
+export interface SdeStar {
+  starID: number;
+  solarSystemID: number;
+  typeID: number;
+  radius: number;
+  /** age 单位秒，luminosity 以太阳为 1，temperature 单位 K */
+  statistics?: { age?: number; luminosity?: number; spectralClass?: string; temperature?: number };
+}
+
+/** 虫洞星系里带来星系效应的第二颗恒星 */
+export interface SdeSecondarySun {
+  sunID: number;
+  solarSystemID: number;
+  typeID: number;
+  effectBeaconTypeID?: number;
+  position: SdePosition;
 }
 
 /** 卫星和小行星带：`orbitID` 是所属行星，`orbitIndex` 是在这颗行星下的序号 */
@@ -134,15 +180,22 @@ export interface SdeOrbitBody {
   orbitID: number;
   orbitIndex: number;
   uniqueName?: Localized;
+  typeID: number;
+  position: SdePosition;
+  radius?: number;
+  npcStationIDs?: number[];
+  statistics?: SdeCelestialStatistics;
 }
 
 export interface SdeStargate {
   stargateID: number;
   solarSystemID: number;
   destination: { solarSystemID: number; stargateID: number };
+  typeID: number;
+  position: SdePosition;
 }
 
-/** 实测 npcStations 没有名称字段 */
+/** npcStations 没有名称字段，名称按 CCP 的规则拼（见 `celestials.ts` 开头的链接） */
 export interface SdeNpcStation {
   stationID: number;
   solarSystemID: number;
@@ -151,6 +204,28 @@ export interface SdeNpcStation {
   typeID?: number;
   reprocessingEfficiency?: number;
   reprocessingStationsTake?: number;
+  /** 所在的行星或卫星；扎尔扎克的空间站是恒星 */
+  orbitID: number;
+  position: SdePosition;
+  /** 名称里要不要带业务名 */
+  useOperationName?: boolean;
+}
+
+export interface SdeNpcCorporation {
+  corporationID: number;
+  name: Localized;
+  factionID?: number;
+}
+
+export interface SdeStationOperation {
+  operationID: number;
+  operationName: Localized;
+  services?: number[];
+}
+
+export interface SdeStationService {
+  serviceID: number;
+  serviceName: Localized;
 }
 
 /** typeBonus 记录（按记录请求，不进整表白名单） */
@@ -274,7 +349,12 @@ export interface SdeTableMap {
   mapMoons: SdeOrbitBody;
   mapAsteroidBelts: SdeOrbitBody;
   mapStargates: SdeStargate;
+  mapStars: SdeStar;
+  mapSecondarySuns: SdeSecondarySun;
   npcStations: SdeNpcStation;
+  npcCorporations: SdeNpcCorporation;
+  stationOperations: SdeStationOperation;
+  stationServices: SdeStationService;
   typeBonus: SdeTypeBonus;
   typeMaterials: SdeTypeMaterial;
   compressibleTypes: SdeCompressibleType;

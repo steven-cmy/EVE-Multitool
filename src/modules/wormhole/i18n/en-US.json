@@ -87,7 +87,8 @@
       "staticFacts": "{hours} h · {mass} kt total · {jump} kt per jump",
       "wandering": "Possible wandering wormholes",
       "wanderingNote": "Any system of this class can spawn these at random. K162 exits opened from elsewhere can also appear.",
-      "effectLevel": "Strength {level}"
+      "effectLevel": "Strength {level}",
+      "openMap": "Solar system map"
     },
     "celestials": {
       "title": "Celestials",

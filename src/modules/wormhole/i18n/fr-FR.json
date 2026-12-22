@@ -87,7 +87,8 @@
       "staticFacts": "{hours} h · {mass} kt au total · {jump} kt par saut",
       "wandering": "Trous de ver errants possibles",
       "wanderingNote": "Tout système de cette classe peut en générer au hasard. Des sorties K162 peuvent aussi apparaître.",
-      "effectLevel": "Intensité {level}"
+      "effectLevel": "Intensité {level}",
+      "openMap": "Carte du système solaire"
     },
     "celestials": {
       "title": "Corps célestes",

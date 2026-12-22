@@ -87,7 +87,8 @@
       "staticFacts": "{hours} 小时 · 总质量 {mass} kt · 单次 {jump} kt",
       "wandering": "可能出现的随机洞",
       "wanderingNote": "这一等级的星系都可能随机刷出这些虫洞；另外还会出现从别处打开的 K162。",
-      "effectLevel": "{level} 级强度"
+      "effectLevel": "{level} 级强度",
+      "openMap": "星系内地图"
     },
     "celestials": {
       "title": "天体",

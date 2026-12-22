@@ -98,6 +98,10 @@
         "title": "Sternenkarte",
         "desc": "2D- und 3D-Karte von New Eden mit Souveränität und aktuellen Abschüssen, Routen- und Sprungplanung."
       },
+      "systemMap": {
+        "title": "Sonnensystemkarte",
+        "desc": "3D-Karte eines Sonnensystems mit Planeten, Monden, Gürteln, Sprungtoren und Stationen, Entfernungen und Aktivität."
+      },
       "wormhole": {
         "title": "Wurmlöcher",
         "desc": "Wurmloch-Systeme nach Klasse, Statics, Effekt und Planeten suchen, dazu Ziel, Masse und Lebensdauer jedes Typs."

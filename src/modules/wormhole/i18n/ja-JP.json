@@ -87,7 +87,8 @@
       "staticFacts": "{hours} 時間 · 総質量 {mass} kt · 1回 {jump} kt",
       "wandering": "出現しうるランダムワームホール",
       "wanderingNote": "このクラスの星系ならどこでもランダムに出現します。他所から開かれたK162も出現します。",
-      "effectLevel": "強度 {level}"
+      "effectLevel": "強度 {level}",
+      "openMap": "星系内マップ"
     },
     "celestials": {
       "title": "天体",

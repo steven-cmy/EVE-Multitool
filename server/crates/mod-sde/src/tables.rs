@@ -21,7 +21,12 @@ pub const RECORD_TABLES: &[&str] = &[
     "mapMoons",
     "mapAsteroidBelts",
     "mapStargates",
+    "mapStars",
+    "mapSecondarySuns",
     "npcStations",
+    "npcCorporations",
+    "stationOperations",
+    "stationServices",
     "planetSchematics",
     "factions",
 ];

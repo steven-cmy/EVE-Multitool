@@ -1,0 +1,284 @@
+/**
+ * 一个星系里的实体：恒星、虫洞效应恒星、行星、卫星、小行星带、星门、NPC 空间站，全部来自 SDE。
+ * 只按 ID 逐条取这个星系的记录（有后端时走后端缓存），不下载整表；行星和星门先出来，卫星等随后补上。
+ * 玩家建筑、信号、残骸等不在 SDE 里，这里没有。
+ */
+import { createLimiter } from '@/core/http/limit';
+import { toRoman } from '@/core/sde/celestials';
+import { pickLocale } from '@/core/sde/locale';
+import { getGroup, getSdeRecord, getSolarSystem, getType } from '@/core/sde/queries';
+import type {
+  Localized,
+  SdeCelestialStatistics,
+  SdePlanet,
+  SdePosition,
+  SdeSolarSystem,
+  SdeStar,
+} from '@/core/sde/types';
+import type { Vec3 } from './orbit';
+import { loadUnlistedBodies } from './universe';
+
+export const BODY_KINDS = ['star', 'effect', 'planet', 'moon', 'belt', 'gate', 'station'] as const;
+export type BodyKind = (typeof BODY_KINDS)[number];
+
+export interface SystemBody {
+  id: number;
+  kind: BodyKind;
+  name: string;
+  typeID: number;
+  typeName: string;
+  position: Vec3;
+  /** 半径（米） */
+  radius?: number;
+  /** 绕着哪个天体；恒星、星门没有 */
+  parentID?: number;
+  statistics?: SdeCelestialStatistics;
+  star?: SdeStar['statistics'];
+  /** 星门通往哪里 */
+  destination?: { systemID: number; gateID: number; name: string; security: number };
+  station?: {
+    ownerID?: number;
+    owner: string;
+    services: string[];
+    efficiency?: number;
+    take?: number;
+  };
+  /** 虫洞效应的名称 */
+  effect?: string;
+}
+
+export interface SystemBodies {
+  system: SdeSolarSystem;
+  bodies: SystemBody[];
+  /** 还有记录在路上 */
+  loading: boolean;
+  /** 没取到的记录数 */
+  failed: number;
+}
+
+/** 卫星多的星系有一百多条记录，别一次全打给后端 */
+const limiter = createLimiter(8);
+
+const vec = ({ x, y, z }: SdePosition): Vec3 => [x, y, z];
+
+/** SDE 分组：卫星、小行星带、星门，用来取这几个词的各语言写法 */
+const GROUP_MOON = 8;
+const GROUP_BELT = 9;
+const GROUP_GATE = 10;
+
+/**
+ * 读取一个星系的全部实体。每完成一批就调用一次 `onProgress`；返回值是完整结果。
+ * SDE 里没有这个星系时返回 undefined；个别记录取不到时跳过并计数，不影响其它实体。
+ */
+export async function loadSystemBodies(
+  systemID: number,
+  lang: string,
+  onProgress?: (state: SystemBodies) => void,
+): Promise<SystemBodies | undefined> {
+  const system = await getSolarSystem(systemID);
+  if (!system) return undefined;
+  const text = (value: Localized | undefined) => pickLocale(value, lang);
+  const bodies: SystemBody[] = [];
+  let failed = 0;
+
+  /** 记录取失败和 SDE 里查不到都算缺一条 */
+  const each = <T>(ids: readonly number[], load: (id: number) => Promise<T | undefined>) =>
+    Promise.all(
+      ids.map(async (id) => {
+        const value = await limiter.run(() => load(id)).catch(() => undefined);
+        if (value === undefined) failed++;
+        return value;
+      }),
+    ).then((rows) => rows.filter((row) => row !== undefined) as Exclude<T, undefined>[]);
+  const typeName = async (id: number | undefined) =>
+    id ? text((await getType(id).catch(() => undefined))?.name) : '';
+  const groupName = async (id: number) => text((await getGroup(id).catch(() => undefined))?.name);
+  const report = (loading: boolean): SystemBodies => {
+    const state = { system, bodies: [...bodies], loading, failed };
+    onProgress?.(state);
+    return state;
+  };
+
+  const systemName = text(system.name);
+  const unlisted = loadUnlistedBodies(systemID).catch(() => {
+    failed++;
+    return { sunIDs: [], stationIDs: [] };
+  });
+
+  const loadStar = async (id: number): Promise<SystemBody | undefined> => {
+    const star = await getSdeRecord('mapStars', id);
+    return (
+      star && {
+        id,
+        kind: 'star',
+        name: systemName,
+        typeID: star.typeID,
+        typeName: await typeName(star.typeID),
+        position: [0, 0, 0],
+        radius: star.radius,
+        star: star.statistics,
+      }
+    );
+  };
+  const planets: SdePlanet[] = [];
+  const planetNames = new Map<number, string>();
+  const loadPlanet = async (id: number): Promise<SystemBody | undefined> => {
+    const planet = await getSdeRecord('mapPlanets', id);
+    if (!planet) return undefined;
+    const name = text(planet.uniqueName) || `${systemName} ${toRoman(planet.celestialIndex)}`;
+    planets.push(planet);
+    planetNames.set(id, name);
+    return {
+      id,
+      kind: 'planet',
+      name,
+      typeID: planet.typeID,
+      typeName: await typeName(planet.typeID),
+      position: vec(planet.position),
+      radius: planet.radius,
+      parentID: system.starID,
+      statistics: planet.statistics,
+    };
+  };
+  const loadGate = async (id: number): Promise<SystemBody | undefined> => {
+    const gate = await getSdeRecord('mapStargates', id);
+    if (!gate) return undefined;
+    const to = gate.destination;
+    const [target, word, type] = await Promise.all([
+      getSolarSystem(to.solarSystemID).catch(() => undefined),
+      groupName(GROUP_GATE),
+      typeName(gate.typeID),
+    ]);
+    const name = text(target?.name) || String(to.solarSystemID);
+    return {
+      id,
+      kind: 'gate',
+      name: `${word} (${name})`,
+      typeID: gate.typeID,
+      typeName: type,
+      position: vec(gate.position),
+      destination: {
+        systemID: to.solarSystemID,
+        gateID: to.stargateID,
+        name,
+        security: target?.securityStatus ?? 0,
+      },
+    };
+  };
+  const loadEffect = async (id: number): Promise<SystemBody | undefined> => {
+    const sun = await getSdeRecord('mapSecondarySuns', id);
+    if (!sun) return undefined;
+    const [name, effect] = await Promise.all([
+      typeName(sun.typeID),
+      typeName(sun.effectBeaconTypeID),
+    ]);
+    return {
+      id,
+      kind: 'effect',
+      name,
+      typeID: sun.typeID,
+      typeName: name,
+      position: vec(sun.position),
+      effect,
+    };
+  };
+
+  const first = await Promise.all([
+    each(system.starID ? [system.starID] : [], loadStar),
+    unlisted.then(({ sunIDs }) => each(sunIDs, loadEffect)),
+    each(system.planetIDs ?? [], loadPlanet),
+    each(system.stargateIDs ?? [], loadGate),
+  ]);
+  bodies.push(...first.flat());
+  report(true);
+
+  const orbitNames = new Map(planetNames);
+  if (system.starID) orbitNames.set(system.starID, systemName);
+  const stationIDs = [
+    ...planets.flatMap((planet) => planet.npcStationIDs ?? []),
+    ...(await unlisted).stationIDs,
+  ];
+  const loadOrbiting =
+    (kind: 'moon' | 'belt', word: string) =>
+    async (id: number): Promise<SystemBody | undefined> => {
+      const body = await getSdeRecord(kind === 'moon' ? 'mapMoons' : 'mapAsteroidBelts', id);
+      if (!body) return undefined;
+      const name =
+        text(body.uniqueName) || `${planetNames.get(body.orbitID)} - ${word} ${body.orbitIndex}`;
+      orbitNames.set(id, name);
+      stationIDs.push(...(body.npcStationIDs ?? []));
+      return {
+        id,
+        kind,
+        name,
+        typeID: body.typeID,
+        typeName: await typeName(body.typeID),
+        position: vec(body.position),
+        radius: body.radius,
+        parentID: body.orbitID,
+        statistics: body.statistics,
+      };
+    };
+  const [moonWord, beltWord] = await Promise.all([groupName(GROUP_MOON), groupName(GROUP_BELT)]);
+  const orbiting = await Promise.all([
+    each(
+      planets.flatMap((planet) => planet.moonIDs ?? []),
+      loadOrbiting('moon', moonWord),
+    ),
+    each(
+      planets.flatMap((planet) => planet.asteroidBeltIDs ?? []),
+      loadOrbiting('belt', beltWord),
+    ),
+  ]);
+  bodies.push(...orbiting.flat());
+  if (stationIDs.length) report(true);
+
+  const loadStation = async (id: number): Promise<SystemBody | undefined> => {
+    const station = await getSdeRecord('npcStations', id);
+    if (!station) return undefined;
+    const [owner, operation, type] = await Promise.all([
+      station.ownerID
+        ? getSdeRecord('npcCorporations', station.ownerID).catch(() => undefined)
+        : undefined,
+      station.operationID
+        ? getSdeRecord('stationOperations', station.operationID).catch(() => undefined)
+        : undefined,
+      typeName(station.typeID),
+    ]);
+    const services = await Promise.all(
+      (operation?.services ?? []).map((service) =>
+        getSdeRecord('stationServices', service).catch(() => undefined),
+      ),
+    );
+    const ownerName = text(owner?.name);
+    const suffix = station.useOperationName ? ` ${text(operation?.operationName)}` : '';
+    return {
+      id,
+      kind: 'station',
+      name: `${orbitNames.get(station.orbitID) ?? systemName} - ${ownerName}${suffix}`,
+      typeID: station.typeID ?? 0,
+      typeName: type,
+      position: vec(station.position),
+      parentID: station.orbitID,
+      station: {
+        ownerID: station.ownerID,
+        owner: ownerName,
+        services: services.flatMap((service) => text(service?.serviceName) || []),
+        efficiency: station.reprocessingEfficiency,
+        take: station.reprocessingStationsTake,
+      },
+    };
+  };
+  bodies.push(...(await each(stationIDs, loadStation)));
+  return report(false);
+}
+
+/** 实体绕着的行星：行星自己，或者卫星、小行星带、空间站往上找到的那颗 */
+export function planetOf(
+  body: SystemBody,
+  byID: ReadonlyMap<number, SystemBody>,
+): SystemBody | undefined {
+  let current: SystemBody | undefined = body;
+  while (current && current.kind !== 'planet') current = byID.get(current.parentID ?? 0);
+  return current;
+}

@@ -45,7 +45,7 @@
       "region": "Región",
       "sovereignty": "Soberanía",
       "kills1h": "Bajas, última hora",
-      "killsValue": "{ships} naves, {pods} cápsulas, {npc} PNJ",
+      "killsValue": "{ships} naves, {pods} cápsulas",
       "jumps1h": "Saltos, última hora",
       "neighbours": "Vecinos por portal",
       "noGates": "Sin portales estelares.",
@@ -67,7 +67,11 @@
       "windowActive": "El nodo está en una campaña",
       "entity": "Bajas / pérdidas de la entidad",
       "entityValue": "Bajas {kills}, pérdidas {losses}",
-      "openBattleReport": "Abrir este sistema en el informe de batalla (24 h)"
+      "openBattleReport": "Abrir este sistema en el informe de batalla (24 h)",
+      "npc1h": "Bajas de NPC, última hora",
+      "notProvided": "ESI no ofrece datos de este espacio",
+      "openSystemMap": "Abrir mapa del sistema solar",
+      "openWormhole": "Abrir los datos del agujero de gusano"
     },
     "actions": {
       "from": "Salir de aquí",
@@ -241,6 +245,72 @@
       "industry": "Índice de coste industrial",
       "planetTypes": "Tipos de planeta",
       "marketPrices": "Precios de mercado"
+    },
+    "local": {
+      "title": "Mapa del sistema solar",
+      "pick": "Haz clic en un objeto del mapa o elígelo en la lista.",
+      "kind": {
+        "star": "Estrella",
+        "effect": "Efecto del sistema",
+        "planet": "Planeta",
+        "moon": "Luna",
+        "belt": "Cinturón de asteroides",
+        "gate": "Portal estelar",
+        "station": "Estación"
+      },
+      "focus": "Acercar",
+      "setReference": "Medir desde aquí",
+      "clearReference": "Dejar de medir desde aquí",
+      "destination": "Lleva a",
+      "enter": "Entrar en {name}",
+      "showOnMap": "Ver en el mapa estelar",
+      "services": "Servicios de la estación",
+      "resources": "Recursos planetarios",
+      "noColony": "Este planeta no se puede colonizar.",
+      "around": "Cerca",
+      "row": {
+        "effect": "Efecto",
+        "toStar": "Distancia a la estrella",
+        "toReference": "Distancia a {name}",
+        "toParent": "Distancia a {name}",
+        "radius": "Radio",
+        "spectralClass": "Clase espectral",
+        "temperature": "Temperatura",
+        "luminosity": "Luminosidad",
+        "age": "Edad",
+        "gravity": "Gravedad superficial",
+        "density": "Densidad",
+        "escapeVelocity": "Velocidad de escape",
+        "orbitPeriod": "Periodo orbital",
+        "rotation": "Periodo de rotación",
+        "owner": "Propietario",
+        "efficiency": "Eficiencia de reprocesamiento",
+        "take": "Impuesto de reprocesamiento"
+      },
+      "filter": "Filtrar por nombre o tipo",
+      "distanceFrom": "Distancias medidas desde {name}.",
+      "noMatch": "Sin resultados.",
+      "whole": "Sistema completo",
+      "top": "Vista superior",
+      "labels": "Nombres",
+      "failed": "No se pudo cargar el sistema solar. Comprueba la conexión.",
+      "missing": "No hay ningún sistema solar con este ID.",
+      "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
+      "loading": "Cargando cuerpos celestes…",
+      "hint": "Arrastra para girar, clic derecho o dos dedos para mover, rueda o pellizco para acercar. Clic para seleccionar, doble clic para acercarse. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "tabs": {
+        "body": "Selección",
+        "list": "Objetos",
+        "system": "Sistema"
+      },
+      "noInfo": "No hay estadísticas de este sistema."
+    },
+    "planets": {
+      "title": "Planetas",
+      "failed": "No se pudieron cargar los datos de planetas.",
+      "none": "Sin planetas.",
+      "openPi": "Abrir en industria planetaria",
+      "noColony": "Ningún planeta de aquí se puede colonizar."
     }
   }
 }

@@ -45,7 +45,7 @@
       "region": "Region",
       "sovereignty": "Sovereignty",
       "kills1h": "Kills, last hour",
-      "killsValue": "{ships} ships, {pods} pods, {npc} NPCs",
+      "killsValue": "{ships} ships, {pods} pods",
       "jumps1h": "Jumps, last hour",
       "neighbours": "Stargate neighbours",
       "noGates": "No stargates.",
@@ -67,7 +67,11 @@
       "windowActive": "Hub is in a campaign",
       "entity": "Entity kills / losses",
       "entityValue": "Kills {kills}, losses {losses}",
-      "openBattleReport": "Open this system in Battle Report (24 h)"
+      "openBattleReport": "Open this system in Battle Report (24 h)",
+      "npc1h": "NPC kills, last hour",
+      "notProvided": "Not provided by ESI for this space",
+      "openSystemMap": "Open solar system map",
+      "openWormhole": "Open wormhole details"
     },
     "actions": {
       "from": "Start here",
@@ -241,6 +245,72 @@
       "industry": "Industry cost index",
       "planetTypes": "Planet types",
       "marketPrices": "Market prices"
+    },
+    "local": {
+      "title": "Solar system map",
+      "pick": "Click something on the map, or pick it from the list.",
+      "kind": {
+        "star": "Star",
+        "effect": "System effect",
+        "planet": "Planet",
+        "moon": "Moon",
+        "belt": "Asteroid belt",
+        "gate": "Stargate",
+        "station": "Station"
+      },
+      "focus": "Move closer",
+      "setReference": "Measure from here",
+      "clearReference": "Stop measuring from here",
+      "destination": "Leads to",
+      "enter": "Enter {name}",
+      "showOnMap": "Show on the star map",
+      "services": "Station services",
+      "resources": "Planetary resources",
+      "noColony": "This planet cannot be colonised.",
+      "around": "Nearby",
+      "row": {
+        "effect": "Effect",
+        "toStar": "Distance from star",
+        "toReference": "Distance from {name}",
+        "toParent": "Distance from {name}",
+        "radius": "Radius",
+        "spectralClass": "Spectral class",
+        "temperature": "Temperature",
+        "luminosity": "Luminosity",
+        "age": "Age",
+        "gravity": "Surface gravity",
+        "density": "Density",
+        "escapeVelocity": "Escape velocity",
+        "orbitPeriod": "Orbital period",
+        "rotation": "Rotation period",
+        "owner": "Owner",
+        "efficiency": "Reprocessing efficiency",
+        "take": "Reprocessing tax"
+      },
+      "filter": "Filter by name or type",
+      "distanceFrom": "Distances are measured from {name}.",
+      "noMatch": "Nothing matches.",
+      "whole": "Whole system",
+      "top": "Top view",
+      "labels": "Names",
+      "failed": "The solar system could not be loaded. Check your connection.",
+      "missing": "There is no solar system with this ID.",
+      "incomplete": "{count} records could not be loaded, so some objects may be missing.",
+      "loading": "Loading celestials…",
+      "hint": "Drag to rotate, right-drag or two fingers to move, scroll or pinch to zoom. Click to select, double-click to move closer. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "tabs": {
+        "body": "Selected",
+        "list": "Objects",
+        "system": "System"
+      },
+      "noInfo": "No statistics are available for this system."
+    },
+    "planets": {
+      "title": "Planets",
+      "failed": "The planet data could not be loaded.",
+      "none": "No planets.",
+      "openPi": "Open in planetary industry",
+      "noColony": "No planet here can be colonised."
     }
   }
 }

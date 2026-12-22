@@ -19,7 +19,9 @@ const { derived } = usePiSkills();
 const basis = usePriceBasis('pi-price-basis', 'buyFivePercent');
 const showSkills = ref(false);
 
-// 链接参数：?target=<物品 id> 预选产物（物品详情页的入口用），?tab= 选页签
+/** 从星系内地图带过来的星系：星球导向页载入它的行星 */
+const incoming = ref<number>();
+// 链接参数：?target=<物品 id> 预选产物（物品详情页的入口用），?tab= 选页签，?system=<星系 id> 载入这个星系的行星
 const applyQuery = () => {
   const target = Number(route.query.target);
   if (Number.isInteger(target) && target > 0) {
@@ -29,6 +31,15 @@ const applyQuery = () => {
   }
   const tab = route.query.tab;
   if (typeof tab === 'string' && PI_TABS.includes(tab as PiTab)) setup.tab = tab as PiTab;
+  const system = Number(route.query.system);
+  if (Number.isInteger(system) && system > 0) {
+    setup.systemId = system;
+    setup.rangeValue = 0;
+    setup.tab = 'planet';
+    incoming.value = system;
+    // 只载入一次：留在地址里的话，刷新会盖掉之后手改的数量
+    void router.replace({ query: {} });
+  }
 };
 onMounted(applyQuery);
 watch(() => route.query, applyQuery);
@@ -87,6 +98,8 @@ const openRecipe = (typeID: number) => {
           :name-of="nameOf"
           :max-colonies="derived.colonies"
           :range-ly="derived.rangeLy"
+          :load="incoming"
+          @loaded="incoming = undefined"
           @open="openRecipe"
         />
         <PiColonies
