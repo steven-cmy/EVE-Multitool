@@ -205,11 +205,11 @@ export const SAMPLES: readonly SampleObject[] = [
     kind: 'npc',
     states: [],
     distance: 22600,
-    velocity: 410,
+    velocity: 28,
     radial: 60,
     transversal: 405,
     size: 45,
-    x: 90,
+    x: 83,
     y: 24,
   },
   {

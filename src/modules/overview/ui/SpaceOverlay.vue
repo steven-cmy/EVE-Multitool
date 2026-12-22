@@ -42,12 +42,29 @@
     </svg>
 
     <template v-if="hairlines && active">
-      <g v-for="kind in ['trace', 'line']" :key="kind" :class="kind">
-        <line x1="50%" y1="94%" :x2="`${active.x}%`" :y2="`${active.y}%`" />
-        <line :x1="`${active.x}%`" :y1="`${active.y}%`" x2="95%" y2="9%" />
+      <g class="link">
+        <line x1="50%" y1="92%" :x2="`${active.x}%`" :y2="`${active.y}%`" />
+        <line :x1="`${active.x}%`" :y1="`${active.y}%`" x2="92%" y2="23%" />
       </g>
-      <svg x="50%" y="94%" class="part"><circle r="14" /></svg>
-      <svg x="95%" y="9%" class="part"><circle r="20" /></svg>
+      <svg x="50%" y="92%" class="part">
+        <circle r="20" />
+        <image :href="typeIconUrl(MODULE)" x="-16" y="-16" width="32" height="32" />
+      </svg>
+      <svg x="92%" y="10%" class="part">
+        <circle r="24" />
+        <image
+          :href="typeIconUrl(active.typeID)"
+          x="-22"
+          y="-22"
+          width="44"
+          height="44"
+          clip-path="circle(22px)"
+        />
+      </svg>
+      <svg x="92%" y="23%" class="part">
+        <circle r="12" />
+        <image :href="typeIconUrl(MODULE)" x="-10" y="-10" width="20" height="20" />
+      </svg>
     </template>
   </svg>
 </template>
@@ -55,6 +72,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { SampleObject } from '@/modules/overview/domain/samples';
+import { typeIconUrl } from '@/shared/type/iconUrl';
 
 /** bracket 下面那层：锁定圈和锁定线、伤害来源、锁定距离标记、装备连线。尺寸照游戏原图，单位是像素 */
 const props = defineProps<{
@@ -66,6 +84,9 @@ const props = defineProps<{
   damage: SampleObject[];
   inRange: SampleObject[];
 }>();
+
+/** 连线两端示例用的装备：跃迁扰频器 II */
+const MODULE = 448;
 
 /** 伤害最高的五个对象：光圈直径和不透明度 */
 const DAMAGE = [
@@ -113,12 +134,9 @@ const active = computed(() => props.locked.find((item) => item.id === props.acti
     transform: rotate(-360deg);
   }
 }
-.trace {
-  stroke: rgb(128 179 153 / 50%);
-  stroke-width: 2.5;
-}
-.line {
-  stroke-width: 0.5;
+.link {
+  stroke: rgb(190 220 205 / 55%);
+  stroke-width: 0.75;
 }
 .part {
   fill: #0a1014;
