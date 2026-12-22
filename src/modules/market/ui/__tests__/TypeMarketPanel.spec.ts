@@ -25,12 +25,15 @@ vi.mock('@/core/sde', async (original) => ({
 
 const type = { typeID: 34, marketGroupID: 1857, published: true, name: { en: 'Tritanium' } } as never;
 
+/** 图表是异步组件，自动替身没有 props；用它看传进去的历史 */
+const ChartStub = { name: 'ChartStub', props: ['universeHistory', 'history'], template: '<div />' };
+
 const mountPanel = async () => {
   const wrapper = mount(TypeMarketPanel, {
     props: { type },
     global: {
       plugins: [i18n],
-      stubs: { MarketOrderList: true, TypeContracts: true, MarketAnalysis: true, MarketSkeleton: true },
+      stubs: { MarketOrderList: true, TypeContracts: true, MarketAnalysis: ChartStub, MarketSkeleton: true },
     },
   });
   await flushPromises();
@@ -95,7 +98,7 @@ describe('TypeMarketPanel 的标签不随粒度消失', () => {
     expect(getUniverse).toHaveBeenCalledWith(34);
     expect(getHistory).not.toHaveBeenCalled();
     expect(getStats).toHaveBeenLastCalledWith({ regionId: THE_FORGE }, 34);
-    const chart = wrapper.findComponent({ name: 'MarketAnalysis' });
+    const chart = wrapper.findComponent(ChartStub);
     expect(chart.props('universeHistory')).toBe(true);
     expect(chart.props('history')).toEqual([entry]);
     const note = wrapper.find('.market-scope').text();
@@ -106,7 +109,7 @@ describe('TypeMarketPanel 的标签不随粒度消失', () => {
   it('后端还在回填：退回所选星域，说明已覆盖的日期范围', async () => {
     const wrapper = await openUniverseAnalysis({ complete: false, from: '2026-12-01', to: '2026-12-20', entries: [entry] });
     expect(getHistory).toHaveBeenLastCalledWith(THE_FORGE, 34);
-    const chart = wrapper.findComponent({ name: 'MarketAnalysis' });
+    const chart = wrapper.findComponent(ChartStub);
     expect(chart.props('universeHistory')).toBe(false);
     const note = wrapper.find('.market-scope').text();
     expect(note).toContain('2026-12-01');
