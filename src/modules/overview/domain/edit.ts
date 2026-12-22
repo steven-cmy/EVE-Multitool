@@ -8,6 +8,7 @@ import {
   type ShipLabel,
 } from './profile';
 import { lineBreak } from './starter';
+import { APPEARANCE_STATES } from './states';
 
 /** 对配置的修改。都直接改传入的对象；撤销用的副本由界面那一层负责。 */
 
@@ -169,6 +170,12 @@ export const fullOrder = (order: readonly string[], all: readonly string[]): str
   ...order,
   ...all.filter((column) => !order.includes(column)),
 ];
+
+/** 色标或背景的优先级；文件里没列出的状态（多是后来新增的）和客户端一样接在后面 */
+export const priorityOf = (profile: OverviewProfile, kind: AppearanceKind): number[] => {
+  const own = orderOf(profile, kind);
+  return [...own, ...APPEARANCE_STATES.filter((state) => !own.includes(state))];
+};
 
 /**
  * 舰船文字各段的实际顺序。顺序列表里没写到的段，客户端会接在后面（不是丢掉）；

@@ -1,6 +1,6 @@
 import { optionOn } from './options';
 import { eveColorToCss } from '@/shared/eve-html/parse';
-import { appearanceKey, enabledOf, fullOrder, labelsInOrder, orderOf } from './edit';
+import { appearanceKey, enabledOf, fullOrder, labelsInOrder, priorityOf } from './edit';
 import {
   BRACKET_SHOW_ALL,
   COLUMNS,
@@ -13,7 +13,7 @@ import {
   type ShipLabel,
 } from './profile';
 import type { SampleKind, SampleObject } from './samples';
-import { fallbackColor, STATE_COLORS } from './states';
+import { DEFAULT_BLINKS, fallbackColor, STATE_COLORS } from './states';
 
 export type Verdict = 'shown' | 'rescued' | 'type' | 'state';
 
@@ -86,6 +86,11 @@ export const colorOf = (profile: OverviewProfile, kind: AppearanceKind, state: n
   return STATE_COLORS[name] ?? eveColorToCss(name) ?? fallbackColor(state);
 };
 
+export const blinks = (profile: OverviewProfile, kind: AppearanceKind, state: number): boolean => {
+  const key = appearanceKey(kind, state);
+  return profile.blinks[key] ?? DEFAULT_BLINKS.has(key);
+};
+
 /** 按优先级从上往下，第一个启用且符合的状态决定色标或背景 */
 export function markOf(
   profile: OverviewProfile,
@@ -93,12 +98,12 @@ export function markOf(
   states: readonly number[],
 ): Mark | undefined {
   const enabled = enabledOf(profile, kind);
-  const state = orderOf(profile, kind).find((id) => states.includes(id) && enabled.includes(id));
+  const state = priorityOf(profile, kind).find((id) => states.includes(id) && enabled.includes(id));
   if (state === undefined) return undefined;
   return {
     state,
     color: colorOf(profile, kind, state),
-    blink: profile.blinks[appearanceKey(kind, state)] ?? false,
+    blink: blinks(profile, kind, state),
   };
 }
 

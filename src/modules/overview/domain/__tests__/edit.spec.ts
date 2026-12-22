@@ -299,3 +299,25 @@ describe('预览', () => {
     for (const hex of ['#ffffff', '#bf0000', '#123456']) expect(rgbToHex(hexToRgb(hex)!)).toBe(hex);
   });
 });
+
+describe('文件里没写全的外观设置按客户端默认补上', () => {
+  it('启用了但没列进顺序的状态排在最后，仍然显示', () => {
+    const profile = starter();
+    profile.flagOrder = [12];
+    profile.flagStates = [12, 50];
+    expect(markOf(profile, 'flag', [50])?.state).toBe(50);
+    expect(markOf(profile, 'flag', [50, 12])?.state).toBe(12);
+  });
+  it('没写是否闪烁时用默认值，写了就按写的', () => {
+    const profile = starter();
+    profile.blinks = { flag_51: false };
+    expect(markOf(profile, 'flag', [50])?.blink).toBe(true);
+    expect(markOf(profile, 'flag', [51])?.blink).toBe(false);
+    expect(markOf(profile, 'flag', [12])?.blink).toBe(false);
+  });
+  it('认得紫色', () => {
+    const profile = starter();
+    profile.colors.flag_12 = 'purple';
+    expect(markOf(profile, 'flag', [12])?.color).toBe('#9926e6');
+  });
+});

@@ -17,12 +17,12 @@
             class="swatch"
             :state="state"
             :color="colorOf(profile, kind, state)"
-            :blink="profile.blinks[appearanceKey(kind, state)]"
+            :blink="blinks(profile, kind, state)"
           />
           <span
             v-else
             class="swatch row"
-            :class="{ 'overview-blink': profile.blinks[appearanceKey(kind, state)] }"
+            :class="{ 'overview-blink': blinks(profile, kind, state) }"
             :style="{ background: backgroundCss(colorOf(profile, kind, state)) }"
           ></span>
           {{ stateName(state) }}
@@ -39,7 +39,7 @@
           "
         />
         <n-checkbox
-          :checked="profile.blinks[appearanceKey(kind, state)] ?? false"
+          :checked="blinks(profile, kind, state)"
           @update:checked="
             (on: boolean) => edit((draft) => (draft.blinks[appearanceKey(kind, state)] = on))
           "
@@ -58,14 +58,14 @@ import {
   appearanceKey,
   enabledOf,
   move,
-  orderOf,
+  priorityOf,
   setEnabled,
   setOrder,
   setStateColor,
 } from '@/modules/overview/domain/edit';
-import { backgroundCss, colorOf } from '@/modules/overview/domain/preview';
+import { backgroundCss, blinks, colorOf } from '@/modules/overview/domain/preview';
 import type { AppearanceKind, OverviewProfile } from '@/modules/overview/domain/profile';
-import { APPEARANCE_STATES, STATE_COLORS } from '@/modules/overview/domain/states';
+import { STATE_COLORS } from '@/modules/overview/domain/states';
 import ColorTag from './ColorTag.vue';
 import SortableRows from './SortableRows.vue';
 import type { Edit } from './useEditor';
@@ -74,11 +74,8 @@ const props = defineProps<{ profile: OverviewProfile; edit: Edit }>();
 const { t, te } = useI18n();
 const kind = ref<AppearanceKind>('flag');
 
-// 旧文件的顺序里可能缺少后来新增的状态：接在最后，启用或拖动后才写进文件
-const order = computed(() => {
-  const own = orderOf(props.profile, kind.value);
-  return [...own, ...APPEARANCE_STATES.filter((state) => !own.includes(state))];
-});
+// 文件里没列出的状态接在最后，拖动后才写进文件
+const order = computed(() => priorityOf(props.profile, kind.value));
 const enabled = computed(() => new Set(enabledOf(props.profile, kind.value)));
 
 const stateName = (state: number) =>
