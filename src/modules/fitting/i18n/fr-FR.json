@@ -22,7 +22,18 @@
       "droneDps": "DPS des drones",
       "fighterDps": "DPS des chasseurs",
       "capStable": "Stable à {percent} %",
-      "reloadHint": "La valeur entre parenthèses inclut le rechargement"
+      "reloadHint": "La valeur entre parenthèses inclut le rechargement",
+      "restrictions": "Restrictions",
+      "restrictionsHint": "Restrictions dues aux modules actifs",
+      "restriction": {
+        "warp": "Warp impossible",
+        "dock": "Amarrage impossible",
+        "tether": "Pas d’arrimage (tether)",
+        "assistance": "Aucune assistance à distance",
+        "ewarImmune": "Immunisé à la guerre électronique",
+        "afterFire": "Après le doomsday : {noJump} s sans saut, amarrage, arrimage ni camouflage, {immobile} s immobile",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Compétences",

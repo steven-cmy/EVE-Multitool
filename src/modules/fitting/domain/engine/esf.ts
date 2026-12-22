@@ -99,9 +99,7 @@ export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promis
         throw new Error(`failed to load ${url}: HTTP ${response.status}`);
       }
       const total = Number(response.headers.get('content-length') ?? 0);
-      const compressed = await readBody(response, (loaded) =>
-        onProgress?.('data', loaded, total),
-      );
+      const compressed = await readBody(response, (loaded) => onProgress?.('data', loaded, total));
       const sde = await gunzip(compressed);
       load_sde(sde);
       onProgress?.('init', 1, 1);
@@ -151,10 +149,7 @@ export async function loadEftAnyLanguage(
 }
 
 /** 测试专用：直接给 wasm 与 sde.dat 的字节 */
-export async function initEngineFromBytes(
-  wasm: Uint8Array,
-  sde: Uint8Array,
-): Promise<void> {
+export async function initEngineFromBytes(wasm: Uint8Array, sde: Uint8Array): Promise<void> {
   if (initPromise) {
     return initPromise;
   }
@@ -272,9 +267,7 @@ export function applyActiveFighters(
       items.push(item);
       continue;
     }
-    const entry = active.find(
-      (fighter) => fighter.typeID === item.type_id,
-    );
+    const entry = active.find((fighter) => fighter.typeID === item.type_id);
     if (!entry || entry.count <= 0) {
       items.push({ ...item, state: 'offline' });
       continue;
@@ -312,9 +305,7 @@ export function applyBoosterSideEffects(
       const entry = sideEffects.find(
         (sideEffect) => sideEffect.typeID === item.type_id && item.slot.type === 'booster',
       );
-      return entry
-        ? { ...item, state: 'active', booster_side_effects: entry.effects }
-        : item;
+      return entry ? { ...item, state: 'active', booster_side_effects: entry.effects } : item;
     }),
   };
 }
@@ -376,8 +367,18 @@ export interface FitStats {
     hull: { hp: number; ehp: number };
     passiveShield: { hp: number; ehp: number };
   };
-  slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number; fighterTubes: number };
+  slots: {
+    high: number;
+    mid: number;
+    low: number;
+    rig: number;
+    turret: number;
+    launcher: number;
+    fighterTubes: number;
+  };
   navigation: { warpSpeed: number };
+  /** 开着的模块带来的限制（见 readRestrictions）；旧调用方可能没有 */
+  restrictions?: FitRestrictions;
   drones: { bandwidth: number; bandwidthUsed: number; bayCapacity: number; active: number };
   weaponDps: number;
   weaponVolley: number;
@@ -389,13 +390,83 @@ export interface FitStats {
 }
 
 /**
+ * 模块开启时对自身的限制，按开着（激活 / 超载）的模块自己的属性判断：
+ * 这些大多写在游戏代码里，引擎不会体现在舰船属性上（例如末日、诱导力场的跃迁限制）。
+ */
+export interface FitRestrictions {
+  /** 无法跃迁（siegeModeWarpStatus，或舰船跃迁干扰状态 > 0） */
+  warp: boolean;
+  /** 无法停靠 */
+  dock: boolean;
+  /** 无法系留 */
+  tether: boolean;
+  /** 无法接受远程协助 */
+  assistance: boolean;
+  /** 不受电子战影响 */
+  ewarImmune: boolean;
+  /** 末日武器开火后：无法跳跃、停靠、系留、隐形的秒数，和无法移动的秒数；没有末日武器时为 0 */
+  afterFire: { noJumpOrCloak: number; immobile: number };
+}
+
+const RESTRICTION_ATTRIBUTES = {
+  warpScrambleStatus: 104,
+  siegeModeWarpStatus: 852,
+  disallowAssistance: 854,
+  disallowOffensiveModifiers: 872,
+  disallowTethering: 2343,
+  disallowDocking: 2354,
+  doomsdayNoJumpOrCloakDuration: 2427,
+  doomsdayImmobilityDuration: 2428,
+} as const;
+
+export function readRestrictions(
+  calculation: Calculation,
+  shipOverrides?: Map<number, number>,
+): FitRestrictions {
+  const restrictions: FitRestrictions = {
+    warp:
+      (shipOverrides?.get(RESTRICTION_ATTRIBUTES.warpScrambleStatus) ??
+        calculation.ship.attributes.get(RESTRICTION_ATTRIBUTES.warpScrambleStatus)?.value ??
+        0) > 0,
+    dock: false,
+    tether: false,
+    assistance: false,
+    ewarImmune: false,
+    afterFire: { noJumpOrCloak: 0, immobile: 0 },
+  };
+  for (const item of calculation.items) {
+    if (item.state !== 'active' && item.state !== 'overload') {
+      continue;
+    }
+    const value = (id: number) => item.attributes.get(id)?.value ?? 0;
+    restrictions.warp ||= value(RESTRICTION_ATTRIBUTES.siegeModeWarpStatus) > 0;
+    restrictions.dock ||= value(RESTRICTION_ATTRIBUTES.disallowDocking) > 0;
+    restrictions.tether ||= value(RESTRICTION_ATTRIBUTES.disallowTethering) > 0;
+    restrictions.assistance ||= value(RESTRICTION_ATTRIBUTES.disallowAssistance) > 0;
+    restrictions.ewarImmune ||= value(RESTRICTION_ATTRIBUTES.disallowOffensiveModifiers) > 0;
+    restrictions.afterFire.noJumpOrCloak = Math.max(
+      restrictions.afterFire.noJumpOrCloak,
+      value(RESTRICTION_ATTRIBUTES.doomsdayNoJumpOrCloakDuration) / 1000,
+    );
+    restrictions.afterFire.immobile = Math.max(
+      restrictions.afterFire.immobile,
+      value(RESTRICTION_ATTRIBUTES.doomsdayImmobilityDuration) / 1000,
+    );
+  }
+  return restrictions;
+}
+
+/**
  * 舰船总 DPS 包含武器 + 已放出无人机 + 舰载机；武器部分 = 总数减去无人机和舰载机。
  * 引擎计入换弹的总数里，舰载机只算了主攻击，所以总数按各部分重新相加。
  */
 function dpsStats(
   derived: (name: Parameters<typeof esfAttribute>[0]) => number,
   correction: DpsCorrection,
-): Pick<FitStats, 'weaponDps' | 'weaponVolley' | 'droneDps' | 'fighterDps' | 'totalVolley' | 'withReload'> {
+): Pick<
+  FitStats,
+  'weaponDps' | 'weaponVolley' | 'droneDps' | 'fighterDps' | 'totalVolley' | 'withReload'
+> {
   const droneDps = derived('droneDamagePerSecond');
   const fighterDps = derived('fighterDamagePerSecond');
   const weaponDps = Math.max(
@@ -514,10 +585,7 @@ export function readStats(
         shield: shieldHp / shieldMultiplier,
         armor: armorHp / armorMultiplier,
         hull: hullHp / hullMultiplier,
-        total:
-          shieldHp / shieldMultiplier +
-          armorHp / armorMultiplier +
-          hullHp / hullMultiplier,
+        total: shieldHp / shieldMultiplier + armorHp / armorMultiplier + hullHp / hullMultiplier,
       }
     : {
         shield: derived('shieldEhp'),
@@ -540,7 +608,12 @@ export function readStats(
     signatureRadius: attr(ATTRIBUTES.signatureRadius),
     maxTargetRange: attr(ATTRIBUTES.maxTargetRange),
     scanResolution: attr(ATTRIBUTES.scanResolution),
-    scanStrength: Math.max(sensors.radar, sensors.ladar, sensors.magnetometric, sensors.gravimetric),
+    scanStrength: Math.max(
+      sensors.radar,
+      sensors.ladar,
+      sensors.magnetometric,
+      sensors.gravimetric,
+    ),
     sensorType,
     sensors,
     maxTargets: derived('maxTargets'),
@@ -559,6 +632,7 @@ export function readStats(
     navigation: {
       warpSpeed: attr(ATTRIBUTES.warpSpeedMultiplier),
     },
+    restrictions: readRestrictions(calculation, shipOverrides),
     drones: {
       bandwidth: attr(ATTRIBUTES.droneBandwidth),
       bandwidthUsed: attr(ATTRIBUTES.droneBandwidthUsed),

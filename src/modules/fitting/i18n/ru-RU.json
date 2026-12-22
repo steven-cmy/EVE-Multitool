@@ -22,7 +22,18 @@
       "droneDps": "УВС дронов",
       "fighterDps": "УВС истребителей",
       "capStable": "Стабилен на {percent}%",
-      "reloadHint": "В скобках — с учётом перезарядки"
+      "reloadHint": "В скобках — с учётом перезарядки",
+      "restrictions": "Ограничения",
+      "restrictionsHint": "Ограничения от включённых модулей",
+      "restriction": {
+        "warp": "Нет варпа",
+        "dock": "Нет стыковки",
+        "tether": "Нет привязки (tether)",
+        "assistance": "Нельзя получать удалённую помощь",
+        "ewarImmune": "Иммунитет к РЭБ",
+        "afterFire": "После выстрела Doomsday: {noJump} с без прыжка, стыковки, привязки и маскировки, {immobile} с без движения",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Навыки",

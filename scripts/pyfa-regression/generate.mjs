@@ -33,6 +33,60 @@ const QUERIES = [
   ...[25, 324, 420, 26, 358, 1305, 893, 831].map((g) => ['lowsec', g]),
 ];
 // 深渊装备（突变）：贵的损失里最常见。按舰船类别拉价值 10 亿以上的损失，只用来补突变装配
+/** 手写的补充装配：zKill 上很少见到这些模块开着的损失 */
+const EXTRA_FITS = {
+  'extra-orca': [
+    '[Orca, extra]',
+    'Large Industrial Core I',
+    'Shield Command Burst II',
+    'Mining Foreman Burst II',
+    'Large Remote Shield Booster II',
+    '',
+    'Large Shield Extender II',
+    'Large Shield Extender II',
+    'Multispectrum Shield Hardener II',
+    'Multispectrum Shield Hardener II',
+    '',
+    'Damage Control II',
+    'Power Diagnostic System II',
+    '',
+    'Medium Core Defense Field Extender II',
+    'Medium Core Defense Field Extender II',
+    'Medium Core Defense Field Extender II',
+    '',
+  ].join('\n'),
+  'extra-rorqual': [
+    '[Rorqual, extra]',
+    'Capital Industrial Core II',
+    'Shield Command Burst II',
+    'Mining Foreman Burst II',
+    '',
+    'Capital Shield Extender II',
+    'Multispectrum Shield Hardener II',
+    'Multispectrum Shield Hardener II',
+    'Capital Shield Booster II',
+    '',
+    'Damage Control II',
+    'Power Diagnostic System II',
+    '',
+    'Large Core Defense Field Extender II',
+    'Large Core Defense Field Extender II',
+    'Large Core Defense Field Extender II',
+    '',
+  ].join('\n'),
+  'extra-reaper': [
+    '[Avatar, extra]',
+    "'Divine Harvest' Electromagnetic Reaper",
+    '',
+    'Capital Cap Battery II',
+    '',
+    'Capital Armor Repairer II',
+    'Damage Control II',
+    'Reactive Armor Hardener',
+    '',
+  ].join('\n'),
+};
+
 const RICH_QUERIES = [25, 324, 26, 358, 894, 906, 833, 540, 27, 900, 963, 1305, 419, 898].map((g) => [
   'rich',
   g,
@@ -223,6 +277,11 @@ function build(pyfaDir, cacheDir) {
       });
     }
   }
+  // zKill 上很少见的开启特效模块（工业核心、收割者末日），手写几套补上，只算基准一次
+  for (const [id, eft] of Object.entries(EXTRA_FITS)) {
+    cases.push({ id: `${id}#base`, eft, cfg: { seed: 1 } });
+    count.extra = (count.extra ?? 0) + 1;
+  }
   const casesFile = join(cacheDir, 'cases.json');
   const resultsFile = join(cacheDir, 'results.json');
   writeFileSync(casesFile, JSON.stringify(cases));
@@ -237,6 +296,7 @@ function build(pyfaDir, cacheDir) {
   const efts = {};
   const fields = Object.keys(results.find((result) => result.stats).stats);
   const turretTypes = [...new Set(results.flatMap((result) => result.turrets ?? []))].sort((a, b) => a - b);
+  const singleHitTypes = [...new Set(results.flatMap((result) => result.single_hit ?? []))].sort((a, b) => a - b);
   for (const result of results) {
     if (result.error) {
       console.warn(`skip ${result.id}: ${result.error}`);
@@ -268,7 +328,7 @@ function build(pyfaDir, cacheDir) {
     });
   }
   mkdirSync(dirname(fixturePath), { recursive: true });
-  writeFileSync(fixturePath, `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, fields, efts, cases: out })}\n`);
+  writeFileSync(fixturePath, `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out })}\n`);
   console.log(`cases ${out.length}; tags ${Object.entries(count).sort().map(([tag, n]) => `${tag}:${n}`).join(' ')}`);
 }
 

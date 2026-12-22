@@ -80,7 +80,12 @@ export function shotsPerClip(
   return Math.floor(charges / rate);
 }
 
-export function correctDps(fit: EsfFit, calculation: Calculation): DpsCorrection {
+export function correctDps(
+  fit: EsfFit,
+  calculation: Calculation,
+  /** 收割者类末日：伤害持续期间每个目标只受一次伤害（PyFa 同样只算一次） */
+  singleHit: ReadonlySet<number> = new Set(),
+): DpsCorrection {
   const correction: DpsCorrection = { ...NO_CORRECTION };
   const dpsId = esfAttribute('damagePerSecondWithoutReload');
   const reloadId = esfAttribute('damagePerSecondWithReload');
@@ -124,7 +129,7 @@ export function correctDps(fit: EsfFit, calculation: Calculation): DpsCorrection
 
     const lasting = value(ATTRIBUTE.doomsdayDamageDuration);
     const tick = value(ATTRIBUTE.doomsdayDamageCycleTime);
-    if (lasting > 0 && tick > 0) {
+    if (lasting > 0 && tick > 0 && !singleHit.has(item.type_id)) {
       const extra = dps * (lasting / tick - 1);
       correction.dps += extra;
       correction.dpsWithReload += extra;

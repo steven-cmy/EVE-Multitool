@@ -9,7 +9,9 @@
         @click="toggle(group.key)"
         @keydown.enter="toggle(group.key)"
       >
-        <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
+        <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true"
+          >▸</span
+        >
         <span class="stats-group-title">{{ group.title }}</span>
         <span
           class="stats-group-summary num"
@@ -49,7 +51,10 @@
               </template>
               <div class="stats-damage-custom">
                 <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
-                  <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
+                  <span
+                    >{{ i18n.t(`fitting.conditions.${type}`) }}
+                    {{ Math.round((damage[type] ?? 0) * 100) }}%</span
+                  >
                   <n-slider
                     :value="Math.round((damage[type] ?? 0) * 1000)"
                     :min="0"
@@ -100,7 +105,11 @@
             </div>
           </div>
           <div class="stats-resist-row stats-resist-legend" aria-hidden="true">
-            <span v-for="damageType in DAMAGE_TYPES" :key="damageType.key" :class="`is-${damageType.key}`">
+            <span
+              v-for="damageType in DAMAGE_TYPES"
+              :key="damageType.key"
+              :class="`is-${damageType.key}`"
+            >
               {{ damageType.label }}
             </span>
           </div>
@@ -167,7 +176,11 @@ import { computed, onMounted, ref } from 'vue';
 import type { DropdownOption } from 'naive-ui';
 import { getSearchRowMap } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { AMMO_PROFILES, NPC_PROFILES, SINGLE_DAMAGE } from '@/modules/fitting/domain/damageProfiles';
+import {
+  AMMO_PROFILES,
+  NPC_PROFILES,
+  SINGLE_DAMAGE,
+} from '@/modules/fitting/domain/damageProfiles';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import type { Conditions } from '@/modules/fitting/ui/useConditions';
@@ -224,7 +237,8 @@ const loadAmmoNames = async () => {
   ammoNames.value = new Map(
     AMMO_PROFILES.flatMap(({ typeID }) => {
       const row = rows.get(typeID);
-      const name = row && (row[5]?.[lang.value] || (lang.value === 'zh' ? row[2] : row[1]) || row[1]);
+      const name =
+        row && (row[5]?.[lang.value] || (lang.value === 'zh' ? row[2] : row[1]) || row[1]);
       return name ? [[typeID, name] as const] : [];
     }),
   );
@@ -375,6 +389,38 @@ interface Group {
   rows: Row[];
 }
 
+/** 开着的模块带来的限制（攻城、诱导力场、末日等）；没有限制时不显示这一行 */
+const restrictionRows = (stats: FitStats): Row[] => {
+  const restrictions = stats.restrictions;
+  if (!restrictions) {
+    return [];
+  }
+  const flags = (['warp', 'dock', 'tether', 'assistance', 'ewarImmune'] as const)
+    .filter((key) => restrictions[key])
+    .map((key) => i18n.t(`fitting.rows.restriction.${key}`));
+  const { noJumpOrCloak, immobile } = restrictions.afterFire;
+  if (noJumpOrCloak > 0 || immobile > 0) {
+    flags.push(
+      i18n.t('fitting.rows.restriction.afterFire', {
+        noJump: wholeNumber(noJumpOrCloak),
+        immobile: wholeNumber(immobile),
+      }),
+    );
+  }
+  return flags.length > 0
+    ? [
+        {
+          key: 'restrictions',
+          label: i18n.t('fitting.rows.restrictions'),
+          value: flags.join(i18n.t('fitting.rows.restriction.separator')),
+          hint: i18n.t('fitting.rows.restrictionsHint'),
+          wide: true,
+          danger: true,
+        },
+      ]
+    : [];
+};
+
 /** 括号里是计入换弹时间的 DPS */
 const dpsText = (burst: number, sustained: number): string =>
   `${fixedNumber(burst, 1)} (${fixedNumber(sustained, 1)}) dps`;
@@ -500,6 +546,7 @@ const groups = computed<Group[]>(() => {
           label: i18n.t('fitting.rows.align'),
           value: seconds2(stats.alignTime),
         },
+        ...restrictionRows(stats),
       ],
     },
     {

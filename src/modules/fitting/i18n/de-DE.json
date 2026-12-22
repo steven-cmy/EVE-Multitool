@@ -22,7 +22,18 @@
       "droneDps": "Drohnen-DPS",
       "fighterDps": "Jäger-DPS",
       "capStable": "Stabil bei {percent} %",
-      "reloadHint": "Wert in Klammern inklusive Nachladezeit"
+      "reloadHint": "Wert in Klammern inklusive Nachladezeit",
+      "restrictions": "Einschränkungen",
+      "restrictionsHint": "Einschränkungen durch aktive Module",
+      "restriction": {
+        "warp": "Kein Warp",
+        "dock": "Kein Andocken",
+        "tether": "Kein Tethering",
+        "assistance": "Keine Fernunterstützung",
+        "ewarImmune": "Immun gegen EWAR",
+        "afterFire": "Nach Doomsday: {noJump} s kein Sprung, Andocken, Tethering oder Tarnen, {immobile} s bewegungsunfähig",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Skills",

@@ -47,17 +47,24 @@ export function useFitEngine(deps: FitEngineDeps) {
   /* ---------- 计算 ---------- */
   let calcToken = 0;
 
-  /** 装在炮台硬点上的模块（有 turretFitted 效果），电容模拟里同类炮台同时激活 */
-  const turretTypes = async (target: EsfFit): Promise<number[]> => {
+  /**
+   * 高槽模块里按效果区分的两类：装在炮台硬点上的（turretFitted，电容模拟里同类炮台同时激活），
+   * 和收割者类末日（doomsdaySlash，每个目标只受一次伤害）
+   */
+  const highSlotKinds = async (
+    target: EsfFit,
+  ): Promise<{ turrets: number[]; singleHit: number[] }> => {
     const highs = [
       ...new Set(
         target.items.filter((item) => item.slot.type === 'high').map((item) => item.type_id),
       ),
     ];
     const dogma = await Promise.all(highs.map((id) => getTypeDogma(id)));
-    return highs.filter((_, index) =>
-      (dogma[index]?.dogmaEffects ?? []).some((effect) => effect.effectID === 42),
-    );
+    const having = (effectID: number) =>
+      highs.filter((_, index) =>
+        (dogma[index]?.dogmaEffects ?? []).some((effect) => effect.effectID === effectID),
+      );
+    return { turrets: having(42), singleHit: having(6201) };
   };
 
   /** 按当前的技能、条件和放出的无人机计算任意一个装配 */
@@ -77,7 +84,7 @@ export function useFitEngine(deps: FitEngineDeps) {
         effects: [...boosterSideEffects(item.type_id)],
       }));
 
-    const turrets = await turretTypes(target).catch(() => undefined);
+    const kinds = await highSlotKinds(target).catch(() => undefined);
     return getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
       fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(target, abyssalTypes.value))) as EsfFit,
@@ -90,7 +97,8 @@ export function useFitEngine(deps: FitEngineDeps) {
       drones: requested(drones.value, conditions.activeDrones.value),
       fighters: requested(fighters.value, conditions.activeFighters.value),
       boosterEffects,
-      turrets,
+      turrets: kinds?.turrets,
+      singleHit: kinds?.singleHit,
       validate: true,
     });
   };

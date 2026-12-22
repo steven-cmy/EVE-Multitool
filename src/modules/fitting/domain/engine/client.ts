@@ -15,6 +15,8 @@ export interface CalcRequest {
   boosterEffects?: { typeID: number; effects: number[] }[];
   /** 炮台硬点模块的 typeID */
   turrets?: number[];
+  /** 收割者类末日武器的 typeID */
+  singleHit?: number[];
   validate?: boolean;
 }
 
