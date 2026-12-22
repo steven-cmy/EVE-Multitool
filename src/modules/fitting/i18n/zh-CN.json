@@ -245,6 +245,7 @@
       "shareCopied": "分享链接已复制",
       "importHint": "粘贴 EFT / DNA / ESI JSON / eveship.fit 分享链接，会自动识别格式。",
       "importBadLink": "文本里没有找到 esf 链接。",
+      "droneMutationIgnored": "突变无人机按原版计算",
       "imported": "已导入 {format} 装配",
       "variants": "变种",
       "similar": "相似",

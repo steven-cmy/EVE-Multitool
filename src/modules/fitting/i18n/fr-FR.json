@@ -245,6 +245,7 @@
       "shareCopied": "Lien de partage copié",
       "importHint": "Collez un EFT, DNA, ESI JSON ou un lien eveship.fit : le format est détecté automatiquement.",
       "importBadLink": "Aucun lien ESF trouvé dans le texte.",
+      "droneMutationIgnored": "les drones mutés sont calculés comme les drones d’origine",
       "imported": "Équipement {format} importé",
       "variants": "Variantes",
       "similar": "Similaires",

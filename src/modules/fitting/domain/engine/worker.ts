@@ -10,11 +10,7 @@ import {
   save_esf_link,
   save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
-import {
-  initEngine,
-  fetchNames,
-  loadEftAnyLanguage,
-} from './esf';
+import { initEngine, fetchNames, loadEftAnyLanguage, plainMutations } from './esf';
 import { computeFit, type ComputeResult } from './compute';
 
 /** 主线程 → Worker */
@@ -115,10 +111,12 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
             : data.format === 'esf'
               ? load_esf_link(data.payload as string)
               : await loadEftAnyLanguage(data.payload as string, () => fetchNames(namesUrl));
-      const fit = post_load({
-        ...loaded,
-        character: { skills: data.skills ?? {} },
-      });
+      const fit = plainMutations(
+        post_load({
+          ...loaded,
+          character: { skills: data.skills ?? {} },
+        }),
+      );
       self.postMessage({ type: 'imported', id: data.id, fit } satisfies EngineResponse);
     } catch (error) {
       self.postMessage({

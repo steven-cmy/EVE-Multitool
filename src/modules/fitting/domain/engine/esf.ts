@@ -149,6 +149,25 @@ export async function loadEftAnyLanguage(
   }
 }
 
+/**
+ * 引擎读出的突变属性是 Map，而界面的保存、撤销历史和送去计算都走 JSON，Map 会变成空对象。
+ * 导入时统一换成普通对象（引擎两种都认）。
+ */
+export const plainMutations = (fit: EsfFit): EsfFit => ({
+  ...fit,
+  items: fit.items.map((item) =>
+    item.mutation?.attributes instanceof Map
+      ? {
+          ...item,
+          mutation: {
+            ...item.mutation,
+            attributes: Object.fromEntries(item.mutation.attributes) as never,
+          },
+        }
+      : item,
+  ),
+});
+
 /** 测试专用：直接给 wasm 与 sde.dat 的字节 */
 export async function initEngineFromBytes(wasm: Uint8Array, sde: Uint8Array): Promise<void> {
   if (initPromise) {

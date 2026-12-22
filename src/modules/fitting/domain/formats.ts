@@ -9,12 +9,32 @@ export interface XmlHardware {
   slot: string;
   type: string;
   quantity: number;
+  mutation?: XmlMutation;
+}
+
+/** 突变装备的原版装备名，和按 dogma 名记的突变后数值 */
+export interface XmlMutation {
+  base: string;
+  attributes: { name: string; value: number }[];
 }
 
 export interface XmlFitting {
   name: string;
   ship: string;
   hardware: XmlHardware[];
+}
+
+/** 读 base_type / mutated_attrs（`cpu 30, damageMultiplier 1.12`）；缺少任一项时不算突变 */
+function xmlMutation(hardware: Element): XmlMutation | undefined {
+  const base = hardware.getAttribute('base_type');
+  const attributes = (hardware.getAttribute('mutated_attrs') ?? '')
+    .split(',')
+    .map((entry) => /^(\S+)\s+(\S+)$/.exec(entry.trim()))
+    .flatMap((match) => {
+      const value = Number(match?.[2]);
+      return match && Number.isFinite(value) ? [{ name: match[1]!, value }] : [];
+    });
+  return base && attributes.length > 0 ? { base, attributes } : undefined;
 }
 
 /** 解析 EVE 官方 XML fitting；只取第一个 <fitting>，多 fitting 时由调用方决定。 */
@@ -30,6 +50,7 @@ export function parseFittingXml(xml: string): XmlFitting[] {
       slot: hardware.getAttribute('slot') ?? '',
       type: hardware.getAttribute('type') ?? '',
       quantity: Math.max(1, Number(hardware.getAttribute('qty') ?? '1') || 1),
+      mutation: xmlMutation(hardware),
     })),
   }));
 }
@@ -55,6 +76,7 @@ export function xmlSlots(fitting: XmlFitting): {
     kind?: RackKind;
     index?: number;
     special?: 'cargo' | 'drone' | 'fighter';
+    mutation?: XmlMutation;
   }[];
 } {
   return {
@@ -69,6 +91,7 @@ export function xmlSlots(fitting: XmlFitting): {
           quantity: entry.quantity,
           kind: RACK_SLOT[match[1]!.toLowerCase()],
           index: Number(match[2]),
+          mutation: entry.mutation,
         };
       }
       const special = /^cargo/i.test(entry.slot)

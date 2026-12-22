@@ -61,6 +61,19 @@ const SENSOR_STRENGTH: [number, number][] = [
   [210, 1029],
   [211, 1027],
 ];
+/** 只有侵噬链接（Entosis Link）带这个属性；远程感应增强器也有扫描强度加成，但只作用于目标 */
+const ENTOSIS_IMPEDANCE = 2754;
+/** 有上限的舰船属性：[上限所在的属性, 舰船没有这个属性时的上限]（SDE 的 maxAttributeID 和默认值） */
+const MAXIMUM = new Map<number, [number, number]>([
+  [37, [2033, 1_000_000]],
+  [76, [797, 300_000]],
+  [113, [2768, 1]],
+  [110, [2769, 1]],
+  [109, [2770, 1]],
+  [111, [2771, 1]],
+  ...[267, 268, 269, 270].map((id): [number, [number, number]] => [id, [1527, 1]]),
+  ...[271, 272, 273, 274].map((id): [number, [number, number]] => [id, [1528, 1]]),
+]);
 /** 模块的 CPU、能量需求 → 舰船剩余 CPU、能量 */
 const RESOURCE: [number, number][] = [
   [50, esfAttribute('cpuFree')],
@@ -221,7 +234,7 @@ export function needsAttributeCorrection(fit: EsfFit, calculation: Calculation):
       ATTRIBUTE.warfareBuff1ID,
       ATTRIBUTE.maxVelocityModifier,
       HULL_RESONANCE[0]![1],
-      SENSOR_STRENGTH[0]![1],
+      ENTOSIS_IMPEDANCE,
     ].some((id) => attributes?.has(id));
   });
 }
@@ -293,7 +306,7 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
     }
 
     for (const [target, from] of SENSOR_STRENGTH) {
-      const bonus = value(from);
+      const bonus = value(ENTOSIS_IMPEDANCE) === undefined ? undefined : value(from);
       if (bonus !== undefined && bonus !== 0 && !fromItem(ship.get(target)?.sources, index)) {
         add(target, { operator: 'post_percent', value: bonus, penalized: true });
       }
@@ -355,7 +368,12 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
         : []),
       ...(extra.get(attribute) ?? []),
     ];
-    result.ship.set(attribute, evaluate(current.base, modifiers, mergeBuffs));
+    const corrected = evaluate(current.base, modifiers, mergeBuffs);
+    const maximum = MAXIMUM.get(attribute);
+    result.ship.set(
+      attribute,
+      maximum ? Math.min(corrected, ship.get(maximum[0])?.value ?? maximum[1]) : corrected,
+    );
   }
 
   // 模块的 CPU / 能量需求同样去掉离线模块的效果（例如离线的采矿升级仍在加采矿器的 CPU），差额记到剩余资源上

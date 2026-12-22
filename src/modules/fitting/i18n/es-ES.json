@@ -245,6 +245,7 @@
       "shareCopied": "Enlace para compartir copiado",
       "importHint": "Pega EFT, DNA, ESI JSON o un enlace de eveship.fit: el formato se detecta automáticamente.",
       "importBadLink": "No se encontró ningún enlace ESF en el texto.",
+      "droneMutationIgnored": "los drones mutados se calculan como los originales",
       "imported": "Equipamiento {format} importado",
       "variants": "Variantes",
       "similar": "Similares",

@@ -1,6 +1,7 @@
 import {
   extractEsfLink,
   detectImportFormat,
+  hasDroneMutation,
   normalizeEft,
 } from '@/modules/fitting/domain/importDetect';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
@@ -9,7 +10,7 @@ import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { normalizeBays } from '@/modules/fitting/domain/model';
 import { newFitTarget } from '@/modules/fitting/domain/tabs';
 import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
-import { findTypeByExactName, getTypeDogma, getType } from '@/core/sde';
+import { findTypeByExactName, getDogmaAttributes, getTypeDogma, getType } from '@/core/sde';
 import { normalizeDna } from '@/modules/fitting/domain/dna';
 import { parseEft } from '@/modules/fitting/domain/eft';
 import { decodeEft } from '@/shared/fit/fit';
@@ -100,6 +101,14 @@ export function useFitImport(deps: FitImportDeps) {
     await router.replace({ query, hash: route.hash });
   };
 
+  /** 导入成功的提示；EFT 里有突变无人机时说明按原版计算 */
+  const importedMessage = (format: string, text = ''): string => {
+    const message = i18n.t('fitting.window.imported', { format });
+    return format === 'EFT' && hasDroneMutation(text)
+      ? `${message} · ${i18n.t('fitting.window.droneMutationIgnored')}`
+      : message;
+  };
+
   /** 装配弹窗的“导入装配工具”：/fitting?eft=<base64url 的 EFT 文本> */
   const eftFromQuery = async () => {
     const encoded = new URLSearchParams(window.location.search).get('eft');
@@ -116,7 +125,7 @@ export function useFitImport(deps: FitImportDeps) {
         flash(i18n.t('fitting.window.maxTabs'));
         return;
       }
-      flash(i18n.t('fitting.window.imported', { format: 'EFT' }));
+      flash(importedMessage('EFT', text));
       const query = { ...route.query };
       delete query.eft;
       await router.replace({ query, hash: route.hash });
@@ -203,8 +212,12 @@ export function useFitImport(deps: FitImportDeps) {
     if (!shipID) {
       throw new Error(i18n.t('fitting.errors.unknownShip', { name: parsed.ship }));
     }
+    const entries = xmlSlots(parsed).items;
+    const attributeIDs = entries.some((entry) => entry.mutation)
+      ? new Map([...(await getDogmaAttributes())].map(([id, row]) => [row.name, id]))
+      : new Map<string, number>();
     const items: EsfFit['items'] = [];
-    for (const entry of xmlSlots(parsed).items) {
+    for (const entry of entries) {
       const typeID = await findTypeByExactName(entry.typeName);
       if (!typeID) {
         continue;
@@ -216,11 +229,19 @@ export function useFitImport(deps: FitImportDeps) {
           : entry.special === 'fighter'
             ? { type: 'fighter_bay' as const }
             : { type: 'cargo' as const };
+      // 原版装备或某个属性认不出时不带突变，按没有属性值的深渊装备处理（标为无效，不会算错）
+      const base = entry.mutation && (await findTypeByExactName(entry.mutation.base));
+      const rolls = entry.mutation?.attributes.map(
+        ({ name, value }) => [attributeIDs.get(name), value] as const,
+      );
       items.push({
         type_id: typeID,
         slot,
         state: 'active',
         quantity: entry.quantity,
+        ...(base && rolls?.every(([id]) => id !== undefined)
+          ? { mutation: { base, attributes: Object.fromEntries(rolls) } }
+          : {}),
       } as EsfFit['items'][number]);
     }
     return { ship: { type_id: shipID }, name: parsed.name, items } as EsfFit;
@@ -280,7 +301,7 @@ export function useFitImport(deps: FitImportDeps) {
       }
       showImport.value = false;
       importText.value = '';
-      flash(i18n.t('fitting.window.imported', { format: format.toUpperCase() }));
+      flash(importedMessage(format.toUpperCase(), text));
     } catch (err) {
       importError.value = err instanceof Error ? err.message : String(err);
     }
