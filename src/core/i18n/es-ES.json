@@ -101,6 +101,10 @@
       "systemMap": {
         "title": "Mapa del sistema solar",
         "desc": "Mapa 3D de un sistema solar con planetas, lunas, cinturones, portales y estaciones, distancias y actividad."
+      },
+      "wormhole": {
+        "title": "Agujeros de gusano",
+        "desc": "Busca sistemas por clase, estáticos, efecto y planetas, además del destino, la masa y la duración de cada tipo de agujero."
       }
     },
     "external": {

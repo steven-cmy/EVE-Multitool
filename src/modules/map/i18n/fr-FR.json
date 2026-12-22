@@ -70,7 +70,8 @@
       "openBattleReport": "Ouvrir ce système dans le rapport de bataille (24 h)",
       "npc1h": "PNJ détruits, dernière heure",
       "notProvided": "ESI ne fournit pas de données pour cet espace",
-      "openSystemMap": "Ouvrir la carte du système solaire"
+      "openSystemMap": "Ouvrir la carte du système solaire",
+      "openWormhole": "Ouvrir la fiche du trou de ver"
     },
     "actions": {
       "from": "Partir d'ici",

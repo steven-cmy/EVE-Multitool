@@ -101,6 +101,10 @@
       "systemMap": {
         "title": "Carte du système solaire",
         "desc": "Carte 3D d’un système solaire : planètes, lunes, ceintures, portails et stations, distances et activité."
+      },
+      "wormhole": {
+        "title": "Trous de ver",
+        "desc": "Cherchez les systèmes par classe, statiques, effet et planètes, avec la destination, la masse et la durée de chaque type."
       }
     },
     "external": {

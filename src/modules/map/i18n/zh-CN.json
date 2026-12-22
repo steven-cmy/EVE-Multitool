@@ -70,7 +70,8 @@
       "openBattleReport": "用战报打开这个星系（24 小时）",
       "npc1h": "近 1 小时刷怪（NPC 击杀）",
       "notProvided": "ESI 不提供这类星系的数据",
-      "openSystemMap": "打开星系内地图"
+      "openSystemMap": "打开星系内地图",
+      "openWormhole": "查看虫洞资料"
     },
     "actions": {
       "from": "设为起点",

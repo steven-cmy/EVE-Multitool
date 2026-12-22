@@ -48,6 +48,7 @@ Listed in the order of the site navigation.
 
 - **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
 - **System map** (`/map/system/<system ID>`): one solar system drawn from the in-game coordinates and orbits: star, planets, moons, asteroid belts, stargates and NPC stations, wormhole systems included. Select an object for details, measure distances, follow a stargate to the next system; also shows jumps, NPC kills and kills of the last hour and planets by type, linked both ways with the star map and to planetary industry. Player structures are not in the static data, so they are not drawn
+- **Wormholes** (`/wormhole`): filter all wormhole systems by class, static destination, effect, planets and shattered state; system pages list statics, possible wandering wormholes, effect values, celestials and zKillboard kill activity; plus a wormhole type reference (origin × destination, mass, lifetime). Data comes from the SDE, except statics and wormhole origins, which are community data from Tripwire (updated by hand with `node scripts/build-wormhole-statics.mjs`)
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
 
 ### Account and other
@@ -253,7 +254,7 @@ By default item icons come from the backend's icon route `https://api.itworks.cc
 src/
   app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
   modules/      one folder per tool (appraisal, battle-report, character, epoch, fitting, industry, items,
-                intel, log-analysis, map, market, mining, overview, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
+                intel, log-analysis, map, market, mining, overview, pi, rdf, reprocess, wormhole), each with manifest.ts, routes.ts, index.ts (public API),
                 domain/, ui/, i18n/ and __tests__/
   shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
   core/         no UI of its own: ESI/SDE/HTTP/backend clients, db, i18n, settings, SSO, events, module manifest types, capabilities (prices, kills)
@@ -293,7 +294,7 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 Data and services:
 
 - **CCP Games / Fenris Creations**: [ESI](https://developers.eveonline.com/), the Static Data Export (SDE) and the official image service
-- [zKillboard](https://zkillboard.com/): killmails (battle report, intel, star map)
+- [zKillboard](https://zkillboard.com/): killmails (battle report, intel, star map, wormholes)
 - [EVE Ref](https://everef.net/): historical killmail archives, public contract and market history snapshots (used by the backend)
 - [EveWho](https://evewho.com/): corporation join and leave records (intel)
 - [EVE University Wiki](https://wiki.eveuniversity.org/): a reference for checking some formulas and figures (CC BY-SA; only formulas and numbers are cited)
@@ -303,6 +304,7 @@ Code and assets:
 - [EVEShipFit](https://github.com/EVEShipFit): the fitting engine `@eveshipfit/dogma-engine`, the fitting data `@eveshipfit/sde` and the [eveship.fit](https://eveship.fit/) link format
 - [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle): UI icons, and the generator the backend uses for item icons (vendored; see `server/vendor/turtletools/LICENSE.md`)
 - [go-evepraisal](https://github.com/evepraisal/go-evepraisal): some paste-format parsing rules and test samples are ported from it (MIT License, Copyright (c) 2017 Kevin McDonald)
+- [Tripwire](https://bitbucket.org/daimian/tripwire): statics and wormhole origins for the wormhole tool (MIT License)
 - [pyfa](https://github.com/pyfa-org/Pyfa): reference for comparing fitting results
 - [TradingView Lightweight Charts™](https://www.tradingview.com/): price charts (Apache 2.0; Copyright (c) 2025 TradingView, Inc.)
 - [Vue](https://vuejs.org/), [Vite](https://vite.dev/), [Naive UI](https://www.naiveui.com/), [Pinia](https://pinia.vuejs.org/), [Vue I18n](https://vue-i18n.intlify.dev/), [Dexie](https://dexie.org/), [three.js](https://threejs.org/), [Tabler Icons](https://tabler.io/icons); the backend and helper use [Tokio](https://tokio.rs/), [axum](https://github.com/tokio-rs/axum) and other Rust crates

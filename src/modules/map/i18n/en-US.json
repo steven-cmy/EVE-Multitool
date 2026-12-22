@@ -70,7 +70,8 @@
       "openBattleReport": "Open this system in Battle Report (24 h)",
       "npc1h": "NPC kills, last hour",
       "notProvided": "Not provided by ESI for this space",
-      "openSystemMap": "Open solar system map"
+      "openSystemMap": "Open solar system map",
+      "openWormhole": "Open wormhole details"
     },
     "actions": {
       "from": "Start here",

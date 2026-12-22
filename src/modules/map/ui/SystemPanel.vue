@@ -44,6 +44,12 @@
     <router-link v-if="!inSystemMap" :to="{ name: 'system-map', params: { id: system.id } }">{{
       $t('map.detail.openSystemMap')
     }}</router-link>
+    <router-link
+      v-if="unlisted"
+      class="br-link"
+      :to="{ name: 'wormhole-system', params: { system: system.id } }"
+      >{{ $t('map.detail.openWormhole') }}</router-link
+    >
     <PlanetStats :system-id="system.id" :lang="lang" />
     <n-space size="small">
       <n-button size="tiny" @click="emit('from', system.id)">{{ $t('map.actions.from') }}</n-button>

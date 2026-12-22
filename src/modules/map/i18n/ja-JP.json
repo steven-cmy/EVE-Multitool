@@ -70,7 +70,8 @@
       "openBattleReport": "このシステムを戦闘レポートで開く（24時間）",
       "npc1h": "直近1時間のNPCキル",
       "notProvided": "この宙域のデータはESIにありません",
-      "openSystemMap": "星系内マップを開く"
+      "openSystemMap": "星系内マップを開く",
+      "openWormhole": "ワームホール情報を開く"
     },
     "actions": {
       "from": "出発地にする",

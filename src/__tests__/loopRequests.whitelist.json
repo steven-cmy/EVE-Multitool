@@ -189,6 +189,16 @@
       "file": "reprocess/ui/ReprocessView.vue",
       "call": "getType",
       "reason": "精炼页读用户当前列表里的物品记录（体积、分组、精炼产物），不是估值；列表规模由手填 / 粘贴决定，后续可改走搜索索引。"
+    },
+    {
+      "file": "wormhole/ui/SystemCelestials.vue",
+      "call": "getType",
+      "reason": "读一个星系里行星和恒星的类型名称，去重后最多十种左右，不是估值；没有批量记录接口。"
+    },
+    {
+      "file": "wormhole/ui/usePlanetNames.ts",
+      "call": "getType",
+      "reason": "只读固定的九种行星类型名称，不是估值；结果由 SDE 客户端缓存。"
     }
   ]
 }

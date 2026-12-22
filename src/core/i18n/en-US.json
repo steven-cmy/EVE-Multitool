@@ -101,6 +101,10 @@
       "systemMap": {
         "title": "Solar system map",
         "desc": "3D map inside a solar system with planets, moons, belts, stargates and stations, distances and system activity."
+      },
+      "wormhole": {
+        "title": "Wormholes",
+        "desc": "Look up wormhole systems by class, statics, effect and planets, plus where each wormhole type leads, its mass and lifetime."
       }
     },
     "external": {

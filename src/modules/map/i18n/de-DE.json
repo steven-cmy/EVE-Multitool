@@ -70,7 +70,8 @@
       "openBattleReport": "System im Kampfbericht öffnen (24 h)",
       "npc1h": "NPC-Abschüsse, letzte Stunde",
       "notProvided": "ESI liefert für diesen Raum keine Daten",
-      "openSystemMap": "Sonnensystemkarte öffnen"
+      "openSystemMap": "Sonnensystemkarte öffnen",
+      "openWormhole": "Wurmloch-Infos öffnen"
     },
     "actions": {
       "from": "Hier starten",

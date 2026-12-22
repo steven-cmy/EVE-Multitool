@@ -70,7 +70,8 @@
       "openBattleReport": "이 항성계를 전투 보고서로 열기 (24시간)",
       "npc1h": "최근 1시간 NPC 킬",
       "notProvided": "ESI가 이 공간의 데이터를 제공하지 않음",
-      "openSystemMap": "항성계 내부 지도 열기"
+      "openSystemMap": "항성계 내부 지도 열기",
+      "openWormhole": "웜홀 정보 열기"
     },
     "actions": {
       "from": "출발지로",

@@ -44,6 +44,7 @@ describe('模块清单', () => {
       'overview',
       'map',
       'system-map',
+      'wormhole',
     ]);
   });
 
@@ -56,6 +57,7 @@ describe('模块清单', () => {
       'process',
       'pi',
       'mine',
+      'wormhole',
     ]);
   });
 });

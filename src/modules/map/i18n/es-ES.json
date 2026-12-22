@@ -70,7 +70,8 @@
       "openBattleReport": "Abrir este sistema en el informe de batalla (24 h)",
       "npc1h": "Bajas de NPC, última hora",
       "notProvided": "ESI no ofrece datos de este espacio",
-      "openSystemMap": "Abrir mapa del sistema solar"
+      "openSystemMap": "Abrir mapa del sistema solar",
+      "openWormhole": "Abrir los datos del agujero de gusano"
     },
     "actions": {
       "from": "Salir de aquí",

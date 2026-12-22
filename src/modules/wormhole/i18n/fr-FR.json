@@ -1,0 +1,111 @@
+{
+  "wormhole": {
+    "title": "Trous de ver",
+    "kicker": "Systèmes et types de trous de ver",
+    "tab": "Trou de ver",
+    "openTool": "Ouvrir dans l'outil trous de ver",
+    "failed": "Impossible de charger les données des trous de ver",
+    "retry": "Réessayer",
+    "shattered": "Fracturé",
+    "count": "{count} sur {total} systèmes",
+    "sources": "Les systèmes, effets et attributs viennent du SDE. Il ne contient ni statiques ni origines, qui viennent de données communautaires ({date}) :",
+    "nav": {
+      "systems": "Systèmes",
+      "types": "Types de trous de ver"
+    },
+    "space": {
+      "high": "Haute sécurité",
+      "low": "Basse sécurité",
+      "null": "Sécurité nulle",
+      "pochven": "Pochven",
+      "drifter": "Drifter"
+    },
+    "filter": {
+      "search": "Système, constellation, région ou code de statique",
+      "class": "Classe",
+      "statics": "Statiques vers",
+      "effect": "Effet",
+      "planets": "Planètes (toutes)",
+      "shattered": "Fracturé",
+      "yes": "Oui",
+      "no": "Non",
+      "reset": "Effacer les filtres"
+    },
+    "column": {
+      "system": "Système",
+      "class": "Classe",
+      "statics": "Statiques",
+      "effect": "Effet",
+      "planets": "Planètes",
+      "constellation": "Région › Constellation"
+    },
+    "effect": {
+      "none": "Aucun effet",
+      "blackHole": "Trou noir",
+      "cataclysmic": "Variable cataclysmique",
+      "magnetar": "Magnétar",
+      "pulsar": "Pulsar",
+      "redGiant": "Géante rouge",
+      "wolfRayet": "Wolf-Rayet"
+    },
+    "attribute": {
+      "armorResist": "Résistances du blindage",
+      "shieldResist": "Résistances du bouclier",
+      "signature": "Rayon de signature",
+      "capRecharge": "Temps de recharge du capaciteur",
+      "remoteCap": "Transfert de capaciteur à distance"
+    },
+    "ship": {
+      "small": "Destroyers et plus petits",
+      "medium": "Croiseurs de bataille et plus petits",
+      "large": "Cuirassés et plus petits",
+      "freighter": "Cargos et plus petits",
+      "capital": "Vaisseaux capitaux"
+    },
+    "type": {
+      "target": "Mène à",
+      "k162": "K162 est la sortie d'un autre trou de ver et mène là où il a été ouvert",
+      "origins": "Apparaît dans",
+      "lifetime": "Durée de vie",
+      "hours": "{hours} h",
+      "jump": "Masse par saut",
+      "mass": "Masse totale",
+      "regen": "Masse récupérée par cycle",
+      "missing": "Type de trou de ver {code} introuvable",
+      "massNote": "La masse totale réelle de chaque trou de ver varie d'environ 10 %.",
+      "staticIn": "Systèmes avec cette statique : {count}",
+      "wandering": "Statique d'aucun système ; n'apparaît qu'au hasard.",
+      "item": "Voir la fiche de l'objet"
+    },
+    "matrix": {
+      "hint": "Lignes : où le trou de ver apparaît. Colonnes : où il mène.",
+      "corner": "De \\ Vers",
+      "unknown": "Origine inconnue :"
+    },
+    "system": {
+      "missing": "Système {name} introuvable",
+      "staticFacts": "{hours} h · {mass} kt au total · {jump} kt par saut",
+      "wandering": "Trous de ver errants possibles",
+      "wanderingNote": "Tout système de cette classe peut en générer au hasard. Des sorties K162 peuvent aussi apparaître.",
+      "effectLevel": "Intensité {level}",
+      "openMap": "Carte du système solaire"
+    },
+    "celestials": {
+      "title": "Corps célestes",
+      "failed": "Impossible de charger les corps célestes",
+      "name": "N°",
+      "type": "Type",
+      "distance": "Rayon orbital",
+      "moons": "Lunes",
+      "star": "Étoile"
+    },
+    "activity": {
+      "title": "Activité des pertes",
+      "failed": "Impossible de charger les données zKillboard",
+      "none": "Aucune perte récente",
+      "note": "Heure EVE, par jour et heure ; la case encadrée est maintenant. Données zKillboard.",
+      "corporation": "Corporations les plus actives",
+      "alliance": "Alliances les plus actives"
+    }
+  }
+}
