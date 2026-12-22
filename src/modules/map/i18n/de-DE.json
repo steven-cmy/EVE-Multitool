@@ -45,7 +45,7 @@
       "region": "Region",
       "sovereignty": "Souveränität",
       "kills1h": "Abschüsse, letzte Stunde",
-      "killsValue": "{ships} Schiffe, {pods} Kapseln, {npc} NPCs",
+      "killsValue": "{ships} Schiffe, {pods} Kapseln",
       "jumps1h": "Sprünge, letzte Stunde",
       "neighbours": "Sprungtor-Nachbarn",
       "noGates": "Keine Sprungtore.",
@@ -67,7 +67,10 @@
       "windowActive": "Knoten ist in einer Kampagne",
       "entity": "Abschüsse / Verluste der Entität",
       "entityValue": "Abschüsse {kills}, Verluste {losses}",
-      "openBattleReport": "System im Kampfbericht öffnen (24 h)"
+      "openBattleReport": "System im Kampfbericht öffnen (24 h)",
+      "npc1h": "NPC-Abschüsse, letzte Stunde",
+      "notProvided": "ESI liefert für diesen Raum keine Daten",
+      "openSystemMap": "Sonnensystemkarte öffnen"
     },
     "actions": {
       "from": "Hier starten",
@@ -241,6 +244,72 @@
       "industry": "Industriekostenindex",
       "planetTypes": "Planetentypen",
       "marketPrices": "Marktpreise"
+    },
+    "local": {
+      "title": "Sonnensystemkarte",
+      "pick": "Klicke ein Objekt auf der Karte an oder wähle es in der Liste.",
+      "kind": {
+        "star": "Stern",
+        "effect": "Systemeffekt",
+        "planet": "Planet",
+        "moon": "Mond",
+        "belt": "Asteroidengürtel",
+        "gate": "Sprungtor",
+        "station": "Station"
+      },
+      "focus": "Heranzoomen",
+      "setReference": "Von hier messen",
+      "clearReference": "Messpunkt aufheben",
+      "destination": "Führt nach",
+      "enter": "{name} betreten",
+      "showOnMap": "Auf der Sternenkarte zeigen",
+      "services": "Stationsdienste",
+      "resources": "Planetare Rohstoffe",
+      "noColony": "Dieser Planet kann nicht kolonisiert werden.",
+      "around": "In der Nähe",
+      "row": {
+        "effect": "Effekt",
+        "toStar": "Entfernung zum Stern",
+        "toReference": "Entfernung zu {name}",
+        "toParent": "Entfernung zu {name}",
+        "radius": "Radius",
+        "spectralClass": "Spektralklasse",
+        "temperature": "Temperatur",
+        "luminosity": "Leuchtkraft",
+        "age": "Alter",
+        "gravity": "Oberflächengravitation",
+        "density": "Dichte",
+        "escapeVelocity": "Fluchtgeschwindigkeit",
+        "orbitPeriod": "Umlaufzeit",
+        "rotation": "Rotationsdauer",
+        "owner": "Eigentümer",
+        "efficiency": "Aufbereitungseffizienz",
+        "take": "Aufbereitungssteuer"
+      },
+      "filter": "Nach Name oder Typ filtern",
+      "distanceFrom": "Entfernungen gemessen ab {name}.",
+      "noMatch": "Keine Treffer.",
+      "whole": "Ganzes System",
+      "top": "Draufsicht",
+      "labels": "Namen",
+      "failed": "Das Sonnensystem konnte nicht geladen werden. Prüfe deine Verbindung.",
+      "missing": "Es gibt kein Sonnensystem mit dieser ID.",
+      "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
+      "loading": "Himmelskörper werden geladen…",
+      "hint": "Ziehen dreht, Rechtsziehen oder zwei Finger verschieben, Mausrad oder Fingergeste zoomt. Klick wählt aus, Doppelklick zoomt heran. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "tabs": {
+        "body": "Auswahl",
+        "list": "Objekte",
+        "system": "Sonnensystem"
+      },
+      "noInfo": "Für dieses System gibt es keine Statistik."
+    },
+    "planets": {
+      "title": "Planeten",
+      "failed": "Die Planetendaten konnten nicht geladen werden.",
+      "none": "Keine Planeten.",
+      "openPi": "In der Planetenindustrie öffnen",
+      "noColony": "Kein Planet hier kann kolonisiert werden."
     }
   }
 }

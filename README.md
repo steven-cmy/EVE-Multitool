@@ -47,6 +47,7 @@
 ### 导航与时间
 
 - **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或击杀着色（近 1 小时来自 ESI，24 小时和 7 天需要后端），星系详情与最近击杀、本地标记、星门路线和跳跃规划，可把路线作为自动导航路点发送到游戏
+- **星系内地图**（`/map/system/<星系 ID>`）：按游戏内的坐标和轨道画出一个星系的恒星、行星、卫星、小行星带、星门和 NPC 空间站（含虫洞星系），可选中查看详情、测距，从星门进入相邻星系；同时显示近 1 小时跳跃、刷怪和击杀、行星类型统计，并与星图和行星开发工具互相链接。玩家建筑不在静态数据里，图上没有
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
 
 ### 账号与其他
@@ -225,7 +226,7 @@ npm run test:e2e
 
 ## 图标
 
-界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/modules/overview/ui/brackets/`。物品图标不打包，见下面的“物品图标服务”。
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。物品图标不打包，见下面的“物品图标服务”。
 
 更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 

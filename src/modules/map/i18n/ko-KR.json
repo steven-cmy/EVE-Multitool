@@ -45,7 +45,7 @@
       "region": "리전",
       "sovereignty": "주권",
       "kills1h": "최근 1시간 킬",
-      "killsValue": "함선 {ships}, 팟 {pods}, NPC {npc}",
+      "killsValue": "함선 {ships}, 팟 {pods}",
       "jumps1h": "최근 1시간 점프",
       "neighbours": "스타게이트 인접 성계",
       "noGates": "스타게이트가 없습니다.",
@@ -67,7 +67,10 @@
       "windowActive": "허브가 캠페인 중",
       "entity": "개체 격침 / 손실",
       "entityValue": "격침 {kills}, 손실 {losses}",
-      "openBattleReport": "이 항성계를 전투 보고서로 열기 (24시간)"
+      "openBattleReport": "이 항성계를 전투 보고서로 열기 (24시간)",
+      "npc1h": "최근 1시간 NPC 킬",
+      "notProvided": "ESI가 이 공간의 데이터를 제공하지 않음",
+      "openSystemMap": "항성계 내부 지도 열기"
     },
     "actions": {
       "from": "출발지로",
@@ -241,6 +244,72 @@
       "industry": "산업 비용 지수",
       "planetTypes": "행성 유형",
       "marketPrices": "시장 가격"
+    },
+    "local": {
+      "title": "항성계 내부 지도",
+      "pick": "지도에서 개체를 클릭하거나 목록에서 선택하세요.",
+      "kind": {
+        "star": "항성",
+        "effect": "항성계 효과",
+        "planet": "행성",
+        "moon": "위성",
+        "belt": "소행성 벨트",
+        "gate": "스타게이트",
+        "station": "정거장"
+      },
+      "focus": "가까이 보기",
+      "setReference": "여기서부터 측정",
+      "clearReference": "측정 기준 해제",
+      "destination": "목적지",
+      "enter": "{name} 진입",
+      "showOnMap": "성계 지도에서 보기",
+      "services": "정거장 서비스",
+      "resources": "행성 자원",
+      "noColony": "이 행성에는 정착할 수 없습니다.",
+      "around": "주변",
+      "row": {
+        "effect": "효과",
+        "toStar": "항성과의 거리",
+        "toReference": "{name}까지의 거리",
+        "toParent": "{name}까지의 거리",
+        "radius": "반지름",
+        "spectralClass": "분광형",
+        "temperature": "온도",
+        "luminosity": "광도",
+        "age": "나이",
+        "gravity": "표면 중력",
+        "density": "밀도",
+        "escapeVelocity": "탈출 속도",
+        "orbitPeriod": "공전 주기",
+        "rotation": "자전 주기",
+        "owner": "소유자",
+        "efficiency": "재처리 효율",
+        "take": "재처리 세금"
+      },
+      "filter": "이름 또는 유형으로 필터",
+      "distanceFrom": "거리는 {name} 기준입니다.",
+      "noMatch": "일치하는 항목이 없습니다.",
+      "whole": "전체 항성계",
+      "top": "위에서 보기",
+      "labels": "이름",
+      "failed": "항성계를 불러오지 못했습니다. 연결을 확인하세요.",
+      "missing": "이 ID의 항성계가 없습니다.",
+      "incomplete": "{count}개 기록을 불러오지 못해 일부 개체가 빠졌을 수 있습니다.",
+      "loading": "천체 불러오는 중…",
+      "hint": "드래그로 회전, 오른쪽 드래그나 두 손가락으로 이동, 휠이나 핀치로 확대합니다. 클릭하면 선택, 더블클릭하면 가까이 이동합니다. 행성을 확대하면 위성, 벨트, 정거장이 나타납니다. 플레이어 구조물, 잔해, 시그니처는 정적 데이터에 없어 표시되지 않습니다.",
+      "tabs": {
+        "body": "선택",
+        "list": "개체",
+        "system": "항성계"
+      },
+      "noInfo": "이 항성계의 통계가 없습니다."
+    },
+    "planets": {
+      "title": "행성",
+      "failed": "행성 데이터를 불러오지 못했습니다.",
+      "none": "행성이 없습니다.",
+      "openPi": "행성 개발 도구에서 열기",
+      "noColony": "정착할 수 있는 행성이 없습니다."
     }
   }
 }

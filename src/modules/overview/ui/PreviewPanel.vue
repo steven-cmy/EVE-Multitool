@@ -184,7 +184,7 @@ import {
 } from '@/modules/overview/domain/samples';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
 import { useTypeNames } from '@/shared/type/useTypeNames';
-import BracketIcon from './BracketIcon.vue';
+import BracketIcon from '@/shared/ui/BracketIcon.vue';
 import ColorTag from './ColorTag.vue';
 import OverviewMarkup from './OverviewMarkup.vue';
 import ShipTextToggle from './ShipTextToggle.vue';

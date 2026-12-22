@@ -47,6 +47,7 @@ Listed in the order of the site navigation.
 ### Navigation and time
 
 - **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
+- **System map** (`/map/system/<system ID>`): one solar system drawn from the in-game coordinates and orbits: star, planets, moons, asteroid belts, stargates and NPC stations, wormhole systems included. Select an object for details, measure distances, follow a stargate to the next system; also shows jumps, NPC kills and kills of the last hour and planets by type, linked both ways with the star map and to planetary industry. Player structures are not in the static data, so they are not drawn
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
 
 ### Account and other

@@ -20,8 +20,10 @@ const props = defineProps<{
   maxColonies: number;
   /** 遥感范围（光年） */
   rangeLy: number;
+  /** 打开时直接载入这个星系的行星 */
+  load?: number;
 }>();
-const emit = defineEmits<{ (e: 'open', typeID: number): void }>();
+const emit = defineEmits<{ (e: 'open', typeID: number): void; (e: 'loaded'): void }>();
 const i18n = useI18n();
 const setup = piSetup();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
@@ -83,6 +85,16 @@ const loadFromSystem = async () => {
     loading.value = false;
   }
 };
+
+watch(
+  () => props.load,
+  async (id) => {
+    if (!id) return;
+    await loadFromSystem();
+    emit('loaded');
+  },
+  { immediate: true },
+);
 
 const owned = computed(() => presentKeys(setup.planetCounts));
 const results = computed(() => producibleFrom(props.graph, owned.value));

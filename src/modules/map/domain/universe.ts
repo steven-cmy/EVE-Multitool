@@ -15,6 +15,8 @@ interface MapFile {
   regions: [number, Record<string, string>, number][];
   jumpShips: [number, number][];
   jumpRangeBonus: number;
+  effectSuns?: [number, number][];
+  starStations?: [number, number][];
 }
 
 /** 深渊等特殊空间从这个 ID 开始，星图不画 */
@@ -28,6 +30,7 @@ export interface Universe {
   jumpRangeBonus: number;
 }
 
+let mapFile: Promise<MapFile> | undefined;
 let files: Promise<[FlatFile, MapFile]> | undefined;
 
 const loadJson = async <T>(name: string): Promise<T> => {
@@ -36,21 +39,38 @@ const loadJson = async <T>(name: string): Promise<T> => {
   return (await response.json()) as T;
 };
 
-export async function loadUniverse(lang: string): Promise<Universe> {
-  files ??= Promise.all([
-    loadJson<FlatFile>('system-positions-2d.json'),
-    loadJson<MapFile>('map-universe.json'),
-  ]).catch((error) => {
-    files = undefined;
+const loadMapFile = (): Promise<MapFile> => {
+  mapFile ??= loadJson<MapFile>('map-universe.json').catch((error) => {
+    mapFile = undefined;
     throw error;
   });
-  const [[flatFile, mapFile], index, positions] = await Promise.all([
+  return mapFile;
+};
+
+/** 星系记录里没有列出的实体：虫洞的效应恒星、直接绕恒星的空间站 */
+export async function loadUnlistedBodies(
+  systemID: number,
+): Promise<{ sunIDs: number[]; stationIDs: number[] }> {
+  const { effectSuns = [], starStations = [] } = await loadMapFile();
+  const pick = (rows: [number, number][]) =>
+    rows.filter(([id]) => id === systemID).map((r) => r[1]);
+  return { sunIDs: pick(effectSuns), stationIDs: pick(starStations) };
+}
+
+export async function loadUniverse(lang: string): Promise<Universe> {
+  files ??= Promise.all([loadJson<FlatFile>('system-positions-2d.json'), loadMapFile()]).catch(
+    (error) => {
+      files = undefined;
+      throw error;
+    },
+  );
+  const [[flatFile, world], index, positions] = await Promise.all([
     files,
     loadSystemsIndex(),
     loadSystemPositions(),
   ]);
   const flat = new Map(flatFile.positions.map(([id, x, y]) => [id, [x, y] as const]));
-  const detail = new Map(mapFile.systems.map(([id, c, f]) => [id, [c, f] as const]));
+  const detail = new Map(world.systems.map(([id, c, f]) => [id, [c, f] as const]));
   const unit = 1 / UNITS_PER_LIGHT_YEAR;
   const systems = new Map<number, MapSystem>();
   for (const row of index.systems) {
@@ -73,10 +93,10 @@ export async function loadUniverse(lang: string): Promise<Universe> {
   return {
     systems,
     constellations: new Map(
-      mapFile.constellations.map(([id, regionID, n]) => [id, { regionID, name: name(n) }]),
+      world.constellations.map(([id, regionID, n]) => [id, { regionID, name: name(n) }]),
     ),
-    regions: new Map(mapFile.regions.map(([id, n]) => [id, name(n)])),
-    jumpShips: mapFile.jumpShips,
-    jumpRangeBonus: mapFile.jumpRangeBonus,
+    regions: new Map(world.regions.map(([id, n]) => [id, name(n)])),
+    jumpShips: world.jumpShips,
+    jumpRangeBonus: world.jumpRangeBonus,
   };
 }

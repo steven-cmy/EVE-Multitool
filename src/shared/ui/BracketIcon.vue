@@ -3,22 +3,14 @@
   <img v-else class="bracket-icon" :src="url" width="16" height="16" alt="" draggable="false" />
 </template>
 
-<script lang="ts">
-const URLS = import.meta.glob<string>('./brackets/*.png', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-</script>
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { BracketIconName } from '@/modules/overview/domain/icons';
+import { bracketUrl, type BracketIconName } from './brackets/icons';
 
 /** 游戏原版的 bracket 图标；NPC 在游戏里染成红色 */
 const props = defineProps<{ icon: BracketIconName; hostile?: boolean }>();
 
-const url = computed(() => URLS[`./brackets/${props.icon}.png`]);
+const url = computed(() => bracketUrl(props.icon));
 const tinted = computed(() => ({
   backgroundImage: `linear-gradient(#ff2328, #ff2328), url("${url.value}")`,
   maskImage: `url("${url.value}")`,

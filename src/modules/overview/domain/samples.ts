@@ -1,4 +1,4 @@
-import type { BracketIconName } from './icons';
+import type { BracketIconName } from '@/shared/ui/brackets/icons';
 
 /** ship 和 drone 总会上色；structure、other 是否上色由配置里的开关决定 */
 export type SampleKind = 'ship' | 'drone' | 'npc' | 'structure' | 'other';

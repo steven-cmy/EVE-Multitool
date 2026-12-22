@@ -97,6 +97,10 @@
       "map": {
         "title": "Star map",
         "desc": "2D and 3D map of New Eden with sovereignty and recent kills, route and jump planning."
+      },
+      "systemMap": {
+        "title": "Solar system map",
+        "desc": "3D map inside a solar system with planets, moons, belts, stargates and stations, distances and system activity."
       }
     },
     "external": {

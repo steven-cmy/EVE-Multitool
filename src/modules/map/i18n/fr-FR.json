@@ -45,7 +45,7 @@
       "region": "Région",
       "sovereignty": "Souveraineté",
       "kills1h": "Pertes, dernière heure",
-      "killsValue": "{ships} vaisseaux, {pods} capsules, {npc} PNJ",
+      "killsValue": "{ships} vaisseaux, {pods} capsules",
       "jumps1h": "Sauts, dernière heure",
       "neighbours": "Voisins par portail",
       "noGates": "Aucun portail.",
@@ -67,7 +67,10 @@
       "windowActive": "Le hub est en campagne",
       "entity": "Éliminations / pertes de l’entité",
       "entityValue": "Éliminations {kills}, pertes {losses}",
-      "openBattleReport": "Ouvrir ce système dans le rapport de bataille (24 h)"
+      "openBattleReport": "Ouvrir ce système dans le rapport de bataille (24 h)",
+      "npc1h": "PNJ détruits, dernière heure",
+      "notProvided": "ESI ne fournit pas de données pour cet espace",
+      "openSystemMap": "Ouvrir la carte du système solaire"
     },
     "actions": {
       "from": "Partir d'ici",
@@ -241,6 +244,72 @@
       "industry": "Indice de coût industriel",
       "planetTypes": "Types de planète",
       "marketPrices": "Prix du marché"
+    },
+    "local": {
+      "title": "Carte du système solaire",
+      "pick": "Cliquez sur un objet de la carte ou choisissez-le dans la liste.",
+      "kind": {
+        "star": "Étoile",
+        "effect": "Effet du système",
+        "planet": "Planète",
+        "moon": "Lune",
+        "belt": "Ceinture d’astéroïdes",
+        "gate": "Portail stellaire",
+        "station": "Station"
+      },
+      "focus": "Se rapprocher",
+      "setReference": "Mesurer d’ici",
+      "clearReference": "Ne plus mesurer d’ici",
+      "destination": "Mène à",
+      "enter": "Entrer dans {name}",
+      "showOnMap": "Voir sur la carte stellaire",
+      "services": "Services de la station",
+      "resources": "Ressources planétaires",
+      "noColony": "Cette planète ne peut pas être colonisée.",
+      "around": "À proximité",
+      "row": {
+        "effect": "Effet",
+        "toStar": "Distance de l’étoile",
+        "toReference": "Distance de {name}",
+        "toParent": "Distance de {name}",
+        "radius": "Rayon",
+        "spectralClass": "Type spectral",
+        "temperature": "Température",
+        "luminosity": "Luminosité",
+        "age": "Âge",
+        "gravity": "Gravité de surface",
+        "density": "Densité",
+        "escapeVelocity": "Vitesse de libération",
+        "orbitPeriod": "Période orbitale",
+        "rotation": "Période de rotation",
+        "owner": "Propriétaire",
+        "efficiency": "Efficacité de retraitement",
+        "take": "Taxe de retraitement"
+      },
+      "filter": "Filtrer par nom ou type",
+      "distanceFrom": "Distances mesurées depuis {name}.",
+      "noMatch": "Aucun résultat.",
+      "whole": "Système entier",
+      "top": "Vue de dessus",
+      "labels": "Noms",
+      "failed": "Le système solaire n’a pas pu être chargé. Vérifiez votre connexion.",
+      "missing": "Aucun système solaire ne porte cet ID.",
+      "incomplete": "{count} entrées n’ont pas pu être chargées, des objets peuvent manquer.",
+      "loading": "Chargement des corps célestes…",
+      "hint": "Glissez pour tourner, clic droit ou deux doigts pour déplacer, molette ou pincement pour zoomer. Cliquez pour sélectionner, double-cliquez pour vous rapprocher. Les lunes, ceintures et stations apparaissent en zoomant sur une planète. Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
+      "tabs": {
+        "body": "Sélection",
+        "list": "Objets",
+        "system": "Système"
+      },
+      "noInfo": "Aucune statistique pour ce système."
+    },
+    "planets": {
+      "title": "Planètes",
+      "failed": "Les données des planètes n’ont pas pu être chargées.",
+      "none": "Aucune planète.",
+      "openPi": "Ouvrir dans l’industrie planétaire",
+      "noColony": "Aucune planète colonisable ici."
     }
   }
 }

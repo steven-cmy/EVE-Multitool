@@ -97,6 +97,10 @@
       "map": {
         "title": "Mapa estelar",
         "desc": "Mapa 2D y 3D de Nuevo Edén con soberanía y bajas recientes, planificación de rutas y saltos."
+      },
+      "systemMap": {
+        "title": "Mapa del sistema solar",
+        "desc": "Mapa 3D de un sistema solar con planetas, lunas, cinturones, portales y estaciones, distancias y actividad."
       }
     },
     "external": {

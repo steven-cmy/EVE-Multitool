@@ -45,7 +45,7 @@
       "region": "リージョン",
       "sovereignty": "領有権",
       "kills1h": "直近1時間のキル",
-      "killsValue": "艦船 {ships}、ポッド {pods}、NPC {npc}",
+      "killsValue": "艦船 {ships}、ポッド {pods}",
       "jumps1h": "直近1時間のジャンプ",
       "neighbours": "隣接する星系（ゲート）",
       "noGates": "スターゲートはありません。",
@@ -67,7 +67,10 @@
       "windowActive": "ハブはキャンペーン中",
       "entity": "エンティティのキル / 損失",
       "entityValue": "キル {kills}、損失 {losses}",
-      "openBattleReport": "このシステムを戦闘レポートで開く（24時間）"
+      "openBattleReport": "このシステムを戦闘レポートで開く（24時間）",
+      "npc1h": "直近1時間のNPCキル",
+      "notProvided": "この宙域のデータはESIにありません",
+      "openSystemMap": "星系内マップを開く"
     },
     "actions": {
       "from": "出発地にする",
@@ -241,6 +244,72 @@
       "industry": "産業コスト指数",
       "planetTypes": "惑星タイプ",
       "marketPrices": "市場価格"
+    },
+    "local": {
+      "title": "星系内マップ",
+      "pick": "マップ上のオブジェクトをクリックするか、リストから選んでください。",
+      "kind": {
+        "star": "恒星",
+        "effect": "星系効果",
+        "planet": "惑星",
+        "moon": "衛星",
+        "belt": "アステロイドベルト",
+        "gate": "スターゲート",
+        "station": "ステーション"
+      },
+      "focus": "近づく",
+      "setReference": "ここから測る",
+      "clearReference": "測定の起点を解除",
+      "destination": "行き先",
+      "enter": "{name}に入る",
+      "showOnMap": "星図で表示",
+      "services": "ステーションサービス",
+      "resources": "惑星資源",
+      "noColony": "この惑星には入植できません。",
+      "around": "周辺",
+      "row": {
+        "effect": "効果",
+        "toStar": "恒星からの距離",
+        "toReference": "{name}からの距離",
+        "toParent": "{name}からの距離",
+        "radius": "半径",
+        "spectralClass": "スペクトル型",
+        "temperature": "温度",
+        "luminosity": "光度",
+        "age": "年齢",
+        "gravity": "表面重力",
+        "density": "密度",
+        "escapeVelocity": "脱出速度",
+        "orbitPeriod": "公転周期",
+        "rotation": "自転周期",
+        "owner": "所有者",
+        "efficiency": "再処理効率",
+        "take": "再処理税"
+      },
+      "filter": "名前または種類で絞り込み",
+      "distanceFrom": "距離は{name}から測っています。",
+      "noMatch": "該当なし。",
+      "whole": "星系全体",
+      "top": "真上から",
+      "labels": "名前",
+      "failed": "星系を読み込めませんでした。接続を確認してください。",
+      "missing": "このIDの星系はありません。",
+      "incomplete": "{count}件を読み込めませんでした。一部のオブジェクトが欠けている可能性があります。",
+      "loading": "天体を読み込み中…",
+      "hint": "ドラッグで回転、右ドラッグか2本指で移動、ホイールかピンチで拡大縮小。クリックで選択、ダブルクリックで近づきます。惑星に近づくと衛星、ベルト、ステーションが現れます。プレイヤーのストラクチャー、残骸、シグネチャは静的データにないため表示されません。",
+      "tabs": {
+        "body": "選択中",
+        "list": "オブジェクト",
+        "system": "星系"
+      },
+      "noInfo": "この星系の統計はありません。"
+    },
+    "planets": {
+      "title": "惑星",
+      "failed": "惑星データを読み込めませんでした。",
+      "none": "惑星はありません。",
+      "openPi": "惑星開発ツールで開く",
+      "noColony": "入植できる惑星はありません。"
     }
   }
 }

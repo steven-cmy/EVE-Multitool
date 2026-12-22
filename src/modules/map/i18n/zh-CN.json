@@ -45,7 +45,7 @@
       "region": "星域",
       "sovereignty": "主权",
       "kills1h": "近 1 小时击杀",
-      "killsValue": "舰船 {ships}，逃生舱 {pods}，NPC {npc}",
+      "killsValue": "舰船 {ships}，逃生舱 {pods}",
       "jumps1h": "近 1 小时跳跃",
       "neighbours": "星门邻居",
       "noGates": "没有星门。",
@@ -67,7 +67,10 @@
       "windowActive": "枢纽正处于战役中",
       "entity": "该实体击杀 / 损失",
       "entityValue": "击杀 {kills}，损失 {losses}",
-      "openBattleReport": "用战报打开这个星系（24 小时）"
+      "openBattleReport": "用战报打开这个星系（24 小时）",
+      "npc1h": "近 1 小时刷怪（NPC 击杀）",
+      "notProvided": "ESI 不提供这类星系的数据",
+      "openSystemMap": "打开星系内地图"
     },
     "actions": {
       "from": "设为起点",
@@ -241,6 +244,72 @@
       "industry": "工业成本指数",
       "planetTypes": "行星类型",
       "marketPrices": "市场均价"
+    },
+    "local": {
+      "title": "星系内地图",
+      "pick": "在图上点选一个实体，或从列表里选。",
+      "kind": {
+        "star": "恒星",
+        "effect": "星系效应",
+        "planet": "行星",
+        "moon": "卫星",
+        "belt": "小行星带",
+        "gate": "星门",
+        "station": "空间站"
+      },
+      "focus": "移近查看",
+      "setReference": "从这里测距",
+      "clearReference": "取消测距起点",
+      "destination": "通往",
+      "enter": "进入 {name}",
+      "showOnMap": "在星图中查看",
+      "services": "空间站服务",
+      "resources": "行星资源",
+      "noColony": "这颗行星不能殖民。",
+      "around": "附近",
+      "row": {
+        "effect": "效应",
+        "toStar": "距恒星",
+        "toReference": "距 {name}",
+        "toParent": "距 {name}",
+        "radius": "半径",
+        "spectralClass": "光谱类型",
+        "temperature": "温度",
+        "luminosity": "光度",
+        "age": "年龄",
+        "gravity": "表面重力",
+        "density": "密度",
+        "escapeVelocity": "逃逸速度",
+        "orbitPeriod": "公转周期",
+        "rotation": "自转周期",
+        "owner": "所有者",
+        "efficiency": "精炼效率",
+        "take": "精炼税"
+      },
+      "filter": "按名称或类型筛选",
+      "distanceFrom": "距离从 {name} 算起。",
+      "noMatch": "没有符合的实体。",
+      "whole": "整个星系",
+      "top": "俯视",
+      "labels": "名称",
+      "failed": "星系加载失败，请检查网络。",
+      "missing": "没有这个 ID 的星系。",
+      "incomplete": "有 {count} 条记录没有取到，图上可能缺少一些实体。",
+      "loading": "正在加载天体…",
+      "hint": "拖动旋转，右键或双指拖动平移，滚轮或双指缩放；单击选中，双击移近。放大行星后会出现它的卫星、小行星带和空间站。玩家建筑、残骸和信号不在静态数据里，图上没有。",
+      "tabs": {
+        "body": "选中",
+        "list": "实体",
+        "system": "星系"
+      },
+      "noInfo": "这个星系没有统计信息。"
+    },
+    "planets": {
+      "title": "行星",
+      "failed": "行星数据加载失败。",
+      "none": "没有行星。",
+      "openPi": "在行星开发工具中打开",
+      "noColony": "没有可以殖民的行星。"
     }
   }
 }

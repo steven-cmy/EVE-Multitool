@@ -97,6 +97,10 @@
       "map": {
         "title": "Carte stellaire",
         "desc": "Carte 2D et 3D de New Eden avec souveraineté et pertes récentes, planification de routes et de sauts."
+      },
+      "systemMap": {
+        "title": "Carte du système solaire",
+        "desc": "Carte 3D d’un système solaire : planètes, lunes, ceintures, portails et stations, distances et activité."
       }
     },
     "external": {

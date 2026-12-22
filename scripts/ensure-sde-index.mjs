@@ -95,6 +95,10 @@ const fittingFormatOutdated = () => {
 const hasMutaplasmids = () =>
   Boolean(JSON.parse(fs.readFileSync(path.join(dir, 'fitting-index.json'), 'utf8')).mutaplasmids);
 
+/** 星系内地图要的反查表；测试用的固定索引没有这个文件，所以只在允许刷新时检查 */
+const hasEffectSuns = () =>
+  Boolean(JSON.parse(fs.readFileSync(path.join(dir, 'map-universe.json'), 'utf8')).effectSuns);
+
 if (missing.length > 0) {
   rebuild(`missing ${missing.join(', ')}`);
 } else if (searchFormatOutdated()) {
@@ -103,6 +107,8 @@ if (missing.length > 0) {
   rebuild('fitting-index.json has an older row format');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && !hasMutaplasmids()) {
   rebuild('fitting-index.json has no mutaplasmid table');
+} else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && !hasEffectSuns()) {
+  rebuild('map-universe.json has no effect sun table');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {
   const local = localRelease();
   const latest = await latestRelease();
