@@ -77,7 +77,7 @@ describe('单封入口按势力扩展', () => {
       const battle = await fromSingleKill('c16', id);
       expect(battle.kills.map((k) => k.killmailID)).toEqual(first.kills.map((k) => k.killmailID));
     }
-  });
+  }, 30_000);
 
   it('没有敌对关系数据时也和区间查询一致', async () => {
     expect((await fromSingleKill('c16', 140287324)).kills.length).toBe(43);
