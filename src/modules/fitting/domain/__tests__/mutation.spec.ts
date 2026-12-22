@@ -232,7 +232,16 @@ describe('突变无人机', () => {
 
   describe('计算', () => {
     const root = process.cwd();
+    let skills: Record<number, number> = {};
     beforeAll(async () => {
+      // 没有技能时一架无人机都放不出
+      const ids = JSON.parse(
+        readFileSync(
+          join(root, 'src/modules/fitting/domain/__tests__/fixtures/all-skills.json'),
+          'utf8',
+        ),
+      ) as number[];
+      skills = Object.fromEntries(ids.map((id) => [id, 5]));
       await initEngineFromBytes(
         new Uint8Array(
           readFileSync(join(root, 'node_modules/@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm')),
@@ -243,7 +252,7 @@ describe('突变无人机', () => {
 
     it('按突变后的伤害系数算，每组按自己的键放出', () => {
       const dps = (item: FitItem) =>
-        computeFit({ ship: { type_id: 626 }, items: [item] } as Fit, {
+        computeFit({ ship: { type_id: 626 }, items: [item], character: { skills } } as Fit, {
           drones: [{ typeID: item.type_id, key: droneKey(item), count: 2 }],
         }).stats.droneDps;
       const original = dps(drone({ 64: 1.92 }, 2));
