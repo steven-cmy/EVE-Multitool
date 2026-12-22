@@ -1,21 +1,32 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseLines, resolveLines } from '@/modules/appraisal';
+import { registerItemListParser } from '@/shared/itemListParser';
 import { multibuyText, parseImport, sendToAppraisal } from '../quickbarExport';
 
 const names: Record<string, number> = { tritanium: 34, pyerite: 35, rifter: 587, 'damage control ii': 2048 };
-const byId = new Map(Object.entries(names).map(([name, id]) => [id, name]));
+const rows = new Map(
+  Object.entries(names).map(([name, id]) => [id, [id, name[0]!.toUpperCase() + name.slice(1), '', 0, 0, {}]]),
+);
+const byName = async (name: string) => names[name.toLowerCase()];
 
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
-  findTypeByExactName: async (name: string) => names[name.toLowerCase()],
-  getType: async (id: number) => {
-    const name = byId.get(id);
-    return name ? { typeID: id, name: { en: name[0]!.toUpperCase() + name.slice(1) }, published: true } : undefined;
-  },
+  getSearchRowMap: async () => rows,
+  getType: async (id: number) => (rows.has(id) ? { typeID: id, published: true } : undefined),
 }));
 
 const emitted = vi.hoisted(() => [] as unknown[]);
 vi.mock('@/core/events/bus', () => ({ emit: (name: string, payload: unknown) => emitted.push([name, payload]) }));
+
+beforeEach(() => {
+  emitted.length = 0;
+  // 估价模块启动时登记的解析器：这里用同一套真实的解析和匹配
+  registerItemListParser(async (text) => {
+    const { items, unrecognized } = await resolveLines(parseLines(text).lines, byName);
+    return { entries: items.map((item) => ({ typeId: item.typeID, qty: item.quantity })), unrecognized };
+  });
+});
 
 describe('快捷栏导出与导入', () => {
   it('Multibuy 文本：英文名加个数，每行一个', async () => {
@@ -32,7 +43,7 @@ describe('快捷栏导出与导入', () => {
     expect(emitted).toEqual([['items:appraise', { items: [{ typeID: 34, name: 'Tritanium', quantity: 7 }] }]]);
   });
 
-  it('导入：复用估价页的解析，保留个数，同一物品合并，认不出的单独返回', async () => {
+  it('导入：用估价页的解析，保留个数，同一物品合并，认不出的单独返回', async () => {
     const { entries, unrecognized } = await parseImport('Tritanium 1000\nTritanium x20\nPyerite 5\nNo Such Thing 3');
     expect(entries).toEqual([
       { typeId: 34, qty: 1020 },

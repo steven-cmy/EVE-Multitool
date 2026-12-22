@@ -1,17 +1,21 @@
 import { emit } from '@/core/events/bus';
-import { findTypeByExactName, getType, pickLocale } from '@/core/sde';
-import { parseLines, resolveLines } from '@/modules/appraisal';
+import { getSearchRowMap, searchRowName } from '@/core/sde';
+import { parseItemList } from '@/shared/itemListParser';
 import type { QuickbarEntry } from '@/modules/items/store/QuickbarStore';
 
-/** 游戏里的 Multibuy 认英文名；每行「名称 个数」 */
+/** 一次取全部英文名（游戏的 Multibuy 认英文名）；取不到的物品跳过 */
+const englishNames = async (entries: QuickbarEntry[]): Promise<{ typeId: number; qty: number; name: string }[]> => {
+  const rows = await getSearchRowMap().catch(() => undefined);
+  if (!rows) return [];
+  return entries.flatMap((entry) => {
+    const row = rows.get(entry.typeId);
+    return row ? [{ ...entry, name: searchRowName(row, 'en') }] : [];
+  });
+};
+
+/** Multibuy 可粘贴的文本：每行「英文名 个数」 */
 export async function multibuyText(entries: QuickbarEntry[]): Promise<string> {
-  const lines = await Promise.all(
-    entries.map(async (entry) => {
-      const type = await getType(entry.typeId).catch(() => undefined);
-      return type ? `${pickLocale(type.name, 'en')} ${entry.qty}` : undefined;
-    }),
-  );
-  return lines.filter((line): line is string => line !== undefined).join('\n');
+  return (await englishNames(entries)).map((item) => `${item.name} ${item.qty}`).join('\n');
 }
 
 /** 一键拷贝到游戏里的 Multibuy 窗口可粘贴的格式（带个数） */
@@ -25,27 +29,22 @@ export async function copyMultibuy(entries: QuickbarEntry[]): Promise<boolean> {
 
 /** 送去估价页（估价模块处理这个事件，没装它就什么也不发生） */
 export async function sendToAppraisal(entries: QuickbarEntry[]): Promise<void> {
-  const items = await Promise.all(
-    entries.map(async (entry) => {
-      const type = await getType(entry.typeId).catch(() => undefined);
-      return type
-        ? { typeID: entry.typeId, name: pickLocale(type.name, 'en'), quantity: entry.qty }
-        : undefined;
-    }),
-  );
-  emit('items:appraise', { items: items.filter((item): item is NonNullable<typeof item> => item !== undefined) });
+  const items = (await englishNames(entries)).map((item) => ({
+    typeID: item.typeId,
+    name: item.name,
+    quantity: item.qty,
+  }));
+  emit('items:appraise', { items });
 }
 
 /**
- * 导入文本：复用估价页的解析器（物品清单、资产列表、EFT / 配装、合同、击杀报告等），
+ * 导入文本：用估价页登记的多格式解析（物品清单、资产列表、EFT / 配装、合同、击杀报告等），
  * 同一物品合并个数；认不出的行单独返回。
  */
-export async function parseImport(
-  text: string,
-): Promise<{ entries: QuickbarEntry[]; unrecognized: string[] }> {
-  const { items, unrecognized } = await resolveLines(parseLines(text).lines, findTypeByExactName, getType);
+export async function parseImport(text: string): Promise<{ entries: QuickbarEntry[]; unrecognized: string[] }> {
+  const { entries, unrecognized } = await parseItemList(text);
   const merged = new Map<number, number>();
-  for (const item of items) merged.set(item.typeID, (merged.get(item.typeID) ?? 0) + item.quantity);
+  for (const entry of entries) merged.set(entry.typeId, (merged.get(entry.typeId) ?? 0) + entry.qty);
   return {
     entries: [...merged].map(([typeId, qty]) => ({ typeId, qty: Math.max(1, Math.floor(qty)) })),
     unrecognized,
