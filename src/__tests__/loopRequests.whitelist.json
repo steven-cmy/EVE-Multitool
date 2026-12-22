@@ -61,6 +61,11 @@
       "reason": "同上：读配装物品的 dogma 属性来算配装数值。"
     },
     {
+      "file": "fitting/ui/useFitEngine.ts",
+      "call": "getTypeDogma",
+      "reason": "判断高槽装备是不是炮台（电容模拟要用），只读去重后的高槽装备类型，最多 8 个。"
+    },
+    {
       "file": "industry/store/usePlan.ts",
       "call": "getTypeDogma",
       "reason": "读一个蓝图的产物 / 材料里的技能与属性，条目数由单个蓝图决定（几十个以内）。"
