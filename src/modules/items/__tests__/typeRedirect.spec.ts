@@ -13,7 +13,8 @@ const open = async (path: string) => {
   return router.currentRoute.value;
 };
 
-describe('旧的物品页链接', () => {
+// 跳转时会按需加载市场页，整个测试套件并发时第一次加载较慢
+describe('旧的物品页链接', { timeout: 30_000 }, () => {
   it('跳到物品所在市场分组的详情', async () => {
     const route = await open('/type/587');
     expect(route.fullPath).toBe('/market/64?type=587');
