@@ -169,5 +169,20 @@
     "expand": "Expandir",
     "collapse": "Contraer",
     "collapseAll": "Contraer todo"
+  },
+  "marketBrowser": {
+    "tabDetails": "Detalles",
+    "tabGroups": "Grupos",
+    "noType": "Ningún tipo seleccionado",
+    "noTypeHint": "Elige «Ver detalles» en la lista de grupos para ver aquí sus órdenes de venta y compra.",
+    "bestPrice": "Mejor precio aquí:",
+    "noSellOrders": "Sin órdenes de venta",
+    "priceFailed": "No se pudo cargar el precio",
+    "units": "Unidades disponibles: {count}",
+    "viewDetails": "Ver detalles",
+    "compare": "Comparar",
+    "buy": "Comprar",
+    "openFull": "Abrir página del objeto",
+    "ticker": "Cotizaciones"
   }
 }

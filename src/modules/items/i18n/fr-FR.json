@@ -169,5 +169,20 @@
     "expand": "Développer",
     "collapse": "Réduire",
     "collapseAll": "Tout replier"
+  },
+  "marketBrowser": {
+    "tabDetails": "Détails",
+    "tabGroups": "Groupes",
+    "noType": "Aucun type sélectionné",
+    "noTypeHint": "Choisissez « Voir les détails » dans la liste des groupes pour afficher ici ses ordres de vente et d’achat.",
+    "bestPrice": "Meilleur prix ici :",
+    "noSellOrders": "Aucun ordre de vente",
+    "priceFailed": "Échec du chargement du prix",
+    "units": "Unités disponibles : {count}",
+    "viewDetails": "Voir les détails",
+    "compare": "Comparer",
+    "buy": "Acheter",
+    "openFull": "Ouvrir la page de l’objet",
+    "ticker": "Bandeau des prix"
   }
 }
