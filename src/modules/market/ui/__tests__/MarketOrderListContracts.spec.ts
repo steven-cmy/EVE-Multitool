@@ -167,6 +167,10 @@ describe('订单列表：公开合同', () => {
     expect(sell.text()).toContain('Contract');
     expect(sell.text()).toContain('Copy · 10 runs · ME 8 / TE 16');
     expect(rows[1]!.find('.order-contract-tag').attributes('title')).toContain('buy it whole');
+    // 合同信息和地点在同一行里；截断的文字悬停可看全文
+    expect(rows[1]!.find('.order-loc .order-contract-open').attributes('title')).toBeTruthy();
+    const copy = rows.map((row) => row.find('.order-loc .order-contract-copy')).find((el) => el.exists())!;
+    expect(copy.attributes('title')).toBe(copy.text());
     expect(contractOrders).toHaveBeenCalledWith(34, 10000002);
     const buySide = wrapper.findAll('.order-side')[1]!;
     expect(buySide.find('.order-contract-tag').exists()).toBe(false);
@@ -192,15 +196,15 @@ describe('订单列表：公开合同', () => {
 
   it('没授权打开窗口：先提示并给登录入口，不调用接口；授权后才调用', async () => {
     const wrapper = await mountList();
-    await vi.waitFor(() => expect(wrapper.find('.order-contract button').exists()).toBe(true));
-    await wrapper.find('.order-contract button').trigger('click');
+    await vi.waitFor(() => expect(wrapper.find('.order-contract-open').exists()).toBe(true));
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('needs one extra permission');
     expect(wrapper.find('.sso-stub').exists()).toBe(true);
     expect(openContract).not.toHaveBeenCalled();
 
     character.scopes = [SCOPE_OPEN_WINDOW];
-    await wrapper.find('.order-contract button').trigger('click');
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(openContract).toHaveBeenCalledWith('token', 238379923);
     expect(wrapper.text()).toContain('Asked the game client of Test Pilot to open contract 238379923');
@@ -210,16 +214,16 @@ describe('订单列表：公开合同', () => {
   it('接口失败按返回码归类说明：403 要求重新授权，429 提示限速', async () => {
     character.scopes = [SCOPE_OPEN_WINDOW];
     const wrapper = await mountList();
-    await vi.waitFor(() => expect(wrapper.find('.order-contract button').exists()).toBe(true));
+    await vi.waitFor(() => expect(wrapper.find('.order-contract-open').exists()).toBe(true));
 
     openContract.mockRejectedValueOnce(new OpenWindowError(403));
-    await wrapper.find('.order-contract button').trigger('click');
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('The game refused (403)');
     expect(wrapper.find('.sso-stub').exists()).toBe(true);
 
     openContract.mockRejectedValueOnce(new OpenWindowError(429));
-    await wrapper.find('.order-contract button').trigger('click');
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('rate limited (429)');
   });

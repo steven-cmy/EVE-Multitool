@@ -63,7 +63,10 @@
         </h3>
 
         <div class="order-scroll" :style="{ '--order-rows': prefs.rows }">
-          <table class="order-table">
+          <table
+            class="order-table"
+            :class="{ 'has-contracts': side.rows.some((row) => row.contract) }"
+          >
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
               <col
@@ -140,21 +143,27 @@
                       :title="i18n.t('market.orderList.snapshotTitle')"
                       >{{ i18n.t('market.orderList.snapshotTag') }}</span
                     >
-                  </div>
-                  <div v-if="row.contract" class="order-contract">
-                    <span class="order-contract-tag" :title="row.contractTitle">{{
-                      i18n.t('market.orderList.contract.badge')
-                    }}</span>
-                    <span v-if="row.copyText" class="order-contract-copy">{{ row.copyText }}</span>
-                    <n-button
-                      size="tiny"
-                      secondary
-                      :loading="openingId === row.contract.id"
-                      :disabled="openingId !== undefined"
-                      @click="openContract(row.contract.id)"
-                    >
-                      {{ i18n.t('market.orderList.contract.open') }}
-                    </n-button>
+                    <!-- 合同和普通订单一样只占一行：文字截断、悬停看全文，按钮只留图标 -->
+                    <template v-if="row.contract">
+                      <span class="order-contract-tag" :title="row.contractTitle">{{
+                        i18n.t('market.orderList.contract.badge')
+                      }}</span>
+                      <span v-if="row.copyText" class="order-contract-copy" :title="row.copyText">{{
+                        row.copyText
+                      }}</span>
+                      <n-button
+                        class="order-contract-open"
+                        size="tiny"
+                        quaternary
+                        :title="i18n.t('market.orderList.contract.open')"
+                        :aria-label="i18n.t('market.orderList.contract.open')"
+                        :loading="openingId === row.contract.id"
+                        :disabled="openingId !== undefined"
+                        @click="openContract(row.contract.id)"
+                      >
+                        <template #icon><n-icon><ExternalLink /></n-icon></template>
+                      </n-button>
+                    </template>
                   </div>
                 </td>
                 <td v-if="prefs.mark" class="num">{{ row.distance }}</td>
@@ -182,6 +191,7 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
+import { ExternalLink } from '@vicons/tabler';
 import PriceText from '@/shared/price/PriceText.vue';
 import { useRoute } from 'vue-router';
 import {
@@ -908,15 +918,8 @@ tr.is-npc td:first-child {
   cursor: help;
 }
 
-.order-contract {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-  margin-top: var(--s1, 2px);
-}
-
 .order-contract-tag {
+  flex: none;
   padding: 0 var(--s2);
   border: 1px solid var(--border, currentColor);
   border-radius: 3px;
@@ -926,8 +929,22 @@ tr.is-npc td:first-child {
 }
 
 .order-contract-copy {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--t-xs);
   color: var(--muted);
+}
+
+/* 比行高矮，不撑高这一行 */
+.order-contract-open {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 18px;
+  padding: 0;
 }
 
 .order-open-login {
@@ -1070,6 +1087,11 @@ tr.mark-dock {
   font-size: var(--t-sm);
 }
 
+/* 合同的徽标、副本信息和按钮也在位置列里，加宽才放得下地点名（面板窄时表格横向滚动） */
+.order-table.has-contracts {
+  min-width: 900px;
+}
+
 .col-quantity {
   width: 120px;
 }
@@ -1176,7 +1198,10 @@ tr.mark-dock {
 }
 
 .order-loc-name {
-  min-width: 0;
+  /* 先截地点名，副本的 ME / TE 尽量留全 */
+  flex: 0 20 auto;
+  min-width: 4em;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1198,6 +1223,10 @@ tr.mark-dock {
 @media (max-width: 640px) {
   .order-table {
     min-width: 540px;
+  }
+
+  .order-table.has-contracts {
+    min-width: 700px;
   }
 
   .order-table .opt {
