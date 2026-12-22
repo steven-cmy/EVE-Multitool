@@ -101,9 +101,13 @@
             <n-tab-pane name="columns" :tab="$t('overview.section.columns')">
               <ColumnsEditor :profile="profile" :active="active" :edit="edit" />
             </n-tab-pane>
+            <n-tab-pane name="options" :tab="$t('overview.section.options')">
+              <OptionsEditor :profile="profile" :edit="edit" />
+            </n-tab-pane>
           </n-tabs>
         </div>
         <PreviewPanel
+          :edit="edit"
           :profile="profile"
           :active="active"
           :groups="groups"
@@ -124,6 +128,7 @@ import { buildStarter } from '@/modules/overview/domain/starter';
 import AppearanceEditor from './AppearanceEditor.vue';
 import ColumnsEditor from './ColumnsEditor.vue';
 import LabelsEditor from './LabelsEditor.vue';
+import OptionsEditor from './OptionsEditor.vue';
 import PresetEditor from './PresetEditor.vue';
 import PreviewPanel from './PreviewPanel.vue';
 import TabsEditor from './TabsEditor.vue';

@@ -29,7 +29,8 @@
       "presets": "プリセット",
       "appearance": "状態の色",
       "labels": "艦船ラベル",
-      "columns": "列"
+      "columns": "列",
+      "options": "その他の設定"
     },
     "tabs": {
       "hint": "各タブは、リスト用と宇宙のブラケット用にそれぞれプリセットを使います。最大 {max} タブ。",
@@ -173,7 +174,10 @@
       "why": {
         "type": "非表示：プリセットでグループが選ばれていません",
         "state": "非表示：状態のひとつが除外されています"
-      }
+      },
+      "broadcast": "（ブロードキャスト）",
+      "locked": "{name} をロック",
+      "combatNote": "プレビューではロック可能距離を {range} km としています。ゲームではモジュールを指したときだけ線が出ますが、ここでは常に表示します。"
     },
     "shipText": {
       "toggle": "艦船の文字を常に表示",
@@ -211,6 +215,33 @@
       "pve": "PvE",
       "travel": "移動",
       "mining": "採掘"
+    },
+    "option": {
+      "hint": "オーバービューのファイル末尾にある設定で、一緒にインポート・エクスポートされます。ファイルにない項目はゲームの既定値です。",
+      "group": {
+        "targets": "ブラケットとターゲット",
+        "list": "オーバービューの一覧",
+        "marks": "カラータグと艦船の文字"
+      },
+      "targetCrosshair": "ターゲット時に照準を表示する（ターゲット線）",
+      "showBiggestDamageDealers": "ダメージ程度を表示",
+      "showModuleHairlines": "起動中のモジュールリンクを表示",
+      "showInTargetRange": "射程内ブラケットを表示",
+      "showCategoryInTargetRange_6": "艦船",
+      "showCategoryInTargetRange_11": "NPC（敵性など）",
+      "showCategoryInTargetRange_18": "ドローン",
+      "overviewBroadcastsToTop": "ブロードキャスト通信を最上部に移動",
+      "useSmallColorTags": "小さいカラータグを使用する",
+      "useSmallText": "小さいフォントを使用する",
+      "applyToStructures": "ストラクチャにも適用する",
+      "applyToOtherObjects": "宇宙空間のその他のオブジェクトにも適用する",
+      "hideCorpTicker": "アライアンスに所属するパイロットは、コーポレーションの略称を非表示にする",
+      "about": {
+        "targetCrosshair": "ロックした対象から画面の端まで伸びる縦横の線です。",
+        "showBiggestDamageDealers": "与えてくるダメージが大きい上位5つの対象に赤い光の輪が付きます。",
+        "showModuleHairlines": "モジュールを指している間、モジュール・対象・ターゲットバーを線で結びます。",
+        "showInTargetRange": "ロック可能距離内の対象の周りに小さな印が付きます。"
+      }
     }
   }
 }

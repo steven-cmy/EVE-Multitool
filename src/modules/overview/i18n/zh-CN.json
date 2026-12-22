@@ -29,7 +29,8 @@
       "presets": "预设",
       "appearance": "状态颜色",
       "labels": "舰船文字",
-      "columns": "列"
+      "columns": "列",
+      "options": "其他选项"
     },
     "tabs": {
       "hint": "每个标签页分别选一个预设给列表、一个给太空里的 bracket。最多 {max} 个标签页。",
@@ -93,25 +94,25 @@
       "s12": "在你的玩家军团里",
       "s13": "与你的军团或联盟交战",
       "s14": "在你的联盟里",
-      "s15": "声望极好",
+      "s15": "声望优异",
       "s16": "声望良好",
       "s17": "声望中立",
       "s18": "声望不良",
-      "s19": "声望极差",
+      "s19": "声望糟糕",
       "s20": "有悬赏",
       "s21": "可互动的代理人",
       "s36": "残骸已查看",
       "s37": "残骸是空的",
-      "s44": "与你的民兵交战",
-      "s45": "在你的民兵或盟友民兵里",
+      "s44": "与你的国民卫队交战",
+      "s45": "在你的国民卫队或友方国民卫队里",
       "s48": "没有声望",
       "s49": "在你的战争里是盟友",
-      "s50": "可疑者",
+      "s50": "嫌犯",
       "s51": "罪犯",
-      "s52": "与你有限交战",
+      "s52": "与你限时交战",
       "s53": "有你能激活的击杀权",
       "s66": "在你的 NPC 军团里",
-      "s68": "有报复计时"
+      "s68": "有惩罚计时器"
     },
     "labels": {
       "hint": "太空里其他驾驶员舰船旁边的文字。前后文字里可以写游戏标记，例如 {color}、{size}、{bold}。",
@@ -150,7 +151,7 @@
       "ALLIANCE": "联盟",
       "CORPORATION": "军团",
       "FACTION": "势力",
-      "MILITIA": "民兵",
+      "MILITIA": "国民卫队",
       "SIZE": "尺寸",
       "VELOCITY": "速度",
       "RADIALVELOCITY": "径向速度",
@@ -173,7 +174,10 @@
       "why": {
         "type": "已隐藏：预设里没勾选它的物品组",
         "state": "已隐藏：它的某个状态被过滤掉"
-      }
+      },
+      "broadcast": "（广播）",
+      "locked": "锁定 {name}",
+      "combatNote": "预览里假设锁定距离是 {range} km；装备连线在游戏里指向装备时才出现，这里一直画出来。"
     },
     "shipText": {
       "toggle": "始终显示舰船文字",
@@ -211,6 +215,33 @@
       "pve": "PvE",
       "travel": "航行",
       "mining": "采矿"
+    },
+    "option": {
+      "hint": "这些开关在总览文件末尾，和总览一起导入导出；没写进文件的按游戏默认值。",
+      "group": {
+        "targets": "图标和目标",
+        "list": "总览列表",
+        "marks": "颜色标签和舰船文字"
+      },
+      "targetCrosshair": "显示瞄准十字（锁定线）",
+      "showBiggestDamageDealers": "显示伤害来源强弱特征",
+      "showModuleHairlines": "显示激活的装备链接",
+      "showInTargetRange": "显示距离内的图标",
+      "showCategoryInTargetRange_6": "舰船",
+      "showCategoryInTargetRange_11": "NPC",
+      "showCategoryInTargetRange_18": "无人机",
+      "overviewBroadcastsToTop": "将带广播的条目移至顶端",
+      "useSmallColorTags": "使用小型颜色标签",
+      "useSmallText": "使用小字体",
+      "applyToStructures": "对建筑同样生效",
+      "applyToOtherObjects": "对太空中其他物品同样生效",
+      "hideCorpTicker": "如果飞行员是联盟成员则隐藏军团代号",
+      "about": {
+        "targetCrosshair": "锁定目标后，从它向屏幕四边延伸的横竖线。",
+        "showBiggestDamageDealers": "对你伤害最高的五个对象，图标外有红色光圈。",
+        "showModuleHairlines": "指向装备时，把装备、对象和目标栏连起来。",
+        "showInTargetRange": "在锁定距离内的对象，图标四周有小标记。"
+      }
     }
   }
 }

@@ -29,7 +29,8 @@
       "presets": "Presets",
       "appearance": "State colors",
       "labels": "Ship labels",
-      "columns": "Columns"
+      "columns": "Columns",
+      "options": "Other options"
     },
     "tabs": {
       "hint": "Each tab uses one preset for the list and one for brackets in space. Up to {max} tabs.",
@@ -173,7 +174,10 @@
       "why": {
         "type": "Hidden: its group is not ticked in the preset",
         "state": "Hidden: one of its states is filtered out"
-      }
+      },
+      "broadcast": "(broadcast)",
+      "locked": "Lock {name}",
+      "combatNote": "The preview assumes a targeting range of {range} km. In game the module links only appear while you point at a module; here they are always drawn."
     },
     "shipText": {
       "toggle": "Always show ship text",
@@ -211,6 +215,33 @@
       "pve": "PvE",
       "travel": "Travel",
       "mining": "Mining"
+    },
+    "option": {
+      "hint": "These switches sit at the end of the overview file and travel with it. Anything not in the file uses the game default.",
+      "group": {
+        "targets": "Brackets and targets",
+        "list": "Overview list",
+        "marks": "Colortags and ship labels"
+      },
+      "targetCrosshair": "Show targeting crosshair (target lines)",
+      "showBiggestDamageDealers": "Display damage indications",
+      "showModuleHairlines": "Display active module links",
+      "showInTargetRange": "Display in-range brackets",
+      "showCategoryInTargetRange_6": "Ships",
+      "showCategoryInTargetRange_11": "NPCs",
+      "showCategoryInTargetRange_18": "Drones",
+      "overviewBroadcastsToTop": "Move entries with broadcasts to top",
+      "useSmallColorTags": "Use small colortags",
+      "useSmallText": "Use small font",
+      "applyToStructures": "Also apply to structures",
+      "applyToOtherObjects": "Also apply to other objects in space",
+      "hideCorpTicker": "Hide corp ticker if pilot is in an alliance",
+      "about": {
+        "targetCrosshair": "Horizontal and vertical lines from a locked target to the edges of the screen.",
+        "showBiggestDamageDealers": "A red glow around the five objects doing the most damage to you.",
+        "showModuleHairlines": "Connects the module, the object and the target bar while you point at a module.",
+        "showInTargetRange": "Small marks around objects within your targeting range."
+      }
     }
   }
 }
