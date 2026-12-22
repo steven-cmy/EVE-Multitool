@@ -136,3 +136,35 @@ describe('全宇宙聚合', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('全宇宙合并历史', () => {
+  const row = (date: string) => ({ date, average: 2, highest: 3, lowest: 1, volume: 5, order_count: 7 });
+
+  it('转成前端格式并按日期升序，带上覆盖范围；还没有任何一天时范围为空', async () => {
+    await goOnline();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        reply(200, { typeId: 34, complete: true, from: '2025-12-21', to: '2026-12-20', days: 365, entries: [row('2026-12-20'), row('2026-12-19')] }),
+      )
+      .mockResolvedValueOnce(reply(200, { typeId: 34, complete: false, from: null, to: null, days: 0, entries: [] }));
+    const source = createBackendMarketSource(fallback(), fetchImpl);
+    const history = await source.getUniverseHistory!(34);
+    expect(fetchImpl).toHaveBeenCalledWith(expect.stringContaining('/v1/market/universe/34/history'), expect.anything());
+    expect(history).toMatchObject({ complete: true, from: '2025-12-21', to: '2026-12-20' });
+    expect(history.entries.map((entry) => entry.date)).toEqual(['2026-12-19', '2026-12-20']);
+    expect(history.entries[0]?.orderCount).toBe(7);
+    expect(await source.getUniverseHistory!(34)).toEqual({ complete: false, from: undefined, to: undefined, entries: [] });
+  });
+
+  it('离线或旧版本后端没有这个接口时抛出，不去问直连的数据源', async () => {
+    const direct = fallback();
+    const fetchImpl = vi.fn(async () => reply(400, {}));
+    const source = createBackendMarketSource(direct, fetchImpl);
+    await expect(source.getUniverseHistory!(34)).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await goOnline();
+    await expect(source.getUniverseHistory!(34)).rejects.toThrow();
+    expect(direct.getHistory).not.toHaveBeenCalled();
+  });
+});

@@ -40,7 +40,9 @@
     "scopeGlobal": "One market for the whole universe, with no regions or trade hubs. Order stats and history cover all of it.",
     "scopeHub": "Order stats: selected station. History: whole region.",
     "scopeRegion": "Order stats and history: whole region.",
-    "scopeUniverse": "Price history is only published per region, not for the whole universe, so this shows the region of the selected system: {region}. Pick another system to see its region.",
+    "scopeUniverse": "History: all regions combined ({from} to {to}, about a day behind). Order stats and depth: the region of the selected system ({region}).",
+    "scopeUniverseFilling": "The backend is still collecting universe-wide history and only has {from} to {to} so far. Until it finishes, this shows the region of the selected system: {region}.",
+    "scopeUniverseUnavailable": "Universe-wide history is not available right now (the backend is offline, outdated or just starting to collect it), so this shows the region of the selected system: {region}.",
     "priceMethod": {
       "label": "Price method",
       "best": "Best price",
@@ -87,6 +89,7 @@
       },
       "historyNote": "Daily data for the whole region. ESI has no open or close price: each bar spans the day low to high with a tick at the average. Days without trades are left blank.",
       "historyNoteGlobal": "Daily data for the universe-wide market. ESI has no open or close price: each bar spans the day low to high with a tick at the average. Days without trades are left blank.",
+      "historyNoteUniverse": "Daily data for all regions combined, built by the backend from EVE Ref's daily archives: volumes and order counts are added up and the average is weighted by volume. The high and low come from any region and are easily skewed by odd trades, so only the average is drawn by default; change this in the chart settings. Days without trades are left blank.",
       "noTrade": "No trades",
       "bollinger": "Bollinger bands",
       "channel": "High/low channel",

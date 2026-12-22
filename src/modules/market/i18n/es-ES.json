@@ -40,7 +40,9 @@
     "scopeGlobal": "Un único mercado para todo el universo, sin regiones ni centros comerciales. Las órdenes y el historial abarcan todo el mercado.",
     "scopeHub": "Estadísticas de órdenes: estación seleccionada. Historial: toda la región.",
     "scopeRegion": "Estadísticas e historial: toda la región.",
-    "scopeUniverse": "El historial solo se publica por región, no para todo el universo, así que se muestra la región del sistema elegido: {region}. Elige otro sistema para ver su región.",
+    "scopeUniverse": "Historial: todas las regiones juntas (del {from} al {to}, con un día de retraso aproximado). Órdenes y profundidad: la región del sistema elegido ({region}).",
+    "scopeUniverseFilling": "El backend aún está reuniendo el historial de todo el universo y por ahora solo tiene del {from} al {to}. Hasta que termine, se muestra la región del sistema elegido: {region}.",
+    "scopeUniverseUnavailable": "El historial de todo el universo no está disponible ahora (backend desconectado, antiguo o empezando a reunirlo), así que se muestra la región del sistema elegido: {region}.",
     "priceMethod": {
       "label": "Método de precio",
       "best": "Mejor precio",
@@ -87,6 +89,7 @@
       },
       "historyNote": "Datos diarios de toda la región. ESI no ofrece apertura ni cierre: cada barra va del mínimo al máximo del día con una marca en la media. Los días sin operaciones quedan en blanco.",
       "historyNoteGlobal": "Datos diarios del mercado universal. ESI no ofrece apertura ni cierre: cada barra va del mínimo al máximo del día con una marca en la media. Los días sin operaciones quedan en blanco.",
+      "historyNoteUniverse": "Datos diarios de todas las regiones juntas, elaborados por el backend con los archivos diarios de EVE Ref: se suman volúmenes y número de órdenes, y la media se pondera por volumen. El máximo y el mínimo vienen de cualquier región y se distorsionan fácilmente con operaciones anómalas, así que por defecto solo se dibuja la media; puedes cambiarlo en los ajustes del gráfico. Los días sin operaciones quedan en blanco.",
       "noTrade": "Sin operaciones",
       "bollinger": "Bandas de Bollinger",
       "channel": "Canal de máximos y mínimos",

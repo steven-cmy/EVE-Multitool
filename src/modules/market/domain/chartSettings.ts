@@ -46,6 +46,8 @@ export interface ChartSettings {
   range: HistoryRange;
   logScale: boolean;
   priceStyle: PriceStyle;
+  /** 全宇宙合并历史的样式：最高最低容易被个别星域的异常成交拉偏，默认只画均价 */
+  universeStyle: PriceStyle;
   priceBasis: PriceBasis;
   /** 把当日最高/最低限制在均价的 N 倍以内，避免个别异常成交撑爆坐标 */
   trimSpikes: boolean;
@@ -82,6 +84,7 @@ export const defaultChartSettings = (): ChartSettings => ({
   range: '90',
   logScale: false,
   priceStyle: 'range',
+  universeStyle: 'line',
   priceBasis: 'average',
   trimSpikes: false,
   spikeFactor: 3,
@@ -198,6 +201,7 @@ export function sanitizeChartSettings(raw: unknown): ChartSettings {
     range: oneOf(s.range, RANGES, d.range),
     logScale: bool(s.logScale, d.logScale),
     priceStyle: oneOf(s.priceStyle, PRICE_STYLES, d.priceStyle),
+    universeStyle: oneOf(s.universeStyle, PRICE_STYLES, d.universeStyle),
     priceBasis: oneOf(s.priceBasis, PRICE_BASES, d.priceBasis),
     trimSpikes: bool(s.trimSpikes, d.trimSpikes),
     spikeFactor: num(s.spikeFactor, d.spikeFactor, 'spikeFactor'),

@@ -16,6 +16,7 @@ use axum::{
     Json, Router,
 };
 use eve_mod_market::regional::{import_round, EverefClient, RegionalStore, SOURCE_ESI};
+use eve_mod_market::universe_history::{backfill, UniverseHistoryStore};
 use eve_mod_market::{collector, esi::EsiClient, http};
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -90,6 +91,8 @@ async fn day_handler(
         "2026-12-13" => bz2(&day_csv(&day, 1.0)),
         "2026-12-12" => bz2(&day_csv(&day, 2.0)),
         "2026-12-11" => bz2(&day_csv(&day, 3.0)),
+        "2026-12-09" | "2026-12-08" => bz2(&day_csv(&day, 4.0)),
+        "2026-12-07" => b"not a bzip2 file".to_vec(),
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
     (
@@ -140,7 +143,7 @@ async fn imports_the_last_three_days_keeps_the_newest_and_only_mirrored_regions(
         EverefClient::new(&base, "eve-multitool-test").with_backoff(Duration::from_millis(1));
     let store = RegionalStore::in_memory(MIRRORED.to_vec());
 
-    let report = import_round(&store, &client, NOW, Duration::ZERO)
+    let report = import_round(&store, None, &client, NOW, Duration::ZERO)
         .await
         .unwrap();
     // 当天（12-15）不算；12-14 只有 102 条，归档还没出完，也不算
@@ -175,10 +178,10 @@ async fn a_day_is_downloaded_again_only_when_its_count_changes() {
         EverefClient::new(&base, "eve-multitool-test").with_backoff(Duration::from_millis(1));
     let store = RegionalStore::in_memory(MIRRORED.to_vec());
 
-    import_round(&store, &client, NOW, Duration::ZERO)
+    import_round(&store, None, &client, NOW, Duration::ZERO)
         .await
         .unwrap();
-    let again = import_round(&store, &client, NOW, Duration::ZERO)
+    let again = import_round(&store, None, &client, NOW, Duration::ZERO)
         .await
         .unwrap();
     assert!(again.imported.is_empty());
@@ -195,7 +198,7 @@ async fn a_day_is_downloaded_again_only_when_its_count_changes() {
         .lock()
         .unwrap()
         .insert("2026-12-12".to_owned(), 51_050);
-    let after = import_round(&store, &client, NOW, Duration::ZERO)
+    let after = import_round(&store, None, &client, NOW, Duration::ZERO)
         .await
         .unwrap();
     assert_eq!(after.imported, ["2026-12-12"]);
@@ -224,16 +227,122 @@ async fn a_failed_download_is_retried_with_backoff_then_reported() {
     let dead = EverefClient::new("http://127.0.0.1:9", "eve-multitool-test")
         .with_backoff(Duration::from_millis(1));
     let store = RegionalStore::in_memory(MIRRORED.to_vec());
-    assert!(import_round(&store, &dead, NOW, Duration::ZERO)
+    assert!(import_round(&store, None, &dead, NOW, Duration::ZERO)
         .await
         .is_err());
     // 换回能用的：同一个库继续导入
     let client =
         EverefClient::new(&base, "eve-multitool-test").with_backoff(Duration::from_millis(1));
-    assert!(import_round(&store, &client, NOW, Duration::ZERO)
+    assert!(import_round(&store, None, &client, NOW, Duration::ZERO)
         .await
         .is_ok());
     assert!(store.get(10_000_002, 34).is_some());
+}
+
+// ---------- 全宇宙历史 ----------
+
+#[tokio::test]
+async fn universe_history_reuses_recent_files_then_backfills_and_replaces_changed_days() {
+    let fake = everef_fake();
+    fake.totals.lock().unwrap().extend([
+        // 12-10 的文件 404，12-07 的打不开：都不该挡住回填完成
+        ("2026-12-07".to_owned(), 50_000),
+        ("2026-12-08".to_owned(), 50_000),
+        ("2026-12-09".to_owned(), 50_000),
+        // 窗口之外
+        ("2025-11-01".to_owned(), 50_000),
+    ]);
+    let base = spawn_everef(Arc::clone(&fake)).await;
+    let client =
+        EverefClient::new(&base, "eve-multitool-test").with_backoff(Duration::from_millis(1));
+    let store = RegionalStore::in_memory(MIRRORED.to_vec());
+    let universe = Arc::new(UniverseHistoryStore::in_memory());
+    let mut skipped = std::collections::HashSet::new();
+
+    let empty = universe.history(34).await.unwrap();
+    assert_eq!((empty.complete, empty.days), (false, 0));
+
+    // 升级前已经导入过星域均价的日子，也要补上全宇宙合并
+    import_round(&store, None, &client, NOW, Duration::ZERO)
+        .await
+        .unwrap();
+    let report = import_round(&store, Some(&universe), &client, NOW, Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!(report.imported.len(), 3);
+    let partial = universe.history(34).await.unwrap();
+    assert_eq!((partial.complete, partial.days), (false, 3));
+    assert_eq!(partial.from.as_deref(), Some("2026-12-11"));
+
+    let mut round = async |totals: &HashMap<String, i64>, seconds: u64| {
+        let until = std::time::Instant::now() + Duration::from_secs(seconds);
+        backfill(
+            &universe,
+            &client,
+            totals,
+            NOW,
+            Duration::ZERO,
+            until,
+            &mut skipped,
+        )
+        .await
+        .unwrap()
+    };
+    // 到点了就停，下次接着来
+    assert_eq!(round(&report.totals, 0).await, 0);
+    assert!(!universe.is_complete());
+    assert_eq!(round(&report.totals, 3600).await, 2);
+    let history = universe.history(34).await.unwrap();
+    assert!(history.complete);
+    assert_eq!(history.from.as_deref(), Some("2026-12-08"));
+    assert_eq!(history.to.as_deref(), Some("2026-12-13"));
+    assert_eq!(history.entries.len(), 5);
+    // 不镜像的星域也计入
+    let volume: i64 = FIXTURE
+        .lines()
+        .skip(1)
+        .map(|line| line.split(',').collect::<Vec<_>>())
+        .filter(|fields| fields[8] == "34")
+        .map(|fields| fields[5].parse::<i64>().unwrap())
+        .sum();
+    assert_eq!(history.entries[4].volume, volume);
+    assert!(volume > store.get(10_000_002, 34).unwrap().volume);
+    assert!(!fake.downloads.lock().unwrap().contains_key("2025-11-01"));
+
+    // 旧日子的归档补全了：只重下这一天，整天替换，不累加
+    let mut totals = report.totals.clone();
+    totals.insert("2026-12-08".to_owned(), 50_100);
+    assert_eq!(round(&totals, 3600).await, 1);
+    let entries = universe.history(34).await.unwrap().entries;
+    assert_eq!((entries.len(), entries[0].volume), (5, volume));
+    let downloads = fake.downloads.lock().unwrap().clone();
+    assert_eq!(downloads["2026-12-08"], 2);
+    assert_eq!(downloads["2026-12-09"], 1);
+    assert_eq!(downloads["2026-12-07"], 1);
+
+    // 接口
+    let esi = Arc::new(EsiClient::new(
+        "http://127.0.0.1:9",
+        "2026-11-19",
+        "eve-multitool-test",
+    ));
+    let state = http::MarketState::new(esi, vec![10_000_002]).with_universe_history(universe);
+    let response = http::routes(Arc::new(state))
+        .oneshot(
+            Request::get("/universe/34/history")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["complete"], true);
+    assert_eq!(body["days"], 5);
+    assert_eq!(body["entries"][4]["date"], "2026-12-13");
 }
 
 // ---------- 接口里的 regionalAverage 与 ESI 补缺 ----------

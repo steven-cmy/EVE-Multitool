@@ -40,7 +40,9 @@
     "scopeGlobal": "Ein Markt für das gesamte Universum, ohne Regionen oder Handelszentren. Orderstatistik und Verlauf umfassen den ganzen Markt.",
     "scopeHub": "Auftragsstatistik: ausgewählte Station. Verlauf: gesamte Region.",
     "scopeRegion": "Auftragsstatistik und Verlauf: gesamte Region.",
-    "scopeUniverse": "Der Preisverlauf wird nur pro Region veröffentlicht, nicht für das ganze Universum. Daher wird die Region des gewählten Systems gezeigt: {region}. Für eine andere Region ein anderes System wählen.",
+    "scopeUniverse": "Verlauf: alle Regionen zusammen ({from} bis {to}, etwa einen Tag verzögert). Auftragsstatistik und Tiefe: Region des gewählten Systems ({region}).",
+    "scopeUniverseFilling": "Das Backend sammelt den universumsweiten Verlauf noch und hat bisher nur {from} bis {to}. Bis dahin wird die Region des gewählten Systems gezeigt: {region}.",
+    "scopeUniverseUnavailable": "Der universumsweite Verlauf ist gerade nicht verfügbar (Backend offline, veraltet oder noch am Anfang der Sammlung). Daher wird die Region des gewählten Systems gezeigt: {region}.",
     "priceMethod": {
       "label": "Preisermittlung",
       "best": "Bester Preis",
@@ -87,6 +89,7 @@
       },
       "historyNote": "Tagesdaten der gesamten Region. ESI liefert keinen Eröffnungs- oder Schlusskurs: Jeder Strich reicht vom Tagestief bis zum Tageshoch mit einer Marke beim Durchschnitt. Tage ohne Handel bleiben leer.",
       "historyNoteGlobal": "Tagesdaten des universumsweiten Marktes. ESI liefert keinen Eröffnungs- oder Schlusskurs: Jeder Strich reicht vom Tagestief bis zum Tageshoch mit einer Marke beim Durchschnitt. Tage ohne Handel bleiben leer.",
+      "historyNoteUniverse": "Tagesdaten aller Regionen zusammen, vom Backend aus den Tagesarchiven von EVE Ref erstellt: Mengen und Auftragszahlen werden addiert, der Durchschnitt ist nach Menge gewichtet. Hoch und Tief stammen aus beliebigen Regionen und werden leicht durch Ausreißer verzerrt, daher wird standardmäßig nur der Durchschnitt gezeichnet (in den Diagrammeinstellungen änderbar). Tage ohne Handel bleiben leer.",
       "noTrade": "Kein Handel",
       "bollinger": "Bollinger-Bänder",
       "channel": "Hoch-Tief-Kanal",

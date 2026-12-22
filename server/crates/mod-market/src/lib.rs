@@ -12,6 +12,7 @@ pub mod regional;
 pub mod snapshot_orders;
 pub mod stats;
 pub mod store;
+pub mod universe_history;
 pub mod walk;
 
 use std::sync::Arc;
@@ -58,6 +59,9 @@ impl MarketModule {
                 config.market_regions.clone(),
             )
             .with_regional(regional)
+            .with_universe_history(Arc::new(universe_history::UniverseHistoryStore::open(
+                &config.data_dir,
+            )))
             .with_snapshot(Arc::new(snapshot_orders::SnapshotStore::open(
                 &config.data_dir,
             ))),
@@ -130,6 +134,7 @@ impl Module for MarketModule {
                     "regionalAverage": state.regional().status(),
                     "loyalty": loyalty.status(),
                     "universeSnapshot": state.snapshot().status(),
+                    "universeHistory": state.universe_history().status(),
                 })
             })
         }))
@@ -160,7 +165,7 @@ impl Module for MarketModule {
                 }
             })
             .collect();
-        // 星域均价：先把库里的数据读进内存，再每小时从 EVE Ref 核对；缺的物品由补缺任务向 ESI 要
+        // 星域均价和全宇宙历史：先把库里的数据读进内存，再每小时从 EVE Ref 核对；缺的物品由补缺任务向 ESI 要
         let regional = Arc::clone(self.state.regional());
         if let Some(importer) = &self.importer {
             tasks.push(BackgroundTask {
@@ -173,9 +178,12 @@ impl Module for MarketModule {
             });
             let importer = Arc::clone(importer);
             let store = Arc::clone(&regional);
+            let universe = Arc::clone(self.state.universe_history());
             tasks.push(BackgroundTask {
                 name: "market-history-import",
-                future: Box::pin(async move { regional::run_importer(store, importer).await }),
+                future: Box::pin(
+                    async move { regional::run_importer(store, universe, importer).await },
+                ),
             });
         }
         let loyalty = Arc::clone(&self.loyalty);
