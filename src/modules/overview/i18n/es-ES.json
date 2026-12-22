@@ -64,7 +64,9 @@
       "statesHint": "«Mostrar siempre» prevalece sobre «Filtrar» si un objeto tiene varios estados. No hace aparecer grupos sin marcar arriba.",
       "always": "Mostrar siempre",
       "hide": "Filtrar",
-      "show": "Por defecto"
+      "show": "Por defecto",
+      "new": "NEW",
+      "newHint": "Grupo de objetos añadido en {name} ({date}) o después"
     },
     "appearance": {
       "flag": "Etiquetas de color",

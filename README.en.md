@@ -42,7 +42,7 @@ Listed in the order of the site navigation.
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand ; or list all battles of an alliance or corporation over a period (zKillboard and ESI data)
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
 - **Intel** (`/intel`): public profile, employment history and combat picture (favourite ships, usual places, common fits) of a character, corporation or alliance by name or ID, using public data only (ESI, zKillboard, EveWho)
-- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns, ship labels and the smaller switches such as target lines and damage indications, with a live preview drawn like the game, for a small gang or a fleet battle, where you can lock targets and switch your modules on and off, then export it for the game; Chrome and Edge can save straight back to the opened file. It can also keep the “always show ship text” line of a `prefs.ini` you choose in sync, with manual steps when the browser cannot open the file; it can list item groups no preset covers yet
+- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns, ship labels and the smaller switches such as target lines and damage indications, with a live preview drawn like the game, for a small gang or a fleet battle, where you can lock targets and switch your modules on and off, then export it for the game; Chrome and Edge can save straight back to the opened file. It can also keep the “always show ship text” line of a `prefs.ini` you choose in sync, with manual steps when the browser cannot open the file; it can list item groups no preset covers yet, and groups new in the current expansion carry a NEW badge
 
 ### Navigation and time
 
@@ -178,6 +178,8 @@ npm run sde:index
 ```
 
 `npm run dev` and `npm run build` generate any missing index file automatically, and regenerate the index when its SDE release is older than the latest one (this needs network access; offline you only get a stale-index warning; set `SDE_INDEX_NO_REFRESH=1` to skip the freshness check). If an item page shows a JSON parse error or a tab is missing, an old index is the usual cause: run `npm run sde:index` again. `public/sde/lists.json` holds the SDE-derived item lists the tools pick from (mining and gas ships, mining implants, reaction rigs, ore / ice / moon group kinds); the hard-coded lists in the code are only fallbacks for when it is missing.
+
+The NEW badge in the overview editor counts from the current expansion; its baseline is committed (`src/modules/overview/domain/knownGroups.json`). After a new expansion, refresh it with the last SDE build before launch: `node scripts/update-overview-known-groups.mjs <build> "<expansion name>" <launch date>`. The old SDE is read from the EVE Ref archive.
 
 ### Start development server
 

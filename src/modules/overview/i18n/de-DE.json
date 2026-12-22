@@ -64,7 +64,9 @@
       "statesHint": "„Immer anzeigen“ geht vor „Ausfiltern“, wenn ein Objekt mehrere Zustände hat. Oben nicht gewählte Gruppen erscheinen dadurch nicht.",
       "always": "Immer anzeigen",
       "hide": "Ausfiltern",
-      "show": "Standard"
+      "show": "Standard",
+      "new": "NEW",
+      "newHint": "Gegenstandsgruppe, neu seit {name} ({date})"
     },
     "appearance": {
       "flag": "Farbmarken",

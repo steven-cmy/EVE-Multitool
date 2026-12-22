@@ -75,6 +75,9 @@
                   : groups.categoryName(bucket.categoryID)
               }}
               <small>{{ countOn(bucket.groupIDs) }} / {{ bucket.groupIDs.length }}</small>
+              <span v-if="countNew(bucket.groupIDs)" class="new" :title="newHint"
+                >{{ $t('overview.presets.new') }} {{ countNew(bucket.groupIDs) }}</span
+              >
             </button>
             <n-checkbox
               :checked="countOn(bucket.groupIDs) === bucket.groupIDs.length"
@@ -91,7 +94,10 @@
               :key="id"
               :checked="selected.has(id)"
               @update:checked="(on: boolean) => toggle([id], on)"
-              >{{ groups.groupName(id) }}</n-checkbox
+              >{{ groups.groupName(id) }}
+              <span v-if="fresh.has(id)" class="new" :title="newHint">{{
+                $t('overview.presets.new')
+              }}</span></n-checkbox
             >
           </div>
         </section>
@@ -132,7 +138,13 @@ import {
   tabsUsing,
   type StateMode,
 } from '@/modules/overview/domain/edit';
-import { bucketGroups, CATEGORY_UNKNOWN, unlistedGroups } from '@/modules/overview/domain/groups';
+import {
+  bucketGroups,
+  CATEGORY_UNKNOWN,
+  CURRENT_EXPANSION,
+  newGroups,
+  unlistedGroups,
+} from '@/modules/overview/domain/groups';
 import { plainText } from '@/modules/overview/domain/preview';
 import type { OverviewPreset, OverviewProfile } from '@/modules/overview/domain/profile';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
@@ -207,6 +219,11 @@ const open = ref(new Set<number>());
 const selected = computed(() => new Set(preset.value?.groups));
 const listed = computed(() => props.profile.presets.flatMap((item) => item.groups));
 const unlisted = computed(() => new Set(unlistedGroups(props.groups.groups.value, listed.value)));
+
+/** 当前大版本新加的组 */
+const fresh = computed(() => newGroups(props.groups.groups.value));
+const newHint = computed(() => t('overview.presets.newHint', CURRENT_EXPANSION));
+const countNew = (ids: number[]) => ids.filter((id) => fresh.value.has(id)).length;
 
 const onlyUnlisted = ref(false);
 /** 打开筛选那一刻的名单：勾选之后那一行不能马上消失 */
@@ -306,6 +323,18 @@ small {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.new {
+  display: inline-block;
+  margin-left: var(--s1);
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--warn);
+  color: #14100a;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  vertical-align: 1px;
 }
 .groups {
   display: grid;

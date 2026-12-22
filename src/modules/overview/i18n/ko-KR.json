@@ -64,7 +64,9 @@
       "statesHint": "여러 상태가 겹치면 항상 표시가 제외보다 우선합니다. 위에서 선택하지 않은 그룹은 나타나지 않습니다.",
       "always": "항상 표시",
       "hide": "제외",
-      "show": "기본"
+      "show": "기본",
+      "new": "NEW",
+      "newHint": "{name}({date}) 이후 추가된 아이템 그룹"
     },
     "appearance": {
       "flag": "색상 태그",

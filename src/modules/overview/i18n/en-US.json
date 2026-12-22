@@ -64,7 +64,9 @@
       "statesHint": "“Always show” wins over “Filter out” when an object has several states. Neither brings back a group that is not ticked above.",
       "always": "Always show",
       "hide": "Filter out",
-      "show": "Default"
+      "show": "Default",
+      "new": "NEW",
+      "newHint": "Item group added in {name} ({date}) or a later update"
     },
     "appearance": {
       "flag": "Colortags",
