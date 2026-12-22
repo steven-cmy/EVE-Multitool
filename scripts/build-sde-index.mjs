@@ -642,7 +642,24 @@ console.log(
 // 同一个深渊装备可由多个突变质体产出，合并去重
 /** @type {Record<string, number[]>} */
 const abyssalBases = {};
+// 深渊装备 → 能产出它的突变质体：质体 typeID、适用的原版装备、每项属性的倍率范围（导出 EFT 突变块要用）
+/** @type {Record<string, { id: number, bases: number[], ranges: Record<string, [number, number]> }[]>} */
+const mutaplasmids = {};
 await readJsonl('dynamicItemAttributes', (record) => {
+  const ranges = Object.fromEntries(
+    (record.attributeIDs ?? [])
+      .filter((entry) => typeof entry.attributeID === 'number')
+      .map((entry) => [entry.attributeID, [entry.min, entry.max]]),
+  );
+  for (const mapping of record.inputOutputMapping ?? []) {
+    if (typeof record.typeID === 'number' && typeof mapping.resultingType === 'number') {
+      (mutaplasmids[mapping.resultingType] ??= []).push({
+        id: record.typeID,
+        bases: (mapping.applicableTypes ?? []).filter((id) => typeof id === 'number'),
+        ranges,
+      });
+    }
+  }
   for (const mapping of record.inputOutputMapping ?? []) {
     const result = mapping.resultingType;
     if (typeof result !== 'number' || !Array.isArray(mapping.applicableTypes)) {
@@ -686,7 +703,7 @@ console.log(
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, empires }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, mutaplasmids, empires }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(

@@ -1,4 +1,5 @@
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
+import { NO_EXPORT_DETAILS, formatMutatedValue, type ExportDetails } from './exportDetails';
 
 /**
  * 装配数据的纯函数操作（不依赖 Vue / Pinia / axios）。
@@ -489,9 +490,18 @@ const EFT_RACKS: { kind: RackKind; empty: string }[] = [
  * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统，然后无人机、植入体与增效剂、货舱。
  * 槽位中间的空位写成 `[Empty Low slot]`，重新导入时槽位序号才不会错位。
  * `nameOf` 必须返回**英文**名（EFT 只认英文）。
+ *
+ * 突变装备按 PyFa 的写法：装备行写原版装备名加 ` [n]`，文末每件一段
+ * `[n] 原版装备` / 突变质体 / `属性 值, ...`。查不到突变信息时写深渊装备本身的名字。
  */
-export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => string): string {
+export function toEft(
+  fit: Fit,
+  fitName: string,
+  nameOf: (typeID: number) => string,
+  details: ExportDetails = NO_EXPORT_DETAILS,
+): string {
   const lines: string[] = [`[${nameOf(fit.ship.type_id)}, ${fitName}]`];
+  const mutations: string[] = [];
 
   for (const { kind, empty } of EFT_RACKS) {
     const items = itemsOf(fit, kind);
@@ -508,6 +518,19 @@ export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => str
       }
       const charge = item.charge ? `, ${nameOf(item.charge.type_id)}` : '';
       const offline = item.state === 'offline' ? ' /OFFLINE' : '';
+      const mutation = details.mutation(item);
+      if (mutation) {
+        const reference = mutations.length + 1;
+        block.push(`${nameOf(mutation.base)}${charge}${offline} [${reference}]`);
+        mutations.push(
+          [
+            `[${reference}] ${nameOf(mutation.base)}`,
+            `  ${nameOf(mutation.mutaplasmid)}`,
+            `  ${mutation.attributes.map((entry) => `${entry.name} ${formatMutatedValue(entry.value)}`).join(', ')}`,
+          ].join('\n'),
+        );
+        continue;
+      }
       block.push(`${nameOf(item.type_id)}${charge}${offline}`);
     }
     lines.push('', ...block);
@@ -535,6 +558,10 @@ export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => str
     .map((item) => `${nameOf(item.type_id)} x${item.quantity ?? 1}`);
   if (cargo.length > 0) {
     lines.push('', ...cargo);
+  }
+
+  if (mutations.length > 0) {
+    lines.push('', mutations.join('\n\n'));
   }
 
   return `${lines.join('\n')}\n`;

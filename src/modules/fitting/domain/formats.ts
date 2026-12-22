@@ -1,9 +1,9 @@
 import i18n from '@/core/i18n';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import type { RackKind } from './model';
+import { NO_EXPORT_DETAILS, formatMutatedValue, type ExportDetails } from './exportDetails';
 
-const slotIndex = (item: FitItem): number =>
-  'index' in item.slot ? Number(item.slot.index) : 0;
+const slotIndex = (item: FitItem): number => ('index' in item.slot ? Number(item.slot.index) : 0);
 
 export interface XmlHardware {
   slot: string;
@@ -48,7 +48,14 @@ const RACK_SLOT: Record<string, RackKind> = {
 export function xmlSlots(fitting: XmlFitting): {
   name: string;
   shipName: string;
-  items: { slot: string; typeName: string; quantity: number; kind?: RackKind; index?: number; special?: 'cargo' | 'drone' | 'fighter' }[];
+  items: {
+    slot: string;
+    typeName: string;
+    quantity: number;
+    kind?: RackKind;
+    index?: number;
+    special?: 'cargo' | 'drone' | 'fighter';
+  }[];
 } {
   return {
     name: fitting.name,
@@ -81,8 +88,18 @@ export function xmlSlots(fitting: XmlFitting): {
   };
 }
 
-/** 构建官方 XML fitting 文本。 */
-export function buildFittingXml(fit: Fit, name: string, nameOf: (id: number) => string): string {
+/**
+ * 构建官方 XML fitting 文本（写法和 PyFa 一致）：
+ * - 装备按槽位写 `<hardware slot="low slot 0" .../>`；子系统按子系统槽位排。
+ * - 装填的弹药不写在槽位上（游戏只认每个槽位一件装备），按装填数量合并进货柜。
+ * - 突变装备写深渊装备名，并带 base_type / mutaplasmid / mutated_attrs。
+ */
+export function buildFittingXml(
+  fit: Fit,
+  name: string,
+  nameOf: (id: number) => string,
+  details: ExportDetails = NO_EXPORT_DETAILS,
+): string {
   const hardware: string[] = [];
   const racks: { kind: RackKind; label: string }[] = [
     { kind: 'low', label: 'low' },
@@ -91,61 +108,91 @@ export function buildFittingXml(fit: Fit, name: string, nameOf: (id: number) => 
     { kind: 'rig', label: 'rig' },
     { kind: 'subsystem', label: 'subsystem' },
   ];
+  const cargo = new Map<number, number>();
+  const addCargo = (typeID: number, quantity: number) =>
+    cargo.set(typeID, (cargo.get(typeID) ?? 0) + quantity);
   for (const rack of racks) {
     fit.items
       .filter((item) => item.slot.type === rack.kind && 'index' in item.slot)
       .sort((a, b) => slotIndex(a) - slotIndex(b))
       .forEach((item) => {
-        const index = slotIndex(item);
+        const mutation = details.mutation(item);
+        const mutated = mutation
+          ? ` base_type="${escapeXml(nameOf(mutation.base))}" mutaplasmid="${escapeXml(nameOf(mutation.mutaplasmid))}" mutated_attrs="${escapeXml(mutation.attributes.map((entry) => `${entry.name} ${formatMutatedValue(entry.value)}`).join(', '))}"`
+          : '';
         hardware.push(
-          `<hardware slot="${rack.label} slot ${index}" type="${escapeXml(nameOf(item.type_id))}"/>`,
+          `<hardware slot="${rack.label} slot ${slotIndex(item)}" type="${escapeXml(nameOf(item.type_id))}"${mutated}/>`,
         );
         if (item.charge) {
-          hardware.push(
-            `<hardware slot="${rack.label} slot ${index}" type="${escapeXml(nameOf(item.charge.type_id))}"/>`,
-          );
+          addCargo(item.charge.type_id, details.chargesLoaded(item));
         }
       });
   }
   for (const item of fit.items) {
-    if (item.slot.type === 'cargo' || item.slot.type === 'drone_bay' || item.slot.type === 'fighter_bay') {
-      const slot =
-        item.slot.type === 'cargo'
-          ? 'cargo'
-          : item.slot.type === 'drone_bay'
-            ? 'drone bay'
-            : 'fighter bay';
+    if (item.slot.type === 'drone_bay' || item.slot.type === 'fighter_bay') {
+      const slot = item.slot.type === 'drone_bay' ? 'drone bay' : 'fighter bay';
       hardware.push(
         `<hardware slot="${slot}" type="${escapeXml(nameOf(item.type_id))}" qty="${item.quantity ?? 1}"/>`,
       );
+    } else if (item.slot.type === 'cargo') {
+      addCargo(item.type_id, item.quantity ?? 1);
     }
+  }
+  for (const [typeID, quantity] of cargo) {
+    hardware.push(`<hardware slot="cargo" type="${escapeXml(nameOf(typeID))}" qty="${quantity}"/>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<fittings>\n  <fitting name="${escapeXml(name)}">\n    <description value=""/>\n    <shipType value="${escapeXml(nameOf(fit.ship.type_id))}"/>\n${hardware.map((line) => `    ${line}`).join('\n')}\n  </fitting>\n</fittings>\n`;
 }
 
 const escapeXml = (value: string): string =>
-  value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!);
+  value.replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!,
+  );
 
-/** DNA grammar：`fitting:ship:type;qty:type;qty::`；按 低/中/高/改装/子系统/无人机/货柜 排序。 */
-export function buildDna(fit: Fit): string {
-  const racks: RackKind[] = ['low', 'medium', 'high', 'rig', 'subsystem'];
-  const groups: string[] = [];
-  for (const kind of racks) {
-    const ids = fit.items
+/**
+ * DNA：`船:子系统;1:装备;数量:...:无人机;数量:舰载机;数量:弹药;数量::`（写法和 PyFa 一致）。
+ * - 子系统放最前面并按槽位排序（游戏在意这个顺序）。
+ * - 同类装备合并数量；装填的弹药按装填数量计入弹药。
+ * - 货柜只写弹药：DNA 没有槽位信息，游戏会把货柜里的装备当成装上的，保存时出错。
+ * - 不带 `fitting:` 前缀（那是聊天链接 `<url=fitting:...>` 的一部分）。
+ */
+export function buildDna(fit: Fit, details: ExportDetails = NO_EXPORT_DETAILS): string {
+  const parts: string[] = [String(fit.ship.type_id)];
+  const inRack = (kind: RackKind) =>
+    fit.items
       .filter((item) => item.slot.type === kind && 'index' in item.slot)
-      .sort((a, b) => slotIndex(a) - slotIndex(b))
-      .map((item) => `${item.type_id};1`);
-    if (ids.length > 0) {
-      groups.push(ids.join(':'));
+      .sort((a, b) => slotIndex(a) - slotIndex(b));
+  for (const item of inRack('subsystem')) {
+    parts.push(`${item.type_id};1`);
+  }
+  const modules = new Map<number, number>();
+  const charges = new Map<number, number>();
+  const add = (map: Map<number, number>, typeID: number, quantity: number) =>
+    map.set(typeID, (map.get(typeID) ?? 0) + quantity);
+  for (const kind of ['high', 'medium', 'low', 'rig'] as const) {
+    for (const item of inRack(kind)) {
+      add(modules, item.type_id, 1);
+      if (item.charge) {
+        add(charges, item.charge.type_id, details.chargesLoaded(item));
+      }
     }
   }
-  const drones = fit.items
-    .filter((item) => item.slot.type === 'drone_bay')
-    .map((item) => `${item.type_id};${item.quantity ?? 1}`);
-  if (drones.length > 0) groups.push(drones.join(':'));
-  const cargo = fit.items
-    .filter((item) => item.slot.type === 'cargo')
-    .map((item) => `${item.type_id};${item.quantity ?? 1}`);
-  if (cargo.length > 0) groups.push(cargo.join(':'));
-  return `fitting:${fit.ship.type_id}:${groups.join(':')}::`;
+  for (const [typeID, quantity] of modules) {
+    parts.push(`${typeID};${quantity}`);
+  }
+  for (const bay of ['drone_bay', 'fighter_bay'] as const) {
+    for (const item of fit.items.filter((entry) => entry.slot.type === bay)) {
+      parts.push(`${item.type_id};${item.quantity ?? 1}`);
+    }
+  }
+  for (const item of fit.items) {
+    if (item.slot.type === 'cargo' && details.isCharge(item.type_id)) {
+      add(charges, item.type_id, item.quantity ?? 1);
+    }
+  }
+  for (const [typeID, quantity] of charges) {
+    parts.push(`${typeID};${quantity}`);
+  }
+  return `${parts.join(':')}::`;
 }
