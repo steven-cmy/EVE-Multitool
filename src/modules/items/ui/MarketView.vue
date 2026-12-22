@@ -32,7 +32,19 @@
                   {{ $t('marketBrowser.openFull') }}
                 </RouterLink>
               </div>
-              <TypeMarketPanel :key="selectedType.typeID" :type="selectedType" />
+              <!-- 和物品页同一套标签：描述、属性、技能、工业、被使用…以及市场（订单、行情分析） -->
+              <TypeAttributes :type="selectedType">
+                <template #extra>
+                  <n-tab-pane
+                    v-for="extra in extraTabs"
+                    :key="`${selectedType.typeID}-${extra.key}`"
+                    :name="extra.key"
+                    :tab="$t(extra.labelKey)"
+                  >
+                    <component :is="componentOf(extra)" :type="selectedType" />
+                  </n-tab-pane>
+                </template>
+              </TypeAttributes>
             </template>
             <div v-else class="empty-note">
               <strong>{{ $t('marketBrowser.noType') }}</strong>
@@ -97,7 +109,8 @@ import { getMarketGroupTypeIds } from '@/core/capabilities/prices';
 import LazyRow from '@/modules/items/ui/LazyRow.vue';
 import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 import MarketTicker from '@/modules/items/ui/market/MarketTicker.vue';
-import { TypeMarketPanel } from '@/modules/market';
+import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
+import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -127,6 +140,7 @@ const router = useRouter();
 /** 右侧两个标签：详情（所选物品的订单）/ 分组（当前分组下的物品，不分页，溢出滚动） */
 const tab = ref<'details' | 'groups'>('details');
 const selectedType = ref<SdeType>();
+const { tabs: extraTabs, componentOf } = useTypeTabs(selectedType);
 const selectedId = computed(() => {
   const raw = Number(route.query.type);
   return Number.isFinite(raw) && raw > 0 ? raw : undefined;
