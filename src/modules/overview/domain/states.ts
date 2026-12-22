@@ -15,7 +15,7 @@ export const FILTER_ONLY_STATES = [36, 37] as const;
 
 export const FILTER_STATES: readonly number[] = [...APPEARANCE_STATES, ...FILTER_ONLY_STATES];
 
-/** 导出文件里出现过的全部颜色名 → 预览用的近似颜色 */
+/** 客户端认得的全部颜色名 → 预览用的颜色 */
 export const STATE_COLORS: Record<string, string> = {
   white: '#b3b3b3',
   red: '#bf0000',
@@ -27,13 +27,14 @@ export const STATE_COLORS: Record<string, string> = {
   blue: '#3380ff',
   darkBlue: '#002699',
   indigo: '#4d0080',
+  purple: '#9926e6',
   black: '#000000',
 };
 
 /** 文件里没写颜色的状态由客户端决定；这里只给预览一个近似颜色 */
 const FALLBACK: Record<number, string> = {
   9: '#bf0000',
-  10: '#ff5900',
+  10: '#ffb300',
   11: '#9926e6',
   12: '#1a991a',
   13: '#bf0000',
@@ -56,5 +57,14 @@ const FALLBACK: Record<number, string> = {
   66: '#1a991a',
   68: '#ffb300',
 };
+
+/** 文件里没写是否闪烁时，客户端默认闪烁的项 */
+export const DEFAULT_BLINKS: ReadonlySet<string> = new Set([
+  'flag_50',
+  'flag_51',
+  'flag_52',
+  'background_13',
+  'background_44',
+]);
 
 export const fallbackColor = (state: number): string => FALLBACK[state] ?? '#808080';

@@ -53,13 +53,14 @@ const parseAttributes = (name: string, body: string): Record<string, string> => 
   return attrs;
 };
 
-type Token =
+export type EveToken =
   | { type: 'text'; value: string }
   | { type: 'open'; tag: string; attrs: Record<string, string>; void: boolean }
   | { type: 'close'; tag: string };
 
-const tokenize = (markup: string): Token[] => {
-  const tokens: Token[] = [];
+/** 按出现顺序拆成文字、开标签、闭标签；要嵌套结构用 parseEveHtml */
+export const tokenizeEveHtml = (markup: string): EveToken[] => {
+  const tokens: EveToken[] = [];
   let position = 0;
   TAG.lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -86,7 +87,7 @@ const tokenize = (markup: string): Token[] => {
   return tokens;
 };
 
-const build = (tokens: Token[]): EveNode[] => {
+const build = (tokens: EveToken[]): EveNode[] => {
   const root: EveNode[] = [];
   const stack: { element: EveElement; parent: EveNode[] }[] = [];
   let current = root;
@@ -126,7 +127,7 @@ export function parseEveHtml(markup: string | undefined | null): EveNode[] {
   if (!markup) {
     return [];
   }
-  return build(tokenize(String(markup)));
+  return build(tokenizeEveHtml(String(markup)));
 }
 
 /** EVE 颜色：0xAARRGGBB / #AARRGGBB / 末尾 L / 命名色 */
