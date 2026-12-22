@@ -1,25 +1,15 @@
 # 依赖安全（防泄漏措施 6）：lockfile 锁定版本，升级一律走 Dependabot 的 PR 和 CI。
 # 不对 server/vendor（第三方源码副本）开更新；它不在 /server 的工作区里。
+#
+# 分组：同一生态的多个目录写在一个条目里，小版本和补丁合成一个 PR，大版本各自单独开。
+# 不用 multi-ecosystem-groups 把各生态合成一个 PR：那种模式只处理组里的升级，限定小版本和补丁后，
+# 大版本就完全不开 PR 了（dependabot/dependabot-core#17013）。等它支持了再换。
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-  - package-ecosystem: npm
-    directory: /deploy/docker/kuma-provision
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-  - package-ecosystem: cargo
-    directory: /server
+    directories:
+      - /
+      - /deploy/docker/kuma-provision
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -27,7 +17,9 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: cargo
-    directory: /helper
+    directories:
+      - /server
+      - /helper
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -38,34 +30,36 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: rust-toolchain
-    directory: /server
+    directories:
+      - /server
+      - /helper
     schedule:
       interval: weekly
-  - package-ecosystem: rust-toolchain
-    directory: /helper
-    schedule:
-      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   # 基础镜像：基础镜像都钉了具体版本，升级走 PR。litestream 暂不升级（先忽略）。
   - package-ecosystem: docker
-    directory: /
+    directories:
+      - /
+      - /server
+      - /deploy/docker/kuma-provision
+      - /deploy/docker/sde-index
     schedule:
       interval: weekly
-  - package-ecosystem: docker
-    directory: /server
-    schedule:
-      interval: weekly
-  - package-ecosystem: docker
-    directory: /deploy/docker/kuma-provision
-    schedule:
-      interval: weekly
-  - package-ecosystem: docker
-    directory: /deploy/docker/sde-index
-    schedule:
-      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: docker-compose
     directory: /deploy/docker
     schedule:
       interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
     ignore:
       - dependency-name: litestream/litestream
