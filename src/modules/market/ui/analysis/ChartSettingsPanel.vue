@@ -23,7 +23,7 @@
         <label class="knobs-row">
           <span>{{ i18n.t('market.chart.priceStyle') }}</span>
           <n-select
-            v-model:value="s.priceStyle"
+            v-model:value="s[universe ? 'universeStyle' : 'priceStyle']"
             :options="options('style', PRICE_STYLES)"
             size="small"
             class="knobs-select"
@@ -334,6 +334,8 @@ const props = defineProps<{
   tab: 'history' | 'depth' | 'compare';
   /** 有历史数据时才能导出 */
   canExport?: boolean;
+  /** 正在看全宇宙合并的历史：图形样式单独记 */
+  universe?: boolean;
 }>();
 const emit = defineEmits<{ 'export-csv': []; 'export-png': [] }>();
 
@@ -357,6 +359,7 @@ const TAB_KEYS: Record<typeof props.tab, (keyof ChartSettings)[]> = {
     'range',
     'logScale',
     'priceStyle',
+    'universeStyle',
     'priceBasis',
     'trimSpikes',
     'spikeFactor',

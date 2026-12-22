@@ -40,7 +40,9 @@
     "scopeGlobal": "Un seul marché pour tout l'univers, sans régions ni pôles commerciaux. Les ordres et l'historique couvrent l'ensemble du marché.",
     "scopeHub": "Statistiques des ordres : station choisie. Historique : toute la région.",
     "scopeRegion": "Statistiques et historique : toute la région.",
-    "scopeUniverse": "L'historique n'est publié que par région, pas pour tout l'univers. La région du système choisi est donc affichée : {region}. Choisissez un autre système pour voir sa région.",
+    "scopeUniverse": "Historique : toutes les régions réunies (du {from} au {to}, avec un à deux jours de retard). Statistiques des ordres et profondeur : la région du système choisi ({region}).",
+    "scopeUniverseFilling": "Le backend rassemble encore l'historique de tout l'univers et n'a pour l'instant que du {from} au {to}. En attendant, la région du système choisi est affichée : {region}.",
+    "scopeUniverseUnavailable": "L'historique de tout l'univers n'est pas disponible pour le moment (backend hors ligne, ancien ou tout juste démarré). La région du système choisi est donc affichée : {region}.",
     "priceMethod": {
       "label": "Méthode de prix",
       "best": "Meilleur prix",
@@ -87,6 +89,7 @@
       },
       "historyNote": "Données quotidiennes de toute la région. ESI ne fournit ni ouverture ni clôture : chaque barre va du plus bas au plus haut du jour avec un repère à la moyenne. Les jours sans échange restent vides.",
       "historyNoteGlobal": "Données quotidiennes du marché universel. ESI ne fournit ni ouverture ni clôture : chaque barre va du plus bas au plus haut du jour avec un repère à la moyenne. Les jours sans échange restent vides.",
+      "historyNoteUniverse": "Données quotidiennes de toutes les régions réunies, établies par le backend à partir des archives quotidiennes d'EVE Ref : volumes et nombres d'ordres sont additionnés, la moyenne est pondérée par le volume. Le plus haut et le plus bas viennent de n'importe quelle région et sont facilement faussés par des échanges anormaux ; seule la moyenne est donc tracée par défaut, modifiable dans les réglages du graphique. Les jours sans échange restent vides.",
       "noTrade": "Aucun échange",
       "bollinger": "Bandes de Bollinger",
       "channel": "Canal haut/bas",

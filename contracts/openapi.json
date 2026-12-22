@@ -1178,6 +1178,41 @@
         }
       }
     },
+    "/v1/market/universe/{type_id}/history": {
+      "get": {
+        "tags": [],
+        "summary": "一个物品的全宇宙历史走势：EVE Ref 每日归档里所有星域合并的日线，比实时晚一到两天，不调用 ESI。\n成交量和订单数相加，最高最低取极值，均价按成交量加权。首次回填没做完时 `complete` 为 false。",
+        "operationId": "universe_history",
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "走势与已覆盖的日期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniverseHistory"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "历史库不可用"
+          }
+        }
+      }
+    },
     "/v1/market/universe/{type_id}/orders": {
       "get": {
         "tags": [],
@@ -4029,6 +4064,52 @@
           },
           "sell": {
             "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "UniverseHistory": {
+        "type": "object",
+        "description": "一个物品的全宇宙历史走势和已覆盖的日期。",
+        "required": [
+          "typeId",
+          "complete",
+          "days",
+          "entries"
+        ],
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "首次回填是否完成；没完成时只覆盖最近的一段"
+          },
+          "days": {
+            "type": "integer",
+            "description": "已覆盖的天数",
+            "minimum": 0
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "description": "按日期升序；没有成交的日子没有记录"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "已覆盖的最早 / 最新一天（UTC，`YYYY-MM-DD`）；一天都没有时为 null"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "typeId": {
             "type": "integer",

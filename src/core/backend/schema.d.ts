@@ -531,6 +531,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/universe/{type_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 一个物品的全宇宙历史走势：EVE Ref 每日归档里所有星域合并的日线，比实时晚一到两天，不调用 ESI。
+         *     成交量和订单数相加，最高最低取极值，均价按成交量加权。首次回填没做完时 `complete` 为 false。
+         */
+        get: operations["universe_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/universe/{type_id}/orders": {
         parameters: {
             query?: never;
@@ -1718,6 +1738,20 @@ export interface components {
             /** Format: int32 */
             typeId: number;
         };
+        /** @description 一个物品的全宇宙历史走势和已覆盖的日期。 */
+        UniverseHistory: {
+            /** @description 首次回填是否完成；没完成时只覆盖最近的一段 */
+            complete: boolean;
+            /** @description 已覆盖的天数 */
+            days: number;
+            /** @description 按日期升序；没有成交的日子没有记录 */
+            entries: components["schemas"]["HistoryEntry"][];
+            /** @description 已覆盖的最早 / 最新一天（UTC，`YYYY-MM-DD`）；一天都没有时为 null */
+            from?: string | null;
+            to?: string | null;
+            /** Format: int32 */
+            typeId: number;
+        };
         /** @description 全宇宙列表里的一张订单。 */
         UniverseOrder: components["schemas"]["EsiOrder"] & {
             /** @description 来自 EVE Ref 快照（不是实时镜像）时为 true，否则不带这个字段 */
@@ -2828,6 +2862,36 @@ export interface operations {
                 content?: never;
             };
             /** @description 建筑列表不可用 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    universe_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 物品 id */
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 走势与已覆盖的日期 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseHistory"];
+                };
+            };
+            /** @description 历史库不可用 */
             503: {
                 headers: {
                     [name: string]: unknown;

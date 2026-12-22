@@ -64,7 +64,7 @@ const sub = ref<'orders' | 'contracts' | 'analysis'>('orders');
 /** PLEX 之类的全宇宙市场：没有星域和交易中心可选 */
 const global = computed(() => props.type !== undefined && isGlobalMarketType(props.type.typeID));
 
-/** 全宇宙市场：看订单列表（没有单一地点）；行情分析改看所选星系所在的星域 */
+/** 全宇宙市场：看订单列表（没有单一地点）；行情分析的历史用所有星域合并的，订单统计看所选星系所在的星域 */
 const universe = computed(() =>
   !global.value && marketStore.mode === 'universe' ? ('all' as const) : undefined,
 );

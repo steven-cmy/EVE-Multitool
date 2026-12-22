@@ -3,6 +3,7 @@ import { esiMarketSource } from './esiSource';
 import { isGlobalMarketType, marketLocationFor, marketRegionFor } from './globalMarket';
 import { TRADE_HUBS } from './hubs';
 import type {
+  UniverseHistory,
   UniverseOrders,
   HistoryEntry,
   MarketDataSource,
@@ -175,6 +176,7 @@ export type {
   MarketWalkResult,
   MarketWalkSide,
   ReferencePrice,
+  UniverseHistory,
   UniverseOrders,
 } from './source';
 
@@ -344,6 +346,15 @@ export async function getUniverseOrders(typeId: number): Promise<UniverseOrders>
 /** 历史走势（星域级日线，按日期升序） */
 export const getMarketHistory = (regionId: number, typeId: number): Promise<HistoryEntry[]> =>
   getMarketSource().getHistory(marketRegionFor(regionId, typeId), typeId);
+
+/** 所有星域合并的历史走势；数据源没有、后端离线或版本较旧时为 undefined，由页面改用单个星域 */
+export const getUniverseHistory = async (typeId: number): Promise<UniverseHistory | undefined> => {
+  try {
+    return await getMarketSource().getUniverseHistory?.(typeId);
+  } catch {
+    return undefined;
+  }
+};
 
 /** CCP 参考价（全宇宙 `/markets/prices`，`average_price` 才是可用的市场参考价） */
 export const getReferencePrices = (): Promise<Map<number, ReferencePrice>> =>
