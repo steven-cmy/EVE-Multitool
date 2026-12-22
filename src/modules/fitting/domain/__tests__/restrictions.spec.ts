@@ -58,7 +58,7 @@ describe('模块开启时的限制', () => {
     });
   });
 
-  it('侦察连接器：最高速度不超过 4000 m/s，无法隐形', () => {
+  it('侦察连接器：装着就限速 4000 m/s（引擎已处理），开着时无法跃迁、停靠、隐形', () => {
     const fast = [
       '[Stiletto, t]',
       'Overdrive Injector System II',
@@ -97,9 +97,13 @@ describe('模块开启时的限制', () => {
       ).stats;
     };
     // 5MN MWD II = 440，Entosis Link II = 34595
-    expect(speedOf(['440']).maxSpeed).toBeGreaterThan(4000);
-    const capped = speedOf(['440', '34595']);
-    expect(capped.maxSpeed).toBe(4000);
-    expect(capped.restrictions!.cloak).toBe(true);
+    expect(speedOf(['440']).maxSpeed).toBe(4000);
+    expect(speedOf(['440']).restrictions).toMatchObject({ warp: false, dock: false, cloak: false });
+    expect(speedOf(['440', '34595']).restrictions).toMatchObject({
+      warp: true,
+      dock: true,
+      cloak: true,
+      assistance: false,
+    });
   });
 });

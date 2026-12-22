@@ -417,6 +417,8 @@ const RESTRICTION_ATTRIBUTES = {
   disallowOffensiveModifiers: 872,
   disallowTethering: 2343,
   canCloak: 1163,
+  /** 侦察连接器专有；舰船上小于 1 表示旗舰（开着时不能接受远程协助） */
+  entosisAssistanceImpedanceMultiplier: 2754,
   disallowDocking: 2354,
   doomsdayNoJumpOrCloakDuration: 2427,
   doomsdayImmobilityDuration: 2428,
@@ -447,6 +449,14 @@ export function readRestrictions(
     restrictions.dock ||= value(RESTRICTION_ATTRIBUTES.disallowDocking) > 0;
     restrictions.tether ||= value(RESTRICTION_ATTRIBUTES.disallowTethering) > 0;
     restrictions.cloak ||= item.attributes.get(RESTRICTION_ATTRIBUTES.canCloak)?.value === 0;
+    // 侦察连接器：说明里写明开着时无法停靠，旗舰无法接受远程协助（SDE 没有对应的 disallow 属性）
+    if (item.attributes.has(RESTRICTION_ATTRIBUTES.entosisAssistanceImpedanceMultiplier)) {
+      restrictions.dock = true;
+      restrictions.assistance ||=
+        (calculation.ship.attributes.get(
+          RESTRICTION_ATTRIBUTES.entosisAssistanceImpedanceMultiplier,
+        )?.value ?? 1) < 1;
+    }
     restrictions.assistance ||= value(RESTRICTION_ATTRIBUTES.disallowAssistance) > 0;
     restrictions.ewarImmune ||= value(RESTRICTION_ATTRIBUTES.disallowOffensiveModifiers) > 0;
     restrictions.afterFire.noJumpOrCloak = Math.max(
