@@ -47,7 +47,11 @@
                 </div>
               </div>
               <!-- 和物品页同一套标签：描述、属性、技能、工业、被使用…以及市场（订单、行情分析） -->
-              <TypeAttributes :type="selectedType">
+              <TypeAttributes
+                :key="`${selectedType.typeID}-${detailNonce}`"
+                :type="selectedType"
+                :initial-tab="detailTab"
+              >
                 <template #extra>
                   <n-tab-pane
                     v-for="extra in extraTabs"
@@ -75,18 +79,19 @@
               </div>
             </div>
 
-            <div v-else-if="children.length > 0" class="market-grid">
-              <MarketGroupRow
-                v-for="child in sortedChildren"
-                :key="child.marketGroupID"
-                :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
-                compact
-                :name="groupName(child)"
-                :description="firstLine(child)"
-                :icon-id="child.iconID"
-                :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
-              />
-            </div>
+            <template v-else-if="children.length > 0">
+              <LazyRow v-for="child in sortedChildren" :key="child.marketGroupID">
+                <MarketGroupItem
+                  :group="{
+                    to: { name: 'market-group', params: { marketgroupid: child.marketGroupID } },
+                    name: groupName(child),
+                    description: fullText(child),
+                    iconId: child.iconID,
+                    iconTypeId: representatives?.byMarketGroup.get(child.marketGroupID),
+                  }"
+                />
+              </LazyRow>
+            </template>
 
             <template v-else-if="typeIds.length > 0">
               <LazyRow v-for="id in typeIds" :key="id">
@@ -107,7 +112,6 @@
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import MarketGroupRow from '@/modules/items/ui/MarketGroupRow.vue';
 import {
   getGroup,
   getMarketGroup,
@@ -177,8 +181,14 @@ const selectedId = computed(() => {
   return Number.isFinite(raw) && raw > 0 ? raw : undefined;
 });
 
-const selectType = (id: number) => {
-  void router.push({ query: { ...route.query, type: String(id) } });
+/** 详情里先打开哪个标签：描述 / 对比 / 市场；nonce 让同一个物品再点按钮也能重新定位 */
+const detailTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'description');
+const detailNonce = ref(0);
+
+const selectType = (id: number, target = 'description') => {
+  detailTab.value = target;
+  detailNonce.value += 1;
+  void router.push({ query: { ...route.query, type: String(id), tab: target } });
 };
 
 watch(
@@ -197,10 +207,7 @@ const groupId = computed(() => (props.marketgroupid ? Number(props.marketgroupid
 
 const groupName = (entry: SdeMarketGroup) => pickLocale(entry.name, lang.value);
 
-const firstLine = (entry: SdeMarketGroup): string => {
-  const description = pickLocale(entry.description, lang.value) ?? '';
-  return description.split('\n')[0] ?? '';
-};
+const fullText = (entry: SdeMarketGroup): string => pickLocale(entry.description, lang.value) ?? '';
 
 const sortedChildren = computed(() =>
   [...children.value].sort((a, b) => groupName(a).localeCompare(groupName(b))),
@@ -285,11 +292,6 @@ getRepresentativeTypes()
 }
 
 /* 紧凑多列：像游戏内市场那样一屏看到更多条目，窄屏自动退成单列 */
-.market-panel {
-  /* 底部给滚动价格条让位 */
-  margin-bottom: 30px;
-}
-
 .market-tabs {
   padding: 0 var(--s4);
 }

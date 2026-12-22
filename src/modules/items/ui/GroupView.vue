@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import LazyRow from '@/modules/items/ui/LazyRow.vue';
-import TypeListItems from '@/modules/items/ui/TypeListItems.vue';
+import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 
 const props = defineProps({
   groupid: {
@@ -56,6 +56,11 @@ const load = async () => {
 
 watch(() => props.groupid, load, { immediate: true });
 
+/** 物品并入市场页的详情：按钮对应详情里的描述 / 对比 / 市场标签 */
+const openType = (id: number, tab: string) => {
+  void router.push({ name: 'types-showinfo', params: { typeid: id }, query: { tab } });
+};
+
 watch(showUnpublished, load);
 
 // 开关状态放进 query，链接可以分享
@@ -99,7 +104,7 @@ watch(showUnpublished, (value) => {
       <div v-else-if="typeIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
       <div v-else class="data-list">
         <LazyRow v-for="id in typeIds" :key="id">
-          <TypeListItems :id="id" type="type" />
+          <MarketGroupItem :type-id="id" @select="openType" />
         </LazyRow>
       </div>
     </section>

@@ -14,7 +14,9 @@ import {
   type SdeGroup,
 } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import MarketGroupRow from '@/modules/items/ui/MarketGroupRow.vue';
+import type { GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
+import LazyRow from '@/modules/items/ui/LazyRow.vue';
+import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 
 const props = defineProps({
   categoryid: {
@@ -27,6 +29,7 @@ const route = useRoute();
 const router = useRouter();
 const langStore = useLanguageStore();
 
+const categoryid = computed(() => props.categoryid);
 const loading = ref(true);
 const error = ref<string>();
 const notFound = ref(false);
@@ -53,6 +56,25 @@ const ids = computed<number[]>(() => {
     .filter((entry) => showUnpublished.value || entry.published)
     .map((entry) => entry.categoryID);
 });
+
+const entryOf = (id: number): GroupEntry =>
+  categoryid.value
+    ? {
+        to: { name: 'group', params: { groupid: id } },
+        name: pickLocale(groups.value.find((entry) => entry.groupID === id)?.name, lang.value) || String(id),
+        description: i18n.t('types.groupId', { id }),
+        iconId: groups.value.find((entry) => entry.groupID === id)?.iconID,
+        iconTypeId: representatives.value?.byGroup.get(id),
+      }
+    : {
+        to: { name: 'category', params: { categoryid: id } },
+        name:
+          pickLocale(categories.value.find((entry) => entry.categoryID === id)?.name, lang.value) ||
+          String(id),
+        description: i18n.t('types.categoryId', { id }),
+        iconId: categories.value.find((entry) => entry.categoryID === id)?.iconID,
+        iconTypeId: representatives.value?.byCategory.get(id),
+      };
 
 const load = async () => {
   loading.value = true;
@@ -127,30 +149,9 @@ watch(showUnpublished, (value) => {
       </div>
       <div v-else-if="ids.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
       <div v-else class="data-list">
-        <MarketGroupRow
-          v-for="id in ids"
-          :key="id"
-          :to="
-            categoryid
-              ? { name: 'group', params: { groupid: id } }
-              : { name: 'category', params: { categoryid: id } }
-          "
-          :name="
-            categoryid
-              ? pickLocale(groups.find((entry) => entry.groupID === id)?.name, lang) || String(id)
-              : pickLocale(categories.find((entry) => entry.categoryID === id)?.name, lang) ||
-                String(id)
-          "
-          :icon-id="
-            categoryid
-              ? groups.find((entry) => entry.groupID === id)?.iconID
-              : categories.find((entry) => entry.categoryID === id)?.iconID
-          "
-          :icon-type-id="
-            categoryid ? representatives?.byGroup.get(id) : representatives?.byCategory.get(id)
-          "
-          :description="$t(categoryid ? 'types.groupId' : 'types.categoryId', { id })"
-        />
+        <LazyRow v-for="id in ids" :key="id">
+          <MarketGroupItem :group="entryOf(id)" />
+        </LazyRow>
       </div>
     </section>
   </ItemBrowserLayout>

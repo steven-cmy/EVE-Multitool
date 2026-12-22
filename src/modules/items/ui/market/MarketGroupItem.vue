@@ -1,17 +1,31 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
 import { getMarketStats, type MarketStats } from '@/core/capabilities/prices';
 import { getType, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import PriceText from '@/shared/price/PriceText.vue';
 import { formatQuantity } from '@/shared/price/format';
+import CrumbIcon from '@/shared/type/CrumbIcon.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 
-/** 分组列表的一项：图标、名称、完整描述、所选地点的最优卖价与可用数量，以及三个按钮 */
-const props = defineProps<{ typeId: number }>();
-const emit = defineEmits<{ select: [typeId: number] }>();
+/**
+ * 列表里的一项，物品和分组共用同一个样式：图标在左上角、名称在图标右侧，描述占满整行。
+ * 物品：所选地点的最优卖价与可用数量，以及三个按钮（详情 / 对比 / 市场）；
+ * 分组：一个“打开分组”按钮（分组本身没有价格）。
+ */
+export interface GroupEntry {
+  to: RouteLocationRaw;
+  name: string;
+  description?: string;
+  iconId?: number;
+  iconTypeId?: number;
+}
+
+const props = defineProps<{ typeId?: number; group?: GroupEntry }>();
+const emit = defineEmits<{ select: [typeId: number, tab: 'description' | 'compare' | 'market'] }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -21,29 +35,34 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 const type = ref<SdeType>();
 const stats = ref<MarketStats>();
 const priceFailed = ref(false);
-const priceLoading = ref(true);
+const priceLoading = ref(false);
 
-const name = computed(() => (type.value ? pickLocale(type.value.name, lang.value) : ''));
-const description = computed(() =>
-  type.value?.description
+const name = computed(() =>
+  props.group ? props.group.name : type.value ? pickLocale(type.value.name, lang.value) : '',
+);
+const description = computed(() => {
+  if (props.group) return props.group.description?.trim() ?? '';
+  return type.value?.description
     ? pickLocale(type.value.description, lang.value)
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<[^>]+>/g, '')
         .trim()
-    : '',
-);
+    : '';
+});
 const best = computed(() => (stats.value && stats.value.sell.orderCount > 0 ? stats.value.sell.best : undefined));
 const units = computed(() => stats.value?.sell.volume ?? 0);
 
 let token = 0;
 const load = async () => {
+  const id = props.typeId;
+  if (id === undefined) return;
   const mine = ++token;
   priceLoading.value = true;
   priceFailed.value = false;
   stats.value = undefined;
   try {
-    type.value = await getType(props.typeId);
-    const result = await getMarketStats(market.location, props.typeId);
+    type.value = await getType(id);
+    const result = await getMarketStats(market.location, id);
     if (mine === token) stats.value = result;
   } catch {
     if (mine === token) priceFailed.value = true;
@@ -61,12 +80,21 @@ watch(
 <template>
   <article class="group-item">
     <header class="group-item-head">
-      <span class="group-item-icon" aria-hidden="true"><TypeImage :typeid="typeId" /></span>
+      <span v-if="typeId !== undefined" class="group-item-icon" aria-hidden="true">
+        <TypeImage :typeid="typeId" />
+      </span>
+      <CrumbIcon
+        v-else-if="group"
+        class="group-item-icon"
+        :icon-id="group.iconId"
+        :icon-type-id="group.iconTypeId"
+        :size="48"
+      />
       <h3 class="group-item-name">{{ name }}</h3>
     </header>
     <div class="group-item-body">
       <p v-if="description" class="group-item-desc">{{ description }}</p>
-      <p class="group-item-price">
+      <p v-if="typeId !== undefined" class="group-item-price">
         <span class="group-item-label">{{ i18n.t('marketBrowser.bestPrice') }}</span>
         <n-skeleton v-if="priceLoading" text style="width: 8rem" />
         <span v-else-if="priceFailed" class="group-item-muted">{{ i18n.t('marketBrowser.priceFailed') }}</span>
@@ -77,15 +105,20 @@ watch(
         </span>
       </p>
       <div class="group-item-actions">
-        <button type="button" class="group-btn" @click="emit('select', typeId)">
-          {{ i18n.t('marketBrowser.viewDetails') }}
-        </button>
-        <RouterLink class="group-btn" :to="{ name: 'types-showinfo', params: { typeid: typeId } }">
-          {{ i18n.t('marketBrowser.compare') }}
+        <template v-if="typeId !== undefined">
+          <button type="button" class="group-btn" @click="emit('select', typeId, 'description')">
+            {{ i18n.t('marketBrowser.viewDetails') }}
+          </button>
+          <button type="button" class="group-btn" @click="emit('select', typeId, 'compare')">
+            {{ i18n.t('marketBrowser.compare') }}
+          </button>
+          <button type="button" class="group-btn group-btn-primary" @click="emit('select', typeId, 'market')">
+            {{ i18n.t('marketBrowser.market') }}
+          </button>
+        </template>
+        <RouterLink v-else-if="group" class="group-btn group-btn-primary" :to="group.to">
+          {{ i18n.t('marketBrowser.openGroup') }}
         </RouterLink>
-        <button type="button" class="group-btn group-btn-primary" @click="emit('select', typeId)">
-          {{ i18n.t('marketBrowser.buy') }}
-        </button>
       </div>
     </div>
   </article>
