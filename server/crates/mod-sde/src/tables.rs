@@ -72,7 +72,13 @@ mod tests {
 
     #[test]
     fn big_tables_are_never_served_whole() {
-        for big in ["types", "typeDogma", "mapSolarSystems", "mapMoons", "npcStations"] {
+        for big in [
+            "types",
+            "typeDogma",
+            "mapSolarSystems",
+            "mapMoons",
+            "npcStations",
+        ] {
             assert!(!is_whole_table(big));
         }
     }
