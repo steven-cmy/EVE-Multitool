@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { load_eft, post_load, type Fit } from '@eveshipfit/dogma-engine';
 import { computeFit } from '../engine/compute';
 import { initEngineFromBytes, plainMutations } from '../engine/esf';
-import { hasDroneMutation, normalizeEft } from '../importDetect';
+import { normalizeEft } from '../importDetect';
 import { buildFittingXml, parseFittingXml, xmlSlots } from '../formats';
 import { NO_EXPORT_DETAILS } from '../exportDetails';
 
@@ -135,8 +135,7 @@ Hammerhead II x5 [2]
   armorHP 216.0, damageMultiplier 1.92, falloff 3000.0, hp 480.0, maxRange 4200.0, maxVelocity 2016.0, shieldCapacity 120.0, trackingSpeed 0.696
 `;
 
-  it('整套能导入：无人机按原版，装备的突变保留', () => {
-    expect(hasDroneMutation(text)).toBe(true);
+  it('引擎能读入：无人机先按原版（突变由 attachEftMutations 补上），装备的突变保留', () => {
     const fit = plainMutations(load_eft(normalizeEft(text)));
     expect(fit.items.find((item) => item.slot.type === 'drone_bay')).toMatchObject({
       type_id: 2185,
@@ -146,7 +145,6 @@ Hammerhead II x5 [2]
   });
 
   it('普通装配不受影响', () => {
-    expect(hasDroneMutation(MUTATED)).toBe(false);
     expect(normalizeEft(MUTATED)).toBe(MUTATED);
   });
 });

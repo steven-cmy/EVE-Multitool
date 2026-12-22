@@ -58,7 +58,8 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "ESFリンク"
+        "esf": "ESFリンク",
+        "item": "アビサル装備1個"
       },
       "esi": {
         "title": "ESIからインポート",
@@ -243,9 +244,9 @@
       "history": "シミュレーション履歴",
       "share": "共有",
       "shareCopied": "共有リンクをコピーしました",
-      "importHint": "EFT、DNA、ESI JSON、eveship.fitの共有リンクを貼り付けてください。形式は自動判別されます。",
+      "importHint": "EFT / DNA / ESI JSON / eveship.fit の共有リンク、またはアビサル装備1個（ゲーム内のアイテムリンク、PyFa でコピーした装備）を貼り付けてください。形式は自動判別されます。",
       "importBadLink": "テキスト内にESFリンクが見つかりません。",
-      "droneMutationIgnored": "変異ドローンは変異前のドローンとして計算されます",
+      "droneMutationIgnored": "認識できない変異ドローンは変異前のドローンとして計算されます",
       "imported": "{format}の装備構成をインポートしました",
       "variants": "バリエーション",
       "similar": "類似品",
@@ -350,7 +351,11 @@
       "copyModule": "モジュールをコピー",
       "unfitModule": "装備を取り外し",
       "loadCharge": "弾薬を装填",
-      "variant": "バリアント変更"
+      "variant": "バリアント変更",
+      "applyMutaplasmid": "変異プラスミドを適用",
+      "mutate": "変異属性",
+      "revertMutation": "変異を元に戻す",
+      "importItem": "装備をインポート"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"
@@ -363,6 +368,28 @@
       "capHint": "起動中の毎秒キャパシタ消費（GJ/s）",
       "range": "射程",
       "stateHint": "左：オンライン / 起動；右：オーバーヒート；Ctrl または中ボタン：オフライン；Alt：同種すべて"
+    },
+    "mutation": {
+      "title": "変異属性",
+      "apply": "変異プラスミドを適用",
+      "edit": "変異属性を編集",
+      "copy": "このアビサル装備をコピー",
+      "copied": "アビサル装備をコピーしました",
+      "copyFailed": "クリップボードに書き込めません",
+      "revert": "{name} に戻す",
+      "revertAll": "すべて変異前に戻す",
+      "base": "基本値 {value}",
+      "reset": "基本値に戻す",
+      "random": "ランダムな値",
+      "undo": "変更を取り消す",
+      "added": "{name} を追加しました",
+      "importHint": "ゲーム内のアイテムリンク、または PyFa でコピーした装備（変異前の装備・変異プラスミド・属性の3行）を貼り付けてください",
+      "notItem": "アビサル装備を認識できません。アイテムリンク、または変異前の装備・変異プラスミド・属性の3行が必要です",
+      "unknownBase": "不明な装備：{name}",
+      "unknownMutaplasmid": "不明な変異プラスミドです",
+      "mismatch": "この変異プラスミドはこの装備には使えません",
+      "itemNotFound": "アイテムが見つかりません。リンクが誤っているか、既に存在しません",
+      "itemFailed": "アイテムの照会に失敗しました（HTTP {status}）"
     }
   }
 }

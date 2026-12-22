@@ -75,7 +75,7 @@ const parseItemLine = (line: string): EftItem | undefined => {
   return { name, charge, mutationIndex, offline: offline || undefined };
 };
 
-const parseMutationBlocks = (block: string[]): EftMutation[] => {
+export const parseMutationBlocks = (block: string[]): EftMutation[] => {
   const mutations: EftMutation[] = [];
   for (let i = 0; i < block.length; i += 3) {
     const head = /^\[(\d+)\]\s*(.*)$/.exec(block[i]?.trim() ?? '');

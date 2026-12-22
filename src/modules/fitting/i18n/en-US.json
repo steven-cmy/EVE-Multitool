@@ -58,7 +58,8 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "ESF link"
+        "esf": "ESF link",
+        "item": "Single abyssal item"
       },
       "esi": {
         "title": "Import from ESI",
@@ -243,9 +244,9 @@
       "history": "Simulation History",
       "share": "Share",
       "shareCopied": "Share link copied",
-      "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
+      "importHint": "Paste EFT / DNA / ESI JSON / an eveship.fit share link, or a single abyssal item (in-game item link or an item copied from PyFa). The format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
-      "droneMutationIgnored": "mutated drones are calculated as their unmutated versions",
+      "droneMutationIgnored": "some mutated drones were not recognized and are calculated as their unmutated versions",
       "imported": "Imported {format} fit",
       "variants": "Variants",
       "similar": "Similar",
@@ -350,7 +351,11 @@
       "copyModule": "Copy module",
       "unfitModule": "Unfit module",
       "loadCharge": "Load charge",
-      "variant": "Change variant"
+      "variant": "Change variant",
+      "applyMutaplasmid": "Apply mutaplasmid",
+      "mutate": "Mutated attributes",
+      "revertMutation": "Revert mutation",
+      "importItem": "Import item"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
@@ -363,6 +368,28 @@
       "capHint": "Capacitor used per second while active (GJ/s)",
       "range": "Range",
       "stateHint": "Left: online / active; right: overheat; Ctrl or middle: offline; Alt: all of the same type"
+    },
+    "mutation": {
+      "title": "Mutated attributes",
+      "apply": "Apply mutaplasmid",
+      "edit": "Edit mutated attributes",
+      "copy": "Copy this abyssal item",
+      "copied": "Abyssal item copied",
+      "copyFailed": "Could not write to the clipboard",
+      "revert": "Revert to {name}",
+      "revertAll": "Revert all to unmutated",
+      "base": "Base value {value}",
+      "reset": "Reset to base",
+      "random": "Random values",
+      "undo": "Undo changes",
+      "added": "Added {name}",
+      "importHint": "Paste an in-game item link, or an item copied from PyFa (three lines: base item, mutaplasmid, attributes)",
+      "notItem": "No abyssal item found: expected an in-game item link, or three lines with the base item, mutaplasmid and attributes",
+      "unknownBase": "Unknown item: {name}",
+      "unknownMutaplasmid": "Unknown mutaplasmid",
+      "mismatch": "This mutaplasmid cannot be used on this item",
+      "itemNotFound": "Item not found. The link may be wrong or the item no longer exists",
+      "itemFailed": "Item lookup failed (HTTP {status})"
     }
   }
 }

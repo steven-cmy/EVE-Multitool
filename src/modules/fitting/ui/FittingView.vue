@@ -273,7 +273,11 @@
                   :fighter-max-active="fighterMaxActive"
                   :booster-side-effects="boosterSideEffects"
                   :only="chip.key"
+                  :mutation-options="(key: string) => mutationOptions(droneTargets(key))"
                   @action="onDockAction"
+                  @mutation="
+                    (key: string, option: string) => onMutationSelect(droneTargets(key), option)
+                  "
                 />
               </div>
             </div>
@@ -412,6 +416,21 @@
         {{ i18n.t('fitting.window.newTab') }}
       </button>
     </div>
+
+    <!-- 突变属性编辑：桌面盖住左栏，圆环和属性面板都看得到；平板 / 手机贴在底部 -->
+    <MutationEditor
+      v-if="mutationEditor"
+      class="fw-mutation"
+      v-bind="mutationEditor"
+      :rows="mutationRows"
+      @change="setRoll"
+      @reset="resetRolls"
+      @random="randomRolls"
+      @undo="undoRolls"
+      @copy="copyEdited"
+      @revert="revertEdited"
+      @close="closeEditor"
+    />
 
     <!-- 平板 / 手机：装备树放进抽屉 -->
     <n-drawer
@@ -610,6 +629,8 @@ import { useFitModes } from '@/modules/fitting/ui/useFitModes';
 import { useFitImport } from '@/modules/fitting/ui/useFitImport';
 import { useFitAmmo } from '@/modules/fitting/ui/useFitAmmo';
 import { useFitKeys } from '@/modules/fitting/ui/useFitKeys';
+import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
+import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
 
 const {
   CURRENT_KEY,
@@ -854,6 +875,45 @@ const { chargeSpecOf, applyChargeToAll, groupsOf, chargeContext, chargeModules, 
     updateFit,
   });
 const {
+  loadMutationData,
+  editor: mutationEditor,
+  editorRows: mutationRows,
+  setRoll,
+  resetRolls,
+  randomRolls,
+  undoRolls,
+  copyEdited,
+  revertEdited,
+  closeEditor,
+  mutationOptions,
+  onMutationSelect,
+  droneTargets,
+  importSingle,
+} = useFitMutation({
+  fit,
+  flash,
+  i18n,
+  lang,
+  hasShip,
+  selected,
+  primarySelected,
+  history,
+  bayPopup,
+  conditions,
+  activeTabId,
+  indexByType,
+  typeName,
+  englishName,
+  violationText,
+  counts,
+  rackTitles,
+  updateFit,
+  closeBay,
+  persist,
+  slotKindOf,
+  validateCandidate,
+});
+const {
   onSlotActivate,
   clearSelection,
   onSlotInspect,
@@ -899,6 +959,8 @@ const {
   chargeSpecOf,
   groupsOf,
   applyChargeToAll,
+  mutationOptions,
+  onMutationSelect,
 });
 const dragPreview = useFitDragPreview({
   fit,
@@ -1009,6 +1071,7 @@ const {
   persist,
   recalculate,
   loadShipModes,
+  importSingle,
 });
 const { ammo } = useFitAmmo({ fit, attrOf });
 const { onKeydown } = useFitKeys({
@@ -1054,6 +1117,7 @@ onMounted(async () => {
       cloakTypes.value = new Set(rows.filter((row) => row[2] === 330).map((row) => row[0]));
     })
     .catch(() => undefined);
+  void loadMutationData();
   void skillStore.ensureSkillIDs().catch(() => undefined);
   void getSearchRowMap().then(setSearchRows);
   await loadEngine();
@@ -1072,9 +1136,30 @@ onBeforeUnmount(() => {
 /* 游戏装配窗口：深色底，琥珀色高亮，三栏。颜色沿用 theme.css 的变量。 */
 .fw {
   --fw-amber: #d7a34a;
+  position: relative;
   border: 1px solid var(--line-strong);
   background: var(--panel);
   color: var(--text);
+}
+
+.fw-mutation {
+  position: absolute;
+  bottom: var(--s6);
+  left: var(--s6);
+  z-index: 20;
+  width: 300px;
+  height: calc(clamp(640px, calc(100vh - 170px), 900px) - 2 * var(--s6));
+}
+
+.mode-tablet .fw-mutation,
+.mode-mobile .fw-mutation {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  height: auto;
+  max-height: 55vh;
 }
 
 .fw-title {

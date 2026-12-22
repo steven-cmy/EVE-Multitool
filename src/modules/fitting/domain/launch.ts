@@ -28,29 +28,33 @@ export interface LaunchLimits {
 export interface Stack {
   typeID: number;
   quantity: number;
+  /** 突变无人机的键（见 model.ts 的 droneKey）；没有时用 typeID */
+  key?: string;
 }
 
 export interface Allocation {
-  /** typeID → 实际放出的架数 */
-  counts: Record<number, number>;
-  /** typeID → 其它类型保持不变时，这一类型最多能放出的架数 */
-  max: Record<number, number>;
+  /** typeID（突变无人机为它的键）→ 实际放出的架数 */
+  counts: Record<string, number>;
+  /** 同上 → 其它类型保持不变时，这一类型最多能放出的架数 */
+  max: Record<string, number>;
 }
 
-const wanted = (requested: Record<number, number>, typeID: number): number =>
-  Math.max(0, Math.round(requested[typeID] ?? 0));
+const keyOf = (stack: Stack): string => stack.key ?? String(stack.typeID);
+
+const wanted = (requested: Record<string, number>, stack: Stack): number =>
+  Math.max(0, Math.round(requested[keyOf(stack)] ?? 0));
 
 /** `limits` 未知（引擎还没算完）时只按库存限制 */
-const unlimited = (stacks: Stack[], requested: Record<number, number>): Allocation => ({
+const unlimited = (stacks: Stack[], requested: Record<string, number>): Allocation => ({
   counts: Object.fromEntries(
-    stacks.map((s) => [s.typeID, Math.min(s.quantity, wanted(requested, s.typeID))]),
+    stacks.map((s) => [keyOf(s), Math.min(s.quantity, wanted(requested, s))]),
   ),
-  max: Object.fromEntries(stacks.map((s) => [s.typeID, s.quantity])),
+  max: Object.fromEntries(stacks.map((s) => [keyOf(s), s.quantity])),
 });
 
 export function allocateDrones(
   stacks: Stack[],
-  requested: Record<number, number>,
+  requested: Record<string, number>,
   limits: LaunchLimits | undefined,
 ): Allocation {
   if (!limits) {
@@ -63,27 +67,27 @@ export function allocateDrones(
     return Math.max(0, Math.min(stack.quantity, slots, byBandwidth));
   };
 
-  const counts: Record<number, number> = {};
+  const counts: Record<string, number> = {};
   let slots = limits.maxDrones;
   let bandwidth = limits.bandwidth;
   for (const stack of stacks) {
-    const count = Math.min(wanted(requested, stack.typeID), fit(stack, slots, bandwidth));
-    counts[stack.typeID] = count;
+    const count = Math.min(wanted(requested, stack), fit(stack, slots, bandwidth));
+    counts[keyOf(stack)] = count;
     slots -= count;
     bandwidth -= count * perDrone(stack.typeID);
   }
 
-  const max: Record<number, number> = {};
+  const max: Record<string, number> = {};
   for (const stack of stacks) {
-    const own = counts[stack.typeID]!;
-    max[stack.typeID] = fit(stack, slots + own, bandwidth + own * perDrone(stack.typeID));
+    const own = counts[keyOf(stack)]!;
+    max[keyOf(stack)] = fit(stack, slots + own, bandwidth + own * perDrone(stack.typeID));
   }
   return { counts, max };
 }
 
 export function allocateFighters(
   stacks: Stack[],
-  requested: Record<number, number>,
+  requested: Record<string, number>,
   limits: LaunchLimits | undefined,
 ): Allocation {
   if (!limits) {
@@ -91,7 +95,7 @@ export function allocateFighters(
   }
   const size = (typeID: number): number => Math.max(1, limits.squadronSize[typeID] ?? 1);
 
-  const counts: Record<number, number> = {};
+  const counts: Record<string, number> = {};
   let tubes = limits.tubes;
   const classTubes = { ...limits.classTubes };
   const free = (typeID: number): number => {
@@ -109,18 +113,18 @@ export function allocateFighters(
     const each = size(stack.typeID);
     const count = Math.max(
       0,
-      Math.min(stack.quantity, wanted(requested, stack.typeID), free(stack.typeID) * each),
+      Math.min(stack.quantity, wanted(requested, stack), free(stack.typeID) * each),
     );
-    counts[stack.typeID] = count;
+    counts[keyOf(stack)] = count;
     occupy(stack.typeID, Math.ceil(count / each));
   }
 
-  const max: Record<number, number> = {};
+  const max: Record<string, number> = {};
   for (const stack of stacks) {
     const each = size(stack.typeID);
-    const own = Math.ceil(counts[stack.typeID]! / each);
+    const own = Math.ceil(counts[keyOf(stack)]! / each);
     occupy(stack.typeID, -own);
-    max[stack.typeID] = Math.max(0, Math.min(stack.quantity, free(stack.typeID) * each));
+    max[keyOf(stack)] = Math.max(0, Math.min(stack.quantity, free(stack.typeID) * each));
     occupy(stack.typeID, own);
   }
   return { counts, max };

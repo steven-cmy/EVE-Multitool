@@ -1,7 +1,12 @@
 import i18n from '@/core/i18n';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import type { RackKind } from './model';
-import { NO_EXPORT_DETAILS, formatMutatedValue, type ExportDetails } from './exportDetails';
+import {
+  NO_EXPORT_DETAILS,
+  formatMutatedValue,
+  type ExportDetails,
+  type MutationDetails,
+} from './exportDetails';
 
 const slotIndex = (item: FitItem): number => ('index' in item.slot ? Number(item.slot.index) : 0);
 
@@ -12,9 +17,10 @@ export interface XmlHardware {
   mutation?: XmlMutation;
 }
 
-/** 突变装备的原版装备名，和按 dogma 名记的突变后数值 */
+/** 突变装备的原版装备名、突变质体名，和按 dogma 名记的突变后数值 */
 export interface XmlMutation {
   base: string;
+  mutaplasmid?: string;
   attributes: { name: string; value: number }[];
 }
 
@@ -34,7 +40,8 @@ function xmlMutation(hardware: Element): XmlMutation | undefined {
       const value = Number(match?.[2]);
       return match && Number.isFinite(value) ? [{ name: match[1]!, value }] : [];
     });
-  return base && attributes.length > 0 ? { base, attributes } : undefined;
+  const mutaplasmid = hardware.getAttribute('mutaplasmid') ?? undefined;
+  return base && attributes.length > 0 ? { base, mutaplasmid, attributes } : undefined;
 }
 
 /** 解析 EVE 官方 XML fitting；只取第一个 <fitting>，多 fitting 时由调用方决定。 */
@@ -106,6 +113,7 @@ export function xmlSlots(fitting: XmlFitting): {
         typeName: entry.type,
         quantity: entry.quantity,
         special,
+        mutation: entry.mutation,
       };
     }),
   };
@@ -132,6 +140,10 @@ export function buildFittingXml(
     { kind: 'subsystem', label: 'subsystem' },
   ];
   const cargo = new Map<number, number>();
+  const mutated = (mutation: MutationDetails | undefined): string =>
+    mutation
+      ? ` base_type="${escapeXml(nameOf(mutation.base))}" mutaplasmid="${escapeXml(nameOf(mutation.mutaplasmid))}" mutated_attrs="${escapeXml(mutation.attributes.map((entry) => `${entry.name} ${formatMutatedValue(entry.value)}`).join(', '))}"`
+      : '';
   const addCargo = (typeID: number, quantity: number) =>
     cargo.set(typeID, (cargo.get(typeID) ?? 0) + quantity);
   for (const rack of racks) {
@@ -139,12 +151,8 @@ export function buildFittingXml(
       .filter((item) => item.slot.type === rack.kind && 'index' in item.slot)
       .sort((a, b) => slotIndex(a) - slotIndex(b))
       .forEach((item) => {
-        const mutation = details.mutation(item);
-        const mutated = mutation
-          ? ` base_type="${escapeXml(nameOf(mutation.base))}" mutaplasmid="${escapeXml(nameOf(mutation.mutaplasmid))}" mutated_attrs="${escapeXml(mutation.attributes.map((entry) => `${entry.name} ${formatMutatedValue(entry.value)}`).join(', '))}"`
-          : '';
         hardware.push(
-          `<hardware slot="${rack.label} slot ${slotIndex(item)}" type="${escapeXml(nameOf(item.type_id))}"${mutated}/>`,
+          `<hardware slot="${rack.label} slot ${slotIndex(item)}" type="${escapeXml(nameOf(item.type_id))}"${mutated(details.mutation(item))}/>`,
         );
         if (item.charge) {
           addCargo(item.charge.type_id, details.chargesLoaded(item));
@@ -155,7 +163,7 @@ export function buildFittingXml(
     if (item.slot.type === 'drone_bay' || item.slot.type === 'fighter_bay') {
       const slot = item.slot.type === 'drone_bay' ? 'drone bay' : 'fighter bay';
       hardware.push(
-        `<hardware slot="${slot}" type="${escapeXml(nameOf(item.type_id))}" qty="${item.quantity ?? 1}"/>`,
+        `<hardware slot="${slot}" type="${escapeXml(nameOf(item.type_id))}" qty="${item.quantity ?? 1}"${mutated(details.mutation(item))}/>`,
       );
     } else if (item.slot.type === 'cargo') {
       addCargo(item.type_id, item.quantity ?? 1);

@@ -1,9 +1,4 @@
-import {
-  extractEsfLink,
-  detectImportFormat,
-  hasDroneMutation,
-  normalizeEft,
-} from '@/modules/fitting/domain/importDetect';
+import { extractEsfLink, detectImportFormat, normalizeEft } from '@/modules/fitting/domain/importDetect';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { computed, watch } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
@@ -13,6 +8,9 @@ import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
 import { findTypeByExactName, getDogmaAttributes, getTypeDogma, getType } from '@/core/sde';
 import { normalizeDna } from '@/modules/fitting/domain/dna';
 import { parseEft } from '@/modules/fitting/domain/eft';
+import { parseSingleItem } from '@/modules/fitting/domain/mutation';
+import { attachEftMutations } from '@/modules/fitting/ui/resolveMutation';
+import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 import { decodeEft } from '@/shared/fit/fit';
 import { fetchCharacterFittings, type EsiFittingSummary } from '@/core/esi/character';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
@@ -52,7 +50,8 @@ export type FitImportDeps = Pick<ReturnType<typeof useFitPlace>, 'onShip'> &
   > &
   Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab' | 'clone' | 'persist'> &
   Pick<ReturnType<typeof useFitEngine>, 'recalculate'> &
-  Pick<ReturnType<typeof useFitModes>, 'loadShipModes'>;
+  Pick<ReturnType<typeof useFitModes>, 'loadShipModes'> &
+  Pick<ReturnType<typeof useFitMutation>, 'importSingle'>;
 
 export function useFitImport(deps: FitImportDeps) {
   const {
@@ -88,6 +87,7 @@ export function useFitImport(deps: FitImportDeps) {
     persist,
     recalculate,
     loadShipModes,
+    importSingle,
   } = deps;
   /** 物品详情页“装配”按钮：/fitting?ship=<typeID> 选中该舰船（空标签页复用，否则开新标签页） */
   const shipFromQuery = async () => {
@@ -101,10 +101,10 @@ export function useFitImport(deps: FitImportDeps) {
     await router.replace({ query, hash: route.hash });
   };
 
-  /** 导入成功的提示；EFT 里有突变无人机时说明按原版计算 */
-  const importedMessage = (format: string, text = ''): string => {
+  /** 导入成功的提示；有认不出突变的无人机时说明按原版计算 */
+  const importedMessage = (format: string, unresolved = 0): string => {
     const message = i18n.t('fitting.window.imported', { format });
-    return format === 'EFT' && hasDroneMutation(text)
+    return unresolved > 0
       ? `${message} · ${i18n.t('fitting.window.droneMutationIgnored')}`
       : message;
   };
@@ -117,15 +117,17 @@ export function useFitImport(deps: FitImportDeps) {
     }
     try {
       const text = decodeEft(encoded);
-      const imported = await getEngineClient().importEft('eft', normalizeEft(text), {
-        ...skillStore.skills,
-      });
-      if (!applyImported(imported, parseEft(text).fitName)) {
+      const parsed = parseEft(text);
+      const { fit: imported, unresolved } = await attachEftMutations(
+        await getEngineClient().importEft('eft', normalizeEft(text), { ...skillStore.skills }),
+        parsed,
+      );
+      if (!applyImported(imported, parsed.fitName)) {
         // 标签页开满：保留链接，关掉一个后刷新即可导入
         flash(i18n.t('fitting.window.maxTabs'));
         return;
       }
-      flash(importedMessage('EFT', text));
+      flash(importedMessage('EFT', unresolved));
       const query = { ...route.query };
       delete query.eft;
       await router.replace({ query, hash: route.hash });
@@ -164,6 +166,7 @@ export function useFitImport(deps: FitImportDeps) {
     { value: 'xml', label: 'XML' },
     { value: 'esi', label: i18n.t('fitting.editor.importFormat.esi') },
     { value: 'esf', label: i18n.t('fitting.editor.importFormat.esf') },
+    { value: 'item', label: i18n.t('fitting.editor.importFormat.item') },
   ]);
 
   const importPlaceholder = computed(() =>
@@ -171,7 +174,9 @@ export function useFitImport(deps: FitImportDeps) {
       ? '{"name":"…","ship_type_id":587,"items":[…]}'
       : importFormat.value === 'dna'
         ? i18n.t('fitting.window.importDnaHint')
-        : i18n.t('fitting.window.importHint'),
+        : importFormat.value === 'item'
+          ? i18n.t('fitting.mutation.importHint')
+          : i18n.t('fitting.window.importHint'),
   );
 
   /** 导入永远不覆盖已有装配：当前标签页非空就开新标签页；开满时返回 false */
@@ -231,6 +236,8 @@ export function useFitImport(deps: FitImportDeps) {
             : { type: 'cargo' as const };
       // 原版装备或某个属性认不出时不带突变，按没有属性值的深渊装备处理（标为无效，不会算错）
       const base = entry.mutation && (await findTypeByExactName(entry.mutation.base));
+      const mutaplasmid =
+        entry.mutation?.mutaplasmid && (await findTypeByExactName(entry.mutation.mutaplasmid));
       const rolls = entry.mutation?.attributes.map(
         ({ name, value }) => [attributeIDs.get(name), value] as const,
       );
@@ -240,17 +247,54 @@ export function useFitImport(deps: FitImportDeps) {
         state: 'active',
         quantity: entry.quantity,
         ...(base && rolls?.every(([id]) => id !== undefined)
-          ? { mutation: { base, attributes: Object.fromEntries(rolls) } }
+          ? {
+              mutation: {
+                base,
+                attributes: Object.fromEntries(rolls),
+                ...(mutaplasmid ? { mutaplasmid } : {}),
+              },
+            }
           : {}),
       } as EsfFit['items'][number]);
     }
     return { ship: { type_id: shipID }, name: parsed.name, items } as EsfFit;
   };
 
+  /**
+   * 单件深渊装备（游戏物品链接 / PyFa 的单件文本）装进当前装配；不是单件时返回 false。
+   * 自动识别时三行文本的第一行必须真是物品名，否则交给后面按整套装配报错。
+   */
+  const importItem = async (text: string): Promise<boolean> => {
+    const explicit = importFormat.value === 'item';
+    const looksLikeFit =
+      /^\s*(<\?xml|<fittings|\[)/i.test(text) || detectImportFormat(text) !== 'eft';
+    if (!explicit && (importFormat.value !== 'auto' || looksLikeFit)) {
+      return false;
+    }
+    const single = parseSingleItem(text);
+    if (!single) {
+      if (explicit) {
+        throw new Error(i18n.t('fitting.mutation.notItem'));
+      }
+      return false;
+    }
+    if (!explicit && single.kind === 'text' && !(await findTypeByExactName(single.baseName))) {
+      return false;
+    }
+    const name = await importSingle(single);
+    showImport.value = false;
+    importText.value = '';
+    flash(i18n.t('fitting.mutation.added', { name }));
+    return true;
+  };
+
   const importFit = async () => {
     importError.value = undefined;
     try {
       const text = importText.value;
+      if (await importItem(text)) {
+        return;
+      }
       const rawFormat =
         importFormat.value === 'auto'
           ? /^\s*(<\?xml|<fittings)/i.test(text)
@@ -287,9 +331,12 @@ export function useFitImport(deps: FitImportDeps) {
       }
 
       const parsed = format === 'eft' ? parseEft(text) : undefined;
-      const imported = await getEngineClient().importEft(format, payload as string, {
+      const loaded = await getEngineClient().importEft(format, payload as string, {
         ...skillStore.skills,
       });
+      const { fit: imported, unresolved } = parsed
+        ? await attachEftMutations(loaded, parsed)
+        : { fit: loaded, unresolved: 0 };
       const importedName =
         parsed?.fitName ??
         (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
@@ -301,7 +348,7 @@ export function useFitImport(deps: FitImportDeps) {
       }
       showImport.value = false;
       importText.value = '';
-      flash(importedMessage(format.toUpperCase(), text));
+      flash(importedMessage(format.toUpperCase(), unresolved));
     } catch (err) {
       importError.value = err instanceof Error ? err.message : String(err);
     }

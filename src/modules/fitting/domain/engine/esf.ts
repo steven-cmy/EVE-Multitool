@@ -14,6 +14,7 @@ import wasmInit, {
 import { NO_CORRECTION, type DpsCorrection } from './dpsCorrections';
 import { ATTRIBUTES, esfAttribute } from './esfAttributes';
 import type { ModuleColumns } from './moduleColumns';
+import { droneKey, stackKey } from '../model';
 
 /**
  * dogma-engine 适配层。
@@ -243,7 +244,8 @@ export function removeBoosters(fit: EsfFit, typeIDs: number[]): EsfFit {
 /** 把指定数量的无人机从舱里改成已放出（引擎要求放出的和留在舱里的分开成两条） */
 export function applyActiveDrones(
   fit: EsfFit,
-  active: { typeID: number; count: number }[],
+  /** key：突变无人机的键（见 model.ts 的 droneKey），没有时按 typeID */
+  active: { typeID: number; count: number; key?: string }[],
 ): EsfFit {
   if (active.length === 0) {
     return fit;
@@ -252,7 +254,7 @@ export function applyActiveDrones(
   const items: FitItem[] = [];
   for (const item of fit.items) {
     const entry = active.find(
-      (drone) => drone.typeID === item.type_id && item.slot.type === 'drone_bay',
+      (drone) => item.slot.type === 'drone_bay' && droneKey(item) === stackKey(drone),
     );
     if (!entry || entry.count <= 0) {
       items.push(item);

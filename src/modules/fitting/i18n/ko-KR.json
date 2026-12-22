@@ -58,7 +58,8 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "ESF 링크"
+        "esf": "ESF 링크",
+        "item": "어비설 장비 1개"
       },
       "esi": {
         "title": "ESI에서 가져오기",
@@ -243,9 +244,9 @@
       "history": "시뮬레이션 기록",
       "share": "공유",
       "shareCopied": "공유 링크 복사됨",
-      "importHint": "EFT, DNA, ESI JSON 또는 eveship.fit 공유 링크를 붙여넣으세요. 형식은 자동 감지됩니다.",
+      "importHint": "EFT / DNA / ESI JSON / eveship.fit 공유 링크 또는 어비설 장비 1개(게임 아이템 링크, PyFa에서 복사한 장비)를 붙여넣으세요. 형식은 자동으로 인식됩니다.",
       "importBadLink": "텍스트에서 ESF 링크를 찾을 수 없습니다.",
-      "droneMutationIgnored": "변이된 드론은 원본 드론으로 계산됩니다",
+      "droneMutationIgnored": "인식할 수 없는 변이 드론은 원본 드론으로 계산됩니다",
       "imported": "{format} 피팅을 가져왔습니다",
       "variants": "변형 모델",
       "similar": "유사 아이템",
@@ -350,7 +351,11 @@
       "copyModule": "모듈 복사",
       "unfitModule": "모듈 해제",
       "loadCharge": "탄약 장전",
-      "variant": "변형 교체"
+      "variant": "변형 교체",
+      "applyMutaplasmid": "뮤타플라즈미드 적용",
+      "mutate": "변이 속성",
+      "revertMutation": "변이 되돌리기",
+      "importItem": "장비 가져오기"
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"
@@ -363,6 +368,28 @@
       "capHint": "활성 시 초당 캐패시터 소모량 (GJ/s)",
       "range": "사거리",
       "stateHint": "왼쪽: 온라인 / 활성; 오른쪽: 과부하; Ctrl 또는 가운데: 오프라인; Alt: 같은 종류 전부"
+    },
+    "mutation": {
+      "title": "변이 속성",
+      "apply": "뮤타플라즈미드 적용",
+      "edit": "변이 속성 편집",
+      "copy": "이 어비설 장비 복사",
+      "copied": "어비설 장비를 복사했습니다",
+      "copyFailed": "클립보드에 쓸 수 없습니다",
+      "revert": "{name}(으)로 되돌리기",
+      "revertAll": "모두 원본으로 되돌리기",
+      "base": "기본값 {value}",
+      "reset": "기본값으로 재설정",
+      "random": "무작위 값",
+      "undo": "변경 취소",
+      "added": "{name} 추가됨",
+      "importHint": "게임 아이템 링크 또는 PyFa에서 복사한 장비(원본 장비, 뮤타플라즈미드, 속성 세 줄)를 붙여넣으세요",
+      "notItem": "어비설 장비를 인식할 수 없습니다. 아이템 링크 또는 원본 장비, 뮤타플라즈미드, 속성 세 줄이 필요합니다",
+      "unknownBase": "알 수 없는 장비: {name}",
+      "unknownMutaplasmid": "알 수 없는 뮤타플라즈미드입니다",
+      "mismatch": "이 장비에는 사용할 수 없는 뮤타플라즈미드입니다",
+      "itemNotFound": "아이템을 찾을 수 없습니다. 링크가 잘못되었거나 더 이상 존재하지 않습니다",
+      "itemFailed": "아이템 조회 실패(HTTP {status})"
     }
   }
 }

@@ -71,11 +71,11 @@ export function useFitEngine(deps: FitEngineDeps) {
   const calculateFit = async (target: EsfFit) => {
     // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
     const requested = (
-      stacks: { typeID: number }[],
-      counts: Record<number, number>,
-    ): { typeID: number; count: number }[] =>
+      stacks: { typeID: number; key?: string }[],
+      counts: Record<string, number>,
+    ): { typeID: number; key?: string; count: number }[] =>
       stacks
-        .map(({ typeID }) => ({ typeID, count: counts[typeID] ?? 0 }))
+        .map(({ typeID, key }) => ({ typeID, key, count: counts[key ?? typeID] ?? 0 }))
         .filter((entry) => entry.count > 0);
     const boosterEffects = target.items
       .filter((item) => item.slot.type === 'booster' && item.state !== 'offline')

@@ -10,7 +10,7 @@ export interface CalcRequest {
   eft?: string;
   skills?: Record<number, number>;
   environment?: Environment;
-  drones?: { typeID: number; count: number }[];
+  drones?: { typeID: number; count: number; key?: string }[];
   fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
   /** 炮台硬点模块的 typeID */

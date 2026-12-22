@@ -159,6 +159,7 @@
           :typeID="slot.item.type_id"
           :chargeTypeID="slot.item.charge?.type_id"
           :stateLabel="slot.item.state"
+          :mutation="slot.item.mutation"
         />
       </n-tooltip>
       </template>

@@ -23,7 +23,7 @@ export type EngineRequest =
       eft?: string;
       skills?: Record<number, number>;
       environment?: Environment;
-      drones?: { typeID: number; count: number }[];
+      drones?: { typeID: number; count: number; key?: string }[];
       fighters?: { typeID: number; count: number }[];
       boosterEffects?: { typeID: number; effects: number[] }[];
       turrets?: number[];

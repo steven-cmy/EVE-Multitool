@@ -58,7 +58,8 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "Lien ESF"
+        "esf": "Lien ESF",
+        "item": "Objet abyssal seul"
       },
       "esi": {
         "title": "Importer depuis ESI",
@@ -243,9 +244,9 @@
       "history": "Historique de simulation",
       "share": "Partager",
       "shareCopied": "Lien de partage copié",
-      "importHint": "Collez un EFT, DNA, ESI JSON ou un lien eveship.fit : le format est détecté automatiquement.",
+      "importHint": "Collez un EFT / DNA / JSON ESI / lien eveship.fit, ou un seul objet abyssal (lien d’objet du jeu ou objet copié depuis PyFa). Le format est détecté automatiquement.",
       "importBadLink": "Aucun lien ESF trouvé dans le texte.",
-      "droneMutationIgnored": "les drones mutés sont calculés comme les drones d’origine",
+      "droneMutationIgnored": "certains drones mutés n’ont pas été reconnus et sont calculés comme les drones d’origine",
       "imported": "Équipement {format} importé",
       "variants": "Variantes",
       "similar": "Similaires",
@@ -350,7 +351,11 @@
       "copyModule": "Copier le module",
       "unfitModule": "Module retiré",
       "loadCharge": "Charge insérée",
-      "variant": "Variante changée"
+      "variant": "Variante changée",
+      "applyMutaplasmid": "Appliquer un mutaplasmide",
+      "mutate": "Attributs mutés",
+      "revertMutation": "Annuler la mutation",
+      "importItem": "Importer un objet"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
@@ -363,6 +368,28 @@
       "capHint": "Capaciteur consommé par seconde en activité (GJ/s)",
       "range": "Portée",
       "stateHint": "Gauche : en ligne / actif ; droit : surchauffe ; Ctrl ou milieu : hors ligne ; Alt : tous du même type"
+    },
+    "mutation": {
+      "title": "Attributs mutés",
+      "apply": "Appliquer un mutaplasmide",
+      "edit": "Modifier les attributs mutés",
+      "copy": "Copier cet objet abyssal",
+      "copied": "Objet abyssal copié",
+      "copyFailed": "Impossible d’écrire dans le presse-papiers",
+      "revert": "Revenir à {name}",
+      "revertAll": "Tout ramener à l’original",
+      "base": "Valeur de base {value}",
+      "reset": "Valeurs de base",
+      "random": "Valeurs aléatoires",
+      "undo": "Annuler les modifications",
+      "added": "{name} ajouté",
+      "importHint": "Collez un lien d’objet du jeu ou un objet copié depuis PyFa (trois lignes : objet de base, mutaplasmide, attributs)",
+      "notItem": "Aucun objet abyssal reconnu : lien d’objet du jeu ou trois lignes (objet de base, mutaplasmide, attributs) attendus",
+      "unknownBase": "Objet inconnu : {name}",
+      "unknownMutaplasmid": "Mutaplasmide inconnu",
+      "mismatch": "Ce mutaplasmide ne s’applique pas à cet objet",
+      "itemNotFound": "Objet introuvable. Le lien est peut-être erroné ou l’objet n’existe plus",
+      "itemFailed": "Échec de la recherche de l’objet (HTTP {status})"
     }
   }
 }
