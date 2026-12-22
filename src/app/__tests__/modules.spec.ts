@@ -41,6 +41,7 @@ describe('模块清单', () => {
       'intel',
       'log-analysis',
       'epoch',
+      'overview',
       'map',
     ]);
   });

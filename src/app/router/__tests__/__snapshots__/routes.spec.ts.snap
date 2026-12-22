@@ -31,6 +31,7 @@ exports[`路由表 > 路径与名字保持不变 1`] = `
   "/market -> market",
   "/market/:marketgroupid -> market-group",
   "/mining -> mining",
+  "/overview -> overview",
   "/pi -> pi",
   "/rdf -> rdf",
   "/reaction -> reaction",

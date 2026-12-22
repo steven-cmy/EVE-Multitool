@@ -90,6 +90,10 @@
         "title": "Logauswertung",
         "desc": "Kampflogs mehrerer Flottenmitglieder zusammenführen: Schaden, Reparaturen, Neuts und Kontrolle pro Spieler."
       },
+      "overview": {
+        "title": "Übersichts-Editor",
+        "desc": "Exportierte Übersichtsprofile bearbeiten: Tabs, Voreinstellungen, Farben, Klammern und Schiffsbeschriftung mit Live-Vorschau."
+      },
       "map": {
         "title": "Sternenkarte",
         "desc": "2D- und 3D-Karte von New Eden mit Souveränität und aktuellen Abschüssen, Routen- und Sprungplanung."

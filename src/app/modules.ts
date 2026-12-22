@@ -13,6 +13,7 @@ import items from '@/modules/items/manifest';
 import logAnalysis from '@/modules/log-analysis/manifest';
 import market from '@/modules/market/manifest';
 import mining from '@/modules/mining/manifest';
+import overview from '@/modules/overview/manifest';
 import pi from '@/modules/pi/manifest';
 import rdf from '@/modules/rdf/manifest';
 import map from '@/modules/map/manifest';
@@ -33,6 +34,7 @@ export const allManifests: ModuleManifest[] = [
   battleReport,
   intel,
   logAnalysis,
+  overview,
   epoch,
   character,
 ];

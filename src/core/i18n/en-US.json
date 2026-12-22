@@ -90,6 +90,10 @@
         "title": "Log analysis",
         "desc": "Merge the combat logs of several fleet members: damage, repairs, neuts and control per player."
       },
+      "overview": {
+        "title": "Overview editor",
+        "desc": "Edit overview profiles exported from the game: tabs, presets, colors, brackets and ship labels, with a live preview."
+      },
       "map": {
         "title": "Star map",
         "desc": "2D and 3D map of New Eden with sovereignty and recent kills, route and jump planning."

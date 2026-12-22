@@ -51,6 +51,7 @@ for (const path of [
   '/log-analysis',
   '/log-live',
   '/log-room',
+  '/overview',
   '/time',
 ]) {
   test(`page ${path} opens without uncaught errors`, async ({ page }) => {
