@@ -46,7 +46,7 @@ vi.mock('@/core/backend/share', async (original) => ({
   shareAvailable: () => shared.available(),
 }));
 
-const copied = vi.hoisted(() => ({ copy: vi.fn(async (_text: string) => true) }));
+const copied = vi.hoisted(() => ({ copy: vi.fn<(text: string) => Promise<boolean>>(async () => true) }));
 vi.mock('@/shared/copyText', () => ({ copyText: (text: string) => copied.copy(text) }));
 
 const snapshotData = {
@@ -123,12 +123,12 @@ describe('估价页：分享快照', () => {
     shared.read.mockResolvedValue({ id: 'abc', kind: 'appraisal', createdAt: 1, expiresAt: null, data: snapshotData });
     const { wrapper } = await mountAt('/appraisal?share=abc');
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1));
-    await wrapper.find('[data-test="view-live"]').trigger('click');
+    wrapper.find('[data-test="view-live"] input').element.dispatchEvent(new Event('change'));
     await vi.waitFor(() => expect(walkBatch).toHaveBeenCalledTimes(1));
     await flushPromises();
     expect(wrapper.text()).toContain('20.00');
     expect(wrapper.text()).not.toContain('12.50');
-    await wrapper.find('[data-test="view-snapshot"]').trigger('click');
+    wrapper.find('[data-test="view-snapshot"] input').element.dispatchEvent(new Event('change'));
     await flushPromises();
     expect(wrapper.text()).toContain('12.50');
     expect(wrapper.text()).not.toContain('20.00');

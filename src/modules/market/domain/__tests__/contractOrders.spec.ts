@@ -129,6 +129,7 @@ describe('合同计入统计', () => {
       .map(([path]) => path)
       .sort();
     expect(users).toEqual([
+      '/src/modules/appraisal/domain/row.ts',
       '/src/modules/appraisal/ui/AppraisalView.vue',
       '/src/modules/market/domain/contractOrders.ts',
       '/src/modules/market/ui/MarketOrderList.vue',

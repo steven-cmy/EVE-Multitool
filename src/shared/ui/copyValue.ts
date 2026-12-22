@@ -11,6 +11,7 @@ export function rawNumberText(value: number): string {
   const text = String(clean);
   if (!/e/i.test(text)) return text;
   // 极大或极小的数：展开成十进制，去掉末尾多余的 0
+  if (Math.abs(clean) >= 1e21) return BigInt(clean).toString();
   return clean.toFixed(20).replace(/\.?0+$/, '');
 }
 
