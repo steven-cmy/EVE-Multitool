@@ -346,6 +346,7 @@
       "placeModule": "放置装备",
       "dropModule": "拖入装备",
       "swapModule": "交换装备",
+      "copyModule": "复制装备",
       "unfitModule": "卸下装备",
       "loadCharge": "装填弹药",
       "variant": "更换型号"

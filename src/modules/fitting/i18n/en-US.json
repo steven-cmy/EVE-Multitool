@@ -346,6 +346,7 @@
       "placeModule": "Place module",
       "dropModule": "Drag in module",
       "swapModule": "Swap modules",
+      "copyModule": "Copy module",
       "unfitModule": "Unfit module",
       "loadCharge": "Load charge",
       "variant": "Change variant"

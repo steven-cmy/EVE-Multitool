@@ -346,6 +346,7 @@
       "placeModule": "装備を配置",
       "dropModule": "装備をドラッグ",
       "swapModule": "装備を入れ替え",
+      "copyModule": "モジュールをコピー",
       "unfitModule": "装備を取り外し",
       "loadCharge": "弾薬を装填",
       "variant": "バリアント変更"
