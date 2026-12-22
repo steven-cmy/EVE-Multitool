@@ -1,122 +1,85 @@
 <template>
   <div class="ship-text">
     <div class="switches">
-      <n-checkbox :checked="on" @update:checked="(next: boolean) => emit('update:on', next)">{{
+      <n-checkbox :checked="on" @update:checked="(next: boolean) => prefs.set(next)">{{
         $t('overview.shipText.toggle')
       }}</n-checkbox>
       <code :class="{ off: !on }">prefs.ini: {{ SHIP_TEXT_LINE }}</code>
     </div>
     <div class="switches">
-      <n-button size="tiny" type="primary" @click="copy('command')">{{
-        copied === 'command' ? $t('overview.shipText.copied') : $t('overview.shipText.command')
+      <n-button v-if="supported" size="tiny" @click="prefs.pick()">{{
+        $t('overview.shipText.pick')
       }}</n-button>
-      <label class="profile hint">
-        {{ $t('overview.shipText.profile') }} settings_
-        <n-input
-          v-model:value="profileName"
-          size="tiny"
-          placeholder="Default"
-          :input-props="{ 'aria-label': $t('overview.shipText.profile') }"
-        />
-      </label>
+      <n-button v-if="prefs.linked.value" size="tiny" @click="prefs.unlink()">{{
+        $t('overview.shipText.unlink')
+      }}</n-button>
+      <span class="hint" role="status" :class="{ bad: problem }">{{
+        $t(`overview.shipText.status.${supported ? prefs.status.value : 'unsupported'}`)
+      }}</span>
     </div>
-    <p class="hint">{{ $t('overview.shipText.run') }}</p>
-    <details class="hint">
+    <details class="hint" :open="helpOpen" @toggle="onToggle">
       <summary>{{ $t('overview.shipText.how') }}</summary>
-      <p>
-        {{ $t('overview.shipText.where') }} <code>{{ FOLDER }}</code>
-      </p>
+      <dl>
+        <template v-for="[system, path] in PATHS" :key="system">
+          <dt>{{ system }}</dt>
+          <dd>
+            <code>{{ path }}</code>
+          </dd>
+        </template>
+      </dl>
+      <p>{{ $t('overview.shipText.where') }}</p>
+      <ol>
+        <li>{{ $t('overview.shipText.close') }}</li>
+        <li>
+          {{ $t('overview.shipText.edit') }} <code>{{ SHIP_TEXT_LINE }}</code>
+          <n-button size="tiny" @click="copy">{{
+            copied ? $t('overview.shipText.copied') : $t('overview.shipText.copy')
+          }}</n-button>
+        </li>
+        <li>{{ $t('overview.shipText.restart') }}</li>
+      </ol>
       <p>{{ $t('overview.shipText.warning') }}</p>
-      <pre>{{ command }}</pre>
-      <p>{{ $t('overview.shipText.manual') }}</p>
-      <div class="switches">
-        <n-button size="tiny" @click="picker?.click()">{{ $t('overview.shipText.open') }}</n-button>
-        <input
-          ref="picker"
-          type="file"
-          accept=".ini"
-          class="file"
-          :aria-label="$t('overview.shipText.open')"
-          @change="onPick"
-        />
-        <n-button v-if="source !== undefined" size="tiny" :disabled="!changed" @click="download">{{
-          $t('overview.shipText.save')
-        }}</n-button>
-        <n-button size="tiny" @click="copy('line')">{{
-          copied === 'line' ? $t('overview.shipText.copied') : $t('overview.shipText.copy')
-        }}</n-button>
-        <span v-if="source !== undefined" class="hint">{{
-          changed ? $t('overview.shipText.changed') : $t('overview.shipText.same')
-        }}</span>
-      </div>
-      <n-alert v-if="wrong" type="error" closable @close="wrong = false">{{
-        $t('overview.shipText.wrong')
-      }}</n-alert>
     </details>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import {
-  bytesToText,
-  looksLikePrefs,
-  readShipText,
-  SHIP_TEXT_LINE,
-  shipTextCommand,
-  textToBytes,
-  writeShipText,
-} from '@/modules/overview/domain/prefs';
+import { computed, ref, watch } from 'vue';
+import { SHIP_TEXT_LINE } from '@/modules/overview/domain/prefs';
 import { copyText } from '@/shared/copyText';
+import { canSaveInPlace } from './filePicker';
+import { usePrefsFile } from './usePrefsFile';
 
-/** “始终显示舰船文字”开关：同时决定预览，并读写客户端 prefs.ini 里的那一行 */
-const props = defineProps<{ on: boolean }>();
-const emit = defineEmits<{ 'update:on': [on: boolean] }>();
+/** “始终显示舰船文字”开关：选中 prefs.ini 后和那一行同步，否则只影响预览 */
+const on = defineModel<boolean>('on', { required: true });
 
-const FOLDER = '%localappdata%\\CCP\\EVE\\…_tq_tranquility\\settings_Default\\prefs.ini';
-const MAX_BYTES = 1_000_000;
+/** 默认安装的位置；“…”是随安装路径变化的前缀。Linux 指 Steam（Proton），应用编号 8500 */
+const PATHS = [
+  ['Windows', '%localappdata%\\CCP\\EVE\\…_tq_tranquility\\settings_Default\\prefs.ini'],
+  ['macOS', '~/Library/Application Support/CCP/EVE/…_tranquility/settings_Default/prefs.ini'],
+  [
+    'Linux (Steam)',
+    '~/.steam/steam/steamapps/compatdata/8500/pfx/drive_c/users/steamuser/AppData/Local/CCP/EVE/…_tq_tranquility/settings_Default/prefs.ini',
+  ],
+] as const;
 
-const profileName = ref('');
-const command = computed(() => shipTextCommand(props.on, profileName.value));
+const supported = canSaveInPlace();
+const prefs = usePrefsFile(on);
+const problem = computed(() => ['notOpened', 'wrong', 'failed'].includes(prefs.status.value));
 
-const picker = ref<HTMLInputElement>();
-/** 打开的 prefs.ini；只留在内存里，不存进浏览器 */
-const source = ref<string>();
-const wrong = ref(false);
-const changed = computed(
-  () => source.value !== undefined && readShipText(source.value) !== props.on,
-);
+/** 没法同步时自动展开手动修改方法 */
+const helpOpen = ref(!supported);
+watch(problem, (now) => {
+  if (now) helpOpen.value = true;
+});
+const onToggle = (event: Event) => {
+  helpOpen.value = (event.target as HTMLDetailsElement).open;
+};
 
-async function onPick(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  const text = file.size > MAX_BYTES ? '' : bytesToText(new Uint8Array(await file.arrayBuffer()));
-  wrong.value = !looksLikePrefs(text);
-  if (wrong.value) return;
-  source.value = text;
-  emit('update:on', readShipText(text));
-}
-
-function download() {
-  if (source.value === undefined) return;
-  source.value = writeShipText(source.value, props.on);
-  const url = URL.createObjectURL(
-    new Blob([textToBytes(source.value)], { type: 'application/octet-stream' }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'prefs.ini';
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-const copied = ref<'command' | 'line'>();
-async function copy(what: 'command' | 'line') {
-  const done = await copyText(what === 'command' ? command.value : SHIP_TEXT_LINE);
-  copied.value = done ? what : undefined;
-  setTimeout(() => (copied.value = undefined), 2000);
+const copied = ref(false);
+async function copy() {
+  copied.value = await copyText(SHIP_TEXT_LINE);
+  setTimeout(() => (copied.value = false), 2000);
 }
 </script>
 
@@ -131,9 +94,6 @@ async function copy(what: 'command' | 'line') {
   align-items: center;
   gap: var(--s4);
 }
-.file {
-  display: none;
-}
 code {
   color: var(--muted);
   font-size: var(--t-sm);
@@ -146,30 +106,27 @@ code.off {
   color: var(--muted);
   font-size: var(--t-sm);
 }
+.bad {
+  color: var(--warn);
+}
 summary {
   cursor: pointer;
 }
 details > * {
   margin: var(--s3) 0;
 }
-p {
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s2) var(--s4);
+}
+dd {
   margin: 0;
 }
-pre {
-  max-height: 120px;
-  overflow: auto;
-  padding: var(--s3);
-  border: 1px solid var(--line-soft);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+ol {
+  padding-left: 1.5em;
 }
-.profile {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  white-space: nowrap;
-}
-.profile :deep(.n-input) {
-  width: 110px;
+p {
+  margin: 0;
 }
 </style>

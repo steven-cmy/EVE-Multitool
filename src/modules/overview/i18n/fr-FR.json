@@ -177,20 +177,25 @@
     },
     "shipText": {
       "toggle": "Toujours afficher le texte des vaisseaux",
-      "open": "Ouvrir prefs.ini",
-      "save": "Télécharger le prefs.ini modifié",
+      "pick": "Choisir prefs.ini",
+      "unlink": "Arrêter la synchronisation",
+      "status": {
+        "none": "Aucun fichier choisi ; l’option n’agit que sur l’aperçu.",
+        "linked": "Synchronisé avec le prefs.ini choisi. L’option y écrit directement.",
+        "saved": "Écrit dans prefs.ini. Redémarrez le client pour l’appliquer.",
+        "notOpened": "Aucun fichier n’a été ouvert. Les navigateurs interdisent aux pages web d’ouvrir des fichiers dans les dossiers système, dont l’emplacement par défaut. Modifiez-le à la main comme indiqué ci-dessous ; l’option n’agit que sur l’aperçu.",
+        "wrong": "Ce fichier ne ressemble pas au prefs.ini du client ; il n’est pas synchronisé et l’option n’agit que sur l’aperçu.",
+        "failed": "La lecture ou l’écriture de prefs.ini a échoué, la synchronisation est arrêtée. Modifiez-le à la main comme indiqué ci-dessous ; l’option n’agit que sur l’aperçu.",
+        "unsupported": "Ce navigateur ne peut pas modifier de fichier directement (Chrome et Edge le peuvent). Modifiez-le à la main comme indiqué ci-dessous ; l’option n’agit que sur l’aperçu."
+      },
+      "how": "Emplacement du fichier et modification à la main",
+      "where": "Ce sont les emplacements par défaut ; la partie « … » dépend du dossier d’installation. Chaque profil du lanceur a son dossier settings_nom ; modifiez celui que vous utilisez.",
+      "close": "Fermez tous les clients du jeu, sinon le client risque d’écraser la modification.",
+      "edit": "Ouvrez prefs.ini dans un éditeur de texte. Pour activer l’option, ajoutez cette ligne à la fin ; pour la désactiver, supprimez-la :",
       "copy": "Copier cette ligne",
       "copied": "Copié",
-      "changed": "Modifié, pas encore téléchargé.",
-      "same": "Identique au fichier.",
-      "wrong": "Ce fichier ne ressemble pas au prefs.ini du client ; il n’a pas été lu.",
-      "how": "Où se trouve cette option et comment la changer",
-      "where": "Elle n’est pas dans le fichier de vue d’ensemble, mais dans le prefs.ini de chaque profil du client. Les navigateurs interdisent aux pages web d’écraser des fichiers à cet endroit :",
-      "warning": "Le jeu ne prend pas officiellement en charge cette option, et autant de texte peut faire baisser les images par seconde dans une bataille de flottes. Le fichier est lu uniquement dans votre navigateur et n’est pas conservé.",
-      "command": "Copier la commande PowerShell",
-      "profile": "Profil du client",
-      "run": "Fermez le jeu, collez la commande dans PowerShell et exécutez-la. Elle ajoute ou retire la ligne selon l’option ci-dessus et garde un prefs.ini.bak.",
-      "manual": "Vous préférez le faire à la main ? Ouvrez prefs.ini, téléchargez le fichier modifié et remplacez l’original, ou ajoutez vous-même la ligne à la fin."
+      "restart": "Enregistrez le fichier et lancez le client.",
+      "warning": "Le jeu ne prend pas officiellement en charge cette option, et autant de texte peut faire baisser les images par seconde dans une bataille de flottes. Le fichier est lu et écrit uniquement dans votre navigateur, jamais envoyé."
     },
     "error": {
       "tooLarge": "Le fichier est trop volumineux pour être un export d'aperçu.",

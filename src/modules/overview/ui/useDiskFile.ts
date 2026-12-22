@@ -1,15 +1,6 @@
 import { computed, ref, shallowRef, type ComputedRef, type Ref } from 'vue';
 import { serializeProfile, type OverviewProfile } from '@/modules/overview/domain/profile';
-
-type OpenPicker = (options: object) => Promise<FileSystemFileHandle[]>;
-
-const openPicker = (): OpenPicker | undefined =>
-  typeof window === 'undefined'
-    ? undefined
-    : (window as unknown as { showOpenFilePicker?: OpenPicker }).showOpenFilePicker;
-
-/** Chrome / Edge 能把改动写回选中的文件；其他浏览器只能下载 */
-export const canSaveInPlace = (): boolean => typeof openPicker() === 'function';
+import { pickFile } from './filePicker';
 
 export interface DiskFile {
   /** 正在编辑的磁盘文件名；没有就只能导出 */
@@ -30,19 +21,11 @@ export function useDiskFile(profile: Ref<OverviewProfile | undefined>): DiskFile
   const saved = shallowRef<OverviewProfile>();
   const saving = ref(false);
 
-  async function pick() {
-    try {
-      const [picked] = await openPicker()!({
-        startIn: 'documents',
-        types: [{ description: 'YAML', accept: { 'text/yaml': ['.yaml', '.yml'] } }],
-      });
-      return picked;
-    } catch (error) {
-      // 用户取消了选择
-      if ((error as DOMException).name === 'AbortError') return undefined;
-      throw error;
-    }
-  }
+  const pick = () =>
+    pickFile({
+      startIn: 'documents',
+      types: [{ description: 'YAML', accept: { 'text/yaml': ['.yaml', '.yml'] } }],
+    });
 
   function bind(next: FileSystemFileHandle | undefined, text = '') {
     handle.value = next;
