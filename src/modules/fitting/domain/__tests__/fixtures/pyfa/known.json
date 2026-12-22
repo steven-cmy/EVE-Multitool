@@ -69,15 +69,13 @@
   "capState": "capacitor-model"
  },
  "w-space-140664831#base": {
-  "capState": "capacitor-model",
-  "weaponVolley": "spool-volley"
+  "capState": "capacitor-model"
  },
  "w-space-140664831#v1": {
   "capState": "capacitor-model"
  },
  "w-space-140664831#v2": {
-  "capState": "capacitor-model",
-  "weaponVolley": "spool-volley"
+  "capState": "capacitor-model"
  },
  "w-space-140614195#v1": {
   "capState": "capacitor-model"
@@ -101,23 +99,17 @@
  "nullsec-131644627#base": {
   "ehp.armor": "pyfa-rah-approx",
   "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
   "erep.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
  "nullsec-131644627#v1": {
   "maxSpeed": "doomsday-speed",
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-131644627#v2": {
   "maxSpeed": "doomsday-speed",
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-134566096#base": {
   "capState": "capacitor-model"
@@ -213,9 +205,7 @@
   "capState": "capacitor-model"
  },
  "nullsec-138859512#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-138859512#v1": {
   "capState": "capacitor-model"
@@ -335,39 +325,21 @@
   "capState": "capacitor-model"
  },
  "nullsec-115310977#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-115310977#v1": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat"
  },
  "nullsec-115310977#v2": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
- },
- "w-space-140452158#base": {
-  "weaponVolley": "spool-volley"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat"
  },
  "w-space-140452158#v1": {
   "capState": "capacitor-model"
  },
- "w-space-140030614#base": {
-  "weaponVolley": "spool-volley"
- },
- "w-space-140030614#v1": {
-  "weaponVolley": "spool-volley"
- },
- "w-space-139896741#base": {
-  "weaponVolley": "spool-volley"
- },
  "w-space-139896741#v1": {
-  "capState": "capacitor-model",
-  "weaponVolley": "spool-volley"
- },
- "w-space-139896741#v2": {
-  "weaponVolley": "spool-volley"
+  "capState": "capacitor-model"
  },
  "w-space-140372639#base": {
   "capState": "capacitor-model"
@@ -383,50 +355,28 @@
   "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
- "nullsec-140640510#base": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
- },
- "nullsec-140640510#v1": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
- },
  "nullsec-140640510#v2": {
-  "maxSpeed": "doomsday-speed",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "maxSpeed": "doomsday-speed"
  },
  "nullsec-139241799#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-139241799#v1": {
   "capState": "capacitor-model"
  },
  "nullsec-139241799#v2": {
   "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
-  "weaponVolley": "lance-ticks"
- },
- "nullsec-137859669#base": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
- },
- "nullsec-137859669#v1": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat",
+  "weaponVolley": "siege-overheat"
  },
  "nullsec-137859669#v2": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
-  "weaponVolley": "lance-ticks"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat",
+  "weaponVolley": "siege-overheat"
  },
  "nullsec-140659589#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "w-space-138266102#base": {
   "signatureRadius": "mjd-stacking"
@@ -442,8 +392,6 @@
   "ehp.hull": "emergency-hull-energizer",
   "maxSpeed": "doomsday-speed",
   "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
   "res.hull.em": "emergency-hull-energizer",
   "res.hull.thermal": "emergency-hull-energizer",
   "res.hull.kinetic": "emergency-hull-energizer",
@@ -454,9 +402,7 @@
  },
  "nullsec-131784964#v2": {
   "maxSpeed": "doomsday-speed",
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "highsec-140668790#base": {
   "capState": "capacitor-model"
@@ -492,26 +438,18 @@
  },
  "nullsec-140683033#base": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140683033#v1": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140683033#v2": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140682856#base": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140682856#v1": {
   "signatureRadius": "mjfg-signature",
@@ -519,9 +457,7 @@
  },
  "nullsec-140682856#v2": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140676645#base": {
   "signatureRadius": "mjfg-signature",
@@ -533,53 +469,31 @@
   "capState": "capacitor-model"
  },
  "nullsec-140666850#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140666850#v1": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140666850#v2": {
   "capState": "capacitor-model"
  },
  "lowsec-140645910#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
- },
- "lowsec-140645910#v1": {
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "lowsec-140645910#v2": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "lowsec-140645670#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "lowsec-140645670#v1": {
   "capState": "capacitor-model"
  },
  "lowsec-140645338#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "lowsec-140645338#v1": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
- },
- "lowsec-140645338#v2": {
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "w-space-140165400#base": {
   "signatureRadius": "mjfg-signature"
@@ -719,99 +633,71 @@
  "nullsec-137466402#base": {
   "ehp.armor": "pyfa-rah-approx",
   "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
   "erep.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
  "nullsec-137466402#v2": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
-  "weaponVolley": "lance-ticks"
- },
- "nullsec-137193474#base": {
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat",
+  "weaponVolley": "siege-overheat"
  },
  "nullsec-137193474#v1": {
   "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
-  "weaponVolley": "lance-ticks"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat",
+  "weaponVolley": "siege-overheat"
  },
  "nullsec-137193474#v2": {
-  "maxSpeed": "doomsday-speed",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "maxSpeed": "doomsday-speed"
  },
  "nullsec-136305962#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-136305962#v1": {
   "capStable": "capacitor-model",
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-135974471#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-135974471#v2": {
   "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks",
-  "weaponVolley": "lance-ticks"
+  "weaponDps": "siege-overheat",
+  "weaponDpsReload": "siege-overheat",
+  "weaponVolley": "siege-overheat"
  },
  "nullsec-134335782#base": {
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-134335782#v1": {
   "maxSpeed": "doomsday-speed",
-  "capState": "capacitor-model",
-  "weaponDps": "lance-ticks",
-  "weaponDpsReload": "lance-ticks"
+  "capState": "capacitor-model"
  },
  "nullsec-134335782#v2": {
   "capState": "capacitor-model"
  },
  "nullsec-140660361#base": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140660361#v1": {
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140660361#v2": {
   "capState": "capacitor-model"
  },
  "nullsec-140660282#base": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140660282#v1": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "nullsec-140660282#v2": {
   "signatureRadius": "mjfg-signature",
-  "capState": "capacitor-model",
-  "weaponDps": "reactivation-delay",
-  "weaponDpsReload": "reactivation-delay"
+  "capState": "capacitor-model"
  },
  "lowsec-140655239#base": {
   "capState": "capacitor-model"
@@ -1203,16 +1089,13 @@
   "powerUsed": "pyfa-rounding"
  },
  "abyssal-140683712#base": {
-  "capState": "capacitor-model",
-  "weaponVolley": "spool-volley"
+  "capState": "capacitor-model"
  },
  "abyssal-140683712#v1": {
-  "capState": "capacitor-model",
-  "weaponVolley": "spool-volley"
+  "capState": "capacitor-model"
  },
  "abyssal-140683712#v2": {
-  "capState": "capacitor-model",
-  "weaponVolley": "spool-volley"
+  "capState": "capacitor-model"
  },
  "abyssal-140682997#base": {
   "capState": "capacitor-model"

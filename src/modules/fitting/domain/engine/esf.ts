@@ -11,6 +11,7 @@ import wasmInit, {
   type Fit as EsfFit,
   type FitItem,
 } from '@eveshipfit/dogma-engine';
+import { NO_CORRECTION, type DpsCorrection } from './dpsCorrections';
 import { ATTRIBUTES, esfAttribute } from './esfAttributes';
 
 /**
@@ -384,6 +385,42 @@ export interface FitStats {
   withReload: { total: number; weapon: number; fighter: number };
 }
 
+/**
+ * 舰船总 DPS 包含武器 + 已放出无人机 + 舰载机；武器部分 = 总数减去无人机和舰载机。
+ * 引擎计入换弹的总数里，舰载机只算了主攻击，所以总数按各部分重新相加。
+ */
+function dpsStats(
+  derived: (name: Parameters<typeof esfAttribute>[0]) => number,
+  correction: DpsCorrection,
+): Pick<FitStats, 'weaponDps' | 'weaponVolley' | 'droneDps' | 'fighterDps' | 'totalVolley' | 'withReload'> {
+  const droneDps = derived('droneDamagePerSecond');
+  const fighterDps = derived('fighterDamagePerSecond');
+  const weaponDps = Math.max(
+    0,
+    derived('damagePerSecondWithoutReload') - droneDps - fighterDps + correction.dps,
+  );
+  const weaponWithReload = Math.max(
+    0,
+    derived('damagePerSecondWithReload') -
+      droneDps -
+      correction.fighterReloadFromEngine +
+      correction.dpsWithReload,
+  );
+  const volley = derived('damageAlpha') + correction.volley;
+  return {
+    weaponDps,
+    weaponVolley: volley,
+    droneDps,
+    fighterDps,
+    totalVolley: volley,
+    withReload: {
+      total: weaponWithReload + droneDps + correction.fighterReload,
+      weapon: weaponWithReload,
+      fighter: correction.fighterReload,
+    },
+  };
+}
+
 /** 把 UI 的 0..1 比例归一化；全 0 返回 undefined（使用引擎默认）。 */
 function normalizeProfile(profile?: DamageProfile): Required<DamageProfile> | undefined {
   if (!profile) {
@@ -410,8 +447,8 @@ function normalizeProfile(profile?: DamageProfile): Required<DamageProfile> | un
 export function readStats(
   calculation: Calculation,
   damageProfile?: DamageProfile,
-  /** 舰载机计入换弹的 DPS：引擎只在单个中队上给出，由调用方按装配汇总 */
-  fighterReloadDps = 0,
+  /** 引擎 DPS 的补正（见 dpsCorrections.ts），由调用方按装配算好传入 */
+  correction: DpsCorrection = NO_CORRECTION,
 ): FitStats {
   const attr = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
   const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
@@ -566,24 +603,6 @@ export function readStats(
       launcher: attr(ATTRIBUTES.launcherSlots),
       fighterTubes: attr(2216),
     },
-    // 舰船总 DPS 包含武器 + 已放出无人机 + 舰载机
-    weaponDps: Math.max(
-      0,
-      derived('damagePerSecondWithoutReload') -
-        derived('droneDamagePerSecond') -
-        derived('fighterDamagePerSecond'),
-    ),
-    weaponVolley: derived('damageAlpha'),
-    droneDps: derived('droneDamagePerSecond'),
-    fighterDps: derived('fighterDamagePerSecond'),
-    totalVolley: derived('damageAlpha'),
-    withReload: {
-      total: derived('damagePerSecondWithReload'),
-      weapon: Math.max(
-        0,
-        derived('damagePerSecondWithReload') - derived('droneDamagePerSecond') - fighterReloadDps,
-      ),
-      fighter: fighterReloadDps,
-    },
+    ...dpsStats(derived, correction),
   };
 }

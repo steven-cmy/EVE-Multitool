@@ -202,10 +202,10 @@ function categorize(entry: PyfaCase, field: string, expected: number, value: num
     if (has(/Micro Jump Drive/)) return 'mjd-stacking';
   }
   if (/^weapon/.test(field)) {
+    if (has(/Siege Module/) && overheated) return 'siege-overheat';
     if (has(/Disruptive Lance/)) return 'lance-ticks';
     if (has(/Defender Launcher|Bomb Launcher/)) return 'reactivation-delay';
     if (has(/Entropic Disintegrator/) && field === 'weaponVolley') return 'spool-volley';
-    if (has(/Siege Module/) && overheated) return 'siege-overheat';
   }
   if (field === 'maxSpeed' && has(/Disruptive Lance|Doomsday/)) return 'doomsday-speed';
   if (field === 'maxSpeed' && has(/Cloak/)) return 'cloak-mwd-speed';
@@ -229,8 +229,9 @@ describe('PyFa 对拍', () => {
         const expected = entry.expected[index] ?? null;
         const value = actual(stats, field);
         if (!same(expected, value)) {
+          // 重写 known.json 时重新归类；平时沿用登记的类别
           const category =
-            known[entry.id]?.[field] ??
+            (process.env.PYFA_UPDATE ? undefined : known[entry.id]?.[field]) ??
             categorize(entry, field, Number(expected ?? 0), Number(value));
           (found[entry.id] ??= {})[field] = category;
           details.push(`${entry.id} ${field}: pyfa ${String(expected)} ours ${String(value)} [${category}]`);
@@ -256,4 +257,26 @@ describe('PyFa 对拍', () => {
     expect(fixed, '已经一致了，请从 known.json 删除').toEqual([]);
     // 单独跑约 3 秒，全量并行时会慢很多
   }, 120_000);
+});
+
+describe('舰载机计入换弹的 DPS', () => {
+  // PyFa 的 DPS 比较里不含舰载机换弹，单独记几个它算出的值（全 5 技能）
+  const cases: [string, number, number][] = [
+    ['[Nidhoggur, t]\n\nEinherji II x6\n', 521.0758928571429, 398.96776018099547],
+    ['[Thanatos, t]\n\nFighter Support Unit I\n\nTemplar II x6\n', 580.2525845864661, 438.74206255879585],
+    ['[Nyx, t]\n\nMantis II x3\n', 1790.9912109375, 1502.9296875],
+    ['[Nyx, t]\n\nCyclops II x3\n', 1875.392578125, 1573.7560096153848],
+  ];
+  const all5 = Object.fromEntries(fixture.skillIDs.map((id) => [id, 5]));
+
+  it.each(cases)('%s', (eft, dps, withReload) => {
+    const { fit, launched } = normalizeBays(post_load({ ...load_eft(eft), character: { skills: all5 } }));
+    const { stats } = computeFit(fit, {
+      fighters: Object.entries(launched).map(([typeID, count]) => ({ typeID: Number(typeID), count })),
+      validate: false,
+    });
+    expect(stats.fighterDps).toBeCloseTo(dps, 3);
+    expect(stats.withReload.fighter).toBeCloseTo(withReload, 3);
+    expect(stats.withReload.total).toBeCloseTo(withReload, 3);
+  });
 });
