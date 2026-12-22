@@ -254,5 +254,6 @@ describe('PyFa 对拍', () => {
     );
     expect(unexpected, '新出现的不一致').toEqual([]);
     expect(fixed, '已经一致了，请从 known.json 删除').toEqual([]);
-  });
+    // 单独跑约 3 秒，全量并行时会慢很多
+  }, 120_000);
 });
