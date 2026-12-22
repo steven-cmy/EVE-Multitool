@@ -29,7 +29,8 @@
       "presets": "Ajustes",
       "appearance": "Colores de estado",
       "labels": "Etiquetas de naves",
-      "columns": "Columnas"
+      "columns": "Columnas",
+      "options": "Otras opciones"
     },
     "tabs": {
       "hint": "Cada pestaña usa un ajuste para la lista y otro para los corchetes en el espacio. Máximo {max} pestañas.",
@@ -173,7 +174,10 @@
       "why": {
         "type": "Oculto: su grupo no está marcado en el ajuste",
         "state": "Oculto: uno de sus estados está filtrado"
-      }
+      },
+      "broadcast": "(transmisión)",
+      "locked": "Fijar {name}",
+      "combatNote": "La vista previa supone un alcance de fijación de {range} km. En el juego los enlaces de módulos solo aparecen al apuntar a un módulo; aquí se dibujan siempre."
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",
@@ -211,6 +215,33 @@
       "pve": "PvE",
       "travel": "Viaje",
       "mining": "Minería"
+    },
+    "option": {
+      "hint": "Estos interruptores están al final del archivo de vista general y viajan con él. Lo que no figura en el archivo usa el valor del juego.",
+      "group": {
+        "targets": "Categorías y objetivos",
+        "list": "Lista de la vista general",
+        "marks": "Etiquetas de color y texto de naves"
+      },
+      "targetCrosshair": "Mostrar punto de mira (líneas de objetivo)",
+      "showBiggestDamageDealers": "Mostrar indicaciones de daño",
+      "showModuleHairlines": "Mostrar enlaces de módulos activos",
+      "showInTargetRange": "Mostrar categorías dentro del alcance",
+      "showCategoryInTargetRange_6": "Naves",
+      "showCategoryInTargetRange_11": "PNJ",
+      "showCategoryInTargetRange_18": "Drones (no tripulados)",
+      "overviewBroadcastsToTop": "Mover arriba las entradas con transmisiones",
+      "useSmallColorTags": "Usar etiquetas de color pequeñas",
+      "useSmallText": "Usar letra pequeña",
+      "applyToStructures": "Aplicar también a estructuras",
+      "applyToOtherObjects": "Aplicar también a otros objetos del espacio",
+      "hideCorpTicker": "Ocultar código de la corporación si el piloto está en una alianza",
+      "about": {
+        "targetCrosshair": "Líneas horizontales y verticales desde el objetivo fijado hasta los bordes de la pantalla.",
+        "showBiggestDamageDealers": "Un brillo rojo alrededor de los cinco objetos que más daño te hacen.",
+        "showModuleHairlines": "Une el módulo, el objeto y la barra de objetivos mientras apuntas a un módulo.",
+        "showInTargetRange": "Pequeñas marcas alrededor de los objetos dentro de tu alcance de fijación."
+      }
     }
   }
 }

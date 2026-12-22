@@ -29,7 +29,8 @@
       "presets": "Préréglages",
       "appearance": "Couleurs d'état",
       "labels": "Étiquettes de vaisseau",
-      "columns": "Colonnes"
+      "columns": "Colonnes",
+      "options": "Autres options"
     },
     "tabs": {
       "hint": "Chaque onglet utilise un préréglage pour la liste et un pour les marqueurs dans l'espace. {max} onglets au maximum.",
@@ -173,7 +174,10 @@
       "why": {
         "type": "Masqué : son groupe n’est pas coché dans le préréglage",
         "state": "Masqué : un de ses états est filtré"
-      }
+      },
+      "broadcast": "(transmission)",
+      "locked": "Verrouiller {name}",
+      "combatNote": "L’aperçu suppose une portée de verrouillage de {range} km. En jeu, les liens de module n’apparaissent que lorsque vous pointez un module ; ici, ils sont toujours tracés."
     },
     "shipText": {
       "toggle": "Toujours afficher le texte des vaisseaux",
@@ -211,6 +215,33 @@
       "pve": "PvE",
       "travel": "Voyage",
       "mining": "Minage"
+    },
+    "option": {
+      "hint": "Ces options se trouvent à la fin du fichier de vue d’ensemble et sont transmises avec lui. Ce qui n’y figure pas suit la valeur par défaut du jeu.",
+      "group": {
+        "targets": "Symboles et cibles",
+        "list": "Liste de la vue d’ensemble",
+        "marks": "Balises colorées et texte des vaisseaux"
+      },
+      "targetCrosshair": "Afficher le réticule de visée (lignes de cible)",
+      "showBiggestDamageDealers": "Afficher les indications de dégâts",
+      "showModuleHairlines": "Afficher les liens de module actifs",
+      "showInTargetRange": "Afficher les symboles de cible à portée",
+      "showCategoryInTargetRange_6": "Vaisseaux",
+      "showCategoryInTargetRange_11": "PNJ",
+      "showCategoryInTargetRange_18": "Drones de combat",
+      "overviewBroadcastsToTop": "Placer les entrées avec des transmissions en haut de liste",
+      "useSmallColorTags": "Utiliser des petites balises colorées",
+      "useSmallText": "Utiliser une petite police",
+      "applyToStructures": "Appliquer également aux structures",
+      "applyToOtherObjects": "Appliquer à d’autres objets spatiaux",
+      "hideCorpTicker": "Masquer l’indicatif de corporation si le pilote fait partie d’une alliance",
+      "about": {
+        "targetCrosshair": "Lignes horizontales et verticales allant de la cible verrouillée aux bords de l’écran.",
+        "showBiggestDamageDealers": "Un halo rouge autour des cinq objets qui vous infligent le plus de dégâts.",
+        "showModuleHairlines": "Relie le module, l’objet et la barre des cibles quand vous pointez un module.",
+        "showInTargetRange": "Petites marques autour des objets à portée de verrouillage."
+      }
     }
   }
 }

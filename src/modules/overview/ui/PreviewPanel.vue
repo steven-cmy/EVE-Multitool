@@ -25,7 +25,7 @@
       </div>
       <p v-if="list.kind === 'unknown'" class="hint inside">{{ $t('overview.preview.builtin') }}</p>
       <div class="scroll">
-        <table>
+        <table :class="{ small: option('useSmallText') }">
           <thead>
             <tr>
               <th v-for="column in columns" :key="column" :class="{ num: NUMERIC.has(column) }">
@@ -58,11 +58,18 @@
                   <ColorTag
                     v-if="row.flag"
                     class="flag"
+                    :class="{ small: option('useSmallColorTags') }"
                     v-bind="row.flag"
+                    :small="option('useSmallColorTags')"
                     :title="stateName(row.flag.state)"
                   />
                 </span>
-                <span v-else class="cell">{{ cell(row.object, column) }}</span>
+                <span v-else class="cell"
+                  >{{ cell(row.object, column)
+                  }}<small v-if="column === 'NAME' && combat.broadcasting.includes(row.object.id)">
+                    {{ $t('overview.preview.broadcast') }}</small
+                  ></span
+                >
               </td>
             </tr>
           </tbody>
@@ -82,9 +89,25 @@
       >
       <code>bracket: {{ tab?.bracket ?? 'null' }}</code>
     </div>
+    <div class="switches">
+      <n-checkbox
+        :checked="option('targetCrosshair')"
+        @update:checked="(on: boolean) => edit((draft) => setOption(draft, 'targetCrosshair', on))"
+        >{{ $t('overview.option.targetCrosshair') }}</n-checkbox
+      >
+      <code>targetCrosshair: {{ option('targetCrosshair') }}</code>
+    </div>
     <ShipTextToggle v-model:on="shipText" />
     <p v-if="space.kind === 'unknown'" class="hint">{{ $t('overview.preview.builtin') }}</p>
     <div class="space">
+      <SpaceOverlay
+        :locked="pick(combat.locked)"
+        :active-id="activeTarget"
+        :crosshair="option('targetCrosshair')"
+        :hairlines="option('showModuleHairlines')"
+        :damage="option('showBiggestDamageDealers') ? pick(combat.damage) : []"
+        :in-range="inRange"
+      />
       <button
         v-for="row in spaceRows"
         :key="row.object.id"
@@ -99,7 +122,13 @@
       >
         <span class="icon">
           <BracketIcon :icon="row.object.icon" :hostile="row.object.kind === 'npc'" />
-          <ColorTag v-if="row.flag" class="flag" v-bind="row.flag" />
+          <ColorTag
+            v-if="row.flag"
+            class="flag"
+            :class="{ small: option('useSmallColorTags') }"
+            v-bind="row.flag"
+            :small="option('useSmallColorTags')"
+          />
         </span>
         <span v-if="hasText(row.object)" class="text" :class="{ left: row.object.x > 70 }">
           <OverviewMarkup :text="labelOf(row.object)" />
@@ -108,6 +137,9 @@
     </div>
 
     <div v-if="selected" class="states">
+      <n-checkbox :checked="combat.locked.includes(selected.id)" @update:checked="setLocked">{{
+        $t('overview.preview.locked', { name: selected.pilot ?? typeName(selected) })
+      }}</n-checkbox>
       <span>{{
         $t('overview.preview.statesOf', { name: selected.pilot ?? typeName(selected) })
       }}</span>
@@ -121,6 +153,7 @@
         @update:value="setStates"
       />
     </div>
+    <p class="hint">{{ $t('overview.preview.combatNote', { range: LOCK_RANGE / 1000 }) }}</p>
     <p class="hint">{{ $t('overview.preview.note') }}</p>
   </aside>
 </template>
@@ -140,14 +173,23 @@ import {
   visibleColumns,
   type Verdict,
 } from '@/modules/overview/domain/preview';
+import { optionOn, setOption, type OptionKey } from '@/modules/overview/domain/options';
 import { BRACKET_SHOW_ALL, type OverviewProfile } from '@/modules/overview/domain/profile';
-import { buildBattle, SAMPLES, type SampleObject } from '@/modules/overview/domain/samples';
+import {
+  battleCombat,
+  buildBattle,
+  SAMPLES,
+  SMALL_COMBAT,
+  type SampleObject,
+} from '@/modules/overview/domain/samples';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import BracketIcon from './BracketIcon.vue';
 import ColorTag from './ColorTag.vue';
 import OverviewMarkup from './OverviewMarkup.vue';
 import ShipTextToggle from './ShipTextToggle.vue';
+import SpaceOverlay from './SpaceOverlay.vue';
+import type { Edit } from './useEditor';
 import type { Groups } from './useGroups';
 import type { ShowAll } from './useShowAll';
 
@@ -156,6 +198,7 @@ const props = defineProps<{
   active: number;
   groups: Groups;
   showAll: ShowAll;
+  edit: Edit;
 }>();
 const emit = defineEmits<{ activate: [index: number] }>();
 const { t, te } = useI18n();
@@ -179,6 +222,41 @@ const selectedID = ref<string | undefined>('war');
 const hoveredID = ref<string>();
 watch(scene, (next) => (selectedID.value = next === 'small' ? 'war' : 'ship-0'));
 const showHidden = ref(false);
+
+const option = (key: OptionKey) => optionOn(props.profile, key);
+
+/** 每个场景里锁定了谁、谁在打你、谁在广播 */
+const combats = ref({
+  small: structuredClone(SMALL_COMBAT),
+  battle: battleCombat(scenes.value.battle),
+});
+const combat = computed(() => combats.value[scene.value]);
+/** 当前目标：最后选中过的那个锁定对象 */
+const lastTarget = ref<string>();
+watch(selectedID, (id) => {
+  if (id && combat.value.locked.includes(id)) lastTarget.value = id;
+});
+const activeTarget = computed(() =>
+  lastTarget.value && combat.value.locked.includes(lastTarget.value)
+    ? lastTarget.value
+    : combat.value.locked[0],
+);
+function setLocked(on: boolean) {
+  const id = selectedID.value;
+  if (!id) return;
+  combat.value.locked = combat.value.locked.filter((item) => item !== id);
+  if (!on) return;
+  combat.value.locked.push(id);
+  lastTarget.value = id;
+}
+
+/** 假想的锁定距离（米） */
+const LOCK_RANGE = 35_000;
+const RANGE_OPTION: Partial<Record<SampleObject['kind'], OptionKey>> = {
+  ship: 'showCategoryInTargetRange_6',
+  npc: 'showCategoryInTargetRange_11',
+  drone: 'showCategoryInTargetRange_18',
+};
 
 const SHIP_TEXT_STORE = 'overview-ship-text';
 const CAPSULE_GROUP = 29;
@@ -212,16 +290,36 @@ const rows = computed(() =>
     }),
   })),
 );
+const broadcastRank = (row: { object: SampleObject }) =>
+  Number(combat.value.broadcasting.includes(row.object.id));
 const listRows = computed(() =>
   rows.value
     .filter((row) => showHidden.value || !isHidden(row.listed))
-    .sort((a, b) => a.object.distance - b.object.distance),
+    .sort(
+      (a, b) =>
+        (option('overviewBroadcastsToTop') ? broadcastRank(b) - broadcastRank(a) : 0) ||
+        a.object.distance - b.object.distance,
+    ),
 );
 /** 近的画在远的上面 */
 const spaceRows = computed(() =>
   rows.value
     .filter((row) => !isHidden(row.inSpace))
     .sort((a, b) => b.object.distance - a.object.distance),
+);
+
+/** 只取太空里有 bracket 的对象，顺序按给定的编号 */
+const pick = (ids: readonly string[]) =>
+  ids.flatMap((id) => spaceRows.value.find((row) => row.object.id === id)?.object ?? []);
+const inRange = computed(() =>
+  option('showInTargetRange')
+    ? spaceRows.value
+        .map((row) => row.object)
+        .filter((object) => {
+          const key = RANGE_OPTION[object.kind];
+          return key !== undefined && option(key) && object.distance <= LOCK_RANGE;
+        })
+    : [],
 );
 
 /** bracket 旁的文字：舰船按“舰船文字”设置，其他对象是名称；后面跟着距离，沿用文字里没有关闭的样式 */
@@ -385,6 +483,19 @@ tr.hidden {
   position: absolute;
   top: 7px;
   left: 8px;
+}
+table.small {
+  font-size: 11px;
+}
+table.small tbody tr {
+  height: 19px;
+}
+.cell small {
+  color: #8f9396;
+}
+.flag.small {
+  top: 10px;
+  left: 10px;
 }
 .switches {
   display: flex;

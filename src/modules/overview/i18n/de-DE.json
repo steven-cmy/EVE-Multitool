@@ -29,7 +29,8 @@
       "presets": "Voreinstellungen",
       "appearance": "Statusfarben",
       "labels": "Schiffsbeschriftung",
-      "columns": "Spalten"
+      "columns": "Spalten",
+      "options": "Weitere Optionen"
     },
     "tabs": {
       "hint": "Jeder Tab nutzt eine Voreinstellung für die Liste und eine für die Klammern im All. Höchstens {max} Tabs.",
@@ -173,7 +174,10 @@
       "why": {
         "type": "Ausgeblendet: Gruppe in der Voreinstellung nicht gewählt",
         "state": "Ausgeblendet: einer seiner Zustände wird ausgefiltert"
-      }
+      },
+      "broadcast": "(Meldung)",
+      "locked": "{name} erfassen",
+      "combatNote": "Die Vorschau nimmt {range} km Zielerfassungsreichweite an. Im Spiel erscheinen Modulverbindungen nur, solange du auf ein Modul zeigst; hier sind sie immer zu sehen."
     },
     "shipText": {
       "toggle": "Schiffstext immer zeigen",
@@ -211,6 +215,33 @@
       "pve": "PvE",
       "travel": "Reisen",
       "mining": "Bergbau"
+    },
+    "option": {
+      "hint": "Diese Schalter stehen am Ende der Übersichtsdatei und werden mit ihr übertragen. Was nicht in der Datei steht, folgt der Spielvorgabe.",
+      "group": {
+        "targets": "Klammern und Ziele",
+        "list": "Übersichtsliste",
+        "marks": "Farbmarkierungen und Schiffstext"
+      },
+      "targetCrosshair": "Fadenkreuz anzeigen (Ziellinien)",
+      "showBiggestDamageDealers": "Schadensangaben anzeigen",
+      "showModuleHairlines": "Links für aktive Module anzeigen",
+      "showInTargetRange": "In-Range-Klammern anzeigen",
+      "showCategoryInTargetRange_6": "Schiffe",
+      "showCategoryInTargetRange_11": "NPCs (Nichtspieler)",
+      "showCategoryInTargetRange_18": "Drohnen",
+      "overviewBroadcastsToTop": "Einträge mit Nachrichten zuerst zeigen",
+      "useSmallColorTags": "Kleine Farbmarkierungen verwenden",
+      "useSmallText": "Kleine Schrift verwenden",
+      "applyToStructures": "Auch auf Strukturen anwenden",
+      "applyToOtherObjects": "Auch auf andere Objekte im Weltraum anwenden",
+      "hideCorpTicker": "Corp-Kürzel ausblenden, wenn der Pilot in einer Allianz ist",
+      "about": {
+        "targetCrosshair": "Waagerechte und senkrechte Linien vom erfassten Ziel bis zum Bildschirmrand.",
+        "showBiggestDamageDealers": "Rotes Leuchten um die fünf Objekte, die dir am meisten Schaden zufügen.",
+        "showModuleHairlines": "Verbindet Modul, Objekt und Zielleiste, solange du auf ein Modul zeigst.",
+        "showInTargetRange": "Kleine Marken um Objekte innerhalb deiner Zielerfassungsreichweite."
+      }
     }
   }
 }

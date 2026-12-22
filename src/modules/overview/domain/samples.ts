@@ -482,3 +482,34 @@ export function buildBattle(): SampleObject[] {
   );
   return objects;
 }
+
+/** 示例里的战斗情况：锁定的目标、对你伤害最高的五个对象（从高到低）、在舰队里广播的人 */
+export interface Combat {
+  locked: string[];
+  damage: string[];
+  broadcasting: string[];
+}
+
+export const SMALL_COMBAT: Combat = {
+  locked: ['war', 'criminal'],
+  damage: ['war', 'dread', 'npc'],
+  broadcasting: ['fleet'],
+};
+
+/** 会战里锁定和攻击你的都从敌方舰船里挑 */
+export function battleCombat(objects: readonly SampleObject[]): Combat {
+  const ships = (state: number) =>
+    objects.filter((item) => item.kind === 'ship' && item.states.includes(state));
+  const every = (step: number, count: number) =>
+    ships(13)
+      .filter((_, index) => index % step === 0)
+      .slice(0, count)
+      .map((item) => item.id);
+  return {
+    locked: every(11, 4),
+    damage: every(7, 5),
+    broadcasting: ships(11)
+      .slice(-1)
+      .map((item) => item.id),
+  };
+}

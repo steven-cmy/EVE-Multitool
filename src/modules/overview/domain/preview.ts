@@ -1,3 +1,4 @@
+import { optionOn } from './options';
 import { eveColorToCss } from '@/shared/eve-html/parse';
 import { appearanceKey, enabledOf, fullOrder, orderOf } from './edit';
 import {
@@ -60,11 +61,10 @@ export const hexToRgb = (hex: string): Rgb | null => {
   return [part(1), part(2), part(3)];
 };
 
-/** 色标和背景默认只给舰船和无人机；建筑和其他对象由配置末尾的开关决定（没写时建筑上色、其他不上） */
+/** 色标和背景总是用在舰船和无人机上；建筑和其他对象由“其他选项”里的开关决定 */
 export function takesMark(profile: OverviewProfile, kind: SampleKind): boolean {
-  const setting = (name: string) => profile.userSettings.find(([key]) => key === name)?.[1];
-  if (kind === 'structure') return setting('applyOnlyToShips') !== true;
-  return kind !== 'other' || setting('applyToOtherObjects') === true;
+  if (kind === 'structure') return optionOn(profile, 'applyToStructures');
+  return kind !== 'other' || optionOn(profile, 'applyToOtherObjects');
 }
 
 /** 背景在游戏里比色标暗：颜色压到 75%，再以 60% 不透明度铺在行上 */
@@ -144,9 +144,7 @@ export function shipLabelMarkup(
   object: SampleObject,
   typeName: string,
 ): string {
-  const hideCorporation = profile.userSettings.some(
-    ([key, value]) => key === 'hideCorpTicker' && value === true,
-  );
+  const hideCorporation = optionOn(profile, 'hideCorpTicker');
   return profile.shipLabelOrder
     .map((type) => {
       if (type === 'linebreak') return '\n';
