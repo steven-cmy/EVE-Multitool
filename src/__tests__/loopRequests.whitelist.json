@@ -199,6 +199,16 @@
       "file": "wormhole/ui/usePlanetNames.ts",
       "call": "getType",
       "reason": "只读固定的九种行星类型名称，不是估值；结果由 SDE 客户端缓存。"
+    },
+    {
+      "file": "map/ui/BodyPanel.vue",
+      "call": "getType",
+      "reason": "选中一颗行星时读它出产的几种 P0 原料的名称（5 种），SDE 按条读取，没有批量接口。"
+    },
+    {
+      "file": "map/ui/PlanetStats.vue",
+      "call": "getType",
+      "reason": "一个星系里行星类型的名称，已按类型合并（最多十种），SDE 按条读取，没有批量接口。"
     }
   ]
 }

@@ -28,6 +28,7 @@ exports[`路由表 > 路径与名字保持不变 1`] = `
   "/log-live -> log-live",
   "/log-room -> log-room",
   "/map -> map",
+  "/map/system/:id(\\d+)? -> system-map",
   "/market -> market",
   "/market/:marketgroupid -> market-group",
   "/mining -> mining",
