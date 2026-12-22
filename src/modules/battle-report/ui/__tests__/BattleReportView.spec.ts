@@ -80,7 +80,7 @@ vi.mock('@/modules/battle-report/domain/topologyLoader', async () => {
       buildTopology({ graph: new Map(), positions: new Map(), security: new Map() }),
   };
 });
-vi.mock('@/core/esi/celestials', () => ({
+vi.mock('@/core/sde/celestials', () => ({
   resolveCelestialNames: async () => new Map([[40408039, 'J151405 III - Moon 1']]),
 }));
 vi.mock('@/core/sde', async (original) => ({

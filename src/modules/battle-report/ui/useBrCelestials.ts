@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { resolveCelestialNames } from '@/core/esi/celestials';
+import { resolveCelestialNames } from '@/core/sde/celestials';
 
 export function useBrCelestials() {
   /** zKill 标出的最近天体/空间站的名称；按星系懒加载，取不到的不显示 */

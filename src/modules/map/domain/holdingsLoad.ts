@@ -1,15 +1,14 @@
 /**
  * 读登录角色的位置、资产、挂单、工业任务、殖民地、克隆体、合同，并定位到星系。
  * 全部走 esiAuthedGet / esiAuthedPages（遵守缓存头、ETag 和限流）；
- * 空间站→星系用公开的 `/universe/stations/{id}`，建筑用 `/universe/structures/{id}`（要读建筑名的 scope）。
+ * 空间站→星系查 SDE 的 `npcStations`，建筑用 `/universe/structures/{id}`（要读建筑名的 scope）。
  * 站点所属星系永远不变，结果存在本机，每个站点只问一次。
  */
 import { esiAuthedGet, esiAuthedPages } from '@/core/esi/authed';
-import { ESI_BASE, TENANT } from '@/core/esi/constants';
 import { getCharacterLocation } from '@/core/esi/location';
-import { esiFetch } from '@/core/esi/rateLimit';
 import type { EsiGet } from '@/core/esi/types';
 import { getStructureSystem } from '@/core/esi/structureMarket';
+import { getSdeRecord } from '@/core/sde/queries';
 import { loadMarketPrices } from './activity';
 import {
   assetLocations,
@@ -51,11 +50,9 @@ const stationSystem = async (id: number): Promise<number | undefined> => {
   const known = stationSystems.get(id);
   if (known) return known;
   try {
-    const response = await esiFetch(`${ESI_BASE}/universe/stations/${id}/?datasource=${TENANT}`);
-    if (!response.ok) return undefined;
-    const body = (await response.json()) as { system_id?: number };
-    if (body.system_id) stationSystems.set(id, body.system_id);
-    return body.system_id;
+    const system = (await getSdeRecord('npcStations', id))?.solarSystemID;
+    if (system) stationSystems.set(id, system);
+    return system;
   } catch {
     return undefined;
   }

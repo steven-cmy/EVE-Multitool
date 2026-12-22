@@ -13,5 +13,5 @@ export const TENANT = 'tranquility' as const;
 /** 规范里的接口都在这个根下 */
 export const ESI_ROOT = 'https://esi.evetech.net';
 
-/** 旧式根路径；已从规范移除的静态接口（星系、天体、空间站）只在这里还能用 */
+/** 旧式根路径，返回和规范里的同名接口一致；不要用它访问已从规范移除的接口 */
 export const ESI_BASE = `${ESI_ROOT}/latest`;

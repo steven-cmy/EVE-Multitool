@@ -108,6 +108,33 @@ export interface SdeSolarSystem {
   securityClass?: string;
   /** 不能锚定的建筑类别（席拉、破碎洞、漂流者洞带 [65]） */
   disallowedAnchorCategories?: number[];
+  /** 深渊空间没有恒星 */
+  starID?: number;
+  planetIDs?: number[];
+  stargateIDs?: number[];
+}
+
+/** 天体记录里取名用得到的字段；只有少数带专名（`uniqueName`） */
+export interface SdePlanet {
+  planetID: number;
+  solarSystemID: number;
+  /** 第几颗行星 */
+  celestialIndex: number;
+  uniqueName?: Localized;
+}
+
+/** 卫星和小行星带：`orbitID` 是所属行星，`orbitIndex` 是在这颗行星下的序号 */
+export interface SdeOrbitBody {
+  solarSystemID: number;
+  orbitID: number;
+  orbitIndex: number;
+  uniqueName?: Localized;
+}
+
+export interface SdeStargate {
+  stargateID: number;
+  solarSystemID: number;
+  destination: { solarSystemID: number; stargateID: number };
 }
 
 /** 实测 npcStations 没有名称字段 */
@@ -238,6 +265,10 @@ export interface SdeTableMap {
   dogmaUnits: SdeDogmaUnit;
   mapRegions: SdeRegion;
   mapSolarSystems: SdeSolarSystem;
+  mapPlanets: SdePlanet;
+  mapMoons: SdeOrbitBody;
+  mapAsteroidBelts: SdeOrbitBody;
+  mapStargates: SdeStargate;
   npcStations: SdeNpcStation;
   typeBonus: SdeTypeBonus;
   typeMaterials: SdeTypeMaterial;
