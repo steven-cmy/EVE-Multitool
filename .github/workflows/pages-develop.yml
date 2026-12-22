@@ -1,10 +1,11 @@
-# Simple workflow for deploying static content to GitHub Pages
-name: Deploy static content to Pages
+# GitHub Pages 只放 develop 的开发版预览；正式版由 master 的镜像自托管部署，不经过这里
+name: Deploy develop preview to Pages
 
 on:
   push:
-    branches: [master]
+    branches: [develop]
   # SDE 一般 11:00 UTC 左右发布，12:30 UTC 重新生成索引并部署
+  # 定时和手动触发只认默认分支（master）上的这份文件，所以下面显式检出 develop
   schedule:
     - cron: '30 12 * * *'
   # Allows you to run this workflow manually from the Actions tab
@@ -29,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: develop
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

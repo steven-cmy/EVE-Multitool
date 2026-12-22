@@ -64,7 +64,7 @@
 
 ## 架构总览
 
-- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站用 Docker Compose 自托管，GitHub Pages 作为备用。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
+- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站用 Docker Compose 自托管，GitHub Pages 只放 `develop` 分支的开发版预览。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
 - **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/docker/README.md](deploy/docker/README.md)，接口描述见 `contracts/openapi.json`。
 - **日志 helper**（可选，`helper/`）：运行在玩家本机的小程序，读取 EVE 游戏日志并交给日志分析工具。见 [helper/README.md](helper/README.md)。
 
@@ -133,7 +133,9 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
+`.github/workflows/pages-develop.yml` 在每次推送到 `develop` 时部署，并每天部署一次 `develop` 以更新 SDE 索引。Pages 是开发版预览，不是正式站的备用：它连接的是已发布的后端，`develop` 里需要新后端接口的功能，在后端发布之前可能不可用。
+
+GitHub 只按默认分支（`master`）上的工作流文件执行定时和手动触发。Settings → Environments → `github-pages` 的部署分支要同时允许 `develop`（推送触发）和 `master`（定时触发，构建内容仍是 `develop`）。
 
 只有它读取仓库变量：`VITE_STATUS_URL`（Settings → Secrets and variables → Actions → Variables，可选，页脚的状态页链接，不设则不显示）。镜像构建、部署、后端和 helper 不使用任何仓库变量或 secret（推送镜像用自带的 `GITHUB_TOKEN`），它们的配置放在部署环境里。
 

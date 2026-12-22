@@ -64,7 +64,7 @@ The UI is available in English, 简体中文, Deutsch, Español, Français, 日�
 
 ## Architecture
 
-- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is self-hosted with Docker Compose; GitHub Pages is the backup. It works on its own: ESI, SDE files, zKillboard, EveWho and the icon service are reachable directly from the browser. Public contract prices, all-region orders, the 24 h / 7 d kill colouring and team rooms need the backend.
+- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is self-hosted with Docker Compose; GitHub Pages only hosts a development preview of the `develop` branch. It works on its own: ESI, SDE files, zKillboard, EveWho and the icon service are reachable directly from the browser. Public contract prices, all-region orders, the 24 h / 7 d kill colouring and team rooms need the backend.
 - **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/docker/README.md](deploy/docker/README.md). API description: `contracts/openapi.json`.
 - **Log helper** (optional, `helper/`): a small local program that reads EVE game logs on the player's machine and feeds the log-analysis tool. See [helper/README.md](helper/README.md).
 
@@ -133,7 +133,9 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
+`.github/workflows/pages-develop.yml` deploys on every push to `develop`, and deploys `develop` once a day to refresh the SDE index. Pages is a development preview, not a backup of the main site: it talks to the released backend, so features on `develop` that need new backend endpoints may not work until the backend is released.
+
+GitHub runs scheduled and manual triggers only from the workflow file on the default branch (`master`). Under Settings → Environments → `github-pages`, the deployment branches must allow both `develop` (push) and `master` (schedule; the content built is still `develop`).
 
 It is the only workflow that reads a repository variable: `VITE_STATUS_URL` (Settings → Secrets and variables → Actions → Variables, optional, the footer status link; unset hides it). Image builds, deployment, the backend and the helper use no repository variables or secrets (image pushes use the built-in `GITHUB_TOKEN`); their settings live in the deployment environment.
 
