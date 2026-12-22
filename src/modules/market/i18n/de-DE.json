@@ -40,6 +40,7 @@
     "scopeGlobal": "Ein Markt für das gesamte Universum, ohne Regionen oder Handelszentren. Orderstatistik und Verlauf umfassen den ganzen Markt.",
     "scopeHub": "Auftragsstatistik: ausgewählte Station. Verlauf: gesamte Region.",
     "scopeRegion": "Auftragsstatistik und Verlauf: gesamte Region.",
+    "scopeUniverse": "Der Preisverlauf wird nur pro Region veröffentlicht, nicht für das ganze Universum. Daher wird die Region des gewählten Systems gezeigt: {region}. Für eine andere Region ein anderes System wählen.",
     "priceMethod": {
       "label": "Preisermittlung",
       "best": "Bester Preis",

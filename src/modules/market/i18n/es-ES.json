@@ -40,6 +40,7 @@
     "scopeGlobal": "Un único mercado para todo el universo, sin regiones ni centros comerciales. Las órdenes y el historial abarcan todo el mercado.",
     "scopeHub": "Estadísticas de órdenes: estación seleccionada. Historial: toda la región.",
     "scopeRegion": "Estadísticas e historial: toda la región.",
+    "scopeUniverse": "El historial solo se publica por región, no para todo el universo, así que se muestra la región del sistema elegido: {region}. Elige otro sistema para ver su región.",
     "priceMethod": {
       "label": "Método de precio",
       "best": "Mejor precio",
