@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { NSelect } from 'naive-ui';
 import { describe, expect, it, vi } from 'vitest';
+import i18n from '@/core/i18n';
 import SystemSelect from '../SystemSelect.vue';
 
 vi.mock('@/core/industry', async (original) => ({
@@ -17,7 +18,7 @@ describe('星系选择', () => {
     vi.useFakeTimers();
     const wrapper = mount(SystemSelect, {
       props: { modelValue: 30000142 },
-      global: { plugins: [createPinia()], components: { NSelect } },
+      global: { plugins: [createPinia(), i18n], components: { NSelect } },
     });
     await flushPromises();
     const select = wrapper.findComponent(NSelect);

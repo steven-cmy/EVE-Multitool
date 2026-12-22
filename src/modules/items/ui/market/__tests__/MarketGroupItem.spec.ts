@@ -77,6 +77,7 @@ describe('分组列表项', () => {
     await settle();
     const market = useMarketStore();
     market.setMode('region');
+    await settle(); // 换范围会重新取价
 
     expect(wrapper.find('a.group-item-name-link').attributes('href')).toBe('/market?type=34');
     await wrapper.find('a.group-item-name-link').trigger('click');
