@@ -40,7 +40,7 @@
     "scopeGlobal": "全宇宙统一市场，不分星域和交易中心；订单与历史都是全部市场。",
     "scopeHub": "订单统计：所选空间站；历史走势：整个星域。",
     "scopeRegion": "订单统计与历史走势：整个星域。",
-    "scopeUniverse": "历史走势：所有星域合并（{from} 至 {to}，比实时晚一天左右）。订单统计和深度：所选星系所在的星域（{region}）。",
+    "scopeUniverse": "历史走势：所有星域合并（{from} 至 {to}，比实时晚一到两天）。订单统计和深度：所选星系所在的星域（{region}）。",
     "scopeUniverseFilling": "后端正在补全全宇宙历史，目前只有 {from} 至 {to}。补完之前，这里显示所选星系所在的星域：{region}。",
     "scopeUniverseUnavailable": "暂时取不到全宇宙历史（后端不可用、版本较旧或刚开始准备数据），所以这里显示所选星系所在的星域：{region}。",
     "priceMethod": {

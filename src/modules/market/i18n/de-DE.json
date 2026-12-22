@@ -40,7 +40,7 @@
     "scopeGlobal": "Ein Markt für das gesamte Universum, ohne Regionen oder Handelszentren. Orderstatistik und Verlauf umfassen den ganzen Markt.",
     "scopeHub": "Auftragsstatistik: ausgewählte Station. Verlauf: gesamte Region.",
     "scopeRegion": "Auftragsstatistik und Verlauf: gesamte Region.",
-    "scopeUniverse": "Verlauf: alle Regionen zusammen ({from} bis {to}, etwa einen Tag verzögert). Auftragsstatistik und Tiefe: Region des gewählten Systems ({region}).",
+    "scopeUniverse": "Verlauf: alle Regionen zusammen ({from} bis {to}, ein bis zwei Tage verzögert). Auftragsstatistik und Tiefe: Region des gewählten Systems ({region}).",
     "scopeUniverseFilling": "Das Backend sammelt den universumsweiten Verlauf noch und hat bisher nur {from} bis {to}. Bis dahin wird die Region des gewählten Systems gezeigt: {region}.",
     "scopeUniverseUnavailable": "Der universumsweite Verlauf ist gerade nicht verfügbar (Backend offline, veraltet oder noch am Anfang der Sammlung). Daher wird die Region des gewählten Systems gezeigt: {region}.",
     "priceMethod": {

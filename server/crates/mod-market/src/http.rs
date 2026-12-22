@@ -423,7 +423,7 @@ async fn universe_orders(State(state): Shared, Path(type_id): Path<u32>) -> Resp
     with_cache(Json(body).into_response(), "public, max-age=30")
 }
 
-/// 一个物品的全宇宙历史走势：EVE Ref 每日归档里所有星域合并的日线，比实时晚一天左右，不调用 ESI。
+/// 一个物品的全宇宙历史走势：EVE Ref 每日归档里所有星域合并的日线，比实时晚一到两天，不调用 ESI。
 /// 成交量和订单数相加，最高最低取极值，均价按成交量加权。首次回填没做完时 `complete` 为 false。
 #[utoipa::path(
     get,

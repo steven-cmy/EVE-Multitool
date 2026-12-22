@@ -40,7 +40,7 @@
     "scopeGlobal": "Un seul marché pour tout l'univers, sans régions ni pôles commerciaux. Les ordres et l'historique couvrent l'ensemble du marché.",
     "scopeHub": "Statistiques des ordres : station choisie. Historique : toute la région.",
     "scopeRegion": "Statistiques et historique : toute la région.",
-    "scopeUniverse": "Historique : toutes les régions réunies (du {from} au {to}, avec environ un jour de retard). Statistiques des ordres et profondeur : la région du système choisi ({region}).",
+    "scopeUniverse": "Historique : toutes les régions réunies (du {from} au {to}, avec un à deux jours de retard). Statistiques des ordres et profondeur : la région du système choisi ({region}).",
     "scopeUniverseFilling": "Le backend rassemble encore l'historique de tout l'univers et n'a pour l'instant que du {from} au {to}. En attendant, la région du système choisi est affichée : {region}.",
     "scopeUniverseUnavailable": "L'historique de tout l'univers n'est pas disponible pour le moment (backend hors ligne, ancien ou tout juste démarré). La région du système choisi est donc affichée : {region}.",
     "priceMethod": {

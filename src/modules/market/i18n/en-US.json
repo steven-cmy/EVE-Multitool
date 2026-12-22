@@ -40,7 +40,7 @@
     "scopeGlobal": "One market for the whole universe, with no regions or trade hubs. Order stats and history cover all of it.",
     "scopeHub": "Order stats: selected station. History: whole region.",
     "scopeRegion": "Order stats and history: whole region.",
-    "scopeUniverse": "History: all regions combined ({from} to {to}, about a day behind). Order stats and depth: the region of the selected system ({region}).",
+    "scopeUniverse": "History: all regions combined ({from} to {to}, one to two days behind). Order stats and depth: the region of the selected system ({region}).",
     "scopeUniverseFilling": "The backend is still collecting universe-wide history and only has {from} to {to} so far. Until it finishes, this shows the region of the selected system: {region}.",
     "scopeUniverseUnavailable": "Universe-wide history is not available right now (the backend is offline, outdated or just starting to collect it), so this shows the region of the selected system: {region}.",
     "priceMethod": {
