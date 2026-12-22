@@ -95,7 +95,7 @@
         <span class="fit-list-cell is-num num">{{ slot.power }}</span>
         <span class="fit-list-cell is-num num">{{ slot.cpu }}</span>
         <span class="fit-list-cell is-num num">{{ slot.cap }}</span>
-        <span class="fit-list-cell is-num is-range num">{{ slot.range }}</span>
+        <span class="fit-list-cell is-num is-range num" :title="slot.range">{{ slot.range }}</span>
       </div>
     </template>
   </div>
@@ -353,7 +353,7 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   display: grid;
   grid-template-columns:
     18px minmax(0, 1.6fr) minmax(0, 1.2fr) 52px 52px 56px
-    minmax(84px, 0.8fr);
+    minmax(136px, 0.8fr);
   align-items: center;
   gap: 6px;
   min-height: var(--row-h);
