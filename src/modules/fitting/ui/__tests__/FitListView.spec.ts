@@ -71,6 +71,16 @@ describe('FitListView', () => {
     expect(wrapper.emitted('select')).toBeUndefined();
   });
 
+  it('middle click sets offline and stops the browser autoscroll that would swallow it', async () => {
+    const wrapper = mountList();
+    const state = rows(wrapper)[1]!.find('.is-state');
+    const down = new MouseEvent('mousedown', { button: 1, bubbles: true, cancelable: true });
+    state.element.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    await state.trigger('auxclick', { button: 1 });
+    expect(wrapper.emitted('state')).toEqual([['high', 1, 'ctrl', false]]);
+  });
+
   it('selects with click, ctrl and shift', async () => {
     const wrapper = mountList([{ kind: 'high', index: 0 }]);
     await rows(wrapper)[0]!.trigger('click');

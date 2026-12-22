@@ -61,6 +61,7 @@
           class="fit-list-cell is-state"
           :title="slot.stateLabel"
           @click.stop="onStateClick($event, rack.kind, slot.index)"
+          @mousedown.middle.prevent
           @auxclick.stop.prevent="onStateAux($event, rack.kind, slot.index)"
           @contextmenu.stop.prevent="onStateRight($event, rack.kind, slot.index)"
           @dblclick.stop

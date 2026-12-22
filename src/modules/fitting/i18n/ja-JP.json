@@ -245,6 +245,7 @@
       "shareCopied": "共有リンクをコピーしました",
       "importHint": "EFT、DNA、ESI JSON、eveship.fitの共有リンクを貼り付けてください。形式は自動判別されます。",
       "importBadLink": "テキスト内にESFリンクが見つかりません。",
+      "droneMutationIgnored": "変異ドローンは変異前のドローンとして計算されます",
       "imported": "{format}の装備構成をインポートしました",
       "variants": "バリエーション",
       "similar": "類似品",

@@ -30,7 +30,16 @@ export function extractEsfLink(input: string): string | undefined {
 
 /** 引擎只认小写的 `/offline`；游戏、pyfa 和本站导出写的是 `/OFFLINE` */
 export const normalizeEft = (text: string): string =>
-  text.trimStart().replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline');
+  text
+    .trimStart()
+    .replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline')
+    .replace(DRONE_MUTATION, '$1');
+
+/** 无人机行上的突变编号（PyFa 写成 `Hammerhead II x5 [1]`）；引擎不支持突变无人机，按原版导入 */
+const DRONE_MUTATION = /^([^\r\n[\]]+ x\d+)[ \t]+\[\d+\][ \t]*$/gm;
+
+/** 文本里有没有突变无人机（导入后要提示突变没有计入） */
+export const hasDroneMutation = (text: string): boolean => text.search(DRONE_MUTATION) >= 0;
 
 export function detectImportFormat(input: string): ImportFormat {
   const text = input
@@ -51,11 +60,7 @@ export function detectImportFormat(input: string): ImportFormat {
   if (/^\s*[{[]/.test(text) && /"(ship_type_id|items)"\s*:/.test(text)) {
     return 'esi';
   }
-  if (
-    /<url=fitting:/i.test(text) ||
-    /^fitting:/i.test(text) ||
-    /^\d+:\d+(?:[;:]|$)/.test(text)
-  ) {
+  if (/<url=fitting:/i.test(text) || /^fitting:/i.test(text) || /^\d+:\d+(?:[;:]|$)/.test(text)) {
     return 'dna';
   }
   return 'eft';
