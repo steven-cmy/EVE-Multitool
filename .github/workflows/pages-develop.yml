@@ -44,7 +44,10 @@ jobs:
         env:
           # 状态页地址放在仓库变量里（Settings → Variables），没设置页脚就不显示链接
           VITE_STATUS_URL: ${{ vars.VITE_STATUS_URL }}
-        run: npm run build -- -- --base=/${{ github.event.repository.name }}/
+        # 版本号显示成 <上次发布的版本>+dev.<短提交号>；按检出的提交取，定时触发时 github.sha 是 master 的
+        run: |
+          export APP_VERSION_SUFFIX="dev.$(git rev-parse --short=7 HEAD)"
+          npm run build -- -- --base=/${{ github.event.repository.name }}/
       # history 模式在 Pages 上刷新子路径会 404，GitHub Pages 不支持 200.html 兜底
       # 代价：这些页面返回的 HTTP 状态是 404，搜索引擎可能不收录（工具站可接受）
       - name: Copy index.html to 404.html

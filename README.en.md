@@ -133,7 +133,7 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 
 ### GitHub Pages
 
-`.github/workflows/pages-develop.yml` deploys on every push to `develop`, and deploys `develop` once a day to refresh the SDE index. Pages is a development preview, not a backup of the main site: it talks to the released backend, so features on `develop` that need new backend endpoints may not work until the backend is released.
+`.github/workflows/pages-develop.yml` deploys on every push to `develop`, and deploys `develop` once a day to refresh the SDE index. Pages is a development preview, not a backup of the main site: it talks to the released backend, so features on `develop` that need new backend endpoints may not work until the backend is released. The version in the footer and on the About page carries a `+dev.<short commit>` suffix; the released images do not.
 
 GitHub runs scheduled and manual triggers only from the workflow file on the default branch (`master`). Under Settings → Environments → `github-pages`, the deployment branches must allow both `develop` (push) and `master` (schedule; the content built is still `develop`).
 
