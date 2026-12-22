@@ -196,10 +196,23 @@
     "newFolder": "新建文件夹",
     "newFolderName": "新文件夹",
     "rename": "重命名",
-    "deleteFolder": "删除文件夹（物品回到根目录）",
+    "deleteFolder": "删除文件夹（连同里面的物品）",
     "moveTo": "移到",
     "root": "根目录",
     "menu": "更多操作",
-    "empty": "快捷栏是空的。在物品详情里点“加入快捷栏”，再用文件夹整理。"
+    "empty": "快捷栏是空的。在物品详情里点“加入快捷栏”，再用文件夹整理。",
+    "copyMultibuy": "复制到 Multibuy",
+    "appraise": "送去估价",
+    "import": "导入",
+    "importHere": "导入到此文件夹",
+    "importTitle": "导入到快捷栏",
+    "importHint": "粘贴物品清单、EFT 配装、资产列表、合同等，识别后加入快捷栏并保留个数；已有的物品个数累加。",
+    "importPlaceholder": "例如：\nTritanium 1000\n[Rifter, 我的配装]\n…",
+    "importDo": "导入",
+    "importDone": "已导入 {count} 种物品，{skipped} 行没认出来。",
+    "copied": "已复制，可在游戏里的 Multibuy 里粘贴",
+    "copyFailed": "复制失败",
+    "nothing": "没有可复制的物品",
+    "qty": "个数"
   }
 }

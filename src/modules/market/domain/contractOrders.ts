@@ -1,6 +1,6 @@
 import { getContractOrders, type ContractOrder } from '@/core/backend/contracts';
 import { computeSideStats, type MarketOrder, type MarketSideStats } from '@/core/capabilities/prices/stats';
-import { stationScope } from './orderScope';
+import { locationScope } from './orderScope';
 
 /**
  * 单品公开合同当作卖单显示在订单列表里（只显示：不进最低卖价、深度、套利、逐档吃单、流动性
@@ -63,9 +63,10 @@ export async function getStatsContractOrders(
   typeId: number,
   regionId: number,
   stationId?: number,
+  systemId?: number,
 ): Promise<MarketOrder[]> {
   const { snapshotAt, orders } = await getContractOrders(typeId, regionId);
-  const scope = stationScope(stationId);
+  const scope = locationScope({ stationId, systemId });
   const list = orders
     .filter((order) => order.typeId === typeId && !order.isCopy)
     .map((order) => contractToOrder(order, snapshotAt));

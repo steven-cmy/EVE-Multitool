@@ -262,7 +262,9 @@
       "distanceNeed": "Nach Anmeldung und mit aktivierter Standortmarkierung (Standortzugriff autorisieren) verfügbar",
       "snapshotTag": "Abbild",
       "snapshotTitle": "EVE-Ref-Abbild, nicht live",
-      "structureIn": "Spielerstruktur · {system}"
+      "structureIn": "Spielerstruktur · {system}",
+      "npcTag": "NPC",
+      "npcTitle": "NPC-Dauerauftrag (läuft nie ab)"
     },
     "universeLive": "live: {count} Regionen (vor etwa {minutes} Min.)",
     "universeSnapshot": "Abbild: {count} Regionen (vor etwa {minutes} Min.)",

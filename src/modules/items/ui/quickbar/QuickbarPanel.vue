@@ -1,15 +1,36 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ChevronDown, ChevronRight, FolderPlus } from '@vicons/tabler';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
+import QuickbarImport from './QuickbarImport.vue';
 import QuickbarItem from './QuickbarItem.vue';
+import { copyMultibuy, sendToAppraisal } from './quickbarExport';
 
 /** 市场快捷栏：和游戏里一样，把常看的物品收在这里，可以建文件夹整理 */
 const i18n = useI18n();
 const router = useRouter();
 const store = useQuickbarStore();
+
+const notice = ref<string>();
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+const flash = (text: string) => {
+  notice.value = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice.value = undefined), 3000);
+};
+onBeforeUnmount(() => clearTimeout(noticeTimer));
+const importing = ref(false);
+const importFolder = ref<string>();
+const startImport = (folderId?: string) => {
+  importFolder.value = folderId;
+  importing.value = true;
+};
+const copy = async (entries: { typeId: number; qty: number }[]) => {
+  const ok = await copyMultibuy(entries).catch(() => false);
+  flash(i18n.t(ok ? 'quickbar.copied' : entries.length ? 'quickbar.copyFailed' : 'quickbar.nothing'));
+};
 
 const editing = ref<string>();
 const draft = ref('');
@@ -17,6 +38,19 @@ const editor = ref<HTMLInputElement[] | HTMLInputElement>();
 
 const open = (typeId: number) => {
   void router.push({ name: 'types-showinfo', params: { typeid: typeId }, query: { tab: 'market' } });
+};
+
+const onFolderMenu = (
+  key: string,
+  id: string,
+  name: string,
+  items: { typeId: number; qty: number }[],
+) => {
+  if (key === 'multibuy') void copy(items);
+  else if (key === 'appraise') void sendToAppraisal(items);
+  else if (key === 'import') startImport(id);
+  else if (key === 'rename') void startEdit(id, name);
+  else if (key === 'delete') store.deleteFolder(id);
 };
 
 const startEdit = async (id: string, name: string) => {
@@ -46,8 +80,16 @@ const commit = () => {
         <n-icon size="16"><FolderPlus /></n-icon>
         <span>{{ i18n.t('quickbar.newFolder') }}</span>
       </button>
+      <button type="button" class="qb-new" @click="startImport()">{{ i18n.t('quickbar.import') }}</button>
+      <button type="button" class="qb-new" @click="copy(store.allEntries)">
+        {{ i18n.t('quickbar.copyMultibuy') }}
+      </button>
+      <button type="button" class="qb-new" @click="sendToAppraisal(store.allEntries)">
+        {{ i18n.t('quickbar.appraise') }}
+      </button>
     </div>
 
+    <p v-if="notice" class="qb-notice" role="status">{{ notice }}</p>
     <p v-if="!store.state.items.length && !store.state.folders.length" class="qb-empty">
       {{ i18n.t('quickbar.empty') }}
     </p>
@@ -75,28 +117,34 @@ const commit = () => {
           <n-dropdown
             trigger="click"
             :options="[
+              { label: i18n.t('quickbar.copyMultibuy'), key: 'multibuy' },
+              { label: i18n.t('quickbar.appraise'), key: 'appraise' },
+              { label: i18n.t('quickbar.importHere'), key: 'import' },
               { label: i18n.t('quickbar.rename'), key: 'rename' },
               { label: i18n.t('quickbar.deleteFolder'), key: 'delete' },
             ]"
-            @select="(key: string) => (key === 'rename' ? startEdit(folder.id, folder.name) : store.deleteFolder(folder.id))"
+            @select="(key: string) => onFolderMenu(key, folder.id, folder.name, folder.items)"
           >
             <button type="button" class="qb-menu" :aria-label="i18n.t('quickbar.menu')">⋯</button>
           </n-dropdown>
         </div>
         <div v-if="!folder.collapsed" class="qb-children">
           <QuickbarItem
-            v-for="typeId in folder.items"
-            :key="typeId"
-            :type-id="typeId"
+            v-for="entry in folder.items"
+            :key="entry.typeId"
+            :type-id="entry.typeId"
+            :qty="entry.qty"
             :folder-id="folder.id"
             @open="open"
+            @notice="flash"
           />
         </div>
       </li>
-      <li v-for="typeId in store.state.items" :key="typeId">
-        <QuickbarItem :type-id="typeId" @open="open" />
+      <li v-for="entry in store.state.items" :key="entry.typeId">
+        <QuickbarItem :type-id="entry.typeId" :qty="entry.qty" @open="open" @notice="flash" />
       </li>
     </ul>
+    <QuickbarImport v-model:show="importing" :folder-id="importFolder" />
   </div>
 </template>
 
@@ -109,6 +157,9 @@ const commit = () => {
 }
 
 .qb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
   padding: var(--s3);
   border-bottom: 1px solid var(--line-soft);
 }
@@ -129,6 +180,13 @@ const commit = () => {
 .qb-new:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.qb-notice {
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  color: var(--accent);
+  font-size: var(--t-xs);
 }
 
 .qb-empty {

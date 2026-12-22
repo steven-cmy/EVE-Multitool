@@ -196,10 +196,23 @@
     "newFolder": "Nueva carpeta",
     "newFolderName": "Nueva carpeta",
     "rename": "Renombrar",
-    "deleteFolder": "Eliminar carpeta (los objetos pasan a la raíz)",
+    "deleteFolder": "Eliminar carpeta (con sus objetos)",
     "moveTo": "Mover a",
     "root": "Raíz",
     "menu": "Más acciones",
-    "empty": "La barra rápida está vacía. Usa «Añadir a la barra rápida» en los detalles de un objeto y organízalos en carpetas."
+    "empty": "La barra rápida está vacía. Usa «Añadir a la barra rápida» en los detalles de un objeto y organízalos en carpetas.",
+    "copyMultibuy": "Copiar a Multibuy",
+    "appraise": "Enviar a tasación",
+    "import": "Importar",
+    "importHere": "Importar en esta carpeta",
+    "importTitle": "Importar a la barra rápida",
+    "importHint": "Pega una lista de objetos, un fit EFT, una lista de activos, un contrato, etc. Se añaden con su cantidad; los existentes se suman.",
+    "importPlaceholder": "Por ejemplo:\nTritanium 1000\n[Rifter, Mi fit]\n…",
+    "importDo": "Importar",
+    "importDone": "Se importaron {count} objetos; {skipped} líneas no reconocidas.",
+    "copied": "Copiado. Pégalo en la ventana Multibuy del juego.",
+    "copyFailed": "Error al copiar",
+    "nothing": "Nada que copiar",
+    "qty": "Cantidad"
   }
 }

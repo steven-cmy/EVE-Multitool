@@ -68,7 +68,7 @@ import PriceText from '@/shared/price/PriceText.vue';
 import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
 import { spreadOf } from '@/modules/market/domain/depth';
-import { stationScope } from '@/modules/market/domain/orderScope';
+import { locationScope } from '@/modules/market/domain/orderScope';
 import { getStatsContractOrders, sellStatsWithContracts } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 
@@ -156,10 +156,10 @@ const messageOf = (err: unknown): string =>
 
 /** 统计要含合同时才取：该地点的市场订单和同一物品的合同卖单（订单有缓存，不额外请求） */
 const contractsAndOrders = async (location: MarketLocation, typeId: number) => {
-  const scope = stationScope(location.stationId);
+  const scope = locationScope(location);
   const [all, contracts] = await Promise.all([
     getMarketOrders(location.regionId, typeId),
-    getStatsContractOrders(typeId, location.regionId, location.stationId),
+    getStatsContractOrders(typeId, location.regionId, location.stationId, location.systemId),
   ]);
   return { orders: scope ? all.filter(scope) : all, contracts };
 };
@@ -205,7 +205,7 @@ const load = async () => {
     historyError.value = failedHistory;
     regionName.value = nextRegionName;
     shownLocation.value = location;
-    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, withContracts ? 'c' : ''].join('|');
+    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, location.systemId ?? 0, withContracts ? 'c' : ''].join('|');
   } catch (err) {
     if (request !== latest) {
       return;

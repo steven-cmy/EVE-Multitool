@@ -53,7 +53,7 @@ Examples:
 ## Responses
 
 - Cross-origin use is allowed from anywhere (`Access-Control-Allow-Origin: *`); only GET and HEAD are accepted.
-- Images are cached for 7 days (`public, max-age=604800, immutable`); a missing icon returns 404, cached for 5 minutes.
+- Images are cached for 30 days (`public, max-age=2592000, immutable`); a missing icon returns 404, cached for 5 minutes.
 - An `ETag` is sent only when the stored image is returned as is (64 px, no custom badges).
 
 ## Legal

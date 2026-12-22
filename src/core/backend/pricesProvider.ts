@@ -50,7 +50,7 @@ export const createBackendMarketSource = (
   const eligible = (regionId: number, location?: MarketLocation): boolean =>
     isBackendOnline() &&
     !unmirrored.has(regionId) &&
-    (location === undefined || location.structureId === undefined);
+    (location === undefined || (location.structureId === undefined && location.systemId === undefined));
 
   const request = async <T>(path: string, init?: { method?: string; body?: unknown }, region?: number): Promise<T> => {
     const controller = new AbortController();

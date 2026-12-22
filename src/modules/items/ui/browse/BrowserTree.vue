@@ -28,10 +28,18 @@
             <n-switch
               :value="store.mode === 'category'"
               size="small"
-              @update:value="store.mode = $event ? 'category' : 'market'"
+              @update:value="store.chooseMode($event ? 'category' : 'market')"
             />
           </label>
           <DefaultLocationSetting />
+          <n-button size="small" secondary @click="refreshOrders">
+            <template #icon><n-icon><Refresh /></n-icon></template>
+            {{ i18n.t('market.orderList.refresh') }}
+          </n-button>
+          <div class="tree-order-settings">
+            <span class="tree-setting-title">{{ i18n.t('market.orderList.settings.title') }}</span>
+            <OrderSettingsPanel />
+          </div>
           <label v-if="store.mode === 'category'" class="tree-setting">
             <span>{{ i18n.t('types.showUnpublished') }}</span>
             <n-switch v-model:value="store.showUnpublished" size="small" />
@@ -69,13 +77,14 @@
         role="treeitem"
         :aria-expanded="row.node.children.length ? row.expanded : undefined"
         :aria-selected="row.node.key === selectedKey"
+        @mouseenter="prefetchChildren(row.node)"
       >
         <button
           v-if="row.node.children.length"
           type="button"
           class="tree-caret"
           :aria-label="row.expanded ? i18n.t('browse.collapse') : i18n.t('browse.expand')"
-          @click="store.toggle(row.node.key)"
+          @click="onToggle(row.node)"
         >
           <n-icon size="14"><ChevronDown v-if="row.expanded" /><ChevronRight v-else /></n-icon>
         </button>
@@ -92,9 +101,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import type { PathCrumb } from './tree';
+import type { PathCrumb, TreeNode } from './tree';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown, ChevronRight, FoldUp, Settings } from '@vicons/tabler';
+import { ChevronDown, ChevronRight, FoldUp, Refresh, Settings } from '@vicons/tabler';
+import { OrderSettingsPanel } from '@/modules/market';
+import { refreshOrders } from '@/shared/market/orderRefresh';
 import DefaultLocationSetting from '@/shared/market/DefaultLocationSetting.vue';
 import QuickbarPanel from '@/modules/items/ui/quickbar/QuickbarPanel.vue';
 import {
@@ -109,6 +120,8 @@ import {
   type SdeSearchRow,
   type SdeMarketGroup,
 } from '@/core/sde';
+import { prefetchImages } from '@/core/images';
+import { crumbIconUrl } from '@/shared/type/iconUrl';
 import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -240,6 +253,17 @@ const pathCrumbs = computed<PathCrumb[]>(() => {
   return crumbs.filter((crumb) => crumb.name);
 });
 watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
+
+/** 悬停或展开时提前加载子节点的图标，展开时就不会逐个出现 */
+const prefetchChildren = (node: TreeNode) => {
+  if (node.children.length === 0) return;
+  prefetchImages(node.children.map((child) => crumbIconUrl(child.iconId, child.iconTypeId)));
+};
+
+const onToggle = (node: TreeNode) => {
+  prefetchChildren(node);
+  store.toggle(node.key);
+};
 </script>
 
 <style scoped>
@@ -285,6 +309,20 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
   display: flex;
   flex-direction: column;
   gap: var(--s3);
+}
+
+.tree-setting-title {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.tree-order-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-width: 320px;
+  max-height: 50vh;
+  overflow-y: auto;
 }
 
 .tree-setting {

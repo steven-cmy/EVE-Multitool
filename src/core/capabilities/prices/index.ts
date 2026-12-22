@@ -43,7 +43,7 @@ const inflight = new Map<string, Promise<MarketStats | undefined>>();
 
 const cacheKey = (location: MarketLocation, typeId: number): string => {
   const actual = marketLocationFor(location, typeId);
-  return [actual.regionId, actual.stationId ?? 0, actual.structureId ?? 0, typeId].join('|');
+  return [actual.regionId, actual.stationId ?? 0, actual.systemId ?? 0, actual.structureId ?? 0, typeId].join('|');
 };
 
 const readFresh = (key: string): MarketStats | undefined => {

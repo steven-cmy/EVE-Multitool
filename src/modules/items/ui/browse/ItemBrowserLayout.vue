@@ -51,7 +51,8 @@ const pathText = computed(() => crumbs.value.map((crumb) => crumb.name).join(' /
 watch(
   () => props.mode,
   (mode) => {
-    if (mode) store.mode = mode;
+    // 市场页尊重设置里选的模式（面包屑和列表一致）；分类页临时用分类模式
+    if (mode === 'category') store.mode = 'category';
   },
   { immediate: true },
 );

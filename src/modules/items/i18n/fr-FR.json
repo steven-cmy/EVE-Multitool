@@ -196,10 +196,23 @@
     "newFolder": "Nouveau dossier",
     "newFolderName": "Nouveau dossier",
     "rename": "Renommer",
-    "deleteFolder": "Supprimer le dossier (les objets retournent à la racine)",
+    "deleteFolder": "Supprimer le dossier (et ses objets)",
     "moveTo": "Déplacer vers",
     "root": "Racine",
     "menu": "Plus d’actions",
-    "empty": "La barre rapide est vide. Utilisez « Ajouter à la barre rapide » dans les détails d’un objet, puis classez-les en dossiers."
+    "empty": "La barre rapide est vide. Utilisez « Ajouter à la barre rapide » dans les détails d’un objet, puis classez-les en dossiers.",
+    "copyMultibuy": "Copier vers Multibuy",
+    "appraise": "Envoyer à l'évaluation",
+    "import": "Importer",
+    "importHere": "Importer dans ce dossier",
+    "importTitle": "Importer dans la barre rapide",
+    "importHint": "Collez une liste d'objets, un fit EFT, une liste d'actifs, un contrat, etc. Les objets sont ajoutés avec leurs quantités ; les existants s'additionnent.",
+    "importPlaceholder": "Par exemple :\nTritanium 1000\n[Rifter, Mon fit]\n…",
+    "importDo": "Importer",
+    "importDone": "{count} objets importés ; {skipped} lignes non reconnues.",
+    "copied": "Copié. Collez-le dans la fenêtre Multibuy du jeu.",
+    "copyFailed": "Échec de la copie",
+    "nothing": "Rien à copier",
+    "qty": "Quantité"
   }
 }

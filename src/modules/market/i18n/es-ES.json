@@ -262,7 +262,9 @@
       "distanceNeed": "Disponible tras iniciar sesión y activar el marcado por ubicación (autorizar la ubicación)",
       "snapshotTag": "instantánea",
       "snapshotTitle": "Instantánea de EVE Ref, no en tiempo real",
-      "structureIn": "Estructura de jugador · {system}"
+      "structureIn": "Estructura de jugador · {system}",
+      "npcTag": "NPC",
+      "npcTitle": "Orden permanente de NPC (no caduca)"
     },
     "universeLive": "en vivo: {count} regiones (hace unos {minutes} min)",
     "universeSnapshot": "instantánea: {count} regiones (hace unos {minutes} min)",

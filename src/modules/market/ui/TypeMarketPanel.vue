@@ -1,8 +1,18 @@
 <template>
   <div v-if="type" class="type-market">
-    <!-- 市场范围（星系 / 星域 / 全宇宙）的选择器在市场页右上角，这里只提示全宇宙市场的物品 -->
-    <div v-if="global" class="type-market-bar">
-      <span class="market-global">{{ i18n.t('market.globalMarket') }}</span>
+    <!-- 星系在市场页右上角选；这里选粒度：星系 / 星域 / 全宇宙。PLEX 之类只有全宇宙市场 -->
+    <div class="type-market-bar">
+      <span v-if="global" class="market-global">{{ i18n.t('market.globalMarket') }}</span>
+      <n-radio-group
+        v-else
+        :value="marketStore.mode"
+        size="small"
+        @update:value="marketStore.setMode"
+      >
+        <n-radio-button value="hub">{{ i18n.t('market.scope.system') }}</n-radio-button>
+        <n-radio-button value="region">{{ i18n.t('market.scope.region') }}</n-radio-button>
+        <n-radio-button value="universe">{{ i18n.t('market.scope.universe') }}</n-radio-button>
+      </n-radio-group>
     </div>
 
     <!-- 子标签只在点开时才挂载，订单与统计请求随之发出（数据层已缓存并合并在途请求） -->
