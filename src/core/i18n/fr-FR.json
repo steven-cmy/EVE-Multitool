@@ -97,6 +97,10 @@
       "map": {
         "title": "Carte stellaire",
         "desc": "Carte 2D et 3D de New Eden avec souveraineté et pertes récentes, planification de routes et de sauts."
+      },
+      "wormhole": {
+        "title": "Trous de ver",
+        "desc": "Cherchez les systèmes par classe, statiques, effet et planètes, avec la destination, la masse et la durée de chaque type."
       }
     },
     "external": {

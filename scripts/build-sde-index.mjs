@@ -16,6 +16,7 @@ import { buildRigRows, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
+import { createWormholesCollector } from './wormholes.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 NAS 上的 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -42,10 +43,12 @@ const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(OUT_DIR, 'type-relations.json');
 const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
+const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
+const MIN_WORMHOLE_SYSTEM_COUNT = 2000;
 /** 装配用得到的分类：舰船 6、装备 7、弹药 8、技能 16、无人机 18、增效剂 20、子系统 32、改装件 87 */
 const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 22, 23, 32, 65, 66, 87]);
 
@@ -136,7 +139,9 @@ await readJsonl('marketGroups', (record) => {
 const shipGroupAttributes = [];
 const shipTypeAttributes = [];
 let capitalAttribute;
+const wormholesCollector = createWormholesCollector();
 await readJsonl('dogmaAttributes', (record) => {
+  wormholesCollector.addAttribute(record);
   if (/^canFitShipGroup\d+$/.test(record.name)) shipGroupAttributes.push(record.attributeID);
   if (/^canFitShipType\d+$/.test(record.name)) shipTypeAttributes.push(record.attributeID);
   if (record.name === 'isCapitalSize') capitalAttribute = record.attributeID;
@@ -244,6 +249,7 @@ for await (const line of reader) {
   } else {
     entry.unpublished.push(record.typeID);
   }
+  wormholesCollector.addType(record);
   typeCount++;
 }
 
@@ -307,6 +313,7 @@ for await (const line of readline.createInterface({
   if (typeof record.typeID !== 'number') {
     continue;
   }
+  wormholesCollector.addDogma(record);
   if (record.typeID === SKILL_JUMP_DRIVE_CALIBRATION) {
     jumpRangeBonus =
       (record.dogmaAttributes ?? []).find((a) => a.attributeID === ATTRIBUTE_JUMP_RANGE_BONUS)?.value ?? 0;
@@ -504,6 +511,7 @@ for await (const line of systemsReader) {
   if (record.solarSystemID < 31_000_000 && record.securityStatus < 0) {
     nullSystems.push(record);
   }
+  wormholesCollector.addSystem(record);
   mapSystems.push([record.solarSystemID, record.constellationID ?? 0, record.factionID ?? 0]);
   const flat = record.position2D;
   if (record.solarSystemID < 31_000_000 && flat && [flat.x, flat.y].every((v) => typeof v === 'number')) {
@@ -545,6 +553,7 @@ const constellationFaction = new Map();
 /** [constellationID, regionID, 各语言名称] */
 const constellations = [];
 await readJsonl('mapConstellations', (record) => {
+  wormholesCollector.addConstellation(record);
   constellations.push([record.constellationID, record.regionID, record.name ?? {}]);
   if (record.factionID) constellationFaction.set(record.constellationID, record.factionID);
 });
@@ -552,6 +561,7 @@ const regionFaction = new Map();
 /** [regionID, 各语言名称] */
 const regions = [];
 await readJsonl('mapRegions', (record) => {
+  wormholesCollector.addRegion(record);
   regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
@@ -589,6 +599,24 @@ fs.writeFileSync(
 console.log(
   `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
 );
+
+// 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
+await readJsonl('mapSecondarySuns', (record) => wormholesCollector.addSecondarySun(record));
+await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
+const wormholes = wormholesCollector.finish();
+fs.writeFileSync(
+  WORMHOLES_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...wormholes }),
+);
+console.log(
+  `[sde:index] wrote ${WORMHOLES_OUT_FILE} (${(fs.statSync(WORMHOLES_OUT_FILE).size / 1024).toFixed(1)} KB, ${wormholes.systems.length} systems, ${wormholes.types.length} wormhole types, ${wormholes.effects.length} effects)`,
+);
+if (wormholes.systems.length < MIN_WORMHOLE_SYSTEM_COUNT) {
+  console.error(
+    `[sde:index] wormhole system count ${wormholes.systems.length} < ${MIN_WORMHOLE_SYSTEM_COUNT}, looks like a broken download`,
+  );
+  process.exit(1);
+}
 
 // 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）
 const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;

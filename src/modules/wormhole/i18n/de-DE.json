@@ -1,0 +1,110 @@
+{
+  "wormhole": {
+    "title": "Wurmlöcher",
+    "kicker": "Wurmloch-Systeme und -Typen",
+    "tab": "Wurmloch",
+    "openTool": "Im Wurmloch-Tool öffnen",
+    "failed": "Wurmloch-Daten konnten nicht geladen werden",
+    "retry": "Erneut versuchen",
+    "shattered": "Zersplittert",
+    "count": "{count} von {total} Systemen",
+    "sources": "Systeme, Effekte und Wurmloch-Attribute stammen aus dem SDE. Statics und Herkunft fehlen dort und kommen aus Community-Daten ({date}):",
+    "nav": {
+      "systems": "Systeme",
+      "types": "Wurmloch-Typen"
+    },
+    "space": {
+      "high": "Highsec",
+      "low": "Lowsec",
+      "null": "Nullsec",
+      "pochven": "Pochven",
+      "drifter": "Drifter"
+    },
+    "filter": {
+      "search": "System, Konstellation, Region oder Static-Code",
+      "class": "Klasse",
+      "statics": "Statics nach",
+      "effect": "Effekt",
+      "planets": "Planeten (alle)",
+      "shattered": "Zersplittert",
+      "yes": "Ja",
+      "no": "Nein",
+      "reset": "Filter löschen"
+    },
+    "column": {
+      "system": "System",
+      "class": "Klasse",
+      "statics": "Statics",
+      "effect": "Effekt",
+      "planets": "Planeten",
+      "constellation": "Region › Konstellation"
+    },
+    "effect": {
+      "none": "Kein Effekt",
+      "blackHole": "Schwarzes Loch",
+      "cataclysmic": "Kataklysmischer Veränderlicher",
+      "magnetar": "Magnetar",
+      "pulsar": "Pulsar",
+      "redGiant": "Roter Riese",
+      "wolfRayet": "Wolf-Rayet"
+    },
+    "attribute": {
+      "armorResist": "Panzerungsresistenzen",
+      "shieldResist": "Schildresistenzen",
+      "signature": "Signaturradius",
+      "capRecharge": "Wiederaufladezeit des Energiespeichers",
+      "remoteCap": "Menge der Energiefernübertragung"
+    },
+    "ship": {
+      "small": "Zerstörer und kleiner",
+      "medium": "Schlachtkreuzer und kleiner",
+      "large": "Schlachtschiffe und kleiner",
+      "freighter": "Frachter und kleiner",
+      "capital": "Großkampfschiffe"
+    },
+    "type": {
+      "target": "Führt nach",
+      "k162": "K162 ist die Ausgangsseite eines anderen Wurmlochs und führt zu dessen Ursprung",
+      "origins": "Kommt vor in",
+      "lifetime": "Lebensdauer",
+      "hours": "{hours} Std.",
+      "jump": "Masse pro Sprung",
+      "mass": "Gesamtmasse",
+      "regen": "Massezuwachs pro Zyklus",
+      "missing": "Wurmloch-Typ {code} nicht gefunden",
+      "massNote": "Die tatsächliche Gesamtmasse schwankt je Wurmloch um etwa 10 %.",
+      "staticIn": "Systeme mit diesem Static: {count}",
+      "wandering": "In keinem Wurmloch-System ein Static, erscheint nur zufällig.",
+      "item": "Gegenstandsdetails ansehen"
+    },
+    "matrix": {
+      "hint": "Zeilen: wo das Wurmloch erscheint. Spalten: wohin es führt.",
+      "corner": "Von \\ Nach",
+      "unknown": "Herkunft unbekannt:"
+    },
+    "system": {
+      "missing": "Wurmloch-System {name} nicht gefunden",
+      "staticFacts": "{hours} Std. · {mass} kt gesamt · {jump} kt pro Sprung",
+      "wandering": "Mögliche wandernde Wurmlöcher",
+      "wanderingNote": "Jedes System dieser Klasse kann sie zufällig enthalten. Dazu kommen K162-Ausgänge von anderswo.",
+      "effectLevel": "Stärke {level}"
+    },
+    "celestials": {
+      "title": "Himmelskörper",
+      "failed": "Himmelskörper konnten nicht geladen werden",
+      "name": "Nr.",
+      "type": "Typ",
+      "distance": "Bahnradius",
+      "moons": "Monde",
+      "star": "Stern"
+    },
+    "activity": {
+      "title": "Abschussaktivität",
+      "failed": "zKillboard-Daten konnten nicht geladen werden",
+      "none": "Keine aktuellen Abschüsse",
+      "note": "EVE-Zeit nach Wochentag und Stunde; umrandet ist jetzt. Daten von zKillboard.",
+      "corporation": "Aktivste Corporations",
+      "alliance": "Aktivste Allianzen"
+    }
+  }
+}

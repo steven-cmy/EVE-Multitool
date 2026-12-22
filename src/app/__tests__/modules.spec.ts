@@ -43,6 +43,7 @@ describe('模块清单', () => {
       'epoch',
       'overview',
       'map',
+      'wormhole',
     ]);
   });
 
@@ -55,6 +56,7 @@ describe('模块清单', () => {
       'process',
       'pi',
       'mine',
+      'wormhole',
     ]);
   });
 });

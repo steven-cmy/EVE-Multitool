@@ -47,6 +47,7 @@
 ### 导航与时间
 
 - **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或击杀着色（近 1 小时来自 ESI，24 小时和 7 天需要后端），星系详情与最近击杀、本地标记、星门路线和跳跃规划，可把路线作为自动导航路点发送到游戏
+- **虫洞**（`/wormhole`）：按等级、固定洞去向、效应、行星和是否破碎筛选全部虫洞星系；星系页列出固定洞、可能的随机洞、效应数值、天体和 zKillboard 击杀活跃时段；另有虫洞类型对照表（来源 × 去向、质量、寿命）。数据来自 SDE，只有固定洞和虫洞来源用 Tripwire 的社区资料（`node scripts/build-wormhole-statics.mjs` 手动更新）
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
 
 ### 账号与其他
@@ -250,7 +251,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 src/
   app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
   modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
-                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess），内含 manifest.ts、routes.ts、
+                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、wormhole），内含 manifest.ts、routes.ts、
                 index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
   shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
   core/         自身没有界面：ESI/SDE/HTTP/后端客户端、数据库、i18n、设置、SSO、事件、模块清单定义、能力层（价格、击杀）
@@ -290,7 +291,7 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 数据与服务：
 
 - **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）和官方图片服务
-- [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图）
+- [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图、虫洞）
 - [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用）
 - [EveWho](https://evewho.com/)：军团加入与离开记录（角色情报）
 - [EVE University Wiki](https://wiki.eveuniversity.org/)：部分公式与数值的核对来源（CC BY-SA，只引用公式和数字）
@@ -300,6 +301,7 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 - [EVEShipFit](https://github.com/EVEShipFit)：装配计算引擎 `@eveshipfit/dogma-engine` 与装配数据 `@eveshipfit/sde`，以及 [eveship.fit](https://eveship.fit/) 链接格式
 - [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle）：界面图标，以及后端生成物品图标用的生成器（随仓库附带，许可见 `server/vendor/turtletools/LICENSE.md`）
 - [go-evepraisal](https://github.com/evepraisal/go-evepraisal)：估价粘贴格式的部分解析规则与测试样例移植自该项目（MIT License, Copyright (c) 2017 Kevin McDonald）
+- [Tripwire](https://bitbucket.org/daimian/tripwire)：虫洞工具的固定洞与虫洞来源资料（MIT License）
 - [pyfa](https://github.com/pyfa-org/Pyfa)：装配计算结果的对照参考
 - [TradingView Lightweight Charts™](https://www.tradingview.com/)：价格图表（Apache 2.0；Copyright (c) 2025 TradingView, Inc.）
 - [Vue](https://vuejs.org/)、[Vite](https://vite.dev/)、[Naive UI](https://www.naiveui.com/)、[Pinia](https://pinia.vuejs.org/)、[Vue I18n](https://vue-i18n.intlify.dev/)、[Dexie](https://dexie.org/)、[three.js](https://threejs.org/)、[Tabler Icons](https://tabler.io/icons)；后端与小程序使用 [Tokio](https://tokio.rs/) / [axum](https://github.com/tokio-rs/axum) 等 Rust 库
