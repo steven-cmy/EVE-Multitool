@@ -91,12 +91,18 @@ const fittingFormatOutdated = () => {
   }
 };
 
+/** 突变质体表（深渊装备编辑用）；测试用的固定索引没有这张表，所以只在允许刷新时检查 */
+const hasMutaplasmids = () =>
+  Boolean(JSON.parse(fs.readFileSync(path.join(dir, 'fitting-index.json'), 'utf8')).mutaplasmids);
+
 if (missing.length > 0) {
   rebuild(`missing ${missing.join(', ')}`);
 } else if (searchFormatOutdated()) {
   rebuild('types-search.json has an older row format');
 } else if (fittingFormatOutdated()) {
   rebuild('fitting-index.json has an older row format');
+} else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && !hasMutaplasmids()) {
+  rebuild('fitting-index.json has no mutaplasmid table');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {
   const local = localRelease();
   const latest = await latestRelease();

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   dailyMinute,
   fetchLatestRelease,
+  generatorVersion,
   healthy,
   runForever,
   runGenerator,
@@ -25,6 +26,7 @@ log(`daily check at ${String(Math.floor(minute / 60)).padStart(2, '0')}:${String
 
 const ctx = {
   volume,
+  generator: generatorVersion(script),
   now: () => Math.floor(Date.now() / 1000),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log,

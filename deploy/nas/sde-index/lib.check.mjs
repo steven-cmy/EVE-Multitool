@@ -14,6 +14,7 @@ import {
   dailyMinute,
   fetchLatestRelease,
   generateAndSwitch,
+  generatorVersion,
   healthy,
   readStatus,
   runForever,
@@ -43,6 +44,7 @@ const makeCtx = (volume, over = {}) => {
   const clock = { now: DAY + 10 * 3600, sleeps: [] };
   const ctx = {
     volume,
+    generator: 'g1',
     now: () => clock.now,
     sleep: async (ms) => {
       clock.sleeps.push(ms);
@@ -80,6 +82,50 @@ test('release 没变但 current 缺文件（升级后多了新文件）：重新
   assert.equal(await checkOnce(ctx), 'generated');
   assert.equal(runs, 2);
   assert.ok(fs.existsSync(path.join(currentDir(volume), 'rigs.json')));
+});
+
+test('release 没变但生成脚本变了（或旧状态没记脚本版本）：重新生成一次', async () => {
+  const volume = tmp();
+  let runs = 0;
+  const { ctx, clock } = makeCtx(volume, {
+    generator: undefined,
+    run: async (args) => { runs += 1; return fakeRun()(args); },
+  });
+  await checkOnce(ctx);
+  assert.equal(readStatus(volume).generator, undefined);
+  for (const generator of ['g1', 'g2']) {
+    clock.now += 3600;
+    assert.equal(await checkOnce({ ...ctx, generator }), 'generated');
+    assert.equal(readStatus(volume).generator, generator);
+    clock.now += 3600;
+    assert.equal(await checkOnce({ ...ctx, generator }), 'unchanged');
+  }
+  assert.equal(runs, 3);
+});
+
+test('生成脚本变了但生成失败：继续用旧索引，下次再试', async () => {
+  const volume = tmp();
+  const { ctx } = makeCtx(volume);
+  await checkOnce(ctx);
+  const before = target(volume);
+  const upgraded = { ...ctx, generator: 'g2' };
+  await assert.rejects(checkOnce({ ...upgraded, run: async () => { throw new Error('boom'); } }), /boom/);
+  assert.equal(target(volume), before);
+  assert.equal(readStatus(volume).generator, 'g1');
+});
+
+test('脚本版本：引用的模块变了也算变，换行符不影响', () => {
+  const dir = tmp();
+  const main = path.join(dir, 'main.mjs');
+  const write = (value, eol = '\n') => {
+    fs.writeFileSync(main, ["import fs from 'node:fs';", "import { a } from './part.mjs';", ''].join(eol));
+    fs.writeFileSync(path.join(dir, 'part.mjs'), `export const a = ${value};${eol}`);
+    return generatorVersion(main);
+  };
+  const first = write(1);
+  assert.equal(write(1, '\r\n'), first);
+  assert.notEqual(write(2), first);
+  assert.match(generatorVersion(script), /^[0-9a-f]{16}$/);
 });
 
 test('release 没变：不生成，只更新检查时间', async () => {
