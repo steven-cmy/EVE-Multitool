@@ -28,16 +28,20 @@ describe('殖民地估算', () => {
 
 describe('ESI 殖民地汇总', () => {
   const now = Date.parse('2026-12-02T12:00:00Z');
+  const at = { latitude: 0, longitude: 0 };
   const detail: EsiPlanetDetail = {
+    links: [],
+    routes: [],
     pins: [
       {
+        ...at,
         pin_id: 1,
         type_id: 1,
         install_time: '2026-12-02T00:00:00Z',
         expiry_time: '2026-12-03T00:00:00Z',
-        extractor_details: { cycle_time: 1800, heads: [{ head_id: 0 }, { head_id: 1 }], product_type_id: 2268, qty_per_cycle: 6965 },
+        extractor_details: { cycle_time: 1800, heads: [{ head_id: 0, ...at }, { head_id: 1, ...at }], product_type_id: 2268, qty_per_cycle: 6965 },
       },
-      { pin_id: 2, type_id: 2, factory_details: { schematic_id: 65 } },
+      { ...at, pin_id: 2, type_id: 2, factory_details: { schematic_id: 65 } },
     ],
   };
   it('提取器当前速率用模型的第 24 个周期；工厂按配方满负荷', () => {

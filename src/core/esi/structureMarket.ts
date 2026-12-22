@@ -1,6 +1,7 @@
 import type { MarketOrder } from '../capabilities/prices/stats';
 import { esiAuthedGet, isEsiRequestError, MAX_PAGES, EsiRequestError } from './authed';
 import { isStructureId } from './names';
+import type { EsiGet } from './types';
 import { SCOPE_CHARACTER_ORDERS, SCOPE_STRUCTURE_MARKETS, SCOPE_STRUCTURES } from './scopes';
 
 /**
@@ -31,7 +32,7 @@ const key = (characterId: number, structureId: number): string => `${characterId
 
 const fetchBook = async (characterId: number, structureId: number): Promise<Book> => {
   const request = (page: number) =>
-    esiAuthedGet<StructureOrder[]>(`/markets/structures/${structureId}/`, {
+    esiAuthedGet<EsiGet<'/markets/structures/{structure_id}'>>(`/markets/structures/${structureId}/`, {
       characterId,
       scope: SCOPE_STRUCTURE_MARKETS,
       params: { page },
@@ -78,7 +79,7 @@ export async function getStructureSystem(characterId: number, structureId: numbe
   const id = key(characterId, structureId);
   if (systems.has(id)) return systems.get(id);
   try {
-    const { data } = await esiAuthedGet<{ solar_system_id?: number }>(`/universe/structures/${structureId}/`, {
+    const { data } = await esiAuthedGet<EsiGet<'/universe/structures/{structure_id}'>>(`/universe/structures/${structureId}/`, {
       characterId,
       scope: SCOPE_STRUCTURES,
     });
@@ -95,7 +96,7 @@ export async function getStructureSystem(characterId: number, structureId: numbe
 /** 自己挂单所在的建筑（需要读自己挂单的 scope；失败当作没有） */
 export async function listOrderStructureIds(characterId: number): Promise<number[]> {
   try {
-    const { data } = await esiAuthedGet<{ location_id: number }[]>(`/characters/${characterId}/orders/`, {
+    const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/orders'>>(`/characters/${characterId}/orders/`, {
       characterId,
       scope: SCOPE_CHARACTER_ORDERS,
     });

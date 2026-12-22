@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { COMPAT_DATE } from '@/core/esi/client';
+import { COMPAT_DATE } from '@/core/esi/constants';
 import EveIcon from '@/shared/ui/EveIcon.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import type { SdeSearchRow } from '@/core/sde';

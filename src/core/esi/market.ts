@@ -1,7 +1,5 @@
-import {
-  type GetMarketsRegionIdOrdersOrderTypeEnum,
-} from 'eve-esi-client-ts';
-import { COMPAT_DATE, marketApi } from './client';
+import { esiGet } from './get';
+import type { EsiGet } from './types';
 import type { HistoryEntry, ReferencePrice } from '../capabilities/prices/source';
 
 /**
@@ -9,47 +7,16 @@ import type { HistoryEntry, ReferencePrice } from '../capabilities/prices/source
  * 统计逻辑在 `src/core/capabilities/prices/stats.ts`，页面请用 `src/core/capabilities/prices` 的门面。
  */
 
-export interface EsiMarketOrder {
-  order_id: number;
-  type_id: number;
-  location_id: number;
-  price: number;
-  volume_remain: number;
-  is_buy_order: boolean;
-  duration: number;
-  issued: string;
-  min_volume: number;
-  range: string;
-  system_id: number;
-  volume_total: number;
-}
+export type EsiMarketOrder = EsiGet<'/markets/{region_id}/orders'>[number];
 
 /** 单个物品在交易密集星域最多几页；超过说明请求参数有问题，不要继续翻 */
 const MAX_PAGES = 20;
 
-const ORDER_TYPE_ALL = 'all' as GetMarketsRegionIdOrdersOrderTypeEnum;
-
-async function requestPage(
-  regionId: number,
-  typeId: number,
-  page: number,
-): Promise<{ orders: EsiMarketOrder[]; pages: number }> {
-  const response = await marketApi.getMarketsRegionIdOrders(
-    ORDER_TYPE_ALL,
-    regionId,
-    COMPAT_DATE,
-    page,
-    typeId,
-  );
-
-  const headers = response.headers as Record<string, string | undefined>;
-  const pages = Number(headers['x-pages'] ?? headers['X-Pages'] ?? 1) || 1;
-
-  return {
-    orders: response.data as unknown as EsiMarketOrder[],
-    pages,
-  };
-}
+const requestPage = (regionId: number, typeId: number, page: number) =>
+  esiGet('/markets/{region_id}/orders', {
+    path: { region_id: regionId },
+    query: { order_type: 'all', page, type_id: typeId },
+  });
 
 /**
  * 取某个物品在星域内的全部订单。
@@ -67,11 +34,11 @@ export async function fetchRegionOrders(
     );
   }
 
-  const orders = [...first.orders];
+  const orders = [...first.data];
 
   for (let page = 2; page <= first.pages; page++) {
     const next = await requestPage(regionId, typeId, page);
-    orders.push(...next.orders);
+    orders.push(...next.data);
   }
 
   // 翻页期间 ESI 刷新缓存时订单可能在页间移动，按 order_id 去重
@@ -85,15 +52,10 @@ export async function fetchRegionOrders(
  * 返回里可能包含未发布的物品，调用方需要自己过滤。
  */
 export async function getMarketGroupTypeIds(marketGroupId: number): Promise<number[]> {
-  const response = await marketApi.getMarketsGroupsMarketGroupId(marketGroupId, COMPAT_DATE);
-  const data = response.data as unknown as { types?: number[] };
+  const { data } = await esiGet('/markets/groups/{market_group_id}', {
+    path: { market_group_id: marketGroupId },
+  });
   return data.types ?? [];
-}
-
-export interface EsiReferencePriceRow {
-  type_id: number;
-  adjusted_price?: number;
-  average_price?: number;
 }
 
 /**
@@ -104,8 +66,7 @@ export async function fetchReferencePrices(): Promise<{
   prices: Map<number, ReferencePrice>;
   expires: number;
 }> {
-  const response = await marketApi.getMarketsPrices(COMPAT_DATE);
-  const rows = response.data as unknown as EsiReferencePriceRow[];
+  const { data: rows, expires = Date.now() + 20 * 60_000 } = await esiGet('/markets/prices', {});
   const prices = new Map<number, ReferencePrice>();
 
   for (const row of rows) {
@@ -116,20 +77,7 @@ export async function fetchReferencePrices(): Promise<{
     });
   }
 
-  const headers = response.headers as Record<string, string | undefined>;
-  const expiresAt = new Date(headers['expires'] ?? headers['Expires'] ?? '').getTime();
-  const expires = Number.isFinite(expiresAt) ? expiresAt : Date.now() + 20 * 60_000;
-
   return { prices, expires };
-}
-
-export interface EsiHistoryEntry {
-  average: number;
-  date: string;
-  highest: number;
-  lowest: number;
-  order_count: number;
-  volume: number;
 }
 
 /**
@@ -140,8 +88,10 @@ export async function fetchMarketHistory(
   regionId: number,
   typeId: number,
 ): Promise<HistoryEntry[]> {
-  const response = await marketApi.getMarketsRegionIdHistory(regionId, typeId, COMPAT_DATE);
-  const rows = response.data as unknown as EsiHistoryEntry[];
+  const { data: rows } = await esiGet('/markets/{region_id}/history', {
+    path: { region_id: regionId },
+    query: { type_id: typeId },
+  });
 
   return rows
     .map((row) => ({
