@@ -38,6 +38,7 @@
                 <h2>
                   {{ pickLocale(selectedType.name, lang)
                   }}<TypeIdTag
+                    show-id
                     :type-id="selectedType.typeID"
                     :published="selectedType.published === true"
                   />
