@@ -53,6 +53,17 @@ export interface ComputeResult {
   limits: LaunchLimits;
 }
 
+const MODULE_RACKS = new Set(['high', 'medium', 'low', 'rig', 'subsystem', 'service']);
+
+/**
+ * 送去计算的装配：去掉离线的物品（舱里的无人机 / 舰载机、关掉的植入体和增效剂等），
+ * 但保留离线模块：有些模块离线时效果仍生效，其余效果在 attributeCorrections 里去掉。
+ */
+const forCalculation = (fit: EsfFit): EsfFit => ({
+  ...fit,
+  items: fit.items.filter((item) => item.state !== 'offline' || MODULE_RACKS.has(item.slot.type)),
+});
+
 const isBay = (type: string): boolean =>
   type === 'drone_bay' || type === 'fighter_bay' || type === 'fighter_tube';
 
@@ -131,7 +142,7 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   );
   fit = applyBoosterSideEffects(fit, input.boosterEffects ?? []);
 
-  const calculated = stripOffline(fit);
+  const calculated = forCalculation(fit);
   const calculation = calculateFit(calculated, { validate: input.validate ?? true });
   const dps = correctDps(calculated, calculation);
   let shipOverrides: Map<number, number> | undefined;

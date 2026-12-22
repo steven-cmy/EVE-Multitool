@@ -16,14 +16,22 @@ import { esfAttribute } from './esfAttributes';
  * - 跃迁扰断力场发生器（不装脚本时）：激活时信号半径按 signatureRadiusBonus 放大，不受叠加惩罚。
  * - 旗舰紧急结构增能器：激活时结构抗性按模块的 hull*DamageResonance 相乘，参与叠加惩罚。
  * - 侦察连接器（Entosis Link）：激活时四种扫描强度按 scan*StrengthPercent 放大，参与叠加惩罚。
+ * - 超级武器（末日武器、长枪）等：激活时最大速度按 speedFactor（-100%）降低。
  * - 微型跃迁推进器的信号半径加成不受叠加惩罚（引擎和推子等一起算了惩罚）。
  * - 攻城模块对武器的加成（伤害、射速）单独计算叠加惩罚，不和超载、伤害模块的加成排在一起。
+ * - 离线模块只保留离线时仍生效的效果（见 OFFLINE_EFFECTS）。
+ * - 分流模块的倍率（扫描分辨率 ×10 等）和指挥脉冲的加成排在同一条惩罚链里（引擎按操作类型分开）。
  *
  * 做法：需要时让引擎附带每个属性的修正来源，按上述规则改动来源后重新计算属性值。
  */
 
 const ATTRIBUTE = {
   damageMultiplier: 64,
+  maxVelocity: 37,
+  speedFactor: 20,
+  speedFactorFloor: 2266,
+  /** 指挥脉冲模块 */
+  warfareBuff1ID: 2468,
   speed: 51,
   reloadTime: 1795,
   signatureRadius: 552,
@@ -50,10 +58,22 @@ const SENSOR_STRENGTH: [number, number][] = [
   [210, 1029],
   [211, 1027],
 ];
+/** 模块的 CPU、能量需求 → 舰船剩余 CPU、能量 */
+const RESOURCE: [number, number][] = [
+  [50, esfAttribute('cpuFree')],
+  [30, esfAttribute('powerFree')],
+];
 /** 弹药的四种伤害 */
 const CHARGE_DAMAGE = [114, 116, 117, 118];
 /** 微型跃迁推进器的信号半径效果 */
 const MJD_SIGNATURE_EFFECT = 4921;
+/**
+ * 模块离线时仍然生效的效果（和 PyFa 一致）：隐形装置的扫描分辨率惩罚、扩展货柜的速度惩罚。
+ * 离线模块会送进引擎计算，引擎在离线状态下另外生效的效果（例如扩展货柜的结构值惩罚）在这里去掉。
+ */
+const OFFLINE_EFFECTS = new Set([854, 3046]);
+/** 分流模块的效果 */
+const TRIAGE_EFFECT = 6581;
 /** 攻城 / 工业核心模块的加成效果 */
 const SIEGE_EFFECT = 6582;
 
@@ -118,10 +138,23 @@ function multiply(modifiers: Modifier[]): number {
 }
 
 /** 按修正器重新算一个属性的值（和引擎的顺序与叠加规则一致） */
-export function evaluate(base: number, modifiers: Modifier[]): number {
+export function evaluate(
+  base: number,
+  modifiers: Modifier[],
+  /** 所有受惩罚的乘性修正排成一条惩罚链（在百分比加成那一步一起乘上），而不是按操作分开 */
+  mergePenalties = false,
+): number {
+  const merged = mergePenalties
+    ? modifiers.filter((modifier) => modifier.penalized && strength(modifier) !== 0)
+    : [];
   let value = base;
   for (const operator of ORDER) {
-    const group = modifiers.filter((modifier) => modifier.operator === operator);
+    const group = modifiers.filter(
+      (modifier) => modifier.operator === operator && !merged.includes(modifier),
+    );
+    if (operator === 'post_percent' && merged.length > 0) {
+      value *= multiply(merged);
+    }
     if (group.length === 0) {
       continue;
     }
@@ -165,7 +198,13 @@ const isRunning = (state: string): boolean => state === 'active' || state === 'o
 /** 装配里有没有需要补正的模块；有才让引擎附带来源再算一遍 */
 export function needsAttributeCorrection(fit: EsfFit, calculation: Calculation): boolean {
   return fit.items.some((item, index) => {
-    if (!MODULE_RACKS.has(item.slot.type) || !isRunning(item.state)) {
+    if (!MODULE_RACKS.has(item.slot.type)) {
+      return false;
+    }
+    if (item.state === 'offline') {
+      return true;
+    }
+    if (!isRunning(item.state)) {
       return false;
     }
     const attributes = calculation.items[index]?.attributes;
@@ -173,6 +212,8 @@ export function needsAttributeCorrection(fit: EsfFit, calculation: Calculation):
       ATTRIBUTE.signatureRadiusBonusPercent,
       ATTRIBUTE.massBonusPercentage,
       ATTRIBUTE.siegeTurretDamageBonus,
+      ATTRIBUTE.speedFactorFloor,
+      ATTRIBUTE.warfareBuff1ID,
       HULL_RESONANCE[0]![1],
       SENSOR_STRENGTH[0]![1],
     ].some((id) => attributes?.has(id));
@@ -233,6 +274,18 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
       }
     }
 
+    // 超级武器（末日武器、长枪）等激活期间舰船不能移动：带 speedFactorFloor 的模块（停滞网等作用在
+    // 目标身上的模块没有这个属性）；攻城、分流模块引擎已经处理（有来源）
+    const immobilize = value(ATTRIBUTE.speedFactor);
+    if (
+      value(ATTRIBUTE.speedFactorFloor) !== undefined &&
+      immobilize !== undefined &&
+      immobilize < 0 &&
+      !fromItem(ship.get(ATTRIBUTE.maxVelocity)?.sources, index)
+    ) {
+      add(ATTRIBUTE.maxVelocity, { operator: 'post_percent', value: immobilize, penalized: true });
+    }
+
     for (const [target, from] of SENSOR_STRENGTH) {
       const bonus = value(from);
       if (bonus !== undefined && bonus !== 0 && !fromItem(ship.get(target)?.sources, index)) {
@@ -242,21 +295,58 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
   });
 
   const unpenalizeMjd = (source: Source) => source.effect_id === MJD_SIGNATURE_EFFECT;
-  for (const attribute of new Set([ATTRIBUTE.signatureRadius, ...extra.keys()])) {
-    const current = ship.get(attribute);
-    if (!current) {
-      continue;
-    }
+  const offline = new Set(
+    fit.items.flatMap((item, index) =>
+      MODULE_RACKS.has(item.slot.type) && item.state === 'offline' ? [index] : [],
+    ),
+  );
+  const offlineOnly = (source: Source): boolean =>
+    source.from.type === 'item' &&
+    offline.has(source.from.index) &&
+    !OFFLINE_EFFECTS.has(source.effect_id ?? 0);
+  for (const [attribute, current] of ship) {
     const sources = current.sources ?? [];
     const changesMjd = attribute === ATTRIBUTE.signatureRadius && sources.some(unpenalizeMjd);
-    if (!extra.has(attribute) && !changesMjd) {
+    const dropped = sources.filter((source) => source.applied && offlineOnly(source));
+    // 指挥脉冲的加成和分流模块的倍率（扫描分辨率 ×10 等）排在同一条惩罚链里
+    const penalized = (source: Source) => source.applied && source.penalty !== undefined;
+    const mergeBuffs =
+      sources.some((source) => penalized(source) && source.effect_id === TRIAGE_EFFECT) &&
+      sources.some((source) => penalized(source) && source.from.type === 'buff');
+    if (!extra.has(attribute) && !changesMjd && dropped.length === 0 && !mergeBuffs) {
       continue;
     }
     const modifiers = [
-      ...modifiersOf(sources, attribute === ATTRIBUTE.signatureRadius ? unpenalizeMjd : undefined),
+      ...modifiersOf(
+        sources.filter((source) => !dropped.includes(source)),
+        attribute === ATTRIBUTE.signatureRadius ? unpenalizeMjd : undefined,
+      ),
       ...(extra.get(attribute) ?? []),
     ];
-    result.ship.set(attribute, evaluate(current.base, modifiers));
+    result.ship.set(attribute, evaluate(current.base, modifiers, mergeBuffs));
+  }
+
+  // 模块的 CPU / 能量需求同样去掉离线模块的效果（例如离线的采矿升级仍在加采矿器的 CPU），差额记到剩余资源上
+  for (const [usage, free] of RESOURCE) {
+    let delta = 0;
+    fit.items.forEach((item, index) => {
+      if (offline.has(index)) {
+        return;
+      }
+      const current = calculation.items[index]?.attributes.get(usage);
+      const sources = current?.sources ?? [];
+      if (!current || !sources.some((source) => source.applied && offlineOnly(source))) {
+        return;
+      }
+      const corrected = evaluate(
+        current.base,
+        modifiersOf(sources.filter((source) => !offlineOnly(source))),
+      );
+      delta += corrected - current.value;
+    });
+    if (delta !== 0) {
+      result.ship.set(free, (ship.get(free)?.value ?? 0) - delta);
+    }
   }
 
   // 攻城模块的武器加成单独计算叠加惩罚（不和超载、伤害模块等一起），DPS 和齐射按变化重算
