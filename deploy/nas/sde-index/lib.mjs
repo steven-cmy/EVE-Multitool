@@ -1,5 +1,6 @@
 // SDE 索引生成容器的逻辑：每天在统一的维护时间检查 SDE 版本，有新版本才生成，先写临时目录再原子切换。
 // 不依赖任何第三方包；时间、睡眠、子进程都可以注入（测试用）。
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,6 +78,26 @@ export const fetchLatestRelease = async (base, tenant = 'tranquility', fetchImpl
   return String(info.release);
 };
 
+/**
+ * 生成脚本的版本：脚本和它引用的本地模块内容的哈希。脚本变了（索引多了表或列），
+ * 同一个 SDE release 也要重新生成。换行符不计入，不同系统检出的结果一样。
+ */
+export const generatorVersion = (script) => {
+  const seen = new Set();
+  const hash = createHash('sha256');
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    hash.update(`${path.basename(file)}\n${source}\n`);
+    for (const match of source.matchAll(/from\s+'(\.{1,2}\/[^']+)'/g)) {
+      visit(path.resolve(path.dirname(file), match[1]));
+    }
+  };
+  visit(path.resolve(script));
+  return hash.digest('hex').slice(0, 16);
+};
+
 /** 用真正的生成脚本生成；退出码非 0 抛错。 */
 export const runGenerator = ({ script, base, outDir }) =>
   new Promise((resolve, reject) => {
@@ -150,6 +171,7 @@ export const generateAndSwitch = async (ctx, release) => {
     const iso = new Date(now() * 1000).toISOString();
     writeJsonAtomic(path.join(outDir, 'status.json'), {
       release,
+      generator: ctx.generator,
       generatedAt: iso,
       lastCheckedAt: iso,
       lastError: null,
@@ -178,19 +200,21 @@ export const recordCheck = (ctx, { error } = {}) => {
 };
 
 /**
- * 一次检查：release 变了（或还没有 current）就生成。返回 `unchanged`、`generated` 或抛错。
+ * 一次检查：release 或生成脚本变了（或还没有 current）就生成。返回 `unchanged`、`generated` 或抛错。
  */
 export const checkOnce = async (ctx) => {
   const latest = await ctx.latest();
   const status = readStatus(ctx.volume);
   // 新版本的生成器多出文件（例如 rigs.json）时，旧的 current 不齐，即使 release 没变也要重新生成
   const complete = FILES.every((name) => fs.existsSync(path.join(currentDir(ctx.volume), name)));
-  if (status && status.release === latest && currentTarget(ctx.volume) && complete) {
+  const sameGenerator = status?.generator === ctx.generator;
+  if (status && status.release === latest && sameGenerator && currentTarget(ctx.volume) && complete) {
     recordCheck(ctx);
     ctx.log(`sde release ${latest} unchanged`);
     return 'unchanged';
   }
-  ctx.log(`sde release ${latest} (was ${status?.release ?? 'none'}): generating`);
+  const reason = status && !sameGenerator ? ', generator changed' : '';
+  ctx.log(`sde release ${latest} (was ${status?.release ?? 'none'}${reason}): generating`);
   const before = currentTarget(ctx.volume);
   const id = await generateAndSwitch({ ...ctx, previous: before ? [before] : [] }, latest);
   ctx.log(`sde index switched to ${id}`);
