@@ -26,6 +26,8 @@ pub const SHARD_SIZE: u32 = 512;
 pub const BUILD_KEY: &str = "meta/build.json";
 pub const BLUEPRINT_ASSETS: [&str; 4] = ["bpo", "bpo_overlay", "bpc", "bpc_overlay"];
 pub const BADGE_SETS: [&str; 2] = ["old", "new"];
+/// 蓝图外观的种类：背景 `{kind}` 和叠加层 `{kind}_overlay`。
+pub const BLUEPRINT_KINDS: [&str; 2] = ["bpo", "bpc"];
 pub const BADGE_FAMILIES: [&str; 3] = ["meta", "module", "clone"];
 
 pub fn shard_index(type_id: u32) -> u32 {

@@ -105,6 +105,10 @@
       "wormhole": {
         "title": "Wormholes",
         "desc": "Look up wormhole systems by class, statics, effect and planets, plus where each wormhole type leads, its mass and lifetime."
+      },
+      "icons": {
+        "title": "Icon Builder",
+        "desc": "Combine item icons, blueprint backgrounds, overlays and badges, and get an image link you can use right away."
       }
     },
     "external": {

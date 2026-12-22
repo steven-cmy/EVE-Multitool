@@ -17,6 +17,7 @@ The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve
 | `/{style}/{typeID}_{size}_bpo.png` | The type with the blueprint original look |
 | `/{style}/{typeID}_{size}_bpc.png` | The type with the blueprint copy look |
 | `/clean/{typeID}_{size}.png?overlays=…&add=…&badges=…` | Clean icon with the badges you choose |
+| `/compose/{size}.png?icon=…&background=…&overlay=…&badges=…` | Any combination of layers |
 | `/` or `/openapi.json` | The whole API as an OpenAPI 3 document |
 | `/badges.json` | All badge names |
 | `/badges/{old\|new}/{name}.png` | A single badge image (16×16) |
@@ -49,6 +50,15 @@ Examples:
 - `/clean/2048_128.png?overlays=meta,module&badges=new`
 - `/clean/648_64.png?add=meta-faction,clone-omega`
 - `/clean/648_64_bpc.png?add=meta-t2`
+
+**Free combinations** (`/compose/{size}.png`). Every layer is optional; they are drawn in the order background, icon, overlay, badges.
+
+- `icon`: a type ID, drawn from the `clean` icon.
+- `background`, `overlay`: the blueprint background and overlay, each `bpo` or `bpc`. The overlay only adds colour to what is below it, so it needs an icon or a background.
+- `badges`: comma-separated `set:name`, where the set is `old` or `new` and both can be mixed; at most one badge per corner.
+- Results are not kept in the server's memory cache, and at most 4 are drawn at once; the rest wait.
+
+Example: `/compose/128.png?icon=587&background=bpc&badges=old:meta-t2,new:clone-omega`. The web app's icon builder page (`/icons`) builds these URLs in the UI.
 
 ## Responses
 

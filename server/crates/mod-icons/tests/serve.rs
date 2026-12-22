@@ -227,6 +227,51 @@ async fn custom_badges_blueprints_and_errors() {
 }
 
 #[tokio::test]
+async fn composes_free_layer_combinations() {
+    let app = setup("compose");
+    // 只有图标：和 clean 风格逐字节相同（64 像素以外的尺寸都重新编码）
+    let (status, icon) = get(&app, "/v1/icons/compose/128.png?icon=34").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(icon, get(&app, "/v1/icons/clean/34_128.png").await.1);
+    // 背景加叠加层加角标：和蓝图外观的现有链接相同
+    let (_, full) = get(
+        &app,
+        "/v1/icons/compose/64.png?icon=34&background=bpc&overlay=bpc&badges=old:meta-t2",
+    )
+    .await;
+    assert_eq!(
+        full,
+        get(&app, "/v1/icons/clean/34_64_bpc.png?add=meta-t2")
+            .await
+            .1
+    );
+    // 没有图标、两套角标混用：背景露出来，角标在各自的角上
+    let (_, mixed) = get(
+        &app,
+        "/v1/icons/compose/64.png?background=bpo&badges=new:meta-t2,old:clone-omega",
+    )
+    .await;
+    assert_eq!(pixel(&mixed, 30, 30), [10, 20, 30, 255]);
+    assert_eq!(pixel(&mixed, 3, 3), [0, 100, 0, 255]);
+    assert_eq!(pixel(&mixed, 60, 3), [255, 0, 255, 255]);
+    // 只有角标：其余透明
+    let (_, badge) = get(&app, "/v1/icons/compose/64.png?badges=old:module-high").await;
+    assert_eq!(pixel(&badge, 60, 60), [255, 255, 0, 255]);
+    assert_eq!(pixel(&badge, 3, 3), [0, 0, 0, 0]);
+
+    for (uri, expected) in [
+        ("64.png", StatusCode::BAD_REQUEST),
+        ("65.png?icon=34", StatusCode::BAD_REQUEST),
+        ("64.png?icon=34&background=xl", StatusCode::BAD_REQUEST),
+        ("64.png?icon=999", StatusCode::NOT_FOUND),
+        ("64.png?badges=new:clone-omega", StatusCode::NOT_FOUND),
+    ] {
+        let (status, _) = get(&app, &format!("/v1/icons/compose/{uri}")).await;
+        assert_eq!(status, expected, "{uri}");
+    }
+}
+
+#[tokio::test]
 async fn serves_single_badges() {
     let app = setup("badge");
     let (status, png) = get(&app, "/v1/icons/badges/old/meta-t2.png").await;
@@ -283,6 +328,7 @@ async fn root_returns_the_openapi_spec_with_usage_and_license() {
         assert_eq!(doc["openapi"], "3.0.3");
         assert!(doc["paths"]["/badges/{set}/{name}.png"].is_object());
         assert!(doc["paths"]["/{style}/{typeId}_{size}.png"].is_object());
+        assert!(doc["paths"]["/compose/{size}.png"].is_object());
         assert!(doc["info"]["description"]
             .as_str()
             .unwrap()

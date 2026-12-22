@@ -1,0 +1,45 @@
+{
+  "icons": {
+    "title": "Icon Builder",
+    "kicker": "Icon service playground",
+    "unconfigured": "No icon service is configured, so this page cannot be used.",
+    "offline": "The icon service cannot be reached. Try again later.",
+    "classic": "This icon service is an older version and supports only some combinations",
+    "classicHint": "Background and overlay must match, badges must come from one set, and an item is required. Other combinations need a newer service.",
+    "item": "Item icon",
+    "noItem": "No item icon",
+    "removeItem": "Remove icon",
+    "background": "Background",
+    "overlay": "Overlay",
+    "badges": "Badges",
+    "size": "Size (pixels)",
+    "sizeNote": "Source icons are 64 px; other sizes are resampled.",
+    "empty": "Nothing to draw yet: pick an item, a background or a badge. An overlay needs an icon or a background below it.",
+    "failed": "The icon service did not draw this combination. The item may have no icon.",
+    "unsupported": "This icon service does not support this combination yet.",
+    "loading": "Loading…",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open in a new tab",
+    "legal": "Icons are CCP's assets, used under the EVE Developer License Agreement for non-commercial use only.",
+    "layer": {
+      "none": "None",
+      "bpo": "Blueprint original",
+      "bpc": "Blueprint copy"
+    },
+    "corner": {
+      "meta": "Top left: tech tier",
+      "clone": "Top right: clone state",
+      "module": "Bottom right: slot"
+    },
+    "set": {
+      "old": "Old",
+      "new": "New"
+    },
+    "format": {
+      "url": "Link",
+      "markdown": "Markdown",
+      "html": "HTML"
+    }
+  }
+}

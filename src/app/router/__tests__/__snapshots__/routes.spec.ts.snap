@@ -15,6 +15,7 @@ exports[`路由表 > 路径与名字保持不变 1`] = `
   "/fitting/editor -> ",
   "/group/:groupid -> group",
   "/harvest -> ",
+  "/icons -> icons",
   "/industry -> industry",
   "/industry/plan -> industry-plan",
   "/intel/:id(\\d+)? -> intel",

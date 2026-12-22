@@ -105,6 +105,10 @@
       "wormhole": {
         "title": "Wurmlöcher",
         "desc": "Wurmloch-Systeme nach Klasse, Statics, Effekt und Planeten suchen, dazu Ziel, Masse und Lebensdauer jedes Typs."
+      },
+      "icons": {
+        "title": "Icon-Baukasten",
+        "desc": "Icons, Blaupausen-Hintergründe, Overlays und Abzeichen frei kombinieren und einen fertigen Bildlink erhalten."
       }
     },
     "external": {

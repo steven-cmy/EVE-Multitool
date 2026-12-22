@@ -153,6 +153,31 @@ pub fn compose_icon(base: &[u8], badges: &[Badge], size: u32) -> Result<Vec<u8>,
     encode(&image, size)
 }
 
+/// 自由组合：背景、图标、叠加层、角标都可以没有。
+/// 没有背景时直接用图标本身，不经过叠色，结果和普通图标逐像素相同。
+pub fn compose_layers(
+    background: Option<&[u8]>,
+    icon: Option<&[u8]>,
+    overlay: Option<&[u8]>,
+    badges: &[Badge],
+    size: u32,
+) -> Result<Vec<u8>, String> {
+    let mut image = match (background, icon) {
+        (Some(background), Some(icon)) => {
+            let mut image = decode(background)?;
+            over(&mut image, &decode(icon)?, 0, 0);
+            image
+        }
+        (Some(only), None) | (None, Some(only)) => decode(only)?,
+        (None, None) => RgbaImage::new(NATIVE_SIZE, NATIVE_SIZE),
+    };
+    if let Some(overlay) = overlay {
+        add_weighted(&mut image, &decode(overlay)?);
+    }
+    draw_badges(&mut image, badges)?;
+    encode(&image, size)
+}
+
 /// 蓝图外观：背景、图标、叠加层加在上面，再画角标。
 pub fn compose_blueprint(
     icon: &[u8],
@@ -160,11 +185,13 @@ pub fn compose_blueprint(
     badges: &[Badge],
     size: u32,
 ) -> Result<Vec<u8>, String> {
-    let mut image = decode(&layers.background)?;
-    over(&mut image, &decode(icon)?, 0, 0);
-    add_weighted(&mut image, &decode(&layers.overlay)?);
-    draw_badges(&mut image, badges)?;
-    encode(&image, size)
+    compose_layers(
+        Some(&layers.background),
+        Some(icon),
+        Some(&layers.overlay),
+        badges,
+        size,
+    )
 }
 
 /// 缩放到 `size`；原尺寸原样返回。
