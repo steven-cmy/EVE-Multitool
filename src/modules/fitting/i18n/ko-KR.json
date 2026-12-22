@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"
+    },
+    "list": {
+      "module": "모듈",
+      "charge": "탄약",
+      "power": "파워",
+      "cap": "캐패/초",
+      "capHint": "활성 시 초당 캐패시터 소모량 (GJ/s)",
+      "range": "사거리",
+      "stateHint": "왼쪽: 온라인 / 활성; 오른쪽: 과부하; Ctrl 또는 가운데: 오프라인; Alt: 같은 종류 전부"
     }
   }
 }

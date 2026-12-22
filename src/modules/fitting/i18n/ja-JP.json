@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"
+    },
+    "list": {
+      "module": "モジュール",
+      "charge": "チャージ",
+      "power": "パワー",
+      "cap": "キャパ/秒",
+      "capHint": "起動中の毎秒キャパシタ消費（GJ/s）",
+      "range": "射程",
+      "stateHint": "左：オンライン / 起動；右：オーバーヒート；Ctrl または中ボタン：オフライン；Alt：同種すべて"
     }
   }
 }

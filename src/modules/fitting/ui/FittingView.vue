@@ -215,8 +215,13 @@
           :empty-labels="emptyLabels"
           :state-labels="stateLabels"
           :selected="selected"
-          @activate="onSlotActivate"
-          @inspect="onSlotInspect"
+          :invalid="invalidSlots"
+          :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
+          :modules="stats?.modules"
+          @state="onListState"
+          @select="onListSelect"
+          @remove="onListRemove"
+          @browse="onListBrowse"
           @menu="onMenuSlot"
           @drop="onListDrop"
         />
@@ -854,6 +859,10 @@ const {
   onSlotInspect,
   onSlotDrop,
   onListDrop,
+  onListState,
+  onListSelect,
+  onListRemove,
+  onListBrowse,
   onLooseDrop,
   onUnfitDrop,
   onMenuSlot,

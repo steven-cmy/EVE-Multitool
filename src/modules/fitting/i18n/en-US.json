@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
+    },
+    "list": {
+      "module": "Module",
+      "charge": "Charge",
+      "power": "PG",
+      "cap": "Cap/s",
+      "capHint": "Capacitor used per second while active (GJ/s)",
+      "range": "Range",
+      "stateHint": "Left: online / active; right: overheat; Ctrl or middle: offline; Alt: all of the same type"
     }
   }
 }

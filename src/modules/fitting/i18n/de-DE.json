@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
+    },
+    "list": {
+      "module": "Modul",
+      "charge": "Ladung",
+      "power": "Energie",
+      "cap": "Kap./s",
+      "capHint": "Kondensatorverbrauch pro Sekunde, wenn aktiv (GJ/s)",
+      "range": "Reichweite",
+      "stateHint": "Links: online / aktiv; rechts: überhitzen; Strg oder Mitte: offline; Alt: alle gleichen Typs"
     }
   }
 }

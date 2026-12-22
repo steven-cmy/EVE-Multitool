@@ -322,6 +322,24 @@ export function useFitSlots(deps: FitSlotsDeps) {
     if (fromKind === undefined || fromIndex === undefined || fromKind !== kind) {
       return;
     }
+    // 列表模式 Ctrl+拖到空槽：复制一件（状态、弹药、突变属性一起复制）
+    if (payload.copy && !itemAt(fit.value, kind, index)) {
+      const source = itemAt(fit.value, fromKind, fromIndex);
+      if (source) {
+        updateFit(
+          (current) => ({
+            ...current,
+            items: [
+              ...current.items,
+              { ...source, slot: { type: kind, index } as typeof source.slot },
+            ],
+          }),
+          'copy module',
+        );
+        selected.value = [{ kind, index }];
+      }
+      return;
+    }
     // 同类型槽位：目标有装备就交换，目标为空就移动（状态和弹药一起走）
     updateFit((current) => swapSlots(current, fromKind, fromIndex, kind, index), 'swap module');
     selected.value = [{ kind, index }];
@@ -329,6 +347,100 @@ export function useFitSlots(deps: FitSlotsDeps) {
 
   const onListDrop = (kind: RackKind, index: number, payload: unknown) => {
     void onSlotDrop(kind, index, payload as SlotDropPayload);
+  };
+
+  /** 同型装备所在的槽位（列表模式 Alt+点击 / Alt+双击用） */
+  const sameTypeSlots = (kind: RackKind, index: number) => {
+    const item = itemAt(fit.value, kind, index);
+    if (!item) {
+      return [];
+    }
+    return fit.value.items
+      .filter(
+        (entry) =>
+          entry.type_id === item.type_id && entry.slot.type === kind && 'index' in entry.slot,
+      )
+      .map((entry) => ({ kind, index: (entry.slot as { index: number }).index }));
+  };
+
+  /**
+   * 列表模式点状态列（按 PyFa）：左键在 在线 ↔ 开启 之间切换（离线 → 在线、超载 → 开启），
+   * 右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备，点在选中行上作用于全部选中行。
+   */
+  const onListState = (
+    kind: RackKind,
+    index: number,
+    click: 'left' | 'right' | 'ctrl',
+    alt: boolean,
+  ) => {
+    const item = itemAt(fit.value, kind, index);
+    if (!item || kind === 'subsystem') {
+      return;
+    }
+    let next: State;
+    if (click === 'right') {
+      next = 'overload';
+    } else if (click === 'ctrl') {
+      next = 'offline';
+    } else if (item.state === 'online') {
+      next = caps.value?.activatable.has(item.type_id) ? 'active' : 'offline';
+    } else if (item.state === 'active') {
+      next = 'online';
+    } else {
+      // 离线 → 在线，超载 → 开启
+      next = item.state === 'overload' ? 'active' : 'online';
+    }
+    const slots = alt
+      ? sameTypeSlots(kind, index)
+      : isSlotSelected(kind, index)
+        ? selected.value
+        : [{ kind, index }];
+    applyStateToSlots(slots, next);
+  };
+
+  /** 列表模式的选择（单击 / Ctrl / Shift 由列表算好传进来） */
+  const onListSelect = (slots: { kind: RackKind; index: number }[]) => {
+    cancelSlotTimer();
+    selected.value = slots;
+    const last = slots[slots.length - 1];
+    if (last) {
+      slotFilter.value = last.kind;
+    }
+  };
+
+  /** 列表模式移除：双击（Alt 时同型全部）或 Delete 键移除选中的装备 */
+  const onListRemove = (slots: { kind: RackKind; index: number }[], alt = false) => {
+    const targets =
+      alt && slots.length === 1 ? sameTypeSlots(slots[0]!.kind, slots[0]!.index) : slots;
+    const keys = new Set(
+      targets.filter((slot) => itemAt(fit.value, slot.kind, slot.index)).map(slotKeyOf),
+    );
+    if (keys.size === 0) {
+      return;
+    }
+    updateFit(
+      (current) => ({
+        ...current,
+        items: current.items.filter(
+          (item) =>
+            !('index' in item.slot) ||
+            !keys.has(`${item.slot.type}-${(item.slot as { index: number }).index}`),
+        ),
+      }),
+      'unfit module',
+    );
+    selected.value = [];
+  };
+
+  /** 列表模式双击空槽：打开装备浏览器，筛选这个槽位 */
+  const onListBrowse = (kind: RackKind, index: number) => {
+    cancelSlotTimer();
+    selected.value = [{ kind, index }];
+    slotFilter.value = kind;
+    openBrowser('modules');
+    if (mode.value !== 'desktop') {
+      showBrowser.value = true;
+    }
   };
 
   /** 拖到圆环空白 / 拖离槽位：浏览器装备自动进第一个可用槽，已装装备卸下 */
@@ -850,6 +962,10 @@ export function useFitSlots(deps: FitSlotsDeps) {
     onSlotInspect,
     onSlotDrop,
     onListDrop,
+    onListState,
+    onListSelect,
+    onListRemove,
+    onListBrowse,
     onLooseDrop,
     onUnfitDrop,
     onMenuSlot,
