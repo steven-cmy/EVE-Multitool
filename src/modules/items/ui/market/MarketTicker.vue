@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getMarketHistory, getMarketStats } from '@/core/capabilities/prices';
 import { marketLocationFor } from '@/core/capabilities/prices/globalMarket';
 import { MARKET_STATS_TTL_MS } from '@/core/capabilities/prices';
 import { getType, pickLocale } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import { formatPrice } from '@/shared/price/format';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -24,6 +25,7 @@ interface Entry {
 
 const i18n = useI18n();
 const market = useMarketStore();
+const quickbar = useQuickbarStore();
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
@@ -49,7 +51,9 @@ const loadOne = async (typeId: number): Promise<Entry | undefined> => {
 
 const load = async () => {
   const mine = ++token;
-  const loaded = await Promise.all(TICKER_TYPE_IDS.map((id) => loadOne(id).catch(() => undefined)));
+  // 常看的几个物品 + 快捷栏里的物品，按所选位置取价
+  const ids = [...new Set([...TICKER_TYPE_IDS, ...quickbar.allTypeIds])];
+  const loaded = await Promise.all(ids.map((id) => loadOne(id).catch(() => undefined)));
   if (mine === token) entries.value = loaded.filter((entry): entry is Entry => entry !== undefined);
 };
 
@@ -57,13 +61,17 @@ const refresh = () => {
   if (!document.hidden) void load();
 };
 
+// 位置或快捷栏变化时重新取价（价格走门面的缓存，不会重复请求）
+watch(
+  () => [market.location.regionId, market.location.stationId, market.location.systemId, quickbar.allTypeIds.join(',')],
+  () => void load(),
+);
+
 onMounted(() => {
-  document.body.classList.add('has-ticker');
   void load();
   timer = setInterval(refresh, MARKET_STATS_TTL_MS);
 });
 onBeforeUnmount(() => {
-  document.body.classList.remove('has-ticker');
   clearInterval(timer);
   token++;
 });
@@ -77,8 +85,7 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
 </script>
 
 <template>
-  <!-- 挂到 body：固定在整个页面底部、横跨全宽，不受页面内容容器的影响 -->
-  <Teleport to="body">
+  <!-- 贴在市场浏览器自己的底部（右侧内容区的下沿），不是整个页面的底部 -->
   <div v-if="entries.length" class="ticker" role="marquee" :aria-label="i18n.t('marketBrowser.ticker')">
     <div class="ticker-track" :style="{ animationDuration: duration }">
       <template v-for="copy in 2" :key="copy">
@@ -100,16 +107,14 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
       </template>
     </div>
   </div>
-  </Teleport>
 </template>
 
 <style scoped>
 .ticker {
-  position: fixed;
-  right: 0;
+  position: sticky;
   bottom: 0;
-  left: 0;
-  z-index: 20;
+  z-index: 5;
+  margin-top: var(--s5);
   height: 30px;
   overflow: hidden;
   border-top: 1px solid var(--line);

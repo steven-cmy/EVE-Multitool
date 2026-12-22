@@ -262,7 +262,9 @@
       "distanceNeed": "Доступно после входа и включения отметок по положению (разрешите доступ к положению)",
       "snapshotTag": "снимок",
       "snapshotTitle": "Снимок EVE Ref, не в реальном времени",
-      "structureIn": "Сооружение игрока · {system}"
+      "structureIn": "Сооружение игрока · {system}",
+      "npcTag": "NPC",
+      "npcTitle": "Постоянный ордер NPC (не истекает)"
     },
     "universeLive": "в реальном времени: {count} (около {minutes} мин назад)",
     "universeSnapshot": "снимок: {count} (около {minutes} мин назад)",

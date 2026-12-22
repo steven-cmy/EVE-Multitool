@@ -1,63 +1,27 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
-import { SCOPE_LOCATION } from '@/core/esi/scopes';
-import { DEFAULT_SCOPES } from '@/core/esi/scopes';
-import { listRegions, pickLocale, type SdeRegion } from '@/core/sde';
-import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useTokenStore } from '@/core/sso/TokenStore';
 import { useRoute } from 'vue-router';
+import { SCOPE_LOCATION, DEFAULT_SCOPES } from '@/core/esi/scopes';
+import { useTokenStore } from '@/core/sso/TokenStore';
 import { useMarketStore } from './MarketStore';
+import SystemSelect from './SystemSelect.vue';
 
-/** 设置里的“默认位置”：自动 / 指定交易中心 / 指定星域。自动时没授权位置权限就给出授权入口 */
+/** 设置里的“默认位置”：自动（角色位置，未登录 Jita）或指定任意星系（可搜索，同右上角的星系选择器） */
 const i18n = useI18n();
 const route = useRoute();
 const store = useMarketStore();
 const tokens = useTokenStore();
-const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
-const regions = ref<SdeRegion[]>([]);
 
-onMounted(() => {
-  listRegions()
-    .then((rows) => (regions.value = rows))
-    .catch(() => undefined);
-});
+const auto = computed(() => store.defaultLocation.kind === 'auto');
+const fixedId = computed(() => (store.defaultLocation.kind === 'system' ? store.defaultLocation.id : store.systemId));
 
-const value = computed(() => {
-  const choice = store.defaultLocation;
-  return choice.kind === 'hub' ? `hub:${choice.key}` : choice.kind === 'region' ? `region:${choice.id}` : 'auto';
-});
-
-const options = computed(() => [
-  { label: i18n.t('market.defaultLocation.auto'), value: 'auto' },
-  {
-    type: 'group' as const,
-    label: i18n.t('market.scope.system'),
-    key: 'hubs',
-    children: TRADE_HUBS.map((hub) => ({ label: hub.nameEn, value: `hub:${hub.key}` })),
-  },
-  {
-    type: 'group' as const,
-    label: i18n.t('market.scope.region'),
-    key: 'regions',
-    children: regions.value
-      .filter((region) => region.regionID >= 10000000 && region.regionID < 11000000)
-      .map((region) => ({ label: pickLocale(region.name, lang.value), value: `region:${region.regionID}` }))
-      .sort((a, b) => a.label.localeCompare(b.label)),
-  },
-]);
-
-const onChange = (next: string) => {
-  if (next === 'auto') store.setDefaultLocation({ kind: 'auto' });
-  else if (next.startsWith('hub:')) store.setDefaultLocation({ kind: 'hub', key: next.slice(4) });
-  else if (next.startsWith('region:')) store.setDefaultLocation({ kind: 'region', id: Number(next.slice(7)) });
-};
+const onAuto = (value: boolean) =>
+  store.setDefaultLocation(value ? { kind: 'auto' } : { kind: 'system', id: store.systemId });
 
 /** 自动模式下缺授权时的提示：没登录 / 没授权位置权限 */
 const hint = computed(() => {
-  if (store.defaultLocation.kind !== 'auto') return undefined;
+  if (!auto.value) return undefined;
   const who = tokens.activeCharacter;
   if (!who || who.needsLogin) return i18n.t('market.defaultLocation.login');
   if (!who.scopes.includes(SCOPE_LOCATION)) return i18n.t('market.defaultLocation.scope');
@@ -76,13 +40,14 @@ const grant = computed(() => {
 <template>
   <div class="default-location">
     <span class="default-location-label">{{ i18n.t('market.defaultLocation.title') }}</span>
-    <n-select
-      :value="value"
-      :options="options"
-      size="small"
-      filterable
-      class="default-location-select"
-      @update:value="onChange"
+    <label class="default-location-auto">
+      <span>{{ i18n.t('market.defaultLocation.auto') }}</span>
+      <n-switch :value="auto" size="small" @update:value="onAuto" />
+    </label>
+    <SystemSelect
+      v-if="!auto"
+      :model-value="fixedId"
+      @update:model-value="(id: number) => store.setDefaultLocation({ kind: 'system', id })"
     />
     <p v-if="hint" class="default-location-hint">
       {{ hint }}
@@ -96,15 +61,20 @@ const grant = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
-  max-width: 260px;
+  max-width: 280px;
 }
 
 .default-location-label {
   font-size: var(--t-sm);
 }
 
-.default-location-select {
-  min-width: 220px;
+.default-location-auto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  color: var(--muted);
+  font-size: var(--t-xs);
 }
 
 .default-location-hint {

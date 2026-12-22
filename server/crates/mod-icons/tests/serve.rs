@@ -312,7 +312,7 @@ async fn public_headers_cors_long_cache_and_short_cached_404() {
     let app = setup("headers");
     let (_, first, _) = get_full(&app, "/v1/icons/34_64.png").await;
     assert_eq!(first["access-control-allow-origin"], "*");
-    assert_eq!(first["cache-control"], "public, max-age=604800, immutable");
+    assert_eq!(first["cache-control"], "public, max-age=2592000, immutable");
     assert_eq!(first["content-type"], "image/png");
     let etag = first["etag"].clone();
     // 第二次走内存里渲染好的缓存，响应头保持一致（含 ETag）
@@ -321,7 +321,7 @@ async fn public_headers_cors_long_cache_and_short_cached_404() {
     assert_eq!(second["cache-control"], first["cache-control"]);
     // 合成出来的图和单个角标也一样长缓存
     let (_, badge, _) = get_full(&app, "/v1/icons/badges/old/meta-t2.png").await;
-    assert_eq!(badge["cache-control"], "public, max-age=604800, immutable");
+    assert_eq!(badge["cache-control"], "public, max-age=2592000, immutable");
     assert_eq!(badge["access-control-allow-origin"], "*");
     // 找不到的短缓存，错误也带 CORS
     let (status, missing, _) = get_full(&app, "/v1/icons/999_64.png").await;

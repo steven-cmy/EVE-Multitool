@@ -262,7 +262,9 @@
       "distanceNeed": "登录并开启位置标记（授权位置）后才可用",
       "snapshotTag": "快照",
       "snapshotTitle": "EVE Ref 快照，非实时",
-      "structureIn": "玩家建筑 · {system}"
+      "structureIn": "玩家建筑 · {system}",
+      "npcTag": "NPC",
+      "npcTitle": "NPC 常驻单（不会过期）"
     },
     "universeLive": "实时：{count} 个星域（约 {minutes} 分钟前）",
     "universeSnapshot": "快照：{count} 个星域（约 {minutes} 分钟前）",

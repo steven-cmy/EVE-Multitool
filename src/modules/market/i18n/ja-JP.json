@@ -262,7 +262,9 @@
       "distanceNeed": "ログインして位置マークをオンにし、現在地を許可すると使えます",
       "snapshotTag": "スナップショット",
       "snapshotTitle": "EVE Ref のスナップショット（リアルタイムではありません）",
-      "structureIn": "プレイヤー建造物 · {system}"
+      "structureIn": "プレイヤー建造物 · {system}",
+      "npcTag": "NPC",
+      "npcTitle": "NPC の常設注文（期限なし）"
     },
     "universeLive": "リアルタイム：{count} リージョン（約 {minutes} 分前）",
     "universeSnapshot": "スナップショット：{count} リージョン（約 {minutes} 分前）",

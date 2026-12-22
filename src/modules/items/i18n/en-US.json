@@ -196,10 +196,23 @@
     "newFolder": "New folder",
     "newFolderName": "New folder",
     "rename": "Rename",
-    "deleteFolder": "Delete folder (items move to the root)",
+    "deleteFolder": "Delete folder (and its items)",
     "moveTo": "Move to",
     "root": "Root",
     "menu": "More actions",
-    "empty": "The quickbar is empty. Use “Add to quickbar” in an item’s details, then organize with folders."
+    "empty": "The quickbar is empty. Use “Add to quickbar” in an item’s details, then organize with folders.",
+    "copyMultibuy": "Copy to Multibuy",
+    "appraise": "Send to appraisal",
+    "import": "Import",
+    "importHere": "Import into this folder",
+    "importTitle": "Import into quickbar",
+    "importHint": "Paste an item list, EFT fit, asset list, contract and so on. Items are added with their quantities; existing ones add up.",
+    "importPlaceholder": "For example:\nTritanium 1000\n[Rifter, My fit]\n…",
+    "importDo": "Import",
+    "importDone": "Imported {count} items; {skipped} lines not recognized.",
+    "copied": "Copied. Paste it into the in-game Multibuy window.",
+    "copyFailed": "Copy failed",
+    "nothing": "Nothing to copy",
+    "qty": "Quantity"
   }
 }

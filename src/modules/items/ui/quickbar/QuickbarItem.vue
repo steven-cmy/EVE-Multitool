@@ -5,10 +5,11 @@ import { getType, pickLocale } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import TypeImage from '@/shared/type/TypeImage.vue';
+import { copyMultibuy, sendToAppraisal } from './quickbarExport';
 
 /** 快捷栏里的一个物品：点击在市场页打开它的市场标签；右侧菜单可移到文件夹或移除 */
-const props = defineProps<{ typeId: number; folderId?: string }>();
-const emit = defineEmits<{ open: [typeId: number] }>();
+const props = defineProps<{ typeId: number; qty: number; folderId?: string }>();
+const emit = defineEmits<{ open: [typeId: number]; notice: [text: string] }>();
 
 const i18n = useI18n();
 const store = useQuickbarStore();
@@ -26,6 +27,8 @@ watch(
 );
 
 const options = computed(() => [
+  { label: i18n.t('quickbar.copyMultibuy'), key: 'multibuy' },
+  { label: i18n.t('quickbar.appraise'), key: 'appraise' },
   ...(props.folderId !== undefined
     ? [{ label: `${i18n.t('quickbar.moveTo')}: ${i18n.t('quickbar.root')}`, key: 'move:' }]
     : []),
@@ -35,8 +38,12 @@ const options = computed(() => [
   { label: i18n.t('quickbar.remove'), key: 'remove' },
 ]);
 
-const onSelect = (key: string) => {
-  if (key === 'remove') store.remove(props.typeId, props.folderId);
+const onSelect = async (key: string) => {
+  const entry = [{ typeId: props.typeId, qty: props.qty }];
+  if (key === 'multibuy') {
+    emit('notice', i18n.t((await copyMultibuy(entry).catch(() => false)) ? 'quickbar.copied' : 'quickbar.copyFailed'));
+  } else if (key === 'appraise') await sendToAppraisal(entry);
+  else if (key === 'remove') store.remove(props.typeId, props.folderId);
   else if (key.startsWith('move:')) store.move(props.typeId, props.folderId, key.slice(5) || undefined);
 };
 </script>
@@ -47,6 +54,19 @@ const onSelect = (key: string) => {
       <span class="qb-icon" aria-hidden="true"><TypeImage :typeid="typeId" /></span>
       <span class="qb-name">{{ name }}</span>
     </button>
+    <n-popover trigger="click" placement="bottom">
+      <template #trigger>
+        <button type="button" class="qb-qty" :title="i18n.t('quickbar.qty')">×{{ qty }}</button>
+      </template>
+      <n-input-number
+        :value="qty"
+        :min="1"
+        :precision="0"
+        size="small"
+        :aria-label="i18n.t('quickbar.qty')"
+        @update:value="(value: number | null) => value && store.setQty(typeId, value, folderId)"
+      />
+    </n-popover>
     <n-dropdown trigger="click" :options="options" @select="onSelect">
       <button type="button" class="qb-menu" :aria-label="i18n.t('quickbar.menu')">⋯</button>
     </n-dropdown>
@@ -98,6 +118,22 @@ const onSelect = (key: string) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.qb-qty {
+  flex: none;
+  padding: 0 var(--s2);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.qb-qty:hover {
+  color: var(--accent);
 }
 
 .qb-menu {

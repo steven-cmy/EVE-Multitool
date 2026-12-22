@@ -59,7 +59,7 @@ export const esiMarketSource: MarketDataSource = {
     await Promise.all(
       uniqueTypeIds.map(async (typeId) => {
         const orders = await regionOrders(location.regionId, typeId);
-        result.set(typeId, computeStats(typeId, orders, location.stationId));
+        result.set(typeId, computeStats(typeId, orders, location.stationId, location.systemId));
         done++;
         onProgress?.(done, uniqueTypeIds.length);
       }),

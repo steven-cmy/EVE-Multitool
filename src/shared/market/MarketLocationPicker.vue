@@ -12,20 +12,9 @@
       </n-radio-button>
     </n-radio-group>
 
-    <n-radio-group
-      v-if="universe && marketStore.mode === 'universe'"
-      :value="marketStore.universeTab"
-      size="small"
-      @update:value="marketStore.setUniverseTab"
-    >
-      <n-radio-button value="hubs">
-        {{ i18n.t('market.universeHubs') }}
-      </n-radio-button>
-      <n-radio-button value="all">
-        {{ i18n.t('market.universeAll') }}
-      </n-radio-button>
-    </n-radio-group>
-
+    <span v-if="universe && marketStore.mode === 'universe'" class="market-location-note">
+      {{ i18n.t('market.universeAll') }}
+    </span>
     <n-select
       v-else-if="shownMode === 'hub'"
       :value="marketStore.hubKey"
@@ -128,6 +117,11 @@ onMounted(async () => {
   gap: var(--s3);
   flex-wrap: wrap;
   min-width: 0;
+}
+
+.market-location-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
 }
 
 .market-location-select {

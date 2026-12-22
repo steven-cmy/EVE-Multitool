@@ -1,5 +1,10 @@
 <template>
-  <ItemBrowserLayout mode="market" :market-group-id="layoutGroupId">
+  <ItemBrowserLayout
+    mode="market"
+    :market-group-id="layoutGroupId"
+    :group-id="selectedType?.groupID"
+    :category-id="selectedCategoryId"
+  >
     <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
     <n-result
       v-else-if="notFound"
@@ -16,7 +21,11 @@
           {{ $t('types.itemsCount', { count: entryCount }) }}
         </span>
         <span class="spacer" />
-        <MarketLocationPicker universe class="panel-location" />
+        <SystemSelect
+          :model-value="market.systemId"
+          class="panel-location"
+          @update:model-value="market.setSystem"
+        />
       </header>
 
       <n-tabs v-model:value="tab" type="line" class="market-tabs" :animated="false">
@@ -139,9 +148,12 @@ import MarketTicker from '@/modules/items/ui/market/MarketTicker.vue';
 import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
 import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
 import TypeImage from '@/shared/type/TypeImage.vue';
+import { prefetchImages } from '@/core/images';
+import { typeIconUrl } from '@/shared/type/iconUrl';
 import { useRoute, useRouter } from 'vue-router';
 import { Eye, EyeOff } from '@vicons/tabler';
-import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
+import SystemSelect from '@/shared/market/SystemSelect.vue';
+import { useMarketStore } from '@/shared/market/MarketStore';
 import { applyDefaultLocation } from '@/shared/market/defaultLocation';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import TypeRawData from '@/modules/items/ui/TypeRawData.vue';
@@ -167,6 +179,7 @@ const children = ref<SdeMarketGroup[]>([]);
 const typeIds = ref<number[]>([]);
 const representatives = ref<RepresentativeTypes>();
 const quickbar = useQuickbarStore();
+const market = useMarketStore();
 void applyDefaultLocation();
 const route = useRoute();
 const router = useRouter();
@@ -184,6 +197,7 @@ const publishedText = computed(() =>
   selectedType.value?.published ? i18n.t('types.published') : i18n.t('types.unpublished'),
 );
 const isShip = ref(false);
+const selectedCategoryId = ref<number>();
 const fittingLink = computed(() =>
   selectedType.value
     ? router.resolve({ name: 'fitting', query: { ship: String(selectedType.value.typeID) } }).href
@@ -208,15 +222,33 @@ watch(
   selectedId,
   async (id) => {
     selectedType.value = id ? await getType(id) : undefined;
-    isShip.value = selectedType.value
-      ? (await getGroup(selectedType.value.groupID).catch(() => undefined))?.categoryID === 6
-      : false;
+    const typeGroup = selectedType.value
+      ? await getGroup(selectedType.value.groupID).catch(() => undefined)
+      : undefined;
+    selectedCategoryId.value = typeGroup?.categoryID;
+    isShip.value = typeGroup?.categoryID === 6;
+    // 详情和分组各是一条历史：选中物品 → 详情；返回到没有物品的那条 → 回到分组（没有分组就停在详情）
     if (id) tab.value = 'details';
+    else if (props.marketgroupid !== undefined) tab.value = 'groups';
   },
   { immediate: true },
 );
 
+// 前进 / 后退时，详情里的标签（描述 / 对比 / 市场）跟着地址走
+watch(
+  () => route.query.tab,
+  (next) => {
+    if (typeof next === 'string' && next !== detailTab.value) {
+      detailTab.value = next;
+      detailNonce.value += 1;
+    }
+  },
+);
+
 const groupId = computed(() => (props.marketgroupid ? Number(props.marketgroupid) : undefined));
+
+// 分组里的物品：列表是按滚动位置懒渲染的，这里先把前几十个图标预热
+watch(typeIds, (ids) => prefetchImages(ids.slice(0, 48).map(typeIconUrl)));
 
 const groupName = (entry: SdeMarketGroup) => pickLocale(entry.name, lang.value);
 

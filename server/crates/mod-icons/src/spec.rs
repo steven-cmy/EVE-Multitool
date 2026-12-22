@@ -9,7 +9,7 @@ const REPO: &str = "https://github.com/steven-cmy/EVE-Multitool";
 const MAX_ENTRIES: u32 = 16;
 
 /// 图片响应的缓存头：图标只在游戏更新后才变，长期缓存；改版后边缘缓存清一次即可。
-pub const IMAGE_CACHE: &str = "public, max-age=604800, immutable";
+pub const IMAGE_CACHE: &str = "public, max-age=2592000, immutable";
 /// JSON 和接口描述的缓存头（内容会随版本变，不能放太久）。
 pub const JSON_CACHE: &str = "public, max-age=3600";
 
@@ -96,7 +96,7 @@ pub fn openapi(server_url: &str) -> Value {
                 "EVE Online item icons by type ID, plus the game's badges as separate images. Styles: {} (default {DEFAULT_STYLE}). Sizes: {}. \
                  Custom badge combinations (overlays, add) work on the {BASE_STYLE} style only. \
                  Errors are one line of plain text with the HTTP status. \
-                 Responses allow any origin and are meant to be cached for a long time (public, max-age=604800, immutable). \
+                 Responses allow any origin and are meant to be cached for a long time (public, max-age=2592000, immutable). \
                  Icons are CCP's assets used under the EVE Online Developer License Agreement (https://developers.eveonline.com/license-agreement): non-commercial use only. \
                  EVE Online, the EVE logo and all related images are registered trademarks or property of CCP hf.",
                 STYLES.join(", "),

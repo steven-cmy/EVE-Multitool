@@ -141,15 +141,20 @@ export function computeSideStats(orders: MarketOrder[], side: 'buy' | 'sell'): M
 
 /**
  * 汇总一个物品的买卖统计。
- * `stationId` 有值时只统计该空间站的订单（交易中心模式）；否则用整个星域。
+ * `stationId` 有值时只统计该空间站的订单（交易中心模式）；`systemId` 有值时只统计该星系的订单；否则用整个星域。
  */
 export function computeStats(
   typeId: number,
   orders: MarketOrder[],
   stationId?: number,
+  systemId?: number,
 ): MarketStats {
   const scoped =
-    stationId === undefined ? orders : orders.filter((order) => order.location_id === stationId);
+    stationId !== undefined
+      ? orders.filter((order) => order.location_id === stationId)
+      : systemId !== undefined
+        ? orders.filter((order) => order.system_id === systemId)
+        : orders;
 
   return {
     typeId,

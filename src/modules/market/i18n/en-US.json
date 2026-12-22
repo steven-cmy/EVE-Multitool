@@ -262,7 +262,9 @@
       "distanceNeed": "Log in and turn on location marking (authorize location access) to use this column",
       "snapshotTag": "snapshot",
       "snapshotTitle": "EVE Ref snapshot, not live",
-      "structureIn": "Player structure · {system}"
+      "structureIn": "Player structure · {system}",
+      "npcTag": "NPC",
+      "npcTitle": "NPC standing order (never expires)"
     },
     "universeLive": "live: {count} regions (about {minutes} min ago)",
     "universeSnapshot": "snapshot: {count} regions (about {minutes} min ago)",

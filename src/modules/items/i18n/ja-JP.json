@@ -196,10 +196,23 @@
     "newFolder": "新しいフォルダ",
     "newFolderName": "新しいフォルダ",
     "rename": "名前を変更",
-    "deleteFolder": "フォルダを削除（中身はルートに戻ります）",
+    "deleteFolder": "フォルダを削除（中のアイテムも削除）",
     "moveTo": "移動先",
     "root": "ルート",
     "menu": "その他の操作",
-    "empty": "クイックバーは空です。アイテム詳細の「クイックバーに追加」で登録し、フォルダで整理できます。"
+    "empty": "クイックバーは空です。アイテム詳細の「クイックバーに追加」で登録し、フォルダで整理できます。",
+    "copyMultibuy": "Multibuy にコピー",
+    "appraise": "査定に送る",
+    "import": "インポート",
+    "importHere": "このフォルダにインポート",
+    "importTitle": "クイックバーにインポート",
+    "importHint": "アイテム一覧、EFT フィット、アセット一覧、契約などを貼り付けます。数量つきで追加され、既存のものは加算されます。",
+    "importPlaceholder": "例：\nTritanium 1000\n[Rifter, マイフィット]\n…",
+    "importDo": "インポート",
+    "importDone": "{count} 種類を取り込みました（{skipped} 行は認識できませんでした）。",
+    "copied": "コピーしました。ゲーム内の Multibuy に貼り付けてください。",
+    "copyFailed": "コピーに失敗しました",
+    "nothing": "コピーするものがありません",
+    "qty": "数量"
   }
 }

@@ -196,10 +196,23 @@
     "newFolder": "Neuer Ordner",
     "newFolderName": "Neuer Ordner",
     "rename": "Umbenennen",
-    "deleteFolder": "Ordner löschen (Inhalt wandert ins Hauptverzeichnis)",
+    "deleteFolder": "Ordner löschen (samt Gegenständen)",
     "moveTo": "Verschieben nach",
     "root": "Hauptverzeichnis",
     "menu": "Weitere Aktionen",
-    "empty": "Die Schnellleiste ist leer. Nutze „Zur Schnellleiste“ in den Details eines Objekts und ordne sie in Ordnern."
+    "empty": "Die Schnellleiste ist leer. Nutze „Zur Schnellleiste“ in den Details eines Objekts und ordne sie in Ordnern.",
+    "copyMultibuy": "In Multibuy kopieren",
+    "appraise": "Zur Bewertung senden",
+    "import": "Importieren",
+    "importHere": "In diesen Ordner importieren",
+    "importTitle": "In die Schnellleiste importieren",
+    "importHint": "Gegenstandsliste, EFT-Fitting, Assetliste, Vertrag usw. einfügen. Die Gegenstände werden mit Anzahl hinzugefügt; vorhandene addieren sich.",
+    "importPlaceholder": "Zum Beispiel:\nTritanium 1000\n[Rifter, Mein Fitting]\n…",
+    "importDo": "Importieren",
+    "importDone": "{count} Gegenstände importiert, {skipped} Zeilen nicht erkannt.",
+    "copied": "Kopiert. Im Multibuy-Fenster des Spiels einfügen.",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "nothing": "Nichts zu kopieren",
+    "qty": "Anzahl"
   }
 }

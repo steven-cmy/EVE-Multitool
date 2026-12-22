@@ -8,8 +8,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Package } from '@vicons/tabler';
-import { getImageUrl } from '@/core/images';
 import { pickUiIcon } from '@/core/sde/uiIcon';
+import { crumbIconUrl } from './iconUrl';
 
 /** 面包屑里的小图标：本地界面图标 → 代表物品图标 → 通用图标，逐级回退 */
 const props = withDefaults(defineProps<{ iconId?: number; iconTypeId?: number; size?: number }>(), {
@@ -31,9 +31,7 @@ const url = computed(() => {
   const source = pickUiIcon(props.iconId, props.iconTypeId);
   if (source.kind === 'local' && !localFailed.value) return source.url;
   const typeId = source.kind === 'type' ? source.typeId : props.iconTypeId;
-  return typeId
-    ? getImageUrl({ id: typeId, category: 'types', variation: 'icon', size: props.size > 32 ? 64 : 32 })
-    : undefined;
+  return typeId ? crumbIconUrl(undefined, typeId, props.size) : undefined;
 });
 
 const onError = () => {

@@ -30,23 +30,7 @@
         <StructureMarketControl :status="structureStatus" />
         <p v-if="openMessage" role="status" class="order-hint">{{ openMessage }}</p>
         <span class="spacer"></span>
-        <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
-        <IconButton
-          :icon="Settings"
-          :label="i18n.t('market.orderList.settings.title')"
-          :aria-pressed="showSettings"
-          :secondary="showSettings"
-          @click="showSettings = !showSettings"
-        />
       </div>
-      <n-modal
-        v-model:show="showSettings"
-        preset="card"
-        :title="i18n.t('market.orderList.settings.title')"
-        style="width: min(480px, calc(100vw - 32px))"
-      >
-        <OrderSettingsPanel />
-      </n-modal>
       <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
       <div v-if="openNeedsLogin" class="order-open-login">
         <p class="order-hint">{{ i18n.t('market.orderList.contract.needScope') }}</p>
@@ -126,6 +110,7 @@
                 v-for="row in visible(side)"
                 :key="row.id"
                 :class="[
+                  row.npc && 'is-npc',
                   row.mark?.tone && 'mark-' + row.mark.tone,
                   row.mark?.background && 'mark-' + row.mark.background,
                 ]"
@@ -143,6 +128,12 @@
                     </span>
                     <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
+                    <span
+                      v-if="row.npc"
+                      class="order-npc-tag"
+                      :title="i18n.t('market.orderList.npcTitle')"
+                      >{{ i18n.t('market.orderList.npcTag') }}</span
+                    >
                     <span
                       v-if="row.snapshot"
                       class="order-snapshot-tag"
@@ -189,7 +180,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
-import { Refresh, Settings } from '@vicons/tabler';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -229,7 +219,7 @@ import { useStructureMarketStore } from '@/modules/market/store/StructureMarketS
 import StructureMarketControl from './StructureMarketControl.vue';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { stationScope } from '@/modules/market/domain/orderScope';
+import { locationScope } from '@/modules/market/domain/orderScope';
 import {
   sortInfo,
   sortOrders,
@@ -237,8 +227,8 @@ import {
   type OrderColumn,
 } from '@/modules/market/domain/orderSort';
 import MarketSkeleton from './MarketSkeleton.vue';
-import IconButton from './analysis/IconButton.vue';
-import OrderSettingsPanel from './OrderSettingsPanel.vue';
+import { isNpcOrder } from '@/modules/market/domain/npcOrder';
+import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import { useOrderMarks } from './useOrderMarks';
 import { useMarketFormat } from './analysis/format';
 
@@ -277,7 +267,6 @@ const columns = computed(() =>
 /** 买单和卖单各自独立排序，优先级记在浏览器里 */
 const prefsStore = useOrderPrefsStore();
 const { prefs } = storeToRefs(prefsStore);
-const showSettings = ref(false);
 
 const isDefaultSort = (side: 'sell' | 'buy'): boolean =>
   JSON.stringify(prefs.value[side]) === JSON.stringify(defaultSort(side));
@@ -394,12 +383,12 @@ const contractsInScope = computed(() => {
     const stations = new Set(TRADE_HUBS.map((hub) => hub.stationId));
     return contractOrders.value.filter((order) => stations.has(order.location_id));
   }
-  const scope = props.universe ? undefined : stationScope(props.location.stationId);
+  const scope = props.universe ? undefined : locationScope(props.location);
   return scope ? contractOrders.value.filter(scope) : contractOrders.value;
 });
 
 const inScope = computed(() => {
-  const scope = props.universe ? undefined : stationScope(props.location.stationId);
+  const scope = props.universe ? undefined : locationScope(props.location);
   const base = scope ? orders.value.filter(scope) : orders.value;
   const known = new Set(base.map((order) => order.order_id));
   const withStructures =
@@ -423,6 +412,7 @@ const marketCharacter = computed(() => {
 const structureFilter = (): StructureFilter | undefined => {
   if (props.universe) return undefined;
   const hub = TRADE_HUBS.find((item) => item.stationId === props.location.stationId);
+  if (props.location.systemId !== undefined) return { systemId: props.location.systemId };
   return hub ? { systemId: hub.systemId } : { regionId: props.location.regionId };
 };
 
@@ -626,6 +616,7 @@ const buildRow = (order: MarketOrder) => {
           ? i18n.t('market.orderList.structure')
           : i18n.t('market.orderList.station'),
     snapshot: order.snapshot === true,
+    npc: isNpcOrder(order),
     range: rangeOf(order),
     minVolume: int(order.min_volume ?? 1),
     expires: expiryOf(order),
@@ -856,6 +847,8 @@ watch(
   () => void loadStructures(),
 );
 
+watch(orderRefreshTick, () => void load());
+
 watch(
   () => prefs.value.showContracts,
   () => void loadContracts(),
@@ -866,6 +859,7 @@ watch(
     props.typeId,
     props.location.regionId,
     props.location.stationId,
+    props.location.systemId,
     props.universe,
     lang.value,
   ],
@@ -888,6 +882,20 @@ watch(
   margin: 0;
   font-size: var(--t-sm);
   color: var(--muted);
+}
+
+.order-npc-tag {
+  flex: none;
+  padding: 0 var(--s2);
+  border: 1px solid var(--accent-dim);
+  border-radius: 3px;
+  font-size: var(--t-xs);
+  color: var(--accent);
+  cursor: help;
+}
+
+tr.is-npc td:first-child {
+  box-shadow: inset 2px 0 0 var(--accent-dim);
 }
 
 .order-snapshot-tag {

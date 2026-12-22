@@ -19,6 +19,8 @@ export interface MarketSourceCapabilities {
 export interface MarketLocation {
   regionId: number;
   stationId?: number;
+  /** 任意星系：按订单所在星系过滤（交易中心用 stationId，更精确） */
+  systemId?: number;
   structureId?: number;
 }
 

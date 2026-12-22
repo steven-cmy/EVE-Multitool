@@ -3,9 +3,29 @@ import { defineStore } from 'pinia';
 
 export type BrowseMode = 'market' | 'category';
 
+const MODE_KEY = 'browse-mode';
+
+/** 上次在设置里选的列表模式；没有记录默认市场 */
+const readMode = (): BrowseMode => {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'category' ? 'category' : 'market';
+  } catch {
+    return 'market';
+  }
+};
+
 /** 物品浏览器的左侧树状态：模式和展开的节点（只存内存，换页后保留） */
 export const useBrowseStore = defineStore('BrowseStore', () => {
-  const mode = ref<BrowseMode>('market');
+  const mode = ref<BrowseMode>(readMode());
+  /** 用户在设置里切换：记住，下次打开恢复；路由跳到分类页临时切到分类，不记 */
+  const chooseMode = (next: BrowseMode) => {
+    mode.value = next;
+    try {
+      localStorage.setItem(MODE_KEY, next);
+    } catch {
+      // 存储不可用时只在本次会话有效
+    }
+  };
   /** 左侧上方的两个标签：浏览（市场分组 / 分类合并的一棵树）和快捷栏 */
   const panel = ref<'browse' | 'quickbar'>('browse');
   const expanded = reactive(new Set<string>());
@@ -27,5 +47,5 @@ export const useBrowseStore = defineStore('BrowseStore', () => {
 
   const collapseAll = () => expanded.clear();
 
-  return { mode, panel, expanded, showUnpublished, toggle, expandAll, collapseAll };
+  return { mode, chooseMode, panel, expanded, showUnpublished, toggle, expandAll, collapseAll };
 });
