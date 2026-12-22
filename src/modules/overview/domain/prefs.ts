@@ -40,32 +40,3 @@ export function writeShipText(text: string, on: boolean): string {
   const gap = text === '' || text.endsWith('\n') ? '' : eol;
   return `${text}${gap}${SHIP_TEXT_LINE}${eol}`;
 }
-
-/** 配置名会拼进命令里：去掉通配符、引号、路径分隔符等有特殊含义的字符 */
-export const cleanProfileName = (name: string): string =>
-  name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Default';
-
-/**
- * 在 PowerShell 里直接改 prefs.ini 的一行命令（浏览器不允许网页写 AppData）。
- * 游戏开着时不改（退出时客户端会重写这个文件）；改之前留一份 prefs.ini.bak；按字节处理，其余内容不变。
- */
-export function shipTextCommand(on: boolean, profileName: string): string {
-  const folder = `settings_${cleanProfileName(profileName)}`;
-  const steps = [
-    `$f = Get-ChildItem "$env:LOCALAPPDATA\\CCP\\EVE\\*_tq_tranquility\\${folder}\\prefs.ini" -ErrorAction SilentlyContinue`,
-    `if (Get-Process exefile -ErrorAction SilentlyContinue) { 'Close EVE first, then run this again.' }`,
-    `elseif (-not $f) { 'prefs.ini not found in ${folder}.' }`,
-    `else { $e = [Text.Encoding]::GetEncoding(28591)`,
-    `foreach ($p in $f.FullName) { Copy-Item -LiteralPath $p "$p.bak" -Force -ErrorAction Stop`,
-    `$t = [regex]::Replace($e.GetString([IO.File]::ReadAllBytes($p)), '(?im)^[ \\t]*${SHIP_TEXT_KEY}[ \\t]*=[^\\r\\n]*(\\r\\n|\\n|\\z)', '')`,
-    ...(on
-      ? [
-          `if ($t -and -not $t.EndsWith([string][char]10)) { $t += [string][char]13 + [char]10 }`,
-          `$t += '${SHIP_TEXT_LINE}' + [char]13 + [char]10`,
-        ]
-      : []),
-    `[IO.File]::WriteAllBytes($p, $e.GetBytes($t)); "Done: $p" } }`,
-  ];
-  const [find, running, missing, ...rest] = steps;
-  return `& { ${find}; ${running} ${missing} ${rest.join('; ')} }`;
-}

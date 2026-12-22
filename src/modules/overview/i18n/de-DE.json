@@ -177,20 +177,25 @@
     },
     "shipText": {
       "toggle": "Schiffstext immer zeigen",
-      "open": "prefs.ini öffnen",
-      "save": "Geänderte prefs.ini herunterladen",
+      "pick": "prefs.ini auswählen",
+      "unlink": "Abgleich beenden",
+      "status": {
+        "none": "Keine Datei ausgewählt; der Schalter wirkt nur auf die Vorschau.",
+        "linked": "Mit der gewählten prefs.ini abgeglichen. Der Schalter schreibt direkt hinein.",
+        "saved": "In prefs.ini geschrieben. Client neu starten, damit es wirkt.",
+        "notOpened": "Es wurde keine Datei geöffnet. Browser lassen Webseiten keine Dateien in Systemordnern öffnen, auch nicht am Standardort. Bitte wie unten beschrieben von Hand ändern; der Schalter wirkt nur auf die Vorschau.",
+        "wrong": "Das sieht nicht wie die prefs.ini des Clients aus und wird nicht abgeglichen; der Schalter wirkt nur auf die Vorschau.",
+        "failed": "prefs.ini konnte nicht gelesen oder geschrieben werden, der Abgleich ist beendet. Bitte wie unten beschrieben von Hand ändern; der Schalter wirkt nur auf die Vorschau.",
+        "unsupported": "Dieser Browser kann Dateien nicht direkt ändern (Chrome und Edge können es). Bitte wie unten beschrieben von Hand ändern; der Schalter wirkt nur auf die Vorschau."
+      },
+      "how": "Speicherort und Änderung von Hand",
+      "where": "Das sind die Standardorte; der Teil „…“ hängt vom Installationsort ab. Jedes Launcher-Profil hat einen eigenen Ordner settings_Name; ändere den, den du nutzt.",
+      "close": "Alle Spiel-Clients schließen, sonst überschreibt der Client die Änderung womöglich.",
+      "edit": "prefs.ini in einem Texteditor öffnen. Zum Einschalten diese Zeile am Ende einfügen, zum Ausschalten löschen:",
       "copy": "Diese Zeile kopieren",
       "copied": "Kopiert",
-      "changed": "Geändert, noch nicht heruntergeladen.",
-      "same": "Wie in der Datei.",
-      "wrong": "Das sieht nicht wie die prefs.ini des Clients aus und wurde nicht gelesen.",
-      "how": "Wo diese Option steht und wie man sie ändert",
-      "where": "Sie steht nicht in der Übersichtsdatei, sondern in der prefs.ini jedes Client-Profils. Browser erlauben Webseiten nicht, Dateien an diesem Ort zu überschreiben:",
-      "warning": "Das Spiel unterstützt diese Option nicht offiziell, und so viel Text kann in einer Flottenschlacht die Bildrate senken. Die Datei wird nur im Browser gelesen und nicht gespeichert.",
-      "command": "PowerShell-Befehl kopieren",
-      "profile": "Client-Profil",
-      "run": "Spiel schließen, Befehl in PowerShell einfügen und ausführen. Er fügt die Zeile passend zum Schalter hinzu oder entfernt sie und behält eine prefs.ini.bak.",
-      "manual": "Lieber von Hand? prefs.ini öffnen, die geänderte Datei herunterladen und das Original ersetzen, oder die Zeile selbst ans Ende setzen."
+      "restart": "Datei speichern und den Client starten.",
+      "warning": "Das Spiel unterstützt diese Option nicht offiziell, und so viel Text kann in einer Flottenschlacht die Bildrate senken. Die Datei wird nur in deinem Browser gelesen und geschrieben und nie hochgeladen."
     },
     "error": {
       "tooLarge": "Die Datei ist zu groß für einen Übersichtsexport.",

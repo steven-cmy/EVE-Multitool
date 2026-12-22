@@ -177,20 +177,25 @@
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",
-      "open": "Abrir prefs.ini",
-      "save": "Descargar el prefs.ini modificado",
+      "pick": "Elegir prefs.ini",
+      "unlink": "Dejar de sincronizar",
+      "status": {
+        "none": "No hay archivo elegido; el interruptor solo afecta a la vista previa.",
+        "linked": "Sincronizado con el prefs.ini elegido. El interruptor escribe directamente en él.",
+        "saved": "Escrito en prefs.ini. Reinicia el cliente para aplicarlo.",
+        "notOpened": "No se abrió ningún archivo. Los navegadores no dejan que una web abra archivos de carpetas del sistema, y la ubicación predeterminada es una de ellas. Edítalo a mano como se explica abajo; el interruptor solo afecta a la vista previa.",
+        "wrong": "No parece el prefs.ini del cliente, así que no se sincroniza; el interruptor solo afecta a la vista previa.",
+        "failed": "No se pudo leer o escribir prefs.ini y se ha dejado de sincronizar. Edítalo a mano como se explica abajo; el interruptor solo afecta a la vista previa.",
+        "unsupported": "Este navegador no puede editar archivos directamente (Chrome y Edge sí). Edítalo a mano como se explica abajo; el interruptor solo afecta a la vista previa."
+      },
+      "how": "Ubicación del archivo y cómo editarlo a mano",
+      "where": "Son las ubicaciones predeterminadas; la parte «…» depende de dónde esté instalado el juego. Cada perfil del lanzador tiene su carpeta settings_nombre; edita la que uses.",
+      "close": "Cierra todos los clientes del juego o el cliente podría sobrescribir el cambio.",
+      "edit": "Abre prefs.ini con un editor de texto. Para activar la opción, añade esta línea al final; para desactivarla, bórrala:",
       "copy": "Copiar esta línea",
       "copied": "Copiado",
-      "changed": "Hay cambios sin descargar.",
-      "same": "Igual que en el archivo.",
-      "wrong": "No parece el prefs.ini del cliente, así que no se ha leído.",
-      "how": "Dónde está esta opción y cómo cambiarla",
-      "where": "No está en el archivo de vista general, sino en el prefs.ini de cada perfil del cliente. Los navegadores no dejan que una web sobrescriba archivos en este lugar:",
-      "warning": "El juego no admite oficialmente esta opción, y tanto texto puede bajar los FPS en una batalla de flotas. El archivo solo se lee en tu navegador y no se guarda.",
-      "command": "Copiar comando de PowerShell",
-      "profile": "Perfil del cliente",
-      "run": "Cierra el juego, pega el comando en PowerShell y ejecútalo. Añade o quita la línea según el interruptor de arriba y deja un prefs.ini.bak.",
-      "manual": "¿Prefieres hacerlo a mano? Abre prefs.ini, descarga el archivo modificado y sustituye el original, o añade tú la línea al final."
+      "restart": "Guarda el archivo e inicia el cliente.",
+      "warning": "El juego no admite oficialmente esta opción, y tanto texto puede bajar los FPS en una batalla de flotas. El archivo solo se lee y escribe en tu navegador y nunca se sube."
     },
     "error": {
       "tooLarge": "El archivo es demasiado grande para ser una vista general.",

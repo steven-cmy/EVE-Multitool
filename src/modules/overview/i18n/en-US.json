@@ -177,20 +177,25 @@
     },
     "shipText": {
       "toggle": "Always show ship text",
-      "open": "Open prefs.ini",
-      "save": "Download the edited prefs.ini",
+      "pick": "Choose prefs.ini",
+      "unlink": "Stop syncing",
+      "status": {
+        "none": "No file chosen; the switch only affects the preview.",
+        "linked": "In sync with the chosen prefs.ini. Flipping the switch writes to it directly.",
+        "saved": "Written to prefs.ini. Restart the client to apply it.",
+        "notOpened": "No file was opened. Browsers do not let web pages open files in system folders, which includes the default location. Edit it by hand as described below; the switch only affects the preview.",
+        "wrong": "This does not look like the client’s prefs.ini, so it is not synced; the switch only affects the preview.",
+        "failed": "Reading or writing prefs.ini failed, so syncing has stopped. Edit it by hand as described below; the switch only affects the preview.",
+        "unsupported": "This browser cannot edit files directly (Chrome and Edge can). Edit it by hand as described below; the switch only affects the preview."
+      },
+      "how": "File location and how to edit it by hand",
+      "where": "These are the default locations; the “…” part depends on where the game is installed. Each launcher profile has its own settings_name folder, so edit the one you use.",
+      "close": "Close every game client, or the client may overwrite your change.",
+      "edit": "Open prefs.ini in a text editor. To turn the option on, add this line at the end; to turn it off, delete it:",
       "copy": "Copy this line",
       "copied": "Copied",
-      "changed": "Changed, not downloaded yet.",
-      "same": "Same as in the file.",
-      "wrong": "This does not look like the client’s prefs.ini, so it was not read.",
-      "how": "Where this option lives and how to change it",
-      "where": "It is not in the overview file but in the prefs.ini of each client profile. Browsers do not let a web page overwrite files in this place:",
-      "warning": "The game does not officially support this option, and that much text can lower the frame rate in a fleet battle. The file is read in your browser only and is not kept.",
-      "command": "Copy PowerShell command",
-      "profile": "Client profile",
-      "run": "Close the game, then paste the command into PowerShell and run it. It adds or removes the line to match the switch above and keeps a prefs.ini.bak.",
-      "manual": "Prefer doing it by hand? Open prefs.ini, download the edited file and replace the original, or add the line at the end yourself."
+      "restart": "Save the file and start the client.",
+      "warning": "The game does not officially support this option, and that much text can lower the frame rate in a fleet battle. The file is read and written in your browser only and is never uploaded."
     },
     "error": {
       "tooLarge": "The file is too large to be an overview export.",
