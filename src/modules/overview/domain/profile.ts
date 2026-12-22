@@ -68,6 +68,9 @@ export interface ShipLabel {
   raw: Pair[];
 }
 
+/** 客户端的“换行”段：没有前后缀和开关，一个文件里最多一个 */
+export const LINE_BREAK = 'linebreak';
+
 export type AppearanceKind = 'flag' | 'background';
 
 export interface OverviewProfile {
@@ -281,7 +284,7 @@ const labelBody = (label: ShipLabel): Pair[] => {
   if (!body.has('type')) body.set('type', label.type);
   set('pre', 'pre', label.pre);
   set('post', 'post', label.post);
-  set('state', 'shown', label.shown ? 1 : 0);
+  set('state', 'shown', label.type === LINE_BREAK ? null : label.shown ? 1 : 0);
   set('bold', 'bold', label.bold);
   set('italic', 'italic', label.italic);
   set('underline', 'underline', label.underline);

@@ -117,7 +117,7 @@
       "s68": "有惩罚计时器"
     },
     "labels": {
-      "hint": "太空里其他驾驶员舰船旁边的文字。前后文字里可以写游戏标记，例如 {color}、{size}、{bold}。",
+      "hint": "太空里其他驾驶员舰船旁边的文字。前后文字里可以写游戏标记，例如 {color}、{size}、{bold}。按回车或写 {br} 可以换行。",
       "none": "这个文件里没有舰船文字。",
       "linebreak": "换行",
       "pre": "前面的文字",
@@ -135,7 +135,8 @@
         "alliance": "联盟",
         "ship_name": "舰船名",
         "ship_type": "舰船类型"
-      }
+      },
+      "addLinebreak": "加一个换行"
     },
     "columns": {
       "scope": "列设置的范围",
@@ -183,7 +184,9 @@
       "targets": "锁定的目标",
       "modules": "自己的装备",
       "health": "护盾 {shield}%，装甲 {armor}%，结构 {hull}%",
-      "combatHelp": "点对象选中，Ctrl+点击锁定，Ctrl+Shift+点击解锁。点装备启动，再点一次会跑完这一轮再停；没有锁定目标时，装备会闪着等你点一个对象。"
+      "combatHelp": "点对象选中，Ctrl+点击锁定，Ctrl+Shift+点击解锁。点装备启动，再点一次会跑完这一轮再停；没有锁定目标时，装备会闪着等你点一个对象。",
+      "resetView": "复位视角",
+      "rotateHelp": "在画面上按住左键拖动可以转动视角。"
     },
     "shipText": {
       "toggle": "始终显示舰船文字",

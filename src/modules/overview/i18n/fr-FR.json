@@ -117,7 +117,7 @@
       "s68": "Minuteur de représailles actif"
     },
     "labels": {
-      "hint": "Texte à côté des vaisseaux d'autres pilotes. Les textes avant et après acceptent les balises du jeu, comme {color}, {size} et {bold}.",
+      "hint": "Texte à côté des vaisseaux d'autres pilotes. Les textes avant et après acceptent les balises du jeu, comme {color}, {size} et {bold}. Appuyez sur Entrée ou écrivez {br} pour passer à la ligne.",
       "none": "Ce fichier ne contient pas d'étiquettes de vaisseau.",
       "linebreak": "Saut de ligne",
       "pre": "Texte avant",
@@ -135,7 +135,8 @@
         "alliance": "Alliance",
         "ship_name": "Nom du vaisseau",
         "ship_type": "Type de vaisseau"
-      }
+      },
+      "addLinebreak": "Ajouter un saut de ligne"
     },
     "columns": {
       "scope": "Portée des colonnes",
@@ -183,7 +184,9 @@
       "targets": "Cibles verrouillées",
       "modules": "Vos modules",
       "health": "Bouclier {shield} %, blindage {armor} %, structure {hull} %",
-      "combatHelp": "Clic pour sélectionner un objet, Ctrl+clic pour le verrouiller, Ctrl+Maj+clic pour le déverrouiller. Un clic active un module ; un second l’arrête à la fin du cycle. Sans cible, le module clignote jusqu’à ce que vous cliquiez sur un objet."
+      "combatHelp": "Clic pour sélectionner un objet, Ctrl+clic pour le verrouiller, Ctrl+Maj+clic pour le déverrouiller. Un clic active un module ; un second l’arrête à la fin du cycle. Sans cible, le module clignote jusqu’à ce que vous cliquiez sur un objet.",
+      "resetView": "Réinitialiser la vue",
+      "rotateHelp": "Maintenez le bouton gauche et faites glisser pour tourner la vue."
     },
     "shipText": {
       "toggle": "Toujours afficher le texte des vaisseaux",

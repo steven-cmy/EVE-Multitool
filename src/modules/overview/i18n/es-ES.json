@@ -117,7 +117,7 @@
       "s68": "Tiene temporizador de represalia"
     },
     "labels": {
-      "hint": "Texto junto a las naves de otros pilotos. El texto anterior y posterior admite marcas del juego como {color}, {size} y {bold}.",
+      "hint": "Texto junto a las naves de otros pilotos. El texto anterior y posterior admite marcas del juego como {color}, {size} y {bold}. Pulsa Intro o escribe {br} para empezar otra línea.",
       "none": "Este archivo no tiene etiquetas de naves.",
       "linebreak": "Salto de línea",
       "pre": "Texto anterior",
@@ -135,7 +135,8 @@
         "alliance": "Alianza",
         "ship_name": "Nombre de la nave",
         "ship_type": "Tipo de nave"
-      }
+      },
+      "addLinebreak": "Añadir un salto de línea"
     },
     "columns": {
       "scope": "Dónde se aplican las columnas",
@@ -183,7 +184,9 @@
       "targets": "Objetivos fijados",
       "modules": "Tus módulos",
       "health": "Escudo {shield} %, blindaje {armor} %, estructura {hull} %",
-      "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto."
+      "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto.",
+      "resetView": "Restablecer vista",
+      "rotateHelp": "Mantén pulsado el botón izquierdo y arrastra para girar la vista."
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",

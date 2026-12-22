@@ -117,7 +117,7 @@
       "s68": "Has a retribution timer"
     },
     "labels": {
-      "hint": "Text next to other pilots’ ships in space. Before and after text may contain game markup such as {color}, {size} and {bold}.",
+      "hint": "Text next to other pilots’ ships in space. Before and after text may contain game markup such as {color}, {size} and {bold}. Press Enter or write {br} to start a new line.",
       "none": "This file has no ship labels.",
       "linebreak": "Line break",
       "pre": "Text before",
@@ -135,7 +135,8 @@
         "alliance": "Alliance",
         "ship_name": "Ship name",
         "ship_type": "Ship type"
-      }
+      },
+      "addLinebreak": "Add a line break"
     },
     "columns": {
       "scope": "Where the columns apply",
@@ -183,7 +184,9 @@
       "targets": "Locked targets",
       "modules": "Your modules",
       "health": "Shield {shield}%, armor {armor}%, structure {hull}%",
-      "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object."
+      "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object.",
+      "resetView": "Reset view",
+      "rotateHelp": "Hold the left mouse button and drag to rotate the view."
     },
     "shipText": {
       "toggle": "Always show ship text",

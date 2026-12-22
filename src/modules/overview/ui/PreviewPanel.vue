@@ -99,7 +99,16 @@
     </div>
     <ShipTextToggle v-model:on="shipText" />
     <p v-if="space.kind === 'unknown'" class="hint">{{ $t('overview.preview.builtin') }}</p>
-    <div class="space">
+    <div
+      ref="spaceBox"
+      class="space"
+      :class="{ dragging: view.dragging.value }"
+      @pointerdown="view.down"
+      @pointermove="view.move"
+      @pointerup="view.stop"
+      @pointercancel="view.stop"
+      @click.capture="view.guard"
+    >
       <SpaceOverlay
         :locked="pick(combat.locked)"
         :active-id="activeTarget"
@@ -121,7 +130,7 @@
         type="button"
         class="bracket"
         :class="{ selected: row.object.id === selectedID }"
-        :style="{ left: `${row.object.x}%`, top: `${screenY(row.object.y)}%` }"
+        :style="{ left: `${row.at.x}%`, top: `${row.at.y}%` }"
         :aria-label="row.object.pilot ?? typeName(row.object)"
         @click="choose(row.object.id, $event)"
         @mouseenter="hoveredID = row.object.id"
@@ -137,10 +146,13 @@
             :small="option('useSmallColorTags')"
           />
         </span>
-        <span v-if="hasText(row.object)" class="text" :class="{ left: row.object.x > 70 }">
+        <span v-if="hasText(row.object)" class="text" :class="{ left: row.at.x > 70 }">
           <OverviewMarkup :text="labelOf(row.object)" />
         </span>
       </button>
+      <n-button v-if="view.turned.value" size="tiny" class="reset" @click="view.reset">{{
+        $t('overview.preview.resetView')
+      }}</n-button>
     </div>
 
     <div v-if="selected" class="states">
@@ -165,14 +177,16 @@
         @update:value="setStates"
       />
     </div>
-    <p class="hint">{{ $t('overview.preview.combatHelp') }}</p>
+    <p class="hint">
+      {{ $t('overview.preview.rotateHelp') }} {{ $t('overview.preview.combatHelp') }}
+    </p>
     <p class="hint">{{ $t('overview.preview.combatNote', { range: LOCK_RANGE / 1000 }) }}</p>
     <p class="hint">{{ $t('overview.preview.note') }}</p>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   backgroundCss,
@@ -193,7 +207,6 @@ import {
   battleCombat,
   buildBattle,
   SAMPLES,
-  screenY,
   SMALL_COMBAT,
   type SampleObject,
 } from '@/modules/overview/domain/samples';
@@ -209,6 +222,7 @@ import type { Edit } from './useEditor';
 import type { Groups } from './useGroups';
 import { useModules } from './useModules';
 import type { ShowAll } from './useShowAll';
+import { useSpaceView } from './useSpaceView';
 
 const props = defineProps<{
   profile: OverviewProfile;
@@ -237,7 +251,11 @@ const objects = computed<SampleObject[]>(() => scenes.value[scene.value]);
 // 游戏里只有指向或选中的对象才显示文字，所以先选中一艘舰船
 const selectedID = ref<string | undefined>('war');
 const hoveredID = ref<string>();
-watch(scene, (next) => (selectedID.value = next === 'small' ? 'war' : 'ship-0'));
+const view = useSpaceView(useTemplateRef<HTMLElement>('spaceBox'), objects);
+watch(scene, (next) => {
+  selectedID.value = next === 'small' ? 'war' : 'ship-0';
+  view.reset();
+});
 const showHidden = ref(false);
 
 const option = (key: OptionKey) => optionOn(props.profile, key);
@@ -337,21 +355,27 @@ const listRows = computed(() =>
 /** 近的画在远的上面 */
 const spaceRows = computed(() =>
   rows.value
-    .filter((row) => !isHidden(row.inSpace))
+    .flatMap((row) => {
+      const at = view.points.value.get(row.object.id);
+      return at && !isHidden(row.inSpace) ? { ...row, at } : [];
+    })
     .sort((a, b) => b.object.distance - a.object.distance),
 );
 
 /** 只取太空里有 bracket 的对象，顺序按给定的编号 */
 const pick = (ids: readonly string[]) =>
-  ids.flatMap((id) => spaceRows.value.find((row) => row.object.id === id)?.object ?? []);
+  ids.flatMap((id) => {
+    const row = spaceRows.value.find((item) => item.object.id === id);
+    return row ? { id, ...row.at } : [];
+  });
 const inRange = computed(() =>
   option('showInTargetRange')
     ? spaceRows.value
-        .map((row) => row.object)
-        .filter((object) => {
+        .filter(({ object }) => {
           const key = RANGE_OPTION[object.kind];
           return key !== undefined && option(key) && object.distance <= LOCK_RANGE;
         })
+        .map((row) => ({ id: row.object.id, ...row.at }))
     : [],
 );
 
@@ -365,6 +389,7 @@ const targets = computed<Target[]>(() =>
     const name = object.pilot ?? type;
     return {
       object,
+      at: view.points.value.get(id),
       name: object.corporation ? `${name} [${object.corporation}]` : name,
       type: object.pilot && type,
       flag: row.flag,
@@ -567,9 +592,23 @@ code {
   height: 600px;
   overflow: hidden;
   border: 1px solid var(--line-soft);
+  cursor: grab;
+  user-select: none;
+  /* 手指竖着划仍然滚动页面，横着划转动 */
+  touch-action: pan-y;
   background:
     radial-gradient(60% 50% at 70% 20%, rgba(60, 90, 140, 0.35), transparent),
     radial-gradient(50% 60% at 15% 85%, rgba(110, 60, 90, 0.25), transparent), #020408;
+}
+.space.dragging,
+.space.dragging .bracket {
+  cursor: grabbing;
+}
+.reset {
+  position: absolute;
+  z-index: 3;
+  bottom: 8px;
+  left: 8px;
 }
 .bracket {
   position: absolute;

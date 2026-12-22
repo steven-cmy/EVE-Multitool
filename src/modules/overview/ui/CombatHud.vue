@@ -105,13 +105,16 @@ import {
   type ModuleState,
 } from '@/modules/overview/domain/combat';
 import { formatDistance } from '@/modules/overview/domain/preview';
-import { screenY, type SampleObject } from '@/modules/overview/domain/samples';
+import type { SampleObject } from '@/modules/overview/domain/samples';
+import type { ScreenPoint } from '@/modules/overview/domain/view';
 import { typeIconUrl } from '@/shared/type/iconUrl';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import ColorTag from './ColorTag.vue';
 
 export interface Target {
   object: SampleObject;
+  /** 画面里的位置；转到镜头后面时没有 */
+  at?: ScreenPoint;
   name: string;
   type?: string;
   flag?: { state: number; color: string; blink?: boolean };
@@ -173,9 +176,9 @@ watch(
       const rect = root.value!.querySelector(selector)?.getBoundingClientRect();
       return rect && [rect.x + rect.width / 2 - box.x, rect.y + rect.height / 2 - box.y];
     };
-    const bracket = [
-      (target.object.x / 100) * box.width,
-      (screenY(target.object.y) / 100) * box.height,
+    const bracket = target.at && [
+      (target.at.x / 100) * box.width,
+      (target.at.y / 100) * box.height,
     ];
     link.value = [center(`[data-module="${index}"]`), bracket, center(`[data-weapon="${index}"]`)]
       .filter((point) => point !== undefined)
