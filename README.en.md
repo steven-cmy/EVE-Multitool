@@ -42,6 +42,7 @@ Listed in the order of the site navigation.
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand ; or list all battles of an alliance or corporation over a period (zKillboard and ESI data)
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
 - **Intel** (`/intel`): public profile, employment history and combat picture (favourite ships, usual places, common fits) of a character, corporation or alliance by name or ID, using public data only (ESI, zKillboard, EveWho)
+- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns and ship labels with a live preview of the list and the brackets in space, then export it for the game; it can list item groups no preset covers yet
 
 ### Navigation and time
 
@@ -251,7 +252,7 @@ By default item icons come from the backend's icon route `https://api.itworks.cc
 src/
   app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
   modules/      one folder per tool (appraisal, battle-report, character, epoch, fitting, industry, items,
-                intel, log-analysis, map, market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
+                intel, log-analysis, map, market, mining, overview, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
                 domain/, ui/, i18n/ and __tests__/
   shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
   core/         no UI of its own: ESI/SDE/HTTP/backend clients, db, i18n, settings, SSO, events, module manifest types, capabilities (prices, kills)

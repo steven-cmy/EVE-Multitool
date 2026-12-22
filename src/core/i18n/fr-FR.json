@@ -90,6 +90,10 @@
         "title": "Analyse des journaux",
         "desc": "Fusionnez les journaux de combat de plusieurs membres : dégâts, réparations, neuts et contrôle par joueur."
       },
+      "overview": {
+        "title": "Éditeur d'aperçu",
+        "desc": "Modifiez les profils d'aperçu exportés du jeu : onglets, préréglages, couleurs, marqueurs et étiquettes, avec aperçu en direct."
+      },
       "map": {
         "title": "Carte stellaire",
         "desc": "Carte 2D et 3D de New Eden avec souveraineté et pertes récentes, planification de routes et de sauts."

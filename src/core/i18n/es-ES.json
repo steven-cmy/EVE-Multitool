@@ -90,6 +90,10 @@
         "title": "Análisis de registros",
         "desc": "Fusiona los registros de combate de varios miembros: daño, reparaciones, neuts y control por jugador."
       },
+      "overview": {
+        "title": "Editor de vista general",
+        "desc": "Edita perfiles de vista general exportados del juego: pestañas, ajustes, colores, corchetes y etiquetas, con vista previa."
+      },
       "map": {
         "title": "Mapa estelar",
         "desc": "Mapa 2D y 3D de Nuevo Edén con soberanía y bajas recientes, planificación de rutas y saltos."
