@@ -30,7 +30,7 @@ describe('太空画面的视角', () => {
     expect(inside.length / near.length).toBeGreaterThan(0.9);
   });
 
-  it('往右拖画面跟着往右，转一整圈回到原处，俯仰到正上方为止', () => {
+  it('绕着自己的舰船转：近处跟着鼠标走，远处的背景反向；转一整圈回到原处，俯仰到正上方为止', () => {
     const war = placeInSpace(
       SAMPLES.find((item) => item.id === 'war')!,
       SIZE,
@@ -39,13 +39,16 @@ describe('太空画面的视角', () => {
     const round = turn(START_ANGLE, (Math.PI * 2) / 0.006, 0);
     expect(projector(round, SIZE)(war)!.x).toBeCloseTo(start.x, 4);
     expect(turn(START_ANGLE, 0, 10_000).pitch).toBe(Math.PI / 2);
-    // 镜头前方远处的空间站：往右拖就往右移，转到背后就看不到了
+    // 镜头前方远处的空间站：往右拖时往左移，转到背后就看不到了
     const far = placeInSpace(
       SAMPLES.find((item) => item.id === 'station')!,
       SIZE,
     );
     const before = projector(START_ANGLE, SIZE)(far)!;
-    expect(projector(turn(START_ANGLE, 10, 0), SIZE)(far)!.x).toBeGreaterThan(before.x);
+    expect(projector(turn(START_ANGLE, 10, 0), SIZE)(far)!.x).toBeLessThan(before.x);
+    // 舰船和镜头之间的点
+    const close = [0, 0, -20_000] as const;
+    expect(projector(turn(START_ANGLE, 10, 0), SIZE)(close)!.x).toBeGreaterThan(50);
     expect(projector(turn(START_ANGLE, Math.PI / 0.006, 0), SIZE)(far)).toBeUndefined();
   });
 });
