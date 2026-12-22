@@ -117,7 +117,7 @@
       "s68": "Minuteur de représailles actif"
     },
     "labels": {
-      "hint": "Texte à côté des vaisseaux d'autres pilotes. Les textes avant et après acceptent les balises du jeu, comme {color}, {size} et {bold}.",
+      "hint": "Texte à côté des vaisseaux d'autres pilotes. Les textes avant et après acceptent les balises du jeu, comme {color}, {size} et {bold}. Appuyez sur Entrée ou écrivez {br} pour passer à la ligne.",
       "none": "Ce fichier ne contient pas d'étiquettes de vaisseau.",
       "linebreak": "Saut de ligne",
       "pre": "Texte avant",
@@ -135,7 +135,8 @@
         "alliance": "Alliance",
         "ship_name": "Nom du vaisseau",
         "ship_type": "Type de vaisseau"
-      }
+      },
+      "addLinebreak": "Ajouter un saut de ligne"
     },
     "columns": {
       "scope": "Portée des colonnes",

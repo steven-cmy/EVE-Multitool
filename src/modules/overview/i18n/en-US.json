@@ -117,7 +117,7 @@
       "s68": "Has a retribution timer"
     },
     "labels": {
-      "hint": "Text next to other pilots’ ships in space. Before and after text may contain game markup such as {color}, {size} and {bold}.",
+      "hint": "Text next to other pilots’ ships in space. Before and after text may contain game markup such as {color}, {size} and {bold}. Press Enter or write {br} to start a new line.",
       "none": "This file has no ship labels.",
       "linebreak": "Line break",
       "pre": "Text before",
@@ -135,7 +135,8 @@
         "alliance": "Alliance",
         "ship_name": "Ship name",
         "ship_type": "Ship type"
-      }
+      },
+      "addLinebreak": "Add a line break"
     },
     "columns": {
       "scope": "Where the columns apply",

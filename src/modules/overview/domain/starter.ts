@@ -1,6 +1,12 @@
 import type { SdeGroup } from '@/core/sde';
 import { CATEGORY_SHIP, isOverviewGroup } from './groups';
-import { BRACKET_SHOW_ALL, COLUMNS, type OverviewProfile, type ShipLabel } from './profile';
+import {
+  BRACKET_SHOW_ALL,
+  COLUMNS,
+  LINE_BREAK,
+  type OverviewProfile,
+  type ShipLabel,
+} from './profile';
 import { APPEARANCE_STATES } from './states';
 
 /** 起步配置里每个预设的名字，由界面按当前语言给出 */
@@ -33,6 +39,9 @@ const label = (type: string | null, part: Partial<ShipLabel> = {}): ShipLabel =>
   raw: [],
   ...part,
 });
+
+export const lineBreak = (): ShipLabel =>
+  label(LINE_BREAK, { pre: null, post: null, fontSize: null });
 
 /** 没有导出文件时的起点：几个通用预设，状态顺序和列顺序用客户端默认 */
 export function buildStarter(all: readonly SdeGroup[], names: StarterNames): OverviewProfile {
@@ -110,7 +119,7 @@ export function buildStarter(all: readonly SdeGroup[], names: StarterNames): Ove
       'ship type',
       'alliance',
       'corporation',
-      'linebreak',
+      LINE_BREAK,
       'pilot name',
       'ship name',
       null,
@@ -119,7 +128,7 @@ export function buildStarter(all: readonly SdeGroup[], names: StarterNames): Ove
       label(null, { fontSize: null }),
       label('alliance', { pre: ' [', post: ']' }),
       label('corporation', { pre: ' [', post: ']' }),
-      label('linebreak', { pre: null, post: null, fontSize: null }),
+      lineBreak(),
       label('pilot name'),
       label('ship name', { shown: false, pre: ' ' }),
       label('ship type', { bold: true }),

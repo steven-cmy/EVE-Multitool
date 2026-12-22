@@ -1,9 +1,10 @@
 import { optionOn } from './options';
 import { eveColorToCss } from '@/shared/eve-html/parse';
-import { appearanceKey, enabledOf, fullOrder, orderOf } from './edit';
+import { appearanceKey, enabledOf, fullOrder, labelsInOrder, orderOf } from './edit';
 import {
   BRACKET_SHOW_ALL,
   COLUMNS,
+  LINE_BREAK,
   type AppearanceKind,
   type OverviewPreset,
   type OverviewProfile,
@@ -145,14 +146,14 @@ export function shipLabelMarkup(
   typeName: string,
 ): string {
   const hideCorporation = optionOn(profile, 'hideCorpTicker');
-  return profile.shipLabelOrder
-    .map((type) => {
-      if (type === 'linebreak') return '\n';
-      const label = profile.shipLabels.find((item) => item.type === type);
+  return labelsInOrder(profile)
+    .map((label) => {
+      const { type } = label;
+      if (type === LINE_BREAK) return '\n';
       // “驾驶员有联盟时不显示军团简称”
       if (type === 'corporation' && object.alliance && hideCorporation) return '';
       const value = labelValue(type, object, typeName);
-      if (!label?.shown || value === undefined) return '';
+      if (!label.shown || value === undefined) return '';
       return wrap(label, `${label.pre ?? ''}${value}${label.post ?? ''}`);
     })
     .join('');

@@ -117,7 +117,7 @@
       "s68": "Tiene temporizador de represalia"
     },
     "labels": {
-      "hint": "Texto junto a las naves de otros pilotos. El texto anterior y posterior admite marcas del juego como {color}, {size} y {bold}.",
+      "hint": "Texto junto a las naves de otros pilotos. El texto anterior y posterior admite marcas del juego como {color}, {size} y {bold}. Pulsa Intro o escribe {br} para empezar otra línea.",
       "none": "Este archivo no tiene etiquetas de naves.",
       "linebreak": "Salto de línea",
       "pre": "Texto anterior",
@@ -135,7 +135,8 @@
         "alliance": "Alianza",
         "ship_name": "Nombre de la nave",
         "ship_type": "Tipo de nave"
-      }
+      },
+      "addLinebreak": "Añadir un salto de línea"
     },
     "columns": {
       "scope": "Dónde se aplican las columnas",

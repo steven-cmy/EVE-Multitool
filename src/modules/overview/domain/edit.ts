@@ -1,10 +1,13 @@
 import {
   BRACKET_SHOW_ALL,
+  LINE_BREAK,
   type AppearanceKind,
   type OverviewPreset,
   type OverviewProfile,
   type OverviewTab,
+  type ShipLabel,
 } from './profile';
+import { lineBreak } from './starter';
 
 /** 对配置的修改。都直接改传入的对象；撤销用的副本由界面那一层负责。 */
 
@@ -166,3 +169,35 @@ export const fullOrder = (order: readonly string[], all: readonly string[]): str
   ...order,
   ...all.filter((column) => !order.includes(column)),
 ];
+
+/**
+ * 舰船文字各段的实际顺序。顺序列表里没写到的段，客户端会接在后面（不是丢掉）；
+ * 列表里有、但没有内容的段跳过，重复的只算第一次。
+ */
+export function labelsInOrder(profile: OverviewProfile): ShipLabel[] {
+  const rest = new Map(profile.shipLabels.map((label) => [label.type, label]));
+  const listed = profile.shipLabelOrder.flatMap((type) => {
+    const label = rest.get(type);
+    rest.delete(type);
+    return label ? [label] : [];
+  });
+  return [...listed, ...rest.values()];
+}
+
+export function moveLabel(profile: OverviewProfile, from: number, to: number): void {
+  profile.shipLabelOrder = move(
+    labelsInOrder(profile).map((label) => label.type),
+    from,
+    to,
+  );
+}
+
+/** 加上或去掉“换行”段；新加的放在最后 */
+export function setLineBreak(profile: OverviewProfile, on: boolean): void {
+  const order = labelsInOrder(profile).map((label) => label.type);
+  profile.shipLabels = profile.shipLabels.filter((label) => label.type !== LINE_BREAK);
+  profile.shipLabelOrder = order.filter((type) => type !== LINE_BREAK);
+  if (!on) return;
+  profile.shipLabels.push(lineBreak());
+  profile.shipLabelOrder.push(LINE_BREAK);
+}

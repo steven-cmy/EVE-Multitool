@@ -1,10 +1,13 @@
 <template>
   <div class="editor">
     <p class="hint">{{ $t('overview.labels.hint', MARKUP) }}</p>
-    <p v-if="profile.shipLabelOrder.length === 0" class="hint">{{ $t('overview.labels.none') }}</p>
-    <SortableRows :items="profile.shipLabelOrder" @move="reorder">
+    <p v-if="types.length === 0" class="hint">{{ $t('overview.labels.none') }}</p>
+    <SortableRows :items="types" @move="reorder">
       <template #default="{ item: type }">
-        <span v-if="type === 'linebreak'" class="muted">{{ $t('overview.labels.linebreak') }}</span>
+        <span v-if="type === LINE_BREAK" class="break">
+          <span>↵ {{ $t('overview.labels.linebreak') }}</span>
+          <n-button size="tiny" @click="toggleBreak(false)">{{ $t('overview.delete') }}</n-button>
+        </span>
         <div v-else-if="labelOf(type)" class="label">
           <div class="line">
             <n-checkbox
@@ -76,21 +79,31 @@
         </div>
       </template>
     </SortableRows>
+    <div v-if="types.length > 0 && !types.includes(LINE_BREAK)">
+      <n-button size="small" @click="toggleBreak(true)">{{
+        $t('overview.labels.addLinebreak')
+      }}</n-button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { move } from '@/modules/overview/domain/edit';
+import { labelsInOrder, moveLabel, setLineBreak } from '@/modules/overview/domain/edit';
 import { hexToRgb, markupColors, rgbToHex } from '@/modules/overview/domain/preview';
-import type { OverviewProfile, ShipLabel } from '@/modules/overview/domain/profile';
+import {
+  LINE_BREAK,
+  type OverviewProfile,
+  type ShipLabel,
+} from '@/modules/overview/domain/profile';
 import ColorField from './ColorField.vue';
 import MarkupColors from './MarkupColors.vue';
 import SortableRows from './SortableRows.vue';
 import type { Edit } from './useEditor';
 
 /** 说明文字里举例的标记；直接写进译文会被当成 HTML */
-const MARKUP = { color: '<color=0xFFf39c12>', size: '<fontsize=12>', bold: '<b>' };
+const MARKUP = { color: '<color=0xFFf39c12>', size: '<fontsize=12>', bold: '<b>', br: '<br>' };
 
 const props = defineProps<{ profile: OverviewProfile; edit: Edit }>();
 const { t, te } = useI18n();
@@ -98,6 +111,7 @@ const { t, te } = useI18n();
 const SIDES = ['pre', 'post'] as const;
 const STYLES = ['bold', 'italic', 'underline'] as const;
 
+const types = computed(() => labelsInOrder(props.profile).map((label) => label.type));
 const labelOf = (type: string | null) =>
   props.profile.shipLabels.find((item) => item.type === type);
 const typeName = (type: string | null) => {
@@ -113,8 +127,8 @@ const change = (type: string | null, apply: (label: ShipLabel) => unknown, key =
     (draft) => void apply(draft.shipLabels.find((item) => item.type === type)!),
     key && `label-${type}-${key}`,
   );
-const reorder = (from: number, to: number) =>
-  props.edit((draft) => (draft.shipLabelOrder = move(draft.shipLabelOrder, from, to)));
+const reorder = (from: number, to: number) => props.edit((draft) => moveLabel(draft, from, to));
+const toggleBreak = (on: boolean) => props.edit((draft) => setLineBreak(draft, on));
 </script>
 
 <style scoped>
@@ -134,6 +148,13 @@ const reorder = (from: number, to: number) =>
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s4);
+}
+.break {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) 0;
 }
 .type {
   flex: 0 0 110px;

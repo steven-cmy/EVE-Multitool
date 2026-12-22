@@ -117,7 +117,7 @@
       "s68": "Hat einen Vergeltungs-Timer"
     },
     "labels": {
-      "hint": "Text neben Schiffen anderer Piloten im All. Vor- und Nachtext dürfen Spiel-Markup enthalten, etwa {color}, {size} und {bold}.",
+      "hint": "Text neben Schiffen anderer Piloten im All. Vor- und Nachtext dürfen Spiel-Markup enthalten, etwa {color}, {size} und {bold}. Enter oder {br} beginnt eine neue Zeile.",
       "none": "Diese Datei enthält keine Schiffsbeschriftung.",
       "linebreak": "Zeilenumbruch",
       "pre": "Text davor",
@@ -135,7 +135,8 @@
         "alliance": "Allianz",
         "ship_name": "Schiffsname",
         "ship_type": "Schiffstyp"
-      }
+      },
+      "addLinebreak": "Zeilenumbruch hinzufügen"
     },
     "columns": {
       "scope": "Geltungsbereich der Spalten",

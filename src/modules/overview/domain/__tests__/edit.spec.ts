@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { SdeGroup } from '@/core/sde';
 import {
   addPreset,
+  labelsInOrder,
   move,
+  moveLabel,
   removePreset,
   renamePreset,
   setBracket,
+  setLineBreak,
   setMembers,
   setShowAllBrackets,
   setStateMode,
@@ -194,6 +197,59 @@ describe('预览', () => {
     expect(shipLabelMarkup(profile, solo, 'Ibis')).toBe(
       '<fontsize=12><b>Ibis</b></fontsize><fontsize=12> [SOLO]</fontsize>\n<fontsize=12>Edda Quill</fontsize>',
     );
+  });
+
+  it('顺序里没写到的段接在后面，它们带的换行也保留', () => {
+    const profile = starter();
+    const solo = SAMPLES.find((item) => item.id === 'criminal')!;
+    for (const label of profile.shipLabels) Object.assign(label, { fontSize: null, bold: false });
+    profile.shipLabels.find((label) => label.type === 'corporation')!.post = ']\n';
+    profile.shipLabelOrder = ['ship type', null];
+    setLineBreak(profile, false);
+    profile.shipLabelOrder = ['ship type', null];
+    expect(labelsInOrder(profile).map((label) => label.type)).toEqual([
+      'ship type',
+      null,
+      'alliance',
+      'corporation',
+      'pilot name',
+      'ship name',
+    ]);
+    expect(shipLabelMarkup(profile, solo, 'Ibis')).toBe('Ibis [SOLO]\nEdda Quill');
+    // 移动之后写出完整的顺序
+    moveLabel(profile, 4, 0);
+    expect(profile.shipLabelOrder).toEqual([
+      'pilot name',
+      'ship type',
+      null,
+      'alliance',
+      'corporation',
+      'ship name',
+    ]);
+  });
+
+  it('可以加上和去掉“换行”段，导出的写法和客户端一样', () => {
+    const profile = starter();
+    setLineBreak(profile, false);
+    expect(serializeProfile(profile)).not.toContain('linebreak');
+    setLineBreak(profile, true);
+    setLineBreak(profile, true);
+    expect(profile.shipLabelOrder.filter((type) => type === 'linebreak')).toHaveLength(1);
+    const back = parseProfile(serializeProfile(profile));
+    expect(back.shipLabelOrder.slice(-1)[0]).toBe('linebreak');
+    const body = back.shipLabels.find((label) => label.type === 'linebreak')!.raw;
+    expect(Object.fromEntries(body)).toMatchObject({ state: null, pre: null, post: null });
+  });
+
+  it('前后文字里的换行导出再读回来不变', () => {
+    const profile = starter();
+    const label = profile.shipLabels.find((item) => item.type === 'pilot name')!;
+    Object.assign(label, { pre: '\n[', post: ']</b>\n\n x' });
+    const back = parseProfile(serializeProfile(profile));
+    expect(back.shipLabels.find((item) => item.type === 'pilot name')).toMatchObject({
+      pre: '\n[',
+      post: ']</b>\n\n x',
+    });
   });
 
   it('色标和背景按配置里的开关决定要不要用在建筑和其他对象上', () => {
