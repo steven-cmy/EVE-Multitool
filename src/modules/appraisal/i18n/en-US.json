@@ -103,7 +103,8 @@
       "invalid": "This shared snapshot cannot be read.",
       "unavailable": "Shared snapshots are not available on this server.",
       "failed": "Could not load the shared snapshot. Try again later.",
-      "failedTitle": "Snapshot not loaded"
+      "failedTitle": "Snapshot not loaded",
+      "cut": "The result is too long: the shared snapshot holds only the first {shown} of {total} rows, and its totals leave out the rest."
     }
   }
 }

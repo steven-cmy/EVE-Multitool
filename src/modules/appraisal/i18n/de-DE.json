@@ -103,7 +103,8 @@
       "invalid": "Diese geteilte Momentaufnahme kann nicht gelesen werden.",
       "unavailable": "Geteilte Momentaufnahmen sind auf diesem Server nicht verfügbar.",
       "failed": "Die geteilte Momentaufnahme konnte nicht geladen werden. Bitte später erneut versuchen.",
-      "failedTitle": "Momentaufnahme nicht geladen"
+      "failedTitle": "Momentaufnahme nicht geladen",
+      "cut": "Das Ergebnis ist zu lang: Der geteilte Schnappschuss enthält nur die ersten {shown} von {total} Zeilen; die Summen enthalten den Rest nicht."
     }
   }
 }

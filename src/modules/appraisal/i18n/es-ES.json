@@ -103,7 +103,8 @@
       "invalid": "No se puede leer esta instantánea compartida.",
       "unavailable": "Las instantáneas compartidas no están disponibles en este servidor.",
       "failed": "No se pudo cargar la instantánea compartida. Inténtalo más tarde.",
-      "failedTitle": "Instantánea no cargada"
+      "failedTitle": "Instantánea no cargada",
+      "cut": "El resultado es demasiado largo: la instantánea compartida solo guarda las primeras {shown} de {total} filas y sus totales no incluyen el resto."
     }
   }
 }

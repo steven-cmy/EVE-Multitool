@@ -148,6 +148,40 @@ describe('估价页：分享快照', () => {
     expect(bad.wrapper.text()).toContain('cannot be read');
   });
 
+  it('打不开的分享链接之后重新估价：错误和地址里的 share 都去掉', async () => {
+    shared.read.mockResolvedValue(undefined);
+    const { wrapper, router } = await mountAt('/appraisal?share=gone');
+    await flushPromises();
+    expect(wrapper.text()).toContain('was not found');
+    await wrapper.find('textarea').setValue('Widget 10');
+    await wrapper.find('.appraisal-actions button').trigger('click');
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1));
+    expect(wrapper.text()).not.toContain('was not found');
+    expect(router.currentRoute.value.query.share).toBeUndefined();
+  });
+
+  it('快照还没读完就回到普通估价页：晚到的快照不再显示', async () => {
+    let release: (value: unknown) => void = () => {};
+    shared.read.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const { wrapper, router } = await mountAt('/appraisal?share=abc');
+    await flushPromises();
+    await router.push('/appraisal');
+    await flushPromises();
+    release({ id: 'abc', kind: 'appraisal', createdAt: 1, expiresAt: null, data: snapshotData });
+    await flushPromises();
+    expect(wrapper.find('[data-test="snapshot-banner"]').exists()).toBe(false);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(0);
+  });
+
+  it('分享时没有全部保存：打开的人看到提示', async () => {
+    shared.read.mockResolvedValue({
+      id: 'abc', kind: 'appraisal', createdAt: 1, expiresAt: null, data: { ...snapshotData, totalRows: 3500 },
+    });
+    const { wrapper } = await mountAt('/appraisal?share=abc');
+    await flushPromises();
+    expect(wrapper.find('[data-test="share-cut"]').text()).toContain('3500');
+  });
+
   it('后端没启用分享时给出说明', async () => {
     const { ShareError } = await import('@/core/backend/share');
     shared.read.mockRejectedValue(new ShareError('offline'));
