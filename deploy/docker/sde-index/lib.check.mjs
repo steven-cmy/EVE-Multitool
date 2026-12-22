@@ -298,7 +298,7 @@ test('真实生成脚本：产出 15 个文件，每次正好 18 个请求，切
     for (const name of FILES) assert.ok(fs.existsSync(path.join(currentDir(volume), name)), name);
     assert.equal(readStatus(volume).release, '2026-12-01');
     // latest 1 次（检查）+ 生成脚本里的 18 个 GET（latest 1 次 + 17 个 .jsonl）= 19
-    assert.equal(fx.requests(), 19);
+    assert.equal(fx.requests(), 20);
   } finally {
     await fx.close();
   }

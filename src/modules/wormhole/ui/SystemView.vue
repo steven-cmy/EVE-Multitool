@@ -57,7 +57,7 @@
           <h3>
             {{ $t('wormhole.column.effect') }}
             <template v-if="found.effect">
-              · {{ $t(`wormhole.effect.${found.effect.key}`) }}
+              · {{ termName(found.effect.key) }}
               <span class="muted">{{
                 $t('wormhole.system.effectLevel', { level: found.effect.level })
               }}</span>
@@ -95,7 +95,7 @@ import WormholeShell from './WormholeShell.vue';
 import { useWormholes } from './useWormholes';
 
 const props = defineProps<{ system: string }>();
-const { data, error, load, systemName, attributeName, number } = useWormholes();
+const { data, error, load, systemName, termName, attributeName, number } = useWormholes();
 
 const found = computed(() => data.value && findSystem(data.value, props.system));
 const wandering = computed(() => data.value?.wandering.get(found.value?.classID ?? 0) ?? []);

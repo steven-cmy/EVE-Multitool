@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POCHVEN } from '../classes';
+import { createWormholesCollector } from '../../../../../scripts/wormholes.mjs';
 import community from '../../data/community.json';
 import { buildWormholeData, findSystem, type CommunityFile, type WormholesFile } from '../data';
 import { filterQuery, filterSystems, parseFilter } from '../filter';
@@ -64,6 +65,29 @@ describe('buildWormholeData', () => {
   });
 });
 
+describe('官方名称', () => {
+  it('效应、流浪者、波赫文的名称取自 SDE', () => {
+    const collector = createWormholesCollector();
+    collector.addType({
+      typeID: 1,
+      groupID: 995,
+      name: { en: 'Wolf-Rayet Star', zh: '沃尔夫-拉叶星' },
+    });
+    collector.addType({ typeID: 2, groupID: 995, name: { en: 'EVE Gate' } });
+    collector.addFaction({ factionID: 500024, name: { en: 'Drifters', zh: '流浪者' } });
+    collector.addRegion({ regionID: 10000070, name: { en: 'Pochven', zh: '波赫文' } });
+    expect(collector.finish().terms).toEqual({
+      wolfRayet: { en: 'Wolf-Rayet Star', zh: '沃尔夫-拉叶星' },
+      drifter: { en: 'Drifters', zh: '流浪者' },
+      pochven: { en: 'Pochven', zh: '波赫文' },
+    });
+  });
+
+  it('旧索引没有这些名称时留空，由界面显示英文原文', () => {
+    expect(data.terms).toEqual({});
+  });
+});
+
 describe('筛选', () => {
   const names = (query: Record<string, string>) =>
     filterSystems(data.systems, parseFilter(query)).map((system) => system.name);
@@ -85,7 +109,9 @@ describe('筛选', () => {
   it('网址参数来回不变，认不出的值忽略', () => {
     const query = { q: 'sentinel ', class: '2,12', to: '8', effect: 'pulsar', shattered: '0' };
     expect(filterQuery(parseFilter(query))).toEqual(query);
-    expect(filterQuery(parseFilter({ q: ' ', class: '99', effect: 'x', shattered: '2' }))).toEqual({});
+    expect(filterQuery(parseFilter({ q: ' ', class: '99', effect: 'x', shattered: '2' }))).toEqual(
+      {},
+    );
   });
 });
 

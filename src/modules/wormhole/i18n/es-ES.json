@@ -16,9 +16,7 @@
     "space": {
       "high": "Alta seguridad",
       "low": "Baja seguridad",
-      "null": "Seguridad nula",
-      "pochven": "Pochven",
-      "drifter": "Drifter"
+      "null": "Seguridad nula"
     },
     "filter": {
       "search": "Sistema, constelación, región o código de estático",
@@ -40,13 +38,7 @@
       "constellation": "Región › Constelación"
     },
     "effect": {
-      "none": "Sin efecto",
-      "blackHole": "Agujero negro",
-      "cataclysmic": "Variable cataclísmica",
-      "magnetar": "Magnetar",
-      "pulsar": "Púlsar",
-      "redGiant": "Gigante roja",
-      "wolfRayet": "Wolf-Rayet"
+      "none": "Sin efecto"
     },
     "attribute": {
       "armorResist": "Resistencias de blindaje",

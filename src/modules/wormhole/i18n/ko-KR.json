@@ -16,9 +16,7 @@
     "space": {
       "high": "하이섹",
       "low": "로우섹",
-      "null": "널섹",
-      "pochven": "포시벤",
-      "drifter": "드리프터"
+      "null": "널섹"
     },
     "filter": {
       "search": "성계, 성좌, 지역 또는 고정 웜홀 코드",
@@ -40,13 +38,7 @@
       "constellation": "지역 › 성좌"
     },
     "effect": {
-      "none": "효과 없음",
-      "blackHole": "블랙홀",
-      "cataclysmic": "격변변광성",
-      "magnetar": "마그네타",
-      "pulsar": "펄서",
-      "redGiant": "적색 거성",
-      "wolfRayet": "볼프-레이에성"
+      "none": "효과 없음"
     },
     "attribute": {
       "armorResist": "장갑 저항력",

@@ -92,7 +92,7 @@ import { useWormholes } from './useWormholes';
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { data, error, load, lang, systemName, className } = useWormholes();
+const { data, error, load, lang, systemName, termName, className } = useWormholes();
 const planetName = usePlanetNames(() => lang.value);
 
 /** 筛选条件只存在网址里，方便分享和后退 */
@@ -116,7 +116,7 @@ const targetOptions = computed(() => classChips(STATIC_TARGETS));
 const effectOptions = computed(() =>
   (['none', ...EFFECT_KEYS] as const).map((key) => ({
     value: key,
-    label: t(`wormhole.effect.${key}`),
+    label: key === 'none' ? t('wormhole.effect.none') : termName(key),
   })),
 );
 const planetOptions = computed(() =>
@@ -169,7 +169,7 @@ const columns = computed<DataTableColumns<WormholeSystem>>(() => [
     title: t('wormhole.column.effect'),
     width: 120,
     sorter: byText((row) => row.effect?.key ?? ''),
-    render: (row) => (row.effect ? t(`wormhole.effect.${row.effect.key}`) : '—'),
+    render: (row) => (row.effect ? termName(row.effect.key) : '—'),
   },
   {
     key: 'planets',

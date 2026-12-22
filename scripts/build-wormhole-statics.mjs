@@ -37,7 +37,7 @@ const statics = Object.fromEntries(
 );
 
 const origins = {};
-/** 去向是某个具体星系的虫洞；漂流者洞各自就是一个等级，不用列 */
+/** 去向是某个具体星系的虫洞；流浪者虫洞各自就是一个等级，不用列 */
 const destinations = {};
 for (const [code, row] of Object.entries(wormholesFile).sort(([a], [b]) => (a < b ? -1 : 1))) {
   origins[code] = [row.from].flat().map(classOf).filter(Boolean);

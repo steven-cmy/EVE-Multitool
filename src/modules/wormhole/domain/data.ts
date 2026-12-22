@@ -13,10 +13,25 @@ export const EFFECT_KEYS = [
 ] as const;
 export type EffectKey = (typeof EFFECT_KEYS)[number];
 
+/** 名称取自 SDE 的专有名词；旧索引里没有时显示这里的英文原文 */
+export const TERMS = {
+  blackHole: 'Black Hole',
+  cataclysmic: 'Cataclysmic Variable',
+  magnetar: 'Magnetar',
+  pulsar: 'Pulsar',
+  redGiant: 'Red Giant',
+  wolfRayet: 'Wolf-Rayet Star',
+  drifter: 'Drifters',
+  pochven: 'Pochven',
+} as const satisfies Record<EffectKey | 'drifter' | 'pochven', string>;
+export type TermKey = keyof typeof TERMS;
+
 /** public/sde/wormholes.json，由 `npm run sde:index` 生成（scripts/wormholes.mjs） */
 export interface WormholesFile {
   /** 名称因语言而异的星系 */
   names: Record<string, Localized>;
+  /** 效应、流浪者、波赫文的官方名称 */
+  terms?: Partial<Record<TermKey, Localized>>;
   /** [星系 ID, 英文名, 等级, 效应信标 typeID, 是否破碎, 星座 ID, 恒星 typeID] */
   systems: [number, string, number, number, number, number, number][];
   /** [星座 ID, 名称, 星域 ID] */
@@ -82,6 +97,7 @@ export interface WormholeData {
   types: WormholeType[];
   byCode: ReadonlyMap<string, WormholeType>;
   attributes: ReadonlyMap<number, Localized>;
+  terms: Partial<Record<TermKey, Localized>>;
   /** 等级 → 游荡洞 */
   wandering: ReadonlyMap<number, WormholeType[]>;
   /** 固定洞资料的日期 */
@@ -156,6 +172,7 @@ export function buildWormholeData(
     types,
     byCode,
     attributes: new Map(file.attributes),
+    terms: file.terms ?? {},
     wandering: wanderingByClass(systems, types),
     staticsDate: community.date,
   };

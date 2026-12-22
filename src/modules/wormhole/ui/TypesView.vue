@@ -35,7 +35,6 @@
 
 <script setup lang="ts">
 import { computed, h, type FunctionalComponent } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { HIGH, LOW, NULL, POCHVEN, THERA } from '../domain/classes';
 import type { WormholeType } from '../domain/data';
 import ClassTag from './ClassTag.vue';
@@ -43,10 +42,9 @@ import CodeLink from './CodeLink.vue';
 import WormholeShell from './WormholeShell.vue';
 import { useWormholes } from './useWormholes';
 
-const { t } = useI18n();
-const { data, error, load } = useWormholes();
+const { data, error, load, termName } = useWormholes();
 
-/** 五个漂流者洞的来源完全相同，合成一行 / 一列 */
+/** 五个流浪者虫洞的来源完全相同，合成一行 / 一列 */
 const DRIFTER = [14, 15, 16, 17, 18];
 const SPACES = [
   ...[1, 2, 3, 4, 5, 6, HIGH, LOW, NULL, 13, THERA].map((id) => [id]),
@@ -55,7 +53,7 @@ const SPACES = [
 ];
 
 const SpaceName: FunctionalComponent<{ ids: number[] }> = ({ ids }) =>
-  ids.length > 1 ? h('span', t('wormhole.space.drifter')) : h(ClassTag, { id: ids[0]! });
+  ids.length > 1 ? h('span', termName('drifter')) : h(ClassTag, { id: ids[0]! });
 SpaceName.props = ['ids'];
 
 const cell = (origin: number[], target: number[]): WormholeType[] =>
