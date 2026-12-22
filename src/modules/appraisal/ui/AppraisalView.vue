@@ -194,6 +194,7 @@
           :single-line="false"
           virtual-scroll
           :max-height="TABLE_MAX_HEIGHT"
+          :scroll-x="tableWidth"
         />
       </template>
 
@@ -284,6 +285,7 @@ import {
 const PROGRESS_INTERVAL_MS = 100;
 /** 估价表格没有行数上限，固定高度 + 虚拟滚动 */
 const TABLE_MAX_HEIGHT = 640;
+const NAME_COLUMN_WIDTH = 240;
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -485,6 +487,7 @@ const allColumns = computed(() => [
   {
     title: i18n.t('appraisal.column.name'),
     key: 'name',
+    minWidth: NAME_COLUMN_WIDTH,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.name.localeCompare(b.name),
     render: (row: AppraisalRow) => [
       h(
@@ -531,6 +534,7 @@ const allColumns = computed(() => [
   {
     title: i18n.t('appraisal.column.quantity'),
     key: 'quantity',
+    width: 110,
     align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.quantity - b.quantity,
     render: (row: AppraisalRow) => row.quantity.toLocaleString(lang.value),
@@ -540,6 +544,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'buyAverage' : 'buy'}`),
           key: 'buy',
+          width: 200,
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
           render: (row: AppraisalRow) => unitCell('buy', row, row.buy),
@@ -547,6 +552,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`),
           key: 'sell',
+          width: 200,
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
           render: (row: AppraisalRow) => unitCell('sell', row, row.sell),
@@ -554,6 +560,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t('appraisal.column.buySubtotal'),
           key: 'buySubtotal',
+          width: 190,
           sorter: (a: AppraisalRow, b: AppraisalRow) => buyValue(a) - buyValue(b),
           align: 'right' as const,
           render: (row: AppraisalRow) => sideCell('buy', row, buyValue(row)),
@@ -561,6 +568,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t('appraisal.column.sellSubtotal'),
           key: 'sellSubtotal',
+          width: 190,
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => sellValue(a) - sellValue(b),
           align: 'right' as const,
@@ -571,6 +579,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t('appraisal.column.reference'),
           key: 'reference',
+          width: 190,
           sorter: (a: AppraisalRow, b: AppraisalRow) => (a.reference ?? 0) - (b.reference ?? 0),
           align: 'right' as const,
           render: (row: AppraisalRow) =>
@@ -583,6 +592,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t('appraisal.column.subtotal'),
           key: 'subtotal',
+          width: 190,
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => referenceValue(a) - referenceValue(b),
           align: 'right' as const,
@@ -597,6 +607,7 @@ const allColumns = computed(() => [
         {
           title: i18n.t('appraisal.column.estimate'),
           key: 'estimate',
+          width: 300,
           align: 'right' as const,
           render: (row: AppraisalRow) =>
             (row.estimateHigh ?? 0) > 0
@@ -612,6 +623,7 @@ const allColumns = computed(() => [
   {
     title: i18n.t('appraisal.column.volume'),
     key: 'volume',
+    width: 140,
     align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.volume * a.quantity - b.volume * b.quantity,
     render: (row: AppraisalRow) =>
@@ -636,6 +648,17 @@ const columns = computed(() =>
   narrow.value
     ? allColumns.value.filter((column) => !NARROW_ONLY.has(column.key))
     : allColumns.value,
+);
+
+/**
+ * 表格总宽：每列有固定宽度（单价列要放得下「ISK 价格 ▲ 12.3%」），名称列至少这么宽；
+ * 容器放不下时表格横向滚动，而不是让内容挤进相邻的列或换行。
+ */
+const tableWidth = computed(() =>
+  columns.value.reduce(
+    (sum, column) => sum + ((column as { width?: number }).width ?? NAME_COLUMN_WIDTH),
+    0,
+  ),
 );
 
 const kindOf = (row: AppraisalRow, form: 'bpc' | 'bpo'): RowKind =>
