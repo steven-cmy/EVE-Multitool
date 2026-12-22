@@ -10,6 +10,7 @@ import {
   resetDroneStates,
   type FitStats,
 } from './esf';
+import { correctAttributes, needsAttributeCorrection } from './attributeCorrections';
 import { correctDps } from './dpsCorrections';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
@@ -51,6 +52,17 @@ export interface ComputeResult {
   violations: FitViolation[];
   limits: LaunchLimits;
 }
+
+const MODULE_RACKS = new Set(['high', 'medium', 'low', 'rig', 'subsystem', 'service']);
+
+/**
+ * 送去计算的装配：去掉离线的物品（舱里的无人机 / 舰载机、关掉的植入体和增效剂等），
+ * 但保留离线模块：有些模块离线时效果仍生效，其余效果在 attributeCorrections 里去掉。
+ */
+const forCalculation = (fit: EsfFit): EsfFit => ({
+  ...fit,
+  items: fit.items.filter((item) => item.state !== 'offline' || MODULE_RACKS.has(item.slot.type)),
+});
 
 const isBay = (type: string): boolean =>
   type === 'drone_bay' || type === 'fighter_bay' || type === 'fighter_tube';
@@ -130,10 +142,22 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   );
   fit = applyBoosterSideEffects(fit, input.boosterEffects ?? []);
 
-  const calculated = stripOffline(fit);
+  const calculated = forCalculation(fit);
   const calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  const dps = correctDps(calculated, calculation);
+  let shipOverrides: Map<number, number> | undefined;
+  if (needsAttributeCorrection(calculated, calculation)) {
+    const corrected = correctAttributes(
+      calculated,
+      calculateFit(calculated, { validate: false, sources: true }),
+    );
+    shipOverrides = corrected.ship;
+    dps.dps += corrected.dps;
+    dps.dpsWithReload += corrected.dpsWithReload;
+    dps.volley += corrected.volley;
+  }
   return {
-    stats: readStats(calculation, input.damageProfile, correctDps(calculated, calculation)),
+    stats: readStats(calculation, input.damageProfile, dps, shipOverrides),
     violations: describeViolations(calculation, calculated),
     limits,
   };
