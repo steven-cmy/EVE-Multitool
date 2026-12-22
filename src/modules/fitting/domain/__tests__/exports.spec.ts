@@ -92,6 +92,7 @@ describe('突变装备导出', () => {
     expect(text).toBe(
       [
         '[Rifter, Test]',
+        '',
         'Gyrostabilizer II [1]',
         'Damage Control II',
         '',
@@ -113,7 +114,7 @@ describe('突变装备导出', () => {
 
   it('查不到突变信息时写深渊装备本身的名字', () => {
     const fit = { ship: { type_id: 587 }, items: [mutatedGyro] } as unknown as Fit;
-    expect(toEft(fit, 'Test', nameOf)).toBe('[Rifter, Test]\nAbyssal Gyrostabilizer\n');
+    expect(toEft(fit, 'Test', nameOf)).toBe('[Rifter, Test]\n\nAbyssal Gyrostabilizer\n');
   });
 
   it('XML 的突变装备带 base_type / mutaplasmid / mutated_attrs', () => {

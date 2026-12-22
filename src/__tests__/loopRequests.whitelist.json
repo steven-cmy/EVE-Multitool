@@ -51,6 +51,16 @@
       "reason": "同上：读配装槽位里装填弹药的属性。"
     },
     {
+      "file": "fitting/ui/loadExportDetails.ts",
+      "call": "getType",
+      "reason": "导出时读装配里装填弹药的模块、弹药和货柜物品的类型记录（去重后，数量由配装大小限定）。"
+    },
+    {
+      "file": "fitting/ui/loadExportDetails.ts",
+      "call": "getTypeDogma",
+      "reason": "导出时读突变装备的原版装备属性，用来选突变质体（去重后，最多几件）。"
+    },
+    {
       "file": "fitting/ui/useFitView.ts",
       "call": "getType",
       "reason": "配装里的物品（最多约 50 件）读类型记录，数量由配装大小限定。"
