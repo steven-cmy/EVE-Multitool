@@ -40,6 +40,9 @@
                   $t(`icons.layer.${kind}`)
                 }}</n-radio-button>
               </n-radio-group>
+              <p v-if="layer === 'background'" class="muted icons-note">
+                {{ $t('icons.backgroundNote') }}
+              </p>
             </div>
 
             <div class="icons-badges">

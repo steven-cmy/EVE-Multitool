@@ -46,7 +46,8 @@ export interface Composition {
   badges: Partial<Record<Corner, PlacedBadge>>;
 }
 
-export const DEFAULT_ICON = 587;
+/** 损伤控制 II：图标四周透明，选了背景能看出变化（舰船图标不透明，会盖住背景） */
+export const DEFAULT_ICON = 2048;
 export const DEFAULT_SIZE = 128;
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');

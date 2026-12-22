@@ -70,7 +70,7 @@ describe('页面网址', () => {
       badges: 'old:meta-nope,huge:clone-alpha',
       size: '65',
     };
-    expect(compositionQuery(parseComposition(bad))).toEqual({ icon: '587', size: '128' });
+    expect(compositionQuery(parseComposition(bad))).toEqual({ icon: '2048', size: '128' });
   });
 });
 
