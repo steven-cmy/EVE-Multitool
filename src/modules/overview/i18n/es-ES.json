@@ -170,8 +170,21 @@
       "why": {
         "type": "Oculto: su grupo no está marcado en el ajuste",
         "state": "Oculto: uno de sus estados está filtrado"
-      },
-      "allLabels": "Mostrar todos los textos (en el juego solo al señalar o seleccionar)"
+      }
+    },
+    "shipText": {
+      "toggle": "Mostrar siempre el texto de las naves",
+      "open": "Abrir prefs.ini",
+      "save": "Descargar el prefs.ini modificado",
+      "copy": "Copiar esta línea",
+      "copied": "Copiado",
+      "changed": "Hay cambios sin descargar.",
+      "same": "Igual que en el archivo.",
+      "wrong": "No parece el prefs.ini del cliente, así que no se ha leído.",
+      "how": "Dónde está esta opción y cómo cambiarla",
+      "where": "No está en el archivo de vista general, sino en el prefs.ini de cada perfil del cliente. El perfil predeterminado está aquí (los demás son settings_nombre, al lado):",
+      "replace": "Cierra el cliente del juego, abre aquí el archivo, cambia la opción, descárgalo y sustituye el original. O copia la línea y añádela al final. Una página web no puede sobrescribirlo directamente.",
+      "warning": "El juego no admite oficialmente esta opción, y tanto texto puede bajar los FPS en una batalla de flotas. El archivo solo se lee en tu navegador y no se guarda."
     },
     "error": {
       "tooLarge": "El archivo es demasiado grande para ser una vista general.",

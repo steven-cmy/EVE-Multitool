@@ -82,6 +82,7 @@
       >
       <code>bracket: {{ tab?.bracket ?? 'null' }}</code>
     </div>
+    <ShipTextToggle v-model:on="shipText" />
     <p v-if="space.kind === 'unknown'" class="hint">{{ $t('overview.preview.builtin') }}</p>
     <div class="space">
       <button
@@ -100,16 +101,11 @@
           <BracketIcon :icon="row.object.icon" :hostile="row.object.kind === 'npc'" />
           <ColorTag v-if="row.flag" class="flag" v-bind="row.flag" />
         </span>
-        <span
-          v-if="allLabels || row.object.id === selectedID || row.object.id === hoveredID"
-          class="text"
-          :class="{ left: row.object.x > 70 }"
-        >
+        <span v-if="hasText(row.object)" class="text" :class="{ left: row.object.x > 70 }">
           <OverviewMarkup :text="labelOf(row.object)" />
         </span>
       </button>
     </div>
-    <n-checkbox v-model:checked="allLabels">{{ $t('overview.preview.allLabels') }}</n-checkbox>
 
     <div v-if="selected" class="states">
       <span>{{
@@ -151,6 +147,7 @@ import { useTypeNames } from '@/shared/type/useTypeNames';
 import BracketIcon from './BracketIcon.vue';
 import ColorTag from './ColorTag.vue';
 import OverviewMarkup from './OverviewMarkup.vue';
+import ShipTextToggle from './ShipTextToggle.vue';
 import type { Groups } from './useGroups';
 import type { ShowAll } from './useShowAll';
 
@@ -182,7 +179,17 @@ const selectedID = ref<string | undefined>('war');
 const hoveredID = ref<string>();
 watch(scene, (next) => (selectedID.value = next === 'small' ? 'war' : 'ship-0'));
 const showHidden = ref(false);
-const allLabels = ref(false);
+
+const SHIP_TEXT_STORE = 'overview-ship-text';
+const CAPSULE_GROUP = 29;
+/** 客户端的 bracketsAlwaysShowShipText；默认和客户端一样是关 */
+const shipText = ref(localStorage.getItem(SHIP_TEXT_STORE) === '1');
+watch(shipText, (on) => localStorage.setItem(SHIP_TEXT_STORE, on ? '1' : '0'));
+/** 指向或选中时总有文字；开了那个选项，其他驾驶员的舰船也一直有（玩家反馈太空舱除外） */
+const hasText = (object: SampleObject) =>
+  object.id === selectedID.value ||
+  object.id === hoveredID.value ||
+  (shipText.value && object.pilot !== undefined && object.groupID !== CAPSULE_GROUP);
 
 const tab = computed(() => props.profile.tabs[props.active]);
 const columns = computed(() => visibleColumns(props.profile, tab.value));

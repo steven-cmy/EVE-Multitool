@@ -170,8 +170,21 @@
       "why": {
         "type": "Ausgeblendet: Gruppe in der Voreinstellung nicht gewählt",
         "state": "Ausgeblendet: einer seiner Zustände wird ausgefiltert"
-      },
-      "allLabels": "Alle Beschriftungen zeigen (im Spiel nur beim Zeigen oder Auswählen)"
+      }
+    },
+    "shipText": {
+      "toggle": "Schiffstext immer zeigen",
+      "open": "prefs.ini öffnen",
+      "save": "Geänderte prefs.ini herunterladen",
+      "copy": "Diese Zeile kopieren",
+      "copied": "Kopiert",
+      "changed": "Geändert, noch nicht heruntergeladen.",
+      "same": "Wie in der Datei.",
+      "wrong": "Das sieht nicht wie die prefs.ini des Clients aus und wurde nicht gelesen.",
+      "how": "Wo diese Option steht und wie man sie ändert",
+      "where": "Sie steht nicht in der Übersichtsdatei, sondern in der prefs.ini jedes Client-Profils. Das Standardprofil liegt hier (andere heißen settings_Name daneben):",
+      "replace": "Spiel-Client schließen, Datei hier öffnen, Schalter umlegen, herunterladen und das Original ersetzen. Oder die Zeile kopieren und selbst ans Ende setzen. Eine Webseite kann die Datei nicht direkt überschreiben.",
+      "warning": "Das Spiel unterstützt diese Option nicht offiziell, und so viel Text kann in einer Flottenschlacht die Bildrate senken. Die Datei wird nur im Browser gelesen und nicht gespeichert."
     },
     "error": {
       "tooLarge": "Die Datei ist zu groß für einen Übersichtsexport.",

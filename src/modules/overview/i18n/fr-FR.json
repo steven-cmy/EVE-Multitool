@@ -170,8 +170,21 @@
       "why": {
         "type": "Masqué : son groupe n’est pas coché dans le préréglage",
         "state": "Masqué : un de ses états est filtré"
-      },
-      "allLabels": "Afficher tous les textes (en jeu, seulement au survol ou à la sélection)"
+      }
+    },
+    "shipText": {
+      "toggle": "Toujours afficher le texte des vaisseaux",
+      "open": "Ouvrir prefs.ini",
+      "save": "Télécharger le prefs.ini modifié",
+      "copy": "Copier cette ligne",
+      "copied": "Copié",
+      "changed": "Modifié, pas encore téléchargé.",
+      "same": "Identique au fichier.",
+      "wrong": "Ce fichier ne ressemble pas au prefs.ini du client ; il n’a pas été lu.",
+      "how": "Où se trouve cette option et comment la changer",
+      "where": "Elle n’est pas dans le fichier de vue d’ensemble, mais dans le prefs.ini de chaque profil du client. Le profil par défaut est ici (les autres sont settings_nom, à côté) :",
+      "replace": "Fermez le client du jeu, ouvrez le fichier ici, changez l’option, téléchargez-le et remplacez l’original. Ou copiez la ligne et ajoutez-la à la fin. Une page web ne peut pas l’écraser directement.",
+      "warning": "Le jeu ne prend pas officiellement en charge cette option, et autant de texte peut faire baisser les images par seconde dans une bataille de flottes. Le fichier est lu uniquement dans votre navigateur et n’est pas conservé."
     },
     "error": {
       "tooLarge": "Le fichier est trop volumineux pour être un export d'aperçu.",
