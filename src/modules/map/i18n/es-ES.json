@@ -21,7 +21,11 @@
       "sovDevelopment": "Desarrollo de soberanía",
       "industry": "Índice de coste industrial",
       "entity": "Actividad de entidad",
-      "mine": "Mis posesiones"
+      "mine": "Mis posesiones",
+      "planetTypes": "Tipos de planeta",
+      "activity": "Actividad de la última hora",
+      "killValue": "Valor de pérdidas",
+      "killTrend": "Tendencia de bajas"
     },
     "sov": {
       "npc": "PNJ",
@@ -62,7 +66,8 @@
       "window": "Ventana de vulnerabilidad",
       "windowActive": "El nodo está en una campaña",
       "entity": "Bajas / pérdidas de la entidad",
-      "entityValue": "Bajas {kills}, pérdidas {losses}"
+      "entityValue": "Bajas {kills}, pérdidas {losses}",
+      "openBattleReport": "Abrir este sistema en el informe de batalla (24 h)"
     },
     "actions": {
       "from": "Salir de aquí",
@@ -170,7 +175,28 @@
         "jobs": "Trabajos de industria",
         "planets": "Colonias PI",
         "clones": "Clones",
-        "contracts": "Contratos abiertos"
+        "contracts": "Contratos abiertos",
+        "assetValue": "Valor de activos"
+      },
+      "planetTypes": {
+        "temperate": "Templado",
+        "ice": "Hielo",
+        "gas": "Gaseoso",
+        "oceanic": "Oceánico",
+        "lava": "Lava",
+        "barren": "Árido",
+        "storm": "Tormenta",
+        "plasma": "Plasma"
+      },
+      "activity": {
+        "ships": "Naves destruidas",
+        "pods": "Cápsulas destruidas",
+        "npc": "Bajas NPC",
+        "jumps": "Saltos"
+      },
+      "killValue": {
+        "24": "24 horas",
+        "168": "7 días"
       }
     },
     "entity": {
@@ -198,7 +224,9 @@
         "server": "{name}: ESI no disponible temporalmente.",
         "network": "{name}: no se puede conectar con ESI.",
         "http": "{name}: ESI rechazó la solicitud."
-      }
+      },
+      "summaryValue": "unos {total} ISK en {systems} sistemas",
+      "unplacedValue": "Unos {count} ISK más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan."
     }
   }
 }

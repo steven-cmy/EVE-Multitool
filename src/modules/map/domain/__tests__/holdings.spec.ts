@@ -73,3 +73,13 @@ describe('mergeHoldings', () => {
     expect(merged.get(30002187)?.total).toBe(1);
   });
 });
+
+describe('assetLocations 带权重', () => {
+  it('估值时按权重累加', () => {
+    const { locations } = assetLocations(
+      [asset(1, 60000004, 'station'), asset(2, 1, 'item', 'Cargo'), asset(3, 60000004, 'station')],
+      (row) => row.item_id * 100,
+    );
+    expect(locations.get(60000004)).toBe(600);
+  });
+});

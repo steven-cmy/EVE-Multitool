@@ -66,6 +66,9 @@
       <p v-if="coloringID === 'kills' && period === 1" class="muted">
         {{ $t('map.heat.oneHour') }}
       </p>
+      <p v-if="extraHeatFailed && ['killValue', 'killTrend'].includes(coloringID)" role="alert">
+        {{ $t('map.heat.unavailable') }}
+      </p>
       <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
         <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
         <template v-else-if="entityState === 'notFound'">{{ $t('map.entity.notFound') }}</template>
@@ -458,6 +461,22 @@ watch([() => coloring.value.id, variant, holdings.selected], () => {
 });
 
 const layerValues = computed(() => {
+  if (coloring.value.id === 'killValue') {
+    const systems = extraHeat.value[variant.value === '168' ? 168 : 24]?.systems;
+    return systems && new Map([...systems].map(([id, s]) => [id, s.value]));
+  }
+  if (coloring.value.id === 'killTrend') {
+    const day = extraHeat.value[24]?.systems;
+    const week = extraHeat.value[168]?.systems;
+    if (!day || !week) return undefined;
+    // 24 小时击杀太少时倍数没有意义，不上色
+    return new Map(
+      [...day].flatMap(([id, s]) => {
+        const average = (week.get(id)?.kills ?? 0) / 7;
+        return s.kills >= TREND_MIN_KILLS && average > 0 ? [[id, s.kills / average] as const] : [];
+      }),
+    );
+  }
   if (coloring.value.id === 'mine') {
     const totals = holdings.totals(variant.value as HoldingKind);
     return new Map([...totals].map(([id, row]) => [id, row.total]));
@@ -674,6 +693,27 @@ const loadHeat = async () => {
   }
 };
 
+// 击杀价值、趋势两种着色固定看 24 小时和 7 天，和上面“击杀”着色的时间段选择无关
+const TREND_MIN_KILLS = 5;
+const extraHeat = shallowRef<Partial<Record<KillPeriod, Heat>>>({});
+const extraHeatFailed = ref(false);
+const ensureExtraHeat = async () => {
+  const id = coloring.value.id;
+  const hours: KillPeriod[] =
+    id === 'killTrend' ? [24, 168] : id === 'killValue' ? [variant.value === '168' ? 168 : 24] : [];
+  extraHeatFailed.value = false;
+  await Promise.all(
+    hours.map(async (h) => {
+      try {
+        extraHeat.value = { ...extraHeat.value, [h]: await loadKillHeat(h) };
+      } catch {
+        extraHeatFailed.value = true;
+      }
+    }),
+  );
+};
+watch([() => coloring.value.id, variant], () => void ensureExtraHeat());
+
 let entityTicket = 0;
 const loadEntity = async () => {
   const ref = entityRef.value;
@@ -760,6 +800,7 @@ onMounted(async () => {
   }
   await load();
   rebuild();
+  void ensureExtraHeat();
   if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
   await loadNeeded(coloring.value.needs);
   paint();

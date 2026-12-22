@@ -219,3 +219,15 @@ export const loadSovCampaigns = cached(
     return map;
   },
 );
+
+/** 全服物品均价（`/markets/prices`，公开，约 1 MB，缓存 1 小时）：给资产估值用，优先市场均价，没有再用调整价 */
+export const loadMarketPrices = cached(
+  '/markets/prices',
+  (rows: { type_id: number; average_price?: number; adjusted_price?: number }[]) =>
+    new Map<number, number>(
+      rows.flatMap((r) => {
+        const price = r.average_price || r.adjusted_price;
+        return price ? [[r.type_id, price] as [number, number]] : [];
+      }),
+    ),
+);

@@ -21,7 +21,11 @@
       "sovDevelopment": "主権開発指数",
       "industry": "産業コスト指数",
       "entity": "エンティティの活動",
-      "mine": "自分の資産"
+      "mine": "自分の資産",
+      "planetTypes": "惑星タイプ",
+      "activity": "直近1時間の活動",
+      "killValue": "キル損失額",
+      "killTrend": "キル傾向"
     },
     "sov": {
       "npc": "NPC",
@@ -62,7 +66,8 @@
       "window": "脆弱時間帯",
       "windowActive": "ハブはキャンペーン中",
       "entity": "エンティティのキル / 損失",
-      "entityValue": "キル {kills}、損失 {losses}"
+      "entityValue": "キル {kills}、損失 {losses}",
+      "openBattleReport": "このシステムを戦闘レポートで開く（24時間）"
     },
     "actions": {
       "from": "出発地にする",
@@ -170,7 +175,28 @@
         "jobs": "産業ジョブ",
         "planets": "PIコロニー",
         "clones": "クローン",
-        "contracts": "未完了コントラクト"
+        "contracts": "未完了コントラクト",
+        "assetValue": "アセット評価額"
+      },
+      "planetTypes": {
+        "temperate": "温暖",
+        "ice": "氷",
+        "gas": "ガス",
+        "oceanic": "海洋",
+        "lava": "溶岩",
+        "barren": "不毛",
+        "storm": "嵐",
+        "plasma": "プラズマ"
+      },
+      "activity": {
+        "ships": "艦船キル",
+        "pods": "ポッドキル",
+        "npc": "NPCキル",
+        "jumps": "ジャンプ数"
+      },
+      "killValue": {
+        "24": "24時間",
+        "168": "7日"
       }
     },
     "entity": {
@@ -198,7 +224,9 @@
         "server": "{name}：ESI が一時的に利用できません。",
         "network": "{name}：ESI に接続できません。",
         "http": "{name}：ESI がリクエストを拒否しました。"
-      }
+      },
+      "summaryValue": "{systems} システムで約 {total} ISK",
+      "unplacedValue": "さらに約 {count} ISK 分はシステムを特定できず（読み取り権限のない私設建造物など）、地図には表示されません。"
     }
   }
 }
