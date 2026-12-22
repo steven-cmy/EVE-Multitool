@@ -181,7 +181,8 @@
     "units": "Verfügbare Einheiten: {count}",
     "viewDetails": "Details ansehen",
     "compare": "Vergleichen",
-    "buy": "Kaufen",
-    "ticker": "Preisticker"
+    "ticker": "Preisticker",
+    "market": "Markt",
+    "openGroup": "Gruppe öffnen"
   }
 }

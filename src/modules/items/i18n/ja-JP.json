@@ -181,7 +181,8 @@
     "units": "在庫数: {count}",
     "viewDetails": "詳細を見る",
     "compare": "比較",
-    "buy": "購入",
-    "ticker": "価格ティッカー"
+    "ticker": "価格ティッカー",
+    "market": "市場",
+    "openGroup": "グループを開く"
   }
 }

@@ -103,6 +103,11 @@ html {
   background: var(--bg);
 }
 
+/* 市场页的滚动价格条固定在整页底部，给页脚让出位置 */
+body.has-ticker {
+  padding-bottom: 30px;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

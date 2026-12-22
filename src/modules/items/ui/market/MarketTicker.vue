@@ -58,10 +58,12 @@ const refresh = () => {
 };
 
 onMounted(() => {
+  document.body.classList.add('has-ticker');
   void load();
   timer = setInterval(refresh, MARKET_STATS_TTL_MS);
 });
 onBeforeUnmount(() => {
+  document.body.classList.remove('has-ticker');
   clearInterval(timer);
   token++;
 });
@@ -75,6 +77,8 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
 </script>
 
 <template>
+  <!-- 挂到 body：固定在整个页面底部、横跨全宽，不受页面内容容器的影响 -->
+  <Teleport to="body">
   <div v-if="entries.length" class="ticker" role="marquee" :aria-label="i18n.t('marketBrowser.ticker')">
     <div class="ticker-track" :style="{ animationDuration: duration }">
       <template v-for="copy in 2" :key="copy">
@@ -96,6 +100,7 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
       </template>
     </div>
   </div>
+  </Teleport>
 </template>
 
 <style scoped>

@@ -181,7 +181,8 @@
     "units": "可用数量：{count}",
     "viewDetails": "查看详情",
     "compare": "对比",
-    "buy": "购买",
-    "ticker": "价格滚动条"
+    "ticker": "价格滚动条",
+    "market": "市场",
+    "openGroup": "打开分组"
   }
 }

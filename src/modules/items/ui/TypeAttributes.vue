@@ -38,13 +38,18 @@ const props = defineProps({
     type: Object as () => SdeType | undefined,
     default: undefined,
   },
+  /** 打开时先显示的标签（市场页的按钮用）；这个物品没有那个标签时退回描述 */
+  initialTab: {
+    type: String,
+    default: 'description',
+  },
 });
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 /** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
-const activeTab = ref('description');
-watch(() => props.type?.typeID, () => (activeTab.value = 'description'));
+const activeTab = ref(props.initialTab);
+watch(() => props.type?.typeID, () => (activeTab.value = props.initialTab));
 const description = computed(() =>
   props.type ? pickLocale(props.type.description, lang.value) : '',
 );
@@ -136,6 +141,15 @@ const load = async () => {
 };
 
 watch(() => props.type?.typeID, load, { immediate: true });
+
+// 要求的标签这个物品没有（没有可对比的变体、没有属性）时退回描述
+watch([loading, hasVariants, hasAttributes], () => {
+  if (loading.value) return;
+  const missing =
+    (activeTab.value === 'compare' && !(hasAttributes.value && hasVariants.value)) ||
+    (activeTab.value === 'attributes' && !hasAttributes.value);
+  if (missing) activeTab.value = 'description';
+});
 </script>
 
 <template>
