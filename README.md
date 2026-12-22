@@ -112,12 +112,12 @@ Docker 构建过程中会自行生成 SDE 索引，因此需要能访问外网�
 
 换成自己的域名或 SSO 应用不需要重建镜像。容器启动时会按下面的环境变量生成 `/config.js`，前端优先读它，没设的项退回构建时的 `VITE_*` 默认值；一个都不设时行为与以前完全一致。
 
-| 变量                                                       | 含义                                                                               | 构建时默认值                                                 |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `EVE_SSO_CLIENT_ID`                                        | EVE SSO 的 `client_id`（公开值；回调地址始终是 `https://<你的域名>/sso/callback`） | `VITE_EVE_ESI_CLIENT_ID`                                     |
-| `EVE_STATUS_URL`                                           | 页脚的状态页链接                                                                   | `VITE_STATUS_URL`                                            |
-| `EVE_BACKEND_BASE`                                         | 后端地址，不带结尾斜杠                                                             | `VITE_BACKEND_BASE`                                          |
-| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | 物品图标服务                                                                       | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
+| 变量 | 含义 | 构建时默认值 |
+| --- | --- | --- |
+| `EVE_SSO_CLIENT_ID` | EVE SSO 的 `client_id`（公开值；回调地址始终是 `https://<你的域名>/sso/callback`） | `VITE_EVE_ESI_CLIENT_ID` |
+| `EVE_STATUS_URL` | 页脚的状态页链接 | `VITE_STATUS_URL` |
+| `EVE_BACKEND_BASE` | 后端地址，不带结尾斜杠 | `VITE_BACKEND_BASE` |
+| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | 物品图标服务 | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
 
 ```bash
 docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<你的 client id> eve-multitool
@@ -276,14 +276,14 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 
 ## 文档索引
 
-| 文档                                                                                             | 内容                                                         |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| [后端部署](deploy/nas/README.md)                                                                 | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
-| [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标                         |
-| [日志 helper](helper/README.md)（英文）                                                          | 在本机读取游戏日志、交给浏览器的小程序                       |
-| [工业夹具](src/modules/industry/domain/__tests__/fixtures/industry/README.md)                    | 用游戏截图核对工业计算的测试数据                             |
-| [制造手算夹具](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md)      | 改装件和 T2 制造的手算测试数据                               |
-| [图标生成器来源](server/vendor/turtletools/VENDOR.md)（英文）                                    | 随仓库附带的第三方生成器：版本与更新方法                     |
+| 文档 | 内容 |
+|---|---|
+| [后端部署](deploy/nas/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
+| [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标 |
+| [日志 helper](helper/README.md)（英文） | 在本机读取游戏日志、交给浏览器的小程序 |
+| [工业夹具](src/modules/industry/domain/__tests__/fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |
+| [制造手算夹具](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) | 改装件和 T2 制造的手算测试数据 |
+| [图标生成器来源](server/vendor/turtletools/VENDOR.md)（英文） | 随仓库附带的第三方生成器：版本与更新方法 |
 
 ## 特别鸣谢
 

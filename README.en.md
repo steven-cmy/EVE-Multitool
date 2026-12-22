@@ -112,12 +112,12 @@ The Docker build generates the SDE index itself, so it needs network access.
 
 The image does not have to be rebuilt to point it at your own domain or SSO application. On start, the container writes `/config.js` from these environment variables; the front end prefers them and falls back to the build-time `VITE_*` defaults for anything not set. With none set, behaviour is exactly the same as before.
 
-| Variable                                                   | Meaning                                                                                       | Build-time default                                           |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `EVE_SSO_CLIENT_ID`                                        | EVE SSO `client_id` (public; the callback URL is always `https://<your domain>/sso/callback`) | `VITE_EVE_ESI_CLIENT_ID`                                     |
-| `EVE_STATUS_URL`                                           | Footer status page link                                                                       | `VITE_STATUS_URL`                                            |
-| `EVE_BACKEND_BASE`                                         | Backend address, no trailing slash                                                            | `VITE_BACKEND_BASE`                                          |
-| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | Item icon services                                                                            | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
+| Variable | Meaning | Build-time default |
+| --- | --- | --- |
+| `EVE_SSO_CLIENT_ID` | EVE SSO `client_id` (public; the callback URL is always `https://<your domain>/sso/callback`) | `VITE_EVE_ESI_CLIENT_ID` |
+| `EVE_STATUS_URL` | Footer status page link | `VITE_STATUS_URL` |
+| `EVE_BACKEND_BASE` | Backend address, no trailing slash | `VITE_BACKEND_BASE` |
+| `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | Item icon services | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
 
 ```bash
 docker run --rm -p 8080:80 -e EVE_SSO_CLIENT_ID=<your client id> eve-multitool
@@ -278,14 +278,14 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 
 ## Documentation
 
-| Document                                                                                                                      | Content                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [Backend deployment](deploy/nas/README.md) (Chinese)                                                                          | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
-| [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md))                              | URLs, styles, sizes and badges of the backend icon API                                              |
-| [Log helper](helper/README.md)                                                                                                | The small local program that passes game logs to the browser                                        |
-| [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese)                              | Test data for industry calculations, checked against game screenshots                               |
-| [Hand-computed manufacturing fixtures](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing                                               |
-| [Icon generator origin](server/vendor/turtletools/VENDOR.md)                                                                  | The bundled third-party generator: version and how to update                                        |
+| Document | Content |
+|---|---|
+| [Backend deployment](deploy/nas/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
+| [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md)) | URLs, styles, sizes and badges of the backend icon API |
+| [Log helper](helper/README.md) | The small local program that passes game logs to the browser |
+| [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |
+| [Hand-computed manufacturing fixtures](src/modules/industry/domain/__tests__/fixtures/manufacturing-hand/README.md) (Chinese) | Hand-computed test data for rigs and T2 manufacturing |
+| [Icon generator origin](server/vendor/turtletools/VENDOR.md) | The bundled third-party generator: version and how to update |
 
 ## Special thanks
 
