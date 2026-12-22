@@ -78,6 +78,32 @@
     "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued.",
     "regionalAbove": "{percent}% above the regional average (regional average {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent}% below the regional average (regional average {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Source: "
+    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Source: ",
+    "share": "Share",
+    "shareHint": "Save a snapshot of this result (items, quantities and prices) and copy a link to it",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyLinkFailed": "Could not copy automatically. Link: {url}",
+    "shareError": {
+      "offline": "Sharing needs the server, which is not available right now.",
+      "network": "Could not reach the server. Try again later.",
+      "tooLarge": "This result is too large to share.",
+      "rateLimited": "Too many shares from your network recently. Try again later.",
+      "failed": "Sharing failed. Try again later."
+    },
+    "snapshot": {
+      "title": "Shared snapshot",
+      "info": "Saved {time} · {detail}",
+      "expires": "Link valid until {time}",
+      "priceLabel": "Prices",
+      "priceThen": "Prices then",
+      "priceLive": "Live prices",
+      "liveNote": "Live prices use the market and pricing method selected on this page.",
+      "notFound": "This shared snapshot was not found. It may have expired or been removed.",
+      "invalid": "This shared snapshot cannot be read.",
+      "unavailable": "Shared snapshots are not available on this server.",
+      "failed": "Could not load the shared snapshot. Try again later.",
+      "failedTitle": "Snapshot not loaded"
+    }
   }
 }

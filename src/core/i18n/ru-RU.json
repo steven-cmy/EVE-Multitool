@@ -6,7 +6,8 @@
     "statusPage": "Статус сервиса",
     "disclaimer": "EVE Online и все связанные логотипы и дизайн являются интеллектуальной собственностью CCP hf. Этот инструмент не связан с CCP hf. и не одобрен ею.",
     "iconCredit": "Значки интерфейса: игровые значки, извлечённые TurtleTools (SentientTurtle/EVE-TurtleTools). Значки © CCP hf. Все права защищены; используются по EVE Developer License Agreement.",
-    "ssoLogin": "Войти через EVE Online"
+    "ssoLogin": "Войти через EVE Online",
+    "clickToCopy": "Нажмите, чтобы скопировать точное значение"
   },
   "nav": {
     "label": "Основная навигация",

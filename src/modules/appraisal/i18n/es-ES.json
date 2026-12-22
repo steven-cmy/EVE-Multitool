@@ -78,6 +78,32 @@
     "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado.",
     "regionalAbove": "{percent} % por encima del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
     "regionalBelow": "{percent} % por debajo del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
-    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Fuente: "
+    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Fuente: ",
+    "share": "Compartir",
+    "shareHint": "Guardar una instantánea de este resultado (objetos, cantidades y precios) y copiar el enlace",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado",
+    "copyLinkFailed": "No se pudo copiar automáticamente. Enlace: {url}",
+    "shareError": {
+      "offline": "Compartir necesita el servidor, que no está disponible ahora.",
+      "network": "No se pudo conectar con el servidor. Inténtalo más tarde.",
+      "tooLarge": "Este resultado es demasiado grande para compartirlo.",
+      "rateLimited": "Se ha compartido demasiado desde tu red. Inténtalo más tarde.",
+      "failed": "No se pudo compartir. Inténtalo más tarde."
+    },
+    "snapshot": {
+      "title": "Instantánea compartida",
+      "info": "Guardada {time} · {detail}",
+      "expires": "Enlace válido hasta {time}",
+      "priceLabel": "Precios",
+      "priceThen": "Precios de entonces",
+      "priceLive": "Precios actuales",
+      "liveNote": "Los precios actuales usan el mercado y el método de precio elegidos en esta página.",
+      "notFound": "No se encontró esta instantánea compartida. Puede haber caducado o haberse eliminado.",
+      "invalid": "No se puede leer esta instantánea compartida.",
+      "unavailable": "Las instantáneas compartidas no están disponibles en este servidor.",
+      "failed": "No se pudo cargar la instantánea compartida. Inténtalo más tarde.",
+      "failedTitle": "Instantánea no cargada"
+    }
   }
 }

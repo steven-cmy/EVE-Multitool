@@ -78,6 +78,32 @@
     "cancelledNote": "Abgebrochen: {done} von {total} Gegenständen bewertet; der Rest ist nicht berücksichtigt.",
     "regionalAbove": "{percent} % über dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
     "regionalBelow": "{percent} % unter dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
-    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Quelle: "
+    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Quelle: ",
+    "share": "Teilen",
+    "shareHint": "Eine Momentaufnahme dieses Ergebnisses (Gegenstände, Mengen und Preise) speichern und den Link kopieren",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert",
+    "copyLinkFailed": "Automatisches Kopieren nicht möglich. Link: {url}",
+    "shareError": {
+      "offline": "Zum Teilen wird der Server benötigt, der gerade nicht verfügbar ist.",
+      "network": "Der Server ist nicht erreichbar. Bitte später erneut versuchen.",
+      "tooLarge": "Dieses Ergebnis ist zum Teilen zu groß.",
+      "rateLimited": "Aus deinem Netzwerk wurde zuletzt zu oft geteilt. Bitte später erneut versuchen.",
+      "failed": "Teilen fehlgeschlagen. Bitte später erneut versuchen."
+    },
+    "snapshot": {
+      "title": "Geteilte Momentaufnahme",
+      "info": "Gespeichert {time} · {detail}",
+      "expires": "Link gültig bis {time}",
+      "priceLabel": "Preise",
+      "priceThen": "Preise damals",
+      "priceLive": "Aktuelle Preise",
+      "liveNote": "Aktuelle Preise nutzen den Markt und die Preismethode, die auf dieser Seite gewählt sind.",
+      "notFound": "Diese geteilte Momentaufnahme wurde nicht gefunden. Sie ist vielleicht abgelaufen oder entfernt worden.",
+      "invalid": "Diese geteilte Momentaufnahme kann nicht gelesen werden.",
+      "unavailable": "Geteilte Momentaufnahmen sind auf diesem Server nicht verfügbar.",
+      "failed": "Die geteilte Momentaufnahme konnte nicht geladen werden. Bitte später erneut versuchen.",
+      "failedTitle": "Momentaufnahme nicht geladen"
+    }
   }
 }

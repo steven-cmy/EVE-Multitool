@@ -86,19 +86,19 @@ describe('估价页：星域均价箭头', () => {
     i18n.global.locale.value = 'en-US';
   });
 
-  it('单价高于星域均价：绿色 ▲，提示写明百分比、均价、日期和成交量', async () => {
+  it('单价高于星域均价：绿色 ▲ 并写出相差的百分比，提示写明百分比、均价、日期和成交量', async () => {
     const wrapper = mountWith();
     await vi.waitFor(() => expect(wrapper.findAll('.appraisal-delta').length).toBeGreaterThan(0));
     await flushPromises();
     const sell = cell(wrapper, 'Above', 4).find('.appraisal-delta');
-    expect(sell.text()).toBe('▲');
+    expect(sell.text()).toBe('▲ 25.0%');
     expect(sell.classes()).toContain('appraisal-above');
     expect(sell.attributes('title')).toBe(
       '25.0% above the regional average (regional average 10.00 ISK, 2026-12-13, volume 123,456)',
     );
     // 买单均价 9 低于 10
     const buy = cell(wrapper, 'Above', 3).find('.appraisal-delta');
-    expect(buy.text()).toBe('▼');
+    expect(buy.text()).toBe('▼ 10.0%');
     expect(buy.classes()).toContain('appraisal-below');
     expect(buy.attributes('title')).toContain('10.0% below the regional average');
   });
@@ -107,9 +107,9 @@ describe('估价页：星域均价箭头', () => {
     const wrapper = mountWith();
     await vi.waitFor(() => expect(wrapper.findAll('.appraisal-delta').length).toBeGreaterThan(0));
     await flushPromises();
-    expect(cell(wrapper, 'Mixed', 3).find('.appraisal-delta').text()).toBe('▲');
-    expect(cell(wrapper, 'Mixed', 4).find('.appraisal-delta').text()).toBe('▼');
-    expect(cell(wrapper, 'Below', 3).find('.appraisal-delta').text()).toBe('▼');
+    expect(cell(wrapper, 'Mixed', 3).find('.appraisal-delta').text()).toBe('▲ 20.0%');
+    expect(cell(wrapper, 'Mixed', 4).find('.appraisal-delta').text()).toBe('▼ 20.0%');
+    expect(cell(wrapper, 'Below', 3).find('.appraisal-delta').text()).toBe('▼ 25.0%');
     expect(cell(wrapper, 'Equal', 3).find('.appraisal-delta').exists()).toBe(false);
     expect(cell(wrapper, 'Equal', 4).find('.appraisal-delta').exists()).toBe(false);
     expect(cell(wrapper, 'NoHistory', 3).find('.appraisal-delta').exists()).toBe(false);

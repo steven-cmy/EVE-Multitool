@@ -78,6 +78,32 @@
     "cancelledNote": "Annulé : {done} objets sur {total} estimés ; les autres ne sont pas comptés.",
     "regionalAbove": "{percent} % au-dessus de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent} % en dessous de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ indiquent un prix unitaire au-dessus / en dessous de la moyenne régionale, qui est la moyenne du dernier jour de trading complet et peut différer légèrement du jeu. Source : "
+    "regionalNote": "▲ / ▼ indiquent un prix unitaire au-dessus / en dessous de la moyenne régionale, qui est la moyenne du dernier jour de trading complet et peut différer légèrement du jeu. Source : ",
+    "share": "Partager",
+    "shareHint": "Enregistrer un instantané de ce résultat (objets, quantités et prix) et copier le lien",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "copyLinkFailed": "Copie automatique impossible. Lien : {url}",
+    "shareError": {
+      "offline": "Le partage nécessite le serveur, actuellement indisponible.",
+      "network": "Serveur injoignable. Réessayez plus tard.",
+      "tooLarge": "Ce résultat est trop volumineux pour être partagé.",
+      "rateLimited": "Trop de partages depuis votre réseau récemment. Réessayez plus tard.",
+      "failed": "Le partage a échoué. Réessayez plus tard."
+    },
+    "snapshot": {
+      "title": "Instantané partagé",
+      "info": "Enregistré {time} · {detail}",
+      "expires": "Lien valable jusqu’au {time}",
+      "priceLabel": "Prix",
+      "priceThen": "Prix d’alors",
+      "priceLive": "Prix actuels",
+      "liveNote": "Les prix actuels utilisent le marché et la méthode de prix choisis sur cette page.",
+      "notFound": "Cet instantané partagé est introuvable. Il a peut-être expiré ou été supprimé.",
+      "invalid": "Cet instantané partagé est illisible.",
+      "unavailable": "Les instantanés partagés ne sont pas disponibles sur ce serveur.",
+      "failed": "Impossible de charger l’instantané partagé. Réessayez plus tard.",
+      "failedTitle": "Instantané non chargé"
+    }
   }
 }
