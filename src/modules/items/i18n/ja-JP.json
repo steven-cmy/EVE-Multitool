@@ -169,5 +169,20 @@
     "expand": "展開",
     "collapse": "折りたたむ",
     "collapseAll": "すべて折りたたむ"
+  },
+  "marketBrowser": {
+    "tabDetails": "詳細",
+    "tabGroups": "グループ",
+    "noType": "タイプ未選択",
+    "noTypeHint": "グループ一覧で「詳細を見る」を選ぶと、ここに売り注文と買い注文が表示されます。",
+    "bestPrice": "この場所の最良価格:",
+    "noSellOrders": "売り注文なし",
+    "priceFailed": "価格を読み込めませんでした",
+    "units": "在庫数: {count}",
+    "viewDetails": "詳細を見る",
+    "compare": "比較",
+    "buy": "購入",
+    "openFull": "アイテムページを開く",
+    "ticker": "価格ティッカー"
   }
 }

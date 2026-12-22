@@ -169,5 +169,20 @@
     "expand": "펼치기",
     "collapse": "접기",
     "collapseAll": "모두 접기"
+  },
+  "marketBrowser": {
+    "tabDetails": "상세",
+    "tabGroups": "그룹",
+    "noType": "선택된 종류 없음",
+    "noTypeHint": "그룹 목록에서 “상세 보기”를 선택하면 판매·구매 주문이 여기에 표시됩니다.",
+    "bestPrice": "이 지역 최저가:",
+    "noSellOrders": "판매 주문 없음",
+    "priceFailed": "가격을 불러오지 못했습니다",
+    "units": "구매 가능 수량: {count}",
+    "viewDetails": "상세 보기",
+    "compare": "비교",
+    "buy": "구매",
+    "openFull": "아이템 페이지 열기",
+    "ticker": "가격 티커"
   }
 }

@@ -97,7 +97,7 @@ import { getMarketGroupTypeIds } from '@/core/capabilities/prices';
 import LazyRow from '@/modules/items/ui/LazyRow.vue';
 import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 import MarketTicker from '@/modules/items/ui/market/MarketTicker.vue';
-import TypeMarketPanel from '@/modules/market/ui/TypeMarketPanel.vue';
+import { TypeMarketPanel } from '@/modules/market';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
