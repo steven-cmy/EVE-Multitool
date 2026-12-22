@@ -40,7 +40,7 @@
               :key="row.object.id"
               :class="{ hidden: isHidden(row.listed), selected: row.object.id === selectedID }"
               :title="isHidden(row.listed) ? $t(`overview.preview.why.${row.listed}`) : undefined"
-              @click="selectedID = row.object.id"
+              @click="choose(row.object.id, $event)"
             >
               <td
                 v-for="(column, position) in columns"
@@ -104,9 +104,16 @@
         :locked="pick(combat.locked)"
         :active-id="activeTarget"
         :crosshair="option('targetCrosshair')"
-        :hairlines="option('showModuleHairlines')"
         :damage="option('showBiggestDamageDealers') ? pick(combat.damage) : []"
         :in-range="inRange"
+      />
+      <CombatHud
+        :targets="targets"
+        :active-id="activeTarget"
+        :states="moduleStates"
+        :hairlines="option('showModuleHairlines')"
+        @choose="choose"
+        @module="clickShipModule"
       />
       <button
         v-for="row in spaceRows"
@@ -114,9 +121,9 @@
         type="button"
         class="bracket"
         :class="{ selected: row.object.id === selectedID }"
-        :style="{ left: `${row.object.x}%`, top: `${row.object.y}%` }"
+        :style="{ left: `${row.object.x}%`, top: `${screenY(row.object.y)}%` }"
         :aria-label="row.object.pilot ?? typeName(row.object)"
-        @click="selectedID = row.object.id"
+        @click="choose(row.object.id, $event)"
         @mouseenter="hoveredID = row.object.id"
         @mouseleave="hoveredID = undefined"
       >
@@ -137,9 +144,14 @@
     </div>
 
     <div v-if="selected" class="states">
-      <n-checkbox :checked="combat.locked.includes(selected.id)" @update:checked="setLocked">{{
-        $t('overview.preview.locked', { name: selected.pilot ?? typeName(selected) })
-      }}</n-checkbox>
+      <n-checkbox
+        :checked="combat.locked.includes(selected.id)"
+        :disabled="!canLock(selected)"
+        @update:checked="(on: boolean) => setLocked(selected!.id, on)"
+        >{{
+          $t('overview.preview.locked', { name: selected.pilot ?? typeName(selected) })
+        }}</n-checkbox
+      >
       <span>{{
         $t('overview.preview.statesOf', { name: selected.pilot ?? typeName(selected) })
       }}</span>
@@ -153,6 +165,7 @@
         @update:value="setStates"
       />
     </div>
+    <p class="hint">{{ $t('overview.preview.combatHelp') }}</p>
     <p class="hint">{{ $t('overview.preview.combatNote', { range: LOCK_RANGE / 1000 }) }}</p>
     <p class="hint">{{ $t('overview.preview.note') }}</p>
   </aside>
@@ -173,24 +186,28 @@ import {
   visibleColumns,
   type Verdict,
 } from '@/modules/overview/domain/preview';
+import { canLock, healthOf, isRunning } from '@/modules/overview/domain/combat';
 import { optionOn, setOption, type OptionKey } from '@/modules/overview/domain/options';
 import { BRACKET_SHOW_ALL, type OverviewProfile } from '@/modules/overview/domain/profile';
 import {
   battleCombat,
   buildBattle,
   SAMPLES,
+  screenY,
   SMALL_COMBAT,
   type SampleObject,
 } from '@/modules/overview/domain/samples';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import BracketIcon from '@/shared/ui/BracketIcon.vue';
+import CombatHud, { type Target } from './CombatHud.vue';
 import ColorTag from './ColorTag.vue';
 import OverviewMarkup from './OverviewMarkup.vue';
 import ShipTextToggle from './ShipTextToggle.vue';
 import SpaceOverlay from './SpaceOverlay.vue';
 import type { Edit } from './useEditor';
 import type { Groups } from './useGroups';
+import { useModules } from './useModules';
 import type { ShowAll } from './useShowAll';
 
 const props = defineProps<{
@@ -231,23 +248,39 @@ const combats = ref({
   battle: battleCombat(scenes.value.battle),
 });
 const combat = computed(() => combats.value[scene.value]);
-/** 当前目标：最后选中过的那个锁定对象 */
+/** 当前目标：最后点过的那个锁定对象；新锁定的只在没有当前目标时才成为当前目标 */
 const lastTarget = ref<string>();
-watch(selectedID, (id) => {
-  if (id && combat.value.locked.includes(id)) lastTarget.value = id;
-});
 const activeTarget = computed(() =>
   lastTarget.value && combat.value.locked.includes(lastTarget.value)
     ? lastTarget.value
     : combat.value.locked[0],
 );
-function setLocked(on: boolean) {
-  const id = selectedID.value;
-  if (!id) return;
-  combat.value.locked = combat.value.locked.filter((item) => item !== id);
-  if (!on) return;
-  combat.value.locked.push(id);
-  lastTarget.value = id;
+const { states: moduleStates, click: clickShipModule } = useModules(
+  scene,
+  computed(() => combat.value.locked),
+  activeTarget,
+);
+
+function setLocked(id: string, on: boolean) {
+  const { locked } = combat.value;
+  if (locked.includes(id) === on) return;
+  // 锁定别的目标时，当前目标不变
+  lastTarget.value = activeTarget.value;
+  combat.value.locked = on ? [...locked, id] : locked.filter((item) => item !== id);
+}
+
+/** 点对象：选中，锁定了的同时成为当前目标；Ctrl 锁定，Ctrl+Shift 解锁；有装备在等目标时直接锁定 */
+function choose(id: string, event: MouseEvent) {
+  const object = objects.value.find((item) => item.id === id);
+  if (!object) return;
+  if (event.ctrlKey || event.metaKey) {
+    if (event.shiftKey || canLock(object)) setLocked(id, !event.shiftKey);
+    return;
+  }
+  selectedID.value = id;
+  if (combat.value.locked.includes(id)) lastTarget.value = id;
+  else if (canLock(object) && moduleStates.value.some((state) => state.status === 'waiting'))
+    setLocked(id, true);
 }
 
 /** 假想的锁定距离（米） */
@@ -320,6 +353,27 @@ const inRange = computed(() =>
           return key !== undefined && option(key) && object.distance <= LOCK_RANGE;
         })
     : [],
+);
+
+/** 目标栏：锁定的都显示，和 bracket 有没有被过滤无关 */
+const targets = computed<Target[]>(() =>
+  combat.value.locked.flatMap((id) => {
+    const row = rows.value.find((item) => item.object.id === id);
+    if (!row) return [];
+    const { object } = row;
+    const type = typeName(object);
+    const name = object.pilot ?? type;
+    return {
+      object,
+      name: object.corporation ? `${name} [${object.corporation}]` : name,
+      type: object.pilot && type,
+      flag: row.flag,
+      health: healthOf(object),
+      modules: moduleStates.value.flatMap((state, index) =>
+        isRunning(state) && state.target === id ? index : [],
+      ),
+    };
+  }),
 );
 
 /** bracket 旁的文字：舰船按“舰船文字”设置，其他对象是名称；后面跟着距离，沿用文字里没有关闭的样式 */
@@ -510,7 +564,7 @@ code {
 }
 .space {
   position: relative;
-  height: 400px;
+  height: 600px;
   overflow: hidden;
   border: 1px solid var(--line-soft);
   background:

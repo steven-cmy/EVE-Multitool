@@ -29,6 +29,9 @@ export interface SampleObject {
   y: number;
 }
 
+/** 画面上方留给目标栏，下方留给自己的装备，对象都画在中间这段 */
+export const screenY = (y: number): number => 24 + y * 0.6;
+
 /** 小队：零星几个对象，每种关系各一个 */
 export const SAMPLES: readonly SampleObject[] = [
   {

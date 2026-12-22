@@ -177,7 +177,11 @@
       },
       "broadcast": "(transmisión)",
       "locked": "Fijar {name}",
-      "combatNote": "La vista previa supone un alcance de fijación de {range} km. En el juego los enlaces de módulos solo aparecen al apuntar a un módulo; aquí se dibujan siempre."
+      "combatNote": "Los puntos de vida son inventados. La vista previa supone un alcance de fijación de {range} km y no comprueba el alcance de los módulos. Los enlaces aparecen al apuntar a un módulo activo sobre un objetivo.",
+      "targets": "Objetivos fijados",
+      "modules": "Tus módulos",
+      "health": "Escudo {shield} %, blindaje {armor} %, estructura {hull} %",
+      "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto."
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",
