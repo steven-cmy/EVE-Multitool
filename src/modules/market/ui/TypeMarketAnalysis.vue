@@ -118,6 +118,9 @@ const scopeNote = computed(() => {
   if (global.value) {
     return i18n.t('market.scopeGlobal');
   }
+  if (marketStore.mode === 'universe') {
+    return i18n.t('market.scopeUniverse', { region: regionName.value });
+  }
   return marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion');
 });
 
@@ -177,7 +180,12 @@ const load = async () => {
   error.value = undefined;
 
   const typeId = props.type.typeID;
-  const location = marketLocationFor(marketStore.location, typeId);
+  // ESI 的历史只按星域提供，没有全宇宙汇总：选全宇宙时看所选星系所在的整个星域
+  const { location: selected, mode } = marketStore;
+  const location = marketLocationFor(
+    mode === 'universe' ? { regionId: selected.regionId } : selected,
+    typeId,
+  );
   let failedHistory: string | undefined;
 
   try {
