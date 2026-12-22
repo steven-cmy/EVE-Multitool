@@ -31,7 +31,17 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
         securityStatus: 0.5,
         name: { en: `Sys${i}` },
         position: { x: i * 1e15, y: 0, z: 0 },
+      })) +
+      lines(2100, (i) => ({
+        solarSystemID: 31000001 + i,
+        constellationID: 21000001,
+        regionID: 11000001,
+        securityStatus: -0.99,
+        name: { en: `J${100001 + i}` },
+        position: { x: i * 1e15, y: 0, z: 1e19 },
       })),
+    mapSecondarySuns: () => lines(1, () => ({ solarSystemID: 31000001, effectBeaconTypeID: 1 })),
+    mapStars: () => lines(1, () => ({ solarSystemID: 31000001, typeID: 6 })),
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
     mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),
     mapRegions: () => lines(1, () => ({ regionID: 10000001 })),
