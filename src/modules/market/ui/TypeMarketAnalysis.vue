@@ -63,7 +63,7 @@ import {
 import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
 import { listRegions, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import PriceText from '@/shared/price/PriceText.vue';
 import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
@@ -84,7 +84,7 @@ const props = defineProps<{ type?: SdeType }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const marketStore = useMarketStore();
+const marketStore = useMarketPageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const prefsStore = useOrderPrefsStore();
@@ -223,9 +223,7 @@ const load = async () => {
 watch(
   () => [
     props.type?.typeID,
-    marketStore.mode,
-    marketStore.hubKey,
-    marketStore.regionId,
+    marketStore.locationKey,
     prefsStore.prefs.contractsInStats,
   ],
   () => {

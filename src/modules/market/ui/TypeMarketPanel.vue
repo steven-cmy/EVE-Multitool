@@ -40,14 +40,14 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
 import type { SdeType } from '@/core/sde';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import MarketOrderList from './MarketOrderList.vue';
 import TypeMarketAnalysis from './TypeMarketAnalysis.vue';
 
 const props = defineProps<{ type?: SdeType }>();
 
 const i18n = useI18n();
-const marketStore = useMarketStore();
+const marketStore = useMarketPageStore();
 
 const sub = ref<'orders' | 'analysis'>('orders');
 
@@ -56,7 +56,7 @@ const global = computed(() => props.type !== undefined && isGlobalMarketType(pro
 
 /** 全宇宙市场：看订单列表（没有单一地点，行情分析只对交易中心/星域有意义） */
 const universe = computed(() =>
-  !global.value && marketStore.mode === 'universe' ? marketStore.universeTab : undefined,
+  !global.value && marketStore.mode === 'universe' ? ('all' as const) : undefined,
 );
 
 const location = computed(() =>
@@ -64,7 +64,7 @@ const location = computed(() =>
 );
 
 const ordersKey = computed(() =>
-  [props.type?.typeID, location.value.regionId, location.value.stationId ?? 0, universe.value ?? ''].join('|'),
+  [props.type?.typeID, location.value.regionId, location.value.stationId ?? 0, location.value.systemId ?? 0, universe.value ?? ''].join('|'),
 );
 </script>
 

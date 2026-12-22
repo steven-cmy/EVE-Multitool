@@ -6,7 +6,6 @@
     "region": "リージョン",
     "universe": "全宇宙",
     "universeHubs": "主要ハブ",
-    "universeAll": "全リージョン",
     "universeCoverage": "{total} リージョン中 {loaded} を対象",
     "structures": {
       "grant": "ストラクチャ市場を許可",

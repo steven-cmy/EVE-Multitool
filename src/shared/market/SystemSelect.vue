@@ -57,7 +57,8 @@ const options = computed(() => {
 
 /**
  * 当前星系不在候选里时，名字从这里取。
- * 不把它塞进候选：下拉会预选当前值，搜索后按回车就选不到第一条结果
+ * 不把它塞进候选：下拉会预选当前值，搜索后按回车就选不到第一条结果。
+ * remote 模式会记住第一次给出的选项，所以名字查到之前不给（先用占位文字显示 ID），换语言时重建
  */
 const currentOption = (value: string | number) => {
   const row = known.value.get(Number(value));
@@ -75,7 +76,9 @@ onBeforeUnmount(() => clearTimeout(timer));
   <n-select
     :value="modelValue"
     :options="options"
-    :fallback-option="currentOption"
+    :key="lang"
+    :fallback-option="known.has(modelValue) ? currentOption : false"
+    :placeholder="String(modelValue)"
     :size="size ?? 'small'"
     :loading="loading"
     filterable

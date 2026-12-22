@@ -6,7 +6,6 @@
     "region": "지역",
     "universe": "전 우주",
     "universeHubs": "주요 허브",
-    "universeAll": "전체 지역",
     "universeCoverage": "{total}개 지역 중 {loaded}개 포함",
     "structures": {
       "grant": "구조물 시장 권한 부여",

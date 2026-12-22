@@ -6,7 +6,6 @@
     "region": "Регион",
     "universe": "Вся вселенная",
     "universeHubs": "Торговые хабы",
-    "universeAll": "Все регионы",
     "universeCoverage": "Охвачено регионов: {loaded} из {total}",
     "structures": {
       "grant": "Разрешить рынки структур",

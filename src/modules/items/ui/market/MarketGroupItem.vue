@@ -7,7 +7,7 @@ import { isGlobalMarketType } from '@/core/capabilities/prices/globalMarket';
 import { getVariantIds } from '@/core/sde/fittingIndex';
 import { getType, getTypeDogma, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import PriceText from '@/shared/price/PriceText.vue';
 import { formatQuantity } from '@/shared/price/format';
 import CrumbIcon from '@/shared/type/CrumbIcon.vue';
@@ -37,7 +37,7 @@ const i18n = useI18n();
 const route = useRoute();
 const router = useRouter();
 const langStore = useLanguageStore();
-const market = useMarketStore();
+const market = useMarketPageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const type = ref<SdeType>();
@@ -139,10 +139,7 @@ watch(
   () =>
     [
       props.typeId,
-      market.location.regionId,
-      market.location.stationId,
-      market.mode,
-      market.universeTab,
+      market.locationKey,
     ] as const,
   schedule,
   { immediate: true },

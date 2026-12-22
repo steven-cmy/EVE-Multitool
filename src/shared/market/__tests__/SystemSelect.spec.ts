@@ -31,4 +31,13 @@ describe('星系选择', () => {
     expect(fallback(30000142)).toEqual({ value: 30000142, label: 'System 30000142' });
     vi.useRealTimers();
   });
+
+  it('当前星系不是交易中心时，名字查到后显示名字而不是 ID', async () => {
+    const wrapper = mount(SystemSelect, {
+      props: { modelValue: 30002054 },
+      global: { plugins: [createPinia(), i18n], components: { NSelect } },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('System 30002054');
+  });
 });

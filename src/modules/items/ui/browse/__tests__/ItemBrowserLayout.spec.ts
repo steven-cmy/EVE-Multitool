@@ -4,6 +4,7 @@ import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
+import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import ItemBrowserLayout from '../ItemBrowserLayout.vue';
 
 const groups = [
@@ -54,6 +55,16 @@ describe('物品浏览器外壳', () => {
   it('价格条是 div.browser 的最后一个子项', async () => {
     const { wrapper } = await mountLayout();
     expect(wrapper.find('.browser').element.lastElementChild?.tagName.toLowerCase()).toBe('market-ticker-stub');
+  });
+
+  it('看过分类页再回到市场页，恢复市场分组树', async () => {
+    const { wrapper } = await mountLayout();
+    await wrapper.setProps({ mode: 'category' });
+    await flushPromises();
+    expect(useBrowseStore().mode).toBe('category');
+    await wrapper.setProps({ mode: 'market' });
+    await flushPromises();
+    expect(useBrowseStore().mode).toBe('market');
   });
 
   it('点有下级的分组只展开 / 收起，点最末级分组才跳转', async () => {
