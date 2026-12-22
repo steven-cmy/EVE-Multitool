@@ -61,8 +61,8 @@ export function useFitBays(deps: FitBaysDeps) {
   const fighterAllocation = computed(() =>
     allocateFighters(fighters.value, conditions.activeFighters.value, launchLimits.value),
   );
-  const droneActiveCount = (typeID: number): number => droneAllocation.value.counts[typeID] ?? 0;
-  const droneMaxActive = (typeID: number): number => droneAllocation.value.max[typeID] ?? 0;
+  const droneActiveCount = (key: string): number => droneAllocation.value.counts[key] ?? 0;
+  const droneMaxActive = (key: string): number => droneAllocation.value.max[key] ?? 0;
   const fighterActiveCount = (typeID: number): number =>
     fighterAllocation.value.counts[typeID] ?? 0;
   const fighterMaxActive = (typeID: number): number => fighterAllocation.value.max[typeID] ?? 0;
@@ -109,15 +109,15 @@ export function useFitBays(deps: FitBaysDeps) {
         break;
       case 'setDrone':
         bayUpdate(
-          (current) => setDroneQuantity(current, action.typeID, action.quantity),
+          (current) => setDroneQuantity(current, action.key, action.quantity),
           'drone quantity',
         );
         break;
       case 'setDroneActive':
-        conditions.setDroneActive(action.typeID, action.quantity);
+        conditions.setDroneActive(action.key, action.quantity);
         break;
       case 'removeDrone':
-        bayUpdate((current) => removeDrone(current, action.typeID), 'drone');
+        bayUpdate((current) => removeDrone(current, action.key), 'drone');
         break;
       case 'addImplant': {
         const index = freeImplantIndex();

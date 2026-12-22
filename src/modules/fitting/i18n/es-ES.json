@@ -58,7 +58,8 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "Enlace ESF"
+        "esf": "Enlace ESF",
+        "item": "Objeto abisal individual"
       },
       "esi": {
         "title": "Importar desde ESI",
@@ -243,9 +244,9 @@
       "history": "Historial de simulación",
       "share": "Compartir",
       "shareCopied": "Enlace para compartir copiado",
-      "importHint": "Pega EFT, DNA, ESI JSON o un enlace de eveship.fit: el formato se detecta automáticamente.",
+      "importHint": "Pega EFT / DNA / JSON de ESI / un enlace de eveship.fit, o un solo objeto abisal (enlace del juego u objeto copiado de PyFa). El formato se detecta automáticamente.",
       "importBadLink": "No se encontró ningún enlace ESF en el texto.",
-      "droneMutationIgnored": "los drones mutados se calculan como los originales",
+      "droneMutationIgnored": "algunos drones mutados no se reconocieron y se calculan como los originales",
       "imported": "Equipamiento {format} importado",
       "variants": "Variantes",
       "similar": "Similares",
@@ -350,7 +351,11 @@
       "copyModule": "Copiar módulo",
       "unfitModule": "Desequipar módulo",
       "loadCharge": "Cargar munición",
-      "variant": "Cambiar variante"
+      "variant": "Cambiar variante",
+      "applyMutaplasmid": "Aplicar mutaplásmido",
+      "mutate": "Atributos mutados",
+      "revertMutation": "Revertir mutación",
+      "importItem": "Importar objeto"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
@@ -363,6 +368,28 @@
       "capHint": "Condensador usado por segundo mientras está activo (GJ/s)",
       "range": "Alcance",
       "stateHint": "Izquierdo: en línea / activo; derecho: sobrecarga; Ctrl o central: desconectado; Alt: todos del mismo tipo"
+    },
+    "mutation": {
+      "title": "Atributos mutados",
+      "apply": "Aplicar mutaplásmido",
+      "edit": "Editar atributos mutados",
+      "copy": "Copiar este objeto abisal",
+      "copied": "Objeto abisal copiado",
+      "copyFailed": "No se pudo escribir en el portapapeles",
+      "revert": "Volver a {name}",
+      "revertAll": "Volver todos al original",
+      "base": "Valor base {value}",
+      "reset": "Restablecer valores base",
+      "random": "Valores aleatorios",
+      "undo": "Deshacer cambios",
+      "added": "{name} añadido",
+      "importHint": "Pega un enlace de objeto del juego o un objeto copiado de PyFa (tres líneas: objeto base, mutaplásmido, atributos)",
+      "notItem": "No se reconoció ningún objeto abisal: se espera un enlace del juego o tres líneas con objeto base, mutaplásmido y atributos",
+      "unknownBase": "Objeto desconocido: {name}",
+      "unknownMutaplasmid": "Mutaplásmido desconocido",
+      "mismatch": "Este mutaplásmido no se puede usar en este objeto",
+      "itemNotFound": "Objeto no encontrado. El enlace puede ser incorrecto o el objeto ya no existe",
+      "itemFailed": "Error al consultar el objeto (HTTP {status})"
     }
   }
 }

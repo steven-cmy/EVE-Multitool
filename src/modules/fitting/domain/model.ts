@@ -1,5 +1,6 @@
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
-import { NO_EXPORT_DETAILS, formatMutatedValue, type ExportDetails } from './exportDetails';
+import { NO_EXPORT_DETAILS, mutatedValues, type ExportDetails } from './exportDetails';
+import { formatMutation } from './mutation';
 
 /**
  * 装配数据的纯函数操作（不依赖 Vue / Pinia / axios）。
@@ -187,20 +188,54 @@ export function setShip(fit: Fit, shipTypeID: number): Fit {
   };
 }
 
-/** 无人机舱里的物品，同类型合并显示 */
-export function droneStacks(fit: Fit): { typeID: number; quantity: number }[] {
-  const stacks = new Map<number, number>();
+/**
+ * 一组无人机的键：普通无人机就是 typeID；突变无人机同一类型可以有多组不同数值，
+ * 所以带上基础无人机和每项突变值。放出数量按这个键记。
+ */
+export function droneKey(item: FitItem): string {
+  const rolls = [...mutatedValues(item)].sort(([a], [b]) => a - b);
+  return item.mutation && rolls.length > 0
+    ? `${item.type_id}:${item.mutation.base}:${rolls.map(([id, value]) => `${id}=${value}`).join(',')}`
+    : String(item.type_id);
+}
+
+export interface DroneStack {
+  typeID: number;
+  quantity: number;
+  /** 只有突变无人机才有：droneKey 和（第一条）物品本身 */
+  key?: string;
+  item?: FitItem;
+}
+
+export const stackKey = (stack: { typeID: number; key?: string }): string =>
+  stack.key ?? String(stack.typeID);
+
+/** 无人机舱里的物品，同类型（突变无人机还要数值相同）合并显示 */
+export function droneStacks(fit: Fit): DroneStack[] {
+  const stacks = new Map<string, DroneStack>();
   for (const item of fit.items) {
-    if (item.slot.type === 'drone_bay') {
-      stacks.set(item.type_id, (stacks.get(item.type_id) ?? 0) + (item.quantity ?? 1));
+    if (item.slot.type !== 'drone_bay') {
+      continue;
+    }
+    const key = droneKey(item);
+    const quantity = item.quantity ?? 1;
+    const stack = stacks.get(key);
+    if (stack) {
+      stack.quantity += quantity;
+    } else {
+      stacks.set(key, {
+        typeID: item.type_id,
+        quantity,
+        ...(key === String(item.type_id) ? {} : { key, item }),
+      });
     }
   }
-  return [...stacks].map(([typeID, quantity]) => ({ typeID, quantity }));
+  return [...stacks.values()];
 }
 
 export function addDrone(fit: Fit, typeID: number): Fit {
   const existing = fit.items.find(
-    (item) => item.slot.type === 'drone_bay' && item.type_id === typeID,
+    (item) => item.slot.type === 'drone_bay' && droneKey(item) === String(typeID),
   );
   if (existing) {
     return withItems(
@@ -216,23 +251,24 @@ export function addDrone(fit: Fit, typeID: number): Fit {
   ]);
 }
 
-export function removeDrone(fit: Fit, typeID: number): Fit {
+/** `key` 见 droneKey；普通无人机可以直接传 typeID */
+export function removeDrone(fit: Fit, key: number | string): Fit {
   return withItems(
     fit,
-    fit.items.filter((item) => !(item.slot.type === 'drone_bay' && item.type_id === typeID)),
+    fit.items.filter((item) => !(item.slot.type === 'drone_bay' && droneKey(item) === String(key))),
   );
 }
 
 /** 修改无人机库存数量（0 表示移除） */
-export function setDroneQuantity(fit: Fit, typeID: number, quantity: number): Fit {
+export function setDroneQuantity(fit: Fit, key: number | string, quantity: number): Fit {
   const next = Math.max(0, Math.round(quantity));
   if (next <= 0) {
-    return removeDrone(fit, typeID);
+    return removeDrone(fit, key);
   }
   return withItems(
     fit,
     fit.items.map((item) => {
-      if (item.slot.type === 'drone_bay' && item.type_id === typeID) {
+      if (item.slot.type === 'drone_bay' && droneKey(item) === String(key)) {
         return { ...item, quantity: next };
       }
       return item;
@@ -368,7 +404,7 @@ export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, nu
       launched[item.type_id] = (launched[item.type_id] ?? 0) + quantity;
       changed = true;
     }
-    const key = `${type}:${item.type_id}`;
+    const key = `${type}:${type === 'drone_bay' ? droneKey(item) : item.type_id}`;
     const stack = stacks.get(key);
     if (stack) {
       stack.quantity = (stack.quantity ?? 1) + quantity;
@@ -522,13 +558,7 @@ export function toEft(
       if (mutation) {
         const reference = mutations.length + 1;
         block.push(`${nameOf(mutation.base)}${charge}${offline} [${reference}]`);
-        mutations.push(
-          [
-            `[${reference}] ${nameOf(mutation.base)}`,
-            `  ${nameOf(mutation.mutaplasmid)}`,
-            `  ${mutation.attributes.map((entry) => `${entry.name} ${formatMutatedValue(entry.value)}`).join(', ')}`,
-          ].join('\n'),
-        );
+        mutations.push(formatMutation(mutation, nameOf, `[${reference}] `));
         continue;
       }
       block.push(`${nameOf(item.type_id)}${charge}${offline}`);
@@ -538,7 +568,17 @@ export function toEft(
 
   const drones = droneStacks(fit);
   if (drones.length > 0) {
-    lines.push('', ...drones.map((drone) => `${nameOf(drone.typeID)} x${drone.quantity}`));
+    lines.push('');
+    for (const drone of drones) {
+      const mutation = drone.item && details.mutation(drone.item);
+      if (mutation) {
+        const reference = mutations.length + 1;
+        lines.push(`${nameOf(mutation.base)} x${drone.quantity} [${reference}]`);
+        mutations.push(formatMutation(mutation, nameOf, `[${reference}] `));
+      } else {
+        lines.push(`${nameOf(drone.typeID)} x${drone.quantity}`);
+      }
+    }
   }
 
   const fighters = fighterStacks(fit);

@@ -1,6 +1,9 @@
 import type { FitItem } from '@eveshipfit/dogma-engine';
 import type { Mutaplasmid } from '@/core/sde';
 
+/** 引擎的突变信息，外加用的是哪种突变质体（引擎不管质体；分享链接里没有这一项） */
+export type RolledMutation = NonNullable<FitItem['mutation']> & { mutaplasmid?: number };
+
 /**
  * 导出文本（EFT / DNA / XML）需要、但装配本身没有的信息。由界面先异步查好（SDE、装配索引），
  * 再交给同步的导出函数；查不到时退回不带这些信息的写法。
@@ -29,7 +32,7 @@ export const NO_EXPORT_DETAILS: ExportDetails = {
   isCharge: () => true,
 };
 
-const mutatedValues = (item: FitItem): Map<number, number> => {
+export const mutatedValues = (item: FitItem): Map<number, number> => {
   const attributes = item.mutation?.attributes;
   if (!attributes) {
     return new Map();
@@ -40,7 +43,15 @@ const mutatedValues = (item: FitItem): Map<number, number> => {
 };
 
 /**
- * 找出产出这件突变装备的突变质体：能产出这个深渊类型、适用于它的原版装备、属性集合一致。
+ * 质体的倍率范围（从小到大）。PyFa 把倍率取整到三位小数，所以边界取精确值和取整值里较宽的。
+ */
+export function mutationBounds(range: readonly [number, number]): [number, number] {
+  const ends = range.flatMap((bound) => [bound, Math.round(bound * 1000) / 1000]);
+  return [Math.min(...ends) - 1e-9, Math.max(...ends) + 1e-9];
+}
+
+/**
+ * 找出产出这件突变装备的突变质体：装配里记着时直接用，否则按数值推断：能产出这个深渊类型、适用于它的原版装备、属性集合一致。
  * 多个质体都符合时（Decayed / Gravid / Unstable 等），选每项属性倍率都落在范围内的那个，
  * 否则 PyFa 等工具导入时会把数值截到范围内。
  */
@@ -55,6 +66,11 @@ export function findMutaplasmid(
   if (base === undefined || values.size === 0) {
     return undefined;
   }
+  const recorded = (item.mutation as RolledMutation).mutaplasmid;
+  const known = candidates.find((candidate) => candidate.id === recorded);
+  if (known) {
+    return known;
+  }
   const matching = candidates.filter(
     (candidate) =>
       candidate.bases.includes(base) &&
@@ -67,10 +83,9 @@ export function findMutaplasmid(
       if (!original || !range) {
         return true;
       }
-      // 和 PyFa 一样按三位小数比较倍率
       const ratio = value / original;
-      const [low, high] = range.map((bound) => Math.round(bound * 1000) / 1000) as [number, number];
-      return ratio >= Math.min(low, high) - 1e-9 && ratio <= Math.max(low, high) + 1e-9;
+      const [low, high] = mutationBounds(range);
+      return ratio >= low && ratio <= high;
     });
   return matching.find(fits) ?? matching[0];
 }

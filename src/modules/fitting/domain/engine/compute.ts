@@ -1,6 +1,6 @@
 import type { Calculation, DamageProfile, Fit as EsfFit, Violation } from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type FighterClass, type LaunchLimits } from '../launch';
-import { droneStacks, fighterStacks, stripOffline } from '../model';
+import { droneStacks, fighterStacks, stackKey, stripOffline } from '../model';
 import {
   applyActiveDrones,
   applyActiveFighters,
@@ -43,7 +43,7 @@ export type FitViolation = Violation & { typeID?: number; chargeTypeID?: number 
 
 export interface ComputeInput {
   /** 无人机 / 舰载机请求放出的架数（超限部分在这里裁掉） */
-  drones?: { typeID: number; count: number }[];
+  drones?: { typeID: number; count: number; key?: string }[];
   fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
   /** 装在炮台硬点上的模块 typeID（电容模拟里同类炮台同时激活）；不给时按有没有跟踪速度判断 */
@@ -130,13 +130,18 @@ const describeViolations = (calculation: Calculation, calculated: EsfFit): FitVi
 export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeResult {
   let fit = resetDroneStates(source);
   const limits = readLimits(fit);
-  const requested = (entries: { typeID: number; count: number }[] | undefined) =>
-    Object.fromEntries((entries ?? []).map((entry) => [entry.typeID, entry.count]));
+  const requested = (entries: { typeID: number; count: number; key?: string }[] | undefined) =>
+    Object.fromEntries((entries ?? []).map((entry) => [stackKey(entry), entry.count]));
 
-  const drones = allocateDrones(droneStacks(fit), requested(input.drones), limits).counts;
+  const stacks = droneStacks(fit);
+  const drones = allocateDrones(stacks, requested(input.drones), limits).counts;
   fit = applyActiveDrones(
     fit,
-    Object.entries(drones).map(([typeID, count]) => ({ typeID: Number(typeID), count })),
+    stacks.map((stack) => ({
+      typeID: stack.typeID,
+      key: stack.key,
+      count: drones[stackKey(stack)] ?? 0,
+    })),
   );
   const fighters = allocateFighters(fighterStacks(fit), requested(input.fighters), limits).counts;
   fit = applyActiveFighters(

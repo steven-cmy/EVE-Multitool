@@ -28,7 +28,7 @@ export interface FitTab {
   fit: EsfFit;
   history: { entries: FitHistoryEntry[]; index: number };
   savedId?: string;
-  activeDrones: Record<number, number>;
+  activeDrones: Record<string, number>;
   activeFighters: Record<number, number>;
   boosterSideEffectIDs: Record<number, number[]>;
 }
@@ -105,7 +105,7 @@ export function useFitBase() {
   const viewMode = ref<'ring' | 'list'>('ring');
   const showImport = ref(false);
   const showExport = ref(false);
-  const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf'>('auto');
+  const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf' | 'item'>('auto');
   const importText = ref('');
   const importError = ref<string>();
   const esiToken = ref('');
@@ -166,6 +166,9 @@ export function useFitBase() {
     const map = new Map<number, string>();
     for (const item of fit.value.items) {
       map.set(item.type_id, typeName(item.type_id));
+      if (item.mutation) {
+        map.set(item.mutation.base, typeName(item.mutation.base));
+      }
       if (item.charge) {
         map.set(item.charge.type_id, typeName(item.charge.type_id));
       }

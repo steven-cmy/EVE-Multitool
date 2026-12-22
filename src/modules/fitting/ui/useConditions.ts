@@ -19,7 +19,8 @@ export function useConditions() {
   const damagePreset = ref<DamagePreset>('uniform');
   const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
   const reactiveAdapt = ref(true);
-  const activeDrones = ref<Record<number, number>>({});
+  /** 键见 model.ts 的 droneKey：普通无人机是 typeID，突变无人机带上数值 */
+  const activeDrones = ref<Record<string, number>>({});
   const activeFighters = ref<Record<number, number>>({});
   /** 每种增效剂打开的副作用 effectID；没有记录时沿用装配自带的 */
   const boosterSideEffectIDs = ref<Record<number, number[]>>({});
@@ -46,7 +47,7 @@ export function useConditions() {
       if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
       if (parsed.activeDrones) {
         activeDrones.value = Object.fromEntries(
-          Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
+          Object.entries(parsed.activeDrones).map(([key, count]) => [key, Number(count)]),
         );
       }
       if (parsed.activeFighters) {
@@ -101,8 +102,8 @@ export function useConditions() {
     damagePreset.value = 'custom';
   };
 
-  const setDroneActive = (typeID: number, count: number) => {
-    activeDrones.value = { ...activeDrones.value, [typeID]: Math.max(0, Math.round(count)) };
+  const setDroneActive = (key: string, count: number) => {
+    activeDrones.value = { ...activeDrones.value, [key]: Math.max(0, Math.round(count)) };
   };
 
   const damageProfile = computed(() => ({

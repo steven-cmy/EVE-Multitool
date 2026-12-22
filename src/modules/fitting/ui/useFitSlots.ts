@@ -41,6 +41,7 @@ import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitCharges } from '@/modules/fitting/ui/useFitCharges';
+import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 
 export type FitSlotsDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -70,7 +71,8 @@ export type FitSlotsDeps = Pick<
   Pick<
     ReturnType<typeof useFitCharges>,
     'chargeSpecOf' | 'groupsOf' | 'applyChargeToAll' | 'chargeModules'
-  >;
+  > &
+  Pick<ReturnType<typeof useFitMutation>, 'mutationOptions' | 'onMutationSelect'>;
 
 export function useFitSlots(deps: FitSlotsDeps) {
   const {
@@ -103,6 +105,8 @@ export function useFitSlots(deps: FitSlotsDeps) {
     groupsOf,
     applyChargeToAll,
     chargeModules,
+    mutationOptions,
+    onMutationSelect,
   } = deps;
   const slotKeyOf = (slot: { kind: RackKind; index: number }) => `${slot.kind}-${slot.index}`;
 
@@ -849,6 +853,10 @@ export function useFitSlots(deps: FitSlotsDeps) {
       : similar.value.map((entry) => menuTypeOption(entry));
   };
 
+  /** 选中的装备在 fit.items 里的位置 */
+  const menuTargets = (): number[] =>
+    menuSelectedEntries.value.map((entry) => fit.value.items.indexOf(entry.item));
+
   const menuOptions = computed(() => {
     const items = menuSelectedEntries.value.map((entry) => entry.item);
     const options: DropdownOption[] = [];
@@ -876,6 +884,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
         children: listsLoading.value ? loadingChild('similar') : similarChildren(),
       });
     }
+    options.push(...mutationOptions(menuTargets()));
     options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
     if (mode.value === 'mobile' && menuSameType.value) {
       options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
@@ -954,6 +963,8 @@ export function useFitSlots(deps: FitSlotsDeps) {
       selected.value = [];
     } else if (key.startsWith('variant:')) {
       await applyTypeToSelection(Number(key.slice('variant:'.length)));
+    } else if (key.startsWith('mutation:')) {
+      await onMutationSelect(menuTargets(), key);
     }
   };
   return {

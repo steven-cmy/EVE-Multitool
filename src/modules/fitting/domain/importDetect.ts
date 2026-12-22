@@ -35,11 +35,11 @@ export const normalizeEft = (text: string): string =>
     .replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline')
     .replace(DRONE_MUTATION, '$1');
 
-/** 无人机行上的突变编号（PyFa 写成 `Hammerhead II x5 [1]`）；引擎不支持突变无人机，按原版导入 */
+/**
+ * 无人机行上的突变编号（PyFa 写成 `Hammerhead II x5 [1]`）。引擎的 EFT 解析不认，
+ * 先按原版读入，再由 attachEftMutations 补上突变。
+ */
 const DRONE_MUTATION = /^([^\r\n[\]]+ x\d+)[ \t]+\[\d+\][ \t]*$/gm;
-
-/** 文本里有没有突变无人机（导入后要提示突变没有计入） */
-export const hasDroneMutation = (text: string): boolean => text.search(DRONE_MUTATION) >= 0;
 
 export function detectImportFormat(input: string): ImportFormat {
   const text = input

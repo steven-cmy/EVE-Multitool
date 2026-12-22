@@ -8,7 +8,12 @@
       </button>
 
       <div v-show="only === section.key || open[section.key]" class="dock-body">
-        <div v-for="row in section.rows" :key="row.key" class="dock-row">
+        <div
+          v-for="row in section.rows"
+          :key="row.key"
+          class="dock-row"
+          :class="{ 'is-mutated': row.mutated }"
+        >
           <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" />
           <span class="dock-name">
             <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
@@ -35,6 +40,25 @@
               @update:value="(value: number | null) => row.onActive?.(value ?? 0)"
             />
           </template>
+
+          <n-dropdown
+            v-if="row.options?.length"
+            trigger="click"
+            placement="bottom-end"
+            scrollable
+            :options="row.options"
+            :menu-props="() => ({ style: 'max-height: 60vh' })"
+            @select="(option: string) => row.onOption?.(option)"
+          >
+            <button
+              type="button"
+              class="dock-mutate"
+              :title="i18n.t('fitting.mutation.title')"
+              :aria-label="i18n.t('fitting.mutation.title')"
+            >
+              ⋯
+            </button>
+          </n-dropdown>
 
           <button type="button" class="dock-remove" :title="i18n.t('fitting.window.dock.remove')" @click="row.onRemove?.()">
             ×
@@ -74,6 +98,7 @@
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { DropdownOption } from 'naive-ui';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { loadFittingIndexRows, pickLocale, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
@@ -86,6 +111,7 @@ import {
   droneStacks,
   fighterStacks,
   implantItems,
+  stackKey,
 } from '@/modules/fitting/domain/model';
 
 export type DockAction =
@@ -93,9 +119,9 @@ export type DockAction =
   | { type: 'setCargo'; typeID: number; quantity: number }
   | { type: 'removeCargo'; typeID: number }
   | { type: 'addDrone'; typeID: number }
-  | { type: 'setDrone'; typeID: number; quantity: number }
-  | { type: 'setDroneActive'; typeID: number; quantity: number }
-  | { type: 'removeDrone'; typeID: number }
+  | { type: 'setDrone'; key: string; quantity: number }
+  | { type: 'setDroneActive'; key: string; quantity: number }
+  | { type: 'removeDrone'; key: string }
   | { type: 'addImplant'; typeID: number }
   | { type: 'removeImplant'; index: number }
   | { type: 'addBooster'; typeID: number }
@@ -111,15 +137,21 @@ const props = defineProps<{
   names: Map<number, string>;
   bays: { cargo: number; drone: number; fighter: number };
   capacities: { cargo: number; drone: number; fighter: number };
-  droneActive: (typeID: number) => number;
+  droneActive: (key: string) => number;
   fighterActive: (typeID: number) => number;
-  droneMaxActive: (typeID: number) => number;
+  droneMaxActive: (key: string) => number;
   fighterMaxActive: (typeID: number) => number;
   boosterSideEffects: (typeID: number) => number[];
+  /** 某一组无人机的突变菜单项；没有可用的突变质体时为空 */
+  mutationOptions?: (key: string) => DropdownOption[];
   only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
 }>();
 
-const emit = defineEmits<{ action: [action: DockAction] }>();
+const emit = defineEmits<{
+  action: [action: DockAction];
+  /** 无人机的突变菜单：哪一组、选了哪一项 */
+  mutation: [key: string, option: string];
+}>();
 
 const i18n = useI18n();
 
@@ -213,6 +245,11 @@ interface DockRow {
   onQuantity?: (value: number) => void;
   onActive?: (value: number) => void;
   booster?: boolean;
+  /** 突变无人机：名字单独占一行，后面写原版名字 */
+  mutated?: boolean;
+  /** 突变菜单 */
+  options?: DropdownOption[];
+  onOption?: (option: string) => void;
   onRemove?: () => void;
 }
 
@@ -255,18 +292,23 @@ const cargoRows = computed<DockRow[]>(() =>
 );
 
 const droneRows = computed<DockRow[]>(() =>
-  droneStacks(props.fit).map((stack) => ({
-    key: `drone-${stack.typeID}`,
-    typeID: stack.typeID,
-    quantity: stack.quantity,
-    active: Math.min(stack.quantity, props.droneActive(stack.typeID)),
-    maxActive: props.droneMaxActive(stack.typeID),
-    onQuantity: (value) =>
-      emit('action', { type: 'setDrone', typeID: stack.typeID, quantity: value }),
-    onActive: (value) =>
-      emit('action', { type: 'setDroneActive', typeID: stack.typeID, quantity: value }),
-    onRemove: () => emit('action', { type: 'removeDrone', typeID: stack.typeID }),
-  })),
+  droneStacks(props.fit).map((stack): DockRow => {
+    const key = stackKey(stack);
+    return {
+      key: `drone-${key}`,
+      typeID: stack.typeID,
+      quantity: stack.quantity,
+      mutated: Boolean(stack.item),
+      slotLabel: stack.item?.mutation && nameOf(stack.item.mutation.base),
+      active: Math.min(stack.quantity, props.droneActive(key)),
+      maxActive: props.droneMaxActive(key),
+      options: props.mutationOptions?.(key),
+      onOption: (option) => emit('mutation', key, option),
+      onQuantity: (value) => emit('action', { type: 'setDrone', key, quantity: value }),
+      onActive: (value) => emit('action', { type: 'setDroneActive', key, quantity: value }),
+      onRemove: () => emit('action', { type: 'removeDrone', key }),
+    };
+  }),
 );
 
 const fighterRows = computed<DockRow[]>(() =>
@@ -435,6 +477,10 @@ const sections = computed(() => ([
   color: var(--text-soft);
 }
 
+.dock-row.is-mutated .dock-name {
+  flex-basis: calc(100% - 28px);
+}
+
 .dock-slot {
   color: var(--muted);
   margin-left: 4px;
@@ -470,12 +516,17 @@ const sections = computed(() => ([
   font-size: var(--t-xs);
 }
 
+.dock-mutate,
 .dock-remove {
   border: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
   font-size: var(--t-base);
+}
+
+.dock-mutate:hover {
+  color: var(--accent);
 }
 
 .dock-remove:hover {

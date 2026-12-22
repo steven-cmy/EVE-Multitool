@@ -58,7 +58,8 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "ESF-Link"
+        "esf": "ESF-Link",
+        "item": "Einzelner Abyss-Gegenstand"
       },
       "esi": {
         "title": "Aus ESI importieren",
@@ -243,9 +244,9 @@
       "history": "Simulationsverlauf",
       "share": "Teilen",
       "shareCopied": "Link zum Teilen kopiert",
-      "importHint": "Füge EFT, DNA, ESI JSON oder einen eveship.fit-Link ein – das Format wird automatisch erkannt.",
+      "importHint": "EFT / DNA / ESI-JSON / eveship.fit-Link oder einen einzelnen Abyss-Gegenstand (Gegenstandslink aus dem Spiel oder aus PyFa kopiert) einfügen. Das Format wird automatisch erkannt.",
       "importBadLink": "Kein ESF-Link im Text gefunden.",
-      "droneMutationIgnored": "Mutierte Drohnen werden als Originaldrohnen berechnet",
+      "droneMutationIgnored": "Einige mutierte Drohnen wurden nicht erkannt und werden als Originaldrohnen berechnet",
       "imported": "{format}-Fitting importiert",
       "variants": "Varianten",
       "similar": "Ähnliche",
@@ -350,7 +351,11 @@
       "copyModule": "Modul kopieren",
       "unfitModule": "Modul ausgebaut",
       "loadCharge": "Ladung geladen",
-      "variant": "Variante gewechselt"
+      "variant": "Variante gewechselt",
+      "applyMutaplasmid": "Mutaplasmid anwenden",
+      "mutate": "Mutierte Attribute",
+      "revertMutation": "Mutation rückgängig",
+      "importItem": "Gegenstand importieren"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
@@ -363,6 +368,28 @@
       "capHint": "Kondensatorverbrauch pro Sekunde, wenn aktiv (GJ/s)",
       "range": "Reichweite",
       "stateHint": "Links: online / aktiv; rechts: überhitzen; Strg oder Mitte: offline; Alt: alle gleichen Typs"
+    },
+    "mutation": {
+      "title": "Mutierte Attribute",
+      "apply": "Mutaplasmid anwenden",
+      "edit": "Mutierte Attribute bearbeiten",
+      "copy": "Diesen Abyss-Gegenstand kopieren",
+      "copied": "Abyss-Gegenstand kopiert",
+      "copyFailed": "Zwischenablage konnte nicht beschrieben werden",
+      "revert": "Zurück zu {name}",
+      "revertAll": "Alle auf Original zurücksetzen",
+      "base": "Basiswert {value}",
+      "reset": "Auf Basiswerte setzen",
+      "random": "Zufällige Werte",
+      "undo": "Änderungen verwerfen",
+      "added": "{name} hinzugefügt",
+      "importHint": "Gegenstandslink aus dem Spiel oder aus PyFa kopierten Gegenstand einfügen (drei Zeilen: Original, Mutaplasmid, Attribute)",
+      "notItem": "Kein Abyss-Gegenstand erkannt: erwartet wird ein Gegenstandslink oder drei Zeilen mit Original, Mutaplasmid und Attributen",
+      "unknownBase": "Unbekannter Gegenstand: {name}",
+      "unknownMutaplasmid": "Unbekanntes Mutaplasmid",
+      "mismatch": "Dieses Mutaplasmid passt nicht zu diesem Gegenstand",
+      "itemNotFound": "Gegenstand nicht gefunden. Der Link ist falsch oder der Gegenstand existiert nicht mehr",
+      "itemFailed": "Abfrage fehlgeschlagen (HTTP {status})"
     }
   }
 }

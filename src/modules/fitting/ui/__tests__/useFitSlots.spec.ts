@@ -69,6 +69,7 @@ const setup = (chargeTypes: number[] = []) => {
     })),
     browserShip: computed(() => ({ typeID: 587, groupID: 25 })),
     typeName: (id: number) => `type ${id}`,
+    mutationOptions: () => [],
     chargeModules: ref(chargeTypes.map((typeID) => ({ typeID, groups: [83], moduleName: '' }))),
   } as unknown as FitSlotsDeps;
   return { api: useFitSlots(deps), menu, similar };
