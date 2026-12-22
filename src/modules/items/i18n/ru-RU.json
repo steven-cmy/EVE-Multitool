@@ -167,6 +167,7 @@
     "modeMarket": "Рынок",
     "modeCategory": "Категории",
     "expand": "Развернуть",
-    "collapse": "Свернуть"
+    "collapse": "Свернуть",
+    "collapseAll": "Свернуть всё"
   }
 }

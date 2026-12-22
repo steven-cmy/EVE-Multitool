@@ -167,6 +167,7 @@
     "modeMarket": "Market",
     "modeCategory": "Categories",
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "collapseAll": "Collapse all"
   }
 }

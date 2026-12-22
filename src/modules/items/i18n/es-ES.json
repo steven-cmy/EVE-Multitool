@@ -167,6 +167,7 @@
     "modeMarket": "Mercado",
     "modeCategory": "Categorías",
     "expand": "Expandir",
-    "collapse": "Contraer"
+    "collapse": "Contraer",
+    "collapseAll": "Contraer todo"
   }
 }
