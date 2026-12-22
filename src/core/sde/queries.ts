@@ -12,6 +12,8 @@ import type {
   SdePlanetSchematic,
   SdeRegion,
   SdeSolarSystem,
+  SdeTable,
+  SdeTableMap,
   SdeType,
   SdeTypeBonus,
   SdeTypeDogma,
@@ -42,6 +44,10 @@ const memo = () => {
   }
   return current;
 };
+
+/** 任意一张表的单条记录；SDE 里没有时为 undefined */
+export const getSdeRecord = <T extends SdeTable>(table: T, id: number): Promise<SdeTableMap[T] | undefined> =>
+  client().getRecord(table, id);
 
 export const getType = (id: number): Promise<SdeType | undefined> => client().getRecord('types', id);
 
