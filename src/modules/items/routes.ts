@@ -33,10 +33,21 @@ const routes: RouteRecordRaw[] = [
     name: 'group',
   },
   {
+    // 物品页已并入市场页的「详情」标签：旧链接和站内链接都落到 /market/<市场分组>?type=<物品>
     path: '/type/:typeid',
-    component: () => import('./ui/TypeView.vue'),
-    props: true,
     name: 'types-showinfo',
+    component: { render: () => null },
+    beforeEnter: async (to) => {
+      const typeId = String(to.params.typeid);
+      const id = Number(typeId);
+      const type = Number.isFinite(id)
+        ? await import('@/core/sde').then(({ getType }) => getType(id)).catch(() => undefined)
+        : undefined;
+      const query = { ...to.query, type: typeId };
+      return type?.marketGroupID
+        ? { name: 'market-group', params: { marketgroupid: type.marketGroupID }, query, replace: true }
+        : { name: 'market', query, replace: true };
+    },
   },
 ];
 

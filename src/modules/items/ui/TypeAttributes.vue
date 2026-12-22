@@ -183,7 +183,7 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <TypeSkills :dogma="dogma" />
     </n-tab-pane>
 
-    <!-- 注册表标签（被使用、配合使用、工业、流程…）与上面的标签并列，由 TypeView 通过插槽传入 -->
+    <!-- 注册表标签（被使用、配合使用、工业、流程…）与上面的标签并列，由 MarketView 通过插槽传入 -->
     <slot name="extra" />
 
     <!-- 点开对比标签才挂载并读取同组变体的 dogma -->

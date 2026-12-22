@@ -146,6 +146,18 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
   overflow: hidden;
 }
 
+.ticker-icon {
+  flex: none;
+}
+
+.ticker-icon :deep(.n-image),
+.ticker-icon :deep(img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .ticker-price {
   font-variant-numeric: tabular-nums;
 }

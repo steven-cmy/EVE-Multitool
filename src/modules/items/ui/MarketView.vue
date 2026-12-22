@@ -1,5 +1,5 @@
 <template>
-  <ItemBrowserLayout mode="market" :market-group-id="Number(marketgroupid) || undefined">
+  <ItemBrowserLayout mode="market" :market-group-id="layoutGroupId">
     <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
     <n-result
       v-else-if="notFound"
@@ -25,12 +25,26 @@
               <div class="details-head">
                 <span class="details-icon"><TypeImage :typeid="selectedType.typeID" /></span>
                 <h2>{{ pickLocale(selectedType.name, lang) }}</h2>
-                <RouterLink
-                  class="details-link"
-                  :to="{ name: 'types-showinfo', params: { typeid: selectedType.typeID } }"
-                >
-                  {{ $t('marketBrowser.openFull') }}
-                </RouterLink>
+                <div class="details-tools">
+                  <n-tooltip trigger="hover">
+                    <template #trigger>
+                      <span
+                        class="details-published"
+                        :class="selectedType.published ? 'is-published' : 'is-unpublished'"
+                        role="img"
+                        tabindex="0"
+                        :aria-label="publishedText"
+                      >
+                        <n-icon size="18"><Eye v-if="selectedType.published" /><EyeOff v-else /></n-icon>
+                      </span>
+                    </template>
+                    {{ publishedText }}
+                  </n-tooltip>
+                  <n-button v-if="isShip" size="small" tag="a" :href="fittingLink" target="_blank" rel="noopener">
+                    {{ $t('types.openInFitting') }}
+                  </n-button>
+                  <TypeRawData :type="selectedType" />
+                </div>
               </div>
               <!-- 和物品页同一套标签：描述、属性、技能、工业、被使用…以及市场（订单、行情分析） -->
               <TypeAttributes :type="selectedType">
@@ -95,6 +109,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MarketGroupRow from '@/modules/items/ui/MarketGroupRow.vue';
 import {
+  getGroup,
   getMarketGroup,
   getMarketGroupPath,
   getRepresentativeTypes,
@@ -113,6 +128,8 @@ import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
 import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Eye, EyeOff } from '@vicons/tabler';
+import TypeRawData from '@/modules/items/ui/TypeRawData.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 const props = defineProps({
@@ -141,6 +158,20 @@ const router = useRouter();
 const tab = ref<'details' | 'groups'>('details');
 const selectedType = ref<SdeType>();
 const { tabs: extraTabs, componentOf } = useTypeTabs(selectedType);
+
+/** 左侧树定位：有分组按分组，没有就按所选物品自己的市场分组 */
+const layoutGroupId = computed(
+  () => (Number(props.marketgroupid) || undefined) ?? selectedType.value?.marketGroupID,
+);
+const publishedText = computed(() =>
+  selectedType.value?.published ? i18n.t('types.published') : i18n.t('types.unpublished'),
+);
+const isShip = ref(false);
+const fittingLink = computed(() =>
+  selectedType.value
+    ? router.resolve({ name: 'fitting', query: { ship: String(selectedType.value.typeID) } }).href
+    : '',
+);
 const selectedId = computed(() => {
   const raw = Number(route.query.type);
   return Number.isFinite(raw) && raw > 0 ? raw : undefined;
@@ -154,6 +185,9 @@ watch(
   selectedId,
   async (id) => {
     selectedType.value = id ? await getType(id) : undefined;
+    isShip.value = selectedType.value
+      ? (await getGroup(selectedType.value.groupID).catch(() => undefined))?.categoryID === 6
+      : false;
     if (id) tab.value = 'details';
   },
   { immediate: true },
@@ -288,14 +322,42 @@ getRepresentativeTypes()
 }
 
 .details-icon {
+  flex: none;
   width: 48px;
   height: 48px;
   overflow: hidden;
 }
 
-.details-link {
-  color: var(--accent);
-  font-size: var(--t-sm);
+.details-icon :deep(.n-image),
+.details-icon :deep(img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.details-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: none;
+}
+
+.details-published {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  cursor: help;
+}
+
+.is-published {
+  color: var(--ok);
+}
+
+.is-unpublished {
+  color: var(--warn);
 }
 
 .market-grid {
