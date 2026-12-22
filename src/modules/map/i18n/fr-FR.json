@@ -6,7 +6,7 @@
     "failed": "Impossible de charger la carte. Vérifiez la connexion et la prise en charge de WebGL par votre navigateur.",
     "search": "Rechercher un système",
     "hint2d": "Glissez pour déplacer, molette ou pincement pour zoomer. Cliquez sur un système pour les détails.",
-    "hint3d": "Glissez pour pivoter, clic droit ou deux doigts pour déplacer, molette ou pincement pour zoomer.",
+    "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu.",
     "color": {
       "label": "Colorer par",
       "security": "Sécurité",
@@ -297,7 +297,7 @@
       "missing": "Aucun système solaire ne porte cet ID.",
       "incomplete": "{count} entrées n’ont pas pu être chargées, des objets peuvent manquer.",
       "loading": "Chargement des corps célestes…",
-      "hint": "Glissez pour tourner, clic droit ou deux doigts pour déplacer, molette ou pincement pour zoomer. Cliquez pour sélectionner, double-cliquez pour vous rapprocher. Les lunes, ceintures et stations apparaissent en zoomant sur une planète. Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
+      "hint": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les lunes, ceintures et stations apparaissent en zoomant sur une planète. Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
       "tabs": {
         "body": "Sélection",
         "list": "Objets",
@@ -311,6 +311,11 @@
       "none": "Aucune planète.",
       "openPi": "Ouvrir dans l’industrie planétaire",
       "noColony": "Aucune planète colonisable ici."
+    },
+    "menu": {
+      "center": "Centrer",
+      "detail": "Voir les détails",
+      "reset": "Réinitialiser la vue"
     }
   }
 }

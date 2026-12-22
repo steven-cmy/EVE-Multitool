@@ -6,7 +6,7 @@
     "failed": "No se pudo cargar el mapa. Comprueba la conexión y que tu navegador admita WebGL.",
     "search": "Buscar sistemas",
     "hint2d": "Arrastra para desplazar, rueda o pellizco para ampliar. Pulsa un sistema para ver detalles.",
-    "hint3d": "Arrastra para rotar, botón derecho o dos dedos para desplazar, rueda o pellizco para ampliar.",
+    "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú.",
     "color": {
       "label": "Colorear por",
       "security": "Seguridad",
@@ -297,7 +297,7 @@
       "missing": "No hay ningún sistema solar con este ID.",
       "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
       "loading": "Cargando cuerpos celestes…",
-      "hint": "Arrastra para girar, clic derecho o dos dedos para mover, rueda o pellizco para acercar. Clic para seleccionar, doble clic para acercarse. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "hint": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
       "tabs": {
         "body": "Selección",
         "list": "Objetos",
@@ -311,6 +311,11 @@
       "none": "Sin planetas.",
       "openPi": "Abrir en industria planetaria",
       "noColony": "Ningún planeta de aquí se puede colonizar."
+    },
+    "menu": {
+      "center": "Centrar",
+      "detail": "Ver detalles",
+      "reset": "Restablecer vista"
     }
   }
 }

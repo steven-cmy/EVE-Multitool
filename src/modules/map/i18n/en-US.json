@@ -6,7 +6,7 @@
     "failed": "The map could not be loaded. Check your connection and that your browser supports WebGL.",
     "search": "Search systems",
     "hint2d": "Drag to pan, scroll or pinch to zoom. Click a system for details.",
-    "hint3d": "Drag to rotate, right-drag or two fingers to pan, scroll or pinch to zoom.",
+    "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu.",
     "color": {
       "label": "Color by",
       "security": "Security",
@@ -297,7 +297,7 @@
       "missing": "There is no solar system with this ID.",
       "incomplete": "{count} records could not be loaded, so some objects may be missing.",
       "loading": "Loading celestials…",
-      "hint": "Drag to rotate, right-drag or two fingers to move, scroll or pinch to zoom. Click to select, double-click to move closer. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "hint": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
       "tabs": {
         "body": "Selected",
         "list": "Objects",
@@ -311,6 +311,11 @@
       "none": "No planets.",
       "openPi": "Open in planetary industry",
       "noColony": "No planet here can be colonised."
+    },
+    "menu": {
+      "center": "Center",
+      "detail": "Show details",
+      "reset": "Reset view"
     }
   }
 }

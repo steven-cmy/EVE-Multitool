@@ -21,11 +21,14 @@ import {
   type Vec3,
 } from '../domain/orbit';
 import { planetOf, type BodyKind, type SystemBody } from '../domain/systemBodies';
+import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
 
 export interface SystemMapEvents {
   onPick: (id: number) => void;
-  /** 双击 */
-  onOpen: (id: number) => void;
+  /** 右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
+  onMenu: (id: number | undefined, page: { x: number; y: number }) => void;
+  /** 画布上有按下动作 */
+  onPress?: () => void;
 }
 
 interface Drawn {
@@ -90,6 +93,9 @@ export class SystemMap {
   private moved = 0;
   /** 用户动过视角之后，数据陆续到达时不再自动移动 */
   touched = false;
+  /** 焦点锁在某个实体上：滚轮朝它缩放，不跟着指针跑，直到平移或回到整个星系 */
+  private locked = false;
+  private detach: () => void;
   private observer: ResizeObserver;
 
   constructor(
@@ -111,8 +117,18 @@ export class SystemMap {
     canvas.addEventListener('pointerup', this.pointerUp);
     canvas.addEventListener('pointercancel', this.pointerUp);
     canvas.addEventListener('pointerleave', this.pointerLeave);
-    canvas.addEventListener('dblclick', this.doubleClick);
-    canvas.addEventListener('contextmenu', this.contextMenu);
+    this.detach = attachMapPointer(canvas, {
+      press: () => this.events.onPress?.(),
+      click: (x, y) => {
+        const body = this.pick(x, y);
+        if (body) this.events.onPick(body.id);
+      },
+      doubleClick: (x, y) => {
+        const body = this.pick(x, y);
+        if (body) this.center(body.id);
+      },
+      menu: (x, y, page) => this.events.onMenu(this.pick(x, y)?.id, page),
+    });
     canvas.addEventListener('wheel', this.wheel, { passive: false });
     container.addEventListener('keydown', this.keyDown);
     this.observer = new ResizeObserver(() => this.resize());
@@ -168,6 +184,7 @@ export class SystemMap {
 
   /** 回到整个星系；`top` 为真时从正上方看，北朝上 */
   reset(top: boolean) {
+    this.locked = false;
     this.flyTo({
       target: [0, 0, 0],
       yaw: 0,
@@ -176,10 +193,19 @@ export class SystemMap {
     });
   }
 
+  /** 把焦点移到某个实体上，远近不变 */
+  center(id: number) {
+    const body = this.byID.get(id);
+    if (!body) return;
+    this.locked = true;
+    this.flyTo({ ...this.camera, target: body.position });
+  }
+
   /** 移到某个实体旁边；行星连同它的卫星一起放进画面 */
   focus(id: number) {
     const body = this.byID.get(id);
     if (!body) return;
+    this.locked = true;
     if (body.kind === 'star' || body.kind === 'effect') {
       this.flyTo({ ...this.camera, target: body.position, distance: this.fitDistance() });
       return;
@@ -191,8 +217,14 @@ export class SystemMap {
     this.flyTo({ ...this.camera, target: body.position, distance: size * 3.6 });
   }
 
-  zoomBy(factor: number) {
+  /** 移动途中又有操作：直接到位，焦点才不会停在半路 */
+  private land() {
+    if (this.flight) this.camera = this.flight.to;
     this.flight = undefined;
+  }
+
+  zoomBy(factor: number) {
+    this.land();
     this.camera = { ...this.camera, distance: this.limit(this.camera.distance * factor) };
     this.requestDraw();
   }
@@ -250,22 +282,25 @@ export class SystemMap {
     return add(scale(right, dx * k), scale(up, -dy * k));
   }
 
+  /** 在焦点所在、平行于画面的平面上平移 */
   private pan(dx: number, dy: number) {
+    if (this.moved > DRAG_THRESHOLD) this.locked = false;
     this.camera = {
       ...this.camera,
       target: subtract(this.camera.target, this.planeOffset(dx, dy)),
     };
   }
 
-  /** 以画面上某一点为中心缩放；指着实体时朝实体的真实位置靠近 */
+  /** 以画面上某一点为中心缩放；指着实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
   private zoomAt(x: number, y: number, factor: number) {
+    if (this.locked) return this.zoomBy(factor);
+    this.land();
     const next = this.limit(this.camera.distance * factor);
     const f = next / this.camera.distance;
     const under = this.pick(x, y);
     const toward = under
       ? subtract(under.position, this.camera.target)
       : this.planeOffset(x - this.view.width / 2, y - this.view.height / 2);
-    this.flight = undefined;
     this.camera = {
       ...this.camera,
       target: add(this.camera.target, scale(toward, 1 - f)),
@@ -302,7 +337,7 @@ export class SystemMap {
     if (!this.pointers.size) this.moved = 0;
     this.touched = true;
     this.pointers.set(event.pointerId, this.local(event));
-    this.flight = undefined;
+    this.land();
   };
 
   private pointerMove = (event: PointerEvent) => {
@@ -335,26 +370,13 @@ export class SystemMap {
   };
 
   private pointerUp = (event: PointerEvent) => {
-    const single = this.pointers.size === 1 && this.pointers.delete(event.pointerId);
     this.pointers.delete(event.pointerId);
-    if (!single || this.moved > 6 || event.type !== 'pointerup' || event.button !== 0) return;
-    const { x, y } = this.local(event);
-    const body = this.pick(x, y);
-    if (body) this.events.onPick(body.id);
   };
 
   private pointerLeave = () => {
     this.hovered = undefined;
     this.requestDraw();
   };
-
-  private doubleClick = (event: MouseEvent) => {
-    const { x, y } = this.local(event);
-    const body = this.pick(x, y);
-    if (body) this.events.onOpen(body.id);
-  };
-
-  private contextMenu = (event: MouseEvent) => event.preventDefault();
 
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
@@ -644,6 +666,7 @@ export class SystemMap {
   dispose() {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
+    this.detach();
     this.container.removeEventListener('keydown', this.keyDown);
     this.canvas.remove();
   }
