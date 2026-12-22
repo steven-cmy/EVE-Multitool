@@ -4,6 +4,7 @@ import { backendBase, backendUrl } from '@/core/backend';
 import type { components } from '@/core/backend/schema';
 import { ESI_BASE } from '@/core/esi/constants';
 import { esiFetch } from '@/core/esi/rateLimit';
+import type { EsiGet, EsiPost } from '@/core/esi/types';
 import { eveWhoMoves, gone, stillHere } from './moves';
 import type { EntityKind } from './stats';
 
@@ -16,21 +17,10 @@ export class IntelError extends Error {
   }
 }
 
-export interface CharacterPublic {
-  name: string;
-  birthday: string;
-  corporation_id: number;
-  alliance_id?: number;
-  security_status?: number;
-  /** 游戏内富文本，用 `parseBio` 解析 */
-  description?: string;
-}
+/** `description` 是游戏内富文本，用 `parseBio` 解析 */
+export type CharacterPublic = EsiGet<'/characters/{character_id}'>;
 
-export interface CorpHistoryEntry {
-  corporation_id: number;
-  record_id: number;
-  start_date: string;
-}
+export type CorpHistoryEntry = EsiGet<'/characters/{character_id}/corporationhistory'>[number];
 
 const esiJson = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const response = await esiFetch(`${ESI_BASE}${path}`, init);
@@ -62,20 +52,14 @@ export async function resolveEntity(input: string): Promise<EntityRef[]> {
   const text = input.trim();
   let found: EntityRef[];
   if (/^\d+$/.test(text)) {
-    const rows = await esiJson<{ id: number; category: string }[]>(
-      '/universe/names',
-      post([Number(text)]),
-    );
+    const rows = await esiJson<EsiPost<'/universe/names'>>('/universe/names', post([Number(text)]));
     found = rows.flatMap((row) =>
       KINDS.includes(row.category as EntityKind)
         ? [{ kind: row.category as EntityKind, id: row.id }]
         : [],
     );
   } else {
-    const data = await esiJson<Partial<Record<`${EntityKind}s`, { id: number }[]>>>(
-      '/universe/ids',
-      post([text]),
-    );
+    const data = await esiJson<EsiPost<'/universe/ids'>>('/universe/ids', post([text]));
     found = KINDS.flatMap((kind) => {
       const id = data[`${kind}s`]?.[0]?.id;
       return id ? [{ kind, id }] : [];
@@ -90,31 +74,18 @@ export const loadCharacter = (id: number) => esiJson<CharacterPublic>(`/characte
 export const loadCorpHistory = (id: number) =>
   esiJson<CorpHistoryEntry[]>(`/characters/${id}/corporationhistory/`);
 
-export interface CorporationPublic {
-  name: string;
-  ticker: string;
-  member_count: number;
-  alliance_id?: number;
-  ceo_id: number;
-  date_founded?: string;
-  description?: string;
-}
+export type CorporationPublic = EsiGet<'/corporations/{corporation_id}'>;
 
-export interface AlliancePublic {
-  name: string;
-  ticker: string;
-  date_founded: string;
-  executor_corporation_id?: number;
-}
+export type AlliancePublic = EsiGet<'/alliances/{alliance_id}'>;
 
 export const loadCorporation = (id: number) => esiJson<CorporationPublic>(`/corporations/${id}/`);
 export const loadAlliance = (id: number) => esiJson<AlliancePublic>(`/alliances/${id}/`);
 export const loadAllianceCorps = (id: number) =>
-  esiJson<number[]>(`/alliances/${id}/corporations/`);
+  esiJson<EsiGet<'/alliances/{alliance_id}/corporations'>>(`/alliances/${id}/corporations/`);
 
 /** 角色现在所在的军团；ESI 单次最多 1000 个 */
 export async function loadAffiliations(ids: number[]) {
-  const rows: { character_id: number; corporation_id: number }[] = [];
+  const rows: EsiPost<'/characters/affiliation'> = [];
   for (let start = 0; start < ids.length; start += 1000) {
     rows.push(
       ...(await esiJson<typeof rows>(

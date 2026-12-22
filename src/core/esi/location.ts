@@ -1,5 +1,6 @@
 import { esiAuthedGet } from './authed';
 import { SCOPE_LOCATION } from './scopes';
+import type { EsiGet } from './types';
 
 /**
  * 角色当前位置（只读，需要 `esi-location.read_location.v1`）。
@@ -8,12 +9,7 @@ import { SCOPE_LOCATION } from './scopes';
  * 不申请 `read_online`：离线时 ESI 返回的是最后位置，对标记订单足够。
  */
 
-export interface CharacterLocation {
-  solar_system_id: number;
-  station_id?: number;
-  structure_id?: number;
-}
-
+export type CharacterLocation = EsiGet<'/characters/{character_id}/location'>;
 
 export async function getCharacterLocation(characterId: number): Promise<CharacterLocation> {
   const { data } = await esiAuthedGet<CharacterLocation>(`/characters/${characterId}/location/`, {

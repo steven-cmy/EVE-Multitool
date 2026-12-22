@@ -1,4 +1,5 @@
-import { COMPAT_DATE, industryApi } from './client';
+import { esiGet } from './get';
+import type { EsiGet } from './types';
 import { backendIndustrySystems } from '@/core/backend/esiProvider';
 
 /**
@@ -9,10 +10,7 @@ import { backendIndustrySystems } from '@/core/backend/esiProvider';
 
 export type SystemCostIndices = Record<string, number>;
 
-interface EsiIndustrySystem {
-  solar_system_id: number;
-  cost_indices: { activity: string; cost_index: number }[];
-}
+type EsiIndustrySystem = EsiGet<'/industry/systems'>[number];
 
 interface CacheEntry {
   expires: number;
@@ -21,11 +19,6 @@ interface CacheEntry {
 
 let cache: CacheEntry | undefined;
 let inflight: Promise<Map<number, SystemCostIndices>> | undefined;
-
-const parseExpires = (headers: Record<string, string | undefined>): number => {
-  const parsed = new Date(headers['expires'] ?? headers['Expires'] ?? '').getTime();
-  return Number.isFinite(parsed) ? parsed : Date.now() + 60 * 60_000;
-};
 
 export async function fetchIndustrySystems(): Promise<Map<number, SystemCostIndices>> {
   if (cache && cache.expires > Date.now()) {
@@ -43,9 +36,9 @@ export async function fetchIndustrySystems(): Promise<Map<number, SystemCostIndi
       rows = viaBackend.rows as EsiIndustrySystem[];
       expires = viaBackend.expires ?? Date.now() + 60 * 60_000;
     } else {
-      const response = await industryApi.getIndustrySystems(COMPAT_DATE);
-      rows = response.data as unknown as EsiIndustrySystem[];
-      expires = parseExpires(response.headers as Record<string, string | undefined>);
+      const response = await esiGet('/industry/systems', {});
+      rows = response.data;
+      expires = response.expires ?? Date.now() + 60 * 60_000;
     }
     const data = new Map<number, SystemCostIndices>();
 

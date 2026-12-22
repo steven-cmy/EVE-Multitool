@@ -13,6 +13,7 @@ import { resolveStationNames } from './names';
 
 export type CelestialKind = 'star' | 'planet' | 'moon' | 'belt' | 'gate' | 'station';
 
+/** 天体、星系、空间站接口在 2026-11-19 起的规范里已移除（只有 `/latest` 旧路径还能用），没有生成的类型可用 */
 export interface EsiSystemBody {
   star_id?: number;
   planets?: { planet_id: number; moons?: number[]; asteroid_belts?: number[] }[];

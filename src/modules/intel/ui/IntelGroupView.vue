@@ -85,7 +85,7 @@ const recentSource = computed(() => {
               <p class="intel-muted">
                 {{ $t('intel.members') }}: {{ number(info.data.member_count) }}
               </p>
-              <p class="intel-line">
+              <p v-if="info.data.ceo_id" class="intel-line">
                 {{ $t('intel.ceo') }}
                 <router-link :to="intelRoute('character', info.data.ceo_id)">
                   {{ nameOf(info.data.ceo_id) }}

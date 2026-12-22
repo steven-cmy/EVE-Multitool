@@ -18,13 +18,14 @@ vi.mock('../authed', () => ({
   esiAuthedPages: (...args: unknown[]) => pages(...args),
 }));
 
-const asset = (item_id: number, location_id: number, location_flag = 'Hangar'): EsiAssetRow => ({
+const asset = (item_id: number, location_id: number, location_flag: EsiAssetRow['location_flag'] = 'Hangar'): EsiAssetRow => ({
   item_id,
   type_id: 34,
   quantity: 1,
   location_id,
   location_type: 'station',
   location_flag,
+  is_singleton: false,
 });
 
 beforeEach(async () => {

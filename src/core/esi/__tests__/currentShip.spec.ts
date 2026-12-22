@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EsiAssetRow } from '../characterData';
 import { fittingFromAssets } from '../currentShip';
 
-const row = (item_id: number, type_id: number, location_id: number, location_flag: string, quantity = 1): EsiAssetRow => ({ item_id, type_id, quantity, location_id, location_type: 'item', location_flag, is_singleton: true });
+const row = (item_id: number, type_id: number, location_id: number, location_flag: EsiAssetRow['location_flag'], quantity = 1): EsiAssetRow => ({ item_id, type_id, quantity, location_id, location_type: 'item', location_flag, is_singleton: true });
 const ship = { ship_item_id: 900, ship_name: 'My Ship', ship_type_id: 587 };
 
 describe('fittingFromAssets', () => {

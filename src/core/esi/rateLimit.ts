@@ -3,7 +3,7 @@ import { log } from '../http/log';
 import { COMPAT_DATE } from './constants';
 
 /**
- * ESI 限流状态：axios 实例和裸 `fetch` 调用共用，只统计**真正打到网络**的响应
+ * ESI 限流状态：所有请求共用，只统计**真正打到网络**的响应
  * （缓存命中里带的旧限流头不能拿来更新状态）。
  *
  * - 429：按 `Retry-After` 停发（没有时 60 秒）。
@@ -155,7 +155,7 @@ export function recordEsiResponse(
   return rateLimitedError(originalError);
 }
 
-/** 裸 `fetch` 访问 ESI 时用它，和 axios 实例共用限流状态 */
+/** 访问 ESI 一律用它：带应用标识和兼容日期，共用限流状态 */
 export async function esiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   await waitForEsiSlot(url);
   const response = await fetch(url, {

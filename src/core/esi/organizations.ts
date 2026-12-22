@@ -1,17 +1,13 @@
 import { ESI_BASE } from './constants';
 import { fetchEntityNames } from './names';
 import { esiFetch } from './rateLimit';
+import type { EsiPost } from './types';
 
 /** 联盟或军团：zKill 按它们取击杀时需要知道是哪一种 */
 export interface Organization {
   type: 'allianceID' | 'corporationID';
   id: number;
   name: string;
-}
-
-interface UniverseIds {
-  alliances?: { id: number; name: string }[];
-  corporations?: { id: number; name: string }[];
 }
 
 const cache = new Map<string, Organization | null>();
@@ -59,11 +55,11 @@ export async function resolveOrganization(input: string): Promise<Organization |
       body: JSON.stringify([text]),
     });
     if (!response.ok) throw new Error(`ESI ids request failed: HTTP ${response.status}`);
-    const data = (await response.json()) as UniverseIds;
+    const data = (await response.json()) as EsiPost<'/universe/ids'>;
     const alliance = data.alliances?.[0];
     const corporation = data.corporations?.[0];
-    if (alliance) found = { type: 'allianceID', id: alliance.id, name: alliance.name };
-    else if (corporation) found = { type: 'corporationID', id: corporation.id, name: corporation.name };
+    if (alliance?.id) found = { type: 'allianceID', id: alliance.id, name: alliance.name ?? text };
+    else if (corporation?.id) found = { type: 'corporationID', id: corporation.id, name: corporation.name ?? text };
   }
   cache.set(key, found ?? null);
   return found;

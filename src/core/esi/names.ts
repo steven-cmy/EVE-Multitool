@@ -3,6 +3,7 @@ import { esiAuthedGet, isEsiRequestError } from './authed';
 import { esiFetch } from './rateLimit';
 import { backendKillNames, backendNames } from '@/core/backend/esiProvider';
 import { SCOPE_STRUCTURES } from './scopes';
+import type { EsiGet, EsiPost } from './types';
 
 /**
  * 地点名称解析：NPC 空间站走匿名的 `POST /universe/names`（批量），
@@ -73,7 +74,7 @@ export async function fetchNames(ids: number[]): Promise<NameRow[]> {
     body: JSON.stringify(ids),
   });
   if (response.ok) {
-    return (await response.json()) as NameRow[];
+    return (await response.json()) as EsiPost<'/universe/names'>;
   }
   if (response.status === 404 && ids.length > 1) {
     const middle = Math.ceil(ids.length / 2);
@@ -166,7 +167,7 @@ export async function resolveStructureName(
   if (known) return known;
   if (structureFailed.has(key)) return undefined;
   try {
-    const { data } = await esiAuthedGet<{ name?: string }>(`/universe/structures/${structureId}/`, {
+    const { data } = await esiAuthedGet<EsiGet<'/universe/structures/{structure_id}'>>(`/universe/structures/${structureId}/`, {
       characterId,
       scope: SCOPE_STRUCTURES,
     });

@@ -3,11 +3,9 @@
  * 缓存到响应的 Expires；限流按 429 / Retry-After 处理（esiFetch）。
  * 近 24 小时的全图击杀 ESI 不提供，要后端汇总接口才能做。
  */
-import { ESI_BASE, TENANT } from '@/core/esi/constants';
-
-/** 新版 ESI 的接口不带 /latest（`/sovereignty/systems` 等只在这个根下有） */
-const ESI_ROOT = ESI_BASE.replace(/\/latest$/, '');
+import { ESI_BASE, ESI_ROOT, TENANT } from '@/core/esi/constants';
 import { esiFetch } from '@/core/esi/rateLimit';
+import type { EsiGet, GetPath } from '@/core/esi/types';
 
 export interface SystemKills {
   ships: number;
@@ -30,7 +28,11 @@ export interface Sovereignty {
 
 const FALLBACK_TTL_MS = 5 * 60_000;
 
-const cached = <T>(path: string, parse: (body: never) => T, base = ESI_BASE) => {
+const cached = <P extends GetPath, T>(
+  path: P,
+  parse: (body: EsiGet<P>) => T,
+  base: string = ESI_BASE,
+) => {
   let value: Promise<T> | undefined;
   let expires = 0;
   return (): Promise<T> => {
@@ -41,7 +43,7 @@ const cached = <T>(path: string, parse: (body: never) => T, base = ESI_BASE) => 
         if (!response.ok) throw new Error(`ESI ${response.status}`);
         const until = Date.parse(response.headers.get('expires') ?? '');
         if (until > Date.now()) expires = until;
-        return parse((await response.json()) as never);
+        return parse((await response.json()) as EsiGet<P>);
       })
       .catch((error) => {
         value = undefined;
@@ -52,45 +54,25 @@ const cached = <T>(path: string, parse: (body: never) => T, base = ESI_BASE) => 
 };
 
 export const loadSystemKills = cached(
-  '/universe/system_kills/',
-  (rows: { system_id: number; ship_kills: number; pod_kills: number; npc_kills: number }[]) =>
+  '/universe/system_kills',
+  (rows) =>
     new Map<number, SystemKills>(
       rows.map((r) => [r.system_id, { ships: r.ship_kills, pods: r.pod_kills, npc: r.npc_kills }]),
     ),
 );
 
 export const loadSystemJumps = cached(
-  '/universe/system_jumps/',
-  (rows: { system_id: number; ship_jumps: number }[]) =>
-    new Map<number, number>(rows.map((r) => [r.system_id, r.ship_jumps])),
+  '/universe/system_jumps',
+  (rows) => new Map<number, number>(rows.map((r) => [r.system_id, r.ship_jumps])),
 );
 
 /** `/sovereignty/systems` 取代了已下线的 `/sovereignty/map`：多了发展指数和脆弱窗口。整表约 1.3 MB，缓存 5 分钟 */
 export const loadSovereignty = cached(
   '/sovereignty/systems',
-  (body: {
-    solar_systems: {
-      solar_system_id: number;
-      claim: {
-        faction?: { faction_id: number };
-        alliance?: {
-          alliance_id: number;
-          corporation_id: number;
-          claimed_since: string;
-          is_capital_system: boolean;
-          development: {
-            military_level: number;
-            industrial_level: number;
-            strategic_level: number;
-          };
-          sovereignty_hub: { vulnerability_window?: { start: string; end: string } };
-        };
-      };
-    }[];
-  }) =>
+  (body) =>
     new Map<number, Sovereignty>(
       body.solar_systems.map(({ solar_system_id: id, claim }) => {
-        const a = claim.alliance;
+        const a = 'alliance' in claim ? claim.alliance : undefined;
         if (a) {
           return [
             id,
@@ -108,7 +90,7 @@ export const loadSovereignty = cached(
             },
           ];
         }
-        return [id, { factionID: claim.faction?.faction_id }];
+        return [id, { factionID: 'faction' in claim ? claim.faction?.faction_id : undefined }];
       }),
     ),
   ESI_ROOT,
@@ -123,32 +105,20 @@ export interface IncursionSystem {
   factionID: number;
 }
 
-export const loadIncursions = cached(
-  '/incursions',
-  (
-    rows: {
-      faction_id: number;
-      has_boss: boolean;
-      infested_solar_systems: number[];
-      influence: number;
-      staging_solar_system_id: number;
-      state: string;
-    }[],
-  ) => {
-    const map = new Map<number, IncursionSystem>();
-    for (const r of rows) {
-      const base = {
-        state: r.state,
-        influence: r.influence,
-        hasBoss: r.has_boss,
-        factionID: r.faction_id,
-      };
-      for (const id of r.infested_solar_systems) map.set(id, { ...base, role: 'infested' });
-      map.set(r.staging_solar_system_id, { ...base, role: 'staging' });
-    }
-    return map;
-  },
-);
+export const loadIncursions = cached('/incursions', (rows) => {
+  const map = new Map<number, IncursionSystem>();
+  for (const r of rows) {
+    const base = {
+      state: r.state,
+      influence: r.influence,
+      hasBoss: r.has_boss,
+      factionID: r.faction_id,
+    };
+    for (const id of r.infested_solar_systems) map.set(id, { ...base, role: 'infested' });
+    map.set(r.staging_solar_system_id, { ...base, role: 'staging' });
+  }
+  return map;
+});
 
 export interface FwSystem {
   owner: number;
@@ -160,16 +130,7 @@ export interface FwSystem {
 
 export const loadFactionWarfare = cached(
   '/fw/systems',
-  (
-    rows: {
-      solar_system_id: number;
-      owner_faction_id: number;
-      occupier_faction_id: number;
-      contested: string;
-      victory_points: number;
-      victory_points_threshold: number;
-    }[],
-  ) =>
+  (rows) =>
     new Map<number, FwSystem>(
       rows.map((r) => [
         r.solar_system_id,
@@ -192,38 +153,26 @@ export interface SovCampaign {
   attackersScore?: number;
 }
 
-export const loadSovCampaigns = cached(
-  '/sovereignty/campaigns',
-  (
-    rows: {
-      solar_system_id: number;
-      event_type: string;
-      start_time: string;
-      defender_id?: number;
-      defender_score?: number;
-      attackers_score?: number;
-    }[],
-  ) => {
-    const map = new Map<number, SovCampaign[]>();
-    for (const r of rows) {
-      const list = map.get(r.solar_system_id) ?? [];
-      list.push({
-        type: r.event_type,
-        start: r.start_time,
-        defenderID: r.defender_id,
-        defenderScore: r.defender_score,
-        attackersScore: r.attackers_score,
-      });
-      map.set(r.solar_system_id, list);
-    }
-    return map;
-  },
-);
+export const loadSovCampaigns = cached('/sovereignty/campaigns', (rows) => {
+  const map = new Map<number, SovCampaign[]>();
+  for (const r of rows) {
+    const list = map.get(r.solar_system_id) ?? [];
+    list.push({
+      type: r.event_type,
+      start: r.start_time,
+      defenderID: r.defender_id,
+      defenderScore: r.defender_score,
+      attackersScore: r.attackers_score,
+    });
+    map.set(r.solar_system_id, list);
+  }
+  return map;
+});
 
 /** 全服物品均价（`/markets/prices`，公开，约 1 MB，缓存 1 小时）：给资产估值用，优先市场均价，没有再用调整价 */
 export const loadMarketPrices = cached(
   '/markets/prices',
-  (rows: { type_id: number; average_price?: number; adjusted_price?: number }[]) =>
+  (rows) =>
     new Map<number, number>(
       rows.flatMap((r) => {
         const price = r.average_price || r.adjusted_price;

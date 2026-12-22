@@ -8,6 +8,7 @@ import { esiAuthedGet, esiAuthedPages } from '@/core/esi/authed';
 import { ESI_BASE, TENANT } from '@/core/esi/constants';
 import { getCharacterLocation } from '@/core/esi/location';
 import { esiFetch } from '@/core/esi/rateLimit';
+import type { EsiGet } from '@/core/esi/types';
 import { getStructureSystem } from '@/core/esi/structureMarket';
 import { loadMarketPrices } from './activity';
 import {
@@ -87,11 +88,6 @@ export async function locateSystems(
   return out;
 }
 
-interface Place {
-  location_id: number;
-  location_type?: string;
-}
-
 const countBy = <T>(rows: readonly T[], locationOf: (row: T) => number | undefined) => {
   const locations = new Map<number, number>();
   let lost = 0;
@@ -116,10 +112,7 @@ const request = (characterId: number, kind: HoldingKind) => ({
   scope: HOLDING_SCOPE[kind],
 });
 
-interface AssetRow extends AssetLike {
-  type_id: number;
-  quantity: number;
-}
+type AssetRow = EsiGet<'/characters/{character_id}/assets'>[number];
 
 /** 资产和估值共用一次读取：同一角色 10 分钟内只下载一次（资产接口本身缓存 1 小时） */
 const assetRows = new Map<number, { at: number; rows: Promise<AssetRow[]> }>();
@@ -161,7 +154,7 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
       return finish(characterId, { ...assetLocations(rows, value), lost: 0 });
     }
     case 'orders': {
-      const { data } = await esiAuthedGet<{ location_id: number }[]>(
+      const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/orders'>>(
         `${base}/orders/`,
         request(characterId, kind),
       );
@@ -171,9 +164,10 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
       );
     }
     case 'jobs': {
-      const { data } = await esiAuthedGet<
-        { status: string; facility_id: number; station_id?: number }[]
-      >(`${base}/industry/jobs/`, request(characterId, kind));
+      const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/industry/jobs'>>(
+        `${base}/industry/jobs/`,
+        request(characterId, kind),
+      );
       // 只算还在做的：完成、取消的不算“现在放在那里”
       const active = data.filter((job) => job.status === 'active' || job.status === 'paused');
       return finish(
@@ -182,7 +176,7 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
       );
     }
     case 'planets': {
-      const { data } = await esiAuthedGet<{ solar_system_id: number }[]>(
+      const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/planets'>>(
         `${base}/planets/`,
         request(characterId, kind),
       );
@@ -192,10 +186,10 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
       );
     }
     case 'clones': {
-      const { data } = await esiAuthedGet<{
-        home_location?: Place;
-        jump_clones: Place[];
-      }>(`${base}/clones/`, request(characterId, kind));
+      const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/clones'>>(
+        `${base}/clones/`,
+        request(characterId, kind),
+      );
       const places = [...(data.home_location ? [data.home_location] : []), ...data.jump_clones];
       return finish(
         characterId,
@@ -203,11 +197,11 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
       );
     }
     case 'contracts': {
-      const rows = await esiAuthedPages<{
-        contract_id: number;
-        status: string;
-        start_location_id?: number;
-      }>(`${base}/contracts/`, request(characterId, kind), (row) => row.contract_id);
+      const rows = await esiAuthedPages<EsiGet<'/characters/{character_id}/contracts'>[number]>(
+        `${base}/contracts/`,
+        request(characterId, kind),
+        (row) => row.contract_id,
+      );
       const open = rows.filter((c) => c.status === 'outstanding' || c.status === 'in_progress');
       return finish(
         characterId,
