@@ -13,6 +13,7 @@
     "overlay": "Overlay",
     "badges": "Badges",
     "size": "Size (pixels)",
+    "backgroundNote": "Some icons, such as ships, are opaque and hide the background; module icons let it show through.",
     "sizeNote": "Source icons are 64 px; other sizes are resampled.",
     "empty": "Nothing to draw yet: pick an item, a background or a badge. An overlay needs an icon or a background below it.",
     "failed": "The icon service did not draw this combination. The item may have no icon.",

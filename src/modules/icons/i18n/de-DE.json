@@ -13,6 +13,7 @@
     "overlay": "Overlay",
     "badges": "Abzeichen",
     "size": "Größe (Pixel)",
+    "backgroundNote": "Manche Symbole, etwa Schiffe, sind undurchsichtig und verdecken den Hintergrund; bei Modulen scheint er durch.",
     "sizeNote": "Die Originale haben 64 px; andere Größen sind skaliert.",
     "empty": "Noch nichts zu zeichnen: Gegenstand, Hintergrund oder Abzeichen wählen. Ein Overlay braucht ein Icon oder einen Hintergrund darunter.",
     "failed": "Der Icon-Dienst hat diese Kombination nicht gezeichnet. Vielleicht hat der Gegenstand kein Icon.",
