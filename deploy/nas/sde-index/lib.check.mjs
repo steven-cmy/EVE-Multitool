@@ -105,9 +105,10 @@ test('release 没变但生成脚本变了（或旧状态没记脚本版本）：
 
 test('生成脚本变了但生成失败：继续用旧索引，下次再试', async () => {
   const volume = tmp();
-  const { ctx } = makeCtx(volume);
+  const { ctx, clock } = makeCtx(volume);
   await checkOnce(ctx);
   const before = target(volume);
+  clock.now += 3600;
   const upgraded = { ...ctx, generator: 'g2' };
   await assert.rejects(checkOnce({ ...upgraded, run: async () => { throw new Error('boom'); } }), /boom/);
   assert.equal(target(volume), before);
