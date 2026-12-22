@@ -193,8 +193,8 @@ const parseLabel = (key: unknown, body: unknown): ShipLabel => {
 export function parseProfile(source: string): OverviewProfile {
   let root: unknown;
   try {
-    // 客户端用的是 YAML 1.1，yes / no / 1:30 这类写法和 1.2 不同
-    root = parse(source.replace(/^\uFEFF/, ''), { version: '1.1', logLevel: 'silent' });
+    // 客户端用的是 YAML 1.1，yes / no / 1:30 这类写法和 1.2 不同；silent 会连语法错误一起吞掉，不能用
+    root = parse(source.replace(/^\uFEFF/, ''), { version: '1.1', logLevel: 'error' });
   } catch (error) {
     throw new OverviewError('syntax', (error as Error).message.split('\n')[0]);
   }
