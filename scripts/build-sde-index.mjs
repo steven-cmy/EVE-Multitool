@@ -18,7 +18,7 @@ import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
 
-// SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 NAS 上的 sde-index 容器写到自己的目录，默认 public/sde
+// SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
 const TENANT = 'tranquility';
 const OUT_DIR = process.env.SDE_OUT_DIR

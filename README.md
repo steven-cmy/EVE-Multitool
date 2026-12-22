@@ -64,8 +64,8 @@
 
 ## 架构总览
 
-- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站是 NAS 上的部署，GitHub Pages 作为备用。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
-- **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/nas/README.md](deploy/nas/README.md)，接口描述见 `contracts/openapi.json`。
+- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站用 Docker Compose 自托管，GitHub Pages 作为备用。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
+- **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/docker/README.md](deploy/docker/README.md)，接口描述见 `contracts/openapi.json`。
 - **日志 helper**（可选，`helper/`）：运行在玩家本机的小程序，读取 EVE 游戏日志并交给日志分析工具。见 [helper/README.md](helper/README.md)。
 
 ## 环境要求
@@ -261,7 +261,7 @@ e2e/            Playwright 测试
 contracts/      后端接口的 OpenAPI 描述
 server/         可选的 Rust 后端（workspace：core、api，每个模块一个 crate）
 helper/         可选的本地日志 helper（Rust）
-deploy/         部署文件（deploy/nas：compose、监控、说明）
+deploy/         部署文件（deploy/docker：compose、监控、说明）
 ```
 
 ## 新增工具
@@ -280,7 +280,7 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 
 | 文档 | 内容 |
 |---|---|
-| [后端部署](deploy/nas/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
+| [后端部署](deploy/docker/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
 | [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标 |
 | [日志 helper](helper/README.md)（英文） | 在本机读取游戏日志、交给浏览器的小程序 |
 | [工业夹具](src/modules/industry/domain/__tests__/fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |

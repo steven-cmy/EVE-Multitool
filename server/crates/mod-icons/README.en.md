@@ -4,7 +4,7 @@
 
 Serves EVE Online item icons by typeID. It is a backend module (add `icons` to `MODULES`). The server generates the icons from CCP's own data and keeps them in its local data directory, with no CI or object storage involved.
 
-The API is under `https://<backend domain>/v1/icons/`; when a separate icon host name is configured, the same API is also served at the root of `https://<icon host>/`. For the host name, generation schedule, disk use and cache purging, see the [icons section of the deployment guide](../../../deploy/nas/README.md#图标modules-里加-icons) (Chinese).
+The API is under `https://<backend domain>/v1/icons/`; when a separate icon host name is configured, the same API is also served at the root of `https://<icon host>/`. For the host name, generation schedule, disk use and cache purging, see the [icons section of the deployment guide](../../../deploy/docker/README.md#图标modules-里加-icons) (Chinese).
 
 The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve-icons) repository, Cloudflare Worker + R2) has moved to <https://eve-icons.itworks.cc/> and goes up to size 256. This project does not use it.
 

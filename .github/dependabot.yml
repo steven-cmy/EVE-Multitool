@@ -11,7 +11,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: npm
-    directory: /deploy/nas/kuma-provision
+    directory: /deploy/docker/kuma-provision
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -56,15 +56,15 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: /deploy/nas/kuma-provision
+    directory: /deploy/docker/kuma-provision
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: /deploy/nas/sde-index
+    directory: /deploy/docker/sde-index
     schedule:
       interval: weekly
   - package-ecosystem: docker-compose
-    directory: /deploy/nas
+    directory: /deploy/docker
     schedule:
       interval: weekly
     ignore:
