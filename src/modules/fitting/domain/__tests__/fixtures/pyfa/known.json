@@ -989,15 +989,12 @@
   "capState": "capacitor-model"
  },
  "w-space-140646527#base": {
-  "maxSpeed": "cloak-mwd-speed",
   "capState": "capacitor-model"
  },
  "w-space-140646527#v1": {
-  "maxSpeed": "cloak-mwd-speed",
   "capState": "capacitor-model"
  },
  "w-space-140646527#v2": {
-  "maxSpeed": "cloak-mwd-speed",
   "capState": "capacitor-model"
  },
  "w-space-140502859#base": {
@@ -1007,7 +1004,6 @@
   "capState": "capacitor-model"
  },
  "w-space-140399834#base": {
-  "maxSpeed": "cloak-mwd-speed",
   "capState": "capacitor-model"
  },
  "w-space-140396694#base": {
