@@ -14,9 +14,6 @@ import { mergeLpOffers, type LpRow } from '@/modules/items/domain/lpOffers';
 /** LP 兑换：能在哪些 NPC 军团的忠诚点商店换到本物品 */
 const props = defineProps<{ type: SdeType }>();
 
-/** 一行最多直接列出几个军团，多的收进“+N” */
-const SHOWN_CORPORATIONS = 3;
-
 const { locale } = useI18n();
 const { nameOf } = useTypeNames();
 
@@ -81,24 +78,9 @@ const logo = (id: number) => getImageUrl({ category: 'corporations', id, size: 6
           <tr v-for="row in rows" :key="row.key">
             <td>
               <ul class="lp-list">
-                <li v-for="id in corporationsOf(row).slice(0, SHOWN_CORPORATIONS)" :key="id" class="lp-corporation">
+                <li v-for="id in corporationsOf(row)" :key="id" class="lp-corporation">
                   <img :src="logo(id)" width="24" height="24" alt="" loading="lazy" />
                   <span>{{ corporationName(id) }}</span>
-                </li>
-                <li v-if="row.corporationIds.length > SHOWN_CORPORATIONS">
-                  <n-popover trigger="click" scrollable style="max-height: 20rem">
-                    <template #trigger>
-                      <n-button text size="small" class="lp-more">
-                        +{{ row.corporationIds.length - SHOWN_CORPORATIONS }}
-                      </n-button>
-                    </template>
-                    <ul class="lp-list">
-                      <li v-for="id in corporationsOf(row)" :key="id" class="lp-corporation">
-                        <img :src="logo(id)" width="24" height="24" alt="" loading="lazy" />
-                        <span>{{ corporationName(id) }}</span>
-                      </li>
-                    </ul>
-                  </n-popover>
                 </li>
               </ul>
             </td>
@@ -126,6 +108,11 @@ const logo = (id: number) => getImageUrl({ category: 'corporations', id, size: 6
   margin: 0 0 var(--s3);
   font-size: var(--t-xs);
   color: var(--muted);
+}
+
+/* 军团多就一直往下排；其他列顶部对齐，不随军团列的高度居中 */
+.lp-scroll :deep(td) {
+  vertical-align: top;
 }
 
 .lp-scroll {

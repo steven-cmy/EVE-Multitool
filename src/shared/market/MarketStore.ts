@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
 import type { MarketLocation } from '@/core/capabilities/prices/source';
+import type { DefaultLocation } from '@/shared/market/defaultLocation';
 import { readPriceMethod, writePriceMethod, type PriceMethod } from '@/shared/market/priceMethod';
 
 /** `universe` 只有市场浏览器会选；其它页面取价时按所选交易中心处理 */
@@ -17,6 +18,22 @@ interface StoredSelection {
 }
 
 const STORAGE_KEY = 'market-location';
+const DEFAULT_KEY = 'market-default-location';
+
+const readDefaultLocation = (): DefaultLocation => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DEFAULT_KEY) ?? 'null') as Partial<DefaultLocation> | null;
+    if (parsed?.kind === 'hub' && typeof parsed.key === 'string' && getTradeHub(parsed.key)) {
+      return { kind: 'hub', key: parsed.key };
+    }
+    if (parsed?.kind === 'region' && Number.isFinite(parsed.id) && Number(parsed.id) > 0) {
+      return { kind: 'region', id: Number(parsed.id) };
+    }
+  } catch {
+    // 本地存储损坏时用自动
+  }
+  return { kind: 'auto' };
+};
 
 const defaultHub = getTradeHub(DEFAULT_HUB_KEY)!;
 
@@ -77,6 +94,17 @@ export const useMarketStore = defineStore('MarketStore', () => {
     return { regionId: regionId.value };
   });
 
+  /** 默认市场位置（设置里改）：进入市场页时应用一次 */
+  const defaultLocation = ref<DefaultLocation>(readDefaultLocation());
+  const setDefaultLocation = (next: DefaultLocation) => {
+    defaultLocation.value = next;
+    try {
+      localStorage.setItem(DEFAULT_KEY, JSON.stringify(next));
+    } catch {
+      // 忽略配额/隐私模式错误
+    }
+  };
+
   const setMode = (next: MarketMode) => {
     mode.value = next;
   };
@@ -124,6 +152,8 @@ export const useMarketStore = defineStore('MarketStore', () => {
     priceMethod,
     hub,
     location,
+    defaultLocation,
+    setDefaultLocation,
     setMode,
     setUniverseTab,
     setHub,

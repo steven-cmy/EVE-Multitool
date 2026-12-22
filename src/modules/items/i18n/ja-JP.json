@@ -168,7 +168,11 @@
     "modeCategory": "カテゴリ",
     "expand": "展開",
     "collapse": "折りたたむ",
-    "collapseAll": "すべて折りたたむ"
+    "collapseAll": "すべて折りたたむ",
+    "tabBrowse": "ブラウズ",
+    "tabQuickbar": "クイックバー",
+    "settings": "設定",
+    "byCategory": "カテゴリ別に表示"
   },
   "marketBrowser": {
     "tabDetails": "詳細",
@@ -182,6 +186,20 @@
     "viewDetails": "詳細を見る",
     "compare": "比較",
     "ticker": "価格ティッカー",
-    "market": "市場"
+    "market": "市場",
+    "openMarket": "このアイテムの市場を開く（星系）"
+  },
+  "quickbar": {
+    "add": "クイックバーに追加",
+    "inBar": "クイックバーに登録済み",
+    "remove": "削除",
+    "newFolder": "新しいフォルダ",
+    "newFolderName": "新しいフォルダ",
+    "rename": "名前を変更",
+    "deleteFolder": "フォルダを削除（中身はルートに戻ります）",
+    "moveTo": "移動先",
+    "root": "ルート",
+    "menu": "その他の操作",
+    "empty": "クイックバーは空です。アイテム詳細の「クイックバーに追加」で登録し、フォルダで整理できます。"
   }
 }

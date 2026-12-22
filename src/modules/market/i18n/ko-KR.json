@@ -265,6 +265,18 @@
       "structureIn": "플레이어 구조물 · {system}"
     },
     "universeLive": "실시간: {count}개 지역 (약 {minutes}분 전)",
-    "universeSnapshot": "스냅샷: {count}개 지역 (약 {minutes}분 전)"
+    "universeSnapshot": "스냅샷: {count}개 지역 (약 {minutes}분 전)",
+    "scope": {
+      "system": "성계",
+      "region": "리전",
+      "universe": "전 우주"
+    },
+    "defaultLocation": {
+      "title": "기본 위치",
+      "auto": "자동(로그인 시 캐릭터 위치, 아니면 지타)",
+      "login": "로그인하지 않아 지타를 사용합니다.",
+      "scope": "위치 읽기 권한이 없어 지타를 사용합니다.",
+      "grant": "권한 부여"
+    }
   }
 }

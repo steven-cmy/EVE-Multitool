@@ -11,28 +11,51 @@
       >
         <n-icon size="16"><FoldUp /></n-icon>
       </button>
+      <n-popover trigger="click" placement="bottom-end">
+        <template #trigger>
+          <button
+            type="button"
+            class="tree-collapse"
+            :title="i18n.t('browse.settings')"
+            :aria-label="i18n.t('browse.settings')"
+          >
+            <n-icon size="16"><Settings /></n-icon>
+          </button>
+        </template>
+        <div class="tree-settings">
+          <label class="tree-setting">
+            <span>{{ i18n.t('browse.byCategory') }}</span>
+            <n-switch
+              :value="store.mode === 'category'"
+              size="small"
+              @update:value="store.mode = $event ? 'category' : 'market'"
+            />
+          </label>
+          <DefaultLocationSetting />
+          <label v-if="store.mode === 'category'" class="tree-setting">
+            <span>{{ i18n.t('types.showUnpublished') }}</span>
+            <n-switch v-model:value="store.showUnpublished" size="small" />
+          </label>
+        </div>
+      </n-popover>
     </div>
     <div class="tree-modes" role="tablist">
       <button
-        v-for="item in modes"
+        v-for="item in tabs"
         :key="item.value"
         type="button"
         role="tab"
         class="tree-mode"
-        :class="{ active: store.mode === item.value }"
-        :aria-selected="store.mode === item.value"
-        @click="store.mode = item.value"
+        :class="{ active: store.panel === item.value }"
+        :aria-selected="store.panel === item.value"
+        @click="store.panel = item.value"
       >
         {{ item.label }}
       </button>
     </div>
 
-    <label v-if="store.mode === 'category'" class="tree-unpublished">
-      <span>{{ i18n.t('types.showUnpublished') }}</span>
-      <n-switch v-model:value="store.showUnpublished" size="small" />
-    </label>
-
-    <div v-if="loading" class="tree-skeleton">
+    <QuickbarPanel v-if="store.panel === 'quickbar'" />
+    <div v-else-if="loading" class="tree-skeleton">
       <n-skeleton v-for="index in 8" :key="index" text style="width: 70%" />
     </div>
     <p v-else-if="failed" class="tree-note">{{ i18n.t('types.loadFailed') }}</p>
@@ -71,7 +94,9 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { PathCrumb } from './tree';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown, ChevronRight, FoldUp } from '@vicons/tabler';
+import { ChevronDown, ChevronRight, FoldUp, Settings } from '@vicons/tabler';
+import DefaultLocationSetting from '@/shared/market/DefaultLocationSetting.vue';
+import QuickbarPanel from '@/modules/items/ui/quickbar/QuickbarPanel.vue';
 import {
   getMarketGroupMap,
   getRepresentativeTypes,
@@ -118,9 +143,9 @@ const categories = ref<SdeCategory[]>([]);
 const groups = ref<SdeGroup[]>([]);
 const icons = ref<RepresentativeTypes>();
 
-const modes = computed(() => [
-  { value: 'market' as const, label: i18n.t('browse.modeMarket') },
-  { value: 'category' as const, label: i18n.t('browse.modeCategory') },
+const tabs = computed(() => [
+  { value: 'browse' as const, label: i18n.t('browse.tabBrowse') },
+  { value: 'quickbar' as const, label: i18n.t('browse.tabQuickbar') },
 ]);
 
 const load = async () => {
@@ -254,6 +279,20 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
 .tree-collapse:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.tree-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.tree-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  white-space: nowrap;
 }
 
 .tree-unpublished {

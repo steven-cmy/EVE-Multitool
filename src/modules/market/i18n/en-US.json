@@ -265,6 +265,18 @@
       "structureIn": "Player structure · {system}"
     },
     "universeLive": "live: {count} regions (about {minutes} min ago)",
-    "universeSnapshot": "snapshot: {count} regions (about {minutes} min ago)"
+    "universeSnapshot": "snapshot: {count} regions (about {minutes} min ago)",
+    "scope": {
+      "system": "System",
+      "region": "Region",
+      "universe": "Universe"
+    },
+    "defaultLocation": {
+      "title": "Default location",
+      "auto": "Auto (character location when signed in, otherwise Jita)",
+      "login": "Not signed in; using Jita.",
+      "scope": "Location access not granted; using Jita.",
+      "grant": "Authorize"
+    }
   }
 }

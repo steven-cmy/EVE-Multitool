@@ -168,7 +168,11 @@
     "modeCategory": "分类",
     "expand": "展开",
     "collapse": "折叠",
-    "collapseAll": "全部折叠"
+    "collapseAll": "全部折叠",
+    "tabBrowse": "浏览",
+    "tabQuickbar": "快捷栏",
+    "settings": "设置",
+    "byCategory": "按分类显示"
   },
   "marketBrowser": {
     "tabDetails": "详情",
@@ -182,6 +186,20 @@
     "viewDetails": "查看详情",
     "compare": "对比",
     "ticker": "价格滚动条",
-    "market": "市场"
+    "market": "市场",
+    "openMarket": "打开该物品的市场（星系）"
+  },
+  "quickbar": {
+    "add": "加入快捷栏",
+    "inBar": "已在快捷栏",
+    "remove": "移除",
+    "newFolder": "新建文件夹",
+    "newFolderName": "新文件夹",
+    "rename": "重命名",
+    "deleteFolder": "删除文件夹（物品回到根目录）",
+    "moveTo": "移到",
+    "root": "根目录",
+    "menu": "更多操作",
+    "empty": "快捷栏是空的。在物品详情里点“加入快捷栏”，再用文件夹整理。"
   }
 }

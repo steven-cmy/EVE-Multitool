@@ -168,7 +168,11 @@
     "modeCategory": "Categorías",
     "expand": "Expandir",
     "collapse": "Contraer",
-    "collapseAll": "Contraer todo"
+    "collapseAll": "Contraer todo",
+    "tabBrowse": "Explorar",
+    "tabQuickbar": "Barra rápida",
+    "settings": "Ajustes",
+    "byCategory": "Mostrar por categoría"
   },
   "marketBrowser": {
     "tabDetails": "Detalles",
@@ -182,6 +186,20 @@
     "viewDetails": "Ver detalles",
     "compare": "Comparar",
     "ticker": "Cotizaciones",
-    "market": "Mercado"
+    "market": "Mercado",
+    "openMarket": "Abrir el mercado del objeto (sistema)"
+  },
+  "quickbar": {
+    "add": "Añadir a la barra rápida",
+    "inBar": "En la barra rápida",
+    "remove": "Quitar",
+    "newFolder": "Nueva carpeta",
+    "newFolderName": "Nueva carpeta",
+    "rename": "Renombrar",
+    "deleteFolder": "Eliminar carpeta (los objetos pasan a la raíz)",
+    "moveTo": "Mover a",
+    "root": "Raíz",
+    "menu": "Más acciones",
+    "empty": "La barra rápida está vacía. Usa «Añadir a la barra rápida» en los detalles de un objeto y organízalos en carpetas."
   }
 }
