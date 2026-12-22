@@ -42,7 +42,7 @@ Listed in the order of the site navigation.
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand ; or list all battles of an alliance or corporation over a period (zKillboard and ESI data)
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
 - **Intel** (`/intel`): public profile, employment history and combat picture (favourite ships, usual places, common fits) of a character, corporation or alliance by name or ID, using public data only (ESI, zKillboard, EveWho)
-- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns and ship labels with a live preview drawn like the game, for a small gang or a fleet battle, then export it for the game; it can list item groups no preset covers yet
+- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns and ship labels with a live preview drawn like the game, for a small gang or a fleet battle, then export it for the game; it can also edit the “always show ship text” line of the client’s `prefs.ini`; it can list item groups no preset covers yet
 
 ### Navigation and time
 
