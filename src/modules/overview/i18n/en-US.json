@@ -156,17 +156,22 @@
     },
     "preview": {
       "title": "Preview",
-      "list": "Overview list",
+      "scene": {
+        "small": "Small gang",
+        "battle": "Fleet battle"
+      },
+      "window": "Overview",
       "space": "Brackets in space",
       "builtin": "This tab uses a preset that is not in the file, so everything is shown here.",
       "empty": "Nothing in the sample is shown by this preset.",
       "showHidden": "Also show filtered objects, dimmed",
       "statesOf": "States of {name} in the sample",
-      "note": "The objects are invented samples. Click one to change its states. Icons, shades and spacing are simplified compared with the game.",
+      "note": "These objects are made up; click one to change its states. The icons are the game’s own. Shades, spacing and label positions follow game screenshots and may differ slightly.",
       "why": {
         "type": "Hidden: its group is not ticked in the preset",
         "state": "Hidden: one of its states is filtered out"
-      }
+      },
+      "allLabels": "Show every label (in game only the one you point at or select)"
     },
     "error": {
       "tooLarge": "The file is too large to be an overview export.",

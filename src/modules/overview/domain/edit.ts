@@ -93,6 +93,24 @@ export function setBracket(tab: OverviewTab, bracket: string): void {
   tab.bracket = bracket;
 }
 
+/**
+ * “显示所有 bracket”开关，对应标签页的 `bracket: _BracketFilterShowAll`。
+ * 关掉时换回 previous（打开前用的预设）；没有就用列表的预设。
+ */
+export function setShowAllBrackets(
+  profile: OverviewProfile,
+  tab: OverviewTab,
+  on: boolean,
+  previous?: string | null,
+): void {
+  if (on) return setBracket(tab, BRACKET_SHOW_ALL);
+  if (tab.bracket !== BRACKET_SHOW_ALL) return;
+  const next = [previous, tab.overview, profile.presets[0]?.name].find(
+    (name) => name && name !== BRACKET_SHOW_ALL,
+  );
+  if (next) setBracket(tab, next);
+}
+
 export type StateMode = 'show' | 'hide' | 'always';
 
 export const stateMode = (preset: OverviewPreset, state: number): StateMode =>

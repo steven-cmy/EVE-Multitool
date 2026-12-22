@@ -42,7 +42,7 @@
 - **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开；也可以按联盟 / 军团查一段时间内的全部战斗（数据来自 zKillboard 和 ESI）
 - **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
 - **角色情报**（`/intel`）：按名称或 ID 查角色、军团、联盟的公开档案、雇佣记录和战斗画像（爱用舰船、常去地点、常见配装），只用公开数据（ESI、zKillboard、EveWho）
-- **总览编辑器**（`/overview`）：导入游戏导出的总览 YAML（只在浏览器里读取），编辑标签页、预设显示的物品组和状态、色标与背景颜色、列和舰船文字，实时预览总览列表与太空里的 bracket，再导出给游戏导入；能列出还没被任何预设收录的物品组
+- **总览编辑器**（`/overview`）：导入游戏导出的总览 YAML（只在浏览器里读取），编辑标签页、预设显示的物品组和状态、色标与背景颜色、列和舰船文字，按游戏内的样子实时预览总览列表与太空里的 bracket（小队和会战两种场景），再导出给游戏导入；能列出还没被任何预设收录的物品组
 
 ### 导航与时间
 
@@ -225,7 +225,7 @@ npm run test:e2e
 
 ## 图标
 
-界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。物品图标不打包，见下面的“物品图标服务”。
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/modules/overview/ui/brackets/`。物品图标不打包，见下面的“物品图标服务”。
 
 更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 

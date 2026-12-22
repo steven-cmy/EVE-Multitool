@@ -156,17 +156,22 @@
     },
     "preview": {
       "title": "Vorschau",
-      "list": "Übersichtsliste",
+      "scene": {
+        "small": "Kleine Gruppe",
+        "battle": "Flottenschlacht"
+      },
+      "window": "Übersicht",
       "space": "Klammern im All",
       "builtin": "Dieser Tab nutzt eine Voreinstellung, die nicht in der Datei steht. Hier wird deshalb alles angezeigt.",
       "empty": "Diese Voreinstellung zeigt nichts aus dem Beispiel.",
       "showHidden": "Ausgefilterte Objekte abgeblendet anzeigen",
       "statesOf": "Zustände von {name} im Beispiel",
-      "note": "Die Objekte sind erfundene Beispiele. Klicke eines an, um seine Zustände zu ändern. Symbole, Farbtöne und Abstände sind gegenüber dem Spiel vereinfacht.",
+      "note": "Diese Objekte sind erfunden; klicke eines an, um seine Zustände zu ändern. Die Symbole stammen aus dem Spiel. Farbtöne, Abstände und Textpositionen folgen Spiel-Screenshots und können leicht abweichen.",
       "why": {
         "type": "Ausgeblendet: Gruppe in der Voreinstellung nicht gewählt",
         "state": "Ausgeblendet: einer seiner Zustände wird ausgefiltert"
-      }
+      },
+      "allLabels": "Alle Beschriftungen zeigen (im Spiel nur beim Zeigen oder Auswählen)"
     },
     "error": {
       "tooLarge": "Die Datei ist zu groß für einen Übersichtsexport.",

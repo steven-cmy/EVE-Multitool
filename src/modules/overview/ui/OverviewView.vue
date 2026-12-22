@@ -58,7 +58,13 @@
         <div class="edit">
           <n-tabs v-model:value="section" size="small" type="line">
             <n-tab-pane name="tabs" :tab="$t('overview.section.tabs')">
-              <TabsEditor :profile="profile" :active="active" :edit="edit" @activate="activate" />
+              <TabsEditor
+                :profile="profile"
+                :active="active"
+                :edit="edit"
+                :show-all="showAll"
+                @activate="activate"
+              />
             </n-tab-pane>
             <n-tab-pane name="presets" :tab="$t('overview.section.presets')">
               <PresetEditor
@@ -80,7 +86,13 @@
             </n-tab-pane>
           </n-tabs>
         </div>
-        <PreviewPanel :profile="profile" :active="active" :groups="groups" @activate="activate" />
+        <PreviewPanel
+          :profile="profile"
+          :active="active"
+          :groups="groups"
+          :show-all="showAll"
+          @activate="activate"
+        />
       </div>
       <p v-if="profile" class="hint">{{ $t('overview.step3') }} {{ $t('overview.privacy') }}</p>
     </div>
@@ -100,10 +112,12 @@ import PreviewPanel from './PreviewPanel.vue';
 import TabsEditor from './TabsEditor.vue';
 import { useEditor } from './useEditor';
 import { useGroups } from './useGroups';
+import { useShowAll } from './useShowAll';
 
 const { t } = useI18n();
 const { profile, fileName, open, openText, edit, undo, redo, canUndo, canRedo } = useEditor();
 const groups = useGroups();
+const showAll = useShowAll(profile, edit);
 
 const section = ref('tabs');
 const picker = ref<HTMLInputElement>();

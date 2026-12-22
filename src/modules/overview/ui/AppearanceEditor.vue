@@ -12,10 +12,18 @@
           class="state"
           @update:checked="(on: boolean) => edit((draft) => setEnabled(draft, kind, state, on))"
         >
-          <span
+          <ColorTag
+            v-if="kind === 'flag'"
             class="swatch"
+            :state="state"
+            :color="colorOf(profile, kind, state)"
+            :blink="profile.blinks[appearanceKey(kind, state)]"
+          />
+          <span
+            v-else
+            class="swatch row"
             :class="{ 'overview-blink': profile.blinks[appearanceKey(kind, state)] }"
-            :style="{ background: colorOf(profile, kind, state) }"
+            :style="{ background: backgroundCss(colorOf(profile, kind, state)) }"
           ></span>
           {{ stateName(state) }}
         </n-checkbox>
@@ -55,9 +63,10 @@ import {
   setOrder,
   setStateColor,
 } from '@/modules/overview/domain/edit';
-import { colorOf } from '@/modules/overview/domain/preview';
+import { backgroundCss, colorOf } from '@/modules/overview/domain/preview';
 import type { AppearanceKind, OverviewProfile } from '@/modules/overview/domain/profile';
 import { APPEARANCE_STATES, STATE_COLORS } from '@/modules/overview/domain/states';
+import ColorTag from './ColorTag.vue';
 import SortableRows from './SortableRows.vue';
 import type { Edit } from './useEditor';
 
@@ -126,11 +135,13 @@ const renderColor = (option: SelectOption) =>
 }
 .swatch {
   display: inline-block;
-  width: 12px;
-  height: 12px;
   margin-right: var(--s2);
-  border: 1px solid var(--line-strong);
   vertical-align: -1px;
+}
+.swatch.row {
+  width: 24px;
+  height: 11px;
+  outline: 1px solid var(--line-soft);
 }
 .color {
   flex: none;
