@@ -29,6 +29,7 @@
         "warp": "ワープ不可",
         "dock": "ドック不可",
         "tether": "テザー不可",
+        "cloak": "クローク不可",
         "assistance": "リモート支援を受けられない",
         "ewarImmune": "電子戦無効",
         "afterFire": "ドゥームズデイ発射後 {noJump} 秒間ジャンプ・ドック・テザー・クローク不可、{immobile} 秒間移動不可",

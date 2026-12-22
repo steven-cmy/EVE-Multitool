@@ -29,6 +29,7 @@
         "warp": "워프 불가",
         "dock": "도킹 불가",
         "tether": "테더 불가",
+        "cloak": "클로킹 불가",
         "assistance": "원격 지원 받을 수 없음",
         "ewarImmune": "전자전 면역",
         "afterFire": "둠스데이 발사 후 {noJump}초 동안 점프·도킹·테더·클로킹 불가, {immobile}초 동안 이동 불가",

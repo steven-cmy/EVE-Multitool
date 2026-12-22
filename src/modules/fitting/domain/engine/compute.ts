@@ -1,4 +1,9 @@
-import type { Calculation, DamageProfile, Fit as EsfFit, Violation } from '@eveshipfit/dogma-engine';
+import type {
+  Calculation,
+  DamageProfile,
+  Fit as EsfFit,
+  Violation,
+} from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type FighterClass, type LaunchLimits } from '../launch';
 import { droneStacks, fighterStacks, stripOffline } from '../model';
 import {
@@ -39,6 +44,24 @@ const FIGHTER_CLASSES: { name: FighterClass; flag: number; tubes: number }[] = [
  * 和界面上的装配对不上，所以在这里直接换成物品 typeID。
  */
 export type FitViolation = Violation & { typeID?: number; chargeTypeID?: number };
+
+const MAX_VELOCITY = 37;
+const SPEED_LIMIT = 2033;
+
+/** 开着（激活 / 超载）的模块里最低的速度上限；没有时为 undefined */
+function speedLimitOf(calculation: ReturnType<typeof calculateFit>): number | undefined {
+  let limit: number | undefined;
+  for (const item of calculation.items) {
+    if (item.state !== 'active' && item.state !== 'overload') {
+      continue;
+    }
+    const value = item.attributes.get(SPEED_LIMIT)?.value;
+    if (value !== undefined && value > 0) {
+      limit = Math.min(limit ?? value, value);
+    }
+  }
+  return limit;
+}
 
 export interface ComputeInput {
   /** 无人机 / 舰载机请求放出的架数（超限部分在这里裁掉） */
@@ -172,6 +195,14 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   );
   shipOverrides.set(esfAttribute('capacitorStablePercentage'), capacitor.percent);
   shipOverrides.set(esfAttribute('capacitorDepletesIn'), capacitor.depletesIn);
+  // 开着带速度上限（speedLimit）的模块时，舰船最高速度不超过它（侦察连接器 4000 m/s）。
+  // 游戏代码里的限制，SDE 只给了这个属性，引擎和 PyFa 都没有体现
+  const limit = speedLimitOf(calculation);
+  if (limit !== undefined) {
+    const speed =
+      shipOverrides.get(MAX_VELOCITY) ?? calculation.ship.attributes.get(MAX_VELOCITY)?.value ?? 0;
+    shipOverrides.set(MAX_VELOCITY, Math.min(speed, limit));
+  }
   return {
     stats: readStats(calculation, input.damageProfile, dps, shipOverrides),
     violations: describeViolations(calculation, calculated),

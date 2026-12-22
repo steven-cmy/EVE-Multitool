@@ -29,6 +29,7 @@
         "warp": "Kein Warp",
         "dock": "Kein Andocken",
         "tether": "Kein Tethering",
+        "cloak": "Keine Tarnung",
         "assistance": "Keine Fernunterstützung",
         "ewarImmune": "Immun gegen EWAR",
         "afterFire": "Nach Doomsday: {noJump} s kein Sprung, Andocken, Tethering oder Tarnen, {immobile} s bewegungsunfähig",

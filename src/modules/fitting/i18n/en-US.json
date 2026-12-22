@@ -29,6 +29,7 @@
         "warp": "Cannot warp",
         "dock": "Cannot dock",
         "tether": "Cannot tether",
+        "cloak": "Cannot cloak",
         "assistance": "Cannot receive remote assistance",
         "ewarImmune": "Immune to EWAR",
         "afterFire": "After a doomsday: no jump, dock, tether or cloak for {noJump} s, immobile for {immobile} s",
