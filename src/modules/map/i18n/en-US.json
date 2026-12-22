@@ -19,7 +19,8 @@
       "sovCampaigns": "Sovereignty campaigns",
       "sovWindow": "Sovereignty vulnerability window",
       "sovDevelopment": "Sovereignty development",
-      "industry": "Industry cost index"
+      "industry": "Industry cost index",
+      "entity": "Entity activity"
     },
     "sov": {
       "npc": "NPC",
@@ -57,7 +58,9 @@
       "development": "Development",
       "developmentValue": "Military {military}, industrial {industrial}, strategic {strategic}",
       "window": "Vulnerability window",
-      "windowActive": "Hub is in a campaign"
+      "windowActive": "Hub is in a campaign",
+      "entity": "Entity kills / losses",
+      "entityValue": "Kills {kills}, losses {losses}"
     },
     "actions": {
       "from": "Start here",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "Time efficiency research",
         "researching_material_efficiency": "Material efficiency research"
       }
+    },
+    "entity": {
+      "placeholder": "Character, corporation or alliance name",
+      "search": "Look up",
+      "days": "{days} days",
+      "hint": "Look up a name to see where its kills and losses happened (from this site's kill database).",
+      "notFound": "Name not found.",
+      "failed": "No data: the backend must be reachable.",
+      "shown": "{name}: kills or losses in {count} systems.",
+      "incomplete": "Data is incomplete (over the per-request limit or outside the database's coverage)."
     }
   }
 }

@@ -19,7 +19,8 @@
       "sovCampaigns": "Souveränitätskampagnen",
       "sovWindow": "Verwundbarkeitsfenster",
       "sovDevelopment": "Souveränitätsentwicklung",
-      "industry": "Industriekostenindex"
+      "industry": "Industriekostenindex",
+      "entity": "Aktivität einer Entität"
     },
     "sov": {
       "npc": "NPC",
@@ -57,7 +58,9 @@
       "development": "Entwicklung",
       "developmentValue": "Militär {military}, Industrie {industrial}, Strategie {strategic}",
       "window": "Verwundbarkeitsfenster",
-      "windowActive": "Knoten ist in einer Kampagne"
+      "windowActive": "Knoten ist in einer Kampagne",
+      "entity": "Abschüsse / Verluste der Entität",
+      "entityValue": "Abschüsse {kills}, Verluste {losses}"
     },
     "actions": {
       "from": "Hier starten",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "Zeiteffizienz-Forschung",
         "researching_material_efficiency": "Materialeffizienz-Forschung"
       }
+    },
+    "entity": {
+      "placeholder": "Name von Charakter, Corporation oder Allianz",
+      "search": "Suchen",
+      "days": "{days} Tage",
+      "hint": "Namen suchen, um zu sehen, wo seine Abschüsse und Verluste stattfanden (aus der Killdatenbank dieser Seite).",
+      "notFound": "Name nicht gefunden.",
+      "failed": "Keine Daten: das Backend muss erreichbar sein.",
+      "shown": "{name}: Abschüsse oder Verluste in {count} Systemen.",
+      "incomplete": "Daten unvollständig (über dem Limit pro Anfrage oder außerhalb der Abdeckung)."
     }
   }
 }

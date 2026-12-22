@@ -19,7 +19,8 @@
       "sovCampaigns": "Campañas de soberanía",
       "sovWindow": "Ventana de vulnerabilidad",
       "sovDevelopment": "Desarrollo de soberanía",
-      "industry": "Índice de coste industrial"
+      "industry": "Índice de coste industrial",
+      "entity": "Actividad de entidad"
     },
     "sov": {
       "npc": "PNJ",
@@ -57,7 +58,9 @@
       "development": "Desarrollo",
       "developmentValue": "Militar {military}, industrial {industrial}, estratégico {strategic}",
       "window": "Ventana de vulnerabilidad",
-      "windowActive": "El nodo está en una campaña"
+      "windowActive": "El nodo está en una campaña",
+      "entity": "Bajas / pérdidas de la entidad",
+      "entityValue": "Bajas {kills}, pérdidas {losses}"
     },
     "actions": {
       "from": "Salir de aquí",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "Investigación de eficiencia de tiempo",
         "researching_material_efficiency": "Investigación de eficiencia de materiales"
       }
+    },
+    "entity": {
+      "placeholder": "Nombre de personaje, corporación o alianza",
+      "search": "Buscar",
+      "days": "{days} días",
+      "hint": "Busca un nombre para ver dónde ocurrieron sus bajas y pérdidas (de la base de datos de este sitio).",
+      "notFound": "Nombre no encontrado.",
+      "failed": "Sin datos: el backend debe estar accesible.",
+      "shown": "{name}: bajas o pérdidas en {count} sistemas.",
+      "incomplete": "Datos incompletos (supera el límite por petición o queda fuera de la cobertura)."
     }
   }
 }

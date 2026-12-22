@@ -19,7 +19,8 @@
       "sovCampaigns": "主权战役",
       "sovWindow": "主权脆弱窗口",
       "sovDevelopment": "主权发展指数",
-      "industry": "工业成本指数"
+      "industry": "工业成本指数",
+      "entity": "实体击杀"
     },
     "sov": {
       "npc": "NPC",
@@ -57,7 +58,9 @@
       "development": "发展指数",
       "developmentValue": "军事 {military}，工业 {industrial}，战略 {strategic}",
       "window": "脆弱窗口",
-      "windowActive": "枢纽正处于战役中"
+      "windowActive": "枢纽正处于战役中",
+      "entity": "该实体击杀 / 损失",
+      "entityValue": "击杀 {kills}，损失 {losses}"
     },
     "actions": {
       "from": "设为起点",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "时间效率研究",
         "researching_material_efficiency": "材料效率研究"
       }
+    },
+    "entity": {
+      "placeholder": "输入角色、军团或联盟名",
+      "search": "查询",
+      "days": "{days} 天",
+      "hint": "输入名字后查询，在图上看它的击杀和损失分布（本站击杀库）。",
+      "notFound": "找不到这个名字。",
+      "failed": "取不到数据：需要连接服务端。",
+      "shown": "{name}：{count} 个星系有击杀或损失。",
+      "incomplete": "数据不完整（超过单次上限或超出击杀库覆盖）。"
     }
   }
 }

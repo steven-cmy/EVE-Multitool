@@ -19,7 +19,8 @@
       "sovCampaigns": "主権キャンペーン",
       "sovWindow": "主権脆弱時間帯",
       "sovDevelopment": "主権開発指数",
-      "industry": "産業コスト指数"
+      "industry": "産業コスト指数",
+      "entity": "エンティティの活動"
     },
     "sov": {
       "npc": "NPC",
@@ -57,7 +58,9 @@
       "development": "開発指数",
       "developmentValue": "軍事 {military}、産業 {industrial}、戦略 {strategic}",
       "window": "脆弱時間帯",
-      "windowActive": "ハブはキャンペーン中"
+      "windowActive": "ハブはキャンペーン中",
+      "entity": "エンティティのキル / 損失",
+      "entityValue": "キル {kills}、損失 {losses}"
     },
     "actions": {
       "from": "出発地にする",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "時間効率研究",
         "researching_material_efficiency": "素材効率研究"
       }
+    },
+    "entity": {
+      "placeholder": "キャラクター、コーポレーション、アライアンスの名前",
+      "search": "検索",
+      "days": "{days}日",
+      "hint": "名前を検索すると、そのキルと損失の場所が表示されます（このサイトのキルデータベース）。",
+      "notFound": "名前が見つかりません。",
+      "failed": "データなし：バックエンドに接続できる必要があります。",
+      "shown": "{name}：{count} システムでキルまたは損失。",
+      "incomplete": "データが不完全です（1回の上限超過、またはカバー範囲外）。"
     }
   }
 }

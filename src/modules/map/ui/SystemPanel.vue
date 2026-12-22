@@ -75,6 +75,7 @@ import { formatCompactPrice } from '@/shared/price/format';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import type { SystemMark } from '../domain/marks';
+import type { EntitySystem } from '../domain/entityHeat';
 import type { SourceValues } from '../domain/sources';
 import type { Universe } from '../domain/universe';
 import RecentKills from './RecentKills.vue';
@@ -93,6 +94,8 @@ const props = defineProps<{
   period: KillPeriod;
   heat?: Heat;
   sources?: Partial<SourceValues>;
+  /** 当前选的角色、军团或联盟在各星系的击杀和损失 */
+  entity?: ReadonlyMap<number, EntitySystem>;
 }>();
 const emit = defineEmits<{
   select: [id: number];
@@ -185,6 +188,13 @@ const extraRows = computed<[string, string][]>(() => {
       sov.vulnerability
         ? `${date(sov.vulnerability.start)} – ${date(sov.vulnerability.end)}`
         : i18n.t('map.detail.windowActive'),
+    ]);
+  }
+  const own = props.entity?.get(id);
+  if (props.entity) {
+    rows.push([
+      i18n.t('map.detail.entity'),
+      i18n.t('map.detail.entityValue', { kills: own?.kills ?? 0, losses: own?.losses ?? 0 }),
     ]);
   }
   const costs = s.industry?.get(id);

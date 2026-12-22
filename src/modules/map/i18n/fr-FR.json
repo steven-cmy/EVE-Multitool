@@ -19,7 +19,8 @@
       "sovCampaigns": "Campagnes de souveraineté",
       "sovWindow": "Fenêtre de vulnérabilité",
       "sovDevelopment": "Développement de souveraineté",
-      "industry": "Indice de coût industriel"
+      "industry": "Indice de coût industriel",
+      "entity": "Activité d’une entité"
     },
     "sov": {
       "npc": "PNJ",
@@ -57,7 +58,9 @@
       "development": "Développement",
       "developmentValue": "Militaire {military}, industriel {industrial}, stratégique {strategic}",
       "window": "Fenêtre de vulnérabilité",
-      "windowActive": "Le hub est en campagne"
+      "windowActive": "Le hub est en campagne",
+      "entity": "Éliminations / pertes de l’entité",
+      "entityValue": "Éliminations {kills}, pertes {losses}"
     },
     "actions": {
       "from": "Partir d'ici",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "Recherche d’efficacité de temps",
         "researching_material_efficiency": "Recherche d’efficacité des matériaux"
       }
+    },
+    "entity": {
+      "placeholder": "Nom de personnage, corporation ou alliance",
+      "search": "Rechercher",
+      "days": "{days} jours",
+      "hint": "Cherchez un nom pour voir où ses éliminations et pertes ont eu lieu (base de données de ce site).",
+      "notFound": "Nom introuvable.",
+      "failed": "Aucune donnée : le serveur doit être joignable.",
+      "shown": "{name} : éliminations ou pertes dans {count} systèmes.",
+      "incomplete": "Données incomplètes (limite par requête dépassée ou hors couverture)."
     }
   }
 }

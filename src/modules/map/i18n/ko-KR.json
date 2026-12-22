@@ -19,7 +19,8 @@
       "sovCampaigns": "점령 캠페인",
       "sovWindow": "점령 취약 시간대",
       "sovDevelopment": "점령 개발 지수",
-      "industry": "산업 비용 지수"
+      "industry": "산업 비용 지수",
+      "entity": "개체 활동"
     },
     "sov": {
       "npc": "NPC",
@@ -57,7 +58,9 @@
       "development": "개발 지수",
       "developmentValue": "군사 {military}, 산업 {industrial}, 전략 {strategic}",
       "window": "취약 시간대",
-      "windowActive": "허브가 캠페인 중"
+      "windowActive": "허브가 캠페인 중",
+      "entity": "개체 격침 / 손실",
+      "entityValue": "격침 {kills}, 손실 {losses}"
     },
     "actions": {
       "from": "출발지로",
@@ -158,6 +161,16 @@
         "researching_time_efficiency": "시간 효율 연구",
         "researching_material_efficiency": "재료 효율 연구"
       }
+    },
+    "entity": {
+      "placeholder": "캐릭터, 코퍼레이션 또는 얼라이언스 이름",
+      "search": "검색",
+      "days": "{days}일",
+      "hint": "이름을 검색하면 해당 개체의 격침과 손실 위치를 볼 수 있습니다(이 사이트의 킬 데이터베이스).",
+      "notFound": "이름을 찾을 수 없습니다.",
+      "failed": "데이터 없음: 백엔드에 연결할 수 있어야 합니다.",
+      "shown": "{name}: {count}개 항성계에서 격침 또는 손실.",
+      "incomplete": "데이터가 불완전합니다(요청당 한도 초과 또는 범위 밖)."
     }
   }
 }

@@ -175,6 +175,12 @@ export const COLORINGS: Coloring[] = [
     ],
   },
   {
+    id: 'entity',
+    // 数值由页面按所选角色、军团或联盟给（EntityHeat），这里只管上色
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
+  },
+  {
     id: 'kills',
     needs: ['counts'],
     color: (s, { counts, scale }) => scaleColor(scale ?? [], counts?.get(s.id) ?? 0, DIM),

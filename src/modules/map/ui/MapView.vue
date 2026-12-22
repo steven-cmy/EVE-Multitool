@@ -23,6 +23,24 @@
             :aria-label="$t('map.color.variant')"
           />
         </label>
+        <template v-if="coloringID === 'entity'">
+          <n-input
+            v-model:value="entityText"
+            size="small"
+            class="entity-input"
+            :placeholder="$t('map.entity.placeholder')"
+            :aria-label="$t('map.entity.placeholder')"
+            @keyup.enter="searchEntity"
+          />
+          <n-button size="small" :loading="entityState === 'loading'" @click="searchEntity">{{
+            $t('map.entity.search')
+          }}</n-button>
+          <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
+            <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
+              $t('map.entity.days', { days })
+            }}</n-radio-button>
+          </n-radio-group>
+        </template>
         <template v-if="coloringID === 'kills'">
           <n-radio-group v-model:value="period" size="small" name="map-period">
             <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
@@ -47,6 +65,15 @@
       </p>
       <p v-if="coloringID === 'kills' && period === 1" class="muted">
         {{ $t('map.heat.oneHour') }}
+      </p>
+      <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
+        <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
+        <template v-else-if="entityState === 'notFound'">{{ $t('map.entity.notFound') }}</template>
+        <template v-else-if="entityState === 'failed'">{{ $t('map.entity.failed') }}</template>
+        <template v-else-if="entityState === 'ready' && entity">
+          {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
+          <span v-if="entity.incomplete" class="muted">{{ $t('map.entity.incomplete') }}</span>
+        </template>
       </p>
       <ul v-if="legend" class="legend">
         <li v-for="[color, text] in legend" :key="text">
@@ -78,6 +105,7 @@
                 :heat="heat"
                 :jumps="sourceValues.jumps"
                 :sources="sourceValues"
+                :entity="entity?.systems"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
                 @from="(id) => ((from = id), (tab = 'route'))"
@@ -242,7 +270,9 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateGraph } from '@/core/sde/gates';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
+import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel/domain/api';
 import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring';
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
@@ -254,6 +284,12 @@ import {
   planJumpRoute,
   systemsInRange,
 } from '../domain/jump';
+import {
+  ENTITY_WINDOWS,
+  loadEntityHeat,
+  type EntityHeat,
+  type EntityWindow,
+} from '../domain/entityHeat';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import { planRoute, type RouteMode } from '../domain/routing';
 import type { MapMode, MapSystem } from '../domain/types';
@@ -278,6 +314,13 @@ const { values: sourceValues, ensure: ensureSources } = useSources();
 const heat = shallowRef<Heat>();
 const heatFailed = ref(false);
 const marks = ref(loadMarks());
+
+const parseEntity = (value: string): EntityRef | undefined => {
+  const [kind, id] = value.split(':');
+  return (kind === 'character' || kind === 'corporation' || kind === 'alliance') && Number(id) > 0
+    ? { kind, id: Number(id) }
+    : undefined;
+};
 
 const query = (key: string) => {
   const value = current.query[key];
@@ -305,10 +348,20 @@ const shipID = ref<number | null>(Number(query('ship')) || null);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
 const playersOnly = ref(query('players') === '1');
 const variantQuery = ref(query('variant'));
+
+// 角色、军团或联盟的击杀热度：只有选中着色“实体”时才取
+const entityRef = shallowRef<EntityRef | undefined>(parseEntity(query('entity')));
+const entityDays = ref<EntityWindow>(
+  ENTITY_WINDOWS.find((d) => String(d) === query('edays')) ?? 30,
+);
+const entityText = ref('');
+const entityName = ref('');
+const entity = shallowRef<EntityHeat>();
+const entityState = ref<'idle' | 'loading' | 'ready' | 'notFound' | 'failed'>('idle');
 const skill = ref<number | null>(query('jdc') ? Number(query('jdc')) : 5);
 
 const urlState = [mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill];
-watch([...urlState, period, playersOnly, variantQuery], () => {
+watch([...urlState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
@@ -327,6 +380,10 @@ watch([...urlState, period, playersOnly, variantQuery], () => {
   put('period', period.value === 1 ? undefined : period.value);
   put('players', playersOnly.value ? 1 : undefined);
   put('variant', coloring.value.variants ? variant.value : undefined);
+  if (coloringID.value === 'entity' && entityRef.value) {
+    put('entity', `${entityRef.value.kind}:${entityRef.value.id}`);
+    put('edays', entityDays.value === 30 ? undefined : entityDays.value);
+  }
   router.replace({ query: next }).catch(() => undefined);
 });
 
@@ -367,7 +424,13 @@ const variantOptions = computed(() =>
     label: i18n.t(`map.variant.${coloring.value.id}.${v}`),
   })),
 );
-const layerValues = computed(() => coloring.value.values?.(sourceValues.value, variant.value));
+const layerValues = computed(() => {
+  if (coloring.value.id === 'entity') {
+    const systems = entity.value?.systems;
+    return systems && new Map([...systems].map(([id, s]) => [id, s.kills + s.losses]));
+  }
+  return coloring.value.values?.(sourceValues.value, variant.value);
+});
 const coloringData = computed<ColoringData>(() => {
   const values = layerValues.value;
   const positive = values ? [...values.values()].filter((v) => v > 0) : [];
@@ -574,6 +637,44 @@ const loadHeat = async () => {
   }
 };
 
+let entityTicket = 0;
+const loadEntity = async () => {
+  const ref = entityRef.value;
+  if (!ref) return;
+  const ticket = ++entityTicket;
+  entityState.value = 'loading';
+  try {
+    const [heat] = await Promise.all([
+      loadEntityHeat(ref, entityDays.value),
+      resolveEntityNames([ref.id]),
+    ]);
+    if (ticket !== entityTicket) return;
+    entity.value = heat;
+    entityName.value = getCachedEntityName(ref.id) ?? String(ref.id);
+    entityState.value = 'ready';
+  } catch {
+    if (ticket !== entityTicket) return;
+    entity.value = undefined;
+    entityState.value = 'failed';
+  }
+};
+const searchEntity = async () => {
+  const text = entityText.value.trim();
+  if (!text) return;
+  entityState.value = 'loading';
+  try {
+    const found = await resolveEntity(text);
+    // 同名时取第一个：联盟 > 军团 > 角色
+    const order = ['alliance', 'corporation', 'character'];
+    entityRef.value = [...found].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0]!;
+    await loadEntity();
+  } catch (error) {
+    entityState.value =
+      error instanceof IntelError && error.kind === 'notFound' ? 'notFound' : 'failed';
+  }
+};
+watch(entityDays, () => coloringID.value === 'entity' && void loadEntity());
+
 const loadDetail = () => {
   if (!selected.value) return;
   void ensureSources([
@@ -589,6 +690,7 @@ const loadDetail = () => {
 
 watch([mode, universe, graph], rebuild);
 watch(coloring, async (next) => {
+  if (next.id === 'entity' && entityRef.value && entityState.value === 'idle') void loadEntity();
   await loadNeeded(next.needs);
   paint();
 });
@@ -621,6 +723,7 @@ onMounted(async () => {
   }
   await load();
   rebuild();
+  if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
   await loadNeeded(coloring.value.needs);
   paint();
   loadDetail();
@@ -630,6 +733,9 @@ onBeforeUnmount(() => map?.dispose());
 </script>
 
 <style scoped>
+.entity-input {
+  width: 14rem;
+}
 .toolbar {
   display: flex;
   flex-wrap: wrap;
