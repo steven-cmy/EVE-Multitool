@@ -21,7 +21,11 @@
       "sovDevelopment": "점령 개발 지수",
       "industry": "산업 비용 지수",
       "entity": "개체 활동",
-      "mine": "내 자산"
+      "mine": "내 자산",
+      "planetTypes": "행성 유형",
+      "activity": "최근 1시간 활동",
+      "killValue": "격침 손실 가치",
+      "killTrend": "격침 추세"
     },
     "sov": {
       "npc": "NPC",
@@ -62,7 +66,8 @@
       "window": "취약 시간대",
       "windowActive": "허브가 캠페인 중",
       "entity": "개체 격침 / 손실",
-      "entityValue": "격침 {kills}, 손실 {losses}"
+      "entityValue": "격침 {kills}, 손실 {losses}",
+      "openBattleReport": "이 항성계를 전투 보고서로 열기 (24시간)"
     },
     "actions": {
       "from": "출발지로",
@@ -170,7 +175,28 @@
         "jobs": "산업 작업",
         "planets": "PI 식민지",
         "clones": "클론",
-        "contracts": "진행 중 계약"
+        "contracts": "진행 중 계약",
+        "assetValue": "자산 가치"
+      },
+      "planetTypes": {
+        "temperate": "온대",
+        "ice": "얼음",
+        "gas": "가스",
+        "oceanic": "해양",
+        "lava": "용암",
+        "barren": "불모",
+        "storm": "폭풍",
+        "plasma": "플라즈마"
+      },
+      "activity": {
+        "ships": "함선 격침",
+        "pods": "캡슐 격침",
+        "npc": "NPC 격침",
+        "jumps": "점프 수"
+      },
+      "killValue": {
+        "24": "24시간",
+        "168": "7일"
       }
     },
     "entity": {
@@ -198,7 +224,9 @@
         "server": "{name}: ESI를 일시적으로 사용할 수 없습니다.",
         "network": "{name}: ESI에 연결할 수 없습니다.",
         "http": "{name}: ESI가 요청을 거부했습니다."
-      }
+      },
+      "summaryValue": "{systems}개 항성계에 약 {total} ISK",
+      "unplacedValue": "약 {count} ISK는 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다."
     }
   }
 }

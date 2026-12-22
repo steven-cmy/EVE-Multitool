@@ -9,8 +9,11 @@ import { ESI_BASE, TENANT } from '@/core/esi/constants';
 import { getCharacterLocation } from '@/core/esi/location';
 import { esiFetch } from '@/core/esi/rateLimit';
 import { getStructureSystem } from '@/core/esi/structureMarket';
+import { loadMarketPrices } from './activity';
 import {
   assetLocations,
+  HOLDING_MIN_REFRESH_MS,
+  type AssetLike,
   HOLDING_SCOPE,
   isStationID,
   isStructureLocation,
@@ -113,6 +116,28 @@ const request = (characterId: number, kind: HoldingKind) => ({
   scope: HOLDING_SCOPE[kind],
 });
 
+interface AssetRow extends AssetLike {
+  type_id: number;
+  quantity: number;
+}
+
+/** 资产和估值共用一次读取：同一角色 10 分钟内只下载一次（资产接口本身缓存 1 小时） */
+const assetRows = new Map<number, { at: number; rows: Promise<AssetRow[]> }>();
+const loadAssetRows = (characterId: number): Promise<AssetRow[]> => {
+  const hit = assetRows.get(characterId);
+  if (hit && Date.now() - hit.at < HOLDING_MIN_REFRESH_MS.assets) return hit.rows;
+  const rows = esiAuthedPages<AssetRow>(
+    `/characters/${characterId}/assets/`,
+    request(characterId, 'assets'),
+    (row) => row.item_id,
+  ).catch((error) => {
+    assetRows.delete(characterId);
+    throw error;
+  });
+  assetRows.set(characterId, { at: Date.now(), rows });
+  return rows;
+};
+
 export async function loadHolding(characterId: number, kind: HoldingKind): Promise<HoldingResult> {
   const base = `/characters/${characterId}`;
   switch (kind) {
@@ -124,14 +149,16 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
         updatedAt: Date.now(),
       };
     }
-    case 'assets': {
-      const rows = await esiAuthedPages<{
-        item_id: number;
-        location_id: number;
-        location_type: string;
-        location_flag: string;
-      }>(`${base}/assets/`, request(characterId, kind), (row) => row.item_id);
-      return finish(characterId, assetLocations(rows));
+    case 'assets':
+      return finish(characterId, assetLocations(await loadAssetRows(characterId)));
+    case 'assetValue': {
+      const [rows, prices] = await Promise.all([loadAssetRows(characterId), loadMarketPrices()]);
+      // 价格表里没有的（蓝图拷贝等）按 0 算；估值只是量级参考
+      const value = (row: AssetLike) => {
+        const asset = row as AssetRow;
+        return Math.round(asset.quantity * (prices.get(asset.type_id) ?? 0));
+      };
+      return finish(characterId, { ...assetLocations(rows, value), lost: 0 });
     }
     case 'orders': {
       const { data } = await esiAuthedGet<{ location_id: number }[]>(

@@ -40,6 +40,9 @@
         $t('map.actions.avoid')
       }}</n-button>
     </n-space>
+    <router-link class="br-link" :to="battleReport">{{
+      $t('map.detail.openBattleReport')
+    }}</router-link>
     <SendWaypoints :targets="[system.id]" single />
     <div class="mark">
       <n-input
@@ -109,6 +112,24 @@ const emit = defineEmits<{
   mark: [id: number, mark: SystemMark | undefined];
 }>();
 const i18n = useI18n();
+
+/** 把这个星系最近 24 小时带进战报页（战报页接受 systems、from、to） */
+const battleReport = computed(() => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = (ms: number) => {
+    const d = new Date(ms);
+    return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`;
+  };
+  const now = Date.now();
+  return {
+    name: 'battle-report',
+    query: {
+      systems: String(props.systemId ?? ''),
+      from: stamp(now - 24 * 3_600_000),
+      to: stamp(now),
+    },
+  };
+});
 
 const system = computed(() =>
   props.systemId ? props.universe.systems.get(props.systemId) : undefined,
@@ -195,7 +216,12 @@ const extraRows = computed<[string, string][]>(() => {
   }
   for (const [kind, totals] of Object.entries(props.mine ?? {})) {
     const row = totals?.get(id);
-    if (row) rows.push([i18n.t(`map.variant.mine.${kind}`), String(row.total)]);
+    if (row) {
+      rows.push([
+        i18n.t(`map.variant.mine.${kind}`),
+        kind === 'assetValue' ? formatCompactPrice(row.total) : String(row.total),
+      ]);
+    }
   }
   const own = props.entity?.get(id);
   if (props.entity) {

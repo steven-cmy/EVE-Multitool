@@ -37,12 +37,21 @@
       </table>
       <p v-for="line in problems" :key="line" role="alert">{{ line }}</p>
       <p v-if="holdings.unplaced(variant)" class="muted">
-        {{ $t('map.mine.unplaced', { count: holdings.unplaced(variant) }) }}
+        {{
+          $t(variant === 'assetValue' ? 'map.mine.unplacedValue' : 'map.mine.unplaced', {
+            count:
+              variant === 'assetValue'
+                ? formatCompactPrice(holdings.unplaced(variant))
+                : holdings.unplaced(variant),
+          })
+        }}
       </p>
       <ol v-if="top.length" class="top">
         <li v-for="row in top" :key="row.id">
           <button type="button" class="link" @click="emit('select', row.id)">{{ row.name }}</button>
-          <span class="num">{{ row.total }}</span>
+          <span class="num">{{
+            variant === 'assetValue' ? formatCompactPrice(row.total) : row.total
+          }}</span>
           <span class="muted">{{ row.who }}</span>
         </li>
       </ol>
@@ -61,6 +70,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { SCOPE_STRUCTURES } from '@/core/esi/scopes';
+import { formatCompactPrice } from '@/shared/price/format';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { HOLDING_KINDS, HOLDING_SCOPE, type HoldingKind } from '../domain/holdings';
 import type { Universe } from '../domain/universe';
@@ -86,7 +96,10 @@ const summary = (kind: HoldingKind) => {
   if (!props.holdings.authorized(kind).length) return '—';
   let sum = 0;
   for (const row of totals.values()) sum += row.total;
-  return i18n.t('map.mine.summary', { total: sum, systems: totals.size });
+  return i18n.t(kind === 'assetValue' ? 'map.mine.summaryValue' : 'map.mine.summary', {
+    total: kind === 'assetValue' ? formatCompactPrice(sum) : sum,
+    systems: totals.size,
+  });
 };
 
 /** 读取失败的角色和原因（只列当前选的这种数据） */

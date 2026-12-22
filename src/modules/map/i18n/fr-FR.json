@@ -21,7 +21,11 @@
       "sovDevelopment": "Développement de souveraineté",
       "industry": "Indice de coût industriel",
       "entity": "Activité d’une entité",
-      "mine": "Mes biens"
+      "mine": "Mes biens",
+      "planetTypes": "Types de planète",
+      "activity": "Activité de la dernière heure",
+      "killValue": "Valeur des pertes",
+      "killTrend": "Tendance des éliminations"
     },
     "sov": {
       "npc": "PNJ",
@@ -62,7 +66,8 @@
       "window": "Fenêtre de vulnérabilité",
       "windowActive": "Le hub est en campagne",
       "entity": "Éliminations / pertes de l’entité",
-      "entityValue": "Éliminations {kills}, pertes {losses}"
+      "entityValue": "Éliminations {kills}, pertes {losses}",
+      "openBattleReport": "Ouvrir ce système dans le rapport de bataille (24 h)"
     },
     "actions": {
       "from": "Partir d'ici",
@@ -170,7 +175,28 @@
         "jobs": "Travaux industriels",
         "planets": "Colonies PI",
         "clones": "Clones",
-        "contracts": "Contrats en cours"
+        "contracts": "Contrats en cours",
+        "assetValue": "Valeur des actifs"
+      },
+      "planetTypes": {
+        "temperate": "Tempéré",
+        "ice": "Glace",
+        "gas": "Gazeuse",
+        "oceanic": "Océanique",
+        "lava": "Lave",
+        "barren": "Aride",
+        "storm": "Tempête",
+        "plasma": "Plasma"
+      },
+      "activity": {
+        "ships": "Vaisseaux détruits",
+        "pods": "Capsules détruites",
+        "npc": "Éliminations NPC",
+        "jumps": "Sauts"
+      },
+      "killValue": {
+        "24": "24 heures",
+        "168": "7 jours"
       }
     },
     "entity": {
@@ -198,7 +224,9 @@
         "server": "{name} : ESI temporairement indisponible.",
         "network": "{name} : ESI injoignable.",
         "http": "{name} : ESI a refusé la requête."
-      }
+      },
+      "summaryValue": "environ {total} ISK dans {systems} systèmes",
+      "unplacedValue": "Environ {count} ISK de plus n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés."
     }
   }
 }

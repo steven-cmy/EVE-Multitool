@@ -21,7 +21,11 @@
       "sovDevelopment": "Sovereignty development",
       "industry": "Industry cost index",
       "entity": "Entity activity",
-      "mine": "My holdings"
+      "mine": "My holdings",
+      "planetTypes": "Planet types",
+      "activity": "Last-hour activity",
+      "killValue": "Kill loss value",
+      "killTrend": "Kill trend"
     },
     "sov": {
       "npc": "NPC",
@@ -62,7 +66,8 @@
       "window": "Vulnerability window",
       "windowActive": "Hub is in a campaign",
       "entity": "Entity kills / losses",
-      "entityValue": "Kills {kills}, losses {losses}"
+      "entityValue": "Kills {kills}, losses {losses}",
+      "openBattleReport": "Open this system in Battle Report (24 h)"
     },
     "actions": {
       "from": "Start here",
@@ -170,7 +175,28 @@
         "jobs": "Industry jobs",
         "planets": "PI colonies",
         "clones": "Clones",
-        "contracts": "Open contracts"
+        "contracts": "Open contracts",
+        "assetValue": "Asset value"
+      },
+      "planetTypes": {
+        "temperate": "Temperate",
+        "ice": "Ice",
+        "gas": "Gas",
+        "oceanic": "Oceanic",
+        "lava": "Lava",
+        "barren": "Barren",
+        "storm": "Storm",
+        "plasma": "Plasma"
+      },
+      "activity": {
+        "ships": "Ship kills",
+        "pods": "Pod kills",
+        "npc": "NPC kills",
+        "jumps": "Jumps"
+      },
+      "killValue": {
+        "24": "24 hours",
+        "168": "7 days"
       }
     },
     "entity": {
@@ -198,7 +224,9 @@
         "server": "{name}: ESI is temporarily unavailable.",
         "network": "{name}: cannot reach ESI.",
         "http": "{name}: ESI rejected the request."
-      }
+      },
+      "summaryValue": "about {total} ISK in {systems} systems",
+      "unplacedValue": "About {count} ISK more could not be placed in a system (for example private structures you cannot read), so it is not drawn."
     }
   }
 }

@@ -15,6 +15,7 @@ import {
 export const HOLDING_KINDS = [
   'location',
   'assets',
+  'assetValue',
   'orders',
   'jobs',
   'planets',
@@ -27,6 +28,7 @@ export type HoldingKind = (typeof HOLDING_KINDS)[number];
 export const HOLDING_SCOPE: Record<HoldingKind, string> = {
   location: SCOPE_LOCATION,
   assets: SCOPE_ASSETS,
+  assetValue: SCOPE_ASSETS,
   orders: SCOPE_CHARACTER_ORDERS,
   jobs: SCOPE_JOBS,
   planets: SCOPE_PLANETS,
@@ -39,6 +41,7 @@ const MINUTE = 60_000;
 export const HOLDING_MIN_REFRESH_MS: Record<HoldingKind, number> = {
   location: MINUTE,
   assets: 10 * MINUTE,
+  assetValue: 10 * MINUTE,
   orders: 5 * MINUTE,
   jobs: 5 * MINUTE,
   planets: 10 * MINUTE,
@@ -75,7 +78,11 @@ export interface AssetLike {
  * 资产归到最外层的位置（空间站、建筑或星系）：放在舰船或容器里的东西随它所在的位置走。
  * 返回 位置 ID → 条数；链条断了（父资产不在列表里）的算 `lost`。
  */
-export function assetLocations(rows: readonly AssetLike[]): {
+export function assetLocations(
+  rows: readonly AssetLike[],
+  /** 每条资产算多少（默认 1 条；估值时传 数量×单价） */
+  weight: (row: AssetLike) => number = () => 1,
+): {
   locations: Map<number, number>;
   lost: number;
 } {
@@ -96,7 +103,7 @@ export function assetLocations(rows: readonly AssetLike[]): {
       lost++;
       continue;
     }
-    locations.set(top.location_id, (locations.get(top.location_id) ?? 0) + 1);
+    locations.set(top.location_id, (locations.get(top.location_id) ?? 0) + weight(row));
   }
   return { locations, lost };
 }
