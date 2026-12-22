@@ -272,7 +272,7 @@ import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel/domain/api';
+import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
 import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring';
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';

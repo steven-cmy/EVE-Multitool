@@ -3,8 +3,7 @@
  * 数据来自本站击杀库（后端 `/v1/kills/entity`），后端不可用时拿不到。
  */
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
-import { killsCoverage, loadOwnKills, type EntityRef } from '@/modules/intel/domain/api';
-import { killedBy, type Field } from '@/modules/intel/domain/stats';
+import { killedBy, killsCoverage, loadOwnKills, type EntityRef, type Field } from '@/modules/intel';
 
 export const ENTITY_WINDOWS = [7, 30, 90] as const;
 export type EntityWindow = (typeof ENTITY_WINDOWS)[number];
