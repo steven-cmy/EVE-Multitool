@@ -18,7 +18,7 @@
           :to="{ name: 'types-showinfo', params: { typeid: row.skillID } }"
           class="skill-name"
         >
-          {{ row.name }}
+          {{ row.name }}<TypeIdTag :type-id="row.skillID" />
         </RouterLink>
         <span class="skill-level num">
           <template v-if="row.trained !== undefined">
@@ -49,6 +49,7 @@ import {
 } from '@/core/sde';
 import { romanLevel } from '@/core/sde/format';
 import { skillLevels } from '@/core/esi/characterData';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import { useCharacterStore } from '@/modules/character';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useTokenStore } from '@/core/sso/TokenStore';

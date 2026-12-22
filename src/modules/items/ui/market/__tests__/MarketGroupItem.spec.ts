@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import MarketGroupItem from '../MarketGroupItem.vue';
 
+const getType = vi.hoisted(() =>
+  vi.fn(async (id: number) => ({ typeID: id, name: { en: 'Thing' }, published: true })),
+);
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
-  getType: async (id: number) => ({ typeID: id, name: { en: 'Thing' }, published: true }),
+  getType,
 }));
 vi.mock('@/core/capabilities/prices', async (original) => ({
   ...(await original<typeof import('@/core/capabilities/prices')>()),
@@ -29,10 +32,35 @@ const mountItem = (props: Record<string, unknown>) =>
     },
   });
 
+/** 行停留一小段时间后才请求描述和价格 */
+const settle = async () => {
+  await vi.advanceTimersByTimeAsync(200);
+  await flushPromises();
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  getType.mockClear();
+});
+afterEach(() => vi.useRealTimers());
+
 describe('分组列表项', () => {
+  it('快速滚过的行不发请求，停留后才取', async () => {
+    const passed = mountItem({ typeId: 34, name: '三钛合金' });
+    expect(passed.find('.group-item-name').text()).toContain('三钛合金');
+    await vi.advanceTimersByTimeAsync(50);
+    passed.unmount();
+    await settle();
+    expect(getType).not.toHaveBeenCalled();
+
+    mountItem({ typeId: 34, name: '三钛合金' });
+    await settle();
+    expect(getType).toHaveBeenCalledWith(34);
+  });
+
   it('三个按钮分别打开详情的描述、对比、市场标签，第三个叫“市场”', async () => {
     const wrapper = mountItem({ typeId: 34 });
-    await flushPromises();
+    await settle();
 
     const buttons = wrapper.findAll('button.group-btn');
     expect(buttons.map((button) => button.text())).toEqual([
@@ -46,7 +74,7 @@ describe('分组列表项', () => {
 
   it('名称和图标链到详情的描述标签，最优价链到市场标签并把范围切到星系', async () => {
     const wrapper = mountItem({ typeId: 34 });
-    await flushPromises();
+    await settle();
     const market = useMarketStore();
     market.setMode('region');
 
@@ -61,13 +89,13 @@ describe('分组列表项', () => {
 
   it('没有对比标签的物品，对比按钮置灰', async () => {
     const wrapper = mountItem({ typeId: 34 });
-    await flushPromises();
+    await settle();
     expect(wrapper.findAll('button.group-btn')[1]!.attributes('disabled')).toBeDefined();
   });
 
   it('分组项整行是链接，没有按钮', async () => {
     const wrapper = mountItem({ group: { to: { name: 'market-group' }, name: '舰船', description: '说明' } });
-    await flushPromises();
+    await settle();
 
     expect(wrapper.find('.group-item-name').text()).toBe('舰船');
     expect(wrapper.findAll('button.group-btn')).toHaveLength(0);

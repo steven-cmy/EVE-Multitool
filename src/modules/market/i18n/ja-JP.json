@@ -264,7 +264,7 @@
       "snapshotTitle": "EVE Ref のスナップショット（リアルタイムではありません）",
       "structureIn": "プレイヤー建造物 · {system}",
       "npcTag": "NPC",
-      "npcTitle": "NPC の常設注文（期限なし）"
+      "npcTitle": "NPC の注文（期間 365 日。プレイヤーの注文は最長 90 日）"
     },
     "universeLive": "リアルタイム：{count} リージョン（約 {minutes} 分前）",
     "universeSnapshot": "スナップショット：{count} リージョン（約 {minutes} 分前）",

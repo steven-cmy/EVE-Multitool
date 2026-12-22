@@ -8,8 +8,9 @@ use crate::layout::{BADGE_CATALOG, BADGE_SETS, BASE_STYLE, DEFAULT_STYLE, SIZES,
 const REPO: &str = "https://github.com/steven-cmy/EVE-Multitool";
 const MAX_ENTRIES: u32 = 16;
 
-/// 图片响应的缓存头：图标只在游戏更新后才变，长期缓存；改版后边缘缓存清一次即可。
-pub const IMAGE_CACHE: &str = "public, max-age=2592000, immutable";
+/// 图片响应的缓存头：30 天内浏览器都直接用本地缓存显示；超过一天的会同时在后台取一次新的，
+/// 所以游戏更新换了图标，再看一次就是新图。地址里没有版本号，不能用 `immutable`：那样旧图会一直留到过期。
+pub const IMAGE_CACHE: &str = "public, max-age=86400, stale-while-revalidate=2592000";
 /// JSON 和接口描述的缓存头（内容会随版本变，不能放太久）。
 pub const JSON_CACHE: &str = "public, max-age=3600";
 
@@ -96,7 +97,7 @@ pub fn openapi(server_url: &str) -> Value {
                 "EVE Online item icons by type ID, plus the game's badges as separate images. Styles: {} (default {DEFAULT_STYLE}). Sizes: {}. \
                  Custom badge combinations (overlays, add) work on the {BASE_STYLE} style only. \
                  Errors are one line of plain text with the HTTP status. \
-                 Responses allow any origin and are meant to be cached for a long time (public, max-age=2592000, immutable). \
+                 Responses allow any origin and are meant to be cached for a long time (public, max-age=86400, stale-while-revalidate=2592000). \
                  Icons are CCP's assets used under the EVE Online Developer License Agreement (https://developers.eveonline.com/license-agreement): non-commercial use only. \
                  EVE Online, the EVE logo and all related images are registered trademarks or property of CCP hf.",
                 STYLES.join(", "),

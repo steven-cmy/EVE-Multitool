@@ -5,7 +5,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import LazyRow from '@/modules/items/ui/LazyRow.vue';
+import { typeIconUrl } from '@/shared/type/iconUrl';
+import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
 import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 
 const props = defineProps({
@@ -102,11 +103,9 @@ watch(showUnpublished, (value) => {
         </div>
       </div>
       <div v-else-if="typeIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
-      <div v-else class="data-list">
-        <LazyRow v-for="id in typeIds" :key="id">
-          <MarketGroupItem :type-id="id" @select="openType" />
-        </LazyRow>
-      </div>
+      <BrowserList v-else :ids="typeIds" :icon-url="typeIconUrl">
+        <template #default="{ id }"><MarketGroupItem :type-id="id" @select="openType" /></template>
+      </BrowserList>
     </section>
   </ItemBrowserLayout>
 </template>

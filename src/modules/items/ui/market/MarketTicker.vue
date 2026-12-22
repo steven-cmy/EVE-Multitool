@@ -85,7 +85,7 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
 </script>
 
 <template>
-  <!-- 贴在市场浏览器自己的底部（右侧内容区的下沿），不是整个页面的底部 -->
+  <!-- 市场浏览器外壳（ItemBrowserLayout）的最后一行，横跨左树和右侧内容 -->
   <div v-if="entries.length" class="ticker" role="marquee" :aria-label="i18n.t('marketBrowser.ticker')">
     <div class="ticker-track" :style="{ animationDuration: duration }">
       <template v-for="copy in 2" :key="copy">
@@ -111,10 +111,7 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
 
 <style scoped>
 .ticker {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  margin-top: var(--s5);
+  min-width: 0;
   height: 30px;
   overflow: hidden;
   border-top: 1px solid var(--line);

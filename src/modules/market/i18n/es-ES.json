@@ -264,7 +264,7 @@
       "snapshotTitle": "Instantánea de EVE Ref, no en tiempo real",
       "structureIn": "Estructura de jugador · {system}",
       "npcTag": "NPC",
-      "npcTitle": "Orden permanente de NPC (no caduca)"
+      "npcTitle": "Orden de NPC (duración de 365 días; las de jugadores, 90 como máximo)"
     },
     "universeLive": "en vivo: {count} regiones (hace unos {minutes} min)",
     "universeSnapshot": "instantánea: {count} regiones (hace unos {minutes} min)",

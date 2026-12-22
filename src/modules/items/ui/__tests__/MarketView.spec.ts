@@ -10,13 +10,16 @@ import MarketView from '../MarketView.vue';
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
   getMarketGroup: async () => ({ marketGroupID: 1, hasTypes: true, name: { en: 'Group' } }),
-  getMarketGroupPath: async () => [],
   getRepresentativeTypes: async () => ({ byMarketGroup: new Map() }),
+  // 60 个在分组 1，1 个在别的分组
+  getSearchRowMap: async () =>
+    new Map(
+      Array.from({ length: 61 }, (_, index) => [
+        index + 1,
+        [index + 1, `Item ${index + 1}`, '', 1, index < 60 ? 1 : 2],
+      ]),
+    ),
   getType: async (id: number) => ({ typeID: id, published: true }),
-}));
-vi.mock('@/core/capabilities/prices', async (original) => ({
-  ...(await original<typeof import('@/core/capabilities/prices')>()),
-  getMarketGroupTypeIds: async () => Array.from({ length: 60 }, (_, index) => index + 1),
 }));
 
 const mountView = async () => {
@@ -32,9 +35,12 @@ const mountView = async () => {
       components: { NTabs, NTabPane },
       stubs: {
         ItemBrowserLayout: { template: '<div><slot /></div>' },
-        LazyRow: { template: '<div class="lazy-stub"><slot /></div>' },
+        BrowserList: {
+          props: ['ids'],
+          template: '<div class="list-stub"><div v-for="id in ids" :key="id"><slot :id="id" /></div></div>',
+        },
         MarketGroupItem: true,
-        MarketTicker: true,
+        SystemSelect: true,
         TypeAttributes: true,
       },
     },
@@ -44,18 +50,18 @@ const mountView = async () => {
 };
 
 describe('市场浏览器', () => {
-  it('进入分组默认显示分组标签，条目全部渲染且不分页', async () => {
+  it('进入分组默认显示分组标签，列出该分组的全部物品且不分页', async () => {
     const wrapper = await mountView();
 
     expect(wrapper.findAll('market-group-item-stub')).toHaveLength(60);
     expect(wrapper.findComponent(NPagination).exists()).toBe(false);
   });
 
-  it('有详情和分组两个标签，页面带滚动价格条', async () => {
+  it('有详情和分组两个标签', async () => {
     const wrapper = await mountView();
 
     const labels = wrapper.findAll('.n-tabs-tab').map((tab) => tab.text());
     expect(labels).toEqual([i18n.global.t('marketBrowser.tabDetails'), i18n.global.t('marketBrowser.tabGroups')]);
-    expect(wrapper.find('market-ticker-stub').exists()).toBe(true);
+
   });
 });

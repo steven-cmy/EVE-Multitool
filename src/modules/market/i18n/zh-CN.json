@@ -264,7 +264,7 @@
       "snapshotTitle": "EVE Ref 快照，非实时",
       "structureIn": "玩家建筑 · {system}",
       "npcTag": "NPC",
-      "npcTitle": "NPC 常驻单（不会过期）"
+      "npcTitle": "NPC 单（有效期 365 天；玩家单最多 90 天）"
     },
     "universeLive": "实时：{count} 个星域（约 {minutes} 分钟前）",
     "universeSnapshot": "快照：{count} 个星域（约 {minutes} 分钟前）",

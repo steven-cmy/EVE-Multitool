@@ -264,7 +264,7 @@
       "snapshotTitle": "EVE-Ref-Abbild, nicht live",
       "structureIn": "Spielerstruktur · {system}",
       "npcTag": "NPC",
-      "npcTitle": "NPC-Dauerauftrag (läuft nie ab)"
+      "npcTitle": "NPC-Auftrag (365 Tage Laufzeit; Spieleraufträge höchstens 90 Tage)"
     },
     "universeLive": "live: {count} Regionen (vor etwa {minutes} Min.)",
     "universeSnapshot": "Abbild: {count} Regionen (vor etwa {minutes} Min.)",

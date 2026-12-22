@@ -264,7 +264,7 @@
       "snapshotTitle": "EVE Ref 스냅샷, 실시간 아님",
       "structureIn": "플레이어 구조물 · {system}",
       "npcTag": "NPC",
-      "npcTitle": "NPC 상시 주문(만료되지 않음)"
+      "npcTitle": "NPC 주문(기간 365일, 플레이어 주문은 최대 90일)"
     },
     "universeLive": "실시간: {count}개 지역 (약 {minutes}분 전)",
     "universeSnapshot": "스냅샷: {count}개 지역 (약 {minutes}분 전)",

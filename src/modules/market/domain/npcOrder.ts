@@ -1,14 +1,11 @@
 import type { MarketOrder } from '@/core/capabilities/prices/stats';
 
-const DAY_MS = 86_400_000;
+/** 玩家挂单可选的最长有效期（天） */
+const MAX_PLAYER_DURATION = 90;
 
 /**
- * NPC 的常驻单：ESI 只返回有效的订单，玩家的单过了 `issued + duration` 就会消失，
- * 所以到期时间早已过去却仍在列表里的，只能是 NPC 的常驻单。留一天的时间误差。
- * 订单快照里的单、合同行不判断。
+ * NPC 的单有效期是 365 天，玩家的单最多 90 天。
+ * 订单快照带同样的字段，一样判断；合同行的“有效期”是合同自己的，不算。
  */
-export const isNpcOrder = (order: MarketOrder, now = Date.now()): boolean => {
-  if (order.snapshot || order.contract || !order.issued || !order.duration) return false;
-  const expires = new Date(order.issued).getTime() + order.duration * DAY_MS;
-  return Number.isFinite(expires) && expires < now - DAY_MS;
-};
+export const isNpcOrder = (order: MarketOrder): boolean =>
+  !order.contract && (order.duration ?? 0) > MAX_PLAYER_DURATION;
