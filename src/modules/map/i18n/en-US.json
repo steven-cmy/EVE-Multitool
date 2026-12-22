@@ -12,7 +12,14 @@
       "security": "Security",
       "region": "Region",
       "sovereignty": "Sovereignty",
-      "kills": "Kills"
+      "kills": "Kills",
+      "variant": "Option",
+      "incursions": "Incursions",
+      "factionWarfare": "Faction warfare",
+      "sovCampaigns": "Sovereignty campaigns",
+      "sovWindow": "Sovereignty vulnerability window",
+      "sovDevelopment": "Sovereignty development",
+      "industry": "Industry cost index"
     },
     "sov": {
       "npc": "NPC",
@@ -40,7 +47,17 @@
       "noKills": "No kills in the last 24 hours.",
       "killCount": "{count} kills",
       "heat": "Kills, {period}",
-      "heatValue": "{kills} ({players} by players), {value} ISK lost"
+      "heatValue": "{kills} ({players} by players), {value} ISK lost",
+      "incursion": "Incursion",
+      "incursionValue": "{role}, {state}, influence {influence}%",
+      "fw": "Faction warfare",
+      "fwValue": "Owner {owner}, occupier {occupier}, {state}, victory points {points} / {threshold}",
+      "campaign": "Sovereignty campaign",
+      "campaignValue": "{type}, starts {start}",
+      "development": "Development",
+      "developmentValue": "Military {military}, industrial {industrial}, strategic {strategic}",
+      "window": "Vulnerability window",
+      "windowActive": "Hub is in a campaign"
     },
     "actions": {
       "from": "Start here",
@@ -102,6 +119,45 @@
       "oneHour": "Last hour counts ships and pods as reported by ESI.",
       "unavailable": "24-hour and 7-day data need the server, which is not available right now.",
       "partial": "The server only has complete data since {since}."
+    },
+    "incursion": {
+      "staging": "Staging system",
+      "infested": "Infested system",
+      "none": "No incursion"
+    },
+    "fw": {
+      "caldari": "Caldari",
+      "minmatar": "Minmatar",
+      "amarr": "Amarr",
+      "gallente": "Gallente",
+      "dimNote": "Dark: uncontested"
+    },
+    "campaign": {
+      "tcu_defense": "TCU defense",
+      "ihub_defense": "Sov hub defense",
+      "station_defense": "Station defense",
+      "station_freeport": "Station freeport"
+    },
+    "window": {
+      "now": "Vulnerable now / in campaign",
+      "soon6": "Within 6 hours",
+      "soon24": "Within 24 hours",
+      "later": "After 24 hours"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "Military",
+        "industrial": "Industrial",
+        "strategic": "Strategic"
+      },
+      "industry": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reaction",
+        "copying": "Copying",
+        "invention": "Invention",
+        "researching_time_efficiency": "Time efficiency research",
+        "researching_material_efficiency": "Material efficiency research"
+      }
     }
   }
 }

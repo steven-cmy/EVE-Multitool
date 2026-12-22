@@ -11,11 +11,11 @@ const COLORS = ['#f5f07a', '#ffc21a', '#ff7a1a', '#ff2d2d', '#ff4fd8'];
 const QUANTILES = [0.5, 0.75, 0.9, 0.98];
 
 /** 从小到大的分档；没有任何击杀时为空 */
-export function killScale(values: Iterable<number>): ScaleStep[] {
+export function killScale(values: Iterable<number>, floor = 1): ScaleStep[] {
   const sorted = [...values].filter((v) => v > 0).sort((a, b) => a - b);
   if (!sorted.length) return [];
   const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!;
-  const mins = [...new Set([1, ...QUANTILES.map(at)])].sort((a, b) => a - b);
+  const mins = [...new Set([floor, ...QUANTILES.map(at)])].sort((a, b) => a - b);
   return mins.map((min, i) => ({ min, color: COLORS[i]! }));
 }
 
@@ -32,3 +32,9 @@ export const scaleLegend = (steps: ScaleStep[]): [string, string][] =>
     if (next === undefined) return [step.color, `≥${step.min}`];
     return [step.color, next - 1 > step.min ? `${step.min}–${next - 1}` : String(step.min)];
   });
+
+/** 连续值（成本指数等）的分档：按正值的分位数，图例只写下限 */
+export const valueLegend = (
+  steps: ScaleStep[],
+  format: (value: number) => string,
+): [string, string][] => steps.map((step) => [step.color, `≥${format(step.min)}`]);

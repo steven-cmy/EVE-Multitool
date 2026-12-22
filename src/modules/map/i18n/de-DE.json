@@ -12,7 +12,14 @@
       "security": "Sicherheitsstatus",
       "region": "Region",
       "sovereignty": "Souveränität",
-      "kills": "Abschüsse"
+      "kills": "Abschüsse",
+      "variant": "Option",
+      "incursions": "Einfälle",
+      "factionWarfare": "Fraktionskrieg",
+      "sovCampaigns": "Souveränitätskampagnen",
+      "sovWindow": "Verwundbarkeitsfenster",
+      "sovDevelopment": "Souveränitätsentwicklung",
+      "industry": "Industriekostenindex"
     },
     "sov": {
       "npc": "NPC",
@@ -40,7 +47,17 @@
       "noKills": "Keine Abschüsse in den letzten 24 Stunden.",
       "killCount": "{count} Abschüsse",
       "heat": "Abschüsse, {period}",
-      "heatValue": "{kills} ({players} durch Spieler), {value} ISK verloren"
+      "heatValue": "{kills} ({players} durch Spieler), {value} ISK verloren",
+      "incursion": "Einfall",
+      "incursionValue": "{role}, {state}, Einfluss {influence}%",
+      "fw": "Fraktionskrieg",
+      "fwValue": "Besitzer {owner}, Besatzer {occupier}, {state}, Siegpunkte {points} / {threshold}",
+      "campaign": "Souveränitätskampagne",
+      "campaignValue": "{type}, Start {start}",
+      "development": "Entwicklung",
+      "developmentValue": "Militär {military}, Industrie {industrial}, Strategie {strategic}",
+      "window": "Verwundbarkeitsfenster",
+      "windowActive": "Knoten ist in einer Kampagne"
     },
     "actions": {
       "from": "Hier starten",
@@ -102,6 +119,45 @@
       "oneHour": "Die letzte Stunde zählt Schiffe und Kapseln laut ESI.",
       "unavailable": "Daten für 24 Stunden und 7 Tage brauchen den Server, der gerade nicht erreichbar ist.",
       "partial": "Der Server hat erst seit {since} vollständige Daten."
+    },
+    "incursion": {
+      "staging": "Aufmarschsystem",
+      "infested": "Befallenes System",
+      "none": "Kein Einfall"
+    },
+    "fw": {
+      "caldari": "Caldari",
+      "minmatar": "Minmatar",
+      "amarr": "Amarr",
+      "gallente": "Gallente",
+      "dimNote": "Dunkel: nicht umkämpft"
+    },
+    "campaign": {
+      "tcu_defense": "TCU-Verteidigung",
+      "ihub_defense": "Souveränitätsknoten-Verteidigung",
+      "station_defense": "Stationsverteidigung",
+      "station_freeport": "Stations-Freihafen"
+    },
+    "window": {
+      "now": "Jetzt verwundbar / in Kampagne",
+      "soon6": "Innerhalb von 6 Stunden",
+      "soon24": "Innerhalb von 24 Stunden",
+      "later": "Nach 24 Stunden"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "Militär",
+        "industrial": "Industrie",
+        "strategic": "Strategie"
+      },
+      "industry": {
+        "manufacturing": "Herstellung",
+        "reaction": "Reaktion",
+        "copying": "Kopieren",
+        "invention": "Erfindung",
+        "researching_time_efficiency": "Zeiteffizienz-Forschung",
+        "researching_material_efficiency": "Materialeffizienz-Forschung"
+      }
     }
   }
 }

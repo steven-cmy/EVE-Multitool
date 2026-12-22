@@ -12,7 +12,14 @@
       "security": "セキュリティ",
       "region": "リージョン",
       "sovereignty": "領有権",
-      "kills": "キル"
+      "kills": "キル",
+      "variant": "オプション",
+      "incursions": "インカージョン",
+      "factionWarfare": "派閥戦争",
+      "sovCampaigns": "主権キャンペーン",
+      "sovWindow": "主権脆弱時間帯",
+      "sovDevelopment": "主権開発指数",
+      "industry": "産業コスト指数"
     },
     "sov": {
       "npc": "NPC",
@@ -40,7 +47,17 @@
       "noKills": "直近24時間のキルはありません。",
       "killCount": "キル {count} 件",
       "heat": "{period}のキル",
-      "heatValue": "{kills} 件（プレイヤー {players}）、損失 {value} ISK"
+      "heatValue": "{kills} 件（プレイヤー {players}）、損失 {value} ISK",
+      "incursion": "インカージョン",
+      "incursionValue": "{role}、{state}、影響力 {influence}%",
+      "fw": "派閥戦争",
+      "fwValue": "所有 {owner}、占領 {occupier}、{state}、勝利ポイント {points} / {threshold}",
+      "campaign": "主権キャンペーン",
+      "campaignValue": "{type}、{start} 開始",
+      "development": "開発指数",
+      "developmentValue": "軍事 {military}、産業 {industrial}、戦略 {strategic}",
+      "window": "脆弱時間帯",
+      "windowActive": "ハブはキャンペーン中"
     },
     "actions": {
       "from": "出発地にする",
@@ -102,6 +119,45 @@
       "oneHour": "直近1時間はESIの艦船とポッドの数です。",
       "unavailable": "24時間と7日間のデータにはサーバーが必要ですが、現在利用できません。",
       "partial": "サーバーに完全なデータがあるのは {since} 以降です。"
+    },
+    "incursion": {
+      "staging": "集結システム",
+      "infested": "侵食システム",
+      "none": "インカージョンなし"
+    },
+    "fw": {
+      "caldari": "カルダリ",
+      "minmatar": "ミンマター",
+      "amarr": "アマー",
+      "gallente": "ガレンテ",
+      "dimNote": "暗色：係争なし"
+    },
+    "campaign": {
+      "tcu_defense": "TCU防衛",
+      "ihub_defense": "主権ハブ防衛",
+      "station_defense": "ステーション防衛",
+      "station_freeport": "ステーション・フリーポート"
+    },
+    "window": {
+      "now": "現在脆弱 / キャンペーン中",
+      "soon6": "6時間以内",
+      "soon24": "24時間以内",
+      "later": "24時間より後"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "軍事",
+        "industrial": "産業",
+        "strategic": "戦略"
+      },
+      "industry": {
+        "manufacturing": "製造",
+        "reaction": "リアクション",
+        "copying": "コピー",
+        "invention": "発明",
+        "researching_time_efficiency": "時間効率研究",
+        "researching_material_efficiency": "素材効率研究"
+      }
     }
   }
 }

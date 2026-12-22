@@ -15,6 +15,14 @@
           <span class="muted">{{ $t('map.color.label') }}</span>
           <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
         </label>
+        <label v-if="coloring.variants" class="field">
+          <n-select
+            v-model:value="variant"
+            size="small"
+            :options="variantOptions"
+            :aria-label="$t('map.color.variant')"
+          />
+        </label>
         <template v-if="coloringID === 'kills'">
           <n-radio-group v-model:value="period" size="small" name="map-period">
             <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
@@ -69,6 +77,7 @@
                 :period="period"
                 :heat="heat"
                 :jumps="sourceValues.jumps"
+                :sources="sourceValues"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
                 @from="(id) => ((from = id), (tab = 'route'))"
@@ -295,10 +304,11 @@ const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
 const shipID = ref<number | null>(Number(query('ship')) || null);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
 const playersOnly = ref(query('players') === '1');
+const variantQuery = ref(query('variant'));
 const skill = ref<number | null>(query('jdc') ? Number(query('jdc')) : 5);
 
 const urlState = [mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill];
-watch([...urlState, period, playersOnly], () => {
+watch([...urlState, period, playersOnly, variantQuery], () => {
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
@@ -316,6 +326,7 @@ watch([...urlState, period, playersOnly], () => {
   put('jdc', shipID.value ? skill.value : undefined);
   put('period', period.value === 1 ? undefined : period.value);
   put('players', playersOnly.value ? 1 : undefined);
+  put('variant', coloring.value.variants ? variant.value : undefined);
   router.replace({ query: next }).catch(() => undefined);
 });
 
@@ -343,11 +354,33 @@ const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
     ]),
   );
 });
-const coloringData = computed<ColoringData>(() => ({
-  sources: sourceValues.value,
-  counts: counts.value,
-  scale: killScale(counts.value?.values() ?? []),
-}));
+const variant = computed({
+  get: () => {
+    const list = coloring.value.variants;
+    return list?.includes(variantQuery.value) ? variantQuery.value : (list?.[0] ?? '');
+  },
+  set: (value: string) => (variantQuery.value = value),
+});
+const variantOptions = computed(() =>
+  (coloring.value.variants ?? []).map((v) => ({
+    value: v,
+    label: i18n.t(`map.variant.${coloring.value.id}.${v}`),
+  })),
+);
+const layerValues = computed(() => coloring.value.values?.(sourceValues.value, variant.value));
+const coloringData = computed<ColoringData>(() => {
+  const values = layerValues.value;
+  const positive = values ? [...values.values()].filter((v) => v > 0) : [];
+  return {
+    sources: sourceValues.value,
+    counts: counts.value,
+    variant: variant.value,
+    values,
+    scale: values
+      ? killScale(positive, positive.length ? Math.min(...positive) : 1)
+      : killScale(counts.value?.values() ?? []),
+  };
+});
 const legend = computed(() => {
   const value = coloring.value.legend;
   return typeof value === 'function' ? value(coloringData.value) : value;
@@ -543,7 +576,14 @@ const loadHeat = async () => {
 
 const loadDetail = () => {
   if (!selected.value) return;
-  void ensureSources(['kills', 'sovereignty', 'jumps']);
+  void ensureSources([
+    'kills',
+    'sovereignty',
+    'jumps',
+    'incursions',
+    'factionWarfare',
+    'sovCampaigns',
+  ]);
   void loadHeat();
 };
 

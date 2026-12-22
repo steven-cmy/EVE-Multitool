@@ -12,7 +12,14 @@
       "security": "安全等级",
       "region": "星域",
       "sovereignty": "主权",
-      "kills": "击杀"
+      "kills": "击杀",
+      "variant": "子选项",
+      "incursions": "入侵",
+      "factionWarfare": "势力战争",
+      "sovCampaigns": "主权战役",
+      "sovWindow": "主权脆弱窗口",
+      "sovDevelopment": "主权发展指数",
+      "industry": "工业成本指数"
     },
     "sov": {
       "npc": "NPC",
@@ -40,7 +47,17 @@
       "noKills": "近 24 小时没有击杀。",
       "killCount": "{count} 条击杀",
       "heat": "{period}击杀",
-      "heatValue": "{kills} 次（玩家 {players}），损失 {value} ISK"
+      "heatValue": "{kills} 次（玩家 {players}），损失 {value} ISK",
+      "incursion": "入侵",
+      "incursionValue": "{role}，{state}，影响力 {influence}%",
+      "fw": "势力战争",
+      "fwValue": "拥有者 {owner}，占领者 {occupier}，{state}，胜利点 {points} / {threshold}",
+      "campaign": "主权战役",
+      "campaignValue": "{type}，{start} 开始",
+      "development": "发展指数",
+      "developmentValue": "军事 {military}，工业 {industrial}，战略 {strategic}",
+      "window": "脆弱窗口",
+      "windowActive": "枢纽正处于战役中"
     },
     "actions": {
       "from": "设为起点",
@@ -102,6 +119,45 @@
       "oneHour": "近 1 小时按 ESI 的舰船与逃生舱击杀数计算。",
       "unavailable": "24 小时和 7 天的数据需要服务端，目前连不上。",
       "partial": "服务端只有 {since} 之后的完整数据。"
+    },
+    "incursion": {
+      "staging": "集结星系",
+      "infested": "被入侵星系",
+      "none": "无入侵"
+    },
+    "fw": {
+      "caldari": "加达里",
+      "minmatar": "米玛塔尔",
+      "amarr": "艾玛",
+      "gallente": "盖伦特",
+      "dimNote": "暗色：未争夺"
+    },
+    "campaign": {
+      "tcu_defense": "TCU 防御",
+      "ihub_defense": "主权枢纽防御",
+      "station_defense": "空间站防御",
+      "station_freeport": "空间站自由港"
+    },
+    "window": {
+      "now": "正在脆弱 / 战役中",
+      "soon6": "6 小时内",
+      "soon24": "24 小时内",
+      "later": "24 小时后"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "军事",
+        "industrial": "工业",
+        "strategic": "战略"
+      },
+      "industry": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "copying": "复制",
+        "invention": "发明",
+        "researching_time_efficiency": "时间效率研究",
+        "researching_material_efficiency": "材料效率研究"
+      }
     }
   }
 }

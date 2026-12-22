@@ -12,7 +12,14 @@
       "security": "Sécurité",
       "region": "Région",
       "sovereignty": "Souveraineté",
-      "kills": "Pertes"
+      "kills": "Pertes",
+      "variant": "Option",
+      "incursions": "Incursions",
+      "factionWarfare": "Guerre des factions",
+      "sovCampaigns": "Campagnes de souveraineté",
+      "sovWindow": "Fenêtre de vulnérabilité",
+      "sovDevelopment": "Développement de souveraineté",
+      "industry": "Indice de coût industriel"
     },
     "sov": {
       "npc": "PNJ",
@@ -40,7 +47,17 @@
       "noKills": "Aucune perte sur les 24 dernières heures.",
       "killCount": "{count} pertes",
       "heat": "Pertes, {period}",
-      "heatValue": "{kills} ({players} par des joueurs), {value} ISK perdus"
+      "heatValue": "{kills} ({players} par des joueurs), {value} ISK perdus",
+      "incursion": "Incursion",
+      "incursionValue": "{role}, {state}, influence {influence} %",
+      "fw": "Guerre des factions",
+      "fwValue": "Propriétaire {owner}, occupant {occupier}, {state}, points de victoire {points} / {threshold}",
+      "campaign": "Campagne de souveraineté",
+      "campaignValue": "{type}, début {start}",
+      "development": "Développement",
+      "developmentValue": "Militaire {military}, industriel {industrial}, stratégique {strategic}",
+      "window": "Fenêtre de vulnérabilité",
+      "windowActive": "Le hub est en campagne"
     },
     "actions": {
       "from": "Partir d'ici",
@@ -102,6 +119,45 @@
       "oneHour": "La dernière heure compte les vaisseaux et capsules selon ESI.",
       "unavailable": "Les données sur 24 heures et 7 jours nécessitent le serveur, indisponible pour le moment.",
       "partial": "Le serveur n'a de données complètes que depuis {since}."
+    },
+    "incursion": {
+      "staging": "Système de rassemblement",
+      "infested": "Système infesté",
+      "none": "Aucune incursion"
+    },
+    "fw": {
+      "caldari": "Caldari",
+      "minmatar": "Minmatar",
+      "amarr": "Amarr",
+      "gallente": "Gallente",
+      "dimNote": "Sombre : non disputé"
+    },
+    "campaign": {
+      "tcu_defense": "Défense de TCU",
+      "ihub_defense": "Défense du hub de souveraineté",
+      "station_defense": "Défense de station",
+      "station_freeport": "Port franc de station"
+    },
+    "window": {
+      "now": "Vulnérable maintenant / en campagne",
+      "soon6": "Sous 6 heures",
+      "soon24": "Sous 24 heures",
+      "later": "Dans plus de 24 heures"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "Militaire",
+        "industrial": "Industriel",
+        "strategic": "Stratégique"
+      },
+      "industry": {
+        "manufacturing": "Fabrication",
+        "reaction": "Réaction",
+        "copying": "Copie",
+        "invention": "Invention",
+        "researching_time_efficiency": "Recherche d’efficacité de temps",
+        "researching_material_efficiency": "Recherche d’efficacité des matériaux"
+      }
     }
   }
 }
