@@ -36,6 +36,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contracts/by-type/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 含某个物品的所有公开合同（出售、收购、以物易物、拍卖），不分星域。
+         *     快递合同没有物品清单，不在其中。
+         */
+        get: operations["by_type"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/contracts/orders": {
         parameters: {
             query?: never;
@@ -43,7 +63,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 一个物品当前的单品合同挂单（可按星域过滤）。数据最多晚约半小时，合同可能已经被买走。 */
+        /**
+         * 一个物品当前的单品合同挂单，出售和收购分开（可按星域过滤）。
+         *     数据最多晚约半小时，合同可能已经被接受。
+         */
         get: operations["orders"];
         put?: never;
         post?: never;
@@ -64,6 +87,23 @@ export interface paths {
         put?: never;
         /** 批量问挂单价：每项一个键，没有数据（样本不足）的项不返回。 */
         post: operations["prices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contracts/public/{contract_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一份公开合同的条款和物品清单。 */
+        get: operations["detail"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -807,6 +847,50 @@ export interface components {
          * @enum {string}
          */
         Basis: "exact" | "any_me" | "type";
+        ContractDetailResponse: components["schemas"]["ContractTerms"] & {
+            items: components["schemas"]["ContractItem"][];
+            /**
+             * Format: int64
+             * @description 快照结束时间（毫秒时间戳）
+             */
+            snapshotAt: number;
+            structureNames: {
+                [key: string]: string;
+            };
+        };
+        /** @description 合同里的一样物品；同一合同里属性完全相同的几堆已经合并。 */
+        ContractItem: {
+            /** @description 突变（深渊）装备 */
+            dynamic: boolean;
+            /** @description `true` 是发布方提供的，`false` 是要求接受方交出的 */
+            included: boolean;
+            isCopy: boolean;
+            /** Format: int64 */
+            me?: number | null;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            runs?: number | null;
+            /** Format: int64 */
+            te?: number | null;
+            /** Format: int32 */
+            typeId: number;
+        };
+        /**
+         * @description 合同对接受的人来说是什么。
+         * @enum {string}
+         */
+        ContractKind: "sell" | "buy" | "trade" | "auction";
+        /** @description 含某个物品的一份合同。 */
+        ContractMatch: components["schemas"]["ContractTerms"] & {
+            /** @description 这个物品在合同里的各行 */
+            items: components["schemas"]["ContractItem"][];
+            /**
+             * Format: int64
+             * @description 合同里一共有几种物品
+             */
+            typeCount: number;
+        };
         /** @description 一份通过过滤的单品合同。 */
         ContractOrder: {
             /** Format: int64 */
@@ -847,12 +931,81 @@ export interface components {
             unitPrice: number;
         };
         ContractOrdersResponse: {
+            /** @description 收购这个物品的单品合同；`price` 是报酬 */
+            buyOrders: components["schemas"]["ContractOrder"][];
+            /** @description 出售这个物品的单品合同 */
             orders: components["schemas"]["ContractOrder"][];
             /**
              * Format: int64
              * @description 快照结束时间（毫秒时间戳），还没有快照时为 0
              */
             snapshotAt: number;
+            /** Format: int32 */
+            typeId: number;
+        };
+        /** @description 合同条款（不含物品）。 */
+        ContractTerms: {
+            /**
+             * Format: double
+             * @description 拍卖当前最高出价
+             */
+            bid?: number | null;
+            /**
+             * Format: int64
+             * @description 拍卖出价次数
+             */
+            bids: number;
+            /**
+             * Format: double
+             * @description 拍卖的一口价，没有为 0
+             */
+            buyout: number;
+            /** Format: int64 */
+            contractId: number;
+            expires: string;
+            /** @description 代表军团发布（合同本身仍然是公开的） */
+            forCorporation: boolean;
+            issued: string;
+            /** Format: int64 */
+            issuerCorporationId: number;
+            /** Format: int64 */
+            issuerId: number;
+            kind: components["schemas"]["ContractKind"];
+            /** Format: int64 */
+            locationId: number;
+            /**
+             * Format: double
+             * @description 接受方付的 ISK；拍卖是起拍价
+             */
+            price: number;
+            /** Format: int32 */
+            regionId: number;
+            /**
+             * Format: double
+             * @description 接受方拿到的 ISK
+             */
+            reward: number;
+            /**
+             * Format: int64
+             * @description 不知道时为 0（没有公开信息的玩家建筑）
+             */
+            systemId: number;
+            /** @description 发布人写的说明 */
+            title: string;
+            /** Format: double */
+            volume: number;
+        };
+        ContractsByTypeResponse: {
+            contracts: components["schemas"]["ContractMatch"][];
+            /**
+             * Format: int64
+             * @description 快照结束时间（毫秒时间戳）
+             */
+            snapshotAt: number;
+            /** @description 涉及的公开玩家建筑的名字 */
+            structureNames: {
+                [key: string]: string;
+            };
             /** Format: int32 */
             typeId: number;
         };
@@ -1763,6 +1916,36 @@ export interface operations {
             };
         };
     };
+    by_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 物品 id */
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 含这个物品的合同，没有就是空 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractsByTypeResponse"];
+                };
+            };
+            /** @description 还没有合同明细 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     orders: {
         parameters: {
             query?: never;
@@ -1824,6 +2007,43 @@ export interface operations {
                 content?: never;
             };
             /** @description 还没有任何快照 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 合同 id */
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 合同明细 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDetailResponse"];
+                };
+            };
+            /** @description 最新快照里没有这份合同（已被接受、删除或过期） */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 还没有合同明细 */
             503: {
                 headers: {
                     [name: string]: unknown;

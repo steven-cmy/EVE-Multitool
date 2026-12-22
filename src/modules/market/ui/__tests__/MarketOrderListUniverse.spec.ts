@@ -53,7 +53,7 @@ vi.mock('@/core/esi/names', async (original) => ({
 }));
 vi.mock('@/core/backend/contracts', async (original) => ({
   ...(await original<typeof import('@/core/backend/contracts')>()),
-  getContractOrders: async () => ({ snapshotAt: 0, orders: [] }),
+  getContractOrders: async () => ({ snapshotAt: 0, orders: [], buyOrders: [] }),
 }));
 
 let scopes: string[] = [];

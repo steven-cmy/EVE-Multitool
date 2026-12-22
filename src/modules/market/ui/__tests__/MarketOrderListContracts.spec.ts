@@ -86,7 +86,7 @@ const router = createRouter({
 });
 
 const snapshotAt = Date.UTC(2026, 11, 18, 14, 31);
-const answer = (orders: object[]) => ({ snapshotAt, orders });
+const answer = (orders: object[], buyOrders: object[] = []) => ({ snapshotAt, orders, buyOrders });
 const listing = (over: object) => ({
   contractId: 238379923,
   typeId: 34,
@@ -141,7 +141,31 @@ beforeEach(() => {
 });
 
 describe('订单列表：公开合同', () => {
-  it('合同与普通卖单按同一价格排序，带合同徽标；买单列表不含合同', async () => {
+  it('收购合同并进买单，按报酬单价排序；同一个开关控制两侧', async () => {
+    contractOrders.mockResolvedValue(
+      answer([listing({})], [listing({ contractId: 7, price: 850, quantity: 10, unitPrice: 85 })]),
+    );
+    const store = useOrderPrefsStore();
+    const wrapper = await mountList();
+    await vi.waitFor(() => expect(wrapper.findAll('.order-contract-tag')).toHaveLength(2));
+    const buyRows = () => wrapper.findAll('.order-side')[1]!.findAll('tbody tr');
+    // 85（合同）排在 80（普通）前面：买单价高在上
+    expect(buyRows().map((row) => row.find('.order-contract-tag').exists())).toEqual([true, false]);
+    expect(buyRows()[0]!.find('.order-contract-tag').attributes('title')).toContain(
+      'deliver the full quantity',
+    );
+    character.scopes = [SCOPE_OPEN_WINDOW];
+    await buyRows()[0]!.find('.order-contract-open').trigger('click');
+    await flushPromises();
+    expect(openContract).toHaveBeenCalledWith('token', 7);
+
+    store.prefs.showContracts = false;
+    await flushPromises();
+    expect(wrapper.find('.order-contract-tag').exists()).toBe(false);
+    expect(buyRows()).toHaveLength(1);
+  });
+
+  it('合同与普通卖单按同一价格排序，带合同徽标；没有收购合同时买单不变', async () => {
     contractOrders.mockResolvedValue(
       answer([
         listing({}),
@@ -188,7 +212,7 @@ describe('订单列表：公开合同', () => {
   });
 
   it('合同取不到（后端不在线）时订单照常显示', async () => {
-    contractOrders.mockResolvedValue({ snapshotAt: 0, orders: [] });
+    contractOrders.mockResolvedValue({ snapshotAt: 0, orders: [], buyOrders: [] });
     const wrapper = await mountList();
     expect(sellPrices(wrapper)).toHaveLength(2);
     expect(wrapper.find('.order-contract-tag').exists()).toBe(false);

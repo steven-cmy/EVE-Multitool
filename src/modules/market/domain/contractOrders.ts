@@ -1,11 +1,15 @@
-import { getContractOrders, type ContractOrder } from '@/core/backend/contracts';
+import {
+  getContractOrders,
+  type ContractOrder,
+  type ContractOrders,
+} from '@/core/backend/contracts';
 import { computeSideStats, type MarketOrder, type MarketSideStats } from '@/core/capabilities/prices/stats';
 import { locationScope } from './orderScope';
 
 /**
- * 单品公开合同当作卖单显示在订单列表里（只显示：不进最低卖价、深度、套利、逐档吃单、流动性
- * 等任何统计——合同只能整单买，数据最多晚约半小时）。
- * 这里只负责把合同挂单转成列表能排序、过滤的订单行。
+ * 单品公开合同并进市场页：出售合同当卖单，收购合同当买单。
+ * 显示和计入统计各由一个开关控制，对两侧同时生效；估价等其他工具不经过这里。
+ * 合同只能整单成交，数据最多晚约半小时。
  */
 
 const DAY_MS = 86_400_000;
@@ -16,16 +20,22 @@ export const contractOrderId = (contractId: number): number => -contractId;
 export const isContractOrder = (order: MarketOrder): boolean => order.contract !== undefined;
 
 /**
- * 合同 → 卖单行。价格用单价（总价 ÷ 数量；副本数量是 1，就是总价），
- * 和同一列表里的普通卖单按同一把尺子排序；到期时间按合同的发布与到期时间折成天数。
+ * 合同 → 订单行。价格用单价（总价或报酬 ÷ 数量；副本数量是 1，就是总价），
+ * 和同一列表里的普通订单按同一把尺子排序；到期时间按合同的发布与到期时间折成天数。
+ * 收购合同要在合同所在地点一次交齐，所以范围是空间站、最小数量是全部。
  */
-export function contractToOrder(order: ContractOrder, snapshotAt: number): MarketOrder {
+export function contractToOrder(
+  order: ContractOrder,
+  snapshotAt: number,
+  side: 'sell' | 'buy' = 'sell',
+): MarketOrder {
+  const buying = side === 'buy';
   const issued = new Date(order.issued).getTime();
   const expires = new Date(order.expires).getTime();
   return {
     order_id: contractOrderId(order.contractId),
     type_id: order.typeId,
-    is_buy_order: false,
+    is_buy_order: buying,
     price: order.unitPrice,
     volume_remain: order.quantity,
     volume_total: order.quantity,
@@ -33,7 +43,8 @@ export function contractToOrder(order: ContractOrder, snapshotAt: number): Marke
     system_id: order.systemId || undefined,
     issued: order.issued,
     duration: Number.isFinite(issued) && Number.isFinite(expires) ? (expires - issued) / DAY_MS : undefined,
-    min_volume: 1,
+    min_volume: buying ? order.quantity : 1,
+    ...(buying ? { range: 'station' } : {}),
     contract: {
       id: order.contractId,
       isCopy: order.isCopy,
@@ -46,7 +57,13 @@ export function contractToOrder(order: ContractOrder, snapshotAt: number): Marke
   };
 }
 
-/** 订单列表里要显示的订单：普通订单 + （开关打开时）合同；买单永远不含合同 */
+/** 出售合同和收购合同一起转成订单行 */
+export const contractsToOrders = ({ snapshotAt, orders, buyOrders }: ContractOrders): MarketOrder[] => [
+  ...orders.map((order) => contractToOrder(order, snapshotAt)),
+  ...buyOrders.map((order) => contractToOrder(order, snapshotAt, 'buy')),
+];
+
+/** 订单列表里要显示的订单：普通订单 + （开关打开时）合同 */
 export function mergeContractOrders(
   orders: MarketOrder[],
   contracts: MarketOrder[],
@@ -56,7 +73,7 @@ export function mergeContractOrders(
 }
 
 /**
- * 计入统计的合同卖单：只要同一物品的原版 / 普通合同（副本合同永远不计入），
+ * 计入统计的合同（出售和收购）：只要同一物品的原版 / 普通合同（副本合同永远不计入），
  * 并按市场地点过滤（交易中心 = 该空间站，星域 = 整个星域）。取不到（后端不在线）就是空。
  */
 export async function getStatsContractOrders(
@@ -65,17 +82,20 @@ export async function getStatsContractOrders(
   stationId?: number,
   systemId?: number,
 ): Promise<MarketOrder[]> {
-  const { snapshotAt, orders } = await getContractOrders(typeId, regionId);
   const scope = locationScope({ stationId, systemId });
-  const list = orders
-    .filter((order) => order.typeId === typeId && !order.isCopy)
-    .map((order) => contractToOrder(order, snapshotAt));
+  const list = contractsToOrders(await getContractOrders(typeId, regionId)).filter(
+    (order) => order.type_id === typeId && !order.contract?.isCopy,
+  );
   return scope ? list.filter(scope) : list;
 }
 
-/** 卖单一侧：市场卖单 + 合同卖单，仍用同一个 computeSideStats */
-export const sellStatsWithContracts = (
+/** 一侧的统计：市场订单 + 同侧的合同，仍用同一个 computeSideStats */
+export const sideStatsWithContracts = (
   marketOrders: MarketOrder[],
   contracts: MarketOrder[],
+  side: 'sell' | 'buy',
 ): MarketSideStats =>
-  computeSideStats([...marketOrders.filter((order) => !order.is_buy_order), ...contracts], 'sell');
+  computeSideStats(
+    [...marketOrders, ...contracts].filter((order) => order.is_buy_order === (side === 'buy')),
+    side,
+  );

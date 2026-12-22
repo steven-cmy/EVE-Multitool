@@ -26,6 +26,13 @@
         />
       </n-tab-pane>
       <n-tab-pane
+        name="contracts"
+        :tab="i18n.t('market.tab.contracts')"
+        display-directive="show:lazy"
+      >
+        <TypeContracts :key="type.typeID" :type-id="type.typeID" :location="scopeLocation" />
+      </n-tab-pane>
+      <n-tab-pane
         v-if="!universe"
         name="analysis"
         :tab="i18n.t('market.tab.analysis')" display-directive="show:lazy">
@@ -43,13 +50,14 @@ import type { SdeType } from '@/core/sde';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import MarketOrderList from './MarketOrderList.vue';
 import TypeMarketAnalysis from './TypeMarketAnalysis.vue';
+import TypeContracts from './contracts/TypeContracts.vue';
 
 const props = defineProps<{ type?: SdeType }>();
 
 const i18n = useI18n();
 const marketStore = useMarketPageStore();
 
-const sub = ref<'orders' | 'analysis'>('orders');
+const sub = ref<'orders' | 'contracts' | 'analysis'>('orders');
 
 /** PLEX 之类的全宇宙市场：没有星域和交易中心可选 */
 const global = computed(() => props.type !== undefined && isGlobalMarketType(props.type.typeID));
@@ -61,6 +69,11 @@ const universe = computed(() =>
 
 const location = computed(() =>
   marketLocationFor(marketStore.location, props.type?.typeID ?? 0),
+);
+
+/** 合同标签里「只看所选地点」用的地点；全宇宙或 PLEX 没有单一地点 */
+const scopeLocation = computed(() =>
+  global.value || universe.value ? undefined : location.value,
 );
 
 const ordersKey = computed(() =>

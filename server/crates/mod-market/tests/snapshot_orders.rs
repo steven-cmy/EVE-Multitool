@@ -32,6 +32,7 @@ const ROWS: &str = "\
 const STRUCTURES: &str = r#"{
  "1021011818054": {"structure_id": 1021011818054, "name": "Perimeter - Market", "solar_system_id": 30000144, "type_id": 35832, "is_market_structure": true},
  "1044000000000": {"structure_id": 1044000000000, "name": "Unused", "solar_system_id": 30000144},
+ "1055000000000": {"structure_id": 1055000000000, "solar_system_id": 30000142},
  "1099999999999": {"structure_id": 1099999999999, "is_public_structure": false}
 }"#;
 
@@ -155,12 +156,16 @@ fn mirrored_regions_are_skipped_and_structure_orders_kept() {
 }
 
 #[test]
-fn structures_without_a_name_are_dropped() {
+fn structures_with_neither_a_name_nor_a_system_are_dropped() {
     let mut list = snapshot_orders::parse_structures(STRUCTURES.as_bytes()).unwrap();
     list.sort_by_key(|s| s.structure_id);
-    assert_eq!(list.len(), 2);
+    assert_eq!(list.len(), 3);
     assert!(list[0].is_market_structure);
     assert!(!list[1].is_market_structure);
+    assert_eq!(
+        (&list[2].name, list[2].solar_system_id),
+        (&None, Some(30_000_142))
+    );
 }
 
 #[tokio::test]
@@ -183,7 +188,7 @@ async fn merges_the_snapshot_keeps_old_data_on_failure_and_names_structures() {
         snapshot_orders::pull_structures(&store, &client)
             .await
             .unwrap(),
-        Some(2)
+        Some(3)
     );
     assert_eq!(
         snapshot_orders::pull_orders(&store, &client, &skip)
@@ -251,7 +256,11 @@ async fn structure_names_endpoint() {
             .body(Body::from(body.to_string()))
             .unwrap()
     };
-    let (status, body) = send(&state, post(json!({"ids": [1021011818054_i64, 5]}))).await;
+    let (status, body) = send(
+        &state,
+        post(json!({"ids": [1021011818054_i64, 1055000000000_i64, 5]})),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body["names"],
