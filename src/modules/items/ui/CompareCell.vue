@@ -16,7 +16,11 @@
       class="compare-link"
       :to="{ name: cell.link.name, params: cell.link.params }"
     >
-      {{ cell.value }}
+      {{ cell.value
+      }}<TypeIdTag
+        v-if="cell.link.name === 'types-showinfo'"
+        :type-id="Number(cell.link.params.typeid)"
+      />
     </RouterLink>
     <template v-else>{{ cell.value }}</template>
     <!-- 形状辅助：不靠颜色也能看出最好/最差 -->
@@ -31,6 +35,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
 import ResistBar from './ResistBar.vue';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import type { AttributeRow } from './attributeModel';
 import { toneColor, type CellTone } from './compareModel';

@@ -264,7 +264,7 @@
       "snapshotTitle": "Снимок EVE Ref, не в реальном времени",
       "structureIn": "Сооружение игрока · {system}",
       "npcTag": "NPC",
-      "npcTitle": "Постоянный ордер NPC (не истекает)"
+      "npcTitle": "Ордер NPC (срок 365 дней; у игроков — не более 90)"
     },
     "universeLive": "в реальном времени: {count} (около {minutes} мин назад)",
     "universeSnapshot": "снимок: {count} (около {minutes} мин назад)",

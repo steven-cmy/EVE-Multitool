@@ -1,5 +1,10 @@
 <template>
-  <div class="browser" :class="{ 'tree-open': open }">
+  <div
+    ref="root"
+    class="browser"
+    :class="{ 'tree-open': open }"
+    :style="{ '--browser-top': `${top}px` }"
+  >
     <button type="button" class="tree-toggle" :aria-expanded="open" @click="open = !open">
       <n-icon size="16"><Sitemap /></n-icon>
       <span>{{ i18n.t('browse.title') }}</span>
@@ -17,20 +22,23 @@
       </nav>
       <slot />
     </div>
+    <MarketTicker class="browser-ticker" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Sitemap } from '@vicons/tabler';
 import { useBrowseStore, type BrowseMode } from '@/modules/items/store/BrowseStore';
+import MarketTicker from '@/modules/items/ui/market/MarketTicker.vue';
 import BrowserTree from './BrowserTree.vue';
 import type { PathCrumb } from './tree';
 
 /**
- * 物品浏览器外壳：左树右内容。
+ * 物品浏览器外壳：左树右内容，最后一行是滚动价格条。整体占满顶栏以下的视口高度，
+ * 左树和右侧内容各自滚动；右侧的页面负责让自己的列表在剩余高度里滚动。
  * 列表页用 `mode` 指定模式（路由为准）；物品页给出物品的市场分组 / 物品组，
  * 首次进入时优先市场模式，没有市场分组再用分类模式，之后尊重用户手动切换。
  */
@@ -45,6 +53,22 @@ const i18n = useI18n();
 const route = useRoute();
 const store = useBrowseStore();
 const open = ref(false);
+
+/** 外壳顶边到页面顶部的距离（顶栏高度随窗口宽度和字号变），高度 = 视口 - 这个距离 */
+const root = ref<HTMLElement>();
+const top = ref(0);
+let resize: ResizeObserver | undefined;
+const measure = () => {
+  if (root.value) top.value = Math.round(root.value.getBoundingClientRect().top + window.scrollY);
+};
+onMounted(() => {
+  measure();
+  if (typeof ResizeObserver === 'undefined') return;
+  resize = new ResizeObserver(measure);
+  resize.observe(document.body);
+});
+onBeforeUnmount(() => resize?.disconnect());
+
 const crumbs = ref<PathCrumb[]>([]);
 const pathText = computed(() => crumbs.value.map((crumb) => crumb.name).join(' / '));
 
@@ -83,17 +107,21 @@ watch(() => route.fullPath, () => (open.value = false));
 .browser {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  gap: var(--s5);
-  align-items: start;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--s4) var(--s5);
+  height: calc(100vh - var(--browser-top) - var(--s4));
+  height: calc(100dvh - var(--browser-top) - var(--s4));
+  min-height: 420px;
 }
 
 .browser-side {
-  position: sticky;
-  top: var(--s4);
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 2 * var(--s4));
-  overflow: hidden;
+  min-height: 0;
+}
+
+.browser-ticker {
+  grid-column: 1 / -1;
 }
 
 .browser-main {
@@ -101,6 +129,15 @@ watch(() => route.fullPath, () => (open.value = false));
   flex-direction: column;
   gap: var(--s4);
   min-width: 0;
+  min-height: 0;
+}
+
+/* 右侧面板占满剩余高度，内部的列表 / 详情自己滚动 */
+.browser-main > :deep(.panel) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .tree-toggle {
@@ -134,6 +171,7 @@ watch(() => route.fullPath, () => (open.value = false));
 @media (max-width: 900px) {
   .browser {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: var(--s3);
   }
 
@@ -166,12 +204,15 @@ watch(() => route.fullPath, () => (open.value = false));
 
   .browser-side {
     display: none;
-    position: static;
-    max-height: 60vh;
   }
 
+  /* 手机上展开树时它占满内容区，选中后自动收起 */
   .browser.tree-open .browser-side {
     display: flex;
+  }
+
+  .browser.tree-open .browser-main {
+    display: none;
   }
 }
 </style>

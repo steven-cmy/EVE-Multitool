@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import {
   getCategory,
   getRepresentativeTypes,
+  listAllGroups,
   listCategories,
   listGroupsByCategory,
   pickLocale,
@@ -15,7 +16,8 @@ import {
 } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import type { GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
-import LazyRow from '@/modules/items/ui/LazyRow.vue';
+import { crumbIconUrl } from '@/shared/type/iconUrl';
+import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
 import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 
 const props = defineProps({
@@ -45,15 +47,20 @@ const title = computed(() =>
   category.value ? pickLocale(category.value.name, lang.value) : i18n.t('types.category'),
 );
 
-// 关闭「显示未发布」时只保留 published === true 的条目
+/** 已发布且下面有已发布物品的组（代表物品索引没加载好时先不判断后者） */
+const hasItems = (group: SdeGroup): boolean =>
+  group.published && (representatives.value?.byGroup.has(group.groupID) ?? true);
+
+// 关闭「显示未发布」时只保留有东西可看的条目
 const ids = computed<number[]>(() => {
   if (props.categoryid) {
     return groups.value
-      .filter((group) => showUnpublished.value || group.published)
+      .filter((group) => showUnpublished.value || hasItems(group))
       .map((group) => group.groupID);
   }
+  const filled = new Set(groups.value.filter(hasItems).map((group) => group.categoryID));
   return categories.value
-    .filter((entry) => showUnpublished.value || entry.published)
+    .filter((entry) => showUnpublished.value || (entry.published && filled.has(entry.categoryID)))
     .map((entry) => entry.categoryID);
 });
 
@@ -76,6 +83,11 @@ const entryOf = (id: number): GroupEntry =>
         iconTypeId: representatives.value?.byCategory.get(id),
       };
 
+const iconOf = (id: number) => {
+  const entry = entryOf(id);
+  return crumbIconUrl(entry.iconId, entry.iconTypeId, 48);
+};
+
 const load = async () => {
   loading.value = true;
   error.value = undefined;
@@ -93,7 +105,7 @@ const load = async () => {
       category.value = entry;
       groups.value = groupList;
     } else {
-      categories.value = await listCategories();
+      [categories.value, groups.value] = await Promise.all([listCategories(), listAllGroups()]);
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -148,11 +160,9 @@ watch(showUnpublished, (value) => {
         </div>
       </div>
       <div v-else-if="ids.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
-      <div v-else class="data-list">
-        <LazyRow v-for="id in ids" :key="id">
-          <MarketGroupItem :group="entryOf(id)" />
-        </LazyRow>
-      </div>
+      <BrowserList v-else :ids="ids" :icon-url="iconOf">
+        <template #default="{ id }"><MarketGroupItem :group="entryOf(id)" /></template>
+      </BrowserList>
     </section>
   </ItemBrowserLayout>
 </template>

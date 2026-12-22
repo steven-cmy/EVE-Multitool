@@ -52,11 +52,17 @@ const options = computed(() => {
   const rows = found.value.length
     ? found.value
     : TRADE_HUBS.map((hub) => known.value.get(hub.systemId)).filter((row): row is SdeSystemSearchRow => !!row);
-  const list = [...rows];
-  const current = known.value.get(props.modelValue);
-  if (current && !list.some((row) => row[0] === current[0])) list.unshift(current);
-  return list.map((row) => ({ value: row[0], label: systemRowName(row, lang.value) }));
+  return rows.map((row) => ({ value: row[0], label: systemRowName(row, lang.value) }));
 });
+
+/**
+ * 当前星系不在候选里时，名字从这里取。
+ * 不把它塞进候选：下拉会预选当前值，搜索后按回车就选不到第一条结果
+ */
+const currentOption = (value: string | number) => {
+  const row = known.value.get(Number(value));
+  return { value, label: row ? systemRowName(row, lang.value) : String(value) };
+};
 
 onMounted(async () => {
   await Promise.all([...TRADE_HUBS.map((hub) => hub.systemId), props.modelValue].map(loadSelected));
@@ -69,6 +75,7 @@ onBeforeUnmount(() => clearTimeout(timer));
   <n-select
     :value="modelValue"
     :options="options"
+    :fallback-option="currentOption"
     :size="size ?? 'small'"
     :loading="loading"
     filterable

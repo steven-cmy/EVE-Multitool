@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { getMarketStats, getUniverseOrders, type MarketStats } from '@/core/capabilities/prices';
@@ -26,7 +26,11 @@ export interface GroupEntry {
   iconTypeId?: number;
 }
 
-const props = defineProps<{ typeId?: number; group?: GroupEntry }>();
+/** 停留这么久才取描述、价格等数据：虚拟列表里快速滚过的行不发请求 */
+const LOAD_DELAY_MS = 150;
+
+/** `name`：调用方已经知道的物品名，物品记录取到之前先显示它 */
+const props = defineProps<{ typeId?: number; name?: string; group?: GroupEntry }>();
 const emit = defineEmits<{ select: [typeId: number, tab: 'description' | 'compare' | 'market'] }>();
 
 const i18n = useI18n();
@@ -43,10 +47,12 @@ const canCompare = ref(false);
 /** 全宇宙范围的最优卖价 */
 const universe = ref<{ best: number; units: number }>();
 const priceFailed = ref(false);
-const priceLoading = ref(false);
+const priceLoading = ref(true);
 
-const name = computed(() =>
-  props.group ? props.group.name : type.value ? pickLocale(type.value.name, lang.value) : '',
+const title = computed(() =>
+  props.group
+    ? props.group.name
+    : (type.value && pickLocale(type.value.name, lang.value)) || props.name || '',
 );
 const description = computed(() => {
   if (props.group) return props.group.description?.trim() ?? '';
@@ -78,16 +84,14 @@ const openMarketBySystem = () => {
 };
 
 let token = 0;
-const load = async () => {
-  const id = props.typeId;
-  if (id === undefined) return;
-  const mine = ++token;
-  priceLoading.value = true;
-  priceFailed.value = false;
-  stats.value = undefined;
-  universe.value = undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const load = async (id: number, mine: number) => {
   try {
-    type.value = await getType(id);
+    if (type.value?.typeID !== id) {
+      const record = await getType(id);
+      if (mine !== token) return;
+      type.value = record;
+    }
     void Promise.all([getTypeDogma(id), getVariantIds(id)])
       .then(([dogma, variants]) => {
         if (mine === token) canCompare.value = (dogma?.dogmaAttributes.length ?? 0) > 0 && variants.length > 1;
@@ -115,6 +119,22 @@ const load = async () => {
     if (mine === token) priceLoading.value = false;
   }
 };
+const schedule = () => {
+  clearTimeout(timer);
+  const id = props.typeId;
+  const mine = ++token;
+  if (id === undefined) return;
+  if (type.value?.typeID !== id) type.value = undefined;
+  priceLoading.value = true;
+  priceFailed.value = false;
+  stats.value = undefined;
+  universe.value = undefined;
+  timer = setTimeout(() => void load(id, mine), LOAD_DELAY_MS);
+};
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  token++;
+});
 watch(
   () =>
     [
@@ -124,7 +144,7 @@ watch(
       market.mode,
       market.universeTab,
     ] as const,
-  load,
+  schedule,
   { immediate: true },
 );
 </script>
@@ -156,9 +176,9 @@ watch(
           class="group-item-name-link"
           :href="detailHref"
           @click.prevent="emit('select', typeId, 'description')"
-          >{{ name }}</a
+          >{{ title }}</a
         >
-        <template v-else>{{ name }}</template>
+        <template v-else>{{ title }}</template>
       </h3>
     </header>
     <div class="group-item-body">
@@ -210,7 +230,6 @@ watch(
   flex-direction: column;
   gap: var(--s3);
   padding: var(--s5);
-  border-bottom: 1px solid var(--line-soft);
 }
 
 .group-item.is-link {

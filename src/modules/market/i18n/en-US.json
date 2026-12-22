@@ -264,7 +264,7 @@
       "snapshotTitle": "EVE Ref snapshot, not live",
       "structureIn": "Player structure · {system}",
       "npcTag": "NPC",
-      "npcTitle": "NPC standing order (never expires)"
+      "npcTitle": "NPC order (365-day duration; player orders last at most 90 days)"
     },
     "universeLive": "live: {count} regions (about {minutes} min ago)",
     "universeSnapshot": "snapshot: {count} regions (about {minutes} min ago)",

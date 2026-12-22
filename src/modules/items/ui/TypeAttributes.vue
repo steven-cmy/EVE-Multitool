@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getDogmaAttributeCategories,
@@ -30,6 +30,9 @@ import {
 } from './attributeModel';
 import TypeCompare from './TypeCompare.vue';
 import TypeSkills from './TypeSkills.vue';
+import TypeRawData from './TypeRawData.vue';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
+import { SHOW_TYPE_ID } from '@/shared/type/showTypeId';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -44,6 +47,9 @@ const props = defineProps({
     default: 'description',
   },
 });
+
+// 详情页里（所有标签）的物品名后面都带 typeID 角标
+provide(SHOW_TYPE_ID, true);
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
@@ -154,6 +160,9 @@ watch([loading, hasVariants, hasAttributes], () => {
 
 <template>
   <n-tabs v-model:value="activeTab" type="line" animated>
+    <!-- 固定在标签行最右，标签多到要横向滚动时也不动 -->
+    <template #suffix><TypeRawData :type="type" /></template>
+
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
       <div class="type-overview">
         <div class="prose"><EveHtml :text="description" /></div>
@@ -185,7 +194,11 @@ watch([loading, hasVariants, hasAttributes], () => {
               class="field-value attr-value num attr-link"
               :to="{ name: row.link.name, params: row.link.params }"
             >
-              {{ row.value }}
+              {{ row.value
+              }}<TypeIdTag
+                v-if="row.link.name === 'types-showinfo'"
+                :type-id="Number(row.link.params.typeid)"
+              />
             </RouterLink>
             <span v-else class="field-value attr-value num">{{ row.value }}</span>
           </div>

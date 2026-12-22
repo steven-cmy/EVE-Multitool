@@ -3,7 +3,6 @@ import type { MarketOrder } from '@/core/capabilities/prices/stats';
 import { locationScope } from '../orderScope';
 import { isNpcOrder } from '../npcOrder';
 
-const now = Date.parse('2026-12-20T00:00:00Z');
 const base: MarketOrder = {
   is_buy_order: false,
   price: 1,
@@ -13,13 +12,18 @@ const base: MarketOrder = {
 };
 
 describe('NPC 常驻单', () => {
-  it('到期时间早已过去却还在列表里的是 NPC 的单；玩家的有效单、快照和合同不算', () => {
-    expect(isNpcOrder({ ...base, issued: '2024-01-01T00:00:00Z', duration: 90 }, now)).toBe(true);
-    expect(isNpcOrder({ ...base, issued: '2026-12-01T00:00:00Z', duration: 90 }, now)).toBe(false);
-    // 刚过期不到一天：数据有延迟，不算
-    expect(isNpcOrder({ ...base, issued: '2026-09-21T00:00:00Z', duration: 90 }, now)).toBe(false);
-    expect(isNpcOrder({ ...base, issued: '2020-01-01T00:00:00Z', duration: 90, snapshot: true }, now)).toBe(false);
-    expect(isNpcOrder({ ...base }, now)).toBe(false);
+  it('有效期超过玩家上限 90 天的是 NPC 单，和挂了多久无关', () => {
+    expect(isNpcOrder({ ...base, issued: '2026-12-15T00:00:00Z', duration: 365 })).toBe(true);
+    expect(isNpcOrder({ ...base, duration: 365, snapshot: true })).toBe(true);
+    expect(isNpcOrder({ ...base, issued: '2026-12-01T00:00:00Z', duration: 90 })).toBe(false);
+    // 过期后还留在缓存或快照里的玩家单不能算成 NPC
+    expect(isNpcOrder({ ...base, issued: '2024-01-01T00:00:00Z', duration: 90 })).toBe(false);
+    expect(isNpcOrder(base)).toBe(false);
+  });
+
+  it('合同行不算', () => {
+    const contract = { id: 1, isCopy: false, expires: '2027-12-01T00:00:00Z', snapshotAt: 0 };
+    expect(isNpcOrder({ ...base, duration: 365, contract })).toBe(false);
   });
 });
 

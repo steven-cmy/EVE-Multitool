@@ -264,7 +264,7 @@
       "snapshotTitle": "Instantané EVE Ref, pas en temps réel",
       "structureIn": "Structure de joueur · {system}",
       "npcTag": "PNJ",
-      "npcTitle": "Ordre permanent PNJ (n'expire jamais)"
+      "npcTitle": "Ordre PNJ (durée de 365 jours ; 90 jours maximum pour les joueurs)"
     },
     "universeLive": "en direct : {count} régions (il y a environ {minutes} min)",
     "universeSnapshot": "instantané : {count} régions (il y a environ {minutes} min)",

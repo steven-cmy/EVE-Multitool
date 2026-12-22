@@ -63,6 +63,7 @@ declare module 'vue' {
     NText: typeof import('naive-ui')['NText']
     NTime: typeof import('naive-ui')['NTime']
     NTooltip: typeof import('naive-ui')['NTooltip']
+    NVirtualList: typeof import('naive-ui')['NVirtualList']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
   }
@@ -121,6 +122,7 @@ declare global {
   const NText: typeof import('naive-ui')['NText']
   const NTime: typeof import('naive-ui')['NTime']
   const NTooltip: typeof import('naive-ui')['NTooltip']
+  const NVirtualList: typeof import('naive-ui')['NVirtualList']
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
 }

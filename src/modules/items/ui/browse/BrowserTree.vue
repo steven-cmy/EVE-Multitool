@@ -89,9 +89,16 @@
           <n-icon size="14"><ChevronDown v-if="row.expanded" /><ChevronRight v-else /></n-icon>
         </button>
         <span v-else class="tree-caret tree-caret-empty" aria-hidden="true" />
-        <RouterLink :to="row.node.to" class="tree-link" :title="row.node.name">
-          <CrumbIcon :icon-id="row.node.iconId" :icon-type-id="row.node.iconTypeId" />
-          <span class="tree-name">{{ row.node.name }}</span>
+        <RouterLink v-slot="{ href, navigate }" :to="row.node.to" custom>
+          <a
+            :href="href"
+            class="tree-link"
+            :title="row.node.name"
+            @click="onRowClick($event, row.node, navigate)"
+          >
+            <CrumbIcon :icon-id="row.node.iconId" :icon-type-id="row.node.iconTypeId" />
+            <span class="tree-name">{{ row.node.name }}</span>
+          </a>
         </RouterLink>
       </li>
     </ul>
@@ -264,11 +271,26 @@ const onToggle = (node: TreeNode) => {
   prefetchChildren(node);
   store.toggle(node.key);
 };
+
+/**
+ * 和游戏里一样：有下级的项点一下只展开 / 收起，不改变右侧当前分组；最末级的分组才是选中。
+ * Ctrl / 中键等仍按链接处理（新标签页打开该分组）。
+ */
+const onRowClick = (event: MouseEvent, node: TreeNode, navigate: (event: MouseEvent) => unknown) => {
+  if (node.children.length === 0) {
+    void navigate(event);
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  onToggle(node);
+};
 </script>
 
 <style scoped>
 .browse-tree {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
 }
@@ -375,6 +397,8 @@ const onToggle = (node: TreeNode) => {
   padding: var(--s2) 0;
   list-style: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
   min-height: 0;
 }
 

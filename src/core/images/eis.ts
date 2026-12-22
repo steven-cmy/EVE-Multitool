@@ -37,7 +37,7 @@ const ICON_SERVICE_FILE = /\/(\d+)_(\d+)(_bpc)?\.png$/;
  * 外部图标服务的失败记忆（只在当前页面会话内）：
  * - 某个地址失败过（404 等），之后同一张图直接用官方地址，不再每次先请求一次必然失败的地址；
  * - 一直失败（服务不可达）时短时间整体停用，避免每个图标都先等一次失败再回退。
- * 服务端对成功的图标已返回 Cache-Control: max-age=2592000, immutable（30 天），浏览器 HTTP 缓存负责命中，这里不重复缓存图片。
+ * 服务端对成功的图标已返回 Cache-Control: max-age=86400, stale-while-revalidate=2592000（30 天内直接用缓存，超过一天的后台更新），浏览器 HTTP 缓存负责命中，这里不重复缓存图片。
  */
 const failedServiceUrls = new Set<string>();
 const BREAKER_FAILURES = 8;

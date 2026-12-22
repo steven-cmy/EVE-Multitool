@@ -53,7 +53,7 @@
 ## 响应
 
 - 允许任何来源跨域使用（`Access-Control-Allow-Origin: *`），只接受 GET 和 HEAD。
-- 图片缓存 30 天（`public, max-age=2592000, immutable`）；找不到返回 404，缓存 5 分钟。
+- 图片 30 天内直接用缓存，超过一天的会在后台更新（`public, max-age=86400, stale-while-revalidate=2592000`）；找不到返回 404，缓存 5 分钟。
 - 只有直接返回原图（64 像素、不加自选角标）时带 `ETag`。
 
 ## 版权
