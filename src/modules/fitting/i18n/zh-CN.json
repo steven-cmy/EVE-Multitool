@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"
+    },
+    "list": {
+      "module": "装备",
+      "charge": "弹药",
+      "power": "能量",
+      "cap": "电容/秒",
+      "capHint": "开启时每秒耗电（GJ/s）",
+      "range": "射程",
+      "stateHint": "左键：在线 / 开启；右键：超载；Ctrl 或中键：离线；Alt：全部同型"
     }
   }
 }

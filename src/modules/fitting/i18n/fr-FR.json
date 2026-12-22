@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
+    },
+    "list": {
+      "module": "Module",
+      "charge": "Munition",
+      "power": "Énergie",
+      "cap": "Cap./s",
+      "capHint": "Capaciteur consommé par seconde en activité (GJ/s)",
+      "range": "Portée",
+      "stateHint": "Gauche : en ligne / actif ; droit : surchauffe ; Ctrl ou milieu : hors ligne ; Alt : tous du même type"
     }
   }
 }

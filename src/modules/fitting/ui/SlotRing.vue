@@ -247,6 +247,8 @@ export interface SlotDropPayload {
   slotKind?: RackKind;
   fromKind?: RackKind;
   fromIndex?: number;
+  /** 列表模式按住 Ctrl 拖到空槽：复制而不是移动（PyFa 的写法） */
+  copy?: boolean;
 }
 
 const { t } = useI18n();

@@ -13,6 +13,7 @@ import {
 import { correctAttributes, needsAttributeCorrection } from './attributeCorrections';
 import { capacitorOf } from './capacitorSimulation';
 import { correctDps } from './dpsCorrections';
+import { moduleColumns } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
@@ -173,7 +174,10 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   shipOverrides.set(esfAttribute('capacitorStablePercentage'), capacitor.percent);
   shipOverrides.set(esfAttribute('capacitorDepletesIn'), capacitor.depletesIn);
   return {
-    stats: readStats(calculation, input.damageProfile, dps, shipOverrides),
+    stats: {
+      ...readStats(calculation, input.damageProfile, dps, shipOverrides),
+      modules: moduleColumns(calculated, calculation),
+    },
     violations: describeViolations(calculation, calculated),
     limits,
   };

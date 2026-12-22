@@ -13,6 +13,7 @@ import wasmInit, {
 } from '@eveshipfit/dogma-engine';
 import { NO_CORRECTION, type DpsCorrection } from './dpsCorrections';
 import { ATTRIBUTES, esfAttribute } from './esfAttributes';
+import type { ModuleColumns } from './moduleColumns';
 
 /**
  * dogma-engine 适配层。
@@ -379,6 +380,8 @@ export interface FitStats {
   navigation: { warpSpeed: number };
   /** 开着的模块带来的限制（见 readRestrictions）；旧调用方可能没有 */
   restrictions?: FitRestrictions;
+  /** 每个模块的数值列（列表模式用），键为 `${槽位}-${序号}`；旧调用方可能没有 */
+  modules?: Record<string, ModuleColumns>;
   drones: { bandwidth: number; bandwidthUsed: number; bayCapacity: number; active: number };
   weaponDps: number;
   weaponVolley: number;

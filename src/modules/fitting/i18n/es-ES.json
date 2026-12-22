@@ -352,6 +352,15 @@
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
+    },
+    "list": {
+      "module": "Módulo",
+      "charge": "Carga",
+      "power": "Energía",
+      "cap": "Cond./s",
+      "capHint": "Condensador usado por segundo mientras está activo (GJ/s)",
+      "range": "Alcance",
+      "stateHint": "Izquierdo: en línea / activo; derecho: sobrecarga; Ctrl o central: desconectado; Alt: todos del mismo tipo"
     }
   }
 }
