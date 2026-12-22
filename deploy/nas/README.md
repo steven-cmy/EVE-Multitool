@@ -83,7 +83,7 @@ Pages 的其余配置（client_id、后端和图标服务地址）用仓库里 `
 
 ## 备份与恢复演练
 
-击杀库 `kills.db`（WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份。
+击杀库 `kills.db` 和分享快照 `share.db`（都是 WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份。`share.db` 丢了，已经发出去的分享链接就全部打不开；没启用 `share` 模块时没有这个文件，`litestream` 会跳过它。
 
 **开启**：在 R2 里建一个专用的桶和只对该桶有“读写对象”权限的 API 令牌，Env File 填 `R2_BUCKET`、`R2_ENDPOINT`（`https://<账号 ID>.r2.cloudflarestorage.com`）、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，然后：
 
@@ -91,7 +91,7 @@ Pages 的其余配置（client_id、后端和图标服务地址）用仓库里 `
 docker compose --profile backup up -d
 ```
 
-容器日志里能看到 `replicating to`，桶里出现 `kills.db/` 前缀即成功。同步间隔由 Env File 的 `LITESTREAM_SYNC_INTERVAL` 决定，默认 10 秒（Litestream 自带默认是 1 秒）：R2 的写操作按次收费，间隔越短越贵，服务器出事故时最多丢这么久的数据，个人用 10 到 60 秒都合理。每天快照一次，保留 24 小时的快照和 WAL（R2 上可再配生命周期规则）。
+容器日志里能看到 `replicating to`，桶里出现 `kills.db/`（启用了 `share` 时还有 `share.db/`）前缀即成功。同步间隔由 Env File 的 `LITESTREAM_SYNC_INTERVAL` 决定，默认 10 秒（Litestream 自带默认是 1 秒）：R2 的写操作按次收费，间隔越短越贵，服务器出事故时最多丢这么久的数据，个人用 10 到 60 秒都合理。每天快照一次，保留 24 小时的快照和 WAL（R2 上可再配生命周期规则）。
 
 **恢复演练**（不碰线上数据，建议开启后做一次，之后定期做）：先建一个空目录（不要用 `DATA_PATH`）并 `chown 99:100`，再用一次性容器把 R2 里的库恢复进去（把 `<RESTORE_PATH>` 和 `<R2_*>` 换成 Env File 里的值）：
 
@@ -105,9 +105,11 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/restore -e LITESTREAM_ACCESS_KE
 docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kills.db "pragma integrity_check; select count(*), max(kill_id), datetime(max(ts),'unixepoch') from kills_kill;"
 ```
 
-演练后清空目录：`rm -f <RESTORE_PATH>/kills.db*`。恢复出的库和线上一样大（实测约 363 MB，会随击杀增长），不要长期留着。
+`share.db` 用同样的命令恢复：把命令里的 `kills.db` 都换成 `share.db`；核对时查询换成 `select count(*) from share_snapshot;`。
 
-真要恢复线上时：停掉 `server` 和 `litestream`，清空 `DATA_PATH` 里的 `kills.db*`，把恢复出来的 `kills.db` 放回去并改回 `PUID:PGID` 所有者，再启动。
+演练后清空目录：`rm -f <RESTORE_PATH>/kills.db* <RESTORE_PATH>/share.db*`。恢复出的库和线上一样大（实测约 363 MB，会随击杀增长），不要长期留着。
+
+真要恢复线上时：停掉 `server` 和 `litestream`，清空 `DATA_PATH` 里的 `kills.db*`，把恢复出来的 `kills.db` 放回去并改回 `PUID:PGID` 所有者，再启动。`share.db` 同理。
 
 ## 数据来源
 
