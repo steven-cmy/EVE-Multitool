@@ -12,6 +12,8 @@
       <header class="panel-head">
         <span class="panel-kicker">{{ $t('market.kicker') }}</span>
         <h1>{{ title }}</h1>
+        <span v-if="entryCount" class="spacer" />
+        <span v-if="entryCount" class="panel-count">{{ $t('types.itemsCount', { count: entryCount }) }}</span>
       </header>
 
       <div v-if="loading" class="panel-body data-list">
@@ -20,11 +22,12 @@
         </div>
       </div>
 
-      <div v-else-if="children.length > 0" class="panel-body data-list">
+      <div v-else-if="children.length > 0" class="panel-body market-grid">
         <MarketGroupRow
           v-for="child in sortedChildren"
           :key="child.marketGroupID"
           :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
+          compact
           :name="groupName(child)"
           :description="firstLine(child)"
           :icon-id="child.iconID"
@@ -33,8 +36,8 @@
       </div>
 
       <template v-else-if="pagedIds.length > 0">
-        <div class="panel-body data-list">
-          <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
+        <div class="panel-body market-grid">
+          <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" compact />
         </div>
         <footer class="panel-foot market-pager">
           <n-pagination
@@ -114,6 +117,8 @@ const sortedChildren = computed(() =>
 
 const title = computed(() => (group.value ? groupName(group.value) : i18n.t('market.title')));
 
+const entryCount = computed(() => children.value.length || typeIds.value.length);
+
 const pagedIds = computed(() =>
   typeIds.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
 );
@@ -183,6 +188,21 @@ getRepresentativeTypes()
 <style scoped>
 .spacer {
   flex: 1;
+}
+
+.panel-count {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 紧凑多列：像游戏内市场那样一屏看到更多条目，窄屏自动退成单列 */
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 1px var(--s4);
+  padding: var(--s3);
+  min-width: 0;
 }
 
 /* 列表跟随页面滚动（只有一条滚动条），矮视口下分页条保持可见 */

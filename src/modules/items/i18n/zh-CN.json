@@ -167,6 +167,7 @@
     "modeMarket": "市场",
     "modeCategory": "分类",
     "expand": "展开",
-    "collapse": "折叠"
+    "collapse": "折叠",
+    "collapseAll": "全部折叠"
   }
 }

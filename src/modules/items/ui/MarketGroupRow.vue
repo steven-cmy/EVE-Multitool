@@ -1,5 +1,5 @@
 <template>
-  <RouterLink :to="to" class="market-group-row">
+  <RouterLink :to="to" class="market-group-row" :class="{ compact }">
     <span class="market-group-icon" aria-hidden="true">
       <img
         v-if="iconUrl && !failed"
@@ -14,7 +14,7 @@
     </span>
     <span class="market-group-text">
       <span class="market-group-name">{{ name }}</span>
-      <span class="market-group-desc">{{ description }}</span>
+      <span v-if="!compact" class="market-group-desc">{{ description }}</span>
     </span>
     <span v-if="count !== undefined" class="market-group-count num">{{ count }}</span>
   </RouterLink>
@@ -32,6 +32,8 @@ const props = defineProps<{
   name: string;
   description?: string;
   count?: number;
+  /** 紧凑行：单行、小图标、不显示描述，用于市场浏览器的多列列表 */
+  compact?: boolean;
   /** SDE 的 iconID（市场分组、分类或分组）；有本地界面图标时优先用 */
   iconId?: number;
   /** 用这个物品的图标代表分组；没有本地图标、或本地图标加载失败时使用，再失败显示通用图标 */
@@ -94,6 +96,16 @@ const onError = () => {
   background: var(--panel-sub);
   color: var(--accent);
   overflow: hidden;
+}
+
+.market-group-row.compact {
+  gap: var(--s3);
+  padding: var(--s1) var(--s3);
+}
+
+.market-group-row.compact .market-group-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .market-group-icon img {

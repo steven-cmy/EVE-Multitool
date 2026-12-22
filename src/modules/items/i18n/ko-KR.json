@@ -167,6 +167,7 @@
     "modeMarket": "시장",
     "modeCategory": "분류",
     "expand": "펼치기",
-    "collapse": "접기"
+    "collapse": "접기",
+    "collapseAll": "모두 접기"
   }
 }

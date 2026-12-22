@@ -24,6 +24,11 @@ const props = defineProps({
     type: String as () => ItemType,
     validator: (value: string) => ['type', 'group', 'category'].includes(value),
   },
+  /** 紧凑行：单行、小图标、不显示描述和箭头，用于市场浏览器的多列列表 */
+  compact: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const langStore = useLanguageStore();
@@ -99,17 +104,37 @@ watch([() => props.id, () => props.type], load, { immediate: true });
   <div v-if="loading" class="data-row-skeleton">
     <n-skeleton text style="width: 42%" />
   </div>
-  <RouterLink v-else-if="data" :to="{ name: linkName, params: linkParams }" class="data-row">
+  <RouterLink v-else-if="data" :to="{ name: linkName, params: linkParams }" class="data-row" :class="{ compact }">
     <span v-if="type === 'type'" class="data-row-icon" aria-hidden="true">
       <TypeImage :typeid="typeId" />
     </span>
     <span class="data-row-main">
       <span class="data-row-name">{{ name }}</span>
-      <span v-if="description" class="data-row-desc">{{ description }}</span>
+      <span v-if="description && !compact" class="data-row-desc">{{ description }}</span>
     </span>
-    <span class="data-row-side">
+    <span v-if="!compact" class="data-row-side">
       <span v-if="childCount !== undefined" class="data-row-count">{{ childCount }}</span>
       <span class="data-row-arrow" aria-hidden="true">→</span>
     </span>
   </RouterLink>
 </template>
+
+<style scoped>
+.data-row.compact {
+  gap: var(--s3);
+  padding: var(--s1) var(--s3);
+  border-bottom: 0;
+}
+
+.data-row.compact .data-row-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.data-row.compact .data-row-name {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

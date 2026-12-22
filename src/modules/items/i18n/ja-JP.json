@@ -167,6 +167,7 @@
     "modeMarket": "市場",
     "modeCategory": "カテゴリ",
     "expand": "展開",
-    "collapse": "折りたたむ"
+    "collapse": "折りたたむ",
+    "collapseAll": "すべて折りたたむ"
   }
 }

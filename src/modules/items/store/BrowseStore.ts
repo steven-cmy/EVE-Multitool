@@ -23,5 +23,7 @@ export const useBrowseStore = defineStore('BrowseStore', () => {
     }
   };
 
-  return { mode, expanded, showUnpublished, toggle, expandAll };
+  const collapseAll = () => expanded.clear();
+
+  return { mode, expanded, showUnpublished, toggle, expandAll, collapseAll };
 });

@@ -1,7 +1,16 @@
 <template>
   <div class="browse-tree">
     <div class="tree-search">
-      <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
+      <TypePicker class="tree-picker" :placeholder="i18n.t('search.placeholder')" @select="openType" />
+      <button
+        type="button"
+        class="tree-collapse"
+        :title="i18n.t('browse.collapseAll')"
+        :aria-label="i18n.t('browse.collapseAll')"
+        @click="store.collapseAll()"
+      >
+        <n-icon size="16"><FoldUp /></n-icon>
+      </button>
     </div>
     <div class="tree-modes" role="tablist">
       <button
@@ -62,7 +71,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { PathCrumb } from './tree';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown, ChevronRight } from '@vicons/tabler';
+import { ChevronDown, ChevronRight, FoldUp } from '@vicons/tabler';
 import {
   getMarketGroupMap,
   getRepresentativeTypes,
@@ -216,8 +225,35 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
 }
 
 .tree-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   padding: var(--s3);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.tree-picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-collapse {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tree-collapse:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .tree-unpublished {
@@ -281,7 +317,7 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
   justify-content: center;
   flex: none;
   width: 22px;
-  height: 26px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -299,7 +335,7 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
   gap: var(--s2);
   flex: 1;
   min-width: 0;
-  padding: 4px var(--s2) 4px 0;
+  padding: 2px var(--s2) 2px 0;
   color: var(--text);
   text-decoration: none;
 }
