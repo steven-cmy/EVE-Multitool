@@ -21,7 +21,9 @@
         <template v-for="field in fields" :key="field.label">
           <dt>{{ field.label }}</dt>
           <dd>
-            <span v-if="field.security" :style="{ color: field.color }">{{ field.security }} </span
+            <span v-if="field.security" class="contract-sec" :style="{ color: field.color }">{{
+              field.security
+            }}</span
             >{{ field.value }}
           </dd>
         </template>
@@ -123,11 +125,13 @@ const state = ref<'loading' | 'ready' | 'gone' | 'unavailable'>('loading');
 const detail = shallowRef<ContractDetail>();
 const names = shallowRef<Map<number, string>>(new Map());
 
-const title = computed(() =>
-  detail.value
-    ? `${i18n.t(detail.value.kind === 'auction' ? 'market.contracts.auction' : 'market.contracts.exchange')} · ${i18n.t(`market.contracts.kind.${detail.value.kind}`)}`
-    : i18n.t('market.contracts.detail'),
-);
+const title = computed(() => {
+  if (!detail.value) return i18n.t('market.contracts.detail');
+  const kind = i18n.t(`market.contracts.kind.${detail.value.kind}`);
+  return detail.value.kind === 'auction'
+    ? kind
+    : `${i18n.t('market.contracts.exchange')} · ${kind}`;
+});
 
 const time = (text: string) => new Date(text).toLocaleString(lang.value);
 
@@ -362,5 +366,9 @@ watch(
   flex-direction: column;
   gap: var(--s2);
   margin-top: var(--s3);
+}
+
+.contract-sec {
+  margin-right: var(--s2);
 }
 </style>

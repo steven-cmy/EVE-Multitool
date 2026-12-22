@@ -292,7 +292,6 @@
       "public": "Public",
       "detail": "Détails du contrat",
       "exchange": "Échange d’objets",
-      "auction": "Enchères",
       "note": "Contrats publics de toutes les régions qui contiennent cet objet. Issus d’un instantané du {time}, actualisé environ toutes les 30 minutes ; un contrat a pu être accepté depuis. Les contrats de transport et les contrats internes à une corporation ou à une alliance ne figurent pas dans les données publiques.",
       "unavailable": "Les données de contrats sont indisponibles pour le moment : le serveur doit être en ligne et avoir importé un instantané des contrats.",
       "gone": "Ce contrat ne figure plus dans le dernier instantané. Il a peut-être été accepté, supprimé ou a expiré.",

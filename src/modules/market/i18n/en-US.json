@@ -292,7 +292,6 @@
       "public": "Public",
       "detail": "Contract details",
       "exchange": "Item exchange",
-      "auction": "Auction",
       "note": "Public contracts that contain this item, in all regions. From a snapshot taken {time}, refreshed about every 30 minutes, so a contract may already have been accepted. Courier contracts and contracts inside a corporation or alliance are not in the public data.",
       "unavailable": "Contract data is not available right now: the backend must be online and must have imported a contract snapshot.",
       "gone": "This contract is not in the latest snapshot. It may have been accepted, deleted or expired.",

@@ -292,7 +292,6 @@
       "public": "Público",
       "detail": "Detalles del contrato",
       "exchange": "Intercambio de objetos",
-      "auction": "Subasta",
       "note": "Contratos públicos de todas las regiones que contienen este objeto. Proceden de una instantánea del {time}, que se actualiza cada 30 minutos aproximadamente, así que un contrato puede estar ya aceptado. Los contratos de transporte y los internos de una corporación o alianza no están en los datos públicos.",
       "unavailable": "Ahora no hay datos de contratos: el servidor debe estar en línea y haber importado una instantánea de contratos.",
       "gone": "Este contrato ya no está en la última instantánea. Puede que se haya aceptado, eliminado o caducado.",

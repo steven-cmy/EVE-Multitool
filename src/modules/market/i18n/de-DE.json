@@ -292,7 +292,6 @@
       "public": "Öffentlich",
       "detail": "Vertragsdetails",
       "exchange": "Gegenstandstausch",
-      "auction": "Auktion",
       "note": "Öffentliche Verträge aller Regionen, die diesen Gegenstand enthalten. Aus einem Snapshot vom {time}, etwa alle 30 Minuten aktualisiert; ein Vertrag kann bereits angenommen sein. Kurierverträge und Verträge innerhalb einer Corporation oder Allianz sind nicht in den öffentlichen Daten.",
       "unavailable": "Vertragsdaten sind gerade nicht verfügbar: Das Backend muss online sein und bereits einen Vertrags-Snapshot importiert haben.",
       "gone": "Dieser Vertrag ist nicht mehr im neuesten Snapshot. Er wurde vielleicht angenommen, gelöscht oder ist abgelaufen.",
