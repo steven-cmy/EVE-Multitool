@@ -7,10 +7,10 @@ import { MARKET_STATS_TTL_MS } from '@/core/capabilities/prices';
 import { getType, pickLocale } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { formatPrice } from '@/shared/price/format';
 import TypeImage from '@/shared/type/TypeImage.vue';
-import { TICKER_TYPE_IDS, changePercent } from './ticker';
+import { changePercent, tickerTypeIds } from './ticker';
 
 /**
  * 页面底部的滚动价格条：物品名、最优卖价、较上一交易日均价的涨跌。
@@ -24,51 +24,56 @@ interface Entry {
 }
 
 const i18n = useI18n();
-const market = useMarketStore();
+const market = useMarketPageStore();
 const quickbar = useQuickbarStore();
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
-const entries = ref<Entry[]>([]);
+/** 已取到价格的物品；取到一个显示一个，刷新时先留着旧价格 */
+const loaded = ref(new Map<number, Entry>());
+const typeIds = computed(() => tickerTypeIds(quickbar.allTypeIds));
+const entries = computed(() => typeIds.value.flatMap((id) => loaded.value.get(id) ?? []));
 let timer: ReturnType<typeof setInterval> | undefined;
 let token = 0;
 
-const loadOne = async (typeId: number): Promise<Entry | undefined> => {
-  const location = marketLocationFor(market.location, typeId);
-  const [type, stats, history] = await Promise.all([
-    getType(typeId),
-    getMarketStats(market.location, typeId),
-    getMarketHistory(location.regionId, typeId).catch(() => []),
-  ]);
-  if (!type || !stats || stats.sell.orderCount === 0) return undefined;
-  return {
-    typeId,
-    name: pickLocale(type.name, lang.value),
-    price: stats.sell.best,
-    change: changePercent(stats.sell.best, history),
-  };
+const loadOne = async (typeId: number, mine: number): Promise<void> => {
+  const regionId = marketLocationFor(market.location, typeId).regionId;
+  const [type, stats] = await Promise.all([getType(typeId), getMarketStats(market.location, typeId)]);
+  if (mine !== token) return;
+  if (!type || !stats || stats.sell.orderCount === 0) {
+    loaded.value.delete(typeId);
+    return;
+  }
+  const price = stats.sell.best;
+  const name = pickLocale(type.name, lang.value);
+  loaded.value.set(typeId, { typeId, name, price, change: loaded.value.get(typeId)?.change });
+  // 涨跌要等历史，不耽误先显示价格
+  const history = await getMarketHistory(regionId, typeId).catch(() => []);
+  if (mine === token) loaded.value.set(typeId, { typeId, name, price, change: changePercent(price, history) });
 };
 
-const load = async () => {
+const load = () => {
   const mine = ++token;
-  // 常看的几个物品 + 快捷栏里的物品，按所选位置取价
-  const ids = [...new Set([...TICKER_TYPE_IDS, ...quickbar.allTypeIds])];
-  const loaded = await Promise.all(ids.map((id) => loadOne(id).catch(() => undefined)));
-  if (mine === token) entries.value = loaded.filter((entry): entry is Entry => entry !== undefined);
+  for (const id of typeIds.value) void loadOne(id, mine).catch(() => undefined);
 };
 
 const refresh = () => {
-  if (!document.hidden) void load();
+  if (!document.hidden) load();
 };
 
-// 位置或快捷栏变化时重新取价（价格走门面的缓存，不会重复请求）
+// 换地点：旧地点的价格不能留着
 watch(
-  () => [market.location.regionId, market.location.stationId, market.location.systemId, quickbar.allTypeIds.join(',')],
-  () => void load(),
+  () => market.locationKey,
+  () => {
+    loaded.value.clear();
+    load();
+  },
 );
+// 快捷栏或语言变化：只补取，价格走门面的缓存，不会重复请求
+watch(() => [typeIds.value.join(','), lang.value], load);
 
 onMounted(() => {
-  void load();
+  load();
   timer = setInterval(refresh, MARKET_STATS_TTL_MS);
 });
 onBeforeUnmount(() => {

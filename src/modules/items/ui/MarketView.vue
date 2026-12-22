@@ -138,7 +138,7 @@ import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import { crumbIconUrl, typeIconUrl } from '@/shared/type/iconUrl';
 import { useRoute, useRouter } from 'vue-router';
 import SystemSelect from '@/shared/market/SystemSelect.vue';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { applyDefaultLocation } from '@/shared/market/defaultLocation';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -174,7 +174,7 @@ const typeNames = computed(
 );
 const representatives = ref<RepresentativeTypes>();
 const quickbar = useQuickbarStore();
-const market = useMarketStore();
+const market = useMarketPageStore();
 void applyDefaultLocation();
 const route = useRoute();
 const router = useRouter();

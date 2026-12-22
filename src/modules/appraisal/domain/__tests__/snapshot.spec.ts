@@ -136,6 +136,10 @@ describe('估价快照', () => {
       unrecognized: Array.from({ length: 500 }, () => 'x'.repeat(500)),
     });
     expect(data.rows).toHaveLength(MAX_SNAPSHOT_ROWS);
+    // 没有全部保存时记下总行数，打开的人才知道合计不完整
+    expect(data.totalRows).toBe(MAX_SNAPSHOT_ROWS + 10);
+    expect(parseSnapshot(JSON.parse(JSON.stringify(data)))!.totalRows).toBe(MAX_SNAPSHOT_ROWS + 10);
+    expect(buildSnapshot({ rows: rows.slice(0, 5), mode: 'quick', pricing: 'walk', location, unrecognized: [] })).not.toHaveProperty('totalRows');
     expect(data.unrecognized).toHaveLength(100);
     expect(data.unrecognized[0]).toHaveLength(200);
   });

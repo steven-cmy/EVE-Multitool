@@ -6,7 +6,6 @@
     "region": "Région",
     "universe": "Univers",
     "universeHubs": "Centres commerciaux",
-    "universeAll": "Toutes les régions",
     "universeCoverage": "{loaded} régions couvertes sur {total}",
     "structures": {
       "grant": "Autoriser les marchés de structures",

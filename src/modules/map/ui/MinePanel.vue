@@ -46,6 +46,9 @@
           })
         }}
       </p>
+      <p v-if="variant === 'assetValue'" class="muted" data-test="value-note">
+        {{ $t('map.mine.valueNote') }}
+      </p>
       <ol v-if="top.length" class="top">
         <li v-for="row in top" :key="row.id">
           <button type="button" class="link" @click="emit('select', row.id)">{{ row.name }}</button>
@@ -134,7 +137,7 @@ const top = computed(() => {
       total: row.total,
       who:
         props.holdings.selected.value.length > 1
-          ? [...row.byCharacter].map(([cid, n]) => `${names.get(cid) ?? cid} ${n}`).join('，')
+          ? [...row.byCharacter].map(([cid, n]) => `${names.get(cid) ?? cid} ${props.variant === 'assetValue' ? formatCompactPrice(n) : n}`).join('，')
           : '',
     }));
 });

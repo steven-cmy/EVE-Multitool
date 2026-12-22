@@ -95,6 +95,9 @@
           <span v-if="priceView === 'live'">{{ i18n.t('appraisal.snapshot.liveNote') }}</span>
         </div>
       </n-alert>
+      <p v-if="shareCut" class="appraisal-short" role="status" data-test="share-cut">
+        {{ i18n.t('appraisal.snapshot.cut', shareCut) }}
+      </p>
       <n-alert v-if="snapshotError" type="error" :title="i18n.t('appraisal.snapshot.failedTitle')">
         {{ snapshotError }}
       </n-alert>
@@ -254,6 +257,7 @@ import {
   buildSnapshot,
   clearPrices,
   hydrateRows,
+  MAX_SNAPSHOT_ROWS,
   parseSnapshot,
   type SnapshotLocation,
 } from '@/modules/appraisal/domain/snapshot';
@@ -328,11 +332,14 @@ interface SnapshotState {
   pricing: AppraisalPricing;
   location: SnapshotLocation;
   rows: AppraisalRow[];
+  /** 分享时没有全部保存：保存了多少行、原来多少行 */
+  cut?: { shown: number; total: number };
 }
 const snapshot = ref<SnapshotState>();
 /** 快照里看当时的价格，还是按当前页面的设定重新取实时价格 */
 const priceView = ref<'snapshot' | 'live'>('snapshot');
 const snapshotError = ref<string>();
+const snapshotLoading = ref(false);
 const snapshotLocationLabel = ref('');
 /** 正在看当时的价格：不能改蓝图版本（会触发取价） */
 const frozen = computed(() => snapshot.value !== undefined && priceView.value === 'snapshot');
@@ -969,7 +976,8 @@ const refreshPrices = async () => {
 
 const estimate = async (source: string = text.value) => {
   const run = ++estimateRun;
-  if (snapshot.value) {
+  // 还在读取或打不开的分享链接也要离开，否则旧的错误和 share 参数会留着，晚到的快照会盖掉这次估价
+  if (atShare()) {
     await leaveSnapshot();
   }
   submitted.value = source;
@@ -1323,6 +1331,14 @@ const locationLabel = async (location: SnapshotLocation): Promise<string> => {
   }
 };
 
+/** 行数超过快照上限：分享的人和打开的人都要知道合计不完整 */
+const shareCut = computed(() => {
+  if (snapshot.value) return snapshot.value.cut;
+  return shareId.value && rows.value.length > MAX_SNAPSHOT_ROWS
+    ? { shown: MAX_SNAPSHOT_ROWS, total: rows.value.length }
+    : undefined;
+});
+
 const snapshotInfo = computed(() => {
   const current = snapshot.value;
   if (!current) {
@@ -1360,6 +1376,7 @@ const openSnapshot = async (id: string) => {
   priceRun++;
   abortController?.abort();
   busy.value = true;
+  snapshotLoading.value = true;
   error.value = undefined;
   snapshotError.value = undefined;
   progress.value = undefined;
@@ -1400,6 +1417,7 @@ const openSnapshot = async (id: string) => {
       pricing: parsed.pricing,
       location: parsed.location,
       rows: hydrated,
+      cut: parsed.totalRows ? { shown: parsed.rows.length, total: parsed.totalRows } : undefined,
     };
     priceView.value = 'snapshot';
     hasSections.value = false;
@@ -1421,13 +1439,22 @@ const openSnapshot = async (id: string) => {
   } finally {
     if (run === snapshotRun) {
       busy.value = false;
+      snapshotLoading.value = false;
     }
   }
 };
 
+/** 正在看、正在读取或没能打开分享链接 */
+const atShare = (): boolean =>
+  snapshot.value !== undefined || snapshotError.value !== undefined || snapshotLoading.value;
+
 /** 离开快照：恢复自己的模式和计价方式，去掉地址里的 share 参数 */
 const leaveSnapshot = async () => {
   snapshotRun++;
+  if (snapshotLoading.value) {
+    snapshotLoading.value = false;
+    busy.value = false;
+  }
   snapshot.value = undefined;
   snapshotError.value = undefined;
   snapshotLocationLabel.value = '';
@@ -1480,7 +1507,7 @@ watch(
       if (id !== snapshot.value?.id) {
         void openSnapshot(id);
       }
-    } else if (snapshot.value) {
+    } else if (atShare()) {
       void leaveSnapshot().then(() => {
         rows.value = [];
         unrecognized.value = [];

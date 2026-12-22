@@ -1,5 +1,6 @@
 import { emit } from '@/core/events/bus';
 import { getSearchRowMap, searchRowName } from '@/core/sde';
+import { copyText } from '@/shared/copyText';
 import { parseItemList } from '@/shared/itemListParser';
 import type { QuickbarEntry } from '@/modules/items/store/QuickbarStore';
 
@@ -23,8 +24,7 @@ export async function copyMultibuy(entries: QuickbarEntry[]): Promise<boolean> {
   if (entries.length === 0) return false;
   const text = await multibuyText(entries);
   if (!text) return false;
-  await navigator.clipboard.writeText(text);
-  return true;
+  return copyText(text);
 }
 
 /** 送去估价页（估价模块处理这个事件，没装它就什么也不发生） */

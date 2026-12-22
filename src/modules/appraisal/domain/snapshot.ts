@@ -32,6 +32,8 @@ export interface SnapshotData {
   pricing: AppraisalPricing;
   location: SnapshotLocation;
   rows: StoredRow[];
+  /** 估价结果的总行数；只在超过上限、没有全部保存时才有 */
+  totalRows?: number;
   unrecognized: string[];
 }
 
@@ -62,6 +64,7 @@ export function buildSnapshot(input: BuildInput): SnapshotData {
     pricing: input.pricing,
     location: input.location,
     rows: input.rows.slice(0, MAX_SNAPSHOT_ROWS).map(rowToStored),
+    ...(input.rows.length > MAX_SNAPSHOT_ROWS ? { totalRows: input.rows.length } : {}),
     unrecognized: input.unrecognized.slice(0, MAX_UNRECOGNIZED).map((line) => line.slice(0, MAX_LINE_LENGTH)),
   };
 }
@@ -163,6 +166,8 @@ export interface ParsedSnapshot {
   pricing: AppraisalPricing;
   location: SnapshotLocation;
   rows: ParsedRow[];
+  /** 分享时没有全部保存：原来的总行数 */
+  totalRows?: number;
   unrecognized: string[];
 }
 
@@ -189,6 +194,7 @@ export function parseSnapshot(raw: unknown): ParsedSnapshot | undefined {
     pricing: isAppraisalPricing(raw.pricing) ? raw.pricing : 'walk',
     location,
     rows,
+    totalRows: int(raw.totalRows, rows.length + 1, Number.MAX_SAFE_INTEGER),
     unrecognized,
   };
 }

@@ -226,7 +226,21 @@
         "http": "{name}: ESI가 요청을 거부했습니다."
       },
       "summaryValue": "{systems}개 항성계에 약 {total} ISK",
-      "unplacedValue": "약 {count} ISK는 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다."
+      "unplacedValue": "약 {count} ISK는 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
+      "valueNote": "장착된 모듈과 드론 베이·파이터 베이 안의 아이템은 평가액에 포함되지 않으므로 실제 가치는 더 높습니다."
+    },
+    "retry": "다시 시도",
+    "sourceFailed": "불러오지 못함: {names}. 지도와 상세 정보에 이 데이터가 빠져 있을 뿐, 없다는 뜻은 아닙니다.",
+    "source": {
+      "kills": "최근 1시간 킬",
+      "jumps": "최근 1시간 점프",
+      "sovereignty": "주권",
+      "incursions": "침공",
+      "factionWarfare": "진영 전쟁",
+      "sovCampaigns": "점령 캠페인",
+      "industry": "산업 비용 지수",
+      "planetTypes": "행성 유형",
+      "marketPrices": "시장 가격"
     }
   }
 }

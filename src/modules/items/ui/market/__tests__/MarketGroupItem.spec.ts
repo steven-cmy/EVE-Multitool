@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/core/i18n';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import MarketGroupItem from '../MarketGroupItem.vue';
 
 const getType = vi.hoisted(() =>
@@ -75,7 +75,7 @@ describe('分组列表项', () => {
   it('名称和图标链到详情的描述标签，最优价链到市场标签并把范围切到星系', async () => {
     const wrapper = mountItem({ typeId: 34 });
     await settle();
-    const market = useMarketStore();
+    const market = useMarketPageStore();
     market.setMode('region');
     await settle(); // 换范围会重新取价
 

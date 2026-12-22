@@ -6,7 +6,6 @@
     "region": "Region",
     "universe": "Universum",
     "universeHubs": "Handelsplätze",
-    "universeAll": "Alle Regionen",
     "universeCoverage": "{loaded} von {total} Regionen abgedeckt",
     "structures": {
       "grant": "Strukturmarkt autorisieren",

@@ -77,6 +77,7 @@ watch(
   (mode) => {
     // 市场页尊重设置里选的模式（面包屑和列表一致）；分类页临时用分类模式
     if (mode === 'category') store.mode = 'category';
+    else if (mode === 'market') store.restoreMode();
   },
   { immediate: true },
 );

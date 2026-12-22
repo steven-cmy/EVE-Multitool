@@ -2,7 +2,7 @@ import { getCharacterLocation } from '@/core/esi/location';
 import { SCOPE_LOCATION } from '@/core/esi/scopes';
 import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { useMarketStore } from './MarketStore';
+import { useMarketPageStore } from './MarketPageStore';
 
 /** 默认市场位置设置：自动（已登录用角色位置，否则 Jita）/ 指定星系（任意星系） */
 export type DefaultLocation = { kind: 'auto' } | { kind: 'system'; id: number };
@@ -23,20 +23,25 @@ export async function characterSystemId(): Promise<number | undefined> {
 }
 
 let applied = false;
+let latest = 0;
 
-/** 本次页面会话第一次进入市场页时，把所选星系设为默认位置；之后用户手动选的不再被覆盖 */
-export async function applyDefaultLocation(): Promise<void> {
-  if (applied) return;
+/**
+ * 把市场页的星系设为默认位置。用户自己选过星系时不动；自动模式每次打开页面只查一次角色位置。
+ * `changed`：刚在设置里改了默认位置，立即生效。
+ */
+export async function applyDefaultLocation(changed = false): Promise<void> {
+  if (applied && !changed) return;
   applied = true;
-  const store = useMarketStore();
+  const store = useMarketPageStore();
+  if (store.chosen) return;
+  const mine = ++latest;
   const choice = store.defaultLocation;
-  if (choice.kind === 'system') {
-    await store.setSystem(choice.id);
-    return;
-  }
-  const found = await characterSystemId();
-  if (found !== undefined) await store.setSystem(found);
-  else store.setHub(getTradeHub(DEFAULT_HUB_KEY)!.key);
+  const target =
+    choice.kind === 'system'
+      ? choice.id
+      : ((await characterSystemId()) ?? getTradeHub(DEFAULT_HUB_KEY)!.systemId);
+  // 查角色位置期间用户可能已经自己选了，或又改了设置
+  if (mine === latest && !store.chosen) await store.moveTo(target);
 }
 
 /** 给测试用 */

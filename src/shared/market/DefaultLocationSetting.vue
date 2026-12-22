@@ -4,20 +4,25 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { SCOPE_LOCATION, DEFAULT_SCOPES } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { useMarketStore } from './MarketStore';
+import { applyDefaultLocation, type DefaultLocation } from './defaultLocation';
+import { useMarketPageStore } from './MarketPageStore';
 import SystemSelect from './SystemSelect.vue';
 
 /** 设置里的“默认位置”：自动（角色位置，未登录 Jita）或指定任意星系（可搜索，同右上角的星系选择器） */
 const i18n = useI18n();
 const route = useRoute();
-const store = useMarketStore();
+const store = useMarketPageStore();
 const tokens = useTokenStore();
 
 const auto = computed(() => store.defaultLocation.kind === 'auto');
 const fixedId = computed(() => (store.defaultLocation.kind === 'system' ? store.defaultLocation.id : store.systemId));
 
+const change = (next: DefaultLocation) => {
+  store.setDefaultLocation(next);
+  void applyDefaultLocation(true);
+};
 const onAuto = (value: boolean) =>
-  store.setDefaultLocation(value ? { kind: 'auto' } : { kind: 'system', id: store.systemId });
+  change(value ? { kind: 'auto' } : { kind: 'system', id: store.systemId });
 
 /** 自动模式下缺授权时的提示：没登录 / 没授权位置权限 */
 const hint = computed(() => {
@@ -47,7 +52,7 @@ const grant = computed(() => {
     <SystemSelect
       v-if="!auto"
       :model-value="fixedId"
-      @update:model-value="(id: number) => store.setDefaultLocation({ kind: 'system', id })"
+      @update:model-value="(id: number) => change({ kind: 'system', id })"
     />
     <p v-if="hint" class="default-location-hint">
       {{ hint }}

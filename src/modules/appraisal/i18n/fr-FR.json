@@ -103,7 +103,8 @@
       "invalid": "Cet instantané partagé est illisible.",
       "unavailable": "Les instantanés partagés ne sont pas disponibles sur ce serveur.",
       "failed": "Impossible de charger l’instantané partagé. Réessayez plus tard.",
-      "failedTitle": "Instantané non chargé"
+      "failedTitle": "Instantané non chargé",
+      "cut": "Le résultat est trop long : l’instantané partagé ne contient que les {shown} premières lignes sur {total}, et ses totaux n’incluent pas le reste."
     }
   }
 }

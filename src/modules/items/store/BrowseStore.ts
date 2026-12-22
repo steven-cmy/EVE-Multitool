@@ -26,6 +26,10 @@ export const useBrowseStore = defineStore('BrowseStore', () => {
       // 存储不可用时只在本次会话有效
     }
   };
+  /** 从分类页回到市场页：恢复用户自己选的模式 */
+  const restoreMode = () => {
+    mode.value = readMode();
+  };
   /** 左侧上方的两个标签：浏览（市场分组 / 分类合并的一棵树）和快捷栏 */
   const panel = ref<'browse' | 'quickbar'>('browse');
   const expanded = reactive(new Set<string>());
@@ -47,5 +51,5 @@ export const useBrowseStore = defineStore('BrowseStore', () => {
 
   const collapseAll = () => expanded.clear();
 
-  return { mode, chooseMode, panel, expanded, showUnpublished, toggle, expandAll, collapseAll };
+  return { mode, chooseMode, restoreMode, panel, expanded, showUnpublished, toggle, expandAll, collapseAll };
 });
