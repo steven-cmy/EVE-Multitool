@@ -169,5 +169,20 @@
     "expand": "Expand",
     "collapse": "Collapse",
     "collapseAll": "Collapse all"
+  },
+  "marketBrowser": {
+    "tabDetails": "Details",
+    "tabGroups": "Groups",
+    "noType": "No type selected",
+    "noTypeHint": "Choose “View details” in the group list to see its sell and buy orders here.",
+    "bestPrice": "Best price here:",
+    "noSellOrders": "No sell orders",
+    "priceFailed": "Price failed to load",
+    "units": "Units available: {count}",
+    "viewDetails": "View details",
+    "compare": "Compare",
+    "buy": "Buy",
+    "openFull": "Open item page",
+    "ticker": "Price ticker"
   }
 }

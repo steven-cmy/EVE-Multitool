@@ -8,55 +8,72 @@
       :description="$t('types.notFound.description')"
     />
 
-    <section v-else class="panel">
+    <section v-else class="panel market-panel">
       <header class="panel-head">
         <span class="panel-kicker">{{ $t('market.kicker') }}</span>
         <h1>{{ title }}</h1>
-        <span v-if="entryCount" class="spacer" />
-        <span v-if="entryCount" class="panel-count">{{ $t('types.itemsCount', { count: entryCount }) }}</span>
+        <span v-if="tab === 'groups' && entryCount" class="spacer" />
+        <span v-if="tab === 'groups' && entryCount" class="panel-count">
+          {{ $t('types.itemsCount', { count: entryCount }) }}
+        </span>
       </header>
 
-      <div v-if="loading" class="panel-body data-list">
-        <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
-          <n-skeleton text style="width: 30%" />
-        </div>
-      </div>
+      <n-tabs v-model:value="tab" type="line" class="market-tabs" :animated="false">
+        <n-tab-pane name="details" :tab="$t('marketBrowser.tabDetails')" display-directive="show:lazy">
+          <div class="market-scroll">
+            <template v-if="selectedType">
+              <div class="details-head">
+                <span class="details-icon"><TypeImage :typeid="selectedType.typeID" /></span>
+                <h2>{{ pickLocale(selectedType.name, lang) }}</h2>
+                <RouterLink
+                  class="details-link"
+                  :to="{ name: 'types-showinfo', params: { typeid: selectedType.typeID } }"
+                >
+                  {{ $t('marketBrowser.openFull') }}
+                </RouterLink>
+              </div>
+              <TypeMarketPanel :key="selectedType.typeID" :type="selectedType" />
+            </template>
+            <div v-else class="empty-note">
+              <strong>{{ $t('marketBrowser.noType') }}</strong>
+              <span>{{ $t('marketBrowser.noTypeHint') }}</span>
+            </div>
+          </div>
+        </n-tab-pane>
 
-      <div v-else-if="children.length > 0" class="panel-body market-grid">
-        <MarketGroupRow
-          v-for="child in sortedChildren"
-          :key="child.marketGroupID"
-          :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
-          compact
-          :name="groupName(child)"
-          :description="firstLine(child)"
-          :icon-id="child.iconID"
-          :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
-        />
-      </div>
+        <n-tab-pane name="groups" :tab="$t('marketBrowser.tabGroups')" display-directive="show:lazy">
+          <div class="market-scroll">
+            <div v-if="loading" class="data-list">
+              <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
+                <n-skeleton text style="width: 30%" />
+              </div>
+            </div>
 
-      <template v-else-if="pagedIds.length > 0">
-        <div class="panel-body market-grid">
-          <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" compact />
-        </div>
-        <footer class="panel-foot market-pager">
-          <n-pagination
-            :item-count="typeIds.length"
-            :page-sizes="[10, 25, 50, 100]"
-            show-quick-jumper
-            show-size-picker
-            :page="page"
-            :page-size="pageSize"
-            @update:page="goToPage"
-            @update:page-size="pageSize = $event"
-          />
-        </footer>
-      </template>
+            <div v-else-if="children.length > 0" class="market-grid">
+              <MarketGroupRow
+                v-for="child in sortedChildren"
+                :key="child.marketGroupID"
+                :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
+                compact
+                :name="groupName(child)"
+                :description="firstLine(child)"
+                :icon-id="child.iconID"
+                :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
+              />
+            </div>
 
-      <div v-else class="panel-body">
-        <div class="empty-note">{{ $t('types.empty') }}</div>
-      </div>
+            <template v-else-if="typeIds.length > 0">
+              <LazyRow v-for="id in typeIds" :key="id">
+                <MarketGroupItem :type-id="id" @select="selectType" />
+              </LazyRow>
+            </template>
+
+            <div v-else class="empty-note">{{ $t('types.empty') }}</div>
+          </div>
+        </n-tab-pane>
+      </n-tabs>
     </section>
+    <MarketTicker />
   </ItemBrowserLayout>
 </template>
 
@@ -77,7 +94,12 @@ import {
   type SdeType,
 } from '@/core/sde';
 import { getMarketGroupTypeIds } from '@/core/capabilities/prices';
-import TypeListItems from '@/modules/items/ui/TypeListItems.vue';
+import LazyRow from '@/modules/items/ui/LazyRow.vue';
+import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
+import MarketTicker from '@/modules/items/ui/market/MarketTicker.vue';
+import TypeMarketPanel from '@/modules/market/ui/TypeMarketPanel.vue';
+import TypeImage from '@/shared/type/TypeImage.vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 const props = defineProps({
@@ -99,8 +121,29 @@ const parents = ref<SdeMarketGroup[]>([]);
 const children = ref<SdeMarketGroup[]>([]);
 const typeIds = ref<number[]>([]);
 const representatives = ref<RepresentativeTypes>();
-const page = ref(1);
-const pageSize = ref(25);
+const route = useRoute();
+const router = useRouter();
+
+/** 右侧两个标签：详情（所选物品的订单）/ 分组（当前分组下的物品，不分页，溢出滚动） */
+const tab = ref<'details' | 'groups'>('details');
+const selectedType = ref<SdeType>();
+const selectedId = computed(() => {
+  const raw = Number(route.query.type);
+  return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+});
+
+const selectType = (id: number) => {
+  void router.push({ query: { ...route.query, type: String(id) } });
+};
+
+watch(
+  selectedId,
+  async (id) => {
+    selectedType.value = id ? await getType(id) : undefined;
+    if (id) tab.value = 'details';
+  },
+  { immediate: true },
+);
 
 const groupId = computed(() => (props.marketgroupid ? Number(props.marketgroupid) : undefined));
 
@@ -119,16 +162,6 @@ const title = computed(() => (group.value ? groupName(group.value) : i18n.t('mar
 
 const entryCount = computed(() => children.value.length || typeIds.value.length);
 
-const pagedIds = computed(() =>
-  typeIds.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
-);
-
-// 分页条吸在视口底部，翻页后回到顶部，从新一页的第一条看起
-const goToPage = (next: number) => {
-  page.value = next;
-  window.scrollTo({ top: 0 });
-};
-
 const load = async () => {
   loading.value = true;
   error.value = undefined;
@@ -137,7 +170,6 @@ const load = async () => {
   typeIds.value = [];
   parents.value = [];
   group.value = undefined;
-  page.value = 1;
 
   try {
     const id = groupId.value;
@@ -178,6 +210,14 @@ const load = async () => {
 };
 
 watch(groupId, load, { immediate: true });
+// 进入某个分组时切到分组标签；根页面没有分组，停在详情
+watch(
+  groupId,
+  (id) => {
+    if (id !== undefined && !selectedId.value) tab.value = 'groups';
+  },
+  { immediate: true },
+);
 
 // 图标是锦上添花：索引加载失败时保持通用图标，不影响列表
 getRepresentativeTypes()
@@ -197,21 +237,59 @@ getRepresentativeTypes()
 }
 
 /* 紧凑多列：像游戏内市场那样一屏看到更多条目，窄屏自动退成单列 */
+.market-panel {
+  /* 底部给滚动价格条让位 */
+  margin-bottom: 30px;
+}
+
+.market-tabs {
+  padding: 0 var(--s4);
+}
+
+/* 内容区自己滚动，不分页 */
+.market-scroll {
+  max-height: calc(100vh - 260px);
+  min-height: 240px;
+  overflow-y: auto;
+}
+
+.empty-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s7);
+  color: var(--muted);
+}
+
+.details-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) 0;
+}
+
+.details-head h2 {
+  margin: 0;
+  flex: 1;
+}
+
+.details-icon {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+}
+
+.details-link {
+  color: var(--accent);
+  font-size: var(--t-sm);
+}
+
 .market-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 1px var(--s4);
   padding: var(--s3);
   min-width: 0;
-}
-
-/* 列表跟随页面滚动（只有一条滚动条），矮视口下分页条保持可见 */
-.market-pager {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: var(--panel);
-  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .market-path {

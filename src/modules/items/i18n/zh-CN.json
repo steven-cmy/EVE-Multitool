@@ -169,5 +169,20 @@
     "expand": "展开",
     "collapse": "折叠",
     "collapseAll": "全部折叠"
+  },
+  "marketBrowser": {
+    "tabDetails": "详情",
+    "tabGroups": "分组",
+    "noType": "未选择物品",
+    "noTypeHint": "从分组列表点“查看详情”，这里会显示该物品的卖单和买单。",
+    "bestPrice": "所选地点最优价：",
+    "noSellOrders": "暂无卖单",
+    "priceFailed": "价格加载失败",
+    "units": "可用数量：{count}",
+    "viewDetails": "查看详情",
+    "compare": "对比",
+    "buy": "购买",
+    "openFull": "打开物品页",
+    "ticker": "价格滚动条"
   }
 }
