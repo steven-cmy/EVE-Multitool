@@ -22,7 +22,18 @@
       "droneDps": "DPS de drones",
       "fighterDps": "DPS de cazas",
       "capStable": "Estable al {percent} %",
-      "reloadHint": "El valor entre paréntesis incluye el tiempo de recarga"
+      "reloadHint": "El valor entre paréntesis incluye el tiempo de recarga",
+      "restrictions": "Restricciones",
+      "restrictionsHint": "Restricciones de los módulos activos",
+      "restriction": {
+        "warp": "No puede hacer warp",
+        "dock": "No puede atracar",
+        "tether": "Sin anclaje (tether)",
+        "assistance": "No recibe asistencia remota",
+        "ewarImmune": "Inmune a guerra electrónica",
+        "afterFire": "Tras el doomsday: {noJump} s sin saltar, atracar, anclar ni camuflarse, {immobile} s inmóvil",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Habilidades",

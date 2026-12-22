@@ -38,6 +38,7 @@ interface PyfaFixture {
   skillIDs: number[];
   /** 装在炮台硬点上的模块 typeID */
   turretTypes: number[];
+  singleHitTypes?: number[];
   fields: string[];
   efts: Record<string, string>;
   cases: PyfaCase[];
@@ -150,6 +151,7 @@ function computeCase(entry: PyfaCase): FitStats {
     fighters: entry.fighters.map(([typeID, count]) => ({ typeID, count })),
     boosterEffects: entry.boosters.map(([typeID, , effects]) => ({ typeID, effects })),
     turrets: fixture.turretTypes,
+    singleHit: fixture.singleHitTypes,
     damageProfile,
     validate: false,
   }).stats;

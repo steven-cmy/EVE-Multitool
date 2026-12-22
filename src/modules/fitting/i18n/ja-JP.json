@@ -22,7 +22,18 @@
       "droneDps": "ドローンDPS",
       "fighterDps": "戦闘機DPS",
       "capStable": "{percent}%で安定",
-      "reloadHint": "括弧内はリロード時間込みの値"
+      "reloadHint": "括弧内はリロード時間込みの値",
+      "restrictions": "起動時の制限",
+      "restrictionsHint": "起動中のモジュールによる制限",
+      "restriction": {
+        "warp": "ワープ不可",
+        "dock": "ドック不可",
+        "tether": "テザー不可",
+        "assistance": "リモート支援を受けられない",
+        "ewarImmune": "電子戦無効",
+        "afterFire": "ドゥームズデイ発射後 {noJump} 秒間ジャンプ・ドック・テザー・クローク不可、{immobile} 秒間移動不可",
+        "separator": "、"
+      }
     },
     "skills": {
       "label": "スキル",

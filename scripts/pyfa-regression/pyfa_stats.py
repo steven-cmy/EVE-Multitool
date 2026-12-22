@@ -295,6 +295,9 @@ def compute(eft, cfg):
         # 装在炮台硬点上的模块：电容模拟里同类炮台同时激活
         'turrets': sorted({mod.itemID for mod in fit.modules
                            if not mod.isEmpty and mod.hardpoint == FittingHardpoint.TURRET}),
+        # 收割者类末日（doomsdaySlash）：伤害持续期间每个目标只受一次伤害
+        'single_hit': sorted({mod.itemID for mod in fit.modules
+                              if not mod.isEmpty and 'doomsdaySlash' in mod.item.effects}),
         'skills': {str(skill.item.ID): int(skill.level) for skill in fit.character.skills},
         'stats': {key: (None if value is None else (value if isinstance(value, bool) else float(value)))
                   for key, value in stats.items()},

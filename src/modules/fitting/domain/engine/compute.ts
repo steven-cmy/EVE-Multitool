@@ -47,6 +47,8 @@ export interface ComputeInput {
   boosterEffects?: { typeID: number; effects: number[] }[];
   /** 装在炮台硬点上的模块 typeID（电容模拟里同类炮台同时激活）；不给时按有没有跟踪速度判断 */
   turrets?: number[];
+  /** 伤害持续期间每个目标只受一次伤害的末日武器 typeID（收割者，doomsdaySlash 效果） */
+  singleHit?: number[];
   damageProfile?: DamageProfile;
   validate?: boolean;
 }
@@ -148,7 +150,7 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
 
   const calculated = forCalculation(fit);
   const calculation = calculateFit(calculated, { validate: input.validate ?? true });
-  const dps = correctDps(calculated, calculation);
+  const dps = correctDps(calculated, calculation, new Set(input.singleHit ?? []));
   const shipOverrides = new Map<number, number>();
   if (needsAttributeCorrection(calculated, calculation)) {
     const corrected = correctAttributes(
