@@ -319,7 +319,10 @@ export function applyBoosterSideEffects(
   };
 }
 
-export function calculateFit(fit: EsfFit, options?: { validate?: boolean }): Calculation {
+export function calculateFit(
+  fit: EsfFit,
+  options?: { validate?: boolean; sources?: boolean },
+): Calculation {
   return calculate(fit, options ?? null);
 }
 
@@ -449,8 +452,11 @@ export function readStats(
   damageProfile?: DamageProfile,
   /** 引擎 DPS 的补正（见 dpsCorrections.ts），由调用方按装配算好传入 */
   correction: DpsCorrection = NO_CORRECTION,
+  /** 补正后的舰船属性（见 attributeCorrections.ts），优先于引擎的值 */
+  shipOverrides?: Map<number, number>,
 ): FitStats {
-  const attr = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
+  const attr = (id: number): number =>
+    shipOverrides?.get(id) ?? calculation.ship.attributes.get(id)?.value ?? 0;
   const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
 
   const shieldEm = attr(ATTRIBUTES.shieldEmResonance);

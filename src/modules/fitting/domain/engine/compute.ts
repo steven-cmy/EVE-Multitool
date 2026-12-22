@@ -10,6 +10,7 @@ import {
   resetDroneStates,
   type FitStats,
 } from './esf';
+import { correctAttributes, needsAttributeCorrection } from './attributeCorrections';
 import { correctDps } from './dpsCorrections';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
@@ -132,8 +133,20 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
 
   const calculated = stripOffline(fit);
   const calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  const dps = correctDps(calculated, calculation);
+  let shipOverrides: Map<number, number> | undefined;
+  if (needsAttributeCorrection(calculated, calculation)) {
+    const corrected = correctAttributes(
+      calculated,
+      calculateFit(calculated, { validate: false, sources: true }),
+    );
+    shipOverrides = corrected.ship;
+    dps.dps += corrected.dps;
+    dps.dpsWithReload += corrected.dpsWithReload;
+    dps.volley += corrected.volley;
+  }
   return {
-    stats: readStats(calculation, input.damageProfile, correctDps(calculated, calculation)),
+    stats: readStats(calculation, input.damageProfile, dps, shipOverrides),
     violations: describeViolations(calculation, calculated),
     limits,
   };

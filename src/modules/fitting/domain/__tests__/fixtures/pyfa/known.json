@@ -174,24 +174,6 @@
  "highsec-140557015#v2": {
   "capState": "capacitor-model"
  },
- "w-space-136699964#base": {
-  "signatureRadius": "mjd-stacking"
- },
- "w-space-136699964#v1": {
-  "signatureRadius": "mjd-stacking"
- },
- "w-space-136699964#v2": {
-  "signatureRadius": "mjd-stacking"
- },
- "w-space-136605403#base": {
-  "signatureRadius": "mjfg-signature"
- },
- "w-space-136605403#v1": {
-  "signatureRadius": "mjfg-signature"
- },
- "w-space-136605403#v2": {
-  "signatureRadius": "mjfg-signature"
- },
  "nullsec-127486150#base": {
   "capState": "capacitor-model"
  },
@@ -230,52 +212,18 @@
  },
  "w-space-140654222#v2": {
   "capStable": "capacitor-model",
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
- },
- "w-space-139774059#base": {
-  "ehp.hull": "emergency-hull-energizer",
-  "res.hull.em": "emergency-hull-energizer",
-  "res.hull.thermal": "emergency-hull-energizer",
-  "res.hull.kinetic": "emergency-hull-energizer",
-  "res.hull.explosive": "emergency-hull-energizer"
- },
- "w-space-139774059#v1": {
-  "ehp.hull": "emergency-hull-energizer",
-  "res.hull.em": "emergency-hull-energizer",
-  "res.hull.thermal": "emergency-hull-energizer",
-  "res.hull.kinetic": "emergency-hull-energizer",
-  "res.hull.explosive": "emergency-hull-energizer"
+  "capState": "capacitor-model"
  },
  "w-space-139774059#v2": {
   "capState": "capacitor-model"
  },
- "w-space-139487962#base": {
-  "ehp.hull": "emergency-hull-energizer",
-  "res.hull.em": "emergency-hull-energizer",
-  "res.hull.thermal": "emergency-hull-energizer",
-  "res.hull.kinetic": "emergency-hull-energizer",
-  "res.hull.explosive": "emergency-hull-energizer"
- },
- "w-space-139487962#v1": {
-  "ehp.hull": "emergency-hull-energizer",
-  "res.hull.em": "emergency-hull-energizer",
-  "res.hull.thermal": "emergency-hull-energizer",
-  "res.hull.kinetic": "emergency-hull-energizer",
-  "res.hull.explosive": "emergency-hull-energizer"
- },
  "nullsec-140140504#base": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140140504#v1": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140140504#v2": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-139778175#base": {
@@ -285,15 +233,12 @@
   "capState": "capacitor-model"
  },
  "nullsec-139253912#base": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-139253912#v1": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-139253912#v2": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-134565625#base": {
@@ -307,13 +252,8 @@
   "maxSpeed": "doomsday-speed"
  },
  "nullsec-119872816#base": {
-  "ehp.hull": "emergency-hull-energizer",
   "maxSpeed": "doomsday-speed",
-  "capState": "capacitor-model",
-  "res.hull.em": "emergency-hull-energizer",
-  "res.hull.thermal": "emergency-hull-energizer",
-  "res.hull.kinetic": "emergency-hull-energizer",
-  "res.hull.explosive": "emergency-hull-energizer"
+  "capState": "capacitor-model"
  },
  "nullsec-119872816#v1": {
   "maxSpeed": "doomsday-speed",
@@ -326,14 +266,6 @@
  },
  "nullsec-115310977#base": {
   "capState": "capacitor-model"
- },
- "nullsec-115310977#v1": {
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat"
- },
- "nullsec-115310977#v2": {
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat"
  },
  "w-space-140452158#v1": {
   "capState": "capacitor-model"
@@ -348,11 +280,9 @@
   "capState": "capacitor-model"
  },
  "nullsec-138950828#base": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-138950828#v1": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140640510#v2": {
@@ -365,37 +295,17 @@
   "capState": "capacitor-model"
  },
  "nullsec-139241799#v2": {
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
- },
- "nullsec-137859669#v2": {
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
+  "capState": "capacitor-model"
  },
  "nullsec-140659589#base": {
   "capState": "capacitor-model"
  },
- "w-space-138266102#base": {
-  "signatureRadius": "mjd-stacking"
- },
- "w-space-138266102#v1": {
-  "signatureRadius": "mjd-stacking"
- },
  "w-space-138266102#v2": {
-  "signatureRadius": "mjd-stacking",
   "scanResolution": "offline-cloak-scan-resolution"
  },
  "nullsec-131784964#base": {
-  "ehp.hull": "emergency-hull-energizer",
   "maxSpeed": "doomsday-speed",
-  "capState": "capacitor-model",
-  "res.hull.em": "emergency-hull-energizer",
-  "res.hull.thermal": "emergency-hull-energizer",
-  "res.hull.kinetic": "emergency-hull-energizer",
-  "res.hull.explosive": "emergency-hull-energizer"
+  "capState": "capacitor-model"
  },
  "nullsec-131784964#v1": {
   "capState": "capacitor-model"
@@ -425,47 +335,28 @@
  "nullsec-140664444#base": {
   "capState": "capacitor-model"
  },
- "nullsec-140684108#base": {
-  "signatureRadius": "mjfg-signature",
-  "scanStrength": "entosis-scan-strength"
- },
  "nullsec-140684108#v1": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
- "nullsec-140684108#v2": {
-  "scanStrength": "entosis-scan-strength"
- },
  "nullsec-140683033#base": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140683033#v1": {
   "capState": "capacitor-model"
  },
  "nullsec-140683033#v2": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140682856#base": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140682856#v1": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140682856#v2": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
- "nullsec-140676645#base": {
-  "signatureRadius": "mjfg-signature",
-  "scanStrength": "entosis-scan-strength"
- },
  "nullsec-140676645#v1": {
-  "signatureRadius": "mjfg-signature",
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140666850#base": {
@@ -495,30 +386,11 @@
  "lowsec-140645338#v1": {
   "capState": "capacitor-model"
  },
- "w-space-140165400#base": {
-  "signatureRadius": "mjfg-signature"
- },
  "w-space-140165400#v1": {
-  "signatureRadius": "mjfg-signature",
   "scanResolution": "offline-cloak-scan-resolution"
  },
  "w-space-140165400#v2": {
   "scanResolution": "offline-cloak-scan-resolution"
- },
- "w-space-140148827#base": {
-  "signatureRadius": "mjfg-signature"
- },
- "w-space-140148827#v1": {
-  "signatureRadius": "mjfg-signature"
- },
- "w-space-140148827#v2": {
-  "signatureRadius": "mjfg-signature"
- },
- "w-space-136879018#base": {
-  "signatureRadius": "mjfg-signature"
- },
- "w-space-136879018#v2": {
-  "signatureRadius": "mjfg-signature"
  },
  "nullsec-140658326#base": {
   "capState": "capacitor-model"
@@ -614,11 +486,7 @@
   "capState": "capacitor-model"
  },
  "nullsec-134564876#v1": {
-  "capState": "capacitor-model",
-  "weaponDpsReload": "security-status"
- },
- "nullsec-134564876#v2": {
-  "weaponDpsReload": "security-status"
+  "capState": "capacitor-model"
  },
  "nullsec-134564500#base": {
   "maxSpeed": "doomsday-speed",
@@ -637,16 +505,8 @@
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
- "nullsec-137466402#v2": {
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
- },
  "nullsec-137193474#v1": {
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
+  "capState": "capacitor-model"
  },
  "nullsec-137193474#v2": {
   "maxSpeed": "doomsday-speed"
@@ -662,10 +522,7 @@
   "capState": "capacitor-model"
  },
  "nullsec-135974471#v2": {
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
+  "capState": "capacitor-model"
  },
  "nullsec-134335782#base": {
   "capState": "capacitor-model"
@@ -678,7 +535,6 @@
   "capState": "capacitor-model"
  },
  "nullsec-140660361#base": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140660361#v1": {
@@ -688,15 +544,12 @@
   "capState": "capacitor-model"
  },
  "nullsec-140660282#base": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140660282#v1": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140660282#v2": {
-  "signatureRadius": "mjfg-signature",
   "capState": "capacitor-model"
  },
  "lowsec-140655239#base": {
@@ -774,18 +627,10 @@
  "abyssal-100397138#v2": {
   "capState": "capacitor-model"
  },
- "w-space-140612098#base": {
-  "signatureRadius": "mjd-stacking"
- },
- "w-space-140612098#v1": {
-  "signatureRadius": "mjd-stacking"
- },
  "w-space-140612098#v2": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model"
  },
  "w-space-140685271#base": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
  },
  "w-space-140685271#v1": {
@@ -795,76 +640,58 @@
   "capState": "capacitor-model"
  },
  "w-space-140673727#base": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
  },
  "w-space-140673727#v1": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
  },
  "w-space-140673727#v2": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
  },
  "w-space-140668542#base": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
  },
  "w-space-140668542#v1": {
   "capState": "capacitor-model"
  },
  "w-space-140668542#v2": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
- },
- "w-space-140663704#base": {
-  "signatureRadius": "wdfg-signature"
  },
  "w-space-140663704#v1": {
   "capState": "capacitor-model"
  },
  "w-space-140663704#v2": {
-  "signatureRadius": "wdfg-signature",
   "capState": "capacitor-model"
  },
  "nullsec-140636098#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
  "nullsec-140636098#v1": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140635977#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
  "nullsec-140635977#v1": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140635977#v2": {
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "nullsec-140635558#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
  "nullsec-140635558#v1": {
   "capState": "capacitor-model"
- },
- "nullsec-140635558#v2": {
-  "scanStrength": "entosis-scan-strength"
  },
  "nullsec-140675813#base": {
   "capState": "capacitor-model"
@@ -970,19 +797,11 @@
   "capStable": "capacitor-model",
   "capState": "capacitor-model"
  },
- "w-space-140676410#v2": {
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
- },
  "w-space-140676409#v1": {
   "capState": "capacitor-model"
  },
  "w-space-140676409#v2": {
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat",
-  "weaponVolley": "siege-overheat"
+  "capState": "capacitor-model"
  },
  "w-space-140673571#base": {
   "capState": "capacitor-model"
@@ -991,9 +810,7 @@
   "capState": "capacitor-model"
  },
  "w-space-140673571#v2": {
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat"
+  "capState": "capacitor-model"
  },
  "w-space-140673518#v1": {
   "capState": "capacitor-model"
@@ -1005,12 +822,7 @@
   "capState": "capacitor-model"
  },
  "w-space-140654171#v2": {
-  "capState": "capacitor-model",
-  "weaponDps": "siege-overheat",
-  "weaponDpsReload": "siege-overheat"
- },
- "w-space-140623382#base": {
-  "signatureRadius": "mjd-stacking"
+  "capState": "capacitor-model"
  },
  "w-space-140623382#v2": {
   "scanResolution": "offline-cloak-scan-resolution"
@@ -1045,16 +857,7 @@
  "nullsec-136397412#v1": {
   "capState": "capacitor-model"
  },
- "nullsec-140650240#base": {
-  "signatureRadius": "mjfg-signature",
-  "scanStrength": "entosis-scan-strength"
- },
- "nullsec-140650240#v1": {
-  "signatureRadius": "mjfg-signature"
- },
  "nullsec-140650240#v2": {
-  "signatureRadius": "mjfg-signature",
-  "scanStrength": "entosis-scan-strength",
   "capState": "capacitor-model"
  },
  "abyssal-140682357#v1": {
@@ -1275,15 +1078,12 @@
   "capState": "capacitor-model"
  },
  "w-space-140376271#base": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model"
  },
  "w-space-140376271#v1": {
-  "signatureRadius": "mjd-stacking",
   "scanResolution": "offline-cloak-scan-resolution"
  },
  "w-space-140376271#v2": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model"
  },
  "nullsec-140685329#base": {
@@ -1348,7 +1148,6 @@
   "capState": "capacitor-model"
  },
  "nullsec-140666236#base": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
@@ -1372,19 +1171,16 @@
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140638309#base": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140638309#v1": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140638309#v2": {
-  "signatureRadius": "mjd-stacking",
   "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"

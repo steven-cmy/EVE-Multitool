@@ -8,6 +8,7 @@
  * - 出现没登记的不一致：测试失败（回归，或新问题）。
  * - 登记过的不一致消失了：测试也失败，提醒把这条从 known.json 删掉。
  * 修完一类差距后运行 `PYFA_UPDATE=1 npx vitest run pyfa` 重写 known.json，再看差异是否符合预期。
+ * 加 `PYFA_SHOW=<类别>` 会打印该类别的每条不一致（需要 `--silent=false`）。
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,17 +47,28 @@ const root = process.cwd();
 const fixtureDir = join(root, 'src/modules/fitting/domain/__tests__/fixtures/pyfa');
 const knownPath = join(fixtureDir, 'known.json');
 const fixture = JSON.parse(readFileSync(join(fixtureDir, 'cases.json'), 'utf8')) as PyfaFixture;
-const known: Known = existsSync(knownPath) ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known) : {};
+const known: Known = existsSync(knownPath)
+  ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known)
+  : {};
 
 beforeAll(async () => {
   // PyFa 用的数据版本和线上不同：对拍用同版本的 SDE（devDependency @eveshipfit/sde-pyfa）
   await initEngineFromBytes(
-    new Uint8Array(readFileSync(join(root, 'node_modules/@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm'))),
+    new Uint8Array(
+      readFileSync(join(root, 'node_modules/@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm')),
+    ),
     new Uint8Array(readFileSync(join(root, 'node_modules/@eveshipfit/sde-pyfa/dist/sde.dat'))),
   );
 });
 
-const RACKS: Record<string, string> = { h: 'high', m: 'medium', l: 'low', r: 'rig', s: 'subsystem', v: 'service' };
+const RACKS: Record<string, string> = {
+  h: 'high',
+  m: 'medium',
+  l: 'low',
+  r: 'rig',
+  s: 'subsystem',
+  v: 'service',
+};
 const STATES: Record<string, Fit['items'][number]['state']> = {
   f: 'offline',
   o: 'online',
@@ -77,10 +89,13 @@ function skillsOf(entry: PyfaCase): Record<number, number> {
 function computeCase(entry: PyfaCase): FitStats {
   const loaded = load_eft(fixture.efts[entry.id.split('#')[0]!]!);
   const states = new Map(
-    entry.states.split(' ').filter(Boolean).map((code) => {
-      const [, rack, index, state] = /^(\w)(\d+)(\w)$/.exec(code)!;
-      return [`${RACKS[rack!]}:${index}`, STATES[state!]!];
-    }),
+    entry.states
+      .split(' ')
+      .filter(Boolean)
+      .map((code) => {
+        const [, rack, index, state] = /^(\w)(\d+)(\w)$/.exec(code)!;
+        return [`${RACKS[rack!]}:${index}`, STATES[state!]!];
+      }),
   );
   const items = loaded.items
     .filter((item) => item.slot.type !== 'implant' && item.slot.type !== 'booster')
@@ -106,20 +121,30 @@ function computeCase(entry: PyfaCase): FitStats {
     ship: entry.mode ? { ...loaded.ship, mode: entry.mode } : loaded.ship,
     items,
     character: { skills: skillsOf(entry) },
-    environment: { damage_profile: damageProfile, reactive_armor: 'damage_profile', security: 'null_sec' },
+    environment: {
+      damage_profile: damageProfile,
+      reactive_armor: 'damage_profile',
+      security: 'null_sec',
+    },
   });
   // post_load 会按默认效果重设模块状态：和界面一样，用指定的状态覆盖回去
   const fit: Fit = {
     ...settled,
     items: settled.items.map((item) => {
       const key = `${item.slot.type}:${'index' in item.slot ? item.slot.index : ''}`;
-      const state = MODULE_RACKS.has(item.slot.type) && item.slot.type !== 'subsystem' ? states.get(key) : undefined;
+      const state =
+        MODULE_RACKS.has(item.slot.type) && item.slot.type !== 'subsystem'
+          ? states.get(key)
+          : undefined;
       return state ? { ...item, state } : item;
     }),
   };
   // 界面导入时把发射管里的舰载机收回舰载机舱，放出数量另行传入
   return computeFit(normalizeBays(fit).fit, {
-    drones: Object.entries(entry.drones).map(([typeID, count]) => ({ typeID: Number(typeID), count })),
+    drones: Object.entries(entry.drones).map(([typeID, count]) => ({
+      typeID: Number(typeID),
+      count,
+    })),
     fighters: entry.fighters.map(([typeID, count]) => ({ typeID, count })),
     boosterEffects: entry.boosters.map(([typeID, , effects]) => ({ typeID, effects })),
     damageProfile,
@@ -195,7 +220,8 @@ function categorize(entry: PyfaCase, field: string, expected: number, value: num
   const overheated = entry.states.split(' ').some((code) => code.endsWith('h'));
   if (field === 'capStable' || field === 'capState') return 'capacitor-model';
   if (/^(cpu|power)Used$/.test(field) && Math.abs(expected - value) < 0.05) return 'pyfa-rounding';
-  if (/^(res\.armor|ehp\.armor|erep\.armor)/.test(field) && has(/Reactive Armor Hardener/)) return 'pyfa-rah-approx';
+  if (/^(res\.armor|ehp\.armor|erep\.armor)/.test(field) && has(/Reactive Armor Hardener/))
+    return 'pyfa-rah-approx';
   if (field === 'signatureRadius') {
     if (has(/Warp Disruption Field Generator/)) return 'wdfg-signature';
     if (has(/Micro Jump Field Generator/)) return 'mjfg-signature';
@@ -214,8 +240,10 @@ function categorize(entry: PyfaCase, field: string, expected: number, value: num
   if (field === 'droneDps' && entry.fighters.length > 0) return 'fighter-bomb';
   if (field === 'scanResolution' && has(/Triage Module/)) return 'triage-scan-resolution';
   if (field === 'scanResolution' && has(/Cloak/)) return 'offline-cloak-scan-resolution';
-  if (entry.security !== 0 && has(/CONCORD|Marshal|Enforcer|Pacifier|Monitor/)) return 'security-status';
-  if (field === 'weaponDpsReload' && Math.abs(expected - value) / Math.abs(expected) < 0.001) return 'pyfa-reload-rounding';
+  if (entry.security !== 0 && has(/CONCORD|Marshal|Enforcer|Pacifier|Monitor/))
+    return 'security-status';
+  if (field === 'weaponDpsReload' && Math.abs(expected - value) / Math.abs(expected) < 0.001)
+    return 'pyfa-reload-rounding';
   return 'unclassified';
 }
 
@@ -234,7 +262,11 @@ describe('PyFa 对拍', () => {
             (process.env.PYFA_UPDATE ? undefined : known[entry.id]?.[field]) ??
             categorize(entry, field, Number(expected ?? 0), Number(value));
           (found[entry.id] ??= {})[field] = category;
-          details.push(`${entry.id} ${field}: pyfa ${String(expected)} ours ${String(value)} [${category}]`);
+          details.push(
+            `${entry.id} ${field}: pyfa ${String(expected)} ours ${String(value)} [${category}]`,
+          );
+          if (process.env.PYFA_SHOW && category.includes(process.env.PYFA_SHOW))
+            console.log(details[details.length - 1]);
         }
       });
     }
@@ -263,16 +295,25 @@ describe('舰载机计入换弹的 DPS', () => {
   // PyFa 的 DPS 比较里不含舰载机换弹，单独记几个它算出的值（全 5 技能）
   const cases: [string, number, number][] = [
     ['[Nidhoggur, t]\n\nEinherji II x6\n', 521.0758928571429, 398.96776018099547],
-    ['[Thanatos, t]\n\nFighter Support Unit I\n\nTemplar II x6\n', 580.2525845864661, 438.74206255879585],
+    [
+      '[Thanatos, t]\n\nFighter Support Unit I\n\nTemplar II x6\n',
+      580.2525845864661,
+      438.74206255879585,
+    ],
     ['[Nyx, t]\n\nMantis II x3\n', 1790.9912109375, 1502.9296875],
     ['[Nyx, t]\n\nCyclops II x3\n', 1875.392578125, 1573.7560096153848],
   ];
   const all5 = Object.fromEntries(fixture.skillIDs.map((id) => [id, 5]));
 
   it.each(cases)('%s', (eft, dps, withReload) => {
-    const { fit, launched } = normalizeBays(post_load({ ...load_eft(eft), character: { skills: all5 } }));
+    const { fit, launched } = normalizeBays(
+      post_load({ ...load_eft(eft), character: { skills: all5 } }),
+    );
     const { stats } = computeFit(fit, {
-      fighters: Object.entries(launched).map(([typeID, count]) => ({ typeID: Number(typeID), count })),
+      fighters: Object.entries(launched).map(([typeID, count]) => ({
+        typeID: Number(typeID),
+        count,
+      })),
       validate: false,
     });
     expect(stats.fighterDps).toBeCloseTo(dps, 3);
