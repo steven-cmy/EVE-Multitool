@@ -580,7 +580,7 @@ name = "eve-mod-kills"
 version = "1.12.0"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bzip2",
  "eve-core",
  "eve-mod-esi",
