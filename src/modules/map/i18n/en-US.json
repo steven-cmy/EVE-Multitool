@@ -20,7 +20,8 @@
       "sovWindow": "Sovereignty vulnerability window",
       "sovDevelopment": "Sovereignty development",
       "industry": "Industry cost index",
-      "entity": "Entity activity"
+      "entity": "Entity activity",
+      "mine": "My holdings"
     },
     "sov": {
       "npc": "NPC",
@@ -31,7 +32,8 @@
       "detail": "Details",
       "route": "Route",
       "jump": "Jump",
-      "marks": "Marks"
+      "marks": "Marks",
+      "mine": "Mine"
     },
     "detail": {
       "empty": "Pick a system on the map or search for one.",
@@ -160,6 +162,15 @@
         "invention": "Invention",
         "researching_time_efficiency": "Time efficiency research",
         "researching_material_efficiency": "Material efficiency research"
+      },
+      "mine": {
+        "location": "Current location",
+        "assets": "Assets",
+        "orders": "Market orders",
+        "jobs": "Industry jobs",
+        "planets": "PI colonies",
+        "clones": "Clones",
+        "contracts": "Open contracts"
       }
     },
     "entity": {
@@ -171,6 +182,23 @@
       "failed": "No data: the backend must be reachable.",
       "shown": "{name}: kills or losses in {count} systems.",
       "incomplete": "Data is incomplete (over the per-request limit or outside the database's coverage)."
+    },
+    "mine": {
+      "login": "Sign in and authorise to see your characters' location, assets, orders, industry jobs, colonies, clones and contracts on the map.",
+      "charactersHint": "None ticked means all signed-in characters; several characters are added together.",
+      "refresh": "Refresh",
+      "summary": "{total} in {systems} systems",
+      "unplaced": "{count} more could not be placed in a system (for example private structures you cannot read), so they are not drawn.",
+      "needScope": "These characters lack some permissions; re-authorise to read the matching data:",
+      "error": {
+        "unauthorized": "{name}: sign in again.",
+        "missingScope": "{name}: this data is not authorised.",
+        "rateLimited": "{name}: ESI is rate limiting, retry in {seconds} s.",
+        "notFound": "{name}: no data found.",
+        "server": "{name}: ESI is temporarily unavailable.",
+        "network": "{name}: cannot reach ESI.",
+        "http": "{name}: ESI rejected the request."
+      }
     }
   }
 }

@@ -20,7 +20,8 @@
       "sovWindow": "主权脆弱窗口",
       "sovDevelopment": "主权发展指数",
       "industry": "工业成本指数",
-      "entity": "实体击杀"
+      "entity": "实体击杀",
+      "mine": "我的财产"
     },
     "sov": {
       "npc": "NPC",
@@ -31,7 +32,8 @@
       "detail": "详情",
       "route": "路线",
       "jump": "跳跃",
-      "marks": "标记"
+      "marks": "标记",
+      "mine": "我的"
     },
     "detail": {
       "empty": "在图上点选星系，或搜索一个。",
@@ -160,6 +162,15 @@
         "invention": "发明",
         "researching_time_efficiency": "时间效率研究",
         "researching_material_efficiency": "材料效率研究"
+      },
+      "mine": {
+        "location": "当前位置",
+        "assets": "资产",
+        "orders": "市场挂单",
+        "jobs": "工业任务",
+        "planets": "行星殖民地",
+        "clones": "克隆体",
+        "contracts": "未完成合同"
       }
     },
     "entity": {
@@ -171,6 +182,23 @@
       "failed": "取不到数据：需要连接服务端。",
       "shown": "{name}：{count} 个星系有击杀或损失。",
       "incomplete": "数据不完整（超过单次上限或超出击杀库覆盖）。"
+    },
+    "mine": {
+      "login": "登录并授权后，可以在星图上看自己角色的位置、资产、挂单、工业任务、殖民地、克隆体和合同。",
+      "charactersHint": "不勾选表示全部已登录角色；多个角色会合计。",
+      "refresh": "刷新",
+      "summary": "{total} 条，{systems} 个星系",
+      "unplaced": "另有 {count} 条找不到所在星系（例如没有权限读取的私人建筑），没有画在图上。",
+      "needScope": "下列角色还缺部分权限，重新授权后才能读取对应数据：",
+      "error": {
+        "unauthorized": "{name}：需要重新登录。",
+        "missingScope": "{name}：缺少这项数据的授权。",
+        "rateLimited": "{name}：ESI 限速，{seconds} 秒后再试。",
+        "notFound": "{name}：没有找到数据。",
+        "server": "{name}：ESI 暂时不可用。",
+        "network": "{name}：连不上 ESI。",
+        "http": "{name}：ESI 拒绝了请求。"
+      }
     }
   }
 }

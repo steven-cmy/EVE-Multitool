@@ -20,7 +20,8 @@
       "sovWindow": "점령 취약 시간대",
       "sovDevelopment": "점령 개발 지수",
       "industry": "산업 비용 지수",
-      "entity": "개체 활동"
+      "entity": "개체 활동",
+      "mine": "내 자산"
     },
     "sov": {
       "npc": "NPC",
@@ -31,7 +32,8 @@
       "detail": "상세",
       "route": "경로",
       "jump": "점프",
-      "marks": "표시"
+      "marks": "표시",
+      "mine": "내 것"
     },
     "detail": {
       "empty": "지도에서 성계를 고르거나 검색하세요.",
@@ -160,6 +162,15 @@
         "invention": "발명",
         "researching_time_efficiency": "시간 효율 연구",
         "researching_material_efficiency": "재료 효율 연구"
+      },
+      "mine": {
+        "location": "현재 위치",
+        "assets": "자산",
+        "orders": "시장 주문",
+        "jobs": "산업 작업",
+        "planets": "PI 식민지",
+        "clones": "클론",
+        "contracts": "진행 중 계약"
       }
     },
     "entity": {
@@ -171,6 +182,23 @@
       "failed": "데이터 없음: 백엔드에 연결할 수 있어야 합니다.",
       "shown": "{name}: {count}개 항성계에서 격침 또는 손실.",
       "incomplete": "데이터가 불완전합니다(요청당 한도 초과 또는 범위 밖)."
+    },
+    "mine": {
+      "login": "로그인하고 권한을 허용하면 캐릭터의 위치, 자산, 주문, 산업 작업, 식민지, 클론, 계약을 지도에서 볼 수 있습니다.",
+      "charactersHint": "선택하지 않으면 로그인한 모든 캐릭터이며, 여러 캐릭터는 합산됩니다.",
+      "refresh": "새로고침",
+      "summary": "{systems}개 항성계에 {total}건",
+      "unplaced": "{count}건은 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
+      "needScope": "다음 캐릭터는 일부 권한이 없습니다. 다시 인증하면 해당 데이터를 읽을 수 있습니다:",
+      "error": {
+        "unauthorized": "{name}: 다시 로그인하세요.",
+        "missingScope": "{name}: 이 데이터는 허용되지 않았습니다.",
+        "rateLimited": "{name}: ESI 속도 제한, {seconds}초 후 다시 시도하세요.",
+        "notFound": "{name}: 데이터가 없습니다.",
+        "server": "{name}: ESI를 일시적으로 사용할 수 없습니다.",
+        "network": "{name}: ESI에 연결할 수 없습니다.",
+        "http": "{name}: ESI가 요청을 거부했습니다."
+      }
     }
   }
 }

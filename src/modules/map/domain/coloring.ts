@@ -5,6 +5,7 @@
 import { securityColor } from './security';
 import type { MapSystem } from './types';
 import type { SourceKey, SourceValues } from './sources';
+import { HOLDING_KINDS } from './holdings';
 import { scaleColor, scaleLegend, valueLegend, type ScaleStep } from './scale';
 
 export interface ColoringData {
@@ -173,6 +174,13 @@ export const COLORINGS: Coloring[] = [
       [DIM, '0'],
       ...valueLegend(scale ?? [], (v) => `${(v * 100).toFixed(2)}%`),
     ],
+  },
+  {
+    id: 'mine',
+    // 数值由页面按登录角色的财产给（useHoldings），这里只管上色
+    variants: [...HOLDING_KINDS],
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
   {
     id: 'entity',

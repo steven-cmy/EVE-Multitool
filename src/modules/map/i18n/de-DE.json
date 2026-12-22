@@ -20,7 +20,8 @@
       "sovWindow": "Verwundbarkeitsfenster",
       "sovDevelopment": "Souveränitätsentwicklung",
       "industry": "Industriekostenindex",
-      "entity": "Aktivität einer Entität"
+      "entity": "Aktivität einer Entität",
+      "mine": "Mein Besitz"
     },
     "sov": {
       "npc": "NPC",
@@ -31,7 +32,8 @@
       "detail": "Details",
       "route": "Route",
       "jump": "Sprung",
-      "marks": "Markierungen"
+      "marks": "Markierungen",
+      "mine": "Meins"
     },
     "detail": {
       "empty": "Wähle ein System auf der Karte oder suche danach.",
@@ -160,6 +162,15 @@
         "invention": "Erfindung",
         "researching_time_efficiency": "Zeiteffizienz-Forschung",
         "researching_material_efficiency": "Materialeffizienz-Forschung"
+      },
+      "mine": {
+        "location": "Aktueller Standort",
+        "assets": "Assets",
+        "orders": "Marktaufträge",
+        "jobs": "Industrieaufträge",
+        "planets": "PI-Kolonien",
+        "clones": "Klone",
+        "contracts": "Offene Verträge"
       }
     },
     "entity": {
@@ -171,6 +182,23 @@
       "failed": "Keine Daten: das Backend muss erreichbar sein.",
       "shown": "{name}: Abschüsse oder Verluste in {count} Systemen.",
       "incomplete": "Daten unvollständig (über dem Limit pro Anfrage oder außerhalb der Abdeckung)."
+    },
+    "mine": {
+      "login": "Anmelden und autorisieren, um Standort, Assets, Aufträge, Industrie, Kolonien, Klone und Verträge deiner Charaktere auf der Karte zu sehen.",
+      "charactersHint": "Ohne Auswahl zählen alle angemeldeten Charaktere; mehrere werden summiert.",
+      "refresh": "Aktualisieren",
+      "summary": "{total} in {systems} Systemen",
+      "unplaced": "{count} weitere konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
+      "needScope": "Diesen Charakteren fehlen Berechtigungen; neu autorisieren, um die Daten zu lesen:",
+      "error": {
+        "unauthorized": "{name}: bitte neu anmelden.",
+        "missingScope": "{name}: diese Daten sind nicht autorisiert.",
+        "rateLimited": "{name}: ESI begrenzt, in {seconds} s erneut versuchen.",
+        "notFound": "{name}: keine Daten gefunden.",
+        "server": "{name}: ESI vorübergehend nicht verfügbar.",
+        "network": "{name}: ESI nicht erreichbar.",
+        "http": "{name}: ESI hat die Anfrage abgelehnt."
+      }
     }
   }
 }
