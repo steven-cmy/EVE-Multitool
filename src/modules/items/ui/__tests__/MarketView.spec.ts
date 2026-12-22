@@ -35,7 +35,7 @@ const mountView = async () => {
         LazyRow: { template: '<div class="lazy-stub"><slot /></div>' },
         MarketGroupItem: true,
         MarketTicker: true,
-        TypeMarketPanel: true,
+        TypeAttributes: true,
       },
     },
   });

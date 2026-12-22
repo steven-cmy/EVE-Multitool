@@ -60,9 +60,11 @@ watch(
 
 <template>
   <article class="group-item">
-    <span class="group-item-icon" aria-hidden="true"><TypeImage :typeid="typeId" /></span>
-    <div class="group-item-body">
+    <header class="group-item-head">
+      <span class="group-item-icon" aria-hidden="true"><TypeImage :typeid="typeId" /></span>
       <h3 class="group-item-name">{{ name }}</h3>
+    </header>
+    <div class="group-item-body">
       <p v-if="description" class="group-item-desc">{{ description }}</p>
       <p class="group-item-price">
         <span class="group-item-label">{{ i18n.t('marketBrowser.bestPrice') }}</span>
@@ -90,11 +92,19 @@ watch(
 </template>
 
 <style scoped>
+/* 和游戏里一致：图标在左上角、名称在图标右侧，描述、价格和按钮占满整行放在下面 */
 .group-item {
   display: flex;
-  gap: var(--s5);
+  flex-direction: column;
+  gap: var(--s3);
   padding: var(--s5);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.group-item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s5);
 }
 
 .group-item-icon {
@@ -109,11 +119,12 @@ watch(
   flex-direction: column;
   gap: var(--s3);
   min-width: 0;
-  flex: 1;
 }
 
 .group-item-name {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--t-md);
   font-weight: 600;
 }
