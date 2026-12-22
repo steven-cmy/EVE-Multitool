@@ -44,16 +44,18 @@
 </template>
 
 <script setup lang="ts">
-import { screenY, type SampleObject } from '@/modules/overview/domain/samples';
+import type { ScreenPoint } from '@/modules/overview/domain/view';
+
+type Item = ScreenPoint & { id: string };
 
 /** bracket 下面那层：锁定圈和锁定线、伤害来源、锁定距离标记。尺寸照游戏原图，单位是像素 */
 defineProps<{
-  locked: SampleObject[];
+  locked: Item[];
   activeId?: string;
   crosshair: boolean;
   /** 伤害从高到低，最多五个 */
-  damage: SampleObject[];
-  inRange: SampleObject[];
+  damage: Item[];
+  inRange: Item[];
 }>();
 
 /** 伤害最高的五个对象：光圈直径和不透明度 */
@@ -65,7 +67,7 @@ const DAMAGE = [
   [70, 0.08],
 ] as const;
 
-const at = (item: SampleObject) => ({ x: `${item.x}%`, y: `${screenY(item.y)}%` });
+const at = (item: Item) => ({ x: `${item.x}%`, y: `${item.y}%` });
 </script>
 
 <style scoped>

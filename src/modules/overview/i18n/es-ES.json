@@ -184,7 +184,9 @@
       "targets": "Objetivos fijados",
       "modules": "Tus módulos",
       "health": "Escudo {shield} %, blindaje {armor} %, estructura {hull} %",
-      "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto."
+      "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto.",
+      "resetView": "Restablecer vista",
+      "rotateHelp": "Mantén pulsado el botón izquierdo y arrastra para girar la vista."
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",

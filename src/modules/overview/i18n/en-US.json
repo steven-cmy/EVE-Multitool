@@ -184,7 +184,9 @@
       "targets": "Locked targets",
       "modules": "Your modules",
       "health": "Shield {shield}%, armor {armor}%, structure {hull}%",
-      "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object."
+      "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object.",
+      "resetView": "Reset view",
+      "rotateHelp": "Hold the left mouse button and drag to rotate the view."
     },
     "shipText": {
       "toggle": "Always show ship text",
