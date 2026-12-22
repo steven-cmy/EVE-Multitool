@@ -583,9 +583,10 @@ fs.writeFileSync(
 // 星系记录里没有列出、要按星系反查的实体（星系内地图用）：虫洞的效应恒星，和直接绕恒星的空间站（扎尔扎克）
 /** [solarSystemID, sunID] */
 const effectSuns = [];
-await readJsonl('mapSecondarySuns', (record) =>
-  effectSuns.push([record.solarSystemID, record.sunID]),
-);
+await readJsonl('mapSecondarySuns', (record) => {
+  effectSuns.push([record.solarSystemID, record.sunID]);
+  wormholesCollector.addSecondarySun(record); // 虫洞工具也用这张表，只下载一次
+});
 /** [solarSystemID, stationID] */
 const starStations = [];
 await readJsonl('npcStations', (record) => {
@@ -616,7 +617,6 @@ console.log(
 );
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
-await readJsonl('mapSecondarySuns', (record) => wormholesCollector.addSecondarySun(record));
 await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
 const wormholes = wormholesCollector.finish();
 fs.writeFileSync(
