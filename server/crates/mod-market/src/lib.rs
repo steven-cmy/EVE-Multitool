@@ -2,6 +2,7 @@
 
 pub mod cache;
 pub mod collector;
+pub mod contract_book;
 pub mod contracts;
 pub mod esi;
 pub mod http;

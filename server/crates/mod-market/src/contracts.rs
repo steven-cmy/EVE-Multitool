@@ -10,11 +10,12 @@
 //! - 带描述性 User-Agent（沿用服务的 `USER_AGENT`），一次只下载一个文件，失败按退避重试，不并发；
 //! - `meta.json` 的 `scrape_end` 和上次相同就不再解析（没有新快照）。
 //!
-//! 只留“一份合同只卖一样东西”的公开合同：以物易物以外的类型（拍卖、快递）不收，军团合同不收，
+//! 统计和卖单列表只看“一份合同只卖一样东西”的公开合同：拍卖、快递不收，代表军团发布的不收，
 //! 价格为 0 的不收，已过期的不收，恰好一条“包含”的物品且没有“要求”的物品。
-//! 不保存原始 CSV，只存统计和挂单清单；每个新快照在一个事务里整体替换。
+//! 收购合同另外成一份买单列表，不进统计；所有带物品的合同的明细在 `contract_book`。
+//! 不保存原始 CSV；每个新快照在一个事务里更新。
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::path::Path;
 use std::str::FromStr;
@@ -22,7 +23,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::{
-    extract::{Query, State},
+    extract::{Path as UrlPath, Query, State},
     http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -36,7 +37,9 @@ use tokio::sync::OnceCell;
 use tracing::{info, warn};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
+use crate::contract_book::{self, BookContract, ContractItem, ContractKind, ContractTerms};
 use crate::regional::EverefClient;
+use crate::snapshot_orders::{SnapshotStore, STRUCTURE_ID_MIN};
 
 /// 一次最多问多少个键
 pub const MAX_PRICE_ITEMS: usize = 1000;
@@ -86,6 +89,8 @@ pub struct Parsed {
     pub scrape_end: String,
     pub contracts_total: usize,
     pub listings: Vec<ContractOrder>,
+    /// 所有带物品的公开合同
+    pub book: Vec<BookContract>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -184,7 +189,21 @@ struct ItemAgg {
     included: u32,
     excluded: u32,
     first: Option<ItemRow>,
+    /// 每一堆物品（明细用），带物品实例 id，用来认出突变装备
+    stacks: Vec<(i64, ContractItem)>,
 }
+
+/// 一次读完合同表的结果。
+struct ContractRows {
+    total: usize,
+    /// 可能进统计和卖单列表的
+    rows: Vec<ContractRow>,
+    /// 所有未过期的物品交换和拍卖；这时还没读物品，物品交换先都记成出售
+    terms: Vec<ContractTerms>,
+}
+
+/// 拍卖的最高出价和出价次数。
+type Bids = HashMap<i64, (f64, i64)>;
 
 #[derive(Clone)]
 struct ItemRow {
@@ -197,10 +216,7 @@ struct ItemRow {
     te: Option<i64>,
 }
 
-fn read_contracts<R: Read>(
-    reader: R,
-    scrape_end: &str,
-) -> Result<(usize, Vec<ContractRow>), String> {
+fn read_contracts<R: Read>(reader: R, scrape_end: &str) -> Result<ContractRows, String> {
     let mut csv = csv::ReaderBuilder::new().flexible(true).from_reader(reader);
     let headers = csv.headers().map_err(|e| e.to_string())?.clone();
     let columns = Columns { headers: &headers };
@@ -216,23 +232,33 @@ fn read_contracts<R: Read>(
         columns.index("start_location_id")?,
         columns.index("system_id")?,
     );
+    let (reward, buyout, volume, issuer, issuer_corporation, title) = (
+        columns.index("reward")?,
+        columns.index("buyout")?,
+        columns.index("volume")?,
+        columns.index("issuer_id")?,
+        columns.index("issuer_corporation_id")?,
+        columns.index("title")?,
+    );
     let mut total = 0;
     let mut rows = Vec::new();
+    let mut terms = Vec::new();
     for record in csv.records() {
         let record = record.map_err(|e| e.to_string())?;
         total += 1;
-        if record.get(kind) != Some("item_exchange") || record.get(corporation).is_some_and(truthy)
-        {
-            continue;
-        }
+        let contract_kind = match record.get(kind) {
+            Some("item_exchange") => ContractKind::Sell,
+            Some("auction") => ContractKind::Auction,
+            _ => continue,
+        };
         let (Some(contract_id), Some(price)) =
             (number::<i64>(&record, id), number::<f64>(&record, price))
         else {
             continue;
         };
         let expires = record.get(expired).unwrap_or_default();
-        // 价格为 0 的是送人的或没填价；过期时间不晚于快照结束的已经没得买
-        if price <= 0.0 || expires <= scrape_end {
+        // 过期时间不晚于快照结束的已经没得买
+        if expires <= scrape_end {
             continue;
         }
         let Some(location_id) =
@@ -240,6 +266,30 @@ fn read_contracts<R: Read>(
         else {
             continue;
         };
+        let for_corporation = record.get(corporation).is_some_and(truthy);
+        terms.push(ContractTerms {
+            contract_id,
+            kind: contract_kind,
+            region_id: number(&record, region).unwrap_or(0),
+            location_id,
+            system_id: number(&record, system).unwrap_or(0),
+            price,
+            reward: number(&record, reward).unwrap_or(0.0),
+            buyout: number(&record, buyout).unwrap_or(0.0),
+            bid: None,
+            bids: 0,
+            volume: number(&record, volume).unwrap_or(0.0),
+            issuer_id: number(&record, issuer).unwrap_or(0),
+            issuer_corporation_id: number(&record, issuer_corporation).unwrap_or(0),
+            for_corporation,
+            title: record.get(title).unwrap_or_default().to_owned(),
+            issued: record.get(issued).unwrap_or_default().to_owned(),
+            expires: expires.to_owned(),
+        });
+        // 价格为 0 的是送人的、收购的或没填价，不进统计
+        if contract_kind == ContractKind::Auction || for_corporation || price <= 0.0 {
+            continue;
+        }
         rows.push(ContractRow {
             id: contract_id,
             expires: expires.to_owned(),
@@ -250,7 +300,28 @@ fn read_contracts<R: Read>(
             system_id: number(&record, system).unwrap_or(0),
         });
     }
-    Ok((total, rows))
+    Ok(ContractRows { total, rows, terms })
+}
+
+fn read_bids<R: Read>(reader: R) -> Result<Bids, String> {
+    let mut csv = csv::ReaderBuilder::new().flexible(true).from_reader(reader);
+    let headers = csv.headers().map_err(|e| e.to_string())?.clone();
+    let columns = Columns { headers: &headers };
+    let (contract, amount) = (columns.index("contract_id")?, columns.index("amount")?);
+    let mut map = Bids::new();
+    for record in csv.records() {
+        let record = record.map_err(|e| e.to_string())?;
+        let (Some(id), Some(amount)) = (
+            number::<i64>(&record, contract),
+            number::<f64>(&record, amount),
+        ) else {
+            continue;
+        };
+        let bid = map.entry(id).or_insert((amount, 0));
+        bid.0 = bid.0.max(amount);
+        bid.1 += 1;
+    }
+    Ok(map)
 }
 
 fn read_items<R: Read>(reader: R, wanted: &HashSet<i64>) -> Result<HashMap<i64, ItemAgg>, String> {
@@ -278,7 +349,27 @@ fn read_items<R: Read>(reader: R, wanted: &HashSet<i64>) -> Result<HashMap<i64, 
             continue;
         }
         let agg = map.entry(contract_id).or_default();
-        if !record.get(included).is_some_and(truthy) {
+        let is_included = record.get(included).is_some_and(truthy);
+        if let (Some(type_id), Some(quantity)) = (
+            number::<u32>(&record, type_id),
+            number::<i64>(&record, quantity),
+        ) {
+            let is_copy = record.get(copy).is_some_and(truthy);
+            agg.stacks.push((
+                number(&record, item).unwrap_or(0),
+                ContractItem {
+                    type_id,
+                    included: is_included,
+                    quantity,
+                    is_copy,
+                    runs: number(&record, runs).filter(|_| is_copy),
+                    me: number(&record, me),
+                    te: number(&record, te),
+                    dynamic: false,
+                },
+            ));
+        }
+        if !is_included {
             agg.excluded += 1;
             continue;
         }
@@ -320,25 +411,74 @@ fn read_dynamic<R: Read>(reader: R) -> Result<HashSet<i64>, String> {
     Ok(set)
 }
 
-/// 合同、物品、突变物品三张表合成挂单清单。物品表里只收通过合同过滤的合同。
-pub fn parse_tables<C: Read, I: Read, D: Read>(
+/// 合同、物品、突变物品、拍卖出价四张表合成挂单清单和合同明细。
+pub fn parse_tables<C: Read, I: Read, D: Read, B: Read>(
     scrape_end: &str,
     contracts: C,
     items: I,
     dynamic: Option<D>,
+    bids: Option<B>,
 ) -> Result<Parsed, String> {
-    let (total, rows) = read_contracts(contracts, scrape_end)?;
-    let wanted: HashSet<i64> = rows.iter().map(|row| row.id).collect();
-    let items = read_items(items, &wanted)?;
+    let contracts = read_contracts(contracts, scrape_end)?;
+    let items = read_items(items, &wanted_ids(&contracts))?;
     let dynamic = match dynamic {
         Some(reader) => read_dynamic(reader)?,
         None => HashSet::new(),
     };
-    Ok(Parsed {
-        scrape_end: scrape_end.to_owned(),
-        contracts_total: total,
-        listings: combine(rows, &items, &dynamic),
-    })
+    let bids = match bids {
+        Some(reader) => read_bids(reader)?,
+        None => Bids::new(),
+    };
+    Ok(assemble(
+        scrape_end.to_owned(),
+        contracts,
+        items,
+        &dynamic,
+        &bids,
+    ))
+}
+
+fn assemble(
+    scrape_end: String,
+    contracts: ContractRows,
+    mut items: HashMap<i64, ItemAgg>,
+    dynamic: &HashSet<i64>,
+    bids: &Bids,
+) -> Parsed {
+    let listings = combine(contracts.rows, &items, dynamic);
+    let book = contracts
+        .terms
+        .into_iter()
+        .filter_map(|mut terms| {
+            // 没有物品的（多半是快照还没抓到清单）这次不收，下个快照再看
+            let stacks = items.remove(&terms.contract_id)?.stacks;
+            let included = stacks.iter().filter(|(_, item)| item.included).count();
+            let kind = contract_book::exchange_kind(included, stacks.len() - included)?;
+            if terms.kind != ContractKind::Auction {
+                terms.kind = kind;
+            }
+            if let Some((amount, count)) = bids.get(&terms.contract_id) {
+                terms.bid = Some(*amount);
+                terms.bids = *count;
+            }
+            Some(BookContract {
+                terms,
+                stacks: i64::try_from(stacks.len()).unwrap_or(i64::MAX),
+                items: contract_book::merge_stacks(stacks.into_iter().map(|(id, item)| {
+                    ContractItem {
+                        dynamic: dynamic.contains(&id),
+                        ..item
+                    }
+                })),
+            })
+        })
+        .collect();
+    Parsed {
+        scrape_end,
+        contracts_total: contracts.total,
+        listings,
+        book,
+    }
 }
 
 fn combine(
@@ -396,7 +536,8 @@ pub fn parse_archive(
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let mut archive = tar::Archive::new(bzip2::read::BzDecoder::new(std::io::BufReader::new(file)));
     let mut scrape_end: Option<String> = None;
-    let mut contracts: Option<(usize, Vec<ContractRow>)> = None;
+    let mut contracts: Option<ContractRows> = None;
+    let mut bids = Bids::new();
     let mut items: Option<HashMap<i64, ItemAgg>> = None;
     let mut dynamic: Option<HashSet<i64>> = None;
     let mut pending_items: Option<Vec<u8>> = None;
@@ -426,14 +567,14 @@ pub fn parse_archive(
             }
             "contracts.csv" => {
                 let end = scrape_end.as_deref().ok_or("meta.json must come first")?;
-                contracts = Some(read_contracts(&mut entry, end)?);
+                let rows = read_contracts(&mut entry, end)?;
                 if let Some(bytes) = pending_items.take() {
-                    let wanted = wanted_ids(contracts.as_ref());
-                    items = Some(read_items(bytes.as_slice(), &wanted)?);
+                    items = Some(read_items(bytes.as_slice(), &wanted_ids(&rows))?);
                 }
+                contracts = Some(rows);
             }
             "contract_items.csv" => match contracts.as_ref() {
-                Some(_) => items = Some(read_items(&mut entry, &wanted_ids(contracts.as_ref()))?),
+                Some(rows) => items = Some(read_items(&mut entry, &wanted_ids(rows))?),
                 None => {
                     let mut bytes = Vec::new();
                     entry.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
@@ -441,23 +582,25 @@ pub fn parse_archive(
                 }
             },
             "contract_dynamic_items.csv" => dynamic = Some(read_dynamic(&mut entry)?),
+            "contract_bids.csv" => bids = read_bids(&mut entry)?,
             _ => {}
         }
     }
     let scrape_end = scrape_end.ok_or("archive has no meta.json")?;
-    let (total, rows) = contracts.ok_or("archive has no contracts.csv")?;
+    let contracts = contracts.ok_or("archive has no contracts.csv")?;
     let items = items.ok_or("archive has no contract_items.csv")?;
-    Ok(Some(Parsed {
+    Ok(Some(assemble(
         scrape_end,
-        contracts_total: total,
-        listings: combine(rows, &items, &dynamic.unwrap_or_default()),
-    }))
+        contracts,
+        items,
+        &dynamic.unwrap_or_default(),
+        &bids,
+    )))
 }
 
-fn wanted_ids(contracts: Option<&(usize, Vec<ContractRow>)>) -> HashSet<i64> {
-    contracts.map_or_else(HashSet::new, |(_, rows)| {
-        rows.iter().map(|r| r.id).collect()
-    })
+/// 物品表里要读的合同；统计用的那些是它的子集。
+fn wanted_ids(contracts: &ContractRows) -> HashSet<i64> {
+    contracts.terms.iter().map(|t| t.contract_id).collect()
 }
 
 // ---------- 统计 ----------
@@ -556,6 +699,20 @@ struct Data {
     pulled_at: i64,
     stats: HashMap<Key, Stat>,
     by_type: HashMap<u32, Vec<ContractOrder>>,
+    /// 单品收购合同
+    buy_by_type: HashMap<u32, Vec<ContractOrder>>,
+    /// 库里有多少份合同明细
+    contracts: i64,
+}
+
+fn group_by_type(
+    orders: impl IntoIterator<Item = ContractOrder>,
+) -> HashMap<u32, Vec<ContractOrder>> {
+    let mut map: HashMap<u32, Vec<ContractOrder>> = HashMap::new();
+    for order in orders {
+        map.entry(order.type_id).or_default().push(order);
+    }
+    map
 }
 
 pub struct ContractStore {
@@ -608,7 +765,7 @@ impl ContractStore {
             .journal_mode(SqliteJournalMode::Wal)
             .synchronous(SqliteSynchronous::Normal)
             .busy_timeout(Duration::from_secs(30));
-        Self::from_options(options, 2)
+        Self::from_options(options, 4)
     }
 
     pub fn in_memory() -> Self {
@@ -630,7 +787,7 @@ impl ContractStore {
     pub async fn ready(&self) -> Result<(), sqlx::Error> {
         self.schema
             .get_or_try_init(|| async {
-                for statement in SCHEMA {
+                for statement in SCHEMA.iter().chain(contract_book::SCHEMA) {
                     sqlx::query(*statement).execute(&self.pool).await?;
                 }
                 let Some(meta) = sqlx::query("SELECT scrape_end, scrape_end_ms, pulled_at FROM contract_snapshot WHERE id = 1")
@@ -643,6 +800,8 @@ impl ContractStore {
                     scrape_end: Some(meta.get("scrape_end")),
                     scrape_end_ms: meta.get("scrape_end_ms"),
                     pulled_at: meta.get("pulled_at"),
+                    contracts: contract_book::count(&self.pool).await?,
+                    buy_by_type: group_by_type(contract_book::buy_orders(&self.pool).await?),
                     ..Data::default()
                 };
                 for row in sqlx::query("SELECT type_id, kind, me, te, n, min, p25, median FROM contract_stat")
@@ -706,6 +865,13 @@ impl ContractStore {
         self.read().scrape_end.clone()
     }
 
+    /// 连同合同明细一起导入过的快照。旧版本留下的库只有统计、没有明细，当作还没导入，
+    /// 这样升级后同一份快照也会再解析一次，不用手动处理。
+    fn imported_scrape_end(&self) -> Option<String> {
+        let data = self.read();
+        data.scrape_end.clone().filter(|_| data.contracts > 0)
+    }
+
     /// 上一次成功拉取的时间（秒）；没有为 0。
     pub fn pulled_at(&self) -> i64 {
         self.read().pulled_at
@@ -761,6 +927,7 @@ impl ContractStore {
                 .execute(&mut *tx)
                 .await?;
         }
+        let (added, removed) = contract_book::sync(&mut tx, &parsed.book).await?;
         sqlx::query("INSERT INTO contract_snapshot (id, scrape_end, scrape_end_ms, pulled_at) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET scrape_end = excluded.scrape_end, scrape_end_ms = excluded.scrape_end_ms, pulled_at = excluded.pulled_at")
             .bind(&parsed.scrape_end)
             .bind(scrape_end_ms)
@@ -768,13 +935,9 @@ impl ContractStore {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        let mut by_type: HashMap<u32, Vec<ContractOrder>> = HashMap::new();
-        for order in &parsed.listings {
-            by_type
-                .entry(order.type_id)
-                .or_default()
-                .push(order.clone());
-        }
+        info!(added, removed, "public contract details updated");
+        let by_type = group_by_type(parsed.listings.iter().cloned());
+        let buy_by_type = group_by_type(parsed.book.iter().filter_map(BookContract::as_buy_order));
         let keys = stats.len();
         *self.data.write().unwrap_or_else(PoisonError::into_inner) = Data {
             scrape_end: Some(parsed.scrape_end.clone()),
@@ -782,6 +945,8 @@ impl ContractStore {
             pulled_at,
             stats,
             by_type,
+            buy_by_type,
+            contracts: i64::try_from(parsed.book.len()).unwrap_or(i64::MAX),
         };
         Ok(keys)
     }
@@ -855,19 +1020,28 @@ impl ContractStore {
         })
     }
 
-    fn orders(&self, type_id: u32, region_id: Option<u32>) -> (i64, Vec<ContractOrder>) {
+    /// 快照时间、卖单、买单。
+    fn orders(
+        &self,
+        type_id: u32,
+        region_id: Option<u32>,
+    ) -> (i64, Vec<ContractOrder>, Vec<ContractOrder>) {
         let data = self.read();
-        let list = data
-            .by_type
-            .get(&type_id)
-            .map(|list| {
-                list.iter()
-                    .filter(|order| region_id.is_none_or(|region| order.region_id == region))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
-        (data.scrape_end_ms, list)
+        let pick = |map: &HashMap<u32, Vec<ContractOrder>>| {
+            map.get(&type_id)
+                .map(|list| {
+                    list.iter()
+                        .filter(|order| region_id.is_none_or(|region| order.region_id == region))
+                        .cloned()
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        (
+            data.scrape_end_ms,
+            pick(&data.by_type),
+            pick(&data.buy_by_type),
+        )
     }
 
     pub fn status(&self) -> serde_json::Value {
@@ -877,6 +1051,8 @@ impl ContractStore {
             "pulledAt": data.pulled_at,
             "keys": data.stats.len(),
             "listings": data.by_type.values().map(Vec::len).sum::<usize>(),
+            "buyListings": data.buy_by_type.values().map(Vec::len).sum::<usize>(),
+            "contracts": data.contracts,
         })
     }
 }
@@ -942,11 +1118,81 @@ pub struct ContractOrdersResponse {
     pub type_id: u32,
     /// 快照结束时间（毫秒时间戳），还没有快照时为 0
     pub snapshot_at: i64,
+    /// 出售这个物品的单品合同
     pub orders: Vec<ContractOrder>,
+    /// 收购这个物品的单品合同；`price` 是报酬
+    pub buy_orders: Vec<ContractOrder>,
+}
+
+/// 含某个物品的一份合同。
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractMatch {
+    #[serde(flatten)]
+    pub terms: ContractTerms,
+    /// 合同里一共有几种物品
+    pub type_count: i64,
+    /// 这个物品在合同里的各行
+    pub items: Vec<ContractItem>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractsByTypeResponse {
+    pub type_id: u32,
+    /// 快照结束时间（毫秒时间戳）
+    pub snapshot_at: i64,
+    pub contracts: Vec<ContractMatch>,
+    /// 涉及的公开玩家建筑的名字
+    pub structure_names: BTreeMap<i64, String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractDetailResponse {
+    /// 快照结束时间（毫秒时间戳）
+    pub snapshot_at: i64,
+    #[serde(flatten)]
+    pub terms: ContractTerms,
+    pub items: Vec<ContractItem>,
+    pub structure_names: BTreeMap<i64, String>,
 }
 
 pub struct ContractsState {
     store: Arc<ContractStore>,
+    /// 公开建筑的名字和所在星系（和全宇宙订单共用一张表，由市场模块更新）
+    structures: Arc<SnapshotStore>,
+}
+
+impl ContractsState {
+    /// 快照里玩家建筑的合同没有星系：能从公开建筑列表查到的补上，并返回有名字的建筑。
+    /// 列表读不了就不补。
+    async fn locate<'a>(
+        &self,
+        places: impl Iterator<Item = (i64, &'a mut i64)>,
+    ) -> BTreeMap<i64, String> {
+        let places: Vec<_> = places.filter(|(id, _)| *id >= STRUCTURE_ID_MIN).collect();
+        let mut ids: Vec<i64> = places.iter().map(|(id, _)| *id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let known = self
+            .structures
+            .structure_places(&ids)
+            .await
+            .unwrap_or_default();
+        for (id, system_id) in places {
+            if *system_id == 0 {
+                *system_id = known
+                    .get(&id)
+                    .and_then(|place| place.system_id)
+                    .unwrap_or(0);
+            }
+        }
+        known
+            .into_iter()
+            .filter_map(|(id, place)| Some((id, place.name?)))
+            .collect()
+    }
 }
 
 type Shared = State<Arc<ContractsState>>;
@@ -987,11 +1233,7 @@ async fn prices(State(state): Shared, Json(request): Json<PricesRequest>) -> Res
         );
     }
     let Some(snapshot_at) = state.store.scrape_end().map(|end| parse_time_ms(&end)) else {
-        let mut response = error(StatusCode::SERVICE_UNAVAILABLE, "no contract snapshot yet");
-        response
-            .headers_mut()
-            .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
-        return response;
+        return no_snapshot();
     };
     let rows = request
         .items
@@ -1010,7 +1252,16 @@ async fn prices(State(state): Shared, Json(request): Json<PricesRequest>) -> Res
     )
 }
 
-/// 一个物品当前的单品合同挂单（可按星域过滤）。数据最多晚约半小时，合同可能已经被买走。
+fn no_snapshot() -> Response {
+    let mut response = error(StatusCode::SERVICE_UNAVAILABLE, "no contract snapshot yet");
+    response
+        .headers_mut()
+        .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+    response
+}
+
+/// 一个物品当前的单品合同挂单，出售和收购分开（可按星域过滤）。
+/// 数据最多晚约半小时，合同可能已经被接受。
 #[utoipa::path(
     get,
     path = "/v1/contracts/orders",
@@ -1022,35 +1273,133 @@ async fn prices(State(state): Shared, Json(request): Json<PricesRequest>) -> Res
 )]
 async fn orders(State(state): Shared, Query(query): Query<OrdersQuery>) -> Response {
     if state.store.ready().await.is_err() || state.store.scrape_end().is_none() {
-        let mut response = error(StatusCode::SERVICE_UNAVAILABLE, "no contract snapshot yet");
-        response
-            .headers_mut()
-            .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
-        return response;
+        return no_snapshot();
     }
-    let (snapshot_at, mut list) = state.store.orders(query.type_id, query.region_id);
+    let (snapshot_at, mut list, mut buy) = state.store.orders(query.type_id, query.region_id);
     list.sort_by(|a, b| a.unit_price.total_cmp(&b.unit_price));
+    buy.sort_by(|a, b| b.unit_price.total_cmp(&a.unit_price));
+    state
+        .locate(buy.iter_mut().map(|o| (o.location_id, &mut o.system_id)))
+        .await;
     with_cache(
         Json(ContractOrdersResponse {
             type_id: query.type_id,
             snapshot_at,
             orders: list,
+            buy_orders: buy,
         })
         .into_response(),
         "public, max-age=60",
     )
 }
 
-pub fn routes(store: Arc<ContractStore>) -> Router {
+/// 含某个物品的所有公开合同（出售、收购、以物易物、拍卖），不分星域。
+/// 快递合同没有物品清单，不在其中。
+#[utoipa::path(
+    get,
+    path = "/v1/contracts/by-type/{type_id}",
+    params(("type_id" = u32, Path, description = "物品 id")),
+    responses(
+        (status = 200, description = "含这个物品的合同，没有就是空", body = ContractsByTypeResponse),
+        (status = 503, description = "还没有合同明细"),
+    )
+)]
+async fn by_type(State(state): Shared, UrlPath(type_id): UrlPath<u32>) -> Response {
+    if state.store.ready().await.is_err() {
+        return no_snapshot();
+    }
+    let Some(end) = state.store.imported_scrape_end() else {
+        return no_snapshot();
+    };
+    let Ok(rows) = contract_book::by_type(&state.store.pool, type_id).await else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "contract database is not usable",
+        );
+    };
+    let now = now_secs() * 1000;
+    let mut contracts: Vec<ContractMatch> = rows
+        .into_iter()
+        .filter(|(terms, _, _)| parse_time_ms(&terms.expires) > now)
+        .map(|(terms, type_count, items)| ContractMatch {
+            terms,
+            type_count,
+            items,
+        })
+        .collect();
+    let structure_names = state
+        .locate(
+            contracts
+                .iter_mut()
+                .map(|c| (c.terms.location_id, &mut c.terms.system_id)),
+        )
+        .await;
+    with_cache(
+        Json(ContractsByTypeResponse {
+            type_id,
+            snapshot_at: parse_time_ms(&end),
+            contracts,
+            structure_names,
+        })
+        .into_response(),
+        "public, max-age=60",
+    )
+}
+
+/// 一份公开合同的条款和物品清单。
+#[utoipa::path(
+    get,
+    path = "/v1/contracts/public/{contract_id}",
+    params(("contract_id" = i64, Path, description = "合同 id")),
+    responses(
+        (status = 200, description = "合同明细", body = ContractDetailResponse),
+        (status = 404, description = "最新快照里没有这份合同（已被接受、删除或过期）"),
+        (status = 503, description = "还没有合同明细"),
+    )
+)]
+async fn detail(State(state): Shared, UrlPath(contract_id): UrlPath<i64>) -> Response {
+    if state.store.ready().await.is_err() {
+        return no_snapshot();
+    }
+    let Some(end) = state.store.imported_scrape_end() else {
+        return no_snapshot();
+    };
+    match contract_book::by_id(&state.store.pool, contract_id).await {
+        Ok(Some((mut terms, items))) => {
+            let structure_names = state
+                .locate(std::iter::once((terms.location_id, &mut terms.system_id)))
+                .await;
+            with_cache(
+                Json(ContractDetailResponse {
+                    snapshot_at: parse_time_ms(&end),
+                    terms,
+                    items,
+                    structure_names,
+                })
+                .into_response(),
+                "public, max-age=60",
+            )
+        }
+        Ok(None) => error(StatusCode::NOT_FOUND, "contract is not in the snapshot"),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "contract database is not usable",
+        ),
+    }
+}
+
+pub fn routes(store: Arc<ContractStore>, structures: Arc<SnapshotStore>) -> Router {
     Router::new()
         .route("/prices", post(prices))
         .route("/orders", get(orders))
-        .with_state(Arc::new(ContractsState { store }))
+        .route("/by-type/{type_id}", get(by_type))
+        .route("/public/{contract_id}", get(detail))
+        .with_state(Arc::new(ContractsState { store, structures }))
 }
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(prices, orders),
+    paths(prices, orders, by_type, detail),
     components(schemas(
         PricesRequest,
         PriceRequestItem,
@@ -1059,6 +1408,12 @@ pub fn routes(store: Arc<ContractStore>) -> Router {
         Basis,
         ContractOrdersResponse,
         ContractOrder,
+        ContractsByTypeResponse,
+        ContractMatch,
+        ContractDetailResponse,
+        ContractTerms,
+        ContractItem,
+        ContractKind,
     ))
 )]
 pub struct ContractsApi;
@@ -1095,7 +1450,7 @@ pub async fn pull_once(
         DOWNLOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     let downloaded = client.download_file(LATEST_PATH, &temp).await;
-    let known = store.scrape_end();
+    let known = store.imported_scrape_end();
     let parse_path = temp.clone();
     let parsed = match downloaded {
         Ok(_) => tokio::task::spawn_blocking(move || parse_archive(&parse_path, known.as_deref()))
@@ -1121,7 +1476,7 @@ pub async fn run_puller(store: Arc<ContractStore>, client: Arc<EverefClient>) {
         warn!(%error, "contract database is not usable, puller stopped");
         return;
     }
-    if now_secs() - store.pulled_at() > FRESH_ENOUGH {
+    if store.imported_scrape_end().is_none() || now_secs() - store.pulled_at() > FRESH_ENOUGH {
         run_round(&store, &client).await;
     }
     loop {
@@ -1146,6 +1501,7 @@ async fn run_round(store: &ContractStore, client: &EverefClient) {
 
 pub struct ContractsModule {
     store: Arc<ContractStore>,
+    structures: Arc<SnapshotStore>,
     client: Arc<EverefClient>,
 }
 
@@ -1155,6 +1511,7 @@ impl ContractsModule {
     pub fn new(config: &Config) -> Self {
         Self {
             store: Arc::new(ContractStore::open(&config.data_dir)),
+            structures: Arc::new(SnapshotStore::open(&config.data_dir)),
             client: Arc::new(EverefClient::new(&config.everef_base, &config.user_agent)),
         }
     }
@@ -1166,7 +1523,7 @@ impl Module for ContractsModule {
     }
 
     fn routes(&self, _ctx: &Ctx) -> Router {
-        routes(Arc::clone(&self.store))
+        routes(Arc::clone(&self.store), Arc::clone(&self.structures))
     }
 
     fn status(&self) -> Option<StatusFn> {
@@ -1194,16 +1551,18 @@ mod tests {
     const END: &str = "2026-12-18T14:31:19Z";
 
     const CONTRACTS: &str = "\
-contract_id,date_expired,date_issued,price,type,for_corporation,region_id,station_id,start_location_id,system_id,title
-1,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,1000.0,item_exchange,false,10000002,60003760,60003760,30000142,\"a, b\"
-2,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,2000.0,item_exchange,false,10000002,60003760,60003760,30000142,multi
-3,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,3000.0,item_exchange,false,10000002,60003760,60003760,30000142,wants
-4,2026-12-18T14:00:00Z,2026-12-01T00:00:00Z,4000.0,item_exchange,false,10000002,60003760,60003760,30000142,expired
-5,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,5000.0,auction,false,10000002,60003760,60003760,30000142,auction
-6,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,6000.0,item_exchange,true,10000002,60003760,60003760,30000142,corp
-7,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,0.0,item_exchange,false,10000002,60003760,60003760,30000142,free
-8,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,8000.0,item_exchange,false,10000002,,1040000000001,30000142,structure
-9,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,900.0,item_exchange,false,10000002,60003760,60003760,30000142,bpc
+contract_id,date_expired,date_issued,price,type,for_corporation,region_id,station_id,start_location_id,system_id,title,reward,buyout,volume,issuer_id,issuer_corporation_id
+1,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,1000.0,item_exchange,false,10000002,60003760,60003760,30000142,\"a, b\",0.0,,1.5,77,88
+2,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,2000.0,item_exchange,false,10000002,60003760,60003760,30000142,multi,0.0,,1.5,77,88
+3,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,3000.0,item_exchange,false,10000002,60003760,60003760,30000142,wants,0.0,,1.5,77,88
+4,2026-12-18T14:00:00Z,2026-12-01T00:00:00Z,4000.0,item_exchange,false,10000002,60003760,60003760,30000142,expired,0.0,,1.5,77,88
+5,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,5000.0,auction,false,10000002,60003760,60003760,30000142,auction,0.0,9000.0,1.5,77,88
+6,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,6000.0,item_exchange,true,10000002,60003760,60003760,30000142,corp,0.0,,1.5,77,88
+7,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,0.0,item_exchange,false,10000002,60003760,60003760,30000142,free,0.0,,1.5,77,88
+8,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,8000.0,item_exchange,false,10000002,,1040000000001,30000142,structure,0.0,,1.5,77,88
+9,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,900.0,item_exchange,false,10000002,60003760,60003760,30000142,bpc,0.0,,1.5,77,88
+10,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,0.0,item_exchange,true,10000002,,1040000000001,,buying,600.0,,0.0,77,88
+11,2026-12-30T00:00:00Z,2026-12-01T00:00:00Z,0.0,courier,false,10000002,60003760,60003760,30000142,haul,600.0,,5.0,77,88
 ";
 
     const ITEMS: &str = "\
@@ -1219,6 +1578,8 @@ true,61,1,8,34,6,,,,
 true,71,1,9,34,7,,,,
 true,81,5,10,34,8,,,,
 true,91,1,11,999,9,true,8,20,16
+true,23,4,12,34,2,,,,
+false,,3,13,34,10,,,,
 ";
 
     fn parse() -> Parsed {
@@ -1230,6 +1591,7 @@ true,91,1,11,999,9,true,8,20,16
                 "created_by,mutator_type_id,source_type_id,item_id,contract_id\n1,2,3,81,8\n"
                     .as_bytes(),
             ),
+            Some("amount,bid_id,contract_id\n5000,1,5\n7000,2,5\n6000,3,5\n".as_bytes()),
         )
         .expect("parse")
     }
@@ -1240,7 +1602,7 @@ true,91,1,11,999,9,true,8,20,16
         let ids: Vec<i64> = parsed.listings.iter().map(|o| o.contract_id).collect();
         // 多物品(2)、要求对方给物品(3)、过期(4)、拍卖(5)、军团(6)、价格为 0(7) 都被排除
         assert_eq!(ids, vec![1, 8, 9]);
-        assert_eq!(parsed.contracts_total, 9);
+        assert_eq!(parsed.contracts_total, 11);
     }
 
     #[test]
@@ -1328,6 +1690,7 @@ true,91,1,11,999,9,true,8,20,16
                 scrape_end: END.to_owned(),
                 contracts_total: listings.len(),
                 listings,
+                book: Vec::new(),
             })
             .await
             .expect("replace");
@@ -1423,12 +1786,13 @@ true,91,1,11,999,9,true,8,20,16
     #[tokio::test]
     async fn a_new_snapshot_replaces_everything_and_survives_a_reload() {
         let store = store_with(vec![plain_order(1, 34, 100.0, 1)]).await;
-        let (_, list) = store.orders(34, None);
+        let (_, list, _) = store.orders(34, None);
         assert_eq!(list.len(), 1);
         let again = Parsed {
             scrape_end: "2026-12-18T15:01:00Z".to_owned(),
             contracts_total: 1,
             listings: vec![plain_order(2, 35, 50.0, 1)],
+            book: Vec::new(),
         };
         store.replace(&again).await.expect("replace");
         assert!(store.orders(34, None).1.is_empty());
@@ -1456,7 +1820,7 @@ true,91,1,11,999,9,true,8,20,16
                 .body(Body::from(body.to_string()))
                 .expect("request")
         };
-        let response = routes(Arc::clone(&store))
+        let response = routes(Arc::clone(&store), no_structures())
             .oneshot(post(
                 serde_json::json!({ "items": [{ "typeId": 35 }, { "typeId": 34 }] }),
             ))
@@ -1473,11 +1837,164 @@ true,91,1,11,999,9,true,8,20,16
         let too_many: Vec<serde_json::Value> = (0..=MAX_PRICE_ITEMS)
             .map(|id| serde_json::json!({ "typeId": id }))
             .collect();
-        let response = routes(store)
+        let response = routes(store, no_structures())
             .oneshot(post(serde_json::json!({ "items": too_many })))
             .await
             .expect("response");
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    fn no_structures() -> Arc<SnapshotStore> {
+        Arc::new(SnapshotStore::in_memory())
+    }
+
+    async fn get_json(router: Router, path: &str) -> (StatusCode, serde_json::Value) {
+        use tower::ServiceExt;
+        let request = axum::http::Request::get(path)
+            .body(axum::body::Body::empty())
+            .expect("request");
+        let response = router.oneshot(request).await.expect("response");
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        (status, serde_json::from_slice(&bytes).expect("json"))
+    }
+
+    #[test]
+    fn the_book_keeps_every_contract_with_items_and_classifies_it() {
+        let parsed = parse();
+        let kinds: Vec<(i64, ContractKind)> = parsed
+            .book
+            .iter()
+            .map(|c| (c.terms.contract_id, c.terms.kind))
+            .collect();
+        // 只少了过期的(4)和快递(11)
+        assert_eq!(
+            kinds,
+            vec![
+                (1, ContractKind::Sell),
+                (2, ContractKind::Sell),
+                (3, ContractKind::Trade),
+                (5, ContractKind::Auction),
+                (6, ContractKind::Sell),
+                (7, ContractKind::Sell),
+                (8, ContractKind::Sell),
+                (9, ContractKind::Sell),
+                (10, ContractKind::Buy),
+            ]
+        );
+        // 同样的两堆合成一行
+        let multi = &parsed.book[1];
+        assert_eq!((multi.stacks, multi.items.len()), (3, 2));
+        assert_eq!(multi.items[0].quantity, 5);
+        let auction = &parsed.book[3].terms;
+        assert_eq!((auction.bid, auction.bids), (Some(7000.0), 3));
+        assert!((auction.buyout - 9000.0).abs() < 1e-9);
+        assert!(parsed.book[4].terms.for_corporation);
+        assert!(parsed.book[6].items[0].dynamic);
+    }
+
+    #[test]
+    fn a_buy_contract_is_priced_by_its_reward_and_stays_out_of_the_sell_side() {
+        let parsed = parse();
+        let buys: Vec<ContractOrder> = parsed
+            .book
+            .iter()
+            .filter_map(BookContract::as_buy_order)
+            .collect();
+        assert_eq!(buys.len(), 1);
+        assert_eq!((buys[0].contract_id, buys[0].quantity), (10, 3));
+        assert!((buys[0].price - 600.0).abs() < 1e-9);
+        assert!((buys[0].unit_price - 200.0).abs() < 1e-9);
+        assert!(parsed.listings.iter().all(|o| o.contract_id != 10));
+    }
+
+    #[tokio::test]
+    async fn details_follow_each_snapshot_and_buy_orders_survive_a_restart() {
+        // 接口按当前时间滤掉过期的，这里换成很久以后才过期
+        let mut parsed = parse();
+        for contract in &mut parsed.book {
+            contract.terms.expires = "2999-01-01T00:00:00Z".to_owned();
+        }
+        let dir = std::env::temp_dir().join(format!("eve-contract-book-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.to_string_lossy().into_owned();
+        let store = Arc::new(ContractStore::open(&path));
+        store.replace(&parsed).await.expect("replace");
+
+        let structures = no_structures();
+        structures
+            .replace_structures(
+                &[crate::snapshot_orders::Structure {
+                    structure_id: 1_040_000_000_001,
+                    name: Some("Market Hall".to_owned()),
+                    solar_system_id: Some(30_000_144),
+                    type_id: None,
+                    is_market_structure: false,
+                }],
+                "etag",
+            )
+            .await
+            .expect("structures");
+        let router =
+            |store: &Arc<ContractStore>| routes(Arc::clone(store), Arc::clone(&structures));
+
+        let (status, body) = get_json(router(&store), "/by-type/34").await;
+        assert_eq!(status, StatusCode::OK);
+        let list = body["contracts"].as_array().expect("contracts");
+        assert_eq!(list.len(), 8);
+        let multi = list.iter().find(|c| c["contractId"] == 2).expect("multi");
+        assert_eq!(multi["typeCount"], 2);
+        assert_eq!(multi["items"][0]["quantity"], 5);
+        let buy = list.iter().find(|c| c["contractId"] == 10).expect("buy");
+        assert_eq!(buy["kind"], "buy");
+        assert_eq!(buy["systemId"], 30_000_144);
+        assert_eq!(body["structureNames"]["1040000000001"], "Market Hall");
+
+        let (status, body) = get_json(router(&store), "/public/3").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["kind"], "trade");
+        assert_eq!(body["items"].as_array().map(Vec::len), Some(2));
+        assert_eq!(body["items"][1]["included"], false);
+        let (status, _) = get_json(router(&store), "/public/4").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        // 下一份快照：1 被接受了，拍卖多了一次出价，其余不变
+        parsed.book.retain(|c| c.terms.contract_id != 1);
+        for contract in &mut parsed.book {
+            if contract.terms.contract_id == 5 {
+                contract.terms.bid = Some(8000.0);
+                contract.terms.bids = 4;
+            }
+        }
+        store.replace(&parsed).await.expect("replace again");
+        let (status, _) = get_json(router(&store), "/public/1").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (_, body) = get_json(router(&store), "/public/5").await;
+        assert_eq!(body["bid"], 8000.0);
+        assert_eq!(body["bids"], 4);
+
+        // 重启：从库里读回收购合同
+        let reopened = Arc::new(ContractStore::open(&path));
+        let (status, body) = get_json(router(&reopened), "/orders?type_id=34").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["buyOrders"][0]["contractId"], 10);
+        assert_eq!(body["buyOrders"][0]["systemId"], 30_000_144);
+        assert_eq!(body["orders"].as_array().map(Vec::len), Some(2));
+        store.pool.close().await;
+        reopened.pool.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_database_from_before_the_details_is_imported_again() {
+        // 只有统计和挂单、没有明细的库：价格照常可用，但同一份快照要再解析一次
+        let store = Arc::new(store_with(vec![plain_order(1, 34, 100.0, 1)]).await);
+        assert_eq!(store.scrape_end().as_deref(), Some(END));
+        assert_eq!(store.imported_scrape_end(), None);
+        let (status, _) = get_json(routes(store, no_structures()), "/by-type/34").await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     }
 
     #[test]
