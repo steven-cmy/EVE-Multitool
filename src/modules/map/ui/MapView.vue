@@ -64,11 +64,11 @@
                 :graph="graph"
                 :system-id="selected"
                 :lang="lang"
-                :sovereignty="data.sovereignty"
-                :kills="data.kills"
+                :sovereignty="sourceValues.sovereignty"
+                :kills="sourceValues.kills"
                 :period="period"
                 :heat="heat"
-                :jumps="jumps"
+                :jumps="sourceValues.jumps"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
                 @from="(id) => ((from = id), (tab = 'route'))"
@@ -226,7 +226,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { GateGraph } from '@/core/sde/gateRoute';
@@ -234,14 +234,8 @@ import { loadGateGraph } from '@/core/sde/gates';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import {
-  loadSovereignty,
-  loadSystemJumps,
-  loadSystemKills,
-  type Sovereignty,
-  type SystemKills,
-} from '../domain/activity';
-import { COLORINGS, type ColoringData } from '../domain/coloring';
+import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring';
+import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
 import { killScale } from '../domain/scale';
 import {
@@ -260,6 +254,7 @@ import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
 import SystemPanel from './SystemPanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useSources } from './useSources';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -270,13 +265,9 @@ const lang = computed(() => langStore.getShortLocale());
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
 const failed = ref(false);
-const data = reactive<{
-  kills?: ReadonlyMap<number, SystemKills>;
-  sovereignty?: ReadonlyMap<number, Sovereignty>;
-}>({});
+const { values: sourceValues, ensure: ensureSources } = useSources();
 const heat = shallowRef<Heat>();
 const heatFailed = ref(false);
-const jumps = shallowRef<ReadonlyMap<number, number>>();
 const marks = ref(loadMarks());
 
 const query = (key: string) => {
@@ -340,8 +331,9 @@ const coloringOptions = computed(() =>
 
 const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
   if (period.value === 1) {
-    if (!data.kills) return undefined;
-    return new Map([...data.kills].map(([id, k]) => [id, k.ships + k.pods]));
+    const kills = sourceValues.value.kills;
+    if (!kills) return undefined;
+    return new Map([...kills].map(([id, k]) => [id, k.ships + k.pods]));
   }
   if (!heat.value) return undefined;
   return new Map(
@@ -352,7 +344,7 @@ const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
   );
 });
 const coloringData = computed<ColoringData>(() => ({
-  sovereignty: data.sovereignty,
+  sources: sourceValues.value,
   counts: counts.value,
   scale: killScale(counts.value?.values() ?? []),
 }));
@@ -523,16 +515,12 @@ const select = (id: number, focus = false) => {
   else tab.value = 'detail';
 };
 
-const loadNeeded = async (need: keyof ColoringData | undefined) => {
-  try {
-    if (need === 'counts') {
-      if (period.value === 1) data.kills = await loadSystemKills();
-      else await loadHeat();
-    }
-    if (need === 'sovereignty') data.sovereignty = await loadSovereignty();
-  } catch {
-    // 公开数据取不到时保持无色，不影响其它功能
-  }
+const loadNeeded = async (needs: Coloring['needs'] = []) => {
+  const keys = needs.filter((key): key is SourceKey => key !== 'counts');
+  await Promise.all([
+    ensureSources(needs.includes('counts') && period.value === 1 ? [...keys, 'kills'] : keys),
+    needs.includes('counts') && period.value !== 1 ? loadHeat() : undefined,
+  ]);
 };
 
 // 时间段切换得快时，只留最后一次的结果
@@ -555,14 +543,8 @@ const loadHeat = async () => {
 
 const loadDetail = () => {
   if (!selected.value) return;
-  void loadSystemKills()
-    .then((value) => (data.kills = value))
-    .catch(() => undefined);
+  void ensureSources(['kills', 'sovereignty', 'jumps']);
   void loadHeat();
-  void loadNeeded('sovereignty');
-  void loadSystemJumps()
-    .then((value) => (jumps.value = value))
-    .catch(() => undefined);
 };
 
 watch([mode, universe, graph], rebuild);
@@ -575,7 +557,7 @@ watch(selected, loadDetail);
 watch(period, async () => {
   heat.value = undefined;
   heatFailed.value = false;
-  if (coloring.value.needs === 'counts') await loadNeeded('counts');
+  if (coloring.value.needs?.includes('counts')) await loadNeeded(['counts']);
   else if (selected.value) await loadHeat();
 });
 watch(coloringData, paint);

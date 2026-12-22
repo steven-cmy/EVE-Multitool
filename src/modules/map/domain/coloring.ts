@@ -4,20 +4,21 @@
  */
 import { securityColor } from './security';
 import type { MapSystem } from './types';
-import type { Sovereignty } from './activity';
+import type { SourceKey, SourceValues } from './sources';
 import { scaleColor, scaleLegend, type ScaleStep } from './scale';
 
 export interface ColoringData {
   /** 所选时间段里每个星系的击杀数 */
   counts?: ReadonlyMap<number, number>;
   scale?: ScaleStep[];
-  sovereignty?: ReadonlyMap<number, Sovereignty>;
+  /** 已加载的数据源，没加载好的缺席 */
+  sources: Partial<SourceValues>;
 }
 
 export interface Coloring {
   id: string;
-  /** 需要先取的数据 */
-  needs?: keyof ColoringData;
+  /** 需要先加载的数据源（见 sources.ts）；击杀数由页面按所选时间段另取，用 `counts` 声明 */
+  needs?: (SourceKey | 'counts')[];
   color: (system: MapSystem, data: ColoringData) => string;
   /** 图例：[颜色, 文字或 i18n 键]；刻度随数据变的用函数 */
   legend?: [string, string][] | ((data: ColoringData) => [string, string][]);
@@ -39,9 +40,9 @@ export const COLORINGS: Coloring[] = [
   { id: 'region', color: (s) => hashColor(s.regionID) },
   {
     id: 'sovereignty',
-    needs: 'sovereignty',
-    color: (s, { sovereignty }) => {
-      const owner = sovereignty?.get(s.id);
+    needs: ['sovereignty'],
+    color: (s, { sources }) => {
+      const owner = sources.sovereignty?.get(s.id);
       if (owner?.allianceID) return hashColor(owner.allianceID);
       return owner?.factionID || s.factionID ? NPC_SOV_COLOR : DIM;
     },
@@ -53,7 +54,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'kills',
-    needs: 'counts',
+    needs: ['counts'],
     color: (s, { counts, scale }) => scaleColor(scale ?? [], counts?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
