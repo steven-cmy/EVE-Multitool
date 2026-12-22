@@ -1,4 +1,4 @@
-# 构建上下文是仓库根目录：docker build -f deploy/nas/sde-index/Dockerfile .
+# 构建上下文是仓库根目录：docker build -f deploy/docker/sde-index/Dockerfile .
 # 只放生成脚本和入口，不装任何依赖（脚本只用 Node 内置模块）。
 FROM node:26.15.0-alpine3.25
 LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
@@ -6,7 +6,7 @@ LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
 WORKDIR /app
 COPY LICENSE NOTICE ./
 COPY scripts/build-sde-index.mjs scripts/typeFlags.mjs scripts/systemPlanets.mjs scripts/sdeLists.mjs scripts/sdeRigs.mjs scripts/wormholes.mjs ./scripts/
-COPY deploy/nas/sde-index/entrypoint.mjs deploy/nas/sde-index/lib.mjs ./
+COPY deploy/docker/sde-index/entrypoint.mjs deploy/docker/sde-index/lib.mjs ./
 ENV SDE_DATA_DIR=/data
 # 数据卷由 compose 挂载，运行用户由 compose 的 user 指定
 HEALTHCHECK --interval=5m --timeout=10s --start-period=15m --retries=1 \

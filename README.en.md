@@ -64,8 +64,8 @@ The UI is available in English, 简体中文, Deutsch, Español, Français, 日�
 
 ## Architecture
 
-- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is the NAS deployment; GitHub Pages is the backup. It works on its own: ESI, SDE files, zKillboard, EveWho and the icon service are reachable directly from the browser. Public contract prices, all-region orders, the 24 h / 7 d kill colouring and team rooms need the backend.
-- **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/nas/README.md](deploy/nas/README.md). API description: `contracts/openapi.json`.
+- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is self-hosted with Docker Compose; GitHub Pages is the backup. It works on its own: ESI, SDE files, zKillboard, EveWho and the icon service are reachable directly from the browser. Public contract prices, all-region orders, the 24 h / 7 d kill colouring and team rooms need the backend.
+- **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/docker/README.md](deploy/docker/README.md). API description: `contracts/openapi.json`.
 - **Log helper** (optional, `helper/`): a small local program that reads EVE game logs on the player's machine and feeds the log-analysis tool. See [helper/README.md](helper/README.md).
 
 ## Requirements
@@ -263,7 +263,7 @@ e2e/            Playwright tests
 contracts/      OpenAPI description of the backend API
 server/         optional Rust backend (workspace: core, api and one crate per module)
 helper/         optional local log helper (Rust)
-deploy/         deployment files (deploy/nas: compose, monitoring, README)
+deploy/         deployment files (deploy/docker: compose, monitoring, README)
 ```
 
 ## Adding a tool
@@ -282,7 +282,7 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 
 | Document | Content |
 |---|---|
-| [Backend deployment](deploy/nas/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
+| [Backend deployment](deploy/docker/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
 | [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md)) | URLs, styles, sizes and badges of the backend icon API |
 | [Log helper](helper/README.md) | The small local program that passes game logs to the browser |
 | [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |

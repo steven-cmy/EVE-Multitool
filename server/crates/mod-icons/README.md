@@ -4,7 +4,7 @@
 
 按 typeID 提供 EVE Online 物品图标，是后端的一个模块（`MODULES` 里加 `icons`）。图标由服务端从 CCP 官方数据生成并存在本地数据目录，不依赖 CI 和对象存储。
 
-接口挂在 `https://<后端域名>/v1/icons/` 下；配置了独立的图标主机名时，同一套接口也在 `https://<图标主机名>/` 根路径提供。主机名、生成时间、磁盘占用和缓存清理见[部署文档的“图标”一节](../../../deploy/nas/README.md#图标modules-里加-icons)。
+接口挂在 `https://<后端域名>/v1/icons/` 下；配置了独立的图标主机名时，同一套接口也在 `https://<图标主机名>/` 根路径提供。主机名、生成时间、磁盘占用和缓存清理见[部署文档的“图标”一节](../../../deploy/docker/README.md#图标modules-里加-icons)。
 
 旧的图标服务（独立仓库 [eve-icons](https://github.com/steven-cmy/eve-icons)，Cloudflare Worker + R2）已迁移到 <https://eve-icons.itworks.cc/>，最大尺寸 256。本项目不使用它。
 

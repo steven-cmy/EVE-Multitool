@@ -99,7 +99,7 @@ jobs:
           docker logs web-smoke
           echo "healthcheck failed" >&2
           exit 1
-  # SDE 索引生成镜像（NAS 上每天检查、有新版本才生成）：和前端镜像来自同一个提交，索引格式和前端代码配套
+  # SDE 索引生成镜像（部署后每天检查、有新版本才生成）：和前端镜像来自同一个提交，索引格式和前端代码配套
   sde-index-image:
     name: Build and push SDE index
     runs-on: ubuntu-latest
@@ -128,7 +128,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: deploy/nas/sde-index/Dockerfile
+          file: deploy/docker/sde-index/Dockerfile
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -160,7 +160,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
-          context: deploy/nas/kuma-provision
+          context: deploy/docker/kuma-provision
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

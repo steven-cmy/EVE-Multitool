@@ -1,10 +1,10 @@
-# Unraid（Compose Manager）上的部署文件。
-# 数据目录用缓存池路径，不要用 /mnt/user/...（SQLite 的文件锁在用户共享层上有损坏风险）。
+# 自托管部署文件（Docker Compose），任何能运行 Docker Compose 的机器都可以用；Unraid 用 Compose Manager。
+# 数据目录要放在本地磁盘上；Unraid 用缓存池路径，不要用 /mnt/user/...（SQLite 的文件锁在用户共享层上有损坏风险）。
 # 公开接口不映射端口到宿主机：cloudflared 通过容器名访问 server:8080。
 # 运维接口（状态、日志）单独监听 8081，只映射到内网（见下面 ports），不经过 Cloudflare Tunnel，公网上不存在。
 name: eve-multitool
 
-# 容器日志用 json-file 并限制大小，docker logs 和 Unraid 的日志窗口都能直接看
+# 容器日志用 json-file 并限制大小，docker logs（或 Unraid 的日志窗口）能直接看
 x-logging: &logging
   driver: json-file
   options:
@@ -13,7 +13,7 @@ x-logging: &logging
 
 services:
   server:
-    # SERVER_TAG 不填就用 latest（每次正式发布都会移动）：更新要在 Compose Manager 里先 Pull 再 Up；
+    # SERVER_TAG 不填就用 latest（每次正式发布都会移动）：更新要先 Pull 再 Up（docker compose pull，再 docker compose up -d）；
     # 想固定版本或回滚，在 Env File 里写 SERVER_TAG=<版本号，如 1.0.0>。mb-<短号> 是集成分支的测试版本。
     image: ghcr.io/steven-cmy/eve-multitool-server:${SERVER_TAG:-latest}
     restart: unless-stopped
@@ -47,7 +47,7 @@ services:
       RUST_LOG: ${RUST_LOG:-}
     volumes:
       - ${DATA_PATH:?set DATA_PATH, the host folder for the database}:/data
-    # 运维接口只对内网开放：ADMIN_HOST_IP 填 NAS 的内网地址最稳妥（默认所有网卡，靠路由器不转发到公网保护）。
+    # 运维接口只对内网开放：ADMIN_HOST_IP 填服务器的内网地址最稳妥（默认所有网卡，靠路由器不转发到公网保护）。
     # 同一个 compose 里的其他容器（例如 Uptime Kuma）也可以直接用 http://server:8081。
     ports:
       - "${ADMIN_HOST_IP:-0.0.0.0}:${ADMIN_PORT:-18081}:8081"
@@ -117,7 +117,7 @@ services:
       retries: 3
       start_period: 20s
 
-  # 监控看板：只在内网访问（http://<NAS 内网地址>:13001），不经过 Tunnel。
+  # 监控看板：只在内网访问（http://<服务器内网地址>:13001），不经过 Tunnel。
   # 和 server 在同一个网络里，检查运维接口直接用 http://server:8081。首次配置步骤见 README“监控”。
   uptime-kuma:
     image: louislam/uptime-kuma:2.5.13
@@ -147,7 +147,7 @@ services:
 
   # 监控配置（常驻小容器，不会退出，否则 compose up --wait 会判定整个栈失败）：启动时和之后每小时把镜像里的 monitors.json 应用到 Uptime Kuma，失败 5 分钟后重试（缺的创建、变了的更新、手动加的不动），
   # 首次启动还会用 KUMA_ADMIN_USER / KUMA_ADMIN_PASSWORD 创建管理员账号。没填这两个变量时只提示并待机，不影响其余服务。
-  # 加监控：改仓库里 deploy/nas/kuma-provision/monitors.json，随版本发布，Pull 新镜像后 compose up 即生效。
+  # 加监控：改仓库里 deploy/docker/kuma-provision/monitors.json，随版本发布，Pull 新镜像后 compose up 即生效。
   kuma-provision:
     image: ghcr.io/steven-cmy/eve-multitool-kuma-provision:${SERVER_TAG:-latest}
     restart: "no"

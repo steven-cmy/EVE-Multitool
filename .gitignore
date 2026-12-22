@@ -84,3 +84,6 @@ helper/target/
 
 # 本地参考资料（游戏截图等），不提交；测试数据放在各测试旁的 __tests__/fixtures
 /fixtures/
+
+# 部署用的 .env（含令牌），不提交
+/deploy/**/.env
