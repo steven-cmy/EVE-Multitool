@@ -8,10 +8,13 @@
     "redo": "Rétablir",
     "fileName": "Nom du fichier",
     "export": "Exporter le YAML",
+    "save": "Enregistrer dans {name}",
+    "saveChanged": "{name} a été modifié par un autre programme depuis son ouverture. Rien n’a été enregistré.",
+    "saveAnyway": "Écraser quand même",
     "intro": "Modifiez un profil d'aperçu exporté du jeu : onglets, contenu de chaque préréglage, couleurs, colonnes et texte à côté des vaisseaux. L'aperçu se met à jour en direct.",
     "step1": "Dans le jeu, ouvrez les paramètres de l'aperçu et exportez-les. Le fichier est enregistré dans Documents\\EVE\\Overview.",
     "step2": "Importez ici le fichier .yaml, ou déposez-le sur cette page.",
-    "step3": "Une fois terminé, exportez, placez le fichier dans le même dossier et importez-le dans le jeu. Gardez l'export d'origine en sauvegarde.",
+    "step3": "Ensuite, enregistrez ou exportez dans le même dossier, puis importez en jeu. Gardez à part une copie de l’export d’origine.",
     "privacy": "Le fichier est lu uniquement dans votre navigateur, où le brouillon est aussi enregistré.",
     "delete": "Supprimer",
     "retry": "Réessayer",
@@ -182,15 +185,20 @@
       "same": "Identique au fichier.",
       "wrong": "Ce fichier ne ressemble pas au prefs.ini du client ; il n’a pas été lu.",
       "how": "Où se trouve cette option et comment la changer",
-      "where": "Elle n’est pas dans le fichier de vue d’ensemble, mais dans le prefs.ini de chaque profil du client. Le profil par défaut est ici (les autres sont settings_nom, à côté) :",
-      "replace": "Fermez le client du jeu, ouvrez le fichier ici, changez l’option, téléchargez-le et remplacez l’original. Ou copiez la ligne et ajoutez-la à la fin. Une page web ne peut pas l’écraser directement.",
-      "warning": "Le jeu ne prend pas officiellement en charge cette option, et autant de texte peut faire baisser les images par seconde dans une bataille de flottes. Le fichier est lu uniquement dans votre navigateur et n’est pas conservé."
+      "where": "Elle n’est pas dans le fichier de vue d’ensemble, mais dans le prefs.ini de chaque profil du client. Les navigateurs interdisent aux pages web d’écraser des fichiers à cet endroit :",
+      "warning": "Le jeu ne prend pas officiellement en charge cette option, et autant de texte peut faire baisser les images par seconde dans une bataille de flottes. Le fichier est lu uniquement dans votre navigateur et n’est pas conservé.",
+      "command": "Copier la commande PowerShell",
+      "profile": "Profil du client",
+      "run": "Fermez le jeu, collez la commande dans PowerShell et exécutez-la. Elle ajoute ou retire la ligne selon l’option ci-dessus et garde un prefs.ini.bak.",
+      "manual": "Vous préférez le faire à la main ? Ouvrez prefs.ini, téléchargez le fichier modifié et remplacez l’original, ou ajoutez vous-même la ligne à la fin."
     },
     "error": {
       "tooLarge": "Le fichier est trop volumineux pour être un export d'aperçu.",
       "syntax": "Le fichier n'est pas un YAML valide : {detail}",
       "notOverview": "Ce n'est pas un export d'aperçu : aucun paramètre trouvé.",
-      "section": "La section « {detail} » a un format inattendu. Rien n'a été modifié."
+      "section": "La section « {detail} » a un format inattendu. Rien n'a été modifié.",
+      "denied": "L’écriture dans {name} n’a pas été autorisée ; rien n’a été enregistré.",
+      "failed": "Impossible d’écrire {name} ; rien n’a été enregistré. Utilisez plutôt l’export YAML."
     },
     "starter": {
       "all": "Tout",

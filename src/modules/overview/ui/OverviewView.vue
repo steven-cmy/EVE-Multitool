@@ -6,7 +6,7 @@
     </header>
     <div class="panel-body body" @dragover.prevent @drop.prevent="onDrop">
       <div class="toolbar">
-        <n-button size="small" type="primary" @click="picker?.click()">{{
+        <n-button size="small" type="primary" @click="importFile">{{
           $t('overview.import')
         }}</n-button>
         <input
@@ -36,13 +36,30 @@
           >
             <template #suffix>.yaml</template>
           </n-input>
-          <n-button size="small" type="primary" @click="download">{{
-            $t('overview.export')
-          }}</n-button>
+          <n-button
+            v-if="disk.name.value"
+            size="small"
+            class="save"
+            type="primary"
+            :disabled="!disk.dirty.value"
+            @click="save()"
+            >{{ $t('overview.save', { name: disk.name.value }) }}</n-button
+          >
+          <n-button
+            size="small"
+            :type="disk.name.value ? 'default' : 'primary'"
+            @click="download"
+            >{{ $t('overview.export') }}</n-button
+          >
         </template>
       </div>
 
       <n-alert v-if="problem" type="error" closable @close="problem = ''">{{ problem }}</n-alert>
+
+      <n-alert v-if="conflict" type="warning" closable @close="conflict = false">
+        {{ $t('overview.saveChanged', { name: disk.name.value }) }}
+        <n-button size="tiny" @click="save(true)">{{ $t('overview.saveAnyway') }}</n-button>
+      </n-alert>
 
       <div v-if="!profile" class="intro">
         <p>{{ $t('overview.intro') }}</p>
@@ -110,18 +127,22 @@ import LabelsEditor from './LabelsEditor.vue';
 import PresetEditor from './PresetEditor.vue';
 import PreviewPanel from './PreviewPanel.vue';
 import TabsEditor from './TabsEditor.vue';
+import { canSaveInPlace, useDiskFile } from './useDiskFile';
 import { useEditor } from './useEditor';
 import { useGroups } from './useGroups';
 import { useShowAll } from './useShowAll';
 
 const { t } = useI18n();
 const { profile, fileName, open, openText, edit, undo, redo, canUndo, canRedo } = useEditor();
+const disk = useDiskFile(profile);
 const groups = useGroups();
 const showAll = useShowAll(profile, edit);
 
 const section = ref('tabs');
 const picker = ref<HTMLInputElement>();
 const problem = ref('');
+/** 要保存时发现文件在外面被改过，等用户决定 */
+const conflict = ref(false);
 
 const wantedTab = ref(0);
 // 撤销可能让标签页变少，序号要跟着收回来
@@ -141,15 +162,19 @@ function activate(index: number) {
 /** 总览文件通常几十 KB；明显过大的不读，免得卡死页面 */
 const MAX_BYTES = 5_000_000;
 
-async function read(file: File | undefined) {
+/** 有 handle 时，之后可以直接保存回这个文件 */
+async function read(file: File | undefined, handle?: FileSystemFileHandle) {
   if (!file) return;
   problem.value = '';
+  conflict.value = false;
   if (file.size > MAX_BYTES) {
     problem.value = t('overview.error.tooLarge');
     return;
   }
   try {
-    openText(await file.text(), file.name.replace(/\.ya?ml$/i, ''));
+    const text = await file.text();
+    openText(text, file.name.replace(/\.ya?ml$/i, ''));
+    disk.bind(handle, text);
     activate(0);
   } catch (error) {
     problem.value =
@@ -164,10 +189,41 @@ function onPick(event: Event) {
   // 清空，才能再次选同一个文件
   input.value = '';
 }
-const onDrop = (event: DragEvent) => void read(event.dataTransfer?.files[0]);
+async function importFile() {
+  if (!canSaveInPlace()) {
+    picker.value?.click();
+    return;
+  }
+  try {
+    const handle = await disk.pick();
+    if (handle) await read(await handle.getFile(), handle);
+  } catch (error) {
+    console.warn('[overview] file picker failed:', error);
+    picker.value?.click();
+  }
+}
+async function onDrop(event: DragEvent) {
+  const file = event.dataTransfer?.files[0];
+  const item = event.dataTransfer?.items[0] as
+    | (DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> })
+    | undefined;
+  // 要在事件处理的同一轮里取，之后 dataTransfer 就清空了
+  const handle = await item?.getAsFileSystemHandle?.().catch(() => null);
+  await read(file, handle?.kind === 'file' ? (handle as FileSystemFileHandle) : undefined);
+}
+
+async function save(force = false) {
+  problem.value = '';
+  conflict.value = false;
+  const result = await disk.save(force);
+  if (result === 'changed') conflict.value = true;
+  else if (result !== 'saved')
+    problem.value = t(`overview.error.${result}`, { name: disk.name.value ?? '' });
+}
 
 function startNew() {
   problem.value = '';
+  conflict.value = false;
   open(
     buildStarter(groups.groups.value, {
       all: t('overview.starter.all'),
@@ -178,6 +234,7 @@ function startNew() {
     }),
     'overview',
   );
+  disk.bind(undefined);
   activate(0);
 }
 
@@ -203,6 +260,10 @@ function download() {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s4);
+}
+/* 文件名保持原来的大小写 */
+.save {
+  text-transform: none;
 }
 .spacer {
   flex: 1;

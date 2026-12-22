@@ -8,10 +8,13 @@
     "redo": "Rehacer",
     "fileName": "Nombre del archivo",
     "export": "Exportar YAML",
+    "save": "Guardar en {name}",
+    "saveChanged": "Otro programa ha cambiado {name} desde que lo abriste. No se ha guardado nada.",
+    "saveAnyway": "Sobrescribir igualmente",
     "intro": "Edita un perfil de vista general exportado del juego: pestañas, qué muestra cada ajuste, colores, columnas y el texto junto a las naves en el espacio. La vista previa se actualiza al editar.",
     "step1": "En el juego, abre los ajustes de la vista general y expórtalos. El archivo se guarda en Documentos\\EVE\\Overview.",
     "step2": "Importa aquí el archivo .yaml o suéltalo en esta página.",
-    "step3": "Al terminar, exporta, coloca el archivo en la misma carpeta e impórtalo en el juego. Guarda la exportación original como copia de seguridad.",
+    "step3": "Al terminar, guarda o exporta en la misma carpeta e impórtalo en el juego. Conserva aparte una copia de la exportación original.",
     "privacy": "El archivo solo se lee en tu navegador y el borrador se guarda ahí.",
     "delete": "Eliminar",
     "retry": "Reintentar",
@@ -182,15 +185,20 @@
       "same": "Igual que en el archivo.",
       "wrong": "No parece el prefs.ini del cliente, así que no se ha leído.",
       "how": "Dónde está esta opción y cómo cambiarla",
-      "where": "No está en el archivo de vista general, sino en el prefs.ini de cada perfil del cliente. El perfil predeterminado está aquí (los demás son settings_nombre, al lado):",
-      "replace": "Cierra el cliente del juego, abre aquí el archivo, cambia la opción, descárgalo y sustituye el original. O copia la línea y añádela al final. Una página web no puede sobrescribirlo directamente.",
-      "warning": "El juego no admite oficialmente esta opción, y tanto texto puede bajar los FPS en una batalla de flotas. El archivo solo se lee en tu navegador y no se guarda."
+      "where": "No está en el archivo de vista general, sino en el prefs.ini de cada perfil del cliente. Los navegadores no dejan que una web sobrescriba archivos en este lugar:",
+      "warning": "El juego no admite oficialmente esta opción, y tanto texto puede bajar los FPS en una batalla de flotas. El archivo solo se lee en tu navegador y no se guarda.",
+      "command": "Copiar comando de PowerShell",
+      "profile": "Perfil del cliente",
+      "run": "Cierra el juego, pega el comando en PowerShell y ejecútalo. Añade o quita la línea según el interruptor de arriba y deja un prefs.ini.bak.",
+      "manual": "¿Prefieres hacerlo a mano? Abre prefs.ini, descarga el archivo modificado y sustituye el original, o añade tú la línea al final."
     },
     "error": {
       "tooLarge": "El archivo es demasiado grande para ser una vista general.",
       "syntax": "El archivo no es un YAML válido: {detail}",
       "notOverview": "No es una exportación de vista general: no se encontraron ajustes.",
-      "section": "La sección «{detail}» tiene un formato inesperado. No se ha cambiado nada."
+      "section": "La sección «{detail}» tiene un formato inesperado. No se ha cambiado nada.",
+      "denied": "No se permitió escribir en {name}; no se ha guardado nada.",
+      "failed": "No se pudo escribir {name}; no se ha guardado nada. Puedes usar la exportación a YAML."
     },
     "starter": {
       "all": "Todo",
