@@ -1,4 +1,5 @@
 import type { SdeGroup } from '@/core/sde';
+import known from './knownGroups.json';
 
 /**
  * 总览预设里能选的物品组：按 SDE 分类取，再去掉不会出现在总览里的组。
@@ -58,3 +59,15 @@ export function unlistedGroups(all: readonly SdeGroup[], used: Iterable<number>)
     .filter((group) => isOverviewGroup(group) && !known.has(group.groupID))
     .map((group) => group.groupID);
 }
+
+/** 当前大版本：从它开始新加的组标 NEW。换大版本时用 scripts/update-overview-known-groups.mjs 更新 */
+export const CURRENT_EXPANSION = { name: known.expansion, date: known.date };
+
+/** 这个大版本之前就有的组；文件里是 [起, 止, 起, 止…] */
+const KNOWN_GROUPS = new Set<number>();
+for (let i = 0; i < known.ranges.length; i += 2)
+  for (let id = known.ranges[i]!; id <= known.ranges[i + 1]!; id++) KNOWN_GROUPS.add(id);
+
+/** SDE 里有、但这个大版本之前没有的组；之后的小更新再加的也算 */
+export const newGroups = (all: readonly Pick<SdeGroup, 'groupID'>[]): Set<number> =>
+  new Set(all.map((group) => group.groupID).filter((id) => !KNOWN_GROUPS.has(id)));

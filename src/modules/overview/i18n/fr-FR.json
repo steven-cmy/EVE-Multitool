@@ -64,7 +64,9 @@
       "statesHint": "« Toujours afficher » l'emporte sur « Filtrer » si un objet a plusieurs états. Un groupe non coché ci-dessus reste masqué.",
       "always": "Toujours afficher",
       "hide": "Filtrer",
-      "show": "Par défaut"
+      "show": "Par défaut",
+      "new": "NEW",
+      "newHint": "Groupe d’objets ajouté dans {name} ({date}) ou après"
     },
     "appearance": {
       "flag": "Pastilles de couleur",
