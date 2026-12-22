@@ -41,6 +41,7 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
         position: { x: i * 1e15, y: 0, z: 1e19 },
       })),
     mapSecondarySuns: () => lines(1, () => ({ solarSystemID: 31000001, effectBeaconTypeID: 1 })),
+    factions: () => lines(1, () => ({ factionID: 500024, name: { en: 'Drifters' } })),
     mapStars: () => lines(1, () => ({ solarSystemID: 31000001, typeID: 6 })),
     npcStations: () => lines(1, () => ({ stationID: 60000001, solarSystemID: 30000001, orbitID: 40000001 })),
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),

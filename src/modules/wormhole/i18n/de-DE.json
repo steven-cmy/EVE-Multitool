@@ -16,9 +16,7 @@
     "space": {
       "high": "Highsec",
       "low": "Lowsec",
-      "null": "Nullsec",
-      "pochven": "Pochven",
-      "drifter": "Drifter"
+      "null": "Nullsec"
     },
     "filter": {
       "search": "System, Konstellation, Region oder Static-Code",
@@ -40,13 +38,7 @@
       "constellation": "Region › Konstellation"
     },
     "effect": {
-      "none": "Kein Effekt",
-      "blackHole": "Schwarzes Loch",
-      "cataclysmic": "Kataklysmischer Veränderlicher",
-      "magnetar": "Magnetar",
-      "pulsar": "Pulsar",
-      "redGiant": "Roter Riese",
-      "wolfRayet": "Wolf-Rayet"
+      "none": "Kein Effekt"
     },
     "attribute": {
       "armorResist": "Panzerungsresistenzen",

@@ -16,9 +16,7 @@
     "space": {
       "high": "High-sec",
       "low": "Low-sec",
-      "null": "Null-sec",
-      "pochven": "Pochven",
-      "drifter": "Drifter"
+      "null": "Null-sec"
     },
     "filter": {
       "search": "System, constellation, region or static code",
@@ -40,13 +38,7 @@
       "constellation": "Region › Constellation"
     },
     "effect": {
-      "none": "No effect",
-      "blackHole": "Black Hole",
-      "cataclysmic": "Cataclysmic Variable",
-      "magnetar": "Magnetar",
-      "pulsar": "Pulsar",
-      "redGiant": "Red Giant",
-      "wolfRayet": "Wolf-Rayet"
+      "none": "No effect"
     },
     "attribute": {
       "armorResist": "Armor resistances",

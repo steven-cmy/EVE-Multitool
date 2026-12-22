@@ -16,9 +16,7 @@
     "space": {
       "high": "高安",
       "low": "低安",
-      "null": "零安",
-      "pochven": "波赫文",
-      "drifter": "流浪者虫洞"
+      "null": "零安"
     },
     "filter": {
       "search": "星系、星座、星域或固定洞代码",
@@ -40,13 +38,7 @@
       "constellation": "星域 › 星座"
     },
     "effect": {
-      "none": "无效应",
-      "blackHole": "黑洞",
-      "cataclysmic": "激变变星",
-      "magnetar": "磁星",
-      "pulsar": "脉冲星",
-      "redGiant": "红巨星",
-      "wolfRayet": "沃尔夫-拉叶星"
+      "none": "无效应"
     },
     "attribute": {
       "armorResist": "装甲抗性",

@@ -13,6 +13,10 @@ const WORMHOLE_GROUP = 988;
 const BEACON_GROUP = 920;
 /** 虫洞物品的属性：目标等级、寿命（分钟）、总质量、质量恢复、单次质量 */
 const ATTR = { target: 1381, minutes: 1382, mass: 1383, regen: 1384, jump: 1385 };
+/** 效应恒星（Secondary Sun）分组：各种效应的官方名称就是这些恒星的名称 */
+const SECONDARY_SUN_GROUP = 995;
+const DRIFTER_FACTION = 500024;
+const POCHVEN_REGION = 10000070;
 const SHATTERED = 'SHATTEREDWORMHOLE_OVERLAY';
 
 /** 效应信标的英文名（Class 3 Wolf Rayet Effects）→ 效应键 */
@@ -23,6 +27,8 @@ const EFFECT_KEYS = {
   Pulsar: 'pulsar',
   'Red Giant': 'redGiant',
   'Wolf Rayet': 'wolfRayet',
+  // 恒星的英文名写法和信标不同
+  'Wolf-Rayet Star': 'wolfRayet',
 };
 
 const byFirst = (a, b) => a[0] - b[0];
@@ -35,6 +41,8 @@ export function createWormholesCollector() {
   const dogma = new Map();
   /** attributeID → 各语言名称 */
   const attributeNames = new Map();
+  /** 效应、流浪者、波赫文的官方名称：键 → 各语言名称 */
+  const terms = {};
   const systems = [];
   const constellations = new Map();
   const regions = new Map();
@@ -50,6 +58,8 @@ export function createWormholesCollector() {
         // 只要正式的虫洞代码，跳过 QA 测试用的
         const code = /^Wormhole ([A-Z]\d{3})$/.exec(name)?.[1];
         if (code) codes.set(record.typeID, code);
+      } else if (record.groupID === SECONDARY_SUN_GROUP) {
+        if (EFFECT_KEYS[name]) terms[EFFECT_KEYS[name]] = record.name;
       } else if (record.groupID === BEACON_GROUP) {
         const match = /^Class (\d) (.+) Effects$/.exec(name);
         const key = match && EFFECT_KEYS[match[2]];
@@ -70,7 +80,11 @@ export function createWormholesCollector() {
     addConstellation(record) {
       constellations.set(record.constellationID, record);
     },
+    addFaction(record) {
+      if (record.factionID === DRIFTER_FACTION && record.name) terms.drifter = record.name;
+    },
     addRegion(record) {
+      if (record.regionID === POCHVEN_REGION && record.name) terms.pochven = record.name;
       regions.set(record.regionID, record);
     },
     addSecondarySun(record) {
@@ -100,7 +114,7 @@ export function createWormholesCollector() {
           values.get(ATTR.regen) ?? 0,
         ]);
       }
-      /** 名称因语言而异的星系（席拉和漂流者洞）；J 开头的各语言都一样 */
+      /** 名称因语言而异的星系（席拉和流浪者虫洞）；J 开头的各语言都一样 */
       const names = Object.fromEntries(
         systems
           .filter((s) => new Set(Object.values(s.name ?? {})).size > 1)
@@ -108,7 +122,8 @@ export function createWormholesCollector() {
       );
       return {
         names,
-        // 等级：星系自己写了就用自己的（漂流者洞），否则沿用星域的
+        terms,
+        // 等级：星系自己写了就用自己的（流浪者虫洞），否则沿用星域的
         systems: systems
           .map((s) => [
             s.solarSystemID,

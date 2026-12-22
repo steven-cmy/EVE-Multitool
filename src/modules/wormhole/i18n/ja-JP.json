@@ -16,9 +16,7 @@
     "space": {
       "high": "ハイセク",
       "low": "ローセク",
-      "null": "ヌルセク",
-      "pochven": "ポクヴェン",
-      "drifter": "ドリフター"
+      "null": "ヌルセク"
     },
     "filter": {
       "search": "星系、コンステレーション、リージョン、スタティックのコード",
@@ -40,13 +38,7 @@
       "constellation": "リージョン › コンステレーション"
     },
     "effect": {
-      "none": "効果なし",
-      "blackHole": "ブラックホール",
-      "cataclysmic": "激変星",
-      "magnetar": "帯磁星",
-      "pulsar": "パルサー",
-      "redGiant": "赤色巨星",
-      "wolfRayet": "ウルフ・ライエ"
+      "none": "効果なし"
     },
     "attribute": {
       "armorResist": "アーマーレジスタンス",

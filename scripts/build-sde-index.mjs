@@ -617,6 +617,7 @@ console.log(
 );
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
+await readJsonl('factions', (record) => wormholesCollector.addFaction(record));
 await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
 const wormholes = wormholesCollector.finish();
 fs.writeFileSync(

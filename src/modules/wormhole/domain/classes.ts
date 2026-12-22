@@ -5,13 +5,13 @@ export const NULL = 9;
 export const THERA = 12;
 export const POCHVEN = 25;
 
-/** 虫洞星系的等级，按筛选栏里的顺序；12 是席拉，13 是小船破碎洞，14–18 是五个漂流者洞 */
+/** 虫洞星系的等级，按筛选栏里的顺序；12 是席拉，13 是小船破碎洞，14–18 是五个流浪者虫洞 */
 export const SYSTEM_CLASSES = [1, 2, 3, 4, 5, 6, 13, THERA, 14, 15, 16, 17, 18] as const;
 
 /** 固定洞可能的去向 */
 export const STATIC_TARGETS = [1, 2, 3, 4, 5, 6, HIGH, LOW, NULL] as const;
 
-/** 只有一个星系的等级（席拉、漂流者洞）：直接用星系名当等级名 */
+/** 只有一个星系的等级（席拉、流浪者虫洞）：直接用星系名当等级名 */
 export const isNamedClass = (id: number): boolean => id === THERA || (id >= 14 && id <= 18);
 
 const COLORS: Record<number, string> = {
