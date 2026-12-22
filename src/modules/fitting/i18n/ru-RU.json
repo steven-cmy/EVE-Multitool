@@ -346,6 +346,7 @@
       "placeModule": "Размещение модуля",
       "dropModule": "Перетаскивание модуля",
       "swapModule": "Обмен модулей",
+      "copyModule": "Копировать модуль",
       "unfitModule": "Снятие модуля",
       "loadCharge": "Зарядка",
       "variant": "Смена варианта"

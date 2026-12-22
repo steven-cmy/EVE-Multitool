@@ -346,6 +346,7 @@
       "placeModule": "Module placé",
       "dropModule": "Module glissé",
       "swapModule": "Modules échangés",
+      "copyModule": "Copier le module",
       "unfitModule": "Module retiré",
       "loadCharge": "Charge insérée",
       "variant": "Variante changée"

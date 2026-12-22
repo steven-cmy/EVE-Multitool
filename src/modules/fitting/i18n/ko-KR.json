@@ -346,6 +346,7 @@
       "placeModule": "모듈 배치",
       "dropModule": "모듈 끌어다 놓기",
       "swapModule": "모듈 교체",
+      "copyModule": "모듈 복사",
       "unfitModule": "모듈 해제",
       "loadCharge": "탄약 장전",
       "variant": "변형 교체"
