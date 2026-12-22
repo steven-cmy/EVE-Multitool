@@ -8,7 +8,7 @@
 /** ESI 蓝图行里这里用得到的字段（EsiBlueprintRow 结构兼容） */
 export interface RawBlueprint {
   type_id: number;
-  /** -1 / -2 = 原版（BPO）；其余为拷贝（BPC） */
+  /** ESI 规范：-2 = 拷贝（BPC）；-1 = 原版（BPO）；正数 = 还没用过的一叠原版 */
   quantity: number;
   /** BPC 剩余流程数 */
   runs: number;
@@ -51,7 +51,7 @@ export const clampMe = (value: unknown) => clampInt(value, 0, 10);
 export const clampTe = (value: unknown) => clampInt(value, 0, 20);
 const clampRuns = (value: unknown) => clampInt(value, 1, 1_000_000, 1);
 
-export const isOriginal = (row: Pick<RawBlueprint, 'quantity'>) => row.quantity === -1 || row.quantity === -2;
+export const isOriginal = (row: Pick<RawBlueprint, 'quantity'>) => row.quantity !== -2;
 
 /** 同一张蓝图多份时谁更好：原版 > 拷贝；ME 高 > TE 高 > 流程多 */
 const betterBlueprint = (a: LibraryEntry, b: LibraryEntry): boolean => {

@@ -49,11 +49,11 @@ describe('蓝图库合并', () => {
   it('同一张蓝图多份：原版优先，其次 ME 高、TE 高、流程多', () => {
     const esi = libraryFromEsi([
       [
-        bp(1102, { quantity: -2, material_efficiency: 4, time_efficiency: 8 }),
-        bp(1102, { quantity: 5, runs: 5, material_efficiency: 10, time_efficiency: 20 }),
-        bp(5001, { quantity: 3, runs: 3, material_efficiency: 2, time_efficiency: 4 }),
-        bp(5001, { quantity: 8, runs: 8, material_efficiency: 6, time_efficiency: 6 }),
-        bp(5001, { quantity: 4, runs: 4, material_efficiency: 6, time_efficiency: 6 }),
+        bp(1102, { quantity: -1, material_efficiency: 4, time_efficiency: 8 }),
+        bp(1102, { quantity: -2, runs: 5, material_efficiency: 10, time_efficiency: 20 }),
+        bp(5001, { quantity: -2, runs: 3, material_efficiency: 2, time_efficiency: 4 }),
+        bp(5001, { quantity: -2, runs: 8, material_efficiency: 6, time_efficiency: 6 }),
+        bp(5001, { quantity: -2, runs: 4, material_efficiency: 6, time_efficiency: 6 }),
       ],
     ]);
     const ship = esi.get(1102)!;
@@ -67,6 +67,10 @@ describe('蓝图库合并', () => {
     // ME / TE 相同的拷贝流程数相加（8 + 4），ME 不同的不算
     expect(frigate.ownedRuns).toBe(12);
     expect(frigate.source).toBe('esi');
+  });
+
+  it('一叠没用过的原版（quantity 为正）也是原版', () => {
+    expect(libraryFromEsi([[bp(1102, { quantity: 3 })]]).get(1102)!.original).toBe(true);
   });
 
   it('多个角色的蓝图合并：取各角色里最好的一张', () => {

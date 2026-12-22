@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import { isOriginal } from '@/modules/industry/domain/plan/library';
 import { useBlueprintTable } from '@/modules/industry/store/useBlueprintTable';
 import { useOwnedBlueprints } from '@/modules/industry/store/useBlueprintSetup';
 import type { BlueprintActivity } from '@/core/sde/types';
@@ -39,7 +40,6 @@ const rows = computed(() => {
     .filter((row) => !text || props.nameOf(row.type_id).toLowerCase().includes(text))
     .sort((a, b) => props.nameOf(a.type_id).localeCompare(props.nameOf(b.type_id)));
 });
-const isOriginal = (row: EsiBlueprintRow) => row.quantity === -1 || row.quantity === -2;
 const updated = computed(() =>
   owned.status.value?.updatedAt ? new Date(owned.status.value.updatedAt).toLocaleString(i18n.locale.value) : undefined,
 );
