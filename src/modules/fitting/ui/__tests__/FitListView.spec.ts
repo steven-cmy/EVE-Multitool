@@ -77,7 +77,7 @@ describe('FitListView', () => {
     const down = new MouseEvent('mousedown', { button: 1, bubbles: true, cancelable: true });
     state.element.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
-    await state.trigger('auxclick', { button: 1 });
+    state.element.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true }));
     expect(wrapper.emitted('state')).toEqual([['high', 1, 'ctrl', false]]);
   });
 
