@@ -119,7 +119,7 @@ export const runGenerator = ({ script, base, outDir }) =>
     );
   });
 
-/** 检查输出目录：12 个文件都在、能解析、release 字段一致。 */
+/** 检查输出目录：15 个文件都在、能解析、release 字段一致。 */
 export const validate = (dir, release) => {
   for (const name of FILES) {
     const file = path.join(dir, name);
