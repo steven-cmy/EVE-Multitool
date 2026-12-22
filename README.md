@@ -133,7 +133,7 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 ### GitHub Pages
 
-`.github/workflows/pages-develop.yml` 在每次推送到 `develop` 时部署，并每天部署一次 `develop` 以更新 SDE 索引。Pages 是开发版预览，不是正式站的备用：它连接的是已发布的后端，`develop` 里需要新后端接口的功能，在后端发布之前可能不可用。
+`.github/workflows/pages-develop.yml` 在每次推送到 `develop` 时部署，并每天部署一次 `develop` 以更新 SDE 索引。Pages 是开发版预览，不是正式站的备用：它连接的是已发布的后端，`develop` 里需要新后端接口的功能，在后端发布之前可能不可用。页脚和关于页的版本号带 `+dev.<短提交号>` 后缀，正式镜像不带。
 
 GitHub 只按默认分支（`master`）上的工作流文件执行定时和手动触发。Settings → Environments → `github-pages` 的部署分支要同时允许 `develop`（推送触发）和 `master`（定时触发，构建内容仍是 `develop`）。
 

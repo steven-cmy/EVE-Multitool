@@ -65,6 +65,14 @@ const isTempFile = (file: string): boolean => {
   );
 };
 
+/**
+ * 显示用的版本号。开发版预览（pages-develop.yml）用 APP_VERSION_SUFFIX 加构建后缀，如 1.18.0+dev.8c48639；
+ * 正式镜像不设，保持 package.json 的版本。它也用在 ESI 的 User-Agent 里：RFC 9110 的 token 允许 `+`。
+ */
+const APP_VERSION =
+  (process.env.npm_package_version ?? '0.0.0') +
+  (process.env.APP_VERSION_SUFFIX ? `+${process.env.APP_VERSION_SUFFIX}` : '');
+
 // import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vite.dev/config/
@@ -73,7 +81,7 @@ export default defineConfig({
   // 解析到 /group/ 下面，拿到 SPA 回退的 HTML。子路径部署用 --base=/子路径/ 覆盖。
   base: '/',
   define: {
-    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
   },
   plugins: [
     vue(),
