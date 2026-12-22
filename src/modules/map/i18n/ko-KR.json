@@ -12,7 +12,15 @@
       "security": "보안 등급",
       "region": "리전",
       "sovereignty": "주권",
-      "kills": "킬"
+      "kills": "킬",
+      "variant": "옵션",
+      "incursions": "침공",
+      "factionWarfare": "진영 전쟁",
+      "sovCampaigns": "점령 캠페인",
+      "sovWindow": "점령 취약 시간대",
+      "sovDevelopment": "점령 개발 지수",
+      "industry": "산업 비용 지수",
+      "entity": "개체 활동"
     },
     "sov": {
       "npc": "NPC",
@@ -40,7 +48,19 @@
       "noKills": "최근 24시간 동안 킬이 없습니다.",
       "killCount": "킬 {count}건",
       "heat": "{period} 킬",
-      "heatValue": "{kills}건 (플레이어 {players}), 손실 {value} ISK"
+      "heatValue": "{kills}건 (플레이어 {players}), 손실 {value} ISK",
+      "incursion": "침공",
+      "incursionValue": "{role}, {state}, 영향력 {influence}%",
+      "fw": "진영 전쟁",
+      "fwValue": "소유 {owner}, 점령 {occupier}, {state}, 승리 점수 {points} / {threshold}",
+      "campaign": "점령 캠페인",
+      "campaignValue": "{type}, {start} 시작",
+      "development": "개발 지수",
+      "developmentValue": "군사 {military}, 산업 {industrial}, 전략 {strategic}",
+      "window": "취약 시간대",
+      "windowActive": "허브가 캠페인 중",
+      "entity": "개체 격침 / 손실",
+      "entityValue": "격침 {kills}, 손실 {losses}"
     },
     "actions": {
       "from": "출발지로",
@@ -102,6 +122,55 @@
       "oneHour": "최근 1시간은 ESI의 함선과 팟 수입니다.",
       "unavailable": "24시간과 7일 데이터는 서버가 필요하지만 지금은 연결할 수 없습니다.",
       "partial": "서버에는 {since} 이후의 데이터만 온전합니다."
+    },
+    "incursion": {
+      "staging": "집결 항성계",
+      "infested": "침식된 항성계",
+      "none": "침공 없음"
+    },
+    "fw": {
+      "caldari": "칼다리",
+      "minmatar": "민마타",
+      "amarr": "아마르",
+      "gallente": "갈란테",
+      "dimNote": "어두운 색: 분쟁 없음"
+    },
+    "campaign": {
+      "tcu_defense": "TCU 방어",
+      "ihub_defense": "점령 허브 방어",
+      "station_defense": "정거장 방어",
+      "station_freeport": "정거장 자유항"
+    },
+    "window": {
+      "now": "지금 취약 / 캠페인 중",
+      "soon6": "6시간 이내",
+      "soon24": "24시간 이내",
+      "later": "24시간 이후"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "군사",
+        "industrial": "산업",
+        "strategic": "전략"
+      },
+      "industry": {
+        "manufacturing": "제조",
+        "reaction": "반응",
+        "copying": "복사",
+        "invention": "발명",
+        "researching_time_efficiency": "시간 효율 연구",
+        "researching_material_efficiency": "재료 효율 연구"
+      }
+    },
+    "entity": {
+      "placeholder": "캐릭터, 코퍼레이션 또는 얼라이언스 이름",
+      "search": "검색",
+      "days": "{days}일",
+      "hint": "이름을 검색하면 해당 개체의 격침과 손실 위치를 볼 수 있습니다(이 사이트의 킬 데이터베이스).",
+      "notFound": "이름을 찾을 수 없습니다.",
+      "failed": "데이터 없음: 백엔드에 연결할 수 있어야 합니다.",
+      "shown": "{name}: {count}개 항성계에서 격침 또는 손실.",
+      "incomplete": "데이터가 불완전합니다(요청당 한도 초과 또는 범위 밖)."
     }
   }
 }

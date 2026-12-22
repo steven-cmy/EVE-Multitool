@@ -27,6 +27,10 @@
       </template>
       <dt>{{ $t('map.detail.jumps1h') }}</dt>
       <dd class="num">{{ jumps ? (jumps.get(system.id) ?? 0) : '—' }}</dd>
+      <template v-for="row in extraRows" :key="row[0]">
+        <dt>{{ row[0] }}</dt>
+        <dd class="num">{{ row[1] }}</dd>
+      </template>
     </dl>
     <n-space size="small">
       <n-button size="tiny" @click="emit('from', system.id)">{{ $t('map.actions.from') }}</n-button>
@@ -71,6 +75,8 @@ import { formatCompactPrice } from '@/shared/price/format';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import type { SystemMark } from '../domain/marks';
+import type { EntitySystem } from '../domain/entityHeat';
+import type { SourceValues } from '../domain/sources';
 import type { Universe } from '../domain/universe';
 import RecentKills from './RecentKills.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -87,6 +93,9 @@ const props = defineProps<{
   mark?: SystemMark;
   period: KillPeriod;
   heat?: Heat;
+  sources?: Partial<SourceValues>;
+  /** 当前选的角色、军团或联盟在各星系的击杀和损失 */
+  entity?: ReadonlyMap<number, EntitySystem>;
 }>();
 const emit = defineEmits<{
   select: [id: number];
@@ -116,6 +125,85 @@ const heatText = computed(() => {
     // 库里有击杀但价值还没从 zKill 补到时不显示 0
     value: row?.value ? formatCompactPrice(row.value) : '—',
   });
+});
+
+const FACTION_KEYS: Record<number, string> = {
+  500001: 'caldari',
+  500002: 'minmatar',
+  500003: 'amarr',
+  500004: 'gallente',
+};
+const factionName = (id: number) =>
+  FACTION_KEYS[id] ? i18n.t(`map.fw.${FACTION_KEYS[id]}`) : String(id);
+
+/** 其它数据源在这个星系上的情况；没数据的源不出现 */
+const extraRows = computed<[string, string][]>(() => {
+  const id = props.systemId ?? 0;
+  const s = props.sources ?? {};
+  const rows: [string, string][] = [];
+  const date = (iso: string) => new Date(iso).toLocaleString();
+  const incursion = s.incursions?.get(id);
+  if (incursion) {
+    rows.push([
+      i18n.t('map.detail.incursion'),
+      i18n.t('map.detail.incursionValue', {
+        role: i18n.t(`map.incursion.${incursion.role}`),
+        state: incursion.state,
+        influence: Math.round(incursion.influence * 100),
+      }),
+    ]);
+  }
+  const fw = s.factionWarfare?.get(id);
+  if (fw) {
+    rows.push([
+      i18n.t('map.detail.fw'),
+      i18n.t('map.detail.fwValue', {
+        owner: factionName(fw.owner),
+        occupier: factionName(fw.occupier),
+        state: fw.contested,
+        points: fw.points,
+        threshold: fw.threshold,
+      }),
+    ]);
+  }
+  for (const campaign of s.sovCampaigns?.get(id) ?? []) {
+    rows.push([
+      i18n.t('map.detail.campaign'),
+      i18n.t('map.detail.campaignValue', {
+        type: i18n.t(`map.campaign.${campaign.type}`),
+        start: date(campaign.start),
+      }),
+    ]);
+  }
+  const sov = s.sovereignty?.get(id);
+  if (sov?.development) {
+    rows.push([
+      i18n.t('map.detail.development'),
+      i18n.t('map.detail.developmentValue', sov.development),
+    ]);
+  }
+  if (sov?.allianceID) {
+    rows.push([
+      i18n.t('map.detail.window'),
+      sov.vulnerability
+        ? `${date(sov.vulnerability.start)} – ${date(sov.vulnerability.end)}`
+        : i18n.t('map.detail.windowActive'),
+    ]);
+  }
+  const own = props.entity?.get(id);
+  if (props.entity) {
+    rows.push([
+      i18n.t('map.detail.entity'),
+      i18n.t('map.detail.entityValue', { kills: own?.kills ?? 0, losses: own?.losses ?? 0 }),
+    ]);
+  }
+  const costs = s.industry?.get(id);
+  if (costs) {
+    for (const [activity, index] of Object.entries(costs)) {
+      rows.push([i18n.t(`map.variant.industry.${activity}`), `${(index * 100).toFixed(2)}%`]);
+    }
+  }
+  return rows;
 });
 
 const ownerID = computed(() => {

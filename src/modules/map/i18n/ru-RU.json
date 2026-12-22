@@ -12,7 +12,15 @@
       "security": "Безопасность",
       "region": "Регион",
       "sovereignty": "Суверенитет",
-      "kills": "Потери"
+      "kills": "Потери",
+      "variant": "Параметр",
+      "incursions": "Вторжения",
+      "factionWarfare": "Фракционные войны",
+      "sovCampaigns": "Кампании за суверенитет",
+      "sovWindow": "Окно уязвимости",
+      "sovDevelopment": "Развитие суверенитета",
+      "industry": "Индекс стоимости производства",
+      "entity": "Активность сущности"
     },
     "sov": {
       "npc": "NPC",
@@ -40,7 +48,19 @@
       "noKills": "За последние 24 часа потерь нет.",
       "killCount": "Потерь: {count}",
       "heat": "Потери, {period}",
-      "heatValue": "{kills} (от игроков {players}), потеряно {value} ISK"
+      "heatValue": "{kills} (от игроков {players}), потеряно {value} ISK",
+      "incursion": "Вторжение",
+      "incursionValue": "{role}, {state}, влияние {influence}%",
+      "fw": "Фракционная война",
+      "fwValue": "Владелец {owner}, оккупант {occupier}, {state}, очки победы {points} / {threshold}",
+      "campaign": "Кампания за суверенитет",
+      "campaignValue": "{type}, начало {start}",
+      "development": "Развитие",
+      "developmentValue": "Военное {military}, промышленное {industrial}, стратегическое {strategic}",
+      "window": "Окно уязвимости",
+      "windowActive": "Узел в кампании",
+      "entity": "Убийства / потери сущности",
+      "entityValue": "Убийств {kills}, потерь {losses}"
     },
     "actions": {
       "from": "Отсюда",
@@ -102,6 +122,55 @@
       "oneHour": "За последний час считаются корабли и капсулы по данным ESI.",
       "unavailable": "Данные за 24 часа и 7 дней требуют сервер, а он сейчас недоступен.",
       "partial": "Полные данные на сервере есть только с {since}."
+    },
+    "incursion": {
+      "staging": "Плацдарм",
+      "infested": "Зараженная система",
+      "none": "Нет вторжения"
+    },
+    "fw": {
+      "caldari": "Калдари",
+      "minmatar": "Минматар",
+      "amarr": "Амарр",
+      "gallente": "Галленте",
+      "dimNote": "Тёмный: без спора"
+    },
+    "campaign": {
+      "tcu_defense": "Защита TCU",
+      "ihub_defense": "Защита узла суверенитета",
+      "station_defense": "Защита станции",
+      "station_freeport": "Свободный порт станции"
+    },
+    "window": {
+      "now": "Уязвим сейчас / в кампании",
+      "soon6": "В течение 6 часов",
+      "soon24": "В течение 24 часов",
+      "later": "Позже чем через 24 часа"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "Военное",
+        "industrial": "Промышленное",
+        "strategic": "Стратегическое"
+      },
+      "industry": {
+        "manufacturing": "Производство",
+        "reaction": "Реакции",
+        "copying": "Копирование",
+        "invention": "Изобретение",
+        "researching_time_efficiency": "Исследование эффективности времени",
+        "researching_material_efficiency": "Исследование эффективности материалов"
+      }
+    },
+    "entity": {
+      "placeholder": "Имя пилота, корпорации или альянса",
+      "search": "Найти",
+      "days": "{days} дн.",
+      "hint": "Найдите имя, чтобы увидеть, где были его убийства и потери (база убийств этого сайта).",
+      "notFound": "Имя не найдено.",
+      "failed": "Нет данных: нужен доступ к серверу.",
+      "shown": "{name}: убийства или потери в системах: {count}.",
+      "incomplete": "Данные неполные (превышен лимит запроса или вне покрытия)."
     }
   }
 }
