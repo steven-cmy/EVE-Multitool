@@ -1,3 +1,4 @@
+import { getTypeDogma } from '@/core/sde';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { stripTemplateAbyssal } from '@/modules/fitting/domain/model';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
@@ -46,8 +47,21 @@ export function useFitEngine(deps: FitEngineDeps) {
   /* ---------- 计算 ---------- */
   let calcToken = 0;
 
+  /** 装在炮台硬点上的模块（有 turretFitted 效果），电容模拟里同类炮台同时激活 */
+  const turretTypes = async (target: EsfFit): Promise<number[]> => {
+    const highs = [
+      ...new Set(
+        target.items.filter((item) => item.slot.type === 'high').map((item) => item.type_id),
+      ),
+    ];
+    const dogma = await Promise.all(highs.map((id) => getTypeDogma(id)));
+    return highs.filter((_, index) =>
+      (dogma[index]?.dogmaEffects ?? []).some((effect) => effect.effectID === 42),
+    );
+  };
+
   /** 按当前的技能、条件和放出的无人机计算任意一个装配 */
-  const calculateFit = (target: EsfFit) => {
+  const calculateFit = async (target: EsfFit) => {
     // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
     const requested = (
       stacks: { typeID: number }[],
@@ -63,6 +77,7 @@ export function useFitEngine(deps: FitEngineDeps) {
         effects: [...boosterSideEffects(item.type_id)],
       }));
 
+    const turrets = await turretTypes(target).catch(() => undefined);
     return getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
       fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(target, abyssalTypes.value))) as EsfFit,
@@ -75,6 +90,7 @@ export function useFitEngine(deps: FitEngineDeps) {
       drones: requested(drones.value, conditions.activeDrones.value),
       fighters: requested(fighters.value, conditions.activeFighters.value),
       boosterEffects,
+      turrets,
       validate: true,
     });
   };

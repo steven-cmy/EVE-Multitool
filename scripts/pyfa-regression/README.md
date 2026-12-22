@@ -13,11 +13,15 @@
     无人机数量、T3D 形态、角色安全等级。
 
   同时记下 PyFa 实际采用的条件和 50 个字段的结果。
+- 深渊（突变）装备另挑一批：从价值 10 亿以上的损失里补拉，每种深渊装备至少 4 套。击杀记录里只有
+  深渊装备的类型，没有属性，所以由 `pyfa_stats.py` 按种子随机选突变质体和基础装备，每项属性在
+  突变范围内随机，写成 EFT 的突变格式；夹具里存的就是这份 EFT，两边读同一份。无人机和货柜里的
+  深渊物品不突变。
 - `fixtures/pyfa/known.json`：已知的不一致，格式是“用例 → 字段 → 类别”。类别分两种：
-  - 我们还没修的差距，例如 `lance-ticks`、`capacitor-model`。
-  - PyFa 自己不准、按引擎为准的地方，以 `pyfa-` 开头，例如 `pyfa-rah-approx`、`pyfa-rounding`。
-
-  另有两类是测试条件下不可能出现的组合（`cloak-mwd-speed`、`doomsday-speed`），也登记在这里。
+  - 我们还没修的差距，例如 `security-status`（界面还没有安全等级输入）。
+  - PyFa 自己不准、按引擎为准的地方，以 `pyfa-` 开头：`pyfa-rah-approx`（反应装甲近似）、
+    `pyfa-rounding`（CPU / 能量小数）、`pyfa-cycle-rounding`（循环时间的浮点误差直接截断，
+    电容差千分之几）、`pyfa-cargo-drones`（导入时把货柜里的无人机放进无人机舱）。
 
 只存 PyFa 算出的数字，不包含 PyFa 的代码。
 

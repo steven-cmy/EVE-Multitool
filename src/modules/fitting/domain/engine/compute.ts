@@ -11,7 +11,9 @@ import {
   type FitStats,
 } from './esf';
 import { correctAttributes, needsAttributeCorrection } from './attributeCorrections';
+import { capacitorOf } from './capacitorSimulation';
 import { correctDps } from './dpsCorrections';
+import { esfAttribute } from './esfAttributes';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
 
@@ -43,6 +45,8 @@ export interface ComputeInput {
   drones?: { typeID: number; count: number }[];
   fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
+  /** 装在炮台硬点上的模块 typeID（电容模拟里同类炮台同时激活）；不给时按有没有跟踪速度判断 */
+  turrets?: number[];
   damageProfile?: DamageProfile;
   validate?: boolean;
 }
@@ -145,17 +149,27 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   const calculated = forCalculation(fit);
   const calculation = calculateFit(calculated, { validate: input.validate ?? true });
   const dps = correctDps(calculated, calculation);
-  let shipOverrides: Map<number, number> | undefined;
+  const shipOverrides = new Map<number, number>();
   if (needsAttributeCorrection(calculated, calculation)) {
     const corrected = correctAttributes(
       calculated,
       calculateFit(calculated, { validate: false, sources: true }),
     );
-    shipOverrides = corrected.ship;
+    for (const [attribute, value] of corrected.ship) {
+      shipOverrides.set(attribute, value);
+    }
     dps.dps += corrected.dps;
     dps.dpsWithReload += corrected.dpsWithReload;
     dps.volley += corrected.volley;
   }
+  // 电容按逐次激活模拟（含注电器换弹），替换引擎的连续平均值
+  const capacitor = capacitorOf(
+    calculated,
+    calculation,
+    input.turrets ? new Set(input.turrets) : undefined,
+  );
+  shipOverrides.set(esfAttribute('capacitorStablePercentage'), capacitor.percent);
+  shipOverrides.set(esfAttribute('capacitorDepletesIn'), capacitor.depletesIn);
   return {
     stats: readStats(calculation, input.damageProfile, dps, shipOverrides),
     violations: describeViolations(calculation, calculated),

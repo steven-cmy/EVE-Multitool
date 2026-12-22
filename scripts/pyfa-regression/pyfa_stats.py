@@ -18,6 +18,7 @@ cases.json：[{id, eft, cfg}]，cfg 的字段：
 import json
 import os
 import random
+import re
 import sys
 import tempfile
 import traceback
@@ -42,7 +43,7 @@ for name in ('gui.fitCommands', 'gui.fitCommands.calc', 'gui.fitCommands.calc.mo
     package.__path__ = [os.path.join(pyfa_dir, *name.split('.'))]
     sys.modules[name] = package
 
-from eos.const import FittingModuleState, FittingSlot  # noqa: E402
+from eos.const import FittingHardpoint, FittingModuleState, FittingSlot  # noqa: E402
 from eos.saveddata.booster import Booster  # noqa: E402
 from eos.saveddata.character import Character  # noqa: E402
 from eos.saveddata.damagePattern import DamagePattern  # noqa: E402
@@ -141,8 +142,62 @@ def launch_fighters(fit):
     fit.calculateModifiedAttributes()
 
 
+def mutate(eft, seed):
+    """把击杀记录里的深渊装备（只有类型、没有属性）换成随机突变的结果，写成 PyFa 和引擎都认的 EFT 突变格式：
+    装备行写成「基础装备 [n]」，末尾一段「[n] 基础装备 / 突变质体 / 属性 值, ...」。
+    突变质体和基础装备在能产出这个深渊类型的组合里随机选，每项属性在突变范围内均匀随机。"""
+    import sqlite3
+    rng = random.Random(seed)
+    db = sqlite3.connect(os.path.join(pyfa_dir, 'eve.db'))
+
+    def one(sql, *params):
+        row = db.execute(sql, params).fetchone()
+        return row[0] if row else None
+
+    out, sections = [], []
+    for line in eft.split('\n'):
+        # 只换装备行；无人机和货柜（「名称 xN」）里的深渊物品保持原样，引擎不读那里的突变
+        match = re.match(r'^(?P<name>[^,\[]+?)(?P<rest>(,[^\[]*?)?)$', line)
+        if match and re.search(r' x\d+$', line):
+            match = None
+        type_id = match and one('select typeID from invtypes where typeName=?', match.group('name'))
+        plasmids = [row[0] for row in db.execute(
+            'select typeID from mutaplasmids where resultingTypeID=? order by typeID', (type_id,))] if type_id else []
+        bases = []
+        if plasmids:
+            plasmid = rng.choice(plasmids)
+            # 名称在 PyFa 里要解析回同一个类型（PyFa 把一些旧名字映射到别的物品，例如 Gas Cloud Harvester I）
+            bases = [row[0] for row in db.execute(
+                'select m.applicableTypeID, t.typeName from mutaplasmidItems m join invtypes t on t.typeID = m.applicableTypeID '
+                'where m.typeID=? and t.published=1 order by m.applicableTypeID', (plasmid,))
+                if getattr(market.getItem(row[1]), 'ID', None) == row[0]]
+        if not bases:
+            out.append(line)
+            continue
+        base = rng.choice(bases)
+        rolls = []
+        for attribute, low, high in db.execute(
+                'select attributeID, min, max from mutaplasmidAttributes where typeID=? order by attributeID',
+                (plasmid,)).fetchall():
+            value = one('select value from dgmtypeattribs where typeID=? and attributeID=?', base, attribute)
+            if value is None:
+                continue
+            name = one('select attributeName from dgmattribs where attributeID=?', attribute)
+            rolls.append('%s %s' % (name, repr(float('%.10g' % (value * rng.uniform(low, high))))))
+        base_name = one('select typeName from invtypes where typeID=?', base)
+        reference = len(sections) + 1
+        out.append('%s%s [%d]' % (base_name, match.group('rest'), reference))
+        sections.append('[%d] %s\n  %s\n  %s' % (
+            reference, base_name, one('select typeName from invtypes where typeID=?', plasmid), ', '.join(rolls)))
+    while out and out[-1] == '':
+        out.pop()
+    return '\n'.join(out + (['', '\n\n'.join(sections)] if sections else []))
+
+
 def compute(eft, cfg):
     rng = random.Random(cfg.get('seed', 0))
+    if cfg.get('mutate') is not None:
+        eft = mutate(eft, cfg['mutate'])
     fit = importEft(eft.splitlines())
     if fit is None:
         raise RuntimeError('import failed')
@@ -227,6 +282,7 @@ def compute(eft, cfg):
             stats['res.%s.%s' % (layer, kind.lower())] = ship_attr(fit, name)
 
     return {
+        'eft': eft,
         'ship': fit.shipID,
         'mode': fit.mode.item.ID if fit.mode else None,
         'states': states,
@@ -236,6 +292,9 @@ def compute(eft, cfg):
         'boosters': [[booster.itemID, int(booster.slot),
                       [side_effect.effectID for side_effect in booster.sideEffects if side_effect.active]]
                      for booster in fit.boosters],
+        # 装在炮台硬点上的模块：电容模拟里同类炮台同时激活
+        'turrets': sorted({mod.itemID for mod in fit.modules
+                           if not mod.isEmpty and mod.hardpoint == FittingHardpoint.TURRET}),
         'skills': {str(skill.item.ID): int(skill.level) for skill in fit.character.skills},
         'stats': {key: (None if value is None else (value if isinstance(value, bool) else float(value)))
                   for key, value in stats.items()},

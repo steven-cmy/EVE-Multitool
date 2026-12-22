@@ -20,6 +20,7 @@ import { esfAttribute } from './esfAttributes';
  * - 微型跃迁推进器的信号半径加成不受叠加惩罚（引擎和推子等一起算了惩罚）。
  * - 攻城模块对武器的加成（伤害、射速）单独计算叠加惩罚，不和超载、伤害模块的加成排在一起。
  * - 离线模块只保留离线时仍生效的效果（见 OFFLINE_EFFECTS）。
+ * - 推进模块的速度加成和隐形装置的速度倍率排在同一条惩罚链里。
  * - 分流模块的倍率（扫描分辨率 ×10 等）和指挥脉冲的加成排在同一条惩罚链里（引擎按操作类型分开）。
  *
  * 做法：需要时让引擎附带每个属性的修正来源，按上述规则改动来源后重新计算属性值。
@@ -30,6 +31,8 @@ const ATTRIBUTE = {
   maxVelocity: 37,
   speedFactor: 20,
   speedFactorFloor: 2266,
+  /** 隐形装置激活时的速度倍率 */
+  maxVelocityModifier: 306,
   /** 指挥脉冲模块 */
   warfareBuff1ID: 2468,
   speed: 51,
@@ -72,6 +75,8 @@ const MJD_SIGNATURE_EFFECT = 4921;
  * 离线模块会送进引擎计算，引擎在离线状态下另外生效的效果（例如扩展货柜的结构值惩罚）在这里去掉。
  */
 const OFFLINE_EFFECTS = new Set([854, 3046]);
+/** 引擎内置的推进模块速度加成效果 */
+const PROPULSION_EFFECT = -50;
 /** 分流模块的效果 */
 const TRIAGE_EFFECT = 6581;
 /** 攻城 / 工业核心模块的加成效果 */
@@ -214,6 +219,7 @@ export function needsAttributeCorrection(fit: EsfFit, calculation: Calculation):
       ATTRIBUTE.siegeTurretDamageBonus,
       ATTRIBUTE.speedFactorFloor,
       ATTRIBUTE.warfareBuff1ID,
+      ATTRIBUTE.maxVelocityModifier,
       HULL_RESONANCE[0]![1],
       SENSOR_STRENGTH[0]![1],
     ].some((id) => attributes?.has(id));
@@ -313,14 +319,40 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
     const mergeBuffs =
       sources.some((source) => penalized(source) && source.effect_id === TRIAGE_EFFECT) &&
       sources.some((source) => penalized(source) && source.from.type === 'buff');
-    if (!extra.has(attribute) && !changesMjd && dropped.length === 0 && !mergeBuffs) {
+    // 推进模块的速度加成和隐形装置的速度倍率排在同一条惩罚链里（引擎把推进加成单独算）
+    const propulsion = (source: Source) =>
+      source.applied &&
+      source.effect_id === PROPULSION_EFFECT &&
+      source.operator === 'post_percent';
+    const mergePropulsion =
+      attribute === ATTRIBUTE.maxVelocity &&
+      sources.some(propulsion) &&
+      sources.some(
+        (source) =>
+          source.applied && source.operator === 'post_mul' && source.penalty !== undefined,
+      );
+    if (
+      !extra.has(attribute) &&
+      !changesMjd &&
+      dropped.length === 0 &&
+      !mergeBuffs &&
+      !mergePropulsion
+    ) {
       continue;
     }
+    const kept = sources.filter((source) => !dropped.includes(source));
     const modifiers = [
       ...modifiersOf(
-        sources.filter((source) => !dropped.includes(source)),
+        mergePropulsion ? kept.filter((source) => !propulsion(source)) : kept,
         attribute === ATTRIBUTE.signatureRadius ? unpenalizeMjd : undefined,
       ),
+      ...(mergePropulsion
+        ? kept.filter(propulsion).map((source) => ({
+            operator: 'post_mul' as const,
+            value: 1 + source.value / 100,
+            penalized: true,
+          }))
+        : []),
       ...(extra.get(attribute) ?? []),
     ];
     result.ship.set(attribute, evaluate(current.base, modifiers, mergeBuffs));

@@ -36,6 +36,8 @@ interface PyfaCase {
 interface PyfaFixture {
   pyfaSde: number;
   skillIDs: number[];
+  /** 装在炮台硬点上的模块 typeID */
+  turretTypes: number[];
   fields: string[];
   efts: Record<string, string>;
   cases: PyfaCase[];
@@ -147,6 +149,7 @@ function computeCase(entry: PyfaCase): FitStats {
     })),
     fighters: entry.fighters.map(([typeID, count]) => ({ typeID, count })),
     boosterEffects: entry.boosters.map(([typeID, , effects]) => ({ typeID, effects })),
+    turrets: fixture.turretTypes,
     damageProfile,
     validate: false,
   }).stats;
@@ -218,8 +221,14 @@ function categorize(entry: PyfaCase, field: string, expected: number, value: num
   const eft = fixture.efts[entry.id.split('#')[0]!]!;
   const has = (pattern: RegExp) => pattern.test(eft);
   const overheated = entry.states.split(' ').some((code) => code.endsWith('h'));
+  // PyFa 把循环时间的浮点误差直接截断（8669.9999 → 8669 毫秒），电容结果差千分之几
+  if (field === 'capState' && Math.abs(expected - value) < 5e-3 * Math.abs(expected))
+    return 'pyfa-cycle-rounding';
   if (field === 'capStable' || field === 'capState') return 'capacitor-model';
   if (/^(cpu|power)Used$/.test(field) && Math.abs(expected - value) < 0.05) return 'pyfa-rounding';
+  // PyFa 导入 EFT 时把货柜里的无人机放进无人机舱（舰船本身没有无人机舱也照放）
+  if (field === 'droneDps' && value === 0 && fixture.efts[entry.id.split('#')[0]!]!.includes('x5\n'))
+    return 'pyfa-cargo-drones';
   if (/^(res\.armor|ehp\.armor|erep\.armor)/.test(field) && has(/Reactive Armor Hardener/))
     return 'pyfa-rah-approx';
   if (field === 'signatureRadius') {
