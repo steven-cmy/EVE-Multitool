@@ -10,8 +10,9 @@
 //! - 带描述性 User-Agent（沿用服务的 `USER_AGENT`），一次只下载一个文件，失败按退避重试，不并发；
 //! - `meta.json` 的 `scrape_end` 和上次相同就不再解析（没有新快照）。
 //!
-//! 统计和卖单列表只看“一份合同只卖一样东西”的公开合同：拍卖、快递不收，代表军团发布的不收，
+//! 统计和卖单列表只看“一份合同只卖一样东西”的公开合同：拍卖、快递不收，
 //! 价格为 0 的不收，已过期的不收，恰好一条“包含”的物品且没有“要求”的物品。
+//! 代表军团发布的公开合同和个人的一视同仁（军团、联盟内部的合同本来就不在快照里）。
 //! 收购合同另外成一份买单列表，不进统计；所有带物品的合同的明细在 `contract_book`。
 //! 不保存原始 CSV；每个新快照在一个事务里更新。
 
@@ -287,7 +288,7 @@ fn read_contracts<R: Read>(reader: R, scrape_end: &str) -> Result<ContractRows, 
             expires: expires.to_owned(),
         });
         // 价格为 0 的是送人的、收购的或没填价，不进统计
-        if contract_kind == ContractKind::Auction || for_corporation || price <= 0.0 {
+        if contract_kind == ContractKind::Auction || price <= 0.0 {
             continue;
         }
         rows.push(ContractRow {
@@ -1279,7 +1280,11 @@ async fn orders(State(state): Shared, Query(query): Query<OrdersQuery>) -> Respo
     list.sort_by(|a, b| a.unit_price.total_cmp(&b.unit_price));
     buy.sort_by(|a, b| b.unit_price.total_cmp(&a.unit_price));
     state
-        .locate(buy.iter_mut().map(|o| (o.location_id, &mut o.system_id)))
+        .locate(
+            list.iter_mut()
+                .chain(buy.iter_mut())
+                .map(|o| (o.location_id, &mut o.system_id)),
+        )
         .await;
     with_cache(
         Json(ContractOrdersResponse {
@@ -1600,8 +1605,9 @@ false,,3,13,34,10,,,,
     fn only_single_item_public_contracts_are_kept() {
         let parsed = parse();
         let ids: Vec<i64> = parsed.listings.iter().map(|o| o.contract_id).collect();
-        // 多物品(2)、要求对方给物品(3)、过期(4)、拍卖(5)、军团(6)、价格为 0(7) 都被排除
-        assert_eq!(ids, vec![1, 8, 9]);
+        // 多物品(2)、要求对方给物品(3)、过期(4)、拍卖(5)、价格为 0(7) 都被排除；
+        // 代表军团发布的(6)和个人的一样收
+        assert_eq!(ids, vec![1, 6, 8, 9]);
         assert_eq!(parsed.contracts_total, 11);
     }
 
@@ -1611,7 +1617,7 @@ false,,3,13,34,10,,,,
         let first = &parsed.listings[0];
         assert_eq!(first.location_id, 60_003_760);
         assert!((first.unit_price - 100.0).abs() < 1e-9);
-        let structure = &parsed.listings[1];
+        let structure = &parsed.listings[2];
         assert_eq!(structure.location_id, 1_040_000_000_001);
         assert!(structure.dynamic);
         assert!((structure.unit_price - 1600.0).abs() < 1e-9);
@@ -1620,7 +1626,7 @@ false,,3,13,34,10,,,,
     #[test]
     fn a_blueprint_copy_is_priced_per_run_and_keyed_by_efficiency() {
         let parsed = parse();
-        let bpc = &parsed.listings[2];
+        let bpc = &parsed.listings[3];
         assert!(bpc.is_copy);
         assert_eq!(bpc.runs, Some(20));
         assert!((sample_price(bpc) - 45.0).abs() < 1e-9);
@@ -1981,7 +1987,7 @@ false,,3,13,34,10,,,,
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["buyOrders"][0]["contractId"], 10);
         assert_eq!(body["buyOrders"][0]["systemId"], 30_000_144);
-        assert_eq!(body["orders"].as_array().map(Vec::len), Some(2));
+        assert_eq!(body["orders"].as_array().map(Vec::len), Some(3));
         store.pool.close().await;
         reopened.pool.close().await;
         let _ = std::fs::remove_dir_all(&dir);
