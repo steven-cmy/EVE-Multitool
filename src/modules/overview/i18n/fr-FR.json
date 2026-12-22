@@ -177,7 +177,11 @@
       },
       "broadcast": "(transmission)",
       "locked": "Verrouiller {name}",
-      "combatNote": "L’aperçu suppose une portée de verrouillage de {range} km. En jeu, les liens de module n’apparaissent que lorsque vous pointez un module ; ici, ils sont toujours tracés."
+      "combatNote": "Les points de vie sont fictifs. L’aperçu suppose une portée de verrouillage de {range} km et ne vérifie pas la portée des modules. Les liens apparaissent quand vous pointez un module actif sur une cible.",
+      "targets": "Cibles verrouillées",
+      "modules": "Vos modules",
+      "health": "Bouclier {shield} %, blindage {armor} %, structure {hull} %",
+      "combatHelp": "Clic pour sélectionner un objet, Ctrl+clic pour le verrouiller, Ctrl+Maj+clic pour le déverrouiller. Un clic active un module ; un second l’arrête à la fin du cycle. Sans cible, le module clignote jusqu’à ce que vous cliquiez sur un objet."
     },
     "shipText": {
       "toggle": "Toujours afficher le texte des vaisseaux",

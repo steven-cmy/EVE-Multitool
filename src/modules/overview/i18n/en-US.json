@@ -177,7 +177,11 @@
       },
       "broadcast": "(broadcast)",
       "locked": "Lock {name}",
-      "combatNote": "The preview assumes a targeting range of {range} km. In game the module links only appear while you point at a module; here they are always drawn."
+      "combatNote": "Hit points are made up. The preview assumes a targeting range of {range} km and ignores module range. Module links appear while you point at a module running on a target.",
+      "targets": "Locked targets",
+      "modules": "Your modules",
+      "health": "Shield {shield}%, armor {armor}%, structure {hull}%",
+      "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object."
     },
     "shipText": {
       "toggle": "Always show ship text",
