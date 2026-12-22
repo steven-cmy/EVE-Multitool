@@ -42,6 +42,7 @@
     "vue-router": "^5.7.0"
   },
   "devDependencies": {
+    "@eveshipfit/sde-pyfa": "npm:@eveshipfit/sde@14.3798390.1",
     "@playwright/test": "^1.66.0",
     "@tsconfig/node26": "^26.0.2",
     "@types/jsdom": "^30.0.0",
