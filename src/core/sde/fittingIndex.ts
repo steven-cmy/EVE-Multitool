@@ -51,6 +51,15 @@ interface FittingIndexFile {
   empires?: { factionID: number; name: Localized }[];
   /** 深渊装备 typeID → 可变异成它的原版装备 typeID（旧索引没有这一项） */
   abyssalBases?: Record<string, number[]>;
+  /** 深渊装备 typeID → 能产出它的突变质体（旧索引没有这一项） */
+  mutaplasmids?: Record<string, Mutaplasmid[]>;
+}
+
+/** 突变质体：适用的原版装备，和每项属性的倍率范围（属性 id → [最小, 最大]） */
+export interface Mutaplasmid {
+  id: number;
+  bases: number[];
+  ranges: Record<string, [number, number]>;
 }
 
 let fittingIndex: Promise<FittingIndexFile> | null = null;
@@ -86,6 +95,12 @@ export const loadAbyssalBases = (): Promise<Map<number, number[]>> =>
   loadFittingIndexFile().then(
     (data) =>
       new Map(Object.entries(data.abyssalBases ?? {}).map(([id, bases]) => [Number(id), bases])),
+  );
+
+/** 深渊装备 → 能产出它的突变质体；索引较旧时是空表 */
+export const loadMutaplasmids = (): Promise<Map<number, Mutaplasmid[]>> =>
+  loadFittingIndexFile().then(
+    (data) => new Map(Object.entries(data.mutaplasmids ?? {}).map(([id, list]) => [Number(id), list])),
   );
 
 /** 行里“变种家族根”所在的列（旧索引没有这一列） */

@@ -3,6 +3,7 @@ import { toEft } from '@/modules/fitting/domain/model';
 import { buildDna, buildFittingXml } from '@/modules/fitting/domain/formats';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+import { loadExportDetails } from '@/modules/fitting/ui/loadExportDetails';
 
 export type FitExportDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -22,11 +23,21 @@ export function useFitExport(deps: FitExportDeps) {
     exportBusy.value = true;
     try {
       if (exportFormat.value === 'eft') {
-        exportText.value = toEft(fit.value, fitName.value, englishName);
+        exportText.value = toEft(
+          fit.value,
+          fitName.value,
+          englishName,
+          await loadExportDetails(fit.value),
+        );
       } else if (exportFormat.value === 'dna') {
-        exportText.value = buildDna(fit.value);
+        exportText.value = buildDna(fit.value, await loadExportDetails(fit.value));
       } else if (exportFormat.value === 'xml') {
-        exportText.value = buildFittingXml(fit.value, fitName.value || 'Fitting', typeName);
+        exportText.value = buildFittingXml(
+          fit.value,
+          fitName.value || 'Fitting',
+          typeName,
+          await loadExportDetails(fit.value),
+        );
       } else {
         exportText.value = await getEngineClient().exportFit(fit.value, exportFormat.value);
       }

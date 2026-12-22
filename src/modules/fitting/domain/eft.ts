@@ -57,6 +57,11 @@ const parseItemLine = (line: string): EftItem | undefined => {
   if (mutationMatch) {
     text = text.slice(0, mutationMatch.index).trim();
   }
+  // PyFa 的写法是「装备, 弹药 /OFFLINE [1]」：离线标记在突变编号前面
+  if (/\/offline$/i.test(text)) {
+    offline = true;
+    text = text.replace(/\s*\/offline$/i, '');
+  }
 
   let name = text;
   let charge: string | undefined;
