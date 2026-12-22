@@ -176,12 +176,13 @@ pub fn parse_query(query: Option<&str>) -> HashMap<String, String> {
     map
 }
 
-fn check_size(size: u32) -> Result<u32, Route> {
+/// 尺寸不支持时返回要给出的错误。
+fn size_error(size: u32) -> Option<Route> {
     if SIZES.contains(&size) {
-        return Ok(size);
+        return None;
     }
     let sizes: Vec<String> = SIZES.iter().map(u32::to_string).collect();
-    Err(error(
+    Some(error(
         400,
         format!(
             "Unsupported size {size}. Supported sizes: {}",
@@ -236,10 +237,9 @@ fn parse_compose(file: &str, query: Option<&str>) -> Route {
     let Some(size) = file.strip_suffix(".png").and_then(|size| digits(size, 4)) else {
         return error(404, "Not found");
     };
-    let size = match check_size(size) {
-        Ok(size) => size,
-        Err(route) => return route,
-    };
+    if let Some(route) = size_error(size) {
+        return route;
+    }
     let params = parse_query(query);
     let icon = match params.get("icon").map(String::as_str) {
         None | Some("" | "none") => None,
@@ -337,7 +337,7 @@ pub fn parse(path: &str, query: Option<&str>) -> Route {
     if type_id == 0 {
         return error(404, "Not found");
     }
-    if let Err(route) = check_size(size) {
+    if let Some(route) = size_error(size) {
         return route;
     }
 
