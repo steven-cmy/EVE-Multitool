@@ -13,6 +13,8 @@ export interface CalcRequest {
   drones?: { typeID: number; count: number }[];
   fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
+  /** 炮台硬点模块的 typeID */
+  turrets?: number[];
   validate?: boolean;
 }
 

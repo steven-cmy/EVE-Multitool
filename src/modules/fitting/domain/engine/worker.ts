@@ -30,6 +30,7 @@ export type EngineRequest =
       drones?: { typeID: number; count: number }[];
       fighters?: { typeID: number; count: number }[];
       boosterEffects?: { typeID: number; effects: number[] }[];
+      turrets?: number[];
       validate?: boolean;
     }
   | {
@@ -184,6 +185,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         drones: data.drones,
         fighters: data.fighters,
         boosterEffects: data.boosterEffects,
+        turrets: data.turrets,
         damageProfile: environment.damage_profile,
         validate: data.validate,
       });

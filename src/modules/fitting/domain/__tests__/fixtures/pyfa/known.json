@@ -1,791 +1,93 @@
 {
- "nullsec-124986980#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-124986980#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-132302725#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140598696#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140598696#v2": {
-  "capState": "capacitor-model"
- },
  "nullsec-90264249#base": {
   "ehp.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "nullsec-90264249#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140348186#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140268198#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140659309#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140659309#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140572470#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140572470#v1": {
-  "capState": "capacitor-model"
- },
  "nullsec-89726477#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "nullsec-89726477#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-89726477#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140235271#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140664831#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140664831#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140664831#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140614195#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140677536#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140677536#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140500883#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140500883#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-106464051#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-131644627#base": {
+ "nullsec-134564802#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
-  "erep.armor": "pyfa-rah-approx",
-  "res.armor.em": "pyfa-rah-approx",
-  "res.armor.thermal": "pyfa-rah-approx"
- },
- "nullsec-131644627#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-131644627#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-134566096#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-134566096#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-139968685#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-139041189#base": {
-  "capState": "capacitor-model"
- },
- "w-space-139041189#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-139041189#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-139236272#base": {
-  "capState": "capacitor-model"
- },
- "w-space-139236272#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140628853#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-139832401#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-139832401#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-139832401#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140647815#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140647815#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140647815#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-137111527#base": {
-  "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
-  "res.armor.kinetic": "pyfa-rah-approx",
-  "res.armor.explosive": "pyfa-rah-approx"
- },
- "w-space-137111527#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140557015#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140557015#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140557015#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-127486150#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-127486150#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-139792447#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-139792437#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-138859512#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-138859512#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-138859512#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140629437#base": {
-  "capState": "capacitor-model",
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140629437#v2": {
-  "capState": "capacitor-model",
-  "powerUsed": "pyfa-rounding"
- },
- "w-space-140654222#base": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "w-space-140654222#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140654222#v2": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "w-space-139774059#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140140504#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140140504#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140140504#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-139778175#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-139778175#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-139253912#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-139253912#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-139253912#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-134565625#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-119872816#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-119872816#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-119872816#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-115310977#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140452158#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-139896741#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140372639#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140372639#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-138950828#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-138950828#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-139241799#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-139241799#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-139241799#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140659589#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-131784964#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-131784964#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-131784964#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140668790#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140668790#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140543801#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140543801#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140543801#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140664455#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140664444#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684108#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140683033#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140683033#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140683033#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140682856#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140682856#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140682856#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140676645#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140666850#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140666850#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140666850#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140645910#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140645910#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140645670#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140645670#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140645338#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140645338#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140658326#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140658326#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140347606#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140347606#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140347606#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140347524#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140347524#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140347524#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140285579#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140285579#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-139778459#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-139778459#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-139778099#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-139778099#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-138999128#base": {
-  "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "nullsec-138999128#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-138999128#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-138488550#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-138488550#v1": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "nullsec-138488550#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-134565951#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-134565951#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-134565951#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-134565449#base": {
-  "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
-  "res.armor.thermal": "pyfa-rah-approx",
-  "res.armor.kinetic": "pyfa-rah-approx"
- },
- "nullsec-134565449#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-134564876#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-134564876#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-134564500#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-134564500#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-134564500#v2": {
-  "capState": "capacitor-model"
+ "nullsec-134564802#v1": {
+  "capState": "pyfa-cycle-rounding"
  },
  "nullsec-137466402#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
   "erep.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
- "nullsec-137193474#v1": {
-  "capState": "capacitor-model"
+ "w-space-137111527#base": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
  },
- "nullsec-136305962#base": {
-  "capState": "capacitor-model"
+ "abyssal-140276620#base": {
+  "capState": "pyfa-cycle-rounding",
+  "powerUsed": "pyfa-rounding"
  },
- "nullsec-136305962#v1": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
+ "abyssal-140276620#v1": {
+  "powerUsed": "pyfa-rounding"
  },
- "nullsec-135974471#base": {
-  "capState": "capacitor-model"
+ "abyssal-140276620#v2": {
+  "powerUsed": "pyfa-rounding"
  },
- "nullsec-135974471#v2": {
-  "capState": "capacitor-model"
+ "highsec-140615053#base": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
  },
- "nullsec-134335782#base": {
-  "capState": "capacitor-model"
+ "nullsec-140146918#base": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
  },
- "nullsec-134335782#v1": {
-  "capState": "capacitor-model"
+ "nullsec-138999128#base": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
  },
- "nullsec-134335782#v2": {
-  "capState": "capacitor-model"
+ "nullsec-131550013#v2": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
  },
- "nullsec-140660361#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140660361#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140660361#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140660282#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140660282#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140660282#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140655239#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140655239#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140606000#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140606000#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140474664#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140474664#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140426171#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140666750#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140661992#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140661992#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140623366#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140623366#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397511#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397511#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397511#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397359#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397359#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397359#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397257#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397257#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397257#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397242#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397138#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397138#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397138#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140612098#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140685271#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140685271#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140685271#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140673727#base": {
-  "capState": "capacitor-model"
+ "w-space-140612098#v1": {
+  "capState": "pyfa-cycle-rounding"
  },
  "w-space-140673727#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140673727#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140668542#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140668542#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140668542#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140663704#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140663704#v2": {
-  "capState": "capacitor-model"
+  "capState": "pyfa-cycle-rounding"
  },
  "nullsec-140636098#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
- },
- "nullsec-140636098#v1": {
-  "capState": "capacitor-model"
  },
  "nullsec-140635977#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
- },
- "nullsec-140635977#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140635977#v2": {
-  "capState": "capacitor-model"
  },
  "nullsec-140635558#base": {
   "ehp.armor": "pyfa-rah-approx",
-  "capState": "capacitor-model",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
  },
- "nullsec-140635558#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140675813#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140672628#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140672628#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140672628#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140681475#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140681475#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140681424#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140681424#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140681424#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140602463#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140602463#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140602463#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140598791#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140598791#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140598791#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140685472#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140685472#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140685472#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140469002#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140469002#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140469001#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140469001#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140469001#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397059#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397059#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100397037#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396514#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396514#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396409#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396409#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396409#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396153#base": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "abyssal-100396153#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-100396153#v2": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "w-space-140676409#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140676409#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140673571#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140673571#v1": {
-  "capState": "capacitor-model"
+ "abyssal-100396906#v1": {
+  "capState": "pyfa-cycle-rounding"
  },
  "w-space-140673571#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140673518#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140654171#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140654171#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140654171#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140509618#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140509618#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140509618#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140352191#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140352191#v2": {
-  "capState": "capacitor-model"
+  "capState": "pyfa-cycle-rounding"
  },
  "nullsec-139460565#base": {
   "ehp.armor": "pyfa-rah-approx",
@@ -793,302 +95,26 @@
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "nullsec-139079480#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-139079480#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-136397412#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140650240#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140682357#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140681935#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140681285#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140681285#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140684324#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140684130#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140684130#v2": {
-  "capState": "capacitor-model"
- },
  "abyssal-140683722#base": {
-  "capState": "capacitor-model",
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140683722#v1": {
   "powerUsed": "pyfa-rounding"
  },
  "abyssal-140683722#v2": {
   "powerUsed": "pyfa-rounding"
  },
- "abyssal-140683712#base": {
-  "capState": "capacitor-model"
+ "abyssal-103345199#v1": {
+  "cpuUsed": "pyfa-rounding"
  },
- "abyssal-140683712#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140683712#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140682997#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140682997#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140683886#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140683886#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140683886#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140683663#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140683261#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140685534#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140685534#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140685534#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140685006#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140684469#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140677266#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140677266#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140677266#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140670623#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140670623#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-140666922#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-140666922#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-140666922#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-106124008#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-106124008#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-106123816#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-106123644#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-106123644#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-106123644#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-106123441#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-103345324#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-103345254#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-103345254#v2": {
-  "capState": "capacitor-model"
- },
- "abyssal-103345170#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-103345170#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-103345170#v2": {
+ "abyssal-103345199#v2": {
   "cpuUsed": "pyfa-rounding"
  },
  "abyssal-103344995#v1": {
   "cpuUsed": "pyfa-rounding"
  },
- "abyssal-103344995#v2": {
-  "capState": "capacitor-model",
-  "cpuUsed": "pyfa-rounding"
- },
- "abyssal-105936288#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-105936288#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-105936185#base": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "abyssal-105936185#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-105936169#base": {
-  "capState": "capacitor-model"
- },
- "abyssal-105936169#v1": {
-  "capState": "capacitor-model"
- },
- "abyssal-105936169#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140677147#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140677145#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140676829#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140676807#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140674042#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140646527#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140646527#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140646527#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140502859#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140502859#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140399834#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140396694#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140396694#v1": {
-  "capState": "capacitor-model"
- },
- "w-space-140396694#v2": {
-  "capState": "capacitor-model"
- },
- "w-space-140376271#base": {
-  "capState": "capacitor-model"
- },
- "w-space-140376271#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685329#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685329#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685329#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685325#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685325#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685325#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685317#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685317#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685317#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685223#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685223#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685223#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684978#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684978#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684842#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684842#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684842#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684694#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684694#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684694#v2": {
-  "capState": "capacitor-model"
- },
  "nullsec-140666236#base": {
-  "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140666236#v1": {
-  "capState": "capacitor-model",
-  "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140666236#v2": {
@@ -1096,7 +122,6 @@
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140661319#base": {
-  "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
@@ -1104,267 +129,100 @@
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
+ "nullsec-140661319#v2": {
+  "cpuOutput": "security-status",
+  "cpuUsed": "pyfa-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
  "nullsec-140638309#base": {
-  "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140638309#v1": {
-  "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-140638309#v2": {
-  "capState": "capacitor-model",
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
  },
- "nullsec-140685007#base": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "nullsec-140685007#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140685007#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684823#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684823#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684823#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684810#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684810#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684810#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140683716#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140683716#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140682649#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140682649#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140682649#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140673956#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684997#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684997#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684800#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684800#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684800#v2": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684367#base": {
-  "capState": "capacitor-model"
- },
- "nullsec-140684367#v1": {
-  "capState": "capacitor-model"
- },
- "nullsec-140683371#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140682423#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140682423#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140682420#base": {
-  "capState": "capacitor-model"
- },
  "highsec-140682420#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140681952#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140681952#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140681952#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140671571#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140671571#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140671571#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140640944#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140640944#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140637515#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140637515#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140685269#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140685269#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140685181#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140685181#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140685181#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140684513#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140684513#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140684513#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140683472#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140683472#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140683472#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140677785#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140677785#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140677785#v2": {
-  "capState": "capacitor-model"
- },
- "highsec-140676817#base": {
-  "capState": "capacitor-model"
- },
- "highsec-140676817#v1": {
-  "capState": "capacitor-model"
- },
- "highsec-140676817#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140684665#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140684665#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140684665#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140680713#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140680713#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140680713#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140679408#base": {
-  "capStable": "capacitor-model",
-  "capState": "capacitor-model"
- },
- "lowsec-140679408#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140677039#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140677039#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140677039#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140676426#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140676426#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140676426#v2": {
-  "capState": "capacitor-model"
- },
- "lowsec-140675579#base": {
-  "capState": "capacitor-model"
- },
- "lowsec-140675579#v1": {
-  "capState": "capacitor-model"
- },
- "lowsec-140675579#v2": {
-  "capState": "capacitor-model"
+  "capState": "pyfa-cycle-rounding"
  },
  "lowsec-140685549#base": {
-  "capState": "capacitor-model",
   "powerUsed": "pyfa-rounding"
  },
  "lowsec-140685549#v1": {
-  "capState": "capacitor-model",
   "powerUsed": "pyfa-rounding"
  },
  "lowsec-140685549#v2": {
-  "capState": "capacitor-model",
   "powerUsed": "pyfa-rounding"
  },
- "lowsec-140684609#base": {
-  "capState": "capacitor-model"
+ "nullsec-140616572#v1": {
+  "powerUsed": "pyfa-rounding"
  },
- "lowsec-140684609#v1": {
-  "capState": "capacitor-model"
+ "rich-139838992#v2": {
+  "powerUsed": "pyfa-rounding"
  },
- "lowsec-140684609#v2": {
-  "capState": "capacitor-model"
+ "nullsec-137085130#base": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
  },
- "lowsec-140684450#v2": {
-  "capState": "capacitor-model"
+ "rich-140580165#base": {
+  "powerUsed": "pyfa-rounding"
  },
- "lowsec-140684300#base": {
-  "capState": "capacitor-model"
+ "rich-140580165#v1": {
+  "powerUsed": "pyfa-rounding"
  },
- "lowsec-140684300#v1": {
-  "capState": "capacitor-model"
+ "highsec-140298421#v1": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
  },
- "lowsec-140684300#v2": {
-  "capState": "capacitor-model"
+ "rich-139443611#base": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "rich-139443611#v1": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "abyssal-140400194#base": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "abyssal-140400194#v2": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "w-space-140664267#base": {
+  "droneDps": "pyfa-cargo-drones"
+ },
+ "w-space-140664267#v1": {
+  "droneDps": "pyfa-cargo-drones"
+ },
+ "nullsec-125936343#base": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "nullsec-140656743#v2": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "highsec-140425127#base": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "highsec-140425127#v1": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "highsec-140425127#v2": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "rich-139550404#v2": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "rich-140129906#v1": {
+  "capState": "pyfa-cycle-rounding"
  }
 }

@@ -32,6 +32,11 @@ const QUERIES = [
   ...[27, 900, 463, 543, 1201, 419].map((g) => ['highsec', g]),
   ...[25, 324, 420, 26, 358, 1305, 893, 831].map((g) => ['lowsec', g]),
 ];
+// 深渊装备（突变）：贵的损失里最常见。按舰船类别拉价值 10 亿以上的损失，只用来补突变装配
+const RICH_QUERIES = [25, 324, 26, 358, 894, 906, 833, 540, 27, 900, 963, 1305, 419, 898].map((g) => [
+  'rich',
+  g,
+]);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function zkill(cacheDir, path) {
@@ -59,8 +64,10 @@ async function pull(cacheDir) {
   const engine = await loadEngine();
   const fits = [];
   const seen = new Set();
-  for (const [space, group] of QUERIES) {
-    const list = await zkill(cacheDir, `losses/${space}/groupID/${group}/`);
+  for (const [space, group] of [...QUERIES, ...RICH_QUERIES]) {
+    const path =
+      space === 'rich' ? `losses/groupID/${group}/iskValue/1000000000/` : `losses/${space}/groupID/${group}/`;
+    const list = await zkill(cacheDir, path);
     for (const killmail of list) {
       const { killmail_id: id, victim } = killmail;
       if (seen.has(id) || !victim?.items?.length) continue;
@@ -113,7 +120,12 @@ function tagsOf(fit) {
   if (GROUP_TAGS[fit.group]) tags.add(GROUP_TAGS[fit.group]);
   if (DRONE.test(fit.eft)) tags.add('drones');
   if (FIGHTER.test(fit.eft) && [547, 659, 1538, 30].includes(fit.group)) tags.add('fighters');
-  if (/^Abyssal /m.test(fit.eft)) tags.add('mutated');
+  // 深渊装备在击杀记录里是「Abyssal 加成装置」「50MN Abyssal Microwarpdrive」这样的类型名
+  for (const match of fit.eft.matchAll(/^([^,\n]*\bAbyssal\b[^,\n]*?)(?: x\d+)?(?:,|$)/gm)) {
+    if (/Corruption|Crate/.test(match[1])) continue;
+    tags.add('mutated');
+    tags.add(`abyssal:${match[1].replace(/\bAbyssal /, '')}`);
+  }
   return tags;
 }
 
@@ -153,8 +165,9 @@ const PROFILES = [
 
 function build(pyfaDir, cacheDir) {
   const { fits, implantSets } = JSON.parse(readFileSync(join(cacheDir, 'pool.json'), 'utf8'));
-  // 突变装备要等 EFT 带上突变属性才能比较，先跳过
-  const pool = fits.map((fit) => ({ ...fit, tags: tagsOf(fit) })).filter((fit) => !fit.tags.has('mutated'));
+  const tagged = fits.map((fit) => ({ ...fit, tags: tagsOf(fit) }));
+  // 主体：不含突变装备的装配（突变的另外挑，见下）
+  const pool = tagged.filter((fit) => !fit.tags.has('mutated') && fit.space !== 'rich');
   const { chosen, count } = choose(pool);
   let seed = 12345;
   const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -181,6 +194,35 @@ function build(pyfaDir, cacheDir) {
       });
     }
   }
+  // 突变装配：每种深渊装备至少 4 套，突变属性由 pyfa_stats.py 按种子随机（同一套装配的三个用例相同）
+  const mutated = choose(
+    tagged
+      .filter((fit) => fit.tags.has('mutated'))
+      .map((fit) => ({ ...fit, tags: new Set([...fit.tags].filter((tag) => tag.startsWith('abyssal:'))) })),
+    0,
+    4,
+    2,
+  );
+  for (const [tag, n] of Object.entries(mutated.count)) count[tag] = (count[tag] ?? 0) + n;
+  for (const fit of mutated.chosen) {
+    const mutate = Math.floor(random() * 1e9);
+    cases.push({ id: `${fit.id}#base`, eft: fit.eft, cfg: { seed: 1, mutate } });
+    for (let variant = 1; variant <= 2; variant++) {
+      cases.push({
+        id: `${fit.id}#v${variant}`,
+        eft: fit.eft,
+        cfg: {
+          seed: Math.floor(random() * 1e9),
+          mutate,
+          damage: pick(PROFILES),
+          states: 'random',
+          skills: pick(['all5', 'all4', 'random']),
+          security: 0,
+          drones: random() < 0.5 ? 'random' : 'max',
+        },
+      });
+    }
+  }
   const casesFile = join(cacheDir, 'cases.json');
   const resultsFile = join(cacheDir, 'results.json');
   writeFileSync(casesFile, JSON.stringify(cases));
@@ -194,6 +236,7 @@ function build(pyfaDir, cacheDir) {
   const out = [];
   const efts = {};
   const fields = Object.keys(results.find((result) => result.stats).stats);
+  const turretTypes = [...new Set(results.flatMap((result) => result.turrets ?? []))].sort((a, b) => a - b);
   for (const result of results) {
     if (result.error) {
       console.warn(`skip ${result.id}: ${result.error}`);
@@ -202,7 +245,8 @@ function build(pyfaDir, cacheDir) {
     const levels = skillIDs.map((id) => result.skills[id] ?? 0);
     const uniform = levels.every((level) => level === levels[0]);
     const entry = byId[result.id];
-    efts[result.id.split('#')[0]] = entry.eft;
+    // 突变装配用 PyFa 实际算的那份（带突变属性）
+    efts[result.id.split('#')[0]] = result.eft ?? entry.eft;
     out.push({
       id: result.id,
       damage: entry.cfg.damage ?? [1, 1, 1, 1],
@@ -224,7 +268,7 @@ function build(pyfaDir, cacheDir) {
     });
   }
   mkdirSync(dirname(fixturePath), { recursive: true });
-  writeFileSync(fixturePath, `${JSON.stringify({ pyfaSde: 3798390, skillIDs, fields, efts, cases: out })}\n`);
+  writeFileSync(fixturePath, `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, fields, efts, cases: out })}\n`);
   console.log(`cases ${out.length}; tags ${Object.entries(count).sort().map(([tag, n]) => `${tag}:${n}`).join(' ')}`);
 }
 
