@@ -94,6 +94,17 @@ const commit = () => {
       {{ i18n.t('quickbar.empty') }}
     </p>
 
+    <ul v-if="store.pinnedEntries.length" class="qb-list qb-pinned" :aria-label="i18n.t('quickbar.pinned')">
+      <li v-for="entry in store.pinnedEntries" :key="entry.typeId">
+        <QuickbarItem
+          :type-id="entry.typeId"
+          :qty="entry.qty"
+          :folder-id="entry.folderId"
+          @open="open"
+          @notice="flash"
+        />
+      </li>
+    </ul>
     <ul class="qb-list">
       <li v-for="folder in store.state.folders" :key="folder.id" class="qb-folder">
         <div class="qb-folder-head">
@@ -140,7 +151,7 @@ const commit = () => {
           />
         </div>
       </li>
-      <li v-for="entry in store.state.items" :key="entry.typeId">
+      <li v-for="entry in store.unpinnedItems" :key="entry.typeId">
         <QuickbarItem :type-id="entry.typeId" :qty="entry.qty" @open="open" @notice="flash" />
       </li>
     </ul>
@@ -200,6 +211,11 @@ const commit = () => {
   margin: 0;
   padding: var(--s2) 0;
   list-style: none;
+}
+
+/* 钉住的物品置顶，和下面的文件夹隔开 */
+.qb-pinned {
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .qb-folder-head {

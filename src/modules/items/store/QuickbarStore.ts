@@ -17,6 +17,8 @@ export interface QuickbarFolder {
 interface Stored {
   items: QuickbarEntry[];
   folders: QuickbarFolder[];
+  /** 钉住的物品，按钉的先后；按物品算，不分在哪个文件夹 */
+  pinned: number[];
 }
 
 const STORAGE_KEY = 'market-quickbar';
@@ -38,12 +40,13 @@ const toEntries = (value: unknown): QuickbarEntry[] | undefined => {
 };
 
 const read = (): Stored => {
-  const empty: Stored = { items: [], folders: [] };
+  const empty: Stored = { items: [], folders: [], pinned: [] };
   if (typeof localStorage === 'undefined') return empty;
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as {
       items?: unknown;
       folders?: unknown;
+      pinned?: unknown;
     } | null;
     if (!parsed) return empty;
     const folders: QuickbarFolder[] = [];
@@ -55,7 +58,12 @@ const read = (): Stored => {
         }
       }
     }
-    return { items: toEntries(parsed.items) ?? [], folders };
+    const items = toEntries(parsed.items) ?? [];
+    const present = new Set([items, ...folders.map((folder) => folder.items)].flat().map((entry) => entry.typeId));
+    const pinned = Array.isArray(parsed.pinned)
+      ? [...new Set(parsed.pinned.filter(isId))].filter((id) => present.has(id))
+      : [];
+    return { items, folders, pinned };
   } catch {
     return empty;
   }
@@ -88,6 +96,18 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
     state.items.some((entry) => entry.typeId === typeId) ||
     state.folders.some((entry) => entry.items.some((item) => item.typeId === typeId));
 
+  const isPinned = (typeId: number): boolean => state.pinned.includes(typeId);
+
+  const togglePin = (typeId: number) => {
+    if (isPinned(typeId)) state.pinned = state.pinned.filter((id) => id !== typeId);
+    else if (has(typeId)) state.pinned.push(typeId);
+  };
+
+  /** 哪里都没有了的物品不再钉住 */
+  const prunePins = () => {
+    if (!state.pinned.every(has)) state.pinned = state.pinned.filter(has);
+  };
+
   /** 加入；已有就累加个数 */
   const add = (typeId: number, qty = 1, folderId?: string) => {
     const list = listOf(folderId);
@@ -102,6 +122,7 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
     const list = listOf(folderId);
     const index = list?.findIndex((entry) => entry.typeId === typeId) ?? -1;
     if (list && index >= 0) list.splice(index, 1);
+    prunePins();
   };
 
   const setQty = (typeId: number, qty: number, folderId?: string) => {
@@ -113,8 +134,9 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
     if (from === to || !listOf(to)) return;
     const entry = listOf(from)?.find((item) => item.typeId === typeId);
     if (!entry) return;
-    remove(typeId, from);
+    // 先加后删：中间不能有「哪里都没有」的时候，否则钉选会被清掉
     add(typeId, entry.qty, to);
+    remove(typeId, from);
   };
 
   const createFolder = (name: string): string => {
@@ -141,12 +163,28 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
   const deleteFolder = (id: string) => {
     const index = state.folders.findIndex((entry) => entry.id === id);
     if (index >= 0) state.folders.splice(index, 1);
+    prunePins();
   };
 
   const toggleFolder = (id: string) => {
     const entry = folder(id);
     if (entry) entry.collapsed = !entry.collapsed;
   };
+
+  /** 置顶显示的条目：每个钉住的物品一条，在根目录和文件夹里都有时取根目录的 */
+  const pinnedEntries = computed(() =>
+    state.pinned.flatMap((typeId): (QuickbarEntry & { folderId?: string })[] => {
+      const inRoot = state.items.find((entry) => entry.typeId === typeId);
+      if (inRoot) return [{ ...inRoot }];
+      for (const { id, items } of state.folders) {
+        const entry = items.find((item) => item.typeId === typeId);
+        if (entry) return [{ ...entry, folderId: id }];
+      }
+      return [];
+    }),
+  );
+  /** 根目录里没钉住的：钉住的已经显示在最上面 */
+  const unpinnedItems = computed(() => state.items.filter((entry) => !isPinned(entry.typeId)));
 
   /** 批量导入（粘贴的清单、配装等）：已有的个数累加 */
   const importEntries = (entries: QuickbarEntry[], folderId?: string) => {
@@ -166,6 +204,10 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
   return {
     state,
     has,
+    isPinned,
+    togglePin,
+    pinnedEntries,
+    unpinnedItems,
     add,
     remove,
     setQty,

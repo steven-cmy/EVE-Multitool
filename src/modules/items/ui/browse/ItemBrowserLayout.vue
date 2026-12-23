@@ -1,9 +1,7 @@
 <template>
   <div
-    ref="root"
-    class="browser"
+    class="browser page-fill"
     :class="{ 'tree-open': open }"
-    :style="{ '--browser-top': `${top}px` }"
   >
     <button type="button" class="tree-toggle" :aria-expanded="open" @click="open = !open">
       <n-icon size="16"><Sitemap /></n-icon>
@@ -22,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Sitemap } from '@vicons/tabler';
@@ -32,7 +30,7 @@ import BrowserTree from './BrowserTree.vue';
 import type { PathCrumb } from './tree';
 
 /**
- * 物品浏览器外壳：左树右内容，最后一行是滚动价格条。整体占满顶栏以下的视口高度，
+ * 物品浏览器外壳：左树右内容，最后一行是滚动价格条。整体占满顶栏和页脚之间的高度（theme.css 的 page-fill），
  * 左树和右侧内容各自滚动；右侧的页面负责让自己的列表在剩余高度里滚动。
  * 列表页用 `mode` 指定模式（路由为准）；物品页给出物品的市场分组 / 物品组，
  * 首次进入时优先市场模式，没有市场分组再用分类模式，之后尊重用户手动切换。
@@ -48,21 +46,6 @@ const i18n = useI18n();
 const route = useRoute();
 const store = useBrowseStore();
 const open = ref(false);
-
-/** 外壳顶边到页面顶部的距离（顶栏高度随窗口宽度和字号变），高度 = 视口 - 这个距离 */
-const root = ref<HTMLElement>();
-const top = ref(0);
-let resize: ResizeObserver | undefined;
-const measure = () => {
-  if (root.value) top.value = Math.round(root.value.getBoundingClientRect().top + window.scrollY);
-};
-onMounted(() => {
-  measure();
-  if (typeof ResizeObserver === 'undefined') return;
-  resize = new ResizeObserver(measure);
-  resize.observe(document.body);
-});
-onBeforeUnmount(() => resize?.disconnect());
 
 const crumbs = ref<PathCrumb[]>([]);
 const pathText = computed(() => crumbs.value.map((crumb) => crumb.name).join(' / '));
@@ -105,9 +88,6 @@ watch(() => route.fullPath, () => (open.value = false));
   grid-template-columns: 280px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--s4) var(--s5);
-  height: calc(100vh - var(--browser-top) - var(--s4));
-  height: calc(100dvh - var(--browser-top) - var(--s4));
-  min-height: 420px;
 }
 
 .browser-side {

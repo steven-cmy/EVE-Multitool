@@ -192,6 +192,9 @@
     "openMarket": "Ouvrir le marché de l'objet (système)"
   },
   "quickbar": {
+    "pin": "Épingler en haut et dans le bandeau des prix",
+    "unpin": "Désépingler",
+    "pinned": "Objets épinglés",
     "add": "Ajouter à la barre rapide",
     "inBar": "Dans la barre rapide",
     "remove": "Retirer",

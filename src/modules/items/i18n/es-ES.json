@@ -192,6 +192,9 @@
     "openMarket": "Abrir el mercado del objeto (sistema)"
   },
   "quickbar": {
+    "pin": "Fijar arriba y en las cotizaciones",
+    "unpin": "Dejar de fijar",
+    "pinned": "Objetos fijados",
     "add": "Añadir a la barra rápida",
     "inBar": "En la barra rápida",
     "remove": "Quitar",

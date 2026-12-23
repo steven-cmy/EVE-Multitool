@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@/core/capabilities/prices';
-import { TICKER_TYPE_IDS, changePercent } from '../ticker';
+import { TICKER_TYPE_IDS, changePercent, tickerTypeIds } from '../ticker';
 
 const day = (average: number): HistoryEntry => ({
   date: '2026-12-20',
@@ -21,6 +21,13 @@ describe('滚动价格条', () => {
     expect(changePercent(100, [])).toBeUndefined();
     expect(changePercent(100, [day(0)])).toBeUndefined();
     expect(changePercent(0, [day(100)])).toBeUndefined();
+  });
+
+  it('钉住的够铺满就只放钉住的；不够时在后面补默认物品并去重；没有钉选时只有默认物品', () => {
+    const many = Array.from({ length: 10 }, (_, index) => 1000 + index);
+    expect(tickerTypeIds(many, 1500)).toEqual(many);
+    expect(tickerTypeIds([1000, 35], 1500)).toEqual([1000, 35, ...TICKER_TYPE_IDS.filter((id) => id !== 35)]);
+    expect(tickerTypeIds([], 1500)).toEqual(TICKER_TYPE_IDS);
   });
 
   it('物品不重复', () => {

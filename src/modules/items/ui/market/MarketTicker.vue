@@ -13,7 +13,7 @@ import TypeImage from '@/shared/type/TypeImage.vue';
 import { changePercent, tickerTypeIds } from './ticker';
 
 /**
- * 页面底部的滚动价格条：物品名、最优卖价、较上一交易日均价的涨跌。
+ * 页面底部的滚动价格条：快捷栏里钉住的物品（太少时补默认物品），显示物品名、最优卖价、较上一交易日均价的涨跌。
  * 价格走门面的 5 分钟缓存与并发限制；历史由 ESI 按 Expires 缓存。
  */
 interface Entry {
@@ -31,7 +31,9 @@ const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 /** 已取到价格的物品；取到一个显示一个，刷新时先留着旧价格 */
 const loaded = ref(new Map<number, Entry>());
-const typeIds = computed(() => tickerTypeIds(quickbar.allTypeIds));
+const width = ref(window.innerWidth);
+const onResize = () => (width.value = window.innerWidth);
+const typeIds = computed(() => tickerTypeIds(quickbar.state.pinned, width.value));
 const entries = computed(() => typeIds.value.flatMap((id) => loaded.value.get(id) ?? []));
 let timer: ReturnType<typeof setInterval> | undefined;
 let token = 0;
@@ -73,10 +75,12 @@ watch(
 watch(() => [typeIds.value.join(','), lang.value], load);
 
 onMounted(() => {
+  window.addEventListener('resize', onResize);
   load();
   timer = setInterval(refresh, MARKET_STATS_TTL_MS);
 });
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize);
   clearInterval(timer);
   token++;
 });
@@ -85,7 +89,7 @@ const direction = (change?: number) =>
   change === undefined || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
 const changeText = (change?: number) =>
   change === undefined ? '—' : `${change > 0 ? '+' : ''}${change.toFixed(2)}%`;
-// 内容复制两份无缝循环，速度按条目数定
+// 内容复制两份无缝循环，速度按条目数定；每份至少和价格条一样宽，同一物品不会同时出现两次
 const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
 </script>
 
@@ -93,7 +97,7 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
   <!-- 市场浏览器外壳（ItemBrowserLayout）的最后一行，横跨左树和右侧内容 -->
   <div v-if="entries.length" class="ticker" role="marquee" :aria-label="i18n.t('marketBrowser.ticker')">
     <div class="ticker-track" :style="{ animationDuration: duration }">
-      <template v-for="copy in 2" :key="copy">
+      <div v-for="copy in 2" :key="copy" class="ticker-group">
         <RouterLink
           v-for="entry in entries"
           :key="`${copy}-${entry.typeId}`"
@@ -109,13 +113,14 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
             {{ changeText(entry.change) }}
           </span>
         </RouterLink>
-      </template>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .ticker {
+  container-type: inline-size;
   min-width: 0;
   height: 30px;
   overflow: hidden;
@@ -128,6 +133,13 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
   width: max-content;
   height: 100%;
   animation: ticker-scroll linear infinite;
+}
+
+.ticker-group {
+  display: flex;
+  flex: none;
+  justify-content: space-around;
+  min-width: 100cqw;
 }
 
 .ticker:hover .ticker-track,
@@ -207,6 +219,11 @@ const duration = computed(() => `${Math.max(30, entries.value.length * 6)}s`);
 
   .ticker-track {
     animation: none;
+  }
+
+  /* 不滚动时不需要第二份 */
+  .ticker-group + .ticker-group {
+    display: none;
   }
 }
 </style>

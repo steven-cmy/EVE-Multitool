@@ -65,11 +65,12 @@ describe('市场浏览器', () => {
     expect(wrapper.findComponent(NPagination).exists()).toBe(false);
   });
 
-  it('标题按所选范围写明哪里的市场，面包屑在标题栏下方', async () => {
+  it('小字按所选范围写明哪里的市场；标题是选中的物品，没选时是分组名；面包屑在标题栏下方', async () => {
     i18n.global.locale.value = 'en-US';
     const wrapper = await mountView();
     const store = useMarketPageStore();
-    const heading = () => wrapper.find('.panel-head h1').text();
+    const heading = () => wrapper.find('.panel-head .panel-kicker').text();
+    expect(wrapper.find('.panel-head h1').text()).toBe('Group');
     store.setMode('hub');
     await flushPromises();
     expect(heading()).toBe('Jita System Market');
@@ -79,6 +80,9 @@ describe('市场浏览器', () => {
     store.setMode('universe');
     await flushPromises();
     expect(heading()).toBe('Universe Market');
+    await wrapper.vm.$router.push('/market/1?type=7');
+    await flushPromises();
+    expect(wrapper.find('.panel-head h1').text()).toBe('Item 7');
     expect(wrapper.find('.panel-head + .browser-path').text()).toBe('Ships');
   });
 

@@ -192,6 +192,9 @@
     "openMarket": "Markt dieses Gegenstands öffnen (System)"
   },
   "quickbar": {
+    "pin": "Oben und im Preisticker anheften",
+    "unpin": "Lösen",
+    "pinned": "Angeheftete Gegenstände",
     "add": "Zur Schnellleiste",
     "inBar": "In der Schnellleiste",
     "remove": "Entfernen",

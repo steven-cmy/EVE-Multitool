@@ -16,8 +16,8 @@
 
     <section v-else class="panel market-panel">
       <header class="panel-head">
-        <span class="panel-kicker">{{ $t('market.kicker') }}</span>
-        <h1>{{ title }}</h1>
+        <span class="panel-kicker">{{ marketName }}</span>
+        <h1 v-if="title">{{ title }}</h1>
         <span v-if="tab === 'groups' && entryCount" class="panel-count">
           {{ $t('types.itemsCount', { count: entryCount }) }}
         </span>
@@ -282,7 +282,13 @@ const childIcon = (id: number) =>
     48,
   );
 
-/** 标题写明看的是哪里的市场，跟着地点和范围走；当前分组在下面的面包屑里 */
+/** 标题：选中的物品，没选物品时是当前分组；都没有就只剩前面的小字 */
+const title = computed(() => {
+  if (selectedType.value) return pickLocale(selectedType.value.name, lang.value);
+  return group.value ? groupName(group.value) : '';
+});
+
+/** 标题前的小字写明看的是哪里的市场，跟着地点和范围走 */
 const systemRow = shallowRef<SdeSystemSearchRow>();
 const regions = shallowRef<SdeRegion[]>([]);
 watch(
@@ -297,10 +303,9 @@ listRegions()
   .then((list) => (regions.value = list))
   .catch(() => undefined);
 
-const title = computed(() => {
+const marketName = computed(() => {
   // PLEX 等物品只有全宇宙统一市场，和所选地点无关
-  const global =
-    tab.value === 'details' && selectedType.value !== undefined && isGlobalMarketType(selectedType.value.typeID);
+  const global = selectedType.value !== undefined && isGlobalMarketType(selectedType.value.typeID);
   if (global || market.mode === 'universe') return i18n.t('marketBrowser.titleUniverse');
   if (market.mode === 'region') {
     const region = regions.value.find((entry) => entry.regionID === market.location.regionId);
