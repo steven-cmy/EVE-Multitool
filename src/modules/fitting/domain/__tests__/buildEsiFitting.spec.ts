@@ -1,6 +1,6 @@
 import type { Fit } from '@eveshipfit/dogma-engine';
 import { describe, expect, it } from 'vitest';
-import { buildEsiFitting, esiFittingProblem, mutatedCount } from '../esiFitting';
+import { buildEsiFitting, esiFittingProblem, fitSignature, mutatedCount } from '../esiFitting';
 import { NO_EXPORT_DETAILS } from '../exportDetails';
 
 const fit = {
@@ -45,6 +45,24 @@ describe('buildEsiFitting', () => {
     expect(esiFittingProblem(buildEsiFitting(fit, '  '))).toBe('name');
     expect(esiFittingProblem({ ...ok, items: [] })).toBe('empty');
     expect(esiFittingProblem({ ...ok, items: Array(513).fill(ok.items[0]) })).toBe('tooMany');
+  });
+
+  it('有没有改动只看会存进游戏的内容', () => {
+    const base = fitSignature(fit, 'a');
+    const change = (index: number, patch: object) =>
+      fitSignature(
+        {
+          ...fit,
+          items: fit.items.map((item, at) => (at === index ? { ...item, ...patch } : item)),
+        } as Fit,
+        'a',
+      );
+    expect(fitSignature({ ...fit, items: [...fit.items].reverse() }, ' a ')).toBe(base);
+    expect(change(0, { state: 'offline' })).toBe(base);
+    expect(change(0, { type_id: 999 })).not.toBe(base);
+    expect(change(0, { charge: { type_id: 998 } })).not.toBe(base);
+    expect(change(6, { quantity: 99 })).not.toBe(base);
+    expect(fitSignature(fit, 'b')).not.toBe(base);
   });
 
   it('数出突变装备和无人机', () => {

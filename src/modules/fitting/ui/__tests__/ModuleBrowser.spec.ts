@@ -80,6 +80,22 @@ describe('ModuleBrowser 舰船标签', () => {
     expect(groups[3]!.find('.crumb-icon img').exists()).toBe(false);
   });
 
+  it('换船后转到装备；从列表点开的游戏内装配留在舰船列表，游戏内装配放在最上面', async () => {
+    const wrapper = mount(ModuleBrowser, {
+      props: { savedFits: [], stayOnHulls: true },
+      slots: { fits: '<i class="fits" />' },
+      global: { plugins: [createPinia(), i18n] },
+    });
+    await flushPromises();
+    const active = () => wrapper.findAll('.browser-tab').findIndex((tab) => tab.classes('is-active'));
+    const ship = (typeID: number) => ({ typeID, groupID: 25, categoryID: 6 }) as never;
+    await wrapper.setProps({ ship: ship(587) });
+    expect(active()).toBe(0);
+    expect(wrapper.find('.fits').exists()).toBe(true);
+    await wrapper.setProps({ stayOnHulls: false, ship: ship(17703) });
+    expect(active()).toBe(1);
+  });
+
   it('建筑排在舰船后面，不分势力，双击换上', async () => {
     localStorage.setItem('locale', 'en-US');
     const wrapper = mount(ModuleBrowser, {

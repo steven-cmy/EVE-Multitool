@@ -56,6 +56,20 @@ export function buildEsiFitting(
   };
 }
 
+/**
+ * 装配里会存进游戏的内容（舰船、名称、每个位置的物品和装填的弹药），用来判断有没有改动。
+ * 装备的开关状态和突变数值存不进游戏，不算改动。
+ */
+export function fitSignature(fit: Fit, name: string): string {
+  const counts = new Map<string, number>();
+  for (const item of fit.items) {
+    const key = [flagOf(item), item.type_id, item.charge?.type_id ?? ''].join(':');
+    counts.set(key, (counts.get(key) ?? 0) + (item.quantity ?? 1));
+  }
+  const items = [...counts].map(([key, count]) => `${key}=${count}`).sort();
+  return [fit.ship.type_id, name.trim(), ...items].join('|');
+}
+
 export type EsiFittingProblem = 'empty' | 'tooMany' | 'name';
 
 /** 按 ESI 规范的限制检查，发请求前就能发现的问题 */
