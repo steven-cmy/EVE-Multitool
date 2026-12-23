@@ -163,7 +163,7 @@
     {
       "file": "market/ui/analysis/ComparePanel.vue",
       "call": "getMarketOrders",
-      "reason": "对比 5 大贸易中心：循环次数是固定的几个中心，每个中心一个区域的订单（同一物品），不是对物品列表估值。"
+      "reason": "对比 5 大贸易中心：循环次数是固定的几个中心，每个中心一个区域的订单（同一物品），不是对物品列表估值；后端在线时改用一次全宇宙请求，只有没覆盖到的中心才走这里。"
     },
     {
       "file": "mining/domain/harvest/data.ts",
